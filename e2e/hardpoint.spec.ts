@@ -283,7 +283,7 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
 
   // A ranked win: a star, kept across a reload.
   await page.getByTestId("hp-path-next").click();
-  await page.getByTestId("hp-entrance").click();
+  await page.getByTestId("hp-entrance-go").click();
   await expect(page.getByTestId("hp-battle")).toBeVisible();
   await page.evaluate(() => (window as unknown as Win).__hardpoint.winBattle());
   await expect(page.getByTestId("hp-path")).toBeVisible();

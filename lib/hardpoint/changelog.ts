@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.51.0",
+    date: "2026-12-16",
+    title: "Wake up",
+    highlights: [
+      "Before a battle, both Walkers now really wake up. The pilot climbs in, the machine takes their weight, power runs from the cockpit out to its hands and feet, it straightens up, and its eyes come on last",
+      "Then it makes its side's move. The Brass Legion stamp, the Red Rattlers throw their arms wide, The Quiet reach for you and Overwatch take aim",
+      "They're alive in 3D, theirs and yours, and they shift and stretch while they wait. Whatever your Walker is wearing moves too",
+      "Tapping the screen no longer skips it. The battle starts when you press Fight",
+    ],
+  },
+  {
     version: "0.50.1",
     date: "2026-12-16",
     title: "A kinder face",

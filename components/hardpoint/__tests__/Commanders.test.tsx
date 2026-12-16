@@ -49,7 +49,7 @@ function pickAndFight(foe: CommanderId) {
 }
 
 describe("a commander's entrance", () => {
-  it("plays when you tap Fight, and one tap goes to the battle", () => {
+  it("plays when you tap Fight, and only its own Fight goes to the battle", () => {
     seenGuide();
     render(<Hardpoint />);
     pickAndFight("brix");
@@ -67,7 +67,10 @@ describe("a commander's entrance", () => {
       .getAttribute("aria-label");
     // The first time you meet, it's your Walker Brix notices (0.45.0).
     expect(line).toBe(RECOGNISED.brix?.line);
+    // A tap anywhere else leaves you watching (0.51.0).
     fireEvent.click(entrance);
+    expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
     expect(screen.queryByTestId("hp-entrance")).toBeNull();
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     expect(screen.getByTestId("hp-commander-chip")).toHaveAttribute(

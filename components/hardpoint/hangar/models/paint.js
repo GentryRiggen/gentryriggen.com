@@ -20,7 +20,7 @@ import {
 } from "./marks.js";
 
 /** @typedef {"splat" | "brush" | "lights"} PaintStyle */
-/** @typedef {{ materials: THREE.Material[], power: { value: number }, wind: { value: THREE.Vector2 } }} Paint */
+/** @typedef {{ materials: THREE.Material[], power: { value: number }, wave: { value: number }, wind: { value: THREE.Vector2 } }} Paint */
 
 /** The ways paint goes on. Splats are the game's look. */
 export const STYLES = ["splat", "brush", "lights"];
@@ -310,6 +310,46 @@ const NOISE3 = `
 float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 
+/**
+ * Power spreading out from the cockpit as a Walker wakes: how awake a point
+ * is (x), and how bright the front passing over it (y). The head is last,
+ * so the eyes come on once everything else has. `uWave` is how far it has
+ * come; AWAKE is everywhere.
+ */
+const WAVE = `
+uniform float uWave;
+vec2 woken(vec3 p){
+  float d = length((p - vec3(0., 8.4, 1.)) * vec3(1., 1., .6));
+  d += 9. * smoothstep(10.1, 10.6, p.y) * (1. - smoothstep(1.3, 1.9, abs(p.x)));
+  return vec2(mix(.04, 1., 1. - smoothstep(uWave - .9, uWave, d)), exp(-pow((d - uWave + .5) / .55, 2.)));
+}`;
+const AWAKE = 1e3;
+
+/** A light, dark until the power reaches it. */
+function light(color, wave) {
+  const m = new THREE.MeshBasicMaterial({ color });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uWave = wave;
+    s.vertexShader = s.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nattribute vec3 aP; varying vec3 vP0;"
+      )
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvP0 = aP;");
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>\nvarying vec3 vP0; ${WAVE}`
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        "#include <opaque_fragment>\nvec2 on0 = woken(vP0); gl_FragColor.rgb *= on0.x + on0.y;"
+      );
+  };
+  m.customProgramCacheKey = () => "hp-light";
+  return m;
+}
+
 /** One dark, matte, hand-painted part. The alpha it writes is its glow. */
 function matte(role, o) {
   const R = ROLES[role] ?? ROLES.armour;
@@ -342,6 +382,7 @@ function matte(role, o) {
     uFrom: { value: o.from },
     uCoat: { value: R.coat },
     uPower: o.power,
+    uWave: o.wave,
     uCloth: { value: R.isCloth ? 1 : 0 },
     uSoft: { value: R.isCloth || R.isSoft ? 1 : 0 },
     uLens: { value: R.isLens ? 1 : 0 },
@@ -374,6 +415,7 @@ function matte(role, o) {
         uniform vec3 uPaint, uBleed, uBody, uFrom; uniform vec4 uFit;
         uniform float uCoat, uHasRust, uPower, uSoft, uLens;
         ${NOISE3}
+        ${WAVE}
         // Paint thrown along d: what it hit, sharp and as a soft halo.
         vec2 thrown(vec3 q, vec3 n, vec3 d, float isBack){
           vec3 r = normalize(cross(vec3(0.,1.,0.), d)), u = cross(d, r);
@@ -387,6 +429,8 @@ function matte(role, o) {
         "#include <opaque_fragment>",
         `
         vec3 n0 = normalize(vN0);
+        vec2 on0 = woken(vP0);
+        float power = uPower * on0.x;
         vec3 q = (vP0 - uFit.xyz) * uFit.w;
         vec3 w3 = pow(abs(n0), vec3(6.)); w3 /= w3.x + w3.y + w3.z;
         vec3 s0 = q * 2.2;
@@ -431,7 +475,7 @@ function matte(role, o) {
         // The room glows back from behind, in the paint's deeper colour.
         vec3 v = normalize(vViewPosition);
         float rim = pow(1. - abs(dot(normal, v)), 2.6);
-        col += uBleed * rim * smoothstep(.15, .9, abs(normal.x)) * (.3 + .7 * uPower) * .3;
+        col += uBleed * rim * smoothstep(.15, .9, abs(normal.x)) * (.3 + .7 * power) * .3;
 
         // Paint: dry and powdery, so it breaks up at its edges.
         vec2 p = max(thrown(q, n0, normalize(uFrom), 0.), thrown(q, n0, normalize(uFrom * vec3(-1., 1., -1.)), 1.));
@@ -441,19 +485,20 @@ function matte(role, o) {
         vec3 wet = mix(uBleed, uPaint, smoothstep(.12, .6, p.y + (tooth - .5) * .3));
         float thin = smoothstep(.35, .75, n3(q * vec3(26., 9., 26.)) * .6 + fine * .4);
         wet = mix(wet, uBleed, (1. - thin) * .34);
-        vec3 lit = wet * (.5 + .55 * min(key, 1.) + .2 * (mid - .5)) * mix(.1, 1., uPower);
+        vec3 lit = wet * (.5 + .55 * min(key, 1.) + .2 * (mid - .5)) * mix(.1, 1., power);
         lit *= mix(.72, 1., smoothstep(.1, .42, seam));
-        col += uBleed * p.y * uCoat * .16 * uPower * (1. - on);
+        col += uBleed * p.y * uCoat * .16 * power * (1. - on);
         col = mix(col, lit, on);
-        float glow = on * uPower;
+        float glow = on * power;
         // A visor: lit from inside, brightest along its lower edge.
         if (uLens > .5) {
           float band = smoothstep(-.75, .35, n0.x * .8 + n0.y * .5 + .1);
-          col = mix(uBleed * .55, uPaint * 1.2, band) * mix(.06, 1., uPower);
-          col += smoothstep(.06, .02, abs(n0.x + n0.y * .35 + .32)) * uPaint * .7 * uPower;
-          col += vec3(.5) * smoothstep(.035, .01, abs(n0.x + n0.y * .35 + .2)) * uPower;
-          glow = .55 * uPower;
+          col = mix(uBleed * .55, uPaint * 1.2, band) * mix(.06, 1., power);
+          col += smoothstep(.06, .02, abs(n0.x + n0.y * .35 + .32)) * uPaint * .7 * power;
+          col += vec3(.5) * smoothstep(.035, .01, abs(n0.x + n0.y * .35 + .2)) * power;
+          glow = .55 * power;
         }
+        col += mix(uBleed, uPaint, .5) * on0.y * (.35 + .5 * seam); glow += on0.y * .5;
         gl_FragColor = vec4(col, glow);`
       );
   };
@@ -504,6 +549,7 @@ export function paintModel(
   if (kind === "figure") mid.set(0, 3.4, 0);
   const fit = new THREE.Vector4(mid.x, mid.y, mid.z, 1 / tall);
   const uPower = { value: power };
+  const uWave = { value: AWAKE };
   const uWind = { value: new THREE.Vector2(0, 0) };
   const o = {
     atlas: atlas(style, faction, seed, kind),
@@ -512,6 +558,7 @@ export function paintModel(
     fit,
     from: new THREE.Vector3(...from),
     power: uPower,
+    wave: uWave,
     wind: uWind,
   };
   const made = new Map();
@@ -531,7 +578,7 @@ export function paintModel(
       );
       const c = new THREE.Color(neon);
       if (old.name === "hot") c.lerp(new THREE.Color("#ffffff"), 0.72);
-      m = new THREE.MeshBasicMaterial({ color: c.multiplyScalar(1.5 * level) });
+      m = light(c.multiplyScalar(1.5 * level), uWave);
       m.name = old.name;
       m.userData.level = level;
     } else if (old.isMeshStandardMaterial && !old.transparent) {
@@ -544,7 +591,12 @@ export function paintModel(
     if (m !== old) old.dispose();
     k.material = m;
   });
-  return { materials: [...made.values()], power: uPower, wind: uWind };
+  return {
+    materials: [...made.values()],
+    power: uPower,
+    wave: uWave,
+    wind: uWind,
+  };
 }
 
 /** Something that only catches the light: ground, grass, a distant wreck. */
@@ -896,6 +948,11 @@ export function makePainter(renderer, { isAlpha = false } = {}) {
     run(blur, b);
   };
   return {
+    /** Readies a scene's shaders, off the main thread where it can. */
+    async warm(scene, camera) {
+      renderer.setRenderTarget(A);
+      await renderer.compileAsync(scene, camera);
+    },
     /** In device pixels. */
     setSize(width, height) {
       [w, h] = [

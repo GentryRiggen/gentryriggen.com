@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, pilotArt, stageArt } from "../art/art";
 import Picture from "../art/Picture";
@@ -8,13 +9,17 @@ interface WalkerStageProps {
   stage?: WalkerStageId;
   /** Pilot and grapple come from the right: yours. */
   isMirrored?: boolean;
+  /** Where its live 3D is drawn (0.51.0, useWake.ts), over the pictures. */
+  canvas?: RefObject<HTMLCanvasElement | null>;
+  isLive?: boolean;
   className?: string;
 }
 
 /**
  * One side of the matchup (0.28.0): a dark Walker, its pilot running in,
- * a grapple line to the chest, the zip up, and the lights coming on. Two
- * rendered pictures, a strip of ten pilot frames and a line; the timing is
+ * a grapple line to the chest, the zip up, and the power spreading out from
+ * there. Two rendered pictures, a strip of ten pilot frames and a line, and
+ * the live 3D over them once it is ready; the timing is
  * the `hp-board` block in globals.css and starts when an ancestor has
  * `hp-boarding`. Sized by its height.
  */
@@ -22,12 +27,15 @@ export default function WalkerStage({
   who,
   stage,
   isMirrored = false,
+  canvas,
+  isLive = false,
   className = "",
 }: WalkerStageProps) {
   const side = isMirrored ? "-scale-x-100" : "";
   return (
     <div
       aria-hidden="true"
+      data-live={isLive}
       className={`hp-board-shake pointer-events-none aspect-[13/14] ${className}`}
     >
       <Picture
@@ -43,6 +51,12 @@ export default function WalkerStage({
         height={1120}
         isPriority
         className="hp-board-lit absolute inset-0 h-full w-full"
+      />
+      <canvas
+        ref={canvas}
+        className={`absolute inset-0 h-full w-full transition-opacity duration-200 ${
+          isLive ? "" : "opacity-0"
+        }`}
       />
       <div className={`absolute inset-0 ${side}`}>
         <svg viewBox="0 0 520 560" className="absolute inset-0 h-full w-full">

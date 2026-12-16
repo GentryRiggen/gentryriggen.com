@@ -10931,7 +10931,9 @@ button:focus-visible {
 
 /* ---- Hardpoint matchup (0.28.0): both pilots board their Walkers ----
    One clock from the moment `hp-boarding` is set: run in 0-1s, grapple
-   1.2s, zip up 1.42-1.84s, lights on from 1.9s, names at 2s. The lit end
+   1.2s, zip up 1.42-1.84s, then at `--hp-wake` (WAKES_AT in useWake.ts) the
+   power spreads out from the cockpit, and the name comes 1.2s after. Yours
+   (`hp-board-second`) wakes a moment behind theirs. The lit end
    state is the default, so no animation means both Walkers stand lit. */
 @keyframes hp-board-run {
   from {
@@ -10959,13 +10961,15 @@ button:focus-visible {
     transform: translateX(-80%);
   }
 }
-@keyframes hp-board-pose {
-  0%,
-  45.9% {
+@keyframes hp-board-stand {
+  from,
+  to {
     transform: translateX(-80%);
   }
-  46%,
-  100% {
+}
+@keyframes hp-board-leap {
+  from,
+  to {
     transform: translateX(-90%);
   }
 }
@@ -11005,6 +11009,14 @@ button:focus-visible {
   61%,
   100% {
     opacity: 1;
+  }
+}
+@keyframes hp-board-fill {
+  from {
+    clip-path: circle(0% at 49% 39%);
+  }
+  to {
+    clip-path: circle(75% at 49% 39%);
   }
 }
 @keyframes hp-board-pop {
@@ -11061,32 +11073,42 @@ button:focus-visible {
 .hp-board-rope {
   stroke-dasharray: 1 1;
 }
+.hp-boarding {
+  --hp-wake: 1.84s;
+}
+.hp-boarding .hp-board-second {
+  --hp-wake: 2.2s;
+}
 .hp-boarding .hp-board-pilot {
   opacity: 1;
   animation:
     hp-board-run 1s linear both,
-    hp-board-zip 0.42s 1.42s ease-in forwards;
+    hp-board-zip 0.42s calc(var(--hp-wake) - 0.42s) ease-in forwards;
 }
 .hp-boarding .hp-board-frames {
   animation:
     hp-board-stride 0.4s steps(8, end) 3,
-    hp-board-pose 0.9s 1s linear forwards;
+    hp-board-stand 1ms 1s forwards,
+    hp-board-leap 1ms calc(var(--hp-wake) - 0.43s) forwards;
 }
 .hp-boarding .hp-board-rope {
   opacity: 1;
-  animation: hp-board-line 0.64s 1.2s ease-in both;
+  animation: hp-board-line 0.64s calc(var(--hp-wake) - 0.64s) ease-in both;
 }
 .hp-boarding .hp-board-flash {
-  animation: hp-board-pop 0.5s 1.82s ease-out both;
+  animation: hp-board-pop 0.5s calc(var(--hp-wake) - 0.02s) ease-out both;
 }
 .hp-boarding .hp-board-lit {
-  animation: hp-board-power 0.55s 1.84s linear both;
+  animation:
+    hp-board-power 0.4s calc(var(--hp-wake) + 0.9s) linear,
+    hp-board-fill 1s var(--hp-wake) cubic-bezier(0.3, 0, 0.7, 1) both;
 }
 .hp-boarding .hp-board-shake {
-  animation: hp-board-jolt 0.35s 1.95s linear both;
+  animation: hp-board-jolt 0.35s var(--hp-wake) linear both;
 }
 .hp-boarding .hp-board-name {
-  animation: hp-board-in 0.24s 2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: hp-board-in 0.24s calc(var(--hp-wake) + 1.2s)
+    cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .hp-board-wait .hp-board-lit,

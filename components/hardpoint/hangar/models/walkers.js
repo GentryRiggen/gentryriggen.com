@@ -109,6 +109,21 @@ export function drawArena({
   });
 }
 
+/**
+ * Where the camera stands for one side of the matchup, how far yours turns
+ * to the middle (theirs turns as far the other way), and the height its
+ * glow was designed at. matchup/wakeStage.ts draws the same shot, live.
+ */
+export const STAGE_SHOT = {
+  w: 520,
+  h: 560,
+  fov: 24,
+  cam: [0, 5, 43.5],
+  look: [0, 7.2, 0],
+  yaw: 0.36,
+  design: 1120,
+};
+
 /** One side of the matchup: the Walker, empty or lit. */
 export function drawStage({
   who,
@@ -120,15 +135,9 @@ export function drawStage({
   dpr = 2,
 }) {
   const { isYours, faction, neon, walker } = buildWho(who, stage, trophy);
-  const st = makeStage({
-    w: 520,
-    h: 560,
-    dpr,
-    fov: 24,
-    cam: [0, 5, 43.5],
-    look: [0, 7.2, 0],
-  });
-  walker.rotation.y = yaw ?? (isYours ? 0.36 : -0.36);
+  const { w, h, fov, cam, look } = STAGE_SHOT;
+  const st = makeStage({ w, h, dpr, fov, cam, look });
+  walker.rotation.y = yaw ?? (isYours ? STAGE_SHOT.yaw : -STAGE_SHOT.yaw);
   if (!isLit) powerDown(walker);
   st.s.add(walker);
   return paintOver(st, {

@@ -1,4 +1,5 @@
 import type { FactionId } from "@/lib/hardpoint/battle/types";
+import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
 import type { DuelFoe, LookId } from "@/lib/hardpoint/duel/deck";
 import { duelNote, wearsLine } from "@/lib/hardpoint/duel/match";
@@ -28,6 +29,8 @@ export interface Pilot {
   look: string;
   /** "Another player built this deck..." or that it is a house deck. */
   note: string;
+  /** The commander whose part their Walker wears. */
+  trophy: CommanderId | null;
   /** What their Walker wears, in words. */
   wears: string | null;
 }
@@ -52,6 +55,7 @@ export function pilotOf(foe: DuelFoe): Pilot {
     paint: foe.paint,
     look: [varsOf(foe.paint), varsOf(foe.trim)].filter(Boolean).join(" "),
     note: duelNote(foe),
+    trophy: foe.trophy,
     wears: wearsLine(foe),
   };
 }
