@@ -3,6 +3,7 @@ import {
   COMBO_RULES,
   ORDERS,
   ORDER_RULES,
+  SLOTS,
   UNITS,
   backOf,
   frontOf,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/hardpoint/battle/combo";
 import { OVERDRIVE_RULES } from "@/lib/hardpoint/battle/overdrive";
 import {
+  isLegal,
   isReady,
   lastOrder,
   legalActions,
@@ -128,12 +130,12 @@ export function targetsFor(
     if (isOrder(card.unit)) {
       return orderTargetsFor(view, actions, card.uid, card.unit);
     }
-    for (const action of actions) {
-      if (action.type !== "deploy") continue;
-      out.set(placeKey("player", action.slot), {
-        action: { type: "deploy", card: card.uid, slot: action.slot },
-        preview: null,
-      });
+    // Asked of this card: another in hand may fit where this one can't (a
+    // Mortar only goes in the back row).
+    for (const slot of SLOTS) {
+      const action: Action = { type: "deploy", card: card.uid, slot };
+      if (!isLegal(state, action)) continue;
+      out.set(placeKey("player", slot), { action, preview: null });
     }
     return out;
   }

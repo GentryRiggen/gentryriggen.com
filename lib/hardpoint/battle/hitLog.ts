@@ -4,13 +4,14 @@
  * much and how often, and nothing about what to do. Pure.
  */
 
-import { cardDef } from "./cards";
+import { LANES, cardDef, laneOf } from "./cards";
 import { OVERDRIVES } from "./overdrive";
 import type {
   BattleEvent,
   BattleState,
   CardId,
   FactionId,
+  Lane,
   Side,
   UnitId,
 } from "./types";
@@ -29,6 +30,13 @@ export interface Hit {
   source: HitSource;
   victim: UnitId | "walker";
   damage: number;
+  /** The round it landed in. */
+  round: number;
+  /**
+   * Where it landed: the lane your mech stood in, or the one a mech of
+   * theirs hit your Walker from. Null when it has none (an empty deck).
+   */
+  lane: Lane | null;
 }
 
 /**
@@ -45,9 +53,13 @@ export function hitsTaken(
   const mine = before.sides[side].board;
   const hits: Hit[] = [];
   let source: HitSource | null = null;
+  /** The lane of the mech of theirs that is firing. */
+  let from: Lane | null = null;
+  const { round } = before;
   for (const e of events) {
     switch (e.type) {
       case "attack":
+        from = e.from === "walker" ? null : laneOf(e.from);
         if (e.side !== foe) source = null;
         else if (e.from === "walker") source = { kind: "gun" };
         else {
@@ -62,6 +74,7 @@ export function hitsTaken(
       }
       case "order":
         source = e.side === foe ? { kind: "order", card: e.card.unit } : null;
+        from = null;
         break;
       // A trap of theirs goes off in the middle of your move.
       case "tripwire":
@@ -73,20 +86,24 @@ export function hitsTaken(
       case "overdrive":
         source =
           e.side === foe ? { kind: "overdrive", faction: e.faction } : null;
+        from = null;
         break;
       case "fatigue":
         source = e.side === side ? { kind: "fatigue" } : null;
+        from = null;
         break;
       case "hit": {
         const victim = mine[e.slot]?.unit;
         if (e.side === side && source && victim && e.damage > 0) {
-          hits.push({ source, victim, damage: e.damage });
+          const lane = laneOf(e.slot);
+          hits.push({ source, victim, damage: e.damage, round, lane });
         }
         break;
       }
       case "walkerHit":
         if (e.side === side && source && e.damage > 0) {
-          hits.push({ source, victim: "walker", damage: e.damage });
+          const hit = { source, damage: e.damage, round, lane: from };
+          hits.push({ ...hit, victim: "walker" });
         }
         break;
     }
@@ -95,8 +112,12 @@ export function hitsTaken(
 }
 
 /** Hits alike (same source, same victim, same damage), counted. */
-export interface HitGroup extends Hit {
+export interface HitGroup extends Pick<Hit, "source" | "victim" | "damage"> {
   count: number;
+  /** The rounds they landed in, in order, each once. */
+  rounds: number[];
+  /** The lanes they came down, left to right, each once. */
+  lanes: Lane[];
 }
 
 function sourceKey(source: HitSource): string {
@@ -118,8 +139,17 @@ export function biggestHits(hits: readonly Hit[], n = 3): HitGroup[] {
   for (const hit of hits) {
     const key = `${sourceKey(hit.source)}>${hit.victim}>${hit.damage}`;
     const group = groups.get(key);
-    if (group) group.count += 1;
-    else groups.set(key, { ...hit, count: 1 });
+    const { source, victim, damage, round, lane } = hit;
+    const rounds = new Set([...(group?.rounds ?? []), round]);
+    const lanes = new Set([...(group?.lanes ?? []), lane]);
+    groups.set(key, {
+      source,
+      victim,
+      damage,
+      count: (group?.count ?? 0) + 1,
+      rounds: [...rounds].sort((a, b) => a - b),
+      lanes: LANES.filter((l) => lanes.has(l)),
+    });
   }
   return [...groups.values()]
     .sort(
@@ -134,8 +164,28 @@ function times(count: number): string {
   return `, ${count} times`;
 }
 
+const LANE_NAMES = ["left", "middle", "right"] as const;
+
+/** "Middle lane, rounds 4 to 8." Where and when a line's hits landed. */
+export function hitPlace({ rounds, lanes }: HitGroup): string {
+  const first = rounds[0];
+  const last = rounds[rounds.length - 1];
+  const when = first === last ? `round ${first}` : `rounds ${first} to ${last}`;
+  const names = lanes.map((lane) => LANE_NAMES[lane]).join(" and ");
+  const where =
+    lanes.length === LANES.length
+      ? "every lane, "
+      : lanes.length > 0
+        ? `${names} ${lanes.length > 1 ? "lanes" : "lane"}, `
+        : "";
+  const line = `${where}${when}.`;
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
 /** "Their Artillery hit your Walker for 4, twice." */
-export function hitLine(group: HitGroup): string {
+export function hitLine(
+  group: Pick<HitGroup, "source" | "victim" | "damage" | "count">
+): string {
   const victim =
     group.victim === "walker"
       ? "your Walker"

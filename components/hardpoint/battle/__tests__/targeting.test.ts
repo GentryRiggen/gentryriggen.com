@@ -30,6 +30,23 @@ describe("targetsFor", () => {
     expect(targetsFor(s, { kind: "card", uid: 501 }).size).toBe(0);
   });
 
+  it("lights only the slots this card fits, whatever else is in hand", () => {
+    const s = battle();
+    s.sides.player.hand = [
+      card(501, "militia"),
+      card(502, "mortar"),
+      card(503, "mortar"),
+    ];
+    const slots = (uid: number) => [
+      ...targetsFor(s, { kind: "card", uid }).keys(),
+    ];
+    const back = ([3, 4, 5] as const).map((n) => placeKey("player", n));
+    expect(slots(501)).toHaveLength(6);
+    expect(slots(502)).toEqual(back);
+    // The second copy too.
+    expect(slots(503)).toEqual(back);
+  });
+
   it("aims the Walker gun only at revealed mechs", () => {
     const s = battle(
       {},

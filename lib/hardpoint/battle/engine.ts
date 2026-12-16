@@ -73,6 +73,11 @@ export interface NewBattleOptions {
    * drill's script, 0.16.0), instead of shuffled.
    */
   ordered?: Partial<Record<Side, boolean>>;
+  /**
+   * These sides' opening hands hold a mech they can afford on turn one, if
+   * the deck has one (0.43.1): a locked starter, whose owner can't mend it.
+   */
+  steady?: Partial<Record<Side, boolean>>;
   /** Mechs already standing when the battle begins (a drill's setup). */
   boards?: Partial<Record<Side, readonly PresetMech[]>>;
   /** No Overdrive for either side (the drills; 0.30.0). */
@@ -187,8 +192,24 @@ export function newBattle(
   for (let i = 0; i < RULES.openingHand; i += 1) draw(state, "player", ignored);
   const second = RULES.openingHand + RULES.secondSideExtra;
   for (let i = 0; i < second; i += 1) draw(state, "enemy", ignored);
+  for (const side of ["player", "enemy"] as const)
+    if (options.steady?.[side]) steadyHand(state.sides[side]);
   startTurn(state, "player", ignored, false);
   return state;
+}
+
+/**
+ * Swaps the last card of an opening hand that has no mech to play on turn
+ * one for the first one in the deck. The swapped card takes its place.
+ */
+function steadyHand(s: SideState): void {
+  const opens = (card: Card) =>
+    !isOrder(card.unit) && cardDef(card.unit).cost <= RULES.startPower;
+  if (s.hand.length === 0 || s.hand.some(opens)) return;
+  const at = s.deck.findIndex(opens);
+  if (at < 0) return;
+  const last = s.hand.length - 1;
+  [s.hand[last], s.deck[at]] = [s.deck[at], s.hand[last]];
 }
 
 function presetMech(preset: PresetMech, uid: number): Mech {

@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.43.1",
+    date: "2026-12-15",
+    title: "Fairer first turns",
+    highlights: [
+      "A card you pick up lights only the slots it really fits. A Mortar no longer offers you the front row",
+      "Your starter deck always deals you a mech you can play on turn one",
+      "What hit you now says which lane and which rounds the damage came from",
+    ],
+  },
+  {
     version: "0.43.0",
     date: "2026-12-15",
     title: "Trophies",

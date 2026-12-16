@@ -8,12 +8,16 @@ const HITS: HitGroup[] = [
     victim: "walker",
     damage: 4,
     count: 2,
+    rounds: [3, 5],
+    lanes: [1],
   },
   {
     source: { kind: "mech", unit: "brawler", isReturnFire: true },
     victim: "militia",
     damage: 3,
     count: 1,
+    rounds: [4],
+    lanes: [0],
   },
 ];
 
