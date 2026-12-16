@@ -19,6 +19,8 @@ export class FakeFirebase {
   deleted: string[] = [];
   calls: string[] = [];
   isDown = false;
+  /** Firebase won't delete a login (the device's clock is slow, say). */
+  isLoginStuck = false;
   /** The next write arrives, but its answer is lost. */
   losesNextAnswer = false;
   authTime = Date.now();
@@ -76,6 +78,7 @@ export class FakeFirebase {
       });
     }
     if (url.includes("accounts:delete")) {
+      if (this.isLoginStuck) return fail(400, "CREDENTIAL_TOO_OLD_LOGIN_AGAIN");
       const uid = JSON.parse(atob(body.idToken.split(".")[1])).uid as string;
       this.deleted.push(uid);
       return answer(200);

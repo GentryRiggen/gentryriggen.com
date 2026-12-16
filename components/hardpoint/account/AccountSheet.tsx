@@ -187,7 +187,7 @@ function Waiting({ email, number }: WaitingProps) {
     <>
       <p className={`text-base leading-relaxed ${MUTED}`}>
         Tap the link we sent to{" "}
-        <span className="break-all text-[#eef2f7]">{email}</span>. If it asks
+        <span className="break-words text-[#eef2f7]">{email}</span>. If it asks
         for a number, it&apos;s this one:
       </p>
       <p
@@ -198,7 +198,7 @@ function Waiting({ email, number }: WaitingProps) {
       </p>
       <p className={`text-sm leading-snug ${MUTED}`}>
         Then come back here. Nothing yet? Look in spam for{" "}
-        <span className="break-all">{LINK_SENDER}</span>.
+        <span className="break-words">{LINK_SENDER}</span>.
       </p>
       <button
         type="button"
@@ -242,7 +242,7 @@ function SignedIn() {
     <>
       <p
         data-testid="hp-account-who"
-        className="text-lg break-all text-[#eef2f7]"
+        className="text-lg break-words text-[#eef2f7]"
       >
         {account.email}
       </p>
@@ -251,13 +251,16 @@ function SignedIn() {
         data-testid="hp-account-status"
         className={`text-base leading-relaxed ${MUTED}`}
       >
-        {statusLine(status, account.savedAt)}
+        {account.isLeaving
+          ? "Your game online is deleted. One step is left: your email address."
+          : statusLine(status, account.savedAt)}
       </p>
       {isStale && (
         <div className="flex flex-col gap-3 rounded-[4px] border border-[#262b33] p-3">
           <p className="text-sm leading-snug">
             To make sure it&apos;s you, sign in once more with a new link, then
-            delete the account straight after. Nothing has been deleted yet.
+            delete the account straight after.
+            {!account.isLeaving && " Nothing has been deleted yet."}
           </p>
           <button
             type="button"
@@ -296,7 +299,7 @@ function SignedIn() {
         onClick={() => setIsDeleting(true)}
         className={`${DANGER_BUTTON} min-h-12 text-xl disabled:opacity-60`}
       >
-        Delete account
+        {account.isLeaving ? "Finish deleting" : "Delete account"}
       </button>
       {isDeleting && (
         <ConfirmDialog

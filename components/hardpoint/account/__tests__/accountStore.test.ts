@@ -2,7 +2,11 @@
 
 import { webcrypto } from "node:crypto";
 import { TextEncoder } from "node:util";
-import { matchNumber, handOver } from "@/lib/hardpoint/account/link";
+import {
+  REQUEST_KEY,
+  handOver,
+  matchNumber,
+} from "@/lib/hardpoint/account/link";
 import { FakeFirebase } from "@/lib/hardpoint/account/testing";
 import { ACCOUNT_KEY, PLAYER_AUTH_KEY } from "@/lib/hardpoint/account/keys";
 import {
@@ -281,5 +285,47 @@ describe("leaving", () => {
     expect(await deleteAccount()).toBe("stale");
     expect(server.saves.size).toBe(1);
     expect(currentAccount().account).not.toBeNull();
+  });
+
+  it("deletes after a fresh sign-in in another tab", async () => {
+    server.authTime = Date.now() - 3_600_000;
+    const phone = await new Device().use();
+    await phone.play(1);
+    await phone.signIn();
+    expect(await deleteAccount()).toBe("stale");
+    server.authTime = Date.now();
+    window.localStorage.setItem(
+      PLAYER_AUTH_KEY,
+      JSON.stringify({ uid: server.uidOf(EMAIL), refreshToken: "uid-" + EMAIL })
+    );
+    window.dispatchEvent(new StorageEvent("storage", { key: PLAYER_AUTH_KEY }));
+    expect(await deleteAccount()).toBe("ok");
+  });
+
+  it("never puts the game back up when the last step fails", async () => {
+    const phone = await new Device().use();
+    await phone.play(1);
+    await phone.signIn();
+    server.isLoginStuck = true;
+    expect(await deleteAccount()).toBe("stale");
+    await phone.play(2);
+    await phone.use();
+    expect(server.saves.size).toBe(0);
+    expect(currentAccount().account?.isLeaving).toBe(true);
+    server.isLoginStuck = false;
+    expect(await deleteAccount()).toBe("ok");
+    expect(currentAccount().account).toBeNull();
+  });
+
+  it("forgets an email whose link was never opened", async () => {
+    await new Device().use();
+    await askForLink(EMAIL);
+    const { request } = currentAccount();
+    window.localStorage.setItem(
+      REQUEST_KEY,
+      JSON.stringify({ ...request, at: Date.now() - 86_400_000 })
+    );
+    loadAccount();
+    expect(window.localStorage.getItem(REQUEST_KEY)).toBeNull();
   });
 });

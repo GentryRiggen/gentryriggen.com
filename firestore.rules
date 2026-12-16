@@ -919,12 +919,14 @@ service cloud.firestore {
     }
 
     match /hpLinks/{r} {
-      allow get: if true;
+      // TTL can take a day: an old code is gone as soon as it is too old.
+      allow get: if resource == null
+        || resource.data.expireAt > request.time;
       allow create: if r.matches('^[0-9a-f]{64}$')
         && request.resource.data.keys().hasOnly(['code', 'expireAt'])
         && request.resource.data.keys().hasAll(['code', 'expireAt'])
         && request.resource.data.code is string
-        && request.resource.data.code.matches('^[A-Za-z0-9_-]{10,500}$')
+        && request.resource.data.code.matches('^[A-Za-z0-9_-]{10,200}$')
         && request.resource.data.expireAt is timestamp
         && request.resource.data.expireAt > request.time
         && request.resource.data.expireAt <= request.time + duration.value(1, 'h');

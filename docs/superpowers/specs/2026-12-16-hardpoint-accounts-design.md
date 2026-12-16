@@ -33,6 +33,12 @@ hinted at and encouraged. It must not touch the site's admin.
 - Identity Platform tenant `players-fwbc1`: email links only, password and
   anonymous sign-up off. Its uids are its own, so the admin's email there is
   an ordinary player. Links stay off in the default pool.
+- **Email enumeration protection must stay on in the tenant**
+  (`emailPrivacyConfig.enableImprovedEmailPrivacy`; a new tenant starts with it
+  off). Without it anyone signed in can change their account's email to
+  somebody else's unproved, and that person's first sign-in then lands in the
+  attacker's account. The rules can't see this. Checked live on 2026-12-16:
+  `accounts:update` with a new email answers `OPERATION_NOT_ALLOWED`.
 - `isAdmin()` also refuses any token with a `tenant`.
 - Firebase stores the email address in that pool. It is in no Firestore
   document, no analytics event, and never shown to another player.
@@ -48,7 +54,8 @@ email may be opened on another device altogether. So:
 - Anywhere else: "Type the number in Hardpoint". The game shows a two-digit
   number worked out from `r`. The right number puts the one-time code in
   `hpLinks/{r}`; the waiting game reads it, signs in with the email it kept,
-  and deletes it. Three wrong tries end it.
+  and deletes it. Three wrong tries close the page (opening the email again
+  gives three more: the code is good until it is used).
 - Or sign in on this screen instead, by typing the email (Firebase needs it).
 
 The number is what stops someone asking for a link to your address and having

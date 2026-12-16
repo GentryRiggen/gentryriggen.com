@@ -37,6 +37,7 @@ import { keepCopy } from "@/lib/hardpoint/save";
 import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import {
   type AuthSession,
+  dropCachedToken,
   forgetSignIn,
   getIdToken,
   rememberSignIn,
@@ -71,6 +72,8 @@ export interface Account {
   sent: (Kept & { rev: number }) | null;
   /** When the game was last the same here and online. */
   savedAt: number | null;
+  /** Being deleted: the game online is gone and must not go up again. */
+  isLeaving: boolean;
 }
 
 export type SyncStatus =
@@ -186,6 +189,7 @@ export function parseAccount(raw: string | null): Account | null {
       base,
       sent: sentKept && isRev(sentRev) ? { ...sentKept, rev: sentRev } : null,
       savedAt: typeof savedAt === "number" ? savedAt : null,
+      isLeaving: of("isLeaving") === true,
     };
   } catch {
     return null;
@@ -213,10 +217,14 @@ export function loadAccount(): void {
       ? null
       : parseAccount(readKey(ACCOUNT_KEY));
   const isSame = account?.uid === state.account?.uid;
+  const asked = readKey(REQUEST_KEY);
+  const request = parseRequest(asked, Date.now());
+  // Never opened and too old now: the email address goes with it.
+  if (asked !== null && !request) writeKey(REQUEST_KEY, null);
   set({
     isReady: true,
     account,
-    request: parseRequest(readKey(REQUEST_KEY), Date.now()),
+    request,
     invited: Number(readKey(INVITE_KEY)) || 0,
     ...(isSame ? {} : { status: "idle", conflict: null, isEnded: false }),
   });
@@ -230,6 +238,9 @@ export function loadAccount(): void {
       key === PLAYER_AUTH_KEY
     ) {
       const before = state.account?.uid;
+      // The token in memory may be another account's, or an older sign-in's.
+      if (key === null || key === PLAYER_AUTH_KEY)
+        dropCachedToken(PLAYER_AUTH_KEY);
       loadAccount();
       // Signed in on the link's page: bring the game up to date here.
       if (state.account && state.account.uid !== before) syncAccount("open");
@@ -312,6 +323,7 @@ async function keepSignIn(signedIn: SignedIn): Promise<void> {
         base: null,
         sent: null,
         savedAt: null,
+        isLeaving: false,
       };
   writeKey(ACCOUNT_KEY, JSON.stringify(account));
   rememberSignIn(PLAYER_AUTH_KEY, signedIn);
@@ -442,6 +454,7 @@ type SyncReason = "open" | "change" | "leave";
 
 async function run(reason: SyncReason): Promise<void> {
   if (!state.account || !device?.read() || !isOnline()) return;
+  if (state.account.isLeaving) return;
   if (state.conflict && reason !== "open") return;
   const session = await sessionOf();
   if (session === "gone") {
@@ -571,8 +584,9 @@ function signedInAt(idToken: string): number {
 
 /**
  * Deletes the account: the shared deck, the game online and the email
- * address. "stale": nothing is deleted until the player signs in again with
- * a new link. The game stays on this device.
+ * address. "stale": the player must sign in again with a new link first
+ * (before anything is deleted, unless Firebase alone thinks so:
+ * `Account.isLeaving`). The game stays on this device.
  */
 export function deleteAccount(): Promise<"ok" | "stale" | "error"> {
   const work = line.then(async (): Promise<"ok" | "stale" | "error"> => {
@@ -588,8 +602,8 @@ export function deleteAccount(): Promise<"ok" | "stale" | "error"> {
     const deck = await unshareDeck(await deckIdOf(session.uid), asMe);
     if (deck !== "ok") return "error";
     if (!(await deleteCloud(session, online()))) return "error";
-    // Nothing is up: if the last step fails, this is a new account again.
-    keep({ rev: 0, base: null, sent: null, savedAt: null });
+    // If the last step fails, nothing goes up again and it can be retried.
+    keep({ rev: 0, base: null, sent: null, savedAt: null, isLeaving: true });
     const login = await deleteLogin(session.idToken, deps);
     if (login === "ok") forget();
     return login;

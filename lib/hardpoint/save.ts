@@ -232,7 +232,8 @@ export interface Settings {
   isChatterOn: boolean;
 }
 
-/** One of your three decks: a short name (never leaves the device). */
+/** One of your three decks: a short name. It leaves the device only in the
+ * player's own online save (`account/cloud.ts`), never where others can read. */
 export interface DeckSlot {
   name: string;
   /** Its faction (0.14.0): the cards must come from its pool or Neutral. */
@@ -283,7 +284,8 @@ export interface SaveData {
   puzzles: string[];
   /**
    * Your Walker's name (0.42.0; ./walker/names.ts), "" until you pick one.
-   * Typed by the player: it never leaves the device.
+   * Typed by the player: it leaves the device only in their own online save
+   * (`account/cloud.ts`), never in a duel deck or analytics.
    */
   walkerName: string;
   /** The commander whose part it wears (0.43.0; ./walker/trophies.ts). */

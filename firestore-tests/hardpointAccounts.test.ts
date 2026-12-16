@@ -142,6 +142,18 @@ describe("hpLinks", () => {
     await assertSucceeds(deleteDoc(at));
   });
 
+  it("gives no code that is too old, and says when there is none", async () => {
+    const id = newLinkId();
+    await assertSucceeds(getDoc(doc(nobody(), `hpLinks/${id}`)));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), `hpLinks/${id}`),
+        link({ expireAt: minutes(-1) })
+      );
+    });
+    await assertFails(getDoc(doc(nobody(), `hpLinks/${id}`)));
+  });
+
   it("can't be listed, by the admin either", async () => {
     for (const db of [nobody(), player("ann"), admin()])
       await assertFails(getDocs(query(collection(db, "hpLinks"), limit(1))));
@@ -152,7 +164,7 @@ describe("hpLinks", () => {
       setDoc(doc(nobody(), `hpLinks/${id}`), data);
     await assertFails(put("short", link()));
     await assertFails(put(newLinkId(), link({ code: "<b>hello there</b>" })));
-    await assertFails(put(newLinkId(), link({ code: "x".repeat(501) })));
+    await assertFails(put(newLinkId(), link({ code: "x".repeat(201) })));
     await assertFails(put(newLinkId(), link({ expireAt: minutes(61) })));
     await assertFails(put(newLinkId(), link({ expireAt: minutes(-1) })));
     await assertFails(put(newLinkId(), link({ email: "a@example.com" })));

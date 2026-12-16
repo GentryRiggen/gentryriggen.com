@@ -40,9 +40,9 @@ export const PATIENCE_MS = 8000;
 export const isLinkId = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
 
-/** Firebase's one-time codes: letters, digits, dashes. */
+/** Firebase's one-time codes: letters, digits, dashes, 54 of them today. */
 export const isLinkCode = (v: unknown): v is string =>
-  typeof v === "string" && /^[\w-]{10,500}$/.test(v);
+  typeof v === "string" && /^[\w-]{10,200}$/.test(v);
 
 /** Good enough to send to; Firebase has the last word. */
 export const isEmail = (v: string): boolean =>
