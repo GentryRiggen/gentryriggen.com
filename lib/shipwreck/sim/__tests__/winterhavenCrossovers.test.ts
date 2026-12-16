@@ -16,8 +16,8 @@ import type { SimTrack } from "../track";
  * quiet ones (the Triumph's days adrift, the Felicity Ace's, the Queen
  * Mary's wave, which she rides like a cork, and the Vasa's gusts: she has
  * no sails). In her quarry the lake is as much deeper as the guest is
- * longer, and the leaks grow with the guest's skin (`quarry.ts`): a ship
- * whose bulkheads hold them in one room floats.
+ * longer, the leaks grow with the guest's skin, and a guest leaks all over
+ * (`quarry.ts`): every one of them sinks, even the Titanic.
  */
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
@@ -43,36 +43,6 @@ const HER_IN: Record<Exclude<WreckId, "winterhaven">, Outcome> = {
   vasa: "floated",
   lexington: "sank",
   felicity: "floated",
-};
-
-const IN_HER_LAKE: Record<Exclude<ShipId, "winterhaven">, Outcome> = {
-  titanic: "floated",
-  olympic: "floated",
-  lusitania: "sank",
-  empress: "sank",
-  storstad: "sank",
-  fitzgerald: "sank",
-  carpathia: "sank",
-  britannic: "floated",
-  concordia: "floated",
-  poseidon: "floated",
-  triumph: "floated",
-  icon: "floated",
-  legend: "floated",
-  wonder: "floated",
-  // Keel up, on her tall upperworks.
-  heritage: "floated",
-  asphalt: "floated",
-  normandie: "floated",
-  arizona: "sank",
-  endurance: "sank",
-  doria: "sank",
-  stockholm: "sank",
-  elizabeth: "floated",
-  mary: "floated",
-  vasa: "sank",
-  lexington: "floated",
-  felicity: "sank",
 };
 
 const her = SHIPS.winterhaven;
@@ -143,26 +113,33 @@ describe("every other ship in her quarry", () => {
       expect(spec.cause).toBe("leaky");
       expect(spec.seaDepthM).toBe(lakeDepthFor(SHIPS[ship], her));
       expect(spec.seaDepthM).toBeGreaterThan(her.seaDepthM);
-      expect(spec.realNight).toHaveLength(her.realNight.length);
-      const leaks = (s: typeof spec) =>
-        s.realNight.reduce((sum, o) => sum + o.areaM2, 0);
-      expect(leaks(spec) / leaks(her)).toBeCloseTo(
-        leakScaleFor(SHIPS[ship], her),
-        6
-      );
-      expect(tr.outcome).toBe(
-        IN_HER_LAKE[ship as Exclude<ShipId, "winterhaven">]
-      );
+      // The yacht's own leaks, grown with her skin, then one everywhere else.
+      const leaks = (list: typeof spec.realNight) =>
+        list.reduce((sum, o) => sum + o.areaM2, 0);
+      const n = her.realNight.length;
+      expect(
+        leaks(spec.realNight.slice(0, n)) / leaks(her.realNight)
+      ).toBeCloseTo(leakScaleFor(SHIPS[ship], her), 6);
+      const leaky = new Set(spec.realNight.map((o) => o.compartmentId));
+      for (const r of [...spec.compartments, ...spec.superstructure])
+        expect(leaky.has(r.id!)).toBe(true);
+      // Every guest sinks, in no more than a child will wait for.
+      expect(tr.outcome).toBe("sank");
+      expect(tr.sankAtT!).toBeLessThan(20 * 60);
     },
     300_000
   );
 
-  it("plugged, a guest floats dry too", () => {
-    const spec = leaksPluggedSpec(specFor("vasa", "winterhaven"));
-    const tr = simulate(spec, spec.realNight);
-    expect(tr.outcome).toBe("floated");
-    expect(tr.frames[tr.frames.length - 1].waterAboardT).toBe(0);
-  });
+  it.each(["titanic", "heritage", "elizabeth", "icon", "vasa"] as const)(
+    "plugged, the %s floats dry",
+    (ship) => {
+      const spec = leaksPluggedSpec(specFor(ship, "winterhaven"));
+      const tr = simulate(spec, spec.realNight);
+      expect(tr.outcome).toBe("floated");
+      expect(tr.frames[tr.frames.length - 1].waterAboardT).toBe(0);
+    },
+    300_000
+  );
 });
 
 describe("just like", () => {

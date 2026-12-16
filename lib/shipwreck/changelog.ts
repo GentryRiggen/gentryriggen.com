@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.67.1",
+    date: "2026-12-15",
+    title: "Every ship sinks in the little lake",
+    highlights: [
+      "Put any ship in the $1 Yacht's lake and press Surprise: now she really sinks. Glug! Before, the Titanic and 14 other big ships just sat there looking smug",
+      "A ship in the little lake now leaks all over, just like a worn-out old boat. Most of them go down back end first, and the Titanic breaks in two",
+      "Want to save her? Plug the leaks in What if, or keep some of her rooms dry",
+    ],
+  },
+  {
     version: "1.67.0",
     date: "2026-12-15",
     title: "The $1 Yacht: glug, glug, gone",

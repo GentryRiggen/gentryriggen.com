@@ -2797,6 +2797,28 @@ test("the $1 Yacht's real story: everyone jumps off safe and she costs $1.00; wi
   expect(errors).toEqual([]);
 });
 
+test("any ship sinks in the $1 Yacht's lake: the Titanic, by the game's physics (1.67.1)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-winterhaven").click();
+  await page.getByTestId("shipwreck-sink-surprise").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("Glug! The Titanic sank");
+  expect(errors).toEqual([]);
+});
+
 test("any ship in the Poop Cruise: the Titanic drifts, is towed home and stays afloat (1.43)", async ({
   page,
 }) => {
