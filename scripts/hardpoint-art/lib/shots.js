@@ -8,6 +8,7 @@ import {
   paintModel,
   paintOver,
 } from "/models/paint.js";
+import { dice, throwPaint } from "/models/marks.js";
 import {
   drawArena,
   drawStage,
@@ -358,20 +359,63 @@ window.SHOTS = {
     });
   },
 
-  /** Your Walker's head and shoulders, for the home-screen icon. */
-  icon({ side = "brass" } = {}) {
+  /** Your Walker's face with paint thrown over it: the home-screen icon. */
+  icon({
+    side = "brass",
+    seed = 3,
+    yaw = 0.3,
+    x = 0.66,
+    y = 11.45,
+    tall = 4.3,
+    big = 1.5,
+    burst = 6,
+    at = [0.45, 11.5],
+    size = 7.6,
+  } = {}) {
     const neon = LIGHT[side];
+    const fov = 14;
+    const far = tall / 2 / Math.tan((fov * Math.PI) / 360);
     const st = makeStage({
       w: 512,
       h: 512,
       dpr: 2,
-      fov: 13.5,
-      cam: [0, 9.6, 30],
-      look: [0, 10.4, 0],
+      fov,
+      cam: [x, y - 0.9, far],
+      look: [x, y, 0],
     });
     const a = kit.buildYours(neon, null);
-    a.rotation.y = 0.22;
+    // The head gets a throw of its own; its lights keep their strength.
+    const { head } = a.userData;
+    paintModel(head, { faction: side, neon, kind: "bust", seed });
+    head.traverse((k) => {
+      if (k.material?.isMeshBasicMaterial) k.material.name = "";
+    });
+    head.scale.multiplyScalar(big);
+    head.position.z += 1.6;
+    head.position.y += 0.25;
+    a.rotation.y = yaw;
     st.s.add(a);
+    // A burst of paint on the air behind it, so the helmet's shape reads
+    // when the whole icon is as small as a word.
+    const c = document.createElement("canvas");
+    c.width = c.height = 1024;
+    throwPaint(c.getContext("2d"), dice(burst), [512, 512], 250, {
+      dir: -Math.PI / 2,
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const splat = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.ShaderMaterial({
+        uniforms: { t: { value: t }, c: { value: new THREE.Color(neon) } },
+        vertexShader:
+          "varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+        fragmentShader:
+          "varying vec2 v; uniform sampler2D t; uniform vec3 c; void main(){ float a = texture2D(t, v).a; if (a < .4) discard; gl_FragColor = vec4(c * .8, .75); }",
+      })
+    );
+    splat.position.set(at[0], at[1], -3.2);
+    st.s.add(splat);
     return done(st, {
       kind: "icon",
       faction: side,
