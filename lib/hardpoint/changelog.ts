@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.51.1",
+    date: "2026-12-16",
+    title: "A face you can't miss",
+    highlights: [
+      "New icons for the browser tab and the home screen: your Walker up close, visor lit, with paint thrown all over it",
+      "If Hardpoint is already on your home screen, it may keep the old icon until you add it again",
+    ],
+  },
+  {
     version: "0.51.0",
     date: "2026-12-16",
     title: "Wake up",

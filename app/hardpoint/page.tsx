@@ -10,14 +10,14 @@ const game = gameMetadata({
     "A card battler with mechs: three lanes, cloaked mechs and a Command Walker to topple. Short battles against computer commanders.",
   themeColor: HARDPOINT_THEME_COLOR,
   statusBar: "black",
-  iconVersion: 4,
+  iconVersion: 5,
 });
 
 export const viewport = game.viewport;
 export const metadata: Metadata = {
   ...game.metadata,
   icons: {
-    icon: [{ url: "/hardpoint-icons/icon-v4.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/hardpoint-icons/icon-v5.svg", type: "image/svg+xml" }],
     apple: [
       {
         url: gameIconPaths("hardpoint", 4).apple,
