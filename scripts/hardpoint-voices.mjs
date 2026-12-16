@@ -111,7 +111,10 @@ if (missing.length > 0) {
   const worker = async () => {
     for (let line = queue.shift(); line; line = queue.shift()) {
       const raw = join(work, `${line.id}-${line.key}`);
-      const said = line.text.replace(/\n/g, " ");
+      // "At ME" comes out as "at M. E.": short words lose their capitals.
+      const said = line.text
+        .replace(/\n/g, " ")
+        .replace(/\b[A-Z]{2}\b/g, (word) => word.toLowerCase());
       const { voice, rate } = line;
       writeFileSync(
         `${raw}.wav`,
