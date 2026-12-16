@@ -15,7 +15,7 @@ interface InviteCardProps {
   onNotNow: () => void;
 }
 
-/** Worth keeping (0.53.0): after training, at Corporal and at Sergeant. */
+/** Worth keeping (0.54.0): after training, at Corporal and at Sergeant. */
 export default function InviteCard({
   line,
   onSignIn,

@@ -1,144 +1,135 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
-import { type WalkerWho, ejectArt, stageArt } from "../art/art";
+import { type WalkerWho, stageArt } from "../art/art";
+import Picture from "../art/Picture";
 import { playSound } from "../audio/sound";
-import { createFall, FALL } from "./fallScene";
+import EjectFall from "./EjectFall";
+import type { FallId } from "./falls";
 
 interface WalkerFallProps {
+  /** Which way it goes down. */
+  fall: FallId;
   /** Whose Walker is down. */
   who: WalkerWho;
   /** How far a player's is rebuilt. */
   stage?: WalkerStageId;
+  /** The commander whose part a player's wears. */
+  trophy?: CommanderId | null;
   /** The class that sets their light (`--hp-neon`). */
   neon: string;
   /** Played out, skipped with a tap, or it couldn't be drawn. */
   onDone: () => void;
 }
 
-/** Give slow pictures this long, then go without the scene. */
-const PATIENCE_MS = 700;
-/** Sharp enough for a moving picture, and kind to an old iPad. */
-const MAX_DPR = 1.5;
+/** A device that can't get the 3D up in this long sees the ejection. */
+const PATIENCE_MS = 4500;
 /** A tap meant for the board doesn't skip it. */
 const TAP_GUARD_MS = 350;
 
-const CUES = [
-  [0.02, "walkerHit"],
-  [FALL.hatch, "eject"],
-  [FALL.blow, "boom"],
-  [FALL.blow + 0.12, "wreck"],
-  [FALL.chute, "chute"],
-] as const;
-
-export function fallPictures(who: WalkerWho, stage?: WalkerStageId): string[] {
-  return [
-    stageArt(who, true, stage),
-    stageArt(who, false, stage),
-    ejectArt(who),
-  ];
-}
-
 /**
- * The pilot gets out (0.37.0): the boarding scene's answer. The loser's
- * Walker fills the screen, throws its pilot clear and comes apart. A tap or
- * a key moves on.
+ * How a Walker goes down (0.53.0): one of many short films in live 3D
+ * (cinema/falls), on the Walker's own picture until it is ready. Without
+ * WebGL, or on a device too slow for it, the pilot ejects, as before. A tap
+ * or a key moves on.
  */
-export default function WalkerFall({
-  who,
-  stage,
-  neon,
-  onDone,
-}: WalkerFallProps) {
-  const ref = useRef<HTMLCanvasElement>(null);
+export default function WalkerFall(props: WalkerFallProps) {
+  const { fall, who, stage, trophy = null, neon, onDone } = props;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [isLive, setIsLive] = useState(false);
+  // No WebGL, no waiting for it.
+  const [isLost, setIsLost] = useState(
+    () => typeof WebGL2RenderingContext === "undefined"
+  );
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
   }, [onDone]);
 
-  useEffect(() => {
-    const canvas = ref.current;
-    const g = canvas?.getContext("2d");
-    let isLive = true;
-    let frame = 0;
-    const finish = () => {
-      if (!isLive) return;
-      isLive = false;
-      cancelAnimationFrame(frame);
-      done.current();
-    };
-    if (!canvas || !g) {
-      const now = window.setTimeout(finish, 0);
-      return () => window.clearTimeout(now);
-    }
-    const mounted = performance.now();
-    const patience = window.setTimeout(finish, PATIENCE_MS);
-    const skip = () => {
-      if (performance.now() - mounted > TAP_GUARD_MS) finish();
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" || event.key === "Enter") skip();
-    };
-    canvas.addEventListener("click", skip);
-    window.addEventListener("keydown", onKey);
+  const isEject = fall === "eject" || isLost;
 
-    const load = (src: string) =>
-      new Promise<HTMLImageElement>((resolve, reject) => {
-        const img = new window.Image();
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = src;
-      });
-    Promise.all(fallPictures(who, stage).map(load)).then(
-      ([lit, dark, pilot]) => {
-        window.clearTimeout(patience);
-        if (!isLive) return;
-        const light = getComputedStyle(canvas)
-          .getPropertyValue("--hp-neon")
-          .trim();
-        const draw = createFall({ lit, dark, pilot }, light || "#ffffff");
-        let last = 0;
-        let t = 0;
-        let cue = 0;
-        const loop = (now: number) => {
-          frame = requestAnimationFrame(loop);
-          // A hidden tab or a stall slows it, and never jumps to the end.
-          t += last ? Math.min(0.06, (now - last) / 1000) : 0;
-          last = now;
-          while (cue < CUES.length && t >= CUES[cue][0])
-            playSound(CUES[cue++][1], { weight: 3 });
-          const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
-          const width = canvas.clientWidth;
-          const height = canvas.clientHeight;
-          if (canvas.width !== Math.round(width * dpr))
-            canvas.width = Math.round(width * dpr);
-          if (canvas.height !== Math.round(height * dpr))
-            canvas.height = Math.round(height * dpr);
-          g.setTransform(dpr, 0, 0, dpr, 0, 0);
-          draw(g, width, height, t);
-          if (t >= FALL.end) finish();
-        };
-        frame = requestAnimationFrame(loop);
-      },
-      finish
-    );
-    return () => {
-      isLive = false;
-      cancelAnimationFrame(frame);
-      window.clearTimeout(patience);
-      canvas.removeEventListener("click", skip);
-      window.removeEventListener("keydown", onKey);
+  useEffect(() => {
+    const target = canvas.current;
+    if (isLost || fall === "eject" || !target) return;
+    let isGone = false;
+    let close = () => {};
+    const lose = () => {
+      if (isGone) return;
+      close();
+      setIsLost(true);
     };
-  }, [who, stage]);
+    const patience = window.setTimeout(lose, PATIENCE_MS);
+    import("../cinema/falls/openFall")
+      .then(({ openFall }) => {
+        if (isGone) return;
+        close = openFall({
+          canvas: target,
+          fall,
+          who,
+          stage,
+          trophy,
+          onSound: (name) => playSound(name, { weight: 3 }),
+          onLive: () => {
+            window.clearTimeout(patience);
+            setIsLive(true);
+          },
+          onDone: () => done.current(),
+          onLost: lose,
+        });
+      })
+      .catch(lose);
+    return () => {
+      isGone = true;
+      window.clearTimeout(patience);
+      close();
+    };
+  }, [fall, isLost, who, stage, trophy]);
+
+  useEffect(() => {
+    if (isEject) return;
+    const mounted = performance.now();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" && event.key !== "Enter") return;
+      if (performance.now() - mounted > TAP_GUARD_MS) done.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isEject]);
+
+  const [mountedAt] = useState(() => performance.now());
+
+  if (isEject)
+    return <EjectFall who={who} stage={stage} neon={neon} onDone={onDone} />;
 
   return (
-    <canvas
-      ref={ref}
-      aria-hidden="true"
+    <div
       data-testid="hp-fall"
+      data-fall={fall}
+      data-live={isLive}
+      aria-hidden="true"
+      onClick={() => {
+        if (performance.now() - mountedAt > TAP_GUARD_MS) onDone();
+      }}
       // safe-area-ok: a picture to the edges; a tap anywhere skips it
-      className={`fixed inset-0 z-50 h-full w-full touch-manipulation bg-black ${neon}`}
-    />
+      className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black ${neon}`}
+    >
+      {!isLive && (
+        <div className="hp-fall-wait absolute inset-0 flex items-end justify-center">
+          <Picture
+            src={stageArt(who, true, stage)}
+            width={1040}
+            height={1120}
+            isPriority
+            className="h-[62%] w-auto max-w-none shrink-0 landscape:h-full"
+          />
+        </div>
+      )}
+      <canvas
+        ref={canvas}
+        className={`absolute inset-0 h-full w-full ${isLive ? "" : "opacity-0"}`}
+      />
+    </div>
   );
 }

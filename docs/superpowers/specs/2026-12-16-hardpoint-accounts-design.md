@@ -67,7 +67,7 @@ you tap them in: their screen has the number, yours doesn't.
   texts localStorage holds. Only its owner may read, write or delete it.
   A write must carry `rev + 1`, so a device that is behind is refused rather
   than writing over a newer game. `build` is the writer's minor version
-  (0.53.x is 53): content ships without a new save schema and an older build
+  (0.54.x is 54): content ships without a new save schema and an older build
   drops cards it doesn't know, so an older build neither takes nor writes over
   a newer one's game (the rules refuse it too). `wrote` lists the last writes'
   ids, so a device whose answer was lost finds its own write later.

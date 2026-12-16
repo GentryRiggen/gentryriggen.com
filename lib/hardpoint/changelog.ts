@@ -15,7 +15,7 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: "0.53.0",
+    version: "0.54.0",
     date: "2026-12-16",
     title: "Your game, everywhere",
     highlights: [
@@ -24,6 +24,17 @@ export const CHANGELOG: readonly Release[] = [
       "You never have to. Without signing in everything works as it did, and your game stays on your device",
       "If two devices have different games, you choose which one carries on",
       "Your email, your deck names and your Walker's name are never shown to other players, and you can delete your account in Settings",
+    ],
+  },
+  {
+    version: "0.53.0",
+    date: "2026-12-16",
+    title: "Famous last stands",
+    highlights: [
+      "A beaten Walker no longer always ends with a parachute. There are thirteen new ways to go down, all in 3D, with the real Walker and whatever it's wearing",
+      "It can be cut clean in half, lose its head and go looking for it, fall to pieces one arm at a time, melt down, drop to its knees, wave a white flag, get hauled off by the scrapyard, or worse",
+      "How you win can decide how they go. Finish with Hammerfall and you'll see what a hammer does",
+      "You won't see the same one again until you've seen them all. The parachute is still in there somewhere",
     ],
   },
   {

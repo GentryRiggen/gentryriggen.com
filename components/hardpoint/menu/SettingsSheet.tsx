@@ -24,7 +24,7 @@ interface SettingsSheetProps {
   onToggleQuick: () => void;
   onToggleChatter: () => void;
   onHowTo: () => void;
-  /** Your account (0.53.0): the email signed in with, or null. */
+  /** Your account (0.54.0): the email signed in with, or null. */
   email: string | null;
   onAccount: () => void;
   /** Opens the training screen (0.49.0), while you are in training. */

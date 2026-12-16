@@ -141,6 +141,7 @@ import {
 import { scoreFor } from "./audio/scoreFor";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import { SideFactionProvider } from "./battle/PaintContext";
+import { type FallId, forceFall } from "./battle/falls";
 import Battle from "./battle/Battle";
 import { wornPaint } from "./battle/PaintContext";
 import CommanderEntrance from "./commander/CommanderEntrance";
@@ -393,7 +394,7 @@ export default function Hardpoint() {
   /** The trophy a battle just won you (0.43.0): its card is still to show. */
   const [trophyCard, setTrophyCard] = useState<CommanderId | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  /** Signing in, or your account (0.53.0). */
+  /** Signing in, or your account (0.54.0). */
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isConfirmingStartOver, setIsConfirmingStartOver] = useState(false);
   /** What Graduation just paid (only the first one pays). */
@@ -463,7 +464,7 @@ export default function Hardpoint() {
   useEffect(() => {
     if (isLoaded && !isLocked) loadDuels();
   }, [isLoaded, isLocked]);
-  /** Your account (0.53.0): the same game on every device. */
+  /** Your account (0.54.0): the same game on every device. */
   const account = useAccount();
   useAccountSync(isLoaded && !isLocked, save, duels);
   const { adoptions } = account;
@@ -575,7 +576,7 @@ export default function Hardpoint() {
    */
   const isConflictShown = isLoaded && !isLocked && isConflictAsked;
   /**
-   * Suggest signing in (0.53.0): once after training, at Corporal and at
+   * Suggest signing in (0.54.0): once after training, at Corporal and at
    * Sergeant, on the title with nothing else to say.
    */
   const milestone = milestoneOf(save);
@@ -1600,6 +1601,8 @@ export default function Hardpoint() {
           const current = currentHardpointSave().match;
           if (current) replaceMatch(endedMatch(current, "player"));
         },
+        /** The next Walker to fall goes down this way (0.54.0). */
+        setFall: (id: FallId | null) => forceFall(id),
         /** Your Walker at 0: they gloat. */
         gloatScene: () => {
           const current = currentHardpointSave().match;
@@ -1686,6 +1689,7 @@ export default function Hardpoint() {
                 : null
             }
             ownStage={walkerStage(save)}
+            ownTrophy={save.trophy}
             marks={isDrill ? 0 : save.seasons.marks[faction]}
             doneLabel={
               isSalvageNext

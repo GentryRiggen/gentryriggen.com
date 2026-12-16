@@ -24,7 +24,7 @@ export interface Kept {
 }
 
 /**
- * This build, less its patch number (0.53.2 is 53). New cards and tree ids
+ * This build, less its patch number (0.54.2 is 54). New cards and tree ids
  * ship without a new save schema, and an older build drops the ones it
  * doesn't know, so it must not write over a game a newer one has written.
  */

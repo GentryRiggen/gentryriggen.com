@@ -94,7 +94,7 @@ interface TitleScreenProps {
   onForfeit: () => void;
   /** The gear: How to play, the switches, What's new, Start over. */
   onSettings: () => void;
-  /** Opens signing in (0.53.0); left out once you are signed in. */
+  /** Opens signing in (0.54.0); left out once you are signed in. */
   onSignIn?: () => void;
   /** The season and its days left (0.21.0); null before the save is read. */
   season?: { current: number; daysLeft: number } | null;

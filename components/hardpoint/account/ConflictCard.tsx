@@ -30,7 +30,7 @@ function when(at: number): string {
 }
 
 /**
- * The game here and the game online both moved on (0.53.0): the player says
+ * The game here and the game online both moved on (0.54.0): the player says
  * which one goes on. Two equal buttons; neither is the game's advice.
  */
 export default function ConflictCard({
