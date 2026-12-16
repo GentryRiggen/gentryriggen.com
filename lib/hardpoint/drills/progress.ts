@@ -5,7 +5,8 @@
  * A lesson is up to three fights against the same commander: the problem,
  * the same fight again with a card off the wreckage, and the twist. The
  * salvage is offered whatever the problem's result; winning the problem
- * skips the rematch, and losing a rematch opens the wreckage again.
+ * skips the rematch, and losing a rematch opens the wreckage again. After
+ * the last lesson's twist you switch sides for one fight (0.50.0).
  */
 
 import { FACTION_IDS } from "../battle/factions";
@@ -14,8 +15,24 @@ import type { Career } from "../ranked/career";
 import { DRILL_COUNT, LESSON_COUNT } from "./drills";
 
 /** The fights of a lesson, in order. */
-export const STAGES = ["problem", "rematch", "twist"] as const;
+const LESSON_STAGES = ["problem", "rematch", "twist"] as const;
+/**
+ * The fights a lesson may have. Only the last lesson has the fourth: you
+ * fly its commander's own deck against them (0.50.0, `SWITCHED`).
+ */
+export const STAGES = [...LESSON_STAGES, "switch"] as const;
 export type LessonStage = (typeof STAGES)[number];
+
+/** Lesson `index`'s fights, in order. */
+export function stagesOf(index: number): readonly LessonStage[] {
+  return index === LESSON_COUNT - 1 ? STAGES : LESSON_STAGES;
+}
+
+/** Is winning this the end of lesson `index`? */
+export function isLastStage(index: number, stage: LessonStage): boolean {
+  const stages = stagesOf(index);
+  return stage === stages[stages.length - 1];
+}
 
 export function isLessonStage(v: unknown): v is LessonStage {
   return (STAGES as readonly unknown[]).includes(v);
@@ -111,9 +128,12 @@ export function afterFight(
         ? { ...progress, stage: "twist", losses: 0 }
         : { ...progress, isPicking: true, losses: progress.losses + 1 };
     case "twist":
-      return isWin
-        ? onwards(progress)
-        : { ...progress, losses: progress.losses + 1 };
+    case "switch": {
+      if (!isWin) return { ...progress, losses: progress.losses + 1 };
+      const stages = stagesOf(index);
+      const next = stages[stages.indexOf(stage) + 1];
+      return next ? { ...progress, stage: next, losses: 0 } : onwards(progress);
+    }
   }
 }
 

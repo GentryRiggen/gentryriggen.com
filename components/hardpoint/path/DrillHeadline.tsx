@@ -5,7 +5,7 @@ import {
   drillTitle,
   type WornFight,
 } from "@/lib/hardpoint/drills/drills";
-import type { LessonStage } from "@/lib/hardpoint/drills/progress";
+import { type LessonStage, isLastStage } from "@/lib/hardpoint/drills/progress";
 import { commanderById, surnameOf } from "@/lib/hardpoint/commander/commanders";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { HEADING, MUTED } from "../menu/look";
@@ -30,19 +30,24 @@ export default function DrillHeadline({
 }: DrillHeadlineProps) {
   const isGraduation = index === DRILL_COUNT - 1;
   const foe = surnameOf(commanderById(drillCommander(index, faction)));
+  const isLessonOver = isLastStage(index, stage);
   const title = !isWin
     ? "Not this time"
     : isGraduation
       ? "Graduated"
-      : stage === "twist"
+      : isLessonOver
         ? "Lesson done"
-        : "Rematch won";
+        : stage === "twist"
+          ? "Trick spotted"
+          : "Rematch won";
   const line = isGraduation
     ? isWin
       ? "The ranked ladder starts here."
       : "Graduation still stands between you and the ladder."
-    : isWin && stage !== "twist"
-      ? `${foe} went back for a new plan.`
+    : isWin && !isLessonOver
+      ? stage === "twist"
+        ? `${foe} ran for it, and left a deck behind. It's yours now.`
+        : `${foe} went back for a new plan.`
       : `${isWin ? drillTitle(index) : drillName(index)}${isWin ? "" : " isn't over"}.`;
   return (
     <header

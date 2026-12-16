@@ -12,7 +12,7 @@ import { fillLine, STREAK } from "../commander/rivals";
 import { RECOGNISED, TROPHY_SEEN } from "../commander/storyLines";
 import { FACTION_IDS } from "../battle/factions";
 import { DRILL_COUNT, drillCommander, drillTaunt } from "../drills/drills";
-import { STAGES } from "../drills/progress";
+import { stagesOf } from "../drills/progress";
 import { CAST } from "./cast";
 import { clipFile, lineKey } from "./clips";
 import { battleSpeech } from "./spoken";
@@ -45,7 +45,7 @@ function drillTaunts(id: CommanderId): string[] {
   return FACTION_IDS.flatMap((faction) =>
     Array.from({ length: DRILL_COUNT }, (_, i) => i)
       .filter((i) => drillCommander(i, faction) === id)
-      .flatMap((i) => STAGES.map((stage) => drillTaunt(i, faction, stage)))
+      .flatMap((i) => stagesOf(i).map((stage) => drillTaunt(i, faction, stage)))
   );
 }
 

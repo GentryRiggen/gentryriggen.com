@@ -27,10 +27,10 @@ import {
   drillName,
 } from "../drills/drills";
 import {
-  STAGES,
   isGraduated,
   isTrainingOver,
   nextDrill,
+  stagesOf,
 } from "../drills/progress";
 import { nextFoe } from "../ranked/career";
 import { RANK, TOP_RANK, rankName, starsFor } from "../ranked/ranks";
@@ -119,7 +119,7 @@ function trainingPath(save: SaveData, faction: FactionId): Path {
   const drafts: Draft[] = [];
   let at = 0;
   for (let i = 0; i < LESSON_COUNT; i += 1) {
-    for (const stage of STAGES) {
+    for (const stage of stagesOf(i)) {
       if (i === lesson && stage === save.drills.stage) at = drafts.length;
       const isFirst = stage === "problem";
       drafts.push({

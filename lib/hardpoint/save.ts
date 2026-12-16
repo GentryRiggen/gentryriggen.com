@@ -45,6 +45,7 @@ import {
   SKIPPED_DRILLS,
   fromOldDrills,
   isLessonStage,
+  stagesOf,
   isTrainingOver,
   legacyDrills,
 } from "./drills/progress";
@@ -188,8 +189,11 @@ export const SAVE_KEY = "hardpoint:v1";
  *   nowhere. Anyone moved back to the first lesson gets one "training"
  *   title notice. A battle may carry the turns it can go back to
  *   (`match.turns`).
+ * - 21: 0.50.0, switch sides: the last lesson has a fourth fight ("switch"
+ *   in `drills.stage` and `match.stage`). Nothing to carry over: whoever is
+ *   on Graduation stays there.
  */
-export const SAVE_SCHEMA = 20;
+export const SAVE_SCHEMA = 21;
 /** The first schema with lessons in `drills`. */
 const LESSONS_SCHEMA = 20;
 /** The first schema with 20-card decks, and the size they had before. */
@@ -1051,7 +1055,9 @@ function parseDrills(v: unknown, schema: number): DrillProgress | null {
   return {
     cleared,
     skipped,
-    stage: isLesson && isLessonStage(v.stage) ? v.stage : "problem",
+    stage:
+      stagesOf(cleared).find((stage) => isLesson && stage === v.stage) ??
+      "problem",
     isPicking: isLesson && v.isPicking === true,
     salvage,
     losses: int(v.losses, 0, MAX_LOSSES, 0),

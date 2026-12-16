@@ -928,7 +928,7 @@ describe("training by salvage (0.49.0)", () => {
     );
     fireEvent.click(screen.getByTestId("hp-path-next"));
     expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
-      "The Rush: last fight"
+      "The Rush: new plan"
     );
     act(() => hooks().winBattle());
     expect(screen.getByTestId("hp-path-title")).toHaveTextContent(
@@ -948,7 +948,7 @@ describe("training by salvage (0.49.0)", () => {
     fireEvent.click(screen.getAllByRole("radio")[0]);
     fireEvent.click(screen.getByTestId("hp-salvage-take"));
     expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
-      "The Rush: last fight"
+      "The Rush: new plan"
     );
   });
 

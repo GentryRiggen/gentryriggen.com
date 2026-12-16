@@ -1582,7 +1582,7 @@ export default function Hardpoint() {
         isDrill &&
         match.drill === save.drills.cleared &&
         drillIndex < LESSON_COUNT &&
-        match.stage !== "twist";
+        (match.stage === "problem" || match.stage === "rematch");
       const faction = match.battle.sides.player.faction ?? "brass";
       return (
         <>

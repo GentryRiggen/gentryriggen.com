@@ -23,6 +23,7 @@ import {
   type FightSetup,
   GRADUATION,
   LESSONS,
+  SWITCHED,
   type LessonDef,
   type LessonId,
   PLAIN_DECK,
@@ -75,7 +76,8 @@ export function drillTitle(index: number): string {
 export const STAGE_NAMES: Readonly<Record<LessonStage, string>> = {
   problem: "First fight",
   rematch: "Rematch",
-  twist: "Last fight",
+  twist: "New plan",
+  switch: "Switch sides",
 };
 
 /** A fight's title card: "Lesson 2: The Wall", "The Wall: rematch". */
@@ -101,6 +103,7 @@ export function drillTaunt(
   faction: FactionId,
   stage: LessonStage = "problem"
 ): string {
+  if (stage === "switch") return SWITCHED.taunt;
   return (
     LESSONS[index]?.taunts[stage] ??
     commanderById(drillCommander(index, faction)).taunt
@@ -227,6 +230,7 @@ function fightOf(
   faction: FactionId,
   stage: LessonStage
 ): FightSetup {
+  if (stage === "switch") return SWITCHED;
   // The rematch is the same fight: only your deck has changed.
   return lesson.fights[faction][stage === "twist" ? "twist" : "problem"];
 }
@@ -256,10 +260,15 @@ export function drillMatch(
   const fight = lesson
     ? fightOf(lesson, faction, stage)
     : GRADUATION[nemesisOf(faction)];
-  const mine = lesson
-    ? trainingDeck(faction, salvage, at)
-    : [...STARTER_BY_FACTION[faction].cards];
-  const picks = lesson && stage !== "problem" ? (salvage[at] ?? []) : [];
+  const isSwitched = lesson !== undefined && stage === "switch";
+  const flown = isSwitched ? SWITCHED.faction : faction;
+  const mine = isSwitched
+    ? SWITCHED.yours
+    : lesson
+      ? trainingDeck(faction, salvage, at)
+      : STARTER_BY_FACTION[faction].cards;
+  const picks =
+    lesson && stage !== "problem" && !isSwitched ? (salvage[at] ?? []) : [];
   const hulls = easedHulls(fight, losses);
   const force = easedForce(fight, losses);
   const decks = {
@@ -268,7 +277,7 @@ export function drillMatch(
   };
   return {
     commander,
-    slot: faction,
+    slot: flown,
     mode: "drill",
     drill: at,
     ...(lesson ? { stage } : {}),
@@ -277,7 +286,7 @@ export function drillMatch(
     battle: newBattle(seed >>> 0, {
       decks,
       factions: {
-        player: faction,
+        player: flown,
         enemy: fight.hasTrait ? them.faction : null,
       },
       walkerHull: { player: hulls.yours, enemy: hulls.theirs },
