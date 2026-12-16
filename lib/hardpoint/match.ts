@@ -115,6 +115,8 @@ export function startMatch(
       decks: { player: mine, enemy: theirs },
       factions: { player: faction, enemy: them.faction },
       walkerHull: { enemy: foe?.walkerHull ?? them.walkerHull },
+      // A faction's locked starter, not a deck of your own.
+      steady: { player: typeof slot !== "number" },
     }),
   };
 }

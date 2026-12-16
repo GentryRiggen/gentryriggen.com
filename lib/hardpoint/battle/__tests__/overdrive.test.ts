@@ -179,6 +179,8 @@ describe("Hammerfall (Brass)", () => {
       source: { kind: "overdrive", faction: "brass" },
       victim: "brawler",
       damage: hammerDamage,
+      round: s.round,
+      lane: 0,
     });
     expect(hitLine({ ...hit, count: 1 })).toBe(
       `Their Hammerfall hit your Brawler for ${hammerDamage}.`

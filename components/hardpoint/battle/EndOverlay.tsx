@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { type HitGroup, hitLine } from "@/lib/hardpoint/battle/hitLog";
+import {
+  type HitGroup,
+  hitLine,
+  hitPlace,
+} from "@/lib/hardpoint/battle/hitLog";
 import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import { NEON_TEXT } from "../faction/factionStyle";
@@ -52,7 +56,12 @@ function WhatHitYou({ hits }: WhatHitYouProps) {
       className={`${PANEL} flex flex-col gap-2 p-4 text-left text-sm leading-snug hp-rise hp-big:gap-3 hp-big:p-5 hp-big:text-lg`}
     >
       {hits.map((hit) => (
-        <li key={hitLine(hit)}>{hitLine(hit)}</li>
+        <li key={hitLine(hit)}>
+          {hitLine(hit)}
+          <span className="block text-xs opacity-70 hp-big:text-sm">
+            {hitPlace(hit)}
+          </span>
+        </li>
       ))}
     </ul>
   );

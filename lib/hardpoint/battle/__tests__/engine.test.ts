@@ -3,10 +3,11 @@ import {
   UNITS,
   costOf,
   glyphCells,
+  isOrder,
   isUnit,
   reachableSlots,
 } from "../cards";
-import { RATTLE_RUSH } from "../../deck/presets";
+import { IRON_LINE, RATTLE_RUSH, copies } from "../../deck/presets";
 import { apply, legalActions, newBattle } from "../engine";
 import { mulberry32, shuffle } from "../rng";
 import type { Action, BattleState, SlotIndex } from "../types";
@@ -494,5 +495,41 @@ describe("going second", () => {
     expect(second.sides.enemy.maxPower).toBe(RULES.startPower + 1);
     const third = endTurn(endTurn(second).state).state;
     expect(third.sides.enemy.maxPower).toBe(RULES.startPower + 2);
+  });
+});
+
+describe("a steady opening hand (0.43.1)", () => {
+  const deck = IRON_LINE.cards;
+  const opens = (state: BattleState) =>
+    state.sides.player.hand.some(
+      ({ unit }) => !isOrder(unit) && costOf(unit) <= RULES.startPower
+    );
+  const units = (state: BattleState) =>
+    [...state.sides.player.hand, ...state.sides.player.deck]
+      .map((c) => c.unit)
+      .sort();
+
+  it("always holds a mech you can play on turn one", () => {
+    const decks = { player: deck, enemy: deck };
+    let mended = 0;
+    for (let seed = 0; seed < 200; seed += 1) {
+      const plain = newBattle(seed, { decks });
+      const steady = newBattle(seed, { decks, steady: { player: true } });
+      expect(opens(steady)).toBe(true);
+      expect(steady.sides.player.hand).toHaveLength(RULES.openingHand);
+      expect(units(steady)).toEqual(units(plain));
+      // A hand that was fine, and the other side, are left alone.
+      if (opens(plain)) expect(steady).toEqual(plain);
+      else mended += 1;
+      expect(steady.sides.enemy).toEqual(plain.sides.enemy);
+    }
+    expect(mended).toBeGreaterThan(0);
+  });
+
+  it("does nothing for a deck without one", () => {
+    const heavy = { player: copies(15, "brawler"), enemy: deck };
+    expect(newBattle(3, { decks: heavy, steady: { player: true } })).toEqual(
+      newBattle(3, { decks: heavy })
+    );
   });
 });
