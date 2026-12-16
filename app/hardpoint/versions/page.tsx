@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { HARDPOINT_TAB_ICON } from "@/lib/hardpoint/version";
 import { HARDPOINT_THEME_COLOR } from "@/lib/theme/themeScript";
 import { hpBody, hpDisplay } from "@/components/hardpoint/fonts";
 import VersionHistory from "@/components/hardpoint/VersionHistory";
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   description: "What changed in each release of Hardpoint.",
   alternates: { canonical: "https://gentryriggen.com/hardpoint/versions" },
   icons: {
-    icon: [{ url: "/hardpoint-icons/icon-v5.svg", type: "image/svg+xml" }],
+    icon: [{ url: HARDPOINT_TAB_ICON, type: "image/svg+xml" }],
   },
 };
 
