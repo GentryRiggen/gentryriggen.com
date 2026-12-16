@@ -32,6 +32,7 @@ import {
   type SimTrack,
 } from "@/lib/shipwreck/sim/track";
 import type { SimEvent } from "@/lib/shipwreck/sim/events";
+import { launchLiftAt } from "@/lib/shipwreck/leaky/people";
 import { earthZ } from "@/lib/shipwreck/xray";
 import { rockLodgedT } from "./giglio";
 import { seaFieldOf } from "./seaWaves";
@@ -276,6 +277,8 @@ export default function ShipRig({
   way: runWay,
 }: ShipRigProps) {
   const way = runWay ?? spec.headway;
+  /** The $1 Yacht in her own story: the crane puts her in (her R4). */
+  const launched = spec.id === "winterhaven" && storyIdOf(spec) === spec.id;
   const breakX = useStore(store, (s) => s.track?.breakX ?? null);
   // The halves stay built between runs (the track has no break for its
   // first seconds): Watch again on the same night never rebuilds them.
@@ -472,12 +475,15 @@ export default function ShipRig({
     let frame = sampleTrackInto(track, s.t, scratch.sampled);
     // Before the hit (a torpedo's run-in) she steams on at her speed: the
     // first frame, run back along her heading (into scratch objects).
-    if (s.t < 0 && way) {
+    // (The $1 Yacht hangs from her crane instead, `launch` m up.)
+    const launch = launched && !s.preview ? launchLiftAt(s.t) : 0;
+    if (s.t < 0 && (way || launch > 0)) {
       const b0 = frame.bodies[0];
-      const d = way.startMs * s.t;
+      const d = launched ? 0 : (way?.startMs ?? 0) * s.t;
       const body = Object.assign(scratch.body ?? { ...b0 }, b0);
       body.x = b0.x + Math.cos(b0.yaw) * d;
       body.y = b0.y + Math.sin(b0.yaw) * d;
+      body.z = b0.z + launch;
       scratch.body = body;
       scratch.bodies.length = 0;
       scratch.bodies.push(body);

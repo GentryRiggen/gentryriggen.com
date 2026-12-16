@@ -36,6 +36,7 @@ import Rusticles from "./dive/Rusticles";
 import SeaLife from "./dive/SeaLife";
 import Convoy from "./Convoy";
 import DamageFx from "./DamageFx";
+import DollarYachtScene from "./DollarYachtScene";
 import Effects from "./Effects";
 import FloatingWreckage from "./FloatingWreckage";
 import Environment from "./Environment";
@@ -52,6 +53,7 @@ import Pier88 from "./Pier88";
 import ThaliaWharf from "./ThaliaWharf";
 import TriumphScene from "./TriumphScene";
 import FelicityScene from "./FelicityScene";
+import LittleLeaks from "./LittleLeaks";
 import PackIce from "./PackIce";
 import EnduranceScene from "./EnduranceScene";
 import DoriaScene from "./DoriaScene";
@@ -401,6 +403,18 @@ export default function NightScene({
             />
           </>
         )}
+        {/* The $1 Yacht's quarry (or another ship in it, the lake grown to
+            fit her): the ledge, cliffs and woods, the crane that puts her
+            in, her people and the motorboat. */}
+        {story === "winterhaven" && (
+          <DollarYachtScene
+            key={`quarry-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            reducedMotion={reducedMotion}
+          />
+        )}
         {spec.hoses && story !== "felicity" && (
           <FireAtPier
             key={`fire-${spec.id}`}
@@ -463,23 +477,36 @@ export default function NightScene({
           dark={!day && isDaylit(real)}
         />
         {/* The damage made visible (holes, hits, air, wake, the whirl):
-            one draw of points, and the wreckage left floating: one more. */}
-        <DamageFx
-          key={`damage-fx-${spec.id}`}
-          store={store}
-          runtime={runtime}
-          spec={spec}
-          day={day}
-          reducedMotion={reducedMotion}
-        />
-        <FloatingWreckage
-          key={`floating-${spec.id}`}
-          store={store}
-          runtime={runtime}
-          spec={spec}
-          day={day}
-          reducedMotion={reducedMotion}
-        />
+            one draw of points, and the wreckage left floating: one more.
+            A small boat has her own (sized for her): `LittleLeaks`. */}
+        {spec.smallCraft ? (
+          <LittleLeaks
+            key={`little-leaks-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            day={day}
+          />
+        ) : (
+          <>
+            <DamageFx
+              key={`damage-fx-${spec.id}`}
+              store={store}
+              runtime={runtime}
+              spec={spec}
+              day={day}
+              reducedMotion={reducedMotion}
+            />
+            <FloatingWreckage
+              key={`floating-${spec.id}`}
+              store={store}
+              runtime={runtime}
+              spec={spec}
+              day={day}
+              reducedMotion={reducedMotion}
+            />
+          </>
+        )}
         <XRay store={store} runtime={runtime} spec={spec} />
         <Interior
           key={`interior-${spec.id}`}
@@ -491,7 +518,12 @@ export default function NightScene({
         />
         <CapsizedRoom runtime={runtime} spec={spec} />
         <HideWhileDiving runtime={runtime} name="dive-hides-sea" nearSurface>
-          <SeaFromStore store={store} runtime={runtime} settings={settings} />
+          <SeaFromStore
+            store={store}
+            runtime={runtime}
+            settings={settings}
+            wakeHalfM={Math.min(8, spec.beam * 0.45)}
+          />
         </HideWhileDiving>
         <WalkRunner key={spec.id} store={store} runtime={runtime} spec={spec} />
         <DiveRunner
@@ -590,10 +622,13 @@ function SeaFromStore({
   store,
   runtime,
   settings,
+  wakeHalfM,
 }: {
   store: PlaybackStore;
   runtime: SceneRuntime;
   settings: SceneSettings;
+  /** Her wake's half-width on a lake (m). */
+  wakeHalfM: number;
 }) {
   const quality = useStore(store, (s) => s.quality);
   const xray = useStore(store, (s) => s.xray);
@@ -611,7 +646,13 @@ function SeaFromStore({
       />
     );
   return (
-    <Sea runtime={runtime} quality={quality} xray={xray} settings={settings} />
+    <Sea
+      runtime={runtime}
+      quality={quality}
+      xray={xray}
+      settings={settings}
+      wakeHalfM={wakeHalfM}
+    />
   );
 }
 

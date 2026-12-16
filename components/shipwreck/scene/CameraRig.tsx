@@ -744,7 +744,9 @@ export default function CameraRig({
                                       ? "coral-fleet"
                                       : story === "felicity"
                                         ? "cars-calm"
-                                        : "establishing";
+                                        : story === "winterhaven"
+                                          ? "quarry-float"
+                                          : "establishing";
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
         stepCut(s.cut, shot, state.clock.elapsedTime, reducedMotion || snap);

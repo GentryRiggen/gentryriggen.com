@@ -25,6 +25,14 @@ import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { doriaShot, doriaView, type DoriaShot } from "./doriaShots";
 import { harbourShot, harbourView, type HarbourShot } from "./harbourShots";
 import { galeShot, galeView, type GaleShot } from "./galeShots";
+import { quarryGround } from "./quarryLayout";
+import {
+  quarryBoatView,
+  quarryShot,
+  quarryUnderwater,
+  quarryView,
+  type QuarryShot,
+} from "./quarryShots";
 import { vasaShot, vasaView, type VasaShot } from "./vasaShots";
 import { coralShot, coralView, type CoralShot } from "./coralShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
@@ -620,6 +628,11 @@ export function groundFor(
     const s = atPier ?? heritage;
     return riverGround(pierLayout(s, "thalia", "starboard"), s.seaDepthM);
   }
+  // The quarry's ledge, cliffs and trees, grown with the lake.
+  if (ship === "winterhaven")
+    return quarryGround(
+      (atPier ?? winterhaven).seaDepthM / winterhaven.seaDepthM
+    );
   return ship === "concordia" ? concordiaGround : undefined;
 }
 
@@ -716,6 +729,8 @@ export type ShotId =
   | GaleShot
   // The Vasa's afternoon in Stockholm harbour (vasaShots.ts).
   | VasaShot
+  // The $1 Yacht's morning in the quarry (quarryShots.ts).
+  | QuarryShot
   // The Lexington's day in the Coral Sea (coralShots.ts).
   | CoralShot
   // The Felicity Ace's two weeks (felicityShots.ts).
@@ -874,6 +889,7 @@ export function cruiseSternView(ctx: ShotContext): View {
 /** The classic view: low on the water off the port quarter, drifting
  *  (brought in close for the little $1 Yacht). */
 export function lifeboatView(ctx: ShotContext): View {
+  if (ctx.ship === "winterhaven") return quarryBoatView(ctx);
   const v = storyLifeboatView(ctx);
   return isSmallBoat(ctx) ? smallBoatView(v, ctx) : v;
 }
@@ -906,19 +922,10 @@ function storyLifeboatView(ctx: ShotContext, distance = 420): View {
 }
 
 /** Follows the bow down (under water), then circles the wreck (close by
- *  the little $1 Yacht; kept under water in her shallow lake). */
+ *  the little $1 Yacht, and kept clear of the rock in her lake). */
 export function underwaterView(ctx: ShotContext): View {
-  if (isSmallBoat(ctx)) return smallBoatUnderwater(ctx);
-  const v = storyUnderwaterView(ctx);
-  if (ctx.ship !== "winterhaven") return v;
-  return {
-    ...v,
-    pos: [
-      v.pos[0],
-      Math.min(v.pos[1], -ctx.seaDepthM * LAKE_CAMERA_DEPTH),
-      v.pos[2],
-    ],
-  };
+  if (ctx.ship === "winterhaven") return quarryUnderwater(ctx);
+  return isSmallBoat(ctx) ? smallBoatUnderwater(ctx) : storyUnderwaterView(ctx);
 }
 
 function storyUnderwaterView(ctx: ShotContext): View {
@@ -1011,6 +1018,8 @@ export function cinematicShot(
   if (ship === "elizabeth") return hit ? harbourShot(track, t) : "harbour-fire";
   if (ship === "mary") return hit ? galeShot(track, t) : "gale";
   if (ship === "vasa") return hit ? vasaShot(track, t) : "vasa-sail";
+  if (ship === "winterhaven")
+    return hit || calm ? quarryShot(track, t, calm) : "quarry-float";
   if (ship === "lexington") return hit ? coralShot(track, t) : "coral-fleet";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
@@ -1035,7 +1044,7 @@ export function cinematicShot(
   return "establishing";
 }
 
-/** Is the ship on the stage the $1 Yacht, in her own lake or any story? */
+/** Is the ship on the stage the $1 Yacht, in any story? */
 function isSmallBoat(ctx: Pick<ShotContext, "ship" | "hull">): boolean {
   return (ctx.hull ?? ctx.ship) === "winterhaven";
 }
@@ -1048,16 +1057,13 @@ const SMALL_BOAT_FLOOR_M = 1;
 
 /**
  * A story's shot brought in for the $1 Yacht, 17 m long: the story's shots
- * are framed for its own ship (the quarry's for the Titanic), and she would
- * be a dot in them. The whole view shrinks about her by her length over
+ * are framed for its own ship, and she would be a dot in them. The whole view shrinks about her by her length over
  * that ship's, staying on its own side of the water and off the floor.
  */
 function smallBoatView(v: View, ctx: ShotContext): View {
-  const story =
-    ctx.ship === "winterhaven" ? "titanic" : (ctx.ship ?? "titanic");
-  const k = getShip("winterhaven").loa / getShip(story).loa;
+  const k = winterhaven.loa / getShip(ctx.ship ?? "titanic").loa;
   const b = bowBody(ctx);
-  const about = shipToThree(b, [0, 0, getShip("winterhaven").draught]);
+  const about = shipToThree(b, [0, 0, winterhaven.draught]);
   const near = (p: V3): V3 => [
     about[0] + (p[0] - about[0]) * k,
     about[1] + (p[1] - about[1]) * k,
@@ -1074,9 +1080,6 @@ function smallBoatView(v: View, ctx: ShotContext): View {
   return { ...v, pos, target: near(v.target) };
 }
 
-/** In the quarry, a guest's under-water camera is at least this share of
- *  the lake's depth down. */
-const LAKE_CAMERA_DEPTH = 0.35;
 /** The small boat's under-water camera stands this far from her (m). */
 const SMALL_BOAT_ORBIT_M = 13;
 
@@ -1117,10 +1120,10 @@ export function crossoverScale(
   hull?: ShipId,
   ship: ShipId = "titanic"
 ): number {
-  if (!hull || hull === ship) return 1;
+  // (The quarry's shots grow with the lake: `quarryShots.ts`.)
+  if (!hull || hull === ship || ship === "winterhaven") return 1;
   const a = sizeOf(hull);
-  // (The quarry's shots are the Titanic's, shrunk for the yacht alone.)
-  const b = sizeOf(ship === "winterhaven" ? "titanic" : ship);
+  const b = sizeOf(ship);
   return Math.min(2.2, Math.max(1, a.len / b.len, a.h / b.h));
 }
 
@@ -1136,6 +1139,7 @@ const ON_BOARD: ReadonlySet<ShotId> = new Set(["deck", "astern"]);
  * shot whose camera is over the sea, even looking down under it.
  */
 export function shotView(shot: ShotId, ctx: ShotContext): View {
+  if (ctx.ship === "winterhaven") return storyShotView(shot, ctx);
   if (isSmallBoat(ctx))
     return shot === "wreck" || shot === "follow-bow"
       ? smallBoatUnderwater(ctx)
@@ -1788,6 +1792,16 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "vasa-over":
     case "vasa-gone":
       return vasaView(shot, ctx);
+    case "quarry-float":
+    case "quarry-launch":
+    case "quarry-ledge":
+    case "quarry-leak":
+    case "quarry-jump":
+    case "quarry-tip":
+    case "quarry-bow":
+    case "quarry-gone":
+    case "quarry-under":
+      return quarryView(shot, ctx);
     case "coral-fleet":
     case "coral-torpedo":
     case "coral-bombs":

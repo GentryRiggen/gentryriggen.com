@@ -92,6 +92,19 @@ export interface DaylightLook {
    * sim has no current. Missing: still water.
    */
   flowMs?: number;
+  /**
+   * A sheltered lake (the $1 Yacht's quarry): the breeze's fine ripples and
+   * no swell, and water clear enough to see into, this opaque looking
+   * straight down (0–1; toward the far shore it is a mirror). Missing: the
+   * sea.
+   */
+  lake?: number;
+  /**
+   * The lake's own depth (m), which `underDensity` is for: grown deeper
+   * for a bigger ship, its water thins by as much, so she is as easy to
+   * see across it. Missing: `underDensity` as it is.
+   */
+  clearToM?: number;
 }
 
 /** The Lusitania's afternoon (1.1's constants, written out once). */
@@ -982,8 +995,11 @@ export const STOCKHOLM_DAYLIGHT: DaylightLook = {
  * up, a little south of east.
  */
 const QUARRY_SUN = sunPosition(35.9, -78.5, Date.UTC(2023, 3, 25, 14));
-/** Her bow's heading, true (ours): the sun over her starboard bow. */
-const QUARRY_HEADING_DEG = 60;
+/**
+ * Her bow's heading, true (ours): the sun over her starboard quarter, so
+ * it lights her stern, her starboard side and the ledge's face.
+ */
+const QUARRY_HEADING_DEG = 350;
 
 /**
  * A flooded quarry on a bright spring morning (her R8; colours ours, a
@@ -1009,9 +1025,11 @@ export const QUARRY_DAYLIGHT: DaylightLook = {
   skyColor: 0xb0d0f0,
   skyGround: 0x4a5c48,
   skyIntensity: 0.95,
-  ripple: 0.08,
+  ripple: 0.6,
   clouds: 0.1,
-  mirror: 0.9,
+  mirror: 0.82,
+  lake: 0.68,
+  clearToM: 10.7,
 };
 
 export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
@@ -1430,8 +1448,8 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     daysSea: { ripple: 0.55, whitecaps: 0.02, mirror: 0.35, clouds: 0.5 },
   },
   // The $1 Yacht's quarry lake, a spring morning in 2023 (ours, worked out
-  // above): bright, flat calm and clear. No coast yet: its walls are her
-  // scene's.
+  // above): bright, calm and clear. Its ledge, cliffs and woods are her
+  // scene's (`QuarryLake.tsx`).
   winterhaven: {
     timeOfDay: "afternoon",
     sun: {

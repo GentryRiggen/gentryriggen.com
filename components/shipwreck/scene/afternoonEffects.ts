@@ -577,8 +577,15 @@ export class AfternoonEffects {
     }
     for (const mdl of f.models) this.hangBoats(f, mdl);
     if (f.visible) this.funnelSmoke(f, f.visible);
-    // An air raid draws its own bombs, splashes and blast (AirRaid.tsx).
-    if (f.openings.length > 0 && !this.collision && !this.bomb) this.theHit(f);
+    // An air raid draws its own bombs, splashes and blast (AirRaid.tsx);
+    // a leak (the $1 Yacht's story) is no blast at all.
+    if (
+      f.openings.length > 0 &&
+      !this.collision &&
+      !this.bomb &&
+      this.spec.cause !== "leaky"
+    )
+      this.theHit(f);
     this.rockets(f);
     return this.n;
   }

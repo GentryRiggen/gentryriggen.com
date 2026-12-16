@@ -111,6 +111,10 @@ export const SEA_FRAGMENT = /* glsl */ `
   #define RIPPLE 0.18
   #endif
   #endif
+  #ifdef LAKE
+  // Her wake's half-width at the stern (m): a small boat's is narrow.
+  uniform float uWakeHalf;
+  #endif
   #ifdef MOON
   uniform vec3 uMoonDir;
   uniform float uMoonUp;
@@ -131,6 +135,19 @@ export const SEA_FRAGMENT = /* glsl */ `
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
                mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
   }
+  #ifdef LAKE
+  // A sheltered lake (DaylightLook.lake): no swell, only the breeze's fine
+  // ripples in patches, each size gone where it would be finer than a
+  // pixel (x: the ripples' fade, y: the larger undulation's).
+  float lakeHeight(vec2 p, vec2 keep) {
+    float t = uTime;
+    float gust = 0.35 + 0.9 * noise(p * 0.018 + vec2(t * 0.03, 0.0));
+    float h = noise(p * vec2(0.35, 0.22) + vec2(t * 0.11, t * 0.05)) * 0.5 * keep.y;
+    h += noise(p * vec2(1.25, 0.6) + vec2(-t * 0.34, t * 0.16)) * 0.3 * keep.x * gust;
+    h += noise(p * vec2(2.7, 1.5) + vec2(t * 0.5, t * 0.3)) * 0.1 * keep.x * gust;
+    return h;
+  }
+  #endif
   float height(vec2 p) {
     float t = uTime;
     float h = noise(p * 0.11 + vec2(t * 0.020, t * 0.013)) * 0.6;
@@ -259,9 +276,16 @@ export const SEA_FRAGMENT = /* glsl */ `
     // A river's flow (DaylightLook.flowMs): the ripples drift toward -x.
     p.x += uTime * DAY_FLOW;
     #endif
+    #ifdef LAKE
+    float e = 0.22;
+    vec2 keep = vec2(1.0 - smoothstep(30.0, 190.0, dist), 1.0 - smoothstep(150.0, 900.0, dist));
+    float h0 = lakeHeight(p, keep);
+    vec2 grad = vec2(lakeHeight(p + vec2(e, 0.0), keep) - h0, lakeHeight(p + vec2(0.0, e), keep) - h0) / e;
+    #else
     float e = 0.6;
     float h0 = height(p);
     vec2 grad = vec2(height(p + vec2(e, 0.0)) - h0, height(p + vec2(0.0, e)) - h0) / e;
+    #endif
     vec3 n = normalize(vec3(-grad.x * RIPPLE * fine, 1.0, -grad.y * RIPPLE * fine));
 
     if (!gl_FrontFacing) {
@@ -365,7 +389,11 @@ export const SEA_FRAGMENT = /* glsl */ `
         float u = s / max(uWakeLen, 1.0);
         float churn = noise(vWorld.xz * 0.3 + vec2(uTime * 0.21, 0.0)) * 0.6
           + noise(vWorld.xz * 1.1 - vec2(0.0, uTime * 0.37)) * 0.4;
+        #ifdef LAKE
+        float w = uWakeHalf + s * 0.05;
+        #else
         float w = 8.0 + s * 0.05;
+        #endif
         foam += smoothstep(w, w * 0.15, lat) * (1.0 - u) * (0.3 + 0.7 * churn);
         // The Kelvin wave's arms, 19.5° each side.
         float arm = s * 0.354;
@@ -417,7 +445,14 @@ export const SEA_FRAGMENT = /* glsl */ `
     vec2 cover = iceCover(vWorld.xz);
     if (cover.x > 0.0) c = mix(c, iceColour(vWorld.xz, dist, cover.y), cover.x);
     #endif
+    #ifdef LAKE
+    // Clear fresh water: looking down into it, what lies just under shows
+    // through, green; toward the far shore only the mirror is left.
+    float into = 1.0 - smoothstep(0.05, 0.6, v.y);
+    gl_FragColor = vec4(c, uOpacity * clamp(mix(LAKE, 1.0, into) + fres + foam, 0.0, 1.0));
+    #else
     gl_FragColor = vec4(c, uOpacity);
+    #endif
     #else
     vec3 c = mix(uDeep, refl, clamp(fres * 1.15 + 0.08, 0.0, 1.0));
     c += uFlash * vec3(0.05, 0.055, 0.06) * fres;
@@ -443,9 +478,17 @@ interface SeaProps {
   xray: boolean;
   /** The ship's scene: the afternoon's sea is sunlit, with her wake. */
   settings?: SceneSettings;
+  /** On a lake (`DaylightLook.lake`): her wake's half-width (m). */
+  wakeHalfM?: number;
 }
 
-export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
+export default function Sea({
+  runtime,
+  quality,
+  xray,
+  settings,
+  wakeHalfM = 8,
+}: SeaProps) {
   // Days and nights (the Carnival Triumph): the sunlit sea's program, its
   // colours from `runtime.days` each frame (dark at night).
   const days = settings?.timeOfDay === "days";
@@ -456,6 +499,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
   const whitecaps = settings?.daylight?.whitecaps ?? ownSea?.whitecaps;
   const mirrorAmt = settings?.daylight?.mirror ?? ownSea?.mirror;
   const flow = settings?.daylight?.flowMs;
+  const lake = settings?.daylight?.lake;
   // Her turn for Kea: the morning's wake follows her stern's path.
   const curved = settings?.wakePath === true;
   // The pack ice (the Endurance's story): drawn in the sea's pass.
@@ -506,6 +550,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
                 ? { DAY_MIRROR: mirrorAmt.toFixed(3) }
                 : {}),
               ...(flow !== undefined ? { DAY_FLOW: flow.toFixed(3) } : {}),
+              ...(lake !== undefined ? { LAKE: lake.toFixed(3) } : {}),
               ...(days ? { DAYS: "" } : {}),
               ...(ice ? { ICE: "", ICE_BRIGHT: ICE_BRIGHT.toFixed(3) } : {}),
             }
@@ -552,6 +597,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
             uWake: { value: new Vector4(0, 0, 1, 0) },
             uWakeAmt: { value: 0 },
             uWakeLen: { value: 0 },
+            uWakeHalf: { value: 8 },
             uPath: {
               value: Array.from({ length: 8 }, () => new Vector2()),
             },
@@ -576,6 +622,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
       whitecaps,
       mirrorAmt,
       flow,
+      lake,
       chop,
       moon,
       heading,
@@ -628,11 +675,15 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
   }, [material, target]);
 
   useEffect(() => {
-    material.transparent = xray;
+    material.uniforms.uWakeHalf.value = wakeHalfM;
+  }, [material, wakeHalfM]);
+
+  useEffect(() => {
+    material.transparent = xray || lake !== undefined;
     material.depthWrite = !xray;
     material.uniforms.uOpacity.value = xray ? 0.28 : 1;
     material.needsUpdate = true;
-  }, [material, xray]);
+  }, [material, xray, lake]);
 
   const geometry = useMemo(() => new PlaneGeometry(80000, 80000), []);
   useEffect(() => () => geometry.dispose(), [geometry]);

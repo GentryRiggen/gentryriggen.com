@@ -587,6 +587,8 @@ function AfternoonEnvironment({
   // own daylight (the Carpathia's) over either (settings.ts).
   const look = dayLookOf(settings);
   const own = settings.daylight;
+  // A lake grown for a bigger ship: she is as clear across it as its own.
+  const clearer = own?.clearToM ? Math.min(1, own.clearToM / SEA_DEPTH) : 1;
   const hazeDensity = own?.hazeDensity ?? look.fogDensity;
   const sunColor = own?.sunColor ?? look.sunColor;
   const sunIntensity = own?.sunIntensity ?? look.sunIntensity;
@@ -744,7 +746,9 @@ float causticAt(vec2 p) {
           "afternoon",
           top + (deep - top) * k,
           runtime.walkLookUnder
-        ) * L.fog;
+        ) *
+        L.fog *
+        clearer;
       (scene.background as Color).copy(water);
       lights.sun.color.copy(lights.under);
       lights.sun.intensity = sunIntensity * (0.45 - 0.33 * k);
