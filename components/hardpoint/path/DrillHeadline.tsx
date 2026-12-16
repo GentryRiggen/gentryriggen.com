@@ -1,26 +1,49 @@
-import { DRILLS, DRILL_COUNT } from "@/lib/hardpoint/drills/drills";
+import {
+  DRILL_COUNT,
+  drillCommander,
+  drillName,
+  drillTitle,
+  type WornFight,
+} from "@/lib/hardpoint/drills/drills";
+import type { LessonStage } from "@/lib/hardpoint/drills/progress";
+import { commanderById, surnameOf } from "@/lib/hardpoint/commander/commanders";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { HEADING, MUTED } from "../menu/look";
 
 interface DrillHeadlineProps {
-  /** The drill just played (0 to 5; the last is Graduation). */
+  /** The lesson just fought (0 to 3; 4 is Graduation). */
   index: number;
+  stage: LessonStage;
+  faction: FactionId;
   isWin: boolean;
+  /** The fight next time, if losing has changed it. */
+  worn: WornFight | null;
 }
 
-/** What a drill did, above the path (0.25.0): one calm line, no advice. */
-export default function DrillHeadline({ index, isWin }: DrillHeadlineProps) {
-  const drill = DRILLS[index] ?? DRILLS[0];
+/** What a training fight did, above the path: calm facts, no advice. */
+export default function DrillHeadline({
+  index,
+  stage,
+  faction,
+  isWin,
+  worn,
+}: DrillHeadlineProps) {
   const isGraduation = index === DRILL_COUNT - 1;
-  const title = isWin
-    ? isGraduation
+  const foe = surnameOf(commanderById(drillCommander(index, faction)));
+  const title = !isWin
+    ? "Not this time"
+    : isGraduation
       ? "Graduated"
-      : "Drill cleared"
-    : "Not this time";
+      : stage === "twist"
+        ? "Lesson done"
+        : "Rematch won";
   const line = isGraduation
     ? isWin
       ? "The ranked ladder starts here."
       : "Graduation still stands between you and the ladder."
-    : `Drill ${index + 1}: ${drill.name}${isWin ? "" : " still stands"}.`;
+    : isWin && stage !== "twist"
+      ? `${foe} went back for a new plan.`
+      : `${isWin ? drillTitle(index) : drillName(index)}${isWin ? "" : " isn't over"}.`;
   return (
     <header
       data-testid="hp-path-headline"
@@ -39,6 +62,17 @@ export default function DrillHeadline({ index, isWin }: DrillHeadlineProps) {
       <p className="max-w-xs text-base text-[#c3cad4] hp-big:max-w-md hp-big:text-xl">
         {line}
       </p>
+      {worn && (
+        <p
+          data-testid="hp-worn-hull"
+          className={`max-w-xs text-sm hp-big:max-w-md hp-big:text-lg ${MUTED}`}
+        >
+          {foe}&apos;s Walker hasn&apos;t been repaired: {worn.theirs} hull.
+          Yours has new plate on: {worn.yours} hull.
+          {worn.cards !== null &&
+            ` ${foe} is running out of mechs: ${worn.cards} cards left.`}
+        </p>
+      )}
     </header>
   );
 }

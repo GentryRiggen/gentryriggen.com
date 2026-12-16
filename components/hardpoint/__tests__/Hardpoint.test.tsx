@@ -1,3 +1,9 @@
+import {
+  type DrillProgress,
+  type LessonStage,
+  NO_DRILLS,
+  SKIPPED_DRILLS,
+} from "@/lib/hardpoint/drills/progress";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type {
   BattleState,
@@ -51,7 +57,12 @@ interface Hooks {
   getState: () => BattleState | null;
   openSetup: () => void;
   setScrap: (faction: string, scrap: number) => void;
-  startDrill: (index?: number, seed?: number, isCard?: boolean) => boolean;
+  startDrill: (
+    index?: number,
+    seed?: number,
+    isCard?: boolean,
+    stage?: LessonStage
+  ) => boolean;
   skipDrills: () => void;
   gloatScene: () => void;
   endSeason: () => unknown;
@@ -568,7 +579,7 @@ describe("a ladder per faction (0.15.0)", () => {
       JSON.stringify({
         ...withFirstFaction(emptySave(), "rattlers", () => 0.1),
         settings: { ...emptySave().settings, seenHowTo: true },
-        drills: { cleared: 0, skipped: true },
+        drills: SKIPPED_DRILLS,
       })
     );
     render(<Hardpoint />);
@@ -743,7 +754,7 @@ describe("Scrap and the faction tree (0.17.0)", () => {
       JSON.stringify({
         ...save,
         settings: { ...emptySave().settings, seenHowTo: true },
-        drills: { cleared: 0, skipped: true },
+        drills: SKIPPED_DRILLS,
         unlocksSeen: [...UNLOCK_ORDER],
         career: {
           ...save.career,
@@ -838,99 +849,139 @@ describe("Scrap and the faction tree (0.17.0)", () => {
 });
 
 /** A new player of `faction` who has seen the guide, training to do. */
-function trainee(faction: FactionId = "brass", cleared = 0) {
+function trainee(
+  faction: FactionId = "brass",
+  drills: Partial<DrillProgress> = {}
+) {
   localStorage.setItem(
     SAVE_KEY,
     JSON.stringify({
       ...withFirstFaction(emptySave(), faction, () => 0.1),
       settings: { ...emptySave().settings, seenHowTo: true },
-      drills: { cleared, skipped: false },
+      drills: { ...NO_DRILLS, ...drills },
     })
   );
 }
 
-describe("the Proving Grounds (0.16.0)", () => {
-  it("Play goes straight into the next drill, its title card first", () => {
-    trainee("brass", 2);
-    render(<Hardpoint />);
-    expect(screen.getByTestId("hp-play")).toHaveAccessibleName("Play");
-    expect(screen.queryByTestId("hp-training-open")).toBeNull();
-    fireEvent.click(screen.getByTestId("hp-play"));
-    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent("Drill 3");
-    expect(stored().match).toMatchObject({ mode: "drill", drill: 2 });
-    expect(screen.queryByTestId("hp-drills")).toBeNull();
-  });
-
-  it("a drill opens on its title card; Back leaves it unfought", () => {
-    trainee("brass", 1);
+describe("training by salvage (0.49.0)", () => {
+  it("Play goes straight into the next lesson, its title card first", () => {
+    trainee("brass", { cleared: 2 });
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-play"));
     expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
-      "Drill 2: Open Door"
+      "Lesson 3: The Bluff"
     );
-    expect(screen.getByTestId("hp-entrance-line")).toHaveAttribute(
-      "aria-label",
-      "Knock knock. Actually, never mind. I'll let myself in."
-    );
-    expect(stored().match).toMatchObject({ mode: "drill", drill: 1 });
+    expect(stored().match).toMatchObject({
+      mode: "drill",
+      drill: 2,
+      stage: "problem",
+    });
     fireEvent.click(screen.getByTestId("hp-entrance-back"));
     expect(screen.getByTestId("hp-title")).toBeInTheDocument();
     expect(stored().match).toBeNull();
   });
 
-  it("a win opens the next drill and counts nowhere else", () => {
-    trainee("rattlers");
+  it("a whole lesson: lose, salvage, rematch, lose, pick again, win, twist", () => {
+    trainee("brass");
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    act(() => hooks().loseBattle());
+    // Three cards out of the wreckage, and none is pointed at.
+    const offered = () =>
+      screen
+        .getAllByRole("radio")
+        .map((el) => el.getAttribute("data-testid")?.slice(11));
+    const cards = offered();
+    expect(cards).toHaveLength(3);
+    expect(screen.getByTestId("hp-salvage-take")).toBeDisabled();
+    const [wrong, right] = cards;
+    fireEvent.click(screen.getByTestId(`hp-salvage-${wrong}`));
+    fireEvent.click(screen.getByTestId("hp-salvage-take"));
+    // Straight into the rematch, two of it in the deck, one in hand.
+    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
+      "The Rush: rematch"
+    );
+    expect(stored().match).toMatchObject({ drill: 0, stage: "rematch" });
+    const deck: string[] = stored().match.decks.player;
+    expect(deck.filter((id) => id === wrong).length).toBeGreaterThanOrEqual(2);
+    expect(
+      stored().match.battle.sides.player.hand.map(
+        (c: { unit: string }) => c.unit
+      )
+    ).toContain(wrong);
+    act(() => hooks().loseBattle());
+    // Lose, and the wreckage is the same: pick again.
+    expect(offered()).toEqual(cards);
+    expect(screen.getByTestId(`hp-salvage-${wrong}`)).toHaveTextContent(
+      "In your deck now"
+    );
+    fireEvent.click(screen.getByTestId(`hp-salvage-${right}`));
+    fireEvent.click(screen.getByTestId("hp-salvage-take"));
+    expect(stored().drills.salvage).toEqual([[wrong, right]]);
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-path-title")).toHaveTextContent(
+      "Rematch won"
+    );
+    expect(screen.getByTestId("hp-path")).toHaveAttribute(
+      "data-at",
+      "drill-0-twist"
+    );
+    fireEvent.click(screen.getByTestId("hp-path-next"));
+    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
+      "The Rush: last fight"
+    );
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-path-title")).toHaveTextContent(
+      "Lesson done"
+    );
+    expect(stored().drills).toMatchObject({ cleared: 1, stage: "problem" });
+    // It counts nowhere else.
+    expect(stored().stats).toMatchObject({ wins: 0, losses: 0 });
+    expect(stored().career.ladders.brass.record).toEqual({ won: 0, lost: 0 });
+  });
+
+  it("winning the first fight skips the rematch, not the salvage", () => {
+    trainee("quiet");
     render(<Hardpoint />);
     act(() => hooks().startDrill(0, 1, false));
     act(() => hooks().winBattle());
-    // The path (0.25.0): the marker on drill 2, its commander next.
-    expect(screen.getByTestId("hp-path")).toHaveAttribute(
-      "data-stretch",
-      "training"
-    );
-    expect(screen.getByTestId("hp-path")).toHaveAttribute("data-at", "drill-1");
-    expect(screen.getByTestId("hp-path-title")).toHaveTextContent(
-      "Drill cleared"
-    );
-    expect(screen.getByTestId("hp-path-foe")).toHaveAttribute(
-      "data-commander",
-      "brix"
-    );
-    expect(stored().drills).toEqual({ cleared: 1, skipped: false });
-    expect(stored().stats).toMatchObject({ wins: 0, losses: 0 });
-    expect(stored().career.ladders.rattlers.record).toEqual({
-      won: 0,
-      lost: 0,
-    });
-    // Next battle starts drill 2, as Play would.
-    fireEvent.click(screen.getByTestId("hp-path-next"));
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    fireEvent.click(screen.getByTestId("hp-salvage-take"));
     expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
-      "Drill 2: Open Door"
+      "The Rush: last fight"
     );
-    expect(stored().match).toMatchObject({ mode: "drill", drill: 1 });
   });
 
-  it("a drill lost holds the marker; Main menu goes to the title", () => {
-    trainee("brass", 2);
+  it("the wreckage waits: Main menu, a reload, and Play opens it again", () => {
+    trainee("overwatch", { stage: "rematch", isPicking: true });
     render(<Hardpoint />);
-    act(() => hooks().startDrill(2, 1, false));
+    fireEvent.click(screen.getByTestId("hp-play"));
+    fireEvent.click(screen.getByTestId("hp-salvage-back"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.getByTestId("hp-salvage")).toBeInTheDocument();
+  });
+
+  it("losing the last fight holds the marker and wears their Walker down", () => {
+    trainee("brass", { stage: "twist", salvage: [["mortar"]], losses: 1 });
+    render(<Hardpoint />);
+    act(() => hooks().startDrill(undefined, 1, false));
+    const hull = stored().match.battle.sides.enemy.walker;
     act(() => hooks().loseBattle());
-    expect(screen.getByTestId("hp-path")).toHaveAttribute("data-at", "drill-2");
-    expect(screen.getByTestId("hp-path-headline")).toHaveAttribute(
-      "data-kind",
-      "loss"
+    expect(screen.getByTestId("hp-path")).toHaveAttribute(
+      "data-at",
+      "drill-0-twist"
     );
     expect(screen.getByTestId("hp-path-marker")).toHaveClass("hp-shake");
-    fireEvent.click(screen.getByTestId("hp-path-back"));
-    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
-    expect(stored().drills.cleared).toBe(2);
+    expect(screen.getByTestId("hp-worn-hull")).toHaveTextContent(
+      `repaired: ${hull - 2} hull`
+    );
+    fireEvent.click(screen.getByTestId("hp-path-next"));
+    expect(stored().match.battle.sides.enemy.walker).toBe(hull - 2);
   });
 
-  it("a loss offers Again, which fights the drill afresh", () => {
-    jest.useFakeTimers();
-    trainee("brass");
-    render(<Hardpoint />);
-    act(() => hooks().startDrill(2, 1, false));
+  /** Plays the end of a lost battle out, up to its card. */
+  function loseOnTheBoard() {
     act(() => hooks().gloatScene());
     act(() => {
       jest.advanceTimersByTime(3000);
@@ -940,23 +991,58 @@ describe("the Proving Grounds (0.16.0)", () => {
     act(() => {
       jest.advanceTimersByTime(10);
     });
-    expect(screen.getByTestId("hp-end-done")).toHaveTextContent("Continue");
+  }
+
+  it("a lost first fight leads to the wreckage, a lost last one offers Again", () => {
+    jest.useFakeTimers();
+    trainee("brass");
+    render(<Hardpoint />);
+    act(() => hooks().startDrill(0, 1, false));
+    loseOnTheBoard();
+    expect(screen.getByTestId("hp-end-done")).toHaveTextContent(
+      "Search the wreckage"
+    );
+    expect(screen.queryByTestId("hp-end-again")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-end-done"));
+    expect(screen.getByTestId("hp-salvage")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    fireEvent.click(screen.getByTestId("hp-salvage-take"));
+    act(() => hooks().winBattle());
+    act(() => hooks().startDrill(undefined, 1, false));
+    loseOnTheBoard();
     fireEvent.click(screen.getByTestId("hp-end-again"));
-    expect(stored().match).toMatchObject({ mode: "drill", drill: 2 });
+    expect(stored().match).toMatchObject({ drill: 0, stage: "twist" });
     expect(stored().match.battle.winner).toBeNull();
-    expect(stored().drills.cleared).toBe(0);
+    expect(stored().drills).toMatchObject({ cleared: 0, losses: 1 });
     jest.useRealTimers();
   });
 
-  it("Graduation won shows the scene, then the ladder", () => {
-    trainee("quiet", 5);
+  it("the gear opens Training, where it can be skipped", () => {
+    trainee("rattlers", { cleared: 1, salvage: [["strider"]] });
     render(<Hardpoint />);
-    act(() => hooks().startDrill(5, 1, false));
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
+    fireEvent.click(screen.getByTestId("hp-training-open"));
+    expect(screen.getByTestId("hp-drill-0")).toHaveAttribute(
+      "data-state",
+      "won"
+    );
+    expect(screen.getByTestId("hp-drills-deck")).toHaveTextContent("Strider");
+    fireEvent.click(screen.getByTestId("hp-drills-skip"));
+    fireEvent.click(screen.getByTestId("hp-confirm"));
+    expect(screen.getByTestId("hp-rank-open")).toHaveTextContent("Recruit");
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
+    expect(screen.queryByTestId("hp-training-open")).toBeNull();
+  });
+
+  it("Graduation won shows the scene, then the ladder", () => {
+    trainee("quiet", { cleared: 4 });
+    render(<Hardpoint />);
+    act(() => hooks().startDrill(4, 1, false));
     // Your nemesis: the Rattlers counter the Quiet.
     expect(stored().match.commander).toBe("brix");
     act(() => hooks().winBattle());
     expect(screen.getByTestId("hp-graduated")).toBeInTheDocument();
-    expect(stored().drills).toEqual({ cleared: 6, skipped: false });
+    expect(stored().drills).toMatchObject({ cleared: 5, skipped: false });
     fireEvent.click(screen.getByTestId("hp-graduated-done"));
     // The path, onto the ladder: Graduation behind, Recruit under you.
     expect(screen.getByTestId("hp-path")).toHaveAttribute(
@@ -1147,7 +1233,7 @@ describe("a simpler start (0.24.0)", () => {
     const stored: SaveData = {
       ...save,
       settings: { ...save.settings, seenHowTo: true },
-      drills: { cleared: 6, skipped: false },
+      drills: { ...NO_DRILLS, cleared: 5 },
       stats: { ...save.stats, wins: 4 },
       unlocksSeen: seen.filter((id): id is SaveData["unlocksSeen"][number] =>
         (UNLOCK_ORDER as readonly string[]).includes(id)
@@ -1192,7 +1278,7 @@ describe("a simpler start (0.24.0)", () => {
     );
   });
 
-  it("Play on a fresh save finds your Walker, asks who you fight for, then drill 1", () => {
+  it("Play on a fresh save finds your Walker, asks who you fight for, then lesson 1", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-play"));
     // The field (0.29.0): its eye lights as you climb in, and a tap moves on.
@@ -1205,7 +1291,7 @@ describe("a simpler start (0.24.0)", () => {
     fireEvent.click(screen.getByTestId("hp-pick-quiet"));
     fireEvent.click(screen.getByTestId("hp-pick-confirm"));
     expect(screen.queryByTestId("hp-faction-pick")).toBeNull();
-    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent("Drill 1");
+    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent("Lesson 1");
     expect(stored().match).toMatchObject({ mode: "drill", drill: 0 });
     expect(stored().match.battle.sides.player.faction).toBe("quiet");
     expect(stored().career).toMatchObject({

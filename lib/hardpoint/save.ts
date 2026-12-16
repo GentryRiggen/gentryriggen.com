@@ -38,8 +38,16 @@ import {
   type Rivals,
 } from "./commander/rivals";
 import type { DeckRef } from "./deck/choices";
-import { DRILL_COUNT } from "./drills/drills";
-import { type DrillProgress, NO_DRILLS, legacyDrills } from "./drills/progress";
+import { DRILL_COUNT, LESSON_COUNT } from "./drills/drills";
+import {
+  type DrillProgress,
+  NO_DRILLS,
+  SKIPPED_DRILLS,
+  fromOldDrills,
+  isLessonStage,
+  isTrainingOver,
+  legacyDrills,
+} from "./drills/progress";
 import { STARTER_BY_FACTION, STARTER_DECKS } from "./deck/presets";
 import { type DeckList, copiesOf, filledDeck, isCardId } from "./deck/rules";
 import { type Match, type MatchMode, NO_RECORD, type WinLoss } from "./match";
@@ -95,6 +103,7 @@ import {
   ownedArsenal,
   ownedClearances,
 } from "./tree/tree";
+import type { TurnMemory } from "./retry";
 import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
@@ -172,8 +181,17 @@ export const SAVE_KEY = "hardpoint:v1";
  *   (`filledDeck`), with one "biggerDecks" title notice if it was one you
  *   could edit; a half-built one is left as it is. A battle in progress
  *   plays on with the decks and Walkers it has.
+ * - 20: 0.49.0, training by salvage: `drills` is lessons, the fight of the
+ *   lesson you are on, what you pulled out of each wreckage and the losses
+ *   in a row. Old drills won carry over by `fromOldDrills` (a graduate
+ *   stays one); an old drill in progress is dropped, as it counted
+ *   nowhere. Anyone moved back to the first lesson gets one "training"
+ *   title notice. A battle may carry the turns it can go back to
+ *   (`match.turns`).
  */
-export const SAVE_SCHEMA = 19;
+export const SAVE_SCHEMA = 20;
+/** The first schema with lessons in `drills`. */
+const LESSONS_SCHEMA = 20;
 /** The first schema with 20-card decks, and the size they had before. */
 const BIG_DECK_SCHEMA = 19;
 const OLD_DECK_SIZE = 15;
@@ -274,7 +292,7 @@ export interface SaveData {
   career: Career;
   /** Each faction's Scrap and Colours (0.17.0). */
   trees: Trees;
-  /** The Proving Grounds (0.18.0): drills won, or skipped. */
+  /** Training (0.18.0; lessons since 0.49.0): how far, or skipped. */
   drills: DrillProgress;
   /** Seasons (0.21.0): the season, its peaks, the Hall and the marks. */
   seasons: SeasonState;
@@ -327,7 +345,7 @@ export function emptySave(): SaveData {
     legacyBestRow: null,
     career,
     trees: newTrees(),
-    drills: { ...NO_DRILLS },
+    drills: NO_DRILLS,
     seasons: newSeasons(career.ladders),
     prestige: newPrestige(),
     startedRev: EARLY_GAME_REV,
@@ -395,7 +413,7 @@ export function withFirstFaction(
       record: { ...NO_RECORD },
     })),
     selectedDeck: faction,
-    drills: { ...NO_DRILLS },
+    drills: NO_DRILLS,
   };
 }
 
@@ -623,6 +641,15 @@ function parseDeckList(v: unknown): DeckList | null {
 const isBlow = (v: unknown): v is Blow =>
   isCardId(v) || (OTHER_BLOWS as readonly unknown[]).includes(v);
 
+/** The turns a battle can go back to, or null (it simply can't, then). */
+function parseTurns(v: unknown): TurnMemory | null {
+  if (!isObj(v)) return null;
+  const start = parseBattle(v.start);
+  if (!start) return null;
+  const worst = v.worst == null ? null : parseBattle(v.worst);
+  return { start, worst, cost: worst ? int(v.cost, 0, 999, 0) : 0 };
+}
+
 /** A stored battle in progress, or null if anything about it is off. */
 export function parseMatch(v: unknown): Match | null {
   if (!isObj(v) || !isCommanderId(v.commander)) return null;
@@ -646,6 +673,14 @@ export function parseMatch(v: unknown): Match | null {
     battle.sides.player.overdriveOff = true;
     battle.sides.enemy.overdriveOff = true;
   }
+  const turns = mode === "ranked" ? null : parseTurns(v.turns);
+  if (mode === "drill" && turns) {
+    for (const turn of [turns.start, turns.worst]) {
+      if (!turn) continue;
+      turn.sides.player.overdriveOff = true;
+      turn.sides.enemy.overdriveOff = true;
+    }
+  }
   const noise =
     typeof v.noise === "number" && Number.isFinite(v.noise) && v.noise >= 0
       ? Math.min(v.noise, 99)
@@ -656,9 +691,11 @@ export function parseMatch(v: unknown): Match | null {
     mode,
     ...(mode === "ranked" && isFactionId(v.ladder) ? { ladder: v.ladder } : {}),
     ...(mode === "drill" && drill !== null ? { drill } : {}),
+    ...(mode === "drill" && isLessonStage(v.stage) ? { stage: v.stage } : {}),
     ...(noise !== undefined ? { noise } : {}),
     ...(v.isSharp === true ? { isSharp: true } : {}),
     ...(isBlow(v.blow) ? { blow: v.blow } : {}),
+    ...(turns ? { turns } : {}),
     decks: { player: [...player], enemy: [...enemy] },
     battle,
   };
@@ -987,12 +1024,37 @@ function parseTrees(v: unknown): Trees {
   ) as Trees;
 }
 
-/** Stored training progress (schema 12), salvaged field by field. */
-function parseDrills(v: unknown): DrillProgress | null {
+/** More losses in a row than this change nothing. */
+const MAX_LOSSES = 99;
+/** A lesson's wreckage holds three cards. */
+const WRECKAGE_SIZE = 3;
+
+/**
+ * Stored training progress, salvaged field by field: lessons since schema
+ * 20, the scripted drills (schema 12 to 19) carried into them before.
+ */
+function parseDrills(v: unknown, schema: number): DrillProgress | null {
   if (!isObj(v)) return null;
+  const skipped = v.skipped === true;
+  if (schema < LESSONS_SCHEMA) {
+    return fromOldDrills(int(v.cleared, 0, BIG, 0), skipped);
+  }
+  const cleared = int(v.cleared, 0, DRILL_COUNT, 0);
+  const isLesson = cleared < LESSON_COUNT;
+  const salvage = (Array.isArray(v.salvage) ? v.salvage : [])
+    .slice(0, isLesson ? cleared + 1 : LESSON_COUNT)
+    .map((picks: unknown) =>
+      Array.isArray(picks)
+        ? [...new Set(picks.filter(isCardId))].slice(0, WRECKAGE_SIZE)
+        : []
+    );
   return {
-    cleared: int(v.cleared, 0, DRILL_COUNT, 0),
-    skipped: v.skipped === true,
+    cleared,
+    skipped,
+    stage: isLesson && isLessonStage(v.stage) ? v.stage : "problem",
+    isPicking: isLesson && v.isPicking === true,
+    salvage,
+    losses: int(v.losses, 0, MAX_LOSSES, 0),
   };
 }
 
@@ -1124,6 +1186,8 @@ export interface ParsedSave {
   laddered: boolean;
   /** A deck of yours grew to 20 cards (0.47.0): tell the player. */
   grown: boolean;
+  /** In the middle of the old drills (before 0.49.0): tell the player. */
+  retrained: boolean;
 }
 
 /** A schema 5 or older save: runs retired, presets in, stats kept. */
@@ -1150,7 +1214,7 @@ function fromRuns(raw: Json): ParsedSave {
       legacyBestRow,
       career,
       // A runs veteran has played enough to skip training.
-      drills: retired ? { cleared: 0, skipped: true } : { ...NO_DRILLS },
+      drills: retired ? SKIPPED_DRILLS : NO_DRILLS,
       seasons: newSeasons(career.ladders),
     }),
     skipped: 0,
@@ -1161,6 +1225,7 @@ function fromRuns(raw: Json): ParsedSave {
     joined: false,
     laddered: false,
     grown: false,
+    retrained: false,
   };
 }
 
@@ -1177,8 +1242,11 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     joined,
   } = parseDecks(raw.decks);
   let skipped = badDecks;
-  const match = raw.match == null ? null : parseMatch(raw.match);
-  if (raw.match != null && !match) skipped += 1;
+  const stored = raw.match == null ? null : parseMatch(raw.match);
+  if (raw.match != null && !stored) skipped += 1;
+  // The scripted drills are gone, and one counted nowhere.
+  const isOldDrill = schema < LESSONS_SCHEMA && stored?.mode === "drill";
+  const match = isOldDrill ? null : stored;
   const rawStats = isObj(raw.stats) ? raw.stats : {};
   const stats: Stats = {
     wins: int(rawStats.wins, 0, BIG, 0),
@@ -1218,7 +1286,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   // Scrap and the trees came in 0.17.0: the Workshops already earned stay.
   if (schema < TREES_SCHEMA) career = grandfatherWorkshops(career);
   // Training came in with schema 12: a ranked veteran skips it.
-  let drills = schema >= DRILLS_SCHEMA ? parseDrills(raw.drills) : null;
+  let drills = schema >= DRILLS_SCHEMA ? parseDrills(raw.drills, schema) : null;
   if (schema >= DRILLS_SCHEMA && !drills) skipped += 1;
   drills ??= legacyDrills(career);
   // Seasons came in with schema 13: an older save starts season 1 as it is.
@@ -1282,6 +1350,13 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     joined: joined && schema < 8,
     laddered: schema < 9,
     grown,
+    retrained:
+      schema >= DRILLS_SCHEMA &&
+      schema < LESSONS_SCHEMA &&
+      !isTrainingOver(drills) &&
+      drills.cleared === 0 &&
+      (isOldDrill ||
+        (isObj(raw.drills) && int(raw.drills.cleared, 0, BIG, 0) > 0)),
   };
 }
 
@@ -1347,6 +1422,8 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
  *   went to its first faction, and its decks' factions are unlocked.
  * - "biggerDecks": a save from before 20-card decks (0.47.0); your own
  *   decks were filled up from their factions' starters.
+ * - "training": a save from the middle of the old drills (before 0.49.0);
+ *   training is lessons now, and starts at the first.
  * - "unsaved": progress can't be written (storage full or blocked).
  * - "newer": written by a newer build; played but never written over.
  */
@@ -1358,6 +1435,7 @@ export type SaveNotice =
   | "factions"
   | "ladders"
   | "biggerDecks"
+  | "training"
   | "unsaved"
   | "newer";
 
@@ -1488,7 +1566,9 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     legacyBestRow,
     career,
     trees: parseTrees(fields.trees),
-    drills: parseDrills(fields.drills) ?? legacyDrills(career),
+    drills:
+      parseDrills(fields.drills, int(fields.schema, 1, BIG, 1)) ??
+      legacyDrills(career),
     seasons: parseSeasons(fields.seasons, career) ?? newSeasons(career.ladders),
     prestige: parsePrestige(fields.prestige),
   };
@@ -1611,7 +1691,7 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
   }
   if (parsed && parsed.skipped === 0) {
     // Joining factions is announced, not damage: the backup is a courtesy.
-    if (parsed.joined || parsed.laddered || parsed.grown)
+    if (parsed.joined || parsed.laddered || parsed.grown || parsed.retrained)
       backUp(text, storage, nowMs);
     return {
       save: parsed.save,
@@ -1625,7 +1705,9 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
             ? "ladders"
             : parsed.grown
               ? "biggerDecks"
-              : null,
+              : parsed.retrained
+                ? "training"
+                : null,
     };
   }
   const saved = newer || backUp(text, storage, nowMs);

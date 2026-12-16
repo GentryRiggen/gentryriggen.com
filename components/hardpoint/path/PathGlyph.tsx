@@ -6,14 +6,12 @@ interface PathGlyphProps {
   node: PathNode;
   /** The state to draw (the node's own once the marker has landed). */
   state: PathNodeState;
-  /** A drill's number on its disc (1 to 5). */
-  number?: number;
 }
 
 const STAR =
   "M12 2 L14.4 9.2 H22 L15.9 13.7 L18.2 21 L12 16.5 L5.8 21 L8.1 13.7 L2 9.2 H9.6 Z";
 
-/** Lit, current or dim, for the drills' numbers. */
+/** Lit, current or dim, for the lessons' numbers. */
 const TILE: Record<PathNodeState, string> = {
   done: "border-[var(--hp-neon,#e4ff1a)] bg-black text-[var(--hp-neon,#e4ff1a)]",
   current:
@@ -28,11 +26,11 @@ const STAR_FILL: Record<PathNodeState, string> = {
 };
 
 /**
- * One node's mark on the line: a numbered square for a drill, a big star for
+ * One node's mark on the line: a numbered square for a lesson, a big star for
  * Graduation, the rank's badge, a small star per star slot, a diamond
  * under a landmark's sign. Lit when done, dim ahead; it never animates.
  */
-export default function PathGlyph({ node, state, number }: PathGlyphProps) {
+export default function PathGlyph({ node, state }: PathGlyphProps) {
   const fade =
     "transition-[color,background-color,border-color,opacity,filter] duration-300";
   switch (node.kind) {
@@ -41,7 +39,7 @@ export default function PathGlyph({ node, state, number }: PathGlyphProps) {
         <span
           className={`${DISPLAY} ${fade} flex size-8 items-center justify-center rounded-[2px] border text-xl leading-none font-semibold hp-big:size-11 hp-big:text-2xl ${TILE[state]}`}
         >
-          {number}
+          {node.number}
         </span>
       );
     case "graduation":

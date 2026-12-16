@@ -1,4 +1,5 @@
 import { mulberry32 } from "../../battle/rng";
+import { NO_DRILLS, SKIPPED_DRILLS } from "../../drills/progress";
 import { applyRanked } from "../../ranked/career";
 import { RANK, TOP_RANK, type RankedState, starsFor } from "../../ranked/ranks";
 import { type SaveData, emptySave, withFirstFaction } from "../../save";
@@ -8,12 +9,12 @@ import { PATH_WINDOW, type Path, pathOf } from "../path";
 /** A Brass player who picked their faction, training as given. */
 function brass(cleared = 0, skipped = false): SaveData {
   const save = withFirstFaction(emptySave(), "brass", () => 0.1);
-  return { ...save, drills: { cleared, skipped } };
+  return { ...save, drills: { ...NO_DRILLS, cleared, skipped } };
 }
 
 /** A graduated Brass player, the Brass ladder as given. */
 function ranked(ladder: Partial<RankedState> = {}): SaveData {
-  const save = brass(6);
+  const save = brass(5);
   return {
     ...save,
     career: {
@@ -43,52 +44,46 @@ const marker = (path: Path) => path.nodes[path.at];
 const byId = (path: Path, id: string) => path.nodes.find((n) => n.id === id);
 
 describe("the path in training", () => {
-  it("a fresh save: six drills, the marker on the first, Graduation last", () => {
+  it("a fresh save: three fights a lesson, Graduation last", () => {
     const path = pathOf(brass());
     expect(path.stretch).toBe("training");
-    expect(path.nodes.map((n) => n.label)).toEqual([
-      "Teeth",
-      "Open Door",
-      "The Wall",
-      "Ghosts",
-      "The Bluff",
-      "Graduation",
+    expect(
+      path.nodes.filter((n) => n.kind !== "star").map((n) => n.label)
+    ).toEqual(["The Rush", "The Wall", "The Bluff", "Ghosts", "Graduation"]);
+    expect(path.nodes.slice(0, 4).map((n) => [n.kind, n.number])).toEqual([
+      ["drill", 1],
+      ["star", undefined],
+      ["star", undefined],
+      ["drill", 2],
     ]);
-    expect(path.nodes.map((n) => n.kind)).toEqual([
-      "drill",
-      "drill",
-      "drill",
-      "drill",
-      "drill",
-      "graduation",
-    ]);
+    expect(path.nodes).toHaveLength(13);
     expect(path.at).toBe(0);
-    expect(path.nodes.map((n) => n.state)).toEqual([
-      "current",
-      "ahead",
-      "ahead",
-      "ahead",
-      "ahead",
-      "ahead",
-    ]);
-    // Teeth is Varga's: she guards the way to node 1.
-    expect(path.nodes[1].commander).toBe("varga");
+    expect(path.nodes.slice(1).every((n) => n.state === "ahead")).toBe(true);
+    // The Rush is Brix's: their portrait guards the way to its rematch.
+    expect(path.nodes[1].commander).toBe("brix");
     expect(path.nodes.filter((n) => n.commander)).toHaveLength(1);
     expect(path.faction).toBe("brass");
   });
 
-  it("two drills won: the marker on the third, the first two done", () => {
-    const path = pathOf(brass(2));
-    expect(path.at).toBe(2);
-    expect(marker(path).label).toBe("The Wall");
-    expect(path.nodes.slice(0, 2).every((n) => n.state === "done")).toBe(true);
-    // The Wall is Rook's.
-    expect(path.nodes[3].commander).toBe("rook");
+  it("a lesson's fights move the marker along it", () => {
+    const save = brass(1);
+    const path = pathOf({
+      ...save,
+      drills: { ...save.drills, stage: "twist" },
+    });
+    expect(marker(path)).toMatchObject({
+      id: "drill-1-twist",
+      label: "The Wall, last fight",
+      state: "current",
+    });
+    expect(path.nodes.slice(0, 5).every((n) => n.state === "done")).toBe(true);
+    // Rook's last fight, on the way to the next lesson.
+    expect(path.nodes[6]).toMatchObject({ id: "drill-2", commander: "rook" });
   });
 
   it("at Graduation the nemesis's lieutenant stands on the marker's node", () => {
-    const path = pathOf(brass(5));
-    expect(path.at).toBe(5);
+    const path = pathOf(brass(4));
+    expect(path.at).toBe(12);
     expect(marker(path).kind).toBe("graduation");
     // Brass's nemesis is Overwatch: Harrow.
     expect(marker(path).commander).toBe("harrow");
@@ -100,7 +95,7 @@ describe("the path on the ladder", () => {
     const path = pathOf(ranked());
     expect(path.stretch).toBe("ranked");
     expect(path.nodes[0]).toMatchObject({
-      id: "drill-5",
+      id: "drill-4",
       kind: "graduation",
       state: "done",
     });
@@ -131,7 +126,7 @@ describe("the path on the ladder", () => {
   });
 
   it("skipped training starts straight on the ladder", () => {
-    const path = pathOf({ ...ranked(), drills: { cleared: 0, skipped: true } });
+    const path = pathOf({ ...ranked(), drills: SKIPPED_DRILLS });
     expect(path.nodes[0]).toMatchObject({ kind: "rank", label: "Recruit" });
     expect(path.at).toBe(0);
     expect(path.nodes.some((n) => n.kind === "graduation")).toBe(false);

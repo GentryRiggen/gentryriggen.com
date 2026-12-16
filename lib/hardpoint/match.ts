@@ -24,11 +24,13 @@ import {
 import type { Blow } from "./commander/rivals";
 import type { DeckRef } from "./deck/choices";
 import { fitDeck } from "./deck/tiers";
+import type { LessonStage } from "./drills/progress";
+import type { TurnMemory } from "./retry";
 
 /**
  * Ranked (0.13.0): the result moves you on the ladder. Practice: a battle
- * from the battle picker, with no rank effect. Drill (0.16.0): a Proving
- * Grounds drill, counted nowhere but the training.
+ * from the battle picker, with no rank effect. Drill (0.16.0): a training
+ * fight, counted nowhere but the training.
  */
 export type MatchMode = "ranked" | "practice" | "drill";
 
@@ -40,8 +42,10 @@ export interface Match {
    */
   slot: DeckRef;
   mode: MatchMode;
-  /** A drill's index in `DRILLS` (lib/hardpoint/drills), drills only. */
+  /** A lesson's index (lib/hardpoint/drills), training only. */
   drill?: number;
+  /** Which of the lesson's fights it is (0.49.0); none at Graduation. */
+  stage?: LessonStage;
   /**
    * The faction ladder a ranked battle counts on (0.15.0). Missing: a
    * battle from before, which counts on your first faction's.
@@ -63,6 +67,8 @@ export interface Match {
   battle: BattleState;
   /** What ended it (0.27.0), once it is over: the commander remembers. */
   blow?: Blow;
+  /** Turns to go back to after a loss (0.49.0); never in ranked. */
+  turns?: TurnMemory;
 }
 
 /** Wins and losses, for a commander or a deck. */

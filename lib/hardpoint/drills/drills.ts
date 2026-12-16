@@ -1,304 +1,88 @@
 /**
- * The Proving Grounds (0.16.0): six training drills after the faction
- * pick. Each of the first five is a short battle against a 5-hull Walker
- * whose deck is scripted (a fixed board, opening hand and draw order), so
- * the naive line loses and the lesson wins. The sixth, Graduation, is a
- * full battle against your nemesis faction's lieutenant.
+ * Training by salvage (0.49.0, docs/superpowers/specs/
+ * 2026-12-15-hardpoint-salvage-training-design.md): four lessons, then
+ * Graduation. Each lesson is one enemy habit in up to three short fights
+ * against the same commander: the problem, the same fight again with a card
+ * off the wreckage, and a twist. Your deck grows by what you pull out.
  *
- * Nothing here is ever shown as advice: a drill has a name and its
- * commander's taunt, and what it teaches lives only in these comments.
- * Pure data; `drillMatch` builds the battle.
+ * Nothing here is ever shown as advice: a lesson has a name and its
+ * commander's taunts, and what it teaches lives only in the comments.
+ * The fights themselves are data (./lessons.ts); `drillMatch` builds one.
  */
 
-import { newBattle, type PresetMech } from "../battle/engine";
+import { cardDef } from "../battle/cards";
+import { newBattle } from "../battle/engine";
+import { mixSeed, mulberry32, shuffle } from "../battle/rng";
 import type { CardId, FactionId } from "../battle/types";
 import { type CommanderId, commanderById } from "../commander/commanders";
 import { STARTER_BY_FACTION } from "../deck/presets";
-import { MIN_CLEARANCE, fitDeck } from "../deck/tiers";
 import type { Match } from "../match";
 import { COUNTERED_BY } from "../ranked/career";
 import { LIEUTENANTS } from "../ranked/ranks";
+import {
+  type FightSetup,
+  GRADUATION,
+  LESSONS,
+  type LessonDef,
+  type LessonId,
+  PLAIN_DECK,
+} from "./lessons";
+import type { DrillProgress, LessonStage } from "./progress";
 
-export type DrillId =
-  "teeth" | "openDoor" | "wall" | "ghosts" | "bluff" | "graduation";
+export type DrillId = LessonId | "graduation";
 
 export const DRILL_IDS: readonly DrillId[] = [
-  "teeth",
-  "openDoor",
-  "wall",
-  "ghosts",
-  "bluff",
+  ...LESSONS.map((lesson) => lesson.id),
   "graduation",
 ];
 
-/** How many drills there are (the last is Graduation). */
+/** The lessons, without Graduation. */
+export const LESSON_COUNT = LESSONS.length;
+/** Every step of training (the last is Graduation). */
 export const DRILL_COUNT = DRILL_IDS.length;
 
-/** The numbers every scripted drill shares. */
-export const DRILL_RULES = {
-  /** Their Walker in a scripted drill. */
-  enemyWalker: 5,
-  /** Yours: short too, so a drill is over in a minute or two. */
-  playerWalker: 18,
-  /**
-   * Graduation's lieutenant: as sloppy as the ladder's first rank, with a
-   * smaller Walker than it (shown on its hull bar, like every handicap).
-   */
-  graduationWalker: 9,
-  /**
-   * And sloppier than the ladder's sloppiest (3): Graduation is against
-   * the faction that counters yours.
-   */
-  graduationNoise: 8,
+/** What gives when a fight keeps beating you (tested in lessons.sim). */
+export const EASING = {
+  /** The first loss in a row at a fight changes nothing. */
+  freeLosses: 1,
+  /** Each one after it: the hull you knocked off stays off. */
+  hullPerLoss: 2,
+  /** Their Walker is never worse off than this. */
+  minHull: 1,
+  /** And scrap from the wreckage goes on your Walker as plate. */
+  platePerLoss: 3,
+  maxPlate: 15,
+  /** After this many losses in a row their mechs stop being replaced... */
+  fullDeckLosses: 2,
+  /** ...this many fewer each time... */
+  cardsPerLoss: 3,
+  /** ...down to this many in their deck, and nothing waiting on the board. */
+  minCards: 2,
 } as const;
 
-/** A scripted drill's enemy: what stands on the board, then the deck. */
-interface DrillScript {
-  board: readonly PresetMech[];
-  /** Top first: the first four are their opening hand. */
-  deck: readonly CardId[];
-  /** Your deck, top first (the first three are your opening hand). */
-  player: (faction: FactionId) => readonly CardId[];
+/** "The Wall", "Graduation". */
+export function drillName(index: number): string {
+  return LESSONS[index]?.name ?? "Graduation";
 }
 
-export interface DrillDef {
-  id: DrillId;
-  /** "Open Door". */
-  name: string;
-  /** Who runs it; Graduation's is your nemesis's lieutenant. */
-  commander: CommanderId | null;
-  /**
-   * The commander's in-character taunt on the title card. Never a hint at
-   * your move.
-   */
-  taunt: string;
-  /** Null for Graduation: both sides play their real decks. */
-  script: DrillScript | null;
-}
-
-/** A faction's own card for a drill, by faction. */
-type PerFaction = Readonly<Record<FactionId, readonly CardId[]>>;
-
-function withOwn(
-  own: PerFaction,
-  before: readonly CardId[],
-  after: readonly CardId[]
-): (faction: FactionId) => CardId[] {
-  return (faction) => [...before, ...own[faction], ...after];
-}
-
-export const DRILLS: readonly DrillDef[] = [
-  // Teeth: a Brawler up front. What you hit, hits back.
-  {
-    id: "teeth",
-    name: "Teeth",
-    commander: "varga",
-    taunt: "Bring whatever you like. Bring a mop for after.",
-    script: {
-      board: [{ slot: 1, unit: "brawler", revealed: true }],
-      deck: [
-        "decoy",
-        "decoy",
-        "militia",
-        "decoy",
-        "brawler",
-        "decoy",
-        "militia",
-        "decoy",
-      ],
-      player: () => [
-        "militia",
-        "militia",
-        "brawler",
-        "militia",
-        "brawler",
-        "fieldRepair",
-        "militia",
-        "brawler",
-        "militia",
-        "flare",
-        "militia",
-        "brawler",
-      ],
-    },
-  },
-  // Open Door: leave a lane empty and they bombard through it every turn.
-  // Cover your lanes, and punish theirs.
-  {
-    id: "openDoor",
-    name: "Open Door",
-    commander: "brix",
-    taunt: "Knock knock. Actually, never mind. I'll let myself in.",
-    script: {
-      board: [],
-      deck: [
-        "scout",
-        "militia",
-        "scout",
-        "decoy",
-        "militia",
-        "scout",
-        "decoy",
-        "militia",
-      ],
-      player: () => [
-        "militia",
-        "militia",
-        "brawler",
-        "militia",
-        "brawler",
-        "militia",
-        "fieldRepair",
-        "militia",
-        "brawler",
-        "militia",
-        "flare",
-        "militia",
-      ],
-    },
-  },
-  // The Wall: Artillery behind a guard. Guards, and what ignores them.
-  {
-    id: "wall",
-    name: "The Wall",
-    commander: "rook",
-    taunt: "Walls, guns, then more walls. I'm very traditional.",
-    script: {
-      board: [
-        { slot: 1, unit: "bulwark", revealed: true },
-        { slot: 4, unit: "artillery", revealed: true, hull: 4 },
-      ],
-      deck: [
-        "decoy",
-        "decoy",
-        "decoy",
-        "militia",
-        "decoy",
-        "decoy",
-        "militia",
-        "decoy",
-      ],
-      player: withOwn(
-        {
-          brass: ["barrage", "mortar", "barrage"],
-          rattlers: ["lancer", "militia", "lancer"],
-          quiet: ["stalker", "militia", "stalker"],
-          overwatch: ["spotter", "dronebay", "dronebay"],
-        },
-        ["militia", "brawler"],
-        [
-          "militia",
-          "brawler",
-          "militia",
-          "fieldRepair",
-          "militia",
-          "brawler",
-          "militia",
-        ]
-      ),
-    },
-  },
-  // Ghosts: Stalkers chip you from lanes that look empty. Flare and pings.
-  {
-    id: "ghosts",
-    name: "Ghosts",
-    commander: "okoro",
-    taunt: "Empty lanes. Empty board. Nothing to worry about at all.",
-    script: {
-      board: [
-        { slot: 0, unit: "stalker" },
-        { slot: 2, unit: "stalker" },
-      ],
-      deck: [
-        "decoy",
-        "decoy",
-        "militia",
-        "decoy",
-        "stalker",
-        "decoy",
-        "decoy",
-        "militia",
-      ],
-      player: withOwn(
-        {
-          brass: ["barrage", "bulwark"],
-          rattlers: ["scout", "scout"],
-          quiet: ["stalker", "emp"],
-          overwatch: ["spotter", "scan"],
-        },
-        ["flare", "militia", "militia"],
-        [
-          "brawler",
-          "flare",
-          "militia",
-          "brawler",
-          "militia",
-          "fieldRepair",
-          "militia",
-          "brawler",
-        ]
-      ),
-    },
-  },
-  // The Bluff: three face-down cards, one of them a 1-cost Decoy. Read
-  // face-down costs.
-  {
-    id: "bluff",
-    name: "The Bluff",
-    commander: "okoro",
-    taunt: "Three cards. Two are real. Probably. Maybe none.",
-    script: {
-      board: [
-        { slot: 0, unit: "brawler" },
-        { slot: 1, unit: "decoy" },
-        { slot: 2, unit: "bulwark" },
-      ],
-      deck: [
-        "decoy",
-        "decoy",
-        "decoy",
-        "decoy",
-        "militia",
-        "decoy",
-        "decoy",
-        "decoy",
-      ],
-      player: () => [
-        "militia",
-        "militia",
-        "brawler",
-        "militia",
-        "militia",
-        "brawler",
-        "flare",
-        "militia",
-        "fieldRepair",
-        "militia",
-        "brawler",
-        "militia",
-      ],
-    },
-  },
-  // Graduation: a full battle against your nemesis's lieutenant.
-  {
-    id: "graduation",
-    name: "Graduation",
-    commander: null,
-    taunt: "",
-    script: null,
-  },
-];
-
-export function drillById(id: DrillId): DrillDef {
-  const found = DRILLS.find((d) => d.id === id);
-  if (!found) throw new Error(`No drill ${id}`);
-  return found;
-}
-
-/** "Drill 2: Open Door". */
+/** "Lesson 2: The Wall". */
 export function drillTitle(index: number): string {
-  const drill = DRILLS[index];
-  return drill ? `Drill ${index + 1}: ${drill.name}` : "";
+  const lesson = LESSONS[index];
+  return lesson ? `Lesson ${index + 1}: ${lesson.name}` : "Graduation";
+}
+
+/** What a fight of a lesson is called on its title card. */
+export const STAGE_NAMES: Readonly<Record<LessonStage, string>> = {
+  problem: "First fight",
+  rematch: "Rematch",
+  twist: "Last fight",
+};
+
+/** A fight's title card: "Lesson 2: The Wall", "The Wall: rematch". */
+export function fightTitle(index: number, stage?: LessonStage): string {
+  return stage && stage !== "problem" && index < LESSON_COUNT
+    ? `${drillName(index)}: ${STAGE_NAMES[stage].toLowerCase()}`
+    : drillTitle(index);
 }
 
 /** Your nemesis to start with: the faction that counters yours. */
@@ -306,73 +90,235 @@ export function nemesisOf(faction: FactionId): FactionId {
   return COUNTERED_BY[faction];
 }
 
-/** Who runs drill `index` for a player of `faction`. */
+/** Who runs lesson `index` for a player of `faction`. */
 export function drillCommander(index: number, faction: FactionId): CommanderId {
-  return DRILLS[index]?.commander ?? LIEUTENANTS[nemesisOf(faction)];
+  return LESSONS[index]?.commander ?? LIEUTENANTS[nemesisOf(faction)];
 }
 
-/** What the drill's commander says on its title card. */
-export function drillTaunt(index: number, faction: FactionId): string {
-  const drill = DRILLS[index];
-  if (drill?.taunt) return drill.taunt;
-  return commanderById(drillCommander(index, faction)).taunt;
+/** What its commander says on the title card. */
+export function drillTaunt(
+  index: number,
+  faction: FactionId,
+  stage: LessonStage = "problem"
+): string {
+  return (
+    LESSONS[index]?.taunts[stage] ??
+    commanderById(drillCommander(index, faction)).taunt
+  );
+}
+
+/** Copies of the card a lesson bolts on; one you swapped out leaves one. */
+const BOLTED_COPIES = 2;
+
+/**
+ * Your deck in lesson `index`: the plain cards you start with and what
+ * every wreckage up to this one gave you.
+ */
+export function trainingDeck(
+  faction: FactionId,
+  salvage: DrillProgress["salvage"],
+  index: number
+): CardId[] {
+  const out = [...PLAIN_DECK[faction]];
+  for (const picks of salvage.slice(0, index + 1)) {
+    picks.forEach((card, i) => {
+      const copies = i === picks.length - 1 ? BOLTED_COPIES : 1;
+      for (let n = 0; n < copies; n += 1) out.push(card);
+    });
+  }
+  return out;
 }
 
 /**
- * Drill `index` for a player of `faction`, as a match: a scripted drill
- * plays both decks in order with no traits on their side, the commander
- * as sharp as the AI can be; Graduation plays your starter against the
- * lieutenant's deck at a Recruit's par (Clearance 1, 0.19.0), sloppy and
- * on a smaller Walker.
+ * The three cards in lesson `index`'s wreckage: the answer, half of one and
+ * no answer, in an order that says nothing. A card you salvaged in an
+ * earlier lesson gives its place to the next of the spares.
+ */
+export function wreckage(
+  faction: FactionId,
+  salvage: DrillProgress["salvage"],
+  index: number
+): CardId[] {
+  const lesson = LESSONS[index];
+  if (!lesson) return [];
+  const { answer, others } = lesson.salvage[faction];
+  const have = salvage.slice(0, index).flat();
+  const rest = others.filter((id) => !have.includes(id)).slice(0, 2);
+  return shuffle(
+    [answer, ...rest],
+    mulberry32(mixSeed(index, faction.length, faction.charCodeAt(0)))
+  );
+}
+
+/** Both Walkers' hulls in `fight` after `losses` in a row at it. */
+export function easedHulls(
+  fight: Pick<FightSetup, "yourHull" | "theirHull">,
+  losses: number
+): { yours: number; theirs: number } {
+  const { freeLosses, hullPerLoss, minHull, platePerLoss, maxPlate } = EASING;
+  const counted = Math.max(0, losses - freeLosses);
+  const { yourHull, theirHull } = fight;
+  return {
+    yours: yourHull + Math.min(maxPlate, counted * platePerLoss),
+    theirs: Math.max(
+      Math.min(theirHull, minHull),
+      theirHull - counted * hullPerLoss
+    ),
+  };
+}
+
+/**
+ * What they bring to `fight` after `losses` in a row at it. A crowd in every
+ * lane beats a simple player however little hull stands behind it, so in
+ * the end there is less of a crowd: the card they have most of goes first
+ * (the fight stays the same kind of fight), then what was on the board.
+ */
+export function easedForce(
+  fight: Pick<FightSetup, "deck" | "board">,
+  losses: number
+): Pick<FightSetup, "deck" | "board"> {
+  const { fullDeckLosses, cardsPerLoss, minCards } = EASING;
+  let gone = Math.max(0, losses - fullDeckLosses) * cardsPerLoss;
+  const deck = [...fight.deck];
+  const copies = (id: CardId) => deck.filter((c) => c === id).length;
+  for (; gone > 0 && deck.length > minCards; gone -= 1) {
+    const most = deck.reduce((a, b) => (copies(b) > copies(a) ? b : a));
+    deck.splice(deck.lastIndexOf(most), 1);
+  }
+  return {
+    deck,
+    board: fight.board.slice(0, Math.max(0, fight.board.length - gone)),
+  };
+}
+
+/** A mech you can put down on your first turn. */
+function opensOn(id: CardId): boolean {
+  const def = cardDef(id);
+  return def.kind === "mech" && def.cost <= 2;
+}
+
+/**
+ * Your training deck, shuffled for `seed`, top first: the card you just
+ * bolted on is in your first hand and its twin comes with your next one,
+ * so a rematch is always about it. There is always a mech to open with.
+ */
+export function dealt(
+  deck: readonly CardId[],
+  bolted: CardId | null,
+  seed: number
+): CardId[] {
+  const random = mulberry32((seed ^ 0x2f6e2b1) >>> 0);
+  const rest = shuffle(deck, random);
+  const take = (wanted: (id: CardId) => boolean): CardId[] => {
+    const at = rest.findIndex(wanted);
+    return at < 0 ? [] : rest.splice(at, 1);
+  };
+  const isBolted = (id: CardId) => id === bolted;
+  const first = take(isBolted);
+  const second = take(isBolted);
+  const hand = [...first, ...(first.some(opensOn) ? [] : take(opensOn))];
+  hand.push(...rest.splice(0, 4 - hand.length));
+  const next = [...second, ...rest.splice(0, 4 - second.length)];
+  return [...hand, ...shuffle(next, random), ...rest];
+}
+
+function fightOf(
+  lesson: LessonDef,
+  faction: FactionId,
+  stage: LessonStage
+): FightSetup {
+  // The rematch is the same fight: only your deck has changed.
+  return lesson.fights[faction][stage === "twist" ? "twist" : "problem"];
+}
+
+/** Which fight, and what you bring to it. */
+export interface DrillFight {
+  stage?: LessonStage;
+  salvage?: DrillProgress["salvage"];
+  losses?: number;
+}
+
+/**
+ * Lesson `index` for a player of `faction`, as a match. Graduation
+ * (the last) plays your whole starter against your nemesis's lieutenant,
+ * mixing two of the habits you have met. No Overdrive in training.
  */
 export function drillMatch(
   seed: number,
   index: number,
-  faction: FactionId
+  faction: FactionId,
+  { stage = "problem", salvage = [], losses = 0 }: DrillFight = {}
 ): Match {
-  const drill = DRILLS[index] ?? DRILLS[0];
-  const commander = drillCommander(index, faction);
+  const at = Math.max(0, Math.min(DRILL_COUNT - 1, index));
+  const commander = drillCommander(at, faction);
   const them = commanderById(commander);
-  const script = drill.script;
-  const at = DRILL_IDS.indexOf(drill.id);
-  if (!script) {
-    const mine = [...STARTER_BY_FACTION[faction].cards];
-    const theirs = fitDeck(them.deck, them.faction, MIN_CLEARANCE);
-    return {
-      commander,
-      slot: faction,
-      mode: "drill",
-      drill: at,
-      noise: DRILL_RULES.graduationNoise,
-      decks: { player: mine, enemy: theirs },
-      battle: newBattle(seed >>> 0, {
-        decks: { player: mine, enemy: theirs },
-        factions: { player: faction, enemy: them.faction },
-        walkerHull: { enemy: DRILL_RULES.graduationWalker },
-        steady: { player: true },
-        noOverdrive: true,
-      }),
-    };
-  }
-  const mine = [...script.player(faction)];
-  const theirs = [...script.deck];
+  const lesson = LESSONS[at];
+  const fight = lesson
+    ? fightOf(lesson, faction, stage)
+    : GRADUATION[nemesisOf(faction)];
+  const mine = lesson
+    ? trainingDeck(faction, salvage, at)
+    : [...STARTER_BY_FACTION[faction].cards];
+  const picks = lesson && stage !== "problem" ? (salvage[at] ?? []) : [];
+  const hulls = easedHulls(fight, losses);
+  const force = easedForce(fight, losses);
+  const decks = {
+    player: dealt(mine, picks[picks.length - 1] ?? null, seed),
+    enemy: [...force.deck],
+  };
   return {
     commander,
     slot: faction,
     mode: "drill",
     drill: at,
-    noise: 0,
-    decks: { player: mine, enemy: theirs },
+    ...(lesson ? { stage } : {}),
+    noise: fight.noise,
+    decks,
     battle: newBattle(seed >>> 0, {
-      decks: { player: mine, enemy: theirs },
-      factions: { player: faction, enemy: null },
-      walkerHull: {
-        player: DRILL_RULES.playerWalker,
-        enemy: DRILL_RULES.enemyWalker,
+      decks,
+      factions: {
+        player: faction,
+        enemy: fight.hasTrait ? them.faction : null,
       },
-      ordered: { player: true, enemy: true },
-      boards: { enemy: script.board },
+      walkerHull: { player: hulls.yours, enemy: hulls.theirs },
+      ordered: { player: true },
+      boards: { enemy: force.board },
       noOverdrive: true,
     }),
   };
+}
+
+/** What losing a fight over and over has done to it. */
+export interface WornFight {
+  yours: number;
+  theirs: number;
+  /** Cards left in their deck, once it has shrunk. */
+  cards: number | null;
+}
+
+/** The next fight, if losing it has changed it (null while it hasn't). */
+export function wornFight(
+  progress: DrillProgress,
+  faction: FactionId
+): WornFight | null {
+  const lesson = LESSONS[progress.cleared];
+  const fight = lesson
+    ? fightOf(lesson, faction, progress.stage)
+    : GRADUATION[nemesisOf(faction)];
+  const hulls = easedHulls(fight, progress.losses);
+  if (hulls.yours === fight.yourHull) return null;
+  const { deck } = easedForce(fight, progress.losses);
+  return {
+    ...hulls,
+    cards: deck.length < fight.deck.length ? deck.length : null,
+  };
+}
+
+/** The next fight of someone's training. */
+export function nextDrillMatch(
+  seed: number,
+  progress: DrillProgress,
+  faction: FactionId
+): Match {
+  return drillMatch(seed, progress.cleared, faction, progress);
 }

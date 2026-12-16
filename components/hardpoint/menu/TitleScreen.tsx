@@ -121,6 +121,8 @@ export function noticeLine(notice: SaveNotice, career?: Career): string {
       return "Your decks joined factions. Each deck moved to the faction most of its cards belong to; cards from other factions were swapped for that faction's starter cards. Each faction climbs its own ladder, and your rank went to the faction you played most.";
     case "biggerDecks":
       return "Decks hold 20 cards now, and you draw up to 4 every turn. Yours were filled up from their factions' starters: have a look under Decks.";
+    case "training":
+      return "Training is new. It starts with the first lesson, and your Scrap and cards are still yours.";
     case "retired":
       return "Runs are retired: build your own deck now. Your stats are kept.";
     case "unsaved":

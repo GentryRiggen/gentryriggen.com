@@ -41,9 +41,13 @@ interface EndOverlayProps {
   hits?: readonly HitGroup[];
   /** Your best chain of the battle, if you made one (0.26.0). */
   bestChain?: BestChainProps["best"];
-  /** Fight the same battle again (a drill): an "Again" button. */
+  /** They are open already (training, 0.49.0). */
+  isExplained?: boolean;
+  /** Back to the start of the turn that hurt most (0.49.0; never ranked). */
+  onRetryTurn?: () => void;
+  /** Fight the same battle again (training): an "Again" button. */
   onAgain?: () => void;
-  /** "Again" (a drill) or "Rematch". */
+  /** "Again" (training) or "Rematch". */
   againLabel?: string;
 }
 
@@ -85,12 +89,14 @@ export default function EndOverlay({
   gloat = null,
   picture = null,
   hits = [],
+  isExplained = false,
   bestChain = null,
   onAgain,
+  onRetryTurn,
   againLabel = "Again",
 }: EndOverlayProps) {
   const isWin = winner === "player";
-  const [isHitsOpen, setIsHitsOpen] = useState(false);
+  const [isHitsOpen, setIsHitsOpen] = useState(isExplained);
   const canExplain = !isWin && hits.length > 0;
   const isGloating = !isWin && commander !== null;
   const speaker = isGloating ? commander.id : null;
@@ -167,6 +173,16 @@ export default function EndOverlay({
           >
             {doneLabel}
           </button>
+          {onRetryTurn && !isWin && (
+            <button
+              type="button"
+              data-testid="hp-end-retry"
+              onClick={onRetryTurn}
+              className={`${GHOST_BUTTON} min-h-12 w-full bg-black/60 text-base hp-big:min-h-14 hp-big:text-lg`}
+            >
+              Try that turn again
+            </button>
+          )}
           {canExplain && (
             <button
               type="button"

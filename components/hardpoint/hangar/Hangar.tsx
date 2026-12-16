@@ -9,7 +9,7 @@ import {
   OPPONENTS,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
-import { DRILL_COUNT } from "@/lib/hardpoint/drills/drills";
+import { LESSON_COUNT } from "@/lib/hardpoint/drills/drills";
 import { isTrainingOver } from "@/lib/hardpoint/drills/progress";
 import { rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
 import type { SaveData } from "@/lib/hardpoint/save";
@@ -366,7 +366,7 @@ function YouPanel({ save, faction }: YouPanelProps) {
             </div>
           ) : (
             <p className={`text-sm hp-big:text-lg ${MUTED}`}>
-              {save.drills.cleared} of {DRILL_COUNT} drills won
+              {save.drills.cleared} of {LESSON_COUNT} lessons done
             </p>
           )}
         </div>

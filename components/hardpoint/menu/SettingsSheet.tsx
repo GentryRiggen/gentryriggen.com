@@ -24,6 +24,8 @@ interface SettingsSheetProps {
   onToggleQuick: () => void;
   onToggleChatter: () => void;
   onHowTo: () => void;
+  /** Opens the training screen (0.49.0), while you are in training. */
+  onTraining?: () => void;
   /**
    * Asks first (the caller's confirm), then wipes the save. Left out while
    * the save can't be written (Start over wouldn't stick).
@@ -33,7 +35,8 @@ interface SettingsSheetProps {
 }
 
 /**
- * The gear's sheet (0.24.0): How to play, the switches, What's new, and
+ * The gear's sheet (0.24.0): How to play, Training
+ * while you are in it, the switches, What's new, and
  * Start over last, set apart in red. Tapping outside closes it.
  */
 export default function SettingsSheet({
@@ -42,6 +45,7 @@ export default function SettingsSheet({
   onToggleQuick,
   onToggleChatter,
   onHowTo,
+  onTraining,
   onStartOver,
   onClose,
 }: SettingsSheetProps) {
@@ -84,6 +88,16 @@ export default function SettingsSheet({
         >
           How to play
         </button>
+        {onTraining && (
+          <button
+            type="button"
+            data-testid="hp-training-open"
+            onClick={onTraining}
+            className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl`}
+          >
+            Training
+          </button>
+        )}
         <div className="flex flex-col border-t border-[#262b33]">
           <Switch
             label="Music"
