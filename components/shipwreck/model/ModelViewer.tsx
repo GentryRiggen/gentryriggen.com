@@ -414,6 +414,8 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     keel: { pos: [-190, 70, 130], target: [-40, 16, 0] },
   },
   // The $1 Yacht: a 17 m motor yacht, her keel at 0, her flybridge 5.3 m up.
+  // "stern-aerial" and "aerial" are her two pictures' angles (ref-01, high
+  // off her starboard quarter; ref-00, from above her port bow).
   winterhaven: {
     bow: { pos: [17, 6, 12], target: [1, 2, 0] },
     "bow-port": { pos: [17, 6, -12], target: [1, 2, 0] },
@@ -427,6 +429,10 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     "stern-close": { pos: [-14, 3.6, 4], target: [-8, 1.8, 0] },
     astern: { pos: [-18, 3, 0], target: [-8, 2, 0] },
     keel: { pos: [-15, -4, 11], target: [-1, 1, 0] },
+    "stern-aerial": { pos: [-21, 11.5, 9.5], target: [-1.2, 2.2, 0] },
+    aerial: { pos: [12, 23, -17], target: [-0.4, 1.5, 0] },
+    "boat-deck": { pos: [-1.9, 7.6, -1.6], target: [1.5, 4.7, 0.1] },
+    decks: { pos: [-3, 4, 11], target: [-2, 2.2, 0] },
   },
   // A 160 m motor liner of 1948: white, a raked ice bow, one squat funnel,
   // kingposts fore and aft ("ahead": her bow, the part the crash crushes).

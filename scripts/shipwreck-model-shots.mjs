@@ -409,16 +409,45 @@ const FELICITY = [
   { id: "side-medium", view: { camera: "side", quality: "medium" } },
   { id: "bow-low", view: { camera: "bow", quality: "low" } },
 ];
-// The $1 Yacht: her windows, her flybridge, her name across her stern.
+// The $1 Yacht: her two pictures' angles (ref-01, high off her starboard
+// quarter; ref-00, from above her port bow), her bow, side and stern, her
+// name, her flybridge, her bottom, the three tiers, her night, and all her
+// fun paints (shot last: the paint stays).
 const WINTERHAVEN = [
+  { id: "stern-aerial-day", view: { camera: "stern-aerial" } },
+  { id: "aerial-day", view: { camera: "aerial" } },
   { id: "bow-day", view: { camera: "bow" } },
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "bow-close-day", view: { camera: "bow-close" } },
+  { id: "ahead-day", view: { camera: "ahead" } },
   { id: "side-day", view: { camera: "side" } },
+  { id: "side-port-day", view: { camera: "side-port" } },
   { id: "stern-day", view: { camera: "stern" } },
   { id: "stern-close-day", view: { camera: "stern-close" } },
+  { id: "astern-day", view: { camera: "astern" } },
   { id: "bridge-day", view: { camera: "bridge" } },
+  { id: "flybridge-day", view: { camera: "boat-deck" } },
+  { id: "windows-day", view: { camera: "decks" } },
   { id: "top-day", view: { camera: "top" } },
-  { id: "side-medium", view: { camera: "side", quality: "medium" } },
+  { id: "keel-day", view: { camera: "keel" } },
+  {
+    id: "night-power-1",
+    view: { camera: "stern", stage: "night", power: 1 },
+  },
+  {
+    id: "stern-medium",
+    view: { camera: "stern-aerial", quality: "medium" },
+  },
+  { id: "stern-low", view: { camera: "stern-aerial", quality: "low" } },
   { id: "bow-low", view: { camera: "bow", quality: "low" } },
+  ...["billion-gold", "navy", "seafoam", "red", "duck", "grey"].flatMap((p) => {
+    const livery = p === "billion-gold" ? `fun-${p}` : `fun-yacht-${p}`;
+    return [
+      { id: `${p}-bow`, view: { camera: "bow", livery } },
+      { id: `${p}-stern`, view: { camera: "stern-aerial", livery } },
+      { id: `${p}-name`, view: { camera: "stern-close", livery } },
+    ];
+  }),
 ];
 const SHOTS =
   ship === "winterhaven"

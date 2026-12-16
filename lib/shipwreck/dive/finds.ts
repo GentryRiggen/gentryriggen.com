@@ -1591,9 +1591,10 @@ const WINTERHAVEN: readonly DiveFind[] = [
     name: "Her name",
     line: "WINTER HAVEN, in big dark letters across her back.",
     fact: "She sank back end first, so her name went under before anything else.",
-    // Her transom (x −8.5), between her platform and her deck.
-    where: { on: "hull", x: -8.6, y: 0, z: 1.9 },
+    // Her transom (x −8.5), under her platform, where the model has it.
+    where: { on: "hull", x: -8.6, y: 0, z: 1.62 },
     look: "name",
+    inModel: true,
     source: S.yachtScb,
   },
   {
@@ -1601,9 +1602,10 @@ const WINTERHAVEN: readonly DiveFind[] = [
     name: "The steering wheel",
     line: "The wheel up on top, where the captain sat.",
     fact: "She was bought for just one dollar. Keeping her had cost 18,000 dollars!",
-    // On her flybridge (its floor at z 4.4), forward (ours).
-    where: { on: "hull", x: 2.4, y: 0.6, z: 5.2 },
+    // On her flybridge, where the model has it (winterhavenShape.ts).
+    where: { on: "hull", x: 1.78, y: 0.6, z: 5.2 },
     look: "wheel",
+    inModel: true,
     source: S.yachtFt,
   },
   {
@@ -1611,9 +1613,10 @@ const WINTERHAVEN: readonly DiveFind[] = [
     name: "The little sink",
     line: "A tiny oval sink, up on the top deck. Now the tap is always running!",
     fact: "Her top deck had a little bar with a sink in it, for parties in the sunshine.",
-    // On her flybridge, aft (ours).
-    where: { on: "hull", x: -0.4, y: -0.9, z: 5.2 },
+    // In her flybridge's bar, where the model has it.
+    where: { on: "hull", x: 0.5, y: -1.06, z: 5.02 },
     look: "plate",
+    inModel: true,
     source: S.yachtScb,
   },
   {
@@ -1621,9 +1624,10 @@ const WINTERHAVEN: readonly DiveFind[] = [
     name: "A camera mount",
     line: "A little holder for a camera, still stuck to her.",
     fact: "Small cameras filmed her as she sank. Divers found their holders still on her.",
-    // At her saloon's front edge (ours).
-    where: { on: "hull", x: 4.2, y: 0, z: 4.45 },
+    // On the brow over her windscreen, where the model has one.
+    where: { on: "hull", x: 3.8, y: 0, z: 4.9 },
     look: "plaque",
+    inModel: true,
     source: S.yachtScb,
   },
   {

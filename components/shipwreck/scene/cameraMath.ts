@@ -425,10 +425,13 @@ export const MARY_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(mary);
 
 /**
  * The $1 Yacht's (lib/shipwreck/ships/winterhaven.ts), made as the
- * Carpathia's: her hull to her flat deck, her saloon and her flybridge.
+ * Carpathia's: her hull to her flat deck, her saloon and her flybridge,
+ * then the platform over her stern with its rails.
  */
-export const WINTERHAVEN_HULL_BOXES: readonly HullBox[] =
-  carpathiaBoxes(winterhaven);
+export const WINTERHAVEN_HULL_BOXES: readonly HullBox[] = [
+  ...carpathiaBoxes(winterhaven),
+  { x: [-10.1, -8.5], y: [-2.2, 2.2], z: [2.3, 3.6] },
+];
 
 /** The hull boxes of a ship (the camera's bounds and the double-tap proxies). */
 export function hullBoxesFor(ship: ShipId): readonly HullBox[] {

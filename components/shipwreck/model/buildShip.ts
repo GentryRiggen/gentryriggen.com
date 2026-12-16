@@ -32,6 +32,7 @@ import type {
   RigPart,
   Sail,
   ShipRecipe,
+  Skin,
   V3,
   Wire,
 } from "./titanicRecipe";
@@ -136,6 +137,8 @@ export const COLORS = {
   brass: 0xb38f4f,
   /** A wall inside a promenade, out of the sun. */
   shade: 0xd4d0c5,
+  /** Dirt and water stains on worn fibreglass (`Skin.grime`). */
+  grime: 0x6f6a58,
 } as const;
 
 /** Plate tile: two 30 ft plates by two 6 ft strakes. */
@@ -482,6 +485,8 @@ function buildHull(ctx: Ctx): void {
     };
   };
   const res = grid(ctx, ctx.d.hull, hull.xMin, hull.xMax, column);
+  if (res && r.flatTransom && ctx.part !== "bow")
+    flatTransom(ctx, column(hull.xMin));
   if (!res || !res.cut || ctx.breakX === null) return;
 
   // The break: the hull is left open (drawn double-sided, dark inside),
@@ -509,6 +514,27 @@ function buildHull(ctx: Ctx): void {
     };
     grid(ctx, ctx.d.paint, x0, x1, (x) => plate(x, false));
     grid(ctx, ctx.d.paint, x0, x1, (x) => plate(x, true));
+  }
+}
+
+/**
+ * A flat transom (`ShipRecipe.flatTransom`): the after end's outline filled
+ * row by row with its own vertices, so its corners stay sharp, in the
+ * hull's list (painted by height as her sides are).
+ */
+function flatTransom(ctx: Ctx, end: Column): void {
+  const buf = ctx.d.hull;
+  const n = end.p.length;
+  // Starboard runs from the top down, port from the keel up: row i's two
+  // ends are points i and n - 1 - i.
+  const ids = end.p.map((p, i) =>
+    buf.vertex(p, undefined, end.uv?.[i], end.uv1?.[i], end.extra?.[i])
+  );
+  for (let i = 0; i < (n - 1) / 2; i += 1) {
+    const [a, b] = [ids[i], ids[i + 1]];
+    const [c, d] = [ids[n - 2 - i], ids[n - 1 - i]];
+    if (b !== c) buf.tri(b, a, c);
+    buf.tri(c, a, d);
   }
 }
 
@@ -2495,6 +2521,33 @@ function drawPrism(buf: GeoBuffer, p: Prism): void {
   }
 }
 
+/** A curved painted surface (`ShipRecipe.skins`) into `buf`. */
+function drawSkin(buf: GeoBuffer, s: Skin): void {
+  const clean = rgb(s.color);
+  const dirt = rgb(COLORS.grime);
+  const colourAt = (i: number, j: number): RGB => {
+    const g = s.grime?.[i]?.[j] ?? 0;
+    return [0, 1, 2].map((k) => clean[k] + (dirt[k] - clean[k]) * g) as RGB;
+  };
+  const ids = s.rows.map((row, i) =>
+    row.map((p, j) => buf.vertex(p, colourAt(i, j)))
+  );
+  for (let i = 0; i < ids.length - 1; i += 1)
+    for (let j = 0; j < ids[i].length - 1; j += 1) {
+      const a = ids[i][j];
+      const b = ids[i][j + 1];
+      const c = ids[i + 1][j + 1];
+      const d = ids[i + 1][j];
+      if (s.flip) {
+        buf.tri(a, c, b);
+        buf.tri(a, d, c);
+      } else {
+        buf.tri(a, b, c);
+        buf.tri(a, c, d);
+      }
+    }
+}
+
 /**
  * A sailing ship's parts (the Vasa's): her sails and flags into the wooden
  * tail (rotted canvas: `setWoodGone`), her carvings (`prisms`) and painted
@@ -2509,6 +2562,10 @@ function buildSailingParts(ctx: Ctx): void {
   for (const p of r.prisms ?? []) {
     if ((p.lod ?? 0) > q.detail || !inPart(ctx, p.o)) continue;
     drawPrism(ctx.d.paint, p);
+  }
+  for (const s of r.skins ?? []) {
+    if ((s.lod ?? 0) > q.detail || !inPart(ctx, s.rows[0][0])) continue;
+    drawSkin(ctx.d.paint, s);
   }
   for (const pn of r.panels ?? []) {
     if ((pn.lod ?? 0) > q.detail || !inPart(ctx, pn.pts[0])) continue;
@@ -2665,7 +2722,7 @@ export function buildShipPart(
     part,
     breakX: part === "whole" ? null : breakX,
     q,
-    cols: columnStations(r, q.colStep),
+    cols: columnStations(r, q.colStep / (r.columnDensity ?? 1)),
     d,
     apart: apartMasts,
   };

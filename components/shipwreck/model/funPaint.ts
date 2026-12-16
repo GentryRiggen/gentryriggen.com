@@ -72,6 +72,7 @@ export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
       boxes: base.boxes?.map((b) => ({ ...b, color: retrim(b.color) })),
       prisms: base.prisms?.map((p) => ({ ...p, color: retrim(p.color) })),
       panels: base.panels?.map((p) => ({ ...p, color: retrim(p.color) })),
+      skins: base.skins?.map((sk) => ({ ...sk, color: retrim(sk.color) })),
       slides: base.slides?.map((sl) => ({ ...sl, color: retrim(sl.color) })),
       rig: base.rig?.map((part) => ({
         ...part,
