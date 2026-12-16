@@ -289,7 +289,8 @@ export interface ShipwreckGameHooks {
    * and whether her escort's torpedoes sink her that evening, and for the
    * Felicity Ace's story (or a ship in it) whether the seas are calm on
    * her last morning under tow (her "fire never starts" is
-   * `fireNeverStarts`).
+   * `fireNeverStarts`), and for the $1 Yacht's morning (or a ship in it)
+   * whether every leak is plugged and she drives off ("Plug the leaks").
    */
   startWhatIf(
     ids: string[],
@@ -310,7 +311,8 @@ export interface ShipwreckGameHooks {
     fuelPurged?: boolean,
     aerialTorpedoes?: boolean,
     scuttle?: boolean,
-    calmTow?: boolean
+    calmTow?: boolean,
+    leaksPlugged?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;

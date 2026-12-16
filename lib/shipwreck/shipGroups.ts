@@ -9,14 +9,16 @@ import type { ShipId, ShipSpec } from "./ships/types";
  * worked out from her data: nothing is placed by hand, so a new ship joins
  * her group with no change here.
  */
-export type ShipGroupId = "ice" | "crash" | "storm" | "fire" | "war" | "today";
+export type ShipGroupId =
+  "ice" | "crash" | "storm" | "fire" | "leaky" | "war" | "today";
 
 export interface ShipGroup {
   id: ShipGroupId;
   /** Its word, under or beside its icon. */
   word: string;
   /** Its picture: an `Icon` name. */
-  icon: "iceberg" | "collision" | "storm" | "fire" | "torpedo" | "afloat";
+  icon:
+    "iceberg" | "collision" | "storm" | "fire" | "leaky" | "torpedo" | "afloat";
   /** Spoken, for the section and its jump chip. */
   says: string;
 }
@@ -54,6 +56,12 @@ export const SHIP_GROUPS: readonly ShipGroup[] = [
     says: "War: ships hit by torpedoes, mines and bombs",
   },
   {
+    id: "leaky",
+    word: "Leaky",
+    icon: "leaky",
+    says: "Leaky: nothing hit her, she just leaked",
+  },
+  {
     id: "today",
     word: "Sailing today",
     icon: "afloat",
@@ -76,6 +84,7 @@ const GROUP_OF_CAUSE: Record<ShipSpec["cause"], ShipGroupId> = {
   fire: "fire",
   adrift: "fire",
   carfire: "fire",
+  leaky: "leaky",
   torpedo: "war",
   mine: "war",
   bomb: "war",

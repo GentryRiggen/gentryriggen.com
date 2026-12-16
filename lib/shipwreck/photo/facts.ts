@@ -32,6 +32,7 @@ type FactsState = Pick<
   | "steeringWorks"
   | "fireNeverStarts"
   | "iceLetsGo"
+  | "leaksPlugged"
   | "track"
   | "t"
   | "realT"

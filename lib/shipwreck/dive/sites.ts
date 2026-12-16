@@ -166,6 +166,10 @@ const S = {
     "https://www.marinelink.com/news/burnt-car-carrier-felicity-ace-sinks-494679",
   lexF4f:
     "https://usnhistory.navylive.dodlive.mil/Recent/Article-View/Article/2686864/newly-discovered-wreck-of-uss-lexington-reveals-rare-f4f-wildcat",
+  yachtFt: "https://fasttube.cc/en/v/48h57PspBec",
+  yachtScb: "https://supercarblondie.com/mrbeasts-sunken-yacht/",
+  yachtMap: "https://www.gofantasylake.com/diver-resources",
+  yachtHist: "https://www.gofantasylake.com/lake-history",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -446,6 +450,34 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The Atlantic off the Azores, about 3,000 m down, in cold, dark water. No one has ever seen her wreck, so this is a pretend visit: our guess from what she carried.",
     sources: [S.felicityW, S.felicityMl],
+  },
+
+  // Fantasy Lake, a quarry a spring flooded in 1950 [HIST], by buoy 9, 35
+  // ft down [MAP]: green fresh water with daylight right to the bottom.
+  // How far you can see is ours (the divers' pictures [SCB] show a few
+  // metres to all of her). No life drawn: no source reports any at her
+  // spot (R34). Her age: sunk in 2023 (ours: a little algae).
+  winterhaven: {
+    story: "winterhaven",
+    place: "Fantasy Lake, an old quarry in North Carolina",
+    realDepthM: 10.7,
+    water: {
+      surface: 0x5fae98,
+      deep: 0x1f4f46,
+      visibilityM: 12,
+      lightGoneM: 60,
+    },
+    age: 0.05,
+    rusticles: false,
+    woodGone: false,
+    growth: "sparse",
+    sediment: 0x8f8a6e,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(10.7),
+    intro:
+      "Fantasy Lake, only 10.7 m down, in green water with sunshine all the way to the bottom. It was once a quarry, until a spring filled it up in 1950. Divers come here to see her.",
+    sources: [S.yachtMap, S.yachtHist, S.yachtScb],
   },
 
   mary: {
@@ -858,14 +890,43 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
   },
 };
 
+/** However big the quarry grows, nobody sees further than this (m, ours). */
+const GROWN_LAKE_VISIBILITY_M = 40;
+
+/**
+ * The quarry grown for a bigger ship (`quarryFor`, ships/quarry.ts): as
+ * many times deeper, with its sunshine and its clear water reaching as
+ * many times further, so the whole lake reads the same size round her.
+ */
+function grownLake(lake: DiveSite, depthM: number): DiveSite {
+  const grown = depthM / lake.realDepthM;
+  return {
+    ...lake,
+    realDepthM: depthM,
+    water: {
+      ...lake.water,
+      visibilityM: Math.min(
+        GROWN_LAKE_VISIBILITY_M,
+        lake.water.visibilityM * grown
+      ),
+      lightGoneM: lake.water.lightGoneM * grown,
+    },
+    realTripDown: realTripText(depthM),
+    intro: `The quarry lake, grown big enough for a ship: ${Math.round(depthM).toLocaleString("en-US")} m down. The real lake is only ${lake.realDepthM} m deep where the $1 Yacht lies.`,
+  };
+}
+
 /**
  * Her story's site, or plain dark water at `depthM` for a story without
  * data (no life, no nets, age 0.5), so a new ship never breaks the dive.
  */
 export function siteFor(story: ShipId, depthM: number): DiveSite {
   const known = DIVE_SITES[story];
-  if (known) return known;
   const d = Number.isFinite(depthM) ? Math.max(0, depthM) : 0;
+  if (known)
+    return story === "winterhaven" && d > known.realDepthM + 0.5
+      ? grownLake(known, d)
+      : known;
   return {
     story,
     place: "the open sea",

@@ -6,7 +6,11 @@
  */
 
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
-import { shortNameOf, subNameOf } from "@/lib/shipwreck/ships/names";
+import {
+  fullNameOf,
+  shortNameOf,
+  subNameOf,
+} from "@/lib/shipwreck/ships/names";
 import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
   ESB_TIERS,
@@ -120,7 +124,7 @@ function shipItem(spec: ShipSpec): LineupItem {
     id: spec.id,
     kind: "ship",
     shipId: spec.id,
-    name: spec.name,
+    name: fullNameOf(spec),
     shortName: shortNameOf(spec),
     ...(subName ? { subName } : {}),
     lengthM: spec.loa,

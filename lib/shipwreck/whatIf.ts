@@ -77,6 +77,8 @@ export function spotAria(spec: ShipSpec, id: string, on: boolean): string {
     return `${label}: ${on ? `${rammerName(spec)}'s bow hits here` : "not hit"}`;
   if (spec.cause === "bomb")
     return `${label}: ${on ? "the big bomb lands here" : "no big bomb"}`;
+  if (spec.cause === "leaky")
+    return `${label}: ${on ? "leaking" : "nice and dry"}`;
   return `${label}: ${on ? "open" : "closed"}`;
 }
 
@@ -613,6 +615,38 @@ export const ICE_LETS_GO_TOGGLE = {
   /** One short line under it. */
   help: "What if a lane of open water had opened? With steam up, she could have sailed out.",
 };
+
+/**
+ * The $1 Yacht's What if (her R7), for her morning or any ship in the
+ * quarry: on, she leaks, as on the real morning; off, "Plug the leaks"
+ * (the run is `leaksPluggedSpec`'s): she floats, dry, and goes off across
+ * the lake.
+ */
+export const LEAKS_PLUGGED_TOGGLE = {
+  icon: "leaky" as const,
+  /** The button's words, on (the real morning) or off. */
+  label: (on: boolean) => (on ? "She leaks" : "Plug the leaks"),
+  /** Its spoken label, with what tapping it does. */
+  aria: (on: boolean) =>
+    on
+      ? "She leaks, as on the real morning: tap to plug every leak"
+      : "Every leak is plugged, and she stays dry: tap so she leaks again",
+  /** One short line under it. */
+  help: "What if somebody had plugged every leak first?",
+};
+
+/** A leaky What if's choice in a few words: where she leaks. */
+export function leaksChoiceText(
+  spec: ShipSpec,
+  ids: readonly string[],
+  isPlugged: boolean
+): string {
+  if (isPlugged) return "Every leak plugged";
+  if (ids.length === 0) return "No leaks";
+  return ids.length === 1
+    ? `Leaks: ${spotLabel(spec, ids[0])}`
+    : `${ids.length} leaky rooms`;
+}
 
 /**
  * The wind's What if (the Vasa's afternoon, or a ship in it): three

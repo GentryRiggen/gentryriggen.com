@@ -134,6 +134,8 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "In peacetime she wore the navy's light grey all over, with a wooden flight deck the colour of honey.",
   "mol-2005":
     "Her real colours: a tall cream-coloured box on top of a blue hull, a green line at the water, and a little funnel with a red top.",
+  "white-scuffs-2023":
+    "How she looked the day she went in the lake: white all over, with scuffs along her sides and her name, Winter Haven, across her back.",
   "museum-today":
     "How she looks in the Vasa Museum today: her paint has gone, and her oak turned dark brown in her 333 years under the water.",
 };
@@ -155,6 +157,13 @@ const CARRIER_FUN_WORDS: Readonly<Record<string, string>> = {
     "Just for fun: a blue-grey called ocean grey, which some aircraft carriers wore in 1942 to blend in with the sea. She never wore it: in the Coral Sea she was dark navy blue.",
 };
 
+/** What the paint brush says of any other ship's fun paint. */
+const FUN_WORDS =
+  "Just for fun: real ships of her day wore colours like these, but she never did.";
+/** The $1 Yacht's fun paints, in one line (a joke, never a claim). */
+const YACHT_FUN_WORDS =
+  "Just for fun: the real boat was plain white, and a bit scuffed. A fancy paint job would have cost a lot more than one dollar.";
+
 /** What the paint brush says when tapped: the livery she is in now. */
 export function liveryHelp(ship: ShipSpec, id: string | null): Help | null {
   const now = resolveLivery(ship, id);
@@ -165,7 +174,7 @@ export function liveryHelp(ship: ShipSpec, id: string | null): Help | null {
     lines: [
       livery.fun
         ? ((ship.id === "lexington" ? CARRIER_FUN_WORDS[livery.id] : null) ??
-          "Just for fun: real ships of her day wore colours like these, but she never did.")
+          (ship.id === "winterhaven" ? YACHT_FUN_WORDS : FUN_WORDS))
         : (LIVERY_WORDS[livery.id] ??
           `${ship.name} as she was in ${livery.year}.`),
       "Tap another paint to compare.",
@@ -183,8 +192,16 @@ export interface Help {
 
 export type HelpTopic = "controls" | "water" | "bow" | "lean" | "power";
 
-/** "12,400 t of water". */
-export function waterText(f: Pick<SimFrame, "waterAboardT">): string {
+/** A ship this light (t) fills by the tonne, not by the hundred. */
+const LIGHT_SHIP_T = 500;
+
+/** "12,400 t of water"; for a small boat (the $1 Yacht), "3.4 t of water". */
+export function waterText(
+  f: Pick<SimFrame, "waterAboardT">,
+  ship?: Pick<ShipSpec, "displacementT">
+): string {
+  if (ship && ship.displacementT < LIGHT_SHIP_T)
+    return `${Math.max(0, f.waterAboardT).toFixed(1)} t of water`;
   const t = Math.max(0, Math.round(f.waterAboardT / 100) * 100);
   return `${t.toLocaleString("en-US")} t of water`;
 }
@@ -282,7 +299,7 @@ function torpedoHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The more water comes in, the lower she sits.`,
@@ -344,7 +361,7 @@ function mineHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The more water comes in, the lower she sits.`,
@@ -408,7 +425,7 @@ function rocksHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. A rock tore her left side open, and the sea filled her engine rooms first.`,
@@ -479,7 +496,7 @@ function collisionHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${capital(rammerName(ship))}'s bow broke open her side, and the sea filled the rooms behind the holes in a few minutes.`,
@@ -551,7 +568,7 @@ function storstadHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much river water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a big hole in her side, and water poured into the rooms behind it.`,
@@ -622,7 +639,7 @@ function doriaHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a big hole in her side, and the sea poured into the rooms behind it.`,
@@ -700,7 +717,7 @@ function riverHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much river water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a hole in her side, and the river came into the rooms behind it.`,
@@ -769,7 +786,7 @@ function harbourFireHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much water is inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "The fireboats' water landed high up on her top decks. Water up high, lying on one side, makes a ship lean.",
@@ -858,7 +875,7 @@ function fireHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much water is inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "The firefighters' water landed high up on her top decks. Water up high, lying on one side, makes a ship lean.",
@@ -941,7 +958,7 @@ function adriftHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "Nothing opened her hull: the fire was inside, in her engine room. No sea water came in.",
@@ -1037,7 +1054,7 @@ function gustHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: own
           ? [
               "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
@@ -1123,7 +1140,7 @@ function crushedHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           free
@@ -1222,7 +1239,7 @@ function airstrikeHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           own
@@ -1312,7 +1329,7 @@ function carFireHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           calm
@@ -1379,6 +1396,88 @@ function carFireHelp(
 }
 
 /**
+ * The leaky story's cards (the $1 Yacht's, her R1, R6): a worn-out boat
+ * that let the lake in, and everybody safe. Why she leaked is our guess
+ * and says so; the video is named once, as a plain fact.
+ */
+function leakyHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "winterhaven";
+  const dry = ship.leaksPlugged === true;
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame, ship) : undefined,
+        lines: [
+          "How much lake water has come inside, in tonnes. One tonne is about five full bathtubs.",
+          dry
+            ? "Every leak is plugged, so she stays dry."
+            : own
+              ? "She weighs about 22 t, so it only takes a few dozen bathtubs to sink her. Where the water got in is our guess: nobody has said."
+              : "The leaks are as big for her as the little yacht's were for the yacht.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          ...(own && !dry
+            ? [
+                "The real boat went down back end first, so this says 0 while her front points at the sky.",
+              ]
+            : []),
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          ...(own && !dry
+            ? ["The real boat leaned a little to the right as she sank."]
+            : []),
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame, ship) : undefined,
+        lines: ["It is a bright morning, so nobody needs the lights."],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          dry
+            ? `What if somebody had plugged the leaks? Here the ${ship.name} drives off across the lake.`
+            : own
+              ? "This boat is from a MrBeast video. In 2023 she was bought for one dollar and lowered into a lake in an old quarry, and she sank within minutes. Everybody swam, and everybody was fine. The counters and jokes are ours."
+              : `In 2023 a worn-out yacht bought for one dollar sank in this lake. Here the ${ship.name} is in her place, and the lake has grown to make room.`,
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast it goes: ×1 is real time, and it is all over in a few minutes.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
+/**
  * The air raid's cards (the Arizona's morning, spec R9): planes and bombs,
  * her magazine, the shallow harbour. The loss of life is told only in the
  * parent line, never on these cards or in the captions.
@@ -1393,7 +1492,7 @@ function bombHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "The blast tore her open low down at the front. It was a Sunday morning in harbour, so doors inside her were open, and the water spread from room to room.",
@@ -1475,7 +1574,7 @@ function waveHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The wave smashed windows and doors, and the sea poured in through them.`,
@@ -1543,7 +1642,7 @@ function giantWaveHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           own
@@ -1617,7 +1716,7 @@ function stormHelp(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much lake water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t with her cargo of iron ore pellets. Waves washed over her low deck, and water got in through her hatch covers, her broken vents and her tanks.`,
@@ -1688,6 +1787,7 @@ export function helpFor(
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "airstrike") return airstrikeHelp(topic, frame, ship);
   if (ship.cause === "carfire") return carFireHelp(topic, frame, ship);
+  if (ship.cause === "leaky") return leakyHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);
@@ -1707,7 +1807,7 @@ export function helpFor(
     case "water":
       return {
         title: "Water aboard",
-        now: frame ? waterText(frame) : undefined,
+        now: frame ? waterText(frame, ship) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "Titanic weighed about 49,000 t. The more water comes in, the lower she sits.",

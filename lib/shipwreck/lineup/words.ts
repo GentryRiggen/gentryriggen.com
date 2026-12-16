@@ -5,7 +5,11 @@
  */
 
 import { getShip, SHIP_IDS, type ShipSpec } from "@/lib/shipwreck/ships";
-import { MADE_UP, SAILING_TODAY } from "@/lib/shipwreck/ships/names";
+import {
+  fullNameOf,
+  MADE_UP,
+  SAILING_TODAY,
+} from "@/lib/shipwreck/ships/names";
 import { landmark } from "./landmarks";
 import { lineupShips, type LineupItem, type LineupMode } from "./layout";
 
@@ -172,7 +176,7 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
         )
       );
     }
-    return { title: spec.name, lines, madeUp };
+    return { title: fullNameOf(spec), lines, madeUp };
   }
 
   switch (item.landmarkId) {

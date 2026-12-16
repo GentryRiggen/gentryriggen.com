@@ -61,6 +61,13 @@ import {
   FELICITY_TANK_TOP_Z,
   felicity,
 } from "./ships/felicity";
+import {
+  WINTERHAVEN_STERN_X,
+  WINTERHAVEN_SUPERSTRUCTURE,
+  WINTERHAVEN_WINDOWS,
+  winterhaven,
+  winterhavenHB,
+} from "./ships/winterhaven";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -299,6 +306,13 @@ export const FELICITY_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The $1 Yacht's places, top to bottom. */
+export const WINTERHAVEN_PLACE_IDS = [
+  "flybridge",
+  "long-windows",
+  "her-name",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -324,7 +338,8 @@ export type PlaceId =
   | (typeof MARY_PLACE_IDS)[number]
   | (typeof VASA_PLACE_IDS)[number]
   | (typeof LEXINGTON_PLACE_IDS)[number]
-  | (typeof FELICITY_PLACE_IDS)[number];
+  | (typeof FELICITY_PLACE_IDS)[number]
+  | (typeof WINTERHAVEN_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -2234,6 +2249,63 @@ export const FELICITY_PLACES: Record<
   },
 };
 
+/**
+ * The $1 Yacht's places, from her data (ships/winterhaven.ts): all seen in
+ * pictures of her [PH] and the divers' pictures [SCB]. She is small: the
+ * camera stands a few metres off.
+ */
+const YACHT_FLYBRIDGE = WINTERHAVEN_SUPERSTRUCTURE.find(
+  (b) => b.id === "flybridge"
+)!;
+const YACHT_WINDOW_X =
+  (WINTERHAVEN_WINDOWS.fromX + WINTERHAVEN_WINDOWS.toX) / 2;
+const YACHT_WINDOW_Z =
+  (WINTERHAVEN_WINDOWS.zLow + WINTERHAVEN_WINDOWS.zHigh) / 2;
+
+export const WINTERHAVEN_PLACES: Record<
+  (typeof WINTERHAVEN_PLACE_IDS)[number],
+  Place
+> = {
+  flybridge: {
+    id: "flybridge",
+    label: "Flybridge",
+    fact: "The best seat on the boat: up here were a steering wheel, a seat and a tiny sink.",
+    at: [
+      (YACHT_FLYBRIDGE.fromX + YACHT_FLYBRIDGE.toX) / 2,
+      0,
+      YACHT_FLYBRIDGE.topZ,
+    ],
+    floorZ: YACHT_FLYBRIDGE.baseZ ?? winterhaven.depth,
+    compartmentId: null,
+    interior: false,
+    view: [-6, -5, 3],
+  },
+  "long-windows": {
+    id: "long-windows",
+    label: "Long Windows",
+    fact: "A row of big dark windows ran along each side, just above the water. A lovely view. Not so lovely once the lake gets up to them.",
+    at: [
+      YACHT_WINDOW_X,
+      -winterhavenHB(YACHT_WINDOW_X, YACHT_WINDOW_Z),
+      YACHT_WINDOW_Z,
+    ],
+    floorZ: WINTERHAVEN_WINDOWS.zLow,
+    compartmentId: null,
+    interior: false,
+    view: [-3, -8, 1.5],
+  },
+  "her-name": {
+    id: "her-name",
+    label: "Stern",
+    fact: "Her real name is painted across her back: Winter Haven.",
+    at: [WINTERHAVEN_STERN_X, 0, 1.8],
+    floorZ: winterhaven.depth,
+    compartmentId: null,
+    interior: false,
+    view: [-7, -2, 2],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -2264,6 +2336,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   vasa: VASA_PLACE_IDS.map((id) => VASA_PLACES[id]),
   lexington: LEXINGTON_PLACE_IDS.map((id) => LEXINGTON_PLACES[id]),
   felicity: FELICITY_PLACE_IDS.map((id) => FELICITY_PLACES[id]),
+  winterhaven: WINTERHAVEN_PLACE_IDS.map((id) => WINTERHAVEN_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

@@ -1580,6 +1580,65 @@ const FELICITY: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The $1 Yacht's finds (her spec's R11): each seen in the pictures of her
+ * [PH] or on the divers' visit [SCB]. Where the small things sit on her
+ * flybridge is ours, to the metre (ships/winterhaven.ts).
+ */
+const WINTERHAVEN: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "WINTER HAVEN, in big dark letters across her back.",
+    fact: "She sank back end first, so her name went under before anything else.",
+    // Her transom (x −8.5), between her platform and her deck.
+    where: { on: "hull", x: -8.6, y: 0, z: 1.9 },
+    look: "name",
+    source: S.yachtScb,
+  },
+  {
+    id: "wheel",
+    name: "The steering wheel",
+    line: "The wheel up on top, where the captain sat.",
+    fact: "She was bought for just one dollar. Keeping her had cost 18,000 dollars!",
+    // On her flybridge (its floor at z 4.4), forward (ours).
+    where: { on: "hull", x: 2.4, y: 0.6, z: 5.2 },
+    look: "wheel",
+    source: S.yachtFt,
+  },
+  {
+    id: "sink",
+    name: "The little sink",
+    line: "A tiny oval sink, up on the top deck. Now the tap is always running!",
+    fact: "Her top deck had a little bar with a sink in it, for parties in the sunshine.",
+    // On her flybridge, aft (ours).
+    where: { on: "hull", x: -0.4, y: -0.9, z: 5.2 },
+    look: "plate",
+    source: S.yachtScb,
+  },
+  {
+    id: "camera-mount",
+    name: "A camera mount",
+    line: "A little holder for a camera, still stuck to her.",
+    fact: "Small cameras filmed her as she sank. Divers found their holders still on her.",
+    // At her saloon's front edge (ours).
+    where: { on: "hull", x: 4.2, y: 0, z: 4.45 },
+    look: "plaque",
+    source: S.yachtScb,
+  },
+  {
+    id: "windows",
+    name: "Her long windows",
+    line: "The row of big dark windows along her side.",
+    fact: "They were just above the water. When the lake reached them, down she went.",
+    // Her port windows, aft of her saloon (her side 2.2 m out there).
+    where: { on: "hull", x: -2.5, y: 2.3, z: 1.8 },
+    look: "window",
+    inModel: true,
+    source: S.yachtScb,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1604,6 +1663,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   vasa: VASA,
   lexington: LEXINGTON,
   felicity: FELICITY,
+  winterhaven: WINTERHAVEN,
 };
 
 const NONE: readonly DiveFind[] = [];
