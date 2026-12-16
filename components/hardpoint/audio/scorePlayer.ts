@@ -477,7 +477,8 @@ export interface ScoreSetting {
 /**
  * Plays the score through whatever engine the game's audio has now. It asks
  * every tick, because there is none before the first tap or while the page
- * is hidden, and iOS can replace it; a new one starts the loop again.
+ * is hidden, and iOS can replace it; a new one carries on from the bar the
+ * old one was in.
  * Returns the function that stops it.
  */
 export function startScore(
@@ -497,7 +498,7 @@ export function startScore(
     if (desk?.ctx !== ctx) {
       desk = createDesk(engine);
       nextAt = 0;
-      step = 0;
+      step -= step % STEPS;
       heard = null;
     }
     const setting = settingNow();

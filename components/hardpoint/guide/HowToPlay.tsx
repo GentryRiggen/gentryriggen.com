@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { AMBER_BUTTON, DISPLAY, GHOST_BUTTON, SAFE_INSETS } from "../styles";
+import SoundToggles from "../menu/SoundToggles";
 import { guidePanels } from "./guidePanels";
 
 interface HowToPlayProps {
@@ -27,7 +28,8 @@ const SWIPE_PX = 50;
  * How to play: a few short panels, one idea each, with a still picture made
  * from the battle's own pieces. Swipe, use the arrows, or tap the dots. On
  * an iPad (0.22.3) the card, type and picture grow; on its side the picture
- * sits beside the words. Over a battle it also holds Give up.
+ * sits beside the words. It has the music and sound buttons (0.40.0), and
+ * over a battle it also holds Give up.
  */
 export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
   const panels = useMemo(() => guidePanels(), []);
@@ -84,8 +86,10 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
         <div className="hp-rise flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-2 px-4 pt-2 hp-big:px-8 hp-big:pt-3">
             <p className="flex-1 text-sm text-[#98a2b0] hp-big:text-lg">
-              How to play · {index + 1} of {panels.length}
+              <span className="sr-only hp-big:not-sr-only">How to play · </span>
+              {index + 1} of {panels.length}
             </p>
+            <SoundToggles />
             {onGiveUp && (
               <button
                 type="button"

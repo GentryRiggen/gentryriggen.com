@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useResilientAudio } from "@/components/game-audio/useResilientAudio";
 import { type ScoreSetting, startScore } from "./scorePlayer";
-import { hardpointChannels, setSoundSink } from "./sound";
+import { hardpointChannels, keepOldMute, setSoundSink } from "./sound";
 import { playVoice } from "./voices";
 
 /**
@@ -19,6 +19,8 @@ export function useHardpointSound(score: ScoreSetting | null): void {
   const isMusicOn = hardpointChannels.music.useValue();
   const hasScore = score !== null;
   const setting = useRef(score);
+
+  useEffect(keepOldMute, []);
 
   useEffect(() => {
     setting.current = score;
@@ -37,10 +39,10 @@ export function useHardpointSound(score: ScoreSetting | null): void {
   }, [audio, isOn]);
 
   useEffect(() => {
-    if (!isOn || !isMusicOn || !hasScore || !audio.isSupported()) return;
+    if (!isMusicOn || !hasScore || !audio.isSupported()) return;
     return startScore(
       () => audio.engine(),
       () => setting.current ?? { mood: "menu", faction: "brass" }
     );
-  }, [audio, isOn, isMusicOn, hasScore]);
+  }, [audio, isMusicOn, hasScore]);
 }

@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.40.0",
+    date: "2026-12-15",
+    title: "Sound that behaves",
+    highlights: [
+      "Music and sound effects have their own buttons on the title screen, next to the gear. In a battle, tap ? to find them",
+      "Music and sound effects are separate now: turn either one off and keep the other",
+      "Fixed the sound cutting out, or the song starting over, when you came back to the game on a phone",
+      "A new Settings icon",
+    ],
+  },
+  {
     version: "0.39.0",
     date: "2026-12-15",
     title: "Combo cards: Brass, the Quiet and Overwatch",
