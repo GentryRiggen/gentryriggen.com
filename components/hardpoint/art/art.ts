@@ -167,12 +167,22 @@ export function stageArt(
   return isTheirs(who) ? (their.get(src) ?? src) : shown(src);
 }
 
+/**
+ * Your pilot's own pictures have a number of their own, so a new face
+ * doesn't send everyone the whole folder again (0.50.1).
+ */
+const PILOT_VERSION = 2;
+const pilotOf = (who: WalkerWho) => {
+  const file = fileOf(who);
+  return file.startsWith("you-") ? `${file}-${PILOT_VERSION}` : file;
+};
+
 /** A pilot's running, standing and leaping frames, in one strip. */
 export function pilotArt(who: WalkerWho): string {
-  return `${ROOT}/pilot-${fileOf(who)}.webp`;
+  return `${ROOT}/pilot-${pilotOf(who)}.webp`;
 }
 
 /** A pilot getting out (0.37.0): in the rocket seat, then under the chute. */
 export function ejectArt(who: WalkerWho): string {
-  return `${ROOT}/eject-${fileOf(who)}.webp`;
+  return `${ROOT}/eject-${pilotOf(who)}.webp`;
 }
