@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.43.0",
+    date: "2026-12-15",
+    title: "Trophies",
+    highlights: [
+      "Beat a commander for the first time and you take a part off their Walker: ten to win, from Brix's magnet arm to Wren's moth wings",
+      "Wear one at a time from the Hangar. It shows on the main menu, before every battle and on the battlefield",
+      "Commanders you have already beaten count: their parts are waiting in the Hangar",
+      "Trophies are for looks only. They never change a battle",
+    ],
+  },
+  {
     version: "0.42.0",
     date: "2026-12-15",
     title: "The Hangar",

@@ -5,6 +5,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
+import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { wearGear } from "./models/gear.js";
 import { buildFigure } from "./models/people.js";
@@ -30,6 +31,8 @@ interface HangarOptions {
   host: HTMLElement;
   faction: FactionId;
   stage: WalkerStageId;
+  /** The commander whose part it wears (0.43.0). */
+  trophy: CommanderId | null;
   subject: HangarSubject;
   insets: HangarInsets;
   /** Reduced motion: no slow turn, and the camera cuts. */
@@ -43,6 +46,7 @@ interface HangarOptions {
 export interface HangarViewer {
   setSubject: (subject: HangarSubject) => void;
   setInsets: (insets: HangarInsets) => void;
+  setTrophy: (trophy: CommanderId | null) => void;
   /** Turns whoever is shown by `radians` (the arrow keys). */
   turn: (radians: number) => void;
   dispose: () => void;
@@ -208,6 +212,7 @@ interface Turntable {
   height: number;
   /** How far the camera sits below eye level, as a slope. */
   slope: number;
+  dispose: () => void;
 }
 
 const clamp = (v: number, lo: number, hi: number) =>
@@ -219,6 +224,7 @@ export function openHangar({
   host,
   faction,
   stage,
+  trophy: firstTrophy,
   subject: firstSubject,
   insets: firstInsets,
   isStill,
@@ -276,7 +282,8 @@ export function openHangar({
     yaw: number,
     slope: number
   ): Turntable => {
-    const baked = bake(model, bin);
+    const parts: Bin = [];
+    const baked = bake(model, parts);
     const size = new THREE.Box3().setFromObject(baked);
     const group = new THREE.Group();
     group.add(baked);
@@ -300,27 +307,31 @@ export function openHangar({
       width: Math.max(size.max.x, -size.min.x) * 2 * scale,
       height,
       slope,
+      dispose() {
+        scene.remove(group, mirror);
+        parts.forEach((part) => part.dispose());
+      },
     };
   };
 
-  const subjects: Record<HangarSubject, Turntable> = {
-    walker: turntable(
-      buildYours(
-        neon,
-        makeEnv(
-          [
-            ...studioCards(rim, { front: 1.7, side: 1.8, rim: 12 }),
-            ["#e8eeff", 2, 6, 10, -11, 8, 10],
-          ],
-          0x12151c
-        ),
-        stage
-      ),
+  const walkerEnv = makeEnv(
+    [
+      ...studioCards(rim, { front: 1.7, side: 1.8, rim: 12 }),
+      ["#e8eeff", 2, 6, 10, -11, 8, 10],
+    ],
+    0x12151c
+  );
+  const buildWalker = (trophy: CommanderId | null) =>
+    turntable(
+      buildYours(neon, walkerEnv, stage, trophy),
       [0, 0, 0],
       1,
       0.3,
       -0.1
-    ),
+    );
+
+  const subjects: Record<HangarSubject, Turntable> = {
+    walker: buildWalker(firstTrophy),
     you: turntable(
       wearGear(
         buildFigure(
@@ -443,6 +454,7 @@ export function openHangar({
   let height = 1;
   let quality = 1;
   let subject = firstSubject;
+  let trophy = firstTrophy;
   /** 0: on your Walker, 1: on you. */
   let fly = subject === "you" ? 1 : 0;
   let zoom = 1;
@@ -636,6 +648,14 @@ export function openHangar({
       insets = next;
       isDirty = true;
     },
+    setTrophy(next) {
+      if (next === trophy || isDisposed) return;
+      trophy = next;
+      const old = subjects.walker;
+      subjects.walker = { ...buildWalker(next), yaw: old.yaw, spin: old.spin };
+      old.dispose();
+      isDirty = true;
+    },
     turn(radians) {
       isTouched = true;
       subjects[subject].yaw += radians;
@@ -648,6 +668,8 @@ export function openHangar({
       observer.disconnect();
       canvas.remove();
       pmrem.dispose();
+      subjects.walker.dispose();
+      subjects.you.dispose();
       for (let i = bin.length - 1; i >= 0; i--) bin[i].dispose();
       renderer.forceContextLoss();
     },

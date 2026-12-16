@@ -1457,6 +1457,7 @@ describe("hardpoint save (your Walker's name, 0.42.0)", () => {
       ...old,
       schema: SAVE_SCHEMA,
       walkerName: "",
+      trophy: null,
     });
   });
 
@@ -1467,5 +1468,35 @@ describe("hardpoint save (your Walker's name, 0.42.0)", () => {
     expect(loadSave(42, storage).save).toEqual(save);
     const text = JSON.stringify(save).slice(0, -1);
     expect(salvageScraps(null, text).save.walkerName).toBe('Big "B"');
+  });
+});
+
+describe("hardpoint save (trophies, 0.43.0)", () => {
+  const wonBrix = () => {
+    const save = emptySave();
+    return { ...save, vs: { ...save.vs, brix: { won: 1, lost: 0 } } };
+  };
+
+  it("an older save loads quietly, wearing none", () => {
+    const old: Partial<SaveData> = { ...wonBrix(), schema: 17 };
+    delete old.trophy;
+    const loaded = loadSave(42, memory({ [SAVE_KEY]: JSON.stringify(old) }));
+    expect(loaded.notice).toBeNull();
+    expect(loaded.save).toEqual({
+      ...old,
+      schema: SAVE_SCHEMA,
+      trophy: null,
+    });
+  });
+
+  it("keeps the one you wear, and only one you have won", () => {
+    const load = (trophy: unknown) =>
+      loadSave(
+        42,
+        memory({ [SAVE_KEY]: JSON.stringify({ ...wonBrix(), trophy }) })
+      ).save.trophy;
+    expect(load("brix")).toBe("brix");
+    expect(load("rook")).toBeNull();
+    expect(load("nobody")).toBeNull();
   });
 });

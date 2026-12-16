@@ -338,9 +338,147 @@ const REBUILD = {
   },
 };
 
-/** Your Walker, in your faction's light. */
-export function buildYours(neon, env, stage = "armoured") {
+/**
+ * Parts that are bigger on you than on their owner: yours carries guns on
+ * both shoulders, and the owner's size gets lost behind them.
+ */
+const WORN = {
+  brix(m, add) {
+    // A crane on the missile pod's shoulder, its magnet out in front.
+    add(
+      new THREE.CylinderGeometry(0.8, 0.95, 0.7, 32),
+      m.armour,
+      [-3.4, 11.2, 0]
+    );
+    const limb = (from, to, r, mat) => {
+      const a = new THREE.Vector3(...from);
+      const way = new THREE.Vector3(...to).sub(a);
+      const turn = new THREE.Euler().setFromQuaternion(
+        new THREE.Quaternion().setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          way.clone().normalize()
+        )
+      );
+      add(
+        new THREE.CylinderGeometry(r * 0.85, r, way.length(), 20),
+        mat,
+        a.addScaledVector(way, 0.5).toArray(),
+        [turn.x, turn.y, turn.z]
+      );
+    };
+    limb([-3.4, 11.4, 0], [-4.5, 13.0, -0.5], 0.36, m.armour);
+    limb([-3.0, 11.5, -0.3], [-4.1, 13.1, -0.8], 0.12, m.chrome);
+    limb([-4.5, 13.0, -0.5], [-3.5, 13.6, 2.0], 0.28, m.armour);
+    add(new THREE.SphereGeometry(0.46, 24, 16), m.plate2, [-4.5, 13.0, -0.5]);
+    add(new THREE.SphereGeometry(0.34, 24, 16), m.plate2, [-3.5, 13.6, 2.0]);
+    // The horseshoe, hanging where everyone can see it.
+    const [x, y, z] = [-3.5, 12.2, 2.0];
+    add(new THREE.TorusGeometry(0.8, 0.28, 16, 40, P), m.plate2, [x, y, z]);
+    pair((s) => {
+      add(new THREE.CylinderGeometry(0.28, 0.28, 0.5, 20), m.plate2, [
+        x + s * 0.8,
+        y - 0.25,
+        z,
+      ]);
+      add(new THREE.CylinderGeometry(0.3, 0.3, 0.26, 20), m.neon, [
+        x + s * 0.8,
+        y - 0.62,
+        z,
+      ]);
+    });
+  },
+  rattle(m, add) {
+    pair((s) =>
+      [0.7, -0.7].forEach((z, row) =>
+        [0, 1, 2, 3].forEach((i) => {
+          const a = 0.55 + i * 0.42 + row * 0.2;
+          const len = 2.7 - i * 0.3;
+          const at = (d) => [
+            s * (4.1 + Math.sin(a) * (0.6 + d)),
+            9.7 + Math.cos(a) * (0.6 + d),
+            z,
+          ];
+          add(new THREE.ConeGeometry(0.34, len, 6), m.plate2, at(len / 2), [
+            0,
+            0,
+            -s * a,
+          ]);
+          add(
+            new THREE.ConeGeometry(0.1, len * 0.3, 6),
+            m.neon,
+            at(len * 0.87),
+            [0, 0, -s * a]
+          );
+        })
+      )
+    );
+  },
+  wren(m, add) {
+    pair((s) =>
+      [0, 1].forEach((i) => {
+        const edge = i
+          ? [
+              [1.2, 9.4],
+              [4.4, 9.6],
+              [6.9, 8.4],
+              [6.0, 6.2],
+              [3.6, 6.4],
+              [1.4, 8.0],
+            ]
+          : [
+              [0.9, 10.2],
+              [3.4, 13.4],
+              [7.6, 15.2],
+              [7.2, 11.8],
+              [5.0, 9.9],
+              [1.4, 9.0],
+            ];
+        const z = -1.8 - i * 0.3;
+        const turn = [0, -s * 0.22, 0];
+        add(plate(mir(edge, s), 0.14, 0.04), m.armour, [0, 0, z], turn);
+        // Its leading edge, lit, and an eye on each wing.
+        edge.slice(0, i ? 4 : 3).forEach(([x, y], k, all) => {
+          if (k === all.length - 1) return;
+          const [x2, y2] = all[k + 1];
+          const mid = s * ((x + x2) / 2);
+          add(
+            new THREE.BoxGeometry(Math.hypot(x2 - x, y2 - y), 0.07, 0.07),
+            m.neon,
+            [
+              mid * Math.cos(0.22),
+              (y + y2) / 2,
+              z + 0.16 + Math.abs(mid) * 0.218,
+            ],
+            [0, -s * 0.22, s * Math.atan2(y2 - y, x2 - x)]
+          );
+        });
+        const [ex, ey] = i ? [4.9, 8.0] : [5.5, 12.4];
+        add(
+          new THREE.TorusGeometry(i ? 0.5 : 0.75, 0.05, 8, 40),
+          m.neon,
+          [s * ex * Math.cos(0.22), ey, z + 0.18 + ex * 0.218],
+          turn
+        );
+      })
+    );
+  },
+};
+
+/** Trophies worn on the back: your own fins and blades come off for them. */
+const ON_BACK = ["okoro", "wren", "rook", "vane", "pell", "kessra"];
+
+/**
+ * Your Walker, in your faction's light. `trophy` (0.43.0) is the commander
+ * whose signature part it wears, if any.
+ */
+export function buildYours(
+  neon,
+  env,
+  stage = "armoured",
+  trophy = /** @type {string | null} */ (null)
+) {
   const b = REBUILD[stage];
+  const isBackTaken = ON_BACK.includes(trophy);
   const walker = buildWalker({
     neon,
     env,
@@ -352,7 +490,7 @@ export function buildYours(neon, env, stage = "armoured") {
     rough: b.isRust ? 1 : 0.5,
     metal: b.isRust ? 0.35 : undefined,
     coat: b.isRust ? 0 : 0.7,
-    back: b.isCrowned ? "none" : undefined,
+    back: b.isCrowned || isBackTaken ? "none" : undefined,
   });
   const { m, head } = walker.userData;
   const add = (geo, mat, at = [0, 0, 0], rot = [0, 0, 0], on = walker) => {
@@ -408,7 +546,8 @@ export function buildYours(neon, env, stage = "armoured") {
       )
     );
   }
-  if (b.hasGuns) {
+  // Harrow's long gun takes the cannon's shoulder.
+  if (b.hasGuns && trophy !== "harrow") {
     const G = new THREE.Group();
     G.position.set(3.3, 11.7, -0.2);
     G.rotation.x = -0.08;
@@ -445,6 +584,9 @@ export function buildYours(neon, env, stage = "armoured") {
         G
       );
     });
+  }
+  // Brix's crane takes the missile pod's.
+  if (b.hasGuns && trophy !== "brix") {
     const pod = new THREE.Group();
     pod.position.set(-3.4, 11.75, 0.1);
     pod.rotation.set(-0.2, 0, 0.06);
@@ -515,6 +657,7 @@ export function buildYours(neon, env, stage = "armoured") {
           head
         )
       );
+      if (isBackTaken) return;
       [0, 1, 2].forEach((i) => {
         const a = s * (0.45 + i * 0.4);
         const len = 6.2 - i * 0.9;
@@ -541,6 +684,13 @@ export function buildYours(neon, env, stage = "armoured") {
         );
       });
     });
+  }
+  if (trophy) {
+    const { cloth, white } = wardrobe("you", env, { neon, rim: neon });
+    (WORN[trophy] ?? EXTRA[trophy])(
+      { ...m, cloth, white },
+      (geo, mat, at, rot) => add(geo, mat, at, rot)
+    );
   }
   walker.userData = { mats: [m], head };
   return walker;
