@@ -1,6 +1,6 @@
 import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import { drillMatch } from "@/lib/hardpoint/drills/drills";
-import { barOf, LOOP_BARS, type ScoreMood, STEPS } from "../score";
+import { barOf, LOOP_BARS, type ScoreMood, STEPS, TEMPO } from "../score";
 import { lateness } from "../scorePlayer";
 import { scoreFor } from "../scoreFor";
 
@@ -13,7 +13,7 @@ describe("the score", () => {
         for (let bar = 0; bar < LOOP_BARS; bar += 1)
           for (const note of barOf(bar, mood, faction)) {
             expect(note.at).toBeGreaterThanOrEqual(0);
-            expect(note.at + note.length).toBeLessThanOrEqual(STEPS + 3);
+            expect(note.at + note.length).toBeLessThanOrEqual(STEPS + 4);
             if (note.freq > 0) {
               expect(note.freq).toBeGreaterThan(40);
               expect(note.freq).toBeLessThan(1600);
@@ -54,8 +54,14 @@ describe("the beat", () => {
       }
   });
 
-  it("swings the odd steps, and leaves a roll alone", () => {
-    expect([0, 1, 2, 3, 14.5].map(lateness)).toEqual([0, 0.12, 0, 0.12, 0.5]);
+  it("swings the odd steps", () => {
+    expect([0, 1, 2, 3].map(lateness)).toEqual([0, 0.06, 0, 0.06]);
+  });
+
+  it("speeds up with the mood, and only a little", () => {
+    const tempos = MOODS.map((mood) => TEMPO[mood]);
+    expect(tempos).toEqual([...tempos].sort((a, b) => a - b));
+    expect(TEMPO.desperate - TEMPO.menu).toBeLessThanOrEqual(8);
   });
 });
 

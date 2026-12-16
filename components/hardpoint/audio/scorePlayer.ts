@@ -9,8 +9,9 @@ import {
   barOf,
   type ScoreMood,
   type ScoreNote,
-  STEP_SECONDS,
   STEPS,
+  stepSeconds,
+  TEMPO,
 } from "./score";
 
 /** Which mood is harder than which. */
@@ -21,11 +22,10 @@ const HEAT: Record<ScoreMood, number> = {
   desperate: 3,
 };
 
-/** Odd sixteenths come a touch late: the swing. A roll keeps its own time. */
-const SWING = 0.12;
-export function lateness(at: number): number {
-  const step = Math.floor(at);
-  return at - step + (at === step && step % 2 === 1 ? SWING : 0);
+/** Odd sixteenths come a touch late: the swing. */
+const SWING = 0.06;
+export function lateness(step: number): number {
+  return step % 2 === 1 ? SWING : 0;
 }
 
 /** How far ahead notes are handed to the audio clock. */
@@ -33,12 +33,15 @@ const AHEAD_S = 0.35;
 const TICK_MS = 110;
 const FADE_S = 0.5;
 
-/** The score's loudness under the battle's own sounds. */
+/**
+ * The score's loudness under the battle's own sounds: in the background,
+ * and up a little as a battle turns ugly.
+ */
 export const LEVEL: Record<ScoreMood, number> = {
-  menu: 0.78,
-  battle: 0.44,
-  burning: 0.44,
-  desperate: 0.44,
+  menu: 0.39,
+  battle: 0.2,
+  burning: 0.24,
+  desperate: 0.27,
 };
 
 /** The score's own mixing desk. */
@@ -50,6 +53,8 @@ export interface ScoreDesk {
   wet: VoiceEngine;
   /** Ducked, with only a little hall: the bass. */
   low: VoiceEngine;
+  /** A sixteenth now, in seconds: the tempo moves with the mood. */
+  step: number;
   /** The whole score's fader. */
   fader: GainNode;
   /** Pushes `wet` and `low` down for a moment: the pump. */
@@ -107,7 +112,7 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   lowDuck.connect(growl).connect(growlOut).connect(glue);
 
   const echo = ctx.createDelay(1);
-  echo.delayTime.value = STEP_SECONDS * 3;
+  echo.delayTime.value = stepSeconds(TEMPO.battle) * 3;
   const again = ctx.createGain();
   again.gain.value = 0.36;
   const echoOut = ctx.createGain();
@@ -140,8 +145,9 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   const dryBus = ctx.createGain();
   const punch = drive(ctx, 1.9);
   dryBus.connect(punch).connect(glue);
-  return {
+  const desk: ScoreDesk = {
     ctx,
+    step: stepSeconds(TEMPO.menu),
     dry: { ...engine, bus: dryBus },
     wet: { ...engine, bus: duck },
     low: { ...engine, bus: lowDuck },
@@ -152,7 +158,7 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
         [lowDuck, 0.3],
       ] as const) {
         node.gain.setValueAtTime(depth, t);
-        node.gain.linearRampToValueAtTime(1, t + STEP_SECONDS * 2.6);
+        node.gain.linearRampToValueAtTime(1, t + desk.step * 2.6);
       }
     },
     disconnect: () => {
@@ -160,6 +166,7 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
         node.disconnect();
     },
   };
+  return desk;
 }
 
 interface HeldOptions {
@@ -205,7 +212,7 @@ export function playNote(desk: ScoreDesk, note: ScoreNote, at: number) {
   // On a whole sample: between two, a burst of noise starts with a click.
   const rate = desk.ctx.sampleRate;
   const t = (Math.ceil(at * rate) + 0.01) / rate;
-  const duration = note.length * STEP_SECONDS;
+  const duration = note.length * desk.step;
   const { freq, level } = note;
   switch (note.instrument) {
     // A pipe organ: the note, its octave and a twelfth, slightly apart.
@@ -223,10 +230,10 @@ export function playNote(desk: ScoreDesk, note: ScoreNote, at: number) {
           freq: freq * times,
           detune,
           gain: gain * level,
-          attack: 0.18,
-          release: 0.5,
-          open: 1500,
-          settle: 650,
+          attack: 0.7,
+          release: 0.9,
+          open: 850,
+          settle: 380,
         });
       return;
     case "bell":
@@ -256,9 +263,9 @@ export function playNote(desk: ScoreDesk, note: ScoreNote, at: number) {
           gain: 0.075 * level,
           attack: 0.004,
           release: 0.04,
-          open: 900 + 1900 * level,
-          settle: 260,
-          q: 5,
+          open: 420 + 500 * level,
+          settle: 170,
+          q: 1.6,
         });
       held(desk.low, {
         type: "triangle",
@@ -278,45 +285,30 @@ export function playNote(desk: ScoreDesk, note: ScoreNote, at: number) {
         start: t,
         duration: 0.17,
         freq,
-        gain: 0.1 * level,
-        attack: 0.003,
-        filter: { type: "lowpass", freq: 3200, freqEnd: 500, q: 4 },
+        gain: 0.05 * level,
+        attack: 0.02,
+        filter: { type: "lowpass", freq: 1100, freqEnd: 300, q: 1.5 },
       });
       return;
-    case "lead":
+    // A low string, bowed slowly: the part you hum.
+    case "cello":
       for (const [times, detune, gain] of [
-        [1, -9, 0.075],
-        [1, 9, 0.075],
-        [0.5, 0, 0.045],
+        [1, -5, 0.06],
+        [1, 5, 0.06],
+        [2, 0, 0.012],
       ] as const)
         held(desk.wet, {
           type: "sawtooth",
           start: t,
-          duration: duration * 0.94,
+          duration: duration * 0.96,
           freq: freq * times,
           detune,
           gain: gain * level,
-          attack: 0.03,
-          release: 0.16,
-          open: 3600,
-          settle: 1700,
-          q: 1.4,
-        });
-      return;
-    case "stab":
-      for (const detune of [-13, 13])
-        held(desk.wet, {
-          type: "sawtooth",
-          start: t,
-          duration: duration * 0.8,
-          freq,
-          detune,
-          gain: 0.045 * level,
-          attack: 0.004,
-          release: 0.07,
-          open: 4200,
-          settle: 900,
-          q: 2,
+          attack: 0.22,
+          release: 0.5,
+          open: 1050,
+          settle: 750,
+          q: 0.7,
         });
       return;
     // A thump that falls into the floor, with a beater's click on it.
@@ -336,7 +328,7 @@ export function playNote(desk: ScoreDesk, note: ScoreNote, at: number) {
         duration: 0.018,
         filter: "highpass",
         freq: 2800,
-        gain: 0.16 * level,
+        gain: 0.05 * level,
         attack: 0.001,
       });
       desk.pump(t);
@@ -348,9 +340,9 @@ export function playNote(desk: ScoreDesk, note: ScoreNote, at: number) {
         start: t,
         duration: 0.26,
         filter: "bandpass",
-        freq: 1900,
-        q: 0.45,
-        gain: 0.5 * level,
+        freq: 850,
+        q: 0.5,
+        gain: 0.34 * level,
         attack: 0.002,
       });
       tone(desk.dry, {
@@ -373,35 +365,6 @@ export function playNote(desk: ScoreDesk, note: ScoreNote, at: number) {
         attack: 0.002,
       });
       return;
-    case "clap":
-      for (const [late, gain, length] of [
-        [0, 0.2, 0.02],
-        [0.011, 0.2, 0.02],
-        [0.023, 0.3, 0.17],
-      ] as const)
-        noise(desk.dry, {
-          buffer: desk.dry.white,
-          start: t + late,
-          duration: length,
-          filter: "bandpass",
-          freq: 1250,
-          q: 1.1,
-          gain: gain * level,
-          attack: 0.001,
-        });
-      return;
-    case "ghost":
-      noise(desk.dry, {
-        buffer: desk.dry.white,
-        start: t,
-        duration: 0.07,
-        filter: "bandpass",
-        freq: 2300,
-        q: 0.8,
-        gain: 0.13 * level,
-        attack: 0.001,
-      });
-      return;
     case "tom":
       tone(desk.dry, {
         type: "sine",
@@ -419,31 +382,35 @@ export function playNote(desk: ScoreDesk, note: ScoreNote, at: number) {
         start: t,
         duration: 0.045,
         filter: "highpass",
-        freq: 8200,
-        gain: 0.12 * level,
+        freq: 5200,
+        gain: 0.045 * level,
         attack: 0.001,
       });
       return;
-    case "open":
-      noise(desk.dry, {
-        buffer: desk.dry.white,
+    // A hammer on plate, two hangars away.
+    case "anvil":
+      for (const [times, gain] of [
+        [1, 0.03],
+        [2.76, 0.022],
+        [5.4, 0.01],
+      ] as const)
+        tone(desk.wet, {
+          type: "sine",
+          start: t,
+          duration: 0.9 / times ** 0.4,
+          freq: freq * times,
+          gain: gain * level,
+          attack: 0.002,
+        });
+      noise(desk.wet, {
+        buffer: desk.wet.white,
         start: t,
-        duration: 0.24,
-        filter: "highpass",
-        freq: 7200,
-        gain: 0.12 * level,
-        attack: 0.002,
-      });
-      return;
-    case "crash":
-      noise(desk.dry, {
-        buffer: desk.dry.white,
-        start: t,
-        duration: 2.1,
-        filter: "highpass",
-        freq: 4200,
-        gain: 0.32 * level,
-        attack: 0.002,
+        duration: 0.05,
+        filter: "bandpass",
+        freq: 1300,
+        q: 1.2,
+        gain: 0.08 * level,
+        attack: 0.001,
       });
       return;
     case "boom":
@@ -516,33 +483,20 @@ export function startScore(
     while (nextAt < ctx.currentTime + AHEAD_S) {
       const at = step % STEPS;
       if (at === 0) {
-        // A new mood lands on the bar line, and a harder one drops in.
+        // A new mood lands on the bar line, and swells in: never a jump.
         const isDrop = HEAT[setting.mood] > HEAT[heard.mood];
         if (heard.mood !== setting.mood)
-          desk.fader.gain.setTargetAtTime(LEVEL[setting.mood], nextAt, 0.08);
+          desk.fader.gain.setTargetAtTime(LEVEL[setting.mood], nextAt, 1.6);
         heard = setting;
+        desk.step += (stepSeconds(TEMPO[setting.mood]) - desk.step) / 2;
         notes = barOf(Math.floor(step / STEPS), setting.mood, setting.faction, {
           isDrop,
         });
-      } else if (at >= STEPS - 4 && HEAT[setting.mood] > HEAT[heard.mood]) {
-        // About to get worse: roll into it.
-        for (const half of [0, 0.5])
-          playNote(
-            desk,
-            {
-              instrument: "snare",
-              at: 0,
-              length: 1,
-              freq: 0,
-              level: 0.35 + (at - 12 + half) * 0.13,
-            },
-            nextAt + half * STEP_SECONDS
-          );
       }
       for (const note of notes)
-        if (Math.floor(note.at) === at)
-          playNote(desk, note, nextAt + lateness(note.at) * STEP_SECONDS);
-      nextAt += STEP_SECONDS;
+        if (note.at === at)
+          playNote(desk, note, nextAt + lateness(at) * desk.step);
+      nextAt += desk.step;
       step += 1;
     }
   };

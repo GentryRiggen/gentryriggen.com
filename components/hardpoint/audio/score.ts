@@ -1,33 +1,31 @@
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 
 /**
- * Hardpoint's score (0.34.0): dark synthwave with a gothic edge. One loop of
- * sixteen bars that gains layers as a battle turns ugly. Pure data: `barOf`
- * says what sounds in a bar, `scorePlayer.ts` plays it. The layers share a
- * clock, so moving between moods never restarts the music.
+ * Hardpoint's score (0.43.2, "Getting her running"): slow and heavy, with a
+ * low string that climbs. Somebody is fixing a Walker, and she is getting
+ * better. One loop of sixteen bars that gains layers as a battle turns
+ * ugly. Pure data: `barOf` says what sounds in a bar, `scorePlayer.ts`
+ * plays it. The layers share a clock, so moving between moods never
+ * restarts the music.
  */
 export type ScoreMood = "menu" | "battle" | "burning" | "desperate";
 
 export type Instrument =
   | "organ"
   | "bell"
+  | "anvil"
+  | "cello"
   | "bass"
   | "arp"
-  | "stab"
-  | "lead"
   | "kick"
   | "snare"
-  | "clap"
-  | "ghost"
   | "tom"
   | "hat"
-  | "open"
-  | "crash"
   | "boom";
 
 export interface ScoreNote {
   instrument: Instrument;
-  /** Sixteenths from the start of the bar; a roll falls between them. */
+  /** Sixteenths from the start of the bar. */
   at: number;
   /** Length in sixteenths. */
   length: number;
@@ -37,10 +35,20 @@ export interface ScoreNote {
   level: number;
 }
 
-export const TEMPO = 116;
+/** Beats a minute. It leans forward as a battle heats up, and only a little. */
+export const TEMPO: Record<ScoreMood, number> = {
+  menu: 80,
+  battle: 80,
+  burning: 83,
+  desperate: 86,
+};
 export const STEPS = 16;
 export const LOOP_BARS = 16;
-export const STEP_SECONDS = 60 / TEMPO / 4;
+
+/** How long a sixteenth lasts at `tempo`. */
+export function stepSeconds(tempo: number): number {
+  return 60 / tempo / 4;
+}
 
 /** Each commander's faction sets the key, so every fight has its own. */
 const KEY: Record<FactionId, number> = {
@@ -56,18 +64,17 @@ interface Chord {
   third: 3 | 4;
 }
 const i: Chord = { root: 0, third: 3 };
+const III: Chord = { root: 3, third: 4 };
+const iv: Chord = { root: 5, third: 3 };
 const VI: Chord = { root: -4, third: 4 };
 const VII: Chord = { root: -2, third: 4 };
-const iv: Chord = { root: 5, third: 3 };
-/** One semitone over home: the horror chord. */
-const bII: Chord = { root: 1, third: 4 };
-const V: Chord = { root: -5, third: 4 };
 
+/** Two bars each: it sinks, then climbs a little further each time. */
 const CHORDS: readonly Chord[] = [
-  ...[i, i, VI, VII],
-  ...[i, i, bII, V],
-  ...[i, i, VI, VII],
-  ...[iv, VI, bII, V],
+  ...[i, i, VI, VI],
+  ...[III, III, VII, VII],
+  ...[iv, iv, VI, VI],
+  ...[VII, VII, i, i],
 ];
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -76,158 +83,116 @@ const FIGHT: readonly Instrument[] = [
   "organ",
   "bass",
   "kick",
-  "snare",
-  "hat",
-  "crash",
-  "boom",
+  "anvil",
+  "cello",
 ];
 const LAYERS: Record<ScoreMood, readonly Instrument[]> = {
-  menu: ["organ", "bell"],
+  menu: ["organ", "bell", "anvil"],
   battle: FIGHT,
-  burning: [...FIGHT, "clap", "ghost", "open", "tom", "arp", "stab"],
-  desperate: [...FIGHT, "clap", "ghost", "open", "tom", "arp", "stab", "lead"],
+  burning: [...FIGHT, "boom", "tom", "snare"],
+  desperate: [...FIGHT, "boom", "tom", "snare", "hat", "arp"],
 };
 
 interface Groove {
   kick: readonly number[];
-  snare: readonly number[];
-  /** Quiet snares between the beats: what makes it swing. */
-  ghost: readonly number[];
-  /** Closed hats, as [step, level]. */
+  /** Hats, as [step, level]. */
   hat: readonly (readonly [number, number])[];
-  open: readonly number[];
   tom: readonly number[];
 }
 
+const quarters = [0, 4, 8, 12].map(
+  (step) => [step, step === 8 ? 1 : 0.6] as const
+);
 const eighths = [0, 2, 4, 6, 8, 10, 12, 14].map(
   (step) => [step, step % 4 === 2 ? 1 : 0.5] as const
 );
-const sixteenths = Array.from(
-  { length: STEPS },
-  (_, step) => [step, step % 4 === 2 ? 1 : step % 2 === 0 ? 0.6 : 0.35] as const
-);
 
-/** Every faction has its own beat, as well as its own key. */
+/** Every faction has its own beat, as well as its own key: all half time. */
 const GROOVES: Record<FactionId, Groove> = {
-  // A war machine marching: four on the floor, and toms.
-  brass: {
-    kick: [0, 4, 8, 12],
-    snare: [4, 12],
-    ghost: [15],
-    hat: eighths,
-    open: [2, 6, 10, 14],
-    tom: [3, 7, 11, 14, 15],
-  },
-  // A breakbeat, always falling forwards.
-  rattlers: {
-    kick: [0, 2, 10, 11],
-    snare: [4, 12],
-    ghost: [7, 9, 15],
-    hat: eighths,
-    open: [14],
-    tom: [],
-  },
-  // Half time, with hats that skitter: something moving in the dark.
-  quiet: {
-    kick: [0, 3, 10],
-    snare: [8],
-    ghost: [13],
-    hat: [
-      ...sixteenths.slice(0, 13),
-      [13, 0.5],
-      [13.5, 0.4],
-      [14, 0.7],
-      [14.33, 0.5],
-      [14.67, 0.5],
-      [15, 0.8],
-      [15.5, 0.6],
-    ],
-    open: [6],
-    tom: [],
-  },
-  // Electro: cold, exact, syncopated.
-  overwatch: {
-    kick: [0, 3, 6, 10],
-    snare: [4, 12],
-    ghost: [],
-    hat: sixteenths,
-    open: [2, 10],
-    tom: [13, 14],
-  },
+  // A machine that will not stop: a piston, down and up.
+  brass: { kick: [0, 8], hat: quarters, tom: [12, 14] },
+  // It stumbles and catches itself.
+  rattlers: { kick: [0, 6, 10], hat: quarters, tom: [3, 14] },
+  // Almost nothing there.
+  quiet: { kick: [0, 11], hat: [[14, 0.7]], tom: [7] },
+  // A clock.
+  overwatch: { kick: [0, 7, 8], hat: eighths, tom: [13] },
 };
 
-/** The stabs: the whole band hitting one chord, short. */
-const STABS: readonly (readonly number[])[] = [
-  [0, 3, 6],
-  [],
-  [0, 3, 6],
-  [0, 3, 6, 10, 12],
+/** A bass line, as [step, semitones over the root, level, length]. */
+type BassLine = readonly (readonly [number, number, number, number])[];
+/** The bass trudges: one heavy step, then a drag. */
+const TRUDGE: BassLine = [
+  [0, 0, 1, 5],
+  [6, 0, 0.6, 1.5],
+  [8, 0, 0.85, 5],
+  [14, -2, 0.5, 1.6],
 ];
-
-/** The bass gallops: an octave jump where the bar turns over. */
-const BASS: readonly (readonly [step: number, over: number, level: number])[] =
-  [
-    [0, 0, 1],
-    [2, 0, 0.7],
-    [3, 0, 0.6],
-    [4, 0, 0.85],
-    [6, 0, 0.7],
-    [7, 0, 0.6],
-    [8, 0, 1],
-    [10, 0, 0.7],
-    [11, 0, 0.6],
-    [12, 12, 0.85],
-    [14, 0, 0.7],
-    [15, 7, 0.7],
-  ];
+/** Four steady steps: pushing on, never running. */
+const WALK: BassLine = [
+  [0, 0, 1, 3],
+  [4, 0, 0.6, 2.5],
+  [8, 0, 0.85, 3],
+  [12, 0, 0.6, 2],
+  [14, -2, 0.4, 1.5],
+];
 
 /**
- * The theme, as [step, semitones over the key (two octaves up), length].
- * It climbs, falls back, then climbs further: the one you hum.
+ * The tune, on the low string, as [step, semitones over the key, length]:
+ * it gets up, settles, then gets up higher. The one you hum.
  */
-const THEME: readonly (readonly (readonly [number, number, number])[])[] = [
+const TUNE: readonly (readonly (readonly [number, number, number])[])[] = [
   [
-    [0, 24, 6],
-    [6, 27, 2],
-    [8, 31, 8],
+    [0, 12, 12],
+    [12, 14, 4],
   ],
+  [[0, 15, 16]],
   [
-    [0, 30, 4],
-    [4, 31, 4],
-    [8, 27, 8],
+    [0, 15, 8],
+    [8, 12, 8],
   ],
+  [[0, 12, 16]],
   [
-    [0, 24, 6],
-    [6, 27, 2],
-    [8, 32, 8],
+    [0, 15, 8],
+    [8, 17, 8],
   ],
+  [[0, 19, 16]],
   [
-    [0, 31, 4],
-    [4, 29, 4],
-    [8, 26, 8],
+    [0, 17, 12],
+    [12, 15, 4],
   ],
+  [[0, 14, 16]],
   [
-    [0, 24, 6],
-    [6, 27, 2],
-    [8, 31, 8],
+    [0, 17, 8],
+    [8, 20, 8],
   ],
+  [[0, 20, 16]],
   [
-    [0, 34, 6],
-    [6, 32, 2],
-    [8, 31, 8],
+    [0, 20, 12],
+    [12, 19, 4],
   ],
+  [[0, 15, 16]],
   [
-    [0, 29, 8],
-    [8, 32, 8],
+    [0, 17, 8],
+    [8, 19, 8],
   ],
+  [[0, 22, 16]],
+  [[0, 19, 16]],
   [
-    [0, 31, 10],
-    [12, 35, 4],
+    [0, 19, 8],
+    [8, 12, 8],
   ],
 ];
+/** How hard the string is bowed. */
+const BOW: Record<ScoreMood, number> = {
+  menu: 0,
+  battle: 0.6,
+  burning: 0.8,
+  desperate: 1,
+};
 
 export interface BarOptions {
-  /** The first bar of a harder mood: it lands with a crash. */
+  /** The first bar of a harder mood: it lands with a boom. */
   isDrop?: boolean;
 }
 
@@ -264,23 +229,31 @@ export function barOf(
   for (const over of [0, 12, 12 + chord.third, 19, 24])
     add("organ", 0, STEPS, root + over, mood === "menu" ? 1 : 0.7);
   // A few notes falling through the dark, different on every other bar.
-  const bells: readonly (readonly [number, number])[] =
+  const bells: readonly (readonly [number, number, number])[] =
     at % 2 === 0
       ? [
-          [0, 36],
-          [6, 31],
-          [12, 24 + chord.third],
+          [0, 24, 0.8],
+          [6, 19, 0.45],
+          [12, 12 + chord.third, 0.45],
         ]
       : [
-          [4, 36 + chord.third],
-          [10, 31],
+          [4, 24 + chord.third, 0.8],
+          [10, 19, 0.45],
         ];
-  for (const [step, over] of bells) add("bell", step, 6, root + over, 1);
+  for (const [step, over, level] of bells)
+    add("bell", step, 8, root + over, level);
+  // Someone is still working on her, a long way off.
+  if (at % 2 === 1) add("anvil", 12, 2, root + 24, 1);
+  if (at % 4 === 3) add("anvil", 14, 2, root + 24, 0.5);
+  for (const [step, over, length] of TUNE[at])
+    add("cello", step, length, key + over, BOW[mood]);
 
-  for (const [step, over, level] of BASS)
-    add("bass", step, 0.95, root + over, level);
-  const shape = [24, 31, 36, 24 + chord.third, 31, 36 + chord.third];
-  for (let step = 0; step < STEPS; step += 1)
+  for (const [step, over, level, length] of mood === "desperate"
+    ? WALK
+    : TRUDGE)
+    add("bass", step, length, root + over, level);
+  const shape = [12, 19, 24, 12 + chord.third];
+  for (let step = 0; step < STEPS; step += 2)
     add(
       "arp",
       step,
@@ -288,38 +261,17 @@ export function barOf(
       root + shape[(step + at * 4) % shape.length],
       step % 4 === 0 ? 1 : 0.55
     );
-  for (const step of STABS[at % STABS.length])
-    for (const over of [12, 12 + chord.third, 19, 24])
-      add("stab", step, 1.4, root + over, step === 0 ? 1 : 0.8);
 
   const groove = GROOVES[faction];
-  const isLast = mood === "desperate";
-  // At the end every beat gets a kick, on top of the faction's own.
-  const kicks = isLast
-    ? new Set([...groove.kick, 0, 4, 8, 12])
-    : new Set(groove.kick);
+  const kicks = new Set(
+    mood === "desperate" ? [...groove.kick, 4, 12] : groove.kick
+  );
   for (const step of kicks) add("kick", step, 2, null, step === 0 ? 1 : 0.9);
-  for (const step of groove.snare) {
-    add("snare", step, 3, null, 1);
-    add("clap", step, 2, null, 1);
-  }
-  for (const step of groove.ghost) add("ghost", step, 1, null, 1);
+  add("snare", 8, 3, null, 0.6);
   for (const [step, level] of groove.hat) add("hat", step, 1, null, level);
-  if (isLast)
-    for (const step of [1, 5, 9, 13])
-      if (!groove.hat.some(([on]) => on === step))
-        add("hat", step, 1, null, 0.35);
-  for (const step of groove.open) add("open", step, 2, null, 1);
   for (const step of groove.tom)
     add("tom", step, 3, root + (step > 12 ? 7 : 12), 1);
   // A drum the size of a Walker's foot every fourth bar.
   if (at % 4 === 0 || isDrop) add("boom", 0, 8, null, 1);
-  if (at % 8 === 0 || isDrop) add("crash", 0, 12, null, isDrop ? 1 : 0.6);
-  // The fill: a roll that climbs into every eighth bar.
-  if (at % 8 === 7)
-    for (const [n, step] of [12.5, 13, 13.5, 14, 14.5, 15, 15.5].entries())
-      add("snare", step, 1, null, 0.3 + n * 0.1);
-  for (const [step, over, length] of THEME[at % THEME.length])
-    add("lead", step, length, key + over, 1);
   return notes;
 }

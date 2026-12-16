@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.43.2",
+    date: "2026-12-15",
+    title: "Getting her running",
+    highlights: [
+      "New music: slower, darker and quieter, with a low tune that keeps climbing. It sounds like somebody fixing up an old Walker",
+      "It stays in the background, then grows a little louder and a touch faster as a Walker takes damage",
+    ],
+  },
+  {
     version: "0.43.1",
     date: "2026-12-15",
     title: "Fairer first turns",
