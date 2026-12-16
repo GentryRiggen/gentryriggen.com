@@ -1,12 +1,10 @@
-import type { FactionId } from "@/lib/hardpoint/battle/types";
-import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
-import { pilotArt, stageArt } from "../art/art";
+import { type WalkerWho, pilotArt, stageArt } from "../art/art";
 import Picture from "../art/Picture";
 
 interface WalkerStageProps {
-  who: CommanderId | `you-${FactionId}`;
-  /** How far yours is rebuilt. */
+  who: WalkerWho;
+  /** How far a player's is rebuilt. */
   stage?: WalkerStageId;
   /** Pilot and grapple come from the right: yours. */
   isMirrored?: boolean;

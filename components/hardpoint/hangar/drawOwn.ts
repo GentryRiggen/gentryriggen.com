@@ -60,6 +60,42 @@ const toBlob = (canvas: HTMLCanvasElement) =>
 /** Lets the screen breathe between pictures. */
 const pause = () => new Promise((resolve) => window.setTimeout(resolve, 60));
 
+interface Job {
+  src: string;
+  draw: () => ReturnType<typeof drawStage>;
+  isFaded: boolean;
+}
+
+async function drawAll(jobs: readonly Job[]): Promise<OwnPicture[]> {
+  const pictures: OwnPicture[] = [];
+  for (const { src, draw, isFaded } of jobs) {
+    await pause();
+    const shot = draw();
+    try {
+      const canvas = shot.r.domElement;
+      pictures.push([src, await toBlob(isFaded ? fadeEdges(canvas) : canvas)]);
+    } finally {
+      shot.dispose();
+    }
+  }
+  return pictures;
+}
+
+/** The Walker facing you, lit and dark: the matchup's two pictures. */
+const stageJobs = ({ faction, stage, trophy }: OwnWalker): Job[] => {
+  const who = `you-${faction}` as const;
+  return [true, false].map((isLit) => ({
+    // The shipped picture's own address, whoever's is showing for it.
+    src: stageArt(`them-${faction}`, isLit, stage),
+    draw: () => drawStage({ who, isLit, stage, trophy, dpr: DPR }),
+    isFaded: true,
+  }));
+};
+
+/** A duel opponent's Walker (0.48.0), as their shared deck says it looks. */
+export const drawTheirPictures = (walker: OwnWalker) =>
+  drawAll(stageJobs(walker));
+
 export async function drawOwnPictures({
   faction,
   stage,
@@ -85,16 +121,5 @@ export async function drawOwnPictures({
       isFaded: false,
     },
   ];
-  const pictures: OwnPicture[] = [];
-  for (const { src, draw, isFaded } of jobs) {
-    await pause();
-    const shot = draw();
-    try {
-      const canvas = shot.r.domElement;
-      pictures.push([src, await toBlob(isFaded ? fadeEdges(canvas) : canvas)]);
-    } finally {
-      shot.dispose();
-    }
-  }
-  return pictures;
+  return drawAll(jobs);
 }

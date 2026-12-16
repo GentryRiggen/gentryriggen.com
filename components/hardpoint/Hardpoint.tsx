@@ -39,6 +39,7 @@ import {
   type DeckRef,
   choiceOf,
   deckChoices,
+  readyChoice,
 } from "@/lib/hardpoint/deck/choices";
 import { isDeckValid } from "@/lib/hardpoint/deck/rules";
 import {
@@ -60,6 +61,10 @@ import {
   matchCommander,
   startMatch,
 } from "@/lib/hardpoint/match";
+import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
+import type { DuelDeps } from "@/lib/hardpoint/duel/client";
+import type { DuelFoe } from "@/lib/hardpoint/duel/deck";
+import { duelFoeOf, duelMatch, finishDuel } from "@/lib/hardpoint/duel/match";
 import { type Path, pathOf } from "@/lib/hardpoint/path/path";
 import {
   type Career,
@@ -134,6 +139,28 @@ import DeckSlots from "./deck/DeckSlots";
 import Graduation from "./drills/Graduation";
 import ProvingGrounds from "./drills/ProvingGrounds";
 import StarterDeck from "./deck/StarterDeck";
+import DuelScreen from "./duel/DuelScreen";
+import {
+  beginDuel,
+  cancelDuel,
+  collectNews,
+  currentDuels,
+  endDuel,
+  loadDuels,
+  markNewsSeen,
+  needsSync,
+  newCallsign,
+  requestSync,
+  setDuelDeps,
+  setSharing,
+  someoneElse,
+  startDuelsOver,
+  useDuels,
+  wantFoe,
+} from "./duel/duelStore";
+import { pilotOf } from "./duel/pilot";
+import { useTheirArt } from "./duel/useTheirArt";
+import { tallyLine } from "./duel/words";
 import FactionRecruit from "./faction/FactionRecruit";
 import { hpBody, hpDisplay } from "./fonts";
 import HowToPlay from "./guide/HowToPlay";
@@ -185,6 +212,7 @@ type Screen =
   | "starter"
   | "setup"
   | "ranked"
+  | "duels"
   | "path"
   | "tree"
   | "drills"
@@ -215,7 +243,7 @@ interface PathView {
 }
 
 /** Where the deck list's Back goes. */
-type DecksBack = "title" | "setup" | "ranked";
+type DecksBack = "title" | "setup" | "ranked" | "duels";
 
 /** Where a faction tree's Back goes. */
 type TreeBack = "ranked" | "decks" | "title";
@@ -234,6 +262,13 @@ function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
     foe: { noise, isSharp, walkerHull, clearance: parAt(rank) },
   };
 }
+
+/** The rank duels are matched on: the ladder of the deck you play now. */
+const duelRank = (save: SaveData) =>
+  save.career.ladders[activeFaction(save)].rank;
+
+/** Let a change settle before it is sent. */
+const SYNC_AFTER_MS = 1500;
 
 /**
  * The battle in progress with `winner`'s opponent's Walker at 0 but not yet
@@ -367,6 +402,26 @@ export default function Hardpoint() {
       screen !== "puzzle" &&
       screen !== "hangar"
   );
+  /** Duels (0.48.0): the next opponent, and who this battle is against. */
+  const duel = useDuels();
+  const { duels } = duel;
+  const duelFoe = duelFoeOf(match, duels);
+  useTheirArt(
+    duelFoe ?? (screen === "duels" ? duel.foe : null),
+    isLoaded && !isLocked && (screen === "duels" || screen === "title")
+  );
+  useEffect(() => {
+    if (isLoaded && !isLocked) loadDuels();
+  }, [isLoaded, isLocked]);
+  const isSyncing = isOffBattle && !isLocked && needsSync(duels);
+  useEffect(() => {
+    if (!isSyncing) return;
+    const timer = window.setTimeout(() => {
+      requestSync(currentHardpointSave());
+      collectNews();
+    }, SYNC_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [isSyncing, save, screen, duels.isSharing, duels.isUp, duels.callsign]);
   /** What the save has opened (0.24.0): the rest stays out of sight. */
   const unlocks = earnedUnlocks(save);
   const hasSeasons = unlocks.includes("seasons");
@@ -473,11 +528,11 @@ export default function Hardpoint() {
     [commit]
   );
 
-  /** Opens the practice picker or the rank screen, a ready deck picked. */
+  /** Opens Practice, the rank screen or Duels, a ready deck picked. */
   const openPicker = useCallback(
-    (to: "setup" | "ranked") => {
+    (to: "setup" | "ranked" | "duels") => {
       const current = currentHardpointSave();
-      const ready = readyDeck(current, to === "ranked" ? "ranked" : "practice");
+      const ready = readyDeck(current, to === "setup" ? "practice" : "ranked");
       if (ready !== null && ready !== current.selectedDeck) {
         commit({ ...current, selectedDeck: ready });
       }
@@ -488,6 +543,10 @@ export default function Hardpoint() {
 
   const openSetup = useCallback(() => openPicker("setup"), [openPicker]);
   const openRanked = useCallback(() => openPicker("ranked"), [openPicker]);
+  const openDuels = useCallback(() => {
+    openPicker("duels");
+    wantFoe(duelRank(currentHardpointSave()));
+  }, [openPicker]);
 
   const openDecks = useCallback((back: DecksBack) => {
     setDecksBack(back);
@@ -647,6 +706,7 @@ export default function Hardpoint() {
     setTrophyCard(null);
     setLastOpponent(null);
     commit(emptySave());
+    startDuelsOver();
     setScreen("title");
   }, [commit]);
 
@@ -721,6 +781,43 @@ export default function Hardpoint() {
       if (startBattle(commander)) setIsEntranceOn(true);
     },
     [startBattle]
+  );
+
+  /**
+   * A duel (0.48.0): your ranked deck against `foe`'s, entrance first.
+   * Refused, like any battle, while another is in progress.
+   */
+  const startDuel = useCallback(
+    (foe: DuelFoe, seed = randomSeed()) => {
+      const current = currentHardpointSave();
+      if (current.match) {
+        setScreen("battle");
+        return false;
+      }
+      const choice = readyChoice(
+        current.decks,
+        current.career,
+        current.selectedDeck,
+        clearanceFor(current, "ranked"),
+        ownedArsenals(current.trees)
+      );
+      if (!choice) return false;
+      const match = duelMatch(
+        seed,
+        choice.ref,
+        choice.cards,
+        choice.faction,
+        foe
+      );
+      markNewsSeen();
+      beginDuel(match.battle.seed, foe);
+      commit({ ...current, selectedDeck: choice.ref, match });
+      setBattleKey((k) => k + 1);
+      setIsEntranceOn(true);
+      setScreen("battle");
+      return true;
+    },
+    [commit]
   );
 
   /** Ranked: the next opponent, as sharp as your rank, entrance first. */
@@ -886,9 +983,11 @@ export default function Hardpoint() {
   const handleEntranceBack = useCallback(() => {
     const current = currentHardpointSave();
     const isPractice = current.match?.mode === "practice";
+    const isDuel = duelFoeOf(current.match, currentDuels()) !== null;
+    if (isDuel) cancelDuel();
     if (current.match) commit({ ...current, match: null });
     setIsEntranceOn(false);
-    setScreen(isPractice ? "setup" : "title");
+    setScreen(isDuel ? "duels" : isPractice ? "setup" : "title");
   }, [commit]);
 
   /** Names your Walker (0.42.0); "" goes back to Old Thunder. */
@@ -971,6 +1070,24 @@ export default function Hardpoint() {
     [commit, showPath]
   );
 
+  /** The battle in progress was a duel: it is recorded. False if it wasn't. */
+  const finishIfDuel = useCallback(
+    (isWin: boolean): boolean => {
+      const done = finishDuel(
+        currentHardpointSave(),
+        currentDuels(),
+        isWin,
+        hardpointNow()
+      );
+      if (!done) return false;
+      commit(done.save);
+      endDuel(done);
+      setIsEntranceOn(false);
+      return true;
+    },
+    [commit]
+  );
+
   const handleBattleState = useCallback(
     (battle: BattleState) => {
       const current = currentHardpointSave();
@@ -1002,18 +1119,28 @@ export default function Hardpoint() {
         setScreen(finishDrill(isWin));
         return;
       }
+      if (finishIfDuel(isWin)) {
+        openDuels();
+        return;
+      }
       setScreen(endMatch(isWin) ? "path" : "setup");
     },
-    [endMatch, finishDrill]
+    [endMatch, finishDrill, finishIfDuel, openDuels]
   );
 
   /** Practice: the result counts, then the same commander again. */
   const handleRematch = useCallback(() => {
     const current = currentHardpointSave().match;
     if (current?.mode !== "practice" || !current.battle.winner) return;
-    endMatch(current.battle.winner === "player");
+    const isWin = current.battle.winner === "player";
+    const foe = duelFoeOf(current, currentDuels());
+    if (foe && finishIfDuel(isWin)) {
+      if (!startDuel(foe)) openDuels();
+      return;
+    }
+    endMatch(isWin);
     if (!startBattle(current.commander)) setScreen("setup");
-  }, [endMatch, startBattle]);
+  }, [endMatch, finishIfDuel, openDuels, startBattle, startDuel]);
 
   const handleBattleDone = useCallback(
     (battle: BattleState) => endBattle(battle.winner === "player"),
@@ -1036,9 +1163,13 @@ export default function Hardpoint() {
       setScreen(finishDrill(isWin));
       return;
     }
+    if (finishIfDuel(isWin)) {
+      openDuels();
+      return;
+    }
     const result = endMatch(isWin, winner === null);
     setScreen(result ? "path" : "title");
-  }, [endMatch, finishDrill]);
+  }, [endMatch, finishDrill, finishIfDuel, openDuels]);
 
   /** Test hooks: swaps the battle in progress and remounts the board. */
   const replaceMatch = useCallback(
@@ -1050,6 +1181,12 @@ export default function Hardpoint() {
     },
     [commit]
   );
+
+  /** Duels as they stand (test hooks only). */
+  const duelNow = useRef(duel);
+  useEffect(() => {
+    duelNow.current = duel;
+  }, [duel]);
 
   useEffect(
     () =>
@@ -1132,6 +1269,32 @@ export default function Hardpoint() {
         showTrophy: (id: CommanderId = "brix") => {
           setScreen("title");
           setTrophyCard(id);
+        },
+        openDuels: () => openDuels(),
+        /** Fights whoever is up next in Duels, from a fixed seed. */
+        startDuel: (seed = 1) => {
+          const { foe } = duelNow.current;
+          return foe ? startDuel(foe, seed) : false;
+        },
+        getDuels: () => duelNow.current,
+        /**
+         * Points Duels at another service (the Firestore emulator), as the
+         * anonymous player `uid` with the token given.
+         */
+        useDuelServer: (baseUrl: string, uid: string, idToken: string) => {
+          const deps: DuelDeps = {
+            baseUrl,
+            config: {
+              apiKey: "emulator",
+              authDomain: "localhost",
+              projectId: "demo-gentryriggen",
+              appId: "emulator",
+            },
+            fetchImpl: (...args) => fetch(...args),
+            getSession: async () => ({ uid, idToken }),
+            getAppCheckHeaders: async () => ({}),
+          };
+          setDuelDeps(deps);
         },
         openPuzzles: () => openPuzzles(),
         startPuzzle: (id: string) => {
@@ -1286,7 +1449,9 @@ export default function Hardpoint() {
       handleWearTrophy,
       setDrills,
       startDrill,
+      startDuel,
       openDecks,
+      openDuels,
       openPuzzles,
       openRanked,
       openSetup,
@@ -1300,6 +1465,7 @@ export default function Hardpoint() {
   const renderScreen = () => {
     if (screen === "battle" && match) {
       const commander = matchCommander(match);
+      const pilot = duelFoe ? pilotOf(duelFoe) : null;
       const isDrill = match.mode === "drill";
       const drillIndex = match.drill ?? 0;
       const faction = match.battle.sides.player.faction ?? "brass";
@@ -1308,8 +1474,9 @@ export default function Hardpoint() {
           <Battle
             key={`${epoch}-${battleKey}`}
             initial={match.battle}
-            enemyName={commander.name}
-            commander={commander}
+            enemyName={pilot?.name ?? commander.name}
+            commander={pilot ? null : commander}
+            pilot={pilot}
             isChatterOn={save.settings.isChatterOn}
             forcedLine={forcedLine}
             isQuickEnemy={save.settings.isQuickEnemy}
@@ -1341,7 +1508,9 @@ export default function Hardpoint() {
                 ? "Continue"
                 : match.mode === "ranked"
                   ? "See your rank"
-                  : "Back to battles"
+                  : pilot
+                    ? "Back to duels"
+                    : "Back to battles"
             }
             onDone={handleBattleDone}
             onAgain={
@@ -1353,8 +1522,8 @@ export default function Hardpoint() {
             }
             isRematch={match.mode === "practice"}
             onState={handleBattleState}
-            hasTells={!isDrill}
-            rival={isDrill ? undefined : save.rivals[match.commander]}
+            hasTells={!isDrill && !pilot}
+            rival={isDrill || pilot ? undefined : save.rivals[match.commander]}
             onBlow={handleBlow}
             isPaused={
               isPauseOpen ||
@@ -1368,30 +1537,34 @@ export default function Hardpoint() {
             <CommanderEntrance
               key={`${match.commander}-${battleKey}`}
               commander={commander}
+              pilot={pilot}
               faction={faction}
               stage={walkerStage(save)}
               walkerName={walkerNameOf(save)}
               hull={match.battle.sides.player.walker}
               line={
-                isDrill
-                  ? drillTaunt(drillIndex, faction)
-                  : (storyLine(commander.id, {
-                      stage: walkerStage(save),
-                      trophy: save.trophy,
-                      fights:
-                        save.vs[commander.id].won + save.vs[commander.id].lost,
-                    }) ??
-                    rivalLine(
-                      commander.id,
-                      save.rivals[commander.id],
-                      match.battle.seed
-                    ) ??
-                    peerLine(
-                      commander.id,
-                      save.seasons.marks[faction],
-                      match.battle.seed
-                    ) ??
-                    introLine(commander, match.battle.seed))
+                pilot
+                  ? pilot.note
+                  : isDrill
+                    ? drillTaunt(drillIndex, faction)
+                    : (storyLine(commander.id, {
+                        stage: walkerStage(save),
+                        trophy: save.trophy,
+                        fights:
+                          save.vs[commander.id].won +
+                          save.vs[commander.id].lost,
+                      }) ??
+                      rivalLine(
+                        commander.id,
+                        save.rivals[commander.id],
+                        match.battle.seed
+                      ) ??
+                      peerLine(
+                        commander.id,
+                        save.seasons.marks[faction],
+                        match.battle.seed
+                      ) ??
+                      introLine(commander, match.battle.seed))
               }
               drillTitle={isDrill ? drillTitle(drillIndex) : undefined}
               onBack={handleEntranceBack}
@@ -1418,7 +1591,11 @@ export default function Hardpoint() {
             trees={save.trees}
             onOpenTree={(faction) => openTree(faction, "decks")}
             onBack={() =>
-              decksBack === "title" ? setScreen("title") : openPicker(decksBack)
+              decksBack === "title"
+                ? setScreen("title")
+                : decksBack === "duels"
+                  ? openDuels()
+                  : openPicker(decksBack)
             }
           />
         );
@@ -1487,6 +1664,34 @@ export default function Hardpoint() {
             daysLeft={daysLeft(save.seasons.current, hardpointNow())}
             unlocks={unlocks}
             onBack={() => setScreen("title")}
+          />
+        );
+      case "duels":
+        return (
+          <DuelScreen
+            duels={duels}
+            foe={duel.foe}
+            isLooking={duel.isLooking}
+            isOffline={duel.isOffline}
+            isRefused={duel.isRefused}
+            last={duel.last}
+            choices={deckChoices(
+              save.decks,
+              save.career,
+              fieldedClearances(save.career, save.trees),
+              ownedArsenals(save.trees)
+            )}
+            selectedDeck={save.selectedDeck}
+            onSelectDeck={handleSelectDeck}
+            onEditDecks={() => openDecks("duels")}
+            onFight={(foe) => startDuel(foe)}
+            onSomeoneElse={() => someoneElse(duelRank(save))}
+            onShare={setSharing}
+            onRename={newCallsign}
+            onBack={() => {
+              markNewsSeen();
+              setScreen("title");
+            }}
           />
         );
       case "tree": {
@@ -1613,6 +1818,13 @@ export default function Hardpoint() {
             isLoaded={isLoaded}
             foe={match ? commanderById(match.commander) : null}
             foeMode={match?.mode ?? null}
+            duel={
+              duelFoe && {
+                name: callsignOf(duelFoe.callsign),
+                rank: duelFoe.rank,
+                neon: NEON_VAR[duelFoe.faction],
+              }
+            }
             ranked={save.career.ladders[activeFaction(save)]}
             faction={activeFaction(save)}
             stage={save.career.first ? walkerStage(save) : null}
@@ -1627,6 +1839,12 @@ export default function Hardpoint() {
             onPractice={openSetup}
             onDecks={() => openDecks("title")}
             onPuzzles={openPuzzles}
+            onDuels={openDuels}
+            duelNews={
+              duels.news.held + duels.news.lost > 0
+                ? `Your deck: ${tallyLine(duels.news)}`
+                : null
+            }
             walkerName={walkerNameOf(save)}
             onHangar={() => setScreen("hangar")}
             onContinue={() => {
@@ -1733,7 +1951,11 @@ export default function Hardpoint() {
       {isConfirmingStartOver && !isLocked && isWritable && (
         <ConfirmDialog
           title="Start over?"
-          body="Your ranks, decks, Scrap and stats are wiped. This can't be undone."
+          body={
+            needsSync(duels)
+              ? "Your ranks, decks, Scrap and stats are wiped, and your shared deck is deleted. This can't be undone."
+              : "Your ranks, decks, Scrap and stats are wiped. This can't be undone."
+          }
           confirmLabel="Start over"
           cancelLabel="Keep playing"
           onConfirm={handleStartOver}

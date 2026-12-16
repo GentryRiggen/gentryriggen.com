@@ -130,6 +130,10 @@ import OverdriveMoment, { MOMENT_MS, MOMENT_SLAM_MS } from "./OverdriveMoment";
 import OverdriveTab from "./OverdriveTab";
 import OverdriveTile from "./OverdriveTile";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
+import type { Pilot } from "../duel/pilot";
+import PilotArena from "../duel/PilotArena";
+import PilotPoster from "../duel/PilotPoster";
+import RankBadge from "../ranked/RankBadge";
 import Arena from "./Arena";
 import { damageLevel } from "./walkerDamage";
 import PlayedOrder from "./PlayedOrder";
@@ -165,6 +169,11 @@ interface BattleProps {
   onPause?: () => void;
   /** Who you're fighting: their face, their lines, their last words. */
   commander?: Commander | null;
+  /**
+   * Another player's deck, flown by the computer (a duel, 0.48.0), in place
+   * of a commander: a callsign, a rank and a Walker, and no lines.
+   */
+  pilot?: Pilot | null;
   /** The Commander chatter setting (speech bubbles). */
   isChatterOn?: boolean;
   /** Test hooks: say a line for this trigger (`n` bumps to say another). */
@@ -633,6 +642,7 @@ export default function Battle({
   isPaused: isHeld = false,
   onPause,
   commander = null,
+  pilot = null,
   isChatterOn = true,
   forcedLine = null,
   colours = null,
@@ -1505,8 +1515,9 @@ export default function Battle({
       if (state.active !== "enemy" || state.winner) return;
       // The commander plays as sharply as they do; with no commander
       // (an old test path) the plain AI moves.
-      const move = commander
-        ? commanderMove(state, commander)
+      const brain = pilot ?? commander;
+      const move = brain
+        ? commanderMove(state, brain)
         : chooseAction(publicView(state, "enemy"));
       // Their face may slip first: the move waits a beat for it.
       const beat = tellBefore(
@@ -1530,14 +1541,16 @@ export default function Battle({
     isSettled,
     play,
     commander,
+    pilot,
     tellBefore,
   ]);
 
   /** Their Walker is down: it blows apart before the scene takes over. */
-  const isBlast = shown.winner === "player" && !!commander;
+  const hasFoe = commander !== null || pilot !== null;
+  const isBlast = shown.winner === "player" && hasFoe;
   const isBossBlast = isBlast && !!commander?.isBoss;
-  /** The loser's pilot gets out first; no scene without a commander. */
-  const hasFall = commander !== null && commander !== undefined && !isReduced;
+  /** The loser's pilot gets out first; no scene without an opponent. */
+  const hasFall = hasFoe && !isReduced;
   const [isFallDone, setIsFallDone] = useState(false);
   const handleFallDone = useCallback(() => setIsFallDone(true), []);
   useEffect(() => {
@@ -1688,22 +1701,23 @@ export default function Battle({
 
   const yours = `you-${lookOf("player") ?? "brass"}` as const;
   /** Whose Walker fell, for the scene of it. */
-  const fallen = commander && battle.winner === "player" ? commander.id : yours;
+  const foeId = pilot?.who ?? commander?.id;
+  const foeStage = pilot?.stage;
+  const fallen = foeId && battle.winner === "player" ? foeId : yours;
   /** Once either is in trouble, its last pictures are fetched. */
   const isClosing =
     hasFall &&
     [battle.sides.enemy, battle.sides.player].some(
       (s) => damageLevel(s.walker, s.walkerMax) >= 2
     );
-  const foeId = commander?.id;
   useEffect(() => {
     if (!isClosing || !foeId) return;
     for (const src of [
-      ...fallPictures(foeId),
+      ...fallPictures(foeId, foeStage),
       ...fallPictures(yours, ownStage),
     ])
       new window.Image().src = src;
-  }, [isClosing, foeId, yours, ownStage]);
+  }, [isClosing, foeId, foeStage, yours, ownStage]);
 
   /** Sets a side's neon for everything inside (yours is also the page's). */
   const neonOf = (side: Side): string => {
@@ -1895,10 +1909,12 @@ export default function Battle({
     );
     return (
       <SideFactionProvider value={lookOf(side)}>
-        <PaintProvider value={side === "player" ? ownPaint : null}>
+        <PaintProvider
+          value={side === "player" ? ownPaint : (pilot?.paint ?? null)}
+        >
           <div
             data-testid={`hp-half-${side}`}
-            className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${neonOf(side)} ${side === "player" ? ownColours : ""}`}
+            className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${neonOf(side)} ${side === "player" ? ownColours : (pilot?.look ?? "")}`}
           >
             {renderRow(side, rows[0])}
             {renderRow(side, rows[1])}
@@ -2046,6 +2062,20 @@ export default function Battle({
           tell={tell}
           isBig={isRoomy}
         />
+      )}
+      {pilot && (
+        <span
+          data-testid="hp-pilot-chip"
+          className={`flex shrink-0 items-center justify-center rounded-[4px] border border-[#262b33] bg-black/70 ${neonOf("enemy")} ${
+            isRoomy ? "h-[5.5rem] w-[4.5rem]" : "h-[4.25rem] w-[3.25rem]"
+          }`}
+        >
+          <RankBadge
+            rank={pilot.rank}
+            isLabelled
+            className={isRoomy ? "size-[4.25rem]" : "size-12"}
+          />
+        </span>
       )}
       <div className={`relative flex min-w-0 flex-1 ${neonOf("enemy")}`}>
         <WalkerBar
@@ -2335,6 +2365,15 @@ export default function Battle({
           (f) => f.kind === "hit"
         )}
       />
+      {pilot && (
+        <PilotArena
+          pilot={pilot}
+          damage={damageLevel(enemy.walker, enemy.walkerMax)}
+          isHit={fxFor(placeKey("enemy", "walker")).some(
+            (f) => f.kind === "hit"
+          )}
+        />
+      )}
       <div
         ref={frameRef}
         className={`relative flex h-full w-full ${
@@ -2489,7 +2528,7 @@ export default function Battle({
       {battle.winner && isFallDue && !showEnd && (
         <WalkerFall
           who={fallen}
-          stage={battle.winner === "enemy" ? ownStage : undefined}
+          stage={battle.winner === "enemy" ? ownStage : foeStage}
           neon={neonOf(battle.winner === "player" ? "enemy" : "player")}
           onDone={handleFallDone}
         />
@@ -2515,7 +2554,7 @@ export default function Battle({
           onAgain={isRematch ? onAgain : undefined}
         />
       )}
-      {battle.winner && showEnd && !isBlast && (
+      {battle.winner && showEnd && !(isBlast && commander) && (
         <EndOverlay
           winner={battle.winner}
           rounds={battle.round}
@@ -2524,6 +2563,11 @@ export default function Battle({
           onDone={() => onDone(battle)}
           commander={commander}
           gloat={commander ? victoryLine(commander.id, battle.seed) : null}
+          picture={
+            pilot && (
+              <PilotPoster pilot={pilot} isDown={battle.winner === "player"} />
+            )
+          }
           hits={biggestHits(hits)}
           bestChain={bestChain}
           onAgain={onAgain}

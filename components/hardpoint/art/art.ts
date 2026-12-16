@@ -27,6 +27,29 @@ let revision = 0;
 const listeners = new Set<() => void>();
 
 /**
+ * Whose Walker: a commander's, yours, or (0.48.0) another player's in a
+ * duel. Theirs are the same pictures as yours, but never the ones drawn
+ * for your Walker.
+ */
+export type WalkerWho = CommanderId | `you-${FactionId}` | `them-${FactionId}`;
+
+/** The duel opponent's Walker in its trophy, by address, while it is up. */
+let their: Map<string, string> = new Map();
+
+export function setTheirArt(
+  pictures: readonly (readonly [string, Blob])[]
+): void {
+  if (their.size === 0 && pictures.length === 0) return;
+  const old = their;
+  their = new Map(
+    pictures.map(([src, blob]) => [src, URL.createObjectURL(blob)])
+  );
+  revision += 1;
+  listeners.forEach((listener) => listener());
+  window.setTimeout(() => old.forEach((url) => URL.revokeObjectURL(url)), 5000);
+}
+
+/**
  * Shows `pictures` in place of the shipped ones, for the look `key`. With
  * null pictures it only makes sure another look's aren't showing, and says
  * whether this one's are still to come.
@@ -63,6 +86,11 @@ export function subscribeOwnArt(listener: () => void): () => void {
 export const ownArtRevision = () => revision;
 
 const shown = (src: string) => own.urls.get(src) ?? src;
+
+const isTheirs = (who: WalkerWho): who is `them-${FactionId}` =>
+  who.startsWith("them-");
+const fileOf = (who: WalkerWho) =>
+  isTheirs(who) ? who.replace("them-", "you-") : who;
 
 /** A paint from a faction's tree or its prestige row. */
 export type PaintId = ColourId | PrestigeId;
@@ -131,21 +159,20 @@ export function fieldArt(isWide: boolean, isLit: boolean): string {
 
 /** One Walker on black, dark or lit. Only yours has stages. */
 export function stageArt(
-  who: CommanderId | `you-${FactionId}`,
+  who: WalkerWho,
   isLit: boolean,
   stage: WalkerStageId = "armoured"
 ): string {
-  return shown(
-    `${ROOT}/stage-${who}${suffix(stage)}-${isLit ? "on" : "off"}.webp`
-  );
+  const src = `${ROOT}/stage-${fileOf(who)}${suffix(stage)}-${isLit ? "on" : "off"}.webp`;
+  return isTheirs(who) ? (their.get(src) ?? src) : shown(src);
 }
 
 /** A pilot's running, standing and leaping frames, in one strip. */
-export function pilotArt(who: CommanderId | `you-${FactionId}`): string {
-  return `${ROOT}/pilot-${who}.webp`;
+export function pilotArt(who: WalkerWho): string {
+  return `${ROOT}/pilot-${fileOf(who)}.webp`;
 }
 
 /** A pilot getting out (0.37.0): in the rocket seat, then under the chute. */
-export function ejectArt(who: CommanderId | `you-${FactionId}`): string {
-  return `${ROOT}/eject-${who}.webp`;
+export function ejectArt(who: WalkerWho): string {
+  return `${ROOT}/eject-${fileOf(who)}.webp`;
 }

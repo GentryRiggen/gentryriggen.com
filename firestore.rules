@@ -711,6 +711,165 @@ service cloud.firestore {
       }
     }
 
+    // ---- Hardpoint duels -----------------------------------------------
+    // hpDecks/{deckId}: a deck a player chose to share, so others can fight
+    // it with the computer playing it. Players are children: it holds only
+    // closed enums, card ids, small numbers and an index into the callsign
+    // list, and nothing says whose it is. The id is a hash of the owner's
+    // anonymous uid, so an account has one deck, owns it without its uid
+    // being readable, and can still clean up once the deck is gone.
+    // `pairs` are the cards there are two of and `singles` those there is
+    // one of: two distinct lists that don't overlap make "20 cards, at most
+    // 2 of each" an exact check without a loop. No time is stored, only the
+    // UTC day and how many times the deck was written that day, which is
+    // also the cap on writes. `spot` is the rank and a random number, which
+    // a query sorts by to find a few decks near a rank.
+    // hpDecks/{deckId}/results/{resultId}: how the deck did while its owner
+    // was away, one boolean a fight, read and deleted by the owner alone.
+    // Its id hashes the fighter, the deck and the day: one a day per pair,
+    // and it doesn't say who. Only someone who shares a deck can leave one.
+    // hpBans/{deckId}: an account the admin shut out.
+    // The lists mirror the game's catalogs; lib/hardpoint/duel/__tests__/
+    // rulesSync.test.ts fails when one drifts.
+
+    function hpHash(text) {
+      return hashing.sha256(text).toHexString().lower();
+    }
+
+    function hpDeckId() {
+      return hpHash('hardpoint:' + request.auth.uid);
+    }
+
+    // Accounts later: an anonymous account linked to an email keeps its uid
+    // (and so its deck), but signs in with another provider.
+    function hpSignedIn() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function hpOwns(deckId) {
+      return hpSignedIn() && deckId == hpDeckId();
+    }
+
+    function hpNotBanned() {
+      return !exists(/databases/$(database)/documents/hpBans/$(hpDeckId()));
+    }
+
+    // One write may evaluate 1,000 expressions, and every item of a list is
+    // one: so only the faction asked for is listed, and cheap checks go first.
+    function hpPool(faction) {
+      return faction == 'brass' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'artillery', 'bulwark', 'mortar', 'cathedral', 'breacher', 'loader', 'grudge', 'barrage', 'holdTheLine', 'rangingShot']
+        : faction == 'rattlers' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'scout', 'strider', 'lancer', 'wrecker', 'scavenger', 'chainGun', 'ripsaw', 'overcharge', 'allIn', 'getaway']
+        : faction == 'quiet' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'decoy', 'stalker', 'shade', 'wraith', 'sleeper', 'knife', 'emp', 'blackout', 'rigged', 'turncoat']
+        : faction == 'overwatch' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'spotter', 'dronebay', 'picket', 'hunterKiller', 'fireControl', 'railGun', 'scan', 'orbitalLance', 'tripwire', 'rerun']
+        : [];
+    }
+
+    function hpPaints(faction) {
+      return faction == 'brass' ? ['none', 'brass-paint-ivory', 'brass-paint-court', 'brass-prestige-marshal']
+        : faction == 'rattlers' ? ['none', 'rattlers-paint-lime', 'rattlers-paint-candy', 'rattlers-prestige-trophy']
+        : faction == 'quiet' ? ['none', 'quiet-paint-bone', 'quiet-paint-ember', 'quiet-prestige-moonless']
+        : faction == 'overwatch' ? ['none', 'overwatch-paint-night', 'overwatch-paint-redteam', 'overwatch-prestige-blackops']
+        : [];
+    }
+
+    function hpTrims(faction) {
+      return faction == 'brass' ? ['none', 'brass-trim-gilt', 'brass-trim-lacquer', 'brass-prestige-laurel']
+        : faction == 'rattlers' ? ['none', 'rattlers-trim-hazard', 'rattlers-trim-chrome', 'rattlers-prestige-flake']
+        : faction == 'quiet' ? ['none', 'quiet-trim-violet', 'quiet-trim-ghost', 'quiet-prestige-silver']
+        : faction == 'overwatch' ? ['none', 'overwatch-trim-amber', 'overwatch-trim-cleanroom', 'overwatch-prestige-commendation']
+        : [];
+    }
+
+    // How many cards of `tier` two lists of pairs and singles hold.
+    function hpCount(d, tier) {
+      return 2 * d.pairs.toSet().intersection(tier.toSet()).size()
+        + d.singles.toSet().intersection(tier.toSet()).size();
+    }
+
+    // The size and type checks come first, so nothing below runs on a huge
+    // or odd list. The caps are CLEARANCE_CAPS, C1 first.
+    function hpLegalCards(d) {
+      let pool = hpPool(d.faction);
+      return d.pairs is list && d.singles is list
+        && d.pairs.size() <= 10 && d.singles.size() <= 20
+        && 2 * d.pairs.size() + d.singles.size() == 20
+        && d.pairs.hasOnly(pool)
+        && d.singles.hasOnly(pool)
+        && d.pairs.toSet().size() == d.pairs.size()
+        && d.singles.toSet().size() == d.singles.size()
+        && !d.pairs.hasAny(d.singles)
+        && hpCount(d, ['brawler', 'lancer', 'dronebay', 'artillery', 'shade', 'wrecker', 'wraith', 'hunterKiller', 'chainGun', 'ripsaw', 'breacher', 'grudge', 'fireControl', 'railGun'])
+          <= [6, 7, 8, 8, 9, 10, 10, 11, 12, 12][d.clearance - 1]
+        && hpCount(d, ['cathedral', 'allIn', 'blackout', 'orbitalLance'])
+          <= [0, 0, 0, 1, 1, 1, 2, 2, 2, 3][d.clearance - 1];
+    }
+
+    // A Walker is rebuilt by the best rank, so it may be ahead of the rank
+    // but never behind it.
+    function hpLegalStage(d) {
+      return d.stage in (d.rank >= 9 ? ['warlord']
+        : d.rank >= 5 ? ['armed', 'warlord']
+        : d.rank >= 2 ? ['armoured', 'armed', 'warlord']
+        : ['standing', 'armoured', 'armed', 'warlord']);
+    }
+
+    function validHpDeck() {
+      let d = request.resource.data;
+      // 13 keys out of these 13: all of them, and nothing else.
+      return d.size() == 13
+        && d.keys().hasOnly(['faction', 'pairs', 'singles', 'clearance', 'rank', 'spot', 'stage', 'paint', 'trim', 'trophy', 'callsign', 'day', 'edits'])
+        && d.faction in ['brass', 'rattlers', 'quiet', 'overwatch']
+        && d.rank is int && d.rank >= 0 && d.rank <= 9
+        && d.clearance is int && d.clearance >= 1 && d.clearance <= 10
+        && d.clearance <= d.rank + 3
+        && d.spot is int && d.spot >= d.rank * 1000000 && d.spot < (d.rank + 1) * 1000000
+        && hpLegalStage(d)
+        && d.paint in hpPaints(d.faction)
+        && d.trim in hpTrims(d.faction)
+        && d.trophy in ['none', 'brix', 'okoro', 'rook', 'harrow', 'varga', 'kessra', 'vane', 'rattle', 'wren', 'pell']
+        && d.callsign is int && d.callsign >= 0 && d.callsign < 120
+        && d.day == dayString(request.time)
+        && d.edits is int
+        && hpLegalCards(d);
+    }
+
+    match /hpDecks/{deckId} {
+      allow get: if true;
+      allow list: if isAdmin()
+        || (request.query.limit <= 10 && request.query.offset == 0);
+      allow create: if hpOwns(deckId)
+        && request.resource.data.edits == 1
+        && validHpDeck()
+        && hpNotBanned();
+      allow update: if hpOwns(deckId)
+        && request.resource.data.edits
+          == (resource.data.day == request.resource.data.day ? resource.data.edits + 1 : 1)
+        && request.resource.data.edits <= 40
+        && validHpDeck()
+        && hpNotBanned();
+      allow delete: if hpOwns(deckId) || isAdmin();
+
+      match /results/{resultId} {
+        allow create: if hpSignedIn()
+          && request.resource.data.keys().hasOnly(['held'])
+          && request.resource.data.keys().hasAll(['held'])
+          && request.resource.data.held is bool
+          && deckId != hpDeckId()
+          && resultId == hpHash(request.auth.uid + ':' + deckId + ':' + dayString(request.time))
+          && exists(/databases/$(database)/documents/hpDecks/$(deckId))
+          && exists(/databases/$(database)/documents/hpDecks/$(hpDeckId()))
+          && hpNotBanned();
+        allow get, delete: if hpOwns(deckId) || isAdmin();
+        allow list: if hpOwns(deckId) && request.query.limit <= 100;
+        allow update: if false;
+      }
+    }
+
+    match /hpBans/{deckId} {
+      allow read, write: if isAdmin();
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

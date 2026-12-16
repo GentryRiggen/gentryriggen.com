@@ -9,6 +9,10 @@ jest.mock("../SeasonBoardAdmin", () => ({
   __esModule: true,
   default: () => <div data-testid="season-board-admin" />,
 }));
+jest.mock("../DuelDeckAdmin", () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock("../VisitorMap", () => ({
   __esModule: true,
   default: () => <div data-testid="map" />,

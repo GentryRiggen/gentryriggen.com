@@ -38,6 +38,8 @@ interface TitleScreenProps {
   foe: Commander | null;
   /** Whether that battle is ranked or practice. */
   foeMode: MatchMode | null;
+  /** The battle in progress is a duel (0.48.0): who built the deck. */
+  duel?: { name: string; rank: number; neon: string } | null;
   /** The ladder of the faction you play now. */
   ranked: RankedState;
   faction: FactionId;
@@ -64,6 +66,10 @@ interface TitleScreenProps {
   onPractice: () => void;
   onDecks: () => void;
   onPuzzles: () => void;
+  /** Other players' decks (0.48.0). */
+  onDuels: () => void;
+  /** How your shared deck did since you last looked, if it fought. */
+  duelNews?: string | null;
   /** Your Walker, up close (0.42.0): tap it, or the Hangar button. */
   onHangar: () => void;
   walkerName?: string;
@@ -124,11 +130,14 @@ export function noticeLine(notice: SaveNotice, career?: Career): string {
   }
 }
 
-/** The quiet buttons under Play: they share one row. */
-const ENTRY = `${GHOST_BUTTON} ${DISPLAY} min-h-12 flex-1 bg-black/60 px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`;
+/**
+ * The quiet buttons under Play: they share one row. A phone on its side is
+ * short of height, so there everything in the menu is as low as a tap allows.
+ */
+const ENTRY = `${GHOST_BUTTON} ${DISPLAY} min-h-12 flex-1 bg-black/60 px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl [@media(max-height:480px)]:min-h-11`;
 
 /** Play, or Continue battle: the one neon slab on the screen. */
-const SLAB = `${AMBER_BUTTON} ${DISPLAY} flex min-h-16 w-full items-center justify-center text-[2rem] leading-none font-semibold group-active:opacity-80 md:min-h-20 md:text-4xl`;
+const SLAB = `${AMBER_BUTTON} ${DISPLAY} flex min-h-16 w-full items-center justify-center text-[2rem] leading-none font-semibold group-active:opacity-80 md:min-h-20 md:text-4xl [@media(max-height:480px)]:min-h-14`;
 
 /** The button that holds the slab and the line of standing over it. */
 const HOLDER =
@@ -143,6 +152,7 @@ export default function TitleScreen({
   isLoaded,
   foe,
   foeMode,
+  duel = null,
   ranked,
   faction,
   stage = "armoured",
@@ -157,6 +167,8 @@ export default function TitleScreen({
   onPractice,
   onDecks,
   onPuzzles,
+  onDuels,
+  duelNews = null,
   onHangar,
   walkerName = YOUR_WALKER,
   onContinue,
@@ -195,7 +207,7 @@ export default function TitleScreen({
       </div>
       <main
         data-testid="hp-title"
-        className={`relative flex h-full flex-col items-center overflow-y-auto landscape:items-start landscape:gap-6 ${
+        className={`relative flex h-full flex-col items-center overflow-y-auto landscape:items-start landscape:gap-6 landscape:[@media(max-height:480px)]:gap-3 ${
           // The field has its pilot where the menu would be.
           stage ? "landscape:justify-center" : "landscape:justify-between"
         } ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
@@ -232,7 +244,7 @@ export default function TitleScreen({
           </button>
         )}
         <div
-          className={`flex w-full max-w-md shrink-0 flex-col gap-3 pt-4 pb-2 transition-opacity duration-300 landscape:mt-0 landscape:pt-0 ${
+          className={`flex w-full max-w-md shrink-0 flex-col gap-3 [@media(max-height:480px)]:gap-2 pt-4 pb-2 transition-opacity duration-300 landscape:mt-0 landscape:pt-0 ${
             stage
               ? "landscape:w-[min(26rem,40vw)] landscape:lg:pl-6"
               : "landscape:self-center"
@@ -248,7 +260,7 @@ export default function TitleScreen({
             >
               <RankBadge
                 rank={ranked.rank}
-                className="size-16 shrink-0 md:size-20"
+                className="size-16 shrink-0 md:size-20 [@media(max-height:480px)]:size-14"
               />
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="flex items-center gap-2">
@@ -276,16 +288,25 @@ export default function TitleScreen({
               className={HOLDER}
             >
               <span className="flex items-center gap-3">
-                <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
-                  <Portrait id={foe.id} className={PORTRAIT_FILL} />
-                </span>
+                {duel ? (
+                  <RankBadge
+                    rank={duel.rank}
+                    className={`size-16 shrink-0 ${duel.neon}`}
+                  />
+                ) : (
+                  <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
+                    <Portrait id={foe.id} className={PORTRAIT_FILL} />
+                  </span>
+                )}
                 <span className={`${HEADING} text-2xl`}>
-                  {foeMode === "ranked"
-                    ? "Ranked"
-                    : foeMode === "drill"
-                      ? "Training"
-                      : "Practice"}{" "}
-                  vs {foe.name}
+                  {duel
+                    ? "Duel"
+                    : foeMode === "ranked"
+                      ? "Ranked"
+                      : foeMode === "drill"
+                        ? "Training"
+                        : "Practice"}{" "}
+                  vs {duel?.name ?? foe.name}
                 </span>
               </span>
               <span className={SLAB}>Continue battle</span>
@@ -356,6 +377,24 @@ export default function TitleScreen({
                 </button>
               )}
             </div>
+          )}
+          {has("decks") && !foe && (
+            <button
+              type="button"
+              data-testid="hp-duels-open"
+              onClick={onDuels}
+              className={`${ENTRY} flex flex-none items-center justify-center gap-3 md:flex-none`}
+            >
+              Duels
+              {duelNews && (
+                <span
+                  data-testid="hp-title-duel-news"
+                  className={`font-[family-name:var(--font-hp-body)] text-sm font-normal ${MUTED}`}
+                >
+                  {duelNews}
+                </span>
+              )}
+            </button>
           )}
           {isLoaded && notice && (
             <div className="flex items-start gap-1 rounded-[4px] border border-[#262b33] bg-black/85 py-2 pl-3">

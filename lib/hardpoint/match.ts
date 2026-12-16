@@ -145,7 +145,7 @@ export function matchCommander(match: Match): Commander {
  */
 export function commanderMove(
   battle: BattleState,
-  commander: Commander
+  commander: Pick<Commander, "noise" | "isSharp">
 ): Action {
   const side = battle.active;
   const me = battle.sides[side];
