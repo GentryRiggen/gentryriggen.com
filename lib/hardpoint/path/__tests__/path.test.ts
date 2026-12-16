@@ -56,7 +56,7 @@ describe("the path in training", () => {
       ["star", undefined],
       ["drill", 2],
     ]);
-    expect(path.nodes).toHaveLength(13);
+    expect(path.nodes).toHaveLength(14);
     expect(path.at).toBe(0);
     expect(path.nodes.slice(1).every((n) => n.state === "ahead")).toBe(true);
     // The Rush is Brix's: their portrait guards the way to its rematch.
@@ -73,7 +73,7 @@ describe("the path in training", () => {
     });
     expect(marker(path)).toMatchObject({
       id: "drill-1-twist",
-      label: "The Wall, last fight",
+      label: "The Wall, new plan",
       state: "current",
     });
     expect(path.nodes.slice(0, 5).every((n) => n.state === "done")).toBe(true);
@@ -83,7 +83,7 @@ describe("the path in training", () => {
 
   it("at Graduation the nemesis's lieutenant stands on the marker's node", () => {
     const path = pathOf(brass(4));
-    expect(path.at).toBe(12);
+    expect(path.at).toBe(13);
     expect(marker(path).kind).toBe("graduation");
     // Brass's nemesis is Overwatch: Harrow.
     expect(marker(path).commander).toBe("harrow");

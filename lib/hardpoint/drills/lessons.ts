@@ -47,7 +47,7 @@ export interface LessonDef {
   name: string;
   commander: CommanderId;
   /** What they say on each fight's title card: gloating, never a hint. */
-  taunts: Readonly<Record<LessonStage, string>>;
+  taunts: Readonly<Record<Exclude<LessonStage, "switch">, string>>;
   salvage: Readonly<Record<FactionId, LessonSalvage>>;
   fights: Readonly<
     Record<FactionId, { problem: FightSetup; twist: FightSetup }>
@@ -858,6 +858,28 @@ export const LESSONS: readonly LessonDef[] = [
     },
   },
 ];
+
+/**
+ * Switched sides (0.50.0): after Ghosts you fly Okoro's own deck, with his
+ * faction's trait, and he has to make do with plain mechs and a few Flares. The same fight
+ * whoever you train as: it is about how it feels from over there.
+ */
+export const SWITCHED: FightSetup & {
+  faction: FactionId;
+  /** The deck you walked off with. */
+  yours: readonly CardId[];
+  taunt: string;
+} = {
+  faction: "quiet",
+  yours: deckOf({ decoy: 3, knife: 2, militia: 2, shade: 2, stalker: 4 }),
+  taunt: "Is that my deck? Give it back. I need it to be me.",
+  yourHull: 12,
+  theirHull: 8,
+  noise: 0.5,
+  hasTrait: false,
+  deck: deckOf({ brawler: 3, flare: 3, lancer: 3, militia: 3, scout: 2 }),
+  board: [{ slot: 1, unit: "brawler" }],
+};
 
 /**
  * Graduation by whom you face: your nemesis's lieutenant, mixing two of the

@@ -78,6 +78,16 @@ describe.each(CASES)("$name as $faction", ({ faction, index }) => {
   });
 });
 
+it("switching sides is a treat: good to be a ghost, still a fight", () => {
+  const play = (kind: BotKind) =>
+    playDrills(LESSONS.length - 1, "brass", kind, { stage: "switch" }, GAMES);
+  const sensible = play("sensible");
+  expect(sensible.wins).toBeGreaterThanOrEqual(0.75);
+  expect(sensible.rounds).toBeLessThanOrEqual(12);
+  expect(play("careless").wins).toBeLessThanOrEqual(0.6);
+  expect(play("passive").wins).toBe(0);
+});
+
 describe.each(FACTION_IDS)("a whole training as %s", (faction) => {
   /** Plays training to its end, picking cards by `pick`. */
   function train(
@@ -117,7 +127,7 @@ describe.each(FACTION_IDS)("a whole training as %s", (faction) => {
     const mean = (of: (run: (typeof runs)[number]) => number) =>
       runs.reduce((sum, run) => sum + of(run), 0) / runs.length;
     expect(runs.every((run) => run.isDone)).toBe(true);
-    // Three fights a lesson and Graduation is 13: a few more on a bad day.
+    // Three fights a lesson, switching sides and Graduation is 14: a few more on a bad day.
     expect(mean((run) => run.fights)).toBeLessThanOrEqual(20);
     expect(mean((run) => run.rounds)).toBeLessThanOrEqual(150);
 
@@ -130,7 +140,7 @@ describe.each(FACTION_IDS)("a whole training as %s", (faction) => {
           (cards, had) => cards.find((id) => !had.includes(id)) ?? cards[0]
         );
         expect(run.isDone).toBe(true);
-        expect(run.fights).toBeLessThanOrEqual(75);
+        expect(run.fights).toBeLessThanOrEqual(80);
         // And no one fight goes on and on.
         expect(run.longest).toBeLessThanOrEqual(10);
       }

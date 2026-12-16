@@ -20,7 +20,7 @@ import {
 } from "../drills";
 import { GRADUATION_SCRAP, finishDrill } from "../finish";
 import { DRILL_LINES, drillLine } from "../leaderLines";
-import { LESSONS, PLAIN_DECK } from "../lessons";
+import { LESSONS, PLAIN_DECK, SWITCHED } from "../lessons";
 import {
   type DrillProgress,
   NO_DRILLS,
@@ -56,7 +56,7 @@ describe("the lessons", () => {
     expect(DRILL_IDS[DRILL_COUNT - 1]).toBe("graduation");
     expect(drillTitle(1)).toBe("Lesson 2: The Wall");
     expect(fightTitle(1, "problem")).toBe("Lesson 2: The Wall");
-    expect(fightTitle(1, "twist")).toBe("The Wall: last fight");
+    expect(fightTitle(1, "twist")).toBe("The Wall: new plan");
     expect(drillTitle(4)).toBe("Graduation");
     expect(fightTitle(4)).toBe("Graduation");
   });
@@ -158,8 +158,10 @@ describe("the lessons", () => {
   it("taunts and leader lines are short, and never say what to do", () => {
     const telling =
       /\b(attack|flare|scan|lane \d|guard|bombard|should|try|use|play)\b/i;
+    expect(SWITCHED.taunt).not.toMatch(telling);
+    expect(SWITCHED.taunt.length).toBeLessThanOrEqual(60);
     for (const { taunts } of LESSONS) {
-      expect(new Set(Object.values(taunts)).size).toBe(STAGES.length);
+      expect(new Set(Object.values(taunts)).size).toBe(STAGES.length - 1);
       for (const taunt of Object.values(taunts)) {
         expect(taunt.length).toBeLessThanOrEqual(60);
         expect(taunt).not.toMatch(telling);
@@ -272,6 +274,38 @@ describe("a fight that keeps beating you", () => {
     // And it survives a reload.
     const saved = parseMatch(JSON.parse(JSON.stringify(match)));
     expect(saved?.battle).toEqual(match.battle);
+  });
+});
+
+describe("switching sides", () => {
+  const last = LESSONS.length - 1;
+
+  it("comes after the last lesson's twist, and only there", () => {
+    const won = afterFight(
+      { ...NO_DRILLS, cleared: last, stage: "twist", losses: 2 },
+      last,
+      "twist",
+      true
+    );
+    expect(won).toMatchObject({ cleared: last, stage: "switch", losses: 0 });
+    expect(afterFight(won, last, "switch", false)).toMatchObject({
+      stage: "switch",
+      losses: 1,
+    });
+    expect(afterFight(won, last, "switch", true)).toMatchObject({
+      cleared: LESSONS.length,
+      stage: "problem",
+    });
+    expect(
+      afterFight({ ...NO_DRILLS, stage: "twist" }, 0, "twist", true)
+    ).toMatchObject({ cleared: 1, stage: "problem" });
+  });
+
+  it("puts you in the ghosts' seat, whoever you train as", () => {
+    const { battle, decks } = drillMatch(1, last, "brass", { stage: "switch" });
+    expect(battle.sides.player.faction).toBe("quiet");
+    expect(battle.sides.enemy.faction).toBeNull();
+    expect([...decks.player].sort()).toEqual([...SWITCHED.yours].sort());
   });
 });
 

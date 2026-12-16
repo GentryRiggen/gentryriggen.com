@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.50.0",
+    date: "2026-12-16",
+    title: "Switch sides",
+    highlights: [
+      "Training has one more fight, right before Graduation. Beat Captain Okoro's ghosts and you walk off with his deck",
+      "Then you fly it against him: his Stalkers, his Decoys, his trick for vanishing. He gets plain mechs, a few Flares and a bad mood",
+      "If you were already on Graduation, nothing changes for you",
+    ],
+  },
+  {
     version: "0.49.0",
     date: "2026-12-16",
     title: "Training by salvage",
