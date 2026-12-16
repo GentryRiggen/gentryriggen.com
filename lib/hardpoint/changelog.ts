@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.52.0",
+    date: "2026-12-16",
+    title: "A fair fight",
+    highlights: [
+      "Training says it's training. The first screen, the matchup, the battle and the pause menu all tell you, and the title shows which lesson you're on",
+      "Training fights start even now. Nobody has mechs standing before the first turn, and the enemy gets the same cards and the same power each turn as you do. Before, they could fill their whole board by round two",
+      "Every lesson was set up again from scratch. The enemy beats you with what their cards do, not with more of them",
+      "Your training deck has an extra cheap mech, and your first hand always has enough to spend all your power on",
+      "The start of the game changed, so if you've already played you can start fresh once, or keep going as you are",
+    ],
+  },
+  {
     version: "0.51.2",
     date: "2026-12-16",
     title: "Icon, found",

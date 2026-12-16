@@ -1,11 +1,12 @@
 /**
- * Does training teach? (0.49.0, sims lane.) Every lesson, for every faction
- * you may train as, played by bots:
+ * Does training teach, and is it fair? (Sims lane; even since 0.52.0.)
+ * Every lesson, for every faction you may train as, played by bots:
  *
- * - a careless player loses the first fight and the rematch at least 60% of
- *   the time, even with the answer bolted on;
- * - a sensible one wins the rematch at least 65% of the time with it, and
- *   at least 25 points less with the wrong card;
+ * - their board fills at about the pace yours does: never a crowd before
+ *   you have put down two;
+ * - the first fight is hard and can be won;
+ * - a sensible player wins the rematch at least 60% of the time with the
+ *   answer, more than with any other card and well over the worst one;
  * - a whole run is short, and even the careless one gets through in the
  *   end, since each loss in a row shifts the odds (EASING).
  *
@@ -25,7 +26,12 @@ import {
   salvagedIn,
   withSalvage,
 } from "../progress";
-import { type BotKind, playDrills, playMatch } from "../testing/harness";
+import {
+  type BotKind,
+  type TrainingResult,
+  playDrills,
+  playMatch,
+} from "../testing/harness";
 
 const GAMES = 400;
 const CASES = FACTION_IDS.flatMap((faction) =>
@@ -34,6 +40,17 @@ const CASES = FACTION_IDS.flatMap((faction) =>
 
 const answersBefore = (faction: FactionId, index: number): CardId[][] =>
   LESSONS.slice(0, index).map((l) => [l.salvage[faction].answer]);
+
+/** Their board against yours, at the end of each of the first rounds. */
+const MAX_THEIRS = [2, 3.3, 4.1, 4.8];
+const MAX_LEAD = [1, 1.8, 2.3, 2.6];
+
+function isFair({ standing }: TrainingResult) {
+  standing.forEach(({ yours, theirs }, i) => {
+    expect(theirs).toBeLessThanOrEqual(MAX_THEIRS[i]);
+    expect(theirs - yours).toBeLessThanOrEqual(MAX_LEAD[i]);
+  });
+}
 
 describe.each(CASES)("$name as $faction", ({ faction, index }) => {
   const before = answersBefore(faction, index);
@@ -47,34 +64,33 @@ describe.each(CASES)("$name as $faction", ({ faction, index }) => {
       GAMES
     );
 
-  it("beats the careless, and the answer turns it around", () => {
+  it("is a hard fight, and the answer turns it around", () => {
     const first = { salvage: before };
-    const careless = playDrills(index, faction, "careless", first, GAMES);
-    expect(careless.wins).toBeLessThanOrEqual(0.4);
-    expect(rematch(answer, "careless").wins).toBeLessThanOrEqual(0.4);
+    const plain = playDrills(index, faction, "sensible", first, GAMES);
+    expect(plain.wins).toBeGreaterThanOrEqual(0.35);
+    expect(plain.wins).toBeLessThanOrEqual(0.75);
+    isFair(plain);
 
     const right = rematch(answer, "sensible");
-    expect(right.wins).toBeGreaterThanOrEqual(0.65);
-    expect(right.rounds).toBeLessThanOrEqual(12);
+    expect(right.wins).toBeGreaterThanOrEqual(0.6);
+    expect(right.rounds).toBeLessThanOrEqual(13);
     const others = wreckage(faction, before, index).filter(
       (id) => id !== answer
     );
     const wins = others.map((id) => rematch(id, "sensible").wins);
-    expect(Math.min(...wins)).toBeLessThanOrEqual(right.wins - 0.25);
+    expect(Math.min(...wins)).toBeLessThanOrEqual(right.wins - 0.2);
     // And nothing beside it does better.
     expect(Math.max(...wins)).toBeLessThan(right.wins);
   });
 
-  it("its last fight can be won, and not by being careless", () => {
+  it("its last fight can be won", () => {
     const fight = {
       stage: "twist" as const,
       salvage: [...before, [answer]],
     };
     const sensible = playDrills(index, faction, "sensible", fight, GAMES);
-    expect(sensible.wins).toBeGreaterThanOrEqual(0.5);
-    expect(
-      playDrills(index, faction, "careless", fight, GAMES).wins
-    ).toBeLessThanOrEqual(0.45);
+    expect(sensible.wins).toBeGreaterThanOrEqual(0.55);
+    isFair(sensible);
   });
 });
 
@@ -84,7 +100,8 @@ it("switching sides is a treat: good to be a ghost, still a fight", () => {
   const sensible = play("sensible");
   expect(sensible.wins).toBeGreaterThanOrEqual(0.75);
   expect(sensible.rounds).toBeLessThanOrEqual(12);
-  expect(play("careless").wins).toBeLessThanOrEqual(0.6);
+  expect(play("careless").wins).toBeLessThanOrEqual(0.65);
+  isFair(sensible);
   expect(play("passive").wins).toBe(0);
 });
 

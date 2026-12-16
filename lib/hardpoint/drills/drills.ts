@@ -10,7 +10,7 @@
  * The fights themselves are data (./lessons.ts); `drillMatch` builds one.
  */
 
-import { cardDef } from "../battle/cards";
+import { RULES, cardDef } from "../battle/cards";
 import { newBattle } from "../battle/engine";
 import { mixSeed, mulberry32, shuffle } from "../battle/rng";
 import type { CardId, FactionId } from "../battle/types";
@@ -57,7 +57,7 @@ export const EASING = {
   fullDeckLosses: 2,
   /** ...this many fewer each time... */
   cardsPerLoss: 3,
-  /** ...down to this many in their deck, and nothing waiting on the board. */
+  /** ...down to this many in their deck. */
   minCards: 2,
 } as const;
 
@@ -171,39 +171,37 @@ export function easedHulls(
 }
 
 /**
- * What they bring to `fight` after `losses` in a row at it. A crowd in every
- * lane beats a simple player however little hull stands behind it, so in
- * the end there is less of a crowd: the card they have most of goes first
- * (the fight stays the same kind of fight), then what was on the board.
+ * The deck they bring to `fight` after `losses` in a row at it. A crowd in
+ * every lane beats a simple player however little hull stands behind it, so
+ * in the end there is less of a crowd: the card they have most of goes
+ * first (the fight stays the same kind of fight).
  */
-export function easedForce(
-  fight: Pick<FightSetup, "deck" | "board">,
+export function easedDeck(
+  { deck: whole }: Pick<FightSetup, "deck">,
   losses: number
-): Pick<FightSetup, "deck" | "board"> {
+): CardId[] {
   const { fullDeckLosses, cardsPerLoss, minCards } = EASING;
   let gone = Math.max(0, losses - fullDeckLosses) * cardsPerLoss;
-  const deck = [...fight.deck];
+  const deck = [...whole];
   const copies = (id: CardId) => deck.filter((c) => c === id).length;
   for (; gone > 0 && deck.length > minCards; gone -= 1) {
     const most = deck.reduce((a, b) => (copies(b) > copies(a) ? b : a));
     deck.splice(deck.lastIndexOf(most), 1);
   }
-  return {
-    deck,
-    board: fight.board.slice(0, Math.max(0, fight.board.length - gone)),
-  };
+  return deck;
 }
 
-/** A mech you can put down on your first turn. */
-function opensOn(id: CardId): boolean {
+/** A mech you can put down with `power` to spend. */
+function opensOn(id: CardId, power: number): boolean {
   const def = cardDef(id);
-  return def.kind === "mech" && def.cost <= 2;
+  return def.kind === "mech" && def.cost <= power;
 }
 
 /**
  * Your training deck, shuffled for `seed`, top first: the card you just
  * bolted on is in your first hand and its twin comes with your next one,
- * so a rematch is always about it. There is always a mech to open with.
+ * so a rematch is always about it. The hand always holds mechs to spend
+ * your whole first turn's power on, if the deck does.
  */
 export function dealt(
   deck: readonly CardId[],
@@ -219,7 +217,15 @@ export function dealt(
   const isBolted = (id: CardId) => id === bolted;
   const first = take(isBolted);
   const second = take(isBolted);
-  const hand = [...first, ...(first.some(opensOn) ? [] : take(opensOn))];
+  const hand = [...first];
+  let toSpend: number = RULES.startPower;
+  for (let i = 0; i < RULES.startPower && toSpend > 0; i += 1) {
+    const ready = hand.slice(i).find((id) => opensOn(id, toSpend));
+    const opener = ready ?? take((id) => opensOn(id, toSpend))[0];
+    if (!opener) break;
+    if (!ready) hand.push(opener);
+    toSpend -= cardDef(opener).cost;
+  }
   hand.push(...rest.splice(0, 4 - hand.length));
   const next = [...second, ...rest.splice(0, 4 - second.length)];
   return [...hand, ...shuffle(next, random), ...rest];
@@ -245,7 +251,9 @@ export interface DrillFight {
 /**
  * Lesson `index` for a player of `faction`, as a match. Graduation
  * (the last) plays your whole starter against your nemesis's lieutenant,
- * mixing two of the habits you have met. No Overdrive in training.
+ * mixing two of the habits you have met. No Overdrive in training, and
+ * both sides start even (0.52.0): an empty board, the same cards and the
+ * same power each turn.
  */
 export function drillMatch(
   seed: number,
@@ -270,10 +278,9 @@ export function drillMatch(
   const picks =
     lesson && stage !== "problem" && !isSwitched ? (salvage[at] ?? []) : [];
   const hulls = easedHulls(fight, losses);
-  const force = easedForce(fight, losses);
   const decks = {
     player: dealt(mine, picks[picks.length - 1] ?? null, seed),
-    enemy: [...force.deck],
+    enemy: easedDeck(fight, losses),
   };
   return {
     commander,
@@ -291,8 +298,8 @@ export function drillMatch(
       },
       walkerHull: { player: hulls.yours, enemy: hulls.theirs },
       ordered: { player: true },
-      boards: { enemy: force.board },
       noOverdrive: true,
+      evenStart: true,
     }),
   };
 }
@@ -316,7 +323,7 @@ export function wornFight(
     : GRADUATION[nemesisOf(faction)];
   const hulls = easedHulls(fight, progress.losses);
   if (hulls.yours === fight.yourHull) return null;
-  const { deck } = easedForce(fight, progress.losses);
+  const deck = easedDeck(fight, progress.losses);
   return {
     ...hulls,
     cards: deck.length < fight.deck.length ? deck.length : null,

@@ -1644,6 +1644,7 @@ export default function Hardpoint() {
               !pilot && turnToRetry(match) ? handleRetryTurn : undefined
             }
             isExplained={isDrill}
+            isTraining={isDrill}
             onState={handleBattleState}
             hasTells={!isDrill && !pilot}
             rival={isDrill || pilot ? undefined : save.rivals[match.commander]}
@@ -1985,6 +1986,8 @@ export default function Hardpoint() {
             unlocks={unlocks}
             onDismissNotice={dismissNotice}
             onPlay={handlePlay}
+            drills={save.drills}
+            onTraining={() => setScreen("drills")}
             onRank={openRanked}
             onUpgrades={() => openTree(activeFaction(save), "title")}
             onPractice={openSetup}
@@ -2123,6 +2126,11 @@ export default function Hardpoint() {
       )}
       {isPauseShown && (
         <PauseMenu
+          training={
+            match.mode === "drill"
+              ? fightTitle(match.drill ?? 0, match.stage)
+              : undefined
+          }
           onResume={handleResume}
           onMainMenu={() => {
             setIsPauseOpen(false);

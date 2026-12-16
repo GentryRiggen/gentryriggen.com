@@ -1,4 +1,5 @@
-import { isInPool } from "../../battle/cards";
+import { cardDef, isInPool } from "../../battle/cards";
+import { apply } from "../../battle/engine";
 import { FACTION_IDS } from "../../battle/factions";
 import type { CardId, FactionId } from "../../battle/types";
 import { STARTER_BY_FACTION } from "../../deck/presets";
@@ -10,7 +11,7 @@ import {
   LESSON_COUNT,
   drillMatch,
   drillTitle,
-  easedForce,
+  easedDeck,
   easedHulls,
   fightTitle,
   nextDrillMatch,
@@ -29,6 +30,7 @@ import {
   isGraduated,
   isTrainingOver,
   nextDrill,
+  stagesOf,
   withSalvage,
 } from "../progress";
 import { playDrills } from "../testing/harness";
@@ -142,6 +144,41 @@ describe("the lessons", () => {
     );
   });
 
+  it("both sides start even: no mechs standing, the same cards and power", () => {
+    for (const f of FACTION_IDS) {
+      for (let index = 0; index < DRILL_COUNT; index += 1) {
+        const stages = index < LESSON_COUNT ? stagesOf(index) : [undefined];
+        for (const stage of stages) {
+          const { battle } = drillMatch(3, index, f, { stage });
+          const { player, enemy } = battle.sides;
+          expect([...player.board, ...enemy.board].some(Boolean)).toBe(false);
+          expect(enemy.hand).toHaveLength(player.hand.length);
+          const theirs = apply(battle, { type: "end" }).state.sides.enemy;
+          expect(theirs.maxPower).toBe(player.maxPower);
+          // It lasts through a reload, when you close the game on turn one.
+          const saved = parseMatch(
+            JSON.parse(JSON.stringify(drillMatch(3, index, f, { stage })))
+          );
+          expect(saved?.battle).toEqual(battle);
+        }
+      }
+    }
+  });
+
+  it("your first hand spends all of your first turn's power on mechs", () => {
+    for (const f of FACTION_IDS) {
+      for (let seed = 1; seed <= 30; seed += 1) {
+        const { hand } = drillMatch(seed, 0, f).battle.sides.player;
+        const costs = hand
+          .map((c) => cardDef(c.unit))
+          .filter((def) => def.kind === "mech")
+          .map((def) => def.cost);
+        const ones = costs.filter((cost) => cost === 1).length;
+        expect(costs.includes(2) || ones >= 2).toBe(true);
+      }
+    }
+  });
+
   it("doing nothing never wins", () => {
     for (const f of FACTION_IDS) {
       for (const index of LESSON_INDEXES) {
@@ -253,17 +290,11 @@ describe("going through a lesson", () => {
 });
 
 describe("a fight that keeps beating you", () => {
-  const board = [{ slot: 0 as const, unit: "militia" as const }];
-  const deck = ["brawler", "militia", "militia", "militia"] as const;
-
   it("runs out of mechs after the second loss, the commonest first", () => {
-    const fight = { deck: [...deck, "scout" as const], board };
-    expect(easedForce(fight, 2)).toEqual(fight);
-    expect(easedForce(fight, 3)).toEqual({ deck: ["militia", "scout"], board });
-    expect(easedForce(fight, 4)).toEqual({
-      deck: ["militia", "scout"],
-      board: [],
-    });
+    const deck = ["brawler", "militia", "militia", "militia", "scout"] as const;
+    expect(easedDeck({ deck }, 2)).toEqual(deck);
+    expect(easedDeck({ deck }, 3)).toEqual(["militia", "scout"]);
+    expect(easedDeck({ deck }, 9)).toHaveLength(EASING.minCards);
   });
 
   it("is said on the path, and is what you then fight", () => {

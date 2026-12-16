@@ -203,6 +203,8 @@ interface BattleProps {
   onRetryTurn?: () => void;
   /** "What hit you" is open on a loss (training, 0.49.0). */
   isExplained?: boolean;
+  /** A training fight: the top bar says so (0.52.0). */
+  isTraining?: boolean;
   /** That button fights the commander again (Practice): win or lose. */
   isRematch?: boolean;
   /** Their poker face may slip (0.27.0; never in a drill). */
@@ -658,6 +660,7 @@ export default function Battle({
   isRematch = false,
   onRetryTurn,
   isExplained = false,
+  isTraining = false,
   hasTells = false,
   rival,
   onBlow,
@@ -2008,6 +2011,11 @@ export default function Battle({
         isRoomy ? "text-lg" : "text-[15px]"
       }`}
     >
+      {isTraining && (
+        <span data-testid="hp-battle-training" className="text-white">
+          {"Training · "}
+        </span>
+      )}
       Deck {enemy.deckCount} · Hand {enemy.handCount}
       {enemy.traps > 0 && (
         <span data-testid="hp-enemy-traps" className="text-white">

@@ -13,6 +13,8 @@ import { BACKDROP, DANGER_BUTTON, HEADING, MUTED, SHEET } from "./look";
 import SoundToggles from "./SoundToggles";
 
 interface PauseMenuProps {
+  /** The training fight this is, under "Paused" (0.52.0). */
+  training?: string;
   onResume: () => void;
   /** Off to the title; the battle is saved and waits there. */
   onMainMenu: () => void;
@@ -26,6 +28,7 @@ interface PauseMenuProps {
  * the battle kept, How to play, or give up. Tapping outside resumes.
  */
 export default function PauseMenu({
+  training,
   onResume,
   onMainMenu,
   onHowTo,
@@ -54,9 +57,16 @@ export default function PauseMenu({
         className={`${SHEET} hp-rise my-auto flex h-fit w-full max-w-sm flex-col gap-3 [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:p-4`}
       >
         <div className="-mr-3 flex items-center">
-          <h2 id="hp-pause-title" className={`${HEADING} flex-1 text-4xl`}>
-            Paused
-          </h2>
+          <div className="min-w-0 flex-1">
+            <h2 id="hp-pause-title" className={`${HEADING} text-4xl`}>
+              Paused
+            </h2>
+            {training && (
+              <p data-testid="hp-pause-training" className={`text-sm ${MUTED}`}>
+                Training. {training}
+              </p>
+            )}
+          </div>
           <SoundToggles />
         </div>
         <button

@@ -82,6 +82,11 @@ export interface NewBattleOptions {
   boards?: Partial<Record<Side, readonly PresetMech[]>>;
   /** No Overdrive for either side (the drills; 0.30.0). */
   noOverdrive?: boolean;
+  /**
+   * The enemy gets nothing extra for going second (training, 0.52.0): the
+   * same opening hand and the same power each turn as you.
+   */
+  evenStart?: boolean;
 }
 
 /** A mech on the board from the start: ready to fire on its first turn. */
@@ -191,7 +196,9 @@ export function newBattle(
   }
   const ignored: BattleEvent[] = [];
   for (let i = 0; i < RULES.openingHand; i += 1) draw(state, "player", ignored);
-  const second = RULES.openingHand + RULES.secondSideExtra;
+  if (options.evenStart) state.sides.enemy.evenStart = true;
+  const second =
+    RULES.openingHand + (options.evenStart ? 0 : RULES.secondSideExtra);
   for (let i = 0; i < second; i += 1) draw(state, "enemy", ignored);
   for (const side of ["player", "enemy"] as const)
     if (options.steady?.[side]) steadyHand(state.sides[side]);
@@ -313,7 +320,9 @@ function startTurn(
   // The player always moves first; the second side's first turn gets a
   // little extra power to make up for it (keeps AI vs AI near even).
   const catchUp =
-    s.turnsTaken === 1 && side === "enemy" ? RULES.secondSidePower : 0;
+    s.turnsTaken === 1 && side === "enemy" && !s.evenStart
+      ? RULES.secondSidePower
+      : 0;
   s.maxPower = Math.min(
     RULES.maxPower,
     RULES.startPower + (s.turnsTaken - 1) + catchUp

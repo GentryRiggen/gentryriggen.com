@@ -26,7 +26,9 @@ describe("What hit you", () => {
     // The last blow may be bigger than what was left.
     expect(total).toBeGreaterThanOrEqual(match.battle.sides.player.walkerMax);
     const lines = biggestHits(hits).map(hitLine);
-    expect(lines[0]).toMatch(/^Their Artillery hit your Walker for 3, \w+/);
+    expect(lines[0]).toMatch(
+      /^Their (Artillery|Mortar) hit your Walker for 3, \w+/
+    );
     expect(lines.length).toBeLessThanOrEqual(3);
   });
 
