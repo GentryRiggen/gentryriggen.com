@@ -5,10 +5,14 @@ service cloud.firestore {
     // The UID is the real pin (an email address can be claimed or changed, a
     // UID cannot). The provider pin limits access to email/password sign-in.
     // Keep the UID in sync with ADMIN_UID in lib/analytics/admin.ts.
+    // Players have a pool of accounts of their own (a tenant, see isHpPlayer).
+    // Signing in there by emailed link also says 'password', so a token from
+    // any tenant is never the admin's, whoever's email it is.
     function isAdmin() {
       return request.auth != null
         && request.auth.uid == "nmt3n9sdfCX2NfzVlTdyXsWzHqm2"
-        && request.auth.token.firebase.sign_in_provider == 'password';
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && !('tenant' in request.auth.token.firebase);
     }
 
     function validPageview() {
@@ -743,11 +747,21 @@ service cloud.firestore {
       return hpHash('hardpoint:' + request.auth.uid);
     }
 
-    // Accounts later: an anonymous account linked to an email keeps its uid
-    // (and so its deck), but signs in with another provider.
+    // A player signed in by emailed link: an account in the players' own pool
+    // (PLAYER_TENANT in lib/hardpoint/account/link.ts), whose uids are nobody
+    // else's. The pool takes no passwords and no anonymous accounts.
+    function isHpPlayer() {
+      return request.auth != null
+        && request.auth.token.firebase.get('tenant', '') == 'players-fwbc1'
+        && request.auth.token.email_verified == true;
+    }
+
+    // Who may share a deck: a signed-in player (the same deck from all their
+    // devices) or a device's anonymous account.
     function hpSignedIn() {
       return request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+        && (request.auth.token.firebase.sign_in_provider == 'anonymous'
+          || isHpPlayer());
     }
 
     function hpOwns(deckId) {
@@ -873,6 +887,55 @@ service cloud.firestore {
 
     match /hpBans/{deckId} {
       allow read, write: if isAdmin();
+    }
+
+    // ---- Hardpoint accounts --------------------------------------------
+    // hpSaves/{uid}: a signed-in player's whole game, as their device stores
+    // it (names they typed included), so it is theirs alone: not even the
+    // admin's to read. `rev` goes up by exactly one a write, so a device that
+    // is behind is refused instead of writing over a newer game. `build` never
+    // goes down: an older build drops cards it doesn't know.
+    // hpLinks/{r}: the one-time code of an emailed sign-in link, left by the
+    // page the link opened for the game that asked for it. `r` is 256 random
+    // bits that only that game and the email have, so knowing it is the
+    // permission; nobody can list them. Firestore's TTL on `expireAt` clears
+    // the ones nobody picked up.
+
+    function validHpSave() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['save', 'duels', 'rev', 'build', 'wrote', 'updatedAt'])
+        && d.keys().hasAll(['save', 'duels', 'rev', 'build', 'wrote', 'updatedAt'])
+        && d.save is string && d.save.size() > 0 && d.save.size() <= 200000
+        && d.duels is string && d.duels.size() <= 20000
+        && d.rev is int
+        && d.build is int && d.build >= 0
+        && d.wrote is string && d.wrote.size() <= 400
+        && d.updatedAt == request.time;
+    }
+
+    match /hpSaves/{uid} {
+      allow get, delete: if isHpPlayer() && request.auth.uid == uid;
+      allow create: if isHpPlayer() && request.auth.uid == uid
+        && request.resource.data.rev == 1 && validHpSave();
+      allow update: if isHpPlayer() && request.auth.uid == uid
+        && request.resource.data.rev == resource.data.rev + 1
+        && request.resource.data.build >= resource.data.build
+        && validHpSave();
+    }
+
+    match /hpLinks/{r} {
+      // TTL can take a day: an old code is gone as soon as it is too old.
+      allow get: if resource == null
+        || resource.data.expireAt > request.time;
+      allow create: if r.matches('^[0-9a-f]{64}$')
+        && request.resource.data.keys().hasOnly(['code', 'expireAt'])
+        && request.resource.data.keys().hasAll(['code', 'expireAt'])
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^[A-Za-z0-9_-]{10,200}$')
+        && request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt > request.time
+        && request.resource.data.expireAt <= request.time + duration.value(2, 'h');
+      allow delete: if true;
     }
 
     // Everything else is closed.

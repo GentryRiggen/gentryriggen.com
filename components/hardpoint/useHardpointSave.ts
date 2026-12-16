@@ -66,7 +66,10 @@ const ANNOUNCED: readonly SaveNotice[] = [
   "biggerDecks",
   "training",
 ];
+const DAMAGED: readonly SaveNotice[] = ["reset", "repaired", "decksReset"];
 let writable = false;
+/** The save was loaded damaged, and nobody has asked yet. */
+let isDamageNews = false;
 /** What storage held when this tab last read or wrote the save. */
 let lastRaw: string | null = null;
 const listeners = new Set<() => void>();
@@ -131,6 +134,7 @@ function load() {
   if (store) acquire(store, TAB_ID, Date.now());
   const result = loadSave(hardpointNow());
   writable = result.writable;
+  isDamageNews = result.notice !== null && DAMAGED.includes(result.notice);
   lastRaw = readRaw();
   set({
     save: result.save,
@@ -223,12 +227,51 @@ function releaseLock() {
 export function resetHardpointSaveStore(): void {
   releaseLock();
   writable = false;
+  isDamageNews = false;
   lastRaw = null;
   set(INITIAL);
 }
 
+/** Was the save damaged when it was loaded? Says so once. */
+export function hearOfDamage(): boolean {
+  const isNews = isDamageNews;
+  isDamageNews = false;
+  return isNews;
+}
+
 export function currentHardpointSave(): SaveData {
   return state.save;
+}
+
+/**
+ * The save as text, for the player's account; null while this tab may not
+ * speak for the device (not read yet, another tab plays, or it can't be
+ * written).
+ */
+export function hardpointSaveText(): string | null {
+  return state.loaded && !state.locked && writable
+    ? JSON.stringify(state.save)
+    : null;
+}
+
+/**
+ * Puts the account's save in place of this device's, as if another tab had
+ * written it. False when it couldn't be stored: nothing has changed then.
+ */
+export function adoptHardpointSave(text: string): boolean {
+  const store = storage();
+  if (!store || hardpointSaveText() === null || readRaw() !== lastRaw)
+    return false;
+  try {
+    store.setItem(SAVE_KEY, text);
+  } catch {
+    return false;
+  }
+  // The whole game is back: it is damaged no more.
+  if (state.notice && DAMAGED.includes(state.notice))
+    set({ notice: null }, true);
+  adoptStored(true);
+  return true;
 }
 
 export function useHardpointSave() {

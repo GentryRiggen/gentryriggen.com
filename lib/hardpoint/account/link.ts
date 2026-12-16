@@ -1,0 +1,314 @@
+/**
+ * Signing in by an emailed link (Firebase Authentication over REST, no SDK in
+ * the game). Players have a pool of accounts of their own, a tenant, which the
+ * site's admin is not in: see the design doc of 2026-12-16 for why.
+ *
+ * A link opens in the browser, which shares nothing with a home-screen app and
+ * may be on another device. So the link carries a random id `r` that only the
+ * game that asked knows, and a page that isn't that game hands the link's
+ * one-time code over through `hpLinks/{r}`, after the player types the number
+ * the game shows. Nothing here throws.
+ */
+
+import { hasOwn } from "../../game-kit/compat";
+import { firebaseConfig } from "../../firebase/config";
+import type { ClientDeps } from "../../leaderboard/client";
+import { documentsUrl } from "../../leaderboard/client";
+
+/** The players' own pool of accounts. Keep in step with firestore.rules. */
+export const PLAYER_TENANT = "players-fwbc1";
+export const LINK_PAGE = "/hardpoint/link";
+/** Who Firebase's sign-in emails come from. */
+export const LINK_SENDER = "noreply@gentryriggen.firebaseapp.com";
+const SITE = "https://gentryriggen.com";
+const AUTH_URL = "https://identitytoolkit.googleapis.com/v1/accounts";
+const FIRESTORE_URL = "https://firestore.googleapis.com";
+
+/** A link asked for, waiting to be opened. */
+export interface LinkRequest {
+  /** 64 hex digits, known to this device and the email alone. */
+  id: string;
+  email: string;
+  at: number;
+}
+
+export const REQUEST_KEY = "hardpoint:signin:v1";
+/** The rules keep a code handed over no longer than this either. */
+export const REQUEST_MS = 60 * 60_000;
+export const PATIENCE_MS = 8000;
+
+export const isLinkId = (v: unknown): v is string =>
+  typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+
+/** Firebase's one-time codes: letters, digits, dashes, 54 of them today. */
+export const isLinkCode = (v: unknown): v is string =>
+  typeof v === "string" && /^[\w-]{10,200}$/.test(v);
+
+/** Good enough to send to; Firebase has the last word. */
+export const isEmail = (v: string): boolean =>
+  v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+export function newLinkId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * The two digits the game shows while it waits. Somebody who asked for a link
+ * to your address has the number on their screen, not yours, so you can't let
+ * them in by tapping it.
+ */
+export const matchNumber = (id: string): number =>
+  10 + (parseInt(id.slice(0, 8), 16) % 90);
+
+export function parseRequest(
+  raw: string | null,
+  nowMs: number
+): LinkRequest | null {
+  try {
+    const v = JSON.parse(raw ?? "null") as Record<string, unknown> | null;
+    if (typeof v !== "object" || v === null) return null;
+    const { id, email, at } = v;
+    if (!isLinkId(id) || typeof email !== "string" || typeof at !== "number")
+      return null;
+    const age = nowMs - at;
+    return age > REQUEST_MS || age < -REQUEST_MS ? null : { id, email, at };
+  } catch {
+    return null;
+  }
+}
+
+/** `fetch` that gives up after a while. */
+export function patiently(fetchImpl: typeof fetch): typeof fetch {
+  return async (url, init) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PATIENCE_MS);
+    try {
+      return await fetchImpl(url, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
+const fetchOf = (deps: ClientDeps) =>
+  patiently(deps.fetchImpl ?? ((...args) => fetch(...args)));
+
+type Answer = { ok: boolean; status: number; json: Record<string, unknown> };
+
+async function post(
+  url: string,
+  body: object,
+  deps: ClientDeps,
+  headers: Record<string, string> = {}
+): Promise<Answer> {
+  const response = await fetchOf(deps)(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  const json: unknown = await response.json().catch(() => ({}));
+  return {
+    ok: response.ok,
+    status: response.status,
+    json:
+      typeof json === "object" && json !== null
+        ? (json as Record<string, unknown>)
+        : {},
+  };
+}
+
+const auth = (method: string, body: object, deps: ClientDeps) =>
+  post(
+    `${AUTH_URL}:${method}?key=${(deps.config ?? firebaseConfig).apiKey}`,
+    { tenantId: PLAYER_TENANT, ...body },
+    deps
+  );
+
+/** Firebase's reason, like "INVALID_OOB_CODE", without its explanation. */
+function reasonOf({ json }: Answer): string {
+  const { error } = json as { error?: { message?: unknown } };
+  return typeof error?.message === "string"
+    ? error.message.split(" ")[0].replace(/:$/, "")
+    : "";
+}
+
+export type SendResult = "ok" | "badEmail" | "tooMany" | "error";
+
+/** Emails `request` its link. */
+export async function sendLink(
+  request: LinkRequest,
+  deps: ClientDeps = {}
+): Promise<SendResult> {
+  try {
+    const answer = await auth(
+      "sendOobCode",
+      {
+        requestType: "EMAIL_SIGNIN",
+        email: request.email,
+        continueUrl: `${SITE}${LINK_PAGE}?r=${request.id}`,
+        canHandleCodeInApp: true,
+      },
+      deps
+    );
+    if (answer.ok) return "ok";
+    const reason = reasonOf(answer);
+    if (reason === "INVALID_EMAIL" || reason === "MISSING_EMAIL")
+      return "badEmail";
+    return answer.status === 429 ||
+      reason === "QUOTA_EXCEEDED" ||
+      reason === "TOO_MANY_ATTEMPTS_TRY_LATER"
+      ? "tooMany"
+      : "error";
+  } catch {
+    return "error";
+  }
+}
+
+export interface SignedIn {
+  uid: string;
+  email: string;
+  idToken: string;
+  refreshToken: string;
+  expiresIn: unknown;
+}
+
+/**
+ * Trades a link's one-time code for an account. "used": the link was used
+ * already, is too old, or isn't for this email.
+ */
+export async function redeemLink(
+  email: string,
+  code: string,
+  deps: ClientDeps = {}
+): Promise<SignedIn | "used" | "error"> {
+  try {
+    const answer = await auth(
+      "signInWithEmailLink",
+      { email, oobCode: code },
+      deps
+    );
+    if (!answer.ok) return answer.status === 400 ? "used" : "error";
+    const { idToken, refreshToken, localId, expiresIn } = answer.json;
+    return typeof idToken === "string" &&
+      typeof refreshToken === "string" &&
+      typeof localId === "string"
+      ? { uid: localId, email, idToken, refreshToken, expiresIn }
+      : "error";
+  } catch {
+    return "error";
+  }
+}
+
+/** Deletes the account. "stale": Firebase wants a fresh sign-in first. */
+export async function deleteLogin(
+  idToken: string,
+  deps: ClientDeps = {}
+): Promise<"ok" | "stale" | "error"> {
+  try {
+    const answer = await auth("delete", { idToken }, deps);
+    if (answer.ok) return "ok";
+    const reason = reasonOf(answer);
+    if (reason === "USER_NOT_FOUND") return "ok";
+    return reason === "CREDENTIAL_TOO_OLD_LOGIN_AGAIN" ||
+      reason === "TOKEN_EXPIRED"
+      ? "stale"
+      : "error";
+  } catch {
+    return "error";
+  }
+}
+
+// --- Handing a code over to the game that asked ---
+
+async function links(deps: ClientDeps) {
+  const config = deps.config ?? firebaseConfig;
+  return {
+    base: documentsUrl(config, deps.baseUrl ?? FIRESTORE_URL),
+    key: config.apiKey,
+    project: config.projectId,
+    headers: await (deps.getAppCheckHeaders?.() ?? {}),
+  };
+}
+
+const nameOf = (project: string, id: string) =>
+  `projects/${project}/databases/(default)/documents/hpLinks/${id}`;
+
+/** The link page: leaves the code for the game waiting on `id`. */
+export async function handOver(
+  id: string,
+  code: string,
+  nowMs: number,
+  deps: ClientDeps = {}
+): Promise<boolean> {
+  try {
+    const { base, key, project, headers } = await links(deps);
+    const answer = await post(
+      `${base}:commit?key=${key}`,
+      {
+        writes: [
+          {
+            update: {
+              name: nameOf(project, id),
+              fields: {
+                code: { stringValue: code },
+                // Half of what the rules take: clocks differ, by an hour even.
+                expireAt: {
+                  timestampValue: new Date(nowMs + 60 * 60_000).toISOString(),
+                },
+              },
+            },
+            currentDocument: { exists: false },
+          },
+        ],
+      },
+      deps,
+      headers
+    );
+    // 409: it is there already (a double tap).
+    return answer.ok || answer.status === 409;
+  } catch {
+    return false;
+  }
+}
+
+/** The waiting game: the code left for it, or null if none is there yet. */
+export async function pickUp(
+  id: string,
+  deps: ClientDeps = {}
+): Promise<string | null> {
+  try {
+    const { base, key, headers } = await links(deps);
+    const response = await fetchOf(deps)(`${base}/hpLinks/${id}?key=${key}`, {
+      headers,
+    });
+    if (!response.ok) return null;
+    const json = (await response.json()) as { fields?: unknown } | null;
+    const fields = json?.fields;
+    if (typeof fields !== "object" || fields === null) return null;
+    const code = hasOwn(fields, "code")
+      ? (fields as { code?: { stringValue?: unknown } }).code?.stringValue
+      : null;
+    return isLinkCode(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The code was picked up: leave nothing behind. */
+export async function clearHandOver(
+  id: string,
+  deps: ClientDeps = {}
+): Promise<void> {
+  try {
+    const { base, key, project, headers } = await links(deps);
+    await post(
+      `${base}:commit?key=${key}`,
+      { writes: [{ delete: nameOf(project, id) }] },
+      deps,
+      headers
+    );
+  } catch {
+    // It goes by itself within the hour.
+  }
+}

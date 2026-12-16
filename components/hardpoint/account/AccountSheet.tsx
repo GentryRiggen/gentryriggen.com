@@ -1,0 +1,330 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { LINK_SENDER, matchNumber } from "@/lib/hardpoint/account/link";
+import ConfirmDialog from "../menu/ConfirmDialog";
+import {
+  BACKDROP,
+  DANGER_BUTTON,
+  FOCUS,
+  HEADING,
+  MUTED,
+  SHEET,
+  TEXT_BUTTON,
+} from "../menu/look";
+import {
+  AMBER_BUTTON,
+  DISPLAY,
+  GHOST_BUTTON,
+  SAFE_BOTTOM,
+  SAFE_SIDES,
+  SAFE_TOP,
+} from "../styles";
+import {
+  type SyncStatus,
+  askAgain,
+  askForLink,
+  deleteAccount,
+  dropRequest,
+  signOut,
+  useAccount,
+} from "./accountStore";
+
+interface AccountSheetProps {
+  onClose: () => void;
+}
+
+const SEND_PROBLEM = {
+  badEmail: "That doesn't look like an email address.",
+  tooMany: "Too many links asked for just now. Try again in a while.",
+  error: "Couldn't send the link. Check your connection and try again.",
+  offline: "Signing in only works on gentryriggen.com.",
+} as const;
+
+/** What the account is doing, in one plain line. */
+export function statusLine(status: SyncStatus, savedAt: number | null): string {
+  switch (status) {
+    case "saving":
+      return "Saving your game online…";
+    case "offline":
+      return "Can't reach your online game right now. This one is safe on this device and goes up when you're back.";
+    case "update":
+      return "Your game online is from a newer Hardpoint. Reload to update, and it will come to this device too.";
+    case "conflict":
+      return "This device and your account have different games. Nothing is saved online until you pick one.";
+    case "idle":
+    case "saved":
+      return savedAt
+        ? "Your game is saved online. Sign in on another device and carry on there."
+        : "Your game is saved online once you start playing.";
+  }
+}
+
+/**
+ * Your account: sign in by emailed link, the wait for it, or who is signed
+ * in. Tapping outside closes it; a link waited for is still waited for.
+ */
+export default function AccountSheet({ onClose }: AccountSheetProps) {
+  const { account, request } = useAccount();
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hp-account-title"
+      data-testid="hp-account"
+      onClick={onClose}
+      className={`${BACKDROP} overflow-y-auto ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className={`${SHEET} hp-rise my-auto flex h-fit w-full max-w-sm flex-col gap-4`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="hp-account-title" className={`${HEADING} text-4xl`}>
+            {request
+              ? "Check your email"
+              : account
+                ? "Your account"
+                : "Sign in"}
+          </h2>
+          <button
+            type="button"
+            data-testid="hp-account-close"
+            aria-label="Close"
+            onClick={onClose}
+            className={`${TEXT_BUTTON} -mr-3 flex size-11 items-center justify-center text-lg`}
+          >
+            ✕
+          </button>
+        </div>
+        {request ? (
+          <Waiting email={request.email} number={matchNumber(request.id)} />
+        ) : account ? (
+          <SignedIn onClose={onClose} />
+        ) : (
+          <EmailForm />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EmailForm() {
+  const { isLinkBad, isEnded } = useAccount();
+  const [email, setEmail] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSending) return;
+    setIsSending(true);
+    setProblem(null);
+    const result = await askForLink(email);
+    setIsSending(false);
+    if (result !== "ok") setProblem(SEND_PROBLEM[result]);
+  }
+
+  const word =
+    problem ??
+    (isLinkBad
+      ? "That link was used already or is too old. Ask for a new one."
+      : isEnded
+        ? "You've been signed out. Your game is still on this device."
+        : null);
+  return (
+    <form onSubmit={send} noValidate className="flex flex-col gap-4">
+      <p className={`text-base leading-relaxed ${MUTED}`}>
+        Your whole game, safe online and the same on every device. There&apos;s
+        no password: we email you a link.
+      </p>
+      <label className="flex flex-col gap-2 text-sm text-[#c3cad4]">
+        Email
+        <input
+          type="email"
+          name="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          data-testid="hp-account-email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className={`min-h-12 rounded-[2px] border border-[#3a414c] bg-black px-3 text-base text-[#eef2f7] select-text ${FOCUS}`}
+        />
+      </label>
+      {word && (
+        <p
+          role="alert"
+          data-testid="hp-account-problem"
+          className="text-sm leading-snug text-[#ff5c86]"
+        >
+          {word}
+        </p>
+      )}
+      <button
+        type="submit"
+        data-testid="hp-account-send"
+        disabled={isSending}
+        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 text-2xl font-semibold disabled:opacity-60`}
+      >
+        {isSending ? "Sending…" : "Email me a link"}
+      </button>
+      <p className={`text-sm leading-snug ${MUTED}`}>
+        Your email is only used to sign you in. Other players never see it.
+        Under 13? Use a parent&apos;s.
+      </p>
+    </form>
+  );
+}
+
+interface WaitingProps {
+  email: string;
+  number: number;
+}
+
+function Waiting({ email, number }: WaitingProps) {
+  return (
+    <>
+      <p className={`text-base leading-relaxed ${MUTED}`}>
+        Tap the link we sent to{" "}
+        <span className="break-words text-[#eef2f7]">{email}</span>. If it asks
+        for a number, it&apos;s this one:
+      </p>
+      <p
+        data-testid="hp-account-number"
+        className={`${HEADING} py-2 text-center text-8xl tabular-nums`}
+      >
+        {number}
+      </p>
+      <p className={`text-sm leading-snug ${MUTED}`}>
+        Then come back here. Nothing yet? Look in spam for{" "}
+        <span className="break-words">{LINK_SENDER}</span>.
+      </p>
+      <button
+        type="button"
+        data-testid="hp-account-again"
+        onClick={dropRequest}
+        className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl`}
+      >
+        Start again
+      </button>
+    </>
+  );
+}
+
+function SignedIn({ onClose }: AccountSheetProps) {
+  const { account, status } = useAccount();
+  const [isBusy, setIsBusy] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [word, setWord] = useState<string | null>(null);
+  const [isStale, setIsStale] = useState(false);
+  if (!account) return null;
+
+  async function remove() {
+    setIsDeleting(false);
+    setIsBusy(true);
+    const result = await deleteAccount();
+    setIsBusy(false);
+    setIsStale(result === "stale");
+    if (result === "error")
+      setWord("Couldn't delete it all. Check your connection and try again.");
+  }
+
+  async function sendAgain() {
+    if (!account) return;
+    setIsBusy(true);
+    const result = await askForLink(account.email);
+    setIsBusy(false);
+    if (result !== "ok") setWord(SEND_PROBLEM[result]);
+  }
+
+  return (
+    <>
+      <p
+        data-testid="hp-account-who"
+        className="text-lg break-words text-[#eef2f7]"
+      >
+        {account.email}
+      </p>
+      <p
+        role="status"
+        data-testid="hp-account-status"
+        className={`text-base leading-relaxed ${MUTED}`}
+      >
+        {account.isLeaving
+          ? "Your game online is deleted. One step is left: your email address."
+          : statusLine(status, account.savedAt)}
+      </p>
+      {status === "conflict" && (
+        <button
+          type="button"
+          data-testid="hp-account-choose"
+          onClick={() => {
+            askAgain();
+            onClose();
+          }}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-12 text-xl`}
+        >
+          Choose a game
+        </button>
+      )}
+      {isStale && (
+        <div className="flex flex-col gap-3 rounded-[4px] border border-[#262b33] p-3">
+          <p className="text-sm leading-snug">
+            To make sure it&apos;s you, sign in once more with a new link, then
+            delete the account straight after.
+            {!account.isLeaving && " Nothing has been deleted yet."}
+          </p>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={sendAgain}
+            className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl disabled:opacity-60`}
+          >
+            Email me a link
+          </button>
+        </div>
+      )}
+      {word && (
+        <p role="alert" className="text-sm leading-snug text-[#ff5c86]">
+          {word}
+        </p>
+      )}
+      <button
+        type="button"
+        data-testid="hp-account-sign-out"
+        disabled={isBusy}
+        onClick={() => {
+          setIsBusy(true);
+          void signOut();
+        }}
+        className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl disabled:opacity-60`}
+      >
+        Sign out
+      </button>
+      <p className={`-mt-2 text-sm leading-snug ${MUTED}`}>
+        Your game stays on this device too.
+      </p>
+      <button
+        type="button"
+        data-testid="hp-account-delete"
+        disabled={isBusy}
+        onClick={() => setIsDeleting(true)}
+        className={`${DANGER_BUTTON} min-h-12 text-xl disabled:opacity-60`}
+      >
+        {account.isLeaving ? "Finish deleting" : "Delete account"}
+      </button>
+      {isDeleting && (
+        <ConfirmDialog
+          title="Delete your account?"
+          body="Your email, your game online and your shared deck are deleted for good. The game on this device stays."
+          confirmLabel="Delete account"
+          cancelLabel="Keep it"
+          onConfirm={remove}
+          onCancel={() => setIsDeleting(false)}
+        />
+      )}
+    </>
+  );
+}
