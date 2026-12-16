@@ -1,5 +1,6 @@
 /**
- * Deck rules: a deck is exactly 15 cards, at most 2 copies of any card
+ * Deck rules: a deck is exactly 20 cards (15 before 0.47.0), at most 2
+ * copies of any card
  * (0.12.0), all from its faction's pool or Neutral (0.14.0, replacing
  * doctrines), and no more tier 2 and tier 3 cards than its Clearance
  * allows (0.19.0, ./tiers.ts). A unique card (the Arsenal, 0.22.0) goes in
@@ -139,6 +140,31 @@ export function canAdd(
     isInPool(id, faction) &&
     hasRoomFor(cards, id, clearance)
   );
+}
+
+/**
+ * `cards` filled up to a whole deck: with what the faction's `starter`
+ * still has to give, then its cheapest cards. What was in it stays, in
+ * order. (A deck built for 15 cards grows this way, 0.47.0.)
+ */
+export function filledDeck(
+  cards: DeckList,
+  faction: FactionId,
+  clearance: number,
+  owned: DeckList,
+  starter: DeckList
+): CardId[] {
+  const out = [...cards];
+  const byCost = [...CARD_IDS].sort((a, b) => costOf(a) - costOf(b));
+  // No more of a starter's card than the starter itself has.
+  for (const id of starter) {
+    if (copiesOf(out, id) >= copiesOf(starter, id)) continue;
+    if (canAdd(out, id, faction, clearance, owned)) out.push(id);
+  }
+  for (const id of [...byCost, ...byCost]) {
+    if (canAdd(out, id, faction, clearance, owned)) out.push(id);
+  }
+  return out;
 }
 
 /** Is a card Neutral (in every faction's pool)? */

@@ -30,7 +30,7 @@ describe("What hit you", () => {
     expect(lines.length).toBeLessThanOrEqual(3);
   });
 
-  it("names return fire, the gun, orders and fatigue", () => {
+  it("names return fire, the gun and orders", () => {
     const line = (hit: Omit<Hit, "round" | "lane">, count = 1) =>
       hitLine({ ...hit, count });
     expect(
@@ -50,9 +50,6 @@ describe("What hit you", () => {
         damage: 3,
       })
     ).toBe("Their Barrage hit your Walker for 3.");
-    expect(
-      line({ source: { kind: "fatigue" }, victim: "walker", damage: 2 }, 2)
-    ).toBe("Your empty deck hit your Walker for 2, twice.");
   });
 
   it("puts alike hits together, the most damage first", () => {

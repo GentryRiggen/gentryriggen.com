@@ -62,8 +62,6 @@ export function finalBlow(
       return source.card;
     case "gun":
       return "gun";
-    case "fatigue":
-      return "emptyDeck";
     case "overdrive":
       return "overdrive";
     default:

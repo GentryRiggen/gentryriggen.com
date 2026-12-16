@@ -134,8 +134,8 @@ describe("Hardpoint battles", () => {
     expect(match.decks.player).toEqual(IRON_LINE.cards);
     expect(match.battle.sides.player.faction).toBe("brass");
     expect(match.battle.sides.enemy.faction).toBe("overwatch");
-    expect(match.battle.sides.player.walker).toBe(20);
-    expect(match.battle.sides.enemy.walker).toBe(20);
+    expect(match.battle.sides.player.walker).toBe(16);
+    expect(match.battle.sides.enemy.walker).toBe(16);
     expect(stored().selectedDeck).toBe(1);
   });
 
@@ -165,7 +165,7 @@ describe("Hardpoint battles", () => {
     );
     // A smaller Walker is shown; a full one isn't mentioned.
     expect(screen.getByTestId("hp-setup-hull-brix")).toHaveTextContent(
-      "Walker 14 hull"
+      "Walker 11 hull"
     );
     expect(screen.queryByTestId("hp-setup-hull-vane")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-setup-foe-wren"));
@@ -297,7 +297,7 @@ describe("Hardpoint ranked", () => {
       "Red Rattlers"
     );
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent(
-      "Walker 14 hull"
+      "Walker 11 hull"
     );
     fireEvent.click(screen.getByTestId("hp-rank-fight"));
     fireEvent.click(screen.getByTestId("hp-entrance"));
@@ -347,7 +347,7 @@ describe("Hardpoint ranked", () => {
     });
     // As sharp as a Corporal's opponent, with a Walker to match.
     expect(stored().match.noise).toBe(2.2);
-    expect(stored().match.battle.sides.enemy.walkerMax).toBe(16);
+    expect(stored().match.battle.sides.enemy.walkerMax).toBe(13);
     act(() => hooks().winBattle());
     expect(screen.getByTestId("hp-path-headline")).toHaveAttribute(
       "data-kind",
@@ -818,7 +818,7 @@ describe("Scrap and the faction tree (0.17.0)", () => {
     fireEvent.click(screen.getByTestId("hp-buy-confirm"));
     fireEvent.click(screen.getByTestId("hp-tree-buy-clearance"));
     expect(screen.getByTestId("hp-buy-detail")).toHaveTextContent(
-      "up to 4 tier 2 cards and no tier 3"
+      "up to 7 tier 2 cards and no tier 3"
     );
     fireEvent.click(screen.getByTestId("hp-buy-confirm"));
     expect(stored().trees.rattlers).toMatchObject({

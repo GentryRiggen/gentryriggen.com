@@ -52,7 +52,7 @@ describe("Battle", () => {
       />
     );
     expect(screen.getByTestId("hp-walker-enemy")).toHaveAccessibleName(
-      /Sergeant Brix: 20 of 20 hull/
+      /Sergeant Brix: 16 of 16 hull/
     );
   });
 });

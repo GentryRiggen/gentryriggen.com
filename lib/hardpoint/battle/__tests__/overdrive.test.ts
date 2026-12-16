@@ -373,6 +373,7 @@ describe("the commanders' Overdrive", () => {
     );
     s.sides.player.hand = [];
     s.sides.player.walker = 6;
+    // The second volley finishes their Walker: no turn to end.
     const played: string[] = [];
     let state = s;
     while (state.active === "player" && !state.winner) {
@@ -388,7 +389,6 @@ describe("the commanders' Overdrive", () => {
       "attack",
       "attack",
       "attack",
-      "end",
     ]);
   });
 

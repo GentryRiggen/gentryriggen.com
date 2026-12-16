@@ -339,6 +339,7 @@ export function guidePanels(): GuidePanel[] {
       ),
       points: [
         `Power is ${N.startPower} on your first turn, then 1 more each turn, up to ${N.maxPower}. It refills every turn.`,
+        `Every turn starts with a full hand: you draw until you hold ${N.openingHand}, and always at least one. When your deck runs out, your used cards are shuffled back in.`,
         "Tap a card, then an empty slot of yours, to deploy it.",
         "A new mech fires next turn: it shows a clock.",
         "Tap a ready mech, then an enemy it can reach. The preview shows the damage.",

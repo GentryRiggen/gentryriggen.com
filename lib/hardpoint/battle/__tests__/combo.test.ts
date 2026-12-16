@@ -1,5 +1,5 @@
 import { chooseAction } from "../ai";
-import { CARD_IDS, isArsenal, isCombo } from "../cards";
+import { CARD_IDS, RULES, isArsenal, isCombo } from "../cards";
 import { LINK_NAMES, type Link, newChain, readAction } from "../chain";
 import { attackNow, playCost } from "../combo";
 import { apply, isLegal, newBattle, type NewBattleOptions } from "../engine";
@@ -49,14 +49,14 @@ const shoot = (from: 0 | 1 | 2 | 3 | 4 | 5, slot: 0 | 1 | 2 | 3 | 4 | 5) =>
   ({ type: "attack", from, target: { kind: "mech", slot } }) as const;
 
 describe("the combo cards", () => {
-  it("are open to every deck, and no starter carries one", () => {
+  it("are open to every deck, and every starter carries some", () => {
     const combo = CARD_IDS.filter(isCombo);
     expect(combo).toEqual(
       expect.arrayContaining(["getaway", "scavenger", "chainGun", "ripsaw"])
     );
     expect(combo.some(isArsenal)).toBe(false);
     for (const deck of PRESET_DECKS) {
-      expect(deck.cards.some(isCombo)).toBe(false);
+      expect(deck.cards.some(isCombo)).toBe(true);
     }
   });
 });
@@ -153,7 +153,7 @@ describe("Ripsaw", () => {
       shoot(0, 3),
       { type: "attack", from: 0, target: { kind: "walker" } },
     ]);
-    expect(state.sides.enemy.walker).toBe(20 - 3);
+    expect(state.sides.enemy.walker).toBe(RULES.walkerHull - 3);
     expect(links).toEqual([null, "Rampage", "Rampage"]);
     expect(
       isLegal(state, {
@@ -196,7 +196,7 @@ describe("Getaway", () => {
       { type: "deploy", card: scout, slot: 0 },
       { type: "attack", from: 0, target: { kind: "walker" } },
     ]);
-    expect(state.sides.enemy.walker).toBe(20 - 6);
+    expect(state.sides.enemy.walker).toBe(RULES.walkerHull - 6);
     expect(state.sides.player.board[0]!.hull).toBe(3);
     expect(state.sides.player.lost).toBe(0);
     expect(links[3]).toBe("Encore");
@@ -307,7 +307,6 @@ describe("Sleeper", () => {
     const round = (s: BattleState) => apply(apply(s, END).state, END).state;
     // The battle's first turn has begun: it has waited once.
     expect(attackNow(start, "player", mech(start))).toBe(3);
-    start.sides.player.fatigue = 0;
     const s = round(round(start));
     expect(attackNow(s, "player", mech(s))).toBe(5);
     const { state } = play(s, [
@@ -497,7 +496,7 @@ describe("Rail Gun", () => {
       order(start, "scan", { kind: "lane", lane: 0 }),
       { type: "attack", from: 1, target: { kind: "walker" } },
     ]);
-    expect(state.sides.enemy.walker).toBe(20 - gun.atk - 3);
+    expect(state.sides.enemy.walker).toBe(RULES.walkerHull - gun.atk - 3);
     expect(links[1]).toBe("Clear shot");
   });
 });

@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.47.0",
+    date: "2026-12-15",
+    title: "Full hands",
+    highlights: [
+      "Every turn now starts with a full hand: you draw until you hold 4 cards, and always at least one. More to play, more to line up, and what you play first really matters",
+      "Decks are 20 cards, so there is room for the cards that work together. Every starter and every commander has a new deck",
+      "When your deck runs out, your used cards are shuffled and go back in. An empty deck doesn't hurt you any more",
+      "Whatever deck you bring, your first hand always has a mech you can play on turn one",
+      "Walkers start at 16 hull instead of 20, so battles stay about as long as before",
+      "Clearance lets you bring more heavy cards, to fit the bigger decks",
+      "Your own decks were filled up to 20 from their factions' starters. Have a look under Decks",
+    ],
+  },
+  {
     version: "0.46.0",
     date: "2026-12-15",
     title: "Paint splatter",

@@ -49,7 +49,7 @@ describe("commanders", () => {
   });
 
   it.each(COMMANDERS.map((c) => [c.id, c]))(
-    "%s plays a 15-card deck legal for their faction at Clearance 2",
+    "%s plays a 20-card deck legal for their faction at Clearance 2",
     (_, commander) => {
       expect(deckProblems(commander.deck, commander.faction, 2)).toEqual([]);
     }
@@ -57,7 +57,7 @@ describe("commanders", () => {
 
   // Leaders fight from Captain up (par C6) with their unique cards in.
   it.each(LEADERS.map((c) => [c.id, c]))(
-    "%s plays a 15-card deck with both its unique cards, legal at Captain's par",
+    "%s plays a 20-card deck with both its unique cards, legal at Captain's par",
     (_, leader) => {
       const arsenal = ARSENAL[leader.faction];
       expect(arsenal.every((id) => leader.deck.includes(id))).toBe(true);

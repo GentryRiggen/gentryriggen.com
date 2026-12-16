@@ -41,10 +41,9 @@ export interface SideView {
   /** Deck order is secret even from its owner. */
   deckCount: number;
   board: (SeenMech | null)[];
-  fatigue: number;
   gunUsed: boolean;
   lost: number;
-  /** Orders played: face-up to both sides. */
+  /** Orders played and mechs lost: face-up to both sides. */
   discard: Card[];
   /** Its Overdrive, public to both sides (0.30.0). */
   overdrive: OverdriveStatus;
@@ -114,7 +113,6 @@ function sideView(side: SideState, isMine: boolean): SideView {
         ...(mech.marked ? { marked: mech.marked } : {}),
       };
     }),
-    fatigue: side.fatigue,
     gunUsed: side.gunUsed,
     lost: side.lost,
     discard: side.discard.map((card) => ({ ...card })),

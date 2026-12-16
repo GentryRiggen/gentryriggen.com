@@ -1,5 +1,5 @@
 import type { CardId, FactionId } from "../battle/types";
-import { COMMANDER_DECKS, LEADER_DECKS, swapCard } from "../deck/presets";
+import { COMMANDER_DECKS, LEADER_DECKS } from "../deck/presets";
 
 /** Who a commander is, for their portrait and their lines (0.8.0). */
 export type CommanderId =
@@ -74,7 +74,7 @@ export const COMMANDERS: readonly Commander[] = [
     faction: "rattlers",
     deck: COMMANDER_DECKS.rattlers,
     noise: 3,
-    walkerHull: 14,
+    walkerHull: 11,
     isBoss: false,
     isSharp: false,
     isLeader: false,
@@ -87,7 +87,7 @@ export const COMMANDERS: readonly Commander[] = [
     faction: "quiet",
     deck: COMMANDER_DECKS.quiet,
     noise: 3,
-    walkerHull: 15,
+    walkerHull: 12,
     isBoss: false,
     isSharp: false,
     isLeader: false,
@@ -100,7 +100,7 @@ export const COMMANDERS: readonly Commander[] = [
     faction: "brass",
     deck: COMMANDER_DECKS.brass,
     noise: 0.9,
-    walkerHull: 18,
+    walkerHull: 14,
     isBoss: false,
     isSharp: false,
     isLeader: false,
@@ -113,7 +113,7 @@ export const COMMANDERS: readonly Commander[] = [
     faction: "overwatch",
     deck: COMMANDER_DECKS.overwatch,
     noise: 0.4,
-    walkerHull: 20,
+    walkerHull: 16,
     isBoss: false,
     isSharp: false,
     isLeader: false,
@@ -126,7 +126,7 @@ export const COMMANDERS: readonly Commander[] = [
     faction: "overwatch",
     deck: COMMANDER_DECKS.overwatch,
     noise: 0,
-    walkerHull: 20,
+    walkerHull: 16,
     isBoss: false,
     isSharp: true,
     isLeader: false,
@@ -137,12 +137,9 @@ export const COMMANDERS: readonly Commander[] = [
     title: "The last fortress",
     taunt: "Many have come this far. None went further.",
     faction: "brass",
-    // Two Artillery and two Militia (the Brass deck carries two Artillery
-    // since 0.22.4). Noise 1.5 until then: with Brass's numbers trimmed for
-    // the counters she fell behind Varga, so she now plays as sharply.
-    deck: swapCard(COMMANDER_DECKS.brass, "flare", "militia"),
+    deck: COMMANDER_DECKS.brass,
     noise: 0,
-    walkerHull: 20,
+    walkerHull: 16,
     isBoss: true,
     isSharp: true,
     isLeader: false,
@@ -164,7 +161,7 @@ export const LEADERS: readonly Commander[] = [
     faction: "brass",
     deck: LEADER_DECKS.brass,
     noise: 0,
-    walkerHull: 20,
+    walkerHull: 16,
     isBoss: false,
     isSharp: true,
     isLeader: true,
@@ -177,7 +174,7 @@ export const LEADERS: readonly Commander[] = [
     faction: "rattlers",
     deck: LEADER_DECKS.rattlers,
     noise: 0,
-    walkerHull: 20,
+    walkerHull: 16,
     isBoss: false,
     isSharp: true,
     isLeader: true,
@@ -190,7 +187,7 @@ export const LEADERS: readonly Commander[] = [
     faction: "quiet",
     deck: LEADER_DECKS.quiet,
     noise: 0,
-    walkerHull: 20,
+    walkerHull: 16,
     isBoss: false,
     isSharp: true,
     isLeader: true,
@@ -203,7 +200,7 @@ export const LEADERS: readonly Commander[] = [
     faction: "overwatch",
     deck: LEADER_DECKS.overwatch,
     noise: 0,
-    walkerHull: 20,
+    walkerHull: 16,
     isBoss: false,
     isSharp: true,
     isLeader: true,

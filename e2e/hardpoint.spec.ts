@@ -371,7 +371,7 @@ test("buy the Workshop, build a deck, and it survives a reload", async ({
   await page.getByTestId("hp-deck-slot-0").click();
   await expect(page.getByTestId("hp-deck-editor")).toBeVisible();
 
-  // 15 cards, 2 of each at most, 3 tier 2 cards (Clearance 1's cap).
+  // 20 cards, 2 of each at most, at most 6 tier 2 (Clearance 1's cap).
   await addCards(page, [
     "emp",
     "emp",
@@ -388,8 +388,13 @@ test("buy the Workshop, build a deck, and it survives a reload", async ({
     "fieldRepair",
     "fieldRepair",
     "brawler",
+    "brawler",
+    "knife",
+    "knife",
+    "sleeper",
+    "sleeper",
   ]);
-  await expect(page.getByTestId("hp-deck-count")).toHaveText("15/15");
+  await expect(page.getByTestId("hp-deck-count")).toHaveText("20/20");
   await expect(page.getByTestId("hp-deck-problems")).toHaveText(
     "Ready to battle."
   );

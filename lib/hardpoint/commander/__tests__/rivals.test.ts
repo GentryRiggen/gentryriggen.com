@@ -142,16 +142,6 @@ describe("the final blow", () => {
     const { events } = apply(state, { type: "overdrive", lane: 1 });
     expect(finalBlow(state, events)).toBe("overdrive");
   });
-
-  it("knows an empty deck", () => {
-    const state = battle();
-    state.sides.enemy.deck = [];
-    state.sides.enemy.walker = 1;
-    state.sides.enemy.turnsTaken = 3;
-    expect(finalBlow(state, apply(state, { type: "end" }).events)).toBe(
-      "emptyDeck"
-    );
-  });
 });
 
 describe("remembering", () => {

@@ -59,7 +59,12 @@ const INITIAL: StoreState = {
 
 let state: StoreState = INITIAL;
 /** Notices of a planned change, not damage: shown once, then gone. */
-const ANNOUNCED: readonly SaveNotice[] = ["retired", "factions", "ladders"];
+const ANNOUNCED: readonly SaveNotice[] = [
+  "retired",
+  "factions",
+  "ladders",
+  "biggerDecks",
+];
 let writable = false;
 /** What storage held when this tab last read or wrote the save. */
 let lastRaw: string | null = null;

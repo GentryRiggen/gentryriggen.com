@@ -614,10 +614,9 @@ function scoreScan(view: BattleView, lane: Lane): number {
     if (m && isHidden(m)) score += SPOTTER_INFO * infoWorth(view, m.cost);
     else if (!m && foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE * 2;
   }
-  // A draw from an empty deck hurts (the Scan's own slot leaves room in
-  // the hand, so the card never burns).
-  if (me.deckCount === 0) score -= me.fatigue * WALKER_POINT;
-  else score += DRAW_WORTH * ORDER_RULES.scanDraw;
+  // The Scan's own slot leaves room in the hand, so the card never burns.
+  if (me.deckCount + me.discard.length > 0)
+    score += DRAW_WORTH * ORDER_RULES.scanDraw;
   return score;
 }
 

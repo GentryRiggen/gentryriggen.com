@@ -1,6 +1,6 @@
 /**
  * The Proving Grounds (0.16.0): six training drills after the faction
- * pick. Each of the first five is a short battle against an 8-hull Walker
+ * pick. Each of the first five is a short battle against a 5-hull Walker
  * whose deck is scripted (a fixed board, opening hand and draw order), so
  * the naive line loses and the lesson wins. The sixth, Graduation, is a
  * full battle against your nemesis faction's lieutenant.
@@ -37,19 +37,19 @@ export const DRILL_COUNT = DRILL_IDS.length;
 /** The numbers every scripted drill shares. */
 export const DRILL_RULES = {
   /** Their Walker in a scripted drill. */
-  enemyWalker: 8,
+  enemyWalker: 5,
   /** Yours: short too, so a drill is over in a minute or two. */
-  playerWalker: 14,
+  playerWalker: 18,
   /**
    * Graduation's lieutenant: as sloppy as the ladder's first rank, with a
    * smaller Walker than it (shown on its hull bar, like every handicap).
    */
-  graduationWalker: 12,
+  graduationWalker: 9,
   /**
    * And sloppier than the ladder's sloppiest (3): Graduation is against
    * the faction that counters yours.
    */
-  graduationNoise: 5,
+  graduationNoise: 8,
 } as const;
 
 /** A scripted drill's enemy: what stands on the board, then the deck. */

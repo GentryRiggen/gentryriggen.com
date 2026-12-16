@@ -22,8 +22,7 @@ export type HitSource =
   | { kind: "mech"; unit: UnitId; isReturnFire: boolean }
   | { kind: "gun" }
   | { kind: "order"; card: CardId }
-  | { kind: "overdrive"; faction: FactionId }
-  | { kind: "fatigue" };
+  | { kind: "overdrive"; faction: FactionId };
 
 /** One hit on your side: a mech of yours (by unit) or your Walker. */
 export interface Hit {
@@ -34,7 +33,7 @@ export interface Hit {
   round: number;
   /**
    * Where it landed: the lane your mech stood in, or the one a mech of
-   * theirs hit your Walker from. Null when it has none (an empty deck).
+   * theirs hit your Walker from. Null when it has none (an order).
    */
   lane: Lane | null;
 }
@@ -86,10 +85,6 @@ export function hitsTaken(
       case "overdrive":
         source =
           e.side === foe ? { kind: "overdrive", faction: e.faction } : null;
-        from = null;
-        break;
-      case "fatigue":
-        source = e.side === side ? { kind: "fatigue" } : null;
         from = null;
         break;
       case "hit": {
@@ -203,7 +198,5 @@ export function hitLine(
       return `Their ${cardDef(source.card).name} hit ${victim}${tail}`;
     case "overdrive":
       return `Their ${OVERDRIVES[source.faction].name} hit ${victim}${tail}`;
-    case "fatigue":
-      return `Your empty deck hit ${victim}${tail}`;
   }
 }

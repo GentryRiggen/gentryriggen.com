@@ -2,12 +2,12 @@
  * Card tiers and Clearance (0.19.0; design section 4, "Scrap and the
  * faction tree"). Tier 1 is filler and never capped; tier 2 and tier 3
  * cards are heavy slots, and a deck's Clearance (C1 to C10) says how many
- * of each it may carry. The deck stays 15 cards. Pure: the deck rules,
+ * of each it may carry. The deck stays 20 cards (15 before 0.47.0). Pure: the deck rules,
  * the deck builder and the ranked opponents all read here.
  *
  * Tiers are set per card, not worked out from cost. The design's bands
  * (tier 1 costs 0–2, tier 2 3–4, tier 3 5–6) leave Brass only five cards
- * at tier 1 and Artillery at tier 3, so no 15-card Brass deck would be
+ * at tier 1 and Artillery at tier 3, so no Brass deck would be
  * legal at C1 to C3. So two cards sit off the bands: Barrage (an order,
  * 4) is tier 1 and Artillery (5) is tier 2. Tier 3 came with the
  * Arsenal's unique cards (0.22.0): one of each faction's two is tier 3,
@@ -89,18 +89,22 @@ export interface TierCounts {
 export const MIN_CLEARANCE = 1;
 export const MAX_CLEARANCE = 10;
 
-/** The caps from the design's table, C1 first. */
+/**
+ * The caps, C1 first: the design's table, with room for the five cards a
+ * deck grew by in 0.47.0 (Brass has just 16 tier 1 cards to its name, so
+ * fewer heavy ones would leave its C1 decks no choices).
+ */
 export const CLEARANCE_CAPS: readonly TierCounts[] = [
-  { tier2: 3, tier3: 0 },
-  { tier2: 4, tier3: 0 },
-  { tier2: 5, tier3: 0 },
-  { tier2: 5, tier3: 1 },
-  { tier2: 6, tier3: 1 },
-  { tier2: 7, tier3: 1 },
-  { tier2: 7, tier3: 2 },
-  { tier2: 8, tier3: 2 },
-  { tier2: 9, tier3: 2 },
-  { tier2: 9, tier3: 3 },
+  { tier2: 6, tier3: 0 },
+  { tier2: 7, tier3: 0 },
+  { tier2: 8, tier3: 0 },
+  { tier2: 8, tier3: 1 },
+  { tier2: 9, tier3: 1 },
+  { tier2: 10, tier3: 1 },
+  { tier2: 10, tier3: 2 },
+  { tier2: 11, tier3: 2 },
+  { tier2: 12, tier3: 2 },
+  { tier2: 12, tier3: 3 },
 ];
 
 export function clampClearance(clearance: number): number {
@@ -205,9 +209,11 @@ export function fitDeck(
   const caps = capsAt(clearance);
   const out = [...cards];
   const fillers = poolOf(faction)
-    .filter((id) => CARD_TIERS[id] === 1 && !isArsenal(id) && !isCombo(id))
+    .filter((id) => CARD_TIERS[id] === 1 && !isArsenal(id))
     .sort(
       (a, b) =>
+        // The plain cards run out first: then the combo ones.
+        Number(isCombo(a)) - Number(isCombo(b)) ||
         Number(factionOf(a) === "neutral") - Number(factionOf(b) === "neutral")
     );
   for (const tier of [3, 2] as const) {

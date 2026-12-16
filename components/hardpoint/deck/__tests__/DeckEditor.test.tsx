@@ -6,6 +6,7 @@ import {
   STILL_WATER,
   swapCard,
 } from "@/lib/hardpoint/deck/presets";
+import { copiesOf, offFaction } from "@/lib/hardpoint/deck/rules";
 import { NO_RECORD } from "@/lib/hardpoint/match";
 import {
   type DeckSlot,
@@ -53,7 +54,7 @@ function renderEditor(
 describe("the deck editor", () => {
   it("a legal deck is ready and saves with its name and faction", () => {
     const { onSave } = renderEditor(RATTLE_RUSH.cards, "rattlers");
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("15/15");
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("20/20");
     expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
       "Ready to battle."
     );
@@ -73,7 +74,7 @@ describe("the deck editor", () => {
     renderEditor([], "rattlers");
     expect(screen.getByTestId("hp-deck-save")).toBeDisabled();
     expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
-      "Needs 15 cards (has 0)"
+      "Needs 20 cards (has 0)"
     );
     const lancer = screen.getByTestId("hp-pool-lancer");
     fireEvent.click(lancer);
@@ -82,11 +83,11 @@ describe("the deck editor", () => {
     expect(lancer).toHaveAttribute("aria-disabled", "true");
     // A third does nothing.
     fireEvent.click(lancer);
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("2/15");
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("2/20");
     expect(screen.getByTestId("hp-deck-card-lancer")).toHaveTextContent("×2");
     fireEvent.click(screen.getByTestId("hp-deck-card-lancer"));
     expect(screen.getByTestId("hp-pool-count-lancer")).toHaveTextContent("1/2");
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("1/15");
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("1/20");
   });
 
   it("shows only the faction's cards, with Neutral ones apart", () => {
@@ -110,17 +111,21 @@ describe("the deck editor", () => {
 
   it("switching faction asks first, then drops the other faction's cards; Cancel keeps the deck", () => {
     const { onSave, onCancel } = renderEditor(RATTLE_RUSH.cards, "rattlers");
+    const own = offFaction(RATTLE_RUSH.cards, "quiet").reduce(
+      (n, id) => n + copiesOf(RATTLE_RUSH.cards, id),
+      0
+    );
     fireEvent.click(screen.getByTestId("hp-faction-pick-quiet"));
-    // 7 Rattlers cards would go: it asks, and Keep changes nothing.
+    // Its Rattlers cards would go: it asks, and Keep changes nothing.
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Switch to Quiet?7 Rattlers cards will be taken out."
+      `Switch to Quiet?${own} Rattlers cards will be taken out.`
     );
     fireEvent.click(screen.getByText("Keep Rattlers"));
     expect(screen.getByTestId("hp-deck-editor")).toHaveAttribute(
       "data-faction",
       "rattlers"
     );
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("15/15");
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("20/20");
     fireEvent.click(screen.getByTestId("hp-faction-pick-quiet"));
     fireEvent.click(screen.getByTestId("hp-confirm"));
     expect(screen.getByTestId("hp-deck-editor")).toHaveAttribute(
@@ -131,8 +136,10 @@ describe("the deck editor", () => {
       "aria-checked",
       "true"
     );
-    // Scouts, Striders, Lancers and Overcharges go; the 8 Neutral stay.
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("8/15");
+    // Only the Neutral cards stay.
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent(
+      `${20 - own}/20`
+    );
     expect(screen.queryByTestId("hp-deck-card-scout")).toBeNull();
     expect(screen.getByTestId("hp-deck-card-brawler")).toHaveTextContent("×2");
     expect(screen.getByTestId("hp-pool-stalker")).toBeInTheDocument();
@@ -158,11 +165,18 @@ describe("the deck editor", () => {
     const { onSave } = renderEditor(STILL_WATER.cards, "quiet");
     fireEvent.click(screen.getByTestId("hp-faction-pick-brass"));
     fireEvent.click(screen.getByTestId("hp-confirm"));
-    for (const id of ["bulwark", "mortar", "barrage", "artillery"]) {
+    const brass = ["bulwark", "mortar", "barrage", "artillery"];
+    for (const id of [
+      ...brass,
+      "loader",
+      "breacher",
+      "rangingShot",
+      "grudge",
+    ]) {
       fireEvent.click(screen.getByTestId(`hp-pool-${id}`));
       fireEvent.click(screen.getByTestId(`hp-pool-${id}`));
     }
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("15/15");
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("20/20");
     fireEvent.click(screen.getByTestId("hp-deck-save"));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ faction: "brass" })
@@ -216,7 +230,7 @@ describe("the deck list", () => {
       "Brass Legion"
     );
     expect(screen.getByTestId("hp-deck-slot-1")).toHaveTextContent(
-      "Needs 15 cards (has 0)"
+      "Needs 20 cards (has 0)"
     );
     fireEvent.click(screen.getByTestId("hp-deck-slot-1"));
     expect(onEdit).toHaveBeenCalledWith(1);
@@ -225,6 +239,9 @@ describe("the deck list", () => {
 
 describe("a new player's decks (0.15.0)", () => {
   const career = withFirstFaction(emptySave(), "quiet", () => 0.5).career;
+  /** Rattle Rush a Militia short, its six heavy cards in. */
+  const light = [...RATTLE_RUSH.cards];
+  light.splice(light.indexOf("militia"), 1);
 
   it("show the starter under a lock, and no own decks until the Workshop", () => {
     const onViewStarter = jest.fn();
@@ -296,27 +313,27 @@ describe("a new player's decks (0.15.0)", () => {
   });
 
   it("shows the Clearance caps and stops a heavy card past them", () => {
-    renderEditor(RATTLE_RUSH.cards.slice(0, 14), "rattlers", everyAt(1));
+    renderEditor(light, "rattlers", everyAt(1));
     expect(screen.getByTestId("hp-deck-caps")).toHaveTextContent(
-      "Clearance 1Tier 2 3/3Tier 3 0/0"
+      "Clearance 1Tier 2 6/6Tier 3 0/0"
     );
     expect(screen.getByTestId("hp-pool-tier-lancer")).toHaveTextContent(
       "Tier 2"
     );
     expect(screen.queryByTestId("hp-pool-tier-scout")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-pool-brawler"));
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("14/15");
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("19/20");
   });
 
   it("flags a deck over its Clearance in plain words", () => {
-    const heavy = [...RATTLE_RUSH.cards.slice(0, 14), "brawler" as const];
+    const heavy = [...light, "brawler" as const];
     renderEditor(heavy, "rattlers", everyAt(1));
     expect(screen.getByTestId("hp-deck-cap-2")).toHaveAttribute(
       "data-over",
       "true"
     );
     expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
-      "Clearance 1 allows 3 tier 2 cards; this deck has 4"
+      "Clearance 1 allows 6 tier 2 cards; this deck has 7"
     );
     expect(screen.getByTestId("hp-deck-save")).toBeDisabled();
   });
