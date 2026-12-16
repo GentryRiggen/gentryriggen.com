@@ -312,7 +312,8 @@ describe("the Edmund Fitzgerald's data", () => {
         k !== "elizabeth" &&
         k !== "mary" &&
         k !== "lexington" &&
-        k !== "felicity"
+        k !== "felicity" &&
+        k !== "winterhaven"
     )) {
       expect(SHIPS[id].funnels.every((f) => f.falls === undefined)).toBe(true);
       expect(SHIPS[id].descentTimeScale).toBe(

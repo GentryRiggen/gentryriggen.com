@@ -3457,5 +3457,171 @@
   ],
   "fitzgerald/felicity/afloat/cars-gone/40": [
     267.939, 41.776, 212.413, 30, 4, 12
+  ],
+  "winterhaven/winterhaven/listing/establishing/2400": [
+    22.658, 3.225, 31.015, 30.886, 0.754, 12.55
+  ],
+  "winterhaven/winterhaven/broken/along-hull/40": [
+    40.002, 1.2, 15.175, 36.79, -64.076, 11.18
+  ],
+  "winterhaven/winterhaven/afloat/lifeboat/2400": [
+    4.713, 1.2, -2.974, 29.374, 2.222, 12.088
+  ],
+  "winterhaven/winterhaven/listing/wide-starboard/40": [
+    22.665, 1.456, 42.284, 30.245, 0.703, 12.592
+  ],
+  "winterhaven/winterhaven/broken/break/2400": [
+    31.461, 1.2, 34.893, 28.935, -55.81, 12.151
+  ],
+  "winterhaven/winterhaven/afloat/plunge/40": [
+    13.846, 1.2, 3.804, 29.374, 2.222, 12.088
+  ],
+  "winterhaven/winterhaven/listing/follow-bow/2400": [
+    38.303, -1.442, 22.719, 30.222, 0.558, 12.536
+  ],
+  "winterhaven/winterhaven/broken/wreck/40": [
+    39.048, -9.7, 22.153, 30.967, -59.679, 11.97
+  ],
+  "titanic/winterhaven/afloat/establishing/2400": [
+    -90.348, 52, 302.901, 39.903, 6.17, 10.608
+  ],
+  "titanic/winterhaven/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -5.357, 2.379
+  ],
+  "titanic/winterhaven/broken/lifeboat/2400": [
+    -368.969, 2.2, -225.739, 15.072, 28, 13.358
+  ],
+  "titanic/winterhaven/afloat/wide-starboard/40": [-90, 24, 482, 30, 6, 12],
+  "titanic/winterhaven/listing/break/2400": [
+    45.779, 30, 381.457, 5.779, 7.746, 21.457
+  ],
+  "titanic/winterhaven/broken/plunge/40": [
+    -224.392, 2.2, -118.458, 15.072, 28, 13.358
+  ],
+  "titanic/winterhaven/afloat/follow-bow/2400": [
+    182.658, -3.745, 121.149, 89.416, -3.83, 3.65
+  ],
+  "titanic/winterhaven/listing/wreck/40": [
+    183.221, -3.745, 123.339, 89.979, -10.569, 5.84
+  ],
+  "carpathia/winterhaven/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.201, 10.611
+  ],
+  "carpathia/winterhaven/afloat/along-hull/40": [
+    214.029, 8, 56.824, 144.871, 10, -4.144
+  ],
+  "carpathia/winterhaven/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 28, 18.389
+  ],
+  "carpathia/winterhaven/broken/wide-starboard/40": [
+    -80.974, 24, 481.718, 39.026, 6, 11.718
+  ],
+  "carpathia/winterhaven/afloat/break/2400": [
+    43.263, 30, 375.758, 3.263, 8, 15.758
+  ],
+  "carpathia/winterhaven/listing/plunge/40": [
+    -223.9, 2.2, -114.215, 22.225, 28, 18.389
+  ],
+  "carpathia/winterhaven/broken/follow-bow/2400": [
+    165.039, -3.745, 124.047, 71.798, -95.554, 6.548
+  ],
+  "carpathia/winterhaven/afloat/wreck/40": [
+    182.658, -3.745, 121.149, 89.416, -2, 3.65
+  ],
+  "concordia/winterhaven/listing/establishing/2400": [
+    -130.287, 67.056, 403.45, 42.218, 5.588, 16.335
+  ],
+  "concordia/winterhaven/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -128.928, -0.73
+  ],
+  "concordia/winterhaven/afloat/lifeboat/2400": [
+    -496.927, 2.2, -302.371, 20.097, 28, 13.392
+  ],
+  "concordia/winterhaven/listing/wide-starboard/40": [
+    -126.856, 29.839, 639.477, 32.074, 6, 17.005
+  ],
+  "concordia/winterhaven/broken/break/2400": [
+    58.223, 38.435, 491.421, 5.247, 4, 14.633
+  ],
+  "concordia/winterhaven/afloat/plunge/40": [
+    -305.447, 2.2, -160.286, 20.097, 28, 13.392
+  ],
+  "concordia/winterhaven/listing/follow-bow/2400": [
+    183.221, -3.745, 123.339, 89.979, -8.859, 5.84
+  ],
+  "concordia/winterhaven/broken/wreck/40": [
+    165.039, -3.745, 124.047, 71.798, -95.674, 6.548
+  ],
+  "normandie/winterhaven/afloat/establishing/2400": [
+    -111.887, 59.607, 351.236, 39.903, 6, 10.608
+  ],
+  "normandie/winterhaven/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -5.527, 2.379
+  ],
+  "normandie/winterhaven/broken/lifeboat/2400": [
+    -432.476, 2.2, -265.278, 15.072, 28, 13.358
+  ],
+  "normandie/winterhaven/afloat/wide-starboard/40": [
+    -109.844, 26.977, 559.722, 30, 6, 12
+  ],
+  "normandie/winterhaven/listing/break/2400": [
+    52.394, 33.708, 440.988, 5.779, 7.576, 21.457
+  ],
+  "normandie/winterhaven/broken/plunge/40": [
+    -263.991, 2.2, -140.255, 15.072, 28, 13.358
+  ],
+  "normandie/winterhaven/afloat/follow-bow/2400": [
+    182.658, -3.745, 121.149, 89.416, -4, 3.65
+  ],
+  "normandie/winterhaven/listing/wreck/40": [
+    183.221, -3.745, 123.339, 89.979, -10.739, 5.84
+  ],
+  "heritage/winterhaven/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -56.501, 10.611
+  ],
+  "heritage/winterhaven/afloat/along-hull/40": [
+    214.029, 13.7, 56.824, 144.871, 15.7, -4.144
+  ],
+  "heritage/winterhaven/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 33.655, 18.389
+  ],
+  "heritage/winterhaven/broken/wide-starboard/40": [
+    -80.974, 24, 481.718, 39.026, 6, 11.718
+  ],
+  "heritage/winterhaven/afloat/break/2400": [
+    43.263, 30, 375.758, 3.263, 13.7, 15.758
+  ],
+  "heritage/winterhaven/listing/plunge/40": [
+    -223.9, 2.2, -114.215, 22.225, 33.655, 18.389
+  ],
+  "heritage/winterhaven/broken/follow-bow/2400": [
+    165.039, -3.745, 124.047, 71.798, -89.854, 6.548
+  ],
+  "heritage/winterhaven/afloat/wreck/40": [
+    182.658, -3.745, 121.149, 89.416, 3.7, 3.65
+  ],
+  "fitzgerald/winterhaven/listing/establishing/2400": [
+    -88.032, 52, 308.628, 42.218, 5.377, 16.335
+  ],
+  "fitzgerald/winterhaven/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -129.139, -0.73
+  ],
+  "fitzgerald/winterhaven/afloat/lifeboat/2400": [
+    -370.283, 2.2, -225.026, 20.097, 28, 13.392
+  ],
+  "fitzgerald/winterhaven/listing/wide-starboard/40": [
+    -87.926, 24, 487.005, 32.074, 6, 17.005
+  ],
+  "fitzgerald/winterhaven/broken/break/2400": [
+    45.247, 30, 374.633, 5.247, 4, 14.633
+  ],
+  "fitzgerald/winterhaven/afloat/plunge/40": [
+    -225.706, 2.2, -117.744, 20.097, 28, 13.392
+  ],
+  "fitzgerald/winterhaven/listing/follow-bow/2400": [
+    183.221, -3.745, 123.339, 89.979, -9.07, 5.84
+  ],
+  "fitzgerald/winterhaven/broken/wreck/40": [
+    165.039, -3.745, 124.047, 71.798, -95.885, 6.548
   ]
 }

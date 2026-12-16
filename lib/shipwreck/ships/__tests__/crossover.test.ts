@@ -7,6 +7,7 @@ import {
 } from "../../sim/run";
 import { bowOf } from "../../ram/bow";
 import { hosesFor } from "../crossover";
+import { lakeDepthFor } from "../quarry";
 import { hullOpenings, isDeckOpening, storyIdOf } from "../types";
 import { endWords, historyNote } from "../../story";
 import type { SimTrack } from "../../sim/track";
@@ -48,7 +49,11 @@ describe("any ship in any wreck (crossover specs)", () => {
     expect(storyIdOf(spec)).toBe(wreck);
     expect(spec.cause).toBe(story.cause);
     expect(spec.clockStartS).toBe(story.clockStartS);
-    expect(spec.seaDepthM).toBe(story.seaDepthM);
+    // The $1 Yacht's lake grows with a longer guest (`quarry.ts`); every
+    // other sea is as deep as it was.
+    expect(spec.seaDepthM).toBe(
+      wreck === "winterhaven" ? lakeDepthFor(host, story) : story.seaDepthM
+    );
     expect(spec.storm).toBe(story.storm);
     if (story.moored && story.seabed && host.beam !== story.beam) {
       // At a wharf the shore line (the wharf face) moves to her own side.

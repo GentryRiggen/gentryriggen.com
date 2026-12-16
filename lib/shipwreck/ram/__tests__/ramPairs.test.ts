@@ -603,6 +603,18 @@ for (const r of [
 ])
   LIMITED.add(`${r}>felicity`);
 
+// The $1 Yacht (22 t, 17 m) both ways: she is so light that she is simply
+// pushed along. The most energy any bow can put into her is 3.6 MJ, far
+// under Minorsky's threshold, and her own 12 knots are
+// nothing to a ship: nobody is holed, and everybody floats on.
+for (const t of SHIP_IDS)
+  if (t !== "winterhaven")
+    for (const key of [`winterhaven>${t}`, `${t}>winterhaven`]) {
+      FATES[key] = ["afloat", "afloat"];
+      NOT_HOLED.add(key);
+      LIMITED.delete(key);
+    }
+
 const ENDS = ["floated", "sank", "aground", "capsized"];
 
 function run(spec: ShipSpec): SimTrack {

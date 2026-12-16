@@ -1,4 +1,5 @@
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
+import { fullNameOf } from "@/lib/shipwreck/ships/names";
 import { layoutLineup, type LineupItem } from "../layout";
 import {
   amountWords,
@@ -130,7 +131,7 @@ describe("cardWords for a ship", () => {
   it("has words for every ship in the registry", () => {
     for (const id of SHIP_IDS) {
       const w = cardWords(item(id), "lie");
-      expect(w.title).toBe(getShip(id).name);
+      expect(w.title).toBe(fullNameOf(getShip(id)));
       expect(w.lines.join(" ")).toContain(
         `${Math.round(getShip(id).loa)} metres`
       );

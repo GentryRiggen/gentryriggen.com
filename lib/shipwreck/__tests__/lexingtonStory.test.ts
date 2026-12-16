@@ -36,7 +36,11 @@ const GRIM =
 describe("the Lexington in the game", () => {
   it("is a ship, with a wreck of her own and the airstrike's story", () => {
     expect(getShip("lexington")).toBe(lexington);
-    expect(SHIP_IDS.slice(-2)).toEqual(["lexington", "felicity"]);
+    expect(SHIP_IDS.slice(-3)).toEqual([
+      "lexington",
+      "felicity",
+      "winterhaven",
+    ]);
     expect(WRECK_IDS).toContain("lexington");
     expect(lexington.cause).toBe("airstrike");
     expect(lexington.name).toBe("Lexington");

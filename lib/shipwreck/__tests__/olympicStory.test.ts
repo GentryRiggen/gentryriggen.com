@@ -291,9 +291,10 @@ describe("another ship in the Hawke crash", () => {
     (id) => {
       const w = endWords(REAL, specFor(id, "olympic"), 2, { realSpot: true });
       const name = getShip(id).name;
-      expect(w.title).toMatch(
-        new RegExp(`^The (HMHS )?${name} stayed afloat!$`)
-      );
+      expect([
+        `The ${name} stayed afloat!`,
+        `The HMHS ${name} stayed afloat!`,
+      ]).toContain(w.title);
       expect(w.lines[0]).toBe(
         "The water stayed in the rooms HMS Hawke opened, and she floated on."
       );
