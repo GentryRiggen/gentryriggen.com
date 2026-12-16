@@ -2,6 +2,7 @@ import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { arenaArt, stageArt, titleArt } from "../art/art";
+import { fadeEdges } from "../art/fadeEdges";
 import { drawArena, drawStage, drawTitle } from "./models/walkers.js";
 
 /**
@@ -23,7 +24,7 @@ export type OwnPicture = [src: string, picture: Blob];
 const DPR = 1.6;
 
 /** The matchup's pictures fade to black at the edges, like the shipped. */
-function fadeEdges(source: HTMLCanvasElement): HTMLCanvasElement {
+function faded(source: HTMLCanvasElement): HTMLCanvasElement {
   const { width: w, height: h } = source;
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -31,19 +32,7 @@ function fadeEdges(source: HTMLCanvasElement): HTMLCanvasElement {
   const ctx = canvas.getContext("2d");
   if (!ctx) return source;
   ctx.drawImage(source, 0, 0);
-  const across = ctx.createLinearGradient(0, 0, w, 0);
-  const down = ctx.createLinearGradient(0, 0, 0, h);
-  for (const [fade, from, to] of [
-    [across, 0.1, 0.9],
-    [down, 0.07, 0.86],
-  ] as const) {
-    fade.addColorStop(0, "#000");
-    fade.addColorStop(from, "rgba(0,0,0,0)");
-    fade.addColorStop(to, "rgba(0,0,0,0)");
-    fade.addColorStop(1, "#000");
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 0, w, h);
-  }
+  fadeEdges(ctx, w, h);
   return canvas;
 }
 
@@ -73,7 +62,7 @@ async function drawAll(jobs: readonly Job[]): Promise<OwnPicture[]> {
     const shot = draw();
     try {
       const canvas = shot.r.domElement;
-      pictures.push([src, await toBlob(isFaded ? fadeEdges(canvas) : canvas)]);
+      pictures.push([src, await toBlob(isFaded ? faded(canvas) : canvas)]);
     } finally {
       shot.dispose();
     }

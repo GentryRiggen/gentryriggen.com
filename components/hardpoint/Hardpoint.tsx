@@ -1663,6 +1663,7 @@ export default function Hardpoint() {
               pilot={pilot}
               faction={faction}
               stage={walkerStage(save)}
+              trophy={save.trophy}
               walkerName={walkerNameOf(save)}
               hull={match.battle.sides.player.walker}
               line={

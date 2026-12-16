@@ -111,7 +111,7 @@ function fight(foe: CommanderId = "brix") {
   fireEvent.click(screen.getByTestId("hp-battle-open"));
   fireEvent.click(screen.getByTestId(`hp-setup-foe-${foe}`));
   fireEvent.click(screen.getByTestId("hp-fight"));
-  fireEvent.click(screen.getByTestId("hp-entrance"));
+  fireEvent.click(screen.getByTestId("hp-entrance-go"));
 }
 
 describe("Hardpoint battles", () => {
@@ -134,7 +134,7 @@ describe("Hardpoint battles", () => {
     expect(screen.getByTestId("hp-fight")).toHaveTextContent("Fight Harrow");
     fireEvent.click(screen.getByTestId("hp-fight"));
     expect(screen.getByTestId("hp-entrance")).toHaveTextContent("Harrow");
-    fireEvent.click(screen.getByTestId("hp-entrance"));
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     const match = stored().match;
     expect(match).toMatchObject({
@@ -291,7 +291,7 @@ describe("Hardpoint battles", () => {
 /** Title → Play → past the matchup (0.32.0: no screen between them). */
 function fightRanked() {
   fireEvent.click(screen.getByTestId("hp-play"));
-  fireEvent.click(screen.getByTestId("hp-entrance"));
+  fireEvent.click(screen.getByTestId("hp-entrance-go"));
 }
 
 describe("Hardpoint ranked", () => {
@@ -311,7 +311,7 @@ describe("Hardpoint ranked", () => {
       "Walker 11 hull"
     );
     fireEvent.click(screen.getByTestId("hp-rank-fight"));
-    fireEvent.click(screen.getByTestId("hp-entrance"));
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
     expect(stored().match).toMatchObject({ commander: "brix", mode: "ranked" });
     act(() => hooks().winBattle());
     // The path (0.25.0): the result above it, the marker a star on.
@@ -1192,7 +1192,7 @@ describe("seasons and prestige (0.21.0)", () => {
       .getByTestId("hp-entrance-line")
       .getAttribute("aria-label");
     expect(PEER_LINES.rattle).toContain(line);
-    fireEvent.click(screen.getByTestId("hp-entrance"));
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
     // A tab on the bar's edge, beside its button.
     expect(
       screen.getByTestId("hp-walker-player").parentElement
@@ -1300,7 +1300,7 @@ describe("a simpler start (0.24.0)", () => {
     });
     expect(stored().startedRev).toBe(EARLY_GAME_REV);
     // How to play never opens by itself (0.24.1).
-    fireEvent.click(screen.getByTestId("hp-entrance"));
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
     expect(screen.queryByTestId("hp-howto")).toBeNull();
   });
 
@@ -1318,7 +1318,7 @@ describe("a simpler start (0.24.0)", () => {
       ladder: "brass",
       slot: "brass",
     });
-    fireEvent.click(screen.getByTestId("hp-entrance"));
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
   });
 

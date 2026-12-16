@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { RULES } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import {
   type Commander,
+  type CommanderId,
   rankOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
@@ -16,6 +17,7 @@ import { hushLine, loadLines, speakLine } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import { useBoarding } from "../matchup/useBoarding";
+import { useWake, WAKES_AT } from "../matchup/useWake";
 import WalkerStage from "../matchup/WalkerStage";
 import TopExit from "../menu/TopExit";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
@@ -33,6 +35,8 @@ interface CommanderEntranceProps {
   faction: FactionId;
   /** How far your Walker is rebuilt. */
   stage?: WalkerStageId;
+  /** The commander whose part it wears. */
+  trophy?: CommanderId | null;
   /** What you call it. */
   walkerName?: string;
   /** Your Walker's hull. */
@@ -52,9 +56,6 @@ interface CommanderEntranceProps {
 /** Dark behind the words, so they read over glowing paint. */
 const POOL =
   "relative isolate before:absolute before:-inset-x-8 before:-inset-y-6 before:-z-10 before:bg-[radial-gradient(closest-side,rgba(0,0,0,.9)_35%,transparent)] before:content-[''] portrait:before:hidden";
-
-/** When the Walkers light up, and so when the talking starts. */
-const LIGHTS_MS = 1950;
 
 interface HullProps {
   hull: number;
@@ -95,15 +96,17 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
 
 /**
  * The matchup (0.28.0): two dark Walkers, a thin light between them, and
- * both pilots running in to board. Their side is the top half (the right on
- * its side), yours the bottom (the left). Fight works from the first frame
- * and a tap anywhere goes straight to the battle.
+ * both pilots running in to board and wake them up (0.51.0). Their side is
+ * the top half (the right on its side), yours the bottom (the left). Fight
+ * works from the first frame, and is what starts the battle: a tap anywhere
+ * else does nothing, so there's time to watch.
  */
 export default function CommanderEntrance({
   commander,
   pilot = null,
   faction,
   stage,
+  trophy = null,
   walkerName = YOUR_WALKER,
   hull,
   line,
@@ -116,6 +119,15 @@ export default function CommanderEntrance({
   const who = pilot?.who ?? commander.id;
   const you = `you-${faction}` as const;
   const isReady = useBoarding(who, you, stage, pilot?.stage);
+  const wake = useWake(
+    { who, stage: pilot?.stage, trophy: pilot?.trophy },
+    { who: you, stage, trophy },
+    isReady,
+    // The Quiet make no noise about it.
+    useCallback((side) => {
+      if (side !== "quiet") playSound("stomp");
+    }, [])
+  );
   const typed = useTypewriter(line, undefined, isReady);
   const theirs = isBoss
     ? { text: "text-[#ff3b1f]", bar: "bg-[#ff3b1f]" }
@@ -140,8 +152,10 @@ export default function CommanderEntrance({
 
   useEffect(() => {
     if (!isReady) return;
-    const timer = window.setTimeout(() => playSound("stamp"), LIGHTS_MS);
-    return () => window.clearTimeout(timer);
+    const timers = Object.values(WAKES_AT).map((at) =>
+      window.setTimeout(() => playSound("powerUp"), at * 1000)
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [isReady]);
 
   useEffect(() => {
@@ -159,7 +173,6 @@ export default function CommanderEntrance({
       aria-labelledby="hp-entrance-name"
       data-testid="hp-entrance"
       data-boss={isBoss}
-      onClick={onDone}
       className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black text-[#eef2f7] ${SAFE_INSETS} ${
         isReady ? "hp-boarding" : "hp-board-wait"
       }`}
@@ -169,6 +182,8 @@ export default function CommanderEntrance({
         <WalkerStage
           who={who}
           stage={pilot?.stage}
+          canvas={wake.theirs}
+          isLive={wake.isTheirsLive}
           className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
         />
       </div>
@@ -178,7 +193,9 @@ export default function CommanderEntrance({
           who={you}
           stage={stage}
           isMirrored
-          className="absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
+          canvas={wake.yours}
+          isLive={wake.areYoursLive}
+          className="hp-board-second absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
         />
       </div>
       {/* The light between them. */}
@@ -224,7 +241,7 @@ export default function CommanderEntrance({
 
       <div className="relative flex h-full flex-col justify-between p-4 hp-big:p-8 landscape:flex-row-reverse landscape:items-end">
         <div
-          className={`${POOL} max-w-[62%] hp-big:max-w-[46%] landscape:max-w-[34%] landscape:pt-0 landscape:text-right ${onBack ? "pt-14" : ""}`}
+          className={`${POOL} max-w-[62%] hp-big:max-w-[46%] landscape:max-w-[32%] landscape:pt-0 landscape:text-right ${onBack ? "pt-14" : ""}`}
         >
           {drillTitle ? (
             <p
@@ -289,7 +306,7 @@ export default function CommanderEntrance({
 
         <div className={NEON_VAR[faction]}>
           <div
-            className={`${POOL} hp-board-name ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
+            className={`${POOL} hp-board-name hp-board-second ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
           >
             <p
               className={`text-sm font-medium hp-big:text-lg ${factionStyle(faction).text}`}
@@ -308,10 +325,7 @@ export default function CommanderEntrance({
           <button
             type="button"
             data-testid="hp-entrance-go"
-            onClick={(event) => {
-              event.stopPropagation();
-              onDone();
-            }}
+            onClick={onDone}
             className={`${AMBER_BUTTON} ${DISPLAY} mt-5 block min-h-14 w-full text-2xl font-bold hp-big:mx-auto hp-big:min-h-16 hp-big:max-w-xl hp-big:text-3xl landscape:absolute landscape:bottom-4 landscape:left-1/2 landscape:mt-0 landscape:w-[26%] landscape:-translate-x-1/2 hp-wide:bottom-8`}
           >
             Fight
