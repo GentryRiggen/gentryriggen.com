@@ -290,6 +290,24 @@ American Heritage: 7.5 m on, 7.3 m into her, her own bow crushed 8.3 m
 (her fore peak alone; driven on until all 126.9 MJ went into steel, it
 was crushed 28 m).
 
+### A weak hull (`ShipSpec.ramHull`, the $1 Yacht's alone)
+
+Minorsky's line is for ships' steel. The $1 Yacht is 22 t of thin
+fibreglass, and so light that even the Lexington at 33 knots puts only 3.6
+MJ into her: by the line for steel nothing in the game could hole her. So a
+hull may carry its own line, `{ holeMJ, mjPerM3 }`, in Minorsky's place:
+
+- `holeMJ` 0.25 (ours, no source): about what she carries herself at 9
+  knots, so she breaks at the blow of running into a wall at that speed.
+- `mjPerM3` 6 (ours): she tears about eight times as easily as steel. Less
+  (steel's 47.2) and a liner only cracks her over the water; much easier
+  and any bow at all goes right through her.
+- The damage is all hers: the rammer's decks are not counted, and her bow
+  is not crushed (`RamDamage.crushM` 0, no openings).
+
+Missing (every other ship, the wooden Vasa and Endurance included, as
+before): Minorsky's line, and `crushM` is `reachM`.
+
 ### The hole (`openings.ts`, R9)
 
 - The bow's swept footprint: at each height, the stretch along her side
@@ -811,6 +829,13 @@ What the table shows:
   own story's R5), so every bow that holes her settles her onto the
   floor but the Heritage's (a 2 m² hole); the Endurance's and the Vasa's
   blows are under the threshold.
+
+- The $1 Yacht (22 t at her 12 knots): as the rammer she is far under the
+  threshold into every ship, so she only bonks off. As the target, with her
+  own weak hull (above), every big ship's bow goes to her middle and she is
+  gone in one to three minutes; the Storstad's, the Heritage's and the
+  Endurance's blows (0.33 to 0.47 MJ) crack her only over the water, and
+  the Vasa's 0.12 MJ does nothing. No rammer takes any harm.
 
 ## The scene (ram mode, R14–R17)
 

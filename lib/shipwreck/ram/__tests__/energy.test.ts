@@ -1,3 +1,4 @@
+import { SHIPS, SHIP_IDS } from "../../ships";
 import { OLYMPIC_HIT_X, olympic } from "../../ships/olympic";
 import { HAWKE_BOW, wedgeBow } from "../bow";
 import {
@@ -385,5 +386,35 @@ describe("the calibration (R11)", () => {
       1
     );
     expect(tg.halfBreadthM).toBeCloseTo(olympic.beam / 2, 0);
+  });
+});
+
+describe("a weak hull (the $1 Yacht's, `ShipSpec.ramHull`)", () => {
+  it("is hers alone: every other ship keeps Minorsky's line", () => {
+    for (const id of SHIP_IDS)
+      expect([id, SHIPS[id].ramHull !== undefined]).toEqual([
+        id,
+        id === "winterhaven",
+      ]);
+    expect(ramTargetAt(olympic, 0, 0).weakHull).toBeUndefined();
+    expect(damagedSteelM3(MINORSKY_MJ0)).toBe(0);
+    expect(damagedSteelM3(MINORSKY_MJ0 + 47.2)).toBeCloseTo(1, 9);
+  });
+
+  it("breaks by its own line, and none of the damage is the rammer's", () => {
+    const hull = { holeMJ: 0.25, mjPerM3: 6 };
+    expect(damagedSteelM3(0.25, hull)).toBe(0);
+    expect(damagedSteelM3(6.25, hull)).toBeCloseTo(1, 9);
+    const big = ramRun("winterhaven", "titanic");
+    expect(big.damage!.energyMJ).toBeLessThan(MINORSKY_MJ0);
+    expect(big.damage!.holed).toBe(true);
+    expect(big.damage!.hole.underwaterM2).toBeGreaterThan(1);
+    expect(big.damage!.crushM).toBe(0);
+    expect(big.target.rammer!.crushM).toBe(0);
+    // A steel ship's rammer is crushed as far as she went in, as ever.
+    const steel = ramRun("olympic", "titanic").damage!;
+    expect(steel.crushM).toBe(steel.reachM);
+    // The yacht's own bow breaks nothing but the peace.
+    expect(ramRun("titanic", "winterhaven").damage!.holed).toBe(false);
   });
 });

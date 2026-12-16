@@ -325,7 +325,7 @@ function rammerFor(
     kind: story.id,
     hitX,
     bowXM: bow.stemX,
-    crushM: damage.reachM,
+    crushM: damage.crushM,
     approachM: damage.approachM,
   };
 }

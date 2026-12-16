@@ -489,3 +489,61 @@ export function leakyCrossoverEnd(
 /** Her "What really happened" note [FT] [SCB] [MAP]. */
 export const LEAKY_HISTORY =
   "What really happened: in 2023 she was bought for one dollar, lowered into a lake in an old quarry in North Carolina, and sank within minutes. The people aboard jumped off and were fine. Her name was Winter Haven, and divers visit her today.";
+
+// ---------------------------------------------------------------------------
+// Ram mode (her R9): the jokes are about the boats, and nobody is hurt.
+
+/** A bow meets the little yacht (`rooms`: how many it opened to the water;
+ *  null: it only pushed her). */
+export function yachtBonked(rammer: string, rooms: number | null): string {
+  if (rooms === null)
+    return `Bonk! ${rammer} gives the $1 Yacht a little push. She bobs away, looking cross.`;
+  if (rooms === 0)
+    return `Bonk! ${rammer} cracks her side, but only over the water. She bobs away, looking cross.`;
+  return `BONK! ${rammer} did not even notice. The $1 Yacht has a big new window, and the sea is coming in through it.`;
+}
+
+/** The little yacht meets a ship. */
+export function yachtBonks(target: string): string {
+  return `Bonk! The $1 Yacht bounces off. ${target} did not feel a thing.`;
+}
+
+/** Ram mode's end card when the yacht was in it: the struck ship's line and
+ *  the rammer's. `lasted` is null when the yacht stayed up. */
+export function yachtRammedEnd(
+  rammer: string,
+  lasted: string | null,
+  depth: string,
+  isCracked: boolean
+): { title: string; lines: string[] } {
+  if (lasted === null)
+    return {
+      title: "Bonk! Both stayed afloat!",
+      lines: [
+        isCracked
+          ? "The $1 Yacht has a crack in her side, but it is over the water, so she floated on."
+          : "The $1 Yacht is so light that she was only pushed along, and she floated on.",
+        `${rammer} does not have one scratch.`,
+      ],
+    };
+  return {
+    title: "BONK! The $1 Yacht sank",
+    lines: [
+      `${rammer}'s bow went right into her, and ${lasted} later she was gone, ${depth} down. Total damage: $1.00.`,
+      `${rammer} does not have one scratch.`,
+    ],
+  };
+}
+
+export function yachtRamsEnd(target: string): {
+  title: string;
+  lines: string[];
+} {
+  return {
+    title: "Bonk! Both stayed afloat!",
+    lines: [
+      `The $1 Yacht bounced off like a bath toy. ${target} did not feel a thing.`,
+      "The $1 Yacht has a bump on her nose, and she floated on.",
+    ],
+  };
+}

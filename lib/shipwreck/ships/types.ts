@@ -743,6 +743,13 @@ export interface ShipSpec {
    */
   ramSideTopZ?: (x: number) => number;
   /**
+   * A hull far weaker than a ship's steel side, for ram mode (`ram/
+   * energy.ts`, "A weak hull"): the energy of a blow that first holes her
+   * (MJ), and what each cubic metre of her takes after that (MJ/m³).
+   * Missing: Minorsky's line for steel (every other ship).
+   */
+  ramHull?: { holeMJ: number; mjPerM3: number };
+  /**
    * Buoyant volume above the hull once sealed decks submerge (coarse
    * boxes, from the deck edge, or their own `baseZ`, up to `topZ`). `halfBreadthM`: a deckhouse
    * inboard of an open deck, no wider than this either side of the centre

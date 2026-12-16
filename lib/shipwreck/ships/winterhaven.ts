@@ -430,6 +430,11 @@ export const winterhaven: ShipSpec = {
   displacementT: WINTERHAVEN_DISPLACEMENT_T,
   // A cruising motor yacht's easy speed (ours; ram mode).
   serviceSpeedKn: 12,
+  // Ours, no source: thin fibreglass. About what she carries herself at 9
+  // knots (½ · 23 t · (4.6 m/s)²) breaks her, and after that she tears about
+  // eight times as easily as steel: a liner's bow goes right in, and a small
+  // ship's only cracks her over the water.
+  ramHull: { holeMJ: 0.25, mjPerM3: 6 },
   kg: KG,
   lcg: LCG,
   tcg: TCG,

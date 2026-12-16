@@ -336,3 +336,43 @@ describe("ram mode's captions (R18)", () => {
     );
   });
 });
+
+describe("the $1 Yacht in ram mode (her R9)", () => {
+  const wordsOf = (t: SimTrack, run: ReturnType<typeof ramRun>) => {
+    const w = ramEndWords(t, AFLOAT(), run.target, run.rammer!);
+    return { title: w.title, text: w.lines.join(" ") };
+  };
+
+  it("is holed by a liner, whose bow takes no harm", () => {
+    const run = ramRun("winterhaven", "titanic");
+    expect(captionText({ kind: "collision" }, run.target)).toMatch(
+      /^BONK! The Titanic did not even notice\./
+    );
+    const { title, text } = wordsOf(SANK(), run);
+    expect(title).toBe("BONK! The $1 Yacht sank");
+    expect(text).toMatch(/Total damage: \$1\.00/);
+    expect(text).toMatch(/nobody was hurt/);
+    expect(run.rammer!.realNight).toEqual([]);
+  });
+
+  it("is cracked over the water, or only pushed, by a smaller or slower one", () => {
+    const slow = ramRun("winterhaven", "titanic", { speed: "slow" });
+    expect(captionText({ kind: "collision" }, slow.target)).toMatch(
+      /only over the water/
+    );
+    expect(wordsOf(AFLOAT(), slow).text).toMatch(/crack in her side/);
+    const vasa = ramRun("winterhaven", "vasa");
+    expect(captionText({ kind: "collision" }, vasa.target)).toMatch(
+      /a little push/
+    );
+    expect(wordsOf(AFLOAT(), vasa).text).toMatch(/only pushed along/);
+  });
+
+  it("bounces off a big ship", () => {
+    const run = ramRun("titanic", "winterhaven");
+    expect(captionText({ kind: "collision" }, run.target)).toBe(
+      "Bonk! The $1 Yacht bounces off. The Titanic did not feel a thing."
+    );
+    expect(wordsOf(AFLOAT(), run).text).toMatch(/like a bath toy/);
+  });
+});

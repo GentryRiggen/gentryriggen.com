@@ -180,7 +180,7 @@ export default function ShipPicker({
       <nav
         aria-label="Jump to a group of ships"
         data-testid="shipwreck-groups"
-        className={`grid shrink-0 grid-cols-6 gap-1 pb-2 pt-2.5 sm:gap-1.5 sm:pb-1.5 sm:pt-1.5 short:gap-0.5 short:pt-1 max-md:short:grid-cols-3 ${SAFE_SIDES} lg:pl-2 short:pl-2`}
+        className={`grid shrink-0 grid-cols-7 gap-1 pb-2 pt-2.5 sm:gap-1.5 sm:pb-1.5 sm:pt-1.5 short:gap-0.5 short:pt-1 max-md:short:grid-cols-4 ${SAFE_SIDES} lg:pl-2 short:pl-2`}
       >
         {GROUPS.map(({ group }) => (
           <button

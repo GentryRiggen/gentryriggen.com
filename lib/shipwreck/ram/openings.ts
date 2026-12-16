@@ -118,6 +118,7 @@ export function ramTargetAt(
     speedMs,
     yawArmM: hitX - spec.lcg,
     yawGyrationM: YAW_GYRATION * spec.lbp,
+    ...(spec.ramHull ? { weakHull: spec.ramHull } : {}),
     ...(pinned ? { pinned } : {}),
   };
 }

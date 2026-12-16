@@ -4807,9 +4807,12 @@ until the story's ship goes, then falls at no more than 5 m/s or twice the
 story ship's own speed. A guest replaying the yacht's morning uses the rule
 every ship does, with heights stretched to the bigger lake.
 
-**Ram mode.** Every pairing with her, either way, is a dent: the most energy
-any meeting puts in is 3.6 MJ, far under Minorsky's 32.7 MJ for a hole. She
-is pushed along, and nobody sinks.
+**Ram mode.** Any bow can put only a few MJ into 22 t (3.6 MJ at most, the
+Lexington's), far under Minorsky's 32.7 MJ for a ship's steel. Her hull is
+thin fibreglass, so she breaks by her own line (`ramHull`; ram README, "A
+weak hull"): a big ship at full speed holes her under the water and she is
+gone in one to three minutes; a slow or small one cracks her over the water
+or just pushes her along. As the rammer she only ever bonks off.
 
 ## Pass criteria (enforced by `__tests__/`)
 

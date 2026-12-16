@@ -45,6 +45,10 @@ import {
   leakyMoments,
   leakyRunIn,
   leakWhere,
+  yachtBonked,
+  yachtBonks,
+  yachtRammedEnd,
+  yachtRamsEnd,
   type LeakyEndFacts,
   type LeakyMomentKind,
 } from "./leaky/words";
@@ -2021,6 +2025,13 @@ function ramBumpCaption(ship: ShipSpec, ctx: CaptionContext): string {
   const r = getShip(ship.rammer!.kind as ShipId);
   const bump = `Bump! ${TheShip(r)}'s bow hits her.`;
   const holes = ctx.openings ?? ship.realNight;
+  // The $1 Yacht, so light and so thin (`ramHull`, `smallCraft`).
+  if (ship.ramHull)
+    return yachtBonked(
+      TheShip(r),
+      holes.length === 0 ? null : wetRooms(ship, holes)
+    );
+  if (r.smallCraft && holes.length === 0) return yachtBonks(TheShip(ship));
   if (holes.length === 0) return `${bump} It only dents her side.`;
   const wet = wetRooms(ship, holes);
   if (wet === 0)
@@ -6180,6 +6191,16 @@ export function ramEndWords(
           : tFilling
             ? `${T} was still filling with water`
             : "Both ships stayed afloat!";
+  // The $1 Yacht in it: the same facts in her own words.
+  const yacht = ramYachtEnd(target, ship, rammerSpec, tFate, rFate);
+  if (yacht) {
+    const extra = [
+      "It was an accident, and nobody was hurt.",
+      madeUpNote(rammerSpec, ship),
+      sailingTodayNote(ship, rammerSpec),
+    ].filter((l): l is string => !!l);
+    return { outcome, title: yacht.title, lines: [...yacht.lines, ...extra] };
+  }
   const sea = `${ramSeaName(ship)} is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`;
   const lines: string[] = [];
   // The struck ship.
@@ -6237,6 +6258,32 @@ export function ramEndWords(
   const today = sailingTodayNote(ship, rammerSpec);
   if (today) lines.push(today);
   return { outcome, title, lines };
+}
+
+/** The $1 Yacht's ram run in her own words (struck and sunk or afloat, or
+ *  bouncing off), or null for any other run or fate. */
+function ramYachtEnd(
+  target: SimTrack,
+  ship: ShipSpec,
+  rammerSpec: ShipSpec,
+  tFate: RamFate,
+  rFate: RamFate
+): { title: string; lines: string[] } | null {
+  if (rFate !== "afloat") return null;
+  if (ship.ramHull) {
+    if (tFate !== "sank" && tFate !== "afloat") return null;
+    return yachtRammedEnd(
+      TheShip(rammerSpec),
+      tFate === "sank" ? durationWords(target.sankAtT ?? target.endT) : null,
+      depthWords(ship.seaDepthM),
+      ship.realNight.length > 0
+    );
+  }
+  return rammerSpec.smallCraft &&
+    tFate === "afloat" &&
+    ship.realNight.length === 0
+    ? yachtRamsEnd(TheShip(ship))
+    : null;
 }
 
 /** Where a ram run's sea is, as the end card names it: "The sea off
