@@ -289,6 +289,7 @@ const ROLES = {
   glass: { coat: 0, tone: 0.14, isSecond: true },
   // What people wear.
   skin: { coat: 0, tone: 1, is: "#9a5a4a", isSoft: true },
+  lips: { coat: 0, tone: 1, is: "#83403f", isSoft: true },
   jacket: { coat: 1, tone: 1.15, isSoft: true },
   trim: { coat: 0.6, tone: 1.8, isSecond: true, isSoft: true },
   trousers: { coat: 1, tone: 1, is: "#2e2a48", isSoft: true },

@@ -10,6 +10,8 @@ import sharp from "sharp";
 import { openStudio } from "./studio.mjs";
 
 const VERSION = 2;
+// Your pilot's own pictures: PILOT_VERSION in art.ts.
+const PILOT_VERSION = 2;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out =
   process.env.ART_OUT ??
@@ -161,8 +163,9 @@ for (const faction of FACTIONS) {
 for (const who of [...COMMANDERS, ...FACTIONS.map((f) => `you-${f}`)]) {
   job(`stage-${who}-off`, "stage", { who, isLit: false }, { isFaded: true });
   job(`stage-${who}-on`, "stage", { who, isLit: true }, { isFaded: true });
-  job(`pilot-${who}`, "pilot", { who }, { quality: 80 });
-  job(`eject-${who}`, "eject", { who }, { quality: 80 });
+  const file = who.startsWith("you-") ? `${who}-${PILOT_VERSION}` : who;
+  job(`pilot-${file}`, "pilot", { who }, { quality: 80 });
+  job(`eject-${file}`, "eject", { who }, { quality: 80 });
 }
 
 for (const stage of STAGES)
@@ -217,6 +220,8 @@ if (process.env.ART_OUT)
     see("back", { yaw: 2.7 });
     see("run", { yaw: -1.2, p: 0.9, mode: "run" });
     see("face", { yaw: -0.5, crop: [5.95, 2.6] });
+    see("facefront", { yaw: 0, crop: [5.95, 2.4] });
+    see("faceside", { yaw: -1.57, crop: [5.95, 2.4] });
     see("chest", { yaw: 0.3, crop: [4.7, 2.8] });
   }
 

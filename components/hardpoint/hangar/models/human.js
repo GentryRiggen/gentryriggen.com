@@ -619,76 +619,59 @@ function headParts(J, { b, hair }) {
   const O = from(J.head, HEAD);
   const at = (p) => [O[0] + p[0], O[1] + p[1], O[2] + p[2]];
   const jaw = 0.02 * b;
+  // An oval that narrows to a small chin, with some cheek on it: a person
+  // you'd share a cockpit with, not a statue's jaw.
   const face = [
     egg(at([0, 0.1, -0.06]), [0.315, 0.35, 0.39], 0.1),
-    egg(at([0, -0.1, 0.1]), [0.245 + jaw * 0.5, 0.33, 0.265], 0.12),
-    // Jaw and chin.
+    egg(at([0, -0.06, 0.1]), [0.245 + jaw * 0.5, 0.3, 0.262], 0.12),
+    // The jaw slopes in to the chin, and the chin is round and short.
     ...pair((s) => [
       limb(
-        at([s * (0.195 + jaw), -0.2, 0]),
-        at([s * 0.07, -0.385, 0.25]),
-        0.075,
-        0.075,
+        at([s * (0.172 + jaw), -0.185, 0.0]),
+        at([s * 0.042, -0.328, 0.224]),
+        0.062,
+        0.052,
         0.1
       ),
-      egg(at([s * 0.165, -0.07, 0.235]), [0.085, 0.055, 0.085], 0.09, [
-        0,
-        0,
-        s * 0.35,
-      ]),
-      // Cheeks fall in a little under the bone.
-      cut(egg(at([s * 0.235, -0.2, 0.265]), [0.06, 0.1, 0.1], 0.12)),
+      // Cheeks: round, highest under the eyes, and never hollow.
+      egg(at([s * 0.15, -0.085, 0.225]), [0.085, 0.07, 0.085], 0.12),
+      egg(at([s * 0.115, -0.2, 0.19]), [0.085, 0.1, 0.09], 0.12),
     ]),
-    egg(at([0, -0.385, 0.27]), [0.085 + jaw, 0.065, 0.07], 0.07),
-    limb(at([-0.15, 0.085, 0.265]), at([0.15, 0.085, 0.265]), 0.05, 0.05, 0.08),
+    egg(at([0, -0.318, 0.255]), [0.058 + jaw, 0.052, 0.052], 0.12),
+    limb(
+      at([-0.13, 0.085, 0.265]),
+      at([0.13, 0.085, 0.265]),
+      0.045,
+      0.045,
+      0.1
+    ),
     ...pair((s) => [
-      cut(egg(at([s * 0.118, 0.005, 0.36]), [0.075, 0.045, 0.06], 0.06)),
+      cut(egg(at([s * 0.118, 0.01, 0.36]), [0.07, 0.042, 0.055], 0.06)),
     ]),
     // Nose.
-    limb(at([0, 0.06, 0.312]), at([0, -0.105, 0.395]), 0.026, 0.034, 0.05),
-    ball(at([0, -0.118, 0.392]), 0.04, 0.03),
+    limb(at([0, 0.05, 0.318]), at([0, -0.092, 0.385]), 0.021, 0.026, 0.045),
+    ball(at([0, -0.106, 0.386]), 0.032, 0.03),
     ...pair((s) => [
-      egg(at([s * 0.044, -0.132, 0.355]), [0.029, 0.026, 0.036], 0.02),
-      cut(egg(at([s * 0.022, -0.163, 0.382]), [0.013, 0.013, 0.02], 0.014)),
+      egg(at([s * 0.035, -0.116, 0.355]), [0.023, 0.02, 0.03], 0.02),
+      cut(egg(at([s * 0.017, -0.141, 0.372]), [0.009, 0.008, 0.014], 0.012)),
     ]),
-    // The groove under it, then lips with a line between them.
-    cut(limb(at([0, -0.175, 0.385]), at([0, -0.2, 0.385]), 0.008, 0.01, 0.025)),
-    egg(at([0, -0.23, 0.305]), [0.115, 0.06, 0.06], 0.05),
-    ...pair((s) => [
-      limb(
-        at([s * 0.016, -0.212, 0.362]),
-        at([s * 0.072, -0.232, 0.325]),
-        0.019,
-        0.01,
-        0.018
-      ),
-    ]),
-    limb(
-      at([-0.032, -0.256, 0.352]),
-      at([0.032, -0.256, 0.352]),
-      0.026,
-      0.026,
-      0.022
-    ),
-    cut(
-      limb(
-        at([-0.075, -0.229, 0.348]),
-        at([0, -0.233, 0.388]),
-        0.005,
-        0.006,
-        0.012
-      )
-    ),
-    cut(
-      limb(
-        at([0.075, -0.229, 0.348]),
-        at([0, -0.233, 0.388]),
-        0.005,
-        0.006,
-        0.012
-      )
-    ),
-    cut(egg(at([0, -0.31, 0.375]), [0.06, 0.022, 0.03], 0.04)),
+    // What the lips lie on, the dip under them, and the line between them,
+    // turned up a little at the ends.
+    egg(at([0, -0.21, 0.262]), [0.14, 0.075, 0.068], 0.1),
+    egg(at([0, -0.199, 0.318]), [0.078, 0.015, 0.017], 0.025),
+    egg(at([0, -0.235, 0.312]), [0.062, 0.018, 0.021], 0.025),
+    cut(egg(at([0, -0.28, 0.356]), [0.05, 0.014, 0.02], 0.05)),
+  ];
+  const smile = (X) => -0.217 + X * X * 1.7;
+  /** Below zero on the lips, seen from the front. */
+  const lips = (X, Y) => {
+    const w = max(0, 1 - (X / 0.104) ** 2);
+    const up = 0.021 * Math.sqrt(w) * (1 - 0.28 * bump(X, 0, 0.014));
+    const low = 0.027 * w;
+    const q = Y - smile(X);
+    return q > 0 ? q - up : -q - low;
+  };
+  face.push(
     // Neck: two cords and a throat.
     limb(
       at([0, -0.25, -0.09]),
@@ -719,18 +702,45 @@ function headParts(J, { b, hair }) {
         )
       ),
     ]),
-    egg(at([0, -0.55, 0.03]), [0.04, 0.07, 0.035], 0.07),
-  ];
-  const skin = blob(face);
+    egg(at([0, -0.55, 0.03]), [0.04, 0.07, 0.035], 0.07)
+  );
+  const skull = blob(face);
+  const skin = (cx, cy, cz, r) => {
+    const k = skull(cx, cy, cz, r);
+    return (x, y, z) => {
+      const d = k(x, y, z);
+      const [X, Y, Z] = [x - O[0], y - O[1], z - O[2]];
+      if (Z < 0.2 || abs(X) > 0.14 || abs(Y + 0.21) > 0.06) return d;
+      const line = bump(Y - smile(X), 0, 0.007) * step(0.114, 0.09, abs(X));
+      return d + 0.012 * line;
+    };
+  };
   const parts = [];
   const box = { from: at([-0.6, -0.95, -0.7]), to: at([0.6, 0.7, 0.62]) };
   parts.push({
     role: "skin",
-    cell: 0.0165,
-    ridge: 4,
+    cell: 0.0125,
+    ridge: 3,
     shape: skin,
     from: at([-0.42, -0.95, -0.5]),
     to: at([0.42, hair ? 0.5 : 0.22, 0.5]),
+  });
+  // The lips are a shade of their own, laid on the mouth.
+  const mouth = (cx, cy, cz, r) => {
+    const k = skin(cx, cy, cz, r);
+    return (x, y, z) => {
+      // Thickest in the middle and gone under the skin at the edge.
+      const edge = step(-0.009, 0.005, lips(x - O[0], y - O[1]));
+      return max(k(x, y, z) - 0.005 + 0.016 * edge, O[2] + 0.22 - z);
+    };
+  };
+  parts.push({
+    role: "lips",
+    cell: 0.0085,
+    ridge: 99,
+    shape: mouth,
+    from: at([-0.13, -0.27, 0.24]),
+    to: at([0.13, -0.16, 0.42]),
   });
   if (hair) return parts;
 
@@ -837,7 +847,7 @@ function weigh(J, bones, role, side) {
     return -(m[1] * x + m[5] * y + m[9] * z + m[13]);
   };
   const one = (bone) => [[id.get(bone), 1]];
-  if (["skin", "helmet", "rubber", "visor"].includes(role))
+  if (["skin", "lips", "helmet", "rubber", "visor"].includes(role))
     return (x, y) => {
       const w = step(5.62, 5.98, y);
       const c = step(5.35, 5.62, y);

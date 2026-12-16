@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.50.1",
+    date: "2026-12-16",
+    title: "A kinder face",
+    highlights: [
+      "Your pilot has a new face: a normal chin, real cheeks and the start of a smile, in place of the superhero jaw",
+    ],
+  },
+  {
     version: "0.50.0",
     date: "2026-12-16",
     title: "Switch sides",
