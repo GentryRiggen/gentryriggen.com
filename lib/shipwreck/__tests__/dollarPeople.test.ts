@@ -36,6 +36,16 @@ const runs: [string, SimTrack][] = [
     "her cabin first",
     simulate(winterhaven, whatIfOpenings(winterhaven, ["cabin"]), {}),
   ],
+  // Every other choice in the editor: no run sinks with them still aboard.
+  ...[
+    ["bow", "cabin"],
+    ["bow", "stern"],
+    ["cabin", "stern"],
+    ["bow", "cabin", "stern"],
+  ].map((spots): [string, SimTrack] => [
+    `leaks in her ${spots.join(" and ")}`,
+    simulate(winterhaven, whatIfOpenings(winterhaven, spots), {}),
+  ]),
 ];
 
 const boat: MotorboatState = { x: 0, y: 0, yaw: 0, speed: 0 };

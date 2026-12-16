@@ -104,7 +104,10 @@ fills the frame as other ships do.
 R9. **Crossovers.** Another ship in this story leaks in the quarry: the lake
 grows (and deepens) to fit the guest, a look and a stated rule. The yacht in
 other stories: existing rules, whatever happens to a 17 m boat. Ram: existing
-rules; must be stable. Being hit by the Titanic is allowed to be funny.
+rules, but her hull is thin fibreglass, not steel, so it opens at a far
+smaller blow (`ramHull`, ours; changed after Task 1, when even the Titanic
+only dented her); must be stable. Being hit by the Titanic is allowed to be
+funny.
 
 R10. **Model.** Three tiers from [PH]; scale to high ≤ 60k triangles and ≤ 12
 draws. Paints: real "White, with scuffs" (default); fun ≥ 5, with "The

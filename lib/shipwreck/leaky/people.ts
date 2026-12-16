@@ -152,6 +152,14 @@ const FIRST_JUMP_DEG = 6;
 const REST_JUMP_DEG = 11.5;
 /** The others follow at these times after the first of them (s). */
 const REST_STEPS = [0, 4, 8, 14] as const;
+/** Where they wait on the after deck, and how wet their feet may get (m
+ *  over the lake). */
+const AFTER_DECK: readonly V3[] = [
+  [-4.0, -1.72, DECK],
+  [-3.2, -1.72, DECK],
+  [-1.7, -1.72, DECK],
+];
+const WET_FEET_Z = -0.05;
 
 /** The motorboat's floor and places in it (along, across, m). */
 export const MOTORBOAT = { lengthM: 6.2, beamM: 2.3, floorZ: 0.22 } as const;
@@ -290,7 +298,15 @@ export function dollarPeoplePlan(
     frames.find((f) => f.t > 0 && tiltDeg(f) >= deg)?.t;
   const last = sankAtT - LAST_JUMP_BEFORE_S;
   const span = REST_STEPS[REST_STEPS.length - 1];
-  const rest = Math.min(first(REST_JUMP_DEG) ?? Infinity, last - span);
+  // Each of them waiting on the after deck is off before the lake is over
+  // their own spot (leaks in several places take her down in a hurry).
+  const dry = AFTER_DECK.map((p, k) => {
+    const wet = frames.find(
+      (f) => f.t > 0 && shipToEarth(f.bodies[0], p)[2] < WET_FEET_Z
+    );
+    return (wet?.t ?? Infinity) - REST_STEPS[k];
+  });
+  const rest = Math.min(first(REST_JUMP_DEG) ?? Infinity, last - span, ...dry);
   const opener = Math.min(first(FIRST_JUMP_DEG) ?? Infinity, rest - 8);
   if (opener < 10) return null;
   const restJumps = REST_STEPS.map((s) => rest + s);

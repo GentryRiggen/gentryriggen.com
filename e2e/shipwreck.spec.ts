@@ -2787,7 +2787,7 @@ test("the $1 Yacht's real story: everyone jumps off safe and she costs $1.00; wi
   await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
   await page.getByTestId("shipwreck-ship-winterhaven").click();
   await page.getByTestId("shipwreck-what-if").click();
-  await page.getByTestId("whatif-leaks").click();
+  await page.getByTestId("whatif-leaks-plug").click();
   await page.getByTestId("shipwreck-go").click();
   await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
   await seekToEnd(page);
