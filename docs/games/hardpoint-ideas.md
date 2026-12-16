@@ -13,15 +13,7 @@ simple, and nothing nudges the player. See the specs in
    with an oversized picture that gets cropped. Show your Walker or a mech
    wearing what you are about to buy, one line of text per upgrade, and the
    next thing you can afford first.
-2. **Trophy parts in the Hangar.** The Hangar itself is in (0.42): your Walker
-   and pilot in live 3D, and its name. Left from the spec: beat a commander for
-   the first time and wear a part of their Walker. Looks only.
-   - The parts exist as 3D models (`EXTRA` in
-     `components/hardpoint/hangar/models/rivals.js`).
-   - The open question is the battle, title and matchup, which are rendered
-     pictures: every mix of parts can't be pre-rendered. Drawing your own
-     Walker's few pictures once on the device, in the Hangar, and keeping them
-     in IndexedDB looks like the way.
+2. ~~Trophy parts in the Hangar.~~ Done in 0.43.
 3. **A bigger next opponent on the result screen.** Their face and one line,
    so you want the next fight before you leave this one.
 

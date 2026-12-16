@@ -34,6 +34,9 @@ jest.mock("@/components/game-kit/useGameUpdate", () => ({
 }));
 
 interface Hooks {
+  setUnlocksSeen: () => void;
+  showTrophy: (id: CommanderId) => void;
+  openHangar: () => void;
   pickFaction: (faction: FactionId) => void;
   startBattle: (
     seed: number,
@@ -593,6 +596,9 @@ describe("a ladder per faction (0.15.0)", () => {
     );
     fireEvent.click(screen.getByTestId("hp-recruit-join"));
     expect(screen.queryByTestId("hp-recruit")).toBeNull();
+    // Then the part you took (your first win over them, 0.43.0).
+    fireEvent.click(screen.getByTestId("hp-trophy-done"));
+    expect(screen.queryByTestId("hp-trophy-card")).toBeNull();
     // Then its unlock cards, over the path: Factions, then Seasons.
     expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
       "data-unlock",
@@ -665,6 +671,32 @@ describe("a ladder per faction (0.15.0)", () => {
     );
     fireEvent.click(screen.getByTestId("hp-back"));
     expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+  });
+
+  it("a first win takes their part: wear it from its card, off in the Hangar", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => {
+      hooks().startBattle(1, "brix");
+      hooks().winBattle();
+    });
+    act(() => {
+      hooks().setUnlocksSeen();
+      hooks().showTrophy("brix");
+    });
+    expect(screen.getByTestId("hp-trophy-card")).toHaveTextContent(
+      "Magnet arm"
+    );
+    fireEvent.click(screen.getByTestId("hp-trophy-wear"));
+    expect(screen.queryByTestId("hp-trophy-card")).toBeNull();
+    expect(stored().trophy).toBe("brix");
+    act(() => hooks().openHangar());
+    const tile = screen.getByTestId("hp-trophy-brix");
+    expect(tile).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("hp-trophy-rook")).toBeDisabled();
+    expect(screen.getByTestId("hp-trophy-rook")).toHaveTextContent("Beat Rook");
+    fireEvent.click(tile);
+    expect(stored().trophy).toBeNull();
   });
 
   it("giving up a ranked battle from inside it: a loss, no Scrap", () => {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
+import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { titleArt } from "../art/art";
 import type { HangarInsets, HangarSubject, HangarViewer } from "./viewer";
@@ -10,6 +11,8 @@ import type { HangarInsets, HangarSubject, HangarViewer } from "./viewer";
 interface HangarStageProps {
   faction: FactionId;
   stage: WalkerStageId;
+  /** The commander whose part your Walker wears. */
+  trophy: CommanderId | null;
   subject: HangarSubject;
   /** The part of the screen the header and panel cover. */
   insets: HangarInsets;
@@ -27,6 +30,7 @@ const KEY_TURN = 0.3;
 export default function HangarStage({
   faction,
   stage,
+  trophy,
   subject,
   insets,
   label,
@@ -35,13 +39,14 @@ export default function HangarStage({
   const hostRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<HangarViewer | null>(null);
   const [state, setState] = useState<"loading" | "live" | "picture">("loading");
-  const latest = useRef({ subject, insets });
+  const latest = useRef({ subject, insets, trophy });
 
   useEffect(() => {
-    latest.current = { subject, insets };
+    latest.current = { subject, insets, trophy };
+    viewerRef.current?.setTrophy(trophy);
     viewerRef.current?.setSubject(subject);
     viewerRef.current?.setInsets(insets);
-  }, [subject, insets]);
+  }, [subject, insets, trophy]);
 
   useEffect(() => {
     const host = hostRef.current;

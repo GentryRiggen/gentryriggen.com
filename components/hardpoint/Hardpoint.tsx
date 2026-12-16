@@ -160,6 +160,10 @@ import PauseMenu from "./menu/PauseMenu";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import FieldStory from "./walker/FieldStory";
 import Rebuilt from "./walker/Rebuilt";
+import TrophyCard from "./walker/TrophyCard";
+import { useOwnArt } from "./hangar/useOwnArt";
+import { playSound } from "./audio/sound";
+import { hasTrophy, trophyWon } from "@/lib/hardpoint/walker/trophies";
 import {
   catchUpHardpointSeason,
   currentHardpointSave,
@@ -299,6 +303,8 @@ export default function Hardpoint() {
   const [isFieldOn, setIsFieldOn] = useState(false);
   /** The stage your Walker just reached: its scene is still to show. */
   const [rebuilt, setRebuilt] = useState<WalkerStageId | null>(null);
+  /** The trophy a battle just won you (0.43.0): its card is still to show. */
+  const [trophyCard, setTrophyCard] = useState<CommanderId | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isConfirmingStartOver, setIsConfirmingStartOver] = useState(false);
   /** What Graduation just paid (only the first one pays). */
@@ -341,6 +347,21 @@ export default function Hardpoint() {
     screen !== "battle" &&
     screen !== "puzzle" &&
     (screen !== "path" || isPathSettled);
+  // The pictures of your Walker, wearing what it wears (0.43.0). They are
+  // drawn off the battle and off the Hangar, which has its own 3D open.
+  useOwnArt(
+    isLoaded && save.trophy && save.career.first
+      ? {
+          faction: activeFaction(save),
+          stage: walkerStage(save),
+          trophy: save.trophy,
+        }
+      : null,
+    !isLocked &&
+      screen !== "battle" &&
+      screen !== "puzzle" &&
+      screen !== "hangar"
+  );
   /** What the save has opened (0.24.0): the rest stays out of sight. */
   const unlocks = earnedUnlocks(save);
   const hasSeasons = unlocks.includes("seasons");
@@ -366,6 +387,15 @@ export default function Hardpoint() {
     !isRecruitShown &&
     rebuilt !== null &&
     rebuilt !== "wreck";
+  const isTrophyShown =
+    isLoaded &&
+    !isLocked &&
+    isOffBattle &&
+    (screen === "path" || screen === "title" || screen === "setup") &&
+    !isSeasonEndShown &&
+    !isRecruitShown &&
+    !isRebuiltShown &&
+    trophyCard !== null;
   /** The title with nothing over it: where the 0.24.0 cards may show. */
   const isTitleClear =
     isLoaded &&
@@ -374,6 +404,7 @@ export default function Hardpoint() {
     !isSeasonEndShown &&
     !isRecruitShown &&
     !isRebuiltShown &&
+    !isTrophyShown &&
     !isFieldOn &&
     !isSettingsOpen &&
     !isConfirmingStartOver &&
@@ -394,6 +425,7 @@ export default function Hardpoint() {
     !isSeasonEndShown &&
     !isRecruitShown &&
     !isRebuiltShown &&
+    !isTrophyShown &&
     !isSettingsOpen &&
     !isHowToOpen;
   const unlockShown =
@@ -606,6 +638,7 @@ export default function Hardpoint() {
     setIsEntranceOn(false);
     setPathView(null);
     setRebuilt(null);
+    setTrophyCard(null);
     setLastOpponent(null);
     commit(emptySave());
     setScreen("title");
@@ -856,6 +889,18 @@ export default function Hardpoint() {
     [commit]
   );
 
+  /** Wears a trophy you have (0.43.0), or none. */
+  const handleWearTrophy = useCallback(
+    (trophy: CommanderId | null) => {
+      const current = currentHardpointSave();
+      if (current.trophy === trophy) return;
+      if (trophy && !hasTrophy(current.vs, trophy)) return;
+      commit({ ...current, trophy });
+      playSound("stamp");
+    },
+    [commit]
+  );
+
   const openPuzzles = useCallback(() => {
     setJustSolved(null);
     setScreen("puzzles");
@@ -900,6 +945,8 @@ export default function Hardpoint() {
       const finished = finishMatch(current, isWin, { isGivenUp });
       commit(finished.save);
       setIsEntranceOn(false);
+      const won = trophyWon(current.vs, finished.save.vs);
+      if (won) setTrophyCard(won);
       if (finished.outcome) {
         showPath(current, finished.save, isWin, {
           outcome: finished.outcome,
@@ -1067,6 +1114,12 @@ export default function Hardpoint() {
         openHangar: () => setScreen("hangar"),
         /** What you call your Walker. */
         nameWalker: (name: string) => handleRename(name),
+        wearTrophy: (id: CommanderId | null) => handleWearTrophy(id),
+        /** The card of a trophy just won, over the title. */
+        showTrophy: (id: CommanderId = "brix") => {
+          setScreen("title");
+          setTrophyCard(id);
+        },
         openPuzzles: () => openPuzzles(),
         startPuzzle: (id: string) => {
           if (isPuzzleId(id)) startPuzzle(id);
@@ -1217,6 +1270,7 @@ export default function Hardpoint() {
       endMatch,
       handlePickFaction,
       handleRename,
+      handleWearTrophy,
       setDrills,
       startDrill,
       openDecks,
@@ -1469,6 +1523,7 @@ export default function Hardpoint() {
             save={save}
             faction={activeFaction(save)}
             onRename={handleRename}
+            onWear={handleWearTrophy}
             onBack={() => setScreen("title")}
           />
         );
@@ -1607,6 +1662,17 @@ export default function Hardpoint() {
           faction={activeFaction(save)}
           name={walkerNameOf(save)}
           onDone={() => setRebuilt(null)}
+        />
+      )}
+      {isTrophyShown && trophyCard && (
+        <TrophyCard
+          key={trophyCard}
+          trophy={trophyCard}
+          onWear={() => {
+            handleWearTrophy(trophyCard);
+            setTrophyCard(null);
+          }}
+          onDone={() => setTrophyCard(null)}
         />
       )}
       {isFieldOn && !isLocked && <FieldStory onDone={handleFieldDone} />}

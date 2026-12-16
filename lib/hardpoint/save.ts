@@ -96,6 +96,7 @@ import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
 import { cleanWalkerName } from "./walker/names";
+import { parseTrophy } from "./walker/trophies";
 
 export const SAVE_KEY = "hardpoint:v1";
 /**
@@ -160,8 +161,11 @@ export const SAVE_KEY = "hardpoint:v1";
  *   solved none. No notice: nothing is lost.
  * - 17: 0.42.0, the Hangar: `walkerName` (what you call your Walker; ""
  *   until you name it, which is how an older save reads). No notice.
+ * - 18: 0.43.0, trophies: `trophy` (the commander whose part your Walker
+ *   wears, or null). An older save wears none; the ones it has won come
+ *   from `vs`. No notice.
  */
-export const SAVE_SCHEMA = 17;
+export const SAVE_SCHEMA = 18;
 /** The first schema with `trees`. */
 const TREES_SCHEMA = 11;
 /** The first schema with `drills`. */
@@ -249,6 +253,8 @@ export interface SaveData {
    * Typed by the player: it never leaves the device.
    */
   walkerName: string;
+  /** The commander whose part it wears (0.43.0; ./walker/trophies.ts). */
+  trophy: CommanderId | null;
   legacyBestRow: LegacyBestRow | null;
   /**
    * Your factions and their ladders (0.15.0; one ladder, `ranked`, from
@@ -306,6 +312,7 @@ export function emptySave(): SaveData {
     rivals: {},
     puzzles: [],
     walkerName: "",
+    trophy: null,
     legacyBestRow: null,
     career,
     trees: newTrees(),
@@ -1224,6 +1231,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     rivals: parseRivals(raw.rivals),
     puzzles: parsePuzzles(raw.puzzles),
     walkerName: cleanWalkerName(raw.walkerName),
+    trophy: parseTrophy(raw.trophy, vs),
     legacyBestRow,
     career,
     trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
