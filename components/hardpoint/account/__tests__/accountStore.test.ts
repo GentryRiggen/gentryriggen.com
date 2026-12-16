@@ -311,6 +311,31 @@ describe("one game on two devices", () => {
     expect(online()?.stats.wins).toBe(3);
   });
 
+  it("doesn't ask later when a damaged game was whole after all", async () => {
+    const phone = await new Device().use();
+    await phone.play(6);
+    await phone.signIn();
+    phone.isDamaged = true;
+    await phone.use();
+    await phone.play(7);
+    expect(currentAccount().conflict).toBeNull();
+    expect(online()?.stats.wins).toBe(7);
+  });
+
+  it("asks again after signing out and in", async () => {
+    const computer = await new Device().use();
+    await computer.play(1);
+    await computer.signIn();
+    const other = await new Device().use();
+    await other.play(9);
+    await other.signIn();
+    putOffConflict();
+    await signOut();
+    await other.signIn();
+    expect(currentAccount().conflict).not.toBeNull();
+    expect(currentAccount().isPutOff).toBe(false);
+  });
+
   it("never lets an older build write over a newer one's game", async () => {
     const phone = await new Device().use();
     await phone.play(1);

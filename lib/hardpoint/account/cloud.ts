@@ -46,7 +46,7 @@ export interface CloudSave extends Kept {
 /** The most the rules take. A long battle's save is about 20,000. */
 export const MAX_SAVE = 200_000;
 export const MAX_DUELS = 20_000;
-/** Ids are 8 letters and a space; enough for a day away. */
+/** Ids are 8 letters and a space: the last 44 writes. */
 const MAX_WROTE = 396;
 /** A request that outlives the page may carry 64 KB. */
 const MAX_KEEPALIVE = 60_000;

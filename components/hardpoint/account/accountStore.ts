@@ -259,7 +259,15 @@ export function loadAccount(): void {
     account,
     request,
     invited: Number(readKey(INVITE_KEY)) || 0,
-    ...(isSame ? {} : { status: "idle", conflict: null, isEnded: false }),
+    ...(isSame
+      ? {}
+      : {
+          status: "idle",
+          conflict: null,
+          isPutOff: false,
+          isPickStuck: false,
+          isEnded: false,
+        }),
   });
   if (isListening) return;
   isListening = true;
@@ -424,7 +432,14 @@ function forget(patch: Partial<AccountState> = {}): void {
   forgetSignIn(PLAYER_AUTH_KEY);
   writeKey(ACCOUNT_KEY, null);
   leaveDeckBehind();
-  set({ account: null, status: "idle", conflict: null, ...patch });
+  set({
+    account: null,
+    status: "idle",
+    conflict: null,
+    isPutOff: false,
+    isPickStuck: false,
+    ...patch,
+  });
 }
 
 async function sessionOf(): Promise<AuthSession | null | "gone"> {
@@ -597,7 +612,11 @@ async function settle(session: AuthSession): Promise<boolean> {
     const next = decide(mine, cloud, state.account ?? account, hardpointNow());
     switch (next.to) {
       case "rest":
-        keep({ sent: null, savedAt: cloud === "none" ? null : Date.now() });
+        keep({
+          sent: null,
+          savedAt: cloud === "none" ? null : Date.now(),
+          isDamaged: false,
+        });
         set({ status: cloud === "none" ? "idle" : "saved", conflict: null });
         return true;
       case "gone":
