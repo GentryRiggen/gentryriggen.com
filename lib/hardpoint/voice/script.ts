@@ -1,30 +1,36 @@
 /**
- * Every line to record (0.45.0): read by scripts/hardpoint-voices.mjs and
- * the test that checks each has its clip. Not for the game itself: it would
- * pull every line into the page.
+ * Every line to record (0.45.0), and how to say it (0.58.0): read by
+ * scripts/hardpoint-voices.mjs and the test that checks each has its clip.
+ * Not for the game itself: it would pull every line into the page.
  */
 
 import { COMMANDER_VOICES } from "../commander/commanderLines";
-import { type CommanderId, OPPONENTS } from "../commander/commanders";
+import { type CommanderId, leaderOf, OPPONENTS } from "../commander/commanders";
+import { speechOf } from "../commander/chatter";
+import { LEADER_PITCH } from "../commander/leaderPitch";
 import { isLeaderId, PEER_LINES } from "../commander/peerLines";
 import { RIVAL_VOICES, type RivalTopic } from "../commander/rivalLines";
 import { fillLine, STREAK } from "../commander/rivals";
 import { RECOGNISED, TROPHY_SEEN } from "../commander/storyLines";
 import { FACTION_IDS } from "../battle/factions";
 import { DRILL_COUNT, drillCommander, drillTaunt } from "../drills/drills";
+import { DRILL_LINES } from "../drills/leaderLines";
 import { stagesOf } from "../drills/progress";
-import { CAST } from "./cast";
+import { TREE_LINES } from "../tree/leaderLines";
+import { CAST, type CastVoice } from "./cast";
 import { clipFile, lineKey } from "./clips";
-import { battleSpeech } from "./spoken";
+import { DIRECTION, MOOD, type Mood } from "./direction";
+import { SPOKEN_TRIGGERS } from "./spoken";
 
-export interface ScriptLine {
+export interface ScriptLine extends CastVoice {
   id: CommanderId;
   text: string;
   key: string;
   /** Under public/. */
   file: string;
-  voice: string;
-  rate: number;
+  /** The direction as a paragraph, and as a few words. */
+  scene: string;
+  style: string;
 }
 
 /**
@@ -49,21 +55,56 @@ function drillTaunts(id: CommanderId): string[] {
   );
 }
 
+/** What a leader says to their own side, off the battlefield (0.58.0). */
+function leaderTalk(id: CommanderId): string[] {
+  return FACTION_IDS.filter((faction) => leaderOf(faction).id === id).flatMap(
+    (faction) => [
+      LEADER_PITCH[faction].pitch,
+      LEADER_PITCH[faction].recruit,
+      ...DRILL_LINES[faction].before,
+      DRILL_LINES[faction].graduated,
+      TREE_LINES[faction].closed,
+      TREE_LINES[faction].open,
+    ]
+  );
+}
+
+function partOf(id: CommanderId): [Mood, readonly string[]][] {
+  const { lines, victory } = COMMANDER_VOICES[id];
+  const known = RECOGNISED[id];
+  return [
+    ["intro", [...lines.intro, ...drillTaunts(id)]],
+    ["rematch", rivalOpeners(id)],
+    ["rematch", isLeaderId(id) ? PEER_LINES[id] : []],
+    ["memory", known ? [known.line] : []],
+    ["rematch", [TROPHY_SEEN[id]]],
+    ...SPOKEN_TRIGGERS.map((trigger): [Mood, readonly string[]] => [
+      trigger,
+      lines[trigger],
+    ]),
+    ["defeat", [speechOf(id)]],
+    ["victory", victory],
+    ["ally", leaderTalk(id)],
+  ];
+}
+
 export function spokenLines(): ScriptLine[] {
   return OPPONENTS.flatMap(({ id }) => {
-    const texts = [
-      ...COMMANDER_VOICES[id].lines.intro,
-      ...drillTaunts(id),
-      ...rivalOpeners(id),
-      ...(isLeaderId(id) ? PEER_LINES[id] : []),
-      ...(RECOGNISED[id] ? [RECOGNISED[id].line] : []),
-      TROPHY_SEEN[id],
-      ...battleSpeech(id, 0),
-      ...COMMANDER_VOICES[id].victory,
-    ];
-    return [...new Set(texts)].map((text) => {
+    const moods = new Map<string, Mood>();
+    for (const [mood, texts] of partOf(id)) {
+      for (const text of texts) if (!moods.has(text)) moods.set(text, mood);
+    }
+    return [...moods].map(([text, mood]) => {
       const key = lineKey(id, text);
-      return { id, text, key, file: clipFile(id, key), ...CAST[id] };
+      return {
+        id,
+        text,
+        key,
+        file: clipFile(id, key),
+        scene: `${DIRECTION[id].character} ${MOOD[mood].scene}`,
+        style: `${DIRECTION[id].style}, ${MOOD[mood].style}`,
+        ...CAST[id],
+      };
     });
   });
 }

@@ -8,7 +8,8 @@ import {
 } from "@/lib/hardpoint/battle/hitLog";
 import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
-import { hushLine, speakLine } from "../audio/commanderVoice";
+import SpokenText from "../commander/SpokenText";
+import { useSpokenLine } from "../commander/useSpokenLine";
 import { dealFace, rememberFace } from "../cinema/face/ways";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { NEON_TEXT } from "../faction/factionStyle";
@@ -112,11 +113,7 @@ export default function EndOverlay({
     if (way) rememberFace("gloat", way);
   }, [way]);
 
-  useEffect(() => {
-    if (!speaker || !gloat) return;
-    speakLine(speaker, gloat);
-    return hushLine;
-  }, [gloat, speaker]);
+  const spoken = useSpokenLine(speaker, gloat ?? "");
 
   return (
     <div
@@ -146,9 +143,10 @@ export default function EndOverlay({
               {commander.name}
             </p>
             <p
+              aria-label={gloat}
               className={`${DISPLAY} mt-1 text-[28px] leading-[1.05] font-semibold text-pretty text-white [text-shadow:0_0_12px_#000] hp-big:text-[44px]`}
             >
-              {gloat}
+              <SpokenText text={gloat} shown={spoken.shown} />
             </p>
           </div>
         )}

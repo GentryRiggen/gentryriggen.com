@@ -1,20 +1,27 @@
 /**
- * Which lines are spoken (0.45.0): the entrance, a big hit either way, the
- * Overdrives and the end of a battle. Every other line stays a bubble, so a
- * voice keeps meaning something.
+ * Which lines are spoken in a battle: the moments that matter. A scratch, an
+ * order or a word about nothing stays a bubble, so a voice keeps meaning
+ * something.
  */
 
 import { speechOf, victoryLine } from "../commander/chatter";
-import { COMMANDER_VOICES, type Trigger } from "../commander/commanderLines";
+import { COMMANDER_VOICES } from "../commander/commanderLines";
 import type { CommanderId } from "../commander/commanders";
 
-/** The moments in a battle that are said out loud. */
-export const SPOKEN_TRIGGERS: readonly Trigger[] = [
+/**
+ * The moments in a battle that are said out loud. Since 0.58.0 a mech going
+ * down on either side, and either Walker close to it.
+ */
+export const SPOKEN_TRIGGERS = [
+  "playerDestroysMech",
+  "theyDestroyMech",
   "playerBigHit",
   "theyHitWalkerHard",
+  "lowHull",
+  "playerLowHull",
   "playerOverdrive",
   "theyOverdrive",
-];
+] as const;
 
 /** What `id` may say out loud in a battle with this seed, the end included. */
 export function battleSpeech(id: CommanderId, seed: number): string[] {

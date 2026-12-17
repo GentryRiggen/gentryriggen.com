@@ -22,13 +22,20 @@ import {
   showsCard,
 } from "@/lib/hardpoint/commander/rivals";
 import { battleSpeech } from "@/lib/hardpoint/voice/spoken";
-import { hushLine, loadLines, speakLine } from "../audio/commanderVoice";
+import {
+  hushLine,
+  loadLines,
+  speakLine,
+  type Spoken,
+} from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 
 /** How long a line stays up. */
 export const BUBBLE_MS = 2600;
+/** They let the hit they're talking about land first. */
+const BEFORE_VOICE_S = 0.2;
 /** A spoken line's bubble outlasts the voice by this. */
-const AFTER_VOICE_MS = 400;
+const AFTER_VOICE_MS = 700;
 /** How long the tap-to-read card stays up. */
 export const CARD_MS = 4500;
 /** How long a reaction face holds before they settle back. */
@@ -39,6 +46,8 @@ export interface Bubble {
   text: string;
   /** "line": something they said; "card": who they are (tapped). */
   kind: "line" | "card";
+  /** Being said out loud: the words keep time with it (0.58.0). */
+  voice: Spoken | null;
 }
 
 interface UseChatterOptions {
@@ -101,15 +110,18 @@ export function useChatter({
     (text: string, kind: Bubble["kind"]) => {
       if (!commander) return;
       const id = nextId.current++;
-      setBubble({ id, text, kind });
       let ms = kind === "card" ? CARD_MS : BUBBLE_MS;
+      let voice: Spoken | null = null;
       if (kind === "card") {
         hushLine();
       } else {
-        const seconds = speakLine(commander.id, text);
-        if (seconds === null) playSound("blip");
-        else ms = Math.max(ms, seconds * 1000 + AFTER_VOICE_MS);
+        voice = speakLine(commander.id, text, BEFORE_VOICE_S);
+        if (voice) {
+          const said = (BEFORE_VOICE_S + voice.seconds) * 1000;
+          ms = Math.max(ms, said + AFTER_VOICE_MS);
+        } else playSound("blip");
       }
+      setBubble({ id, text, kind, voice });
       later(() => setBubble((b) => (b?.id === id ? null : b)), ms);
     },
     [commander, later]

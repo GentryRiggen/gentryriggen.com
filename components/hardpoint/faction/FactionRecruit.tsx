@@ -9,7 +9,8 @@ import { LEADER_PITCH } from "@/lib/hardpoint/commander/leaderPitch";
 import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { playSound } from "../audio/sound";
 import { dealFace, rememberFace } from "../cinema/face/ways";
-import { useTypewriter } from "../commander/useTypewriter";
+import SpokenText from "../commander/SpokenText";
+import { useSpokenLine } from "../commander/useSpokenLine";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
@@ -45,7 +46,7 @@ export default function FactionRecruit({
   const leader = leaderOf(faction);
   const tone = factionStyle(faction);
   const words = LEADER_PITCH[faction];
-  const typed = useTypewriter(words.recruit);
+  const spoken = useSpokenLine(leader.id, words.recruit);
   const isReduced = usePrefersReducedMotion();
   const [way] = useState(() => dealFace("gloat", faction));
 
@@ -95,7 +96,7 @@ export default function FactionRecruit({
             aria-label={words.recruit}
             className={`${HEADING} min-h-[3.75rem] text-2xl font-semibold hp-big:min-h-[5rem] hp-big:text-4xl`}
           >
-            {typed.shown}
+            <SpokenText text={words.recruit} shown={spoken.shown} />
           </p>
           <p className={`text-sm md:text-base ${MUTED}`}>{leader.name}</p>
         </div>

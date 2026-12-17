@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.58.0",
+    date: "2026-12-16",
+    title: "Say it like you mean it",
+    highlights: [
+      "Every commander has been recorded again, and this time they act: Rattle shouts, Wren whispers, Varga bellows at the back row",
+      "Their voices are fuller and clearer, each from their own cockpit, and the music makes more room for them",
+      "Nearly all their battle lines are new. Meet Mabel the crusher, Perkins the clerk, and far too many Steves",
+      "The words keep time with the voice, so a line appears as it is said",
+      "They speak up more: when a mech goes down, and when a Walker is nearly done. Your faction's leader talks to you off the field too",
+    ],
+  },
+  {
     version: "0.57.2",
     date: "2026-12-16",
     title: "Ready or not",

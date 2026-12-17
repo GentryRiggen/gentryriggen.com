@@ -9,13 +9,25 @@ import type { CommanderId } from "../commander/commanders";
 import { CAST, VOICE_MIX } from "./cast";
 import recorded from "./clips.json";
 
-/** Seconds of every clip, by commander and line key. */
-type Recorded = Readonly<Record<string, Readonly<Record<string, number>>>>;
+/**
+ * Every clip, by commander and line key: its length in seconds, then when
+ * each word of the line starts, in hundredths of a second.
+ */
+type Recorded = Readonly<
+  Record<string, Readonly<Record<string, readonly number[]>>>
+>;
 
 export interface VoiceClip {
   /** Its path on the site. */
   file: string;
   seconds: number;
+  /** When each word starts (`wordsOf` the line), in seconds. */
+  starts: readonly number[];
+}
+
+/** A line's words as the timings count them. */
+export function wordsOf(text: string): string[] {
+  return text.split(/\s+/).filter(Boolean);
 }
 
 /** 53 bits of a string (cyrb53), as hex. */
@@ -35,8 +47,8 @@ function hash(text: string): string {
 }
 
 export function lineKey(id: CommanderId, text: string): string {
-  const { voice, rate } = CAST[id];
-  return hash(`${VOICE_MIX}|${voice}|${rate}|${text}`);
+  const { voice, engine, take } = CAST[id];
+  return hash(`${VOICE_MIX}|${engine}|${voice}|${take}|${text}`);
 }
 
 export function clipFile(id: CommanderId, key: string): string {
@@ -45,6 +57,12 @@ export function clipFile(id: CommanderId, key: string): string {
 
 export function clipFor(id: CommanderId, text: string): VoiceClip | null {
   const key = lineKey(id, text);
-  const seconds = (recorded as Recorded)[id]?.[key];
-  return seconds === undefined ? null : { file: clipFile(id, key), seconds };
+  const clip = (recorded as unknown as Recorded)[id]?.[key];
+  if (!clip) return null;
+  const [seconds, ...starts] = clip;
+  return {
+    file: clipFile(id, key),
+    seconds,
+    starts: starts.map((hundredths) => hundredths / 100),
+  };
 }

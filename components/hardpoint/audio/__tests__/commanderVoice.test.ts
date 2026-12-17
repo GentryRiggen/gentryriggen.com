@@ -46,8 +46,12 @@ describe("a commander's voice", () => {
   it("says a recorded line, and is done when it ends", async () => {
     const { engine, ctx, sources } = fakeEngine();
     const speaker = createSpeaker(() => engine);
-    expect(speaker.speak("brix", FIRST)).toBeGreaterThan(1);
+    const line = speaker.speak("brix", FIRST);
+    expect(line?.seconds).toBeGreaterThan(1);
+    expect(line?.heard()).toBeNull();
     await settle();
+    ctx.currentTime = 0.5;
+    expect(line?.heard()).toBe(0.5);
     expect(sources[0].start).toHaveBeenCalled();
     expect(speaker.isTalking()).toBe(true);
     ctx.currentTime = 2.1;

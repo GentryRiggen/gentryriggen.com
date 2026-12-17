@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { COMMANDER_IDS } from "../../commander/commanders";
 import { COMMANDER_VOICES } from "../../commander/commanderLines";
-import { clipFor } from "../clips";
+import { clipFor, wordsOf } from "../clips";
 import { spokenLines } from "../script";
 import { battleSpeech } from "../spoken";
 
@@ -37,8 +37,19 @@ describe("the commanders' clips", () => {
           sum + fs.statSync(path.join(PUBLIC, clipFor(id, text)!.file)).size,
         0
       );
-      expect(bytes).toBeLessThan(500_000);
+      expect(bytes).toBeLessThan(1_500_000);
     }
+  });
+
+  it("times every word, in order, inside the clip", () => {
+    const off = lines.filter(({ id, text }) => {
+      const { starts, seconds } = clipFor(id, text)!;
+      return (
+        starts.length !== wordsOf(text).length ||
+        starts.some((s, i) => s < (starts[i - 1] ?? 0) || s > seconds)
+      );
+    });
+    expect(off.map((l) => `${l.id}: ${l.text}`)).toEqual([]);
   });
 
   it("says nothing for an edited line, or someone else's", () => {

@@ -1,6 +1,6 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
-import { clipFor } from "@/lib/hardpoint/voice/clips";
+import { clipFor, type VoiceClip } from "@/lib/hardpoint/voice/clips";
 
 /**
  * The commanders' recorded lines (0.45.0), one at a time: a new line always
@@ -11,7 +11,7 @@ import { clipFor } from "@/lib/hardpoint/voice/clips";
  */
 
 /** A clip that isn't ready this long after its words went up stays quiet. */
-const LATE_MS = 1200;
+export const LATE_MS = 1200;
 /** A line cut short fades out this fast, so it never clicks. */
 const CUT_S = 0.03;
 /** Every clip is levelled to the same loudness: this sets them over the mix. */
@@ -22,15 +22,22 @@ interface Talking {
   source: AudioBufferSourceNode;
   gain: GainNode;
   /** On the context's clock. */
+  from: number;
   until: number;
+}
+
+/** A line being said. */
+export interface Spoken extends VoiceClip {
+  /** Seconds into it, as you hear it; null until it starts, or once cut. */
+  heard: () => number | null;
 }
 
 export interface Speaker {
   /**
-   * Says a line, if it was recorded: how many seconds it takes, or null.
-   * Whatever was being said stops either way.
+   * Says a line, if it was recorded, after `delay` seconds; null if it
+   * wasn't. Whatever was being said stops either way.
    */
-  speak: (id: CommanderId, text: string) => number | null;
+  speak: (id: CommanderId, text: string, delay?: number) => Spoken | null;
   /** Fetches these lines ahead, one after another, and forgets others'. */
   load: (id: CommanderId, texts: readonly string[]) => void;
   hush: () => void;
@@ -63,7 +70,11 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
     whose = id;
   };
 
-  const start = ({ ctx, bus }: VoiceEngine, buffer: AudioBuffer) => {
+  const start = (
+    { ctx, bus }: VoiceEngine,
+    buffer: AudioBuffer,
+    delay: number
+  ): Talking => {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const gain = ctx.createGain();
@@ -73,8 +84,9 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
       source.disconnect();
       gain.disconnect();
     };
-    source.start();
-    talking = { ctx, source, gain, until: ctx.currentTime + buffer.duration };
+    const from = ctx.currentTime + delay;
+    source.start(from);
+    return { ctx, source, gain, from, until: from + buffer.duration };
   };
 
   const hush = () => {
@@ -87,13 +99,14 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
   };
 
   return {
-    speak(id, text) {
+    speak(id, text, delay = 0) {
       hush();
       const clip = clipFor(id, text);
       const engine = engineNow();
       if (!clip || !engine) return null;
       meet(id);
       const mine = turn;
+      let line: Talking | null = null;
       const latest = Date.now() + LATE_MS;
       bytesOf(clip.file)
         // Decoding empties what it is given: hand it a copy.
@@ -107,10 +120,23 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
         )
         .then((buffer) => {
           const now = engineNow();
-          if (mine === turn && now && Date.now() < latest) start(now, buffer);
+          if (mine === turn && now && Date.now() < latest) {
+            line = start(now, buffer, delay);
+            talking = line;
+          }
         })
         .catch(() => undefined);
-      return clip.seconds;
+      return {
+        ...clip,
+        heard() {
+          if (!line || mine !== turn || line.ctx !== engineNow()?.ctx) {
+            return null;
+          }
+          // What is scheduled now is heard a little later (Bluetooth: a lot).
+          const behind = line.ctx.outputLatency || 0;
+          return Math.max(0, line.ctx.currentTime - behind - line.from);
+        },
+      };
     },
 
     load(id, texts) {
@@ -145,9 +171,13 @@ export function setSpeaker(next: Speaker | null): void {
   speaker = next;
 }
 
-/** Says a line out loud if it can: its length in seconds, or null. */
-export function speakLine(id: CommanderId, text: string): number | null {
-  return speaker?.speak(id, text) ?? null;
+/** Says a line out loud if it can, after `delay` seconds; null if not. */
+export function speakLine(
+  id: CommanderId,
+  text: string,
+  delay?: number
+): Spoken | null {
+  return speaker?.speak(id, text, delay) ?? null;
 }
 
 /** Gets these lines ready, so they start on time. */

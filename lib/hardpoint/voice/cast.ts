@@ -1,33 +1,41 @@
 /**
- * Who speaks for each commander (0.45.0): a Google Chirp3-HD voice and how
- * fast it talks, as Gentry picked them. Only scripts/hardpoint-voices.mjs
- * ever calls Google; the game plays the MP3s it left in public/.
+ * Who speaks for each commander (0.45.0): one of Google's voices, as Gentry
+ * picked them, and since 0.58.0 the engine that acts it best (a listening
+ * model scored both on the same lines). How they are directed is in
+ * ./direction.ts. Only scripts/hardpoint-voices.mjs ever calls Google; the
+ * game plays the MP3s it left in public/.
  */
 
 import type { CommanderId } from "../commander/commanders";
 
 export interface CastVoice {
-  /** "en-US-Chirp3-HD-Fenrir": its first two parts are the language. */
   voice: string;
-  rate: number;
+  /** The voice's language, and so its accent. */
+  language: "en-US" | "en-GB";
+  engine: "gemini-3.8-flash-tts" | "gemini-2.5-pro-tts";
+  /** Raise it to record all of this commander's lines again. */
+  take: number;
 }
 
+const FLASH = "gemini-3.8-flash-tts";
+const PRO = "gemini-2.5-pro-tts";
+
 export const CAST: Readonly<Record<CommanderId, CastVoice>> = {
-  brix: { voice: "en-US-Chirp3-HD-Fenrir", rate: 1.08 },
-  okoro: { voice: "en-US-Chirp3-HD-Algieba", rate: 1 },
-  rook: { voice: "en-GB-Chirp3-HD-Orus", rate: 0.95 },
-  harrow: { voice: "en-GB-Chirp3-HD-Schedar", rate: 0.88 },
-  varga: { voice: "en-GB-Chirp3-HD-Alnilam", rate: 1.05 },
-  kessra: { voice: "en-US-Chirp3-HD-Gacrux", rate: 0.88 },
-  vane: { voice: "en-GB-Chirp3-HD-Charon", rate: 0.95 },
-  rattle: { voice: "en-US-Chirp3-HD-Puck", rate: 1.15 },
-  wren: { voice: "en-GB-Chirp3-HD-Achernar", rate: 0.92 },
-  pell: { voice: "en-US-Chirp3-HD-Kore", rate: 1 },
+  brix: { voice: "Fenrir", language: "en-US", engine: FLASH, take: 1 },
+  okoro: { voice: "Algieba", language: "en-US", engine: PRO, take: 1 },
+  rook: { voice: "Orus", language: "en-GB", engine: PRO, take: 1 },
+  harrow: { voice: "Schedar", language: "en-GB", engine: PRO, take: 1 },
+  varga: { voice: "Alnilam", language: "en-GB", engine: FLASH, take: 1 },
+  kessra: { voice: "Gacrux", language: "en-US", engine: PRO, take: 1 },
+  vane: { voice: "Charon", language: "en-GB", engine: FLASH, take: 1 },
+  rattle: { voice: "Puck", language: "en-US", engine: FLASH, take: 1 },
+  wren: { voice: "Achernar", language: "en-GB", engine: PRO, take: 1 },
+  pell: { voice: "Kore", language: "en-US", engine: FLASH, take: 1 },
 };
 
 /**
- * The radio treatment's revision. Bump it when the ffmpeg chain in
- * scripts/hardpoint-voices.mjs changes: every clip is made again, under a
+ * The radio treatment's revision. Bump it when the sound in
+ * scripts/hardpoint-voices.mjs changes: every clip is mixed again, under a
  * new name (clips are cached for a year).
  */
-export const VOICE_MIX = 1;
+export const VOICE_MIX = 2;

@@ -1353,6 +1353,8 @@ export default function Hardpoint() {
   const replaceMatch = useCallback(
     (next: Match) => {
       setIsEntranceOn(false);
+      // A new battle would say the last forced line again.
+      setForcedLine(null);
       setBattleKey((k) => k + 1);
       commit({ ...currentHardpointSave(), match: next });
       setScreen("battle");
