@@ -12152,6 +12152,118 @@ button:focus-visible {
 .hp-od-cross {
   animation: hp-od-cross 1.08s ease-out both;
 }
+/* The Walker in it (0.56.0): it steps back when the name lands. */
+@keyframes hp-od-dim {
+  0%,
+  23% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    opacity: 0.5;
+  }
+}
+@keyframes hp-od-walker-brass {
+  0% {
+    transform: translateY(-105%) scale(1.25);
+  }
+  23% {
+    transform: translateY(5%) scale(1.22, 1.06);
+  }
+  32% {
+    transform: translateY(-1%) scale(1.14, 1.2);
+  }
+  40% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1.22);
+  }
+}
+@keyframes hp-od-walker-rattlers {
+  0% {
+    transform: translateX(-120%) skewX(-18deg) scale(1.2);
+  }
+  24% {
+    transform: translateX(7%) skewX(9deg) scale(1.2);
+  }
+  34% {
+    transform: translateX(0) skewX(0) scale(1.18);
+  }
+  76% {
+    transform: translateX(3%) scale(1.22);
+  }
+  100% {
+    transform: translateX(120%) skewX(-20deg) scale(1.25);
+  }
+}
+@keyframes hp-od-walker-quiet {
+  from {
+    transform: scale(1.3);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+@keyframes hp-od-lights {
+  0%,
+  13% {
+    opacity: 1;
+  }
+  15%,
+  17% {
+    opacity: 0.1;
+  }
+  18%,
+  21% {
+    opacity: 1;
+  }
+  23%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-od-walker-overwatch {
+  0% {
+    transform: scale(1);
+  }
+  9% {
+    transform: scale(1.06);
+  }
+  10%,
+  16% {
+    transform: scale(1.55);
+  }
+  17%,
+  22% {
+    transform: scale(2.1);
+  }
+  23% {
+    transform: scale(2.75);
+  }
+  100% {
+    transform: scale(2.95);
+  }
+}
+.hp-od-dim {
+  animation: hp-od-dim 1.08s linear both;
+}
+.hp-od-walker-brass {
+  animation: hp-od-walker-brass 1.08s ease-in both;
+}
+.hp-od-walker-rattlers {
+  animation: hp-od-walker-rattlers 1.08s ease-out both;
+}
+.hp-od-walker-quiet {
+  animation: hp-od-walker-quiet 1.08s ease-out both;
+}
+.hp-od-lights {
+  animation: hp-od-lights 1.08s linear both;
+}
+.hp-od-walker-overwatch {
+  transform-origin: 52% 24%;
+  animation: hp-od-walker-overwatch 1.08s linear both;
+}
 @media (prefers-reduced-motion: reduce) {
   .hp-od-name,
   .hp-od-flash,
@@ -13900,23 +14012,6 @@ button:focus-visible {
     opacity: 0;
   }
 }
-@keyframes hp-break {
-  0% {
-    opacity: 1;
-    transform: none;
-    filter: brightness(3);
-  }
-  18% {
-    transform: translate(calc(var(--hp-dx) * 0.12), 0)
-      rotate(calc(var(--hp-r) * 0.1));
-    filter: brightness(1.4);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--hp-dx), 46px) rotate(var(--hp-r));
-    filter: brightness(0.4);
-  }
-}
 @keyframes hp-link {
   0% {
     opacity: 0;
@@ -13945,18 +14040,6 @@ button:focus-visible {
 .hp-hitflash {
   animation: hp-hitblink 0.24s linear both;
 }
-.hp-break-left,
-.hp-break-right {
-  animation: hp-break 0.6s cubic-bezier(0.4, 0, 0.9, 0.6) both;
-}
-.hp-break-left {
-  --hp-dx: -26px;
-  --hp-r: -16deg;
-}
-.hp-break-right {
-  --hp-dx: 28px;
-  --hp-r: 19deg;
-}
 .hp-link {
   transform-box: fill-box;
   transform-origin: center;
@@ -13970,10 +14053,10 @@ button:focus-visible {
   .hp-link {
     animation: hp-banner 1.1s linear both;
   }
-  .hp-break-left,
-  .hp-break-right {
-    animation: hp-hitflash 0.6s linear both;
-  }
+}
+/* A wrecked card (WreckedCard.tsx), when less motion is asked for. */
+.hp-wreck-fade {
+  animation: hp-hitflash 0.6s linear both;
 }
 
 /* Hardpoint menus (Blacklight): a picture fading up, a line of light

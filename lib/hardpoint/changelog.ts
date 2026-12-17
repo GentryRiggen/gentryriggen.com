@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.56.0",
+    date: "2026-12-16",
+    title: "Nine ways to break a mech",
+    highlights: [
+      "A wrecked mech doesn't just crack in half any more. It can be sliced, crushed flat, popped, folded into nothing, burned out from the middle, knocked clean off the board and more. Whoever fires the shot has a say in it",
+      "Your Walker stars in its own Overdrive now, as big as the screen. So does theirs",
+      "Every faction lands its mechs its own way: Brass slams, the Rattlers skid in, the Quiet fade up, Overwatch drops from a great height",
+    ],
+  },
+  {
     version: "0.55.0",
     date: "2026-12-16",
     title: "Make an entrance",

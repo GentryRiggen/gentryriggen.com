@@ -1,3 +1,4 @@
+import type { CardFaction } from "@/lib/hardpoint/battle/types";
 import type { Weight } from "./looks";
 
 /**
@@ -88,14 +89,73 @@ export function leanIn(el: HTMLElement | null, x: number, y: number): void {
   );
 }
 
-/** A card landing: from up close to flat on the board, with a stop. */
+/**
+ * A card landing, each side in its faction's way (0.56.0): slammed down,
+ * skidding in sideways, coming up out of the dark, or dropped from a great
+ * height. All of them hit at the same moment.
+ */
 export function slamDown(
   el: Element | null | undefined,
-  isHeavy: boolean
+  isHeavy: boolean,
+  faction: CardFaction = "neutral"
 ): void {
-  animate(
-    el,
-    [
+  const k = isHeavy ? 1.3 : 1;
+  const frames: Readonly<Record<CardFaction, Keyframe[]>> = {
+    brass: [
+      {
+        transform: `scale(${isHeavy ? 1.7 : 1.45}) translateY(-18px)`,
+        opacity: 0.2,
+        easing: "cubic-bezier(.7,0,.95,.35)",
+      },
+      { transform: "scale(1.06, .86)", opacity: 1, offset: 0.55 },
+      { transform: "scale(.99, 1.03)", offset: 0.78 },
+      { transform: "none", opacity: 1 },
+    ],
+    rattlers: [
+      {
+        transform: `translateX(${-90 * k}px) skewX(-24deg)`,
+        opacity: 0.1,
+        easing: "cubic-bezier(.2,.4,.6,1)",
+      },
+      {
+        transform: "translateX(12px) skewX(13deg) rotate(3deg)",
+        opacity: 1,
+        offset: 0.55,
+      },
+      { transform: "translateX(-4px) skewX(-4deg)", offset: 0.8 },
+      { transform: "none", opacity: 1 },
+    ],
+    quiet: [
+      {
+        transform: "scale(.82)",
+        opacity: 0,
+        filter: "brightness(.2) blur(7px)",
+        easing: "ease-in",
+      },
+      {
+        transform: "scale(1.03)",
+        opacity: 0.8,
+        filter: "brightness(2.2) blur(1px)",
+        offset: 0.55,
+      },
+      { transform: "none", opacity: 1, filter: "none" },
+    ],
+    overwatch: [
+      {
+        transform: `translateY(${-150 * k}px) scale(.62, 1.35)`,
+        opacity: 0.3,
+        filter: "brightness(3)",
+        easing: "cubic-bezier(.7,0,1,.6)",
+      },
+      {
+        transform: "scale(1.09, .9)",
+        opacity: 1,
+        filter: "brightness(2)",
+        offset: 0.55,
+      },
+      { transform: "none", opacity: 1, filter: "none" },
+    ],
+    neutral: [
       {
         transform: `scale(${isHeavy ? 1.55 : 1.35}) translateY(-14px)`,
         opacity: 0.2,
@@ -105,6 +165,6 @@ export function slamDown(
       { transform: "scale(1.02)", offset: 0.78 },
       { transform: "none", opacity: 1 },
     ],
-    { duration: isHeavy ? 340 : 260 }
-  );
+  };
+  animate(el, frames[faction], { duration: isHeavy ? 360 : 280 });
 }
