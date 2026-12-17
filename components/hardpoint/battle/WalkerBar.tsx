@@ -254,7 +254,7 @@ export default function WalkerBar({
       {overdrive}
       {(under || trait || mark) && (
         <span
-          className={`flex items-center justify-between gap-2 ${isBig ? "h-6" : "h-[18px]"}`}
+          className={`flex items-center justify-between gap-2 ${isBig ? "h-7" : under ? "h-[22px]" : "h-[18px]"}`}
         >
           <span className="flex min-w-0 items-center">{under}</span>
           <span className="flex shrink-0 items-center gap-1.5">

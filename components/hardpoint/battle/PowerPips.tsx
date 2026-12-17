@@ -11,7 +11,8 @@ interface PowerPipsProps {
 }
 
 /**
- * Power left this turn: a row of thin segments, lit in your neon, then the
+ * Power left this turn, the number you check before every play (bigger
+ * since 0.58.2), and a row of thin segments, lit in your neon, then the
  * spent ones, then those you haven't reached yet (barely there).
  */
 export default function PowerPips({
@@ -30,10 +31,10 @@ export default function PowerPips({
       className={`flex shrink-0 items-center ${isBig ? "gap-3" : "gap-2"}`}
     >
       <span
-        className={`${DISPLAY} leading-none font-bold tabular-nums ${NEON_TEXT} ${isBig ? "text-2xl" : "text-[17px]"}`}
+        className={`${DISPLAY} leading-none font-bold tabular-nums ${NEON_TEXT} ${isBig ? "text-[34px]" : "text-[26px]"}`}
       >
         {power}
-        <span className="text-[0.75em] font-semibold text-[#98a2b0]">
+        <span className="text-[0.6em] font-semibold text-[#98a2b0]">
           /{maxPower}
         </span>
       </span>
@@ -44,7 +45,7 @@ export default function PowerPips({
         {pips.map((pip, i) => (
           <span
             key={i}
-            className={`block ${isBig ? "h-[5px] w-8" : "h-1 w-[13px]"} ${
+            className={`block ${isBig ? "h-2 w-8" : "h-1.5 w-[13px]"} ${
               pip === "lit"
                 ? `${NEON_FILL} shadow-[0_0_8px_var(--hp-neon,#e4ff1a)]`
                 : pip === "spent"

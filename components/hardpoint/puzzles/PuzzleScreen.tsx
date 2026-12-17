@@ -16,6 +16,8 @@ interface PuzzleScreenProps {
   look: string;
   paint: PaintId | null;
   stage: WalkerStageId;
+  /** What you call your Walker. */
+  ownName?: string;
   /** Their Walker is down: it counts from this moment. */
   onSolved: (id: string) => void;
   /** Back to the map, solved or not. */
@@ -35,6 +37,7 @@ export default function PuzzleScreen({
   look,
   paint,
   stage,
+  ownName,
   onSolved,
   onExit,
   onState,
@@ -65,6 +68,7 @@ export default function PuzzleScreen({
       look={look}
       paint={paint}
       ownStage={stage}
+      ownName={ownName}
       doneLabel="Back to the map"
       onDone={onExit}
       onState={handleState}

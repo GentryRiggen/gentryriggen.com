@@ -443,7 +443,7 @@ describe("Battle: Legs", () => {
     expect(screen.getByTestId("hp-slot-player-3")).not.toHaveTextContent(
       "Move"
     );
-    expect(screen.getByTestId("hp-info")).toHaveTextContent(/Move/);
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(/^Strider: /);
     fireEvent.click(step);
     const moved = screen.getByTestId("hp-slot-player-1");
     expect(moved).toHaveAccessibleName(/front middle, Strider/);
