@@ -84,7 +84,7 @@ function LookPreview({ item }: LookPreviewProps) {
 }
 
 /**
- * Upgrades (0.60.0; the faction tree from 0.17.0): what Scrap is for, on
+ * Upgrades (0.61.0; the faction tree from 0.17.0): what Scrap is for, on
  * one short page. Your Scrap and how you earn it, the faction's two special
  * cards, then its looks. What you can buy is a button, what you can't says
  * how far off it is, and nothing pulses.

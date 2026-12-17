@@ -40,7 +40,7 @@ interface StoreState {
   /** Another tab is playing: this one shows a screen and never saves. */
   locked: boolean;
   notice: SaveNotice | null;
-  /** Scrap paid back when the save was read (0.60.0), for the notice. */
+  /** Scrap paid back when the save was read (0.61.0), for the notice. */
   refund: number;
   /** Bumped when another tab's save is adopted (the battle remounts). */
   epoch: number;

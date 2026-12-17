@@ -1,3 +1,4 @@
+import { readyDeck } from "../active";
 import type { BattleLog } from "../battle/battleLog";
 import { DECK_RULES, isInPool } from "../battle/cards";
 import { apply, legalActions } from "../battle/engine";
@@ -1207,7 +1208,7 @@ describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
     );
   });
 
-  it("whoever could build decks still can (0.60.0)", () => {
+  it("whoever could build decks still can (0.61.0)", () => {
     const { career } = loaded150().loaded.save;
     expect(career.hasEarlyDecks).toBe(true);
     expect(career.unlocked.every((f) => canEditDecks(career, f))).toBe(true);
@@ -1661,7 +1662,7 @@ describe("hardpoint save (what a battle remembers, 0.60.0)", () => {
   });
 });
 
-describe("hardpoint save: one wallet (schema 22, 0.60.0)", () => {
+describe("hardpoint save: one wallet (schema 22, 0.61.0)", () => {
   /**
    * A 0.58 save: Scrap in two factions, Workshops for both, Clearance to C4
    * in one and C2 in the other, a paint and a special card.
@@ -1765,6 +1766,28 @@ describe("hardpoint save: one wallet (schema 22, 0.60.0)", () => {
     expect(refund).toBe(3);
     expect(canEditDecks(save.career, "brass")).toBe(true);
     expect(canEditDecks(picked.career, "brass")).toBe(false);
+  });
+
+  it("a deck that can't play gives way once to the one really played", () => {
+    const { decks } = veteranSave();
+    const broken = decks.map((d, i) =>
+      i === 0 ? { ...d, cards: d.cards.slice(0, 18) } : d
+    );
+    const raw = at58({ decks: broken, selectedDeck: 0 });
+    const { save } = loadSave(9, stored(raw));
+    expect(save.selectedDeck).toBe(save.career.unlocked[0]);
+    expect(readyDeck(save)).not.toBeNull();
+    // The deck itself is left as it was, to be finished.
+    expect(save.decks[0].cards).toHaveLength(18);
+    // A slot whose faction can't build decks yet gives way too.
+    const picked = withFirstFaction(emptySave(), "brass", () => 0.5);
+    const closed = { ...picked, schema: 21, selectedDeck: 0 };
+    expect(loadSave(9, stored(closed)).save.selectedDeck).toBe("brass");
+    // A deck that can play stays, and so does any pick made since.
+    const fine = loadSave(9, stored(at58({ selectedDeck: 0 }))).save;
+    expect(fine.selectedDeck).toBe(0);
+    const now = { ...fine, decks: broken };
+    expect(loadSave(9, stored(now)).save.selectedDeck).toBe(0);
   });
 
   it("a battle in progress plays on", () => {

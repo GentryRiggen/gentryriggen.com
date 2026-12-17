@@ -281,7 +281,7 @@ describe("Hardpoint battles", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-battle-open"));
     expect(screen.getByTestId("hp-setup-deck-0")).toBeDisabled();
-    // Nothing is swapped in for it (0.60.0): a line says what is wrong.
+    // Nothing is swapped in for it (0.61.0): a line says what is wrong.
     expect(screen.getByTestId("hp-deck-trouble")).toHaveTextContent(
       "Short can't play yet. Add 10 more cards. Or pick another deck."
     );
@@ -386,6 +386,10 @@ describe("Hardpoint ranked", () => {
       const won = screen.getByTestId("hp-ranked-win");
       expect(won).toHaveTextContent("2 more to fill Private.");
       expect(screen.getByTestId("hp-ranked-win-scrap")).toHaveTextContent("+3");
+      // The next special card, counting what this win pays (0.61.0).
+      expect(screen.getByTestId("hp-next-upgrade")).toHaveTextContent(
+        /^Next: .+ · 3 of 60 Scrap$/
+      );
       const next = screen
         .getByTestId("hp-ranked-win-next")
         .getAttribute("data-commander");
@@ -815,7 +819,7 @@ describe("a ladder per faction (0.15.0)", () => {
   });
 });
 
-describe("Scrap and Upgrades (0.17.0, 0.60.0)", () => {
+describe("Scrap and Upgrades (0.17.0, 0.61.0)", () => {
   /**
    * A Rattlers Recruit who has reached Private once (Scrap opens there,
    * 0.24.0) and seen every unlock card.
@@ -895,7 +899,7 @@ describe("Scrap and Upgrades (0.17.0, 0.60.0)", () => {
   });
 });
 
-describe("decks made obvious (0.60.0)", () => {
+describe("decks made obvious (0.61.0)", () => {
   it("buys a card in the builder, saves the deck and plays with it", () => {
     seenGuide({ scrap: 65, selectedDeck: 1 });
     render(<Hardpoint />);

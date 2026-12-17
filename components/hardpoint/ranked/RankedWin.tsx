@@ -2,10 +2,12 @@ import { commanderById } from "@/lib/hardpoint/commander/commanders";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { CareerOutcome } from "@/lib/hardpoint/ranked/career";
 import type { ScrapGain } from "@/lib/hardpoint/ranked/finish";
+import { type Trees, nextSpecial } from "@/lib/hardpoint/tree/tree";
 import { rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import { NEON_VAR, factionStyle } from "../faction/factionStyle";
 import { HEADING, MUTED } from "../menu/look";
+import NextUpgrade from "../tree/NextUpgrade";
 import ScrapIcon from "../tree/ScrapIcon";
 import { rankWords } from "./rankWords";
 import StarRow from "./StarRow";
@@ -14,6 +16,8 @@ interface RankedWinProps {
   outcome: CareerOutcome;
   /** What it pays (once Scrap is open). */
   scrap: ScrapGain | null;
+  /** What each faction has bought: the next special card is named. */
+  trees: Trees;
   /** Who you fight next. */
   next: CommanderId;
 }
@@ -23,17 +27,24 @@ interface RankedWinProps {
  * the Scrap and who is next, so the next fight is one tap away. A promotion,
  * a recruit or anything else it won you still gets its own screen.
  */
-export default function RankedWin({ outcome, scrap, next }: RankedWinProps) {
+export default function RankedWin({
+  outcome,
+  scrap,
+  trees,
+  next,
+}: RankedWinProps) {
   const { after } = outcome;
   const foe = commanderById(next);
   const gained = scrap ? scrap.base + scrap.bonus : 0;
+  const hasNext =
+    scrap !== null && nextSpecial(scrap.total, trees, outcome.faction) !== null;
   return (
     <div
       data-testid="hp-ranked-win"
       className={`${NEON_VAR[outcome.faction]} hp-rise flex flex-col divide-y divide-[#262b33] border-y border-[#262b33] hp-big:max-w-md [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:divide-y-0`}
     >
-      <div className="flex items-center justify-between gap-3 py-2.5">
-        <span className="flex min-w-0 flex-col gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center gap-2.5">
             <span className={`${HEADING} text-2xl hp-big:text-3xl`}>
               {rankName(after.rank)}
@@ -63,12 +74,22 @@ export default function RankedWin({ outcome, scrap, next }: RankedWinProps) {
               +{gained}
               <ScrapIcon className="size-5" />
             </span>
-            <span
-              className={`text-sm tabular-nums [@media(max-height:480px)]:hidden ${MUTED}`}
-            >
-              {scrap.total} Scrap
-            </span>
+            {!hasNext && (
+              <span
+                className={`text-sm tabular-nums [@media(max-height:480px)]:hidden ${MUTED}`}
+              >
+                {scrap.total} Scrap
+              </span>
+            )}
           </span>
+        )}
+        {scrap && hasNext && (
+          <NextUpgrade
+            faction={outcome.faction}
+            scrap={scrap.total}
+            trees={trees}
+            className={`w-full text-sm leading-snug hp-big:text-base [@media(max-height:480px)]:hidden ${MUTED}`}
+          />
         )}
       </div>
       <div

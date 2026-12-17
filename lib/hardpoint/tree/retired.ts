@@ -1,5 +1,5 @@
 /**
- * What Scrap used to buy and no longer does (0.60.0): Clearance (C2 to C10,
+ * What Scrap used to buy and no longer does (0.61.0): Clearance (C2 to C10,
  * how many heavy cards a deck could carry) and a faction's Workshop (which
  * opened its deck editing). Only the save reads this, to pay both back when
  * it brings an older save up to date (`SAVE_SCHEMA` 22). Pure data.

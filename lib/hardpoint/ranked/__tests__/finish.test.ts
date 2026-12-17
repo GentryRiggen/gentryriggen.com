@@ -113,7 +113,7 @@ describe("Scrap from a battle (0.17.0)", () => {
     expect(save.scrap).toBe(6);
   });
 
-  it("a ranked loss pays 1 into the one wallet (0.60.0)", () => {
+  it("a ranked loss pays 1 into the one wallet (0.61.0)", () => {
     const before = inBattle("ranked");
     const { save, scrap } = finishMatch({ ...before, scrap: 10 }, false);
     expect(scrap).toEqual({

@@ -1,6 +1,6 @@
 /**
  * Pacing: how many ranked battles a faction's special cards take (one
- * wallet, nothing else that matters to buy since 0.60.0). Sums the prices
+ * wallet, nothing else that matters to buy since 0.61.0). Sums the prices
  * and plays a steady 55% player.
  */
 

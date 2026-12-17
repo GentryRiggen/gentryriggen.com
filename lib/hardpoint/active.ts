@@ -20,7 +20,7 @@ export function selectedChoice(save: SaveData): DeckChoice | null {
 
 /**
  * The deck you selected, if it can play. Never another in its place
- * (0.60.0): the screens ask you to pick one, and say why (`deckTrouble`).
+ * (0.61.0): the screens ask you to pick one, and say why (`deckTrouble`).
  */
 export function readyDeck(save: SaveData): DeckChoice | null {
   const choice = selectedChoice(save);

@@ -1,6 +1,6 @@
 /**
  * What Scrap has bought, as the save keeps it: one wallet for every faction
- * (`SaveData.scrap`, since 0.60.0; each faction had its own from 0.17.0),
+ * (`SaveData.scrap`, since 0.61.0; each faction had its own from 0.17.0),
  * and for each faction the special cards and looks it owns and the looks it
  * wears (`SaveData.trees`). Pure: the Upgrades page and the deck builder
  * call `buyItem` and `equipColour`.

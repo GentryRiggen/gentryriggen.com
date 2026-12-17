@@ -15,7 +15,6 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
-import LockIcon from "./LockIcon";
 
 interface StarterDeckProps {
   faction: FactionId;
@@ -29,7 +28,7 @@ interface StarterDeckProps {
 /**
  * A faction's starter deck, read-only (0.15.0): its cards and how many of
  * each. Once you can build decks it can be copied into an empty slot to
- * change (0.60.0). On an iPad (0.22.3) the cards are drawn at the deck
+ * change (0.61.0). On an iPad (0.22.3) the cards are drawn at the deck
  * builder's size, with their rules on them.
  */
 export default function StarterDeck({
@@ -71,9 +70,8 @@ export default function StarterDeck({
             <div
               data-testid="hp-starter-lock"
               data-locked={!canEdit}
-              className="mt-2 flex items-start gap-2 text-sm leading-snug text-[#98a2b0] hp-big:mt-3 hp-big:gap-3 hp-big:text-lg"
+              className="mt-2 text-sm leading-snug text-[#98a2b0] hp-big:mt-3 hp-big:text-lg"
             >
-              <LockIcon className="mt-0.5 size-3.5 hp-big:mt-1 hp-big:size-5" />
               <p>
                 <span className="text-white">The starter stays as it is.</span>{" "}
                 {!canEdit

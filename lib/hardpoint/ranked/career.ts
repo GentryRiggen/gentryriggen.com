@@ -11,7 +11,7 @@
  *   (the faction whose commanders beat you most, its counter breaking a
  *   tie), then the even pairing, then the faction you beat.
  * - From Corporal with any faction you can build and edit decks of every
- *   faction you have (0.60.0); before that you play a starter.
+ *   faction you have (0.61.0); before that you play a starter.
  * - Ranked opponents' factions come from a shuffle bag of all four,
  *   mirrors included.
  */
@@ -37,7 +37,7 @@ export interface Career {
   unlocked: FactionId[];
   /**
    * Decks opened before Corporal: a Workshop was bought early, back when
-   * Scrap bought them (until 0.60.0), or decks came before ranks did.
+   * Scrap bought them (until 0.61.0), or decks came before ranks did.
    */
   hasEarlyDecks: boolean;
   /** Each faction's ladder (a locked one waits at Recruit). */

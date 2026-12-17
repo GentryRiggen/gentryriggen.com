@@ -4,11 +4,11 @@
  *
  * - Special cards (0.22.0, "the Arsenal" in code): two per faction, 60 and
  *   120 Scrap. Owning one adds it to the faction's pool. Scrap is all they
- *   need since 0.60.0.
+ *   need since 0.61.0.
  * - Looks: paints for your mechs, card frame trims and a victory banner,
  *   about 300 Scrap a faction. Never power.
  *
- * Clearance and the Workshop were sold here until 0.60.0 (./retired.ts).
+ * Clearance and the Workshop were sold here until 0.61.0 (./retired.ts).
  */
 
 import { hasOwn } from "../../game-kit/compat";

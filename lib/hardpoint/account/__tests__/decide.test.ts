@@ -131,7 +131,7 @@ it("leaves a newer Hardpoint's game alone", () => {
   );
 });
 
-describe("an older save in the account (0.60.0: one Scrap wallet)", () => {
+describe("an older save in the account (0.61.0: one Scrap wallet)", () => {
   /** The same game as a 0.58 build kept it: C2 and a Workshop bought. */
   const old58 = (wins: number): Kept => {
     const { hasEarlyDecks, ...career } = played.career;

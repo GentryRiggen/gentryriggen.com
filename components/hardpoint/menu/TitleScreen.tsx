@@ -65,7 +65,7 @@ interface TitleScreenProps {
   stats: Stats;
   /** Something to say about the save (reset, repaired, retired, can't save). */
   notice?: SaveNotice | null;
-  /** Scrap paid back on loading the save (0.60.0), for the notice. */
+  /** Scrap paid back on loading the save (0.61.0), for the notice. */
   refund?: number;
   /**
    * What the save has opened (0.24.0, lib/hardpoint/unlocks.ts): before
@@ -126,7 +126,7 @@ function namesOf(factions: readonly FactionId[]): string {
 }
 
 /**
- * The save notice in one calm line. Scrap paid back (0.60.0) is said with
+ * The save notice in one calm line. Scrap paid back (0.61.0) is said with
  * whatever else there is to say about the same load.
  */
 export function noticeLine(

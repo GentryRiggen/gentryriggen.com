@@ -397,7 +397,7 @@ export default function Hardpoint() {
   const [screen, setScreen] = useState<Screen>("title");
   /** The deck slot open in the editor. */
   const [editing, setEditing] = useState(0);
-  /** A starter's copy on its way into that slot (0.60.0), not saved yet. */
+  /** A starter's copy on its way into that slot (0.61.0), not saved yet. */
   const [draft, setDraft] = useState<DeckSlot | null>(null);
   const [decksBack, setDecksBack] = useState<DecksBack>("title");
   /** The path after the last drill or ranked battle. */
@@ -1022,7 +1022,7 @@ export default function Hardpoint() {
    * over it goes straight to the next ranked matchup with your deck
    * (0.32.0): two taps and you're fighting. The rank screen, where a deck
    * is chosen, is a tap on your rank; Play goes there too when your deck
-   * can't play, to say why (0.60.0: it never swaps another one in).
+   * can't play, to say why (0.61.0: it never swaps another one in).
    */
   const handlePlay = useCallback(() => {
     const before = currentHardpointSave();
@@ -1774,7 +1774,7 @@ export default function Hardpoint() {
             beaten={isDrill ? 0 : save.vs[match.commander].won}
             nextFight={
               ordinaryWin && {
-                summary: <RankedWin {...ordinaryWin} />,
+                summary: <RankedWin {...ordinaryWin} trees={save.trees} />,
                 onNext: handleNextFight,
                 onMenu: handleWinToMenu,
               }

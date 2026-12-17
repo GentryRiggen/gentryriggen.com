@@ -41,7 +41,7 @@ import {
   type Rival,
   type Rivals,
 } from "./commander/rivals";
-import type { DeckRef } from "./deck/choices";
+import { type DeckRef, choiceOf, deckChoices } from "./deck/choices";
 import { DRILL_COUNT, LESSON_COUNT } from "./drills/drills";
 import {
   type DrillProgress,
@@ -105,6 +105,7 @@ import {
   newTree,
   newTrees,
   ownedArsenal,
+  ownedArsenals,
 } from "./tree/tree";
 import type { TurnMemory } from "./retry";
 import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
@@ -194,7 +195,7 @@ export const SAVE_KEY = "hardpoint:v1";
  * - 21: 0.50.0, switch sides: the last lesson has a fourth fight ("switch"
  *   in `drills.stage` and `match.stage`). Nothing to carry over: whoever is
  *   on Graduation stays there.
- * - 22: 0.60.0, one Scrap wallet: `scrap` holds every faction's Scrap
+ * - 22: 0.61.0, one Scrap wallet: `scrap` holds every faction's Scrap
  *   (`trees` keeps what each owns and wears), and Clearance and the
  *   Workshop are gone (`readWallet`). An older save's Scrap is added
  *   together with everything paid for both, with one "refund" title notice
@@ -202,7 +203,8 @@ export const SAVE_KEY = "hardpoint:v1";
  *   is only ever worked out below this schema, so it can't be paid twice:
  *   loading the same older text again gives the same total, and a save that
  *   has had it says 22. Whoever could build decks still can
- *   (`career.hasEarlyDecks` in place of `career.workshop`).
+ *   (`career.hasEarlyDecks` in place of `career.workshop`). A selected deck
+ *   that can't play becomes the one the old game played in its place.
  */
 export const SAVE_SCHEMA = 22;
 /** The first schema with one `scrap` for every faction. */
@@ -309,7 +311,7 @@ export interface SaveData {
    * 0.13.0).
    */
   career: Career;
-  /** Scrap to spend, for every faction (0.60.0; one each from 0.17.0). */
+  /** Scrap to spend, for every faction (0.61.0; one each from 0.17.0). */
   scrap: number;
   /** What each faction owns and wears (0.17.0). */
   trees: Trees;
@@ -1028,7 +1030,7 @@ function parseCareer(
   return {
     first,
     unlocked,
-    // Before 0.60.0: the factions whose decks could be edited.
+    // Before 0.61.0: the factions whose decks could be edited.
     hasEarlyDecks:
       v.hasEarlyDecks === true || parseFactionList(v.workshop).length > 0,
     ladders: Object.fromEntries(
@@ -1284,7 +1286,7 @@ export interface ParsedSave {
   grown: boolean;
   /** In the middle of the old drills (before 0.49.0): tell the player. */
   retrained: boolean;
-  /** Scrap paid back for Clearance and Workshops (0.60.0): tell the player. */
+  /** Scrap paid back for Clearance and Workshops (0.61.0): tell the player. */
   refund: number;
 }
 
@@ -1412,6 +1414,19 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       grown ||= canEditDecks(career, faction);
     }
   }
+  // Until 0.61.0 the game played another deck when the selected one couldn't,
+  // and never said so. Now it says why instead, so an older save moves once
+  // to the deck it was really playing: its first starter, else a ready slot.
+  if (schema < WALLET_SCHEMA) {
+    const arsenals = ownedArsenals(trees);
+    if (!choiceOf(decks, career, selectedDeck, arsenals)?.isReady) {
+      const ready = deckChoices(decks, career, arsenals).filter(
+        (choice) => choice.isReady
+      );
+      const played = ready.find((choice) => choice.isStarter) ?? ready[0];
+      selectedDeck = played?.ref ?? selectedDeck;
+    }
+  }
   const save: SaveData = {
     v: 1,
     // An older save is a current one now (a newer one keeps its own).
@@ -1529,7 +1544,7 @@ export function keepCopy(text: string, nowMs: number): boolean {
  *   decks were filled up from their factions' starters.
  * - "training": a save from the middle of the old drills (before 0.49.0);
  *   training is lessons now, and starts at the first.
- * - "refund": a save from before one Scrap wallet (0.60.0); what Clearance
+ * - "refund": a save from before one Scrap wallet (0.61.0); what Clearance
  *   and the Workshop cost came back (`LoadResult.refund`, which the notices
  *   of other planned changes add too).
  * - "unsaved": progress can't be written (storage full or blocked).
@@ -1557,7 +1572,7 @@ export interface LoadResult {
   writable: boolean;
   newer: boolean;
   notice: SaveNotice | null;
-  /** Scrap this load paid back (0.60.0), for the notice; 0 if none. */
+  /** Scrap this load paid back (0.61.0), for the notice; 0 if none. */
   refund: number;
 }
 
@@ -1598,7 +1613,7 @@ export interface Scraps {
   save: SaveData;
   /** A deck slot couldn't be picked out and went back to its preset. */
   decksReset: boolean;
-  /** Scrap paid back for Clearance and Workshops (0.60.0). */
+  /** Scrap paid back for Clearance and Workshops (0.61.0). */
   refund: number;
 }
 

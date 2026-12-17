@@ -10,7 +10,6 @@ import {
   rankName,
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
-import LockIcon from "../deck/LockIcon";
 import { NEON_VAR } from "../faction/factionStyle";
 import Chevron from "./Chevron";
 import FactionName from "./FactionName";
@@ -24,7 +23,7 @@ interface DeckPickerProps {
   onEditDecks?: () => void;
   /** The section's title ("Your deck", "Play as"). */
   title?: string;
-  /** Why the deck you selected can't play, in one line (0.60.0). */
+  /** Why the deck you selected can't play, in one line (0.61.0). */
   trouble?: string | null;
   /** Each faction's ladder: shown on each deck (ranked). */
   ladders?: Readonly<Record<FactionId, RankedState>>;
@@ -119,9 +118,6 @@ export default function DeckPicker({
                 >
                   {choice.name}
                 </span>
-                {choice.isStarter && (
-                  <LockIcon className="mt-0.5 size-3.5 shrink-0 text-[#6b7480]" />
-                )}
               </span>
               <FactionName
                 faction={choice.faction}

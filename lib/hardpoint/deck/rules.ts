@@ -2,7 +2,7 @@
  * Deck rules: a deck is exactly 20 cards (15 before 0.47.0), at most 2
  * copies of any card (0.12.0), all from its faction's pool or Neutral
  * (0.14.0), and a special card (0.22.0) goes in only once you own it. That
- * is all of it since 0.60.0: Clearance no longer caps the heavy cards. Pure:
+ * is all of it since 0.61.0: Clearance no longer caps the heavy cards. Pure:
  * the deck builder, the save and the commanders' decks all check here.
  */
 

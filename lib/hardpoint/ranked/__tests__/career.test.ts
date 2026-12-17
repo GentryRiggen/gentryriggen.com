@@ -119,7 +119,7 @@ describe("a ranked result on your career", () => {
     expect(career.ladders.quiet).toEqual(c.ladders.quiet);
   });
 
-  it("opens decks at Corporal, for every faction you have (0.60.0)", () => {
+  it("opens decks at Corporal, for every faction you have (0.61.0)", () => {
     const c: Career = {
       ...picked("brass", RANK.private, 3),
       unlocked: ["brass", "quiet"],

@@ -39,7 +39,7 @@ interface DuelScreenProps {
   selectedDeck: DeckRef;
   /** Why the selected deck can't play, if it can't. */
   trouble?: string | null;
-  /** Others meet your deck with its heaviest cards swapped (0.60.0). */
+  /** Others meet your deck with its heaviest cards swapped (0.61.0). */
   isLightened?: boolean;
   onSelectDeck: (ref: DeckRef) => void;
   onEditDecks: () => void;

@@ -57,7 +57,7 @@ interface DeckEditorProps {
    * lock. A deck of a locked faction opens on the first of these.
    */
   factions?: readonly FactionId[];
-  /** Your Scrap: a special card can be bought right here (0.60.0). */
+  /** Your Scrap: a special card can be bought right here (0.61.0). */
   scrap: number;
   /** What each faction owns: its special cards may go in. */
   trees: Trees;
@@ -141,7 +141,7 @@ const POOL_GRID = "grid grid-cols-4 gap-2 md:gap-3 hp-wide:grid-cols-5";
  * faction's own, then Neutral apart; tap to add), the deck as a list (tap
  * to take one out), and what is still missing in plain words. A special
  * card you don't own is in the pool with its price, and is bought right
- * there (0.60.0). Saving waits until the deck is legal; "Save and use" also
+ * there (0.61.0). Saving waits until the deck is legal; "Save and use" also
  * makes it the deck you play with. No glow or pulse tells the player what
  * to add.
  */

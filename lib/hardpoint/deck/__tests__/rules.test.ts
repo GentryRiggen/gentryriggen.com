@@ -221,7 +221,7 @@ describe("special cards in a deck (0.22.0)", () => {
   });
 });
 
-describe("heavy cards (0.60.0)", () => {
+describe("heavy cards (0.61.0)", () => {
   it("no longer have a cap: the dearest legal deck can be built", () => {
     for (const faction of FACTION_IDS) {
       const owned = ARSENAL[faction];

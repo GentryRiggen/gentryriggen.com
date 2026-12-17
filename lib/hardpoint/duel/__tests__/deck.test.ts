@@ -114,7 +114,7 @@ describe("sharedDeckOf", () => {
   });
 });
 
-describe("a deck with no cap on its heavy cards (0.60.0)", () => {
+describe("a deck with no cap on its heavy cards (0.61.0)", () => {
   const random = mulberry32(60);
   const pick = <T>(list: readonly T[]) =>
     list[Math.floor(random() * list.length)];

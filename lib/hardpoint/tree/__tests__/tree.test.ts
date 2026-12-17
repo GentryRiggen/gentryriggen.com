@@ -29,7 +29,7 @@ function wallet(scrap: number): Wallet {
   };
 }
 
-describe("one wallet (0.60.0)", () => {
+describe("one wallet (0.61.0)", () => {
   it("every faction buys from it", () => {
     let w = wallet(200);
     w = {

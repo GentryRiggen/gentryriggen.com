@@ -1,7 +1,7 @@
 /**
  * Card tiers and Clearance (0.19.0). Tier 1 is filler; tier 2 and tier 3
  * cards are heavy, and a Clearance (C1 to C10) says how many of each a deck
- * holds. Players' decks have had no such limit since 0.60.0, and no screen
+ * holds. Players' decks have had no such limit since 0.61.0, and no screen
  * mentions any of this: it only shapes what the computer brings (a ranked
  * opponent's deck is trimmed to its rank's par, ../ranked/par.ts) and what a
  * shared duel deck says about itself (../duel/deck.ts). Pure.

@@ -15,7 +15,7 @@ const TREE_LINES: Readonly<Record<FactionId, readonly string[]>> = {
     "Bring me junk, I bolt it on. That's the WHOLE business plan!",
     "Paint it loud, bolt it tight, then go break something!",
   ],
-  // Their first line showed you the Workshop, which is gone (0.60.0).
+  // Their first line showed you the Workshop, which is gone (0.61.0).
   quiet: ["Take whatever you need. I'll just be over here. Quietly."],
   overwatch: [
     "Every bolt in here is catalogued. Yours will be too.",

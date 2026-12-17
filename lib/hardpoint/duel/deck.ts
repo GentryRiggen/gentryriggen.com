@@ -201,7 +201,7 @@ export function sameDeck(a: SharedDeck, b: SharedDeck): boolean {
 /**
  * `cards` as others meet them, with the lowest Clearance they fit. A deck
  * shared at `rank` may only be so heavy (`edgeAt`, the same in
- * firestore.rules), and since 0.60.0 yours may be heavier: the copy then
+ * firestore.rules), and since 0.61.0 yours may be heavier: the copy then
  * has its heaviest cards swapped for light ones, so it can still be shared
  * and low ranks don't meet a top rank's deck.
  */
