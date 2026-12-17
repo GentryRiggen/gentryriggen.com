@@ -13,12 +13,14 @@ export interface Kit {
   /**
    * Piece `i`, from `far` away (in its joint's own directions) and turned by
    * `spin` radians, `home` of the way in: 1 is on, 0 or less isn't there.
+   * `size` is about its own middle.
    */
   put: (
     i: number,
     far: THREE.Vector3,
     spin: THREE.Vector3,
-    home: number
+    home: number,
+    size?: number
   ) => void;
 }
 
@@ -37,10 +39,10 @@ export function makeKit(chunks: readonly THREE.Object3D[]): Kit {
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const at = new THREE.Vector3();
-  const one = new THREE.Vector3(1, 1, 1);
+  const big = new THREE.Vector3();
   return {
     homes: pieces.map((k) => k.home),
-    put(i, far, spin, home) {
+    put(i, far, spin, home, size = 1) {
       const { part, mid, base } = pieces[i];
       const n = clamp(home);
       part.visible = home > 0;
@@ -51,7 +53,7 @@ export function makeKit(chunks: readonly THREE.Object3D[]): Kit {
       q.setFromEuler(e.set(spin.x * off, spin.y * off, spin.z * off));
       at.copy(far).multiplyScalar(off).add(mid);
       part.matrix
-        .compose(at, q, one)
+        .compose(at, q, big.setScalar(size))
         .multiply(turn.makeTranslation(-mid.x, -mid.y, -mid.z))
         .multiply(base);
       part.matrixWorldNeedsUpdate = true;

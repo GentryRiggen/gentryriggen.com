@@ -202,6 +202,7 @@ import DrillHeadline from "./path/DrillHeadline";
 import PathScreen from "./path/PathScreen";
 import PuzzleMap from "./puzzles/PuzzleMap";
 import PuzzleScreen from "./puzzles/PuzzleScreen";
+import { type FaceWay, forceFace } from "./cinema/face/ways";
 import RankHeadline from "./ranked/RankHeadline";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
@@ -513,16 +514,20 @@ export default function Hardpoint() {
   const unseen = unseenSeason(save.seasons);
   const isSeasonEndShown =
     isLoaded && !isLocked && isOffBattle && unseen !== null && hasSeasons;
+  /** A star or a promotion plays out before anything covers it (0.57.0). */
+  const isResultSeen = screen !== "path" || isPathSettled;
   const isRecruitShown =
     isLoaded &&
     !isLocked &&
     isOffBattle &&
+    isResultSeen &&
     !isSeasonEndShown &&
     save.career.recruits.length > 0;
   const isRebuiltShown =
     isLoaded &&
     !isLocked &&
     isOffBattle &&
+    isResultSeen &&
     (screen === "path" || screen === "title") &&
     !isSeasonEndShown &&
     !isRecruitShown &&
@@ -532,11 +537,15 @@ export default function Hardpoint() {
     isLoaded &&
     !isLocked &&
     isOffBattle &&
+    isResultSeen &&
     (screen === "path" || screen === "title" || screen === "setup") &&
     !isSeasonEndShown &&
     !isRecruitShown &&
     !isRebuiltShown &&
     trophyCard !== null;
+  /** One of them waits for the path to settle. */
+  const isSceneDue =
+    save.career.recruits.length > 0 || rebuilt !== null || trophyCard !== null;
   /** The title with nothing over it: where the 0.24.0 cards may show. */
   const isTitleClear =
     isLoaded &&
@@ -1612,6 +1621,8 @@ export default function Hardpoint() {
         },
         /** The next Walker to fall goes down this way (0.53.0). */
         setFall: (id: FallId | null) => forceFall(id),
+        /** How the next commander's picture goes, beaten or gloating. */
+        setGoodbye: (id: FaceWay | null) => forceFace(id),
         setWreck: (id: WreckId | null) => forceWreck(id),
         setEntries: (next: Entries | null) => forceEntries(next),
         /** Your Walker at 0: they gloat. */
@@ -2043,7 +2054,11 @@ export default function Hardpoint() {
                 />
               )
             }
-            onNext={handlePlay}
+            onNext={() => {
+              // What it won you comes first.
+              if (!isPathSettled && isSceneDue) setIsPathSettled(true);
+              else handlePlay();
+            }}
             onBack={() => setScreen("title")}
             onSettled={handlePathSettled}
           />
@@ -2148,6 +2163,8 @@ export default function Hardpoint() {
         <TrophyCard
           key={trophyCard}
           trophy={trophyCard}
+          faction={activeFaction(save)}
+          stage={walkerStage(save)}
           onWear={() => {
             handleWearTrophy(trophyCard);
             setTrophyCard(null);

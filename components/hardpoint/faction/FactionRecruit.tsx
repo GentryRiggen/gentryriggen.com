@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
 import { LEADER_PITCH } from "@/lib/hardpoint/commander/leaderPitch";
 import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { playSound } from "../audio/sound";
+import { dealFace, rememberFace } from "../cinema/face/ways";
 import { useTypewriter } from "../commander/useTypewriter";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import { HEADING, MUTED } from "../menu/look";
@@ -44,6 +46,10 @@ export default function FactionRecruit({
   const tone = factionStyle(faction);
   const words = LEADER_PITCH[faction];
   const typed = useTypewriter(words.recruit);
+  const isReduced = usePrefersReducedMotion();
+  const [way] = useState(() => dealFace("gloat", faction));
+
+  useEffect(() => rememberFace("gloat", way), [way]);
 
   useEffect(() => {
     playSound("sting");
@@ -67,7 +73,11 @@ export default function FactionRecruit({
       data-faction={faction}
       className={`${NEON_VAR[faction]} fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <FacePoster who={leader.id} expression="gloat" motion="hp-fade" />
+      <FacePoster
+        who={leader.id}
+        expression="gloat"
+        film={isReduced ? null : { way, from: null, to: "gloat", isOn: true }}
+      />
       <TopExit label="Close" testId="hp-recruit-close" onClick={onDone} />
       <div className={POSTER_WORDS}>
         <div className="hp-land flex flex-col gap-1 [animation-delay:150ms]">

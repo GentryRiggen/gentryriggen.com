@@ -21,6 +21,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import { dealFace, FACE_SOUND, rememberFace } from "../cinema/face/ways";
 import { useTypewriter } from "./useTypewriter";
 
 interface CommanderDefeatProps {
@@ -35,16 +36,16 @@ interface CommanderDefeatProps {
   bestChain?: BestChainProps["best"];
 }
 
-/** How long they hold on, angry, before the face glitches out. */
-const GLITCH_MS = 650;
-/** Their last words start once the glitch has played out. */
-const TALK_MS = GLITCH_MS + 600;
+/** How long they hold on, angry, before the picture goes. */
+const BREAK_MS = 650;
+/** Their last words start once most of that has played out. */
+const TALK_MS = BREAK_MS + 1000;
 /** The stamp lands this long after the last word. */
 const STAMP_MS = 300;
 
 /**
- * Their Walker is down: their face, the size of the screen, glitches to
- * defeated, the last words type out, then their name and "defeated" land. The first tap skips to the end,
+ * Their Walker is down: their face, the size of the screen, goes one of many
+ * ways (0.57.0, cinema/face) to defeated, the last words type out, then their name and "defeated" land. The first tap skips to the end,
  * the next carries on. The Warlord's is the biggest. On an iPad (0.22.3)
  * the whole scene grows.
  */
@@ -64,9 +65,16 @@ export default function CommanderDefeat({
   const [isBroken, setIsBroken] = useState(false);
   const [isStamped, setIsStamped] = useState(false);
   const isFaceDown = isBroken || isReduced;
+  const [way] = useState(() => dealFace("goodbye", commander.faction));
+
+  useEffect(() => rememberFace("goodbye", way), [way]);
 
   useEffect(() => {
-    const broken = window.setTimeout(() => setIsBroken(true), GLITCH_MS);
+    if (isBroken && !isReduced) playSound(FACE_SOUND[way]);
+  }, [isBroken, isReduced, way]);
+
+  useEffect(() => {
+    const broken = window.setTimeout(() => setIsBroken(true), BREAK_MS);
     const talking = window.setTimeout(() => setIsTalking(true), TALK_MS);
     return () => {
       window.clearTimeout(broken);
@@ -113,7 +121,12 @@ export default function CommanderDefeat({
       <FacePoster
         who={commander.id}
         expression={isFaceDown ? "defeated" : "angry"}
-        motion={isFaceDown ? "hp-glitch" : "hp-shake"}
+        motion={isFaceDown ? "" : "hp-shake"}
+        film={
+          isReduced
+            ? null
+            : { way, from: "angry", to: "defeated", isOn: isBroken }
+        }
       />
       <TopExit label="Back" testId="hp-defeat-back" onClick={onDone} />
       <div className={POSTER_WORDS}>

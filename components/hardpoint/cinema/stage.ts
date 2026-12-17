@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { fadeEdges } from "../art/fadeEdges";
 import type { SoundName } from "../audio/sound";
 import {
   addLamp,
@@ -94,6 +95,8 @@ interface StageOptions {
   canvas: HTMLCanvasElement;
   faction: string;
   neon: string;
+  /** Its edges fade to black, as a Walker's picture does. */
+  isFaded?: boolean;
   /** Puts everyone in their places. */
   write: (set: Set3D) => Script | Promise<Script>;
   onSound: (name: SoundName) => void;
@@ -108,6 +111,7 @@ export function openStage({
   canvas,
   faction,
   neon,
+  isFaded = false,
   write,
   onSound,
   onLive,
@@ -194,7 +198,8 @@ export function openStage({
     out.globalAlpha = 1;
     out.globalCompositeOperation = "source-over";
     out.drawImage(renderer.domElement, 0, 0, w, h);
-    fx.overlay(out, w, h);
+    fx.overlay(out, w, h, isFaded);
+    if (isFaded) fadeEdges(out, w, h);
     // Out to black, where the result begins.
     const dim = clamp((t - now.end + 0.25) / 0.25);
     if (dim > 0) {

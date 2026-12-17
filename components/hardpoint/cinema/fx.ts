@@ -143,7 +143,13 @@ export interface Fx {
   /** Puts everything where it is now. `focal`: pixels a unit, a unit away. */
   show: (focal: number) => void;
   /** What is laid over the finished picture. */
-  overlay: (g: CanvasRenderingContext2D, w: number, h: number) => void;
+  overlay: (
+    g: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    /** A burst of light from the middle, for a picture without an edge. */
+    isRound?: boolean
+  ) => void;
   dispose: () => void;
 }
 
@@ -328,11 +334,26 @@ export function makeFx(scene: THREE.Scene, neon: string, deep: string): Fx {
       streaks.setDrawRange(0, counts.lines * 2);
       ends.needsUpdate = shine.needsUpdate = true;
     },
-    overlay(g, w, h) {
+    overlay(g, w, h, isRound = false) {
       if (white <= 0) return;
       g.globalCompositeOperation = "source-over";
       g.globalAlpha = Math.min(1, white);
       g.fillStyle = "#fff";
+      if (isRound) {
+        const far = Math.min(w, h) / 2;
+        const round = g.createRadialGradient(
+          w / 2,
+          h / 2,
+          0,
+          w / 2,
+          h / 2,
+          far
+        );
+        round.addColorStop(0, "#fff");
+        round.addColorStop(0.45, "rgba(255,255,255,.45)");
+        round.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = round;
+      }
       g.fillRect(0, 0, w, h);
       g.globalAlpha = 1;
     },
