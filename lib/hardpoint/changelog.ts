@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.57.2",
+    date: "2026-12-16",
+    title: "Ready or not",
+    highlights: [
+      "A bold white frame now means ready: a mech that can act, or a card in your hand you can play right now",
+      "A mech you just set dims and says Next turn. One that has fired goes grey and says Fired",
+      "Cards in your hand you can't play are clearly dimmer, and that now includes cards with nowhere to go: a full board, or an order with nothing to aim at",
+    ],
+  },
+  {
     version: "0.57.1",
     date: "2026-12-16",
     title: "You're in",

@@ -3,6 +3,7 @@ import type { Side, UnitId } from "@/lib/hardpoint/battle/types";
 import CardBack from "../battle/CardBack";
 import MechCard from "../battle/MechCard";
 import PreviewBadge from "../battle/PreviewBadge";
+import StatusBadge from "../battle/StatusBadge";
 import type { Preview } from "../battle/targeting";
 import WalkerBar, { type GunState } from "../battle/WalkerBar";
 import { DISPLAY } from "../styles";
@@ -107,6 +108,7 @@ function Cell({ cell, side }: CellProps) {
           isWaking={cell.isWaking}
         />
       )}
+      {cell && "unit" in cell && cell.isWaking && <StatusBadge kind="next" />}
       {cell?.preview && <PreviewBadge preview={cell.preview} />}
     </div>
   );

@@ -10,6 +10,8 @@ interface HandProps {
   power: number;
   /** What your turn has done so far: it can change what a card costs. */
   turn: TurnSoFar;
+  /** The cards you can play right now: affordable, with somewhere to go. */
+  playable: ReadonlySet<number>;
   selectedUid: number | null;
   isPlayerTurn: boolean;
   onTap: (uid: number) => void;
@@ -46,11 +48,16 @@ const SHAPE: Record<HardpointLayout, { hand: string; card: string }> = {
   },
 };
 
-/** Your hand, in a row. Tap a card to read it and see where it can go. */
+/**
+ * Your hand, in a row. Tap a card to read it and see where it can go. A card
+ * you can play wears the same white frame as a mech that can act; the rest
+ * are dim.
+ */
 export default function Hand({
   cards,
   power,
   turn,
+  playable,
   selectedUid,
   isPlayerTurn,
   onTap,
@@ -78,16 +85,17 @@ export default function Hand({
         const isSelected = card.uid === selectedUid;
         const cost = playCost(turn, card.unit);
         const canAfford = cost <= power && isPlayerTurn;
+        const canPlay = isPlayerTurn && playable.has(card.uid);
         const kind = isOrder(card.unit) ? " order" : "";
         return (
           <button
             key={card.uid}
             type="button"
             data-testid={`hp-hand-${card.unit}`}
-            aria-label={`${cardName(card)}${kind}, costs ${cost}${canAfford ? "" : ", not enough power"}`}
+            aria-label={`${cardName(card)}${kind}, costs ${cost}${canPlay ? "" : canAfford ? ", nowhere to play it" : ", not enough power"}`}
             aria-pressed={isSelected}
             onPointerDown={
-              canAfford && onPress
+              canPlay && onPress
                 ? (event) => onPress(card.uid, event)
                 : undefined
             }
@@ -95,14 +103,18 @@ export default function Hand({
               event.stopPropagation();
               onTap(card.uid);
             }}
-            className={`${shape.card} ${canAfford ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-              isSelected ? "hp-picked z-10 -translate-y-2" : ""
+            className={`${shape.card} ${canPlay ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+              isSelected
+                ? "hp-picked z-10 -translate-y-2"
+                : canPlay && card.uid !== draggedUid
+                  ? "hp-ready"
+                  : ""
             } ${
               card.uid === draggedUid
                 ? "opacity-25"
-                : canAfford || isSelected
+                : canPlay || isSelected
                   ? ""
-                  : "brightness-50"
+                  : "brightness-50 saturate-[.4]"
             }`}
           >
             <CardFace

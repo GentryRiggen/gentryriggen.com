@@ -11442,10 +11442,11 @@ button:focus-visible {
 .hp-spark {
   animation: hp-spark 0.55s ease-out both;
 }
-/* Ready to act: one thin steady line of white round the card, never a glow
-   or a pulse (the game doesn't point). */
+/* Ready: a mech that can act, or a card in hand you can play. One solid
+   steady line of white round it, never a glow or a pulse (the game doesn't
+   point). */
 .hp-ready {
-  box-shadow: 0 0 0 1px #eef2f7;
+  box-shadow: 0 0 0 2px #eef2f7;
 }
 /* A legal target: a steady white frame set just off the card. */
 .hp-target {

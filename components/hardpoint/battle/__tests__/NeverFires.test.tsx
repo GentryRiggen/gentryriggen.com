@@ -24,4 +24,9 @@ describe("a mech that never fires", () => {
       "Fires next turn"
     );
   });
+
+  it("shows a tick in the header of a mech that has fired", () => {
+    render(<MechCard unit="scout" isSpent />);
+    expect(screen.getByText("Already fired")).toBeInTheDocument();
+  });
 });
