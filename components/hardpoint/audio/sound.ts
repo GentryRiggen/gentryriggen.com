@@ -24,7 +24,14 @@ export function keepOldMute(): void {
 
 /** The commanders' cues (0.8.0). */
 export type CommanderSound =
-  "sting" | "warlord" | "blip" | "boom" | "stamp" | "powerUp" | "stomp";
+  | "sting"
+  | "warlord"
+  | "blip"
+  | "dropout"
+  | "boom"
+  | "stamp"
+  | "powerUp"
+  | "stomp";
 
 /** The battle's own sounds (0.26.0). */
 export type BattleSound =

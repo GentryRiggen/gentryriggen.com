@@ -47,7 +47,8 @@ export interface Speaker {
   speak: (id: CommanderId, text: string, delay?: number) => Spoken | null;
   /** Fetches these lines ahead, one after another, and forgets others'. */
   load: (id: CommanderId, texts: readonly string[]) => void;
-  hush: () => void;
+  /** `fade`: the time constant it fades with, in seconds. */
+  hush: (fade?: number) => void;
   /** Says everything this fast from here on, what is being said included. */
   setPace: (pace: number) => void;
   isTalking: () => boolean;
@@ -106,15 +107,15 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
   const placeOf = (line: Talking, time = line.ctx.currentTime) =>
     line.at + Math.max(0, time - line.from) * line.pace;
 
-  const cut = ({ ctx, source, gain }: Talking) => {
-    gain.gain.setTargetAtTime(0, ctx.currentTime, CUT_S);
-    source.stop(ctx.currentTime + CUT_S * 5);
+  const cut = ({ ctx, source, gain }: Talking, fade = CUT_S) => {
+    gain.gain.setTargetAtTime(0, ctx.currentTime, fade);
+    source.stop(ctx.currentTime + fade * 5);
   };
 
-  const hush = () => {
+  const hush = (fade?: number) => {
     turn += 1;
     if (!talking) return;
-    cut(talking);
+    cut(talking, fade);
     talking = null;
   };
 
@@ -227,8 +228,8 @@ export function paceVoice(pace: number): void {
 }
 
 /** Their words left the screen: so does the voice. */
-export function hushLine(): void {
-  speaker?.hush();
+export function hushLine(fade?: number): void {
+  speaker?.hush(fade);
 }
 
 /** Whether someone is in the middle of a line. */

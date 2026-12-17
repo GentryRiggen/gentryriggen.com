@@ -85,6 +85,35 @@ const COMMANDER_VOICES: Record<CommanderSound, Voice> = {
       gain: 0.02,
     });
   },
+  /** Their radio dies in the middle of a word (0.62.1). */
+  dropout(engine, t) {
+    noise(engine, {
+      buffer: engine.white,
+      start: t,
+      duration: 0.34,
+      filter: "bandpass",
+      freq: 2600,
+      q: 1.2,
+      gain: 0.11,
+    });
+    tone(engine, {
+      type: "square",
+      start: t + 0.05,
+      duration: 0.16,
+      freq: 1450,
+      freqEnd: 180,
+      gain: 0.035,
+    });
+    noise(engine, {
+      buffer: engine.white,
+      start: t + 0.4,
+      duration: 0.05,
+      filter: "bandpass",
+      freq: 3200,
+      q: 2,
+      gain: 0.05,
+    });
+  },
   /** Their Walker goes up: a deep thump and a long crackle of debris. */
   boom(engine, t) {
     tone(engine, {
