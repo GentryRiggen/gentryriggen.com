@@ -1,4 +1,5 @@
 import type { ShotLook, Weight } from "./looks";
+import type { WreckId } from "./wrecks";
 
 /**
  * The battle's light show (0.26.0): shots, sparks, shockwaves and wreckage
@@ -271,8 +272,167 @@ export class ImpactStage {
     }
   }
 
-  /** A card coming apart. */
-  wreck(box: Box, look: ShotLook, w: Weight): void {
+  /** A card coming apart, lit to match how it goes (0.56.0). */
+  wreck(box: Box, look: ShotLook, w: Weight, how: WreckId): void {
+    const { width, height } = box;
+    const all = (n: number, part: (i: number) => void) => {
+      for (let i = 0; i < n; i += 1) part(i);
+    };
+    switch (how) {
+      case "slice": {
+        // One hair of light along the cut, and a few sparks off it.
+        const a = { x: box.x - width * 0.75, y: box.y + height * 0.33 };
+        const b = { x: box.x + width * 0.75, y: box.y - height * 0.33 };
+        this.add({
+          kind: "beam",
+          a,
+          b,
+          core: "#ffffff",
+          color: look.color,
+          width: 2,
+          age: 0,
+          wait: 0,
+          ttl: 0.5,
+        });
+        all(18, () => {
+          const at = rand(0, 1);
+          this.spark(
+            { x: a.x + (b.x - a.x) * at, y: a.y + (b.y - a.y) * at },
+            rand(-0.9, 0.2),
+            rand(60, 260),
+            "#ffffff",
+            1.2,
+            rand(0.2, 0.5)
+          );
+        });
+        return;
+      }
+      case "ash":
+        this.glow(box, width * 0.7, look.color, 0.5);
+        all(46, () =>
+          this.add({
+            kind: "spark",
+            x: box.x + rand(-0.5, 0.5) * width,
+            y: box.y + rand(-0.5, 0.5) * height,
+            vx: rand(-26, 26),
+            vy: rand(-70, -10),
+            width: rand(1, 2.2),
+            drag: 0.6,
+            gravity: -90,
+            color: Math.random() < 0.3 ? "#ffffff" : look.color,
+            age: 0,
+            wait: rand(0, 0.45),
+            ttl: rand(0.4, 0.9),
+          })
+        );
+        return;
+      case "crush": {
+        const foot = { x: box.x, y: box.y + height * 0.45 };
+        this.glow(foot, width * 0.9, look.color, 0.4);
+        this.ring(foot, width * 0.3, width * 1.15, look.color, 0.45, 3, 0.08);
+        all(34, (i) =>
+          this.add({
+            kind: "spark",
+            x: foot.x + (i % 2 ? 1 : -1) * width * 0.4,
+            y: foot.y,
+            vx: (i % 2 ? 1 : -1) * rand(120, 480),
+            vy: rand(-110, 10),
+            width: rand(1, 2.6),
+            drag: 4,
+            gravity: 220,
+            color: i % 3 ? look.color : "#ffffff",
+            age: 0,
+            wait: 0.08,
+            ttl: rand(0.3, 0.6),
+          })
+        );
+        return;
+      }
+      case "implode":
+        // Everything goes in, then a wink of light.
+        all(34, () => {
+          const a = rand(0, TAU);
+          const far = width * rand(0.6, 1.1);
+          this.add({
+            kind: "spark",
+            x: box.x + Math.cos(a) * far,
+            y: box.y + Math.sin(a) * far,
+            vx: -Math.cos(a) * far * 2.6,
+            vy: -Math.sin(a) * far * 2.6,
+            width: 1.5,
+            drag: 0.2,
+            gravity: 0,
+            color: look.color,
+            age: 0,
+            wait: rand(0, 0.14),
+            ttl: 0.36,
+          });
+        });
+        this.ring(box, width * 1.05, 4, look.color, 0.5, 2.5);
+        this.add({
+          kind: "glow",
+          x: box.x,
+          y: box.y,
+          r: width * 0.75,
+          color: "#ffffff",
+          age: 0,
+          wait: 0.5,
+          ttl: 0.24,
+        });
+        return;
+      case "flare":
+        this.glow(box, width * 1.1, look.color, 0.75);
+        this.ring(box, 8, width * 1.2, look.color, 0.5, 3, 0.42);
+        all(26, () =>
+          this.add({
+            kind: "spark",
+            x: box.x,
+            y: box.y,
+            vx: rand(-320, 320),
+            vy: rand(-320, 320),
+            width: rand(1, 2.2),
+            drag: 3,
+            gravity: 60,
+            color: look.color,
+            age: 0,
+            wait: 0.45,
+            ttl: rand(0.25, 0.5),
+          })
+        );
+        return;
+      case "tumble":
+        // Only what it was knocked off with: the card goes elsewhere.
+        this.glow(box, width * 0.8, look.color, 0.3);
+        this.ring(box, 10, width * 0.9, look.color, 0.4, 3);
+        all(20, () =>
+          this.spark(
+            box,
+            rand(0, TAU),
+            rand(90, 340),
+            look.color,
+            rand(1, 2.4),
+            rand(0.2, 0.5)
+          )
+        );
+        return;
+      case "pop":
+        this.explode(box, look, w, 0.28);
+        return;
+      default:
+        this.explode(box, look, w, 0);
+    }
+  }
+
+  /** Fire, smoke and scrap, after `wait` seconds. */
+  private explode(box: Box, look: ShotLook, w: Weight, wait: number): void {
+    if (wait > 0) {
+      const { speed } = this;
+      window.setTimeout(
+        () => this.explode(box, look, w, 0),
+        (wait * 1000) / speed
+      );
+      return;
+    }
     this.glow(box, Math.max(box.width, 70) * (0.9 + w * 0.2), "#ff7a1f", 0.4);
     this.glow(box, box.width * 0.5, "#ffffff", 0.16);
     this.ring(box, 10, box.width * (0.8 + w * 0.22), look.color, 0.5, 3);

@@ -1,5 +1,8 @@
 import { OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
+import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
+import { stageArt, type WalkerWho } from "../art/art";
+import Picture from "../art/Picture";
 import { NEON_TEXT, SIDE_NEON } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
 
@@ -101,8 +104,61 @@ const MOTIF: Readonly<Record<FactionId, () => React.ReactNode>> = {
   overwatch: Iris,
 };
 
+/** How many of it there are: Redline leaves two behind it. */
+const COPIES: Readonly<Record<FactionId, readonly string[]>> = {
+  brass: ["hp-od-walker-brass"],
+  rattlers: [
+    "hp-od-walker-rattlers opacity-30 [animation-delay:110ms]!",
+    "hp-od-walker-rattlers opacity-55 [animation-delay:55ms]!",
+    "hp-od-walker-rattlers",
+  ],
+  quiet: ["hp-od-walker-quiet"],
+  overwatch: ["hp-od-walker-overwatch"],
+};
+
+interface SplashWalkerProps {
+  faction: FactionId;
+  who: WalkerWho;
+  stage?: WalkerStageId;
+  isMirrored: boolean;
+}
+
+/**
+ * Whose move it is, as big as the screen (0.56.0): down like a hammer, past
+ * at full tilt, there until the lights go, or looking right at you.
+ */
+function SplashWalker({ faction, who, stage, isMirrored }: SplashWalkerProps) {
+  const picture = (isLit: boolean, className = "") => (
+    <Picture
+      src={stageArt(who, isLit, stage)}
+      width={1040}
+      height={1120}
+      isPriority
+      className={`absolute inset-0 h-full w-full object-cover object-[50%_30%] ${className}`}
+    />
+  );
+  return (
+    <span
+      data-testid="hp-overdrive-walker"
+      className={`hp-od-dim absolute inset-0 block ${isMirrored ? "-scale-x-100" : ""}`}
+    >
+      {COPIES[faction].map((motion) => (
+        <span key={motion} className={`absolute inset-0 block ${motion}`}>
+          {faction === "quiet" && picture(false)}
+          {picture(true, faction === "quiet" ? "hp-od-lights" : "")}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 interface OverdriveMomentProps {
   faction: FactionId;
+  /** Its Walker, in the splash. */
+  who: WalkerWho;
+  stage?: WalkerStageId;
+  /** Faces the other way: theirs. */
+  isMirrored?: boolean;
   /** Whose it is ("Your Walker", "Brix"). */
   owner: string;
   onSkip: () => void;
@@ -111,12 +167,15 @@ interface OverdriveMomentProps {
 /**
  * An Overdrive going off (0.30.0), the biggest moment in a battle: the
  * board goes black, the move's name slams in, and it clears as the move
- * lands underneath. All light and motion, each faction its own; a Walker
- * would go between the motif and the name. A tap anywhere skips it. Under
+ * lands underneath. All light and motion, each faction its own, with the
+ * Walker itself between the motif and the name (0.56.0). A tap anywhere skips it. Under
  * reduced motion the name is simply there, then gone.
  */
 export default function OverdriveMoment({
   faction,
+  who,
+  stage,
+  isMirrored = false,
   owner,
   onSkip,
 }: OverdriveMomentProps) {
@@ -136,7 +195,15 @@ export default function OverdriveMoment({
       className={`hp-od-curtain fixed inset-0 z-50 block touch-manipulation overflow-hidden bg-black/[.97] ${SIDE_NEON[faction]}`}
     >
       <span aria-hidden="true" className="hp-od-motif absolute inset-0 block">
-        <Motif />
+        {/* Lit from in front: the light it makes goes over it. */}
+        {faction === "quiet" && <Motif />}
+        <SplashWalker
+          faction={faction}
+          who={who}
+          stage={stage}
+          isMirrored={isMirrored}
+        />
+        {faction !== "quiet" && <Motif />}
       </span>
       <span className="hp-od-flash absolute inset-0 block bg-[var(--hp-neon)]" />
       <span

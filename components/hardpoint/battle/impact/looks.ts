@@ -38,3 +38,9 @@ export function weightOf(damage: number, chain = 0): Weight {
   if (felt >= 5) return 3;
   return felt >= 3 ? 2 : 1;
 }
+
+/** Whose fire it is, by its light (a Walker's gun is nobody's). */
+export function shooterOf(look: ShotLook | undefined): CardFaction {
+  const all = Object.entries(SHOT_LOOK) as [CardFaction, ShotLook][];
+  return all.find(([, k]) => k.color === look?.color)?.[0] ?? "neutral";
+}

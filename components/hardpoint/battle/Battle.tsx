@@ -35,7 +35,7 @@ import {
 } from "@/lib/hardpoint/battle/chain";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import { FACTIONS, gunDamage } from "@/lib/hardpoint/battle/factions";
-import { OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
+import { isOverdriveHull, OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
 import type {
   Action,
   BattleEvent,
@@ -66,7 +66,7 @@ import {
 } from "@/lib/hardpoint/commander/rivals";
 import { attackNow, playCost } from "@/lib/hardpoint/battle/combo";
 import { commanderMove } from "@/lib/hardpoint/match";
-import type { PaintId } from "../art/art";
+import { type PaintId, stageArt } from "../art/art";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import { type BattleSound, playSound } from "../audio/sound";
 import CommanderChip from "../commander/CommanderChip";
@@ -125,9 +125,11 @@ import {
   type ShotLook,
   type Weight,
   dronesOf,
+  shooterOf,
   weightOf,
 } from "./impact/looks";
 import { jolt, knock, leanIn, recoil, slamDown } from "./impact/motion";
+import { nextWrecks, pickWreck, type WreckId } from "./impact/wrecks";
 import { useImpactStage } from "./impact/useImpactStage";
 import OverdriveMoment, { MOMENT_MS, MOMENT_SLAM_MS } from "./OverdriveMoment";
 import OverdriveTab from "./OverdriveTab";
@@ -243,7 +245,7 @@ const BEAT_PACE = 0.65;
 /** "Your turn" waits its turn after an Overdrive's "ready". */
 const READY_HOLD_MS = 900;
 /** When a deployed card hits the board, into its slam. */
-const SLAM_MS = 140;
+const SLAM_MS = { light: 150, heavy: 195 } as const;
 /** How near a drop may miss a place and still land. */
 const DROP_GRACE_PX = 14;
 
@@ -724,6 +726,8 @@ export default function Battle({
   /** Beats still to play, in order; run early when the player moves on. */
   const pending = useRef<{ timer: number; run: () => void }[]>([]);
   const incoming = useRef<Incoming | null>(null);
+  /** How mechs have been wrecked lately, so the next one is different. */
+  const wrecked = useRef<readonly WreckId[]>([]);
   /** The last action played in beats: the AI follows it up sooner. */
   const hadBeats = useRef(false);
   /**
@@ -1271,10 +1275,31 @@ export default function Battle({
             break;
           case "destroy": {
             const place = placeKey(e.side, e.slot);
-            added.push({ id: id(), kind: "destroy", place, unit: e.unit });
+            const shot = incoming.current;
+            const killer = shooterOf(shot?.look);
+            const how =
+              shot?.overdrive === "brass"
+                ? "crush"
+                : pickWreck(killer, nextId.current, wrecked.current);
+            wrecked.current = nextWrecks(wrecked.current, how);
+            added.push({
+              id: id(),
+              kind: "destroy",
+              place,
+              unit: e.unit,
+              how,
+              angle: shot?.angle ?? Math.PI / 2,
+            });
             const box = boxOf(place);
             const weight = weightOf(UNITS[e.unit].cost, chain);
-            if (box) show?.wreck(box, SHOT_LOOK[UNITS[e.unit].faction], weight);
+            if (box) {
+              // Lit by whatever did it.
+              const look =
+                SHOT_LOOK[
+                  killer === "neutral" ? UNITS[e.unit].faction : killer
+                ];
+              show?.wreck(box, look, weight, how);
+            }
             if (isLive) jolt(frameRef.current, weight);
             sound("wreck", { weight });
             break;
@@ -1288,13 +1313,19 @@ export default function Battle({
             // Its cost is on its back, so its weight gives nothing away.
             const cost = isHidden(seen) ? seen.cost : UNITS[seen.unit].cost;
             const isHeavy = cost >= 4;
-            slamDown(el(place), isHeavy);
-            const color = SHOT_LOOK[after.sides[e.side].faction ?? "neutral"];
-            later(() => {
-              const box = boxOf(place);
-              if (box) show?.slam(box, color.color, isHeavy);
-              if (isLive && isHeavy) jolt(frameRef.current, 2);
-            }, SLAM_MS);
+            // Its side's way, not its own: that would give it away.
+            const lands = after.sides[e.side].faction ?? "neutral";
+            // Where it will be, not where it is on the way down.
+            const box = boxOf(place);
+            slamDown(el(place), isHeavy, lands);
+            const color = SHOT_LOOK[lands];
+            later(
+              () => {
+                if (box) show?.slam(box, color.color, isHeavy);
+                if (isLive && isHeavy) jolt(frameRef.current, 2);
+              },
+              isHeavy ? SLAM_MS.heavy : SLAM_MS.light
+            );
             sound("deploy", { weight: cost >= 5 ? 3 : isHeavy ? 2 : 1 });
             break;
           }
@@ -1742,6 +1773,18 @@ export default function Battle({
   const foeId = pilot?.who ?? commander?.id;
   const foeStage = pilot?.stage;
   const fallen = foeId && battle.winner === "player" ? foeId : yours;
+  /** Half gone: its Overdrive is ready, and so is the picture for it. */
+  const isHalf = [battle.sides.enemy, battle.sides.player].some((s) =>
+    isOverdriveHull(s.walker, s.walkerMax)
+  );
+  useEffect(() => {
+    if (!isHalf) return;
+    const whose = [[yours, ownStage] as const];
+    const all = foeId ? [...whose, [foeId, foeStage] as const] : whose;
+    for (const [who, stage] of all)
+      for (const isLit of [true, false])
+        new window.Image().src = stageArt(who, isLit, stage);
+  }, [isHalf, foeId, foeStage, yours, ownStage]);
   /** Once either is in trouble, its last pictures are fetched. */
   const isClosing =
     hasFall &&
@@ -2544,6 +2587,13 @@ export default function Battle({
         <OverdriveMoment
           key={`overdrive-${moment.id}`}
           faction={moment.faction}
+          who={
+            moment.side === "player"
+              ? yours
+              : (foeId ?? `them-${moment.faction}`)
+          }
+          stage={moment.side === "player" ? ownStage : foeStage}
+          isMirrored={moment.side === "enemy"}
           owner={
             moment.side === "player"
               ? "Your Walker"

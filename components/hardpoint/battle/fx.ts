@@ -5,6 +5,7 @@ import type {
   UnitId,
 } from "@/lib/hardpoint/battle/types";
 import type { Weight } from "./impact/looks";
+import type { WreckId } from "./impact/wrecks";
 import type { PlaceKey } from "./targeting";
 
 /** A short-lived visual effect on one board place. */
@@ -13,7 +14,15 @@ export type Fx =
   | { id: number; kind: "reveal"; place: PlaceKey }
   /** Fade (the Quiet, 0.14.0): a face-up card turned face-down again. */
   | { id: number; kind: "fade"; place: PlaceKey }
-  | { id: number; kind: "destroy"; place: PlaceKey; unit: UnitId }
+  /** Wrecked: how it comes apart, and which way the shot went (0.56.0). */
+  | {
+      id: number;
+      kind: "destroy";
+      place: PlaceKey;
+      unit: UnitId;
+      how: WreckId;
+      angle: number;
+    }
   | { id: number; kind: "deploy"; place: PlaceKey }
   | { id: number; kind: "fire"; place: PlaceKey }
   /** A Spotter (or a Scout's ping) looking over this slot. */

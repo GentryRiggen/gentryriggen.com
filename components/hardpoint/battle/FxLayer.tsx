@@ -1,6 +1,6 @@
 import { DISPLAY } from "../styles";
 import type { Fx } from "./fx";
-import MechCard from "./MechCard";
+import WreckedCard from "./WreckedCard";
 
 interface FxLayerProps {
   fx: Fx[];
@@ -8,12 +8,6 @@ interface FxLayerProps {
 }
 
 const NUMBER = `${DISPLAY} hp-float pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center text-[42px] leading-none font-bold [text-shadow:0_0_10px_#000,0_0_3px_#000] sm:text-[54px]`;
-
-/** The two halves a wrecked card breaks into. */
-const HALVES = [
-  "hp-break-left [clip-path:polygon(0_0,62%_0,38%_100%,0_100%)]",
-  "hp-break-right [clip-path:polygon(62%_0,100%_0,100%_100%,38%_100%)]",
-];
 
 /** A hit's number, bigger the harder it lands. */
 const NUMBER_SIZE = {
@@ -23,7 +17,7 @@ const NUMBER_SIZE = {
 } as const;
 
 /**
- * Floating damage (and repair) numbers, wrecked cards breaking in two,
+ * Floating damage (and repair) numbers, wrecked cards coming apart,
  * scans, and the orders' shells, bursts and charges: thin white light,
  * with its edge in the side's neon.
  */
@@ -34,17 +28,13 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
       {fx.map((f) => {
         if (f.kind === "destroy") {
           return (
-            <span
+            <WreckedCard
               key={f.id}
-              className="pointer-events-none absolute inset-0 z-10"
-            >
-              {/* It cracks across the middle and the halves fall away. */}
-              {HALVES.map((half) => (
-                <span key={half} className={`absolute inset-0 block ${half}`}>
-                  <MechCard unit={f.unit} hull={0} isEnemy={isEnemy} />
-                </span>
-              ))}
-            </span>
+              unit={f.unit}
+              isEnemy={isEnemy}
+              how={f.how}
+              angle={f.angle}
+            />
           );
         }
         if (f.kind === "scan") {
