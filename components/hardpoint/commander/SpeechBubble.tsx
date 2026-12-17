@@ -1,9 +1,13 @@
+import { useEffect, useState } from "react";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { COMMANDER_VOICES } from "@/lib/hardpoint/commander/commanderLines";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import FactionBadge from "../faction/FactionBadge";
 import { factionStyle } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
+import { followVoice } from "./followVoice";
+import SpokenText from "./SpokenText";
 import type { Bubble } from "./useChatter";
 
 interface SpeechBubbleProps {
@@ -23,7 +27,8 @@ interface SpeechBubbleProps {
  * 0.13.2 a line sat over the top bar and hid their Walker). A line is at
  * most two lines and sits in a lane of its own above the board (until
  * 0.18.1 it covered the top of their back row); their card (opened by
- * tapping the chip) hangs over the board. Never takes a tap
+ * tapping the chip) hangs over the board. A spoken line is all there from
+ * the start, dim, and lights up as it is said (0.58.0). Never takes a tap
  * (pointer-events-none): the board underneath still plays.
  */
 export default function SpeechBubble({
@@ -32,6 +37,18 @@ export default function SpeechBubble({
   position = "top-[4.75rem]",
 }: SpeechBubbleProps) {
   const isCard = bubble.kind === "card";
+  const isReduced = usePrefersReducedMotion();
+  const { text, voice } = bubble;
+  const [said, setSaid] = useState(0);
+  useEffect(() => {
+    if (!voice) return;
+    const showAll = () => setSaid(text.length);
+    return followVoice(voice, text, {
+      onLetters: setSaid,
+      onEnd: showAll,
+      onSilence: showAll,
+    });
+  }, [text, voice]);
   return (
     <div
       role="status"
@@ -72,7 +89,11 @@ export default function SpeechBubble({
               : "line-clamp-2 text-base leading-4 text-pretty"
           }`}
         >
-          {bubble.text}
+          <SpokenText
+            text={text}
+            shown={voice && !isReduced ? said : text.length}
+            isDim
+          />
         </p>
       </div>
     </div>

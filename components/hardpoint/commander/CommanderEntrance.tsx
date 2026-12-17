@@ -13,7 +13,7 @@ import {
 import { WALKER_NAMES, YOUR_WALKER } from "@/lib/hardpoint/walker/names";
 import { rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
-import { hushLine, loadLines, speakLine } from "../audio/commanderVoice";
+import { loadLines } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import { dealEntries, rememberEntries } from "../matchup/arrivals";
@@ -23,7 +23,8 @@ import WalkerStage from "../matchup/WalkerStage";
 import TopExit from "../menu/TopExit";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import type { Pilot } from "../duel/pilot";
-import { useTypewriter } from "./useTypewriter";
+import SpokenText from "./SpokenText";
+import { useSpokenLine } from "./useSpokenLine";
 
 interface CommanderEntranceProps {
   commander: Commander;
@@ -42,7 +43,7 @@ interface CommanderEntranceProps {
   walkerName?: string;
   /** Your Walker's hull. */
   hull: number;
-  /** What they say as they arrive (typed out, and spoken if recorded). */
+  /** What they say as they arrive (spoken if recorded, typed out if not). */
   line: string;
   onDone: () => void;
   /**
@@ -149,7 +150,10 @@ export default function CommanderEntrance({
   );
   usePowerUp(isReady && wake.entries.theirs === "rope", WAKES_AT.theirs);
   usePowerUp(isReady && wake.entries.yours === "rope", WAKES_AT.yours);
-  const typed = useTypewriter(line, undefined, isReady);
+  /** Whose voice, if anyone's. */
+  const id = pilot ? null : commander.id;
+  useEffect(() => (id ? loadLines(id, [line]) : undefined), [id, line]);
+  const spoken = useSpokenLine(id, line, { isRunning: isReady });
   const theirs = isBoss
     ? { text: "text-[#ff3b1f]", bar: "bg-[#ff3b1f]" }
     : {
@@ -160,16 +164,6 @@ export default function CommanderEntrance({
   useEffect(() => {
     playSound(isBoss ? "warlord" : "sting");
   }, [isBoss]);
-
-  /** Whose voice, if anyone's. */
-  const id = pilot ? null : commander.id;
-  useEffect(() => (id ? loadLines(id, [line]) : undefined), [id, line]);
-
-  useEffect(() => {
-    if (!isReady || !id) return;
-    speakLine(id, line);
-    return hushLine;
-  }, [id, isReady, line]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -316,7 +310,7 @@ export default function CommanderEntrance({
             aria-label={line}
             className="mt-3 min-h-[4.5rem] max-w-[10.5rem] landscape:min-h-[2.75rem] landscape:max-w-[16rem] text-[0.95rem] leading-snug font-medium hp-big:max-w-sm hp-big:text-2xl hp-wide:min-h-[4.25rem] landscape:ml-auto"
           >
-            {typed.shown}
+            <SpokenText text={line} shown={spoken.shown} />
           </p>
         </div>
 

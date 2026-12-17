@@ -45,7 +45,7 @@ export const LEVEL: Record<ScoreMood, number> = {
 };
 
 /** How far the score dips under a commander's voice (0.45.0). */
-export const UNDER_VOICE = 0.5;
+export const UNDER_VOICE = 0.4;
 /** Quick to make room, slow to come back. */
 const DIP_S = 0.07;
 const RETURN_S = 0.45;

@@ -262,7 +262,7 @@ export const RIVAL_VOICES: Readonly<
     ],
     lostStreak: [
       "{streak} times. Even glaciers retreat. Slowly.",
-      "You have beaten me {streak} times. Say it quietly.",
+      "You have beaten me {streak} times. Tell no one.",
     ],
     wonStreak: [
       "{streak} statues in my courtyard now. All of them you.",

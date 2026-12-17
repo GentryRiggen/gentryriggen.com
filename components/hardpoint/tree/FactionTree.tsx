@@ -45,6 +45,7 @@ import PaintArt from "./PaintArt";
 import Price from "./Price";
 import ScrapIcon from "./ScrapIcon";
 import VictoryBanner from "./VictoryBanner";
+import TreeLine from "./TreeLine";
 
 interface FactionTreeProps {
   faction: FactionId;
@@ -226,16 +227,15 @@ export default function FactionTree({
             >
               <div className="flex max-w-[60%] flex-1 flex-col gap-1.5 p-4 md:p-5">
                 <FactionName faction={faction} isFull />
-                <blockquote
-                  data-testid="hp-tree-line"
-                  className={`${HEADING} text-2xl [text-shadow:0_0_10px_#000] md:text-3xl`}
-                >
-                  &ldquo;
-                  {hasShop
-                    ? TREE_LINES[faction].open
-                    : TREE_LINES[faction].closed}
-                  &rdquo;
-                </blockquote>
+                <TreeLine
+                  key={`${faction}-${hasShop}`}
+                  who={leader.id}
+                  line={
+                    hasShop
+                      ? TREE_LINES[faction].open
+                      : TREE_LINES[faction].closed
+                  }
+                />
                 <p className={`text-sm ${MUTED}`}>{leader.name}</p>
                 <div className="mt-auto flex items-center gap-3 pt-3">
                   <RankBadge rank={ladder.rank} className="size-12 shrink-0" />

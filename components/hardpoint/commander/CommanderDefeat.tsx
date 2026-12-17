@@ -7,7 +7,6 @@ import {
   surnameOf,
   type Commander,
 } from "@/lib/hardpoint/commander/commanders";
-import { hushLine, speakLine } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 import BestChain, { type BestChainProps } from "../battle/BestChain";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
@@ -22,7 +21,8 @@ import {
   SAFE_TOP,
 } from "../styles";
 import { dealFace, FACE_SOUND, rememberFace } from "../cinema/face/ways";
-import { useTypewriter } from "./useTypewriter";
+import SpokenText from "./SpokenText";
+import { useSpokenLine } from "./useSpokenLine";
 
 interface CommanderDefeatProps {
   commander: Commander;
@@ -45,7 +45,7 @@ const STAMP_MS = 300;
 
 /**
  * Their Walker is down: their face, the size of the screen, goes one of many
- * ways (0.57.0, cinema/face) to defeated, the last words type out, then their name and "defeated" land. The first tap skips to the end,
+ * ways (0.57.0, cinema/face) to defeated, the last words are said, then their name and "defeated" land. The first tap skips to the end,
  * the next carries on. The Warlord's is the biggest. On an iPad (0.22.3)
  * the whole scene grows.
  */
@@ -61,7 +61,10 @@ export default function CommanderDefeat({
   const isReduced = usePrefersReducedMotion();
   const speech = speechOf(commander.id);
   const [isTalking, setIsTalking] = useState(false);
-  const typed = useTypewriter(speech, 34, isTalking);
+  const spoken = useSpokenLine(commander.id, speech, {
+    isRunning: isTalking,
+    msPerChar: 34,
+  });
   const [isBroken, setIsBroken] = useState(false);
   const [isStamped, setIsStamped] = useState(false);
   const isFaceDown = isBroken || isReduced;
@@ -83,16 +86,10 @@ export default function CommanderDefeat({
   }, []);
 
   useEffect(() => {
-    if (!isTalking) return;
-    speakLine(commander.id, speech);
-    return hushLine;
-  }, [commander.id, isTalking, speech]);
-
-  useEffect(() => {
-    if (!typed.isDone || isStamped) return;
+    if (!spoken.isDone || isStamped) return;
     const timer = window.setTimeout(() => setIsStamped(true), STAMP_MS);
     return () => window.clearTimeout(timer);
-  }, [typed.isDone, isStamped]);
+  }, [spoken.isDone, isStamped]);
 
   useEffect(() => {
     if (isStamped) playSound("stamp");
@@ -100,7 +97,7 @@ export default function CommanderDefeat({
 
   const handleTap = () => {
     if (!isStamped) {
-      typed.finish();
+      spoken.finish();
       setIsBroken(true);
       setIsStamped(true);
       return;
@@ -135,7 +132,7 @@ export default function CommanderDefeat({
           aria-label={speech}
           className={`${HEADING} min-h-[5.5rem] text-2xl font-semibold whitespace-pre-line [text-shadow:0_0_12px_#000] hp-big:min-h-[8rem] hp-big:text-4xl`}
         >
-          {typed.shown}
+          <SpokenText text={speech} shown={spoken.shown} />
         </p>
         <div
           className={

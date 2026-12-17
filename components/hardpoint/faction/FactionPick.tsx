@@ -6,7 +6,8 @@ import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
 import { LEADER_PITCH } from "@/lib/hardpoint/commander/leaderPitch";
 import Portrait from "../commander/Portrait";
-import { useTypewriter } from "../commander/useTypewriter";
+import SpokenText from "../commander/SpokenText";
+import { useSpokenLine } from "../commander/useSpokenLine";
 import TopExit from "../menu/TopExit";
 import {
   AMBER_BUTTON,
@@ -38,7 +39,7 @@ function Pitch({ faction }: PitchProps) {
   const leader = leaderOf(faction);
   const tone = factionStyle(faction);
   const line = LEADER_PITCH[faction].pitch;
-  const typed = useTypewriter(line);
+  const spoken = useSpokenLine(leader.id, line);
   return (
     <section
       data-testid="hp-pick-pitch"
@@ -58,7 +59,7 @@ function Pitch({ faction }: PitchProps) {
           aria-label={line}
           className={`${HEADING} min-h-[2.5rem] text-xl md:text-2xl font-semibold`}
         >
-          {typed.shown}
+          <SpokenText text={line} shown={spoken.shown} />
         </p>
         <p className={`text-sm ${MUTED}`}>{leader.name}</p>
       </div>
