@@ -1,0 +1,95 @@
+import { commanderById } from "@/lib/hardpoint/commander/commanders";
+import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
+import type { CareerOutcome } from "@/lib/hardpoint/ranked/career";
+import type { ScrapGain } from "@/lib/hardpoint/ranked/finish";
+import { rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
+import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
+import { NEON_VAR, factionStyle } from "../faction/factionStyle";
+import { HEADING, MUTED } from "../menu/look";
+import ScrapIcon from "../tree/ScrapIcon";
+import { rankWords } from "./rankWords";
+import StarRow from "./StarRow";
+
+interface RankedWinProps {
+  outcome: CareerOutcome;
+  /** What it pays (once Scrap is open). */
+  scrap: ScrapGain | null;
+  /** Who you fight next. */
+  next: CommanderId;
+}
+
+/**
+ * An ordinary ranked win, on the victory screen itself (0.59.0): the star,
+ * the Scrap and who is next, so the next fight is one tap away. A promotion,
+ * a recruit or anything else it won you still gets its own screen.
+ */
+export default function RankedWin({ outcome, scrap, next }: RankedWinProps) {
+  const { after } = outcome;
+  const foe = commanderById(next);
+  const gained = scrap ? scrap.base + scrap.bonus : 0;
+  return (
+    <div
+      data-testid="hp-ranked-win"
+      className={`${NEON_VAR[outcome.faction]} hp-rise flex flex-col divide-y divide-[#262b33] border-y border-[#262b33] hp-big:max-w-md [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:divide-y-0`}
+    >
+      <div className="flex items-center justify-between gap-3 py-2.5">
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="flex items-center gap-2.5">
+            <span className={`${HEADING} text-2xl hp-big:text-3xl`}>
+              {rankName(after.rank)}
+            </span>
+            <StarRow
+              filled={after.stars}
+              total={starsFor(after.rank)}
+              gained={Math.min(outcome.starsWon, after.stars)}
+            />
+          </span>
+          <span
+            data-testid="hp-ranked-win-line"
+            className={`text-sm leading-snug hp-big:text-base [@media(max-height:480px)]:hidden ${MUTED}`}
+          >
+            {rankWords(outcome).line}
+          </span>
+        </span>
+        {scrap && (
+          <span
+            data-testid="hp-ranked-win-scrap"
+            aria-label={`${gained} Scrap earned, ${scrap.total} in all`}
+            className="flex shrink-0 flex-col items-end gap-1"
+          >
+            <span
+              className={`${HEADING} flex items-center gap-1.5 text-2xl text-[var(--hp-neon,#e4ff1a)] hp-big:text-3xl`}
+            >
+              +{gained}
+              <ScrapIcon className="size-5" />
+            </span>
+            <span
+              className={`text-sm tabular-nums [@media(max-height:480px)]:hidden ${MUTED}`}
+            >
+              {scrap.total} Scrap
+            </span>
+          </span>
+        )}
+      </div>
+      <div
+        data-testid="hp-ranked-win-next"
+        data-commander={foe.id}
+        className="flex min-w-0 items-center gap-3 py-2.5"
+      >
+        <span
+          className={`relative block size-12 shrink-0 overflow-hidden [@media(max-height:480px)]:size-10 rounded-[4px] border bg-black hp-big:size-14 ${factionStyle(foe.faction).border}`}
+        >
+          <Portrait id={foe.id} className={PORTRAIT_FILL} />
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className={`text-sm ${MUTED}`}>Next</span>
+          <span
+            className={`${HEADING} truncate pb-0.5 text-2xl hp-big:text-3xl [@media(max-height:480px)]:text-xl`}
+          >
+            {foe.name}
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}

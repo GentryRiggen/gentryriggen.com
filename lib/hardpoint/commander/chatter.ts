@@ -241,11 +241,22 @@ export function victoryLine(id: CommanderId, seed: number): string {
 }
 
 /** Their last words, typed out as their Walker goes down. */
-export function defeatSpeech(id: CommanderId): readonly string[] {
-  return COMMANDER_VOICES[id].defeat;
+export function defeatSpeeches(
+  id: CommanderId
+): readonly (readonly string[])[] {
+  const { defeat, moreDefeats = [] } = COMMANDER_VOICES[id];
+  return [defeat, ...moreDefeats];
+}
+
+/**
+ * The ones for this time: `beaten` is how often you have beaten them before,
+ * so none comes round again until you have heard them all (0.59.0).
+ */
+export function defeatSpeech(id: CommanderId, beaten = 0): readonly string[] {
+  return pick(defeatSpeeches(id), beaten);
 }
 
 /** The same, as one speech: what is shown, and what is recorded. */
-export function speechOf(id: CommanderId): string {
-  return defeatSpeech(id).join("\n");
+export function speechOf(id: CommanderId, beaten = 0): string {
+  return defeatSpeech(id, beaten).join("\n");
 }

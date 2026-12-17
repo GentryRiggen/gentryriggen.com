@@ -75,6 +75,8 @@ export interface CommanderVoice {
   lines: Record<Trigger, readonly string[]>;
   /** Typed out, line by line, as their Walker goes down. */
   defeat: readonly string[];
+  /** Other last words, for the ones you beat most (0.59.0). */
+  moreDefeats?: readonly (readonly string[])[];
   /** Over your loss: one of these. */
   victory: readonly string[];
 }
@@ -162,6 +164,15 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
       "Okay. Okay. You can have the yard.",
       "Be nice to Mabel.",
     ],
+    moreDefeats: [
+      [
+        "That's it. I'm selling the yard.",
+        "I'm not selling the yard.",
+        "Same time next week?",
+      ],
+      ["Hey, Mabel. Don't look.", "She looked."],
+      ["You know what? Keep the doors.", "I stole them anyway."],
+    ],
     victory: [
       "Say hi to Mabel for me. Crunch!",
       "That's not a Walker anymore. That's inventory.",
@@ -246,6 +257,19 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
       ],
     },
     defeat: ["No tricks.", "That one was all you.", "Is this your card?"],
+    moreDefeats: [
+      [
+        "And now, I vanish.",
+        "I said, now I vanish.",
+        "Somebody get the curtain.",
+      ],
+      ["Bravo. Truly.", "I shall tell everyone I let you."],
+      [
+        "The hat's on fire.",
+        "There was a rabbit in that hat.",
+        "He's fine. He's driving.",
+      ],
+    ],
     victory: [
       "And for my final trick, you!",
       "Thank you! Same time tomorrow? Bring a Walker.",
@@ -334,6 +358,19 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
       "Perkins. Strike out the word never.",
       "Thank you, Perkins.",
     ],
+    moreDefeats: [
+      [
+        "I have lost.",
+        "That cannot be right. Check it again.",
+        "Perkins says it is right.",
+      ],
+      ["This will be a very long form.", "Perkins. Sharpen the good pencil."],
+      [
+        "You were untidy from start to finish.",
+        "It worked.",
+        "I shall need to lie down. Straight.",
+      ],
+    ],
     victory: [
       "The line held. I barely had to glare.",
       "Order is restored. Mind the wet paint.",
@@ -421,6 +458,15 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
       "Well tracked.",
       "I never heard you coming.",
       "Look after the hounds.",
+    ],
+    moreDefeats: [
+      [
+        "So that's what it's like.",
+        "Being the rabbit.",
+        "Hm. I don't care for it.",
+      ],
+      ["Go on. Take the trail.", "You've earned the good half."],
+      ["Nine days I waited for that goose.", "It beat me too."],
     ],
     victory: [
       "There. Stay down. It's easier lying down.",

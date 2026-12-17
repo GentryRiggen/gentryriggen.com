@@ -36,7 +36,6 @@ export default function FieldStory({ onDone }: FieldStoryProps) {
       aria-label="How you found your Walker"
       data-testid="hp-field"
       data-lit={isLit}
-      onClick={isLit ? onDone : undefined}
       className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black text-[#eef2f7] ${SAFE_INSETS}`}
     >
       {/* safe-area-ok: pictures only, they run to the edges */}

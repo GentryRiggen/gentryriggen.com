@@ -6,6 +6,7 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, stageArt } from "../art/art";
 import Picture from "../art/Picture";
 import { playSound } from "../audio/sound";
+import TopExit from "../menu/TopExit";
 import EjectFall from "./EjectFall";
 import type { FallId } from "./falls";
 
@@ -20,20 +21,20 @@ interface WalkerFallProps {
   trophy?: CommanderId | null;
   /** The class that sets their light (`--hp-neon`). */
   neon: string;
-  /** Played out, skipped with a tap, or it couldn't be drawn. */
+  /** Played out, skipped, or it couldn't be drawn. */
   onDone: () => void;
 }
 
 /** A device that can't get the 3D up in this long sees the ejection. */
 const PATIENCE_MS = 4500;
-/** A tap meant for the board doesn't skip it. */
+/** A key pressed for the board doesn't skip it. */
 const TAP_GUARD_MS = 350;
 
 /**
  * How a Walker goes down (0.53.0): one of many short films in live 3D
  * (cinema/falls), on the Walker's own picture until it is ready. Without
- * WebGL, or on a device too slow for it, the pilot ejects, as before. A tap
- * or a key moves on.
+ * WebGL, or on a device too slow for it, the pilot ejects, as before. Only
+ * Skip (or Escape or Enter) ends it early (0.59.0).
  */
 export default function WalkerFall(props: WalkerFallProps) {
   const { fall, who, stage, trophy = null, neon, onDone } = props;
@@ -98,8 +99,6 @@ export default function WalkerFall(props: WalkerFallProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [isEject]);
 
-  const [mountedAt] = useState(() => performance.now());
-
   if (isEject)
     return <EjectFall who={who} stage={stage} neon={neon} onDone={onDone} />;
 
@@ -108,15 +107,14 @@ export default function WalkerFall(props: WalkerFallProps) {
       data-testid="hp-fall"
       data-fall={fall}
       data-live={isLive}
-      aria-hidden="true"
-      onClick={() => {
-        if (performance.now() - mountedAt > TAP_GUARD_MS) onDone();
-      }}
-      // safe-area-ok: a picture to the edges; a tap anywhere skips it
+      // safe-area-ok: a picture to the edges; Skip pads itself
       className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black ${neon}`}
     >
       {!isLive && (
-        <div className="hp-fall-wait absolute inset-0 flex items-end justify-center">
+        <div
+          aria-hidden="true"
+          className="hp-fall-wait absolute inset-0 flex items-end justify-center"
+        >
           <Picture
             src={stageArt(who, true, stage)}
             width={1040}
@@ -128,8 +126,10 @@ export default function WalkerFall(props: WalkerFallProps) {
       )}
       <canvas
         ref={canvas}
+        aria-hidden="true"
         className={`absolute inset-0 h-full w-full ${isLive ? "" : "opacity-0"}`}
       />
+      <TopExit label="Skip" testId="hp-fall-skip" isRight onClick={onDone} />
     </div>
   );
 }

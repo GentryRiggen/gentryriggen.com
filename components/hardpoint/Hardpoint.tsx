@@ -204,6 +204,7 @@ import PuzzleMap from "./puzzles/PuzzleMap";
 import PuzzleScreen from "./puzzles/PuzzleScreen";
 import { type FaceWay, forceFace } from "./cinema/face/ways";
 import RankHeadline from "./ranked/RankHeadline";
+import RankedWin from "./ranked/RankedWin";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
 import FactionTree from "./tree/FactionTree";
@@ -298,6 +299,34 @@ function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
   return {
     id: nextFoe(save.career, faction),
     foe: { noise, isSharp, walkerHull, clearance: parAt(rank) },
+  };
+}
+
+/**
+ * What the ranked win on screen will do, when that is stars and Scrap and no
+ * more (0.59.0): the victory screen says it and goes straight on. Null for
+ * a promotion, a recruit, a trophy, a rebuilt Walker or something unlocked,
+ * which get the path, and for anything that isn't a ranked win.
+ */
+function ordinaryWinOf(save: SaveData): {
+  outcome: CareerOutcome;
+  scrap: ScrapGain | null;
+  next: CommanderId;
+} | null {
+  const { match } = save;
+  if (match?.mode !== "ranked" || match.battle.winner !== "player") return null;
+  // Pure and seeded by the battle: exactly what endMatch will commit.
+  const { save: after, outcome, scrap } = finishMatch(save, true);
+  if (!outcome || outcome.isPromoted || outcome.unlocked) return null;
+  if (trophyWon(save.vs, after.vs) || rebuiltTo(save, after)) return null;
+  const had = earnedUnlocks(save);
+  if (earnedUnlocks(after).some((id) => !had.includes(id))) return null;
+  const ready = readyDeck(after, "ranked");
+  if (ready === null) return null;
+  return {
+    outcome,
+    scrap: had.includes("scrap") ? scrap : null,
+    next: rankedFoe({ ...after, selectedDeck: ready }).id,
   };
 }
 
@@ -1306,6 +1335,17 @@ export default function Hardpoint() {
     if (!startBattle(current.commander)) setScreen("setup");
   }, [endMatch, finishIfDuel, openDuels, startBattle, startDuel]);
 
+  /** Out of a ranked win without the path: on to the next, or the title. */
+  const handleNextFight = useCallback(() => {
+    endMatch(true);
+    handlePlay();
+  }, [endMatch, handlePlay]);
+
+  const handleWinToMenu = useCallback(() => {
+    endMatch(true);
+    setScreen("title");
+  }, [endMatch]);
+
   const handleBattleDone = useCallback(
     (battle: BattleState) => endBattle(battle.winner === "player"),
     [endBattle]
@@ -1684,6 +1724,7 @@ export default function Hardpoint() {
           // Winning the rematch goes straight on (0.58.2).
           (match.stage === "rematch" && match.battle.winner !== "player"));
       const faction = match.battle.sides.player.faction ?? "brass";
+      const ordinaryWin = ordinaryWinOf(save);
       return (
         <>
           <Battle
@@ -1751,6 +1792,14 @@ export default function Hardpoint() {
             onState={handleBattleState}
             hasTells={!isDrill && !pilot}
             rival={isDrill || pilot ? undefined : save.rivals[match.commander]}
+            beaten={isDrill ? 0 : save.vs[match.commander].won}
+            nextFight={
+              ordinaryWin && {
+                summary: <RankedWin {...ordinaryWin} />,
+                onNext: handleNextFight,
+                onMenu: handleWinToMenu,
+              }
+            }
             onBlow={handleBlow}
             isPaused={
               isPauseOpen ||

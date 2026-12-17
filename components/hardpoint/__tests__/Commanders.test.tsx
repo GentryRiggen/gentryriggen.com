@@ -208,12 +208,17 @@ describe("commanders in battle", () => {
       COMMANDER_VOICES.brix.defeat.join("\n")
     );
     expect(screen.queryByTestId("hp-defeat-stamp")).toBeNull();
-    // The first tap skips to the end, the next moves on.
+    // Only Skip ends it early (0.59.0); a tap on the picture does nothing.
     fireEvent.click(scene);
+    expect(screen.queryByTestId("hp-defeat-stamp")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-defeat-skip"));
     expect(screen.getByTestId("hp-defeat-stamp")).toHaveTextContent(
       /Brix\s*defeated/i
     );
+    expect(screen.queryByTestId("hp-defeat-skip")).toBeNull();
     fireEvent.click(scene);
+    expect(screen.queryByTestId("hp-setup")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-end-done"));
     expect(screen.getByTestId("hp-setup")).toBeInTheDocument();
     expect(stored().vs.brix).toEqual({ won: 1, lost: 0 });
   });
