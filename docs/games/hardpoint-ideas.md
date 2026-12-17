@@ -23,6 +23,13 @@ simple, and nothing nudges the player. See the specs in
   (`components/hardpoint/cinema/falls/scenes.ts`). A new one is a function
   there and its id in `battle/falls.ts`; `window.__hardpoint.setFall(id)`
   plays it next.
+- ~~The same for everything else that always played alike.~~ Done in
+  0.55 to 0.57, all in `components/hardpoint/cinema/`: arrivals
+  (`arrivals/scenes.ts`), wrecked mechs (`battle/impact/wrecks.ts`),
+  rebuilds and trophies (`story/`), commanders' faces (`face/films.ts`) and
+  promotions (`ranked/promotions.ts`). Each has a test hook (`setEntries`,
+  `setWreck`, `showRebuilt`, `showTrophy`, `setGoodbye`). `cinema/deal.ts`
+  deals them out so none repeats until all are seen.
 - **Soundtrack (0.36):** a short sting in the winner's key when a Walker
   falls, and a theme of their own for the Warlord. Let Gentry hear any music
   change before it ships.

@@ -9,6 +9,8 @@ import {
 import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import { hushLine, speakLine } from "../audio/commanderVoice";
+import { dealFace, rememberFace } from "../cinema/face/ways";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { NEON_TEXT } from "../faction/factionStyle";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import TopExit from "../menu/TopExit";
@@ -100,6 +102,15 @@ export default function EndOverlay({
   const canExplain = !isWin && hits.length > 0;
   const isGloating = !isWin && commander !== null;
   const speaker = isGloating ? commander.id : null;
+  const isReduced = usePrefersReducedMotion();
+  // How they come on to say it (0.57.0): another way every time.
+  const [way] = useState(() =>
+    commander && !isWin ? dealFace("gloat", commander.faction) : null
+  );
+
+  useEffect(() => {
+    if (way) rememberFace("gloat", way);
+  }, [way]);
 
   useEffect(() => {
     if (!speaker || !gloat) return;
@@ -117,7 +128,15 @@ export default function EndOverlay({
     >
       {!commander && picture}
       {isGloating && (
-        <FacePoster who={commander.id} expression="gloat" motion="hp-fade" />
+        <FacePoster
+          who={commander.id}
+          expression="gloat"
+          film={
+            way && !isReduced
+              ? { way, from: null, to: "gloat", isOn: true }
+              : null
+          }
+        />
       )}
       <TopExit label="Back" testId="hp-end-back" onClick={onDone} />
       <div className={POSTER_WORDS}>

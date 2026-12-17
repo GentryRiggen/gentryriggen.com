@@ -5,6 +5,7 @@ import { RANK, rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
 import { HEADING, MUTED } from "../menu/look";
 import { NEON_VAR } from "../faction/factionStyle";
 import ScrapTally from "../tree/ScrapTally";
+import PromotionBadge from "./PromotionBadge";
 import RankBadge from "./RankBadge";
 import { RANK_TITLE_TONE, rankWords } from "./rankWords";
 import StarRow from "./StarRow";
@@ -19,8 +20,9 @@ interface RankHeadlineProps {
 
 /**
  * What a ranked battle did, above the path (0.25.0; the result card
- * before it): the star won or lost, played once. A promotion draws the new
- * badge big, with one line of light through it; a demotion is plain.
+ * before it): the star won or lost, played once. A promotion shows the new
+ * badge big, arriving its own way at every rank (0.57.0), with one line of
+ * light through it; a demotion is plain.
  */
 export default function RankHeadline({
   outcome,
@@ -55,20 +57,18 @@ export default function RankHeadline({
           {isPromoted && (
             <span
               aria-hidden="true"
-              className="hp-light pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-xl -translate-x-1/2 bg-white hp-big:right-1/2 hp-big:left-auto hp-big:w-[34vw] hp-big:translate-x-0 shadow-[0_0_12px_1px_var(--hp-neon,#e4ff1a)] [animation-delay:350ms]"
+              className="hp-light hp-light-late pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-xl -translate-x-1/2 bg-white hp-big:right-1/2 hp-big:left-auto hp-big:w-[34vw] hp-big:translate-x-0 shadow-[0_0_12px_1px_var(--hp-neon,#e4ff1a)]"
             />
           )}
-          <RankBadge
-            rank={after.rank}
-            isLabelled
-            className={`relative size-full ${
-              isPromoted
-                ? "hp-fade"
-                : outcome.isDemoted
-                  ? "hp-demote"
-                  : "hp-fade"
-            }`}
-          />
+          {isPromoted ? (
+            <PromotionBadge from={outcome.before.rank} to={after.rank} />
+          ) : (
+            <RankBadge
+              rank={after.rank}
+              isLabelled
+              className={`relative size-full ${outcome.isDemoted ? "hp-demote" : "hp-fade"}`}
+            />
+          )}
         </div>
         <div className="flex min-w-0 flex-col items-center gap-2 text-center hp-big:items-start hp-big:gap-3 hp-big:text-left">
           <h1
@@ -108,7 +108,7 @@ export default function RankHeadline({
           <ScrapTally
             scrap={scrap}
             promotedTo={isPromoted ? after.rank : null}
-            delayMs={isPromoted ? 1100 : 700}
+            delayMs={isPromoted ? 1500 : 700}
           />
         </div>
       )}

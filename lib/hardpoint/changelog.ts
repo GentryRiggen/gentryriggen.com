@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.57.0",
+    date: "2026-12-16",
+    title: "Famous last words",
+    highlights: [
+      "Beat a commander and their picture doesn't just flicker any more. The glass cracks, the film burns, the set switches itself off, the cockpit goes up, and five more. Lose, and they come on to gloat in just as many ways",
+      "Rebuilding your Walker is a scene you watch now, and every stage has its own. New plates knock the old ones off. The last one starts with the lights out",
+      "Win a part off somebody's Walker and you see it go onto yours. All ten get there their own way",
+      "Every promotion brings your new badge in differently, right up to Warlord",
+      "A promotion gets its moment before anybody turns up to talk over it",
+    ],
+  },
+  {
     version: "0.56.1",
     date: "2026-12-16",
     title: "Signing in from the home screen",

@@ -11217,7 +11217,10 @@ button:focus-visible {
   animation: hp-rebuilt-pop 0.7s 0.85s ease-out;
 }
 .hp-rebuilt-text {
-  animation: hp-field-say 0.4s 1.35s ease-out backwards;
+  animation: hp-field-say 0.4s ease-out backwards;
+}
+.hp-rebuilt-late {
+  animation-delay: 1.35s;
 }
 @media (prefers-reduced-motion: reduce) {
   .hp-field-line,
@@ -11765,31 +11768,6 @@ button:focus-visible {
     opacity: 0.6;
   }
 }
-@keyframes hp-glitch {
-  0% {
-    transform: translate(-4px, 0) skewX(8deg);
-    filter: hue-rotate(90deg) brightness(1.6);
-  }
-  15% {
-    transform: translate(5px, -1px) skewX(-10deg);
-  }
-  30% {
-    transform: translate(-3px, 2px);
-    filter: hue-rotate(-60deg) brightness(0.7);
-  }
-  45% {
-    transform: translate(2px, 0) skewX(4deg);
-    clip-path: inset(10% 0 30% 0);
-  }
-  60% {
-    clip-path: inset(0 0 0 0);
-    transform: none;
-    filter: none;
-  }
-  100% {
-    transform: none;
-  }
-}
 @keyframes hp-stamp {
   0% {
     opacity: 0;
@@ -11862,9 +11840,6 @@ button:focus-visible {
 .hp-flicker {
   animation: hp-flicker 0.9s steps(1, end) infinite;
 }
-.hp-glitch {
-  animation: hp-glitch 0.55s steps(6, end) both;
-}
 .hp-stamp {
   animation: hp-stamp 0.35s ease-out both;
 }
@@ -11885,7 +11860,6 @@ button:focus-visible {
   }
   .hp-stripes,
   .hp-flicker,
-  .hp-glitch,
   .hp-quake {
     animation: none;
   }
@@ -14083,6 +14057,9 @@ button:focus-visible {
 }
 .hp-light {
   animation: hp-light 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.hp-light-late {
+  animation-delay: 1s;
 }
 .hp-land {
   animation: hp-land 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
