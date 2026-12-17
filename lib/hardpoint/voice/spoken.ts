@@ -23,12 +23,19 @@ export const SPOKEN_TRIGGERS = [
   "theyOverdrive",
 ] as const;
 
-/** What `id` may say out loud in a battle with this seed, the end included. */
-export function battleSpeech(id: CommanderId, seed: number): string[] {
+/**
+ * What `id` may say out loud in a battle with this seed, the end included:
+ * `beaten` is how often you have beaten them before.
+ */
+export function battleSpeech(
+  id: CommanderId,
+  seed: number,
+  beaten = 0
+): string[] {
   const { lines } = COMMANDER_VOICES[id];
   return [
     ...SPOKEN_TRIGGERS.flatMap((trigger) => lines[trigger]),
-    speechOf(id),
+    speechOf(id, beaten),
     victoryLine(id, seed),
   ];
 }

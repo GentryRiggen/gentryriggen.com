@@ -200,7 +200,6 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
   // Play: the field, the pick (Brass), then straight into lesson 1.
   await page.getByTestId("hp-play").click();
   await page.getByTestId("hp-field-go").click();
-  await page.getByTestId("hp-field").click();
   await page.getByTestId("hp-pick-brass").click();
   await page.getByTestId("hp-pick-confirm").click();
   await expect(page.getByTestId("hp-drill-title")).toHaveText(
@@ -342,6 +341,7 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
     timeout: 15_000,
   });
   await page.getByTestId("hp-end-done").click();
+  // The first win over them brings a trophy, so it gets the path.
   await expect(page.getByTestId("hp-path")).toBeVisible();
   const after = await save(page);
   expect(after.trees.rattlers.scrap).toBe(3);

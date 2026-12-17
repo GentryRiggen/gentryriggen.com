@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { speechOf } from "@/lib/hardpoint/commander/chatter";
 import {
@@ -34,19 +34,31 @@ interface CommanderDefeatProps {
   onAgain?: () => void;
   /** Your best chain of the battle, if you made one (0.26.0). */
   bestChain?: BestChainProps["best"];
+  /** How often you have beaten them before: other last words (0.59.0). */
+  beaten?: number;
+  /** An ordinary ranked win: straight on to the next fight (0.59.0). */
+  nextFight?: NextFight | null;
+}
+
+/** What an ordinary ranked win did, and the way on from it. */
+export interface NextFight {
+  summary: ReactNode;
+  onNext: () => void;
+  onMenu: () => void;
 }
 
 /** How long they hold on, angry, before the picture goes. */
-const BREAK_MS = 650;
-/** Their last words start once most of that has played out. */
-const TALK_MS = BREAK_MS + 1000;
+const BREAK_MS = 400;
+/** Their last words start while it is still going (0.59.0: no dead air). */
+const TALK_MS = BREAK_MS + 350;
 /** The stamp lands this long after the last word. */
 const STAMP_MS = 300;
 
 /**
  * Their Walker is down: their face, the size of the screen, goes one of many
- * ways (0.57.0, cinema/face) to defeated, the last words are said, then their name and "defeated" land. The first tap skips to the end,
- * the next carries on. The Warlord's is the biggest. On an iPad (0.22.3)
+ * ways (0.57.0, cinema/face) to defeated, the last words are said, then
+ * their name and "defeated" land. Skip jumps to the end; a tap anywhere else
+ * does nothing (0.59.0). The Warlord's is the biggest. On an iPad (0.22.3)
  * the whole scene grows.
  */
 export default function CommanderDefeat({
@@ -56,10 +68,13 @@ export default function CommanderDefeat({
   onDone,
   onAgain,
   bestChain = null,
+  beaten = 0,
+  nextFight = null,
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
   const isReduced = usePrefersReducedMotion();
-  const speech = speechOf(commander.id);
+  // Kept from when it came up: the win counts while they are still talking.
+  const [speech] = useState(() => speechOf(commander.id, beaten));
   const [isTalking, setIsTalking] = useState(false);
   const spoken = useSpokenLine(commander.id, speech, {
     isRunning: isTalking,
@@ -95,14 +110,10 @@ export default function CommanderDefeat({
     if (isStamped) playSound("stamp");
   }, [isStamped]);
 
-  const handleTap = () => {
-    if (!isStamped) {
-      spoken.finish();
-      setIsBroken(true);
-      setIsStamped(true);
-      return;
-    }
-    onDone();
+  const handleSkip = () => {
+    spoken.finish();
+    setIsBroken(true);
+    setIsStamped(true);
   };
 
   return (
@@ -112,7 +123,6 @@ export default function CommanderDefeat({
       aria-labelledby="hp-defeat-stamp"
       data-testid="hp-defeat"
       data-boss={isBoss}
-      onClick={handleTap}
       className={`fixed inset-0 z-50 flex touch-manipulation justify-center overflow-hidden bg-black ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
     >
       <FacePoster
@@ -125,7 +135,14 @@ export default function CommanderDefeat({
             : { way, from: "angry", to: "defeated", isOn: isBroken }
         }
       />
-      <TopExit label="Back" testId="hp-defeat-back" onClick={onDone} />
+      {!isStamped && (
+        <TopExit
+          label="Skip"
+          testId="hp-defeat-skip"
+          isRight
+          onClick={handleSkip}
+        />
+      )}
       <div className={POSTER_WORDS}>
         <p
           data-testid="hp-defeat-speech"
@@ -136,9 +153,11 @@ export default function CommanderDefeat({
         </p>
         <div
           className={
-            isBoss
-              ? "min-h-[10.5rem] [@media(min-height:481px)_and_(max-height:700px)]:min-h-[8rem] [@media(max-height:480px)]:min-h-12 hp-big:min-h-[18rem]"
-              : "min-h-[7.5rem] [@media(min-height:481px)_and_(max-height:700px)]:min-h-[6rem] [@media(max-height:480px)]:min-h-12 hp-big:min-h-[12.5rem]"
+            nextFight
+              ? "min-h-[3.25rem] hp-big:min-h-[6rem]"
+              : isBoss
+                ? "min-h-[10.5rem] [@media(min-height:481px)_and_(max-height:700px)]:min-h-[8rem] [@media(max-height:480px)]:min-h-12 hp-big:min-h-[18rem]"
+                : "min-h-[7.5rem] [@media(min-height:481px)_and_(max-height:700px)]:min-h-[6rem] [@media(max-height:480px)]:min-h-12 hp-big:min-h-[12.5rem]"
           }
         >
           {isStamped && (
@@ -146,9 +165,12 @@ export default function CommanderDefeat({
               id="hp-defeat-stamp"
               data-testid="hp-defeat-stamp"
               className={`${HEADING} hp-land leading-[.86] ${
-                isBoss
-                  ? "text-[5.5rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[4.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[10rem]"
-                  : "text-[4.25rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[3.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[7rem]"
+                // One line: the rank and the next fight need the room.
+                nextFight
+                  ? "text-[3.25rem] whitespace-nowrap hp-big:text-[6rem] [&>span]:inline"
+                  : isBoss
+                    ? "text-[5.5rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[4.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[10rem]"
+                    : "text-[4.25rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[3.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[7rem]"
               }`}
             >
               <span className="block [@media(max-height:480px)]:inline">
@@ -160,7 +182,11 @@ export default function CommanderDefeat({
             </h2>
           )}
         </div>
-        <p className={`text-sm hp-big:text-lg ${MUTED}`}>
+        <p
+          className={`text-sm hp-big:text-lg ${MUTED} ${
+            nextFight ? "[@media(max-height:480px)]:hidden" : ""
+          }`}
+        >
           {isBoss
             ? `The last fortress falls after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
             : `Command Walker down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
@@ -168,36 +194,61 @@ export default function CommanderDefeat({
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
           <BestChain best={bestChain} />
         </div>
-        <button
-          type="button"
-          data-testid="hp-end-done"
-          tabIndex={isStamped ? 0 : -1}
-          onClick={(event) => {
-            event.stopPropagation();
-            onDone();
-          }}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${
-            isStamped ? "" : "pointer-events-none opacity-0"
-          }`}
+        {/* Its room is kept from the start, so the words never jump. */}
+        {nextFight && (
+          <div
+            key={String(isStamped)}
+            className={isStamped ? "" : "invisible"}
+            aria-hidden={!isStamped}
+          >
+            {nextFight.summary}
+          </div>
+        )}
+        <div
+          className={
+            nextFight
+              ? "flex flex-col gap-[inherit] [@media(max-height:480px)]:grid [@media(max-height:480px)]:grid-cols-[3fr_2fr] [@media(max-height:480px)]:gap-3"
+              : "contents"
+          }
         >
-          {doneLabel}
-        </button>
-        {onAgain && (
           <button
             type="button"
-            data-testid="hp-end-again"
+            data-testid="hp-end-done"
             tabIndex={isStamped ? 0 : -1}
-            onClick={(event) => {
-              event.stopPropagation();
-              onAgain();
-            }}
-            className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${
+            onClick={nextFight ? nextFight.onNext : onDone}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${
               isStamped ? "" : "pointer-events-none opacity-0"
             }`}
           >
-            Rematch
+            {nextFight ? "Next battle" : doneLabel}
           </button>
-        )}
+          {onAgain && (
+            <button
+              type="button"
+              data-testid="hp-end-again"
+              tabIndex={isStamped ? 0 : -1}
+              onClick={onAgain}
+              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${
+                isStamped ? "" : "pointer-events-none opacity-0"
+              }`}
+            >
+              Rematch
+            </button>
+          )}
+          {nextFight && (
+            <button
+              type="button"
+              data-testid="hp-end-menu"
+              tabIndex={isStamped ? 0 : -1}
+              onClick={nextFight.onMenu}
+              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${
+                isStamped ? "" : "pointer-events-none opacity-0"
+              }`}
+            >
+              Main menu
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

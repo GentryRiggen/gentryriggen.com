@@ -6,7 +6,7 @@
 
 import { COMMANDER_VOICES } from "../commander/commanderLines";
 import { type CommanderId, leaderOf, OPPONENTS } from "../commander/commanders";
-import { speechOf } from "../commander/chatter";
+import { defeatSpeeches, speechOf } from "../commander/chatter";
 import { LEADER_PITCH } from "../commander/leaderPitch";
 import { isLeaderId, PEER_LINES } from "../commander/peerLines";
 import { RIVAL_VOICES, type RivalTopic } from "../commander/rivalLines";
@@ -82,7 +82,7 @@ function partOf(id: CommanderId): [Mood, readonly string[]][] {
       trigger,
       lines[trigger],
     ]),
-    ["defeat", [speechOf(id)]],
+    ["defeat", defeatSpeeches(id).map((_, i) => speechOf(id, i))],
     ["victory", victory],
     ["ally", leaderTalk(id)],
   ];

@@ -5,6 +5,7 @@ import {
   QUIET,
   type ChatterState,
   defeatSpeech,
+  defeatSpeeches,
   introLine,
   lineFor,
   nextLine,
@@ -59,8 +60,10 @@ describe("commander lines", () => {
         );
         expect(offLength).toEqual([]);
       }
-      expect(voice.defeat.length).toBeGreaterThanOrEqual(2);
-      expect(voice.defeat.length).toBeLessThanOrEqual(3);
+      for (const speech of defeatSpeeches(id)) {
+        expect(speech.length).toBeGreaterThanOrEqual(2);
+        expect(speech.length).toBeLessThanOrEqual(3);
+      }
       expect(voice.victory.length).toBeGreaterThanOrEqual(3);
     }
   );
@@ -77,6 +80,7 @@ describe("commander lines", () => {
     const all = Object.values(COMMANDER_VOICES).flatMap((v) => [
       ...Object.values(v.lines).flat(),
       ...v.defeat,
+      ...(v.moreDefeats ?? []).flat(),
       ...v.victory,
     ]);
     expect(all.filter((line) => NUDGE.test(line))).toEqual([]);
@@ -96,6 +100,14 @@ describe("picking a line", () => {
       }
       expect(victoryLine(c.id, 99)).toBe(victoryLine(c.id, 99));
       expect(defeatSpeech(c.id)).toBe(COMMANDER_VOICES[c.id].defeat);
+    }
+  });
+
+  it("gives a lieutenant four last words before any comes round again", () => {
+    for (const id of ["brix", "okoro", "rook", "harrow"] as const) {
+      const heard = [0, 1, 2, 3].map((n) => defeatSpeech(id, n).join());
+      expect(new Set(heard).size).toBe(4);
+      expect(defeatSpeech(id, 4)).toBe(defeatSpeech(id, 0));
     }
   });
 

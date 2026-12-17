@@ -57,6 +57,8 @@ interface UseChatterOptions {
   isChatterOn: boolean;
   /** What they remember of your last battle (0.27.0). */
   rival?: Rival;
+  /** How often you have beaten them: which last words they have ready. */
+  beaten?: number;
 }
 
 /**
@@ -69,6 +71,7 @@ export function useChatter({
   battle,
   isChatterOn,
   rival,
+  beaten = 0,
 }: UseChatterOptions) {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<{
@@ -95,8 +98,8 @@ export function useChatter({
   const id = commander?.id;
   const { seed } = battle;
   useEffect(() => {
-    if (id && isChatterOn) loadLines(id, battleSpeech(id, seed));
-  }, [id, isChatterOn, seed]);
+    if (id && isChatterOn) loadLines(id, battleSpeech(id, seed, beaten));
+  }, [id, isChatterOn, seed, beaten]);
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {

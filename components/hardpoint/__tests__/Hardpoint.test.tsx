@@ -10,7 +10,10 @@ import type {
   CardId,
   FactionId,
 } from "@/lib/hardpoint/battle/types";
-import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
+import {
+  COMMANDER_IDS,
+  type CommanderId,
+} from "@/lib/hardpoint/commander/commanders";
 import { IRON_LINE, RATTLE_RUSH } from "@/lib/hardpoint/deck/presets";
 import type { RankedState } from "@/lib/hardpoint/ranked/ranks";
 import {
@@ -52,6 +55,7 @@ interface Hooks {
   ) => boolean;
   startRanked: (seed?: number) => boolean;
   setRanked: (patch: Partial<RankedState>, faction?: string) => void;
+  defeatScene: () => void;
   winBattle: () => void;
   loseBattle: () => void;
   getState: () => BattleState | null;
@@ -345,6 +349,72 @@ describe("Hardpoint ranked", () => {
     expect(screen.getByTestId("hp-rank-streak")).toHaveTextContent(
       "Win streak: 1"
     );
+  });
+
+  describe("a ranked win on the victory screen (0.59.0)", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      // Beaten before: a first win brings a trophy, and the path.
+      seenGuide({
+        vs: Object.fromEntries(
+          COMMANDER_IDS.map((id) => [id, { won: 1, lost: 0 }])
+        ),
+      });
+      render(<Hardpoint />);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    function winOnTheBoard() {
+      fightRanked();
+      act(() => hooks().defeatScene());
+      act(() => {
+        jest.advanceTimersByTime(3000);
+      });
+      act(() => {
+        jest.advanceTimersByTime(10);
+      });
+      fireEvent.click(screen.getByTestId("hp-defeat-skip"));
+    }
+
+    it("shows the star, the Scrap and who is next, and goes straight on", () => {
+      act(() => hooks().setRanked({ rank: 1, stars: 0 }));
+      winOnTheBoard();
+      const won = screen.getByTestId("hp-ranked-win");
+      expect(won).toHaveTextContent("2 more to fill Private.");
+      expect(screen.getByTestId("hp-ranked-win-scrap")).toHaveTextContent("+3");
+      const next = screen
+        .getByTestId("hp-ranked-win-next")
+        .getAttribute("data-commander");
+      fireEvent.click(screen.getByTestId("hp-end-done"));
+      // Counted once, and the next fight is the one it named.
+      expect(stored().career.ladders.rattlers).toMatchObject({
+        stars: 1,
+        record: { won: 1, lost: 0 },
+      });
+      expect(stored().trees.rattlers.scrap).toBe(3);
+      expect(stored().match).toMatchObject({ mode: "ranked", commander: next });
+      expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    });
+
+    it("Main menu counts it too", () => {
+      act(() => hooks().setRanked({ rank: 1, stars: 0 }));
+      winOnTheBoard();
+      fireEvent.click(screen.getByTestId("hp-end-menu"));
+      expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+      expect(stored().career.ladders.rattlers.stars).toBe(1);
+      expect(stored().match).toBeNull();
+    });
+
+    it("a promotion keeps its own screen", () => {
+      act(() => hooks().setRanked({ rank: 1, stars: 3 }));
+      winOnTheBoard();
+      expect(screen.queryByTestId("hp-ranked-win")).toBeNull();
+      expect(screen.getByTestId("hp-end-done")).toHaveTextContent(
+        "See your rank"
+      );
+      fireEvent.click(screen.getByTestId("hp-end-done"));
+      expect(screen.getByTestId("hp-path")).toBeInTheDocument();
+    });
   });
 
   it("a promotion to Sergeant, and the bag brings Brass's Rook next", () => {
@@ -1310,12 +1380,16 @@ describe("a simpler start (0.24.0)", () => {
   });
 
   it("Play on a fresh save finds your Walker, asks who you fight for, then lesson 1", () => {
+    jest.useFakeTimers();
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-play"));
-    // The field (0.29.0): its eye lights as you climb in, and a tap moves on.
+    // The field (0.29.0): its eye lights as you climb in, then it moves on.
     fireEvent.click(screen.getByTestId("hp-field-go"));
     expect(screen.getByTestId("hp-field")).toHaveAttribute("data-lit", "true");
-    fireEvent.click(screen.getByTestId("hp-field"));
+    act(() => {
+      jest.advanceTimersByTime(1800);
+    });
+    jest.useRealTimers();
     expect(screen.queryByTestId("hp-field")).toBeNull();
     // Your first decision (0.44.0): nothing is picked for you.
     expect(screen.getByTestId("hp-pick-confirm")).toBeDisabled();

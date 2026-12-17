@@ -68,7 +68,7 @@ import { type PaintId, stageArt } from "../art/art";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import { type BattleSound, playSound } from "../audio/sound";
 import CommanderChip from "../commander/CommanderChip";
-import CommanderDefeat from "../commander/CommanderDefeat";
+import CommanderDefeat, { type NextFight } from "../commander/CommanderDefeat";
 import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
 import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
@@ -220,6 +220,10 @@ interface BattleProps {
   hasTells?: boolean;
   /** What they remember of your last battle (0.27.0). */
   rival?: Rival;
+  /** How often you have beaten them before (0.59.0: new last words). */
+  beaten?: number;
+  /** An ordinary ranked win: the rank, and the next fight (0.59.0). */
+  nextFight?: NextFight | null;
   /** What ended the battle, the moment it ends (0.27.0). */
   onBlow?: (blow: Blow) => void;
   /**
@@ -514,6 +518,8 @@ export default function Battle({
   isRematch = false,
   onRetryTurn,
   retryRound,
+  beaten = 0,
+  nextFight = null,
   isExplained = false,
   isTraining = false,
   hasTells = false,
@@ -585,7 +591,13 @@ export default function Battle({
     const held = withHolds(battle, holds);
     return isSettled ? held : { ...held, winner: null };
   }, [battle, holds, isSettled]);
-  const chatter = useChatter({ commander, battle: shown, isChatterOn, rival });
+  const chatter = useChatter({
+    commander,
+    battle: shown,
+    isChatterOn,
+    rival,
+    beaten,
+  });
   const { react: reactToEvents, clear: clearChatter, say } = chatter;
   const {
     tell,
@@ -2549,6 +2561,8 @@ export default function Battle({
           doneLabel={doneLabel}
           onDone={() => onDone(battle)}
           bestChain={bestChain}
+          beaten={beaten}
+          nextFight={nextFight}
           onAgain={isRematch ? onAgain : undefined}
         />
       )}

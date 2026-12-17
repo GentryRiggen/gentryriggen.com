@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.59.0",
+    date: "2026-12-17",
+    title: "Next, please",
+    highlights: [
+      "Win a ranked battle and the victory screen shows your new star, your Scrap and who you fight next, with one button straight into it. A promotion still gets its own big moment",
+      "Brix, Okoro, Rook and Harrow each have three more last words, recorded and acted, and they go through all of them before they repeat one",
+      "Last words start sooner after a Walker goes down",
+      "A tap on the screen no longer cuts a scene short by accident. There is a Skip button in the corner when you want one",
+    ],
+  },
+  {
     version: "0.58.2",
     date: "2026-12-17",
     title: "Tap to read",

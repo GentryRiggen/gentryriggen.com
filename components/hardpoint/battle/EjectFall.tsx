@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, ejectArt, stageArt } from "../art/art";
 import { playSound } from "../audio/sound";
+import TopExit from "../menu/TopExit";
 import { createFall, FALL } from "./fallScene";
 
 interface EjectFallProps {
@@ -13,7 +14,7 @@ interface EjectFallProps {
   stage?: WalkerStageId;
   /** The class that sets their light (`--hp-neon`). */
   neon: string;
-  /** Played out, skipped with a tap, or it couldn't be drawn. */
+  /** Played out, skipped, or it couldn't be drawn. */
   onDone: () => void;
 }
 
@@ -21,7 +22,7 @@ interface EjectFallProps {
 const PATIENCE_MS = 700;
 /** Sharp enough for a moving picture, and kind to an old iPad. */
 const MAX_DPR = 1.5;
-/** A tap meant for the board doesn't skip it. */
+/** A key pressed for the board doesn't skip it. */
 const TAP_GUARD_MS = 350;
 
 const CUES = [
@@ -42,8 +43,8 @@ export function fallPictures(who: WalkerWho, stage?: WalkerStageId): string[] {
 
 /**
  * The pilot gets out (0.37.0): the boarding scene's answer. The loser's
- * Walker fills the screen, throws its pilot clear and comes apart. A tap or
- * a key moves on.
+ * Walker fills the screen, throws its pilot clear and comes apart. Only
+ * Skip (or Escape or Enter) ends it early (0.59.0).
  */
 export default function EjectFall({
   who,
@@ -80,7 +81,6 @@ export default function EjectFall({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key === "Enter") skip();
     };
-    canvas.addEventListener("click", skip);
     window.addEventListener("keydown", onKey);
 
     const load = (src: string) =>
@@ -127,18 +127,22 @@ export default function EjectFall({
       isLive = false;
       cancelAnimationFrame(frame);
       window.clearTimeout(patience);
-      canvas.removeEventListener("click", skip);
       window.removeEventListener("keydown", onKey);
     };
   }, [who, stage]);
 
   return (
-    <canvas
-      ref={ref}
-      aria-hidden="true"
+    <div
       data-testid="hp-fall"
-      // safe-area-ok: a picture to the edges; a tap anywhere skips it
-      className={`fixed inset-0 z-50 h-full w-full touch-manipulation bg-black ${neon}`}
-    />
+      // safe-area-ok: a picture to the edges; Skip pads itself
+      className={`fixed inset-0 z-50 touch-manipulation bg-black ${neon}`}
+    >
+      <canvas
+        ref={ref}
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full"
+      />
+      <TopExit label="Skip" testId="hp-fall-skip" isRight onClick={onDone} />
+    </div>
   );
 }
