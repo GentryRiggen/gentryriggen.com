@@ -16,7 +16,7 @@ import {
   step,
 } from "./sculpt.js";
 
-const { abs, atan2, cos, hypot, max, min, sin } = Math;
+const { abs, atan2, cos, hypot, max, min, PI, sin } = Math;
 const pair = (f) => [1, -1].flatMap(f);
 
 /* ---------- Bones ---------- */
@@ -997,6 +997,92 @@ export function buildHuman({
 
 /* ---------- How they stand and move ---------- */
 
+/** Between `[when, how much]` marks round a stride, eased. */
+function along(marks, u) {
+  let i = 1;
+  while (i < marks.length - 1 && u > marks[i][0]) i++;
+  const [t0, v0] = marks[i - 1];
+  const [t1, v1] = marks[i];
+  const n = min(1, max(0, (u - t0) / (t1 - t0)));
+  return v0 + (v1 - v0) * n * n * (3 - 2 * n);
+}
+
+/**
+ * One leg of a walk, from its heel landing (0) to the next (1): on the
+ * ground until 0.6. Thigh forwards is positive; `foot` is the sole's own
+ * slope, toes down positive, whatever the leg does above it.
+ */
+const STRIDE = {
+  knee: [
+    [0, 0.06],
+    [0.13, 0.3],
+    [0.4, 0.1],
+    [0.6, 0.62],
+    [0.73, 1.1],
+    [0.97, 0.04],
+    [1, 0.06],
+  ],
+  foot: [
+    [0, -0.32],
+    [0.1, 0],
+    [0.38, 0],
+    [0.6, 0.8],
+    [0.76, 0.35],
+    [0.94, -0.3],
+    [1, -0.32],
+  ],
+};
+const THIGH_ON = 0.44;
+const THIGH_OFF = -0.3;
+
+/** A walk: weight through the hips, heel then toe, arms left to swing. */
+function walkHuman(J, p) {
+  const { hips, waist, chest, neck, head, lA, rA, lL, rL } = J;
+  const turn = (((p / (PI * 2)) % 1) + 1) % 1;
+  let high = 0;
+  for (const [leg, off] of [
+    [lL, 0],
+    [rL, 0.5],
+  ]) {
+    const u = (turn + off) % 1;
+    // Steady while it carries you, then a quick swing through.
+    const n = (u - 0.6) / 0.36;
+    const thigh =
+      u < 0.6
+        ? THIGH_ON + ((THIGH_OFF - THIGH_ON) * u) / 0.6
+        : THIGH_OFF +
+          (THIGH_ON + 0.06 - THIGH_OFF) * sin((min(1, n) * PI) / 2) -
+          0.06 * max(0, (u - 0.96) / 0.04);
+    const knee = along(STRIDE.knee, u);
+    const foot = along(STRIDE.foot, u);
+    leg.a.rotation.set(-thigh, 0, leg === lL ? 0.03 : -0.03);
+    leg.b.rotation.set(knee, 0, 0);
+    leg.c.rotation.set(foot + thigh - knee, 0, 0);
+    // The sole's lowest point, heel or ball, is what stands on the floor.
+    const sole = 0.37 * cos(foot) + max(0.5 * sin(foot), -0.18 * sin(foot), 0);
+    high = max(high, 1.62 * cos(thigh) + 1.55 * cos(knee - thigh) + sole);
+  }
+  const s = sin(turn * PI * 2);
+  const c = cos(turn * PI * 2);
+  // Over the leg that carries you (the left, for the first half).
+  hips.position.set(-0.09 * s, high + 0.08, 0);
+  hips.rotation.set(0.03, c * 0.14, -s * 0.06);
+  waist.rotation.set(0.02, -c * 0.12, s * 0.05);
+  chest.rotation.set(0.04, -c * 0.16, s * 0.045);
+  neck.rotation.set(0.02, c * 0.07, -s * 0.02);
+  head.rotation.set(0.05, c * 0.07, -s * 0.015);
+  // Each arm goes with the other leg.
+  for (const [arm, way, side] of [
+    [lA, 1, -1],
+    [rA, -1, 1],
+  ]) {
+    const back = way * c;
+    arm.a.rotation.set(0.04 + back * 0.4, 0, side * 0.2);
+    arm.b.rotation.set(-0.34 + min(0, back) * 0.28, 0, -side * 0.1);
+    arm.c.rotation.set(-0.1, 0, side * -0.05);
+  }
+}
+
 /** Puts a body in a pose. `p`: where in the stride a runner is, radians. */
 export function poseHuman(J, p, mode = "run") {
   const { hips, waist, chest, neck, head, lA, rA, lL, rL } = J;
@@ -1032,6 +1118,7 @@ export function poseHuman(J, p, mode = "run") {
     set(lA.b, -0.36, 0, 0.1);
     return;
   }
+  if (mode === "walk") return walkHuman(J, p);
   if (mode === "leap") {
     set(hips, 0.2);
     set(waist, 0.08);

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { dull } from "../../hangar/models/paint.js";
-import { makePilot } from "../actor";
 import {
   clamp,
   drop,
@@ -25,6 +24,7 @@ import {
   thud,
   V,
 } from "./helpers";
+import { walkaway } from "./walkaway";
 
 /**
  * Every way a Walker goes down (0.53.0). Each is a short film: who is on
@@ -710,131 +710,6 @@ function dice(seed = 77): () => number {
     return s / 2147483647;
   };
 }
-
-/** The pilot walks away, and doesn't look round. */
-const walkaway: Scene = (set, cast) => {
-  const a = enter(set, cast, { isBrittle: true, yaw: -0.15 });
-  const pilot = makePilot(cast.who, a.faction, a.neon);
-  set.keep(pilot);
-  set.scene.add(pilot.root);
-  const BLOW = 1.75;
-  const slump = {
-    crouch: 0.9,
-    lean: 0.5,
-    nod: 0.6,
-    right: [0.6, 0.02, 0.1],
-    left: [0.6, 0.02, 0.1],
-  } as const;
-  const start = { x: -0.9, z: 9 };
-  const pace = 2.7;
-  return {
-    end: 4.2,
-    cues: [
-      [0.3, "step"],
-      [0.9, "step"],
-      [1.4, "charge"],
-      [BLOW, "boom"],
-      [
-        BLOW,
-        () => {
-          const roll = dice(31);
-          const core = V(0, 7.5, 0);
-          for (const part of [...a.chunks, a.parts.head]) {
-            const from = new THREE.Box3()
-              .setFromObject(part)
-              .getCenter(V(0, 0, 0))
-              .sub(core);
-            if (!Number.isFinite(from.length())) continue;
-            const push = 14 / (from.length() * 0.3 + 1);
-            from.normalize();
-            a.toss(part, {
-              v: [
-                from.x * push * 1.3 + (roll() - 0.5) * 6,
-                from.y * push + 7 + roll() * 8,
-                from.z * push - 2 + roll() * 3,
-              ],
-              spin: [
-                (roll() - 0.5) * 9,
-                (roll() - 0.5) * 9,
-                (roll() - 0.5) * 9,
-              ],
-            });
-          }
-          set.fx.flash(0.85);
-          set.fx.ring(core, 1.6);
-          set.fx.burst(core, { fire: 70, smoke: 18, spark: 120, size: 1.4 });
-          set.shake(1.5);
-        },
-      ],
-      [BLOW + 0.1, "wreck"],
-      [
-        BLOW + 0.2,
-        () =>
-          set.fx.burst(V(2, 5, 0), {
-            fire: 34,
-            smoke: 12,
-            spark: 40,
-            size: 1.1,
-          }),
-      ],
-      [
-        BLOW + 0.5,
-        () =>
-          set.fx.burst(V(-2, 4, 0), {
-            fire: 26,
-            smoke: 10,
-            spark: 30,
-            size: 0.9,
-          }),
-      ],
-      [3.2, "step"],
-    ],
-    step(t, dt) {
-      a.pose(slump, {}, t);
-      a.step(dt);
-      a.paint.power.value = t < BLOW ? flicker(t, 0, 1.4) * 0.7 : 0.3;
-      // A walk, not a run: the same stride, half as far.
-      pilot.pose(t * 5.2);
-      const j = pilot.joints;
-      for (const arm of [j.lA, j.rA]) {
-        arm.a.rotation.x *= 0.45;
-        arm.b.rotation.x = -0.45;
-      }
-      for (const name of ["lL", "rL"] as const) {
-        const leg = j[name] as unknown as Record<
-          "a" | "b" | "c",
-          THREE.Object3D
-        >;
-        leg.a.rotation.x = leg.a.rotation.x * 0.55;
-        leg.b.rotation.x *= 0.55;
-      }
-      pilot.root.position.set(start.x + t * 0.16, 0.02, start.z + t * pace);
-      pilot.root.rotation.y = 0.1;
-      if (t > BLOW + 0.4 && Math.sin(t * 33) > 0.4)
-        set.fx.burst(V((dice(Math.round(t * 1000) + 1)() - 0.5) * 6, 1, 0), {
-          fire: 2,
-          smoke: 1,
-          size: 0.7,
-          push: [0, 5, 0],
-        });
-    },
-    shot(t) {
-      const z = start.z + t * pace;
-      return {
-        at: [start.x * 0.5 + 0.35 + t * 0.12, 2.2, z],
-        tall: 5.4,
-        wide: 3.1,
-        yaw: 0.08,
-        pitch: 0.0,
-      };
-    },
-    light: (t) => ({
-      expose: 1 + 0.9 * pulse(t, BLOW, 1.4),
-      glow: 1 + pulse(t, BLOW, 2),
-    }),
-    dispose: () => undefined,
-  };
-};
 
 /** It gives up, and says so. */
 const flag: Scene = (set, cast) => {

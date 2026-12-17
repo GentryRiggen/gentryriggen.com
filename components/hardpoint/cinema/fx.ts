@@ -17,6 +17,8 @@ interface Bit {
   r: number;
   grow: number;
   alpha: number;
+  /** How far round it is, 0 to 1. */
+  turn: number;
 }
 
 export interface Burst {
@@ -46,6 +48,67 @@ export function seeded(seed: number): () => number {
 }
 
 const TILE = 128;
+
+/** Cloudy noise, 0 to 1: three sizes of lump. */
+function cloud(x: number, y: number): number {
+  const spot = (i: number, j: number) => {
+    const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  let sum = 0;
+  for (const [size, share] of [
+    [34, 0.55],
+    [16, 0.3],
+    [7, 0.15],
+  ]) {
+    const [i, j] = [Math.floor(x / size), Math.floor(y / size)];
+    const [u, v] = [x / size - i, y / size - j].map((n) => n * n * (3 - 2 * n));
+    const top = spot(i, j) + (spot(i + 1, j) - spot(i, j)) * u;
+    const low = spot(i, j + 1) + (spot(i + 1, j + 1) - spot(i, j + 1)) * u;
+    sum += (top + (low - top) * v) * share;
+  }
+  return sum;
+}
+
+/** Thin edge to thick middle, as [red, green, blue, how solid]. */
+const BILLOWS = [
+  [
+    [255, 96, 14, 0],
+    [255, 140, 32, 0.5],
+    [255, 226, 160, 0.95],
+  ],
+  [
+    [150, 18, 6, 0],
+    [205, 46, 12, 0.4],
+    [255, 112, 26, 0.8],
+  ],
+  [
+    [255, 255, 255, 0],
+    [255, 255, 255, 0.45],
+    [255, 255, 255, 0.75],
+  ],
+] as const;
+
+/** A puff with a ragged, rolling edge, into stamp `n`. */
+function billow(picture: ImageData, n: number): void {
+  for (let y = 0; y < TILE; y++)
+    for (let x = 0; x < TILE; x++) {
+      const far = Math.hypot(x - 63.5, y - 63.5) / 62;
+      const lumps = cloud(x + n * 211, y + n * 97) - 0.5;
+      const thick = Math.min(1, Math.max(0, (1 - far) * 1.15 + lumps * 0.95));
+      const solid = thick * Math.min(1, Math.max(0, (1 - far) * 5));
+      const [a, b] =
+        solid < 0.5
+          ? [BILLOWS[n][0], BILLOWS[n][1]]
+          : [BILLOWS[n][1], BILLOWS[n][2]];
+      const mix = solid < 0.5 ? solid * 2 : solid * 2 - 1;
+      const at = (y * picture.width + n * TILE + x) * 4;
+      for (let k = 0; k < 4; k++)
+        picture.data[at + k] =
+          (a[k] + (b[k] - a[k]) * mix) * (k === 3 ? 255 : 1);
+    }
+}
+
 /** Four stamps side by side: hot fire, cooling fire, smoke, chalk grains. */
 function stamps(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -53,21 +116,22 @@ function stamps(): THREE.CanvasTexture {
   c.height = TILE;
   const g = c.getContext("2d");
   if (g) {
-    const soft = [
-      ["rgba(255,244,205,1)", "rgba(255,140,30,.6)"],
-      ["rgba(255,110,20,.8)", "rgba(190,30,10,.35)"],
-      ["rgba(255,255,255,.75)", "rgba(255,255,255,.45)"],
-      ["rgba(255,255,255,.28)", "rgba(255,255,255,.14)"],
-    ];
-    soft.forEach(([inner, outer], n) => {
-      const x = n * TILE + 64;
-      const fill = g.createRadialGradient(x, 64, 0, x, 64, 62);
-      fill.addColorStop(0, inner);
-      fill.addColorStop(0.4, outer);
-      fill.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = fill;
-      g.fillRect(n * TILE, 0, TILE, TILE);
-    });
+    const picture = g.createImageData(TILE * 3, TILE);
+    for (let n = 0; n < 3; n++) billow(picture, n);
+    g.putImageData(picture, 0, 0);
+    const fill = g.createRadialGradient(
+      TILE * 3 + 64,
+      64,
+      0,
+      TILE * 3 + 64,
+      64,
+      62
+    );
+    fill.addColorStop(0, "rgba(255,255,255,.28)");
+    fill.addColorStop(0.4, "rgba(255,255,255,.14)");
+    fill.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = fill;
+    g.fillRect(TILE * 3, 0, TILE, TILE);
     const roll = seeded(7);
     g.fillStyle = "#fff";
     for (let i = 0; i < 900; i++) {
@@ -115,7 +179,11 @@ function makeDots(map: THREE.Texture, isLight: boolean) {
     fragmentShader: `
       varying vec3 vLook, vTint; uniform sampler2D map;
       void main(){
-        vec4 k = texture2D(map, vec2((vLook.z + gl_PointCoord.x) * .25, gl_PointCoord.y));
+        // Which stamp, and how far round it is turned.
+        float turn = fract(vLook.z) * 6.283; vec2 q = gl_PointCoord - .5;
+        q = vec2(q.x * cos(turn) - q.y * sin(turn), q.x * sin(turn) + q.y * cos(turn));
+        if (dot(q, q) > .245) discard;
+        vec4 k = texture2D(map, vec2((floor(vLook.z) + q.x + .5) * .25, q.y + .5));
         float a = k.a * vLook.y;
         gl_FragColor = ${isLight ? "vec4(k.rgb * vTint * a, a * .12)" : "vec4(vTint, a)"};
       }`,
@@ -220,6 +288,7 @@ export function makeFx(scene: THREE.Scene, neon: string, deep: string): Fx {
       r: isSpark ? 0.03 + roll() * 0.04 : (0.9 + roll() * 1.5) * size,
       grow: kind === "fire" ? 1.1 : 1.9,
       alpha: kind === "dust" ? 0.3 : 0.9,
+      turn: (bits.length * 0.618) % 1,
     });
   };
 
@@ -317,7 +386,8 @@ export function makeFx(scene: THREE.Scene, neon: string, deep: string): Fx {
           i,
           b.r * 2 * (0.5 + n * b.grow),
           b.alpha * fade,
-          isSmoke ? 2 : b.kind === "dust" ? 3 : n < 0.35 ? 0 : 1
+          (isSmoke ? 2 : b.kind === "dust" ? 3 : n < 0.35 ? 0 : 1) +
+            ((b.turn + b.age * 0.06) % 0.99)
         );
         const tint = isSmoke ? smokeTint : b.kind === "dust" ? dustTint : WHITE;
         dots.tint.setXYZ(i, tint.r, tint.g, tint.b);
