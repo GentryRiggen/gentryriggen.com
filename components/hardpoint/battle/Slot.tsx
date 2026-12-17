@@ -29,9 +29,9 @@ interface SlotProps {
   isMoveTarget?: boolean;
   isDimmed: boolean;
   isReady: boolean;
-  /** Fired this turn: dimmed. */
+  /** Fired this turn: dimmed and grey, with a tick and the word. */
   isSpent: boolean;
-  /** Deployed this turn: a clock badge, ready next turn. */
+  /** Deployed this turn: dimmed, with a clock and the words. */
   isWaking: boolean;
   isSelected: boolean;
   preview: Preview | null;
@@ -169,13 +169,10 @@ export default function Slot({
           isDark={!isEnemy && !!mech.dark}
           isFound={mech.revealed}
           isWaking={isWaking}
+          isSpent={isSpent}
           wakingTestId={`hp-waking-${slot}`}
           className={`${isRevealing || isFading ? "hp-flip" : slide} ${
-            isSpent
-              ? "brightness-[.6] saturate-[.8]"
-              : mech.dark
-                ? "brightness-[.4]"
-                : ""
+            mech.dark && !isSpent && !isWaking ? "brightness-[.4]" : ""
           }`}
         />
       )}
@@ -203,6 +200,18 @@ export default function Slot({
         !mech.shielded &&
         mech.boost === 0 && (
           <StatusBadge kind="rigged" testId={`hp-rigged-${slot}`} />
+        )}
+      {mech &&
+        !isHidden(mech) &&
+        (isWaking || isSpent) &&
+        !mech.jammed &&
+        !mech.shielded &&
+        !mech.rigged &&
+        mech.boost === 0 && (
+          <StatusBadge
+            kind={isWaking ? "next" : "fired"}
+            testId={`hp-${isWaking ? "next" : "fired"}-${slot}`}
+          />
         )}
       {mech && (mech.marked || (!isHidden(mech) && mech.lit)) && (
         <Reticle

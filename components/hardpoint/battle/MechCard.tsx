@@ -43,8 +43,10 @@ interface MechCardProps {
   size?: CardSize;
   /** The faction whose neon it wears (the card's own by default). */
   faction?: CardFaction;
-  /** Deployed this turn: a clock where the cost was, the art dimmed. */
+  /** Deployed this turn: a clock where the cost was, the card dimmed. */
   isWaking?: boolean;
+  /** Fired this turn: a tick where the cost was, the card dimmed and grey. */
+  isSpent?: boolean;
   /** The clock's test id. */
   wakingTestId?: string;
   className?: string;
@@ -77,6 +79,7 @@ export default function MechCard({
   size = "board",
   faction,
   isWaking = false,
+  isSpent = false,
   wakingTestId,
   className = "",
 }: MechCardProps) {
@@ -103,12 +106,22 @@ export default function MechCard({
       owner={owner === undefined ? (isEnemy ? "enemy" : "player") : owner}
       size={size}
       isArsenal={isArsenal(unit)}
-      className={className}
+      className={`${className} ${
+        isSpent
+          ? "brightness-50 saturate-[.35]"
+          : isWaking
+            ? "brightness-[.62]"
+            : ""
+      }`}
       name={size === "board" ? def.short : def.name}
       aside={reach}
       corner={
-        isWaking ? (
-          <WakingBadge size={size} testId={wakingTestId} />
+        isWaking || isSpent ? (
+          <WakingBadge
+            kind={isSpent ? "fired" : "next"}
+            size={size}
+            testId={isSpent ? undefined : wakingTestId}
+          />
         ) : (
           <Cost
             cost={costNow}
@@ -122,7 +135,7 @@ export default function MechCard({
         <MechArt
           unit={unit}
           isWide={size === "board"}
-          className={`absolute inset-0 h-full w-full ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "brightness-[.6]" : ""}`}
+          className={`absolute inset-0 h-full w-full ${isEnemy ? "-scale-x-100" : ""}`}
         />
       }
       tags={

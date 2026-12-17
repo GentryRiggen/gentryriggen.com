@@ -1,6 +1,8 @@
 import type { PartSize } from "../faction/CardParts";
 
 interface WakingBadgeProps {
+  /** next: set this turn, fires next turn; fired: it has had its turn. */
+  kind?: "next" | "fired";
   size: PartSize;
   testId?: string;
 }
@@ -11,15 +13,22 @@ const ICON: Record<PartSize, string> = {
   large: "size-6",
 };
 
+const LABEL = { next: "Fires next turn", fired: "Already fired" } as const;
+
 /**
- * The clock on a mech deployed this turn, where its cost was: it fires next
- * turn. The art dims under it. A steady mark, never a pulse.
+ * Where a mech's cost was, when it can't act: a clock if it was set this
+ * turn, a tick if it has fired. The card dims round it. A steady mark, never
+ * a pulse.
  */
-export default function WakingBadge({ size, testId }: WakingBadgeProps) {
+export default function WakingBadge({
+  kind = "next",
+  size,
+  testId,
+}: WakingBadgeProps) {
   return (
     <span
       data-testid={testId}
-      title="Fires next turn"
+      title={LABEL[kind]}
       className="inline-flex shrink-0 text-white"
     >
       <svg aria-hidden="true" viewBox="0 0 16 16" className={ICON[size]}>
@@ -31,13 +40,17 @@ export default function WakingBadge({ size, testId }: WakingBadgeProps) {
           className="fill-none stroke-current"
         />
         <path
-          d="M8 4.2 V8 L10.6 9.6"
+          d={
+            kind === "next"
+              ? "M8 4.2 V8 L10.6 9.6"
+              : "M4.9 8.2 L7.2 10.5 L11.2 5.8"
+          }
           strokeWidth={1.5}
           strokeLinecap="round"
           className="fill-none stroke-current"
         />
       </svg>
-      <span className="sr-only">Fires next turn</span>
+      <span className="sr-only">{LABEL[kind]}</span>
     </span>
   );
 }

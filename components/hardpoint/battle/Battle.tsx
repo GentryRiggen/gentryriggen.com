@@ -367,11 +367,13 @@ function infoLine(
     const short =
       cost > player.power
         ? ` Needs ${cost} power.`
-        : def.deploy === "back"
-          ? " Tap an empty back-row slot of yours."
-          : def.deploy === "front"
-            ? " Tap an empty front-row slot of yours."
-            : " Tap an empty slot of yours.";
+        : targets.size === 0
+          ? " No empty slot for it right now."
+          : def.deploy === "back"
+            ? " Tap an empty back-row slot of yours."
+            : def.deploy === "front"
+              ? " Tap an empty front-row slot of yours."
+              : " Tap an empty slot of yours.";
     return `${cardName(card)}, ${cost} power (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
   }
   const gun = gunDamage(player.faction);
@@ -1646,6 +1648,12 @@ export default function Battle({
       a.type === "attack" || a.type === "move" ? [a.from] : []
     )
   );
+  /** The cards in hand with a legal play right now. */
+  const playable = new Set(
+    actions.flatMap((a) =>
+      a.type === "deploy" || a.type === "order" ? [a.card] : []
+    )
+  );
   const player = battle.sides.player;
   const selectedCard =
     selection?.kind === "card"
@@ -2394,6 +2402,7 @@ export default function Battle({
           cards={player.hand}
           power={player.power}
           turn={player}
+          playable={playable}
           selectedUid={selection?.kind === "card" ? selection.uid : null}
           isPlayerTurn={isPlayerTurn}
           onTap={handleCard}
