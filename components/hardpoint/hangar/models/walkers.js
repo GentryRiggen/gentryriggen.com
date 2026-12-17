@@ -58,7 +58,7 @@ export const ARENA_SHOT = {
   own: { fov: 30, cam: [0, 13.5, 25.5], look: [0, 9.7, 0] },
 };
 
-/** Your Walker and you, full bleed. */
+/** Your Walker and you, full bleed (`isHer`: you fly as her, 0.63.0). */
 export function drawTitle({
   faction,
   isWide,
@@ -66,6 +66,7 @@ export function drawTitle({
   trophy = /** @type {string | null} */ (null),
   style = /** @type {import("./paint.js").PaintStyle} */ ("splat"),
   dpr = 2,
+  isHer = false,
 }) {
   const neon = LIGHT[faction];
   const [w, h] = isWide ? [1024, 768] : [585, 1266];
@@ -80,7 +81,7 @@ export function drawTitle({
   const a = buildYours(neon, null, stage, trophy);
   a.rotation.y = 0.3;
   a.position.x = isWide ? -1.5 : -0.2;
-  const p = buildFigure("you", null, { neon, rim: neon });
+  const p = buildFigure(isHer ? "her" : "you", null, { neon, rim: neon });
   p.scale.setScalar(0.44);
   p.position.set(isWide ? 6.4 : 3.7, 0, 5);
   p.rotation.y = -0.5;

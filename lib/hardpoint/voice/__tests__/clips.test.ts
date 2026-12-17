@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { COMMANDER_IDS } from "../../commander/commanders";
+import { COSTAR_IDS } from "../../costar/costars";
 import { COMMANDER_VOICES } from "../../commander/commanderLines";
 import { clipFor, wordsOf } from "../clips";
 import { spokenLines } from "../script";
@@ -22,7 +23,7 @@ describe("the commanders' clips", () => {
   });
 
   it("has no clip a line doesn't use", () => {
-    const files = COMMANDER_IDS.flatMap((id) =>
+    const files = [...COMMANDER_IDS, ...COSTAR_IDS].flatMap((id) =>
       fs
         .readdirSync(path.join(DIR, id))
         .map((f) => `/hardpoint/voice/${id}/${f}`)

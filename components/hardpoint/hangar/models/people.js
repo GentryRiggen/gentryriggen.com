@@ -1,5 +1,6 @@
 // Commanders and pilots: shared by the Hangar and scripts/hardpoint-art.
 import * as THREE from "three";
+import { buildFace } from "./face.js";
 import { buildHuman, idleHuman, poseHuman } from "./human.js";
 import { mats, plate, facet } from "./mech.js";
 const P = Math.PI,
@@ -914,7 +915,7 @@ export function buildHead(id, m, g) {
   }
 }
 /** What `id` wears: every material, in their colour. */
-export function wardrobe(id, env, look = WHO[id]) {
+export function wardrobe(id, env, look = WHO[id === "her" ? "you" : id]) {
   const w = look,
     m = mats({ neon: w.neon, env, gain: 2.4 }),
     E = { envMap: env };
@@ -1247,14 +1248,16 @@ export function buildBust(id, env, look = WHO[id]) {
 }
 /**
  * Someone head to toe, about 6.75 tall on y = 0, facing +z: you, with your
- * own face under a helmet, or a commander in their mask. `detail`: how
+ * own face under a helmet ("her" for a woman, 0.63.0), or a commander in
+ * their mask. `detail`: how
  * coarse the sculpt is, 1 for up close.
  */
 export function buildFigure(id, env, look = WHO[id], detail = 1.35) {
   const m = wardrobe(id, env, look);
-  const isYou = id === "you";
+  const isYou = id === "you" || id === "her";
   const { group, joints } = buildHuman({
     build: 0,
+    soft: id === "her" ? 1 : 0,
     head: isYou,
     detail,
     mat: (role) => m[role] ?? new THREE.MeshStandardMaterial({ name: role }),
@@ -1273,5 +1276,36 @@ export function buildFigure(id, env, look = WHO[id], detail = 1.35) {
     idle: (t) => idleHuman(joints, t),
   };
   group.userData.pose(null);
+  return group;
+}
+
+/** What nobody wears off duty. */
+const KIT = ["web", "buckle", "pack", "holster", "plate"];
+
+/**
+ * Someone with a face, in a flight jacket: for the pictures you look them in
+ * the eye in (0.63.0). `who` is a face in face.js, `mood` what it is doing.
+ */
+export function buildPerson(
+  who,
+  { neon, mood, detail = 1, build = 0, soft = 0, hasKit = false }
+) {
+  const m = wardrobe("you", null, { neon, rim: neon });
+  const { group, joints } = buildHuman({
+    build,
+    soft,
+    head: false,
+    detail,
+    mat: (role) => m[role] ?? new THREE.MeshStandardMaterial({ name: role }),
+  });
+  if (!hasKit)
+    group.children
+      .filter((k) => k.isMesh && KIT.includes(k.material.name))
+      .forEach((k) => group.remove(k));
+  const face = buildFace(who, { mood, detail });
+  face.position.set(0, 0.4, 0.06);
+  joints.head.add(face);
+  poseHuman(joints, null);
+  group.userData = { joints, m, face, kind: "figure" };
   return group;
 }

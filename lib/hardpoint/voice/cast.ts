@@ -7,6 +7,10 @@
  */
 
 import type { CommanderId } from "../commander/commanders";
+import type { CostarId } from "../costar/costars";
+
+/** Whoever talks: a commander, or Juno or Cass (0.63.0). */
+export type SpeakerId = CommanderId | CostarId;
 
 export interface CastVoice {
   voice: string;
@@ -20,7 +24,7 @@ export interface CastVoice {
 const FLASH = "gemini-3.8-flash-tts";
 const PRO = "gemini-2.5-pro-tts";
 
-export const CAST: Readonly<Record<CommanderId, CastVoice>> = {
+export const CAST: Readonly<Record<SpeakerId, CastVoice>> = {
   brix: { voice: "Fenrir", language: "en-US", engine: FLASH, take: 1 },
   okoro: { voice: "Algieba", language: "en-US", engine: PRO, take: 1 },
   rook: { voice: "Orus", language: "en-GB", engine: PRO, take: 1 },
@@ -31,6 +35,8 @@ export const CAST: Readonly<Record<CommanderId, CastVoice>> = {
   rattle: { voice: "Puck", language: "en-US", engine: FLASH, take: 1 },
   wren: { voice: "Achernar", language: "en-GB", engine: PRO, take: 1 },
   pell: { voice: "Kore", language: "en-US", engine: FLASH, take: 1 },
+  juno: { voice: "Aoede", language: "en-GB", engine: PRO, take: 1 },
+  cass: { voice: "Umbriel", language: "en-GB", engine: PRO, take: 1 },
 };
 
 /**

@@ -4,7 +4,7 @@
  * `take` in ./cast.ts, and their lines are recorded again.
  */
 
-import type { CommanderId } from "../commander/commanders";
+import type { SpeakerId } from "./cast";
 
 interface Direction {
   /** Who they are, for an engine that takes a paragraph. */
@@ -13,7 +13,7 @@ interface Direction {
   style: string;
 }
 
-export const DIRECTION: Readonly<Record<CommanderId, Direction>> = {
+export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
   brix: {
     character:
       "Sergeant Brix runs a scrapyard and crushes Walkers for fun. A huge, gravelly, blue-collar American bully, loud and delighted with himself, who chews every word and talks like he's leaning on a fence insulting your car. Comic, never evil.",
@@ -64,6 +64,16 @@ export const DIRECTION: Readonly<Record<CommanderId, Direction>> = {
       "Director Pell runs surveillance and trusts nobody. A tense, clipped American woman talking fast and low as if the room is bugged, who snaps into outrage when surprised and then smooths it over.",
     style: "tense, clipped, paranoid, fast and low",
   },
+  juno: {
+    character:
+      "Juno is a young British rescue pilot, quick, warm and teasing, a little breathless, always half laughing. She is talking face to face with the pilot she has fallen for, and trying, not very hard, to hide it. Natural and intimate, never theatrical.",
+    style: "warm, teasing, young British woman, smiling, intimate",
+  },
+  cass: {
+    character:
+      "Cass is a young British scout who rides out alone at night. A soft, low, warm voice, dry and a little shy, gentle humour, unhurried. He is talking face to face with the pilot he has fallen for. Natural and intimate, never theatrical.",
+    style: "soft, low, warm, shy young British man, gentle, intimate",
+  },
 };
 
 /** What is happening as they say it. */
@@ -88,9 +98,15 @@ export type Mood =
   | "longBattle"
   | "defeat"
   | "victory"
-  | "ally";
+  | "ally"
+  | "close";
 
 export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
+  close: {
+    scene:
+      "Off duty, in the hangar, close enough to touch. Just the two of them.",
+    style: "close, sincere, a smile in it",
+  },
   intro: {
     scene: "They greet an opponent before the fight, sure they will win.",
     style: "confident, teasing",

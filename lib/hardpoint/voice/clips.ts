@@ -5,8 +5,7 @@
  * stale words.
  */
 
-import type { CommanderId } from "../commander/commanders";
-import { CAST, VOICE_MIX } from "./cast";
+import { CAST, type SpeakerId, VOICE_MIX } from "./cast";
 import recorded from "./clips.json";
 
 /**
@@ -46,16 +45,16 @@ function hash(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(16);
 }
 
-export function lineKey(id: CommanderId, text: string): string {
+export function lineKey(id: SpeakerId, text: string): string {
   const { voice, engine, take } = CAST[id];
   return hash(`${VOICE_MIX}|${engine}|${voice}|${take}|${text}`);
 }
 
-export function clipFile(id: CommanderId, key: string): string {
+export function clipFile(id: SpeakerId, key: string): string {
   return `/hardpoint/voice/${id}/${key}.mp3`;
 }
 
-export function clipFor(id: CommanderId, text: string): VoiceClip | null {
+export function clipFor(id: SpeakerId, text: string): VoiceClip | null {
   const key = lineKey(id, text);
   const clip = (recorded as unknown as Recorded)[id]?.[key];
   if (!clip) return null;

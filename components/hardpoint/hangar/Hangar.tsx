@@ -12,6 +12,7 @@ import {
 import { LESSON_COUNT } from "@/lib/hardpoint/drills/drills";
 import { isTrainingOver } from "@/lib/hardpoint/drills/progress";
 import { rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
+import type { PilotBody } from "@/lib/hardpoint/costar/costars";
 import type { SaveData } from "@/lib/hardpoint/save";
 import { walkerNameOf } from "@/lib/hardpoint/walker/names";
 import { serviceRecord } from "@/lib/hardpoint/walker/service";
@@ -40,6 +41,8 @@ interface HangarProps {
   onRename: (name: string) => void;
   /** Puts on a trophy you have, or takes it off (null). */
   onWear: (trophy: CommanderId | null) => void;
+  /** Fly as her or him (0.63.0). */
+  onPilot: (body: PilotBody) => void;
   onBack: () => void;
 }
 
@@ -58,6 +61,7 @@ export default function Hangar({
   faction,
   onRename,
   onWear,
+  onPilot,
   onBack,
 }: HangarProps) {
   const [subject, setSubject] = useState<HangarSubject>("walker");
@@ -111,12 +115,13 @@ export default function Hangar({
         faction={faction}
         stage={stage}
         trophy={save.trophy}
+        pilot={save.pilot ?? "him"}
         subject={subject}
         insets={insets}
         label={
           subject === "walker"
             ? `${name}, your Walker: ${STAGE_INFO[stage].name}`
-            : "You, in your helmet and flight suit"
+            : `You, in your helmet and flight suit, flying as ${save.pilot === "her" ? "her" : "him"}`
         }
       />
       {/* Dark under the words: the floor shines. */}
@@ -170,7 +175,7 @@ export default function Hangar({
               onRename={() => setIsRenaming(true)}
             />
           ) : (
-            <YouPanel save={save} faction={faction} />
+            <YouPanel save={save} faction={faction} onPilot={onPilot} />
           )}
         </div>
       </div>
@@ -329,10 +334,11 @@ function WalkerPanel({
 interface YouPanelProps {
   save: SaveData;
   faction: FactionId;
+  onPilot: (body: PilotBody) => void;
 }
 
 /** Your rank, your record, and the commanders you know best. */
-function YouPanel({ save, faction }: YouPanelProps) {
+function YouPanel({ save, faction, onPilot }: YouPanelProps) {
   const isRanked = isTrainingOver(save.drills);
   const ladder = save.career.ladders[faction];
   const marks = save.seasons.marks[faction];
@@ -371,6 +377,7 @@ function YouPanel({ save, faction }: YouPanelProps) {
           )}
         </div>
       </div>
+      <PilotSwitch body={save.pilot ?? "him"} onPick={onPilot} />
       <dl className="mt-4 grid grid-cols-[1fr_1fr_1.7fr] border-y border-[#262b33]">
         {[
           { label: "Won", value: `${wins}` },
@@ -434,5 +441,47 @@ function YouPanel({ save, faction }: YouPanelProps) {
         </div>
       )}
     </>
+  );
+}
+
+interface PilotSwitchProps {
+  body: PilotBody;
+  onPick: (body: PilotBody) => void;
+}
+
+const BODIES: readonly { id: PilotBody; label: string }[] = [
+  { id: "her", label: "Her" },
+  { id: "him", label: "Him" },
+];
+
+/** Who climbs into the Walker (0.63.0): looks only, nothing in a battle. */
+function PilotSwitch({ body, onPick }: PilotSwitchProps) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Fly as"
+      className="mt-4 flex items-center gap-3"
+    >
+      <span className={`text-sm hp-big:text-lg ${MUTED}`}>Fly as</span>
+      <div className="flex gap-1.5">
+        {BODIES.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={body === id}
+            data-testid={`hp-pilot-${id}`}
+            onClick={() => body !== id && onPick(id)}
+            className={`min-h-11 min-w-16 touch-manipulation rounded-[2px] border px-4 text-sm font-semibold hp-big:text-lg ${FOCUS} ${
+              body === id
+                ? "border-[var(--hp-neon,#e4ff1a)] text-white"
+                : "border-[#262b33] text-[#98a2b0]"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -18,6 +18,7 @@ import { IRON_LINE, RATTLE_RUSH } from "@/lib/hardpoint/deck/presets";
 import type { RankedState } from "@/lib/hardpoint/ranked/ranks";
 import {
   SAVE_KEY,
+  SAVE_SCHEMA,
   emptySave,
   withFirstFaction,
   type SaveData,
@@ -1010,7 +1011,7 @@ describe("decks made obvious (0.61.0)", () => {
     expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
       "Clearance and the Workshop are gone. You got 33 Scrap back."
     );
-    expect(stored()).toMatchObject({ schema: 22, scrap: 42 });
+    expect(stored()).toMatchObject({ schema: SAVE_SCHEMA, scrap: 42 });
     first.unmount();
     resetHardpointSaveStore();
     render(<Hardpoint />);
@@ -1481,6 +1482,9 @@ describe("a simpler start (0.24.0)", () => {
     jest.useFakeTimers();
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-play"));
+    // Who climbs in (0.63.0): one tap, and on to the field.
+    fireEvent.click(screen.getByTestId("hp-pilot-pick-her"));
+    expect(stored().pilot).toBe("her");
     // The field (0.29.0): its eye lights as you climb in, then it moves on.
     fireEvent.click(screen.getByTestId("hp-field-go"));
     expect(screen.getByTestId("hp-field")).toHaveAttribute("data-lit", "true");
