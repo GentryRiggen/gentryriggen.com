@@ -593,6 +593,8 @@ export default function Hardpoint() {
    * before choosing could be for nothing.
    */
   const isConflictShown = isLoaded && !isLocked && isConflictAsked;
+  // Once a game is picked, on with it: not back to the account.
+  if (isConflictShown && isAccountOpen) setIsAccountOpen(false);
   /**
    * Suggest signing in (0.54.0): once after training, at Corporal and at
    * Sergeant, on the title with nothing else to say.

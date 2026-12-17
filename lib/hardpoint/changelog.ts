@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.57.1",
+    date: "2026-12-16",
+    title: "You're in",
+    highlights: [
+      "Signing in ends with a welcome now: it shows the game it brought with it, and one button takes you straight back to playing",
+      "Sign out and Delete account are small links at the bottom of your account in Settings, out of the way",
+    ],
+  },
+  {
     version: "0.57.0",
     date: "2026-12-16",
     title: "Famous last words",

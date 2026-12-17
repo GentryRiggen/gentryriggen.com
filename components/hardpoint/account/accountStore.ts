@@ -117,6 +117,8 @@ export interface AccountState {
   isEnded: boolean;
   /** Bumped when the account's game replaced this device's. */
   adoptions: number;
+  /** Just signed in, and the account's game hasn't been looked for yet. */
+  isLooking: boolean;
 }
 
 export type AccountDeps = ClientDeps;
@@ -133,6 +135,7 @@ const INITIAL: AccountState = {
   invited: 0,
   isEnded: false,
   adoptions: 0,
+  isLooking: false,
 };
 
 /** The game on this device, as the playing tab has it. */
@@ -291,7 +294,10 @@ export function loadAccount(): void {
         dropCachedToken(PLAYER_AUTH_KEY);
       loadAccount();
       // Signed in on the link's page: bring the game up to date here.
-      if (state.account && state.account.uid !== before) syncAccount("open");
+      if (state.account && state.account.uid !== before) {
+        set({ isLooking: true });
+        syncAccount("open");
+      }
     }
   });
 }
@@ -379,7 +385,13 @@ async function keepSignIn(signedIn: SignedIn): Promise<void> {
   writeKey(ACCOUNT_KEY, JSON.stringify(account));
   rememberSignIn(PLAYER_AUTH_KEY, signedIn);
   writeKey(REQUEST_KEY, null);
-  set({ account, request: null, isLinkBad: false, isEnded: false });
+  set({
+    account,
+    request: null,
+    isLinkBad: false,
+    isEnded: false,
+    isLooking: true,
+  });
   // They know about signing in now, so signing out isn't met with a card.
   markInvited(LAST_MILESTONE);
 }
@@ -463,6 +475,7 @@ function forget(patch: Partial<AccountState> = {}): void {
     conflict: null,
     isPutOff: false,
     isPickStuck: false,
+    isLooking: false,
     ...patch,
   });
 }
@@ -676,7 +689,12 @@ async function settle(session: AuthSession): Promise<boolean> {
 
 export function syncAccount(reason: SyncReason): void {
   if (!state.account) return;
-  line = line.then(() => run(reason)).catch(() => undefined);
+  line = line
+    .then(() => run(reason))
+    .catch(() => undefined)
+    .then(() => {
+      if (state.isLooking) set({ isLooking: false });
+    });
 }
 
 /** "Decide later": both games stay as they are, and this one plays on. */
