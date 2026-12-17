@@ -15,6 +15,27 @@
       "collectionGroup": "gameEvents",
       "fieldPath": "name",
       "indexes": []
+    },
+    {
+      "collectionGroup": "hpSaves",
+      "fieldPath": "save",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "hpSaves",
+      "fieldPath": "duels",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "hpLinks",
+      "fieldPath": "code",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "hpLinks",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

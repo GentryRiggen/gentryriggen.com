@@ -71,6 +71,7 @@ import {
   matchCommander,
   startMatch,
 } from "@/lib/hardpoint/match";
+import { inviteLine, milestoneOf } from "@/lib/hardpoint/account/invite";
 import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
 import type { DuelDeps } from "@/lib/hardpoint/duel/client";
 import type { DuelFoe } from "@/lib/hardpoint/duel/deck";
@@ -174,6 +175,19 @@ import {
 import { pilotOf } from "./duel/pilot";
 import { useTheirArt } from "./duel/useTheirArt";
 import { tallyLine } from "./duel/words";
+import AccountSheet from "./account/AccountSheet";
+import {
+  type AccountDeps,
+  markInvited,
+  noteStartedOver,
+  putOffConflict,
+  setAccountDeps,
+  settleConflict,
+  useAccount,
+} from "./account/accountStore";
+import ConflictCard from "./account/ConflictCard";
+import InviteCard from "./account/InviteCard";
+import { useAccountSync } from "./account/useAccountSync";
 import FactionRecruit from "./faction/FactionRecruit";
 import { hpBody, hpDisplay } from "./fonts";
 import HowToPlay from "./guide/HowToPlay";
@@ -381,6 +395,8 @@ export default function Hardpoint() {
   /** The trophy a battle just won you (0.43.0): its card is still to show. */
   const [trophyCard, setTrophyCard] = useState<CommanderId | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  /** Signing in, or your account (0.54.0). */
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isConfirmingStartOver, setIsConfirmingStartOver] = useState(false);
   /** What Graduation just paid (only the first one pays). */
   const [graduationScrap, setGraduationScrap] = useState(0);
@@ -449,6 +465,27 @@ export default function Hardpoint() {
   useEffect(() => {
     if (isLoaded && !isLocked) loadDuels();
   }, [isLoaded, isLocked]);
+  /** Your account (0.54.0): the same game on every device. */
+  const account = useAccount();
+  useAccountSync(isLoaded && !isLocked, save, duels);
+  const { adoptions } = account;
+  const isConflictAsked = account.conflict !== null && !account.isPutOff;
+  const [adopted, setAdopted] = useState(0);
+  if (adopted !== adoptions) {
+    // Another device's game took this one's place: start from the title.
+    setAdopted(adoptions);
+    setPathView(null);
+    setRebuilt(null);
+    setTrophyCard(null);
+    setIsEntranceOn(false);
+    setIsPauseOpen(false);
+    setIsFieldOn(false);
+    setIsPickOn(false);
+    setIsConfirmingForfeit(false);
+    setIsConfirmingSkip(false);
+    setIsConfirmingStartOver(false);
+    setScreen("title");
+  }
   const isSyncing = isOffBattle && !isLocked && needsSync(duels);
   useEffect(() => {
     if (!isSyncing) return;
@@ -504,6 +541,8 @@ export default function Hardpoint() {
     !isFieldOn &&
     !isPickOn &&
     !isSettingsOpen &&
+    !isAccountOpen &&
+    !isConflictAsked &&
     !isConfirmingStartOver &&
     !isConfirmingForfeit &&
     !isHowToOpen;
@@ -532,6 +571,27 @@ export default function Hardpoint() {
         ? (pathView?.unlocked.find((id) => !save.unlocksSeen.includes(id)) ??
           null)
         : null;
+  /**
+   * Two games, one account: asked at once, in a battle too. Fighting on
+   * before choosing could be for nothing.
+   */
+  const isConflictShown = isLoaded && !isLocked && isConflictAsked;
+  /**
+   * Suggest signing in (0.54.0): once after training, at Corporal and at
+   * Sergeant, on the title with nothing else to say.
+   */
+  const milestone = milestoneOf(save);
+  const isInviteShown =
+    isTitleClear &&
+    isWritable &&
+    !match &&
+    !isFreshStartShown &&
+    !unlockShown &&
+    !notice &&
+    account.isReady &&
+    !account.account &&
+    !account.request &&
+    milestone > account.invited;
   const isEntranceShown = isInBattle && isEntranceOn;
   /**
    * The guide opens only when asked (0.24.1): the pause menu or
@@ -539,7 +599,8 @@ export default function Hardpoint() {
    */
   const isHowToShown = isHowToOpen;
   /** Under the guide it waits: closing the guide comes back to it. */
-  const isPauseShown = isInBattle && !isLocked && isPauseOpen && !isHowToShown;
+  const isPauseShown =
+    isInBattle && !isLocked && isPauseOpen && !isHowToShown && !isConflictShown;
   const handleResume = useCallback(() => setIsPauseOpen(false), []);
 
   const handleCloseHowTo = useCallback(() => {
@@ -741,6 +802,7 @@ export default function Hardpoint() {
     setRebuilt(null);
     setTrophyCard(null);
     setLastOpponent(null);
+    noteStartedOver();
     commit(emptySave());
     startDuelsOver();
     setScreen("title");
@@ -1405,6 +1467,13 @@ export default function Hardpoint() {
           };
           setDuelDeps(deps);
         },
+        /** Lets the account reach the service (a test answers for it). */
+        useAccountServer: (patch: AccountDeps = {}) =>
+          setAccountDeps({
+            fetchImpl: (...args) => fetch(...args),
+            getAppCheckHeaders: async () => ({}),
+            ...patch,
+          }),
         openPuzzles: () => openPuzzles(),
         startPuzzle: (id: string) => {
           if (isPuzzleId(id)) startPuzzle(id);
@@ -2013,6 +2082,11 @@ export default function Hardpoint() {
             }}
             onForfeit={() => setIsConfirmingForfeit(true)}
             onSettings={() => setIsSettingsOpen(true)}
+            onSignIn={
+              account.isReady && !account.account
+                ? () => setIsAccountOpen(true)
+                : undefined
+            }
             season={
               isLoaded
                 ? {
@@ -2092,6 +2166,27 @@ export default function Hardpoint() {
           onDone={() => handleUnlockSeen(unlockShown)}
         />
       )}
+      {isInviteShown && (
+        <InviteCard
+          line={inviteLine(save)}
+          onSignIn={() => {
+            markInvited(milestone);
+            setIsAccountOpen(true);
+          }}
+          onNotNow={() => markInvited(milestone)}
+        />
+      )}
+      {isConflictShown && account.conflict && (
+        <ConflictCard
+          conflict={account.conflict}
+          isStuck={account.isPickStuck}
+          onPick={settleConflict}
+          onLater={putOffConflict}
+        />
+      )}
+      {isAccountOpen && !isLocked && !isConflictShown && (
+        <AccountSheet onClose={() => setIsAccountOpen(false)} />
+      )}
       {isSettingsOpen && !isLocked && (
         <SettingsSheet
           isQuickEnemy={save.settings.isQuickEnemy}
@@ -2101,6 +2196,11 @@ export default function Hardpoint() {
           onHowTo={() => {
             setIsSettingsOpen(false);
             setIsHowToOpen(true);
+          }}
+          email={account.account?.email ?? null}
+          onAccount={() => {
+            setIsSettingsOpen(false);
+            setIsAccountOpen(true);
           }}
           onTraining={
             save.career.first && !isTrainingOver(save.drills)
@@ -2119,11 +2219,11 @@ export default function Hardpoint() {
       {isConfirmingStartOver && !isLocked && isWritable && (
         <ConfirmDialog
           title="Start over?"
-          body={
-            needsSync(duels)
-              ? "Your ranks, decks, Scrap and stats are wiped, and your shared deck is deleted. This can't be undone."
-              : "Your ranks, decks, Scrap and stats are wiped. This can't be undone."
-          }
+          body={`Your ranks, decks, Scrap and stats are wiped${
+            account.account ? " on all your devices" : ""
+          }${
+            needsSync(duels) ? ", and your shared deck is deleted" : ""
+          }. This can't be undone.`}
           confirmLabel="Start over"
           cancelLabel="Keep playing"
           onConfirm={handleStartOver}

@@ -174,6 +174,24 @@ describe("getIdToken", () => {
     expect(await only(stored)).toEqual([1, 0]);
   });
 
+  it("doesn't bring a sign-in back that was forgotten meanwhile", async () => {
+    const storage = makeStorage(
+      JSON.stringify({ uid: "uid-1", refreshToken: "refresh-1" })
+    );
+    const fetchImpl = jest.fn().mockImplementation(async () => {
+      storage.data.delete(AUTH_STORAGE_KEY);
+      return reply(200, {
+        id_token: "id-2",
+        refresh_token: "refresh-1",
+        user_id: "uid-1",
+        expires_in: "3600",
+      });
+    });
+    const deps = { config, fetchImpl, storage, isExistingOnly: true };
+    expect(await getIdToken(deps)).toBeNull();
+    expect(storage.data.size).toBe(0);
+  });
+
   it("ignores corrupt stored data", async () => {
     const storage = makeStorage("not json");
     const fetchImpl = jest.fn().mockResolvedValue(reply(200, signUpReply));

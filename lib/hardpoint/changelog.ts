@@ -15,7 +15,7 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: "0.54.0",
+    version: "0.55.0",
     date: "2026-12-16",
     title: "Make an entrance",
     highlights: [
@@ -23,6 +23,18 @@ export const CHANGELOG: readonly Release[] = [
       "Drop out of the sky, march in, smash through a wall, land on jets, ride the lift, come down on a crane, get delivered in a crate, snap together from loose parts, or drift in as dust",
       "One of them turns the lights out first",
       "The two sides never arrive the same way, and you'll see them all before they come round again",
+    ],
+  },
+  {
+    version: "0.54.0",
+    date: "2026-12-16",
+    title: "Your game, everywhere",
+    highlights: [
+      "Sign in with your email and your whole game comes with you: decks, ranks, Scrap, your Walker, your duels, even the battle you're in the middle of. Start on the computer, finish on your phone",
+      "There's no password. We email you a link, you tap it, and you're in",
+      "You never have to. Without signing in everything works as it did, and your game stays on your device",
+      "If two devices have different games, you choose which one carries on",
+      "Your email, your deck names and your Walker's name are never shown to other players, and you can delete your account in Settings",
     ],
   },
   {

@@ -182,13 +182,18 @@ async function refresh(
   if (!res.ok || !isNonEmptyString(idToken) || !isNonEmptyString(userId)) {
     return null;
   }
+  const session = { uid: userId, idToken };
+  // Signed out, or in to another account, while this was asked: the answer
+  // must not bring the old sign-in back.
+  const kept = readStored(deps.storage, deps.storageKey);
+  if (kept?.refreshToken !== stored.refreshToken)
+    return kept?.uid === userId ? session : null;
   writeStored(deps.storage, deps.storageKey, {
     uid: userId,
     refreshToken: isNonEmptyString(refreshToken)
       ? refreshToken
       : stored.refreshToken,
   });
-  const session = { uid: userId, idToken };
   remember(deps.storageKey, session, expiresIn, deps.now());
   return session;
 }
@@ -225,6 +230,9 @@ export async function getIdToken(
       if (stored) {
         const result = await refresh(resolved, stored);
         if (result !== "expired") return result;
+        // Another tab has signed in again since: nothing has ended.
+        const kept = readStored(resolved.storage, storageKey);
+        if (kept && kept.refreshToken !== stored.refreshToken) return null;
       }
       if (deps.isExistingOnly) {
         deps.onGone?.();
@@ -239,4 +247,32 @@ export async function getIdToken(
   })();
   inFlightByKey.set(storageKey, attempt);
   return attempt;
+}
+
+/** Keeps an account signed in to some other way (Hardpoint's email links). */
+export function rememberSignIn(
+  storageKey: string,
+  signedIn: AuthSession & { refreshToken: string; expiresIn: unknown },
+  storage: TokenStorage | null = defaultStorage(),
+  now: number = Date.now()
+): void {
+  const { uid, idToken, refreshToken, expiresIn } = signedIn;
+  writeStored(storage, storageKey, { uid, refreshToken });
+  remember(storageKey, { uid, idToken }, expiresIn, now);
+}
+
+/** Another tab changed what is kept under `storageKey`: ask again with that. */
+export function dropCachedToken(storageKey: string): void {
+  cachedByKey.delete(storageKey);
+  inFlightByKey.delete(storageKey);
+}
+
+/** Forgets the account kept under `storageKey`, in memory and in storage. */
+export function forgetSignIn(storageKey: string): void {
+  dropCachedToken(storageKey);
+  try {
+    window.localStorage.removeItem(storageKey);
+  } catch {
+    // Nothing was kept.
+  }
 }
