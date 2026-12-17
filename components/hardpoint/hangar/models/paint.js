@@ -314,16 +314,19 @@ float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mi
  * Power spreading out from the cockpit as a Walker wakes: how awake a point
  * is (x), and how bright the front passing over it (y). The head is last,
  * so the eyes come on once everything else has. `uWave` is how far it has
- * come; AWAKE is everywhere.
+ * come; AWAKE is everywhere, and HEAD_ONLY is just the eyes, in the dark.
  */
 const WAVE = `
 uniform float uWave;
 vec2 woken(vec3 p){
   float d = length((p - vec3(0., 8.4, 1.)) * vec3(1., 1., .6));
-  d += 9. * smoothstep(10.1, 10.6, p.y) * (1. - smoothstep(1.3, 1.9, abs(p.x)));
+  float head = smoothstep(10.1, 10.6, p.y) * (1. - smoothstep(1.3, 1.9, abs(p.x)));
+  if (uWave < -5.) return vec2(mix(.02, 1., head), 0.);
+  d += 9. * head;
   return vec2(mix(.04, 1., 1. - smoothstep(uWave - .9, uWave, d)), exp(-pow((d - uWave + .5) / .55, 2.)));
 }`;
 const AWAKE = 1e3;
+export const HEAD_ONLY = -10;
 
 /** A light, dark until the power reaches it. */
 function light(color, wave) {
@@ -600,7 +603,10 @@ export function paintModel(
 }
 
 /** Something that only catches the light: ground, grass, a distant wreck. */
-export function dull(color, side = THREE.FrontSide) {
+export function dull(
+  color,
+  side = /** @type {THREE.Side} */ (THREE.FrontSide)
+) {
   const m = new THREE.MeshLambertMaterial({ color, side });
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(

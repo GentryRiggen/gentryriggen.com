@@ -1,5 +1,11 @@
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { Blow } from "@/lib/hardpoint/commander/rivals";
+import {
+  deal,
+  loadSeen as load,
+  nextSeen as next,
+  saveSeen as save,
+} from "../cinema/deal";
 import type { SceneId } from "../cinema/falls/scenes";
 
 /**
@@ -54,14 +60,15 @@ export function pickFall(
 ): FallId {
   if (forced) return forced;
   if (blow === "overdrive" && winner === "brass") return "flat";
-  const all = FALLS.filter((id) => !isBoss || !NOT_FOR_A_BOSS.includes(id));
-  const last = seen[seen.length - 1];
-  const fresh = all.filter((id) => !seen.includes(id));
-  const left = fresh.length > 0 ? fresh : all.filter((id) => id !== last);
-  const fits = winner ? BY_SIDE[winner].filter((id) => left.includes(id)) : [];
-  // Every other ending is one that fits; the rest are a surprise.
-  if (fits.length > 0 && seed % 2 === 0) return fits[0];
-  return left[Math.floor(Math.abs(seed) / 2) % left.length];
+  return deal(
+    {
+      all: FALLS,
+      from: FALLS.filter((id) => !isBoss || !NOT_FOR_A_BOSS.includes(id)),
+      fits: winner ? BY_SIDE[winner] : [],
+      seed,
+    },
+    seen
+  );
 }
 
 /** Test hooks: the next one, whatever happened. */
@@ -70,31 +77,11 @@ export const forceFall = (id: FallId | null): void => {
   forced = id;
 };
 
-export function nextSeen(
-  seen: readonly FallId[],
-  id: FallId
-): readonly FallId[] {
-  const now = [...seen.filter((s) => s !== id), id];
-  // All seen: start again, remembering only this one.
-  return now.length >= FALLS.length ? [id] : now;
-}
-
 const KEY = "hardpoint:falls";
 
-export function loadSeen(): readonly FallId[] {
-  try {
-    const raw: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "[]");
-    if (!Array.isArray(raw)) return [];
-    return raw.filter((id): id is FallId => FALLS.includes(id as FallId));
-  } catch {
-    return [];
-  }
-}
-
-export function saveSeen(seen: readonly FallId[]): void {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(seen));
-  } catch {
-    // Not remembered: it may come round sooner.
-  }
-}
+export const nextSeen = (
+  seen: readonly FallId[],
+  id: FallId
+): readonly FallId[] => next(FALLS, seen, id);
+export const loadSeen = (): readonly FallId[] => load(KEY, FALLS);
+export const saveSeen = (seen: readonly FallId[]): void => save(KEY, seen);

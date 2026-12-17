@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { RULES } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
@@ -16,6 +16,7 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { hushLine, loadLines, speakLine } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
+import { dealEntries, rememberEntries } from "../matchup/arrivals";
 import { useBoarding } from "../matchup/useBoarding";
 import { useWake, WAKES_AT } from "../matchup/useWake";
 import WalkerStage from "../matchup/WalkerStage";
@@ -51,6 +52,15 @@ interface CommanderEntranceProps {
   drillTitle?: string;
   /** Leave without fighting (training): a Back at the top. */
   onBack?: () => void;
+}
+
+/** The moment a side's pilot is aboard, if it has one. */
+function usePowerUp(isOn: boolean, at: number) {
+  useEffect(() => {
+    if (!isOn) return;
+    const timer = window.setTimeout(() => playSound("powerUp"), at * 1000);
+    return () => window.clearTimeout(timer);
+  }, [at, isOn]);
 }
 
 /** Dark behind the words, so they read over glowing paint. */
@@ -95,8 +105,9 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
 }
 
 /**
- * The matchup (0.28.0): two dark Walkers, a thin light between them, and
- * both pilots running in to board and wake them up (0.51.0). Their side is
+ * The matchup (0.28.0): two Walkers, a thin light between them, and each
+ * turning up in its own way (0.54.0, matchup/arrivals.ts): its pilot climbs
+ * aboard and wakes it up (0.51.0), or it drops in, walks on, is delivered. Their side is
  * the top half (the right on its side), yours the bottom (the left). Fight
  * works from the first frame, and is what starts the battle: a tap anywhere
  * else does nothing, so there's time to watch.
@@ -119,15 +130,25 @@ export default function CommanderEntrance({
   const who = pilot?.who ?? commander.id;
   const you = `you-${faction}` as const;
   const isReady = useBoarding(who, you, stage, pilot?.stage);
+  const [entries] = useState(() =>
+    dealEntries({ theirs: theirFaction, yours: faction, isBoss })
+  );
+  useEffect(() => rememberEntries(entries), [entries]);
   const wake = useWake(
     { who, stage: pilot?.stage, trophy: pilot?.trophy },
     { who: you, stage, trophy },
     isReady,
-    // The Quiet make no noise about it.
-    useCallback((side) => {
-      if (side !== "quiet") playSound("stomp");
-    }, [])
+    entries,
+    {
+      // The Quiet make no noise about it.
+      move: (side) => {
+        if (side !== "quiet") playSound("stomp");
+      },
+      sound: playSound,
+    }
   );
+  usePowerUp(isReady && wake.entries.theirs === "rope", WAKES_AT.theirs);
+  usePowerUp(isReady && wake.entries.yours === "rope", WAKES_AT.yours);
   const typed = useTypewriter(line, undefined, isReady);
   const theirs = isBoss
     ? { text: "text-[#ff3b1f]", bar: "bg-[#ff3b1f]" }
@@ -149,14 +170,6 @@ export default function CommanderEntrance({
     speakLine(id, line);
     return hushLine;
   }, [id, isReady, line]);
-
-  useEffect(() => {
-    if (!isReady) return;
-    const timers = Object.values(WAKES_AT).map((at) =>
-      window.setTimeout(() => playSound("powerUp"), at * 1000)
-    );
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [isReady]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -184,6 +197,7 @@ export default function CommanderEntrance({
           stage={pilot?.stage}
           canvas={wake.theirs}
           isLive={wake.isTheirsLive}
+          entry={wake.entries.theirs}
           className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
         />
       </div>
@@ -195,6 +209,7 @@ export default function CommanderEntrance({
           isMirrored
           canvas={wake.yours}
           isLive={wake.areYoursLive}
+          entry={wake.entries.yours}
           className="hp-board-second absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
         />
       </div>

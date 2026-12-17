@@ -4,6 +4,11 @@ import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import type { WalkerWho } from "../art/art";
 import { fadeEdges } from "../art/fadeEdges";
+import type { SoundName } from "../audio/sound";
+import { makeWalker } from "../cinema/actor";
+import { ARRIVALS, type Take } from "../cinema/arrivals/scenes";
+import { makeFx } from "../cinema/fx";
+import { clamp } from "../cinema/stage";
 import {
   addLamp,
   bleedOf,
@@ -13,8 +18,10 @@ import {
 } from "../hangar/models/paint.js";
 import { bakeJoints, rigWalker, strike } from "../hangar/models/rig.js";
 import { buildWho, STAGE_SHOT } from "../hangar/models/walkers.js";
+import type { EntryId } from "./arrivals";
 import { makeWakeFx, type WakeFx } from "./wakeFx";
 import {
+  EASY,
   EYES_AT,
   glowAt,
   mixPose,
@@ -31,6 +38,10 @@ import {
  * a side fades in over its picture when it is ready, and if that is after
  * its lights came on, it carries on from there. Its own chunk.
  *
+ * Any other way in than the rope (0.54.0, cinema/arrivals) has no pictures
+ * under it, so it waits until both sides are built, and runs on its own
+ * clock from then.
+ *
  * One WebGL canvas, never on the page, draws each side in turn into that
  * side's own 2D canvas.
  */
@@ -40,6 +51,10 @@ export interface WakeSide {
   who: WalkerWho;
   stage?: WalkerStageId;
   trophy?: CommanderId | null;
+  /** How it turns up. */
+  entry: EntryId;
+  /** How long after both are ready, for any entry but the rope. */
+  waits: number;
   /** When its pilot is aboard, in seconds on the boarding clock. */
   wakesAt: number;
   /** Its first frame is drawn. */
@@ -53,6 +68,8 @@ interface WakeOptions {
   startedAt: number;
   /** Somebody's move landed. */
   onMove: (faction: FactionId) => void;
+  /** An arrival's own sounds. */
+  onSound: (name: SoundName) => void;
   /** The browser took the 3D back: show the pictures. */
   onLost: () => void;
 }
@@ -80,7 +97,26 @@ interface Live extends WakeSide {
   joined: number;
   hasMoved: boolean;
   pose: (t: number) => void;
+  /** An arrival's: its clock, and how it is lit. Null is the rope. */
+  film: Film | null;
   dispose: () => void;
+}
+
+interface Film {
+  advance: (seconds: number) => void;
+  /** Ready to draw, `h` pixels tall. */
+  show: (h: number) => Light;
+  overlay: (g: CanvasRenderingContext2D, w: number, h: number) => void;
+  isPlaying: () => boolean;
+  /** On its mark, and waking. */
+  isIn: () => boolean;
+  /** The waking's own seconds. */
+  wakeT: () => number;
+}
+
+interface Light {
+  expose: number;
+  glow: number;
 }
 
 /** Lets the pilots keep running between the heavy parts. */
@@ -149,6 +185,7 @@ function build(side: WakeSide, isRight: boolean): Live {
     from: side.wakesAt,
     joined: 0,
     hasMoved: false,
+    film: null,
     pose(t) {
       const { joined } = this;
       let p: Pose = wakePose(id, Math.max(0, t));
@@ -190,11 +227,170 @@ function build(side: WakeSide, isRight: boolean): Live {
   };
 }
 
+/** Nothing moves further than this between two steps. */
+const STEP = 1 / 60;
+/** From an arrival's last pose into the waking. */
+const BLEND = 0.3;
+
+/** A side with an arrival: the same shot, and a film on top of it. */
+function buildFilm(
+  side: WakeSide,
+  isRight: boolean,
+  entry: Exclude<EntryId, "rope">,
+  onSound: (name: SoundName) => void
+): Live {
+  const ctx = side.canvas.getContext("2d", { alpha: false });
+  if (!ctx) throw new Error("No canvas");
+  const isYours = side.who.startsWith("you-");
+  const toFoe = isRight ? -1 : 1;
+  const walker = makeWalker({
+    who: side.who,
+    stage: side.stage,
+    trophy: side.trophy,
+    yaw: isYours ? STAGE_SHOT.yaw : -STAGE_SHOT.yaw,
+    isBrittle: entry === "parts",
+  });
+  const { neon } = walker;
+  const id = walker.faction as FactionId;
+  const deep = bleedOf(neon);
+  const scene = new THREE.Scene();
+  const { w, h, fov, cam, look } = STAGE_SHOT;
+  const camera = new THREE.PerspectiveCamera(fov, w / h, 4, 110);
+  camera.position.set(cam[0], cam[1], cam[2]);
+  camera.lookAt(look[0], look[1], look[2]);
+  const eye = camera.position.clone();
+  scene.add(walker.root);
+  const size = 22;
+  const lamp = addLamp(
+    scene,
+    new THREE.Vector3(0, 7, 0),
+    size,
+    new THREE.Vector3(0, 0, 1),
+    { up: 0.7, front: 0.95, mapSize: 1024 }
+  );
+  const walls = buildHall(scene, { style: "splat", faction: id, neon });
+  const fx = makeFx(scene, neon, deep);
+  const bin: { dispose: () => void }[] = [walker, fx];
+  for (const k of walls) bin.push(k.geometry, k.material);
+  let t = 0;
+  let cue = 0;
+  let knock = 0;
+  let take: Take = { pose: EASY };
+  const arrival = ARRIVALS[entry](
+    {
+      scene,
+      fx,
+      neon,
+      deep,
+      toFoe,
+      lamp,
+      walls,
+      shake: (strength) => {
+        knock = Math.max(knock, strength);
+      },
+      keep: (thing) => bin.push(thing),
+    },
+    walker
+  );
+  const cues = [...arrival.cues].sort((a, b) => a[0] - b[0]);
+  const wakeT = () => arrival.joins + t - arrival.lands;
+
+  const strikeIt = () => {
+    const isIn = t >= arrival.lands;
+    const last: Pose = { ...EASY, ...take.pose };
+    const p = isIn
+      ? mixPose(last, wakePose(id, wakeT()), clamp((t - arrival.lands) / BLEND))
+      : last;
+    walker.pose(
+      {
+        ...p,
+        twist: p.twist * toFoe,
+        look: p.look * toFoe,
+        roll: p.roll * toFoe,
+      },
+      isIn ? {} : take.stance,
+      t
+    );
+    if (!isIn && take.stride) walker.stride(...take.stride);
+    walker.paint.wave.value = isIn
+      ? arrival.joins >= EYES_AT
+        ? 1000
+        : waveAt(wakeT())
+      : (take.wave ?? 1000);
+    walker.paint.wind.value.set(t, 1);
+  };
+
+  const film: Film = {
+    wakeT,
+    isIn: () => t >= arrival.lands,
+    isPlaying: () => t < arrival.lands + 1.5,
+    advance(seconds) {
+      const until = t + seconds;
+      while (t < until - 1e-6) {
+        const dt = Math.min(STEP, until - t);
+        t += dt;
+        knock *= Math.exp(-dt * 5);
+        while (cue < cues.length && t >= cues[cue][0]) {
+          const what = cues[cue++][1];
+          if (typeof what === "string") onSound(what);
+          else what();
+        }
+        if (t < arrival.lands) take = arrival.act(t, dt);
+        arrival.props?.(t, dt);
+        fx.step(dt);
+      }
+      strikeIt();
+    },
+    show(tall) {
+      const jolt = knock * 0.5 * (isRight ? 1 : -1);
+      const move =
+        wakeT() < MOVE_AT || id === "quiet" || t < arrival.lands
+          ? 0
+          : 0.32 * Math.exp(-(wakeT() - MOVE_AT) * 7);
+      camera.position.set(
+        eye.x + (jolt + move) * Math.sin(t * 71),
+        eye.y + (jolt + move) * Math.cos(t * 83),
+        eye.z
+      );
+      fx.show(tall / (2 * Math.tan((fov * Math.PI) / 360)));
+      if (t < arrival.lands)
+        return { expose: 1.5 * (take.expose ?? 1), glow: take.glow ?? 1 };
+      const at = wakeT();
+      return arrival.joins >= EYES_AT
+        ? { expose: 1.5, glow: glowAt(at) }
+        : { expose: 0.75 + 0.75 * roomAt(at), glow: glowAt(at) };
+    },
+    overlay: (g, wide, tall) => fx.overlay(g, wide, tall),
+  };
+
+  return {
+    ...side,
+    ctx,
+    scene,
+    camera,
+    faction: id,
+    neon,
+    depth: size * 0.05,
+    fx: makeWakeFx(id, neon, deep),
+    from: 0,
+    joined: 0,
+    hasMoved: false,
+    film,
+    pose() {
+      take = arrival.act(0, 0);
+      strikeIt();
+      arrival.props?.(0, 0);
+    },
+    dispose: () => bin.forEach((k) => k.dispose()),
+  };
+}
+
 /** Throws when the browser has no WebGL: the pictures are still there. */
 export function openWake({
   sides,
   startedAt,
   onMove,
+  onSound,
   onLost,
 }: WakeOptions): () => void {
   const renderer = new THREE.WebGLRenderer({
@@ -204,12 +400,18 @@ export function openWake({
   const canvas = renderer.domElement;
   const painter = makePainter(renderer);
   const live: Live[] = [];
+  /** Built, and waiting for the other side. */
+  const films: Live[] = [];
   let isDisposed = false;
   let raf = 0;
   let turn = 0;
   let last = 0;
   let slowness = 16;
   let quality = 1;
+  /** When both sides were built: the arrivals' clock. */
+  let readyAt = 0;
+  /** Fast enough to draw both sides every frame while they arrive. */
+  let isQuick = true;
   let w = 0;
   let h = 0;
 
@@ -230,7 +432,28 @@ export function openWake({
     }
   };
 
+  const drawFilm = (side: Live, film: Film) => {
+    painter.render(side.scene, side.camera, {
+      neon: side.neon,
+      unit: h / STAGE_SHOT.design,
+      depth: side.depth,
+      ...film.show(h),
+    });
+    const { ctx } = side;
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(canvas, 0, 0, w, h);
+    side.fx(ctx, w, h, film.isIn() ? film.wakeT() : -1);
+    film.overlay(ctx, w, h);
+    fadeEdges(ctx, w, h);
+    if (!side.hasMoved && film.wakeT() >= MOVE_AT) {
+      side.hasMoved = true;
+      onMove(side.faction);
+    }
+  };
+
   const draw = (side: Live, now: number) => {
+    if (side.film) return drawFilm(side, side.film);
     const t = (now - startedAt) / 1000 - side.from;
     side.pose(t);
     painter.render(side.scene, side.camera, {
@@ -254,10 +477,20 @@ export function openWake({
   const frame = (now: number) => {
     raf = window.requestAnimationFrame(frame);
     if (!live.length) return;
-    turn = (turn + 1) % live.length;
-    draw(live[turn], now);
     const ms = last ? Math.min(200, now - last) : 16;
     last = now;
+    // A hidden tab or a stall slows an arrival, and never skips it.
+    if (readyAt)
+      for (const side of live)
+        if (now - readyAt >= side.waits * 1000)
+          side.film?.advance(Math.min(0.06, ms / 1000));
+    if (slowness > 23) isQuick = false;
+    if (isQuick && live.some((side) => side.film?.isPlaying()))
+      live.forEach((side) => draw(side, now));
+    else {
+      turn = (turn + 1) % live.length;
+      draw(live[turn], now);
+    }
     slowness += (ms - slowness) * 0.06;
     if (slowness > SLOW_FRAME_MS && quality > 0.5) {
       quality *= 0.75;
@@ -272,7 +505,7 @@ export function openWake({
     isDisposed = true;
     window.cancelAnimationFrame(raf);
     window.removeEventListener("resize", resize);
-    live.forEach((side) => side.dispose());
+    new Set([...live, ...films]).forEach((side) => side.dispose());
     painter.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
@@ -292,12 +525,19 @@ export function openWake({
     for (const [i, side] of sides.entries()) {
       await breathe();
       if (isDisposed) return;
-      const one = build(side, i === 0);
+      const one =
+        side.entry === "rope"
+          ? build(side, i === 0)
+          : buildFilm(side, i === 0, side.entry, onSound);
       one.pose(0);
       await breathe();
       if (isDisposed) return one.dispose();
       await painter.warm(one.scene, one.camera);
       if (isDisposed) return one.dispose();
+      if (one.film) {
+        films.push(one);
+        continue;
+      }
       const now = performance.now();
       const t = (now - startedAt) / 1000;
       if (t > one.from + LATE) {
@@ -308,6 +548,14 @@ export function openWake({
       live.push(one);
       one.onLive();
     }
+    for (const one of films) {
+      draw(one, 0);
+      live.push(one);
+      one.onLive();
+    }
+    readyAt = performance.now();
+    last = 0;
+    slowness = 16;
   };
   start().catch(() => {
     if (isDisposed) return;
