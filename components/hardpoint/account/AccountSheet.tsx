@@ -26,6 +26,7 @@ import {
   askForLink,
   deleteAccount,
   dropRequest,
+  pasteLink,
   signOut,
   useAccount,
 } from "./accountStore";
@@ -183,13 +184,41 @@ interface WaitingProps {
   number: number;
 }
 
+const PASTE_PROBLEM = {
+  noLink: "That isn't the link. Hold your finger on it and pick Copy Link.",
+  used: "That link was used already or is too old. Start again for a new one.",
+  error: "Couldn't sign in. Check your connection and paste it again.",
+} as const;
+
+/** Opened from the home screen: an emailed link never opens here. */
+function isPinned(): boolean {
+  return (
+    (navigator as { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)").matches === true
+  );
+}
+
 function Waiting({ email, number }: WaitingProps) {
+  const [isBusy, setIsBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function paste(text: string) {
+    if (isBusy || !text.trim()) return;
+    setIsBusy(true);
+    setProblem(null);
+    const result = await pasteLink(text);
+    setIsBusy(false);
+    if (result !== "ok") setProblem(PASTE_PROBLEM[result]);
+  }
+
   return (
     <>
       <p className={`text-base leading-relaxed ${MUTED}`}>
         Tap the link we sent to{" "}
-        <span className="break-words text-[#eef2f7]">{email}</span>. If it asks
-        for a number, it&apos;s this one:
+        <span className="break-words text-[#eef2f7]">{email}</span>.{" "}
+        {isPinned()
+          ? "It opens in your browser. Type this number there, then come back here:"
+          : "If it asks for a number, it's this one:"}
       </p>
       <p
         data-testid="hp-account-number"
@@ -197,8 +226,30 @@ function Waiting({ email, number }: WaitingProps) {
       >
         {number}
       </p>
+      <label className={`flex flex-col gap-2 text-sm leading-snug ${MUTED}`}>
+        Or hold your finger on the link, copy it and paste it here.
+        <input
+          type="text"
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          data-testid="hp-account-paste"
+          placeholder={isBusy ? "Signing in…" : "Paste the link"}
+          disabled={isBusy}
+          // Never kept: a link is as good as a password until it's used.
+          value=""
+          onChange={(event) => void paste(event.target.value)}
+          className={`min-h-12 w-full rounded-[2px] border border-[#3a414c] bg-black px-3 text-base text-[#eef2f7] ${FOCUS}`}
+        />
+      </label>
+      {problem && (
+        <p role="alert" className="text-sm leading-snug text-[#ff5c86]">
+          {problem}
+        </p>
+      )}
       <p className={`text-sm leading-snug ${MUTED}`}>
-        Then come back here. Nothing yet? Look in spam for{" "}
+        No email yet? Look in spam for{" "}
         <span className="break-words">{LINK_SENDER}</span>.
       </p>
       <button

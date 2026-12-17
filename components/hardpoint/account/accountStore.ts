@@ -28,6 +28,7 @@ import {
   type SendResult,
   type SignedIn,
   clearHandOver,
+  codeIn,
   deleteLogin,
   isEmail,
   newLinkId,
@@ -149,7 +150,13 @@ let deps: ClientDeps = {};
 let isListening = false;
 /** One thing at a time with the account, in order. */
 let line: Promise<unknown> = Promise.resolve();
-let isChecking = false;
+/**
+ * When the check for an opened link began, or 0. Not just a flag: an iPhone
+ * freezes a home-screen app it leaves, and a check frozen with it may never
+ * end, so after a while it no longer holds up the next.
+ */
+let checkingSince = 0;
+const CHECK_STALE_MS = 15_000;
 /** The account hasn't been looked at since the game was last opened. */
 let isLookOwed = false;
 const listeners = new Set<() => void>();
@@ -392,13 +399,16 @@ export async function signInHere(
 /** Has the link been opened somewhere? Then sign in with what it left. */
 export async function checkRequest(): Promise<void> {
   const { request } = state;
-  if (!request || isChecking || !isOnline()) return;
-  isChecking = true;
+  const now = Date.now();
+  if (!request || !isOnline()) return;
+  if (checkingSince && now - checkingSince < CHECK_STALE_MS) return;
+  checkingSince = now;
   try {
     const code = await pickUp(request.id, online());
     if (!code || state.request?.id !== request.id) return;
     const signedIn = await redeemLink(request.email, code, deps);
-    if (signedIn === "error") return;
+    // A check that overtook this one has seen to it.
+    if (signedIn === "error" || state.request?.id !== request.id) return;
     void clearHandOver(request.id, online());
     if (signedIn === "used") {
       writeKey(REQUEST_KEY, null);
@@ -408,8 +418,23 @@ export async function checkRequest(): Promise<void> {
     await keepSignIn(signedIn);
     syncAccount("open");
   } finally {
-    isChecking = false;
+    if (checkingSince === now) checkingSince = 0;
   }
+}
+
+/**
+ * Signs in with the emailed link itself, pasted into the game: no browser
+ * needed, so it always works in a home-screen app.
+ */
+export async function pasteLink(
+  pasted: string
+): Promise<"ok" | "noLink" | "used" | "error"> {
+  const { request } = state;
+  const code = codeIn(pasted);
+  if (!request || !code) return "noLink";
+  const result = await signInHere(request.email, code);
+  if (result === "ok") syncAccount("open");
+  return result;
 }
 
 // --- Keeping both the same ---
@@ -789,7 +814,7 @@ export function setAccountDeps(next: ClientDeps): void {
 export function resetAccountStore(): void {
   deps = {};
   device = null;
-  isChecking = false;
+  checkingSince = 0;
   isLookOwed = false;
   line = Promise.resolve();
   set(INITIAL);

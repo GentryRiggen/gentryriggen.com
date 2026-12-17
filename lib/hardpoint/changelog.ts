@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.56.1",
+    date: "2026-12-16",
+    title: "Signing in from the home screen",
+    highlights: [
+      "Signing in works better when Hardpoint is on your home screen. After you type the number, come back to the game and it signs you in, even if your phone had put it to sleep",
+      "You can skip the number too. Hold your finger on the link in the email, copy it, and paste it into the game",
+      "If your phone closes the game while you're in your email, it opens again at your number",
+    ],
+  },
+  {
     version: "0.56.0",
     date: "2026-12-16",
     title: "Nine ways to break a mech",
