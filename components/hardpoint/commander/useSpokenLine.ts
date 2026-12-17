@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
-import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
+import type { SpeakerId } from "@/lib/hardpoint/voice/cast";
 import { hushLine, paceVoice, speakLine } from "../audio/commanderVoice";
 import { followVoice } from "./followVoice";
 import { TYPE_MS } from "./useTypewriter";
@@ -29,7 +29,7 @@ const said = new Set<string>();
  * something new.
  */
 export function useSpokenLine(
-  id: CommanderId | null,
+  id: SpeakerId | null,
   text: string,
   {
     isRunning = true,

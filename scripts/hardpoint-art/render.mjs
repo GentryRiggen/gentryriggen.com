@@ -156,6 +156,18 @@ for (const faction of FACTIONS)
     );
 for (const id of COMMANDERS)
   for (const mood of MOODS) job(`face-${id}-${mood}`, "face", { id, mood });
+// Juno and Cass (0.63.0), and the two pilots you can fly as.
+for (const who of ["juno", "cass"])
+  for (const mood of ["soft", "grin", "smirk", "wink", "worried", "shy"])
+    job(`costar-${who}-${mood}`, "costar", { who, mood });
+for (const body of ["her", "him"])
+  job(`pick-${body}`, "person", {
+    who: body === "her" ? "her" : "you",
+    side: "neutral",
+    yaw: body === "her" ? -0.35 : 0.35,
+    w: 480,
+    h: 720,
+  });
 for (const faction of FACTIONS) {
   job(`title-${faction}`, "title", { faction, isWide: false });
   job(`title-wide-${faction}`, "title", { faction, isWide: true });
@@ -166,6 +178,32 @@ for (const who of [...COMMANDERS, ...FACTIONS.map((f) => `you-${f}`)]) {
   const file = who.startsWith("you-") ? `${who}-${PILOT_VERSION}` : who;
   job(`pilot-${file}`, "pilot", { who }, { quality: 80 });
   job(`eject-${file}`, "eject", { who }, { quality: 80 });
+}
+
+// Flying as her (0.63.0): her own title, running and ejecting.
+for (const faction of FACTIONS) {
+  for (const stage of ["armoured", ...STAGES]) {
+    const end = stage === "armoured" ? "" : `-${stage}`;
+    for (const isWide of [false, true])
+      job(`title-${isWide ? "wide-" : ""}her-${faction}${end}`, "title", {
+        faction,
+        stage,
+        isWide,
+        isHer: true,
+      });
+  }
+  job(
+    `pilot-her-${faction}-${PILOT_VERSION}`,
+    "pilot",
+    { who: `her-${faction}` },
+    { quality: 80 }
+  );
+  job(
+    `eject-her-${faction}-${PILOT_VERSION}`,
+    "eject",
+    { who: `her-${faction}` },
+    { quality: 80 }
+  );
 }
 
 for (const stage of STAGES)
@@ -191,10 +229,12 @@ for (const stage of STAGES)
   }
 for (const isWide of [false, true])
   for (const isLit of [false, true])
-    job(`field${isWide ? "-wide" : ""}-${isLit ? "on" : "off"}`, "field", {
-      isWide,
-      isLit,
-    });
+    for (const isHer of [false, true])
+      job(
+        `field-${isHer ? "her-" : ""}${isWide ? "wide-" : ""}${isLit ? "on" : "off"}`,
+        "field",
+        { isWide, isLit, isHer }
+      );
 
 // Looking a trophy over, all round: `trophy-vane`. Never shipped.
 if (process.env.ART_OUT)
@@ -211,7 +251,7 @@ if (process.env.ART_OUT)
 
 // The same for a pilot: `person-you`.
 if (process.env.ART_OUT)
-  for (const who of ["you", ...COMMANDERS]) {
+  for (const who of ["you", "her", ...COMMANDERS]) {
     const side = process.env.SIDE;
     const see = (name, o) =>
       job(`person-${who}-${name}`, "person", { who, side, ...o });
@@ -224,6 +264,26 @@ if (process.env.ART_OUT)
     see("faceside", { yaw: -1.57, crop: [5.95, 2.4] });
     see("chest", { yaw: 0.3, crop: [4.7, 2.8] });
   }
+
+// And for a face: `look-juno-soft`.
+if (process.env.ART_OUT)
+  for (const who of ["juno", "cass", "kessra", "wren", "pell"])
+    for (const [name, o] of Object.entries({
+      near: { mood: "soft", yaw: -0.25, crop: [6.02, 0.95] },
+      front: { mood: "soft" },
+      turn: { mood: "soft", yaw: 0.55 },
+      side: { mood: "soft", yaw: 1.5 },
+      grin: { mood: "grin", yaw: -0.35 },
+      smirk: { mood: "smirk", yaw: 0.3 },
+      wink: { mood: "wink", yaw: -0.2 },
+      worried: { mood: "worried", yaw: 0.25 },
+      shy: { mood: "shy", yaw: -0.4 },
+    }))
+      job(`look-${who}-${name}`, "look", {
+        who,
+        detail: Number(process.env.DETAIL ?? 1.4),
+        ...o,
+      });
 
 /** Fades a picture's edges to black, so it can sit anywhere on black. */
 async function fadeEdges(png) {

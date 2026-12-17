@@ -113,6 +113,8 @@ import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
 import { cleanWalkerName } from "./walker/names";
 import { parseTrophy } from "./walker/trophies";
+import type { PilotBody } from "./costar/costars";
+import { type CostarState, NO_VISITS, parseCostar } from "./costar/visits";
 
 export const SAVE_KEY = "hardpoint:v1";
 /**
@@ -205,8 +207,11 @@ export const SAVE_KEY = "hardpoint:v1";
  *   has had it says 22. Whoever could build decks still can
  *   (`career.hasEarlyDecks` in place of `career.workshop`). A selected deck
  *   that can't play becomes the one the old game played in its place.
+ * - 23: 0.63.0, people: `pilot` (who you are, "her" or "him"; null until
+ *   you pick, which is how an older save reads) and `costar` (when Juno or
+ *   Cass last turned up, ./costar/visits.ts). No notice: nothing is lost.
  */
-export const SAVE_SCHEMA = 22;
+export const SAVE_SCHEMA = 23;
 /** The first schema with one `scrap` for every faction. */
 const WALLET_SCHEMA = 22;
 /** The first schema with lessons in `drills`. */
@@ -305,6 +310,10 @@ export interface SaveData {
   walkerName: string;
   /** The commander whose part it wears (0.43.0; ./walker/trophies.ts). */
   trophy: CommanderId | null;
+  /** Who you are (0.63.0): picked once, changed in the Hangar. */
+  pilot: PilotBody | null;
+  /** Juno's or Cass's visits so far (0.63.0). */
+  costar: CostarState;
   legacyBestRow: LegacyBestRow | null;
   /**
    * Your factions and their ladders (0.15.0; one ladder, `ranked`, from
@@ -365,6 +374,8 @@ export function emptySave(): SaveData {
     puzzles: [],
     walkerName: "",
     trophy: null,
+    pilot: null,
+    costar: NO_VISITS,
     legacyBestRow: null,
     career,
     scrap: 0,
@@ -404,6 +415,11 @@ function parseUnlocks(v: unknown): UnlockId[] {
  * reason to offer a fresh start again), and a missing list of unlocks
  * seen counts every earned one as seen.
  */
+/** Who you picked to be, or null (nothing picked, or unreadable). */
+export function parsePilot(v: unknown): PilotBody | null {
+  return v === "her" || v === "him" ? v : null;
+}
+
 function withStartFields(save: SaveData, raw: Json, schema: number): SaveData {
   if (schema < START_SCHEMA) return fromBeforeStart(save);
   const rev = (v: unknown) => (isInt(v, 0, BIG) ? v : EARLY_GAME_REV);
@@ -1441,6 +1457,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     puzzles: parsePuzzles(raw.puzzles),
     walkerName: cleanWalkerName(raw.walkerName),
     trophy: parseTrophy(raw.trophy, vs),
+    pilot: parsePilot(raw.pilot),
+    costar: parseCostar(raw.costar),
     legacyBestRow,
     career,
     scrap,
@@ -1663,6 +1681,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       ...scrapeTrees(text),
       puzzles: scrapeList(text, "puzzles"),
       walkerName: scrapeText(text, "walkerName"),
+      pilot: scrapeText(text, "pilot"),
     };
   }
   // A runs-era object keeps its counts at the top.
@@ -1701,6 +1720,8 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     rivals: parseRivals(fields.rivals),
     puzzles: parsePuzzles(fields.puzzles),
     walkerName: cleanWalkerName(fields.walkerName),
+    pilot: parsePilot(fields.pilot),
+    costar: parseCostar(fields.costar),
     legacyBestRow,
     career,
     scrap,

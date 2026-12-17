@@ -212,7 +212,7 @@ window.SHOTS = {
   },
 
   /** Where you find it: face down in a field, then with its eye lit. */
-  field({ isLit, isWide }) {
+  field({ isLit, isWide, isHer = false }) {
     // Nobody has picked a side yet: no paint, only a pale light.
     const neon = LIGHT.neutral;
     const [w, h] = isWide ? [1024, 768] : [585, 1266];
@@ -236,7 +236,7 @@ window.SHOTS = {
     a.userData.head.rotation.set(-1.15, 0.1, 0.22);
     st.s.add(lie);
 
-    const p = kit.buildFigure("you", null, { neon, rim: neon });
+    const p = kit.buildFigure(isHer ? "her" : "you", null, { neon, rim: neon });
     p.scale.setScalar(0.4);
     p.position.set(isWide ? -5.6 : -3.4, 0, 8);
     p.rotation.y = 2.2;
@@ -335,12 +335,22 @@ window.SHOTS = {
   },
 
   /** Someone on their own, to look them over. Never shipped. */
-  person({ who, side = "overwatch", yaw = 0, mode, p = null, crop }) {
-    const neon = who === "you" ? LIGHT[side] : kit.WHO[who].neon;
+  person({
+    who,
+    side = "overwatch",
+    yaw = 0,
+    mode,
+    p = null,
+    crop,
+    w = 450,
+    h = 900,
+  }) {
+    const isYou = who === "you" || who === "her";
+    const neon = isYou ? LIGHT[side] : kit.WHO[who].neon;
     const [y, tall] = crop ?? [3.4, 7.4];
     const st = makeStage({
-      w: 450,
-      h: 900,
+      w,
+      h,
       dpr: 2,
       fov: 20,
       cam: [0, y, tall / 2 / Math.tan(Math.PI / 18)],
@@ -353,8 +363,108 @@ window.SHOTS = {
     st.s.add(g);
     return done(st, {
       kind: "title",
-      faction: who === "you" ? side : SIDE[who],
+      faction: isYou ? side : SIDE[who],
       neon,
+      models: [g],
+    });
+  },
+
+  /** Someone's face, for looking over while it is being sculpted. */
+  look({
+    who,
+    mood,
+    yaw = 0,
+    pitch = 0,
+    crop = [5.95, 1.9],
+    neon = "#ff5a6e",
+    faction = "rattlers",
+    detail = 1,
+    w = 400,
+    h = 500,
+  }) {
+    const [y, tall] = crop;
+    const st = makeStage({
+      w,
+      h,
+      dpr: 2,
+      fov: 16,
+      cam: [0, y, tall / 2 / Math.tan((8 * Math.PI) / 180)],
+      look: [0, y, 0],
+    });
+    const g = kit.buildPerson(who, {
+      neon,
+      mood,
+      detail,
+      soft: who === "juno" ? 1 : 0,
+    });
+    g.userData.joints.head.rotation.set(pitch, 0, 0);
+    g.rotation.y = yaw;
+    st.s.add(g);
+    return done(st, {
+      kind: "face",
+      faction,
+      neon,
+      models: [g],
+      focus: { at: [0, y, 0], size: Math.max(2.4, tall * 1.5) },
+      lamp: { up: 0.5, side: -0.55, front: 1, mapSize: 4096 },
+    });
+  },
+
+  /**
+   * Juno or Cass (0.63.0), head and shoulders in their own light: how they
+   * look while they talk to you.
+   */
+  costar({ who, mood }) {
+    // Helmets on (0.63.0): their hair, their build, their colours, and how
+    // they hold themselves say who they are and how they feel.
+    const C = {
+      juno: {
+        neon: "#ff5a6e",
+        body: ["#6a2034", "#34101c"],
+        figure: "her",
+        yaw: -0.3,
+      },
+      cass: {
+        neon: "#5ab4ff",
+        body: ["#1e3656", "#0e1a2e"],
+        figure: "you",
+        yaw: 0.3,
+      },
+    }[who];
+    const side = who === "juno" ? 1 : -1;
+    /** Head [down, turn, tilt] and how far the body turns. */
+    const POSE = {
+      soft: { head: [0.08, 0, 0.12], turn: 0 },
+      grin: { head: [-0.12, 0.1, -0.08], turn: 0.05 },
+      smirk: { head: [0.02, -0.25, 0.2], turn: -0.2 },
+      wink: { head: [0.05, 0.2, 0.28], turn: 0.15 },
+      worried: { head: [0.28, 0.1, -0.05], turn: 0.1 },
+      shy: { head: [0.32, -0.35, 0.18], turn: -0.35 },
+    }[mood];
+    const st = makeStage({
+      w: 480,
+      h: 600,
+      dpr: 2,
+      fov: 18,
+      cam: [0, 5.0, 4.6 / 2 / Math.tan((9 * Math.PI) / 180)],
+      look: [0, 5.0, 0],
+    });
+    const g = kit.buildFigure(C.figure, null, { neon: C.neon, rim: C.neon }, 1);
+    g.userData.kind = "figure";
+    g.userData.pose(null);
+    const { head, neck } = g.userData.joints;
+    const [down, turn, tilt] = POSE.head;
+    neck.rotation.x += down * 0.4;
+    head.rotation.set(down * 0.6, turn * side, tilt * side);
+    // Leaning in, or back.
+    g.userData.joints.chest.rotation.x += down * 0.25;
+    g.rotation.y = C.yaw + POSE.turn * side;
+    st.s.add(g);
+    return done(st, {
+      kind: "title",
+      faction: "neutral",
+      neon: C.neon,
+      body: C.body,
       models: [g],
     });
   },
@@ -426,7 +536,8 @@ window.SHOTS = {
 
   /** A pilot's ten frames in a row: eight running right, stand, leap. */
   pilot({ who }) {
-    const yours = who.startsWith("you-") ? who.slice(4) : null;
+    const isHer = who.startsWith("her-");
+    const yours = who.startsWith("you-") || isHer ? who.slice(4) : null;
     const neon = yours ? LIGHT[yours] : kit.WHO[who].neon;
     const st = makeStage({
       w: 1000,
@@ -439,7 +550,10 @@ window.SHOTS = {
     const wide = 2 * Math.tan((0.8 * Math.PI) / 180) * 344.6 * (1000 / 130);
     const row = [];
     for (let i = 0; i < 10; i++) {
-      const p = kit.buildFigure(yours ? "you" : who, null, { neon, rim: neon });
+      const p = kit.buildFigure(isHer ? "her" : yours ? "you" : who, null, {
+        neon,
+        rim: neon,
+      });
       const x = ((i + 0.5) / 10 - 0.5) * wide;
       p.position.set(x, 0.15, 0);
       if (i < 8) {
@@ -470,7 +584,8 @@ window.SHOTS = {
    * seat, then hanging under a chute in their light.
    */
   eject({ who }) {
-    const yours = who.startsWith("you-") ? who.slice(4) : null;
+    const isHer = who.startsWith("her-");
+    const yours = who.startsWith("you-") || isHer ? who.slice(4) : null;
     const neon = yours ? LIGHT[yours] : kit.WHO[who].neon;
     const st = makeStage({
       w: 800,
@@ -503,7 +618,7 @@ window.SHOTS = {
 
     // The seat: twice the hanging pilot's size, it is the close one.
     const seat = new THREE.Group();
-    const rider = kit.buildFigure(yours ? "you" : who, null, {
+    const rider = kit.buildFigure(isHer ? "her" : yours ? "you" : who, null, {
       neon,
       rim: neon,
     });
@@ -541,7 +656,7 @@ window.SHOTS = {
 
     // The chute: ten gores, light and dark in turn, scalloped at the hem.
     const drop = new THREE.Group();
-    const hanger = kit.buildFigure(yours ? "you" : who, null, {
+    const hanger = kit.buildFigure(isHer ? "her" : yours ? "you" : who, null, {
       neon,
       rim: neon,
     });

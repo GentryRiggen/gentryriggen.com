@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.63.0",
+    date: "2026-12-17",
+    title: "Someone out there",
+    highlights: [
+      "Pick who climbs into your Walker: her or him. She has long hair under her helmet and her own flight jacket. Change your mind any time in the Hangar, under You",
+      "Fly as him and Juno turns up now and then. She flies rescue, catches pilots who fall out of Walkers, and has a ship called the Maybe",
+      "Fly as her and Cass turns up. He rides out ahead of everyone on a bike, and keeps bringing you things he found out there",
+      "They come by after some of your wins, and after a bad run. They talk to you, in their own voices, and you pick what to say back. They have a story to tell, a bit at a time",
+      "Already playing? You'll be asked who you are once, on the title. Close it and you stay as you were",
+      "The start of the game changed, so you're offered a fresh start once, to see it all from the beginning",
+    ],
+  },
+  {
     version: "0.62.1",
     date: "2026-12-17",
     title: "Cut off mid-sentence",

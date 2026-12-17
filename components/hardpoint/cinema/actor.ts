@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type Paint, paintModel } from "../hangar/models/paint.js";
 import { buildFigure } from "../hangar/models/people.js";
+import { figureOfYou } from "../pilot";
 import { bakeJoints, rigWalker, strike } from "../hangar/models/rig.js";
 import { buildWho } from "../hangar/models/walkers.js";
 import { EASY, type Pose } from "../matchup/wakePoses";
@@ -421,7 +422,7 @@ export interface Person {
 export function makePilot(who: string, faction: string, neon: string): Person {
   const isYou = !who.match(/^[a-z]+$/);
   const model = buildFigure(
-    isYou ? "you" : who,
+    !isYou ? who : who.startsWith("you-") ? figureOfYou() : "you",
     null,
     isYou ? { neon, rim: neon } : undefined,
     2.5

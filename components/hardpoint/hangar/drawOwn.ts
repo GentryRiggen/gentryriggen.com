@@ -15,6 +15,8 @@ export interface OwnWalker {
   faction: FactionId;
   stage: WalkerStageId;
   trophy: CommanderId;
+  /** You fly as her (0.63.0): she stands on the title. */
+  isHer?: boolean;
 }
 
 /** A shipped picture's address, and the one to show in its place. */
@@ -89,6 +91,7 @@ export async function drawOwnPictures({
   faction,
   stage,
   trophy,
+  isHer = false,
 }: OwnWalker): Promise<OwnPicture[]> {
   const you = `you-${faction}` as const;
   const isWideFirst = window.innerWidth > window.innerHeight;
@@ -96,7 +99,7 @@ export async function drawOwnPictures({
   const jobs = [
     ...[isWideFirst, !isWideFirst].map((isWide) => ({
       src: titleArt(faction, isWide, stage),
-      draw: () => drawTitle({ ...base, isWide }),
+      draw: () => drawTitle({ ...base, isWide, isHer }),
       isFaded: false,
     })),
     ...[true, false].map((isLit) => ({

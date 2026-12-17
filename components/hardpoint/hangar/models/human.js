@@ -21,8 +21,11 @@ const pair = (f) => [1, -1].flatMap(f);
 
 /* ---------- Bones ---------- */
 
-/** Every joint, where it sits when the body is at rest, limbs along -y. */
-function skeleton() {
+/**
+ * Every joint, where it sits when the body is at rest, limbs along -y.
+ * `soft` (0.63.0): 1 for a woman's frame, narrower in the shoulder.
+ */
+function skeleton(soft = 0) {
   const bone = (parent, at, rot = [0, 0, 0]) => {
     const b = new THREE.Bone();
     b.position.set(...at);
@@ -37,13 +40,21 @@ function skeleton() {
   const head = bone(neck, [0, 0.32, 0.05]);
   const arm = (s) => {
     const clavicle = bone(chest, [s * 0.16, 0.7, 0]);
-    const a = bone(clavicle, [s * 0.55, -0.04, -0.03], [0, 0, s * 0.36]);
+    const a = bone(
+      clavicle,
+      [s * (0.55 - 0.18 * soft), -0.04, -0.03],
+      [0, 0, s * 0.36]
+    );
     const b = bone(a, [0, -1.14, 0], [-0.16, 0, -s * 0.1]);
     const c = bone(b, [0, -0.98, 0], [-0.04, 0, -s * 0.04]);
     return { clavicle, a, b, c };
   };
   const leg = (s) => {
-    const a = bone(hips, [s * 0.31, -0.08, 0], [0, 0, s * 0.05]);
+    const a = bone(
+      hips,
+      [s * (0.31 + 0.02 * soft), -0.08, 0],
+      [0, 0, s * (0.05 + 0.02 * soft)]
+    );
     const b = bone(a, [0, -1.62, 0.03], [0.03, 0, -s * 0.02]);
     const c = bone(b, [0, -1.55, -0.02], [-0.03, 0, -s * 0.03]);
     return { a, b, c };
@@ -64,13 +75,31 @@ const turnOf = (bone) => {
 
 /* ---------- The body under the clothes ---------- */
 
-/** `b`: how broad (1) or slim (-1) the build is. */
-function anatomy(J, b) {
-  const wide = 1 + b * 0.05;
+/** `b`: how broad (1) or slim (-1) the build is; `f`: how womanly. */
+function anatomy(J, b, f = 0) {
+  const wide = (1 + b * 0.05) * (1 - 0.22 * f);
+  const thin = 1 - 0.16 * f;
   const torso = [
-    egg([0, 4.78, -0.04], [0.55 * wide, 0.74, 0.39], 0.1),
-    egg([0, 4.12, 0.0], [0.43 + b * 0.025, 0.6, 0.31], 0.25),
-    egg([0, 3.68, -0.03], [0.53 - b * 0.015, 0.36, 0.36], 0.2),
+    egg([0, 4.78, -0.04], [0.55 * wide, 0.74, 0.39 - 0.03 * f], 0.1),
+    egg(
+      [0, 4.12, 0.0],
+      [(0.43 + b * 0.025) * (1 - 0.32 * f), 0.6, 0.31 - 0.04 * f],
+      0.25
+    ),
+    egg(
+      [0, 3.68, -0.03],
+      [0.53 - b * 0.015 + 0.1 * f, 0.38, 0.36 + 0.04 * f],
+      0.2
+    ),
+    ...(f
+      ? pair((s) => [
+          egg([s * 0.18, 4.72, 0.22], [0.18, 0.17, 0.18], 0.14, [
+            0.2,
+            s * 0.2,
+            0,
+          ]),
+        ])
+      : []),
     ...pair((s) => [
       // Shoulder blades, back, chest, seat.
       egg([s * 0.36, 4.72, -0.14], [0.26, 0.56, 0.24], 0.16, [0, 0, s * 0.2]),
@@ -86,11 +115,33 @@ function anatomy(J, b) {
     const F = turnOf(f);
     return [
       egg(from(a, [s * 0.0, -0.1, 0]), [0.24, 0.34, 0.25], 0.16, A),
-      limb(from(a, [0, -0.1, 0]), from(a, [0, -1.12, 0]), 0.19, 0.145, 0.12),
-      egg(from(a, [0, -0.56, 0.07]), [0.145, 0.34, 0.14], 0.08, A),
-      egg(from(a, [0, -0.5, -0.08]), [0.15, 0.38, 0.13], 0.08, A),
-      limb(from(f, [0, 0, 0]), from(f, [0, -0.96, 0]), 0.145, 0.095, 0.08),
-      egg(from(f, [s * 0.03, -0.27, 0.02]), [0.17, 0.34, 0.16], 0.1, F),
+      limb(
+        from(a, [0, -0.1, 0]),
+        from(a, [0, -1.12, 0]),
+        0.19 * thin,
+        0.145 * thin,
+        0.12
+      ),
+      egg(
+        from(a, [0, -0.56, 0.07]),
+        [0.145 * thin, 0.34, 0.14 * thin],
+        0.08,
+        A
+      ),
+      egg(from(a, [0, -0.5, -0.08]), [0.15 * thin, 0.38, 0.13 * thin], 0.08, A),
+      limb(
+        from(f, [0, 0, 0]),
+        from(f, [0, -0.96, 0]),
+        0.145 * thin,
+        0.095 * thin,
+        0.08
+      ),
+      egg(
+        from(f, [s * 0.03, -0.27, 0.02]),
+        [0.17 * thin, 0.34, 0.16 * thin],
+        0.1,
+        F
+      ),
     ];
   };
   const leg = (s) => {
@@ -168,8 +219,10 @@ const foldsNear = (all) => (cx, cy, cz, r) => {
 const HEM = 3.86;
 
 /** Each piece of kit as `{ role, shape, from, to, cell, bones }`. */
-function kit(J, b) {
-  const { torso, arm, leg } = anatomy(J, b);
+function kit(J, b, f = 0) {
+  const { torso, arm, leg } = anatomy(J, b, f);
+  // Her jacket is cut in at the waist (0.63.0).
+  const her = f;
   const folds = foldsNear(creases(J));
   const trunk = blob(torso);
   const top = blob([...torso, ...arm(1), ...arm(-1)]);
@@ -196,11 +249,13 @@ function kit(J, b) {
     return (x, y, z) => {
       const body = 1 - step(0.62, 0.95, abs(x));
       const puff =
-        0.055 +
-        0.02 * body +
-        0.06 * bump(y, 4.12, 0.2) * body +
+        0.055 * (1 - 0.3 * her) +
+        0.02 * body * (1 - 0.5 * her) +
+        0.06 * bump(y, 4.12, 0.2) * body * (1 - 0.9 * her) +
         0.045 * bump(pastWrist(x, y, z), -0.2, 0.16) * (1 - body);
-      return t(x, y, z) - puff;
+      // Hers is taken in at the waist (0.63.0).
+      const cinch = 0.085 * her * bump(y, 4.2, 0.32) * body;
+      return t(x, y, z) - puff + cinch;
     };
   };
   const jacket = (cx, cy, cz, r) => {
@@ -392,11 +447,13 @@ function kit(J, b) {
       0.012 * (abs(sin(y * 13 + sin(x * 5) * 0.7)) - 0.5) +
       0.02 * bump(abs(x) - 0.2, 0, 0.02);
   };
-  add("pack", sewn, {
-    from: [-0.6, 3.85, -1],
-    to: [0.6, 5.5, -0.2],
-    cell: 0.036,
-  });
+  // Not on her: her hair falls down her back where it would be.
+  if (!her)
+    add("pack", sewn, {
+      from: [-0.6, 3.85, -1],
+      to: [0.6, 5.5, -0.2],
+      cell: 0.036,
+    });
 
   // One armoured shoulder, two plates deep, strapped to the jacket. Knees
   // and the other forearm match it.
@@ -475,7 +532,8 @@ function kit(J, b) {
         z + 0.6,
         abs(y - 4.75) - 0.3
       );
-      return min(yoke, back);
+      // No pack on her, so no chute's spine to light.
+      return her ? yoke : min(yoke, back);
     };
   };
   add("neon", piping, {
@@ -615,10 +673,10 @@ const HEAD = [0, 0.4, 0.06];
  * A face under an open helmet with a lit visor, or bare-headed with hair.
  * `j`: how square the jaw is, 1 to -1.
  */
-function headParts(J, { b, hair }) {
+function headParts(J, { b, hair, soft = 0 }) {
   const O = from(J.head, HEAD);
   const at = (p) => [O[0] + p[0], O[1] + p[1], O[2] + p[2]];
-  const jaw = 0.02 * b;
+  const jaw = 0.02 * b - 0.03 * soft;
   // An oval that narrows to a small chin, with some cheek on it: a person
   // you'd share a cockpit with, not a statue's jaw.
   const face = [
@@ -831,6 +889,84 @@ function headParts(J, { b, hair }) {
     };
   };
   parts.push({ role: "visor", cell: 0.02, shape: lens, ...box });
+  if (soft) {
+    // Her hair, out of the back of the helmet in a tail.
+    // Her hair, out of the back of the helmet and over one shoulder in a
+    // braid, so you see it from the front too.
+    const path = new THREE.CatmullRomCurve3(
+      [
+        [0, -0.2, -0.4],
+        [0.2, -0.38, -0.32],
+        [0.36, -0.6, -0.08],
+        [0.4, -0.84, 0.24],
+        [0.35, -1.14, 0.52],
+        [0.31, -1.46, 0.6],
+        [0.3, -1.7, 0.58],
+      ].map((p) => new THREE.Vector3(...at(p)))
+    );
+    const n = 22;
+    const braid = [egg(at([0, -0.18, -0.38]), [0.16, 0.12, 0.11], 0.05)];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const c = path.getPoint(t);
+      const along = path.getTangent(t);
+      const side = new THREE.Vector3(0, 0, 1).cross(along).normalize();
+      const r = 0.085 * (1 - 0.55 * t ** 1.6);
+      const o = side.multiplyScalar(((i % 2) * 2 - 1) * r * 0.45);
+      braid.push(ball(c.add(o).toArray(), r, 0.035));
+    }
+    braid.push(
+      ...pair((s) => [
+        limb(
+          at([s * 0.27, 0.06, 0.2]),
+          at([s * 0.29, -0.16, 0.24]),
+          0.045,
+          0.035,
+          0.03
+        ),
+        limb(
+          at([s * 0.29, -0.16, 0.24]),
+          at([s * 0.255, -0.34, 0.25]),
+          0.035,
+          0.008,
+          0.02
+        ),
+      ])
+    );
+    // And the rest of it loose under the helmet's rim, down past her
+    // shoulders all round the back (0.63.0): long hair at a glance, with
+    // the helmet on.
+    for (let i = 0; i <= 26; i++) {
+      const a = -2.1 + (4.2 * i) / 26;
+      const [sa, ca] = [Math.sin(a), Math.cos(a)];
+      const back = Math.max(0, ca);
+      const top = at([0.3 * sa, -0.06, -0.3 * ca - 0.02]);
+      const mid = at([0.38 * sa, -0.5, -0.38 * ca - 0.08]);
+      const end = at([
+        0.4 * sa,
+        -0.9 - 0.95 * back,
+        -0.33 * ca - 0.14 * back + 0.1 * (1 - back),
+      ]);
+      braid.push(
+        limb(top, mid, 0.1, 0.1, 0.12),
+        limb(mid, end, 0.1, 0.06, 0.12)
+      );
+    }
+    const tail = blob(braid);
+    const combed = (cx, cy, cz, r) => {
+      const t = tail(cx, cy, cz, r);
+      // Combed straight down: fine lines round the head, not a rope's twist.
+      return (x, y, z) =>
+        t(x, y, z) - 0.006 * sin(atan2(x - O[0], z - O[2]) * 46);
+    };
+    parts.push({
+      role: "tail",
+      cell: 0.02,
+      shape: combed,
+      from: at([-0.55, -1.85, -0.7]),
+      to: at([0.6, 0.14, 0.75]),
+    });
+  }
   return parts;
 }
 
@@ -847,6 +983,17 @@ function weigh(J, bones, role, side) {
     return -(m[1] * x + m[5] * y + m[9] * z + m[13]);
   };
   const one = (bone) => [[id.get(bone), 1]];
+  if (role === "tail") {
+    // On the head, then lying on the chest.
+    const neck = from(J.head, HEAD)[1] - 0.5;
+    return (x, y) => {
+      const w = step(neck - 0.25, neck + 0.1, y);
+      return [
+        [id.get(J.head), w],
+        [id.get(J.chest), 1 - w],
+      ];
+    };
+  }
   if (["skin", "lips", "helmet", "rubber", "visor"].includes(role))
     return (x, y) => {
       const w = step(5.62, 5.98, y);
@@ -927,11 +1074,11 @@ const bodies = new Map();
 function carved(options) {
   const key = JSON.stringify(options);
   if (bodies.has(key)) return bodies.get(key);
-  const J = skeleton();
+  const J = skeleton(options.soft);
   J.hips.updateMatrixWorld(true);
   const bones = [];
   J.hips.traverse((k) => bones.push(k));
-  const parts = [...kit(J, options.b)];
+  const parts = [...kit(J, options.b, options.soft)];
   if (options.head) parts.push(...headParts(J, options));
   const made = parts.map(({ role, shape, cell, near, ...box }) => {
     if (near) {
@@ -966,25 +1113,26 @@ function carved(options) {
 
 /**
  * Someone in a pilot's kit. `mat(role)` gives each part its material.
- * `build`: broad (1) to slim (-1). `head`: their own face, or none, for a
+ * `build`: broad (1) to slim (-1); `soft`: 1 for a woman (0.63.0). `head`: their own face, or none, for a
  * mask to be put on `head`. `detail`: how coarse, 1 for up close.
  */
 export function buildHuman({
   mat,
   build = 0,
+  soft = 0,
   head = true,
   hair = null,
   detail = 1,
 }) {
   const g = new THREE.Group();
-  const J = skeleton();
+  const J = skeleton(soft);
   g.add(J.hips);
   g.updateMatrixWorld(true);
   const bones = [];
   J.hips.traverse((k) => bones.push(k));
   const rig = new THREE.Skeleton(bones);
   const materials = new Map();
-  for (const { role, geo } of carved({ b: build, head, hair, detail })) {
+  for (const { role, geo } of carved({ b: build, soft, head, hair, detail })) {
     if (!materials.has(role)) materials.set(role, mat(role));
     const mesh = new THREE.SkinnedMesh(geo, materials.get(role));
     mesh.frustumCulled = false;

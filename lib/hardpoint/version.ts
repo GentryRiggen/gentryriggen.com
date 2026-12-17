@@ -1,4 +1,4 @@
-export const HARDPOINT_VERSION = "0.62.1";
+export const HARDPOINT_VERSION = "0.63.0";
 
 /**
  * The icons' version, in their file names: raise it here, in
@@ -15,4 +15,4 @@ export const HARDPOINT_TAB_ICON = `/hardpoint-icons/icon-v${HARDPOINT_ICON_VERSI
  * fresh start once (`shouldOfferFreshStart` in ./unlocks.ts), and the
  * changelog entry says the start of the game changed.
  */
-export const EARLY_GAME_REV = 7;
+export const EARLY_GAME_REV = 8;

@@ -5,6 +5,7 @@ import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { PrestigeId } from "@/lib/hardpoint/seasons/prestige";
 import type { ColourId } from "@/lib/hardpoint/tree/catalog";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
+import { isHerPilot } from "../pilot";
 
 /**
  * Every rendered picture's address (0.28.0). They are made by
@@ -141,6 +142,9 @@ export function faceArt(id: CommanderId, expression: Expression): string {
 const suffix = (stage: WalkerStageId) =>
   stage === "armoured" ? "" : `-${stage}`;
 
+/** "her-" when you fly as her (0.63.0): her own pictures of you. */
+const herOf = () => (isHerPilot() ? "her-" : "");
+
 /** The title's Walker and pilot, tall for a phone or wide. */
 export function titleArt(
   faction: FactionId,
@@ -148,13 +152,23 @@ export function titleArt(
   stage: WalkerStageId = "armoured"
 ): string {
   return shown(
-    `${ROOT}/title-${isWide ? "wide-" : ""}${faction}${suffix(stage)}.webp`
+    `${ROOT}/title-${isWide ? "wide-" : ""}${herOf()}${faction}${suffix(stage)}.webp`
   );
 }
 
 /** The field where you find your Walker, its eye dark or lit. */
 export function fieldArt(isWide: boolean, isLit: boolean): string {
-  return `${ROOT}/field${isWide ? "-wide" : ""}-${isLit ? "on" : "off"}.webp`;
+  return `${ROOT}/field-${herOf()}${isWide ? "wide-" : ""}${isLit ? "on" : "off"}.webp`;
+}
+
+/** Juno or Cass (0.63.0), in a mood. */
+export function costarArt(id: string, mood: string): string {
+  return `${ROOT}/costar-${id}-${mood}.webp`;
+}
+
+/** You as her or him, to pick from (0.63.0). */
+export function pickArt(body: "her" | "him"): string {
+  return `${ROOT}/pick-${body}.webp`;
 }
 
 /** One Walker on black, dark or lit. Only yours has stages. */
@@ -173,6 +187,9 @@ export function stageArt(
  */
 const PILOT_VERSION = 2;
 const pilotOf = (who: WalkerWho) => {
+  // Another player's pilot is always him: their pick stays on their device.
+  if (who.startsWith("you-") && isHerPilot())
+    return `${who.replace("you-", "her-")}-${PILOT_VERSION}`;
   const file = fileOf(who);
   return file.startsWith("you-") ? `${file}-${PILOT_VERSION}` : file;
 };

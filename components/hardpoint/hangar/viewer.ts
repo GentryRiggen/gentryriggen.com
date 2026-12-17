@@ -11,6 +11,7 @@ import {
   type PaintStyle,
 } from "./models/paint.js";
 import { buildFigure } from "./models/people.js";
+import { figureOfYou } from "../pilot";
 import { bakeJoints, EASY, rigWalker, strike } from "./models/rig.js";
 import { buildYours } from "./models/rivals.js";
 
@@ -193,7 +194,7 @@ export function openHangar({
   const subjects: Record<HangarSubject, Turntable> = {
     walker: buildWalker(firstTrophy),
     you: turntable(
-      buildFigure("you", null, { neon, rim: neon }, 1.15),
+      buildFigure(figureOfYou(), null, { neon, rim: neon }, 1.15),
       "figure",
       [3.4, 0, 6.6],
       0.44,

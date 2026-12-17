@@ -1,5 +1,5 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
-import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
+import type { SpeakerId } from "@/lib/hardpoint/voice/cast";
 import { clipFor, type VoiceClip } from "@/lib/hardpoint/voice/clips";
 import { stretchClip } from "./stretch";
 
@@ -44,9 +44,9 @@ export interface Speaker {
    * Says a line, if it was recorded, after `delay` seconds; null if it
    * wasn't. Whatever was being said stops either way.
    */
-  speak: (id: CommanderId, text: string, delay?: number) => Spoken | null;
+  speak: (id: SpeakerId, text: string, delay?: number) => Spoken | null;
   /** Fetches these lines ahead, one after another, and forgets others'. */
-  load: (id: CommanderId, texts: readonly string[]) => void;
+  load: (id: SpeakerId, texts: readonly string[]) => void;
   /** `fade`: the time constant it fades with, in seconds. */
   hush: (fade?: number) => void;
   /** Says everything this fast from here on, what is being said included. */
@@ -57,7 +57,7 @@ export interface Speaker {
 /** `engineNow`: the game's audio as it is now, null while it can't play. */
 export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
   const files = new Map<string, Promise<ArrayBuffer>>();
-  let whose: CommanderId | null = null;
+  let whose: SpeakerId | null = null;
   let talking: Talking | null = null;
   /** Only the newest line may start: an older one is still loading. */
   let turn = 0;
@@ -76,7 +76,7 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
     return bytes;
   };
 
-  const meet = (id: CommanderId) => {
+  const meet = (id: SpeakerId) => {
     if (whose !== id) files.clear();
     whose = id;
   };
@@ -210,7 +210,7 @@ export function setSpeaker(next: Speaker | null): void {
 
 /** Says a line out loud if it can, after `delay` seconds; null if not. */
 export function speakLine(
-  id: CommanderId,
+  id: SpeakerId,
   text: string,
   delay?: number
 ): Spoken | null {
@@ -218,7 +218,7 @@ export function speakLine(
 }
 
 /** Gets these lines ready, so they start on time. */
-export function loadLines(id: CommanderId, texts: readonly string[]): void {
+export function loadLines(id: SpeakerId, texts: readonly string[]): void {
   speaker?.load(id, texts);
 }
 

@@ -17,13 +17,14 @@ import { DRILL_COUNT, drillCommander, drillTaunt } from "../drills/drills";
 import { DRILL_LINES } from "../drills/leaderLines";
 import { stagesOf } from "../drills/progress";
 import { upgradeLines } from "../tree/leaderLines";
-import { CAST, type CastVoice } from "./cast";
+import { COSTAR_IDS, costarLines } from "../costar/costars";
+import { CAST, type CastVoice, type SpeakerId } from "./cast";
 import { clipFile, lineKey } from "./clips";
 import { DIRECTION, MOOD, type Mood } from "./direction";
 import { SPOKEN_TRIGGERS } from "./spoken";
 
 export interface ScriptLine extends CastVoice {
-  id: CommanderId;
+  id: SpeakerId;
   text: string;
   key: string;
   /** Under public/. */
@@ -88,9 +89,17 @@ function partOf(id: CommanderId): [Mood, readonly string[]][] {
 }
 
 export function spokenLines(): ScriptLine[] {
-  return OPPONENTS.flatMap(({ id }) => {
+  const speakers: SpeakerId[] = [
+    ...OPPONENTS.map(({ id }) => id),
+    ...COSTAR_IDS,
+  ];
+  return speakers.flatMap((id) => {
     const moods = new Map<string, Mood>();
-    for (const [mood, texts] of partOf(id)) {
+    const parts: [Mood, readonly string[]][] =
+      id === "juno" || id === "cass"
+        ? [["close", costarLines(id)]]
+        : partOf(id);
+    for (const [mood, texts] of parts) {
       for (const text of texts) if (!moods.has(text)) moods.set(text, mood);
     }
     return [...moods].map(([text, mood]) => {

@@ -43,6 +43,9 @@ export const BLEED = {
   "#20e6ff": "#0a6cff",
   "#ffffff": "#ff2a2a",
   "#ffc93d": "#ff7a00",
+  // Juno and Cass (0.63.0).
+  "#ff5a6e": "#d0105a",
+  "#5ab4ff": "#3a2cff",
 };
 export const bleedOf = (neon) => BLEED[neon] ?? neon;
 
@@ -302,7 +305,15 @@ const ROLES = {
   boot: { coat: 0.9, tone: 0.8, is: "#332a3c", isSoft: true },
   sole: { coat: 0.2, tone: 0.7, is: "#17131f", isSoft: true },
   helmet: { coat: 1, tone: 1.5, isSoft: true },
+  tail: { coat: 0.1, tone: 1.2, is: "#7a4a2a", isSoft: true },
   rubber: { coat: 0, tone: 0.8, is: "#1d1928", isSoft: true },
+  // Faces (0.63.0): coloured point by point, so only how they take paint.
+  eye: { coat: 0, tone: 1, is: "#ffffff", isSoft: true, isWet: true },
+  lash: { coat: 0, tone: 1, is: "#ffffff", isSoft: true },
+  brow: { coat: 0, tone: 1, is: "#ffffff", isSoft: true },
+  hair: { coat: 0, tone: 1, is: "#ffffff", isSoft: true },
+  teeth: { coat: 0, tone: 1, is: "#ffffff", isSoft: true },
+  dark: { coat: 0, tone: 1, is: "#ffffff", isSoft: true },
   visor: { coat: 0, tone: 0.2, isSecond: true, isSoft: true, isLens: true },
 };
 
@@ -358,19 +369,22 @@ function matte(role, o) {
   const R = ROLES[role] ?? ROLES.armour;
   const [first, second] = o.body;
   const body = new THREE.Color(
-    R.is
-      ? R.is
-      : R.isPale
-        ? "#b9b4d6"
-        : R.isSteel
-          ? "#4c4a68"
-          : R.isSecond
-            ? second
-            : first
+    o.isTinted
+      ? "#ffffff"
+      : R.is
+        ? R.is
+        : R.isPale
+          ? "#b9b4d6"
+          : R.isSteel
+            ? "#4c4a68"
+            : R.isSecond
+              ? second
+              : first
   ).multiplyScalar(R.tone);
   const m = new THREE.MeshLambertMaterial({
     color: 0xffffff,
     side: THREE.DoubleSide,
+    vertexColors: !!o.isTinted,
   });
   m.name = role;
   const uniforms = {
@@ -410,6 +424,8 @@ function matte(role, o) {
         transformed += loose * vec3(sin(uWind.x * 1.3 + aP.y * .5) * .3, 0., sin(uWind.x * 2.1 + aP.x * .9 + aP.y * .7) * .55 - .2);`
       );
     s.fragmentShader = s.fragmentShader
+      // Its own colour goes in with the paint, not with the light.
+      .replace("#include <color_fragment>", "")
       .replace(
         "#include <common>",
         `#include <common>
@@ -449,6 +465,9 @@ function matte(role, o) {
         lum += (mid * .6 + fine * .4 - .5) * .22 * smoothstep(.02, .3, lum);
 
         vec3 body = uBody;
+        #ifdef USE_COLOR
+        body *= vColor.rgb;
+        #endif
         if (uHasRust > .5) {
           vec3 r0 = q * 1.4;
           vec3 run = texture2D(uRust, r0.zy).rgb * w3.x + texture2D(uRust, r0.xz).rgb * w3.y + texture2D(uRust, r0.xy).rgb * w3.z;
@@ -588,6 +607,7 @@ export function paintModel(
       m = matte(old.name || (old.metalness > 0.9 ? "chrome" : "armour"), {
         ...o,
         map: old.map,
+        isTinted: old.vertexColors,
       });
     }
     made.set(old, m);
@@ -1009,7 +1029,18 @@ const DESIGN = {
 /** Finishes a still from the photo studio: paints it, lights it, draws it. */
 export function paintOver(
   st,
-  { kind, faction, neon, style = "splat", body, seed = 1, models, power = 1 }
+  {
+    kind,
+    faction,
+    neon,
+    style = "splat",
+    body,
+    seed = 1,
+    models,
+    power = 1,
+    focus = null,
+    lamp = null,
+  }
 ) {
   const { s, c, r } = st;
   const isClose = kind === "card" || kind === "face";
@@ -1040,10 +1071,19 @@ export function paintOver(
       if (Number.isFinite(b.min.length() + b.max.length())) box.union(b);
     });
   });
-  const mid = box.getCenter(new THREE.Vector3());
-  const size = box.getSize(new THREE.Vector3()).length();
+  // `focus`: only this much of it is in the picture, so light just that.
+  const mid = focus
+    ? new THREE.Vector3(...focus.at)
+    : box.getCenter(new THREE.Vector3());
+  const size = focus?.size ?? box.getSize(new THREE.Vector3()).length();
   const view = c.position.clone().sub(mid).normalize();
-  addLamp(s, mid, size, view, isClose ? {} : { up: 0.7, front: 0.95 });
+  addLamp(
+    s,
+    mid,
+    size,
+    view,
+    lamp ?? (isClose ? {} : { up: 0.7, front: 0.95 })
+  );
   if (isClose) {
     const dir = c.getWorldDirection(new THREE.Vector3());
     const far = c.position.distanceTo(mid) + size * 0.8;

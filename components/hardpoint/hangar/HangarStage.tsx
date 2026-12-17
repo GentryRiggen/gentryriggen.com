@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
+import type { PilotBody } from "@/lib/hardpoint/costar/costars";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { titleArt } from "../art/art";
 import type { HangarInsets, HangarSubject, HangarViewer } from "./viewer";
@@ -13,6 +14,8 @@ interface HangarStageProps {
   stage: WalkerStageId;
   /** The commander whose part your Walker wears. */
   trophy: CommanderId | null;
+  /** Who you fly as: the figure is built again when it changes. */
+  pilot: PilotBody;
   subject: HangarSubject;
   /** The part of the screen the header and panel cover. */
   insets: HangarInsets;
@@ -31,6 +34,7 @@ export default function HangarStage({
   faction,
   stage,
   trophy,
+  pilot,
   subject,
   insets,
   label,
@@ -84,7 +88,8 @@ export default function HangarStage({
       isGone = true;
       drop();
     };
-  }, [faction, stage, isStill]);
+    // `pilot` is read by the viewer through ../pilot.ts: a new figure.
+  }, [faction, stage, isStill, pilot]);
 
   return (
     <div

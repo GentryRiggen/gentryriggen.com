@@ -74,22 +74,28 @@ export function useOwnArt(walker: OwnWalker | null, isIdle: boolean): void {
   const faction = walker?.faction;
   const stage = walker?.stage;
   const trophy = walker?.trophy;
+  const isHer = walker?.isHer ?? false;
 
   useEffect(() => {
     if (!faction || !stage || !trophy) {
       setOwnArt(null, []);
       return;
     }
-    const key = `${ART_VERSION}.${LOOK_VERSION}-${faction}-${stage}-${trophy}`;
+    const key = `${ART_VERSION}.${LOOK_VERSION}-${faction}-${stage}-${trophy}${isHer ? "-her" : ""}`;
     if (!setOwnArt(key, null) || !isIdle) return;
     let isWanted = true;
     queue = queue.then(async () => {
       if (!isWanted) return;
-      const pictures = await picturesOf(key, { faction, stage, trophy });
+      const pictures = await picturesOf(key, {
+        faction,
+        stage,
+        trophy,
+        isHer,
+      });
       if (isWanted && pictures) setOwnArt(key, pictures);
     });
     return () => {
       isWanted = false;
     };
-  }, [faction, stage, trophy, isIdle]);
+  }, [faction, stage, trophy, isHer, isIdle]);
 }

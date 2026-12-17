@@ -218,6 +218,16 @@ import PauseMenu from "./menu/PauseMenu";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import FactionPick from "./faction/FactionPick";
 import FieldStory from "./walker/FieldStory";
+import CostarVisit from "./costar/CostarVisit";
+import PilotPick from "./costar/PilotPick";
+import { setPilotBody } from "./pilot";
+import { costarFor, type PilotBody } from "@/lib/hardpoint/costar/costars";
+import {
+  type CostarState,
+  afterBattle,
+  dueVisit,
+  seenVisit,
+} from "@/lib/hardpoint/costar/visits";
 import Rebuilt from "./walker/Rebuilt";
 import TrophyCard from "./walker/TrophyCard";
 import { useOwnArt } from "./hangar/useOwnArt";
@@ -377,6 +387,16 @@ interface StartOptions {
   isReplacing?: boolean;
 }
 
+/** A battle that counts moves Juno's or Cass's visits on (0.63.0). */
+const withVisit = (save: SaveData, isWin: boolean): SaveData => ({
+  ...save,
+  costar: afterBattle(save.costar, isWin),
+});
+
+/** Who has come to see you, and what they'll say; null if nobody. */
+const costarDue = (save: SaveData) =>
+  save.pilot ? dueVisit(save.costar, costarFor(save.pilot)) : null;
+
 export default function Hardpoint() {
   const {
     save,
@@ -423,6 +443,8 @@ export default function Hardpoint() {
   const [isFieldOn, setIsFieldOn] = useState(false);
   /** Choosing your first faction, right after the field (0.44.0). */
   const [isPickOn, setIsPickOn] = useState(false);
+  /** Who climbs in (0.63.0): asked on Play until you pick. */
+  const [isPilotPickOn, setIsPilotPickOn] = useState(false);
   /** The stage your Walker just reached: its scene is still to show. */
   const [rebuilt, setRebuilt] = useState<WalkerStageId | null>(null);
   /** The trophy a battle just won you (0.43.0): its card is still to show. */
@@ -474,12 +496,15 @@ export default function Hardpoint() {
     (screen !== "path" || isPathSettled);
   // The pictures of your Walker, wearing what it wears (0.43.0). They are
   // drawn off the battle and off the Hangar, which has its own 3D open.
+  // You, as her or him, in every picture and scene drawn from here on.
+  setPilotBody(save.pilot);
   useOwnArt(
     isLoaded && save.trophy && save.career.first
       ? {
           faction: activeFaction(save),
           stage: walkerStage(save),
           trophy: save.trophy,
+          isHer: save.pilot === "her",
         }
       : null,
     !isLocked &&
@@ -521,6 +546,7 @@ export default function Hardpoint() {
     setIsPauseOpen(false);
     setIsFieldOn(false);
     setIsPickOn(false);
+    setIsPilotPickOn(false);
     setIsConfirmingForfeit(false);
     setIsConfirmingSkip(false);
     setIsConfirmingStartOver(false);
@@ -588,6 +614,7 @@ export default function Hardpoint() {
     !isTrophyShown &&
     !isFieldOn &&
     !isPickOn &&
+    !isPilotPickOn &&
     !isSettingsOpen &&
     !isAccountOpen &&
     !isConflictAsked &&
@@ -631,7 +658,31 @@ export default function Hardpoint() {
    * Sergeant, on the title with nothing else to say.
    */
   const milestone = milestoneOf(save);
+  /**
+   * Juno or Cass (0.63.0): last of everything, on the settled path or the
+   * clear title, never over a battle or another scene.
+   */
+  /** A save from before 0.63.0 is asked once, on the title. */
+  const isPilotAsked =
+    isTitleClear &&
+    isWritable &&
+    !match &&
+    !isFreshStartShown &&
+    !unlockShown &&
+    !notice &&
+    save.pilot === null &&
+    save.career.first !== null;
+  const costarVisit = costarDue(save);
+  const isCostarShown =
+    !isPilotAsked &&
+    costarVisit !== null &&
+    isWritable &&
+    !unlockShown &&
+    ((isPathClear && !isSceneDue) ||
+      (isTitleClear && !match && !isFreshStartShown && !notice));
   const isInviteShown =
+    !isPilotAsked &&
+    !isCostarShown &&
     isTitleClear &&
     isWritable &&
     !match &&
@@ -1030,6 +1081,11 @@ export default function Hardpoint() {
       setScreen("battle");
       return;
     }
+    // A new player picks who climbs in before finding the Walker.
+    if (!before.pilot && !before.career.first) {
+      setIsPilotPickOn(true);
+      return;
+    }
     if (!before.career.first) {
       setIsFieldOn(true);
       return;
@@ -1053,6 +1109,36 @@ export default function Hardpoint() {
     if (currentHardpointSave().career.first) continueTraining();
     else setIsPickOn(true);
   }, [continueTraining]);
+
+  /** Who climbs in is picked (0.63.0): on with what Play was doing. */
+  const handlePickPilot = useCallback(
+    (pilot: PilotBody) => {
+      setIsPilotPickOn(false);
+      commit({ ...currentHardpointSave(), pilot });
+      handlePlay();
+    },
+    [commit, handlePlay]
+  );
+
+  /** Fly as her or him, from the Hangar. */
+  const handleChangePilot = useCallback(
+    (pilot: PilotBody) => {
+      const current = currentHardpointSave();
+      if (current.pilot === pilot) return;
+      commit({ ...current, pilot });
+    },
+    [commit]
+  );
+
+  /** Juno or Cass has been and gone: the next visit waits its turn. */
+  const handleCostarSeen = useCallback(
+    (kind: Parameters<typeof seenVisit>[1]) => {
+      const current = currentHardpointSave();
+      const costar: CostarState = seenVisit(current.costar, kind);
+      commit({ ...current, costar });
+    },
+    [commit]
+  );
 
   /** Your first decision is made: straight into the first lesson. */
   const handleFirstFaction = useCallback(
@@ -1222,7 +1308,7 @@ export default function Hardpoint() {
       if (!current.match) return;
       setLastOpponent(current.match.commander);
       const finished = finishMatch(current, isWin, { isGivenUp });
-      commit(finished.save);
+      commit(withVisit(finished.save, isWin));
       setIsEntranceOn(false);
       const won = trophyWon(current.vs, finished.save.vs);
       if (won) setTrophyCard(won);
@@ -1247,7 +1333,7 @@ export default function Hardpoint() {
         hardpointNow()
       );
       if (!done) return false;
-      commit(done.save);
+      commit(withVisit(done.save, isWin));
       endDuel(done);
       setIsEntranceOn(false);
       return true;
@@ -1327,7 +1413,9 @@ export default function Hardpoint() {
   /** Out of a ranked win without the path: on to the next, or the title. */
   const handleNextFight = useCallback(() => {
     endMatch(true);
-    handlePlay();
+    // Someone came to see you (0.63.0): the title, where they wait.
+    if (costarDue(currentHardpointSave())) setScreen("title");
+    else handlePlay();
   }, [endMatch, handlePlay]);
 
   const handleWinToMenu = useCallback(() => {
@@ -1585,6 +1673,15 @@ export default function Hardpoint() {
         setCareer: (patch: Partial<Career>) => {
           const current = currentHardpointSave();
           commit({ ...current, career: { ...current.career, ...patch } });
+        },
+        /** Who you fly as (0.63.0), or not picked yet (null). */
+        setPilot: (pilot: PilotBody | null) => {
+          commit({ ...currentHardpointSave(), pilot });
+        },
+        /** Juno's or Cass's visits: `wins` set high brings one now. */
+        setCostar: (patch: Partial<CostarState>) => {
+          const current = currentHardpointSave();
+          commit({ ...current, costar: { ...current.costar, ...patch } });
         },
         /** First launch: picks `faction` (no Play needed). */
         pickFaction: (faction: FactionId) => handlePickFaction(faction),
@@ -2048,6 +2145,7 @@ export default function Hardpoint() {
             faction={activeFaction(save)}
             onRename={handleRename}
             onWear={handleWearTrophy}
+            onPilot={handleChangePilot}
             onBack={() => setScreen("title")}
           />
         );
@@ -2232,6 +2330,18 @@ export default function Hardpoint() {
           onDone={() => setTrophyCard(null)}
         />
       )}
+      {isPilotPickOn && !isLocked && (
+        <PilotPick
+          onPick={handlePickPilot}
+          onBack={() => setIsPilotPickOn(false)}
+        />
+      )}
+      {isPilotAsked && (
+        <PilotPick
+          onPick={handleChangePilot}
+          onBack={() => handleChangePilot("him")}
+        />
+      )}
       {isFieldOn && !isLocked && <FieldStory onDone={handleFieldDone} />}
       {isPickOn && !isLocked && (
         <FactionPick
@@ -2250,6 +2360,14 @@ export default function Hardpoint() {
           key={unlockShown}
           unlock={unlockShown}
           onDone={() => handleUnlockSeen(unlockShown)}
+        />
+      )}
+      {isCostarShown && costarVisit && save.pilot && (
+        <CostarVisit
+          key={`${costarVisit.kind}-${save.costar[costarVisit.kind]}`}
+          costar={costarFor(save.pilot)}
+          visit={costarVisit.visit}
+          onDone={() => handleCostarSeen(costarVisit.kind)}
         />
       )}
       {isInviteShown && (
