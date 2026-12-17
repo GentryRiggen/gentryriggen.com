@@ -321,12 +321,11 @@ function ordinaryWinOf(save: SaveData): {
   if (trophyWon(save.vs, after.vs) || rebuiltTo(save, after)) return null;
   const had = earnedUnlocks(save);
   if (earnedUnlocks(after).some((id) => !had.includes(id))) return null;
-  const ready = readyDeck(after, "ranked");
-  if (ready === null) return null;
+  if (!readyDeck(after)) return null;
   return {
     outcome,
     scrap: had.includes("scrap") ? scrap : null,
-    next: rankedFoe({ ...after, selectedDeck: ready }).id,
+    next: rankedFoe(after).id,
   };
 }
 

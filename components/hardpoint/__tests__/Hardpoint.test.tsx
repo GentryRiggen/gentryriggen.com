@@ -395,7 +395,7 @@ describe("Hardpoint ranked", () => {
         stars: 1,
         record: { won: 1, lost: 0 },
       });
-      expect(stored().trees.rattlers.scrap).toBe(3);
+      expect(stored().scrap).toBe(3);
       expect(stored().match).toMatchObject({ mode: "ranked", commander: next });
       expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
     });
