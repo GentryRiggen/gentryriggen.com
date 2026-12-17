@@ -5,7 +5,6 @@ import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMoti
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import {
-  COMBO_RULES,
   ORDERS,
   UNITS,
   backOf,
@@ -34,7 +33,7 @@ import {
   readAction,
 } from "@/lib/hardpoint/battle/chain";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
-import { FACTIONS, gunDamage } from "@/lib/hardpoint/battle/factions";
+import { gunDamage } from "@/lib/hardpoint/battle/factions";
 import { isOverdriveHull, OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
 import type {
   Action,
@@ -51,7 +50,6 @@ import {
   otherSide,
   publicView,
 } from "@/lib/hardpoint/battle/view";
-import { cloakedLine } from "@/lib/hardpoint/guide";
 import { type Trigger, victoryLine } from "@/lib/hardpoint/commander/chatter";
 import {
   type Commander,
@@ -64,7 +62,7 @@ import {
   type Rival,
   finalBlow,
 } from "@/lib/hardpoint/commander/rivals";
-import { attackNow, playCost } from "@/lib/hardpoint/battle/combo";
+import { attackNow } from "@/lib/hardpoint/battle/combo";
 import { commanderMove } from "@/lib/hardpoint/match";
 import { type PaintId, stageArt } from "../art/art";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
@@ -92,7 +90,6 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
-import { cardName, statLine } from "./cardName";
 import ChainBurst, { linkColor } from "./ChainBurst";
 import DragGhost, { type DragGhostHandle } from "./DragGhost";
 import EndOverlay from "./EndOverlay";
@@ -119,6 +116,7 @@ import {
   type SlideFrom,
 } from "./fx";
 import Hand from "./Hand";
+import { infoLine, isLongLine, playedLine } from "./infoLine";
 import { PaintProvider, SideFactionProvider, wornPaint } from "./PaintContext";
 import {
   SHOT_LOOK,
@@ -200,6 +198,8 @@ interface BattleProps {
   paint?: PaintId | null;
   /** How far your Walker is rebuilt: it stands at your side (0.31.0). */
   ownStage?: WalkerStageId;
+  /** What you call it (0.58.2: it is called that in battle too). */
+  ownName?: string;
   /** The commander whose part it wears (0.53.0: it falls in it). */
   ownTrophy?: CommanderId | null;
   /** Your faction's prestige marks (0.21.0), on your Walker. */
@@ -208,6 +208,8 @@ interface BattleProps {
   onAgain?: () => void;
   /** A lost battle goes back to its worst turn (0.49.0; never ranked). */
   onRetryTurn?: () => void;
+  /** The round that turn was in. */
+  retryRound?: number;
   /** "What hit you" is open on a loss (training, 0.49.0). */
   isExplained?: boolean;
   /** A training fight: the top bar says so (0.52.0). */
@@ -246,21 +248,10 @@ const BEAT_PACE = 0.65;
 const READY_HOLD_MS = 900;
 /** When a deployed card hits the board, into its slam. */
 const SLAM_MS = { light: 150, heavy: 195 } as const;
+/** Two taps this close on End turn are one. */
+const DOUBLE_TAP_MS = 600;
 /** How near a drop may miss a place and still land. */
 const DROP_GRACE_PX = 14;
-
-/** What to tap for each kind of order. */
-const ORDER_AIM_WORDS = {
-  enemyLane: "Tap a lane.",
-  enemyMech: "Tap one.",
-  ownMech: "Tap one.",
-  ownAnyMech: "Tap one.",
-  ownMechOrWalker: "Tap one.",
-  ownWalker: "Tap your Walker.",
-  enemySlot: "Tap an enemy slot.",
-  enemyAnySlot: "Tap an enemy slot.",
-  ownSide: "Tap one of your lit mechs to play it.",
-} as const;
 
 /** The sound an order makes as it is played (hits bring their own). */
 const ORDER_SOUND: Partial<Record<string, BattleSound>> = {
@@ -308,160 +299,12 @@ interface Incoming {
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
 const BACK: readonly SlotIndex[] = [3, 4, 5];
 
-/** The info line while an order just played is up: its whole rule. */
-function playedLine({ card, side }: PlayedCard): string {
-  if (!isOrder(card.unit)) return "";
-  const order = ORDERS[card.unit];
-  return `${side === "player" ? "You play" : "They play"} ${order.name}: ${order.rule}`;
-}
-
 /** A whole lane's target (Barrage, Scan, Hammerfall): one tall outline. */
 function isLaneTarget(target: TargetOption | undefined): boolean {
   const action = target?.action;
   return action?.type === "order"
     ? action.target.kind === "lane"
     : action?.type === "overdrive";
-}
-
-/** A ready Overdrive, read out: its rule, then (yours) what a tap does. */
-function overdriveLine(state: BattleState, side: Side): string {
-  const { faction } = state.sides[side];
-  if (!faction) return "";
-  const { name, rule, aim } = OVERDRIVES[faction];
-  if (side === "enemy") return `Their ${name}: ${rule}`;
-  const canUse = legalActions(state).some((a) => a.type === "overdrive");
-  const how =
-    // The lit lanes say where Hammerfall goes; its rule needs the room.
-    aim === "enemyLane"
-      ? ""
-      : canUse
-        ? " Tap again to use it."
-        : " Nothing for it to do right now.";
-  return `${name}: ${rule}${how}`;
-}
-
-function infoLine(
-  state: BattleState,
-  selection: Selection,
-  targets: ReadonlyMap<PlaceKey, TargetOption>,
-  isPuzzle = false
-): string {
-  const player = state.sides.player;
-  if (state.winner) return "";
-  if (state.active === "enemy") return "Enemy turn. Tap to speed it up.";
-  if (selection?.kind === "card") {
-    const card = player.hand.find((c) => c.uid === selection.uid);
-    if (!card) return "";
-    if (isOrder(card.unit)) {
-      const order = ORDERS[card.unit];
-      const how =
-        order.cost > player.power
-          ? `Needs ${order.cost} power.`
-          : targets.size === 0
-            ? "Nothing to aim it at right now."
-            : ORDER_AIM_WORDS[order.aim];
-      return `${order.name}, ${order.cost} power: ${order.rule} ${how}`;
-    }
-    const def = UNITS[card.unit];
-    const cost = playCost(player, card.unit);
-    const short =
-      cost > player.power
-        ? ` Needs ${cost} power.`
-        : targets.size === 0
-          ? " No empty slot for it right now."
-          : def.deploy === "back"
-            ? " Tap an empty back-row slot of yours."
-            : def.deploy === "front"
-              ? " Tap an empty front-row slot of yours."
-              : " Tap an empty slot of yours.";
-    return `${cardName(card)}, ${cost} power (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
-  }
-  const gun = gunDamage(player.faction);
-  if (selection?.kind === "gun") {
-    return `Walker gun: ${gun} damage to a revealed enemy mech, once a turn.`;
-  }
-  if (selection?.kind === "trait") {
-    const faction = state.sides[selection.side].faction;
-    if (!faction) return "";
-    const info = FACTIONS[faction];
-    const whose = selection.side === "player" ? "Your" : "Their";
-    return `${whose} trait, ${info.traitName}: ${info.traitRule}`;
-  }
-  if (selection?.kind === "overdrive") {
-    return overdriveLine(state, selection.side);
-  }
-  if (selection?.kind === "mech") {
-    const mech = player.board[selection.slot];
-    if (!mech) return "";
-    const name = cardName(mech);
-    const options = [...targets.values()];
-    const canHit = options.some((t) => t.action.type === "attack");
-    const canStep = options.some((t) => t.action.type === "move");
-    const stats = `${name} (${statLine(attackNow(state, "player", mech), mech.hull)})`;
-    if (canHit && canStep) {
-      return `${stats}: tap an enemy it can reach, or Move to step one slot.`;
-    }
-    if (canHit) return `${stats}: tap an enemy it can reach.`;
-    if (canStep) {
-      return `${stats}: tap Move to step one slot. Nothing to fire at from here.`;
-    }
-    return `${name}: nothing in reach.`;
-  }
-  if (selection?.kind === "inspect") {
-    const seen = publicView(state, "player").sides[selection.side].board[
-      selection.slot
-    ];
-    if (!seen) return "";
-    if (isHidden(seen)) {
-      return cloakedLine(seen.cost, state.sides[selection.side].faction);
-    }
-    const def = UNITS[seen.unit];
-    const status =
-      selection.side === "enemy"
-        ? ""
-        : seen.deployedThisTurn
-          ? " Just deployed: fires next turn."
-          : seen.hasAttacked
-            ? " Already fired this turn."
-            : "";
-    const legs =
-      selection.side === "player" && def.legs
-        ? seen.hasMoved
-          ? " Stepped this turn."
-          : " Legs: can step one slot a turn."
-        : "";
-    const jammed = seen.jammed ? " Jammed for a turn." : "";
-    const charged =
-      seen.boost > 0 ? ` Overcharged: +${seen.boost} on its next shot.` : "";
-    const held = seen.shielded ? " Shielded: the next hit does nothing." : "";
-    const marked = seen.marked
-      ? ` Marked: the next hit on it does ${COMBO_RULES.markDamage} more, until your next turn ends.`
-      : "";
-    const lit = seen.lit
-      ? ` Lit up: mechs hit it ${COMBO_RULES.litAtk} harder this turn.`
-      : "";
-    const rigged = seen.rigged
-      ? ` Rigged: what destroys it takes ${COMBO_RULES.rigDamage} (a gun or an order: their Walker does).`
-      : "";
-    const dark = seen.dark ? " Unseen until your next turn." : "";
-    return `${cardName(seen)} (${statLine(attackNow(publicView(state, "player"), selection.side, seen), seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}${dark}${marked}${lit}${rigged}`;
-  }
-  if (selection?.kind === "walker") {
-    if (selection.side === "enemy") {
-      return "Enemy Walker: a mech can fire at it when its own lane has no enemy mechs.";
-    }
-    return player.gunUsed
-      ? "Your Walker gun has fired this turn. It's ready again next turn."
-      : `Your Walker gun: ${gun} damage to a revealed enemy mech, once a turn. Nothing revealed to hit yet.`;
-  }
-  if (isPuzzle) {
-    const left = state.sides.enemy.walker;
-    return legalActions(state).some((a) => a.type !== "end")
-      ? "Bring their Walker down this turn. Tap anything to read it."
-      : `Out of moves. Their Walker has ${left} hull left.`;
-  }
-  // The same words every turn: the game doesn't point at moves.
-  return "Your turn. Tap anything to read it.";
 }
 
 /**
@@ -664,11 +507,13 @@ export default function Battle({
   look,
   paint,
   ownStage,
+  ownName = "Your Walker",
   ownTrophy = null,
   marks = 0,
   onAgain,
   isRematch = false,
   onRetryTurn,
+  retryRound,
   isExplained = false,
   isTraining = false,
   hasTells = false,
@@ -1551,6 +1396,7 @@ export default function Battle({
   const isEnemyTurn = battle.active === "enemy" && !battle.winner;
   const isFast = isEnemyTurn && fastRound === battle.round;
   const enemyTurnStart = useRef(true);
+  const turnEndedAt = useRef(-DOUBLE_TAP_MS);
   useEffect(() => {
     if (!isEnemyTurn) {
       enemyTurnStart.current = true;
@@ -1648,13 +1494,22 @@ export default function Battle({
       a.type === "attack" || a.type === "move" ? [a.from] : []
     )
   );
-  /** The cards in hand with a legal play right now. */
-  const playable = new Set(
+  const player = battle.sides.player;
+  /**
+   * The cards in hand with a legal play right now. The engine offers only
+   * one of two identical cards, so every copy of it counts (0.58.2).
+   */
+  const offered = new Set(
     actions.flatMap((a) =>
       a.type === "deploy" || a.type === "order" ? [a.card] : []
     )
   );
-  const player = battle.sides.player;
+  const playableUnits = new Set(
+    player.hand.filter((c) => offered.has(c.uid)).map((c) => c.unit)
+  );
+  const playable = new Set(
+    player.hand.filter((c) => playableUnits.has(c.unit)).map((c) => c.uid)
+  );
   const selectedCard =
     selection?.kind === "card"
       ? (player.hand.find((c) => c.uid === selection.uid) ?? null)
@@ -1672,16 +1527,9 @@ export default function Battle({
 
   const fxFor = (key: PlaceKey) => fx.filter((f) => f.place === key);
 
-  const handleCancel = () => {
-    if (isEnemyTurn) setFastRound(battle.round);
-    else setSelection(null);
-  };
+  const handleCancel = () => setSelection(null);
 
   const handlePlace = (side: Side, slot: SlotIndex) => {
-    if (isEnemyTurn) {
-      setFastRound(battle.round);
-      return;
-    }
     const target = targets.get(placeKey(side, slot));
     if (target) {
       const next = play(target.action);
@@ -1708,11 +1556,16 @@ export default function Battle({
       );
       return;
     }
-    setSelection({ kind: "inspect", side, slot });
+    setSelection(
+      selection?.kind === "inspect" &&
+        selection.side === side &&
+        selection.slot === slot
+        ? null
+        : { kind: "inspect", side, slot }
+    );
   };
 
   const handleEnemyWalker = () => {
-    if (isEnemyTurn) return setFastRound(battle.round);
     const target = targets.get(placeKey("enemy", "walker"));
     if (target) {
       play(target.action);
@@ -1725,7 +1578,6 @@ export default function Battle({
   };
 
   const handleOwnWalker = () => {
-    if (isEnemyTurn) return setFastRound(battle.round);
     const target = targets.get(placeKey("player", "walker"));
     if (target) {
       play(target.action);
@@ -1741,7 +1593,6 @@ export default function Battle({
   };
 
   const handleTrait = (side: Side) => {
-    if (isEnemyTurn) return setFastRound(battle.round);
     setSelection(
       selection?.kind === "trait" && selection.side === side
         ? null
@@ -1751,7 +1602,6 @@ export default function Battle({
 
   /** Tapped once it reads its rule; one with no target goes on the second. */
   const handleOverdrive = (side: Side) => {
-    if (isEnemyTurn) return setFastRound(battle.round);
     if (selection?.kind !== "overdrive" || selection.side !== side) {
       return setSelection({ kind: "overdrive", side });
     }
@@ -1842,7 +1692,6 @@ export default function Battle({
   };
 
   const handleCard = (uid: number) => {
-    if (isEnemyTurn) return setFastRound(battle.round);
     setSelection(
       selection?.kind === "card" && selection.uid === uid
         ? null
@@ -1915,7 +1764,18 @@ export default function Battle({
   const handleEndTurn = () => {
     if (!isPlayerTurn) return;
     setSelection(null);
+    turnEndedAt.current = performance.now();
     play({ type: "end" });
+  };
+
+  /**
+   * The turn button plays the rest of their turn at speed (0.58.2: only it
+   * does; a tap on a card reads the card). A double tap on End turn isn't
+   * one.
+   */
+  const handleSpeedUp = () => {
+    if (performance.now() - turnEndedAt.current < DOUBLE_TAP_MS) return;
+    setFastRound(battle.round);
   };
 
   /** Your paint and trim: set on your half of the board and your hand. */
@@ -2098,6 +1958,11 @@ export default function Battle({
         </span>
       )}
       Deck {enemy.deckCount} · Hand {enemy.handCount}
+      {isEnemyTurn && (
+        <span data-testid="hp-enemy-power" className="text-white">
+          {` · Power ${enemy.power}`}
+        </span>
+      )}
       {enemy.traps > 0 && (
         <span data-testid="hp-enemy-traps" className="text-white">
           {` · ${enemy.traps} ${enemy.traps === 1 ? "trap" : "traps"}`}
@@ -2267,7 +2132,7 @@ export default function Battle({
   /** Your Walker, with your power under it. */
   const ownWalker = (
     <WalkerBar
-      label={isSide ? "You" : "Your Walker"}
+      label={ownName}
       hull={shown.sides.player.walker}
       max={player.walkerMax}
       isEnemy={false}
@@ -2344,6 +2209,21 @@ export default function Battle({
     >
       Start over
     </button>
+  ) : isEnemyTurn ? (
+    <button
+      type="button"
+      data-testid="hp-speed-up"
+      disabled={isFast}
+      onClick={(event) => {
+        event.stopPropagation();
+        handleSpeedUp();
+      }}
+      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-black/60 leading-none disabled:border-[#262b33] disabled:text-[#98a2b0] ${
+        isRoomy ? "h-[5.5rem] w-44 text-[30px]" : "h-14 w-[6.5rem] text-[22px]"
+      }`}
+    >
+      Speed up
+    </button>
   ) : (
     <button
       type="button"
@@ -2377,7 +2257,11 @@ export default function Battle({
       <p
         data-testid="hp-info"
         aria-live="polite"
-        className="line-clamp-3 w-full text-base leading-6 text-pretty"
+        className={`w-full text-pretty ${
+          isLongLine(infoText)
+            ? "line-clamp-4 text-sm leading-5"
+            : "line-clamp-3 text-base leading-6"
+        }`}
       >
         {infoText}
       </p>
@@ -2386,8 +2270,17 @@ export default function Battle({
     <p
       data-testid="hp-info"
       aria-live="polite"
-      className={`relative z-20 line-clamp-2 shrink-0 text-pretty [text-shadow:0_0_8px_#000,0_0_3px_#000] ${
-        isRoomy ? "h-12 text-base leading-6" : "h-10 text-[13px] leading-5"
+      // Long words get smaller type and a third line in the same room.
+      className={`relative z-20 shrink-0 text-pretty [text-shadow:0_0_8px_#000,0_0_3px_#000] ${
+        isRoomy ? "h-12" : "h-10"
+      } ${
+        isLongLine(infoText)
+          ? isRoomy
+            ? "line-clamp-3 text-sm leading-4"
+            : "line-clamp-3 text-[11.5px] leading-[13.3px]"
+          : isRoomy
+            ? "line-clamp-2 text-base leading-6"
+            : "line-clamp-2 text-[13px] leading-5"
       }`}
     >
       {infoText}
@@ -2605,7 +2498,7 @@ export default function Battle({
           isMirrored={moment.side === "enemy"}
           owner={
             moment.side === "player"
-              ? "Your Walker"
+              ? ownName
               : commander
                 ? surnameOf(commander)
                 : enemyName
@@ -2664,6 +2557,7 @@ export default function Battle({
           winner={battle.winner}
           rounds={battle.round}
           enemyName={enemyName}
+          ownName={ownName}
           doneLabel={doneLabel}
           onDone={() => onDone(battle)}
           commander={commander}
@@ -2676,6 +2570,7 @@ export default function Battle({
           hits={biggestHits(hits)}
           isExplained={isExplained}
           onRetryTurn={onRetryTurn}
+          retryRound={retryRound}
           bestChain={bestChain}
           onAgain={onAgain}
           againLabel={isRematch ? "Rematch" : "Again"}

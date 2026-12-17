@@ -30,6 +30,10 @@ interface EndOverlayProps {
   winner: Side;
   rounds: number;
   enemyName: string;
+  /** What you call your Walker. */
+  ownName?: string;
+  /** The round "Try again" goes back to. */
+  retryRound?: number;
   doneLabel: string;
   onDone: () => void;
   /** Who beat you, to gloat over it (with `gloat`, what they say). */
@@ -86,6 +90,8 @@ export default function EndOverlay({
   winner,
   rounds,
   enemyName,
+  ownName = "Your Walker",
+  retryRound,
   doneLabel,
   onDone,
   commander = null,
@@ -161,7 +167,7 @@ export default function EndOverlay({
         <p className="text-sm leading-snug text-[#98a2b0] hp-big:text-lg">
           {isWin
             ? `${enemyName}'s Command Walker is down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
-            : `Your Walker fell after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
+            : `${ownName} fell after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
         </p>
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
           <BestChain best={bestChain} />
@@ -197,7 +203,9 @@ export default function EndOverlay({
               onClick={onRetryTurn}
               className={`${GHOST_BUTTON} min-h-12 w-full bg-black/60 text-base hp-big:min-h-14 hp-big:text-lg`}
             >
-              Try that turn again
+              {retryRound
+                ? `Try round ${retryRound} again`
+                : "Try that turn again"}
             </button>
           )}
           {canExplain && (

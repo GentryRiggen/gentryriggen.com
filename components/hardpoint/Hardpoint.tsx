@@ -1680,7 +1680,9 @@ export default function Hardpoint() {
         isDrill &&
         match.drill === save.drills.cleared &&
         drillIndex < LESSON_COUNT &&
-        (match.stage === "problem" || match.stage === "rematch");
+        (match.stage === "problem" ||
+          // Winning the rematch goes straight on (0.58.2).
+          (match.stage === "rematch" && match.battle.winner !== "player"));
       const faction = match.battle.sides.player.faction ?? "brass";
       return (
         <>
@@ -1742,6 +1744,8 @@ export default function Hardpoint() {
             onRetryTurn={
               !pilot && turnToRetry(match) ? handleRetryTurn : undefined
             }
+            retryRound={turnToRetry(match)?.round}
+            ownName={walkerNameOf(save)}
             isExplained={isDrill}
             isTraining={isDrill}
             onState={handleBattleState}
@@ -2020,6 +2024,7 @@ export default function Hardpoint() {
             look={lookClass(equipped, worn)}
             paint={wornPaint(equipped, worn)}
             stage={walkerStage(save)}
+            ownName={walkerNameOf(save)}
             onSolved={handlePuzzleSolved}
             onExit={() => setScreen("puzzles")}
             onState={handlePuzzleState}

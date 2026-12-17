@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.58.2",
+    date: "2026-12-17",
+    title: "Tap to read",
+    highlights: [
+      "Two of the same card in your hand both look playable now, and you can drag either one. Before, the second looked as if you couldn't play it",
+      "Tap any card to read it, on their turn too. Only the Speed up button hurries them along, where any tap used to",
+      "What a card does is never cut off on a phone. It says what's wrong first, like Needs 3 power or Jammed, then what the card does",
+      "Your power is a much bigger number, and you can see theirs while they play",
+      "Your Walker goes by its own name in battle",
+      "In training, winning a rematch no longer sends you to search the wreckage, and Try again says which round you go back to",
+    ],
+  },
+  {
     version: "0.58.1",
     date: "2026-12-17",
     title: "Don't look back",

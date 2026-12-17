@@ -215,7 +215,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     scan: "lane",
     value: 2.5,
-    rule: "Deployed, shows every enemy mech in its lane. Hits like a Scout.",
+    rule: "Shows every enemy mech in its lane as it lands. Hits its lane, front first.",
   },
   stalker: {
     id: "stalker",
@@ -243,7 +243,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     legs: true,
     value: 2.8,
-    rule: "Legs built in: steps one slot a turn, and stepping shows it. Hits like a Scout.",
+    rule: "Steps one slot a turn, which shows it. Hits its lane, front first.",
   },
   brawler: {
     id: "brawler",
@@ -368,7 +368,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     stealth: true,
     value: 4,
-    rule: "Unseen by the enemy, even when it fires. Hits like a Brawler.",
+    rule: "Unseen by the enemy, even when it fires. Hits its lane, front first.",
   },
   picket: {
     id: "picket",
