@@ -30,7 +30,7 @@ export interface Rival {
   blow: Blow | null;
   /** The round it ended in. */
   rounds: number;
-  /** Your best chain against them, once chains are counted. */
+  /** Your best chain against them, any battle (0.60.0). */
   bestChain?: number;
 }
 
@@ -73,10 +73,17 @@ export function finalBlow(
 export function remember(
   rivals: Rivals,
   id: CommanderId,
-  fight: { isWin: boolean; blow: Blow | null; rounds: number }
+  fight: {
+    isWin: boolean;
+    blow: Blow | null;
+    rounds: number;
+    /** Your longest chain of the battle, if you made one. */
+    chain?: number;
+  }
 ): Rivals {
   const before = rivals[id];
   const lastWinner: Side = fight.isWin ? "player" : "enemy";
+  const bestChain = Math.max(before?.bestChain ?? 0, fight.chain ?? 0);
   return {
     ...rivals,
     [id]: {
@@ -85,16 +92,25 @@ export function remember(
       streak: before?.lastWinner === lastWinner ? before.streak + 1 : 1,
       blow: fight.blow,
       rounds: fight.rounds,
+      ...(bestChain > 0 ? { bestChain } : {}),
     },
   };
 }
 
 /** From this many in a row, the streak itself is worth a line. */
 export const STREAK = 3;
+/** A chain this long against them is one they still talk about. */
+export const BIG_CHAIN = 4;
 /** Between the fights they always mention, they mention one this often. */
 export const MENTION_RATE = 0.65;
 
-const SALT = { mention: 0x51a1, topic: 0x51a2, line: 0x51a3, again: 0x51a4 };
+const SALT = {
+  mention: 0x51a1,
+  topic: 0x51a2,
+  line: 0x51a3,
+  again: 0x51a4,
+  chain: 0x51a5,
+};
 
 const chance = (hash: number, rate: number) => hash / 0x100000000 < rate;
 
@@ -162,11 +178,17 @@ export function rivalLine(
   const isAboutStreak =
     streak === STREAK ||
     (streak > STREAK && chance(mixSeed(seed, SALT.topic), 0.5));
-  const topic = isAboutStreak
-    ? rival.lastWinner === "enemy"
-      ? "wonStreak"
-      : "lostStreak"
-    : topicOf(rival);
+  const isAboutChain =
+    !isFresh &&
+    (rival.bestChain ?? 0) >= BIG_CHAIN &&
+    chance(mixSeed(seed, SALT.chain), 0.35);
+  const topic: RivalTopic = isAboutChain
+    ? "bigChain"
+    : isAboutStreak
+      ? rival.lastWinner === "enemy"
+        ? "wonStreak"
+        : "lostStreak"
+      : topicOf(rival);
   // "One rounds" is no line at all.
   const lines = RIVAL_VOICES[id][topic].filter(
     (line) => rounds > 1 || !line.includes("{rounds}")

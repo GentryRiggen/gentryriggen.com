@@ -34,6 +34,8 @@ interface CommanderDefeatProps {
   onAgain?: () => void;
   /** Your best chain of the battle, if you made one (0.26.0). */
   bestChain?: BestChainProps["best"];
+  /** The longest you had made against them before. */
+  record?: BestChainProps["record"];
   /** How often you have beaten them before: other last words (0.59.0). */
   beaten?: number;
   /** An ordinary ranked win: straight on to the next fight (0.59.0). */
@@ -68,6 +70,7 @@ export default function CommanderDefeat({
   onDone,
   onAgain,
   bestChain = null,
+  record = null,
   beaten = 0,
   nextFight = null,
 }: CommanderDefeatProps) {
@@ -192,7 +195,7 @@ export default function CommanderDefeat({
             : `Command Walker down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
         </p>
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
-          <BestChain best={bestChain} />
+          <BestChain best={bestChain} record={record} />
         </div>
         {/* Its room is kept from the start, so the words never jump. */}
         {nextFight && (

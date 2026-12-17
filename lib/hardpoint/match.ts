@@ -5,6 +5,7 @@
  */
 
 import { chooseAction } from "./battle/ai";
+import type { BattleLog } from "./battle/battleLog";
 import { newBattle } from "./battle/engine";
 import { chooseSharpAction } from "./battle/lookahead";
 import { mixSeed, mulberry32 } from "./battle/rng";
@@ -67,6 +68,8 @@ export interface Match {
   battle: BattleState;
   /** What ended it (0.27.0), once it is over: the commander remembers. */
   blow?: Blow;
+  /** Your longest chain and the hits you took so far (0.60.0). */
+  log?: BattleLog;
   /** Turns to go back to after a loss (0.49.0); never in ranked. */
   turns?: TurnMemory;
 }

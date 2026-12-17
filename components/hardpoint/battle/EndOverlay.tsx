@@ -48,6 +48,8 @@ interface EndOverlayProps {
   hits?: readonly HitGroup[];
   /** Your best chain of the battle, if you made one (0.26.0). */
   bestChain?: BestChainProps["best"];
+  /** The longest you had made against them before. */
+  record?: BestChainProps["record"];
   /** They are open already (training, 0.49.0). */
   isExplained?: boolean;
   /** Back to the start of the turn that hurt most (0.49.0; never ranked). */
@@ -100,6 +102,7 @@ export default function EndOverlay({
   hits = [],
   isExplained = false,
   bestChain = null,
+  record = null,
   onAgain,
   onRetryTurn,
   againLabel = "Again",
@@ -170,7 +173,7 @@ export default function EndOverlay({
             : `${ownName} fell after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
         </p>
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
-          <BestChain best={bestChain} />
+          <BestChain best={bestChain} record={record} />
         </div>
         {canExplain && isHitsOpen && <WhatHitYou hits={hits} />}
         <div className="flex shrink-0 flex-col gap-3 hp-big:max-w-md">

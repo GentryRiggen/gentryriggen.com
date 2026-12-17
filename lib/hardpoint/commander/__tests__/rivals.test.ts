@@ -5,6 +5,7 @@ import type { BattleEvent, CardId } from "../../battle/types";
 import { OPPONENTS } from "../commanders";
 import { RIVAL_VOICES } from "../rivalLines";
 import {
+  BIG_CHAIN,
   type Rival,
   fillLine,
   finalBlow,
@@ -94,6 +95,24 @@ describe("rival lines", () => {
     expect(mentions).toBeLessThan(170);
     expect(rivalLine("pell", { ...beaten, streak: 2 }, 7)).toBe(said[7]);
     expect(rivalLine("pell", undefined, 7)).toBeNull();
+  });
+
+  it("keeps your longest chain, win or lose, and sometimes brings it up", () => {
+    const fight = { isWin: true, blow: null, rounds: 5 };
+    let rivals = remember({}, "vane", fight);
+    expect(rivals.vane).not.toHaveProperty("bestChain");
+    rivals = remember(rivals, "vane", { ...fight, chain: 5 });
+    rivals = remember(rivals, "vane", { ...fight, isWin: false, chain: 3 });
+    rivals = remember(rivals, "vane", { ...fight, isWin: false });
+    expect(rivals.vane).toMatchObject({ bestChain: 5, streak: 2 });
+    const said = (bestChain: number) =>
+      Array.from({ length: 200 }, (_, seed) =>
+        rivalLine("vane", { ...beaten, streak: 2, bestChain }, seed)
+      ).filter((line) => line && RIVAL_VOICES.vane.bigChain.includes(line))
+        .length;
+    expect(said(5)).toBeGreaterThan(15);
+    expect(said(5)).toBeLessThan(90);
+    expect(said(BIG_CHAIN - 1)).toBe(0);
   });
 
   it("gloats over a give-up, and never says one rounds", () => {

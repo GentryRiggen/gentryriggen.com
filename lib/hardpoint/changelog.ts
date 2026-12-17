@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.60.0",
+    date: "2026-12-17",
+    title: "They remember",
+    highlights: [
+      "Every commander remembers the longest chain you ever made against them. Beat it and the result screen says so",
+      "Make a chain of four or more and they may bring it up the next time you meet. Each of them has two new recorded lines about it",
+      "Close the game in the middle of a battle and your best chain and What hit you are still there when you come back",
+    ],
+  },
+  {
     version: "0.59.0",
     date: "2026-12-17",
     title: "Next, please",
