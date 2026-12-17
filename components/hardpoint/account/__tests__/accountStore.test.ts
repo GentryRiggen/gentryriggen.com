@@ -28,6 +28,7 @@ import {
   deleteAccount,
   keptNow,
   loadAccount,
+  pasteLink,
   noteStartedOver,
   putOffConflict,
   resetAccountStore,
@@ -387,6 +388,42 @@ describe("the link", () => {
     server.links.set(id, "some-other-code");
     await checkRequest();
     expect(currentAccount()).toMatchObject({ request: null, isLinkBad: true });
+  });
+
+  it("is found though an earlier check froze with the phone", async () => {
+    await new Device().use();
+    await askForLink(EMAIL);
+    const [mail] = server.mail;
+    const id = new URL(mail.url).searchParams.get("r") ?? "";
+    const { fetch } = server;
+    setAccountDeps({
+      fetchImpl: () => new Promise<Response>(() => undefined),
+      getAppCheckHeaders: async () => ({}),
+    });
+    void checkRequest();
+    setAccountDeps({
+      fetchImpl: fetch,
+      getAppCheckHeaders: async () => ({}),
+    });
+    server.links.set(id, mail.code);
+    await checkRequest();
+    expect(currentAccount().account).toBeNull();
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now + 20_000);
+    await checkRequest();
+    clock.mockRestore();
+    expect(currentAccount().account?.email).toBe(EMAIL);
+  });
+
+  it("can be pasted into the game instead", async () => {
+    await new Device().use();
+    await askForLink(EMAIL);
+    const [{ code }] = server.mail;
+    expect(await pasteLink("hello")).toBe("noLink");
+    const link = `https://x.example/__/auth/action?mode=signIn&oobCode=${code}&lang=en`;
+    const wrapped = `https://mail.example/?url=${encodeURIComponent(link)}`;
+    expect(await pasteLink(wrapped)).toBe("ok");
+    expect(currentAccount().account?.email).toBe(EMAIL);
   });
 
   it("has a two-digit number", () => {

@@ -222,7 +222,7 @@ export default function LinkPage() {
             </h1>
             <p className="text-base leading-relaxed">
               {step.where === "there"
-                ? "Go back to Hardpoint where you saw the number. You can close this page."
+                ? "Now go back to Hardpoint, where you saw the number. If it's on your home screen, open it from there. You can close this page."
                 : "Your game is on its way."}
             </p>
             {step.where === "here" && (

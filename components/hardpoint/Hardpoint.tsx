@@ -469,6 +469,13 @@ export default function Hardpoint() {
   /** Your account (0.54.0): the same game on every device. */
   const account = useAccount();
   useAccountSync(isLoaded && !isLocked, save, duels);
+  // A link is still waited for (the phone closed the game meanwhile): back to
+  // the number, not to a title that says nothing about it.
+  const [isRequestSeen, setIsRequestSeen] = useState(false);
+  if (account.isReady && !isRequestSeen) {
+    setIsRequestSeen(true);
+    if (account.request && !account.account) setIsAccountOpen(true);
+  }
   const { adoptions } = account;
   const isConflictAsked = account.conflict !== null && !account.isPutOff;
   const [adopted, setAdopted] = useState(0);

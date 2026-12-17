@@ -78,15 +78,38 @@ export function parseRequest(
   }
 }
 
-/** `fetch` that gives up after a while. */
+/**
+ * The one-time code in a link the player pasted, or null. A mail app may have
+ * wrapped the link in one of its own, so look inside too.
+ */
+export function codeIn(pasted: string): string | null {
+  let text = pasted;
+  for (let depth = 0; depth < 4; depth += 1) {
+    const match = /[?&]oobCode=([\w-]{10,200})(?![\w-])/.exec(text);
+    if (match) return match[1];
+    try {
+      text = decodeURIComponent(text);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * `fetch` that gives up after a while, reading the answer included: the timer
+ * runs on, as a phone that freezes the page half way leaves it hanging.
+ * Giving up on an answer already read does nothing.
+ */
 export function patiently(fetchImpl: typeof fetch): typeof fetch {
   return async (url, init) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), PATIENCE_MS);
     try {
       return await fetchImpl(url, { ...init, signal: controller.signal });
-    } finally {
+    } catch (error) {
       clearTimeout(timer);
+      throw error;
     }
   };
 }
@@ -281,6 +304,8 @@ export async function pickUp(
     const { base, key, headers } = await links(deps);
     const response = await fetchOf(deps)(`${base}/hpLinks/${id}?key=${key}`, {
       headers,
+      // "None yet" must not be remembered.
+      cache: "no-store",
     });
     if (!response.ok) return null;
     const json = (await response.json()) as { fields?: unknown } | null;
