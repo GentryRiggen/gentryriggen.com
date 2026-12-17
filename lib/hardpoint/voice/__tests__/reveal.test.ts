@@ -1,4 +1,4 @@
-import { lettersAt } from "../reveal";
+import { brokenOff, lettersAt } from "../reveal";
 
 const LINE = "Nice Walker.\nSix bucks.";
 const STARTS = [0.1, 0.5, 1.6, 2];
@@ -29,5 +29,17 @@ describe("words keeping time with a voice", () => {
       last = now;
     }
     expect(LINE.slice(0, lettersAt(LINE, [0.1], 9))).toBe("Nice");
+  });
+});
+
+describe("a line cut off part way (0.62.1)", () => {
+  const starts = [0, 0.4, 0.8, 1.2];
+  it("ends on the word they had reached, and a dash", () => {
+    expect(brokenOff("You call that, aiming?", starts, 0.9)).toBe(
+      "You call that—"
+    );
+  });
+  it("is nothing when they had hardly begun", () => {
+    expect(brokenOff("You call that, aiming?", starts, 0.1)).toBe("");
   });
 });

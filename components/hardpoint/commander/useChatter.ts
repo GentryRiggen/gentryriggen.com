@@ -28,6 +28,7 @@ import {
   withHeard,
   writeHeard,
 } from "@/lib/hardpoint/commander/heard";
+import { brokenOff } from "@/lib/hardpoint/voice/reveal";
 import { battleSpeech, isSpoken } from "@/lib/hardpoint/voice/spoken";
 import {
   hushLine,
@@ -44,6 +45,10 @@ export const BUBBLE_MS = 2600;
 const BEFORE_VOICE_S = 0.2;
 /** A spoken line's bubble outlasts the voice by this. */
 const AFTER_VOICE_MS = 700;
+/** This close to done as the battle ends, they get to finish (0.62.1). */
+const LAST_WORD_S = 0.6;
+/** The winner, still talking, fades out under the film instead. */
+const FADE_S = 0.2;
 /** How long the tap-to-read card stays up. */
 export const CARD_MS = 4500;
 /** How long a reaction face holds before they settle back. */
@@ -97,6 +102,8 @@ export function useChatter({
   const grudge = useRef<"waiting" | "shown" | "said">("waiting");
   const nextId = useRef(1);
   const timers = useRef(new Set<number>());
+  /** The last line they started, said or cut short. */
+  const saying = useRef<Bubble | null>(null);
 
   useEffect(() => {
     const pending = timers.current;
@@ -154,11 +161,31 @@ export function useChatter({
           ms = Math.max(ms, said + AFTER_VOICE_MS);
         } else playSound("blip");
       }
-      setBubble({ id, text, kind, voice });
+      saying.current = { id, text, kind, voice };
+      setBubble(saying.current);
       later(() => setBubble((b) => (b?.id === id ? null : b)), ms);
     },
     [commander, later]
   );
+
+  /**
+   * The battle ended while they were talking (0.62.1): the blow that kills
+   * their Walker takes their radio with it, part way through a word. If they
+   * won, they just fade out under the film.
+   */
+  const breakOff = useCallback((isTheirs: boolean) => {
+    const line = saying.current;
+    saying.current = null;
+    if (!line?.voice || !isSpeaking()) return hushLine();
+    const at = line.voice.heard() ?? 0;
+    if (line.voice.seconds - at <= LAST_WORD_S) return;
+    hushLine(isTheirs ? undefined : FADE_S);
+    if (isTheirs) playSound("dropout");
+    const text = isTheirs ? brokenOff(line.text, line.voice.starts, at) : "";
+    setBubble((b) =>
+      b?.id === line.id ? (text ? { ...line, text, voice: null } : null) : b
+    );
+  }, []);
 
   /** One action happened: maybe a new face, maybe a line. */
   const react = useCallback(
@@ -183,10 +210,11 @@ export function useChatter({
         setReaction({ id, expression: face });
         later(() => setReaction((r) => (r?.id === id ? null : r)), REACTION_MS);
       }
+      if (after.winner) return breakOff(after.winner === "player");
       // Fast-forwarded turns stay quiet (a skipped line is said later).
       if (!isChatterOn || isQuick) return;
       // Once a battle, ahead of everything else they could say.
-      if (card && grudge.current === "shown" && !after.winner) {
+      if (card && grudge.current === "shown") {
         grudge.current = "said";
         chatter.current = {
           ...chatter.current,
@@ -206,7 +234,7 @@ export function useChatter({
       chatter.current = state;
       if (trigger) show(take(trigger), "line");
     },
-    [commander, isChatterOn, later, rival, show, take]
+    [breakOff, commander, isChatterOn, later, rival, show, take]
   );
 
   /** A line for `trigger` now, past the rate limit (test hooks). */

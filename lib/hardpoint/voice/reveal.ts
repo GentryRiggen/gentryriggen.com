@@ -28,3 +28,18 @@ export function lettersAt(
   }
   return i > 0 && shown >= text.trimEnd().length ? text.length : shown;
 }
+
+/**
+ * `text` cut off `at` seconds in: the words begun by then and a dash, or
+ * nothing when too little was said to be worth reading (0.62.1).
+ */
+export function brokenOff(
+  text: string,
+  starts: readonly number[],
+  at: number
+): string {
+  const begun = starts.filter((start) => start <= at).length;
+  if (begun < 2) return "";
+  const words = text.split(/\s+/).slice(0, begun).join(" ");
+  return `${words.replace(/[^\p{L}\p{N}]+$/u, "")}\u2014`;
+}

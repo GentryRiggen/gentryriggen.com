@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.62.1",
+    date: "2026-12-17",
+    title: "Cut off mid-sentence",
+    highlights: [
+      "Finish off a commander while they're still talking and their radio dies with their Walker, part way through a word. They no longer talk on over the scenes that follow",
+    ],
+  },
+  {
     version: "0.62.0",
     date: "2026-12-17",
     title: "So much more to say",
