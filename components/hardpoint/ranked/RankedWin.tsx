@@ -103,7 +103,7 @@ export default function RankedWin({
           <Portrait id={foe.id} className={PORTRAIT_FILL} />
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className={`text-sm ${MUTED}`}>Next</span>
+          <span className={`text-sm ${MUTED}`}>Next opponent</span>
           <span
             className={`${HEADING} truncate pb-0.5 text-2xl hp-big:text-3xl [@media(max-height:480px)]:text-xl`}
           >

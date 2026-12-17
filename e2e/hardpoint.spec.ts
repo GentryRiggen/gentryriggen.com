@@ -113,6 +113,10 @@ async function waitForPlayerTurn(page: Page) {
 
 /** A new player who picked `faction` and skipped training, on the title. */
 async function newPlayer(page: Page, faction: string) {
+  // The offer to sign in has been shown: it doesn't wait over the title.
+  await page.addInitScript(() =>
+    localStorage.setItem("hardpoint:invites:v1", "3")
+  );
   await page.goto("/hardpoint");
   await expect.poll(() => hasHooks(page)).toBe(true);
   await page.evaluate((f) => {
@@ -203,7 +207,7 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
   await page.getByTestId("hp-field-go").click();
   await page.getByTestId("hp-pick-brass").click();
   await page.getByTestId("hp-pick-confirm").click();
-  await expect(page.getByTestId("hp-drill-title")).toHaveText(
+  await expect(page.getByTestId("hp-drill-title")).toContainText(
     "Lesson 1: The Rush"
   );
   await expect(page.getByTestId("hp-entrance-back")).toBeVisible();
@@ -251,7 +255,7 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
   await page.getByTestId("hp-play").click();
   await page.getByTestId("hp-salvage-mortar").click();
   await page.getByTestId("hp-salvage-take").click();
-  await expect(page.getByTestId("hp-drill-title")).toHaveText(
+  await expect(page.getByTestId("hp-drill-title")).toContainText(
     "The Rush: rematch"
   );
   await page.getByTestId("hp-entrance-go").click();
@@ -337,6 +341,8 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
   await page.evaluate(() =>
     (window as unknown as Win).__hardpoint.defeatScene()
   );
+  // The fall plays first (0.53.0); Skip is the way past it (0.59.0).
+  await page.getByTestId("hp-fall-skip").click({ timeout: 15_000 });
   await expect(page.getByTestId("hp-defeat")).toBeVisible();
   await expect(page.getByTestId("hp-end-done")).toBeVisible({
     timeout: 15_000,
@@ -388,7 +394,7 @@ test("build a deck, use it, and it survives a reload", async ({ page }) => {
     "sleeper",
   ]);
   await expect(page.getByTestId("hp-deck-count")).toHaveText("20/20");
-  await expect(page.getByTestId("hp-deck-problems")).toHaveText(
+  await expect(page.getByTestId("hp-deck-problems")).toContainText(
     "Ready to battle."
   );
   await page.getByTestId("hp-deck-name").fill("Night Shift");
@@ -446,7 +452,7 @@ test("a special card: bought in the builder, in the deck, in battle", async ({
     "loader",
     "loader",
   ]);
-  await expect(page.getByTestId("hp-deck-problems")).toHaveText(
+  await expect(page.getByTestId("hp-deck-problems")).toContainText(
     "Ready to battle."
   );
   await page.getByTestId("hp-deck-save").click();

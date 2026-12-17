@@ -157,7 +157,7 @@ export default function CommanderDefeat({
         <div
           className={
             nextFight
-              ? "min-h-[3.25rem] hp-big:min-h-[6rem]"
+              ? "min-h-[3.25rem] hp-big:min-h-[5rem]"
               : isBoss
                 ? "min-h-[10.5rem] [@media(min-height:481px)_and_(max-height:700px)]:min-h-[8rem] [@media(max-height:480px)]:min-h-12 hp-big:min-h-[18rem]"
                 : "min-h-[7.5rem] [@media(min-height:481px)_and_(max-height:700px)]:min-h-[6rem] [@media(max-height:480px)]:min-h-12 hp-big:min-h-[12.5rem]"
@@ -170,7 +170,7 @@ export default function CommanderDefeat({
               className={`${HEADING} hp-land leading-[.86] ${
                 // One line: the rank and the next fight need the room.
                 nextFight
-                  ? "text-[3.25rem] whitespace-nowrap hp-big:text-[6rem] [&>span]:inline"
+                  ? "text-[3.25rem] whitespace-nowrap hp-big:text-[5rem] [&>span]:inline"
                   : isBoss
                     ? "text-[5.5rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[4.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[10rem]"
                     : "text-[4.25rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[3.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[7rem]"
