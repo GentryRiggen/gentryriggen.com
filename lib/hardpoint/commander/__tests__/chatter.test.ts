@@ -2,12 +2,13 @@ import { battle } from "../../battle/testing/fixtures";
 import type { BattleEvent, BattleState } from "../../battle/types";
 import {
   MIN_ACTIONS_BETWEEN,
+  NONE_FELLED,
   QUIET,
+  countFelled,
   type ChatterState,
   defeatSpeech,
   defeatSpeeches,
   introLine,
-  lineFor,
   nextLine,
   reactionFor,
   restingExpression,
@@ -17,6 +18,7 @@ import {
 } from "../chatter";
 import { COMMANDER_VOICES, TRIGGERS } from "../commanderLines";
 import { LEADERS, OPPONENTS } from "../commanders";
+import { HEARD_KEY, nextUp, readHeard, withHeard, writeHeard } from "../heard";
 
 const words = (line: string) => line.split(/\s+/).filter(Boolean).length;
 
@@ -48,12 +50,12 @@ describe("commander lines", () => {
   });
 
   it.each(OPPONENTS.map((c) => [c.id]))(
-    "%s has 3+ distinct short lines for every trigger",
+    "%s has 4+ distinct short lines for every trigger",
     (id) => {
       const voice = COMMANDER_VOICES[id];
       for (const trigger of TRIGGERS) {
         const lines = voice.lines[trigger];
-        expect(lines.length).toBeGreaterThanOrEqual(3);
+        expect(lines.length).toBeGreaterThanOrEqual(4);
         expect(new Set(lines).size).toBe(lines.length);
         const offLength = lines.filter(
           (l) => words(l) < 4 || words(l) > 12 || l.length > MAX_CHARS
@@ -71,7 +73,7 @@ describe("commander lines", () => {
   it("enters with one of their intro lines", () => {
     for (const commander of OPPONENTS) {
       expect(COMMANDER_VOICES[commander.id].lines.intro).toContain(
-        introLine(commander, 7)
+        introLine(commander.id, 7)
       );
     }
   });
@@ -88,19 +90,34 @@ describe("commander lines", () => {
 });
 
 describe("picking a line", () => {
-  it("is the same for the same battle, round and trigger", () => {
-    for (const c of OPPONENTS) {
+  it("goes through every line before one comes round again", () => {
+    for (const { id } of OPPONENTS) {
       for (const trigger of TRIGGERS) {
-        expect(lineFor(c.id, trigger, 1234, 3)).toBe(
-          lineFor(c.id, trigger, 1234, 3)
-        );
-        expect(COMMANDER_VOICES[c.id].lines[trigger]).toContain(
-          lineFor(c.id, trigger, 1234, 3)
-        );
+        const lines = COMMANDER_VOICES[id].lines[trigger];
+        let heard = {};
+        const said = lines.map(() => {
+          const line = nextUp(heard, id, trigger);
+          expect(nextUp(heard, id, trigger)).toBe(line);
+          heard = withHeard(heard, id, trigger);
+          return line;
+        });
+        expect(new Set(said).size).toBe(lines.length);
+        expect(nextUp(heard, id, trigger)).toBe(said[0]);
       }
-      expect(victoryLine(c.id, 99)).toBe(victoryLine(c.id, 99));
-      expect(defeatSpeech(c.id)).toBe(COMMANDER_VOICES[c.id].defeat);
     }
+  });
+
+  it("remembers across battles, and forgives a spoilt memory", () => {
+    localStorage.removeItem(HEARD_KEY);
+    expect(readHeard()).toEqual({});
+    writeHeard(withHeard(readHeard(), "brix", "idle"));
+    writeHeard(withHeard(readHeard(), "brix", "idle"));
+    expect(readHeard()).toEqual({ "brix.idle": 2 });
+    for (const bad of ["{", "null", "7", '{"brix.idle":-1,"rook.idle":"x"}']) {
+      localStorage.setItem(HEARD_KEY, bad);
+      expect(readHeard()).toEqual({});
+    }
+    localStorage.removeItem(HEARD_KEY);
   });
 
   it("gives a lieutenant four last words before any comes round again", () => {
@@ -111,13 +128,12 @@ describe("picking a line", () => {
     }
   });
 
-  it("varies with the seed and the round", () => {
-    const seen = new Set<string>();
-    for (let seed = 0; seed < 30; seed += 1) {
-      seen.add(lineFor("brix", "intro", seed, 0));
-      seen.add(lineFor("brix", "playerHitsWalker", 5, seed));
+  it("has another welcome and another parting shot each time", () => {
+    for (const { id } of OPPONENTS) {
+      const times = [0, 1, 2, 3, 4, 5];
+      expect(new Set(times.map((n) => introLine(id, n))).size).toBe(6);
+      expect(new Set(times.map((n) => victoryLine(id, n))).size).toBe(6);
     }
-    expect(seen.size).toBeGreaterThanOrEqual(6);
   });
 });
 
@@ -215,6 +231,78 @@ describe("what a commander reacts to", () => {
     ]);
     expect(reactionFor(["playerBigOrder"])).toBe("rattled");
     expect(reactionFor(["theyOrder"])).toBe("gloat");
+  });
+
+  it("notices a second mech in a turn, an empty field, traps and repairs", () => {
+    const down = (side: "player" | "enemy"): BattleEvent => ({
+      type: "destroy",
+      side,
+      slot: 0,
+      unit: "scout",
+    });
+    const late = state((s) => {
+      s.round = 5;
+      s.sides.enemy.board = s.sides.enemy.board.map(() => null);
+      s.sides.player.board = s.sides.player.board.map(() => null);
+    });
+    const turn = turnKey(late);
+    const one = countFelled(NONE_FELLED, [down("enemy")], turn);
+    expect(triggersFor([down("enemy")], late)[0]).toBe("playerClearsBoard");
+    expect(triggersFor([down("player")], late)[0]).toBe("theyClearBoard");
+    expect(triggersFor([down("enemy")], late, [], one)).toContain(
+      "playerDoubleKill"
+    );
+    // A third is an ordinary one, and a new turn starts again.
+    const two = countFelled(one, [down("enemy")], turn);
+    expect(triggersFor([down("enemy")], late, [], two)).not.toContain(
+      "playerDoubleKill"
+    );
+    expect(countFelled(two, [], "6:player").enemy).toBe(0);
+    expect(
+      triggersFor(
+        [{ type: "tripwire", side: "enemy", lane: 0, slot: 0 }],
+        state()
+      )
+    ).toEqual(["theyTrap"]);
+    expect(
+      triggersFor(
+        [
+          {
+            type: "repair",
+            side: "player",
+            target: { kind: "walker" },
+            amount: 2,
+            hull: 9,
+          },
+        ],
+        state()
+      )
+    ).toEqual(["playerRepairs"]);
+  });
+
+  it("mentions a long battle once", () => {
+    const start: BattleEvent = {
+      type: "turnStart",
+      side: "enemy",
+      round: 10,
+      power: 5,
+    };
+    expect(triggersFor([start], state())).toContain("longBattle");
+    expect(triggersFor([start], state(), ["longBattle"])).not.toContain(
+      "longBattle"
+    );
+  });
+
+  it("gives a big moment a second word, unless they are talking", () => {
+    const spoke: ChatterState = {
+      lastAction: 1,
+      lastTurn: "3:player",
+      said: [],
+    };
+    const after = (isTalking: boolean) =>
+      nextLine(spoke, ["playerDoubleKill"], 4, "3:player", isTalking).trigger;
+    expect(after(false)).toBe("playerDoubleKill");
+    expect(after(true)).toBeNull();
   });
 
   it("always has a word for an Overdrive, rate limit or not (0.30.0)", () => {

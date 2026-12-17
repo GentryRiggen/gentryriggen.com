@@ -34,10 +34,14 @@ const LIST = join(ROOT, "lib/hardpoint/voice/clips.json");
 const VOICE_DIR = join(ROOT, "public/hardpoint/voice");
 const CACHE = join(ROOT, "node_modules/.cache/hardpoint-voices");
 const LISTENER = "gemini-3.8-flash";
-const TAKES = 3;
+// TAKES=2 for a long script: each take costs a fraction of a cent.
+const TAKES = Number(process.env.TAKES ?? 3);
 const AT_ONCE = 12;
 
 const run = promisify(execFile);
+
+/** Acted worse than this out of 10, a line gets another round of takes. */
+const WEAK = 7;
 
 /** How loud every clip is, in LUFS. */
 const LOUDNESS = -16;
@@ -242,10 +246,10 @@ Answer as a JSON array of {"take","acting","clarity","pace","exact","note"}.`,
     const take = Number(String(score.take ?? i).match(/\d+/)?.[0] ?? i);
     return { ...score, take: takes[take] ? take : i % takes.length };
   });
-  const total = (s) =>
-    (s.exact ? 100 : 0) + s.acting * 1.5 + s.clarity + s.pace;
   return scores.sort((a, b) => total(b) - total(a))[0];
 }
+
+const total = (s) => (s.exact ? 100 : 0) + s.acting * 1.5 + s.clarity + s.pace;
 
 /** A take's name doesn't know about the mix: a new mix reuses it. */
 function cacheOf(line) {
@@ -286,9 +290,11 @@ async function record(line) {
   if (!existsSync(choice)) {
     mkdirSync(dirname(base), { recursive: true });
     let best = null;
-    // Nobody got the words right? Once more, from the top.
-    for (let round = 0; round < 2 && !best?.exact; round += 1) {
-      best = await audition(line, base, round * TAKES);
+    // Nobody got the words right, or it fell flat? Once more, from the top.
+    for (let round = 0; round < 2; round += 1) {
+      if (best?.exact && best.acting >= WEAK) break;
+      const next = await audition(line, base, round * TAKES);
+      if (!best || total(next) > total(best)) best = next;
     }
     writeFileSync(choice, JSON.stringify(best));
   }

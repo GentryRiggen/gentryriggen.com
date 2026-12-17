@@ -34,7 +34,13 @@ describe("a line and its voice", () => {
     jest.useFakeTimers();
     speak.mockClear();
     at = null;
-    setSpeaker({ speak, load() {}, hush() {}, isTalking: () => false });
+    setSpeaker({
+      speak,
+      load() {},
+      hush() {},
+      setPace() {},
+      isTalking: () => false,
+    });
   });
   afterEach(() => {
     setSpeaker(null);

@@ -32,7 +32,7 @@ describe("the commanders' clips", () => {
 
   it("stays small enough to load as a battle starts", () => {
     for (const id of COMMANDER_IDS) {
-      const bytes = battleSpeech(id, 1).reduce(
+      const bytes = battleSpeech(id, {}).reduce(
         (sum, text) =>
           sum + fs.statSync(path.join(PUBLIC, clipFor(id, text)!.file)).size,
         0

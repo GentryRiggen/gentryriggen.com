@@ -20,6 +20,9 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import SceneSpeed from "../cinema/SceneSpeed";
+import { sceneSpeed, useSceneSpeed } from "../cinema/speed";
+import { useTapGuard } from "../cinema/useTapGuard";
 import { dealFace, FACE_SOUND, rememberFace } from "../cinema/face/ways";
 import SpokenText from "./SpokenText";
 import { useSpokenLine } from "./useSpokenLine";
@@ -60,7 +63,7 @@ const STAMP_MS = 300;
  * Their Walker is down: their face, the size of the screen, goes one of many
  * ways (0.57.0, cinema/face) to defeated, the last words are said, then
  * their name and "defeated" land. Skip jumps to the end; a tap anywhere else
- * does nothing (0.59.0). The Warlord's is the biggest. On an iPad (0.22.3)
+ * only plays it faster (0.62.0). The Warlord's is the biggest. On an iPad (0.22.3)
  * the whole scene grows.
  */
 export default function CommanderDefeat({
@@ -79,12 +82,17 @@ export default function CommanderDefeat({
   // Kept from when it came up: the win counts while they are still talking.
   const [speech] = useState(() => speechOf(commander.id, beaten));
   const [isTalking, setIsTalking] = useState(false);
+  const speed = useSceneSpeed();
   const spoken = useSpokenLine(commander.id, speech, {
     isRunning: isTalking,
     msPerChar: 34,
+    speed,
   });
   const [isBroken, setIsBroken] = useState(false);
   const [isStamped, setIsStamped] = useState(false);
+  const canTap = useTapGuard(isStamped);
+  /** The buttons: there from the start, so nothing moves. */
+  const hidden = `${isStamped ? "" : "opacity-0"} ${canTap ? "" : "pointer-events-none"}`;
   const isFaceDown = isBroken || isReduced;
   const [way] = useState(() => dealFace("goodbye", commander.faction));
 
@@ -95,8 +103,9 @@ export default function CommanderDefeat({
   }, [isBroken, isReduced, way]);
 
   useEffect(() => {
-    const broken = window.setTimeout(() => setIsBroken(true), BREAK_MS);
-    const talking = window.setTimeout(() => setIsTalking(true), TALK_MS);
+    const by = sceneSpeed();
+    const broken = window.setTimeout(() => setIsBroken(true), BREAK_MS / by);
+    const talking = window.setTimeout(() => setIsTalking(true), TALK_MS / by);
     return () => {
       window.clearTimeout(broken);
       window.clearTimeout(talking);
@@ -105,7 +114,10 @@ export default function CommanderDefeat({
 
   useEffect(() => {
     if (!spoken.isDone || isStamped) return;
-    const timer = window.setTimeout(() => setIsStamped(true), STAMP_MS);
+    const timer = window.setTimeout(
+      () => setIsStamped(true),
+      STAMP_MS / sceneSpeed()
+    );
     return () => window.clearTimeout(timer);
   }, [spoken.isDone, isStamped]);
 
@@ -138,6 +150,7 @@ export default function CommanderDefeat({
             : { way, from: "angry", to: "defeated", isOn: isBroken }
         }
       />
+      {!isStamped && <SceneSpeed />}
       {!isStamped && (
         <TopExit
           label="Skip"
@@ -219,9 +232,7 @@ export default function CommanderDefeat({
             data-testid="hp-end-done"
             tabIndex={isStamped ? 0 : -1}
             onClick={nextFight ? nextFight.onNext : onDone}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${
-              isStamped ? "" : "pointer-events-none opacity-0"
-            }`}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${hidden}`}
           >
             {nextFight ? "Next battle" : doneLabel}
           </button>
@@ -231,9 +242,7 @@ export default function CommanderDefeat({
               data-testid="hp-end-again"
               tabIndex={isStamped ? 0 : -1}
               onClick={onAgain}
-              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${
-                isStamped ? "" : "pointer-events-none opacity-0"
-              }`}
+              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${hidden}`}
             >
               Rematch
             </button>
@@ -244,9 +253,7 @@ export default function CommanderDefeat({
               data-testid="hp-end-menu"
               tabIndex={isStamped ? 0 : -1}
               onClick={nextFight.onMenu}
-              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${
-                isStamped ? "" : "pointer-events-none opacity-0"
-              }`}
+              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${hidden}`}
             >
               Main menu
             </button>

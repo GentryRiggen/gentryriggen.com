@@ -238,6 +238,7 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
     }
     await page.waitForTimeout(1500);
   }
+  await page.getByTestId("hp-fall-skip").click({ timeout: 15_000 });
   await expect(page.getByTestId("hp-end")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("hp-hits")).toContainText(/Their \w+ hit your/);
   // Try that turn again: back on the board, then lost all the same.
@@ -341,7 +342,13 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
   await page.evaluate(() =>
     (window as unknown as Win).__hardpoint.defeatScene()
   );
-  // The fall plays first (0.53.0); Skip is the way past it (0.59.0).
+  // The fall plays first (0.53.0); a tap speeds it up, round and round
+  // (0.62.0), and only Skip is the way past it (0.59.0).
+  const speed = page.getByTestId("hp-scene-speed");
+  for (const at of ["1.5", "2", "1"]) {
+    await speed.click({ timeout: 15_000 });
+    await expect(speed).toHaveAttribute("data-speed", at);
+  }
   await page.getByTestId("hp-fall-skip").click({ timeout: 15_000 });
   await expect(page.getByTestId("hp-defeat")).toBeVisible();
   await expect(page.getByTestId("hp-end-done")).toBeVisible({
@@ -642,6 +649,8 @@ test.describe("on an iPad in landscape", () => {
     await page.evaluate(() =>
       (window as unknown as Win).__hardpoint.gloatScene()
     );
+    // Your Walker's fall is very slow without a graphics card.
+    await page.getByTestId("hp-fall-skip").click({ timeout: 15_000 });
     await expect(page.getByTestId("hp-end-back")).toBeInViewport({
       timeout: 15_000,
     });

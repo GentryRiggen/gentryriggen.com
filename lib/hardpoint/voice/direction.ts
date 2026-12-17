@@ -79,6 +79,13 @@ export type Mood =
   | "playerLowHull"
   | "playerOverdrive"
   | "theyOverdrive"
+  | "playerDoubleKill"
+  | "theyDoubleKill"
+  | "playerClearsBoard"
+  | "theyClearBoard"
+  | "playerTrap"
+  | "theyTrap"
+  | "longBattle"
   | "defeat"
   | "victory"
   | "ally";
@@ -130,6 +137,34 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   theyOverdrive: {
     scene: "They are letting loose the biggest weapon they have, once only.",
     style: "building to something huge",
+  },
+  playerDoubleKill: {
+    scene: "Two of their own were just destroyed, one after the other.",
+    style: "incredulous, losing their composure",
+  },
+  theyDoubleKill: {
+    scene: "They just destroyed two enemy machines, one after the other.",
+    style: "on a roll, delighted",
+  },
+  playerClearsBoard: {
+    scene: "Their whole army is gone, and they are suddenly alone out there.",
+    style: "taken aback, covering it",
+  },
+  theyClearBoard: {
+    scene: "They just wiped out their opponent's last machine in the field.",
+    style: "smug, enjoying the silence",
+  },
+  playerTrap: {
+    scene: "They just walked straight into their opponent's trap.",
+    style: "caught out, indignant",
+  },
+  theyTrap: {
+    scene: "Their opponent just walked straight into the trap they laid.",
+    style: "sly, delighted with themselves",
+  },
+  longBattle: {
+    scene: "The fight has gone on far longer than they expected.",
+    style: "conversational, a little weary, almost fond",
   },
   defeat: {
     scene:
