@@ -8,7 +8,7 @@
 import { UNITS, costOf } from "../battle/cards";
 import type { BattleEvent, BattleState, Side } from "../battle/types";
 import { COMMANDER_VOICES, TRIGGERS, type Trigger } from "./commanderLines";
-import type { Commander, CommanderId } from "./commanders";
+import type { CommanderId } from "./commanders";
 import { mixSeed } from "../battle/rng";
 
 export type { Trigger };
