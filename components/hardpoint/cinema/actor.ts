@@ -405,7 +405,7 @@ export function makeWalker({
   return api;
 }
 
-type Mode = "run" | "stand" | "leap" | "seat" | "hang";
+type Mode = "run" | "walk" | "stand" | "leap" | "seat" | "hang";
 
 export interface Person {
   root: THREE.Group;

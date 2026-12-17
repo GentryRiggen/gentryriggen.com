@@ -41,6 +41,8 @@ export interface Script {
   step: (t: number, dt: number) => void;
   shot: (t: number) => Shot;
   light?: (t: number) => Partial<Light>;
+  /** How fast the fire burns: under 1 is slow motion. */
+  pace?: (t: number) => number;
   dispose: () => void;
 }
 
@@ -221,7 +223,7 @@ export function openStage({
         else what();
       }
       now.step(t, dt);
-      fx.step(dt);
+      fx.step(dt * (now.pace?.(t) ?? 1));
     }
   };
 

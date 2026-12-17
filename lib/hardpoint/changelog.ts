@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.58.1",
+    date: "2026-12-17",
+    title: "Don't look back",
+    highlights: [
+      "The pilot who walks away from an exploding Walker has been filmed all over again: a dark shape against the fire, trigger in hand, in slow motion, with a proper walk",
+      "Fire and smoke roll and billow now in every big explosion, where they used to be soft round balls",
+    ],
+  },
+  {
     version: "0.58.0",
     date: "2026-12-16",
     title: "Say it like you mean it",
