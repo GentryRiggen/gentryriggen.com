@@ -149,7 +149,7 @@ describe("the deck editor", () => {
     renderEditor([], "rattlers", 42);
     fireEvent.click(screen.getByTestId("hp-pool-wrecker"));
     expect(screen.getByTestId("hp-buy-dialog")).toHaveTextContent(
-      "60 Scrap. You have 42: 18 more to go."
+      "60 Scrap. You have 42, 18 short."
     );
     expect(screen.queryByTestId("hp-buy-confirm")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-buy-cancel"));

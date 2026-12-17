@@ -107,11 +107,13 @@ export default function DeckPicker({
               data-faction={choice.faction}
               data-starter={choice.isStarter}
               onClick={() => onSelect(choice.ref)}
-              className={`${NEON_VAR[choice.faction]} ${FOCUS} flex min-h-24 min-w-0 touch-manipulation flex-col items-start gap-1 rounded-[4px] border p-3 text-left transition-colors disabled:opacity-45 hp-big:min-h-28 hp-big:p-4 ${
+              className={`${NEON_VAR[choice.faction]} ${FOCUS} flex min-h-24 min-w-0 touch-manipulation flex-col items-start gap-1 rounded-[4px] border p-3 text-left transition-colors hp-big:min-h-28 hp-big:p-4 ${
                 isPicked ? PICKED : UNPICKED
               }`}
             >
-              <span className="flex w-full min-w-0 items-start gap-1.5">
+              <span
+                className={`flex w-full min-w-0 items-start gap-1.5 ${choice.isReady ? "" : "opacity-45"}`}
+              >
                 <span
                   className={`${HEADING} line-clamp-2 min-w-0 flex-1 text-xl break-words hp-big:text-2xl`}
                 >
@@ -123,7 +125,7 @@ export default function DeckPicker({
               </span>
               <FactionName
                 faction={choice.faction}
-                className="text-xs hp-big:text-sm"
+                className={`text-xs hp-big:text-sm ${choice.isReady ? "" : "opacity-45"}`}
               />
               <span
                 data-testid={`hp-setup-deck-note-${refKey(choice.ref)}`}

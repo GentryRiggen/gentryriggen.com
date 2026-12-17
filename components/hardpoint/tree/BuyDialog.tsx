@@ -61,7 +61,7 @@ export default function BuyDialog({
         >
           <ScrapIcon className="size-5" />
           {isShort
-            ? `${cost} Scrap. You have ${scrap}: ${short} more to go.`
+            ? `${cost} Scrap. You have ${scrap}, ${short} short.`
             : `${scrap} → ${scrap - cost} Scrap`}
         </p>
         <p

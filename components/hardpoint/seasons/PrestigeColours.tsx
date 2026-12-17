@@ -135,7 +135,7 @@ export default function PrestigeColours({
                 ) : isMarkShort ? (
                   <span className="flex min-h-11 items-center gap-1.5 text-xs leading-tight text-[#eef2f7] sm:text-sm">
                     <LockIcon className="size-4" />
-                    Needs mark {roman(item.mark)}
+                    Mark {roman(item.mark)}
                   </span>
                 ) : (
                   <Price
