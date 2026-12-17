@@ -23,11 +23,8 @@ import {
   rankName,
 } from "@/lib/hardpoint/ranked/ranks";
 import { SEASON_RULES } from "@/lib/hardpoint/seasons/seasons";
-import {
-  ARSENAL_COSTS,
-  ARSENAL_RANKS,
-  WORKSHOP_COST,
-} from "@/lib/hardpoint/tree/catalog";
+import { ARSENAL_COSTS } from "@/lib/hardpoint/tree/catalog";
+import { SCRAP_RULES } from "@/lib/hardpoint/tree/scrap";
 import CardBack from "../battle/CardBack";
 import FactionBadge from "../faction/FactionBadge";
 import FactionEmblem from "../faction/FactionEmblem";
@@ -289,8 +286,9 @@ export function guidePanels(): GuidePanel[] {
         `A deck is ${N.deckSize} cards, at most ${N.maxCopies} of each, from one faction plus Neutral cards.`,
         "Each faction has one trait that only its side plays with.",
         "Each Walker wears its trait badge. Tap it to read the rule and that faction's cards.",
-        `You start with your faction's starter deck. Buy its Workshop in the faction's tree (${WORKSHOP_COST} Scrap) to build your own decks for it, under Decks on the title screen.`,
-        `Each faction has two Arsenal cards, its own unique ones. Buy them in its tree: the first at ${rankName(ARSENAL_RANKS[0])} for ${ARSENAL_COSTS[0]} Scrap, the second at ${rankName(ARSENAL_RANKS[1])} for ${ARSENAL_COSTS[1]}.`,
+        `You start with your faction's starter deck. From ${rankName(RANK.corporal)} you can build your own, under Decks on the title screen.`,
+        `Ranked battles pay Scrap: ${SCRAP_RULES.win} for a win, ${SCRAP_RULES.loss} for a loss, and more for a promotion. It's one pile, whichever faction earned it.`,
+        `Each faction has two special cards. Buy them under Upgrades, for ${ARSENAL_COSTS[0]} and ${ARSENAL_COSTS[1]} Scrap, then put them in a deck.`,
       ],
     },
     {

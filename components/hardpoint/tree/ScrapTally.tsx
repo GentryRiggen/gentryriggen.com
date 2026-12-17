@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
-import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import { rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { ScrapGain } from "@/lib/hardpoint/ranked/finish";
-import { NEON_VAR, factionStyle } from "../faction/factionStyle";
+import { NEON_VAR } from "../faction/factionStyle";
 import { HEADING } from "../menu/look";
 import ScrapIcon from "./ScrapIcon";
 
@@ -22,7 +21,7 @@ const COUNT_MS = 900;
 
 /**
  * What a ranked battle paid (0.17.0): "+3 Scrap" (and a promotion bonus)
- * counting up into the faction's total. Feedback for what just happened,
+ * counting up into your total. Feedback for what just happened,
  * never a hint at what to buy. Reduced motion shows the total at once.
  */
 export default function ScrapTally({
@@ -58,13 +57,12 @@ export default function ScrapTally({
     };
   }, [isReduced, from, gained, scrap.total, delayMs]);
 
-  const tone = factionStyle(scrap.faction);
   return (
     <div
       data-testid="hp-scrap-tally"
       data-gained={gained}
       data-total={scrap.total}
-      aria-label={`${gained} Scrap earned. ${FACTIONS[scrap.faction].short} Scrap: ${scrap.total}.`}
+      aria-label={`${gained} Scrap earned. You have ${scrap.total} Scrap.`}
       className={`${NEON_VAR[scrap.faction]} flex w-full max-w-xs items-center gap-3 border-y border-[#262b33] py-2.5`}
     >
       <span className="flex flex-col items-start gap-1">
@@ -86,9 +84,7 @@ export default function ScrapTally({
         key={isDone ? "done" : "counting"}
         className={`ml-auto flex items-center gap-2 ${isDone && !isReduced ? "hp-scrap-land" : ""}`}
       >
-        <span className={`text-sm ${tone.text}`}>
-          {FACTIONS[scrap.faction].short}
-        </span>
+        <span className="text-sm text-[#98a2b0]">You have</span>
         <ScrapIcon className="size-6" />
         <span
           data-testid="hp-scrap-total"

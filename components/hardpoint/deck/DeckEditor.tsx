@@ -4,15 +4,12 @@ import { useState } from "react";
 import {
   DECK_RULES,
   cardDef,
-  costOf,
-  isArsenal,
   isInPool,
   poolOf,
 } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS, FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import type { CardId, FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
-import type { ClearanceBy } from "@/lib/hardpoint/deck/choices";
 import {
   CURVE_COSTS,
   canAdd,
@@ -21,15 +18,16 @@ import {
   deckProblems,
   isNeutral,
   manaCurve,
+  pluralName,
   sortedCards,
 } from "@/lib/hardpoint/deck/rules";
-import { capsAt, tierCounts, tierOf } from "@/lib/hardpoint/deck/tiers";
 import {
   DECK_NAME_MAX,
   type DeckSlot,
   cleanDeckName,
 } from "@/lib/hardpoint/save";
-import CardFace from "../battle/CardFace";
+import { type ArsenalId, isArsenalId } from "@/lib/hardpoint/tree/catalog";
+import { type Trees, ownedArsenal } from "@/lib/hardpoint/tree/tree";
 import LockIcon from "./LockIcon";
 import ConfirmDialog from "../menu/ConfirmDialog";
 import FactionEmblem from "../faction/FactionEmblem";
@@ -40,9 +38,13 @@ import {
   factionStyle,
 } from "../faction/factionStyle";
 import ScreenHeader from "../menu/ScreenHeader";
+import BuySpecial from "../tree/BuySpecial";
+import ScrapIcon from "../tree/ScrapIcon";
+import PoolCard from "./PoolCard";
 import {
   AMBER_BUTTON,
   DISPLAY,
+  GHOST_BUTTON,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
@@ -55,19 +57,15 @@ interface DeckEditorProps {
    * lock. A deck of a locked faction opens on the first of these.
    */
   factions?: readonly FactionId[];
-  /**
-   * Each faction's fielded Clearance (0.19.0): how many tier 2 and tier 3
-   * cards its decks may carry.
-   */
-  clearance: ClearanceBy;
-  /**
-   * Each faction's unique cards bought in its tree (0.22.0): only these
-   * of the Arsenal may go in. None when left out.
-   */
-  arsenal?: Readonly<Partial<Record<FactionId, readonly CardId[]>>>;
+  /** Your Scrap: a special card can be bought right here (0.61.0). */
+  scrap: number;
+  /** What each faction owns: its special cards may go in. */
+  trees: Trees;
+  onBuy: (faction: FactionId, id: ArsenalId) => void;
   /** The name it gets back if the typed one is blank. */
   fallbackName: string;
-  onSave: (deck: DeckSlot) => void;
+  /** `isUsed`: make it the deck you play with too ("Save and use"). */
+  onSave: (deck: DeckSlot, isUsed: boolean) => void;
   onCancel: () => void;
 }
 
@@ -125,132 +123,11 @@ function Curve({ cards }: CurveProps) {
   );
 }
 
-interface CapsProps {
-  cards: readonly CardId[];
-  clearance: number;
-}
-
-/**
- * The faction's Clearance and its heavy-card caps, as counts against
- * limits ("Tier 2 3/4"): red only when the deck is over.
- */
-function Caps({ cards, clearance }: CapsProps) {
-  const caps = capsAt(clearance);
-  const has = tierCounts(cards);
-  const rows = [
-    { tier: 2, has: has.tier2, cap: caps.tier2 },
-    { tier: 3, has: has.tier3, cap: caps.tier3 },
-  ];
-  return (
-    <p
-      data-testid="hp-deck-caps"
-      data-clearance={clearance}
-      aria-label={`Clearance ${clearance}: ${rows.map((r) => `tier ${r.tier}, ${r.has} of ${r.cap}`).join("; ")}`}
-      className={`${DISPLAY} flex flex-wrap items-center gap-x-3 text-base leading-none font-semibold text-[#98a2b0]`}
-    >
-      <span className="text-white">Clearance {clearance}</span>
-      {rows.map((r) => (
-        <span
-          key={r.tier}
-          data-testid={`hp-deck-cap-${r.tier}`}
-          data-over={r.has > r.cap}
-          className={r.has > r.cap ? "text-[#ff5c86]" : ""}
-        >
-          Tier {r.tier}{" "}
-          <span className="tabular-nums">
-            {r.has}/{r.cap}
-          </span>
-        </span>
-      ))}
-    </p>
-  );
-}
-
-interface PoolCardProps {
-  id: CardId;
-  cards: readonly CardId[];
-  faction: FactionId;
-  clearance: number;
-  /** The faction's unique cards you own. */
-  owned: readonly CardId[];
-  onAdd: (id: CardId) => void;
-}
-
-/**
- * One card of the pool: its big face, its copy count, its tier when it is
- * a heavy card (tier 1 is unmarked filler), and its rule. A unique card
- * not yet bought shows locked, with where to get it.
- */
-function PoolCard({
-  id,
-  cards,
-  faction,
-  clearance,
-  owned,
-  onAdd,
-}: PoolCardProps) {
-  const def = cardDef(id);
-  const n = copiesOf(cards, id);
-  const tier = tierOf(id);
-  const isLocked = isArsenal(id) && !owned.includes(id);
-  const isAddable = canAdd(cards, id, faction, clearance, owned);
-  return (
-    <li>
-      <button
-        type="button"
-        data-testid={`hp-pool-${id}`}
-        aria-label={`${def.name}, costs ${costOf(id)}${tier > 1 ? `, tier ${tier}` : ""}${isLocked ? ", not in your Arsenal yet" : `, ${n} of ${DECK_RULES.maxCopies} in deck`}${isAddable ? ". Add one." : ""}`}
-        aria-disabled={!isAddable}
-        onClick={() => onAdd(id)}
-        className={`flex w-full touch-manipulation flex-col gap-1.5 rounded-[4px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-          isAddable ? "active:opacity-80" : ""
-        }`}
-      >
-        <span
-          className={`relative block aspect-[3/4] w-full transition-opacity ${
-            isAddable ? "" : "opacity-45"
-          }`}
-        >
-          {/* Hand-sized type on a phone, the big face on an iPad. */}
-          <span className="absolute inset-0 sm:hidden">
-            <CardFace unit={id} size="hand" owner={null} />
-          </span>
-          <span className="absolute inset-0 hidden sm:block">
-            <CardFace unit={id} size="large" owner={null} />
-          </span>
-          {isLocked && (
-            <span className="absolute inset-0 z-30 flex items-center justify-center text-white">
-              <LockIcon className="size-6" />
-            </span>
-          )}
-        </span>
-        <span className="flex items-baseline justify-between gap-1">
-          <span
-            data-testid={`hp-pool-count-${id}`}
-            data-locked={isLocked}
-            className={`${DISPLAY} text-lg leading-none font-bold ${
-              n > 0 ? NEON_TEXT : "text-[#98a2b0]"
-            }`}
-          >
-            {isLocked ? "Tree" : `${n}/${DECK_RULES.maxCopies}`}
-          </span>
-          {tier > 1 && (
-            <span
-              data-testid={`hp-pool-tier-${id}`}
-              className={`${DISPLAY} text-[15px] leading-none font-semibold text-[#98a2b0]`}
-            >
-              Tier {tier}
-            </span>
-          )}
-        </span>
-        <span className="line-clamp-4 text-[11px] leading-snug text-[#98a2b0] sm:text-xs">
-          {isLocked
-            ? `Arsenal: buy it in the faction tree. ${def.rule}`
-            : def.rule}
-        </span>
-      </button>
-    </li>
-  );
+/** Why one more `id` can't go in, in plain words. */
+function refusalOf(cards: readonly CardId[], id: CardId): string {
+  return copiesOf(cards, id) >= DECK_RULES.maxCopies
+    ? `${DECK_RULES.maxCopies} ${pluralName(id)} is the most a deck can have.`
+    : "The deck is full. Take a card out first.";
 }
 
 /** Four across; five on an iPad on its side (0.21.1). */
@@ -259,18 +136,21 @@ const POOL_GRID = "grid grid-cols-4 gap-2 md:gap-3 hp-wide:grid-cols-5";
 /**
  * Builds one deck: a faction picker (the deck is that faction's cards plus
  * Neutral ones; switching drops the other faction's cards, asking first
- * when there are any (0.23.2), and Cancel brings them back), the leader and trait, the pool as big cards (the faction's
- * own, then Neutral apart; tap to add, with a copy count on each), the
- * deck as a list (tap to take one out), its count and curve, and what
- * still breaks the rules in plain words. Save waits until the deck is
- * legal. No glow or pulse tells the player what to add: the counts and
- * the problems are plain text.
+ * when there are any (0.23.2), and Cancel brings them back), the count with
+ * the rules beside it, the leader and trait, the pool as big cards (the
+ * faction's own, then Neutral apart; tap to add), the deck as a list (tap
+ * to take one out), and what is still missing in plain words. A special
+ * card you don't own is in the pool with its price, and is bought right
+ * there (0.61.0). Saving waits until the deck is legal; "Save and use" also
+ * makes it the deck you play with. No glow or pulse tells the player what
+ * to add.
  */
 export default function DeckEditor({
   deck,
   factions = FACTION_IDS,
-  clearance,
-  arsenal = {},
+  scrap,
+  trees,
+  onBuy,
   fallbackName,
   onSave,
   onCancel,
@@ -288,9 +168,12 @@ export default function DeckEditor({
       ? [...deck.cards]
       : deck.cards.filter((id) => isInPool(id, startFaction))
   );
-  const fielded = clearance[faction];
-  const owned = arsenal[faction] ?? [];
-  const problems = deckProblems(cards, faction, fielded, owned);
+  /** The special card tapped to buy. */
+  const [buying, setBuying] = useState<ArsenalId | null>(null);
+  /** Why the last card tapped couldn't go in. */
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const owned = ownedArsenal(trees[faction]);
+  const problems = deckProblems(cards, faction, owned);
   const isValid = problems.length === 0;
   const counts = copiesIn(cards);
   const listed = [...new Set(sortedCards(cards))];
@@ -301,6 +184,7 @@ export default function DeckEditor({
 
   const switchTo = (next: FactionId) => {
     setPending(null);
+    setRefusal(null);
     setFaction(next);
     setCards(cards.filter((id) => isInPool(id, next)));
   };
@@ -316,22 +200,23 @@ export default function DeckEditor({
     : 0;
 
   const handleAdd = (id: CardId) => {
-    if (canAdd(cards, id, faction, fielded, owned)) setCards([...cards, id]);
+    const isAddable = canAdd(cards, id, faction, owned);
+    setRefusal(isAddable ? null : refusalOf(cards, id));
+    if (isAddable) setCards([...cards, id]);
   };
 
   const handleRemove = (id: CardId) => {
     const at = cards.lastIndexOf(id);
+    setRefusal(null);
     if (at >= 0) setCards([...cards.slice(0, at), ...cards.slice(at + 1)]);
   };
 
-  const handleSave = () => {
+  const handleSave = (isUsed: boolean) => {
     if (!isValid) return;
-    onSave({
-      ...deck,
-      name: cleanDeckName(name, fallbackName),
-      faction,
-      cards,
-    });
+    onSave(
+      { ...deck, name: cleanDeckName(name, fallbackName), faction, cards },
+      isUsed
+    );
   };
 
   return (
@@ -346,15 +231,29 @@ export default function DeckEditor({
             type="button"
             data-testid="hp-deck-save"
             disabled={!isValid}
-            onClick={handleSave}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-11 shrink-0 px-6 text-2xl leading-none font-semibold disabled:bg-[#12151b] disabled:text-[#98a2b0]`}
+            aria-describedby="hp-deck-state"
+            onClick={() => handleSave(false)}
+            className={`${GHOST_BUTTON} ${DISPLAY} mr-1 min-h-11 shrink-0 px-4 text-xl leading-none disabled:border-[#262b33] disabled:text-[#98a2b0]`}
           >
             Save
           </button>
+          <button
+            type="button"
+            data-testid="hp-deck-save-use"
+            disabled={!isValid}
+            aria-describedby="hp-deck-state"
+            onClick={() => handleSave(true)}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-11 shrink-0 px-4 text-xl leading-none font-semibold disabled:bg-[#12151b] disabled:text-[#98a2b0]`}
+          >
+            Save and use
+          </button>
         </ScreenHeader>
-        <label className="flex items-center gap-2">
-          <span className="sr-only">Deck name</span>
+        <div className="flex items-center gap-4">
+          <label htmlFor="hp-deck-name" className="sr-only">
+            Deck name
+          </label>
           <input
+            id="hp-deck-name"
             data-testid="hp-deck-name"
             value={name}
             maxLength={DECK_NAME_MAX}
@@ -364,7 +263,18 @@ export default function DeckEditor({
             onChange={(event) => setName(event.target.value)}
             className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-none border-b border-[#3a414c] bg-transparent text-3xl leading-none font-bold text-white placeholder:text-[#98a2b0] focus-visible:border-white focus-visible:outline-none`}
           />
-        </label>
+          <span
+            data-testid="hp-deck-scrap"
+            data-scrap={scrap}
+            className={`${DISPLAY} flex shrink-0 items-center gap-1.5 text-2xl leading-none font-bold text-white tabular-nums`}
+          >
+            <ScrapIcon className="size-5" />
+            {scrap}{" "}
+            <span className="text-base font-semibold text-[#98a2b0]">
+              Scrap
+            </span>
+          </span>
+        </div>
         <div
           role="radiogroup"
           aria-label="Faction"
@@ -406,7 +316,7 @@ export default function DeckEditor({
             );
           })}
         </div>
-        <div className="flex items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
           <span
             data-testid="hp-deck-count"
             className={`${DISPLAY} shrink-0 text-[44px] leading-[0.85] font-bold ${
@@ -418,16 +328,30 @@ export default function DeckEditor({
               /{DECK_RULES.size}
             </span>
           </span>
-          <Curve cards={cards} />
+          {/* On a phone the rules take the row under the count. */}
+          <p
+            data-testid="hp-deck-rules"
+            className="order-last basis-full text-sm leading-snug text-[#c3cad4] md:order-none md:flex-1 md:basis-0 md:text-base"
+          >
+            {DECK_RULES.size} cards · up to {DECK_RULES.maxCopies} of each ·{" "}
+            {info.short} and Neutral
+          </p>
+          <span className="ml-auto">
+            <Curve cards={cards} />
+          </span>
         </div>
-        <Caps cards={cards} clearance={fielded} />
         <ul
+          id="hp-deck-state"
           data-testid="hp-deck-problems"
           aria-live="polite"
-          className="min-h-5 text-sm leading-snug text-[#ff5c86]"
+          className="min-h-5 text-sm leading-snug text-[#ff5c86] md:text-base"
         >
-          {isValid ? (
-            <li className="text-white">Ready to battle.</li>
+          {refusal ? (
+            <li>{refusal}</li>
+          ) : isValid ? (
+            <li className="text-white">
+              Ready to battle. To swap a card, take one out first.
+            </li>
           ) : (
             problems.map((p) => <li key={p}>{p}</li>)
           )}
@@ -461,10 +385,11 @@ export default function DeckEditor({
                   key={id}
                   id={id}
                   cards={cards}
-                  faction={faction}
-                  clearance={fielded}
-                  owned={owned}
+                  isAddable={canAdd(cards, id, faction, owned)}
+                  isOwned={!isArsenalId(id) || owned.includes(id)}
+                  scrap={scrap}
                   onAdd={handleAdd}
+                  onBuy={setBuying}
                 />
               ))}
             </ul>
@@ -480,10 +405,11 @@ export default function DeckEditor({
                   key={id}
                   id={id}
                   cards={cards}
-                  faction={faction}
-                  clearance={fielded}
-                  owned={owned}
+                  isAddable={canAdd(cards, id, faction, owned)}
+                  isOwned={!isArsenalId(id) || owned.includes(id)}
+                  scrap={scrap}
                   onAdd={handleAdd}
+                  onBuy={setBuying}
                 />
               ))}
             </ul>
@@ -509,7 +435,10 @@ export default function DeckEditor({
                 <button
                   type="button"
                   data-testid="hp-deck-clear"
-                  onClick={() => setCards([])}
+                  onClick={() => {
+                    setRefusal(null);
+                    setCards([]);
+                  }}
                   className={`${DISPLAY} relative min-h-8 touch-manipulation rounded-[2px] px-2 text-lg leading-none font-semibold text-[#98a2b0] after:absolute after:inset-x-0 after:-inset-y-1.5 md:min-h-9 md:after:-inset-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
                 >
                   Clear
@@ -565,6 +494,18 @@ export default function DeckEditor({
           </section>
         </div>
       </div>
+      {buying && (
+        <BuySpecial
+          card={buying}
+          scrap={scrap}
+          onBuy={() => {
+            onBuy(faction, buying);
+            setBuying(null);
+            setRefusal(null);
+          }}
+          onCancel={() => setBuying(null)}
+        />
+      )}
       {pending && (
         <ConfirmDialog
           title={`Switch to ${FACTIONS[pending].short}?`}

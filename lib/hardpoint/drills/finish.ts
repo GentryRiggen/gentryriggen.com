@@ -1,12 +1,10 @@
 /**
  * A training fight is over (0.18.0): it moves you along (./progress.ts),
- * and the first Graduation won pays your first Scrap into your faction's
- * tree. Nothing else counts it: no stats, records or rank. Pure.
+ * and the first Graduation won pays your first Scrap. Nothing else counts it: no stats, records or rank. Pure.
  */
 
 import type { SaveData } from "../save";
 import { SCRAP_RULES } from "../tree/scrap";
-import { addScrap } from "../tree/tree";
 import { DRILL_COUNT } from "./drills";
 import { afterFight, isGraduated } from "./progress";
 
@@ -35,14 +33,12 @@ export function finishDrill(save: SaveData, isWin: boolean): DrillFinish {
   );
   const isGraduation =
     isWin && index === DRILL_COUNT - 1 && !isGraduated(save.drills);
-  const faction = match.battle.sides.player.faction ?? save.career.first;
-  const scrap = isGraduation && faction ? GRADUATION_SCRAP : 0;
+  const scrap = isGraduation ? GRADUATION_SCRAP : 0;
   return {
     save: {
       ...save,
       drills,
-      trees:
-        faction && scrap ? addScrap(save.trees, faction, scrap) : save.trees,
+      scrap: save.scrap + scrap,
       match: null,
     },
     isGraduation,

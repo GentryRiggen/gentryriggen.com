@@ -1,34 +1,45 @@
-import { FOCUS } from "../menu/look";
+import { FOCUS, MUTED } from "../menu/look";
 import { DISPLAY } from "../styles";
 import ScrapIcon from "./ScrapIcon";
 
 interface PriceProps {
+  name: string;
   cost: number;
-  isBlocked: boolean;
-  label: string;
+  /** You have the Scrap for it. */
+  isAffordable: boolean;
   onBuy: () => void;
   testId: string;
 }
 
-/** A static price on a button: dimmed when you can't buy it yet. */
+/** A button when you can pay for it, and only its price when you can't. */
 export default function Price({
+  name,
   cost,
-  isBlocked,
-  label,
+  isAffordable,
   onBuy,
   testId,
 }: PriceProps) {
+  if (!isAffordable) {
+    return (
+      <span
+        data-testid={`${testId}-price`}
+        className={`${DISPLAY} flex min-h-11 items-center gap-1.5 text-lg leading-none font-semibold tabular-nums ${MUTED} [&_svg]:stroke-[#98a2b0]`}
+      >
+        <ScrapIcon className="size-4" />
+        {cost} Scrap
+      </span>
+    );
+  }
   return (
     <button
       type="button"
       data-testid={testId}
-      disabled={isBlocked}
-      aria-label={label}
+      aria-label={`Buy ${name} for ${cost} Scrap`}
       onClick={onBuy}
-      className={`${DISPLAY} ${FOCUS} flex min-h-11 min-w-20 touch-manipulation items-center justify-center gap-2 rounded-[2px] border border-[var(--hp-neon,#e4ff1a)]/70 px-3 text-2xl leading-none font-semibold text-[#eef2f7] tabular-nums transition-colors active:bg-[#12151b] disabled:border-[#262b33] disabled:text-[#98a2b0] disabled:[&_svg]:stroke-[#98a2b0]`}
+      className={`${DISPLAY} ${FOCUS} flex min-h-11 w-full touch-manipulation items-center justify-center gap-1.5 rounded-[2px] border border-[var(--hp-neon,#e4ff1a)]/70 px-2 text-xl leading-none font-semibold text-[#eef2f7] tabular-nums transition-colors active:bg-[#12151b]`}
     >
-      <ScrapIcon className="size-[1.125rem]" />
-      {cost}
+      Buy · {cost}
+      <ScrapIcon className="size-4" />
     </button>
   );
 }

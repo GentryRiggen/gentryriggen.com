@@ -153,7 +153,7 @@ describe("a duel", () => {
     expect(done.save.career.ladders).toEqual(s.career.ladders);
     expect(done.save.seasons).toEqual(s.seasons);
     expect(done.save.stats.wins).toBe(s.stats.wins + 1);
-    expect(done.save.trees.quiet.scrap).toBe(s.trees.quiet.scrap + 1);
+    expect(done.save.scrap).toBe(s.scrap + 1);
     expect(done.duels.foe).toBeNull();
     expect(done.duels.fought).toEqual([ID]);
   });

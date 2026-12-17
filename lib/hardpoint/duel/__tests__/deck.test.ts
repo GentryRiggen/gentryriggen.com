@@ -1,11 +1,22 @@
-import { cardDef } from "../../battle/cards";
+import { ARSENAL, DECK_RULES, cardDef, poolOf } from "../../battle/cards";
+import { FACTION_IDS } from "../../battle/factions";
 import { mulberry32 } from "../../battle/rng";
+import type { CardId, FactionId } from "../../battle/types";
 import { COMMANDERS } from "../../commander/commanders";
-import { deckProblems } from "../../deck/rules";
+import { canAdd, deckProblems } from "../../deck/rules";
+import { clearanceNeeded } from "../../deck/tiers";
 import { emptySave, withFirstFaction } from "../../save";
-import { rankName } from "../../ranked/ranks";
+import { edgeAt } from "../../ranked/par";
+import { rankName, rankedAt } from "../../ranked/ranks";
+import { veteranSave } from "../../testing/saves";
+import type { OwnedId } from "../../tree/tree";
 import { CALLSIGNS, callsignOf, pickCallsign } from "../callsigns";
-import { fieldsOf, parseSharedDeck, sharedDeckOf } from "../deck";
+import {
+  fieldsOf,
+  isSharedLighter,
+  parseSharedDeck,
+  sharedDeckOf,
+} from "../deck";
 import { HOUSE_PILOTS, houseFoe, houseFoes } from "../house";
 import { TEST_DECK } from "../testing";
 
@@ -103,15 +114,94 @@ describe("sharedDeckOf", () => {
   });
 });
 
+describe("a deck with no cap on its heavy cards (0.61.0)", () => {
+  const random = mulberry32(60);
+  const pick = <T>(list: readonly T[]) =>
+    list[Math.floor(random() * list.length)];
+
+  /** A random legal deck with both special cards owned; some as heavy as can be. */
+  function anyDeck(faction: FactionId, isHeavy: boolean): CardId[] {
+    const owned = ARSENAL[faction];
+    const cards: CardId[] = [];
+    const pool = poolOf(faction).filter((id) => canAdd([], id, faction, owned));
+    const heavy = pool.filter((id) => cardDef(id).cost >= 3);
+    while (cards.length < DECK_RULES.size) {
+      const left = (isHeavy ? heavy : pool).filter((id) =>
+        canAdd(cards, id, faction, owned)
+      );
+      cards.push(
+        pick(
+          left.length > 0
+            ? left
+            : pool.filter((id) => canAdd(cards, id, faction, owned))
+        )
+      );
+    }
+    return cards;
+  }
+
+  it("can always be shared: legal, at a Clearance its rank may have", () => {
+    for (const faction of FACTION_IDS)
+      for (let rank = 0; rank <= 9; rank += 1)
+        for (let i = 0; i < 12; i += 1) {
+          const mine = anyDeck(faction, i % 2 === 0);
+          const base = veteranSave();
+          const save = {
+            ...base,
+            selectedDeck: 0,
+            decks: base.decks.map((d, at) =>
+              at === 0 ? { ...d, faction, cards: mine } : d
+            ),
+            career: {
+              ...base.career,
+              unlocked: [...FACTION_IDS],
+              ladders: {
+                ...base.career.ladders,
+                [faction]: rankedAt(rank),
+              },
+            },
+            trees: {
+              ...base.trees,
+              [faction]: {
+                ...base.trees[faction],
+                owned: [...ARSENAL[faction]] as OwnedId[],
+              },
+            },
+          };
+          const deck = sharedDeckOf(save, 3);
+          expect(deck).not.toBeNull();
+          expect(deck!.clearance).toBeLessThanOrEqual(edgeAt(rank));
+          expect(deck!.clearance).toBe(clearanceNeeded(deck!.cards));
+          expect(parseSharedDeck(fieldsOf(deck!))).toEqual(deck);
+          // Only a deck past the rank's edge is lightened.
+          const isSame =
+            JSON.stringify([...deck!.cards].sort()) ===
+            JSON.stringify([...mine].sort());
+          expect(isSame).toBe(!isSharedLighter(save));
+        }
+  });
+
+  it("shares nothing new while the selected deck can't play", () => {
+    const base = veteranSave();
+    const save = {
+      ...base,
+      selectedDeck: 0,
+      decks: base.decks.map((d, at) =>
+        at === 0 ? { ...d, cards: d.cards.slice(0, 19) } : d
+      ),
+    };
+    expect(sharedDeckOf(save, 3)).toBeNull();
+    expect(isSharedLighter(save)).toBe(false);
+  });
+});
+
 describe("house decks", () => {
   it("are legal and shareable at every rank", () => {
     for (const p of HOUSE_PILOTS)
       for (let rank = 0; rank <= 9; rank += 1) {
         const foe = houseFoe(p, rank);
         expect(foe.id).toBeNull();
-        expect(
-          deckProblems(foe.cards, foe.faction, foe.clearance, foe.cards)
-        ).toEqual([]);
+        expect(deckProblems(foe.cards, foe.faction, foe.cards)).toEqual([]);
         expect(parseSharedDeck(fieldsOf(foe))).not.toBeNull();
       }
   });

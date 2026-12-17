@@ -3,7 +3,7 @@ import { catchUpSeason } from "../../seasons/catchUp";
 import { SEASON_RULES } from "../../seasons/seasons";
 import { duelsText, NO_DUELS, parseDuels } from "../../duel/record";
 import { BUILD, type CloudSave, type Kept } from "../cloud";
-import { decide, isSameSave, withMyChoices } from "../decide";
+import { decide, isSameSave, readText, withMyChoices } from "../decide";
 
 const NOW = Date.UTC(2026, 11, 16, 12);
 const played = withFirstFaction(emptySave(), "quiet", () => 0.5);
@@ -129,4 +129,48 @@ it("leaves a newer Hardpoint's game alone", () => {
   expect(decide(game(5), newer, { rev: 8, base: game(1) }, NOW).to).toBe(
     "update"
   );
+});
+
+describe("an older save in the account (0.61.0: one Scrap wallet)", () => {
+  /** The same game as a 0.58 build kept it: C2 and a Workshop bought. */
+  const old58 = (wins: number): Kept => {
+    const { hasEarlyDecks, ...career } = played.career;
+    const { scrap, ...rest } = played;
+    expect([hasEarlyDecks, scrap]).toEqual([false, 0]);
+    return {
+      save: JSON.stringify({
+        ...rest,
+        schema: 21,
+        stats: { ...played.stats, wins },
+        career: { ...career, workshop: ["quiet"] },
+        trees: {
+          ...played.trees,
+          quiet: { ...played.trees.quiet, scrap: 5, owned: ["clearance-2"] },
+        },
+      }),
+      duels: "{}",
+    };
+  };
+  const brought = (kept: Kept): Kept => ({
+    ...kept,
+    save: JSON.stringify(readText(kept.save, NOW)),
+  });
+
+  it("is the same game as its migrated copy: nothing to ask, no second refund", () => {
+    const here = brought(old58(3));
+    expect(JSON.parse(here.save).scrap).toBe(5 + 10 + 3);
+    // A device that updated, its account still holding the old text.
+    expect(decide(here, online(old58(3), 4), first, NOW).to).not.toBe("ask");
+    const common = { rev: 4, base: old58(3) };
+    expect(decide(here, online(old58(3), 4), common, NOW).to).not.toBe("ask");
+    // Taken back down, the old text gives the same total.
+    expect(JSON.parse(brought(old58(3)).save).scrap).toBe(18);
+  });
+
+  it("never adds two copies together: both played on, so it asks", () => {
+    const spent = JSON.parse(brought(old58(4)).save);
+    const here = { save: JSON.stringify({ ...spent, scrap: 1 }), duels: "{}" };
+    const common = { rev: 4, base: old58(3) };
+    expect(decide(here, online(old58(5), 5), common, NOW).to).toBe("ask");
+  });
 });

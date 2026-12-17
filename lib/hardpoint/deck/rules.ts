@@ -1,11 +1,9 @@
 /**
  * Deck rules: a deck is exactly 20 cards (15 before 0.47.0), at most 2
- * copies of any card
- * (0.12.0), all from its faction's pool or Neutral (0.14.0, replacing
- * doctrines), and no more tier 2 and tier 3 cards than its Clearance
- * allows (0.19.0, ./tiers.ts). A unique card (the Arsenal, 0.22.0) goes in
- * only once you own it. Pure: the deck builder, the save and the
- * commanders' decks all check here.
+ * copies of any card (0.12.0), all from its faction's pool or Neutral
+ * (0.14.0), and a special card (0.22.0) goes in only once you own it. That
+ * is all of it since 0.61.0: Clearance no longer caps the heavy cards. Pure:
+ * the deck builder, the save and the commanders' decks all check here.
  */
 
 import {
@@ -19,7 +17,6 @@ import {
 } from "../battle/cards";
 import { FACTIONS } from "../battle/factions";
 import type { CardId, FactionId } from "../battle/types";
-import { clearanceProblems, hasRoomFor } from "./tiers";
 
 /** A deck's cards, in any order. */
 export type DeckList = readonly CardId[];
@@ -58,7 +55,7 @@ export function offFaction(cards: DeckList, faction: FactionId): CardId[] {
   return CARD_IDS.filter((id) => cards.includes(id) && !isInPool(id, faction));
 }
 
-/** Unique cards in the deck that aren't in `owned`, each named once. */
+/** Special cards in the deck that aren't in `owned`, each named once. */
 export function unowned(cards: DeckList, owned: DeckList): CardId[] {
   return CARD_IDS.filter(
     (id) => cards.includes(id) && isArsenal(id) && !owned.includes(id)
@@ -66,79 +63,81 @@ export function unowned(cards: DeckList, owned: DeckList): CardId[] {
 }
 
 /**
- * What is wrong with a deck of `faction` at Clearance `clearance`, with
- * the unique cards in `owned` bought, in plain words, or nothing when it
+ * What is wrong with a deck of `faction`, with the special cards in `owned`
+ * bought, in plain words that say what to do about it, or nothing when it
  * is legal: its size first, then any card over the copy limit, then any
- * card from another faction's pool, then a unique card not yet bought,
- * then heavy cards past the Clearance's caps.
+ * card from another faction, then a special card not yet bought.
  */
 export function deckProblems(
   cards: DeckList,
   faction: FactionId,
-  clearance: number,
   owned: DeckList = []
 ): string[] {
   const problems: string[] = [];
-  const unknown = cards.filter((id) => !isCardId(id));
-  if (unknown.length > 0) {
-    problems.push(`Unknown cards: ${unknown.length}`);
-  }
   const known = cards.filter(isCardId);
-  if (known.length < DECK_RULES.size) {
-    problems.push(`Needs ${DECK_RULES.size} cards (has ${known.length})`);
-  } else if (known.length > DECK_RULES.size) {
-    problems.push(
-      `Only ${DECK_RULES.size} cards: remove ${known.length - DECK_RULES.size} (has ${known.length})`
-    );
+  const unknown = cards.length - known.length;
+  if (unknown > 0) {
+    problems.push(`Take out ${countOf(unknown, "unknown card")}`);
+  }
+  const { size, maxCopies } = DECK_RULES;
+  if (known.length < size) {
+    const more = known.length === 0 ? "" : "more ";
+    problems.push(`Add ${countOf(size - known.length, "card", more)}`);
+  } else if (known.length > size) {
+    problems.push(`Take out ${countOf(known.length - size, "card")}`);
   }
   for (const id of CARD_IDS) {
-    if (copiesOf(known, id) > DECK_RULES.maxCopies) {
-      problems.push(`Max ${DECK_RULES.maxCopies} ${pluralName(id)}`);
+    if (copiesOf(known, id) > maxCopies) {
+      problems.push(`Only ${maxCopies} ${pluralName(id)} fit in a deck`);
     }
   }
   const strangers = offFaction(known, faction);
   if (strangers.length > 0) {
     problems.push(
-      `Not ${FACTIONS[faction].name} cards: remove ${andList(strangers.map(pluralName))}`
+      `Not ${FACTIONS[faction].name} cards: take out ${andList(strangers.map(pluralName))}`
     );
   }
   const locked = unowned(known, owned);
   if (locked.length > 0) {
+    const names = andList(locked.map((id) => cardDef(id).name));
     problems.push(
-      `Not in your Arsenal yet: ${andList(locked.map((id) => cardDef(id).name))}`
+      locked.length === 1
+        ? `${names} isn't yours yet: buy it or take it out`
+        : `${names} aren't yours yet: buy them or take them out`
     );
   }
-  problems.push(...clearanceProblems(known, clearance));
   return problems;
+}
+
+/** "1 card", "2 more cards". */
+function countOf(n: number, word: string, more = ""): string {
+  return `${n} ${more}${word}${n === 1 ? "" : "s"}`;
 }
 
 export function isDeckValid(
   cards: DeckList,
   faction: FactionId,
-  clearance: number,
   owned: DeckList = []
 ): boolean {
-  return deckProblems(cards, faction, clearance, owned).length === 0;
+  return deckProblems(cards, faction, owned).length === 0;
 }
 
 /**
- * Can `id` go in a deck of `faction` at Clearance `clearance` now? Not
- * past the deck size, the copy limit or its tier's cap, only from the
- * faction's pool or Neutral, and a unique card only once it is `owned`.
+ * Can `id` go in a deck of `faction` now? Not past the deck size or the copy
+ * limit, only from the faction's pool or Neutral, and a special card only
+ * once it is `owned`.
  */
 export function canAdd(
   cards: DeckList,
   id: CardId,
   faction: FactionId,
-  clearance: number,
   owned: DeckList = []
 ): boolean {
   return (
     (!isArsenal(id) || owned.includes(id)) &&
     cards.length < DECK_RULES.size &&
     copiesOf(cards, id) < DECK_RULES.maxCopies &&
-    isInPool(id, faction) &&
-    hasRoomFor(cards, id, clearance)
+    isInPool(id, faction)
   );
 }
 
@@ -150,7 +149,6 @@ export function canAdd(
 export function filledDeck(
   cards: DeckList,
   faction: FactionId,
-  clearance: number,
   owned: DeckList,
   starter: DeckList
 ): CardId[] {
@@ -159,10 +157,10 @@ export function filledDeck(
   // No more of a starter's card than the starter itself has.
   for (const id of starter) {
     if (copiesOf(out, id) >= copiesOf(starter, id)) continue;
-    if (canAdd(out, id, faction, clearance, owned)) out.push(id);
+    if (canAdd(out, id, faction, owned)) out.push(id);
   }
   for (const id of [...byCost, ...byCost]) {
-    if (canAdd(out, id, faction, clearance, owned)) out.push(id);
+    if (canAdd(out, id, faction, owned)) out.push(id);
   }
   return out;
 }

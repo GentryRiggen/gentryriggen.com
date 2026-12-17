@@ -24,7 +24,7 @@ function inBattle(
     ),
     career: {
       ...picked.career,
-      workshop: ["rattlers"],
+      hasEarlyDecks: true,
       ladders: {
         ...picked.career.ladders,
         rattlers: { ...rankedAt(RANK.private), stars: 3 },
@@ -110,27 +110,20 @@ describe("Scrap from a battle (0.17.0)", () => {
     // Private on 3 stars: the win promotes to Corporal, rank number 3.
     const { save, scrap } = finishMatch(inBattle("ranked"), true);
     expect(scrap).toEqual({ faction: "rattlers", base: 3, bonus: 3, total: 6 });
-    expect(save.trees.rattlers.scrap).toBe(6);
-    expect(save.trees.brass.scrap).toBe(0);
+    expect(save.scrap).toBe(6);
   });
 
-  it("a ranked loss pays 1 into the faction that fought", () => {
+  it("a ranked loss pays 1 into the one wallet (0.61.0)", () => {
     const before = inBattle("ranked");
-    const withScrap = {
-      ...before,
-      trees: {
-        ...before.trees,
-        rattlers: { ...before.trees.rattlers, scrap: 10 },
-      },
-    };
-    const { save, scrap } = finishMatch(withScrap, false);
+    const { save, scrap } = finishMatch({ ...before, scrap: 10 }, false);
     expect(scrap).toEqual({
       faction: "rattlers",
       base: 1,
       bonus: 0,
       total: 11,
     });
-    expect(save.trees.rattlers.scrap).toBe(11);
+    expect(save.scrap).toBe(11);
+    expect(save.trees).toEqual(before.trees);
   });
 
   it("a promotion back to a rank reached before pays no bonus", () => {
@@ -162,7 +155,7 @@ describe("Scrap from a battle (0.17.0)", () => {
       bonus: 0,
       total: 0,
     });
-    expect(given.save.trees.rattlers.scrap).toBe(0);
+    expect(given.save.scrap).toBe(0);
     // Everything else is a loss, exactly as one played to the end.
     expect(given.outcome).toEqual(played.outcome);
     expect(given.save.career).toEqual(played.save.career);
@@ -174,7 +167,7 @@ describe("Scrap from a battle (0.17.0)", () => {
     const before = inBattle("practice", 1);
     const { save, scrap } = finishMatch(before, true);
     expect(scrap).toBeNull();
-    expect(save.trees).toEqual(before.trees);
+    expect(save.scrap).toBe(before.scrap);
   });
 });
 

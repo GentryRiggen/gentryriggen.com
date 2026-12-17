@@ -7,9 +7,8 @@ import {
   MAX_CLEARANCE,
   capsAt,
   clearanceNeeded,
-  clearanceProblems,
   fitDeck,
-  hasRoomFor,
+  fitsClearance,
   tierCounts,
   tierOf,
 } from "../tiers";
@@ -35,21 +34,12 @@ describe("card tiers", () => {
     expect(capsAt(99)).toEqual(capsAt(MAX_CLEARANCE));
   });
 
-  it("names the cap a deck breaks, in plain words", () => {
+  it("says the lowest Clearance a deck fits", () => {
     const heavy = copies(7, "lancer");
     expect(tierCounts(heavy)).toEqual({ tier2: 7, tier3: 0 });
-    expect(clearanceProblems(heavy, 1)).toEqual([
-      "Clearance 1 allows 6 tier 2 cards; this deck has 7",
-    ]);
-    expect(clearanceProblems(heavy, 2)).toEqual([]);
+    expect(fitsClearance(heavy, 1)).toBe(false);
+    expect(fitsClearance(heavy, 2)).toBe(true);
     expect(clearanceNeeded(heavy)).toBe(2);
-  });
-
-  it("stops adding a heavy card at its cap; tier 1 is never capped", () => {
-    const six = copies(6, "lancer");
-    expect(hasRoomFor(six, "brawler", 1)).toBe(false);
-    expect(hasRoomFor(six, "brawler", 2)).toBe(true);
-    expect(hasRoomFor(copies(15, "scout"), "scout", 1)).toBe(true);
   });
 
   it("starters are Clearance 1; commanders carry Clearance 2 decks", () => {

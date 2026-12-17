@@ -1,28 +1,20 @@
 /**
- * What a faction's tree sells (0.17.0; design section 4), as pure data:
- * names, prices and which branch each item sits in. How a colour looks
- * lives in components/hardpoint/tree/looks.ts.
+ * What Scrap buys (the Upgrades page), as pure data: names and prices. How
+ * a look is drawn lives in components/hardpoint/tree/looks.ts.
  *
- * - Workshop: deck editing and the three deck slots for the faction.
- *   Always the first buy: the Colours wait for it.
- * - Colours: paints for your mechs, card frame trims and a victory
- *   banner, about 300 Scrap a faction. Never power.
- * - Clearance (0.19.0): C2 to C10, bought in order, each allowing more
- *   tier 2 and tier 3 cards (../deck/tiers.ts). The rank gate lives in
- *   ../ranked/par.ts.
- * - Arsenal (0.22.0): the faction's two unique cards. The first costs 60
- *   and needs Sergeant, the second 120 and Captain (your best-ever rank
- *   on that faction's ladder). Owning one adds it to the faction's pool.
+ * - Special cards (0.22.0, "the Arsenal" in code): two per faction, 60 and
+ *   120 Scrap. Owning one adds it to the faction's pool. Scrap is all they
+ *   need since 0.61.0.
+ * - Looks: paints for your mechs, card frame trims and a victory banner,
+ *   about 300 Scrap a faction. Never power.
+ *
+ * Clearance and the Workshop were sold here until 0.61.0 (./retired.ts).
  */
 
 import { hasOwn } from "../../game-kit/compat";
 import { ARSENAL } from "../battle/cards";
 import { FACTION_IDS } from "../battle/factions";
 import type { CardId, FactionId } from "../battle/types";
-import { RANK } from "../ranked/ranks";
-
-/** The Workshop's price: one ranked win pays it. */
-export const WORKSHOP_COST = 3;
 
 export type ColourKind = "paint" | "trim" | "banner";
 
@@ -238,43 +230,7 @@ export function coloursOf(faction: FactionId): ColourItem[] {
     .sort((a, b) => a.cost - b.cost);
 }
 
-export const CLEARANCE_IDS = [
-  "clearance-2",
-  "clearance-3",
-  "clearance-4",
-  "clearance-5",
-  "clearance-6",
-  "clearance-7",
-  "clearance-8",
-  "clearance-9",
-  "clearance-10",
-] as const;
-
-/** A Clearance to buy: C2 to C10 (C1 comes with every faction). */
-export type ClearanceId = (typeof CLEARANCE_IDS)[number];
-
-export function isClearanceId(v: unknown): v is ClearanceId {
-  return (
-    typeof v === "string" && (CLEARANCE_IDS as readonly string[]).includes(v)
-  );
-}
-
-/** The Clearance an id buys: "clearance-4" is 4. */
-export function clearanceLevel(id: ClearanceId): number {
-  return Number(id.slice("clearance-".length));
-}
-
-/** The id that buys Clearance `level` (2 to 10). */
-export function clearanceId(level: number): ClearanceId {
-  return `clearance-${level}` as ClearanceId;
-}
-
-/** Clearance N costs 10 × (N − 1): 10 for C2 up to 90 for C10, 450 in all. */
-export function clearanceCost(id: ClearanceId): number {
-  return 10 * (clearanceLevel(id) - 1);
-}
-
-/** A unique card to buy: its id is the card's (0.22.0). */
+/** A special card to buy: its id is the card's (0.22.0). */
 export type ArsenalId =
   | "holdTheLine"
   | "cathedral"
@@ -285,7 +241,7 @@ export type ArsenalId =
   | "hunterKiller"
   | "orbitalLance";
 
-/** Every unique card, each faction's two in its tree's order. */
+/** Every special card, each faction's two, cheapest first. */
 export const ARSENAL_IDS: readonly ArsenalId[] = FACTION_IDS.flatMap(
   (f) => ARSENAL[f] as readonly CardId[]
 ) as ArsenalId[];
@@ -296,14 +252,10 @@ export function isArsenalId(v: unknown): v is ArsenalId {
   );
 }
 
-/** The Arsenal's prices and rank gates, first card then second. */
+/** The special cards' prices, first card then second. */
 export const ARSENAL_COSTS: readonly [number, number] = [60, 120];
-export const ARSENAL_RANKS: readonly [number, number] = [
-  RANK.sergeant,
-  RANK.captain,
-];
 
-/** Whose tree sells a unique card. */
+/** The faction a special card belongs to. */
 export function arsenalFaction(id: ArsenalId): FactionId {
   const found = FACTION_IDS.find((f) =>
     (ARSENAL[f] as readonly CardId[]).includes(id)
@@ -312,17 +264,12 @@ export function arsenalFaction(id: ArsenalId): FactionId {
   return found;
 }
 
-/** 0 for a faction's first unique card, 1 for its second. */
+/** 0 for a faction's first special card, 1 for its second. */
 export function arsenalSlot(id: ArsenalId): 0 | 1 {
   return ARSENAL[arsenalFaction(id)][0] === id ? 0 : 1;
 }
 
-/** A unique card's price: 60 for the first, 120 for the second. */
+/** A special card's price: 60 for the first, 120 for the second. */
 export function arsenalCost(id: ArsenalId): number {
   return ARSENAL_COSTS[arsenalSlot(id)];
-}
-
-/** The best-ever rank on its faction's ladder a unique card needs. */
-export function arsenalRank(id: ArsenalId): number {
-  return ARSENAL_RANKS[arsenalSlot(id)];
 }

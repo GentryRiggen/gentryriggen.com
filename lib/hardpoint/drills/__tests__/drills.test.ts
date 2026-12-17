@@ -364,13 +364,13 @@ describe("finishing a fight", () => {
   it("the first Graduation pays your first Scrap, once", () => {
     const first = finishDrill(trainee({ cleared: LESSON_COUNT }), true);
     expect(first.isGraduation).toBe(true);
-    expect(first.save.trees.brass.scrap).toBe(GRADUATION_SCRAP);
+    expect(first.save.scrap).toBe(GRADUATION_SCRAP);
     expect(first.save.drills.cleared).toBe(DRILL_COUNT);
     const again = finishDrill(
       { ...first.save, match: drillMatch(2, LESSON_COUNT, "brass") },
       true
     );
     expect(again.scrap).toBe(0);
-    expect(again.save.trees.brass.scrap).toBe(GRADUATION_SCRAP);
+    expect(again.save.scrap).toBe(GRADUATION_SCRAP);
   });
 });

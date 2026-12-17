@@ -9,6 +9,8 @@ interface ShareSectionProps {
   duels: Duels;
   /** Your deck was refused: too many changes today. */
   isRefused: boolean;
+  /** At your rank the shared copy has its heaviest cards swapped. */
+  isLightened?: boolean;
   onToggle: () => void;
   onRename: () => void;
 }
@@ -36,7 +38,7 @@ function statusLine({ duels, isRefused }: ShareSectionProps): string {
 
 /** The sharing switch, what it means and how your deck has done. */
 export default function ShareSection(props: ShareSectionProps) {
-  const { duels, onToggle, onRename } = props;
+  const { duels, isLightened, onToggle, onRename } = props;
   const { defended, isSharing } = duels;
   return (
     <section
@@ -54,6 +56,13 @@ export default function ShareSection(props: ShareSectionProps) {
         className={`pt-2 text-sm leading-snug md:text-base ${MUTED}`}
       >
         {statusLine(props)}
+        {isSharing && isLightened && (
+          <span data-testid="hp-share-lightened">
+            {" "}
+            At your rank, their copy has its heaviest cards swapped for lighter
+            ones.
+          </span>
+        )}
         {isSharing && defended.held + defended.lost > 0 && (
           <span data-testid="hp-share-defended">
             {" "}

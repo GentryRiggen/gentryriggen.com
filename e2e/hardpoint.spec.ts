@@ -6,8 +6,8 @@ import { test, expect, type Page } from "@playwright/test";
  * loss with What hit you, the wreckage, the rematch), graduate, then win a
  * ranked battle, and the star survives a reload. Then the paths a player
  * takes after that, set up through the `window.__hardpoint` hooks: a
- * first ranked battle that pays Scrap, the Workshop and a deck of your
- * own, Clearance and an Arsenal card played in battle, a season ending at
+ * first ranked battle that pays Scrap, a deck of your own, a special card
+ * bought in the deck builder and played in battle, a season ending at
  * Warlord, and a battle on an iPad in landscape.
  */
 
@@ -28,12 +28,13 @@ interface HardpointHooks {
     career: {
       first: string | null;
       ladders: Record<string, Ranked>;
-      workshop: string[];
     };
     drills: { cleared: number; skipped: boolean; stage: string };
     match: { mode: string; drill?: number; stage?: string } | null;
     decks: DeckSlot[];
-    trees: Record<string, { scrap: number; owned: string[] }>;
+    scrap: number;
+    selectedDeck: number | string;
+    trees: Record<string, { owned: string[] }>;
     seasons: {
       current: number;
       seen: number;
@@ -64,7 +65,7 @@ interface HardpointHooks {
   setUnlocksSeen: (ids?: string[]) => void;
   pickFaction: (faction: string) => void;
   setRanked: (patch: Partial<Ranked> & { bestRank?: number }) => void;
-  setScrap: (faction: string, scrap: number) => void;
+  setScrap: (scrap: number) => void;
   startBattle: (seed: number, commander?: string, slot?: number) => boolean;
   endSeason: () => unknown;
   defeatScene: () => void;
@@ -112,6 +113,10 @@ async function waitForPlayerTurn(page: Page) {
 
 /** A new player who picked `faction` and skipped training, on the title. */
 async function newPlayer(page: Page, faction: string) {
+  // The offer to sign in has been shown: it doesn't wait over the title.
+  await page.addInitScript(() =>
+    localStorage.setItem("hardpoint:invites:v1", "3")
+  );
   await page.goto("/hardpoint");
   await expect.poll(() => hasHooks(page)).toBe(true);
   await page.evaluate((f) => {
@@ -202,7 +207,7 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
   await page.getByTestId("hp-field-go").click();
   await page.getByTestId("hp-pick-brass").click();
   await page.getByTestId("hp-pick-confirm").click();
-  await expect(page.getByTestId("hp-drill-title")).toHaveText(
+  await expect(page.getByTestId("hp-drill-title")).toContainText(
     "Lesson 1: The Rush"
   );
   await expect(page.getByTestId("hp-entrance-back")).toBeVisible();
@@ -250,7 +255,7 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
   await page.getByTestId("hp-play").click();
   await page.getByTestId("hp-salvage-mortar").click();
   await page.getByTestId("hp-salvage-take").click();
-  await expect(page.getByTestId("hp-drill-title")).toHaveText(
+  await expect(page.getByTestId("hp-drill-title")).toContainText(
     "The Rush: rematch"
   );
   await page.getByTestId("hp-entrance-go").click();
@@ -336,6 +341,8 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
   await page.evaluate(() =>
     (window as unknown as Win).__hardpoint.defeatScene()
   );
+  // The fall plays first (0.53.0); Skip is the way past it (0.59.0).
+  await page.getByTestId("hp-fall-skip").click({ timeout: 15_000 });
   await expect(page.getByTestId("hp-defeat")).toBeVisible();
   await expect(page.getByTestId("hp-end-done")).toBeVisible({
     timeout: 15_000,
@@ -344,44 +351,26 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
   // The first win over them brings a trophy, so it gets the path.
   await expect(page.getByTestId("hp-path")).toBeVisible();
   const after = await save(page);
-  expect(after.trees.rattlers.scrap).toBe(3);
+  expect(after.scrap).toBe(3);
   expect(after.career.ladders.rattlers.stars).toBe(1);
   expect(after.match).toBeNull();
   expect(errors).toEqual([]);
 });
 
-test("buy the Workshop, build a deck, and it survives a reload", async ({
-  page,
-}) => {
+test("build a deck, use it, and it survives a reload", async ({ page }) => {
   const errors = watchErrors(page);
   await newPlayer(page, "quiet");
   await page.evaluate(() => {
     const h = (window as unknown as Win).__hardpoint;
-    h.setRanked({ rank: 1, bestRank: 1, stars: 0 });
-    h.setScrap("quiet", 3);
+    h.setRanked({ rank: 2, bestRank: 2, stars: 0 });
   });
   await reload(page);
 
-  // Ranked, its faction tree, the Workshop.
-  await page.getByTestId("hp-rank-open").click();
-  await page.getByTestId("hp-rank-tree").click();
-  await page.getByTestId("hp-tree-buy-workshop").click();
-  await expect(page.getByTestId("hp-buy-dialog")).toBeVisible();
-  await page.getByTestId("hp-buy-confirm").click();
-  await expect(page.getByTestId("hp-tree-workshop")).toHaveAttribute(
-    "data-owned",
-    "true"
-  );
-  expect((await save(page)).trees.quiet.scrap).toBe(0);
-
-  // Back out to the title, then Decks and the first slot.
-  await page.getByTestId("hp-back").click();
-  await page.getByTestId("hp-back").click();
   await page.getByTestId("hp-decks-open").click();
   await page.getByTestId("hp-deck-slot-0").click();
   await expect(page.getByTestId("hp-deck-editor")).toBeVisible();
 
-  // 20 cards, 2 of each at most, at most 6 tier 2 (Clearance 1's cap).
+  // 20 cards, 2 of each at most.
   await addCards(page, [
     "emp",
     "emp",
@@ -405,11 +394,11 @@ test("buy the Workshop, build a deck, and it survives a reload", async ({
     "sleeper",
   ]);
   await expect(page.getByTestId("hp-deck-count")).toHaveText("20/20");
-  await expect(page.getByTestId("hp-deck-problems")).toHaveText(
+  await expect(page.getByTestId("hp-deck-problems")).toContainText(
     "Ready to battle."
   );
   await page.getByTestId("hp-deck-name").fill("Night Shift");
-  await page.getByTestId("hp-deck-save").click();
+  await page.getByTestId("hp-deck-save-use").click();
   await expect(page.getByTestId("hp-decks")).toBeVisible();
 
   // After a reload it's still there, ready, and Ranked offers it.
@@ -417,46 +406,30 @@ test("buy the Workshop, build a deck, and it survives a reload", async ({
   const deck = (await save(page)).decks[0];
   expect(deck).toMatchObject({ name: "Night Shift", faction: "quiet" });
   expect(deck.cards).toHaveLength(20);
+  expect((await save(page)).selectedDeck).toBe(0);
   await page.getByTestId("hp-rank-open").click();
-  await expect(page.getByTestId("hp-setup-deck-0")).toContainText(
-    "Night Shift"
-  );
-  await expect(page.getByTestId("hp-setup-deck-0")).toBeEnabled();
+  await expect(page.getByTestId("hp-rank-deck")).toContainText("Night Shift");
   expect(errors).toEqual([]);
 });
 
-test("Clearance 2 and an Arsenal card: in the pool, in a deck, in battle", async ({
+test("a special card: bought in the builder, in the deck, in battle", async ({
   page,
 }) => {
   const errors = watchErrors(page);
   await newPlayer(page, "brass");
-  // A Sergeant (the first Arsenal card's rank) with Scrap to spend.
   await page.evaluate(() => {
     const h = (window as unknown as Win).__hardpoint;
-    h.setRanked({ rank: 3, bestRank: 3, stars: 0 });
-    h.setScrap("brass", 73);
+    h.setRanked({ rank: 2, bestRank: 2, stars: 0 });
+    h.setScrap(70);
   });
   await reload(page);
-  await page.getByTestId("hp-rank-open").click();
-  await page.getByTestId("hp-rank-tree").click();
-  for (const buy of [
-    "hp-tree-buy-workshop",
-    "hp-tree-buy-clearance",
-    "hp-buy-holdTheLine",
-  ]) {
-    await page.getByTestId(buy).click();
-    await page.getByTestId("hp-buy-confirm").click();
-    await expect(page.getByTestId("hp-buy-dialog")).toHaveCount(0);
-  }
-  const tree = (await save(page)).trees.brass;
-  expect(tree.owned).toEqual(
-    expect.arrayContaining(["clearance-2", "holdTheLine"])
-  );
-  expect(tree.scrap).toBe(0);
-
-  // The deck builder: Hold the Line in the pool, and 4 tier 2 cards fit.
   await page.evaluate(() => (window as unknown as Win).__hardpoint.editDeck(0));
-  await expect(page.getByTestId("hp-pool-holdTheLine")).toBeEnabled();
+  await page.getByTestId("hp-pool-holdTheLine").click();
+  await page.getByTestId("hp-buy-confirm").click();
+  await expect(page.getByTestId("hp-buy-dialog")).toHaveCount(0);
+  const bought = await save(page);
+  expect(bought.scrap).toBe(10);
+  expect(bought.trees.brass.owned).toEqual(["holdTheLine"]);
   await addCards(page, [
     "holdTheLine",
     "holdTheLine",
@@ -479,7 +452,7 @@ test("Clearance 2 and an Arsenal card: in the pool, in a deck, in battle", async
     "loader",
     "loader",
   ]);
-  await expect(page.getByTestId("hp-deck-problems")).toHaveText(
+  await expect(page.getByTestId("hp-deck-problems")).toContainText(
     "Ready to battle."
   );
   await page.getByTestId("hp-deck-save").click();
@@ -610,7 +583,7 @@ test("give up a battle from inside it: a ranked loss, no Scrap; training counts 
   const after = await save(page);
   expect(after.match).toBeNull();
   expect(after.career.ladders.rattlers.stars).toBe(1);
-  expect(after.trees.rattlers.scrap).toBe(0);
+  expect(after.scrap).toBe(0);
 
   // Training: a fight given up is a lost one (the wreckage), and nothing
   // is counted on the ladder.

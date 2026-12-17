@@ -15,6 +15,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.61.0",
+    date: "2026-12-17",
+    title: "Win, buy, build",
+    highlights: [
+      "Win battles, earn Scrap, buy a card, put it in your deck. That's all of it now",
+      "All your Scrap is in one place, whichever faction earned it",
+      "Clearance and the Workshop are gone, and you get back every bit of Scrap you spent on them",
+      "A deck is 20 cards, up to 2 of each, from one faction and Neutral. Play as many heavy cards as you like",
+      "Each faction's two special cards cost 60 and 120 Scrap at any rank. The Upgrades page shows them first, with what they do and how close you are",
+      "Special cards you don't have yet are in the deck builder with their price. Buy one there and add it straight away",
+      "The deck builder says the rules, how many of each card you have in, and why a deck can't play yet. Save and use does both at once",
+      "From Corporal you can build decks for every faction you've joined, or copy a starter and change it",
+      "The game never swaps your deck for another one. If yours isn't finished, Play says what it needs",
+    ],
+  },
+  {
     version: "0.60.0",
     date: "2026-12-17",
     title: "They remember",

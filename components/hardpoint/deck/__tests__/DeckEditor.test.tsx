@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { CardId, FactionId } from "@/lib/hardpoint/battle/types";
 import {
@@ -17,7 +18,7 @@ import { veteranSave } from "@/lib/hardpoint/testing/saves";
 import DeckEditor from "../DeckEditor";
 import DeckSlots from "../DeckSlots";
 import StarterDeck from "../StarterDeck";
-import { newTrees } from "@/lib/hardpoint/tree/tree";
+import { type Wallet, buyItem, newTrees } from "@/lib/hardpoint/tree/tree";
 
 function slot(
   cards: readonly CardId[],
@@ -27,23 +28,57 @@ function slot(
   return { name, faction, cards, record: NO_RECORD };
 }
 
-/** Every faction at Clearance `c`. */
-function everyAt(c: number): Record<FactionId, number> {
-  return { brass: c, rattlers: c, quiet: c, overwatch: c };
+/** The editor over a wallet: what is bought is owned from then on. */
+function Bench({
+  deck,
+  factions,
+  scrap: start,
+  onSave,
+  onCancel,
+}: {
+  deck: DeckSlot;
+  factions?: FactionId[];
+  scrap: number;
+  onSave: (deck: DeckSlot, isUsed: boolean) => void;
+  onCancel: () => void;
+}) {
+  const [wallet, setWallet] = useState<Wallet>({
+    career: {
+      ...emptySave().career,
+      unlocked: ["brass", "rattlers", "quiet", "overwatch"],
+    },
+    scrap: start,
+    trees: newTrees(),
+  });
+  return (
+    <DeckEditor
+      deck={deck}
+      factions={factions}
+      scrap={wallet.scrap}
+      trees={wallet.trees}
+      onBuy={(faction, id) =>
+        setWallet((w) => ({ ...w, ...buyItem(w, faction, id) }))
+      }
+      fallbackName="Deck 1"
+      onSave={onSave}
+      onCancel={onCancel}
+    />
+  );
 }
 
 function renderEditor(
   cards: readonly CardId[],
   faction: FactionId,
-  clearance: Record<FactionId, number> = everyAt(10)
+  scrap = 0,
+  factions?: FactionId[]
 ) {
   const onSave = jest.fn();
   const onCancel = jest.fn();
   render(
-    <DeckEditor
+    <Bench
       deck={slot(cards, faction)}
-      clearance={clearance}
-      fallbackName="Deck 1"
+      factions={factions}
+      scrap={scrap}
       onSave={onSave}
       onCancel={onCancel}
     />
@@ -62,31 +97,87 @@ describe("the deck editor", () => {
       target: { value: "  Speedy  " },
     });
     fireEvent.click(screen.getByTestId("hp-deck-save"));
-    expect(onSave).toHaveBeenCalledWith({
+    const saved = {
       name: "Speedy",
       faction: "rattlers",
       cards: RATTLE_RUSH.cards,
       record: NO_RECORD,
-    });
+    };
+    expect(onSave).toHaveBeenLastCalledWith(saved, false);
+    fireEvent.click(screen.getByTestId("hp-deck-save-use"));
+    expect(onSave).toHaveBeenLastCalledWith(saved, true);
+  });
+
+  it("says the rules in one line, and why a card won't go in", () => {
+    renderEditor(RATTLE_RUSH.cards, "rattlers");
+    expect(screen.getByTestId("hp-deck-rules")).toHaveTextContent(
+      "20 cards · up to 2 of each · Rattlers and Neutral"
+    );
+    const state = screen.getByTestId("hp-deck-problems");
+    fireEvent.click(screen.getByTestId("hp-pool-ripsaw"));
+    expect(state).toHaveTextContent("The deck is full. Take a card out first.");
+    fireEvent.click(screen.getByTestId("hp-deck-card-militia"));
+    expect(state).toHaveTextContent("Add 1 more card");
+    fireEvent.click(screen.getByTestId("hp-pool-scout"));
+    expect(state).toHaveTextContent("2 Scouts is the most a deck can have.");
+    fireEvent.click(screen.getByTestId("hp-pool-ripsaw"));
+    expect(state).toHaveTextContent("Ready to battle.");
+  });
+
+  it("buys a special card in the pool, and it goes straight in", () => {
+    const base = [...RATTLE_RUSH.cards];
+    base.splice(base.indexOf("militia"), 1);
+    const { onSave } = renderEditor(base, "rattlers", 70);
+    expect(screen.getByTestId("hp-deck-scrap")).toHaveTextContent("70 Scrap");
+    const count = screen.getByTestId("hp-pool-count-wrecker");
+    expect(count).toHaveTextContent("60 Scrap");
+    fireEvent.click(screen.getByTestId("hp-pool-wrecker"));
+    expect(screen.getByTestId("hp-buy-dialog")).toHaveTextContent(
+      "Buy Wrecker?"
+    );
+    fireEvent.click(screen.getByTestId("hp-buy-confirm"));
+    expect(screen.queryByTestId("hp-buy-dialog")).toBeNull();
+    expect(screen.getByTestId("hp-deck-scrap")).toHaveTextContent("10 Scrap");
+    expect(count).toHaveTextContent("0 of 2 in deck");
+    fireEvent.click(screen.getByTestId("hp-pool-wrecker"));
+    expect(count).toHaveTextContent("1 of 2 in deck");
+    fireEvent.click(screen.getByTestId("hp-deck-save-use"));
+    expect(onSave.mock.calls[0][0].cards).toContain("wrecker");
+  });
+
+  it("short of the price, it says how much more, and sells nothing", () => {
+    renderEditor([], "rattlers", 42);
+    fireEvent.click(screen.getByTestId("hp-pool-wrecker"));
+    expect(screen.getByTestId("hp-buy-dialog")).toHaveTextContent(
+      "60 Scrap. You have 42, 18 short."
+    );
+    expect(screen.queryByTestId("hp-buy-confirm")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-buy-cancel"));
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("0/20");
+    expect(screen.getByTestId("hp-deck-scrap")).toHaveTextContent("42 Scrap");
   });
 
   it("taps add and remove cards, with copy counts and the limit", () => {
     renderEditor([], "rattlers");
     expect(screen.getByTestId("hp-deck-save")).toBeDisabled();
     expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
-      "Needs 20 cards (has 0)"
+      "Add 20 cards"
     );
     const lancer = screen.getByTestId("hp-pool-lancer");
     fireEvent.click(lancer);
     fireEvent.click(lancer);
-    expect(screen.getByTestId("hp-pool-count-lancer")).toHaveTextContent("2/2");
+    expect(screen.getByTestId("hp-pool-count-lancer")).toHaveTextContent(
+      "2 of 2 in deck"
+    );
     expect(lancer).toHaveAttribute("aria-disabled", "true");
     // A third does nothing.
     fireEvent.click(lancer);
     expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("2/20");
     expect(screen.getByTestId("hp-deck-card-lancer")).toHaveTextContent("×2");
     fireEvent.click(screen.getByTestId("hp-deck-card-lancer"));
-    expect(screen.getByTestId("hp-pool-count-lancer")).toHaveTextContent("1/2");
+    expect(screen.getByTestId("hp-pool-count-lancer")).toHaveTextContent(
+      "1 of 2 in deck"
+    );
     expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("1/20");
   });
 
@@ -179,7 +270,8 @@ describe("the deck editor", () => {
     expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("20/20");
     fireEvent.click(screen.getByTestId("hp-deck-save"));
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ faction: "brass" })
+      expect.objectContaining({ faction: "brass" }),
+      false
     );
   });
 
@@ -187,7 +279,7 @@ describe("the deck editor", () => {
     const cards: CardId[] = swapCard(IRON_LINE.cards, "artillery", "scout");
     renderEditor(cards, "brass");
     expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
-      "Not Brass Legion cards: remove Scouts"
+      "Not Brass Legion cards: take out Scouts"
     );
     expect(screen.getByTestId("hp-deck-save")).toBeDisabled();
     fireEvent.click(screen.getByTestId("hp-deck-card-scout"));
@@ -201,6 +293,7 @@ describe("the deck editor", () => {
 describe("the deck list", () => {
   it("shows each deck's faction, ready or not, and opens one to edit", () => {
     const onEdit = jest.fn();
+    const onUpgrades = jest.fn();
     render(
       <DeckSlots
         decks={[
@@ -208,10 +301,13 @@ describe("the deck list", () => {
           slot([], "brass", "Empty"),
         ]}
         career={veteranSave().career}
+        selectedDeck={0}
         onEdit={onEdit}
         onViewStarter={() => {}}
+        faction="rattlers"
+        scrap={42}
         trees={newTrees()}
-        onOpenTree={() => {}}
+        onUpgrades={onUpgrades}
         onBack={() => {}}
       />
     );
@@ -226,42 +322,43 @@ describe("the deck list", () => {
       "data-valid",
       "false"
     );
+    expect(screen.getByTestId("hp-deck-slot-0")).toHaveTextContent("In use");
     expect(screen.getByTestId("hp-deck-slot-1")).toHaveTextContent(
-      "Brass Legion"
-    );
-    expect(screen.getByTestId("hp-deck-slot-1")).toHaveTextContent(
-      "Needs 20 cards (has 0)"
+      "Build a deck here."
     );
     fireEvent.click(screen.getByTestId("hp-deck-slot-1"));
     expect(onEdit).toHaveBeenCalledWith(1);
+    const upgrades = screen.getByTestId("hp-decks-upgrades");
+    expect(upgrades).toHaveTextContent("Next: Wrecker · 42 of 60 Scrap");
+    fireEvent.click(upgrades);
+    expect(onUpgrades).toHaveBeenCalled();
   });
 });
 
 describe("a new player's decks (0.15.0)", () => {
   const career = withFirstFaction(emptySave(), "quiet", () => 0.5).career;
-  /** Rattle Rush a Militia short, its six heavy cards in. */
-  const light = [...RATTLE_RUSH.cards];
-  light.splice(light.indexOf("militia"), 1);
 
-  it("show the starter under a lock, and no own decks until the Workshop", () => {
+  it("show the starter, read-only, and no own decks before Corporal", () => {
     const onViewStarter = jest.fn();
     render(
       <DeckSlots
         decks={[slot(STILL_WATER.cards, "quiet", "Mine")]}
         career={career}
+        selectedDeck="quiet"
         onEdit={() => {}}
         onViewStarter={onViewStarter}
+        faction="quiet"
+        scrap={0}
         trees={newTrees()}
-        onOpenTree={() => {}}
+        onUpgrades={() => {}}
         onBack={() => {}}
       />
     );
     const starter = screen.getByTestId("hp-deck-starter-quiet");
-    expect(starter).toHaveAttribute("data-locked", "true");
-    expect(starter).toHaveTextContent("Buy the Quiet Workshop (3 Scrap)");
+    expect(starter).toHaveTextContent("In use");
     expect(screen.queryByTestId("hp-deck-slot-0")).toBeNull();
-    expect(screen.getByTestId("hp-workshop-locked")).toHaveTextContent(
-      "3 Scrap in the Quiet faction tree"
+    expect(screen.getByTestId("hp-decks")).toHaveTextContent(
+      "You can build your own decks from Corporal."
     );
     expect(screen.getByTestId("hp-decks-locked")).toHaveTextContent(
       "Brass Legion"
@@ -272,30 +369,16 @@ describe("a new player's decks (0.15.0)", () => {
   });
 
   it("the starter reads only: its cards and a lock", () => {
-    render(
-      <StarterDeck faction="quiet" hasWorkshop={false} onBack={() => {}} />
-    );
-    expect(screen.getByTestId("hp-starter-lock")).toHaveTextContent(
-      "Buy the Workshop"
-    );
+    render(<StarterDeck faction="quiet" canEdit={false} onBack={() => {}} />);
+    expect(screen.getByTestId("hp-starter-lock")).toHaveTextContent("Corporal");
     expect(screen.getByTestId("hp-starter-card-stalker")).toHaveTextContent(
       "×2"
     );
-    expect(screen.queryByTestId("hp-deck-save")).toBeNull();
+    expect(screen.queryByTestId("hp-starter-copy")).toBeNull();
   });
 
   it("the editor offers only factions whose decks are open", () => {
-    const onSave = jest.fn();
-    render(
-      <DeckEditor
-        deck={slot(IRON_LINE.cards, "brass")}
-        factions={["quiet"]}
-        clearance={everyAt(10)}
-        fallbackName="Deck 1"
-        onSave={onSave}
-        onCancel={() => {}}
-      />
-    );
+    renderEditor(IRON_LINE.cards, "brass", 0, ["quiet"]);
     // A Brass deck opens as a Quiet one: Brass's own cards are gone.
     expect(screen.getByTestId("hp-deck-editor")).toHaveAttribute(
       "data-faction",
@@ -310,31 +393,5 @@ describe("a new player's decks (0.15.0)", () => {
       "data-faction",
       "quiet"
     );
-  });
-
-  it("shows the Clearance caps and stops a heavy card past them", () => {
-    renderEditor(light, "rattlers", everyAt(1));
-    expect(screen.getByTestId("hp-deck-caps")).toHaveTextContent(
-      "Clearance 1Tier 2 6/6Tier 3 0/0"
-    );
-    expect(screen.getByTestId("hp-pool-tier-lancer")).toHaveTextContent(
-      "Tier 2"
-    );
-    expect(screen.queryByTestId("hp-pool-tier-scout")).toBeNull();
-    fireEvent.click(screen.getByTestId("hp-pool-brawler"));
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("19/20");
-  });
-
-  it("flags a deck over its Clearance in plain words", () => {
-    const heavy = [...light, "brawler" as const];
-    renderEditor(heavy, "rattlers", everyAt(1));
-    expect(screen.getByTestId("hp-deck-cap-2")).toHaveAttribute(
-      "data-over",
-      "true"
-    );
-    expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
-      "Clearance 1 allows 6 tier 2 cards; this deck has 7"
-    );
-    expect(screen.getByTestId("hp-deck-save")).toBeDisabled();
   });
 });

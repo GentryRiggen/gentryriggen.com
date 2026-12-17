@@ -20,7 +20,10 @@ interface ItemTileProps {
   action: ReactNode;
 }
 
-/** A Colour on sale or in your locker: its picture, its name, one button. */
+/** Three across on a phone, so the whole row of looks stays short. */
+export const LOOKS_GRID = "grid grid-cols-3 gap-2 md:gap-3 lg:grid-cols-5";
+
+/** A look on sale or in your locker: its picture, its name, one button. */
 export default function ItemTile({
   testId,
   isOwned,
@@ -42,17 +45,19 @@ export default function ItemTile({
         isWorn ? "border-[var(--hp-neon,#e4ff1a)]" : "border-[#262b33]"
       } ${isDim ? "opacity-55" : ""}`}
     >
-      <span className="relative flex aspect-[5/4] items-center justify-center overflow-hidden">
+      <span className="relative flex aspect-square items-center sm:aspect-[5/4] justify-center overflow-hidden">
         {children}
         {badge}
       </span>
-      <span className="flex flex-1 flex-col gap-1 p-3 pt-2">
+      <span className="flex flex-1 flex-col gap-1 p-2 sm:p-3 sm:pt-2">
         <span className={`text-xs ${MUTED}`}>
           {kind.charAt(0).toUpperCase() + kind.slice(1)}
         </span>
-        <span className={`${HEADING} text-xl`}>{name}</span>
-        <span className={`pb-2 text-xs leading-snug ${MUTED}`}>{blurb}</span>
-        <span className="mt-auto flex flex-col">{action}</span>
+        <span className={`${HEADING} text-lg sm:text-xl`}>{name}</span>
+        <span className={`hidden pb-2 text-xs leading-snug sm:block ${MUTED}`}>
+          {blurb}
+        </span>
+        <span className="mt-auto flex flex-col pt-1">{action}</span>
       </span>
     </li>
   );
@@ -64,7 +69,7 @@ interface WearButtonProps {
   onClick: () => void;
 }
 
-/** Puts an owned Colour on, or takes it off. */
+/** Puts an owned look on, or takes it off. */
 export function WearButton({ isWorn, testId, onClick }: WearButtonProps) {
   return (
     <button
@@ -72,7 +77,7 @@ export function WearButton({ isWorn, testId, onClick }: WearButtonProps) {
       data-testid={testId}
       aria-pressed={isWorn}
       onClick={onClick}
-      className={`${DISPLAY} ${FOCUS} min-h-11 touch-manipulation rounded-[2px] border text-xl font-semibold transition-colors active:bg-[#12151b] ${
+      className={`${DISPLAY} ${FOCUS} min-h-11 touch-manipulation rounded-[2px] border text-lg font-semibold sm:text-xl transition-colors active:bg-[#12151b] ${
         isWorn
           ? "border-transparent bg-[#12151b] text-[var(--hp-neon,#e4ff1a)]"
           : "border-[#3a414c] text-[#eef2f7]"

@@ -6,6 +6,7 @@ import {
   emptySave,
   loadSave,
   writeSave,
+  type LoadResult,
   type SaveData,
   type SaveNotice,
 } from "@/lib/hardpoint/save";
@@ -39,6 +40,8 @@ interface StoreState {
   /** Another tab is playing: this one shows a screen and never saves. */
   locked: boolean;
   notice: SaveNotice | null;
+  /** Scrap paid back when the save was read (0.61.0), for the notice. */
+  refund: number;
   /** Bumped when another tab's save is adopted (the battle remounts). */
   epoch: number;
   /**
@@ -53,6 +56,7 @@ const INITIAL: StoreState = {
   loaded: false,
   locked: false,
   notice: null,
+  refund: 0,
   epoch: 0,
   writable: false,
 };
@@ -65,6 +69,7 @@ const ANNOUNCED: readonly SaveNotice[] = [
   "ladders",
   "biggerDecks",
   "training",
+  "refund",
 ];
 const DAMAGED: readonly SaveNotice[] = ["reset", "repaired", "decksReset"];
 let writable = false;
@@ -119,9 +124,11 @@ function adoptStored(bumpEpoch: boolean) {
   set({
     save: result.save,
     notice: result.notice ?? state.notice,
+    refund: result.notice ? result.refund : state.refund,
     epoch: bumpEpoch ? state.epoch + 1 : state.epoch,
     writable,
   });
+  storeMigrated(result);
 }
 
 function load() {
@@ -140,12 +147,19 @@ function load() {
     save: result.save,
     loaded: true,
     notice: result.notice,
+    refund: result.refund,
     writable,
   });
-  // A migrated save (runs retired, decks joined factions, a ladder per
-  // faction) is stored now, so its notice shows once rather than on every
-  // load until the first change.
-  if (result.notice && ANNOUNCED.includes(result.notice)) write(result.save);
+  storeMigrated(result);
+}
+
+/**
+ * A migrated save (runs retired, decks joined factions, Scrap paid back) is
+ * stored now, so its notice shows once rather than on every load until the
+ * first change.
+ */
+function storeMigrated({ notice, save }: LoadResult) {
+  if (notice && ANNOUNCED.includes(notice)) write(save);
 }
 
 /**
@@ -318,6 +332,7 @@ export function useHardpointSave() {
     isLoaded: store.loaded,
     isLocked: store.locked,
     notice: store.notice,
+    refund: store.refund,
     epoch: store.epoch,
     isWritable: store.writable,
     commit,

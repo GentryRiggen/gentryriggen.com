@@ -11,6 +11,7 @@ import {
 import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
 import { daysLeftLine } from "@/lib/hardpoint/seasons/seasons";
 import type { UnlockId } from "@/lib/hardpoint/unlocks";
+import { type Trees, newTrees } from "@/lib/hardpoint/tree/tree";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { YOUR_WALKER } from "@/lib/hardpoint/walker/names";
 import {
@@ -31,6 +32,7 @@ import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import RankBadge from "../ranked/RankBadge";
 import PrestigeMark from "../seasons/PrestigeMark";
 import StarRow from "../ranked/StarRow";
+import UpgradesRow from "../tree/UpgradesRow";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -63,6 +65,8 @@ interface TitleScreenProps {
   stats: Stats;
   /** Something to say about the save (reset, repaired, retired, can't save). */
   notice?: SaveNotice | null;
+  /** Scrap paid back on loading the save (0.61.0), for the notice. */
+  refund?: number;
   /**
    * What the save has opened (0.24.0, lib/hardpoint/unlocks.ts): before
    * anything, the title is Play and the gear.
@@ -78,8 +82,10 @@ interface TitleScreenProps {
   onTraining?: () => void;
   /** Your rank: the ladder, the next opponent and the deck you bring. */
   onRank: () => void;
-  /** Your faction's tree (with Scrap). */
+  /** What Scrap buys. */
   onUpgrades: () => void;
+  scrap?: number;
+  trees?: Trees;
   onPractice: () => void;
   onDecks: () => void;
   onPuzzles: () => void;
@@ -102,6 +108,8 @@ interface TitleScreenProps {
   marks?: number;
 }
 
+const NO_TREES = newTrees();
+
 /** "12 wins · 5 losses", or nothing before the first battle. */
 function recordLine(stats: Stats): string | null {
   if (stats.wins + stats.losses === 0) return null;
@@ -117,8 +125,26 @@ function namesOf(factions: readonly FactionId[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** The save notice in one calm line. */
-export function noticeLine(notice: SaveNotice, career?: Career): string {
+/**
+ * The save notice in one calm line. Scrap paid back (0.61.0) is said with
+ * whatever else there is to say about the same load.
+ */
+export function noticeLine(
+  notice: SaveNotice,
+  career?: Career,
+  refund = 0
+): string {
+  const paidBack = `Clearance and the Workshop are gone. You got ${refund} Scrap back.`;
+  if (notice === "refund") return paidBack;
+  const line = changeLine(notice, career);
+  const isKept = notice !== "unsaved" && notice !== "newer";
+  return refund > 0 && isKept ? `${line} ${paidBack}` : line;
+}
+
+function changeLine(
+  notice: Exclude<SaveNotice, "refund">,
+  career?: Career
+): string {
   switch (notice) {
     case "ladders": {
       const first = career?.first;
@@ -241,6 +267,7 @@ export default function TitleScreen({
   career,
   stats,
   notice = null,
+  refund = 0,
   unlocks,
   onDismissNotice,
   onPlay,
@@ -248,6 +275,8 @@ export default function TitleScreen({
   onTraining,
   onRank,
   onUpgrades,
+  scrap = 0,
+  trees = NO_TREES,
   onPractice,
   onDecks,
   onPuzzles,
@@ -426,18 +455,18 @@ export default function TitleScreen({
               <span className={SLAB}>{playLabel}</span>
             </button>
           )}
-          {(foe || has("scrap") || has("decks")) && (
+          {has("scrap") && (
+            <UpgradesRow
+              testId="hp-tree-open"
+              faction={faction}
+              scrap={scrap}
+              trees={trees}
+              onOpen={onUpgrades}
+              className="border border-[#3a414c] bg-black/60 px-3"
+            />
+          )}
+          {(foe || has("decks")) && (
             <div className="flex gap-2">
-              {has("scrap") && (
-                <button
-                  type="button"
-                  data-testid="hp-tree-open"
-                  onClick={onUpgrades}
-                  className={ENTRY}
-                >
-                  Upgrades
-                </button>
-              )}
               {has("decks") && !foe && (
                 <button
                   type="button"
@@ -468,6 +497,16 @@ export default function TitleScreen({
                   Puzzles
                 </button>
               )}
+              {has("decks") && !foe && (
+                <button
+                  type="button"
+                  data-testid="hp-duels-open"
+                  onClick={onDuels}
+                  className={ENTRY}
+                >
+                  Duels
+                </button>
+              )}
               {foe && (
                 <button
                   type="button"
@@ -480,23 +519,13 @@ export default function TitleScreen({
               )}
             </div>
           )}
-          {has("decks") && !foe && (
-            <button
-              type="button"
-              data-testid="hp-duels-open"
-              onClick={onDuels}
-              className={`${ENTRY} flex flex-none items-center justify-center gap-3 md:flex-none`}
+          {has("decks") && !foe && duelNews && (
+            <p
+              data-testid="hp-title-duel-news"
+              className={`-mt-1 text-right text-sm ${MUTED}`}
             >
-              Duels
-              {duelNews && (
-                <span
-                  data-testid="hp-title-duel-news"
-                  className={`font-[family-name:var(--font-hp-body)] text-sm font-normal ${MUTED}`}
-                >
-                  {duelNews}
-                </span>
-              )}
-            </button>
+              Your deck in duels: {duelNews}
+            </p>
           )}
           {isLoaded && notice && (
             <div className="flex items-start gap-1 rounded-[4px] border border-[#262b33] bg-black/85 py-2 pl-3">
@@ -505,7 +534,7 @@ export default function TitleScreen({
                 data-testid="hp-save-notice"
                 className="min-w-0 flex-1 py-1 text-sm leading-snug"
               >
-                {noticeLine(notice, career)}
+                {noticeLine(notice, career, refund)}
               </p>
               {onDismissNotice && (
                 <button

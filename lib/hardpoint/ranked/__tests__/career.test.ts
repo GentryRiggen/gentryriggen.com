@@ -11,7 +11,8 @@ import {
   applyRanked,
   careerFromLegacy,
   drawFromBag,
-  hasWorkshop,
+  canEditDecks,
+  hasDecks,
   lossesByFaction,
   newCareer,
   nextFoe,
@@ -50,7 +51,7 @@ describe("the faction pick", () => {
     const c = picked("quiet");
     expect(c.first).toBe("quiet");
     expect(c.unlocked).toEqual(["quiet"]);
-    expect(c.workshop).toEqual([]);
+    expect(c.hasEarlyDecks).toBe(false);
     expect([...c.bag].sort()).toEqual([...FACTION_IDS].sort());
   });
 });
@@ -118,11 +119,18 @@ describe("a ranked result on your career", () => {
     expect(career.ladders.quiet).toEqual(c.ladders.quiet);
   });
 
-  it("never opens deck editing by rank: the Workshop is bought (0.17.0)", () => {
-    const c = picked("brass", RANK.private, 3);
-    const first = applyRanked(c, "brass", true, noVs(), random());
-    expect(first.career.ladders.brass.rank).toBe(RANK.corporal);
-    expect(hasWorkshop(first.career, "brass")).toBe(false);
+  it("opens decks at Corporal, for every faction you have (0.61.0)", () => {
+    const c: Career = {
+      ...picked("brass", RANK.private, 3),
+      unlocked: ["brass", "quiet"],
+    };
+    expect(hasDecks(c)).toBe(false);
+    expect(canEditDecks(c, "brass")).toBe(false);
+    const { career } = applyRanked(c, "brass", true, noVs(), random());
+    expect(career.ladders.brass.rank).toBe(RANK.corporal);
+    expect(canEditDecks(career, "brass")).toBe(true);
+    expect(canEditDecks(career, "quiet")).toBe(true);
+    expect(canEditDecks(career, "rattlers")).toBe(false);
   });
 
   it("unlocks your nemesis on reaching Sergeant, and queues its scene", () => {
@@ -230,7 +238,7 @@ describe("a player from before 0.15.0", () => {
     expect(c.ladders.rattlers).toEqual(ranked);
     expect(c.ladders.quiet.rank).toBe(RANK.recruit);
     expect(c.unlocked).toEqual(["rattlers", "quiet"]);
-    expect(c.workshop).toEqual(["rattlers", "quiet"]);
+    expect(c.hasEarlyDecks).toBe(true);
     expect(c.recruits).toEqual([]);
   });
 

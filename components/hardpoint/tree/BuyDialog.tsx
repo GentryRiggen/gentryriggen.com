@@ -1,3 +1,4 @@
+import { SCRAP_RULES } from "@/lib/hardpoint/tree/scrap";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -11,29 +12,32 @@ import ScrapIcon from "./ScrapIcon";
 
 interface BuyDialogProps {
   name: string;
-  /** One line on what it gives (a Clearance's caps). */
+  /** One line on what it gives. */
   detail?: string;
   cost: number;
-  /** The faction's Scrap before the buy. */
+  /** Your Scrap before the buy. */
   scrap: number;
-  factionShort: string;
-  /** What you're buying, shown above the question (a unique card). */
+  /** What you're buying, shown above the question (a special card). */
   preview?: React.ReactNode;
   onBuy: () => void;
   onCancel: () => void;
 }
 
-/** Spend Scrap? One tap more, so a stray tap never spends it. */
+/**
+ * Spend Scrap? One tap more, so a stray tap never spends it. Short of the
+ * price (a special card tapped in the deck builder), it says by how much.
+ */
 export default function BuyDialog({
   name,
   detail,
   cost,
   scrap,
-  factionShort,
   preview,
   onBuy,
   onCancel,
 }: BuyDialogProps) {
+  const short = cost - scrap;
+  const isShort = short > 0;
   return (
     <div
       role="alertdialog"
@@ -41,6 +45,7 @@ export default function BuyDialog({
       aria-labelledby="hp-buy-title"
       aria-describedby="hp-buy-body"
       data-testid="hp-buy-dialog"
+      data-short={isShort}
       className={`${BACKDROP} items-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div
@@ -48,39 +53,44 @@ export default function BuyDialog({
       >
         {preview && <div className="mb-4">{preview}</div>}
         <h2 id="hp-buy-title" className={`${HEADING} text-3xl`}>
-          Buy {name}?
+          {isShort ? name : `Buy ${name}?`}
         </h2>
         <p
           id="hp-buy-body"
           className="mt-3 flex items-center gap-2 text-base tabular-nums"
         >
           <ScrapIcon className="size-5" />
-          {scrap} → {scrap - cost} {factionShort} Scrap
+          {isShort
+            ? `${cost} Scrap. You have ${scrap}, ${short} short.`
+            : `${scrap} → ${scrap - cost} Scrap`}
         </p>
-        {detail && (
-          <p
-            data-testid="hp-buy-detail"
-            className={`mt-2 text-sm leading-relaxed ${MUTED}`}
-          >
-            {detail}
-          </p>
-        )}
+        <p
+          data-testid="hp-buy-detail"
+          className={`mt-2 text-sm leading-relaxed ${MUTED}`}
+        >
+          {isShort
+            ? `Ranked battles pay ${SCRAP_RULES.win} for a win, ${SCRAP_RULES.loss} for a loss.`
+            : detail}
+        </p>
         <div className="mt-6 flex flex-col gap-2">
-          <button
-            type="button"
-            data-testid="hp-buy-confirm"
-            onClick={onBuy}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 text-2xl font-semibold`}
-          >
-            Buy for {cost}
-          </button>
+          {!isShort && (
+            <button
+              type="button"
+              data-testid="hp-buy-confirm"
+              onClick={onBuy}
+              className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 text-2xl font-semibold`}
+            >
+              Buy for {cost}
+            </button>
+          )}
           <button
             type="button"
             autoFocus
+            data-testid="hp-buy-cancel"
             onClick={onCancel}
             className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl`}
           >
-            Not now
+            {isShort ? "Close" : "Not now"}
           </button>
         </div>
       </div>

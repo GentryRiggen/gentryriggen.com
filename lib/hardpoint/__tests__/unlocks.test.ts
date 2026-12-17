@@ -107,7 +107,7 @@ describe("the unlock ladder (0.24.0)", () => {
     const save = brass(rankedAt(RANK.private));
     expect(
       hasUnlock(
-        { ...save, career: { ...save.career, workshop: ["brass"] } },
+        { ...save, career: { ...save.career, hasEarlyDecks: true } },
         "decks"
       )
     ).toBe(true);

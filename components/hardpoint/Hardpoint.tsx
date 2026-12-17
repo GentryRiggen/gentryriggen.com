@@ -13,7 +13,7 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
-import { activeFaction, clearanceFor, readyDeck } from "@/lib/hardpoint/active";
+import { activeFaction, deckTrouble, readyDeck } from "@/lib/hardpoint/active";
 import { apply } from "@/lib/hardpoint/battle/engine";
 import { mulberry32, randomSeed } from "@/lib/hardpoint/battle/rng";
 import type {
@@ -40,9 +40,8 @@ import {
   type DeckRef,
   choiceOf,
   deckChoices,
-  readyChoice,
 } from "@/lib/hardpoint/deck/choices";
-import { isDeckValid } from "@/lib/hardpoint/deck/rules";
+import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import {
   DRILL_COUNT,
   LESSON_COUNT,
@@ -75,13 +74,14 @@ import {
 import { inviteLine, milestoneOf } from "@/lib/hardpoint/account/invite";
 import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
 import type { DuelDeps } from "@/lib/hardpoint/duel/client";
-import type { DuelFoe } from "@/lib/hardpoint/duel/deck";
+import { type DuelFoe, isSharedLighter } from "@/lib/hardpoint/duel/deck";
 import { duelFoeOf, duelMatch, finishDuel } from "@/lib/hardpoint/duel/match";
 import { type Path, pathOf } from "@/lib/hardpoint/path/path";
 import {
   type Career,
   type CareerOutcome,
-  hasWorkshop,
+  canEditDecks,
+  hasDecks,
   nextFoe,
 } from "@/lib/hardpoint/ranked/career";
 import { type ScrapGain, finishMatch } from "@/lib/hardpoint/ranked/finish";
@@ -94,6 +94,7 @@ import {
 import {
   type DeckSlot,
   type SaveData,
+  cleanDeckName,
   emptySave,
   withFirstFaction,
 } from "@/lib/hardpoint/save";
@@ -132,12 +133,10 @@ import {
   walkerStage,
 } from "@/lib/hardpoint/walker/stages";
 import {
-  type TreeItemId,
+  type OwnedId,
   buyItem,
   equipColour,
-  fieldedClearances,
   ownedArsenals,
-  ownedClearances,
 } from "@/lib/hardpoint/tree/tree";
 import { scoreFor } from "./audio/scoreFor";
 import { useHardpointSound } from "./audio/useHardpointSound";
@@ -208,7 +207,7 @@ import RankHeadline from "./ranked/RankHeadline";
 import RankedWin from "./ranked/RankedWin";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
-import FactionTree from "./tree/FactionTree";
+import Upgrades from "./tree/Upgrades";
 import PrestigeColours from "./seasons/PrestigeColours";
 import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
@@ -285,13 +284,13 @@ interface PathView {
 /** Where the deck list's Back goes. */
 type DecksBack = "title" | "setup" | "ranked" | "duels";
 
-/** Where a faction tree's Back goes. */
+/** Where the Upgrades page's Back goes. */
 type TreeBack = "ranked" | "decks" | "title";
 
 /**
  * Your next ranked opponent playing your selected deck: the bag's faction,
- * the commander your rank meets there, as sharp as your rank, carrying
- * your rank's par Clearance.
+ * the commander your rank meets there, as sharp as your rank, with a deck
+ * as heavy as your rank's (`parAt`).
  */
 function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
   const faction = activeFaction(save);
@@ -322,12 +321,11 @@ function ordinaryWinOf(save: SaveData): {
   if (trophyWon(save.vs, after.vs) || rebuiltTo(save, after)) return null;
   const had = earnedUnlocks(save);
   if (earnedUnlocks(after).some((id) => !had.includes(id))) return null;
-  const ready = readyDeck(after, "ranked");
-  if (ready === null) return null;
+  if (!readyDeck(after)) return null;
   return {
     outcome,
     scrap: had.includes("scrap") ? scrap : null,
-    next: rankedFoe({ ...after, selectedDeck: ready }).id,
+    next: rankedFoe(after).id,
   };
 }
 
@@ -385,6 +383,7 @@ export default function Hardpoint() {
     isLoaded,
     isLocked,
     notice,
+    refund,
     epoch,
     isWritable,
     commit,
@@ -398,12 +397,14 @@ export default function Hardpoint() {
   const [screen, setScreen] = useState<Screen>("title");
   /** The deck slot open in the editor. */
   const [editing, setEditing] = useState(0);
+  /** A starter's copy on its way into that slot (0.61.0), not saved yet. */
+  const [draft, setDraft] = useState<DeckSlot | null>(null);
   const [decksBack, setDecksBack] = useState<DecksBack>("title");
   /** The path after the last drill or ranked battle. */
   const [pathView, setPathView] = useState<PathView | null>(null);
   /** Its marker has landed: cards may show over it. */
   const [isPathSettled, setIsPathSettled] = useState(false);
-  /** The faction tree open, and where its Back goes. */
+  /** The faction the Upgrades page shows, and where its Back goes. */
   const [treeFaction, setTreeFaction] = useState<FactionId>("brass");
   const [treeBack, setTreeBack] = useState<TreeBack>("ranked");
   /** The starter deck open read-only. */
@@ -674,25 +675,12 @@ export default function Hardpoint() {
     [commit]
   );
 
-  /** Opens Practice, the rank screen or Duels, a ready deck picked. */
-  const openPicker = useCallback(
-    (to: "setup" | "ranked" | "duels") => {
-      const current = currentHardpointSave();
-      const ready = readyDeck(current, to === "setup" ? "practice" : "ranked");
-      if (ready !== null && ready !== current.selectedDeck) {
-        commit({ ...current, selectedDeck: ready });
-      }
-      setScreen(to);
-    },
-    [commit]
-  );
-
-  const openSetup = useCallback(() => openPicker("setup"), [openPicker]);
-  const openRanked = useCallback(() => openPicker("ranked"), [openPicker]);
+  const openSetup = useCallback(() => setScreen("setup"), []);
+  const openRanked = useCallback(() => setScreen("ranked"), []);
   const openDuels = useCallback(() => {
-    openPicker("duels");
+    setScreen("duels");
     wantFoe(duelRank(currentHardpointSave()));
-  }, [openPicker]);
+  }, []);
 
   const openDecks = useCallback((back: DecksBack) => {
     setDecksBack(back);
@@ -746,11 +734,11 @@ export default function Hardpoint() {
     setScreen("tree");
   }, []);
 
-  /** Spends Scrap in a faction's tree (refused when it can't be bought). */
+  /** Spends Scrap on a faction's card or look (refused when it can't be). */
   const handleBuy = useCallback(
-    (faction: FactionId, id: TreeItemId) => {
+    (faction: FactionId, id: OwnedId) => {
       const current = currentHardpointSave();
-      const bought = buyItem(current.career, current.trees, faction, id);
+      const bought = buyItem(current, faction, id);
       if (bought) commit({ ...current, ...bought });
     },
     [commit]
@@ -779,7 +767,7 @@ export default function Hardpoint() {
       const current = currentHardpointSave();
       const bought = buyPrestige(
         current.career,
-        current.trees,
+        current.scrap,
         current.seasons.marks,
         current.prestige,
         faction,
@@ -857,12 +845,21 @@ export default function Hardpoint() {
     setScreen("title");
   }, [commit]);
 
+  /** Opens a deck slot in the builder, with `copy` in it if given. */
+  const openEditor = useCallback((slot: number, copy?: DeckSlot) => {
+    setEditing(slot);
+    setDraft(copy ?? null);
+    setScreen("edit");
+  }, []);
+
+  /** Saves the deck being edited; `isUsed` makes it the one you play with. */
   const handleSaveDeck = useCallback(
-    (deck: DeckSlot) => {
+    (deck: DeckSlot, isUsed: boolean) => {
       const current = currentHardpointSave();
       commit({
         ...current,
         decks: current.decks.map((d, i) => (i === editing ? deck : d)),
+        selectedDeck: isUsed ? editing : current.selectedDeck,
       });
       setScreen("decks");
     },
@@ -892,24 +889,15 @@ export default function Hardpoint() {
         return false;
       }
       const at = slot ?? current.selectedDeck;
-      const clearance = clearanceFor(current, mode);
-      const arsenal = ownedArsenals(current.trees);
       const choice = choiceOf(
         current.decks,
         current.career,
         at,
-        clearance,
-        arsenal
+        ownedArsenals(current.trees)
       );
-      const deck = deckOverride ?? choice?.cards;
+      const deck = deckOverride ?? (choice?.isReady ? choice.cards : null);
       const faction = factionOverride ?? choice?.faction ?? "brass";
-      if (
-        !deck ||
-        (!deckOverride &&
-          !isDeckValid(deck, faction, clearance[faction], arsenal[faction]))
-      ) {
-        return false;
-      }
+      if (!deck) return false;
       commit({
         ...current,
         selectedDeck: at,
@@ -943,13 +931,7 @@ export default function Hardpoint() {
         setScreen("battle");
         return false;
       }
-      const choice = readyChoice(
-        current.decks,
-        current.career,
-        current.selectedDeck,
-        clearanceFor(current, "ranked"),
-        ownedArsenals(current.trees)
-      );
+      const choice = readyDeck(current);
       if (!choice) return false;
       const match = duelMatch(
         seed,
@@ -959,7 +941,7 @@ export default function Hardpoint() {
         foe
       );
       beginDuel(match.battle.seed, foe);
-      commit({ ...current, selectedDeck: choice.ref, match });
+      commit({ ...current, match });
       setBattleKey((k) => k + 1);
       setIsEntranceOn(true);
       setScreen("battle");
@@ -1037,9 +1019,10 @@ export default function Hardpoint() {
   /**
    * The title's Play (0.24.0): a new player finds their Walker (0.29.0),
    * chooses a faction (0.44.0) and goes into the next lesson. Once training is
-   * over it goes straight to the next ranked matchup with your ready deck
+   * over it goes straight to the next ranked matchup with your deck
    * (0.32.0): two taps and you're fighting. The rank screen, where a deck
-   * is chosen, is a tap on your rank.
+   * is chosen, is a tap on your rank; Play goes there too when your deck
+   * can't play, to say why (0.61.0: it never swaps another one in).
    */
   const handlePlay = useCallback(() => {
     const before = currentHardpointSave();
@@ -1056,13 +1039,8 @@ export default function Hardpoint() {
       continueTraining();
       return;
     }
-    const ready = readyDeck(current, "ranked");
-    if (ready === null) {
-      openRanked();
-      return;
-    }
-    const { id, foe } = rankedFoe({ ...current, selectedDeck: ready });
-    if (startBattle(id, { mode: "ranked", foe, slot: ready })) {
+    const { id, foe } = rankedFoe(current);
+    if (startBattle(id, { mode: "ranked", foe })) {
       setIsEntranceOn(true);
     } else {
       openRanked();
@@ -1641,23 +1619,15 @@ export default function Hardpoint() {
           setScreen("starter");
         },
         openRanked: () => openRanked(),
-        /** Opens a faction's tree (your first faction's by default). */
+        /** Opens Upgrades (on your first faction by default). */
         openTree: (faction?: FactionId) =>
           openTree(
             faction ?? currentHardpointSave().career.first ?? "brass",
             "ranked"
           ),
-        /** Sets a faction's Scrap. */
-        setScrap: (faction: FactionId, scrap: number) => {
-          const current = currentHardpointSave();
-          commit({
-            ...current,
-            trees: {
-              ...current.trees,
-              [faction]: { ...current.trees[faction], scrap },
-            },
-          });
-        },
+        /** Sets your Scrap. */
+        setScrap: (scrap: number) =>
+          commit({ ...currentHardpointSave(), scrap }),
         /** The commander's entrance (starting a battle if need be). */
         showEntrance: (commander: CommanderId = "brix") => {
           if (!currentHardpointSave().match) {
@@ -1687,10 +1657,7 @@ export default function Hardpoint() {
         },
         openSetup: () => openSetup(),
         openDecks: () => openDecks("title"),
-        editDeck: (slot = 0) => {
-          setEditing(slot);
-          setScreen("edit");
-        },
+        editDeck: (slot = 0) => openEditor(slot),
         openHowTo: () => setIsHowToOpen(true),
         showPortraits: () => setIsGalleryOpen(true),
         /** Every card of every faction, its back and its leader. */
@@ -1710,6 +1677,7 @@ export default function Hardpoint() {
       handleRetryTurn,
       openDecks,
       openDuels,
+      openEditor,
       openPuzzles,
       openRanked,
       openSetup,
@@ -1806,7 +1774,7 @@ export default function Hardpoint() {
             beaten={isDrill ? 0 : save.vs[match.commander].won}
             nextFight={
               ordinaryWin && {
-                summary: <RankedWin {...ordinaryWin} />,
+                summary: <RankedWin {...ordinaryWin} trees={save.trees} />,
                 onNext: handleNextFight,
                 onMenu: handleWinToMenu,
               }
@@ -1872,61 +1840,72 @@ export default function Hardpoint() {
           <DeckSlots
             decks={save.decks}
             career={save.career}
-            onEdit={(slot) => {
-              setEditing(slot);
-              setScreen("edit");
-            }}
+            selectedDeck={save.selectedDeck}
+            onEdit={openEditor}
             onViewStarter={(faction) => {
               setViewing(faction);
               setScreen("starter");
             }}
+            faction={activeFaction(save)}
+            scrap={save.scrap}
             trees={save.trees}
-            onOpenTree={(faction) => openTree(faction, "decks")}
+            onUpgrades={() => openTree(activeFaction(save), "decks")}
             onBack={() =>
-              decksBack === "title"
-                ? setScreen("title")
-                : decksBack === "duels"
-                  ? openDuels()
-                  : openPicker(decksBack)
+              decksBack === "duels" ? openDuels() : setScreen(decksBack)
             }
           />
         );
       case "edit": {
-        const deck = save.decks[editing];
+        const deck = draft ?? save.decks[editing];
         if (!deck) return null;
         return (
           <DeckEditor
-            key={editing}
+            key={`${editing}-${draft?.faction ?? "own"}`}
             deck={deck}
             factions={save.career.unlocked.filter((f) =>
-              hasWorkshop(save.career, f)
+              canEditDecks(save.career, f)
             )}
-            clearance={fieldedClearances(save.career, save.trees)}
-            arsenal={ownedArsenals(save.trees)}
+            scrap={save.scrap}
+            trees={save.trees}
+            onBuy={handleBuy}
             fallbackName={`Deck ${editing + 1}`}
             onSave={handleSaveDeck}
-            onCancel={() => setScreen("decks")}
+            onCancel={() => setScreen(draft ? "starter" : "decks")}
           />
         );
       }
-      case "starter":
+      case "starter": {
+        const empty = save.decks.findIndex((d) => d.cards.length === 0);
+        const { name, cards } = STARTER_BY_FACTION[viewing];
         return (
           <StarterDeck
             faction={viewing}
-            hasWorkshop={hasWorkshop(save.career, viewing)}
+            canEdit={canEditDecks(save.career, viewing)}
+            onCopy={
+              empty >= 0
+                ? () =>
+                    openEditor(empty, {
+                      ...save.decks[empty],
+                      name: cleanDeckName(`My ${name}`, name),
+                      faction: viewing,
+                      cards: [...cards],
+                    })
+                : undefined
+            }
             onBack={() => setScreen("decks")}
           />
         );
+      }
       case "setup":
         return (
           <BattleSetup
             choices={deckChoices(
               save.decks,
               save.career,
-              ownedClearances(save.trees),
               ownedArsenals(save.trees)
             )}
             selectedDeck={save.selectedDeck}
+            trouble={deckTrouble(save)}
             vs={save.vs}
             lastOpponent={lastOpponent}
             onSelectDeck={handleSelectDeck}
@@ -1942,16 +1921,18 @@ export default function Hardpoint() {
             choices={deckChoices(
               save.decks,
               save.career,
-              fieldedClearances(save.career, save.trees),
               ownedArsenals(save.trees)
             )}
             selectedDeck={save.selectedDeck}
+            faction={activeFaction(save)}
+            trouble={deckTrouble(save)}
             vs={save.vs}
             onSelectDeck={handleSelectDeck}
             onFight={handleRankedFight}
             onEditDecks={() => openDecks("ranked")}
+            scrap={save.scrap}
             trees={save.trees}
-            onOpenTree={(faction) => openTree(faction, "ranked")}
+            onUpgrades={() => openTree(activeFaction(save), "ranked")}
             seasons={save.seasons}
             daysLeft={daysLeft(save.seasons.current, hardpointNow())}
             unlocks={unlocks}
@@ -1970,10 +1951,11 @@ export default function Hardpoint() {
             choices={deckChoices(
               save.decks,
               save.career,
-              fieldedClearances(save.career, save.trees),
               ownedArsenals(save.trees)
             )}
             selectedDeck={save.selectedDeck}
+            trouble={deckTrouble(save)}
+            isLightened={isSharedLighter(save)}
             onSelectDeck={handleSelectDeck}
             onEditDecks={() => openDecks("duels")}
             onFight={(foe) => {
@@ -1993,29 +1975,29 @@ export default function Hardpoint() {
           ? treeFaction
           : (save.career.first ?? "brass");
         return (
-          <FactionTree
+          <Upgrades
             faction={shown}
             career={save.career}
+            scrap={save.scrap}
             trees={save.trees}
             onPickFaction={setTreeFaction}
             onBuy={handleBuy}
             onEquip={handleEquip}
-            onBack={() =>
-              treeBack === "decks"
-                ? setScreen("decks")
-                : treeBack === "title"
-                  ? setScreen("title")
-                  : openRanked()
+            onDecks={
+              hasDecks(save.career)
+                ? () => {
+                    // Back from there goes where Upgrades came from.
+                    if (treeBack === "decks") setScreen("decks");
+                    else openDecks(treeBack);
+                  }
+                : undefined
             }
-            look={lookClass(
-              save.trees[shown].equipped,
-              save.prestige[shown].worn
-            )}
+            onBack={() => setScreen(treeBack)}
             prestigeRow={
               <PrestigeColours
                 faction={shown}
                 career={save.career}
-                trees={save.trees}
+                scrap={save.scrap}
                 marks={save.seasons.marks}
                 prestige={save.prestige}
                 onBuy={handleBuyPrestige}
@@ -2153,6 +2135,9 @@ export default function Hardpoint() {
             career={save.career}
             stats={save.stats}
             notice={notice}
+            refund={refund}
+            scrap={save.scrap}
+            trees={save.trees}
             unlocks={unlocks}
             onDismissNotice={dismissNotice}
             onPlay={handlePlay}
@@ -2166,7 +2151,7 @@ export default function Hardpoint() {
             onDuels={openDuels}
             duelNews={
               duels.news.held + duels.news.lost > 0
-                ? `Your deck: ${tallyLine(duels.news)}`
+                ? tallyLine(duels.news)
                 : null
             }
             walkerName={walkerNameOf(save)}

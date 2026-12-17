@@ -60,7 +60,9 @@ interface Hooks {
   loseBattle: () => void;
   getState: () => BattleState | null;
   openSetup: () => void;
-  setScrap: (faction: string, scrap: number) => void;
+  setScrap: (scrap: number) => void;
+  editDeck: (slot?: number) => void;
+  getSave: () => SaveData;
   startDrill: (
     index?: number,
     seed?: number,
@@ -279,11 +281,13 @@ describe("Hardpoint battles", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-battle-open"));
     expect(screen.getByTestId("hp-setup-deck-0")).toBeDisabled();
-    // The first ready deck is picked for you: the first faction's starter.
-    expect(screen.getByTestId("hp-setup-deck-brass")).toHaveAttribute(
-      "aria-checked",
-      "true"
+    // Nothing is swapped in for it (0.61.0): a line says what is wrong.
+    expect(screen.getByTestId("hp-deck-trouble")).toHaveTextContent(
+      "Short can't play yet. Add 10 more cards. Or pick another deck."
     );
+    expect(stored().selectedDeck).toBe(0);
+    fireEvent.click(screen.getByTestId("hp-setup-foe-brix"));
+    expect(screen.getByTestId("hp-fight")).toBeDisabled();
     let started = true;
     act(() => {
       started = hooks().startBattle(1, "brix", 0);
@@ -382,6 +386,10 @@ describe("Hardpoint ranked", () => {
       const won = screen.getByTestId("hp-ranked-win");
       expect(won).toHaveTextContent("2 more to fill Private.");
       expect(screen.getByTestId("hp-ranked-win-scrap")).toHaveTextContent("+3");
+      // The next special card, counting what this win pays (0.61.0).
+      expect(screen.getByTestId("hp-next-upgrade")).toHaveTextContent(
+        /^Next: .+ · 3 of 60 Scrap$/
+      );
       const next = screen
         .getByTestId("hp-ranked-win-next")
         .getAttribute("data-commander");
@@ -391,7 +399,7 @@ describe("Hardpoint ranked", () => {
         stars: 1,
         record: { won: 1, lost: 0 },
       });
-      expect(stored().trees.rattlers.scrap).toBe(3);
+      expect(stored().scrap).toBe(3);
       expect(stored().match).toMatchObject({ mode: "ranked", commander: next });
       expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
     });
@@ -696,10 +704,9 @@ describe("a ladder per faction (0.15.0)", () => {
     fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(stored().career).toMatchObject({
       unlocked: ["rattlers", "brass"],
-      workshop: [],
       recruits: [],
     });
-    expect(stored().trees.rattlers.scrap).toBe(7);
+    expect(stored().scrap).toBe(7);
     expect(screen.getByTestId("hp-setup-deck-brass")).toBeInTheDocument();
     // Joining switched you to their starter: Ranked plays Brass next.
     expect(stored().selectedDeck).toBe("brass");
@@ -800,7 +807,7 @@ describe("a ladder per faction (0.15.0)", () => {
     expect(screen.queryByTestId("hp-scrap-tally")).toBeNull();
     const faction = stored().career.first as FactionId;
     expect(stored().career.ladders[faction].stars).toBe(1);
-    expect(stored().trees[faction].scrap).toBe(0);
+    expect(stored().scrap).toBe(0);
   });
 
   it("a 0.14.0 player is told where their rank went", () => {
@@ -812,7 +819,7 @@ describe("a ladder per faction (0.15.0)", () => {
   });
 });
 
-describe("Scrap and the faction tree (0.17.0)", () => {
+describe("Scrap and Upgrades (0.17.0, 0.61.0)", () => {
   /**
    * A Rattlers Recruit who has reached Private once (Scrap opens there,
    * 0.24.0) and seen every unlock card.
@@ -846,75 +853,169 @@ describe("Scrap and the faction tree (0.17.0)", () => {
       "data-total",
       "1"
     );
-    expect(stored().trees.rattlers.scrap).toBe(1);
+    expect(stored().scrap).toBe(1);
   });
 
-  it("buys the Workshop from the rank screen, then a paint to wear", () => {
+  it("buys a special card, then a paint to wear, from the rank screen", () => {
     newRattler();
-    act(() => hooks().setScrap("rattlers", 50));
+    act(() => hooks().setScrap(42));
     act(() => hooks().openRanked());
-    fireEvent.click(screen.getByTestId("hp-rank-tree"));
+    const row = screen.getByTestId("hp-rank-tree");
+    expect(row).toHaveTextContent("Next: Wrecker · 42 of 60 Scrap");
+    fireEvent.click(row);
     expect(screen.getByTestId("hp-tree")).toHaveAttribute(
       "data-faction",
       "rattlers"
     );
-    // Clearance waits for the Workshop too.
-    expect(screen.getByTestId("hp-tree-buy-clearance")).toBeDisabled();
-    // Colours wait for the Workshop.
-    expect(screen.getByTestId("hp-buy-rattlers-paint-lime")).toBeDisabled();
-    fireEvent.click(screen.getByTestId("hp-tree-buy-workshop"));
+    expect(screen.getByTestId("hp-tree-earn")).toHaveTextContent(
+      "Ranked battles pay Scrap: 3 for a win, 1 for a loss."
+    );
+    const special = screen.getByTestId("hp-special-wrecker");
+    expect(special).toHaveAttribute("data-state", "short");
+    expect(special).toHaveTextContent("42 of 60 Scrap");
+    expect(screen.queryByTestId("hp-buy-wrecker")).toBeNull();
+    act(() => hooks().setScrap(107));
+    fireEvent.click(screen.getByTestId("hp-buy-wrecker"));
     fireEvent.click(screen.getByTestId("hp-buy-confirm"));
-    expect(stored().career.workshop).toEqual(["rattlers"]);
-    expect(stored().trees.rattlers.scrap).toBe(47);
-    // 47 Scrap: the 40 paint can be bought, the 80 one can't.
-    expect(screen.getByTestId("hp-buy-rattlers-paint-candy")).toBeDisabled();
+    expect(stored().scrap).toBe(47);
+    expect(special).toHaveAttribute("data-state", "owned");
+    expect(special).toHaveTextContent("Yours");
+    // A Private: there are no decks to go to yet.
+    expect(screen.queryByTestId("hp-special-decks-wrecker")).toBeNull();
+    // 47 Scrap: the 40 paint can be bought, the 80 one only shows its price.
+    expect(screen.queryByTestId("hp-buy-rattlers-paint-candy")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-buy-rattlers-paint-lime"));
     fireEvent.click(screen.getByTestId("hp-buy-confirm"));
+    expect(stored().scrap).toBe(7);
     expect(stored().trees.rattlers).toMatchObject({
-      scrap: 7,
-      owned: ["rattlers-paint-lime"],
+      owned: ["wrecker", "rattlers-paint-lime"],
       equipped: { paint: "rattlers-paint-lime" },
     });
-    expect(screen.getByTestId("hp-tree-showcase")).toHaveAttribute(
-      "data-paint",
-      "rattlers-paint-lime"
-    );
     fireEvent.click(screen.getByTestId("hp-wear-rattlers-paint-lime"));
     expect(stored().trees.rattlers.equipped.paint).toBeNull();
     // Back goes to the rank screen.
     fireEvent.click(screen.getByTestId("hp-back"));
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
   });
+});
 
-  it("buys Clearance 2, and a four-heavy deck is ready for ranked only then", () => {
-    newRattler();
-    act(() => hooks().setScrap("rattlers", 20));
-    act(() => hooks().openRanked());
-    // A Recruit fields C1 against par C1.
-    expect(screen.getByTestId("hp-rank-clearance")).toHaveTextContent(
-      "You C1·Them C1"
-    );
-    fireEvent.click(screen.getByTestId("hp-rank-tree"));
-    fireEvent.click(screen.getByTestId("hp-tree-buy-workshop"));
+describe("decks made obvious (0.61.0)", () => {
+  it("buys a card in the builder, saves the deck and plays with it", () => {
+    seenGuide({ scrap: 65, selectedDeck: 1 });
+    render(<Hardpoint />);
+    act(() => hooks().editDeck(0));
+    fireEvent.click(screen.getByTestId("hp-pool-wrecker"));
     fireEvent.click(screen.getByTestId("hp-buy-confirm"));
-    fireEvent.click(screen.getByTestId("hp-tree-buy-clearance"));
-    expect(screen.getByTestId("hp-buy-detail")).toHaveTextContent(
-      "up to 7 tier 2 cards and no tier 3"
-    );
-    fireEvent.click(screen.getByTestId("hp-buy-confirm"));
-    expect(stored().trees.rattlers).toMatchObject({
-      scrap: 7,
-      owned: ["clearance-2"],
-    });
-    expect(screen.getByTestId("hp-tree-clearance")).toHaveAttribute(
-      "data-fielded",
-      "2"
-    );
-    // C3 is in reach at Recruit; C4 waits for Private.
+    expect(stored().scrap).toBe(5);
+    expect(stored().trees.rattlers.owned).toEqual(["wrecker"]);
+    fireEvent.click(screen.getByTestId("hp-deck-card-militia"));
+    fireEvent.click(screen.getByTestId("hp-pool-wrecker"));
+    fireEvent.click(screen.getByTestId("hp-deck-save-use"));
+    expect(screen.getByTestId("hp-decks")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-deck-slot-0")).toHaveTextContent("In use");
+    expect(stored().selectedDeck).toBe(0);
+    expect(stored().decks[0].cards).toContain("wrecker");
+    // No cap: it goes straight into a Recruit's ranked battle.
     fireEvent.click(screen.getByTestId("hp-back"));
-    expect(screen.getByTestId("hp-rank-clearance")).toHaveTextContent(
-      "You C2·Them C1"
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(stored().match).toMatchObject({ mode: "ranked", slot: 0 });
+    expect(stored().match.decks.player).toContain("wrecker");
+  });
+
+  it("plain Save keeps the deck you play with", () => {
+    seenGuide({ selectedDeck: 1 });
+    render(<Hardpoint />);
+    act(() => hooks().editDeck(0));
+    fireEvent.click(screen.getByTestId("hp-deck-save"));
+    expect(stored().selectedDeck).toBe(1);
+  });
+
+  it("copies a starter into an empty slot, only once it is saved", () => {
+    const decks = veteranSave().decks.map((d, i) =>
+      i === 2 ? { ...d, cards: [] } : d
     );
+    seenGuide({ decks });
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-decks-open"));
+    fireEvent.click(screen.getByTestId("hp-deck-starter-brass"));
+    fireEvent.click(screen.getByTestId("hp-starter-copy"));
+    expect(screen.getByTestId("hp-deck-name")).toHaveValue("My Iron Line");
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("20/20");
+    // Cancel leaves the slot empty.
+    fireEvent.click(screen.getByTestId("hp-back"));
+    expect(hooks().getSave().decks[2].cards).toEqual([]);
+    fireEvent.click(screen.getByTestId("hp-starter-copy"));
+    fireEvent.click(screen.getByTestId("hp-deck-save-use"));
+    expect(stored().decks[2]).toMatchObject({
+      name: "My Iron Line",
+      faction: "brass",
+      cards: IRON_LINE.cards,
+    });
+    expect(stored().selectedDeck).toBe(2);
+    // Every slot is taken now: it says so instead.
+    fireEvent.click(screen.getByTestId("hp-deck-starter-brass"));
+    expect(screen.queryByTestId("hp-starter-copy")).toBeNull();
+  });
+
+  it("Upgrades and Decks are one tap apart, and Back still leads out", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-decks-open"));
+    fireEvent.click(screen.getByTestId("hp-decks-upgrades"));
+    expect(screen.getByTestId("hp-tree")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-back"));
+    fireEvent.click(screen.getByTestId("hp-back"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+  });
+
+  it("Play never swaps an unfinished deck: it says why, and you pick", () => {
+    const decks = veteranSave().decks.map((d, i) =>
+      i === 0 ? { ...d, name: "Mine", cards: d.cards.slice(0, 18) } : d
+    );
+    seenGuide({ decks, selectedDeck: 0 });
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+    expect(stored().match ?? null).toBeNull();
+    expect(stored().selectedDeck).toBe(0);
+    expect(screen.getByTestId("hp-deck-trouble")).toHaveTextContent(
+      "Mine can't play yet. Add 2 more cards. Or pick another deck."
+    );
+    expect(screen.getByTestId("hp-rank-fight")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("hp-setup-deck-1"));
+    expect(screen.queryByTestId("hp-deck-trouble")).toBeNull();
+    expect(screen.getByTestId("hp-rank-deck")).toHaveTextContent(
+      `You bring ${decks[1].name}`
+    );
+    fireEvent.click(screen.getByTestId("hp-rank-fight"));
+    expect(stored().match.slot).toBe(1);
+  });
+
+  it("pays an older save back once, with one notice", () => {
+    const base = veteranSave();
+    seenGuide({
+      schema: 21,
+      scrap: undefined,
+      career: { ...base.career, workshop: ["rattlers"] },
+      trees: {
+        ...base.trees,
+        rattlers: {
+          ...base.trees.rattlers,
+          scrap: 9,
+          owned: ["clearance-2", "clearance-3"],
+        },
+      },
+    });
+    const first = render(<Hardpoint />);
+    expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
+      "Clearance and the Workshop are gone. You got 33 Scrap back."
+    );
+    expect(stored()).toMatchObject({ schema: 22, scrap: 42 });
+    first.unmount();
+    resetHardpointSaveStore();
+    render(<Hardpoint />);
+    expect(screen.queryByTestId("hp-save-notice")).toBeNull();
+    expect(stored().scrap).toBe(42);
   });
 });
 
@@ -1217,10 +1318,7 @@ describe("seasons and prestige (0.21.0)", () => {
           peaks: { ...save.seasons.peaks, rattlers: rank },
           marks: { ...save.seasons.marks, rattlers: marks },
         },
-        trees: {
-          ...save.trees,
-          rattlers: { ...save.trees.rattlers, scrap },
-        },
+        scrap,
       })
     );
     render(<Hardpoint />);
@@ -1310,7 +1408,7 @@ describe("seasons and prestige (0.21.0)", () => {
       screen.getByTestId("hp-prestige-buy-rattlers-prestige-flake")
     );
     fireEvent.click(screen.getByTestId("hp-buy-confirm"));
-    expect(stored().trees.rattlers.scrap).toBe(50);
+    expect(stored().scrap).toBe(50);
     expect(stored().prestige.rattlers).toEqual({
       owned: ["rattlers-prestige-flake"],
       worn: { trim: "rattlers-prestige-flake", paint: null },
@@ -1459,8 +1557,8 @@ describe("a simpler start (0.24.0)", () => {
     act(() => hooks().loseBattle());
     expect(screen.getByTestId("hp-path")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-scrap-tally")).toBeNull();
-    // It still pays, for when the tree opens.
-    expect(stored().trees.brass.scrap).toBe(1);
+    // It still pays, for when Upgrades opens.
+    expect(stored().scrap).toBe(1);
   });
 
   it("a Corporal has Upgrades, Practice and Decks, and no season yet", () => {

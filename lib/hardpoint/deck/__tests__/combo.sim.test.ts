@@ -10,7 +10,7 @@ import { newBattle } from "../../battle/engine";
 import { aiBot, playGame } from "../../battle/testing/bots";
 import type { CardId, FactionId } from "../../battle/types";
 import { COMMANDER_DECKS, copies } from "../presets";
-import { deckProblems } from "../rules";
+import { fitsClearance } from "../tiers";
 
 const GAMES = Number(process.env.HP_MATRIX_GAMES ?? 400);
 
@@ -85,8 +85,8 @@ const pct = (r: number) => `${(r * 100).toFixed(0)}%`;
 describe.each(Object.entries(COMBO_DECKS) as [FactionId, CardId[]][])(
   "the %s combo deck",
   (faction, cards) => {
-    it("is legal at Clearance 3", () => {
-      expect(deckProblems(cards, faction, 3)).toEqual([]);
+    it("fits Clearance 3, like the decks it meets", () => {
+      expect(fitsClearance(cards, 3)).toBe(true);
     });
 
     it("holds its own against the plain decks", () => {
