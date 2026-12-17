@@ -20,7 +20,7 @@ import LeaderSays from "./LeaderSays";
 
 interface GraduationProps {
   faction: FactionId;
-  /** Scrap it paid into your faction's tree (the first time only). */
+  /** Scrap it paid (the first time only). */
   scrap?: number;
   onDone: () => void;
 }
@@ -70,7 +70,7 @@ export default function Graduation({
           data-testid="hp-graduated-scrap"
           className={`-mt-3 text-sm ${MUTED}`}
         >
-          +{scrap} Scrap: your first, for the {FACTIONS[faction].short} tree
+          +{scrap} Scrap: your first
         </p>
       )}
       <div className="w-full max-w-sm">

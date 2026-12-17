@@ -16,7 +16,7 @@ import { FACTION_IDS } from "../battle/factions";
 import { DRILL_COUNT, drillCommander, drillTaunt } from "../drills/drills";
 import { DRILL_LINES } from "../drills/leaderLines";
 import { stagesOf } from "../drills/progress";
-import { TREE_LINES } from "../tree/leaderLines";
+import { upgradeLines } from "../tree/leaderLines";
 import { CAST, type CastVoice } from "./cast";
 import { clipFile, lineKey } from "./clips";
 import { DIRECTION, MOOD, type Mood } from "./direction";
@@ -63,8 +63,7 @@ function leaderTalk(id: CommanderId): string[] {
       LEADER_PITCH[faction].recruit,
       ...DRILL_LINES[faction].before,
       DRILL_LINES[faction].graduated,
-      TREE_LINES[faction].closed,
-      TREE_LINES[faction].open,
+      ...upgradeLines(faction),
     ]
   );
 }

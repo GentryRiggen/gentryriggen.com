@@ -8,14 +8,14 @@ interface TreeLineProps {
   line: string;
 }
 
-/** What the leader says over their tree: out loud the first time you open it. */
+/** What the leader says on the Upgrades page: out loud the first time. */
 export default function TreeLine({ who, line }: TreeLineProps) {
   const spoken = useSpokenLine(who, line, { isOnce: true });
   return (
     <blockquote
       data-testid="hp-tree-line"
       aria-label={line}
-      className={`${HEADING} text-2xl [text-shadow:0_0_10px_#000] md:text-3xl`}
+      className={`${HEADING} text-xl md:text-2xl`}
     >
       &ldquo;
       <SpokenText text={line} shown={spoken.shown} />

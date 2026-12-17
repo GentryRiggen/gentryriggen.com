@@ -32,6 +32,8 @@ interface BattleSetupProps {
   /** The decks you may bring (lib/hardpoint/deck/choices.ts). */
   choices: readonly DeckChoice[];
   selectedDeck: DeckRef;
+  /** Why the selected deck can't play, if it can't. */
+  trouble?: string | null;
   vs: Readonly<Record<CommanderId, WinLoss>>;
   /** Who you fought last: picked already, and the button says Play again. */
   lastOpponent: CommanderId | null;
@@ -112,6 +114,7 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
 export default function BattleSetup({
   choices,
   selectedDeck,
+  trouble,
   vs,
   lastOpponent,
   onSelectDeck,
@@ -147,6 +150,7 @@ export default function BattleSetup({
           <DeckPicker
             choices={choices}
             selected={selectedDeck}
+            trouble={trouble}
             onSelect={onSelectDeck}
             onEditDecks={onEditDecks}
           />

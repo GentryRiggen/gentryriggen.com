@@ -1,30 +1,20 @@
 /**
- * Pacing (design section 4): a whole faction tree is about a season of
- * ranked play (6 weeks at 8 to 10 battles a day, 350 to 450 battles),
- * most of its value is Clearance (0.19.0), and the Workshop takes one or
- * two battles. Sums the prices and plays a steady 55% player.
+ * Pacing: how many ranked battles a faction's special cards take (one
+ * wallet, nothing else that matters to buy since 0.60.0). Sums the prices
+ * and plays a steady 55% player.
  */
 
 import { FACTION_IDS } from "../../battle/factions";
 import { mulberry32 } from "../../battle/rng";
 import { applyResult, newRanked } from "../../ranked/ranks";
-import {
-  CLEARANCE_IDS,
-  ARSENAL_COSTS,
-  WORKSHOP_COST,
-  clearanceCost,
-  coloursOf,
-} from "../catalog";
-import { SCRAP_RULES, paid, scrapFor } from "../scrap";
+import { ARSENAL_COSTS, coloursOf } from "../catalog";
+import { paid, scrapFor } from "../scrap";
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
 function coloursCost(faction: (typeof FACTION_IDS)[number]): number {
   return sum(coloursOf(faction).map((c) => c.cost));
 }
-
-const CLEARANCE = sum(CLEARANCE_IDS.map(clearanceCost));
-const ARSENAL = sum(ARSENAL_COSTS);
 
 /**
  * Scrap after each ranked battle for a player who wins `rate` of them
@@ -53,36 +43,20 @@ function battlesTo(curve: readonly number[], goal: number): number {
 }
 
 describe("Scrap pacing", () => {
-  it("one win, or a loss and a win, buys the Workshop", () => {
-    expect(SCRAP_RULES.win).toBeGreaterThanOrEqual(WORKSHOP_COST);
-    expect(SCRAP_RULES.loss + SCRAP_RULES.win).toBeGreaterThanOrEqual(
-      WORKSHOP_COST
-    );
-  });
-
-  it("each faction's Colours come to about 300 Scrap", () => {
+  it("each faction's looks come to about 300 Scrap", () => {
     for (const f of FACTION_IDS) {
       expect(coloursCost(f)).toBeGreaterThanOrEqual(270);
       expect(coloursCost(f)).toBeLessThanOrEqual(330);
     }
   });
 
-  it("a whole tree is about 950 Scrap, most of it Clearance and Arsenal", () => {
-    const tree = WORKSHOP_COST + coloursCost("brass") + CLEARANCE + ARSENAL;
-    expect(tree).toBeGreaterThanOrEqual(900);
-    expect(tree).toBeLessThanOrEqual(1000);
-    expect(CLEARANCE + ARSENAL).toBeGreaterThan(tree / 2);
-  });
-
-  it("a 55% player finishes a tree in about a season", () => {
-    const tree = WORKSHOP_COST + coloursCost("brass") + CLEARANCE + ARSENAL;
+  it("a 55% player buys both of a faction's special cards in weeks, not a season", () => {
     const curve = scrapCurve(0.55, 700);
-    const season = battlesTo(curve, tree);
-    expect(season).toBeGreaterThanOrEqual(330);
-    expect(season).toBeLessThanOrEqual(480);
-    // The Colours alone come well before that: they are not the long tail.
-    expect(battlesTo(curve, WORKSHOP_COST + coloursCost("brass"))).toBeLessThan(
-      season / 2
-    );
+    const first = battlesTo(curve, ARSENAL_COSTS[0]);
+    const both = battlesTo(curve, sum(ARSENAL_COSTS));
+    expect(first).toBeGreaterThanOrEqual(12);
+    expect(first).toBeLessThanOrEqual(35);
+    expect(both).toBeGreaterThan(first * 2);
+    expect(both).toBeLessThanOrEqual(110);
   });
 });

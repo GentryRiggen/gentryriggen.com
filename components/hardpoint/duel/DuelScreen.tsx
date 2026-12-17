@@ -37,6 +37,10 @@ interface DuelScreenProps {
   last: DuelResult | null;
   choices: readonly DeckChoice[];
   selectedDeck: DeckRef;
+  /** Why the selected deck can't play, if it can't. */
+  trouble?: string | null;
+  /** Others meet your deck with its heaviest cards swapped (0.60.0). */
+  isLightened?: boolean;
   onSelectDeck: (ref: DeckRef) => void;
   onEditDecks: () => void;
   onFight: (foe: DuelFoe) => void;
@@ -60,6 +64,8 @@ export default function DuelScreen({
   last,
   choices,
   selectedDeck,
+  trouble,
+  isLightened = false,
   onSelectDeck,
   onEditDecks,
   onFight,
@@ -131,12 +137,14 @@ export default function DuelScreen({
               title="Your deck"
               choices={choices}
               selected={selectedDeck}
+              trouble={trouble}
               onSelect={onSelectDeck}
               onEditDecks={onEditDecks}
             />
             <ShareSection
               duels={duels}
               isRefused={isRefused}
+              isLightened={isLightened}
               onToggle={() => onShare(!duels.isSharing)}
               onRename={onRename}
             />

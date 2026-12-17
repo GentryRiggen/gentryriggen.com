@@ -59,13 +59,12 @@ import { type Match, type MatchMode, NO_RECORD, type WinLoss } from "./match";
 import {
   type Career,
   careerFromLegacy,
-  hasWorkshop,
+  canEditDecks,
   newCareer,
   pickFaction,
   shuffledFactions,
 } from "./ranked/career";
 import {
-  RANK,
   type RankHistory,
   type RankedState,
   TOP_RANK,
@@ -95,9 +94,9 @@ import {
   type ColourId,
   arsenalFaction,
   isArsenalId,
-  isClearanceId,
   isColourId,
 } from "./tree/catalog";
+import { OLD_WORKSHOP_COST, clearanceRefund } from "./tree/retired";
 import {
   type Equipped,
   type FactionTree,
@@ -106,7 +105,6 @@ import {
   newTree,
   newTrees,
   ownedArsenal,
-  ownedClearances,
 } from "./tree/tree";
 import type { TurnMemory } from "./retry";
 import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
@@ -196,8 +194,19 @@ export const SAVE_KEY = "hardpoint:v1";
  * - 21: 0.50.0, switch sides: the last lesson has a fourth fight ("switch"
  *   in `drills.stage` and `match.stage`). Nothing to carry over: whoever is
  *   on Graduation stays there.
+ * - 22: 0.60.0, one Scrap wallet: `scrap` holds every faction's Scrap
+ *   (`trees` keeps what each owns and wears), and Clearance and the
+ *   Workshop are gone (`readWallet`). An older save's Scrap is added
+ *   together with everything paid for both, with one "refund" title notice
+ *   if there was any. The refund is a pure function of the older save and
+ *   is only ever worked out below this schema, so it can't be paid twice:
+ *   loading the same older text again gives the same total, and a save that
+ *   has had it says 22. Whoever could build decks still can
+ *   (`career.hasEarlyDecks` in place of `career.workshop`).
  */
-export const SAVE_SCHEMA = 21;
+export const SAVE_SCHEMA = 22;
+/** The first schema with one `scrap` for every faction. */
+const WALLET_SCHEMA = 22;
 /** The first schema with lessons in `drills`. */
 const LESSONS_SCHEMA = 20;
 /** The first schema with 20-card decks, and the size they had before. */
@@ -300,7 +309,9 @@ export interface SaveData {
    * 0.13.0).
    */
   career: Career;
-  /** Each faction's Scrap and Colours (0.17.0). */
+  /** Scrap to spend, for every faction (0.60.0; one each from 0.17.0). */
+  scrap: number;
+  /** What each faction owns and wears (0.17.0). */
   trees: Trees;
   /** Training (0.18.0; lessons since 0.49.0): how far, or skipped. */
   drills: DrillProgress;
@@ -354,6 +365,7 @@ export function emptySave(): SaveData {
     trophy: null,
     legacyBestRow: null,
     career,
+    scrap: 0,
     trees: newTrees(),
     drills: NO_DRILLS,
     seasons: newSeasons(career.ladders),
@@ -1016,7 +1028,9 @@ function parseCareer(
   return {
     first,
     unlocked,
-    workshop: parseFactionList(v.workshop).filter((f) => unlocked.includes(f)),
+    // Before 0.60.0: the factions whose decks could be edited.
+    hasEarlyDecks:
+      v.hasEarlyDecks === true || parseFactionList(v.workshop).length > 0,
     ladders: Object.fromEntries(
       FACTION_IDS.map((f) => [
         f,
@@ -1032,25 +1046,9 @@ function parseCareer(
 }
 
 /**
- * Before 0.17.0 a faction's decks opened at Corporal: a save from then
- * keeps the Workshop of every faction it has unlocked at Corporal or
- * above, even one it never opened.
- */
-export function grandfatherWorkshops(career: Career): Career {
-  const earned = career.unlocked.filter(
-    (f) =>
-      career.ladders[f].bestRank >= RANK.corporal &&
-      !career.workshop.includes(f)
-  );
-  return earned.length > 0
-    ? { ...career, workshop: [...career.workshop, ...earned] }
-    : career;
-}
-
-/**
- * One faction's stored tree: Colours of that faction, Clearances (0.19.0)
- * and that faction's unique cards (0.22.0, all in the same list) it owns,
- * each once.
+ * One faction's stored tree: the looks and special cards (0.22.0) of that
+ * faction it owns, each once. A Clearance (0.19.0 to 0.59) in the list is
+ * left behind: `readWallet` pays it back.
  */
 function parseTree(v: unknown, faction: FactionId): FactionTree {
   if (!isObj(v)) return newTree();
@@ -1059,7 +1057,6 @@ function parseTree(v: unknown, faction: FactionId): FactionTree {
         ...new Set(
           v.owned.filter(
             (id): id is OwnedId =>
-              isClearanceId(id) ||
               (isColourId(id) && COLOURS[id].faction === faction) ||
               (isArsenalId(id) && arsenalFaction(id) === faction)
           )
@@ -1074,7 +1071,6 @@ function parseTree(v: unknown, faction: FactionId): FactionTree {
       : null;
   };
   return {
-    scrap: int(v.scrap, 0, BIG, 0),
     owned,
     equipped: {
       paint: wearing("paint"),
@@ -1082,6 +1078,36 @@ function parseTree(v: unknown, faction: FactionId): FactionTree {
       banner: wearing("banner"),
     },
   };
+}
+
+interface StoredWallet {
+  scrap: number;
+  /** How much of it was paid back for Clearance and Workshops. */
+  refund: number;
+}
+
+/**
+ * The Scrap in a stored save. Before schema 22: every faction's own, added
+ * together, and everything spent on Clearance and Workshops back at the
+ * price paid. (A Workshop kept from before 0.17.0 was free, but the save
+ * never said which, so it is paid back too.)
+ */
+function readWallet(raw: Json, schema: number): StoredWallet {
+  if (schema >= WALLET_SCHEMA) {
+    return { scrap: int(raw.scrap, 0, BIG, 0), refund: 0 };
+  }
+  if (schema < TREES_SCHEMA) return { scrap: 0, refund: 0 };
+  const trees = isObj(raw.trees) ? raw.trees : {};
+  const career = isObj(raw.career) ? raw.career : {};
+  let scrap = 0;
+  let refund = parseFactionList(career.workshop).length * OLD_WORKSHOP_COST;
+  for (const faction of FACTION_IDS) {
+    const tree = trees[faction];
+    if (!isObj(tree)) continue;
+    scrap += int(tree.scrap, 0, BIG, 0);
+    refund += clearanceRefund(tree.owned);
+  }
+  return { scrap: Math.min(BIG, scrap + refund), refund };
 }
 
 /** The stored trees, each salvaged on its own (a junk one starts empty). */
@@ -1258,6 +1284,8 @@ export interface ParsedSave {
   grown: boolean;
   /** In the middle of the old drills (before 0.49.0): tell the player. */
   retrained: boolean;
+  /** Scrap paid back for Clearance and Workshops (0.60.0): tell the player. */
+  refund: number;
 }
 
 /** A schema 5 or older save: runs retired, presets in, stats kept. */
@@ -1296,6 +1324,7 @@ function fromRuns(raw: Json): ParsedSave {
     laddered: false,
     grown: false,
     retrained: false,
+    refund: 0,
   };
 }
 
@@ -1327,6 +1356,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   const vs = parseVs(raw.vs);
   const legacyBestRow = parseBestRow(raw.legacyBestRow);
   const trees = schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees);
+  const { scrap, refund } = readWallet(raw, schema);
+  if (schema >= WALLET_SCHEMA && typeof raw.scrap !== "number") skipped += 1;
   const storedSelected: DeckRef = isFactionId(raw.selectedDeck)
     ? raw.selectedDeck
     : int(raw.selectedDeck, 0, DECK_SLOTS - 1, 0);
@@ -1353,8 +1384,6 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     career = legacyCareer(ranked, decks, slot, stats);
     selectedDeck = slot;
   }
-  // Scrap and the trees came in 0.17.0: the Workshops already earned stay.
-  if (schema < TREES_SCHEMA) career = grandfatherWorkshops(career);
   // Training came in with schema 12: a ranked veteran skips it.
   let drills = schema >= DRILLS_SCHEMA ? parseDrills(raw.drills, schema) : null;
   if (schema >= DRILLS_SCHEMA && !drills) skipped += 1;
@@ -1371,18 +1400,16 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       : match;
   let grown = false;
   if (schema < BIG_DECK_SCHEMA) {
-    const clearances = ownedClearances(trees);
     for (const deck of decks) {
       if (deck.cards.length !== OLD_DECK_SIZE) continue;
       const { faction } = deck;
       deck.cards = filledDeck(
         deck.cards,
         faction,
-        clearances[faction],
         ownedArsenal(trees[faction]),
         STARTER_BY_FACTION[faction].cards
       );
-      grown ||= hasWorkshop(career, faction);
+      grown ||= canEditDecks(career, faction);
     }
   }
   const save: SaveData = {
@@ -1401,6 +1428,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     trophy: parseTrophy(raw.trophy, vs),
     legacyBestRow,
     career,
+    scrap,
     trees,
     drills,
     seasons,
@@ -1427,6 +1455,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       drills.cleared === 0 &&
       (isOldDrill ||
         (isObj(raw.drills) && int(raw.drills.cleared, 0, BIG, 0) > 0)),
+    refund,
   };
 }
 
@@ -1500,6 +1529,9 @@ export function keepCopy(text: string, nowMs: number): boolean {
  *   decks were filled up from their factions' starters.
  * - "training": a save from the middle of the old drills (before 0.49.0);
  *   training is lessons now, and starts at the first.
+ * - "refund": a save from before one Scrap wallet (0.60.0); what Clearance
+ *   and the Workshop cost came back (`LoadResult.refund`, which the notices
+ *   of other planned changes add too).
  * - "unsaved": progress can't be written (storage full or blocked).
  * - "newer": written by a newer build; played but never written over.
  */
@@ -1512,6 +1544,7 @@ export type SaveNotice =
   | "ladders"
   | "biggerDecks"
   | "training"
+  | "refund"
   | "unsaved"
   | "newer";
 
@@ -1524,6 +1557,8 @@ export interface LoadResult {
   writable: boolean;
   newer: boolean;
   notice: SaveNotice | null;
+  /** Scrap this load paid back (0.60.0), for the notice; 0 if none. */
+  refund: number;
 }
 
 /** A whole number stored under `key` in damaged JSON text, if any. */
@@ -1563,11 +1598,14 @@ export interface Scraps {
   save: SaveData;
   /** A deck slot couldn't be picked out and went back to its preset. */
   decksReset: boolean;
+  /** Scrap paid back for Clearance and Workshops (0.60.0). */
+  refund: number;
 }
 
 /**
  * What can still be kept from a save that won't parse as one: the deck
- * slots, the stats, the rank, the old best run and the settings. Reads a
+ * slots, the stats, the rank, the Scrap and what it bought, the old best run
+ * and the settings. Reads a
  * JSON object's fields, or picks them out of the raw text when it isn't
  * JSON at all. A deck slot that can't be found goes back to its preset.
  */
@@ -1607,6 +1645,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       startedRev: scrapeInt(text, "startedRev"),
       declinedRev: scrapeInt(text, "declinedRev"),
       unlocksSeen: scrapeList(text, "unlocksSeen"),
+      ...scrapeTrees(text),
       puzzles: scrapeList(text, "puzzles"),
       walkerName: scrapeText(text, "walkerName"),
     };
@@ -1624,11 +1663,19 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
   const history = historyOf(stats, null, legacyBestRow);
   const ranked = parseRanked(fields.ranked);
   // Nothing says they ever played: they pick a faction like a new player.
-  const career = grandfatherWorkshops(
+  const career =
     parseCareer(fields.career, stats, recordedPeaks(fields.seasons)) ??
-      (ranked || isVeteran(history)
-        ? legacyCareer(ranked ?? startingRanked(history), decks, 0, stats)
-        : newCareer())
+    (ranked || isVeteran(history)
+      ? legacyCareer(ranked ?? startingRanked(history), decks, 0, stats)
+      : newCareer());
+  // A schema that can't be read: one wallet says it is a new save.
+  const { scrap, refund } = readWallet(
+    fields,
+    isInt(fields.schema, 1, BIG)
+      ? fields.schema
+      : isInt(fields.scrap, 0, BIG)
+        ? WALLET_SCHEMA
+        : WALLET_SCHEMA - 1
   );
   const kept: SaveData = {
     ...save,
@@ -1641,6 +1688,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     walkerName: cleanWalkerName(fields.walkerName),
     legacyBestRow,
     career,
+    scrap,
     trees: parseTrees(fields.trees),
     drills:
       parseDrills(fields.drills, int(fields.schema, 1, BIG, 1)) ??
@@ -1654,7 +1702,39 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
   return {
     save: withStartFields(kept, fields, schema),
     decksReset: isReset,
+    refund,
   };
+}
+
+/**
+ * The Scrap and the trees picked out of damaged text: the wallet (schema 22
+ * on), and each faction's entry under `"trees"` (with its own Scrap before).
+ */
+function scrapeTrees(text: string): Json {
+  const at = text.search(/"trees"\s*:\s*\{/);
+  const wallet = scrapeInt(at < 0 ? text : text.slice(0, at), "scrap");
+  if (at < 0) return { scrap: wallet };
+  const end = text.indexOf('"drills"', at);
+  const block = text.slice(at, end > at ? end : undefined);
+  const trees: Json = {};
+  for (const faction of FACTION_IDS) {
+    const entry = new RegExp(
+      `"${faction}"\\s*:\\s*\\{([^{}]*)(\\{[^{}]*\\})?`
+    ).exec(block);
+    if (!entry) continue;
+    let equipped: unknown;
+    try {
+      equipped = JSON.parse(entry[2] ?? "null");
+    } catch {
+      equipped = null;
+    }
+    trees[faction] = {
+      scrap: scrapeInt(entry[1], "scrap"),
+      owned: scrapeList(entry[1], "owned"),
+      equipped,
+    };
+  }
+  return { scrap: wallet, trees };
 }
 
 /** A short string picked out of damaged text. */
@@ -1701,6 +1781,7 @@ function scrapeCareer(text: string): Json | null {
     first: first?.[1],
     unlocked: scrapeList(text, "unlocked"),
     workshop: scrapeList(text, "workshop"),
+    hasEarlyDecks: /"hasEarlyDecks"\s*:\s*true/.test(text),
     ladders,
   };
 }
@@ -1739,6 +1820,7 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
     writable: false,
     newer: false,
     notice,
+    refund: 0,
   });
   if (!storage) return fresh("unsaved");
   let text: string | null;
@@ -1748,7 +1830,7 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
     return fresh("unsaved");
   }
   if (text === null) {
-    return { save: emptySave(), writable: true, newer: false, notice: null };
+    return { ...fresh(null), writable: true };
   }
   let raw: unknown = undefined;
   let parsed: ParsedSave | null = null;
@@ -1763,11 +1845,24 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
     // An announced change, not damage: the backup is a courtesy, so a full
     // storage doesn't stop the new save from being written.
     backUp(text, storage, nowMs);
-    return { save: parsed.save, writable: true, newer, notice: "retired" };
+    return {
+      save: parsed.save,
+      writable: true,
+      newer,
+      notice: "retired",
+      refund: 0,
+    };
   }
   if (parsed && parsed.skipped === 0) {
+    const { refund } = parsed;
     // Joining factions is announced, not damage: the backup is a courtesy.
-    if (parsed.joined || parsed.laddered || parsed.grown || parsed.retrained)
+    if (
+      parsed.joined ||
+      parsed.laddered ||
+      parsed.grown ||
+      parsed.retrained ||
+      refund > 0
+    )
       backUp(text, storage, nowMs);
     return {
       save: parsed.save,
@@ -1783,14 +1878,15 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
               ? "biggerDecks"
               : parsed.retrained
                 ? "training"
-                : null,
+                : refund > 0
+                  ? "refund"
+                  : null,
+      refund,
     };
   }
   const saved = newer || backUp(text, storage, nowMs);
   const writable = saved && !newer;
-  const kept = parsed
-    ? { save: parsed.save, decksReset: parsed.decksReset }
-    : salvageScraps(raw, text);
+  const kept = parsed ? parsed : salvageScraps(raw, text);
   return {
     save: kept.save,
     writable,
@@ -1800,6 +1896,7 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
       : !writable
         ? "unsaved"
         : damageNotice(parsed !== null, kept.decksReset),
+    refund: kept.refund,
   };
 }
 

@@ -3,30 +3,39 @@ import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { copiesIn, sortedCards } from "@/lib/hardpoint/deck/rules";
-import { WORKSHOP_COST } from "@/lib/hardpoint/tree/catalog";
+import { RANK, rankName } from "@/lib/hardpoint/ranked/ranks";
 import CardFace from "../battle/CardFace";
 import FactionEmblem from "../faction/FactionEmblem";
 import { factionStyle } from "../faction/factionStyle";
 import ScreenHeader from "../menu/ScreenHeader";
-import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
+import {
+  DISPLAY,
+  GHOST_BUTTON,
+  SAFE_BOTTOM,
+  SAFE_SIDES,
+  SAFE_TOP,
+} from "../styles";
 import LockIcon from "./LockIcon";
 
 interface StarterDeckProps {
   faction: FactionId;
-  /** This faction's decks can be built and edited already. */
-  hasWorkshop: boolean;
+  /** You can build decks (from Corporal). */
+  canEdit: boolean;
+  /** Opens a copy in the deck builder; left out with no empty slot. */
+  onCopy?: () => void;
   onBack: () => void;
 }
 
 /**
  * A faction's starter deck, read-only (0.15.0): its cards and how many of
- * each, under a lock that says how to get the Workshop (bought with
- * Scrap in the faction's tree since 0.17.0). On an iPad (0.22.3) the cards
- * are drawn at the deck builder's size, with their rules on them.
+ * each. Once you can build decks it can be copied into an empty slot to
+ * change (0.60.0). On an iPad (0.22.3) the cards are drawn at the deck
+ * builder's size, with their rules on them.
  */
 export default function StarterDeck({
   faction,
-  hasWorkshop,
+  canEdit,
+  onCopy,
   onBack,
 }: StarterDeckProps) {
   const preset = STARTER_BY_FACTION[faction];
@@ -61,26 +70,29 @@ export default function StarterDeck({
             </p>
             <div
               data-testid="hp-starter-lock"
-              data-locked={!hasWorkshop}
+              data-locked={!canEdit}
               className="mt-2 flex items-start gap-2 text-sm leading-snug text-[#98a2b0] hp-big:mt-3 hp-big:gap-3 hp-big:text-lg"
             >
               <LockIcon className="mt-0.5 size-3.5 hp-big:mt-1 hp-big:size-5" />
-              {hasWorkshop ? (
-                <p>
-                  <span className="text-white">
-                    The starter stays as it is.
-                  </span>{" "}
-                  Build your own {info.short} decks under Your decks.
-                </p>
-              ) : (
-                <p>
-                  <span className="text-white">Buy the Workshop.</span> This
-                  deck is locked. The {info.short} Workshop costs{" "}
-                  {WORKSHOP_COST} Scrap in its faction tree, and opens your own{" "}
-                  {info.short} decks. Ranked battles pay Scrap.
-                </p>
-              )}
+              <p>
+                <span className="text-white">The starter stays as it is.</span>{" "}
+                {!canEdit
+                  ? `You can build your own decks from ${rankName(RANK.corporal)}.`
+                  : onCopy
+                    ? "Copy it to change its cards."
+                    : "To copy it you need an empty deck slot, and yours are all in use."}
+              </p>
             </div>
+            {canEdit && onCopy && (
+              <button
+                type="button"
+                data-testid="hp-starter-copy"
+                onClick={onCopy}
+                className={`${GHOST_BUTTON} ${DISPLAY} mt-3 min-h-12 px-5 text-xl hp-big:text-2xl`}
+              >
+                Copy to edit
+              </button>
+            )}
           </div>
         </div>
         <ul

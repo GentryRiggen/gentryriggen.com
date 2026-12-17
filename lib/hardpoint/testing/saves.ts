@@ -27,7 +27,7 @@ export function veteranSave(): SaveData {
       ...save.career,
       first: "rattlers",
       unlocked: [...FACTION_IDS],
-      workshop: [...FACTION_IDS],
+      hasEarlyDecks: true,
       bag: [...TEST_BAG],
     },
     // Past the Proving Grounds (0.16.0).

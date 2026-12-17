@@ -14,13 +14,11 @@ import {
   prestigeOf,
 } from "@/lib/hardpoint/seasons/prestige";
 import { type Marks, roman } from "@/lib/hardpoint/seasons/seasons";
-import type { Trees } from "@/lib/hardpoint/tree/tree";
 import MechCard from "../battle/MechCard";
 import LockIcon from "../deck/LockIcon";
-import { MUTED } from "../menu/look";
-import { SECTION_TITLE } from "../menu/DeckPicker";
+import { HEADING, MUTED } from "../menu/look";
 import BuyDialog from "../tree/BuyDialog";
-import ItemTile, { WearButton } from "../tree/ItemTile";
+import ItemTile, { LOOKS_GRID, WearButton } from "../tree/ItemTile";
 import PaintArt from "../tree/PaintArt";
 import Price from "../tree/Price";
 import PrestigeMark from "./PrestigeMark";
@@ -29,7 +27,7 @@ import { PRESTIGE_VARS } from "./prestigeLooks";
 interface PrestigeColoursProps {
   faction: FactionId;
   career: Career;
-  trees: Trees;
+  scrap: number;
   marks: Marks;
   prestige: Prestige;
   onBuy: (faction: FactionId, id: PrestigeId) => void;
@@ -63,15 +61,15 @@ function Preview({ item }: { item: PrestigeItem }) {
 }
 
 /**
- * The tree's prestige row (0.21.0): Colours only a marked faction may buy,
- * with the Scrap left once its tree is done. Each needs a mark (I, then
- * II), shown on the item; worn over the tree's Colour of the same kind.
+ * The prestige row (0.21.0), under the looks: ones only a marked faction
+ * may buy. Each needs a mark (I, then II), shown on the item; worn over the
+ * plain look of the same kind.
  * Static: nothing pulses.
  */
 export default function PrestigeColours({
   faction,
   career,
-  trees,
+  scrap,
   marks,
   prestige,
   onBuy,
@@ -85,24 +83,23 @@ export default function PrestigeColours({
     <section
       data-testid="hp-prestige"
       data-marks={held}
-      className="flex flex-col gap-2 border-t border-[#262b33] pt-6"
+      className="flex flex-col gap-2 pt-1"
     >
-      <h2 className={SECTION_TITLE}>Prestige Colours</h2>
-      <p className={`text-sm ${MUTED}`}>For marked commanders. Looks only</p>
+      <h3 className={`${HEADING} text-xl`}>Prestige looks</h3>
       {held === 0 && (
-        <p className="flex items-center gap-1.5 text-sm">
-          <LockIcon className="size-4" />
-          End a season at Warlord with {FACTIONS[faction].short} to earn its
-          first mark.
+        <p className={`flex items-start gap-1.5 text-sm leading-snug ${MUTED}`}>
+          <LockIcon className="mt-0.5 size-4" />
+          They need a mark: end a season at Warlord with{" "}
+          {FACTIONS[faction].short} to earn one.
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3 md:gap-3 lg:grid-cols-4">
+      <ul className={`${LOOKS_GRID} pt-1`}>
         {items.map((item) => {
           const isOwned = locker.owned.includes(item.id);
           const isWorn = locker.worn[item.kind] === item.id;
           const block = prestigeBlock(
             career,
-            trees,
+            scrap,
             marks,
             prestige,
             faction,
@@ -136,15 +133,15 @@ export default function PrestigeColours({
                     }
                   />
                 ) : isMarkShort ? (
-                  <span className="flex min-h-11 items-center gap-1.5 text-sm text-[#eef2f7]">
+                  <span className="flex min-h-11 items-center gap-1.5 text-xs leading-tight text-[#eef2f7] sm:text-sm">
                     <LockIcon className="size-4" />
                     Needs mark {roman(item.mark)}
                   </span>
                 ) : (
                   <Price
+                    name={item.name}
                     cost={item.cost}
-                    isBlocked={block !== null}
-                    label={`Buy ${item.name} for ${item.cost} Scrap`}
+                    isAffordable={block === null}
                     onBuy={() => setPending(item.id)}
                     testId={`hp-prestige-buy-${item.id}`}
                   />
@@ -160,8 +157,8 @@ export default function PrestigeColours({
         <BuyDialog
           name={PRESTIGE[pending].name}
           cost={PRESTIGE[pending].cost}
-          scrap={trees[faction].scrap}
-          factionShort={FACTIONS[faction].short}
+          detail="You wear it at once. Looks only."
+          scrap={scrap}
           onBuy={() => {
             onBuy(faction, pending);
             setPending(null);

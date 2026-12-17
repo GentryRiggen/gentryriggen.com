@@ -1,6 +1,6 @@
 /**
- * Scrap (0.17.0): what a ranked battle pays into the tree of the faction
- * that fought it. A win pays 3, a loss 1, and a promotion a bonus equal
+ * Scrap (0.17.0): what a ranked battle pays into your one wallet
+ * (`SaveData.scrap`, shared by every faction since 0.60.0). A win pays 3, a loss 1, and a promotion a bonus equal
  * to the new rank's number (Private is 2, Warlord 10), the first time
  * that faction reaches the rank. A battle given up (0.23.2) pays nothing:
  * at a floor rank it costs no star, so starting and giving up would farm

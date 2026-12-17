@@ -258,23 +258,24 @@ describe("the season catching up with a save", () => {
     const save = playing(RANK.warlord, RANK.captain);
     const rich: SaveData = {
       ...save,
+      scrap: 321,
       trees: {
         ...save.trees,
         rattlers: {
-          scrap: 321,
-          owned: ["rattlers-trim-hazard", "clearance-2"],
+          owned: ["rattlers-trim-hazard", "wrecker"],
           equipped: { paint: null, trim: "rattlers-trim-hazard", banner: null },
         },
       },
       vs: { ...save.vs, brix: { won: 9, lost: 4 } },
     };
     const next = catchUpSeason(rich, inSeason(2));
+    expect(next.scrap).toBe(321);
     expect(next.trees).toEqual(rich.trees);
     expect(next.prestige).toEqual(rich.prestige);
     expect(next.vs).toEqual(rich.vs);
     expect(next.decks).toEqual(rich.decks);
     expect(next.career.unlocked).toEqual(rich.career.unlocked);
-    expect(next.career.workshop).toEqual(rich.career.workshop);
+    expect(next.career.hasEarlyDecks).toBe(rich.career.hasEarlyDecks);
     expect(next.career.ladders.rattlers.bestRank).toBe(RANK.warlord);
     expect(next.career.ladders.brass.bestRank).toBe(RANK.captain);
   });

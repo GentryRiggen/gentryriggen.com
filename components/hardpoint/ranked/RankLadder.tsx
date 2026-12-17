@@ -1,7 +1,6 @@
 "use client";
 
 import { type ReactNode, type Ref, useLayoutEffect, useRef } from "react";
-import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import {
   RANK,
@@ -116,10 +115,10 @@ export default function RankLadder({
             win again to be promoted. A loss costs a star. Floor ranks are safe:
             you never drop below one until the season ends. Three wins in a row
             earn a bonus star below Captain. Reaching Sergeant, Captain and
-            General, with any faction, unlocks the next one.{" "}
-            {FACTIONS[faction].short} decks can be edited once you buy its
-            Workshop. Every 6 weeks the season ends: each ladder drops 3 ranks,
-            and a faction that finishes at Warlord earns a prestige mark.
+            General, with any faction, unlocks the next one. At Corporal you can
+            build your own decks. Every 6 weeks the season ends: each ladder
+            drops 3 ranks, and a faction that finishes at Warlord earns a
+            prestige mark.
           </p>
           <button
             type="button"

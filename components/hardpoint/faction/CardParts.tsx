@@ -128,7 +128,7 @@ interface ArsenalTagProps {
   size: PartSize;
 }
 
-/** The Arsenal's mark: the one tag filled with the faction's neon. */
+/** A special card's mark: the one tag filled with the faction's neon. */
 export function ArsenalTag({ faction, size }: ArsenalTagProps) {
   const foil = FACTION_FOIL[faction];
   return (
@@ -137,7 +137,7 @@ export function ArsenalTag({ faction, size }: ArsenalTagProps) {
       testId="hp-arsenal-mark"
       tone={`${foil.ribbon} ${foil.ribbonText}`}
     >
-      Arsenal
+      Special
     </Tag>
   );
 }

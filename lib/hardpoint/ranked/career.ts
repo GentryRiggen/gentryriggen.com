@@ -10,8 +10,8 @@
  *   time, unlocks the next faction. The first to come is your nemesis
  *   (the faction whose commanders beat you most, its counter breaking a
  *   tie), then the even pairing, then the faction you beat.
- * - A faction's decks can be edited once you buy its Workshop with Scrap
- *   (0.17.0, ../tree/tree.ts); before that you play its starter.
+ * - From Corporal with any faction you can build and edit decks of every
+ *   faction you have (0.60.0); before that you play a starter.
  * - Ranked opponents' factions come from a shuffle bag of all four,
  *   mirrors included.
  */
@@ -21,6 +21,7 @@ import type { FactionId } from "../battle/types";
 import { type CommanderId, OPPONENTS } from "../commander/commanders";
 import { NO_RECORD, type WinLoss } from "../match";
 import {
+  RANK,
   RANKED_RULES,
   type RankOutcome,
   type RankedState,
@@ -34,8 +35,11 @@ export interface Career {
   first: FactionId | null;
   /** The factions you can play, in the order they joined. */
   unlocked: FactionId[];
-  /** The factions whose decks you may build and edit. */
-  workshop: FactionId[];
+  /**
+   * Decks opened before Corporal: a Workshop was bought early, back when
+   * Scrap bought them (until 0.60.0), or decks came before ranks did.
+   */
+  hasEarlyDecks: boolean;
   /** Each faction's ladder (a locked one waits at Recruit). */
   ladders: Record<FactionId, RankedState>;
   /** The factions of the next ranked opponents, next first. */
@@ -87,7 +91,7 @@ export function newCareer(): Career {
   return {
     first: null,
     unlocked: [],
-    workshop: [],
+    hasEarlyDecks: false,
     ladders: perFaction(() => newRanked()),
     bag: [],
     recruits: [],
@@ -123,9 +127,14 @@ export function isUnlocked(career: Career, faction: FactionId): boolean {
   return career.unlocked.includes(faction);
 }
 
+/** Has deck building opened (the Decks unlock)? */
+export function hasDecks(career: Career): boolean {
+  return career.hasEarlyDecks || bestRankOverall(career) >= RANK.corporal;
+}
+
 /** May decks of `faction` be built and edited? */
-export function hasWorkshop(career: Career, faction: FactionId): boolean {
-  return career.workshop.includes(faction) && isUnlocked(career, faction);
+export function canEditDecks(career: Career, faction: FactionId): boolean {
+  return hasDecks(career) && isUnlocked(career, faction);
 }
 
 /** Losses against each faction's commanders and leader. */
@@ -261,7 +270,7 @@ export function careerFromLegacy(
     ...fresh,
     first,
     unlocked,
-    workshop: [...unlocked],
+    hasEarlyDecks: true,
     ladders: { ...fresh.ladders, [first]: legacy.ranked },
     bag: shuffledFactions(random),
   };

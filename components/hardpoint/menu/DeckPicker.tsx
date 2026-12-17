@@ -24,6 +24,8 @@ interface DeckPickerProps {
   onEditDecks?: () => void;
   /** The section's title ("Your deck", "Play as"). */
   title?: string;
+  /** Why the deck you selected can't play, in one line (0.60.0). */
+  trouble?: string | null;
   /** Each faction's ladder: shown on each deck (ranked). */
   ladders?: Readonly<Record<FactionId, RankedState>>;
 }
@@ -34,10 +36,11 @@ export const PICKED = "border-[var(--hp-neon,#e4ff1a)] bg-[#12151b]";
 export const UNPICKED = "border-[#262b33] bg-black active:bg-[#12151b]";
 
 /**
- * Which deck to bring: every unlocked faction's starter (with a lock: it
- * can't be edited yet), then your own decks. Only ready ones can be
- * picked; one that isn't says why on it (over its Clearance, say). The
- * pick keeps its faction's neon edge; nothing flashes.
+ * Which deck to bring: your own decks, then every unlocked faction's
+ * starter (with a lock: it can't be edited). Only ready ones can be picked;
+ * one that isn't says why on it. The pick keeps its faction's neon edge;
+ * nothing flashes. A selected deck that can't play is never swapped for
+ * another: a line says what is wrong, and you pick.
  */
 export default function DeckPicker({
   choices,
@@ -45,9 +48,9 @@ export default function DeckPicker({
   onSelect,
   onEditDecks,
   title = "Your deck",
+  trouble = null,
   ladders,
 }: DeckPickerProps) {
-  const hasReady = choices.some((c) => c.isReady);
   return (
     <section
       aria-labelledby="hp-pick-decks"
@@ -69,6 +72,15 @@ export default function DeckPicker({
           </button>
         )}
       </div>
+      {trouble && (
+        <p
+          data-testid="hp-deck-trouble"
+          role="status"
+          className="text-sm leading-snug text-[#ff5c86] hp-big:text-base"
+        >
+          {trouble}
+        </p>
+      )}
       {/* Three across only when the section itself is wide: on an iPad in
           landscape the ranked screen puts it in a narrow side column. Four
           never leave one on its own row. */}
@@ -129,11 +141,6 @@ export default function DeckPicker({
           );
         })}
       </div>
-      {!hasReady && (
-        <p className="text-sm text-[#ff5c86]">
-          None of your decks is ready. Edit one to battle.
-        </p>
-      )}
     </section>
   );
 }

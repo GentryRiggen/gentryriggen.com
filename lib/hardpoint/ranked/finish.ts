@@ -2,7 +2,7 @@
  * The battle in progress is over (0.13.0): the result goes on your totals,
  * your record against that commander and the deck you brought, and, for a
  * ranked battle, on that faction's ladder (0.15.0), which may unlock a
- * faction, Scrap into that faction's tree (0.17.0) and its peak this
+ * faction, your Scrap (0.17.0) and its peak this
  * season (0.21.0). The commander remembers how it ended (0.27.0). Practice
  * pays no Scrap, nor does a battle given up
  * before it was over (0.23.2). Pure, so the screens and the tests share it.
@@ -15,14 +15,14 @@ import { withResult } from "../match";
 import type { FactionId } from "../battle/types";
 import type { SaveData } from "../save";
 import { notePeak } from "../seasons/seasons";
-import { type ScrapPay, scrapFor } from "../tree/scrap";
-import { addScrap } from "../tree/tree";
+import { type ScrapPay, paid, scrapFor } from "../tree/scrap";
 import { type CareerOutcome, applyRanked } from "./career";
 
 /** The Scrap a ranked battle paid, for the result card's count-up. */
 export interface ScrapGain extends ScrapPay {
+  /** The faction that fought for it (the Scrap is everyone's). */
   faction: FactionId;
-  /** The faction's Scrap with this pay in. */
+  /** Your Scrap with this pay in. */
   total: number;
 }
 
@@ -70,7 +70,7 @@ export function finishMatch(
   const ladder =
     match.ladder ?? match.battle.sides.player.faction ?? career.first;
   let outcome: CareerOutcome | null = null;
-  let trees = save.trees;
+  let total = save.scrap;
   let scrap: ScrapGain | null = null;
   let seasons = save.seasons;
   if (match.mode === "ranked" && ladder) {
@@ -86,8 +86,8 @@ export function finishMatch(
       isNewBest ? outcome.after.rank : null,
       isGivenUp
     );
-    trees = addScrap(trees, ladder, pay.base + pay.bonus);
-    scrap = { ...pay, faction: ladder, total: trees[ladder].scrap };
+    total += paid(pay);
+    scrap = { ...pay, faction: ladder, total };
     seasons = notePeak(seasons, ladder, outcome.after.rank);
   }
   return {
@@ -107,7 +107,7 @@ export function finishMatch(
       }),
       decks,
       career,
-      trees,
+      scrap: total,
       seasons,
       match: null,
     },

@@ -12,11 +12,7 @@ import {
 import { noMarks } from "../seasons";
 
 function rich(scrap = 1000) {
-  const save = veteranSave();
-  return {
-    ...save,
-    trees: { ...save.trees, brass: { ...save.trees.brass, scrap } },
-  };
+  return { ...veteranSave(), scrap };
 }
 
 describe("prestige Colours", () => {
@@ -34,7 +30,7 @@ describe("prestige Colours", () => {
     const none = noMarks();
     const one = { ...none, brass: 1 };
     const prestige = newPrestige();
-    const args = [save.career, save.trees] as const;
+    const args = [save.career, save.scrap] as const;
     expect(
       prestigeBlock(...args, none, prestige, "brass", "brass-prestige-laurel")
     ).toBe("needsMark");
@@ -62,7 +58,7 @@ describe("prestige Colours", () => {
     expect(
       prestigeBlock(
         save.career,
-        save.trees,
+        save.scrap,
         marks,
         prestige,
         "brass",
@@ -72,7 +68,7 @@ describe("prestige Colours", () => {
     expect(
       prestigeBlock(
         save.career,
-        save.trees,
+        save.scrap,
         marks,
         prestige,
         "brass",
@@ -82,7 +78,7 @@ describe("prestige Colours", () => {
     expect(
       prestigeBlock(
         { ...save.career, unlocked: ["rattlers"] },
-        save.trees,
+        save.scrap,
         marks,
         prestige,
         "brass",
@@ -91,18 +87,18 @@ describe("prestige Colours", () => {
     ).toBe("locked");
   });
 
-  it("spends that faction's Scrap and wears it at once", () => {
+  it("spends Scrap and wears it at once", () => {
     const save = rich(450);
     const marks = { ...noMarks(), brass: 1 };
     const bought = buyPrestige(
       save.career,
-      save.trees,
+      save.scrap,
       marks,
       newPrestige(),
       "brass",
       "brass-prestige-laurel"
     );
-    expect(bought?.trees.brass.scrap).toBe(250);
+    expect(bought?.scrap).toBe(250);
     expect(bought?.prestige.brass).toEqual({
       owned: ["brass-prestige-laurel"],
       worn: { trim: "brass-prestige-laurel", paint: null },
@@ -111,7 +107,7 @@ describe("prestige Colours", () => {
     expect(
       buyPrestige(
         save.career,
-        bought!.trees,
+        bought!.scrap,
         marks,
         bought!.prestige,
         "brass",

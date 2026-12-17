@@ -1,9 +1,8 @@
 /**
- * Prestige Colours (0.21.0): looks only a marked faction may buy, with the
- * Scrap left after its tree, so the grind never goes dead. Each faction
- * has a trim for its first mark and a paint for its second. Bought with
- * that faction's Scrap, worn over its tree Colour of the same kind. Never
- * power. Pure: the tree screen calls `buyPrestige` and `wearPrestige`.
+ * Prestige looks (0.21.0): looks only a marked faction may buy, so Scrap
+ * always has something to go on. Each faction has a trim for its first mark
+ * and a paint for its second. Worn over the plain look of the same kind.
+ * Never power. Pure: the Upgrades page calls `buyPrestige` and `wearPrestige`.
  * How each looks lives in components/hardpoint/seasons/prestigeLooks.ts.
  */
 
@@ -11,7 +10,6 @@ import { hasOwn } from "../../game-kit/compat";
 import { FACTION_IDS } from "../battle/factions";
 import type { FactionId } from "../battle/types";
 import { type Career, isUnlocked } from "../ranked/career";
-import type { Trees } from "../tree/tree";
 import type { Marks } from "./seasons";
 
 export type PrestigeKind = "trim" | "paint";
@@ -162,7 +160,7 @@ export type PrestigeBlock =
 
 export function prestigeBlock(
   career: Career,
-  trees: Trees,
+  scrap: number,
   marks: Marks,
   prestige: Prestige,
   faction: FactionId,
@@ -173,34 +171,32 @@ export function prestigeBlock(
   if (item.faction !== faction) return "wrongFaction";
   if (prestige[faction].owned.includes(id)) return "owned";
   if (marks[faction] < item.mark) return "needsMark";
-  return trees[faction].scrap < item.cost ? "short" : null;
+  return scrap < item.cost ? "short" : null;
 }
 
 export interface PrestigeBought {
-  trees: Trees;
+  scrap: number;
   prestige: Prestige;
 }
 
 /**
- * Buys `id` with `faction`'s Scrap and wears it at once (over the tree
- * Colour of its kind), or null when it can't be bought.
+ * Buys `id` for `faction` and wears it at once (over the look of its kind), or null when it can't be bought.
  */
 export function buyPrestige(
   career: Career,
-  trees: Trees,
+  scrap: number,
   marks: Marks,
   prestige: Prestige,
   faction: FactionId,
   id: PrestigeId
 ): PrestigeBought | null {
-  if (prestigeBlock(career, trees, marks, prestige, faction, id) !== null) {
+  if (prestigeBlock(career, scrap, marks, prestige, faction, id) !== null) {
     return null;
   }
   const item = PRESTIGE[id];
-  const tree = trees[faction];
   const locker = prestige[faction];
   return {
-    trees: { ...trees, [faction]: { ...tree, scrap: tree.scrap - item.cost } },
+    scrap: scrap - item.cost,
     prestige: {
       ...prestige,
       [faction]: {

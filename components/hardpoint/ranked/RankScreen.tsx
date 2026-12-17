@@ -23,17 +23,16 @@ import {
   sharpnessAt,
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
-import { parAt } from "@/lib/hardpoint/ranked/par";
 import {
   type SeasonState,
   daysLeftLine,
 } from "@/lib/hardpoint/seasons/seasons";
-import { type Trees, fieldedOf } from "@/lib/hardpoint/tree/tree";
+import type { Trees } from "@/lib/hardpoint/tree/tree";
 import { NEON_VAR, factionStyle } from "../faction/factionStyle";
 import Chevron from "../menu/Chevron";
 import DeckPicker from "../menu/DeckPicker";
 import FactionName from "../menu/FactionName";
-import { FOCUS, HEADING, MUTED, TEXT_BUTTON } from "../menu/look";
+import { HEADING, MUTED, TEXT_BUTTON } from "../menu/look";
 import PictureCard from "../menu/PictureCard";
 import ScreenHeader from "../menu/ScreenHeader";
 import {
@@ -47,7 +46,7 @@ import RankBadge from "./RankBadge";
 import RankLadder from "./RankLadder";
 import SharpnessPips from "./SharpnessPips";
 import StarRow from "./StarRow";
-import ScrapIcon from "../tree/ScrapIcon";
+import UpgradesRow from "../tree/UpgradesRow";
 import HallOfService from "../seasons/HallOfService";
 import PrestigeMark from "../seasons/PrestigeMark";
 import type { UnlockId } from "@/lib/hardpoint/unlocks";
@@ -56,20 +55,24 @@ interface RankScreenProps {
   career: Career;
   choices: readonly DeckChoice[];
   selectedDeck: DeckRef;
+  /** The faction you play now (`activeFaction`). */
+  faction: FactionId;
+  /** Why the selected deck can't play, if it can't. */
+  trouble?: string | null;
   vs: Readonly<Record<CommanderId, WinLoss>>;
   onSelectDeck: (ref: DeckRef) => void;
   onFight: () => void;
   onEditDecks: () => void;
-  /** Each faction's Scrap and Colours (0.17.0). */
+  scrap: number;
+  /** What each faction owns (0.17.0). */
   trees: Trees;
-  /** Opens a faction's tree. */
-  onOpenTree: (faction: FactionId) => void;
+  onUpgrades: () => void;
   /** The season, its peaks, the Hall and the marks (0.21.0). */
   seasons: SeasonState;
   /** Days left in the season. */
   daysLeft: number;
   /**
-   * What the save has opened (0.24.0): the tree with `scrap`, the Decks
+   * What the save has opened (0.24.0): Upgrades with `scrap`, the Decks
    * link with `decks`, the deck choice with `decks` or `factions`, the
    * season line and the Hall with `seasons`.
    */
@@ -80,21 +83,24 @@ interface RankScreenProps {
 /**
  * Ranked (a ladder per faction since 0.15.0): who you fight next comes
  * first (their faction from the shuffle bag, the commander your rank
- * meets and their Walker, how sharp they play, and both deck ranks: the Clearance you
- * field against their par), then where you stand on your ladder, then
- * which of your factions and decks to bring. Fight starts the
- * battle. Everything is plain state; nothing pulses.
+ * meets and their Walker, and how sharp they play), then where you stand on
+ * your ladder, then which of your factions and decks to bring. Over Fight
+ * stands the deck you bring; one that can't play says why, and the picker
+ * is there to choose another. Everything is plain state; nothing pulses.
  */
 export default function RankScreen({
   career,
   choices,
   selectedDeck,
+  faction,
+  trouble = null,
   vs,
   onSelectDeck,
   onFight,
   onEditDecks,
+  scrap,
   trees,
-  onOpenTree,
+  onUpgrades,
   seasons,
   daysLeft,
   unlocks,
@@ -104,13 +110,10 @@ export default function RankScreen({
   const [isLadderOpen, setIsLadderOpen] = useState(false);
   const [isHallOpen, setIsHallOpen] = useState(false);
   const deck = choices.find((c) => c.ref === selectedDeck && c.isReady);
-  const faction = deck?.faction ?? career.first ?? "brass";
   const ranked = career.ladders[faction];
   const foeFaction = nextFoeFaction(career);
   const foe = commanderById(nextFoe(career, faction));
   const sharp = sharpnessAt(ranked.rank);
-  const yours = fieldedOf(career, trees, faction);
-  const theirs = parAt(ranked.rank);
   const record = vs[foe.id];
   const isWarlord = ranked.rank === TOP_RANK;
   const tone = factionStyle(foeFaction);
@@ -198,19 +201,6 @@ export default function RankScreen({
                       <SharpnessPips pips={sharp.pips} />
                       {sharp.label}
                     </span>
-                    <span
-                      data-testid="hp-rank-clearance"
-                      data-you={yours}
-                      data-them={theirs}
-                      aria-label={`Deck rank: you Clearance ${yours}, them Clearance ${theirs}`}
-                      className="flex items-center gap-1.5"
-                    >
-                      <span>You C{yours}</span>
-                      <span aria-hidden="true" className="text-[#6b7480]">
-                        ·
-                      </span>
-                      <span className={tone.text}>Them C{theirs}</span>
-                    </span>
                     {sharp.walkerHull !== RULES.walkerHull && (
                       <span>Walker {sharp.walkerHull} hull</span>
                     )}
@@ -288,12 +278,13 @@ export default function RankScreen({
               </div>
             </section>
 
-            {(has("decks") || has("factions")) && (
+            {(has("decks") || has("factions") || !deck) && (
               <div className="order-1 md:order-none">
                 <DeckPicker
                   title="Play as"
                   choices={choices}
                   selected={selectedDeck}
+                  trouble={trouble}
                   onSelect={onSelectDeck}
                   onEditDecks={has("decks") ? onEditDecks : undefined}
                   ladders={career.ladders}
@@ -302,31 +293,26 @@ export default function RankScreen({
             )}
 
             {has("scrap") && (
-              <button
-                type="button"
-                data-testid="hp-rank-tree"
-                data-faction={faction}
-                onClick={() => onOpenTree(faction)}
-                aria-label={`${FACTIONS[faction].short} faction tree: ${trees[faction].scrap} Scrap`}
-                className={`${NEON_VAR[faction]} ${FOCUS} order-3 flex min-h-16 shrink-0 touch-manipulation items-center gap-3 rounded-[2px] border-y border-[#262b33] py-3 text-left transition-colors active:bg-[#12151b] md:order-none md:mt-auto`}
-              >
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className={`${HEADING} text-2xl`}>Faction tree</span>
-                  <span className={`text-sm leading-snug ${MUTED}`}>
-                    Workshop, Clearance and Colours. Ranked battles pay Scrap.
-                  </span>
-                </span>
-                <ScrapIcon className="size-5" />
-                <span
-                  className={`${HEADING} text-3xl text-[var(--hp-neon,#e4ff1a)] tabular-nums`}
-                >
-                  {trees[faction].scrap}
-                </span>
-                <Chevron className="size-4 text-[#98a2b0]" />
-              </button>
+              <UpgradesRow
+                testId="hp-rank-tree"
+                faction={faction}
+                scrap={scrap}
+                trees={trees}
+                onOpen={onUpgrades}
+                className="order-3 border-y border-[#262b33] md:order-none md:mt-auto"
+              />
             )}
           </div>
         </div>
+        {deck && (
+          <p
+            data-testid="hp-rank-deck"
+            className={`-mb-1 shrink-0 text-sm leading-snug md:text-base ${MUTED}`}
+          >
+            You bring{" "}
+            <span className="font-semibold text-white">{deck.name}</span>
+          </p>
+        )}
         <button
           type="button"
           data-testid="hp-rank-fight"

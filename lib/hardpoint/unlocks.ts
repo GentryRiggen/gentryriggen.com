@@ -11,7 +11,7 @@
  */
 
 import { isTrainingOver } from "./drills/progress";
-import { bestRankOverall } from "./ranked/career";
+import { bestRankOverall, hasDecks } from "./ranked/career";
 import { RANK } from "./ranked/ranks";
 import type { SaveData } from "./save";
 import { EARLY_GAME_REV } from "./version";
@@ -47,9 +47,7 @@ export function hasUnlock(save: SaveData, id: UnlockId): boolean {
     // With the decks (0.34.0): by then you have seen most of the cards.
     case "puzzles":
     case "decks":
-      return (
-        isRanked && (best >= RANK.corporal || save.career.workshop.length > 0)
-      );
+      return isRanked && hasDecks(save.career);
     case "factions":
       return save.career.unlocked.length > 1;
     case "seasons":
@@ -79,11 +77,11 @@ export const UNLOCK_COPY: Record<UnlockId, { title: string; line: string }> = {
   },
   scrap: {
     title: "Unlocked: Upgrades",
-    line: "Ranked battles pay Scrap. Spend it in your faction's tree on the Workshop, Clearance and Colours.",
+    line: "Ranked battles pay Scrap. Spend it under Upgrades on special cards and new looks.",
   },
   decks: {
     title: "Unlocked: Decks",
-    line: "Build and edit your own decks, and practise against any commander.",
+    line: "Build your own decks: 20 cards, up to 2 of each, from one faction and Neutral. Practice is open too.",
   },
   puzzles: {
     title: "Unlocked: Puzzles",

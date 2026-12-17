@@ -132,12 +132,9 @@ describe("the path on the ladder", () => {
     expect(path.nodes.some((n) => n.kind === "graduation")).toBe(false);
   });
 
-  it("a Corporal with a Workshop has passed Decks; Seasons waits", () => {
+  it("a Corporal has passed Decks; Seasons waits", () => {
     const save = ranked({ rank: RANK.corporal, stars: 1, bestRank: 2 });
-    const path = pathOf({
-      ...save,
-      career: { ...save.career, workshop: ["brass"] },
-    });
+    const path = pathOf(save);
     expect(byId(path, "landmark-decks")).toMatchObject({
       label: "Decks & Practice",
       state: "done",

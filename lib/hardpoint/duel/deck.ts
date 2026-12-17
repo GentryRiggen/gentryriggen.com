@@ -10,11 +10,16 @@ import { hasOwn } from "../../game-kit/compat";
 import { CARD_IDS, DECK_RULES, isInPool } from "../battle/cards";
 import { isFactionId } from "../battle/factions";
 import type { CardId, FactionId } from "../battle/types";
-import { clearanceFor } from "../active";
+import { readyDeck } from "../active";
 import { type CommanderId, isCommanderId } from "../commander/commanders";
-import { readyChoice } from "../deck/choices";
 import { isCardId } from "../deck/rules";
-import { MAX_CLEARANCE, MIN_CLEARANCE, fitsClearance } from "../deck/tiers";
+import {
+  MAX_CLEARANCE,
+  MIN_CLEARANCE,
+  clearanceNeeded,
+  fitDeck,
+  fitsClearance,
+} from "../deck/tiers";
 import { edgeAt } from "../ranked/par";
 import { RANK, TOP_RANK } from "../ranked/ranks";
 import type { SaveData } from "../save";
@@ -25,7 +30,6 @@ import {
   isPrestigeId,
 } from "../seasons/prestige";
 import { COLOURS, type ColourId, isColourId } from "../tree/catalog";
-import { ownedArsenals } from "../tree/tree";
 import {
   WALKER_STAGES,
   type WalkerStageId,
@@ -40,6 +44,10 @@ export interface SharedDeck {
   faction: FactionId;
   /** All 20, in the catalog's order. */
   cards: CardId[];
+  /**
+   * How heavy the deck is, C1 to C10 (../deck/tiers.ts). Nothing shows it:
+   * it is in the stored shape, and firestore.rules checks it.
+   */
   clearance: number;
   rank: number;
   stage: WalkerStageId;
@@ -191,23 +199,42 @@ export function sameDeck(a: SharedDeck, b: SharedDeck): boolean {
 }
 
 /**
- * The deck `save` would share now: the one it plays ranked with, at the
- * Clearance it fields, or null with no ready deck.
+ * `cards` as others meet them, with the lowest Clearance they fit. A deck
+ * shared at `rank` may only be so heavy (`edgeAt`, the same in
+ * firestore.rules), and since 0.60.0 yours may be heavier: the copy then
+ * has its heaviest cards swapped for light ones, so it can still be shared
+ * and low ranks don't meet a top rank's deck.
+ */
+export function shareableCards(
+  cards: readonly CardId[],
+  faction: FactionId,
+  rank: number
+): { cards: CardId[]; clearance: number } {
+  const most = edgeAt(rank);
+  const fitted = fitDeck(cards, faction, most);
+  return { cards: fitted, clearance: clearanceNeeded(fitted) ?? most };
+}
+
+/** Is the copy of `save`'s deck that others meet lighter than your own? */
+export function isSharedLighter(save: SaveData): boolean {
+  const choice = readyDeck(save);
+  if (!choice) return false;
+  const { rank } = save.career.ladders[choice.faction];
+  return !fitsClearance(choice.cards, edgeAt(rank));
+}
+
+/**
+ * The deck `save` would share now: the one it plays ranked with, or null
+ * while that one can't play.
  */
 export function sharedDeckOf(
   save: SaveData,
   callsign: number
 ): SharedDeck | null {
-  const clearance = clearanceFor(save, "ranked");
-  const choice = readyChoice(
-    save.decks,
-    save.career,
-    save.selectedDeck,
-    clearance,
-    ownedArsenals(save.trees)
-  );
+  const choice = readyDeck(save);
   if (!choice) return null;
   const { faction } = choice;
+  const { rank } = save.career.ladders[faction];
   const { equipped } = save.trees[faction];
   const { worn } = save.prestige[faction];
   // Through the same check as everyone else's: nothing is ever sent that
@@ -215,9 +242,8 @@ export function sharedDeckOf(
   return parseSharedDeck(
     fieldsOf({
       faction,
-      cards: [...choice.cards],
-      clearance: clearance[faction],
-      rank: save.career.ladders[faction].rank,
+      ...shareableCards(choice.cards, faction, rank),
+      rank,
       stage: walkerStage(save),
       paint: worn.paint ?? equipped.paint,
       trim: worn.trim ?? equipped.trim,

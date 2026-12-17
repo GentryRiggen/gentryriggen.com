@@ -15,7 +15,6 @@ import type { Match } from "../match";
 import { finishMatch } from "../ranked/finish";
 import { LIEUTENANTS, sharpnessAt } from "../ranked/ranks";
 import type { SaveData } from "../save";
-import { addScrap } from "../tree/tree";
 import { TROPHIES } from "../walker/trophies";
 import { callsignOf } from "./callsigns";
 import type { DuelFoe } from "./deck";
@@ -107,15 +106,14 @@ export function finishDuel(
   now: number
 ): FinishedDuel | null {
   const foe = duelFoeOf(save.match, duels);
-  const faction = save.match?.battle.sides.player.faction;
-  if (!foe || !faction) return null;
+  if (!foe) return null;
   const done = withDuel(duels, isWin, Math.floor(now / DAY_MS));
   return {
     save: {
       ...finishMatch(save, isWin).save,
       vs: save.vs,
       rivals: save.rivals,
-      trees: addScrap(save.trees, faction, done.scrap),
+      scrap: save.scrap + done.scrap,
     },
     duels: done.duels,
     foe,

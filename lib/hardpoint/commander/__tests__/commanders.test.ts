@@ -5,7 +5,12 @@ import { FACTION_IDS } from "../../battle/factions";
 import { publicView } from "../../battle/view";
 import { commanderMove, matchCommander, startMatch } from "../../match";
 import { deckProblems } from "../../deck/rules";
-import { MAX_CLEARANCE, MIN_CLEARANCE, fitDeck } from "../../deck/tiers";
+import {
+  MAX_CLEARANCE,
+  MIN_CLEARANCE,
+  fitDeck,
+  fitsClearance,
+} from "../../deck/tiers";
 import { parAt } from "../../ranked/par";
 import { RANK } from "../../ranked/ranks";
 import { COMMANDER_VOICES } from "../commanderLines";
@@ -51,7 +56,8 @@ describe("commanders", () => {
   it.each(COMMANDERS.map((c) => [c.id, c]))(
     "%s plays a 20-card deck legal for their faction at Clearance 2",
     (_, commander) => {
-      expect(deckProblems(commander.deck, commander.faction, 2)).toEqual([]);
+      expect(deckProblems(commander.deck, commander.faction)).toEqual([]);
+      expect(fitsClearance(commander.deck, 2)).toBe(true);
     }
   );
 
@@ -61,9 +67,8 @@ describe("commanders", () => {
     (_, leader) => {
       const arsenal = ARSENAL[leader.faction];
       expect(arsenal.every((id) => leader.deck.includes(id))).toBe(true);
-      expect(
-        deckProblems(leader.deck, leader.faction, parAt(RANK.captain), arsenal)
-      ).toEqual([]);
+      expect(deckProblems(leader.deck, leader.faction, arsenal)).toEqual([]);
+      expect(fitsClearance(leader.deck, parAt(RANK.captain))).toBe(true);
     }
   );
 
@@ -78,13 +83,9 @@ describe("commanders", () => {
         const fitted = fitDeck(commander.deck, commander.faction, par);
         expect([
           par,
-          deckProblems(
-            fitted,
-            commander.faction,
-            par,
-            ARSENAL[commander.faction]
-          ),
-        ]).toEqual([par, []]);
+          deckProblems(fitted, commander.faction, ARSENAL[commander.faction]),
+          fitsClearance(fitted, par),
+        ]).toEqual([par, [], true]);
       }
     }
   );

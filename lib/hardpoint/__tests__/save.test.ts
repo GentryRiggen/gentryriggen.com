@@ -16,6 +16,7 @@ import {
 } from "../drills/progress";
 import { withBattle } from "../retry";
 import { startMatch } from "../match";
+import { canEditDecks } from "../ranked/career";
 import { RANK, newRanked, rankedAt } from "../ranked/ranks";
 import { newTrees } from "../tree/tree";
 import { newPrestige } from "../seasons/prestige";
@@ -109,7 +110,6 @@ function grown<T extends { faction: FactionId; cards: readonly CardId[] }>(
     cards: filledDeck(
       slot.cards,
       slot.faction,
-      1,
       [],
       STARTER_BY_FACTION[slot.faction].cards
     ),
@@ -383,7 +383,7 @@ describe("hardpoint save: factions arrive (schema 8)", () => {
       const old = save0133Ranked.decks[i];
       expect(deck.record).toEqual(old.record);
       expect(deck.cards).toHaveLength(DECK_RULES.size);
-      expect(deckProblems(deck.cards, deck.faction, 10)).toEqual([]);
+      expect(deckProblems(deck.cards, deck.faction)).toEqual([]);
       // Every card its faction may hold is still there.
       const kept = (old.cards as CardId[]).filter((id) =>
         isInPool(id, deck.faction)
@@ -487,7 +487,7 @@ describe("hardpoint save: a ladder per faction (schema 9)", () => {
   it("unlocks every faction it has a deck of, decks still editable", () => {
     const { career, decks } = loaded140().loaded.save;
     expect(career.unlocked).toEqual(["rattlers", "quiet"]);
-    expect(career.workshop).toEqual(["rattlers", "quiet"]);
+    expect(career.hasEarlyDecks).toBe(true);
     expect(career.recruits).toEqual([]);
     expect(career.bag).toHaveLength(4);
     expect(decks).toEqual(grown(save0140Ranked.decks as SaveData["decks"]));
@@ -632,7 +632,7 @@ describe("hardpoint save: the Proving Grounds (schema 10)", () => {
       const { save, notice } = at47({ cleared: 6, skipped: false });
       expect(notice).toBeNull();
       expect(isGraduated(save.drills)).toBe(true);
-      expect(save.trees.brass.scrap).toBe(12);
+      expect(save.scrap).toBe(12);
     });
 
     it("skipped stays skipped", () => {
@@ -744,9 +744,7 @@ describe("joinFaction", () => {
     const { faction, cards } = joinFaction(old, "brass");
     expect(faction).toBe("rattlers");
     expect(cards).toHaveLength(old.length);
-    expect(deckProblems(cards, faction, 10)).toEqual([
-      "Needs 20 cards (has 15)",
-    ]);
+    expect(deckProblems(cards, faction)).toEqual(["Add 5 more cards"]);
     // The five strangers made room for cards of the Rattlers' starter.
     expect(cards.slice(0, 10)).toEqual(
       old.filter((id) => isInPool(id, "rattlers"))
@@ -773,7 +771,7 @@ describe("hardpoint save (the ladder)", () => {
       career: {
         ...base.career,
         unlocked: ["brass", "quiet"],
-        workshop: ["brass"],
+        hasEarlyDecks: true,
         recruits: ["quiet"],
         starters: { ...base.career.starters, brass: { won: 2, lost: 1 } },
         ladders: {
@@ -1209,22 +1207,21 @@ describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
     );
   });
 
-  it("keeps every Workshop, and gives one to each faction at Corporal+", () => {
+  it("whoever could build decks still can (0.60.0)", () => {
     const { career } = loaded150().loaded.save;
-    // Rattlers had theirs; Brass reached Corporal without one; the Quiet
-    // are only at Private.
-    expect(career.workshop).toEqual(["rattlers", "brass"]);
+    expect(career.hasEarlyDecks).toBe(true);
+    expect(career.unlocked.every((f) => canEditDecks(career, f))).toBe(true);
   });
 
   it("round-trips Scrap, Colours bought and Colours worn", () => {
     const base = withFirstFaction(emptySave(), "brass", () => 0.5);
     const save: SaveData = {
       ...base,
-      career: { ...base.career, workshop: ["brass"] },
+      career: { ...base.career, hasEarlyDecks: true },
+      scrap: 41,
       trees: {
         ...base.trees,
         brass: {
-          scrap: 41,
           owned: ["brass-trim-gilt", "brass-paint-ivory"],
           equipped: {
             paint: "brass-paint-ivory",
@@ -1241,61 +1238,37 @@ describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
 
   it("salvages damaged trees one faction at a time", () => {
     const raw = JSON.parse(JSON.stringify(emptySave()));
+    raw.scrap = 12.4;
     raw.trees = {
       brass: {
-        scrap: -5,
         owned: ["brass-paint-ivory", "rattlers-paint-lime", "junk"],
         equipped: { paint: "brass-paint-court", trim: "brass-paint-ivory" },
       },
       quiet: "junk",
-      rattlers: { scrap: 12.4, owned: ["rattlers-paint-lime"], equipped: {} },
+      rattlers: { owned: ["rattlers-paint-lime"], equipped: {} },
     };
-    const { trees } = parseSaveSalvaging(raw)!.save;
+    const { scrap, trees } = parseSaveSalvaging(raw)!.save;
+    expect(scrap).toBe(12);
     expect(trees.brass).toEqual({
-      scrap: 0,
       owned: ["brass-paint-ivory"],
       // Not owned, or in the wrong slot: worn as standard.
       equipped: { paint: null, trim: null, banner: null },
     });
     expect(trees.quiet).toEqual(newTrees().quiet);
-    expect(trees.rattlers.scrap).toBe(12);
+    expect(trees.rattlers.owned).toEqual(["rattlers-paint-lime"]);
     expect(trees.overwatch).toEqual(newTrees().overwatch);
   });
 
-  it("keeps Clearances in the owned list, each once, with no new schema (0.19.0)", () => {
+  it("keeps the faction's own special cards in the owned list (0.22.0)", () => {
     const raw = JSON.parse(JSON.stringify(emptySave()));
     raw.trees = {
       quiet: {
-        scrap: 4,
-        owned: [
-          "clearance-2",
-          "quiet-paint-bone",
-          "clearance-2",
-          "clearance-3",
-          "clearance-11",
-        ],
-        equipped: {},
-      },
-    };
-    const { trees } = parseSaveSalvaging(raw)!.save;
-    expect(trees.quiet.owned).toEqual([
-      "clearance-2",
-      "quiet-paint-bone",
-      "clearance-3",
-    ]);
-  });
-
-  it("keeps the faction's own unique cards in the owned list (0.22.0)", () => {
-    const raw = JSON.parse(JSON.stringify(emptySave()));
-    raw.trees = {
-      quiet: {
-        scrap: 4,
         owned: ["wraith", "cathedral", "wraith", "blackout", "clearance-2"],
         equipped: {},
       },
     };
     const { trees } = parseSaveSalvaging(raw)!.save;
-    expect(trees.quiet.owned).toEqual(["wraith", "blackout", "clearance-2"]);
+    expect(trees.quiet.owned).toEqual(["wraith", "blackout"]);
   });
 });
 
@@ -1588,7 +1561,7 @@ describe("hardpoint save (20-card decks, 0.47.0)", () => {
     expect(loaded.notice).toBe("biggerDecks");
     loaded.save.decks.forEach((deck, i) => {
       expect(deck.cards.slice(0, 15)).toEqual(old.decks![i].cards);
-      expect(deckProblems(deck.cards, deck.faction, 1)).toEqual([]);
+      expect(deckProblems(deck.cards, deck.faction)).toEqual([]);
       expect(deck.record).toEqual(old.decks![i].record);
     });
     // The battle plays on as it was.
@@ -1685,5 +1658,167 @@ describe("hardpoint save (what a battle remembers, 0.60.0)", () => {
         hits: [log.hits[0], { ...log.hits[0], victim: "a brick" }, 7, null],
       })?.log
     ).toEqual({ chain: null, hits: [log.hits[0]] });
+  });
+});
+
+describe("hardpoint save: one wallet (schema 22, 0.60.0)", () => {
+  /**
+   * A 0.58 save: Scrap in two factions, Workshops for both, Clearance to C4
+   * in one and C2 in the other, a paint and a special card.
+   */
+  function at58(patch: object = {}): Record<string, unknown> {
+    const base = veteranSave();
+    const { hasEarlyDecks, ...career } = base.career;
+    expect(hasEarlyDecks).toBe(true);
+    const { scrap, ...rest } = base;
+    expect(scrap).toBe(0);
+    const tree = (held: number, ...owned: string[]) => ({
+      scrap: held,
+      owned,
+      equipped: { paint: owned[0] ?? null, trim: null, banner: null },
+    });
+    return JSON.parse(
+      JSON.stringify({
+        ...rest,
+        schema: 21,
+        career: { ...career, workshop: ["rattlers", "quiet"] },
+        trees: {
+          brass: tree(0),
+          rattlers: tree(
+            11,
+            "rattlers-paint-lime",
+            "clearance-2",
+            "clearance-3",
+            "wrecker",
+            "clearance-4"
+          ),
+          quiet: tree(7, "quiet-paint-bone", "clearance-2"),
+          overwatch: tree(0),
+        },
+        ...patch,
+      })
+    );
+  }
+  const REFUND = 10 + 20 + 30 + 10 + 2 * 3;
+  const stored = (raw: unknown) => memory({ [SAVE_KEY]: JSON.stringify(raw) });
+
+  it("adds the Scrap up and pays Clearance and Workshops back, and says so", () => {
+    const raw = at58();
+    const storage = stored(raw);
+    const { save, notice, refund, writable } = loadSave(9, storage);
+    expect(writable).toBe(true);
+    expect(notice).toBe("refund");
+    expect(refund).toBe(REFUND);
+    expect(save.schema).toBe(SAVE_SCHEMA);
+    expect(save.scrap).toBe(11 + 7 + REFUND);
+    // What it keeps.
+    expect(save.trees.rattlers.owned).toEqual([
+      "rattlers-paint-lime",
+      "wrecker",
+    ]);
+    expect(save.trees.rattlers.equipped.paint).toBe("rattlers-paint-lime");
+    expect(save.trees.quiet.owned).toEqual(["quiet-paint-bone"]);
+    expect(save.career.hasEarlyDecks).toBe(true);
+    expect(save.decks).toEqual(veteranSave().decks);
+    // The old save is kept.
+    expect(Object.values(storage.data)).toContain(JSON.stringify(raw));
+  });
+
+  it("pays once: migrating again, or the same old copy again, adds nothing", () => {
+    const storage = stored(at58());
+    const first = loadSave(9, storage).save;
+    writeSave(first, storage);
+    const again = loadSave(9, storage);
+    expect(again).toMatchObject({ save: first, notice: null, refund: 0 });
+    // Not written in between (a crash, a second tab): the same total.
+    expect(loadSave(9, stored(at58())).save.scrap).toBe(first.scrap);
+    // An old copy laid over the new one replaces it; it doesn't add to it.
+    storage.setItem(SAVE_KEY, JSON.stringify(at58()));
+    expect(loadSave(9, storage).save.scrap).toBe(first.scrap);
+  });
+
+  it("has nothing to say when nothing was bought", () => {
+    const base = at58();
+    const raw = {
+      ...base,
+      career: { ...(base.career as object), workshop: [] },
+      trees: { rattlers: { scrap: 5, owned: ["wrecker"], equipped: {} } },
+    };
+    const { save, notice, refund } = loadSave(9, stored(raw));
+    expect(notice).toBeNull();
+    expect(refund).toBe(0);
+    expect(save.scrap).toBe(5);
+    expect(save.career.hasEarlyDecks).toBe(false);
+    expect(save.trees.rattlers.owned).toEqual(["wrecker"]);
+  });
+
+  it("a Workshop bought early keeps decks open below Corporal", () => {
+    const picked = withFirstFaction(emptySave(), "brass", () => 0.5);
+    const { hasEarlyDecks, ...career } = picked.career;
+    expect(hasEarlyDecks).toBe(false);
+    const raw = {
+      ...picked,
+      schema: 21,
+      career: { ...career, workshop: ["brass"] },
+    };
+    const { save, refund } = loadSave(9, stored(raw));
+    expect(refund).toBe(3);
+    expect(canEditDecks(save.career, "brass")).toBe(true);
+    expect(canEditDecks(picked.career, "brass")).toBe(false);
+  });
+
+  it("a battle in progress plays on", () => {
+    const { match } = midBattle();
+    const { save } = loadSave(9, stored(at58({ match })));
+    expect(save.match).toEqual(JSON.parse(JSON.stringify(match)));
+  });
+
+  it("reads hand-edited numbers and lists for what they can be", () => {
+    const raw = at58({
+      trees: {
+        brass: "junk",
+        rattlers: {
+          scrap: -40,
+          owned: ["clearance-2", "clearance-2", "clearance-11", 7, null],
+        },
+        quiet: { scrap: "lots", owned: "clearance-5" },
+        overwatch: { scrap: 1e300, owned: [] },
+      },
+      career: { ...(at58().career as object), workshop: ["quiet", "quiet"] },
+    });
+    const { save, refund } = loadSave(9, stored(raw));
+    expect(refund).toBe(10 + 3);
+    expect(Number.isSafeInteger(save.scrap)).toBe(true);
+    expect(save.scrap).toBeGreaterThanOrEqual(0);
+  });
+
+  it("a current save with old leftovers is paid nothing for them", () => {
+    const raw = { ...at58(), schema: SAVE_SCHEMA, scrap: 30 };
+    const { save, notice, refund } = loadSave(9, stored(raw));
+    expect(refund).toBe(0);
+    expect(notice).toBeNull();
+    expect(save.scrap).toBe(30);
+    expect(save.trees.rattlers.owned).not.toContain("clearance-2");
+  });
+
+  it("cut-short text still gives back Scrap, refund and special cards", () => {
+    const text = JSON.stringify(at58());
+    const old = memory({ [SAVE_KEY]: text.slice(0, text.length - 1) });
+    const { save, notice, refund } = loadSave(9, old);
+    expect(notice).not.toBeNull();
+    expect(refund).toBe(REFUND);
+    expect(save.scrap).toBe(11 + 7 + REFUND);
+    expect(save.trees.rattlers.owned).toContain("wrecker");
+    // And a current one: its Scrap, no refund.
+    const now = JSON.stringify({ ...veteranSave(), scrap: 77 });
+    const cut = memory({ [SAVE_KEY]: now.slice(0, now.length - 1) });
+    expect(loadSave(9, cut)).toMatchObject({ refund: 0, save: { scrap: 77 } });
+  });
+
+  it("a newer build's save is played and never written over", () => {
+    const raw = { ...veteranSave(), schema: SAVE_SCHEMA + 1, scrap: 5 };
+    const loaded = loadSave(9, stored(raw));
+    expect(loaded).toMatchObject({ newer: true, writable: false, refund: 0 });
+    expect(loaded.save.scrap).toBe(5);
   });
 });

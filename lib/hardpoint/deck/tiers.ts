@@ -1,17 +1,15 @@
 /**
- * Card tiers and Clearance (0.19.0; design section 4, "Scrap and the
- * faction tree"). Tier 1 is filler and never capped; tier 2 and tier 3
- * cards are heavy slots, and a deck's Clearance (C1 to C10) says how many
- * of each it may carry. The deck stays 20 cards (15 before 0.47.0). Pure: the deck rules,
- * the deck builder and the ranked opponents all read here.
+ * Card tiers and Clearance (0.19.0). Tier 1 is filler; tier 2 and tier 3
+ * cards are heavy, and a Clearance (C1 to C10) says how many of each a deck
+ * holds. Players' decks have had no such limit since 0.60.0, and no screen
+ * mentions any of this: it only shapes what the computer brings (a ranked
+ * opponent's deck is trimmed to its rank's par, ../ranked/par.ts) and what a
+ * shared duel deck says about itself (../duel/deck.ts). Pure.
  *
- * Tiers are set per card, not worked out from cost. The design's bands
- * (tier 1 costs 0–2, tier 2 3–4, tier 3 5–6) leave Brass only five cards
- * at tier 1 and Artillery at tier 3, so no Brass deck would be
- * legal at C1 to C3. So two cards sit off the bands: Barrage (an order,
- * 4) is tier 1 and Artillery (5) is tier 2. Tier 3 came with the
- * Arsenal's unique cards (0.22.0): one of each faction's two is tier 3,
- * the other tier 2 (Hold the Line, a 1-power order, is tier 1).
+ * Tiers are set per card, not worked out from cost: Barrage (an order, 4)
+ * is tier 1 and Artillery (5) is tier 2, or no Brass deck would fit C1 to
+ * C3. Tier 3 is one of each faction's two special cards (0.22.0); the other
+ * is tier 2 (Hold the Line, a 1-power order, is tier 1).
  */
 
 import {
@@ -119,11 +117,6 @@ export function capsAt(clearance: number): TierCounts {
   return CLEARANCE_CAPS[clampClearance(clearance) - 1];
 }
 
-/** "C4", for labels. */
-export function clearanceLabel(clearance: number): string {
-  return `C${clampClearance(clearance)}`;
-}
-
 /** The heavy cards a deck holds. */
 export function tierCounts(cards: readonly CardId[]): TierCounts {
   let tier2 = 0;
@@ -136,54 +129,14 @@ export function tierCounts(cards: readonly CardId[]): TierCounts {
   return { tier2, tier3 };
 }
 
-function allows(cap: number, tier: Tier): string {
-  if (cap === 0) return `no tier ${tier} cards`;
-  return `${cap} tier ${tier} card${cap === 1 ? "" : "s"}`;
-}
-
-/**
- * Where a deck goes over Clearance `clearance`, in plain words ("Clearance
- * 2 allows 4 tier 2 cards; this deck has 5"), or nothing.
- */
-export function clearanceProblems(
-  cards: readonly CardId[],
-  clearance: number
-): string[] {
-  const at = clampClearance(clearance);
-  const caps = capsAt(at);
-  const has = tierCounts(cards);
-  const problems: string[] = [];
-  if (has.tier2 > caps.tier2) {
-    problems.push(
-      `Clearance ${at} allows ${allows(caps.tier2, 2)}; this deck has ${has.tier2}`
-    );
-  }
-  if (has.tier3 > caps.tier3) {
-    problems.push(
-      `Clearance ${at} allows ${allows(caps.tier3, 3)}; this deck has ${has.tier3}`
-    );
-  }
-  return problems;
-}
-
+/** Does the deck hold no more heavy cards than `clearance` allows? */
 export function fitsClearance(
   cards: readonly CardId[],
   clearance: number
 ): boolean {
-  return clearanceProblems(cards, clearance).length === 0;
-}
-
-/** May one more `id` go in at Clearance `clearance` (its tier's cap only)? */
-export function hasRoomFor(
-  cards: readonly CardId[],
-  id: CardId,
-  clearance: number
-): boolean {
-  const tier = CARD_TIERS[id];
-  if (tier === 1) return true;
   const caps = capsAt(clearance);
   const has = tierCounts(cards);
-  return tier === 2 ? has.tier2 < caps.tier2 : has.tier3 < caps.tier3;
+  return has.tier2 <= caps.tier2 && has.tier3 <= caps.tier3;
 }
 
 /** The lowest Clearance a deck fits, or null past C10. */

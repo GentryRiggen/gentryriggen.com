@@ -1,4 +1,10 @@
-import { CARD_IDS, DECK_RULES, cardDef, factionOf } from "../../battle/cards";
+import {
+  ARSENAL,
+  CARD_IDS,
+  DECK_RULES,
+  cardDef,
+  factionOf,
+} from "../../battle/cards";
 import { FACTION_IDS } from "../../battle/factions";
 import type { CardId } from "../../battle/types";
 import {
@@ -19,10 +25,7 @@ import {
   pluralName,
   sortedCards,
 } from "../rules";
-import { MAX_CLEARANCE } from "../tiers";
-
-/** Clearance high enough that only the other rules matter. */
-const ANY = MAX_CLEARANCE;
+import { fitsClearance } from "../tiers";
 
 /** A legal Brass Legion deck: its own cards and Neutral ones. */
 const LEGAL: CardId[] = [
@@ -42,25 +45,29 @@ const LEGAL: CardId[] = [
 describe("deck rules", () => {
   it("accepts a legal deck", () => {
     expect(LEGAL).toHaveLength(DECK_RULES.size);
-    expect(deckProblems(LEGAL, "brass", ANY)).toEqual([]);
-    expect(isDeckValid(LEGAL, "brass", ANY)).toBe(true);
+    expect(deckProblems(LEGAL, "brass")).toEqual([]);
+    expect(isDeckValid(LEGAL, "brass")).toBe(true);
   });
 
   it("needs exactly 20 cards", () => {
-    expect(deckProblems(LEGAL.slice(0, 18), "brass", ANY)).toEqual([
-      "Needs 20 cards (has 18)",
+    expect(deckProblems(LEGAL.slice(0, 18), "brass")).toEqual([
+      "Add 2 more cards",
     ]);
-    expect(deckProblems([], "brass", ANY)).toEqual(["Needs 20 cards (has 0)"]);
-    expect(deckProblems([...LEGAL, "flare"], "brass", ANY)).toEqual([
-      "Only 20 cards: remove 1 (has 21)",
+    expect(deckProblems([], "brass")).toEqual(["Add 20 cards"]);
+    expect(deckProblems([...LEGAL, "flare"], "brass")).toEqual([
+      "Take out 1 card",
     ]);
   });
 
   it("allows at most 2 of any card, named in the plural", () => {
     const three = [...LEGAL.slice(0, 19), "bulwark"] as CardId[];
-    expect(deckProblems(three, "brass", ANY)).toEqual(["Max 2 Bulwarks"]);
+    expect(deckProblems(three, "brass")).toEqual([
+      "Only 2 Bulwarks fit in a deck",
+    ]);
     const guns = [...LEGAL.slice(0, 19), "artillery" as const];
-    expect(deckProblems(guns, "brass", ANY)).toContain("Max 2 Artillery");
+    expect(deckProblems(guns, "brass")).toContain(
+      "Only 2 Artillery fit in a deck"
+    );
   });
 
   it("holds one faction plus Neutral", () => {
@@ -71,7 +78,7 @@ describe("deck rules", () => {
       );
     }
     // The same deck is no Rattlers deck: its Brass cards are strangers.
-    expect(isDeckValid(LEGAL, "rattlers", ANY)).toBe(false);
+    expect(isDeckValid(LEGAL, "rattlers")).toBe(false);
     expect(offFaction(LEGAL, "rattlers")).toEqual([
       "artillery",
       "bulwark",
@@ -90,11 +97,11 @@ describe("deck rules", () => {
       ...copies(2, "scout"),
     ];
     expect(mixed).toHaveLength(20);
-    expect(deckProblems(mixed, "brass", ANY)).toEqual([
-      "Not Brass Legion cards: remove Scouts and Stalkers",
+    expect(deckProblems(mixed, "brass")).toEqual([
+      "Not Brass Legion cards: take out Scouts and Stalkers",
     ]);
-    expect(deckProblems([...LEGAL.slice(0, 19), "emp"], "brass", ANY)).toEqual([
-      "Not Brass Legion cards: remove EMPs",
+    expect(deckProblems([...LEGAL.slice(0, 19), "emp"], "brass")).toEqual([
+      "Not Brass Legion cards: take out EMPs",
     ]);
   });
 
@@ -104,31 +111,31 @@ describe("deck rules", () => {
       ...copies(1, "stalker"),
       ...copies(1, "artillery"),
     ];
-    expect(deckProblems(bad, "rattlers", ANY)).toEqual([
-      "Needs 20 cards (has 5)",
-      "Max 2 Scouts",
-      "Not Red Rattlers cards: remove Stalkers and Artillery",
+    expect(deckProblems(bad, "rattlers")).toEqual([
+      "Add 15 more cards",
+      "Only 2 Scouts fit in a deck",
+      "Not Red Rattlers cards: take out Stalkers and Artillery",
     ]);
   });
 
   it("counts unknown cards as a problem, never as cards", () => {
     const junk = [...LEGAL.slice(0, 19), "torpedo"] as unknown as CardId[];
-    expect(deckProblems(junk, "brass", ANY)).toEqual([
-      "Unknown cards: 1",
-      "Needs 20 cards (has 19)",
+    expect(deckProblems(junk, "brass")).toEqual([
+      "Take out 1 unknown card",
+      "Add 1 more card",
     ]);
   });
 
   it("adds a card only under the size and copy limits, from the pool", () => {
-    expect(canAdd(LEGAL.slice(0, 19), "flare", "brass", ANY)).toBe(true);
-    expect(canAdd(LEGAL, "militia", "brass", ANY)).toBe(false);
-    expect(canAdd(copies(2, "scout"), "scout", "rattlers", ANY)).toBe(false);
+    expect(canAdd(LEGAL.slice(0, 19), "flare", "brass")).toBe(true);
+    expect(canAdd(LEGAL, "militia", "brass")).toBe(false);
+    expect(canAdd(copies(2, "scout"), "scout", "rattlers")).toBe(false);
     // Neutral cards in any deck; another faction's card never.
     for (const faction of FACTION_IDS) {
-      expect(canAdd([], "brawler", faction, ANY)).toBe(true);
+      expect(canAdd([], "brawler", faction)).toBe(true);
     }
-    expect(canAdd(LEGAL.slice(0, 19), "stalker", "brass", ANY)).toBe(false);
-    expect(canAdd([], "stalker", "quiet", ANY)).toBe(true);
+    expect(canAdd(LEGAL.slice(0, 19), "stalker", "brass")).toBe(false);
+    expect(canAdd([], "stalker", "quiet")).toBe(true);
   });
 
   it("counts copies, the curve and the deck order", () => {
@@ -153,13 +160,13 @@ describe("deck rules", () => {
 });
 
 describe("preset decks", () => {
-  it("are four decks legal at Clearance 1, with names, one per faction", () => {
+  it("are four decks legal, with names, one per faction", () => {
     expect(PRESET_DECKS).toHaveLength(4);
     expect(PRESET_DECKS.map((p) => p.faction)).toEqual(FACTION_IDS);
     for (const preset of PRESET_DECKS) {
       expect({
         name: preset.name,
-        problems: deckProblems(preset.cards, preset.faction, 1),
+        problems: deckProblems(preset.cards, preset.faction),
       }).toEqual({ name: preset.name, problems: [] });
       expect(STARTER_BY_FACTION[preset.faction]).toBe(preset);
     }
@@ -188,36 +195,43 @@ describe("preset decks", () => {
   });
 });
 
-describe("unique cards in a deck (0.22.0)", () => {
+describe("special cards in a deck (0.22.0)", () => {
   // The starter without one of its light cards: room for one more.
   const base = [...RATTLE_RUSH.cards];
   base.splice(base.indexOf("militia"), 1);
   const withWrecker = [...base, "wrecker" as const];
 
   it("goes in only once it is owned", () => {
-    expect(deckProblems(withWrecker, "rattlers", 3)).toEqual([
-      "Not in your Arsenal yet: Wrecker",
+    expect(deckProblems(withWrecker, "rattlers")).toEqual([
+      "Wrecker isn't yours yet: buy it or take it out",
     ]);
-    expect(deckProblems(withWrecker, "rattlers", 3, ["wrecker"])).toEqual([]);
-    expect(canAdd(base, "wrecker", "rattlers", 3)).toBe(false);
-    expect(canAdd(base, "wrecker", "rattlers", 3, ["wrecker"])).toBe(true);
-  });
-
-  it("counts against the tier caps like any heavy card", () => {
-    // Rattle Rush holds 6 tier 2 cards: a Wrecker is a 7th, too many at C1.
-    expect(deckProblems(withWrecker, "rattlers", 1, ["wrecker"])).toEqual([
-      "Clearance 1 allows 6 tier 2 cards; this deck has 7",
+    expect(deckProblems(withWrecker, "rattlers", ["wrecker"])).toEqual([]);
+    expect(canAdd(base, "wrecker", "rattlers")).toBe(false);
+    expect(canAdd(base, "wrecker", "rattlers", ["wrecker"])).toBe(true);
+    const both = [...base.slice(1), "wrecker", "allIn"] as CardId[];
+    expect(deckProblems(both, "rattlers")).toEqual([
+      expect.stringMatching(/and .* aren't yours yet: buy them or take them/),
     ]);
-    const allIn = [...base, "allIn" as const];
-    expect(deckProblems(allIn, "rattlers", 3, ["allIn"])).toEqual([
-      "Clearance 3 allows no tier 3 cards; this deck has 1",
-    ]);
-    expect(deckProblems(allIn, "rattlers", 4, ["allIn"])).toEqual([]);
   });
 
   it("stays in its own faction's pool", () => {
-    expect(
-      deckProblems([...base, "wraith"], "rattlers", 4, ["wraith"])
-    ).toEqual(["Not Red Rattlers cards: remove Wraiths"]);
+    expect(deckProblems([...base, "wraith"], "rattlers", ["wraith"])).toEqual([
+      "Not Red Rattlers cards: take out Wraiths",
+    ]);
+  });
+});
+
+describe("heavy cards (0.60.0)", () => {
+  it("no longer have a cap: the dearest legal deck can be built", () => {
+    for (const faction of FACTION_IDS) {
+      const owned = ARSENAL[faction];
+      const dearest = [...CARD_IDS]
+        .filter((id) => canAdd([], id, faction, owned))
+        .sort((a, b) => cardDef(b).cost - cardDef(a).cost)
+        .flatMap((id) => [id, id])
+        .slice(0, DECK_RULES.size);
+      expect(deckProblems(dearest, faction, owned)).toEqual([]);
+      expect(fitsClearance(dearest, 6)).toBe(false);
+    }
   });
 });
