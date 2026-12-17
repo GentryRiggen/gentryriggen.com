@@ -6,6 +6,7 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, stageArt } from "../art/art";
 import Picture from "../art/Picture";
 import { playSound } from "../audio/sound";
+import SceneSpeed from "../cinema/SceneSpeed";
 import TopExit from "../menu/TopExit";
 import EjectFall from "./EjectFall";
 import type { FallId } from "./falls";
@@ -34,7 +35,8 @@ const TAP_GUARD_MS = 350;
  * How a Walker goes down (0.53.0): one of many short films in live 3D
  * (cinema/falls), on the Walker's own picture until it is ready. Without
  * WebGL, or on a device too slow for it, the pilot ejects, as before. Only
- * Skip (or Escape or Enter) ends it early (0.59.0).
+ * Skip (or Escape or Enter) ends it early (0.59.0); a tap anywhere else plays
+ * it faster (0.62.0).
  */
 export default function WalkerFall(props: WalkerFallProps) {
   const { fall, who, stage, trophy = null, neon, onDone } = props;
@@ -129,6 +131,7 @@ export default function WalkerFall(props: WalkerFallProps) {
         aria-hidden="true"
         className={`absolute inset-0 h-full w-full ${isLive ? "" : "opacity-0"}`}
       />
+      <SceneSpeed />
       <TopExit label="Skip" testId="hp-fall-skip" isRight onClick={onDone} />
     </div>
   );

@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
-import { hushLine, speakLine } from "../audio/commanderVoice";
+import { hushLine, paceVoice, speakLine } from "../audio/commanderVoice";
 import { followVoice } from "./followVoice";
 import { TYPE_MS } from "./useTypewriter";
 
@@ -14,6 +14,8 @@ interface SpokenLineOptions {
   msPerChar?: number;
   /** Said out loud only the first time since the page loaded. */
   isOnce?: boolean;
+  /** How fast it is said (and typed); it may change part way (0.62.0). */
+  speed?: number;
 }
 
 /** The lines said already, for `isOnce`. */
@@ -33,11 +35,19 @@ export function useSpokenLine(
     isRunning = true,
     msPerChar = TYPE_MS,
     isOnce = false,
+    speed = 1,
   }: SpokenLineOptions = {}
 ) {
   const isReduced = usePrefersReducedMotion();
   const [count, setCount] = useState(0);
   const [isOver, setIsOver] = useState(false);
+
+  // Before it starts talking, so it starts at the right pace.
+  const pace = useRef(speed);
+  useEffect(() => {
+    pace.current = speed;
+    paceVoice(speed);
+  }, [speed]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -47,8 +57,8 @@ export function useSpokenLine(
     const type = () => {
       let typed = 0;
       typing = window.setInterval(() => {
-        typed += 1;
-        setCount((c) => Math.max(c, typed));
+        typed += pace.current;
+        setCount((c) => Math.max(c, Math.min(text.length, Math.floor(typed))));
         if (typed < text.length) return;
         window.clearInterval(typing);
         setIsOver(true);
@@ -75,6 +85,10 @@ export function useSpokenLine(
       hushLine();
     };
   }, [id, isOnce, isRunning, msPerChar, text]);
+
+  // After the line is hushed, and not between two speeds: that would start it
+  // again twice.
+  useEffect(() => () => paceVoice(1), []);
 
   const finish = useCallback(() => {
     setCount(text.length);

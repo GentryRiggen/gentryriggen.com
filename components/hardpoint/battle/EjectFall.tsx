@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, ejectArt, stageArt } from "../art/art";
 import { playSound } from "../audio/sound";
+import SceneSpeed from "../cinema/SceneSpeed";
+import { sceneSpeed } from "../cinema/speed";
 import TopExit from "../menu/TopExit";
 import { createFall, FALL } from "./fallScene";
 
@@ -44,7 +46,8 @@ export function fallPictures(who: WalkerWho, stage?: WalkerStageId): string[] {
 /**
  * The pilot gets out (0.37.0): the boarding scene's answer. The loser's
  * Walker fills the screen, throws its pilot clear and comes apart. Only
- * Skip (or Escape or Enter) ends it early (0.59.0).
+ * Skip (or Escape or Enter) ends it early (0.59.0); a tap anywhere else
+ * plays it faster (0.62.0).
  */
 export default function EjectFall({
   who,
@@ -104,7 +107,7 @@ export default function EjectFall({
         const loop = (now: number) => {
           frame = requestAnimationFrame(loop);
           // A hidden tab or a stall slows it, and never jumps to the end.
-          t += last ? Math.min(0.06, (now - last) / 1000) : 0;
+          t += last ? Math.min(0.06, (now - last) / 1000) * sceneSpeed() : 0;
           last = now;
           while (cue < CUES.length && t >= CUES[cue][0])
             playSound(CUES[cue++][1], { weight: 3 });
@@ -142,6 +145,7 @@ export default function EjectFall({
         aria-hidden="true"
         className="absolute inset-0 h-full w-full"
       />
+      <SceneSpeed />
       <TopExit label="Skip" testId="hp-fall-skip" isRight onClick={onDone} />
     </div>
   );

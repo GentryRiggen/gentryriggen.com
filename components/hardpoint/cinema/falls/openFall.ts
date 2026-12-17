@@ -1,4 +1,5 @@
 import type { SoundName } from "../../audio/sound";
+import { sceneSpeed } from "../speed";
 import { openStage } from "../stage";
 import { lookOf } from "../../hangar/models/walkers.js";
 import type { Cast } from "./helpers";
@@ -27,6 +28,7 @@ export function openFall({
     canvas,
     faction,
     neon,
+    speed: sceneSpeed,
     write: (set) => playScene(fall, set, { who, stage, trophy }),
     ...on,
   });

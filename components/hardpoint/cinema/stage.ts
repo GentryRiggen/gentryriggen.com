@@ -99,6 +99,8 @@ interface StageOptions {
   neon: string;
   /** Its edges fade to black, as a Walker's picture does. */
   isFaded?: boolean;
+  /** How fast it plays, asked every frame (0.62.0). */
+  speed?: () => number;
   /** Puts everyone in their places. */
   write: (set: Set3D) => Script | Promise<Script>;
   onSound: (name: SoundName) => void;
@@ -114,6 +116,7 @@ export function openStage({
   faction,
   neon,
   isFaded = false,
+  speed = () => 1,
   write,
   onSound,
   onLive,
@@ -246,7 +249,7 @@ export function openStage({
     const ms = last ? Math.min(200, now - last) : 16;
     last = now;
     // A hidden tab or a stall slows it, and never jumps to the end.
-    advance(script, Math.min(0.06, ms / 1000));
+    advance(script, Math.min(0.06, ms / 1000) * speed());
     draw(script);
     if (t >= script.end) {
       dispose();

@@ -1772,6 +1772,7 @@ export default function Hardpoint() {
             hasTells={!isDrill && !pilot}
             rival={isDrill || pilot ? undefined : save.rivals[match.commander]}
             beaten={isDrill ? 0 : save.vs[match.commander].won}
+            lost={save.vs[match.commander].lost}
             nextFight={
               ordinaryWin && {
                 summary: <RankedWin {...ordinaryWin} trees={save.trees} />,
@@ -1822,7 +1823,10 @@ export default function Hardpoint() {
                         save.seasons.marks[faction],
                         match.battle.seed
                       ) ??
-                      introLine(commander, match.battle.seed))
+                      introLine(
+                        commander.id,
+                        save.vs[commander.id].won + save.vs[commander.id].lost
+                      ))
               }
               drillTitle={
                 isDrill ? fightTitle(drillIndex, match.stage) : undefined

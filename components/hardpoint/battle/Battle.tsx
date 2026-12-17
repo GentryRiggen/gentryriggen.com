@@ -224,6 +224,8 @@ interface BattleProps {
   rival?: Rival;
   /** How often you have beaten them before (0.59.0: new last words). */
   beaten?: number;
+  /** How often they have beaten you before (0.62.0: new parting shots). */
+  lost?: number;
   /** An ordinary ranked win: the rank, and the next fight (0.59.0). */
   nextFight?: NextFight | null;
   /** What ended the battle, the moment it ends (0.27.0). */
@@ -525,6 +527,7 @@ export default function Battle({
   onRetryTurn,
   retryRound,
   beaten = 0,
+  lost = 0,
   nextFight = null,
   isExplained = false,
   isTraining = false,
@@ -607,12 +610,15 @@ export default function Battle({
     const held = withHolds(battle, holds);
     return isSettled ? held : { ...held, winner: null };
   }, [battle, holds, isSettled]);
+  // Kept from when it began: the loss counts while they gloat over it.
+  const [lostBefore] = useState(lost);
   const chatter = useChatter({
     commander,
     battle: shown,
     isChatterOn,
     rival,
     beaten,
+    lost: lostBefore,
   });
   const { react: reactToEvents, clear: clearChatter, say } = chatter;
   const {
@@ -2599,7 +2605,7 @@ export default function Battle({
           doneLabel={doneLabel}
           onDone={() => onDone(battle)}
           commander={commander}
-          gloat={commander ? victoryLine(commander.id, battle.seed) : null}
+          gloat={commander ? victoryLine(commander.id, lostBefore) : null}
           picture={
             pilot && (
               <PilotPoster pilot={pilot} isDown={battle.winner === "player"} />

@@ -34,7 +34,11 @@ export const MIN_ACTIONS_BETWEEN = 2;
 export const IDLE_ONE_IN = 4;
 
 /** Said at most once a battle. */
-const ONCE: readonly Trigger[] = ["lowHull", "playerLowHull"];
+const ONCE: readonly Trigger[] = ["lowHull", "playerLowHull", "longBattle"];
+/** A battle is a long one from this round. */
+export const LONG_BATTLE = 10;
+/** An empty field means something from this round: they had an army. */
+export const CLEARED_FROM = 4;
 
 /** When several triggers land at once, the first of these wins. */
 const PRIORITY: readonly Trigger[] = [
@@ -42,14 +46,23 @@ const PRIORITY: readonly Trigger[] = [
   "theyOverdrive",
   "lowHull",
   "playerLowHull",
+  "playerTrap",
+  "theyTrap",
+  "playerClearsBoard",
+  "theyClearBoard",
+  "playerDoubleKill",
+  "theyDoubleKill",
   "playerDestroysMech",
   "theyDestroyMech",
   "playerBigHit",
   "theyHitWalkerHard",
   "stalkerRevealed",
+  "playerRepairs",
+  "theyRepair",
   "playerBigOrder",
   "playerHitsWalker",
   "theyOrder",
+  "longBattle",
   "idle",
 ];
 
@@ -64,10 +77,29 @@ const REACTION: Partial<Record<Trigger, Expression>> = {
   theyOrder: "gloat",
   playerOverdrive: "rattled",
   theyOverdrive: "gloat",
+  playerDoubleKill: "rattled",
+  theyDoubleKill: "gloat",
+  playerClearsBoard: "rattled",
+  theyClearBoard: "gloat",
+  playerTrap: "angry",
+  theyTrap: "gloat",
 };
 
 /** Once a battle and worth breaking the rate limit for (0.30.0). */
 const ALWAYS: readonly Trigger[] = ["playerOverdrive", "theyOverdrive"];
+
+/**
+ * Worth a second word in the same turn (0.62.0), once the first is out: a
+ * turn that good is the one to talk about.
+ */
+const SECOND_WORD: readonly Trigger[] = [
+  "playerTrap",
+  "theyTrap",
+  "playerClearsBoard",
+  "theyClearBoard",
+  "playerDoubleKill",
+  "theyDoubleKill",
+];
 
 /** An order this dear (or dearer) played by you is a big one. */
 export const BIG_ORDER = 2;
@@ -79,18 +111,60 @@ export function isLowHull(hull: number, max: number): boolean {
   return hull > 0 && hull <= max * LOW_HULL_SHARE;
 }
 
+/** Mechs each side has lost in a turn. */
+export interface Felled {
+  /** `turnKey` of it. */
+  turn: string | null;
+  player: number;
+  enemy: number;
+}
+
+export const NONE_FELLED: Felled = { turn: null, player: 0, enemy: 0 };
+
+/** The count after an action in `turn`. */
+export function countFelled(
+  before: Felled,
+  events: readonly BattleEvent[],
+  turn: string
+): Felled {
+  const from = before.turn === turn ? before : NONE_FELLED;
+  const lost = (side: Side) =>
+    events.filter((e) => e.type === "destroy" && e.side === side).length;
+  return {
+    turn,
+    player: from.player + lost("player"),
+    enemy: from.enemy + lost("enemy"),
+  };
+}
+
 /**
  * What one action's events give the commander to talk about, most pressing
- * first. `said` holds the once-a-battle triggers already spoken. A finished
- * battle gives nothing: the defeat or the gloat scene has the last word.
+ * first. `said` holds the once-a-battle triggers already spoken, `felled` the
+ * mechs lost this turn before it. A finished battle gives nothing: the defeat
+ * or the gloat scene has the last word.
  */
 export function triggersFor(
   events: readonly BattleEvent[],
   after: BattleState,
-  said: readonly Trigger[] = []
+  said: readonly Trigger[] = [],
+  felled: Felled = NONE_FELLED
 ): Trigger[] {
   if (after.winner) return [];
   const found = new Set<Trigger>();
+  const turn = turnKey(after);
+  const before = felled.turn === turn ? felled : NONE_FELLED;
+  const now = countFelled(felled, events, turn);
+  for (const side of ["enemy", "player"] as const) {
+    if (now[side] === before[side]) continue;
+    const isYours = side === THEM;
+    if (before[side] < 2 && now[side] >= 2)
+      found.add(isYours ? "playerDoubleKill" : "theyDoubleKill");
+    if (
+      after.round >= CLEARED_FROM &&
+      after.sides[side].board.every((mech) => !mech)
+    )
+      found.add(isYours ? "playerClearsBoard" : "theyClearBoard");
+  }
   for (const e of events) {
     switch (e.type) {
       case "walkerHit":
@@ -115,7 +189,21 @@ export function triggersFor(
           found.add("stalkerRevealed");
         }
         break;
+      case "repair":
+        found.add(e.side === THEM ? "theyRepair" : "playerRepairs");
+        break;
+      case "tripwire":
+      case "rigBlast":
+        found.add(e.side === THEM ? "theyTrap" : "playerTrap");
+        break;
       case "turnStart":
+        if (
+          e.side === THEM &&
+          e.round >= LONG_BATTLE &&
+          !said.includes("longBattle")
+        ) {
+          found.add("longBattle");
+        }
         if (
           e.side === THEM &&
           e.round >= 2 &&
@@ -183,19 +271,23 @@ export function turnKey(battle: BattleState): string {
  * Whether the commander speaks after action number `action`, and about
  * what: at most one line per turn of each side, never two within
  * MIN_ACTIONS_BETWEEN actions, and only the most pressing trigger. An
- * Overdrive always gets its word.
+ * Overdrive always gets its word, and a turn's big moment a second one,
+ * unless they are still talking.
  */
 export function nextLine(
   state: ChatterState,
   triggers: readonly Trigger[],
   action: number,
-  turn: string
+  turn: string,
+  isTalking = false
 ): { trigger: Trigger | null; state: ChatterState } {
   const trigger = triggers[0];
   const isTooSoon =
     state.lastAction !== null &&
     action - state.lastAction < MIN_ACTIONS_BETWEEN;
-  const isHeld = state.lastTurn === turn || isTooSoon;
+  const isTurnOver =
+    state.lastTurn === turn && (isTalking || !SECOND_WORD.includes(trigger));
+  const isHeld = isTurnOver || isTooSoon;
   if (!trigger || (isHeld && !ALWAYS.includes(trigger))) {
     return { trigger: null, state };
   }
@@ -214,30 +306,16 @@ function pick<T>(options: readonly T[], hash: number): T {
 }
 
 /**
- * The line for a trigger in a battle: the same seed, round and salt always
- * give the same line.
+ * Their entrance line: the next one each time, so `fights` (how often you
+ * have fought them) goes through them all.
  */
-export function lineFor(
-  id: CommanderId,
-  trigger: Trigger,
-  seed: number,
-  round: number,
-  salt = 0
-): string {
-  return pick(
-    COMMANDER_VOICES[id].lines[trigger],
-    mixSeed(seed, TRIGGERS.indexOf(trigger), round, salt)
-  );
+export function introLine(id: CommanderId, fights: number): string {
+  return pick(COMMANDER_VOICES[id].lines.intro, fights);
 }
 
-/** Their entrance line. */
-export function introLine(commander: Commander, seed: number): string {
-  return lineFor(commander.id, "intro", seed, 0);
-}
-
-/** What they say over your loss. */
-export function victoryLine(id: CommanderId, seed: number): string {
-  return pick(COMMANDER_VOICES[id].victory, mixSeed(seed, 0x51c7));
+/** What they say over your loss: `lost` is how often it happened before. */
+export function victoryLine(id: CommanderId, lost: number): string {
+  return pick(COMMANDER_VOICES[id].victory, lost);
 }
 
 /** Their last words, typed out as their Walker goes down. */

@@ -4,6 +4,16 @@ import { createSpeaker } from "../commanderVoice";
 
 const [FIRST, SECOND] = COMMANDER_VOICES.brix.lines.intro;
 
+const clipOf = (length: number) => {
+  const samples = new Float32Array(length);
+  return {
+    duration: length / 24_000,
+    sampleRate: 24_000,
+    numberOfChannels: 1,
+    getChannelData: () => samples,
+  };
+};
+
 /** Just enough of Web Audio to hear who is talking. */
 function fakeEngine() {
   const sources: { start: jest.Mock; stop: jest.Mock }[] = [];
@@ -20,7 +30,8 @@ function fakeEngine() {
       return source;
     },
     decodeAudioData: (_: ArrayBuffer, done: (b: unknown) => void) =>
-      done({ duration: 2 }),
+      done(clipOf(48_000)),
+    createBuffer: (_: number, length: number) => clipOf(length),
   };
   return {
     engine: { ctx, bus: node() } as unknown as VoiceEngine,
@@ -56,6 +67,25 @@ describe("a commander's voice", () => {
     expect(speaker.isTalking()).toBe(true);
     ctx.currentTime = 2.1;
     expect(speaker.isTalking()).toBe(false);
+  });
+
+  it("carries on from the same word when it speeds up (0.62.0)", async () => {
+    const { engine, ctx, sources } = fakeEngine();
+    const speaker = createSpeaker(() => engine);
+    const line = speaker.speak("brix", FIRST);
+    await settle();
+    ctx.currentTime = 0.5;
+    speaker.setPace(2);
+    expect(sources[0].stop).toHaveBeenCalled();
+    expect(sources[1].start).toHaveBeenCalledWith(0.5, 0.25);
+    expect(line?.heard()).toBe(0.5);
+    // Half a second on, a whole second further.
+    ctx.currentTime = 1;
+    expect(line?.heard()).toBe(1.5);
+    ctx.currentTime = 1.3;
+    expect(speaker.isTalking()).toBe(false);
+    speaker.setPace(1);
+    expect(sources).toHaveLength(2);
   });
 
   it("never talks over itself", async () => {

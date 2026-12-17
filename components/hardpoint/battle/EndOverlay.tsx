@@ -10,6 +10,9 @@ import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
+import SceneSpeed from "../cinema/SceneSpeed";
+import { tapForSpeed, useSceneSpeed } from "../cinema/speed";
+import { useTapGuard } from "../cinema/useTapGuard";
 import { dealFace, rememberFace } from "../cinema/face/ways";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { NEON_TEXT } from "../faction/factionStyle";
@@ -86,7 +89,8 @@ function WhatHitYou({ hits }: WhatHitYouProps) {
 /**
  * Defeat (or a victory with no one to show for it). A commander who beat
  * you fills the screen, grinning, with a parting shot (0.32.0): losing is a
- * scene too, and it makes you want the next one.
+ * scene too, and it makes you want the next one. While they talk, a tap
+ * anywhere but on a button plays it faster (0.62.0).
  */
 export default function EndOverlay({
   winner,
@@ -122,7 +126,10 @@ export default function EndOverlay({
     if (way) rememberFace("gloat", way);
   }, [way]);
 
-  const spoken = useSpokenLine(speaker, gloat ?? "");
+  const speed = useSceneSpeed();
+  const spoken = useSpokenLine(speaker, gloat ?? "", { speed });
+  const isTalking = isGloating && !!gloat && !spoken.isDone;
+  const canTap = useTapGuard();
 
   return (
     <div
@@ -130,6 +137,7 @@ export default function EndOverlay({
       aria-modal="true"
       aria-labelledby="hp-end-title"
       data-testid="hp-end"
+      onClick={isTalking ? tapForSpeed : undefined}
       className={`fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
     >
       {!commander && picture}
@@ -145,6 +153,7 @@ export default function EndOverlay({
         />
       )}
       <TopExit label="Back" testId="hp-end-back" onClick={onDone} />
+      {isTalking && <SceneSpeed isCorner />}
       <div className={POSTER_WORDS}>
         {isGloating && gloat && (
           <div data-testid="hp-gloat" className="hp-rise">
@@ -176,7 +185,9 @@ export default function EndOverlay({
           <BestChain best={bestChain} record={record} />
         </div>
         {canExplain && isHitsOpen && <WhatHitYou hits={hits} />}
-        <div className="flex shrink-0 flex-col gap-3 hp-big:max-w-md">
+        <div
+          className={`flex shrink-0 flex-col gap-3 hp-big:max-w-md ${canTap ? "" : "pointer-events-none"}`}
+        >
           {onAgain && (
             <button
               type="button"

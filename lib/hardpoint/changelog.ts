@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.62.0",
+    date: "2026-12-17",
+    title: "So much more to say",
+    highlights: [
+      "The commanders have nearly 1,700 taunts between them, up from 500. The ones for the big moments are all said out loud",
+      "They go through everything they've got before they say the same thing again, from one battle to the next",
+      "They have new things to talk about: two mechs down in one turn, an empty field, a trap going off, repairs, and a battle that just won't end",
+      "New lines as they walk in and when they beat you, and a different one each time",
+      "Tap the ending scenes to play them faster: 1.5x, 2x, then back to 1x. Voices speed up too, and still sound like themselves. Your speed stays until you change it or close the game",
+    ],
+  },
+  {
     version: "0.61.0",
     date: "2026-12-17",
     title: "Win, buy, build",

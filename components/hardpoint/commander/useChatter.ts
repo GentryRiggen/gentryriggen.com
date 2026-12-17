@@ -6,8 +6,9 @@ import {
   type ChatterState,
   type Expression,
   type Trigger,
+  NONE_FELLED,
   QUIET,
-  lineFor,
+  countFelled,
   nextLine,
   reactionFor,
   restingExpression,
@@ -21,9 +22,16 @@ import {
   grudgeLine,
   showsCard,
 } from "@/lib/hardpoint/commander/rivals";
-import { battleSpeech } from "@/lib/hardpoint/voice/spoken";
+import {
+  nextUp,
+  readHeard,
+  withHeard,
+  writeHeard,
+} from "@/lib/hardpoint/commander/heard";
+import { battleSpeech, isSpoken } from "@/lib/hardpoint/voice/spoken";
 import {
   hushLine,
+  isSpeaking,
   loadLines,
   speakLine,
   type Spoken,
@@ -59,12 +67,15 @@ interface UseChatterOptions {
   rival?: Rival;
   /** How often you have beaten them: which last words they have ready. */
   beaten?: number;
+  /** How often they have beaten you: the same, over your loss. */
+  lost?: number;
 }
 
 /**
  * The commander's side of a battle: their face and their speech bubble.
  * `react` takes each action's events; the rate limit and the line picks are
- * lib/hardpoint/commander/chatter.ts, so a reload says the same things.
+ * lib/hardpoint/commander/chatter.ts, and each line is the next you haven't
+ * heard (0.62.0, lib/hardpoint/commander/heard.ts).
  */
 export function useChatter({
   commander,
@@ -72,6 +83,7 @@ export function useChatter({
   isChatterOn,
   rival,
   beaten = 0,
+  lost = 0,
 }: UseChatterOptions) {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<{
@@ -79,10 +91,10 @@ export function useChatter({
     expression: Expression;
   } | null>(null);
   const chatter = useRef<ChatterState>(QUIET);
+  const felled = useRef(NONE_FELLED);
   const actions = useRef(0);
   /** The card that beat them last time: turned up, then spoken about. */
   const grudge = useRef<"waiting" | "shown" | "said">("waiting");
-  const taps = useRef(0);
   const nextId = useRef(1);
   const timers = useRef(new Set<number>());
 
@@ -96,10 +108,28 @@ export function useChatter({
 
   // Their voice for this battle, the end included (0.45.0).
   const id = commander?.id;
-  const { seed } = battle;
   useEffect(() => {
-    if (id && isChatterOn) loadLines(id, battleSpeech(id, seed, beaten));
-  }, [id, isChatterOn, seed, beaten]);
+    if (id && isChatterOn)
+      loadLines(id, battleSpeech(id, readHeard(), beaten, lost));
+  }, [id, isChatterOn, beaten, lost]);
+
+  /** Their next line about a moment, now heard; the ones after it load. */
+  const take = useCallback(
+    (trigger: Trigger): string => {
+      if (!id) return "";
+      const heard = readHeard();
+      const text = nextUp(heard, id, trigger);
+      const next = withHeard(heard, id, trigger);
+      writeHeard(next);
+      if (isSpoken(trigger))
+        loadLines(id, [
+          nextUp(next, id, trigger),
+          nextUp(next, id, trigger, 1),
+        ]);
+      return text;
+    },
+    [id]
+  );
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -135,7 +165,14 @@ export function useChatter({
     (events: readonly BattleEvent[], after: BattleState, isQuick: boolean) => {
       if (!commander) return;
       actions.current += 1;
-      const triggers = triggersFor(events, after, chatter.current.said);
+      const turn = turnKey(after);
+      const triggers = triggersFor(
+        events,
+        after,
+        chatter.current.said,
+        felled.current
+      );
+      felled.current = countFelled(felled.current, events, turn);
       const card = grudgeCard(rival);
       const isGrudge =
         !!card && grudge.current === "waiting" && showsCard(events, card);
@@ -154,7 +191,7 @@ export function useChatter({
         chatter.current = {
           ...chatter.current,
           lastAction: actions.current,
-          lastTurn: turnKey(after),
+          lastTurn: turn,
         };
         show(grudgeLine(commander.id, card, after.seed), "line");
         return;
@@ -163,27 +200,22 @@ export function useChatter({
         chatter.current,
         triggers,
         actions.current,
-        turnKey(after)
+        turn,
+        isSpeaking()
       );
       chatter.current = state;
-      if (trigger) {
-        show(lineFor(commander.id, trigger, after.seed, after.round), "line");
-      }
+      if (trigger) show(take(trigger), "line");
     },
-    [commander, isChatterOn, later, rival, show]
+    [commander, isChatterOn, later, rival, show, take]
   );
 
   /** A line for `trigger` now, past the rate limit (test hooks). */
   const say = useCallback(
     (trigger: Trigger) => {
       if (!commander) return;
-      taps.current += 1;
-      show(
-        lineFor(commander.id, trigger, battle.seed, battle.round, taps.current),
-        "line"
-      );
+      show(take(trigger), "line");
     },
-    [battle.seed, battle.round, commander, show]
+    [commander, show, take]
   );
 
   /** The chip was tapped: who they are, or put it away again. */
@@ -193,12 +225,8 @@ export function useChatter({
       setBubble(null);
       return;
     }
-    taps.current += 1;
-    show(
-      lineFor(commander.id, "idle", battle.seed, battle.round, taps.current),
-      "card"
-    );
-  }, [battle.seed, battle.round, bubble, commander, show]);
+    show(take("idle"), "card");
+  }, [bubble, commander, show, take]);
 
   /** The page hid: drop what's showing. */
   const clear = useCallback(() => {
