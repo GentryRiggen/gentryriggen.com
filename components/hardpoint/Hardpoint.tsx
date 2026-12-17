@@ -142,6 +142,7 @@ import { scoreFor } from "./audio/scoreFor";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import { SideFactionProvider } from "./battle/PaintContext";
 import { type FallId, forceFall } from "./battle/falls";
+import { type Entries, forceEntries } from "./matchup/arrivals";
 import Battle from "./battle/Battle";
 import { wornPaint } from "./battle/PaintContext";
 import CommanderEntrance from "./commander/CommanderEntrance";
@@ -1603,6 +1604,7 @@ export default function Hardpoint() {
         },
         /** The next Walker to fall goes down this way (0.53.0). */
         setFall: (id: FallId | null) => forceFall(id),
+        setEntries: (next: Entries | null) => forceEntries(next),
         /** Your Walker at 0: they gloat. */
         gloatScene: () => {
           const current = currentHardpointSave().match;

@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.55.0",
+    date: "2026-12-16",
+    title: "Make an entrance",
+    highlights: [
+      "The Walkers don't always wait to be climbed any more. There are ten new ways to turn up before a fight, for you and for them",
+      "Drop out of the sky, march in, smash through a wall, land on jets, ride the lift, come down on a crane, get delivered in a crate, snap together from loose parts, or drift in as dust",
+      "One of them turns the lights out first",
+      "The two sides never arrive the same way, and you'll see them all before they come round again",
+    ],
+  },
+  {
     version: "0.54.0",
     date: "2026-12-16",
     title: "Your game, everywhere",

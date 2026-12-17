@@ -91,6 +91,11 @@ export interface Walker {
   /** Small pieces of the body, when built with `isBrittle`. */
   chunks: THREE.Group[];
   pose: (pose: Partial<Pose>, stance?: Partial<Stance>, t?: number) => void;
+  /**
+   * Walking, after `pose`: `steps` so far (a whole number is a footfall),
+   * and how far each leg swings, in radians.
+   */
+  stride: (steps: number, swing: number) => void;
   toss: (part: THREE.Object3D, how: Throw) => void;
   isLoose: (part: THREE.Object3D) => boolean;
   /** Moves what is loose. Call it after `pose`. */
@@ -286,6 +291,26 @@ export function makeWalker({
       const p0 = new THREE.Vector3(0, 0, s.pivot);
       const moved = p0.clone().applyEuler(root.rotation);
       root.position.set(s.x, s.y, s.z).add(p0).sub(moved);
+      root.updateMatrixWorld(true);
+    },
+    stride(steps, swing) {
+      let high = 0;
+      for (const side of [1, -1] as const) {
+        const l = leg(side);
+        if (!l) continue;
+        const turn = Math.PI * (steps + (side > 0 ? 0 : 1));
+        const lift = Math.max(0, Math.sin(turn));
+        const knee = 0.12 * swing + lift * swing * 2;
+        const thigh = -Math.cos(turn) * swing + knee * 0.45;
+        l.leg.rotation.set(-thigh, 0, l.z);
+        l.shin.rotation.x = knee;
+        l.foot.rotation.set(thigh - knee + lift * 0.2, 0, 0);
+        high = Math.max(
+          high,
+          THIGH * Math.cos(thigh) + SHIN * Math.cos(knee - thigh)
+        );
+      }
+      rig.hips.position.y -= THIGH + SHIN - high;
       root.updateMatrixWorld(true);
     },
     toss(part, how) {
