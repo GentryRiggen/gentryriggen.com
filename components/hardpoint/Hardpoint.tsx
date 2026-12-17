@@ -23,6 +23,7 @@ import type {
   FactionId,
   Side,
 } from "@/lib/hardpoint/battle/types";
+import type { BattleLog } from "@/lib/hardpoint/battle/battleLog";
 import { introLine, type Trigger } from "@/lib/hardpoint/commander/chatter";
 import {
   type Blow,
@@ -1300,6 +1301,16 @@ export default function Hardpoint() {
     [commit]
   );
 
+  /** Your chains and the hits you took, kept with the battle. */
+  const handleLog = useCallback(
+    (log: BattleLog) => {
+      const current = currentHardpointSave();
+      if (!current.match) return;
+      commit({ ...current, match: { ...current.match, log } }, true);
+    },
+    [commit]
+  );
+
   /** Ends the battle in progress either way, and goes where it leads. */
   const endBattle = useCallback(
     (isWin: boolean) => {
@@ -1801,6 +1812,8 @@ export default function Hardpoint() {
               }
             }
             onBlow={handleBlow}
+            log={match.log}
+            onLog={handleLog}
             isPaused={
               isPauseOpen ||
               isHowToShown ||

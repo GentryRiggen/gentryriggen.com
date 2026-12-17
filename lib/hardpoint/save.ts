@@ -14,7 +14,11 @@ import {
   factionOf,
   isInPool,
 } from "./battle/cards";
+import { hasOwn } from "@/lib/game-kit/compat";
+import { type BattleLog, MAX_HITS } from "./battle/battleLog";
+import { LINK_NAMES, type LinkId } from "./battle/chain";
 import { FACTION_IDS, isFactionId, majorityFaction } from "./battle/factions";
+import type { Hit, HitSource } from "./battle/hitLog";
 import { mixSeed, mulberry32 } from "./battle/rng";
 import type {
   BattleState,
@@ -657,6 +661,61 @@ function parseTurns(v: unknown): TurnMemory | null {
   return { start, worst, cost: worst ? int(v.cost, 0, 999, 0) : 0 };
 }
 
+const isUnitId = (v: unknown): v is UnitId =>
+  (UNIT_IDS as readonly unknown[]).includes(v);
+
+function parseHitSource(v: unknown): HitSource | null {
+  if (!isObj(v)) return null;
+  switch (v.kind) {
+    case "mech":
+      return isUnitId(v.unit)
+        ? { kind: "mech", unit: v.unit, isReturnFire: v.isReturnFire === true }
+        : null;
+    case "gun":
+      return { kind: "gun" };
+    case "order":
+      return isCardId(v.card) ? { kind: "order", card: v.card } : null;
+    case "overdrive":
+      return isFactionId(v.faction)
+        ? { kind: "overdrive", faction: v.faction }
+        : null;
+    default:
+      return null;
+  }
+}
+
+function parseHit(v: unknown): Hit | null {
+  if (!isObj(v)) return null;
+  const source = parseHitSource(v.source);
+  const { victim, damage, round } = v;
+  if (!source || !(victim === "walker" || isUnitId(victim))) return null;
+  if (!isInt(damage, 1, BIG) || !isInt(round, 1, BIG)) return null;
+  const lane = LANES.find((l) => l === v.lane) ?? null;
+  return { source, victim, damage, round, lane };
+}
+
+/** What the battle remembers of itself: what can't be read is left out. */
+function parseLog(v: unknown): BattleLog | null {
+  if (!isObj(v)) return null;
+  const { chain } = v;
+  const hits = Array.isArray(v.hits) ? v.hits.slice(-MAX_HITS) : [];
+  return {
+    chain:
+      isObj(chain) &&
+      typeof chain.id === "string" &&
+      hasOwn(LINK_NAMES, chain.id) &&
+      isInt(chain.count, 1, BIG) &&
+      isInt(chain.round, 1, BIG)
+        ? {
+            count: chain.count,
+            id: chain.id as LinkId,
+            round: chain.round,
+          }
+        : null,
+    hits: hits.map(parseHit).filter((hit) => hit !== null),
+  };
+}
+
 /** A stored battle in progress, or null if anything about it is off. */
 export function parseMatch(v: unknown): Match | null {
   if (!isObj(v) || !isCommanderId(v.commander)) return null;
@@ -681,6 +740,7 @@ export function parseMatch(v: unknown): Match | null {
     battle.sides.enemy.overdriveOff = true;
   }
   const turns = mode === "ranked" ? null : parseTurns(v.turns);
+  const log = parseLog(v.log);
   if (mode === "drill" && turns) {
     for (const turn of [turns.start, turns.worst]) {
       if (!turn) continue;
@@ -703,6 +763,7 @@ export function parseMatch(v: unknown): Match | null {
     ...(v.isSharp === true ? { isSharp: true } : {}),
     ...(isBlow(v.blow) ? { blow: v.blow } : {}),
     ...(turns ? { turns } : {}),
+    ...(log ? { log } : {}),
     decks: { player: [...player], enemy: [...enemy] },
     battle,
   };

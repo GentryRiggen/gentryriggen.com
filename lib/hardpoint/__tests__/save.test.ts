@@ -1,3 +1,4 @@
+import type { BattleLog } from "../battle/battleLog";
 import { DECK_RULES, isInPool } from "../battle/cards";
 import { apply, legalActions } from "../battle/engine";
 import { aiBot } from "../battle/testing/bots";
@@ -1641,5 +1642,48 @@ describe("hardpoint save (trophies, 0.43.0)", () => {
     expect(load("brix")).toBe("brix");
     expect(load("rook")).toBeNull();
     expect(load("nobody")).toBeNull();
+  });
+});
+
+describe("hardpoint save (what a battle remembers, 0.60.0)", () => {
+  const log: BattleLog = {
+    chain: { count: 3, id: "breach", round: 4 },
+    hits: [
+      {
+        source: { kind: "mech", unit: "artillery", isReturnFire: false },
+        victim: "walker",
+        damage: 4,
+        round: 3,
+        lane: 1,
+      },
+      {
+        source: { kind: "order", card: "barrage" },
+        victim: "militia",
+        damage: 1,
+        round: 4,
+        lane: null,
+      },
+    ],
+  };
+
+  function reloaded(stored: unknown) {
+    const save = midBattle();
+    const raw = { ...save, match: { ...save.match, log: stored } };
+    return parseSaveSalvaging(JSON.parse(JSON.stringify(raw)))?.save.match;
+  }
+
+  it("comes back whole after a reload", () => {
+    expect(reloaded(log)?.log).toEqual(log);
+  });
+
+  it("never costs you the battle when it can't be read", () => {
+    expect(reloaded("junk")).not.toBeNull();
+    expect(reloaded("junk")).not.toHaveProperty("log");
+    expect(
+      reloaded({
+        chain: { count: 3, id: "toString", round: 4 },
+        hits: [log.hits[0], { ...log.hits[0], victim: "a brick" }, 7, null],
+      })?.log
+    ).toEqual({ chain: null, hits: [log.hits[0]] });
   });
 });

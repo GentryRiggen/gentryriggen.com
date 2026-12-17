@@ -5,6 +5,7 @@
  * one so far, so it works after a reload. Ranked never keeps any. Pure.
  */
 
+import { logBefore } from "./battle/battleLog";
 import type { BattleState } from "./battle/types";
 import type { Match } from "./match";
 
@@ -59,5 +60,6 @@ export function retryTurn(match: Match): Match | null {
   const again = { ...match, battle };
   delete again.blow;
   delete again.turns;
+  if (match.log) again.log = logBefore(match.log, battle.round);
   return withBattle(again, battle);
 }

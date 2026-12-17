@@ -27,11 +27,17 @@ import {
   withHolds,
 } from "@/lib/hardpoint/battle/beats";
 import {
+  type ChainState,
   LINK_NAMES,
   type Link,
   newChain,
   readAction,
 } from "@/lib/hardpoint/battle/chain";
+import {
+  type BattleLog,
+  NO_LOG,
+  logMove,
+} from "@/lib/hardpoint/battle/battleLog";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import { gunDamage } from "@/lib/hardpoint/battle/factions";
 import { isOverdriveHull, OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
@@ -96,11 +102,7 @@ import EndOverlay from "./EndOverlay";
 import { fallPictures } from "./EjectFall";
 import { type FallId, loadSeen, nextSeen, pickFall, saveSeen } from "./falls";
 import WalkerFall from "./WalkerFall";
-import {
-  type Hit,
-  biggestHits,
-  hitsTaken,
-} from "@/lib/hardpoint/battle/hitLog";
+import { biggestHits, hitsTaken } from "@/lib/hardpoint/battle/hitLog";
 import {
   type Banner,
   FX_MS,
@@ -226,6 +228,10 @@ interface BattleProps {
   nextFight?: NextFight | null;
   /** What ended the battle, the moment it ends (0.27.0). */
   onBlow?: (blow: Blow) => void;
+  /** What the battle remembers so far (0.60.0): restored from the save... */
+  log?: BattleLog;
+  /** ...and reported whenever it changes. */
+  onLog?: (log: BattleLog) => void;
   /**
    * A puzzle (0.34.0): one turn and no more. "Start over" takes End turn's
    * place and the way back to the map takes the pause button's.
@@ -525,6 +531,8 @@ export default function Battle({
   hasTells = false,
   rival,
   onBlow,
+  log: initialLog,
+  onLog,
   puzzle,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
@@ -555,12 +563,20 @@ export default function Battle({
   const [hurt, setHurt] = useState<{ id: number; weight: Weight } | null>(null);
   /** The place a drag is over, when it may land there. */
   const [hovered, setHovered] = useState<PlaceKey | null>(null);
-  /** Your chain this turn, and the battle's best (kept for this visit). */
-  const [bestChain, setBestChain] =
-    useState<ReturnType<typeof newChain>["best"]>(null);
-  const chainRef = useRef(newChain("player"));
-  /** The hits you took this visit, for "What hit you" on a loss. */
-  const [hits, setHits] = useState<Hit[]>([]);
+  /** Your longest chain and the hits you took, kept with the battle. */
+  const [log, setLog] = useState<BattleLog>(initialLog ?? NO_LOG);
+  const logRef = useRef(log);
+  /** Your chain this turn. */
+  const chainRef = useRef<ChainState>({
+    ...newChain("player"),
+    best: log.chain,
+  });
+
+  /** Your longest against this commander before today, to beat or not. */
+  const chainRecord =
+    commander && rival?.bestChain
+      ? { name: surnameOf(commander), count: rival.bestChain }
+      : null;
 
   const battleRef = useRef(battle);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -1324,9 +1340,16 @@ export default function Battle({
       const result = apply(before, action);
       const read = readAction(chainRef.current, before, action, result.events);
       chainRef.current = read.chain;
-      setBestChain(read.chain.best);
-      const taken = hitsTaken(before, result.events);
-      if (taken.length > 0) setHits((h) => [...h, ...taken]);
+      const logged = logMove(logRef.current, {
+        best: read.chain.best,
+        hits: hitsTaken(before, result.events),
+        round: before.round,
+      });
+      if (logged !== logRef.current) {
+        logRef.current = logged;
+        setLog(logged);
+        onLog?.(logged);
+      }
       const blow = finalBlow(before, result.events);
       if (blow) {
         lastBlow.current = blow;
@@ -1392,7 +1415,7 @@ export default function Battle({
       }
       return result.state;
     },
-    [finishBeats, isQuickEnemy, onBlow, playBeat, reactToEvents]
+    [finishBeats, isQuickEnemy, onBlow, onLog, playBeat, reactToEvents]
   );
 
   /** Only a new request (its `n`) says something. */
@@ -2560,7 +2583,8 @@ export default function Battle({
           rounds={battle.round}
           doneLabel={doneLabel}
           onDone={() => onDone(battle)}
-          bestChain={bestChain}
+          bestChain={log.chain}
+          record={chainRecord}
           beaten={beaten}
           nextFight={nextFight}
           onAgain={isRematch ? onAgain : undefined}
@@ -2581,11 +2605,12 @@ export default function Battle({
               <PilotPoster pilot={pilot} isDown={battle.winner === "player"} />
             )
           }
-          hits={biggestHits(hits)}
+          hits={biggestHits(log.hits)}
           isExplained={isExplained}
           onRetryTurn={onRetryTurn}
           retryRound={retryRound}
-          bestChain={bestChain}
+          bestChain={log.chain}
+          record={chainRecord}
           onAgain={onAgain}
           againLabel={isRematch ? "Rematch" : "Again"}
         />

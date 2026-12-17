@@ -103,6 +103,7 @@ export function finishMatch(
         isWin,
         blow: isGivenUp ? "gaveUp" : (match.blow ?? null),
         rounds: match.battle.round,
+        chain: match.log?.chain?.count,
       }),
       decks,
       career,

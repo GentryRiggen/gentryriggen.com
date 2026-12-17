@@ -25,6 +25,8 @@ export type RivalTopic =
   /** Three or more in a row. */
   | "lostStreak"
   | "wonStreak"
+  /** A long chain you once made against them (0.60.0). */
+  | "bigChain"
   /** In battle: the card that beat them is back, face-up. */
   | "again";
 
@@ -66,6 +68,10 @@ export const RIVAL_VOICES: Readonly<
       "{streak} in a row! I'm building a shed from your Walkers.",
       "You again? I've got {streak} of your Walkers out back.",
     ],
+    bigChain: [
+      "That long move of yours shook bolts loose in my teeth.",
+      "One, two, three, four, crunch. I counted. I was the crunch.",
+    ],
     again: [
       "THAT {card}! That's the one! That's the one!",
       "Oh no. Not the {card} again.",
@@ -105,6 +111,10 @@ export const RIVAL_VOICES: Readonly<
     wonStreak: [
       "{streak} shows, {streak} vanishings. My favourite assistant!",
       "You've volunteered {streak} times now. The box is ready.",
+    ],
+    bigChain: [
+      "All those moves in one turn. You've been practising my act.",
+      "That routine of yours got a standing ovation. From ME.",
     ],
     again: [
       "That {card}! Who let that in?",
@@ -146,6 +156,10 @@ export const RIVAL_VOICES: Readonly<
       "{streak} victories, evenly spaced. Deeply satisfying.",
       "That is {streak} in a row. A perfect formation.",
     ],
+    bigChain: [
+      "You did too much in one turn. I filed a complaint.",
+      "Your longest turn broke nine regulations. Perkins checked.",
+    ],
     again: [
       "The {card} again. This is a repeat violation.",
       "That {card} has a file. I wrote it.",
@@ -186,6 +200,10 @@ export const RIVAL_VOICES: Readonly<
       "{streak} trophies, all yours. I need a bigger wall.",
       "That's {streak}. You keep walking into the same woods.",
     ],
+    bigChain: [
+      "You hit like a pack once. I still listen for it.",
+      "That one long turn of yours. The hounds hid behind me.",
+    ],
     again: [
       "That {card}. I know those footprints.",
       "There it is. The {card} that got away.",
@@ -225,6 +243,10 @@ export const RIVAL_VOICES: Readonly<
     wonStreak: [
       "{streak} VICTORIES! I've run out of wall for the paintings!",
       "That's {streak} parades you've paid for! Splendid!",
+    ],
+    bigChain: [
+      "You did ALL that in ONE turn?! Who ALLOWED it?!",
+      "That big turn of yours got APPLAUSE! In MY stadium!",
     ],
     again: [
       "THAT {card}! Somebody arrest that {card}!",
@@ -268,6 +290,10 @@ export const RIVAL_VOICES: Readonly<
       "{streak} statues in my courtyard now. All of them you.",
       "{streak} times you have knelt. You're getting good at it.",
     ],
+    bigChain: [
+      "One turn of yours lasted all winter. I remember each blow.",
+      "You once broke everything in a single turn. I swept.",
+    ],
     again: [
       "The {card}. I felt the cold, just then.",
       "That {card}. I had it banished.",
@@ -307,6 +333,10 @@ export const RIVAL_VOICES: Readonly<
     wonStreak: [
       "{streak} times now. Shall I have a chair put in for you?",
       "That's {streak}. I've stopped telling the newspapers.",
+    ],
+    bigChain: [
+      "That endless turn of yours. I finished my book.",
+      "So many blows in one turn. Do leave some for the staff.",
     ],
     again: [
       "Oh, not the {card}. Not in front of the staff.",
@@ -348,6 +378,10 @@ export const RIVAL_VOICES: Readonly<
       "{streak} in a row! I got it tattooed! On my Walker!",
       "That's {streak} wins! The crowd wrote me a SONG!",
     ],
+    bigChain: [
+      "That HUGE turn you did! Bang bang bang BANG! Do it AGAIN!",
+      "I told my mum about your mega turn! She SCREAMED!",
+    ],
     again: [
       "It's the {card}! Everybody! THE {card}!",
       "Ooh, THAT {card}! I still have the bruise! Look!",
@@ -388,6 +422,10 @@ export const RIVAL_VOICES: Readonly<
       "{streak} times. I light a candle for each. It's quite bright.",
       "That's {streak}. I do wish you'd sleep more.",
     ],
+    bigChain: [
+      "You did so much in one turn once. I clapped. Very softly.",
+      "I still think about your long turn. I was under it.",
+    ],
     again: [
       "Oh. That {card}. Hello again. Sorry.",
       "I'd hoped the {card} might come. I set a place.",
@@ -427,6 +465,10 @@ export const RIVAL_VOICES: Readonly<
     wonStreak: [
       "{streak} wins. Too easy. What are you really doing?",
       "{streak} in a row. Nobody loses that much by accident.",
+    ],
+    bigChain: [
+      "That long turn of yours. Too neat. Who's feeding you moves?",
+      "I've timed your longest turn. Nobody is that organised.",
     ],
     again: [
       "That {card}! All units! It's THAT {card}!",

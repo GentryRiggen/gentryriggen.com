@@ -3,18 +3,22 @@ import { DISPLAY } from "../styles";
 
 export interface BestChainProps {
   best: ChainState["best"];
+  /** Your longest against this commander, before this battle (0.60.0). */
+  record?: { name: string; count: number } | null;
 }
 
 /**
  * Your longest chain of the battle, on the result. One link is just a good
- * move: from two it is a turn worth remembering.
+ * move: from two it is a turn worth remembering. Longer than you ever made
+ * against this commander, it says so; they will remember it (0.60.0).
  */
-export default function BestChain({ best }: BestChainProps) {
+export default function BestChain({ best, record = null }: BestChainProps) {
   if (!best || best.count < 2) return null;
+  const isRecord = record !== null && best.count > record.count;
   return (
     <p
       data-testid="hp-best-chain"
-      className={`${DISPLAY} mt-3 flex items-baseline justify-center gap-2 font-bold`}
+      className={`${DISPLAY} mt-3 flex flex-wrap items-baseline justify-center gap-x-2 font-bold`}
     >
       <span className="text-xs text-[#98a2b0] hp-big:text-base">
         Best chain
@@ -25,6 +29,14 @@ export default function BestChain({ best }: BestChainProps) {
       <span className="text-sm text-[#e4ff1a] hp-big:text-lg">
         {LINK_NAMES[best.id]}
       </span>
+      {isRecord && (
+        <span
+          data-testid="hp-chain-record"
+          className="text-sm text-white hp-big:text-lg"
+        >
+          Your longest against {record.name}
+        </span>
+      )}
     </p>
   );
 }
