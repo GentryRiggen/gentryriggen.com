@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { describeSave } from "@/lib/hardpoint/account/decide";
 import { LINK_SENDER, matchNumber } from "@/lib/hardpoint/account/link";
+import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import ConfirmDialog from "../menu/ConfirmDialog";
 import {
   BACKDROP,
-  DANGER_BUTTON,
   FOCUS,
   HEADING,
   MUTED,
@@ -30,6 +31,7 @@ import {
   signOut,
   useAccount,
 } from "./accountStore";
+import { hardpointSaveText } from "../useHardpointSave";
 
 interface AccountSheetProps {
   onClose: () => void;
@@ -66,7 +68,13 @@ export function statusLine(status: SyncStatus, savedAt: number | null): string {
  * in. Tapping outside closes it; a link waited for is still waited for.
  */
 export default function AccountSheet({ onClose }: AccountSheetProps) {
-  const { account, request } = useAccount();
+  const { account, request, adoptions } = useAccount();
+  const uid = account?.uid ?? null;
+  const [known, setKnown] = useState({ uid, isNew: false, adoptions });
+  // Signed in while this was open: a welcome, not the page for managing it.
+  if (known.uid !== uid)
+    setKnown({ uid, isNew: known.uid === null, adoptions: known.adoptions });
+  const isWelcome = known.isNew && account !== null && !request;
   return (
     <div
       role="dialog"
@@ -84,9 +92,11 @@ export default function AccountSheet({ onClose }: AccountSheetProps) {
           <h2 id="hp-account-title" className={`${HEADING} text-4xl`}>
             {request
               ? "Check your email"
-              : account
-                ? "Your account"
-                : "Sign in"}
+              : isWelcome
+                ? "You're in"
+                : account
+                  ? "Your account"
+                  : "Sign in"}
           </h2>
           <button
             type="button"
@@ -100,6 +110,8 @@ export default function AccountSheet({ onClose }: AccountSheetProps) {
         </div>
         {request ? (
           <Waiting email={request.email} number={matchNumber(request.id)} />
+        ) : isWelcome ? (
+          <Welcome hasArrived={adoptions > known.adoptions} onClose={onClose} />
         ) : account ? (
           <SignedIn onClose={onClose} />
         ) : (
@@ -264,6 +276,58 @@ function Waiting({ email, number }: WaitingProps) {
   );
 }
 
+interface WelcomeProps extends AccountSheetProps {
+  /** The account's game has taken this device's place. */
+  hasArrived: boolean;
+}
+
+/** Just signed in: what that did, and on with the game. */
+function Welcome({ hasArrived, onClose }: WelcomeProps) {
+  const { account, status, isLooking } = useAccount();
+  if (!account) return null;
+  const game = hasArrived
+    ? describeSave(hardpointSaveText() ?? "", hardpointNow())
+    : null;
+  const word = isLooking
+    ? "Looking for your game…"
+    : status === "offline" || status === "update"
+      ? statusLine(status, account.savedAt)
+      : game
+        ? "Here's your game, right where you left it."
+        : account.savedAt
+          ? "Your game is saved online now. Sign in on your other devices and carry on there."
+          : "Your game saves online as you play. Sign in on your other devices and carry on there.";
+  return (
+    <>
+      <p
+        role="status"
+        data-testid="hp-account-welcome"
+        className={`text-base leading-relaxed ${MUTED}`}
+      >
+        {word}
+      </p>
+      {game && (
+        <div className="rounded-[2px] border border-[#3a414c] p-4">
+          <p className={`${HEADING} text-3xl`}>{game.title}</p>
+          <p className="mt-1 text-sm text-[#c3cad4]">{game.line}</p>
+        </div>
+      )}
+      <button
+        type="button"
+        data-testid="hp-account-play"
+        onClick={onClose}
+        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 text-2xl font-semibold`}
+      >
+        Let&apos;s play
+      </button>
+      <p className={`text-sm leading-snug break-words ${MUTED}`}>
+        Signed in as {account.email}. Find your account in Settings.
+      </p>
+    </>
+  );
+}
+
+/** The account, opened from Settings: leaving is there, but small. */
 function SignedIn({ onClose }: AccountSheetProps) {
   const { account, status } = useAccount();
   const [isBusy, setIsBusy] = useState(false);
@@ -271,6 +335,8 @@ function SignedIn({ onClose }: AccountSheetProps) {
   const [word, setWord] = useState<string | null>(null);
   const [isStale, setIsStale] = useState(false);
   if (!account) return null;
+  /** Something here needs an answer first, so "Done" isn't the next step. */
+  const isUnsettled = status === "conflict" || isStale || account.isLeaving;
 
   async function remove() {
     setIsDeleting(false);
@@ -342,30 +408,44 @@ function SignedIn({ onClose }: AccountSheetProps) {
           {word}
         </p>
       )}
-      <button
-        type="button"
-        data-testid="hp-account-sign-out"
-        disabled={isBusy}
-        onClick={() => {
-          setIsBusy(true);
-          void signOut();
-        }}
-        className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl disabled:opacity-60`}
-      >
-        Sign out
-      </button>
-      <p className={`-mt-2 text-sm leading-snug ${MUTED}`}>
-        Your game stays on this device too.
-      </p>
-      <button
-        type="button"
-        data-testid="hp-account-delete"
-        disabled={isBusy}
-        onClick={() => setIsDeleting(true)}
-        className={`${DANGER_BUTTON} min-h-12 text-xl disabled:opacity-60`}
-      >
-        {account.isLeaving ? "Finish deleting" : "Delete account"}
-      </button>
+      {!isUnsettled && (
+        <button
+          type="button"
+          data-testid="hp-account-done"
+          onClick={onClose}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-12 text-xl`}
+        >
+          Done
+        </button>
+      )}
+      <div className="flex flex-col gap-1 border-t border-[#262b33] pt-3">
+        <div className="flex items-center justify-between gap-4">
+          <button
+            type="button"
+            data-testid="hp-account-sign-out"
+            disabled={isBusy}
+            onClick={() => {
+              setIsBusy(true);
+              void signOut();
+            }}
+            className={`${TEXT_BUTTON} min-h-11 text-sm underline disabled:opacity-60`}
+          >
+            Sign out
+          </button>
+          <button
+            type="button"
+            data-testid="hp-account-delete"
+            disabled={isBusy}
+            onClick={() => setIsDeleting(true)}
+            className={`${TEXT_BUTTON} min-h-11 text-sm underline disabled:opacity-60`}
+          >
+            {account.isLeaving ? "Finish deleting" : "Delete account"}
+          </button>
+        </div>
+        <p className={`text-sm leading-snug ${MUTED}`}>
+          Either way, the game on this device stays.
+        </p>
+      </div>
       {isDeleting && (
         <ConfirmDialog
           title="Delete your account?"
