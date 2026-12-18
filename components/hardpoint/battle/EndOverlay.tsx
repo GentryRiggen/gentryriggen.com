@@ -28,6 +28,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import { paced } from "@/lib/hardpoint/voice/pace";
 
 interface EndOverlayProps {
   winner: Side;
@@ -96,7 +97,7 @@ function WhatHitYou({ hits }: WhatHitYouProps) {
  */
 
 /** How long a letter of their line takes, for the bar. */
-const MS_PER_CHAR = 45;
+const MS_PER_CHAR = paced(45);
 
 /** Its beats: their line, if they have one, then the result. */
 export const endBeats = (isGloating: boolean): number => (isGloating ? 2 : 1);
