@@ -1,7 +1,6 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { speechOf } from "@/lib/hardpoint/commander/chatter";
 import {
   surnameOf,
@@ -53,10 +52,8 @@ export interface NextFight {
   onMenu: () => void;
 }
 
-/** How long they hold on, angry, before the picture goes. */
-const BREAK_MS = 400;
-/** Their last words start while it is still going (0.59.0: no dead air). */
-const TALK_MS = BREAK_MS + 350;
+/** Their face, beaten, before the last words start (0.59.0: no dead air). */
+const TALK_MS = 750;
 /** The stamp lands this long after the last word. */
 const STAMP_MS = 300;
 /** How long a letter takes without a voice. */
@@ -82,7 +79,6 @@ export default function CommanderDefeat({
   nextFight = null,
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
-  const isReduced = usePrefersReducedMotion();
   // Kept from when it came up: the win counts while they are still talking.
   const [speech] = useState(() => speechOf(commander.id, beaten));
   const scene = useRef<HTMLDivElement>(null);
@@ -98,25 +94,15 @@ export default function CommanderDefeat({
   const isWordsWhole = beats.isWhole("words");
   const isTalking = beats.has("words");
   const isStamped = beats.has("stamp");
-  /** Cut short: the face is simply beaten, and the words all there. */
-  const isFilmCut = beats.isCut("break") || beats.isCut("words");
   const isWordsCut = beats.isCut("words");
   const spoken = useSpokenLine(commander.id, speech, {
     isRunning: isTalking,
     msPerChar: MS_PER_CHAR,
   });
   const { finish, reveal } = spoken;
-  const [hasBroken, setHasBroken] = useState(false);
-  const isBroken = hasBroken || beats.isPast("break");
   const canTap = beats.isLive("stamp");
   /** The buttons: there from the start, so nothing moves. */
   const hidden = `${isStamped ? "" : "opacity-0"} ${canTap ? "" : "pointer-events-none"}`;
-  const isFaceDown = isBroken || isReduced || isFilmCut;
-
-  useEffect(() => {
-    const broken = window.setTimeout(() => setHasBroken(true), BREAK_MS);
-    return () => window.clearTimeout(broken);
-  }, []);
 
   useEffect(() => {
     if (isWordsCut) finish();
@@ -161,9 +147,9 @@ export default function CommanderDefeat({
       />
       <FacePoster
         who={commander.id}
-        expression={isFaceDown ? "defeated" : "angry"}
+        // Beaten from the first frame (0.74.2): no angry flash first.
+        expression="defeated"
         beat="break words"
-        motion={isFaceDown ? "hp-fade" : ""}
       />
       {!isStamped && (
         <TopExit
@@ -180,7 +166,12 @@ export default function CommanderDefeat({
           aria-label={speech}
           className={`${HEADING} min-h-[5.5rem] text-2xl font-semibold whitespace-pre-line [text-shadow:0_1px_14px_rgba(0,0,0,.7)] hp-big:min-h-[8rem] hp-big:text-4xl`}
         >
-          <SpokenText text={speech} shown={spoken.shown} />
+          {/* A dark plate behind them, so they read over the face. */}
+          <span
+            className={`inline-block rounded-[6px] px-3 py-1.5 backdrop-blur-sm ${spoken.shown > 0 ? "bg-[#070b11]/85" : ""}`}
+          >
+            <SpokenText text={speech} shown={spoken.shown} />
+          </span>
         </p>
         <div
           className={
