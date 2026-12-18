@@ -20,7 +20,7 @@ const BODIES: readonly { id: PilotBody; label: string; delay: string }[] = [
 ];
 
 /**
- * Who climbs into the Walker (0.63.0): you, as her or as him, helmet off.
+ * Who climbs into the Walker (0.63.0): you, as her or as him, painted (0.74.0).
  * One tap picks and goes on. Looks only: the Hangar changes it any time.
  */
 export default function PilotPick({ onPick, onBack }: PilotPickProps) {
