@@ -6,7 +6,7 @@ export interface GameCard {
 
 export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
   hardpoint: {
-    image: "/home/games/hardpoint-3.jpg",
+    image: "/home/games/hardpoint-4.jpg",
     description:
       "A mech card battler. Build your own deck, deploy cloaked mechs across three lanes and climb a ranked ladder against ten computer commanders.",
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RULES } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
@@ -18,7 +18,13 @@ import { playSound } from "../audio/sound";
 import { useBeats } from "../cinema/useBeats";
 import { useBeatLine, useLineCues } from "../cinema/useLineCues";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
-import type { Entries } from "../matchup/arrivals";
+import {
+  type Arrivals,
+  type Entries,
+  cuesOf,
+  dealArrivals,
+  rememberArrivals,
+} from "../matchup/arrivals";
 import Ground from "../ground/Ground";
 import { useBoarding } from "../matchup/useBoarding";
 import { useWake, WAKES_AT } from "../matchup/useWake";
@@ -58,18 +64,28 @@ interface CommanderEntranceProps {
   onBack?: () => void;
 }
 
-/** The moment a side's pilot is aboard, if it has one. */
-function usePowerUp(isOn: boolean, at: number) {
+/** Both arrivals' sounds on their beats, until they are cut short. */
+function useArrivalSounds(isOn: boolean, arrivals: Arrivals) {
+  const { theirs, yours } = arrivals;
   useEffect(() => {
     if (!isOn) return;
-    const timer = window.setTimeout(() => playSound("powerUp"), at * 1000);
-    return () => window.clearTimeout(timer);
-  }, [at, isOn]);
+    const cues = [
+      ...cuesOf(theirs, WAKES_AT.theirs),
+      ...cuesOf(yours, WAKES_AT.yours),
+    ];
+    const timers = cues.map(({ at, sound, weight }) =>
+      window.setTimeout(
+        () => playSound(sound, weight ? { weight } : {}),
+        Math.max(0, at) * 1000
+      )
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [isOn, theirs, yours]);
 }
 
 /** Both Walkers there and lit, from when boarding starts. */
 const ARRIVE_MS = 3200;
-/** Both come in on the rope: the pictures, with no 3D (0.71.0). */
+/** The pictures, with no 3D (0.71.0): the 3D arrivals stay closed. */
 const PAINTED_ENTRIES: Entries = { theirs: "rope", yours: "rope" };
 
 /** Dark behind the words, so they read over glowing paint. */
@@ -115,8 +131,9 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
 
 /**
  * The matchup (0.28.0): two Walkers, a thin light between them, and each
- * turning up in its own way (0.54.0, matchup/arrivals.ts): its pilot climbs
- * aboard and wakes it up (0.51.0), or it drops in, walks on, is delivered. Their side is
+ * turning up in its own way (matchup/arrivals.ts): it drops in, wakes in
+ * the dark, comes out of haze, is built by a scan or strides out of fog,
+ * and its lights come on. Their side is
  * the top half (the right on its side), yours the bottom (the left). Fight
  * works from the first frame, and is what starts the battle. Three beats
  * (0.64.0): the arrivals, their line, then Fight on its own. A tap anywhere
@@ -141,6 +158,10 @@ export default function CommanderEntrance({
   const who = pilot?.who ?? commander.id;
   const you = `you-${faction}` as const;
   const isReady = useBoarding(who, you, stage, pilot?.stage);
+  // Dealt once, as the matchup opens: never the same way on both sides.
+  const [arrivals] = useState(() =>
+    dealArrivals({ theirs: theirFaction, yours: faction, isBoss })
+  );
   const scene = useRef<HTMLDivElement>(null);
   const beats = useBeats(
     [
@@ -162,8 +183,7 @@ export default function CommanderEntrance({
   const isArriveCut = beats.isCut("arrive");
   /** The arrivals' pictures and names, at their end once cut. */
   const arrive = isArriveCut ? "hp-beat-cut" : "";
-  // The Walkers are painted now (0.71.0): both come in on the rope, as
-  // pictures, and the 3D arrivals stay closed.
+  // The Walkers are painted now (0.71.0): the 3D arrivals stay closed.
   const wake = useWake(
     { who, stage: pilot?.stage, trophy: pilot?.trophy },
     { who: you, stage, trophy },
@@ -179,8 +199,10 @@ export default function CommanderEntrance({
   );
   const { rush } = wake;
   const isBoarding = isReady && !isArriveCut;
-  usePowerUp(isBoarding && wake.entries.theirs === "rope", WAKES_AT.theirs);
-  usePowerUp(isBoarding && wake.entries.yours === "rope", WAKES_AT.yours);
+  useArrivalSounds(isBoarding, arrivals);
+  useEffect(() => {
+    if (isReady) rememberArrivals(arrivals);
+  }, [isReady, arrivals]);
   /** Whose voice, if anyone's. */
   const id = pilot ? null : commander.id;
   useEffect(() => (id ? loadLines(id, [line]) : undefined), [id, line]);
@@ -229,7 +251,7 @@ export default function CommanderEntrance({
           stage={pilot?.stage}
           canvas={wake.theirs}
           isLive={wake.isTheirsLive}
-          entry={wake.entries.theirs}
+          entry={arrivals.theirs}
           className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
         />
       </div>
@@ -242,10 +264,9 @@ export default function CommanderEntrance({
         <WalkerStage
           who={you}
           stage={stage}
-          isMirrored
           canvas={wake.yours}
           isLive={wake.areYoursLive}
-          entry={wake.entries.yours}
+          entry={arrivals.yours}
           className="hp-board-second absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
         />
       </div>

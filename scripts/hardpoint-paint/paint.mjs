@@ -336,6 +336,37 @@ for (const [body, pilot] of Object.entries(PILOT)) {
   });
 }
 
+// The home-screen icon (0.74.0, v6): Old Thunder's head, close. Cut by
+// scripts/hardpoint-paint/icons.mjs.
+master("icon", {
+  model: ENGINEER,
+  ar: "1:1",
+  refs: ["ref-you"],
+  prompt: `${SAME("the same Walker mech, the same compact armoured head with one wide band of dark smoked glass, and the same shoulder plates")}\nAn app icon: a tight, heroic close-up of the Walker's head and the tops of its shoulders, head-on and very slightly from below, the head filling the middle 70% of a square frame, centred, a bold readable silhouette even at a tiny size. Its visor band blazes with an intense, saturated, emissive bright cyan (#3fd8ff) light with a white-hot core and soft bloom, the brightest thing in the picture; thin cyan seams glow on the shoulder plates. Background: deep night-blue and plum darkness with a soft cyan haze behind the head, nothing else. Dramatic rim light.`,
+});
+
+// Who climbs in? (0.74.0): a hero portrait each for the first pick, then
+// the glow pass on it.
+const PICK_POSE = {
+  her: "She is striking: tall, athletic and confident, with a woman's hourglass figure, long legs and a narrow waist. Her suit is the reference's, tailored and sleek: a cropped fitted white flight jacket, half unzipped at the collar over a black fitted under-suit, the grey harness cinched snug at the waist, form-fitting dark flight trousers and tall boots. She stands in a relaxed contrapposto, weight on one hip, one gloved hand on her hip and the other resting lightly on the harness strap at her collarbone, head tilted, as if she has just caught the viewer looking. Her long glossy dark ponytail flies out behind her in the downdraft.",
+  him: "He is striking: tall, athletic and confident, with broad shoulders, a strong chest and a narrow waist, a V-shaped build. His suit is the reference's, tailored and sleek: a fitted white flight jacket half unzipped at the collar over a black fitted under-suit, the grey harness cinched snug, form-fitting dark flight trousers and boots. He leans back against the Walker's shin with one boot crossed over the other, arms folded, head tilted, as if he has just caught the viewer looking.",
+};
+for (const [body, pilot] of Object.entries(PILOT)) {
+  master(`pick-${body}`, {
+    model: PAINTER,
+    ar: "2:3",
+    refs: [`ref-pilot-${body}`],
+    prompt: `Use the attached reference for the pilot's helmet, colours and kit: the same white helmet with the visor down, white and black suit, grey harness and cyan light seams. Tailor the suit closer and sleeker than the reference: slim fitted panels, no bulky padding, no chest pouches. The pilot: ${pilot}.\nA striking hero portrait for a character select screen, like the cover of a premium game: the pilot from the knees up, in a slight low angle, three-quarter front view, the whole figure from the head to just below the knees filling a tall frame, the helmet in the upper third, nothing cut off at the top. ${PICK_POSE[body]} Glamorous, cool and magnetic, like a film star on a movie poster: the best-looking pilot in the fleet. Tasteful and fully clothed. The face is never visible: the visor stays down, a dark smoked glass with a thin cyan reflection across it.\nSetting: a vast dim Walker hangar at dusk, out of focus behind them: the huge armoured foot and shin of their Walker looming at one side, bay doors open on an orange sky, haze in the air. Light: glamorous cinematic lighting, a warm golden key light from the open doors sculpting the figure, a hard cyan rim light outlining the helmet, shoulders and hair, deep shadows. The lower fifth of the frame is darker and quiet.`,
+  });
+  master(`glow-pick-${body}`, {
+    model: GLOWERS,
+    ar: "2:3",
+    refs: [`pick-${body}`],
+    prompt:
+      "Edit the attached picture; keep everything else identical: the same pilot, pose, framing, hangar and light, no new parts. Make the suit's light intense and vibrant at a few key places: the thin line across the visor, the light seams on the sleeves and shoulders, the lights on the gloves and the seams down the trousers. That light becomes a strong, saturated, emissive bright cyan (#3fd8ff), far brighter than in the attached picture, with a white-hot core and a soft bloom spilling onto the suit and the air; the brightest thing on the pilot. Everywhere else stays as it is.",
+  });
+}
+
 // Where your Walker came from (0.72.0): each place wide, then the same
 // place again for a tall screen; her, kneeling in the salt, dark and lit.
 const BACK_LIT =
@@ -619,6 +650,8 @@ for (const doom of Object.keys(DOOMS)) {
 }
 for (const body of Object.keys(PILOT))
   cut(`hangar-pilot-${body}`, `pilot-${body}`, 900, 1200, { isKeyed: true });
+for (const body of Object.keys(PILOT))
+  cut(`pick-${body}`, `pick-${body}`, 960, 1440, { position: "north" });
 for (const id of Object.keys(SALT)) {
   cut(`salt-${id}-wide`, `salt-${id}-wide`, 1920, 1080, { quality: 70 });
   cut(`salt-${id}-tall`, `salt-${id}-tall`, 1080, 1920, { quality: 70 });

@@ -28,7 +28,7 @@ interface WalkerBarProps {
   gunDamage?: number;
   /**
    * The side's trait badge, under the bar and outside its button, so each
-   * takes its own taps.
+   * takes its own taps; beside `under`, never under the gun.
    */
   trait?: React.ReactNode;
   /** The trait's panel, hanging off the bar (when open). */
@@ -166,6 +166,11 @@ export default function WalkerBar({
     : "w-full";
   /** Its gun just fired: a moment's light, like the tracer. */
   const isFiring = fx.some((f) => f.kind === "fire");
+  /**
+   * The row under the bar: your power or their card counts, then the trait.
+   * It stays clear of the corner under the gun (the gun's to tap).
+   */
+  const hasUnder = !!(under || trait || mark);
   return (
     <div
       data-side={isEnemy ? "enemy" : "player"}
@@ -244,10 +249,21 @@ export default function WalkerBar({
           </span>
         )}
         <FxLayer fx={fx} />
+        {/* Your gun's tap reaches down over the row beneath it, which
+            keeps that corner clear, so a thumb a little low still fires. */}
+        {gun && hasUnder && !isEnemy && (
+          <span
+            aria-hidden="true"
+            data-testid={`${testId}-gun-reach`}
+            className={`absolute top-full right-0 ${isBig ? "h-9 w-14" : "h-7 w-11"}`}
+          />
+        )}
       </button>
-      {(under || trait || mark) && (
+      {hasUnder && (
         <span
-          className={`flex items-center justify-between gap-2 ${isBig ? "h-7" : under ? "h-[22px]" : "h-[18px]"}`}
+          className={`flex items-center gap-3 ${isBig ? "h-7" : under ? "h-[22px]" : "h-[18px]"} ${
+            gun ? (isBig ? "pr-[4.25rem]" : "pr-[3.25rem]") : ""
+          }`}
         >
           <span className="flex min-w-0 items-center">{under}</span>
           <span className="flex shrink-0 items-center gap-1.5">

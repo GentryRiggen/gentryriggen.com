@@ -42,7 +42,7 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     window.sessionStorage.clear();
     wake.rush.mockClear();
     openWake.mockClear();
-    forceEntries({ theirs: "drop", yours: "march" });
+    forceEntries({ theirs: "slam", yours: "scan" });
     setSpeaker({
       speak: () => null,
       load() {},
@@ -56,13 +56,14 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     jest.useRealTimers();
   });
 
-  it("the painted Walkers come in on the rope: the 3D never opens (0.71.0)", async () => {
+  it("the painted Walkers arrive their own ways: the 3D never opens (0.71.0)", async () => {
     show();
     wait(1000);
     await settle();
     expect(openWake).not.toHaveBeenCalled();
     expect(scene()).toHaveAttribute("data-beat-at", "arrive");
-    expect(scene().querySelectorAll('[data-entry="rope"]')).toHaveLength(2);
+    expect(scene().querySelector('[data-entry="slam"]')).not.toBeNull();
+    expect(scene().querySelector('[data-entry="scan"]')).not.toBeNull();
     wait(GUARD_MS);
     fireEvent.click(scene());
     expect(scene()).toHaveAttribute("data-beat-at", "line");

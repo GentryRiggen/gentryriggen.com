@@ -10929,62 +10929,14 @@ button:focus-visible {
   }
 }
 
-/* ---- Hardpoint matchup (0.28.0): both pilots board their Walkers ----
-   One clock from the moment `hp-boarding` is set: run in 0-1s, grapple
-   1.2s, zip up 1.42-1.84s, then at `--hp-wake` (WAKES_AT in useWake.ts) the
-   power spreads out from the cockpit, and the name comes 1.2s after. Yours
-   (`hp-board-second`) wakes a moment behind theirs. The lit end
-   state is the default, so no animation means both Walkers stand lit. */
-@keyframes hp-board-run {
-  from {
-    transform: translateX(-190%);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes hp-board-zip {
-  0% {
-    transform: none;
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(117%, -152%) scale(0.5);
-    opacity: 0;
-  }
-}
-@keyframes hp-board-stride {
-  to {
-    transform: translateX(-80%);
-  }
-}
-@keyframes hp-board-stand {
-  from,
-  to {
-    transform: translateX(-80%);
-  }
-}
-@keyframes hp-board-leap {
-  from,
-  to {
-    transform: translateX(-90%);
-  }
-}
-@keyframes hp-board-line {
-  0% {
-    stroke-dashoffset: 1;
-  }
-  22%,
-  35% {
-    stroke-dashoffset: 0;
-  }
-  100% {
-    stroke-dashoffset: -1;
-  }
-}
+/* ---- Hardpoint matchup: the painted Walkers arrive ----
+   One clock from the moment `hp-boarding` is set. Each Walker turns up its
+   own way (`data-entry`, matchup/arrivals.ts) and its lights come on at
+   `--hp-wake` (WAKES_AT in useWake.ts); the name comes 1.2s after. Yours
+   (`hp-board-second`) runs a moment behind theirs. Only transforms, opacity,
+   clip-paths and a few fixed filters, on two pictures and some effects, so
+   an old iPad keeps up. The lit end state is the default, so no animation
+   (or a tap's cut) leaves both Walkers standing lit. */
 @keyframes hp-board-power {
   0%,
   16% {
@@ -11011,15 +10963,26 @@ button:focus-visible {
     opacity: 1;
   }
 }
-@keyframes hp-board-fill {
+@keyframes hp-board-in {
   from {
-    clip-path: circle(0% at 49% 39%);
+    opacity: 0;
+    transform: translateX(var(--hp-from, -60px));
   }
   to {
-    clip-path: circle(75% at 49% 39%);
+    opacity: 1;
+    transform: none;
   }
 }
-@keyframes hp-board-pop {
+/* The lights spread out from the core. */
+@keyframes hp-arr-fill {
+  from {
+    clip-path: circle(0% at 50% 30%);
+  }
+  to {
+    clip-path: circle(100% at 50% 30%);
+  }
+}
+@keyframes hp-arr-pop {
   0% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.4);
@@ -11033,45 +10996,330 @@ button:focus-visible {
     transform: translate(-50%, -50%) scale(1.5);
   }
 }
-@keyframes hp-board-jolt {
+@keyframes hp-arr-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Drop: from out of the sky, a hard landing. */
+@keyframes hp-arr-fall {
+  0% {
+    transform: translateY(-125%) scaleY(1.06);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.55);
+  }
+  51% {
+    transform: translateY(0) scaleY(1.05);
+    animation-timing-function: ease-out;
+  }
+  58% {
+    transform: translateY(2%) scale(1.03, 0.93);
+  }
+  72% {
+    transform: translateY(-0.6%) scaleY(1.01);
+  }
+  86%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes hp-arr-quake {
   0%,
   100% {
     transform: none;
   }
-  20% {
-    transform: translate(-3px, 2px);
+  12% {
+    transform: translate(-7px, 6px);
   }
-  45% {
-    transform: translate(3px, -2px);
+  28% {
+    transform: translate(6px, -4px);
   }
-  70% {
-    transform: translate(-1px, 1px);
+  46% {
+    transform: translate(-4px, 3px);
+  }
+  66% {
+    transform: translate(2px, -1px);
   }
 }
-@keyframes hp-board-in {
+@keyframes hp-arr-ring {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.7);
+  }
+}
+@keyframes hp-arr-dust {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3, 0.4);
+  }
+  15% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.8, 0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(1.5, 1.25);
+  }
+}
+@keyframes hp-arr-spark {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -0.85;
+  }
+}
+/* Power on: the dark shape, the visor, then the light crawls out. */
+@keyframes hp-arr-dim {
   from {
     opacity: 0;
-    transform: translateX(var(--hp-from, -60px));
   }
   to {
+    opacity: 1;
+  }
+}
+@keyframes hp-arr-ignite {
+  0% {
+    opacity: 0;
+    clip-path: ellipse(10% 5% at 50% 17%);
+  }
+  4% {
+    opacity: 0.9;
+  }
+  8% {
+    opacity: 0.15;
+  }
+  12% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0.3;
+  }
+  20% {
+    opacity: 1;
+  }
+  47% {
+    opacity: 1;
+    clip-path: ellipse(10% 5% at 50% 17%);
+  }
+  62% {
+    clip-path: ellipse(26% 20% at 50% 26%);
+  }
+  100% {
+    opacity: 1;
+    clip-path: ellipse(110% 110% at 50% 30%);
+  }
+}
+@keyframes hp-arr-pulse {
+  0% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+/* Out of the haze: it was there all along. */
+@keyframes hp-arr-fog {
+  0% {
+    opacity: 0.9;
+    transform: translateX(-4%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(6%);
+  }
+}
+@keyframes hp-arr-shimmer {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  10% {
+    opacity: 0.25;
+    transform: translateX(-3%) skewX(6deg);
+  }
+  16% {
+    opacity: 0.05;
+  }
+  28% {
+    opacity: 0.45;
+    transform: translateX(2%) skewX(-4deg);
+  }
+  34% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateX(-1%) skewX(2deg);
+  }
+  58% {
+    opacity: 0.4;
+  }
+  75% {
+    opacity: 0.95;
+    transform: translateX(0.5%);
+  }
+  100% {
     opacity: 1;
     transform: none;
   }
 }
-.hp-board-pilot,
-.hp-board-flash,
-.hp-board-rope {
-  opacity: 0;
+@keyframes hp-arr-ghost {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  30% {
+    opacity: 0.4;
+    transform: translateX(3%);
+  }
+  60% {
+    opacity: 0.25;
+    transform: translateX(-2%);
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
 }
-.hp-board-wait .hp-board-lit,
+/* Hard light: a scan builds it, then prints the light on. */
+@keyframes hp-arr-sweep {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  97% {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+@keyframes hp-arr-holo {
+  0% {
+    opacity: 0.8;
+    clip-path: inset(0 0 100% 0);
+  }
+  62% {
+    opacity: 0.8;
+    clip-path: inset(0 0 0 0);
+  }
+  88%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes hp-arr-solid {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  45% {
+    opacity: 0.2;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes hp-arr-print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* Out of the fog: two heavy steps toward you. */
+@keyframes hp-arr-stride {
+  0% {
+    opacity: 0;
+    transform: translateY(-4%) scale(0.78);
+  }
+  12% {
+    opacity: 0.5;
+    transform: translateY(-3%) scale(0.8);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6);
+  }
+  20% {
+    opacity: 0.6;
+    transform: translateY(1.2%) scale(0.89);
+  }
+  27% {
+    transform: translateY(0) scale(0.89);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translateY(-1%) scale(0.92);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6);
+  }
+  63% {
+    opacity: 0.95;
+    transform: translateY(1.2%);
+  }
+  72% {
+    transform: translateY(-0.4%);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hp-arr-bump {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(6px);
+  }
+  60% {
+    transform: translateY(-2px);
+  }
+}
+.hp-board-wait .hp-arr-body,
 .hp-board-wait .hp-board-name {
   opacity: 0;
 }
-.hp-board-flash {
+.hp-arr-fog,
+.hp-arr-ring,
+.hp-arr-dust,
+.hp-arr-spark,
+.hp-arr-sweep,
+.hp-arr-pulse,
+.hp-arr-flash,
+.hp-arr-holo,
+.hp-arr-ghost {
+  opacity: 0;
+}
+.hp-arr-ring,
+.hp-arr-dust,
+.hp-arr-pulse,
+.hp-arr-flash {
   transform: translate(-50%, -50%);
 }
-.hp-board-rope {
-  stroke-dasharray: 1 1;
+.hp-arr-spark {
+  stroke-dasharray: 0.16 1;
 }
 /* A beat cut short by a tap (0.64.0, cinema/useBeats.ts): whatever motion
    its parts still have, or start late, is at its end at once. */
@@ -11087,52 +11335,131 @@ button:focus-visible {
 .hp-boarding .hp-board-second {
   --hp-wake: 2.2s;
 }
-.hp-boarding .hp-board-pilot {
-  opacity: 1;
-  animation:
-    hp-board-run 1s linear both,
-    hp-board-zip 0.42s calc(var(--hp-wake) - 0.42s) ease-in forwards;
-}
-.hp-boarding .hp-board-frames {
-  animation:
-    hp-board-stride 0.4s steps(8, end) 3,
-    hp-board-stand 1ms 1s forwards,
-    hp-board-leap 1ms calc(var(--hp-wake) - 0.43s) forwards;
-}
-.hp-boarding .hp-board-rope {
-  opacity: 1;
-  animation: hp-board-line 0.64s calc(var(--hp-wake) - 0.64s) ease-in both;
-}
-.hp-boarding .hp-board-flash {
-  animation: hp-board-pop 0.5s calc(var(--hp-wake) - 0.02s) ease-out both;
-}
-.hp-boarding .hp-board-lit {
-  animation:
-    hp-board-power 0.4s calc(var(--hp-wake) + 0.9s) linear,
-    hp-board-fill 1s var(--hp-wake) cubic-bezier(0.3, 0, 0.7, 1) both;
-}
-.hp-boarding .hp-board-shake {
-  animation: hp-board-jolt 0.35s var(--hp-wake) linear both;
-}
 .hp-boarding .hp-board-name {
   animation: hp-board-in 0.24s calc(var(--hp-wake) + 1.2s)
     cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* The lights coming on, the way most of them do. */
+.hp-boarding [data-entry] .hp-arr-lit {
+  animation:
+    hp-board-power 0.4s calc(var(--hp-wake) + 0.9s) linear,
+    hp-arr-fill 1s var(--hp-wake) cubic-bezier(0.3, 0, 0.7, 1) both;
+}
+.hp-boarding [data-entry] .hp-arr-flash {
+  animation: hp-arr-pop 0.5s calc(var(--hp-wake) - 0.02s) ease-out both;
+}
+/* Drop: falls 0.56s, lands at wake - 0.94s. */
+.hp-boarding [data-entry="slam"] .hp-arr-body {
+  animation: hp-arr-fall 1.1s calc(var(--hp-wake) - 1.5s) both;
+}
+.hp-boarding [data-entry="slam"] {
+  animation: hp-arr-quake 0.5s calc(var(--hp-wake) - 0.94s) linear;
+}
+.hp-boarding[data-boss="true"] [data-entry="slam"]:not(.hp-board-second) {
+  animation: hp-arr-quake 0.7s calc(var(--hp-wake) - 0.94s) linear;
+}
+.hp-boarding [data-entry="slam"] .hp-arr-ring {
+  animation: hp-arr-ring 0.7s calc(var(--hp-wake) - 0.94s) ease-out forwards;
+}
+.hp-boarding [data-entry="slam"] .hp-arr-dust {
+  animation: hp-arr-dust 1.3s calc(var(--hp-wake) - 0.94s) ease-out both;
+}
+.hp-boarding [data-entry="slam"] .hp-arr-spark {
+  animation: hp-arr-spark 0.45s calc(var(--hp-wake) - 0.94s) ease-out forwards;
+}
+/* Power on: the visor at wake - 0.9s, the light from the core at wake. */
+/* A black shape against the sky; the paint shows as the light comes. */
+.hp-boarding [data-entry="ignite"] .hp-arr-shape {
+  animation: hp-arr-fade 0.35s ease-out both;
+}
+.hp-boarding [data-entry="ignite"] .hp-arr-dark {
+  animation: hp-arr-dim 1s calc(var(--hp-wake) - 0.3s) ease-in both;
+}
+.hp-boarding [data-entry="ignite"] .hp-arr-lit {
+  animation: hp-arr-ignite 1.9s calc(var(--hp-wake) - 0.9s) linear both;
+}
+.hp-boarding [data-entry="ignite"] .hp-arr-pulse {
+  animation: hp-arr-pulse 0.8s calc(var(--hp-wake) + 0.95s) ease-out forwards;
+}
+/* Out of the haze: no flash, no flicker. */
+.hp-boarding [data-entry="haze"] .hp-arr-fog {
+  animation: hp-arr-fog calc(var(--hp-wake) + 0.8s) ease-in both;
+}
+.hp-boarding [data-entry="haze"] .hp-arr-body {
+  animation: hp-arr-shimmer 1.4s calc(var(--hp-wake) - 1.4s) linear both;
+}
+.hp-boarding [data-entry="haze"] .hp-arr-ghost {
+  animation: hp-arr-ghost 1.4s calc(var(--hp-wake) - 1.4s) linear both;
+}
+.hp-boarding [data-entry="haze"] .hp-arr-lit {
+  animation: hp-arr-fade 0.8s var(--hp-wake) ease-in both;
+}
+.hp-boarding [data-entry="haze"] .hp-arr-flash {
+  animation: none;
+}
+/* Hard light: builds 1s from wake - 1.6s, solid at wake - 0.6s, printed
+   lit from wake. */
+.hp-boarding [data-entry="scan"] .hp-arr-sweep {
+  animation:
+    hp-arr-sweep 1s calc(var(--hp-wake) - 1.6s) linear forwards,
+    hp-arr-sweep 0.6s var(--hp-wake) linear forwards;
+}
+.hp-boarding [data-entry="scan"] .hp-arr-holo {
+  animation: hp-arr-holo 1.6s calc(var(--hp-wake) - 1.6s) linear both;
+}
+.hp-boarding [data-entry="scan"] .hp-arr-dark {
+  animation: hp-arr-solid 0.5s calc(var(--hp-wake) - 0.6s) linear both;
+}
+.hp-boarding [data-entry="scan"] .hp-arr-lit {
+  animation: hp-arr-print 0.6s var(--hp-wake) linear both;
+}
+.hp-boarding [data-entry="scan"] .hp-arr-flash {
+  animation: none;
+}
+/* Out of the fog: footfalls at wake - 1.3s and wake - 0.65s. */
+.hp-boarding [data-entry="stride"] .hp-arr-fog {
+  animation: hp-arr-fog calc(var(--hp-wake) + 0.4s) ease-in both;
+}
+.hp-boarding [data-entry="stride"] .hp-arr-body {
+  animation: hp-arr-stride 1.5s calc(var(--hp-wake) - 1.6s) both;
+}
+.hp-boarding [data-entry="stride"] {
+  animation:
+    hp-arr-bump 0.3s calc(var(--hp-wake) - 1.3s) linear,
+    hp-arr-bump 0.35s calc(var(--hp-wake) - 0.65s) linear;
+}
+.hp-boarding [data-entry="stride"] .hp-arr-dust {
+  animation:
+    hp-arr-dust 0.9s calc(var(--hp-wake) - 1.3s) ease-out,
+    hp-arr-dust 1.2s calc(var(--hp-wake) - 0.65s) ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
-  .hp-board-wait .hp-board-lit,
   .hp-board-wait .hp-board-name {
     opacity: 1;
   }
-  .hp-boarding .hp-board-pilot,
-  .hp-boarding .hp-board-rope {
+  .hp-arr-fog,
+  .hp-arr-ring,
+  .hp-arr-dust,
+  .hp-arr-spark,
+  .hp-arr-sweep,
+  .hp-arr-pulse,
+  .hp-arr-flash,
+  .hp-arr-holo,
+  .hp-arr-ghost,
+  .hp-arr-shape {
     display: none;
   }
-  .hp-boarding .hp-board-frames,
-  .hp-boarding .hp-board-flash,
-  .hp-boarding .hp-board-lit,
-  .hp-boarding .hp-board-shake,
+  /* A plain cross-fade: the dark Walker, then its lights. */
+  .hp-boarding .hp-arr[data-entry],
+  .hp-boarding [data-entry] .hp-arr-dark,
   .hp-boarding .hp-board-name {
     animation: none;
+  }
+  .hp-boarding [data-entry] .hp-arr-body {
+    animation: hp-arr-fade 0.4s both;
+  }
+  .hp-boarding [data-entry] .hp-arr-lit {
+    animation: hp-arr-fade 0.6s 0.5s both;
   }
 }
 
