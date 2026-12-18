@@ -1,0 +1,322 @@
+// Who and what is painted (0.71.0), in words for the image model. Every
+// picture of someone is painted from their reference sheet (refs/), so
+// the same person or machine holds across moods, stages and cards.
+
+export const STYLE = `Style: painted digital illustration like premium collectible card game art (Gwent, The Elder Scrolls: Legends): confident painterly brushwork, dramatic soft light, rich believable detail, adult and grounded. Design language from the film Oblivion (2013) and Titanfall 2: sleek clean high technology, off-white ceramic armour panels with dense panel lines, small hatches and thin decals over a dark gunmetal and graphite frame, brushed steel actuators, black carbon under-plates, smoked glass, slightly worn edges; thin glowing lines of accent light used boldly but sparingly. Not military: no camouflage, no stencilled army text, no rust, no guns pointed at the viewer, no gore. No text, no letters, no logos, no border, no card frame, no watermark.`;
+
+/** Each side's light, and the ground its pictures stand on. */
+export const SIDES = {
+  brass: {
+    hex: "#f2c14e",
+    light: "warm gold (#f2c14e)",
+    ground:
+      "a terraced farmland valley at golden hour, a slender white relay spire in the distance, long view, soft haze",
+  },
+  rattlers: {
+    hex: "#ff4d3d",
+    light: "signal coral-red (#ff4d3d)",
+    ground:
+      "windswept ocean cliffs above a long pale beach, surf and spray, bright afternoon sky",
+  },
+  quiet: {
+    hex: "#9b7bff",
+    light: "cold violet (#9b7bff)",
+    ground:
+      "a misty still lake in a pine forest at dawn, a drowned white tower standing in the water",
+  },
+  overwatch: {
+    hex: "#3fd8ff",
+    light: "bright cyan (#3fd8ff)",
+    ground:
+      "a snow ridge high above a sea of clouds, a glass observatory dome on the ridge, clear cold light",
+  },
+};
+
+/**
+ * The commanders. Nobody's face is ever seen: helmets, visors and hoods
+ * stay on. Women read as women by build and hair, men by a broad-shouldered
+ * build; Rattle is neither.
+ */
+export const COMMANDERS = {
+  brix: {
+    side: "rattlers",
+    person:
+      "Sergeant Brix, a big broad-shouldered man in his fifties, a scrapyard lay preacher. A rounded salvaged helmet with two round brass-rimmed goggle lenses glowing coral-red and a short respirator snout; a long coral-red preacher's stole hangs round his neck over a heavy patched canvas work coat with welded armour plates on the shoulders; a tool belt with a welding torch; thick work gloves.",
+    walker:
+      "Junkyard Saint: a stocky barrel-chested Walker of mismatched salvaged plates, a round goggle-eyed head like its pilot's helmet, short exhaust stacks on its back, and a salvage crane arm on one shoulder with a big round magnet hanging from it.",
+  },
+  okoro: {
+    side: "quiet",
+    person:
+      "Captain Okoro, a tall lean broad-shouldered man, a spy who deals in smoke and mirrors. A smooth egg-shaped helmet whose whole front is one mirror-chrome visor with a faint violet line across it; a long grey hooded cloak of layered soft fabric over a slim dark armoured suit; weighted cloth strips hang from his belt; gloved hands.",
+    walker:
+      "Nobody Home: a tall slender Walker draped in long strips of weighted grey cloth and a deep cowl behind its head, a smooth mirror-faced egg-shaped head like its pilot's helmet, thin violet light seams.",
+  },
+  rook: {
+    side: "brass",
+    person:
+      "Major Rook, a woman in her forties with a woman's figure, the Legion's precise clerk-officer, who walks with a slim black cane. A helmet crowned with small square crenellations like a castle tower, a narrow glowing gold visor slit; her dark hair in a neat bun at the nape below the helmet; a long tailored ivory and charcoal coat buttoned to the throat, a ledger satchel on a strap.",
+    walker:
+      "The Keep: a broad heavy-set Walker like a walking castle, a crenellated tower-shaped head like its pilot's helmet, a small fortified tower on each shoulder and a slab of wall plate across its back, gold light seams.",
+  },
+  harrow: {
+    side: "overwatch",
+    person:
+      "Colonel Harrow, a lean weathered woman in her fifties with a woman's figure, a tracker. A close-fitting helmet with two tall swept-back antenna fins like a hound's ears and one large round cyan telescopic lens over her right eye; a long silver-grey braid falling from under the helmet; a long hooded field coat in pale grey over a fitted armoured vest; binoculars on her chest.",
+    walker:
+      "Long Look: a lean long-legged hunting Walker with a hound-eared head and one big round cyan lens like its pilot's helmet, carrying a rail gun longer than the Walker is wide on its shoulder.",
+  },
+  varga: {
+    side: "overwatch",
+    person:
+      "General Varga, a broad-chested powerful man in his sixties, a general who fights with drones. A helmet with a tall swept white crest fin and a wide cyan visor; a heavy white armoured greatcoat with a high collar; two small sleek white drones with cyan lights hover by his shoulder.",
+    walker:
+      "The Flock: a powerful upright Walker with a tall-crested head like its pilot's helmet and a rack on its back launching three small white drones with lit rotors.",
+  },
+  kessra: {
+    side: "brass",
+    person:
+      "Warlord Kessra, a tall athletic woman in her forties with a woman's figure, a mountain warlord. A sleek closed white ceramic helmet with a narrow vertical T-shaped visor slit glowing coral-red; rising from the helmet's crown a tall fan of five swept-back white blade fins like a fortress crown; a long dark braided ponytail falls from the back of the helmet; a fitted pale ceramic armoured cuirass over a charcoal suit, a dark grey high-collared long coat with heavy folds and a deep red inner lining, a harness with brushed metal buckles, armoured gauntlets.",
+    walker:
+      "Last Fortress: a tall imposing Walker, its head crowned like its pilot's helmet with a fan of white blade fins, and on its back a great fan of long white war blades spread from a turning hub like a crown of swords, gold light seams.",
+  },
+  vane: {
+    side: "brass",
+    person:
+      "Marshal Vane, a tall lean upright old man in his seventies, old money and old army. A sleek helmet shaped like a high peaked officer's cap with a gold visor band hiding his face; a long ivory greatcoat with a heavy charcoal fur-lined mantle over the shoulders, gold buttons and thin gold piping, leather gloves holding a slim silver-topped walking stick.",
+    walker:
+      "Grand Finale: a tall stately Walker with a peaked-cap head like its pilot's helmet, a heavy mantle of layered plates over its shoulders and a long torn half-cape of dark fabric hanging behind, gold light seams.",
+  },
+  rattle: {
+    side: "rattlers",
+    person:
+      "Boss Rattle, an androgynous wiry person in their twenties, loud leader of a scavenger crew (neither clearly a man nor a woman). A helmet with a tall mohawk crest of coral-red light fibres and a black grille faceplate; a cropped patchwork jacket of salvaged armour pieces with short metal studs on the shoulders, a chain slung across the body, fingerless gloves.",
+    walker:
+      "Klaxon: a lean aggressive Walker with a mohawk-crested head like its pilot's helmet, two curved horns, studded shoulders and a heavy chain across its back, coral-red light seams.",
+  },
+  wren: {
+    side: "quiet",
+    person:
+      "Wren, a woman in her late twenties with a woman's figure, who uses a sleek modern powered wheelchair (always shown seated in it). A deep soft hood over a smooth dark visor with two small violet lights for eyes; long red-brown hair falling from under the hood over her shoulder; a radio headset with a thin antenna; a layered soft grey cloak over a dark suit; a handheld radio in her lap.",
+    walker:
+      "Pin Drop: a slim quiet Walker with a hooded head and two small violet eye lights like its pilot's visor, and four long ribbed wings folded on its back, torn at the edges, a small eye-light on each.",
+  },
+  pell: {
+    side: "overwatch",
+    person:
+      "Director Pell, a neat precise woman in her forties with a woman's figure, who runs every camera. A square white helmet whose face is a cluster of seven round camera lenses glowing cyan, a short pale blonde bob below it; a crisp white high-collared long coat, a tablet held in one hand.",
+    walker:
+      "Good Behaviour: a pale grey upright Walker with a square many-lensed camera head like its pilot's helmet, and a tall mast on its back carrying a dish, a yagi antenna and whip aerials.",
+  },
+};
+
+/** Expressions: body language and the visor light only. */
+export const MOODS = {
+  smug: "smug and sure: arms folded or one hand on the hip, head tilted slightly back, shoulders relaxed, the visor light calm and steady.",
+  gloat:
+    "gloating in victory: chin raised, one hand held out palm up as if to say that is all you had, the visor light bright.",
+  angry:
+    "angry: leaning toward the viewer, one fist clenched, cloth flaring in a gust, the visor light blazing hot.",
+  rattled:
+    "rattled, shaken by a heavy hit: half a step back, one hand raised to the side of the helmet, a few sparks drifting from a scorched plate, the visor light flickering.",
+  defeated:
+    "defeated but dignified: head bowed, shoulders lowered, one hand pressed to a cracked plate, thin smoke rising, the visor light dim and grey.",
+};
+
+/** Your Walker, Old Thunder, at each stage of the rebuild. */
+export const YOUR_WALKER =
+  "Old Thunder: a tall slim athletic Walker, long legs with reverse-jointed digitigrade shins and hydraulic pistons at the knees, a narrow waist with an exposed graphite spine and cable runs, a compact armoured head with one wide band of dark smoked glass, broad layered shoulder plates, long arms.";
+
+export const STAGES = {
+  wreck:
+    "Stage: WRECK. It lies collapsed face down and broken, its right arm torn away, white plates missing showing the dark frame, its light almost dark with a faint flicker in the core.",
+  standing:
+    "Stage: STANDING. It stands upright, half-built: the graphite frame and legs bare and exposed, only a few mismatched dented white plates fitted on the chest and one shoulder, its light faint.",
+  armoured:
+    "Stage: ARMOURED. It stands upright, fully fitted with its clean off-white armour plates exactly as in the reference, its light seams glowing.",
+  armed:
+    "Stage: ARMED. It stands upright, fully armoured exactly as in the reference, carrying a long slim rail cannon on its right forearm and a compact missile pod on its left shoulder, its light seams glowing.",
+  warlord:
+    "Stage: WARLORD. It stands tall, fully armoured exactly as in the reference with its rail cannon and missile pod, crowned with two swept-back white horn blades on its head, long blade fins on its shoulders and thin brushed gold trim on the plate edges; imposing and majestic, its light seams bright.",
+};
+
+/** You, small beside your Walker: him or her. */
+export const PILOT = {
+  him: "a man pilot with a broad-shouldered build in a white padded flight jacket with a grey harness, dark trousers and boots, a white helmet with a dark visor",
+  her: "a woman pilot with a woman's figure in a white padded flight jacket with a grey harness, dark trousers and boots, a white helmet with a dark visor, a dark ponytail falling from under it",
+};
+
+/** The card mechs: smaller machines than a Walker. */
+export const UNITS = {
+  bulwark: [
+    "brass",
+    "a heavy walking mech that is a wall on legs: one huge tower shield carried in front and not much behind it, a squat body, short powerful reverse-jointed legs, a small sensor head peeking over the shield rim, a chevron of light on the shield",
+  ],
+  mortar: [
+    "brass",
+    "two fat mortar tubes on a squat tracked hull, angled up at the sky",
+  ],
+  artillery: [
+    "brass",
+    "a siege mech: four braced spider legs dug in under two very long barrels raised high",
+  ],
+  cathedral: [
+    "brass",
+    "a walking fortress-church on six legs: a tall spire, flying buttresses, lit tall windows glowing with light",
+  ],
+  breacher: [
+    "brass",
+    "a broad-backed mech swinging a wrecking hammer whose head is the size of a door",
+  ],
+  loader: [
+    "brass",
+    "a squat ammunition carrier mech, a small crane arm holding the next big shell",
+  ],
+  grudge: [
+    "brass",
+    "Grudge Engine: a furnace on legs, a caged glowing core in its chest, dented plates, heat shimmer",
+  ],
+  scout: [
+    "rattlers",
+    "a nimble chicken-walker: a wedge cockpit on reverse knees, two small guns",
+  ],
+  strider: [
+    "rattlers",
+    "all legs: a small hot-rod body caught mid-stride on long legs, big raked exhaust stacks",
+  ],
+  lancer: ["rattlers", "a hunched mech under a rail lance longer than it is"],
+  wrecker: [
+    "rattlers",
+    "a demolition walker swinging a huge wrecking ball on a crane arm",
+  ],
+  scavenger: [
+    "rattlers",
+    "a bent little picker mech: one great claw, one lamp, a back full of salvaged scrap",
+  ],
+  chainGun: [
+    "rattlers",
+    "Chain Gun: a mech carrying six spinning barrels and a drum of shells on sturdy legs",
+  ],
+  ripsaw: [
+    "rattlers",
+    "a mech holding out two circular saws as tall as a man, a furnace glowing between them",
+  ],
+  decoy: [
+    "quiet",
+    "Holo Decoy: a blade-legged crouching mech with a needle gun, made entirely of translucent shimmering light, a hologram",
+  ],
+  stalker: [
+    "quiet",
+    "a blade-legged crouching hunter mech with a long needle for a gun",
+  ],
+  shade: [
+    "quiet",
+    "a tall thin mech with long plated skirts to the ground and a swept-back head",
+  ],
+  wraith: [
+    "quiet",
+    "a hovering stealth mech: a long draped shroud of segmented plates, one cold eye under a hood-like head plate, one long slim blade arm, nothing below the shroud but a shimmer",
+  ],
+  sleeper: [
+    "quiet",
+    "a mech folded over its own long sniper gun, hooded, one eye barely open",
+  ],
+  knife: [
+    "quiet",
+    "a thin fast runner mech, all blade: bladed arms and blade legs",
+  ],
+  picket: [
+    "overwatch",
+    "a sentry post: a sensor mast on three thin legs and a very long rifle",
+  ],
+  spotter: ["overwatch", "a slim walker that is mostly a big radar dish"],
+  dronebay: [
+    "overwatch",
+    "Drone Bay: a hangar on legs, its bay lit, three small drones already flying out",
+  ],
+  hunterKiller: [
+    "overwatch",
+    "Hunter-Killer: a hovering gunship with no legs, one huge round lens over one long rail gun",
+  ],
+  fireControl: [
+    "overwatch",
+    "Fire Control: a command turret mech under a great dish, a thin laser beam reaching out to a target",
+  ],
+  railGun: [
+    "overwatch",
+    "Rail Gun: two rails as long as a street on a heavy mount, and a sight the size of a man",
+  ],
+  militia: [
+    "neutral",
+    "a plain foot-soldier mech: simple plate armour and one rifle",
+  ],
+  brawler: ["neutral", "a brawler mech: all big shoulders and huge fists"],
+};
+
+/** The orders: a moment, not a portrait. */
+export const ORDERS = {
+  barrage: [
+    "brass",
+    "an artillery barrage: a line of bright shell trails arcing across a dusk sky down onto a distant slope, clean white impact flashes and smoke",
+  ],
+  holdTheLine: [
+    "brass",
+    "Hold the Line: a row of shield-bearing mechs braced shoulder to shoulder, a wall of light across their shields as fire breaks against it",
+  ],
+  rangingShot: [
+    "brass",
+    "Ranging Shot: one shell falls and a ring of targeting light closes on a distant mech",
+  ],
+  overcharge: [
+    "rattlers",
+    "Overcharge: a mech's core overloaded, arcs of light crawling over its armour, its gun barrel glowing white-hot",
+  ],
+  allIn: [
+    "rattlers",
+    "All-In: a pack of scrap mechs charging together down a beach, exhaust flaring",
+  ],
+  getaway: [
+    "rattlers",
+    "Getaway: a small scout mech lifted out by a crane hook from a flying salvage rig, dust and smoke below",
+  ],
+  emp: [
+    "quiet",
+    "EMP: a sphere of pulse light bursting over a mech, its lights dying, sparks",
+  ],
+  blackout: [
+    "quiet",
+    "Blackout: a whole line of mechs gone dark in fog, only a few last lights blinking out",
+  ],
+  rigged: [
+    "quiet",
+    "Rigged: charges with small lights strapped to an ordinary-looking mech's leg",
+  ],
+  turncoat: [
+    "quiet",
+    "Turncoat: a mech hanging like a puppet on strings of light, its gun swung the wrong way",
+  ],
+  scan: [
+    "overwatch",
+    "Scan: a wide fan of scanning light sweeping a valley from a mast, outlines of hidden mechs revealed",
+  ],
+  orbitalLance: [
+    "overwatch",
+    "Orbital Lance: a single straight beam of light from the sky striking the ground, a ring of shock",
+  ],
+  tripwire: [
+    "overwatch",
+    "Tripwire: two small posts with one thin line of light between them, a mech's foot about to step into it",
+  ],
+  rerun: [
+    "overwatch",
+    "Rerun: a mech's action repeated in three fading ghost images of light down a line",
+  ],
+  fieldRepair: [
+    "neutral",
+    "Field Repair: a mech knelt in a field while small drones weld its plates, bright weld sparks",
+  ],
+  flare: [
+    "neutral",
+    "Flare: a bright flare arcing high over a dark field, lighting the ground below",
+  ],
+};

@@ -51,14 +51,14 @@ export default function WalkerStage({
             width={1040}
             height={1120}
             isPriority
-            className="absolute inset-0 h-full w-full mix-blend-screen"
+            className="absolute inset-0 h-full w-full"
           />
           <Picture
             src={stageArt(who, true, stage)}
             width={1040}
             height={1120}
             isPriority
-            className="hp-board-lit absolute inset-0 h-full w-full mix-blend-screen"
+            className="hp-board-lit absolute inset-0 h-full w-full"
           />
         </>
       )}

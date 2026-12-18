@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { RULES } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
@@ -18,7 +18,7 @@ import { playSound } from "../audio/sound";
 import { useBeats } from "../cinema/useBeats";
 import { useBeatLine, useLineCues } from "../cinema/useLineCues";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
-import { dealEntries, rememberEntries } from "../matchup/arrivals";
+import type { Entries } from "../matchup/arrivals";
 import Ground from "../ground/Ground";
 import { useBoarding } from "../matchup/useBoarding";
 import { useWake, WAKES_AT } from "../matchup/useWake";
@@ -69,6 +69,8 @@ function usePowerUp(isOn: boolean, at: number) {
 
 /** Both Walkers there and lit, from when boarding starts. */
 const ARRIVE_MS = 3200;
+/** Both come in on the rope: the pictures, with no 3D (0.71.0). */
+const PAINTED_ENTRIES: Entries = { theirs: "rope", yours: "rope" };
 
 /** Dark behind the words, so they read over glowing paint. */
 const POOL =
@@ -160,15 +162,13 @@ export default function CommanderEntrance({
   const isArriveCut = beats.isCut("arrive");
   /** The arrivals' pictures and names, at their end once cut. */
   const arrive = isArriveCut ? "hp-beat-cut" : "";
-  const [entries] = useState(() =>
-    dealEntries({ theirs: theirFaction, yours: faction, isBoss })
-  );
-  useEffect(() => rememberEntries(entries), [entries]);
+  // The Walkers are painted now (0.71.0): both come in on the rope, as
+  // pictures, and the 3D arrivals stay closed.
   const wake = useWake(
     { who, stage: pilot?.stage, trophy: pilot?.trophy },
     { who: you, stage, trophy },
-    isReady,
-    entries,
+    false,
+    PAINTED_ENTRIES,
     {
       // The Quiet make no noise about it.
       move: (side) => {

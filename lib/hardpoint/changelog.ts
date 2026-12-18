@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.71.0",
+    date: "2026-12-18",
+    title: "Painted",
+    highlights: [
+      "Every commander has a painted portrait now, in all five moods: helmets on, each in their own gear on their own ground.",
+      "Every mech and order card is painted too, on its side's ground, and so is every paint you can buy.",
+      "The commanders' Walkers and yours, at every stage of the rebuild, are painted too. In the matchup both Walkers now stand on painted ground.",
+      "The five grounds under the menus and battles are painted: your farm, the terraces, the cliffs, the drowned tower and the ridge above the clouds.",
+      "A trophy no longer shows on your Walker in the pictures. It still shows in the Hangar, which is next to be painted, along with the endings.",
+    ],
+  },
+  {
     version: "0.70.0",
     date: "2026-12-18",
     title: "The crooked seven",

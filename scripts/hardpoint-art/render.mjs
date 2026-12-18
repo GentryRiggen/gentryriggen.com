@@ -1,5 +1,8 @@
-// Renders all of Hardpoint's pictures into public/hardpoint/art/<version>:
+// Renders Hardpoint's 3D pictures into public/hardpoint/art/<version>:
 //   node scripts/hardpoint-art/render.mjs [only]
+// Since 0.71.0 the commanders, the Walkers, the cards and the orders are
+// painted instead (scripts/hardpoint-paint): this only makes the pilots,
+// Juno and Cass, unless ART_OUT asks for a look elsewhere.
 // `only` is a start of a file name ("unit-", "face-brix"). Needs a GPU.
 // Changed pictures are cached by URL: raise ART_VERSION in
 // components/hardpoint/art/art.ts and VERSION here together.
@@ -9,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { openStudio } from "./studio.mjs";
 
-const VERSION = 4;
+const VERSION = 5;
 // Your pilot's own pictures: PILOT_VERSION in art.ts.
 const PILOT_VERSION = 2;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -114,11 +117,15 @@ const PAINTS = {
   },
 };
 
+/** Painted by scripts/hardpoint-paint: never drawn over here. */
+const PAINTED = /^(face|arena|stage|title|mech|slot|play)-/;
 const jobs = [];
 const job = (name, shot, args, o = {}) =>
+  (process.env.ART_OUT || !PAINTED.test(name)) &&
   only.some((o) =>
     o.endsWith("$") ? name === o.slice(0, -1) : name.startsWith(o)
-  ) && jobs.push({ name, shot, args, ...o });
+  ) &&
+  jobs.push({ name, shot, args, ...o });
 
 /** A mech tall for a card in hand, and wide for a slot on the board. */
 const mech = (name, args) => {

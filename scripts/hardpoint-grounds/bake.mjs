@@ -5,6 +5,8 @@
 // `only` is a comma list of grounds (farm, brass, rattlers, quiet,
 // overwatch). Needs a GPU. A changed picture needs a new VERSION here and
 // GROUND_VERSION in components/hardpoint/ground/grounds.ts.
+// Since 0.71.0 the shipped grounds are painted (scripts/hardpoint-paint):
+// this shader only draws the old ones, into their own folder.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
