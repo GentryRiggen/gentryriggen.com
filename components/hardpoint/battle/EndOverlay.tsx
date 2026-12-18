@@ -136,7 +136,8 @@ export default function EndOverlay({
           { id: "end", hasButtons: true },
         ]
       : [{ id: "end", hasButtons: true }],
-    { root: scene }
+    // Escape is its Back.
+    { onClose: onDone, root: scene }
   );
   const isGloatCut = beats.isCut("gloat");
   // Its buttons are the last beat's: a tap before then moves the scene on.

@@ -350,7 +350,7 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
     (window as unknown as Win).__hardpoint.defeatScene()
   );
   // The fall plays first (0.53.0), then their face (0.64.0). A tap ends
-  // the fall or the face; their words take two (0.65.2): one shows them
+  // the fall or the face; their words take two (0.65.3): one shows them
   // whole, the next moves on.
   await expect(page.getByTestId("hp-fall")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("hp-fall").click({ position: { x: 40, y: 300 } });

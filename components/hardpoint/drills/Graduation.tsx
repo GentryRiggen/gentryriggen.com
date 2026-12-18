@@ -45,7 +45,8 @@ export default function Graduation({
       { id: "welcome", isLine: true },
       { id: "done", hasButtons: true },
     ],
-    { root: scene }
+    // Its keys press "To the ladder"; Escape is its Close.
+    { onGo: onDone, onClose: onDone, root: scene }
   );
   const cues = useBeatLine(beats, "welcome");
   const canTap = beats.isLive("done");

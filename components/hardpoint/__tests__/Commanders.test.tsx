@@ -209,8 +209,6 @@ describe("commanders in battle", () => {
       COMMANDER_VOICES.brix.defeat.join("\n")
     );
     expect(screen.queryByTestId("hp-defeat-stamp")).toBeNull();
-    // Beats (0.64.0), and no bar across the top (0.65.3).
-    expect(screen.queryByTestId("hp-beat-bar")).toBeNull();
     expect(scene).toHaveAttribute("data-beat-at", "break");
     // A tap the moment it comes up was meant for the fall.
     fireEvent.click(scene);

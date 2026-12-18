@@ -96,7 +96,8 @@ export default function CostarVisit({
       { id: "bye", hasButtons: true },
     ],
     // Close (the cross, Escape) skips it.
-    { onClose: onDone, root: scene }
+    // On the last beat its keys press the goodbye.
+    { onGo: onDone, onClose: onDone, root: scene }
   );
   const { done, go, shown } = beats;
   const lineBeat = reply === null ? "say" : "answer";

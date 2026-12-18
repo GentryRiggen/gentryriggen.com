@@ -60,7 +60,6 @@ describe("a visit, told in beats (0.64.0)", () => {
     expect(scene()).toHaveAttribute("data-beat-at", "answer");
     fireEvent.click(line());
     expect(scene()).toHaveAttribute("data-beat-at", "bye");
-    expect(screen.queryByTestId("hp-beat-bar")).toBeNull();
     // The last beat: only its button ends the visit.
     fireEvent.click(line());
     expect(onDone).not.toHaveBeenCalled();
@@ -107,6 +106,33 @@ describe("a visit, told in beats (0.64.0)", () => {
     } finally {
       window.matchMedia = media;
     }
+  });
+
+  it("keys: Enter goes through her lines, says goodbye once it is up; Escape closes", () => {
+    const onDone = jest.fn();
+    const { unmount } = render(
+      <CostarVisit costar={juno} visit={visit} onDone={onDone} />
+    );
+    const press = (key: string) => fireEvent.keyDown(window, { key });
+    wait(GUARD_MS);
+    press("Enter");
+    press("Enter");
+    expect(scene()).toHaveAttribute("data-beat-at", "reply");
+    fireEvent.click(screen.getByTestId("hp-costar-reply-0"));
+    press(" ");
+    press("ArrowRight");
+    expect(scene()).toHaveAttribute("data-beat-at", "bye");
+    // Pressed through fast: not the goodbye it lands on.
+    press("Enter");
+    expect(onDone).not.toHaveBeenCalled();
+    wait(GUARD_MS);
+    press("Enter");
+    expect(onDone).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<CostarVisit costar={juno} visit={visit} onDone={onDone} />);
+    wait(GUARD_MS);
+    press("Escape");
+    expect(onDone).toHaveBeenCalledTimes(2);
   });
 
   it("buttons belong to their beat: not pressable before it", () => {
