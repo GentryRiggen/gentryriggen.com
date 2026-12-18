@@ -11475,6 +11475,10 @@ button:focus-visible {
 .hp-banner {
   animation: hp-banner 1.1s ease-out both;
 }
+/* A banner with a second line to read: where your Overdrive is (0.65.4). */
+.hp-banner.hp-banner-long {
+  animation-duration: 2.4s;
+}
 .hp-pop {
   animation: hp-pop 0.25s ease-out both;
 }

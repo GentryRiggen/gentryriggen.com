@@ -95,10 +95,29 @@ describe("Battle: Overdrive (0.30.0)", () => {
     expect(screen.queryByTestId("hp-overdrive-enemy")).toBeNull();
   });
 
+  it("is a labelled button by End turn when ready", () => {
+    show("quiet", {}, {});
+    const button = screen.getByTestId("hp-overdrive");
+    expect(button).toHaveTextContent(/Overdrive.*Lights Out/i);
+    expect(button).toHaveAttribute("data-state", "closed");
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    // It sits with End turn, not on your portrait.
+    expect(button.parentElement).toContainElement(
+      screen.getByTestId("hp-end-turn")
+    );
+    expect(screen.getByTestId("hp-own-leader")).not.toContainElement(button);
+  });
+
   it("Hammerfall: reads its rule, then comes down on the lane you tap", () => {
     const state = show("brass", {}, { 0: mech("brawler"), 1: mech("brawler") });
     fireEvent.click(screen.getByTestId("hp-overdrive"));
-    expect(screen.getByTestId("hp-info")).toHaveTextContent(/^Hammerfall: /);
+    expect(screen.getByTestId("hp-overdrive")).toHaveAttribute(
+      "data-state",
+      "aim"
+    );
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      /^Hammerfall: .*Tap a lane\.$/
+    );
     expect(screen.getByTestId("hp-lane-target-enemy-0")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-overdrive-moment")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-slot-enemy-0"));
@@ -116,20 +135,102 @@ describe("Battle: Overdrive (0.30.0)", () => {
     expect(hull()).not.toMatch(/cloaked/);
   });
 
-  it("the others go on a second tap, and a tap elsewhere puts them away", () => {
+  it("one tap reads it; Use <name> on the next tap uses it", () => {
     const state = show("quiet", { 0: mech("brawler", { revealed: true }) }, {});
-    const tile = () => screen.getByTestId("hp-overdrive");
-    fireEvent.click(tile());
-    expect(tile()).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByTestId("hp-battle"));
-    expect(tile()).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(tile());
+    const button = () => screen.getByTestId("hp-overdrive");
+    fireEvent.click(button());
     expect(state().sides.player.overdriveUsed).toBeFalsy();
-    fireEvent.click(tile());
+    expect(button()).toHaveAttribute("data-state", "confirm");
+    expect(button()).toHaveTextContent("Use Lights Out");
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      /^Lights Out: .*Tap Use to confirm\.$/
+    );
+    act(() => jest.advanceTimersByTime(500));
+    fireEvent.click(button());
     act(() => jest.advanceTimersByTime(3000));
+    expect(state().sides.player.overdriveUsed).toBe(true);
     expect(screen.queryByTestId("hp-overdrive-moment")).toBeNull();
     expect(state().sides.player.board[0]?.dark).toBe(true);
     expect(screen.getByTestId("hp-slot-player-0")).toHaveTextContent(/Unseen/);
+  });
+
+  it("a quick double tap never uses it", () => {
+    const state = show("quiet", { 0: mech("brawler", { revealed: true }) }, {});
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    expect(state().sides.player.overdriveUsed).toBeFalsy();
+    expect(screen.getByTestId("hp-overdrive")).toHaveAttribute(
+      "data-state",
+      "confirm"
+    );
+  });
+
+  it("Cancel in End turn's place puts it away, and End turn comes back", () => {
+    const state = show("quiet", { 0: mech("brawler", { revealed: true }) }, {});
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    expect(screen.queryByTestId("hp-end-turn")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-overdrive-cancel"));
+    expect(screen.getByTestId("hp-overdrive")).toHaveAttribute(
+      "data-state",
+      "closed"
+    );
+    expect(screen.queryByTestId("hp-overdrive-cancel")).toBeNull();
+    expect(screen.getByTestId("hp-end-turn")).toBeEnabled();
+    expect(state().sides.player.overdriveUsed).toBeFalsy();
+    expect(state().active).toBe("player");
+    // A tap elsewhere puts it away too.
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    fireEvent.click(screen.getByTestId("hp-battle"));
+    expect(screen.getByTestId("hp-overdrive")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+  });
+
+  it("opened on their turn, it is put away when yours starts", () => {
+    const state = show(
+      "quiet",
+      { 0: mech("brawler", { revealed: true }) },
+      {},
+      (s) => {
+        s.active = "enemy";
+      }
+    );
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    expect(screen.getByTestId("hp-overdrive")).toHaveAttribute(
+      "data-state",
+      "read"
+    );
+    // Their moves, one timer at a time, until it's your turn.
+    for (let i = 0; i < 60 && state().active === "enemy"; i += 1) {
+      act(() => jest.advanceTimersByTime(1000));
+    }
+    expect(state().active).toBe("player");
+    expect(screen.getByTestId("hp-overdrive")).toHaveAttribute(
+      "data-state",
+      "closed"
+    );
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    expect(state().sides.player.overdriveUsed).toBeFalsy();
+  });
+
+  it("with nothing for it to do, it only reads", () => {
+    const state = show("quiet", {}, {});
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    expect(screen.getByTestId("hp-overdrive")).toHaveAttribute(
+      "data-state",
+      "read"
+    );
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      /Nothing for it to do right now\.$/
+    );
+    act(() => jest.advanceTimersByTime(500));
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    expect(state().sides.player.overdriveUsed).toBeFalsy();
+    expect(screen.getByTestId("hp-overdrive")).toHaveAttribute(
+      "data-state",
+      "closed"
+    );
   });
 
   it("shows theirs is ready, and reads it when tapped", () => {

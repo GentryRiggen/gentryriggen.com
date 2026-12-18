@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.65.4",
+    date: "2026-12-17",
+    title: "An Overdrive you can find",
+    highlights: [
+      "Your Overdrive now has its own button, right on top of End turn, once your Walker is down to half. It says Overdrive and the move's name, so you can't miss it",
+      "Tap it to read what it does. Hammerfall then lights the lanes it can hit: tap one. The others turn the button into Use and the move's name: tap that to fire it. A quick double tap never fires it by accident",
+      "While it's open, End turn's spot says Cancel, so backing out is one tap",
+      "When yours first becomes ready, the announcement says where to tap. Your leader's picture on your Walker is just a picture again",
+    ],
+  },
+  {
     version: "0.65.3",
     date: "2026-12-17",
     title: "Tap to read",

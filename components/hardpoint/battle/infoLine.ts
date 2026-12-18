@@ -68,13 +68,12 @@ function overdriveLine(state: BattleState, side: Side): string {
   if (side === "enemy") return `Their ${name}: ${rule}`;
   if (state.active !== "player") return `${name}: ${rule}`;
   const canUse = legalActions(state).some((a) => a.type === "overdrive");
-  const how =
-    // The lit lanes say where Hammerfall goes; its rule needs the room.
-    aim === "enemyLane"
-      ? ""
-      : canUse
-        ? " Tap again to use it."
-        : " Nothing for it to do right now.";
+  const how = !canUse
+    ? " Nothing for it to do right now."
+    : aim === "enemyLane"
+      ? ` ${ORDER_AIM_WORDS.enemyLane}`
+      : // Its button now reads "Use <name>".
+        " Tap Use to confirm.";
   return `${name}: ${rule}${how}`;
 }
 

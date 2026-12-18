@@ -70,6 +70,7 @@ interface HardpointHooks {
   setRanked: (patch: Partial<Ranked> & { bestRank?: number }) => void;
   setScrap: (scrap: number) => void;
   startBattle: (seed: number, commander?: string, slot?: number) => boolean;
+  setBattle: (battle: unknown) => void;
   endSeason: () => unknown;
   defeatScene: () => void;
   gloatScene: () => void;
@@ -721,4 +722,58 @@ test("Juno comes by: two things to say, her answer, and back to it", async ({
   await page.getByTestId("hp-costar-close").click();
   await expect(visit).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test.describe("on an iPhone", () => {
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+
+  test("Overdrive: its own button by End turn, read first, then a lane", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await newPlayer(page, "brass");
+    await page.evaluate(() =>
+      (window as unknown as Win).__hardpoint.startBattle(3)
+    );
+    await waitForPlayerTurn(page);
+    await expect(page.getByTestId("hp-overdrive")).toHaveCount(0);
+
+    // Your Walker at half hull: the Overdrive is ready.
+    await page.evaluate(() => {
+      const h = (window as unknown as Win).__hardpoint;
+      const s = structuredClone(h.getState()) as unknown as {
+        sides: { player: { walker: number; walkerMax: number } };
+      };
+      s.sides.player.walker = Math.floor(s.sides.player.walkerMax / 2);
+      h.setBattle(s);
+    });
+    const overdrive = page.getByTestId("hp-overdrive");
+    await expect(overdrive).toContainText("Hammerfall");
+    await expect(overdrive).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("hp-end-turn")).toBeInViewport({
+      ratio: 1,
+    });
+
+    // One tap reads it and lights the lanes; Cancel backs out.
+    await overdrive.tap();
+    await expect(page.getByTestId("hp-info")).toContainText("Tap a lane.");
+    await expect(page.getByTestId("hp-lane-target-enemy-0")).toBeVisible();
+    await page.getByTestId("hp-overdrive-cancel").tap();
+    await expect(page.getByTestId("hp-end-turn")).toBeVisible();
+    await expect(page.getByTestId("hp-lane-target-enemy-0")).toHaveCount(0);
+
+    // Again, and a lane: it comes down.
+    await overdrive.tap();
+    await page.getByTestId("hp-slot-enemy-0").tap();
+    await expect
+      .poll(async () => {
+        const state = (await battleState(page)) as unknown as {
+          sides: { player: { overdriveUsed?: boolean } };
+        } | null;
+        return state?.sides.player.overdriveUsed;
+      })
+      .toBe(true);
+    await expect(page.getByTestId("hp-overdrive")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
 });
