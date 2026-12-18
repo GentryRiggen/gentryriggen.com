@@ -41,7 +41,7 @@ export const RECOGNISED: Readonly<Partial<Record<CommanderId, Recognised>>> = {
   },
   harrow: {
     from: "standing",
-    line: "I hunted that Walker a whole winter. Then it lay down.",
+    line: "I tracked it all winter. The trail ends in wheat.",
   },
   rook: {
     from: "standing",
@@ -49,7 +49,7 @@ export const RECOGNISED: Readonly<Partial<Record<CommanderId, Recognised>>> = {
   },
   vane: {
     from: "armed",
-    line: "My guns made those dents. I have never said sorry. Ahem.",
+    line: "My guns made those dents. I'd give the order again.",
   },
   wren: {
     from: "armed",
@@ -57,26 +57,26 @@ export const RECOGNISED: Readonly<Partial<Record<CommanderId, Recognised>>> = {
   },
   rattle: {
     from: "armed",
-    line: "Thirty-one names and a dog? The dog was MINE!",
+    line: "Thirty-one names and a dog. The dog was mine.",
   },
   pell: {
     from: "armed",
-    line: "On the tape she climbs out and waves. At ME. How?",
+    line: "She climbed out and waved. How did she see the camera?",
   },
 };
 
 /** What each of them says when you turn up wearing their own part. */
 export const TROPHY_SEEN: Readonly<Record<CommanderId, string>> = {
-  brix: "Hey, my magnet arm! It's pulling my fillings out!",
-  okoro: "My shrouds! I looked everywhere. Well, I couldn't see them.",
-  rook: "I wondered where the top of my fort went.",
+  brix: "My magnet arm. Still pulls a little to the left.",
+  okoro: "My shrouds. My mother sewed that silver thread.",
+  rook: "I recognise those battlements. I signed the drawing.",
   harrow: "My long gun. I'd know that shadow anywhere.",
-  varga: "MY DRONES! They never write! Not ONE letter!",
-  kessra: "You wear my fan. In winter. How brave.",
-  vane: "That was mine. It is dry-clean only. I do hope you knew.",
-  rattle: "MY SPIKES! They look SO good on you! Give them BACK!",
-  wren: "Oh, my wings. No, keep them. They like you better.",
-  pell: "My antennas! So THAT'S who has been listening.",
+  varga: "My drones. They always did follow the loudest thing.",
+  kessra: "My fan. That edge once broke a river loose.",
+  vane: "The mantle stays in the family. Usually.",
+  rattle: "My spikes. We cut those from the old tow chain.",
+  wren: "Oh, my wings. I thought I'd lost them in the lake.",
+  pell: "My antennas. Denise, are we still getting a picture?",
 };
 
 /** They tell you again after this many more fights. */

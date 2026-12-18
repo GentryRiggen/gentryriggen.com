@@ -8,18 +8,18 @@ import type { FactionId } from "../battle/types";
 
 const TREE_LINES: Readonly<Record<FactionId, readonly string[]>> = {
   brass: [
-    "Scrap? How common. Still, the Legion's tailors accept it.",
+    "Even the family vault takes Scrap these days.",
     "Do choose something tasteful. The Legion has standards.",
   ],
   rattlers: [
-    "Bring me junk, I bolt it on. That's the WHOLE business plan!",
-    "Paint it loud, bolt it tight, then go break something!",
+    "Whole yard's open. Everybody here puts something in.",
+    "Some of those parts came up from the pit.",
   ],
   // Their first line showed you the Workshop, which is gone (0.61.0).
-  quiet: ["Take whatever you need. I'll just be over here. Quietly."],
+  quiet: ["Take what you need. We left the lights low."],
   overwatch: [
     "Every bolt in here is catalogued. Yours will be too.",
-    "Your purchases have been noted. All of them. Carry on.",
+    "Denise keeps the receipts. I keep the serial numbers.",
   ],
 };
 

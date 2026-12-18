@@ -87,7 +87,7 @@ export default function Graduation({
           <h1
             className={`${HEADING} hp-land text-7xl md:text-9xl [@media(max-height:480px)]:text-5xl`}
           >
-            Graduated
+            Sworn in
           </h1>
           <p className="text-base md:text-lg">
             {rankName(RANK.recruit)} of the {FACTIONS[faction].name}
@@ -98,7 +98,7 @@ export default function Graduation({
             data-testid="hp-graduated-scrap"
             className={`-mt-3 text-sm ${MUTED}`}
           >
-            +{scrap} Scrap: your first
+            Your first {scrap} Scrap
           </p>
         )}
         <div data-beat="welcome" className="w-full max-w-sm">

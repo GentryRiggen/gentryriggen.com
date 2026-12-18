@@ -16,8 +16,8 @@ interface Direction {
 export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
   brix: {
     character:
-      "Sergeant Brix runs a scrapyard and crushes Walkers for fun. A huge, gravelly, blue-collar American bully, loud and delighted with himself, who chews every word and talks like he's leaning on a fence insulting your car. Comic, never evil.",
-    style: "gravelly, loud, blue-collar American bully, gleeful",
+      "Brix is a salvage welder and a lay preacher. Big gravelly American voice, easy with his crew, wry about the repair bill. He blesses every machine he strips. When a pilot falls he speaks plainly and quietly.",
+    style: "warm gravelly American welder, wry, grounded",
   },
   okoro: {
     character:
@@ -26,23 +26,23 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
   },
   rook: {
     character:
-      "Major Rook is a fussy, rigid British officer obsessed with procedure. Clipped, precise, every consonant ironed flat, deadpan, with barely contained outrage whenever anything is out of place.",
-    style: "clipped, precise British officer, deadpan, fussy",
+      "Major Rook is a British woman dictating to her clerk, Perkins. A low, clear, exact delivery with a dry pause before a correction. She believes in due process. Under pressure she chooses her words even more carefully.",
+    style: "measured British woman, crisp diction, dry understatement",
   },
   harrow: {
     character:
-      "Harrow is a hunter who has spent years alone in the woods. A low, dry, patient British voice, close to the microphone, almost a murmur. Never hurries. Dark, very dry humour.",
-    style: "low, dry, patient British murmur, quiet menace",
+      "Colonel Harrow is a British woman in her fifties, a patient tracker who reads lips and signs to her hounds. Low, dry, close to the microphone. She takes a breath to look before she speaks. No affectation.",
+    style: "mature British woman, low and still, observant, dry",
   },
   varga: {
     character:
-      "General Varga is the most bombastic general alive: a booming, operatic British showman who bellows every line to the back row, adores himself and his guns, and is hilariously wounded by any slight.",
-    style: "booming, grand, operatic British general, bellowing, self-adoring",
+      "General Varga led a brass band before he led a parade. A rich carrying British voice with a conductor's sense of timing. He needs the crowd to love him. After a fall he lowers his voice and stops the music.",
+    style: "resonant British bandleader, musical, proud, never shrill",
   },
   kessra: {
     character:
       "Warlord Kessra rules the last fortress in the snow. A regal older woman: low, slow, ice-cold and completely certain. Quiet, dignified menace, perfectly clear diction. She never shouts, never rasps, and is faintly amused.",
-    style: "low, slow, regal, ice-cold certainty, quiet menace",
+    style: "older woman, low, slow, regal, ice-cold certainty",
   },
   vane: {
     character:
@@ -51,23 +51,23 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
   },
   rattle: {
     character:
-      "Boss Rattle is a manic young American daredevil showman: fast, breathless, voice cracking with glee, shouting over engines, having the best day of their life, win or lose.",
-    style: "manic, breathless, shouting with glee",
+      "Boss Rattle leads a convoy on the coast. A fast young American voice carrying over the engines. They laugh at risk, hate silence and check on their crew. A fall brings them right down to earth.",
+    style: "quick American convoy driver, wind in their voice, wry",
   },
   wren: {
     character:
       "Wren is a soft-spoken young Englishwoman: humble, apologetic, eerily calm. Close to the microphone, hushed but clearly voiced, kind and a little unsettling, as if tucking you in.",
-    style: "hushed, gentle, apologetic, eerily calm, British",
+    style: "young British woman, hushed, gentle, apologetic, eerily calm",
   },
   pell: {
     character:
-      "Director Pell runs surveillance and trusts nobody. A tense, clipped American woman talking fast and low as if the room is bugged, who snaps into outrage when surprised and then smooths it over.",
-    style: "tense, clipped, paranoid, fast and low",
+      "Director Pell is an American woman who spent the war watching screens. She dictates a precise record to her wife Denise, brisk and cool. A detail she cannot account for unsettles her more than a direct hit.",
+    style: "precise American woman, brisk and composed, watchful",
   },
   juno: {
     character:
-      "Juno is a young British rescue pilot, quick, warm and teasing, a little breathless, always half laughing. She is talking face to face with the pilot she has fallen for, and trying, not very hard, to hide it. Natural and intimate, never theatrical.",
-    style: "warm, teasing, young British woman, smiling, intimate",
+      "Juno flies rescue. A young British woman with a quick, warm voice. Her dry humour puts people at ease. She is talking to a pilot she is falling for. When a discovery worries her, or the pilot has had a hard day, she drops the smile and speaks very simply.",
+    style: "warm British woman, intimate, quick dry humour, sincere",
   },
   cass: {
     character:
@@ -105,7 +105,7 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   close: {
     scene:
       "Off duty, in the hangar, close enough to touch. Just the two of them.",
-    style: "close, sincere, a smile in it",
+    style: "close, sincere, unforced",
   },
   intro: {
     scene: "They greet an opponent before the fight, sure they will win.",
@@ -143,8 +143,8 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
     style: "rattled, hiding it",
   },
   playerLowHull: {
-    scene: "Their opponent is nearly finished, and they can taste it.",
-    style: "closing in, savouring it",
+    scene: "The other machine is close to falling. The pilot is still in it.",
+    style: "focused, alert",
   },
   playerOverdrive: {
     scene: "Their opponent just did something enormous they never saw coming.",
@@ -168,7 +168,7 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   },
   theyClearBoard: {
     scene: "They just wiped out their opponent's last machine in the field.",
-    style: "smug, enjoying the silence",
+    style: "restrained, taking in the silence",
   },
   playerTrap: {
     scene: "They just walked straight into their opponent's trap.",
@@ -185,11 +185,12 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   defeat: {
     scene:
       "Their machine has gone down. These are their last words over the radio, a real pause after each sentence.",
-    style: "beaten, slower, letting each sentence land",
+    style: "quiet concession, plain, a breath between sentences",
   },
   victory: {
-    scene: "They have just won.",
-    style: "victorious, unhurried",
+    scene:
+      "The rival Walker is down. They keep the ground and make sure the pilot gets home.",
+    style: "quiet, respectful, no gloating",
   },
   ally: {
     scene: "They are talking to a pilot on their own side, off the field.",

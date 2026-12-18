@@ -15,18 +15,18 @@ export function rankWords(outcome: CareerOutcome): RankWords {
   const name = rankName(after.rank);
   if (outcome.isPromoted) {
     return {
-      title: "Promoted!",
+      title: "Promoted",
       line:
         after.rank === TOP_RANK
-          ? "Warlord. The top of the ladder is yours."
-          : `You are a ${name} now.`,
+          ? "Warlord. Your name heads the ledger."
+          : `The ledger lists you as ${name}.`,
       tone: "promoted",
     };
   }
   if (outcome.isDemoted) {
     return {
       title: "Demoted",
-      line: `Back to ${name}. Win to climb again.`,
+      line: `Your new rank is ${name}.`,
       tone: "demoted",
     };
   }
@@ -39,7 +39,7 @@ export function rankWords(outcome: CareerOutcome): RankWords {
       };
     }
     return {
-      title: outcome.isBonus ? "Two stars!" : "Star earned",
+      title: outcome.isBonus ? "Two stars" : "Star earned",
       line: outcome.isBonus
         ? `${after.streak} wins in a row: a bonus star.`
         : after.stars === starsFor(after.rank)
@@ -57,7 +57,7 @@ export function rankWords(outcome: CareerOutcome): RankWords {
   }
   return {
     title: "Star lost",
-    line: "Win the next one to get it back.",
+    line: `Your rank remains ${name}.`,
     tone: "loss",
   };
 }

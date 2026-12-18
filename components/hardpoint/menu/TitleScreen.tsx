@@ -195,10 +195,10 @@ function TrainingRow({ faction, progress, onOpen }: TrainingRowProps) {
       <span className={`${HEADING} text-3xl md:text-4xl`}>Training</span>
       <span className="truncate text-sm text-[#e8eef6] md:text-lg">
         {!faction
-          ? "Four lessons, then Graduation"
+          ? "Four lessons, then Sworn In"
           : at < LESSON_COUNT
             ? `Lesson ${at + 1} of ${LESSON_COUNT}: ${drillName(at)}`
-            : "Last one: Graduation"}
+            : "Final fight · Sworn In"}
       </span>
       {faction && (
         <span aria-hidden="true" className="flex gap-1.5 pt-1">

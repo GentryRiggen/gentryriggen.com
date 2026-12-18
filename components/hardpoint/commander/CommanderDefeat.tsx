@@ -228,7 +228,7 @@ export default function CommanderDefeat({
           <span className="text-[#eef2f7]">
             <CountUp to={rounds} delayMs={300} />
           </span>
-          {rounds === 1 ? " round." : " rounds."}
+          {rounds === 1 ? " round." : " rounds."} Pilot clear.
         </p>
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
           <BestChain best={bestChain} record={record} />

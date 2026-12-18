@@ -73,27 +73,27 @@ export function nextUnseenUnlock(save: SaveData): UnlockId | null {
 export const UNLOCK_COPY: Record<UnlockId, { title: string; line: string }> = {
   rank: {
     title: "Unlocked: Ranks",
-    line: "Play now starts a ranked battle. Win to earn stars and climb from Recruit.",
+    line: "You enter the ledger as a Recruit. Play starts a ranked battle. Each win earns stars.",
   },
   scrap: {
     title: "Unlocked: Upgrades",
-    line: "Ranked battles pay Scrap. Spend it under Upgrades on special cards and new looks.",
+    line: "Every ranked battle you finish pays Scrap. Spend it on special cards and new looks in Upgrades.",
   },
   decks: {
     title: "Unlocked: Decks",
-    line: "Build your own decks: 20 cards, up to 2 of each, from one faction and Neutral. Practice is open too.",
+    line: "Build a deck of 20 cards from one faction and Neutral, up to 2 of each. Practice is open too.",
   },
   puzzles: {
     title: "Unlocked: Puzzles",
-    line: "One board, one turn, one way to bring their Walker down. Solve one to open the next on the map.",
+    line: "One turn to bring down a Walker. Each puzzle you solve opens the next on the map.",
   },
   factions: {
     title: "Unlocked: Factions",
-    line: "You can play as another faction now. Pick which one to bring on the rank screen.",
+    line: "Another faction has offered you a place. Choose who you fight for on the rank screen.",
   },
   seasons: {
     title: "Unlocked: Seasons",
-    line: "Each season lasts six weeks. When it ends, your ranks drop a little and the Hall of Service keeps your best.",
+    line: "A season lasts six weeks. Each ladder drops three ranks at the close. The Hall of Service keeps your best.",
   },
 };
 

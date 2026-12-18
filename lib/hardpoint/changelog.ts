@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.70.0",
+    date: "2026-12-18",
+    title: "The crooked seven",
+    highlights: [
+      "Juno brings a rubbing from a pilot she pulled out. Cass brings a piece of river clay. Both have the same nick in the seven as the plate on your Walker.",
+      "Follow the trail through sixteen visits with Juno or Cass. On a bad run, they know when to stay and when to give you space.",
+      "Major Rook and Colonel Harrow have new voices. Listen for what Rook leaves out of the minutes and where Harrow lost the trail.",
+      "All ten commanders have new lines in battle and on the way home. The final training fight is now Sworn In, and Boss Rattle rides Klaxon.",
+    ],
+  },
+  {
     version: "0.69.0",
     date: "2026-12-18",
     title: "The salt",

@@ -25,17 +25,17 @@ const FLASH = "gemini-3.8-flash-tts";
 const PRO = "gemini-2.5-pro-tts";
 
 export const CAST: Readonly<Record<SpeakerId, CastVoice>> = {
-  brix: { voice: "Fenrir", language: "en-US", engine: FLASH, take: 1 },
+  brix: { voice: "Fenrir", language: "en-US", engine: FLASH, take: 2 },
   okoro: { voice: "Algieba", language: "en-US", engine: PRO, take: 1 },
-  rook: { voice: "Orus", language: "en-GB", engine: PRO, take: 1 },
-  harrow: { voice: "Schedar", language: "en-GB", engine: PRO, take: 1 },
-  varga: { voice: "Alnilam", language: "en-GB", engine: FLASH, take: 1 },
+  rook: { voice: "Erinome", language: "en-GB", engine: PRO, take: 2 },
+  harrow: { voice: "Sulafat", language: "en-GB", engine: PRO, take: 2 },
+  varga: { voice: "Alnilam", language: "en-GB", engine: FLASH, take: 2 },
   kessra: { voice: "Gacrux", language: "en-US", engine: PRO, take: 1 },
   vane: { voice: "Charon", language: "en-GB", engine: FLASH, take: 1 },
-  rattle: { voice: "Puck", language: "en-US", engine: FLASH, take: 1 },
+  rattle: { voice: "Puck", language: "en-US", engine: FLASH, take: 2 },
   wren: { voice: "Achernar", language: "en-GB", engine: PRO, take: 1 },
-  pell: { voice: "Kore", language: "en-US", engine: FLASH, take: 1 },
-  juno: { voice: "Aoede", language: "en-GB", engine: PRO, take: 1 },
+  pell: { voice: "Kore", language: "en-US", engine: FLASH, take: 2 },
+  juno: { voice: "Aoede", language: "en-GB", engine: PRO, take: 2 },
   cass: { voice: "Umbriel", language: "en-GB", engine: PRO, take: 1 },
 };
 

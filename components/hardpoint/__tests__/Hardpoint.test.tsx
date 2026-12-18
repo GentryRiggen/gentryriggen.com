@@ -444,7 +444,7 @@ describe("Hardpoint ranked", () => {
       "data-kind",
       "promoted"
     );
-    expect(screen.getByTestId("hp-path-title")).toHaveTextContent("Promoted!");
+    expect(screen.getByTestId("hp-path-title")).toHaveTextContent("Promoted");
     expect(screen.getByTestId("hp-path")).toHaveAttribute("data-at", "rank-3");
     fireEvent.click(screen.getByTestId("hp-path-next"));
     fireEvent.click(screen.getByTestId("hp-entrance-back"));
@@ -732,7 +732,7 @@ describe("a ladder per faction (0.15.0)", () => {
     );
     expect(screen.getByTestId("hp-recruit-line")).toHaveAttribute(
       "aria-label",
-      "Clearly you've noticed we're better. Sensible."
+      "You have earned a place at my table."
     );
     fireEvent.click(screen.getByTestId("hp-recruit-join"));
     expect(screen.queryByTestId("hp-recruit")).toBeNull();
