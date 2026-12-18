@@ -651,7 +651,7 @@ for (const doom of Object.keys(DOOMS)) {
 for (const body of Object.keys(PILOT))
   cut(`hangar-pilot-${body}`, `pilot-${body}`, 900, 1200, { isKeyed: true });
 for (const body of Object.keys(PILOT))
-  cut(`pick-${body}`, `pick-${body}`, 960, 1440, { position: "north" });
+  cut(`pick-${body}-2`, `pick-${body}`, 960, 1440, { position: "north" });
 for (const id of Object.keys(SALT)) {
   cut(`salt-${id}-wide`, `salt-${id}-wide`, 1920, 1080, { quality: 70 });
   cut(`salt-${id}-tall`, `salt-${id}-tall`, 1080, 1920, { quality: 70 });

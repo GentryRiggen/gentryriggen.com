@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.74.1",
+    date: "2026-12-18",
+    title: "Painted pilots, for real",
+    highlights: [
+      "Fixed: Who climbs in? still showed the old pilots on phones that had seen them before. The painted ones show now.",
+    ],
+  },
+  {
     version: "0.74.0",
     date: "2026-12-18",
     title: "Entrances",
