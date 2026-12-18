@@ -59,7 +59,6 @@ import {
 import { type Trigger, victoryLine } from "@/lib/hardpoint/commander/chatter";
 import {
   type Commander,
-  type CommanderId,
   leaderOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
@@ -70,7 +69,8 @@ import {
 } from "@/lib/hardpoint/commander/rivals";
 import { attackNow } from "@/lib/hardpoint/battle/combo";
 import { commanderMove } from "@/lib/hardpoint/match";
-import { type PaintId, stageArt } from "../art/art";
+import { fallArt, type PaintId, stageArt } from "../art/art";
+import { DOOMS } from "../cinema/doom/scenes";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import { cueScore } from "../audio/scoreCues";
 import { type BattleSound, playSound } from "../audio/sound";
@@ -206,8 +206,6 @@ interface BattleProps {
   ownStage?: WalkerStageId;
   /** What you call it (0.58.2: it is called that in battle too). */
   ownName?: string;
-  /** The commander whose part it wears (0.53.0: it falls in it). */
-  ownTrophy?: CommanderId | null;
   /** Your faction's prestige marks (0.21.0), on your Walker. */
   marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
@@ -526,7 +524,6 @@ export default function Battle({
   paint,
   ownStage,
   ownName = "Your Walker",
-  ownTrophy = null,
   marks = 0,
   onAgain,
   isRematch = false,
@@ -1737,8 +1734,15 @@ export default function Battle({
     );
   useEffect(() => {
     if (!isClosing || !foeId) return;
-    import("../cinema/doom/openDoom").catch(() => undefined);
-  }, [isClosing, foeId]);
+    const whose = [
+      [yours, ownStage],
+      [foeId, foeStage],
+    ] as const;
+    for (const [who, stage] of whose)
+      for (const pose of DOOMS)
+        new window.Image().src = fallArt(who, pose, stage);
+    import("../cinema/doom/film").catch(() => undefined);
+  }, [isClosing, foeId, foeStage, yours, ownStage]);
 
   /** Sets a side's neon for everything inside (yours is also the page's). */
   const neonOf = (side: Side): string => {
@@ -2656,7 +2660,6 @@ export default function Battle({
           who={fallen}
           ground={lookOf("enemy") ?? "farm"}
           stage={battle.winner === "enemy" ? ownStage : foeStage}
-          trophy={battle.winner === "enemy" ? ownTrophy : pilot?.trophy}
           neon={neonOf(battle.winner === "player" ? "enemy" : "player")}
           onDone={handleFallDone}
         />

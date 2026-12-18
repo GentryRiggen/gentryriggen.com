@@ -356,6 +356,13 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
   // the fall or the face; their words take two (0.65.3): one shows them
   // whole, the next moves on.
   await expect(page.getByTestId("hp-fall")).toBeVisible({ timeout: 15_000 });
+  // Painted (0.72.0): it plays once its pictures are in; a tap past the
+  // guard ends it.
+  await expect(page.getByTestId("hp-fall")).toHaveAttribute(
+    "data-live",
+    "true"
+  );
+  await page.waitForTimeout(400);
   await page.getByTestId("hp-fall").click({ position: { x: 40, y: 300 } });
   const defeat = page.getByTestId("hp-defeat");
   await expect(defeat).toBeVisible();

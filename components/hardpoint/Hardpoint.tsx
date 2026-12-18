@@ -1860,7 +1860,6 @@ export default function Hardpoint() {
                 : null
             }
             ownStage={walkerStage(save)}
-            ownTrophy={save.trophy}
             marks={isDrill ? 0 : save.seasons.marks[faction]}
             doneLabel={
               isSalvageNext

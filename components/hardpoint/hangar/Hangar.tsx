@@ -33,7 +33,7 @@ import PrestigeMark from "../seasons/PrestigeMark";
 import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
 import HangarStage from "./HangarStage";
 import RenameDialog from "./RenameDialog";
-import type { HangarInsets, HangarSubject } from "./viewer";
+import type { HangarInsets, HangarSubject } from "./HangarStage";
 
 interface HangarProps {
   save: SaveData;
