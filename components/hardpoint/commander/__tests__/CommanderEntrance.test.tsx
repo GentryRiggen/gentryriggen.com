@@ -56,39 +56,24 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     jest.useRealTimers();
   });
 
-  it("a tap on the arrivals rushes the 3D to its end, once", async () => {
+  it("the painted Walkers come in on the rope: the 3D never opens (0.71.0)", async () => {
     show();
-    // The pictures are in (or given up on), and the 3D opens.
     wait(1000);
     await settle();
-    expect(openWake).toHaveBeenCalledTimes(1);
+    expect(openWake).not.toHaveBeenCalled();
     expect(scene()).toHaveAttribute("data-beat-at", "arrive");
+    expect(scene().querySelectorAll('[data-entry="rope"]')).toHaveLength(2);
     wait(GUARD_MS);
     fireEvent.click(scene());
     expect(scene()).toHaveAttribute("data-beat-at", "line");
-    expect(wake.rush).toHaveBeenCalledTimes(1);
-    // Their line: the first tap shows it whole, the next moves on. Nothing
-    // more for the 3D to do.
+    // Their line: the first tap shows it whole, the next moves on.
     const said = screen.getByTestId("hp-entrance-line");
     expect(said.querySelector("span")).not.toBeNull();
     fireEvent.click(scene());
-    expect(scene()).toHaveAttribute("data-beat-at", "line");
     expect(said.querySelector("span")).toBeNull();
     fireEvent.click(scene());
     expect(scene()).toHaveAttribute("data-beat-at", "fight");
-    expect(wake.rush).toHaveBeenCalledTimes(1);
-  });
-
-  it("a rush asked for before the 3D is up happens as it opens", async () => {
-    show();
-    wait(1000);
-    // Skip before the 3D's code is down.
-    fireEvent.click(screen.getByTestId("hp-entrance-skip"));
-    expect(scene()).toHaveAttribute("data-beat-at", "fight");
     expect(wake.rush).not.toHaveBeenCalled();
-    await settle();
-    expect(openWake).toHaveBeenCalledTimes(1);
-    expect(wake.rush).toHaveBeenCalledTimes(1);
   });
 
   it("the arrivals play on by themselves when nobody taps", async () => {

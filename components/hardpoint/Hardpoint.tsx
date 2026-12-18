@@ -174,7 +174,6 @@ import {
   wantFoe,
 } from "./duel/duelStore";
 import { pilotOf } from "./duel/pilot";
-import { useTheirArt } from "./duel/useTheirArt";
 import { tallyLine } from "./duel/words";
 import AccountSheet from "./account/AccountSheet";
 import {
@@ -231,7 +230,6 @@ import {
 } from "@/lib/hardpoint/costar/visits";
 import Rebuilt from "./walker/Rebuilt";
 import TrophyCard from "./walker/TrophyCard";
-import { useOwnArt } from "./hangar/useOwnArt";
 import { playSound } from "./audio/sound";
 import { hasTrophy, trophyWon } from "@/lib/hardpoint/walker/trophies";
 import {
@@ -509,32 +507,15 @@ export default function Hardpoint() {
     screen !== "battle" &&
     screen !== "puzzle" &&
     (screen !== "path" || isPathSettled);
-  // The pictures of your Walker, wearing what it wears (0.43.0). They are
-  // drawn off the battle and off the Hangar, which has its own 3D open.
   // You, as her or him, in every picture and scene drawn from here on.
   setPilotBody(save.pilot);
-  useOwnArt(
-    isLoaded && save.trophy && save.career.first
-      ? {
-          faction: activeFaction(save),
-          stage: walkerStage(save),
-          trophy: save.trophy,
-          isHer: save.pilot === "her",
-        }
-      : null,
-    !isLocked &&
-      screen !== "battle" &&
-      screen !== "puzzle" &&
-      screen !== "hangar"
-  );
+  // Your trophy is no longer drawn into the pictures (0.71.0): they are
+  // painted now, and a 3D Walker can't stand in a painting. The Hangar's 3D
+  // still wears it.
   /** Duels (0.48.0): the next opponent, and who this battle is against. */
   const duel = useDuels();
   const { duels } = duel;
   const duelFoe = duelFoeOf(match, duels);
-  useTheirArt(
-    duelFoe ?? (screen === "duels" ? duel.foe : null),
-    isLoaded && !isLocked && (screen === "duels" || screen === "title")
-  );
   useEffect(() => {
     if (isLoaded && !isLocked) loadDuels();
   }, [isLoaded, isLocked]);
