@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { COSTARS } from "@/lib/hardpoint/costar/costars";
 import { setSpeaker } from "../../audio/commanderVoice";
-import { START_GUARD_MS } from "../../cinema/useBeats";
+import { GUARD_MS } from "../../cinema/useBeats";
 import CostarVisit from "../CostarVisit";
 
 const juno = COSTARS.juno;
@@ -33,12 +33,16 @@ describe("a visit, told in beats (0.64.0)", () => {
   it("a tap shows their line whole; the choice waits; a tap ends the answer", () => {
     const onDone = jest.fn();
     render(<CostarVisit costar={juno} visit={visit} onDone={onDone} />);
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     expect(scene()).toHaveAttribute("data-beat-at", "say");
     expect(isWhole()).toBe(false);
+    // The first tap shows it whole; the voice carries on; the next moves on.
     fireEvent.click(line());
     expect(isWhole()).toBe(true);
     expect(line()).toHaveTextContent(visit.say);
+    expect(scene()).toHaveAttribute("data-beat-at", "say");
+    expect(hush).not.toHaveBeenCalled();
+    fireEvent.click(line());
     expect(scene()).toHaveAttribute("data-beat-at", "reply");
     // Taps don't choose for you.
     fireEvent.click(line());
@@ -53,10 +57,9 @@ describe("a visit, told in beats (0.64.0)", () => {
     expect(isWhole()).toBe(false);
     fireEvent.click(line());
     expect(isWhole()).toBe(true);
+    expect(scene()).toHaveAttribute("data-beat-at", "answer");
+    fireEvent.click(line());
     expect(scene()).toHaveAttribute("data-beat-at", "bye");
-    const bar = screen.getByTestId("hp-beat-bar");
-    expect(bar).toHaveAttribute("data-beat-index", "3");
-    expect(bar).toHaveAttribute("data-beat-count", "4");
     // The last beat: only its button ends the visit.
     fireEvent.click(line());
     expect(onDone).not.toHaveBeenCalled();
@@ -80,7 +83,7 @@ describe("a visit, told in beats (0.64.0)", () => {
     try {
       render(<CostarVisit costar={juno} visit={visit} onDone={jest.fn()} />);
       expect(isWhole()).toBe(true);
-      wait(START_GUARD_MS);
+      wait(GUARD_MS);
       expect(scene()).toHaveAttribute("data-beat-at", "say");
       wait(visit.say.length * 60);
       expect(scene()).toHaveAttribute("data-beat-at", "reply");
@@ -89,13 +92,59 @@ describe("a visit, told in beats (0.64.0)", () => {
     }
   });
 
+  it("with less motion the line is out already: one tap moves on", () => {
+    const media = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      ...media(query),
+      matches: query.includes("reduce"),
+    })) as typeof window.matchMedia;
+    try {
+      render(<CostarVisit costar={juno} visit={visit} onDone={jest.fn()} />);
+      wait(GUARD_MS);
+      fireEvent.click(line());
+      expect(scene()).toHaveAttribute("data-beat-at", "reply");
+    } finally {
+      window.matchMedia = media;
+    }
+  });
+
+  it("keys: Enter goes through her lines, says goodbye once it is up; Escape closes", () => {
+    const onDone = jest.fn();
+    const { unmount } = render(
+      <CostarVisit costar={juno} visit={visit} onDone={onDone} />
+    );
+    const press = (key: string) => fireEvent.keyDown(window, { key });
+    wait(GUARD_MS);
+    press("Enter");
+    press("Enter");
+    expect(scene()).toHaveAttribute("data-beat-at", "reply");
+    fireEvent.click(screen.getByTestId("hp-costar-reply-0"));
+    press(" ");
+    press("ArrowRight");
+    expect(scene()).toHaveAttribute("data-beat-at", "bye");
+    // Pressed through fast: not the goodbye it lands on.
+    press("Enter");
+    expect(onDone).not.toHaveBeenCalled();
+    wait(GUARD_MS);
+    press("Enter");
+    expect(onDone).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<CostarVisit costar={juno} visit={visit} onDone={onDone} />);
+    wait(GUARD_MS);
+    press("Escape");
+    expect(onDone).toHaveBeenCalledTimes(2);
+  });
+
   it("buttons belong to their beat: not pressable before it", () => {
     render(<CostarVisit costar={juno} visit={visit} onDone={jest.fn()} />);
     expect(screen.getByTestId("hp-costar-reply-0").className).toContain(
       "pointer-events-none"
     );
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
+    // Whole, then on to the choice.
     fireEvent.click(line());
+    fireEvent.click(line());
+    expect(scene()).toHaveAttribute("data-beat-at", "reply");
     // Up, and a moment later pressable: a quick second tap isn't a choice.
     expect(screen.getByTestId("hp-costar-reply-0").className).toContain(
       "pointer-events-none"

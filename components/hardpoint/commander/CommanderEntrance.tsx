@@ -15,10 +15,8 @@ import { rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { loadLines } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
-import { isOnControl } from "../cinema/beats";
-import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
-import { useTapGuard } from "../cinema/useTapGuard";
+import { useBeatLine, useLineCues } from "../cinema/useLineCues";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import { dealEntries, rememberEntries } from "../matchup/arrivals";
 import { useBoarding } from "../matchup/useBoarding";
@@ -29,7 +27,6 @@ import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import type { Pilot } from "../duel/pilot";
 import SpokenText from "./SpokenText";
 import { useSpokenLine } from "./useSpokenLine";
-import { TYPE_MS } from "./useTypewriter";
 
 interface CommanderEntranceProps {
   commander: Commander;
@@ -119,8 +116,9 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
  * aboard and wakes it up (0.51.0), or it drops in, walks on, is delivered. Their side is
  * the top half (the right on its side), yours the bottom (the left). Fight
  * works from the first frame, and is what starts the battle. Three beats
- * (0.64.0): the arrivals, their line, then Fight on its own; a tap anywhere
- * else ends the beat playing, and Skip goes to the last.
+ * (0.64.0): the arrivals, their line, then Fight on its own. A tap anywhere
+ * else ends the arrivals; on their line the first tap shows it whole and
+ * the next moves on (0.65.3). Skip goes to the last.
  */
 export default function CommanderEntrance({
   commander,
@@ -144,16 +142,21 @@ export default function CommanderEntrance({
   const beats = useBeats(
     [
       { id: "arrive", ms: ARRIVE_MS },
-      { id: "line", about: line.length * TYPE_MS },
-      { id: "fight" },
+      { id: "line", isLine: true },
+      // Fight works from the first frame; its keys wait for the guard.
+      { id: "fight", hasButtons: true },
     ],
-    { isOn: isReady, canSkip: !onBack, root: scene }
+    // On the last beat, Enter (or Escape, where there is Skip) fights.
+    {
+      isOn: isReady,
+      canSkip: !onBack,
+      onGo: onDone,
+      onClose: onBack,
+      root: scene,
+    }
   );
-  const { done, isLast } = beats;
-  /** Enter fights only a moment after the last beat comes. */
-  const canKey = useTapGuard(isLast);
+  const { isLast } = beats;
   const isArriveCut = beats.isCut("arrive");
-  const isLineCut = beats.isCut("line");
   /** The arrivals' pictures and names, at their end once cut. */
   const arrive = isArriveCut ? "hp-beat-cut" : "";
   const [entries] = useState(() =>
@@ -181,20 +184,14 @@ export default function CommanderEntrance({
   const id = pilot ? null : commander.id;
   useEffect(() => (id ? loadLines(id, [line]) : undefined), [id, line]);
   const spoken = useSpokenLine(id, line, { isRunning: isReady });
-  const { finish } = spoken;
+  // Said while they arrive: its beat shows it whole on a tap, and ends
+  // once it is said.
+  useLineCues(spoken, line.length, useBeatLine(beats, "line"));
 
   useEffect(() => {
     if (isArriveCut) rush();
   }, [isArriveCut, rush]);
 
-  useEffect(() => {
-    if (isLineCut) finish();
-  }, [finish, isLineCut]);
-
-  // Said while they arrive: the line's beat ends once it is.
-  useEffect(() => {
-    if (spoken.isDone && beats.id === "line") done("line");
-  }, [beats.id, done, spoken.isDone]);
   const theirs = isBoss
     ? { text: "text-[#ff3b1f]", bar: "bg-[#ff3b1f]" }
     : {
@@ -205,17 +202,6 @@ export default function CommanderEntrance({
   useEffect(() => {
     playSound(isBoss ? "warlord" : "sting");
   }, [isBoss]);
-
-  // On the last beat, Enter (or Escape) fights; before it, they move it on.
-  useEffect(() => {
-    if (!canKey) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (isOnControl(event.target)) return;
-      if (event.key === "Escape" || event.key === "Enter") onDone();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [canKey, onDone]);
 
   return (
     <div
@@ -302,7 +288,6 @@ export default function CommanderEntrance({
           />
         )
       )}
-      <BeatBar beats={beats.bar} />
 
       <div className="relative flex h-full flex-col justify-between p-4 hp-big:p-8 landscape:flex-row-reverse landscape:items-end">
         <div

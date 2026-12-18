@@ -45,6 +45,15 @@ export interface ScoreSetting {
   edge?: Edge;
 }
 
+/** Whether two settings ask for the same music. */
+export const sameSetting = (a: ScoreSetting, b: ScoreSetting): boolean =>
+  a.mood === b.mood &&
+  a.faction === b.faction &&
+  a.own === b.own &&
+  !!a.isArrival === !!b.isArrival &&
+  (a.outcome ?? null) === (b.outcome ?? null) &&
+  (a.edge ?? null) === (b.edge ?? null);
+
 export type ScoreCue =
   /** The last blow landed: silence, so the boom is alone. */
   | { kind: "finish" }

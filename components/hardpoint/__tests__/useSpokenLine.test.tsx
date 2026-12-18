@@ -14,9 +14,14 @@ interface SaysProps {
 function Says({ line = LINE, isOnce = false, isRunning = true }: SaysProps) {
   const spoken = useSpokenLine("brix", line, { isOnce, isRunning });
   return (
-    <p data-testid="line" data-done={spoken.isDone} onClick={spoken.finish}>
-      <SpokenText text={line} shown={spoken.shown} />
-    </p>
+    <>
+      <p data-testid="line" data-done={spoken.isDone} onClick={spoken.finish}>
+        <SpokenText text={line} shown={spoken.shown} />
+      </p>
+      <button type="button" data-testid="reveal" onClick={spoken.reveal}>
+        Whole
+      </button>
+    </>
   );
 }
 
@@ -96,6 +101,22 @@ describe("a line and its voice", () => {
     expect(hush).toHaveBeenCalledTimes(1);
     expect(out()).toBe(LINE);
     expect(screen.getByTestId("line")).toHaveAttribute("data-done", "true");
+  });
+
+  it("reveal shows it whole and the voice carries on (0.65.3)", () => {
+    render(<Says />);
+    at = 0.5;
+    wait(40);
+    expect(out()).not.toBe(LINE);
+    fireEvent.click(screen.getByTestId("reveal"));
+    expect(out()).toBe(LINE);
+    expect(hush).not.toHaveBeenCalled();
+    // Still being said: over only once the voice is.
+    expect(screen.getByTestId("line")).toHaveAttribute("data-done", "false");
+    at = 2.1;
+    wait(40);
+    expect(screen.getByTestId("line")).toHaveAttribute("data-done", "true");
+    expect(out()).toBe(LINE);
   });
 
   it("finishing a line already said leaves whoever talks next alone", () => {

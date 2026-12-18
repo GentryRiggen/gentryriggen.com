@@ -23,8 +23,9 @@ const said = new Set<string>();
  * A line said by `id` (null: nobody), its words keeping time with the voice
  * (0.58.0); typed out at a steady pace when there is no voice to follow.
  * `shown` is how many letters are out. Reduced motion shows it whole, and
- * still says it. `finish` jumps to the end (a tap, 0.64.0: the voice stops
- * there too). Remount (a `key`) to say something new.
+ * still says it. `reveal` shows every word at once and the voice carries
+ * on (a first tap, 0.65.3); `finish` jumps to the end and the voice stops
+ * there too (moving on). Remount (a `key`) to say something new.
  */
 export function useSpokenLine(
   id: SpeakerId | null,
@@ -93,6 +94,10 @@ export function useSpokenLine(
     };
   }, [id, isOnce, isRunning, msPerChar, text]);
 
+  const reveal = useCallback(() => {
+    setCount(text.length);
+  }, [text]);
+
   const finish = useCallback(() => {
     isFinished.current = true;
     stop.current?.();
@@ -106,6 +111,7 @@ export function useSpokenLine(
     // Shown whole with less motion, but over only once it is said (0.64.0:
     // the next beat never comes while the voice is still talking).
     isDone: isOver,
+    reveal,
     finish,
   };
 }

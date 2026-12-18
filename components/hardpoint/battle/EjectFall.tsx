@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, ejectArt, stageArt } from "../art/art";
 import { playSound } from "../audio/sound";
-import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
 import TopExit from "../menu/TopExit";
 import { createFall, FALL } from "./fallScene";
@@ -18,8 +17,6 @@ interface EjectFallProps {
   neon: string;
   /** Played out, skipped, or it couldn't be drawn. */
   onDone: () => void;
-  /** The beats of the scene after it, for the bar (0.64.0). */
-  beatsAfter?: number;
 }
 
 /** Give slow pictures this long, then go without the scene. */
@@ -54,14 +51,13 @@ export default function EjectFall({
   stage,
   neon,
   onDone,
-  beatsAfter = 0,
 }: EjectFallProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
   }, [onDone]);
-  const beats = useBeats([{ id: "fall", about: FALL.end * 1000 }], {
+  const beats = useBeats([{ id: "fall" }], {
     onEnd: onDone,
     canSkip: true,
   });
@@ -142,7 +138,6 @@ export default function EjectFall({
         aria-hidden="true"
         className="absolute inset-0 h-full w-full"
       />
-      <BeatBar beats={beats.bar} after={beatsAfter} />
       <TopExit label="Skip" testId="hp-fall-skip" isRight onClick={onDone} />
     </div>
   );

@@ -9,6 +9,7 @@ import {
 import { SAVE_KEY } from "@/lib/hardpoint/save";
 import { veteranSave } from "@/lib/hardpoint/testing/saves";
 import Battle from "../battle/Battle";
+import { GUARD_MS } from "../cinema/useBeats";
 import Hardpoint from "../Hardpoint";
 import { resetHardpointSaveStore } from "../useHardpointSave";
 
@@ -208,22 +209,28 @@ describe("commanders in battle", () => {
       COMMANDER_VOICES.brix.defeat.join("\n")
     );
     expect(screen.queryByTestId("hp-defeat-stamp")).toBeNull();
-    // Beats, like a story (0.64.0): the fall was the first of four.
-    const bar = () => screen.getByTestId("hp-beat-bar");
-    expect(bar()).toHaveAttribute("data-beat-count", "4");
-    expect(bar()).toHaveAttribute("data-beat-index", "1");
     expect(scene).toHaveAttribute("data-beat-at", "break");
     // A tap the moment it comes up was meant for the fall.
     fireEvent.click(scene);
     expect(scene).toHaveAttribute("data-beat-at", "break");
     act(() => {
-      jest.advanceTimersByTime(300);
+      jest.advanceTimersByTime(GUARD_MS);
     });
-    // Each tap ends the beat playing: the face, then the last words.
+    // A tap ends the face; their words, like a game's text box, take two:
+    // the first shows them whole, the next moves on.
     fireEvent.click(scene);
     expect(scene).toHaveAttribute("data-beat-at", "words");
-    expect(bar()).toHaveAttribute("data-beat-index", "2");
     expect(screen.queryByTestId("hp-face-film")).toBeNull();
+    const speech = screen.getByTestId("hp-defeat-speech");
+    expect(speech.querySelector("span")).not.toBeNull();
+    fireEvent.click(scene);
+    expect(scene).toHaveAttribute("data-beat-at", "words");
+    expect(speech.querySelector("span")).toBeNull();
+    // Said whole, it waits for the next tap, however long that takes.
+    act(() => {
+      jest.advanceTimersByTime(10_000);
+    });
+    expect(scene).toHaveAttribute("data-beat-at", "words");
     fireEvent.click(scene);
     expect(scene).toHaveAttribute("data-beat-at", "stamp");
     expect(screen.getByTestId("hp-defeat-speech").textContent).toContain(

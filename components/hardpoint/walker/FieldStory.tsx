@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { FIELD_STORY } from "@/lib/hardpoint/walker/stages";
 import { fieldArt } from "../art/art";
 import Picture from "../art/Picture";
 import { playSound } from "../audio/sound";
-import BeatBar from "../cinema/BeatBar";
 import { paced } from "@/lib/hardpoint/voice/pace";
 import { useBeats } from "../cinema/useBeats";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
@@ -33,6 +33,7 @@ export default function FieldStory({ onDone }: FieldStoryProps) {
       ...FIELD_STORY.map((_, i) => ({
         id: `line${i}`,
         ms: paced(LINE_MS[i] ?? LINE_MS[0]),
+        isLine: true,
       })),
       { id: "climb", isHeld: true },
       { id: "lit", ms: LIT_MS },
@@ -40,6 +41,13 @@ export default function FieldStory({ onDone }: FieldStoryProps) {
     { onEnd: onDone, root: scene }
   );
   const isLit = beats.has("lit");
+  const { shown } = beats;
+  const isReduced = usePrefersReducedMotion();
+
+  // Nothing fades in with less motion: each line is out as it comes.
+  useEffect(() => {
+    if (isReduced) FIELD_STORY.forEach((_, i) => shown(`line${i}`));
+  }, [isReduced, shown]);
 
   useEffect(() => {
     if (isLit) playSound("stamp");
@@ -83,7 +91,6 @@ export default function FieldStory({ onDone }: FieldStoryProps) {
           </div>
         ))}
       </div>
-      <BeatBar beats={beats.bar} />
       <div className="relative flex h-full flex-col justify-between p-6 hp-big:p-12">
         <div
           className={`max-w-xl space-y-4 pt-6 transition-opacity duration-500 hp-big:space-y-6 landscape:max-w-[80%] landscape:space-y-3 landscape:pt-2 ${
@@ -94,6 +101,7 @@ export default function FieldStory({ onDone }: FieldStoryProps) {
             <p
               key={line}
               data-beat={`line${i}`}
+              onAnimationEnd={() => shown(`line${i}`)}
               className={`text-xl leading-snug font-medium text-balance hp-big:text-3xl ${
                 beats.has(`line${i}`) ? "hp-field-line" : "invisible"
               }`}

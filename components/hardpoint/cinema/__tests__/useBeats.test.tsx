@@ -1,34 +1,45 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import type { Beat } from "../beats";
-import BeatBar from "../BeatBar";
-import { START_GUARD_MS, useBeats } from "../useBeats";
+import { GUARD_MS, useBeats } from "../useBeats";
 
 interface SceneProps {
   beats: readonly Beat[];
   isOn?: boolean;
   onEnd?: () => void;
   canSkip?: boolean;
+  onGo?: () => void;
+  onClose?: () => void;
 }
 
-function Scene({ beats, isOn, onEnd, canSkip }: SceneProps) {
+function Scene({ beats, isOn, onEnd, canSkip, onGo, onClose }: SceneProps) {
   const root = useRef<HTMLDivElement>(null);
-  const story = useBeats(beats, { isOn, onEnd, canSkip, root });
+  const story = useBeats(beats, { isOn, onEnd, canSkip, onGo, onClose, root });
+  const ids = beats.map((b) => b.id);
   return (
     <div
       ref={root}
       data-testid="scene"
       data-at={story.id}
-      data-cut={beats
-        .map((b) => b.id)
-        .filter(story.isCut)
-        .join(" ")}
+      data-cut={ids.filter(story.isCut).join(" ")}
+      data-whole={ids.filter(story.isWhole).join(" ")}
+      data-live={ids.filter(story.isLive).join(" ")}
       onClick={story.onClick}
     >
-      <BeatBar beats={story.bar} before={1} />
       <p data-beat="a" data-testid="part-a">
         A
       </p>
+      <p data-beat="b c" data-testid="part-b">
+        B
+      </p>
+      <p data-testid="unmarked">Nobody&apos;s</p>
+      <button
+        type="button"
+        data-testid="shown-a"
+        onClick={() => story.shown("a")}
+      >
+        a is out
+      </button>
       <button type="button" data-testid="button">
         A button
       </button>
@@ -55,7 +66,7 @@ function Scene({ beats, isOn, onEnd, canSkip }: SceneProps) {
 
 const THREE: readonly Beat[] = [
   { id: "a", ms: 1000 },
-  { id: "b", about: 2000 },
+  { id: "b" },
   { id: "c" },
 ];
 
@@ -78,7 +89,7 @@ describe("a scene in beats", () => {
     expect(at()).toBe("a");
     wait(1);
     expect(at()).toBe("b");
-    // A guess is only for the bar: it waits.
+    // No clock: it waits to be said.
     wait(5000);
     expect(at()).toBe("b");
     said("a");
@@ -90,7 +101,7 @@ describe("a scene in beats", () => {
 
   it("a tap ends the beat playing, and the last one stays", () => {
     render(<Scene beats={THREE} />);
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     tap();
     expect(at()).toBe("b");
     tap();
@@ -102,7 +113,7 @@ describe("a scene in beats", () => {
 
   it("a tap on a button is the button's, never a beat's", () => {
     render(<Scene beats={THREE} />);
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     fireEvent.click(screen.getByTestId("button"));
     expect(at()).toBe("a");
   });
@@ -111,7 +122,7 @@ describe("a scene in beats", () => {
     render(<Scene beats={THREE} />);
     tap();
     expect(at()).toBe("a");
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     tap();
     expect(at()).toBe("b");
   });
@@ -137,7 +148,7 @@ describe("a scene in beats", () => {
     render(
       <Scene beats={[{ id: "a" }, { id: "pick", isHeld: true }, { id: "c" }]} />
     );
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     tap();
     expect(at()).toBe("pick");
     tap();
@@ -150,7 +161,7 @@ describe("a scene in beats", () => {
   it("a scene that ends itself ends on the last beat, once", () => {
     const onEnd = jest.fn();
     render(<Scene beats={[{ id: "a" }, { id: "c", ms: 500 }]} onEnd={onEnd} />);
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     tap();
     expect(onEnd).not.toHaveBeenCalled();
     tap();
@@ -161,7 +172,7 @@ describe("a scene in beats", () => {
 
   it("Space, Enter and the right arrow do what a tap does", () => {
     render(<Scene beats={[...THREE, { id: "d" }]} />);
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     key(" ");
     expect(at()).toBe("b");
     key("Enter");
@@ -172,19 +183,19 @@ describe("a scene in beats", () => {
 
   it("a key on a focused button presses the button, not a beat", () => {
     render(<Scene beats={THREE} />);
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     key("Enter", screen.getByTestId("button"));
     expect(at()).toBe("a");
   });
 
   it("Escape skips only where there is Skip", () => {
     const { unmount } = render(<Scene beats={THREE} />);
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     key("Escape");
     expect(at()).toBe("a");
     unmount();
     render(<Scene beats={THREE} canSkip />);
-    wait(START_GUARD_MS);
+    wait(GUARD_MS);
     key("Escape");
     expect(at()).toBe("c");
   });
@@ -210,7 +221,7 @@ describe("a scene in beats", () => {
     };
     try {
       render(<Scene beats={THREE} />);
-      wait(START_GUARD_MS);
+      wait(GUARD_MS);
       tap();
       expect(finish.mock.calls).toEqual([["part-a"]]);
     } finally {
@@ -219,79 +230,258 @@ describe("a scene in beats", () => {
   });
 });
 
-describe("the bar across the top", () => {
+/** Every motion on the page, finished or not, by the part it is on. */
+function watchMotion() {
+  const finish = jest.fn();
+  const proto = HTMLElement.prototype as unknown as {
+    getAnimations?: () => unknown[];
+  };
+  const was = proto.getAnimations;
+  proto.getAnimations = function (this: HTMLElement) {
+    return [
+      {
+        effect: { getTiming: () => ({ iterations: 1 }) },
+        finish: () => finish(this.dataset.testid),
+      },
+    ];
+  };
+  return { finish, restore: () => (proto.getAnimations = was) };
+}
+
+describe("a line, like a game's text box (0.65.3)", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  const ticks = () =>
-    [...screen.getByTestId("hp-beat-bar").children].map(
-      (tick) => tick.firstElementChild?.className ?? "empty"
+  const LINES: readonly Beat[] = [
+    { id: "a", isLine: true },
+    { id: "b", isLine: true, ms: 1000 },
+    { id: "c" },
+  ];
+  const data = (key: string) => screen.getByTestId("scene").dataset[key];
+
+  it("the first tap shows it whole, the second moves on: never both", () => {
+    render(<Scene beats={LINES} />);
+    wait(GUARD_MS);
+    tap();
+    expect(at()).toBe("a");
+    expect(data("whole")).toBe("a");
+    expect(data("cut")).toBe("");
+    tap();
+    expect(at()).toBe("b");
+    expect(data("cut")).toBe("a");
+  });
+
+  it("the keys do the same", () => {
+    render(<Scene beats={LINES} />);
+    wait(GUARD_MS);
+    key(" ");
+    expect(at()).toBe("a");
+    key("Enter");
+    expect(at()).toBe("b");
+    key("ArrowRight");
+    expect(at()).toBe("b");
+    expect(data("whole")).toBe("a b");
+    key("ArrowRight");
+    expect(at()).toBe("c");
+  });
+
+  it("a line already out moves on with one tap", () => {
+    render(<Scene beats={LINES} />);
+    wait(GUARD_MS);
+    fireEvent.click(screen.getByTestId("shown-a"));
+    tap();
+    expect(at()).toBe("b");
+    expect(data("whole")).toBe("");
+  });
+
+  it("shown whole, it waits for the next tap: its end and its clock don't move it", () => {
+    render(<Scene beats={LINES} />);
+    wait(GUARD_MS);
+    tap();
+    // Its voice ends.
+    fireEvent.click(screen.getByTestId("said-a"));
+    expect(at()).toBe("a");
+    tap();
+    expect(at()).toBe("b");
+    tap();
+    wait(5000);
+    expect(at()).toBe("b");
+    tap();
+    expect(at()).toBe("c");
+  });
+
+  it("said through untouched, it moves on by itself as before", () => {
+    render(<Scene beats={LINES} />);
+    fireEvent.click(screen.getByTestId("said-a"));
+    expect(at()).toBe("b");
+    wait(1000);
+    expect(at()).toBe("c");
+  });
+
+  it("a held choice is never shown whole by a tap", () => {
+    render(
+      <Scene beats={[{ id: "a", isLine: true, isHeld: true }, { id: "c" }]} />
     );
-
-  it("has a tick a beat, the scenes around it counted in", () => {
-    render(<Scene beats={THREE} />);
-    const bar = screen.getByTestId("hp-beat-bar");
-    expect(bar).toHaveAttribute("data-beat-count", "4");
-    expect(bar).toHaveAttribute("data-beat-index", "1");
-    expect(bar).toHaveAttribute("aria-hidden", "true");
-    expect(bar.className).toContain("pointer-events-none");
-    expect(bar.className).toContain("safe-area-inset-top");
-    const [before, now, next] = ticks();
-    expect(before).toContain("bg-white");
-    expect(now).toContain("[transform:scaleX(0)]");
-    expect(now).not.toContain("scale-x-0");
-    expect(next).toBe("empty");
+    wait(GUARD_MS);
+    tap();
+    expect(data("whole")).toBe("");
   });
 
-  it("fills the beat playing as it goes", () => {
-    const animate = jest.fn(() => ({ cancel: jest.fn() }));
-    const proto = HTMLElement.prototype as unknown as { animate?: unknown };
-    const was = proto.animate;
-    proto.animate = animate;
+  it("shown whole plays its own motion to the end, and nobody else's", () => {
+    const motion = watchMotion();
+    try {
+      render(<Scene beats={LINES} />);
+      wait(GUARD_MS);
+      tap();
+      expect(motion.finish.mock.calls).toEqual([["part-a"]]);
+    } finally {
+      motion.restore();
+    }
+  });
+});
+
+describe("a cut beat's motion (0.65.3)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("finishes only the cut beat's parts: the next one comes in as it should", () => {
+    const motion = watchMotion();
     try {
       render(<Scene beats={THREE} />);
-      expect(animate).toHaveBeenCalledWith(
-        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
-        expect.objectContaining({ duration: 1000, easing: "linear" })
-      );
-      wait(1000);
-      // A guess never quite gets there before the beat ends.
-      expect(animate).toHaveBeenLastCalledWith(
-        [{ transform: "scaleX(0)" }, { transform: "scaleX(0.92)" }],
-        expect.objectContaining({ duration: 2000 })
-      );
+      wait(GUARD_MS);
+      tap();
+      // b's part, there already and coming in, and the unmarked one, are
+      // left to play.
+      expect(motion.finish.mock.calls).toEqual([["part-a"]]);
     } finally {
-      proto.animate = was;
+      motion.restore();
     }
   });
 
-  it("with less motion asked for, the beat playing is half lit and still", () => {
-    const animate = jest.fn(() => ({ cancel: jest.fn() }));
-    const proto = HTMLElement.prototype as unknown as { animate?: unknown };
-    const was = proto.animate;
-    const media = window.matchMedia;
-    proto.animate = animate;
-    window.matchMedia = ((query: string) => ({
-      ...media(query),
-      matches: query.includes("reduce"),
-    })) as typeof window.matchMedia;
+  it("Skip finishes every beat it passes, and only those", () => {
+    const motion = watchMotion();
     try {
-      render(<Scene beats={THREE} />);
-      expect(animate).not.toHaveBeenCalled();
-      expect(ticks()[1]).toContain("bg-white/60");
-      wait(1000);
-      // It still moves on by its clock.
-      expect(at()).toBe("b");
+      render(<Scene beats={[...THREE, { id: "d" }]} />);
+      fireEvent.click(screen.getByTestId("skip"));
+      expect(at()).toBe("d");
+      expect(motion.finish.mock.calls.map(([id]) => id).sort()).toEqual([
+        "part-a",
+        "part-b",
+        "part-b",
+      ]);
     } finally {
-      proto.animate = was;
-      window.matchMedia = media;
+      motion.restore();
     }
   });
+});
 
-  it("the last beat, waiting for a button, is full", () => {
+describe("the guard (0.65.3: one, per beat with buttons)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const BUTTONS: readonly Beat[] = [
+    { id: "a" },
+    { id: "b" },
+    { id: "c", hasButtons: true },
+  ];
+  const live = () => screen.getByTestId("scene").dataset.live;
+
+  it("a beat's buttons go live a moment after it comes, not before", () => {
+    render(<Scene beats={BUTTONS} />);
+    expect(live()).toBe("");
+    wait(GUARD_MS);
+    expect(live()).toBe("a");
+    tap();
+    // No buttons: live at once.
+    expect(live()).toBe("a b");
+    tap();
+    expect(at()).toBe("c");
+    expect(live()).toBe("a b");
+    wait(GUARD_MS - 1);
+    expect(live()).toBe("a b");
+    wait(1);
+    expect(live()).toBe("a b c");
+  });
+
+  it("is the same 350 ms everywhere", () => {
+    expect(GUARD_MS).toBe(350);
+  });
+
+  it("keys on the last beat press its button only once it is live", () => {
+    const onGo = jest.fn();
+    render(<Scene beats={BUTTONS} onGo={onGo} />);
+    wait(GUARD_MS);
+    key("Enter");
+    key("Enter");
+    expect(at()).toBe("c");
+    // Pressed through fast: not the button it lands on.
+    key("Enter");
+    expect(onGo).not.toHaveBeenCalled();
+    wait(GUARD_MS);
+    key(" ");
+    key("ArrowRight");
+    key("Enter");
+    expect(onGo).toHaveBeenCalledTimes(3);
+  });
+
+  it("taps never press the last beat's button: only the button does", () => {
+    const onGo = jest.fn();
+    render(<Scene beats={BUTTONS} onGo={onGo} />);
+    wait(GUARD_MS);
+    tap();
+    tap();
+    wait(GUARD_MS);
+    tap();
+    expect(onGo).not.toHaveBeenCalled();
+  });
+
+  it("a key held down never repeats through the beats", () => {
     render(<Scene beats={THREE} />);
-    fireEvent.click(screen.getByTestId("skip"));
-    expect(ticks()[3]).toContain("bg-white");
-    expect(ticks()[3]).not.toContain("/60");
+    wait(GUARD_MS);
+    fireEvent.keyDown(window, { key: "Enter", repeat: true });
+    expect(at()).toBe("a");
+  });
+});
+
+describe("Escape (0.65.3: the same everywhere)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("closes a scene with Close, from any beat, after the guard", () => {
+    const onClose = jest.fn();
+    render(<Scene beats={THREE} onClose={onClose} canSkip />);
+    key("Escape");
+    expect(onClose).not.toHaveBeenCalled();
+    wait(GUARD_MS);
+    key("Escape");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(at()).toBe("a");
+  });
+
+  it("skips to the end, and there presses its button", () => {
+    const onGo = jest.fn();
+    render(
+      <Scene
+        beats={[{ id: "a" }, { id: "b", hasButtons: true }]}
+        canSkip
+        onGo={onGo}
+      />
+    );
+    wait(GUARD_MS);
+    key("Escape");
+    expect(at()).toBe("b");
+    key("Escape");
+    expect(onGo).not.toHaveBeenCalled();
+    wait(GUARD_MS);
+    key("Escape");
+    expect(onGo).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends a scene that ends itself (a fall)", () => {
+    const onEnd = jest.fn();
+    render(<Scene beats={[{ id: "a" }]} canSkip onEnd={onEnd} />);
+    wait(GUARD_MS);
+    key("Escape");
+    expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });

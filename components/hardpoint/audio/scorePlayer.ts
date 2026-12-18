@@ -9,6 +9,7 @@ import {
   type Layer,
   type Performance,
   type ScoreSetting,
+  sameSetting,
 } from "./conductor";
 import type { ScoreNote } from "./score";
 import { onScoreCue } from "./scoreCues";
@@ -876,14 +877,6 @@ function prune(desk: ScoreDesk, now: number) {
   desk.ringing.length = kept;
 }
 
-const same = (a: ScoreSetting, b: ScoreSetting) =>
-  a.mood === b.mood &&
-  a.faction === b.faction &&
-  a.own === b.own &&
-  !!a.isArrival === !!b.isArrival &&
-  (a.outcome ?? null) === (b.outcome ?? null) &&
-  (a.edge ?? null) === (b.edge ?? null);
-
 /**
  * Plays the score through whatever engine the game's audio has now. It asks
  * every tick, because there is none before the first tap or while the page
@@ -926,7 +919,7 @@ export function startScore(
       desk.dip(isDipped);
     }
     const setting = settingNow();
-    if (!same(setting, heard)) {
+    if (!sameSetting(setting, heard)) {
       heard = setting;
       conductor.set(setting, now);
     }

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
+import { type LineCues, useLineCues } from "../cinema/useLineCues";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
 import { HEADING, MUTED } from "../menu/look";
@@ -12,31 +12,27 @@ interface LeaderSaysProps {
   faction: FactionId;
   line: string;
   testId: string;
-  /** A tap ended it (0.64.0): all of it at once, and the voice stops. */
-  isCut?: boolean;
-  /** It is all said. */
-  onSaid?: () => void;
+  /** Its beat's asks (0.65.3): whole on a first tap, cut on moving on. */
+  cues?: LineCues;
 }
+
+const NO_CUES: LineCues = {
+  isWhole: false,
+  isCut: false,
+  onShown: () => undefined,
+  onSaid: () => undefined,
+};
 
 /** Your faction's leader, and one line of theirs, said beside them. */
 export default function LeaderSays({
   faction,
   line,
   testId,
-  isCut = false,
-  onSaid,
+  cues = NO_CUES,
 }: LeaderSaysProps) {
   const leader = leaderOf(faction);
   const spoken = useSpokenLine(leader.id, line, { isOnce: true });
-  const { finish, isDone } = spoken;
-
-  useEffect(() => {
-    if (isCut) finish();
-  }, [finish, isCut]);
-
-  useEffect(() => {
-    if (isDone) onSaid?.();
-  }, [isDone, onSaid]);
+  useLineCues(spoken, line.length, cues);
 
   return (
     <div className="flex items-center gap-4 text-left">

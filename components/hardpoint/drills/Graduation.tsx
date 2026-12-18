@@ -1,15 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { DRILL_LINES } from "@/lib/hardpoint/drills/leaderLines";
 import { RANK, rankName } from "@/lib/hardpoint/ranked/ranks";
 import { playSound } from "../audio/sound";
-import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
-import { useTapGuard } from "../cinema/useTapGuard";
-import { TYPE_MS } from "../commander/useTypewriter";
+import { useBeatLine } from "../cinema/useLineCues";
 import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
 import RankBadge from "../ranked/RankBadge";
@@ -32,7 +30,8 @@ interface GraduationProps {
 /**
  * Graduation won (0.18.0): the Recruit badge, a line of light, and your
  * leader's welcome. The button goes to the ladder. Two beats (0.64.0): a
- * tap anywhere but on a button ends the welcome.
+ * tap anywhere but on a button shows the welcome whole, the next moves on
+ * (0.65.3).
  */
 export default function Graduation({
   faction,
@@ -42,73 +41,84 @@ export default function Graduation({
   const line = DRILL_LINES[faction].graduated;
   const scene = useRef<HTMLElement>(null);
   const beats = useBeats(
-    [{ id: "welcome", about: line.length * TYPE_MS }, { id: "done" }],
-    { root: scene }
+    [
+      { id: "welcome", isLine: true },
+      { id: "done", hasButtons: true },
+    ],
+    // Its keys press "To the ladder"; Escape is its Close.
+    { onGo: onDone, onClose: onDone, root: scene }
   );
-  const { done } = beats;
-  const onSaid = useCallback(() => done("welcome"), [done]);
-  const canTap = useTapGuard(beats.isLast);
+  const cues = useBeatLine(beats, "welcome");
+  const canTap = beats.isLive("done");
 
   useEffect(() => {
     playSound("stamp");
   }, []);
 
   return (
+    // Close stays put (0.65.3); on a short screen the rest scrolls.
     <main
       data-testid="hp-graduated"
       data-beat-at={beats.id}
       ref={scene}
       onClick={beats.onClick}
-      className={`relative flex h-full w-full flex-col items-center gap-6 overflow-x-hidden overflow-y-auto px-6 before:mt-auto after:mb-auto [@media(max-height:480px)]:gap-3 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className="relative h-full w-full overflow-hidden"
     >
-      <BeatBar beats={beats.bar} />
       <TopExit label="Close" testId="hp-graduated-close" onClick={onDone} />
-      <div className="relative flex size-56 shrink-0 items-center justify-center md:size-72 [@media(max-height:480px)]:size-28">
-        <span
-          aria-hidden="true"
-          className="hp-light pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-2xl -translate-x-1/2 bg-white shadow-[0_0_12px_1px_var(--hp-neon,#e4ff1a)] [animation-delay:250ms]"
-        />
-        <RankBadge
-          rank={RANK.recruit}
-          isLabelled
-          className="hp-fade relative size-full"
-        />
-      </div>
-      <div className="flex flex-col items-center gap-2">
-        <h1
-          className={`${HEADING} hp-land text-7xl md:text-9xl [@media(max-height:480px)]:text-5xl`}
-        >
-          Graduated
-        </h1>
-        <p className="text-base md:text-lg">
-          {rankName(RANK.recruit)} of the {FACTIONS[faction].name}
-        </p>
-      </div>
-      {scrap > 0 && (
-        <p
-          data-testid="hp-graduated-scrap"
-          className={`-mt-3 text-sm ${MUTED}`}
-        >
-          +{scrap} Scrap: your first
-        </p>
-      )}
-      <div className="w-full max-w-sm">
-        <LeaderSays
-          faction={faction}
-          line={line}
-          testId="hp-graduated-line"
-          isCut={beats.isCut("welcome")}
-          onSaid={onSaid}
-        />
-      </div>
-      <button
-        type="button"
-        data-testid="hp-graduated-done"
-        onClick={onDone}
-        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-sm shrink-0 text-[1.75rem] font-semibold ${canTap ? "" : "pointer-events-none"}`}
+      <div
+        data-testid="hp-graduated-scroll"
+        className={`flex h-full w-full flex-col items-center gap-6 overflow-x-hidden overflow-y-auto px-6 before:mt-auto after:mb-auto [@media(max-height:480px)]:gap-3 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        To the ladder
-      </button>
+        <div
+          data-beat="welcome"
+          className="relative flex size-56 shrink-0 items-center justify-center md:size-72 [@media(max-height:480px)]:size-28"
+        >
+          <span
+            aria-hidden="true"
+            className="hp-light pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-2xl -translate-x-1/2 bg-white shadow-[0_0_12px_1px_var(--hp-neon,#e4ff1a)] [animation-delay:250ms]"
+          />
+          <RankBadge
+            rank={RANK.recruit}
+            isLabelled
+            className="hp-fade relative size-full"
+          />
+        </div>
+        <div data-beat="welcome" className="flex flex-col items-center gap-2">
+          <h1
+            className={`${HEADING} hp-land text-7xl md:text-9xl [@media(max-height:480px)]:text-5xl`}
+          >
+            Graduated
+          </h1>
+          <p className="text-base md:text-lg">
+            {rankName(RANK.recruit)} of the {FACTIONS[faction].name}
+          </p>
+        </div>
+        {scrap > 0 && (
+          <p
+            data-testid="hp-graduated-scrap"
+            className={`-mt-3 text-sm ${MUTED}`}
+          >
+            +{scrap} Scrap: your first
+          </p>
+        )}
+        <div data-beat="welcome" className="w-full max-w-sm">
+          <LeaderSays
+            faction={faction}
+            line={line}
+            testId="hp-graduated-line"
+            cues={cues}
+          />
+        </div>
+        <button
+          type="button"
+          data-testid="hp-graduated-done"
+          data-beat="done"
+          onClick={onDone}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-sm shrink-0 text-[1.75rem] font-semibold ${canTap ? "" : "pointer-events-none"}`}
+        >
+          To the ladder
+        </button>
+      </div>
     </main>
   );
 }
