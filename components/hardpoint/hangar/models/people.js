@@ -955,6 +955,192 @@ export function wardrobe(id, env, look = WHO[id === "her" ? "you" : id]) {
   m.void = new THREE.MeshBasicMaterial({ name: "void", color: 0x010102 });
   return m;
 }
+/**
+ * Builds under the gear (0.67.0): how wide the shoulders, how far they
+ * slope, the chest, waist and hips, the neck and arms. Plain and lifelike.
+ */
+const FIGURES = {
+  her: {
+    sh: 1.4,
+    slope: 0.32,
+    chest: 1.12,
+    waist: 0.8,
+    hip: 1.22,
+    neck: 0.36,
+    arm: 0.24,
+    pad: 0.6,
+  },
+  him: {
+    sh: 1.95,
+    slope: 0.08,
+    chest: 1.62,
+    waist: 1.08,
+    hip: 1.1,
+    neck: 0.58,
+    arm: 0.34,
+    pad: 0.86,
+  },
+  them: {
+    sh: 1.62,
+    slope: 0.18,
+    chest: 1.32,
+    waist: 0.95,
+    hip: 1.08,
+    neck: 0.46,
+    arm: 0.28,
+    pad: 0.72,
+  },
+};
+const FIGURE_OF = {
+  rook: "her",
+  harrow: "her",
+  kessra: "her",
+  wren: "her",
+  pell: "her",
+  brix: "him",
+  okoro: "him",
+  varga: "him",
+  vane: "him",
+  rattle: "them",
+  you: "him",
+};
+
+/** Hair seen from under or behind the helmet: each woman's is her own. */
+const HAIR = {
+  rook: { style: "bun", colour: "#3b2a20" },
+  harrow: { style: "braid", colour: "#c8c6c4" },
+  kessra: { style: "ponytail", colour: "#15110f" },
+  wren: { style: "long", colour: "#6e3520" },
+  pell: { style: "bob", colour: "#d6c29a" },
+};
+
+/** A strand of beads along `pts`, thick at the root: braids and tails. */
+function strand(parent, mat, pts, r0, r1, n = 14) {
+  const curve = new THREE.CatmullRomCurve3(
+    pts.map((p) => new THREE.Vector3(...p))
+  );
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const k = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), mat);
+    k.userData.isHair = true;
+    k.position.copy(curve.getPoint(t));
+    const r = r0 + (r1 - r0) * t;
+    k.scale.set(r, r * 1.5, r);
+    k.lookAt(k.position.clone().add(curve.getTangent(t)));
+    k.rotateX(P / 2);
+    parent.add(k);
+  }
+}
+
+function wearHair(id, head) {
+  const h = HAIR[id];
+  if (!h) return;
+  const mat = new THREE.MeshStandardMaterial({
+    name: "hair",
+    color: h.colour,
+    roughness: 0.6,
+  });
+  const put = (geo, x, y, z, sx = 1, sy = 1, sz = 1) => {
+    const k = new THREE.Mesh(geo, mat);
+    k.position.set(x, y, z);
+    k.scale.set(sx, sy, sz);
+    head.add(k);
+    return k;
+  };
+  if (h.style === "bun") {
+    // A neat low bun at the nape.
+    put(new THREE.SphereGeometry(0.36, 24, 16), 0.3, -0.6, -0.9, 1, 0.85, 0.8);
+    put(
+      new THREE.CylinderGeometry(
+        0.8,
+        0.86,
+        0.45,
+        40,
+        1,
+        true,
+        P / 2 - 0.2,
+        P + 0.4
+      ),
+      0,
+      -0.55,
+      -0.1,
+      1,
+      1,
+      0.9
+    ).material.side = DS;
+  } else if (h.style === "braid")
+    // One long braid, over her right shoulder.
+    strand(
+      head,
+      mat,
+      [
+        [0.42, -0.45, -0.62],
+        [0.85, -1.0, -0.35],
+        [1.05, -1.7, 0.2],
+        [1.0, -2.6, 0.55],
+        [0.95, -3.2, 0.62],
+      ],
+      0.17,
+      0.09,
+      20
+    );
+  else if (h.style === "ponytail")
+    // High and long, down her back.
+    strand(
+      head,
+      mat,
+      [
+        [-0.2, 0.3, -0.85],
+        [-0.55, -0.1, -1.1],
+        [-1.0, -0.9, -0.7],
+        [-1.15, -1.7, 0.05],
+        [-1.1, -2.6, 0.45],
+        [-1.0, -3.2, 0.55],
+      ],
+      0.22,
+      0.08,
+      34
+    );
+  else if (h.style === "long") {
+    // Loose to the shoulders behind, and a fall of it over one side.
+    [1, -1].forEach((s) =>
+      strand(
+        head,
+        mat,
+        [
+          [s * 0.6, -0.35, -0.15],
+          [s * 0.9, -0.95, 0.15],
+          [s * 0.98, -1.75, 0.45],
+          [s * 0.9, -2.5, 0.55],
+        ],
+        0.22,
+        0.11,
+        36
+      )
+    );
+  } else if (h.style === "bob") {
+    // A sleek bob, cut level at the jaw, out from under the helmet.
+    put(
+      new THREE.CylinderGeometry(
+        0.82,
+        0.92,
+        0.75,
+        40,
+        1,
+        true,
+        P / 2 - 0.5,
+        P + 1
+      ),
+      0,
+      -0.55,
+      -0.1,
+      1,
+      1,
+      0.9
+    ).material.side = DS;
+  }
+}
+
 export function buildBust(id, env, look = WHO[id]) {
   const g = new THREE.Group(),
     m = wardrobe(id, env, look);
@@ -980,41 +1166,27 @@ export function buildBust(id, env, look = WHO[id]) {
   };
   const mir = (pts, s) =>
       s > 0 ? pts : pts.map(([x, y]) => [-x, y]).reverse(),
-    soft = ["wren", "okoro"].includes(id),
-    big = ["rook", "kessra", "brix"].includes(id) ? 1.14 : 1;
+    soft = ["wren", "okoro"].includes(id);
   const head = new THREE.Group();
   head.position.y = -0.28;
   head.scale.setScalar(1.08);
   g.add(head);
   buildHead(id, m, head);
-  add(new THREE.CylinderGeometry(0.5, 0.6, 0.9, 40), m.frame, 0, -1.3, -0.1);
-  if (!soft)
-    add(
-      lathe(
-        [
-          [0.52, -1.25],
-          [0.72, -1.5],
-          [1.25, -1.72],
-          [1.75, -2.0],
-          [1.9, -2.6],
-          [1.5, -3.6],
-        ],
-        64
-      ),
-      m.plate2,
-      0,
-      0,
-      -0.12,
-      0,
-      0,
-      0,
-      big,
-      1,
-      0.56
-    );
+  wearHair(id, head);
+  // The figure under the helmet (0.67.0): who they are shows in the build
+  // and the hair, never a face.
+  const f = FIGURES[FIGURE_OF[id] ?? "them"];
+  const isHer = FIGURE_OF[id] === "her";
+  add(
+    new THREE.CylinderGeometry(f.neck, f.neck * 1.18, 0.9, 40),
+    m.frame,
+    0,
+    -1.3,
+    -0.1
+  );
   [0, 1, 2].forEach((i) =>
     add(
-      new THREE.TorusGeometry(0.55 + i * 0.03, 0.05, 10, 48),
+      new THREE.TorusGeometry(f.neck + 0.05 + i * 0.03, 0.045, 10, 48),
       m.plate2,
       0,
       -1.22 - i * 0.12,
@@ -1022,33 +1194,34 @@ export function buildBust(id, env, look = WHO[id]) {
       P / 2
     )
   );
-  const body = add(
-    new THREE.SphereGeometry(1, 64, 48),
-    soft ? m.cloth : m.frame,
-    0,
-    -3.1,
-    -0.1,
-    0,
-    0,
-    0,
-    1.7 * big,
-    1.45,
-    0.86
-  );
-  if (soft) {
+  // Shoulders to hips, turned on a lathe and pressed flat front to back.
+  const shape = [
+    [f.neck * 1.05, -1.5],
+    [f.sh * 0.55, -1.62 - f.slope * 0.4],
+    [f.sh * 0.92, -1.8 - f.slope],
+    [f.sh, -2.15 - f.slope],
+    [f.chest, -2.75],
+    [f.chest * (isHer ? 1.0 : 0.95), -3.1],
+    [f.waist, -3.85],
+    [f.hip * 0.97, -4.55],
+    [f.hip, -4.95],
+    [f.hip * 0.94, -5.7],
+  ];
+  const suit = id === "pell" ? m.white : m.cloth;
+  add(lathe(shape, 72), suit, 0, 0, -0.1, 0, 0, 0, 1, 1, 0.6);
+  // A ceramic breastplate over the front, shaped to them.
+  if (!soft) {
+    const plateShape = shape
+      .slice(1, 6)
+      .map(([r, y]) => [r * 1.045 + 0.03, y + 0.02]);
     add(
-      lathe(
-        [
-          [0.86, -0.75],
-          [0.98, -1.2],
-          [1.35, -1.6],
-          [1.95, -2.0],
-          [2.25, -2.7],
-          [2.4, -4.2],
-        ],
-        72
+      new THREE.LatheGeometry(
+        plateShape.map(([r, y]) => new THREE.Vector2(r, y)),
+        48,
+        -1.15,
+        2.3
       ),
-      Object.assign(m.cloth.clone(), { side: DS }),
+      id === "pell" ? m.armour : m.white,
       0,
       0,
       -0.1,
@@ -1057,166 +1230,165 @@ export function buildBust(id, env, look = WHO[id]) {
       0,
       1,
       1,
-      0.62
+      0.6
     );
-    add(new THREE.BoxGeometry(0.02, 1.1, 0.03), m.neon, 0, -2.9, 1.38, -0.1);
-  } else
-    [1, -1].forEach((s) => {
-      const white = id === "pell" ? m.white : m.armour;
-      add(
+  }
+  // A belt at the waist and a seam of light down the middle.
+  add(
+    new THREE.TorusGeometry(f.waist * 1.02, 0.07, 8, 64),
+    m.frame,
+    0,
+    -3.85,
+    -0.1,
+    P / 2,
+    0,
+    0,
+    1,
+    0.6,
+    1
+  );
+  add(
+    new THREE.BoxGeometry(0.03, 1.3, 0.03),
+    m.neon,
+    0,
+    -3.15,
+    f.chest * 0.6 - 0.04,
+    -0.08
+  );
+  [1, -1].forEach((s) => {
+    const white = id === "pell" ? m.white : m.armour;
+    // Arms hang at their sides, a little out from the hips.
+    const at = [s * f.sh * 0.97, -2.25 - f.slope, -0.1];
+    const arm = new THREE.Mesh(
+      new THREE.CapsuleGeometry(f.arm, 1.5, 6, 20),
+      m.plate2
+    );
+    arm.position.set(at[0] + s * 0.05, at[1] - 0.95, at[2]);
+    arm.rotation.z = s * 0.06;
+    g.add(arm);
+    const fore = new THREE.Mesh(
+      new THREE.CapsuleGeometry(f.arm * 0.85, 1.4, 6, 20),
+      white
+    );
+    fore.position.set(at[0] + s * 0.16, at[1] - 2.65, at[2] + 0.12);
+    fore.rotation.set(0.12, 0, s * 0.1);
+    g.add(fore);
+    // A shoulder cap: ceramic shells, each a little lower.
+    const pad = new THREE.Group();
+    pad.position.set(s * f.sh * 0.9, -1.95 - f.slope, -0.1);
+    pad.rotation.z = -s * (0.3 + f.slope * 0.4);
+    pad.scale.setScalar(f.pad / 0.82);
+    g.add(pad);
+    const A = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sy = 1) => {
+      const k = new THREE.Mesh(geo, mat);
+      k.position.set(x, y, z);
+      k.rotation.set(rx, ry, rz);
+      k.scale.set(1, sy, 1);
+      pad.add(k);
+    };
+    [0, 1].forEach((i) =>
+      A(
+        new THREE.SphereGeometry(
+          0.82 - i * 0.06,
+          56,
+          28,
+          0,
+          P * 2,
+          0,
+          P * 0.46
+        ),
+        i % 2 ? m.plate2 : white,
+        s * i * 0.13,
+        -i * 0.26,
+        0,
+        0,
+        0,
+        -s * i * 0.16,
+        0.74
+      )
+    );
+    A(new THREE.TorusGeometry(0.815, 0.013, 8, 72), m.neon, 0, 0.07, 0, P / 2);
+    // What each of them wears on the shoulders, set to their build.
+    const ex = (...a) => {
+      const k = add(...a);
+      k.removeFromParent();
+      k.position.x *= f.sh / 1.8;
+      k.scale.x *= f.sh / 1.8;
+      g.add(k);
+      return k;
+    };
+    if (id === "rook")
+      ex(
         facet(
           mir(
             [
-              [0.06, -1.65],
-              [0.85, -1.5],
-              [1.3, -1.95],
-              [1.15, -2.75],
-              [0.4, -3.1],
-              [0.06, -2.9],
+              [1.2, -1.35],
+              [2.5, -1.45],
+              [2.75, -2.1],
+              [1.5, -2.0],
             ],
             s
           ),
-          0.6,
+          1.4,
           0.18
         ),
-        white,
+        m.armour,
         0,
-        -0.12,
-        0.78,
-        -0.14,
-        s * 0.32
+        0,
+        -0.1
       );
-      const pad = new THREE.Group();
-      pad.position.set(s * 1.72 * big, -2.02, -0.1);
-      pad.rotation.z = -s * 0.3;
-      g.add(pad);
-      const A = (
-        geo,
-        mat,
-        x,
-        y,
-        z,
-        rx = 0,
-        ry = 0,
-        rz = 0,
-        sx = 1,
-        sy = 1,
-        sz = 1
-      ) => {
-        const k = new THREE.Mesh(geo, mat);
-        k.position.set(x, y, z);
-        k.rotation.set(rx, ry, rz);
-        k.scale.set(sx, sy, sz);
-        pad.add(k);
-      };
-      [0, 1, 2].forEach((i) =>
-        A(
-          new THREE.SphereGeometry(
-            0.82 - i * 0.05,
-            56,
-            28,
-            0,
-            P * 2,
-            0,
-            P * 0.46
+    if (id === "kessra")
+      ex(
+        plate(
+          mir(
+            [
+              [1.3, -1.6],
+              [2.2, -1.7],
+              [3.0, -0.45],
+              [2.75, -1.9],
+              [1.7, -2.3],
+            ],
+            s
           ),
-          i % 2 ? m.plate2 : white,
-          s * i * 0.13,
-          -i * 0.26,
+          0.5,
+          0.1
+        ),
+        m.armour
+      );
+    if (id === "varga")
+      for (let i = 0; i < 7; i++)
+        ex(
+          new THREE.CapsuleGeometry(0.035, 0.28, 4, 8),
+          m.chrome,
+          s * (1.5 + i * 0.15),
+          -2.1 - i * 0.07,
+          0.72 - i * 0.07
+        );
+    if (id === "rattle")
+      [0, 1, 2].forEach((i) =>
+        ex(
+          new THREE.ConeGeometry(0.11, 0.6, 5),
+          m.chrome,
+          s * (1.45 + i * 0.34),
+          -1.35 - i * 0.13,
+          0.05,
           0,
           0,
-          0,
-          -s * i * 0.16,
-          1,
-          0.74,
-          1
+          -s * (0.15 + i * 0.25)
         )
       );
-      A(
-        new THREE.TorusGeometry(0.815, 0.013, 8, 72),
+    if (id === "you" || id === "harrow" || id === "brix")
+      ex(
+        new THREE.BoxGeometry(0.024, 0.85, 0.03),
         m.neon,
-        0,
-        0.07,
-        0,
-        P / 2,
-        0,
-        0,
-        1,
-        1,
-        1
+        s * 0.72,
+        -2.4,
+        1.12,
+        -0.14,
+        s * 0.32,
+        s * 0.1
       );
-      if (id === "rook")
-        add(
-          facet(
-            mir(
-              [
-                [1.2, -1.35],
-                [2.5, -1.45],
-                [2.75, -2.1],
-                [1.5, -2.0],
-              ],
-              s
-            ),
-            1.4,
-            0.18
-          ),
-          m.armour,
-          0,
-          0,
-          -0.1
-        );
-      if (id === "kessra")
-        add(
-          plate(
-            mir(
-              [
-                [1.3, -1.6],
-                [2.2, -1.7],
-                [3.0, -0.45],
-                [2.75, -1.9],
-                [1.7, -2.3],
-              ],
-              s
-            ),
-            0.5,
-            0.1
-          ),
-          m.armour
-        );
-      if (id === "varga")
-        for (let i = 0; i < 7; i++)
-          add(
-            new THREE.CapsuleGeometry(0.035, 0.28, 4, 8),
-            m.chrome,
-            s * (1.5 + i * 0.15),
-            -2.1 - i * 0.07,
-            0.72 - i * 0.07
-          );
-      if (id === "rattle")
-        [0, 1, 2].forEach((i) =>
-          add(
-            new THREE.ConeGeometry(0.11, 0.6, 5),
-            m.chrome,
-            s * (1.45 + i * 0.34),
-            -1.35 - i * 0.13,
-            0.05,
-            0,
-            0,
-            -s * (0.15 + i * 0.25)
-          )
-        );
-      if (id === "you" || id === "harrow" || id === "brix")
-        add(
-          new THREE.BoxGeometry(0.024, 0.85, 0.03),
-          m.neon,
-          s * 0.72,
-          -2.4,
-          1.12,
-          -0.14,
-          s * 0.32,
-          s * 0.1
-        );
-    });
+  });
   if (["vane", "kessra"].includes(id)) {
     const col = new THREE.CylinderGeometry(
       1.75,
