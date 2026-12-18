@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.75.0",
+    date: "2026-12-18",
+    title: "All painted",
+    highlights: [
+      "When your Walker is rebuilt, the new stage is welded up over the old one, from the feet, in your faction's light. No more 3D model standing in for it.",
+      "Taking a trophy: their Walker goes dark and steps back, and yours walks in front of it, lit.",
+      "Juno and Cass are painted now, helmets on, in every mood.",
+      "The last of the old 3D is gone from the game, so it loads a little lighter too.",
+    ],
+  },
+  {
     version: "0.74.3",
     date: "2026-12-18",
     title: "Glass",
