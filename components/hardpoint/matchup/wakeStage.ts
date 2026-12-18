@@ -3,7 +3,6 @@ import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import type { WalkerWho } from "../art/art";
-import { fadeEdges } from "../art/fadeEdges";
 import type { SoundName } from "../audio/sound";
 import { makeWalker } from "../cinema/actor";
 import { ARRIVALS, type Take } from "../cinema/arrivals/scenes";
@@ -12,7 +11,6 @@ import { clamp } from "../cinema/stage";
 import {
   addLamp,
   bleedOf,
-  buildHall,
   makePainter,
   paintModel,
 } from "../hangar/models/paint.js";
@@ -125,7 +123,7 @@ interface Light {
 const breathe = () => new Promise((resolve) => window.setTimeout(resolve, 30));
 
 function build(side: WakeSide, isRight: boolean): Live {
-  const ctx = side.canvas.getContext("2d", { alpha: false });
+  const ctx = side.canvas.getContext("2d");
   if (!ctx) throw new Error("No canvas");
   const who = side.who.replace("them-", "you-");
   const { faction, neon, walker } = buildWho(
@@ -172,7 +170,7 @@ function build(side: WakeSide, isRight: boolean): Live {
     front: 0.95,
     mapSize: 1024,
   });
-  const walls = buildHall(scene, { style: "splat", faction, neon });
+  // The Reset (0.66.0): no hall. It stands over its faction's ground.
   const toFoe = isRight ? -1 : 1;
 
   return {
@@ -221,10 +219,6 @@ function build(side: WakeSide, isRight: boolean): Live {
     dispose() {
       baked.dispose();
       paint.materials.forEach((m: THREE.Material) => m.dispose());
-      for (const k of walls) {
-        k.geometry.dispose();
-        k.material.dispose();
-      }
     },
   };
 }
@@ -241,7 +235,7 @@ function buildFilm(
   entry: Exclude<EntryId, "rope">,
   onSound: (name: SoundName) => void
 ): Live {
-  const ctx = side.canvas.getContext("2d", { alpha: false });
+  const ctx = side.canvas.getContext("2d");
   if (!ctx) throw new Error("No canvas");
   const isYours = side.who.startsWith("you-");
   const toFoe = isRight ? -1 : 1;
@@ -270,10 +264,10 @@ function buildFilm(
     new THREE.Vector3(0, 0, 1),
     { up: 0.7, front: 0.95, mapSize: 1024 }
   );
-  const walls = buildHall(scene, { style: "splat", faction: id, neon });
+  // No hall (0.66.0): the arrivals have no walls to dim.
+  const walls: THREE.Mesh[] = [];
   const fx = makeFx(scene, neon, deep);
   const bin: { dispose: () => void }[] = [walker, fx];
-  for (const k of walls) bin.push(k.geometry, k.material);
   let t = 0;
   let cue = 0;
   let knock = 0;
@@ -415,11 +409,12 @@ export function openWake({
   onLost,
 }: WakeOptions): WakeControl {
   const renderer = new THREE.WebGLRenderer({
+    alpha: true,
     antialias: false,
     powerPreference: "high-performance",
   });
   const canvas = renderer.domElement;
-  const painter = makePainter(renderer);
+  const painter = makePainter(renderer, { isAlpha: true });
   const live: Live[] = [];
   /** Built, and waiting for the other side. */
   const films: Live[] = [];
@@ -475,10 +470,10 @@ export function openWake({
     const { ctx } = side;
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, w, h);
     ctx.drawImage(canvas, 0, 0, w, h);
     side.fx(ctx, w, h, film.isIn() ? film.wakeT() : -1);
     film.overlay(ctx, w, h);
-    fadeEdges(ctx, w, h);
     if (!side.hasMoved && film.wakeT() >= MOVE_AT) {
       side.hasMoved = true;
       onMove(side.faction);
@@ -498,9 +493,9 @@ export function openWake({
       glow: side.joined > 0 ? glowAt(Math.max(t, EYES_AT + 0.2)) : glowAt(t),
     });
     const { ctx } = side;
+    ctx.clearRect(0, 0, w, h);
     ctx.drawImage(canvas, 0, 0, w, h);
     side.fx(ctx, w, h, t);
-    fadeEdges(ctx, w, h);
     if (!side.hasMoved && t >= MOVE_AT) {
       side.hasMoved = true;
       onMove(side.faction);

@@ -2304,7 +2304,7 @@ export default function Hardpoint() {
       {screen !== "battle" && (
         <Ground
           ground={screen === "title" ? "farm" : activeFaction(save)}
-          veil={screen === "title" ? "clear" : "menu"}
+          veil={screen === "title" || screen === "hangar" ? "clear" : "menu"}
         />
       )}
       {/* Neutral cards wear your colour in the menus too (0.31.0). */}

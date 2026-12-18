@@ -79,7 +79,7 @@ export default function RenameDialog({
           placeholder={YOUR_WALKER}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => setDraft(event.target.value)}
-          className={`${DISPLAY} mt-4 w-full rounded-[2px] border border-[#3a414c] bg-black px-3 py-2 text-3xl font-semibold text-white select-text placeholder:text-[#6b7480] focus:border-white focus:outline-none`}
+          className={`${DISPLAY} mt-4 w-full rounded-[4px] border border-white/25 bg-[#0b1118] px-3 py-2 text-3xl font-semibold text-white select-text placeholder:text-[#6b7480] focus:border-white focus:outline-none`}
         />
         <p className={`mt-2 text-sm ${MUTED}`}>
           Up to {WALKER_NAME_MAX} characters. It stays on this device.

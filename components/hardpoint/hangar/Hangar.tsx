@@ -109,7 +109,7 @@ export default function Hangar({
       ref={rootRef}
       data-testid="hp-hangar"
       data-subject={subject}
-      className="relative h-full w-full overflow-hidden bg-black"
+      className="relative h-full w-full overflow-hidden"
     >
       <HangarStage
         faction={faction}
@@ -125,7 +125,7 @@ export default function Hangar({
         }
       />
       {/* Dark under the words: the floor shines. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-[linear-gradient(to_top,#000_38%,rgba(0,0,0,.6)_68%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[48%] landscape:bg-[linear-gradient(to_right,#000_40%,rgba(0,0,0,.6)_70%,transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-[linear-gradient(to_top,rgba(6,10,15,.8)_30%,rgba(6,10,15,.45)_62%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[48%] landscape:bg-[linear-gradient(to_right,rgba(6,10,15,.78)_30%,rgba(6,10,15,.4)_65%,transparent)]" />
       <div
         className={`pointer-events-none relative flex h-full flex-col justify-between landscape:w-[min(27rem,44%)] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
@@ -134,7 +134,7 @@ export default function Hangar({
             <div
               role="tablist"
               aria-label="Who to look at"
-              className="flex shrink-0 rounded-[2px] border border-[#3a414c] bg-black/60"
+              className="flex shrink-0 rounded-[4px] border border-white/25 bg-[#0a1017]/60 backdrop-blur-sm"
             >
               {SUBJECTS.map(({ id, label }) => (
                 <button
@@ -148,7 +148,7 @@ export default function Hangar({
                   onClick={() => setSubject(id)}
                   className={`${DISPLAY} min-h-11 touch-manipulation px-4 text-xl font-semibold transition-colors hp-big:min-h-14 hp-big:px-6 hp-big:text-2xl ${FOCUS} ${
                     subject === id
-                      ? "bg-[var(--hp-neon,#e4ff1a)] text-black"
+                      ? "bg-[var(--hp-neon,#f2c14e)] text-[#071018]"
                       : "text-[#c3cad4]"
                   }`}
                 >
@@ -228,7 +228,7 @@ function WalkerPanel({
         data-testid="hp-rename-open"
         aria-label={`Rename ${name}`}
         onClick={onRename}
-        className={`flex min-h-11 max-w-full touch-manipulation items-center gap-3 rounded-[2px] text-left ${FOCUS}`}
+        className={`flex min-h-11 max-w-full touch-manipulation items-center gap-3 rounded-[4px] text-left ${FOCUS}`}
       >
         <span
           data-testid="hp-hangar-name"
@@ -239,7 +239,7 @@ function WalkerPanel({
         <Pencil
           aria-hidden="true"
           strokeWidth={1.75}
-          className="size-5 shrink-0 text-[#98a2b0] hp-big:size-6"
+          className="size-5 shrink-0 text-[#a9b4c2] hp-big:size-6"
         />
       </button>
       <ol
@@ -254,7 +254,7 @@ function WalkerPanel({
           >
             <span
               className={`block h-[3px] ${
-                i <= at ? "bg-[var(--hp-neon,#e4ff1a)]" : "bg-[#262b33]"
+                i <= at ? "bg-[var(--hp-neon,#f2c14e)]" : "bg-white/15"
               }`}
             />
             <span
@@ -296,13 +296,13 @@ function WalkerPanel({
                     : `${TROPHIES[id].name}: beat ${commander.name}`
                 }
                 onClick={() => onWear(isWorn ? null : id)}
-                className={`flex w-[5.25rem] touch-manipulation flex-col gap-1 rounded-[4px] text-left hp-big:w-28 ${FOCUS}`}
+                className={`flex w-[5.25rem] touch-manipulation flex-col gap-1 rounded-[6px] text-left hp-big:w-28 ${FOCUS}`}
               >
                 <span
-                  className={`relative block h-14 w-full overflow-hidden rounded-[4px] border hp-big:h-20 [@media(max-height:480px)]:h-10 ${
+                  className={`relative block h-14 w-full overflow-hidden rounded-[6px] border hp-big:h-20 [@media(max-height:480px)]:h-10 ${
                     isWorn
-                      ? "border-[var(--hp-neon,#e4ff1a)] ring-1 ring-[var(--hp-neon,#e4ff1a)]"
-                      : "border-[#262b33]"
+                      ? "border-[var(--hp-neon,#f2c14e)] ring-1 ring-[var(--hp-neon,#f2c14e)]"
+                      : "border-white/15"
                   }`}
                 >
                   <Picture
@@ -378,7 +378,7 @@ function YouPanel({ save, faction, onPilot }: YouPanelProps) {
         </div>
       </div>
       <PilotSwitch body={save.pilot ?? "him"} onPick={onPilot} />
-      <dl className="mt-4 grid grid-cols-[1fr_1fr_1.7fr] border-y border-[#262b33]">
+      <dl className="mt-4 grid grid-cols-[1fr_1fr_1.7fr] border-y border-white/15">
         {[
           { label: "Won", value: `${wins}` },
           { label: "Lost", value: `${losses}` },
@@ -415,7 +415,7 @@ function YouPanel({ save, faction, onPilot }: YouPanelProps) {
           ].map(({ tally, says, one, many }) =>
             tally ? (
               <div key={says} className="flex min-w-0 items-center gap-2.5">
-                <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
+                <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-[6px] border border-white/15">
                   <Portrait id={tally.commander.id} className={PORTRAIT_FILL} />
                 </span>
                 <span className="min-w-0">
@@ -472,10 +472,10 @@ function PilotSwitch({ body, onPick }: PilotSwitchProps) {
             aria-checked={body === id}
             data-testid={`hp-pilot-${id}`}
             onClick={() => body !== id && onPick(id)}
-            className={`min-h-11 min-w-16 touch-manipulation rounded-[2px] border px-4 text-sm font-semibold hp-big:text-lg ${FOCUS} ${
+            className={`min-h-11 min-w-16 touch-manipulation rounded-[4px] border px-4 text-sm font-semibold hp-big:text-lg ${FOCUS} ${
               body === id
-                ? "border-[var(--hp-neon,#e4ff1a)] text-white"
-                : "border-[#262b33] text-[#98a2b0]"
+                ? "border-[var(--hp-neon,#f2c14e)] text-white"
+                : "border-white/15 text-[#a9b4c2]"
             }`}
           >
             {label}

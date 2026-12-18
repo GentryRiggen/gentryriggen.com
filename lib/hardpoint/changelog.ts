@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.66.1",
+    date: "2026-12-18",
+    title: "Out of the hall",
+    highlights: [
+      "The Hangar stands your Walker on your faction's ground instead of in a dark hall",
+      "Before a battle, both Walkers arrive on their own land: yours on one side of the line, theirs on the other",
+    ],
+  },
+  {
     version: "0.66.0",
     date: "2026-12-18",
     title: "The Reset",

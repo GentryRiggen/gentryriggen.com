@@ -19,6 +19,7 @@ import { useBeats } from "../cinema/useBeats";
 import { useBeatLine, useLineCues } from "../cinema/useLineCues";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import { dealEntries, rememberEntries } from "../matchup/arrivals";
+import Ground from "../ground/Ground";
 import { useBoarding } from "../matchup/useBoarding";
 import { useWake, WAKES_AT } from "../matchup/useWake";
 import WalkerStage from "../matchup/WalkerStage";
@@ -222,6 +223,7 @@ export default function CommanderEntrance({
         // safe-area-ok: the pictures run to the edges; the text below pads
         className={`${arrive} absolute inset-x-0 top-0 h-[52%] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] landscape:inset-y-0 landscape:right-0 landscape:left-[46%] landscape:h-full landscape:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)]`}
       >
+        <Ground ground={theirFaction} veil="clear" />
         <WalkerStage
           who={who}
           stage={pilot?.stage}
@@ -236,6 +238,7 @@ export default function CommanderEntrance({
         // safe-area-ok: pictures only
         className={`${arrive} absolute inset-x-0 bottom-0 h-[56.4%] [clip-path:polygon(0_14.8%,100%_0,100%_100%,0_100%)] landscape:inset-y-0 landscape:right-[46%] landscape:left-0 landscape:h-full landscape:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]`}
       >
+        <Ground ground={faction} veil="clear" />
         <WalkerStage
           who={you}
           stage={stage}
@@ -246,6 +249,12 @@ export default function CommanderEntrance({
           className="hp-board-second absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
         />
       </div>
+      {/* Smoked glass on the side the words sit, so they read on snow. */}
+      {/* safe-area-ok: decorative */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,rgba(6,10,15,.62),rgba(6,10,15,.2)_45%,transparent_65%)] landscape:bg-[linear-gradient(to_top,rgba(6,10,15,.6),transparent_45%)]"
+      />
       {/* The light between them. */}
       {/* safe-area-ok: decorative */}
       <svg
