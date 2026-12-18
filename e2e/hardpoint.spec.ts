@@ -210,6 +210,8 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
   // Play: who climbs in, the field, the pick (Brass), then lesson 1.
   await page.getByTestId("hp-play").click();
   await page.getByTestId("hp-pilot-pick-her").click();
+  // The salt (0.69.0): Skip goes to her, waiting; Climb in lights her eye.
+  await page.getByTestId("hp-field-skip").click();
   await page.getByTestId("hp-field-go").click();
   await page.getByTestId("hp-pick-brass").click();
   await page.getByTestId("hp-pick-confirm").click();

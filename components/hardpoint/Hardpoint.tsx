@@ -213,11 +213,12 @@ import SeasonEnd from "./seasons/SeasonEnd";
 import { NEON_VAR } from "./faction/factionStyle";
 import Hangar from "./hangar/Hangar";
 import { cleanWalkerName, walkerNameOf } from "@/lib/hardpoint/walker/names";
+import { ORIGIN_REV, shouldRetellOrigin } from "@/lib/hardpoint/walker/origin";
 import PauseMenu from "./menu/PauseMenu";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import Ground from "./ground/Ground";
 import FactionPick from "./faction/FactionPick";
-import FieldStory from "./walker/FieldStory";
+import SaltStory from "./walker/SaltStory";
 import CostarVisit from "./costar/CostarVisit";
 import PilotPick from "./costar/PilotPick";
 import { setPilotBody } from "./pilot";
@@ -445,8 +446,10 @@ export default function Hardpoint() {
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
   const [isConfirmingSkip, setIsConfirmingSkip] = useState(false);
   /** The gear's sheet (0.24.0). */
-  /** The first Play's story (0.29.0). */
+  /** The first Play's story (0.29.0; the salt since 0.69.0). */
   const [isFieldOn, setIsFieldOn] = useState(false);
+  /** The salt told again from the Hangar (0.69.0). */
+  const [isOriginReplay, setIsOriginReplay] = useState(false);
   /** Choosing your first faction, right after the field (0.44.0). */
   const [isPickOn, setIsPickOn] = useState(false);
   /** Who climbs in (0.63.0): asked on Play until you pick. */
@@ -557,6 +560,7 @@ export default function Hardpoint() {
     setIsEntranceOn(false);
     setIsPauseOpen(false);
     setIsFieldOn(false);
+    setIsOriginReplay(false);
     setIsPickOn(false);
     setIsPilotPickOn(false);
     setIsConfirmingForfeit(false);
@@ -684,9 +688,23 @@ export default function Hardpoint() {
     !notice &&
     save.pilot === null &&
     save.career.first !== null;
+  /**
+   * The salt (0.69.0): a save that found its Walker in the old field is told
+   * where it really came from, once, on the title.
+   */
+  const isOriginRetold =
+    isTitleClear &&
+    isWritable &&
+    !isOriginReplay &&
+    !isFreshStartShown &&
+    !unlockShown &&
+    !notice &&
+    !isPilotAsked &&
+    shouldRetellOrigin(save);
   const costarVisit = costarDue(save);
   const isCostarShown =
     !isPilotAsked &&
+    !isOriginRetold &&
     costarVisit !== null &&
     isWritable &&
     !unlockShown &&
@@ -694,6 +712,7 @@ export default function Hardpoint() {
       (isTitleClear && !match && !isFreshStartShown && !notice));
   const isInviteShown =
     !isPilotAsked &&
+    !isOriginRetold &&
     !isCostarShown &&
     isTitleClear &&
     isWritable &&
@@ -1118,9 +1137,18 @@ export default function Hardpoint() {
   /** Climbed in: who you fight for comes next (0.44.0). */
   const handleFieldDone = useCallback(() => {
     setIsFieldOn(false);
+    const told = currentHardpointSave();
+    if (told.origin < ORIGIN_REV) commit({ ...told, origin: ORIGIN_REV });
     if (currentHardpointSave().career.first) continueTraining();
     else setIsPickOn(true);
-  }, [continueTraining]);
+  }, [commit, continueTraining]);
+
+  /** The salt, told again (on the title once, or from the Hangar). */
+  const handleOriginDone = useCallback(() => {
+    setIsOriginReplay(false);
+    const told = currentHardpointSave();
+    if (told.origin < ORIGIN_REV) commit({ ...told, origin: ORIGIN_REV });
+  }, [commit]);
 
   /** Who climbs in is picked (0.63.0): on with what Play was doing. */
   const handlePickPilot = useCallback(
@@ -1698,7 +1726,12 @@ export default function Hardpoint() {
           commit({ ...current, costar: { ...current.costar, ...patch } });
         },
         /** First launch: picks `faction` (no Play needed). */
-        pickFaction: (faction: FactionId) => handlePickFaction(faction),
+        /** Found your Walker (the salt told) and picked who you fight for. */
+        pickFaction: (faction: FactionId) => {
+          const told = currentHardpointSave();
+          if (told.origin < ORIGIN_REV) commit({ ...told, origin: ORIGIN_REV });
+          handlePickFaction(faction);
+        },
         /** What the commanders remember of you (replaces these). */
         setRivals: (rivals: Rivals) => {
           const current = currentHardpointSave();
@@ -2158,6 +2191,7 @@ export default function Hardpoint() {
             onRename={handleRename}
             onWear={handleWearTrophy}
             onPilot={handleChangePilot}
+            onOrigin={() => setIsOriginReplay(true)}
             onBack={() => setScreen("title")}
           />
         );
@@ -2365,7 +2399,10 @@ export default function Hardpoint() {
           onBack={() => handleChangePilot("him")}
         />
       )}
-      {isFieldOn && !isLocked && <FieldStory onDone={handleFieldDone} />}
+      {isFieldOn && !isLocked && <SaltStory onDone={handleFieldDone} />}
+      {!isFieldOn && (isOriginRetold || isOriginReplay) && !isLocked && (
+        <SaltStory onDone={handleOriginDone} />
+      )}
       {isPickOn && !isLocked && (
         <FactionPick
           onPick={handleFirstFaction}

@@ -16,6 +16,7 @@ import {
   isTrainingOver,
 } from "../drills/progress";
 import { withBattle } from "../retry";
+import { ORIGIN_REV, shouldRetellOrigin } from "../walker/origin";
 import { startMatch } from "../match";
 import { canEditDecks } from "../ranked/career";
 import { RANK, newRanked, rankedAt } from "../ranked/ranks";
@@ -1843,5 +1844,40 @@ describe("hardpoint save: one wallet (schema 22, 0.61.0)", () => {
     const loaded = loadSave(9, stored(raw));
     expect(loaded).toMatchObject({ newer: true, writable: false, refund: 0 });
     expect(loaded.save.scrap).toBe(5);
+  });
+});
+
+describe("hardpoint save: the salt (schema 24, 0.69.0)", () => {
+  it("an older save loads quietly, not yet told the salt", () => {
+    const old: Partial<SaveData> = {
+      ...withFirstFaction(emptySave(), "brass", () => 0.5),
+      schema: 23,
+    };
+    delete old.origin;
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(old) });
+    const loaded = loadSave(42, storage);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.save.schema).toBe(SAVE_SCHEMA);
+    expect(loaded.save.origin).toBe(0);
+    // It found its Walker in the old field, so it is told the salt once.
+    expect(shouldRetellOrigin(loaded.save)).toBe(true);
+  });
+
+  it("keeps the story told, also out of damaged text", () => {
+    const save = {
+      ...withFirstFaction(emptySave(), "quiet", () => 0.5),
+      origin: ORIGIN_REV,
+    };
+    const storage = memory();
+    writeSave(save, storage);
+    expect(loadSave(42, storage).save).toEqual(save);
+    expect(shouldRetellOrigin(loadSave(42, storage).save)).toBe(false);
+    const text = JSON.stringify(save).slice(0, -1);
+    expect(salvageScraps(null, text).save.origin).toBe(ORIGIN_REV);
+  });
+
+  it("reads a nonsense revision as never told", () => {
+    const raw = { ...emptySave(), origin: "salt" };
+    expect(parseSaveSalvaging(raw)?.save.origin).toBe(0);
   });
 });
