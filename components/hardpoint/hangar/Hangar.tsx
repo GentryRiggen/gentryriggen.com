@@ -43,6 +43,8 @@ interface HangarProps {
   onWear: (trophy: CommanderId | null) => void;
   /** Fly as her or him (0.63.0). */
   onPilot: (body: PilotBody) => void;
+  /** Tells where your Walker came from again (0.66.0). */
+  onOrigin: () => void;
   onBack: () => void;
 }
 
@@ -62,6 +64,7 @@ export default function Hangar({
   onRename,
   onWear,
   onPilot,
+  onOrigin,
   onBack,
 }: HangarProps) {
   const [subject, setSubject] = useState<HangarSubject>("walker");
@@ -173,6 +176,7 @@ export default function Hangar({
               trophy={save.trophy}
               onWear={onWear}
               onRename={() => setIsRenaming(true)}
+              onOrigin={onOrigin}
             />
           ) : (
             <YouPanel save={save} faction={faction} onPilot={onPilot} />
@@ -200,6 +204,7 @@ interface WalkerPanelProps {
   trophy: CommanderId | null;
   onWear: (trophy: CommanderId | null) => void;
   onRename: () => void;
+  onOrigin: () => void;
 }
 
 /**
@@ -214,6 +219,7 @@ function WalkerPanel({
   trophy,
   onWear,
   onRename,
+  onOrigin,
 }: WalkerPanelProps) {
   const at = WALKER_STAGES.indexOf(stage);
   // The ones you have first; the order holds while you dress it.
@@ -273,6 +279,14 @@ function WalkerPanel({
       >
         {STAGE_INFO[stage].next}
       </p>
+      <button
+        type="button"
+        data-testid="hp-origin-open"
+        onClick={onOrigin}
+        className={`mt-2 flex min-h-11 touch-manipulation items-center gap-1 rounded-[2px] text-sm text-white underline decoration-white/30 underline-offset-4 hp-big:text-lg ${FOCUS}`}
+      >
+        Where she came from
+      </button>
       {/* Edge to edge on a phone, so a row cut short reads as "more". */}
       <ul
         aria-label="Trophies"

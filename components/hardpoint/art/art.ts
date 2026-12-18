@@ -161,6 +161,14 @@ export function fieldArt(isWide: boolean, isLit: boolean): string {
   return `${ROOT}/field-${herOf()}${isWide ? "wide-" : ""}${isLit ? "on" : "off"}.webp`;
 }
 
+/**
+ * Where your Walker came from (0.66.0), a still of each beat: shown where
+ * the film can't play (no WebGL). Rendered from the film itself.
+ */
+export function saltArt(beat: string, isWide: boolean): string {
+  return `${ROOT}/salt-${beat}${isWide ? "-wide" : ""}.webp`;
+}
+
 /** Juno or Cass (0.63.0), in a mood. */
 export function costarArt(id: string, mood: string): string {
   return `${ROOT}/costar-${id}-${mood}.webp`;

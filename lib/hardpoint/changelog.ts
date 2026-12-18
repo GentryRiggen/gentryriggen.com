@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.69.0",
+    date: "2026-12-18",
+    title: "The salt",
+    highlights: [
+      "Where your Walker came from: a new opening, told in the salt under a farmer's field. A storm over the plain, the field fallen in, the rope down, and her, kneeling two hundred feet under the wheat with rows of stripped Meridian frames behind her",
+      "If you found your Walker before this update, you'll see it once the next time you open the game. Watch it again any time from the Hangar: Where she came from",
+      "Tap to show a line whole, tap again to go on, or Skip to her. With reduced motion turned on it plays as stills",
+      "The rebuild scenes now say where each part comes from: the frames down in the salt, and the vent in the field the farmer mowed round",
+    ],
+  },
+  {
     version: "0.68.0",
     date: "2026-12-18",
     title: "Commanders in person",

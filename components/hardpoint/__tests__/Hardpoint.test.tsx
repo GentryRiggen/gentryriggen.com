@@ -23,6 +23,7 @@ import {
   withFirstFaction,
   type SaveData,
 } from "@/lib/hardpoint/save";
+import { ORIGIN_REV } from "@/lib/hardpoint/walker/origin";
 import { UNLOCK_ORDER } from "@/lib/hardpoint/unlocks";
 import { EARLY_GAME_REV } from "@/lib/hardpoint/version";
 import { veteranSave } from "@/lib/hardpoint/testing/saves";
@@ -811,6 +812,55 @@ describe("a ladder per faction (0.15.0)", () => {
     expect(screen.getByTestId("hp-title")).toBeInTheDocument();
   });
 
+  it("the salt (0.69.0): told once to a save that found its Walker in the field, again from the Hangar", () => {
+    jest.useFakeTimers();
+    seenGuide({ origin: 0, pilot: "him" });
+    const { unmount } = render(<Hardpoint />);
+    const story = screen.getByTestId("hp-field");
+    expect(story).toHaveAttribute("data-beat-at", "stall");
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(story).toHaveAttribute("data-beat-at", "climb");
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    fireEvent.click(screen.getByTestId("hp-field-go"));
+    act(() => {
+      jest.advanceTimersByTime(3800);
+    });
+    expect(screen.queryByTestId("hp-field")).toBeNull();
+    expect(stored().origin).toBe(ORIGIN_REV);
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+    // The next launch: not again.
+    unmount();
+    resetHardpointSaveStore();
+    render(<Hardpoint />);
+    expect(screen.queryByTestId("hp-field")).toBeNull();
+    // From the Hangar, whenever you like; it ends back there.
+    fireEvent.click(screen.getByTestId("hp-hangar-open"));
+    fireEvent.click(screen.getByTestId("hp-origin-open"));
+    expect(screen.getByTestId("hp-field")).toHaveAttribute(
+      "data-beat-at",
+      "stall"
+    );
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    fireEvent.click(screen.getByTestId("hp-field-skip"));
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    fireEvent.click(screen.getByTestId("hp-field-go"));
+    act(() => {
+      jest.advanceTimersByTime(3800);
+    });
+    jest.useRealTimers();
+    expect(screen.queryByTestId("hp-field")).toBeNull();
+    expect(screen.getByTestId("hp-hangar")).toBeInTheDocument();
+  });
+
   it("a first win takes their part: wear it from its card, off in the Hangar", () => {
     seenGuide();
     render(<Hardpoint />);
@@ -1534,14 +1584,32 @@ describe("a simpler start (0.24.0)", () => {
     // Who climbs in (0.63.0): one tap, and on to the field.
     fireEvent.click(screen.getByTestId("hp-pilot-pick-her"));
     expect(stored().pilot).toBe("her");
-    // The field (0.29.0): its eye lights as you climb in, then it moves on.
-    fireEvent.click(screen.getByTestId("hp-field-go"));
-    expect(screen.getByTestId("hp-field")).toHaveAttribute("data-lit", "true");
+    // The salt (0.69.0): told in beats, a tap a line; no WebGL here, so its
+    // stills. Skip goes to her, waiting; Climb in lights her eye.
+    const story = screen.getByTestId("hp-field");
+    expect(story).toHaveAttribute("data-film", "stills");
+    expect(story).toHaveAttribute("data-beat-at", "stall");
+    expect(screen.getByTestId("hp-field-go")).toBeDisabled();
     act(() => {
-      jest.advanceTimersByTime(1800);
+      jest.advanceTimersByTime(400);
+    });
+    fireEvent.click(story);
+    fireEvent.click(story);
+    expect(story).toHaveAttribute("data-beat-at", "plain");
+    fireEvent.click(screen.getByTestId("hp-field-skip"));
+    expect(story).toHaveAttribute("data-beat-at", "climb");
+    expect(screen.getByTestId("hp-field-line")).toHaveTextContent(
+      "Nobody else knows"
+    );
+    fireEvent.click(screen.getByTestId("hp-field-go"));
+    expect(story).toHaveAttribute("data-lit", "true");
+    act(() => {
+      jest.advanceTimersByTime(3800);
     });
     jest.useRealTimers();
     expect(screen.queryByTestId("hp-field")).toBeNull();
+    // Told: it isn't told again.
+    expect(stored().origin).toBe(ORIGIN_REV);
     // Your first decision (0.44.0): nothing is picked for you.
     expect(screen.getByTestId("hp-pick-confirm")).toBeDisabled();
     fireEvent.click(screen.getByTestId("hp-pick-quiet"));

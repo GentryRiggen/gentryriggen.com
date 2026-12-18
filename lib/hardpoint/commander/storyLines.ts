@@ -8,9 +8,12 @@
  * pilot was ordered forward over a village. She laid the Walker down on top
  * of it instead and let the guns hit its back. Thirty-one people and a dog
  * were underneath, two of them children who grew up to be Wren and Rattle.
- * She climbed out, went home, and farmed that field for years, mowing round
- * the Walker. The four you fight on the way up know bits of it; the leaders
- * were there.
+ * She climbed out, walked it home in the dark and took it down into the old
+ * salt workings under her farm; the next night the Stall killed every
+ * Walker standing. She sealed the shaft and farmed that field for twenty
+ * years, mowing round the vent, until a storm dropped it in and you climbed
+ * down (0.69.0, ../walker/origin.ts). The four you fight on the way up know
+ * bits of it; the leaders were there.
  *
  * The rules of ./commanderLines.ts hold: 4 to 12 words, at most 60
  * characters, never a hint at a move. Never name the player, or say "he" or

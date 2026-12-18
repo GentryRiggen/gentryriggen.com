@@ -210,8 +210,12 @@ export const SAVE_KEY = "hardpoint:v1";
  * - 23: 0.63.0, people: `pilot` (who you are, "her" or "him"; null until
  *   you pick, which is how an older save reads) and `costar` (when Juno or
  *   Cass last turned up, ./costar/visits.ts). No notice: nothing is lost.
+ * - 24: 0.69.0, the salt: `origin` (the opening story's revision this save
+ *   has seen, ./walker/origin.ts). An older save reads 0, so one that
+ *   already found its Walker in the old field is told the new story once.
+ *   No notice: nothing is lost.
  */
-export const SAVE_SCHEMA = 23;
+export const SAVE_SCHEMA = 24;
 /** The first schema with one `scrap` for every faction. */
 const WALLET_SCHEMA = 22;
 /** The first schema with lessons in `drills`. */
@@ -314,6 +318,11 @@ export interface SaveData {
   pilot: PilotBody | null;
   /** Juno's or Cass's visits so far (0.63.0). */
   costar: CostarState;
+  /**
+   * The opening story's revision this save has been told (0.69.0;
+   * `ORIGIN_REV` in ./walker/origin.ts): 0 for any save from before.
+   */
+  origin: number;
   legacyBestRow: LegacyBestRow | null;
   /**
    * Your factions and their ladders (0.15.0; one ladder, `ranked`, from
@@ -376,6 +385,7 @@ export function emptySave(): SaveData {
     trophy: null,
     pilot: null,
     costar: NO_VISITS,
+    origin: 0,
     legacyBestRow: null,
     career,
     scrap: 0,
@@ -1459,6 +1469,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     trophy: parseTrophy(raw.trophy, vs),
     pilot: parsePilot(raw.pilot),
     costar: parseCostar(raw.costar),
+    // Missing before schema 24: the salt hasn't been told yet.
+    origin: int(raw.origin, 0, BIG, 0),
     legacyBestRow,
     career,
     scrap,
@@ -1682,6 +1694,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       puzzles: scrapeList(text, "puzzles"),
       walkerName: scrapeText(text, "walkerName"),
       pilot: scrapeText(text, "pilot"),
+      origin: scrapeInt(text, "origin"),
     };
   }
   // A runs-era object keeps its counts at the top.
@@ -1722,6 +1735,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     walkerName: cleanWalkerName(fields.walkerName),
     pilot: parsePilot(fields.pilot),
     costar: parseCostar(fields.costar),
+    origin: int(fields.origin, 0, BIG, 0),
     legacyBestRow,
     career,
     scrap,

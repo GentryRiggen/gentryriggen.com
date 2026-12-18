@@ -63,31 +63,26 @@ export const STAGE_INFO: Readonly<
  * (0.45.0). It answers who flew your Walker before you, a piece at each
  * stage; the commanders know the rest (`RECOGNISED` in
  * ../commander/storyLines.ts, where the whole story is written down).
+ * Since 0.69.0 she was found in the salt under the farmer's field, and
+ * every part comes off the Meridian frames down there (./origin.ts).
  */
 export const REBUILT_COPY: Readonly<
   Record<Exclude<WalkerStageId, "wreck">, { title: string; line: string }>
 > = {
   standing: {
     title: "It stands",
-    line: "Both feet under it at last. The grass where it lay was cut short. Somebody had been mowing round it.",
+    line: "On legs off a Meridian frame. Up top, the grass round the old vent was cut short. Somebody had been mowing round it.",
   },
   armoured: {
     title: "New armour",
-    line: "Off with the rusty plates. Every dent is in its back. There isn't a scratch on the front.",
+    line: "New plates off the frames. Under the old ones, every dent is in its back. There isn't a scratch on the front.",
   },
   armed: {
     title: "Armed",
-    line: "Fitting the cannon, you find a list behind the seat, in pencil. Thirty-one names, and a dog.",
+    line: "Fitting a cannon off the frames, you find a list behind the seat, in pencil. Thirty-one names, and a dog.",
   },
   warlord: {
     title: "Warlord",
-    line: "The farmer who mowed round it came to look. “You got up, then,” she told it. She left you her old gloves. Pilot's gloves.",
+    line: "The farmer who mowed round the vent climbed down to look. “You got up, then,” she told it. She left you her old gloves. Pilot's gloves.",
   },
 };
-
-/** The first Play's story, one line at a time. */
-export const FIELD_STORY: readonly string[] = [
-  "The old war ended. Its Walkers died where they stopped.",
-  "Ground worth holding is called a hardpoint. Only a working Walker can hold one.",
-  "You found this one face down in a field.",
-];
