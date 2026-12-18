@@ -12,6 +12,9 @@
 // which is what keeps them the same across moods, stages and cards. Then
 // the shipped pictures are cut from the masters: sizes, a side's light
 // (your Walker is painted in magenta and relit, light.mjs), the lights off, a Walker cut off its green screen.
+// 0.73.0 adds a glow pass: a mech or Walker master is edited once more
+// into glow-<name>, its light made intense at a few key places, and the
+// cuts take glow-<name> wherever it has been painted.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -24,6 +27,7 @@ import {
   DOOMS,
   HER_IN_THE_SALT,
   MOODS,
+  ORDER_LOOK,
   ORDERS,
   PILOT,
   SALT,
@@ -37,7 +41,7 @@ import { PAINTS } from "./paints.mjs";
 import { keyGreen, powerDown, relight } from "./light.mjs";
 
 /** ART_VERSION in components/hardpoint/art/art.ts. */
-const VERSION = 5;
+const VERSION = 6;
 const PROJECT = "gentryriggen";
 /** People; Walkers; card mechs and orders; repaints. One each, so each
  * kind of picture keeps one hand, and each has a quota of its own. */
@@ -45,6 +49,8 @@ const PAINTER = "gemini-nano-banana-3";
 const ENGINEER = "gemini-3-pro-image";
 const CARDS = "gemini-nano-banana-2.1";
 const REPAINTER = "gemini-3.1-flash-image";
+/** The glow pass (0.73.0): edits, on whichever of these has quota. */
+const GLOWERS = [REPAINTER, CARDS];
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REFS = path.join(here, "refs");
@@ -78,8 +84,10 @@ async function paint({ model, ar, prompt, refs, size }) {
     },
   }));
   parts.push({ text: `${prompt}\n${STYLE}` });
-  const url = `https://aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/global/publishers/google/models/${model}:generateContent`;
+  // A list of models takes turns, so one busy quota doesn't stall a run.
+  const models = [model].flat();
   for (let attempt = 0; ; attempt++) {
+    const url = `https://aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/global/publishers/google/models/${models[attempt % models.length]}:generateContent`;
     token ??= execFileSync("gcloud", ["auth", "print-access-token"], {
       encoding: "utf8",
     }).trim();
@@ -259,7 +267,7 @@ for (const [id, [side, text]] of Object.entries(ORDERS)) {
       model: CARDS,
       ar: "1:1",
       refs: side === "neutral" && s ? [`order-${id}`] : [],
-      prompt: `${side === "neutral" && s ? `${SAME("the same scene")} Change only its light colour and the setting.\n` : ""}Card art for a collectible card game, square, one clear dramatic moment readable at small size: ${text}. ${look}`,
+      prompt: `${side === "neutral" && s ? `${SAME("the same scene")} Change only its light colour and the setting.\n` : ""}Card art for a collectible card game, square, one clear dramatic moment readable at small size: ${text}. ${look}\n${ORDER_LOOK}`,
     });
   }
 }
@@ -359,6 +367,96 @@ master("salt-her-lit", {
   refs: ["salt-her"],
   prompt: `Keep everything in the attached picture identical: the same mech, pose, framing, plates and the flat pure green (#00FF00) background. Change only its light: its smoked-glass visor band now glows warm amber (#ffa64d) from within, a soft amber core glows in its chest, and thin amber light lines glow faintly along its plate seams, casting a little amber light on the nearby plates.`,
 });
+
+// The glow (0.73.0): a mech's or a Walker's light, intense where it
+// matters. An edit of the master, so nothing else in it changes.
+const HOT_SPOTS =
+  "at three to five key places only: the visor or eye lights, the core in the chest, the shoulder seams, the weapon's emitter or muzzle, and one main armour seam";
+const glow = (colour, where = HOT_SPOTS) =>
+  `Edit the attached picture; keep everything else identical: the same machine, pose, framing, setting, daylight and pale ceramic armour, no new parts. Make its light intense and vibrant ${where}: the light becomes a strong, saturated, emissive ${colour}, far brighter than in the attached picture: blazing with a white-hot core, a real glow and soft bloom spilling onto the armour and the air around it, like a seam of molten light against pale ceramic; the brightest thing in the picture. Everywhere else stays restrained and unlit: colour used sparingly, but with intense vibrancy where it matters.`;
+const KEEP_GREEN =
+  "\nThe background stays one perfectly flat solid pure green (#00FF00), no glow or haze on it, no floor, no shadow.";
+const glowOf = (from, prompt) =>
+  master(`glow-${from}`, { model: GLOWERS, ar: "1:1", refs: [from], prompt });
+
+/** Where a mech's own light already is: it stays, and burns brightest. */
+const GLOW_FIRST = {
+  bulwark:
+    "the chevron of light on the shield, which keeps its exact shape and place on the pale shield and burns brightest of all",
+  cathedral: "the tall lit windows, which burn brightest of all",
+  grudge: "the caged core in its chest, which burns brightest of all",
+  ripsaw:
+    "the furnace between the saws, which burns brightest of all; the armour round it stays pale ceramic, not tinted",
+  decoy: "its body of shimmering light, which stays a hologram",
+};
+const first = (id) =>
+  GLOW_FIRST[id] ? ` The first hot spot is ${GLOW_FIRST[id]}.` : "";
+for (const [id, [side]] of Object.entries(UNITS)) {
+  if (side !== "neutral")
+    glowOf(`unit-${id}`, glow(SIDES[side].light) + first(id));
+  else {
+    glowOf(`unit-${id}`, glow("brilliant white"));
+    for (const s of SIDE_IDS) glowOf(`unit-${id}-${s}`, glow(SIDES[s].light));
+  }
+}
+for (const [paintId, p] of Object.entries(PAINTS)) {
+  const side = paintId.split("-")[0];
+  for (const [id, [unitSide]] of Object.entries(UNITS))
+    if (unitSide === side || unitSide === "neutral")
+      glowOf(
+        `paint-${id}--${paintId}`,
+        glow(p.neon ?? SIDES[side].light) +
+          first(id) +
+          " Keep the armour's paint colours exactly as they are."
+      );
+}
+for (const [id, c] of Object.entries(COMMANDERS)) {
+  glowOf(`arena-${id}`, glow(SIDES[c.side].light));
+  glowOf(`stage-${id}`, glow(SIDES[c.side].light) + KEEP_GREEN);
+}
+// Portraits whose visor read flat beside the others; defeated stays dim.
+// (Wren angry kept her own: every edit turned her dark suit to ceramic.)
+for (const id of ["okoro", "vane", "wren"])
+  for (const mood of ["smug", "gloat", "angry", "rattled"]) {
+    if (id === "wren" && mood === "angry") continue;
+    const from = `face-${id}-${mood}`;
+    master(`glow-${from}`, {
+      model: GLOWERS,
+      ar: "4:5",
+      refs: [from],
+      prompt: glow(
+        SIDES[COMMANDERS[id].side].light,
+        "in the visor and at one or two small seams on the gear only, keeping the mood's light (steady, bright, blazing or flickering)"
+      )
+        .replace("machine, pose", "person, pose")
+        .replace(
+          "and pale ceramic armour",
+          "and the colours of the clothes and armour"
+        ),
+    });
+  }
+
+const YOUR_SPOTS = {
+  wreck:
+    "at two places only, still weak but saturated: a flicker in the core of the chest and a faint line in the visor band",
+  standing:
+    "at two or three places only: the core in the chest, the visor band and one shoulder seam",
+};
+for (const stage of Object.keys(STAGES)) {
+  const light = glow("pure vivid magenta (#ff00ff)", YOUR_SPOTS[stage]);
+  glowOf(`you-arena-${stage}`, light);
+  glowOf(`you-stage-${stage}`, light + KEEP_GREEN);
+  for (const body of Object.keys(PILOT))
+    for (const shape of ["tall", "wide"]) {
+      const from = `you-title-${stage}-${body}-${shape}`;
+      master(`glow-${from}`, {
+        model: GLOWERS,
+        ar: shape === "tall" ? "9:16" : "4:3",
+        refs: [from],
+        prompt: `${light} The pilot stays exactly as painted.`,
+      });
+    }
+}
 
 /** Whether a painting kept to its green screen, at three corners. */
 async function isGreenScreen(png) {
@@ -533,8 +631,13 @@ async function cutAll() {
   mkdirSync(GROUNDS_OUT, { recursive: true });
   let count = 0;
   for (const c of cuts) {
-    if (!wanted(c.from) || !existsSync(fileOf(c.from))) continue;
-    let png = await sharp(fileOf(c.from))
+    // The glow pass's edit, where it has been painted.
+    const from = existsSync(fileOf(`glow-${c.from}`))
+      ? `glow-${c.from}`
+      : c.from;
+    if (!(wanted(c.from) || wanted(from)) || !existsSync(fileOf(from)))
+      continue;
+    let png = await sharp(fileOf(from))
       .resize(c.w, c.h, {
         fit: "cover",
         position: c.position ?? (c.isKeyed ? "centre" : "attention"),

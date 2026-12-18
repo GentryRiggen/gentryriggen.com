@@ -47,14 +47,18 @@ export function keyGreen(input) {
 
 /** Magenta is painted as the stand-in light; this turns it into `hex`. */
 const KEY_HUE = 300;
+/** How far from magenta the painted light drifts: pink-red seams too. */
+const KEY_WIDTH = 64;
 export function relight(input, hex) {
   const to = hueOf(hex);
   return perPixel(input, (d, i) => {
     const [h, s, v] = rgb2hsv(d[i], d[i + 1], d[i + 2]);
     const off = Math.abs(((h - KEY_HUE + 540) % 360) - 180);
-    if (off > 42 || s < 0.18) return;
-    // Full turn inside the key, fading out at its edges.
-    const w = Math.min(1, (42 - off) / 14) * Math.min(1, (s - 0.18) / 0.15);
+    if (off > KEY_WIDTH || s < 0.06) return;
+    // Full turn inside the key, fading out at its edges. The glow's pale
+    // bloom on the armour (0.73.0) is magenta too, so a faint tint turns.
+    const w =
+      Math.min(1, (KEY_WIDTH - off) / 14) * Math.min(1, (s - 0.06) / 0.12);
     const [r, g, b] = hsv2rgb(to, s, v);
     d[i] += (r - d[i]) * w;
     d[i + 1] += (g - d[i + 1]) * w;

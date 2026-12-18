@@ -253,71 +253,78 @@ export const UNITS = {
   brawler: ["neutral", "a brawler mech: all big shoulders and huge fists"],
 };
 
-/** The orders: a moment, not a portrait. */
+/**
+ * The orders (0.73.0): the object or the effect itself, never a mech, so
+ * an order never reads as another mech to play. Dusk light, so the glow
+ * carries the picture.
+ */
+export const ORDER_LOOK =
+  "No mech, no robot, no Walker and no person is the subject; at most a tiny distant silhouette. Low dusk light, so the glowing light carries the picture: intense, saturated and emissive, with a real glow and bloom.";
+
 export const ORDERS = {
   barrage: [
     "brass",
-    "an artillery barrage: a line of bright shell trails arcing across a dusk sky down onto a distant slope, clean white impact flashes and smoke",
+    "Barrage, seen from the ground: from behind a low stone terrace wall, a sky full of bright glowing shell trails arcing overhead toward a far ridge, flashes of impact along the horizon",
   ],
   holdTheLine: [
     "brass",
-    "Hold the Line: a row of shield-bearing mechs braced shoulder to shoulder, a wall of light across their shields as fire breaks against it",
+    "Hold the Line: three tall ceramic tower shields planted edge to edge in the earth, each with a blazing chevron of light, one wall of light joining them as incoming fire bursts harmlessly against it",
   ],
   rangingShot: [
     "brass",
-    "Ranging Shot: one shell falls and a ring of targeting light closes on a distant mech",
+    "Ranging Shot: one shell streaking down from the sky, and a huge glowing targeting ring with fine tick marks laid across the far hillside where it will land",
   ],
   overcharge: [
     "rattlers",
-    "Overcharge: a mech's core overloaded, arcs of light crawling over its armour, its gun barrel glowing white-hot",
+    "Overcharge: a fusion coil, a tall upright reactor cylinder in a cage of white ceramic ribs, its stacked coils glowing white-hot, arcs of lightning leaping off it, bolted to a salvage sled on a cliff top",
   ],
   allIn: [
     "rattlers",
-    "All-In: a pack of scrap mechs charging together down a beach, exhaust flaring",
+    "All-In: a salvo of fat salvaged rockets all launched at once, streaking low over a beach in a tight pack, long flaring exhaust flames and smoke trails behind them",
   ],
   getaway: [
     "rattlers",
-    "Getaway: a small scout mech lifted out by a crane hook from a flying salvage rig, dust and smoke below",
+    "Getaway: a heavy tow hook on a chain swinging up and away into the sky under a salvage hover rig, a burning signal flare on the empty cliff-top pad below, dust and skid marks where something was just lifted out",
   ],
   emp: [
     "quiet",
-    "EMP: a sphere of pulse light bursting over a mech, its lights dying, sparks",
+    "EMP: a small black pulse grenade hanging in the air at the centre of a bursting sphere of light, crackling arcs, a shock ring rippling across the still lake, the lamps on the shore going dark",
   ],
   blackout: [
     "quiet",
-    "Blackout: a whole line of mechs gone dark in fog, only a few last lights blinking out",
+    "Blackout: a line of tall lamp posts and sensor masts across a misty lake, their lights snuffing out one after another into darkness, only the nearest still burning",
   ],
   rigged: [
     "quiet",
-    "Rigged: charges with small lights strapped to an ordinary-looking mech's leg",
+    "Rigged: a close-up of three compact demolition charges with blinking lights, wired together and clamped to a white armour plate, a thin detonator wire running off into the mist",
   ],
   turncoat: [
     "quiet",
-    "Turncoat: a mech hanging like a puppet on strings of light, its gun swung the wrong way",
+    "Turncoat: a heavy gun turret on the lakeshore, glowing puppet strings of light dropping from the fog above and hauling its barrel round to face the wrong way",
   ],
   scan: [
     "overwatch",
-    "Scan: a wide fan of scanning light sweeping a valley from a mast, outlines of hidden mechs revealed",
+    "Scan: a tall slim sensor mast on the ridge sweeping a wide fan of scanning light down across the valley, a glowing grid laid over the ground where the fan passes",
   ],
   orbitalLance: [
     "overwatch",
-    "Orbital Lance: a single straight beam of light from the sky striking the ground, a ring of shock",
+    "Orbital Lance: a single straight blinding beam of light from the sky striking the ground, a ring of shock and thrown snow spreading from the strike",
   ],
   tripwire: [
     "overwatch",
-    "Tripwire: two small posts with one thin line of light between them, a mech's foot about to step into it",
+    "Tripwire: seen from ground level, two small sensor posts planted in the snow with one thin taut line of bright light strung low between them, frost on the posts",
   ],
   rerun: [
     "overwatch",
-    "Rerun: a mech's action repeated in three fading ghost images of light down a line",
+    "Rerun: three translucent glowing holographic playing cards standing in a row and fading one behind the other, a circular arrow of light looping round them, blank card faces",
   ],
   fieldRepair: [
     "neutral",
-    "Field Repair: a mech knelt in a field while small drones weld its plates, bright weld sparks",
+    "Field Repair: a compact repair rig, a folding service arm on a wheeled cart, its welding head throwing a fountain of bright sparks onto one white armour plate clamped in its jig, tools and cables round it",
   ],
   flare: [
     "neutral",
-    "Flare: a bright flare arcing high over a dark field, lighting the ground below",
+    "Flare: a flare arcing high over a dark field, a blazing point of light trailing smoke, throwing a cone of light onto the ground below",
   ],
 };
 

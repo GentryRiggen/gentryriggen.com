@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.73.0",
+    date: "2026-12-18",
+    title: "Lit",
+    highlights: [
+      "Every mech now burns with its side's light where it counts: visor, core, shoulders, weapon and one hot seam, bright against the pale armour and quiet everywhere else.",
+      "The commanders' Walkers and yours, at every stage of the rebuild, carry the same light.",
+      "Orders no longer look like mechs. Each one shows the thing itself: the fusion coil, the wire across the snow, the shield wall, the flare, the barrage from the ground.",
+    ],
+  },
+  {
     version: "0.72.0",
     date: "2026-12-18",
     title: "Painted endings",
