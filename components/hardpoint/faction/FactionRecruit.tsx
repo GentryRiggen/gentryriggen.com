@@ -11,6 +11,7 @@ import { playSound } from "../audio/sound";
 import { isOnControl } from "../cinema/beats";
 import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
+import { useTapGuard } from "../cinema/useTapGuard";
 import { dealFace, rememberFace } from "../cinema/face/ways";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
@@ -62,6 +63,8 @@ export default function FactionRecruit({
   );
   const { done, isLast } = beats;
   const isCut = beats.isCut("pitch");
+  // Joining is the last beat's: a tap before then moves the scene on.
+  const canJoin = useTapGuard(isLast);
 
   useEffect(() => {
     if (spoken.isDone) done("pitch");
@@ -80,12 +83,12 @@ export default function FactionRecruit({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onDone();
-      else if (event.key === "Enter" && isLast && !isOnControl(event.target))
+      else if (event.key === "Enter" && canJoin && !isOnControl(event.target))
         onJoin();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isLast, onDone, onJoin]);
+  }, [canJoin, onDone, onJoin]);
 
   return (
     <div
@@ -146,7 +149,8 @@ export default function FactionRecruit({
           type="button"
           data-testid="hp-recruit-join"
           onClick={onJoin}
-          className={`${AMBER_BUTTON} ${DISPLAY} hp-land min-h-14 w-full shrink-0 text-[1.75rem] font-semibold [animation-delay:440ms] hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl`}
+          tabIndex={canJoin ? 0 : -1}
+          className={`${AMBER_BUTTON} ${DISPLAY} hp-land min-h-14 w-full shrink-0 text-[1.75rem] font-semibold [animation-delay:440ms] hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${canJoin ? "" : "pointer-events-none"}`}
         >
           {words.join}
         </button>

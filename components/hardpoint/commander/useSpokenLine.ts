@@ -103,7 +103,9 @@ export function useSpokenLine(
 
   return {
     shown: isReduced && isRunning ? text.length : count,
-    isDone: isReduced || isOver,
+    // Shown whole with less motion, but over only once it is said (0.64.0:
+    // the next beat never comes while the voice is still talking).
+    isDone: isOver,
     finish,
   };
 }

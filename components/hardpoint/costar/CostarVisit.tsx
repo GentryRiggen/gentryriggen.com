@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Costar, CostarMood, Visit } from "@/lib/hardpoint/costar/costars";
 import { costarArt } from "../art/art";
 import Picture from "../art/Picture";
@@ -113,8 +113,10 @@ export default function CostarVisit({
   );
   const { done, go } = beats;
   const lineBeat = reply === null ? "say" : "answer";
-  const onSaid = () => done(lineBeat);
-  const canBye = useTapGuard(answer !== null);
+  const onSaid = useCallback(() => done(lineBeat), [done, lineBeat]);
+  // Each button is its beat's: a tap before then moves the scene on.
+  const canReply = useTapGuard(beats.has("reply"));
+  const canBye = useTapGuard(beats.has("bye"));
 
   const handleReply = (i: 0 | 1) => {
     setReply(i);
@@ -190,6 +192,7 @@ export default function CostarVisit({
               type="button"
               data-testid="hp-costar-done"
               onClick={onDone}
+              tabIndex={canBye ? 0 : -1}
               className={`${AMBER_BUTTON} ${DISPLAY} hp-land min-h-14 w-full shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${canBye ? "" : "pointer-events-none"}`}
             >
               {goodbyeOf(visit.say)}
@@ -202,8 +205,9 @@ export default function CostarVisit({
                 key={r.you}
                 type="button"
                 data-testid={`hp-costar-reply-${i}`}
+                tabIndex={canReply ? 0 : -1}
                 onClick={() => handleReply(i === 0 ? 0 : 1)}
-                className={`${GHOST_BUTTON} min-h-12 w-full shrink-0 px-4 text-left text-lg hp-big:max-w-md hp-big:text-xl`}
+                className={`${GHOST_BUTTON} min-h-12 w-full shrink-0 px-4 text-left text-lg hp-big:max-w-md hp-big:text-xl ${canReply ? "" : "pointer-events-none"}`}
               >
                 {r.you}
               </button>

@@ -70,4 +70,39 @@ describe("a visit, told in beats (0.64.0)", () => {
     expect(isWhole()).toBe(true);
     expect(scene()).toHaveAttribute("data-beat-at", "reply");
   });
+
+  it("with less motion, the line is all there but its beat lasts until it is said", () => {
+    const media = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      ...media(query),
+      matches: query.includes("reduce"),
+    })) as typeof window.matchMedia;
+    try {
+      render(<CostarVisit costar={juno} visit={visit} onDone={jest.fn()} />);
+      expect(isWhole()).toBe(true);
+      wait(START_GUARD_MS);
+      expect(scene()).toHaveAttribute("data-beat-at", "say");
+      wait(visit.say.length * 60);
+      expect(scene()).toHaveAttribute("data-beat-at", "reply");
+    } finally {
+      window.matchMedia = media;
+    }
+  });
+
+  it("buttons belong to their beat: not pressable before it", () => {
+    render(<CostarVisit costar={juno} visit={visit} onDone={jest.fn()} />);
+    expect(screen.getByTestId("hp-costar-reply-0").className).toContain(
+      "pointer-events-none"
+    );
+    wait(START_GUARD_MS);
+    fireEvent.click(line());
+    // Up, and a moment later pressable: a quick second tap isn't a choice.
+    expect(screen.getByTestId("hp-costar-reply-0").className).toContain(
+      "pointer-events-none"
+    );
+    wait(500);
+    expect(screen.getByTestId("hp-costar-reply-0").className).not.toContain(
+      "pointer-events-none"
+    );
+  });
 });

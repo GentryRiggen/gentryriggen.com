@@ -18,6 +18,7 @@ import { playSound } from "../audio/sound";
 import { isOnControl } from "../cinema/beats";
 import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
+import { useTapGuard } from "../cinema/useTapGuard";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import { dealEntries, rememberEntries } from "../matchup/arrivals";
 import { useBoarding } from "../matchup/useBoarding";
@@ -149,8 +150,12 @@ export default function CommanderEntrance({
     { isOn: isReady, canSkip: !onBack, root: scene }
   );
   const { done, isLast } = beats;
+  /** Enter fights only a moment after the last beat comes. */
+  const canKey = useTapGuard(isLast);
   const isArriveCut = beats.isCut("arrive");
   const isLineCut = beats.isCut("line");
+  /** The arrivals' pictures and names, at their end once cut. */
+  const arrive = isArriveCut ? "hp-beat-cut" : "";
   const [entries] = useState(() =>
     dealEntries({ theirs: theirFaction, yours: faction, isBoss })
   );
@@ -203,14 +208,14 @@ export default function CommanderEntrance({
 
   // On the last beat, Enter (or Escape) fights; before it, they move it on.
   useEffect(() => {
-    if (!isLast) return;
+    if (!canKey) return;
     const onKey = (event: KeyboardEvent) => {
       if (isOnControl(event.target)) return;
       if (event.key === "Escape" || event.key === "Enter") onDone();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isLast, onDone]);
+  }, [canKey, onDone]);
 
   return (
     <div
@@ -226,10 +231,10 @@ export default function CommanderEntrance({
         isReady ? "hp-boarding" : "hp-board-wait"
       }`}
     >
-      {/* safe-area-ok: the pictures run to the edges; the text below pads */}
       <div
         data-beat="arrive"
-        className="absolute inset-x-0 top-0 h-[52%] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] landscape:inset-y-0 landscape:right-0 landscape:left-[46%] landscape:h-full landscape:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)]"
+        // safe-area-ok: the pictures run to the edges; the text below pads
+        className={`${arrive} absolute inset-x-0 top-0 h-[52%] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] landscape:inset-y-0 landscape:right-0 landscape:left-[46%] landscape:h-full landscape:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)]`}
       >
         <WalkerStage
           who={who}
@@ -240,10 +245,10 @@ export default function CommanderEntrance({
           className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
         />
       </div>
-      {/* safe-area-ok: pictures only */}
       <div
         data-beat="arrive"
-        className="absolute inset-x-0 bottom-0 h-[56.4%] [clip-path:polygon(0_14.8%,100%_0,100%_100%,0_100%)] landscape:inset-y-0 landscape:right-[46%] landscape:left-0 landscape:h-full landscape:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]"
+        // safe-area-ok: pictures only
+        className={`${arrive} absolute inset-x-0 bottom-0 h-[56.4%] [clip-path:polygon(0_14.8%,100%_0,100%_100%,0_100%)] landscape:inset-y-0 landscape:right-[46%] landscape:left-0 landscape:h-full landscape:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]`}
       >
         <WalkerStage
           who={you}
@@ -323,7 +328,7 @@ export default function CommanderEntrance({
               </span>
             </p>
           )}
-          <div data-beat="arrive" className="hp-board-name">
+          <div data-beat="arrive" className={`${arrive} hp-board-name`}>
             {isBoss && (
               <p
                 data-testid="hp-entrance-warlord"
@@ -368,7 +373,7 @@ export default function CommanderEntrance({
         <div className={NEON_VAR[faction]}>
           <div
             data-beat="arrive"
-            className={`${POOL} hp-board-name hp-board-second ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
+            className={`${arrive} ${POOL} hp-board-name hp-board-second ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
           >
             <p
               className={`text-sm font-medium hp-big:text-lg ${factionStyle(faction).text}`}

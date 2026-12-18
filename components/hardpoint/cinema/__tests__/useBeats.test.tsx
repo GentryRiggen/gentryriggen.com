@@ -238,7 +238,8 @@ describe("the bar across the top", () => {
     expect(bar.className).toContain("safe-area-inset-top");
     const [before, now, next] = ticks();
     expect(before).toContain("bg-white");
-    expect(now).toContain("scale-x-0");
+    expect(now).toContain("[transform:scaleX(0)]");
+    expect(now).not.toContain("scale-x-0");
     expect(next).toBe("empty");
   });
 

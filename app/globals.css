@@ -11073,6 +11073,14 @@ button:focus-visible {
 .hp-board-rope {
   stroke-dasharray: 1 1;
 }
+/* A beat cut short by a tap (0.64.0, cinema/useBeats.ts): whatever motion
+   its parts still have, or start late, is at its end at once. */
+.hp-beat-cut,
+.hp-beat-cut * {
+  animation-delay: 0s !important;
+  animation-duration: 0s !important;
+  transition: none !important;
+}
 .hp-boarding {
   --hp-wake: 1.84s;
 }

@@ -74,7 +74,8 @@ export default function BeatBar({
               ref={fill}
               className={`absolute inset-0 origin-left ${
                 isMoving
-                  ? "scale-x-0 bg-white"
+                  ? // The transform it animates: `scale-x-0` is another property, and would hold it at nothing.
+                    "[transform:scaleX(0)] bg-white"
                   : isRest
                     ? "bg-white"
                     : "bg-white/60"

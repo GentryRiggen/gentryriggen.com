@@ -150,7 +150,8 @@ export default function EndOverlay({
   );
   const { done } = beats;
   const isGloatCut = beats.isCut("gloat");
-  const canTap = useTapGuard();
+  // Its buttons are the last beat's: a tap before then moves the scene on.
+  const canTap = useTapGuard(beats.isLast);
 
   useEffect(() => {
     if (spoken.isDone) done("gloat");

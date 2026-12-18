@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { DRILL_LINES } from "@/lib/hardpoint/drills/leaderLines";
@@ -8,6 +8,7 @@ import { RANK, rankName } from "@/lib/hardpoint/ranked/ranks";
 import { playSound } from "../audio/sound";
 import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
+import { useTapGuard } from "../cinema/useTapGuard";
 import { TYPE_MS } from "../commander/useTypewriter";
 import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
@@ -45,7 +46,8 @@ export default function Graduation({
     { root: scene }
   );
   const { done } = beats;
-  const onSaid = () => done("welcome");
+  const onSaid = useCallback(() => done("welcome"), [done]);
+  const canTap = useTapGuard(beats.isLast);
 
   useEffect(() => {
     playSound("stamp");
@@ -103,7 +105,7 @@ export default function Graduation({
         type="button"
         data-testid="hp-graduated-done"
         onClick={onDone}
-        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-sm shrink-0 text-[1.75rem] font-semibold`}
+        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-sm shrink-0 text-[1.75rem] font-semibold ${canTap ? "" : "pointer-events-none"}`}
       >
         To the ladder
       </button>

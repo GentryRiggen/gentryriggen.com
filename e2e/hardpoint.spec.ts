@@ -694,7 +694,13 @@ test("Juno comes by: two things to say, her answer, and back to it", async ({
   await reload(page);
   const visit = page.getByTestId("hp-costar");
   await expect(visit).toHaveAttribute("data-costar", "juno");
+  // A tap shows her line whole (0.64.0); the choice is yours.
+  await page.waitForTimeout(300);
+  await page.getByTestId("hp-costar-line").click();
+  await expect(visit).toHaveAttribute("data-beat-at", "reply");
   await page.getByTestId("hp-costar-reply-0").click();
+  await page.getByTestId("hp-costar-line").click();
+  await expect(visit).toHaveAttribute("data-beat-at", "bye");
   await page.getByTestId("hp-costar-done").click();
   await expect(visit).toHaveCount(0);
   expect((await save(page)).costar).toMatchObject({ story: 1, wins: 0 });
