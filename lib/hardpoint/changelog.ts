@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.75.1",
+    date: "2026-12-18",
+    title: "Tidy",
+    highlights: [
+      "Old pictures nothing used any more are gone from the game's files.",
+    ],
+  },
+  {
     version: "0.75.0",
     date: "2026-12-18",
     title: "All painted",
