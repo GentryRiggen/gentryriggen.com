@@ -1,4 +1,5 @@
 import { createChannelSettings } from "@/components/game-audio/channels";
+import { cueOfSound, cueScore } from "./scoreCues";
 
 /**
  * Music and sound effects, each on or off by itself (0.40.0), remembered per
@@ -85,7 +86,12 @@ export function setSoundSink(next: Sink | null): void {
   sink = next;
 }
 
-/** Plays a cue if sound is on and unlocked; otherwise does nothing. */
+/**
+ * Plays a cue if sound is on and unlocked; otherwise does nothing. The
+ * music hears some of them as well, with sound effects on or off.
+ */
 export function playSound(name: SoundName, options: SoundOptions = {}): void {
   sink?.(name, options);
+  const cue = cueOfSound(name, options);
+  if (cue) cueScore(cue);
 }
