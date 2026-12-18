@@ -10,9 +10,8 @@ import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
-import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
-import { useTapGuard } from "../cinema/useTapGuard";
+import { useBeatLine, useLineCues } from "../cinema/useLineCues";
 import { dealFace, rememberFace } from "../cinema/face/ways";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { NEON_TEXT } from "../faction/factionStyle";
@@ -28,7 +27,6 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
-import { paced } from "@/lib/hardpoint/voice/pace";
 
 interface EndOverlayProps {
   winner: Side;
@@ -62,8 +60,6 @@ interface EndOverlayProps {
   onAgain?: () => void;
   /** "Again" (training) or "Rematch". */
   againLabel?: string;
-  /** The beats before it (the fall), for the bar (0.64.0). */
-  beatsBefore?: number;
 }
 
 interface WhatHitYouProps {
@@ -93,14 +89,9 @@ function WhatHitYou({ hits }: WhatHitYouProps) {
  * Defeat (or a victory with no one to show for it). A commander who beat
  * you fills the screen, grinning, with a parting shot (0.32.0): losing is a
  * scene too, and it makes you want the next one. Their line is a beat
- * (0.64.0): a tap anywhere but on a button ends it.
+ * (0.64.0): a tap anywhere but on a button shows it whole, the next moves
+ * on (0.65.3).
  */
-
-/** How long a letter of their line takes, for the bar. */
-const MS_PER_CHAR = paced(45);
-
-/** Its beats: their line, if they have one, then the result. */
-export const endBeats = (isGloating: boolean): number => (isGloating ? 2 : 1);
 export default function EndOverlay({
   winner,
   rounds,
@@ -119,7 +110,6 @@ export default function EndOverlay({
   onAgain,
   onRetryTurn,
   againLabel = "Again",
-  beatsBefore = 0,
 }: EndOverlayProps) {
   const isWin = winner === "player";
   const [isHitsOpen, setIsHitsOpen] = useState(isExplained);
@@ -137,30 +127,22 @@ export default function EndOverlay({
   }, [way]);
 
   const spoken = useSpokenLine(speaker, gloat ?? "");
-  const { finish } = spoken;
   const isSaying = isGloating && !!gloat;
   const scene = useRef<HTMLDivElement>(null);
   const beats = useBeats(
     isSaying
       ? [
-          { id: "gloat", about: (gloat ?? "").length * MS_PER_CHAR },
-          { id: "end" },
+          { id: "gloat", isLine: true },
+          { id: "end", hasButtons: true },
         ]
-      : [{ id: "end" }],
+      : [{ id: "end", hasButtons: true }],
     { root: scene }
   );
-  const { done } = beats;
   const isGloatCut = beats.isCut("gloat");
   // Its buttons are the last beat's: a tap before then moves the scene on.
-  const canTap = useTapGuard(beats.isLast);
+  const canTap = beats.isLive("end");
 
-  useEffect(() => {
-    if (spoken.isDone) done("gloat");
-  }, [done, spoken.isDone]);
-
-  useEffect(() => {
-    if (isGloatCut) finish();
-  }, [finish, isGloatCut]);
+  useLineCues(spoken, (gloat ?? "").length, useBeatLine(beats, "gloat"));
 
   return (
     <div
@@ -178,6 +160,7 @@ export default function EndOverlay({
         <FacePoster
           who={commander.id}
           expression="gloat"
+          beat="gloat"
           film={
             way && !isReduced && !isGloatCut
               ? { way, from: null, to: "gloat", isOn: true }
@@ -185,13 +168,10 @@ export default function EndOverlay({
           }
         />
       )}
-      {(isSaying || beatsBefore > 0) && (
-        <BeatBar beats={beats.bar} before={beatsBefore} />
-      )}
       <TopExit label="Back" testId="hp-end-back" onClick={onDone} />
       <div className={POSTER_WORDS}>
         {isGloating && gloat && (
-          <div data-testid="hp-gloat" className="hp-rise">
+          <div data-testid="hp-gloat" data-beat="gloat" className="hp-rise">
             <p className="text-sm text-[#dfe6f2] [text-shadow:0_0_12px_#000] hp-big:text-lg">
               {commander.name}
             </p>

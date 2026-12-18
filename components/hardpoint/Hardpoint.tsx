@@ -138,7 +138,7 @@ import {
   equipColour,
   ownedArsenals,
 } from "@/lib/hardpoint/tree/tree";
-import { scoreFor } from "./audio/scoreFor";
+import { sameScoreBoard, scoreFor, scoreForPuzzle } from "./audio/scoreFor";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import { SideFactionProvider } from "./battle/PaintContext";
 import { type FallId, forceFall } from "./battle/falls";
@@ -435,6 +435,11 @@ export default function Hardpoint() {
   const [justSolved, setJustSolved] = useState<string | null>(null);
   /** The puzzle's board now (test hooks only). */
   const puzzleNow = useRef<BattleState | null>(null);
+  /**
+   * The puzzle's board as the music hears it (0.65.3): it changes only when
+   * a Walker's damage or the winner does.
+   */
+  const [puzzleBoard, setPuzzleBoard] = useState<BattleState | null>(null);
   /** Who you just fought: picked already when you come back to the picker. */
   const [lastOpponent, setLastOpponent] = useState<CommanderId | null>(null);
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
@@ -483,11 +488,11 @@ export default function Hardpoint() {
     !isLoaded || isLocked
       ? null
       : screen === "puzzle"
-        ? {
-            mood: "battle",
-            faction: puzzleById(puzzleId).foe,
-            own: activeFaction(save),
-          }
+        ? scoreForPuzzle(
+            puzzleBoard,
+            puzzleById(puzzleId).foe,
+            activeFaction(save)
+          )
         : scoreFor(isInBattle ? match : null, activeFaction(save), {
             isArrival: isInBattle && isEntranceOn,
           }),
@@ -1280,6 +1285,7 @@ export default function Hardpoint() {
 
   const startPuzzle = useCallback((id: string) => {
     setJustSolved(null);
+    setPuzzleBoard(null);
     setPuzzleId(id);
     setScreen("puzzle");
   }, []);
@@ -1297,6 +1303,7 @@ export default function Hardpoint() {
 
   const handlePuzzleState = useCallback((state: BattleState) => {
     puzzleNow.current = state;
+    setPuzzleBoard((was) => (sameScoreBoard(was, state) ? was : state));
   }, []);
 
   const handleSkipTraining = useCallback(() => {

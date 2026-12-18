@@ -6,7 +6,6 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, stageArt } from "../art/art";
 import Picture from "../art/Picture";
 import { playSound } from "../audio/sound";
-import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
 import TopExit from "../menu/TopExit";
 import EjectFall from "./EjectFall";
@@ -25,14 +24,10 @@ interface WalkerFallProps {
   neon: string;
   /** Played out, skipped, or it couldn't be drawn. */
   onDone: () => void;
-  /** The beats of the scene after it, for the bar (0.64.0). */
-  beatsAfter?: number;
 }
 
 /** A device that can't get the 3D up in this long sees the ejection. */
 const PATIENCE_MS = 4500;
-/** About how long a fall takes, for the bar. */
-export const FALL_ABOUT_MS = 5000;
 
 /**
  * How a Walker goes down (0.53.0): one of many short films in live 3D
@@ -42,15 +37,7 @@ export const FALL_ABOUT_MS = 5000;
  * key ends it.
  */
 export default function WalkerFall(props: WalkerFallProps) {
-  const {
-    fall,
-    who,
-    stage,
-    trophy = null,
-    neon,
-    onDone,
-    beatsAfter = 0,
-  } = props;
+  const { fall, who, stage, trophy = null, neon, onDone } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [isLive, setIsLive] = useState(false);
   // No WebGL, no waiting for it.
@@ -63,7 +50,7 @@ export default function WalkerFall(props: WalkerFallProps) {
   }, [onDone]);
 
   const isEject = fall === "eject" || isLost;
-  const beats = useBeats([{ id: "fall", about: FALL_ABOUT_MS }], {
+  const beats = useBeats([{ id: "fall" }], {
     isOn: !isEject,
     onEnd: onDone,
     canSkip: true,
@@ -107,15 +94,7 @@ export default function WalkerFall(props: WalkerFallProps) {
   }, [fall, isLost, who, stage, trophy]);
 
   if (isEject)
-    return (
-      <EjectFall
-        who={who}
-        stage={stage}
-        neon={neon}
-        onDone={onDone}
-        beatsAfter={beatsAfter}
-      />
-    );
+    return <EjectFall who={who} stage={stage} neon={neon} onDone={onDone} />;
 
   return (
     <div
@@ -145,7 +124,6 @@ export default function WalkerFall(props: WalkerFallProps) {
         aria-hidden="true"
         className={`absolute inset-0 h-full w-full ${isLive ? "" : "opacity-0"}`}
       />
-      <BeatBar beats={beats.bar} after={beatsAfter} />
       <TopExit label="Skip" testId="hp-fall-skip" isRight onClick={onDone} />
     </div>
   );

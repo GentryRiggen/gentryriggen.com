@@ -20,9 +20,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
-import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
-import { useTapGuard } from "../cinema/useTapGuard";
 import { dealFace, FACE_SOUND, rememberFace } from "../cinema/face/ways";
 import { paced } from "@/lib/hardpoint/voice/pace";
 import SpokenText from "./SpokenText";
@@ -44,8 +42,6 @@ interface CommanderDefeatProps {
   beaten?: number;
   /** An ordinary ranked win: straight on to the next fight (0.59.0). */
   nextFight?: NextFight | null;
-  /** The beats before it (the fall), for the bar (0.64.0). */
-  beatsBefore?: number;
 }
 
 /** What an ordinary ranked win did, and the way on from it. */
@@ -63,14 +59,13 @@ const TALK_MS = BREAK_MS + 350;
 const STAMP_MS = 300;
 /** How long a letter takes without a voice. */
 const MS_PER_CHAR = paced(34);
-/** Its beats (0.64.0): the face goes, the last words, the stamp. */
-export const DEFEAT_BEATS = 3;
 
 /**
  * Their Walker is down: their face, the size of the screen, goes one of many
  * ways (0.57.0, cinema/face) to defeated, the last words are said, then
  * their name and "defeated" land. Three beats (0.64.0): a tap anywhere but
- * on a button ends the one playing, Skip jumps to the stamp. The Warlord's
+ * on a button ends the face; on their words the first tap shows them whole
+ * and the next moves on (0.65.3). Skip jumps to the stamp. The Warlord's
  * is the biggest. On an iPad (0.22.3) the whole scene grows.
  */
 export default function CommanderDefeat({
@@ -83,7 +78,6 @@ export default function CommanderDefeat({
   record = null,
   beaten = 0,
   nextFight = null,
-  beatsBefore = 0,
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
   const isReduced = usePrefersReducedMotion();
@@ -93,12 +87,13 @@ export default function CommanderDefeat({
   const beats = useBeats(
     [
       { id: "break", ms: TALK_MS },
-      { id: "words", about: speech.length * MS_PER_CHAR + STAMP_MS },
-      { id: "stamp" },
+      { id: "words", isLine: true },
+      { id: "stamp", hasButtons: true },
     ],
     { canSkip: true, root: scene }
   );
-  const { done } = beats;
+  const { done, shown } = beats;
+  const isWordsWhole = beats.isWhole("words");
   const isTalking = beats.has("words");
   const isStamped = beats.has("stamp");
   /** Cut short: the face is simply beaten, and the words all there. */
@@ -108,10 +103,10 @@ export default function CommanderDefeat({
     isRunning: isTalking,
     msPerChar: MS_PER_CHAR,
   });
-  const { finish } = spoken;
+  const { finish, reveal } = spoken;
   const [hasBroken, setHasBroken] = useState(false);
   const isBroken = hasBroken || beats.isPast("break");
-  const canTap = useTapGuard(isStamped);
+  const canTap = beats.isLive("stamp");
   /** The buttons: there from the start, so nothing moves. */
   const hidden = `${isStamped ? "" : "opacity-0"} ${canTap ? "" : "pointer-events-none"}`;
   const isFaceDown = isBroken || isReduced;
@@ -132,6 +127,15 @@ export default function CommanderDefeat({
   useEffect(() => {
     if (isWordsCut) finish();
   }, [finish, isWordsCut]);
+
+  // A first tap shows their words whole; the voice carries on.
+  useEffect(() => {
+    if (isWordsWhole) reveal();
+  }, [isWordsWhole, reveal]);
+
+  useEffect(() => {
+    if (spoken.shown >= speech.length) shown("words");
+  }, [shown, speech.length, spoken.shown]);
 
   useEffect(() => {
     if (!isTalking || !spoken.isDone) return;
@@ -158,6 +162,7 @@ export default function CommanderDefeat({
       <FacePoster
         who={commander.id}
         expression={isFaceDown ? "defeated" : "angry"}
+        beat="break words"
         motion={isFaceDown ? "" : "hp-shake"}
         film={
           isReduced || isFilmCut
@@ -165,7 +170,6 @@ export default function CommanderDefeat({
             : { way, from: "angry", to: "defeated", isOn: isBroken }
         }
       />
-      <BeatBar beats={beats.bar} before={beatsBefore} />
       {!isStamped && (
         <TopExit
           label="Skip"
@@ -177,6 +181,7 @@ export default function CommanderDefeat({
       <div className={POSTER_WORDS}>
         <p
           data-testid="hp-defeat-speech"
+          data-beat="words"
           aria-label={speech}
           className={`${HEADING} min-h-[5.5rem] text-2xl font-semibold whitespace-pre-line [text-shadow:0_0_12px_#000] hp-big:min-h-[8rem] hp-big:text-4xl`}
         >

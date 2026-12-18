@@ -10,6 +10,8 @@ interface FacePosterProps {
   motion?: string;
   /** How it gets to the expression it ends on (0.57.0), over the picture. */
   film?: Omit<FaceFilmProps, "who" | "light"> | null;
+  /** The beats it belongs to (`data-beat`): a cut one plays it to its end. */
+  beat?: string;
 }
 
 /** They are beaten in the dark: bring the face up. */
@@ -27,10 +29,12 @@ export default function FacePoster({
   expression,
   motion = "",
   film = null,
+  beat,
 }: FacePosterProps) {
   return (
     <div
       aria-hidden="true"
+      data-beat={beat}
       className="pointer-events-none absolute inset-x-0 top-0 h-[64%] overflow-hidden landscape:left-auto landscape:aspect-[4/5] landscape:h-full landscape:w-auto"
     >
       <span key={expression} className={`${PLACE} ${motion}`}>

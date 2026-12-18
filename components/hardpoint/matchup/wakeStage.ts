@@ -19,6 +19,7 @@ import {
 import { bakeJoints, rigWalker, strike } from "../hangar/models/rig.js";
 import { buildWho, STAGE_SHOT } from "../hangar/models/walkers.js";
 import type { EntryId } from "./arrivals";
+import { type Rushing, rushSome } from "./rush";
 import { makeWakeFx, type WakeFx } from "./wakeFx";
 import {
   EASY,
@@ -400,6 +401,11 @@ export interface WakeControl {
 /** A rushed side is this far into its waking: standing, ready. */
 const RUSHED_TO = READY_AT + 0.1;
 
+/** A side whose film a rush is still playing on. */
+interface RushingSide extends Rushing {
+  side: Live;
+}
+
 /** Throws when the browser has no WebGL: the pictures are still there. */
 export function openWake({
   sides,
@@ -430,6 +436,8 @@ export function openWake({
   /** Seconds the boarding clock was moved on by a rush. */
   let skew = 0;
   let isRushed = false;
+  /** Films a rush is still playing on, a slice a frame (rush.ts). */
+  let rushing: RushingSide[] = [];
   /** Rushing on: the arrivals' sounds are not heard. */
   let isQuiet = false;
   /** The boarding clock, in seconds. */
@@ -504,13 +512,17 @@ export function openWake({
     if (!live.length) return;
     const ms = last ? Math.min(200, now - last) : 16;
     last = now;
+    const wasRushing = rushOn();
     // A hidden tab or a stall slows an arrival, and never skips it.
     if (readyAt)
       for (const side of live)
-        if (now - readyAt >= side.waits * 1000)
+        if (
+          now - readyAt >= side.waits * 1000 &&
+          !rushing.some((r) => r.side === side)
+        )
           side.film?.advance(Math.min(0.06, ms / 1000));
     if (slowness > 23) isQuick = false;
-    if (isQuick && live.some((side) => side.film?.isPlaying()))
+    if (wasRushing || (isQuick && live.some((side) => side.film?.isPlaying())))
       live.forEach((side) => draw(side, now));
     else {
       turn = (turn + 1) % live.length;
@@ -584,7 +596,11 @@ export function openWake({
     last = 0;
     slowness = 16;
   };
-  /** Puts a side where its arrival ends: awake, ready, quiet. */
+  /**
+   * Puts a side where its arrival ends: awake, ready, quiet. The rope's
+   * clock just moves on; a film is played there by `rushOn`, a slice at a
+   * time (0.65.3: once up to 900 steps inside the tap).
+   */
   const settle = (side: Live, now: number) => {
     side.hasMoved = true;
     const { film } = side;
@@ -592,10 +608,25 @@ export function openWake({
       skew = Math.max(skew, side.from + RUSHED_TO - (now - startedAt) / 1000);
       return;
     }
+    if (rushing.some((r) => r.side === side)) return;
+    rushing.push({
+      side,
+      rushed: 0,
+      advance: film.advance,
+      isThere: () => film.wakeT() >= RUSHED_TO,
+    });
+  };
+
+  /** One slice of the rush, silently. Whether there was any to play. */
+  const rushOn = (): boolean => {
+    if (!rushing.length) return false;
     isQuiet = true;
-    for (let n = 0; film.wakeT() < RUSHED_TO && n < 900; n++)
-      film.advance(1 / 30);
-    isQuiet = false;
+    try {
+      rushing = rushSome(rushing);
+    } finally {
+      isQuiet = false;
+    }
+    return true;
   };
 
   start().catch(() => {
@@ -610,6 +641,8 @@ export function openWake({
       isRushed = true;
       const now = performance.now();
       live.forEach((side) => settle(side, now));
+      // The first slice in the tap; the frames play the rest.
+      rushOn();
       // The rope's clock moved: every side is drawn where it now is.
       live.forEach((side) => draw(side, now));
     },

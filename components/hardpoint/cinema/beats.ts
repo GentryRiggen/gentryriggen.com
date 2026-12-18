@@ -1,7 +1,9 @@
 /**
- * A scene told in beats (0.64.0), like a story on a phone: a fixed list of
- * parts, each tap ends the one playing and starts the next, so tap, tap,
- * tap gets through all of it. The last beat is the one with the buttons.
+ * A scene told in beats (0.64.0): a fixed list of parts, and taps move it
+ * on. A part with no words (a film, a face breaking) ends on one tap. A
+ * line works like a game's text box (0.65.3): while it is still coming out
+ * a tap shows it whole (the voice carries on), and the next tap moves on.
+ * The last beat is the one with the buttons.
  */
 
 export interface Beat {
@@ -9,12 +11,18 @@ export interface Beat {
   /** Moves on by itself this long after it starts. */
   ms?: number;
   /**
-   * Roughly how long it takes when it ends itself (`done`), for the bar
-   * only: a line being said.
+   * Words coming out: the first tap shows them whole, unless they are out
+   * already (`shown`); the next moves on.
    */
-  about?: number;
+  isLine?: boolean;
   /** A choice: only the scene moves it on, never a tap. */
   isHeld?: boolean;
+  /**
+   * Buttons come up with it: they, and the keys that press them, wait a
+   * moment after it starts (`GUARD_MS` in useBeats), so a finger or a key
+   * moving the scene on fast never presses one by mistake.
+   */
+  hasButtons?: boolean;
 }
 
 /** What a tap or a key on one of these does itself, never ends a beat. */

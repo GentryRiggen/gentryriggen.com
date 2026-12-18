@@ -349,11 +349,10 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
   await page.evaluate(() =>
     (window as unknown as Win).__hardpoint.defeatScene()
   );
-  // The fall plays first (0.53.0), then their face: beats, like a story
-  // (0.64.0). Each tap ends the one playing, and the bar follows.
-  const bar = page.getByTestId("hp-beat-bar");
+  // The fall plays first (0.53.0), then their face (0.64.0). A tap ends
+  // the fall or the face; their words take two (0.65.2): one shows them
+  // whole, the next moves on.
   await expect(page.getByTestId("hp-fall")).toBeVisible({ timeout: 15_000 });
-  await expect(bar).toHaveAttribute("data-beat-count", "4");
   await page.getByTestId("hp-fall").click({ position: { x: 40, y: 300 } });
   const defeat = page.getByTestId("hp-defeat");
   await expect(defeat).toBeVisible();
@@ -368,7 +367,6 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
     });
   }).toPass({ timeout: 5_000 });
   expect(Date.now() - tappedAt).toBeLessThan(1_800);
-  await expect(bar).toHaveAttribute("data-beat-index", "3");
   await expect(page.getByTestId("hp-defeat-stamp")).toBeVisible();
   await page.getByTestId("hp-end-done").click();
   // The first win over them brings a trophy, so it gets the path.
@@ -694,12 +692,19 @@ test("Juno comes by: two things to say, her answer, and back to it", async ({
   await reload(page);
   const visit = page.getByTestId("hp-costar");
   await expect(visit).toHaveAttribute("data-costar", "juno");
-  // A tap shows her line whole (0.64.0); the choice is yours.
-  await page.waitForTimeout(300);
-  await page.getByTestId("hp-costar-line").click();
+  // Like a game's text box (0.65.3): a tap shows her line whole, the next
+  // moves on; the choice is yours.
+  await page.waitForTimeout(400);
+  const line = page.getByTestId("hp-costar-line");
+  await line.click();
+  await expect(line.locator("span")).toHaveCount(0);
+  await expect(visit).toHaveAttribute("data-beat-at", "say");
+  await line.click();
   await expect(visit).toHaveAttribute("data-beat-at", "reply");
   await page.getByTestId("hp-costar-reply-0").click();
-  await page.getByTestId("hp-costar-line").click();
+  await line.click();
+  await expect(visit).toHaveAttribute("data-beat-at", "answer");
+  await line.click();
   await expect(visit).toHaveAttribute("data-beat-at", "bye");
   await page.getByTestId("hp-costar-done").click();
   await expect(visit).toHaveCount(0);
