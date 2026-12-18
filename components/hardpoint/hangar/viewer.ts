@@ -4,7 +4,6 @@ import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import {
   addLamp,
-  buildHall,
   makePainter,
   type Paint,
   paintModel,
@@ -116,8 +115,10 @@ export function openHangar({
 }: HangarOptions): HangarViewer {
   const bin: Bin = [];
   const neon = NEON[faction];
+  // Clear: the land shows through behind it (0.66.0, the Reset).
   const renderer = new THREE.WebGLRenderer({
     antialias: false,
+    alpha: true,
     powerPreference: "high-performance",
   });
   bin.push(renderer);
@@ -202,15 +203,12 @@ export function openHangar({
       -0.06
     ),
   };
-  for (const wall of buildHall(scene, { style, faction, neon })) {
-    bin.push(wall.geometry, wall.material);
-  }
   addLamp(scene, new THREE.Vector3(0, 7, 0), 20, new THREE.Vector3(0, 0, 1), {
     up: 0.75,
     front: 1,
     mapSize: 1024,
   });
-  const painter = makePainter(renderer);
+  const painter = makePainter(renderer, { isAlpha: true });
   bin.push(painter);
 
   let insets = firstInsets;
