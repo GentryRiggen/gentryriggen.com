@@ -72,6 +72,7 @@ import { attackNow } from "@/lib/hardpoint/battle/combo";
 import { commanderMove } from "@/lib/hardpoint/match";
 import { type PaintId, stageArt } from "../art/art";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
+import { cueScore } from "../audio/scoreCues";
 import { type BattleSound, playSound } from "../audio/sound";
 import CommanderChip from "../commander/CommanderChip";
 import CommanderDefeat, {
@@ -1042,6 +1043,8 @@ export default function Battle({
               overdrive: e.faction,
             };
             sound("overdrive");
+            // The music answers with that side's theme, on the beat.
+            if (!isQuick) cueScore({ kind: "overdrive", faction: e.faction });
             break;
           }
           case "overdriveReady": {
@@ -1523,6 +1526,11 @@ export default function Battle({
     return () => window.clearTimeout(timer);
   }, [shown, hasFall, isBossBlast]);
   const showEnd = isFallDue && (isFallDone || !hasFall);
+  // The end screen brings in the music's result (0.64.0).
+  useEffect(() => {
+    if (showEnd && shown.winner)
+      cueScore({ kind: "result", isWin: shown.winner === "player" });
+  }, [showEnd, shown.winner]);
 
   const targets = useMemo(
     () => targetsFor(battle, selection),

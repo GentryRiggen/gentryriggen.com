@@ -55,7 +55,7 @@ export function useHardpointSound(
     if (!isMusicOn || !hasScore || !audio.isSupported()) return;
     return startScore(
       () => audio.engine(),
-      () => setting.current ?? { mood: "menu", faction: "brass" },
+      () => setting.current ?? { mood: "menu", faction: "brass", own: "brass" },
       speaker.isTalking
     );
   }, [audio, isMusicOn, hasScore, speaker]);
