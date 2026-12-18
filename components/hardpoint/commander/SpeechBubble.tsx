@@ -59,7 +59,7 @@ export default function SpeechBubble({
       }`}
     >
       <div
-        className={`rounded-[4px] border bg-[#08090c] text-white ${factionStyle(commander.faction).border} ${
+        className={`rounded-[6px] border bg-[#0a1017]/75 text-white ${factionStyle(commander.faction).border} ${
           isCard ? "flex flex-col gap-1.5 p-3" : "px-2.5 py-1"
         }`}
       >
@@ -68,12 +68,12 @@ export default function SpeechBubble({
             <p className={`${DISPLAY} text-2xl leading-none font-bold`}>
               {commander.name}
             </p>
-            <p className="text-xs leading-tight text-[#98a2b0]">
+            <p className="text-xs leading-tight text-[#a9b4c2]">
               {commander.title} · {COMMANDER_VOICES[commander.id].personality}
             </p>
             <p
               data-testid="hp-speech-faction"
-              className="flex flex-wrap items-center gap-2 text-xs text-[#98a2b0]"
+              className="flex flex-wrap items-center gap-2 text-xs text-[#a9b4c2]"
             >
               <FactionBadge faction={commander.faction} size="small" isFull />
               {FACTIONS[commander.faction].traitName}

@@ -32,7 +32,7 @@ interface DeckSlotsProps {
   onBack: () => void;
 }
 
-const CARD = `flex w-full touch-manipulation items-start gap-3 rounded-[4px] border bg-[#08090c] p-4 text-left transition-colors active:bg-[#12151b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`;
+const CARD = `flex w-full touch-manipulation items-start gap-3 rounded-[6px] border bg-[#0a1017]/75 p-4 text-left transition-colors active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`;
 
 const TITLE = `${DISPLAY} text-2xl leading-none font-bold text-white`;
 
@@ -68,7 +68,7 @@ export default function DeckSlots({
 
         <section className="flex flex-col gap-3">
           <h2 className={SECTION_TITLE}>Your decks</h2>
-          <p className="text-sm leading-snug text-[#98a2b0]">
+          <p className="text-sm leading-snug text-[#a9b4c2]">
             {isOpen
               ? `${DECK_RULES.size} cards, up to ${DECK_RULES.maxCopies} of each, from one faction and Neutral.`
               : `You can build your own decks from ${rankName(RANK.corporal)}.`}
@@ -126,7 +126,7 @@ export default function DeckSlots({
                           {isInUse ? "✓ In use" : "View"}
                         </span>
                       </span>
-                      <span className="text-sm leading-snug text-[#98a2b0]">
+                      <span className="text-sm leading-snug text-[#a9b4c2]">
                         {FACTIONS[f].name} starter
                         {isOpen ? ". Copy it to change it." : ""}
                       </span>
@@ -154,7 +154,7 @@ export default function DeckSlots({
                 />
               ))}
             </p>
-            <p className="text-sm leading-snug text-[#98a2b0]">
+            <p className="text-sm leading-snug text-[#a9b4c2]">
               Reach Sergeant, Captain and General with any faction and the
               others come to you, one at a time.
             </p>
@@ -213,7 +213,7 @@ function OwnDeck({
       data-faction={deck.faction}
       aria-label={`${deck.name}${isEmpty ? "" : `, ${name}`}, ${state.replace("✓ ", "").toLowerCase()}. ${isEmpty ? "Build" : "Edit"}.`}
       className={`${CARD} ${
-        isEmpty ? "border-[#262b33]" : factionStyle(deck.faction).border
+        isEmpty ? "border-white/15" : factionStyle(deck.faction).border
       } ${isOpen ? "" : "opacity-60"}`}
     >
       <FactionEmblem
@@ -227,16 +227,16 @@ function OwnDeck({
           <span
             className={`${SIDE_WORD} ${
               !isOpen || isEmpty
-                ? "text-[#98a2b0]"
+                ? "text-[#a9b4c2]"
                 : isValid
                   ? "text-white"
-                  : "text-[#ff5c86]"
+                  : "text-[#ff8a80]"
             }`}
           >
             {state}
           </span>
         </span>
-        <span className="text-sm leading-snug text-[#98a2b0]">
+        <span className="text-sm leading-snug text-[#a9b4c2]">
           {isEmpty
             ? "Build a deck here."
             : `${name} · ${deck.cards.length} of ${DECK_RULES.size} cards${
@@ -244,12 +244,12 @@ function OwnDeck({
               }`}
         </span>
         {isOpen && !isValid && !isEmpty && (
-          <span className="text-sm leading-snug text-[#ff5c86]">
+          <span className="text-sm leading-snug text-[#ff8a80]">
             {problems[0]}
           </span>
         )}
         {!isOpen && !isEmpty && (
-          <span className="text-sm leading-snug text-[#98a2b0]">
+          <span className="text-sm leading-snug text-[#a9b4c2]">
             The {FACTIONS[deck.faction].short} haven&apos;t joined you. Edit it
             to move it to a faction you have.
           </span>

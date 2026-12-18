@@ -98,7 +98,7 @@ export default function DuelScreen({
           {(last || hasNews) && (
             <div
               role="status"
-              className="flex shrink-0 flex-col gap-1 border-y border-[#262b33] py-3 text-base leading-snug md:col-span-2 md:text-lg"
+              className="flex shrink-0 flex-col gap-1 border-y border-white/15 py-3 text-base leading-snug md:col-span-2 md:text-lg"
             >
               {last && (
                 <p data-testid="hp-duel-last">
@@ -125,7 +125,7 @@ export default function DuelScreen({
                 onSomeoneElse={onSomeoneElse}
               />
             ) : (
-              <div className="flex min-h-72 flex-1 items-center justify-center rounded-[4px] border border-[#262b33] md:min-h-[26rem] [@media(max-height:480px)]:min-h-60">
+              <div className="flex min-h-72 flex-1 items-center justify-center rounded-[6px] border border-white/15 md:min-h-[26rem] [@media(max-height:480px)]:min-h-60">
                 <p id="hp-duel-name" className={MUTED}>
                   Looking for a deck near your rank
                 </p>
@@ -183,7 +183,7 @@ function FoeCard({ foe, isOffline, isLooking, onSomeoneElse }: FoeCardProps) {
       data-testid="hp-duel-foe"
       data-house={isHouse}
       data-faction={foe.faction}
-      className={`flex flex-1 flex-col overflow-hidden rounded-[4px] border ${tone.border}`}
+      className={`flex flex-1 flex-col overflow-hidden rounded-[6px] border ${tone.border}`}
     >
       <PictureCard
         shows="walker"
@@ -220,7 +220,7 @@ function FoeCard({ foe, isOffline, isLooking, onSomeoneElse }: FoeCardProps) {
           </div>
         </div>
       </PictureCard>
-      <div className="flex items-center gap-3 border-t border-[#262b33] py-2 pr-2 pl-4 md:pl-5">
+      <div className="flex items-center gap-3 border-t border-white/15 py-2 pr-2 pl-4 md:pl-5">
         <p className={`min-w-0 flex-1 text-sm leading-snug ${MUTED}`}>
           {isHouse && isOffline
             ? "Other players' decks can't be reached right now, so this is one of ours."

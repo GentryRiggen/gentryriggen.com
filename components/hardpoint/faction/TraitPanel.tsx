@@ -49,7 +49,7 @@ export default function TraitPanel({
     <div
       role="status"
       data-testid={testId}
-      className={`hp-pop pointer-events-none absolute z-40 w-72 max-w-[calc(100vw-2rem)] rounded-[4px] border bg-[#08090c] p-3 text-left ${tone.border} ${
+      className={`hp-pop pointer-events-none absolute z-40 w-72 max-w-[calc(100vw-2rem)] rounded-[6px] border bg-[#0a1017]/75 p-3 text-left ${tone.border} ${
         placement === "below"
           ? "top-full left-0 mt-2 origin-top-left"
           : "bottom-full left-0 mb-2 origin-bottom-left"
@@ -76,7 +76,7 @@ export default function TraitPanel({
             {OVERDRIVES[faction].rule} {OVERDRIVE_WORDS[overdrive]}
           </p>
         )}
-        <p className="text-[#98a2b0]">
+        <p className="text-[#a9b4c2]">
           Cards: {cardNames(faction)}, and Neutral cards.
         </p>
       </div>

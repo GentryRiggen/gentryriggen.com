@@ -83,7 +83,7 @@ export default function PathScreen({
           type="button"
           data-testid="hp-path-back"
           onClick={onBack}
-          className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 w-full bg-black/60 text-[1.75rem] hp-big:min-h-16 hp-big:text-3xl [@media(max-height:480px)]:min-h-12 [@media(max-height:480px)]:text-2xl`}
+          className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 w-full bg-[#0a1017]/60 backdrop-blur-sm text-[1.75rem] hp-big:min-h-16 hp-big:text-3xl [@media(max-height:480px)]:min-h-12 [@media(max-height:480px)]:text-2xl`}
         >
           Main menu
         </button>

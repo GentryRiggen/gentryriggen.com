@@ -7,7 +7,7 @@ const ending = {
   seed: 7,
 } as const;
 
-describe("which way a Walker goes down", () => {
+describe("how a Walker goes", () => {
   it("shows every one before any comes round again", () => {
     let seen: readonly FallId[] = [];
     const shown: FallId[] = [];
@@ -30,16 +30,15 @@ describe("which way a Walker goes down", () => {
     }
   });
 
-  it("flattens whoever Hammerfall finished", () => {
-    expect(
-      pickFall({ ...ending, winner: "brass", blow: "overdrive" }, ["flat"])
-    ).toBe("flat");
+  it("is always doomed one way, then its core goes another", () => {
+    for (const id of FALLS)
+      expect(id).toMatch(/^(stagger|kneel|sag)-(flash|pillar|implode)$/);
   });
 
-  it("lets a Warlord keep their dignity", () => {
+  it("sends a Warlord's core up in a pillar of light", () => {
     for (let seed = 0; seed < 200; seed++)
-      expect(["flag", "rocket", "eject"]).not.toContain(
-        pickFall({ ...ending, isBoss: true, seed }, [])
+      expect(pickFall({ ...ending, isBoss: true, seed }, [])).toMatch(
+        /-pillar$/
       );
   });
 });

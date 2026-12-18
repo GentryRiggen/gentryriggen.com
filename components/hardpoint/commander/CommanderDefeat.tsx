@@ -19,9 +19,11 @@ import {
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
+  THIN,
 } from "../styles";
 import { useBeats } from "../cinema/useBeats";
-import { dealFace, FACE_SOUND, rememberFace } from "../cinema/face/ways";
+import CountUp from "../battle/CountUp";
+import Ground from "../ground/Ground";
 import { paced } from "@/lib/hardpoint/voice/pace";
 import SpokenText from "./SpokenText";
 import { useSpokenLine } from "./useSpokenLine";
@@ -61,9 +63,9 @@ const STAMP_MS = 300;
 const MS_PER_CHAR = paced(34);
 
 /**
- * Their Walker is down: their face, the size of the screen, goes one of many
- * ways (0.57.0, cinema/face) to defeated, the last words are said, then
- * their name and "defeated" land. Three beats (0.64.0): a tap anywhere but
+ * Their Walker is down (0.66.0, the Reset): on their own ground, drained,
+ * their face comes up on a pane of glass, the last words are said, then a
+ * clean title (Victory) and the debrief. Three beats (0.64.0): a tap anywhere but
  * on a button ends the face; on their words the first tap shows them whole
  * and the next moves on (0.65.3). Skip jumps to the stamp. The Warlord's
  * is the biggest. On an iPad (0.22.3) the whole scene grows.
@@ -109,15 +111,7 @@ export default function CommanderDefeat({
   const canTap = beats.isLive("stamp");
   /** The buttons: there from the start, so nothing moves. */
   const hidden = `${isStamped ? "" : "opacity-0"} ${canTap ? "" : "pointer-events-none"}`;
-  const isFaceDown = isBroken || isReduced;
-  const [way] = useState(() => dealFace("goodbye", commander.faction));
-
-  useEffect(() => rememberFace("goodbye", way), [way]);
-
-  useEffect(() => {
-    // As it breaks; not when a tap cut the film (that only ever stops it).
-    if (isBroken && !isReduced && !isFilmCut) playSound(FACE_SOUND[way]);
-  }, [isBroken, isFilmCut, isReduced, way]);
+  const isFaceDown = isBroken || isReduced || isFilmCut;
 
   useEffect(() => {
     const broken = window.setTimeout(() => setHasBroken(true), BREAK_MS);
@@ -144,7 +138,7 @@ export default function CommanderDefeat({
   }, [done, isTalking, spoken.isDone]);
 
   useEffect(() => {
-    if (isStamped) playSound("stamp");
+    if (isStamped) playSound("blip");
   }, [isStamped]);
 
   return (
@@ -157,18 +151,19 @@ export default function CommanderDefeat({
       data-beat-at={beats.id}
       ref={scene}
       onClick={beats.onClick}
-      className={`fixed inset-0 z-50 flex touch-manipulation justify-center overflow-hidden bg-black ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
+      className={`fixed inset-0 z-50 flex touch-manipulation justify-center overflow-hidden ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
     >
+      {/* Their ground, the wreck's smoke still on it: quiet, drained. */}
+      <Ground
+        ground={commander.faction}
+        veil="menu"
+        className="[filter:saturate(.55)_brightness(.85)]"
+      />
       <FacePoster
         who={commander.id}
         expression={isFaceDown ? "defeated" : "angry"}
         beat="break words"
-        motion={isFaceDown ? "" : "hp-shake"}
-        film={
-          isReduced || isFilmCut
-            ? null
-            : { way, from: "angry", to: "defeated", isOn: isBroken }
-        }
+        motion={isFaceDown ? "hp-fade" : ""}
       />
       {!isStamped && (
         <TopExit
@@ -183,7 +178,7 @@ export default function CommanderDefeat({
           data-testid="hp-defeat-speech"
           data-beat="words"
           aria-label={speech}
-          className={`${HEADING} min-h-[5.5rem] text-2xl font-semibold whitespace-pre-line [text-shadow:0_0_12px_#000] hp-big:min-h-[8rem] hp-big:text-4xl`}
+          className={`${HEADING} min-h-[5.5rem] text-2xl font-semibold whitespace-pre-line [text-shadow:0_1px_14px_rgba(0,0,0,.7)] hp-big:min-h-[8rem] hp-big:text-4xl`}
         >
           <SpokenText text={speech} shown={spoken.shown} />
         </p>
@@ -200,20 +195,24 @@ export default function CommanderDefeat({
             <h2
               id="hp-defeat-stamp"
               data-testid="hp-defeat-stamp"
-              className={`${HEADING} hp-land leading-[.86] ${
-                // One line: the rank and the next fight need the room.
-                nextFight
-                  ? "text-[3.25rem] whitespace-nowrap hp-big:text-[5rem] [&>span]:inline"
-                  : isBoss
-                    ? "text-[5.5rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[4.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[10rem]"
-                    : "text-[4.25rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[3.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[7rem]"
-              }`}
+              className="hp-fade flex flex-col gap-2"
             >
-              <span className="block [@media(max-height:480px)]:inline">
-                {isBoss ? "Warlord" : surnameOf(commander)}
-              </span>{" "}
-              <span className="block text-[var(--hp-neon,#e4ff1a)] [@media(max-height:480px)]:inline">
-                defeated
+              <span
+                className={`${THIN} block border-y border-white/20 bg-[#0a1017]/55 py-2 pl-[.4em] text-center tracking-[.4em] text-white backdrop-blur-md [text-shadow:0_0_18px_rgba(255,255,255,.45)] ${
+                  isBoss
+                    ? "text-[2.6rem] hp-big:text-[4rem]"
+                    : "text-[2.2rem] hp-big:text-[3.4rem]"
+                } [@media(max-height:480px)]:text-[1.6rem]`}
+              >
+                Victory
+              </span>
+              <span
+                className={`${DISPLAY} block text-center text-2xl leading-none font-semibold text-[#eef2f7] hp-big:text-4xl`}
+              >
+                {isBoss ? "Warlord" : surnameOf(commander)}{" "}
+                <span className="text-[var(--hp-neon-text,var(--hp-neon,#f2c14e))]">
+                  defeated
+                </span>
               </span>
             </h2>
           )}
@@ -224,8 +223,12 @@ export default function CommanderDefeat({
           }`}
         >
           {isBoss
-            ? `The last fortress falls after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
-            : `Command Walker down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
+            ? "The last fortress falls after "
+            : "Hardpoint held. Their Walker went down after "}
+          <span className="text-[#eef2f7]">
+            <CountUp to={rounds} delayMs={300} />
+          </span>
+          {rounds === 1 ? " round." : " rounds."}
         </p>
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
           <BestChain best={bestChain} record={record} />
@@ -262,7 +265,7 @@ export default function CommanderDefeat({
               data-testid="hp-end-again"
               tabIndex={isStamped ? 0 : -1}
               onClick={onAgain}
-              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${hidden}`}
+              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-[#0a1017]/60 backdrop-blur-sm text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${hidden}`}
             >
               Rematch
             </button>
@@ -273,7 +276,7 @@ export default function CommanderDefeat({
               data-testid="hp-end-menu"
               tabIndex={isStamped ? 0 : -1}
               onClick={nextFight.onMenu}
-              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${hidden}`}
+              className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-[#0a1017]/60 backdrop-blur-sm text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${hidden}`}
             >
               Main menu
             </button>

@@ -13,7 +13,7 @@ interface PatternGlyphProps {
 const CELL = {
   hit: "bg-white",
   maybe: "border border-white",
-  seen: "bg-[#5cecff]",
+  seen: "bg-[#7fe6ff]",
   none: "bg-white/20",
 } as const;
 

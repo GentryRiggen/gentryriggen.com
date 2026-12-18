@@ -34,7 +34,7 @@ export default function PowerPips({
         className={`${DISPLAY} leading-none font-bold tabular-nums ${NEON_TEXT} ${isBig ? "text-[34px]" : "text-[26px]"}`}
       >
         {power}
-        <span className="text-[0.6em] font-semibold text-[#98a2b0]">
+        <span className="text-[0.6em] font-semibold text-[#a9b4c2]">
           /{maxPower}
         </span>
       </span>
@@ -47,9 +47,9 @@ export default function PowerPips({
             key={i}
             className={`block ${isBig ? "h-2 w-8" : "h-1.5 w-[13px]"} ${
               pip === "lit"
-                ? `${NEON_FILL} shadow-[0_0_8px_var(--hp-neon,#e4ff1a)]`
+                ? `${NEON_FILL} shadow-[0_0_8px_var(--hp-neon,#f2c14e)]`
                 : pip === "spent"
-                  ? "bg-[#3a414c]"
+                  ? "bg-white/25"
                   : "bg-[#14181e]"
             }`}
           />

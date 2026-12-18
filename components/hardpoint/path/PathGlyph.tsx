@@ -13,14 +13,14 @@ const STAR =
 
 /** Lit, current or dim, for the lessons' numbers. */
 const TILE: Record<PathNodeState, string> = {
-  done: "border-[var(--hp-neon,#e4ff1a)] bg-black text-[var(--hp-neon,#e4ff1a)]",
+  done: "border-[var(--hp-neon,#f2c14e)] bg-[#0b1118] text-[var(--hp-neon,#f2c14e)]",
   current:
-    "border-[var(--hp-neon,#e4ff1a)] bg-[var(--hp-neon,#e4ff1a)] text-black",
-  ahead: "border-[#3a414c] bg-black text-[#6b7480]",
+    "border-[var(--hp-neon,#f2c14e)] bg-[var(--hp-neon,#f2c14e)] text-black",
+  ahead: "border-white/25 bg-[#0b1118] text-[#6b7480]",
 };
 
 const STAR_FILL: Record<PathNodeState, string> = {
-  done: "fill-[var(--hp-neon,#e4ff1a)] stroke-[var(--hp-neon,#e4ff1a)]",
+  done: "fill-[var(--hp-neon,#f2c14e)] stroke-[var(--hp-neon,#f2c14e)]",
   current: "fill-white stroke-white",
   ahead: "fill-black stroke-[#6b7480]",
 };
@@ -37,7 +37,7 @@ export default function PathGlyph({ node, state }: PathGlyphProps) {
     case "drill":
       return (
         <span
-          className={`${DISPLAY} ${fade} flex size-8 items-center justify-center rounded-[2px] border text-xl leading-none font-semibold hp-big:size-11 hp-big:text-2xl ${TILE[state]}`}
+          className={`${DISPLAY} ${fade} flex size-8 items-center justify-center rounded-[4px] border text-xl leading-none font-semibold hp-big:size-11 hp-big:text-2xl ${TILE[state]}`}
         >
           {node.number}
         </span>
@@ -77,7 +77,7 @@ export default function PathGlyph({ node, state }: PathGlyphProps) {
           className={`${fade} size-2 rotate-45 border hp-big:size-2.5 ${
             state === "done"
               ? "border-white bg-white"
-              : "border-[#6b7480] bg-black"
+              : "border-[#6b7480] bg-[#0b1118]"
           }`}
         />
       );

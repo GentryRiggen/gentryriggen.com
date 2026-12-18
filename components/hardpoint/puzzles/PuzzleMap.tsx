@@ -167,7 +167,7 @@ function Wire({ from, to, isLit, isNew }: WireProps) {
       strokeWidth={isLit ? 2.5 : 1.5}
       className={
         isLit
-          ? `${SIDE_NEON[from.faction]} stroke-[var(--hp-neon,#e4ff1a)] ${isNew ? "hp-fade" : ""}`
+          ? `${SIDE_NEON[from.faction]} stroke-[var(--hp-neon,#f2c14e)] ${isNew ? "hp-fade" : ""}`
           : "stroke-[#2a303a]"
       }
     />
@@ -201,18 +201,18 @@ function PuzzleNode({ puzzle, state, isNew, onPick }: PuzzleNodeProps) {
           : `${puzzle.name}: ${FACTIONS[puzzle.faction].name} against ${surnameOf(commander)}, ${SPOKEN[state]}`
       }
       onClick={() => onPick(puzzle.id)}
-      className={`group absolute ${placeOf(puzzle).at} -translate-x-1/2 -translate-y-1/2 touch-manipulation rounded-[4px] ${FOCUS} ${SIDE_NEON[puzzle.faction]}`}
+      className={`group absolute ${placeOf(puzzle).at} -translate-x-1/2 -translate-y-1/2 touch-manipulation rounded-[6px] ${FOCUS} ${SIDE_NEON[puzzle.faction]}`}
     >
       <span
         className={`relative block ${size} ${isNew && state !== "shut" ? "hp-land" : ""}`}
       >
         <span
-          className={`absolute inset-0 overflow-hidden rounded-[4px] border-2 bg-black ${
+          className={`absolute inset-0 overflow-hidden rounded-[6px] border-2 bg-[#0b1118] ${
             state === "solved"
-              ? "border-[var(--hp-neon,#e4ff1a)]"
+              ? "border-[var(--hp-neon,#f2c14e)]"
               : state === "open"
-                ? "border-white group-active:border-[var(--hp-neon,#e4ff1a)]"
-                : "border-[#262b33]"
+                ? "border-white group-active:border-[var(--hp-neon,#f2c14e)]"
+                : "border-white/15"
           }`}
         >
           {state !== "shut" && (
@@ -227,8 +227,8 @@ function PuzzleNode({ puzzle, state, isNew, onPick }: PuzzleNodeProps) {
           )}
         </span>
         <span
-          className={`absolute -right-2 -bottom-2 flex size-6 items-center justify-center rounded-[2px] bg-black md:size-8 ${
-            state === "shut" ? "text-[#3a414c]" : NEON_TEXT
+          className={`absolute -right-2 -bottom-2 flex size-6 items-center justify-center rounded-[4px] bg-[#0b1118] md:size-8 ${
+            state === "shut" ? "text-white/25" : NEON_TEXT
           }`}
         >
           <FactionEmblem
@@ -239,7 +239,7 @@ function PuzzleNode({ puzzle, state, isNew, onPick }: PuzzleNodeProps) {
       </span>
       {state !== "shut" && (
         <span
-          className={`${DISPLAY} pointer-events-none absolute top-full left-1/2 mt-1 -translate-x-1/2 bg-black px-1 py-0.5 text-[15px] leading-none font-semibold whitespace-nowrap md:text-xl ${
+          className={`${DISPLAY} pointer-events-none absolute top-full left-1/2 mt-1 -translate-x-1/2 bg-[#0b1118] px-1 py-0.5 text-[15px] leading-none font-semibold whitespace-nowrap md:text-xl ${
             state === "solved" ? MUTED : "text-white"
           }`}
         >

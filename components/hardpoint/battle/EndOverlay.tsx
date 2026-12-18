@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import {
   type HitGroup,
   hitLine,
@@ -12,9 +12,9 @@ import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
 import { useBeats } from "../cinema/useBeats";
 import { useBeatLine, useLineCues } from "../cinema/useLineCues";
-import { dealFace, rememberFace } from "../cinema/face/ways";
-import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
-import { NEON_TEXT } from "../faction/factionStyle";
+import Ground from "../ground/Ground";
+import type { GroundId } from "../ground/grounds";
+import CountUp from "./CountUp";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import TopExit from "../menu/TopExit";
 import BestChain, { type BestChainProps } from "./BestChain";
@@ -26,10 +26,13 @@ import {
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
+  THIN,
 } from "../styles";
 
 interface EndOverlayProps {
   winner: Side;
+  /** The ground it was fought on. */
+  ground?: GroundId;
   rounds: number;
   enemyName: string;
   /** What you call your Walker. */
@@ -86,14 +89,15 @@ function WhatHitYou({ hits }: WhatHitYouProps) {
 }
 
 /**
- * Defeat (or a victory with no one to show for it). A commander who beat
- * you fills the screen, grinning, with a parting shot (0.32.0): losing is a
- * scene too, and it makes you want the next one. Their line is a beat
+ * Defeat (or a victory with no one to show for it), on the ground it was
+ * fought on (0.66.0, the Reset): a clean title and the debrief. A
+ * commander who beat you has one line for you (0.32.0), never mockery. Their line is a beat
  * (0.64.0): a tap anywhere but on a button shows it whole, the next moves
  * on (0.65.3).
  */
 export default function EndOverlay({
   winner,
+  ground = "farm",
   rounds,
   enemyName,
   ownName = "Your Walker",
@@ -116,15 +120,6 @@ export default function EndOverlay({
   const canExplain = !isWin && hits.length > 0;
   const isGloating = !isWin && commander !== null;
   const speaker = isGloating ? commander.id : null;
-  const isReduced = usePrefersReducedMotion();
-  // How they come on to say it (0.57.0): another way every time.
-  const [way] = useState(() =>
-    commander && !isWin ? dealFace("gloat", commander.faction) : null
-  );
-
-  useEffect(() => {
-    if (way) rememberFace("gloat", way);
-  }, [way]);
 
   const spoken = useSpokenLine(speaker, gloat ?? "");
   const isSaying = isGloating && !!gloat;
@@ -139,7 +134,6 @@ export default function EndOverlay({
     // Escape is its Back.
     { onClose: onDone, root: scene }
   );
-  const isGloatCut = beats.isCut("gloat");
   // Its buttons are the last beat's: a tap before then moves the scene on.
   const canTap = beats.isLive("end");
 
@@ -154,26 +148,22 @@ export default function EndOverlay({
       data-beat-at={beats.id}
       ref={scene}
       onClick={beats.onClick}
-      className={`fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
+      className={`fixed inset-0 z-50 flex justify-center overflow-hidden ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
     >
+      <Ground
+        ground={ground}
+        veil="menu"
+        className={isWin ? "" : "[filter:saturate(.4)_brightness(.8)]"}
+      />
       {!commander && picture}
       {isGloating && (
-        <FacePoster
-          who={commander.id}
-          expression="gloat"
-          beat="gloat"
-          film={
-            way && !isReduced && !isGloatCut
-              ? { way, from: null, to: "gloat", isOn: true }
-              : null
-          }
-        />
+        <FacePoster who={commander.id} expression="gloat" beat="gloat" />
       )}
       <TopExit label="Back" testId="hp-end-back" onClick={onDone} />
       <div className={POSTER_WORDS}>
         {isGloating && gloat && (
           <div data-testid="hp-gloat" data-beat="gloat" className="hp-rise">
-            <p className="text-sm text-[#dfe6f2] [text-shadow:0_0_12px_#000] hp-big:text-lg">
+            <p className="text-sm text-[#e8eef6] [text-shadow:0_0_12px_#000] hp-big:text-lg">
               {commander.name}
             </p>
             <p
@@ -186,16 +176,22 @@ export default function EndOverlay({
         )}
         <h2
           id="hp-end-title"
-          className={`${DISPLAY} hp-land text-[min(6rem,26vw)] leading-[0.85] font-bold [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[9rem] ${
-            isWin ? NEON_TEXT : "text-[#ff3b1f]"
+          className={`${THIN} hp-fade block border-y border-white/20 bg-[#0a1017]/55 py-2 pl-[.4em] text-center text-[2.2rem] tracking-[.4em] backdrop-blur-md [@media(max-height:480px)]:text-[1.6rem] hp-big:text-[3.4rem] ${
+            isWin
+              ? "text-white [text-shadow:0_0_18px_rgba(255,255,255,.45)]"
+              : "text-[#d6dde6]"
           }`}
         >
-          {isWin ? "Victory" : "Defeated"}
+          {isWin ? "Victory" : "Walker down"}
         </h2>
-        <p className="text-sm leading-snug text-[#98a2b0] hp-big:text-lg">
+        <p className="text-sm leading-snug text-[#a9b4c2] hp-big:text-lg">
           {isWin
-            ? `${enemyName}'s Command Walker is down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
-            : `${ownName} fell after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
+            ? `${enemyName}'s Walker went down after `
+            : `${ownName} went down after `}
+          <span className="text-[#eef2f7]">
+            <CountUp to={rounds} delayMs={300} />
+          </span>
+          {rounds === 1 ? " round." : " rounds."}
         </p>
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
           <BestChain best={bestChain} record={record} />
@@ -220,7 +216,7 @@ export default function EndOverlay({
             onClick={onDone}
             className={
               onAgain
-                ? `${GHOST_BUTTON} min-h-12 w-full bg-black/60 text-base hp-big:min-h-14 hp-big:text-lg`
+                ? `${GHOST_BUTTON} min-h-12 w-full bg-[#0a1017]/60 backdrop-blur-sm text-base hp-big:min-h-14 hp-big:text-lg`
                 : `${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full text-[1.75rem] leading-none font-semibold hp-big:min-h-16 hp-big:text-3xl`
             }
           >
@@ -231,7 +227,7 @@ export default function EndOverlay({
               type="button"
               data-testid="hp-end-retry"
               onClick={onRetryTurn}
-              className={`${GHOST_BUTTON} min-h-12 w-full bg-black/60 text-base hp-big:min-h-14 hp-big:text-lg`}
+              className={`${GHOST_BUTTON} min-h-12 w-full bg-[#0a1017]/60 backdrop-blur-sm text-base hp-big:min-h-14 hp-big:text-lg`}
             >
               {retryRound
                 ? `Try round ${retryRound} again`
@@ -244,7 +240,7 @@ export default function EndOverlay({
               data-testid="hp-hits-toggle"
               aria-expanded={isHitsOpen}
               onClick={() => setIsHitsOpen((open) => !open)}
-              className="min-h-11 w-full touch-manipulation rounded-[2px] text-sm text-[#98a2b0] underline decoration-[#3a414c] underline-offset-4 hp-big:min-h-12 hp-big:text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="min-h-11 w-full touch-manipulation rounded-[4px] text-sm text-[#a9b4c2] underline decoration-white/25 underline-offset-4 hp-big:min-h-12 hp-big:text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               {isHitsOpen ? "Hide what hit you" : "What hit you"}
             </button>

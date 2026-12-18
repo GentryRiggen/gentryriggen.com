@@ -30,7 +30,9 @@ export default function PictureCard({
   ...picture
 }: PictureCardProps) {
   return (
-    <div className={`relative isolate overflow-hidden bg-black ${className}`}>
+    <div
+      className={`relative isolate overflow-hidden bg-[#0b1118] ${className}`}
+    >
       {picture.shows === "walker" ? (
         <>
           <Picture

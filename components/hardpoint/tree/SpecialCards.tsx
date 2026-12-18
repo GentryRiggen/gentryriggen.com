@@ -65,7 +65,7 @@ export default function SpecialCards({
               <span className="mt-auto flex flex-col gap-2">
                 {state === "owned" && (
                   <>
-                    <span className="text-sm text-[var(--hp-neon,#e4ff1a)]">
+                    <span className="text-sm text-[var(--hp-neon,#f2c14e)]">
                       ✓ Yours
                     </span>
                     {onDecks ? (
@@ -90,7 +90,7 @@ export default function SpecialCards({
                     data-testid={`hp-buy-${id}`}
                     aria-label={`Buy ${def.name} for ${cost} Scrap`}
                     onClick={() => onBuy(id)}
-                    className={`${DISPLAY} ${FOCUS} min-h-12 touch-manipulation rounded-[2px] border border-[var(--hp-neon,#e4ff1a)] px-2 text-xl leading-none font-semibold whitespace-nowrap text-[#eef2f7] tabular-nums transition-colors active:bg-[#12151b]`}
+                    className={`${DISPLAY} ${FOCUS} min-h-12 touch-manipulation rounded-[4px] border border-[var(--hp-neon,#f2c14e)] px-2 text-xl leading-none font-semibold whitespace-nowrap text-[#eef2f7] tabular-nums transition-colors active:bg-white/10`}
                   >
                     Buy · {cost} Scrap
                   </button>
@@ -130,11 +130,11 @@ function ScrapProgress({ id, scrap, cost }: ScrapProgressProps) {
         aria-hidden="true"
         className="h-[3px] w-full"
       >
-        <rect width={100} height={3} className="fill-[#262b33]" />
+        <rect width={100} height={3} className="fill-white/15" />
         <rect
           width={(100 * scrap) / cost}
           height={3}
-          className="fill-[var(--hp-neon,#e4ff1a)]"
+          className="fill-[var(--hp-neon,#f2c14e)]"
         />
       </svg>
     </span>

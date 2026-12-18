@@ -43,7 +43,7 @@ export default function ShareSection(props: ShareSectionProps) {
   return (
     <section
       aria-label="Your shared deck"
-      className="flex flex-col border-t border-[#262b33]"
+      className="flex flex-col border-t border-white/15"
     >
       <Switch
         label="Share my deck"

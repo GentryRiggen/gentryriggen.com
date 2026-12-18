@@ -65,7 +65,7 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
       data-testid={`hp-setup-foe-${c.id}`}
       data-faction={c.faction}
       onClick={() => onPick(c.id)}
-      className={`${NEON_VAR[c.faction]} ${FOCUS} flex min-h-28 min-w-0 touch-manipulation items-stretch overflow-hidden rounded-[4px] border text-left transition-colors hp-big:min-h-40 ${
+      className={`${NEON_VAR[c.faction]} ${FOCUS} flex min-h-28 min-w-0 touch-manipulation items-stretch overflow-hidden rounded-[6px] border text-left transition-colors hp-big:min-h-40 ${
         isPicked ? PICKED : UNPICKED
       }`}
     >
@@ -75,7 +75,7 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
       <span className="flex min-w-0 flex-1 flex-col gap-1 p-2.5 text-xs leading-tight hp-big:p-4 hp-big:text-sm">
         <span
           className={`${HEADING} text-lg break-words hp-big:text-2xl ${
-            c.isBoss ? "text-[#ff5c86]" : ""
+            c.isBoss ? "text-[#ff8a80]" : ""
           }`}
         >
           {c.name}
@@ -142,7 +142,7 @@ export default function BattleSetup({
     >
       <div className="flex h-full w-full max-w-md flex-col gap-3 md:max-w-3xl hp-big:h-auto hp-big:max-h-full hp-big:max-w-4xl hp-big:gap-5 hp-wide:max-w-6xl">
         <ScreenHeader title="Practice" onBack={onBack} />
-        <p className="shrink-0 text-sm leading-relaxed text-[#98a2b0] hp-big:text-base">
+        <p className="shrink-0 text-sm leading-relaxed text-[#a9b4c2] hp-big:text-base">
           Any commander or faction leader, any time. Practice doesn&apos;t
           change your rank and pays no Scrap.
         </p>

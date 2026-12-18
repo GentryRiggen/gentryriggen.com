@@ -107,7 +107,7 @@ export default function VictoryBanner({
             >
               {look.motto}
             </p>
-            <p className="text-xs text-[#98a2b0]">{look.by}</p>
+            <p className="text-xs text-[#a9b4c2]">{look.by}</p>
           </span>
         )}
       </div>

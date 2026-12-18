@@ -21,7 +21,7 @@ export default function PaintArt({
   return (
     <span
       data-paint={paint ?? "standard"}
-      className={`relative block overflow-hidden bg-black ${className}`}
+      className={`relative block overflow-hidden bg-[#0b1118] ${className}`}
     >
       <MechArt unit={unit} className="absolute inset-0 h-full w-full" />
       {paint && (

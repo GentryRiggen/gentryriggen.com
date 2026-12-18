@@ -56,10 +56,10 @@ export type GunState = "available" | "armed" | "used" | "fired";
 
 const GUN_CHIP: Record<GunState, { text: string | null; className: string }> = {
   /** `null`: the gun's damage. */
-  available: { text: null, className: "border-[#3a414c] text-white" },
+  available: { text: null, className: "border-white/25 text-white" },
   armed: { text: null, className: "border-white bg-white text-black" },
-  used: { text: "Used", className: "border-[#262b33] text-[#98a2b0]" },
-  fired: { text: "Fired", className: "border-[#262b33] text-[#98a2b0]" },
+  used: { text: "Used", className: "border-white/15 text-[#a9b4c2]" },
+  fired: { text: "Fired", className: "border-white/15 text-[#a9b4c2]" },
 };
 
 const GUN_WORDS: Record<GunState, string> = {
@@ -82,7 +82,7 @@ function GunChip({ state, damage, testId, isBig }: GunChipProps) {
     <span
       data-testid={testId}
       data-gun={state}
-      className={`${DISPLAY} flex shrink-0 flex-col items-center justify-center gap-[3px] rounded-[2px] border leading-none whitespace-nowrap ${
+      className={`${DISPLAY} flex shrink-0 flex-col items-center justify-center gap-[3px] rounded-[4px] border leading-none whitespace-nowrap ${
         isBig ? "size-14" : "size-11"
       } ${chip.className}`}
     >
@@ -182,7 +182,7 @@ export default function WalkerBar({
           event.stopPropagation();
           onTap();
         }}
-        className={`relative flex min-w-0 touch-manipulation items-center rounded-[4px] text-left transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+        className={`relative flex min-w-0 touch-manipulation items-center rounded-[6px] text-left transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
           isBig ? "min-h-14 gap-3" : "min-h-11 gap-2"
         } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
           isDimmed ? "opacity-40" : ""
@@ -200,7 +200,7 @@ export default function WalkerBar({
               className={`${DISPLAY} shrink-0 leading-[0.82] font-bold tabular-nums ${isBig ? "text-[44px]" : "text-[34px]"} ${NEON_TEXT}`}
             >
               {hull}
-              <span className="text-[0.48em] font-semibold text-[#98a2b0]">
+              <span className="text-[0.48em] font-semibold text-[#a9b4c2]">
                 /{max}
               </span>
             </span>
@@ -210,10 +210,10 @@ export default function WalkerBar({
           <span className={`flex items-center ${isBig ? "mt-2" : "mt-1.5"}`}>
             <span
               data-testid={`${testId}-track`}
-              className={`block bg-[#262b33] ${isBig ? "h-1" : "h-[3px]"} ${trackWidth}`}
+              className={`block bg-white/15 ${isBig ? "h-1" : "h-[3px]"} ${trackWidth}`}
             >
               <span
-                className={`block h-full shadow-[0_0_10px_var(--hp-neon,#e4ff1a)] transition-[width] duration-500 ${NEON_FILL} ${hullWidth(percent)}`}
+                className={`block h-full shadow-[0_0_10px_var(--hp-neon,#f2c14e)] transition-[width] duration-500 ${NEON_FILL} ${hullWidth(percent)}`}
               />
             </span>
             {isShort && (
@@ -233,10 +233,10 @@ export default function WalkerBar({
           />
         )}
         {preview && (
-          <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-[4px] bg-black/75">
+          <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-[6px] bg-[#0a1017]/75 backdrop-blur-sm">
             <span
               className={`${DISPLAY} leading-none font-bold ${isBig ? "text-[44px]" : "text-[34px]"} ${
-                preview.tone === "heal" ? "text-[#9b5cff]" : "text-white"
+                preview.tone === "heal" ? "text-[#9b7bff]" : "text-white"
               }`}
             >
               {preview.main}

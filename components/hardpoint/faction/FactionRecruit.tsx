@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
+import { useEffect, useRef } from "react";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
@@ -10,7 +9,6 @@ import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { playSound } from "../audio/sound";
 import { useBeats } from "../cinema/useBeats";
 import { useBeatLine, useLineCues } from "../cinema/useLineCues";
-import { dealFace, rememberFace } from "../cinema/face/ways";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
@@ -51,8 +49,6 @@ export default function FactionRecruit({
   const tone = factionStyle(faction);
   const words = LEADER_PITCH[faction];
   const spoken = useSpokenLine(leader.id, words.recruit);
-  const isReduced = usePrefersReducedMotion();
-  const [way] = useState(() => dealFace("gloat", faction));
   const scene = useRef<HTMLDivElement>(null);
   const beats = useBeats(
     [
@@ -61,13 +57,10 @@ export default function FactionRecruit({
     ],
     { onGo: onJoin, onClose: onDone, root: scene }
   );
-  const isCut = beats.isCut("pitch");
   // Joining is the last beat's: a tap before then moves the scene on.
   const canJoin = beats.isLive("join");
 
   useLineCues(spoken, words.recruit.length, useBeatLine(beats, "pitch"));
-
-  useEffect(() => rememberFace("gloat", way), [way]);
 
   useEffect(() => {
     playSound("sting");
@@ -83,18 +76,9 @@ export default function FactionRecruit({
       data-beat-at={beats.id}
       ref={scene}
       onClick={beats.onClick}
-      className={`${NEON_VAR[faction]} fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`${NEON_VAR[faction]} fixed inset-0 z-50 flex justify-center overflow-hidden bg-[#070b11]/70 backdrop-blur-md ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <FacePoster
-        who={leader.id}
-        expression="gloat"
-        beat="pitch"
-        film={
-          isReduced || isCut
-            ? null
-            : { way, from: null, to: "gloat", isOn: true }
-        }
-      />
+      <FacePoster who={leader.id} expression="gloat" beat="pitch" />
       <TopExit label="Close" testId="hp-recruit-close" onClick={onDone} />
       <div className={POSTER_WORDS}>
         <div
@@ -124,7 +108,7 @@ export default function FactionRecruit({
         </div>
         <div
           data-beat="join"
-          className="hp-land flex flex-col gap-2 border-t border-[#262b33] pt-4 text-sm leading-relaxed [animation-delay:340ms] md:text-base"
+          className="hp-land flex flex-col gap-2 border-t border-white/15 pt-4 text-sm leading-relaxed [animation-delay:340ms] md:text-base"
         >
           <p>
             <span className={`font-semibold ${tone.text}`}>

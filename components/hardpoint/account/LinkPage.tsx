@@ -30,7 +30,7 @@ type Step =
   | { at: "number" | "email"; id: string; code: string }
   | { at: "done"; where: "here" | "there" };
 
-const INPUT = `min-h-14 w-full rounded-[2px] border border-[#3a414c] bg-black px-3 text-[#eef2f7] ${FOCUS}`;
+const INPUT = `min-h-14 w-full rounded-[4px] border border-white/25 bg-[#0b1118] px-3 text-[#eef2f7] ${FOCUS}`;
 const PRIMARY = `${AMBER_BUTTON} ${DISPLAY} flex min-h-14 w-full items-center justify-center text-2xl font-semibold disabled:opacity-60`;
 const QUIET = `${GHOST_BUTTON} ${DISPLAY} flex min-h-12 w-full items-center justify-center text-xl`;
 
@@ -258,7 +258,7 @@ export default function LinkPage() {
 
 function Problem({ children }: { children: string }) {
   return (
-    <p role="alert" className="text-sm leading-snug text-[#ff5c86]">
+    <p role="alert" className="text-sm leading-snug text-[#ff8a80]">
       {children}
     </p>
   );

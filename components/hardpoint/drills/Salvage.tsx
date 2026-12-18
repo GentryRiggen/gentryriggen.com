@@ -107,10 +107,10 @@ export default function Salvage({
                 aria-label={`${def.name}. ${def.rule}`}
                 data-testid={`hp-salvage-${id}`}
                 onClick={() => setPicked(id)}
-                className={`${FOCUS} flex w-full shrink-0 touch-manipulation items-center gap-4 rounded-[4px] border bg-black/75 p-2.5 text-left transition-[border-color,opacity] hp-big:h-full hp-big:flex-col hp-big:items-stretch hp-big:p-4 ${
+                className={`${FOCUS} flex w-full shrink-0 touch-manipulation items-center gap-4 rounded-[6px] border bg-[#0a1017]/75 backdrop-blur-sm p-2.5 text-left transition-[border-color,opacity] hp-big:h-full hp-big:flex-col hp-big:items-stretch hp-big:p-4 ${
                   isPicked
-                    ? "border-[var(--hp-neon,#e4ff1a)]"
-                    : "border-[#262b33]"
+                    ? "border-[var(--hp-neon,#f2c14e)]"
+                    : "border-white/15"
                 } ${picked && !isPicked ? "opacity-60" : ""}`}
               >
                 <span className="relative block aspect-[3/4] w-[5.75rem] shrink-0 hp-big:w-full [@media(max-height:480px)]:w-16">
@@ -135,7 +135,7 @@ export default function Salvage({
                   {id === bolted && (
                     <span
                       data-testid="hp-salvage-bolted"
-                      className="text-sm text-[var(--hp-neon,#e4ff1a)] hp-big:text-base"
+                      className="text-sm text-[var(--hp-neon,#f2c14e)] hp-big:text-base"
                     >
                       In your deck now
                     </span>

@@ -3,19 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
-import { type WalkerWho, stageArt } from "../art/art";
-import Picture from "../art/Picture";
+import type { WalkerWho } from "../art/art";
+import { cueScore } from "../audio/scoreCues";
 import { playSound } from "../audio/sound";
 import { useBeats } from "../cinema/useBeats";
+import Ground from "../ground/Ground";
+import type { GroundId } from "../ground/grounds";
 import TopExit from "../menu/TopExit";
-import EjectFall from "./EjectFall";
 import type { FallId } from "./falls";
 
 interface WalkerFallProps {
-  /** Which way it goes down. */
+  /** How it is doomed, and how its core goes. */
   fall: FallId;
   /** Whose Walker is down. */
   who: WalkerWho;
+  /** Where it falls: the ground the battle was fought on. */
+  ground?: GroundId;
   /** How far a player's is rebuilt. */
   stage?: WalkerStageId;
   /** The commander whose part a player's wears. */
@@ -26,21 +29,30 @@ interface WalkerFallProps {
   onDone: () => void;
 }
 
-/** A device that can't get the 3D up in this long sees the ejection. */
+/** A device that can't get the 3D up in this long goes to the result. */
 const PATIENCE_MS = 4500;
 
 /**
- * How a Walker goes down (0.53.0): one of many short films in live 3D
- * (cinema/falls), on the Walker's own picture until it is ready. Without
- * WebGL, or on a device too slow for it, the pilot ejects, as before. It
- * is one beat of the battle's ending (0.64.0): a tap anywhere, Skip or a
- * key ends it.
+ * How a Walker goes (0.66.0, the Reset): a short film in live 3D
+ * (cinema/doom) in the land the battle was fought in. The killing blow, a
+ * freeze and the music cut; it is doomed while the colour drains from
+ * everything but it; its core goes; the wreck is held a beat. One beat of
+ * the battle's ending (0.64.0): a tap anywhere, Skip or a key ends it.
+ * Without WebGL it goes straight on to the result.
  */
 export default function WalkerFall(props: WalkerFallProps) {
-  const { fall, who, stage, trophy = null, neon, onDone } = props;
+  const {
+    fall,
+    who,
+    ground = "farm",
+    stage,
+    trophy = null,
+    neon,
+    onDone,
+  } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<HTMLDivElement>(null);
   const [isLive, setIsLive] = useState(false);
-  // No WebGL, no waiting for it.
   const [isLost, setIsLost] = useState(
     () => typeof WebGL2RenderingContext === "undefined"
   );
@@ -49,16 +61,25 @@ export default function WalkerFall(props: WalkerFallProps) {
     done.current = onDone;
   }, [onDone]);
 
-  const isEject = fall === "eject" || isLost;
   const beats = useBeats([{ id: "fall" }], {
-    isOn: !isEject,
+    isOn: !isLost,
     onEnd: onDone,
     canSkip: true,
   });
 
+  // The music stops dead with the blow.
+  useEffect(() => cueScore({ kind: "finish" }), []);
+
+  // Nothing to draw it on: on to the result, a moment later.
+  useEffect(() => {
+    if (!isLost) return;
+    const timer = window.setTimeout(() => done.current(), 0);
+    return () => window.clearTimeout(timer);
+  }, [isLost]);
+
   useEffect(() => {
     const target = canvas.current;
-    if (isLost || fall === "eject" || !target) return;
+    if (isLost || !target) return;
     let isGone = false;
     let close = () => {};
     const lose = () => {
@@ -67,23 +88,29 @@ export default function WalkerFall(props: WalkerFallProps) {
       setIsLost(true);
     };
     const patience = window.setTimeout(lose, PATIENCE_MS);
-    import("../cinema/falls/openFall")
-      .then(({ openFall }) => {
+    import("../cinema/doom/openDoom")
+      .then(({ openDoom }) => {
         if (isGone) return;
-        close = openFall({
+        close = openDoom({
           canvas: target,
-          fall,
+          doom: fall,
           who,
           stage,
           trophy,
           onSound: (name) => playSound(name, { weight: 3 }),
+          onLook: ({ drain, zoom }) => {
+            const el = scene.current;
+            if (!el) return;
+            el.style.setProperty("--doom-drain", drain.toFixed(3));
+            el.style.setProperty("--doom-zoom", zoom.toFixed(4));
+          },
           onLive: () => {
             window.clearTimeout(patience);
             setIsLive(true);
           },
           onDone: () => done.current(),
           onLost: lose,
-        });
+        }).close;
       })
       .catch(lose);
     return () => {
@@ -93,36 +120,25 @@ export default function WalkerFall(props: WalkerFallProps) {
     };
   }, [fall, isLost, who, stage, trophy]);
 
-  if (isEject)
-    return <EjectFall who={who} stage={stage} neon={neon} onDone={onDone} />;
-
   return (
     <div
+      ref={scene}
       data-testid="hp-fall"
       data-fall={fall}
       data-live={isLive}
       onClick={beats.onClick}
       // safe-area-ok: a picture to the edges; Skip pads itself
-      className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black ${neon}`}
+      className={`fixed inset-0 z-50 touch-manipulation overflow-hidden ${neon}`}
     >
-      {!isLive && (
-        <div
-          aria-hidden="true"
-          className="hp-fall-wait absolute inset-0 flex items-end justify-center"
-        >
-          <Picture
-            src={stageArt(who, true, stage)}
-            width={1040}
-            height={1120}
-            isPriority
-            className="h-[62%] w-auto max-w-none shrink-0 landscape:h-full"
-          />
-        </div>
-      )}
+      <Ground
+        ground={ground}
+        veil="clear"
+        className="origin-[50%_60%] [filter:saturate(calc(1-var(--doom-drain,0)))_brightness(calc(1-var(--doom-drain,0)*.22))] [transform:scale(var(--doom-zoom,1))]"
+      />
       <canvas
         ref={canvas}
         aria-hidden="true"
-        className={`absolute inset-0 h-full w-full ${isLive ? "" : "opacity-0"}`}
+        className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${isLive ? "" : "opacity-0"}`}
       />
       <TopExit label="Skip" testId="hp-fall-skip" isRight onClick={onDone} />
     </div>

@@ -57,7 +57,7 @@ export default function PoolCard({
         onClick={() =>
           price !== null && isArsenalId(id) ? onBuy(id) : onAdd(id)
         }
-        className={`flex w-full touch-manipulation flex-col gap-1.5 rounded-[4px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+        className={`flex w-full touch-manipulation flex-col gap-1.5 rounded-[6px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
           isAddable || price !== null ? "active:opacity-80" : ""
         }`}
       >
@@ -78,7 +78,7 @@ export default function PoolCard({
           {price !== null && (
             <span className="absolute inset-0 z-30 flex items-center justify-center">
               <span
-                className={`${DISPLAY} flex items-center gap-1 rounded-[2px] border border-[#3a414c] bg-black px-2 py-1.5 text-xl leading-none font-bold text-white tabular-nums sm:text-2xl`}
+                className={`${DISPLAY} flex items-center gap-1 rounded-[4px] border border-white/25 bg-[#0b1118] px-2 py-1.5 text-xl leading-none font-bold text-white tabular-nums sm:text-2xl`}
               >
                 <ScrapIcon className="size-4" />
                 {price}
@@ -90,14 +90,14 @@ export default function PoolCard({
           data-testid={`hp-pool-count-${id}`}
           data-locked={price !== null}
           className={`${DISPLAY} text-base leading-none font-bold whitespace-nowrap sm:text-lg ${
-            n > 0 || price !== null ? NEON_TEXT : "text-[#98a2b0]"
+            n > 0 || price !== null ? NEON_TEXT : "text-[#a9b4c2]"
           }`}
         >
           {price !== null
             ? `${price} Scrap`
             : `${n} of ${DECK_RULES.maxCopies} in deck`}
         </span>
-        <span className="line-clamp-4 text-[11px] leading-snug text-[#98a2b0] sm:text-xs">
+        <span className="line-clamp-4 text-[11px] leading-snug text-[#a9b4c2] sm:text-xs">
           {def.rule}
         </span>
       </button>

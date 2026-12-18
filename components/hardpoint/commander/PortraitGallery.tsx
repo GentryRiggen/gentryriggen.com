@@ -23,7 +23,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
       <div className="mx-auto flex max-w-md flex-col gap-2 py-3">
         <div className="grid grid-cols-5 gap-1.5 pl-[4.5rem]">
           {EXPRESSIONS.map((e) => (
-            <span key={e} className={"text-center text-xs text-[#98a2b0]"}>
+            <span key={e} className={"text-center text-xs text-[#a9b4c2]"}>
               {e}
             </span>
           ))}
@@ -39,7 +39,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
               {EXPRESSIONS.map((e) => (
                 <span
                   key={e}
-                  className={`block aspect-[4/5] overflow-hidden rounded-[2px] ${PORTRAIT_TILE[c.id]}`}
+                  className={`block aspect-[4/5] overflow-hidden rounded-[4px] ${PORTRAIT_TILE[c.id]}`}
                 >
                   <Portrait id={c.id} expression={e} className="size-full" />
                 </span>
@@ -51,7 +51,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
           {OPPONENTS.map((c) => (
             <span
               key={c.id}
-              className={`block aspect-[4/5] overflow-hidden rounded-[4px] border border-[#262b33] ${PORTRAIT_TILE[c.id]}`}
+              className={`block aspect-[4/5] overflow-hidden rounded-[6px] border border-white/15 ${PORTRAIT_TILE[c.id]}`}
             >
               <Portrait id={c.id} className="size-full" />
             </span>

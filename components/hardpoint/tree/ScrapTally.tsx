@@ -63,7 +63,7 @@ export default function ScrapTally({
       data-gained={gained}
       data-total={scrap.total}
       aria-label={`${gained} Scrap earned. You have ${scrap.total} Scrap.`}
-      className={`${NEON_VAR[scrap.faction]} flex w-full max-w-xs items-center gap-3 border-y border-[#262b33] py-2.5`}
+      className={`${NEON_VAR[scrap.faction]} flex w-full max-w-xs items-center gap-3 border-y border-white/15 py-2.5`}
     >
       <span className="flex flex-col items-start gap-1">
         <span className={`${HEADING} hp-land text-2xl [animation-delay:400ms]`}>
@@ -73,7 +73,7 @@ export default function ScrapTally({
           <span
             data-testid="hp-scrap-bonus"
             className={
-              "hp-land text-sm leading-none text-[#98a2b0] [animation-delay:550ms]"
+              "hp-land text-sm leading-none text-[#a9b4c2] [animation-delay:550ms]"
             }
           >
             +{scrap.bonus} for {rankName(promotedTo)}
@@ -84,11 +84,11 @@ export default function ScrapTally({
         key={isDone ? "done" : "counting"}
         className={`ml-auto flex items-center gap-2 ${isDone && !isReduced ? "hp-scrap-land" : ""}`}
       >
-        <span className="text-sm text-[#98a2b0]">You have</span>
+        <span className="text-sm text-[#a9b4c2]">You have</span>
         <ScrapIcon className="size-6" />
         <span
           data-testid="hp-scrap-total"
-          className={`${HEADING} text-4xl text-[var(--hp-neon,#e4ff1a)] tabular-nums`}
+          className={`${HEADING} text-4xl text-[var(--hp-neon,#f2c14e)] tabular-nums`}
         >
           {shown}
         </span>

@@ -60,12 +60,12 @@ const GLOW: Record<GuideGlow, string> = {
   ready: "hp-ready",
   selected: "hp-picked z-10",
   dim: "opacity-30",
-  shooter: "shadow-[0_0_0_2px_#ff3b1f,0_0_18px_#ff3b1f]",
+  shooter: "shadow-[0_0_0_2px_#ff5a4e,0_0_18px_#ff5a4e]",
 };
 
 const ARROW_TONE = {
-  player: "stroke-[var(--hp-neon,#e4ff1a)]",
-  enemy: "stroke-[#ff3b1f]",
+  player: "stroke-[var(--hp-neon,#f2c14e)]",
+  enemy: "stroke-[#ff5a4e]",
   gun: "stroke-transparent",
 } as const;
 
@@ -95,9 +95,9 @@ interface CellProps {
 function Cell({ cell, side }: CellProps) {
   const glow = cell?.glow ? GLOW[cell.glow] : "";
   return (
-    <div className={`relative min-w-0 flex-1 rounded-[4px] ${glow}`}>
+    <div className={`relative min-w-0 flex-1 rounded-[6px] ${glow}`}>
       {cell === null ? (
-        <span className="block h-full w-full rounded-[4px] border border-white/[.13]" />
+        <span className="block h-full w-full rounded-[6px] border border-white/[.13]" />
       ) : "cost" in cell ? (
         <CardBack cost={cell.cost} faction="quiet" />
       ) : (

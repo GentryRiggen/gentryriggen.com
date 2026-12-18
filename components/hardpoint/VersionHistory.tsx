@@ -38,7 +38,7 @@ export default function VersionHistory() {
             <article
               key={release.version}
               aria-labelledby={`release-${release.version}`}
-              className="border-t border-[#262b33] py-6"
+              className="border-t border-white/15 py-6"
             >
               <p
                 className={`flex items-baseline justify-between gap-3 text-sm ${MUTED}`}
@@ -54,7 +54,7 @@ export default function VersionHistory() {
               >
                 {release.title}
               </h2>
-              <ul className="mt-3 list-[square] space-y-2 pl-4 text-base leading-relaxed text-[#c3cad4] marker:text-[#e4ff1a]">
+              <ul className="mt-3 list-[square] space-y-2 pl-4 text-base leading-relaxed text-[#c3cad4] marker:text-[#f2c14e]">
                 {release.highlights.map((h) => (
                   <li key={h}>{h}</li>
                 ))}

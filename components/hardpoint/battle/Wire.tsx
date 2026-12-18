@@ -16,7 +16,7 @@ export default function Wire({ testId }: WireProps) {
     >
       <span className="h-px flex-1 bg-white" />
       <span
-        className={`${DISPLAY} rounded-[2px] border border-white bg-black px-1.5 py-[2px] text-[12px] leading-none font-semibold text-white sm:text-sm`}
+        className={`${DISPLAY} rounded-[4px] border border-white bg-[#0b1118] px-1.5 py-[2px] text-[12px] leading-none font-semibold text-white sm:text-sm`}
       >
         Wired
       </span>

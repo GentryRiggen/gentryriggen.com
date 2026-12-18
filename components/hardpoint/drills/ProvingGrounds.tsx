@@ -110,10 +110,10 @@ export default function ProvingGrounds({
                   key={id}
                   data-testid={`hp-drill-${i}`}
                   data-state={isWon ? "won" : isNext ? "next" : "shut"}
-                  className={`flex min-h-16 w-full items-center gap-3 overflow-hidden rounded-[4px] border pr-3 text-left md:min-h-20 md:gap-4 md:pr-4 ${
+                  className={`flex min-h-16 w-full items-center gap-3 overflow-hidden rounded-[6px] border pr-3 text-left md:min-h-20 md:gap-4 md:pr-4 ${
                     isNext
-                      ? "border-[var(--hp-neon,#e4ff1a)]"
-                      : "border-[#262b33]"
+                      ? "border-[var(--hp-neon,#f2c14e)]"
+                      : "border-white/15"
                   } ${isWon || isNext ? "" : "opacity-45"}`}
                 >
                   <span
@@ -137,7 +137,7 @@ export default function ProvingGrounds({
                   </span>
                   <span
                     className={`shrink-0 text-sm ${
-                      isWon ? "text-[var(--hp-neon,#e4ff1a)]" : MUTED
+                      isWon ? "text-[var(--hp-neon,#f2c14e)]" : MUTED
                     }`}
                   >
                     {isWon
@@ -174,7 +174,7 @@ export default function ProvingGrounds({
                   <span className="relative block aspect-[3/4]">
                     <CardFace unit={id} size="hand" owner={null} />
                   </span>
-                  <span className="text-center text-xs text-[#98a2b0] md:text-sm">
+                  <span className="text-center text-xs text-[#a9b4c2] md:text-sm">
                     ×{count}
                   </span>
                 </li>
@@ -182,7 +182,7 @@ export default function ProvingGrounds({
             </ul>
           </section>
           {!isDone && (
-            <p className="text-sm text-[#98a2b0] md:text-base">
+            <p className="text-sm text-[#a9b4c2] md:text-base">
               Win Graduation and the rest of your starter arrives. You join the{" "}
               {FACTIONS[faction].name} ladder as a Recruit.
             </p>

@@ -202,7 +202,7 @@ function Lines({
   );
 }
 
-const NEON = "stroke-[var(--hp-neon,#e4ff1a)]";
+const NEON = "stroke-[var(--hp-neon,#f2c14e)]";
 
 /**
  * A rank's badge (0.26.0): neon line on black, in the colour of the
@@ -222,7 +222,7 @@ export default function RankBadge({
   const left = look.left ?? [];
   const lit = look.lit ?? [];
   const litLeft = look.litLeft ?? [];
-  const steel = look.isSteel ? "stroke-[#98a2b0]" : NEON;
+  const steel = look.isSteel ? "stroke-[#a9b4c2]" : NEON;
   return (
     <svg
       viewBox="0 0 100 100"

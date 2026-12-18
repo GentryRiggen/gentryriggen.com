@@ -23,7 +23,7 @@ export default function Price({
     return (
       <span
         data-testid={`${testId}-price`}
-        className={`${DISPLAY} flex min-h-11 items-center gap-1.5 text-lg leading-none font-semibold tabular-nums ${MUTED} [&_svg]:stroke-[#98a2b0]`}
+        className={`${DISPLAY} flex min-h-11 items-center gap-1.5 text-lg leading-none font-semibold tabular-nums ${MUTED} [&_svg]:stroke-[#a9b4c2]`}
       >
         <ScrapIcon className="size-4" />
         {cost} Scrap
@@ -36,7 +36,7 @@ export default function Price({
       data-testid={testId}
       aria-label={`Buy ${name} for ${cost} Scrap`}
       onClick={onBuy}
-      className={`${DISPLAY} ${FOCUS} flex min-h-11 w-full touch-manipulation items-center justify-center gap-1.5 rounded-[2px] border border-[var(--hp-neon,#e4ff1a)]/70 px-2 text-xl leading-none font-semibold text-[#eef2f7] tabular-nums transition-colors active:bg-[#12151b]`}
+      className={`${DISPLAY} ${FOCUS} flex min-h-11 w-full touch-manipulation items-center justify-center gap-1.5 rounded-[4px] border border-[var(--hp-neon,#f2c14e)]/70 px-2 text-xl leading-none font-semibold text-[#eef2f7] tabular-nums transition-colors active:bg-white/10`}
     >
       Buy · {cost}
       <ScrapIcon className="size-4" />

@@ -6,43 +6,27 @@ import {
   nextSeen as next,
   saveSeen as save,
 } from "../cinema/deal";
-import type { SceneId } from "../cinema/falls/scenes";
+import { CORES, DOOMS, type DoomId } from "../cinema/doom/scenes";
 
 /**
- * Which way a Walker goes down (0.53.0). How the battle ended picks it when
- * something fits; otherwise it is whichever you haven't seen. None comes
- * round again until you have seen them all.
+ * How a Walker goes (0.66.0, the Reset): how it is doomed and how its core
+ * goes. The side that won leans the pick its way; otherwise it is whichever
+ * you haven't seen. None comes round again until you have seen them all.
  */
 
-export type FallId = SceneId | "eject";
+export type FallId = DoomId;
 
-export const FALLS: readonly FallId[] = [
-  "timber",
-  "headless",
-  "cut",
-  "pieces",
-  "knees",
-  "meltdown",
-  "walkaway",
-  "flag",
-  "claw",
-  "dust",
-  "flat",
-  "sniped",
-  "rocket",
-  "eject",
-];
+export const FALLS: readonly FallId[] = DOOMS.flatMap((d) =>
+  CORES.map((c): FallId => `${d}-${c}`)
+);
 
 /** What each side does to a Walker, first choice first. */
 const BY_SIDE: Readonly<Record<FactionId, readonly FallId[]>> = {
-  brass: ["flat", "timber"],
-  rattlers: ["meltdown", "walkaway"],
-  quiet: ["cut", "dust"],
-  overwatch: ["sniped", "headless"],
+  brass: ["kneel-flash", "sag-flash"],
+  rattlers: ["stagger-flash", "stagger-implode"],
+  quiet: ["sag-implode", "kneel-implode"],
+  overwatch: ["stagger-pillar", "kneel-pillar"],
 };
-
-/** A Warlord never waves a flag or flies off like a firework. */
-const NOT_FOR_A_BOSS: readonly FallId[] = ["flag", "rocket", "eject"];
 
 export interface Ending {
   /** Whose blow it was. */
@@ -55,15 +39,15 @@ export interface Ending {
 
 /** `seen`: the ones shown since they were last all shown, oldest first. */
 export function pickFall(
-  { winner, blow, isBoss, seed }: Ending,
+  { winner, isBoss, seed }: Ending,
   seen: readonly FallId[]
 ): FallId {
   if (forced) return forced;
-  if (blow === "overdrive" && winner === "brass") return "flat";
   return deal(
     {
       all: FALLS,
-      from: FALLS.filter((id) => !isBoss || !NOT_FOR_A_BOSS.includes(id)),
+      // A Warlord's core always goes up in a pillar of light.
+      from: isBoss ? FALLS.filter((id) => id.endsWith("pillar")) : FALLS,
       fits: winner ? BY_SIDE[winner] : [],
       seed,
     },
@@ -77,7 +61,7 @@ export const forceFall = (id: FallId | null): void => {
   forced = id;
 };
 
-const KEY = "hardpoint:falls";
+const KEY = "hardpoint:dooms";
 
 export const nextSeen = (
   seen: readonly FallId[],

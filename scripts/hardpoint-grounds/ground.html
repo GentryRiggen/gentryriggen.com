@@ -1,0 +1,525 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script id="fs" type="x-shader">
+      #version 300 es
+      precision highp float;
+      uniform vec2 uRes;
+      uniform vec2 uOff;
+      uniform vec2 uFull;
+      uniform int uG;
+      uniform vec2 uJit;
+      out vec4 outColor;
+
+      // 0 farm, 1 brass, 2 rattlers, 3 quiet, 4 overwatch
+
+      float hash(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+      float hash3(vec3 p) { return hash(p.xy + p.z * 17.13); }
+      vec3 noised(vec2 x) {
+        vec2 i = floor(x), f = fract(x);
+        vec2 u = f * f * f * (f * (f * 6. - 15.) + 10.);
+        vec2 du = 30. * f * f * (f * (f - 2.) + 1.);
+        float a = hash(i), b = hash(i + vec2(1, 0)), c = hash(i + vec2(0, 1)), d = hash(i + vec2(1, 1));
+        float k1 = b - a, k2 = c - a, k4 = a - b - c + d;
+        return vec3(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, du * vec2(k1 + k4 * u.y, k2 + k4 * u.x));
+      }
+      float noise(vec2 x) { return noised(x).x; }
+      const mat2 m2 = mat2(0.8, -0.6, 0.6, 0.8);
+      float fbm(vec2 p, int oct) {
+        float a = 0., b = 0.5;
+        for (int i = 0; i < 10; i++) { if (i >= oct) break; a += b * noise(p); b *= 0.5; p = m2 * p * 2.03; }
+        return a;
+      }
+      // Eroded ridges (after Inigo Quilez).
+      float eroded(vec2 p, int oct) {
+        float a = 0., b = 1.; vec2 d = vec2(0);
+        for (int i = 0; i < 12; i++) {
+          if (i >= oct) break;
+          vec3 n = noised(p); d += n.yz;
+          a += b * n.x / (1. + dot(d, d));
+          b *= 0.5; p = m2 * p * 2.;
+        }
+        return a;
+      }
+      float sat(float x) { return clamp(x, 0., 1.); }
+      vec3 sat(vec3 x) { return clamp(x, 0., 1.); }
+
+      // ---------- Per ground ----------
+      struct G {
+        vec3 cam; vec3 at; float fov;
+        vec3 sun; vec3 sunCol; vec3 skyTop; vec3 skyLow; vec3 fogCol;
+        float fogK; float water; vec3 light;
+      };
+      G ground() {
+        G g;
+        g.water = -1e4;
+        if (uG == 0) { // your farm: green plain, wheat, the vent
+          g.cam = vec3(0., 34., 40.); g.at = vec3(14., 18., -300.); g.fov = 1.0;
+          g.sun = normalize(vec3(-0.6, 0.38, -0.55)); g.sunCol = vec3(1.0, 0.92, 0.8) * 3.2;
+          g.skyTop = vec3(0.1, 0.3, 0.72); g.skyLow = vec3(0.6, 0.74, 0.9); g.fogCol = vec3(0.62, 0.74, 0.88);
+          g.fogK = 0.00045; g.light = vec3(0.95, 0.97, 1.0);
+        } else if (uG == 1) { // brass: terraced valley, golden hour, white spire
+          g.cam = vec3(-4., 26., 60.); g.at = vec3(10., 30., -220.); g.fov = 1.0;
+          g.sun = normalize(vec3(0.85, 0.17, -0.25)); g.sunCol = vec3(1.0, 0.72, 0.42) * 3.6;
+          g.skyTop = vec3(0.14, 0.3, 0.62); g.skyLow = vec3(0.98, 0.72, 0.46); g.fogCol = vec3(0.92, 0.7, 0.5);
+          g.fogK = 0.0005; g.light = vec3(0.95, 0.76, 0.31);
+          g.water = 1.5;
+        } else if (uG == 2) { // rattlers: ocean cliffs, long beach, surf, wind
+          g.cam = vec3(-30., 150., 80.); g.at = vec3(70., 40., -220.); g.fov = 1.05;
+          g.sun = normalize(vec3(0.35, 0.55, -0.8)); g.sunCol = vec3(1.0, 0.95, 0.88) * 3.4;
+          g.skyTop = vec3(0.08, 0.28, 0.7); g.skyLow = vec3(0.56, 0.74, 0.92); g.fogCol = vec3(0.6, 0.74, 0.9);
+          g.fogK = 0.0005; g.water = 0.; g.light = vec3(1.0, 0.3, 0.24);
+        } else if (uG == 3) { // the Quiet: misty lake, pines, dawn, a drowned tower
+          g.cam = vec3(0., 10., 40.); g.at = vec3(6., 12., -150.); g.fov = 0.95;
+          g.sun = normalize(vec3(-0.55, 0.09, -0.85)); g.sunCol = vec3(1.0, 0.7, 0.62) * 2.8;
+          g.skyTop = vec3(0.2, 0.22, 0.46); g.skyLow = vec3(0.98, 0.7, 0.66); g.fogCol = vec3(0.74, 0.66, 0.76);
+          g.fogK = 0.0014; g.water = 0.; g.light = vec3(0.61, 0.48, 1.0);
+        } else { // overwatch: snow ridge above the clouds, glass observatory
+          g.cam = vec3(0., 392., 60.); g.at = vec3(-30., 330., -220.); g.fov = 1.0;
+          g.sun = normalize(vec3(0.6, 0.32, -0.6)); g.sunCol = vec3(1.0, 0.96, 0.92) * 3.6;
+          g.skyTop = vec3(0.03, 0.16, 0.52); g.skyLow = vec3(0.5, 0.7, 0.94); g.fogCol = vec3(0.62, 0.76, 0.95);
+          g.fogK = 0.00025; g.light = vec3(0.25, 0.85, 1.0);
+        }
+        return g;
+      }
+
+      float terraced(float h, float step, float k) {
+        float f = h / step; float i = floor(f); float r = f - i;
+        return mix(h, (i + smoothstep(0.5 - k, 0.5 + k, r)) * step, 0.85);
+      }
+
+      // Pines: a field of cones on cells.
+      float pines(vec2 p, float dens) {
+        vec2 c = floor(p / 3.2); float best = 0.;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          vec2 q = c + vec2(i, j);
+          float r = hash(q);
+          if (r > dens) continue;
+          vec2 at = (q + 0.25 + 0.5 * vec2(hash(q + 7.1), hash(q + 3.3))) * 3.2;
+          float tall = 7. + 9. * hash(q + 1.7);
+          float d = length(p - at);
+          best = max(best, tall * (1. - d / 2.6));
+        }
+        return best;
+      }
+
+      float H(vec2 p, bool detail) {
+        int o = detail ? 11 : 6;
+        if (uG == 0) {
+          float far = smoothstep(260., 900., -p.y);
+          float mtn = 260. * eroded(p / 520. + vec2(3.1, 1.7), o) * far;
+          float roll = 6. * fbm(p / 90., 5) + 3. * fbm(p / 30., 3);
+          return roll + mtn - 4.;
+        }
+        if (uG == 1) {
+          float valley = 0.0018 * pow(abs(p.x + 30. + 40. * sin(p.y / 140.)), 1.55);
+          float hills = 90. * eroded(p / 260. + vec2(1.2, 4.4), o);
+          float h = valley * 3. + hills * smoothstep(40., 260., abs(p.x + 20.)) + 4. * fbm(p / 40., 4);
+          float far = smoothstep(500., 1400., -p.y);
+          h += 420. * eroded(p / 700. + vec2(7.7, 2.), o) * far;
+          h = mix(h, terraced(h, 5.5, 0.08), smoothstep(150., 0., abs(p.x + 20.)) * (1. - far) * step(4., h));
+          return h;
+        }
+        if (uG == 2) {
+          float coast = p.x - 30. + 60. * sin(p.y / 230.) + 18. * fbm(p / 60., 4) * 2.;
+          float land = 70. + 40. * eroded(p / 300., o) + 6. * fbm(p / 25., 4);
+          float cliff = smoothstep(14., -8., coast);
+          float beach = 3. - 0.05 * coast;
+          float h = mix(beach, land, cliff);
+          h = mix(h, -12. - 0.1 * coast, smoothstep(40., 110., coast));
+          float far = smoothstep(500., 1200., -p.y);
+          h = mix(h, max(h, 300. * eroded(p / 600. + 5., o) - 60.), far * smoothstep(60., -60., coast));
+          return h;
+        }
+        if (uG == 3) {
+          float bowl = 0.00035 * dot(p + vec2(0., 150.), (p + vec2(0., 150.)) * vec2(1., 0.4)) - 9.;
+          float hills = 60. * eroded(p / 240. + vec2(2.2), o) - 10.;
+          float h = max(bowl, -6.) + hills * smoothstep(60., 220., length((p + vec2(0, 170.)) * vec2(1., 0.6)));
+          float far = smoothstep(450., 1100., -p.y);
+          h += 240. * eroded(p / 520. + 9.3, o) * far;
+          if (detail && h > 0.6) h += pines(p, 0.75) * smoothstep(0.6, 4., h) * (1. - smoothstep(150., 300., h));
+          return h;
+        }
+        float ridge = 360. - 0.03 * pow(abs(p.x - 30. + 0.2 * p.y), 1.6) - 0.002 * max(-p.y - 100., 0.) * 20.;
+        float m = 440. * eroded(p / 420. + vec2(6., 1.), o) + 10.;
+        float h = max(ridge - 60. + 40. * fbm(p / 70., 5), m * smoothstep(300., 900., -p.y)) ;
+        return h;
+      }
+
+      // ---------- Structures (signed distances) ----------
+      float sdCappedCone(vec3 p, float h, float r1, float r2) {
+        vec2 q = vec2(length(p.xz), p.y);
+        vec2 k1 = vec2(r2, h), k2 = vec2(r2 - r1, 2. * h);
+        vec2 ca = vec2(q.x - min(q.x, (q.y < 0.) ? r1 : r2), abs(q.y) - h);
+        vec2 cb = q - k1 + k2 * clamp(dot(k1 - q, k2) / dot(k2, k2), 0., 1.);
+        float s = (cb.x < 0. && ca.y < 0.) ? -1. : 1.;
+        return s * sqrt(min(dot(ca, ca), dot(cb, cb)));
+      }
+      float sdTorus(vec3 p, vec2 t) { vec2 q = vec2(length(p.xz) - t.x, p.y); return length(q) - t.y; }
+      float sdBox(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.); }
+
+      // x: distance, y: material (1 white ceramic, 2 glass, 3 light seam)
+      vec2 S(vec3 p) {
+        vec2 r = vec2(1e5, 0.);
+        if (uG == 0) {
+          vec3 q = p - vec3(36., 0., -170.);
+          q.y -= H(vec2(36., -170.), false);
+          float ring = sdTorus(q - vec3(0., 1.2, 0.), vec2(9., 1.3));
+          float hub = sdCappedCone(q - vec3(0., 2.5, 0.), 2.5, 5.5, 3.2);
+          r = vec2(min(ring, hub), 1.);
+          float seam = sdTorus(q - vec3(0., 2.55, 0.), vec2(9., 0.35));
+          if (seam < r.x) r = vec2(seam, 3.);
+        } else if (uG == 1) {
+          vec3 q = p - vec3(70., 0., -330.);
+          q.y -= H(vec2(70., -330.), false) - 2.;
+          float spire = sdCappedCone(q - vec3(0., 46., 0.), 46., 3.2, 0.4);
+          float base = sdCappedCone(q - vec3(0., 3., 0.), 3., 9., 6.);
+          float ring = sdTorus(q - vec3(0., 62., 0.), vec2(5.5, 0.45));
+          r = vec2(min(min(spire, base), ring), 1.);
+          float seam = sdTorus(q - vec3(0., 30., 0.), vec2(2.4, 0.3));
+          seam = min(seam, sdTorus(q - vec3(0., 62., 0.), vec2(5.5, 0.55)) + 0.12);
+          if (seam < r.x) r = vec2(seam, 3.);
+        } else if (uG == 2) {
+          vec3 q = p - vec3(-22., 0., -230.);
+          q.y -= H(vec2(-22., -230.), false);
+          float mast = sdCappedCone(q - vec3(0., 22., 0.), 22., 1.6, 0.5);
+          float dish = length(q - vec3(0., 40., 0.)) - 3.2;
+          r = vec2(min(mast, dish), 1.);
+          float seam = length(q - vec3(0., 44.5, 0.)) - 0.9;
+          if (seam < r.x) r = vec2(seam, 3.);
+        } else if (uG == 3) {
+          vec3 q = p - vec3(24., 0., -175.);
+          float c = cos(0.16), s = sin(0.16);
+          q.xy = mat2(c, -s, s, c) * q.xy;
+          float tower = sdCappedCone(q - vec3(0., 18., 0.), 24., 6.5, 4.2);
+          tower = max(tower, -sdBox(q - vec3(0., 36., 0.), vec3(10., 3., 1.6)));
+          r = vec2(tower, 1.);
+          float seam = sdTorus(q - vec3(0., 30., 0.), vec2(4.55, 0.32));
+          if (seam < r.x) r = vec2(seam, 3.);
+        } else {
+          vec3 q = p - vec3(-28., 0., -130.);
+          q.y -= H(vec2(-28., -130.), false) - 3.;
+          float base = sdCappedCone(q - vec3(0., 3., 0.), 3.5, 20., 16.);
+          float dome = max(length(q - vec3(0., 6.5, 0.)) - 14., -(q.y - 6.5));
+          r = vec2(base, 1.);
+          if (dome < r.x) r = vec2(dome, 2.);
+          float seam = sdTorus(q - vec3(0., 6.8, 0.), vec2(14.6, 0.4));
+          if (seam < r.x) r = vec2(seam, 3.);
+        }
+        return r;
+      }
+
+      vec3 nTerrain(vec2 p, float t) {
+        float e = max(0.02, 0.0015 * t);
+        return normalize(vec3(H(p - vec2(e, 0), true) - H(p + vec2(e, 0), true), 2. * e, H(p - vec2(0, e), true) - H(p + vec2(0, e), true)));
+      }
+      vec3 nS(vec3 p) {
+        vec2 e = vec2(0.01, 0);
+        return normalize(vec3(S(p + e.xyy).x - S(p - e.xyy).x, S(p + e.yxy).x - S(p - e.yxy).x, S(p + e.yyx).x - S(p - e.yyx).x));
+      }
+
+      float marchTerrain(vec3 ro, vec3 rd, float tmax) {
+        float t = 0.5;
+        for (int i = 0; i < 400; i++) {
+          vec3 p = ro + rd * t;
+          float h = p.y - H(p.xz, true);
+          if (abs(h) < 0.0015 * t || t > tmax) break;
+          t += 0.4 * h;
+        }
+        return t;
+      }
+      vec2 marchS(vec3 ro, vec3 rd, float tmax) {
+        float t = 1.;
+        for (int i = 0; i < 160; i++) {
+          vec2 d = S(ro + rd * t);
+          if (d.x < 0.002 * t) return vec2(t, d.y);
+          t += d.x;
+          if (t > tmax) break;
+        }
+        return vec2(1e9, 0.);
+      }
+      float shadow(vec3 ro, vec3 rd) {
+        float res = 1., t = 1.;
+        for (int i = 0; i < 70; i++) {
+          vec3 p = ro + rd * t;
+          float h = p.y - H(p.xz, false);
+          res = min(res, 12. * h / t);
+          if (res < 0.001 || p.y > 700.) break;
+          t += clamp(h, 1. + t * 0.02, 60.);
+        }
+        return sat(res);
+      }
+
+      vec3 sky(vec3 rd, G g) {
+        float y = max(rd.y, 0.);
+        vec3 c = mix(g.skyLow, g.skyTop, pow(sat(rd.y * 1.6 + 0.05), 0.6));
+        float s = sat(dot(rd, g.sun));
+        c += g.sunCol * 0.06 * pow(s, 6.) + g.sunCol * 0.3 * pow(s, 60.) + g.sunCol * 8. * smoothstep(0.9993, 0.9997, s);
+        // High cloud: soft streaks.
+        if (rd.y > 0.0) {
+          vec2 uv = rd.xz / (rd.y + 0.08) * 1.4;
+          float d = fbm(uv * vec2(0.5, 1.1) + vec2(4.3, 1.), 7);
+          float cover = uG == 3 ? 0.42 : uG == 4 ? 0.58 : uG == 2 ? 0.5 : 0.48;
+          float cl = smoothstep(cover, cover + 0.3, d) * smoothstep(0., 0.12, rd.y);
+          vec3 cc = mix(g.skyLow * 1.05, vec3(1.) + g.sunCol * 0.12, 0.5 + 0.5 * s);
+          if (uG == 1 || uG == 3) cc = mix(cc, g.sunCol * 0.35 + g.skyLow * 0.5, 0.45);
+          c = mix(c, cc, cl * 0.85);
+        }
+        return c;
+      }
+
+      vec3 fog(vec3 col, vec3 ro, vec3 rd, float t, G g) {
+        float k = g.fogK;
+        // Height fog: denser low.
+        float midY = max(ro.y + rd.y * t * 0.5, 0.);
+        float amt = 1. - exp(-k * t * exp(-midY * 0.0035));
+        if (uG == 3) {
+          float mist = exp(-max((ro + rd * min(t, 400.)).y, 0.) * 0.25) * 0.38;
+          amt = max(amt, sat(mist * smoothstep(20., 200., t)));
+        }
+        float s = pow(sat(dot(rd, g.sun)), 8.);
+        vec3 fc = mix(g.fogCol, g.sunCol * 0.24, s * 0.45);
+        return mix(col, fc, sat(amt));
+      }
+
+      vec3 terrainColor(vec3 p, vec3 n, float t, G g) {
+        float slope = n.y;
+        float r = fbm(p.xz / 18., 4);
+        vec3 rock = mix(vec3(0.36, 0.34, 0.32), vec3(0.5, 0.48, 0.45), r);
+        vec3 grass = mix(vec3(0.1, 0.24, 0.06), vec3(0.26, 0.4, 0.1), fbm(p.xz / 40., 4));
+        vec3 col = mix(rock, grass, smoothstep(0.62, 0.82, slope));
+        float snowLine = 160.;
+        if (uG == 0) {
+          // Wheat in long strips; the rest green.
+          vec2 fp = mat2(0.94, -0.34, 0.34, 0.94) * p.xz;
+          vec2 cell = floor(fp / vec2(46., 24.));
+          float k = hash(cell + 3.7);
+          vec3 w = mix(vec3(0.72, 0.52, 0.17), vec3(0.88, 0.68, 0.28), fbm(p.xz / 6., 3));
+          vec3 crop = k < 0.4 ? w : k < 0.6 ? vec3(0.2, 0.34, 0.08) : k < 0.8 ? vec3(0.34, 0.44, 0.12) : col;
+          vec2 e = abs(fract(fp / vec2(46., 24.)) - 0.5);
+          float hedge = smoothstep(0.47, 0.495, max(e.x, e.y * 0.98));
+          col = mix(col, crop, smoothstep(0.8, 0.9, slope) * step(p.y, 30.));
+          col = mix(col, vec3(0.06, 0.13, 0.05), hedge * step(p.y, 30.) * 0.85);
+          snowLine = 170.;
+        } else if (uG == 1) {
+          float row = fract(p.y / 5.5);
+          float band = step(0.5, fract(floor(p.y / 5.5) * 0.37 + noise(p.xz / 200.)));
+          vec3 w = mix(vec3(0.82, 0.62, 0.22), vec3(0.95, 0.78, 0.36), fbm(p.xz / 5., 3));
+          vec3 green = mix(vec3(0.24, 0.42, 0.1), vec3(0.4, 0.52, 0.16), fbm(p.xz / 7., 3));
+          vec3 farm = mix(green, w, band);
+          float onT = smoothstep(150., 0., abs(p.x + 20.)) * smoothstep(0.86, 0.95, slope) * step(p.y, 120.);
+          col = mix(col, farm, onT);
+          // Risers between terraces: stone.
+          col = mix(col, vec3(0.62, 0.56, 0.46), (1. - smoothstep(0.55, 0.75, slope)) * step(p.y, 120.) * 0.6);
+          snowLine = 260.;
+        } else if (uG == 2) {
+          vec3 sand = mix(vec3(0.86, 0.8, 0.66), vec3(0.95, 0.9, 0.78), r);
+          col = mix(col, sand, smoothstep(6., 2., p.y));
+          vec3 cliff = mix(vec3(0.72, 0.68, 0.6), vec3(0.86, 0.82, 0.74), fbm(vec2(p.y / 3., p.x / 20. + p.z / 40.), 4));
+          col = mix(col, cliff, (1. - smoothstep(0.45, 0.7, slope)) * step(5., p.y));
+          snowLine = 1e4;
+        } else if (uG == 3) {
+          vec3 pine = mix(vec3(0.05, 0.13, 0.09), vec3(0.09, 0.2, 0.13), r);
+          col = mix(col, pine, smoothstep(0.8, 3.5, p.y) * (1. - smoothstep(150., 260., p.y)));
+          col = mix(col, vec3(0.32, 0.3, 0.27), smoothstep(1.2, 0.2, p.y));
+          snowLine = 200.;
+        } else {
+          snowLine = 230.;
+        }
+        float snow = smoothstep(snowLine - 20., snowLine + 30., p.y + 40. * r) * smoothstep(0.35, 0.7, slope);
+        if (uG == 4) snow = max(snow, smoothstep(0.25, 0.55, slope) * step(200., p.y));
+        col = mix(col, vec3(0.92, 0.94, 0.98), snow);
+        return col;
+      }
+
+      vec3 light(vec3 p, vec3 n, vec3 alb, vec3 rd, G g, float spec, float sh) {
+        float dif = sat(dot(n, g.sun)) * sh;
+        float sky_ = 0.5 + 0.5 * n.y;
+        float bounce = sat(-n.y * 0.5 + 0.5) * 0.3;
+        vec3 c = alb * (g.sunCol * dif + g.skyTop * 0.9 * sky_ + g.skyLow * 0.4 * sky_ + vec3(0.3, 0.25, 0.2) * bounce * 0.4);
+        vec3 h = normalize(g.sun - rd);
+        c += g.sunCol * spec * pow(sat(dot(n, h)), 60.) * dif;
+        return c;
+      }
+
+      vec3 render(vec3 ro, vec3 rd, G g) {
+        float tmax = 2600.;
+        float tw = (g.water > -1e3 && rd.y < 0.) ? (g.water - ro.y) / rd.y : 1e9;
+        float tt = marchTerrain(ro, rd, min(tmax, tw));
+        vec2 ts = marchS(ro, rd, min(min(tt, tw), 900.));
+        float t = min(min(tt, tw), ts.x);
+        vec3 col;
+        if (uG == 4) {
+          // The sea of cloud below the ridge.
+          float cH = 300.;
+          float tc = rd.y < 0. ? (cH - ro.y) / rd.y : 1e9;
+          if (tc < t || (t > tmax && tc < 1e8)) {
+            vec3 p = ro + rd * tc;
+            vec2 cq = p.xz / vec2(90., 60.);
+            float d = fbm(cq, 6);
+            float dx = fbm(cq + vec2(0.04, 0.), 6) - d, dz = fbm(cq + vec2(0., 0.04), 6) - d;
+            vec3 n = normalize(vec3(-dx * 45., 1., -dz * 45.));
+            float dif = sat(dot(n, g.sun));
+            vec3 cc = vec3(1.0, 0.99, 0.97) * (0.6 + 0.5 * dif) + g.skyTop * 0.2 * (1. - smoothstep(0.3, 0.7, d));
+            cc = mix(cc, g.skyLow, 1. - exp(-tc * 0.0012));
+            return cc;
+          }
+        }
+        if (t > tmax) return sky(rd, g);
+        vec3 p = ro + rd * t;
+        if (t == ts.x) {
+          vec3 n = nS(p);
+          if (ts.y > 2.5) col = g.light * 6.;
+          else if (ts.y > 1.5) {
+            vec3 r = reflect(rd, n);
+            float fr = 0.08 + 0.92 * pow(1. - sat(dot(-rd, n)), 4.);
+            col = mix(vec3(0.04, 0.07, 0.1), sky(r, g), fr);
+          } else {
+            vec3 alb = vec3(0.88, 0.9, 0.92);
+            float sh = shadow(p + n * 0.3, g.sun);
+            col = light(p, n, alb, rd, g, 0.6, sh);
+            float fr = pow(1. - sat(dot(-rd, n)), 5.);
+            col += sky(reflect(rd, n), g) * fr * 0.4;
+          }
+        } else if (t == tw) {
+          vec2 w = p.xz;
+          float sc = uG == 2 ? 1. : 0.4;
+          vec3 n1 = noised(w / 6. * vec2(1., 2.5));
+          vec3 n2 = noised(w / 2.1 + 9.);
+          vec3 n = normalize(vec3(-(n1.y * 0.6 + n2.y * 0.3) * sc * 0.3, 1., -(n1.z * 0.6 + n2.z * 0.3) * sc * 0.3));
+          vec3 r = reflect(rd, n);
+          r.y = abs(r.y);
+          float fr = 0.03 + 0.97 * pow(1. - sat(dot(-rd, n)), 5.);
+          float depth = g.water - H(p.xz, false);
+          vec3 deep = uG == 2 ? vec3(0.02, 0.17, 0.26) : uG == 3 ? vec3(0.04, 0.07, 0.08) : vec3(0.05, 0.14, 0.12);
+          vec3 shallow = uG == 2 ? vec3(0.14, 0.55, 0.6) : vec3(0.1, 0.2, 0.16);
+          vec3 body = mix(shallow, deep, sat(depth / 14.));
+          // What is reflected: the land too, where the ray meets it.
+          vec3 rc = sky(r, g);
+          float trr = marchTerrain(p + vec3(0, 0.05, 0), r, 700.);
+          if (trr < 700.) {
+            vec3 q = p + r * trr;
+            vec3 qn = nTerrain(q.xz, trr);
+            rc = light(q, qn, terrainColor(q, qn, trr, g), r, g, 0., 1.);
+            rc = fog(rc, p, r, trr, g);
+          }
+          vec2 rs = marchS(p + vec3(0, 0.05, 0), r, 500.);
+          if (rs.x < min(trr, 500.)) rc = rs.y > 2.5 ? g.light * 4. : vec3(0.75, 0.77, 0.8) * (g.sunCol * 0.25 + g.skyTop * 0.6);
+          col = mix(body * (g.skyTop * 0.6 + g.sunCol * 0.15), rc, fr);
+          col += g.sunCol * 2. * pow(sat(dot(r, g.sun)), 400.);
+          if (uG == 2) {
+            float foam = smoothstep(3.5, 0., depth) * smoothstep(0.35, 0.65, noise(p.xz / 3. + vec2(p.x * 0.05, 0.)) * 0.5 + 0.5 * sin(depth * 4. - p.z * 0.02));
+            foam = max(foam, smoothstep(1.0, 0., depth));
+            col = mix(col, vec3(0.95, 0.97, 1.0) * (0.7 + 0.4 * sat(dot(vec3(0,1,0), g.sun))), sat(foam));
+          }
+        } else {
+          vec3 n = nTerrain(p.xz, t);
+          vec3 alb = terrainColor(p, n, t, g);
+          float sh = shadow(p + n * 0.5, g.sun);
+          col = light(p, n, alb, rd, g, alb.r > 0.85 ? 0.5 : 0.05, sh);
+        }
+        return fog(col, ro, rd, t, g);
+      }
+
+      vec3 aces(vec3 x) {
+        return sat((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
+      }
+
+      void main() {
+        G g = ground();
+        vec2 px = gl_FragCoord.xy + uOff + uJit;
+        bool tall = uFull.x < uFull.y;
+        // Upright screens see the same width, and more sky and ground.
+        vec2 uv = (px - 0.5 * uFull) / (tall ? uFull.x * 1.6 : uFull.y);
+        if (tall) uv.y += 0.06;
+        vec3 ww = normalize(g.at - g.cam);
+        vec3 uu = normalize(cross(ww, vec3(0, 1, 0)));
+        vec3 vv = cross(uu, ww);
+        // Portrait screens keep the same height, a narrower slice.
+        float f = 1.2 / g.fov;
+        vec3 rd = normalize(uv.x * uu + uv.y * vv + f * ww);
+        vec3 col = render(g.cam, rd, g);
+        col = aces(col * 0.66);
+        float luma = dot(col, vec3(0.299, 0.587, 0.114));
+        col = sat(mix(vec3(luma), col, 1.12));
+        col = sat((col - 0.5) * 1.08 + 0.5);
+        col = pow(col, vec3(1. / 2.2));
+        // A soft vignette.
+        vec2 q = px / uFull;
+        col *= 0.88 + 0.12 * pow(16. * q.x * q.y * (1. - q.x) * (1. - q.y), 0.2);
+        outColor = vec4(col, 1.);
+      }
+    </script>
+    <script>
+      const VS = `#version 300 es
+      in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+      window.renderGround = (g, W, H, samples) => {
+        const c = document.getElementById("c");
+        c.width = W;
+        c.height = H;
+        const gl = c.getContext("webgl2", { preserveDrawingBuffer: true });
+        const sh = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src.trim());
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+            throw new Error(gl.getShaderInfoLog(s));
+          return s;
+        };
+        const prog = gl.createProgram();
+        gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+        gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, document.getElementById("fs").textContent));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+          throw new Error(gl.getProgramInfoLog(prog));
+        gl.useProgram(prog);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, "p");
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        const u = (n) => gl.getUniformLocation(prog, n);
+        gl.uniform1i(u("uG"), g);
+        gl.uniform2f(u("uFull"), W, H);
+        gl.uniform2f(u("uOff"), 0, 0);
+        // Jittered passes, averaged by blending.
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+        const jit = [[0.25, 0.25], [0.75, 0.75], [0.75, 0.25], [0.25, 0.75]].slice(0, samples);
+        const T = 256;
+        gl.enable(gl.SCISSOR_TEST);
+        jit.forEach(([jx, jy], i) => {
+          gl.blendColor(0, 0, 0, 1 / (i + 1));
+          gl.uniform2f(u("uJit"), jx - 0.5, jy - 0.5);
+          for (let y = 0; y < H; y += T)
+            for (let x = 0; x < W; x += T) {
+              gl.scissor(x, y, T, T);
+              gl.drawArrays(gl.TRIANGLES, 0, 3);
+              gl.finish();
+            }
+        });
+        return c.toDataURL("image/png");
+      };
+      window.ready = true;
+    </script>
+  </body>
+</html>

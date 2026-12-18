@@ -24,7 +24,7 @@ export default function StatusBadge({
   return (
     <span
       data-testid={testId}
-      className={`${DISPLAY} pointer-events-none absolute inset-x-px top-[54%] z-10 -translate-y-1/2 bg-black/85 [@media(max-height:700px)]:top-[46%] py-[3px] text-center text-[14px] leading-none font-semibold whitespace-nowrap sm:text-[17px] ${
+      className={`${DISPLAY} pointer-events-none absolute inset-x-px top-[54%] z-10 -translate-y-1/2 bg-[#0a1017]/85 backdrop-blur-sm [@media(max-height:700px)]:top-[46%] py-[3px] text-center text-[14px] leading-none font-semibold whitespace-nowrap sm:text-[17px] ${
         kind === "charged" ? NEON_TEXT : "text-white"
       }`}
     >

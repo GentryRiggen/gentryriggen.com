@@ -94,7 +94,7 @@ export default function SettingsSheet({
           <span className={`${DISPLAY} text-xl leading-tight`}>
             {email ? "Your account" : "Sign in"}
           </span>
-          <span className="w-full truncate text-sm font-normal text-[#98a2b0]">
+          <span className="w-full truncate text-sm font-normal text-[#a9b4c2]">
             {email ?? "Keep your game safe, on all your devices"}
           </span>
         </button>
@@ -116,7 +116,7 @@ export default function SettingsSheet({
             Training
           </button>
         )}
-        <div className="flex flex-col border-t border-[#262b33]">
+        <div className="flex flex-col border-t border-white/15">
           <Switch
             label="Music"
             isOn={isMusicOn}
@@ -137,7 +137,7 @@ export default function SettingsSheet({
                 testId="hp-on-silent"
                 onToggle={() => setPlayOnSilent(!isOnSilent)}
               />
-              <p className="border-b border-[#262b33] py-2 text-sm leading-snug text-[#98a2b0]">
+              <p className="border-b border-white/15 py-2 text-sm leading-snug text-[#a9b4c2]">
                 {isOnSilent
                   ? "Sound plays with your iPhone on silent, and pauses your music or podcast."
                   : "Off: your iPhone's silent switch mutes the game too."}
@@ -163,7 +163,7 @@ export default function SettingsSheet({
           className={`${TEXT_BUTTON} flex min-h-11 items-center justify-between text-base`}
         >
           What&apos;s new
-          <span className="text-sm text-[#98a2b0]">v{HARDPOINT_VERSION}</span>
+          <span className="text-sm text-[#a9b4c2]">v{HARDPOINT_VERSION}</span>
         </Link>
         {onStartOver && (
           <button

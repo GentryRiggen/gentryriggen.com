@@ -8,7 +8,7 @@ export default function ScrapIcon({ className = "size-5" }: ScrapIconProps) {
     <svg
       viewBox="0 0 20 20"
       aria-hidden="true"
-      className={`shrink-0 fill-none stroke-[var(--hp-neon,#e4ff1a)] ${className}`}
+      className={`shrink-0 fill-none stroke-[var(--hp-neon,#f2c14e)] ${className}`}
       strokeWidth={1.4}
       strokeLinejoin="round"
     >

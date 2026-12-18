@@ -76,7 +76,7 @@ export default function Hand({
     >
       {cards.length === 0 && (
         <p
-          className={`self-center text-sm text-[#98a2b0] ${isRow ? "" : "col-span-3 text-center"}`}
+          className={`self-center text-sm text-[#a9b4c2] ${isRow ? "" : "col-span-3 text-center"}`}
         >
           Hand empty
         </p>
@@ -103,7 +103,7 @@ export default function Hand({
               event.stopPropagation();
               onTap(card.uid);
             }}
-            className={`${shape.card} ${canPlay ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+            className={`${shape.card} ${canPlay ? "touch-none select-none" : "touch-manipulation"} rounded-[6px] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
               isSelected
                 ? "hp-picked z-10 -translate-y-2"
                 : canPlay && card.uid !== draggedUid

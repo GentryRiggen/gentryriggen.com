@@ -22,7 +22,7 @@ export default function UpgradesRow({
   trees,
   onOpen,
   testId,
-  className = "border-y border-[#262b33]",
+  className = "border-y border-white/15",
 }: UpgradesRowProps) {
   return (
     <button
@@ -31,7 +31,7 @@ export default function UpgradesRow({
       data-faction={faction}
       data-scrap={scrap}
       onClick={onOpen}
-      className={`${NEON_VAR[faction]} ${FOCUS} flex min-h-14 w-full shrink-0 touch-manipulation items-center gap-2.5 rounded-[2px] py-2 text-left transition-colors active:bg-[#12151b] ${className}`}
+      className={`${NEON_VAR[faction]} ${FOCUS} flex min-h-14 w-full shrink-0 touch-manipulation items-center gap-2.5 rounded-[4px] py-2 text-left transition-colors active:bg-white/10 ${className}`}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className={`${HEADING} text-2xl`}>Upgrades</span>
@@ -39,12 +39,12 @@ export default function UpgradesRow({
       </span>
       <ScrapIcon className="size-5" />
       <span
-        className={`${HEADING} text-3xl text-[var(--hp-neon,#e4ff1a)] tabular-nums`}
+        className={`${HEADING} text-3xl text-[var(--hp-neon,#f2c14e)] tabular-nums`}
       >
         {scrap}
         <span className="sr-only"> Scrap</span>
       </span>
-      <Chevron className="size-4 shrink-0 text-[#98a2b0]" />
+      <Chevron className="size-4 shrink-0 text-[#a9b4c2]" />
     </button>
   );
 }

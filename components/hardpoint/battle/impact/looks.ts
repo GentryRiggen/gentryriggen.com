@@ -18,11 +18,11 @@ export interface ShotLook {
  * `--hp-neon` (Blacklight): keep them the same.
  */
 export const SHOT_LOOK: Readonly<Record<CardFaction, ShotLook>> = {
-  brass: { kind: "shell", color: "#e4ff1a", core: "#fff8d6" },
-  rattlers: { kind: "burst", color: "#ff2e9f", core: "#ffe3d1" },
-  quiet: { kind: "needle", color: "#9b5cff", core: "#e6fff6" },
-  overwatch: { kind: "rail", color: "#12e2ff", core: "#e8f6ff" },
-  neutral: { kind: "burst", color: "#dfe6f2", core: "#ffffff" },
+  brass: { kind: "shell", color: "#f2c14e", core: "#fff8d6" },
+  rattlers: { kind: "burst", color: "#ff4d3d", core: "#ffe3d1" },
+  quiet: { kind: "needle", color: "#9b7bff", core: "#e6fff6" },
+  overwatch: { kind: "rail", color: "#3fd8ff", core: "#e8f6ff" },
+  neutral: { kind: "burst", color: "#e8eef6", core: "#ffffff" },
 };
 
 /** A Drone Bay's swarm, in its side's colour. */

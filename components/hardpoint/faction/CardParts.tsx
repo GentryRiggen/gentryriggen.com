@@ -75,7 +75,7 @@ export function Stat({
             ? BETTER
             : "text-white"
           : isDamaged
-            ? "text-[#ff3b1f]"
+            ? "text-[#ff5a4e]"
             : factionStyle(faction).text
       }`}
     >
@@ -109,14 +109,14 @@ export function Tag({
   size,
   children,
   testId,
-  tone = "bg-black/70 text-[#eef2f7]",
+  tone = "bg-[#0a1017]/70 backdrop-blur-sm text-[#eef2f7]",
   isHiddenFromReaders = false,
 }: TagProps) {
   return (
     <span
       data-testid={testId}
       aria-hidden={isHiddenFromReaders || undefined}
-      className={`${DISPLAY} inline-flex items-center gap-0.5 rounded-[2px] px-[3px] leading-[1.25] font-semibold whitespace-nowrap ${tone} ${TAG_TEXT[size]}`}
+      className={`${DISPLAY} inline-flex items-center gap-0.5 rounded-[4px] px-[3px] leading-[1.25] font-semibold whitespace-nowrap ${tone} ${TAG_TEXT[size]}`}
     >
       {children}
     </span>

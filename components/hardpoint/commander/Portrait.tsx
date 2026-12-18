@@ -10,7 +10,7 @@ import Picture from "../art/Picture";
 export const PORTRAIT_FILL =
   "absolute inset-0 h-full w-full object-cover object-top";
 
-const TILE = "bg-black";
+const TILE = "bg-[#0b1118]";
 
 /** The tile behind a portrait: black, like the picture's own ground. */
 export const PORTRAIT_TILE: Record<CommanderId, string> = {

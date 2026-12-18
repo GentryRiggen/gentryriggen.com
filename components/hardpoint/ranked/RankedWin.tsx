@@ -41,7 +41,7 @@ export default function RankedWin({
   return (
     <div
       data-testid="hp-ranked-win"
-      className={`${NEON_VAR[outcome.faction]} hp-rise flex flex-col divide-y divide-[#262b33] border-y border-[#262b33] hp-big:max-w-md [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:divide-y-0`}
+      className={`${NEON_VAR[outcome.faction]} hp-rise flex flex-col divide-y divide-white/15 border-y border-white/15 hp-big:max-w-md [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:divide-y-0`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -69,7 +69,7 @@ export default function RankedWin({
             className="flex shrink-0 flex-col items-end gap-1"
           >
             <span
-              className={`${HEADING} flex items-center gap-1.5 text-2xl text-[var(--hp-neon,#e4ff1a)] hp-big:text-3xl`}
+              className={`${HEADING} flex items-center gap-1.5 text-2xl text-[var(--hp-neon,#f2c14e)] hp-big:text-3xl`}
             >
               +{gained}
               <ScrapIcon className="size-5" />
@@ -98,7 +98,7 @@ export default function RankedWin({
         className="flex min-w-0 items-center gap-3 py-2.5"
       >
         <span
-          className={`relative block size-12 shrink-0 overflow-hidden [@media(max-height:480px)]:size-10 rounded-[4px] border bg-black hp-big:size-14 ${factionStyle(foe.faction).border}`}
+          className={`relative block size-12 shrink-0 overflow-hidden [@media(max-height:480px)]:size-10 rounded-[6px] border bg-[#0b1118] hp-big:size-14 ${factionStyle(foe.faction).border}`}
         >
           <Portrait id={foe.id} className={PORTRAIT_FILL} />
         </span>

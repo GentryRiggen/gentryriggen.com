@@ -41,8 +41,8 @@ export default function ItemTile({
       data-testid={testId}
       data-owned={isOwned}
       data-worn={isWorn}
-      className={`flex flex-col overflow-hidden rounded-[4px] border bg-black ${
-        isWorn ? "border-[var(--hp-neon,#e4ff1a)]" : "border-[#262b33]"
+      className={`flex flex-col overflow-hidden rounded-[6px] border bg-[#0b1118] ${
+        isWorn ? "border-[var(--hp-neon,#f2c14e)]" : "border-white/15"
       } ${isDim ? "opacity-55" : ""}`}
     >
       <span className="relative flex aspect-square items-center sm:aspect-[5/4] justify-center overflow-hidden">
@@ -77,10 +77,10 @@ export function WearButton({ isWorn, testId, onClick }: WearButtonProps) {
       data-testid={testId}
       aria-pressed={isWorn}
       onClick={onClick}
-      className={`${DISPLAY} ${FOCUS} min-h-11 touch-manipulation rounded-[2px] border text-lg font-semibold sm:text-xl transition-colors active:bg-[#12151b] ${
+      className={`${DISPLAY} ${FOCUS} min-h-11 touch-manipulation rounded-[4px] border text-lg font-semibold sm:text-xl transition-colors active:bg-white/10 ${
         isWorn
-          ? "border-transparent bg-[#12151b] text-[var(--hp-neon,#e4ff1a)]"
-          : "border-[#3a414c] text-[#eef2f7]"
+          ? "border-transparent bg-white/10 text-[var(--hp-neon,#f2c14e)]"
+          : "border-white/25 text-[#eef2f7]"
       }`}
     >
       {isWorn ? "✓ Wearing" : "Wear"}

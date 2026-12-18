@@ -73,12 +73,12 @@ export default function HowToPlay({ onClose }: HowToPlayProps) {
       aria-modal="true"
       aria-label="How to play"
       data-testid="hp-howto"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#070b11]/70 backdrop-blur-md ${SAFE_INSETS}`}
     >
       <div className="flex h-full max-h-[860px] w-full max-w-md flex-col hp-big:max-h-[1240px] hp-big:max-w-3xl hp-big:p-8 hp-wide:max-h-[960px] hp-wide:max-w-6xl">
         <div className="hp-rise flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-2 px-4 pt-2 hp-big:px-8 hp-big:pt-3">
-            <p className="flex-1 text-sm text-[#98a2b0] hp-big:text-lg">
+            <p className="flex-1 text-sm text-[#a9b4c2] hp-big:text-lg">
               <span className="sr-only hp-big:not-sr-only">How to play · </span>
               {index + 1} of {panels.length}
             </p>
@@ -87,7 +87,7 @@ export default function HowToPlay({ onClose }: HowToPlayProps) {
               data-testid="hp-howto-close"
               aria-label="Close how to play"
               onClick={onClose}
-              className="-mr-3 flex size-11 touch-manipulation items-center justify-center rounded-[2px] text-3xl leading-none hp-big:size-12 hp-big:text-3xl text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:bg-[#12151b]"
+              className="-mr-3 flex size-11 touch-manipulation items-center justify-center rounded-[4px] text-3xl leading-none hp-big:size-12 hp-big:text-3xl text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:bg-white/10"
             >
               ×
             </button>
@@ -132,20 +132,20 @@ export default function HowToPlay({ onClose }: HowToPlayProps) {
                   >
                     <span
                       aria-hidden="true"
-                      className="mt-2.5 h-[2px] w-3 shrink-0 bg-[var(--hp-neon,#e4ff1a)] hp-big:mt-3.5 hp-big:w-4"
+                      className="mt-2.5 h-[2px] w-3 shrink-0 bg-[var(--hp-neon,#f2c14e)] hp-big:mt-3.5 hp-big:w-4"
                     />
                     <span>{point}</span>
                   </li>
                 ))}
               </ul>
               {panel.tip && (
-                <p className="border-t border-[#262b33] pt-3 text-base leading-snug text-[#98a2b0] hp-big:pt-4 hp-big:text-xl hp-wide:col-start-2">
+                <p className="border-t border-white/15 pt-3 text-base leading-snug text-[#a9b4c2] hp-big:pt-4 hp-big:text-xl hp-wide:col-start-2">
                   {panel.tip}
                 </p>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 border-t border-[#262b33] p-3 hp-big:gap-4 hp-big:px-6 hp-big:py-4">
+          <div className="flex items-center gap-2 border-t border-white/15 p-3 hp-big:gap-4 hp-big:px-6 hp-big:py-4">
             <button
               type="button"
               data-testid="hp-howto-back"
@@ -169,8 +169,8 @@ export default function HowToPlay({ onClose }: HowToPlayProps) {
                   <span
                     className={`block h-[3px] w-full transition-colors ${
                       i === index
-                        ? "bg-[var(--hp-neon,#e4ff1a)]"
-                        : "bg-[#262b33]"
+                        ? "bg-[var(--hp-neon,#f2c14e)]"
+                        : "bg-white/15"
                     }`}
                   />
                 </button>
