@@ -1,7 +1,6 @@
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { SoundName } from "../audio/sound";
 import { deal, loadSeen, nextSeen, saveSeen } from "../cinema/deal";
-import type { ArrivalId } from "../cinema/arrivals/scenes";
 
 /**
  * How each Walker turns up at the matchup. Since 0.71.0 the Walkers are
@@ -89,6 +88,9 @@ export function rememberArrivals({ theirs, yours }: Arrivals): void {
   saveSeen(KEY, nextSeen(ARRIVALS, nextSeen(ARRIVALS, seen, theirs), yours));
 }
 
+/** When each side's pilot is aboard, in seconds (`--hp-wake` too). */
+export const WAKES_AT = { theirs: 1.84, yours: 2.2 } as const;
+
 export interface Cue {
   /** Seconds from when boarding starts. */
   at: number;
@@ -98,7 +100,7 @@ export interface Cue {
 
 /**
  * What each arrival sounds like, given the moment its lights come on
- * (`--hp-wake`, WAKES_AT in useWake.ts). Matches the keyframes' beats.
+ * (`--hp-wake`, WAKES_AT). Matches the keyframes' beats.
  */
 export function cuesOf(arrival: PaintedId, wake: number): Cue[] {
   switch (arrival) {
@@ -127,15 +129,4 @@ export function cuesOf(arrival: PaintedId, wake: number): Cue[] {
         { at: wake, sound: "powerUp" },
       ];
   }
-}
-
-/**
- * The 3D ways in (0.54.0), kept for the closed 3D path (useWake.ts,
- * wakeStage.ts): "rope" means none, the pictures.
- */
-export type EntryId = ArrivalId | "rope";
-
-export interface Entries {
-  theirs: EntryId;
-  yours: EntryId;
 }

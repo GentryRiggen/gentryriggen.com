@@ -6,7 +6,6 @@ import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import {
   type Commander,
-  type CommanderId,
   rankOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
@@ -20,14 +19,13 @@ import { useBeatLine, useLineCues } from "../cinema/useLineCues";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import {
   type Arrivals,
-  type Entries,
   cuesOf,
   dealArrivals,
   rememberArrivals,
+  WAKES_AT,
 } from "../matchup/arrivals";
 import Ground from "../ground/Ground";
 import { useBoarding } from "../matchup/useBoarding";
-import { useWake, WAKES_AT } from "../matchup/useWake";
 import WalkerStage from "../matchup/WalkerStage";
 import TopExit from "../menu/TopExit";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
@@ -46,8 +44,6 @@ interface CommanderEntranceProps {
   faction: FactionId;
   /** How far your Walker is rebuilt. */
   stage?: WalkerStageId;
-  /** The commander whose part it wears. */
-  trophy?: CommanderId | null;
   /** What you call it. */
   walkerName?: string;
   /** Your Walker's hull. */
@@ -85,8 +81,6 @@ function useArrivalSounds(isOn: boolean, arrivals: Arrivals) {
 
 /** Both Walkers there and lit, from when boarding starts. */
 const ARRIVE_MS = 3200;
-/** The pictures, with no 3D (0.71.0): the 3D arrivals stay closed. */
-const PAINTED_ENTRIES: Entries = { theirs: "rope", yours: "rope" };
 
 /** Dark behind the words, so they read over glowing paint. */
 const POOL =
@@ -145,7 +139,6 @@ export default function CommanderEntrance({
   pilot = null,
   faction,
   stage,
-  trophy = null,
   walkerName = YOUR_WALKER,
   hull,
   line,
@@ -183,21 +176,6 @@ export default function CommanderEntrance({
   const isArriveCut = beats.isCut("arrive");
   /** The arrivals' pictures and names, at their end once cut. */
   const arrive = isArriveCut ? "hp-beat-cut" : "";
-  // The Walkers are painted now (0.71.0): the 3D arrivals stay closed.
-  const wake = useWake(
-    { who, stage: pilot?.stage, trophy: pilot?.trophy },
-    { who: you, stage, trophy },
-    false,
-    PAINTED_ENTRIES,
-    {
-      // The Quiet make no noise about it.
-      move: (side) => {
-        if (side !== "quiet") playSound("stomp");
-      },
-      sound: playSound,
-    }
-  );
-  const { rush } = wake;
   const isBoarding = isReady && !isArriveCut;
   useArrivalSounds(isBoarding, arrivals);
   useEffect(() => {
@@ -210,10 +188,6 @@ export default function CommanderEntrance({
   // Said while they arrive: its beat shows it whole on a tap, and ends
   // once it is said.
   useLineCues(spoken, line.length, useBeatLine(beats, "line"));
-
-  useEffect(() => {
-    if (isArriveCut) rush();
-  }, [isArriveCut, rush]);
 
   const theirs = isBoss
     ? { text: "text-[#ff5a4e]", bar: "bg-[#ff5a4e]" }
@@ -249,8 +223,6 @@ export default function CommanderEntrance({
         <WalkerStage
           who={who}
           stage={pilot?.stage}
-          canvas={wake.theirs}
-          isLive={wake.isTheirsLive}
           entry={arrivals.theirs}
           className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
         />
@@ -264,8 +236,6 @@ export default function CommanderEntrance({
         <WalkerStage
           who={you}
           stage={stage}
-          canvas={wake.yours}
-          isLive={wake.areYoursLive}
           entry={arrivals.yours}
           className="hp-board-second absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
         />

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { YOUR_WALKER } from "@/lib/hardpoint/walker/names";
 import {
@@ -10,10 +9,8 @@ import {
 } from "@/lib/hardpoint/walker/stages";
 import { stageArt } from "../art/art";
 import Picture from "../art/Picture";
-import { playSound } from "../audio/sound";
 import { AMBER_BUTTON, DISPLAY } from "../styles";
-import StoryScreen from "./StoryScreen";
-import { useStory } from "./useStory";
+import StoryScreen, { type FilmCue } from "./StoryScreen";
 
 interface RebuiltProps {
   stage: Exclude<WalkerStageId, "wreck">;
@@ -23,13 +20,19 @@ interface RebuiltProps {
   onDone: () => void;
 }
 
-/** When the new Walker flashes in, in the pictures. */
-const SWAP_MS = 1000;
+/** The new one is built up over the old, from the feet (0.75.0). */
+const FILM_MS = 2900;
+const CUES: readonly FilmCue[] = [
+  { at: 800, sound: "scan" },
+  { at: 2050, sound: "stamp" },
+  { at: 2150, sound: "powerUp" },
+];
 
 /**
  * Your Walker reached a new stage (0.29.0), shown once, over the path, by
- * the battle that earned it: each stage its own scene (0.57.0,
- * cinema/story/rebuilds). In pictures: the old one, a flash, the new one.
+ * the battle that earned it. Painted (0.75.0): the old one stands, dims, and
+ * the new one is welded up over it from the feet in your faction's light,
+ * then flashes lit.
  */
 export default function Rebuilt({
   stage,
@@ -40,15 +43,6 @@ export default function Rebuilt({
   const copy = REBUILT_COPY[stage];
   const old = WALKER_STAGES[WALKER_STAGES.indexOf(stage) - 1];
   const you = `you-${faction}` as const;
-  const story = useStory(you, { kind: "rebuilt", stage });
-  const { isLost } = story;
-
-  useEffect(() => {
-    if (!isLost) return;
-    const timer = window.setTimeout(() => playSound("stamp"), SWAP_MS);
-    return () => window.clearTimeout(timer);
-  }, [isLost]);
-
   const picture = (of: WalkerStageId, className = "") => (
     <Picture
       src={stageArt(you, true, of)}
@@ -65,12 +59,16 @@ export default function Rebuilt({
       testId="hp-rebuilt"
       data={{ "data-stage": stage }}
       faction={faction}
-      story={story}
-      wait={picture(old)}
-      fallback={
+      filmMs={FILM_MS}
+      cues={CUES}
+      film={
         <>
-          {picture(old, "hp-rebuilt-old")}
-          {picture(stage, "hp-rebuilt-new")}
+          {picture(old, "hp-rb-old")}
+          {picture(stage, "hp-rb-new")}
+          <div className="hp-rb-weld absolute inset-x-[6%] h-0">
+            <div className="absolute inset-x-0 -top-px h-[3px] bg-white shadow-[0_0_10px_3px_var(--hp-neon),0_0_34px_10px_var(--hp-neon)]" />
+            <div className="absolute inset-x-[10%] -top-6 h-12 bg-[radial-gradient(ellipse_at_center,var(--hp-neon),transparent_70%)] opacity-60 mix-blend-screen" />
+          </div>
           <div className="hp-rebuilt-flash absolute inset-[-12%] bg-[radial-gradient(circle,#fff_0%,rgba(255,255,255,.55)_22%,rgba(255,255,255,.12)_48%,transparent_68%)]" />
         </>
       }
