@@ -144,7 +144,10 @@ function pieceFor(setting: ScoreSetting): Piece {
 
 export function createConductor(first: ScoreSetting): Conductor {
   let setting = first;
-  let piece: Piece = pieceFor(first);
+  /** A fight reloaded once it was decided holds, as it would have. */
+  const isDecided =
+    !!first.outcome && !first.isArrival && first.mood !== "menu";
+  let piece: Piece = isDecided ? "battle" : pieceFor(first);
   /** The mood the bar now playing was written at. */
   let mood: ScoreMood = first.mood;
   let bar = 0;
@@ -158,7 +161,7 @@ export function createConductor(first: ScoreSetting): Conductor {
   let isFresh = true;
   /** A change that waits for the bar line. */
   let pending: Piece | null = null;
-  let hush: Hush = "none";
+  let hush: Hush = isDecided ? "held" : "none";
   let hushedAt = 0;
   let isDark = false;
   let lastWreck = -Infinity;
@@ -210,10 +213,14 @@ export function createConductor(first: ScoreSetting): Conductor {
   };
 
   /** Where the grid of sixteenths puts the next `every`th step after `t`. */
-  const nextOnGrid = (t: number, every: number): number => {
+  /**
+   * Where the grid of sixteenths puts the next `every`th step after `t`,
+   * and the bar it falls in (a cue is tuned to that bar's chord).
+   */
+  const nextOnGrid = (t: number, every: number) => {
     const barStart = nextAt - step * stepS;
-    const n = Math.ceil((t - barStart) / stepS / every) * every;
-    return barStart + Math.max(0, n) * stepS;
+    const n = Math.max(0, Math.ceil((t - barStart) / stepS / every) * every);
+    return { time: barStart + n * stepS, bar: bar + Math.floor(n / STEPS) };
   };
 
   const beginBar = () => {
@@ -245,7 +252,17 @@ export function createConductor(first: ScoreSetting): Conductor {
       isDark = false;
       out.push({ type: "dark", isDark: false, time: nextAt });
     }
-    if (tau) level(nextAt, tau);
+    if (tau && nextAt < underUntil) {
+      // Under a cue's phrase: stay under it, and come back to the new level.
+      out.push({
+        type: "level",
+        layer: "bed",
+        value: bedLevel() * UNDER_CUE,
+        time: nextAt,
+        tau: 0.3,
+      });
+      level(underUntil, 0.8);
+    } else if (tau) level(nextAt, tau);
     // The tempo leans toward the mood's over two bars.
     stepS += (stepSeconds(tempoOf(piece, mood)) - stepS) / 2;
     notes = pieceBar(piece, bar, mood, context());
@@ -297,8 +314,9 @@ export function createConductor(first: ScoreSetting): Conductor {
         return;
       }
       if (piece === "victory" || piece === "defeat") {
-        // A result plays out, unless a new fight is arriving.
+        // A result plays out, unless a new fight starts.
         if (wanted === "arrival") land("arrival", now, 0.4);
+        else if (wanted === "battle") land("battle", now, 0.4, true);
         return;
       }
       if (wanted === piece) {
@@ -314,6 +332,9 @@ export function createConductor(first: ScoreSetting): Conductor {
       else if (piece === "arrival" && wanted === "battle")
         // Fight: the battle's first downbeat is the tap.
         land("battle", now, 0.12, true);
+      else if (wanted === "battle")
+        // A fight with no arrival (training, a reload) starts at once too.
+        land("battle", now, 0.4, true);
       else if (hush !== "none") land(wanted, now, 0.6);
       else pending = wanted;
     },
@@ -338,12 +359,12 @@ export function createConductor(first: ScoreSetting): Conductor {
           return;
         case "overdrive": {
           if (piece !== "battle" || hush !== "none") return;
-          const time = nextOnGrid(now + CUE_MIN_S, 4);
+          const { time, bar: at } = nextOnGrid(now + CUE_MIN_S, 4);
           phrase(
             overdrivePhrase(
               cue.faction,
               setting.faction,
-              chordOf("battle", bar)
+              chordOf("battle", at)
             ),
             time
           );
@@ -352,12 +373,12 @@ export function createConductor(first: ScoreSetting): Conductor {
         }
         case "wreck": {
           if (piece !== "battle" || hush !== "none") return;
-          const time = nextOnGrid(now + CUE_MIN_S, 2);
+          const { time, bar: at } = nextOnGrid(now + CUE_MIN_S, 2);
           // One at a time: a chain of wrecks is one roll, not a mess.
           if (time - lastWreck < stepS * 2) return;
           lastWreck = time;
           phrase(
-            wreckPhrase(setting.faction, chordOf("battle", bar), cue.weight),
+            wreckPhrase(setting.faction, chordOf("battle", at), cue.weight),
             time
           );
           return;
@@ -369,7 +390,7 @@ export function createConductor(first: ScoreSetting): Conductor {
           if (now >= underUntil) level(now, 0.4);
           return;
         case "promotion": {
-          const time = nextOnGrid(now + CUE_MIN_S, 4);
+          const { time } = nextOnGrid(now + CUE_MIN_S, 4);
           phrase(
             fanfarePhrase(setting.own ?? setting.faction, cue.isCrown),
             time
@@ -416,6 +437,8 @@ export function createConductor(first: ScoreSetting): Conductor {
     },
 
     restart(now) {
+      // Whose turn it is and a decided battle's hush carry on: they are
+      // still true.
       out.push({ type: "release", time: now, fade: 0.3 });
       if (piece === "victory" || piece === "defeat") {
         piece = "menu";

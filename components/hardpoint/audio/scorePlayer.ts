@@ -269,8 +269,10 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
         [pumped, 0.45],
         [lowPumped, 0.3],
       ] as const) {
-        node.gain.setValueAtTime(depth, t);
-        node.gain.linearRampToValueAtTime(1, t + 0.5);
+        // Two smooth moves, each from wherever the last left it: a step
+        // here would click on every kick.
+        node.gain.setTargetAtTime(depth, t, 0.003);
+        node.gain.setTargetAtTime(1, t + 0.015, 0.12);
       }
     },
     darken: (isDark, t) =>
@@ -375,7 +377,7 @@ function oscillators(
   return (into: AudioNode, stop: number) => {
     const { ctx } = desk;
     const head = through ? through(into) : into;
-    return parts.map(([type, freq, detune, level]) => {
+    const made = parts.map(([type, freq, detune, level]) => {
       const osc = ctx.createOscillator();
       osc.type = type;
       osc.frequency.value = freq;
@@ -388,6 +390,9 @@ function oscillators(
       osc.addEventListener("ended", () => g.disconnect());
       return osc;
     });
+    if (head !== into)
+      made[made.length - 1].addEventListener("ended", () => head.disconnect());
+    return made;
   };
 }
 

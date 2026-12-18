@@ -220,4 +220,50 @@ describe("the conductor", () => {
     run(conductor, 1, 4);
     expect(conductor.state().piece).toBe("menu");
   });
+
+  it("starts a fight with no arrival at once, on a downbeat", () => {
+    const conductor = started({ mood: "menu", faction: "brass", own: "brass" });
+    run(conductor, 0, 2.2);
+    conductor.set(battle, 2.2);
+    expect(conductor.state().piece).toBe("battle");
+    const notes = notesOf(run(conductor, 2.2, 3));
+    expect(Math.min(...notes.map((n) => n.time))).toBeCloseTo(2.2 + LAND_S);
+    expect(notes.some((n) => n.note.instrument === "boom")).toBe(true);
+  });
+
+  it("starts the next fight even while a result is still playing", () => {
+    const conductor = started();
+    run(conductor, 0, 1);
+    conductor.cue({ kind: "result", isWin: true }, 1);
+    run(conductor, 1, 3);
+    conductor.set({ ...battle, faction: "quiet" }, 3);
+    expect(conductor.state().piece).toBe("battle");
+    run(conductor, 3, 30);
+    expect(conductor.state().piece).toBe("battle");
+  });
+
+  it("holds a fight reloaded after it was decided", () => {
+    const conductor = started({ ...battle, outcome: "lost" });
+    expect(conductor.state()).toMatchObject({ piece: "battle", hush: "held" });
+    const notes = notesOf(run(conductor, 0, 4));
+    expect(notes.some((n) => n.note.instrument === "kick")).toBe(false);
+    conductor.cue({ kind: "result", isWin: false }, 4);
+    expect(conductor.state().piece).toBe("defeat");
+  });
+
+  it("keeps the loop under a cue's phrase when the mood changes", () => {
+    const conductor = started();
+    run(conductor, 0, 1);
+    conductor.cue({ kind: "promotion", isCrown: true }, 1);
+    conductor.set({ ...battle, mood: "burning" }, 1.1);
+    const bar = STEPS * stepSeconds(TEMPO.battle);
+    const done = run(conductor, 1, bar * 2);
+    const atBarLine = done.find(
+      (p) => p.type === "level" && Math.abs(p.time - (bar + 0.1)) < 0.01
+    );
+    expect(atBarLine).toMatchObject({ value: expect.any(Number) });
+    // Still ducked at the bar line: the full level only after the phrase.
+    if (atBarLine?.type === "level")
+      expect(atBarLine.value).toBeLessThan(0.24 * 0.6);
+  });
 });

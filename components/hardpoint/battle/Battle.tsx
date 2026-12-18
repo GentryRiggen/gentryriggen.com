@@ -735,6 +735,9 @@ export default function Battle({
       const chain = made?.count ?? 0;
       const sound: typeof playSound = (name, options) => {
         if (!isQuick) playSound(name, options);
+        else if (name === "turnYours" || name === "turnTheirs")
+          // Skipping ahead: no sound, but the music still knows whose turn.
+          cueScore({ kind: "turn", isTheirs: name === "turnTheirs" });
       };
       /** A hit landed here: knock it, light it, shake the board. */
       const land = (key: PlaceKey, damage: number): Weight => {

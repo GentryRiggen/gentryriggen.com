@@ -4,7 +4,13 @@ import {
   type FakeContext,
   type FakeNode,
 } from "@/components/game-audio/testing/fakeAudio";
-import { battleBar, fanfarePhrase, menuBar, overdrivePhrase } from "../score";
+import {
+  battleBar,
+  fanfarePhrase,
+  menuBar,
+  overdrivePhrase,
+  type ScoreNote,
+} from "../score";
 import { cueScore } from "../scoreCues";
 import { createDesk, playNote, startScore, UNDER_VOICE } from "../scorePlayer";
 import { playSound } from "../sound";
@@ -70,6 +76,30 @@ describe("the desk", () => {
     for (const note of notes) playNote(desk, note, 1, 0.19);
     expect(desk.ringing.length).toBeGreaterThan(10);
     expect(fake.sources.length).toBeGreaterThan(notes.length);
+  });
+
+  it("pumps under the kick smoothly, never with a step", () => {
+    const { engine } = engineOf();
+    const desk = createDesk(engine);
+    const before = fake.nodes.length;
+    const kick: ScoreNote = {
+      instrument: "kick",
+      at: 0,
+      length: 2,
+      freq: 0,
+      level: 1,
+    };
+    playNote(desk, kick, 3, 0.19);
+    const desks = fake.nodes.slice(0, before);
+    const glides = desks.filter((n) =>
+      n.gain.setTargetAtTime.mock.calls.some(([v, t]) => v === 0.45 && t >= 3)
+    );
+    expect(glides).toHaveLength(1);
+    expect(
+      desks.some((n) =>
+        n.gain.setValueAtTime.mock.calls.some(([v]) => v === 0.45)
+      )
+    ).toBe(false);
   });
 
   it("lets go of what is ringing, and only that", () => {
