@@ -1,4 +1,4 @@
-export const HARDPOINT_VERSION = "0.65.3";
+export const HARDPOINT_VERSION = "0.65.4";
 
 /**
  * The icons' version, in their file names: raise it here, in

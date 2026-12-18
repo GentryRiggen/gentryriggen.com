@@ -74,6 +74,28 @@ export interface Banner {
   tone: "player" | "enemy" | "warn";
   /** An Overdrive became ready: longer words, said at any speed (0.30.0). */
   isOverdrive?: boolean;
+  /** A smaller second line: where to tap (your Overdrive, 0.65.4). */
+  sub?: string;
+}
+
+/**
+ * An Overdrive just became ready (said once a battle per side). Yours says
+ * where its button is; theirs names the move.
+ */
+export function overdriveReadyBanner(
+  id: number,
+  side: Side,
+  name: string
+): Banner {
+  return side === "player"
+    ? {
+        id,
+        text: "Your Overdrive is ready",
+        sub: "Tap Overdrive by End turn",
+        tone: side,
+        isOverdrive: true,
+      }
+    : { id, text: `Their ${name} is ready`, tone: side, isOverdrive: true };
 }
 
 /** An Overdrive going off (0.30.0). */

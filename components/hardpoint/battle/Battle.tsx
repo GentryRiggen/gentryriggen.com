@@ -114,6 +114,7 @@ import {
   LINK_MS,
   type LinkBurst,
   type Moment,
+  overdriveReadyBanner,
   PLAYED_MS,
   type PlayedCard,
   type SlideFrom,
@@ -134,7 +135,10 @@ import { nextWrecks, pickWreck, type WreckId } from "./impact/wrecks";
 import { useImpactStage } from "./impact/useImpactStage";
 import OverdriveMoment, { MOMENT_MS, MOMENT_SLAM_MS } from "./OverdriveMoment";
 import OverdriveTab from "./OverdriveTab";
-import OverdriveTile from "./OverdriveTile";
+import OverdriveButton, {
+  CONFIRM_GUARD_MS,
+  type OverdriveButtonState,
+} from "./OverdriveButton";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import type { Pilot } from "../duel/pilot";
 import PilotArena from "../duel/PilotArena";
@@ -259,6 +263,8 @@ const FALL_DELAY_MS = 750;
 const BEAT_PACE = 0.65;
 /** "Your turn" waits its turn after an Overdrive's "ready". */
 const READY_HOLD_MS = 900;
+/** A banner with a second line (where your Overdrive is) stays this long. */
+const BANNER_SUB_MS = 2400;
 /** When a deployed card hits the board, into its slam. */
 const SLAM_MS = { light: 150, heavy: 195 } as const;
 /** Two taps this close on End turn are one. */
@@ -563,6 +569,10 @@ export default function Battle({
   /** An Overdrive going off, over everything (0.30.0). */
   const [moment, setMoment] = useState<Moment | null>(null);
   const readyAt = useRef(-READY_HOLD_MS);
+  /** How long that news holds "Your turn" back: yours has more to read. */
+  const readyHold = useRef(READY_HOLD_MS);
+  /** When your Overdrive was picked up: a double tap never uses it. */
+  const overdriveOpenedAt = useRef(0);
   /** Your Walker was just hit: the screen's edges flash. */
   const [hurt, setHurt] = useState<{ id: number; weight: Weight } | null>(null);
   /** The place a drag is over, when it may land there. */
@@ -1048,14 +1058,14 @@ export default function Battle({
             break;
           }
           case "overdriveReady": {
-            const whose = e.side === "player" ? "Your" : "Their";
-            text = {
-              id: id(),
-              text: `${whose} ${OVERDRIVES[e.faction].name} is ready`,
-              tone: e.side,
-              isOverdrive: true,
-            };
+            text = overdriveReadyBanner(
+              id(),
+              e.side,
+              OVERDRIVES[e.faction].name
+            );
             readyAt.current = performance.now();
+            readyHold.current =
+              e.side === "player" ? BANNER_SUB_MS : READY_HOLD_MS;
             sound("overdriveReady");
             break;
           }
@@ -1238,7 +1248,9 @@ export default function Battle({
             incoming.current = null;
             sound(e.side === "player" ? "turnYours" : "turnTheirs");
             // An Overdrive that just became ready is the bigger news.
-            if (performance.now() - readyAt.current < READY_HOLD_MS) break;
+            if (performance.now() - readyAt.current < readyHold.current) {
+              break;
+            }
             text = {
               id: id(),
               text: e.side === "player" ? "Your turn" : "Enemy turn",
@@ -1314,7 +1326,11 @@ export default function Battle({
       if (text) {
         const shown = text;
         setBanner(shown);
-        later(() => setBanner((b) => (b?.id === shown.id ? null : b)), 1100);
+        // A line saying where to tap stays long enough to read.
+        later(
+          () => setBanner((b) => (b?.id === shown.id ? null : b)),
+          shown.sub ? BANNER_SUB_MS : 1100
+        );
       }
       // A played order always shows, fast-forward too: it is face-up news.
       if (card) {
@@ -1532,6 +1548,17 @@ export default function Battle({
       cueScore({ kind: "result", isWin: shown.winner === "player" });
   }, [showEnd, shown.winner]);
 
+  /**
+   * An Overdrive picked up is put away when the turn changes or the battle
+   * ends, so one opened on their turn never sits armed on yours.
+   */
+  const turnKey = `${battle.active}-${battle.winner ?? ""}`;
+  const [seenTurn, setSeenTurn] = useState(turnKey);
+  if (seenTurn !== turnKey) {
+    setSeenTurn(turnKey);
+    if (selection?.kind === "overdrive") setSelection(null);
+  }
+
   const targets = useMemo(
     () => targetsFor(battle, selection),
     [battle, selection]
@@ -1652,16 +1679,24 @@ export default function Battle({
     );
   };
 
-  /** Tapped once it reads its rule; one with no target goes on the second. */
+  /**
+   * Tapped once it reads its rule; one with no target goes on the second
+   * (its "Use" tap), unless that came as a quick double tap.
+   */
   const handleOverdrive = (side: Side) => {
     if (selection?.kind !== "overdrive" || selection.side !== side) {
+      overdriveOpenedAt.current = Date.now();
       return setSelection({ kind: "overdrive", side });
     }
+    const use =
+      side === "player"
+        ? actions.find((a) => a.type === "overdrive" && a.lane === undefined)
+        : undefined;
+    if (use && Date.now() - overdriveOpenedAt.current < CONFIRM_GUARD_MS) {
+      return;
+    }
     setSelection(null);
-    const use = actions.find(
-      (a) => a.type === "overdrive" && a.lane === undefined
-    );
-    if (side === "player" && use) play(use);
+    if (use) play(use);
   };
 
   const handleSkipMoment = () => {
@@ -1986,6 +2021,15 @@ export default function Battle({
   const isOwnReady = view.sides.player.overdrive === "ready";
   const isOwnOverdriveOpen =
     selection?.kind === "overdrive" && selection.side === "player";
+  const ownOverdriveState: OverdriveButtonState = !isOwnOverdriveOpen
+    ? "closed"
+    : actions.some((a) => a.type === "overdrive" && a.lane === undefined)
+      ? "confirm"
+      : isOverdriveAim
+        ? "aim"
+        : "read";
+  /** Yours picked up on your turn: End turn's place says Cancel. */
+  const isOverdriveCancel = isOwnOverdriveOpen && isPlayerTurn;
   const enemyWalkerTarget = targets.get(placeKey("enemy", "walker"));
   const ownWalkerTarget = targets.get(placeKey("player", "walker"));
 
@@ -2203,36 +2247,11 @@ export default function Battle({
             data-testid="hp-own-leader"
             data-leader={ownLeader.id}
             className={`relative shrink-0 overflow-hidden rounded-[4px] ${
-              isRoomy
-                ? isOwnReady
-                  ? "size-14"
-                  : "h-14 w-11"
-                : isOwnReady
-                  ? "size-11"
-                  : "h-11 w-[34px]"
+              isRoomy ? "h-14 w-11" : "h-11 w-[34px]"
             } ${PORTRAIT_TILE[ownLeader.id]}`}
           >
             {ownLeaderFace}
           </span>
-        )
-      }
-      overdrive={
-        player.faction &&
-        isOwnReady && (
-          <OverdriveTile
-            faction={player.faction}
-            isSelected={isOwnOverdriveOpen}
-            isArmed={
-              isOwnOverdriveOpen &&
-              actions.some(
-                (a) => a.type === "overdrive" && a.lane === undefined
-              )
-            }
-            isBig={isRoomy}
-            onTap={() => handleOverdrive("player")}
-          >
-            {ownLeaderFace}
-          </OverdriveTile>
         )
       }
       preview={ownWalkerTarget?.preview ?? null}
@@ -2245,7 +2264,29 @@ export default function Battle({
     />
   );
 
-  const endTurn = puzzle ? (
+  /**
+   * A short phone has no room to spare: with your Overdrive stacked on it,
+   * End turn is the Overdrive's height, so the pair costs the board less.
+   */
+  const shortEnd =
+    isOwnReady && !isRoomy ? "[@media(max-height:700px)]:h-11" : "";
+  const endTurn = isOverdriveCancel ? (
+    <button
+      type="button"
+      data-testid="hp-overdrive-cancel"
+      onClick={(event) => {
+        event.stopPropagation();
+        handleCancel();
+      }}
+      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-black/60 leading-none ${
+        isRoomy
+          ? "h-[5.5rem] w-44 text-[30px]"
+          : `h-14 w-[6.5rem] text-[22px] ${shortEnd}`
+      }`}
+    >
+      Cancel
+    </button>
+  ) : puzzle ? (
     <button
       type="button"
       data-testid="hp-puzzle-reset"
@@ -2256,7 +2297,9 @@ export default function Battle({
         puzzle.onReset();
       }}
       className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-black/60 leading-none disabled:border-[#262b33] disabled:text-[#98a2b0] ${
-        isRoomy ? "h-[5.5rem] w-44 text-[30px]" : "h-14 w-[6.5rem] text-[22px]"
+        isRoomy
+          ? "h-[5.5rem] w-44 text-[30px]"
+          : `h-14 w-[6.5rem] text-[22px] ${shortEnd}`
       }`}
     >
       Start over
@@ -2271,7 +2314,9 @@ export default function Battle({
         handleSpeedUp();
       }}
       className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-black/60 leading-none disabled:border-[#262b33] disabled:text-[#98a2b0] ${
-        isRoomy ? "h-[5.5rem] w-44 text-[30px]" : "h-14 w-[6.5rem] text-[22px]"
+        isRoomy
+          ? "h-[5.5rem] w-44 text-[30px]"
+          : `h-14 w-[6.5rem] text-[22px] ${shortEnd}`
       }`}
     >
       Speed up
@@ -2286,12 +2331,40 @@ export default function Battle({
         handleEndTurn();
       }}
       className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-none font-semibold disabled:bg-[#12151b] disabled:text-[#98a2b0] ${
-        isRoomy ? "h-[5.5rem] w-44 text-[34px]" : "h-14 w-[6.5rem] text-[25px]"
+        isRoomy
+          ? "h-[5.5rem] w-44 text-[34px]"
+          : `h-14 w-[6.5rem] text-[25px] ${shortEnd}`
       }`}
     >
       End turn
     </button>
   );
+
+  /**
+   * Your Overdrive, while ready, stacked on End turn (0.65.4): where your
+   * eyes already are at the end of a turn.
+   */
+  const endColumn =
+    player.faction && isOwnReady ? (
+      <div
+        className={`flex shrink-0 flex-col ${
+          isRoomy
+            ? "gap-2"
+            : // Short: it may hang into the gap above the info line.
+              "gap-1.5 [@media(max-height:700px)]:-mb-2 [@media(max-height:700px)]:gap-1"
+        }`}
+      >
+        <OverdriveButton
+          faction={player.faction}
+          state={ownOverdriveState}
+          isBig={isRoomy}
+          onTap={() => handleOverdrive("player")}
+        />
+        {endTurn}
+      </div>
+    ) : (
+      endTurn
+    );
 
   const infoText =
     played && !selection
@@ -2367,7 +2440,7 @@ export default function Battle({
       }`}
     >
       <span
-        className={`hp-banner ${DISPLAY} block bg-black/85 px-4 py-3 text-center leading-none font-bold ${
+        className={`hp-banner ${banner.sub ? "hp-banner-long" : ""} ${DISPLAY} block bg-black/85 px-4 py-3 text-center leading-none font-bold ${
           banner.tone === "warn"
             ? `text-white ${isRoomy ? "text-4xl" : "text-[26px]"}`
             : `${NEON_TEXT} ${
@@ -2383,6 +2456,15 @@ export default function Battle({
         }`}
       >
         {banner.text}
+        {banner.sub && (
+          <span
+            className={`mt-2 block font-semibold text-white ${
+              isRoomy ? "text-2xl" : "text-lg"
+            }`}
+          >
+            {banner.sub}
+          </span>
+        )}
       </span>
     </div>
   );
@@ -2443,7 +2525,7 @@ export default function Battle({
               {hand}
               <div className="flex items-start gap-2">
                 {ownWalker}
-                {endTurn}
+                {endColumn}
               </div>
             </div>
           </>
@@ -2469,7 +2551,7 @@ export default function Battle({
               </div>
               <div className="flex items-start gap-4">
                 {ownWalker}
-                {endTurn}
+                {endColumn}
               </div>
             </div>
           </>
@@ -2480,7 +2562,7 @@ export default function Battle({
             {board}
             <div className={`flex items-start ${isRoomy ? "gap-5" : "gap-3"}`}>
               {ownWalker}
-              {endTurn}
+              {endColumn}
             </div>
             {info}
             {hand}
