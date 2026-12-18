@@ -15,6 +15,7 @@ import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import {
   HEARTBEAT_MS,
   LOCK_KEY,
+  type Lock,
   acquire,
   heldByOther,
   readLock,
@@ -39,6 +40,11 @@ interface StoreState {
   loaded: boolean;
   /** Another tab is playing: this one shows a screen and never saves. */
   locked: boolean;
+  /**
+   * Locked at load by a lock that may be a dead page's (0.65.2): nothing is
+   * said until its holder proves alive by renewing it.
+   */
+  checking: boolean;
   notice: SaveNotice | null;
   /** Scrap paid back when the save was read (0.61.0), for the notice. */
   refund: number;
@@ -55,6 +61,7 @@ const INITIAL: StoreState = {
   save: SERVER_SNAPSHOT,
   loaded: false,
   locked: false,
+  checking: false,
   notice: null,
   refund: 0,
   epoch: 0,
@@ -131,11 +138,36 @@ function adoptStored(bumpEpoch: boolean) {
   storeMigrated(result);
 }
 
+/**
+ * How long a lock found at load gets to show its holder is alive: a live tab
+ * renews it every `HEARTBEAT_MS`.
+ */
+export const LOCK_CHECK_MS = HEARTBEAT_MS + 1000;
+
+/**
+ * A lock found at load, checked again (0.65.2). On a phone the page is often
+ * reloaded under you (iOS drops a busy page and loads it again, or an update
+ * does) with no `pagehide`, leaving its own last heartbeat behind: that lock
+ * is never renewed, so this page simply carries on.
+ */
+function recheck(found: Lock | null) {
+  const store = storage();
+  if (!store || !state.locked || !state.checking) return;
+  const lock = readLock(store);
+  const isLeftBehind =
+    !!lock && !!found && lock.id === found.id && lock.at === found.at;
+  if (heldByOther(store, TAB_ID, Date.now()) && !isLeftBehind)
+    set({ checking: false });
+  else takeOver();
+}
+
 function load() {
   if (state.loaded) return;
   const store = storage();
   if (store && heldByOther(store, TAB_ID, Date.now())) {
-    set({ loaded: true, locked: true });
+    const found = readLock(store);
+    set({ loaded: true, locked: true, checking: true });
+    window.setTimeout(() => recheck(found), LOCK_CHECK_MS);
     return;
   }
   if (store) acquire(store, TAB_ID, Date.now());
@@ -200,10 +232,18 @@ export function catchUpHardpointSeason() {
   write(next);
 }
 
-/** Renews the lock; locks this tab out if another has taken over. */
+/**
+ * Renews the lock; locks this tab out if another has taken over. A locked
+ * tab whose holder has gone (closed, or dropped by the phone) takes over by
+ * itself (0.65.2), rather than asking.
+ */
 function heartbeat() {
   const store = storage();
-  if (!store || !state.loaded || state.locked) return;
+  if (!store || !state.loaded) return;
+  if (state.locked) {
+    if (!state.checking && !heldByOther(store, TAB_ID, Date.now())) takeOver();
+    return;
+  }
   if (!acquire(store, TAB_ID, Date.now())) {
     set({ locked: true });
     return;
@@ -218,6 +258,9 @@ function handleStorage(key: string | null) {
   if (key === LOCK_KEY) {
     const lock = readLock(store);
     if (!state.locked && lock && lock.id !== TAB_ID) set({ locked: true });
+    // Renewed while we waited to see: its tab is alive after all.
+    else if (state.checking && lock && lock.id !== TAB_ID)
+      set({ checking: false });
   } else if (key === SAVE_KEY && !state.locked) {
     adoptStored(true);
   }
@@ -227,7 +270,7 @@ function handleStorage(key: string | null) {
 function takeOver() {
   const store = storage();
   if (store) acquire(store, TAB_ID, Date.now(), true);
-  set({ locked: false, loaded: true }, true);
+  set({ locked: false, checking: false, loaded: true }, true);
   adoptStored(true);
 }
 
@@ -331,6 +374,8 @@ export function useHardpointSave() {
     save: store.save,
     isLoaded: store.loaded,
     isLocked: store.locked,
+    /** Locked, but not yet sure the other tab is alive: say nothing yet. */
+    isLockChecking: store.checking,
     notice: store.notice,
     refund: store.refund,
     epoch: store.epoch,

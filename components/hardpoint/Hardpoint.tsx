@@ -402,6 +402,7 @@ export default function Hardpoint() {
     save,
     isLoaded,
     isLocked,
+    isLockChecking,
     notice,
     refund,
     epoch,
@@ -2296,7 +2297,11 @@ export default function Hardpoint() {
     >
       {/* Neutral cards wear your colour in the menus too (0.31.0). */}
       <SideFactionProvider value={activeFaction(save)}>
-        {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}
+        {isLocked ? (
+          <TabLocked isChecking={isLockChecking} onPlayHere={takeOver} />
+        ) : (
+          renderScreen()
+        )}
       </SideFactionProvider>
       {isSeasonEndShown && unseen && (
         <SeasonEnd

@@ -8,11 +8,21 @@ import {
 import { HEADING, MUTED } from "./menu/look";
 
 interface TabLockedProps {
+  /**
+   * Not sure yet the other tab is alive (0.65.2): usually it is this page's
+   * own last life, so nothing is said while that is checked.
+   */
+  isChecking?: boolean;
   onPlayHere: () => void;
 }
 
 /** Shown when another tab is playing, so two tabs never save over each other. */
-export default function TabLocked({ onPlayHere }: TabLockedProps) {
+export default function TabLocked({
+  isChecking = false,
+  onPlayHere,
+}: TabLockedProps) {
+  if (isChecking)
+    return <div data-testid="hp-tab-checking" className="h-full" />;
   return (
     <div
       role="alert"

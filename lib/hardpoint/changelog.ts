@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.65.2",
+    date: "2026-12-17",
+    title: "Not another tab",
+    highlights: [
+      'Fixed: "Hardpoint is open in another tab" no longer pops up on a phone when there is no other tab. When the phone reloads the game behind your back, it now carries on by itself',
+      "If you really do have it open somewhere else and close that one, this one picks up by itself too",
+    ],
+  },
+  {
     version: "0.65.1",
     date: "2026-12-17",
     title: "Quicker talkers",
