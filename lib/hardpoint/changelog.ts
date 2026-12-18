@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.74.0",
+    date: "2026-12-18",
+    title: "Entrances",
+    highlights: [
+      "No more zip line: the Walkers make an entrance. They drop in hard, wake up in the dark, come out of the haze, get built by a scan or stride out of the fog, and each faction has its favourite.",
+      "The two Walkers never arrive the same way, and a Warlord always comes in hard.",
+      "Who climbs in? Both pilots are painted now, and so is the game's icon.",
+      "Fixed: on shorter phones the board's rows no longer overlap each other or slide under your Walker. Cards shrink to fit instead.",
+      "Fixed: tapping your Walker's Gun no longer opens your faction trait by mistake. The trait now sits beside your power.",
+    ],
+  },
+  {
     version: "0.73.0",
     date: "2026-12-18",
     title: "Lit",
