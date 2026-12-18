@@ -98,6 +98,8 @@ export default function Slot({
   const isFiring = fx.some((f) => f.kind === "fire");
   const arrived = fx.find((f) => f.kind === "move");
   const slide = arrived?.kind === "move" ? SLIDE[arrived.from] : "";
+  // No minimum height: the row sets it, so on a short phone the cards
+  // shrink rather than spill over the next row or your Walker.
   return (
     <button
       ref={placeRef}
@@ -109,7 +111,7 @@ export default function Slot({
         event.stopPropagation();
         onTap();
       }}
-      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 [@media(max-height:380px)]:min-h-12 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-[6px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+      className={`relative min-h-0 min-w-0 flex-1 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-[6px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
         isDimmed ? "opacity-30" : ""
       } ${isSelected ? "hp-picked z-10" : ""} ${
         isTarget
