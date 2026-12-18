@@ -32,7 +32,7 @@ const BANNERS: Readonly<
     cut: "M0 0 H100 V100 H0 Z",
     detail:
       "M0 86 H100 M0 93 H100 M12.5 86 V93 M25 86 V100 M37.5 86 V93 M50 86 V100 M62.5 86 V93 M75 86 V100 M87.5 86 V93",
-    motto: "LOUDER! AGAIN!",
+    motto: "Run it red.",
     by: "Boss Rattle",
   },
   // A pennant.

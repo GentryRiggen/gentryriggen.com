@@ -72,7 +72,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
       <div className="flex h-fit w-full max-w-md flex-col gap-4 pt-12 sm:max-w-xl hp-big:my-auto hp-big:max-w-3xl hp-big:gap-6 hp-big:py-12 hp-wide:max-w-6xl">
         <header className="hp-land flex flex-col gap-2 hp-big:gap-4">
           <p className={`text-sm hp-big:text-lg ${MUTED}`}>
-            Season {record.season} · Final standings
+            Season {record.season} · The ledger closes
           </p>
           <h2
             id="hp-season-end-title"
@@ -160,8 +160,9 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
         </ol>
 
         <p className="text-sm leading-relaxed text-[#a9b4c2] hp-big:text-base">
-          Kept for good: your Scrap, everything you bought, your factions, your
-          records and the Hall of Service.
+          You keep your Scrap, purchases, factions and records. The Hall of
+          Service keeps your best. One page is still sealed from the winter of
+          the Stall.
         </p>
         <button
           type="button"

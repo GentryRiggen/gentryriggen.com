@@ -59,8 +59,8 @@ describe("the lessons", () => {
     expect(drillTitle(1)).toBe("Lesson 2: The Wall");
     expect(fightTitle(1, "problem")).toBe("Lesson 2: The Wall");
     expect(fightTitle(1, "twist")).toBe("The Wall: new plan");
-    expect(drillTitle(4)).toBe("Graduation");
-    expect(fightTitle(4)).toBe("Graduation");
+    expect(drillTitle(4)).toBe("Sworn In");
+    expect(fightTitle(4)).toBe("Sworn In");
   });
 
   it.each(FACTION_IDS)("%s may play every card it is given or offered", (f) => {

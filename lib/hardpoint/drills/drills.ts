@@ -61,15 +61,15 @@ export const EASING = {
   minCards: 2,
 } as const;
 
-/** "The Wall", "Graduation". */
+/** "The Wall", "Sworn In". */
 export function drillName(index: number): string {
-  return LESSONS[index]?.name ?? "Graduation";
+  return LESSONS[index]?.name ?? "Sworn In";
 }
 
 /** "Lesson 2: The Wall". */
 export function drillTitle(index: number): string {
   const lesson = LESSONS[index];
-  return lesson ? `Lesson ${index + 1}: ${lesson.name}` : "Graduation";
+  return lesson ? `Lesson ${index + 1}: ${lesson.name}` : "Sworn In";
 }
 
 /** What a fight of a lesson is called on its title card. */

@@ -86,7 +86,7 @@ export default function Salvage({
               ? `Three cards in ${foe}'s wreckage are still in one piece.`
               : bolted
                 ? "You went back to the wreckage."
-                : "You crawled out of there with three cards."}{" "}
+                : "Three cards survived the fall."}{" "}
             Two copies of one go in your deck.
           </p>
         </header>

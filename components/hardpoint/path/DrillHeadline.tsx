@@ -32,9 +32,9 @@ export default function DrillHeadline({
   const foe = surnameOf(commanderById(drillCommander(index, faction)));
   const isLessonOver = isLastStage(index, stage);
   const title = !isWin
-    ? "Not this time"
+    ? "Walker down"
     : isGraduation
-      ? "Graduated"
+      ? "Sworn in"
       : isLessonOver
         ? "Lesson done"
         : stage === "twist"
@@ -43,11 +43,11 @@ export default function DrillHeadline({
   const line = isGraduation
     ? isWin
       ? "The ranked ladder starts here."
-      : "Graduation still stands between you and the ladder."
+      : "One fight remains before you take your place on the ladder."
     : isWin && !isLessonOver
       ? stage === "twist"
-        ? `${foe} ran for it, and left a deck behind. It's yours now.`
-        : `${foe} went back for a new plan.`
+        ? `${foe} left you the deck. You take the other side.`
+        : `${foe} has a new plan for the next fight.`
       : `${isWin ? drillTitle(index) : drillName(index)}${isWin ? "" : " isn't over"}.`;
   return (
     <header

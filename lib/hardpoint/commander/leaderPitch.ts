@@ -18,24 +18,23 @@ export interface LeaderPitch {
 
 export const LEADER_PITCH: Readonly<Record<FactionId, LeaderPitch>> = {
   brass: {
-    pitch:
-      "The Legion has never retreated. We simply advance in other directions.",
-    recruit: "Clearly you've noticed we're better. Sensible.",
+    pitch: "We keep the water running. We also set the curfew.",
+    recruit: "You have earned a place at my table.",
     join: "Join the Legion",
   },
   rattlers: {
-    pitch: "Cheap mechs, loud guns, zero patience. You in or what?",
-    recruit: "You got flattened by us SO hard. Respect. Get in!",
+    pitch: "We split everything we haul home. You want a share?",
+    recruit: "You keep coming back. There's room on the truck.",
     join: "Ride with the Rattlers",
   },
   quiet: {
-    pitch: "We're hardly here at all. Sorry. That's rather the point.",
-    recruit: "Oh, hello. Sorry. We'd be glad to have you, if you like.",
+    pitch: "We keep the city dark. People sleep here. Sorry.",
+    recruit: "I kept a chair for you. I hoped you'd come.",
     join: "Join the Quiet",
   },
   overwatch: {
-    pitch: "Join us and you will never be surprised again. Ever.",
-    recruit: "I've had a file on you for weeks. Welcome aboard.",
+    pitch: "We saw three raids coming. Ask what the pictures cost.",
+    recruit: "Denise put you down for a key. I agreed.",
     join: "Report to Overwatch",
   },
 };

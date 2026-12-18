@@ -18,43 +18,43 @@ export interface DrillLines {
 export const DRILL_LINES: Readonly<Record<FactionId, DrillLines>> = {
   brass: {
     before: [
-      "The Proving Grounds. Do try to keep up.",
-      "Adequate. My butler would have been quicker.",
-      "Losing is instructive, I'm told. I wouldn't know.",
-      "Do carry on. I'm expected at dinner at eight.",
-      "Their lieutenant awaits. Don't dawdle, it's common.",
+      "The valley has four gates. This is the first.",
+      "A promising entry in the family ledger.",
+      "I have asked Hodges to keep your place.",
+      "They told me where you found that machine.",
+      "Their lieutenant awaits. I shall attend in person.",
     ],
-    graduated: "A Recruit of the Legion. Try not to scratch the paint.",
+    graduated: "A Recruit of the Legion. The valley is yours to keep.",
   },
   rattlers: {
     before: [
-      "Welcome to the Grounds! Break stuff! Mostly theirs!",
-      "HA! Did you SEE that? I saw that!",
-      "Okay, okay, you're fun. Next one!",
-      "You're on a roll! Don't stop rolling!",
-      "Final exam, baby! Real lieutenant, real guns!",
+      "First day? We all started out as Steve.",
+      "The crew wants to know where you found that rig.",
+      "We've put a second chair in the cab.",
+      "They know your engine down at the beach.",
+      "One more run. Their lieutenant's waiting.",
     ],
-    graduated: "You're a Rattler now! Go paint something red!",
+    graduated: "You're a Rattler. Your share's on the seat.",
   },
   quiet: {
     before: [
       "Oh, hello. The lessons are short. Sorry if they sting.",
       "That was lovely. Sorry, I was watching the whole time.",
-      "You're doing well. I'm not just saying that. Mostly.",
+      "The house is listening. They like you.",
       "Nearly there. I've made tea, for after.",
       "One more. A real lieutenant. I'm sorry in advance.",
     ],
-    graduated: "You're one of us now. Quietly. Welcome.",
+    graduated: "There's a key under the cup. Welcome home.",
   },
   overwatch: {
     before: [
       "Every lesson is recorded. Every one. Begin.",
-      "Logged. Filed. Cross-referenced. Proceed.",
-      "I saw that coming. I see everything coming.",
+      "Your first recording is in the archive.",
+      "That machine is older than our records.",
       "Your pulse is fine. Mine is not. Continue.",
       "Final lesson. Their lieutenant. I keep a file on them.",
     ],
-    graduated: "Recruit, Overwatch. Your file is now very thick.",
+    graduated: "Overwatch, Recruit. You can see what we see now.",
   },
 };
 

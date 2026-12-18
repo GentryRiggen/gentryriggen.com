@@ -966,7 +966,7 @@ export default function Battle({
               id: id(),
               text:
                 e.side === "player"
-                  ? "Something is in the way! Shot spent"
+                  ? "Blocked. Shot spent."
                   : "They ran into a mech they couldn't see",
               tone: "warn",
             };

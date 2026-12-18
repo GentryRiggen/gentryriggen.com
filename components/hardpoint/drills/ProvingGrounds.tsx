@@ -183,7 +183,7 @@ export default function ProvingGrounds({
           </section>
           {!isDone && (
             <p className="text-sm text-[#a9b4c2] md:text-base">
-              Win Graduation and the rest of your starter arrives. You join the{" "}
+              Win the final fight to earn your full starter and join the{" "}
               {FACTIONS[faction].name} ladder as a Recruit.
             </p>
           )}
@@ -197,7 +197,7 @@ export default function ProvingGrounds({
           {progress.isPicking
             ? "Search the wreckage"
             : next >= LESSON_COUNT
-              ? "Start Graduation"
+              ? "Start Sworn In"
               : "Next battle"}
         </button>
       </div>

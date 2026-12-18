@@ -96,9 +96,9 @@ export const LESSONS: readonly LessonDef[] = [
     name: "The Rush",
     commander: "brix",
     taunts: {
-      problem: "Count my mechs. Take your time. Oh, too late.",
-      rematch: "Back for seconds? I've been stacking scrap all day.",
-      twist: "You again! Fine. This time I brought the big pile.",
+      problem: "I built this lot out of one bad winter.",
+      rematch: "You came back with something of mine.",
+      twist: "I called in a favour from the coast.",
     },
     salvage: {
       brass: {
@@ -246,9 +246,9 @@ export const LESSONS: readonly LessonDef[] = [
     name: "The Wall",
     commander: "rook",
     taunts: {
-      problem: "Walls, guns, then more walls. I'm very traditional.",
-      rematch: "Same wall. Same guns. I polished the bolts.",
-      twist: "I built another one. Masonry is a passion.",
+      problem: "My orders are to hold this ground.",
+      rematch: "Same ground. A fresh page in the book.",
+      twist: "Perkins, the amended plan, please.",
     },
     salvage: {
       brass: {
@@ -425,9 +425,9 @@ export const LESSONS: readonly LessonDef[] = [
     name: "The Bluff",
     commander: "okoro",
     taunts: {
-      problem: "Three cards. Two are real. Probably. Maybe none.",
+      problem: "I learnt this one on the road.",
       rematch: "Ready to guess again? I do love an audience.",
-      twist: "New trick tonight. Nothing up my sleeve. Promise.",
+      twist: "My sister used to do this part.",
     },
     salvage: {
       brass: {
@@ -576,9 +576,9 @@ export const LESSONS: readonly LessonDef[] = [
     name: "Ghosts",
     commander: "okoro",
     taunts: {
-      problem: "Empty lanes. Empty board. Nothing to worry about at all.",
-      rematch: "Still empty! Look at all this lovely nothing.",
-      twist: "Some of them are fakes. Some of the fakes are fakes.",
+      problem: "We did this one when the lights went out.",
+      rematch: "The room looks different the second time.",
+      twist: "For the last act, a change of scenery.",
     },
     salvage: {
       brass: {
@@ -729,7 +729,7 @@ export const SWITCHED: FightSetup & {
 } = {
   faction: "quiet",
   yours: deckOf({ decoy: 3, knife: 2, militia: 2, shade: 2, stalker: 4 }),
-  taunt: "Is that my deck? Give it back. I need it to be me.",
+  taunt: "My side of the curtain. How does it feel?",
   yourHull: 9,
   theirHull: 10,
   noise: 1,

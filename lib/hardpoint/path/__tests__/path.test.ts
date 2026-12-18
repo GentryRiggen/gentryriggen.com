@@ -49,7 +49,7 @@ describe("the path in training", () => {
     expect(path.stretch).toBe("training");
     expect(
       path.nodes.filter((n) => n.kind !== "star").map((n) => n.label)
-    ).toEqual(["The Rush", "The Wall", "The Bluff", "Ghosts", "Graduation"]);
+    ).toEqual(["The Rush", "The Wall", "The Bluff", "Ghosts", "Sworn In"]);
     expect(path.nodes.slice(0, 4).map((n) => [n.kind, n.number])).toEqual([
       ["drill", 1],
       ["star", undefined],

@@ -34,7 +34,7 @@ export const WALKER_NAMES: Readonly<Record<CommanderId, string>> = {
   varga: "The Flock",
   kessra: "Last Fortress",
   vane: "Grand Finale",
-  rattle: "Loud Mouth",
+  rattle: "Klaxon",
   wren: "Pin Drop",
   pell: "Good Behaviour",
 };

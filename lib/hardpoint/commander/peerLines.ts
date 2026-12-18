@@ -14,15 +14,15 @@ export type LeaderId = "vane" | "rattle" | "wren" | "pell";
 
 export const PEER_LINES: Readonly<Record<LeaderId, readonly string[]>> = {
   vane: [
-    "A marked commander. I suppose even I must nod.",
+    "Hodges, open the front door this time.",
     "Hm. You wear a mark. Very well, as equals.",
-    "The Legion salutes rank. Grudgingly, in your case.",
-    "Someone let you keep a mark. Remarkable. Begin.",
+    "The Legion salutes rank. You have earned yours.",
+    "I see the mark. We may dispense with titles.",
   ],
   rattle: [
-    "A MARK? Okay, okay, you're legit. Still gonna wreck you!",
-    "Fine, you're a big deal now. So am I. Let's GO!",
-    "Look who earned a mark! Finally, a real show!",
+    "That mark gets you a seat up front.",
+    "Same ground, same standing. Let's run it.",
+    "We heard about your mark all the way downriver.",
   ],
   wren: [
     "Oh, it's you. It's an honour, truly. Shall we?",
@@ -32,7 +32,7 @@ export const PEER_LINES: Readonly<Record<LeaderId, readonly string[]>> = {
   pell: [
     "Marked commander. Your file got thicker. So did mine.",
     "You earned a mark. I flagged it. Respectfully.",
-    "Peer to peer: I still saw you coming.",
+    "You have clearance to see your own file now.",
   ],
 };
 

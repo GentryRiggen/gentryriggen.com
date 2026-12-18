@@ -16,16 +16,31 @@ import type { WinLoss } from "../match";
 export const TROPHIES: Readonly<
   Record<CommanderId, { name: string; line: string }>
 > = {
-  brix: { name: "Magnet arm", line: "He'll build another one by Friday." },
-  okoro: { name: "Shrouds", line: "You never heard them come loose." },
-  rook: { name: "Battlements", line: "The Keep is missing a few stones." },
-  harrow: { name: "Long gun", line: "Now you can see them coming." },
-  varga: { name: "Drones", line: "They follow you now." },
-  kessra: { name: "War fan", line: "The last fortress, in pieces." },
-  vane: { name: "Mantle", line: "Every finale needs one." },
-  rattle: { name: "Spikes", line: "Still warm. Still loud." },
-  wren: { name: "Moth wings", line: "Taken without a sound." },
-  pell: { name: "Antennas", line: "You hear everything now." },
+  brix: {
+    name: "Magnet arm",
+    line: "A blessing is scratched inside the elbow.",
+  },
+  okoro: { name: "Shrouds", line: "Silver thread runs through every fold." },
+  rook: { name: "Battlements", line: "Her signature is under the lip." },
+  harrow: {
+    name: "Long gun",
+    line: "She cut a winter’s worth of distances into the stock.",
+  },
+  varga: { name: "Drones", line: "They turn together at the lift of a hand." },
+  kessra: {
+    name: "War fan",
+    line: "She carved six village names along the rim.",
+  },
+  vane: { name: "Mantle", line: "There’s a child’s glove in the lining." },
+  rattle: {
+    name: "Spikes",
+    line: "Every link still bears the strain of the tow.",
+  },
+  wren: {
+    name: "Moth wings",
+    line: "She made them fold to fit her kitchen door.",
+  },
+  pell: { name: "Antennas", line: "She left one tuned to a private channel." },
 };
 
 type Records = Readonly<Record<CommanderId, WinLoss>>;
