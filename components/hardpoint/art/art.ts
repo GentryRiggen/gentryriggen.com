@@ -114,7 +114,7 @@ export function costarArt(id: string, mood: string): string {
 
 /** You as her or him, to pick from (0.63.0). */
 export function pickArt(body: "her" | "him"): string {
-  return `${ROOT}/pick-${body}.webp`;
+  return `${ROOT}/pick-${body}-2.webp`;
 }
 
 /** One Walker on black, dark or lit. Only yours has stages. */
