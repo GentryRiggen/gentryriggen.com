@@ -32,11 +32,11 @@ import {
   setHardpointNow,
 } from "@/lib/hardpoint/seasons/clock";
 import { DAY_MS, seasonStartMs } from "@/lib/hardpoint/seasons/seasons";
-import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
+import { HEARTBEAT_MS, LOCK_KEY } from "@/lib/hardpoint/tabLock";
 import mapSave from "@/lib/hardpoint/__tests__/fixtures/save-0.11.0-map.json";
 import save140 from "@/lib/hardpoint/__tests__/fixtures/save-0.14.0-ranked.json";
 import Hardpoint from "../Hardpoint";
-import { resetHardpointSaveStore } from "../useHardpointSave";
+import { LOCK_CHECK_MS, resetHardpointSaveStore } from "../useHardpointSave";
 
 let mockUpdateReady = false;
 jest.mock("@/components/game-kit/useGameUpdate", () => ({
@@ -542,10 +542,26 @@ describe("Hardpoint after runs", () => {
 });
 
 describe("Hardpoint in two tabs", () => {
+  afterEach(() => jest.useRealTimers());
+
+  /** The other tab, alive: it renews its lock. */
+  function otherTabBeats() {
+    act(() => {
+      jest.advanceTimersByTime(HEARTBEAT_MS);
+      otherTabLock();
+      window.dispatchEvent(new StorageEvent("storage", { key: LOCK_KEY }));
+    });
+  }
+
   it("shows 'open in another tab' while another tab plays, and Play here takes over", () => {
+    jest.useFakeTimers();
     seenGuide({ stats: { wins: 4, losses: 2, runsStarted: 0, runsWon: 0 } });
     otherTabLock();
     render(<Hardpoint />);
+    // Nothing is said until the other tab shows it is alive.
+    expect(screen.getByTestId("hp-tab-checking")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-battle-open")).toBeNull();
+    otherTabBeats();
     expect(screen.getByTestId("hp-tab-locked")).toHaveTextContent(
       "Hardpoint is open in another tab"
     );
@@ -556,6 +572,39 @@ describe("Hardpoint in two tabs", () => {
     expect(JSON.parse(localStorage.getItem(LOCK_KEY)!).id).not.toBe(
       "other-tab"
     );
+  });
+
+  it("carries on by itself past a lock its own last life left behind", () => {
+    jest.useFakeTimers();
+    seenGuide();
+    // The page was reloaded under you: its last heartbeat is still fresh.
+    otherTabLock();
+    render(<Hardpoint />);
+    expect(screen.queryByTestId("hp-tab-locked")).toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(LOCK_CHECK_MS);
+    });
+    expect(screen.queryByTestId("hp-tab-checking")).toBeNull();
+    expect(screen.queryByTestId("hp-tab-locked")).toBeNull();
+    expect(screen.getByTestId("hp-battle-open")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(LOCK_KEY)!).id).not.toBe(
+      "other-tab"
+    );
+  });
+
+  it("takes over by itself once the other tab is gone", () => {
+    jest.useFakeTimers();
+    seenGuide();
+    otherTabLock();
+    render(<Hardpoint />);
+    otherTabBeats();
+    expect(screen.getByTestId("hp-tab-locked")).toBeInTheDocument();
+    // It closes, or the phone drops it: its heartbeat goes stale.
+    act(() => {
+      jest.advanceTimersByTime(HEARTBEAT_MS * 4);
+    });
+    expect(screen.queryByTestId("hp-tab-locked")).toBeNull();
+    expect(screen.getByTestId("hp-battle-open")).toBeInTheDocument();
   });
 
   it("locks itself, without writing, when another tab takes over mid-battle", () => {
