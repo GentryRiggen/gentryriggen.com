@@ -1,5 +1,7 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import { COMMANDER_VOICES } from "@/lib/hardpoint/commander/commanderLines";
+import { clipFor } from "@/lib/hardpoint/voice/clips";
+import { TALK_PACE } from "@/lib/hardpoint/voice/pace";
 import { createSpeaker } from "../commanderVoice";
 
 const [FIRST, SECOND] = COMMANDER_VOICES.brix.lines.intro;
@@ -31,6 +33,7 @@ function fakeEngine() {
     },
     decodeAudioData: (_: ArrayBuffer, done: (b: unknown) => void) =>
       done(clipOf(48_000)),
+    createBuffer: (_: number, length: number) => clipOf(length),
   };
   return {
     engine: { ctx, bus: node() } as unknown as VoiceEngine,
@@ -64,8 +67,21 @@ describe("a commander's voice", () => {
     expect(line?.heard()).toBe(0.5);
     expect(sources[0].start).toHaveBeenCalled();
     expect(speaker.isTalking()).toBe(true);
-    ctx.currentTime = 2.1;
+    // Two seconds recorded, said a tenth quicker (0.65.1).
+    ctx.currentTime = 1.75;
+    expect(speaker.isTalking()).toBe(true);
+    ctx.currentTime = 1.9;
     expect(speaker.isTalking()).toBe(false);
+  });
+
+  it("talks a tenth quicker than it was recorded, words and all", () => {
+    const { engine } = fakeEngine();
+    const speaker = createSpeaker(() => engine);
+    const clip = clipFor("brix", FIRST);
+    const line = speaker.speak("brix", FIRST);
+    expect(clip).not.toBeNull();
+    expect(line?.seconds).toBeCloseTo((clip?.seconds ?? 0) / TALK_PACE);
+    expect(line?.starts).toEqual(clip?.starts.map((s) => s / TALK_PACE));
   });
 
   it("never talks over itself", async () => {

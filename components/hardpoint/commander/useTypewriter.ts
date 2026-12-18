@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
+import { paced } from "@/lib/hardpoint/voice/pace";
 
 /** About 35 letters a second: quick, but you see it type. */
-export const TYPE_MS = 28;
+export const TYPE_MS = paced(28);
 
 /**
  * `text` revealed a letter at a time, once `isRunning`. Reduced motion shows

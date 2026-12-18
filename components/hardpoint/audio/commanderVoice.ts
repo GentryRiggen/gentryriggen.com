@@ -1,6 +1,8 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import type { SpeakerId } from "@/lib/hardpoint/voice/cast";
 import { clipFor, type VoiceClip } from "@/lib/hardpoint/voice/clips";
+import { paced, TALK_PACE } from "@/lib/hardpoint/voice/pace";
+import { stretchClip } from "./stretch";
 
 /**
  * The commanders' recorded lines (0.45.0), one at a time: a new line always
@@ -26,7 +28,10 @@ interface Talking {
   until: number;
 }
 
-/** A line being said. */
+/**
+ * A line being said, timed as it is heard: at `TALK_PACE` (0.65.2), so its
+ * `seconds` and `starts` are the recording's, a tenth quicker.
+ */
 export interface Spoken extends VoiceClip {
   /** Seconds into it, as you hear it; null until it starts, or once cut. */
   heard: () => number | null;
@@ -77,7 +82,8 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
     delay: number
   ): Talking => {
     const source = ctx.createBufferSource();
-    source.buffer = clip;
+    const quicker = stretchClip(ctx, clip, TALK_PACE);
+    source.buffer = quicker;
     const gain = ctx.createGain();
     gain.gain.value = VOICE_GAIN;
     source.connect(gain).connect(bus);
@@ -87,7 +93,7 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
     };
     const from = ctx.currentTime + delay;
     source.start(from);
-    return { ctx, source, gain, from, until: from + clip.duration };
+    return { ctx, source, gain, from, until: from + quicker.duration };
   };
 
   const cut = ({ ctx, source, gain }: Talking, fade = CUT_S) => {
@@ -132,6 +138,8 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
         .catch(() => undefined);
       return {
         ...clip,
+        seconds: paced(clip.seconds),
+        starts: clip.starts.map(paced),
         heard() {
           if (!line || mine !== turn || line.ctx !== engineNow()?.ctx) {
             return null;

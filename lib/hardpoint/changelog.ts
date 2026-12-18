@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.65.1",
+    date: "2026-12-17",
+    title: "Quicker talkers",
+    highlights: [
+      "Everyone talks a little quicker, about a tenth faster, and still sounds like themselves. Their words come up on screen at the same new pace",
+    ],
+  },
+  {
     version: "0.65.0",
     date: "2026-12-17",
     title: "Music that listens",

@@ -6,6 +6,7 @@ import { fieldArt } from "../art/art";
 import Picture from "../art/Picture";
 import { playSound } from "../audio/sound";
 import BeatBar from "../cinema/BeatBar";
+import { paced } from "@/lib/hardpoint/voice/pace";
 import { useBeats } from "../cinema/useBeats";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 
@@ -31,7 +32,7 @@ export default function FieldStory({ onDone }: FieldStoryProps) {
     [
       ...FIELD_STORY.map((_, i) => ({
         id: `line${i}`,
-        ms: LINE_MS[i] ?? LINE_MS[0],
+        ms: paced(LINE_MS[i] ?? LINE_MS[0]),
       })),
       { id: "climb", isHeld: true },
       { id: "lit", ms: LIT_MS },

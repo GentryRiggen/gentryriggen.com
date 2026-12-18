@@ -24,6 +24,7 @@ import BeatBar from "../cinema/BeatBar";
 import { useBeats } from "../cinema/useBeats";
 import { useTapGuard } from "../cinema/useTapGuard";
 import { dealFace, FACE_SOUND, rememberFace } from "../cinema/face/ways";
+import { paced } from "@/lib/hardpoint/voice/pace";
 import SpokenText from "./SpokenText";
 import { useSpokenLine } from "./useSpokenLine";
 
@@ -61,7 +62,7 @@ const TALK_MS = BREAK_MS + 350;
 /** The stamp lands this long after the last word. */
 const STAMP_MS = 300;
 /** How long a letter takes without a voice. */
-const MS_PER_CHAR = 34;
+const MS_PER_CHAR = paced(34);
 /** Its beats (0.64.0): the face goes, the last words, the stamp. */
 export const DEFEAT_BEATS = 3;
 
