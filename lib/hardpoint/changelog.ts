@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.74.3",
+    date: "2026-12-18",
+    title: "Glass",
+    highlights: [
+      "A beaten commander's last words sit on smoked glass from the first word to the last, instead of turning solid halfway.",
+    ],
+  },
+  {
     version: "0.74.2",
     date: "2026-12-18",
     title: "Beaten",
