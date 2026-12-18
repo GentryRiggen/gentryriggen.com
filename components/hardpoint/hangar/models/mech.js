@@ -1,6 +1,7 @@
 // The Walkers' metal and frame. Built live in the Hangar (0.42.0) and for
 // every rendered picture by scripts/hardpoint-art.
 import * as THREE from "three";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 const V2 = (p) => new THREE.Vector2(p[0], p[1]);
 export function plate(pts, depth, bevel = 0.07) {
   const s = new THREE.Shape(pts.map(V2));
@@ -12,9 +13,10 @@ export function plate(pts, depth, bevel = 0.07) {
     steps: 1,
   });
   g.translate(0, 0, -(depth - 2 * bevel) / 2);
-  return g;
+  // Smooth over the bevel, crisp where the outline turns (0.66.0).
+  return toCreasedNormals(g, 0.7);
 }
-/** A faceted armour plate: one wide flat chamfer that catches the light. */
+/** An armour plate with one wide, rounded bevel that catches the light. */
 export function facet(pts, depth, b = 0.26) {
   const n = pts.length,
     c = pts.reduce((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n], [0, 0]);
@@ -32,11 +34,11 @@ export function facet(pts, depth, b = 0.26) {
     depth: Math.max(0.01, depth - 2 * b),
     bevelThickness: b,
     bevelSize: b,
-    bevelSegments: 1,
+    bevelSegments: 3,
     steps: 1,
   });
   g.translate(0, 0, -(depth - 2 * b) / 2);
-  return g;
+  return toCreasedNormals(g, 0.7);
 }
 /** Worn metal: panel seams, bolts and scuffs, as a height and gloss map. */
 let wear = null;
@@ -190,6 +192,14 @@ export function mats(o) {
       roughness: 0.24,
       ...E,
     }),
+    glass: new THREE.MeshPhysicalMaterial({
+      name: "glass",
+      color: 0x07090d,
+      metalness: 0.4,
+      roughness: 0.04,
+      clearcoat: 1,
+      ...E,
+    }),
     neon: new THREE.MeshBasicMaterial({
       name: "neon",
       color: neon.clone().multiplyScalar(o.gain ?? 2.6),
@@ -204,6 +214,41 @@ export function mats(o) {
     }),
   };
 }
+/**
+ * A smooth ceramic pod turned on a lathe: `profile` is [radius, y] pairs,
+ * smoothed; `sx` and `sz` squash it. Closed at both ends.
+ */
+export function pod(profile, { sx = 1, sz = 1, n = 28, steps = 18 } = {}) {
+  const pts = [...profile].sort((a, b) => a[1] - b[1]);
+  const curve = new THREE.SplineCurve(
+    pts.map(([r, y]) => new THREE.Vector2(r, y))
+  );
+  const line = curve.getPoints(steps);
+  line.unshift(new THREE.Vector2(0, pts[0][1]));
+  line.push(new THREE.Vector2(0, pts[pts.length - 1][1]));
+  const g = new THREE.LatheGeometry(
+    line.map((p) => new THREE.Vector2(Math.max(0.001, p.x), p.y)),
+    n
+  );
+  g.scale(sx, 1, sz);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** An egg of radius r, squashed by [x, y, z]. */
+const egg = (r, s = [1, 1, 1], n = 28) => {
+  const g = new THREE.SphereGeometry(r, n, Math.round(n * 0.6));
+  g.scale(...s);
+  return g;
+};
+
+/**
+ * A Walker (0.66.0): tall and slim, smooth ceramic shells over a dark
+ * frame that shows at every joint, a smoked-glass cockpit and thin seams
+ * of light. About 14 tall on y = 0, facing +z. The joints sit where
+ * models/rig.js expects them (hips 6.4, knees 4.2, ankles 0.85, shoulders
+ * 9, head 10.95), so poses, trophies and films still fit.
+ */
 export function buildWalker(o) {
   const m = mats(o),
     g = new THREE.Group(),
@@ -226,661 +271,443 @@ export function buildWalker(o) {
     parent.add(k);
     return k;
   };
-  const cyl = (r1, r2, h, n = 24) => new THREE.CylinderGeometry(r1, r2, h, n);
+  const cyl = (r1, r2, h, n = 20) => new THREE.CylinderGeometry(r1, r2, h, n);
   const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+  const ring = (r, t, n = 40) => new THREE.TorusGeometry(r, t, 8, n);
   const mir = (pts, s) =>
     s > 0 ? pts : pts.map(([x, y]) => [-x, y]).reverse();
-  // torso
-  add(
-    plate(
-      [
-        [-1.6, 10.3],
-        [1.6, 10.3],
-        [1.95, 9.6],
-        [1.2, 8.2],
-        [0.7, 7.7],
-        [-0.7, 7.7],
-        [-1.2, 8.2],
-        [-1.95, 9.6],
-      ],
-      1.7,
-      0.16
-    ),
-    m.frame
+  /** A strut from a to b, on `parent`. */
+  const rod = (a, b, r, mat, parent = g, n = 10) => {
+    const A = new THREE.Vector3(...a);
+    const d = new THREE.Vector3(...b).sub(A);
+    const k = add(cyl(r, r, d.length(), n), mat, 0, 0, 0, 0, 0, 0, parent);
+    k.position.copy(A).addScaledVector(d, 0.5);
+    k.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      d.clone().normalize()
+    );
+    return k;
+  };
+
+  // The core of it: a dark spine and hips, seen between the shells.
+  add(cyl(0.42, 0.5, 1.4, 20), m.frame, 0, 7.45, -0.05);
+  [-0.6, 0.6].forEach((x) =>
+    rod([x, 6.9, 0.25], [x * 0.75, 8.1, 0.2], 0.07, m.chrome)
   );
-  for (const s of [1, -1]) {
-    add(
-      facet(
-        mir(
-          [
-            [0.1, 10.2],
-            [1.6, 10.42],
-            [2.25, 9.85],
-            [1.95, 9.15],
-            [0.95, 8.7],
-            [0.1, 9.0],
-          ],
-          s
-        ),
-        0.9,
-        0.24
-      ),
-      m.armour,
-      s * 0.06,
-      0,
-      0.98,
-      -0.16,
-      s * 0.4,
-      0
-    );
-    add(
-      plate(
-        mir(
-          [
-            [0.55, 9.95],
-            [1.4, 10.08],
-            [1.7, 9.8],
-            [1.3, 9.45],
-            [0.55, 9.36],
-          ],
-          s
-        ),
-        0.12,
-        0.03
-      ),
-      m.plate2,
-      s * 0.1,
-      0,
-      1.4,
-      -0.16,
-      s * 0.4,
-      0
-    );
-    add(
-      plate(
-        mir(
-          [
-            [0.3, 8.72],
-            [1.5, 8.95],
-            [1.75, 8.7],
-            [1.2, 8.05],
-            [0.42, 7.85],
-          ],
-          s
-        ),
-        0.5,
-        0.1
-      ),
-      m.armour,
-      0,
-      0,
-      0.82,
-      0.12,
-      s * 0.35,
-      0
-    );
-    add(
-      plate(
-        mir(
-          [
-            [1.3, 9.2],
-            [2.15, 9.4],
-            [1.75, 8.3],
-            [1.05, 7.75],
-          ],
-          s
-        ),
-        1.5,
-        0.1
-      ),
-      m.plate2,
-      0,
-      0,
-      -0.15
-    );
-    add(
-      plate(
-        mir(
-          [
-            [0.62, 10.1],
-            [1.8, 10.25],
-            [1.4, 10.8],
-            [0.75, 11.2],
-          ],
-          s
-        ),
-        1.3,
-        0.1
-      ),
-      m.armour,
-      0,
-      0,
-      -0.3
-    );
-    add(
-      cyl(0.08, 0.08, 1.5, 12),
-      m.chrome,
-      s * 0.85,
-      7.5,
-      0.35,
-      0,
-      0,
-      s * 0.25
-    );
-    add(cyl(0.15, 0.15, 0.7, 12), m.frame, s * 0.95, 7.9, 0.35, 0, 0, s * 0.25);
-    add(
-      box(1.1, 0.03, 0.04),
-      m.neon,
-      s * 0.98,
-      8.83,
-      1.16,
-      0,
-      s * 0.4,
-      s * 0.2
-    );
-    [0, 1, 2].forEach((i) =>
-      add(
-        box(0.42, 0.035, 0.05),
-        m.frame,
-        s * 1.0,
-        9.9 - i * 0.1,
-        1.5 - 0.02 * i,
-        0,
-        s * 0.4,
-        s * 0.1
-      )
-    );
-  }
-  // abs
   [0, 1, 2].forEach((i) =>
     add(
-      plate(
-        [
-          [-0.72 + i * 0.07, 7.95 - i * 0.33],
-          [0.72 - i * 0.07, 7.95 - i * 0.33],
-          [0.64 - i * 0.07, 7.68 - i * 0.33],
-          [-0.64 + i * 0.07, 7.68 - i * 0.33],
-        ],
-        1.5 - i * 0.12,
-        0.05
-      ),
-      m.plate2,
+      new THREE.TorusGeometry(0.47 - i * 0.02, 0.05, 8, 28),
+      m.frame,
       0,
-      0,
-      0.12
+      7.05 + i * 0.32,
+      -0.05,
+      Math.PI / 2
     )
   );
-  add(cyl(0.62, 0.7, 1.1, 20), m.frame, 0, 7.3, 0);
-  // core
-  add(cyl(0.3, 0.3, 0.3, 32), m.frame, 0, 8.86, 1.4, Math.PI / 2);
-  add(new THREE.TorusGeometry(0.2, 0.025, 12, 40), m.neon, 0, 8.86, 1.57);
-  // pelvis
+  // Pelvis: a narrow ceramic girdle over the frame.
   add(
-    plate(
+    pod(
       [
-        [-1.1, 7.0],
-        [1.1, 7.0],
-        [1.45, 6.5],
-        [0.5, 5.85],
-        [-0.5, 5.85],
-        [-1.45, 6.5],
+        [0.5, 6.1],
+        [1.05, 6.45],
+        [1.12, 6.75],
+        [0.9, 7.0],
       ],
-      1.5,
-      0.12
-    ),
-    m.frame
-  );
-  add(
-    plate(
-      [
-        [-0.5, 7.0],
-        [0.5, 7.0],
-        [0.42, 6.1],
-        [0, 5.65],
-        [-0.42, 6.1],
-      ],
-      0.4,
-      0.08
+      { sz: 0.78 }
     ),
     m.armour,
     0,
     0,
-    0.85,
-    0.08
+    0
   );
-  // head
+  add(ring(0.98, 0.025), m.neon, 0, 6.62, 0, Math.PI / 2).scale.set(
+    1.08,
+    0.8,
+    1
+  );
+  add(
+    plate(
+      [
+        [-0.34, 6.9],
+        [0.34, 6.9],
+        [0.26, 6.1],
+        [0, 5.8],
+        [-0.26, 6.1],
+      ],
+      0.3,
+      0.08
+    ),
+    m.plate2,
+    0,
+    0,
+    0.78,
+    0.1
+  );
+
+  // Torso: a tapered ceramic shell, broad at the chest, narrow at the waist.
+  add(
+    pod(
+      [
+        [0.5, 7.85],
+        [0.7, 8.35],
+        [1.12, 9.2],
+        [1.4, 9.95],
+        [1.2, 10.38],
+        [0.5, 10.58],
+      ],
+      { sz: 0.58 }
+    ),
+    m.armour,
+    0,
+    0,
+    0.05
+  );
+  // Chest plates, left and right, a hair proud of the shell.
+  for (const s of [1, -1]) {
+    add(
+      plate(
+        mir(
+          [
+            [0.1, 10.3],
+            [1.15, 10.42],
+            [1.42, 9.95],
+            [1.05, 9.3],
+            [0.14, 9.45],
+          ],
+          s
+        ),
+        0.22,
+        0.07
+      ),
+      m.armour,
+      s * 0.02,
+      0,
+      0.74,
+      -0.14,
+      s * 0.36,
+      0
+    );
+    // A seam of light under each plate.
+    add(
+      box(0.9, 0.028, 0.03),
+      m.neon,
+      s * 0.66,
+      9.28,
+      0.95,
+      0,
+      s * 0.32,
+      s * 0.18
+    );
+    // Side ribs: dark frame showing through.
+    [0, 1, 2].forEach((i) =>
+      add(
+        box(0.06, 0.16, 0.9),
+        m.frame,
+        s * (1.27 - i * 0.12),
+        8.75 - i * 0.24,
+        0.02
+      )
+    );
+  }
+  // The core light, low on the chest.
+  add(cyl(0.26, 0.26, 0.2, 32), m.frame, 0, 8.86, 0.92, Math.PI / 2);
+  add(new THREE.TorusGeometry(0.18, 0.03, 12, 40), m.neon, 0, 8.86, 1.03);
+  add(egg(0.1, [1, 1, 0.5], 16), m.hot, 0, 8.86, 1.0);
+  // Collar: the neck ring the cockpit sits in.
+  add(cyl(0.5, 0.62, 0.3, 28), m.frame, 0, 10.55, 0.2);
+  add(ring(0.56, 0.025), m.neon, 0, 10.62, 0.2, Math.PI / 2);
+
+  // The cockpit: a compact ceramic cowl with a smoked-glass canopy.
   const head = new THREE.Group();
   head.position.set(0, 10.95, 0.35);
   g.add(head);
-  const H = (...a) => add(...a, head);
+  const H = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) =>
+    add(geo, mat, x, y, z, rx, ry, rz, head);
   if (o.head) o.head(head);
-  else if (kind === "rival") {
+  else {
     H(
-      plate(
+      pod(
         [
-          [-0.5, -0.65],
-          [-0.78, 0.05],
-          [-0.62, 0.55],
-          [0.62, 0.55],
-          [0.78, 0.05],
-          [0.5, -0.65],
-          [0.28, -0.85],
-          [-0.28, -0.85],
+          [0.36, -0.3],
+          [0.58, 0.05],
+          [0.6, 0.35],
+          [0.42, 0.62],
+          [0.12, 0.74],
         ],
-        1.25,
-        0.13
+        { sz: 1.22 }
       ),
       m.armour,
       0,
       0,
-      0,
-      0.12,
-      0,
-      0
+      -0.05
     );
-    for (const s of [1, -1]) {
-      H(
-        plate(
-          mir(
-            [
-              [0.12, 0.02],
-              [0.66, 0.2],
-              [0.6, 0.02],
-              [0.18, -0.1],
-            ],
-            s
-          ),
-          0.08,
-          0.015
-        ),
-        m.hot,
-        0,
-        0.02,
-        0.7,
-        0.12,
-        0,
-        0
-      );
-      H(
-        plate(
-          mir(
-            [
-              [0.05, 0.22],
-              [0.8, 0.44],
-              [0.74, 0.2],
-              [0.1, 0.02],
-            ],
-            s
-          ),
-          0.3,
-          0.05
-        ),
-        m.plate2,
-        0,
-        0.06,
-        0.62,
-        0.12,
-        0,
-        0
-      );
-    }
-    [-0.3, -0.15, 0, 0.15, 0.3].forEach((x) =>
-      H(box(0.05, 0.4, 0.12), m.chrome, x, -0.42, 0.66, 0.12, 0, 0)
-    );
-  } else {
+    // The canopy, a dark glass visor wrapped round the front.
+    H(
+      new THREE.SphereGeometry(0.6, 40, 20, -1.15, 2.3, 1.25, 0.62),
+      m.glass,
+      0,
+      0.28,
+      0.05
+    ).scale.set(1, 0.85, 1.25);
+    // A thin line of light under the glass.
+    H(
+      new THREE.TorusGeometry(0.62, 0.018, 6, 48, 2.0),
+      m.neon,
+      0,
+      0.04,
+      0.04,
+      Math.PI / 2,
+      0,
+      Math.PI / 2 - 1.0
+    ).scale.set(1, 1.26, 1);
+    // A blade of a crest, swept back.
     H(
       plate(
         [
-          [-0.4, -0.7],
-          [-0.66, 0.0],
-          [-0.5, 0.52],
-          [-0.2, 0.7],
-          [0.2, 0.7],
-          [0.5, 0.52],
-          [0.66, 0.0],
-          [0.4, -0.7],
-          [0, -0.85],
-        ],
-        1.2,
-        0.14
-      ),
-      m.armour,
-      0,
-      0,
-      0,
-      0.08,
-      0,
-      0
-    );
-    H(
-      plate(
-        [
-          [-0.6, 0.12],
-          [0, -0.04],
-          [0.6, 0.12],
-          [0.55, -0.02],
-          [0, -0.17],
-          [-0.55, -0.02],
-        ],
-        0.1,
-        0.015
-      ),
-      m.hot,
-      0,
-      0,
-      0.67,
-      0.06,
-      0,
-      0
-    );
-    H(
-      plate(
-        [
-          [-0.62, 0.36],
-          [0, 0.18],
-          [0.62, 0.36],
-          [0.6, 0.18],
-          [0, 0.0],
-          [-0.6, 0.18],
-        ],
-        0.3,
-        0.05
+          [0.55, 0.4],
+          [-0.65, 0.62],
+          [-0.95, 0.95],
+          [0.3, 0.68],
+        ].map(([z, y]) => [-z, y]),
+        0.07,
+        0.025
       ),
       m.plate2,
       0,
-      0.06,
-      0.62,
-      0.06,
-      0,
-      0
-    );
-    H(
-      plate(
-        [
-          [0.5, -0.1],
-          [0.85, 0.75],
-          [0.6, 1.35],
-          [0.2, 0.6],
-        ]
-          .map(([z, y]) => [-z, y])
-          .reverse(),
-        0.1,
-        0.03
-      ),
-      m.armour,
-      0,
-      0.05,
-      0,
+      0.1,
+      -0.1,
       0,
       Math.PI / 2,
       0
     );
   }
+
   // The limbs, for models/rig.js.
   const limbs = [];
   for (const s of [1, -1]) {
-    // shoulders: layered
+    const big = kind === "rival" && s < 0 ? 1.12 : 1;
+    // Shoulder: a ball joint under a smooth ceramic cap.
     const sh = new THREE.Group();
     sh.visible = o.missing !== s;
     g.add(sh);
-    const S = (...a) => add(...a, sh);
-    S(new THREE.SphereGeometry(0.75, 24, 16), m.frame, s * 2.75, 9.55, 0);
-    const big = kind === "rival" && s < 0 ? 1.12 : 1;
+    const S = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) =>
+      add(geo, mat, x, y, z, rx, ry, rz, sh);
+    S(egg(0.38), m.frame, s * 2.6, 9.1, 0);
+    S(cyl(0.26, 0.3, 0.9, 16), m.frame, s * 2.0, 9.75, 0, 0, 0, Math.PI / 2);
     S(
-      facet(
-        mir(
-          [
-            [2.0, 10.35],
-            [2.9, 10.95],
-            [4.15 * big, 10.75],
-            [4.75 * big, 9.95],
-            [4.5 * big, 8.95],
-            [3.6, 9.0],
-            [2.55, 9.3],
-          ],
-          s
-        ),
-        2.5,
-        0.42
-      ),
+      egg(0.85 * big, [1.15, 0.55, 0.95]),
       m.armour,
+      s * 2.5,
+      9.95,
       0,
       0,
       0,
-      0,
-      0,
-      0
+      -s * 0.24
     );
+    // A blade along the top of the shoulder, swept back.
     S(
       plate(
-        mir(
-          [
-            [2.35, 10.55],
-            [2.95, 11.1],
-            [4.1 * big, 10.95],
-            [4.35 * big, 10.55],
-            [3.3, 10.45],
-          ],
-          s
-        ),
-        1.6,
-        0.1
+        [
+          [0.9, -0.05],
+          [-0.7, 0.05],
+          [-1.25, 0.32],
+          [0.5, 0.14],
+        ].map(([z, y]) => [-z, y]),
+        0.09,
+        0.03
       ),
       m.plate2,
+      s * 2.6,
+      10.42,
+      0.05,
       0,
-      0.04,
-      0
+      Math.PI / 2,
+      -s * 0.26
     );
     S(
-      plate(
-        mir(
-          [
-            [3.0, 9.1],
-            [4.45 * big, 9.05],
-            [4.3 * big, 8.45],
-            [3.2, 8.35],
-          ],
-          s
-        ),
-        1.9,
-        0.12
-      ),
-      m.plate2
-    );
-    S(
-      box(1.3 * big, 0.03, 0.04),
+      new THREE.TorusGeometry(0.86 * big, 0.022, 6, 48, Math.PI),
       m.neon,
-      s * 3.72 * (big > 1 ? 1.04 : 1),
-      9.22,
-      1.16
-    );
-    S(box(0.03, 0.03, 1.8), m.neon, s * 4.66 * big, 9.4, 0);
-    [0, 1, 2].forEach((i) =>
-      S(box(0.5, 0.06, 0.06), m.frame, s * 3.3, 10.1 - i * 0.17, 1.16)
-    );
+      s * 2.52,
+      9.68,
+      0,
+      Math.PI / 2,
+      0,
+      0
+    ).scale.set(1.08, 0.95, 1);
     if (o.spikes ?? kind === "rival")
       [0, 1].forEach((i) =>
         S(
-          new THREE.ConeGeometry(0.17, 0.95, 5),
+          new THREE.ConeGeometry(0.09, 1.1, 10),
           m.chrome,
-          s * (3.3 + i * 0.75),
-          11.25 - i * 0.12,
-          0.2,
+          s * (2.3 + i * 0.55),
+          10.75 - i * 0.12,
+          -0.15,
+          -0.3,
           0,
-          0,
-          -s * (0.25 + i * 0.2)
+          -s * (0.35 + i * 0.25)
         )
       );
-    // arm
+
+    // Arm: a slim frame bone in ceramic sleeves.
     const arm = new THREE.Group();
     arm.visible = o.missing !== s;
-    arm.position.set(s * 3.45, 9, 0);
-    arm.rotation.z = s * 0.07;
+    arm.position.set(s * 2.62, 9, 0);
+    arm.rotation.z = s * 0.06;
     g.add(arm);
     limbs.push({ kind: "arm", s, g: arm });
-    const A = (geo, mat, x, y, z, rx, ry, rz) =>
+    const A = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) =>
       add(geo, mat, x, y, z, rx, ry, rz, arm);
-    A(cyl(0.42, 0.36, 1.7), m.frame, 0, -0.95, 0);
-    A(cyl(0.1, 0.1, 1.5, 10), m.chrome, s * 0.36, -1.1, -0.2);
-    A(cyl(0.5, 0.5, 0.95, 24), m.plate2, 0, -1.85, 0, 0, 0, Math.PI / 2);
+    A(cyl(0.2, 0.2, 1.6, 14), m.frame, 0, -0.85, 0);
     A(
-      facet(
+      pod(
         [
-          [-0.6, -1.7],
-          [0.6, -1.7],
-          [0.92, -2.5],
-          [0.62, -4.3],
-          [-0.62, -4.3],
-          [-0.92, -2.5],
+          [0.24, -0.4],
+          [0.34, -0.75],
+          [0.3, -1.35],
+          [0.22, -1.55],
         ],
-        1.6,
-        0.36
+        { sz: 1.05 }
       ),
-      m.armour,
-      0,
-      0,
-      0.1
+      m.plate2
     );
+    A(cyl(0.05, 0.05, 1.2, 8), m.chrome, s * 0.32, -1.15, -0.2);
+    // Elbow: bare frame.
+    A(cyl(0.3, 0.3, 0.55, 20), m.frame, 0, -1.85, 0, 0, 0, Math.PI / 2);
+    A(egg(0.17, [1, 1, 1], 16), m.chrome, s * 0.3, -1.85, 0);
+    // Forearm: a long tapered shell, a seam of light down the front.
     A(
-      facet(
+      pod(
         [
-          [-0.34, -1.95],
-          [0.34, -1.95],
-          [0.46, -2.6],
-          [0.16, -3.9],
-          [-0.16, -3.9],
-          [-0.46, -2.6],
+          [0.26, -2.05],
+          [0.46, -2.5],
+          [0.48, -2.9],
+          [0.38, -3.8],
+          [0.3, -4.35],
         ],
-        0.4,
-        0.13
-      ),
-      m.plate2,
-      0,
-      0,
-      0.92
-    );
-    A(box(0.035, 1.25, 0.04), m.neon, 0, -3.0, 1.13);
-    const gun = kind === "rival" ? s > 0 : s < 0;
-    if (gun) {
-      [-0.26, 0.26].forEach((x) => {
-        A(cyl(0.17, 0.17, 1.5, 18), m.chrome, x, -4.75, 0.15);
-        A(cyl(0.23, 0.23, 0.35, 18), m.frame, x, -5.4, 0.15);
-      });
-      A(box(1.15, 0.5, 1.0), m.frame, 0, -4.4, 0.12);
-    } else
-      [-0.42, -0.14, 0.14, 0.42].forEach((x) => {
-        A(box(0.2, 0.65, 0.28), m.plate2, x, -4.6, 0.3, 0.25);
-        A(box(0.17, 0.5, 0.24), m.frame, x, -5.02, 0.3, -0.25);
-      });
-    // leg
-    const leg = new THREE.Group();
-    leg.position.set(s * 1.05, 6.4, 0);
-    leg.rotation.z = s * 0.1;
-    g.add(leg);
-    limbs.push({ kind: "leg", s, g: leg });
-    const L = (geo, mat, x, y, z, rx, ry, rz) =>
-      add(geo, mat, x, y, z, rx, ry, rz, leg);
-    L(new THREE.SphereGeometry(0.62, 20, 14), m.frame, 0, 0, 0);
-    L(
-      facet(
-        [
-          [-0.5, 0.1],
-          [0.7, 0.3],
-          [0.95, -0.7],
-          [0.5, -2.0],
-          [-0.42, -2.0],
-          [-0.66, -0.9],
-        ].map(([x, y]) => [x * s, y]),
-        1.4,
-        0.32
+        { sx: 0.92, sz: 1.2 }
       ),
       m.armour
     );
-    L(box(0.03, 0.9, 0.04), m.neon, s * 0.42, -0.75, 0.72, 0, 0, -s * 0.12);
-    L(cyl(0.5, 0.5, 1.15, 24), m.frame, 0, -2.2, 0, 0, 0, Math.PI / 2);
+    A(box(0.03, 1.3, 0.03), m.neon, 0, -3.15, 0.57, -0.05);
+    const gun = kind === "rival" ? s > 0 : s < 0;
+    if (gun) {
+      // An emitter: two slim barrels, lit at the muzzle.
+      A(
+        pod(
+          [
+            [0.32, -4.25],
+            [0.4, -4.5],
+            [0.34, -4.95],
+          ],
+          { sz: 1.3 }
+        ),
+        m.frame,
+        0,
+        0,
+        0.1
+      );
+      [-0.15, 0.15].forEach((x) => {
+        A(cyl(0.09, 0.11, 1.5, 16), m.chrome, x, -5.45, 0.18);
+        A(ring(0.1, 0.025, 24), m.neon, x, -6.18, 0.18, Math.PI / 2);
+        A(cyl(0.06, 0.06, 0.04, 12), m.hot, x, -6.2, 0.18);
+      });
+    } else {
+      // A hand: a narrow palm and long jointed fingers.
+      A(box(0.5, 0.42, 0.34), m.frame, 0, -4.6, 0.12);
+      [-0.18, -0.06, 0.06, 0.18].forEach((x, i) => {
+        A(box(0.09, 0.42, 0.11), m.plate2, x, -5.0, 0.2, 0.18);
+        A(box(0.08, 0.34, 0.1), m.frame, x, -5.35, 0.3, -0.25 + i * 0.03);
+      });
+      A(box(0.1, 0.36, 0.12), m.plate2, s * 0.3, -4.75, 0.3, 0.4, 0, s * 0.4);
+    }
+
+    // Leg: long and lean, the frame bare at hip, knee and ankle.
+    const leg = new THREE.Group();
+    leg.position.set(s * 0.98, 6.4, 0);
+    leg.rotation.z = s * 0.06;
+    g.add(leg);
+    limbs.push({ kind: "leg", s, g: leg });
+    const L = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) =>
+      add(geo, mat, x, y, z, rx, ry, rz, leg);
+    L(egg(0.4), m.frame, 0, 0, 0);
+    // Thigh.
     L(
-      facet(
+      pod(
         [
-          [-0.4, -1.55],
-          [0.4, -1.55],
-          [0.62, -2.15],
-          [0, -3.0],
-          [-0.62, -2.15],
+          [0.34, -0.15],
+          [0.52, -0.55],
+          [0.47, -1.4],
+          [0.32, -1.95],
         ],
-        0.75,
-        0.22
+        { sx: 0.9, sz: 1.12 }
+      ),
+      m.armour,
+      s * 0.04,
+      0,
+      0.03
+    );
+    L(box(0.028, 1.0, 0.03), m.neon, s * 0.3, -0.95, 0.46, 0, 0, -s * 0.1);
+    // Knee: a frame drum and a small ceramic cap.
+    L(cyl(0.3, 0.3, 0.62, 24), m.frame, 0, -2.2, 0, 0, 0, Math.PI / 2);
+    L(egg(0.26, [0.9, 1.2, 0.6]), m.plate2, 0, -2.15, 0.3, -0.1);
+    // Shin: long, with a calf, and twin pistons behind.
+    L(
+      pod(
+        [
+          [0.28, -2.45],
+          [0.46, -2.95],
+          [0.42, -3.7],
+          [0.27, -4.9],
+          [0.2, -5.3],
+        ],
+        { sx: 0.88, sz: 1.22 }
       ),
       m.armour,
       0,
       0,
-      0.75,
-      -0.1
+      0
     );
-    L(cyl(0.11, 0.11, 2.2, 10), m.chrome, 0.2, -3.2, -0.75, 0.12);
-    L(cyl(0.11, 0.11, 2.2, 10), m.chrome, -0.2, -3.2, -0.75, 0.12);
+    // A shin blade down the front.
     L(
-      facet(
+      pod(
         [
-          [-0.45, -2.4],
-          [0.45, -2.4],
-          [0.92, -3.4],
-          [0.58, -5.5],
-          [-0.58, -5.5],
-          [-0.92, -3.4],
+          [0.08, -2.55],
+          [0.26, -2.9],
+          [0.2, -4.6],
+          [0.06, -5.05],
         ],
-        1.7,
-        0.4
-      ),
-      m.armour,
-      0,
-      0,
-      0.05
-    );
-    L(
-      facet(
-        [
-          [-0.24, -2.95],
-          [0.24, -2.95],
-          [0.4, -3.7],
-          [0.2, -5.2],
-          [-0.2, -5.2],
-          [-0.4, -3.7],
-        ],
-        0.36,
-        0.12
+        { sx: 1, sz: 0.45 }
       ),
       m.plate2,
       0,
       0,
-      0.94,
-      -0.03
+      0.5
     );
-    L(box(0.03, 1.5, 0.04), m.neon, 0, -4.1, 1.14, -0.03);
-    L(cyl(0.46, 0.5, 0.6, 20), m.frame, 0, -5.55, 0);
+    L(box(0.026, 1.4, 0.026), m.neon, 0, -3.75, 0.58, 0.03);
+    L(cyl(0.06, 0.06, 2.4, 8), m.chrome, 0.16, -3.6, -0.5, 0.06);
+    L(cyl(0.06, 0.06, 2.4, 8), m.chrome, -0.16, -3.6, -0.5, 0.06);
+    // Ankle and foot: a narrow, pointed foot with a heel spur.
+    L(egg(0.24), m.frame, 0, -5.55, 0);
     L(
-      plate(
+      pod(
         [
-          [1.25, -6.35],
-          [-2.05, -6.35],
-          [-2.05, -6.0],
-          [-0.95, -5.4],
-          [0.85, -5.4],
-          [1.25, -5.8],
-        ].reverse(),
-        1.75,
-        0.12
-      ),
+          [0.05, -1.0],
+          [0.4, -0.6],
+          [0.44, 0.4],
+          [0.28, 1.25],
+          [0.05, 1.55],
+        ],
+        { sz: 0.55, n: 24 }
+      ).rotateX(Math.PI / 2),
       m.armour,
       0,
-      0,
-      0,
-      0,
-      Math.PI / 2,
-      0
-    );
-    L(box(0.75, 0.3, 0.6), m.plate2, -0.42, -6.18, 1.85);
-    L(box(0.75, 0.3, 0.6), m.plate2, 0.42, -6.18, 1.85);
-    // back
+      -6.05,
+      0.35
+    ).scale.set(1, 1, 1);
+    L(box(0.62, 0.12, 2.6), m.frame, 0, -6.28, 0.35);
+    L(box(0.026, 0.026, 1.4), m.neon, s * 0.36, -6.1, 0.6);
+
+    // Back: swept fins, or a pair of thrusters.
     const back =
       o.missing === s
         ? "none"
@@ -888,24 +715,32 @@ export function buildWalker(o) {
     if (back === "stacks")
       [0, 1].forEach((i) => {
         add(
-          cyl(0.22, 0.2, 3.3, 20),
-          m.chrome,
-          s * (1.15 + i * 0.5),
-          11.6 - i * 0.35,
-          -1.25,
+          pod(
+            [
+              [0.14, -1.5],
+              [0.24, -1.1],
+              [0.22, 1.2],
+              [0.17, 1.6],
+            ],
+            { n: 20 }
+          ),
+          m.armour,
+          s * (0.85 + i * 0.45),
+          11.4 - i * 0.35,
+          -1.2,
           -0.22,
           0,
-          -s * 0.22
+          -s * 0.18
         );
         add(
-          cyl(0.18, 0.18, 0.04, 20),
+          ring(0.17, 0.03, 24),
           m.neon,
-          s * (1.15 + i * 0.5) + s * 0.37,
-          13.22 - i * 0.35,
-          -1.61,
-          -0.22,
+          s * (0.85 + i * 0.45) + s * 0.29,
+          12.95 - i * 0.35,
+          -1.55,
+          Math.PI / 2 - 0.22,
           0,
-          -s * 0.22
+          -s * 0.18
         );
       });
     else if (back === "fins") {
@@ -913,81 +748,61 @@ export function buildWalker(o) {
         plate(
           mir(
             [
-              [1.0, 9.2],
-              [1.75, 9.4],
-              [2.9, 12.9],
-              [2.55, 13.5],
-              [1.5, 11.6],
+              [0.7, 9.4],
+              [1.15, 9.5],
+              [2.45, 13.2],
+              [2.25, 13.45],
+              [1.0, 11.2],
             ],
             s
           ),
-          0.28,
-          0.07
+          0.12,
+          0.04
         ),
         m.armour,
         0,
         0,
-        -1.35,
+        -1.2,
         0,
-        -s * 0.25,
+        -s * 0.3,
         0
       );
-      add(box(0.03, 3.0, 0.04), m.neon, s * 2.18, 11.6, -1.02, 0, 0, -s * 0.31);
+      add(
+        box(0.025, 3.4, 0.03),
+        m.neon,
+        s * 1.72,
+        11.4,
+        -1.15,
+        0,
+        -s * 0.3,
+        -s * 0.34
+      );
     }
   }
+  // The back pack: a slim reactor, what you see of your Walker in battle.
   add(
-    plate(
+    pod(
       [
-        [-1.4, 10.2],
-        [1.4, 10.2],
-        [1.1, 8],
-        [-1.1, 8],
+        [0.4, 7.7],
+        [0.85, 8.3],
+        [0.92, 9.4],
+        [0.7, 10.1],
+        [0.3, 10.3],
       ],
-      1.1,
-      0.12
-    ),
-    m.frame,
-    0,
-    0,
-    -1.3
-  );
-  // The back pack: what you see of your own Walker in a battle.
-  add(
-    facet(
-      [
-        [-1.25, 10.0],
-        [1.25, 10.0],
-        [1.4, 9.2],
-        [1.0, 7.7],
-        [-1.0, 7.7],
-        [-1.4, 9.2],
-      ],
-      0.7,
-      0.18
+      { sx: 1.25, sz: 0.62 }
     ),
     m.armour,
     0,
     0,
-    -1.95
+    -1.0
   );
-  add(box(0.34, 1.9, 0.16), m.plate2, 0, 8.9, -2.32);
+  add(box(0.05, 1.8, 0.05), m.neon, 0, 9.05, -1.6);
   [0, 1, 2, 3].forEach((i) =>
-    add(box(0.44, 0.1, 0.1), m.chrome, 0, 8.25 + i * 0.42, -2.4)
+    add(box(0.5, 0.06, 0.08), m.frame, 0, 8.4 + i * 0.36, -1.56)
   );
   for (const s of [1, -1]) {
-    add(cyl(0.34, 0.5, 0.75, 14), m.plate2, s * 0.72, 8.15, -2.45, 0.95);
-    add(cyl(0.4, 0.4, 0.06, 20), m.frame, s * 0.72, 7.96, -2.75, 0.95);
-    add(
-      new THREE.TorusGeometry(0.34, 0.06, 8, 28),
-      m.neon,
-      s * 0.72,
-      7.93,
-      -2.78,
-      0.95 + Math.PI / 2
-    );
-    [0, 1, 2].forEach((i) =>
-      add(box(0.46, 0.07, 0.08), m.frame, s * 0.74, 9.15 + i * 0.2, -2.3)
-    );
+    add(cyl(0.22, 0.32, 0.6, 20), m.frame, s * 0.62, 7.95, -1.45, 0.5);
+    add(ring(0.24, 0.035, 28), m.neon, s * 0.62, 7.7, -1.6, Math.PI / 2 + 0.5);
   }
   g.userData = { m, head, limbs };
   return g;
