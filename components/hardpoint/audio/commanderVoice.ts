@@ -1,7 +1,6 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import type { SpeakerId } from "@/lib/hardpoint/voice/cast";
 import { clipFor, type VoiceClip } from "@/lib/hardpoint/voice/clips";
-import { stretchClip } from "./stretch";
 
 /**
  * The commanders' recorded lines (0.45.0), one at a time: a new line always
@@ -22,12 +21,6 @@ interface Talking {
   ctx: AudioContext;
   source: AudioBufferSourceNode;
   gain: GainNode;
-  /** As recorded. */
-  clip: AudioBuffer;
-  /** How fast it is being said. */
-  pace: number;
-  /** Where in the clip it was at `from`. */
-  at: number;
   /** On the context's clock. */
   from: number;
   until: number;
@@ -49,8 +42,6 @@ export interface Speaker {
   load: (id: SpeakerId, texts: readonly string[]) => void;
   /** `fade`: the time constant it fades with, in seconds. */
   hush: (fade?: number) => void;
-  /** Says everything this fast from here on, what is being said included. */
-  setPace: (pace: number) => void;
   isTalking: () => boolean;
 }
 
@@ -61,7 +52,6 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
   let talking: Talking | null = null;
   /** Only the newest line may start: an older one is still loading. */
   let turn = 0;
-  let pace = 1;
 
   const bytesOf = (file: string): Promise<ArrayBuffer> => {
     const known = files.get(file);
@@ -81,15 +71,13 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
     whose = id;
   };
 
-  /** Says `clip` from `at` seconds into it. */
   const start = (
     { ctx, bus }: VoiceEngine,
     clip: AudioBuffer,
-    delay: number,
-    at = 0
+    delay: number
   ): Talking => {
     const source = ctx.createBufferSource();
-    source.buffer = stretchClip(ctx, clip, pace);
+    source.buffer = clip;
     const gain = ctx.createGain();
     gain.gain.value = VOICE_GAIN;
     source.connect(gain).connect(bus);
@@ -98,14 +86,9 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
       gain.disconnect();
     };
     const from = ctx.currentTime + delay;
-    source.start(from, at / pace);
-    const until = from + (clip.duration - at) / pace;
-    return { ctx, source, gain, clip, pace, at, from, until };
+    source.start(from);
+    return { ctx, source, gain, from, until: from + clip.duration };
   };
-
-  /** Seconds into the clip, by the context's clock. */
-  const placeOf = (line: Talking, time = line.ctx.currentTime) =>
-    line.at + Math.max(0, time - line.from) * line.pace;
 
   const cut = ({ ctx, source, gain }: Talking, fade = CUT_S) => {
     gain.gain.setTargetAtTime(0, ctx.currentTime, fade);
@@ -155,7 +138,7 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
           }
           // What is scheduled now is heard a little later (Bluetooth: a lot).
           const behind = line.ctx.outputLatency || 0;
-          return placeOf(line, line.ctx.currentTime - behind);
+          return Math.max(0, line.ctx.currentTime - behind - line.from);
         },
       };
     },
@@ -172,22 +155,6 @@ export function createSpeaker(engineNow: () => VoiceEngine | null): Speaker {
     },
 
     hush,
-
-    setPace(next) {
-      if (next === pace) return;
-      pace = next;
-      const engine = engineNow();
-      if (!talking || !engine || talking.ctx !== engine.ctx) return;
-      const { ctx, from, until, clip } = talking;
-      if (ctx.currentTime >= until) return;
-      const at = placeOf(talking);
-      cut(talking);
-      // The same line, carried on: whoever follows it never notices.
-      Object.assign(
-        talking,
-        start(engine, clip, Math.max(0, from - ctx.currentTime), at)
-      );
-    },
 
     isTalking() {
       // By the clock: after iOS takes the sound away, `onended` never comes.
@@ -220,11 +187,6 @@ export function speakLine(
 /** Gets these lines ready, so they start on time. */
 export function loadLines(id: SpeakerId, texts: readonly string[]): void {
   speaker?.load(id, texts);
-}
-
-/** How fast they talk, until it is set back to 1 (0.62.0). */
-export function paceVoice(pace: number): void {
-  speaker?.setPace(pace);
 }
 
 /** Their words left the screen: so does the voice. */

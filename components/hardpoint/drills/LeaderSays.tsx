@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
@@ -11,12 +12,32 @@ interface LeaderSaysProps {
   faction: FactionId;
   line: string;
   testId: string;
+  /** A tap ended it (0.64.0): all of it at once, and the voice stops. */
+  isCut?: boolean;
+  /** It is all said. */
+  onSaid?: () => void;
 }
 
 /** Your faction's leader, and one line of theirs, said beside them. */
-export default function LeaderSays({ faction, line, testId }: LeaderSaysProps) {
+export default function LeaderSays({
+  faction,
+  line,
+  testId,
+  isCut = false,
+  onSaid,
+}: LeaderSaysProps) {
   const leader = leaderOf(faction);
   const spoken = useSpokenLine(leader.id, line, { isOnce: true });
+  const { finish, isDone } = spoken;
+
+  useEffect(() => {
+    if (isCut) finish();
+  }, [finish, isCut]);
+
+  useEffect(() => {
+    if (isDone) onSaid?.();
+  }, [isDone, onSaid]);
+
   return (
     <div className="flex items-center gap-4 text-left">
       <span className="relative block h-28 w-[5.6rem] shrink-0 overflow-hidden rounded-[4px] md:h-40 md:w-32">

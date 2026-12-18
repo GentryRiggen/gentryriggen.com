@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { speechOf } from "@/lib/hardpoint/commander/chatter";
 import {
@@ -20,8 +20,8 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
-import SceneSpeed from "../cinema/SceneSpeed";
-import { sceneSpeed, useSceneSpeed } from "../cinema/speed";
+import BeatBar from "../cinema/BeatBar";
+import { useBeats } from "../cinema/useBeats";
 import { useTapGuard } from "../cinema/useTapGuard";
 import { dealFace, FACE_SOUND, rememberFace } from "../cinema/face/ways";
 import SpokenText from "./SpokenText";
@@ -43,6 +43,8 @@ interface CommanderDefeatProps {
   beaten?: number;
   /** An ordinary ranked win: straight on to the next fight (0.59.0). */
   nextFight?: NextFight | null;
+  /** The beats before it (the fall), for the bar (0.64.0). */
+  beatsBefore?: number;
 }
 
 /** What an ordinary ranked win did, and the way on from it. */
@@ -58,13 +60,17 @@ const BREAK_MS = 400;
 const TALK_MS = BREAK_MS + 350;
 /** The stamp lands this long after the last word. */
 const STAMP_MS = 300;
+/** How long a letter takes without a voice. */
+const MS_PER_CHAR = 34;
+/** Its beats (0.64.0): the face goes, the last words, the stamp. */
+export const DEFEAT_BEATS = 3;
 
 /**
  * Their Walker is down: their face, the size of the screen, goes one of many
  * ways (0.57.0, cinema/face) to defeated, the last words are said, then
- * their name and "defeated" land. Skip jumps to the end; a tap anywhere else
- * only plays it faster (0.62.0). The Warlord's is the biggest. On an iPad (0.22.3)
- * the whole scene grows.
+ * their name and "defeated" land. Three beats (0.64.0): a tap anywhere but
+ * on a button ends the one playing, Skip jumps to the stamp. The Warlord's
+ * is the biggest. On an iPad (0.22.3) the whole scene grows.
  */
 export default function CommanderDefeat({
   commander,
@@ -76,20 +82,34 @@ export default function CommanderDefeat({
   record = null,
   beaten = 0,
   nextFight = null,
+  beatsBefore = 0,
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
   const isReduced = usePrefersReducedMotion();
   // Kept from when it came up: the win counts while they are still talking.
   const [speech] = useState(() => speechOf(commander.id, beaten));
-  const [isTalking, setIsTalking] = useState(false);
-  const speed = useSceneSpeed();
+  const scene = useRef<HTMLDivElement>(null);
+  const beats = useBeats(
+    [
+      { id: "break", ms: TALK_MS },
+      { id: "words", about: speech.length * MS_PER_CHAR + STAMP_MS },
+      { id: "stamp" },
+    ],
+    { canSkip: true, root: scene }
+  );
+  const { done } = beats;
+  const isTalking = beats.has("words");
+  const isStamped = beats.has("stamp");
+  /** Cut short: the face is simply beaten, and the words all there. */
+  const isFilmCut = beats.isCut("break") || beats.isCut("words");
+  const isWordsCut = beats.isCut("words");
   const spoken = useSpokenLine(commander.id, speech, {
     isRunning: isTalking,
-    msPerChar: 34,
-    speed,
+    msPerChar: MS_PER_CHAR,
   });
-  const [isBroken, setIsBroken] = useState(false);
-  const [isStamped, setIsStamped] = useState(false);
+  const { finish } = spoken;
+  const [hasBroken, setHasBroken] = useState(false);
+  const isBroken = hasBroken || beats.isPast("break");
   const canTap = useTapGuard(isStamped);
   /** The buttons: there from the start, so nothing moves. */
   const hidden = `${isStamped ? "" : "opacity-0"} ${canTap ? "" : "pointer-events-none"}`;
@@ -99,37 +119,28 @@ export default function CommanderDefeat({
   useEffect(() => rememberFace("goodbye", way), [way]);
 
   useEffect(() => {
-    if (isBroken && !isReduced) playSound(FACE_SOUND[way]);
-  }, [isBroken, isReduced, way]);
+    // As it breaks; not when a tap cut the film (that only ever stops it).
+    if (isBroken && !isReduced && !isFilmCut) playSound(FACE_SOUND[way]);
+  }, [isBroken, isFilmCut, isReduced, way]);
 
   useEffect(() => {
-    const by = sceneSpeed();
-    const broken = window.setTimeout(() => setIsBroken(true), BREAK_MS / by);
-    const talking = window.setTimeout(() => setIsTalking(true), TALK_MS / by);
-    return () => {
-      window.clearTimeout(broken);
-      window.clearTimeout(talking);
-    };
+    const broken = window.setTimeout(() => setHasBroken(true), BREAK_MS);
+    return () => window.clearTimeout(broken);
   }, []);
 
   useEffect(() => {
-    if (!spoken.isDone || isStamped) return;
-    const timer = window.setTimeout(
-      () => setIsStamped(true),
-      STAMP_MS / sceneSpeed()
-    );
+    if (isWordsCut) finish();
+  }, [finish, isWordsCut]);
+
+  useEffect(() => {
+    if (!isTalking || !spoken.isDone) return;
+    const timer = window.setTimeout(() => done("words"), STAMP_MS);
     return () => window.clearTimeout(timer);
-  }, [spoken.isDone, isStamped]);
+  }, [done, isTalking, spoken.isDone]);
 
   useEffect(() => {
     if (isStamped) playSound("stamp");
   }, [isStamped]);
-
-  const handleSkip = () => {
-    spoken.finish();
-    setIsBroken(true);
-    setIsStamped(true);
-  };
 
   return (
     <div
@@ -138,6 +149,9 @@ export default function CommanderDefeat({
       aria-labelledby="hp-defeat-stamp"
       data-testid="hp-defeat"
       data-boss={isBoss}
+      data-beat-at={beats.id}
+      ref={scene}
+      onClick={beats.onClick}
       className={`fixed inset-0 z-50 flex touch-manipulation justify-center overflow-hidden bg-black ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
     >
       <FacePoster
@@ -145,18 +159,18 @@ export default function CommanderDefeat({
         expression={isFaceDown ? "defeated" : "angry"}
         motion={isFaceDown ? "" : "hp-shake"}
         film={
-          isReduced
+          isReduced || isFilmCut
             ? null
             : { way, from: "angry", to: "defeated", isOn: isBroken }
         }
       />
-      {!isStamped && <SceneSpeed />}
+      <BeatBar beats={beats.bar} before={beatsBefore} />
       {!isStamped && (
         <TopExit
           label="Skip"
           testId="hp-defeat-skip"
           isRight
-          onClick={handleSkip}
+          onClick={beats.skip}
         />
       )}
       <div className={POSTER_WORDS}>

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Expression } from "@/lib/hardpoint/commander/chatter";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import { faceArt } from "../../art/art";
-import { sceneSpeed } from "../speed";
 import { makeFace } from "./films";
 import type { FaceWay } from "./ways";
 
@@ -126,7 +125,7 @@ export default function FaceFilm({
             // A stall slows it, and never skips it. A frame's own time can be
             // a little before the moment that asked for it.
             const dt = last ? Math.max(0, now - last) / 1000 : 0;
-            t += Math.min(0.05, dt) * sceneSpeed();
+            t += Math.min(0.05, dt);
             last = now;
             try {
               film.draw(Math.min(t, film.end));

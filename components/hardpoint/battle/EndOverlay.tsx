@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type HitGroup,
   hitLine,
@@ -10,8 +10,8 @@ import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
-import SceneSpeed from "../cinema/SceneSpeed";
-import { tapForSpeed, useSceneSpeed } from "../cinema/speed";
+import BeatBar from "../cinema/BeatBar";
+import { useBeats } from "../cinema/useBeats";
 import { useTapGuard } from "../cinema/useTapGuard";
 import { dealFace, rememberFace } from "../cinema/face/ways";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
@@ -61,6 +61,8 @@ interface EndOverlayProps {
   onAgain?: () => void;
   /** "Again" (training) or "Rematch". */
   againLabel?: string;
+  /** The beats before it (the fall), for the bar (0.64.0). */
+  beatsBefore?: number;
 }
 
 interface WhatHitYouProps {
@@ -89,9 +91,15 @@ function WhatHitYou({ hits }: WhatHitYouProps) {
 /**
  * Defeat (or a victory with no one to show for it). A commander who beat
  * you fills the screen, grinning, with a parting shot (0.32.0): losing is a
- * scene too, and it makes you want the next one. While they talk, a tap
- * anywhere but on a button plays it faster (0.62.0).
+ * scene too, and it makes you want the next one. Their line is a beat
+ * (0.64.0): a tap anywhere but on a button ends it.
  */
+
+/** How long a letter of their line takes, for the bar. */
+const MS_PER_CHAR = 45;
+
+/** Its beats: their line, if they have one, then the result. */
+export const endBeats = (isGloating: boolean): number => (isGloating ? 2 : 1);
 export default function EndOverlay({
   winner,
   rounds,
@@ -110,6 +118,7 @@ export default function EndOverlay({
   onAgain,
   onRetryTurn,
   againLabel = "Again",
+  beatsBefore = 0,
 }: EndOverlayProps) {
   const isWin = winner === "player";
   const [isHitsOpen, setIsHitsOpen] = useState(isExplained);
@@ -126,10 +135,30 @@ export default function EndOverlay({
     if (way) rememberFace("gloat", way);
   }, [way]);
 
-  const speed = useSceneSpeed();
-  const spoken = useSpokenLine(speaker, gloat ?? "", { speed });
-  const isTalking = isGloating && !!gloat && !spoken.isDone;
+  const spoken = useSpokenLine(speaker, gloat ?? "");
+  const { finish } = spoken;
+  const isSaying = isGloating && !!gloat;
+  const scene = useRef<HTMLDivElement>(null);
+  const beats = useBeats(
+    isSaying
+      ? [
+          { id: "gloat", about: (gloat ?? "").length * MS_PER_CHAR },
+          { id: "end" },
+        ]
+      : [{ id: "end" }],
+    { root: scene }
+  );
+  const { done } = beats;
+  const isGloatCut = beats.isCut("gloat");
   const canTap = useTapGuard();
+
+  useEffect(() => {
+    if (spoken.isDone) done("gloat");
+  }, [done, spoken.isDone]);
+
+  useEffect(() => {
+    if (isGloatCut) finish();
+  }, [finish, isGloatCut]);
 
   return (
     <div
@@ -137,7 +166,9 @@ export default function EndOverlay({
       aria-modal="true"
       aria-labelledby="hp-end-title"
       data-testid="hp-end"
-      onClick={isTalking ? tapForSpeed : undefined}
+      data-beat-at={beats.id}
+      ref={scene}
+      onClick={beats.onClick}
       className={`fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
     >
       {!commander && picture}
@@ -146,14 +177,16 @@ export default function EndOverlay({
           who={commander.id}
           expression="gloat"
           film={
-            way && !isReduced
+            way && !isReduced && !isGloatCut
               ? { way, from: null, to: "gloat", isOn: true }
               : null
           }
         />
       )}
+      {(isSaying || beatsBefore > 0) && (
+        <BeatBar beats={beats.bar} before={beatsBefore} />
+      )}
       <TopExit label="Back" testId="hp-end-back" onClick={onDone} />
-      {isTalking && <SceneSpeed isCorner />}
       <div className={POSTER_WORDS}>
         {isGloating && gloat && (
           <div data-testid="hp-gloat" className="hp-rise">

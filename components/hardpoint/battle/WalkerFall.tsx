@@ -6,7 +6,8 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, stageArt } from "../art/art";
 import Picture from "../art/Picture";
 import { playSound } from "../audio/sound";
-import SceneSpeed from "../cinema/SceneSpeed";
+import BeatBar from "../cinema/BeatBar";
+import { useBeats } from "../cinema/useBeats";
 import TopExit from "../menu/TopExit";
 import EjectFall from "./EjectFall";
 import type { FallId } from "./falls";
@@ -24,22 +25,32 @@ interface WalkerFallProps {
   neon: string;
   /** Played out, skipped, or it couldn't be drawn. */
   onDone: () => void;
+  /** The beats of the scene after it, for the bar (0.64.0). */
+  beatsAfter?: number;
 }
 
 /** A device that can't get the 3D up in this long sees the ejection. */
 const PATIENCE_MS = 4500;
-/** A key pressed for the board doesn't skip it. */
-const TAP_GUARD_MS = 350;
+/** About how long a fall takes, for the bar. */
+export const FALL_ABOUT_MS = 5000;
 
 /**
  * How a Walker goes down (0.53.0): one of many short films in live 3D
  * (cinema/falls), on the Walker's own picture until it is ready. Without
- * WebGL, or on a device too slow for it, the pilot ejects, as before. Only
- * Skip (or Escape or Enter) ends it early (0.59.0); a tap anywhere else plays
- * it faster (0.62.0).
+ * WebGL, or on a device too slow for it, the pilot ejects, as before. It
+ * is one beat of the battle's ending (0.64.0): a tap anywhere, Skip or a
+ * key ends it.
  */
 export default function WalkerFall(props: WalkerFallProps) {
-  const { fall, who, stage, trophy = null, neon, onDone } = props;
+  const {
+    fall,
+    who,
+    stage,
+    trophy = null,
+    neon,
+    onDone,
+    beatsAfter = 0,
+  } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [isLive, setIsLive] = useState(false);
   // No WebGL, no waiting for it.
@@ -52,6 +63,11 @@ export default function WalkerFall(props: WalkerFallProps) {
   }, [onDone]);
 
   const isEject = fall === "eject" || isLost;
+  const beats = useBeats([{ id: "fall", about: FALL_ABOUT_MS }], {
+    isOn: !isEject,
+    onEnd: onDone,
+    canSkip: true,
+  });
 
   useEffect(() => {
     const target = canvas.current;
@@ -90,25 +106,23 @@ export default function WalkerFall(props: WalkerFallProps) {
     };
   }, [fall, isLost, who, stage, trophy]);
 
-  useEffect(() => {
-    if (isEject) return;
-    const mounted = performance.now();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" && event.key !== "Enter") return;
-      if (performance.now() - mounted > TAP_GUARD_MS) done.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isEject]);
-
   if (isEject)
-    return <EjectFall who={who} stage={stage} neon={neon} onDone={onDone} />;
+    return (
+      <EjectFall
+        who={who}
+        stage={stage}
+        neon={neon}
+        onDone={onDone}
+        beatsAfter={beatsAfter}
+      />
+    );
 
   return (
     <div
       data-testid="hp-fall"
       data-fall={fall}
       data-live={isLive}
+      onClick={beats.onClick}
       // safe-area-ok: a picture to the edges; Skip pads itself
       className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black ${neon}`}
     >
@@ -131,7 +145,7 @@ export default function WalkerFall(props: WalkerFallProps) {
         aria-hidden="true"
         className={`absolute inset-0 h-full w-full ${isLive ? "" : "opacity-0"}`}
       />
-      <SceneSpeed />
+      <BeatBar beats={beats.bar} after={beatsAfter} />
       <TopExit label="Skip" testId="hp-fall-skip" isRight onClick={onDone} />
     </div>
   );

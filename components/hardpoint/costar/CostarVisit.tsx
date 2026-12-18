@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Costar, CostarMood, Visit } from "@/lib/hardpoint/costar/costars";
 import { costarArt } from "../art/art";
 import Picture from "../art/Picture";
 import { playSound } from "../audio/sound";
+import BeatBar from "../cinema/BeatBar";
+import { useBeats } from "../cinema/useBeats";
+import { useTapGuard } from "../cinema/useTapGuard";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
+import { TYPE_MS } from "../commander/useTypewriter";
 import { POSTER_WORDS } from "../menu/FacePoster";
 import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
@@ -48,10 +52,24 @@ const TONE: Record<Costar["id"], string> = {
 interface LineProps {
   costar: Costar;
   text: string;
+  /** A tap ended it: all of it at once, and the voice stops. */
+  isCut: boolean;
+  /** It is all said. */
+  onSaid: () => void;
 }
 
-function Line({ costar, text }: LineProps) {
+function Line({ costar, text, isCut, onSaid }: LineProps) {
   const spoken = useSpokenLine(costar.id, text);
+  const { finish, isDone } = spoken;
+
+  useEffect(() => {
+    if (isCut) finish();
+  }, [finish, isCut]);
+
+  useEffect(() => {
+    if (isDone) onSaid();
+  }, [isDone, onSaid]);
+
   return (
     <p
       data-testid="hp-costar-line"
@@ -67,8 +85,10 @@ function Line({ costar, text }: LineProps) {
 /**
  * Juno or Cass turns up (0.63.0): their picture fills the screen, they say
  * something, you pick one of two things to say back, they answer, and a
- * button closes it. Close (the cross, Escape) skips it, also counted as
- * seen. Never in a battle, and nothing here changes one.
+ * button closes it. Its beats (0.64.0): a tap anywhere but on a button
+ * ends the line being said; the choice waits for you. Close (the cross,
+ * Escape) skips it, also counted as seen. Never in a battle, and nothing
+ * here changes one.
  */
 export default function CostarVisit({
   costar,
@@ -78,6 +98,28 @@ export default function CostarVisit({
   const [reply, setReply] = useState<0 | 1 | null>(null);
   const answer = reply === null ? null : visit.replies[reply];
   const mood: CostarMood = answer ? answer.mood : visit.mood;
+  const scene = useRef<HTMLDivElement>(null);
+  const beats = useBeats(
+    [
+      { id: "say", about: visit.say.length * TYPE_MS },
+      { id: "reply", isHeld: true },
+      {
+        id: "answer",
+        about: Math.max(...visit.replies.map((r) => r.say.length)) * TYPE_MS,
+      },
+      { id: "bye" },
+    ],
+    { root: scene }
+  );
+  const { done, go } = beats;
+  const lineBeat = reply === null ? "say" : "answer";
+  const onSaid = () => done(lineBeat);
+  const canBye = useTapGuard(answer !== null);
+
+  const handleReply = (i: 0 | 1) => {
+    setReply(i);
+    go("answer");
+  };
 
   useEffect(() => {
     playSound("sting");
@@ -99,6 +141,9 @@ export default function CostarVisit({
       data-testid="hp-costar"
       data-costar={costar.id}
       data-mood={mood}
+      data-beat-at={beats.id}
+      ref={scene}
+      onClick={beats.onClick}
       className={`fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div
@@ -115,6 +160,7 @@ export default function CostarVisit({
         />
         <span className="pointer-events-none absolute inset-x-0 top-0 -bottom-px bg-[linear-gradient(to_top,#000_3%,rgba(0,0,0,.35)_32%,transparent_52%)] landscape:bg-[linear-gradient(to_right,#000,transparent_45%)]" />
       </div>
+      <BeatBar beats={beats.bar} />
       <TopExit label="Close" testId="hp-costar-close" onClick={onDone} />
       <div className={POSTER_WORDS}>
         <div className="hp-land flex flex-col gap-1.5 [animation-delay:150ms]">
@@ -122,6 +168,8 @@ export default function CostarVisit({
             key={reply ?? "visit"}
             costar={costar}
             text={answer?.say ?? visit.say}
+            isCut={beats.isCut(lineBeat)}
+            onSaid={onSaid}
           />
           <p className={`text-sm md:text-base ${MUTED}`}>
             <span
@@ -142,7 +190,7 @@ export default function CostarVisit({
               type="button"
               data-testid="hp-costar-done"
               onClick={onDone}
-              className={`${AMBER_BUTTON} ${DISPLAY} hp-land min-h-14 w-full shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl`}
+              className={`${AMBER_BUTTON} ${DISPLAY} hp-land min-h-14 w-full shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${canBye ? "" : "pointer-events-none"}`}
             >
               {goodbyeOf(visit.say)}
             </button>
@@ -154,7 +202,7 @@ export default function CostarVisit({
                 key={r.you}
                 type="button"
                 data-testid={`hp-costar-reply-${i}`}
-                onClick={() => setReply(i === 0 ? 0 : 1)}
+                onClick={() => handleReply(i === 0 ? 0 : 1)}
                 className={`${GHOST_BUTTON} min-h-12 w-full shrink-0 px-4 text-left text-lg hp-big:max-w-md hp-big:text-xl`}
               >
                 {r.you}

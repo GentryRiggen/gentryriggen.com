@@ -74,7 +74,10 @@ import { type PaintId, stageArt } from "../art/art";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import { type BattleSound, playSound } from "../audio/sound";
 import CommanderChip from "../commander/CommanderChip";
-import CommanderDefeat, { type NextFight } from "../commander/CommanderDefeat";
+import CommanderDefeat, {
+  DEFEAT_BEATS,
+  type NextFight,
+} from "../commander/CommanderDefeat";
 import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
 import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
@@ -98,7 +101,7 @@ import {
 } from "../styles";
 import ChainBurst, { linkColor } from "./ChainBurst";
 import DragGhost, { type DragGhostHandle } from "./DragGhost";
-import EndOverlay from "./EndOverlay";
+import EndOverlay, { endBeats } from "./EndOverlay";
 import { fallPictures } from "./EjectFall";
 import { type FallId, loadSeen, nextSeen, pickFall, saveSeen } from "./falls";
 import WalkerFall from "./WalkerFall";
@@ -2570,6 +2573,11 @@ export default function Battle({
           trophy={battle.winner === "enemy" ? ownTrophy : pilot?.trophy}
           neon={neonOf(battle.winner === "player" ? "enemy" : "player")}
           onDone={handleFallDone}
+          beatsAfter={
+            isBlast && commander
+              ? DEFEAT_BEATS
+              : endBeats(battle.winner === "enemy" && commander !== null)
+          }
         />
       )}
       {battle.winner === "player" && showEnd && colours?.banner && (
@@ -2594,6 +2602,7 @@ export default function Battle({
           beaten={beaten}
           nextFight={nextFight}
           onAgain={isRematch ? onAgain : undefined}
+          beatsBefore={hasFall ? 1 : 0}
         />
       )}
       {battle.winner && showEnd && !(isBlast && commander) && (
@@ -2619,6 +2628,7 @@ export default function Battle({
           record={chainRecord}
           onAgain={onAgain}
           againLabel={isRematch ? "Rematch" : "Again"}
+          beatsBefore={hasFall ? 1 : 0}
         />
       )}
     </div>

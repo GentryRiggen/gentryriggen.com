@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { setSpeaker, type Spoken } from "../audio/commanderVoice";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
@@ -8,12 +8,13 @@ const LINE = "Nice Walker. Six bucks.";
 interface SaysProps {
   line?: string;
   isOnce?: boolean;
+  isRunning?: boolean;
 }
 
-function Says({ line = LINE, isOnce = false }: SaysProps) {
-  const spoken = useSpokenLine("brix", line, { isOnce });
+function Says({ line = LINE, isOnce = false, isRunning = true }: SaysProps) {
+  const spoken = useSpokenLine("brix", line, { isOnce, isRunning });
   return (
-    <p data-testid="line" data-done={spoken.isDone}>
+    <p data-testid="line" data-done={spoken.isDone} onClick={spoken.finish}>
       <SpokenText text={line} shown={spoken.shown} />
     </p>
   );
@@ -24,6 +25,7 @@ const out = () => screen.getByTestId("line").firstChild?.textContent;
 
 describe("a line and its voice", () => {
   let at: number | null = null;
+  const hush = jest.fn();
   const speak = jest.fn((): Spoken => ({
     file: "/brix.mp3",
     seconds: 2,
@@ -33,12 +35,12 @@ describe("a line and its voice", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     speak.mockClear();
+    hush.mockClear();
     at = null;
     setSpeaker({
       speak,
       load() {},
-      hush() {},
-      setPace() {},
+      hush,
       isTalking: () => false,
     });
   });
@@ -83,5 +85,33 @@ describe("a line and its voice", () => {
     wait(2000);
     expect(speak).toHaveBeenCalledTimes(1);
     expect(out()).toBe(line);
+  });
+
+  it("a tap (finish) shows it whole and cuts the voice there (0.64.0)", () => {
+    render(<Says />);
+    at = 0.5;
+    wait(40);
+    expect(out()).not.toBe(LINE);
+    fireEvent.click(screen.getByTestId("line"));
+    expect(hush).toHaveBeenCalledTimes(1);
+    expect(out()).toBe(LINE);
+    expect(screen.getByTestId("line")).toHaveAttribute("data-done", "true");
+  });
+
+  it("finishing a line already said leaves whoever talks next alone", () => {
+    render(<Says />);
+    at = 2.1;
+    wait(40);
+    fireEvent.click(screen.getByTestId("line"));
+    expect(hush).not.toHaveBeenCalled();
+  });
+
+  it("a line finished before it began is never said", () => {
+    const { rerender } = render(<Says isRunning={false} />);
+    fireEvent.click(screen.getByTestId("line"));
+    rerender(<Says isRunning />);
+    wait(2000);
+    expect(speak).not.toHaveBeenCalled();
+    expect(out()).toBe(LINE);
   });
 });

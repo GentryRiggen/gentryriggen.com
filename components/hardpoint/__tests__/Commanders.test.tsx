@@ -208,19 +208,61 @@ describe("commanders in battle", () => {
       COMMANDER_VOICES.brix.defeat.join("\n")
     );
     expect(screen.queryByTestId("hp-defeat-stamp")).toBeNull();
-    // Only Skip ends it early (0.59.0); a tap on the picture does nothing.
+    // Beats, like a story (0.64.0): the fall was the first of four.
+    const bar = () => screen.getByTestId("hp-beat-bar");
+    expect(bar()).toHaveAttribute("data-beat-count", "4");
+    expect(bar()).toHaveAttribute("data-beat-index", "1");
+    expect(scene).toHaveAttribute("data-beat-at", "break");
+    // A tap the moment it comes up was meant for the fall.
     fireEvent.click(scene);
-    expect(screen.queryByTestId("hp-defeat-stamp")).toBeNull();
-    fireEvent.click(screen.getByTestId("hp-defeat-skip"));
+    expect(scene).toHaveAttribute("data-beat-at", "break");
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+    // Each tap ends the beat playing: the face, then the last words.
+    fireEvent.click(scene);
+    expect(scene).toHaveAttribute("data-beat-at", "words");
+    expect(bar()).toHaveAttribute("data-beat-index", "2");
+    expect(screen.queryByTestId("hp-face-film")).toBeNull();
+    fireEvent.click(scene);
+    expect(scene).toHaveAttribute("data-beat-at", "stamp");
+    expect(screen.getByTestId("hp-defeat-speech").textContent).toContain(
+      COMMANDER_VOICES.brix.defeat[0]
+    );
     expect(screen.getByTestId("hp-defeat-stamp")).toHaveTextContent(
       /Brix\s*defeated/i
     );
     expect(screen.queryByTestId("hp-defeat-skip")).toBeNull();
+    // The last beat waits for its buttons.
     fireEvent.click(scene);
     expect(screen.queryByTestId("hp-setup")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-end-done"));
     expect(screen.getByTestId("hp-setup")).toBeInTheDocument();
     expect(stored().vs.brix).toEqual({ won: 1, lost: 0 });
+  });
+
+  it("Skip jumps to the stamp, with their last words all there", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => {
+      hooks().startBattle(3);
+    });
+    act(() => hooks().defeatScene());
+    act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+    act(() => {
+      jest.advanceTimersByTime(10);
+    });
+    fireEvent.click(screen.getByTestId("hp-defeat-skip"));
+    expect(screen.getByTestId("hp-defeat")).toHaveAttribute(
+      "data-beat-at",
+      "stamp"
+    );
+    expect(screen.getByTestId("hp-defeat-speech").textContent).toContain(
+      COMMANDER_VOICES.brix.defeat[0]
+    );
+    expect(screen.getByTestId("hp-defeat-stamp")).toBeInTheDocument();
   });
 
   it("when you lose, they gloat", () => {
