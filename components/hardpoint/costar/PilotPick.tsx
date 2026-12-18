@@ -38,7 +38,7 @@ export default function PilotPick({ onPick, onBack }: PilotPickProps) {
       aria-modal="true"
       aria-labelledby="hp-pilot-title"
       data-testid="hp-pilot-pick"
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 overflow-y-auto bg-black px-4 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 overflow-y-auto bg-[#070b11]/70 backdrop-blur-md px-4 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit label="Back" testId="hp-pilot-back" onClick={onBack} />
       <div className="hp-land flex flex-col items-center gap-1 text-center">
@@ -59,7 +59,7 @@ export default function PilotPick({ onPick, onBack }: PilotPickProps) {
             type="button"
             data-testid={`hp-pilot-pick-${id}`}
             onClick={() => onPick(id)}
-            className={`hp-land ${delay} group relative aspect-[2/3] w-full touch-manipulation overflow-hidden rounded-[4px] border border-[#262b33] bg-[#08090c] active:border-white ${FOCUS}`}
+            className={`hp-land ${delay} group relative aspect-[2/3] w-full touch-manipulation overflow-hidden rounded-[6px] border border-white/15 bg-[#0a1017]/75 active:border-white ${FOCUS}`}
           >
             <Picture
               src={pickArt(id)}

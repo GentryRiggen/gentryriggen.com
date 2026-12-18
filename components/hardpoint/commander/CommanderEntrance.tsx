@@ -91,13 +91,13 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
         className={`${DISPLAY} text-2xl leading-none font-bold hp-big:text-4xl`}
       >
         {hull}
-        <span className="text-base font-semibold text-[#98a2b0] hp-big:text-xl">
+        <span className="text-base font-semibold text-[#a9b4c2] hp-big:text-xl">
           {" "}
           hull
         </span>
       </span>
       <span
-        className={`flex h-[3px] w-24 bg-[#262b33] hp-big:w-44 ${isRight ? "flex-row-reverse" : ""}`}
+        className={`flex h-[3px] w-24 bg-white/15 hp-big:w-44 ${isRight ? "flex-row-reverse" : ""}`}
       >
         {Array.from({ length: RULES.walkerHull }, (_, i) => (
           <span
@@ -193,7 +193,7 @@ export default function CommanderEntrance({
   }, [isArriveCut, rush]);
 
   const theirs = isBoss
-    ? { text: "text-[#ff3b1f]", bar: "bg-[#ff3b1f]" }
+    ? { text: "text-[#ff5a4e]", bar: "bg-[#ff5a4e]" }
     : {
         text: factionStyle(theirFaction).text,
         bar: factionStyle(theirFaction).stripe,
@@ -213,7 +213,7 @@ export default function CommanderEntrance({
       data-beat-at={beats.id}
       ref={scene}
       onClick={beats.onClick}
-      className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black text-[#eef2f7] ${SAFE_INSETS} ${
+      className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-[#0b1118] text-[#eef2f7] ${SAFE_INSETS} ${
         isReady ? "hp-boarding" : "hp-board-wait"
       }`}
     >
@@ -296,7 +296,7 @@ export default function CommanderEntrance({
           {drillTitle ? (
             <p
               data-testid="hp-drill-title"
-              className="text-sm leading-snug font-medium text-[#98a2b0] hp-big:text-lg"
+              className="text-sm leading-snug font-medium text-[#a9b4c2] hp-big:text-lg"
             >
               <span className="block text-white">Training</span>
               {drillTitle}
@@ -307,7 +307,7 @@ export default function CommanderEntrance({
               className={`text-sm font-medium hp-big:text-lg ${theirs.text}`}
             >
               {FACTIONS[theirFaction].name}
-              <span className="text-[#98a2b0]">
+              <span className="text-[#a9b4c2]">
                 {" "}
                 · {FACTIONS[theirFaction].traitName}
               </span>
@@ -317,7 +317,7 @@ export default function CommanderEntrance({
             {isBoss && (
               <p
                 data-testid="hp-entrance-warlord"
-                className={`${DISPLAY} text-2xl leading-none font-bold text-[#ff3b1f] hp-big:text-4xl`}
+                className={`${DISPLAY} text-2xl leading-none font-bold text-[#ff5a4e] hp-big:text-4xl`}
               >
                 Warlord
               </p>
@@ -327,14 +327,14 @@ export default function CommanderEntrance({
               className={`${DISPLAY} text-[2.75rem] leading-[0.88] font-bold hp-big:text-7xl`}
             >
               {!isBoss && (
-                <span className="block text-2xl leading-none font-semibold text-[#dfe6f2] hp-big:text-4xl">
+                <span className="block text-2xl leading-none font-semibold text-[#e8eef6] hp-big:text-4xl">
                   {pilot ? rankName(pilot.rank) : rankOf(commander)}
                 </span>
               )}
               {pilot?.name ?? surnameOf(commander)}
             </h2>
             {(!pilot || pilot.wears) && (
-              <p className="mt-1 text-sm text-[#98a2b0] hp-big:text-lg">
+              <p className="mt-1 text-sm text-[#a9b4c2] hp-big:text-lg">
                 {pilot ? pilot.wears : WALKER_NAMES[commander.id]}
               </p>
             )}

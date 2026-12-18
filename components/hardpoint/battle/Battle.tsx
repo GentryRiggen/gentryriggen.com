@@ -100,7 +100,6 @@ import {
 import ChainBurst, { linkColor } from "./ChainBurst";
 import DragGhost, { type DragGhostHandle } from "./DragGhost";
 import EndOverlay from "./EndOverlay";
-import { fallPictures } from "./EjectFall";
 import { type FallId, loadSeen, nextSeen, pickFall, saveSeen } from "./falls";
 import WalkerFall from "./WalkerFall";
 import { biggestHits, hitsTaken } from "@/lib/hardpoint/battle/hitLog";
@@ -355,7 +354,7 @@ function slideFrom(a: Point | null, b: Point | null): SlideFrom | null {
  * line's group).
  */
 const LINE_TONE = {
-  glow: "stroke-[var(--hp-neon,#e4ff1a)]",
+  glow: "stroke-[var(--hp-neon,#f2c14e)]",
   core: "stroke-white",
   end: "fill-white",
 } as const;
@@ -558,7 +557,7 @@ export default function Battle({
   const [fastRound, setFastRound] = useState<number | null>(null);
   const [isFallDue, setIsFallDue] = useState(false);
   /** Which way the loser goes down (0.53.0), and what did it. */
-  const [fall, setFall] = useState<FallId>("eject");
+  const [fall, setFall] = useState<FallId>("stagger-flash");
   const lastBlow = useRef<Blow | null>(null);
   /** What the board still shows as it was, while beats play (0.26.0). */
   const [holds, setHolds] = useState<Holds>(NO_HOLDS);
@@ -1738,13 +1737,8 @@ export default function Battle({
     );
   useEffect(() => {
     if (!isClosing || !foeId) return;
-    for (const src of [
-      ...fallPictures(foeId, foeStage),
-      ...fallPictures(yours, ownStage),
-    ])
-      new window.Image().src = src;
-    import("../cinema/falls/openFall").catch(() => undefined);
-  }, [isClosing, foeId, foeStage, yours, ownStage]);
+    import("../cinema/doom/openDoom").catch(() => undefined);
+  }, [isClosing, foeId]);
 
   /** Sets a side's neon for everything inside (yours is also the page's). */
   const neonOf = (side: Side): string => {
@@ -1980,7 +1974,7 @@ export default function Battle({
                     data-testid={
                       isOn ? `hp-lane-target-${side}-${lane}` : undefined
                     }
-                    className={`min-w-0 flex-1 rounded-[4px] ${isOn ? "hp-target" : ""}`}
+                    className={`min-w-0 flex-1 rounded-[6px] ${isOn ? "hp-target" : ""}`}
                   />
                 ))}
               </div>
@@ -2036,7 +2030,7 @@ export default function Battle({
   const enemyCounts = puzzle ? (
     <span
       data-testid="hp-puzzle-name"
-      className={`${DISPLAY} truncate leading-tight font-semibold text-[#98a2b0] ${
+      className={`${DISPLAY} truncate leading-tight font-semibold text-[#a9b4c2] ${
         isRoomy ? "text-lg" : "text-[15px]"
       }`}
     >
@@ -2044,7 +2038,7 @@ export default function Battle({
     </span>
   ) : (
     <span
-      className={`${DISPLAY} truncate leading-tight font-semibold text-[#98a2b0] ${
+      className={`${DISPLAY} truncate leading-tight font-semibold text-[#a9b4c2] ${
         isRoomy ? "text-lg" : "text-[15px]"
       }`}
     >
@@ -2122,7 +2116,7 @@ export default function Battle({
       {pilot && (
         <span
           data-testid="hp-pilot-chip"
-          className={`flex shrink-0 items-center justify-center rounded-[4px] border border-[#262b33] bg-black/70 ${neonOf("enemy")} ${
+          className={`flex shrink-0 items-center justify-center rounded-[6px] border border-white/15 bg-[#0a1017]/70 backdrop-blur-sm ${neonOf("enemy")} ${
             isRoomy ? "h-[5.5rem] w-[4.5rem]" : "h-[4.25rem] w-[3.25rem]"
           }`}
         >
@@ -2246,7 +2240,7 @@ export default function Battle({
             aria-hidden="true"
             data-testid="hp-own-leader"
             data-leader={ownLeader.id}
-            className={`relative shrink-0 overflow-hidden rounded-[4px] ${
+            className={`relative shrink-0 overflow-hidden rounded-[6px] ${
               isRoomy ? "h-14 w-11" : "h-11 w-[34px]"
             } ${PORTRAIT_TILE[ownLeader.id]}`}
           >
@@ -2278,7 +2272,7 @@ export default function Battle({
         event.stopPropagation();
         handleCancel();
       }}
-      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-black/60 leading-none ${
+      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-[#0a1017]/60 backdrop-blur-sm leading-none ${
         isRoomy
           ? "h-[5.5rem] w-44 text-[30px]"
           : `h-14 w-[6.5rem] text-[22px] ${shortEnd}`
@@ -2296,7 +2290,7 @@ export default function Battle({
         event.stopPropagation();
         puzzle.onReset();
       }}
-      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-black/60 leading-none disabled:border-[#262b33] disabled:text-[#98a2b0] ${
+      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-[#0a1017]/60 backdrop-blur-sm leading-none disabled:border-white/15 disabled:text-[#a9b4c2] ${
         isRoomy
           ? "h-[5.5rem] w-44 text-[30px]"
           : `h-14 w-[6.5rem] text-[22px] ${shortEnd}`
@@ -2313,7 +2307,7 @@ export default function Battle({
         event.stopPropagation();
         handleSpeedUp();
       }}
-      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-black/60 leading-none disabled:border-[#262b33] disabled:text-[#98a2b0] ${
+      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-[#0a1017]/60 backdrop-blur-sm leading-none disabled:border-white/15 disabled:text-[#a9b4c2] ${
         isRoomy
           ? "h-[5.5rem] w-44 text-[30px]"
           : `h-14 w-[6.5rem] text-[22px] ${shortEnd}`
@@ -2330,7 +2324,7 @@ export default function Battle({
         event.stopPropagation();
         handleEndTurn();
       }}
-      className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-none font-semibold disabled:bg-[#12151b] disabled:text-[#98a2b0] ${
+      className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-none font-semibold disabled:bg-white/10 disabled:text-[#a9b4c2] ${
         isRoomy
           ? "h-[5.5rem] w-44 text-[34px]"
           : `h-14 w-[6.5rem] text-[25px] ${shortEnd}`
@@ -2440,7 +2434,7 @@ export default function Battle({
       }`}
     >
       <span
-        className={`hp-banner ${banner.sub ? "hp-banner-long" : ""} ${DISPLAY} block bg-black/85 px-4 py-3 text-center leading-none font-bold ${
+        className={`hp-banner ${banner.sub ? "hp-banner-long" : ""} ${DISPLAY} block bg-[#0a1017]/85 backdrop-blur-sm px-4 py-3 text-center leading-none font-bold ${
           banner.tone === "warn"
             ? `text-white ${isRoomy ? "text-4xl" : "text-[26px]"}`
             : `${NEON_TEXT} ${
@@ -2477,6 +2471,7 @@ export default function Battle({
       data-layout={layout}
     >
       <Arena
+        ground={lookOf("enemy") ?? "farm"}
         foe={commander?.id ?? null}
         foeNeon={neonOf("enemy")}
         faction={lookOf("player") ?? "brass"}
@@ -2659,6 +2654,7 @@ export default function Battle({
         <WalkerFall
           fall={fall}
           who={fallen}
+          ground={lookOf("enemy") ?? "farm"}
           stage={battle.winner === "enemy" ? ownStage : foeStage}
           trophy={battle.winner === "enemy" ? ownTrophy : pilot?.trophy}
           neon={neonOf(battle.winner === "player" ? "enemy" : "player")}
@@ -2692,6 +2688,7 @@ export default function Battle({
       {battle.winner && showEnd && !(isBlast && commander) && (
         <EndOverlay
           winner={battle.winner}
+          ground={lookOf("enemy") ?? "farm"}
           rounds={battle.round}
           enemyName={enemyName}
           ownName={ownName}

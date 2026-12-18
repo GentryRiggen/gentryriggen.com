@@ -1,5 +1,7 @@
 # Hardpoint: Blacklight (the new look)
 
+> **Status: superseded** (2026-12-18) by the Reset, `2026-12-18-hardpoint-reset-look-design.md` (0.66.0): landscapes, smoked glass and faction colour as light. The paint and art sections below still describe the Walker and card art until the sleek Walkers replace it.
+
 Approved by Gentry on 2026-12-14 from renders ("Yep blacklight. Make it happen").
 Renders: `~/dev/code/personal/hardpoint-shots/look/` (01 directions, 02 boarding
 video, 03 cast, 04 title, battle and cards). Match them.

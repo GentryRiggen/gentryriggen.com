@@ -41,7 +41,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-[4px] border border-white bg-white/15"
+              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-[6px] border border-white bg-white/15"
             />
           );
         }
@@ -61,7 +61,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className="hp-emp pointer-events-none absolute inset-0 z-10 rounded-[4px] border border-white bg-white/15 shadow-[0_0_18px_rgba(255,255,255,.5)]"
+              className="hp-emp pointer-events-none absolute inset-0 z-10 rounded-[6px] border border-white bg-white/15 shadow-[0_0_18px_rgba(255,255,255,.5)]"
             />
           );
         }
@@ -69,13 +69,13 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-[4px] shadow-[inset_0_0_22px_var(--hp-neon,#e4ff1a),0_0_0_1px_var(--hp-neon,#e4ff1a)]"
+              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-[6px] shadow-[inset_0_0_22px_var(--hp-neon,#f2c14e),0_0_0_1px_var(--hp-neon,#f2c14e)]"
             />
           );
         }
         if (f.kind === "heal") {
           return (
-            <span key={f.id} className={`${NUMBER} text-[#9b5cff]`}>
+            <span key={f.id} className={`${NUMBER} text-[#9b7bff]`}>
               +{f.amount}
             </span>
           );
@@ -87,10 +87,10 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
               className="pointer-events-none absolute inset-0 z-20 grid place-items-center"
             >
               {f.amount > 0 && (
-                <span className="hp-hitflash absolute inset-0 rounded-[4px] bg-white" />
+                <span className="hp-hitflash absolute inset-0 rounded-[6px] bg-white" />
               )}
               <span
-                className={`${DISPLAY} hp-number relative leading-none font-bold text-[#ff3b1f] [text-shadow:0_0_14px_#000,0_0_4px_#000] ${NUMBER_SIZE[f.weight]}`}
+                className={`${DISPLAY} hp-number relative leading-none font-bold text-[#ff5a4e] [text-shadow:0_0_14px_#000,0_0_4px_#000] ${NUMBER_SIZE[f.weight]}`}
               >
                 -{f.amount}
               </span>

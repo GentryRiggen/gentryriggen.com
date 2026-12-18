@@ -36,7 +36,7 @@ export default function LeaderSays({
 
   return (
     <div className="flex items-center gap-4 text-left">
-      <span className="relative block h-28 w-[5.6rem] shrink-0 overflow-hidden rounded-[4px] md:h-40 md:w-32">
+      <span className="relative block h-28 w-[5.6rem] shrink-0 overflow-hidden rounded-[6px] md:h-40 md:w-32">
         <Portrait id={leader.id} className={PORTRAIT_FILL} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

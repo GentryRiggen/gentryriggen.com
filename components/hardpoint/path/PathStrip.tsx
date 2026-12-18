@@ -106,8 +106,8 @@ function isSameAnchors(
 
 /** The road you have walked: one thin light. The rest is a dark wire. */
 const SEGMENT_LIT =
-  "bg-[var(--hp-neon,#e4ff1a)] shadow-[0_0_8px_var(--hp-neon,#e4ff1a)]";
-const SEGMENT_DIM = "bg-[#3a414c]";
+  "bg-[var(--hp-neon,#f2c14e)] shadow-[0_0_8px_var(--hp-neon,#f2c14e)]";
+const SEGMENT_DIM = "bg-white/25";
 /** Narrow columns for star slots (they have no name under them). */
 const COLUMN: Record<PathNode["kind"], string> = {
   star: "w-14 hp-big:w-20",
@@ -120,7 +120,7 @@ const COLUMN: Record<PathNode["kind"], string> = {
 const LABEL: Record<PathNodeState, string> = {
   done: "text-[#c3cad4]",
   current: "text-white",
-  ahead: "text-[#98a2b0]/70",
+  ahead: "text-[#a9b4c2]/70",
 };
 
 /** What a node is called to a screen reader. */
@@ -146,13 +146,13 @@ function NodeLabel({
       <span className="flex flex-col">
         <span
           aria-hidden="true"
-          className={`h-2 w-px ${POST[anchor]} ${state === "done" ? "bg-white/70" : "bg-[#3a414c]"}`}
+          className={`h-2 w-px ${POST[anchor]} ${state === "done" ? "bg-white/70" : "bg-white/25"}`}
         />
         <span
           data-testid={`hp-path-landmark-${node.unlock}`}
           data-state={state}
           className={`max-w-[5.5rem] text-center text-xs leading-tight transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:text-sm ${
-            state === "done" ? "text-white" : "text-[#98a2b0]/80"
+            state === "done" ? "text-white" : "text-[#a9b4c2]/80"
           }`}
         >
           {node.label}
@@ -346,13 +346,13 @@ export default function PathStrip({
                         isShaking ? "hp-shake [animation-delay:450ms]" : ""
                       }`}
                     >
-                      <span className="flex size-10 items-center justify-center rounded-[2px] border border-[var(--hp-neon,#e4ff1a)] bg-black hp-big:size-12">
+                      <span className="flex size-10 items-center justify-center rounded-[4px] border border-[var(--hp-neon,#f2c14e)] bg-[#0b1118] hp-big:size-12">
                         <FactionEmblem
                           faction={after.faction}
                           className="size-6 hp-big:size-7"
                         />
                       </span>
-                      <span className="h-2 w-px bg-[var(--hp-neon,#e4ff1a)]" />
+                      <span className="h-2 w-px bg-[var(--hp-neon,#f2c14e)]" />
                     </span>
                     {foe && (
                       <span
@@ -365,7 +365,7 @@ export default function PathStrip({
                         <span className="flex flex-col items-center leading-none">
                           <span
                             className={
-                              "text-[11px] text-[#98a2b0] hp-big:text-xs"
+                              "text-[11px] text-[#a9b4c2] hp-big:text-xs"
                             }
                           >
                             Next
@@ -377,7 +377,7 @@ export default function PathStrip({
                           </span>
                         </span>
                         <span
-                          className={`relative h-14 w-11 overflow-hidden rounded-[2px] border bg-black hp-big:h-20 hp-big:w-16 ${factionStyle(foe.faction).border}`}
+                          className={`relative h-14 w-11 overflow-hidden rounded-[4px] border bg-[#0b1118] hp-big:h-20 hp-big:w-16 ${factionStyle(foe.faction).border}`}
                         >
                           <Portrait id={foe.id} className={PORTRAIT_FILL} />
                         </span>

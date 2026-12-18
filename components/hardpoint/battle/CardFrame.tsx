@@ -64,7 +64,7 @@ export default function CardFrame({
       data-card-faction={faction}
       data-owner={owner ?? "none"}
       data-arsenal={isArsenal || undefined}
-      className={`relative h-full w-full overflow-hidden rounded-[4px] border bg-black text-left ${factionCard(faction).frame} ${className}`}
+      className={`relative h-full w-full overflow-hidden rounded-[6px] border bg-[#0b1118] text-left ${factionCard(faction).frame} ${className}`}
     >
       {art}
       <span
@@ -123,7 +123,7 @@ export default function CardFrame({
       </div>
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-[2px] rounded-[2px] border ${
+        className={`pointer-events-none absolute inset-[2px] rounded-[4px] border ${
           isArsenal
             ? `opacity-70 ${ARSENAL_LINE[faction]}`
             : "border-[var(--hp-trim-line,transparent)]"
@@ -135,9 +135,9 @@ export default function CardFrame({
 
 /** The Arsenal's second line, inside the frame. */
 const ARSENAL_LINE: Record<CardFaction, string> = {
-  brass: "border-[var(--hp-trim-line,#e4ff1a)]",
-  rattlers: "border-[var(--hp-trim-line,#ff2e9f)]",
-  quiet: "border-[var(--hp-trim-line,#9b5cff)]",
-  overwatch: "border-[var(--hp-trim-line,#12e2ff)]",
-  neutral: "border-[var(--hp-trim-line,#dfe6f2)]",
+  brass: "border-[var(--hp-trim-line,#f2c14e)]",
+  rattlers: "border-[var(--hp-trim-line,#ff4d3d)]",
+  quiet: "border-[var(--hp-trim-line,#9b7bff)]",
+  overwatch: "border-[var(--hp-trim-line,#3fd8ff)]",
+  neutral: "border-[var(--hp-trim-line,#e8eef6)]",
 };

@@ -202,7 +202,6 @@ import DrillHeadline from "./path/DrillHeadline";
 import PathScreen from "./path/PathScreen";
 import PuzzleMap from "./puzzles/PuzzleMap";
 import PuzzleScreen from "./puzzles/PuzzleScreen";
-import { type FaceWay, forceFace } from "./cinema/face/ways";
 import RankHeadline from "./ranked/RankHeadline";
 import RankedWin from "./ranked/RankedWin";
 import RankScreen from "./ranked/RankScreen";
@@ -216,6 +215,7 @@ import Hangar from "./hangar/Hangar";
 import { cleanWalkerName, walkerNameOf } from "@/lib/hardpoint/walker/names";
 import PauseMenu from "./menu/PauseMenu";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
+import Ground from "./ground/Ground";
 import FactionPick from "./faction/FactionPick";
 import FieldStory from "./walker/FieldStory";
 import CostarVisit from "./costar/CostarVisit";
@@ -1757,8 +1757,6 @@ export default function Hardpoint() {
         },
         /** The next Walker to fall goes down this way (0.53.0). */
         setFall: (id: FallId | null) => forceFall(id),
-        /** How the next commander's picture goes, beaten or gloating. */
-        setGoodbye: (id: FaceWay | null) => forceFace(id),
         setWreck: (id: WreckId | null) => forceWreck(id),
         setEntries: (next: Entries | null) => forceEntries(next),
         /** Your Walker at 0: they gloat. */
@@ -2299,9 +2297,16 @@ export default function Hardpoint() {
 
   return (
     <GameShell
-      className={`${hpDisplay.variable} ${hpBody.variable} ${NEON_VAR[activeFaction(save)]} ${HANGAR_BG}`}
+      className={`isolate ${hpDisplay.variable} ${hpBody.variable} ${NEON_VAR[activeFaction(save)]} ${HANGAR_BG}`}
       testId="hardpoint-root"
     >
+      {/* The landscape under every screen but a battle, which has its own. */}
+      {screen !== "battle" && (
+        <Ground
+          ground={screen === "title" ? "farm" : activeFaction(save)}
+          veil={screen === "title" ? "clear" : "menu"}
+        />
+      )}
       {/* Neutral cards wear your colour in the menus too (0.31.0). */}
       <SideFactionProvider value={activeFaction(save)}>
         {isLocked ? (

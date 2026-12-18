@@ -122,7 +122,7 @@ export default function Upgrades({
             <span
               data-testid="hp-tree-scrap"
               data-scrap={scrap}
-              className={`${HEADING} flex min-h-11 shrink-0 items-center gap-2 text-4xl text-[var(--hp-neon,#e4ff1a)] tabular-nums`}
+              className={`${HEADING} flex min-h-11 shrink-0 items-center gap-2 text-4xl text-[var(--hp-neon,#f2c14e)] tabular-nums`}
             >
               <ScrapIcon className="size-6" />
               {scrap}
@@ -144,7 +144,7 @@ export default function Upgrades({
           <div
             role="tablist"
             aria-label="Faction"
-            className="-mt-2 flex overflow-x-auto border-b border-[#262b33]"
+            className="-mt-2 flex overflow-x-auto border-b border-white/15"
           >
             {career.unlocked.map((f) => {
               const isOn = f === faction;
@@ -186,7 +186,7 @@ export default function Upgrades({
           />
         </section>
 
-        <section className="flex flex-col gap-4 border-t border-[#262b33] pt-5">
+        <section className="flex flex-col gap-4 border-t border-white/15 pt-5">
           <div className="flex flex-col gap-1">
             <h2 className={SECTION_TITLE}>Looks</h2>
             <p className={`text-sm ${MUTED}`}>
@@ -238,9 +238,9 @@ export default function Upgrades({
         {/* The leader, in a band. */}
         <section
           data-testid="hp-tree-leader"
-          className="flex items-center gap-3 border-t border-[#262b33] pt-4"
+          className="flex items-center gap-3 border-t border-white/15 pt-4"
         >
-          <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
+          <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[6px] border border-white/15">
             <Portrait id={leader.id} className={PORTRAIT_FILL} />
           </span>
           <span className="flex min-w-0 flex-col gap-1">

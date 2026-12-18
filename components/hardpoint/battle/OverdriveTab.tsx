@@ -31,7 +31,7 @@ export default function OverdriveTab({
         event.stopPropagation();
         onTap();
       }}
-      className={`${DISPLAY} relative inline-flex touch-manipulation items-center rounded-[2px] px-1.5 leading-none font-bold whitespace-nowrap text-black after:absolute after:-inset-x-1 after:-inset-y-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+      className={`${DISPLAY} relative inline-flex touch-manipulation items-center rounded-[4px] px-1.5 leading-none font-bold whitespace-nowrap text-black after:absolute after:-inset-x-1 after:-inset-y-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
         isBig ? "h-6 text-lg" : "h-[18px] text-[15px]"
       } ${isOpen ? "bg-white" : NEON_FILL}`}
     >

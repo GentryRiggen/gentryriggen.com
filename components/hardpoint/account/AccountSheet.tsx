@@ -163,14 +163,14 @@ function EmailForm() {
           data-testid="hp-account-email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className={`min-h-12 rounded-[2px] border border-[#3a414c] bg-black px-3 text-base text-[#eef2f7] select-text ${FOCUS}`}
+          className={`min-h-12 rounded-[4px] border border-white/25 bg-[#0b1118] px-3 text-base text-[#eef2f7] select-text ${FOCUS}`}
         />
       </label>
       {word && (
         <p
           role="alert"
           data-testid="hp-account-problem"
-          className="text-sm leading-snug text-[#ff5c86]"
+          className="text-sm leading-snug text-[#ff8a80]"
         >
           {word}
         </p>
@@ -252,11 +252,11 @@ function Waiting({ email, number }: WaitingProps) {
           // Never kept: a link is as good as a password until it's used.
           value=""
           onChange={(event) => void paste(event.target.value)}
-          className={`min-h-12 w-full rounded-[2px] border border-[#3a414c] bg-black px-3 text-base text-[#eef2f7] ${FOCUS}`}
+          className={`min-h-12 w-full rounded-[4px] border border-white/25 bg-[#0b1118] px-3 text-base text-[#eef2f7] ${FOCUS}`}
         />
       </label>
       {problem && (
-        <p role="alert" className="text-sm leading-snug text-[#ff5c86]">
+        <p role="alert" className="text-sm leading-snug text-[#ff8a80]">
           {problem}
         </p>
       )}
@@ -307,7 +307,7 @@ function Welcome({ hasArrived, onClose }: WelcomeProps) {
         {word}
       </p>
       {game && (
-        <div className="rounded-[2px] border border-[#3a414c] p-4">
+        <div className="rounded-[4px] border border-white/25 p-4">
           <p className={`${HEADING} text-3xl`}>{game.title}</p>
           <p className="mt-1 text-sm text-[#c3cad4]">{game.line}</p>
         </div>
@@ -387,7 +387,7 @@ function SignedIn({ onClose }: AccountSheetProps) {
         </button>
       )}
       {isStale && (
-        <div className="flex flex-col gap-3 rounded-[4px] border border-[#262b33] p-3">
+        <div className="flex flex-col gap-3 rounded-[6px] border border-white/15 p-3">
           <p className="text-sm leading-snug">
             To make sure it&apos;s you, sign in once more with a new link, then
             delete the account straight after.
@@ -404,7 +404,7 @@ function SignedIn({ onClose }: AccountSheetProps) {
         </div>
       )}
       {word && (
-        <p role="alert" className="text-sm leading-snug text-[#ff5c86]">
+        <p role="alert" className="text-sm leading-snug text-[#ff8a80]">
           {word}
         </p>
       )}
@@ -418,7 +418,7 @@ function SignedIn({ onClose }: AccountSheetProps) {
           Done
         </button>
       )}
-      <div className="flex flex-col gap-1 border-t border-[#262b33] pt-3">
+      <div className="flex flex-col gap-1 border-t border-white/15 pt-3">
         <div className="flex items-center justify-between gap-4">
           <button
             type="button"

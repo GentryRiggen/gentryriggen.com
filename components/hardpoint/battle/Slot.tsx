@@ -109,7 +109,7 @@ export default function Slot({
         event.stopPropagation();
         onTap();
       }}
-      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 [@media(max-height:380px)]:min-h-12 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 [@media(max-height:380px)]:min-h-12 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-[6px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
         isDimmed ? "opacity-30" : ""
       } ${isSelected ? "hp-picked z-10" : ""} ${
         isTarget
@@ -124,7 +124,7 @@ export default function Slot({
       } ${isFiring || fx.length > 0 ? "z-10" : ""} ${isHovered ? "z-10 motion-safe:scale-[1.06] brightness-125" : ""}`}
     >
       {!mech && isMoveTarget ? (
-        <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[4px] border border-white/60 text-white">
+        <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[6px] border border-white/60 text-white">
           <BootIcon className="size-4 sm:size-5" />
           <span
             className={`${DISPLAY} text-[17px] leading-none font-semibold sm:text-xl`}
@@ -134,14 +134,14 @@ export default function Slot({
         </span>
       ) : !mech ? (
         <span
-          className={`relative flex h-full w-full items-center justify-center rounded-[4px] ${
-            isTarget ? "bg-black/70" : "bg-black/55"
+          className={`relative flex h-full w-full items-center justify-center rounded-[6px] ${
+            isTarget ? "bg-[#0a1017]/70" : "bg-[#0a1017]/40"
           }`}
         >
           {!isTarget && (
             <span
               aria-hidden="true"
-              className="absolute inset-0 rounded-[4px] border border-[var(--hp-neon,#fff)] opacity-25"
+              className="absolute inset-0 rounded-[6px] border border-[var(--hp-neon,#fff)] opacity-35"
             />
           )}
           {isTarget && (

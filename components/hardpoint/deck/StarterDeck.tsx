@@ -50,7 +50,7 @@ export default function StarterDeck({
     >
       <div className="flex h-fit w-full max-w-md flex-col gap-3 sm:max-w-2xl hp-big:my-auto hp-big:max-w-4xl hp-big:gap-5 hp-wide:max-w-6xl">
         <ScreenHeader title={preset.name} onBack={onBack} />
-        <div className="flex items-start gap-4 border-b border-[#262b33] pb-4 hp-big:gap-6 hp-big:pb-6">
+        <div className="flex items-start gap-4 border-b border-white/15 pb-4 hp-big:gap-6 hp-big:pb-6">
           <FactionEmblem
             faction={faction}
             weight={0.8}
@@ -70,7 +70,7 @@ export default function StarterDeck({
             <div
               data-testid="hp-starter-lock"
               data-locked={!canEdit}
-              className="mt-2 text-sm leading-snug text-[#98a2b0] hp-big:mt-3 hp-big:text-lg"
+              className="mt-2 text-sm leading-snug text-[#a9b4c2] hp-big:mt-3 hp-big:text-lg"
             >
               <p>
                 <span className="text-white">The starter stays as it is.</span>{" "}
@@ -112,7 +112,7 @@ export default function StarterDeck({
                 </span>
               </span>
               <span
-                className={`${DISPLAY} text-lg leading-none font-semibold text-[#98a2b0] hp-big:text-2xl`}
+                className={`${DISPLAY} text-lg leading-none font-semibold text-[#a9b4c2] hp-big:text-2xl`}
                 aria-label={`${cardDef(id).name}, ${counts.get(id) ?? 0} in deck`}
               >
                 ×{counts.get(id) ?? 0}

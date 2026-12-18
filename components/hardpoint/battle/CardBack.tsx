@@ -29,7 +29,7 @@ export default function CardBack({
       data-testid="hp-card-back"
       data-faction={faction ?? "none"}
       data-owner={owner ?? "none"}
-      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-[4px] border bg-black ${SIDE_NEON[look]} ${factionCard(look).frame} ${className}`}
+      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-[6px] border bg-[#0b1118] ${SIDE_NEON[look]} ${factionCard(look).frame} ${className}`}
     >
       {/* Its light leaking round whatever is under there. */}
       <span

@@ -61,7 +61,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
       aria-labelledby="hp-season-end-title"
       data-testid="hp-season-end"
       data-season={record.season}
-      className={`fixed inset-0 z-50 flex touch-pan-y justify-center overflow-y-auto overscroll-contain bg-black ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex touch-pan-y justify-center overflow-y-auto overscroll-contain bg-[#070b11]/70 backdrop-blur-md ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit
         label="Continue"
@@ -89,7 +89,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
           </p>
         </header>
 
-        <ol className="flex flex-col border-b border-[#262b33] hp-wide:grid hp-wide:grid-cols-2 hp-wide:gap-x-10">
+        <ol className="flex flex-col border-b border-white/15 hp-wide:grid hp-wide:grid-cols-2 hp-wide:gap-x-10">
           {record.rows.map((row, i) => (
             <li
               key={row.faction}
@@ -97,7 +97,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
               data-final={row.final}
               data-next={row.next}
               data-marked={row.isMarked}
-              className={`${NEON_VAR[row.faction]} hp-land ${DELAYS[i % DELAYS.length]} flex flex-col gap-2 border-t border-[#262b33] py-3 hp-big:py-5`}
+              className={`${NEON_VAR[row.faction]} hp-land ${DELAYS[i % DELAYS.length]} flex flex-col gap-2 border-t border-white/15 py-3 hp-big:py-5`}
             >
               <div className="flex items-center gap-4 hp-big:gap-6">
                 <RankBadge
@@ -159,7 +159,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
           ))}
         </ol>
 
-        <p className="text-sm leading-relaxed text-[#98a2b0] hp-big:text-base">
+        <p className="text-sm leading-relaxed text-[#a9b4c2] hp-big:text-base">
           Kept for good: your Scrap, everything you bought, your factions, your
           records and the Hall of Service.
         </p>

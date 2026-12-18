@@ -65,7 +65,7 @@ export default function OverdriveButton({
         event.stopPropagation();
         onTap();
       }}
-      className={`${DISPLAY} flex shrink-0 touch-manipulation flex-col items-center justify-center rounded-[2px] leading-none font-bold whitespace-nowrap text-black transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
+      className={`${DISPLAY} flex shrink-0 touch-manipulation flex-col items-center justify-center rounded-[4px] leading-none font-bold whitespace-nowrap text-black transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1118] ${
         isBig ? "h-14 w-44 gap-1" : "h-11 w-[6.5rem] gap-0.5"
       } ${isOpen ? "bg-white" : NEON_FILL}`}
     >

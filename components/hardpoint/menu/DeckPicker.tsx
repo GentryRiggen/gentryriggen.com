@@ -31,8 +31,8 @@ interface DeckPickerProps {
 
 export const SECTION_TITLE = `${HEADING} text-2xl md:text-3xl`;
 /** A picked tile wears its own faction's edge (`--hp-neon`). */
-export const PICKED = "border-[var(--hp-neon,#e4ff1a)] bg-[#12151b]";
-export const UNPICKED = "border-[#262b33] bg-black active:bg-[#12151b]";
+export const PICKED = "border-[var(--hp-neon,#f2c14e)] bg-white/10";
+export const UNPICKED = "border-white/15 bg-[#0b1118] active:bg-white/10";
 
 /**
  * Which deck to bring: your own decks, then every unlocked faction's
@@ -75,7 +75,7 @@ export default function DeckPicker({
         <p
           data-testid="hp-deck-trouble"
           role="status"
-          className="text-sm leading-snug text-[#ff5c86] hp-big:text-base"
+          className="text-sm leading-snug text-[#ff8a80] hp-big:text-base"
         >
           {trouble}
         </p>
@@ -106,7 +106,7 @@ export default function DeckPicker({
               data-faction={choice.faction}
               data-starter={choice.isStarter}
               onClick={() => onSelect(choice.ref)}
-              className={`${NEON_VAR[choice.faction]} ${FOCUS} flex min-h-24 min-w-0 touch-manipulation flex-col items-start gap-1 rounded-[4px] border p-3 text-left transition-colors hp-big:min-h-28 hp-big:p-4 ${
+              className={`${NEON_VAR[choice.faction]} ${FOCUS} flex min-h-24 min-w-0 touch-manipulation flex-col items-start gap-1 rounded-[6px] border p-3 text-left transition-colors hp-big:min-h-28 hp-big:p-4 ${
                 isPicked ? PICKED : UNPICKED
               }`}
             >
@@ -126,7 +126,7 @@ export default function DeckPicker({
               <span
                 data-testid={`hp-setup-deck-note-${refKey(choice.ref)}`}
                 className={`mt-auto text-xs hp-big:text-sm ${
-                  choice.isReady ? MUTED : "text-[#ff5c86]"
+                  choice.isReady ? MUTED : "text-[#ff8a80]"
                 }`}
               >
                 {!choice.isReady

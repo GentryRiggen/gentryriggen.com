@@ -81,7 +81,7 @@ export default function ConflictCard({
               type="button"
               data-testid={`hp-conflict-${id}`}
               onClick={() => onPick(id)}
-              className={`flex touch-manipulation flex-col gap-1 rounded-[2px] border border-[#3a414c] p-4 text-left active:bg-[#12151b] ${FOCUS}`}
+              className={`flex touch-manipulation flex-col gap-1 rounded-[4px] border border-white/25 p-4 text-left active:bg-white/10 ${FOCUS}`}
             >
               <span className={`text-sm ${MUTED}`}>{where}</span>
               <span className={`${HEADING} text-3xl`}>{title}</span>
@@ -90,7 +90,7 @@ export default function ConflictCard({
           ))}
         </div>
         {isStuck && (
-          <p role="alert" className="mt-4 text-sm leading-snug text-[#ff5c86]">
+          <p role="alert" className="mt-4 text-sm leading-snug text-[#ff8a80]">
             That didn&apos;t work, and nothing was changed. Check your
             connection and the space on this device, then try again.
           </p>

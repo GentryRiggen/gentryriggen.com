@@ -24,7 +24,7 @@ export default function Reticle({ amount, testId }: ReticleProps) {
       <span className={`${CORNER} bottom-0 left-0 border-b-2 border-l-2`} />
       <span className={`${CORNER} right-0 bottom-0 border-r-2 border-b-2`} />
       <span
-        className={`${DISPLAY} absolute top-[26%] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[2px] bg-white px-1.5 py-[3px] text-[13px] leading-none font-bold text-black sm:text-base`}
+        className={`${DISPLAY} absolute top-[26%] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-white px-1.5 py-[3px] text-[13px] leading-none font-bold text-black sm:text-base`}
       >
         +{amount}
       </span>

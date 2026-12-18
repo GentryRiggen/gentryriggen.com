@@ -1,12 +1,13 @@
 import type { CardFaction } from "@/lib/hardpoint/battle/types";
 
 /**
- * Every faction colour the UI uses, in one place: one fluorescent each on
- * black (0.28.0, Blacklight). Full class strings only: the Tailwind scanner
- * has to find them as written.
+ * Every faction colour the UI uses, in one place (0.66.0, the Reset): each
+ * faction's colour is light, never paint: seams, numbers, thin lines and
+ * the one primary button, over smoked glass. Full class strings only: the
+ * Tailwind scanner has to find them as written.
  *
- * Brass electric yellow, the Rattlers hot orange, the Quiet mint, Overwatch
- * blue (lighter where it is text), neutral a cold white.
+ * Brass warm gold, the Rattlers signal coral-red, the Quiet violet,
+ * Overwatch cyan (lighter where it is text), neutral a soft white.
  */
 export interface FactionStyle {
   /** Bright text on the dark board. */
@@ -33,64 +34,64 @@ export interface FactionStyle {
 
 export const FACTION_STYLE: Readonly<Record<CardFaction, FactionStyle>> = {
   brass: {
-    text: "text-[#e4ff1a]",
-    accent: "text-[#e4ff1a]",
-    border: "border-[#e4ff1a]/60",
+    text: "text-[#f2c14e]",
+    accent: "text-[#f2c14e]",
+    border: "border-[#f2c14e]/60",
     bg: "bg-[#141100]",
-    ring: "ring-[#e4ff1a]",
-    header: "bg-black",
-    chip: "border-[#e4ff1a]/60 bg-black text-[#e4ff1a]",
-    frame: "border-[#e4ff1a]/80",
-    back: "border-[#e4ff1a]/60 bg-black",
-    stripe: "bg-[#e4ff1a]",
+    ring: "ring-[#f2c14e]",
+    header: "bg-transparent",
+    chip: "border-[#f2c14e]/60 bg-[#0a1017]/70 text-[#f2c14e]",
+    frame: "border-[#f2c14e]/80",
+    back: "border-[#f2c14e]/60 bg-[#0b1118]",
+    stripe: "bg-[#f2c14e]",
   },
   rattlers: {
-    text: "text-[#ff5cb3]",
-    accent: "text-[#ff5cb3]",
-    border: "border-[#ff2e9f]/60",
+    text: "text-[#ff7a6b]",
+    accent: "text-[#ff7a6b]",
+    border: "border-[#ff4d3d]/60",
     bg: "bg-[#160600]",
-    ring: "ring-[#ff2e9f]",
-    header: "bg-black",
-    chip: "border-[#ff2e9f]/60 bg-black text-[#ff5cb3]",
-    frame: "border-[#ff2e9f]/80",
-    back: "border-[#ff2e9f]/60 bg-black",
-    stripe: "bg-[#ff2e9f]",
+    ring: "ring-[#ff4d3d]",
+    header: "bg-transparent",
+    chip: "border-[#ff4d3d]/60 bg-[#0a1017]/70 text-[#ff7a6b]",
+    frame: "border-[#ff4d3d]/80",
+    back: "border-[#ff4d3d]/60 bg-[#0b1118]",
+    stripe: "bg-[#ff4d3d]",
   },
   quiet: {
-    text: "text-[#b48aff]",
-    accent: "text-[#b48aff]",
-    border: "border-[#9b5cff]/60",
+    text: "text-[#b9a3ff]",
+    accent: "text-[#b9a3ff]",
+    border: "border-[#9b7bff]/60",
     bg: "bg-[#00140d]",
-    ring: "ring-[#9b5cff]",
-    header: "bg-black",
-    chip: "border-[#9b5cff]/60 bg-black text-[#b48aff]",
-    frame: "border-[#9b5cff]/80",
-    back: "border-[#9b5cff]/60 bg-black",
-    stripe: "bg-[#9b5cff]",
+    ring: "ring-[#9b7bff]",
+    header: "bg-transparent",
+    chip: "border-[#9b7bff]/60 bg-[#0a1017]/70 text-[#b9a3ff]",
+    frame: "border-[#9b7bff]/80",
+    back: "border-[#9b7bff]/60 bg-[#0b1118]",
+    stripe: "bg-[#9b7bff]",
   },
   overwatch: {
-    text: "text-[#5cecff]",
-    accent: "text-[#5cecff]",
-    border: "border-[#12e2ff]/60",
+    text: "text-[#7fe6ff]",
+    accent: "text-[#7fe6ff]",
+    border: "border-[#3fd8ff]/60",
     bg: "bg-[#020a18]",
-    ring: "ring-[#12e2ff]",
-    header: "bg-black",
-    chip: "border-[#12e2ff]/60 bg-black text-[#5cecff]",
-    frame: "border-[#12e2ff]/80",
-    back: "border-[#12e2ff]/60 bg-black",
-    stripe: "bg-[#12e2ff]",
+    ring: "ring-[#3fd8ff]",
+    header: "bg-transparent",
+    chip: "border-[#3fd8ff]/60 bg-[#0a1017]/70 text-[#7fe6ff]",
+    frame: "border-[#3fd8ff]/80",
+    back: "border-[#3fd8ff]/60 bg-[#0b1118]",
+    stripe: "bg-[#3fd8ff]",
   },
   neutral: {
-    text: "text-[#dfe6f2]",
-    accent: "text-[#dfe6f2]",
-    border: "border-[#dfe6f2]/60",
+    text: "text-[#e8eef6]",
+    accent: "text-[#e8eef6]",
+    border: "border-[#e8eef6]/60",
     bg: "bg-[#0b0d11]",
-    ring: "ring-[#dfe6f2]",
-    header: "bg-black",
-    chip: "border-[#dfe6f2]/60 bg-black text-[#dfe6f2]",
-    frame: "border-[#dfe6f2]/80",
-    back: "border-[#dfe6f2]/60 bg-black",
-    stripe: "bg-[#dfe6f2]",
+    ring: "ring-[#e8eef6]",
+    header: "bg-transparent",
+    chip: "border-[#e8eef6]/60 bg-[#0a1017]/70 text-[#e8eef6]",
+    frame: "border-[#e8eef6]/80",
+    back: "border-[#e8eef6]/60 bg-[#0b1118]",
+    stripe: "bg-[#e8eef6]",
   },
 };
 
@@ -136,74 +137,74 @@ export interface FactionCardStyle {
 
 export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
   brass: {
-    body: "bg-black",
-    frame: "border-[var(--hp-trim,#e4ff1a)]",
-    header: "bg-black",
+    body: "bg-[#0b1118]",
+    frame: "border-[var(--hp-trim,#f2c14e)]",
+    header: "bg-transparent",
     rule: "bg-transparent",
     name: "text-white",
-    window: "bg-black",
+    window: "bg-[#0b1118]",
     texture: "",
     watermark: "text-transparent",
     plate: "border-transparent bg-transparent",
-    back: "bg-black",
+    back: "bg-[#0b1118]",
     backPattern: "",
-    backBorder: "border-[#e4ff1a]/40",
+    backBorder: "border-[#f2c14e]/40",
   },
   rattlers: {
-    body: "bg-black",
-    frame: "border-[var(--hp-trim,#ff2e9f)]",
-    header: "bg-black",
+    body: "bg-[#0b1118]",
+    frame: "border-[var(--hp-trim,#ff4d3d)]",
+    header: "bg-transparent",
     rule: "bg-transparent",
     name: "text-white",
-    window: "bg-black",
+    window: "bg-[#0b1118]",
     texture: "",
     watermark: "text-transparent",
     plate: "border-transparent bg-transparent",
-    back: "bg-black",
+    back: "bg-[#0b1118]",
     backPattern: "",
-    backBorder: "border-[#ff2e9f]/40",
+    backBorder: "border-[#ff4d3d]/40",
   },
   quiet: {
-    body: "bg-black",
-    frame: "border-[var(--hp-trim,#9b5cff)]",
-    header: "bg-black",
+    body: "bg-[#0b1118]",
+    frame: "border-[var(--hp-trim,#9b7bff)]",
+    header: "bg-transparent",
     rule: "bg-transparent",
     name: "text-white",
-    window: "bg-black",
+    window: "bg-[#0b1118]",
     texture: "",
     watermark: "text-transparent",
     plate: "border-transparent bg-transparent",
-    back: "bg-black",
+    back: "bg-[#0b1118]",
     backPattern: "",
-    backBorder: "border-[#9b5cff]/40",
+    backBorder: "border-[#9b7bff]/40",
   },
   overwatch: {
-    body: "bg-black",
-    frame: "border-[var(--hp-trim,#12e2ff)]",
-    header: "bg-black",
+    body: "bg-[#0b1118]",
+    frame: "border-[var(--hp-trim,#3fd8ff)]",
+    header: "bg-transparent",
     rule: "bg-transparent",
     name: "text-white",
-    window: "bg-black",
+    window: "bg-[#0b1118]",
     texture: "",
     watermark: "text-transparent",
     plate: "border-transparent bg-transparent",
-    back: "bg-black",
+    back: "bg-[#0b1118]",
     backPattern: "",
-    backBorder: "border-[#12e2ff]/40",
+    backBorder: "border-[#3fd8ff]/40",
   },
   neutral: {
-    body: "bg-black",
-    frame: "border-[var(--hp-trim,#dfe6f2)]",
-    header: "bg-black",
+    body: "bg-[#0b1118]",
+    frame: "border-[var(--hp-trim,#e8eef6)]",
+    header: "bg-transparent",
     rule: "bg-transparent",
     name: "text-white",
-    window: "bg-black",
+    window: "bg-[#0b1118]",
     texture: "",
     watermark: "text-transparent",
     plate: "border-transparent bg-transparent",
-    back: "bg-black",
+    back: "bg-[#0b1118]",
     backPattern: "",
-    backBorder: "border-[#dfe6f2]/40",
+    backBorder: "border-[#e8eef6]/40",
   },
 };
 
@@ -218,8 +219,8 @@ export function factionCard(faction: CardFaction | null): FactionCardStyle {
  * reads at a glance. Cards outside a battle (the deck builder) have none.
  */
 export const OWNER_RING = {
-  player: "ring-1 ring-white ring-offset-1 ring-offset-black",
-  enemy: "ring-1 ring-[#ff3b1f] ring-offset-1 ring-offset-black",
+  player: "ring-1 ring-white ring-offset-1 ring-offset-[#0b1118]",
+  enemy: "ring-1 ring-[#ff5a4e] ring-offset-1 ring-offset-[#0b1118]",
 } as const;
 
 /**
@@ -239,44 +240,44 @@ export interface FactionFoilStyle {
 
 export const FACTION_FOIL: Readonly<Record<CardFaction, FactionFoilStyle>> = {
   brass: {
-    rim: "bg-[#e4ff1a]",
+    rim: "bg-[#f2c14e]",
     sheen: "",
-    ribbon: "bg-[#e4ff1a]",
+    ribbon: "bg-[#f2c14e]",
     ribbonText: "text-black",
   },
   rattlers: {
-    rim: "bg-[#ff2e9f]",
+    rim: "bg-[#ff4d3d]",
     sheen: "",
-    ribbon: "bg-[#ff2e9f]",
+    ribbon: "bg-[#ff4d3d]",
     ribbonText: "text-black",
   },
   quiet: {
-    rim: "bg-[#9b5cff]",
+    rim: "bg-[#9b7bff]",
     sheen: "",
-    ribbon: "bg-[#9b5cff]",
+    ribbon: "bg-[#9b7bff]",
     ribbonText: "text-black",
   },
   overwatch: {
-    rim: "bg-[#12e2ff]",
+    rim: "bg-[#3fd8ff]",
     sheen: "",
-    ribbon: "bg-[#12e2ff]",
+    ribbon: "bg-[#3fd8ff]",
     ribbonText: "text-white",
   },
   neutral: {
-    rim: "bg-[#dfe6f2]",
+    rim: "bg-[#e8eef6]",
     sheen: "",
-    ribbon: "bg-[#dfe6f2]",
+    ribbon: "bg-[#e8eef6]",
     ribbonText: "text-black",
   },
 };
 
 /** Sets `--hp-neon`, your faction's one colour, for everything inside. */
 export const NEON_VAR: Readonly<Record<CardFaction, string>> = {
-  brass: "[--hp-neon:#e4ff1a]",
-  rattlers: "[--hp-neon:#ff2e9f]",
-  quiet: "[--hp-neon:#9b5cff]",
-  overwatch: "[--hp-neon:#12e2ff]",
-  neutral: "[--hp-neon:#dfe6f2]",
+  brass: "[--hp-neon:#f2c14e]",
+  rattlers: "[--hp-neon:#ff4d3d]",
+  quiet: "[--hp-neon:#9b7bff]",
+  overwatch: "[--hp-neon:#3fd8ff]",
+  neutral: "[--hp-neon:#e8eef6]",
 };
 
 /**
@@ -285,15 +286,15 @@ export const NEON_VAR: Readonly<Record<CardFaction, string>> = {
  * `NEON_FILL`.
  */
 export const SIDE_NEON: Readonly<Record<CardFaction, string>> = {
-  brass: "[--hp-neon:#e4ff1a] [--hp-neon-text:#e4ff1a]",
-  rattlers: "[--hp-neon:#ff2e9f] [--hp-neon-text:#ff2e9f]",
-  quiet: "[--hp-neon:#9b5cff] [--hp-neon-text:#9b5cff]",
-  overwatch: "[--hp-neon:#12e2ff] [--hp-neon-text:#5cecff]",
-  neutral: "[--hp-neon:#dfe6f2] [--hp-neon-text:#dfe6f2]",
+  brass: "[--hp-neon:#f2c14e] [--hp-neon-text:#f2c14e]",
+  rattlers: "[--hp-neon:#ff4d3d] [--hp-neon-text:#ff4d3d]",
+  quiet: "[--hp-neon:#9b7bff] [--hp-neon-text:#9b7bff]",
+  overwatch: "[--hp-neon:#3fd8ff] [--hp-neon-text:#7fe6ff]",
+  neutral: "[--hp-neon:#e8eef6] [--hp-neon-text:#e8eef6]",
 };
 
 /** Text in the neon of the side it belongs to. */
-export const NEON_TEXT = "text-[var(--hp-neon-text,var(--hp-neon,#e4ff1a))]";
+export const NEON_TEXT = "text-[var(--hp-neon-text,var(--hp-neon,#f2c14e))]";
 
 /** A fill in the neon of the side it belongs to. */
-export const NEON_FILL = "bg-[var(--hp-neon,#e4ff1a)]";
+export const NEON_FILL = "bg-[var(--hp-neon,#f2c14e)]";

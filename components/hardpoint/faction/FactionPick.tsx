@@ -63,7 +63,7 @@ function Pitch({ faction }: PitchProps) {
         </p>
         <p className={`text-sm ${MUTED}`}>{leader.name}</p>
       </div>
-      <p className="border-t border-[#262b33] pt-3 text-sm leading-relaxed">
+      <p className="border-t border-white/15 pt-3 text-sm leading-relaxed">
         <span className={`font-semibold ${tone.text}`}>{info.traitName}:</span>{" "}
         {info.traitRule}
       </p>
@@ -85,7 +85,7 @@ export default function FactionPick({ onPick, onBack }: FactionPickProps) {
       aria-modal="true"
       aria-label="Who do you fight for?"
       data-testid="hp-faction-pick"
-      className={`fixed inset-0 z-50 flex justify-center bg-black text-[#eef2f7] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex justify-center bg-[#070b11]/70 backdrop-blur-md text-[#eef2f7] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit label="Main menu" testId="hp-pick-back" onClick={onBack} />
       <div className="flex h-full w-full max-w-md flex-col gap-4 pt-12 sm:max-w-2xl landscape:max-h-[60rem] [@media(max-height:500px)]:max-w-none [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-6 [@media(max-height:500px)]:pt-11">
@@ -118,8 +118,8 @@ export default function FactionPick({ onPick, onBack }: FactionPickProps) {
                   aria-label={`${leader.name}, ${FACTIONS[f].name}`}
                   data-testid={`hp-pick-${f}`}
                   onClick={() => setPicked(f)}
-                  className={`${NEON_VAR[f]} ${FOCUS} relative h-full min-w-0 touch-manipulation overflow-hidden rounded-[4px] border bg-black transition-opacity ${
-                    isPicked ? "border-[var(--hp-neon)]" : "border-[#262b33]"
+                  className={`${NEON_VAR[f]} ${FOCUS} relative h-full min-w-0 touch-manipulation overflow-hidden rounded-[6px] border bg-[#0b1118] transition-opacity ${
+                    isPicked ? "border-[var(--hp-neon)]" : "border-white/15"
                   } ${picked && !isPicked ? "opacity-50" : ""}`}
                 >
                   <Portrait

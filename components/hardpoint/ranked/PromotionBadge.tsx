@@ -295,7 +295,7 @@ export default function PromotionBadge({ from, to }: PromotionBadgeProps) {
         {way === "scan" && (
           <div
             data-part="line"
-            className="absolute inset-x-[-45%] h-0.5 bg-white opacity-0 shadow-[0_0_14px_3px_var(--hp-neon,#e4ff1a)]"
+            className="absolute inset-x-[-45%] h-0.5 bg-white opacity-0 shadow-[0_0_14px_3px_var(--hp-neon,#f2c14e)]"
           />
         )}
         <div
@@ -306,7 +306,7 @@ export default function PromotionBadge({ from, to }: PromotionBadgeProps) {
           <span
             key={i}
             data-part="spark"
-            className="absolute top-1/2 left-1/2 -mt-px h-0.5 w-5 origin-left bg-[var(--hp-neon,#e4ff1a)] opacity-0"
+            className="absolute top-1/2 left-1/2 -mt-px h-0.5 w-5 origin-left bg-[var(--hp-neon,#f2c14e)] opacity-0"
           />
         ))}
       </div>

@@ -72,12 +72,12 @@ function GoalArt() {
     <div className="mx-auto flex w-full max-w-[340px] flex-col gap-3">
       {LADDER_FOES.map((row) => (
         <div key={row.label} className="flex flex-col gap-1">
-          <p className="text-xs text-[#98a2b0]">{row.label}</p>
+          <p className="text-xs text-[#a9b4c2]">{row.label}</p>
           <div className="grid grid-cols-4 gap-1.5">
             {row.foes.map((c) => (
               <p
                 key={c.id}
-                className={`${DISPLAY} flex min-w-0 flex-col items-center gap-1.5 rounded-[4px] border border-[#262b33] px-1 py-2 text-lg leading-none font-semibold text-white`}
+                className={`${DISPLAY} flex min-w-0 flex-col items-center gap-1.5 rounded-[6px] border border-white/15 px-1 py-2 text-lg leading-none font-semibold text-white`}
               >
                 {/* The emblem alone: a full badge won't fit four across. */}
                 <FactionEmblem faction={c.faction} className="size-5" />
@@ -122,11 +122,11 @@ function FactionsArt() {
           <li
             key={f.id}
             data-testid={`hp-guide-faction-${f.id}`}
-            className="flex flex-col gap-1 border-b border-[#262b33] pt-1 pb-3"
+            className="flex flex-col gap-1 border-b border-white/15 pt-1 pb-3"
           >
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <FactionBadge faction={f.id} isFull />
-              <span className="text-sm text-[#98a2b0]">{f.identity}</span>
+              <span className="text-sm text-[#a9b4c2]">{f.identity}</span>
             </p>
             <p className="text-sm leading-snug text-[#eef2f7]">
               <span className={`font-semibold ${tone.text}`}>
@@ -134,7 +134,7 @@ function FactionsArt() {
               </span>{" "}
               {f.traitRule}
             </p>
-            <p className="text-sm leading-snug text-[#98a2b0]">
+            <p className="text-sm leading-snug text-[#a9b4c2]">
               {names(f.cards)}
             </p>
           </li>
@@ -142,12 +142,12 @@ function FactionsArt() {
       })}
       <li
         data-testid="hp-guide-faction-neutral"
-        className="flex flex-col gap-1 border-b border-[#262b33] pt-1 pb-3"
+        className="flex flex-col gap-1 border-b border-white/15 pt-1 pb-3"
       >
         <p>
           <FactionBadge faction="neutral" />
         </p>
-        <p className="text-sm leading-snug text-[#98a2b0]">
+        <p className="text-sm leading-snug text-[#a9b4c2]">
           {names(neutralCards())}: in every faction&apos;s decks.
         </p>
       </li>
@@ -163,12 +163,12 @@ function UnitsArt() {
           <li
             key={u.id}
             data-testid={`hp-guide-unit-${u.id}`}
-            className="flex items-start gap-3 border-b border-[#262b33] pb-2.5"
+            className="flex items-start gap-3 border-b border-white/15 pb-2.5"
           >
             <div className="relative h-[72px] w-[72px] shrink-0">
               <MechArt
                 unit={u.id}
-                className={`block h-full w-full rounded-[4px] border ${factionCard(UNITS[u.id].faction).frame}`}
+                className={`block h-full w-full rounded-[6px] border ${factionCard(UNITS[u.id].faction).frame}`}
               />
               <ReachGlyph
                 atk={u.atk}
@@ -184,7 +184,7 @@ function UnitsArt() {
                 >
                   {u.name}
                 </span>
-                <span className="text-sm text-[#98a2b0]">
+                <span className="text-sm text-[#a9b4c2]">
                   {u.cost} power · {u.atk > 0 ? `${u.atk} attack · ` : ""}
                   {u.hull} hull
                 </span>
@@ -198,7 +198,7 @@ function UnitsArt() {
                 {u.line}
               </p>
               {u.notes.map((note) => (
-                <p key={note} className="text-sm leading-snug text-[#98a2b0]">
+                <p key={note} className="text-sm leading-snug text-[#a9b4c2]">
                   {note}
                 </p>
               ))}
@@ -217,11 +217,11 @@ function OrdersArt() {
         <li
           key={o.id}
           data-testid={`hp-guide-order-${o.id}`}
-          className="flex items-start gap-3 border-b border-[#262b33] pb-2.5"
+          className="flex items-start gap-3 border-b border-white/15 pb-2.5"
         >
           <OrderArt
             order={o.id}
-            className={`block size-[72px] shrink-0 rounded-[4px] border ${factionCard(cardDef(o.id).faction).frame}`}
+            className={`block size-[72px] shrink-0 rounded-[6px] border ${factionCard(cardDef(o.id).faction).frame}`}
           />
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -230,10 +230,10 @@ function OrdersArt() {
               >
                 {o.name}
               </span>
-              <span className="text-sm text-[#98a2b0]">{o.cost} power</span>
+              <span className="text-sm text-[#a9b4c2]">{o.cost} power</span>
             </p>
             <p className="text-[15px] leading-snug text-[#eef2f7]">{o.line}</p>
-            <p className="text-sm leading-snug text-[#98a2b0]">{o.aim}</p>
+            <p className="text-sm leading-snug text-[#a9b4c2]">{o.aim}</p>
           </div>
         </li>
       ))}

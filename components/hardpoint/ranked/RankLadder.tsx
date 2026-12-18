@@ -68,11 +68,11 @@ export default function RankLadder({
       aria-modal="true"
       aria-labelledby="hp-ladder-title"
       data-testid="hp-ladder"
-      className={`${NEON_VAR[faction]} fixed inset-0 z-50 flex justify-center bg-black ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`${NEON_VAR[faction]} fixed inset-0 z-50 flex justify-center bg-[#070b11]/70 backdrop-blur-md ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="flex h-full w-full max-w-md flex-col md:max-w-xl">
         {/* The way out stays put while the ladder scrolls under it. */}
-        <header className="flex min-h-11 shrink-0 items-center gap-1 border-b border-[#262b33] pb-2">
+        <header className="flex min-h-11 shrink-0 items-center gap-1 border-b border-white/15 pb-2">
           <button
             type="button"
             data-testid="hp-ladder-back"
@@ -110,7 +110,7 @@ export default function RankLadder({
               </TierBand>
             ))}
           </ol>
-          <p className="mt-7 text-sm leading-relaxed text-[#98a2b0]">
+          <p className="mt-7 text-sm leading-relaxed text-[#a9b4c2]">
             Each faction climbs its own ladder. Win for a star; fill a rank and
             win again to be promoted. A loss costs a star. Floor ranks are safe:
             you never drop below one until the season ends. Three wins in a row
@@ -154,7 +154,7 @@ function TierBand({ tier, children }: { tier: RankTier; children: ReactNode }) {
         >
           {tier.name}
         </h3>
-        <span aria-hidden="true" className="h-px flex-1 bg-[#262b33]" />
+        <span aria-hidden="true" className="h-px flex-1 bg-white/15" />
       </div>
       <ol className="flex flex-col gap-2.5">{children}</ol>
     </li>
@@ -185,9 +185,9 @@ function Rung({
       data-testid={`hp-ladder-rank-${rank}`}
       data-state={state}
       aria-current={isYou ? "step" : undefined}
-      className={`flex items-center gap-4 rounded-[4px] border px-3 py-3 ${
+      className={`flex items-center gap-4 rounded-[6px] border px-3 py-3 ${
         isYou
-          ? "border-[var(--hp-neon,#e4ff1a)] bg-[#08090c]"
+          ? "border-[var(--hp-neon,#f2c14e)] bg-[#0a1017]/75"
           : "border-transparent"
       }`}
     >
@@ -207,7 +207,7 @@ function Rung({
             {def.name}
           </span>
           {isYou && (
-            <span className="text-sm font-medium text-[var(--hp-neon,#e4ff1a)]">
+            <span className="text-sm font-medium text-[var(--hp-neon,#f2c14e)]">
               You
             </span>
           )}
@@ -217,7 +217,7 @@ function Rung({
         )}
         <span
           className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs md:text-sm ${
-            isAhead ? "text-[#98a2b0]/80" : MUTED
+            isAhead ? "text-[#a9b4c2]/80" : MUTED
           }`}
         >
           <span>

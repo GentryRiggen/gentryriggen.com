@@ -106,13 +106,13 @@ function Curve({ cards }: CurveProps) {
     >
       {curve.map((count, i) => (
         <span key={i} className="flex w-4 flex-col items-center gap-0.5">
-          <span className="flex h-[24px] w-full items-end border-b border-[#3a414c]">
+          <span className="flex h-[24px] w-full items-end border-b border-white/25">
             <span
               className={`block w-full ${NEON_FILL} ${BAR[Math.min(count, BAR.length - 1)]}`}
             />
           </span>
           <span
-            className={`${DISPLAY} text-[13px] leading-none font-semibold text-[#98a2b0]`}
+            className={`${DISPLAY} text-[13px] leading-none font-semibold text-[#a9b4c2]`}
           >
             {CURVE_COSTS[i]}
             {i === CURVE_COSTS.length - 1 ? "+" : ""}
@@ -223,7 +223,7 @@ export default function DeckEditor({
     <main
       data-testid="hp-deck-editor"
       data-faction={faction}
-      className={`flex h-full w-full justify-center bg-black ${SIDE_NEON[faction]} ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`flex h-full w-full justify-center bg-[#070b11]/70 backdrop-blur-md ${SIDE_NEON[faction]} ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="flex h-full w-full max-w-md flex-col gap-2 sm:max-w-2xl md:max-w-4xl hp-wide:max-w-6xl">
         <ScreenHeader title="" backLabel="Cancel" onBack={onCancel}>
@@ -233,7 +233,7 @@ export default function DeckEditor({
             disabled={!isValid}
             aria-describedby="hp-deck-state"
             onClick={() => handleSave(false)}
-            className={`${GHOST_BUTTON} ${DISPLAY} mr-1 min-h-11 shrink-0 px-4 text-xl leading-none disabled:border-[#262b33] disabled:text-[#98a2b0]`}
+            className={`${GHOST_BUTTON} ${DISPLAY} mr-1 min-h-11 shrink-0 px-4 text-xl leading-none disabled:border-white/15 disabled:text-[#a9b4c2]`}
           >
             Save
           </button>
@@ -243,7 +243,7 @@ export default function DeckEditor({
             disabled={!isValid}
             aria-describedby="hp-deck-state"
             onClick={() => handleSave(true)}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-11 shrink-0 px-4 text-xl leading-none font-semibold disabled:bg-[#12151b] disabled:text-[#98a2b0]`}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-11 shrink-0 px-4 text-xl leading-none font-semibold disabled:bg-white/10 disabled:text-[#a9b4c2]`}
           >
             Save and use
           </button>
@@ -261,7 +261,7 @@ export default function DeckEditor({
             spellCheck={false}
             placeholder={fallbackName}
             onChange={(event) => setName(event.target.value)}
-            className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-none border-b border-[#3a414c] bg-transparent text-3xl leading-none font-bold text-white placeholder:text-[#98a2b0] focus-visible:border-white focus-visible:outline-none`}
+            className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-none border-b border-white/25 bg-transparent text-3xl leading-none font-bold text-white placeholder:text-[#a9b4c2] focus-visible:border-white focus-visible:outline-none`}
           />
           <span
             data-testid="hp-deck-scrap"
@@ -270,7 +270,7 @@ export default function DeckEditor({
           >
             <ScrapIcon className="size-5" />
             {scrap}{" "}
-            <span className="text-base font-semibold text-[#98a2b0]">
+            <span className="text-base font-semibold text-[#a9b4c2]">
               Scrap
             </span>
           </span>
@@ -295,10 +295,10 @@ export default function DeckEditor({
                 aria-disabled={!isOpen}
                 data-testid={`hp-faction-pick-${f}`}
                 onClick={() => handleFaction(f)}
-                className={`${DISPLAY} flex min-h-12 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-[2px] border px-0.5 text-[15px] leading-tight font-semibold whitespace-nowrap sm:flex-row sm:gap-2 sm:text-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                className={`${DISPLAY} flex min-h-12 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-[4px] border px-0.5 text-[15px] leading-tight font-semibold whitespace-nowrap sm:flex-row sm:gap-2 sm:text-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                   isPicked
-                    ? `bg-black ${style.frame} text-white`
-                    : "border-[#262b33] bg-black text-[#98a2b0]"
+                    ? `bg-[#0b1118] ${style.frame} text-white`
+                    : "border-white/15 bg-[#0b1118] text-[#a9b4c2]"
                 }`}
               >
                 {isOpen ? (
@@ -324,7 +324,7 @@ export default function DeckEditor({
             }`}
           >
             {cards.length}
-            <span className="text-[0.5em] font-semibold text-[#98a2b0]">
+            <span className="text-[0.5em] font-semibold text-[#a9b4c2]">
               /{DECK_RULES.size}
             </span>
           </span>
@@ -344,7 +344,7 @@ export default function DeckEditor({
           id="hp-deck-state"
           data-testid="hp-deck-problems"
           aria-live="polite"
-          className="min-h-5 text-sm leading-snug text-[#ff5c86] md:text-base"
+          className="min-h-5 text-sm leading-snug text-[#ff8a80] md:text-base"
         >
           {refusal ? (
             <li>{refusal}</li>
@@ -364,7 +364,7 @@ export default function DeckEditor({
           >
             <p
               data-testid="hp-deck-leader"
-              className="text-sm leading-snug text-[#98a2b0]"
+              className="text-sm leading-snug text-[#a9b4c2]"
             >
               <span className="font-semibold text-white">{leader.name}</span>{" "}
               leads the {info.name}: {info.identity.toLowerCase()}.{" "}
@@ -394,7 +394,7 @@ export default function DeckEditor({
               ))}
             </ul>
             <h2
-              className={`${DISPLAY} mt-3 flex items-center gap-2 border-t border-[#262b33] pt-4 text-2xl leading-none font-bold text-white`}
+              className={`${DISPLAY} mt-3 flex items-center gap-2 border-t border-white/15 pt-4 text-2xl leading-none font-bold text-white`}
             >
               <FactionEmblem faction="neutral" className="size-5" />
               Neutral cards
@@ -419,7 +419,7 @@ export default function DeckEditor({
           <section
             aria-labelledby="hp-deck-list-title"
             data-testid="hp-deck-strip"
-            className="sticky top-0 z-10 order-first flex flex-col gap-1 border-b border-[#262b33] bg-black pt-1.5 pb-2 md:static md:pt-1 md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:border-0 md:pb-0"
+            className="sticky top-0 z-10 order-first flex flex-col gap-1 border-b border-white/15 bg-[#0a1017]/80 backdrop-blur-md pt-1.5 pb-2 md:static md:pt-1 md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:border-0 md:pb-0"
           >
             <div className="relative z-[1] flex items-center justify-between gap-2">
               <h2
@@ -427,7 +427,7 @@ export default function DeckEditor({
                 className={`${DISPLAY} text-lg leading-none font-semibold text-white md:text-2xl`}
               >
                 Your deck{" "}
-                <span className="text-[0.8em] text-[#98a2b0]">
+                <span className="text-[0.8em] text-[#a9b4c2]">
                   Tap to take out
                 </span>
               </h2>
@@ -439,14 +439,14 @@ export default function DeckEditor({
                     setRefusal(null);
                     setCards([]);
                   }}
-                  className={`${DISPLAY} relative min-h-8 touch-manipulation rounded-[2px] px-2 text-lg leading-none font-semibold text-[#98a2b0] after:absolute after:inset-x-0 after:-inset-y-1.5 md:min-h-9 md:after:-inset-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
+                  className={`${DISPLAY} relative min-h-8 touch-manipulation rounded-[4px] px-2 text-lg leading-none font-semibold text-[#a9b4c2] after:absolute after:inset-x-0 after:-inset-y-1.5 md:min-h-9 md:after:-inset-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
                 >
                   Clear
                 </button>
               )}
             </div>
             {listed.length === 0 && (
-              <p className="text-sm text-[#98a2b0]">
+              <p className="text-sm text-[#a9b4c2]">
                 Empty. Tap cards to add them.
               </p>
             )}
@@ -469,7 +469,7 @@ export default function DeckEditor({
                       data-testid={`hp-deck-card-${id}`}
                       aria-label={`${def.name}, ${n} in deck. Take one out.`}
                       onClick={() => handleRemove(id)}
-                      className={`relative flex min-h-9 w-full touch-manipulation items-center gap-1.5 rounded-[2px] border border-[#262b33] bg-[#08090c] px-2 text-left after:absolute after:-inset-x-0.5 after:-inset-y-1.5 md:min-h-10 md:after:-inset-y-1 md:gap-2.5 md:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:bg-[#12151b]`}
+                      className={`relative flex min-h-9 w-full touch-manipulation items-center gap-1.5 rounded-[4px] border border-white/15 bg-[#0a1017]/75 px-2 text-left after:absolute after:-inset-x-0.5 after:-inset-y-1.5 md:min-h-10 md:after:-inset-y-1 md:gap-2.5 md:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:bg-white/10`}
                     >
                       <span
                         className={`${DISPLAY} text-lg leading-none font-bold md:text-2xl ${factionStyle(def.faction).text}`}
@@ -482,7 +482,7 @@ export default function DeckEditor({
                         {def.name}
                       </span>
                       <span
-                        className={`${DISPLAY} text-base leading-none font-semibold text-[#98a2b0] md:text-xl`}
+                        className={`${DISPLAY} text-base leading-none font-semibold text-[#a9b4c2] md:text-xl`}
                       >
                         ×{n}
                       </span>

@@ -27,7 +27,6 @@ import {
   nextDrill,
 } from "@/lib/hardpoint/drills/progress";
 import { commanderById } from "@/lib/hardpoint/commander/commanders";
-import { fieldArt, titleArt } from "../art/art";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import RankBadge from "../ranked/RankBadge";
 import PrestigeMark from "../seasons/PrestigeMark";
@@ -40,6 +39,7 @@ import {
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
+  THIN,
 } from "../styles";
 import Chevron from "./Chevron";
 import FactionName from "./FactionName";
@@ -193,7 +193,7 @@ function TrainingRow({ faction, progress, onOpen }: TrainingRowProps) {
   const lines = (
     <span className="flex min-w-0 flex-1 flex-col gap-1">
       <span className={`${HEADING} text-3xl md:text-4xl`}>Training</span>
-      <span className="truncate text-sm text-[#dfe6f2] md:text-lg">
+      <span className="truncate text-sm text-[#e8eef6] md:text-lg">
         {!faction
           ? "Four lessons, then Graduation"
           : at < LESSON_COUNT
@@ -207,8 +207,8 @@ function TrainingRow({ faction, progress, onOpen }: TrainingRowProps) {
               key={i}
               className={`h-1 flex-1 ${
                 i < progress.cleared
-                  ? "bg-[var(--hp-neon,#e4ff1a)]"
-                  : "bg-[#3a414c]"
+                  ? "bg-[var(--hp-neon,#f2c14e)]"
+                  : "bg-white/25"
               }`}
             />
           ))}
@@ -224,16 +224,16 @@ function TrainingRow({ faction, progress, onOpen }: TrainingRowProps) {
       type="button"
       data-testid="hp-title-training"
       onClick={onOpen}
-      className="flex w-full touch-manipulation items-center gap-3 rounded-[2px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      className="flex w-full touch-manipulation items-center gap-3 rounded-[4px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
     >
-      <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
+      <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[6px] border border-white/15">
         <Portrait
           id={commanderById(drillCommander(at, faction)).id}
           className={PORTRAIT_FILL}
         />
       </span>
       {lines}
-      <Chevron className="size-5 shrink-0 text-[#98a2b0]" />
+      <Chevron className="size-5 shrink-0 text-[#a9b4c2]" />
     </button>
   );
 }
@@ -242,14 +242,14 @@ function TrainingRow({ faction, progress, onOpen }: TrainingRowProps) {
  * The quiet buttons under Play: they share one row. A phone on its side is
  * short of height, so there everything in the menu is as low as a tap allows.
  */
-const ENTRY = `${GHOST_BUTTON} ${DISPLAY} min-h-12 flex-1 bg-black/60 px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl [@media(max-height:480px)]:min-h-11`;
+const ENTRY = `${GHOST_BUTTON} ${DISPLAY} min-h-12 flex-1 bg-[#0a1017]/60 backdrop-blur-sm px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl [@media(max-height:480px)]:min-h-11`;
 
 /** Play, or Continue battle: the one neon slab on the screen. */
 const SLAB = `${AMBER_BUTTON} ${DISPLAY} flex min-h-16 w-full items-center justify-center text-[2rem] leading-none font-semibold group-active:opacity-80 md:min-h-20 md:text-4xl [@media(max-height:480px)]:min-h-14`;
 
 /** The button that holds the slab and the line of standing over it. */
 const HOLDER =
-  "group flex w-full touch-manipulation flex-col gap-3 rounded-[2px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-black";
+  "group flex w-full touch-manipulation flex-col gap-3 rounded-[4px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-[#0b1118]";
 
 /**
  * The title (0.26.0): your Walker and you, full-bleed, the name, and one
@@ -336,12 +336,15 @@ export default function TitleScreen({
       >
         <div className="shrink-0 pt-9 text-center hp-big:pt-16 landscape:pt-0 landscape:text-left landscape:lg:pl-6">
           <h1
-            className={`${DISPLAY} text-[min(23.5vw,11rem)] leading-[.82] font-extrabold tracking-[-.01em] text-[#eef2f7] landscape:text-[min(9.4vw,24vh)]`}
+            className={`${THIN} pl-[.34em] text-[min(10.5vw,5.5rem)] leading-none tracking-[.34em] text-white [text-shadow:0_0_24px_rgba(255,255,255,.35)] landscape:pl-0 landscape:text-[min(6vw,13vh)]`}
           >
             HARDPOINT
           </h1>
-          {/* Held upright, a phone has the Walker's head right here. */}
-          <p className="sr-only md:not-sr-only md:pt-2 md:text-xl md:text-[#eef2f7]/85 [@media(max-height:480px)]:sr-only">
+          <span
+            aria-hidden="true"
+            className="mx-auto mt-3 block h-px w-24 bg-[var(--hp-neon,#f2c14e)] shadow-[0_0_10px_var(--hp-neon,#f2c14e)] landscape:mx-0"
+          />
+          <p className="sr-only md:not-sr-only md:pt-3 md:text-xl md:text-[#eef2f7]/85 [@media(max-height:480px)]:sr-only">
             {has("decks")
               ? "Build your deck. Climb the ranks."
               : "Mech lane battles."}
@@ -357,10 +360,10 @@ export default function TitleScreen({
           >
             <span className="flex w-full max-w-md landscape:w-auto">
               <span
-                className={`${DISPLAY} flex min-h-11 max-w-full items-center gap-2 rounded-[2px] border border-[#3a414c] bg-black/70 px-3 text-xl font-semibold text-[#eef2f7] group-focus-visible:ring-2 group-focus-visible:ring-white group-active:bg-[#12151b] hp-big:min-h-14 hp-big:px-4 hp-big:text-2xl`}
+                className={`${DISPLAY} flex min-h-11 max-w-full items-center gap-2 rounded-[4px] border border-white/25 bg-[#0a1017]/70 backdrop-blur-sm px-3 text-xl font-semibold text-[#eef2f7] group-focus-visible:ring-2 group-focus-visible:ring-white group-active:bg-white/10 hp-big:min-h-14 hp-big:px-4 hp-big:text-2xl`}
               >
                 Hangar
-                <Chevron className="size-4 shrink-0 text-[#98a2b0]" />
+                <Chevron className="size-4 shrink-0 text-[#a9b4c2]" />
               </span>
             </span>
           </button>
@@ -385,7 +388,7 @@ export default function TitleScreen({
               data-testid="hp-rank-open"
               onClick={onRank}
               aria-label={`Your rank: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
-              className="flex w-full touch-manipulation items-center gap-3 rounded-[2px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="flex w-full touch-manipulation items-center gap-3 rounded-[4px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <RankBadge
                 rank={ranked.rank}
@@ -406,7 +409,7 @@ export default function TitleScreen({
                   {has("factions") && <FactionName faction={faction} isFull />}
                 </span>
               </span>
-              <Chevron className="size-5 shrink-0 text-[#98a2b0]" />
+              <Chevron className="size-5 shrink-0 text-[#a9b4c2]" />
             </button>
           )}
           {foe ? (
@@ -423,7 +426,7 @@ export default function TitleScreen({
                     className={`size-16 shrink-0 ${duel.neon}`}
                   />
                 ) : (
-                  <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
+                  <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[6px] border border-white/15">
                     <Portrait id={foe.id} className={PORTRAIT_FILL} />
                   </span>
                 )}
@@ -462,7 +465,7 @@ export default function TitleScreen({
               scrap={scrap}
               trees={trees}
               onOpen={onUpgrades}
-              className="border border-[#3a414c] bg-black/60 px-3"
+              className="border border-white/25 bg-[#0a1017]/60 backdrop-blur-sm px-3"
             />
           )}
           {(foe || has("decks")) && (
@@ -512,7 +515,7 @@ export default function TitleScreen({
                   type="button"
                   data-testid="hp-forfeit"
                   onClick={onForfeit}
-                  className={`${DANGER_BUTTON} min-h-12 flex-1 bg-black/60 px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`}
+                  className={`${DANGER_BUTTON} min-h-12 flex-1 bg-[#0a1017]/60 backdrop-blur-sm px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`}
                 >
                   Forfeit battle
                 </button>
@@ -528,7 +531,7 @@ export default function TitleScreen({
             </p>
           )}
           {isLoaded && notice && (
-            <div className="flex items-start gap-1 rounded-[4px] border border-[#262b33] bg-black/85 py-2 pl-3">
+            <div className="flex items-start gap-1 rounded-[6px] border border-white/15 bg-[#0a1017]/85 backdrop-blur-sm py-2 pl-3">
               <p
                 role="status"
                 data-testid="hp-save-notice"
@@ -592,11 +595,12 @@ export default function TitleScreen({
  */
 function TitlePicture({
   faction,
-  stage,
 }: {
   faction: FactionId;
   stage: WalkerStageId | null;
 }) {
+  // The farm itself is the root's ground (0.66.0, the Reset): here only
+  // the light that lets the name and the menu read over it.
   return (
     <div
       aria-hidden="true"
@@ -604,27 +608,8 @@ function TitlePicture({
       data-faction={faction}
       className="hp-fade pointer-events-none absolute inset-0 overflow-hidden"
     >
-      <picture>
-        <source
-          media="(orientation: landscape)"
-          srcSet={
-            stage ? titleArt(faction, true, stage) : fieldArt(true, false)
-          }
-        />
-        <img
-          src={stage ? titleArt(faction, false, stage) : fieldArt(false, false)}
-          alt=""
-          draggable={false}
-          className={`absolute inset-0 h-full w-full object-cover ${
-            stage
-              ? "object-top landscape:right-[-8%] landscape:left-auto landscape:w-auto landscape:max-w-none landscape:object-contain landscape:[-webkit-mask-image:linear-gradient(to_right,transparent,#000_20%)] landscape:[mask-image:linear-gradient(to_right,transparent,#000_20%)]"
-              : "object-[50%_62%] landscape:object-[50%_70%]"
-          }`}
-        />
-      </picture>
-      {stage && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(to_top,#000_35%,rgba(0,0,0,.72)_65%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[55%] landscape:bg-[linear-gradient(to_right,#000_45%,rgba(0,0,0,.6)_70%,transparent)]" />
-      )}
+      {/* safe-area-ok: light only, nothing touchable */}
+      <div className="absolute inset-x-0 bottom-0 h-[55%] bg-[linear-gradient(to_top,rgba(6,10,15,.72)_20%,rgba(6,10,15,.35)_60%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[55%] landscape:bg-[linear-gradient(to_right,rgba(6,10,15,.7)_30%,rgba(6,10,15,.3)_70%,transparent)]" />
     </div>
   );
 }

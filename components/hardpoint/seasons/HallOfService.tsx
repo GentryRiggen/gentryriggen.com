@@ -113,7 +113,7 @@ export default function HallOfService({
 
         <section
           aria-labelledby="hp-hall-marks"
-          className="flex flex-col gap-2 border-t border-[#262b33] pt-5"
+          className="flex flex-col gap-2 border-t border-white/15 pt-5"
         >
           <h3 id="hp-hall-marks" className={SECTION_TITLE}>
             Marks
@@ -142,13 +142,13 @@ export default function HallOfService({
         <section
           data-testid="hp-hall-current"
           data-season={seasons.current}
-          className="flex flex-col gap-1 border-t border-[#262b33] pt-5"
+          className="flex flex-col gap-1 border-t border-white/15 pt-5"
         >
           <h3
             className={`${SECTION_TITLE} flex items-baseline justify-between gap-2`}
           >
             Season {seasons.current}
-            <span className="font-[family-name:var(--font-hp-body)] text-sm font-normal text-[var(--hp-neon,#e4ff1a)]">
+            <span className="font-[family-name:var(--font-hp-body)] text-sm font-normal text-[var(--hp-neon,#f2c14e)]">
               Under way · {daysLeftLine(daysLeft)}
             </span>
           </h3>
@@ -168,7 +168,7 @@ export default function HallOfService({
         {past.length === 0 ? (
           <p
             data-testid="hp-hall-empty"
-            className="border-t border-[#262b33] pt-5 text-sm leading-relaxed text-[#98a2b0]"
+            className="border-t border-white/15 pt-5 text-sm leading-relaxed text-[#a9b4c2]"
           >
             No season has ended yet. When Season {seasons.current} ends, each
             faction&apos;s best rank is kept here for good.
@@ -180,7 +180,7 @@ export default function HallOfService({
               <section
                 key={record.season}
                 data-testid={`hp-hall-season-${record.season}`}
-                className="flex flex-col gap-1 border-t border-[#262b33] pt-5"
+                className="flex flex-col gap-1 border-t border-white/15 pt-5"
               >
                 <h3 className={SECTION_TITLE}>Season {record.season}</h3>
                 <ul className="grid grid-cols-2 gap-x-4">

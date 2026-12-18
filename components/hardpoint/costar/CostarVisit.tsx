@@ -127,7 +127,7 @@ export default function CostarVisit({
       data-beat-at={beats.id}
       ref={scene}
       onClick={beats.onClick}
-      className={`fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex justify-center overflow-hidden bg-[#070b11]/70 backdrop-blur-md ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div
         aria-hidden="true"

@@ -33,7 +33,7 @@ export default function PrestigeMark({
       data-marks={marks}
       role="img"
       aria-label={`Prestige mark ${numeral}`}
-      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[2px] border border-white/70 bg-black leading-none font-bold text-white ${s.chip} ${className}`}
+      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[4px] border border-white/70 bg-[#0b1118] leading-none font-bold text-white ${s.chip} ${className}`}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true" className={s.star}>
         <path

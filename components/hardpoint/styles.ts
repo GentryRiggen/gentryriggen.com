@@ -8,17 +8,37 @@ export {
 /** The display font (Saira Extra Condensed), set by the Hardpoint shell. */
 export const DISPLAY = "font-[family-name:var(--font-hp-display)]";
 
-/** Every screen's ground (0.28.0): black, white ink, the body font. */
+/**
+ * Every screen's base (0.66.0, the Reset): a deep blue-grey under the
+ * faction's landscape (`ground/Ground.tsx`), soft white ink, the body font.
+ */
 export const HANGAR_BG =
-  "bg-black text-[#eef2f7] font-[family-name:var(--font-hp-body)]";
+  "bg-[#0b1118] text-[#eef2f7] font-[family-name:var(--font-hp-body)]";
 
-/** The primary button: a flat fill in your faction's neon. One a screen. */
+/**
+ * Smoked glass (the Reset): dark, see-through and softly blurred, over the
+ * landscape. Panels, sheets, bars and the board's slots all use it.
+ */
+export const GLASS = "bg-[#0a1017]/60 backdrop-blur-md";
+
+/** A full screen laid over the landscape: a thin smoked veil. */
+export const SCREEN_VEIL = "bg-[#070b11]/55 backdrop-blur-[3px]";
+
+/** The primary button: a flat fill in your faction's light. One a screen. */
 export const AMBER_BUTTON =
-  "touch-manipulation rounded-[2px] bg-[var(--hp-neon,#e4ff1a)] text-black transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black";
+  "touch-manipulation rounded-[4px] bg-[var(--hp-neon,#f2c14e)] text-[#071018] shadow-[0_0_18px_-4px_var(--hp-neon,#f2c14e)] transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1118]";
 
-/** A quiet outlined button, beside a primary one. */
+/** A quiet outlined button, beside a primary one: a pane of smoked glass. */
 export const GHOST_BUTTON =
-  "touch-manipulation rounded-[2px] border border-[#3a414c] font-semibold text-[#eef2f7] transition-colors active:bg-[#12151b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+  "touch-manipulation rounded-[4px] border border-white/25 bg-[#0a1017]/45 backdrop-blur-sm font-semibold text-[#eef2f7] transition-colors active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
-/** A panel: near-black with a hairline. */
-export const PANEL = "rounded-[4px] border border-[#262b33] bg-[#08090c]";
+/** A panel: smoked glass with a hairline of light. */
+export const PANEL =
+  "rounded-[6px] border border-white/15 bg-[#0a1017]/60 backdrop-blur-md";
+
+/**
+ * Thin, wide, bright type (the Reset): the wordmark and the end of a battle
+ * (VICTORY, WALKER DOWN). Capitals only here.
+ */
+export const THIN =
+  "font-[family-name:var(--font-hp-body)] font-light uppercase";

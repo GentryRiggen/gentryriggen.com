@@ -11,7 +11,7 @@ export const hpDisplay = Saira_Extra_Condensed({
 /** Body text. */
 export const hpBody = Saira({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["300", "400", "500", "600"],
   variable: "--font-hp-body",
   display: "swap",
 });

@@ -24,7 +24,7 @@ export default function PlayedOrder({
   const def = ORDERS[order];
   return (
     <span
-      className={`hp-played flex h-6 max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-[2px] border border-[var(--hp-neon,#e4ff1a)] bg-black pr-2 ${
+      className={`hp-played flex h-6 max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-[4px] border border-[var(--hp-neon,#f2c14e)] bg-[#0b1118] pr-2 ${
         faction ? SIDE_NEON[faction] : ""
       }`}
     >
@@ -39,7 +39,7 @@ export default function PlayedOrder({
       >
         {def.name}
       </span>
-      <span className="min-w-0 truncate text-xs leading-none text-[#98a2b0]">
+      <span className="min-w-0 truncate text-xs leading-none text-[#a9b4c2]">
         {def.blurb}
       </span>
     </span>

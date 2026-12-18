@@ -146,7 +146,7 @@ export default function RankScreen({
               data-days={daysLeft}
               onClick={() => setIsHallOpen(true)}
               aria-label={`Season ${seasons.current}, ${daysLeftLine(daysLeft)}. Open the Hall of Service`}
-              className={`${TEXT_BUTTON} flex min-h-11 shrink-0 items-center gap-1 border-y border-[#262b33] text-left text-sm md:col-span-2 md:text-base`}
+              className={`${TEXT_BUTTON} flex min-h-11 shrink-0 items-center gap-1 border-y border-white/15 text-left text-sm md:col-span-2 md:text-base`}
             >
               <span className="text-[#eef2f7]">Season {seasons.current}</span>
               <span className={MUTED}>· {daysLeftLine(daysLeft)}</span>
@@ -167,7 +167,7 @@ export default function RankScreen({
               data-testid="hp-rank-foe"
               data-commander={foe.id}
               data-faction={foeFaction}
-              className={`flex flex-1 flex-col overflow-hidden rounded-[4px] border ${tone.border}`}
+              className={`flex flex-1 flex-col overflow-hidden rounded-[6px] border ${tone.border}`}
             >
               <PictureCard
                 who={foe.id}
@@ -214,7 +214,7 @@ export default function RankScreen({
               </PictureCard>
               {/* An iPad has room for their word before the fight, and
                   (0.23.2) their faction's trait at the foot of the card. */}
-              <div className="hidden flex-col gap-2 border-t border-[#262b33] px-5 py-4 text-base leading-snug md:flex">
+              <div className="hidden flex-col gap-2 border-t border-white/15 px-5 py-4 text-base leading-snug md:flex">
                 <p>“{foe.taunt}”</p>
                 <p
                   data-testid="hp-rank-foe-trait"
@@ -299,7 +299,7 @@ export default function RankScreen({
                 scrap={scrap}
                 trees={trees}
                 onOpen={onUpgrades}
-                className="order-3 border-y border-[#262b33] md:order-none md:mt-auto"
+                className="order-3 border-y border-white/15 md:order-none md:mt-auto"
               />
             )}
           </div>
