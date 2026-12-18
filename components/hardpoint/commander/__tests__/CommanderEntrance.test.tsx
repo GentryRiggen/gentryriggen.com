@@ -5,21 +5,11 @@ import { GUARD_MS } from "../../cinema/useBeats";
 import { forceEntries } from "../../matchup/arrivals";
 import CommanderEntrance from "../CommanderEntrance";
 
-/** The 3D, stood in for: what the matchup asks of it. */
-const wake = { rush: jest.fn(), close: jest.fn() };
-const openWake = jest.fn((options: unknown) => {
-  void options;
-  return wake;
-});
-jest.mock("../../matchup/wakeStage", () => ({
-  openWake: (options: unknown) => openWake(options),
-}));
-
 const brix = commanderById("brix");
 const LINE = "You picked the wrong hangar today.";
 const scene = () => screen.getByTestId("hp-entrance");
 const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
-/** Lets the 3D's code come down (a dynamic import). */
+/** Lets pending promises settle. */
 const settle = () => act(async () => Promise.resolve());
 
 function show(props: { onDone?: () => void; onBack?: () => void } = {}) {
@@ -40,8 +30,6 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     jest.useFakeTimers();
     window.localStorage.clear();
     window.sessionStorage.clear();
-    wake.rush.mockClear();
-    openWake.mockClear();
     forceEntries({ theirs: "slam", yours: "scan" });
     setSpeaker({
       speak: () => null,
@@ -56,11 +44,10 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     jest.useRealTimers();
   });
 
-  it("the painted Walkers arrive their own ways: the 3D never opens (0.71.0)", async () => {
+  it("the painted Walkers arrive their own ways (0.71.0)", async () => {
     show();
     wait(1000);
     await settle();
-    expect(openWake).not.toHaveBeenCalled();
     expect(scene()).toHaveAttribute("data-beat-at", "arrive");
     expect(scene().querySelector('[data-entry="slam"]')).not.toBeNull();
     expect(scene().querySelector('[data-entry="scan"]')).not.toBeNull();
@@ -74,7 +61,6 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     expect(said.querySelector("span")).toBeNull();
     fireEvent.click(scene());
     expect(scene()).toHaveAttribute("data-beat-at", "fight");
-    expect(wake.rush).not.toHaveBeenCalled();
   });
 
   it("the arrivals play on by themselves when nobody taps", async () => {
@@ -83,7 +69,6 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     await settle();
     wait(10_000);
     expect(scene()).not.toHaveAttribute("data-beat-at", "arrive");
-    expect(wake.rush).not.toHaveBeenCalled();
   });
 
   it("Enter fights only once the last beat is live; Escape skips, then fights", async () => {

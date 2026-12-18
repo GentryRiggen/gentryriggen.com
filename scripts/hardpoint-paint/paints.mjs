@@ -1,4 +1,4 @@
-// The paints a side can wear (scripts/hardpoint-art/render.mjs PAINTS), in
+// The paints a side can wear (once PAINTS in the 3D renderer, retired in 0.75.0), in
 // words: armour, the frame and secondary parts, and sometimes another light.
 export const PAINTS = {
   "brass-paint-ivory": {

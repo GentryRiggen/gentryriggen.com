@@ -1,4 +1,3 @@
-import type { RefObject } from "react";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { type WalkerWho, stageArt } from "../art/art";
 import Picture from "../art/Picture";
@@ -8,9 +7,6 @@ interface WalkerStageProps {
   who: WalkerWho;
   /** How far a player's is rebuilt. */
   stage?: WalkerStageId;
-  /** Where its live 3D is drawn (0.51.0, useWake.ts), over the pictures. */
-  canvas?: RefObject<HTMLCanvasElement | null>;
-  isLive?: boolean;
   /** How it turns up: matchup/arrivals.ts. */
   entry?: PaintedId;
   className?: string;
@@ -31,8 +27,7 @@ const SPARKS = [
 /**
  * One side of the matchup: a painted Walker turning up (dropping in,
  * waking in the dark, out of haze, built by a scan or striding out of fog)
- * and its lights coming on. Two pictures, dark and lit, and a few effects;
- * the live 3D over them once it is ready. The timing is the `hp-arr` block
+ * and its lights coming on. Two pictures, dark and lit, and a few effects. The timing is the `hp-arr` block
  * in globals.css and starts when an ancestor has `hp-boarding`; the lit end
  * state is the default, so a cut (or no animation) shows it standing lit.
  * Sized by its height.
@@ -40,8 +35,6 @@ const SPARKS = [
 export default function WalkerStage({
   who,
   stage,
-  canvas,
-  isLive = false,
   entry = "ignite",
   className = "",
 }: WalkerStageProps) {
@@ -49,7 +42,6 @@ export default function WalkerStage({
   return (
     <div
       aria-hidden="true"
-      data-live={isLive}
       data-entry={entry}
       className={`hp-arr pointer-events-none aspect-[13/14] ${className}`}
     >
@@ -99,12 +91,6 @@ export default function WalkerStage({
           className="hp-arr-lit absolute inset-0 h-full w-full"
         />
       </div>
-      <canvas
-        ref={canvas}
-        className={`absolute inset-0 h-full w-full transition-opacity duration-200 ${
-          isLive ? "" : "opacity-0"
-        }`}
-      />
       {hasGround && (
         <>
           <div className="hp-arr-ring absolute top-[91%] left-1/2 h-[10%] w-[78%] rounded-[50%] border-2 border-white/80 shadow-[0_0_24px_rgba(255,255,255,.35)]" />

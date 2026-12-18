@@ -23,6 +23,8 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import {
   COMMANDERS,
+  COSTAR_MOODS,
+  COSTARS,
   DOOM_GLOW,
   DOOMS,
   HER_IN_THE_SALT,
@@ -367,6 +369,23 @@ for (const [body, pilot] of Object.entries(PILOT)) {
   });
 }
 
+// Juno and Cass (0.75.0, painted in place of the 3D): a sheet each, then a
+// waist-up portrait per mood, from the sheet, like a commander's.
+for (const [id, c] of Object.entries(COSTARS)) {
+  master(`ref-costar-${id}`, {
+    model: PAINTER,
+    ar: "16:9",
+    prompt: `${SHEET} ${c.person}. The face is never visible: the visor stays down. Light seams on the jacket and the visor glow ${c.light}.`,
+  });
+  for (const [mood, body] of Object.entries(COSTAR_MOODS))
+    master(`costar-${id}-${mood}`, {
+      model: PAINTER,
+      ar: "4:5",
+      refs: [`ref-costar-${id}`],
+      prompt: `${SAME("the same person, the same helmet, hair, jacket, harness and gear")}\nPaint a waist-up portrait for a card game, vertical, the helmet in the upper third, facing the viewer, the shoulders and the hair in frame. ${c.person}. Setting: ${c.place}. Light: a warm key light from one side, a ${c.light} rim light, deep soft shadows; the lower fifth of the frame darker and quiet. The face is never visible: the helmet stays on with the visor down. Tasteful and fully clothed, adult and grounded.\nMood, shown only by body language and the visor light: ${body}`,
+    });
+}
+
 // Where your Walker came from (0.72.0): each place wide, then the same
 // place again for a tall screen; her, kneeling in the salt, dark and lit.
 const BACK_LIT =
@@ -657,6 +676,11 @@ for (const id of Object.keys(SALT)) {
   cut(`salt-${id}-tall`, `salt-${id}-tall`, 1080, 1920, { quality: 70 });
 }
 cut("salt-her", "salt-her", 1040, 1040, { isKeyed: true });
+for (const id of Object.keys(COSTARS))
+  for (const mood of Object.keys(COSTAR_MOODS))
+    cut(`costar-${id}-${mood}-2`, `costar-${id}-${mood}`, 960, 1200, {
+      position: "north",
+    });
 cut("salt-her-lit", "salt-her-lit", 1040, 1040, { isKeyed: true });
 
 async function cutAll() {
