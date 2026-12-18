@@ -12,7 +12,7 @@ import { isHerPilot } from "../pilot";
  * scripts/hardpoint-art and cached by URL, so changed art needs a new
  * folder number here and there.
  */
-export const ART_VERSION = 5;
+export const ART_VERSION = 6;
 
 const ROOT = `/hardpoint/art/${ART_VERSION}`;
 
