@@ -15,6 +15,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.65.0",
+    date: "2026-12-17",
+    title: "Music that listens",
+    highlights: [
+      "Every faction has its own tune now: a horn call for the Brass Legion, a scrappy riff for the Red Rattlers, four glassy notes for the Quiet, a radar beep for Overwatch. A fight plays their tune, then answers with yours",
+      "The battle music is twice as long before it repeats, with four parts, and drums that roll into each new part once things heat up",
+      "The Hangar has its own slow, quiet piece in your faction's key, with your tune on a music box",
+      "A commander arrives on their tune, and the music waits on a held chord until you tap Fight. The fight starts right on your tap",
+      "The music hears the battle: it gets a little darker on their turn, answers an Overdrive with that side's tune, and thumps along when a mech goes down",
+      "When your Walker is the one falling apart, you'll hear its heart under the music",
+      "The last hit lands in silence. Win and your tune comes back big and bright; lose and theirs plays slow and low",
+      "A promotion gets its own fanfare",
+      "The music steps back further out of the way of voices, and is a bit softer on the ears over a long session. Come back to the game and it starts the phrase again, fading in, instead of jumping in halfway",
+    ],
+  },
+  {
     version: "0.64.0",
     date: "2026-12-17",
     title: "Tap through it",

@@ -482,8 +482,14 @@ export default function Hardpoint() {
     !isLoaded || isLocked
       ? null
       : screen === "puzzle"
-        ? { mood: "battle", faction: puzzleById(puzzleId).foe }
-        : scoreFor(isInBattle ? match : null, activeFaction(save)),
+        ? {
+            mood: "battle",
+            faction: puzzleById(puzzleId).foe,
+            own: activeFaction(save),
+          }
+        : scoreFor(isInBattle ? match : null, activeFaction(save), {
+            isArrival: isInBattle && isEntranceOn,
+          }),
     save.settings.isChatterOn
   );
   /**

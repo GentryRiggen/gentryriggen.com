@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
+import { cueScore } from "../audio/scoreCues";
 import { playSound } from "../audio/sound";
 import {
   BADGE_LANDS_MS,
@@ -247,6 +248,15 @@ export default function PromotionBadge({ from, to }: PromotionBadgeProps) {
     const timer = window.setTimeout(
       () => playSound(way === "crown" ? "warlord" : "stamp"),
       BADGE_LANDS_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [isReduced, way]);
+
+  // The music's fanfare, on the beat after the badge lands.
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => cueScore({ kind: "promotion", isCrown: way === "crown" }),
+      isReduced ? 0 : BADGE_LANDS_MS
     );
     return () => window.clearTimeout(timer);
   }, [isReduced, way]);
