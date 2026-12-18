@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.66.0",
+    date: "2026-12-18",
+    title: "The Reset",
+    highlights: [
+      "A new look: the world after the war is beautiful again. Every screen sits on a landscape under smoked glass, with each faction's colour as light, not paint",
+      "Each faction fights on its own ground: the Brass terraces at golden hour, the Rattlers' ocean cliffs, the Quiet's misty lake and drowned tower, Overwatch's ridge above the clouds. The title is your farm",
+      "Walkers go down with weight now, not jokes. The killing blow lands, the world holds still and the music cuts, the Walker staggers, kneels or sags while the colour drains from everything but it, and then its core goes",
+      "Nine ways for it to end, so it doesn't repeat. A Warlord's core always goes up in a pillar of light",
+      "The end of a battle is a clean title, Victory or Walker down, and the rounds counted up. A commander's face comes up on a pane of glass, with no more TV glitches",
+      "A thinner, brighter HARDPOINT on the title",
+    ],
+  },
+  {
     version: "0.65.4",
     date: "2026-12-17",
     title: "An Overdrive you can find",

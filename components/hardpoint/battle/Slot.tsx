@@ -135,13 +135,13 @@ export default function Slot({
       ) : !mech ? (
         <span
           className={`relative flex h-full w-full items-center justify-center rounded-[6px] ${
-            isTarget ? "bg-[#0a1017]/70 backdrop-blur-sm" : "bg-[#0a1017]/55"
+            isTarget ? "bg-[#0a1017]/70" : "bg-[#0a1017]/40"
           }`}
         >
           {!isTarget && (
             <span
               aria-hidden="true"
-              className="absolute inset-0 rounded-[6px] border border-[var(--hp-neon,#fff)] opacity-25"
+              className="absolute inset-0 rounded-[6px] border border-[var(--hp-neon,#fff)] opacity-35"
             />
           )}
           {isTarget && (
