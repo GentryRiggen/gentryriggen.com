@@ -320,3 +320,47 @@ export const ORDERS = {
     "Flare: a bright flare arcing high over a dark field, lighting the ground below",
   ],
 };
+
+/**
+ * How a Walker goes (0.72.0): the poses of the end scenes, each painted on
+ * a green screen like the stage, from the Walker's own sheet. Smoke, sparks
+ * and light are added on the device, so none is painted.
+ */
+export const DOOMS = {
+  stagger:
+    "It has just been struck through the chest and is staggering: reeling back half a step, listing to one side, one arm hanging, the other thrown out for balance, its head lolling; a scorched blackened hole in its chest plate. Still on its feet, just.",
+  kneel:
+    "It has been brought down onto its knees: both knees on the ground, its torso slumped forward, its head bowed, its arms hanging, one hand braced on the ground; a scorched blackened hole in its chest plate.",
+  sag: "It is dying on its feet: its knees buckled and bent, its whole upper body slumped far forward and down from the waist like a puppet with its strings cut, shoulders dropped, both arms hanging limp to the ground, its head hung low below its shoulders; a scorched blackened hole in its chest plate.",
+};
+
+/**
+ * Its light in the end scenes, as on the cards: intense where it is, and
+ * only there. The film dims it as the core goes.
+ */
+export const DOOM_GLOW =
+  "Its light, in its side's colour, is intense, saturated and emissive at three to five key spots only (the visor or eyes, the chest core round the wound, the shoulder emitters, a few seams), glowing hot and flickering like it is failing; the rest of the machine restrained.";
+
+/**
+ * Where your Walker came from (0.72.0): the salt film's paintings. Each is
+ * a place, painted wide and tall; she is painted on her own, to stand in
+ * the cavern.
+ */
+export const SALT = {
+  stall:
+    "Dusk on a vast flat wheat plain under a heavy dark storm sky lit orange at the horizon. Across the plain, far apart and small with distance, a dozen giant white war Walkers stand frozen mid-stride where they died, lightless, one listing; the wheat blows round their feet. Still, desolate, long view.",
+  plain:
+    "A wide wheat plain under a building storm, the light low and gold under black clouds. A lone white farmhouse with a windmill stands in the middle distance; far beyond it a dead white war Walker stands on the horizon, dark, half lost in the haze. Ripe wheat bending in the wind in the foreground.",
+  morning:
+    "Morning after a storm, seen from above at an angle: in the middle of a green and gold wheat field the ground has collapsed into a great ragged hole, torn turf and wheat hanging over its lip, its walls dropping into blackness, puddles and flattened wheat round it, a broken wooden farm fence along one side, pale clean sky light. No machines, vehicles, drones, robots or people anywhere in the picture.",
+  rope: "A view straight down from above: a narrow vertical shaft of rough grey rock and old timber shoring dropping away into blackness, seen from the top looking down; a climbing rope hangs straight down the middle of the frame into the dark; at the top edge of the frame two human hands in worn brown leather work gloves and the cuffs of a padded white jacket grip the rope (human hands, no armour, no robot parts); a warm helmet-lamp beam shines down the shaft and catches flecks of white far below. Vertigo, depth.",
+  salt: "Seen through the viewer's own eyes, with no figure, hands or helmet in frame. Deep underground in an old salt mine: a vast dark gallery hewn from white rock salt, pillars of salt left standing, the floor white and crusted; one warm helmet-lamp beam from the viewer sweeps across the floor and catches glittering salt crystals; beyond the lamp, total darkness. No machines, no vehicles, no people: only salt, old pick marks and the dark.",
+  frames:
+    "Deep underground in a vast hall cut from white rock salt, lit by one warm helmet lamp: long orderly rows of identical stripped white Walker frames, three storeys tall, kneeling in ranks that recede into darkness, their armour plates missing and their graphite skeletons bare, cables tied off, dust and salt on everything. Old, silent, never used. Cathedral scale.",
+  cavern:
+    "Deep underground in a vast dark hall cut from white rock salt, lit by a warm helmet lamp from low on the left: a white crusted salt floor, salt pillars, and far behind, long rows of stripped white Walker frames kneeling in ranks into the darkness. The middle foreground is open empty salt floor where something large will stand. Dark, silent, cathedral scale.",
+};
+
+/** Her in the salt: your Walker, kneeling, dark, waiting. */
+export const HER_IN_THE_SALT =
+  "It kneels on one knee, upright and composed, parked rather than crashed, hands resting on its thigh, its head level and looking ahead; its white plates dusty with salt, a few plates missing at the shoulder and shin showing the dark frame. Its lights are all off: the visor band dark, no glow anywhere. Lit only by a warm helmet lamp from low on the left, deep soft shadows.";

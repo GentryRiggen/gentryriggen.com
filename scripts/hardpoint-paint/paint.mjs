@@ -20,9 +20,13 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import {
   COMMANDERS,
+  DOOM_GLOW,
+  DOOMS,
+  HER_IN_THE_SALT,
   MOODS,
   ORDERS,
   PILOT,
+  SALT,
   SIDES,
   STAGES,
   STYLE,
@@ -100,6 +104,8 @@ async function paint({ model, ar, prompt, refs, size }) {
       (p) => p.inlineData
     );
     if (res.ok && image) return Buffer.from(image.inlineData.data, "base64");
+    if (process.env.PAINT_DEBUG)
+      console.log(`retry ${attempt} ${model} ${res.status}`);
     if (attempt >= 14)
       throw new Error(`${res.status} ${JSON.stringify(answer).slice(0, 300)}`);
     await new Promise((ok) =>
@@ -286,6 +292,74 @@ for (const [id, place] of Object.entries(GROUND_PLACES))
       prompt: `A majestic painted landscape to sit behind a game's menus and battles: ${place}. No people, no machines, no Walkers, no vehicles. Composition: ${calm}. Clear beautiful daylight, soft haze, a real sky, a long view.`,
     });
 
+// How a Walker goes (0.72.0): each commander's and yours in the end
+// scenes' poses, on the green screen, painted from the sheet and the
+// stage picture so the view and the light match it.
+const FALL_STAGES = ["standing", "armoured", "armed", "warlord"];
+for (const [doom, body] of Object.entries(DOOMS)) {
+  for (const id of Object.keys(COMMANDERS))
+    master(`fall-${id}-${doom}`, {
+      model: process.env.FALL_MODEL ?? ENGINEER,
+      ar: "1:1",
+      refs: [`ref-walker-${id}`],
+      prompt: `${SAME("the same Walker mech, the same head, parts, proportions and light colour; only its pose changes")}\nIts pose, which must read clearly from far away: ${body}\n${DOOM_GLOW}\nPaint it full-body in three-quarter front view, ${STUDIO}.`,
+    });
+  for (const stage of FALL_STAGES)
+    master(`you-fall-${stage}-${doom}`, {
+      model: PAINTER,
+      ar: "1:1",
+      refs: ["ref-you"],
+      prompt: `${SAME("the same Walker mech, the same head, smoked-glass visor band, legs and proportions; only its pose changes")} ${MAGENTA}\n${STAGES[stage]}\nIts pose, which must read clearly from far away: ${body}\n${DOOM_GLOW.replace("in its side's colour", "pure vivid magenta")}\nPaint it full-body in three-quarter front view, ${STUDIO}.`,
+    });
+}
+
+// You, for the Hangar (0.72.0): a sheet each, then full-body.
+for (const [body, pilot] of Object.entries(PILOT)) {
+  master(`ref-pilot-${body}`, {
+    model: REPAINTER,
+    ar: "16:9",
+    prompt: `${SHEET} A Walker pilot: ${pilot}. The face is never visible: the visor stays down.`,
+  });
+  master(`pilot-${body}`, {
+    model: REPAINTER,
+    ar: "3:4",
+    refs: [`ref-pilot-${body}`],
+    prompt: `${SAME("the same pilot, the same helmet, jacket, harness and boots")}\nPaint them standing full-body in three-quarter front view, relaxed and steady, helmet on with the visor down, one hand on the harness strap, ${STUDIO}.`,
+  });
+}
+
+// Where your Walker came from (0.72.0): each place wide, then the same
+// place again for a tall screen; her, kneeling in the salt, dark and lit.
+const BACK_LIT =
+  "The background must be one perfectly flat solid pure green (#00FF00), no floor, no shadow, no gradient, so the figure can be cut out";
+for (const [id, place] of Object.entries(SALT)) {
+  master(`salt-${id}-wide`, {
+    model: CARDS,
+    ar: "16:9",
+    size: "2K",
+    prompt: `A cinematic painted film still, wide: ${place} No people in frame unless described.`,
+  });
+  master(`salt-${id}-tall`, {
+    model: CARDS,
+    ar: "9:16",
+    size: "2K",
+    refs: [`salt-${id}-wide`],
+    prompt: `${SAME("the same place, the same light and the same things in it")}\nRecompose it as a tall cinematic film still for a phone screen: ${place}`,
+  });
+}
+master("salt-her", {
+  model: process.env.HER_MODEL ?? ENGINEER,
+  ar: "1:1",
+  refs: ["ref-you", "you-stage-armoured"],
+  prompt: `${SAME("the same Walker mech as in the second picture, the same head, smoked-glass visor band, parts and proportions")}\n${HER_IN_THE_SALT}\nPaint it full-body in three-quarter front view, the whole machine in frame with space around it, its knee and foot near the bottom. ${BACK_LIT}.`,
+});
+master("salt-her-lit", {
+  model: REPAINTER,
+  ar: "1:1",
+  refs: ["salt-her"],
+  prompt: `Keep everything in the attached picture identical: the same mech, pose, framing, plates and the flat pure green (#00FF00) background. Change only its light: its smoked-glass visor band now glows warm amber (#ffa64d) from within, a soft amber core glows in its chest, and thin amber light lines glow faintly along its plate seams, casting a little amber light on the nearby plates.`,
+});
+
 /** Whether a painting kept to its green screen, at three corners. */
 async function isGreenScreen(png) {
   const { data, info } = await sharp(png)
@@ -427,6 +501,32 @@ for (const id of Object.keys(GROUND_PLACES)) {
     quality: 70,
   });
 }
+
+for (const doom of Object.keys(DOOMS)) {
+  for (const id of Object.keys(COMMANDERS))
+    cut(`fall-${id}-${doom}`, `fall-${id}-${doom}`, 1040, 1120, {
+      isKeyed: true,
+    });
+  for (const side of SIDE_IDS)
+    for (const stage of FALL_STAGES) {
+      const end = stage === "armoured" ? "" : `-${stage}`;
+      cut(
+        `fall-you-${side}${end}-${doom}`,
+        `you-fall-${stage}-${doom}`,
+        1040,
+        1120,
+        { light: SIDES[side].hex, isKeyed: true }
+      );
+    }
+}
+for (const body of Object.keys(PILOT))
+  cut(`hangar-pilot-${body}`, `pilot-${body}`, 900, 1200, { isKeyed: true });
+for (const id of Object.keys(SALT)) {
+  cut(`salt-${id}-wide`, `salt-${id}-wide`, 1920, 1080, { quality: 70 });
+  cut(`salt-${id}-tall`, `salt-${id}-tall`, 1080, 1920, { quality: 70 });
+}
+cut("salt-her", "salt-her", 1040, 1040, { isKeyed: true });
+cut("salt-her-lit", "salt-her-lit", 1040, 1040, { isKeyed: true });
 
 async function cutAll() {
   mkdirSync(OUT, { recursive: true });

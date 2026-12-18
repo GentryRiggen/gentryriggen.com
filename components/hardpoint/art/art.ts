@@ -17,76 +17,10 @@ export const ART_VERSION = 5;
 const ROOT = `/hardpoint/art/${ART_VERSION}`;
 
 /**
- * Your Walker's pictures as drawn on this device (0.43.0, hangar/
- * useOwnArt.ts), by the address of the shipped one each stands in for.
- */
-let own: { key: string | null; urls: Map<string, string> } = {
-  key: null,
-  urls: new Map(),
-};
-let revision = 0;
-const listeners = new Set<() => void>();
-
-/**
  * Whose Walker: a commander's, yours, or (0.48.0) another player's in a
- * duel. Theirs are the same pictures as yours, but never the ones drawn
- * for your Walker.
+ * duel. Theirs are the same pictures as yours.
  */
 export type WalkerWho = CommanderId | `you-${FactionId}` | `them-${FactionId}`;
-
-/** The duel opponent's Walker in its trophy, by address, while it is up. */
-let their: Map<string, string> = new Map();
-
-export function setTheirArt(
-  pictures: readonly (readonly [string, Blob])[]
-): void {
-  if (their.size === 0 && pictures.length === 0) return;
-  const old = their;
-  their = new Map(
-    pictures.map(([src, blob]) => [src, URL.createObjectURL(blob)])
-  );
-  revision += 1;
-  listeners.forEach((listener) => listener());
-  window.setTimeout(() => old.forEach((url) => URL.revokeObjectURL(url)), 5000);
-}
-
-/**
- * Shows `pictures` in place of the shipped ones, for the look `key`. With
- * null pictures it only makes sure another look's aren't showing, and says
- * whether this one's are still to come.
- */
-export function setOwnArt(
-  key: string | null,
-  pictures: readonly (readonly [string, Blob])[] | null
-): boolean {
-  if (!pictures && own.key === key) return own.urls.size === 0;
-  const old = own;
-  own = {
-    key,
-    urls: new Map(
-      (pictures ?? []).map(([src, blob]) => [src, URL.createObjectURL(blob)])
-    ),
-  };
-  if (old.urls.size > 0 || own.urls.size > 0) {
-    revision += 1;
-    listeners.forEach((listener) => listener());
-  }
-  // A picture on screen keeps its pixels; give React a moment to move on.
-  window.setTimeout(
-    () => old.urls.forEach((url) => URL.revokeObjectURL(url)),
-    5000
-  );
-  return own.urls.size === 0;
-}
-
-export function subscribeOwnArt(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export const ownArtRevision = () => revision;
-
-const shown = (src: string) => own.urls.get(src) ?? src;
 
 const isTheirs = (who: WalkerWho): who is `them-${FactionId}` =>
   who.startsWith("them-");
@@ -131,7 +65,7 @@ export function arenaArt(
   who: CommanderId | `you-${FactionId}`,
   stage: WalkerStageId = "armoured"
 ): string {
-  return shown(`${ROOT}/arena-${who}${suffix(stage)}.webp`);
+  return `${ROOT}/arena-${who}${suffix(stage)}.webp`;
 }
 
 export function faceArt(id: CommanderId, expression: Expression): string {
@@ -151,9 +85,7 @@ export function titleArt(
   isWide: boolean,
   stage: WalkerStageId = "armoured"
 ): string {
-  return shown(
-    `${ROOT}/title-${isWide ? "wide-" : ""}${herOf()}${faction}${suffix(stage)}.webp`
-  );
+  return `${ROOT}/title-${isWide ? "wide-" : ""}${herOf()}${faction}${suffix(stage)}.webp`;
 }
 
 /** The field where you find your Walker, its eye dark or lit. */
@@ -161,12 +93,18 @@ export function fieldArt(isWide: boolean, isLit: boolean): string {
   return `${ROOT}/field-${herOf()}${isWide ? "wide-" : ""}${isLit ? "on" : "off"}.webp`;
 }
 
-/**
- * Where your Walker came from (0.66.0), a still of each beat: shown where
- * the film can't play (no WebGL). Rendered from the film itself.
- */
-export function saltArt(beat: string, isWide: boolean): string {
-  return `${ROOT}/salt-${beat}${isWide ? "-wide" : ""}.webp`;
+/** The places of the salt film (0.72.0). */
+export type SaltPlace =
+  "stall" | "plain" | "morning" | "rope" | "salt" | "frames" | "cavern";
+
+/** Where your Walker came from, painted (0.72.0): a place, wide or tall. */
+export function saltArt(place: SaltPlace, isWide: boolean): string {
+  return `${ROOT}/salt-${place}-${isWide ? "wide" : "tall"}.webp`;
+}
+
+/** Her, kneeling in the salt, off a green screen: dark, or her eye lit. */
+export function saltHerArt(isLit: boolean): string {
+  return `${ROOT}/salt-her${isLit ? "-lit" : ""}.webp`;
 }
 
 /** Juno or Cass (0.63.0), in a mood. */
@@ -185,8 +123,31 @@ export function stageArt(
   isLit: boolean,
   stage: WalkerStageId = "armoured"
 ): string {
-  const src = `${ROOT}/stage-${fileOf(who)}${suffix(stage)}-${isLit ? "on" : "off"}.webp`;
-  return isTheirs(who) ? (their.get(src) ?? src) : shown(src);
+  return `${ROOT}/stage-${fileOf(who)}${suffix(stage)}-${isLit ? "on" : "off"}.webp`;
+}
+
+/** How a Walker stands as it goes (0.72.0): it is never a wreck yet. */
+export type FallPose = "stagger" | "kneel" | "sag";
+
+/**
+ * A Walker in one of the end scenes' poses, lit, off a green screen
+ * (0.72.0). Only yours has stages; a wreck in training goes as it stands.
+ */
+export function fallArt(
+  who: WalkerWho,
+  pose: FallPose,
+  stage: WalkerStageId = "armoured"
+): string {
+  const file = fileOf(who);
+  const at = file.startsWith("you-")
+    ? suffix(stage === "wreck" ? "standing" : stage)
+    : "";
+  return `${ROOT}/fall-${file}${at}-${pose}.webp`;
+}
+
+/** You standing, for the Hangar (0.72.0): her or him. */
+export function hangarPilotArt(): string {
+  return `${ROOT}/hangar-pilot-${isHerPilot() ? "her" : "him"}.webp`;
 }
 
 /**

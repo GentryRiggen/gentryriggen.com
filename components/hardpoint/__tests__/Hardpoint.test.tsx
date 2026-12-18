@@ -1584,10 +1584,10 @@ describe("a simpler start (0.24.0)", () => {
     // Who climbs in (0.63.0): one tap, and on to the field.
     fireEvent.click(screen.getByTestId("hp-pilot-pick-her"));
     expect(stored().pilot).toBe("her");
-    // The salt (0.69.0): told in beats, a tap a line; no WebGL here, so its
-    // stills. Skip goes to her, waiting; Climb in lights her eye.
+    // The salt (0.69.0, painted since 0.72.0): told in beats, a tap a
+    // line. Skip goes to her, waiting; Climb in lights her eye.
     const story = screen.getByTestId("hp-field");
-    expect(story).toHaveAttribute("data-film", "stills");
+    expect(story).toHaveAttribute("data-film", "painted");
     expect(story).toHaveAttribute("data-beat-at", "stall");
     expect(screen.getByTestId("hp-field-go")).toBeDisabled();
     act(() => {

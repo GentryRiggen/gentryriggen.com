@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.72.0",
+    date: "2026-12-18",
+    title: "Painted endings",
+    highlights: [
+      "When a Walker goes down, it is painted now. The white blow lands, everything holds still, and it staggers, drops to its knees or sags on its feet while the land drains to grey. Then its core goes: a flash, a pillar of light or an implosion.",
+      "Every commander's Walker and yours, at every stage of the rebuild, has its own painted poses for it.",
+      "The Hangar is painted: your Walker at its stage on your faction's ground, and you in front of it on the You tab. The trophy you wear sits beside it as a card.",
+      "Where she came from is painted too: the storm over the plain, the field fallen in, the rope down, the salt, and her kneeling in the dark with the Meridian frames behind her until her eye comes on amber.",
+      "With reduced motion on, these play as stills.",
+    ],
+  },
+  {
     version: "0.71.0",
     date: "2026-12-18",
     title: "Painted",
