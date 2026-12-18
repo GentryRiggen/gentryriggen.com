@@ -262,6 +262,8 @@ const FINISH = {
   helmet: { c: "#f1f2f4", rough: 0.26, metal: 0, coat: 0.8 },
   tail: { c: "#6b4a33", rough: 0.6, metal: 0 },
   rubber: { c: "#16181c", rough: 0.8, metal: 0 },
+  // Hair (0.67.0): its own colour, set where it is built.
+  hair: { rough: 0.6, metal: 0, own: 1 },
   skin: { c: "#b98068", rough: 0.6, metal: 0 },
   lips: { c: "#9a5552", rough: 0.5, metal: 0 },
   visor: { c: "#0a0d12", rough: 0.05, metal: 0.3, coat: 1, lens: 1 },
@@ -327,7 +329,11 @@ function ceramic(role, o) {
   const R = ROLES[role] ?? ROLES.armour;
   const F = o.isTinted ? TINTED : (FINISH[role] ?? FINISH.armour);
   const colour = new THREE.Color(
-    o.isTinted ? "#ffffff" : (F.c ?? (F.body === 1 ? o.body[1] : o.body[0]))
+    o.isTinted
+      ? "#ffffff"
+      : F.own
+        ? o.own
+        : (F.c ?? (F.body === 1 ? o.body[1] : o.body[0]))
   );
   const opts = {
     color: colour,
@@ -514,6 +520,7 @@ export function paintModel(
       m = ceramic(old.name || (old.metalness > 0.9 ? "chrome" : "armour"), {
         ...o,
         map: old.map,
+        own: old.color,
         isTinted: old.vertexColors,
       });
     }

@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.68.0",
+    date: "2026-12-18",
+    title: "Commanders in person",
+    highlights: [
+      "The commanders' portraits now show them from helmet to hips, in clean white flight gear with their side's light, and no paint",
+      "You can tell who they are by their build: Rook, Harrow, Kessra, Wren and Pell each have their own hair showing from under the helmet",
+      "Their moods still come through their eyes, visors and how they hold themselves",
+    ],
+  },
+  {
     version: "0.67.0",
     date: "2026-12-18",
     title: "Sleek Walkers",

@@ -180,8 +180,9 @@ window.SHOTS = {
       h: 300,
       dpr: 2,
       fov: 24,
-      cam: [0, 0.2, 12.6],
-      look: [0, -0.5, 0],
+      // Head to hips (0.67.0), so their build is in the picture.
+      cam: [0, -0.6, 16.5],
+      look: [0, -1.9, 0],
     });
     const b = kit.buildBust(id, null);
     const { head, m } = b.userData;

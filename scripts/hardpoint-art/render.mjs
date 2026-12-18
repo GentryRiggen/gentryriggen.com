@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { openStudio } from "./studio.mjs";
 
-const VERSION = 3;
+const VERSION = 4;
 // Your pilot's own pictures: PILOT_VERSION in art.ts.
 const PILOT_VERSION = 2;
 const here = path.dirname(fileURLToPath(import.meta.url));
