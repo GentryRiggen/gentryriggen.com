@@ -222,10 +222,10 @@ describe("commanders in battle", () => {
     expect(scene).toHaveAttribute("data-beat-at", "words");
     expect(screen.queryByTestId("hp-face-film")).toBeNull();
     const speech = screen.getByTestId("hp-defeat-speech");
-    expect(speech.querySelector("span")).not.toBeNull();
+    expect(speech.querySelector("span span")).not.toBeNull();
     fireEvent.click(scene);
     expect(scene).toHaveAttribute("data-beat-at", "words");
-    expect(speech.querySelector("span")).toBeNull();
+    expect(speech.querySelector("span span")).toBeNull();
     // Said whole, it waits for the next tap, however long that takes.
     act(() => {
       jest.advanceTimersByTime(10_000);
