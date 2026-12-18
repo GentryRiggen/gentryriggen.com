@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
@@ -8,9 +8,14 @@ import { leaderOf } from "@/lib/hardpoint/commander/commanders";
 import { LEADER_PITCH } from "@/lib/hardpoint/commander/leaderPitch";
 import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { playSound } from "../audio/sound";
+import { isOnControl } from "../cinema/beats";
+import BeatBar from "../cinema/BeatBar";
+import { useBeats } from "../cinema/useBeats";
+import { useTapGuard } from "../cinema/useTapGuard";
 import { dealFace, rememberFace } from "../cinema/face/ways";
 import SpokenText from "../commander/SpokenText";
 import { useSpokenLine } from "../commander/useSpokenLine";
+import { TYPE_MS } from "../commander/useTypewriter";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
@@ -34,8 +39,9 @@ interface FactionRecruitProps {
 /**
  * A faction unlocks (0.15.0): its leader comes to recruit you, in their
  * own voice (smug or humble), with their trait and their starter deck.
- * The button joins (picks their starter); Enter does too. Close and
- * Escape only close.
+ * Two beats (0.64.0): their pitch, then the rest; a tap anywhere but on a
+ * button ends the pitch. The button joins (picks their starter); Enter
+ * does too, once the pitch is over. Close and Escape only close.
  */
 export default function FactionRecruit({
   faction,
@@ -47,8 +53,26 @@ export default function FactionRecruit({
   const tone = factionStyle(faction);
   const words = LEADER_PITCH[faction];
   const spoken = useSpokenLine(leader.id, words.recruit);
+  const { finish } = spoken;
   const isReduced = usePrefersReducedMotion();
   const [way] = useState(() => dealFace("gloat", faction));
+  const scene = useRef<HTMLDivElement>(null);
+  const beats = useBeats(
+    [{ id: "pitch", about: words.recruit.length * TYPE_MS }, { id: "join" }],
+    { root: scene }
+  );
+  const { done, isLast } = beats;
+  const isCut = beats.isCut("pitch");
+  // Joining is the last beat's: a tap before then moves the scene on.
+  const canJoin = useTapGuard(isLast);
+
+  useEffect(() => {
+    if (spoken.isDone) done("pitch");
+  }, [done, spoken.isDone]);
+
+  useEffect(() => {
+    if (isCut) finish();
+  }, [finish, isCut]);
 
   useEffect(() => rememberFace("gloat", way), [way]);
 
@@ -59,11 +83,12 @@ export default function FactionRecruit({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onDone();
-      else if (event.key === "Enter") onJoin();
+      else if (event.key === "Enter" && canJoin && !isOnControl(event.target))
+        onJoin();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onDone, onJoin]);
+  }, [canJoin, onDone, onJoin]);
 
   return (
     <div
@@ -72,13 +97,21 @@ export default function FactionRecruit({
       aria-labelledby="hp-recruit-title"
       data-testid="hp-recruit"
       data-faction={faction}
+      data-beat-at={beats.id}
+      ref={scene}
+      onClick={beats.onClick}
       className={`${NEON_VAR[faction]} fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <FacePoster
         who={leader.id}
         expression="gloat"
-        film={isReduced ? null : { way, from: null, to: "gloat", isOn: true }}
+        film={
+          isReduced || isCut
+            ? null
+            : { way, from: null, to: "gloat", isOn: true }
+        }
       />
+      <BeatBar beats={beats.bar} />
       <TopExit label="Close" testId="hp-recruit-close" onClick={onDone} />
       <div className={POSTER_WORDS}>
         <div className="hp-land flex flex-col gap-1 [animation-delay:150ms]">
@@ -116,7 +149,8 @@ export default function FactionRecruit({
           type="button"
           data-testid="hp-recruit-join"
           onClick={onJoin}
-          className={`${AMBER_BUTTON} ${DISPLAY} hp-land min-h-14 w-full shrink-0 text-[1.75rem] font-semibold [animation-delay:440ms] hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl`}
+          tabIndex={canJoin ? 0 : -1}
+          className={`${AMBER_BUTTON} ${DISPLAY} hp-land min-h-14 w-full shrink-0 text-[1.75rem] font-semibold [animation-delay:440ms] hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${canJoin ? "" : "pointer-events-none"}`}
         >
           {words.join}
         </button>

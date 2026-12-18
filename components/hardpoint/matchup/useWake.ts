@@ -1,6 +1,12 @@
 "use client";
 
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
@@ -70,6 +76,8 @@ interface Wake {
   yours: RefObject<HTMLCanvasElement | null>;
   isTheirsLive: boolean;
   areYoursLive: boolean;
+  /** Both arrive at once, awake and ready (a tap, 0.64.0). */
+  rush: () => void;
 }
 
 /**
@@ -94,6 +102,9 @@ export function useWake(
   const [live, setLive] = useState({ theirs: false, yours: false });
   const [isRope, setIsRope] = useState(isKnownSlow);
   const latest = useRef({ theirs, yours, wanted, on });
+  /** What rushes the 3D on, once it is open. */
+  const rushing = useRef<(() => void) | null>(null);
+  const isRushed = useRef(false);
 
   useEffect(() => {
     latest.current = { theirs, yours, wanted, on };
@@ -140,7 +151,7 @@ export function useWake(
       if (!startTry()) return lose();
       timer = window.setTimeout(endTry, SAFE_MS);
       try {
-        close = openWake({
+        const wake = openWake({
           sides: [
             {
               ...latest.current.theirs,
@@ -164,6 +175,9 @@ export function useWake(
           onSound: (name) => latest.current.on.sound(name),
           onLost: lose,
         });
+        close = wake.close;
+        rushing.current = wake.rush;
+        if (isRushed.current) wake.rush();
       } catch {
         // No WebGL: the pictures do. It didn't run out of memory.
         endTry();
@@ -173,6 +187,7 @@ export function useWake(
     open().catch(lose);
     return () => {
       isGone = true;
+      rushing.current = null;
       window.clearTimeout(patience);
       if (timer) {
         window.clearTimeout(timer);
@@ -182,7 +197,13 @@ export function useWake(
     };
   }, [isReady, isStill]);
 
+  const rush = useCallback(() => {
+    isRushed.current = true;
+    rushing.current?.();
+  }, []);
+
   return {
+    rush,
     entries: isRope || isStill ? ROPES : wanted,
     theirs: theirCanvas,
     yours: yourCanvas,

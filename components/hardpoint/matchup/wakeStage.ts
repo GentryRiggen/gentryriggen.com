@@ -26,6 +26,7 @@ import {
   glowAt,
   mixPose,
   MOVE_AT,
+  READY_AT,
   type Pose,
   roomAt,
   wakePose,
@@ -385,6 +386,20 @@ function buildFilm(
   };
 }
 
+/** Both arrivals playing, and what a tap does to them. */
+export interface WakeControl {
+  close: () => void;
+  /**
+   * Both Walkers are there, awake and ready, at once and silently (0.64.0:
+   * a tap ends the arrivals). Asked before they are built, it happens as
+   * each is.
+   */
+  rush: () => void;
+}
+
+/** A rushed side is this far into its waking: standing, ready. */
+const RUSHED_TO = READY_AT + 0.1;
+
 /** Throws when the browser has no WebGL: the pictures are still there. */
 export function openWake({
   sides,
@@ -392,7 +407,7 @@ export function openWake({
   onMove,
   onSound,
   onLost,
-}: WakeOptions): () => void {
+}: WakeOptions): WakeControl {
   const renderer = new THREE.WebGLRenderer({
     antialias: false,
     powerPreference: "high-performance",
@@ -412,6 +427,16 @@ export function openWake({
   let readyAt = 0;
   /** Fast enough to draw both sides every frame while they arrive. */
   let isQuick = true;
+  /** Seconds the boarding clock was moved on by a rush. */
+  let skew = 0;
+  let isRushed = false;
+  /** Rushing on: the arrivals' sounds are not heard. */
+  let isQuiet = false;
+  /** The boarding clock, in seconds. */
+  const clock = (now: number) => (now - startedAt) / 1000 + skew;
+  const sound = (name: SoundName) => {
+    if (!isQuiet) onSound(name);
+  };
   let w = 0;
   let h = 0;
 
@@ -454,7 +479,7 @@ export function openWake({
 
   const draw = (side: Live, now: number) => {
     if (side.film) return drawFilm(side, side.film);
-    const t = (now - startedAt) / 1000 - side.from;
+    const t = clock(now) - side.from;
     side.pose(t);
     painter.render(side.scene, side.camera, {
       neon: side.neon,
@@ -528,7 +553,7 @@ export function openWake({
       const one =
         side.entry === "rope"
           ? build(side, i === 0)
-          : buildFilm(side, i === 0, side.entry, onSound);
+          : buildFilm(side, i === 0, side.entry, sound);
       one.pose(0);
       await breathe();
       if (isDisposed) return one.dispose();
@@ -539,16 +564,18 @@ export function openWake({
         continue;
       }
       const now = performance.now();
-      const t = (now - startedAt) / 1000;
+      const t = clock(now);
       if (t > one.from + LATE) {
         one.from = t - JOIN_AT;
         one.joined = JOIN_AT;
       }
+      if (isRushed) settle(one, now);
       draw(one, now);
       live.push(one);
       one.onLive();
     }
     for (const one of films) {
+      if (isRushed) settle(one, performance.now());
       draw(one, 0);
       live.push(one);
       one.onLive();
@@ -557,10 +584,34 @@ export function openWake({
     last = 0;
     slowness = 16;
   };
+  /** Puts a side where its arrival ends: awake, ready, quiet. */
+  const settle = (side: Live, now: number) => {
+    side.hasMoved = true;
+    const { film } = side;
+    if (!film) {
+      skew = Math.max(skew, side.from + RUSHED_TO - (now - startedAt) / 1000);
+      return;
+    }
+    isQuiet = true;
+    for (let n = 0; film.wakeT() < RUSHED_TO && n < 900; n++)
+      film.advance(1 / 30);
+    isQuiet = false;
+  };
+
   start().catch(() => {
     if (isDisposed) return;
     dispose();
     onLost();
   });
-  return dispose;
+  return {
+    close: dispose,
+    rush() {
+      if (isDisposed || isRushed) return;
+      isRushed = true;
+      const now = performance.now();
+      live.forEach((side) => settle(side, now));
+      // The rope's clock moved: every side is drawn where it now is.
+      live.forEach((side) => draw(side, now));
+    },
+  };
 }

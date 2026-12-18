@@ -99,8 +99,6 @@ interface StageOptions {
   neon: string;
   /** Its edges fade to black, as a Walker's picture does. */
   isFaded?: boolean;
-  /** How fast it plays, asked every frame (0.62.0). */
-  speed?: () => number;
   /** Puts everyone in their places. */
   write: (set: Set3D) => Script | Promise<Script>;
   onSound: (name: SoundName) => void;
@@ -111,18 +109,31 @@ interface StageOptions {
   onLost: () => void;
 }
 
+/** A film running, and what a tap does to it. */
+export interface StageControl {
+  close: () => void;
+  /**
+   * Plays it on at once, silently, until `until` says so or it is over
+   * (0.64.0: a tap ends the part playing). Asked before it is ready, it
+   * happens as soon as it is.
+   */
+  rush: (until: () => boolean) => void;
+}
+
+/** The longest a rush plays through: a film that never ends stops there. */
+const RUSH_MAX_S = 30;
+
 export function openStage({
   canvas,
   faction,
   neon,
   isFaded = false,
-  speed = () => 1,
   write,
   onSound,
   onLive,
   onDone,
   onLost,
-}: StageOptions): () => void {
+}: StageOptions): StageControl {
   const out = canvas.getContext("2d", { alpha: false });
   if (!out) throw new Error("No canvas");
   const renderer = new THREE.WebGLRenderer({
@@ -144,6 +155,10 @@ export function openStage({
   let knock = 0;
   let quality = 1;
   let slowness = 16;
+  /** Rushing on: its sounds are not heard. */
+  let isQuiet = false;
+  /** A rush asked for before there was a film. */
+  let rushUntil: (() => boolean) | null = null;
   let w = 1;
   let h = 1;
 
@@ -222,8 +237,9 @@ export function openStage({
       knock *= Math.exp(-dt * 5);
       while (cue < now.cues.length && t >= now.cues[cue][0]) {
         const what = now.cues[cue++][1];
-        if (typeof what === "string") onSound(what);
-        else what();
+        if (typeof what === "string") {
+          if (!isQuiet) onSound(what);
+        } else what();
       }
       now.step(t, dt);
       fx.step(dt * (now.pace?.(t) ?? 1));
@@ -249,7 +265,7 @@ export function openStage({
     const ms = last ? Math.min(200, now - last) : 16;
     last = now;
     // A hidden tab or a stall slows it, and never jumps to the end.
-    advance(script, Math.min(0.06, ms / 1000) * speed());
+    advance(script, Math.min(0.06, ms / 1000));
     draw(script);
     if (t >= script.end) {
       dispose();
@@ -297,14 +313,36 @@ export function openStage({
     aim(script.shot(0));
     await painter.warm(scene, camera);
     if (isDisposed) return;
+    if (rushUntil) rushOn(script, rushUntil);
     draw(script);
     onLive();
     raf = window.requestAnimationFrame(frame);
   };
+
+  const rushOn = (now: Script, until: () => boolean) => {
+    rushUntil = null;
+    isQuiet = true;
+    const limit = Math.min(now.end, t + RUSH_MAX_S);
+    while (t < limit && !until()) advance(now, Math.min(STEP * 6, limit - t));
+    isQuiet = false;
+    knock = 0;
+  };
+
   start().catch(() => {
     if (isDisposed) return;
     dispose();
     onLost();
   });
-  return dispose;
+  return {
+    close: dispose,
+    rush(until) {
+      if (isDisposed) return;
+      if (!script) {
+        rushUntil = until;
+        return;
+      }
+      rushOn(script, until);
+      draw(script);
+    },
+  };
 }

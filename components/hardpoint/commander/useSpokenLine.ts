@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { SpeakerId } from "@/lib/hardpoint/voice/cast";
-import { hushLine, paceVoice, speakLine } from "../audio/commanderVoice";
+import { hushLine, speakLine } from "../audio/commanderVoice";
 import { followVoice } from "./followVoice";
 import { TYPE_MS } from "./useTypewriter";
 
@@ -14,8 +14,6 @@ interface SpokenLineOptions {
   msPerChar?: number;
   /** Said out loud only the first time since the page loaded. */
   isOnce?: boolean;
-  /** How fast it is said (and typed); it may change part way (0.62.0). */
-  speed?: number;
 }
 
 /** The lines said already, for `isOnce`. */
@@ -25,8 +23,8 @@ const said = new Set<string>();
  * A line said by `id` (null: nobody), its words keeping time with the voice
  * (0.58.0); typed out at a steady pace when there is no voice to follow.
  * `shown` is how many letters are out. Reduced motion shows it whole, and
- * still says it. `finish` jumps to the end (a tap). Remount (a `key`) to say
- * something new.
+ * still says it. `finish` jumps to the end (a tap, 0.64.0: the voice stops
+ * there too). Remount (a `key`) to say something new.
  */
 export function useSpokenLine(
   id: SpeakerId | null,
@@ -35,30 +33,26 @@ export function useSpokenLine(
     isRunning = true,
     msPerChar = TYPE_MS,
     isOnce = false,
-    speed = 1,
   }: SpokenLineOptions = {}
 ) {
   const isReduced = usePrefersReducedMotion();
   const [count, setCount] = useState(0);
   const [isOver, setIsOver] = useState(false);
-
-  // Before it starts talking, so it starts at the right pace.
-  const pace = useRef(speed);
-  useEffect(() => {
-    pace.current = speed;
-    paceVoice(speed);
-  }, [speed]);
+  /** Stops this line's voice and its typing. */
+  const stop = useRef<(() => void) | null>(null);
+  /** Finished before it began: it is never said. */
+  const isFinished = useRef(false);
 
   useEffect(() => {
-    if (!isRunning) return;
+    if (!isRunning || isFinished.current) return;
     const isRepeat = isOnce && said.has(`${id}:${text}`);
     const voice = id && !isRepeat ? speakLine(id, text) : null;
     let typing = 0;
     const type = () => {
       let typed = 0;
       typing = window.setInterval(() => {
-        typed += pace.current;
-        setCount((c) => Math.max(c, Math.min(text.length, Math.floor(typed))));
+        typed += 1;
+        setCount((c) => Math.max(c, Math.min(text.length, typed)));
         if (typed < text.length) return;
         window.clearInterval(typing);
         setIsOver(true);
@@ -66,38 +60,52 @@ export function useSpokenLine(
     };
     if (!voice) {
       type();
-      return () => window.clearInterval(typing);
+      stop.current = () => window.clearInterval(typing);
+      return () => {
+        stop.current = null;
+        window.clearInterval(typing);
+      };
     }
-    const stop = followVoice(voice, text, {
+    let isSaid = false;
+    const unfollow = followVoice(voice, text, {
       onLetters: (letters) => {
         said.add(`${id}:${text}`);
         setCount((c) => Math.max(c, letters));
       },
       onEnd: () => {
+        isSaid = true;
         setCount(text.length);
         setIsOver(true);
       },
       onSilence: type,
     });
+    stop.current = () => {
+      unfollow();
+      window.clearInterval(typing);
+      // Only while it is this line being said.
+      if (!isSaid) hushLine();
+    };
     return () => {
-      stop();
+      stop.current = null;
+      unfollow();
       window.clearInterval(typing);
       hushLine();
     };
   }, [id, isOnce, isRunning, msPerChar, text]);
 
-  // After the line is hushed, and not between two speeds: that would start it
-  // again twice.
-  useEffect(() => () => paceVoice(1), []);
-
   const finish = useCallback(() => {
+    isFinished.current = true;
+    stop.current?.();
+    stop.current = null;
     setCount(text.length);
     setIsOver(true);
   }, [text]);
 
   return {
     shown: isReduced && isRunning ? text.length : count,
-    isDone: isReduced || isOver,
+    // Shown whole with less motion, but over only once it is said (0.64.0:
+    // the next beat never comes while the voice is still talking).
+    isDone: isOver,
     finish,
   };
 }

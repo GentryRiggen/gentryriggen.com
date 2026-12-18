@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RULES } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
@@ -15,6 +15,10 @@ import { rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { loadLines } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
+import { isOnControl } from "../cinema/beats";
+import BeatBar from "../cinema/BeatBar";
+import { useBeats } from "../cinema/useBeats";
+import { useTapGuard } from "../cinema/useTapGuard";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import { dealEntries, rememberEntries } from "../matchup/arrivals";
 import { useBoarding } from "../matchup/useBoarding";
@@ -25,6 +29,7 @@ import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import type { Pilot } from "../duel/pilot";
 import SpokenText from "./SpokenText";
 import { useSpokenLine } from "./useSpokenLine";
+import { TYPE_MS } from "./useTypewriter";
 
 interface CommanderEntranceProps {
   commander: Commander;
@@ -63,6 +68,9 @@ function usePowerUp(isOn: boolean, at: number) {
     return () => window.clearTimeout(timer);
   }, [at, isOn]);
 }
+
+/** Both Walkers there and lit, from when boarding starts. */
+const ARRIVE_MS = 3200;
 
 /** Dark behind the words, so they read over glowing paint. */
 const POOL =
@@ -110,8 +118,9 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
  * turning up in its own way (0.54.0, matchup/arrivals.ts): its pilot climbs
  * aboard and wakes it up (0.51.0), or it drops in, walks on, is delivered. Their side is
  * the top half (the right on its side), yours the bottom (the left). Fight
- * works from the first frame, and is what starts the battle: a tap anywhere
- * else does nothing, so there's time to watch.
+ * works from the first frame, and is what starts the battle. Three beats
+ * (0.64.0): the arrivals, their line, then Fight on its own; a tap anywhere
+ * else ends the beat playing, and Skip goes to the last.
  */
 export default function CommanderEntrance({
   commander,
@@ -131,6 +140,22 @@ export default function CommanderEntrance({
   const who = pilot?.who ?? commander.id;
   const you = `you-${faction}` as const;
   const isReady = useBoarding(who, you, stage, pilot?.stage);
+  const scene = useRef<HTMLDivElement>(null);
+  const beats = useBeats(
+    [
+      { id: "arrive", ms: ARRIVE_MS },
+      { id: "line", about: line.length * TYPE_MS },
+      { id: "fight" },
+    ],
+    { isOn: isReady, canSkip: !onBack, root: scene }
+  );
+  const { done, isLast } = beats;
+  /** Enter fights only a moment after the last beat comes. */
+  const canKey = useTapGuard(isLast);
+  const isArriveCut = beats.isCut("arrive");
+  const isLineCut = beats.isCut("line");
+  /** The arrivals' pictures and names, at their end once cut. */
+  const arrive = isArriveCut ? "hp-beat-cut" : "";
   const [entries] = useState(() =>
     dealEntries({ theirs: theirFaction, yours: faction, isBoss })
   );
@@ -148,12 +173,28 @@ export default function CommanderEntrance({
       sound: playSound,
     }
   );
-  usePowerUp(isReady && wake.entries.theirs === "rope", WAKES_AT.theirs);
-  usePowerUp(isReady && wake.entries.yours === "rope", WAKES_AT.yours);
+  const { rush } = wake;
+  const isBoarding = isReady && !isArriveCut;
+  usePowerUp(isBoarding && wake.entries.theirs === "rope", WAKES_AT.theirs);
+  usePowerUp(isBoarding && wake.entries.yours === "rope", WAKES_AT.yours);
   /** Whose voice, if anyone's. */
   const id = pilot ? null : commander.id;
   useEffect(() => (id ? loadLines(id, [line]) : undefined), [id, line]);
   const spoken = useSpokenLine(id, line, { isRunning: isReady });
+  const { finish } = spoken;
+
+  useEffect(() => {
+    if (isArriveCut) rush();
+  }, [isArriveCut, rush]);
+
+  useEffect(() => {
+    if (isLineCut) finish();
+  }, [finish, isLineCut]);
+
+  // Said while they arrive: the line's beat ends once it is.
+  useEffect(() => {
+    if (spoken.isDone && beats.id === "line") done("line");
+  }, [beats.id, done, spoken.isDone]);
   const theirs = isBoss
     ? { text: "text-[#ff3b1f]", bar: "bg-[#ff3b1f]" }
     : {
@@ -165,13 +206,16 @@ export default function CommanderEntrance({
     playSound(isBoss ? "warlord" : "sting");
   }, [isBoss]);
 
+  // On the last beat, Enter (or Escape) fights; before it, they move it on.
   useEffect(() => {
+    if (!canKey) return;
     const onKey = (event: KeyboardEvent) => {
+      if (isOnControl(event.target)) return;
       if (event.key === "Escape" || event.key === "Enter") onDone();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onDone]);
+  }, [canKey, onDone]);
 
   return (
     <div
@@ -180,12 +224,18 @@ export default function CommanderEntrance({
       aria-labelledby="hp-entrance-name"
       data-testid="hp-entrance"
       data-boss={isBoss}
+      data-beat-at={beats.id}
+      ref={scene}
+      onClick={beats.onClick}
       className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black text-[#eef2f7] ${SAFE_INSETS} ${
         isReady ? "hp-boarding" : "hp-board-wait"
       }`}
     >
-      {/* safe-area-ok: the pictures run to the edges; the text below pads */}
-      <div className="absolute inset-x-0 top-0 h-[52%] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] landscape:inset-y-0 landscape:right-0 landscape:left-[46%] landscape:h-full landscape:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)]">
+      <div
+        data-beat="arrive"
+        // safe-area-ok: the pictures run to the edges; the text below pads
+        className={`${arrive} absolute inset-x-0 top-0 h-[52%] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] landscape:inset-y-0 landscape:right-0 landscape:left-[46%] landscape:h-full landscape:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)]`}
+      >
         <WalkerStage
           who={who}
           stage={pilot?.stage}
@@ -195,8 +245,11 @@ export default function CommanderEntrance({
           className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
         />
       </div>
-      {/* safe-area-ok: pictures only */}
-      <div className="absolute inset-x-0 bottom-0 h-[56.4%] [clip-path:polygon(0_14.8%,100%_0,100%_100%,0_100%)] landscape:inset-y-0 landscape:right-[46%] landscape:left-0 landscape:h-full landscape:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]">
+      <div
+        data-beat="arrive"
+        // safe-area-ok: pictures only
+        className={`${arrive} absolute inset-x-0 bottom-0 h-[56.4%] [clip-path:polygon(0_14.8%,100%_0,100%_100%,0_100%)] landscape:inset-y-0 landscape:right-[46%] landscape:left-0 landscape:h-full landscape:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]`}
+      >
         <WalkerStage
           who={you}
           stage={stage}
@@ -240,13 +293,16 @@ export default function CommanderEntrance({
       {onBack ? (
         <TopExit label="Back" testId="hp-entrance-back" onClick={onBack} />
       ) : (
-        <TopExit
-          label="Skip"
-          testId="hp-entrance-skip"
-          isRight
-          onClick={onDone}
-        />
+        !isLast && (
+          <TopExit
+            label="Skip"
+            testId="hp-entrance-skip"
+            isRight
+            onClick={beats.skip}
+          />
+        )
       )}
+      <BeatBar beats={beats.bar} />
 
       <div className="relative flex h-full flex-col justify-between p-4 hp-big:p-8 landscape:flex-row-reverse landscape:items-end">
         <div
@@ -272,7 +328,7 @@ export default function CommanderEntrance({
               </span>
             </p>
           )}
-          <div className="hp-board-name">
+          <div data-beat="arrive" className={`${arrive} hp-board-name`}>
             {isBoss && (
               <p
                 data-testid="hp-entrance-warlord"
@@ -316,7 +372,8 @@ export default function CommanderEntrance({
 
         <div className={NEON_VAR[faction]}>
           <div
-            className={`${POOL} hp-board-name hp-board-second ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
+            data-beat="arrive"
+            className={`${arrive} ${POOL} hp-board-name hp-board-second ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
           >
             <p
               className={`text-sm font-medium hp-big:text-lg ${factionStyle(faction).text}`}

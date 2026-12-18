@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { DRILL_LINES } from "@/lib/hardpoint/drills/leaderLines";
 import { RANK, rankName } from "@/lib/hardpoint/ranked/ranks";
 import { playSound } from "../audio/sound";
+import BeatBar from "../cinema/BeatBar";
+import { useBeats } from "../cinema/useBeats";
+import { useTapGuard } from "../cinema/useTapGuard";
+import { TYPE_MS } from "../commander/useTypewriter";
 import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
 import RankBadge from "../ranked/RankBadge";
@@ -27,13 +31,24 @@ interface GraduationProps {
 
 /**
  * Graduation won (0.18.0): the Recruit badge, a line of light, and your
- * leader's welcome. The button goes to the ladder.
+ * leader's welcome. The button goes to the ladder. Two beats (0.64.0): a
+ * tap anywhere but on a button ends the welcome.
  */
 export default function Graduation({
   faction,
   scrap = 0,
   onDone,
 }: GraduationProps) {
+  const line = DRILL_LINES[faction].graduated;
+  const scene = useRef<HTMLElement>(null);
+  const beats = useBeats(
+    [{ id: "welcome", about: line.length * TYPE_MS }, { id: "done" }],
+    { root: scene }
+  );
+  const { done } = beats;
+  const onSaid = useCallback(() => done("welcome"), [done]);
+  const canTap = useTapGuard(beats.isLast);
+
   useEffect(() => {
     playSound("stamp");
   }, []);
@@ -41,8 +56,12 @@ export default function Graduation({
   return (
     <main
       data-testid="hp-graduated"
+      data-beat-at={beats.id}
+      ref={scene}
+      onClick={beats.onClick}
       className={`relative flex h-full w-full flex-col items-center gap-6 overflow-x-hidden overflow-y-auto px-6 before:mt-auto after:mb-auto [@media(max-height:480px)]:gap-3 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
+      <BeatBar beats={beats.bar} />
       <TopExit label="Close" testId="hp-graduated-close" onClick={onDone} />
       <div className="relative flex size-56 shrink-0 items-center justify-center md:size-72 [@media(max-height:480px)]:size-28">
         <span
@@ -76,15 +95,17 @@ export default function Graduation({
       <div className="w-full max-w-sm">
         <LeaderSays
           faction={faction}
-          line={DRILL_LINES[faction].graduated}
+          line={line}
           testId="hp-graduated-line"
+          isCut={beats.isCut("welcome")}
+          onSaid={onSaid}
         />
       </div>
       <button
         type="button"
         data-testid="hp-graduated-done"
         onClick={onDone}
-        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-sm shrink-0 text-[1.75rem] font-semibold`}
+        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-sm shrink-0 text-[1.75rem] font-semibold ${canTap ? "" : "pointer-events-none"}`}
       >
         To the ladder
       </button>
