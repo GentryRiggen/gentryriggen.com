@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
-import { type WalkerWho, pilotArt, stageArt } from "../art/art";
+import { type WalkerWho, stageArt } from "../art/art";
 
 /** Give slow pictures this long, then start anyway. */
 const PATIENCE_MS = 900;
 
 /**
  * True once both sides' pictures are in (or after a moment without them),
- * so nobody runs up to a Walker that hasn't loaded.
+ * so no Walker arrives before its pictures have.
  */
 export function useBoarding(
   theirs: WalkerWho,
@@ -29,10 +29,8 @@ export function useBoarding(
     const loads = [
       stageArt(theirs, false, theirStage),
       stageArt(theirs, true, theirStage),
-      pilotArt(theirs),
       stageArt(yours, false, stage),
       stageArt(yours, true, stage),
-      pilotArt(yours),
     ].map(
       (src) =>
         new Promise<void>((resolve) => {
