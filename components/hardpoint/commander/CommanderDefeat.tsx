@@ -166,9 +166,9 @@ export default function CommanderDefeat({
           aria-label={speech}
           className={`${HEADING} min-h-[5.5rem] text-2xl font-semibold whitespace-pre-line [text-shadow:0_1px_14px_rgba(0,0,0,.7)] hp-big:min-h-[8rem] hp-big:text-4xl`}
         >
-          {/* A dark plate behind them, so they read over the face. */}
+          {/* Smoked glass behind them, so they read over the face; it comes up with the first letter, all at once. */}
           <span
-            className={`inline-block rounded-[6px] px-3 py-1.5 backdrop-blur-sm ${spoken.shown > 0 ? "bg-[#070b11]/85" : ""}`}
+            className={`inline-block rounded-[10px] border border-white/15 bg-[#070b11]/45 px-3 py-1.5 backdrop-blur-xl backdrop-saturate-150 transition-opacity duration-200 ${spoken.shown > 0 ? "" : "opacity-0"}`}
           >
             <SpokenText text={speech} shown={spoken.shown} />
           </span>
