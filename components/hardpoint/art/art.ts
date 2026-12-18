@@ -8,9 +8,10 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { isHerPilot } from "../pilot";
 
 /**
- * Every rendered picture's address (0.28.0). They are made by
- * scripts/hardpoint-art and cached by URL, so changed art needs a new
- * folder number here and there.
+ * Every picture's address (0.28.0). They are painted by
+ * scripts/hardpoint-paint (every one since 0.75.0) and cached by URL for a
+ * year, so changed art needs a new folder number here and in paint.mjs, or
+ * a new file name.
  */
 export const ART_VERSION = 6;
 
@@ -88,11 +89,6 @@ export function titleArt(
   return `${ROOT}/title-${isWide ? "wide-" : ""}${herOf()}${faction}${suffix(stage)}.webp`;
 }
 
-/** The field where you find your Walker, its eye dark or lit. */
-export function fieldArt(isWide: boolean, isLit: boolean): string {
-  return `${ROOT}/field-${herOf()}${isWide ? "wide-" : ""}${isLit ? "on" : "off"}.webp`;
-}
-
 /** The places of the salt film (0.72.0). */
 export type SaltPlace =
   "stall" | "plain" | "morning" | "rope" | "salt" | "frames" | "cavern";
@@ -107,9 +103,9 @@ export function saltHerArt(isLit: boolean): string {
   return `${ROOT}/salt-her${isLit ? "-lit" : ""}.webp`;
 }
 
-/** Juno or Cass (0.63.0), in a mood. */
+/** Juno or Cass (0.63.0), in a mood; painted since 0.75.0 ("-2"). */
 export function costarArt(id: string, mood: string): string {
-  return `${ROOT}/costar-${id}-${mood}.webp`;
+  return `${ROOT}/costar-${id}-${mood}-2.webp`;
 }
 
 /** You as her or him, to pick from (0.63.0). */
@@ -148,27 +144,4 @@ export function fallArt(
 /** You standing, for the Hangar (0.72.0): her or him. */
 export function hangarPilotArt(): string {
   return `${ROOT}/hangar-pilot-${isHerPilot() ? "her" : "him"}.webp`;
-}
-
-/**
- * Your pilot's own pictures have a number of their own, so a new face
- * doesn't send everyone the whole folder again (0.50.1).
- */
-const PILOT_VERSION = 2;
-const pilotOf = (who: WalkerWho) => {
-  // Another player's pilot is always him: their pick stays on their device.
-  if (who.startsWith("you-") && isHerPilot())
-    return `${who.replace("you-", "her-")}-${PILOT_VERSION}`;
-  const file = fileOf(who);
-  return file.startsWith("you-") ? `${file}-${PILOT_VERSION}` : file;
-};
-
-/** A pilot's running, standing and leaping frames, in one strip. */
-export function pilotArt(who: WalkerWho): string {
-  return `${ROOT}/pilot-${pilotOf(who)}.webp`;
-}
-
-/** A pilot getting out (0.37.0): in the rocket seat, then under the chute. */
-export function ejectArt(who: WalkerWho): string {
-  return `${ROOT}/eject-${pilotOf(who)}.webp`;
 }

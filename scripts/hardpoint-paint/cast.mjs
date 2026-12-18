@@ -371,3 +371,37 @@ export const SALT = {
 /** Her in the salt: your Walker, kneeling, dark, waiting. */
 export const HER_IN_THE_SALT =
   "It kneels on one knee, upright and composed, parked rather than crashed, hands resting on its thigh, its head level and looking ahead; its white plates dusty with salt, a few plates missing at the shoulder and shin showing the dark frame. Its lights are all off: the visor band dark, no glow anywhere. Lit only by a warm helmet lamp from low on the left, deep soft shadows.";
+
+/**
+ * Juno and Cass (0.75.0, painted; 0.63.0 in 3D): the one who is out there
+ * for you. Adults; she is clearly a woman and he clearly a man, by figure
+ * and hair; the helmet stays on and the visor down.
+ */
+export const COSTARS = {
+  juno: {
+    person:
+      "Juno, a woman rescue pilot in her early thirties: tall and athletic with a woman's figure, long legs and a narrow waist, broad hips. A fitted white flight jacket with coral-red piping, cropped at the waist over a black fitted under-suit, a grey harness cinched snug, dark flight trousers, gloves and boots, a plain coral-red rescue band round one upper arm. A white helmet with the visor down, a dark smoked glass visor. Long thick wavy dark wine-red hair falls from under the helmet past her shoulders, with one bright coral-red streak in it",
+    light: "warm coral red (#ff5a6e)",
+    place:
+      "the open bay of a rescue flyer's hangar at dusk, out of focus behind her: the nose and open side door of a sleek white rescue aircraft, bay doors open on an orange and violet sky, haze in the air",
+  },
+  cass: {
+    person:
+      "Cass, a man scout pilot in his early thirties: tall, broad-shouldered and lean, a strong chest and a narrow waist. A fitted white flight jacket with sky-blue piping, sleeves pushed up to the forearms, over a black fitted under-suit, a grey harness cinched snug, a long dark scarf loose round his neck, dark flight trousers, gloves and dusty boots. A white helmet with the visor down, a dark smoked glass visor. Short swept dark brown hair shows at the back and sides of his neck under the helmet",
+    light: "clear sky blue (#5ab4ff)",
+    place:
+      "a high ridge above a wide green farm plain at dusk, out of focus behind him: the long view to distant hills, a lean white scout bike parked on the grass, a pale violet and gold sky",
+  },
+};
+
+/** Their moods: told only by body language and the visor's light. */
+export const COSTAR_MOODS = {
+  soft: "warm and easy: shoulders relaxed, head tilted a little toward the viewer, one gloved hand resting at the open collar of the jacket; the visor glows a soft, steady light",
+  grin: "delighted: caught mid-laugh, head tipped back a little, shoulders lifted, one fist raised loosely at shoulder height; the visor glows bright",
+  smirk:
+    "teasing and sure of themselves: weight on one hip, arms folded across the chest, head cocked to one side; the visor light narrowed to a thin bright line",
+  wink: "playful: two fingers touched to the brow of the helmet in a casual salute, head tipped to one side; the visor's light brighter on one side only, like a wink",
+  worried:
+    "concerned for the viewer: leaning in a little, shoulders tense, one hand reaching out toward the viewer, palm open; the visor light dim and low",
+  shy: "bashful: head ducked and turned a little away, one hand rubbing the back of the neck under the helmet, the other at the harness strap; the visor light dimmed",
+};
