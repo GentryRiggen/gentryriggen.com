@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.74.2",
+    date: "2026-12-18",
+    title: "Beaten",
+    highlights: [
+      "When you win, the commander shows up already beaten, instead of flashing angry for a moment first.",
+      "Their last words sit on a dark plate, so they're easy to read over their picture.",
+    ],
+  },
+  {
     version: "0.74.1",
     date: "2026-12-18",
     title: "Painted pilots, for real",
