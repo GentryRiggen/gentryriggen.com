@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.67.0",
+    date: "2026-12-18",
+    title: "Sleek Walkers",
+    highlights: [
+      "Every Walker rebuilt: taller and slimmer, in white ceramic over a dark frame that shows at the joints, with a smoked-glass cockpit",
+      "Each side's colour is light now, not paint: thin seams, visors and emitters in Brass gold, Rattler red, Quiet violet or Overwatch cyan",
+      "The splatter paint is gone from Walkers, card mechs and pilots. Pilots wear white flight suits",
+      "Panels reflect the sky and cast soft shadows; every card, face and stage picture was redrawn to match",
+      "Each commander's Walker keeps its own head and signature part, and your rebuild stages and trophies still fit",
+    ],
+  },
+  {
     version: "0.66.1",
     date: "2026-12-18",
     title: "Out of the hall",

@@ -1,23 +1,10 @@
-// The blacklight look: dark, matte, hand-painted machines with fluorescent
-// paint on them, one lamp, and a glow that only the paint gives off. Used
-// for every rendered picture and live in the game, so it has to be cheap:
-// one pass for the scene, four small ones for the glow, one to finish.
+// The look (0.66.0, replacing the blacklight paint): white ceramic over a
+// dark frame, smoked glass and thin seams of light, reflecting an open sky,
+// one lamp and its soft shadow, and a glow that only the lights give off.
+// Used for every rendered picture and live in the game, so it has to be
+// cheap: one pass for the scene, four small ones for the glow, one to finish.
 import * as THREE from "three";
-import { wornMetal } from "./mech.js";
-import {
-  brush,
-  chalk,
-  chalkArc,
-  dice,
-  drip,
-  hand,
-  smear,
-  spray,
-  stencil,
-  tag,
-  throwPaint,
-  wearOff,
-} from "./marks.js";
+import { dice } from "./marks.js";
 
 /** @typedef {"splat" | "brush" | "lights"} PaintStyle */
 /** @typedef {{ materials: THREE.Material[], power: { value: number }, wave: { value: number }, wind: { value: THREE.Vector2 } }} Paint */
@@ -47,15 +34,19 @@ export const BLEED = {
   "#ff5a6e": "#d0105a",
   "#5ab4ff": "#3a2cff",
 };
-export const bleedOf = (neon) => BLEED[neon] ?? neon;
+/** A light's halo: since 0.66.0, its own clean colour. */
+export const bleedOf = (neon) => glowOf(neon);
 
-/** The colour under the paint, dark enough to make it pop. */
+/**
+ * The ceramic each side's machines are made of: panels and second plates.
+ * Pale everywhere (0.66.0); the side shows in its light, not its paint.
+ */
 export const BODY = {
-  brass: ["#4c1a3a", "#1f0c1a"],
-  rattlers: ["#1d256e", "#0e1036"],
-  quiet: ["#0f4250", "#081d26"],
-  overwatch: ["#3d1f55", "#1b0e2d"],
-  neutral: ["#34344a", "#181820"],
+  brass: ["#f2f1ee", "#3d3f44"],
+  rattlers: ["#f0f1f2", "#3a3d43"],
+  quiet: ["#eff0f3", "#383b44"],
+  overwatch: ["#f0f2f4", "#383e46"],
+  neutral: ["#f0f1f2", "#3a3f47"],
 };
 
 const canvas = (w, h = w) => {
@@ -65,131 +56,7 @@ const canvas = (w, h = w) => {
   return [c, c.getContext("2d")];
 };
 
-/* ---------- The paint on a machine ---------- */
-
-const ATLAS = 1024;
-/**
- * Two throws of paint at a machine, seen from where they were thrown:
- * red holds the front one, green the back one. Covers the whole model.
- */
-const atlases = new Map();
-function atlas(style, faction, seed, kind) {
-  const key = [style, faction, seed, kind].join("-");
-  if (atlases.has(key)) return atlases.get(key);
-  const side = (n) => {
-    const [c, x] = canvas(ATLAS);
-    const rnd = dice(seed * 7919 + n * 104729 + 13);
-    x.fillStyle = "#000";
-    x.fillRect(0, 0, ATLAS, ATLAS);
-    x.fillStyle = x.strokeStyle = "#fff";
-    const N = ATLAS;
-    if (style === "splat") {
-      if (kind === "walker") {
-        // Across one shoulder and the chest, and up the other leg.
-        const f = n ? -1 : 1;
-        const at = (px, py) => [N * (0.5 + f * px), N * (0.5 - py)];
-        throwPaint(x, rnd, at(-0.205, 0.165), N * 0.1, {
-          dir: f > 0 ? 0.75 : 2.4,
-        });
-        throwPaint(x, rnd, at(0.13, -0.27), N * 0.1, { dir: -1.4 });
-        throwPaint(x, rnd, at(0.27, 0.02), N * 0.05, { dir: 1.2 });
-        throwPaint(x, rnd, at(-0.13, -0.42), N * 0.045, { dir: -1.5 });
-      } else if (kind === "bust") {
-        // Faces are for reading: it catches a shoulder and the jaw.
-        const f = n ? -1 : 1;
-        throwPaint(x, rnd, [N * (0.5 - f * 0.21), N * 0.78], N * 0.1, {
-          dir: f > 0 ? -0.9 : -2.2,
-          reach: 1.2,
-        });
-        throwPaint(x, rnd, [N * (0.5 + f * 0.3), N * 0.66], N * 0.035, {
-          dir: -1.2,
-        });
-        // And one across the cheek, clear of the eyes.
-        throwPaint(x, rnd, [N * (0.5 + f * 0.115), N * 0.5], N * 0.05, {
-          dir: f > 0 ? -0.75 : -2.4,
-          reach: 1.5,
-        });
-      } else if (kind === "figure") {
-        // Over one shoulder and down the chest, then the other thigh.
-        const f = n ? -1 : 1;
-        const at = (px, py) => [N * (0.5 + f * px), N * (0.5 - py)];
-        throwPaint(x, rnd, at(0.085, 0.215), N * 0.055, {
-          dir: f > 0 ? 2.2 : 0.9,
-        });
-        throwPaint(x, rnd, at(-0.07, -0.13), N * 0.045, { dir: -1.5 });
-        throwPaint(x, rnd, at(0.07, -0.43), N * 0.026, { dir: -1.2 });
-      } else {
-        const a = rnd() * 6.28;
-        const d = N * (0.1 + rnd() * 0.08);
-        const o = [N / 2 + Math.cos(a) * d, N / 2 + Math.sin(a) * d];
-        throwPaint(x, rnd, o, N * 0.125, { dir: a + Math.PI });
-        throwPaint(
-          x,
-          rnd,
-          [N / 2 - Math.cos(a) * N * 0.24, N / 2 - Math.sin(a) * N * 0.24],
-          N * 0.06,
-          { dir: a }
-        );
-      }
-    } else if (style === "brush") {
-      const rows =
-        kind === "walker" ? [0.2, 0.33, 0.53, 0.71, 0.9] : [0.34, 0.66];
-      const w = N * (kind === "walker" ? 0.05 : 0.085);
-      rows.forEach((py, i) => {
-        const y = N * py + (rnd() - 0.5) * 30;
-        const from = N * (i % 2 ? 0.46 : 0.08) + rnd() * 40;
-        const to = from + N * (0.42 + rnd() * 0.06);
-        if (faction === "rattlers")
-          tag(
-            x,
-            rnd,
-            [
-              [from, y + w],
-              [from + (to - from) * 0.4, y - w],
-              [from + (to - from) * 0.5, y + w * 0.8],
-              [to, y - w * 1.1],
-            ],
-            w * 0.34,
-            { drips: 0.5, length: 80 }
-          );
-        else if (faction === "quiet")
-          [0, 1, 2, 3].forEach((k) =>
-            brush(
-              x,
-              rnd,
-              [from + N * 0.08 + k * w * 0.62, y - w * 1.4 + (k % 3) * 9],
-              [from + N * 0.1 + k * w * 0.62, y + w * (1.6 + rnd())],
-              w * 0.46,
-              { dry: 0.7 }
-            )
-          );
-        else if (faction === "overwatch")
-          [-1, 0, 1].forEach((k) =>
-            brush(
-              x,
-              rnd,
-              [from, y + k * w * 0.62],
-              [to - k * 30, y + k * w * 0.62],
-              w * 0.34,
-              { dry: 0.35 }
-            )
-          );
-        else brush(x, rnd, [from, y], [to, y - 22], w * 1.5, { dry: 0.5 });
-      });
-    }
-    return [c, x];
-  };
-  const [c, x] = side(0);
-  const [back] = side(1);
-  const a = x.getImageData(0, 0, ATLAS, ATLAS);
-  const b = back.getContext("2d").getImageData(0, 0, ATLAS, ATLAS);
-  for (let i = 0; i < a.data.length; i += 4) a.data[i + 1] = b.data[i];
-  x.putImageData(a, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.anisotropy = 4;
-  atlases.set(key, t);
-  return t;
-}
+/* ---------- Readying a machine ---------- */
 
 const FAR = 99;
 /**
@@ -364,45 +231,130 @@ function light(color, wave) {
   return m;
 }
 
-/** One dark, matte, hand-painted part. The alpha it writes is its glow. */
-function matte(role, o) {
+/* ---------- The finish (0.66.0: white ceramic, smoked glass, light) ---------- */
+
+/**
+ * How each part is finished: its colour (`c`, or the body's first or second
+ * tone), how rough and how metal it is, and whether panel lines are cut in.
+ */
+const FINISH = {
+  armour: { body: 0, rough: 0.24, metal: 0, coat: 0.8, lines: 1 },
+  plate2: { body: 1, rough: 0.34, metal: 0.05, coat: 0.4, lines: 1 },
+  cloth: { c: "#d9dde2", rough: 0.75, metal: 0 },
+  suit: { c: "#2b3038", rough: 0.55, metal: 0.1 },
+  white: { c: "#f3f4f5", rough: 0.32, metal: 0, coat: 0.5, lines: 1 },
+  frame: { c: "#2a2e35", rough: 0.36, metal: 0.7 },
+  chrome: { c: "#b8bec7", rough: 0.24, metal: 1 },
+  mirror: { c: "#e3e7ec", rough: 0.08, metal: 1 },
+  glass: { c: "#07090d", rough: 0.04, metal: 0.4, coat: 1 },
+  // What people wear: flight suits, not paint.
+  jacket: { c: "#e9ebee", rough: 0.5, metal: 0 },
+  trim: { c: "#9aa1ab", rough: 0.42, metal: 0.2 },
+  trousers: { c: "#2a2f37", rough: 0.6, metal: 0 },
+  web: { c: "#5d6470", rough: 0.6, metal: 0 },
+  holster: { c: "#23272e", rough: 0.5, metal: 0 },
+  buckle: { c: "#c3c8cf", rough: 0.25, metal: 1 },
+  pack: { c: "#c9cdd3", rough: 0.4, metal: 0.1 },
+  plate: { c: "#eef0f2", rough: 0.3, metal: 0, coat: 0.5 },
+  glove: { c: "#1d2026", rough: 0.55, metal: 0 },
+  boot: { c: "#22262c", rough: 0.5, metal: 0 },
+  sole: { c: "#111317", rough: 0.7, metal: 0 },
+  helmet: { c: "#f1f2f4", rough: 0.26, metal: 0, coat: 0.8 },
+  tail: { c: "#6b4a33", rough: 0.6, metal: 0 },
+  rubber: { c: "#16181c", rough: 0.8, metal: 0 },
+  skin: { c: "#b98068", rough: 0.6, metal: 0 },
+  lips: { c: "#9a5552", rough: 0.5, metal: 0 },
+  visor: { c: "#0a0d12", rough: 0.05, metal: 0.3, coat: 1, lens: 1 },
+};
+/** Faces (0.63.0) are coloured point by point: only how they take light. */
+const TINTED = { rough: 0.55, metal: 0 };
+
+/** Each side's light, as the look guide has it. Older paints map onto it. */
+export const GLOW = {
+  "#e4ff1a": "#f2c14e",
+  "#ff2e9f": "#ff4d3d",
+  "#ff3b1f": "#ff4d3d",
+  "#9b5cff": "#9b7bff",
+  "#12e2ff": "#3fd8ff",
+  "#e8eeff": "#eef3ff",
+};
+export const glowOf = (neon) => GLOW[String(neon).toLowerCase()] ?? neon;
+
+/** The panel lines cut into the ceramic: red is a groove, green a lit seam. */
+let linesMap = null;
+function panelLines() {
+  if (linesMap) return linesMap;
+  const N = 1024;
+  const [c, x] = canvas(N);
+  const rnd = dice(5);
+  x.fillStyle = "#000";
+  x.fillRect(0, 0, N, N);
+  const cut = (px, py, w, t, d) => {
+    if (d > 0 && rnd() < 0.8) {
+      const k = 0.32 + rnd() * 0.36;
+      if (w > t) {
+        cut(px, py, w * k, t, d - 1);
+        cut(px + w * k, py, w * (1 - k), t, d - 1);
+      } else {
+        cut(px, py, w, t * k, d - 1);
+        cut(px, py + t * k, w, t * (1 - k), d - 1);
+      }
+      return;
+    }
+    x.strokeStyle = "#ff0000";
+    x.lineWidth = 2;
+    x.strokeRect(px, py, w, t);
+    // Now and then a seam carries light along one side of a panel.
+    if (rnd() < 0.22) {
+      x.strokeStyle = "#ffff00";
+      x.lineWidth = 3;
+      x.beginPath();
+      const isTop = rnd() < 0.5;
+      x.moveTo(px + 6, isTop ? py : py + t);
+      x.lineTo(px + w * (0.4 + rnd() * 0.5), isTop ? py : py + t);
+      x.stroke();
+    }
+  };
+  cut(0, 0, N, N, 4);
+  linesMap = new THREE.CanvasTexture(c);
+  linesMap.wrapS = linesMap.wrapT = THREE.RepeatWrapping;
+  linesMap.anisotropy = 8;
+  return linesMap;
+}
+
+/** One part, finished. The alpha it writes is its glow. */
+function ceramic(role, o) {
   const R = ROLES[role] ?? ROLES.armour;
-  const [first, second] = o.body;
-  const body = new THREE.Color(
-    o.isTinted
-      ? "#ffffff"
-      : R.is
-        ? R.is
-        : R.isPale
-          ? "#b9b4d6"
-          : R.isSteel
-            ? "#4c4a68"
-            : R.isSecond
-              ? second
-              : first
-  ).multiplyScalar(R.tone);
-  const m = new THREE.MeshLambertMaterial({
-    color: 0xffffff,
-    side: THREE.DoubleSide,
+  const F = o.isTinted ? TINTED : (FINISH[role] ?? FINISH.armour);
+  const colour = new THREE.Color(
+    o.isTinted ? "#ffffff" : (F.c ?? (F.body === 1 ? o.body[1] : o.body[0]))
+  );
+  const opts = {
+    color: colour,
+    roughness: F.rough,
+    metalness: F.metal,
     vertexColors: !!o.isTinted,
-  });
+    side: THREE.DoubleSide,
+  };
+  const m = F.coat
+    ? new THREE.MeshPhysicalMaterial({
+        ...opts,
+        clearcoat: F.coat,
+        clearcoatRoughness: 0.12,
+      })
+    : new THREE.MeshStandardMaterial(opts);
   m.name = role;
   const uniforms = {
-    uAtlas: { value: o.atlas },
-    uSeam: { value: wornMetal().bumpMap },
-    uRust: { value: o.map ?? wornMetal().bumpMap },
+    uLines: { value: panelLines() },
+    uRust: { value: o.map ?? panelLines() },
     uHasRust: { value: o.map ? 1 : 0 },
     uPaint: { value: new THREE.Color(o.neon) },
-    uBleed: { value: new THREE.Color(bleedOf(o.neon)) },
-    uBody: { value: body },
     uFit: { value: o.fit },
-    uFrom: { value: o.from },
-    uCoat: { value: R.coat },
+    uHasLines: { value: F.lines ? 1 : 0 },
     uPower: o.power,
     uWave: o.wave,
     uCloth: { value: R.isCloth ? 1 : 0 },
-    uSoft: { value: R.isCloth || R.isSoft ? 1 : 0 },
-    uLens: { value: R.isLens ? 1 : 0 },
+    uLens: { value: F.lens ? 1 : 0 },
     uWind: o.wind,
   };
   m.userData.uniforms = uniforms;
@@ -412,119 +364,74 @@ function matte(role, o) {
       .replace(
         "#include <common>",
         `#include <common>
-        attribute vec3 aP, aN, aE; varying vec3 vP0, vN0, vE;
+        attribute vec3 aP, aN; varying vec3 vP0, vN0;
         uniform vec2 uWind; uniform float uCloth;`
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-        vP0 = aP; vN0 = aN; vE = aE;
+        vP0 = aP; vN0 = aN;
         // Cloth hangs from the shoulders: the hem moves most.
         float loose = uCloth * uWind.y * pow(clamp((10.4 - aP.y) / 9., 0., 1.), 1.5);
         transformed += loose * vec3(sin(uWind.x * 1.3 + aP.y * .5) * .3, 0., sin(uWind.x * 2.1 + aP.x * .9 + aP.y * .7) * .55 - .2);`
       );
     s.fragmentShader = s.fragmentShader
-      // Its own colour goes in with the paint, not with the light.
-      .replace("#include <color_fragment>", "")
       .replace(
         "#include <common>",
         `#include <common>
-        varying vec3 vP0, vN0, vE;
-        uniform sampler2D uAtlas, uSeam, uRust;
-        uniform vec3 uPaint, uBleed, uBody, uFrom; uniform vec4 uFit;
-        uniform float uCoat, uHasRust, uPower, uSoft, uLens;
-        ${NOISE3}
+        varying vec3 vP0, vN0;
+        uniform sampler2D uLines, uRust;
+        uniform vec3 uPaint; uniform vec4 uFit;
+        uniform float uHasRust, uHasLines, uPower, uLens;
         ${WAVE}
-        // Paint thrown along d: what it hit, sharp and as a soft halo.
-        vec2 thrown(vec3 q, vec3 n, vec3 d, float isBack){
-          vec3 r = normalize(cross(vec3(0.,1.,0.), d)), u = cross(d, r);
-          vec2 at = vec2(dot(q, r), dot(q, u)) + .5;
-          float hit = smoothstep(.02, .3, dot(n, d)) * step(0., at.x) * step(at.x, 1.) * step(0., at.y) * step(at.y, 1.);
-          vec2 sharp = texture2D(uAtlas, at).rg, soft = texture2D(uAtlas, at, 4.).rg;
-          return vec2(mix(sharp.r, sharp.g, isBack), mix(soft.r, soft.g, isBack)) * hit;
+        vec3 triplanar(sampler2D t, vec3 q, vec3 w3){
+          return texture2D(t, q.zy).rgb * w3.x + texture2D(t, q.xz).rgb * w3.y + texture2D(t, q.xy).rgb * w3.z;
         }`
       )
       .replace(
-        "#include <opaque_fragment>",
-        `
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
         vec3 n0 = normalize(vN0);
         vec2 on0 = woken(vP0);
         float power = uPower * on0.x;
         vec3 q = (vP0 - uFit.xyz) * uFit.w;
-        vec3 w3 = pow(abs(n0), vec3(6.)); w3 /= w3.x + w3.y + w3.z;
-        vec3 s0 = q * 2.2;
-        float seam = dot(w3, vec3(texture2D(uSeam, s0.zy).r, texture2D(uSeam, s0.xz).r, texture2D(uSeam, s0.xy).r));
-        seam = mix(seam, .72, uSoft);
-        float fine = n3(q * 210.), mid = n3(q * 46.), broad = n3(q * 9.);
-
-        // Light: one lamp, and what falls from above.
-        vec3 wn = inverseTransformDirection(normal, viewMatrix);
-        float key = reflectedLight.directDiffuse.r;
-        float lum = key * .92 + (.5 + .5 * wn.y) * .13;
-        // Laid on with a brush: the light breaks up as it falls off.
-        lum += (mid * .6 + fine * .4 - .5) * .22 * smoothstep(.02, .3, lum);
-
-        vec3 body = uBody;
-        #ifdef USE_COLOR
-        body *= vColor.rgb;
-        #endif
+        vec3 w3 = pow(abs(n0), vec3(8.)); w3 /= w3.x + w3.y + w3.z;
+        vec3 cutIn = triplanar(uLines, q * 1.6, w3) * uHasLines;
+        float groove = smoothstep(.25, .8, cutIn.r);
+        float seamLit = smoothstep(.3, .8, cutIn.g) * groove;
+        diffuseColor.rgb *= 1. - .78 * groove;
+        roughnessFactor = mix(roughnessFactor, .8, groove);
         if (uHasRust > .5) {
+          // Bare and weathered: grey primer, dust from the ground up.
           vec3 r0 = q * 1.4;
-          vec3 run = texture2D(uRust, r0.zy).rgb * w3.x + texture2D(uRust, r0.xz).rgb * w3.y + texture2D(uRust, r0.xy).rgb * w3.z;
-          // What is left of the old paint, flaking off a deep red rust that
-          // starts at the edges and runs down.
-          float worn = 1. - smoothstep(0., .09 / uFit.w, min(vE.x, min(vE.y, vE.z)));
-          float eaten = n3(q * vec3(17., 6., 17.)) * .62 + mid * .26 + fine * .12 + worn * .2 + (run.r - run.b) * .5;
-          vec3 red = mix(vec3(.05, .012, .012), vec3(.3, .062, .018), smoothstep(.02, .3, run.r) * (.45 + .75 * fine));
-          body = mix(body * .8 + .012, red, smoothstep(.62, .69, eaten));
-        }
-        body *= .8 + .4 * broad;
-        float grey = dot(body, vec3(.3, .6, .1));
-        vec3 shade = mix(body, vec3(.12, .06, .42) * (grey + .06) * 1.6, .62) * .2;
-        vec3 light = mix(body * 2.1, vec3(1., .93, 1.) * (grey + .05), .3);
-        vec3 col = mix(shade, body, smoothstep(.04, .62, lum));
-        col = mix(col, light, smoothstep(.62, 1.1, lum));
-        col *= mix(.34, 1., smoothstep(.12, .5, seam));
-
-        // A dry brush along the edges, where the lamp reaches them.
-        float px = length(fwidth(vP0)) * .7;
-        float wide = max(.0046 / uFit.w, px * .8);
-        float away = min(vE.x, min(vE.y, vE.z));
-        float edge = 1. - smoothstep(wide * .35, wide * (.8 + mid * .9), away);
-        edge *= smoothstep(.2, .55, fine * .5 + broad * .6);
-        col = mix(col, light * 2.4, edge * (.1 + .9 * smoothstep(.06, .7, lum)) * .75);
-
-        // The room glows back from behind, in the paint's deeper colour.
-        vec3 v = normalize(vViewPosition);
-        float rim = pow(1. - abs(dot(normal, v)), 2.6);
-        col += uBleed * rim * smoothstep(.15, .9, abs(normal.x)) * (.3 + .7 * power) * .3;
-
-        // Paint: dry and powdery, so it breaks up at its edges.
-        vec2 p = max(thrown(q, n0, normalize(uFrom), 0.), thrown(q, n0, normalize(uFrom * vec3(-1., 1., -1.)), 1.));
-        float tooth = fine * .55 + mid * .45;
-        float on = smoothstep(.36, .62, p.x + (tooth - .5) * .42) * uCoat;
-        on *= 1. - .55 * smoothstep(.6, .78, tooth) * (1. - smoothstep(.75, 1., p.y));
-        vec3 wet = mix(uBleed, uPaint, smoothstep(.12, .6, p.y + (tooth - .5) * .3));
-        float thin = smoothstep(.35, .75, n3(q * vec3(26., 9., 26.)) * .6 + fine * .4);
-        wet = mix(wet, uBleed, (1. - thin) * .34);
-        vec3 lit = wet * (.5 + .55 * min(key, 1.) + .2 * (mid - .5)) * mix(.1, 1., power);
-        lit *= mix(.72, 1., smoothstep(.1, .42, seam));
-        col += uBleed * p.y * uCoat * .16 * power * (1. - on);
-        col = mix(col, lit, on);
-        float glow = on * power;
-        // A visor: lit from inside, brightest along its lower edge.
+          vec3 grime = triplanar(uRust, r0, w3);
+          float dirt = smoothstep(.15, .55, grime.r) * (.55 + .45 * smoothstep(9., 1., vP0.y));
+          diffuseColor.rgb = mix(vec3(.3, .31, .33) * (.6 + .4 * diffuseColor.g), vec3(.09, .085, .08), dirt * .75);
+          roughnessFactor = mix(roughnessFactor, .9, .7 + .3 * dirt);
+        }`
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `#include <opaque_fragment>
+        vec3 col = gl_FragColor.rgb;
+        float glow = 0.;
+        // Thin seams of light between the panels.
+        col += uPaint * seamLit * 2.2 * power * (1. - uHasRust);
+        glow += seamLit * power * (1. - uHasRust);
+        // A visor: dark glass, lit from inside along its lower edge.
         if (uLens > .5) {
-          float band = smoothstep(-.75, .35, n0.x * .8 + n0.y * .5 + .1);
-          col = mix(uBleed * .55, uPaint * 1.2, band) * mix(.06, 1., power);
-          col += smoothstep(.06, .02, abs(n0.x + n0.y * .35 + .32)) * uPaint * .7 * power;
-          col += vec3(.5) * smoothstep(.035, .01, abs(n0.x + n0.y * .35 + .2)) * power;
-          glow = .55 * power;
+          float band = smoothstep(.06, .0, abs(n0.y + .12));
+          col += uPaint * (.12 + 1.6 * band) * power;
+          glow += (.25 + .75 * band) * power;
         }
-        col += mix(uBleed, uPaint, .5) * on0.y * (.35 + .5 * seam); glow += on0.y * .5;
+        // Power waking: a bright front runs over it.
+        col += uPaint * on0.y * (.4 + 2. * groove);
+        glow += on0.y * .6;
         gl_FragColor = vec4(col, glow);`
       );
   };
-  m.customProgramCacheKey = () => "hp-paint";
+  m.customProgramCacheKey = () =>
+    `hp-ceramic-${F.coat ? 1 : 0}-${o.isTinted ? 1 : 0}`;
   return m;
 }
 
@@ -547,6 +454,7 @@ export function paintModel(
   }
 ) {
   anchor(root);
+  neon = glowOf(neon);
   // Gold trim, for a Warlord.
   if (root.userData.trim) body = [body[0], root.userData.trim];
   const box = new THREE.Box3();
@@ -574,7 +482,6 @@ export function paintModel(
   const uWave = { value: AWAKE };
   const uWind = { value: new THREE.Vector2(0, 0) };
   const o = {
-    atlas: atlas(style, faction, seed, kind),
     neon,
     body,
     fit,
@@ -600,11 +507,11 @@ export function paintModel(
       );
       const c = new THREE.Color(neon);
       if (old.name === "hot") c.lerp(new THREE.Color("#ffffff"), 0.72);
-      m = light(c.multiplyScalar(1.5 * level), uWave);
+      m = light(c.multiplyScalar(2.4 * level), uWave);
       m.name = old.name;
       m.userData.level = level;
     } else if (old.isMeshStandardMaterial && !old.transparent) {
-      m = matte(old.name || (old.metalness > 0.9 ? "chrome" : "armour"), {
+      m = ceramic(old.name || (old.metalness > 0.9 ? "chrome" : "armour"), {
         ...o,
         map: old.map,
         isTinted: old.vertexColors,
@@ -640,144 +547,22 @@ export function dull(
 
 /* ---------- The room ---------- */
 
-/** What is on the wall behind a card or a face: one thing, dim. */
-function wallArt(style, faction, colour, seed) {
-  const W = 1024;
-  const [c, x] = canvas(W);
-  const rnd = dice(seed * 31 + 9);
-  x.fillStyle = "#000";
-  x.fillRect(0, 0, W, W);
-  x.fillStyle = x.strokeStyle = colour;
-  const M = W / 2;
-  const put = (img, px, py, s, rot = 0) => {
-    x.save();
-    x.translate(px, py);
-    x.rotate(rot);
-    x.drawImage(img, -s / 2, -s / 2, s, s);
-    x.restore();
-  };
-  const jit = (v) => (rnd() - 0.5) * v;
-  const at = [M + 150 + jit(90), M - 150 + jit(80)];
-  if (style === "lights") {
-    put(
-      stencil(faction, colour, 768, { weight: 0.7, wear: 2 }),
-      ...at,
-      420,
-      jit(0.2)
-    );
-  } else if (faction === "quiet") {
-    hand(x, rnd, at, 120, 0.2 + jit(0.3), 330);
-    hand(x, rnd, [M - 210 + jit(60), M + 10 + jit(60)], 80, -0.3, 150);
-  } else if (faction === "overwatch") {
-    [70, 130].forEach((r) => chalkArc(x, rnd, at, r, 0, 6.3, 8, { passes: 3 }));
-    chalk(x, rnd, [at[0] - 210, at[1]], [at[0] + 210, at[1]], 6, { passes: 3 });
-    chalk(x, rnd, [at[0], at[1] - 210], [at[0], at[1] + 310], 6, { passes: 3 });
-  } else if (faction === "brass") {
-    put(
-      stencil(faction, colour, 768, { weight: 1.25, wear: 2.4 }),
-      ...at,
-      340,
-      0.06 + jit(0.2)
-    );
-  } else if (faction === "neutral") {
-    chalkArc(x, rnd, at, 120, 0, 6.3, 12, { passes: 3 });
-  } else if (style === "brush") {
-    tag(
-      x,
-      rnd,
-      [
-        [M - 280, M + 30],
-        [M + 30, M - 215],
-        [M + 80, M - 60],
-        [M + 360, M - 260],
-      ],
-      15,
-      { drips: 1.3, length: 200 }
-    );
-  }
-  if (style === "splat") {
-    const o = [at[0] + 90 + jit(80), at[1] + 130 + jit(80)];
-    throwPaint(
-      x,
-      rnd,
-      faction === "rattlers" ? at : o,
-      faction === "rattlers" ? 120 : 52,
-      {
-        dir: rnd() * 6.28,
-      }
-    );
-    spray(x, rnd, [M, M], 400, { n: 300, size: 1 });
-  }
-  wearOff(x, rnd, W, W, 0.12);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/** The wall and floor a Walker stands in front of. */
-function hallArt(style, faction, colour, isFloor) {
-  const W = 1024;
-  const [c, x] = canvas(W);
-  const rnd = dice(isFloor ? 77 : 41);
-  x.fillStyle = "#000";
-  x.fillRect(0, 0, W, W);
-  x.fillStyle = x.strokeStyle = colour;
-  const M = W / 2;
-  const at = (px, py) => [M + (px / WALL) * W, W - (py / WALL) * W];
-  if (isFloor) {
-    // What ran off it, round its feet.
-    if (style === "splat")
-      for (let i = 0; i < 9; i++) {
-        const a = rnd() * 6.28;
-        const d = 18 + rnd() * 70;
-        throwPaint(
-          x,
-          rnd,
-          [M + Math.cos(a) * d, M + Math.sin(a) * d],
-          6 + rnd() * 15,
-          {
-            dir: a,
-            drips: 0,
-          }
-        );
-      }
-    else if (style === "brush")
-      [-120, -40, 40, 120].forEach((p) =>
-        brush(x, rnd, [M + p, M - 260], [M + p + 4, M + 300], 12, { dry: 0.7 })
-      );
-  } else {
-    if (style === "splat") {
-      throwPaint(x, rnd, at(-8.5, 11.5), 62, { dir: -0.8, reach: 0.9 });
-      throwPaint(x, rnd, at(9, 6), 34, { dir: -2.4 });
-      spray(x, rnd, at(0, 9), 300, { n: 500, size: 1.1 });
-    } else {
-      x.globalAlpha = style === "brush" ? 0.9 : 0.6;
-      const art = stencil(faction, colour, 768, {
-        weight: style === "brush" ? 1.2 : 0.8,
-        wear: 2,
-      });
-      const [ax, ay] = at(0, 10);
-      x.drawImage(art, ax - 210, ay - 210, 420, 420);
-      x.globalAlpha = 1;
-    }
-  }
-  wearOff(x, rnd, W, W, 0.1);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-/** A flat, matte surface: its marks are dim and don't glow. */
-function surface(map, { gain, base, pool, shadow = 0.75 }) {
+/**
+ * A clean, soft backdrop (0.66.0): a slate sky that pales to a hazy
+ * horizon behind the machine, and a pale floor that holds its shadow.
+ * Writes no glow.
+ */
+function surface({ isFloor, tint, shadow = 0.7, lift = 1 }) {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
-      uMap: { value: map },
-      uGain: { value: gain },
-      uBase: { value: new THREE.Color(base) },
-      uPool: { value: new THREE.Vector4(...pool) },
+      uTint: { value: new THREE.Color(tint) },
       uShadow: { value: shadow },
+      uLift: { value: lift },
+      uIsFloor: { value: isFloor ? 1 : 0 },
+      uSky: { value: new THREE.Color("#0c1118") },
+      uHaze: { value: new THREE.Color("#4c5866") },
+      uGround: { value: new THREE.Color("#7c838b") },
     });
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec2 vAt;")
@@ -786,48 +571,50 @@ function surface(map, { gain, base, pool, shadow = 0.75 }) {
       .replace(
         "#include <common>",
         `#include <common>
-        varying vec2 vAt; uniform sampler2D uMap; uniform float uGain, uShadow; uniform vec3 uBase; uniform vec4 uPool; ${NOISE3}`
+        varying vec2 vAt; uniform float uShadow, uLift, uIsFloor; uniform vec3 uTint, uSky, uHaze, uGround; ${NOISE3}`
       )
       .replace(
         "#include <opaque_fragment>",
         `float lit = clamp(reflectedLight.directDiffuse.r * 1.6, 0., 1.);
-        float d = length((vAt - uPool.xy) * vec2(1., uPool.w)) / uPool.z;
-        float pool = exp(-d * d * 1.6);
-        float grain = n3(vec3(vAt * 900., 1.)) * .5 + n3(vec3(vAt * 240., 4.)) * .5;
-        vec3 col = uBase * pool * (.55 + .9 * grain) * mix(1. - uShadow, 1., lit);
-        col += texture2D(uMap, vAt).rgb * uGain * (.5 + .7 * grain) * mix(1. - uShadow * .6, 1., lit);
+        float grain = n3(vec3(vAt * 700., 1.)) - .5;
+        vec3 col;
+        if (uIsFloor > .5) {
+          float d = length(vAt - .5) * 2.;
+          col = mix(uGround, uSky * .9, smoothstep(.04, .55, d)) * mix(1. - uShadow, 1., lit);
+        } else {
+          float y = vAt.y;
+          col = mix(uHaze, uSky, smoothstep(.02, .7, y));
+          col += uTint * .1 * exp(-pow((y - .1) / .12, 2.)) * exp(-pow((vAt.x - .5) / .3, 2.));
+          col *= .7 + .45 * exp(-pow((vAt.x - .5) / .4, 2.));
+        }
+        col *= uLift * (1. + grain * .03);
         gl_FragColor = vec4(col, 0.);`
       );
   };
-  m.customProgramCacheKey = () => "hp-surface";
+  m.customProgramCacheKey = () => "hp-room";
   return m;
 }
 
 /** How big the wall is, in the model's own units. */
 const WALL = 46;
 
-/** Puts a wall and a floor behind a Walker. Returns them to be disposed. */
-export function buildHall(scene, { style, faction, neon, isArena = false }) {
-  const deep = bleedOf(neon);
-  const dim = new THREE.Color(deep).lerp(new THREE.Color("#3a2c70"), 0.55);
+/**
+ * Puts a wall and a floor behind a Walker. Returns them to be disposed.
+ * `style` and `faction` are what the old painted halls took: still accepted.
+ * @param {THREE.Scene} scene
+ * @param {{ neon: string, isArena?: boolean, style?: string, faction?: string }} o
+ */
+export function buildHall(scene, { neon, isArena = false }) {
+  const tint = new THREE.Color(glowOf(neon));
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(WALL, WALL),
-    surface(hallArt(style, faction, deep, false), {
-      gain: isArena ? 0.035 : 0.045,
-      base: dim.clone().multiplyScalar(0.035),
-      pool: [0.5, 0.2, 0.24, 0.9],
-    })
+    surface({ isFloor: false, tint, lift: isArena ? 0.8 : 1 })
   );
   // Its foot is on the floor: nothing shows below.
   wall.position.set(0, WALL / 2, -13);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(110, 110),
-    surface(hallArt(style, faction, deep, true), {
-      gain: 0.22,
-      base: dim.clone().multiplyScalar(0.2),
-      pool: [0.5, 0.5, 0.13, 1],
-      shadow: 0.94,
-    })
+    surface({ isFloor: true, tint, shadow: 0.62 })
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = 0.01;
@@ -847,7 +634,7 @@ export function addLamp(
   const right = new THREE.Vector3()
     .crossVectors(new THREE.Vector3(0, 1, 0), view)
     .normalize();
-  const l = new THREE.DirectionalLight(0xffffff, Math.PI);
+  const l = new THREE.DirectionalLight(0xfff3e4, Math.PI * 1.3);
   l.position
     .copy(mid)
     .addScaledVector(right, side * size)
@@ -873,6 +660,55 @@ export function addLamp(
 const NOISE2 = `
 float h1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }`;
+
+/**
+ * What a ceramic panel reflects (0.66.0): an open sky that pales to a
+ * bright horizon over darker ground, and two soft windows of light. Made
+ * once per renderer.
+ */
+const skies = new WeakMap();
+export function skyLight(renderer) {
+  if (skies.has(renderer)) return skies.get(renderer);
+  const room = new THREE.Scene();
+  room.add(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(50, 48, 24),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        vertexShader:
+          "varying vec3 vW; void main(){ vW = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+        fragmentShader: `varying vec3 vW; void main(){
+          float y = vW.y;
+          vec3 top = vec3(.22, .3, .44), hor = vec3(1., .98, .95), gnd = vec3(.09, .09, .085);
+          vec3 c = y > 0. ? mix(hor, top, pow(y, .55)) : mix(hor * .45, gnd, pow(-y, .35));
+          gl_FragColor = vec4(c, 1.); }`,
+      })
+    )
+  );
+  const pane = (w, h, at, level) => {
+    const k = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(level, level, level * 0.97),
+        side: THREE.DoubleSide,
+      })
+    );
+    k.position.set(...at);
+    k.lookAt(0, 0, 0);
+    room.add(k);
+  };
+  pane(34, 14, [-22, 28, 24], 5);
+  pane(6, 34, [34, 8, -24], 2.6);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const map = pmrem.fromScene(room, 0.02).texture;
+  pmrem.dispose();
+  room.traverse((k) => {
+    k.geometry?.dispose();
+    k.material?.dispose();
+  });
+  skies.set(renderer, map);
+  return map;
+}
 
 /**
  * Draws a scene with the glow. `unit` is how many pixels one hundredth of
@@ -915,25 +751,21 @@ export function makePainter(renderer, { isAlpha = false } = {}) {
   const finish = shader(
     `uniform sampler2D tA, tN, tW, tD; uniform vec3 halo; uniform vec2 px; uniform float unit, near, far, ao, isAlpha, glow, expose;
     float z(vec2 uv){ float d=texture2D(tD,uv).x; return near*far/(far-d*(far-near)); }
-    vec3 deepen(vec3 b, float k){ float m=max(b.r,max(b.g,b.b)), w=min(b.r,min(b.g,b.b)); return mix(b, mix(halo*m, vec3(m)*vec3(.55,.45,1.), smoothstep(.35,.8,w/max(m,.001))), k); }
     void main(){
-      vec2 p = vUv*px/unit;
       vec4 a = texture2D(tA, vUv); a.a = clamp(a.a, 0., 1.);
       vec3 col = a.rgb;
       // Corners and crevices hold the dark.
       float z0 = z(vUv), dark = 0.; float turn = h1(vUv*px)*6.28;
       for(int i=0;i<10;i++){ float f=(float(i)+.5)/10., an=float(i)*2.4+turn; float dz=z0-z(vUv+vec2(cos(an),sin(an))*sqrt(f)*13.*unit/px);
         dark += smoothstep(ao*.02, ao*.25, dz)*(1.-smoothstep(ao*1.2, ao*3., dz)); }
-      col *= 1.-.85*smoothstep(.2,.95,dark/10.)*(1.-a.a);
-      // Paint dust close in, a soft glow further out.
-      vec2 q = vUv+(vec2(vn(p*.12),vn(p*.12+30.))-.5)*7.*unit/px;
-      float dust = .35+1.3*smoothstep(.35,.8, vn(p*.55)*.55+h1(floor(p*1.3))*.45);
-      vec3 b = deepen(texture2D(tN,q).rgb,.6)*.75*dust*(1.-.6*a.a);
-      vec3 g = deepen(texture2D(tW,vUv).rgb,.9)*.62;
+      col *= 1.-.6*smoothstep(.2,.95,dark/10.)*(1.-a.a);
+      // Light bleeds a little close in, and softly further out.
+      vec3 b = texture2D(tN,vUv).rgb*.8*(1.-.5*a.a);
+      vec3 g = mix(texture2D(tW,vUv).rgb, halo*dot(texture2D(tW,vUv).rgb, vec3(.33)), .25)*.6;
       col += (b+g)*glow;
-      col = 1.-exp(-col*expose);
-      // A dry, chalky surface.
-      col *= .93+.14*vn(p*.9);
+      // Filmic: bright light goes white at its core, colour holds round it.
+      col *= expose*.62;
+      col = clamp((col*(2.51*col+.03))/(col*(2.43*col+.59)+.14), 0., 1.);
             col = mix(col*12.92, 1.055*pow(col, vec3(1./2.4))-.055, step(.0031308, col));
       // On nothing: whatever was drawn is solid, and its glow is light.
         float al = 1.;
@@ -991,6 +823,10 @@ export function makePainter(renderer, { isAlpha = false } = {}) {
       finish.uniforms.px.value.set(w, h);
     },
     render(scene, camera, { neon, unit, depth = 1, glow = 1, expose = 1.5 }) {
+      if (!scene.environment) {
+        scene.environment = skyLight(renderer);
+        scene.environmentIntensity = 0.55;
+      }
       renderer.setClearColor(0x000000, 0);
       renderer.setRenderTarget(A);
       renderer.clear();
@@ -1088,17 +924,9 @@ export function paintOver(
     const dir = c.getWorldDirection(new THREE.Vector3());
     const far = c.position.distanceTo(mid) + size * 0.8;
     const tall = 2 * Math.tan((c.fov * Math.PI) / 360) * far * 1.5;
-    const deep = bleedOf(neon);
     const wall = new THREE.Mesh(
       new THREE.PlaneGeometry(tall, tall),
-      surface(wallArt(style, faction, deep, seed), {
-        gain: 0.07,
-        base: new THREE.Color(deep)
-          .lerp(new THREE.Color("#3a2c70"), 0.5)
-          .multiplyScalar(0.06),
-        pool: [0.5, 0.46, 0.3, 1],
-        shadow: 0.3,
-      })
+      surface({ isFloor: false, tint: glowOf(neon), shadow: 0.3, lift: 0.9 })
     );
     wall.position.copy(c.position).addScaledVector(dir, far);
     wall.quaternion.copy(c.quaternion);

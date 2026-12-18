@@ -149,12 +149,12 @@ export function buildYours(
     m.hot.color.multiplyScalar(0.5);
     walker.rotation.z = -0.07;
     // What's left of the shoulder: a socket and torn cables.
-    add(new THREE.SphereGeometry(0.62, 24, 16), m.frame, [2.55, 9.5, 0]);
+    add(new THREE.SphereGeometry(0.5, 24, 16), m.frame, [1.95, 9.6, 0]);
     [0, 1, 2].forEach((i) =>
       add(
         new THREE.CylinderGeometry(0.05, 0.05, 1.5 - i * 0.3, 8),
         m.chrome,
-        [2.9 + i * 0.16, 8.8 + i * 0.1, i * 0.25 - 0.2],
+        [2.2 + i * 0.16, 8.9 + i * 0.1, i * 0.25 - 0.2],
         [0.2 * i, 0, 0.5 + i * 0.3]
       )
     );
@@ -306,7 +306,7 @@ export function buildYours(
     ...walker.userData,
     mats: [m],
     head,
-    trim: b.isCrowned ? "#7d5414" : null,
+    trim: b.isCrowned ? "#b8955a" : null,
   };
   return walker;
 }
