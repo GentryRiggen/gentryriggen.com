@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.65.3",
+    date: "2026-12-17",
+    title: "Tap to read",
+    highlights: [
+      "Tap while someone is talking to see their whole line, and they keep talking. Tap again to go on",
+      "The bars across the top of the story scenes are gone",
+      "A tap still ends a Walker's fall, a face breaking or a big entrance straight away, and Skip still jumps to the end. The next part comes in with its own animation instead of popping up",
+      "Space, Enter and the right arrow work like a tap in every scene, and Escape skips (or closes, where there is a Close). A button that appears waits a moment before it can be pressed, so tapping fast never presses it by mistake",
+      "Tapping through a commander's entrance is lighter on older iPads",
+      "Graduation's Close button stays put on a short screen",
+      "After you solve a puzzle and try it again, the fight music comes back instead of the Hangar's",
+    ],
+  },
+  {
     version: "0.65.2",
     date: "2026-12-17",
     title: "Not another tab",
