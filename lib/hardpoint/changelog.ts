@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.64.0",
+    date: "2026-12-17",
+    title: "Tap through it",
+    highlights: [
+      "Scenes now play like a story on a phone: a thin bar across the top shows each part, and every tap goes straight to the next part. Tap, tap, tap and you're through",
+      "A tap finishes what's playing: the words come out whole, the voice stops, and the picture jumps to how it ends",
+      "Works on the matchup, a Walker going down, a beaten commander's last words, a winner's gloat, a faction's leader recruiting you, Juno and Cass's visits, your Walker being rebuilt or wearing a trophy, the field where you find it, and graduation",
+      "Skip still jumps to the end. Space, Enter and the right arrow move on too, and Escape skips",
+      "When there's a choice to make, a tap never makes it for you, and a button that just appeared can't be pressed by a tap meant for the scene",
+      "The speed button from 0.62.0 is gone: tapping a scene no longer plays it faster",
+    ],
+  },
+  {
     version: "0.63.0",
     date: "2026-12-17",
     title: "Someone out there",

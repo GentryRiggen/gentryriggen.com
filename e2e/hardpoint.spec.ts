@@ -349,18 +349,27 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
   await page.evaluate(() =>
     (window as unknown as Win).__hardpoint.defeatScene()
   );
-  // The fall plays first (0.53.0); a tap speeds it up, round and round
-  // (0.62.0), and only Skip is the way past it (0.59.0).
-  const speed = page.getByTestId("hp-scene-speed");
-  for (const at of ["1.5", "2", "1"]) {
-    await speed.click({ timeout: 15_000 });
-    await expect(speed).toHaveAttribute("data-speed", at);
-  }
-  await page.getByTestId("hp-fall-skip").click({ timeout: 15_000 });
-  await expect(page.getByTestId("hp-defeat")).toBeVisible();
-  await expect(page.getByTestId("hp-end-done")).toBeVisible({
-    timeout: 15_000,
-  });
+  // The fall plays first (0.53.0), then their face: beats, like a story
+  // (0.64.0). Each tap ends the one playing, and the bar follows.
+  const bar = page.getByTestId("hp-beat-bar");
+  await expect(page.getByTestId("hp-fall")).toBeVisible({ timeout: 15_000 });
+  await expect(bar).toHaveAttribute("data-beat-count", "4");
+  await page.getByTestId("hp-fall").click({ position: { x: 40, y: 300 } });
+  const defeat = page.getByTestId("hp-defeat");
+  await expect(defeat).toBeVisible();
+  // Tapped through: far sooner than the face, the words and the stamp
+  // would get there by themselves.
+  const tappedAt = Date.now();
+  await expect(async () => {
+    await page.waitForTimeout(260);
+    await defeat.click({ position: { x: 40, y: 200 } });
+    await expect(defeat).toHaveAttribute("data-beat-at", "stamp", {
+      timeout: 100,
+    });
+  }).toPass({ timeout: 5_000 });
+  expect(Date.now() - tappedAt).toBeLessThan(1_800);
+  await expect(bar).toHaveAttribute("data-beat-index", "3");
+  await expect(page.getByTestId("hp-defeat-stamp")).toBeVisible();
   await page.getByTestId("hp-end-done").click();
   // The first win over them brings a trophy, so it gets the path.
   await expect(page.getByTestId("hp-path")).toBeVisible();
