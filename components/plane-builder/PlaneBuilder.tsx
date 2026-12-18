@@ -38,9 +38,6 @@ const BACKGROUND =
 const VERSION_URL = "/plane-builder/version.json";
 const UPDATE_PILL_WRAPPER =
   "pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-4";
-const UPDATE_PILL_BUTTON =
-  "pointer-events-auto min-h-11 touch-manipulation rounded-full border-2 border-amber-300 bg-amber-400 px-5 py-2 text-sm font-bold text-amber-950 shadow-lg hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:ring-offset-2 dark:bg-amber-500 dark:hover:bg-amber-400";
-
 /** Writes the progress now, so a reload never loses the last flight. */
 function saveProgressNow() {
   saveProgress(usePlaneBuilderStore.getState().progress);
@@ -139,9 +136,8 @@ export default function PlaneBuilder() {
             <UpdatePill
               onUpdate={update}
               testId="update-pill"
-              label="New version ready — tap to update"
               className={UPDATE_PILL_WRAPPER}
-              buttonClassName={UPDATE_PILL_BUTTON}
+              accentClassName="bg-amber-400 text-amber-950 hover:bg-amber-300 focus-visible:ring-amber-300"
             />
           ) : null}
           {notice ? (

@@ -214,7 +214,7 @@ import Hangar from "./hangar/Hangar";
 import { cleanWalkerName, walkerNameOf } from "@/lib/hardpoint/walker/names";
 import { ORIGIN_REV, shouldRetellOrigin } from "@/lib/hardpoint/walker/origin";
 import PauseMenu from "./menu/PauseMenu";
-import { AMBER_BUTTON, HANGAR_BG } from "./styles";
+import { HANGAR_BG } from "./styles";
 import Ground from "./ground/Ground";
 import FactionPick from "./faction/FactionPick";
 import SaltStory from "./walker/SaltStory";
@@ -2536,8 +2536,8 @@ export default function Hardpoint() {
         <UpdatePill
           onUpdate={update}
           testId="hardpoint-update"
-          label="New orders arrived — tap to update"
-          buttonClassName={`${AMBER_BUTTON} pointer-events-auto min-h-12 px-5 text-base font-bold`}
+          title="New orders arrived"
+          accentClassName="bg-[var(--hp-neon,#f2c14e)] text-[#071018] focus-visible:ring-white"
         />
       )}
     </GameShell>

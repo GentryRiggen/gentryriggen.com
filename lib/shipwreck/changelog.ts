@@ -17,6 +17,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.68.0",
+    date: "2026-12-18",
+    title: "Update now",
+    highlights: [
+      "When there's a new version, a big card pops up at the bottom with an Update now button you can't miss. Tap it to update; your progress is saved first. Or tap Later to finish what you're doing",
+    ],
+  },
+  {
     version: "1.67.1",
     date: "2026-12-15",
     title: "Every ship sinks in the little lake",

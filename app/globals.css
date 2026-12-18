@@ -14703,3 +14703,19 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* The update card (every game): it rises from the bottom once. */
+@keyframes update-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+}
+.update-rise {
+  animation: update-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-rise {
+    animation: none;
+  }
+}

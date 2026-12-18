@@ -102,7 +102,10 @@ Commit references are `git show <sha>`.
 - [ ] **`useGameUpdate(slug, { saveNow })`** plus `<UpdatePill>`: polls
       `/<slug>/version.json` every 60 s **while visible** (an idle iPad fires no
       visibility events, 846091b7), recovers from a stale chunk after a deploy, and
-      reloads only when the player taps.
+      reloads only when the player taps. `<UpdatePill>` is the shared update
+      card (a dark glass card with a headline, a "progress is saved" line,
+      Later and a big Update now): a game sets only its position, its
+      `accentClassName` colours and, if it likes, its `title`.
 - [ ] `app/<slug>/version.json/route.ts` is two lines with `versionRoute()`
       (`export const dynamic = "force-static"` must stay literal in the file).
 - [ ] **`firebase.json` headers**: `no-cache` for `/<slug>`, `.html`,

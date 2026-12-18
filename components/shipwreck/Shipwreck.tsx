@@ -1645,7 +1645,7 @@ export default function Shipwreck() {
           onUpdate={applyUpdate}
           testId="shipwreck-update"
           className={`pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4`}
-          buttonClassName="pointer-events-auto min-h-16 touch-manipulation rounded-full border border-sky-400 bg-slate-900 px-6 py-3 text-lg font-semibold text-sky-200 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+          accentClassName="bg-sky-400 text-slate-950 hover:bg-sky-300 focus-visible:ring-sky-300"
         />
       )}
     </GameShell>
