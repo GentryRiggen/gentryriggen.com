@@ -194,7 +194,8 @@ export default function HardpointView({ records }: HardpointViewProps) {
         Anyone can write a battle record, so everything below counts only the{" "}
         {summary.verified.toLocaleString()} battles played again here to the end
         they claim, by the replay&apos;s own result. Failed and unverified
-        battles are left out.
+        battles are left out. Commander, rank, mode and version are what the
+        device said: a replay can&apos;t check them.
       </p>
       {summary.budgetCut > 0 && (
         <p

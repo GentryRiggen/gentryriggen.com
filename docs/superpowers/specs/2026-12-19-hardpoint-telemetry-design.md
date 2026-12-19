@@ -160,10 +160,15 @@ You always move first, so your win rate is the first mover's.
 - **A covert channel in the moves.** The seed, the order of a deck and the
   choice among legal moves can carry a few bits a record. Only the admin
   reads records, so this is a question of integrity (forged data), not of
-  privacy, and replaying handles integrity.
+  privacy. Replaying checks the end of a battle and that the decks and
+  factions produce it; it can't check the labels the engine never reads
+  (`commander`, `rank`, `mode`, `build`), so those are claims: a forger who
+  runs the engine offline can file a real battle under any of them.
 - **A deck as a quasi-identifier.** One player's own deck, repeated across
   their battles, can link those battles together. It never links them to a
-  person: no uid, account, name or time finer than the day is stored.
+  person: no uid, account, name or time finer than the day is stored. A
+  duel's foe deck is someone's shared deck, so an admin who reads both
+  `hpBattles` and `hpDecks` could join the two to a callsign; nothing does.
 - **A give-up before any move isn't recorded.** The match has no log until
   the first move, so there is nothing to replay.
 - **A possible double send.** A record is sent before the save commits; if
@@ -172,3 +177,9 @@ You always move first, so your win rate is the first mover's.
 - **A device clock off by a day drops the record.** `day` comes from the
   device and the rules require the server's UTC day, so such a write is
   refused.
+- **The admin tab can be starved.** It reads at most 300 records a day in
+  document-id order (ids are the writer's choice), and replays within a
+  budget charged before each try, so a flood on one day can hide that day's
+  real battles, and about 34 long forged records can use up the budget.
+  The tab says when either happens. The fix is the nightly roll-up (shelved
+  for now): read every record of a day, replay all of them, store totals.
