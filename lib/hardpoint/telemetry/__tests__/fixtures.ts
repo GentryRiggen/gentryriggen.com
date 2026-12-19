@@ -52,18 +52,27 @@ export function playOn(
   return m;
 }
 
-/** A finished Practice battle with your starter, as its record. */
-export function playedRecord({
-  seed = 7,
-  you = "brass",
-  commander = "rook",
-  context = {},
-}: {
+interface PlayedOptions {
   seed?: number;
   you?: FactionId;
   commander?: CommanderId;
   context?: Partial<RecordContext>;
-} = {}): BattleRecord {
+}
+
+/** A finished Practice battle with your starter, as its record. */
+export function playedRecord(options: PlayedOptions = {}): BattleRecord {
+  return recorded(options);
+}
+
+/** A Practice battle given up in round 3, as its record. */
+export function givenUpRecord(options: PlayedOptions = {}): BattleRecord {
+  return recorded(options, (s) => s.round >= 3);
+}
+
+function recorded(
+  { seed = 7, you = "brass", commander = "rook", context = {} }: PlayedOptions,
+  stopAt?: (s: BattleState) => boolean
+): BattleRecord {
   const start = startMatch(
     seed,
     commander,
@@ -71,7 +80,11 @@ export function playedRecord({
     STARTER_BY_FACTION[you].cards,
     you
   );
-  const done = playOn(start, { player: aiBot, enemy: commanderOf(start) });
+  const done = playOn(
+    start,
+    { player: aiBot, enemy: commanderOf(start) },
+    { stopAt }
+  );
   const record = buildRecord(
     done,
     {

@@ -114,13 +114,25 @@ export function replaysTo(record: BattleRecord, end: BattleState): boolean {
   return result.error === null && sameBattle(result.state, end);
 }
 
-/**
- * Why `record` doesn't play to the end it says it reached (its winner,
- * rounds and hulls), or null when it does.
- */
-export function checkRecord(record: BattleRecord): string | null {
-  const { state, error } = replay(record);
-  if (error) return error;
+/** How a battle really ended, as the replay reached it. */
+export interface ReplayedEnd {
+  /** A battle with no winner was given up: the foe's. */
+  winner: "you" | "foe";
+  givenUp: boolean;
+  rounds: number;
+}
+
+/** The end a replay reached. */
+export function endOf(state: BattleState): ReplayedEnd {
+  return {
+    winner: state.winner === "player" ? "you" : "foe",
+    givenUp: state.winner === null,
+    rounds: state.round,
+  };
+}
+
+/** Why `state` isn't the end `record` claims (winner, rounds, hulls). */
+function endProblem(record: BattleRecord, state: BattleState): string | null {
   const winner =
     state.winner === "player" ? "you" : state.winner === "enemy" ? "foe" : null;
   if (record.givenUp ? winner !== null : winner !== record.winner) {
@@ -135,6 +147,15 @@ export function checkRecord(record: BattleRecord): string | null {
   return null;
 }
 
+/**
+ * Why `record` doesn't play to the end it says it reached (its winner,
+ * rounds and hulls), or null when it does.
+ */
+export function checkRecord(record: BattleRecord): string | null {
+  const { state, error } = replay(record);
+  return error ?? endProblem(record, state);
+}
+
 /** Your cards' plays and kills in `record`, as service records count them. */
 export function replayTally(record: BattleRecord): {
   tally: BattleTally;
@@ -145,4 +166,21 @@ export function replayTally(record: BattleRecord): {
     tally = tallyMove(tally, { before, action, events });
   });
   return { tally, replayed };
+}
+
+export type Verification =
+  | { problem: null; end: ReplayedEnd; tally: BattleTally }
+  | { problem: string; end: null; tally: null };
+
+/**
+ * Plays `record` once: whether it reaches the end it claims (`checkRecord`)
+ * and, when it does, that end and its tally. Only a verified end is worth
+ * counting: everything else in a record is the sender's claim.
+ */
+export function verifyRecord(record: BattleRecord): Verification {
+  const { tally, replayed } = replayTally(record);
+  const problem = replayed.error ?? endProblem(record, replayed.state);
+  return problem === null
+    ? { problem, end: endOf(replayed.state), tally }
+    : { problem, end: null, tally: null };
 }

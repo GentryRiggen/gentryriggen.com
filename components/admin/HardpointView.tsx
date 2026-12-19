@@ -5,9 +5,12 @@ import type { BattleRecord } from "@/lib/hardpoint/telemetry/record";
 import {
   type BattleFilter,
   buildsOf,
-  filterRecords,
+  matchesFilter,
+  MAX_REPLAY_CHARS,
   rate,
+  REPLAY_BUDGET_CHARS,
   summarizeBattles,
+  verifyBattles,
   type WinRow,
   type Who,
 } from "@/lib/hardpoint/telemetry/summary";
@@ -89,6 +92,10 @@ function download(records: readonly BattleRecord[], name: string): void {
  * Hardpoint's real battles (0.81.0): who wins which pairing, against
  * which commander and at which rank, and how each card does in your
  * decks. You always move first, so your win rate is the first mover's.
+ *
+ * Anyone can write a record, so the tables count only battles played
+ * again here to the end they claim, by the replay's own outcome. The
+ * replays run once per load, within a budget; a filter replays nothing.
  */
 export default function HardpointView({ records }: HardpointViewProps) {
   const [filter, setFilter] = useState<BattleFilter>({
@@ -96,11 +103,16 @@ export default function HardpointView({ records }: HardpointViewProps) {
     who: "all",
   });
   const builds = useMemo(() => buildsOf(records), [records]);
-  const shown = useMemo(
-    () => filterRecords(records, filter),
-    [records, filter]
+  const verified = useMemo(() => verifyBattles(records), [records]);
+  const shownBattles = useMemo(
+    () => verified.filter((b) => matchesFilter(b.record, filter)),
+    [verified, filter]
   );
-  const summary = useMemo(() => summarizeBattles(shown), [shown]);
+  const shown = useMemo(
+    () => shownBattles.map((b) => b.record),
+    [shownBattles]
+  );
+  const summary = useMemo(() => summarizeBattles(shownBattles), [shownBattles]);
 
   return (
     <div className="space-y-4" data-testid="hardpoint-view">
@@ -153,15 +165,21 @@ export default function HardpointView({ records }: HardpointViewProps) {
       >
         <Stat label="Battles" value={summary.games.toLocaleString()} />
         <Stat
+          label="Verified here"
+          value={`${summary.verified.toLocaleString()} / ${summary.games.toLocaleString()}`}
+        />
+        <Stat label="Failed replay" value={summary.failed.toLocaleString()} />
+        <Stat label="Unverified" value={summary.unverified.toLocaleString()} />
+        <Stat
+          label="Device claims it replays"
+          value={`${summary.claimedOk.toLocaleString()} / ${summary.games.toLocaleString()}`}
+        />
+        <Stat label="Mine (claimed)" value={summary.owner.toLocaleString()} />
+        <Stat
           label="You win (first to move)"
-          value={rate(summary.wins, summary.games)}
+          value={rate(summary.wins, summary.verified)}
         />
         <Stat label="Given up" value={summary.givenUp.toLocaleString()} />
-        <Stat
-          label="Replay on device"
-          value={`${summary.ok.toLocaleString()} / ${summary.games.toLocaleString()}`}
-        />
-        <Stat label="Mine" value={summary.owner.toLocaleString()} />
         <Stat
           label="Average rounds"
           value={
@@ -171,6 +189,31 @@ export default function HardpointView({ records }: HardpointViewProps) {
           }
         />
       </div>
+
+      <p className="text-xs text-gray-600 dark:text-gray-400">
+        Anyone can write a battle record, so everything below counts only the{" "}
+        {summary.verified.toLocaleString()} battles played again here to the end
+        they claim, by the replay&apos;s own result. Failed and unverified
+        battles are left out.
+      </p>
+      {summary.budgetCut > 0 && (
+        <p
+          className="text-sm text-amber-700 dark:text-amber-400"
+          data-testid="hardpoint-budget"
+        >
+          The replay budget ({REPLAY_BUDGET_CHARS.toLocaleString()} characters
+          of moves a load) ran out: {summary.budgetCut.toLocaleString()} battles
+          weren&apos;t played again and are left out. A shorter range verifies
+          more of them.
+        </p>
+      )}
+      {summary.unverified > summary.budgetCut && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          {(summary.unverified - summary.budgetCut).toLocaleString()} battles
+          have more than {MAX_REPLAY_CHARS.toLocaleString()} characters of
+          moves, more than any real battle, and weren&apos;t played again.
+        </p>
+      )}
 
       <div className="grid gap-3 md:grid-cols-2">
         <WinTable
@@ -189,8 +232,7 @@ export default function HardpointView({ records }: HardpointViewProps) {
           Your cards
         </h3>
         <p className="mb-2 text-xs text-gray-600 dark:text-gray-400">
-          Plays and kills from {summary.replayed.toLocaleString()} battles
-          played again here.
+          From {summary.verified.toLocaleString()} verified battles.
         </p>
         {summary.cards.length === 0 ? (
           <p className="text-sm text-gray-500 dark:text-gray-400">No battles</p>

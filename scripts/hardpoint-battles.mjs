@@ -2,9 +2,9 @@
 // Reads Hardpoint battle records downloaded from /admin's Hardpoint tab
 // ("Download JSON") and prints the same summaries: battles and your win rate
 // by pairing, commander, rank, mode and build, and how each card does in your
-// decks (plays and kills by playing every record again). The records are the
-// game's own (lib/hardpoint/telemetry/), loaded through jiti so this script
-// shares their code instead of copying it.
+// decks, counting only records that play again to the end they claim. The
+// records are the game's own (lib/hardpoint/telemetry/), loaded through jiti
+// so this script shares their code instead of copying it.
 //
 //   node scripts/hardpoint-battles.mjs <battles.json> [options]
 //
@@ -31,7 +31,7 @@ const load = (path) => jiti.import(join(ROOT, path));
 const { parseRecord } = await load("lib/hardpoint/telemetry/record.ts");
 const { checkRecord, replay } = await load("lib/hardpoint/telemetry/replay.ts");
 const { decodeActions } = await load("lib/hardpoint/telemetry/codec.ts");
-const { filterRecords, rate, summarizeBattles } = await load(
+const { filterRecords, rate, summarizeBattles, verifyBattles } = await load(
   "lib/hardpoint/telemetry/summary.ts"
 );
 
@@ -87,9 +87,12 @@ if (replayAt !== undefined) {
   process.exit(0);
 }
 
-// No time budget here (the admin page has one); a record too long to be
-// real is still skipped.
-const summary = summarizeBattles(records, { budget: Infinity });
+// Every record is played again (no budget here, unlike the admin page);
+// only those that reach the end they claim are counted, by the replay's
+// own result.
+const summary = summarizeBattles(
+  verifyBattles(records, { budget: Infinity, maxChars: Infinity })
+);
 if (args.includes("--json")) {
   console.log(JSON.stringify({ skipped, ...summary }, null, 2));
 } else {
@@ -105,7 +108,7 @@ if (args.includes("--check")) {
   );
   for (const { i, why, record } of bad) {
     console.log(
-      `  #${i} ${record.build} ${record.mode} ${record.you} v ${record.foe} (${record.commander}), ok on device: ${record.ok}: ${why}`
+      `  #${i} ${record.build} ${record.mode} ${record.you} v ${record.foe} (${record.commander}), device claims ok: ${record.ok}: ${why}`
     );
   }
 }
@@ -133,8 +136,11 @@ function printSummary(s) {
     `${s.games} battles (${skipped} skipped as unreadable), build ${build}, ${who === "all" ? "everyone" : who === "owner" ? "mine" : "others"}`
   );
   console.log(
-    `You win ${rate(s.wins, s.games)} (you always move first). Given up: ${s.givenUp}. ` +
-      `Replayed on device: ${s.ok}, here: ${s.replayed}. Mine: ${s.owner}. ` +
+    `Verified here: ${s.verified}, failed replay: ${s.failed}, unverified: ${s.unverified}. ` +
+      `Device claims it replays: ${s.claimedOk}. Mine (claimed): ${s.owner}.`
+  );
+  console.log(
+    `Of the verified: you win ${rate(s.wins, s.verified)} (you always move first). Given up: ${s.givenUp}. ` +
       `Average rounds: ${s.averageRounds === null ? "–" : s.averageRounds.toFixed(1)}.`
   );
   table("By pairing (yours v theirs)", s.byPairing);

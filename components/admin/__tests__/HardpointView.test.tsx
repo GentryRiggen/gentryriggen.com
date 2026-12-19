@@ -41,3 +41,21 @@ it("has nothing to download with no battles", () => {
   render(<HardpointView records={[]} />);
   expect(screen.getByRole("button", { name: "Download JSON" })).toBeDisabled();
 });
+
+it("counts a forged result as a failed replay, never in the tables", () => {
+  const forged = {
+    ...theirs,
+    commander: "kessra" as const,
+    winner: theirs.winner === "you" ? ("foe" as const) : ("you" as const),
+  };
+  render(<HardpointView records={[mine, forged]} />);
+  const stats = screen.getByTestId("hardpoint-stats");
+  expect(
+    within(stats).getByText("Verified here").nextSibling
+  ).toHaveTextContent("1 / 2");
+  expect(
+    within(stats).getByText("Failed replay").nextSibling
+  ).toHaveTextContent("1");
+  expect(screen.queryByText("kessra")).not.toBeInTheDocument();
+  expect(screen.queryByTestId("hardpoint-budget")).not.toBeInTheDocument();
+});
