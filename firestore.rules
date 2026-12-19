@@ -748,11 +748,13 @@ service cloud.firestore {
     }
 
     // A player signed in by emailed link: an account in the players' own pool
-    // (PLAYER_TENANT in lib/hardpoint/account/link.ts), whose uids are nobody
-    // else's. The pool takes no passwords and no anonymous accounts.
+    // (PLAYER_TENANT in lib/account/link.ts), whose uids are nobody else's.
+    // The pool takes no passwords and no anonymous accounts, and the token
+    // must say so too: Firebase calls an email-link sign-in 'password'.
     function isHpPlayer() {
       return request.auth != null
         && request.auth.token.firebase.get('tenant', '') == 'players-fwbc1'
+        && request.auth.token.firebase.sign_in_provider == 'password'
         && request.auth.token.email_verified == true;
     }
 

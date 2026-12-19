@@ -61,6 +61,20 @@ const admin = () =>
       firebase: { sign_in_provider: "password" },
     })
     .firestore();
+/** A token from the players' pool that didn't come from an emailed link. */
+const inPool = (
+  uid: string,
+  provider: "anonymous" | "custom" | "google.com" | "phone"
+) =>
+  env
+    .authenticatedContext(uid, {
+      email: `${uid}@example.com`,
+      email_verified: true,
+      firebase: { sign_in_provider: provider, tenant: PLAYER_TENANT } as {
+        sign_in_provider: typeof provider;
+      },
+    })
+    .firestore();
 const nobody = () => env.unauthenticatedContext().firestore();
 
 const save = (rev: number, patch: object = {}) => ({
@@ -128,6 +142,47 @@ describe("players/{uid}/saves", () => {
     }
     await assertFails(
       getDocs(query(collection(player("ann"), "players/ann/saves"), limit(51)))
+    );
+  });
+
+  it("refuses a list with no limit, even the player's own", async () => {
+    await seed("ann");
+    await assertFails(getDocs(collection(player("ann"), "players/ann/saves")));
+  });
+
+  it("is only for a sign-in by emailed link, inside the pool too", async () => {
+    await seed("ann");
+    for (const provider of [
+      "anonymous",
+      "custom",
+      "google.com",
+      "phone",
+    ] as const) {
+      const db = inPool("ann", provider);
+      const hers = doc(db, "players/ann/saves/shipwreck");
+      await assertFails(getDoc(hers));
+      await assertFails(setDoc(hers, save(2)));
+      await assertFails(deleteDoc(hers));
+      await assertFails(
+        getDocs(query(collection(db, "players/ann/saves"), limit(1)))
+      );
+    }
+  });
+
+  it("never takes the admin's id in the players' pool for the admin", async () => {
+    await seed("ann");
+    const db = player(ADMIN_UID);
+    const hers = doc(db, "players/ann/saves/shipwreck");
+    await assertFails(getDoc(hers));
+    await assertFails(
+      getDocs(query(collection(db, "players/ann/saves"), limit(1)))
+    );
+    // Deleting a save is the admin's; this is a player, so no.
+    await assertFails(deleteDoc(hers));
+    await assertFails(getDocs(query(collection(db, "pageviews"), limit(1))));
+    // Their own save is theirs, like any player's.
+    await assertSucceeds(
+      setDoc(doc(db, `players/${ADMIN_UID}/saves/shipwreck`), save(1))
     );
   });
 
