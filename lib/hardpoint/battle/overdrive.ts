@@ -67,6 +67,11 @@ export function isOverdriveHull(walker: number, walkerMax: number): boolean {
   return walker > 0 && walker <= walkerMax * OVERDRIVE_RULES.readyShare;
 }
 
+/** The highest hull at which a Walker's Overdrive is ready. */
+export function overdriveHullOf(walkerMax: number): number {
+  return Math.floor(walkerMax * OVERDRIVE_RULES.readyShare);
+}
+
 /** Where a side's Overdrive stands. Public to both sides. */
 export function overdriveStatus(
   side: Pick<
