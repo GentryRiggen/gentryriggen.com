@@ -19,7 +19,7 @@ export const CHANGELOG: readonly Release[] = [
     date: "2026-12-19",
     title: "Overdrive countdown",
     highlights: [
-      "Each Walker now says how close its Overdrive is, under its name: Hammerfall in 3 means three more hull damage wakes it. Grey while it's far, the faction's colour within two. Theirs shows too, and says so once it's spent.",
+      "Each Walker now says how close its Overdrive is, under its name: Overdrive in 3 dmg means three more hull damage wakes it. Grey while it's far, the faction's colour within two. Theirs shows too, and says so once it's spent.",
       "The notch on the hull line is a solid post now, easy to find at a glance. A faction's panel gives the exact hull its Overdrive wakes at.",
     ],
   },

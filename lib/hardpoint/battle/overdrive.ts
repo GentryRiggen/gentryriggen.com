@@ -113,12 +113,12 @@ export function overdriveCountdown(
   const { name } = OVERDRIVES[side.faction];
   const at = overdriveHullOf(side.walkerMax);
   if (status === "used")
-    return { name, text: `${name} used`, tone: "used", at };
+    return { name, text: "Overdrive used", tone: "used", at };
   /** Still waiting, so at least one more point of damage. */
   const left = Math.max(1, side.walker - at);
   return {
     name,
-    text: `${name} in ${left}`,
+    text: `Overdrive in ${left} dmg`,
     tone: left <= OVERDRIVE_NEAR ? "near" : "far",
     at,
   };

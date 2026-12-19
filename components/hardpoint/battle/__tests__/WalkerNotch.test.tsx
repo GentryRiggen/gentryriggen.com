@@ -38,7 +38,7 @@ describe("the Overdrive notch", () => {
     const notch = screen.getByTestId("bar-overdrive-notch");
     expect(notch.className).toContain("w-[50%]");
     expect(screen.getByTestId("bar").getAttribute("aria-label")).toContain(
-      "Hammerfall in 6 (Overdrive at 10 hull)"
+      "Hammerfall: Overdrive in 6 dmg (wakes at 10 hull)"
     );
   });
 
@@ -52,7 +52,7 @@ describe("the Overdrive countdown", () => {
   it("says how much more damage wakes it, muted while far", () => {
     bar(16, "waiting");
     const count = screen.getByTestId("bar-overdrive-count");
-    expect(count.textContent).toBe("Hammerfall in 6");
+    expect(count.textContent).toBe("Overdrive in 6 dmg");
     expect(count.getAttribute("data-tone")).toBe("far");
     expect(count.className).toContain("text-[#a9b4c2]");
   });
@@ -60,7 +60,7 @@ describe("the Overdrive countdown", () => {
   it("wears its side's neon within two, and never moves or glows", () => {
     bar(12, "waiting");
     const count = screen.getByTestId("bar-overdrive-count");
-    expect(count.textContent).toBe("Hammerfall in 2");
+    expect(count.textContent).toBe("Overdrive in 2 dmg");
     expect(count.className).toContain("--hp-neon");
     expect(count.className).not.toMatch(/animate|hp-pulse|shadow|glow/);
   });
@@ -68,7 +68,7 @@ describe("the Overdrive countdown", () => {
   it("says a spent one quietly, with no notch", () => {
     bar(5, "used");
     expect(screen.getByTestId("bar-overdrive-count").textContent).toBe(
-      "Hammerfall used"
+      "Overdrive used"
     );
     expect(screen.queryByTestId("bar-overdrive-notch")).toBeNull();
   });

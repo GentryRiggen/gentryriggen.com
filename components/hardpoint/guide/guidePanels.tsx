@@ -470,7 +470,7 @@ export function guidePanels(): GuidePanel[] {
         "So keep a mech in every lane, or theirs get a clear shot at yours.",
         `Each Walker has a ${N.gunDamage}-damage gun (the Gun chip; Overwatch's Watchtower makes it ${N.watchtowerGun}). Once a turn it hits any revealed enemy mech, in any lane. Tap your Walker to aim it.`,
         "Their gun can hit any of your mechs that has fired or been hit.",
-        "Once a battle, a Walker at half hull or less may use its faction's Overdrive, for no power. Under each Walker's name it counts down, theirs too: Hammerfall in 3 means 3 more hull damage wakes it, and the notch on the hull line marks the spot. Push them to it and they get theirs. Tap a Walker's trait to read what its Overdrive does. When yours is ready, an Overdrive button sits on top of End turn: tap it to read what it does, then tap Use (or, for Hammerfall, a lit lane) to fire it. Cancel backs out.",
+        "Once a battle, a Walker at half hull or less may use its faction's Overdrive, for no power. Under each Walker's name it counts down, theirs too: Overdrive in 3 dmg means 3 more hull damage wakes it, and the notch on the hull line marks the spot. Push them to it and they get theirs. Tap a Walker's trait to read what its Overdrive does. When yours is ready, an Overdrive button sits on top of End turn: tap it to read what it does, then tap Use (or, for Hammerfall, a lit lane) to fire it. Cancel backs out.",
       ],
     },
     {

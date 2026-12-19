@@ -49,7 +49,7 @@ interface WalkerBarProps {
   /**
    * Its Overdrive while waiting or used (0.80.3): waiting, a notch on the
    * line marks the hull it wakes at and a line under the name says how far
-   * ("Hammerfall in 3"), so both sides can plan around it; used, it says so
+   * ("Overdrive in 3 dmg"), so both sides can plan around it; used, it says so
    * quietly. Left out once it is ready (its button or tab takes over) or
    * when it has none.
    */
@@ -214,7 +214,7 @@ export default function WalkerBar({
         ref={placeRef}
         type="button"
         data-testid={testId}
-        aria-label={`${label}: ${hull} of ${max} hull${countdown ? `, ${countdown.text}${notch ? ` (Overdrive at ${overdriveAt} hull)` : ""}` : ""}${isShort ? `, a smaller Walker than your ${RULES.walkerHull}` : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
+        aria-label={`${label}: ${hull} of ${max} hull${countdown ? `, ${countdown.name}: ${countdown.text}${notch ? ` (wakes at ${overdriveAt} hull)` : ""}` : ""}${isShort ? `, a smaller Walker than your ${RULES.walkerHull}` : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
         onClick={(event) => {
           event.stopPropagation();
           onTap();

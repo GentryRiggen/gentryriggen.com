@@ -17,19 +17,19 @@ describe("the Overdrive countdown", () => {
   it("counts the hull damage still to take, by the Overdrive's name", () => {
     expect(countdownAt(16)).toEqual({
       name: "Hammerfall",
-      text: "Hammerfall in 8",
+      text: "Overdrive in 8 dmg",
       tone: "far",
       at: 8,
     });
-    expect(countdownAt(11)?.text).toBe("Hammerfall in 3");
-    expect(countdownAt(11, "quiet")?.text).toBe("Lights Out in 3");
+    expect(countdownAt(11)?.text).toBe("Overdrive in 3 dmg");
+    expect(countdownAt(11, "quiet")?.text).toBe("Overdrive in 3 dmg");
   });
 
   it("is muted while far and turns near within two", () => {
     expect(countdownAt(11)?.tone).toBe("far");
     expect(countdownAt(10)?.tone).toBe("near");
     expect(countdownAt(9)).toMatchObject({
-      text: "Hammerfall in 1",
+      text: "Overdrive in 1 dmg",
       tone: "near",
     });
   });
@@ -41,7 +41,7 @@ describe("the Overdrive countdown", () => {
 
   it("says a spent one quietly", () => {
     expect(overdriveCountdown(side(5), "used")).toMatchObject({
-      text: "Hammerfall used",
+      text: "Overdrive used",
       tone: "used",
     });
   });
@@ -53,14 +53,14 @@ describe("the Overdrive countdown", () => {
 
   it("never counts below one while it still waits", () => {
     expect(overdriveCountdown(side(8), "waiting")?.text).toBe(
-      "Hammerfall in 1"
+      "Overdrive in 1 dmg"
     );
   });
 
   it("rounds an odd Walker's wake point down", () => {
     const odd = { faction: "overwatch" as const, walker: 15, walkerMax: 15 };
     expect(overdriveCountdown(odd, "waiting")).toMatchObject({
-      text: "All Eyes in 8",
+      text: "Overdrive in 8 dmg",
       at: 7,
     });
   });

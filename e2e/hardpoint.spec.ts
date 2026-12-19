@@ -730,7 +730,7 @@ test.describe("on an iPhone", () => {
     // And in words: how much more hull damage wakes it (0.80.3).
     await expect(
       page.getByTestId("hp-walker-player-overdrive-count")
-    ).toHaveText(/^Hammerfall in \d+$/);
+    ).toHaveText(/^Overdrive in \d+ dmg$/);
     await expect(
       page.getByTestId("hp-walker-enemy-overdrive-count")
     ).toBeVisible();
