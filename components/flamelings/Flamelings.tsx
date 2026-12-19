@@ -8,6 +8,9 @@ import {
   startOnlineSync,
 } from "@/lib/flamelings/online/controller";
 import { HEARTBEAT_MS } from "@/lib/flamelings/tabLock";
+import { FLAMELINGS_CLOUD } from "@/lib/flamelings/cloudSave";
+import CloudInvite from "@/components/account/CloudInvite";
+import { useCloudSave } from "@/components/account/useAccount";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameServiceWorker } from "@/components/game-kit/useGameServiceWorker";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
@@ -38,6 +41,13 @@ export default function Flamelings() {
   const tick = useFlamelings((s) => s.tick);
   const heartbeat = useFlamelings((s) => s.heartbeat);
   const onStorage = useFlamelings((s) => s.onStorage);
+  /** A pet has grown a level: something worth keeping safe. */
+  const hasGrown = useFlamelings((s) =>
+    [...s.save.pets, ...s.save.memorial].some((pet) => pet.level > 1)
+  );
+
+  // Only the tab holding the lock speaks for this device's shelf.
+  useCloudSave(FLAMELINGS_CLOUD, { isPlaying: ready && !locked });
 
   useFlamelingsSound();
 
@@ -175,6 +185,20 @@ export default function Flamelings() {
       {ready && !locked && celebration && (
         <CelebrationCard celebration={celebration} />
       )}
+      {/* On the calm shelf only, never over a card or the pet's buttons. */}
+      <CloudInvite
+        game="flamelings"
+        isDue={
+          ready &&
+          !locked &&
+          hasGrown &&
+          view.screen === "shelf" &&
+          !celebration &&
+          !outdated &&
+          !isUpdateReady
+        }
+        message="Sign in with a grown-up to keep your Flamelings safe on any device."
+      />
     </GameShell>
   );
 }
