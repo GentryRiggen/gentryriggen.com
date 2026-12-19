@@ -12,6 +12,7 @@ import { adoptOnDevice } from "@/lib/account/deviceSave";
 import { AUTH_STORAGE_KEY } from "@/lib/leaderboard/auth";
 import {
   SHIP_BUILDER_CLOUD,
+  mergeShipBuilder,
   resetShipBuilderAdoptedForTests,
 } from "../cloudSave";
 import { CHALLENGES_KEY } from "../persist/challenges";
@@ -226,5 +227,39 @@ describe("size", () => {
     });
     expect(ships.length).toBeGreaterThanOrEqual(15);
     expect(text.length).toBeLessThan(MAX_DATA);
+  });
+});
+
+describe("two shelves joined", () => {
+  const shelf = (...entries: object[]) => ({
+    [SHIPS_KEY]: JSON.stringify(entries),
+  });
+  const idsIn = (bundle: Record<string, string> | null) =>
+    (JSON.parse(bundle![SHIPS_KEY]) as { id: string; savedAt: number }[])
+      .map((e) => `${e.id}@${e.savedAt}`)
+      .sort();
+
+  it("keeps every ship from both, the newest save of one both have", () => {
+    const merged = mergeShipBuilder(
+      shelf(entry("a", 5), entry("b", 2)),
+      shelf(entry("a", 9), entry("c", 1))
+    );
+    expect(idsIn(merged)).toEqual(["a@9", "b@2", "c@1"]);
+    expect(SHIP_BUILDER_CLOUD.merge).toBe(mergeShipBuilder);
+  });
+
+  it("keeps an entry it can't read as it was", () => {
+    const odd = { id: "x", savedAt: 3, ship: { nope: true } };
+    const merged = mergeShipBuilder(shelf(entry("a")), shelf(odd));
+    expect(JSON.parse(merged![SHIPS_KEY])).toContainEqual(odd);
+  });
+
+  it("takes the stars from whichever has more", () => {
+    const more = challenges({ unsaved: { evacuation: 100 } });
+    const merged = mergeShipBuilder(
+      { ...shelf(entry("a")), [CHALLENGES_KEY]: challenges({}) },
+      { ...shelf(entry("b")), [CHALLENGES_KEY]: more }
+    );
+    expect(merged![CHALLENGES_KEY]).toBe(more);
   });
 });

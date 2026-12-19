@@ -9,7 +9,7 @@ import { MAX_DATA } from "@/lib/account/cloudSave";
 import { adoptOnDevice } from "@/lib/account/deviceSave";
 import { adoptKey } from "@/lib/account/keys";
 import { emptySave, hatch, settle } from "../actions";
-import { FLAMELINGS_CLOUD } from "../cloudSave";
+import { FLAMELINGS_CLOUD, mergeFlamelings } from "../cloudSave";
 import { FLAMELINGS_AUTH_KEY } from "../online/client";
 import { SAVE_KEY, loadSaveResult, writeSave } from "../save";
 import { useFlamelings } from "../store";
@@ -227,5 +227,44 @@ describe("a game taken from the account", () => {
 
     expect(useFlamelings.getState().locked).toBe(true);
     expect(window.localStorage.getItem(adoptKey("flamelings"))).not.toBeNull();
+  });
+});
+
+describe("two shelves joined", () => {
+  const twoPets = (): SaveData =>
+    hatch(oneEgg(), { id: "b", name: "Bea", look, now: NOW });
+  const petsIn = (bundle: Bundle | null) =>
+    (JSON.parse(bundle![SAVE_KEY]) as SaveData).pets.map((p) => [
+      p.id,
+      p.level,
+    ]);
+
+  it("keeps every pet from both, the one further on when both have it", () => {
+    const here = withLevel(twoPets(), 3);
+    const there = hatch(withLevel(oneEgg(), 5), {
+      id: "c",
+      name: "Cog",
+      look,
+      now: NOW,
+    });
+    const merged = mergeFlamelings(
+      bundleOf(here, "mine"),
+      bundleOf(there, "theirs")
+    );
+    expect(petsIn(merged).sort()).toEqual([
+      ["a", 5],
+      ["b", 3],
+      ["c", 1],
+    ]);
+    // This device's friend-card account stays.
+    expect(merged![FLAMELINGS_AUTH_KEY]).toBe("mine");
+    expect(FLAMELINGS_CLOUD.merge).toBe(mergeFlamelings);
+  });
+
+  it("gives up when the pets don't fit one shelf", () => {
+    let many = emptySave(NOW);
+    for (let i = 0; i < 8; i += 1)
+      many = hatch(many, { id: `m${i}`, name: "M", look, now: NOW });
+    expect(mergeFlamelings(bundleOf(many), bundleOf(oneEgg()))).toBeNull();
   });
 });

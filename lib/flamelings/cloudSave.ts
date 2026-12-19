@@ -10,7 +10,7 @@
 
 import type { Bundle, CloudGame } from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
-import { collectionOf } from "./actions";
+import { MAX_PETS, collectionOf } from "./actions";
 import { FLAMELINGS_AUTH_KEY } from "./online/client";
 import { SAVE_KEY, parseSaveSalvaging, type ParsedSave } from "./save";
 import type { Pet, SaveData } from "./types";
@@ -52,6 +52,57 @@ function withoutTime(pet: Pet): Partial<Pet> {
   return out;
 }
 
+/** The same pet on both shelves: the one looked after more. */
+const furtherOn = (a: Pet, b: Pet): Pet =>
+  a.level !== b.level
+    ? a.level > b.level
+      ? a
+      : b
+    : a.xp !== b.xp
+      ? a.xp > b.xp
+        ? a
+        : b
+      : a.tickedAt >= b.tickedAt
+        ? a
+        : b;
+
+/**
+ * Both shelves joined, pet by pet (by id): every pet from either, the one
+ * further on when both have it, one gone to the Memory Grove stays there,
+ * and every item either collected. Null when they don't fit one shelf (then
+ * the one further on is kept and the other set aside).
+ */
+export function mergeFlamelings(mine: Bundle, theirs: Bundle): Bundle | null {
+  const a = parsed(mine);
+  const b = parsed(theirs);
+  if (!a || !b || a.newer || b.newer) return null;
+  const memorial = new Map(a.save.memorial.map((m) => [m.id, m]));
+  for (const m of b.save.memorial)
+    if (!memorial.has(m.id)) memorial.set(m.id, m);
+  const pets = new Map<string, Pet>();
+  for (const pet of [...a.save.pets, ...b.save.pets]) {
+    if (memorial.has(pet.id)) continue;
+    const there = pets.get(pet.id);
+    pets.set(pet.id, there ? furtherOn(there, pet) : pet);
+  }
+  if (pets.size > MAX_PETS) return null;
+  const save: SaveData = {
+    ...a.save,
+    pets: [...pets.values()],
+    memorial: [...memorial.values()],
+    collection: Array.from(
+      new Set([...collectionOf(a.save), ...collectionOf(b.save)])
+    ),
+    updatedAt: Math.max(a.save.updatedAt, b.save.updatedAt),
+  };
+  // This device keeps its own friend-card account; the other's pets keep
+  // their codes.
+  const out: Bundle = { ...mine, [SAVE_KEY]: JSON.stringify(save) };
+  if (out[FLAMELINGS_AUTH_KEY] === undefined && theirs[FLAMELINGS_AUTH_KEY])
+    out[FLAMELINGS_AUTH_KEY] = theirs[FLAMELINGS_AUTH_KEY];
+  return out;
+}
+
 export const FLAMELINGS_CLOUD: CloudGame = {
   slug: "flamelings",
   build: buildOf(FLAMELINGS_VERSION),
@@ -90,4 +141,5 @@ export const FLAMELINGS_CLOUD: CloudGame = {
     return levels * 1000 + collectionOf(save).length;
   },
   isNewer: (bundle) => parsed(bundle)?.newer ?? false,
+  merge: mergeFlamelings,
 };

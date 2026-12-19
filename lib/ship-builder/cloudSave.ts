@@ -112,6 +112,53 @@ function gameOf(bundle: Bundle): ShipBuilderGame {
 const isShipNewer = (ship: unknown): boolean =>
   isRecord(ship) && typeof ship.v === "number" && ship.v > CURRENT_VERSION;
 
+/**
+ * Both games joined: every ship in My Ships from either, the newest save of
+ * a ship both have (by id); the ship being built and the stars from this
+ * device (stars from the other when it has more). Null when either can't be
+ * read (then the one further on is kept and the other set aside).
+ */
+export function mergeShipBuilder(mine: Bundle, theirs: Bundle): Bundle | null {
+  const listOf = (bundle: Bundle): unknown[] | null => {
+    const text = bundle[CLOUD_SHIPS_KEY];
+    if (text === undefined) return [];
+    const raw = parseJson(text);
+    return Array.isArray(raw) ? raw : null;
+  };
+  const a = listOf(mine);
+  const b = listOf(theirs);
+  if (!a || !b) return null;
+  // parseShipList keeps the newest of each id; the entries stay as stored.
+  const newest = new Set(
+    parseShipList([...a, ...b]).map(({ id, savedAt }) => `${id} ${savedAt}`)
+  );
+  const seen = new Set<string>();
+  const ships = [...a, ...b].filter((entry) => {
+    const parsedEntry = parseEntry(entry);
+    if (!parsedEntry) {
+      // Kept as it was: a later build may read it.
+      const text = JSON.stringify(entry);
+      if (seen.has(text)) return false;
+      seen.add(text);
+      return true;
+    }
+    const key = `${parsedEntry.id} ${parsedEntry.savedAt}`;
+    if (!newest.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const out: Bundle = { ...mine, [CLOUD_SHIPS_KEY]: JSON.stringify(ships) };
+  const starsHere = totalStars(parseChallenges(mine[CHALLENGES_KEY] ?? null));
+  const starsThere = totalStars(
+    parseChallenges(theirs[CHALLENGES_KEY] ?? null)
+  );
+  if (starsThere > starsHere && theirs[CHALLENGES_KEY] !== undefined)
+    out[CHALLENGES_KEY] = theirs[CHALLENGES_KEY];
+  if (out[CLOUD_AUTOSAVE_KEY] === undefined && theirs[CLOUD_AUTOSAVE_KEY])
+    out[CLOUD_AUTOSAVE_KEY] = theirs[CLOUD_AUTOSAVE_KEY];
+  return out;
+}
+
 export const SHIP_BUILDER_CLOUD: CloudGame = {
   slug: "ship-builder",
   build: buildOf(SHIP_BUILDER_VERSION),
@@ -154,6 +201,7 @@ export const SHIP_BUILDER_CLOUD: CloudGame = {
       ships.some((entry) => isRecord(entry) && isShipNewer(entry.ship))
     );
   },
+  merge: mergeShipBuilder,
 };
 
 let hasApplied = false;
