@@ -48,6 +48,7 @@ export default function HardpointTotals({
   );
   const lastRun = days.reduce((max, d) => Math.max(max, d.ranAt), 0);
   const capped = days.filter((d) => d.capped).map((d) => d.day);
+  const trimmed = days.filter((d) => d.trimmed).map((d) => d.day);
   const unreadable = days.reduce((sum, d) => sum + d.skipped, 0);
   const duplicates = days.reduce((sum, d) => sum + d.duplicates, 0);
 
@@ -74,6 +75,12 @@ export default function HardpointTotals({
         <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
           The roll-up hasn&apos;t run since {when(lastRun)}: check its runs in
           GitHub Actions.
+        </p>
+      )}
+      {trimmed.length > 0 && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          These days had so many kinds of battle that their card tables were
+          left out to fit: {trimmed.join(", ")}.
         </p>
       )}
       {capped.length > 0 && (

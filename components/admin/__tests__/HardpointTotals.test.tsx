@@ -27,6 +27,7 @@ function day(
     records: records.length,
     skipped: 0,
     duplicates: 0,
+    trimmed: false,
     capped: false,
     ranAt: NOW.getTime() - 3_600_000,
     by: "0.83.0",

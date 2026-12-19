@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { isArsenal } from "@/lib/hardpoint/battle/cards";
 import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import { RECORD_MODES } from "@/lib/hardpoint/telemetry/record";
+import { LONGEST } from "@/lib/hardpoint/telemetry/totals";
 import {
   type BattleFilter,
   type BattleSummary,
@@ -339,7 +340,7 @@ export default function HardpointTables({
         rows={summary.lengths.map((row) => ({
           key: String(row.rounds),
           cells: [
-            String(row.rounds),
+            row.rounds >= LONGEST ? `${LONGEST}+` : String(row.rounds),
             n(row.games),
             rate(row.wins, row.games),
             n(row.givenUp),

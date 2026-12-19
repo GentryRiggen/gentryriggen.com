@@ -1,7 +1,10 @@
+import { CARD_IDS } from "../../battle/cards";
+import { FACTION_IDS } from "../../battle/factions";
 import { HARDPOINT_VERSION } from "../../version";
-import type { BattleRecord } from "../record";
+import { type BattleRecord, RECORD_COMMANDERS, RECORD_MODES } from "../record";
 import {
   cellsOver,
+  fitCells,
   MAX_CELLS_CHARS,
   parseDayStats,
   rollupDay,
@@ -10,8 +13,14 @@ import { dedupeRecords, verifyBattles } from "../summary";
 import {
   ALL_CELLS,
   cellsOf,
+  CARD_COUNTS,
+  emptyTotals,
+  FOE_CARD_COUNTS,
   FOLDED,
   foldRows,
+  LENGTH_COUNTS,
+  LONGEST,
+  type StatsCell,
   OTHER_BUILD,
   parseCell,
   summarizeCells,
@@ -126,6 +135,60 @@ describe("folding rows when forged labels spread a day thin", () => {
     const cells = cellsOf(verifyBattles([forged, a]));
     expect(cells.map((c) => c.build).sort()).toEqual(
       [OTHER_BUILD, a.build].sort()
+    );
+  });
+});
+
+describe("the worst a forger can do to a day's size", () => {
+  const big = 1e9;
+  const counts = <K extends string>(keys: readonly K[]) =>
+    Object.fromEntries(keys.map((k) => [k, big])) as Record<K, number>;
+  /** Every cell there can be, every card and length, many rows each. */
+  function worst(builds: number): StatsCell[] {
+    const t = emptyTotals();
+    for (const card of CARD_IDS) {
+      t.cards[card] = counts(CARD_COUNTS);
+      t.foeCards[card] = counts(FOE_CARD_COUNTS);
+    }
+    for (let r = 1; r <= LONGEST; r += 1) t.lengths[r] = counts(LENGTH_COUNTS);
+    t.battles = RECORD_COMMANDERS.flatMap((commander) =>
+      [-1, 0, 5, 9].map((rank) => ({
+        ...cellsOf(verifyBattles([a]))[0].totals.battles[0],
+        commander,
+        rank,
+        games: big,
+      }))
+    );
+    const cells: StatsCell[] = [];
+    for (let b = 0; b <= builds; b += 1) {
+      for (const owner of [false, true]) {
+        for (const mode of RECORD_MODES) {
+          for (const you of FACTION_IDS) {
+            cells.push({
+              build: b === builds ? OTHER_BUILD : `0.${b}.0`,
+              owner,
+              mode,
+              you,
+              totals: t,
+            });
+          }
+        }
+      }
+    }
+    return cells;
+  }
+
+  it("still fits, dropping the card tables last", () => {
+    const fit = fitCells(worst);
+    expect(fit).not.toBeNull();
+    expect(fit!.trimmed).toBe(true);
+    expect(fit!.json.length).toBeLessThan(MAX_CELLS_CHARS / 2);
+  });
+
+  it("caps battle lengths", () => {
+    const long = totalsOf(verifyBattles([a]));
+    expect(Object.keys(long.lengths).every((k) => Number(k) <= LONGEST)).toBe(
+      true
     );
   });
 });

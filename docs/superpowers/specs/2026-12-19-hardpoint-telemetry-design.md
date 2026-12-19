@@ -196,7 +196,7 @@ You always move first, so your win rate is the first mover's.
   for at most four minutes (`verifyBattles`, records past `MAX_REPLAY_CHARS`
   are `tooLong`, the rest past the deadline `budget`), and writes
   `hpStats/{day}`: `v`, `day`, `cells` (JSON), `records`, `skipped`,
-  `duplicates`, `capped`, `ranAt`, `by`. By default it redoes today and the
+  `duplicates`, `capped`, `trimmed`, `ranAt`, `by`. By default it redoes today and the
   two days before. A day that fails is reported and the others still run.
 - **The grain:** a cell is one build, owner flag, mode and faction you flew.
   Its `Totals` hold only counts: records (games, verified, failed, budget,
@@ -248,6 +248,8 @@ You always move first, so your win rate is the first mover's.
   checked by a replay, so enough replayable battles spread over many labels
   could make a day's cells too big; the roll-up then keeps one build apart
   and folds each cell's rarest battle rows into one `other` row
-  (`foldRows`), and only if even that doesn't fit is the day left unwritten
-  (the job fails and says so).
+  (`foldRows`), and if even that doesn't fit, leaves that day's card tables
+  out (`trimmed`, which the tab says). That last step always fits: lengths
+  stop at 40 rounds (`LONGEST`), so every table in a cell is bounded, and a
+  test builds the worst possible day.
 - **Today is partial** until the next run; Raw battles shows it live.

@@ -171,6 +171,7 @@ describe("Hardpoint tab", () => {
           records: 1,
           skipped: 0,
           duplicates: 0,
+          trimmed: false,
           capped: false,
           ranAt: Date.now(),
           by: "0.83.0",

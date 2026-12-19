@@ -96,6 +96,13 @@ export interface BattleRow extends BattleCounts {
 }
 
 export const LENGTH_COUNTS = ["games", "wins", "givenUp"] as const;
+
+/**
+ * Battles by length stop here: `LONGEST` rounds means that many or more,
+ * so a cell's length table stays small whatever a forger sends.
+ */
+export const LONGEST = 40;
+export const lengthKey = (rounds: number) => Math.min(rounds, LONGEST);
 export type LengthCount = Record<(typeof LENGTH_COUNTS)[number], number>;
 
 export const CARD_COUNTS = [
@@ -254,7 +261,7 @@ export function totalsOf(battles: readonly VerifiedBattle[]): Totals {
       row.foeOverdriveWins += win;
     }
 
-    const length = entry(t.lengths, String(end.rounds), () =>
+    const length = entry(t.lengths, String(lengthKey(end.rounds)), () =>
       zero(LENGTH_COUNTS)
     );
     length.games += 1;
@@ -699,7 +706,8 @@ export function parseTotals(v: unknown): Totals | null {
   for (const [rounds, raw] of Object.entries(v.lengths)) {
     const counts = parseCounts(raw, LENGTH_COUNTS);
     if (
-      !/^[1-9][0-9]{0,2}$/.test(rounds) ||
+      !/^[1-9][0-9]?$/.test(rounds) ||
+      Number(rounds) > LONGEST ||
       counts === null ||
       counts.wins > counts.games ||
       counts.givenUp > counts.games

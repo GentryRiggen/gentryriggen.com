@@ -49,18 +49,43 @@ export const MAX_CELLS_CHARS = 900_000;
 
 /**
  * What a day tries until its cells fit: builds kept apart, then battle
- * rows per cell (`foldRows`). A real day fits at the first.
+ * rows per cell (`foldRows`), and last, the card tables left out
+ * (`noCards`: a doc that says `trimmed`). A real day fits at the first;
+ * the last always fits (`fitCells`'s test holds the worst case to it).
  */
-const FITS: readonly (readonly [number, number])[] = [
-  [MAX_BUILDS, Infinity],
-  [6, Infinity],
-  [3, Infinity],
-  [1, Infinity],
-  [1, 200],
-  [1, 50],
-  [1, 10],
-  [1, 1],
+const FITS: readonly { builds: number; rows: number; cards: boolean }[] = [
+  { builds: MAX_BUILDS, rows: Infinity, cards: true },
+  { builds: 6, rows: Infinity, cards: true },
+  { builds: 3, rows: Infinity, cards: true },
+  { builds: 1, rows: Infinity, cards: true },
+  { builds: 1, rows: 50, cards: true },
+  { builds: 1, rows: 1, cards: true },
+  { builds: 1, rows: 1, cards: false },
 ];
+
+/** `cells` without their card tables. */
+function noCards(cells: readonly StatsCell[]): StatsCell[] {
+  return cells.map((c) => ({
+    ...c,
+    totals: { ...c.totals, cards: {}, foeCards: {} },
+  }));
+}
+
+/**
+ * The first of `FITS` whose cells (from `cellsFor(builds)`) fit in a doc,
+ * as JSON, and whether the card tables had to go; null if none fits.
+ */
+export function fitCells(
+  cellsFor: (builds: number) => StatsCell[]
+): { cells: StatsCell[]; json: string; trimmed: boolean } | null {
+  for (const { builds, rows, cards } of FITS) {
+    const folded = foldRows(cellsFor(builds), rows);
+    const cells = cards ? folded : noCards(folded);
+    const json = JSON.stringify(cells);
+    if (json.length <= MAX_CELLS_CHARS) return { cells, json, trimmed: !cards };
+  }
+  return null;
+}
 
 /** A day's roll-up, as /admin reads it. */
 export interface DayStats {
@@ -73,6 +98,8 @@ export interface DayStats {
   duplicates: number;
   /** Not every record was read (past the cap) or replayed (the deadline). */
   capped: boolean;
+  /** The card tables were left out to fit (a flood of forged labels). */
+  trimmed: boolean;
   /** When the job made it (ms since 1970) and the game version it ran. */
   ranAt: number;
   by: string;
@@ -88,6 +115,7 @@ export interface StatsDocFields {
   skipped: number;
   duplicates: number;
   capped: boolean;
+  trimmed: boolean;
   ranAt: number;
   by: string;
 }
@@ -105,7 +133,7 @@ export interface RollupResult {
  * played again until `deadline` (on `now`'s clock): what isn't replayed
  * by then is counted as `budget` and the day as capped. When the cells
  * would be too big, fewer builds are kept apart, then the rarest battle
- * rows are folded (`FITS`); past all of that, it throws.
+ * rows are folded, then the card tables left out (`FITS`).
  */
 export function rollupDay(
   day: string,
@@ -123,24 +151,23 @@ export function rollupDay(
     isOutOfTime: () => now() > deadline,
   });
   const late = verified.some((b) => b.status === "budget");
-  for (const [builds, rows] of FITS) {
-    const cells = foldRows(cellsOf(verified, builds), rows);
-    const json = JSON.stringify(cells);
-    if (json.length > MAX_CELLS_CHARS) continue;
+  const fit = fitCells((builds) => cellsOf(verified, builds));
+  if (fit !== null) {
     return {
       doc: {
         v: ROLLUP_VERSION,
         day,
-        cells: json,
+        cells: fit.json,
         records: meta.records,
         skipped: meta.skipped,
         duplicates,
         capped: meta.capped || late,
+        trimmed: fit.trimmed,
         ranAt: now(),
         by: meta.by,
       },
-      totals: sumTotals(cells.map((c) => c.totals)),
-      builds: new Set(cells.map((c) => c.build)).size,
+      totals: sumTotals(fit.cells.map((c) => c.totals)),
+      builds: new Set(fit.cells.map((c) => c.build)).size,
     };
   }
   throw new Error(`${day}: the totals don't fit in a doc`);
@@ -187,6 +214,7 @@ export function parseDayStats(v: unknown): DayStats | null {
     !isCount(d.skipped) ||
     !isCount(d.duplicates) ||
     typeof d.capped !== "boolean" ||
+    typeof d.trimmed !== "boolean" ||
     !isCount(d.ranAt) ||
     typeof d.by !== "string" ||
     !BUILD_RE.test(d.by)
@@ -203,6 +231,7 @@ export function parseDayStats(v: unknown): DayStats | null {
     skipped: d.skipped,
     duplicates: d.duplicates,
     capped: d.capped,
+    trimmed: d.trimmed,
     ranAt: d.ranAt,
     by: d.by,
   };
