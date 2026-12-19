@@ -119,6 +119,7 @@ import type { TurnMemory } from "./retry";
 import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
+import { decodeActions } from "./telemetry/codec";
 import { cleanWalkerName } from "./walker/names";
 import type { PilotBody } from "./pilot";
 
@@ -766,6 +767,8 @@ function parseLog(v: unknown): BattleLog | null {
         : null,
     hits: hits.map(parseHit).filter((hit) => hit !== null),
     tally: parseTally(v.tally),
+    // Every move (0.81.0): kept only whole and in the codec's grammar.
+    ...(decodeActions(v.acts) !== null ? { acts: v.acts as string } : {}),
   };
 }
 
