@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.82.0",
+    date: "2026-12-19",
+    title: "Deck covers",
+    highlights: [
+      "Decks wear a cover: pick any card in the deck as its picture with Cover, beside the name in the builder. Until you do, it shows its most expensive card. Covers are on the deck list, every deck picker and the rank screen.",
+      "The deck's name in the builder now says it can be typed over, and a tap selects the whole name.",
+      "The matchup shows the deck you are bringing beside Fight. Tap it to bring another: ranked moves to that deck's ladder and the opponent its rank meets, Practice keeps the commander you picked, and a duel keeps the deck you are facing.",
+    ],
+  },
+  {
     version: "0.81.1",
     date: "2026-12-19",
     title: "Lights up",
