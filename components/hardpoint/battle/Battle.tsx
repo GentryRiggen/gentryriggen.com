@@ -118,6 +118,7 @@ import {
   type LinkBurst,
   type Moment,
   overdriveReadyBanner,
+  turnBanner,
   PLAYED_MS,
   type PlayedCard,
   type SlideFrom,
@@ -1251,11 +1252,7 @@ export default function Battle({
             if (performance.now() - readyAt.current < readyHold.current) {
               break;
             }
-            text = {
-              id: id(),
-              text: e.side === "player" ? "Your turn" : "Enemy turn",
-              tone: e.side,
-            };
+            text = turnBanner(id(), e.side, e.round, e.power);
             break;
           case "reshuffle":
             text = {
@@ -1308,7 +1305,7 @@ export default function Battle({
         // Fast-forward: keep the numbers, skip the lines and banners.
         addedLines.length = 0;
         // Said once a battle, so it is said at any speed.
-        if (!text?.isOverdrive) text = null;
+        if (!text?.isOverdrive && !text?.isOnce) text = null;
       }
       if (added.length) {
         setFx((list) => [...list, ...added]);

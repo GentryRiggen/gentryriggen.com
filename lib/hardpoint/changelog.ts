@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.80.1",
+    date: "2026-12-19",
+    title: "Going second",
+    highlights: [
+      "Their first turn now says what going second gets them: one more card and two more power, once. It was always the rule for whoever moves second, but it looked like the computer playing by other rules.",
+    ],
+  },
+  {
     version: "0.80.0",
     date: "2026-12-19",
     title: "Service",

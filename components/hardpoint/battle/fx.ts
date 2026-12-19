@@ -4,6 +4,7 @@ import type {
   Side,
   UnitId,
 } from "@/lib/hardpoint/battle/types";
+import { RULES } from "@/lib/hardpoint/battle/cards";
 import type { Weight } from "./impact/looks";
 import type { WreckId } from "./impact/wrecks";
 import type { PlaceKey } from "./targeting";
@@ -76,6 +77,33 @@ export interface Banner {
   isOverdrive?: boolean;
   /** A smaller second line: where to tap (your Overdrive, 0.65.4). */
   sub?: string;
+  /** Said once a battle, so it shows at any speed (0.80.1). */
+  isOnce?: boolean;
+}
+
+/**
+ * A turn starting. Their first turn, when they got the second side's
+ * catch-up (`RULES.secondSidePower`, and a card more to open with), says so
+ * (0.80.1): an edge is always shown, never hidden, and it is a rule, not
+ * the computer cheating.
+ */
+export function turnBanner(
+  id: number,
+  side: Side,
+  round: number,
+  power: number
+): Banner {
+  if (side === "player") return { id, text: "Your turn", tone: side };
+  const isCatchUp = round === 1 && power > RULES.startPower;
+  return isCatchUp
+    ? {
+        id,
+        text: "Enemy turn",
+        sub: `Going second: +${RULES.secondSideExtra} card, +${RULES.secondSidePower} power`,
+        tone: side,
+        isOnce: true,
+      }
+    : { id, text: "Enemy turn", tone: side };
 }
 
 /**
