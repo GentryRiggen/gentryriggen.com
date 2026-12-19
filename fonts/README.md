@@ -1,0 +1,21 @@
+# Fonts
+
+The site's web fonts, shipped with it and loaded through `next/font/local`, so
+neither a build nor the dev server fetches anything from Google Fonts (CI's
+smoke test failed whenever that fetch did).
+
+Each file is the Google Fonts latin subset (`unicode-range` U+0000-00FF and the
+usual latin extras), as `fonts.googleapis.com/css2` serves it to a current
+Chrome:
+
+| File                                              | Family                | Weights            | Used by           |
+| ------------------------------------------------- | --------------------- | ------------------ | ----------------- |
+| `inter-latin.woff2`                               | Inter                 | 100–900 (variable) | `app/layout.tsx`  |
+| `press-start-2p-latin.woff2`                      | Press Start 2P        | 400                | Ever Onward       |
+| `fredoka-latin.woff2`                             | Fredoka               | 500–700 (variable) | Flamelings        |
+| `saira-latin.woff2`                               | Saira                 | 300–600 (variable) | Hardpoint body    |
+| `saira-extra-condensed-{600,700,800}-latin.woff2` | Saira Extra Condensed | 600, 700, 800      | Hardpoint display |
+
+All are under the SIL Open Font License 1.1 (https://openfontlicense.org).
+To add a weight or a family, download its latin woff2 the same way and point a
+`localFont` call at it.

@@ -1,9 +1,9 @@
-import { Fredoka } from "next/font/google";
+import localFont from "next/font/local";
 
 /** The rounded storybook display font, loaded on /flamelings routes only. */
-export const flDisplay = Fredoka({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+export const flDisplay = localFont({
+  src: "../../fonts/fredoka-latin.woff2",
+  weight: "500 700",
   variable: "--font-fl-display",
   display: "swap",
 });
