@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.81.1",
+    date: "2026-12-19",
+    title: "Lights up",
+    highlights: [
+      "The showdown no longer walks the pilots in. They are already standing there; the light finds them. Silhouettes against their Walkers' floodlights until the floods hit, a searchlight crossing the dark, a bank of smoke rolling back off them, or a hard cut out of black, close and low, pulling back.",
+      "A Warlord gets a storm: lightning shows the two of you in silhouette, a closer strike lands with the thunder, then the floods come on.",
+      "A tap still brings the lights straight up, and with reduced motion they are simply lit.",
+    ],
+  },
+  {
     version: "0.81.0",
     date: "2026-12-19",
     title: "Field reports",

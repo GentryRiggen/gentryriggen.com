@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { commanderById } from "@/lib/hardpoint/commander/commanders";
 import { setSpeaker } from "../../audio/commanderVoice";
+import { setSoundSink } from "../../audio/sound";
 import { GUARD_MS } from "../../cinema/useBeats";
 import { forceEntries } from "../../matchup/arrivals";
-import { forcePilotWay } from "../../matchup/pilots";
+import { CUT_AT, forcePilotWay } from "../../matchup/pilots";
 import type { Pilot } from "../../duel/pilot";
 import CommanderEntrance from "../CommanderEntrance";
 
@@ -36,7 +37,7 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     forceEntries({ theirs: "slam", yours: "scan" });
-    forcePilotWay("walk");
+    forcePilotWay("dark");
     setSpeaker({
       speak: () => null,
       load() {},
@@ -48,6 +49,7 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     forceEntries(null);
     forcePilotWay(null);
     setSpeaker(null);
+    setSoundSink(null);
     jest.useRealTimers();
   });
 
@@ -114,14 +116,49 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     await settle();
     const theirs = screen.getByTestId("hp-duelist-theirs");
     const yours = screen.getByTestId("hp-duelist-yours");
-    expect(theirs).toHaveAttribute("data-way", "walk");
-    expect(yours).toHaveAttribute("data-way", "walk");
+    expect(theirs).toHaveAttribute("data-way", "dark");
+    expect(yours).toHaveAttribute("data-way", "dark");
     expect(theirs.querySelector("img")?.getAttribute("src")).toContain(
       "duel-brix"
     );
     expect(yours.querySelector("img")?.getAttribute("src")).toContain(
       "duel-you-"
     );
+  });
+
+  it("the light comes up on them, and a tap brings it up at once (0.80.4)", async () => {
+    show();
+    wait(1000);
+    await settle();
+    expect(scene()).toHaveAttribute("data-way", "dark");
+    // Silhouettes against their Walkers' floodlights first.
+    for (const side of ["theirs", "yours"]) {
+      const pilot = screen.getByTestId(`hp-duelist-${side}`);
+      expect(pilot.querySelector(".hp-duo-dark")).not.toBeNull();
+      expect(pilot.querySelector(".hp-duo-bloom")).not.toBeNull();
+    }
+    const camera = scene().querySelector(".hp-cam-near");
+    const light = scene().querySelector(".hp-show-dim");
+    expect(camera).not.toHaveClass("hp-beat-cut");
+    wait(GUARD_MS);
+    fireEvent.click(scene());
+    expect(camera).toHaveClass("hp-beat-cut");
+    expect(light?.closest(".hp-beat-cut")).not.toBeNull();
+  });
+
+  it("the hard cut lands on a hit", async () => {
+    forcePilotWay("cut");
+    // Walkers that make no stomp of their own.
+    forceEntries({ theirs: "seam", yours: "scan" });
+    const heard: string[] = [];
+    setSoundSink((name) => heard.push(name));
+    show();
+    wait(1000);
+    await settle();
+    expect(scene().querySelector(".hp-show-black")).not.toBeNull();
+    expect(scene().querySelector(".hp-duo-dark")).toBeNull();
+    wait(CUT_AT * 1000 + 50);
+    expect(heard).toContain("stomp");
   });
 
   it("another player is shown as nobody in particular", async () => {
