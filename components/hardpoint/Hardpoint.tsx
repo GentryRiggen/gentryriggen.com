@@ -485,6 +485,8 @@ export default function Hardpoint() {
   const [battleKey, setBattleKey] = useState(0);
   /** The deck picker over the matchup (0.82.0). */
   const [isDeckSheetOn, setIsDeckSheetOn] = useState(false);
+  /** Why the deck picked there didn't change, said in the sheet. */
+  const [deckRefusal, setDeckRefusal] = useState<string | null>(null);
   /**
    * Bumped when the deck changes at the matchup: the board under it is
    * dealt again, but the matchup plays on (it is keyed by `battleKey`).
@@ -1242,30 +1244,51 @@ export default function Hardpoint() {
     startDrill({ isCard: false });
   }, [finishDrill, startDrill]);
 
-  /** Leaves the matchup without fighting: nothing is counted. */
   /**
    * A deck picked at the matchup (0.82.0): the battle is dealt again with
    * it, from the same seed, and it becomes your selected deck. Ranked may
-   * bring another opponent (your rank on the new deck's ladder).
+   * bring another opponent (your rank on the new deck's ladder). When it
+   * can't change, the sheet stays open and says why.
    */
   const handleMatchupDeck = useCallback(
     (ref: DeckRef) => {
-      setIsDeckSheetOn(false);
       const current = currentHardpointSave();
-      if (current.match?.slot === ref) return;
+      if (current.match?.slot === ref) {
+        setIsDeckSheetOn(false);
+        return;
+      }
       const next = withMatchupDeck(
         current,
         ref,
         duelFoeOf(current.match, currentDuels())
       );
-      if (!next?.match) return;
-      commit(next);
+      if (!next?.match) {
+        setDeckRefusal(
+          canChangeDeck(current.match)
+            ? "That deck can't play yet."
+            : "The battle has started, so the deck can't change now."
+        );
+        return;
+      }
+      if (!commit(next)) {
+        setDeckRefusal(
+          "Hardpoint is open in another tab, so the deck didn't change here."
+        );
+        return;
+      }
+      setIsDeckSheetOn(false);
       if (next.match.mode === "ranked") setLastOpponent(next.match.commander);
       setDeckSwaps((n) => n + 1);
     },
     [commit]
   );
 
+  const openDeckSheet = useCallback(() => {
+    setDeckRefusal(null);
+    setIsDeckSheetOn(true);
+  }, []);
+
+  /** Leaves the matchup without fighting: nothing is counted. */
   const handleEntranceBack = useCallback(() => {
     const current = currentHardpointSave();
     const isPractice = current.match?.mode === "practice";
@@ -2021,9 +2044,7 @@ export default function Hardpoint() {
                   : undefined
               }
               deck={brought}
-              onChangeDeck={
-                canChange ? () => setIsDeckSheetOn(true) : undefined
-              }
+              onChangeDeck={canChange ? openDeckSheet : undefined}
               onBack={handleEntranceBack}
               onDone={() => {
                 setIsDeckSheetOn(false);
@@ -2037,6 +2058,7 @@ export default function Hardpoint() {
               selected={match.slot}
               onSelect={handleMatchupDeck}
               onClose={() => setIsDeckSheetOn(false)}
+              refusal={deckRefusal}
               ladders={
                 match.mode === "ranked" ? save.career.ladders : undefined
               }

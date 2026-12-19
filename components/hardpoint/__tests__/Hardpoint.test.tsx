@@ -4,7 +4,14 @@ import {
   NO_DRILLS,
   SKIPPED_DRILLS,
 } from "@/lib/hardpoint/drills/progress";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type {
   BattleState,
   CardId,
@@ -36,6 +43,9 @@ import { DAY_MS, seasonStartMs } from "@/lib/hardpoint/seasons/seasons";
 import { HEARTBEAT_MS, LOCK_KEY } from "@/lib/hardpoint/tabLock";
 import mapSave from "@/lib/hardpoint/__tests__/fixtures/save-0.11.0-map.json";
 import save140 from "@/lib/hardpoint/__tests__/fixtures/save-0.14.0-ranked.json";
+import type { DuelFoe } from "@/lib/hardpoint/duel/deck";
+import { DUELS_KEY, type Duels } from "@/lib/hardpoint/duel/record";
+import { resetDuelStore } from "../duel/duelStore";
 import Hardpoint from "../Hardpoint";
 import { LOCK_CHECK_MS, resetHardpointSaveStore } from "../useHardpointSave";
 
@@ -75,6 +85,9 @@ interface Hooks {
   gloatScene: () => void;
   endSeason: () => unknown;
   openRanked: () => void;
+  openDuels: () => void;
+  startDuel: (seed?: number) => boolean;
+  getDuels: () => { foe: DuelFoe | null; duels: Duels };
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -1943,6 +1956,86 @@ describe("your deck at the matchup (0.82.0)", () => {
     fireEvent.click(screen.getByTestId("hp-entrance-go"));
     expect(screen.queryByTestId("hp-entrance")).toBeNull();
     expect(hooks().getState()?.sides.player.faction).toBe("brass");
+  });
+
+  it("the sheet closes by Back at the top or Escape, focus back on Change", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    const change = screen.getByTestId("hp-entrance-deck");
+    fireEvent.click(change);
+    const sheet = screen.getByTestId("hp-deck-sheet");
+    // Focus starts inside, and Tab from the last stop comes back round.
+    expect(sheet).toContainElement(document.activeElement as HTMLElement);
+    const stops = sheet.querySelectorAll<HTMLElement>("button:not([disabled])");
+    stops[stops.length - 1].focus();
+    fireEvent.keyDown(document.activeElement!, { key: "Tab" });
+    expect(document.activeElement).toBe(stops[0]);
+    fireEvent.click(within(sheet).getByTestId("hp-deck-sheet-back"));
+    expect(screen.queryByTestId("hp-deck-sheet")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("hp-entrance-deck"));
+
+    fireEvent.click(screen.getByTestId("hp-entrance-deck"));
+    fireEvent.keyDown(screen.getByTestId("hp-deck-sheet"), { key: "Escape" });
+    expect(screen.queryByTestId("hp-deck-sheet")).toBeNull();
+    // The matchup is still up, and nothing changed.
+    expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    expect(stored().match).toMatchObject({ slot: 0 });
+  });
+
+  it("a change that can't be saved keeps the sheet open and says why", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    fireEvent.click(screen.getByTestId("hp-entrance-deck"));
+    // Another tab writes the save first.
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...stored(), walkerName: "Elsewhere" })
+    );
+    fireEvent.click(
+      within(screen.getByTestId("hp-deck-sheet")).getByTestId("hp-setup-deck-1")
+    );
+    expect(screen.getByTestId("hp-deck-sheet-refusal")).toHaveTextContent(
+      "open in another tab"
+    );
+    expect(stored().match).toMatchObject({ slot: 0 });
+    expect(stored().walkerName).toBe("Elsewhere");
+    expect(screen.getByTestId("hp-entrance-deck-name")).toHaveTextContent(
+      RATTLE_RUSH.name
+    );
+    // Opened again, it starts with nothing to say.
+    fireEvent.click(screen.getByTestId("hp-deck-sheet-keep"));
+    fireEvent.click(screen.getByTestId("hp-entrance-deck"));
+    expect(screen.queryByTestId("hp-deck-sheet-refusal")).toBeNull();
+  });
+
+  it("a duel keeps the shared deck and its seed, so the record stays tied", async () => {
+    resetDuelStore();
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => hooks().openDuels());
+    await waitFor(() => expect(hooks().getDuels().foe).not.toBeNull());
+    const foe = hooks().getDuels().foe!;
+    act(() => {
+      hooks().startDuel(77);
+    });
+    expect(stored().match.decks.player).toEqual([...RATTLE_RUSH.cards]);
+    fireEvent.click(screen.getByTestId("hp-entrance-deck"));
+    fireEvent.click(
+      within(screen.getByTestId("hp-deck-sheet")).getByTestId("hp-setup-deck-1")
+    );
+    expect(screen.queryByTestId("hp-deck-sheet")).toBeNull();
+    expect(stored().match.battle.seed).toBe(77);
+    expect(stored().match.decks).toEqual({
+      player: [...IRON_LINE.cards],
+      enemy: [...foe.cards],
+    });
+    const duels = JSON.parse(localStorage.getItem(DUELS_KEY) ?? "null");
+    expect(duels.foe.seed).toBe(77);
+    // Still the same shared deck: finishing it records against them.
+    expect(hooks().getDuels().duels.foe).toEqual({ seed: 77, foe });
+    resetDuelStore();
   });
 
   it("Practice keeps the commander you picked", () => {

@@ -359,13 +359,18 @@ export function useHardpointSave() {
     };
   }, []);
 
-  /** Replaces the save and writes it. `quiet`: no re-render (battle moves). */
-  const commit = useCallback((next: SaveData, quiet = false) => {
-    if (state.locked) return;
+  /**
+   * Replaces the save and writes it. `quiet`: no re-render (battle moves).
+   * False when it didn't take: another tab plays, or wrote first (its save
+   * is shown instead).
+   */
+  const commit = useCallback((next: SaveData, quiet = false): boolean => {
+    if (state.locked) return false;
     set({ save: next }, true);
     // Another tab's newer save was adopted instead: show that one.
-    if (!write(next)) return;
+    if (!write(next)) return false;
     if (!quiet) set({});
+    return true;
   }, []);
 
   /** Writes what is held now (on hide, pagehide and before an update). */
