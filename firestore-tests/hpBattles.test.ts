@@ -25,7 +25,11 @@ import {
   RECORD_COMMANDERS,
   RECORD_MODES,
 } from "@/lib/hardpoint/telemetry/record";
-import { sendBattleRecord } from "@/lib/hardpoint/telemetry/send";
+import { commitUrl } from "@/lib/analytics/send";
+import {
+  buildBattleCommitBody,
+  sendBattleRecord,
+} from "@/lib/hardpoint/telemetry/send";
 import { playedRecord } from "@/lib/hardpoint/telemetry/__tests__/fixtures";
 
 const PROJECT_ID = "demo-gentryriggen";
@@ -81,6 +85,17 @@ const tenantAdmin = () =>
     .authenticatedContext(ADMIN_UID, {
       email_verified: true,
       // The library's type leaves out `tenant`; Firebase's tokens don't.
+      firebase: { sign_in_provider: "password", tenant: "players-fwbc1" } as {
+        sign_in_provider: "password";
+      },
+    })
+    .firestore();
+
+/** An ordinary signed-in player in the players' pool. */
+const tenantPlayer = () =>
+  env
+    .authenticatedContext("a-player", {
+      email_verified: true,
       firebase: { sign_in_provider: "password", tenant: "players-fwbc1" } as {
         sign_in_provider: "password";
       },
@@ -149,6 +164,9 @@ describe("a battle record", () => {
       { youHull: 1, foeHull: 99 },
       { youLeft: 0, foeLeft: 99 },
       { rounds: 999 },
+      // Three digits a part is the pattern's bound; a silly but harmless
+      // build is accepted.
+      { build: "999.999.999" },
       { youDeck: [] },
       { foeDeck: Array(40).fill("brawler") },
       { actions: "" },
@@ -156,6 +174,50 @@ describe("a battle record", () => {
       { owner: true, ok: false, givenUp: true, winner: "foe" },
     ]) {
       await assertSucceeds(create(anon(), docFor(patch)));
+    }
+  });
+
+  it("accepts a players-tenant token (creating needs no sign-in at all)", async () => {
+    await assertSucceeds(create(tenantAdmin(), docFor()));
+    await assertSucceeds(create(tenantPlayer(), docFor()));
+  });
+
+  it("accepts the longest moves the grammar allows, in every token", async () => {
+    // Every kind of token, then end turns up to the cap exactly.
+    const mixed = "D0z5A0wA24G3M12O01cO0c*O140O15wV-V1E".repeat(300);
+    const full = mixed + "E".repeat(MAX_ACTIONS_CHARS - mixed.length);
+    expect(full).toHaveLength(MAX_ACTIONS_CHARS);
+    await assertSucceeds(create(anon(), docFor({ actions: full })));
+    // The longest token, over and over.
+    const orders = "Ozz*".repeat(MAX_ACTIONS_CHARS / 4);
+    await assertSucceeds(create(anon(), docFor({ actions: orders })));
+  });
+
+  it("refuses a whole number sent as a double over REST", async () => {
+    const send = (fields: Record<string, unknown>) => {
+      const body = buildBattleCommitBody(PROJECT_ID, newDocId(), RECORD);
+      Object.assign(body.writes[0].update.fields, fields);
+      return fetch(commitUrl(config, baseUrl), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    };
+    // The same body, typed as the sender types it, is accepted.
+    expect((await send({})).ok).toBe(true);
+    for (const key of [
+      "v",
+      "rank",
+      "youHull",
+      "foeHull",
+      "seed",
+      "rounds",
+      "youLeft",
+      "foeLeft",
+    ]) {
+      const value = (RECORD as unknown as Record<string, number>)[key];
+      const response = await send({ [key]: { doubleValue: value } });
+      expect([key, response.status]).toEqual([key, 403]);
     }
   });
 
