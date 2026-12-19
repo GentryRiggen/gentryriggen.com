@@ -9,6 +9,7 @@ import {
   fetchGameEvents,
   fetchHardpointBattles,
   fetchPageviews,
+  HARDPOINT_BATTLES_PER_DAY,
 } from "@/lib/firebase/client";
 import DuelDeckAdmin from "./DuelDeckAdmin";
 import GamesView from "./GamesView";
@@ -57,7 +58,7 @@ interface LoadedGames {
 interface LoadedBattles {
   days: Range;
   records: BattleRecord[];
-  truncated: boolean;
+  cappedDays: string[];
   skipped: number;
   error: string | null;
 }
@@ -146,7 +147,7 @@ export default function Dashboard() {
           setBattles({
             days,
             records: [],
-            truncated: false,
+            cappedDays: [],
             skipped: 0,
             error: describeError(error),
           });
@@ -240,12 +241,16 @@ export default function Dashboard() {
           Couldn&apos;t load Hardpoint battles ({currentBattles.error}).
         </p>
       )}
-      {tab === "hardpoint" && currentBattles?.truncated && (
-        <p className="text-amber-700 dark:text-amber-400">
-          Showing the newest battles only; older ones are missing for this
-          range.
-        </p>
-      )}
+      {tab === "hardpoint" &&
+        currentBattles &&
+        currentBattles.cappedDays.length > 0 && (
+          <p className="text-amber-700 dark:text-amber-400">
+            These days hit the cap of{" "}
+            {HARDPOINT_BATTLES_PER_DAY.toLocaleString()} battles read a day, so
+            some of their battles are missing:{" "}
+            {currentBattles.cappedDays.join(", ")}.
+          </p>
+        )}
       {tab === "hardpoint" && (currentBattles?.skipped ?? 0) > 0 && (
         <p className="text-amber-700 dark:text-amber-400">
           {currentBattles?.skipped.toLocaleString()} records didn&apos;t parse

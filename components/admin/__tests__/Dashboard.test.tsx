@@ -161,7 +161,7 @@ describe("Hardpoint tab", () => {
   it("loads battle records only when the tab is opened", async () => {
     mockClient.fetchHardpointBattles.mockResolvedValue({
       records: [playedRecord()],
-      truncated: false,
+      cappedDays: ["2026-12-18"],
       skipped: 1,
     });
     render(<Dashboard />);
@@ -170,6 +170,7 @@ describe("Hardpoint tab", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Hardpoint" }));
     expect(await screen.findByTestId("hardpoint-view")).toBeInTheDocument();
     expect(screen.getByText(/1 records didn/)).toBeInTheDocument();
+    expect(screen.getByText(/hit the cap.*2026-12-18/)).toBeInTheDocument();
     expect(screen.queryByTestId("stat-views")).not.toBeInTheDocument();
   });
 });

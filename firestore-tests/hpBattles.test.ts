@@ -11,6 +11,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -348,6 +349,16 @@ describe("who may read or change records", () => {
         query(
           collection(admin(), "hpBattles"),
           where("day", ">=", "2026-01-01")
+        )
+      )
+    );
+    // The admin's own query: one day at a time (lib/firebase/client.ts).
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(admin(), "hpBattles"),
+          where("day", "==", today()),
+          limit(300)
         )
       )
     );
