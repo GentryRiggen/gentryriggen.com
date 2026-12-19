@@ -7,7 +7,9 @@ import {
   type AccountGame,
   GAME_NAMES,
   gamePath,
+  isCloudSlug,
 } from "@/lib/account/games";
+import DeviceCopies from "./DeviceCopies";
 import { listCloudSaves, readHardpointSavedAt } from "@/lib/account/cloudSave";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import {
@@ -129,17 +131,26 @@ export default function AccountPage() {
                 <li
                   key={game}
                   data-testid={`account-game-${game}`}
-                  className="flex min-h-14 items-center justify-between gap-3 py-2"
+                  className="flex flex-col gap-1 py-2"
                 >
-                  <Link
-                    href={gamePath(game)}
-                    className="text-lg font-semibold text-slate-900 underline-offset-4 hover:underline dark:text-slate-50"
-                  >
-                    {GAME_NAMES[game]}
-                  </Link>
-                  <span className={SMALL}>
-                    {saved ? when(saved[game]) : isOffline ? "Offline" : "…"}
-                  </span>
+                  <div className="flex min-h-14 items-center justify-between gap-3">
+                    <Link
+                      href={gamePath(game)}
+                      className="text-lg font-semibold text-slate-900 underline-offset-4 hover:underline dark:text-slate-50"
+                    >
+                      {GAME_NAMES[game]}
+                    </Link>
+                    <span className={SMALL}>
+                      {saved ? when(saved[game]) : isOffline ? "Offline" : "…"}
+                    </span>
+                  </div>
+                  {isCloudSlug(game) && (
+                    <DeviceCopies
+                      slug={game}
+                      uid={session.uid}
+                      hasCloudSave={saved ? saved[game] !== undefined : null}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -187,10 +198,14 @@ export default function AccountPage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      const email = session.email;
+                      // The link first: signed out only once it is on its way.
+                      const result = await askForLink(session.email, "account");
+                      if (result !== "ok") {
+                        setDeleting("error");
+                        return;
+                      }
+                      setDeleting("sent");
                       await signOut();
-                      const result = await askForLink(email, "account");
-                      setDeleting(result === "ok" ? "sent" : "error");
                     }}
                     className={DANGER}
                   >
