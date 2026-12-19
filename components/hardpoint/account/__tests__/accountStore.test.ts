@@ -377,6 +377,14 @@ describe("the link", () => {
     expect(app.save).toBeDefined();
   });
 
+  it("is sent at most once a minute from one device, never again by itself", async () => {
+    await new Device().use();
+    expect(await askForLink(EMAIL)).toBe("ok");
+    expect(await askForLink(EMAIL)).toBe("tooMany");
+    await checkRequest();
+    expect(server.mail).toHaveLength(1);
+  });
+
   it("says so when it was used already", async () => {
     await new Device().use();
     await askForLink(EMAIL);

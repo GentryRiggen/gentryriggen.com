@@ -30,6 +30,9 @@ import {
   pickUp,
   redeemLink,
   sendLink,
+  SENT_KEY,
+  recentSends,
+  maySend,
 } from "@/lib/account/link";
 import {
   type AuthSession,
@@ -240,6 +243,10 @@ export async function askForLink(
   const email = typed.trim().toLowerCase();
   if (!isEmail(email)) return "badEmail";
   if (!isAccountOnline()) return "offline";
+  // Never more than one a minute or a handful an hour from one device.
+  const now = Date.now();
+  const sent = recentSends(readKey(SENT_KEY), now);
+  if (!maySend(sent, now)) return "tooMany";
   const request: LinkRequest = {
     id: newLinkId(),
     email,
@@ -248,7 +255,9 @@ export async function askForLink(
   };
   // Kept first: a link must never arrive that nothing is waiting for.
   if (!writeKey(REQUEST_KEY, JSON.stringify(request))) return "error";
-  const result = await sendLink(request, deps);
+  const result = await sendLink(request, accountDeps());
+  if (result === "ok" || result === "tooMany")
+    writeKey(SENT_KEY, JSON.stringify([...sent, now]));
   if (result !== "ok") {
     writeKey(REQUEST_KEY, null);
     set({ request: null });
@@ -273,6 +282,8 @@ function keepSignIn(signedIn: SignedIn): void {
   writeKey(SESSION_KEY, JSON.stringify(session));
   rememberSignIn(PLAYER_AUTH_KEY, signedIn);
   writeKey(REQUEST_KEY, null);
+  // A link that signed in was wanted: the next sign-in needn't wait.
+  writeKey(SENT_KEY, null);
   set({ session, request: null, isLinkBad: false, isEnded: false });
 }
 

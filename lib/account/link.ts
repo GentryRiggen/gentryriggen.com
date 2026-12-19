@@ -23,8 +23,14 @@ export const LINK_PAGE = "/account/link";
 /** Where links asked for before every game shared the account lead. */
 export const OLD_LINK_PAGE = "/hardpoint/link";
 /** Who Firebase's sign-in emails come from. */
-export const LINK_SENDER = "noreply@gentryriggen.firebaseapp.com";
+export const LINK_SENDER = "noreply@gentryriggen.com";
 const SITE = "https://gentryriggen.com";
+/**
+ * The emailed link's own domain. The project's template can't be changed, so
+ * without it links go through gentryriggen.firebaseapp.com; gentryriggen.com
+ * is an authorized domain and serves /__/auth/action.
+ */
+export const LINK_DOMAIN = "gentryriggen.com";
 const AUTH_URL = "https://identitytoolkit.googleapis.com/v1/accounts";
 const FIRESTORE_URL = "https://firestore.googleapis.com";
 
@@ -153,11 +159,21 @@ async function post(
   };
 }
 
-const auth = (method: string, body: object, deps: ClientDeps) =>
+/** The App Check header when one comes; never waits on enforcement. */
+async function appCheckOf(deps: ClientDeps): Promise<Record<string, string>> {
+  try {
+    return (await deps.getAppCheckHeaders?.()) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const auth = async (method: string, body: object, deps: ClientDeps) =>
   post(
     `${AUTH_URL}:${method}?key=${(deps.config ?? firebaseConfig).apiKey}`,
     { tenantId: PLAYER_TENANT, ...body },
-    deps
+    deps,
+    await appCheckOf(deps)
   );
 
 /** Firebase's reason, like "INVALID_OOB_CODE", without its explanation. */
@@ -169,6 +185,34 @@ function reasonOf({ json }: Answer): string {
 }
 
 export type SendResult = "ok" | "badEmail" | "tooMany" | "error";
+
+/** Links sent from this device, to keep the emails few. */
+export const SENT_KEY = "gr:signin:sent";
+/** One link a minute at most, and a handful an hour. */
+export const SEND_GAP_MS = 60_000;
+export const SENDS_PER_HOUR = 5;
+
+/** The send times still counted, from what the device kept. */
+export function recentSends(raw: string | null, now: number): number[] {
+  let parsed: unknown;
+  try {
+    parsed = raw ? JSON.parse(raw) : [];
+  } catch {
+    parsed = [];
+  }
+  return Array.isArray(parsed)
+    ? parsed.filter(
+        (t): t is number =>
+          typeof t === "number" && t <= now && now - t < 60 * 60_000
+      )
+    : [];
+}
+
+/** Whether this device may ask for another link now. */
+export function maySend(sent: number[], now: number): boolean {
+  if (sent.length >= SENDS_PER_HOUR) return false;
+  return sent.every((t) => now - t >= SEND_GAP_MS);
+}
 
 /** Emails `request` its link. */
 export async function sendLink(
@@ -183,6 +227,7 @@ export async function sendLink(
         email: request.email,
         continueUrl: `${SITE}${LINK_PAGE}?r=${request.id}&from=${request.from}`,
         canHandleCodeInApp: true,
+        linkDomain: LINK_DOMAIN,
       },
       deps
     );

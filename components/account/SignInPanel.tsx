@@ -25,7 +25,8 @@ interface SignInPanelProps {
 
 const PROBLEMS: Record<string, string> = {
   badEmail: "That doesn't look like an email address. Check it and try again.",
-  tooMany: "Too many links asked for. Wait a little, then try again.",
+  tooMany:
+    "A link was asked for just now. Wait a minute, check your email, then try again.",
   offline: "Can't reach the internet right now. Try again when you're online.",
   error: "Something went wrong sending the link. Try again.",
   noLink:
@@ -73,9 +74,9 @@ export default function SignInPanel({ from, intro }: SignInPanelProps) {
       <div className="flex flex-col gap-4" data-testid="account-waiting">
         <h2 className={HEADING}>Check your email</h2>
         <p className={BODY}>
-          We sent a sign-in link to{" "}
-          <strong className="break-all">{request.email}</strong>. Open it on any
-          device. It comes from {LINK_SENDER}.
+          If <strong className="break-all">{request.email}</strong> is your
+          email, a sign-in link is on its way. Open it on any device. It comes
+          from {LINK_SENDER}.
         </p>
         <div className="flex items-center gap-4 rounded-2xl bg-sky-50 p-4 dark:bg-sky-950">
           <span

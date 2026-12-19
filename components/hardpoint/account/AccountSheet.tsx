@@ -40,7 +40,8 @@ interface AccountSheetProps {
 
 const SEND_PROBLEM = {
   badEmail: "That doesn't look like an email address.",
-  tooMany: "Too many links asked for just now. Try again in a while.",
+  tooMany:
+    "A link went out just now. Check your email, or try again in a minute.",
   error: "Couldn't send the link. Check your connection and try again.",
   offline: "Signing in only works on gentryriggen.com.",
 } as const;
@@ -228,8 +229,8 @@ function Waiting({ email, number }: WaitingProps) {
   return (
     <>
       <p className={`text-base leading-relaxed ${MUTED}`}>
-        Tap the link we sent to{" "}
-        <span className="break-words text-[#eef2f7]">{email}</span>.{" "}
+        If <span className="break-words text-[#eef2f7]">{email}</span> is yours,
+        a link is on its way. Tap it.{" "}
         {isPinned()
           ? "It opens in your browser. Type this number there, then come back here:"
           : "If it asks for a number, it's this one:"}
