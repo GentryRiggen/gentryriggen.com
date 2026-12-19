@@ -111,7 +111,9 @@ function defaultStorage(): Storage | null {
   }
 }
 
-export function loadProgress(storage?: Storage | null): Progress {
+export function loadProgress(
+  storage?: Pick<Storage, "getItem"> | null
+): Progress {
   const fresh = freshProgress();
   try {
     const store = storage === undefined ? defaultStorage() : storage;

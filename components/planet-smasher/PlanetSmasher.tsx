@@ -5,6 +5,11 @@ import dynamic from "next/dynamic";
 import useWebGLSupport from "@/components/ship-builder/hooks/useWebGLSupport";
 import { PLANETS } from "@/lib/planet-smasher/planets";
 import { loadProgress } from "@/lib/planet-smasher/progress";
+import { PLANET_SMASHER_CLOUD } from "@/lib/planet-smasher/cloudSave";
+import { applyAdopted } from "@/lib/account/deviceSave";
+import AccountButton from "@/components/account/AccountButton";
+import CloudInvite from "@/components/account/CloudInvite";
+import { useCloudSave } from "@/components/account/useAccount";
 import { TOOLS, type ToolId } from "@/lib/planet-smasher/tools";
 import { useGameStore } from "@/lib/planet-smasher/store";
 import { saveProgress } from "@/lib/planet-smasher/progress";
@@ -117,6 +122,9 @@ export default function PlanetSmasher() {
     version: PLANET_SMASHER_VERSION,
     serviceWorker: true,
   });
+  useCloudSave(PLANET_SMASHER_CLOUD);
+  const phase = useGameStore((s) => s.phase);
+  const hasSmashed = useGameStore((s) => s.progress.stats.planetsEnded > 0);
 
   const [effects, setEffects] = useState<ActiveEffect[]>([]);
   // The same list, readable between renders (the one-live-mothership rule).
@@ -323,6 +331,8 @@ export default function PlanetSmasher() {
   useEffect(() => {
     if (webgl !== true) return;
     let live = true;
+    // A game taken from the account goes in before the save is first read.
+    if (!ready) applyAdopted(PLANET_SMASHER_CLOUD);
     const id = ready ? planetId : loadProgress().planetId;
     loadPlanetTextures(id)
       .then((t) => {
@@ -377,7 +387,16 @@ export default function PlanetSmasher() {
                 <VersionLink />
               </div>
             }
-            right={<SoundToggle />}
+            right={
+              <div className="flex items-center gap-2">
+                <AccountButton
+                  game="planet-smasher"
+                  isCompact
+                  className="size-14 border-2 border-white/30 bg-black/55 text-white active:scale-95"
+                />
+                <SoundToggle />
+              </div>
+            }
           />
           <DeathLabels />
           <TapHint />
@@ -386,6 +405,12 @@ export default function PlanetSmasher() {
           <UnlockToast />
           <TrophyToast />
           <EndingOverlay />
+          {/* After a planet is smashed, while it is over: never mid-play. */}
+          <CloudInvite
+            game="planet-smasher"
+            isDue={hasSmashed && phase === "ended"}
+            message="Sign in with a grown-up to keep your stars and trophies on any device."
+          />
         </>
       )}
       {isUpdateReady && (

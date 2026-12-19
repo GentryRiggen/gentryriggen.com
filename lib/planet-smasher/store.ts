@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import type { HitResult, PlanetState } from "./damage";
 import { applyHit, createPlanetState } from "./damage";
+import { applyAdopted } from "@/lib/account/deviceSave";
+import { PLANET_SMASHER_CLOUD } from "./cloudSave";
 import type { PlanetId } from "./planets";
 import type { PopulationGrid } from "./population";
 import {
@@ -132,6 +134,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   comboBonus: 0,
 
   init(grid) {
+    // A game taken from the account goes in before the save is read.
+    applyAdopted(PLANET_SMASHER_CLOUD);
     const loaded = loadProgress();
     // A saved selection can never be ahead of the points.
     const progress: Progress = {

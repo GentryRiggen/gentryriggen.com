@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.5.0",
+    date: "2026-12-18",
+    title: "Keep your stars safe",
+    highlights: [
+      "Sign in with a grown-up's email (the little person button next to the sound button) to keep your stars, trophies and unlocks safe and play on any device",
+      "Signing in is free and you never have to",
+    ],
+  },
+  {
     version: "1.4.2",
     date: "2026-12-18",
     title: "Update now",
