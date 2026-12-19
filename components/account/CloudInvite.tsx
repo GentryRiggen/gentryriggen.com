@@ -14,6 +14,12 @@ interface CloudInviteProps {
   isDue: boolean;
   /** The line above the buttons. */
   message?: string;
+  /**
+   * Drawn in the caller's own flow (under a game's end-of-round buttons)
+   * instead of pinned to the bottom of the screen. On a short landscape
+   * screen it lies in one row: words, then the buttons.
+   */
+  isInline?: boolean;
 }
 
 function wasInvited(game: AccountGame): boolean {
@@ -42,6 +48,7 @@ export default function CloudInvite({
   game,
   isDue,
   message = "Sign in to keep your progress on any device.",
+  isInline = false,
 }: CloudInviteProps) {
   const { session, isReady } = useAccount();
   /** Read once: shown before, on this device, so never again. */
@@ -59,10 +66,74 @@ export default function CloudInvite({
     if (isShown) markInvited(game);
   }, [game, isShown]);
 
-  if (isSheetOpen)
-    return <AccountSheet game={game} onClose={() => setIsSheetOpen(false)} />;
+  if (isSheetOpen) {
+    const sheet = (
+      <AccountSheet game={game} onClose={() => setIsSheetOpen(false)} />
+    );
+    // Inline, it may sit in a pointer-events-none layer: take touches again.
+    return isInline ? (
+      <div className="pointer-events-auto">{sheet}</div>
+    ) : (
+      sheet
+    );
+  }
   if (!isShown) return null;
 
+  const card = (
+    <div
+      {...(isInline
+        ? {
+            role: "dialog",
+            "aria-label": "Keep your progress",
+            "data-testid": "cloud-invite",
+          }
+        : {})}
+      className={
+        isInline
+          ? "pointer-events-auto flex w-[min(28rem,calc(100vw-2rem))] flex-col gap-2 rounded-3xl bg-white p-3 text-slate-900 shadow-2xl ring-1 ring-black/10 dark:bg-slate-900 dark:text-slate-50 dark:ring-white/10 [@media(max-height:500px)]:w-[min(40rem,calc(100vw-2rem))] [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:items-center"
+          : "pointer-events-auto flex w-full max-w-md flex-col gap-3 rounded-3xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-black/10 dark:bg-slate-900 dark:text-slate-50 dark:ring-white/10"
+      }
+    >
+      <p
+        className={
+          isInline
+            ? "text-base font-semibold leading-snug text-slate-900 dark:text-slate-50 [@media(max-height:500px)]:flex-1"
+            : `${BODY} text-lg font-semibold text-slate-900 dark:text-slate-50`
+        }
+      >
+        {message}
+      </p>
+      <div
+        className={`grid grid-cols-2 ${
+          isInline
+            ? "gap-2 [@media(max-height:500px)]:w-72 [@media(max-height:500px)]:shrink-0"
+            : "gap-3"
+        }`}
+      >
+        <button
+          type="button"
+          data-testid="cloud-invite-later"
+          onClick={() => setIsDismissed(true)}
+          className={SECONDARY}
+        >
+          Not now
+        </button>
+        <button
+          type="button"
+          data-testid="cloud-invite-sign-in"
+          onClick={() => {
+            setIsDismissed(true);
+            setIsSheetOpen(true);
+          }}
+          className={PRIMARY}
+        >
+          Sign in
+        </button>
+      </div>
+    </div>
+  );
+
+  if (isInline) return card;
   return (
     <div
       role="dialog"
@@ -70,34 +141,7 @@ export default function CloudInvite({
       data-testid="cloud-invite"
       className={`pointer-events-none fixed inset-x-0 bottom-0 z-[150] flex justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="pointer-events-auto flex w-full max-w-md flex-col gap-3 rounded-3xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-black/10 dark:bg-slate-900 dark:text-slate-50 dark:ring-white/10">
-        <p
-          className={`${BODY} text-lg font-semibold text-slate-900 dark:text-slate-50`}
-        >
-          {message}
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            data-testid="cloud-invite-later"
-            onClick={() => setIsDismissed(true)}
-            className={SECONDARY}
-          >
-            Not now
-          </button>
-          <button
-            type="button"
-            data-testid="cloud-invite-sign-in"
-            onClick={() => {
-              setIsDismissed(true);
-              setIsSheetOpen(true);
-            }}
-            className={PRIMARY}
-          >
-            Sign in
-          </button>
-        </div>
-      </div>
+      {card}
     </div>
   );
 }

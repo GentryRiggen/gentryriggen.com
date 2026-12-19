@@ -9,7 +9,7 @@ import path from "path";
  *
  * Opt a game in by adding its component folder to GAME_DIRS. Not yet opted
  * in (their pinned UI has not been audited): components/ship-builder,
- * components/plane-builder, components/planet-smasher.
+ * components/plane-builder.
  *
  * A line is flagged when it pins a `fixed` element (or an `absolute` bar with
  * `inset-x-0`) to `inset-0` or `top-0` (needs a top inset) or `bottom-0` (needs
@@ -24,6 +24,7 @@ export const GAME_DIRS = [
   "components/flamelings",
   "components/shipwreck",
   "components/account",
+  "components/planet-smasher",
 ];
 
 const ROOT = path.join(__dirname, "../../..");

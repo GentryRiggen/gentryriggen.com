@@ -8,7 +8,6 @@ import { loadProgress } from "@/lib/planet-smasher/progress";
 import { PLANET_SMASHER_CLOUD } from "@/lib/planet-smasher/cloudSave";
 import { applyAdopted } from "@/lib/account/deviceSave";
 import AccountButton from "@/components/account/AccountButton";
-import CloudInvite from "@/components/account/CloudInvite";
 import { useCloudSave } from "@/components/account/useAccount";
 import { TOOLS, type ToolId } from "@/lib/planet-smasher/tools";
 import { useGameStore } from "@/lib/planet-smasher/store";
@@ -123,8 +122,6 @@ export default function PlanetSmasher() {
     serviceWorker: true,
   });
   useCloudSave(PLANET_SMASHER_CLOUD);
-  const phase = useGameStore((s) => s.phase);
-  const hasSmashed = useGameStore((s) => s.progress.stats.planetsEnded > 0);
 
   const [effects, setEffects] = useState<ActiveEffect[]>([]);
   // The same list, readable between renders (the one-live-mothership rule).
@@ -354,6 +351,7 @@ export default function PlanetSmasher() {
   );
 
   return (
+    // safe-area-ok: the full-bleed game frame; the HUD, Arsenal and overlays pad themselves
     <div className="fixed inset-0 select-none overflow-hidden bg-black text-white touch-none">
       {webgl === false ? (
         <Message>
@@ -405,12 +403,6 @@ export default function PlanetSmasher() {
           <UnlockToast />
           <TrophyToast />
           <EndingOverlay />
-          {/* After a planet is smashed, while it is over: never mid-play. */}
-          <CloudInvite
-            game="planet-smasher"
-            isDue={hasSmashed && phase === "ended"}
-            message="Sign in with a grown-up to keep your stars and trophies on any device."
-          />
         </>
       )}
       {isUpdateReady && (
