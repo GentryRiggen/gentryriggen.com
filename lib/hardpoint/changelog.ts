@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.75.5",
+    date: "2026-12-18",
+    title: "Two fields over",
+    highlights: [
+      "Juno and Cass meet you differently now. Both come from the farm's plain and are out there on their own business, and neither is telling you all of it.",
+    ],
+  },
+  {
     version: "0.75.4",
     date: "2026-12-18",
     title: "Only your game's updates",
