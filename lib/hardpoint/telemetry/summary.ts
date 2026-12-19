@@ -3,8 +3,8 @@
  * commander and by rank, and how each card does in your decks, from
  * battle records (./record.ts). Shared by /admin's Hardpoint tab and
  * scripts/hardpoint-battles.mjs. Plays and kills come from playing each
- * record again (./replay.ts), so only records that replay count for them.
- * Pure.
+ * record again (./replay.ts), so only records that replay count for them,
+ * within a budget (MAX_REPLAY_CHARS, REPLAY_BUDGET_CHARS). Pure.
  */
 
 import { RANKS } from "../ranked/ranks";
@@ -101,9 +101,21 @@ export function rankName(rank: number): string {
   return RANKS[rank]?.name ?? "no rank";
 }
 
+/**
+ * Replaying costs time on the admin's main thread, and anyone can write a
+ * record: one with more moves than this isn't replayed (a real battle has
+ * a few hundred characters of them)...
+ */
+export const MAX_REPLAY_CHARS = 6000;
+/** ...and replaying stops after this many characters of moves in all. */
+export const REPLAY_BUDGET_CHARS = 1_000_000;
+
 export function summarizeBattles(
   records: readonly BattleRecord[],
-  { isReplayed = true }: { isReplayed?: boolean } = {}
+  {
+    isReplayed = true,
+    budget = REPLAY_BUDGET_CHARS,
+  }: { isReplayed?: boolean; budget?: number } = {}
 ): BattleSummary {
   const cards = new Map<CardId, CardRow>();
   const row = (card: CardId) => {
@@ -121,6 +133,9 @@ export function summarizeBattles(
       if (r.winner === "you") c.deckWins += 1;
     }
     if (!isReplayed || !r.ok) continue;
+    const cost = r.actions.length;
+    if (cost > MAX_REPLAY_CHARS || cost > budget) continue;
+    budget -= cost;
     const { tally: t, replayed: result } = replayTally(r);
     if (result.error !== null) continue;
     replayed += 1;

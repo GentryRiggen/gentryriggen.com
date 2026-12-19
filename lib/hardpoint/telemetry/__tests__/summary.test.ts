@@ -3,6 +3,7 @@ import { checkRecord, replayTally } from "../replay";
 import {
   buildsOf,
   filterRecords,
+  MAX_REPLAY_CHARS,
   rankName,
   rate,
   summarizeBattles,
@@ -48,6 +49,12 @@ describe("what real battles say", () => {
     );
     expect(brawler?.plays).toBe(plays);
     // Without replaying, no plays or kills.
+    // A record too long to be real, or past the budget, isn't replayed.
+    const spam = { ...a, actions: "E".repeat(MAX_REPLAY_CHARS + 1) };
+    expect(summarizeBattles([spam]).replayed).toBe(0);
+    expect(
+      summarizeBattles([a, b], { budget: a.actions.length }).replayed
+    ).toBe(1);
     const quick = summarizeBattles([a, b], { isReplayed: false });
     expect(quick.replayed).toBe(0);
     expect(quick.cards.every((c) => c.plays === 0 && c.kills === 0)).toBe(true);

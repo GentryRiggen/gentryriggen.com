@@ -87,7 +87,9 @@ if (replayAt !== undefined) {
   process.exit(0);
 }
 
-const summary = summarizeBattles(records);
+// No time budget here (the admin page has one); a record too long to be
+// real is still skipped.
+const summary = summarizeBattles(records, { budget: Infinity });
 if (args.includes("--json")) {
   console.log(JSON.stringify({ skipped, ...summary }, null, 2));
 } else {
