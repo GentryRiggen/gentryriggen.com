@@ -311,13 +311,17 @@ describe("naming a deck and its cover (0.82.0)", () => {
     );
     fireEvent.click(button);
     const picker = screen.getByTestId("hp-cover-picker");
-    // One of each card in the deck, the current one checked.
+    // One of each card in the deck, the current one pressed.
     expect(screen.getByTestId(`hp-cover-${shown}`)).toHaveAttribute(
-      "aria-checked",
+      "aria-pressed",
       "true"
     );
-    expect(picker.querySelectorAll('[role="radio"]')).toHaveLength(
+    expect(picker.querySelectorAll("button[aria-pressed]")).toHaveLength(
       new Set(RATTLE_RUSH.cards).size
+    );
+    // A plain list of buttons, never radios outside a radio group.
+    expect(picker.querySelector('[role="radio"], [role="radiogroup"]')).toBe(
+      null
     );
     fireEvent.click(screen.getByTestId("hp-cover-flare"));
     expect(screen.queryByTestId("hp-cover-picker")).toBeNull();
@@ -351,11 +355,47 @@ describe("naming a deck and its cover (0.82.0)", () => {
     expect("cover" in saved).toBe(false);
   });
 
-  it("Done closes the cover picker and keeps the cover", () => {
-    renderEditor(RATTLE_RUSH.cards, "rattlers");
+  it("Done or Escape closes the cover picker and keeps the cover", () => {
+    const { onSave } = renderEditor(RATTLE_RUSH.cards, "rattlers");
+    const cover = () =>
+      screen.getByTestId("hp-deck-cover").querySelector("[data-cover]");
+    fireEvent.click(screen.getByTestId("hp-deck-cover"));
+    fireEvent.click(screen.getByTestId("hp-cover-flare"));
     fireEvent.click(screen.getByTestId("hp-deck-cover"));
     fireEvent.click(screen.getByTestId("hp-cover-done"));
     expect(screen.queryByTestId("hp-cover-picker")).toBeNull();
+    expect(cover()).toHaveAttribute("data-cover", "flare");
+    fireEvent.click(screen.getByTestId("hp-deck-cover"));
+    fireEvent.keyDown(screen.getByTestId("hp-cover-picker"), {
+      key: "Escape",
+    });
+    expect(screen.queryByTestId("hp-cover-picker")).toBeNull();
+    expect(cover()).toHaveAttribute("data-cover", "flare");
+    fireEvent.click(screen.getByTestId("hp-deck-save"));
+    expect(onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cover: "flare" }),
+      false
+    );
+  });
+
+  it("follows the deck's own cover when it changes while open", () => {
+    const props = {
+      scrap: 0,
+      onSave: jest.fn(),
+      onCancel: jest.fn(),
+    };
+    const { rerender } = render(
+      <Bench deck={slot(RATTLE_RUSH.cards, "rattlers")} {...props} />
+    );
+    rerender(
+      <Bench
+        deck={{ ...slot(RATTLE_RUSH.cards, "rattlers"), cover: "getaway" }}
+        {...props}
+      />
+    );
+    expect(
+      screen.getByTestId("hp-deck-cover").querySelector("[data-cover]")
+    ).toHaveAttribute("data-cover", "getaway");
   });
 
   it("an empty deck has no cover to pick yet", () => {

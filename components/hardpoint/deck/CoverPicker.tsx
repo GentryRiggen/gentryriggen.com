@@ -71,8 +71,7 @@ export default function CoverPicker({
           The card whose picture marks this deck.
         </p>
         <ul
-          role="radiogroup"
-          aria-label="Cover"
+          aria-label="Cards to pick from"
           className="-mx-1 grid grid-cols-3 gap-2 overflow-y-auto px-1 py-1 sm:grid-cols-4"
         >
           {cards.map((id) => {
@@ -81,8 +80,7 @@ export default function CoverPicker({
               <li key={id}>
                 <button
                   type="button"
-                  role="radio"
-                  aria-checked={isPicked}
+                  aria-pressed={isPicked}
                   data-testid={`hp-cover-${id}`}
                   onClick={() => onPick(id)}
                   className={`${FOCUS} flex w-full touch-manipulation flex-col gap-1 rounded-[4px] text-left active:opacity-80`}

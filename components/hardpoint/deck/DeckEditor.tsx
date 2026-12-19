@@ -181,6 +181,13 @@ export default function DeckEditor({
   const [refusal, setRefusal] = useState<string | null>(null);
   /** The cover picked (0.82.0); null shows the default. */
   const [cover, setCover] = useState<CardId | null>(deck.cover ?? null);
+  // The deck's own cover changed under the editor (another tab, or the
+  // account's save taken): show that one.
+  const [coverWas, setCoverWas] = useState(deck.cover ?? null);
+  if ((deck.cover ?? null) !== coverWas) {
+    setCoverWas(deck.cover ?? null);
+    setCover(deck.cover ?? null);
+  }
   const [isPickingCover, setIsPickingCover] = useState(false);
   const owned = ownedArsenal(trees[faction]);
   const problems = deckProblems(cards, faction, owned);
@@ -276,7 +283,7 @@ export default function DeckEditor({
                 : "Cover: add cards first."
             }
             onClick={() => setIsPickingCover(true)}
-            className={`flex shrink-0 touch-manipulation flex-col items-center gap-0.5 rounded-[4px] active:opacity-80 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
+            className={`flex min-h-11 min-w-11 shrink-0 touch-manipulation flex-col items-center gap-0.5 rounded-[4px] active:opacity-80 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
           >
             <span className="text-xs leading-none font-medium text-[#a9b4c2]">
               Cover
