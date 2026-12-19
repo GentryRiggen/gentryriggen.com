@@ -48,7 +48,6 @@ describe("your Walker's stories, painted", () => {
         trophy="brix"
         faction="rattlers"
         stage="armoured"
-        onWear={jest.fn()}
         onDone={jest.fn()}
       />
     );

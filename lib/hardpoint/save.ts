@@ -120,9 +120,7 @@ import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
 import { cleanWalkerName } from "./walker/names";
-import { parseTrophy } from "./walker/trophies";
-import type { PilotBody } from "./costar/costars";
-import { type CostarState, NO_VISITS, parseCostar } from "./costar/visits";
+import type { PilotBody } from "./pilot";
 
 export const SAVE_KEY = "hardpoint:v1";
 /**
@@ -216,16 +214,18 @@ export const SAVE_KEY = "hardpoint:v1";
  *   (`career.hasEarlyDecks` in place of `career.workshop`). A selected deck
  *   that can't play becomes the one the old game played in its place.
  * - 23: 0.63.0, people: `pilot` (who you are, "her" or "him"; null until
- *   you pick, which is how an older save reads) and `costar` (when Juno or
- *   Cass last turned up, ./costar/visits.ts). No notice: nothing is lost.
+ *   you pick, which is how an older save reads) and `costar` (a co-star's
+ *   visits; dropped in 25). No notice: nothing is lost.
  * - 24: 0.69.0, the salt: `origin` (the opening story's revision this save
  *   has seen, ./walker/origin.ts). An older save reads 0, so one that
  *   already found its Walker in the old field is told the new story once.
  *   No notice: nothing is lost.
  * - 25: 0.77.0, service: `contracts` (dailies, the weekly and when they
  *   were dealt, ./contracts/state.ts) and `service` (each card's plays and
- *   kills, ./service/records.ts). An older save reads both empty. No
- *   notice: nothing is lost.
+ *   kills, ./service/records.ts). An older save reads both empty. It drops
+ *   `costar` (the co-star is gone) and `trophy` (nothing is worn: trophies
+ *   go on the Hangar's kill board, read from `vs`). No notice: nothing is
+ *   lost.
  */
 export const SAVE_SCHEMA = 25;
 /** The first schema with one `scrap` for every faction. */
@@ -324,12 +324,8 @@ export interface SaveData {
    * (`account/cloud.ts`), never in a duel deck or analytics.
    */
   walkerName: string;
-  /** The commander whose part it wears (0.43.0; ./walker/trophies.ts). */
-  trophy: CommanderId | null;
   /** Who you are (0.63.0): picked once, changed in the Hangar. */
   pilot: PilotBody | null;
-  /** Juno's or Cass's visits so far (0.63.0). */
-  costar: CostarState;
   /**
    * The opening story's revision this save has been told (0.69.0;
    * `ORIGIN_REV` in ./walker/origin.ts): 0 for any save from before.
@@ -398,9 +394,7 @@ export function emptySave(): SaveData {
     rivals: {},
     puzzles: [],
     walkerName: "",
-    trophy: null,
     pilot: null,
-    costar: NO_VISITS,
     origin: 0,
     legacyBestRow: null,
     career,
@@ -1495,9 +1489,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     rivals: parseRivals(raw.rivals),
     puzzles: parsePuzzles(raw.puzzles),
     walkerName: cleanWalkerName(raw.walkerName),
-    trophy: parseTrophy(raw.trophy, vs),
     pilot: parsePilot(raw.pilot),
-    costar: parseCostar(raw.costar),
     // Missing before schema 24: the salt hasn't been told yet.
     origin: int(raw.origin, 0, BIG, 0),
     legacyBestRow,
@@ -1766,7 +1758,6 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     puzzles: parsePuzzles(fields.puzzles),
     walkerName: cleanWalkerName(fields.walkerName),
     pilot: parsePilot(fields.pilot),
-    costar: parseCostar(fields.costar),
     origin: int(fields.origin, 0, BIG, 0),
     legacyBestRow,
     career,

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import type { PilotBody } from "@/lib/hardpoint/costar/costars";
+import type { PilotBody } from "@/lib/hardpoint/pilot";
 import { pickArt } from "../art/art";
 import Picture from "../art/Picture";
-import { FOCUS, HEADING, MUTED } from "../menu/look";
-import TopExit from "../menu/TopExit";
+import { FOCUS, HEADING, MUTED } from "./look";
+import TopExit from "./TopExit";
 import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
 
 interface PilotPickProps {

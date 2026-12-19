@@ -1538,7 +1538,6 @@ describe("hardpoint save (your Walker's name, 0.42.0)", () => {
       ...old,
       schema: SAVE_SCHEMA,
       walkerName: "",
-      trophy: null,
     });
   });
 
@@ -1603,33 +1602,22 @@ describe("hardpoint save (20-card decks, 0.47.0)", () => {
   });
 });
 
-describe("hardpoint save (trophies, 0.43.0)", () => {
-  const wonBrix = () => {
+describe("hardpoint save (nothing worn, no co-star, 0.77.0)", () => {
+  it("drops the worn trophy and the co-star's visits, quietly", () => {
     const save = emptySave();
-    return { ...save, vs: { ...save.vs, brix: { won: 1, lost: 0 } } };
-  };
-
-  it("an older save loads quietly, wearing none", () => {
-    const old: Partial<SaveData> = { ...wonBrix(), schema: 17 };
-    delete old.trophy;
+    const old = {
+      ...save,
+      schema: 24,
+      vs: { ...save.vs, brix: { won: 1, lost: 0 } },
+      trophy: "brix",
+      costar: { wins: 3, story: 1 },
+    };
     const loaded = loadSave(42, memory({ [SAVE_KEY]: JSON.stringify(old) }));
     expect(loaded.notice).toBeNull();
-    expect(loaded.save).toEqual({
-      ...old,
-      schema: SAVE_SCHEMA,
-      trophy: null,
-    });
-  });
-
-  it("keeps the one you wear, and only one you have won", () => {
-    const load = (trophy: unknown) =>
-      loadSave(
-        42,
-        memory({ [SAVE_KEY]: JSON.stringify({ ...wonBrix(), trophy }) })
-      ).save.trophy;
-    expect(load("brix")).toBe("brix");
-    expect(load("rook")).toBeNull();
-    expect(load("nobody")).toBeNull();
+    expect(loaded.save).not.toHaveProperty("trophy");
+    expect(loaded.save).not.toHaveProperty("costar");
+    // What was won stays: the kill board reads it from the records.
+    expect(loaded.save.vs.brix).toEqual({ won: 1, lost: 0 });
   });
 });
 

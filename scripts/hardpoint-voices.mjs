@@ -59,15 +59,12 @@ const COCKPIT = {
   rattlers: { radio: -13, room: -20, decay: 24, drive: 7 },
   quiet: { radio: -24, room: -21, decay: 17, drive: 2 },
   overwatch: { radio: -14, room: -24, decay: 30, drive: 4 },
-  // Juno and Cass (0.63.0): in the room with you, no radio.
-  close: { radio: -40, room: -26, decay: 34, drive: 1 },
 };
 const FACTION = {
   ...{ rook: "brass", varga: "brass", vane: "brass" },
   ...{ brix: "rattlers", rattle: "rattlers" },
   ...{ okoro: "quiet", wren: "quiet" },
   ...{ harrow: "overwatch", kessra: "overwatch", pell: "overwatch" },
-  ...{ juno: "close", cass: "close" },
 };
 
 const TRIM = "silenceremove=start_periods=1:start_threshold=-48dB";

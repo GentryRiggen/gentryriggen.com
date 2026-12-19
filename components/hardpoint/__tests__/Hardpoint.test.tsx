@@ -861,7 +861,7 @@ describe("a ladder per faction (0.15.0)", () => {
     expect(screen.getByTestId("hp-hangar")).toBeInTheDocument();
   });
 
-  it("a first win takes their part: wear it from its card, off in the Hangar", () => {
+  it("a first win takes their part: its card, then its mark on the kill board", () => {
     seenGuide();
     render(<Hardpoint />);
     act(() => {
@@ -872,19 +872,27 @@ describe("a ladder per faction (0.15.0)", () => {
       hooks().setUnlocksSeen();
       hooks().showTrophy("brix");
     });
-    expect(screen.getByTestId("hp-trophy-card")).toHaveTextContent(
-      "Magnet arm"
-    );
-    fireEvent.click(screen.getByTestId("hp-trophy-wear"));
+    const card = screen.getByTestId("hp-trophy-card");
+    expect(card).toHaveTextContent("Magnet arm");
+    expect(card).toHaveTextContent("kill board");
+    expect(screen.queryByText("Wear it")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-trophy-done"));
     expect(screen.queryByTestId("hp-trophy-card")).toBeNull();
-    expect(stored().trophy).toBe("brix");
+    expect(stored()).not.toHaveProperty("trophy");
     act(() => hooks().openHangar());
-    const tile = screen.getByTestId("hp-trophy-brix");
-    expect(tile).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("hp-trophy-rook")).toBeDisabled();
-    expect(screen.getByTestId("hp-trophy-rook")).toHaveTextContent("Beat Rook");
-    fireEvent.click(tile);
-    expect(stored().trophy).toBeNull();
+    expect(screen.getByTestId("hp-kill-board")).toHaveAttribute(
+      "data-beaten",
+      "1"
+    );
+    expect(screen.getByTestId("hp-kill-brix")).toHaveAttribute(
+      "aria-label",
+      "Brix · Magnet arm"
+    );
+    expect(screen.getByTestId("hp-kill-rook")).toHaveAttribute(
+      "data-beaten",
+      "false"
+    );
+    expect(screen.getByTestId("hp-kill-rook")).toBeEmptyDOMElement();
   });
 
   it("giving up a ranked battle from inside it: a loss, no Scrap", () => {

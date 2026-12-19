@@ -7,7 +7,8 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { TROPHIES } from "@/lib/hardpoint/walker/trophies";
 import { stageArt } from "../art/art";
 import Picture from "../art/Picture";
-import { AMBER_BUTTON, DISPLAY, GHOST_BUTTON } from "../styles";
+import { MUTED } from "../menu/look";
+import { AMBER_BUTTON, DISPLAY } from "../styles";
 import StoryScreen, { type FilmCue } from "./StoryScreen";
 
 interface TrophyCardProps {
@@ -15,9 +16,7 @@ interface TrophyCardProps {
   faction: FactionId;
   /** How far your Walker is rebuilt. */
   stage: WalkerStageId;
-  /** Put it on now. */
-  onWear: () => void;
-  /** Leave it in the Hangar. */
+  /** On with the game: its mark is on the kill board. */
   onDone: () => void;
 }
 
@@ -31,15 +30,16 @@ const CUES: readonly FilmCue[] = [
 
 /**
  * Your first win over a commander (0.43.0): a part of their Walker is
- * yours. Shown once, by the battle that won it. Painted (0.75.0): their
- * Walker, a light passing over it as the part is marked; its lights go out
- * and it falls back, and yours steps in front of it.
+ * yours, and since 0.77.0 its mark goes on the Hangar's kill board (the
+ * paintings can't show a part worn). Shown once, by the battle that won
+ * it. Painted (0.75.0): their Walker, a light passing over it as the part
+ * is marked; its lights go out and it falls back, and yours steps in front
+ * of it.
  */
 export default function TrophyCard({
   trophy,
   faction,
   stage,
-  onWear,
   onDone,
 }: TrophyCardProps) {
   const { name, line } = TROPHIES[trophy];
@@ -80,24 +80,17 @@ export default function TrophyCard({
       title={name}
       line={line}
     >
-      <div className="mt-6 flex flex-col gap-2">
-        <button
-          type="button"
-          data-testid="hp-trophy-wear"
-          onClick={onWear}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full text-2xl font-semibold hp-big:min-h-16`}
-        >
-          Wear it
-        </button>
-        <button
-          type="button"
-          data-testid="hp-trophy-done"
-          onClick={onDone}
-          className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full bg-black/60 text-xl`}
-        >
-          Keep it in the Hangar
-        </button>
-      </div>
+      <p data-testid="hp-trophy-board" className={`mt-2 text-sm ${MUTED}`}>
+        Its mark goes on the kill board in the Hangar.
+      </p>
+      <button
+        type="button"
+        data-testid="hp-trophy-done"
+        onClick={onDone}
+        className={`${AMBER_BUTTON} ${DISPLAY} mt-6 min-h-14 w-full text-2xl font-semibold hp-big:min-h-16`}
+      >
+        Continue
+      </button>
     </StoryScreen>
   );
 }

@@ -1,4 +1,4 @@
-import type { PilotBody } from "@/lib/hardpoint/costar/costars";
+import type { PilotBody } from "@/lib/hardpoint/pilot";
 
 /**
  * Who you are (0.63.0), for the pictures that show you: set from the

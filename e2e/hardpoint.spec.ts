@@ -33,7 +33,6 @@ interface HardpointHooks {
     match: { mode: string; drill?: number; stage?: string } | null;
     decks: DeckSlot[];
     scrap: number;
-    costar: Record<string, number>;
     selectedDeck: number | string;
     trees: Record<string, { owned: string[] }>;
     seasons: {
@@ -66,7 +65,6 @@ interface HardpointHooks {
   setUnlocksSeen: (ids?: string[]) => void;
   pickFaction: (faction: string) => void;
   setPilot: (pilot: "her" | "him" | null) => void;
-  setCostar: (patch: Record<string, number>) => void;
   setRanked: (patch: Partial<Ranked> & { bestRank?: number }) => void;
   setScrap: (scrap: number) => void;
   startBattle: (seed: number, commander?: string, slot?: number) => boolean;
@@ -688,49 +686,6 @@ test.describe("on an iPad in landscape", () => {
     await expect(page.getByTestId("hp-title")).toBeVisible();
     expect(errors).toEqual([]);
   });
-});
-
-test("Juno comes by: two things to say, her answer, and back to it", async ({
-  page,
-}) => {
-  const errors = watchErrors(page);
-  await newPlayer(page, "brass");
-  // Enough wins since she last came: she is waiting on the title.
-  await page.evaluate(() =>
-    (window as unknown as Win).__hardpoint.setCostar({ wins: 9 })
-  );
-  await reload(page);
-  const visit = page.getByTestId("hp-costar");
-  await expect(visit).toHaveAttribute("data-costar", "juno");
-  // Like a game's text box (0.65.3): a tap shows her line whole, the next
-  // moves on; the choice is yours.
-  await page.waitForTimeout(400);
-  const line = page.getByTestId("hp-costar-line");
-  await line.click();
-  await expect(line.locator("span")).toHaveCount(0);
-  await expect(visit).toHaveAttribute("data-beat-at", "say");
-  await line.click();
-  await expect(visit).toHaveAttribute("data-beat-at", "reply");
-  await page.getByTestId("hp-costar-reply-0").click();
-  await line.click();
-  await expect(visit).toHaveAttribute("data-beat-at", "answer");
-  await line.click();
-  await expect(visit).toHaveAttribute("data-beat-at", "bye");
-  await page.getByTestId("hp-costar-done").click();
-  await expect(visit).toHaveCount(0);
-  expect((await save(page)).costar).toMatchObject({ story: 1, wins: 0 });
-
-  // Fly as her, from the Hangar: Cass comes instead.
-  await page.evaluate(() => {
-    const h = (window as unknown as Win).__hardpoint;
-    h.setPilot("her");
-    h.setCostar({ wins: 9 });
-  });
-  await reload(page);
-  await expect(visit).toHaveAttribute("data-costar", "cass");
-  await page.getByTestId("hp-costar-close").click();
-  await expect(visit).toHaveCount(0);
-  expect(errors).toEqual([]);
 });
 
 test.describe("on an iPhone", () => {

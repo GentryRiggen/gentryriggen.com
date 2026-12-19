@@ -103,11 +103,6 @@ export function saltHerArt(isLit: boolean): string {
   return `${ROOT}/salt-her${isLit ? "-lit" : ""}.webp`;
 }
 
-/** Juno or Cass (0.63.0), in a mood; painted since 0.75.0 ("-2"). */
-export function costarArt(id: string, mood: string): string {
-  return `${ROOT}/costar-${id}-${mood}-2.webp`;
-}
-
 /** You as her or him, to pick from (0.63.0). */
 export function pickArt(body: "her" | "him"): string {
   return `${ROOT}/pick-${body}-2.webp`;
