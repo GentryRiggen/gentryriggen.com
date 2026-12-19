@@ -23,8 +23,8 @@ import {
  * `grooves.ts` holds each faction's beat and `kit.ts` its drums.
  *
  * Who you fly as is the groove: your faction's tempo, drums, bass and the
- * figure under it all (Brass a war film at 100, the Rattlers drum and bass
- * at 170, the Quiet dark techno at 124, Overwatch darksynth at 118). Who
+ * figure under it all (Brass a war film at 86, the Rattlers drum and bass
+ * at 140, the Quiet dark techno at 108, Overwatch darksynth at 100). Who
  * you face is the key, their theme, and their arrival: the matchup plays
  * their beat, building, and Fight drops into yours.
  *

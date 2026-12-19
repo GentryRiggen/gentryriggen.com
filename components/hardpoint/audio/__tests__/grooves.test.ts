@@ -31,8 +31,8 @@ describe("the grooves", () => {
     const tempos = FACTION_IDS.map((f) => GROOVES[f].tempo);
     expect(new Set(tempos).size).toBe(FACTION_IDS.length);
     for (const tempo of tempos) {
-      expect(tempo).toBeGreaterThanOrEqual(95);
-      expect(tempo).toBeLessThanOrEqual(175);
+      expect(tempo).toBeGreaterThanOrEqual(80);
+      expect(tempo).toBeLessThanOrEqual(145);
     }
     expect(MENU_GROOVE.tempo).toBeLessThan(Math.min(...tempos));
   });
