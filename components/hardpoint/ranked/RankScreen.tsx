@@ -28,6 +28,7 @@ import {
   daysLeftLine,
 } from "@/lib/hardpoint/seasons/seasons";
 import type { Trees } from "@/lib/hardpoint/tree/tree";
+import DeckCover from "../deck/DeckCover";
 import { NEON_VAR, factionStyle } from "../faction/factionStyle";
 import Chevron from "../menu/Chevron";
 import DeckPicker from "../menu/DeckPicker";
@@ -350,10 +351,17 @@ export default function RankScreen({
         {deck && (
           <p
             data-testid="hp-rank-deck"
-            className={`-mb-1 shrink-0 text-sm leading-snug md:text-base ${MUTED}`}
+            className={`-mb-1 flex shrink-0 items-center gap-2 text-sm leading-snug md:text-base ${MUTED}`}
           >
-            You bring{" "}
-            <span className="font-semibold text-white">{deck.name}</span>
+            <DeckCover
+              card={deck.cover}
+              faction={deck.faction}
+              className={`h-8 w-7 shrink-0 overflow-hidden rounded-[3px] border md:h-10 md:w-8 ${factionStyle(deck.faction).border}`}
+            />
+            <span className="min-w-0 truncate">
+              You bring{" "}
+              <span className="font-semibold text-white">{deck.name}</span>
+            </span>
           </p>
         )}
         <button

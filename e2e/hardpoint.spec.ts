@@ -462,6 +462,51 @@ test("build a deck, use it, and it survives a reload", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("change deck at the ranked matchup (0.82.0)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await newPlayer(page, "brass");
+  // Every faction joined, playing the Brass starter.
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("hardpoint:v1") ?? "{}");
+    raw.career.unlocked = ["brass", "rattlers", "quiet", "overwatch"];
+    raw.selectedDeck = "brass";
+    localStorage.setItem("hardpoint:v1", JSON.stringify(raw));
+  });
+  await reload(page);
+
+  await page.getByTestId("hp-play").click();
+  const chip = page.getByTestId("hp-entrance-deck");
+  await expect(chip).toHaveAttribute("data-faction", "brass");
+  await expect(chip.locator("[data-cover]")).toBeVisible();
+  const seed = await page.evaluate(
+    () =>
+      (
+        (window as unknown as Win).__hardpoint.getSave().match as unknown as {
+          battle: { seed: number };
+        }
+      ).battle.seed
+  );
+  await chip.click();
+  const sheet = page.getByTestId("hp-deck-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.getByTestId("hp-setup-deck-rattlers").click();
+  await expect(sheet).toBeHidden();
+
+  // Still the matchup, with the Rattlers' deck, on their ladder.
+  await expect(chip).toHaveAttribute("data-faction", "rattlers");
+  const after = await save(page);
+  expect(after.selectedDeck).toBe("rattlers");
+  expect(after.match).toMatchObject({ mode: "ranked", slot: "rattlers" });
+  expect(
+    (after.match as unknown as { battle: { seed: number } }).battle.seed
+  ).toBe(seed);
+
+  await page.getByTestId("hp-entrance-go").click();
+  await expect(page.getByTestId("hp-battle")).toBeVisible();
+  await deployAndEndTurn(page, 0);
+  expect(errors).toEqual([]);
+});
+
 test("a special card: bought in the builder, in the deck, in battle", async ({
   page,
 }) => {

@@ -8,6 +8,7 @@
 import type { CardId, FactionId } from "../battle/types";
 import type { WinLoss } from "../match";
 import { type Career, canEditDecks, isUnlocked } from "../ranked/career";
+import { coverOf } from "./cover";
 import { STARTER_BY_FACTION } from "./presets";
 import { deckProblems } from "./rules";
 
@@ -23,6 +24,8 @@ interface SlotLike {
   faction: FactionId;
   cards: readonly CardId[];
   record: WinLoss;
+  /** The card picked as its cover (0.82.0), if any. */
+  cover?: CardId;
 }
 
 export interface DeckChoice {
@@ -37,6 +40,11 @@ export interface DeckChoice {
   isReady: boolean;
   /** Why it isn't ready, in plain words (the first problem), or null. */
   problem: string | null;
+  /**
+   * The card whose art is its picture (0.82.0, ./cover.ts): the one picked,
+   * else its most expensive. Null only for an empty deck.
+   */
+  cover: CardId | null;
 }
 
 export function isStarterRef(ref: DeckRef): ref is FactionId {
@@ -59,6 +67,7 @@ function starterChoice(career: Career, faction: FactionId): DeckChoice {
     isStarter: true,
     isReady: true,
     problem: null,
+    cover: coverOf(preset.cards, null),
   };
 }
 
@@ -75,6 +84,7 @@ function slotChoice(slot: SlotLike, i: number, arsenal: ArsenalBy): DeckChoice {
     isStarter: false,
     isReady: problem === null,
     problem,
+    cover: coverOf(slot.cards, slot.cover),
   };
 }
 

@@ -10,6 +10,7 @@ import {
 import { FACTIONS, FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import type { CardId, FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
+import { coverOf, withCover } from "@/lib/hardpoint/deck/cover";
 import {
   CURVE_COSTS,
   canAdd,
@@ -28,7 +29,10 @@ import {
 } from "@/lib/hardpoint/save";
 import { type ArsenalId, isArsenalId } from "@/lib/hardpoint/tree/catalog";
 import { type Trees, ownedArsenal } from "@/lib/hardpoint/tree/tree";
+import CoverPicker from "./CoverPicker";
+import DeckCover from "./DeckCover";
 import LockIcon from "./LockIcon";
+import PencilIcon from "./PencilIcon";
 import ConfirmDialog from "../menu/ConfirmDialog";
 import FactionEmblem from "../faction/FactionEmblem";
 import {
@@ -175,6 +179,16 @@ export default function DeckEditor({
   const [buying, setBuying] = useState<ArsenalId | null>(null);
   /** Why the last card tapped couldn't go in. */
   const [refusal, setRefusal] = useState<string | null>(null);
+  /** The cover picked (0.82.0); null shows the default. */
+  const [cover, setCover] = useState<CardId | null>(deck.cover ?? null);
+  // The deck's own cover changed under the editor (another tab, or the
+  // account's save taken): show that one.
+  const [coverWas, setCoverWas] = useState(deck.cover ?? null);
+  if ((deck.cover ?? null) !== coverWas) {
+    setCoverWas(deck.cover ?? null);
+    setCover(deck.cover ?? null);
+  }
+  const [isPickingCover, setIsPickingCover] = useState(false);
   const owned = ownedArsenal(trees[faction]);
   const problems = deckProblems(cards, faction, owned);
   const isValid = problems.length === 0;
@@ -184,6 +198,7 @@ export default function DeckEditor({
   const info = FACTIONS[faction];
   const leader = leaderOf(faction);
   const tone = factionStyle(faction);
+  const shownCover = coverOf(cards, cover);
 
   const switchTo = (next: FactionId) => {
     setPending(null);
@@ -217,7 +232,10 @@ export default function DeckEditor({
   const handleSave = (isUsed: boolean) => {
     if (!isValid) return;
     onSave(
-      { ...deck, name: cleanDeckName(name, fallbackName), faction, cards },
+      withCover(
+        { ...deck, name: cleanDeckName(name, fallbackName), faction, cards },
+        cover
+      ),
       isUsed
     );
   };
@@ -251,21 +269,54 @@ export default function DeckEditor({
             Save and use
           </button>
         </ScreenHeader>
-        <div className="flex items-center gap-4">
-          <label htmlFor="hp-deck-name" className="sr-only">
-            Deck name
+        {/* The cover and the name (0.82.0), each under its own small
+            caption: a tap on the cover opens its picker, and anywhere on
+            the name field types over the whole name. */}
+        <div className="flex items-end gap-3">
+          <button
+            type="button"
+            data-testid="hp-deck-cover"
+            disabled={cards.length === 0}
+            aria-label={
+              shownCover
+                ? `Cover: ${cardDef(shownCover).name}. Change.`
+                : "Cover: add cards first."
+            }
+            onClick={() => setIsPickingCover(true)}
+            className={`flex min-h-11 min-w-11 shrink-0 touch-manipulation flex-col items-center gap-0.5 rounded-[4px] active:opacity-80 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
+          >
+            <span className="text-xs leading-none font-medium text-[#a9b4c2]">
+              Cover
+            </span>
+            <DeckCover
+              card={shownCover}
+              faction={faction}
+              className={`h-11 w-9 overflow-hidden rounded-[3px] border ${tone.border}`}
+            />
+          </button>
+          <label
+            htmlFor="hp-deck-name"
+            className="flex min-w-0 flex-1 cursor-text flex-col gap-0.5"
+          >
+            <span className="text-xs leading-none font-medium text-[#a9b4c2]">
+              Name
+            </span>
+            <span className="flex min-h-11 items-center gap-2 border-b border-white/25 focus-within:border-white">
+              <input
+                id="hp-deck-name"
+                data-testid="hp-deck-name"
+                value={name}
+                maxLength={DECK_NAME_MAX}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={fallbackName}
+                onChange={(event) => setName(event.target.value)}
+                onFocus={(event) => event.currentTarget.select()}
+                className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-none bg-transparent text-3xl leading-none font-bold text-white placeholder:text-[#a9b4c2] focus-visible:outline-none`}
+              />
+              <PencilIcon className="size-5 text-[#a9b4c2]" />
+            </span>
           </label>
-          <input
-            id="hp-deck-name"
-            data-testid="hp-deck-name"
-            value={name}
-            maxLength={DECK_NAME_MAX}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={fallbackName}
-            onChange={(event) => setName(event.target.value)}
-            className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-none border-b border-white/25 bg-transparent text-3xl leading-none font-bold text-white placeholder:text-[#a9b4c2] focus-visible:border-white focus-visible:outline-none`}
-          />
           <span
             data-testid="hp-deck-scrap"
             data-scrap={scrap}
@@ -511,6 +562,18 @@ export default function DeckEditor({
             setRefusal(null);
           }}
           onCancel={() => setBuying(null)}
+        />
+      )}
+      {isPickingCover && (
+        <CoverPicker
+          cards={listed}
+          faction={faction}
+          current={shownCover}
+          onPick={(id) => {
+            setCover(id);
+            setIsPickingCover(false);
+          }}
+          onClose={() => setIsPickingCover(false)}
         />
       )}
       {pending && (

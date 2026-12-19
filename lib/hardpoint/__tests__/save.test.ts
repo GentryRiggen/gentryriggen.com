@@ -928,6 +928,30 @@ describe("hardpoint save (decks and battles)", () => {
     expect(parsed.save.decks).toEqual(PRESET_SLOTS);
   });
 
+  it("keeps a deck's cover (0.82.0) only while it is a card in the deck", () => {
+    const raw = JSON.parse(JSON.stringify(emptySave()));
+    const [first] = raw.decks[0].cards;
+    raw.decks[0].cover = first;
+    raw.decks[1].cover = "dragon";
+    // A real card, but not one of this deck's (a special card).
+    raw.decks[2].cover = ["cathedral", "allIn", "blackout"].find(
+      (id) => !raw.decks[2].cards.includes(id)
+    );
+    const parsed = parseSaveSalvaging(raw)!;
+    expect(parsed.skipped).toBe(0);
+    expect(parsed.save.decks[0].cover).toBe(first);
+    expect("cover" in parsed.save.decks[1]).toBe(false);
+    expect("cover" in parsed.save.decks[2]).toBe(false);
+  });
+
+  it("reads a deck with no cover as before: no key, no schema bump", () => {
+    const raw = JSON.parse(JSON.stringify(emptySave()));
+    const { save } = parseSaveSalvaging(raw)!;
+    expect(save.schema).toBe(SAVE_SCHEMA);
+    expect(save.decks).toEqual(PRESET_SLOTS);
+    expect(save.decks.some((d) => "cover" in d)).toBe(false);
+  });
+
   it("cleans deck names and clamps silly numbers", () => {
     const raw = JSON.parse(JSON.stringify(emptySave()));
     raw.decks[0].name = "   Very   long deck name indeed  ";

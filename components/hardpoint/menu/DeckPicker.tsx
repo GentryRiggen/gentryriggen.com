@@ -10,6 +10,7 @@ import {
   rankName,
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
+import DeckCover from "../deck/DeckCover";
 import { NEON_VAR } from "../faction/factionStyle";
 import Chevron from "./Chevron";
 import FactionName from "./FactionName";
@@ -30,6 +31,12 @@ interface DeckPickerProps {
 }
 
 export const SECTION_TITLE = `${HEADING} text-2xl md:text-3xl`;
+/**
+ * Smoked glass over a deck's cover (0.82.0): dark where its name sits,
+ * the picture showing through toward the right.
+ */
+export const COVER_SMOKE =
+  "bg-[linear-gradient(to_right,rgba(8,12,18,.92)_25%,rgba(8,12,18,.55)_70%,rgba(8,12,18,.35))]";
 /** A picked tile wears its own faction's edge (`--hp-neon`). */
 export const PICKED = "border-[var(--hp-neon,#f2c14e)] bg-white/10";
 export const UNPICKED = "border-white/15 bg-[#0b1118] active:bg-white/10";
@@ -106,10 +113,20 @@ export default function DeckPicker({
               data-faction={choice.faction}
               data-starter={choice.isStarter}
               onClick={() => onSelect(choice.ref)}
-              className={`${NEON_VAR[choice.faction]} ${FOCUS} flex min-h-24 min-w-0 touch-manipulation flex-col items-start gap-1 rounded-[6px] border p-3 text-left transition-colors hp-big:min-h-28 hp-big:p-4 ${
+              className={`${NEON_VAR[choice.faction]} ${FOCUS} relative isolate flex min-h-24 min-w-0 touch-manipulation flex-col items-start gap-1 overflow-hidden rounded-[6px] border p-3 text-left transition-colors hp-big:min-h-28 hp-big:p-4 ${
                 isPicked ? PICKED : UNPICKED
               }`}
             >
+              {/* The cover, under smoked glass so the name reads. */}
+              <DeckCover
+                card={choice.cover}
+                faction={choice.faction}
+                className={`absolute inset-0 -z-10 ${choice.isReady ? "" : "opacity-35"}`}
+              />
+              <span
+                aria-hidden="true"
+                className={`absolute inset-0 -z-10 ${COVER_SMOKE}`}
+              />
               <span
                 className={`flex w-full min-w-0 items-start gap-1.5 ${choice.isReady ? "" : "opacity-45"}`}
               >
