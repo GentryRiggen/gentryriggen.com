@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccountButton from "@/components/account/AccountButton";
 import { MAX_PETS } from "@/lib/flamelings/actions";
 import { stageFor } from "@/lib/flamelings/progress";
 import { hasHappeningWaiting } from "@/lib/flamelings/happenings";
@@ -199,7 +200,7 @@ export default function Shelf() {
       className={`relative flex h-full flex-col overflow-y-auto overflow-x-hidden ${CHROME_BG} ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <ShelfStars />
-      <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-3 py-2">
+      <header className="relative mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 py-2">
         <h1
           className={`${DISPLAY} flex items-center gap-2 text-4xl font-bold tracking-tight text-[#7a3d2c] [text-shadow:0_0_18px_rgba(255,170,90,.7)] sm:gap-3 sm:text-5xl dark:text-[#ffe6c4] dark:[text-shadow:0_0_24px_rgba(255,150,60,.55)]`}
         >
@@ -220,6 +221,11 @@ export default function Shelf() {
               <span>Memory Grove</span>
             </button>
           )}
+          <AccountButton
+            game="flamelings"
+            isCompact
+            className={`${STICKER_PILL} size-16 shrink-0 text-[#3a2340]`}
+          />
           <SoundToggle />
         </div>
       </header>

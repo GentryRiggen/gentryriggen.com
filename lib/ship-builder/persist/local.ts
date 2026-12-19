@@ -1,7 +1,17 @@
+import { applyShipBuilderAdopted } from "../cloudSave";
 import { newId } from "../model/ids";
 import { clampName } from "../model/placement";
 import type { Ship } from "../model/types";
+import {
+  isRecord,
+  parseAutosave,
+  parseEntry,
+  parseShipList,
+  type SavedShip,
+} from "./parseStored";
 import { parseShip } from "./schema";
+
+export type { SavedShip } from "./parseStored";
 
 export const AUTOSAVE_KEY = "ship-builder:autosave";
 export const SHIPS_KEY = "ship-builder:ships";
@@ -16,15 +26,6 @@ export const SHIPS_BACKUP_KEY = "ship-builder:ships:backup";
  * values go to `<AUTOSAVE_BACKUP_KEY>:<timestamp>` keys.
  */
 export const AUTOSAVE_BACKUP_KEY = "ship-builder:autosave:backup";
-
-export interface SavedShip {
-  id: string;
-  name: string;
-  savedAt: number;
-  ship: Ship;
-  /** Parts that no longer fit and were removed from `ship` on load. */
-  dropped: number;
-}
 
 /** "invalid" means something is stored but this build can't read it. */
 export type AutosaveResult =
@@ -76,26 +77,21 @@ function writeJson(key: string, value: unknown): boolean {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 export function loadAutosave(): AutosaveResult {
+  applyShipBuilderAdopted();
   const stored = readStored(AUTOSAVE_KEY);
   // Unreadable storage is reported when saving fails, not here.
   if (!stored.ok || !stored.text) return { kind: "none" };
-  const raw = stored.value;
-  const parsed = isRecord(raw) ? parseShip(raw.ship) : null;
-  if (!isRecord(raw) || !parsed?.ok) {
+  const parsed = parseAutosave(stored.value);
+  if (parsed.kind === "invalid") {
     // The next change overwrites the autosave, so keep a copy first.
     backupText(AUTOSAVE_BACKUP_KEY, stored.text);
-    return { kind: "invalid" };
+    return parsed;
   }
   // A repaired ship is autosaved over the original on the next change, so
   // keep the full original in case the parts were dropped by a rules bug.
   if (parsed.dropped > 0) backupText(AUTOSAVE_BACKUP_KEY, stored.text);
-  const savedId = typeof raw.savedId === "string" ? raw.savedId : null;
-  return { kind: "ok", ship: parsed.ship, savedId, dropped: parsed.dropped };
+  return parsed;
 }
 
 export function saveAutosave(ship: Ship, savedId: string | null): boolean {
@@ -103,44 +99,8 @@ export function saveAutosave(ship: Ship, savedId: string | null): boolean {
 }
 
 export function listShips(): SavedShip[] {
+  applyShipBuilderAdopted();
   return parseShipList(readJson(SHIPS_KEY));
-}
-
-/**
- * Validation happens only here, on read. Writers work on the raw stored
- * entries so that anything this build can't parse (a newer deploy's format,
- * or data tripped by a rules bug) survives untouched.
- */
-function parseShipList(raw: unknown): SavedShip[] {
-  if (!Array.isArray(raw)) return [];
-  const newestById = new Map<string, SavedShip>();
-  for (const entry of raw) {
-    const parsed = parseEntry(entry);
-    if (!parsed) continue;
-    const existing = newestById.get(parsed.id);
-    if (existing && existing.savedAt >= parsed.savedAt) continue;
-    newestById.set(parsed.id, parsed);
-  }
-  return [...newestById.values()].sort((a, b) => b.savedAt - a.savedAt);
-}
-
-function parseEntry(entry: unknown): SavedShip | null {
-  if (!isRecord(entry) || typeof entry.id !== "string") return null;
-  const parsed = parseShip(entry.ship);
-  if (!parsed.ok) return null;
-  return {
-    id: entry.id,
-    // The validated ship name is length-checked; entry.name is not.
-    name: parsed.ship.name,
-    savedAt: finiteSavedAt(entry.savedAt),
-    ship: parsed.ship,
-    dropped: parsed.dropped,
-  };
-}
-
-/** A bad timestamp sorts the entry last rather than hiding a good ship. */
-function finiteSavedAt(savedAt: unknown): number {
-  return typeof savedAt === "number" && Number.isFinite(savedAt) ? savedAt : 0;
 }
 
 /**

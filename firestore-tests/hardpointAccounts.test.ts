@@ -18,7 +18,7 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { ADMIN_UID } from "@/lib/analytics/admin";
-import { PLAYER_TENANT, newLinkId } from "@/lib/hardpoint/account/link";
+import { PLAYER_TENANT, newLinkId } from "@/lib/account/link";
 import { deckIdOf } from "@/lib/hardpoint/duel/client";
 import { fieldsOf } from "@/lib/hardpoint/duel/deck";
 import { SPOTS } from "@/lib/hardpoint/duel/client";
@@ -64,6 +64,20 @@ const admin = () =>
       firebase: { sign_in_provider: "password" },
     })
     .firestore();
+/** A token from the players' pool that didn't come from an emailed link. */
+const inPool = (
+  uid: string,
+  provider: "anonymous" | "custom" | "google.com" | "phone"
+) =>
+  env
+    .authenticatedContext(uid, {
+      email: `${uid}@example.com`,
+      email_verified: true,
+      firebase: { sign_in_provider: provider, tenant: PLAYER_TENANT } as {
+        sign_in_provider: typeof provider;
+      },
+    })
+    .firestore();
 const nobody = () => env.unauthenticatedContext().firestore();
 
 const save = (rev: number, patch: object = {}) => ({
@@ -106,6 +120,23 @@ describe("hpSaves", () => {
       await assertFails(deleteDoc(hers));
       await assertFails(getDocs(query(collection(db, "hpSaves"), limit(1))));
     }
+  });
+
+  it("never takes an anonymous account, inside the pool too", async () => {
+    await seedSave("ann");
+    for (const provider of ["anonymous"] as const) {
+      const hers = doc(inPool("ann", provider), "hpSaves/ann");
+      await assertFails(getDoc(hers));
+      await assertFails(setDoc(hers, save(2)));
+      await assertFails(deleteDoc(hers));
+    }
+  });
+
+  it("never lets the admin's id in the players' pool read another's", async () => {
+    await seedSave("ann");
+    const hers = doc(player(ADMIN_UID), "hpSaves/ann");
+    await assertFails(getDoc(hers));
+    await assertFails(deleteDoc(hers));
   });
 
   it("goes up one revision at a time", async () => {

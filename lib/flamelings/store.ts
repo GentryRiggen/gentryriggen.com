@@ -43,6 +43,8 @@ import { playEventSounds } from "./sound";
 import { trackEvents, trackHatch, trackPlayEnd, trackVisit } from "./analytics";
 import { emptySave } from "./actions";
 import { loadSaveResult, readRaw, writeSave } from "./save";
+import { applyAdopted } from "@/lib/account/deviceSave";
+import { FLAMELINGS_CLOUD } from "./cloudSave";
 import { acquire, heldByOther, readLock, release, LOCK_KEY } from "./tabLock";
 import { SAVE_KEY } from "./save";
 import type {
@@ -310,6 +312,9 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
         return;
       }
       if (store) acquire(store, TAB_ID, Date.now());
+      // Only the tab that plays may write a game taken from the account, and
+      // before anything reads the save (the old page may have saved over it).
+      applyAdopted(FLAMELINGS_CLOUD);
       const loaded = loadSaveResult(t);
       canWrite = loaded.writable;
       lastRaw = readRaw();
@@ -350,6 +355,7 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     takeOver() {
       const store = storage();
       if (store) acquire(store, TAB_ID, Date.now(), true);
+      applyAdopted(FLAMELINGS_CLOUD);
       set({ locked: false });
       adoptStored();
     },

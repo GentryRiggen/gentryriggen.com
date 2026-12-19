@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import AccountButton from "@/components/account/AccountButton";
 import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { isRamMode } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
@@ -371,13 +372,20 @@ export default function TitleScreen({
             }
           />
         </div>
-        <Link
-          href="/shipwreck/versions"
-          className={`inline-flex min-h-12 items-center gap-1 rounded-full px-1 text-sm font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200 ${FOCUS}`}
-        >
-          What&apos;s new
-          <span className="sr-only"> · v{SHIPWRECK_VERSION}</span>
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link
+            href="/shipwreck/versions"
+            className={`inline-flex min-h-12 items-center gap-1 rounded-full px-1 text-sm font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200 ${FOCUS}`}
+          >
+            What&apos;s new
+            <span className="sr-only"> · v{SHIPWRECK_VERSION}</span>
+          </Link>
+          <AccountButton
+            game="shipwreck"
+            isCompact
+            className="border border-white/25 bg-slate-900 text-sky-200 hover:bg-slate-800 active:scale-95"
+          />
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row short:flex-row">

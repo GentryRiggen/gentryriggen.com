@@ -1,6 +1,8 @@
 "use client";
 
 import { Lock } from "lucide-react";
+import AccountButton from "@/components/account/AccountButton";
+import CloudInvite from "@/components/account/CloudInvite";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { canPrestige } from "@/lib/plane-builder/economy/progress";
@@ -23,6 +25,10 @@ import {
   secondaryButtonClass,
 } from "./styles";
 
+/** The account's round button, in the menu's own colours. */
+const ACCOUNT_BUTTON_CLASS =
+  "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700";
+
 export default function LevelSelect() {
   const progress = usePlaneBuilderStore((s) => s.progress);
   const openLevel = usePlaneBuilderStore((s) => s.openLevel);
@@ -34,6 +40,9 @@ export default function LevelSelect() {
   const [restartId, setRestartId] = useState<LevelId | null>(null);
   const [isPrestigeOpen, setIsPrestigeOpen] = useState(false);
   const prestigeLevel = progress.prestige.level;
+  /** A first world finished (or a prestige): worth keeping safe. */
+  const hasFinishedWorld =
+    prestigeLevel > 0 || LEVEL_ORDER.some((id) => progress.levels[id].finished);
 
   const nextId = celebrate?.next ?? null;
 
@@ -66,6 +75,11 @@ export default function LevelSelect() {
           <div className="flex items-center gap-2">
             <GhostToggle />
             <SoundToggle />
+            <AccountButton
+              game="plane-builder"
+              isCompact
+              className={ACCOUNT_BUTTON_CLASS}
+            />
           </div>
         </header>
 
@@ -206,6 +220,11 @@ export default function LevelSelect() {
           })}
         </ul>
       </div>
+      <CloudInvite
+        game="plane-builder"
+        isDue={hasFinishedWorld && restartId === null && !isPrestigeOpen}
+        message="Sign in to keep your planes and worlds safe on any device."
+      />
       {isPrestigeOpen ? (
         <ConfirmPrestige
           onCancel={() => setIsPrestigeOpen(false)}

@@ -20,6 +20,8 @@ import {
 } from "@/lib/ever-onward/engine/prestige";
 import { isUniverseUnlocked } from "@/lib/ever-onward/engine/progress";
 import { loadSave, writeSave } from "@/lib/ever-onward/engine/save";
+import { applyAdopted } from "@/lib/account/deviceSave";
+import { EVER_ONWARD_CLOUD } from "@/lib/ever-onward/cloudSave";
 import {
   stepMap,
   toggleArtifact as toggleArtifactOn,
@@ -171,6 +173,9 @@ export function useGame(): GameApi {
   // Read the save once, on the client (static export: no localStorage on the
   // server, so it can't be an initial state without a hydration mismatch).
   useEffect(() => {
+    // A game just taken from the account goes in before the save is read
+    // (the page it replaced may have saved its own as it went).
+    applyAdopted(EVER_ONWARD_CLOUD);
     const {
       save: loaded,
       recovered: wasRecovered,
@@ -179,7 +184,6 @@ export function useGame(): GameApi {
     isNewerSaveRef.current = !!isFromNewerVersion;
     saveRef.current = loaded;
     writtenRef.current = loaded;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSave(loaded);
     setRecovered(wasRecovered);
     setHasNewerSave(!!isFromNewerVersion);

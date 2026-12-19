@@ -79,11 +79,17 @@ describe("the game shell", () => {
   });
 
   it("stops its two timers while hidden, and restarts them when back", () => {
+    // One-off timers (the account's look on open, its save on leave) are
+    // let run first, so only what keeps running is counted.
+    const settle = () => act(() => jest.advanceTimersByTime(1));
     render(<Flamelings />);
+    settle();
     const running = jest.getTimerCount();
     act(() => setVisibility("hidden"));
+    settle();
     expect(jest.getTimerCount()).toBe(running - 2);
     act(() => setVisibility("visible"));
+    settle();
     expect(jest.getTimerCount()).toBe(running);
   });
 });

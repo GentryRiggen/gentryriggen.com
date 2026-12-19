@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.4.0",
+    date: "2026-12-18",
+    title: "Keep your Flamelings safe",
+    highlights: [
+      "Sign in with a grown-up's email (the little person button on the shelf) to keep your Flamelings safe and play with them on any device",
+      "Your flamelings, their names, their things and their friends all come along. Signing in is free and you never have to",
+      "Played on two devices? Every flameling from both comes together on your shelf (if they don't all fit, the shelf that got further is kept and the other is kept as a copy you can get back on your account page)",
+    ],
+  },
+  {
     version: "2.3.1",
     date: "2026-12-18",
     title: "Only your game's updates",

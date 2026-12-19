@@ -1,22 +1,25 @@
 /** Two devices, one account: each "device" is a localStorage of its own. */
 
+import { ownerKey } from "@/lib/account/keys";
 import { webcrypto } from "node:crypto";
 import { TextEncoder } from "node:util";
-import {
-  REQUEST_KEY,
-  handOver,
-  matchNumber,
-} from "@/lib/hardpoint/account/link";
+import { REQUEST_KEY, handOver, matchNumber } from "@/lib/account/link";
 import { BUILD } from "@/lib/hardpoint/account/cloud";
-import { FakeFirebase } from "@/lib/hardpoint/account/testing";
+import { FakeFirebase } from "@/lib/account/testing";
 import { ACCOUNT_KEY, PLAYER_AUTH_KEY } from "@/lib/hardpoint/account/keys";
+import { DUELS_KEY } from "@/lib/hardpoint/duel/record";
+import { unpack } from "@/lib/account/cloudSave";
+import { readBackups } from "@/lib/account/deviceSave";
+import { claimDeviceGame } from "@/components/account/cloudSync";
 import {
+  SAVE_KEY,
   SAVE_SCHEMA,
   type SaveData,
   emptySave,
   withFirstFaction,
 } from "@/lib/hardpoint/save";
 import { resetAuthCache } from "@/lib/leaderboard/auth";
+import * as site from "@/components/account/accountStore";
 import { resetDuelStore, setDuelDeps } from "../../duel/duelStore";
 import {
   accountSettled,
@@ -380,6 +383,14 @@ describe("the link", () => {
     expect(app.save).toBeDefined();
   });
 
+  it("is sent at most once a minute from one device, never again by itself", async () => {
+    await new Device().use();
+    expect(await askForLink(EMAIL)).toBe("ok");
+    expect(await askForLink(EMAIL)).toBe("tooMany");
+    await checkRequest();
+    expect(server.mail).toHaveLength(1);
+  });
+
   it("says so when it was used already", async () => {
     await new Device().use();
     await askForLink(EMAIL);
@@ -426,9 +437,10 @@ describe("the link", () => {
     expect(currentAccount().account?.email).toBe(EMAIL);
   });
 
-  it("has a two-digit number", () => {
-    expect(matchNumber("0".repeat(64))).toBe(10);
-    expect(matchNumber("f".repeat(64))).toBeLessThan(100);
+  it("has a four-digit number, leading zeros kept", () => {
+    expect(matchNumber("0".repeat(64))).toBe("0000");
+    expect(matchNumber("f".repeat(64))).toBe(String(0xffffffff % 10000));
+    expect(matchNumber("00000063" + "0".repeat(56))).toBe("0099");
   });
 });
 
@@ -510,5 +522,136 @@ describe("leaving", () => {
     );
     loadAccount();
     expect(window.localStorage.getItem(REQUEST_KEY)).toBeNull();
+  });
+});
+
+describe("one device, more than one player", () => {
+  const SISTER = "sister@example.com";
+  const onlineFor = (email: string) => {
+    const kept = server.saves.get(server.uidOf(email));
+    return kept && (JSON.parse(kept.save) as SaveData);
+  };
+
+  it("never puts a brother's game into his sister's empty account", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    expect(online()?.stats.wins).toBe(3);
+    await signOut();
+    await computer.play(4);
+    await computer.signIn(SISTER);
+    await computer.play(5);
+    expect(onlineFor(SISTER)).toBeUndefined();
+    expect(currentAccount().status).toBe("elsewhere");
+    expect(currentAccount().conflict).toBeNull();
+    expect(computer.save.stats.wins).toBe(5);
+    expect(online()?.stats.wins).toBe(3);
+
+    // Unless she says it's hers, on her account page.
+    claimDeviceGame("hardpoint");
+    await computer.look();
+    expect(onlineFor(SISTER)?.stats.wins).toBe(5);
+  });
+
+  it("knows whose game it is from a record kept before whose-game marks", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    // An earlier build synced it and wrote no mark; then the sister signs in
+    // from another game, Hardpoint's record still the brother's.
+    window.localStorage.removeItem(ownerKey("hardpoint"));
+    await computer.signIn(SISTER);
+    await computer.play(5);
+    expect(onlineFor(SISTER)).toBeUndefined();
+    expect(currentAccount().status).toBe("elsewhere");
+    expect(window.localStorage.getItem(ownerKey("hardpoint"))).toBe(
+      server.uidOf(EMAIL)
+    );
+  });
+
+  it("takes the sister's own game without asking, and sets the brother's aside as his", async () => {
+    const phone = await new Device().use();
+    await phone.play(2);
+    await phone.signIn(SISTER);
+    expect(onlineFor(SISTER)?.stats.wins).toBe(2);
+
+    const computer = await new Device().use();
+    await computer.play(9);
+    await computer.signIn();
+    await signOut();
+    await computer.play(10);
+    await computer.signIn(SISTER);
+    expect(currentAccount().conflict).toBeNull();
+    expect(computer.save.stats.wins).toBe(2);
+    expect(onlineFor(SISTER)?.stats.wins).toBe(2);
+    expect(online()?.stats.wins).toBe(9);
+    const [his] = readBackups(server.uidOf(EMAIL), "hardpoint");
+    const kept = JSON.parse(unpack(his.data)!).keys[SAVE_KEY];
+    expect((JSON.parse(kept) as SaveData).stats.wins).toBe(10);
+    expect(readBackups(server.uidOf(SISTER), "hardpoint")).toEqual([]);
+  });
+});
+
+describe("one sign-in for every game", () => {
+  it("takes up a sign-in made in another game, and its game goes up", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    // Signed in from Flamelings, say: the site's sign-in, not Hardpoint's.
+    expect(await site.askForLink(EMAIL, "flamelings")).toBe("ok");
+    const { code } = server.mail[server.mail.length - 1];
+    expect(await site.signInHere(EMAIL, code)).toBe("ok");
+    await accountSettled();
+    await computer.look();
+    expect(currentAccount().account?.email).toBe(EMAIL);
+    expect(online()?.stats.wins).toBe(3);
+  });
+
+  it("lets go when the player signs out in another game", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    await site.signOut();
+    expect(currentAccount().account).toBeNull();
+    expect(window.localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+    expect(computer.save.stats.wins).toBe(3);
+  });
+
+  it("lets go of the account's shared deck when signed out from a game Hardpoint wasn't open in", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    computer.putDown();
+    // Signed out in Flamelings: the site's keys go, Hardpoint's record stays
+    // with no email, and a deck the account shared is still marked up here.
+    const uid = server.uidOf(EMAIL);
+    delete computer.stored[PLAYER_AUTH_KEY];
+    delete computer.stored["gr:account"];
+    computer.stored[ACCOUNT_KEY] = JSON.stringify({ uid, email: "", rev: 1 });
+    computer.stored[DUELS_KEY] = JSON.stringify({
+      isUp: true,
+      deckId: "a".repeat(64),
+    });
+    setCurrent(null);
+    await computer.use();
+    expect(currentAccount().account).toBeNull();
+    expect(window.localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+    const duels = JSON.parse(window.localStorage.getItem(DUELS_KEY) ?? "{}");
+    expect(duels.isUp).toBe(false);
+    expect(duels.deckId).toBeNull();
+  });
+
+  it("deletes every game's save with the account", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    server.playerSaves.set(`${server.uidOf(EMAIL)}/flamelings`, {
+      data: "{}",
+      rev: 1,
+      build: 1,
+      wrote: "",
+    });
+    expect(await deleteAccount()).toBe("ok");
+    expect(server.saves.size).toBe(0);
+    expect(server.playerSaves.size).toBe(0);
   });
 });

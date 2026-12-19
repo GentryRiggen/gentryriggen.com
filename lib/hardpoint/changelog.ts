@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.76.0",
+    date: "2026-12-18",
+    title: "One account",
+    highlights: [
+      "Your Hardpoint sign-in is now the sign-in for every game on gentryriggen.com. Sign in once, in any of them, and each one keeps its progress online and on every device.",
+      "Signing out, here or in any other game, signs you out of all of them. Deleting the account deletes everything it saved, in every game.",
+      "The link in the sign-in email now opens a page for the whole site, which brings you back to the game you asked from. Links you already have still work.",
+      "If you were signed in already, you still are: nothing to do.",
+      "When the link opens on another device, the number to type there now has four digits, and a link stops taking numbers after three wrong tries: ask for a new one.",
+    ],
+  },
+  {
     version: "0.75.5",
     date: "2026-12-18",
     title: "Two fields over",

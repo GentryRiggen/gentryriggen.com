@@ -34,6 +34,17 @@ iconVersion: 1 })` from `@/lib/game-kit/metadata`; render one client
    matters; a versioned, validated, salvaging save (copy
    `lib/flamelings/save.ts`) and, if it must not be overwritten, the tab lock
    (`lib/flamelings/tabLock.ts`).
+   5b. **Account** (the site's one sign-in; see "Accounts" in `CLAUDE.md` and
+   "Accounts and cloud saves" in `docs/games/foundation.md`): add the slug to
+   `ACCOUNT_GAMES` in `lib/account/games.ts` and to `cloudSlug()` in
+   `firestore.rules` (the rules-sync test checks; run `npm run test:rules`);
+   register the save in `lib/<slug>/cloudSave.ts` (a `CloudGame`: its keys,
+   `normalize` through the game's own load, `isUntouched`, `progressOf`),
+   call `applyAdopted(GAME)` before the game first reads its save,
+   `noteCloudStartedOver(slug)` where it starts over, mount
+   `useCloudSave(GAME, { isPlaying })` in the root, put `<AccountButton>` where
+   settings or the title live and one `<CloudInvite>` at the first real
+   milestone.
 6. **Hooks**: `useVisibilityPause` (pause loops, persist on hidden and
    pagehide), `usePrefersReducedMotion` or CSS reduced motion, `hasOwn` / `at`
    from `lib/game-kit/compat.ts` (ESLint fails on the originals).

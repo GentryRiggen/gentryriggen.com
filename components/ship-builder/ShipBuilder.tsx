@@ -2,9 +2,14 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { useCloudSave } from "@/components/account/useAccount";
 import UpdatePill from "@/components/update/UpdatePill";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import { SHIP_BUILDER_VERSION } from "@/lib/ship-builder/version";
+import {
+  SHIP_BUILDER_CLOUD,
+  applyShipBuilderAdopted,
+} from "@/lib/ship-builder/cloudSave";
 import { saveAutosave } from "@/lib/ship-builder/persist/local";
 import { useShipBuilderStore } from "@/lib/ship-builder/state/store";
 import useCollapsedPanels from "./hooks/useCollapsedPanels";
@@ -48,6 +53,10 @@ import WebGLFallback from "./ui/WebGLFallback";
 
 type DrawerSide = "left" | "right";
 
+// A game just taken from the account is written before the first render
+// reads the stars or the ship (the page it replaced may have saved as it went).
+applyShipBuilderAdopted();
+
 const Scene = dynamic(() => import("./scene/Scene"), {
   ssr: false,
   loading: () => (
@@ -71,6 +80,7 @@ export default function ShipBuilder() {
   useShipBoardSync();
   useKeyboardShortcuts();
   useServiceWorker();
+  useCloudSave(SHIP_BUILDER_CLOUD);
   const { isUpdateReady, update } = useGameUpdate("ship-builder", {
     saveNow: saveShipNow,
     version: SHIP_BUILDER_VERSION,

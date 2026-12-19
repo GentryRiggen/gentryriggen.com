@@ -187,6 +187,7 @@ export default function Arsenal() {
                 </span>
               )}
               {locked && cost !== null && (
+                // safe-area-ok: a label inside its button, not pinned to the screen
                 <span className="absolute inset-x-0 bottom-0.5 text-center text-[11px] font-bold leading-none text-yellow-200">
                   ⭐ {formatStars(cost)}
                 </span>

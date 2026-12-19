@@ -20,6 +20,7 @@ import type { JumpPoint } from "@/lib/ever-onward/test/jump";
 import type { MapPreset } from "@/lib/ever-onward/test/mapJump";
 import { uiFor } from "./universes";
 import TestModePanel from "./game/TestModePanel";
+import AccountButton from "@/components/account/AccountButton";
 import MusicToggle from "./audio/MusicToggle";
 import PixelSprite from "./start/PixelSprite";
 import RetroLabel from "./start/RetroLabel";
@@ -326,7 +327,8 @@ export default function Hub({ save, isRecovered, onPlay, testMode }: HubProps) {
           </details>
         )}
         <p className="self-center bg-[#02030a]/75 px-3 py-1 text-center font-mono text-xs text-slate-200">
-          More universes on the way. Your game saves on this device.
+          More universes on the way. Your game saves on this device, and to your
+          account when you sign in.
         </p>
         <footer className="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 self-center bg-[#02030a]/75 px-3 py-1 font-mono text-xs text-slate-200">
           <Link href="/ever-onward/versions" className={retroLinkClass}>
@@ -337,6 +339,12 @@ export default function Hub({ save, isRecovered, onPlay, testMode }: HubProps) {
           </Link>
         </footer>
       </main>
+      <AccountButton
+        game="ever-onward"
+        isCompact
+        isSquare
+        className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-30 touch-manipulation border-2 border-amber-500/70 bg-slate-950/70 text-amber-200 hover:border-amber-300"
+      />
       <MusicToggle className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-30" />
     </RetroPage>
   );

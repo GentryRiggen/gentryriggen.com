@@ -1,10 +1,18 @@
 /**
  * A stand-in for Firebase in tests: the players' pool of accounts and the
- * two collections the account uses, with the rules that matter to the client
- * (the next `rev` only). Never shipped: only tests import it.
+ * collections the account uses, with the rules that matter to the client
+ * (the next `rev`, a build never going down). Never shipped: only tests
+ * import it.
  */
 
-import type { Kept } from "./cloud";
+import type { Kept } from "../hardpoint/account/cloud";
+
+interface StoredPlayerSave {
+  data: string;
+  rev: number;
+  build: number;
+  wrote: string;
+}
 
 interface StoredSave extends Kept {
   rev: number;
@@ -14,6 +22,8 @@ interface StoredSave extends Kept {
 
 export class FakeFirebase {
   saves = new Map<string, StoredSave>();
+  /** `players/{uid}/saves/{slug}`, keyed `uid/slug`. */
+  playerSaves = new Map<string, StoredPlayerSave>();
   links = new Map<string, string>();
   decks = new Set<string>();
   /** Emails sent: the address and where its link leads. */
@@ -92,7 +102,29 @@ export class FakeFirebase {
     if (url.includes(":commit")) {
       for (const write of body.writes) {
         const name: string = write.delete ?? write.update.name;
-        const [collection, id] = name.split("/documents/")[1].split("/");
+        const [collection, id, , slug] = name
+          .split("/documents/")[1]
+          .split("/");
+        if (collection === "players") {
+          const key = `${id}/${slug}`;
+          if (write.delete) {
+            this.playerSaves.delete(key);
+            continue;
+          }
+          const { data, rev, build, wrote } = write.update.fields;
+          const next = Number(rev.integerValue);
+          const now = this.playerSaves.get(key);
+          const isOlder = Number(build.integerValue) < (now?.build ?? 0);
+          if (next !== (now?.rev ?? 0) + 1 || isOlder)
+            return fail(403, "PERMISSION_DENIED");
+          this.playerSaves.set(key, {
+            data: data.stringValue,
+            rev: next,
+            build: Number(build.integerValue),
+            wrote: wrote.stringValue,
+          });
+          continue;
+        }
         if (write.delete) {
           if (collection === "hpSaves") this.saves.delete(id);
           if (collection === "hpLinks") this.links.delete(id);
@@ -123,10 +155,35 @@ export class FakeFirebase {
       return answer(200);
     }
     if (url.includes(":runQuery")) return answer(200, [{}]);
-    const [collection, id] = url
+    const [collection, id, , slug] = url
       .split("/documents/")[1]
       .split("?")[0]
       .split("/");
+    if (collection === "players") {
+      if (!slug) {
+        const documents = Array.from(this.playerSaves.keys())
+          .filter((key) => key.startsWith(`${id}/`))
+          .map((key) => ({
+            name: `projects/p/databases/(default)/documents/players/${key.replace("/", "/saves/")}`,
+            fields: {
+              updatedAt: { timestampValue: "2026-12-18T20:00:00Z" },
+            },
+          }));
+        return answer(200, documents.length ? { documents } : {});
+      }
+      const kept = this.playerSaves.get(`${id}/${slug}`);
+      return kept
+        ? answer(200, {
+            fields: {
+              data: { stringValue: kept.data },
+              rev: { integerValue: String(kept.rev) },
+              build: { integerValue: String(kept.build) },
+              wrote: { stringValue: kept.wrote },
+              updatedAt: { timestampValue: "2026-12-18T20:00:00Z" },
+            },
+          })
+        : fail(404, "NOT_FOUND");
+    }
     if (collection === "hpLinks") {
       const code = this.links.get(id);
       return code

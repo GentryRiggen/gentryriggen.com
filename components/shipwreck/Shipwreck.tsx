@@ -16,6 +16,9 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
+import CloudInvite from "@/components/account/CloudInvite";
+import { useCloudSave } from "@/components/account/useAccount";
+import { SHIPWRECK_CLOUD } from "@/lib/shipwreck/cloudSave";
 import {
   trackCamera,
   trackEnd,
@@ -1138,6 +1141,8 @@ export default function Shipwreck() {
   ]);
 
   useVisibilityPause({ onPersist: persist });
+  // The account keeps this save (no tab lock: every tab's finds merge).
+  useCloudSave(SHIPWRECK_CLOUD, { isPlaying: isGame });
 
   const soundOn = save.settings.sound;
   const { shutter, sticker: stickerSound } = useShipwreckSound(
@@ -1640,6 +1645,14 @@ export default function Shipwreck() {
           queue={newStickers}
           onDone={stickerShown}
           onSlap={stickerSound}
+        />
+      )}
+      {isGame && (
+        <CloudInvite
+          game="shipwreck"
+          // Back in the harbour after her first wreck: never over a run.
+          isDue={screen === "title" && (save.sunk?.length ?? 0) > 0}
+          message="Sign in to keep your ships and stickers safe on any device."
         />
       )}
       {isUpdateReady && (
