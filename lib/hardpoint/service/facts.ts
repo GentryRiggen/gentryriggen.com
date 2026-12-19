@@ -1,5 +1,5 @@
 /**
- * What a finished battle comes to (0.77.0), for contracts: read from the
+ * What a finished battle comes to (0.80.0), for contracts: read from the
  * battle's tally (./tally.ts) and its final state. Pure.
  */
 

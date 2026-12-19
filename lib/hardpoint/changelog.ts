@@ -15,7 +15,7 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: "0.77.0",
+    version: "0.80.0",
     date: "2026-12-19",
     title: "Service",
     highlights: [
@@ -29,6 +29,48 @@ export const CHANGELOG: readonly Release[] = [
       "New music. Every fight runs on a real beat, and each faction has its own: Brass Legion a heavy war-drum march, the Red Rattlers fast drum and bass, The Quiet dark minimal techno, Overwatch darksynth. Your faction sets the beat; theirs sets the key and their theme.",
       "The fight builds as Walkers break: the drums get busier and the music lifts and drops into the next level when someone is burning, then again when someone is desperate. The menu has a slow beat of its own, and the matchup builds until Fight drops you in.",
       "Juno and Cass are gone.",
+    ],
+  },
+  {
+    version: "0.79.0",
+    date: "2026-12-18",
+    title: "Ground worth holding",
+    highlights: [
+      "Every rank on a ladder is now a hardpoint: a well, a bridge, a relay, a dam. Reach the rank and the ground is yours. Drop below it and it's given up.",
+      "The rank screen says which one you're taking and why your faction wants it. The same bridge means something different to the Legion than to the Quiet.",
+      "The path names each hardpoint under its rank, held behind you and the next one ahead. A promotion says what you took, and a ranked matchup says what you're fighting for.",
+      "Tap Held on the rank screen for the ladder, which lists every hardpoint: held, taking, or held before a season took it back.",
+      "Sworn in now names your first hardpoint, so you know what the ladder is for.",
+    ],
+  },
+  {
+    version: "0.78.0",
+    date: "2026-12-18",
+    title: "Lock-on",
+    highlights: [
+      "Aiming no longer covers your targets. Each one gets four corners round it, and the card stays in full view: its picture, its name and its hull.",
+      "What the hit does sits on the hull itself: 3 → 2. A target the hit would wreck turns red and says Wrecked, so the kill is easy to pick out.",
+      "A face-down card shows the damage it would take, and May wreck when it might not survive.",
+      "Repairs read the same way in purple, 2 → 4.",
+      "Aiming at a Walker shows its hull before and after, and its bar shows the piece it would lose.",
+    ],
+  },
+  {
+    version: "0.77.1",
+    date: "2026-12-18",
+    title: "Readable at the end",
+    highlights: [
+      "The line under a battle's end, how many rounds it took, now sits on smoked glass, so you can read it over the commander's picture.",
+    ],
+  },
+  {
+    version: "0.77.0",
+    date: "2026-12-18",
+    title: "The notch, and a rematch",
+    highlights: [
+      "Each Walker's hull line now has a notch where its Overdrive wakes. Yours and theirs, so you can see how close each one is.",
+      "Plan around it: knock their Walker under the notch and they get their Overdrive too. The notch goes once an Overdrive is ready.",
+      "Lose a ranked battle and the next one is a rematch against the commander who beat you, and the button says so. Win, and someone new steps up as before.",
     ],
   },
   {

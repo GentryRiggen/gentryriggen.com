@@ -6,7 +6,7 @@
  * - Training: each lesson's fights (its first numbered, the rematch and the
  *   last one small) and Graduation, the marker on the one you play next.
  * - Ranked: your active faction's ladder, one node per rank (reached with
- *   no stars) and one per star slot, Graduation behind it if you
+ *   no stars, named for its hardpoint under it) and one per star slot, Graduation behind it if you
  *   graduated. Landmarks are signposts just before the rank that opens
  *   them, lit once earned (anywhere: `hasUnlock`), dimmed until then.
  *   Only a window of it shows (`PATH_WINDOW`).
@@ -33,6 +33,7 @@ import {
   stagesOf,
 } from "../drills/progress";
 import { nextFoe } from "../ranked/career";
+import { hardpointAt } from "../ranked/hardpoints";
 import { RANK, TOP_RANK, rankName, starsFor } from "../ranked/ranks";
 import type { SaveData } from "../save";
 import { type UnlockId, hasUnlock } from "../unlocks";
@@ -55,6 +56,8 @@ export interface PathNode {
   number?: number;
   /** A rank or star node's rank. */
   rank?: number;
+  /** A rank node's hardpoint (0.78.0): the ground reaching it takes. */
+  hardpoint?: string;
   /** Who you fight to get here: on the node after the marker only. */
   commander?: CommanderId;
 }
@@ -174,7 +177,13 @@ function ladderLine(
     }
     const name = rankName(rank);
     if (rank === ladder.rank && ladder.stars === 0) at = drafts.length;
-    drafts.push({ id: `rank-${rank}`, kind: "rank", label: name, rank });
+    drafts.push({
+      id: `rank-${rank}`,
+      kind: "rank",
+      label: name,
+      rank,
+      hardpoint: hardpointAt(rank).name,
+    });
     for (let star = 1; star <= starsFor(rank); star += 1) {
       if (rank === ladder.rank && star === ladder.stars) at = drafts.length;
       drafts.push({

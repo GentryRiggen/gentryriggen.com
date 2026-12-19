@@ -1,4 +1,4 @@
-# Hardpoint 0.77 "Service": contracts, card service records, the debrief
+# Hardpoint 0.80 "Service": contracts, card service records, the debrief
 
 Gentry, 18 Dec 2026: "I want to feel invested in my deck. I want to feel
 invested in my progress. I want to feel like it was worth it. I want to
@@ -169,7 +169,7 @@ swapDay, done }`) and `service`. An older save reads them empty, with no
   notice, because nothing is lost.
 - **Catch-up.** Contracts catch up lazily, on load and on the heartbeat,
   like `seasons/catchUp.ts`, and only once unlocked.
-- **Version.** Minor bump to 0.77.0, because new saved ids mean the cloud
+- **Version.** Minor bump to 0.80.0, because new saved ids mean the cloud
   `build` has to go up.
 
 ## Left to the builder

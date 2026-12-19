@@ -20,7 +20,7 @@ const STAR =
   "M6 .9l1.5 3.2 3.5.4-2.6 2.4.7 3.5L6 8.7 2.9 10.4l.7-3.5L1 4.5l3.5-.4z";
 
 /**
- * A card's service (0.77.0): one, two or three chevrons for Blooded,
+ * A card's service (0.80.0): one, two or three chevrons for Blooded,
  * Seasoned and Veteran, a filled star for Decorated. Static, in whatever
  * colour it sits in; never on an enemy's card.
  */

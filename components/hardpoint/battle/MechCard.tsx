@@ -47,7 +47,7 @@ interface MechCardProps {
   isWaking?: boolean;
   /** Fired this turn: a tick where the cost was, the card dimmed and grey. */
   isSpent?: boolean;
-  /** Your own card's service tier (0.77.0): its chevrons. */
+  /** Your own card's service tier (0.80.0): its chevrons. */
   serviceTier?: number;
   /** The clock's test id. */
   wakingTestId?: string;

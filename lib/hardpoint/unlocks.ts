@@ -43,7 +43,7 @@ export function hasUnlock(save: SaveData, id: UnlockId): boolean {
   switch (id) {
     case "rank":
       return isRanked;
-    // Contracts (0.77.0) open with the Scrap they pay.
+    // Contracts (0.80.0) open with the Scrap they pay.
     case "scrap":
     case "contracts":
       return isRanked && best >= RANK.private;

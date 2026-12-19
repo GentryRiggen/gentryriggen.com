@@ -1,5 +1,5 @@
 /**
- * What your cards did in one battle (0.77.0): kept with the battle's log
+ * What your cards did in one battle (0.80.0): kept with the battle's log
  * (../battle/battleLog.ts) by `tallyMove`, one action at a time. On your
  * actions a card is the deck card that acted: the mech deployed, the order
  * played, the mech that fired or stepped. On the enemy's, an enemy mech your

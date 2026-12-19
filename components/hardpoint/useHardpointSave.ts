@@ -224,7 +224,7 @@ function dismissNotice() {
 /**
  * The season clock, while the game stays open (0.21.0): a season that has
  * just ended is applied and written (loading applies it too). So are the
- * day's and the week's contracts (0.77.0).
+ * day's and the week's contracts (0.80.0).
  */
 export function catchUpHardpointSeason() {
   if (!state.loaded || state.locked) return;

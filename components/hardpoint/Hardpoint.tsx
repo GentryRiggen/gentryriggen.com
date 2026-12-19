@@ -35,6 +35,7 @@ import { storyLine } from "@/lib/hardpoint/commander/storyLines";
 import {
   type CommanderId,
   commanderById,
+  surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
 import {
   type DeckRef,
@@ -167,6 +168,7 @@ import PortraitGallery from "./commander/PortraitGallery";
 import DeckEditor from "./deck/DeckEditor";
 import DeckSlots from "./deck/DeckSlots";
 import Graduation from "./drills/Graduation";
+import { takingName } from "@/lib/hardpoint/ranked/hardpoints";
 import ProvingGrounds from "./drills/ProvingGrounds";
 import Salvage from "./drills/Salvage";
 import StarterDeck from "./deck/StarterDeck";
@@ -299,7 +301,7 @@ interface PathView {
   /** What it paid. */
   scrap: ScrapGain | null;
   /**
-   * What else it paid (0.77.0): contracts moved, their Scrap and promoted
+   * What else it paid (0.80.0): contracts moved, their Scrap and promoted
    * cards. Null for training. Rewards for the debrief.
    */
   rewards: Rewards | null;
@@ -337,7 +339,7 @@ function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
 function ordinaryWinOf(save: SaveData): {
   outcome: CareerOutcome;
   scrap: ScrapGain | null;
-  /** Contracts and chevrons it pays (0.77.0): rewards for the debrief. */
+  /** Contracts and chevrons it pays (0.80.0): rewards for the debrief. */
   rewards: Rewards;
   next: CommanderId;
 } | null {
@@ -1464,7 +1466,7 @@ export default function Hardpoint() {
    * Try that turn again (0.49.0): a lost training or practice battle goes
    * back to the start of the turn that cost you the most. The loss was
    * never counted: that happens when you leave the board. Never a duel
-   * (0.77.0): its service and contracts count each turn once.
+   * (0.80.0): its service and contracts count each turn once.
    */
   const handleRetryTurn = useCallback(() => {
     const current = currentHardpointSave();
@@ -1477,7 +1479,7 @@ export default function Hardpoint() {
   }, [commit]);
 
   /**
-   * Swaps the daily contract `id` for another (0.77.0), once per UTC day.
+   * Swaps the daily contract `id` for another (0.80.0), once per UTC day.
    * False when it can't be swapped now.
    */
   const handleSwapContract = useCallback(
@@ -1749,7 +1751,7 @@ export default function Hardpoint() {
         /** Sets your Scrap. */
         setScrap: (scrap: number) =>
           commit({ ...currentHardpointSave(), scrap }),
-        /** Your contracts and your cards' service (0.77.0). */
+        /** Your contracts and your cards' service (0.80.0). */
         getContracts: () => currentHardpointSave().contracts,
         getService: () => currentHardpointSave().service,
         /** Changes your contracts (dailies, weekly, when they were dealt). */
@@ -1771,7 +1773,7 @@ export default function Hardpoint() {
           );
           return currentHardpointSave().contracts;
         },
-        /** Opens the Contracts screen (0.77.0). */
+        /** Opens the Contracts screen (0.80.0). */
         openContracts: () => setScreen("contracts"),
         /** Swaps a daily, as the Contracts screen's Swap does. */
         swapContract: (id: string) => handleSwapContract(id),
@@ -1980,6 +1982,11 @@ export default function Hardpoint() {
               }
               drillTitle={
                 isDrill ? fightTitle(drillIndex, match.stage) : undefined
+              }
+              taking={
+                match.mode === "ranked" && match.ladder
+                  ? takingName(save.career.ladders[match.ladder])
+                  : undefined
               }
               onBack={handleEntranceBack}
               onDone={() => setIsEntranceOn(false)}
@@ -2281,6 +2288,11 @@ export default function Hardpoint() {
                 </div>
               ) : null
             }
+            nextLabel={
+              pathView.outcome && !pathView.isWin
+                ? `Rematch ${surnameOf(commanderById(rankedFoe(save).id))}`
+                : undefined
+            }
             onNext={() => {
               // What it won you comes first.
               if (!isPathSettled && isSceneDue) setIsPathSettled(true);
@@ -2371,7 +2383,7 @@ export default function Hardpoint() {
       )}
       {/* Neutral cards wear your colour in the menus too (0.31.0). */}
       <SideFactionProvider value={activeFaction(save)}>
-        {/* Your cards' chevrons (0.77.0): the hand and the deck builder. */}
+        {/* Your cards' chevrons (0.80.0): the hand and the deck builder. */}
         <ServiceProvider service={save.service}>
           {isLocked ? (
             <TabLocked isChecking={isLockChecking} onPlayHere={takeOver} />

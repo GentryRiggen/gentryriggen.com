@@ -1,5 +1,5 @@
 /**
- * The contracts faction leaders post (0.77.0): each template's targets and
+ * The contracts faction leaders post (0.80.0): each template's targets and
  * pay, daily and weekly. Data only; ./contracts.ts deals them out.
  */
 

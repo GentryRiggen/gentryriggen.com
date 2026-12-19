@@ -13,7 +13,7 @@ const pct = (n: number, target: number) =>
   target > 0 ? Math.max(0, Math.min(100, (n / target) * 100)) : 0;
 
 /**
- * A contract's progress (0.77.0): a thin static bar in the faction's light,
+ * A contract's progress (0.80.0): a thin static bar in the faction's light,
  * drawn as SVG so its length needs no inline style. With `before`, what a
  * battle added is full strength and what was there already is dimmer.
  */

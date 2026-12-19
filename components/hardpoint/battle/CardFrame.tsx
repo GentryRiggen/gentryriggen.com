@@ -23,7 +23,7 @@ interface CardFrameProps {
   /** One of the Arsenal's unique cards: a second line and its mark. */
   isArsenal?: boolean;
   /**
-   * Your own card's service tier (0.77.0): its chevrons on the right edge.
+   * Your own card's service tier (0.80.0): its chevrons on the right edge.
    * Never passed for an enemy's card.
    */
   serviceTier?: number;

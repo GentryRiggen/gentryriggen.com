@@ -10,7 +10,7 @@ function tallied(state: BattleState, action: Action, tally = NO_TALLY) {
   return tallyMove(tally, { before: state, action, events: result.events });
 }
 
-describe("a battle's tally (0.77.0)", () => {
+describe("a battle's tally (0.80.0)", () => {
   it("counts a mech put down as a play of that card", () => {
     const state = battle();
     state.sides.player.hand = [card(1, "brawler")];

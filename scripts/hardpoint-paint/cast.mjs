@@ -373,7 +373,7 @@ export const HER_IN_THE_SALT =
   "It kneels on one knee, upright and composed, parked rather than crashed, hands resting on its thigh, its head level and looking ahead; its white plates dusty with salt, a few plates missing at the shoulder and shin showing the dark frame. Its lights are all off: the visor band dark, no glow anywhere. Lit only by a warm helmet lamp from low on the left, deep soft shadows.";
 
 /**
- * The showdown (0.77.0): each pilot full-body before the fight, squared up
+ * The showdown (0.80.0): each pilot full-body before the fight, squared up
  * to whoever they face. How each one stands, in their own way.
  */
 export const DUEL_STANCES = {
@@ -394,14 +394,14 @@ export const DUEL_STANCES = {
   pell: "upright and precise, the tablet held at her side in one hand, the other hand at her collar, weight even, watching",
 };
 
-/** You, squared up to them (0.77.0): him or her. */
+/** You, squared up to them (0.80.0): him or her. */
 export const DUEL_YOU = {
   him: "He is tall and athletic with broad shoulders and a narrow waist. He stands squared up, feet apart, weight set, gloved fists loose at his sides, ready.",
   her: "She is tall and athletic with a woman's figure, a narrow waist and long legs, her long glossy dark ponytail falling from under the helmet. She stands squared up, feet apart, weight set on one hip, one gloved hand on the harness strap, ready.",
 };
 
 /**
- * Another player's pilot in a duel (0.77.0): nobody in particular, so it
+ * Another player's pilot in a duel (0.80.0): nobody in particular, so it
  * never stands for how a real player looks. Painted in magenta, relit.
  */
 export const DUEL_ANYONE =

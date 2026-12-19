@@ -71,7 +71,7 @@ export interface FinishedDuel {
   isWin: boolean;
   scrap: number;
   /**
-   * What else it paid (0.77.0): contracts moved, their Scrap (already in
+   * What else it paid (0.80.0): contracts moved, their Scrap (already in
    * `save.scrap`, not in `scrap`) and promoted cards.
    */
   rewards: Rewards;
@@ -82,7 +82,7 @@ export interface DuelResult {
   callsign: string;
   isWin: boolean;
   scrap: number;
-  /** Contracts and chevrons it paid (0.77.0), for the debrief. */
+  /** Contracts and chevrons it paid (0.80.0), for the debrief. */
   rewards: Rewards;
 }
 
@@ -97,7 +97,7 @@ export const resultOf = (done: FinishedDuel): DuelResult => ({
  * The duel in `save` is over. It counts on your totals and on the deck you
  * brought, like any battle, and never on a ladder, a commander's record or
  * what a commander remembers: the lieutenant only stood in. It adds to
- * your cards' service and, unless given up, moves your contracts (0.77.0).
+ * your cards' service and, unless given up, moves your contracts (0.80.0).
  * Null when the battle isn't a duel.
  */
 export function finishDuel(

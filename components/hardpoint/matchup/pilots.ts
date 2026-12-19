@@ -1,7 +1,7 @@
 import { deal, loadSeen, nextSeen, saveSeen } from "../cinema/deal";
 
 /**
- * How the two pilots come to the showdown (0.77.0), in front of their
+ * How the two pilots come to the showdown (0.80.0), in front of their
  * Walkers: both the same way, so it reads as one standoff. They walk in
  * from the edges, drift in out of the haze, or are already there in the
  * dark when the lights come up. None comes round again until you have

@@ -85,7 +85,7 @@ interface TitleScreenProps {
   onRank: () => void;
   /** What Scrap buys. */
   onUpgrades: () => void;
-  /** Contracts held (0.77.0), once they are open. */
+  /** Contracts held (0.80.0), once they are open. */
   contracts?: number;
   onContracts?: () => void;
   scrap?: number;

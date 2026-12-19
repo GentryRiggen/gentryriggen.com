@@ -18,7 +18,7 @@ const ROW = "flex min-w-0 items-center gap-3 py-1.5";
 const NAME = `${DISPLAY} min-w-0 flex-1 truncate text-lg leading-tight font-semibold text-[#eef2f7] hp-big:text-xl`;
 
 /**
- * The debrief (0.77.0): what a battle paid beyond its own Scrap. Finished
+ * The debrief (0.80.0): what a battle paid beyond its own Scrap. Finished
  * contracts first, their Scrap counted up; then contracts it moved on,
  * from where they were to where they are; then cards it promoted, with
  * their new chevrons. Nothing at all when the battle changed none of it.

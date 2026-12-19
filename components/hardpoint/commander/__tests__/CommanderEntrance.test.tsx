@@ -108,7 +108,7 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it("the pilots square up in front of their Walkers (0.77.0)", async () => {
+  it("the pilots square up in front of their Walkers (0.80.0)", async () => {
     show();
     wait(1000);
     await settle();

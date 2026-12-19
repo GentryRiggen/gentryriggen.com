@@ -47,7 +47,7 @@ interface ContractsProps {
 }
 
 /**
- * Contracts (0.77.0): what the faction leaders have posted. The weekly
+ * Contracts (0.80.0): what the faction leaders have posted. The weekly
  * first with its days left, then the dailies, each with who posted it,
  * what it asks, how far along it is and what it pays. One daily may be
  * swapped a day. A finished contract pays at once, so there is nothing to

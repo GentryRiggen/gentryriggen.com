@@ -1,5 +1,5 @@
 /**
- * What a ranked battle or a duel paid beyond its own Scrap (0.77.0), for
+ * What a ranked battle or a duel paid beyond its own Scrap (0.80.0), for
  * the debrief: contracts it moved (and the Scrap the finished ones paid)
  * and cards whose service tier rose. Service counts every ranked battle and
  * duel, one given up included (what happened, happened); contracts count

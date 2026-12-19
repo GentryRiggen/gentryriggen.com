@@ -17,7 +17,7 @@ import {
 
 /**
  * Hardpoint's score. 0.43.2 set the sound (slow and heavy, somebody fixing
- * a Walker a long way off); 0.64.0 gave it a shape; 0.77.0 gave it a beat.
+ * a Walker a long way off); 0.64.0 gave it a shape; 0.80.0 gave it a beat.
  * Pure data: what sounds in each bar of each piece, and the short phrases
  * the game cues. `conductor.ts` decides when, `scorePlayer.ts` plays it,
  * `grooves.ts` holds each faction's beat and `kit.ts` its drums.

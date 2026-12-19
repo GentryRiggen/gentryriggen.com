@@ -203,6 +203,18 @@ describe("the opponent bag", () => {
     expect([...seen.slice(4)].sort()).toEqual([...FACTION_IDS].sort());
   });
 
+  it("draws after a win, and after a loss brings the same faction again", () => {
+    const c = {
+      ...picked("brass"),
+      bag: ["rattlers", "quiet"] as FactionId[],
+    };
+    const lost = applyRanked(c, "brass", false, noVs(), random()).career;
+    expect(lost.bag).toEqual(["rattlers", "quiet"]);
+    expect(nextFoe(lost, "brass")).toBe(nextFoe(c, "brass"));
+    const won = applyRanked(c, "brass", true, noVs(), random()).career;
+    expect(won.bag).toEqual(["quiet"]);
+  });
+
   it("names a lieutenant below Captain and the leader from Captain up", () => {
     const c = { ...picked("quiet"), bag: ["overwatch"] as FactionId[] };
     expect(nextFoe(c, "quiet")).toBe("harrow");

@@ -1,5 +1,5 @@
 /**
- * Your contracts as the save keeps them (0.77.0, `SaveData.contracts`), the
+ * Your contracts as the save keeps them (0.80.0, `SaveData.contracts`), the
  * UTC days and weeks they run on, and reading them back. Pure.
  */
 

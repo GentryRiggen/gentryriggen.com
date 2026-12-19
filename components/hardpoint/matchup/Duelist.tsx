@@ -12,7 +12,7 @@ interface DuelistProps {
 }
 
 /**
- * A pilot at the showdown (0.77.0): painted full-body off a green screen,
+ * A pilot at the showdown (0.80.0): painted full-body off a green screen,
  * standing on a soft shadow in front of their Walker. The motion is the
  * `hp-duo` block in globals.css and starts with `hp-boarding`; standing in
  * place is the default, so a cut (or no animation) shows them there.

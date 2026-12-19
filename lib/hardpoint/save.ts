@@ -220,7 +220,7 @@ export const SAVE_KEY = "hardpoint:v1";
  *   has seen, ./walker/origin.ts). An older save reads 0, so one that
  *   already found its Walker in the old field is told the new story once.
  *   No notice: nothing is lost.
- * - 25: 0.77.0, service: `contracts` (dailies, the weekly and when they
+ * - 25: 0.80.0, service: `contracts` (dailies, the weekly and when they
  *   were dealt, ./contracts/state.ts) and `service` (each card's plays and
  *   kills, ./service/records.ts). An older save reads both empty. It drops
  *   `costar` (the co-star is gone) and `trophy` (nothing is worn: trophies
@@ -356,9 +356,9 @@ export interface SaveData {
   declinedRev: number;
   /** Unlocks whose card has shown (0.24.0; ./unlocks.ts). */
   unlocksSeen: UnlockId[];
-  /** Contracts held and when they were dealt (0.77.0). */
+  /** Contracts held and when they were dealt (0.80.0). */
   contracts: ContractsState;
-  /** Each card's plays and kills in ranked battles and duels (0.77.0). */
+  /** Each card's plays and kills in ranked battles and duels (0.80.0). */
   service: ServiceRecords;
   /** The battle in progress, if any. */
   match: Match | null;
@@ -769,7 +769,7 @@ function parseLog(v: unknown): BattleLog | null {
   };
 }
 
-/** A battle's tally (0.77.0): known cards, counts clamped; else none. */
+/** A battle's tally (0.80.0): known cards, counts clamped; else none. */
 function parseTally(v: unknown): BattleTally {
   if (!isObj(v)) return NO_TALLY;
   return {

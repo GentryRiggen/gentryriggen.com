@@ -31,7 +31,7 @@ export interface Pilot {
   note: string;
   /** The commander whose part their Walker wears. */
   trophy: CommanderId | null;
-  /** What their Walker wears, in words: nothing since 0.77.0. */
+  /** What their Walker wears, in words: nothing since 0.80.0. */
   wears: string | null;
 }
 

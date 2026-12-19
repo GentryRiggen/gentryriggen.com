@@ -65,7 +65,7 @@ function inBattle(
   };
 }
 
-describe("what a ranked battle pays beyond its Scrap (0.77.0)", () => {
+describe("what a ranked battle pays beyond its Scrap (0.80.0)", () => {
   it("adds to service, moves contracts and pays the finished ones", () => {
     const before = inBattle();
     const { save, rewards, scrap } = finishMatch(before, true);

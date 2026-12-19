@@ -195,7 +195,7 @@ interface WalkerPanelProps {
 
 /**
  * Its name, how far it is rebuilt, what the next rebuild takes, and the
- * kill board (0.77.0): a mark for every commander you have beaten.
+ * kill board (0.80.0): a mark for every commander you have beaten.
  */
 function WalkerPanel({
   name,

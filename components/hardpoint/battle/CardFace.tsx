@@ -11,7 +11,7 @@ interface CardFaceProps {
   owner?: Side | null;
   /** What it costs right now, when that can change (a Scavenger). */
   cost?: number;
-  /** Your own card's service tier (0.77.0): its chevrons. */
+  /** Your own card's service tier (0.80.0): its chevrons. */
   serviceTier?: number;
   className?: string;
 }

@@ -15,7 +15,7 @@ interface KillBoardProps {
 }
 
 /**
- * The kill board (0.77.0, in place of wearing a trophy): a stencilled plate
+ * The kill board (0.80.0, in place of wearing a trophy): a stencilled plate
  * with a mark for each of the ten commanders. Beat one once and their mark
  * is filled in: their emblem, their name and the part you took. The rest
  * are blank outlines. Read from the records, nothing stored; static.

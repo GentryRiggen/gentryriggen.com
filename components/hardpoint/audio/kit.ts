@@ -1,7 +1,7 @@
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 
 /**
- * The score's drums (0.77.0), worked out as samples once per kit and kept,
+ * The score's drums (0.80.0), worked out as samples once per kit and kept,
  * so a hit in a fight is one buffer playing, never a graph of oscillators
  * built for it: cheap enough for an old iPad at 170 beats a minute. Pure
  * (numbers in, numbers out), so tests can measure the hits.

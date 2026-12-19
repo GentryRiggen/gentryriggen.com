@@ -1,5 +1,5 @@
 /**
- * Contracts (0.77.0): faction leaders post work daily and weekly, and a
+ * Contracts (0.80.0): faction leaders post work daily and weekly, and a
  * finished one pays Scrap at once. Dealt from a seed of (day or week, slot,
  * swap), so the same day deals the same contracts; only what the save can
  * do is dealt (factions it has, duels once they are open), and two held

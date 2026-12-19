@@ -23,7 +23,7 @@ export const GLASS = "bg-[#0a1017]/60 backdrop-blur-md";
 
 /**
  * Smoked glass behind a bar of buttons pinned to the bottom of a scrolling
- * screen (0.77.0): a pseudo-element reaching the screen's edges, so what
+ * screen (0.80.0): a pseudo-element reaching the screen's edges, so what
  * scrolls under the bar never shows beside or between the buttons. Only on
  * a screen taller than a landscape phone, where the buttons are pinned.
  */

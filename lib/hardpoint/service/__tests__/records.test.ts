@@ -7,7 +7,7 @@ import {
   tierName,
 } from "../records";
 
-describe("service records (0.77.0)", () => {
+describe("service records (0.80.0)", () => {
   it("earns a tier at 10, 30, 75 and 150 points", () => {
     expect([0, 9, 10, 29, 30, 74, 75, 149, 150, 999].map(serviceTier)).toEqual([
       0, 0, 1, 1, 2, 2, 3, 3, 4, 4,

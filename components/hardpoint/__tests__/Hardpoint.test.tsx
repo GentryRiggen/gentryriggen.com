@@ -1739,7 +1739,7 @@ describe("a simpler start (0.24.0)", () => {
       "scrap"
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
-    // Contracts open with the Scrap (0.77.0).
+    // Contracts open with the Scrap (0.80.0).
     expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
       "data-unlock",
       "contracts"

@@ -11,7 +11,7 @@ interface ContractsRowProps {
   className?: string;
 }
 
-/** The title's way to Contracts (0.77.0): how many are open. Static. */
+/** The title's way to Contracts (0.80.0): how many are open. Static. */
 export default function ContractsRow({
   faction,
   held,

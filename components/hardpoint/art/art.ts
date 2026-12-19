@@ -142,13 +142,13 @@ export function hangarPilotArt(): string {
 }
 
 /**
- * Whoever stands in front of a Walker at the showdown (0.77.0): a
+ * Whoever stands in front of a Walker at the showdown (0.80.0): a
  * commander, you, or another player in a duel, who is never shown as
  * anyone in particular (one anonymous pilot, in their side's light).
  */
 export type DuelistWho = CommanderId | "you" | `them-${FactionId}`;
 
-/** A pilot standing full-body, off a green screen (0.77.0). */
+/** A pilot standing full-body, off a green screen (0.80.0). */
 export function duelistArt(who: DuelistWho): string {
   if (who === "you")
     return `${ROOT}/duel-you-${isHerPilot() ? "her" : "him"}.webp`;

@@ -21,10 +21,12 @@ interface PathScreenProps {
   isWin: boolean;
   /** What the battle did, above the path (a drill's line, a ranked result). */
   headline?: ReactNode;
-  /** What else it paid (0.77.0, the debrief), under the headline. */
+  /** What else it paid (0.80.0, the debrief), under the headline. */
   debrief?: ReactNode;
   /** Exactly what the title's Play does. */
   onNext: () => void;
+  /** The next button's words: "Next battle", or a rematch after a loss. */
+  nextLabel?: string;
   onBack: () => void;
   /** The marker has landed: an unlock card may show over the path. */
   onSettled?: () => void;
@@ -51,6 +53,7 @@ export default function PathScreen({
   headline,
   debrief,
   onNext,
+  nextLabel = "Next battle",
   onBack,
   onSettled,
 }: PathScreenProps) {
@@ -99,7 +102,7 @@ export default function PathScreen({
           onClick={onNext}
           className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:text-3xl [@media(max-height:480px)]:min-h-12 [@media(max-height:480px)]:text-2xl`}
         >
-          Next battle
+          {nextLabel}
         </button>
         <button
           type="button"

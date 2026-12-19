@@ -49,7 +49,7 @@ describe("Hardpoint pictures", () => {
     ).toEqual([]);
   });
 
-  it("has every pilot for the showdown (0.77.0)", () => {
+  it("has every pilot for the showdown (0.80.0)", () => {
     const srcs = [
       ...COMMANDER_IDS.map((id) => duelistArt(id)),
       ...FACTION_IDS.map((f) => duelistArt(`them-${f}`)),

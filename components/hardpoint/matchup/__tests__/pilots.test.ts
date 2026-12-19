@@ -1,6 +1,6 @@
 import { PILOT_WAYS, pickPilotWay } from "../pilots";
 
-describe("how the pilots come to the showdown (0.77.0)", () => {
+describe("how the pilots come to the showdown (0.80.0)", () => {
   it("never repeats one until all have come", () => {
     let seen: (typeof PILOT_WAYS)[number][] = [];
     const shown = new Set<string>();

@@ -89,7 +89,7 @@ function contract(
   };
 }
 
-describe("contract days and weeks (0.77.0)", () => {
+describe("contract days and weeks (0.80.0)", () => {
   it("counts UTC days, and weeks from Monday", () => {
     expect(dayOf(THU)).toBe(Math.floor(THU / DAY_MS));
     expect(weekOf(MON)).toBe(weekOf(THU) + 1);

@@ -2,7 +2,7 @@ import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { DrumName } from "./kit";
 
 /**
- * Each faction's beat (0.77.0). Your faction's groove drives your fights,
+ * Each faction's beat (0.80.0). Your faction's groove drives your fights,
  * so who you fly as is what you hear: its tempo, its drums, its bass and
  * the figure running under everything. Pure data; `score.ts` arranges it.
  *

@@ -6,7 +6,7 @@
  * season (0.21.0). The commander remembers how it ended (0.27.0). Practice
  * pays no Scrap, nor does a battle given up
  * before it was over (0.23.2). A ranked battle adds to your cards' service
- * and moves your contracts (0.77.0, ../rewards.ts). Pure, so the screens and
+ * and moves your contracts (0.80.0, ../rewards.ts). Pure, so the screens and
  * the tests share it.
  */
 
@@ -41,7 +41,7 @@ export interface Finished {
   /** The Scrap it paid (ranked battles only). */
   scrap: ScrapGain | null;
   /**
-   * What else it paid (0.77.0): contracts moved, their Scrap (already in
+   * What else it paid (0.80.0): contracts moved, their Scrap (already in
    * `save.scrap`, not in `scrap`) and promoted cards. Empty but for ranked.
    */
   rewards: Rewards;

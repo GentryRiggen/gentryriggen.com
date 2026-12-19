@@ -30,7 +30,7 @@ const CUES: readonly FilmCue[] = [
 
 /**
  * Your first win over a commander (0.43.0): a part of their Walker is
- * yours, and since 0.77.0 its mark goes on the Hangar's kill board (the
+ * yours, and since 0.80.0 its mark goes on the Hangar's kill board (the
  * paintings can't show a part worn). Shown once, by the battle that won
  * it. Painted (0.75.0): their Walker, a light passing over it as the part
  * is marked; its lights go out and it falls back, and yours steps in front

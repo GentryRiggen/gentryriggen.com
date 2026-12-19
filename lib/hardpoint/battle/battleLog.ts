@@ -1,7 +1,7 @@
 /**
  * What a battle remembers of itself (0.60.0), kept with it in the save: your
  * longest chain and the hits you took. The result screen shows both, so a
- * reload half way no longer forgets them. Since 0.77.0 it also keeps what
+ * reload half way no longer forgets them. Since 0.80.0 it also keeps what
  * your cards did (`tally`, ../service/tally.ts), for their service records
  * and contracts. Pure.
  */
@@ -20,7 +20,7 @@ export interface BattleLog {
   chain: { count: number; id: LinkId; round: number } | null;
   /** The hits your side took, in order. */
   hits: readonly Hit[];
-  /** What your cards did (0.77.0): plays, kills, Walker damage. */
+  /** What your cards did (0.80.0): plays, kills, Walker damage. */
   tally: BattleTally;
 }
 

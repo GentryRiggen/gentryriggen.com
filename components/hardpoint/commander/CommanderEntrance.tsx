@@ -63,6 +63,8 @@ interface CommanderEntranceProps {
   onBack?: () => void;
   /** Your rank on this ladder, under your pilot; "You" without one. */
   yourRank?: string;
+  /** A ranked fight's hardpoint (0.78.0), named over your pilot. */
+  taking?: string | null;
 }
 
 /** Both arrivals' sounds on their beats, until they are cut short. */
@@ -137,7 +139,7 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
 }
 
 /**
- * The matchup (0.28.0), a showdown since 0.77.0: the two pilots in front,
+ * The matchup (0.28.0), a showdown since 0.80.0: the two pilots in front,
  * yours on the left and theirs on the right, coming to square up in the
  * middle (matchup/pilots.ts), with their Walkers off in the haze behind
  * them, each turning up in its own way (matchup/arrivals.ts): it drops in,
@@ -161,6 +163,7 @@ export default function CommanderEntrance({
   drillTitle,
   onBack,
   yourRank,
+  taking = null,
 }: CommanderEntranceProps) {
   const isBoss = !pilot && commander.isBoss;
   const theirFaction = pilot?.faction ?? commander.faction;
@@ -410,6 +413,14 @@ export default function CommanderEntrance({
               data-beat="arrive"
               className={`${arrive} ${NEON_VAR[faction]} hp-board-name hp-board-second min-w-0 text-left [--hp-from:-40px]`}
             >
+              {taking && (
+                <p
+                  data-testid="hp-entrance-taking"
+                  className="mb-1 text-sm text-[#c3cad4] hp-big:text-lg"
+                >
+                  Taking <span className="text-white">{taking}</span>
+                </p>
+              )}
               <p
                 className={`text-lg leading-none font-semibold hp-big:text-3xl ${DISPLAY} ${factionStyle(faction).text}`}
               >

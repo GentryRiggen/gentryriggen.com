@@ -339,7 +339,7 @@ for (const [body, pilot] of Object.entries(PILOT)) {
   });
 }
 
-// The showdown (0.77.0): every pilot full-body, squared up, off a green
+// The showdown (0.80.0): every pilot full-body, squared up, off a green
 // screen. Theirs face left, yours faces right: they meet in the middle.
 const DUSK =
   "Light: a low warm dusk key light from the front and a hard cool rim light from behind outlining the helmet, shoulders and arms; deep soft shadows. The whole figure in frame from the top of the helmet to the boots with a little space around it, the boots near the bottom. The background must be one perfectly flat solid pure green (#00FF00), no floor, no shadow, no gradient, no smoke, so the figure can be cut out";
@@ -682,7 +682,7 @@ for (const doom of Object.keys(DOOMS)) {
 }
 for (const body of Object.keys(PILOT))
   cut(`hangar-pilot-${body}`, `pilot-${body}`, 900, 1200, { isKeyed: true });
-// The showdown's pilots (0.77.0); another player's in each side's light.
+// The showdown's pilots (0.80.0); another player's in each side's light.
 for (const id of Object.keys(COMMANDERS))
   cut(`duel-${id}`, `duel-${id}`, 720, 1280, { isKeyed: true });
 // Painted facing the wrong way, so mirrored: yours must face right.

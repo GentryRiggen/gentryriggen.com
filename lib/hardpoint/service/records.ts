@@ -1,5 +1,5 @@
 /**
- * Service records (0.77.0): every card you own counts its plays and kills
+ * Service records (0.80.0): every card you own counts its plays and kills
  * over every ranked battle and duel, and earns chevrons. Looks only: nothing
  * here changes a card's numbers. Pure.
  */

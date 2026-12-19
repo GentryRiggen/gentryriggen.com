@@ -168,7 +168,7 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
       }),
       // A runs veteran skips the Proving Grounds.
       drills: SKIPPED_DRILLS,
-      // A Private has contracts open: loading deals the first (0.77.0).
+      // A Private has contracts open: loading deals the first (0.80.0).
       contracts: expect.objectContaining({ lastDay: 0 }),
       // Season 1, peaking where the ladder starts (0.21.0).
       seasons: expect.objectContaining({
@@ -1384,7 +1384,7 @@ describe("hardpoint save (seasons and prestige, 0.21.0)", () => {
     };
     const storage = memory();
     writeSave(save, storage);
-    // Mid season 3: nothing to catch up (but the day's contracts, 0.77.0).
+    // Mid season 3: nothing to catch up (but the day's contracts, 0.80.0).
     const loaded = loadSave(seasonStartMs(3) + 1, storage);
     expect(loaded).toMatchObject({
       save: { ...save, contracts: expect.any(Object) },
@@ -1602,7 +1602,7 @@ describe("hardpoint save (20-card decks, 0.47.0)", () => {
   });
 });
 
-describe("hardpoint save (nothing worn, no co-star, 0.77.0)", () => {
+describe("hardpoint save (nothing worn, no co-star, 0.80.0)", () => {
   it("drops the worn trophy and the co-star's visits, quietly", () => {
     const save = emptySave();
     const old = {
@@ -1668,7 +1668,7 @@ describe("hardpoint save (what a battle remembers, 0.60.0)", () => {
     ).toEqual({ chain: null, hits: [log.hits[0]], tally: NO_TALLY });
   });
 
-  it("keeps what it can of the tally (0.77.0)", () => {
+  it("keeps what it can of the tally (0.80.0)", () => {
     const tally = reloaded({
       ...log,
       tally: {
@@ -1687,7 +1687,7 @@ describe("hardpoint save (what a battle remembers, 0.60.0)", () => {
       kills: 1e6,
       walker: 0,
     });
-    // A battle saved before 0.77.0 has none yet.
+    // A battle saved before 0.80.0 has none yet.
     const old = { chain: log.chain, hits: log.hits };
     expect(reloaded(old)?.log?.tally).toEqual(NO_TALLY);
   });
@@ -1912,7 +1912,7 @@ describe("hardpoint save: the salt (schema 24, 0.69.0)", () => {
   });
 });
 
-describe("hardpoint save: service (schema 25, 0.77.0)", () => {
+describe("hardpoint save: service (schema 25, 0.80.0)", () => {
   /** A Private with contracts dealt on a Thursday and some service. */
   function served(): SaveData {
     const save = veteranSave();

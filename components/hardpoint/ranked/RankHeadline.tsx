@@ -3,6 +3,7 @@ import type { CareerOutcome } from "@/lib/hardpoint/ranked/career";
 import type { ScrapGain } from "@/lib/hardpoint/ranked/finish";
 import { RANK, rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
 import { HEADING, MUTED } from "../menu/look";
+import HardpointGoal from "./HardpointGoal";
 import { NEON_VAR } from "../faction/factionStyle";
 import ScrapTally from "../tree/ScrapTally";
 import PromotionBadge from "./PromotionBadge";
@@ -93,6 +94,13 @@ export default function RankHeadline({
           <p className="max-w-xs text-sm text-[#c3cad4] hp-big:max-w-md hp-big:text-lg">
             {words.line}
           </p>
+          <HardpointGoal
+            faction={outcome.faction}
+            rank={after.rank}
+            change={isPromoted ? "taken" : outcome.isDemoted ? "lost" : null}
+            isBrief={isPromoted}
+            className="max-w-xs hp-big:max-w-md"
+          />
           {isLeadersNow && (
             <p
               data-testid="hp-path-leaders"

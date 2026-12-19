@@ -17,7 +17,7 @@ export function useBoarding(
   stage?: WalkerStageId,
   /** Another player's, in a duel (0.48.0). */
   theirStage?: WalkerStageId,
-  /** The showdown's two pilots (0.77.0), theirs and yours. */
+  /** The showdown's two pilots (0.80.0), theirs and yours. */
   theirPilot?: string,
   yourPilot?: string
 ): boolean {

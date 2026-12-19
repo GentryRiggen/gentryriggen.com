@@ -10,7 +10,7 @@ import {
 } from "@/lib/hardpoint/service/records";
 
 /**
- * Your cards' service records (0.77.0), from the save: read by the places
+ * Your cards' service records (0.80.0), from the save: read by the places
  * that show your own cards (the hand, the deck builder). Anywhere without
  * a provider (the guide, the gallery) reads none, so no chevrons.
  */

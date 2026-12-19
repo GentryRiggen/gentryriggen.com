@@ -15,7 +15,7 @@ interface OrderCardProps {
   size?: CardSize;
   /** The faction whose neon it wears (the card's own by default). */
   faction?: CardFaction;
-  /** Your own card's service tier (0.77.0): its chevrons. */
+  /** Your own card's service tier (0.80.0): its chevrons. */
   serviceTier?: number;
   className?: string;
 }
