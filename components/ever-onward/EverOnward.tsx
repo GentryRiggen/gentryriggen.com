@@ -14,6 +14,9 @@ import { EVER_ONWARD_VERSION } from "@/lib/ever-onward/version";
 import useBlockPinchZoom from "./useBlockPinchZoom";
 import scrollToTop from "./scrollToTop";
 import { isTester } from "@/lib/ever-onward/test/tester";
+import CloudInvite from "@/components/account/CloudInvite";
+import { useCloudSave } from "@/components/account/useAccount";
+import { EVER_ONWARD_CLOUD } from "@/lib/ever-onward/cloudSave";
 
 export default function EverOnward() {
   useBlockPinchZoom();
@@ -30,6 +33,9 @@ export default function EverOnward() {
     setCanTest(isTester());
   }, []);
   const { save, def, universe } = game;
+  // The account keeps this save; never a newer build's, which this one
+  // only reads around.
+  useCloudSave(EVER_ONWARD_CLOUD, { isPlaying: !!save && !game.hasNewerSave });
   // Back at the hub, start at the top rather than where the game was scrolled.
   const isInGame = !!def;
   useEffect(() => {
@@ -116,6 +122,16 @@ export default function EverOnward() {
           }
         />
       )}
+      <CloudInvite
+        game="ever-onward"
+        // Back at the hub after the first universe finished.
+        isDue={
+          !def &&
+          !isOnStartScreen &&
+          Object.values(save.universes).some((u) => u.completions > 0)
+        }
+        message="Sign in to keep your universes safe on any device."
+      />
       {(isUpdateReady || game.hasNewerSave) && (
         <UpdatePill
           onUpdate={update}

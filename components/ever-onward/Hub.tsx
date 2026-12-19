@@ -20,6 +20,7 @@ import type { JumpPoint } from "@/lib/ever-onward/test/jump";
 import type { MapPreset } from "@/lib/ever-onward/test/mapJump";
 import { uiFor } from "./universes";
 import TestModePanel from "./game/TestModePanel";
+import AccountButton from "@/components/account/AccountButton";
 import MusicToggle from "./audio/MusicToggle";
 import PixelSprite from "./start/PixelSprite";
 import RetroLabel from "./start/RetroLabel";
@@ -337,6 +338,12 @@ export default function Hub({ save, isRecovered, onPlay, testMode }: HubProps) {
           </Link>
         </footer>
       </main>
+      <AccountButton
+        game="ever-onward"
+        isCompact
+        isSquare
+        className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-30 touch-manipulation border-2 border-amber-500/70 bg-slate-950/70 text-amber-200 hover:border-amber-300"
+      />
       <MusicToggle className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-30" />
     </RetroPage>
   );
