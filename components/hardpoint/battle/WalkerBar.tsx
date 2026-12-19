@@ -1,4 +1,5 @@
 import { RULES } from "@/lib/hardpoint/battle/cards";
+import type { OverdriveCountdown } from "@/lib/hardpoint/battle/overdrive";
 import type { CardFaction } from "@/lib/hardpoint/battle/types";
 import { NEON_FILL, NEON_TEXT, SIDE_NEON } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
@@ -46,12 +47,21 @@ interface WalkerBarProps {
   /** A dragged shot or order is over it, and may land. */
   isHovered?: boolean;
   /**
-   * The hull its Overdrive wakes at, while it is still waiting: a notch on
-   * the line marks it, so both sides can plan around it. Left out once it
-   * is ready, used or off.
+   * Its Overdrive while waiting or used (0.80.3): waiting, a notch on the
+   * line marks the hull it wakes at and a line under the name says how far
+   * ("Overdrive in 3 dmg"), so both sides can plan around it; used, it says so
+   * quietly. Left out once it is ready (its button or tab takes over) or
+   * when it has none.
    */
-  overdriveAt?: number | null;
+  countdown?: OverdriveCountdown | null;
 }
+
+/** The countdown's colour: muted while far, the side's neon within two. */
+const COUNTDOWN_TONE: Record<OverdriveCountdown["tone"], string> = {
+  far: "text-[#a9b4c2]",
+  near: NEON_TEXT,
+  used: "text-[#a9b4c2]/60",
+};
 
 /**
  * The Walker gun chip, state only (no glow asking to be used). available: it
@@ -165,7 +175,7 @@ export default function WalkerBar({
   under,
   isBig = false,
   isHovered = false,
-  overdriveAt = null,
+  countdown = null,
 }: WalkerBarProps) {
   /** A Walker smaller than the standard one (an easy commander's). */
   const isShort = max < RULES.walkerHull;
@@ -187,6 +197,8 @@ export default function WalkerBar({
   const change = after === null ? 0 : Math.abs(hull - after);
   const percent = Math.max(0, Math.min(100, (reach / max) * 100));
   /** Where on the line the Overdrive notch sits (share of this track). */
+  const overdriveAt =
+    countdown && countdown.tone !== "used" ? countdown.at : null;
   const notch =
     overdriveAt !== null && overdriveAt > 0 && overdriveAt < max
       ? hullWidth((overdriveAt / max) * 100)
@@ -202,7 +214,7 @@ export default function WalkerBar({
         ref={placeRef}
         type="button"
         data-testid={testId}
-        aria-label={`${label}: ${hull} of ${max} hull${notch ? `, Overdrive at ${overdriveAt}` : ""}${isShort ? `, a smaller Walker than your ${RULES.walkerHull}` : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
+        aria-label={`${label}: ${hull} of ${max} hull${countdown ? `, ${countdown.name}: ${countdown.text}${notch ? ` (wakes at ${overdriveAt} hull)` : ""}` : ""}${isShort ? `, a smaller Walker than your ${RULES.walkerHull}` : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
         onClick={(event) => {
           event.stopPropagation();
           onTap();
@@ -216,10 +228,26 @@ export default function WalkerBar({
         {portrait}
         <span className="flex min-w-0 flex-1 flex-col justify-end">
           <span className="flex min-w-0 items-end justify-between gap-2">
-            <span
-              className={`${DISPLAY} -mb-1 min-w-0 truncate pb-1 leading-none font-semibold text-white ${isBig ? "text-[28px]" : "text-[21px]"}`}
-            >
-              {label}
+            <span className="flex min-w-0 flex-col">
+              <span
+                className={`${DISPLAY} -mb-1 min-w-0 truncate pb-1 leading-none font-semibold text-white ${isBig ? "text-[28px]" : "text-[21px]"}`}
+              >
+                {label}
+              </span>
+              {/* Its Overdrive in words, over the line it counts down:
+                  a fact, never lit, pulsing or moving. */}
+              {countdown && (
+                <span
+                  aria-hidden="true"
+                  data-testid={`${testId}-overdrive-count`}
+                  data-tone={countdown.tone}
+                  className={`${DISPLAY} mt-[3px] min-w-0 truncate leading-none font-semibold tabular-nums ${
+                    isBig ? "text-[15px]" : "text-[12px]"
+                  } ${COUNTDOWN_TONE[countdown.tone]}`}
+                >
+                  {countdown.text}
+                </span>
+              )}
             </span>
             {preview && tone && after === null && (
               <span
@@ -276,15 +304,19 @@ export default function WalkerBar({
                 )}
               </span>
               {/* The Overdrive notch: at or under it, this Walker's
-                  Overdrive is ready. A plain mark, never lit or moving. */}
+                  Overdrive is ready. A solid post standing well clear of the
+                  line, edged in black so it reads on any neon; never lit or
+                  moving. */}
               {notch && (
                 <span
                   aria-hidden="true"
                   data-testid={`${testId}-overdrive-notch`}
-                  className={`pointer-events-none absolute left-0 border-r-2 border-white/80 ${
-                    isBig ? "-inset-y-1.5" : "-inset-y-1"
+                  className={`pointer-events-none absolute left-0 ${
+                    isBig ? "-inset-y-[7px]" : "-inset-y-[5px]"
                   } ${notch}`}
-                />
+                >
+                  <span className="absolute inset-y-0 right-0 w-[2px] translate-x-1/2 rounded-[1px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.85)]" />
+                </span>
               )}
             </span>
             {isShort && (

@@ -83,3 +83,43 @@ export function overdriveStatus(
   if (side.overdriveUsed) return "used";
   return isOverdriveHull(side.walker, side.walkerMax) ? "ready" : "waiting";
 }
+
+/** Within this much more hull damage, a waiting Overdrive's count wears its side's neon. */
+export const OVERDRIVE_NEAR = 2;
+
+/**
+ * A waiting Overdrive in words (0.80.3), under its Walker's hull: "Hammerfall
+ * in 3" is 3 more hull damage from waking it. Both sides see both.
+ */
+export interface OverdriveCountdown {
+  name: string;
+  /** "Hammerfall in 3", or "Hammerfall used". */
+  text: string;
+  /** far: more than `OVERDRIVE_NEAR` away; near: within it; used: spent. */
+  tone: "far" | "near" | "used";
+  /** The hull it wakes at. */
+  at: number;
+}
+
+/**
+ * The countdown a Walker bar shows, or null when there is nothing to count:
+ * no Overdrive (no faction, training), or ready (its button or tab says so).
+ */
+export function overdriveCountdown(
+  side: Pick<SideState, "faction" | "walker" | "walkerMax">,
+  status: OverdriveStatus
+): OverdriveCountdown | null {
+  if (!side.faction || status === "off" || status === "ready") return null;
+  const { name } = OVERDRIVES[side.faction];
+  const at = overdriveHullOf(side.walkerMax);
+  if (status === "used")
+    return { name, text: "Overdrive used", tone: "used", at };
+  /** Still waiting, so at least one more point of damage. */
+  const left = Math.max(1, side.walker - at);
+  return {
+    name,
+    text: `Overdrive in ${left} dmg`,
+    tone: left <= OVERDRIVE_NEAR ? "near" : "far",
+    at,
+  };
+}

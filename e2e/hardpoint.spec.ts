@@ -712,7 +712,7 @@ test.describe("on an iPad in landscape", () => {
 test.describe("on an iPhone", () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 
-  test("Overdrive notch: marks where each Walker's wakes, gone once ready", async ({
+  test("Overdrive notch and countdown: where and how far each Walker's wakes, gone once ready", async ({
     page,
   }, testInfo) => {
     const errors = watchErrors(page);
@@ -727,6 +727,13 @@ test.describe("on an iPhone", () => {
     await expect(
       page.getByTestId("hp-walker-enemy-overdrive-notch")
     ).toBeVisible();
+    // And in words: how much more hull damage wakes it (0.80.3).
+    await expect(
+      page.getByTestId("hp-walker-player-overdrive-count")
+    ).toHaveText(/^Overdrive in \d+ dmg$/);
+    await expect(
+      page.getByTestId("hp-walker-enemy-overdrive-count")
+    ).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("notch.png") });
 
     await page.evaluate(() => {
@@ -740,6 +747,9 @@ test.describe("on an iPhone", () => {
     await expect(page.getByTestId("hp-overdrive")).toBeVisible();
     await expect(
       page.getByTestId("hp-walker-player-overdrive-notch")
+    ).toHaveCount(0);
+    await expect(
+      page.getByTestId("hp-walker-player-overdrive-count")
     ).toHaveCount(0);
     await expect(
       page.getByTestId("hp-walker-enemy-overdrive-notch")
