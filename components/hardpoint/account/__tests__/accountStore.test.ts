@@ -6,6 +6,7 @@ import { REQUEST_KEY, handOver, matchNumber } from "@/lib/account/link";
 import { BUILD } from "@/lib/hardpoint/account/cloud";
 import { FakeFirebase } from "@/lib/account/testing";
 import { ACCOUNT_KEY, PLAYER_AUTH_KEY } from "@/lib/hardpoint/account/keys";
+import { DUELS_KEY } from "@/lib/hardpoint/duel/record";
 import {
   SAVE_SCHEMA,
   type SaveData,
@@ -541,6 +542,30 @@ describe("one sign-in for every game", () => {
     expect(currentAccount().account).toBeNull();
     expect(window.localStorage.getItem(ACCOUNT_KEY)).toBeNull();
     expect(computer.save.stats.wins).toBe(3);
+  });
+
+  it("lets go of the account's shared deck when signed out from a game Hardpoint wasn't open in", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    computer.putDown();
+    // Signed out in Flamelings: the site's keys go, Hardpoint's record stays
+    // with no email, and a deck the account shared is still marked up here.
+    const uid = server.uidOf(EMAIL);
+    delete computer.stored[PLAYER_AUTH_KEY];
+    delete computer.stored["gr:account"];
+    computer.stored[ACCOUNT_KEY] = JSON.stringify({ uid, email: "", rev: 1 });
+    computer.stored[DUELS_KEY] = JSON.stringify({
+      isUp: true,
+      deckId: "a".repeat(64),
+    });
+    setCurrent(null);
+    await computer.use();
+    expect(currentAccount().account).toBeNull();
+    expect(window.localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+    const duels = JSON.parse(window.localStorage.getItem(DUELS_KEY) ?? "{}");
+    expect(duels.isUp).toBe(false);
+    expect(duels.deckId).toBeNull();
   });
 
   it("deletes every game's save with the account", async () => {

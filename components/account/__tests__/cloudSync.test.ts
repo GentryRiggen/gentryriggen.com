@@ -435,6 +435,23 @@ describe("the site's one sign-in", () => {
   });
 });
 
+describe("signing out", () => {
+  it("keeps Hardpoint's record, with no email, for Hardpoint to let go of", async () => {
+    const tablet = await new Device().use();
+    await tablet.signIn();
+    const uid = server.uidOf(EMAIL);
+    window.localStorage.setItem(
+      "hardpoint:account:v1",
+      JSON.stringify({ uid, email: EMAIL, rev: 2 })
+    );
+    await signOut();
+    const kept = JSON.parse(
+      window.localStorage.getItem("hardpoint:account:v1")!
+    );
+    expect(kept).toEqual({ uid, email: "", rev: 2 });
+  });
+});
+
 describe("one device, more than one player", () => {
   it("never puts a brother's game into his sister's empty account", async () => {
     const tablet = await new Device().use();

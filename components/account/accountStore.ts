@@ -341,16 +341,29 @@ export async function pasteLink(
 
 // --- Using it ---
 
+/** Hardpoint's record with no email in it; null when there is none. */
+function withoutEmail(raw: string | null): string | null {
+  try {
+    const v: unknown = JSON.parse(raw ?? "null");
+    if (typeof v !== "object" || v === null) return null;
+    return JSON.stringify({ ...v, email: "" });
+  } catch {
+    return null;
+  }
+}
+
 /** Forgets the account here. Every game stays on the device. */
 export function forgetAccount(patch: Partial<AccountState> = {}): void {
   forgetSignIn(PLAYER_AUTH_KEY);
   forgetSignIn(OLD_PLAYER_AUTH_KEY);
   writeKey(SESSION_KEY, null);
-  // What each game had in common with the account goes, and Hardpoint's
-  // record (it holds the email). Whose each game is (`gr:owner`) and the
-  // copies set aside, per player, stay.
+  // What each game had in common with the account goes. Hardpoint's record
+  // loses the email but stays until Hardpoint next opens and forgets it
+  // itself, letting go of the account's shared deck as it does
+  // (leaveDeckBehind). Whose each game is (`gr:owner`) and the copies set
+  // aside, per player, stay.
   for (const slug of CLOUD_SLUGS) writeKey(syncKey(slug), null);
-  writeKey(HARDPOINT_ACCOUNT_KEY, null);
+  writeKey(HARDPOINT_ACCOUNT_KEY, withoutEmail(readKey(HARDPOINT_ACCOUNT_KEY)));
   set({ session: null, ...patch });
 }
 
