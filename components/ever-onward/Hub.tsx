@@ -327,7 +327,8 @@ export default function Hub({ save, isRecovered, onPlay, testMode }: HubProps) {
           </details>
         )}
         <p className="self-center bg-[#02030a]/75 px-3 py-1 text-center font-mono text-xs text-slate-200">
-          More universes on the way. Your game saves on this device.
+          More universes on the way. Your game saves on this device, and to your
+          account when you sign in.
         </p>
         <footer className="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 self-center bg-[#02030a]/75 px-3 py-1 font-mono text-xs text-slate-200">
           <Link href="/ever-onward/versions" className={retroLinkClass}>

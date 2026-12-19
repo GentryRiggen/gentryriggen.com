@@ -184,7 +184,6 @@ export function useGame(): GameApi {
     isNewerSaveRef.current = !!isFromNewerVersion;
     saveRef.current = loaded;
     writtenRef.current = loaded;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSave(loaded);
     setRecovered(wasRecovered);
     setHasNewerSave(!!isFromNewerVersion);

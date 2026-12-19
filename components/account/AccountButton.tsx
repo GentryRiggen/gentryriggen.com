@@ -18,7 +18,11 @@ interface AccountButtonProps {
 }
 
 /** A person in a circle; a tick when signed in. */
-function PersonIcon({ isSignedIn }: { isSignedIn: boolean }) {
+interface PersonIconProps {
+  isSignedIn: boolean;
+}
+
+function PersonIcon({ isSignedIn }: PersonIconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 shrink-0">
       <circle cx="12" cy="8" r="4" fill="currentColor" />
