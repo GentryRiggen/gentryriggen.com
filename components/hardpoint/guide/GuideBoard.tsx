@@ -1,8 +1,9 @@
 import { useId } from "react";
+import { UNITS } from "@/lib/hardpoint/battle/cards";
 import type { Side, UnitId } from "@/lib/hardpoint/battle/types";
 import CardBack from "../battle/CardBack";
 import MechCard from "../battle/MechCard";
-import PreviewBadge from "../battle/PreviewBadge";
+import LockOn from "../battle/LockOn";
 import StatusBadge from "../battle/StatusBadge";
 import type { Preview } from "../battle/targeting";
 import WalkerBar, { type GunState } from "../battle/WalkerBar";
@@ -109,7 +110,12 @@ function Cell({ cell, side }: CellProps) {
         />
       )}
       {cell && "unit" in cell && cell.isWaking && <StatusBadge kind="next" />}
-      {cell?.preview && <PreviewBadge preview={cell.preview} />}
+      {cell?.preview && (
+        <LockOn
+          preview={cell.preview}
+          hull={"unit" in cell ? UNITS[cell.unit].hull : null}
+        />
+      )}
     </div>
   );
 }

@@ -71,6 +71,12 @@ export interface Preview {
   isRisky: boolean;
   /** Not damage: a repair ("heal") or another effect ("info"). */
   tone?: "heal" | "info";
+  /** The damage that lands on this target, so its hull can show before and after. */
+  hit?: number;
+  /** The hull a repair puts back on this target. */
+  heal?: number;
+  /** The hit would wreck it ("yes"), or might (a face-down card). */
+  wrecks?: "yes" | "maybe";
 }
 
 export interface TargetOption {
@@ -79,6 +85,12 @@ export interface TargetOption {
   preview: Preview | null;
   /** An order aimed at an empty-looking slot: what to write there. */
   label?: string;
+}
+
+/** Whether a hit wrecks the target, given how many of its options die. */
+function wrecking(kills: number, options: number): Pick<Preview, "wrecks"> {
+  if (kills === 0) return {};
+  return { wrecks: kills === options ? "yes" : "maybe" };
 }
 
 /** Sums up the possible outcomes in words, honest about what is unknown. */
@@ -106,6 +118,8 @@ export function summarize(outcomes: AttackOutcome[]): Preview | null {
     main,
     back,
     isRisky: outcomes.some((o) => o.attackerDestroyed),
+    hit: damage,
+    ...(outcomes[0].unit === null ? {} : wrecking(kills, outcomes.length)),
   };
 }
 
@@ -234,7 +248,7 @@ function damagePreview(
   const seen = sideView.board[slot];
   if (!seen) return null;
   const damage = landedDamage(sideView.faction, slot, seen, amount);
-  if (damage === 0) return { main: "-0", back: null, isRisky: false };
+  if (damage === 0) return { main: "-0", back: null, isRisky: false, hit: 0 };
   const options = isHidden(seen)
     ? unitsCosting(seen.cost, sideView.faction).map((unit) => ({
         unit,
@@ -250,7 +264,13 @@ function damagePreview(
       : kills > 0
         ? `-${damage} ?`
         : `-${damage}`;
-  return { main, back: null, isRisky: false };
+  return {
+    main,
+    back: null,
+    isRisky: false,
+    hit: damage,
+    ...wrecking(kills, options.length),
+  };
 }
 
 /** The lanes Hammerfall can come down on (no other Overdrive is aimed). */
@@ -301,7 +321,13 @@ function orderPreview(
       ORDER_RULES.repairWalker,
       sideView.walkerMax - sideView.walker
     );
-    return { main: `+${amount}`, back: null, isRisky: false, tone: "heal" };
+    return {
+      main: `+${amount}`,
+      back: null,
+      isRisky: false,
+      tone: "heal",
+      heal: amount,
+    };
   }
   const slot = Number(at) as SlotIndex;
   const seen = sideView.board[slot];
@@ -380,7 +406,13 @@ function orderPreview(
     case "fieldRepair": {
       if (isHidden(seen)) return null;
       const amount = Math.min(ORDER_RULES.repairMech, seen.maxHull - seen.hull);
-      return { main: `+${amount}`, back: null, isRisky: false, tone: "heal" };
+      return {
+        main: `+${amount}`,
+        back: null,
+        isRisky: false,
+        tone: "heal",
+        heal: amount,
+      };
     }
     case "holdTheLine":
       return {

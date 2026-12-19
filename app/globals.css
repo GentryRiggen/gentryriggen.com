@@ -12115,6 +12115,25 @@ button:focus-visible {
     0 0 0 2px #000,
     0 0 0 3.5px #fff;
 }
+/* A target with a lock-on (0.78.0): its corners are the frame, so the
+   card's edge stays clear. */
+.hp-target.hp-locked {
+  box-shadow: none;
+}
+/* The lock-on's corners close in once as aiming starts, then hold still. */
+@keyframes hp-lock {
+  from {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hp-lock {
+  animation: hp-lock 0.18s ease-out both;
+}
 /* The card you picked up: the same frame in your neon. */
 .hp-picked {
   box-shadow:
@@ -12253,6 +12272,7 @@ button:focus-visible {
   .hp-flip,
   .hp-spark,
   .hp-pop,
+  .hp-lock,
   .hp-page {
     animation: none;
   }
