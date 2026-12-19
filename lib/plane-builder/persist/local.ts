@@ -1,3 +1,4 @@
+import { applyPlaneBuilderAdopted } from "../cloudSave";
 import { newProgress, type Progress } from "../economy/progress";
 import { RESET_BELOW, SAVE_VERSION, parseSave, type SaveV5 } from "./schema";
 
@@ -48,6 +49,7 @@ function backUp(raw: string): boolean {
 }
 
 export function loadProgress(): LoadResult {
+  applyPlaneBuilderAdopted();
   let raw: string | null;
   try {
     raw = window.localStorage.getItem(SAVE_KEY);

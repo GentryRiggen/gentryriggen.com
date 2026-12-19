@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useCloudSave } from "@/components/account/useAccount";
 import useWebGLSupport from "@/components/ship-builder/hooks/useWebGLSupport";
 import UpdatePill from "@/components/update/UpdatePill";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
+import {
+  PLANE_BUILDER_CLOUD,
+  applyPlaneBuilderAdopted,
+} from "@/lib/plane-builder/cloudSave";
 import { LEVELS } from "@/lib/plane-builder/levels";
 import { loadProgress, saveProgress } from "@/lib/plane-builder/persist/local";
 import { useDailySync } from "@/lib/plane-builder/state/dailySync";
@@ -27,6 +32,10 @@ import SkyMap from "./ui/SkyMap";
 import Steering from "./ui/Steering";
 import { focusRingClass } from "./ui/styles";
 import WebGLFallback from "./ui/WebGLFallback";
+
+// A game just taken from the account is written before anything reads the
+// save or the board's account (the page it replaced may have saved as it went).
+applyPlaneBuilderAdopted();
 
 const RECOVERED_NOTICE =
   "Your old save couldn't be read, so we started fresh. A copy was kept.";
@@ -53,6 +62,7 @@ export default function PlaneBuilder() {
   useLeaderboardSync();
   useDailySync();
   useServiceWorker();
+  useCloudSave(PLANE_BUILDER_CLOUD);
   const { isUpdateReady, update } = useGameUpdate("plane-builder", {
     saveNow: saveProgressNow,
     version: PLANE_BUILDER_VERSION,

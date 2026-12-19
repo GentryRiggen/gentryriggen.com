@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.17.0",
+    date: "2026-12-18",
+    title: "Your planes on any device",
+    highlights: [
+      "Tap the person button at the top of the worlds list to sign in. Your plane, coins, worlds, prestige and Sky Map are then kept safe, and they're there on your other iPad or computer too",
+      "Your leaderboard name comes with you as well. Signing in is free and optional, with a grown-up's email",
+    ],
+  },
+  {
     version: "1.16.1",
     date: "2026-12-18",
     title: "Only your game's updates",
