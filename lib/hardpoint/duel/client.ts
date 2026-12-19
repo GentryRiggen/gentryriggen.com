@@ -553,6 +553,18 @@ export async function leaveResult(
 }
 
 /** Forgets Hardpoint's anonymous account (only once its deck is gone). */
+/**
+ * This device's own anonymous account, never a new one: what shared a deck
+ * before the player signed in, once the site's sign-in is already kept.
+ */
+export async function anonymousSession(): Promise<Session | null> {
+  return getIdToken({
+    storageKey: HARDPOINT_AUTH_KEY,
+    fetchImpl: patientFetch,
+    isExistingOnly: true,
+  });
+}
+
 export function forgetAccount(): void {
   forgetSignIn(HARDPOINT_AUTH_KEY);
 }

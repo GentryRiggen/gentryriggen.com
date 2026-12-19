@@ -4,47 +4,63 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { appCheckHeaders } from "@/lib/firebase/appCheck";
 import {
+  type AccountGame,
+  GAME_NAMES,
+  isAccountGame,
+  returnPath,
+} from "@/lib/account/games";
+import {
   handOver,
   isEmail,
   isLinkCode,
   isLinkId,
   matchNumber,
-} from "@/lib/hardpoint/account/link";
-import { FOCUS, HEADING, MUTED, TEXT_BUTTON } from "../menu/look";
-import {
-  AMBER_BUTTON,
-  DISPLAY,
-  GHOST_BUTTON,
-  HANGAR_BG,
-  SAFE_BOTTOM,
-  SAFE_SIDES,
-  SAFE_TOP,
-} from "../styles";
+} from "@/lib/account/link";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { currentAccount, loadAccount, signInHere } from "./accountStore";
+import {
+  BODY,
+  CARD,
+  HEADING,
+  INPUT,
+  LINK_BUTTON,
+  PRIMARY,
+  PROBLEM,
+  SECONDARY,
+  SMALL,
+} from "./look";
 
 /** Wrong numbers allowed before the link is no use here. */
 const TRIES = 3;
+/** How long "You're signed in" shows before the game opens by itself. */
+const RETURN_MS = 1500;
 
 type Step =
   | { at: "reading" | "working" | "bad" | "failed" }
   | { at: "number" | "email"; id: string; code: string }
   | { at: "done"; where: "here" | "there" };
 
-const INPUT = `min-h-14 w-full rounded-[4px] border border-white/25 bg-[#0b1118] px-3 text-[#eef2f7] ${FOCUS}`;
-const PRIMARY = `${AMBER_BUTTON} ${DISPLAY} flex min-h-14 w-full items-center justify-center text-2xl font-semibold disabled:opacity-60`;
-const QUIET = `${GHOST_BUTTON} ${DISPLAY} flex min-h-12 w-full items-center justify-center text-xl`;
+interface LinkPageProps {
+  /** The game an old link (from before the account was shared) is for. */
+  fallbackFrom?: AccountGame;
+}
 
 /**
- * Where an emailed link opens. In the browser that asked for it, it signs in
- * and that's that. Anywhere else (an iPhone's home-screen app shares nothing
- * with Safari) the player types the number their game shows, and the link's
- * code is left for that game to pick up.
+ * Where an emailed link opens, for every game. In the browser that asked for
+ * it, it signs in and goes back to the game. Anywhere else (an iPhone's
+ * home-screen app shares nothing with Safari) the player types the number
+ * their game shows, and the link's code is left for that game to pick up.
  */
-export default function LinkPage() {
+export default function LinkPage({ fallbackFrom }: LinkPageProps) {
   const [step, setStep] = useState<Step>({ at: "reading" });
   const [typed, setTyped] = useState("");
   const [wrong, setWrong] = useState(0);
   const [word, setWord] = useState<string | null>(null);
+  const [from, setFrom] = useState<AccountGame | "account">(
+    fallbackFrom ?? "account"
+  );
+  const name = from === "account" ? "the game" : GAME_NAMES[from];
+  const back = returnPath(from);
 
   /** The link works once: so does this (dev runs effects twice). */
   const isRead = useRef(false);
@@ -55,9 +71,11 @@ export default function LinkPage() {
     const query = new URLSearchParams(window.location.search);
     const id = query.get("r");
     const code = query.get("oobCode");
+    const game = query.get("from");
     // The code is as good as a password until it's used: out of the address.
     window.history.replaceState(null, "", window.location.pathname);
     void (async () => {
+      if (isAccountGame(game)) setFrom(game);
       if (!isLinkId(id) || !isLinkCode(code)) {
         setStep({ at: "bad" });
         return;
@@ -78,6 +96,16 @@ export default function LinkPage() {
     })();
   }, []);
 
+  // Signed in here: back to the game it was asked for in.
+  useEffect(() => {
+    if (step.at !== "done" || step.where !== "here") return;
+    const timer = window.setTimeout(
+      () => window.location.assign(back),
+      RETURN_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [step, back]);
+
   async function matchIt(event: FormEvent) {
     event.preventDefault();
     if (step.at !== "number") return;
@@ -85,7 +113,7 @@ export default function LinkPage() {
       setTyped("");
       setWrong(wrong + 1);
       if (wrong + 1 >= TRIES) setStep({ at: "bad" });
-      else setWord("That isn't the number. Look again in Hardpoint.");
+      else setWord(`That isn't the number. Look again in ${name}.`);
       return;
     }
     const { id, code } = step;
@@ -125,53 +153,53 @@ export default function LinkPage() {
 
   return (
     <main
-      data-testid="hp-link"
+      data-testid="account-link"
       data-step={step.at}
-      className={`flex min-h-[100dvh] flex-col items-center justify-center ${HANGAR_BG} ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`flex min-h-[100dvh] flex-col items-center justify-center bg-slate-100 dark:bg-slate-950 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex w-full max-w-sm flex-col gap-5 px-2">
+      <div className={`${CARD} flex flex-col gap-5`}>
         {(step.at === "reading" || step.at === "working") && (
-          <h1 role="status" className={`${HEADING} text-4xl`}>
+          <h1 role="status" className={HEADING}>
             Signing in…
           </h1>
         )}
         {step.at === "number" && (
           <form onSubmit={matchIt} className="flex flex-col gap-5">
-            <h1 className={`${HEADING} text-5xl`}>Sign in to Hardpoint</h1>
-            <label className="flex flex-col gap-3 text-base leading-relaxed">
-              Type the number Hardpoint is showing you, and you&apos;re signed
-              in there.
+            <h1 className={HEADING}>Sign in to {name}</h1>
+            <label className={`flex flex-col gap-3 ${BODY}`}>
+              Type the number {name} is showing you, and you&apos;re signed in
+              there.
               <input
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={2}
-                data-testid="hp-link-number"
+                data-testid="link-number"
                 value={typed}
                 onChange={(event) =>
                   setTyped(event.target.value.replace(/\D/g, ""))
                 }
-                className={`${INPUT} ${DISPLAY} text-center text-5xl`}
+                className={`${INPUT} text-center text-5xl font-black tabular-nums`}
               />
             </label>
             {word && <Problem>{word}</Problem>}
             <button
               type="submit"
-              data-testid="hp-link-match"
+              data-testid="link-match"
               disabled={typed.length < 2}
               className={PRIMARY}
             >
               Sign in
             </button>
-            <p className={`text-sm leading-snug ${MUTED}`}>
+            <p className={SMALL}>
               Didn&apos;t ask to sign in? Close this page. Nobody gets in
               without the number, so never tell it to anyone or type one
               somebody sends you.
             </p>
             <button
               type="button"
-              data-testid="hp-link-here"
+              data-testid="link-here"
               onClick={() => goTo({ ...step, at: "email" })}
-              className={`${TEXT_BUTTON} min-h-11 text-base underline`}
+              className={LINK_BUTTON}
             >
               Play in this browser instead
             </button>
@@ -183,8 +211,8 @@ export default function LinkPage() {
             noValidate
             className="flex flex-col gap-5"
           >
-            <h1 className={`${HEADING} text-5xl`}>Play in this browser</h1>
-            <label className="flex flex-col gap-3 text-base leading-relaxed">
+            <h1 className={HEADING}>Play in this browser</h1>
+            <label className={`flex flex-col gap-3 ${BODY}`}>
               Type the email this link was sent to.
               <input
                 type="email"
@@ -192,16 +220,16 @@ export default function LinkPage() {
                 autoComplete="email"
                 autoCapitalize="none"
                 spellCheck={false}
-                data-testid="hp-link-email"
+                data-testid="link-email"
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
-                className={`${INPUT} text-base`}
+                className={INPUT}
               />
             </label>
             {word && <Problem>{word}</Problem>}
             <button
               type="submit"
-              data-testid="hp-link-email-go"
+              data-testid="link-email-go"
               className={PRIMARY}
             >
               Sign in
@@ -209,7 +237,7 @@ export default function LinkPage() {
             <button
               type="button"
               onClick={() => goTo({ ...step, at: "number" })}
-              className={`${TEXT_BUTTON} min-h-11 text-base underline`}
+              className={LINK_BUTTON}
             >
               Back
             </button>
@@ -217,37 +245,33 @@ export default function LinkPage() {
         )}
         {step.at === "done" && (
           <>
-            <h1 role="status" className={`${HEADING} text-5xl`}>
+            <h1 role="status" className={HEADING}>
               You&apos;re signed in
             </h1>
-            <p className="text-base leading-relaxed">
+            <p className={BODY}>
               {step.where === "there"
-                ? "Now go back to Hardpoint, where you saw the number. If it's on your home screen, open it from there. You can close this page."
-                : "Your game is on its way."}
+                ? `Now go back to ${name}, where you saw the number. If it's on your home screen, open it from there. You can close this page.`
+                : `Taking you back to ${name}…`}
             </p>
             {step.where === "here" && (
-              <Link
-                href="/hardpoint"
-                data-testid="hp-link-open"
-                className={PRIMARY}
-              >
-                Open Hardpoint
+              <Link href={back} data-testid="link-open" className={PRIMARY}>
+                {from === "account" ? "Open your account" : `Open ${name}`}
               </Link>
             )}
           </>
         )}
         {(step.at === "bad" || step.at === "failed") && (
           <>
-            <h1 role="alert" className={`${HEADING} text-5xl`}>
+            <h1 role="alert" className={HEADING}>
               {step.at === "bad" ? "This link won't work" : "Couldn't sign in"}
             </h1>
-            <p className="text-base leading-relaxed">
+            <p className={BODY}>
               {step.at === "bad"
-                ? "It was used already, or it's too old. Ask for a new one in Hardpoint."
+                ? `It was used already, or it's too old. Ask for a new one in ${name}.`
                 : "Check your connection, then tap the link in your email again."}
             </p>
-            <Link href="/hardpoint" className={QUIET}>
-              Open Hardpoint
+            <Link href={back} className={SECONDARY}>
+              {from === "account" ? "Open your account" : `Open ${name}`}
             </Link>
           </>
         )}
@@ -258,7 +282,7 @@ export default function LinkPage() {
 
 function Problem({ children }: { children: string }) {
   return (
-    <p role="alert" className="text-sm leading-snug text-[#ff8a80]">
+    <p role="alert" className={PROBLEM}>
       {children}
     </p>
   );

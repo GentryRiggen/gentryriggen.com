@@ -14,7 +14,7 @@ import {
   int,
 } from "../../leaderboard/client";
 import { HARDPOINT_VERSION } from "../version";
-import { patiently } from "./link";
+import { patiently } from "../../account/link";
 
 /** What is kept online, as localStorage holds it. */
 export interface Kept {

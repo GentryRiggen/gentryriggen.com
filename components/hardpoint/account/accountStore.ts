@@ -1,16 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import {
-  appCheckHeaders,
-  browserEnv,
-  isRealBrowser,
-} from "@/lib/firebase/appCheck";
 import { hasOwn } from "@/lib/game-kit/compat";
 import {
   type CloudSave,
   type Kept,
-  deleteCloud,
   newWriteId,
   readCloud,
   withWrite,
@@ -21,35 +15,32 @@ import {
   isSameSave,
   withMyChoices,
 } from "@/lib/hardpoint/account/decide";
-import { ACCOUNT_KEY, PLAYER_AUTH_KEY } from "@/lib/hardpoint/account/keys";
-import {
-  type LinkRequest,
-  REQUEST_KEY,
-  type SendResult,
-  type SignedIn,
-  clearHandOver,
-  codeIn,
-  deleteLogin,
-  isEmail,
-  newLinkId,
-  parseRequest,
-  patiently,
-  pickUp,
-  redeemLink,
-  sendLink,
-} from "@/lib/hardpoint/account/link";
+import { ACCOUNT_KEY } from "@/lib/hardpoint/account/keys";
+import type { LinkRequest, SendResult } from "@/lib/account/link";
+import type { StoredSession } from "@/lib/account/keys";
 import { INVITE_KEY, LAST_MILESTONE } from "@/lib/hardpoint/account/invite";
-import { deckIdOf, unshareDeck } from "@/lib/hardpoint/duel/client";
 import { keepCopy } from "@/lib/hardpoint/save";
 import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
-import {
-  type AuthSession,
-  dropCachedToken,
-  forgetSignIn,
-  getIdToken,
-  rememberSignIn,
-} from "@/lib/leaderboard/auth";
+import { type AuthSession, dropCachedToken } from "@/lib/leaderboard/auth";
+import { PLAYER_AUTH_KEY } from "@/lib/account/keys";
 import type { ClientDeps } from "@/lib/leaderboard/client";
+import {
+  accountDeps,
+  askForLink as askSiteForLink,
+  checkRequest as checkSiteRequest,
+  currentAccount as currentSite,
+  deleteAccount as deleteSiteAccount,
+  dropRequest as dropSiteRequest,
+  getPlayerSession,
+  isAccountOnline,
+  loadAccount as loadSite,
+  onSessionChange,
+  pasteLink as pasteSiteLink,
+  resetAccountState,
+  setAccountDeps as setSiteDeps,
+  signInHere as signInSiteHere,
+  signOut as signOutSite,
+} from "@/components/account/accountStore";
 import {
   adoptDuels,
   duelsToKeep,
@@ -60,10 +51,11 @@ import {
 } from "../duel/duelStore";
 
 /**
- * The player's account on this device: who is signed in, the link being
- * waited for, and keeping the game here and the game online the same. All of
- * it is optional: signed out, offline or in dev, the game never notices.
- * Design: docs/superpowers/specs/2026-12-16-hardpoint-accounts-design.md.
+ * Hardpoint's game and the site's account (components/account/accountStore,
+ * the one sign-in every game shares): keeping the game here and the game
+ * online the same. All of it is optional: signed out, offline or in dev, the
+ * game never notices. Design:
+ * docs/superpowers/specs/2026-12-16-hardpoint-accounts-design.md.
  */
 
 /** Who is signed in and what the account was last known to hold. */
@@ -149,17 +141,11 @@ export interface Device {
 
 let state = INITIAL;
 let device: Device | null = null;
-let deps: ClientDeps = {};
 let isListening = false;
 /** One thing at a time with the account, in order. */
 let line: Promise<unknown> = Promise.resolve();
-/**
- * When the check for an opened link began, or 0. Not just a flag: an iPhone
- * freezes a home-screen app it leaves, and a check frozen with it may never
- * end, so after a while it no longer holds up the next.
- */
-let checkingSince = 0;
-const CHECK_STALE_MS = 15_000;
+/** The uid a sign-in is being taken up for, while it is. */
+let adopting: string | null = null;
 /** The account hasn't been looked at since the game was last opened. */
 let isLookOwed = false;
 const listeners = new Set<() => void>();
@@ -239,67 +225,117 @@ export function parseAccount(raw: string | null): Account | null {
   }
 }
 
+const isOnline = isAccountOnline;
+const online = accountDeps;
+
 /**
- * Dev, e2e and automated browsers never reach the live service: without
- * `fetchImpl` from a test they behave as if offline.
+ * Reads what storage holds: as a page opens, and when another tab writes.
+ * The site's sign-in says who is signed in; Hardpoint's record says what the
+ * account was last known to hold.
  */
-const isOnline = () =>
-  deps.fetchImpl !== undefined || isRealBrowser(browserEnv());
-
-/** `isLeaving`: no time to fetch an App Check token. */
-const online = (isLeaving = false): ClientDeps => ({
-  getAppCheckHeaders: () =>
-    appCheckHeaders("leaderboard", { cachedOnly: isLeaving }),
-  ...deps,
-});
-
-/** Reads what storage holds: as a page opens, and when another tab writes. */
 export function loadAccount(): void {
-  const account =
-    readKey(PLAYER_AUTH_KEY) === null
-      ? null
-      : parseAccount(readKey(ACCOUNT_KEY));
-  const isSame = account?.uid === state.account?.uid;
-  const asked = readKey(REQUEST_KEY);
-  const request = parseRequest(asked, Date.now());
-  // Never opened and too old now: the email address goes with it.
-  if (asked !== null && !request) writeKey(REQUEST_KEY, null);
-  set({
-    isReady: true,
-    account,
-    request,
-    invited: Number(readKey(INVITE_KEY)) || 0,
-    ...(isSame
-      ? {}
-      : {
-          status: "idle",
-          conflict: null,
-          isPutOff: false,
-          isPickStuck: false,
-          isEnded: false,
-        }),
-  });
+  loadSite();
+  set({ isReady: true, invited: Number(readKey(INVITE_KEY)) || 0 });
+  hearSite();
   if (isListening) return;
   isListening = true;
+  onSessionChange(() => hearSite());
   window.addEventListener("storage", ({ key }) => {
-    if (
-      key === null ||
-      key === ACCOUNT_KEY ||
-      key === REQUEST_KEY ||
-      key === PLAYER_AUTH_KEY
-    ) {
-      const before = state.account?.uid;
-      // The token in memory may be another account's, or an older sign-in's.
-      if (key === null || key === PLAYER_AUTH_KEY)
-        dropCachedToken(PLAYER_AUTH_KEY);
-      loadAccount();
-      // Signed in on the link's page: bring the game up to date here.
-      if (state.account && state.account.uid !== before) {
-        set({ isLooking: true });
-        syncAccount("open");
-      }
-    }
+    if (key === null || key === ACCOUNT_KEY) hearSite();
   });
+}
+
+/**
+ * The site's account changed (here, in another tab or another game): take
+ * up a new sign-in, or let go of one that ended.
+ */
+function hearSite(): void {
+  const site = currentSite();
+  const { session } = site;
+  const record = parseAccount(readKey(ACCOUNT_KEY));
+  const isSame = session !== null && record?.uid === session.uid;
+  set({
+    request: site.request,
+    isLinkBad: site.isLinkBad,
+    ...(site.isEnded ? { isEnded: true } : {}),
+  });
+  if (!session) {
+    if (state.account || record) forget({ isEnded: site.isEnded });
+    return;
+  }
+  if (isSame && record) {
+    const account = {
+      ...record,
+      email: session.email,
+      isLeaving: record.isLeaving || session.isLeaving,
+    };
+    const isNew = state.account?.uid !== account.uid;
+    set({
+      account,
+      isEnded: false,
+      ...(isNew
+        ? {
+            status: "idle",
+            conflict: null,
+            isPutOff: false,
+            isPickStuck: false,
+          }
+        : {}),
+    });
+    return;
+  }
+  if (adopting === session.uid) return;
+  adopting = session.uid;
+  // In line, so a look at the account waits for it.
+  line = line
+    .then(() => adoptSignIn(session, record))
+    .catch(() => undefined)
+    .then(() => {
+      if (adopting === session.uid) adopting = null;
+    });
+}
+
+/**
+ * Takes up a sign-in made anywhere on the site. A shared deck of this
+ * device's anonymous account comes down first; one of another player's is
+ * left to them.
+ */
+async function adoptSignIn(
+  session: StoredSession,
+  old: Account | null
+): Promise<void> {
+  set({ isLooking: true });
+  if (old === null) await moveDeckOut();
+  else {
+    loadDuels();
+    leaveDeckBehind();
+  }
+  if (currentSite().session?.uid !== session.uid) return;
+  const account: Account = {
+    uid: session.uid,
+    email: session.email,
+    rev: 0,
+    base: null,
+    wrote: "",
+    sent: null,
+    savedAt: null,
+    isLeaving: session.isLeaving,
+    hasStartedOver: false,
+    isDamaged: false,
+  };
+  writeKey(ACCOUNT_KEY, JSON.stringify(account));
+  set({
+    account,
+    isLinkBad: false,
+    isEnded: false,
+    status: "idle",
+    conflict: null,
+    isPutOff: false,
+    isPickStuck: false,
+  });
+  // They know about signing in now, so signing out isn't met with a card.
+  markInvited(LAST_MILESTONE);
+  syncAccount("open");
 }
 
 /** The tab that plays says how to read and replace its game. */
@@ -328,110 +364,37 @@ export function markInvited(milestone: number): void {
   set({ invited: milestone });
 }
 
-// --- Signing in ---
+// --- Signing in (the site's, in Hardpoint's words) ---
 
 /** Emails a link. "offline" in dev and e2e too. */
-export async function askForLink(
-  typed: string
-): Promise<SendResult | "offline"> {
-  const email = typed.trim().toLowerCase();
-  if (!isEmail(email)) return "badEmail";
-  if (!isOnline()) return "offline";
-  const request: LinkRequest = { id: newLinkId(), email, at: Date.now() };
-  // Kept first: a link must never arrive that nothing is waiting for.
-  if (!writeKey(REQUEST_KEY, JSON.stringify(request))) return "error";
-  const result = await sendLink(request, deps);
-  if (result !== "ok") {
-    writeKey(REQUEST_KEY, null);
-    set({ request: null });
-    return result;
-  }
-  set({ request, isLinkBad: false, isEnded: false });
-  return "ok";
-}
+export const askForLink = (typed: string): Promise<SendResult | "offline"> =>
+  askSiteForLink(typed, "hardpoint");
 
 /** Another email, or never mind. */
-export function dropRequest(): void {
-  writeKey(REQUEST_KEY, null);
-  set({ request: null, isLinkBad: false });
-}
+export const dropRequest = (): void => dropSiteRequest();
 
-/**
- * Keeps the account signed in to. A shared deck of this device's anonymous
- * account comes down first, while it still can.
- */
-async function keepSignIn(signedIn: SignedIn): Promise<void> {
-  const old = parseAccount(readKey(ACCOUNT_KEY));
-  const isBack = old !== null && old.uid === signedIn.uid;
-  if (readKey(PLAYER_AUTH_KEY) === null) await moveDeckOut();
-  else if (!isBack) {
-    loadDuels();
-    leaveDeckBehind();
-  }
-  const account: Account = isBack
-    ? { ...old, email: signedIn.email }
-    : {
-        uid: signedIn.uid,
-        email: signedIn.email,
-        rev: 0,
-        base: null,
-        wrote: "",
-        sent: null,
-        savedAt: null,
-        isLeaving: false,
-        hasStartedOver: false,
-        isDamaged: false,
-      };
-  writeKey(ACCOUNT_KEY, JSON.stringify(account));
-  rememberSignIn(PLAYER_AUTH_KEY, signedIn);
-  writeKey(REQUEST_KEY, null);
-  set({
-    account,
-    request: null,
-    isLinkBad: false,
-    isEnded: false,
-    isLooking: true,
-  });
-  // They know about signing in now, so signing out isn't met with a card.
-  markInvited(LAST_MILESTONE);
-}
+/** Taken up, whichever way the sign-in came. */
+const settled = () => line.then(() => undefined);
 
 /** Signs in on this very page with a link's code. */
 export async function signInHere(
   email: string,
   code: string
 ): Promise<"ok" | "used" | "error"> {
-  if (!isOnline()) return "error";
-  const signedIn = await redeemLink(email.trim().toLowerCase(), code, deps);
-  if (typeof signedIn === "string") return signedIn;
-  await keepSignIn(signedIn);
-  return "ok";
+  const result = await signInSiteHere(email, code);
+  if (result === "ok") await whenAdopted();
+  return result;
 }
+
+/** A sign-in just made has been taken up (the anonymous deck seen to). */
+const whenAdopted = settled;
 
 /** Has the link been opened somewhere? Then sign in with what it left. */
 export async function checkRequest(): Promise<void> {
-  const { request } = state;
-  const now = Date.now();
-  if (!request || !isOnline()) return;
-  if (checkingSince && now - checkingSince < CHECK_STALE_MS) return;
-  checkingSince = now;
-  try {
-    const code = await pickUp(request.id, online());
-    if (!code || state.request?.id !== request.id) return;
-    const signedIn = await redeemLink(request.email, code, deps);
-    // A check that overtook this one has seen to it.
-    if (signedIn === "error" || state.request?.id !== request.id) return;
-    void clearHandOver(request.id, online());
-    if (signedIn === "used") {
-      writeKey(REQUEST_KEY, null);
-      set({ request: null, isLinkBad: true });
-      return;
-    }
-    await keepSignIn(signedIn);
-    syncAccount("open");
-  } finally {
-    if (checkingSince === now) checkingSince = 0;
-  }
+  const before = currentSite().session?.uid;
+  await checkSiteRequest();
+  if (currentSite().session?.uid !== before) await whenAdopted();
+  set({ request: currentSite().request, isLinkBad: currentSite().isLinkBad });
 }
 
 /**
@@ -441,11 +404,8 @@ export async function checkRequest(): Promise<void> {
 export async function pasteLink(
   pasted: string
 ): Promise<"ok" | "noLink" | "used" | "error"> {
-  const { request } = state;
-  const code = codeIn(pasted);
-  if (!request || !code) return "noLink";
-  const result = await signInHere(request.email, code);
-  if (result === "ok") syncAccount("open");
+  const result = await pasteSiteLink(pasted);
+  if (result === "ok") await whenAdopted();
   return result;
 }
 
@@ -464,9 +424,11 @@ export function noteStartedOver(): void {
   keep({ hasStartedOver: true });
 }
 
-/** Forgets the account here. The game stays on the device. */
+/**
+ * Forgets Hardpoint's record of the account (the site's sign-in is gone, or
+ * going). The game stays on the device.
+ */
 function forget(patch: Partial<AccountState> = {}): void {
-  forgetSignIn(PLAYER_AUTH_KEY);
   writeKey(ACCOUNT_KEY, null);
   leaveDeckBehind();
   set({
@@ -481,16 +443,8 @@ function forget(patch: Partial<AccountState> = {}): void {
 }
 
 async function sessionOf(): Promise<AuthSession | null | "gone"> {
-  let isGone = false;
-  const session = await getIdToken({
-    storageKey: PLAYER_AUTH_KEY,
-    fetchImpl: patiently(deps.fetchImpl ?? ((...args) => fetch(...args))),
-    isExistingOnly: true,
-    onGone: () => {
-      isGone = true;
-    },
-  });
-  if (isGone) return "gone";
+  const session = await getPlayerSession();
+  if (session === "gone") return "gone";
   return session && session.uid === state.account?.uid ? session : null;
 }
 
@@ -657,9 +611,15 @@ async function settle(session: AuthSession): Promise<boolean> {
         });
         set({ status: cloud === "none" ? "idle" : "saved", conflict: null });
         return true;
-      case "gone":
-        forget({ isEnded: true });
+      case "gone": {
+        // Deleted from another device (then the sign-in is gone too, and
+        // with it this record), or only the game: start again from here.
+        dropCachedToken(PLAYER_AUTH_KEY);
+        if ((await sessionOf()) === "gone") return true;
+        keep({ rev: 0, base: null, wrote: "", sent: null, savedAt: null });
+        set({ status: "idle", conflict: null });
         return true;
+      }
       case "update":
         set({ status: "update", conflict: null });
         return true;
@@ -760,65 +720,33 @@ export function settleConflict(pick: "mine" | "theirs"): void {
 
 // --- Leaving ---
 
-/** Signs out, once what was played here is up. The game stays here. */
+/**
+ * Signs out of the site's account, once what was played here is up. The game
+ * stays here.
+ */
 export function signOut(): Promise<void> {
   const leave = line
     .then(() => run("change"))
     .catch(() => undefined)
+    .then(() => signOutSite())
     .then(() => forget());
   line = leave;
   return leave;
 }
 
-/** A sign-in this recent may delete the account (Firebase says 5 minutes). */
-const FRESH_MS = 4 * 60_000;
-
 /**
- * How long before this token was made the player signed in. Both times are
- * Firebase's, so a wrong clock here doesn't matter.
- */
-function signInAgeMs(idToken: string): number {
-  try {
-    const part = idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { auth_time: at, iat } = JSON.parse(atob(part)) as {
-      auth_time?: unknown;
-      iat?: unknown;
-    };
-    return typeof at === "number" && typeof iat === "number"
-      ? (iat - at) * 1000
-      : Infinity;
-  } catch {
-    return Infinity;
-  }
-}
-
-/**
- * Deletes the account: the shared deck, the game online and the email
- * address. "stale": the player must sign in again with a new link first
- * (before anything is deleted, unless Firebase alone thinks so:
- * `Account.isLeaving`). The game stays on this device.
+ * Deletes the account: every game's save online, the shared deck and the
+ * email address (components/account/accountStore). "stale": the player must
+ * sign in again with a new link first. The game stays on this device.
  */
 export function deleteAccount(): Promise<"ok" | "stale" | "error"> {
   const work = line.then(async (): Promise<"ok" | "stale" | "error"> => {
     if (!isOnline() || !state.account) return "error";
-    // A token made now says how long ago the sign-in was.
-    dropCachedToken(PLAYER_AUTH_KEY);
-    const session = await sessionOf();
-    if (session === "gone") {
-      forget({ isEnded: true });
-      return "ok";
-    }
-    if (!session) return "error";
-    if (signInAgeMs(session.idToken) > FRESH_MS) return "stale";
-    const asMe = { ...deps, getSession: async () => session };
-    const deck = await unshareDeck(await deckIdOf(session.uid), asMe);
-    if (deck !== "ok") return "error";
-    if (!(await deleteCloud(session, online()))) return "error";
-    // If the last step fails, nothing goes up again and it can be retried.
-    keep({ rev: 0, base: null, sent: null, savedAt: null, isLeaving: true });
-    const login = await deleteLogin(session.idToken, deps);
-    if (login === "ok") forget();
-    return login;
+    const result = await deleteSiteAccount();
+    if (result === "ok") forget();
+    else if (currentSite().session?.isLeaving)
+      keep({ rev: 0, base: null, sent: null, savedAt: null, isLeaving: true });
+    return result;
   });
   line = work.catch(() => undefined);
   return work.catch(() => "error");
@@ -826,13 +754,13 @@ export function deleteAccount(): Promise<"ok" | "stale" | "error"> {
 
 /** Test hooks: another service, and everything forgotten. */
 export function setAccountDeps(next: ClientDeps): void {
-  deps = next;
+  setSiteDeps(next);
 }
 
 export function resetAccountStore(): void {
-  deps = {};
+  resetAccountState();
   device = null;
-  checkingSince = 0;
+  adopting = null;
   isLookOwed = false;
   line = Promise.resolve();
   set(INITIAL);

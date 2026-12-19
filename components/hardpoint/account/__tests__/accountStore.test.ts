@@ -2,13 +2,9 @@
 
 import { webcrypto } from "node:crypto";
 import { TextEncoder } from "node:util";
-import {
-  REQUEST_KEY,
-  handOver,
-  matchNumber,
-} from "@/lib/hardpoint/account/link";
+import { REQUEST_KEY, handOver, matchNumber } from "@/lib/account/link";
 import { BUILD } from "@/lib/hardpoint/account/cloud";
-import { FakeFirebase } from "@/lib/hardpoint/account/testing";
+import { FakeFirebase } from "@/lib/account/testing";
 import { ACCOUNT_KEY, PLAYER_AUTH_KEY } from "@/lib/hardpoint/account/keys";
 import {
   SAVE_SCHEMA,
@@ -17,6 +13,7 @@ import {
   withFirstFaction,
 } from "@/lib/hardpoint/save";
 import { resetAuthCache } from "@/lib/leaderboard/auth";
+import * as site from "@/components/account/accountStore";
 import { resetDuelStore, setDuelDeps } from "../../duel/duelStore";
 import {
   accountSettled,
@@ -510,5 +507,45 @@ describe("leaving", () => {
     );
     loadAccount();
     expect(window.localStorage.getItem(REQUEST_KEY)).toBeNull();
+  });
+});
+
+describe("one sign-in for every game", () => {
+  it("takes up a sign-in made in another game, and its game goes up", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    // Signed in from Flamelings, say: the site's sign-in, not Hardpoint's.
+    expect(await site.askForLink(EMAIL, "flamelings")).toBe("ok");
+    const { code } = server.mail[server.mail.length - 1];
+    expect(await site.signInHere(EMAIL, code)).toBe("ok");
+    await accountSettled();
+    await computer.look();
+    expect(currentAccount().account?.email).toBe(EMAIL);
+    expect(online()?.stats.wins).toBe(3);
+  });
+
+  it("lets go when the player signs out in another game", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    await site.signOut();
+    expect(currentAccount().account).toBeNull();
+    expect(window.localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+    expect(computer.save.stats.wins).toBe(3);
+  });
+
+  it("deletes every game's save with the account", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    server.playerSaves.set(`${server.uidOf(EMAIL)}/flamelings`, {
+      data: "{}",
+      rev: 1,
+      build: 1,
+      wrote: "",
+    });
+    expect(await deleteAccount()).toBe("ok");
+    expect(server.saves.size).toBe(0);
+    expect(server.playerSaves.size).toBe(0);
   });
 });

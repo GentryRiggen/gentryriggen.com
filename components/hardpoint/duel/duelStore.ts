@@ -5,6 +5,7 @@ import {
   type DuelDeps,
   collectResults,
   findFoes,
+  anonymousSession,
   forgetAccount,
   leaveResult,
   shareDeck,
@@ -238,14 +239,18 @@ export function markNewsSeen(): void {
 /**
  * Signing in: the deck this device's anonymous account has up comes down, so
  * the player's own takes its place. One that can't be deleted now goes stale
- * by itself. Call before the player's account is kept.
+ * by itself. Asks as the anonymous account, so the site's sign-in may be kept.
  */
 export function moveDeckOut(): Promise<void> {
   const move = line.then(async () => {
     set({ duels: parseDuels(stored()) });
     const { isUp, deckId } = state.duels;
     if (isUp) {
-      const result = deckId ? await unshareDeck(deckId, deps) : "ok";
+      // The site's sign-in is kept already: ask as the anonymous account.
+      const asAnon: typeof deps = deps.getSession
+        ? deps
+        : { ...deps, getSession: anonymousSession };
+      const result = deckId ? await unshareDeck(deckId, asAnon) : "ok";
       update((d) => (result === "ok" ? takenDown(d) : stranded(d, today())));
     }
     if (!deps.getSession) forgetAccount();

@@ -1,9 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import LinkPage from "@/components/hardpoint/account/LinkPage";
-import { hpBody, hpDisplay } from "@/components/hardpoint/fonts";
+import LinkPage from "@/components/account/LinkPage";
 import { HARDPOINT_TAB_ICON } from "@/lib/hardpoint/version";
 import { HARDPOINT_THEME_COLOR } from "@/lib/theme/themeScript";
 
+/**
+ * Where Hardpoint's links led before every game shared the account (a link
+ * lasts an hour, so only for a little while after the update). The account's
+ * own page is /account/link.
+ */
 export const metadata: Metadata = {
   title: "Sign in | Hardpoint",
   description: "Sign in to Hardpoint.",
@@ -21,9 +25,5 @@ export const viewport: Viewport = {
 };
 
 export default function HardpointLinkPage() {
-  return (
-    <div className={`${hpDisplay.variable} ${hpBody.variable}`}>
-      <LinkPage />
-    </div>
-  );
+  return <LinkPage fallbackFrom="hardpoint" />;
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { describeSave } from "@/lib/hardpoint/account/decide";
-import { LINK_SENDER, matchNumber } from "@/lib/hardpoint/account/link";
+import { LINK_SENDER, matchNumber } from "@/lib/account/link";
 import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import ConfirmDialog from "../menu/ConfirmDialog";
 import {
@@ -148,8 +149,9 @@ function EmailForm() {
   return (
     <form onSubmit={send} noValidate className="flex flex-col gap-4">
       <p className={`text-base leading-relaxed ${MUTED}`}>
-        Your whole game, safe online and the same on every device. There&apos;s
-        no password: we email you a link.
+        Your whole game, safe online and the same on every device. One sign-in
+        for every game on gentryriggen.com, and no password: we email you a
+        link.
       </p>
       <label className="flex flex-col gap-2 text-sm text-[#c3cad4]">
         Email
@@ -443,13 +445,18 @@ function SignedIn({ onClose }: AccountSheetProps) {
           </button>
         </div>
         <p className={`text-sm leading-snug ${MUTED}`}>
-          Either way, the game on this device stays.
+          The same sign-in keeps every game on gentryriggen.com, and signing out
+          here signs out of all of them. Either way, the games on this device
+          stay.{" "}
+          <Link href="/account" className="underline">
+            Your account
+          </Link>
         </p>
       </div>
       {isDeleting && (
         <ConfirmDialog
           title="Delete your account?"
-          body="Your email, your game online and your shared deck are deleted for good. The game on this device stays."
+          body="Your email, your game online, your shared deck and every other game saved to this account on gentryriggen.com are deleted for good. The games on this device stay."
           confirmLabel="Delete account"
           cancelLabel="Keep it"
           onConfirm={remove}

@@ -923,6 +923,48 @@ service cloud.firestore {
         && validHpSave();
     }
 
+    // ---- Every game's save, for a player signed in by emailed link ------
+    // players/{uid}/saves/{slug}: one game's save (`data`, the game's stored
+    // keys as one text), the player's alone. The same pool of accounts as
+    // Hardpoint (isHpPlayer: email links only, never anonymous, never the
+    // admin's pool). A write must carry `rev + 1`, so a device that is behind
+    // is refused rather than writing over a newer game, and `build` never goes
+    // down, so an older game never writes over a newer one's save. No email,
+    // name or time of the player's own is stored: Firebase Auth holds the
+    // email. The slugs mirror CLOUD_SLUGS in lib/account/games.ts
+    // (lib/account/__tests__/rulesSync.test.ts checks).
+
+    function cloudSlug(slug) {
+      return slug in ['shipwreck', 'flamelings', 'ship-builder', 'plane-builder', 'planet-smasher', 'ever-onward'];
+    }
+
+    function isOwnPlayer(uid) {
+      return isHpPlayer() && request.auth.uid == uid;
+    }
+
+    function validPlayerSave() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['data', 'rev', 'build', 'wrote', 'updatedAt'])
+        && d.keys().hasAll(['data', 'rev', 'build', 'wrote', 'updatedAt'])
+        && d.data is string && d.data.size() > 0 && d.data.size() <= 900000
+        && d.rev is int
+        && d.build is int && d.build >= 0
+        && d.wrote is string && d.wrote.size() <= 400
+        && d.updatedAt == request.time;
+    }
+
+    match /players/{uid}/saves/{slug} {
+      allow get: if isOwnPlayer(uid) && cloudSlug(slug);
+      allow list: if isOwnPlayer(uid) && request.query.limit <= 50;
+      allow create: if isOwnPlayer(uid) && cloudSlug(slug)
+        && request.resource.data.rev == 1 && validPlayerSave();
+      allow update: if isOwnPlayer(uid) && cloudSlug(slug)
+        && request.resource.data.rev == resource.data.rev + 1
+        && request.resource.data.build >= resource.data.build
+        && validPlayerSave();
+      allow delete: if isOwnPlayer(uid) || isAdmin();
+    }
+
     match /hpLinks/{r} {
       // TTL can take a day: an old code is gone as soon as it is too old.
       allow get: if resource == null

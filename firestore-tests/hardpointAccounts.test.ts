@@ -18,7 +18,7 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { ADMIN_UID } from "@/lib/analytics/admin";
-import { PLAYER_TENANT, newLinkId } from "@/lib/hardpoint/account/link";
+import { PLAYER_TENANT, newLinkId } from "@/lib/account/link";
 import { deckIdOf } from "@/lib/hardpoint/duel/client";
 import { fieldsOf } from "@/lib/hardpoint/duel/deck";
 import { SPOTS } from "@/lib/hardpoint/duel/client";
