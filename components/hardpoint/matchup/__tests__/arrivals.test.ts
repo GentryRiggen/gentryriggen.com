@@ -38,7 +38,7 @@ describe("how the Walkers turn up", () => {
 
   it("brings a Warlord in hard, never out of the haze or a scan", () => {
     for (let seed = 0; seed < 200; seed++)
-      expect(["slam", "stride", "ignite"]).toContain(
+      expect(["slam", "stride", "seam"]).toContain(
         pickArrivals({ ...match, isBoss: true, seed }, []).theirs
       );
   });

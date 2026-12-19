@@ -7,14 +7,16 @@ import { deal, loadSeen, nextSeen, saveSeen } from "../cinema/deal";
  * painted, and each arrives as its two pictures (dark and lit) and a few
  * CSS effects: the `hp-arr` block in globals.css. The two sides never come
  * in the same way, and none comes round again until you have seen them all.
+ * `seam` replaced `ignite` (and its expanding oval) in 0.75.3: a saved
+ * "seen" list simply drops the old id.
  */
 
 /** The painted ways in (they replaced the pilot's rope). */
-export type PaintedId = "slam" | "ignite" | "haze" | "scan" | "stride";
+export type PaintedId = "slam" | "seam" | "haze" | "scan" | "stride";
 
 export const ARRIVALS: readonly PaintedId[] = [
   "slam",
-  "ignite",
+  "seam",
   "haze",
   "scan",
   "stride",
@@ -22,14 +24,14 @@ export const ARRIVALS: readonly PaintedId[] = [
 
 /** What suits each faction, first choice first. */
 const BY_FACTION: Readonly<Record<FactionId, readonly PaintedId[]>> = {
-  brass: ["stride", "ignite", "slam"],
-  rattlers: ["slam", "stride", "ignite"],
-  quiet: ["haze", "ignite", "scan"],
-  overwatch: ["scan", "slam", "ignite"],
+  brass: ["stride", "seam", "slam"],
+  rattlers: ["slam", "stride", "seam"],
+  quiet: ["haze", "seam", "scan"],
+  overwatch: ["scan", "slam", "seam"],
 };
 
 /** A Warlord makes an entrance: never a quiet one. */
-const FOR_A_BOSS: readonly PaintedId[] = ["slam", "stride", "ignite"];
+const FOR_A_BOSS: readonly PaintedId[] = ["slam", "stride", "seam"];
 
 export interface Arrivals {
   theirs: PaintedId;
@@ -109,7 +111,7 @@ export function cuesOf(arrival: PaintedId, wake: number): Cue[] {
         { at: wake - 0.94, sound: "stomp", weight: 3 },
         { at: wake, sound: "powerUp" },
       ];
-    case "ignite":
+    case "seam":
       return [
         { at: wake - 0.9, sound: "blip" },
         { at: wake, sound: "powerUp" },

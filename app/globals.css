@@ -10973,27 +10973,30 @@ button:focus-visible {
     transform: none;
   }
 }
-/* The lights spread out from the core. */
-@keyframes hp-arr-fill {
-  from {
-    clip-path: circle(0% at 50% 30%);
-  }
-  to {
-    clip-path: circle(100% at 50% 30%);
-  }
-}
-@keyframes hp-arr-pop {
+/* The lights catch like a tube: a stutter, then on. */
+@keyframes hp-arr-on {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
   }
-  12% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+  8%,
+  18% {
+    opacity: 0.85;
   }
+  19%,
+  32% {
+    opacity: 0.1;
+  }
+  33%,
+  48% {
+    opacity: 0.9;
+  }
+  49%,
+  58% {
+    opacity: 0.35;
+  }
+  59%,
   100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 1;
   }
 }
 @keyframes hp-arr-fade {
@@ -11043,14 +11046,14 @@ button:focus-visible {
     transform: translate(2px, -1px);
   }
 }
-@keyframes hp-arr-ring {
+@keyframes hp-arr-shock {
   0% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+    transform: translate(-50%, -50%) scaleX(0.15);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.7);
+    transform: translate(-50%, -50%) scaleX(1.5);
   }
 }
 @keyframes hp-arr-dust {
@@ -11077,55 +11080,98 @@ button:focus-visible {
     stroke-dashoffset: -0.85;
   }
 }
-/* Power on: the dark shape, the visor, then the light crawls out. */
-@keyframes hp-arr-dim {
+/* The seam (0.75.3): a hot cut opens across the visor line and the lit
+   Walker is revealed outward from it, edges first, like eyes opening.
+   1.5s from wake - 0.9s, so wake is at 60%. */
+@keyframes hp-arr-half {
   from {
     opacity: 0;
   }
   to {
-    opacity: 1;
+    opacity: 0.5;
   }
 }
-@keyframes hp-arr-ignite {
+@keyframes hp-arr-seam {
   0% {
     opacity: 0;
-    clip-path: ellipse(10% 5% at 50% 17%);
+    clip-path: inset(16.4% 50% 82.4% 50%);
   }
-  4% {
-    opacity: 0.9;
+  6% {
+    opacity: 1;
+    clip-path: inset(16.4% 0% 82.4% 0%);
   }
-  8% {
+  14% {
     opacity: 0.15;
+  }
+  18% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.4;
+  }
+  34%,
+  60% {
+    opacity: 1;
+    clip-path: inset(16.4% 0% 82.4% 0%);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.2, 1);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0% 0% 0% 0%);
+  }
+}
+/* Two white-hot hairlines on the slit's edges, only where the Walker is
+   (they are its own silhouette, clipped thin), riding the cut open. */
+@keyframes hp-arr-burn {
+  0% {
+    opacity: 1;
+    clip-path: polygon(
+      50% 15.8%,
+      50% 15.8%,
+      50% 16.4%,
+      50% 16.4%,
+      50% 17.6%,
+      50% 17.6%,
+      50% 18.2%,
+      50% 18.2%
+    );
+  }
+  6%,
+  60% {
+    opacity: 1;
+    clip-path: polygon(
+      0% 15.8%,
+      100% 15.8%,
+      100% 16.4%,
+      0% 16.4%,
+      0% 17.6%,
+      100% 17.6%,
+      100% 18.2%,
+      0% 18.2%
+    );
+    animation-timing-function: cubic-bezier(0.55, 0, 0.2, 1);
+  }
+  10% {
+    opacity: 0.5;
   }
   12% {
     opacity: 1;
   }
-  16% {
-    opacity: 0.3;
-  }
-  20% {
-    opacity: 1;
-  }
-  47% {
-    opacity: 1;
-    clip-path: ellipse(10% 5% at 50% 17%);
-  }
-  62% {
-    clip-path: ellipse(26% 20% at 50% 26%);
-  }
-  100% {
-    opacity: 1;
-    clip-path: ellipse(110% 110% at 50% 30%);
-  }
-}
-@keyframes hp-arr-pulse {
-  0% {
-    opacity: 0.7;
-    transform: translate(-50%, -50%) scale(0.45);
+  85% {
+    opacity: 0.9;
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.25);
+    clip-path: polygon(
+      0% -0.6%,
+      100% -0.6%,
+      100% 0%,
+      0% 0%,
+      0% 100%,
+      100% 100%,
+      100% 100.6%,
+      0% 100.6%
+    );
   }
 }
 /* Out of the haze: it was there all along. */
@@ -11302,20 +11348,17 @@ button:focus-visible {
   opacity: 0;
 }
 .hp-arr-fog,
-.hp-arr-ring,
+.hp-arr-shock,
 .hp-arr-dust,
 .hp-arr-spark,
 .hp-arr-sweep,
-.hp-arr-pulse,
-.hp-arr-flash,
+.hp-arr-burn,
 .hp-arr-holo,
 .hp-arr-ghost {
   opacity: 0;
 }
-.hp-arr-ring,
-.hp-arr-dust,
-.hp-arr-pulse,
-.hp-arr-flash {
+.hp-arr-shock,
+.hp-arr-dust {
   transform: translate(-50%, -50%);
 }
 .hp-arr-spark {
@@ -11341,12 +11384,7 @@ button:focus-visible {
 }
 /* The lights coming on, the way most of them do. */
 .hp-boarding [data-entry] .hp-arr-lit {
-  animation:
-    hp-board-power 0.4s calc(var(--hp-wake) + 0.9s) linear,
-    hp-arr-fill 1s var(--hp-wake) cubic-bezier(0.3, 0, 0.7, 1) both;
-}
-.hp-boarding [data-entry] .hp-arr-flash {
-  animation: hp-arr-pop 0.5s calc(var(--hp-wake) - 0.02s) ease-out both;
+  animation: hp-arr-on 0.6s var(--hp-wake) linear both;
 }
 /* Drop: falls 0.56s, lands at wake - 0.94s. */
 .hp-boarding [data-entry="slam"] .hp-arr-body {
@@ -11358,8 +11396,8 @@ button:focus-visible {
 .hp-boarding[data-boss="true"] [data-entry="slam"]:not(.hp-board-second) {
   animation: hp-arr-quake 0.7s calc(var(--hp-wake) - 0.94s) linear;
 }
-.hp-boarding [data-entry="slam"] .hp-arr-ring {
-  animation: hp-arr-ring 0.7s calc(var(--hp-wake) - 0.94s) ease-out forwards;
+.hp-boarding [data-entry="slam"] .hp-arr-shock {
+  animation: hp-arr-shock 0.6s calc(var(--hp-wake) - 0.94s) ease-out forwards;
 }
 .hp-boarding [data-entry="slam"] .hp-arr-dust {
   animation: hp-arr-dust 1.3s calc(var(--hp-wake) - 0.94s) ease-out both;
@@ -11367,21 +11405,24 @@ button:focus-visible {
 .hp-boarding [data-entry="slam"] .hp-arr-spark {
   animation: hp-arr-spark 0.45s calc(var(--hp-wake) - 0.94s) ease-out forwards;
 }
-/* Power on: the visor at wake - 0.9s, the light from the core at wake. */
-/* A black shape against the sky; the paint shows as the light comes. */
-.hp-boarding [data-entry="ignite"] .hp-arr-shape {
+/* The seam: a black shape against the sky, a cut across the visor at
+   wake - 0.9s, opened at wake with a jolt. */
+.hp-boarding [data-entry="seam"] {
+  animation: hp-arr-bump 0.3s var(--hp-wake) linear;
+}
+.hp-boarding [data-entry="seam"] .hp-arr-shape {
   animation: hp-arr-fade 0.35s ease-out both;
 }
-.hp-boarding [data-entry="ignite"] .hp-arr-dark {
-  animation: hp-arr-dim 1s calc(var(--hp-wake) - 0.3s) ease-in both;
+.hp-boarding [data-entry="seam"] .hp-arr-dark {
+  animation: hp-arr-half 0.7s calc(var(--hp-wake) - 1.6s) ease-in both;
 }
-.hp-boarding [data-entry="ignite"] .hp-arr-lit {
-  animation: hp-arr-ignite 1.9s calc(var(--hp-wake) - 0.9s) linear both;
+.hp-boarding [data-entry="seam"] .hp-arr-lit {
+  animation: hp-arr-seam 1.5s calc(var(--hp-wake) - 0.9s) linear both;
 }
-.hp-boarding [data-entry="ignite"] .hp-arr-pulse {
-  animation: hp-arr-pulse 0.8s calc(var(--hp-wake) + 0.95s) ease-out forwards;
+.hp-boarding [data-entry="seam"] .hp-arr-burn {
+  animation: hp-arr-burn 1.5s calc(var(--hp-wake) - 0.9s) linear both;
 }
-/* Out of the haze: no flash, no flicker. */
+/* Out of the haze: no flicker. */
 .hp-boarding [data-entry="haze"] .hp-arr-fog {
   animation: hp-arr-fog calc(var(--hp-wake) + 0.8s) ease-in both;
 }
@@ -11393,9 +11434,6 @@ button:focus-visible {
 }
 .hp-boarding [data-entry="haze"] .hp-arr-lit {
   animation: hp-arr-fade 0.8s var(--hp-wake) ease-in both;
-}
-.hp-boarding [data-entry="haze"] .hp-arr-flash {
-  animation: none;
 }
 /* Hard light: builds 1s from wake - 1.6s, solid at wake - 0.6s, printed
    lit from wake. */
@@ -11412,9 +11450,6 @@ button:focus-visible {
 }
 .hp-boarding [data-entry="scan"] .hp-arr-lit {
   animation: hp-arr-print 0.6s var(--hp-wake) linear both;
-}
-.hp-boarding [data-entry="scan"] .hp-arr-flash {
-  animation: none;
 }
 /* Out of the fog: footfalls at wake - 1.3s and wake - 0.65s. */
 .hp-boarding [data-entry="stride"] .hp-arr-fog {
@@ -11438,12 +11473,11 @@ button:focus-visible {
     opacity: 1;
   }
   .hp-arr-fog,
-  .hp-arr-ring,
+  .hp-arr-shock,
   .hp-arr-dust,
   .hp-arr-spark,
   .hp-arr-sweep,
-  .hp-arr-pulse,
-  .hp-arr-flash,
+  .hp-arr-burn,
   .hp-arr-holo,
   .hp-arr-ghost,
   .hp-arr-shape {
