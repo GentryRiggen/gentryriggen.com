@@ -58,9 +58,11 @@ function writeKeys(game: CloudGame, bundle: Bundle, store: Store): boolean {
 
 /**
  * The game to write here when the account's `theirs` is taken over `mine`.
- * The player's own device keeps its anonymous accounts (`keepHere` always,
- * `keepIfMissing` when the account has none); another player's device keeps
- * nothing of its game: it was set aside as theirs.
+ * `keepHere` keys belong to the device (Plane Builder's leaderboard account,
+ * which Ship Builder shares): a take never replaces or removes one. The
+ * player's own device also keeps the anonymous accounts the account has none
+ * of (`keepIfMissing`); another player's device keeps nothing else of its
+ * game: it was set aside as theirs.
  */
 export function takenBundle(
   game: CloudGame,
@@ -69,9 +71,9 @@ export function takenBundle(
   isOwn: boolean
 ): Bundle {
   const out: Bundle = { ...theirs };
-  if (!isOwn) return out;
   for (const key of game.keepHere ?? [])
     if (mine[key] !== undefined) out[key] = mine[key];
+  if (!isOwn) return out;
   for (const key of game.keepIfMissing ?? [])
     if (out[key] === undefined && mine[key] !== undefined) out[key] = mine[key];
   return out;

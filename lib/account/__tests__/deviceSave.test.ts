@@ -71,4 +71,15 @@ describe("takenBundle", () => {
     });
     expect(takenBundle(game, theirs, mine, false)).toEqual(theirs);
   });
+
+  it("never replaces or removes the device's own keys, whoever's game comes", () => {
+    const LB = "lb:auth";
+    const shared: CloudGame = { ...game, keys: [KEY, LB], keepHere: [LB] };
+    const theirs = { [KEY]: stars(5), [LB]: "account's" };
+    for (const isOwn of [true, false]) {
+      expect(
+        takenBundle(shared, theirs, { [KEY]: stars(1), [LB]: "device" }, isOwn)
+      ).toEqual({ [KEY]: stars(5), [LB]: "device" });
+    }
+  });
 });
