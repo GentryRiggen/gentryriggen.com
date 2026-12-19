@@ -162,6 +162,7 @@ import { SideFactionProvider } from "./battle/PaintContext";
 import { type FallId, forceFall } from "./battle/falls";
 import { forceWreck, type WreckId } from "./battle/impact/wrecks";
 import { type Arrivals, forceEntries } from "./matchup/arrivals";
+import { forcePilotWay, type PilotWay } from "./matchup/pilots";
 import Battle from "./battle/Battle";
 import { wornPaint } from "./battle/PaintContext";
 import CommanderEntrance from "./commander/CommanderEntrance";
@@ -1800,6 +1801,8 @@ export default function Hardpoint() {
         setFall: (id: FallId | null) => forceFall(id),
         setWreck: (id: WreckId | null) => forceWreck(id),
         setEntries: (next: Arrivals | null) => forceEntries(next),
+        /** The showdown's next pilot way (0.80.4), whoever they are. */
+        setPilotWay: (next: PilotWay | null) => forcePilotWay(next),
         /** Your Walker at 0: they gloat. */
         gloatScene: () => {
           const current = currentHardpointSave().match;

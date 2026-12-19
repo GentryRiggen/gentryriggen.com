@@ -29,7 +29,13 @@ import Ground from "../ground/Ground";
 import { useBoarding } from "../matchup/useBoarding";
 import WalkerStage from "../matchup/WalkerStage";
 import Duelist from "../matchup/Duelist";
-import { dealPilotWay, rememberPilotWay } from "../matchup/pilots";
+import {
+  dealPilotWay,
+  type PilotWay,
+  pilotCuesOf,
+  rememberPilotWay,
+} from "../matchup/pilots";
+import ShowdownLight from "../matchup/ShowdownLight";
 import TopExit from "../menu/TopExit";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import type { Pilot } from "../duel/pilot";
@@ -67,14 +73,22 @@ interface CommanderEntranceProps {
   taking?: string | null;
 }
 
-/** Both arrivals' sounds on their beats, until they are cut short. */
-function useArrivalSounds(isOn: boolean, arrivals: Arrivals) {
+/**
+ * Both arrivals' sounds on their beats, and the pilots' hit of light if
+ * theirs has one, until they are cut short.
+ */
+function useArrivalSounds(
+  isOn: boolean,
+  arrivals: Arrivals,
+  pilotWay: PilotWay
+) {
   const { theirs, yours } = arrivals;
   useEffect(() => {
     if (!isOn) return;
     const cues = [
       ...cuesOf(theirs, WAKES_AT.theirs),
       ...cuesOf(yours, WAKES_AT.yours),
+      ...pilotCuesOf(pilotWay),
     ];
     const timers = cues.map(({ at, sound, weight }) =>
       window.setTimeout(
@@ -83,7 +97,7 @@ function useArrivalSounds(isOn: boolean, arrivals: Arrivals) {
       )
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [isOn, theirs, yours]);
+  }, [isOn, theirs, yours, pilotWay]);
 }
 
 /** Both Walkers lit, both pilots squared up and named, from when boarding starts. */
@@ -140,8 +154,9 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
 
 /**
  * The matchup (0.28.0), a showdown since 0.80.0: the two pilots in front,
- * yours on the left and theirs on the right, coming to square up in the
- * middle (matchup/pilots.ts), with their Walkers off in the haze behind
+ * yours on the left and theirs on the right, squared up in the middle and
+ * found by the light, never moved (matchup/pilots.ts, ShowdownLight.tsx;
+ * the camera is `hp-cam-*`), with their Walkers off in the haze behind
  * them, each turning up in its own way (matchup/arrivals.ts): it drops in,
  * wakes in the dark, comes out of haze, is built by a scan or strides out
  * of fog, and its lights come on. A thin light runs between the two sides,
@@ -208,7 +223,7 @@ export default function CommanderEntrance({
   /** The arrivals' pictures and names, at their end once cut. */
   const arrive = isArriveCut ? "hp-beat-cut" : "";
   const isBoarding = isReady && !isArriveCut;
-  useArrivalSounds(isBoarding, arrivals);
+  useArrivalSounds(isBoarding, arrivals, pilotWay);
   useEffect(() => {
     if (!isReady) return;
     rememberArrivals(arrivals);
@@ -241,6 +256,7 @@ export default function CommanderEntrance({
       data-testid="hp-entrance"
       data-boss={isBoss}
       data-beat-at={beats.id}
+      data-way={pilotWay}
       ref={scene}
       onClick={beats.onClick}
       className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-[#0b1118] text-[#eef2f7] ${SAFE_INSETS} ${
@@ -253,68 +269,86 @@ export default function CommanderEntrance({
       <div className="hp-push-far absolute inset-0">
         <div
           data-beat="arrive"
-          className={`${arrive} absolute inset-0 [clip-path:polygon(0_0,54%_0,46%_100%,0_100%)]`}
+          className={`${arrive} hp-cam hp-cam-far absolute inset-0`}
         >
-          <Ground ground={faction} veil="clear" />
-          <WalkerStage
-            who={you}
-            stage={stage}
-            entry={arrivals.yours}
-            className={`hp-board-second absolute left-[-5%] h-[29%] hp-tall:left-[2%] landscape:left-[4%] landscape:h-[38%] ${WALKER_FEET}`}
+          <div
+            data-beat="arrive"
+            className={`${arrive} absolute inset-0 [clip-path:polygon(0_0,54%_0,46%_100%,0_100%)]`}
+          >
+            <Ground ground={faction} veil="clear" />
+            <WalkerStage
+              who={you}
+              stage={stage}
+              entry={arrivals.yours}
+              className={`hp-board-second absolute left-[-5%] h-[29%] hp-tall:left-[2%] landscape:left-[4%] landscape:h-[38%] ${WALKER_FEET}`}
+            />
+          </div>
+          <div
+            data-beat="arrive"
+            className={`${arrive} absolute inset-0 [clip-path:polygon(54%_0,100%_0,100%_100%,46%_100%)]`}
+          >
+            <Ground ground={theirFaction} veil="clear" />
+            <WalkerStage
+              who={who}
+              stage={pilot?.stage}
+              entry={arrivals.theirs}
+              className={`absolute right-[-5%] h-[32%] hp-tall:right-[2%] landscape:right-[4%] landscape:h-[41%] ${WALKER_FEET}`}
+            />
+          </div>
+          {/* The distance: haze over the Walkers' feet and the far ground. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_18%,rgba(196,206,218,.26)_40%,rgba(160,172,186,.2)_52%,transparent_70%)] landscape:bg-[linear-gradient(to_bottom,transparent_20%,rgba(196,206,218,.26)_46%,rgba(160,172,186,.18)_58%,transparent_76%)]"
           />
+          {/* The light between them. */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <path
+              d="M 54 0 L 46 100"
+              vectorEffect="non-scaling-stroke"
+              className="stroke-white/70 stroke-[1.5]"
+            />
+            <path
+              d="M 54 0 L 46 100"
+              vectorEffect="non-scaling-stroke"
+              className="stroke-white/10 stroke-[9]"
+            />
+          </svg>
+          <ShowdownLight way={pilotWay} layer="back" />
         </div>
-        <div
-          data-beat="arrive"
-          className={`${arrive} absolute inset-0 [clip-path:polygon(54%_0,100%_0,100%_100%,46%_100%)]`}
-        >
-          <Ground ground={theirFaction} veil="clear" />
-          <WalkerStage
-            who={who}
-            stage={pilot?.stage}
-            entry={arrivals.theirs}
-            className={`absolute right-[-5%] h-[32%] hp-tall:right-[2%] landscape:right-[4%] landscape:h-[41%] ${WALKER_FEET}`}
-          />
-        </div>
-        {/* The distance: haze over the Walkers' feet and the far ground. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_18%,rgba(196,206,218,.26)_40%,rgba(160,172,186,.2)_52%,transparent_70%)] landscape:bg-[linear-gradient(to_bottom,transparent_20%,rgba(196,206,218,.26)_46%,rgba(160,172,186,.18)_58%,transparent_76%)]"
-        />
       </div>
-      {/* The light between them. */}
-      {/* safe-area-ok: decorative */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 h-full w-full"
-      >
-        <path
-          d="M 54 0 L 46 100"
-          vectorEffect="non-scaling-stroke"
-          className="stroke-white/70 stroke-[1.5]"
-        />
-        <path
-          d="M 54 0 L 46 100"
-          vectorEffect="non-scaling-stroke"
-          className="stroke-white/10 stroke-[9]"
-        />
-      </svg>
       {/* Near: the two pilots, squared up in the middle. */}
       {/* safe-area-ok: pictures only */}
       <div className="hp-push-near pointer-events-none absolute inset-0">
-        <Duelist
-          who={yourPilot}
-          side="yours"
-          way={pilotWay}
-          className={`hp-board-second absolute left-[calc(31%_-_min(25%,14dvh))] landscape:left-[calc(38%_-_min(18%,20dvh))] ${PILOT_SIZE}`}
-        />
-        <Duelist
-          who={theirPilot}
-          side="theirs"
-          way={pilotWay}
-          className={`absolute right-[calc(31%_-_min(25%,14dvh))] landscape:right-[calc(38%_-_min(18%,20dvh))] ${PILOT_SIZE}`}
-        />
+        <div
+          data-beat="arrive"
+          className={`${arrive} hp-cam hp-cam-near absolute inset-0`}
+        >
+          <Duelist
+            who={yourPilot}
+            side="yours"
+            way={pilotWay}
+            className={`hp-board-second absolute left-[calc(31%_-_min(25%,14dvh))] landscape:left-[calc(38%_-_min(18%,20dvh))] ${PILOT_SIZE}`}
+          />
+          <Duelist
+            who={theirPilot}
+            side="theirs"
+            way={pilotWay}
+            className={`absolute right-[calc(31%_-_min(25%,14dvh))] landscape:right-[calc(38%_-_min(18%,20dvh))] ${PILOT_SIZE}`}
+          />
+        </div>
+      </div>
+      {/* The air in front of them: the black, the dark, the smoke. */}
+      {/* safe-area-ok: decorative */}
+      <div
+        data-beat="arrive"
+        className={`${arrive} pointer-events-none absolute inset-0 overflow-hidden`}
+      >
+        <ShowdownLight way={pilotWay} layer="front" />
       </div>
       {/* Smoked glass where the words sit, so they read on snow. */}
       {/* safe-area-ok: decorative */}
