@@ -36,10 +36,15 @@ export function rankedFoe(save: SaveData): {
   };
 }
 
-/** Nobody has moved yet: the battle is as it was dealt. */
+/**
+ * Nobody has moved yet: the battle is as it was dealt. Every move is kept
+ * in the log's `acts`, so an order played on the first turn, which leaves
+ * the board empty, counts too (a log without `acts` is an older battle's).
+ */
 function isUntouched(match: Match): boolean {
-  const { battle } = match;
+  const { battle, log } = match;
   return (
+    (log === undefined || log.acts === "") &&
     battle.round === 1 &&
     battle.active === "player" &&
     battle.winner === null &&
@@ -90,6 +95,7 @@ export function withMatchupDeck(
       match: duelMatch(seed, ref, cards, faction, duel),
     };
   }
+  // Ranked follows the new deck's ladder, as the rank screen's picker does.
   const foe = match.mode === "ranked" ? rankedFoe(picked) : null;
   const built = foe
     ? startMatch(seed, foe.id, ref, cards, faction, "ranked", foe.foe)

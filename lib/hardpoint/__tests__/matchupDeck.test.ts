@@ -1,3 +1,5 @@
+import { NO_LOG } from "../battle/battleLog";
+import { legalActions } from "../battle/engine";
 import { IRON_LINE, RATTLE_RUSH } from "../deck/presets";
 import { duelMatch } from "../duel/match";
 import { HOUSE_PILOTS, houseFoe } from "../duel/house";
@@ -6,6 +8,8 @@ import { leaderOf } from "../commander/commanders";
 import { startMatch } from "../match";
 import { canChangeDeck, rankedFoe, withMatchupDeck } from "../matchupDeck";
 import { RANK, rankedAt } from "../ranked/ranks";
+import { turnToRetry } from "../retry";
+import { withAction } from "../telemetry/codec";
 import type { SaveData } from "../save";
 import { veteranSave } from "../testing/saves";
 
@@ -46,6 +50,29 @@ describe("changing deck at the matchup (0.82.0)", () => {
     expect(after.match!.battle.seed).toBe(SEED);
     expect(after.match!.decks.player).toEqual([...IRON_LINE.cards]);
     expect(after.match!.battle.sides.player.faction).toBe("brass");
+  });
+
+  it("deals a fresh battle: no log carried over, its first turn noted", () => {
+    const save = veteranSave();
+    const dealt = startMatch(SEED, "kessra", 0, RATTLE_RUSH.cards, "rattlers");
+    // A log from the old deal (nothing moved yet) must not follow the new one.
+    const before: SaveData = { ...save, match: { ...dealt, log: NO_LOG } };
+    const after = withMatchupDeck(before, 1)!.match!;
+    expect(after.log).toBeUndefined();
+    // Practice can go back to a turn: the new battle's first is noted.
+    expect(after.turns).toEqual({ start: after.battle, worst: null, cost: 0 });
+    // ...and a loss later finds it (no stale battle from the old deck).
+    const lost = {
+      ...after,
+      battle: { ...after.battle, winner: "enemy" as const },
+      turns: { ...after.turns!, worst: after.battle, cost: 3 },
+    };
+    expect(turnToRetry(lost)?.sides.player.faction).toBe("brass");
+
+    // Ranked never keeps turns, nor a log.
+    const ranked = withMatchupDeck(atRankedMatchup(), 1)!.match!;
+    expect(ranked.turns).toBeUndefined();
+    expect(ranked.log).toBeUndefined();
   });
 
   it("ranked: the new deck's ladder, and the opponent its rank meets", () => {
@@ -110,6 +137,20 @@ describe("changing deck at the matchup (0.82.0)", () => {
     };
     expect(canChangeDeck(begun.match)).toBe(false);
     expect(withMatchupDeck(begun, 1)).toBeNull();
+
+    // An order played on the first turn leaves the board empty, but the
+    // move is logged: the battle has started.
+    const { battle } = ranked.match!;
+    const ordered: SaveData = {
+      ...ranked,
+      match: {
+        ...ranked.match!,
+        log: { ...NO_LOG, acts: withAction("", legalActions(battle)[0]) },
+      },
+    };
+    expect(ordered.match!.log!.acts).not.toBe("");
+    expect(canChangeDeck(ordered.match)).toBe(false);
+    expect(withMatchupDeck(ordered, 1)).toBeNull();
 
     const broken: SaveData = {
       ...ranked,
