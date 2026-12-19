@@ -31,7 +31,7 @@ import {
   SMALL,
 } from "./look";
 
-/** Wrong numbers allowed for one link, on this device, ever. */
+/** Wrong numbers allowed for one link on this device, for as long as it lives. */
 export const TRIES = 3;
 /** Wrong numbers typed for a link: by a hash of its code, never the code. */
 export const TRIES_PREFIX = "gr:linktries:";
@@ -48,10 +48,18 @@ export async function triesKey(code: string): Promise<string> {
   return `${TRIES_PREFIX}${hex.slice(0, 16)}`;
 }
 
+/** A link lives an hour: its tries are kept a day, then let go. */
+export const TRIES_KEPT_MS = 24 * 60 * 60_000;
+
+/** Stored as "<tries>:<when the last was typed>". */
+function parseTries(raw: string | null): { n: number; at: number } | null {
+  const [n, at] = (raw ?? "").split(":").map(Number);
+  return Number.isInteger(n) && n > 0 && Number.isFinite(at) ? { n, at } : null;
+}
+
 function readTries(key: string): number {
   try {
-    const n = Number(window.localStorage.getItem(key));
-    return Number.isInteger(n) && n > 0 ? n : 0;
+    return parseTries(window.localStorage.getItem(key))?.n ?? 0;
   } catch {
     return 0;
   }
@@ -59,11 +67,26 @@ function readTries(key: string): number {
 
 function writeTries(key: string, n: number) {
   try {
-    window.localStorage.setItem(key, String(n));
+    window.localStorage.setItem(key, `${n}:${Date.now()}`);
   } catch {
     // Storage full or off: the count lives on in the page.
   }
 }
+
+/** Lets go of tries for links long dead, so they don't pile up. */
+export function dropOldTries(nowMs: number): void {
+  try {
+    const store = window.localStorage;
+    for (const key of Object.keys(store)) {
+      if (!key.startsWith(TRIES_PREFIX)) continue;
+      const tries = parseTries(store.getItem(key));
+      if (!tries || nowMs - tries.at > TRIES_KEPT_MS) store.removeItem(key);
+    }
+  } catch {
+    // Storage off: nothing was kept.
+  }
+}
+
 /** How long "You're signed in" shows before the game opens by itself. */
 const RETURN_MS = 1500;
 
@@ -105,6 +128,7 @@ export default function LinkPage({ fallbackFrom }: LinkPageProps) {
   useEffect(() => {
     if (isRead.current) return;
     isRead.current = true;
+    dropOldTries(Date.now());
     const query = new URLSearchParams(window.location.search);
     const id = query.get("r");
     const code = query.get("oobCode");

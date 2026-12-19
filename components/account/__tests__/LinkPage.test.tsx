@@ -14,7 +14,12 @@ import { FakeFirebase } from "@/lib/account/testing";
 import { resetAuthCache } from "@/lib/leaderboard/auth";
 
 import { resetAccountState, setAccountDeps } from "../accountStore";
-import LinkPage, { TRIES_PREFIX, triesKey } from "../LinkPage";
+import LinkPage, {
+  TRIES_KEPT_MS,
+  TRIES_PREFIX,
+  dropOldTries,
+  triesKey,
+} from "../LinkPage";
 
 // jsdom has no SubtleCrypto; the browsers the page runs in do.
 Object.defineProperty(globalThis, "crypto", {
@@ -132,12 +137,30 @@ it("keeps the lock after a reload, under a hash of the code", async () => {
 
   const key = await triesKey("code-0-abcdef");
   expect(key).toMatch(new RegExp(`^${TRIES_PREFIX}[0-9a-f]{16}$`));
-  expect(window.localStorage.getItem(key)).toBe("3");
+  expect(window.localStorage.getItem(key)).toMatch(/^3:\d+$/);
   for (let i = 0; i < window.localStorage.length; i += 1) {
     const k = window.localStorage.key(i) ?? "";
     expect(k).not.toContain("code-0-abcdef");
     expect(window.localStorage.getItem(k)).not.toContain("code-0-abcdef");
   }
+});
+
+it("lets go of tries for links over a day old", () => {
+  const now = Date.now();
+  window.localStorage.setItem(
+    `${TRIES_PREFIX}old`,
+    `3:${now - TRIES_KEPT_MS - 1}`
+  );
+  window.localStorage.setItem(`${TRIES_PREFIX}new`, `2:${now - 60_000}`);
+  window.localStorage.setItem(`${TRIES_PREFIX}bad`, "x");
+  window.localStorage.setItem("gr:other", "1:0");
+  dropOldTries(now);
+  expect(window.localStorage.getItem(`${TRIES_PREFIX}old`)).toBeNull();
+  expect(window.localStorage.getItem(`${TRIES_PREFIX}bad`)).toBeNull();
+  expect(window.localStorage.getItem(`${TRIES_PREFIX}new`)).toBe(
+    `2:${now - 60_000}`
+  );
+  expect(window.localStorage.getItem("gr:other")).toBe("1:0");
 });
 
 it("plays in this browser for whoever knows the email", async () => {
