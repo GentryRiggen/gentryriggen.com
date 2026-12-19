@@ -4,21 +4,21 @@
  * `logMove`, the turns noted by `withBattle`). Never imported by the game.
  */
 
-import { logMove, NO_LOG } from "../battle/battleLog";
-import { apply } from "../battle/engine";
-import { aiBot, type Bot } from "../battle/testing/bots";
-import type { BattleState, FactionId } from "../battle/types";
-import type { CommanderId } from "../commander/commanders";
-import { STARTER_BY_FACTION } from "../deck/presets";
+import { logMove, NO_LOG } from "../../battle/battleLog";
+import { apply } from "../../battle/engine";
+import { aiBot, type Bot } from "../../battle/testing/bots";
+import type { BattleState, FactionId } from "../../battle/types";
+import type { CommanderId } from "../../commander/commanders";
+import { STARTER_BY_FACTION } from "../../deck/presets";
 import {
   commanderMove,
   type Match,
   matchCommander,
   startMatch,
-} from "../match";
-import { withBattle } from "../retry";
-import { type BattleRecord, buildRecord, type RecordContext } from "./record";
-import { replaysTo } from "./replay";
+} from "../../match";
+import { withBattle } from "../../retry";
+import { type BattleRecord, buildRecord, type RecordContext } from "../record";
+import { replaysTo } from "../replay";
 
 /** The commander of `match`, as sharp as it says. */
 export const commanderOf =

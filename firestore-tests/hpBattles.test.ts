@@ -25,7 +25,7 @@ import {
   RECORD_MODES,
 } from "@/lib/hardpoint/telemetry/record";
 import { sendBattleRecord } from "@/lib/hardpoint/telemetry/send";
-import { playedRecord } from "@/lib/hardpoint/telemetry/testing";
+import { playedRecord } from "@/lib/hardpoint/telemetry/__tests__/fixtures";
 
 const PROJECT_ID = "demo-gentryriggen";
 const [HOST, PORT] = (

@@ -1,4 +1,4 @@
-import { playedRecord } from "@/lib/hardpoint/telemetry/testing";
+import { playedRecord } from "@/lib/hardpoint/telemetry/__tests__/fixtures";
 import { fetchHardpointBattles } from "../client";
 
 jest.mock("firebase/app", () => ({

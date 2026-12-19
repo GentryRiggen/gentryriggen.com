@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { playedRecord } from "@/lib/hardpoint/telemetry/testing";
+import { playedRecord } from "@/lib/hardpoint/telemetry/__tests__/fixtures";
 import HardpointView from "../HardpointView";
 
 const mine = playedRecord({

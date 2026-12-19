@@ -23,7 +23,7 @@ import { replay, replaysTo, replayTally, sameBattle } from "../replay";
 
 const BASE = { build: "0.81.0", day: "2026-12-19", owner: false };
 
-import { commanderOf, playOn } from "../testing";
+import { commanderOf, playOn } from "./fixtures";
 
 const context = (
   mode: RecordContext["mode"],

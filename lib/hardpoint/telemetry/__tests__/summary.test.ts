@@ -8,7 +8,7 @@ import {
   rate,
   summarizeBattles,
 } from "../summary";
-import { playedRecord } from "../testing";
+import { playedRecord } from "./fixtures";
 
 const a = playedRecord({ seed: 3, you: "brass", commander: "rook" });
 const b = playedRecord({

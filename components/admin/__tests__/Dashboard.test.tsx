@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import Dashboard from "../Dashboard";
 import * as client from "@/lib/firebase/client";
 import type { PageviewDoc } from "@/lib/analytics/types";
-import { playedRecord } from "@/lib/hardpoint/telemetry/testing";
+import { playedRecord } from "@/lib/hardpoint/telemetry/__tests__/fixtures";
 
 jest.mock("@/lib/firebase/client");
 jest.mock("../SeasonBoardAdmin", () => ({
