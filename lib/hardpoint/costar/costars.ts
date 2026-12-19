@@ -71,17 +71,17 @@ const JUNO: Costar = {
   title: "Flies rescue",
   story: [
     v(
-      "smirk",
-      "I'm Juno. I fly rescue. You know the pink light? That's me. I've got a passenger who won't get out till I ask you something.",
+      "soft",
+      "So you're the one who climbed down the hole. I grew up two fields over. I'm Juno. I fly rescue, and I'm not here for you. Mostly.",
       [
-        "What's the question?",
-        "soft",
-        "Where did you find that Walker? She's holding a rubbing of your core plate.",
+        "Then why land here?",
+        "smirk",
+        "My passenger asked for this field by name. She's holding a rubbing of your core plate, and she won't say why.",
       ],
       [
-        "Is she all right?",
-        "grin",
-        "Walked in under her own steam. She's been turning a folded slip of paper over and over.",
+        "Mostly?",
+        "shy",
+        "Pickup first. The woman in my back seat asked for this field by name. She's holding a rubbing of your core plate.",
       ]
     ),
     v(
@@ -415,17 +415,17 @@ const CASS: Costar = {
   title: "Rides out ahead",
   story: [
     v(
-      "shy",
-      "I'm Cass. I ride out ahead. I had a whole speech ready, but I've just seen how they stamped your core.",
+      "soft",
+      "Cass. I ride out ahead. The summer I ran from the Legion, she put me to work mowing this field. She never let me near the vent.",
       [
-        "What about it?",
+        "You knew her?",
         "worried",
-        "I've got the same mark in my pocket. Here, turn this over.",
+        "Well enough to know she'd want you to have this. Found it in her mailbox. Here, turn it over.",
       ],
       [
-        "Let's hear the speech.",
+        "Why are you really here?",
         "smirk",
-        "Hello. There was more. Here, turn this over. Look familiar?",
+        "Scouting. Mostly. This was in her mailbox with my name on it. Here, turn it over.",
       ]
     ),
     v(
