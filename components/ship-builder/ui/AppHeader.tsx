@@ -3,6 +3,8 @@
 import { FilePlus, Save, Ship, Trophy, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import AccountButton from "@/components/account/AccountButton";
+import CloudInvite from "@/components/account/CloudInvite";
 import ThemeToggle from "@/components/ThemeToggle";
 import { MAX_NAME_LENGTH } from "@/lib/ship-builder/model/placement";
 import { totalStars } from "@/lib/ship-builder/challenges/progress";
@@ -23,6 +25,9 @@ import { buttonClass, inputClass, primaryButtonClass } from "./styles";
 
 // 44px square at minimum, the comfortable touch size on an iPad.
 const TOUCH_CLASS = "min-h-11 min-w-11";
+/** The account's round button, in the header's own colours. */
+const ACCOUNT_BUTTON_CLASS =
+  "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700";
 
 interface ButtonLabelProps {
   Icon: LucideIcon;
@@ -43,6 +48,8 @@ export default function AppHeader() {
   const [shipsOpen, setShipsOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [challengesOpen, setChallengesOpen] = useState(false);
+  /** A ship went into My Ships this visit: the moment to offer the account. */
+  const [hasSavedShip, setHasSavedShip] = useState(false);
   const challengesButtonRef = useRef<HTMLButtonElement>(null);
   const stars = totalStars(challengeProgress.useValue());
   const newButtonRef = useRef<HTMLButtonElement>(null);
@@ -62,6 +69,7 @@ export default function AppHeader() {
       if (savedId === null) adoptUnsavedChallenges(saved.id);
       markSaved(saved.id);
       setNotice("Saved to My Ships");
+      setHasSavedShip(true);
     } else {
       setNotice("Couldn't save — browser storage is unavailable");
     }
@@ -175,12 +183,22 @@ export default function AppHeader() {
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <SoundToggle hasChannels />
+        <AccountButton
+          game="ship-builder"
+          isCompact
+          className={ACCOUNT_BUTTON_CLASS}
+        />
       </div>
       <ThemeToggle inline />
 
       {shipsOpen && <MyShipsDialog onClose={handleShipsClose} />}
       {newOpen && <NewShipDialog onClose={handleNewClose} />}
       {challengesOpen && <ChallengesDialog onClose={handleChallengesClose} />}
+      <CloudInvite
+        game="ship-builder"
+        isDue={hasSavedShip}
+        message="Sign in to keep your ships safe on any device."
+      />
     </header>
   );
 }

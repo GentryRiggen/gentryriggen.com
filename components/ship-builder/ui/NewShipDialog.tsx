@@ -2,6 +2,7 @@
 
 import { ArrowLeft, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { noteCloudStartedOver } from "@/components/account/cloudSync";
 import { SHIP_KINDS, type ShipKind } from "@/lib/ship-builder/model/kinds";
 import { useShipBuilderStore } from "@/lib/ship-builder/state/store";
 import { TEMPLATES } from "@/lib/ship-builder/templates";
@@ -82,6 +83,8 @@ export default function NewShipDialog({ onClose }: NewShipDialogProps) {
 
   function handleBlank(chosen: ShipKind) {
     newShip(chosen);
+    // An empty hull is meant: the account must not bring the old one back.
+    noteCloudStartedOver("ship-builder");
     onClose();
   }
 

@@ -2,6 +2,7 @@
 
 import { Check, FolderOpen, Pencil, Trash2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { noteCloudStartedOver } from "@/components/account/cloudSync";
 import {
   clearUnreadableShips,
   countUnreadableShips,
@@ -84,6 +85,8 @@ export default function MyShipsDialog({ onClose }: MyShipsDialogProps) {
   function handleDelete(entry: SavedShip) {
     if (deleteShip(entry.id)) {
       forgetChallengeDesign(entry.id);
+      // The last ship gone is meant: the account must not bring it back.
+      noteCloudStartedOver("ship-builder");
       setShips(listShips());
     }
     setConfirmingId(null);

@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.43.0",
+    date: "2026-12-18",
+    title: "Your ships on any device",
+    highlights: [
+      "Tap the person button at the top to sign in. Your ships in My Ships, the ship you're building and your challenge stars are then kept safe, and they're there on your other iPad or computer too",
+      "Signing in is free and optional, with a grown-up's email. Your ships go only to your own private save; nobody else can see them",
+    ],
+  },
+  {
     version: "2.42.1",
     date: "2026-12-18",
     title: "Only your game's updates",
