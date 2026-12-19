@@ -80,7 +80,9 @@ it("says when the job is late, capped or nothing is counted yet", () => {
     />
   );
   expect(screen.getByRole("alert")).toHaveTextContent("hasn't run since");
-  expect(screen.getByText(/some are missing: 2026-12-17/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/a sample of the day.*2026-12-17/)
+  ).toBeInTheDocument();
   expect(screen.getByText(/2 battle records/)).toBeInTheDocument();
   expect(screen.getByText(/1 days the roll-up stored/)).toBeInTheDocument();
   rerender(<HardpointTotals days={[]} range={7} skipped={0} now={NOW} />);

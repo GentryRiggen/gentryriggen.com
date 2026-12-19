@@ -80,13 +80,19 @@ export const BATTLE_COUNTS = [
 ] as const;
 export type BattleCounts = Record<(typeof BATTLE_COUNTS)[number], number>;
 
+/**
+ * A busy day's rarest rows, added up into one (`foldRows`) so its doc
+ * fits: commander and deck "other", no foe or rank.
+ */
+export const FOLDED = "other";
+
 /** Verified battles of one kind within a cell. Wins are always yours. */
 export interface BattleRow extends BattleCounts {
   foe: RecordFaction;
-  commander: RecordCommander;
+  commander: RecordCommander | typeof FOLDED;
   /** -1: no rank set it (Practice, training). */
   rank: number;
-  deck: DeckKind;
+  deck: DeckKind | typeof FOLDED;
 }
 
 export const LENGTH_COUNTS = ["games", "wins", "givenUp"] as const;
@@ -373,6 +379,7 @@ export function cellsOf(
   }
   const kept = new Set(
     [...perBuild.entries()]
+      .filter(([, weight]) => weight > 0)
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .slice(0, maxBuilds)
       .map(([build]) => build)
@@ -400,6 +407,38 @@ export function cellsOf(
       ...cell,
       totals: totalsOf(list),
     }));
+}
+
+/**
+ * `cells` with at most `maxRows` battle rows each: the busiest kept, the
+ * rest added up into one `FOLDED` row. Rank, commander and mode are the
+ * sender's claims even on a verified battle, so forged ones could
+ * otherwise spread a day over more rows than a doc holds.
+ */
+export function foldRows(
+  cells: readonly StatsCell[],
+  maxRows: number
+): StatsCell[] {
+  return cells.map((cell) => {
+    const rows = cell.totals.battles;
+    if (rows.length <= maxRows) return cell;
+    const ranked = [...rows].sort(
+      (a, b) => b.games - a.games || rowKey(a).localeCompare(rowKey(b))
+    );
+    const keep = Math.max(0, maxRows - 1);
+    const folded: BattleRow = {
+      foe: "none",
+      commander: FOLDED,
+      rank: -1,
+      deck: FOLDED,
+      ...zero(BATTLE_COUNTS),
+    };
+    for (const row of ranked.slice(keep)) addAll(folded, row, BATTLE_COUNTS);
+    const battles = [...ranked.slice(0, keep), folded].sort((a, b) =>
+      rowKey(a).localeCompare(rowKey(b))
+    );
+    return { ...cell, totals: { ...cell.totals, battles } };
+  });
 }
 
 /** Which cells to count: each a value, or "all". */
@@ -541,7 +580,9 @@ export function summarizeCells(cells: readonly StatsCell[]): BattleSummary {
       wins: sum("foeOverdriveWins"),
     },
     byMode: by(({ cell }) => cell.mode),
-    byPairing: by(({ cell, row }) => `${cell.you} v ${row.foe}`),
+    byPairing: by(({ cell, row }) =>
+      row.commander === FOLDED ? FOLDED : `${cell.you} v ${row.foe}`
+    ),
     byFaction: by(({ cell }) => cell.you),
     byCommander: by(({ row }) => row.commander),
     byRank: by(({ row }) => (row.rank < 0 ? null : rankName(row.rank))),
@@ -591,24 +632,33 @@ function parseCounts<K extends string>(
 
 const RANKS_STORED = Array.from({ length: MAX_RANK + 2 }, (_, i) => i - 1);
 
+const isFolded = (v: Record<string, unknown>) =>
+  v.foe === "none" &&
+  v.commander === FOLDED &&
+  v.rank === -1 &&
+  v.deck === FOLDED;
+
+const isPlainRow = (v: Record<string, unknown>) =>
+  isOneOf(v.foe, RECORD_FACTIONS) &&
+  isOneOf(v.commander, RECORD_COMMANDERS) &&
+  isOneOf(v.rank, RANKS_STORED) &&
+  isOneOf(v.deck, DECK_KINDS);
+
 function parseRow(v: unknown): BattleRow | null {
   if (!isObject(v)) return null;
   const counts = parseCounts(v, BATTLE_COUNTS);
   if (
     counts === null ||
-    !isOneOf(v.foe, RECORD_FACTIONS) ||
-    !isOneOf(v.commander, RECORD_COMMANDERS) ||
-    !isOneOf(v.rank, RANKS_STORED) ||
-    !isOneOf(v.deck, DECK_KINDS) ||
+    !(isFolded(v) || isPlainRow(v)) ||
     counts.wins > counts.games
   ) {
     return null;
   }
   return {
-    foe: v.foe,
-    commander: v.commander,
-    rank: v.rank,
-    deck: v.deck,
+    foe: v.foe as RecordFaction,
+    commander: v.commander as BattleRow["commander"],
+    rank: v.rank as number,
+    deck: v.deck as BattleRow["deck"],
     ...counts,
   };
 }
@@ -648,7 +698,14 @@ export function parseTotals(v: unknown): Totals | null {
   const lengths: Record<string, LengthCount> = {};
   for (const [rounds, raw] of Object.entries(v.lengths)) {
     const counts = parseCounts(raw, LENGTH_COUNTS);
-    if (!/^[1-9][0-9]{0,2}$/.test(rounds) || counts === null) return null;
+    if (
+      !/^[1-9][0-9]{0,2}$/.test(rounds) ||
+      counts === null ||
+      counts.wins > counts.games ||
+      counts.givenUp > counts.games
+    ) {
+      return null;
+    }
     lengths[rounds] = counts;
   }
   const cards = parseCardTable(v.cards, CARD_COUNTS);

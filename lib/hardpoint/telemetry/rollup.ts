@@ -21,6 +21,7 @@ import { dedupeRecords, MAX_REPLAY_CHARS, verifyBattles } from "./summary";
 import {
   type CellFilter,
   cellsOf,
+  foldRows,
   matchesCell,
   parseCell,
   type StatsCell,
@@ -45,6 +46,21 @@ export const MAX_RECORDS_PER_DAY = 20_000;
 
 /** Past this the doc wouldn't fit in Firestore (1 MiB). */
 export const MAX_CELLS_CHARS = 900_000;
+
+/**
+ * What a day tries until its cells fit: builds kept apart, then battle
+ * rows per cell (`foldRows`). A real day fits at the first.
+ */
+const FITS: readonly (readonly [number, number])[] = [
+  [MAX_BUILDS, Infinity],
+  [6, Infinity],
+  [3, Infinity],
+  [1, Infinity],
+  [1, 200],
+  [1, 50],
+  [1, 10],
+  [1, 1],
+];
 
 /** A day's roll-up, as /admin reads it. */
 export interface DayStats {
@@ -87,8 +103,9 @@ export interface RollupResult {
 /**
  * A day's doc from its records (already parsed), each battle once and
  * played again until `deadline` (on `now`'s clock): what isn't replayed
- * by then is counted as `budget` and the day as capped. Fewer builds are
- * kept apart when the cells would be too big; past even one, it throws.
+ * by then is counted as `budget` and the day as capped. When the cells
+ * would be too big, fewer builds are kept apart, then the rarest battle
+ * rows are folded (`FITS`); past all of that, it throws.
  */
 export function rollupDay(
   day: string,
@@ -106,8 +123,8 @@ export function rollupDay(
     isOutOfTime: () => now() > deadline,
   });
   const late = verified.some((b) => b.status === "budget");
-  for (let builds = MAX_BUILDS; builds >= 1; builds = Math.floor(builds / 2)) {
-    const cells = cellsOf(verified, builds);
+  for (const [builds, rows] of FITS) {
+    const cells = foldRows(cellsOf(verified, builds), rows);
     const json = JSON.stringify(cells);
     if (json.length > MAX_CELLS_CHARS) continue;
     return {

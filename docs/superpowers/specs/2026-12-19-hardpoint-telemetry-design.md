@@ -231,11 +231,23 @@ You always move first, so your win rate is the first mover's.
 - **Labels are still claims, and distinct forged battles still count.**
   Copies of one battle count once, but someone who plays many real battles
   offline with the engine and sends each once is counted like anyone else.
-- **Build labels are claims.** Builds are ranked by verified battles, so
-  labels on records that don't replay can't push a real build into
-  `other`; past 12 (or fewer, to fit the 900,000-character doc) the rest
-  are added up there.
-- **A flood past 20,000 records, or past four minutes of replays,** leaves
-  part of that day out. The read starts at a random id, so a flood can't
-  choose which part; the doc says `capped` and the tab lists such days.
+- **Build labels are claims.** Builds are ranked by verified battles (one
+  with none is never kept apart), so labels on records that don't replay
+  can't push a real build into `other`; past 12 (or fewer, to fit the
+  900,000-character doc) the rest are added up there.
+- **Identical battles count once.** Two genuinely separate battles with the
+  same seed, decks, options and every move are vanishingly rare (a 32-bit
+  seed), so dedupe treats them as one.
+- **A flood past 20,000 records, or past four minutes of replays,** turns
+  that day into a sample. The read starts at a random id, so a flood can't
+  choose which records are left out, but it does dilute them: with a
+  million forged records (about $2 of writes until App Check is enforced),
+  a day's 20,000 read hold about 2% of its real battles. The doc says
+  `capped` and the tab calls such days samples.
+- **Forged labels can force folding.** Rank, commander and mode aren't
+  checked by a replay, so enough replayable battles spread over many labels
+  could make a day's cells too big; the roll-up then keeps one build apart
+  and folds each cell's rarest battle rows into one `other` row
+  (`foldRows`), and only if even that doesn't fit is the day left unwritten
+  (the job fails and says so).
 - **Today is partial** until the next run; Raw battles shows it live.

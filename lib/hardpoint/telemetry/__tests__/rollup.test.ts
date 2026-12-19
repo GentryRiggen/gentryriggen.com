@@ -7,7 +7,16 @@ import {
   rollupDay,
 } from "../rollup";
 import { dedupeRecords, verifyBattles } from "../summary";
-import { ALL_CELLS, OTHER_BUILD, totalsOf } from "../totals";
+import {
+  ALL_CELLS,
+  cellsOf,
+  FOLDED,
+  foldRows,
+  OTHER_BUILD,
+  parseCell,
+  summarizeCells,
+  totalsOf,
+} from "../totals";
 import { playedRecord } from "./fixtures";
 
 const a = playedRecord({ seed: 3, you: "brass", commander: "rook" });
@@ -81,5 +90,42 @@ describe("a day's roll-up", () => {
       { ...doc, by: "<b>" },
     ];
     for (const d of bad) expect(parseDayStats(d)).toBeNull();
+  });
+});
+
+describe("folding rows when forged labels spread a day thin", () => {
+  it("keeps the busiest rows, adds the rest into one, and still reads back", () => {
+    const cells = cellsOf(
+      verifyBattles(
+        Array.from({ length: 6 }, (_, i) => ({
+          ...a,
+          rank: i,
+          mode: "ranked" as const,
+        }))
+      )
+    );
+    // Copies of one battle with different ranks: dedupe isn't involved here.
+    const folded = foldRows(cells, 3);
+    const rows = folded[0].totals.battles;
+    expect(rows).toHaveLength(3);
+    expect(rows.filter((r) => r.commander === FOLDED)).toHaveLength(1);
+    expect(rows.reduce((n, r) => n + r.games, 0)).toBe(6);
+    const parsed = parseCell(JSON.parse(JSON.stringify(folded[0])), () => true);
+    expect(parsed).toEqual(folded[0]);
+    const s = summarizeCells(folded);
+    expect(s.byPairing.find((r) => r.key === FOLDED)?.games).toBe(4);
+    expect(s.verified).toBe(6);
+  });
+
+  it("never keeps a build apart that has no verified battle", () => {
+    const forged: BattleRecord = {
+      ...a,
+      build: "9.9.9",
+      winner: a.winner === "you" ? "foe" : "you",
+    };
+    const cells = cellsOf(verifyBattles([forged, a]));
+    expect(cells.map((c) => c.build).sort()).toEqual(
+      [OTHER_BUILD, a.build].sort()
+    );
   });
 });

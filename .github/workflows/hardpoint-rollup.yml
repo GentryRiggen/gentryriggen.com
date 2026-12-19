@@ -30,8 +30,10 @@ jobs:
   rollup:
     name: 📊 Roll up battles
     runs-on: ubuntu-latest
-    # A day spends at most 4 minutes replaying: the default 3 days fit with
-    # room; a long backfill at today's volume does too.
+    # A day spends at most 4 minutes replaying, and each day is written as
+    # it finishes: the default 3 days always fit; a long backfill fits at
+    # today's volume, and if a flood makes one run out of time, the days
+    # done are kept and the run fails (run the rest again).
     timeout-minutes: 90
     permissions:
       contents: read

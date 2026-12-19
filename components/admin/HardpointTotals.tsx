@@ -79,7 +79,8 @@ export default function HardpointTotals({
       {capped.length > 0 && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
           These days had more records than the roll-up reads or replays in time,
-          so some are missing: {capped.join(", ")}.
+          so their counts are a sample of the day, not all of it (a flood of
+          forged records leaves fewer real ones in it): {capped.join(", ")}.
         </p>
       )}
       {duplicates > 0 && (
