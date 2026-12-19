@@ -150,6 +150,41 @@ Commit references are `git show <sha>`.
       (`useVisibilityPause({ onPersist })`): iOS may not run a later handler.
 - [ ] Simple settings: `createStoredSetting` (cross-tab, throws-safe).
 
+## Accounts and cloud saves
+
+The site has one sign-in for every game (an emailed link, no password), and
+each game's progress follows the player to any device. The code is
+`lib/account/` and `components/account/`; "Accounts" in `CLAUDE.md` says how
+it works and why.
+
+- [ ] **Register the save**: `lib/<slug>/cloudSave.ts` exports a `CloudGame`
+      (`lib/account/cloudGame.ts`): the localStorage keys that are the game
+      (the save, and the game's own anonymous account if a leaderboard entry
+      or a friend card belongs to the save; never a tab lock, a backup or a
+      device setting like sound), `build: buildOf(VERSION)`, `normalize`
+      through the game's own load and migrations (so loading is no change;
+      leave out anything that marks itself and the anonymous account),
+      `isUntouched`, `progressOf` (the game further on wins when two devices
+      both played; the other is backed up on the device), `merge` only when
+      two saves join losslessly, and `isNewer` for a newer schema. Add the
+      slug to `ACCOUNT_GAMES` (`lib/account/games.ts`) and `cloudSlug()` in
+      `firestore.rules`.
+- [ ] **`applyAdopted(GAME)` before the game first reads its save**: the
+      account's game replaces this device's by writing the keys and
+      reloading, and the old page may save its own state as it goes.
+- [ ] **`useCloudSave(GAME, { isPlaying })`** in the root, `isPlaying` false
+      while another tab holds the tab lock. It looks when the game opens and
+      comes back, every 15 s while visible, and as it hides. Nothing about how
+      the game saves changes.
+- [ ] **`noteCloudStartedOver(slug)`** wherever the player starts over, or an
+      empty game is taken for a lost one and the old one comes back.
+- [ ] **`<AccountButton game>`** where settings or the title screen live,
+      never over play, padded by the safe area if pinned; **one
+      `<CloudInvite game isDue>`** at the first real milestone ("Sign in to
+      keep your … safe on any device"), shown once per device, never a nudge.
+- [ ] A save over 900,000 characters stays on the device ("too big"): keep
+      saves small.
+
 ## Performance and visibility
 
 - [ ] Pause animation loops, timers and simulations while hidden, catch up when
