@@ -21,6 +21,7 @@ export const CHANGELOG: readonly Release[] = [
     highlights: [
       "Sign in with a grown-up's email (the little person button on the shelf) to keep your Flamelings safe and play with them on any device",
       "Your flamelings, their names, their things and their friends all come along. Signing in is free and you never have to",
+      "Played on two devices? Every flameling from both comes together on your shelf (if they don't all fit, the shelf that got further is kept and the other is kept as a copy you can get back on your account page)",
     ],
   },
   {

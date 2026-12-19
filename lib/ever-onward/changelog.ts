@@ -22,7 +22,7 @@ export const CHANGELOG: readonly Release[] = [
     title: "Keep your game on any device",
     highlights: [
       "Sign in (the little person button at the top of the universe list) and your universes are kept safe. Play on another iPad or computer, sign in there, and carry on where you left off",
-      "Played on two devices? The one that got further is kept, and the other is tucked away safely on that device",
+      "Played on two devices? The one that got further is kept, and the other is kept as a copy on that device, and you can get it back on your account page (Get back an earlier copy)",
       "Signing in is up to you. The game works just the same without it",
     ],
   },

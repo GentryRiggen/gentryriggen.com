@@ -23,6 +23,7 @@ export const CHANGELOG: readonly Release[] = [
     highlights: [
       "Tap the person button at the top to sign in. Your ships in My Ships, the ship you're building and your challenge stars are then kept safe, and they're there on your other iPad or computer too",
       "Signing in is free and optional, with a grown-up's email. Your ships go only to your own private save; nobody else can see them",
+      "Built on two devices? Every ship from both ends up in My Ships, and anything replaced is kept as a copy you can get back on your account page",
     ],
   },
   {

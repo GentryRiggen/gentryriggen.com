@@ -21,6 +21,7 @@ export const CHANGELOG: readonly Release[] = [
     highlights: [
       "Sign in with a grown-up's email (the little person button next to the sound button) to keep your stars, trophies and unlocks safe and play on any device",
       "Signing in is free and you never have to",
+      "Played on two devices? The one that got further is kept, and the other is kept as a copy on that device, and you can get it back on your account page (Get back an earlier copy)",
     ],
   },
   {
