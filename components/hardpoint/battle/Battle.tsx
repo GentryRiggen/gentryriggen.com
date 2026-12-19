@@ -43,6 +43,7 @@ import { gunDamage } from "@/lib/hardpoint/battle/factions";
 import {
   isOverdriveHull,
   OVERDRIVES,
+  overdriveCountdown,
   overdriveHullOf,
 } from "@/lib/hardpoint/battle/overdrive";
 import type {
@@ -1773,10 +1774,18 @@ export default function Battle({
           placement={side === "enemy" ? "below" : "above"}
           testId={`hp-trait-panel-${side}`}
           overdrive={view.sides[side].overdrive}
+          overdriveAt={overdriveHullOf(battle.sides[side].walkerMax)}
         />
       ) : undefined,
     };
   };
+
+  /**
+   * A side's Overdrive in words on its Walker bar (0.80.3), from the hull
+   * the bar shows. The trait badge's panel reads its rule.
+   */
+  const countdownFor = (side: Side) =>
+    overdriveCountdown(view.sides[side], view.sides[side].overdrive);
 
   const handleCard = (uid: number) => {
     setSelection(
@@ -2146,11 +2155,7 @@ export default function Battle({
           onTap={handleEnemyWalker}
           gun={gunState(battle, "enemy")}
           gunDamage={gunDamage(enemy.faction)}
-          overdriveAt={
-            enemy.overdrive === "waiting"
-              ? overdriveHullOf(enemy.walkerMax)
-              : null
-          }
+          countdown={countdownFor("enemy")}
           under={enemyCounts}
           trait={
             <>
@@ -2241,11 +2246,7 @@ export default function Battle({
       isDimmed={isOrderAim && !ownWalkerTarget}
       gun={selection?.kind === "gun" ? "armed" : gunState(battle, "player")}
       gunDamage={gunDamage(player.faction)}
-      overdriveAt={
-        view.sides.player.overdrive === "waiting"
-          ? overdriveHullOf(player.walkerMax)
-          : null
-      }
+      countdown={countdownFor("player")}
       under={powerPips}
       trait={ownTrait.badge}
       panel={ownTrait.panel}

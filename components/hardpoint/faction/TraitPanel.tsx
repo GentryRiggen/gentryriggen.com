@@ -17,14 +17,22 @@ interface TraitPanelProps {
   testId: string;
   /** Where its Overdrive stands; left out (or off) when it has none. */
   overdrive?: OverdriveStatus;
+  /** The hull it wakes at; left out, "half hull". */
+  overdriveAt?: number;
 }
 
-const OVERDRIVE_WORDS: Record<OverdriveStatus, string> = {
-  off: "",
-  waiting: "Once a battle, at half hull or less.",
-  ready: "Ready now.",
-  used: "Used this battle.",
-};
+function overdriveWords(status: OverdriveStatus, at?: number): string {
+  switch (status) {
+    case "off":
+      return "";
+    case "waiting":
+      return `Once a battle, at ${at === undefined ? "half" : at} hull or less.`;
+    case "ready":
+      return "Ready now.";
+    case "used":
+      return "Used this battle.";
+  }
+}
 
 /** A faction's own cards' names, cheapest first ("Bulwark, Mortar, ..."). */
 function cardNames(faction: FactionId): string {
@@ -42,6 +50,7 @@ export default function TraitPanel({
   placement,
   testId,
   overdrive = "off",
+  overdriveAt,
 }: TraitPanelProps) {
   const info = FACTIONS[faction];
   const tone = factionStyle(faction);
@@ -73,7 +82,7 @@ export default function TraitPanel({
             <span className={`font-semibold ${tone.text}`}>
               {OVERDRIVES[faction].name}:
             </span>{" "}
-            {OVERDRIVES[faction].rule} {OVERDRIVE_WORDS[overdrive]}
+            {OVERDRIVES[faction].rule} {overdriveWords(overdrive, overdriveAt)}
           </p>
         )}
         <p className="text-[#a9b4c2]">
