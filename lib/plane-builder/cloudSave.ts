@@ -55,8 +55,10 @@ export const PLANE_BUILDER_CLOUD: CloudGame = {
   slug: "plane-builder",
   build: buildOf(PLANE_BUILDER_VERSION),
   keys: [CLOUD_SAVE_KEY, AUTH_STORAGE_KEY],
-  // Ship Builder's board uses it too: never thrown away by taking a save.
+  // Ship Builder's board uses it too: taking a save never swaps or throws
+  // away the one this device has (it travels only to a device with none).
   keepIfMissing: [AUTH_STORAGE_KEY],
+  keepHere: [AUTH_STORAGE_KEY],
   // The progress alone: the anonymous account rides along but is never a
   // change, nor progress.
   normalize: progressIn,

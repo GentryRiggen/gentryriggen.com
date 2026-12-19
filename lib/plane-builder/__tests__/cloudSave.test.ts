@@ -4,7 +4,7 @@ import {
   isUntouched,
   progressOf,
 } from "@/lib/account/cloudGame";
-import { adoptOnDevice } from "@/lib/account/deviceSave";
+import { adoptOnDevice, takenBundle } from "@/lib/account/deviceSave";
 import { AUTH_STORAGE_KEY } from "@/lib/leaderboard/auth";
 import {
   PLANE_BUILDER_CLOUD,
@@ -36,6 +36,33 @@ beforeEach(() => {
 describe("PLANE_BUILDER_CLOUD keys", () => {
   it("bundles the save and the leaderboard's account", () => {
     expect(PLANE_BUILDER_CLOUD.keys).toEqual([SAVE_KEY, AUTH_STORAGE_KEY]);
+  });
+});
+
+describe("taking the account's game", () => {
+  const flown = played((p) => {
+    p.lifetimeDistance = 500;
+  });
+
+  it("keeps this device's board account, which Ship Builder shares", () => {
+    const taken = takenBundle(
+      PLANE_BUILDER_CLOUD,
+      bundleOf(flown, auth("other-device")),
+      bundleOf(newProgress(), auth("this-device")),
+      true
+    );
+    expect(taken[AUTH_STORAGE_KEY]).toBe(auth("this-device"));
+    expect(taken[SAVE_KEY]).toBe(save(flown));
+  });
+
+  it("brings the account's board account to a device with none", () => {
+    const taken = takenBundle(
+      PLANE_BUILDER_CLOUD,
+      bundleOf(flown, auth("other-device")),
+      bundleOf(newProgress()),
+      true
+    );
+    expect(taken[AUTH_STORAGE_KEY]).toBe(auth("other-device"));
   });
 });
 
