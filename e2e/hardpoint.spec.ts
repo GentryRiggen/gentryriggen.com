@@ -75,6 +75,26 @@ interface HardpointHooks {
   openTree: (faction?: string) => void;
   openRanked: () => void;
   editDeck: (slot?: number) => void;
+  startRanked: (seed?: number) => boolean;
+  grantContracts: () => Contracts;
+  getContracts: () => Contracts;
+  setContracts: (patch: Partial<Contracts>) => void;
+}
+
+interface Contract {
+  id: string;
+  kind: "daily" | "weekly";
+  template: string;
+  faction: string | null;
+  target: number;
+  scrap: number;
+  progress: number;
+}
+
+interface Contracts {
+  daily: Contract[];
+  weekly: Contract | null;
+  swapDay: number;
 }
 
 type Win = { __hardpoint: HardpointHooks };
@@ -130,6 +150,7 @@ async function newPlayer(page: Page, faction: string) {
     h.setUnlocksSeen([
       "rank",
       "scrap",
+      "contracts",
       "decks",
       "puzzles",
       "factions",
@@ -739,5 +760,164 @@ test.describe("on an iPhone", () => {
       .toBe(true);
     await expect(page.getByTestId("hp-overdrive")).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+});
+
+/**
+ * A Sergeant of the Brass Legion with contracts dealt (0.77.0), every
+ * commander already beaten once (no trophy scene over the result) and no
+ * unlock card waiting, on the title.
+ */
+async function contractor(page: Page) {
+  await newPlayer(page, "brass");
+  await page.evaluate(() => {
+    const h = (window as unknown as Win).__hardpoint;
+    h.setRanked({ rank: 3, stars: 0, bestRank: 3 });
+    h.setUnlocksSeen();
+    h.grantContracts();
+  });
+  // Every commander beaten once: the save has no hook for it.
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("hardpoint:v1") ?? "{}");
+    for (const id of Object.keys(raw.vs)) raw.vs[id] = { won: 1, lost: 0 };
+    localStorage.setItem("hardpoint:v1", JSON.stringify(raw));
+  });
+  await reload(page);
+}
+
+const contracts = (page: Page) =>
+  page.evaluate(() => (window as unknown as Win).__hardpoint.getContracts());
+
+test.describe("contracts", () => {
+  test("the screen opens from the title and a daily swaps once", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await contractor(page);
+    const before = await contracts(page);
+    expect(before.daily).toHaveLength(3);
+    expect(before.weekly).not.toBeNull();
+
+    await expect(page.getByTestId("hp-contracts-open")).toHaveAttribute(
+      "data-held",
+      "4"
+    );
+    await page.getByTestId("hp-contracts-open").click();
+    await expect(page.getByTestId("hp-contracts")).toBeVisible();
+    for (const c of [before.weekly!, ...before.daily]) {
+      await expect(page.getByTestId(`hp-contract-${c.id}`)).toBeVisible();
+    }
+    // The weekly never swaps; each untouched daily offers it.
+    await expect(
+      page.getByTestId(`hp-contract-swap-${before.weekly!.id}`)
+    ).toHaveCount(0);
+    const first = before.daily[0];
+    await page.getByTestId(`hp-contract-swap-${first.id}`).click();
+
+    // A different one in its place, and today's swap is spent.
+    await expect(page.getByTestId(`hp-contract-${first.id}`)).toHaveCount(0);
+    const after = await contracts(page);
+    expect(after.daily).toHaveLength(3);
+    expect(after.daily.map((c) => c.id)).not.toContain(first.id);
+    const templates = after.daily.map((c) => c.template);
+    expect(new Set(templates).size).toBe(templates.length);
+    await expect(
+      page.locator('[data-testid^="hp-contract-swap-"]')
+    ).toHaveCount(0);
+
+    // Still spent after a reload.
+    await reload(page);
+    await page.getByTestId("hp-contracts-open").click();
+    await expect(page.getByTestId("hp-contracts")).toBeVisible();
+    await expect(
+      page.locator('[data-testid^="hp-contract-swap-"]')
+    ).toHaveCount(0);
+    await page.getByTestId("hp-contracts-back").click();
+    await expect(page.getByTestId("hp-title")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("a ranked win that finishes a contract shows it in the debrief", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await contractor(page);
+    // One daily is a win away from done.
+    const id = await page.evaluate(() => {
+      const h = (window as unknown as Win).__hardpoint;
+      const [first, ...rest] = h.getContracts().daily;
+      h.setContracts({
+        daily: [
+          {
+            ...first,
+            template: "win",
+            faction: null,
+            target: 2,
+            scrap: 20,
+            progress: 1,
+          },
+          ...rest.filter((c) => c.template !== "win"),
+        ],
+      });
+      return first.id;
+    });
+    const scrap = (await save(page)).scrap;
+
+    await page.evaluate(() => {
+      const h = (window as unknown as Win).__hardpoint;
+      h.startRanked(1);
+      h.winBattle();
+    });
+    await expect(page.getByTestId("hp-path")).toBeVisible();
+    const done = page.getByTestId(`hp-debrief-done-${id}`);
+    await expect(done).toBeVisible();
+    await expect(done).toContainText("Win 2 battles");
+    await expect(done).toContainText("20");
+
+    // Paid at once (the win's own 3 Scrap too), and gone from the list.
+    const after = await save(page);
+    expect(after.scrap).toBeGreaterThanOrEqual(scrap + 23);
+    expect((await contracts(page)).daily.map((c) => c.id)).not.toContain(id);
+    // Next battle stays on screen with the debrief above it.
+    await expect(page.getByTestId("hp-path-next")).toBeInViewport();
+    expect(errors).toEqual([]);
+  });
+
+  test.describe("on an iPhone SE", () => {
+    test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+
+    test("the debrief never pushes Next battle off the screen", async ({
+      page,
+    }) => {
+      await contractor(page);
+      await page.evaluate(() => {
+        const h = (window as unknown as Win).__hardpoint;
+        const c = h.getContracts();
+        h.setContracts({
+          daily: c.daily.map((d, i) =>
+            i === 0
+              ? {
+                  ...d,
+                  template: "win",
+                  faction: null,
+                  target: 2,
+                  scrap: 20,
+                  progress: 1,
+                }
+              : d
+          ),
+        });
+        h.startRanked(1);
+        h.winBattle();
+      });
+      await expect(page.getByTestId("hp-debrief")).toBeVisible();
+      await expect(page.getByTestId("hp-path-next")).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(page.getByTestId("hp-path-back")).toBeInViewport({
+        ratio: 1,
+      });
+      expect(await scrollsSideways(page)).toBe(false);
+    });
   });
 });
