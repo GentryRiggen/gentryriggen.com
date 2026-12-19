@@ -273,8 +273,8 @@ describe("the beat", () => {
       expect(fight).toEqual([...fight].sort((a, b) => a - b));
       expect(fight[2] - fight[0]).toBeGreaterThan(0);
       expect(fight[2] - fight[0]).toBeLessThanOrEqual(6);
-      expect(fight[0]).toBeGreaterThanOrEqual(90);
-      expect(fight[2]).toBeLessThanOrEqual(180);
+      expect(fight[0]).toBeGreaterThanOrEqual(80);
+      expect(fight[2]).toBeLessThanOrEqual(150);
       // The hangar is slower than any fight.
       expect(tempoOf("menu", "menu", { key: own, own })).toBeLessThan(fight[0]);
     }

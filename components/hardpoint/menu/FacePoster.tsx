@@ -48,7 +48,8 @@ export default function FacePoster({
  * The words under the face: at its foot, or to its left on a screen on its
  * side. Placed by auto margins, so a screen too short for them scrolls
  * instead of cutting off the top. Nothing in it shrinks: a squashed block
- * would draw over the next.
+ * would draw over the next. It never scrolls sideways (0.80.2): the pinned
+ * buttons' glass is a screen wide (`PINNED_GLASS`) and is clipped here.
  */
 export const POSTER_WORDS =
-  "relative flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto *:shrink-0 pt-16 before:mt-auto [@media(max-height:480px)]:gap-2.5 [@media(max-height:480px)]:pt-10 landscape:mr-auto landscape:max-w-none landscape:w-[48%] landscape:after:mb-auto landscape:lg:pl-10 md:gap-6";
+  "relative flex h-full w-full max-w-md flex-col gap-4 overflow-x-hidden overflow-y-auto *:shrink-0 pt-16 before:mt-auto [@media(max-height:480px)]:gap-2.5 [@media(max-height:480px)]:pt-10 landscape:mr-auto landscape:max-w-none landscape:w-[48%] landscape:after:mb-auto landscape:lg:pl-10 md:gap-6";

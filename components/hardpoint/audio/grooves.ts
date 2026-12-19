@@ -6,13 +6,13 @@ import type { DrumName } from "./kit";
  * so who you fly as is what you hear: its tempo, its drums, its bass and
  * the figure running under everything. Pure data; `score.ts` arranges it.
  *
- * - Brass Legion: a war film. Half-time weight at 100, a field drum's
+ * - Brass Legion: a war film. Half-time weight at 86, a field drum's
  *   ghosts, drums the size of a door, low strings sawing away, brass stabs.
- * - Red Rattlers: drum and bass at 170 with the amp pushed into the red,
+ * - Red Rattlers: drum and bass, held back to 140 with the amp pushed into the red,
  *   a two-step beat, a growling bass and a palm-muted chug.
- * - The Quiet: dark minimal techno at 124. Four on the floor, a bass on the
+ * - The Quiet: dark minimal techno at 108. Four on the floor, a bass on the
  *   off-beats, hats you barely hear, one cold pulse.
- * - Overwatch: darksynth at 118. A gated snare, a galloping octave bass and
+ * - Overwatch: darksynth at 100. A gated snare, a galloping octave bass and
  *   an arpeggio that never stops.
  *
  * Every groove has three levels, one per mood: a fight (1), burning (2)
@@ -66,7 +66,7 @@ const offbeats = (level: number): Hits =>
 
 export const GROOVES: Record<FactionId, Groove> = {
   brass: {
-    tempo: 100,
+    tempo: 86,
     swing: 0,
     drums: {
       1: {
@@ -202,7 +202,7 @@ export const GROOVES: Record<FactionId, Groove> = {
     ],
   },
   rattlers: {
-    tempo: 170,
+    tempo: 140,
     swing: 0.04,
     drums: {
       1: {
@@ -305,7 +305,7 @@ export const GROOVES: Record<FactionId, Groove> = {
     ],
   },
   quiet: {
-    tempo: 124,
+    tempo: 108,
     swing: 0.08,
     drums: {
       1: {
@@ -387,7 +387,7 @@ export const GROOVES: Record<FactionId, Groove> = {
     ],
   },
   overwatch: {
-    tempo: 118,
+    tempo: 100,
     swing: 0,
     drums: {
       1: {
@@ -483,7 +483,7 @@ export const GROOVES: Record<FactionId, Groove> = {
 
 /** The hangar: laid back, swung, the beat of a crew between shifts. */
 export const MENU_GROOVE = {
-  tempo: 88,
+  tempo: 76,
   swing: 0.14,
   drums: {
     kick: [

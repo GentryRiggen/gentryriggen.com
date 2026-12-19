@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.80.2",
+    date: "2026-12-19",
+    title: "Slower beat",
+    highlights: [
+      "The music is about 15% slower everywhere. Brass Legion marches at 86, the Red Rattlers run at 140, The Quiet at 108 and Overwatch at 100; the menu settles to 76. Same drums and themes, more weight and less rush.",
+      "The victory screen after an ordinary ranked win no longer slides sideways on a phone.",
+    ],
+  },
+  {
     version: "0.80.1",
     date: "2026-12-19",
     title: "Going second",
