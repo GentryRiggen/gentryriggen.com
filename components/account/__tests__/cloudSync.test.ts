@@ -575,6 +575,33 @@ describe("an earlier copy", () => {
 });
 
 describe("two tabs", () => {
+  it("reads the game again when the page comes back from the back-forward cache", async () => {
+    const tablet = await new Device().use();
+    await tablet.play(4);
+    await tablet.signIn();
+    window.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: true })
+    );
+    window.localStorage.setItem(KEY, JSON.stringify({ stars: 1 }));
+    await syncCloud(game.slug, "leave");
+    expect(online()).toBe(4);
+    const before = tablet.reloads;
+    await tablet.look();
+    expect(tablet.reloads).toBe(before + 1);
+  });
+
+  it("isn't stale after an ordinary page show", async () => {
+    const tablet = await new Device().use();
+    await tablet.play(4);
+    await tablet.signIn();
+    window.dispatchEvent(
+      Object.assign(new Event("pageshow"), { persisted: false })
+    );
+    await tablet.play(6);
+    await syncCloud(game.slug, "leave");
+    expect(online()).toBe(6);
+  });
+
   it("puts nothing up from a tab another tab wrote under, and reads again", async () => {
     const tablet = await new Device().use();
     await tablet.play(4);

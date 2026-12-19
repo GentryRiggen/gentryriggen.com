@@ -277,9 +277,16 @@ export function startCloudSync(
     if (event.key === null || game.keys.includes(event.key))
       engine.isStale = true;
   };
+  // A page back from the back-forward cache holds the game as it was when
+  // it was left: other pages may have written it since, unseen.
+  const onPageShow = (event: Event) => {
+    if ((event as PageTransitionEvent).persisted) engine.isStale = true;
+  };
   window.addEventListener("storage", onStorage);
+  window.addEventListener("pageshow", onPageShow);
   return () => {
     window.removeEventListener("storage", onStorage);
+    window.removeEventListener("pageshow", onPageShow);
     if (engines.get(game.slug) === engine) engines.delete(game.slug);
   };
 }
