@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.77.0",
+    date: "2026-12-18",
+    title: "Service",
+    highlights: [
+      "Contracts. Once you reach Private, the faction leaders post work: up to three dailies and one weekly, on the title under Upgrades. Win as a faction, destroy mechs, hit Walkers, win a duel. Ranked battles and duels count; a battle you give up doesn't.",
+      "A finished contract pays its Scrap at once. Nothing to claim. One daily can be swapped each day, and an empty slot fills the next day.",
+      "Your cards keep a service record: every play and every mech destroyed, across ranked battles and duels. They earn chevrons as they go, Blooded, Seasoned and Veteran, then a star at Decorated. Looks only: a card's numbers never change.",
+      "The chevrons are on your cards in your hand and in the deck builder, which also shows each card's record. Never on the enemy's.",
+      "After a battle, the debrief: contracts finished and what they paid, the ones that moved on, and any card that went up a rank. A battle that changed none of it shows nothing.",
+      "Trophies go on a kill board in the Hangar now, a mark for each of the ten commanders, filled in once you have beaten them. The paintings can't show a part bolted on, so nothing is worn any more.",
+      "Juno and Cass are gone.",
+    ],
+  },
+  {
     version: "0.76.1",
     date: "2026-12-18",
     title: "Sound on silent",
