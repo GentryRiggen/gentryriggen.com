@@ -476,6 +476,23 @@ function heart(rate: number): Float32Array {
 
 /** Every drum in a faction's kit, at `rate` samples a second. */
 export function renderKit(faction: FactionId, rate: number): Kit {
+  const key = `${faction}:${rate}`;
+  const known = rendered.get(key);
+  if (known) return known;
+  const kit = synthesize(faction, rate);
+  rendered.set(key, kit);
+  return kit;
+}
+
+/**
+ * Kits already made, by faction and sample rate. A kit takes a fifth of a
+ * second of main thread on a laptop (far more on an old iPad), and iOS
+ * replaces the audio context after an interruption: a new context only
+ * copies the samples into buffers, never draws them again.
+ */
+const rendered = new Map<string, Kit>();
+
+function synthesize(faction: FactionId, rate: number): Kit {
   const shape = KITS[faction];
   const seed = faction.length * 7919 + faction.charCodeAt(0);
   return {
