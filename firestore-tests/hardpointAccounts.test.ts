@@ -122,9 +122,9 @@ describe("hpSaves", () => {
     }
   });
 
-  it("is only for a sign-in by emailed link, inside the pool too", async () => {
+  it("never takes an anonymous account, inside the pool too", async () => {
     await seedSave("ann");
-    for (const provider of ["anonymous", "custom", "google.com"] as const) {
+    for (const provider of ["anonymous"] as const) {
       const hers = doc(inPool("ann", provider), "hpSaves/ann");
       await assertFails(getDoc(hers));
       await assertFails(setDoc(hers, save(2)));

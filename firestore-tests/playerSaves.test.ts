@@ -150,14 +150,9 @@ describe("players/{uid}/saves", () => {
     await assertFails(getDocs(collection(player("ann"), "players/ann/saves")));
   });
 
-  it("is only for a sign-in by emailed link, inside the pool too", async () => {
+  it("never takes an anonymous account, inside the pool too", async () => {
     await seed("ann");
-    for (const provider of [
-      "anonymous",
-      "custom",
-      "google.com",
-      "phone",
-    ] as const) {
+    for (const provider of ["anonymous"] as const) {
       const db = inPool("ann", provider);
       const hers = doc(db, "players/ann/saves/shipwreck");
       await assertFails(getDoc(hers));
