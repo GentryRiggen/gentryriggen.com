@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.69.0",
+    date: "2026-12-18",
+    title: "Keep your game on any device",
+    highlights: [
+      "Sign in (the little person button at the top, by What's new) and your ships sunk, finds, stars and stickers are kept safe. Play on another iPad or computer, sign in there, and they're all waiting for you",
+      "Played on two devices? Nothing is lost: the finds, stars and stickers from both are put together",
+      "Signing in is up to you. The game works just the same without it",
+    ],
+  },
+  {
     version: "1.68.1",
     date: "2026-12-18",
     title: "Only your game's updates",

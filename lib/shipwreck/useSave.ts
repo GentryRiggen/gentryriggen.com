@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { applyAdopted } from "@/lib/account/deviceSave";
+import { SHIPWRECK_CLOUD } from "./cloudSave";
 import {
   emptySave,
   loadSaveResult,
@@ -32,6 +34,9 @@ function subscribe(listener: () => void): () => void {
 
 function load() {
   if (loaded) return;
+  // A game just taken from the account goes in before the save is read
+  // (the page it replaced may have saved its own as it went).
+  applyAdopted(SHIPWRECK_CLOUD);
   const result = loadSaveResult(Date.now());
   current = result.save;
   writable = result.writable;
