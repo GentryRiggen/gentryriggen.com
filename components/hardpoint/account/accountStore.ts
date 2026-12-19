@@ -335,6 +335,9 @@ async function adoptSignIn(
     leaveDeckBehind();
   }
   if (currentSite().session?.uid !== session.uid) return;
+  // Synced by a build from before whose-game marks: the record says whose.
+  if (old?.base && readOwner("hardpoint") === null)
+    writeOwner("hardpoint", old.uid);
   const account: Account = {
     uid: session.uid,
     email: session.email,

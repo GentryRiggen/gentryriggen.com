@@ -1,5 +1,6 @@
 /** Two devices, one account: each "device" is a localStorage of its own. */
 
+import { ownerKey } from "@/lib/account/keys";
 import { webcrypto } from "node:crypto";
 import { TextEncoder } from "node:util";
 import { REQUEST_KEY, handOver, matchNumber } from "@/lib/account/link";
@@ -550,6 +551,22 @@ describe("one device, more than one player", () => {
     claimDeviceGame("hardpoint");
     await computer.look();
     expect(onlineFor(SISTER)?.stats.wins).toBe(5);
+  });
+
+  it("knows whose game it is from a record kept before whose-game marks", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    // An earlier build synced it and wrote no mark; then the sister signs in
+    // from another game, Hardpoint's record still the brother's.
+    window.localStorage.removeItem(ownerKey("hardpoint"));
+    await computer.signIn(SISTER);
+    await computer.play(5);
+    expect(onlineFor(SISTER)).toBeUndefined();
+    expect(currentAccount().status).toBe("elsewhere");
+    expect(window.localStorage.getItem(ownerKey("hardpoint"))).toBe(
+      server.uidOf(EMAIL)
+    );
   });
 
   it("takes the sister's own game without asking, and sets the brother's aside as his", async () => {
