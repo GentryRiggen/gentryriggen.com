@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.76.1",
+    date: "2026-12-18",
+    title: "Sound on silent",
+    highlights: [
+      "Hardpoint's sound now plays even with your iPhone on silent. It pauses your music while you play.",
+      "Rather keep your music, or let the silent switch mute the game? Turn off Play on silent in Settings.",
+    ],
+  },
+  {
     version: "0.76.0",
     date: "2026-12-18",
     title: "One account",

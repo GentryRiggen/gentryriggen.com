@@ -59,6 +59,13 @@ describe("createResilientAudioContext", () => {
     order.length = 0;
     createResilientAudioContext({ session: "playback" }).wake();
     expect(order).toEqual(["session:playback:0"]);
+    fake.reset();
+    order.length = 0;
+    let wanted: "ambient" | "playback" = "ambient";
+    createResilientAudioContext({ session: () => wanted }).wake();
+    wanted = "playback";
+    createResilientAudioContext({ session: () => wanted }).wake();
+    expect(order).toEqual(["session:ambient:0", "session:playback:1"]);
   });
 
   it("suspends when hidden and resumes when visible", () => {
