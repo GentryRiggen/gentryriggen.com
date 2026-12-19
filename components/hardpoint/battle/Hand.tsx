@@ -1,6 +1,7 @@
 import { isOrder } from "@/lib/hardpoint/battle/cards";
 import { type TurnSoFar, playCost } from "@/lib/hardpoint/battle/combo";
 import type { Card } from "@/lib/hardpoint/battle/types";
+import { useService } from "../service/ServiceContext";
 import type { HardpointLayout } from "../useHardpointLayout";
 import CardFace from "./CardFace";
 import { cardName } from "./cardName";
@@ -68,6 +69,7 @@ export default function Hand({
 }: HandProps) {
   const shape = SHAPE[layout];
   const isRow = layout !== "wide";
+  const { tierOf } = useService();
   return (
     <div
       data-testid="hp-hand"
@@ -120,6 +122,7 @@ export default function Hand({
             <CardFace
               {...card}
               cost={cost}
+              serviceTier={tierOf(card.unit)}
               size={layout === "phone" || layout === "side" ? "hand" : "large"}
             />
           </button>

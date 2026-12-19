@@ -4,7 +4,7 @@ import {
   NO_DRILLS,
   SKIPPED_DRILLS,
 } from "@/lib/hardpoint/drills/progress";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type {
   BattleState,
   CardId,
@@ -1707,6 +1707,26 @@ describe("a simpler start (0.24.0)", () => {
       "brass"
     );
     fireEvent.click(screen.getByTestId("hp-back"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+  });
+
+  it("has Contracts on the title: what is open, a swap, and back", () => {
+    climber(2);
+    render(<Hardpoint />);
+    const row = screen.getByTestId("hp-contracts-open");
+    // Dealt on load: the weekly and three dailies.
+    expect(row).toHaveAttribute("data-held", "4");
+    fireEvent.click(row);
+    expect(screen.getByTestId("hp-contracts")).toBeInTheDocument();
+    const first = screen
+      .getAllByRole("listitem")
+      .find((row) => row.dataset.kind === "daily")!;
+    fireEvent.click(within(first).getByRole("button", { name: /^Swap/ }));
+    expect(stored().contracts.daily).toHaveLength(3);
+    expect(first).not.toBeInTheDocument();
+    // One swap a day.
+    expect(screen.queryByText("Swap")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-contracts-back"));
     expect(screen.getByTestId("hp-title")).toBeInTheDocument();
   });
 

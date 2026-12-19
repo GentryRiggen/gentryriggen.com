@@ -5,6 +5,7 @@ import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { copiesIn, sortedCards } from "@/lib/hardpoint/deck/rules";
 import { RANK, rankName } from "@/lib/hardpoint/ranked/ranks";
 import CardFace from "../battle/CardFace";
+import { useService } from "../service/ServiceContext";
 import FactionEmblem from "../faction/FactionEmblem";
 import { factionStyle } from "../faction/factionStyle";
 import ScreenHeader from "../menu/ScreenHeader";
@@ -42,6 +43,7 @@ export default function StarterDeck({
   const tone = factionStyle(faction);
   const counts = copiesIn(preset.cards);
   const listed = [...new Set(sortedCards(preset.cards))];
+  const { tierOf } = useService();
   return (
     <main
       data-testid="hp-starter"
@@ -105,10 +107,20 @@ export default function StarterDeck({
             >
               <span className="relative block aspect-[3/4] w-full">
                 <span className="contents hp-big:hidden">
-                  <CardFace unit={id} size="hand" owner={null} />
+                  <CardFace
+                    unit={id}
+                    size="hand"
+                    owner={null}
+                    serviceTier={tierOf(id)}
+                  />
                 </span>
                 <span className="absolute inset-0 hidden hp-big:block">
-                  <CardFace unit={id} size="large" owner={null} />
+                  <CardFace
+                    unit={id}
+                    size="large"
+                    owner={null}
+                    serviceTier={tierOf(id)}
+                  />
                 </span>
               </span>
               <span

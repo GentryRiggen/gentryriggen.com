@@ -4,6 +4,9 @@ import type { CareerOutcome } from "@/lib/hardpoint/ranked/career";
 import type { ScrapGain } from "@/lib/hardpoint/ranked/finish";
 import { type Trees, nextSpecial } from "@/lib/hardpoint/tree/tree";
 import { rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
+import type { Rewards } from "@/lib/hardpoint/rewards";
+import { hasRewards } from "@/lib/hardpoint/rewards";
+import Debrief from "../contracts/Debrief";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import { NEON_VAR, factionStyle } from "../faction/factionStyle";
 import { HEADING, MUTED } from "../menu/look";
@@ -20,18 +23,22 @@ interface RankedWinProps {
   trees: Trees;
   /** Who you fight next. */
   next: CommanderId;
+  /** Contracts and chevrons it paid (0.77.0): the debrief, last. */
+  rewards?: Rewards | null;
 }
 
 /**
  * An ordinary ranked win, on the victory screen itself (0.59.0): the star,
  * the Scrap and who is next, so the next fight is one tap away. A promotion,
- * a recruit or anything else it won you still gets its own screen.
+ * a recruit or anything else it won you still gets its own screen. What
+ * else it paid (contracts, chevrons) is the debrief, under the rest.
  */
 export default function RankedWin({
   outcome,
   scrap,
   trees,
   next,
+  rewards = null,
 }: RankedWinProps) {
   const { after } = outcome;
   const foe = commanderById(next);
@@ -111,6 +118,12 @@ export default function RankedWin({
           </span>
         </span>
       </div>
+      {rewards && hasRewards(rewards) && (
+        <Debrief
+          rewards={rewards}
+          className="py-1 [@media(max-height:480px)]:max-w-[40%]"
+        />
+      )}
     </div>
   );
 }

@@ -47,6 +47,8 @@ interface MechCardProps {
   isWaking?: boolean;
   /** Fired this turn: a tick where the cost was, the card dimmed and grey. */
   isSpent?: boolean;
+  /** Your own card's service tier (0.77.0): its chevrons. */
+  serviceTier?: number;
   /** The clock's test id. */
   wakingTestId?: string;
   className?: string;
@@ -81,6 +83,7 @@ export default function MechCard({
   isWaking = false,
   isSpent = false,
   wakingTestId,
+  serviceTier = 0,
   className = "",
 }: MechCardProps) {
   const def = UNITS[unit];
@@ -106,6 +109,7 @@ export default function MechCard({
       owner={owner === undefined ? (isEnemy ? "enemy" : "player") : owner}
       size={size}
       isArsenal={isArsenal(unit)}
+      serviceTier={serviceTier}
       className={`${className} ${
         isSpent
           ? "brightness-50 saturate-[.35]"

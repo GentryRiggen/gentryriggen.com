@@ -8,6 +8,8 @@ import {
 } from "@/lib/hardpoint/tree/catalog";
 import CardFace from "../battle/CardFace";
 import { NEON_TEXT } from "../faction/factionStyle";
+import { useService } from "../service/ServiceContext";
+import { serviceLine } from "../service/serviceLine";
 import { DISPLAY } from "../styles";
 import ScrapIcon from "../tree/ScrapIcon";
 
@@ -42,6 +44,9 @@ export default function PoolCard({
 }: PoolCardProps) {
   const def = cardDef(id);
   const n = copiesOf(cards, id);
+  const { recordOf, tierOf } = useService();
+  const tier = tierOf(id);
+  const served = serviceLine(recordOf(id));
   const price = !isOwned && isArsenalId(id) ? arsenalCost(id) : null;
   const status =
     price === null
@@ -69,10 +74,15 @@ export default function PoolCard({
           >
             {/* Hand-sized type on a phone, the big face on an iPad. */}
             <span className="absolute inset-0 sm:hidden">
-              <CardFace unit={id} size="hand" owner={null} />
+              <CardFace unit={id} size="hand" owner={null} serviceTier={tier} />
             </span>
             <span className="absolute inset-0 hidden sm:block">
-              <CardFace unit={id} size="large" owner={null} />
+              <CardFace
+                unit={id}
+                size="large"
+                owner={null}
+                serviceTier={tier}
+              />
             </span>
           </span>
           {price !== null && (
@@ -97,6 +107,14 @@ export default function PoolCard({
             ? `${price} Scrap`
             : `${n} of ${DECK_RULES.maxCopies} in deck`}
         </span>
+        {served && (
+          <span
+            data-testid={`hp-pool-service-${id}`}
+            className="text-[11px] leading-snug text-[#eef2f7] sm:text-xs"
+          >
+            {served}
+          </span>
+        )}
         <span className="line-clamp-4 text-[11px] leading-snug text-[#a9b4c2] sm:text-xs">
           {def.rule}
         </span>

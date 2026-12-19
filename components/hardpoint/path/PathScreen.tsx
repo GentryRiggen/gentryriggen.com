@@ -20,6 +20,8 @@ interface PathScreenProps {
   isWin: boolean;
   /** What the battle did, above the path (a drill's line, a ranked result). */
   headline?: ReactNode;
+  /** What else it paid (0.77.0, the debrief), under the headline. */
+  debrief?: ReactNode;
   /** Exactly what the title's Play does. */
   onNext: () => void;
   onBack: () => void;
@@ -39,6 +41,7 @@ export default function PathScreen({
   after,
   isWin,
   headline,
+  debrief,
   onNext,
   onBack,
   onSettled,
@@ -53,6 +56,11 @@ export default function PathScreen({
     >
       <div className="mt-10 [@media(max-height:480px)]:mt-0 flex w-full flex-col items-center hp-big:mt-6">
         {headline}
+        {debrief && (
+          <div className="mt-4 w-full max-w-md [@media(max-height:480px)]:mt-2">
+            {debrief}
+          </div>
+        )}
       </div>
       <section
         aria-label="Your path"

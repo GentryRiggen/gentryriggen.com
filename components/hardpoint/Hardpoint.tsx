@@ -92,9 +92,10 @@ import {
 import {
   type ContractsState,
   NO_CONTRACTS,
+  heldContracts,
   parseContracts,
 } from "@/lib/hardpoint/contracts/state";
-import type { Rewards } from "@/lib/hardpoint/rewards";
+import { type Rewards, hasRewards } from "@/lib/hardpoint/rewards";
 import {
   type ServiceRecords,
   parseService,
@@ -220,6 +221,9 @@ import RankedWin from "./ranked/RankedWin";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
 import Upgrades from "./tree/Upgrades";
+import Contracts from "./contracts/Contracts";
+import Debrief from "./contracts/Debrief";
+import { ServiceProvider } from "./service/ServiceContext";
 import PrestigeColours from "./seasons/PrestigeColours";
 import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
@@ -260,6 +264,7 @@ type Screen =
   | "duels"
   | "path"
   | "tree"
+  | "contracts"
   | "drills"
   | "salvage"
   | "graduated"
@@ -1763,6 +1768,8 @@ export default function Hardpoint() {
           );
           return currentHardpointSave().contracts;
         },
+        /** Opens the Contracts screen (0.77.0). */
+        openContracts: () => setScreen("contracts"),
         /** Swaps a daily, as the Contracts screen's Swap does. */
         swapContract: (id: string) => handleSwapContract(id),
         /** Sets your cards' service (replaces it). */
@@ -2109,6 +2116,16 @@ export default function Hardpoint() {
             }}
           />
         );
+      case "contracts":
+        return (
+          <Contracts
+            save={save}
+            faction={activeFaction(save)}
+            nowMs={hardpointNow()}
+            onSwap={handleSwapContract}
+            onBack={() => setScreen("title")}
+          />
+        );
       case "tree": {
         const shown = save.career.unlocked.includes(treeFaction)
           ? treeFaction
@@ -2247,6 +2264,15 @@ export default function Hardpoint() {
                 />
               )
             }
+            debrief={
+              pathView.outcome &&
+              pathView.rewards &&
+              hasRewards(pathView.rewards) ? (
+                <div className={NEON_VAR[pathView.outcome.faction]}>
+                  <Debrief rewards={pathView.rewards} />
+                </div>
+              ) : null
+            }
             onNext={() => {
               // What it won you comes first.
               if (!isPathSettled && isSceneDue) setIsPathSettled(true);
@@ -2285,6 +2311,8 @@ export default function Hardpoint() {
             onTraining={() => setScreen("drills")}
             onRank={openRanked}
             onUpgrades={() => openTree(activeFaction(save), "title")}
+            contracts={heldContracts(save.contracts).length}
+            onContracts={() => setScreen("contracts")}
             onPractice={openSetup}
             onDecks={() => openDecks("title")}
             onPuzzles={openPuzzles}
@@ -2335,11 +2363,14 @@ export default function Hardpoint() {
       )}
       {/* Neutral cards wear your colour in the menus too (0.31.0). */}
       <SideFactionProvider value={activeFaction(save)}>
-        {isLocked ? (
-          <TabLocked isChecking={isLockChecking} onPlayHere={takeOver} />
-        ) : (
-          renderScreen()
-        )}
+        {/* Your cards' chevrons (0.77.0): the hand and the deck builder. */}
+        <ServiceProvider service={save.service}>
+          {isLocked ? (
+            <TabLocked isChecking={isLockChecking} onPlayHere={takeOver} />
+          ) : (
+            renderScreen()
+          )}
+        </ServiceProvider>
       </SideFactionProvider>
       {isSeasonEndShown && unseen && (
         <SeasonEnd
