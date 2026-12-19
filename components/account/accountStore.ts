@@ -6,17 +6,14 @@ import {
   browserEnv,
   isRealBrowser,
 } from "@/lib/firebase/appCheck";
-import {
-  ACCOUNT_GAMES,
-  type AccountGame,
-  CLOUD_SLUGS,
-} from "@/lib/account/games";
+import { ACCOUNT_GAMES, type AccountGame } from "@/lib/account/games";
 import {
   HARDPOINT_ACCOUNT_KEY,
   OLD_PLAYER_AUTH_KEY,
   PLAYER_AUTH_KEY,
   SESSION_KEY,
   type StoredSession,
+  adoptKey,
   backupKey,
   ownerKey,
   parseSession,
@@ -369,7 +366,9 @@ export function forgetAccount(patch: Partial<AccountState> = {}): void {
   // itself, letting go of the account's shared deck as it does
   // (leaveDeckBehind). Whose each game is (`gr:owner`) and the copies set
   // aside, per player, stay.
-  for (const slug of CLOUD_SLUGS) writeKey(syncKey(slug), null);
+  for (const slug of ACCOUNT_GAMES) writeKey(syncKey(slug), null);
+  // Hardpoint never applies one: an older copy got back could leave it.
+  writeKey(adoptKey("hardpoint"), null);
   writeKey(HARDPOINT_ACCOUNT_KEY, withoutEmail(readKey(HARDPOINT_ACCOUNT_KEY)));
   set({ session: null, ...patch });
 }

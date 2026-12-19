@@ -27,7 +27,7 @@ import {
   takenBundle,
   writeOwner,
 } from "@/lib/account/deviceSave";
-import { syncKey, PLAYER_AUTH_KEY } from "@/lib/account/keys";
+import { adoptKey, syncKey, PLAYER_AUTH_KEY } from "@/lib/account/keys";
 import type { AccountGame, CloudSlug } from "@/lib/account/games";
 import { hasOwn } from "@/lib/game-kit/compat";
 import { type AuthSession, dropCachedToken } from "@/lib/leaderboard/auth";
@@ -198,6 +198,16 @@ export function restoreCopy(game: CloudGame, at: number): boolean {
   const owner = ownerHere(game.slug) ?? uid;
   if (!restoreBackup(game, uid, at, Date.now(), owner)) return false;
   writeOwner(game.slug, uid);
+  if ((game.slug as AccountGame) === "hardpoint") {
+    // Hardpoint reads its save straight and syncs on its own: it takes up
+    // the copy itself, and nothing of the shared engine's is left lying.
+    try {
+      window.localStorage.removeItem(adoptKey(game.slug));
+    } catch {
+      // Storage off: nothing was written either.
+    }
+    return true;
+  }
   writeRecord(game.slug, {
     ...(owner === uid ? readRecord(game.slug, uid) : freshRecord(uid)),
     isRestored: true,

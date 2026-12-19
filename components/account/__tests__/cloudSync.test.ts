@@ -4,7 +4,7 @@ import { webcrypto } from "node:crypto";
 import { TextEncoder } from "node:util";
 import type { CloudGame } from "@/lib/account/cloudGame";
 import { unpack } from "@/lib/account/cloudSave";
-import { applyAdopted, readBackups } from "@/lib/account/deviceSave";
+import { applyAdopted, backUp, readBackups } from "@/lib/account/deviceSave";
 import {
   OLD_PLAYER_AUTH_KEY,
   PLAYER_AUTH_KEY,
@@ -586,6 +586,31 @@ describe("one device, more than one player", () => {
     await tablet.use();
     expect(tablet.stars).toBe(5);
     expect(starsIn(readBackups(server.uidOf(EMAIL), game.slug)[0])).toBe(3);
+  });
+});
+
+describe("an earlier copy of Hardpoint", () => {
+  it("is put back with nothing of the shared engine's left lying", async () => {
+    const tablet = await new Device().use();
+    await tablet.signIn();
+    const uid = server.uidOf(EMAIL)!;
+    const hardpoint = {
+      slug: "hardpoint",
+      build: 0,
+      keys: ["hardpoint:v1"],
+    } as unknown as CloudGame;
+    backUp(hardpoint, uid, { "hardpoint:v1": "old" }, 1);
+    window.localStorage.setItem("hardpoint:v1", "new");
+    expect(restoreCopy(hardpoint, 1)).toBe(true);
+    expect(window.localStorage.getItem("hardpoint:v1")).toBe("old");
+    expect(window.localStorage.getItem(syncKey("hardpoint"))).toBeNull();
+    expect(window.localStorage.getItem("gr:adopt:hardpoint")).toBeNull();
+    // Ones an earlier build left go on signing out.
+    window.localStorage.setItem(syncKey("hardpoint"), "{}");
+    window.localStorage.setItem("gr:adopt:hardpoint", "{}");
+    await signOut();
+    expect(window.localStorage.getItem(syncKey("hardpoint"))).toBeNull();
+    expect(window.localStorage.getItem("gr:adopt:hardpoint")).toBeNull();
   });
 });
 
