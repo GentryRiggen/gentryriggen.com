@@ -44,8 +44,8 @@ function writeKeys(game: CloudGame, bundle: Bundle, store: Store): boolean {
   try {
     for (const key of game.keys) {
       const value = bundle[key];
-      if (value === undefined) store.removeItem(key);
-      else store.setItem(key, value);
+      if (value !== undefined) store.setItem(key, value);
+      else if (!game.keepIfMissing?.includes(key)) store.removeItem(key);
     }
     return true;
   } catch {

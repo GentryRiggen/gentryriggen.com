@@ -3,6 +3,7 @@
 import { webcrypto } from "node:crypto";
 import { TextEncoder } from "node:util";
 import type { CloudGame } from "@/lib/account/cloudGame";
+import { unpack } from "@/lib/account/cloudSave";
 import { applyAdopted, readBackups } from "@/lib/account/deviceSave";
 import {
   OLD_PLAYER_AUTH_KEY,
@@ -40,6 +41,8 @@ const game: CloudGame = {
   slug: "planet-smasher",
   build: 1004,
   keys: [KEY, AUTH],
+  keepIfMissing: [AUTH],
+  minWriteMs: 0,
   normalize: (b) =>
     b[KEY] === undefined ? { stars: 0 } : { stars: JSON.parse(b[KEY]).stars },
   isUntouched: (b) => !b[KEY] || JSON.parse(b[KEY]).stars === 0,
@@ -118,7 +121,7 @@ class Device {
 
 const online = () => {
   const kept = server.playerSaves.get(`${server.uidOf(EMAIL)}/planet-smasher`);
-  return kept && JSON.parse(JSON.parse(kept.data).keys[KEY]).stars;
+  return kept && JSON.parse(JSON.parse(unpack(kept.data)!).keys[KEY]).stars;
 };
 
 beforeAll(() => {
@@ -348,6 +351,43 @@ describe("one game on two devices", () => {
     resetAuthCache();
     expect(await deleteAccount()).toBe("stale");
     expect(online()).toBe(3);
+  });
+});
+
+describe("how often and what", () => {
+  it("waits between writes while playing, and writes as the page goes", async () => {
+    const slow = { ...game, minWriteMs: 60_000 };
+    const tablet = await new Device().use();
+    stopSync?.();
+    stopSync = startCloudSync(slow, { reload: () => undefined });
+    await tablet.play(1);
+    await tablet.signIn();
+    expect(online()).toBe(1);
+    await tablet.play(2);
+    expect(online()).toBe(1);
+    await syncCloud(game.slug, "leave");
+    expect(online()).toBe(2);
+  });
+
+  it("keeps this device's own account when the game it takes has none", async () => {
+    const tablet = await new Device().use();
+    await tablet.play(4);
+    await tablet.signIn();
+    const phone = await new Device().use();
+    window.localStorage.setItem(AUTH, '{"uid":"phone"}');
+    await phone.signIn();
+    expect(phone.stars).toBe(4);
+    expect(window.localStorage.getItem(AUTH)).toBe('{"uid":"phone"}');
+  });
+
+  it("packs what it puts up", async () => {
+    const tablet = await new Device().use();
+    await tablet.play(4);
+    await tablet.signIn();
+    const kept = server.playerSaves.get(
+      `${server.uidOf(EMAIL)}/planet-smasher`
+    );
+    expect(kept?.data.startsWith("lz:")).toBe(true);
   });
 });
 

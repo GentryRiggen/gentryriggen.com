@@ -7,6 +7,7 @@
  * writing over what a newer one saved. Nothing here throws.
  */
 
+import { compressToBase64, decompressFromBase64 } from "lz-string";
 import { firebaseConfig } from "../firebase/config";
 import type { AuthSession } from "../leaderboard/auth";
 import {
@@ -38,6 +39,23 @@ const MAX_WROTE = 396;
 const MAX_KEEPALIVE = 60_000;
 const DEFAULT_BASE_URL = "https://firestore.googleapis.com";
 
+/** Saves are packed on the way up (JSON shrinks several times over). */
+const PACKED = "lz:";
+
+export function pack(text: string): string {
+  return PACKED + compressToBase64(text);
+}
+
+/** The text `pack` was given; null when it can't be read. */
+export function unpack(stored: string): string | null {
+  if (!stored.startsWith(PACKED)) return stored;
+  try {
+    return decompressFromBase64(stored.slice(PACKED.length)) || null;
+  } catch {
+    return null;
+  }
+}
+
 /** `major * 1000 + minor` of a version: 1.33.2 is 1033. */
 export function buildOf(version: string): number {
   const [major, minor] = version.split(".").map(Number);
@@ -67,7 +85,9 @@ type Fields = Record<
 >;
 
 function parseDoc(fields: Fields | undefined): CloudSave | null {
-  const data = fields?.data?.stringValue;
+  const stored = fields?.data?.stringValue;
+  // Unreadable: an empty game, which this device's then goes over.
+  const data = typeof stored === "string" ? (unpack(stored) ?? "") : null;
   const rev = Number(fields?.rev?.integerValue);
   const build = Number(fields?.build?.integerValue ?? 0);
   const wrote = fields?.wrote?.stringValue;
@@ -121,7 +141,8 @@ export async function writeCloudSave(
   isLeaving = false
 ): Promise<"ok" | "refused" | "tooBig" | "error"> {
   try {
-    if (save.data.length > MAX_DATA) return "tooBig";
+    const data = pack(save.data);
+    if (data.length > MAX_DATA) return "tooBig";
     const config = deps.config ?? firebaseConfig;
     const body = JSON.stringify({
       writes: [
@@ -129,7 +150,7 @@ export async function writeCloudSave(
           update: {
             name: `projects/${config.projectId}/databases/(default)/documents/${docPath(session, slug)}`,
             fields: {
-              data: { stringValue: save.data },
+              data: { stringValue: data },
               rev: int(save.rev),
               build: int(save.build),
               wrote: { stringValue: save.wrote },

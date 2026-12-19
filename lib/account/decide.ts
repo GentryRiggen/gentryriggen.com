@@ -54,6 +54,8 @@ export function decide(
   cloud: Cloud | "none",
   { rev, base, changedAt, hasStartedOver }: Common
 ): Decision {
+  // This device's game is from a newer build: never put up or replaced.
+  if (game.isNewer?.(mine)) return { to: "update" };
   const isEmptyHere = isUntouched(game, mine);
   if (cloud === "none") {
     if (rev > 0) return { to: "gone" };

@@ -143,6 +143,8 @@ interface Engine {
   /** One thing at a time, in order. */
   line: Promise<unknown>;
   isLookOwed: boolean;
+  /** The last text read and its fingerprint: an unchanged game isn't read again. */
+  seen: { text: string; print: string } | null;
 }
 
 const engines = new Map<CloudSlug, Engine>();
@@ -188,6 +190,7 @@ export function startCloudSync(
     reload: options.reload ?? (() => window.location.reload()),
     line: Promise.resolve(),
     isLookOwed: true,
+    seen: null,
   };
   engines.set(game.slug, engine);
   return () => {
@@ -242,7 +245,7 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
   const mine = readDevice(game);
   if (!mine) return;
   let record = readRecord(game.slug, session.uid);
-  const now = gameFingerprint(game, mine);
+  const now = fingerprintOf(engine, mine);
   if (record.base !== null && now !== record.base && !record.changedAt) {
     record = { ...record, changedAt: Date.now() };
     writeRecord(game.slug, record);
@@ -262,6 +265,18 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
     setStatus(engine, "offline");
     return;
   }
+  // Played here: wait a little between writes, unless the page is going.
+  const sinceSaved = Date.now() - (record.savedAt ?? 0);
+  if (
+    reason === "change" &&
+    !engine.isLookOwed &&
+    record.base !== null &&
+    now !== record.base &&
+    engine.status === "saved" &&
+    sinceSaved >= 0 &&
+    sinceSaved < (game.minWriteMs ?? MIN_WRITE_MS)
+  )
+    return;
   if (
     !engine.isLookOwed &&
     record.base !== null &&
@@ -273,6 +288,18 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
   }
   if (await settle(engine, auth)) engine.isLookOwed = false;
   else if (engine.status !== "tooBig") setStatus(engine, "offline");
+}
+
+/** The least time between writes while playing (`CloudGame.minWriteMs`). */
+export const MIN_WRITE_MS = 30_000;
+
+/** `gameFingerprint`, without reading the game again when its text is the same. */
+function fingerprintOf(engine: Engine, bundle: Bundle): string {
+  const text = bundleText(engine.game, bundle);
+  if (engine.seen?.text === text) return engine.seen.print;
+  const print = gameFingerprint(engine.game, bundle);
+  engine.seen = { text, print };
+  return print;
 }
 
 /**
@@ -290,7 +317,7 @@ async function put(
   const { game } = engine;
   const id = newWriteId();
   const wrote = withWrite(before, id);
-  const base = gameFingerprint(game, mine);
+  const base = fingerprintOf(engine, mine);
   const record = readRecord(game.slug, session.uid);
   writeRecord(game.slug, { ...record, sent: { base, rev, id } });
   setStatus(engine, "saving");

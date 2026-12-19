@@ -48,7 +48,12 @@ export default function CloudInvite({
   const [wasShown] = useState(() => wasInvited(game));
   const [isDismissed, setIsDismissed] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const isShown = isReady && !session && isDue && !wasShown && !isDismissed;
+  const isEligible = isReady && !session && isDue && !wasShown && !isDismissed;
+  // Once it has come and gone, not again this visit either.
+  const [phase, setPhase] = useState<"waiting" | "showing" | "done">("waiting");
+  if (phase === "waiting" && isEligible) setPhase("showing");
+  if (phase === "showing" && !isEligible) setPhase("done");
+  const isShown = phase === "showing" && isEligible;
 
   useEffect(() => {
     if (isShown) markInvited(game);

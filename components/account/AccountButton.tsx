@@ -13,6 +13,8 @@ interface AccountButtonProps {
   className?: string;
   /** Show the words beside the icon (default), or the icon alone. */
   isCompact?: boolean;
+  /** Square corners (a pixel-art game), not a pill. */
+  isSquare?: boolean;
 }
 
 /** A person in a circle; a tick when signed in. */
@@ -47,6 +49,7 @@ export default function AccountButton({
   game,
   className = "",
   isCompact = false,
+  isSquare = false,
 }: AccountButtonProps) {
   const { session, isReady } = useAccount();
   const status = useCloudStatus(game);
@@ -65,7 +68,7 @@ export default function AccountButton({
         data-signed-in={session ? "yes" : "no"}
         aria-label={session ? "Your account (signed in)" : "Sign in"}
         onClick={() => setIsOpen(true)}
-        className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full px-3 text-base font-semibold ${FOCUS} ${isReady ? "" : "invisible"} ${className}`}
+        className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 ${isSquare ? "rounded-none" : "rounded-full"} px-3 text-base font-semibold ${FOCUS} ${isReady ? "" : "invisible"} ${className}`}
       >
         <PersonIcon isSignedIn={session !== null} />
         {!isCompact && <span>{label}</span>}

@@ -42,6 +42,18 @@ export interface CloudGame {
   merge?: (mine: Bundle, theirs: Bundle) => Bundle | null;
   /** Written by a newer game than this build reads (a newer schema). */
   isNewer?: (bundle: Bundle) => boolean;
+  /**
+   * Keys this device keeps when the account's game doesn't have them (the
+   * game's anonymous account: taking a game that never made one must not
+   * throw this device's away).
+   */
+  keepIfMissing?: readonly string[];
+  /**
+   * The least time between two writes while playing (a game that saves every
+   * few seconds would write all the time). Leaving the page always writes.
+   * Default 30 s.
+   */
+  minWriteMs?: number;
 }
 
 /** One text for the account: the keys present, in the game's order. */

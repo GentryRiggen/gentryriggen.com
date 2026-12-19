@@ -23,6 +23,7 @@ export const GAME_DIRS = [
   "components/ever-onward",
   "components/flamelings",
   "components/shipwreck",
+  "components/account",
 ];
 
 const ROOT = path.join(__dirname, "../../..");
