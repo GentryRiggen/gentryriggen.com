@@ -10,6 +10,8 @@ describe("targetsFor", () => {
       main: "-3 ?",
       back: "may hit back",
       isRisky: true,
+      hit: 3,
+      wrecks: "maybe",
     });
   });
 
@@ -68,7 +70,13 @@ describe("targetsFor", () => {
           attackerDestroyed: false,
         },
       ])
-    ).toEqual({ main: "Destroyed", back: null, isRisky: false });
+    ).toEqual({
+      main: "Destroyed",
+      back: null,
+      isRisky: false,
+      hit: 3,
+      wrecks: "yes",
+    });
   });
 });
 

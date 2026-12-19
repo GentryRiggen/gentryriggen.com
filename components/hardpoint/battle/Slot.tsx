@@ -8,7 +8,7 @@ import type { Fx, SlideFrom } from "./fx";
 import FxLayer from "./FxLayer";
 import { BootIcon } from "./LegsBadge";
 import MechCard from "./MechCard";
-import PreviewBadge from "./PreviewBadge";
+import LockOn from "./LockOn";
 import Reticle from "./Reticle";
 import StatusBadge from "./StatusBadge";
 import type { Preview } from "./targeting";
@@ -116,7 +116,7 @@ export default function Slot({
       } ${isSelected ? "hp-picked z-10" : ""} ${
         isTarget
           ? isRinged
-            ? "hp-target"
+            ? `hp-target ${preview ? "hp-locked" : ""}`
             : ""
           : isReady
             ? "hp-ready"
@@ -224,7 +224,13 @@ export default function Slot({
           testId={`hp-marked-${side}-${slot}`}
         />
       )}
-      {preview && <PreviewBadge preview={preview} />}
+      {preview && (
+        <LockOn
+          preview={preview}
+          hull={mech && !isHidden(mech) ? mech.hull : null}
+          maxHull={mech && !isHidden(mech) ? mech.maxHull : undefined}
+        />
+      )}
       <FxLayer fx={fx} isEnemy={isEnemy} />
     </button>
   );

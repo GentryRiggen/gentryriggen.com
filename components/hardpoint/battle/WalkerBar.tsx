@@ -4,6 +4,8 @@ import { NEON_FILL, NEON_TEXT, SIDE_NEON } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
 import type { Fx } from "./fx";
 import FxLayer from "./FxLayer";
+import { AFTER_TEXT, LOCK_BORDER, hullAfter, lockTone } from "./LockOn";
+import { Corners } from "./Reticle";
 import type { Preview } from "./targeting";
 
 interface WalkerBarProps {
@@ -165,7 +167,6 @@ export default function WalkerBar({
   isHovered = false,
   overdriveAt = null,
 }: WalkerBarProps) {
-  const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   /** A Walker smaller than the standard one (an easy commander's). */
   const isShort = max < RULES.walkerHull;
   const trackWidth = isShort
@@ -178,6 +179,13 @@ export default function WalkerBar({
    * It stays clear of the corner under the gun (the gun's to tap).
    */
   const hasUnder = !!(under || trait || mark);
+  /** Under aim (0.78.0): the hull it would be left with, and in what colour. */
+  const tone = preview ? lockTone(preview) : null;
+  const after = preview ? hullAfter(preview, hull, max) : null;
+  /** The bar runs to the larger of now and after; the change is its end. */
+  const reach = after === null ? hull : Math.max(hull, after);
+  const change = after === null ? 0 : Math.abs(hull - after);
+  const percent = Math.max(0, Math.min(100, (reach / max) * 100));
   /** Where on the line the Overdrive notch sits (share of this track). */
   const notch =
     overdriveAt !== null && overdriveAt > 0 && overdriveAt < max
@@ -201,7 +209,7 @@ export default function WalkerBar({
         }}
         className={`relative flex min-w-0 touch-manipulation items-center rounded-[6px] text-left transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
           isBig ? "min-h-14 gap-3" : "min-h-11 gap-2"
-        } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
+        } ${isTarget ? `hp-target ${preview ? "hp-locked" : ""}` : ""} ${isActive ? "hp-ready" : ""} ${
           isDimmed ? "opacity-40" : ""
         } ${isHovered ? "brightness-125" : ""} ${isFiring ? "hp-gunner" : ""}`}
       >
@@ -213,10 +221,35 @@ export default function WalkerBar({
             >
               {label}
             </span>
+            {preview && tone && after === null && (
+              <span
+                data-testid={`${testId}-lock-word`}
+                className={`${DISPLAY} hp-pop mb-0.5 shrink-0 rounded-[4px] bg-white px-1.5 py-[3px] leading-none font-bold whitespace-nowrap text-black ${isBig ? "text-lg" : "text-[15px]"}`}
+              >
+                {preview.main}
+                {preview.back && (
+                  <span className="font-semibold opacity-70">
+                    {" "}
+                    {preview.back}
+                  </span>
+                )}
+              </span>
+            )}
             <span
-              className={`${DISPLAY} shrink-0 leading-[0.82] font-bold tabular-nums ${isBig ? "text-[44px]" : "text-[34px]"} ${NEON_TEXT}`}
+              data-testid={after === null ? undefined : `${testId}-lock-hull`}
+              className={`${DISPLAY} shrink-0 leading-[0.82] font-bold tabular-nums ${isBig ? "text-[44px]" : "text-[34px]"} ${after === null ? NEON_TEXT : ""}`}
             >
-              {hull}
+              {after !== null && tone ? (
+                <>
+                  <span className="text-[0.6em] text-[#a9b4c2]">{hull}</span>
+                  <span className="mx-[3px] text-[0.5em] text-[#a9b4c2]">
+                    →
+                  </span>
+                  <span className={AFTER_TEXT[tone]}>{after}</span>
+                </>
+              ) : (
+                hull
+              )}
               <span className="text-[0.48em] font-semibold text-[#a9b4c2]">
                 /{max}
               </span>
@@ -230,8 +263,18 @@ export default function WalkerBar({
               className={`relative block bg-white/15 ${isBig ? "h-1" : "h-[3px]"} ${trackWidth}`}
             >
               <span
-                className={`block h-full shadow-[0_0_10px_var(--hp-neon,#f2c14e)] transition-[width] duration-500 ${NEON_FILL} ${hullWidth(percent)}`}
-              />
+                className={`relative block h-full shadow-[0_0_10px_var(--hp-neon,#f2c14e)] transition-[width] duration-500 ${NEON_FILL} ${hullWidth(percent)}`}
+              >
+                {/* The chunk a hit would take off its end, or a repair add. */}
+                {change > 0 && tone && (
+                  <span
+                    data-testid={`${testId}-lock-chunk`}
+                    className={`absolute inset-y-0 right-0 ${
+                      tone === "heal" ? "bg-[#9b7bff]" : "bg-white"
+                    } ${hullWidth((change / reach) * 100)}`}
+                  />
+                )}
+              </span>
               {/* The Overdrive notch: at or under it, this Walker's
                   Overdrive is ready. A plain mark, never lit or moving. */}
               {notch && (
@@ -260,16 +303,11 @@ export default function WalkerBar({
             isBig={isBig}
           />
         )}
-        {preview && (
-          <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-[6px] bg-[#0a1017]/75 backdrop-blur-sm">
-            <span
-              className={`${DISPLAY} leading-none font-bold ${isBig ? "text-[44px]" : "text-[34px]"} ${
-                preview.tone === "heal" ? "text-[#9b7bff]" : "text-white"
-              }`}
-            >
-              {preview.main}
-            </span>
-          </span>
+        {preview && tone && (
+          <Corners
+            size="lock"
+            className={`hp-lock -inset-[3px] drop-shadow-[0_0_1.5px_#000] ${LOCK_BORDER[tone]}`}
+          />
         )}
         <FxLayer fx={fx} />
         {/* Your gun's tap reaches down over the row beneath it, which

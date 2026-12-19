@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.78.0",
+    date: "2026-12-18",
+    title: "Lock-on",
+    highlights: [
+      "Aiming no longer covers your targets. Each one gets four corners round it, and the card stays in full view: its picture, its name and its hull.",
+      "What the hit does sits on the hull itself: 3 → 2. A target the hit would wreck turns red and says Wrecked, so the kill is easy to pick out.",
+      "A face-down card shows the damage it would take, and May wreck when it might not survive.",
+      "Repairs read the same way in purple, 2 → 4.",
+      "Aiming at a Walker shows its hull before and after, and its bar shows the piece it would lose.",
+    ],
+  },
+  {
     version: "0.77.1",
     date: "2026-12-18",
     title: "Readable at the end",
