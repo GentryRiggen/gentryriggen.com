@@ -37,7 +37,7 @@ import {
   rememberPilotWay,
 } from "../matchup/pilots";
 import ShowdownLight from "../matchup/ShowdownLight";
-import { TEXT_BUTTON } from "../menu/look";
+import Chevron from "../menu/Chevron";
 import TopExit from "../menu/TopExit";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import type { Pilot } from "../duel/pilot";
@@ -163,6 +163,68 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
         ))}
       </span>
     </div>
+  );
+}
+
+interface DeckChipProps {
+  deck: MatchupDeck;
+  /** Opens the deck picker: the whole chip is the button then. */
+  onChange?: () => void;
+  className?: string;
+}
+
+/**
+ * The deck you bring, at the matchup: its cover and name. Where it can
+ * change, the whole chip is the Change button (a chevron says it opens).
+ */
+function DeckChip({ deck, onChange, className = "" }: DeckChipProps) {
+  const body = (
+    <>
+      <DeckCover
+        card={deck.cover}
+        faction={deck.faction}
+        className="h-10 w-8 shrink-0 overflow-hidden rounded-[3px] hp-big:h-12 hp-big:w-10"
+      />
+      <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
+        <span className="text-xs text-[#a9b4c2] hp-big:text-sm">
+          {onChange ? "Change deck" : "Your deck"}
+        </span>
+        <span
+          data-testid="hp-entrance-deck-name"
+          className={`${DISPLAY} truncate text-xl leading-none font-bold text-white hp-big:text-2xl`}
+        >
+          {deck.name}
+        </span>
+      </span>
+      {onChange && <Chevron className="mr-1.5 size-3.5 shrink-0" />}
+    </>
+  );
+  const look = `flex min-h-14 items-center gap-2.5 rounded-[4px] border bg-[#0a1017]/65 py-1 pr-1 pl-1.5 backdrop-blur-sm hp-big:min-h-16 ${factionStyle(deck.faction).border} ${className}`;
+  if (!onChange) {
+    return (
+      <div
+        data-testid="hp-entrance-deck"
+        data-faction={deck.faction}
+        className={look}
+      >
+        {body}
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      data-testid="hp-entrance-deck"
+      data-faction={deck.faction}
+      aria-label={`Your deck: ${deck.name}. Change.`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onChange();
+      }}
+      className={`${look} w-full touch-manipulation transition-colors active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
+    >
+      {body}
+    </button>
   );
 }
 
@@ -487,51 +549,34 @@ export default function CommanderEntrance({
               <Hull hull={hull} barClass={factionStyle(faction).stripe} />
             </div>
           </div>
-          {deck && (
-            <div
-              data-testid="hp-entrance-deck"
-              data-faction={deck.faction}
-              className={`mt-3 flex min-h-12 items-center gap-2.5 rounded-[4px] border bg-[#0a1017]/65 py-1 pr-1 pl-1 backdrop-blur-sm portrait:hp-big:mx-auto portrait:hp-big:max-w-xl landscape:max-w-[34%] ${factionStyle(deck.faction).border}`}
-            >
-              <DeckCover
-                card={deck.cover}
-                faction={deck.faction}
-                className="h-10 w-8 shrink-0 overflow-hidden rounded-[3px] hp-big:h-12 hp-big:w-10"
-              />
-              <p className="min-w-0 flex-1 leading-tight">
-                <span className="block text-xs text-[#a9b4c2] hp-big:text-sm">
-                  Your deck
-                </span>
-                <span
-                  data-testid="hp-entrance-deck-name"
-                  className={`${DISPLAY} block truncate text-xl leading-none font-bold hp-big:text-2xl`}
-                >
-                  {deck.name}
-                </span>
-              </p>
-              {onChangeDeck && (
-                <button
-                  type="button"
-                  data-testid="hp-entrance-change-deck"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onChangeDeck();
-                  }}
-                  className={`${TEXT_BUTTON} ${DISPLAY} min-h-11 shrink-0 px-3 text-lg font-semibold text-white hp-big:text-xl`}
-                >
-                  Change
-                </button>
-              )}
-            </div>
-          )}
-          <button
-            type="button"
-            data-testid="hp-entrance-go"
-            onClick={onDone}
-            className={`${AMBER_BUTTON} ${DISPLAY} mt-4 block min-h-14 w-full text-2xl font-bold hp-big:mx-auto hp-big:min-h-16 hp-big:max-w-xl hp-big:text-3xl landscape:absolute landscape:bottom-4 landscape:left-1/2 landscape:mt-0 landscape:w-[24%] landscape:-translate-x-1/2 hp-wide:bottom-8`}
+          {/* Your deck (0.82.0): beside Fight on a phone held upright, so
+              the pilots keep their room; above it on an iPad or on its
+              side. */}
+          <div
+            className={
+              deck
+                ? "mt-4 flex items-stretch gap-2 portrait:hp-big:block landscape:block"
+                : ""
+            }
           >
-            Fight
-          </button>
+            {deck && (
+              <DeckChip
+                deck={deck}
+                onChange={onChangeDeck}
+                className="min-w-0 flex-1 portrait:hp-big:mx-auto portrait:hp-big:mb-3 portrait:hp-big:max-w-xl landscape:max-w-[34%]"
+              />
+            )}
+            <button
+              type="button"
+              data-testid="hp-entrance-go"
+              onClick={onDone}
+              className={`${AMBER_BUTTON} ${DISPLAY} block min-h-14 text-2xl font-bold hp-big:mx-auto hp-big:min-h-16 hp-big:max-w-xl hp-big:text-3xl landscape:absolute landscape:bottom-4 landscape:left-1/2 landscape:mt-0 landscape:w-[24%] landscape:-translate-x-1/2 hp-wide:bottom-8 ${
+                deck ? "w-[44%] shrink-0 portrait:hp-big:w-full" : "mt-4 w-full"
+              }`}
+            >
+              Fight
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1915,14 +1915,14 @@ describe("your deck at the matchup (0.82.0)", () => {
       RATTLE_RUSH.name
     );
     const seed = stored().match.battle.seed;
-    fireEvent.click(screen.getByTestId("hp-entrance-change-deck"));
+    fireEvent.click(screen.getByTestId("hp-entrance-deck"));
     const sheet = screen.getByTestId("hp-deck-sheet");
     // Keep leaves it as it was.
     fireEvent.click(within(sheet).getByTestId("hp-deck-sheet-keep"));
     expect(screen.queryByTestId("hp-deck-sheet")).toBeNull();
     expect(stored().match).toMatchObject({ slot: 0, ladder: "rattlers" });
 
-    fireEvent.click(screen.getByTestId("hp-entrance-change-deck"));
+    fireEvent.click(screen.getByTestId("hp-entrance-deck"));
     fireEvent.click(
       within(screen.getByTestId("hp-deck-sheet")).getByTestId("hp-setup-deck-1")
     );
@@ -1951,7 +1951,7 @@ describe("your deck at the matchup (0.82.0)", () => {
     fireEvent.click(screen.getByTestId("hp-battle-open"));
     fireEvent.click(screen.getByTestId("hp-setup-foe-kessra"));
     fireEvent.click(screen.getByTestId("hp-fight"));
-    fireEvent.click(screen.getByTestId("hp-entrance-change-deck"));
+    fireEvent.click(screen.getByTestId("hp-entrance-deck"));
     fireEvent.click(
       within(screen.getByTestId("hp-deck-sheet")).getByTestId(
         "hp-setup-deck-quiet"

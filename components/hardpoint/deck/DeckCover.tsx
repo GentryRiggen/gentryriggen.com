@@ -44,7 +44,7 @@ export default function DeckCover({
         }
         width={480}
         height={isPlay ? 480 : 600}
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover object-[50%_28%]"
       />
     </span>
   );
