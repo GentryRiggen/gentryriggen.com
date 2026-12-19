@@ -1,5 +1,5 @@
 import type { BattleRecord } from "../record";
-import { replayTally } from "../replay";
+import { checkRecord, replayTally } from "../replay";
 import {
   buildsOf,
   filterRecords,
@@ -69,5 +69,13 @@ describe("what real battles say", () => {
     expect(rankName(-1)).toBe("no rank");
     expect(rate(1, 3)).toBe("33%");
     expect(rate(0, 0)).toBe("–");
+  });
+
+  it("checks a record against the end it claims", () => {
+    expect(checkRecord(a)).toBeNull();
+    expect(checkRecord({ ...a, rounds: a.rounds + 1 })).toMatch(/round/);
+    expect(checkRecord({ ...a, youLeft: a.youLeft + 1 })).toMatch(/hulls/);
+    expect(checkRecord({ ...a, givenUp: true })).toMatch(/ends with/);
+    expect(checkRecord({ ...a, actions: "E" })).not.toBeNull();
   });
 });

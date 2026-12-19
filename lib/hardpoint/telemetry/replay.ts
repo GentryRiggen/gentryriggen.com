@@ -114,6 +114,27 @@ export function replaysTo(record: BattleRecord, end: BattleState): boolean {
   return result.error === null && sameBattle(result.state, end);
 }
 
+/**
+ * Why `record` doesn't play to the end it says it reached (its winner,
+ * rounds and hulls), or null when it does.
+ */
+export function checkRecord(record: BattleRecord): string | null {
+  const { state, error } = replay(record);
+  if (error) return error;
+  const winner =
+    state.winner === "player" ? "you" : state.winner === "enemy" ? "foe" : null;
+  if (record.givenUp ? winner !== null : winner !== record.winner) {
+    return `ends with ${winner ?? "no winner"}`;
+  }
+  if (state.round !== record.rounds) return `ends in round ${state.round}`;
+  const left = (side: "player" | "enemy") =>
+    Math.max(0, state.sides[side].walker);
+  if (left("player") !== record.youLeft || left("enemy") !== record.foeLeft) {
+    return "ends with other hulls";
+  }
+  return null;
+}
+
 /** Your cards' plays and kills in `record`, as service records count them. */
 export function replayTally(record: BattleRecord): {
   tally: BattleTally;

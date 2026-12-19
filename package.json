@@ -31,7 +31,8 @@
     "voice:ship-builder": "node scripts/ship-builder-voice.mjs",
     "assets:ship": "node scripts/assets/ship.mjs",
     "voices:hardpoint": "node scripts/hardpoint-voices.mjs",
-    "score:ever-onward": "npx tsx scripts/ever-onward-score.ts"
+    "score:ever-onward": "npx tsx scripts/ever-onward-score.ts",
+    "battles:hardpoint": "node scripts/hardpoint-battles.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
