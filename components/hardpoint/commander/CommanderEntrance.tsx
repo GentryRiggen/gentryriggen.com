@@ -16,6 +16,7 @@ import { loadLines } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 import { useBeats } from "../cinema/useBeats";
 import { useBeatLine, useLineCues } from "../cinema/useLineCues";
+import { type DuelistWho, duelistArt } from "../art/art";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import {
   type Arrivals,
@@ -27,6 +28,8 @@ import {
 import Ground from "../ground/Ground";
 import { useBoarding } from "../matchup/useBoarding";
 import WalkerStage from "../matchup/WalkerStage";
+import Duelist from "../matchup/Duelist";
+import { dealPilotWay, rememberPilotWay } from "../matchup/pilots";
 import TopExit from "../menu/TopExit";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import type { Pilot } from "../duel/pilot";
@@ -58,6 +61,8 @@ interface CommanderEntranceProps {
   drillTitle?: string;
   /** Leave without fighting (training): a Back at the top. */
   onBack?: () => void;
+  /** Your rank on this ladder, under your pilot; "You" without one. */
+  yourRank?: string;
 }
 
 /** Both arrivals' sounds on their beats, until they are cut short. */
@@ -79,12 +84,20 @@ function useArrivalSounds(isOn: boolean, arrivals: Arrivals) {
   }, [isOn, theirs, yours]);
 }
 
-/** Both Walkers there and lit, from when boarding starts. */
-const ARRIVE_MS = 3200;
+/** Both Walkers lit, both pilots squared up and named, from when boarding starts. */
+const ARRIVE_MS = 3600;
 
-/** Dark behind the words, so they read over glowing paint. */
-const POOL =
-  "relative isolate before:absolute before:-inset-x-8 before:-inset-y-6 before:-z-10 before:bg-[radial-gradient(closest-side,rgba(0,0,0,.9)_35%,transparent)] before:content-[''] portrait:before:hidden";
+/**
+ * Where the Walkers stand, off in the distance: their feet behind their
+ * pilots' shoulders (a pilot is `PILOT_SIZE` wide, 16:9 tall, standing at
+ * 21%), so they stand on the ground at any height of phone. On its side
+ * there is room beside the pilots instead. Their feet go into the haze.
+ */
+const WALKER_FEET =
+  "bottom-[calc(21%_+_min(62vw,35dvh))] landscape:top-[22%] landscape:bottom-auto [mask-image:linear-gradient(to_bottom,#000_66%,transparent_97%)] [-webkit-mask-image:linear-gradient(to_bottom,#000_66%,transparent_97%)]";
+/** The pilots: half the width, or less on a tall phone. */
+const PILOT_SIZE =
+  "w-[min(50%,28dvh)] landscape:w-[min(36%,40dvh)] bottom-[21%] landscape:bottom-[15%]";
 
 interface HullProps {
   hull: number;
@@ -124,15 +137,17 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
 }
 
 /**
- * The matchup (0.28.0): two Walkers, a thin light between them, and each
- * turning up in its own way (matchup/arrivals.ts): it drops in, wakes in
- * the dark, comes out of haze, is built by a scan or strides out of fog,
- * and its lights come on. Their side is
- * the top half (the right on its side), yours the bottom (the left). Fight
- * works from the first frame, and is what starts the battle. Three beats
- * (0.64.0): the arrivals, their line, then Fight on its own. A tap anywhere
- * else ends the arrivals; on their line the first tap shows it whole and
- * the next moves on (0.65.3). Skip goes to the last.
+ * The matchup (0.28.0), a showdown since 0.77.0: the two pilots in front,
+ * yours on the left and theirs on the right, coming to square up in the
+ * middle (matchup/pilots.ts), with their Walkers off in the haze behind
+ * them, each turning up in its own way (matchup/arrivals.ts): it drops in,
+ * wakes in the dark, comes out of haze, is built by a scan or strides out
+ * of fog, and its lights come on. A thin light runs between the two sides,
+ * and the scene pushes in slowly. Fight works from the first frame, and is
+ * what starts the battle. Three beats (0.64.0): the arrivals, their line,
+ * then Fight on its own. A tap anywhere else ends the arrivals; on their
+ * line the first tap shows it whole and the next moves on (0.65.3). Skip
+ * goes to the last.
  */
 export default function CommanderEntrance({
   commander,
@@ -145,16 +160,29 @@ export default function CommanderEntrance({
   onDone,
   drillTitle,
   onBack,
+  yourRank,
 }: CommanderEntranceProps) {
   const isBoss = !pilot && commander.isBoss;
   const theirFaction = pilot?.faction ?? commander.faction;
   const who = pilot?.who ?? commander.id;
   const you = `you-${faction}` as const;
-  const isReady = useBoarding(who, you, stage, pilot?.stage);
+  // Another player is never shown as anyone: one faceless pilot.
+  const theirPilot: DuelistWho = pilot ? `them-${theirFaction}` : commander.id;
+  const yourPilot: DuelistWho = "you";
+  const isReady = useBoarding(
+    who,
+    you,
+    stage,
+    pilot?.stage,
+    duelistArt(theirPilot),
+    duelistArt(yourPilot)
+  );
   // Dealt once, as the matchup opens: never the same way on both sides.
   const [arrivals] = useState(() =>
     dealArrivals({ theirs: theirFaction, yours: faction, isBoss })
   );
+  // The pilots come the same way as each other: one standoff.
+  const [pilotWay] = useState(() => dealPilotWay(isBoss));
   const scene = useRef<HTMLDivElement>(null);
   const beats = useBeats(
     [
@@ -179,8 +207,10 @@ export default function CommanderEntrance({
   const isBoarding = isReady && !isArriveCut;
   useArrivalSounds(isBoarding, arrivals);
   useEffect(() => {
-    if (isReady) rememberArrivals(arrivals);
-  }, [isReady, arrivals]);
+    if (!isReady) return;
+    rememberArrivals(arrivals);
+    rememberPilotWay(pilotWay);
+  }, [isReady, arrivals, pilotWay]);
   /** Whose voice, if anyone's. */
   const id = pilot ? null : commander.id;
   useEffect(() => (id ? loadLines(id, [line]) : undefined), [id, line]);
@@ -214,38 +244,40 @@ export default function CommanderEntrance({
         isReady ? "hp-boarding" : "hp-board-wait"
       }`}
     >
-      <div
-        data-beat="arrive"
-        // safe-area-ok: the pictures run to the edges; the text below pads
-        className={`${arrive} absolute inset-x-0 top-0 h-[52%] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] landscape:inset-y-0 landscape:right-0 landscape:left-[46%] landscape:h-full landscape:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)]`}
-      >
-        <Ground ground={theirFaction} veil="clear" />
-        <WalkerStage
-          who={who}
-          stage={pilot?.stage}
-          entry={arrivals.theirs}
-          className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
+      {/* Far: both grounds, split by the light, and the Walkers standing
+          off in the haze behind their pilots. */}
+      {/* safe-area-ok: the pictures run to the edges; the text below pads */}
+      <div className="hp-push-far absolute inset-0">
+        <div
+          data-beat="arrive"
+          className={`${arrive} absolute inset-0 [clip-path:polygon(0_0,54%_0,46%_100%,0_100%)]`}
+        >
+          <Ground ground={faction} veil="clear" />
+          <WalkerStage
+            who={you}
+            stage={stage}
+            entry={arrivals.yours}
+            className={`hp-board-second absolute left-[-5%] h-[29%] hp-tall:left-[2%] landscape:left-[4%] landscape:h-[38%] ${WALKER_FEET}`}
+          />
+        </div>
+        <div
+          data-beat="arrive"
+          className={`${arrive} absolute inset-0 [clip-path:polygon(54%_0,100%_0,100%_100%,46%_100%)]`}
+        >
+          <Ground ground={theirFaction} veil="clear" />
+          <WalkerStage
+            who={who}
+            stage={pilot?.stage}
+            entry={arrivals.theirs}
+            className={`absolute right-[-5%] h-[32%] hp-tall:right-[2%] landscape:right-[4%] landscape:h-[41%] ${WALKER_FEET}`}
+          />
+        </div>
+        {/* The distance: haze over the Walkers' feet and the far ground. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_18%,rgba(196,206,218,.26)_40%,rgba(160,172,186,.2)_52%,transparent_70%)] landscape:bg-[linear-gradient(to_bottom,transparent_20%,rgba(196,206,218,.26)_46%,rgba(160,172,186,.18)_58%,transparent_76%)]"
         />
       </div>
-      <div
-        data-beat="arrive"
-        // safe-area-ok: pictures only
-        className={`${arrive} absolute inset-x-0 bottom-0 h-[56.4%] [clip-path:polygon(0_14.8%,100%_0,100%_100%,0_100%)] landscape:inset-y-0 landscape:right-[46%] landscape:left-0 landscape:h-full landscape:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]`}
-      >
-        <Ground ground={faction} veil="clear" />
-        <WalkerStage
-          who={you}
-          stage={stage}
-          entry={arrivals.yours}
-          className="hp-board-second absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
-        />
-      </div>
-      {/* Smoked glass on the side the words sit, so they read on snow. */}
-      {/* safe-area-ok: decorative */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,rgba(6,10,15,.62),rgba(6,10,15,.2)_45%,transparent_65%)] landscape:bg-[linear-gradient(to_top,rgba(6,10,15,.6),transparent_45%)]"
-      />
       {/* The light between them. */}
       {/* safe-area-ok: decorative */}
       <svg
@@ -255,26 +287,38 @@ export default function CommanderEntrance({
         className="pointer-events-none absolute inset-0 h-full w-full"
       >
         <path
-          d="M 0 52 L 100 43.7"
+          d="M 54 0 L 46 100"
           vectorEffect="non-scaling-stroke"
-          className="stroke-white stroke-[1.5] landscape:hidden"
+          className="stroke-white/70 stroke-[1.5]"
         />
         <path
-          d="M 0 52 L 100 43.7"
+          d="M 54 0 L 46 100"
           vectorEffect="non-scaling-stroke"
-          className="stroke-white/15 stroke-[9] landscape:hidden"
-        />
-        <path
-          d="M 54.3 0 L 45.7 100"
-          vectorEffect="non-scaling-stroke"
-          className="stroke-white stroke-[1.5] portrait:hidden"
-        />
-        <path
-          d="M 54.3 0 L 45.7 100"
-          vectorEffect="non-scaling-stroke"
-          className="stroke-white/15 stroke-[9] portrait:hidden"
+          className="stroke-white/10 stroke-[9]"
         />
       </svg>
+      {/* Near: the two pilots, squared up in the middle. */}
+      {/* safe-area-ok: pictures only */}
+      <div className="hp-push-near pointer-events-none absolute inset-0">
+        <Duelist
+          who={yourPilot}
+          side="yours"
+          way={pilotWay}
+          className={`hp-board-second absolute left-[calc(31%_-_min(25%,14dvh))] landscape:left-[calc(38%_-_min(18%,20dvh))] ${PILOT_SIZE}`}
+        />
+        <Duelist
+          who={theirPilot}
+          side="theirs"
+          way={pilotWay}
+          className={`absolute right-[calc(31%_-_min(25%,14dvh))] landscape:right-[calc(38%_-_min(18%,20dvh))] ${PILOT_SIZE}`}
+        />
+      </div>
+      {/* Smoked glass where the words sit, so they read on snow. */}
+      {/* safe-area-ok: decorative */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(6,10,15,.7),rgba(6,10,15,.15)_22%,transparent_34%,transparent_62%,rgba(6,10,15,.7)_80%,rgba(6,10,15,.92))] landscape:bg-[linear-gradient(to_bottom,rgba(6,10,15,.62),transparent_28%,transparent_58%,rgba(6,10,15,.85))]"
+      />
 
       {onBack ? (
         <TopExit label="Back" testId="hp-entrance-back" onClick={onBack} />
@@ -289,9 +333,9 @@ export default function CommanderEntrance({
         )
       )}
 
-      <div className="relative flex h-full flex-col justify-between p-4 hp-big:p-8 landscape:flex-row-reverse landscape:items-end">
+      <div className="relative flex h-full flex-col justify-between p-4 hp-big:p-8">
         <div
-          className={`${POOL} max-w-[62%] hp-big:max-w-[46%] landscape:max-w-[32%] landscape:pt-0 landscape:text-right ${onBack ? "pt-14" : ""}`}
+          className={`max-w-[70%] hp-big:max-w-[46%] landscape:max-w-[30%] hp-wide:max-w-[28%] ${onBack ? "pt-14" : ""}`}
         >
           {drillTitle ? (
             <p
@@ -313,64 +357,72 @@ export default function CommanderEntrance({
               </span>
             </p>
           )}
-          <div data-beat="arrive" className={`${arrive} hp-board-name`}>
-            {isBoss && (
-              <p
-                data-testid="hp-entrance-warlord"
-                className={`${DISPLAY} text-2xl leading-none font-bold text-[#ff5a4e] hp-big:text-4xl`}
-              >
-                Warlord
-              </p>
-            )}
-            <h2
-              id="hp-entrance-name"
-              className={`${DISPLAY} text-[2.75rem] leading-[0.88] font-bold hp-big:text-7xl`}
-            >
-              {!isBoss && (
-                <span className="block text-2xl leading-none font-semibold text-[#e8eef6] hp-big:text-4xl">
-                  {pilot ? rankName(pilot.rank) : rankOf(commander)}
-                </span>
-              )}
-              {pilot?.name ?? surnameOf(commander)}
-            </h2>
-            {(!pilot || pilot.wears) && (
-              <p className="mt-1 text-sm text-[#a9b4c2] hp-big:text-lg">
-                {pilot ? pilot.wears : WALKER_NAMES[commander.id]}
-              </p>
-            )}
-            <div className="landscape:flex landscape:justify-end">
-              <Hull
-                hull={commander.walkerHull}
-                testId="hp-entrance-hull"
-                barClass={theirs.bar}
-              />
-            </div>
-          </div>
           <p
             data-testid="hp-entrance-line"
             aria-label={line}
-            className="mt-3 min-h-[4.5rem] max-w-[10.5rem] landscape:min-h-[2.75rem] landscape:max-w-[16rem] text-[0.95rem] leading-snug font-medium hp-big:max-w-sm hp-big:text-2xl hp-wide:min-h-[4.25rem] landscape:ml-auto"
+            className="mt-2 min-h-[4.25rem] text-[0.95rem] leading-snug font-medium hp-big:min-h-[6rem] hp-big:text-2xl landscape:min-h-[2.75rem]"
           >
             <SpokenText text={line} shown={spoken.shown} />
           </p>
         </div>
 
-        <div className={NEON_VAR[faction]}>
-          <div
-            data-beat="arrive"
-            className={`${arrive} ${POOL} hp-board-name hp-board-second ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
-          >
-            <p
-              className={`text-sm font-medium hp-big:text-lg ${factionStyle(faction).text}`}
+        <div>
+          {/* Who stands where: theirs on the right, yours on the left. */}
+          <div className="flex flex-row-reverse items-end justify-between gap-3 landscape:px-2">
+            <div
+              data-beat="arrive"
+              className={`${arrive} hp-board-name min-w-0 text-right [--hp-from:40px]`}
             >
-              Your Walker
-            </p>
-            <p
-              className={`${DISPLAY} text-[2.75rem] leading-[0.88] font-bold hp-big:text-7xl`}
+              {isBoss && (
+                <p
+                  data-testid="hp-entrance-warlord"
+                  className={`${DISPLAY} text-xl leading-none font-bold text-[#ff5a4e] hp-big:text-3xl`}
+                >
+                  Warlord
+                </p>
+              )}
+              <h2
+                id="hp-entrance-name"
+                className={`${DISPLAY} text-[2.1rem] leading-[0.9] font-bold hp-big:text-6xl`}
+              >
+                {!isBoss && (
+                  <span className="block text-lg leading-none font-semibold text-[#e8eef6] hp-big:text-3xl">
+                    {pilot ? rankName(pilot.rank) : rankOf(commander)}
+                  </span>
+                )}
+                {pilot?.name ?? surnameOf(commander)}
+              </h2>
+              {(!pilot || pilot.wears) && (
+                <p className="mt-0.5 text-[0.8rem] leading-snug text-[#a9b4c2] hp-big:text-lg">
+                  {pilot ? pilot.wears : WALKER_NAMES[commander.id]}
+                </p>
+              )}
+              <div className="flex justify-end">
+                <Hull
+                  hull={commander.walkerHull}
+                  testId="hp-entrance-hull"
+                  barClass={theirs.bar}
+                  isRight
+                />
+              </div>
+            </div>
+            <div
+              data-beat="arrive"
+              className={`${arrive} ${NEON_VAR[faction]} hp-board-name hp-board-second min-w-0 text-left [--hp-from:-40px]`}
             >
-              {walkerName}
-            </p>
-            <div className="flex justify-end landscape:justify-start">
+              <p
+                className={`text-lg leading-none font-semibold hp-big:text-3xl ${DISPLAY} ${factionStyle(faction).text}`}
+              >
+                {yourRank ?? "You"}
+              </p>
+              <p
+                className={`${DISPLAY} text-[2.1rem] leading-[0.9] font-bold hp-big:text-6xl`}
+              >
+                {walkerName}
+              </p>
+              <p className="mt-0.5 text-[0.8rem] leading-snug text-[#a9b4c2] hp-big:text-lg">
+                Your Walker
+              </p>
               <Hull hull={hull} barClass={factionStyle(faction).stripe} />
             </div>
           </div>
@@ -378,7 +430,7 @@ export default function CommanderEntrance({
             type="button"
             data-testid="hp-entrance-go"
             onClick={onDone}
-            className={`${AMBER_BUTTON} ${DISPLAY} mt-5 block min-h-14 w-full text-2xl font-bold hp-big:mx-auto hp-big:min-h-16 hp-big:max-w-xl hp-big:text-3xl landscape:absolute landscape:bottom-4 landscape:left-1/2 landscape:mt-0 landscape:w-[26%] landscape:-translate-x-1/2 hp-wide:bottom-8`}
+            className={`${AMBER_BUTTON} ${DISPLAY} mt-4 block min-h-14 w-full text-2xl font-bold hp-big:mx-auto hp-big:min-h-16 hp-big:max-w-xl hp-big:text-3xl landscape:absolute landscape:bottom-4 landscape:left-1/2 landscape:mt-0 landscape:w-[24%] landscape:-translate-x-1/2 hp-wide:bottom-8`}
           >
             Fight
           </button>

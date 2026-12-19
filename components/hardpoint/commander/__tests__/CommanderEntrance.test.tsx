@@ -3,6 +3,8 @@ import { commanderById } from "@/lib/hardpoint/commander/commanders";
 import { setSpeaker } from "../../audio/commanderVoice";
 import { GUARD_MS } from "../../cinema/useBeats";
 import { forceEntries } from "../../matchup/arrivals";
+import { forcePilotWay } from "../../matchup/pilots";
+import type { Pilot } from "../../duel/pilot";
 import CommanderEntrance from "../CommanderEntrance";
 
 const brix = commanderById("brix");
@@ -12,10 +14,13 @@ const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
 /** Lets pending promises settle. */
 const settle = () => act(async () => Promise.resolve());
 
-function show(props: { onDone?: () => void; onBack?: () => void } = {}) {
+function show(
+  props: { onDone?: () => void; onBack?: () => void; pilot?: Pilot } = {}
+) {
   return render(
     <CommanderEntrance
       commander={brix}
+      pilot={props.pilot}
       faction="brass"
       hull={20}
       line={LINE}
@@ -31,6 +36,7 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     forceEntries({ theirs: "slam", yours: "scan" });
+    forcePilotWay("walk");
     setSpeaker({
       speak: () => null,
       load() {},
@@ -40,6 +46,7 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
   });
   afterEach(() => {
     forceEntries(null);
+    forcePilotWay(null);
     setSpeaker(null);
     jest.useRealTimers();
   });
@@ -99,5 +106,47 @@ describe("the matchup's beats (0.64.0, 0.65.3)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("the pilots square up in front of their Walkers (0.77.0)", async () => {
+    show();
+    wait(1000);
+    await settle();
+    const theirs = screen.getByTestId("hp-duelist-theirs");
+    const yours = screen.getByTestId("hp-duelist-yours");
+    expect(theirs).toHaveAttribute("data-way", "walk");
+    expect(yours).toHaveAttribute("data-way", "walk");
+    expect(theirs.querySelector("img")?.getAttribute("src")).toContain(
+      "duel-brix"
+    );
+    expect(yours.querySelector("img")?.getAttribute("src")).toContain(
+      "duel-you-"
+    );
+  });
+
+  it("another player is shown as nobody in particular", async () => {
+    const pilot: Pilot = {
+      name: "Copper Gull",
+      faction: "quiet",
+      rank: 4,
+      stage: "armed",
+      who: "them-quiet",
+      noise: 0.2,
+      isSharp: false,
+      paint: null,
+      look: "",
+      note: "Another player built this deck.",
+      trophy: null,
+      wears: null,
+    };
+    show({ pilot });
+    wait(1000);
+    await settle();
+    const src = screen
+      .getByTestId("hp-duelist-theirs")
+      .querySelector("img")
+      ?.getAttribute("src");
+    expect(src).toContain("duel-anyone-quiet");
+    expect(screen.getByText("Copper Gull")).toBeInTheDocument();
   });
 });

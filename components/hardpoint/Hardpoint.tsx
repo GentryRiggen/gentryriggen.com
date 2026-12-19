@@ -89,6 +89,7 @@ import { parAt } from "@/lib/hardpoint/ranked/par";
 import {
   type RankedState,
   clampRank,
+  rankName,
   sharpnessAt,
 } from "@/lib/hardpoint/ranked/ranks";
 import {
@@ -1922,6 +1923,11 @@ export default function Hardpoint() {
               faction={faction}
               stage={walkerStage(save)}
               walkerName={walkerNameOf(save)}
+              yourRank={
+                isDrill
+                  ? undefined
+                  : rankName(save.career.ladders[faction].rank)
+              }
               hull={match.battle.sides.player.walker}
               line={
                 pilot
