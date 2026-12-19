@@ -20,7 +20,7 @@ One doc per finished battle in `hpBattles/{id}` (`lib/hardpoint/telemetry/record
 | `expireAt`                                      | `createdAt` + 365 days: the TTL field                                                                    |
 | `mode`                                          | `ranked`, `duel`, `practice` or `training`                                                               |
 | `rank`                                          | The rank (0–9) the opponent played at: your ladder's in ranked, the deck owner's in a duel; -1 otherwise |
-| `you`, `foe`                                    | Factions; `foe` may be `none` (some training fights have no trait)                                       |
+| `you`, `foe`                                    | Factions; `foe` may be `none` only in training (some lessons' foes have no trait)                        |
 | `commander`                                     | The commander id, or `duel` / `house` for a duel                                                         |
 | `youDeck`, `foeDeck`                            | Both decks as dealt in (card ids, at most 40)                                                            |
 | `youHull`, `foeHull`                            | Starting Walker hulls                                                                                    |
@@ -30,8 +30,8 @@ One doc per finished battle in `hpBattles/{id}` (`lib/hardpoint/telemetry/record
 | `givenUp`                                       | Given up before it ended                                                                                 |
 | `rounds`, `youLeft`, `foeLeft`                  | Where it ended                                                                                           |
 | `actions`                                       | Every move of both sides, as one string (below)                                                          |
-| `ok`                                            | The device played the record again and reached the same end                                              |
-| `owner`                                         | Played in a browser that signed in to /admin (Gentry's own games)                                        |
+| `ok`                                            | The device says it played the record again to the same end (a claim: the admin checks for itself)        |
+| `owner`                                         | Played in a browser that signed in to /admin (Gentry's own games; a claim too)                           |
 
 A battle is fully determined by its seed, its options and its moves (the
 engine is pure), so `replay.ts` rebuilds every state from a record. Plays,
@@ -46,10 +46,10 @@ moves, about 4,000 moves.
 
 One token per move, no separators: `E` end turn; `D` + card uid (two base-36
 digits) + slot; `A` + from slot + target (slot or `w`); `G` + slot; `M` + from
-
-- to; `O` + card uid + target (slot, `w`, lane `a`–`c`, `*` all); `V` + lane
-  or `-`. The whole grammar is one regular expression, `ACTIONS_PATTERN`, which
-  the rules apply to the field, so nothing but moves can ride in it.
+slot + to slot; `O` + card uid + target (slot, `w`, lane `a`–`c`, `*` all);
+`V` + lane or `-`. The whole grammar is one regular expression,
+`ACTIONS_PATTERN`, which the rules apply to the field, so nothing but moves
+can ride in it.
 
 ## Capture
 
@@ -88,18 +88,26 @@ enforces App Check.
 ## Rules (`firestore.rules`, `hpBattles`)
 
 Create-only for anyone, with an id that is a UUIDv4 and the whole schema
-checked: exactly the 27 keys, types, ranges, the enums as lists, decks as
-lists of at most 40 known card ids, `actions` at most 12,000 characters and in
-the grammar, `day` the server's, `createdAt` its midnight and `expireAt` a
-year after. Read, list and delete for the admin only (a token from the
+checked: exactly the 27 keys, types (whole numbers must be ints: a double
+such as `5.0` sent over REST is refused), ranges, the enums as lists, decks
+as lists of at most 40 known card ids, `actions` at most 12,000 characters
+and in the grammar (a full 12,000-character string of every token kind is
+accepted, so the expression fits the rules' limits), `day` the server's,
+`createdAt` its midnight and `expireAt` a year after. Fields that every real
+battle keeps in step are checked against each other (`parseRecord` checks
+the same): a battle given up is the foe's; `mode` is `duel` exactly when
+`commander` is `duel` or `house`; `foe` is `none` only in training. `build`
+is three parts of up to three digits, so `999.999.999` is accepted: silly
+but bounded. Read, list and delete for the admin only (a token from the
 players' tenant is never the admin's); no update. The lists and caps mirror
 the game (`telemetry/__tests__/rulesSync.test.ts`); the emulator tests
 (`firestore-tests/hpBattles.test.ts`) feed a real recorded battle, the real
 REST sender and the attacks through them.
 
 Rules can't rate-limit: as with gameEvents, App Check (once enforced) is the
-spam control, and the admin can filter by `ok` (a forged record rarely replays
-to the end it claims; the script's `--check` lists those).
+spam control. The admin never trusts what a record claims: it counts only
+records it plays again to the end they claim, by the replay's own result
+(below), and the script's `--check` lists those that don't.
 
 ## Retention
 
@@ -110,14 +118,23 @@ indexes; the admin queries by `day` only (its automatic single-field index).
 
 ## Reading it
 
-- **/admin → Hardpoint**: the chosen range's battles by `day` (up to 3,000),
-  filtered by build and by mine or others': games and your win rate by
-  pairing, commander, rank, mode and build; each card's decks, deck win rate,
-  plays and kills (from replaying `ok` records, at most 6,000 characters of moves each and a million in all, since anyone can write a record and replays run on the page's main thread); Download JSON. Every doc goes
-  through `parseRecord`; what doesn't parse is counted and left out, and
-  stored values render as text only.
-- **`npm run battles:hardpoint -- <battles.json>`**: the same summaries
-  (`--build`, `--mine`, `--others`, `--json`), `--check` to replay every
+- **/admin → Hardpoint**: the chosen range read one UTC day at a time (a
+  query per day by `day`, at most 300 each, in parallel; 90 days at the cap
+  is 27,000 reads), so a day flooded with forged records can't crowd out the
+  others, and the tab names the days that hit the cap. Every doc goes
+  through `parseRecord`; what doesn't parse is counted and left out. The
+  records are then played again once per load (`verifyBattles`), at most
+  6,000 characters of moves each and 200,000 in all (about 360 ordinary
+  battles, around a second on the main thread), and the tab says when the
+  budget ran out. Games and your win rate by pairing, commander, rank, mode
+  and build, give-ups, rounds and each card's decks, deck win rate, plays
+  and kills count **only verified records, by the replay's outcome**;
+  failed and unverified ones are shown as counts, and `ok` is shown as the
+  device's claim. Filtered by build and by mine or others' (a filter
+  replays nothing). Download JSON. Stored values render as text only.
+- **`npm run battles:hardpoint -- <battles.json>`**: the same summaries,
+  verifying every record with no budget (`--build`, `--mine`, `--others`,
+  `--json`), `--check` to replay every
   record against the end it claims, `--replay n` to print one battle move by
   move.
 
@@ -131,3 +148,27 @@ You always move first, so your win rate is the first mover's.
   `RECORD_VERSION`, rules and parse), or replays break.
 - An engine change makes older records replay differently: compare records by
   `build`, and replay old ones with the build they came from if needed.
+
+## Accepted risks
+
+- **Unlimited writes until App Check is enforced.** Rules can't rate-limit,
+  so until Firestore enforces App Check anyone can create as many records as
+  they like. The worst-case doc is about 14 KB (12,000 characters of moves,
+  two 40-card decks of the longest ids, the rest small), so a flood costs
+  storage and writes, not privacy; the admin reads per day with a cap and
+  counts only what replays, and the TTL clears it in a year.
+- **A covert channel in the moves.** The seed, the order of a deck and the
+  choice among legal moves can carry a few bits a record. Only the admin
+  reads records, so this is a question of integrity (forged data), not of
+  privacy, and replaying handles integrity.
+- **A deck as a quasi-identifier.** One player's own deck, repeated across
+  their battles, can link those battles together. It never links them to a
+  person: no uid, account, name or time finer than the day is stored.
+- **A give-up before any move isn't recorded.** The match has no log until
+  the first move, so there is nothing to replay.
+- **A possible double send.** A record is sent before the save commits; if
+  the commit fails and the battle ends again after a reload, it can be sent
+  twice (only within a page load is it sent once).
+- **A device clock off by a day drops the record.** `day` comes from the
+  device and the rules require the server's UTC day, so such a write is
+  refused.
