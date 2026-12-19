@@ -152,6 +152,7 @@ import PortraitGallery from "./commander/PortraitGallery";
 import DeckEditor from "./deck/DeckEditor";
 import DeckSlots from "./deck/DeckSlots";
 import Graduation from "./drills/Graduation";
+import { takingName } from "@/lib/hardpoint/ranked/hardpoints";
 import ProvingGrounds from "./drills/ProvingGrounds";
 import Salvage from "./drills/Salvage";
 import StarterDeck from "./deck/StarterDeck";
@@ -1953,6 +1954,11 @@ export default function Hardpoint() {
               }
               drillTitle={
                 isDrill ? fightTitle(drillIndex, match.stage) : undefined
+              }
+              taking={
+                match.mode === "ranked" && match.ladder
+                  ? takingName(save.career.ladders[match.ladder])
+                  : undefined
               }
               onBack={handleEntranceBack}
               onDone={() => setIsEntranceOn(false)}

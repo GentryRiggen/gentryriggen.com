@@ -3,6 +3,7 @@ import { RANK, RANKS } from "@/lib/hardpoint/ranked/ranks";
 import { anchorFor } from "../path/PathStrip";
 import RankBadge from "../ranked/RankBadge";
 import RankLadder from "../ranked/RankLadder";
+import HardpointGoal from "../ranked/HardpointGoal";
 
 describe("RankBadge", () => {
   it("draws every rank in its band's metal, with its own gradients", () => {
@@ -81,6 +82,61 @@ describe("RankLadder", () => {
     for (const floor of [3, 5, 8]) {
       expect(screen.getByTestId(`hp-ladder-floor-${floor}`)).toBeTruthy();
     }
+  });
+});
+
+describe("hardpoints", () => {
+  it("lists every hardpoint on the ladder: held, taking, held before", () => {
+    render(
+      <RankLadder
+        rank={RANK.private}
+        stars={0}
+        bestRank={RANK.sergeant}
+        faction="quiet"
+        onClose={() => {}}
+      />
+    );
+    expect(screen.getByTestId("hp-ladder-held").textContent).toContain(
+      "2 of 10"
+    );
+    const ground = (rank: number) =>
+      screen.getByTestId(`hp-ladder-hardpoint-${rank}`).dataset.ground;
+    expect([0, 1, 2, 3, 4].map(ground)).toEqual([
+      "held",
+      "held",
+      "taking",
+      "lost",
+      "ahead",
+    ]);
+    expect(screen.getByTestId("hp-ladder-hardpoint-2").textContent).toContain(
+      "Food for the cellars"
+    );
+  });
+
+  it("names what a promotion took and what comes next", () => {
+    render(
+      <HardpointGoal faction="brass" rank={RANK.private} change="taken" />
+    );
+    expect(screen.getByTestId("hp-hardpoint-taken").textContent).toBe(
+      "Taken: Millbrook Well"
+    );
+    expect(screen.getByTestId("hp-hardpoint-goal").textContent).toContain(
+      "Taking Harl grain store"
+    );
+  });
+
+  it("names what a demotion gave up, and holds all at the top", () => {
+    const { unmount } = render(
+      <HardpointGoal faction="brass" rank={RANK.private} change="lost" />
+    );
+    expect(screen.getByTestId("hp-hardpoint-lost").textContent).toBe(
+      "Given up: Harl grain store"
+    );
+    unmount();
+    render(<HardpointGoal faction="brass" rank={RANK.warlord} />);
+    expect(screen.getByTestId("hp-hardpoint-goal").textContent).toContain(
+      "All 10 hardpoints held."
+    );
   });
 });
 

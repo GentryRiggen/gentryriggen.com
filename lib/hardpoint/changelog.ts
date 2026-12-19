@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.79.0",
+    date: "2026-12-18",
+    title: "Ground worth holding",
+    highlights: [
+      "Every rank on a ladder is now a hardpoint: a well, a bridge, a relay, a dam. Reach the rank and the ground is yours. Drop below it and it's given up.",
+      "The rank screen says which one you're taking and why your faction wants it. The same bridge means something different to the Legion than to the Quiet.",
+      "The path names each hardpoint under its rank, held behind you and the next one ahead. A promotion says what you took, and a ranked matchup says what you're fighting for.",
+      "Tap Held on the rank screen for the ladder, which lists every hardpoint: held, taking, or held before a season took it back.",
+      "Sworn in now names your first hardpoint, so you know what the ladder is for.",
+    ],
+  },
+  {
     version: "0.78.0",
     date: "2026-12-18",
     title: "Lock-on",

@@ -58,6 +58,8 @@ interface CommanderEntranceProps {
   drillTitle?: string;
   /** Leave without fighting (training): a Back at the top. */
   onBack?: () => void;
+  /** A ranked fight's hardpoint (0.78.0), named over your Walker. */
+  taking?: string | null;
 }
 
 /** Both arrivals' sounds on their beats, until they are cut short. */
@@ -145,6 +147,7 @@ export default function CommanderEntrance({
   onDone,
   drillTitle,
   onBack,
+  taking = null,
 }: CommanderEntranceProps) {
   const isBoss = !pilot && commander.isBoss;
   const theirFaction = pilot?.faction ?? commander.faction;
@@ -360,6 +363,14 @@ export default function CommanderEntrance({
             data-beat="arrive"
             className={`${arrive} ${POOL} hp-board-name hp-board-second ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
           >
+            {taking && (
+              <p
+                data-testid="hp-entrance-taking"
+                className="text-sm text-[#c3cad4] hp-big:text-lg"
+              >
+                Taking <span className="text-white">{taking}</span>
+              </p>
+            )}
             <p
               className={`text-sm font-medium hp-big:text-lg ${factionStyle(faction).text}`}
             >

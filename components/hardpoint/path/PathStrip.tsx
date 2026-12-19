@@ -127,7 +127,8 @@ const LABEL: Record<PathNodeState, string> = {
 function spoken(node: PathNode, state: PathNodeState): string {
   const where =
     state === "current" ? "you are here" : state === "done" ? "done" : "ahead";
-  return `${node.label}, ${where}`;
+  const ground = node.hardpoint ? `, ${node.hardpoint}` : "";
+  return `${node.label}${ground}, ${where}`;
 }
 
 /** A node's name under the line: a signpost for a landmark. */
@@ -160,11 +161,27 @@ function NodeLabel({
       </span>
     );
   }
-  return (
+  const label = (
     <span
       className={`${DISPLAY} max-w-[5.5rem] pt-1 text-center text-base leading-none font-semibold transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:text-xl ${LABEL[state]}`}
     >
       {node.label}
+    </span>
+  );
+  if (!node.hardpoint) return label;
+  // A rank's ground under its name (0.78.0): held behind you, ahead dim.
+  return (
+    <span className="flex flex-col items-center gap-0.5">
+      {label}
+      <span
+        data-testid={`hp-path-hardpoint-${node.rank}`}
+        data-state={state}
+        className={`max-w-[5.5rem] text-center text-[11px] leading-tight transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:text-sm ${
+          state === "ahead" ? "text-[#a9b4c2]/70" : "text-[#c3cad4]"
+        }`}
+      >
+        {node.hardpoint}
+      </span>
     </span>
   );
 }

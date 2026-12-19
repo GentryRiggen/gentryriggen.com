@@ -103,6 +103,7 @@ describe("the path on the ladder", () => {
       kind: "rank",
       rank: RANK.recruit,
       label: "Recruit",
+      hardpoint: "The salt farm",
       state: "current",
     });
     // Three star slots, then the Upgrades sign, then Private.
@@ -119,7 +120,11 @@ describe("the path on the ladder", () => {
       unlock: "scrap",
       state: "ahead",
     });
-    expect(after[4]).toMatchObject({ label: "Private", rank: RANK.private });
+    expect(after[4]).toMatchObject({
+      label: "Private",
+      rank: RANK.private,
+      hardpoint: "Millbrook Well",
+    });
     // The next ranked foe (the bag's Rattlers at Recruit: Brix) stands on
     // the next node.
     expect(after[0].commander).toBe("brix");
