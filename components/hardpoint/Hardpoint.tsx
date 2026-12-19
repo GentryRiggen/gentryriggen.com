@@ -35,6 +35,7 @@ import { storyLine } from "@/lib/hardpoint/commander/storyLines";
 import {
   type CommanderId,
   commanderById,
+  surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
 import {
   type DeckRef,
@@ -2234,6 +2235,11 @@ export default function Hardpoint() {
                   isWin={pathView.isWin}
                 />
               )
+            }
+            nextLabel={
+              pathView.outcome && !pathView.isWin
+                ? `Rematch ${surnameOf(commanderById(rankedFoe(save).id))}`
+                : undefined
             }
             onNext={() => {
               // What it won you comes first.

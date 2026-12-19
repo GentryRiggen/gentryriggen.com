@@ -17,10 +17,11 @@ export const CHANGELOG: readonly Release[] = [
   {
     version: "0.77.0",
     date: "2026-12-18",
-    title: "The notch",
+    title: "The notch, and a rematch",
     highlights: [
       "Each Walker's hull line now has a notch where its Overdrive wakes. Yours and theirs, so you can see how close each one is.",
       "Plan around it: knock their Walker under the notch and they get their Overdrive too. The notch goes once an Overdrive is ready.",
+      "Lose a ranked battle and the next one is a rematch against the commander who beat you, and the button says so. Win, and someone new steps up as before.",
     ],
   },
   {

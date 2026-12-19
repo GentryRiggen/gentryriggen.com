@@ -181,7 +181,11 @@ export function nextFoe(career: Career, faction: FactionId): CommanderId {
   return opponentFor(nextFoeFaction(career), career.ladders[faction].rank);
 }
 
-/** The bag after a ranked battle: the head drawn, refilled when empty. */
+/**
+ * The bag after a ranked battle: the head drawn, refilled when empty. A
+ * loss draws nothing (0.77.0): the faction that beat you comes again, so
+ * the next fight is a rematch.
+ */
 export function drawFromBag(
   bag: readonly FactionId[],
   random: () => number
@@ -200,8 +204,8 @@ export interface CareerOutcome extends RankOutcome {
 
 /**
  * A ranked battle played as `faction` is over: its ladder moves, a new
- * milestone rank unlocks the next faction, and the next opponent's
- * faction is drawn. `vs` is your record against each commander, this
+ * milestone rank unlocks the next faction, and after a win the next
+ * opponent's faction is drawn (after a loss they come again). `vs` is your record against each commander, this
  * battle included.
  */
 export function applyRanked(
@@ -216,7 +220,7 @@ export function applyRanked(
   let next: Career = {
     ...career,
     ladders: { ...career.ladders, [faction]: result.after },
-    bag: drawFromBag(career.bag, random),
+    bag: isWin ? drawFromBag(career.bag, random) : [...career.bag],
   };
   const bestAfter = bestRankOverall(next);
   let unlocked: FactionId | null = null;
