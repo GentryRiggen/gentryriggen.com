@@ -12,9 +12,11 @@ import { adoptOnDevice } from "@/lib/account/deviceSave";
 import { AUTH_STORAGE_KEY } from "@/lib/leaderboard/auth";
 import {
   SHIP_BUILDER_CLOUD,
+  joinedChallenges,
   mergeShipBuilder,
   resetShipBuilderAdoptedForTests,
 } from "../cloudSave";
+import { MAX_DESIGNS } from "../challenges/progress";
 import { CHALLENGES_KEY } from "../persist/challenges";
 import {
   AUTOSAVE_KEY,
@@ -281,6 +283,37 @@ describe("two shelves joined", () => {
       s1: { evacuation: 100 },
       s3: { evacuation: 50 },
     });
+  });
+
+  it("leaves the other device's unsaved ship out, and never goes past the cap", () => {
+    const many = (prefix: string, n: number) =>
+      Object.fromEntries(
+        Array.from({ length: n }, (_, i) => [
+          `${prefix}${i}`,
+          { evacuation: 1 },
+        ])
+      );
+    const here = JSON.stringify({
+      v: 3,
+      designs: { ...many("h", MAX_DESIGNS - 1), unsaved: { evacuation: 5 } },
+      nickname: null,
+      season: { number: 2, designs: {} },
+    });
+    const there = JSON.stringify({
+      v: 3,
+      designs: {
+        h0: { evacuation: 9 },
+        unsaved: { evacuation: 80 },
+        ...many("t", 3),
+      },
+      nickname: null,
+      season: { number: 2, designs: { unsaved: { evacuation: 80 } } },
+    });
+    const stars = JSON.parse(joinedChallenges(here, there)!);
+    expect(Object.keys(stars.designs)).toHaveLength(MAX_DESIGNS);
+    expect(stars.designs.unsaved).toEqual({ evacuation: 5 });
+    expect(stars.designs.h0).toEqual({ evacuation: 9 });
+    expect(stars.season.designs).toEqual({});
   });
 
   it("keeps the ship being built here", () => {

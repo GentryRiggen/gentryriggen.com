@@ -15,6 +15,8 @@ import { applyAdopted } from "@/lib/account/deviceSave";
 import type { Bundle, CloudGame } from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
 import {
+  MAX_DESIGNS,
+  UNSAVED_KEY,
   totalStars,
   type ChallengeProgress,
   type DesignBests,
@@ -118,13 +120,19 @@ function gameOf(bundle: Bundle): ShipBuilderGame {
 const isShipNewer = (ship: unknown): boolean =>
   isRecord(ship) && typeof ship.v === "number" && ship.v > CURRENT_VERSION;
 
-/** Every best of each (higher is better), ship by ship and challenge by challenge. */
+/**
+ * Every best of each (higher is better), ship by ship and challenge by
+ * challenge. The other device's unsaved ship is not this one's (its stars are
+ * in its copy), and no more than `MAX_DESIGNS` ships are ever kept.
+ */
 function joinBests(
   a: Record<string, DesignBests>,
   b: Record<string, DesignBests>
 ): Record<string, DesignBests> {
   const out: Record<string, DesignBests> = { ...a };
   for (const [key, bests] of Object.entries(b)) {
+    if (key === UNSAVED_KEY) continue;
+    if (!out[key] && Object.keys(out).length >= MAX_DESIGNS) continue;
     const joined: DesignBests = { ...out[key] };
     for (const id of CHALLENGE_IDS) {
       const value = bests[id];
