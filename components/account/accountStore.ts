@@ -129,7 +129,8 @@ function moveOldSignIn(): void {
   if (readKey(PLAYER_AUTH_KEY) === null) {
     const token = readKey(OLD_PLAYER_AUTH_KEY);
     const old = parseSession(readKey(HARDPOINT_ACCOUNT_KEY));
-    if (token !== null && old) {
+    // A record signing out left behind (no email) is no sign-in.
+    if (token !== null && old && old.email !== "") {
       writeKey(PLAYER_AUTH_KEY, token);
       writeKey(
         SESSION_KEY,

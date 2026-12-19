@@ -442,6 +442,21 @@ describe("the site's one sign-in", () => {
     );
   });
 
+  it("doesn't take up a Hardpoint record left by a sign-out", () => {
+    window.localStorage.setItem(
+      OLD_PLAYER_AUTH_KEY,
+      JSON.stringify({ uid: "u1", refreshToken: "u1" })
+    );
+    window.localStorage.setItem(
+      "hardpoint:account:v1",
+      JSON.stringify({ uid: "u1", email: "", rev: 3 })
+    );
+    resetAccountState();
+    loadAccount();
+    expect(currentAccount().session).toBeNull();
+    expect(window.localStorage.getItem(PLAYER_AUTH_KEY)).toBeNull();
+  });
+
   it("never puts up a game another account's sync record names", async () => {
     const tablet = await new Device().use();
     window.localStorage.setItem(
