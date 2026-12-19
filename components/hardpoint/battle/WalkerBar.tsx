@@ -43,6 +43,12 @@ interface WalkerBarProps {
   isBig?: boolean;
   /** A dragged shot or order is over it, and may land. */
   isHovered?: boolean;
+  /**
+   * The hull its Overdrive wakes at, while it is still waiting: a notch on
+   * the line marks it, so both sides can plan around it. Left out once it
+   * is ready, used or off.
+   */
+  overdriveAt?: number | null;
 }
 
 /**
@@ -157,6 +163,7 @@ export default function WalkerBar({
   under,
   isBig = false,
   isHovered = false,
+  overdriveAt = null,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   /** A Walker smaller than the standard one (an easy commander's). */
@@ -171,6 +178,11 @@ export default function WalkerBar({
    * It stays clear of the corner under the gun (the gun's to tap).
    */
   const hasUnder = !!(under || trait || mark);
+  /** Where on the line the Overdrive notch sits (share of this track). */
+  const notch =
+    overdriveAt !== null && overdriveAt > 0 && overdriveAt < max
+      ? hullWidth((overdriveAt / max) * 100)
+      : null;
   return (
     <div
       data-side={isEnemy ? "enemy" : "player"}
@@ -182,7 +194,7 @@ export default function WalkerBar({
         ref={placeRef}
         type="button"
         data-testid={testId}
-        aria-label={`${label}: ${hull} of ${max} hull${isShort ? `, a smaller Walker than your ${RULES.walkerHull}` : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
+        aria-label={`${label}: ${hull} of ${max} hull${notch ? `, Overdrive at ${overdriveAt}` : ""}${isShort ? `, a smaller Walker than your ${RULES.walkerHull}` : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
         onClick={(event) => {
           event.stopPropagation();
           onTap();
@@ -215,11 +227,22 @@ export default function WalkerBar({
           <span className={`flex items-center ${isBig ? "mt-2" : "mt-1.5"}`}>
             <span
               data-testid={`${testId}-track`}
-              className={`block bg-white/15 ${isBig ? "h-1" : "h-[3px]"} ${trackWidth}`}
+              className={`relative block bg-white/15 ${isBig ? "h-1" : "h-[3px]"} ${trackWidth}`}
             >
               <span
                 className={`block h-full shadow-[0_0_10px_var(--hp-neon,#f2c14e)] transition-[width] duration-500 ${NEON_FILL} ${hullWidth(percent)}`}
               />
+              {/* The Overdrive notch: at or under it, this Walker's
+                  Overdrive is ready. A plain mark, never lit or moving. */}
+              {notch && (
+                <span
+                  aria-hidden="true"
+                  data-testid={`${testId}-overdrive-notch`}
+                  className={`pointer-events-none absolute left-0 border-r-2 border-white/80 ${
+                    isBig ? "-inset-y-1.5" : "-inset-y-1"
+                  } ${notch}`}
+                />
+              )}
             </span>
             {isShort && (
               <span

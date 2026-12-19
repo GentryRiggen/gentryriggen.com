@@ -40,7 +40,11 @@ import {
 } from "@/lib/hardpoint/battle/battleLog";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import { gunDamage } from "@/lib/hardpoint/battle/factions";
-import { isOverdriveHull, OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
+import {
+  isOverdriveHull,
+  OVERDRIVES,
+  overdriveHullOf,
+} from "@/lib/hardpoint/battle/overdrive";
 import type {
   Action,
   BattleEvent,
@@ -2144,6 +2148,11 @@ export default function Battle({
           onTap={handleEnemyWalker}
           gun={gunState(battle, "enemy")}
           gunDamage={gunDamage(enemy.faction)}
+          overdriveAt={
+            enemy.overdrive === "waiting"
+              ? overdriveHullOf(enemy.walkerMax)
+              : null
+          }
           under={enemyCounts}
           trait={
             <>
@@ -2234,6 +2243,11 @@ export default function Battle({
       isDimmed={isOrderAim && !ownWalkerTarget}
       gun={selection?.kind === "gun" ? "armed" : gunState(battle, "player")}
       gunDamage={gunDamage(player.faction)}
+      overdriveAt={
+        view.sides.player.overdrive === "waiting"
+          ? overdriveHullOf(player.walkerMax)
+          : null
+      }
       under={powerPips}
       trait={ownTrait.badge}
       panel={ownTrait.panel}

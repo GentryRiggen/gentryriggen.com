@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.77.0",
+    date: "2026-12-18",
+    title: "The notch",
+    highlights: [
+      "Each Walker's hull line now has a notch where its Overdrive wakes. Yours and theirs, so you can see how close each one is.",
+      "Plan around it: knock their Walker under the notch and they get their Overdrive too. The notch goes once an Overdrive is ready.",
+    ],
+  },
+  {
     version: "0.76.1",
     date: "2026-12-18",
     title: "Sound on silent",

@@ -736,6 +736,41 @@ test("Juno comes by: two things to say, her answer, and back to it", async ({
 test.describe("on an iPhone", () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
 
+  test("Overdrive notch: marks where each Walker's wakes, gone once ready", async ({
+    page,
+  }, testInfo) => {
+    const errors = watchErrors(page);
+    await newPlayer(page, "brass");
+    await page.evaluate(() =>
+      (window as unknown as Win).__hardpoint.startBattle(3)
+    );
+    await waitForPlayerTurn(page);
+    await expect(
+      page.getByTestId("hp-walker-player-overdrive-notch")
+    ).toBeVisible();
+    await expect(
+      page.getByTestId("hp-walker-enemy-overdrive-notch")
+    ).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("notch.png") });
+
+    await page.evaluate(() => {
+      const h = (window as unknown as Win).__hardpoint;
+      const s = structuredClone(h.getState()) as unknown as {
+        sides: { player: { walker: number; walkerMax: number } };
+      };
+      s.sides.player.walker = Math.floor(s.sides.player.walkerMax / 2);
+      h.setBattle(s);
+    });
+    await expect(page.getByTestId("hp-overdrive")).toBeVisible();
+    await expect(
+      page.getByTestId("hp-walker-player-overdrive-notch")
+    ).toHaveCount(0);
+    await expect(
+      page.getByTestId("hp-walker-enemy-overdrive-notch")
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("Overdrive: its own button by End turn, read first, then a lane", async ({
     page,
   }) => {
