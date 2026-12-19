@@ -165,9 +165,9 @@ export default function Flamelings() {
         <UpdatePill
           onUpdate={update}
           testId="flamelings-update"
-          label="Update ready ✨ — tap to update"
+          title="Update ready ✨"
           className="pointer-events-none fixed inset-x-0 bottom-[calc(7.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
-          buttonClassName={`${DISPLAY} pointer-events-auto min-h-16 touch-manipulation rounded-full bg-gradient-to-b from-[#ff8a3d] to-[#f2542d] px-6 py-3 text-xl font-semibold text-white shadow-[0_5px_0_#c2410c,0_10px_20px_rgba(30,10,40,.3)] transition-transform active:translate-y-[3px] ${FOCUS_RING}`}
+          accentClassName="bg-gradient-to-b from-[#ff8a3d] to-[#f2542d] text-white focus-visible:ring-orange-300"
         />
       )}
       {ready && !locked && celebration && (
