@@ -5,20 +5,25 @@ import { summarize } from "@/lib/analytics/aggregate";
 import { SITES, type PageviewDoc, type Site } from "@/lib/analytics/types";
 import type { GameEvent } from "@/lib/analytics/gameEvents";
 import type { BattleRecord } from "@/lib/hardpoint/telemetry/record";
+import type { DayStats } from "@/lib/hardpoint/telemetry/rollup";
 import {
   fetchGameEvents,
   fetchHardpointBattles,
+  fetchHardpointStats,
   fetchPageviews,
   HARDPOINT_BATTLES_PER_DAY,
 } from "@/lib/firebase/client";
 import DuelDeckAdmin from "./DuelDeckAdmin";
 import GamesView from "./GamesView";
+import HardpointTotals from "./HardpointTotals";
 import HardpointView from "./HardpointView";
 import SeasonBoardAdmin from "./SeasonBoardAdmin";
 import SummaryView from "./SummaryView";
 
 type Tab = "overview" | Site | "games" | "hardpoint";
 type Range = 7 | 30 | 90;
+/** The Hardpoint tab's source: the nightly totals, or raw records. */
+type HardpointSource = "totals" | "raw";
 
 const SITE_LABELS: Record<Site, string> = {
   home: "Home (/)",
@@ -63,6 +68,13 @@ interface LoadedBattles {
   error: string | null;
 }
 
+interface LoadedStats {
+  days: Range;
+  stats: DayStats[];
+  skipped: number;
+  error: string | null;
+}
+
 interface Loaded {
   days: Range;
   docs: PageviewDoc[];
@@ -79,6 +91,8 @@ export default function Dashboard() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [games, setGames] = useState<LoadedGames | null>(null);
   const [battles, setBattles] = useState<LoadedBattles | null>(null);
+  const [stats, setStats] = useState<LoadedStats | null>(null);
+  const [hpSource, setHpSource] = useState<HardpointSource>("totals");
   /** Tabs with data of their own: no pageview summary below them. */
   const isPageviews = tab !== "games" && tab !== "hardpoint";
 
@@ -133,9 +147,40 @@ export default function Dashboard() {
     };
   }, [tab, days]);
 
-  // Hardpoint battle records load only once its tab is opened.
+  // Hardpoint's nightly totals load only once its tab is opened...
   useEffect(() => {
-    if (tab !== "hardpoint") return;
+    if (tab !== "hardpoint" || hpSource !== "totals") return;
+    let cancelled = false;
+    fetchHardpointStats(days)
+      .then((result) => {
+        if (!cancelled) {
+          setStats({
+            days,
+            stats: result.days,
+            skipped: result.skipped,
+            error: null,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("Failed to load Hardpoint totals", error);
+        if (!cancelled) {
+          setStats({
+            days,
+            stats: [],
+            skipped: 0,
+            error: describeError(error),
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, hpSource, days]);
+
+  // ...and its raw battle records only when asked for.
+  useEffect(() => {
+    if (tab !== "hardpoint" || hpSource !== "raw") return;
     let cancelled = false;
     fetchHardpointBattles(days)
       .then((result) => {
@@ -156,11 +201,13 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [tab, days]);
+  }, [tab, hpSource, days]);
 
   const currentGames = games !== null && games.days === days ? games : null;
   const currentBattles =
     battles !== null && battles.days === days ? battles : null;
+  const currentStats = stats !== null && stats.days === days ? stats : null;
+  const isRaw = tab === "hardpoint" && hpSource === "raw";
 
   // Data for a different range is stale: treat it as still loading.
   const current = loaded !== null && loaded.days === days ? loaded : null;
@@ -233,31 +280,70 @@ export default function Dashboard() {
       {tab === "games" && currentGames && !currentGames.error && (
         <GamesView events={currentGames.events} />
       )}
-      {tab === "hardpoint" && !currentBattles && (
+      {tab === "hardpoint" && (
+        <div role="group" aria-label="Hardpoint source" className="flex gap-1">
+          {(
+            [
+              ["totals", "Nightly totals"],
+              ["raw", "Raw battles"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={hpSource === id}
+              onClick={() => setHpSource(id)}
+              className={
+                hpSource === id
+                  ? "rounded-md border border-blue-600 px-3 py-1 text-sm text-blue-700 dark:border-blue-400 dark:text-blue-300"
+                  : "rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "hardpoint" && hpSource === "totals" && !currentStats && (
         <p className="text-gray-600 dark:text-gray-400">Loading…</p>
       )}
-      {tab === "hardpoint" && currentBattles?.error && (
+      {tab === "hardpoint" && hpSource === "totals" && currentStats?.error && (
+        <p role="alert" className="text-red-600 dark:text-red-400">
+          Couldn&apos;t load Hardpoint totals ({currentStats.error}).
+        </p>
+      )}
+      {tab === "hardpoint" &&
+        hpSource === "totals" &&
+        currentStats &&
+        !currentStats.error && (
+          <HardpointTotals
+            days={currentStats.stats}
+            range={currentStats.days}
+            skipped={currentStats.skipped}
+          />
+        )}
+      {isRaw && !currentBattles && (
+        <p className="text-gray-600 dark:text-gray-400">Loading…</p>
+      )}
+      {isRaw && currentBattles?.error && (
         <p role="alert" className="text-red-600 dark:text-red-400">
           Couldn&apos;t load Hardpoint battles ({currentBattles.error}).
         </p>
       )}
-      {tab === "hardpoint" &&
-        currentBattles &&
-        currentBattles.cappedDays.length > 0 && (
-          <p className="text-amber-700 dark:text-amber-400">
-            These days hit the cap of{" "}
-            {HARDPOINT_BATTLES_PER_DAY.toLocaleString()} battles read a day, so
-            some of their battles are missing:{" "}
-            {currentBattles.cappedDays.join(", ")}.
-          </p>
-        )}
-      {tab === "hardpoint" && (currentBattles?.skipped ?? 0) > 0 && (
+      {isRaw && currentBattles && currentBattles.cappedDays.length > 0 && (
+        <p className="text-amber-700 dark:text-amber-400">
+          These days hit the cap of {HARDPOINT_BATTLES_PER_DAY.toLocaleString()}{" "}
+          battles read a day, so some of their battles are missing:{" "}
+          {currentBattles.cappedDays.join(", ")}.
+        </p>
+      )}
+      {isRaw && (currentBattles?.skipped ?? 0) > 0 && (
         <p className="text-amber-700 dark:text-amber-400">
           {currentBattles?.skipped.toLocaleString()} records didn&apos;t parse
           and are left out.
         </p>
       )}
-      {tab === "hardpoint" && currentBattles && !currentBattles.error && (
+      {isRaw && currentBattles && !currentBattles.error && (
         <HardpointView records={currentBattles.records} />
       )}
       {isPageviews && !current && (

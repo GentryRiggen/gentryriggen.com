@@ -181,5 +181,45 @@ You always move first, so your win rate is the first mover's.
   document-id order (ids are the writer's choice), and replays within a
   budget charged before each try, so a flood on one day can hide that day's
   real battles, and about 34 long forged records can use up the budget.
-  The tab says when either happens. The fix is the nightly roll-up (shelved
-  for now): read every record of a day, replay all of them, store totals.
+  The tab says when either happens. Fixed in 0.83.0 by the nightly roll-up
+  (below): it reads up to 20,000 records a day and replays all of them, and
+  the tab opens on its totals; Raw battles keeps the old limits.
+
+## Nightly roll-up (0.83.0)
+
+- **What:** `.github/workflows/hardpoint-rollup.yml` (03:17 UTC, or by hand
+  with `days`) runs `scripts/hardpoint-rollup.mjs`: for each UTC day it reads
+  every `hpBattles` doc of that `day` over Firestore REST (paged by document
+  name, at most `MAX_RECORDS_PER_DAY` = 20,000), parses each with
+  `parseRecord`, replays all of them (`verifyBattles`, no budget, records past
+  `MAX_REPLAY_CHARS` are `tooLong`), and writes `hpStats/{day}`: `v`, `day`,
+  `cells` (JSON: one `Totals` per build and owner flag), `records`, `skipped`,
+  `capped`, `ranAt`, `by`. By default it redoes today and the two days before.
+- **Counts, not rates:** `totals.ts` keeps every stat as counts so days,
+  builds and owners add up; the admin works rates out at the end. New in
+  0.83.0: battles a card was played in and their wins, Overdrive used by
+  each side and your wins after, and your win rate with and without the
+  foe's going-second bonus (`evenStart`).
+- **Login:** Workload Identity provider `gentryriggen-com-rollup` (pool
+  `github`) accepts only repo 27284395, `refs/heads/main`, events `schedule`
+  and `workflow_dispatch`, and `job_workflow_ref` of this exact file; it maps
+  only `attribute.workflow = 'hardpoint-rollup'`, which is all the service
+  account `analytics-rollup@` trusts, so neither this login nor the deploy's
+  can use the other's account. The auth step mints a one-hour access token
+  (no key, no credentials file).
+- **Rules:** `hpStats` is readable by the admin only; no client writes it.
+
+### Its accepted risks
+
+- **The service account can read all of Firestore.** Firestore IAM can't
+  scope to collections, so `roles/datastore.user` bypasses the rules (player
+  saves included). Only this workflow on main can use it, its steps install
+  from the lockfile with no install scripts before the token exists, and the
+  script only reads `hpBattles` and writes `hpStats`.
+- **Build labels are claims.** Forged records can carry any `build`; a day
+  keeps the 12 busiest builds apart and adds the rest under `other`, so they
+  can't grow a doc past Firestore's limit (the job fails rather than write
+  more than 900,000 characters).
+- **A flood past 20,000 records a day** leaves the rest of that day out; the
+  doc says `capped` and the tab lists such days.
+- **Today is partial** until the next run; Raw battles shows it live.

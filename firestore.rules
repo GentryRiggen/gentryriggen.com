@@ -1067,6 +1067,14 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // The nightly roll-up's daily totals (lib/hardpoint/telemetry/rollup.ts).
+    // Only its job writes them, with a service account, which bypasses these
+    // rules; no client may.
+    match /hpStats/{day} {
+      allow get, list: if isAdmin();
+      allow write: if false;
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

@@ -2,6 +2,7 @@ import type { FirebaseApp } from "firebase/app";
 import { parseGameEvent, type GameEvent } from "@/lib/analytics/gameEvents";
 import type { PageviewDoc } from "@/lib/analytics/types";
 import type { BattleRecord } from "@/lib/hardpoint/telemetry/record";
+import type { DayStats } from "@/lib/hardpoint/telemetry/rollup";
 import type { SeasonGame, SeasonInfo } from "@/lib/leaderboard/season";
 import type { AdminBoardRow, AdminDuelDeck } from "./adminBoard";
 import { browserEnv, isRealBrowser } from "./appCheck";
@@ -259,6 +260,47 @@ export async function fetchHardpointBattles(
     }
   });
   return { records, cappedDays, skipped };
+}
+
+export interface HardpointStatsResult {
+  /** The days the nightly roll-up has written, newest first. */
+  days: DayStats[];
+  /** Docs that didn't parse (another roll-up version, or damaged). */
+  skipped: number;
+}
+
+/**
+ * The nightly roll-up's daily totals (`hpStats`, 0.83.0) for the last
+ * `days` UTC days, newest first: one small doc a day, written only by the
+ * roll-up job, each checked by `parseDayStats` all the same.
+ */
+export async function fetchHardpointStats(
+  days: number = GAME_EVENT_DAYS,
+  now: Date = new Date()
+): Promise<HardpointStatsResult> {
+  const [app, fs, { parseDayStats, STATS_COLLECTION }] = await Promise.all([
+    getApp(),
+    import("firebase/firestore"),
+    import("@/lib/hardpoint/telemetry/rollup"),
+  ]);
+  const db = fs.getFirestore(app);
+  const dayList = recentDays(days, now);
+  const snapshot = await fs.getDocs(
+    fs.query(
+      fs.collection(db, STATS_COLLECTION),
+      fs.where("day", ">=", dayList[dayList.length - 1] ?? "9999-12-31"),
+      fs.orderBy("day", "desc"),
+      fs.limit(Math.max(1, days + 1))
+    )
+  );
+  const parsed: DayStats[] = [];
+  let skipped = 0;
+  for (const d of snapshot.docs) {
+    const stats = parseDayStats(d.data());
+    if (stats && stats.day === d.id) parsed.push(stats);
+    else skipped += 1;
+  }
+  return { days: parsed, skipped };
 }
 
 export type { AdminBoardRow, AdminDuelDeck } from "./adminBoard";

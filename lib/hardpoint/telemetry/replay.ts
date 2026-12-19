@@ -120,6 +120,9 @@ export interface ReplayedEnd {
   winner: "you" | "foe";
   givenUp: boolean;
   rounds: number;
+  /** Whether each side used its Overdrive (0.83.0). */
+  youOverdrive: boolean;
+  foeOverdrive: boolean;
 }
 
 /** The end a replay reached. */
@@ -128,6 +131,8 @@ export function endOf(state: BattleState): ReplayedEnd {
     winner: state.winner === "player" ? "you" : "foe",
     givenUp: state.winner === null,
     rounds: state.round,
+    youOverdrive: state.sides.player.overdriveUsed === true,
+    foeOverdrive: state.sides.enemy.overdriveUsed === true,
   };
 }
 
