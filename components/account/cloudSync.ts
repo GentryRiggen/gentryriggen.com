@@ -51,6 +51,11 @@ export type CloudStatus =
   | "saving"
   | "saved"
   | "offline"
+  /**
+   * Another tab or an older copy of this page wrote the game here since this
+   * one read it: nothing goes up from it until it reads the game again.
+   */
+  | "stale"
   /** The account's game is from a newer build: update this one first. */
   | "update"
   /** Bigger than the account takes: kept on this device only. */
@@ -229,6 +234,12 @@ const engines = new Map<CloudSlug, Engine>();
 const listeners = new Set<() => void>();
 const statuses = new Map<CloudSlug, CloudStatus>();
 
+/** This tab no longer holds the game the device does: it says so. */
+function markStale(engine: Engine): void {
+  engine.isStale = true;
+  if (currentAccount().session) setStatus(engine, "stale");
+}
+
 function setStatus(engine: Engine, status: CloudStatus): void {
   if (engine.status === status) return;
   engine.status = status;
@@ -274,13 +285,12 @@ export function startCloudSync(
   engines.set(game.slug, engine);
   // Only other tabs' writes arrive as storage events.
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || game.keys.includes(event.key))
-      engine.isStale = true;
+    if (event.key === null || game.keys.includes(event.key)) markStale(engine);
   };
   // A page back from the back-forward cache holds the game as it was when
   // it was left: other pages may have written it since, unseen.
   const onPageShow = (event: Event) => {
-    if ((event as PageTransitionEvent).persisted) engine.isStale = true;
+    if ((event as PageTransitionEvent).persisted) markStale(engine);
   };
   window.addEventListener("storage", onStorage);
   window.addEventListener("pageshow", onPageShow);
@@ -339,6 +349,7 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
     if (reason === "open") {
       engine.isStale = false;
       engine.seen = null;
+      setStatus(engine, "idle");
       engine.reload();
     }
     return;
@@ -431,6 +442,8 @@ async function put(
     accountDeps(reason === "leave"),
     reason === "leave"
   );
+  // Whose the game is holds even if the player signed out meanwhile.
+  if (result === "ok") writeOwner(game.slug, session.uid);
   if (currentAccount().session?.uid !== session.uid) return true;
   if (result === "refused") return false;
   if (result === "tooBig") {
@@ -442,7 +455,6 @@ async function put(
     return true;
   }
   if (result === "ok") {
-    writeOwner(game.slug, session.uid);
     const latest = readRecord(game.slug, session.uid);
     writeRecord(game.slug, {
       ...latest,

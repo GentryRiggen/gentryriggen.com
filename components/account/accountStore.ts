@@ -6,13 +6,19 @@ import {
   browserEnv,
   isRealBrowser,
 } from "@/lib/firebase/appCheck";
-import { type AccountGame, CLOUD_SLUGS } from "@/lib/account/games";
+import {
+  ACCOUNT_GAMES,
+  type AccountGame,
+  CLOUD_SLUGS,
+} from "@/lib/account/games";
 import {
   HARDPOINT_ACCOUNT_KEY,
   OLD_PLAYER_AUTH_KEY,
   PLAYER_AUTH_KEY,
   SESSION_KEY,
   type StoredSession,
+  backupKey,
+  ownerKey,
   parseSession,
   syncKey,
 } from "@/lib/account/keys";
@@ -456,7 +462,10 @@ export function deleteAccount(): Promise<"ok" | "stale" | "error"> {
     }
     // If the last step fails, nothing goes up again and it can be retried.
     const login = await deleteLogin(session.idToken, deps);
-    if (login === "ok") forgetAccount();
+    if (login === "ok") {
+      forgetAccount();
+      forgetPlayerHere(session.uid);
+    }
     return login;
   })()
     .catch((): "error" => "error")
@@ -464,6 +473,23 @@ export function deleteAccount(): Promise<"ok" | "stale" | "error"> {
       deleting = null;
     });
   return deleting;
+}
+
+/**
+ * A deleted player leaves nothing on this device: their copies of every game
+ * go, and no game here is theirs any more (it goes up as nobody's).
+ */
+function forgetPlayerHere(uid: string): void {
+  try {
+    const store = window.localStorage;
+    for (const slug of ACCOUNT_GAMES) {
+      store.removeItem(backupKey(uid, slug));
+      if (store.getItem(ownerKey(slug)) === uid)
+        store.removeItem(ownerKey(slug));
+    }
+  } catch {
+    // Storage off: nothing was kept either.
+  }
 }
 
 /** Test hooks: another service, and everything forgotten. */

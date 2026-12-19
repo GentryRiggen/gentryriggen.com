@@ -18,6 +18,7 @@ import {
   askForLink,
   currentAccount,
   deleteAccount,
+  forgetAccount,
   loadAccount,
   resetAccountState,
   setAccountDeps,
@@ -335,6 +336,26 @@ describe("one game on two devices", () => {
     expect(tablet.stars).toBe(4);
   });
 
+  it("forgets the deleted player's copies and games on this device", async () => {
+    const tablet = await new Device().use();
+    await tablet.play(3);
+    await tablet.signIn();
+    const uid = server.uidOf(EMAIL)!;
+    window.localStorage.setItem(`gr:backup:${uid}:planet-smasher`, "[]");
+    window.localStorage.setItem(`gr:backup:${uid}:flamelings`, "[]");
+    window.localStorage.setItem("gr:backup:someone:planet-smasher", "[]");
+    window.localStorage.setItem(ownerKey("flamelings"), "someone");
+    window.localStorage.setItem(ownerKey("hardpoint"), uid);
+    expect(window.localStorage.getItem(ownerKey(game.slug))).toBe(uid);
+    expect(await deleteAccount()).toBe("ok");
+    const left = Object.keys(window.localStorage);
+    expect(left.filter((k) => k.includes(uid))).toEqual([]);
+    expect(window.localStorage.getItem(ownerKey(game.slug))).toBeNull();
+    expect(window.localStorage.getItem(ownerKey("hardpoint"))).toBeNull();
+    expect(window.localStorage.getItem(ownerKey("flamelings"))).toBe("someone");
+    expect(left).toContain("gr:backup:someone:planet-smasher");
+  });
+
   it("signs the other device out once the account is deleted", async () => {
     const tablet = await new Device().use();
     await tablet.play(3);
@@ -436,6 +457,35 @@ describe("the site's one sign-in", () => {
 });
 
 describe("signing out", () => {
+  it("still marks the game as the player's when they sign out during its first save", async () => {
+    const tablet = await new Device().use();
+    await tablet.signIn();
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    let isHeld = false;
+    setAccountDeps({
+      fetchImpl: async (input, init) => {
+        if (String(input).includes(":commit")) {
+          isHeld = true;
+          await gate;
+        }
+        return server.fetch(input, init);
+      },
+      getAppCheckHeaders: async () => ({}),
+    });
+    window.localStorage.setItem(KEY, JSON.stringify({ stars: 5 }));
+    const saving = syncCloud(game.slug, "change");
+    while (!isHeld) await new Promise((r) => setTimeout(r, 0));
+    forgetAccount();
+    open();
+    await saving;
+    await cloudSettled(game.slug);
+    expect(online()).toBe(5);
+    expect(window.localStorage.getItem(ownerKey(game.slug))).toBe(
+      server.uidOf(EMAIL)
+    );
+  });
+
   it("keeps Hardpoint's record, with no email, for Hardpoint to let go of", async () => {
     const tablet = await new Device().use();
     await tablet.signIn();
@@ -609,6 +659,7 @@ describe("two tabs", () => {
     // Another tab took a game from the account and wrote it.
     window.localStorage.setItem(KEY, JSON.stringify({ stars: 9 }));
     window.dispatchEvent(new StorageEvent("storage", { key: KEY }));
+    expect(cloudStatus(game.slug)).toBe("stale");
     // This tab's game still holds 4 and saves it over.
     window.localStorage.setItem(KEY, JSON.stringify({ stars: 4 }));
     await syncCloud(game.slug, "change");
@@ -621,6 +672,7 @@ describe("two tabs", () => {
     const before = tablet.reloads;
     await tablet.look();
     expect(tablet.reloads).toBe(before + 1);
+    expect(cloudStatus(game.slug)).not.toBe("stale");
     expect(online()).toBe(4);
   });
 });

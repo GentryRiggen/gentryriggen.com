@@ -21,6 +21,8 @@ const STATUS_WORDS: Record<CloudStatus, string> = {
   saved: "Your progress is saved to your account.",
   offline:
     "Offline: your progress is safe here and saves when you're back online.",
+  stale:
+    "This game was played in another tab, so this one isn't saving. Come back to it and it reads the game again.",
   update: "This game needs updating before it can use your saved progress.",
   tooBig:
     "This game is too big to save to your account. It's kept on this device.",
