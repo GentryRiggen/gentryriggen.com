@@ -9,7 +9,7 @@ import {
 import { playSound } from "../audio/sound";
 import BestChain, { type BestChainProps } from "../battle/BestChain";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
-import { HEADING, MUTED } from "../menu/look";
+import { HEADING } from "../menu/look";
 import TopExit from "../menu/TopExit";
 import {
   AMBER_BUTTON,
@@ -209,17 +209,20 @@ export default function CommanderDefeat({
           )}
         </div>
         <p
-          className={`text-sm hp-big:text-lg ${MUTED} ${
+          className={`text-sm leading-snug hp-big:text-lg ${
             nextFight ? "[@media(max-height:480px)]:hidden" : ""
           }`}
         >
-          {isBoss
-            ? "The last fortress falls after "
-            : "Hardpoint held. Their Walker went down after "}
-          <span className="text-[#eef2f7]">
-            <CountUp to={rounds} delayMs={300} />
+          {/* On smoked glass like the speech: it can sit over the poster. */}
+          <span className="inline-block rounded-[8px] border border-white/10 bg-[#070b11]/55 px-2.5 py-1 text-[#dbe3ec] backdrop-blur-xl backdrop-saturate-150">
+            {isBoss
+              ? "The last fortress falls after "
+              : "Hardpoint held. Their Walker went down after "}
+            <span className="text-[#eef2f7]">
+              <CountUp to={rounds} delayMs={300} />
+            </span>
+            {rounds === 1 ? " round." : " rounds."} Pilot clear.
           </span>
-          {rounds === 1 ? " round." : " rounds."} Pilot clear.
         </p>
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
           <BestChain best={bestChain} record={record} />

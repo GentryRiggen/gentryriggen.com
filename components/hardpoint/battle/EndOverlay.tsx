@@ -184,14 +184,16 @@ export default function EndOverlay({
         >
           {isWin ? "Victory" : "Walker down"}
         </h2>
-        <p className="text-sm leading-snug text-[#a9b4c2] hp-big:text-lg">
-          {isWin
-            ? `${enemyName}'s Walker went down after `
-            : `${ownName} went down after `}
-          <span className="text-[#eef2f7]">
-            <CountUp to={rounds} delayMs={300} />
+        <p className="text-sm leading-snug hp-big:text-lg">
+          <span className="inline-block rounded-[8px] border border-white/10 bg-[#070b11]/55 px-2.5 py-1 text-[#dbe3ec] backdrop-blur-xl backdrop-saturate-150">
+            {isWin
+              ? `${enemyName}'s Walker went down after `
+              : `${ownName} went down after `}
+            <span className="text-[#eef2f7]">
+              <CountUp to={rounds} delayMs={300} />
+            </span>
+            {rounds === 1 ? " round." : " rounds."} Pilot clear.
           </span>
-          {rounds === 1 ? " round." : " rounds."} Pilot clear.
         </p>
         <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
           <BestChain best={bestChain} record={record} />
