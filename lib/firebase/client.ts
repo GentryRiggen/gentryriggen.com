@@ -1,6 +1,7 @@
 import type { FirebaseApp } from "firebase/app";
 import { parseGameEvent, type GameEvent } from "@/lib/analytics/gameEvents";
 import type { PageviewDoc } from "@/lib/analytics/types";
+import type { BattleRecord } from "@/lib/hardpoint/telemetry/record";
 import type { SeasonGame, SeasonInfo } from "@/lib/leaderboard/season";
 import type { AdminBoardRow, AdminDuelDeck } from "./adminBoard";
 import { browserEnv, isRealBrowser } from "./appCheck";
@@ -191,6 +192,54 @@ export async function fetchGameEvents(
     if (event) events.push(event);
   }
   return { events, truncated: snapshot.size >= max };
+}
+
+export interface HardpointBattlesResult {
+  records: BattleRecord[];
+  /** True when the fetch hit the cap, so the oldest battles are missing. */
+  truncated: boolean;
+  /** Docs skipped because they didn't parse. */
+  skipped: number;
+}
+
+/** A record is a few KB: a busy month's worth, and a warning past it. */
+export const HARDPOINT_BATTLE_LIMIT = 3000;
+
+/**
+ * Hardpoint battle records (0.81.0) from the last `days` UTC days, newest
+ * day first, queried by `day` only. Every doc goes through `parseRecord`
+ * (stored docs are anyone's writes): what doesn't parse is skipped.
+ */
+export async function fetchHardpointBattles(
+  days: number = GAME_EVENT_DAYS,
+  max: number = HARDPOINT_BATTLE_LIMIT,
+  now: Date = new Date()
+): Promise<HardpointBattlesResult> {
+  const [app, fs, { parseRecord }] = await Promise.all([
+    getApp(),
+    import("firebase/firestore"),
+    import("@/lib/hardpoint/telemetry/record"),
+  ]);
+  const db = fs.getFirestore(app);
+  const firstDay = new Date(now.getTime() - (days - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const snapshot = await fs.getDocs(
+    fs.query(
+      fs.collection(db, "hpBattles"),
+      fs.where("day", ">=", firstDay),
+      fs.orderBy("day", "desc"),
+      fs.limit(Math.min(max, MAX_DOCS))
+    )
+  );
+  const records: BattleRecord[] = [];
+  let skipped = 0;
+  for (const d of snapshot.docs) {
+    const record = parseRecord(d.data());
+    if (record) records.push(record);
+    else skipped += 1;
+  }
+  return { records, truncated: snapshot.size >= max, skipped };
 }
 
 export type { AdminBoardRow, AdminDuelDeck } from "./adminBoard";

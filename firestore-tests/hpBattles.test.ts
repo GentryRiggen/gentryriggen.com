@@ -18,20 +18,14 @@ import {
   where,
 } from "firebase/firestore";
 import { newDocId } from "@/lib/analytics/gameSend";
-import { logMove, NO_LOG } from "@/lib/hardpoint/battle/battleLog";
-import { apply } from "@/lib/hardpoint/battle/engine";
-import { aiBot } from "@/lib/hardpoint/battle/testing/bots";
-import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
-import { type Match, startMatch } from "@/lib/hardpoint/match";
 import { MAX_ACTIONS_CHARS } from "@/lib/hardpoint/telemetry/codec";
 import {
   type BattleRecord,
-  buildRecord,
   RECORD_COMMANDERS,
   RECORD_MODES,
 } from "@/lib/hardpoint/telemetry/record";
-import { replaysTo } from "@/lib/hardpoint/telemetry/replay";
 import { sendBattleRecord } from "@/lib/hardpoint/telemetry/send";
+import { playedRecord } from "@/lib/hardpoint/telemetry/testing";
 
 const PROJECT_ID = "demo-gentryriggen";
 const [HOST, PORT] = (
@@ -95,44 +89,6 @@ const tenantAdmin = () =>
 const today = () => new Date().toISOString().slice(0, 10);
 const midnight = () => new Date(`${today()}T00:00:00Z`);
 const yearOn = () => new Date(midnight().getTime() + 365 * 86_400_000);
-
-/** A real battle, played by bots and recorded as the game records it. */
-function playedRecord(): BattleRecord {
-  const start = startMatch(
-    7,
-    "rook",
-    "brass",
-    STARTER_BY_FACTION.brass.cards,
-    "brass"
-  );
-  let m: Match = { ...start, log: NO_LOG };
-  while (!m.battle.winner) {
-    const before = m.battle;
-    const action = aiBot(before);
-    const result = apply(before, action);
-    const log = logMove(m.log ?? NO_LOG, {
-      best: null,
-      hits: [],
-      round: before.round,
-      played: { before, action, events: result.events },
-    });
-    m = { ...m, log, battle: result.state };
-  }
-  const record = buildRecord(
-    m,
-    {
-      mode: "practice",
-      rank: -1,
-      commander: "rook",
-      build: "0.81.0",
-      day: today(),
-      owner: false,
-    },
-    replaysTo
-  );
-  if (!record?.ok) throw new Error("the test battle didn't record");
-  return record;
-}
 
 let RECORD: BattleRecord;
 beforeAll(() => {

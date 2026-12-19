@@ -1,20 +1,14 @@
-import { logMove, NO_LOG } from "../../battle/battleLog";
-import { apply } from "../../battle/engine";
+import { NO_LOG } from "../../battle/battleLog";
 import { FACTION_IDS } from "../../battle/factions";
-import { aiBot, type Bot, randomBot } from "../../battle/testing/bots";
-import type { Action, BattleState, FactionId } from "../../battle/types";
+import { aiBot, randomBot } from "../../battle/testing/bots";
+import type { Action, FactionId } from "../../battle/types";
 import { leaderOf } from "../../commander/commanders";
 import { LIEUTENANTS } from "../../ranked/ranks";
 import { STARTER_BY_FACTION } from "../../deck/presets";
 import { drillMatch } from "../../drills/drills";
 import { duelMatch } from "../../duel/match";
 import { TEST_DECK } from "../../duel/testing";
-import {
-  commanderMove,
-  matchCommander,
-  type Match,
-  startMatch,
-} from "../../match";
+import { type Match, startMatch } from "../../match";
 import { retryTurn, turnToRetry, withBattle } from "../../retry";
 import { emptySave, parseMatch } from "../../save";
 import { decodeActions, encodeActions } from "../codec";
@@ -29,40 +23,7 @@ import { replay, replaysTo, replayTally, sameBattle } from "../replay";
 
 const BASE = { build: "0.81.0", day: "2026-12-19", owner: false };
 
-/**
- * Plays `match` on as Battle.tsx does: every move through `apply`, the
- * log kept by `logMove`, the turns noted. Stops at the end, after
- * `maxMoves`, or when `stopAt` says.
- */
-function playOn(
-  match: Match,
-  bots: Record<"player" | "enemy", Bot>,
-  {
-    maxMoves = 3000,
-    stopAt,
-  }: { maxMoves?: number; stopAt?: (s: BattleState) => boolean } = {}
-): Match {
-  let m: Match = { ...match, log: match.log ?? NO_LOG };
-  for (let i = 0; i < maxMoves && !m.battle.winner; i += 1) {
-    if (stopAt?.(m.battle)) break;
-    const before = m.battle;
-    const action = bots[before.active](before);
-    const result = apply(before, action);
-    const log = logMove(m.log ?? NO_LOG, {
-      best: null,
-      hits: [],
-      round: before.round,
-      played: { before, action, events: result.events },
-    });
-    m = withBattle({ ...m, log }, result.state);
-  }
-  return m;
-}
-
-const commanderOf =
-  (match: Match): Bot =>
-  (s) =>
-    commanderMove(s, matchCommander(match));
+import { commanderOf, playOn } from "../testing";
 
 const context = (
   mode: RecordContext["mode"],

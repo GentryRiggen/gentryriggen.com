@@ -4,13 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import { summarize } from "@/lib/analytics/aggregate";
 import { SITES, type PageviewDoc, type Site } from "@/lib/analytics/types";
 import type { GameEvent } from "@/lib/analytics/gameEvents";
-import { fetchGameEvents, fetchPageviews } from "@/lib/firebase/client";
+import type { BattleRecord } from "@/lib/hardpoint/telemetry/record";
+import {
+  fetchGameEvents,
+  fetchHardpointBattles,
+  fetchPageviews,
+} from "@/lib/firebase/client";
 import DuelDeckAdmin from "./DuelDeckAdmin";
 import GamesView from "./GamesView";
+import HardpointView from "./HardpointView";
 import SeasonBoardAdmin from "./SeasonBoardAdmin";
 import SummaryView from "./SummaryView";
 
-type Tab = "overview" | Site | "games";
+type Tab = "overview" | Site | "games" | "hardpoint";
 type Range = 7 | 30 | 90;
 
 const SITE_LABELS: Record<Site, string> = {
@@ -26,6 +32,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   ...SITES.map((site) => ({ id: site, label: SITE_LABELS[site] })),
   { id: "games", label: "Games" },
+  { id: "hardpoint", label: "Hardpoint" },
 ];
 const RANGES: Range[] = [7, 30, 90];
 const DAY_MS = 86_400_000;
@@ -47,6 +54,14 @@ interface LoadedGames {
   error: string | null;
 }
 
+interface LoadedBattles {
+  days: Range;
+  records: BattleRecord[];
+  truncated: boolean;
+  skipped: number;
+  error: string | null;
+}
+
 interface Loaded {
   days: Range;
   docs: PageviewDoc[];
@@ -62,6 +77,9 @@ export default function Dashboard() {
   const [days, setDays] = useState<Range>(7);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [games, setGames] = useState<LoadedGames | null>(null);
+  const [battles, setBattles] = useState<LoadedBattles | null>(null);
+  /** Tabs with data of their own: no pageview summary below them. */
+  const isPageviews = tab !== "games" && tab !== "hardpoint";
 
   useEffect(() => {
     let cancelled = false;
@@ -114,7 +132,34 @@ export default function Dashboard() {
     };
   }, [tab, days]);
 
+  // Hardpoint battle records load only once its tab is opened.
+  useEffect(() => {
+    if (tab !== "hardpoint") return;
+    let cancelled = false;
+    fetchHardpointBattles(days)
+      .then((result) => {
+        if (!cancelled) setBattles({ days, ...result, error: null });
+      })
+      .catch((error: unknown) => {
+        console.error("Failed to load Hardpoint battles", error);
+        if (!cancelled) {
+          setBattles({
+            days,
+            records: [],
+            truncated: false,
+            skipped: 0,
+            error: describeError(error),
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, days]);
+
   const currentGames = games !== null && games.days === days ? games : null;
+  const currentBattles =
+    battles !== null && battles.days === days ? battles : null;
 
   // Data for a different range is stale: treat it as still loading.
   const current = loaded !== null && loaded.days === days ? loaded : null;
@@ -187,16 +232,39 @@ export default function Dashboard() {
       {tab === "games" && currentGames && !currentGames.error && (
         <GamesView events={currentGames.events} />
       )}
-      {tab !== "games" && !current && (
+      {tab === "hardpoint" && !currentBattles && (
         <p className="text-gray-600 dark:text-gray-400">Loading…</p>
       )}
-      {tab !== "games" && current?.error && (
+      {tab === "hardpoint" && currentBattles?.error && (
+        <p role="alert" className="text-red-600 dark:text-red-400">
+          Couldn&apos;t load Hardpoint battles ({currentBattles.error}).
+        </p>
+      )}
+      {tab === "hardpoint" && currentBattles?.truncated && (
+        <p className="text-amber-700 dark:text-amber-400">
+          Showing the newest battles only; older ones are missing for this
+          range.
+        </p>
+      )}
+      {tab === "hardpoint" && (currentBattles?.skipped ?? 0) > 0 && (
+        <p className="text-amber-700 dark:text-amber-400">
+          {currentBattles?.skipped.toLocaleString()} records didn&apos;t parse
+          and are left out.
+        </p>
+      )}
+      {tab === "hardpoint" && currentBattles && !currentBattles.error && (
+        <HardpointView records={currentBattles.records} />
+      )}
+      {isPageviews && !current && (
+        <p className="text-gray-600 dark:text-gray-400">Loading…</p>
+      )}
+      {isPageviews && current?.error && (
         <p role="alert" className="text-red-600 dark:text-red-400">
           Couldn&apos;t load analytics ({current.error}). Check that you are
           signed in as the admin and that Firestore is set up.
         </p>
       )}
-      {tab !== "games" && current?.truncated && (
+      {isPageviews && current?.truncated && (
         <p className="text-amber-700 dark:text-amber-400">
           Showing the newest views only; older views are missing for this range,
           so the change figures are hidden.
@@ -229,7 +297,7 @@ export default function Dashboard() {
           />
         </div>
       )}
-      {summaries && tab !== "overview" && tab !== "games" && (
+      {summaries && isPageviews && tab !== "overview" && (
         <SummaryView
           summary={summaries[tab]}
           comparable={!current?.truncated}
