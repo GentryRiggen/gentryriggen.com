@@ -88,6 +88,15 @@ export default function GameGallery({ latest }: GameGalleryProps) {
           ))}
         </p>
       )}
+      <p className="mt-3 text-sm text-term-muted">
+        One sign-in keeps every game&apos;s progress on any device:{" "}
+        <a
+          href="/account"
+          className="font-semibold text-term-accent underline-offset-4 hover:underline"
+        >
+          Account
+        </a>
+      </p>
     </>
   );
 }
