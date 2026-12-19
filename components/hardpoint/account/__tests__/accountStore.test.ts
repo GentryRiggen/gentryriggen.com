@@ -431,9 +431,10 @@ describe("the link", () => {
     expect(currentAccount().account?.email).toBe(EMAIL);
   });
 
-  it("has a two-digit number", () => {
-    expect(matchNumber("0".repeat(64))).toBe(10);
-    expect(matchNumber("f".repeat(64))).toBeLessThan(100);
+  it("has a four-digit number, leading zeros kept", () => {
+    expect(matchNumber("0".repeat(64))).toBe("0000");
+    expect(matchNumber("f".repeat(64))).toBe(String(0xffffffff % 10000));
+    expect(matchNumber("00000063" + "0".repeat(56))).toBe("0099");
   });
 });
 

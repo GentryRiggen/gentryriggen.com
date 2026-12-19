@@ -14,6 +14,7 @@ import {
   isEmail,
   isLinkCode,
   isLinkId,
+  MATCH_DIGITS,
   matchNumber,
 } from "@/lib/account/link";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
@@ -30,14 +31,51 @@ import {
   SMALL,
 } from "./look";
 
-/** Wrong numbers allowed before the link is no use here. */
-const TRIES = 3;
+/** Wrong numbers allowed for one link, on this device, ever. */
+export const TRIES = 3;
+/** Wrong numbers typed for a link: by a hash of its code, never the code. */
+export const TRIES_PREFIX = "gr:linktries:";
+
+/** The key a link's wrong tries are kept under. */
+export async function triesKey(code: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(code)
+  );
+  const hex = Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, "0")
+  ).join("");
+  return `${TRIES_PREFIX}${hex.slice(0, 16)}`;
+}
+
+function readTries(key: string): number {
+  try {
+    const n = Number(window.localStorage.getItem(key));
+    return Number.isInteger(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeTries(key: string, n: number) {
+  try {
+    window.localStorage.setItem(key, String(n));
+  } catch {
+    // Storage full or off: the count lives on in the page.
+  }
+}
 /** How long "You're signed in" shows before the game opens by itself. */
 const RETURN_MS = 1500;
 
 type Step =
-  | { at: "reading" | "working" | "bad" | "failed" }
-  | { at: "number" | "email"; id: string; code: string }
+  | { at: "reading" | "working" | "bad" | "failed" | "locked" }
+  | {
+      at: "number" | "email";
+      id: string;
+      code: string;
+      /** Where this link's wrong tries are counted. */
+      key: string;
+    }
   | { at: "done"; where: "here" | "there" };
 
 interface LinkPageProps {
@@ -54,7 +92,6 @@ interface LinkPageProps {
 export default function LinkPage({ fallbackFrom }: LinkPageProps) {
   const [step, setStep] = useState<Step>({ at: "reading" });
   const [typed, setTyped] = useState("");
-  const [wrong, setWrong] = useState(0);
   const [word, setWord] = useState<string | null>(null);
   const [from, setFrom] = useState<AccountGame | "account">(
     fallbackFrom ?? "account"
@@ -83,7 +120,12 @@ export default function LinkPage({ fallbackFrom }: LinkPageProps) {
       loadAccount();
       const { request } = currentAccount();
       if (request?.id !== id) {
-        setStep({ at: "number", id, code });
+        const key = await triesKey(code).catch(() => `${TRIES_PREFIX}${id}`);
+        setStep(
+          readTries(key) >= TRIES
+            ? { at: "locked" }
+            : { at: "number", id, code, key }
+        );
         return;
       }
       setStep({ at: "working" });
@@ -109,10 +151,16 @@ export default function LinkPage({ fallbackFrom }: LinkPageProps) {
   async function matchIt(event: FormEvent) {
     event.preventDefault();
     if (step.at !== "number") return;
-    if (Number(typed) !== matchNumber(step.id)) {
+    // Counted again from the device, so another tab or a reload adds up.
+    const tries = readTries(step.key);
+    if (tries >= TRIES) {
+      setStep({ at: "locked" });
+      return;
+    }
+    if (typed !== matchNumber(step.id)) {
       setTyped("");
-      setWrong(wrong + 1);
-      if (wrong + 1 >= TRIES) setStep({ at: "bad" });
+      writeTries(step.key, tries + 1);
+      if (tries + 1 >= TRIES) setStep({ at: "locked" });
       else setWord(`That isn't the number. Look again in ${name}.`);
       return;
     }
@@ -131,7 +179,7 @@ export default function LinkPage({ fallbackFrom }: LinkPageProps) {
       setWord("That doesn't look like an email address.");
       return;
     }
-    const { id, code } = step;
+    const { id, code, key } = step;
     setStep({ at: "working" });
     const result = await signInHere(typed, code);
     if (result === "ok") setStep({ at: "done", where: "here" });
@@ -141,7 +189,7 @@ export default function LinkPage({ fallbackFrom }: LinkPageProps) {
           ? "That isn't the email this link was sent to, or the link is too old."
           : "Couldn't reach the sign-in service. Try again."
       );
-      setStep({ at: "email", id, code });
+      setStep({ at: "email", id, code, key });
     }
   }
 
@@ -172,7 +220,7 @@ export default function LinkPage({ fallbackFrom }: LinkPageProps) {
               <input
                 inputMode="numeric"
                 autoComplete="off"
-                maxLength={2}
+                maxLength={MATCH_DIGITS}
                 data-testid="link-number"
                 value={typed}
                 onChange={(event) =>
@@ -185,7 +233,7 @@ export default function LinkPage({ fallbackFrom }: LinkPageProps) {
             <button
               type="submit"
               data-testid="link-match"
-              disabled={typed.length < 2}
+              disabled={typed.length < MATCH_DIGITS}
               className={PRIMARY}
             >
               Sign in
@@ -258,6 +306,20 @@ export default function LinkPage({ fallbackFrom }: LinkPageProps) {
                 {from === "account" ? "Open your account" : `Open ${name}`}
               </Link>
             )}
+          </>
+        )}
+        {step.at === "locked" && (
+          <>
+            <h1 role="alert" className={HEADING}>
+              This link is locked
+            </h1>
+            <p className={BODY}>
+              The wrong number was typed too many times. Go back to {name} and
+              ask for a new link.
+            </p>
+            <Link href={back} className={SECONDARY}>
+              {from === "account" ? "Open your account" : `Open ${name}`}
+            </Link>
           </>
         )}
         {(step.at === "bad" || step.at === "failed") && (

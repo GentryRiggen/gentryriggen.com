@@ -158,6 +158,11 @@ export default function SignInPanel({ from, intro }: SignInPanelProps) {
           You were signed out. Your games are still on this device.
         </p>
       )}
+      {isLinkBad && (
+        <p role="alert" className={PROBLEM}>
+          {PROBLEMS.used}
+        </p>
+      )}
       <p className={BODY}>
         {intro ??
           "Sign in to keep your progress in every game, on any device. No password: we email you a link."}

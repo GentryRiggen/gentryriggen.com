@@ -67,13 +67,19 @@ export function newLinkId(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** How many digits the number the game shows has. */
+export const MATCH_DIGITS = 4;
+
 /**
- * The two digits the game shows while it waits. Somebody who asked for a link
- * to your address has the number on their screen, not yours, so you can't let
- * them in by tapping it.
+ * The four digits the game shows while it waits (0000 to 9999, leading zeros
+ * kept). Somebody who asked for a link to your address has the number on
+ * their screen, not yours, so you can't let them in by tapping it.
  */
-export const matchNumber = (id: string): number =>
-  10 + (parseInt(id.slice(0, 8), 16) % 90);
+export const matchNumber = (id: string): string =>
+  String(parseInt(id.slice(0, 8), 16) % 10 ** MATCH_DIGITS).padStart(
+    MATCH_DIGITS,
+    "0"
+  );
 
 export function parseRequest(
   raw: string | null,
@@ -307,7 +313,8 @@ async function links(deps: ClientDeps) {
     base: documentsUrl(config, deps.baseUrl ?? FIRESTORE_URL),
     key: config.apiKey,
     project: config.projectId,
-    headers: await (deps.getAppCheckHeaders?.() ?? {}),
+    // A broken App Check never stops a hand-off.
+    headers: await appCheckOf(deps),
   };
 }
 

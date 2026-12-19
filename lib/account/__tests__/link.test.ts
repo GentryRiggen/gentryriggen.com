@@ -1,5 +1,9 @@
 import {
+  clearHandOver,
+  handOver,
   LINK_DOMAIN,
+  matchNumber,
+  pickUp,
   maySend,
   recentSends,
   SEND_GAP_MS,
@@ -79,5 +83,55 @@ describe("sendLink", () => {
         }
       )
     ).toBe("ok");
+  });
+});
+
+describe("handing a link over", () => {
+  const ID = "c".repeat(64);
+  const throwing = async (): Promise<Record<string, string>> => {
+    throw new Error("no recaptcha");
+  };
+
+  it("still hands over, picks up and clears when App Check throws", async () => {
+    const fetchImpl = jest.fn<Promise<Response>, Parameters<typeof fetch>>(
+      async () =>
+        ({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            fields: { code: { stringValue: "code-0-abcdef" } },
+          }),
+        }) as Response
+    );
+    const deps = {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      getAppCheckHeaders: throwing,
+    };
+    expect(await handOver(ID, "code-0-abcdef", NOW, deps)).toBe(true);
+    expect(await pickUp(ID, deps)).toBe("code-0-abcdef");
+    await clearHandOver(ID, deps);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("sends the App Check header when there is one", async () => {
+    const fetchImpl = jest.fn<Promise<Response>, Parameters<typeof fetch>>(
+      async () =>
+        ({ ok: true, status: 200, json: async () => ({}) }) as Response
+    );
+    await handOver(ID, "code-0-abcdef", NOW, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      getAppCheckHeaders: async () => ({ "X-Firebase-AppCheck": "t" }),
+    });
+    expect(fetchImpl.mock.calls[0][1]?.headers).toMatchObject({
+      "X-Firebase-AppCheck": "t",
+    });
+  });
+});
+
+describe("matchNumber", () => {
+  it("is four digits from the link id, leading zeros kept", () => {
+    expect(matchNumber("0".repeat(64))).toBe("0000");
+    expect(matchNumber("00000007" + "0".repeat(56))).toBe("0007");
+    expect(matchNumber("f".repeat(64))).toMatch(/^\d{4}$/);
   });
 });

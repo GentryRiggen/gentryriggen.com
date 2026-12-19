@@ -196,7 +196,8 @@ function EmailForm() {
 
 interface WaitingProps {
   email: string;
-  number: number;
+  /** Four digits, leading zeros kept. */
+  number: string;
 }
 
 const PASTE_PROBLEM = {
