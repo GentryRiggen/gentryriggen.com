@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.83.0",
+    date: "2026-12-19",
+    title: "Nightly count",
+    highlights: [
+      "Nothing changes in play. Behind the scenes, the anonymous battle records from 0.81.0 are now counted every night. Each one is played again, the same battle sent twice counts once, and only battles that end the way they say are counted.",
+      "That gives win rates by faction, matchup, commander, rank, mode and deck, how close and how long battles run, how often each side's Overdrive wakes and gets used, and for every card, yours and theirs: how it does in the deck, in the opening hand, once drawn and once played. That is what the next balance passes will be tuned on.",
+    ],
+  },
+  {
     version: "0.82.0",
     date: "2026-12-19",
     title: "Deck covers",

@@ -1,5 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { verifyBattles } from "@/lib/hardpoint/telemetry/summary";
+import { cellsOf } from "@/lib/hardpoint/telemetry/totals";
 import Dashboard from "../Dashboard";
 import * as client from "@/lib/firebase/client";
 import type { PageviewDoc } from "@/lib/analytics/types";
@@ -158,20 +160,45 @@ describe("Games tab", () => {
 });
 
 describe("Hardpoint tab", () => {
-  it("loads battle records only when the tab is opened", async () => {
+  it("opens on the nightly totals, and loads raw records only when asked", async () => {
+    const records = [playedRecord()];
+    mockClient.fetchHardpointStats.mockResolvedValue({
+      days: [
+        {
+          v: 1,
+          day: "2026-12-18",
+          cells: cellsOf(verifyBattles(records)),
+          records: 1,
+          skipped: 0,
+          duplicates: 0,
+          trimmed: false,
+          capped: false,
+          ranAt: Date.now(),
+          by: "0.83.0",
+        },
+      ],
+      skipped: 0,
+    });
     mockClient.fetchHardpointBattles.mockResolvedValue({
-      records: [playedRecord()],
+      records,
       cappedDays: ["2026-12-18"],
       skipped: 1,
     });
     render(<Dashboard />);
     await screen.findByTestId("stat-views");
-    expect(mockClient.fetchHardpointBattles).not.toHaveBeenCalled();
+    expect(mockClient.fetchHardpointStats).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("tab", { name: "Hardpoint" }));
+    expect(await screen.findByTestId("hardpoint-totals")).toBeInTheDocument();
+    expect(screen.getByTestId("hardpoint-rollup-status")).toHaveTextContent(
+      "1 of the last 7 days counted, through 2026-12-18"
+    );
+    expect(mockClient.fetchHardpointBattles).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("stat-views")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Raw battles" }));
     expect(await screen.findByTestId("hardpoint-view")).toBeInTheDocument();
     expect(screen.getByText(/1 records didn/)).toBeInTheDocument();
     expect(screen.getByText(/hit the cap.*2026-12-18/)).toBeInTheDocument();
-    expect(screen.queryByTestId("stat-views")).not.toBeInTheDocument();
   });
 });
 

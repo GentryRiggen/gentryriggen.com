@@ -7,7 +7,8 @@
  */
 
 import { apply, newBattle, type NewBattleOptions } from "../battle/engine";
-import type { Action, BattleEvent, BattleState } from "../battle/types";
+import { overdriveStatus } from "../battle/overdrive";
+import type { Action, BattleEvent, BattleState, CardId } from "../battle/types";
 import { parseBattle } from "../save";
 import { type BattleTally, NO_TALLY, tallyMove } from "../service/tally";
 import { decodeActions } from "./codec";
@@ -120,6 +121,9 @@ export interface ReplayedEnd {
   winner: "you" | "foe";
   givenUp: boolean;
   rounds: number;
+  /** Whether each side used its Overdrive (0.83.0). */
+  youOverdrive: boolean;
+  foeOverdrive: boolean;
 }
 
 /** The end a replay reached. */
@@ -128,6 +132,8 @@ export function endOf(state: BattleState): ReplayedEnd {
     winner: state.winner === "player" ? "you" : "foe",
     givenUp: state.winner === null,
     rounds: state.round,
+    youOverdrive: state.sides.player.overdriveUsed === true,
+    foeOverdrive: state.sides.enemy.overdriveUsed === true,
   };
 }
 
@@ -156,31 +162,92 @@ export function checkRecord(record: BattleRecord): string | null {
   return error ?? endProblem(record, state);
 }
 
+/**
+ * What each side's cards did in a battle beyond the service tally
+ * (0.83.0), for the roll-up's card stats: which of your cards were in
+ * your opening hand, which you ever held (opening hand or drawn), the
+ * round you first played each, and which of their cards they played.
+ */
+export interface BattleFacts {
+  opening: CardId[];
+  seen: CardId[];
+  firstPlayed: Partial<Record<CardId, number>>;
+  foePlayed: CardId[];
+  /** A side's Overdrive woke at some point (it reached half hull). */
+  youReady: boolean;
+  foeReady: boolean;
+}
+
+/** The card a deploy or order plays from `side`'s hand, else null. */
+function playedCard(
+  state: BattleState,
+  side: "player" | "enemy",
+  action: Action
+): CardId | null {
+  if (action.type !== "deploy" && action.type !== "order") return null;
+  return (
+    state.sides[side].hand.find((card) => card.uid === action.card)?.unit ??
+    null
+  );
+}
+
 /** Your cards' plays and kills in `record`, as service records count them. */
 export function replayTally(record: BattleRecord): {
   tally: BattleTally;
   replayed: Replayed;
+  facts: BattleFacts;
 } {
   let tally = NO_TALLY;
-  const replayed = replay(record, ({ before, action, events }) => {
+  const start = initialBattle(record);
+  const opening = new Set(start.sides.player.hand.map((card) => card.unit));
+  const seen = new Set(opening);
+  const firstPlayed: Partial<Record<CardId, number>> = {};
+  const foePlayed = new Set<CardId>();
+  const woke = (state: BattleState, side: "player" | "enemy") => {
+    const status = overdriveStatus(state.sides[side]);
+    return status === "ready" || status === "used";
+  };
+  let youReady = woke(start, "player");
+  let foeReady = woke(start, "enemy");
+  const replayed = replay(record, ({ before, action, events, after }) => {
     tally = tallyMove(tally, { before, action, events });
+    for (const card of after.sides.player.hand) seen.add(card.unit);
+    const mine = playedCard(before, "player", action);
+    if (before.active === "player" && mine && firstPlayed[mine] === undefined) {
+      firstPlayed[mine] = before.round;
+    }
+    const theirs = playedCard(before, "enemy", action);
+    if (before.active === "enemy" && theirs) foePlayed.add(theirs);
+    youReady ||= woke(after, "player");
+    foeReady ||= woke(after, "enemy");
   });
-  return { tally, replayed };
+  return {
+    tally,
+    replayed,
+    facts: {
+      opening: [...opening],
+      seen: [...seen],
+      firstPlayed,
+      foePlayed: [...foePlayed],
+      youReady,
+      foeReady,
+    },
+  };
 }
 
 export type Verification =
-  | { problem: null; end: ReplayedEnd; tally: BattleTally }
-  | { problem: string; end: null; tally: null };
+  | { problem: null; end: ReplayedEnd; tally: BattleTally; facts: BattleFacts }
+  | { problem: string; end: null; tally: null; facts: null };
 
 /**
  * Plays `record` once: whether it reaches the end it claims (`checkRecord`)
- * and, when it does, that end and its tally. Only a verified end is worth
- * counting: everything else in a record is the sender's claim.
+ * and, when it does, that end, its tally and its facts. Only a verified end
+ * is worth counting: everything else in a record is the sender's claim.
  */
 export function verifyRecord(record: BattleRecord): Verification {
-  const { tally, replayed } = replayTally(record);
+  const { tally, replayed, facts } = replayTally(record);
   const problem = replayed.error ?? endProblem(record, replayed.state);
   return problem === null
-    ? { problem, end: endOf(replayed.state), tally }
-    : { problem, end: null, tally: null };
+    ? { problem, end: endOf(replayed.state), tally, facts }
+    : { problem, end: null, tally: null, facts: null };
 }

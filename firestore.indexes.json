@@ -57,6 +57,11 @@
       "fieldPath": "expireAt",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "hpStats",
+      "fieldPath": "cells",
+      "indexes": []
     }
   ]
 }

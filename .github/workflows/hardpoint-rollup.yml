@@ -1,0 +1,95 @@
+name: Hardpoint roll-up
+
+# Every night: play each UTC day's Hardpoint battle records again and store
+# that day's totals in hpStats/{day} for /admin (scripts/hardpoint-rollup.mjs,
+# lib/hardpoint/telemetry/rollup.ts). Run it by hand (Actions > Hardpoint
+# roll-up > Run workflow) to fill in more days, e.g. after adding a stat.
+#
+# Its Google login (Workload Identity provider gentryriggen-com-rollup, service
+# account analytics-rollup, Firestore read/write) accepts only this file, on
+# main, started by the schedule or by hand: renaming the file breaks it.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days to roll up, today and the ones before it (1-400)"
+        required: true
+        default: "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hardpoint-rollup
+  cancel-in-progress: false
+
+jobs:
+  rollup:
+    name: 📊 Roll up battles
+    runs-on: ubuntu-latest
+    # A day spends at most 4 minutes replaying, and each day is written as
+    # it finishes: the default 3 days always fit; a long backfill fits at
+    # today's volume, and if a flood makes one run out of time, the days
+    # done are kept and the run fails (run the rest again).
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # The Google login only accepts main: say so instead of a cryptic
+      # auth error when it's run from another branch.
+      - name: 🌿 Only on main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run the roll-up from main; its Google login accepts nothing else."
+          exit 1
+
+      - name: 📥 Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: ⚙️ Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "24"
+
+      # From the lockfile (exact, integrity-checked), with no install scripts,
+      # before this job ever holds a Google credential.
+      - name: 📦 Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: 🔑 Roll-up identity is set
+        env:
+          GCP_ROLLUP_PROVIDER: ${{ vars.GCP_ROLLUP_PROVIDER }}
+          GCP_ROLLUP_SA: ${{ vars.GCP_ROLLUP_SA }}
+        run: |
+          missing=0
+          if ! printf '%s' "$GCP_ROLLUP_PROVIDER" | grep -Eq '^projects/[0-9]+/locations/global/workloadIdentityPools/[a-z0-9-]+/providers/[a-z0-9-]+$'; then
+            echo "::error::The GCP_ROLLUP_PROVIDER repository variable is missing or malformed."
+            missing=1
+          fi
+          if ! printf '%s' "$GCP_ROLLUP_SA" | grep -Eq '^[a-z][a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$'; then
+            echo "::error::The GCP_ROLLUP_SA repository variable is missing or malformed."
+            missing=1
+          fi
+          exit $missing
+
+      - name: 🔐 Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_ROLLUP_PROVIDER }}
+          service_account: ${{ vars.GCP_ROLLUP_SA }}
+          token_format: access_token
+          create_credentials_file: false
+
+      - name: 📊 Roll up
+        env:
+          FIRESTORE_TOKEN: ${{ steps.auth.outputs.access_token }}
+          # The input reaches the script only as data; it checks it.
+          DAYS: ${{ inputs.days || '3' }}
+        run: node scripts/hardpoint-rollup.mjs --days "$DAYS"

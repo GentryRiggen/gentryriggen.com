@@ -50,9 +50,9 @@ it("counts a forged result as a failed replay, never in the tables", () => {
   };
   render(<HardpointView records={[mine, forged]} />);
   const stats = screen.getByTestId("hardpoint-stats");
-  expect(
-    within(stats).getByText("Verified here").nextSibling
-  ).toHaveTextContent("1 / 2");
+  expect(within(stats).getByText("Verified").nextSibling).toHaveTextContent(
+    "1 / 2"
+  );
   expect(
     within(stats).getByText("Failed replay").nextSibling
   ).toHaveTextContent("1");

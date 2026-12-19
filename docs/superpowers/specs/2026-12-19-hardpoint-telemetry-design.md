@@ -181,5 +181,75 @@ You always move first, so your win rate is the first mover's.
   document-id order (ids are the writer's choice), and replays within a
   budget charged before each try, so a flood on one day can hide that day's
   real battles, and about 34 long forged records can use up the budget.
-  The tab says when either happens. The fix is the nightly roll-up (shelved
-  for now): read every record of a day, replay all of them, store totals.
+  The tab says when either happens. Fixed in 0.83.0 by the nightly roll-up
+  (below): it reads up to 20,000 records a day and replays all of them, and
+  the tab opens on its totals; Raw battles keeps the old limits.
+
+## Nightly roll-up (0.83.0)
+
+- **What:** `.github/workflows/hardpoint-rollup.yml` (03:17 UTC, or by hand
+  from main with `days`) runs `scripts/hardpoint-rollup.mjs`. For each UTC
+  day it reads the `hpBattles` docs of that `day` over Firestore REST, from a
+  random id round to it again (at most `MAX_RECORDS_PER_DAY` = 20,000),
+  parses each with `parseRecord`, keeps each battle once (`dedupeRecords`:
+  the same seed, decks, options and moves, whatever the labels), replays them
+  for at most four minutes (`verifyBattles`, records past `MAX_REPLAY_CHARS`
+  are `tooLong`, the rest past the deadline `budget`), and writes
+  `hpStats/{day}`: `v`, `day`, `cells` (JSON), `records`, `skipped`,
+  `duplicates`, `capped`, `trimmed`, `ranAt`, `by`. By default it redoes today and the
+  two days before. A day that fails is reported and the others still run.
+- **The grain:** a cell is one build, owner flag, mode and faction you flew.
+  Its `Totals` hold only counts: records (games, verified, failed, budget,
+  tooLong, claimedOk, owner); a `BattleRow` per opponent faction, commander,
+  rank and deck kind (starter or own) with games, wins, give-ups, rounds,
+  hull left each side, the winner's hull left, and each side's Overdrive
+  woke, used and your wins after; battles by length; your cards (in the
+  deck, opening hand, held at any point, played, the round first played,
+  plays, kills, each with your wins) and theirs (in the deck, played, your
+  wins). Any rate those dimensions split is a sum, so /admin filters by
+  build, mode, faction and whose without new counts; a card's own effect is
+  its win rate held against never seen (17lands' GIH v GNS).
+- **Not measurable:** the going-second bonus. Only training turns it off
+  (`evenStart`) and you always move first, so no data varies it alone.
+- **Login:** Workload Identity provider `gentryriggen-com-rollup` (pool
+  `github`) accepts only repo 27284395, `refs/heads/main`, events `schedule`
+  and `workflow_dispatch`, and `job_workflow_ref` of this exact file; it maps
+  only `attribute.workflow = 'hardpoint-rollup'`, which is all the service
+  account `analytics-rollup@` trusts, so neither this login nor the deploy's
+  can use the other's account. The auth step mints a one-hour access token
+  (no key, no credentials file).
+- **Rules:** `hpStats` is readable by the admin only; no client writes it.
+
+### Its accepted risks
+
+- **The service account can read all of Firestore.** Firestore IAM can't
+  scope to collections, so `roles/datastore.user` bypasses the rules (player
+  saves included). Only this workflow on main can use it, so anyone who can
+  push to main could; its steps install from the lockfile with no install
+  scripts before the token exists, and the script only reads `hpBattles` and
+  writes `hpStats`.
+- **Labels are still claims, and distinct forged battles still count.**
+  Copies of one battle count once, but someone who plays many real battles
+  offline with the engine and sends each once is counted like anyone else.
+- **Build labels are claims.** Builds are ranked by verified battles (one
+  with none is never kept apart), so labels on records that don't replay
+  can't push a real build into `other`; past 12 (or fewer, to fit the
+  900,000-character doc) the rest are added up there.
+- **Identical battles count once.** Two genuinely separate battles with the
+  same seed, decks, options and every move are vanishingly rare (a 32-bit
+  seed), so dedupe treats them as one.
+- **A flood past 20,000 records, or past four minutes of replays,** turns
+  that day into a sample. The read starts at a random id, so a flood can't
+  choose which records are left out, but it does dilute them: with a
+  million forged records (about $2 of writes until App Check is enforced),
+  a day's 20,000 read hold about 2% of its real battles. The doc says
+  `capped` and the tab calls such days samples.
+- **Forged labels can force folding.** Rank, commander and mode aren't
+  checked by a replay, so enough replayable battles spread over many labels
+  could make a day's cells too big; the roll-up then keeps one build apart
+  and folds each cell's rarest battle rows into one `other` row
+  (`foldRows`), and if even that doesn't fit, leaves that day's card tables
+  out (`trimmed`, which the tab says). That last step always fits: lengths
+  stop at 40 rounds (`LONGEST`), so every table in a cell is bounded, and a
+  test builds the worst possible day.
+- **Today is partial** until the next run; Raw battles shows it live.
