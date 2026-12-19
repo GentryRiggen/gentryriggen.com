@@ -7,6 +7,7 @@ import {
   STILL_WATER,
   swapCard,
 } from "@/lib/hardpoint/deck/presets";
+import { defaultCover } from "@/lib/hardpoint/deck/cover";
 import { copiesOf, offFaction } from "@/lib/hardpoint/deck/rules";
 import { NO_RECORD } from "@/lib/hardpoint/match";
 import {
@@ -290,6 +291,79 @@ describe("the deck editor", () => {
   });
 });
 
+describe("naming a deck and its cover (0.82.0)", () => {
+  it("the name says it can be typed over, and a tap selects it whole", () => {
+    renderEditor(RATTLE_RUSH.cards, "rattlers");
+    const name = screen.getByTestId("hp-deck-name") as HTMLInputElement;
+    expect(screen.getByLabelText("Name")).toBe(name);
+    fireEvent.focus(name);
+    expect(name.selectionStart).toBe(0);
+    expect(name.selectionEnd).toBe("Test".length);
+  });
+
+  it("shows the most expensive card until one is picked, then saves the pick", () => {
+    const { onSave } = renderEditor(RATTLE_RUSH.cards, "rattlers");
+    const button = screen.getByTestId("hp-deck-cover");
+    const shown = defaultCover(RATTLE_RUSH.cards)!;
+    expect(button.querySelector("[data-cover]")).toHaveAttribute(
+      "data-cover",
+      shown
+    );
+    fireEvent.click(button);
+    const picker = screen.getByTestId("hp-cover-picker");
+    // One of each card in the deck, the current one checked.
+    expect(screen.getByTestId(`hp-cover-${shown}`)).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(picker.querySelectorAll('[role="radio"]')).toHaveLength(
+      new Set(RATTLE_RUSH.cards).size
+    );
+    fireEvent.click(screen.getByTestId("hp-cover-flare"));
+    expect(screen.queryByTestId("hp-cover-picker")).toBeNull();
+    expect(button.querySelector("[data-cover]")).toHaveAttribute(
+      "data-cover",
+      "flare"
+    );
+    fireEvent.click(screen.getByTestId("hp-deck-save"));
+    expect(onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cover: "flare" }),
+      false
+    );
+  });
+
+  it("a cover taken out of the deck falls back, and isn't saved", () => {
+    const { onSave } = renderEditor(RATTLE_RUSH.cards, "rattlers");
+    fireEvent.click(screen.getByTestId("hp-deck-cover"));
+    fireEvent.click(screen.getByTestId("hp-cover-getaway"));
+    // The deck's one Getaway out: the cover goes back to the default.
+    fireEvent.click(screen.getByTestId("hp-deck-card-getaway"));
+    expect(
+      screen.getByTestId("hp-deck-cover").querySelector("[data-cover]")
+    ).toHaveAttribute("data-cover", defaultCover(RATTLE_RUSH.cards)!);
+    // Back to 20 with a second Ripsaw, so it can be saved.
+    fireEvent.click(screen.getByTestId("hp-deck-card-ripsaw"));
+    fireEvent.click(screen.getByTestId("hp-pool-ripsaw"));
+    fireEvent.click(screen.getByTestId("hp-pool-ripsaw"));
+    fireEvent.click(screen.getByTestId("hp-deck-save"));
+    const [saved] = onSave.mock.lastCall as [DeckSlot];
+    expect(saved.cards).not.toContain("getaway");
+    expect("cover" in saved).toBe(false);
+  });
+
+  it("Done closes the cover picker and keeps the cover", () => {
+    renderEditor(RATTLE_RUSH.cards, "rattlers");
+    fireEvent.click(screen.getByTestId("hp-deck-cover"));
+    fireEvent.click(screen.getByTestId("hp-cover-done"));
+    expect(screen.queryByTestId("hp-cover-picker")).toBeNull();
+  });
+
+  it("an empty deck has no cover to pick yet", () => {
+    renderEditor([], "rattlers");
+    expect(screen.getByTestId("hp-deck-cover")).toBeDisabled();
+  });
+});
+
 describe("the deck list", () => {
   it("shows each deck's faction, ready or not, and opens one to edit", () => {
     const onEdit = jest.fn();
@@ -326,6 +400,16 @@ describe("the deck list", () => {
     expect(screen.getByTestId("hp-deck-slot-1")).toHaveTextContent(
       "Build a deck here."
     );
+    // Each deck wears its cover (0.82.0): the pick, else its priciest card.
+    expect(
+      screen.getByTestId("hp-deck-slot-0").querySelector("[data-cover]")
+    ).toHaveAttribute("data-cover", defaultCover(RATTLE_RUSH.cards)!);
+    expect(
+      screen.getByTestId("hp-deck-slot-1").querySelector("[data-cover]")
+    ).toHaveAttribute("data-cover", "none");
+    expect(
+      screen.getByTestId("hp-deck-starter-brass").querySelector("[data-cover]")
+    ).toHaveAttribute("data-cover", defaultCover(IRON_LINE.cards)!);
     fireEvent.click(screen.getByTestId("hp-deck-slot-1"));
     expect(onEdit).toHaveBeenCalledWith(1);
     const upgrades = screen.getByTestId("hp-decks-upgrades");

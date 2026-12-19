@@ -2,6 +2,7 @@ import { DECK_RULES } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS, FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { type DeckRef, isSlotOpen } from "@/lib/hardpoint/deck/choices";
+import { coverOf } from "@/lib/hardpoint/deck/cover";
 import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { deckProblems } from "@/lib/hardpoint/deck/rules";
 import { recordLine } from "@/lib/hardpoint/match";
@@ -10,12 +11,12 @@ import { RANK, rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { DeckSlot } from "@/lib/hardpoint/save";
 import { type Trees, ownedArsenal } from "@/lib/hardpoint/tree/tree";
 import FactionBadge from "../faction/FactionBadge";
-import FactionEmblem from "../faction/FactionEmblem";
 import { factionStyle } from "../faction/factionStyle";
 import { SECTION_TITLE } from "../menu/DeckPicker";
 import ScreenHeader from "../menu/ScreenHeader";
 import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
 import UpgradesRow from "../tree/UpgradesRow";
+import DeckCover from "./DeckCover";
 
 interface DeckSlotsProps {
   decks: readonly DeckSlot[];
@@ -33,6 +34,10 @@ interface DeckSlotsProps {
 }
 
 const CARD = `flex w-full touch-manipulation items-start gap-3 rounded-[6px] border bg-[#0a1017]/75 p-4 text-left transition-colors active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`;
+
+/** A deck's cover in the list: a small upright picture (0.82.0). */
+const THUMB =
+  "h-[4.5rem] w-14 shrink-0 overflow-hidden rounded-[4px] border border-white/15";
 
 const TITLE = `${DISPLAY} text-2xl leading-none font-bold text-white`;
 
@@ -116,7 +121,11 @@ export default function DeckSlots({
                     aria-label={`${preset.name}, ${FACTIONS[f].name} starter${isInUse ? ", in use" : ""}. View.`}
                     className={`${CARD} ${factionStyle(f).border}`}
                   >
-                    <FactionEmblem faction={f} weight={1} className="size-9" />
+                    <DeckCover
+                      card={coverOf(preset.cards, null)}
+                      faction={f}
+                      className={THUMB}
+                    />
                     <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={`${TITLE} min-w-0 truncate pb-1`}>
@@ -216,10 +225,10 @@ function OwnDeck({
         isEmpty ? "border-white/15" : factionStyle(deck.faction).border
       } ${isOpen ? "" : "opacity-60"}`}
     >
-      <FactionEmblem
+      <DeckCover
+        card={coverOf(deck.cards, deck.cover)}
         faction={deck.faction}
-        weight={1}
-        className={`size-9 ${isEmpty ? "opacity-40" : ""}`}
+        className={THUMB}
       />
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="flex items-baseline justify-between gap-2">

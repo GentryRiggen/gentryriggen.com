@@ -49,8 +49,7 @@ export function withCover<T extends { cards: DeckList; cover?: CardId }>(
   slot: T,
   cover: CardId | null | undefined
 ): T {
-  const { cover: _was, ...rest } = slot;
-  return cover && slot.cards.includes(cover)
-    ? ({ ...rest, cover } as T)
-    : (rest as T);
+  const rest = { ...slot };
+  delete rest.cover;
+  return cover && slot.cards.includes(cover) ? { ...rest, cover } : rest;
 }
