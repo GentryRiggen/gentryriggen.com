@@ -150,3 +150,35 @@ test("a pet made on one device is there on the next @smoke", async ({
   await tablet.context.close();
   await phone.context.close();
 });
+
+test("gets back an earlier copy on the account page", async ({ browser }) => {
+  const server = new AccountServer();
+  const { context, page } = await device(browser, server);
+  const uid = server.uidOf(EMAIL);
+  const copy = JSON.stringify({
+    v: 1,
+    keys: { "planet-smasher:progress:v1": '{"copy":true}' },
+  });
+  await context.addInitScript(
+    ([key, at, data]) => {
+      if (window.localStorage.getItem(key) === null)
+        window.localStorage.setItem(key, JSON.stringify([{ at, data }]));
+    },
+    [`gr:backup:${uid}:planet-smasher`, Date.now() - 86_400_000, copy] as const
+  );
+  await page.goto("/account");
+  await signInFrom(page, server);
+  await expect(page.getByTestId("account-email-shown")).toHaveText(EMAIL);
+  await page.getByTestId("account-copies-planet-smasher").click();
+  await page.getByRole("button", { name: "Use this copy" }).click();
+  await page.getByTestId("account-copy-confirm-planet-smasher").click();
+  await expect(
+    page.getByTestId("account-copy-done-planet-smasher")
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      window.localStorage.getItem("planet-smasher:progress:v1")
+    )
+  ).toBe('{"copy":true}');
+  await context.close();
+});
