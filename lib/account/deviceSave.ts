@@ -8,9 +8,11 @@ import {
   type Bundle,
   type CloudGame,
   bundleText,
+  isUntouched,
   parseBundle,
 } from "./cloudGame";
-import { adoptKey, backupKey } from "./keys";
+import { pack, unpack } from "./cloudSave";
+import { adoptKey, backupKey, ownerKey } from "./keys";
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -40,12 +42,13 @@ export function readDevice(
   }
 }
 
+/** Writes exactly `bundle`'s keys, removing the game's others. */
 function writeKeys(game: CloudGame, bundle: Bundle, store: Store): boolean {
   try {
     for (const key of game.keys) {
       const value = bundle[key];
       if (value !== undefined) store.setItem(key, value);
-      else if (!game.keepIfMissing?.includes(key)) store.removeItem(key);
+      else store.removeItem(key);
     }
     return true;
   } catch {
@@ -53,20 +56,45 @@ function writeKeys(game: CloudGame, bundle: Bundle, store: Store): boolean {
   }
 }
 
-/** How many copies of a game set aside are kept, newest first. */
-export const BACKUPS = 2;
+/**
+ * The game to write here when the account's `theirs` is taken over `mine`.
+ * The player's own device keeps its anonymous accounts (`keepHere` always,
+ * `keepIfMissing` when the account has none); another player's device keeps
+ * nothing of its game: it was set aside as theirs.
+ */
+export function takenBundle(
+  game: CloudGame,
+  theirs: Bundle,
+  mine: Bundle,
+  isOwn: boolean
+): Bundle {
+  const out: Bundle = { ...theirs };
+  if (!isOwn) return out;
+  for (const key of game.keepHere ?? [])
+    if (mine[key] !== undefined) out[key] = mine[key];
+  for (const key of game.keepIfMissing ?? [])
+    if (out[key] === undefined && mine[key] !== undefined) out[key] = mine[key];
+  return out;
+}
+
+/** How many copies of a game set aside are kept per player, newest first. */
+export const BACKUPS = 5;
+/** Their packed size together, so copies never crowd the games out of storage. */
+export const BACKUP_CHARS = 1_500_000;
 
 export interface Backup {
   at: number;
+  /** `pack`ed `bundleText`. */
   data: string;
 }
 
 export function readBackups(
+  uid: string,
   slug: string,
   store: Store | null = storage()
 ): Backup[] {
   try {
-    const v: unknown = JSON.parse(store?.getItem(backupKey(slug)) ?? "[]");
+    const v: unknown = JSON.parse(store?.getItem(backupKey(uid, slug)) ?? "[]");
     return Array.isArray(v)
       ? v.filter(
           (b): b is Backup =>
@@ -81,31 +109,100 @@ export function readBackups(
   }
 }
 
+/** A copy's game, as `parseBundle` reads it; null when it can't be read. */
+export function backupBundle(game: CloudGame, backup: Backup): Bundle | null {
+  const text = unpack(backup.data);
+  return text === null ? null : parseBundle(game, text);
+}
+
 /**
- * Sets a copy of `bundle` aside on this device. False when it couldn't be
- * (storage full): then nothing may replace it.
+ * Sets a copy of `bundle` aside on this device as `uid`'s. False when it
+ * couldn't be (storage full): then nothing may replace it.
  */
 export function backUp(
   game: CloudGame,
+  uid: string,
   bundle: Bundle,
   nowMs: number,
   store: Store | null = storage()
 ): boolean {
   if (!store) return false;
-  const kept = [
-    { at: nowMs, data: bundleText(game, bundle) },
-    ...readBackups(game.slug, store),
-  ].slice(0, BACKUPS);
+  const data = pack(bundleText(game, bundle));
+  const before = readBackups(uid, game.slug, store);
+  // The same game as the newest copy: kept already.
+  if (before[0]?.data === data) return true;
+  const all = [{ at: nowMs, data }, ...before].slice(0, BACKUPS);
+  // Within the budget, the newest always kept.
+  let size = 0;
+  const kept = all.filter((b, i) => {
+    size += b.data.length;
+    return i === 0 || size <= BACKUP_CHARS;
+  });
   // A full disk: drop the oldest and try once more.
   for (let n = kept.length; n >= 1; n -= 1) {
     try {
-      store.setItem(backupKey(game.slug), JSON.stringify(kept.slice(0, n)));
+      store.setItem(
+        backupKey(uid, game.slug),
+        JSON.stringify(kept.slice(0, n))
+      );
       return true;
     } catch {
       // Try with fewer.
     }
   }
   return false;
+}
+
+/** Who this device's game last synced with (`ownerKey`). */
+export function readOwner(
+  slug: string,
+  store: Store | null = storage()
+): string | null {
+  try {
+    const v = store?.getItem(ownerKey(slug)) ?? null;
+    return v ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeOwner(
+  slug: string,
+  uid: string,
+  store: Store | null = storage()
+): void {
+  try {
+    store?.setItem(ownerKey(slug), uid);
+  } catch {
+    // Full storage: the sync record still says whose it is.
+  }
+}
+
+/**
+ * Puts the copy taken at `at` back in place of the game here, which is set
+ * aside first. The game reads it as its page next opens.
+ */
+export function restoreBackup(
+  game: CloudGame,
+  uid: string,
+  at: number,
+  nowMs: number,
+  store: Store | null = storage()
+): boolean {
+  if (!store) return false;
+  const copy = readBackups(uid, game.slug, store).find((b) => b.at === at);
+  const bundle = copy && backupBundle(game, copy);
+  if (!bundle) return false;
+  const current = readDevice(game, store);
+  if (!current) return false;
+  if (!isUntouched(game, current) && !backUp(game, uid, current, nowMs, store))
+    return false;
+  return adoptOnDevice(
+    game,
+    takenBundle(game, bundle, current, true),
+    nowMs,
+    store
+  );
 }
 
 /**

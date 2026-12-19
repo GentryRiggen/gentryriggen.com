@@ -49,6 +49,12 @@ export interface CloudGame {
    */
   keepIfMissing?: readonly string[];
   /**
+   * Keys whose value on this device wins over the account's when the
+   * account's game is taken (an anonymous account another game here shares:
+   * swapping it would cut that game off from what it made).
+   */
+  keepHere?: readonly string[];
+  /**
    * The least time between two writes while playing (a game that saves every
    * few seconds would write all the time). Leaving the page always writes.
    * Default 30 s.

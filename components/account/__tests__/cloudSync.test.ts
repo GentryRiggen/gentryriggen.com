@@ -9,6 +9,7 @@ import {
   OLD_PLAYER_AUTH_KEY,
   PLAYER_AUTH_KEY,
   SESSION_KEY,
+  ownerKey,
   syncKey,
 } from "@/lib/account/keys";
 import { FakeFirebase } from "@/lib/account/testing";
@@ -24,6 +25,8 @@ import {
   signOut,
 } from "../accountStore";
 import {
+  claimDeviceGame,
+  restoreCopy,
   cloudSettled,
   cloudStatus,
   flushCloudSaves,
@@ -119,10 +122,14 @@ class Device {
   }
 }
 
-const online = () => {
-  const kept = server.playerSaves.get(`${server.uidOf(EMAIL)}/planet-smasher`);
+const onlineFor = (email: string) => {
+  const kept = server.playerSaves.get(`${server.uidOf(email)}/planet-smasher`);
   return kept && JSON.parse(JSON.parse(unpack(kept.data)!).keys[KEY]).stars;
 };
+const online = () => onlineFor(EMAIL);
+const SIBLING = "sister@example.com";
+const starsIn = (b: { data: string }) =>
+  JSON.parse(JSON.parse(unpack(b.data)!).keys[KEY]).stars;
 
 beforeAll(() => {
   Object.assign(globalThis, { TextEncoder });
@@ -216,8 +223,8 @@ describe("one game on two devices", () => {
     await phone.use();
     expect(online()).toBe(7);
     expect(phone.stars).toBe(7);
-    const [backup] = readBackups(game.slug);
-    expect(JSON.parse(JSON.parse(backup.data).keys[KEY]).stars).toBe(2);
+    const [backup] = readBackups(server.uidOf(EMAIL), game.slug);
+    expect(starsIn(backup)).toBe(2);
 
     await tablet.use();
     expect(tablet.stars).toBe(7);
@@ -232,8 +239,8 @@ describe("one game on two devices", () => {
     await phone.signIn();
     expect(phone.stars).toBe(9);
     expect(online()).toBe(9);
-    const [backup] = readBackups(game.slug);
-    expect(JSON.parse(JSON.parse(backup.data).keys[KEY]).stars).toBe(2);
+    const [backup] = readBackups(server.uidOf(EMAIL), game.slug);
+    expect(starsIn(backup)).toBe(2);
   });
 
   it("queues what was played offline and puts it up when back", async () => {
@@ -260,7 +267,7 @@ describe("one game on two devices", () => {
     await tablet.look();
     expect(cloudStatus(game.slug)).toBe("saved");
     expect(tablet.reloads).toBe(0);
-    expect(readBackups(game.slug)).toEqual([]);
+    expect(readBackups(server.uidOf(EMAIL), game.slug)).toEqual([]);
   });
 
   it("brings a lost game back, but not one started over", async () => {
@@ -414,17 +421,133 @@ describe("the site's one sign-in", () => {
     );
   });
 
-  it("forgets the sync state of a different player", async () => {
+  it("never puts up a game another account's sync record names", async () => {
+    const tablet = await new Device().use();
     window.localStorage.setItem(
       syncKey("planet-smasher"),
       JSON.stringify({ uid: "someone-else", rev: 9, base: "x" })
     );
+    await tablet.play(2);
+    await tablet.signIn();
+    expect(online()).toBeUndefined();
+    expect(cloudStatus(game.slug)).toBe("elsewhere");
+    expect(tablet.stars).toBe(2);
+  });
+});
+
+describe("one device, more than one player", () => {
+  it("never puts a brother's game into his sister's empty account", async () => {
+    const tablet = await new Device().use();
+    window.localStorage.setItem(AUTH, '{"uid":"brother-anon"}');
+    await tablet.play(6);
+    await tablet.signIn();
+    expect(online()).toBe(6);
+    await signOut();
+    // Signing out forgets what the game had in common with the account.
+    expect(window.localStorage.getItem(syncKey(game.slug))).toBeNull();
+    expect(window.localStorage.getItem(ownerKey(game.slug))).toBe(
+      server.uidOf(EMAIL)
+    );
+    await tablet.play(7);
+    await tablet.signIn(SIBLING);
+    await tablet.play(8);
+    await syncCloud(game.slug, "leave");
+    expect(onlineFor(SIBLING)).toBeUndefined();
+    expect(cloudStatus(game.slug)).toBe("elsewhere");
+    expect(tablet.stars).toBe(8);
+    expect(online()).toBe(6);
+
+    // Unless she says it's hers, on her account page.
+    claimDeviceGame(game.slug);
+    await tablet.look();
+    expect(onlineFor(SIBLING)).toBe(8);
+  });
+
+  it("takes the sister's own game and sets the brother's aside as his", async () => {
+    const phone = await new Device().use();
+    await phone.play(3);
+    await phone.signIn(SIBLING);
+    expect(onlineFor(SIBLING)).toBe(3);
+
+    const tablet = await new Device().use();
+    window.localStorage.setItem(AUTH, '{"uid":"brother-anon"}');
+    await tablet.play(9);
+    await tablet.signIn();
+    await signOut();
+    await tablet.play(10);
+    await tablet.signIn(SIBLING);
+    // Hers, though his went further, and nothing of his went up or stayed.
+    expect(tablet.stars).toBe(3);
+    expect(onlineFor(SIBLING)).toBe(3);
+    expect(online()).toBe(9);
+    expect(window.localStorage.getItem(AUTH)).toBeNull();
+    expect(readBackups(server.uidOf(SIBLING), game.slug)).toEqual([]);
+    const [his] = readBackups(server.uidOf(EMAIL), game.slug);
+    expect(starsIn(his)).toBe(10);
+    expect(JSON.parse(unpack(his.data)!).keys[AUTH]).toBe(
+      '{"uid":"brother-anon"}'
+    );
+  });
+
+  it("two children on one email: both games kept, one in play and one set aside on each device", async () => {
+    const tablet = await new Device().use();
+    await tablet.play(3);
+    await tablet.signIn();
+    const phone = await new Device().use();
+    await phone.play(5);
+    await phone.signIn();
+    // The one further on is played; the other is a copy on that device.
+    expect(online()).toBe(5);
+    expect(phone.stars).toBe(5);
+    expect(starsIn(readBackups(server.uidOf(EMAIL), game.slug)[0])).toBe(3);
+
+    await tablet.use();
+    expect(tablet.stars).toBe(5);
+    expect(starsIn(readBackups(server.uidOf(EMAIL), game.slug)[0])).toBe(3);
+  });
+});
+
+describe("an earlier copy", () => {
+  it("comes back from the account page and goes up over the account's, which is kept", async () => {
     const tablet = await new Device().use();
     await tablet.play(2);
     await tablet.signIn();
+    const phone = await new Device().use();
+    await phone.play(7);
+    await phone.signIn();
+    // The phone's game went further, so the tablet's 2 was set aside.
+    expect(online()).toBe(7);
+    const uid = server.uidOf(EMAIL);
+    const [copy] = readBackups(uid, game.slug);
+    expect(starsIn(copy)).toBe(2);
+    expect(restoreCopy(game, copy.at)).toBe(true);
+    expect(phone.stars).toBe(2);
+    await phone.look();
     expect(online()).toBe(2);
-    expect(
-      JSON.parse(window.localStorage.getItem(syncKey("planet-smasher"))!).uid
-    ).toBe(server.uidOf(EMAIL));
+    expect(readBackups(uid, game.slug).map(starsIn)).toEqual([7, 2]);
+  });
+});
+
+describe("two tabs", () => {
+  it("puts nothing up from a tab another tab wrote under, and reads again", async () => {
+    const tablet = await new Device().use();
+    await tablet.play(4);
+    await tablet.signIn();
+    // Another tab took a game from the account and wrote it.
+    window.localStorage.setItem(KEY, JSON.stringify({ stars: 9 }));
+    window.dispatchEvent(new StorageEvent("storage", { key: KEY }));
+    // This tab's game still holds 4 and saves it over.
+    window.localStorage.setItem(KEY, JSON.stringify({ stars: 4 }));
+    await syncCloud(game.slug, "change");
+    await syncCloud(game.slug, "leave");
+    expect(online()).toBe(4);
+    window.localStorage.setItem(KEY, JSON.stringify({ stars: 1 }));
+    await syncCloud(game.slug, "leave");
+    expect(online()).toBe(4);
+    // Back on this tab: it reads the game again before anything goes up.
+    const before = tablet.reloads;
+    await tablet.look();
+    expect(tablet.reloads).toBe(before + 1);
+    expect(online()).toBe(4);
   });
 });

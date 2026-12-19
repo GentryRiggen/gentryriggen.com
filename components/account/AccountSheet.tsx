@@ -24,6 +24,8 @@ const STATUS_WORDS: Record<CloudStatus, string> = {
   update: "This game needs updating before it can use your saved progress.",
   tooBig:
     "This game is too big to save to your account. It's kept on this device.",
+  elsewhere:
+    "The game on this device was saved by someone else's account, so it isn't saved to yours. To make it yours, open your account page.",
 };
 
 /** The account over a game: sign in, or who is signed in and how saving goes. */

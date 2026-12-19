@@ -6,13 +6,15 @@ import {
   browserEnv,
   isRealBrowser,
 } from "@/lib/firebase/appCheck";
-import type { AccountGame } from "@/lib/account/games";
+import { type AccountGame, CLOUD_SLUGS } from "@/lib/account/games";
 import {
+  HARDPOINT_ACCOUNT_KEY,
   OLD_PLAYER_AUTH_KEY,
   PLAYER_AUTH_KEY,
   SESSION_KEY,
   type StoredSession,
   parseSession,
+  syncKey,
 } from "@/lib/account/keys";
 import {
   type LinkRequest,
@@ -120,7 +122,7 @@ function writeKey(key: string, value: string | null): boolean {
 function moveOldSignIn(): void {
   if (readKey(PLAYER_AUTH_KEY) === null) {
     const token = readKey(OLD_PLAYER_AUTH_KEY);
-    const old = parseSession(readKey("hardpoint:account:v1"));
+    const old = parseSession(readKey(HARDPOINT_ACCOUNT_KEY));
     if (token !== null && old) {
       writeKey(PLAYER_AUTH_KEY, token);
       writeKey(
@@ -344,6 +346,11 @@ export function forgetAccount(patch: Partial<AccountState> = {}): void {
   forgetSignIn(PLAYER_AUTH_KEY);
   forgetSignIn(OLD_PLAYER_AUTH_KEY);
   writeKey(SESSION_KEY, null);
+  // What each game had in common with the account goes, and Hardpoint's
+  // record (it holds the email). Whose each game is (`gr:owner`) and the
+  // copies set aside, per player, stay.
+  for (const slug of CLOUD_SLUGS) writeKey(syncKey(slug), null);
+  writeKey(HARDPOINT_ACCOUNT_KEY, null);
   set({ session: null, ...patch });
 }
 
@@ -402,10 +409,10 @@ export function signInAgeMs(idToken: string): number {
   }
 }
 
-function markLeaving(): void {
+function markLeaving(isLeaving = true): void {
   const { session } = state;
   if (!session) return;
-  const leaving = { ...session, isLeaving: true };
+  const leaving = { ...session, isLeaving };
   writeKey(SESSION_KEY, JSON.stringify(leaving));
   set({ session: leaving });
 }
@@ -427,10 +434,14 @@ export function deleteAccount(): Promise<"ok" | "stale" | "error"> {
     if (session === "gone") return "ok";
     if (!session) return "error";
     if (signInAgeMs(session.idToken) > FRESH_MS) return "stale";
-    const { eraseEverything } = await import("@/lib/account/erase");
-    if (!(await eraseEverything(session, accountDeps()))) return "error";
-    // If the last step fails, nothing goes up again and it can be retried.
+    // Nothing goes up again from here on, even from another tab.
     markLeaving();
+    const { eraseEverything } = await import("@/lib/account/erase");
+    if (!(await eraseEverything(session, accountDeps()))) {
+      markLeaving(false);
+      return "error";
+    }
+    // If the last step fails, nothing goes up again and it can be retried.
     const login = await deleteLogin(session.idToken, deps);
     if (login === "ok") forgetAccount();
     return login;

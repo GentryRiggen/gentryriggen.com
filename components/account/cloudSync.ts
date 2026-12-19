@@ -5,6 +5,9 @@ import {
   type Bundle,
   type CloudGame,
   gameFingerprint,
+  isReadable,
+  isSameGame,
+  isUntouched,
   parseBundle,
   bundleText,
 } from "@/lib/account/cloudGame";
@@ -15,7 +18,15 @@ import {
   writeCloudSave,
 } from "@/lib/account/cloudSave";
 import { decide } from "@/lib/account/decide";
-import { adoptOnDevice, backUp, readDevice } from "@/lib/account/deviceSave";
+import {
+  adoptOnDevice,
+  backUp,
+  readDevice,
+  readOwner,
+  restoreBackup,
+  takenBundle,
+  writeOwner,
+} from "@/lib/account/deviceSave";
 import { syncKey, PLAYER_AUTH_KEY } from "@/lib/account/keys";
 import type { CloudSlug } from "@/lib/account/games";
 import { hasOwn } from "@/lib/game-kit/compat";
@@ -43,7 +54,13 @@ export type CloudStatus =
   /** The account's game is from a newer build: update this one first. */
   | "update"
   /** Bigger than the account takes: kept on this device only. */
-  | "tooBig";
+  | "tooBig"
+  /**
+   * This device's game is another player's (it last synced with another
+   * account) and this account has none: left alone, never put up, until the
+   * player brings it over from /account (`claimDeviceGame`).
+   */
+  | "elsewhere";
 
 /** What this device last had in common with the account, per game. */
 export interface SyncRecord {
@@ -61,6 +78,8 @@ export interface SyncRecord {
   changedAt: number | null;
   /** Started over here, and not yet online. */
   hasStartedOver: boolean;
+  /** An earlier copy was got back here, and not yet online. */
+  isRestored: boolean;
 }
 
 const freshRecord = (uid: string): SyncRecord => ({
@@ -72,6 +91,7 @@ const freshRecord = (uid: string): SyncRecord => ({
   savedAt: null,
   changedAt: null,
   hasStartedOver: false,
+  isRestored: false,
 });
 
 const isRev = (v: unknown): v is number =>
@@ -105,6 +125,7 @@ export function parseRecord(raw: string | null): SyncRecord | null {
       savedAt: num("savedAt"),
       changedAt: num("changedAt"),
       hasStartedOver: of("hasStartedOver") === true,
+      isRestored: of("isRestored") === true,
     };
   } catch {
     return null;
@@ -128,6 +149,54 @@ function writeRecord(slug: CloudSlug, record: SyncRecord): void {
   }
 }
 
+/**
+ * Whose game this device's is: the account it last synced with (`gr:owner`),
+ * or the one a sync record still names. Null: never synced with any.
+ */
+export function ownerHere(slug: CloudSlug): string | null {
+  const owner = readOwner(slug);
+  if (owner) return owner;
+  try {
+    return parseRecord(window.localStorage.getItem(syncKey(slug)))?.uid ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The game here is another player's, and this account hasn't taken it. */
+export function isElsewhere(slug: CloudSlug, uid: string): boolean {
+  const owner = ownerHere(slug);
+  return owner !== null && owner !== uid;
+}
+
+/**
+ * The player says this device's game is theirs (from /account): it goes up
+ * to their account the next time the game opens.
+ */
+export function claimDeviceGame(slug: CloudSlug): void {
+  const uid = currentAccount().session?.uid;
+  if (!uid) return;
+  writeOwner(slug, uid);
+  writeRecord(slug, freshRecord(uid));
+}
+
+/**
+ * Gets the copy set aside at `at` back on this device (from /account): the
+ * game here is set aside first, and the copy goes up to the account the next
+ * time the game opens, over what the account has (which is set aside too).
+ */
+export function restoreCopy(game: CloudGame, at: number): boolean {
+  const uid = currentAccount().session?.uid;
+  if (!uid || !restoreBackup(game, uid, at, Date.now())) return false;
+  const owner = ownerHere(game.slug);
+  writeOwner(game.slug, uid);
+  writeRecord(game.slug, {
+    ...(owner === uid ? readRecord(game.slug, uid) : freshRecord(uid)),
+    isRestored: true,
+  });
+  return true;
+}
+
 /** When each game was last saved to the account on this device. */
 export function savedAtHere(slug: CloudSlug, uid: string): number | null {
   return readRecord(slug, uid).savedAt;
@@ -145,6 +214,12 @@ interface Engine {
   isLookOwed: boolean;
   /** The last text read and its fingerprint: an unchanged game isn't read again. */
   seen: { text: string; print: string } | null;
+  /**
+   * Another tab wrote the game since this one read it: what this tab's game
+   * holds may be older than the device's, so nothing goes up from here
+   * until the page has read the game again.
+   */
+  isStale: boolean;
 }
 
 const engines = new Map<CloudSlug, Engine>();
@@ -191,9 +266,17 @@ export function startCloudSync(
     line: Promise.resolve(),
     isLookOwed: true,
     seen: null,
+    isStale: false,
   };
   engines.set(game.slug, engine);
+  // Only other tabs' writes arrive as storage events.
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || game.keys.includes(event.key))
+      engine.isStale = true;
+  };
+  window.addEventListener("storage", onStorage);
   return () => {
+    window.removeEventListener("storage", onStorage);
     if (engines.get(game.slug) === engine) engines.delete(game.slug);
   };
 }
@@ -240,6 +323,16 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
   const { game } = engine;
   if (!session || session.isLeaving || !isAccountOnline()) return;
   if (!engine.isPlaying()) return;
+  if (engine.isStale) {
+    // Read the game again when the player comes back to this tab; never put
+    // up what this tab holds.
+    if (reason === "open") {
+      engine.isStale = false;
+      engine.seen = null;
+      engine.reload();
+    }
+    return;
+  }
   if (reason === "open") engine.isLookOwed = true;
   if (reason !== "open" && engine.status === "update") return;
   const mine = readDevice(game);
@@ -339,6 +432,7 @@ async function put(
     return true;
   }
   if (result === "ok") {
+    writeOwner(game.slug, session.uid);
     const latest = readRecord(game.slug, session.uid);
     writeRecord(game.slug, {
       ...latest,
@@ -349,31 +443,48 @@ async function put(
       savedAt: Date.now(),
       changedAt: null,
       hasStartedOver: false,
+      isRestored: false,
     });
   }
   setStatus(engine, result === "ok" ? "saved" : "offline");
   return true;
 }
 
-/** Replaces the game here with `theirs` (the page reloads). */
+/**
+ * Replaces the game here with `theirs` (the page reloads). A game here that
+ * is different and not empty is set aside first, as `owner`'s.
+ */
 function take(
   engine: Engine,
   uid: string,
   theirs: Bundle,
   rev: number,
-  wrote: string
+  wrote: string,
+  owner: string = uid
 ): boolean {
   const { game } = engine;
-  if (!adoptOnDevice(game, theirs, Date.now())) return false;
+  const mine = readDevice(game);
+  if (!mine) return false;
+  const nowMs = Date.now();
+  if (
+    !isUntouched(game, mine) &&
+    !isSameGame(game, mine, theirs) &&
+    !backUp(game, owner, mine, nowMs)
+  )
+    return false;
+  const taken = takenBundle(game, theirs, mine, owner === uid);
+  if (!adoptOnDevice(game, taken, nowMs)) return false;
+  writeOwner(game.slug, uid);
   writeRecord(game.slug, {
     ...readRecord(game.slug, uid),
     rev,
-    base: gameFingerprint(game, theirs),
+    base: gameFingerprint(game, taken),
     wrote,
     sent: null,
-    savedAt: Date.now(),
+    savedAt: nowMs,
     changedAt: null,
     hasStartedOver: false,
+    isRestored: false,
   });
   setStatus(engine, "saved");
   engine.reload();
@@ -407,6 +518,24 @@ async function settle(engine: Engine, session: AuthSession): Promise<boolean> {
       writeRecord(game.slug, record);
     }
     const theirs = cloud === "none" ? null : parseBundle(game, cloud.data);
+    // Another player's game here: never put up, joined or sent anywhere.
+    const owner = ownerHere(game.slug);
+    if (owner !== null && owner !== session.uid) {
+      if (
+        cloud === "none" ||
+        !theirs ||
+        !isReadable(game, theirs) ||
+        isUntouched(game, theirs)
+      ) {
+        setStatus(engine, "elsewhere");
+        return true;
+      }
+      if (cloud.build > game.build || game.isNewer?.(theirs)) {
+        setStatus(engine, "update");
+        return true;
+      }
+      return take(engine, session.uid, theirs, cloud.rev, cloud.wrote, owner);
+    }
     const next = decide(
       game,
       mine,
@@ -416,6 +545,7 @@ async function settle(engine: Engine, session: AuthSession): Promise<boolean> {
     const nowMs = Date.now();
     switch (next.to) {
       case "rest":
+        if (cloud !== "none") writeOwner(game.slug, session.uid);
         writeRecord(game.slug, {
           ...record,
           sent: null,
@@ -437,11 +567,11 @@ async function settle(engine: Engine, session: AuthSession): Promise<boolean> {
         return true;
       case "take": {
         if (cloud === "none" || !theirs) return true;
-        if (next.backUp && !backUp(game, mine, nowMs)) return false;
         return take(engine, session.uid, theirs, cloud.rev, cloud.wrote);
       }
       case "merge": {
-        if (cloud === "none" || !backUp(game, mine, nowMs)) return false;
+        if (cloud === "none" || !backUp(game, session.uid, mine, nowMs))
+          return false;
         const id = newWriteId();
         const wrote = withWrite(cloud.wrote, id);
         setStatus(engine, "saving");
@@ -462,7 +592,8 @@ async function settle(engine: Engine, session: AuthSession): Promise<boolean> {
         return take(engine, session.uid, next.merged, next.rev, wrote);
       }
       case "put": {
-        if (next.backUp && theirs && !backUp(game, theirs, nowMs)) return false;
+        if (next.backUp && theirs && !backUp(game, session.uid, theirs, nowMs))
+          return false;
         const isDone = await put(
           engine,
           session,

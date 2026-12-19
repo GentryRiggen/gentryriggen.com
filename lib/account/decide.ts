@@ -27,6 +27,11 @@ export interface Common {
   changedAt: number | null;
   /** The player started over here, so an empty game is what they want. */
   hasStartedOver: boolean;
+  /**
+   * The player got an earlier copy back here (from /account): it goes up
+   * over the account's, which is set aside first.
+   */
+  isRestored?: boolean;
 }
 
 export type Decision =
@@ -52,12 +57,13 @@ export function decide(
   game: CloudGame,
   mine: Bundle,
   cloud: Cloud | "none",
-  { rev, base, changedAt, hasStartedOver }: Common
+  { rev, base, changedAt, hasStartedOver, isRestored }: Common
 ): Decision {
   // This device's game is from a newer build: never put up or replaced.
   if (game.isNewer?.(mine)) return { to: "update" };
   const isEmptyHere = isUntouched(game, mine);
   if (cloud === "none") {
+    if (isRestored) return { to: "put", rev: 1 };
     if (rev > 0) return { to: "gone" };
     return isEmptyHere ? { to: "rest" } : { to: "put", rev: 1 };
   }
@@ -69,6 +75,7 @@ export function decide(
     return isEmptyHere ? { to: "rest" } : { to: "put", rev: save.rev + 1 };
   }
   if (game.isNewer?.(theirs)) return { to: "update" };
+  if (isRestored) return { to: "put", rev: save.rev + 1, backUp: "theirs" };
   const isMineSame = base !== null && gameFingerprint(game, mine) === base;
   if (base && save.rev === rev && isMineSame) return { to: "rest" };
   const isEmptyThere = isUntouched(game, theirs);
