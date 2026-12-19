@@ -15,7 +15,12 @@ import { firebaseConfig, type FirebaseWebConfig } from "./config";
  */
 
 export const APP_CHECK_HEADER = "X-Firebase-AppCheck";
-export type AppCheckAction = "pageview" | "game_event" | "leaderboard";
+export type AppCheckAction =
+  | "pageview"
+  | "game_event"
+  | "leaderboard"
+  /** A finished Hardpoint battle (0.81.0): recorded for the owner too. */
+  | "hp_battle";
 
 const EXCHANGE_BASE = "https://firebaseappcheck.googleapis.com";
 const RECAPTCHA_SRC = "https://www.google.com/recaptcha/enterprise.js";
@@ -97,7 +102,8 @@ export function isRealBrowser(env: AppCheckEnv | null): env is AppCheckEnv {
 /**
  * Analytics sends nothing for the owner or for bots, so it does not load
  * reCAPTCHA for them either. Leaderboards still write for those browsers,
- * so they only need a real browser.
+ * so they only need a real browser. Hardpoint's battle records (0.81.0)
+ * are sent for the owner too, never for bots.
  */
 export function canUseAppCheck(
   env: AppCheckEnv | null,
@@ -105,8 +111,10 @@ export function canUseAppCheck(
 ): boolean {
   if (!isRealBrowser(env)) return false;
   if (action === "leaderboard") return true;
-  if (isExcluded(env.storage)) return false;
-  return !isBot(env.userAgent, env.webdriver);
+  if (isBot(env.userAgent, env.webdriver)) return false;
+  // Gentry's own battles are the most useful ones: recorded, tagged `owner`.
+  if (action === "hp_battle") return true;
+  return !isExcluded(env.storage);
 }
 
 let scriptPromise: Promise<void> | null = null;
