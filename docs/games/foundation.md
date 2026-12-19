@@ -87,7 +87,12 @@ Commit references are `git show <sha>`.
       context (`"interrupted"` state, or "running" with a frozen clock after the
       app switcher) and rebuild it on the next gesture. iOS is often just slow
       to hand the sound back, so "broken" is never final: it heals by itself once
-      the clock moves.
+      the clock moves. The session follows the shared "Play on silent" setting
+      (`playOnSilent`, off by default). A game with its own default passes
+      `session` as a function, read at every build (Hardpoint: `hardpointOnSilent`,
+      on by default, in `components/hardpoint/audio/onSilent.ts`), applies it on
+      mount and calls `applyAudioSession()` on unmount, so the next game never
+      inherits its session.
 - [ ] **Never an `<audio>` element for effects or speech.** It takes over Now
       Playing and pauses the player's podcast (4c8ac886). Web Audio only.
 - [ ] Synthesize with `components/game-audio/primitives.ts` (`tone`, `noise`), keep

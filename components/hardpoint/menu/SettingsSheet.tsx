@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import {
-  playOnSilent,
-  setPlayOnSilent,
-} from "@/components/game-audio/audioSession";
+  canPlayOnSilent,
+  hardpointOnSilent,
+  setHardpointOnSilent,
+} from "../audio/onSilent";
 import { hardpointChannels } from "../audio/sound";
 import Switch from "./Switch";
 import { BACKDROP, DANGER_BUTTON, HEADING, SHEET, TEXT_BUTTON } from "./look";
@@ -56,7 +57,7 @@ export default function SettingsSheet({
 }: SettingsSheetProps) {
   const isSoundOn = hardpointChannels.effects.useValue();
   const isMusicOn = hardpointChannels.music.useValue();
-  const isOnSilent = playOnSilent.useValue();
+  const isOnSilent = hardpointOnSilent.useValue();
   return (
     <div
       role="dialog"
@@ -129,18 +130,21 @@ export default function SettingsSheet({
             testId="hp-sound"
             onToggle={() => hardpointChannels.effects.set(!isSoundOn)}
           />
-          {(isSoundOn || isMusicOn) && (
+          {(isSoundOn || isMusicOn) && canPlayOnSilent() && (
             <>
               <Switch
                 label="Play on silent"
                 isOn={isOnSilent}
                 testId="hp-on-silent"
-                onToggle={() => setPlayOnSilent(!isOnSilent)}
+                onToggle={() => setHardpointOnSilent(!isOnSilent)}
               />
-              <p className="border-b border-white/15 py-2 text-sm leading-snug text-[#a9b4c2]">
+              <p
+                data-testid="hp-on-silent-hint"
+                className="border-b border-white/15 py-2 text-sm leading-snug text-[#a9b4c2]"
+              >
                 {isOnSilent
-                  ? "Sound plays with your iPhone on silent, and pauses your music or podcast."
-                  : "Off: your iPhone's silent switch mutes the game too."}
+                  ? "On: sound plays even with your iPhone on silent, and pauses your music. Turn it off to let the silent switch mute the game."
+                  : "Off: the silent switch mutes the game, and your music keeps playing."}
               </p>
             </>
           )}

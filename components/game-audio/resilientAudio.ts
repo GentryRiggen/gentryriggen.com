@@ -55,8 +55,12 @@ export function isAudioSupported(): boolean {
 }
 
 export interface ResilientAudioOptions {
-  /** "ambient" (default) mixes with other apps' audio; "playback" plays on silent. */
-  session?: SessionType;
+  /**
+   * "ambient" (default) mixes with other apps' audio; "playback" plays on
+   * silent. A function is read each time a context is built, so a game's own
+   * setting can change it. Left out, the shared `playOnSilent` decides.
+   */
+  session?: SessionType | (() => SessionType);
   /** Loudness of the master bus, before the reduced-motion softening. */
   masterLevel?: number;
 }
@@ -104,7 +108,7 @@ export function createResilientAudioContext(
     const Ctor = audioContextConstructor();
     if (!Ctor) return null;
     // Before the context exists, or the session type is ignored.
-    applyAudioSession(session);
+    applyAudioSession(typeof session === "function" ? session() : session);
     try {
       const ctx = new Ctor();
       const master = ctx.createGain();
