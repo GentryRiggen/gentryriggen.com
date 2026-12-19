@@ -54,6 +54,7 @@ import {
   legacyDrills,
 } from "./drills/progress";
 import { STARTER_BY_FACTION, STARTER_DECKS } from "./deck/presets";
+import { withCover } from "./deck/cover";
 import { type DeckList, copiesOf, filledDeck, isCardId } from "./deck/rules";
 import { type Match, type MatchMode, NO_RECORD, type WinLoss } from "./match";
 import {
@@ -278,6 +279,13 @@ export interface DeckSlot {
   cards: DeckList;
   /** Battles fought with this slot. */
   record: WinLoss;
+  /**
+   * The card whose art is the deck's picture (0.82.0; ./deck/cover.ts),
+   * always one in `cards`. Missing (any older save): its most expensive
+   * card. Optional, so no schema bump: an older build drops it, and a deck
+   * read without it shows the default.
+   */
+  cover?: CardId;
 }
 
 export interface Stats {
@@ -909,11 +917,16 @@ function parseDeckSlot(v: unknown, i: number): ParsedSlot | null {
   if (!isObj(v) || !cards || typeof v.name !== "string") return null;
   const name = cleanDeckName(v.name, presetSlot(i).name);
   const record = parseRecord(v.record);
+  // A cover that isn't a card, or has left the deck, is dropped.
+  const cover = isCardId(v.cover) ? v.cover : null;
   if (isFactionId(v.faction)) {
-    return { slot: { name, faction: v.faction, cards, record }, joined: false };
+    return {
+      slot: withCover({ name, faction: v.faction, cards, record }, cover),
+      joined: false,
+    };
   }
   const joined = joinFaction(cards, presetSlot(i).faction);
-  return { slot: { name, ...joined, record }, joined: true };
+  return { slot: withCover({ name, ...joined, record }, cover), joined: true };
 }
 
 interface ParsedSlot {
