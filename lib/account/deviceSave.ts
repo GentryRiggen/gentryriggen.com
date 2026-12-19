@@ -179,14 +179,17 @@ export function writeOwner(
 }
 
 /**
- * Puts the copy taken at `at` back in place of the game here, which is set
- * aside first. The game reads it as its page next opens.
+ * Puts `uid`'s copy taken at `at` back in place of the game here. The game
+ * here is set aside first as `owner`'s (whose it is: another player's on a
+ * shared device), and nothing of another player's game, its anonymous
+ * accounts included, comes along into the copy.
  */
 export function restoreBackup(
   game: CloudGame,
   uid: string,
   at: number,
   nowMs: number,
+  owner: string = uid,
   store: Store | null = storage()
 ): boolean {
   if (!store) return false;
@@ -195,11 +198,14 @@ export function restoreBackup(
   if (!bundle) return false;
   const current = readDevice(game, store);
   if (!current) return false;
-  if (!isUntouched(game, current) && !backUp(game, uid, current, nowMs, store))
+  if (
+    !isUntouched(game, current) &&
+    !backUp(game, owner, current, nowMs, store)
+  )
     return false;
   return adoptOnDevice(
     game,
-    takenBundle(game, bundle, current, true),
+    takenBundle(game, bundle, current, owner === uid),
     nowMs,
     store
   );

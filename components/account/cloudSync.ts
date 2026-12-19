@@ -187,8 +187,10 @@ export function claimDeviceGame(slug: CloudSlug): void {
  */
 export function restoreCopy(game: CloudGame, at: number): boolean {
   const uid = currentAccount().session?.uid;
-  if (!uid || !restoreBackup(game, uid, at, Date.now())) return false;
-  const owner = ownerHere(game.slug);
+  if (!uid) return false;
+  // Whose the game here is: a never-synced one counts as this player's.
+  const owner = ownerHere(game.slug) ?? uid;
+  if (!restoreBackup(game, uid, at, Date.now(), owner)) return false;
   writeOwner(game.slug, uid);
   writeRecord(game.slug, {
     ...(owner === uid ? readRecord(game.slug, uid) : freshRecord(uid)),

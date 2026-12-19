@@ -48,6 +48,19 @@ describe("copies set aside", () => {
   });
 });
 
+describe("an earlier copy on someone else's device", () => {
+  it("sets the game here aside as theirs, and none of their accounts comes along", () => {
+    backUp(game, "kid", { [KEY]: stars(3) }, 1);
+    localStorage.setItem(KEY, stars(8));
+    localStorage.setItem(AUTH, "brother");
+    expect(restoreBackup(game, "kid", 1, 2, "brother-uid")).toBe(true);
+    expect(readDevice(game)).toEqual({ [KEY]: stars(3) });
+    expect(readBackups("kid", game.slug)).toHaveLength(1);
+    const [his] = readBackups("brother-uid", game.slug);
+    expect(JSON.parse(unpack(his.data)!).keys[AUTH]).toBe("brother");
+  });
+});
+
 describe("takenBundle", () => {
   it("keeps this player's own anonymous account, and nothing of another player's", () => {
     const theirs = { [KEY]: stars(5) };
