@@ -217,6 +217,27 @@ const isDeck = (v: unknown): v is CardId[] =>
 
 const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
+/**
+ * What every real battle satisfies, across fields (firestore.rules checks
+ * the same): a battle given up is the foe's; a duel's opponent is a shared
+ * or house deck (`DUEL_FOES`) and no other mode's is; only training fights
+ * a side with no trait (`NO_FACTION`: a lesson whose foe has no trait).
+ */
+function isConsistent(
+  mode: RecordMode,
+  commander: RecordCommander,
+  foe: RecordFaction,
+  givenUp: boolean,
+  winner: "you" | "foe"
+): boolean {
+  const isDuelFoe = (DUEL_FOES as readonly string[]).includes(commander);
+  return (
+    (!givenUp || winner === "foe") &&
+    (mode === "duel") === isDuelFoe &&
+    (foe !== NO_FACTION || mode === "training")
+  );
+}
+
 /** The same checks as firestore.rules, for what is about to be sent. */
 export function isValidRecord(v: BattleRecord): boolean {
   return parseRecord(v) !== null;
@@ -259,7 +280,14 @@ export function parseRecord(v: unknown): BattleRecord | null {
     d.actions.length > MAX_ACTIONS_CHARS ||
     !ACTIONS_RE.test(d.actions) ||
     !isBool(d.ok) ||
-    !isBool(d.owner)
+    !isBool(d.owner) ||
+    !isConsistent(
+      d.mode,
+      d.commander,
+      d.foe as RecordFaction,
+      d.givenUp,
+      d.winner
+    )
   ) {
     return null;
   }

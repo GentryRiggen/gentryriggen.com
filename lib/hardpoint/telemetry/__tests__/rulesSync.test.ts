@@ -5,6 +5,7 @@ import { FACTION_IDS } from "../../battle/factions";
 import { ACTIONS_PATTERN, MAX_ACTIONS_CHARS } from "../codec";
 import {
   BUILD_PATTERN,
+  DUEL_FOES,
   MAX_DECK_CARDS,
   MAX_HULL,
   MAX_RANK,
@@ -84,6 +85,17 @@ describe("firestore.rules stays in step with battle records", () => {
     for (const key of ["youLeft", "foeLeft"])
       expect(rules).toContain(`hpBattleInt(d.${key}, 0, ${MAX_HULL})`);
     expect(rules).toContain(`duration.value(${RETENTION_DAYS}, 'd')`);
+  });
+
+  it("checks the same fields against each other as parseRecord", () => {
+    const foes = DUEL_FOES.map((id) => `'${id}'`).join(", ");
+    expect(rules).toContain("(d.givenUp == false || d.winner == 'foe')");
+    expect(rules).toContain(
+      `((d.mode == 'duel') == (d.commander in [${foes}]))`
+    );
+    expect(rules).toContain(
+      `(d.foe != '${NO_FACTION}' || d.mode == 'training')`
+    );
   });
 
   it("the game's version fits the build pattern", () => {

@@ -322,6 +322,39 @@ describe("the record's context from the save", () => {
   });
 });
 
+describe("fields that must agree", () => {
+  const start = startMatch(
+    6,
+    "brix",
+    "brass",
+    STARTER_BY_FACTION.brass.cards,
+    "brass"
+  );
+  const done = playOn(start, { player: aiBot, enemy: commanderOf(start) });
+  const record = buildRecord(done, context("practice", "brix"), replaysTo)!;
+
+  it("a real record agrees with itself", () => {
+    expect(stored(record)).toEqual(record);
+  });
+
+  it.each([
+    ["a give-up you won", { givenUp: true, winner: "you" }],
+    ["a duel against a commander", { mode: "duel" }],
+    ["a shared deck outside a duel", { commander: "duel" }],
+    ["a house deck in ranked", { commander: "house", mode: "ranked" }],
+    ["no trait outside training", { foe: "none" }],
+  ])("refuses %s", (_, patch) => {
+    expect(stored({ ...record, ...patch } as BattleRecord)).toBeNull();
+  });
+
+  it("allows a trait-less foe in training, and a duel's own foes", () => {
+    expect(stored({ ...record, mode: "training", foe: "none" })).not.toBeNull();
+    for (const commander of ["duel", "house"] as const) {
+      expect(stored({ ...record, mode: "duel", commander })).not.toBeNull();
+    }
+  });
+});
+
 describe("tallies from a replay", () => {
   it("count your cards' plays as service records do", () => {
     const start = startMatch(

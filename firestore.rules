@@ -1051,7 +1051,14 @@ service cloud.firestore {
         && d.actions is string && d.actions.size() <= 12000
         && d.actions.matches('^(E|D[0-9a-z]{2}[0-5]|A[0-5][0-5w]|G[0-5]|M[0-5][0-5]|O[0-9a-z]{2}[0-5wabc*]|V[0-2-])*$')
         && hpBattleDeck(d.youDeck)
-        && hpBattleDeck(d.foeDeck);
+        && hpBattleDeck(d.foeDeck)
+        // What every real battle satisfies (parseRecord checks the same):
+        // a battle given up is the foe's, a duel's opponent is a shared or
+        // house deck and nothing else's is, and only training fights a side
+        // with no trait.
+        && (d.givenUp == false || d.winner == 'foe')
+        && ((d.mode == 'duel') == (d.commander in ['duel', 'house']))
+        && (d.foe != 'none' || d.mode == 'training');
     }
 
     match /hpBattles/{id} {

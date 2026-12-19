@@ -21,6 +21,7 @@ import { newDocId } from "@/lib/analytics/gameSend";
 import { MAX_ACTIONS_CHARS } from "@/lib/hardpoint/telemetry/codec";
 import {
   type BattleRecord,
+  DUEL_FOES,
   RECORD_COMMANDERS,
   RECORD_MODES,
 } from "@/lib/hardpoint/telemetry/record";
@@ -131,16 +132,20 @@ describe("a battle record", () => {
   });
 
   it("accepts every mode, commander and the edges of every number", async () => {
-    for (const mode of RECORD_MODES)
-      await assertSucceeds(create(anon(), docFor({ mode })));
-    for (const commander of RECORD_COMMANDERS)
-      await assertSucceeds(create(anon(), docFor({ commander })));
+    for (const mode of RECORD_MODES) {
+      const commander = mode === "duel" ? "duel" : RECORD.commander;
+      await assertSucceeds(create(anon(), docFor({ mode, commander })));
+    }
+    for (const commander of RECORD_COMMANDERS) {
+      const mode = DUEL_FOES.includes(commander as never) ? "duel" : "ranked";
+      await assertSucceeds(create(anon(), docFor({ mode, commander })));
+    }
     for (const patch of [
       { rank: -1 },
       { rank: 9 },
       { seed: 0 },
       { seed: 4294967295 },
-      { foe: "none" },
+      { foe: "none", mode: "training" },
       { youHull: 1, foeHull: 99 },
       { youLeft: 0, foeLeft: 99 },
       { rounds: 999 },
@@ -244,6 +249,24 @@ describe("a battle record", () => {
       for (const value of values) {
         await assertFails(create(anon(), docFor({ [key]: value })));
       }
+    }
+  });
+  it("refuses fields that disagree with each other", async () => {
+    expect(RECORD.mode).toBe("practice");
+    for (const patch of [
+      // A battle given up is the foe's.
+      { givenUp: true, winner: "you" },
+      // Only a duel is against a shared or house deck, and a duel always is.
+      { mode: "duel" },
+      { mode: "duel", commander: "rook" },
+      { commander: "duel" },
+      { commander: "house", mode: "ranked" },
+      // Only training fights a side with no trait.
+      { foe: "none" },
+      { foe: "none", mode: "ranked" },
+      { foe: "none", mode: "duel", commander: "house" },
+    ]) {
+      await assertFails(create(anon(), docFor(patch)));
     }
   });
 });
