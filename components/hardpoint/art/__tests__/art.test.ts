@@ -4,7 +4,8 @@ import { ORDERS, UNITS } from "@/lib/hardpoint/battle/cards";
 import type { OrderId, UnitId } from "@/lib/hardpoint/battle/types";
 import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import { COMMANDER_IDS } from "@/lib/hardpoint/commander/commanders";
-import { arenaArt, orderArt, unitArt } from "../art";
+import { setPilotBody } from "../../pilot";
+import { arenaArt, duelistArt, orderArt, unitArt } from "../art";
 
 const missing = (srcs: readonly string[]) =>
   srcs.filter((src) => !existsSync(join(process.cwd(), "public", src)));
@@ -46,5 +47,19 @@ describe("Hardpoint pictures", () => {
         ),
       ])
     ).toEqual([]);
+  });
+
+  it("has every pilot for the showdown (0.77.0)", () => {
+    const srcs = [
+      ...COMMANDER_IDS.map((id) => duelistArt(id)),
+      ...FACTION_IDS.map((f) => duelistArt(`them-${f}`)),
+    ];
+    for (const body of ["her", "him"] as const) {
+      setPilotBody(body);
+      srcs.push(duelistArt("you"));
+    }
+    setPilotBody(null);
+    expect(new Set(srcs).size).toBe(srcs.length);
+    expect(missing(srcs)).toEqual([]);
   });
 });

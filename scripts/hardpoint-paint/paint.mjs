@@ -25,6 +25,9 @@ import {
   COMMANDERS,
   DOOM_GLOW,
   DOOMS,
+  DUEL_ANYONE,
+  DUEL_STANCES,
+  DUEL_YOU,
   HER_IN_THE_SALT,
   MOODS,
   ORDER_LOOK,
@@ -335,6 +338,35 @@ for (const [body, pilot] of Object.entries(PILOT)) {
     prompt: `${SAME("the same pilot, the same helmet, jacket, harness and boots")}\nPaint them standing full-body in three-quarter front view, relaxed and steady, helmet on with the visor down, one hand on the harness strap, ${STUDIO}.`,
   });
 }
+
+// The showdown (0.77.0): every pilot full-body, squared up, off a green
+// screen. Theirs face left, yours faces right: they meet in the middle.
+const DUSK =
+  "Light: a low warm dusk key light from the front and a hard cool rim light from behind outlining the helmet, shoulders and arms; deep soft shadows. The whole figure in frame from the top of the helmet to the boots with a little space around it, the boots near the bottom. The background must be one perfectly flat solid pure green (#00FF00), no floor, no shadow, no gradient, no smoke, so the figure can be cut out";
+const FACING = {
+  left: "Their body is turned three-quarters to the viewer's LEFT: chest, helmet and boots face the left side of the frame, as if squaring up to someone standing off the left edge.",
+  right:
+    "Their body is turned three-quarters to the viewer's RIGHT: chest, helmet and boots face the right side of the frame, as if squaring up to someone standing off the right edge.",
+};
+for (const [id, c] of Object.entries(COMMANDERS))
+  master(`duel-${id}`, {
+    model: PAINTER,
+    ar: "9:16",
+    refs: [`ref-${id}`],
+    prompt: `${SAME("the same person, the same helmet, hair, clothes and gear")}\nPaint them standing full-body before a duel, squared up to their opponent, grim and adult, a strong readable silhouette: ${DUEL_STANCES[id]}. ${FACING.left} The face is never visible: the helmet, visor or hood stays on. Their light seams and visor glow ${SIDES[c.side].light}.\n${DUSK}.`,
+  });
+for (const [body, pilot] of Object.entries(PILOT))
+  master(`duel-you-${body}`, {
+    model: PAINTER,
+    ar: "9:16",
+    refs: [`ref-pilot-${body}`, `pick-${body}`],
+    prompt: `Use the attached pictures for the pilot: the same white helmet with the visor down, the same tailored white flight jacket, black under-suit, grey harness, dark trousers and boots, and cyan light seams; the second picture is how they look at their best. The pilot: ${pilot}. ${DUEL_YOU[body]}\nPaint them standing full-body before a duel, squared up to their opponent, grim and adult, a strong readable silhouette. ${FACING.right} The face is never visible: the visor stays down, dark smoked glass. Tasteful and fully clothed.\n${DUSK}.`,
+  });
+master("duel-anyone", {
+  model: PAINTER,
+  ar: "9:16",
+  prompt: `Paint ${DUEL_ANYONE}, standing full-body before a duel, squared up to their opponent, grim and adult, a strong readable silhouette. ${FACING.left} The face is never visible: the visor stays down.\n${DUSK}.`,
+});
 
 // The home-screen icon (0.74.0, v6): Old Thunder's head, close. Cut by
 // scripts/hardpoint-paint/icons.mjs.
@@ -650,6 +682,21 @@ for (const doom of Object.keys(DOOMS)) {
 }
 for (const body of Object.keys(PILOT))
   cut(`hangar-pilot-${body}`, `pilot-${body}`, 900, 1200, { isKeyed: true });
+// The showdown's pilots (0.77.0); another player's in each side's light.
+for (const id of Object.keys(COMMANDERS))
+  cut(`duel-${id}`, `duel-${id}`, 720, 1280, { isKeyed: true });
+// Painted facing the wrong way, so mirrored: yours must face right.
+const DUEL_FLOP = new Set(["duel-you-him"]);
+for (const body of Object.keys(PILOT))
+  cut(`duel-you-${body}`, `duel-you-${body}`, 720, 1280, {
+    isKeyed: true,
+    isFlopped: DUEL_FLOP.has(`duel-you-${body}`),
+  });
+for (const side of SIDE_IDS)
+  cut(`duel-anyone-${side}`, "duel-anyone", 720, 1280, {
+    isKeyed: true,
+    light: SIDES[side].hex,
+  });
 for (const body of Object.keys(PILOT))
   cut(`pick-${body}-2`, `pick-${body}`, 960, 1440, { position: "north" });
 for (const id of Object.keys(SALT)) {
@@ -678,6 +725,7 @@ async function cutAll() {
       .png()
       .toBuffer();
     if (c.isKeyed) png = await keyGreen(png);
+    if (c.isFlopped) png = await sharp(png).flop().png().toBuffer();
     if (c.light) png = await relight(png, c.light);
     if (c.isOff) png = await powerDown(png);
     await sharp(png)
