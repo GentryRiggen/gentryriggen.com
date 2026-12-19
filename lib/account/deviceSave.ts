@@ -133,7 +133,9 @@ export function backUp(
   const before = readBackups(uid, game.slug, store);
   // The same game as the newest copy: kept already.
   if (before[0]?.data === data) return true;
-  const all = [{ at: nowMs, data }, ...before].slice(0, BACKUPS);
+  // `at` names a copy: never two the same, even set aside in one moment.
+  const at = Math.max(nowMs, ...before.map((b) => b.at + 1));
+  const all = [{ at, data }, ...before].slice(0, BACKUPS);
   // Within the budget, the newest always kept.
   let size = 0;
   const kept = all.filter((b, i) => {

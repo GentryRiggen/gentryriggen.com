@@ -48,6 +48,17 @@ describe("copies set aside", () => {
   });
 });
 
+describe("copies set aside in one moment", () => {
+  it("each has its own time, so either can be got back", () => {
+    backUp(game, "kid", { [KEY]: stars(2) }, 10);
+    backUp(game, "kid", { [KEY]: stars(5) }, 10);
+    const [five, two] = readBackups("kid", game.slug);
+    expect(five.at).not.toBe(two.at);
+    expect(restoreBackup(game, "kid", two.at, 11)).toBe(true);
+    expect(readDevice(game)).toEqual({ [KEY]: stars(2) });
+  });
+});
+
 describe("an earlier copy on someone else's device", () => {
   it("sets the game here aside as theirs, and none of their accounts comes along", () => {
     backUp(game, "kid", { [KEY]: stars(3) }, 1);

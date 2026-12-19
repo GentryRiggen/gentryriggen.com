@@ -600,6 +600,12 @@ describe("joining two games", () => {
     expect(
       readBackups(server.uidOf(EMAIL), game.slug).map(starsIn).sort()
     ).toEqual([2, 5]);
+    // Each copy is its own: the other device's comes back, not this one's.
+    const copies = readBackups(server.uidOf(EMAIL), game.slug);
+    expect(new Set(copies.map((c) => c.at)).size).toBe(2);
+    const tablets = copies.find((c) => starsIn(c) === 2)!;
+    expect(restoreCopy(game, tablets.at)).toBe(true);
+    expect(phone.stars).toBe(2);
   });
 });
 
