@@ -1905,3 +1905,73 @@ describe("a simpler start (0.24.0)", () => {
     expect(screen.getByTestId("hp-tree-open")).toBeInTheDocument();
   });
 });
+
+describe("your deck at the matchup (0.82.0)", () => {
+  it("ranked: shows your deck by Fight, and Change swaps it for this battle", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.getByTestId("hp-entrance-deck-name")).toHaveTextContent(
+      RATTLE_RUSH.name
+    );
+    const seed = stored().match.battle.seed;
+    fireEvent.click(screen.getByTestId("hp-entrance-change-deck"));
+    const sheet = screen.getByTestId("hp-deck-sheet");
+    // Keep leaves it as it was.
+    fireEvent.click(within(sheet).getByTestId("hp-deck-sheet-keep"));
+    expect(screen.queryByTestId("hp-deck-sheet")).toBeNull();
+    expect(stored().match).toMatchObject({ slot: 0, ladder: "rattlers" });
+
+    fireEvent.click(screen.getByTestId("hp-entrance-change-deck"));
+    fireEvent.click(
+      within(screen.getByTestId("hp-deck-sheet")).getByTestId("hp-setup-deck-1")
+    );
+    expect(screen.queryByTestId("hp-deck-sheet")).toBeNull();
+    // Still the matchup, now with Iron Line, on the Brass ladder.
+    expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-entrance-deck-name")).toHaveTextContent(
+      IRON_LINE.name
+    );
+    expect(stored().selectedDeck).toBe(1);
+    expect(stored().match).toMatchObject({
+      mode: "ranked",
+      slot: 1,
+      ladder: "brass",
+    });
+    expect(stored().match.battle.seed).toBe(seed);
+    expect(stored().match.decks.player).toEqual([...IRON_LINE.cards]);
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
+    expect(screen.queryByTestId("hp-entrance")).toBeNull();
+    expect(hooks().getState()?.sides.player.faction).toBe("brass");
+  });
+
+  it("Practice keeps the commander you picked", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-battle-open"));
+    fireEvent.click(screen.getByTestId("hp-setup-foe-kessra"));
+    fireEvent.click(screen.getByTestId("hp-fight"));
+    fireEvent.click(screen.getByTestId("hp-entrance-change-deck"));
+    fireEvent.click(
+      within(screen.getByTestId("hp-deck-sheet")).getByTestId(
+        "hp-setup-deck-quiet"
+      )
+    );
+    expect(stored().match).toMatchObject({
+      mode: "practice",
+      commander: "kessra",
+      slot: "quiet",
+    });
+    expect(stored().selectedDeck).toBe("quiet");
+  });
+
+  it("training shows no deck: its deck is the lessons' own", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => {
+      hooks().startDrill(0);
+    });
+    expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-entrance-deck")).toBeNull();
+  });
+});

@@ -84,7 +84,6 @@ import {
   type CareerOutcome,
   canEditDecks,
   hasDecks,
-  nextFoe,
 } from "@/lib/hardpoint/ranked/career";
 import { type ScrapGain, finishMatch } from "@/lib/hardpoint/ranked/finish";
 import {
@@ -102,12 +101,15 @@ import {
   type ServiceRecords,
   parseService,
 } from "@/lib/hardpoint/service/records";
-import { parAt } from "@/lib/hardpoint/ranked/par";
+import {
+  canChangeDeck,
+  rankedFoe,
+  withMatchupDeck,
+} from "@/lib/hardpoint/matchupDeck";
 import {
   type RankedState,
   clampRank,
   rankName,
-  sharpnessAt,
 } from "@/lib/hardpoint/ranked/ranks";
 import {
   type DeckSlot,
@@ -166,6 +168,7 @@ import { forcePilotWay, type PilotWay } from "./matchup/pilots";
 import Battle from "./battle/Battle";
 import { wornPaint } from "./battle/PaintContext";
 import CommanderEntrance from "./commander/CommanderEntrance";
+import DeckSheet from "./menu/DeckSheet";
 import PortraitGallery from "./commander/PortraitGallery";
 import DeckEditor from "./deck/DeckEditor";
 import DeckSlots from "./deck/DeckSlots";
@@ -316,21 +319,6 @@ type DecksBack = "title" | "setup" | "ranked" | "duels";
 
 /** Where the Upgrades page's Back goes. */
 type TreeBack = "ranked" | "decks" | "title";
-
-/**
- * Your next ranked opponent playing your selected deck: the bag's faction,
- * the commander your rank meets there, as sharp as your rank, with a deck
- * as heavy as your rank's (`parAt`).
- */
-function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
-  const faction = activeFaction(save);
-  const rank = save.career.ladders[faction].rank;
-  const { noise, isSharp, walkerHull } = sharpnessAt(rank);
-  return {
-    id: nextFoe(save.career, faction),
-    foe: { noise, isSharp, walkerHull, clearance: parAt(rank) },
-  };
-}
 
 /**
  * What the ranked win on screen will do, when that is stars and Scrap and no
@@ -495,6 +483,13 @@ export default function Hardpoint() {
   } | null>(null);
   /** Bumped when a test hook swaps the battle under the board. */
   const [battleKey, setBattleKey] = useState(0);
+  /** The deck picker over the matchup (0.82.0). */
+  const [isDeckSheetOn, setIsDeckSheetOn] = useState(false);
+  /**
+   * Bumped when the deck changes at the matchup: the board under it is
+   * dealt again, but the matchup plays on (it is keyed by `battleKey`).
+   */
+  const [deckSwaps, setDeckSwaps] = useState(0);
 
   useVisibilityPause({ onPersist: persist });
 
@@ -1248,12 +1243,36 @@ export default function Hardpoint() {
   }, [finishDrill, startDrill]);
 
   /** Leaves the matchup without fighting: nothing is counted. */
+  /**
+   * A deck picked at the matchup (0.82.0): the battle is dealt again with
+   * it, from the same seed, and it becomes your selected deck. Ranked may
+   * bring another opponent (your rank on the new deck's ladder).
+   */
+  const handleMatchupDeck = useCallback(
+    (ref: DeckRef) => {
+      setIsDeckSheetOn(false);
+      const current = currentHardpointSave();
+      if (current.match?.slot === ref) return;
+      const next = withMatchupDeck(
+        current,
+        ref,
+        duelFoeOf(current.match, currentDuels())
+      );
+      if (!next?.match) return;
+      commit(next);
+      if (next.match.mode === "ranked") setLastOpponent(next.match.commander);
+      setDeckSwaps((n) => n + 1);
+    },
+    [commit]
+  );
+
   const handleEntranceBack = useCallback(() => {
     const current = currentHardpointSave();
     const isPractice = current.match?.mode === "practice";
     const isDuel = duelFoeOf(current.match, currentDuels()) !== null;
     if (isDuel) cancelDuel();
     if (current.match) commit({ ...current, match: null });
+    setIsDeckSheetOn(false);
     setIsEntranceOn(false);
     setScreen(isDuel ? "duels" : isPractice ? "setup" : "title");
   }, [commit]);
@@ -1857,10 +1876,20 @@ export default function Hardpoint() {
           (match.stage === "rematch" && match.battle.winner !== "player"));
       const faction = match.battle.sides.player.faction ?? "brass";
       const ordinaryWin = ordinaryWinOf(save);
+      // Your deck at the matchup (0.82.0); training's is the lessons' own.
+      const arsenals = ownedArsenals(save.trees);
+      const brought = isDrill
+        ? null
+        : choiceOf(save.decks, save.career, match.slot, arsenals);
+      const choices = isDrill
+        ? []
+        : deckChoices(save.decks, save.career, arsenals);
+      const canChange =
+        canChangeDeck(match) && choices.filter((c) => c.isReady).length > 1;
       return (
         <>
           <Battle
-            key={`${epoch}-${battleKey}`}
+            key={`${epoch}-${battleKey}-${deckSwaps}`}
             initial={match.battle}
             enemyName={pilot?.name ?? commander.name}
             commander={pilot ? null : commander}
@@ -1991,8 +2020,26 @@ export default function Hardpoint() {
                   ? takingName(save.career.ladders[match.ladder])
                   : undefined
               }
+              deck={brought}
+              onChangeDeck={
+                canChange ? () => setIsDeckSheetOn(true) : undefined
+              }
               onBack={handleEntranceBack}
-              onDone={() => setIsEntranceOn(false)}
+              onDone={() => {
+                setIsDeckSheetOn(false);
+                setIsEntranceOn(false);
+              }}
+            />
+          )}
+          {isEntranceShown && canChange && isDeckSheetOn && (
+            <DeckSheet
+              choices={choices}
+              selected={match.slot}
+              onSelect={handleMatchupDeck}
+              onClose={() => setIsDeckSheetOn(false)}
+              ladders={
+                match.mode === "ranked" ? save.career.ladders : undefined
+              }
             />
           )}
         </>

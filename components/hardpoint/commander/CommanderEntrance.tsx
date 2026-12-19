@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RULES } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
-import type { FactionId } from "@/lib/hardpoint/battle/types";
+import type { CardId, FactionId } from "@/lib/hardpoint/battle/types";
 import {
   type Commander,
   rankOf,
@@ -17,6 +17,7 @@ import { playSound } from "../audio/sound";
 import { useBeats } from "../cinema/useBeats";
 import { useBeatLine, useLineCues } from "../cinema/useLineCues";
 import { type DuelistWho, duelistArt } from "../art/art";
+import DeckCover from "../deck/DeckCover";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import {
   type Arrivals,
@@ -36,11 +37,20 @@ import {
   rememberPilotWay,
 } from "../matchup/pilots";
 import ShowdownLight from "../matchup/ShowdownLight";
+import { TEXT_BUTTON } from "../menu/look";
 import TopExit from "../menu/TopExit";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import type { Pilot } from "../duel/pilot";
 import SpokenText from "./SpokenText";
 import { useSpokenLine } from "./useSpokenLine";
+
+/** The deck you bring, as the matchup shows it (0.82.0). */
+export interface MatchupDeck {
+  name: string;
+  faction: FactionId;
+  /** Its cover card (`coverOf`). */
+  cover: CardId | null;
+}
 
 interface CommanderEntranceProps {
   commander: Commander;
@@ -71,6 +81,10 @@ interface CommanderEntranceProps {
   yourRank?: string;
   /** A ranked fight's hardpoint (0.78.0), named over your pilot. */
   taking?: string | null;
+  /** Your deck (0.82.0), by Fight; left out in training. */
+  deck?: MatchupDeck | null;
+  /** Opens the deck picker; left out where the deck can't change. */
+  onChangeDeck?: () => void;
 }
 
 /**
@@ -179,6 +193,8 @@ export default function CommanderEntrance({
   onBack,
   yourRank,
   taking = null,
+  deck = null,
+  onChangeDeck,
 }: CommanderEntranceProps) {
   const isBoss = !pilot && commander.isBoss;
   const theirFaction = pilot?.faction ?? commander.faction;
@@ -471,6 +487,43 @@ export default function CommanderEntrance({
               <Hull hull={hull} barClass={factionStyle(faction).stripe} />
             </div>
           </div>
+          {deck && (
+            <div
+              data-testid="hp-entrance-deck"
+              data-faction={deck.faction}
+              className={`mt-3 flex min-h-12 items-center gap-2.5 rounded-[4px] border bg-[#0a1017]/65 py-1 pr-1 pl-1 backdrop-blur-sm portrait:hp-big:mx-auto portrait:hp-big:max-w-xl landscape:max-w-[34%] ${factionStyle(deck.faction).border}`}
+            >
+              <DeckCover
+                card={deck.cover}
+                faction={deck.faction}
+                className="h-10 w-8 shrink-0 overflow-hidden rounded-[3px] hp-big:h-12 hp-big:w-10"
+              />
+              <p className="min-w-0 flex-1 leading-tight">
+                <span className="block text-xs text-[#a9b4c2] hp-big:text-sm">
+                  Your deck
+                </span>
+                <span
+                  data-testid="hp-entrance-deck-name"
+                  className={`${DISPLAY} block truncate text-xl leading-none font-bold hp-big:text-2xl`}
+                >
+                  {deck.name}
+                </span>
+              </p>
+              {onChangeDeck && (
+                <button
+                  type="button"
+                  data-testid="hp-entrance-change-deck"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onChangeDeck();
+                  }}
+                  className={`${TEXT_BUTTON} ${DISPLAY} min-h-11 shrink-0 px-3 text-lg font-semibold text-white hp-big:text-xl`}
+                >
+                  Change
+                </button>
+              )}
+            </div>
+          )}
           <button
             type="button"
             data-testid="hp-entrance-go"
