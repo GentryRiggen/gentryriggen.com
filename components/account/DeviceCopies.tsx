@@ -108,6 +108,7 @@ export default function DeviceCopies({
     [ownerText, slug, uid]
   );
   const [isOpen, setIsOpen] = useState(false);
+  const [isClaiming, setIsClaiming] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [done, setDone] = useState<"restored" | "claimed" | "failed" | null>(
     null
@@ -151,18 +152,43 @@ export default function DeviceCopies({
             The {name} game on this device was saved by a different account, so
             it isn&apos;t saved to yours.
           </p>
-          <button
-            type="button"
-            data-testid={`account-claim-${slug}`}
-            onClick={() => {
-              claimDeviceGame(slug);
-              setDone("claimed");
-              changed();
-            }}
-            className={SECONDARY}
-          >
-            It&apos;s mine: save it to my account
-          </button>
+          {!isClaiming ? (
+            <button
+              type="button"
+              data-testid={`account-claim-${slug}`}
+              onClick={() => setIsClaiming(true)}
+              className={SECONDARY}
+            >
+              It&apos;s mine: save it to my account
+            </button>
+          ) : (
+            <>
+              <p className={SMALL}>
+                Only if it&apos;s really yours: the whole game goes to your
+                account, with anything of it on a leaderboard or a friend card
+                made on this device.
+              </p>
+              <button
+                type="button"
+                data-testid={`account-claim-confirm-${slug}`}
+                onClick={() => {
+                  claimDeviceGame(slug);
+                  setDone("claimed");
+                  changed();
+                }}
+                className={PRIMARY}
+              >
+                Yes, it&apos;s mine
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsClaiming(false)}
+                className={SECONDARY}
+              >
+                Cancel
+              </button>
+            </>
+          )}
         </div>
       )}
       {copies.length > 0 && !isOpen && (
