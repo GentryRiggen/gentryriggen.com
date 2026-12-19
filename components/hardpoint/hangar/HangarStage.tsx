@@ -3,12 +3,7 @@
 import { useEffect, useRef } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
-import {
-  type CommanderId,
-  commanderById,
-} from "@/lib/hardpoint/commander/commanders";
-import type { PilotBody } from "@/lib/hardpoint/costar/costars";
-import { TROPHIES } from "@/lib/hardpoint/walker/trophies";
+import type { PilotBody } from "@/lib/hardpoint/pilot";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { hangarPilotArt, stageArt } from "../art/art";
 import Picture from "../art/Picture";
@@ -28,8 +23,6 @@ export interface HangarInsets {
 interface HangarStageProps {
   faction: FactionId;
   stage: WalkerStageId;
-  /** The commander whose part your Walker wears: a card beside it. */
-  trophy: CommanderId | null;
   /** Who you fly as: her picture or his. */
   pilot: PilotBody;
   subject: HangarSubject;
@@ -56,12 +49,11 @@ const MOTES = [
  * 0.42.0): your faction's ground, your Walker at its stage cut out over
  * it, light drifting in the air, and the layers sliding a little as the
  * pointer moves. Showing you, the Walker steps back and you stand in
- * front. A trophy you wear is a painted card beside it, not on it.
+ * front.
  */
 export default function HangarStage({
   faction,
   stage,
-  trophy,
   pilot,
   subject,
   insets,
@@ -176,32 +168,6 @@ export default function HangarStage({
             />
           </div>
         </div>
-
-        {/* A trophy is worn beside it: the part, from the Walker it came off. */}
-        {trophy && !isYou && (
-          <div
-            data-testid="hp-hangar-trophy"
-            className="hp-hangar-in absolute right-3 bottom-3 w-[5.5rem] overflow-hidden rounded-[6px] border border-[var(--hp-neon,#f2c14e)]/70 bg-[#0a1017]/70 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-sm hp-big:w-32 landscape:right-6 landscape:bottom-6"
-          >
-            <span className="relative block aspect-[4/5] overflow-hidden">
-              <Picture
-                src={stageArt(trophy, true)}
-                width={1040}
-                height={1120}
-                isLazy
-                className="absolute top-[-6%] left-1/2 h-auto w-[170%] max-w-none -translate-x-1/2"
-              />
-            </span>
-            <span className="block px-2 py-1.5 text-[11px] leading-tight text-[#e6e9ee] hp-big:text-sm">
-              <span className="block font-semibold">
-                {TROPHIES[trophy].name}
-              </span>
-              <span className="block text-[#a9b4c2]">
-                {commanderById(trophy).name}
-              </span>
-            </span>
-          </div>
-        )}
       </div>
 
       {/* Light in the air, nearest, moves most. */}

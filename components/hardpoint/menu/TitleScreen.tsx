@@ -32,6 +32,7 @@ import RankBadge from "../ranked/RankBadge";
 import PrestigeMark from "../seasons/PrestigeMark";
 import StarRow from "../ranked/StarRow";
 import UpgradesRow from "../tree/UpgradesRow";
+import ContractsRow from "../contracts/ContractsRow";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -84,6 +85,9 @@ interface TitleScreenProps {
   onRank: () => void;
   /** What Scrap buys. */
   onUpgrades: () => void;
+  /** Contracts held (0.80.0), once they are open. */
+  contracts?: number;
+  onContracts?: () => void;
   scrap?: number;
   trees?: Trees;
   onPractice: () => void;
@@ -275,6 +279,8 @@ export default function TitleScreen({
   onTraining,
   onRank,
   onUpgrades,
+  contracts = 0,
+  onContracts,
   scrap = 0,
   trees = NO_TREES,
   onPractice,
@@ -465,6 +471,14 @@ export default function TitleScreen({
               scrap={scrap}
               trees={trees}
               onOpen={onUpgrades}
+              className="border border-white/25 bg-[#0a1017]/60 backdrop-blur-sm px-3"
+            />
+          )}
+          {has("contracts") && onContracts && (
+            <ContractsRow
+              faction={faction}
+              held={contracts}
+              onOpen={onContracts}
               className="border border-white/25 bg-[#0a1017]/60 backdrop-blur-sm px-3"
             />
           )}

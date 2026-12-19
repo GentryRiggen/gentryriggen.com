@@ -2,6 +2,7 @@ import type { FactionId } from "@/lib/hardpoint/battle/types";
 import {
   ARRIVAL_INTRO,
   type BarContext,
+  buildPhrase,
   chordOf,
   type Edge,
   fanfarePhrase,
@@ -13,6 +14,7 @@ import {
   type ScoreNote,
   STEPS,
   stepSeconds,
+  swingOf,
   tempoOf,
   wreckPhrase,
 } from "./score";
@@ -22,7 +24,8 @@ import {
  * and how one thing turns into the next. Pure: it is told the time, so
  * tests (and the sample renders) can drive it without a speaker.
  *
- * - A harder mood waits for the bar line and lands with a boom; a new
+ * - A harder mood rises into the bar line (a riser and a snare roll) and
+ *   drops on it with a boom, the drums busier and the filter open; a new
  *   screen (an arrival, Fight, a result) lands at once, on its own
  *   downbeat, and lets go of what was ringing.
  * - Cues wait for the next beat (a wreck, the next eighth), so they are
@@ -82,19 +85,21 @@ export type Performance =
   /** Lets go of every note still ringing, over `fade` seconds. */
   | { type: "release"; time: number; fade: number }
   /** Their turn: the music closes up (and opens again on yours). */
-  | { type: "dark"; isDark: boolean; time: number };
+  | { type: "dark"; isDark: boolean; time: number }
+  /** How hot it is (0 the hangar to 3 desperate): the filter opens. */
+  | { type: "heat"; value: number; time: number; tau: number };
 
 /**
  * The score's loudness under the battle's own sounds: in the background,
  * and up a little as a battle turns ugly.
  */
 export const LEVEL: Record<ScoreMood, number> = {
-  menu: 0.36,
-  battle: 0.2,
-  burning: 0.24,
-  desperate: 0.25,
+  menu: 0.32,
+  battle: 0.3,
+  burning: 0.32,
+  desperate: 0.34,
 };
-const ARRIVAL_LEVEL = 0.3;
+const ARRIVAL_LEVEL = 0.32;
 const RESULT_LEVEL = 0.34;
 /** The cues' fader: over whatever the bed is doing. */
 export const CUE_LEVEL = 0.3;
@@ -105,11 +110,13 @@ const DARK = 0.85;
 /** How far the loop steps back under a cue's phrase. */
 const UNDER_CUE = 0.5;
 
-/** Odd sixteenths come a touch late: the swing. */
-const SWING = 0.06;
-export function lateness(step: number): number {
-  return step % 2 === 1 ? SWING : 0;
+/** Odd sixteenths come a touch late (each groove its own swing). */
+export function lateness(step: number, swing: number): number {
+  return step % 2 === 1 ? swing : 0;
 }
+
+/** A rise needs this many sixteenths left in the bar, or it takes the next. */
+const RISE_STEPS = 6;
 
 /** A landing's downbeat comes this soon after the moment it answers. */
 export const LAND_S = 0.03;
@@ -126,7 +133,15 @@ const HEAT: Record<ScoreMood, number> = {
 };
 
 /** What plays while a decided battle holds its breath. */
-const HELD_VOICES = new Set(["organ", "cello", "bell"]);
+const HELD_VOICES = new Set(["pad", "cello", "bell", "lead"]);
+
+/** How open the filter is for a piece. */
+function heatOf(piece: Piece, mood: ScoreMood): number {
+  if (piece === "battle") return HEAT[mood === "menu" ? "battle" : mood];
+  if (piece === "victory") return 3;
+  if (piece === "arrival") return 1.5;
+  return 0;
+}
 
 type Hush = "none" | "held" | "silent";
 
@@ -163,7 +178,14 @@ export function createConductor(first: ScoreSetting): Conductor {
   /** The next sixteenth to schedule, within `bar`, and when it sounds. */
   let step = 0;
   let nextAt = 0;
-  let stepS = stepSeconds(tempoOf(piece, mood));
+  const who = () => ({
+    key: setting.faction,
+    own: setting.own ?? setting.faction,
+  });
+  let stepS = stepSeconds(tempoOf(piece, mood, who()));
+  let swing = swingOf(piece, who());
+  /** The bar now playing already rises into the next. */
+  let hasRisen = false;
   let notes: ScoreNote[] = [];
   let isDrop = false;
   /** The bar's notes are due to be written (at step 0). */
@@ -199,6 +221,8 @@ export function createConductor(first: ScoreSetting): Conductor {
   };
   const level = (time: number, tau: number) =>
     out.push({ type: "level", layer: "bed", value: bedLevel(), time, tau });
+  const heat = (time: number, tau: number) =>
+    out.push({ type: "heat", value: heatOf(piece, mood), time, tau });
 
   /** A new piece, starting at once on its own downbeat. */
   const land = (next: Piece, now: number, fade: number, drop = false) => {
@@ -210,15 +234,18 @@ export function createConductor(first: ScoreSetting): Conductor {
     step = 0;
     nextAt = now + LAND_S;
     mood = setting.mood;
-    stepS = stepSeconds(tempoOf(piece, mood));
+    stepS = stepSeconds(tempoOf(piece, mood, who()));
+    swing = swingOf(piece, who());
     isDrop = drop;
     isFresh = true;
+    hasRisen = false;
     underUntil = -Infinity;
     if (piece !== "battle" && isDark) {
       isDark = false;
       out.push({ type: "dark", isDark: false, time: now });
     }
     level(now, 0.05);
+    heat(now, 0.05);
   };
 
   /** Where the grid of sixteenths puts the next `every`th step after `t`. */
@@ -234,7 +261,12 @@ export function createConductor(first: ScoreSetting): Conductor {
 
   const beginBar = () => {
     const was = mood;
-    mood = setting.mood;
+    // A harder mood waits a bar to rise into, unless this one rose already.
+    const isHarder =
+      piece === "battle" && !pending && HEAT[setting.mood] > HEAT[was];
+    const rises = isHarder && !hasRisen;
+    hasRisen = false;
+    if (!rises) mood = setting.mood;
     let tau = 0;
     if (pending) {
       const next = pending;
@@ -253,9 +285,9 @@ export function createConductor(first: ScoreSetting): Conductor {
       bar = 0;
       tau = 2.5;
     } else if (piece === "battle" && mood !== was) {
-      // A new mood lands on the bar line, and swells in: never a jump.
+      // A new mood lands on the bar line: harder drops, softer swells.
       isDrop = isDrop || HEAT[mood] > HEAT[was];
-      tau = 1.6;
+      tau = HEAT[mood] > HEAT[was] ? 0.15 : 1.6;
     }
     if (piece !== "battle" && isDark) {
       isDark = false;
@@ -272,10 +304,32 @@ export function createConductor(first: ScoreSetting): Conductor {
       });
       level(underUntil, 0.8);
     } else if (tau) level(nextAt, tau);
+    if (tau) heat(nextAt, tau);
     // The tempo leans toward the mood's over two bars.
-    stepS += (stepSeconds(tempoOf(piece, mood)) - stepS) / 2;
+    stepS += (stepSeconds(tempoOf(piece, mood, who())) - stepS) / 2;
+    swing = swingOf(piece, who());
     notes = pieceBar(piece, bar, mood, context());
+    if (rises) {
+      notes = [...notes, ...shifted(buildPhrase(8, who().own), 8)];
+      hasRisen = true;
+    }
     isDrop = false;
+  };
+
+  const shifted = (phrase: ScoreNote[], from: number) =>
+    phrase.map((note) => ({ ...note, at: note.at + from }));
+
+  /**
+   * A harder mood asked for mid-bar: rise into the next bar line now if
+   * there is room, else the next bar is the rise.
+   */
+  const rise = () => {
+    if (piece !== "battle" || hush !== "none" || isFresh || hasRisen) return;
+    if (HEAT[setting.mood] <= HEAT[mood]) return;
+    const from = step + (step % 2);
+    if (STEPS - from < RISE_STEPS) return;
+    notes = [...notes, ...shifted(buildPhrase(from, who().own), from)];
+    hasRisen = true;
   };
 
   const isAllowed = (note: ScoreNote) => {
@@ -330,6 +384,7 @@ export function createConductor(first: ScoreSetting): Conductor {
       }
       if (wanted === piece) {
         pending = null;
+        rise();
         if (hush !== "none") {
           // Back in a fight that was decided (a retried turn).
           hush = "none";
@@ -429,7 +484,7 @@ export function createConductor(first: ScoreSetting): Conductor {
               type: "note",
               note,
               layer: "bed",
-              time: nextAt + (note.at - step + lateness(step)) * stepS,
+              time: nextAt + (note.at - step + lateness(step, swing)) * stepS,
               step: stepS,
             });
         nextAt += stepS;
@@ -458,7 +513,10 @@ export function createConductor(first: ScoreSetting): Conductor {
       step = 0;
       isFresh = true;
       nextAt = now + 0.1;
-      stepS = stepSeconds(tempoOf(piece, setting.mood));
+      stepS = stepSeconds(tempoOf(piece, setting.mood, who()));
+      swing = swingOf(piece, who());
+      hasRisen = false;
+      heat(now, 0.01);
       out.push({
         type: "level",
         layer: "bed",

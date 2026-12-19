@@ -5,7 +5,9 @@
  * faction, your Scrap (0.17.0) and its peak this
  * season (0.21.0). The commander remembers how it ended (0.27.0). Practice
  * pays no Scrap, nor does a battle given up
- * before it was over (0.23.2). Pure, so the screens and the tests share it.
+ * before it was over (0.23.2). A ranked battle adds to your cards' service
+ * and moves your contracts (0.80.0, ../rewards.ts). Pure, so the screens and
+ * the tests share it.
  */
 
 import { mixSeed, mulberry32 } from "../battle/rng";
@@ -13,6 +15,12 @@ import { remember } from "../commander/rivals";
 import { isStarterRef } from "../deck/choices";
 import { withResult } from "../match";
 import type { FactionId } from "../battle/types";
+import {
+  NO_REWARDS,
+  type Rewards,
+  areContractsOpen,
+  withRewards,
+} from "../rewards";
 import type { SaveData } from "../save";
 import { notePeak } from "../seasons/seasons";
 import { type ScrapPay, paid, scrapFor } from "../tree/scrap";
@@ -32,6 +40,11 @@ export interface Finished {
   outcome: CareerOutcome | null;
   /** The Scrap it paid (ranked battles only). */
   scrap: ScrapGain | null;
+  /**
+   * What else it paid (0.80.0): contracts moved, their Scrap (already in
+   * `save.scrap`, not in `scrap`) and promoted cards. Empty but for ranked.
+   */
+  rewards: Rewards;
 }
 
 export interface FinishOptions {
@@ -48,7 +61,7 @@ export function finishMatch(
   { isGivenUp = false }: FinishOptions = {}
 ): Finished {
   const match = save.match;
-  if (!match) return { save, outcome: null, scrap: null };
+  if (!match) return { save, outcome: null, scrap: null, rewards: NO_REWARDS };
   const ref = match.slot;
   const decks = save.decks.map((deck, i) =>
     i === ref ? { ...deck, record: withResult(deck.record, isWin) } : deck
@@ -90,28 +103,32 @@ export function finishMatch(
     scrap = { ...pay, faction: ladder, total };
     seasons = notePeak(seasons, ladder, outcome.after.rank);
   }
-  return {
-    save: {
-      ...save,
-      stats: {
-        ...save.stats,
-        wins: save.stats.wins + (isWin ? 1 : 0),
-        losses: save.stats.losses + (isWin ? 0 : 1),
-      },
-      vs,
-      rivals: remember(save.rivals, match.commander, {
-        isWin,
-        blow: isGivenUp ? "gaveUp" : (match.blow ?? null),
-        rounds: match.battle.round,
-        chain: match.log?.chain?.count,
-      }),
-      decks,
-      career,
-      scrap: total,
-      seasons,
-      match: null,
+  const finished: SaveData = {
+    ...save,
+    stats: {
+      ...save.stats,
+      wins: save.stats.wins + (isWin ? 1 : 0),
+      losses: save.stats.losses + (isWin ? 0 : 1),
     },
-    outcome,
-    scrap,
+    vs,
+    rivals: remember(save.rivals, match.commander, {
+      isWin,
+      blow: isGivenUp ? "gaveUp" : (match.blow ?? null),
+      rounds: match.battle.round,
+      chain: match.log?.chain?.count,
+    }),
+    decks,
+    career,
+    scrap: total,
+    seasons,
+    match: null,
   };
+  if (match.mode !== "ranked") {
+    return { save: finished, outcome, scrap, rewards: NO_REWARDS };
+  }
+  const served = withRewards(finished, match, "ranked", isWin, {
+    isGivenUp,
+    hasContracts: areContractsOpen(save),
+  });
+  return { save: served.save, outcome, scrap, rewards: served.rewards };
 }

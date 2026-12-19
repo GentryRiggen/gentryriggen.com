@@ -15,6 +15,8 @@ interface OrderCardProps {
   size?: CardSize;
   /** The faction whose neon it wears (the card's own by default). */
   faction?: CardFaction;
+  /** Your own card's service tier (0.80.0): its chevrons. */
+  serviceTier?: number;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export default function OrderCard({
   owner,
   size = "hand",
   faction,
+  serviceTier = 0,
   className = "",
 }: OrderCardProps) {
   const def = ORDERS[order];
@@ -40,6 +43,7 @@ export default function OrderCard({
       owner={owner === undefined ? (isEnemy ? "enemy" : "player") : owner}
       size={size}
       isArsenal={isArsenal(order)}
+      serviceTier={serviceTier}
       className={className}
       testId={`hp-order-card-${order}`}
       name={def.name}

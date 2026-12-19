@@ -1,5 +1,6 @@
 import { readyDeck } from "../active";
 import type { BattleLog } from "../battle/battleLog";
+import { NO_TALLY } from "../service/tally";
 import { DECK_RULES, isInPool } from "../battle/cards";
 import { apply, legalActions } from "../battle/engine";
 import { aiBot } from "../battle/testing/bots";
@@ -167,6 +168,8 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
       }),
       // A runs veteran skips the Proving Grounds.
       drills: SKIPPED_DRILLS,
+      // A Private has contracts open: loading deals the first (0.80.0).
+      contracts: expect.objectContaining({ lastDay: 0 }),
       // Season 1, peaking where the ladder starts (0.21.0).
       seasons: expect.objectContaining({
         current: 1,
@@ -174,7 +177,14 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
       }),
       // From before the simple start (0.24.0): what it earned is not news.
       startedRev: 0,
-      unlocksSeen: ["rank", "scrap", "decks", "puzzles", "factions"],
+      unlocksSeen: [
+        "rank",
+        "scrap",
+        "contracts",
+        "decks",
+        "puzzles",
+        "factions",
+      ],
     });
     // The run's battle is gone, the presets are in.
     expect(loaded.save.match).toBeNull();
@@ -1374,9 +1384,12 @@ describe("hardpoint save (seasons and prestige, 0.21.0)", () => {
     };
     const storage = memory();
     writeSave(save, storage);
-    // Mid season 3: nothing to catch up.
+    // Mid season 3: nothing to catch up (but the day's contracts, 0.80.0).
     const loaded = loadSave(seasonStartMs(3) + 1, storage);
-    expect(loaded).toMatchObject({ save, notice: null });
+    expect(loaded).toMatchObject({
+      save: { ...save, contracts: expect.any(Object) },
+      notice: null,
+    });
   });
 
   it("salvages damaged seasons and prestige field by field", () => {
@@ -1525,7 +1538,6 @@ describe("hardpoint save (your Walker's name, 0.42.0)", () => {
       ...old,
       schema: SAVE_SCHEMA,
       walkerName: "",
-      trophy: null,
     });
   });
 
@@ -1590,33 +1602,22 @@ describe("hardpoint save (20-card decks, 0.47.0)", () => {
   });
 });
 
-describe("hardpoint save (trophies, 0.43.0)", () => {
-  const wonBrix = () => {
+describe("hardpoint save (nothing worn, no co-star, 0.80.0)", () => {
+  it("drops the worn trophy and the co-star's visits, quietly", () => {
     const save = emptySave();
-    return { ...save, vs: { ...save.vs, brix: { won: 1, lost: 0 } } };
-  };
-
-  it("an older save loads quietly, wearing none", () => {
-    const old: Partial<SaveData> = { ...wonBrix(), schema: 17 };
-    delete old.trophy;
+    const old = {
+      ...save,
+      schema: 24,
+      vs: { ...save.vs, brix: { won: 1, lost: 0 } },
+      trophy: "brix",
+      costar: { wins: 3, story: 1 },
+    };
     const loaded = loadSave(42, memory({ [SAVE_KEY]: JSON.stringify(old) }));
     expect(loaded.notice).toBeNull();
-    expect(loaded.save).toEqual({
-      ...old,
-      schema: SAVE_SCHEMA,
-      trophy: null,
-    });
-  });
-
-  it("keeps the one you wear, and only one you have won", () => {
-    const load = (trophy: unknown) =>
-      loadSave(
-        42,
-        memory({ [SAVE_KEY]: JSON.stringify({ ...wonBrix(), trophy }) })
-      ).save.trophy;
-    expect(load("brix")).toBe("brix");
-    expect(load("rook")).toBeNull();
-    expect(load("nobody")).toBeNull();
+    expect(loaded.save).not.toHaveProperty("trophy");
+    expect(loaded.save).not.toHaveProperty("costar");
+    // What was won stays: the kill board reads it from the records.
+    expect(loaded.save.vs.brix).toEqual({ won: 1, lost: 0 });
   });
 });
 
@@ -1639,6 +1640,11 @@ describe("hardpoint save (what a battle remembers, 0.60.0)", () => {
         lane: null,
       },
     ],
+    tally: {
+      cards: { artillery: { p: 2, k: 1 }, barrage: { p: 1, k: 0 } },
+      kills: 1,
+      walker: 6,
+    },
   };
 
   function reloaded(stored: unknown) {
@@ -1659,7 +1665,31 @@ describe("hardpoint save (what a battle remembers, 0.60.0)", () => {
         chain: { count: 3, id: "toString", round: 4 },
         hits: [log.hits[0], { ...log.hits[0], victim: "a brick" }, 7, null],
       })?.log
-    ).toEqual({ chain: null, hits: [log.hits[0]] });
+    ).toEqual({ chain: null, hits: [log.hits[0]], tally: NO_TALLY });
+  });
+
+  it("keeps what it can of the tally (0.80.0)", () => {
+    const tally = reloaded({
+      ...log,
+      tally: {
+        cards: {
+          artillery: { p: 2.7, k: -4 },
+          notACard: { p: 3, k: 3 },
+          scan: { p: 0, k: 0 },
+          lancer: "junk",
+        },
+        kills: 1e12,
+        walker: "six",
+      },
+    })?.log?.tally;
+    expect(tally).toEqual({
+      cards: { artillery: { p: 2, k: 0 } },
+      kills: 1e6,
+      walker: 0,
+    });
+    // A battle saved before 0.80.0 has none yet.
+    const old = { chain: log.chain, hits: log.hits };
+    expect(reloaded(old)?.log?.tally).toEqual(NO_TALLY);
   });
 });
 
@@ -1879,5 +1909,72 @@ describe("hardpoint save: the salt (schema 24, 0.69.0)", () => {
   it("reads a nonsense revision as never told", () => {
     const raw = { ...emptySave(), origin: "salt" };
     expect(parseSaveSalvaging(raw)?.save.origin).toBe(0);
+  });
+});
+
+describe("hardpoint save: service (schema 25, 0.80.0)", () => {
+  /** A Private with contracts dealt on a Thursday and some service. */
+  function served(): SaveData {
+    const save = veteranSave();
+    const at = Date.UTC(2026, 11, 17, 15);
+    const opened: SaveData = {
+      ...save,
+      career: {
+        ...save.career,
+        ladders: { ...save.career.ladders, rattlers: rankedAt(RANK.private) },
+      },
+      service: { lancer: { p: 12, k: 7 }, scan: { p: 3, k: 0 } },
+    };
+    return parseSaveSalvaging(
+      JSON.parse(
+        JSON.stringify(
+          loadSave(
+            at,
+            memory({
+              [SAVE_KEY]: JSON.stringify(opened),
+            })
+          ).save
+        )
+      )
+    )!.save;
+  }
+
+  it("round-trips contracts and service", () => {
+    const save = served();
+    expect(save.schema).toBe(SAVE_SCHEMA);
+    expect(save.contracts.daily).toHaveLength(3);
+    expect(save.service.lancer).toEqual({ p: 12, k: 7 });
+    const again = parseSaveSalvaging(JSON.parse(JSON.stringify(save)));
+    expect(again?.skipped).toBe(0);
+    expect(again?.save.contracts).toEqual(save.contracts);
+    expect(again?.save.service).toEqual(save.service);
+  });
+
+  it("reads an older save's as empty, with no notice", () => {
+    const { contracts, service, ...rest } = served();
+    expect(contracts.daily.length + Object.keys(service).length).toBe(5);
+    const text = JSON.stringify({ ...rest, schema: 24 });
+    const parsed = parseSaveSalvaging(JSON.parse(text));
+    expect(parsed?.save.contracts).toEqual(emptySave().contracts);
+    expect(parsed?.save.service).toEqual({});
+    expect(parsed?.skipped).toBe(0);
+    // Loading deals the day's at once (contracts are open to a Private).
+    const loaded = loadSave(
+      Date.UTC(2026, 11, 18),
+      memory({ [SAVE_KEY]: text })
+    );
+    expect(loaded.notice).toBeNull();
+    expect(loaded.save.contracts.daily).toHaveLength(3);
+  });
+
+  it("drops what it can't read, never the save", () => {
+    const save = served();
+    const raw = JSON.parse(JSON.stringify(save));
+    raw.contracts = "junk";
+    raw.service = { lancer: { p: "lots" }, notACard: { p: 1, k: 1 } };
+    const parsed = parseSaveSalvaging(raw);
+    expect(parsed?.save.contracts).toEqual(emptySave().contracts);
+    expect(parsed?.save.service).toEqual({});
+    expect(parsed?.save.career).toEqual(save.career);
   });
 });

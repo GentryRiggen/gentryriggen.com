@@ -1,6 +1,7 @@
 import type { CardFaction, Side } from "@/lib/hardpoint/battle/types";
 import { ArsenalTag, type PartSize } from "../faction/CardParts";
 import { factionCard } from "../faction/factionStyle";
+import ServiceMark from "../service/ServiceMark";
 import { DISPLAY } from "../styles";
 
 interface CardFrameProps {
@@ -21,6 +22,11 @@ interface CardFrameProps {
   children?: React.ReactNode;
   /** One of the Arsenal's unique cards: a second line and its mark. */
   isArsenal?: boolean;
+  /**
+   * Your own card's service tier (0.80.0): its chevrons on the right edge.
+   * Never passed for an enemy's card.
+   */
+  serviceTier?: number;
   className?: string;
   testId?: string;
 }
@@ -29,6 +35,13 @@ const PAD: Record<PartSize, string> = {
   hand: "p-[5px]",
   board: "p-1.5 [@media(max-height:700px)]:p-[5px] sm:p-2",
   large: "p-2 sm:p-2.5",
+};
+
+/** The service mark's size, with its backing. */
+const MARK: Record<PartSize, string> = {
+  hand: "size-[15px]",
+  board: "size-[18px]",
+  large: "size-6",
 };
 
 const NAME: Record<Exclude<PartSize, "hand">, string> = {
@@ -55,6 +68,7 @@ export default function CardFrame({
   tags = null,
   children,
   isArsenal = false,
+  serviceTier = 0,
   className = "",
   testId,
 }: CardFrameProps) {
@@ -121,6 +135,17 @@ export default function CardFrame({
       >
         {children}
       </div>
+      {serviceTier > 0 && owner !== "enemy" && (
+        // On the right edge, between the name and the hull: clear of the
+        // cost, the reach and the numbers at any size.
+        <span
+          data-testid="hp-card-service"
+          data-tier={serviceTier}
+          className={`pointer-events-none absolute top-1/2 right-[3px] -translate-y-1/2 rounded-[3px] bg-black/65 p-[2px] text-[#eef2f7] ${MARK[size]}`}
+        >
+          <ServiceMark tier={serviceTier} className="size-full" />
+        </span>
+      )}
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute inset-[2px] rounded-[4px] border ${

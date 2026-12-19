@@ -64,16 +64,6 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
       "Director Pell is an American woman who spent the war watching screens. She dictates a precise record to her wife Denise, brisk and cool. A detail she cannot account for unsettles her more than a direct hit.",
     style: "precise American woman, brisk and composed, watchful",
   },
-  juno: {
-    character:
-      "Juno flies rescue. A young British woman with a quick, warm voice. Her dry humour puts people at ease. She is talking to a pilot she is falling for. When a discovery worries her, or the pilot has had a hard day, she drops the smile and speaks very simply.",
-    style: "warm British woman, intimate, quick dry humour, sincere",
-  },
-  cass: {
-    character:
-      "Cass is a young British scout who rides out alone at night. A soft, low, warm voice, dry and a little shy, gentle humour, unhurried. He is talking face to face with the pilot he has fallen for. Natural and intimate, never theatrical.",
-    style: "soft, low, warm, shy young British man, gentle, intimate",
-  },
 };
 
 /** What is happening as they say it. */
@@ -98,15 +88,9 @@ export type Mood =
   | "longBattle"
   | "defeat"
   | "victory"
-  | "ally"
-  | "close";
+  | "ally";
 
 export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
-  close: {
-    scene:
-      "Off duty, in the hangar, close enough to touch. Just the two of them.",
-    style: "close, sincere, unforced",
-  },
   intro: {
     scene: "They greet an opponent before the fight, sure they will win.",
     style: "confident, teasing",

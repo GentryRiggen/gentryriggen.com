@@ -73,7 +73,15 @@ import {
   starsFor,
   startingRanked,
 } from "./ranked/ranks";
+import { catchUpContracts } from "./contracts/contracts";
+import {
+  type ContractsState,
+  NO_CONTRACTS,
+  parseContracts,
+} from "./contracts/state";
 import { catchUpSeason } from "./seasons/catchUp";
+import { type ServiceRecords, parseService } from "./service/records";
+import { NO_TALLY, type BattleTally } from "./service/tally";
 import {
   PRESTIGE,
   PRESTIGE_KINDS,
@@ -112,9 +120,7 @@ import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
 import { cleanWalkerName } from "./walker/names";
-import { parseTrophy } from "./walker/trophies";
-import type { PilotBody } from "./costar/costars";
-import { type CostarState, NO_VISITS, parseCostar } from "./costar/visits";
+import type { PilotBody } from "./pilot";
 
 export const SAVE_KEY = "hardpoint:v1";
 /**
@@ -208,14 +214,20 @@ export const SAVE_KEY = "hardpoint:v1";
  *   (`career.hasEarlyDecks` in place of `career.workshop`). A selected deck
  *   that can't play becomes the one the old game played in its place.
  * - 23: 0.63.0, people: `pilot` (who you are, "her" or "him"; null until
- *   you pick, which is how an older save reads) and `costar` (when Juno or
- *   Cass last turned up, ./costar/visits.ts). No notice: nothing is lost.
+ *   you pick, which is how an older save reads) and `costar` (a co-star's
+ *   visits; dropped in 25). No notice: nothing is lost.
  * - 24: 0.69.0, the salt: `origin` (the opening story's revision this save
  *   has seen, ./walker/origin.ts). An older save reads 0, so one that
  *   already found its Walker in the old field is told the new story once.
  *   No notice: nothing is lost.
+ * - 25: 0.80.0, service: `contracts` (dailies, the weekly and when they
+ *   were dealt, ./contracts/state.ts) and `service` (each card's plays and
+ *   kills, ./service/records.ts). An older save reads both empty. It drops
+ *   `costar` (the co-star is gone) and `trophy` (nothing is worn: trophies
+ *   go on the Hangar's kill board, read from `vs`). No notice: nothing is
+ *   lost.
  */
-export const SAVE_SCHEMA = 24;
+export const SAVE_SCHEMA = 25;
 /** The first schema with one `scrap` for every faction. */
 const WALLET_SCHEMA = 22;
 /** The first schema with lessons in `drills`. */
@@ -312,12 +324,8 @@ export interface SaveData {
    * (`account/cloud.ts`), never in a duel deck or analytics.
    */
   walkerName: string;
-  /** The commander whose part it wears (0.43.0; ./walker/trophies.ts). */
-  trophy: CommanderId | null;
   /** Who you are (0.63.0): picked once, changed in the Hangar. */
   pilot: PilotBody | null;
-  /** Juno's or Cass's visits so far (0.63.0). */
-  costar: CostarState;
   /**
    * The opening story's revision this save has been told (0.69.0;
    * `ORIGIN_REV` in ./walker/origin.ts): 0 for any save from before.
@@ -348,6 +356,10 @@ export interface SaveData {
   declinedRev: number;
   /** Unlocks whose card has shown (0.24.0; ./unlocks.ts). */
   unlocksSeen: UnlockId[];
+  /** Contracts held and when they were dealt (0.80.0). */
+  contracts: ContractsState;
+  /** Each card's plays and kills in ranked battles and duels (0.80.0). */
+  service: ServiceRecords;
   /** The battle in progress, if any. */
   match: Match | null;
 }
@@ -382,9 +394,7 @@ export function emptySave(): SaveData {
     rivals: {},
     puzzles: [],
     walkerName: "",
-    trophy: null,
     pilot: null,
-    costar: NO_VISITS,
     origin: 0,
     legacyBestRow: null,
     career,
@@ -396,6 +406,8 @@ export function emptySave(): SaveData {
     startedRev: EARLY_GAME_REV,
     declinedRev: 0,
     unlocksSeen: [],
+    contracts: NO_CONTRACTS,
+    service: {},
     match: null,
   };
 }
@@ -753,6 +765,17 @@ function parseLog(v: unknown): BattleLog | null {
           }
         : null,
     hits: hits.map(parseHit).filter((hit) => hit !== null),
+    tally: parseTally(v.tally),
+  };
+}
+
+/** A battle's tally (0.80.0): known cards, counts clamped; else none. */
+function parseTally(v: unknown): BattleTally {
+  if (!isObj(v)) return NO_TALLY;
+  return {
+    cards: parseService(v.cards),
+    kills: int(v.kills, 0, BIG, 0),
+    walker: int(v.walker, 0, BIG, 0),
   };
 }
 
@@ -1466,9 +1489,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     rivals: parseRivals(raw.rivals),
     puzzles: parsePuzzles(raw.puzzles),
     walkerName: cleanWalkerName(raw.walkerName),
-    trophy: parseTrophy(raw.trophy, vs),
     pilot: parsePilot(raw.pilot),
-    costar: parseCostar(raw.costar),
     // Missing before schema 24: the salt hasn't been told yet.
     origin: int(raw.origin, 0, BIG, 0),
     legacyBestRow,
@@ -1481,6 +1502,9 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     startedRev: EARLY_GAME_REV,
     declinedRev: 0,
     unlocksSeen: [],
+    // Missing before schema 25: nothing dealt, nothing served yet.
+    contracts: parseContracts(raw.contracts),
+    service: parseService(raw.service),
     match: ladderedMatch,
   };
   return {
@@ -1734,7 +1758,6 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     puzzles: parsePuzzles(fields.puzzles),
     walkerName: cleanWalkerName(fields.walkerName),
     pilot: parsePilot(fields.pilot),
-    costar: parseCostar(fields.costar),
     origin: int(fields.origin, 0, BIG, 0),
     legacyBestRow,
     career,
@@ -1745,6 +1768,8 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       legacyDrills(career),
     seasons: parseSeasons(fields.seasons, career) ?? newSeasons(career.ladders),
     prestige: parsePrestige(fields.prestige),
+    contracts: parseContracts(fields.contracts),
+    service: parseService(fields.service),
   };
   // Text whose schema can't be picked out reads as a save from before
   // 0.24.0 (a fresh start is offered only if it has played).
@@ -1861,7 +1886,8 @@ export function loadSave(
   storage: StorageLike | null = browserStorage()
 ): LoadResult {
   const result = readSave(nowMs, storage);
-  return { ...result, save: catchUpSeason(result.save, nowMs) };
+  const save = catchUpContracts(catchUpSeason(result.save, nowMs), nowMs);
+  return { ...result, save };
 }
 
 function readSave(nowMs: number, storage: StorageLike | null): LoadResult {

@@ -103,11 +103,6 @@ export function saltHerArt(isLit: boolean): string {
   return `${ROOT}/salt-her${isLit ? "-lit" : ""}.webp`;
 }
 
-/** Juno or Cass (0.63.0), in a mood; painted since 0.75.0 ("-2"). */
-export function costarArt(id: string, mood: string): string {
-  return `${ROOT}/costar-${id}-${mood}-2.webp`;
-}
-
 /** You as her or him, to pick from (0.63.0). */
 export function pickArt(body: "her" | "him"): string {
   return `${ROOT}/pick-${body}-2.webp`;
@@ -144,4 +139,20 @@ export function fallArt(
 /** You standing, for the Hangar (0.72.0): her or him. */
 export function hangarPilotArt(): string {
   return `${ROOT}/hangar-pilot-${isHerPilot() ? "her" : "him"}.webp`;
+}
+
+/**
+ * Whoever stands in front of a Walker at the showdown (0.80.0): a
+ * commander, you, or another player in a duel, who is never shown as
+ * anyone in particular (one anonymous pilot, in their side's light).
+ */
+export type DuelistWho = CommanderId | "you" | `them-${FactionId}`;
+
+/** A pilot standing full-body, off a green screen (0.80.0). */
+export function duelistArt(who: DuelistWho): string {
+  if (who === "you")
+    return `${ROOT}/duel-you-${isHerPilot() ? "her" : "him"}.webp`;
+  if (who.startsWith("them-"))
+    return `${ROOT}/duel-anyone-${who.slice("them-".length)}.webp`;
+  return `${ROOT}/duel-${who}.webp`;
 }

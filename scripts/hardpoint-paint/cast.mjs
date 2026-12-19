@@ -373,35 +373,36 @@ export const HER_IN_THE_SALT =
   "It kneels on one knee, upright and composed, parked rather than crashed, hands resting on its thigh, its head level and looking ahead; its white plates dusty with salt, a few plates missing at the shoulder and shin showing the dark frame. Its lights are all off: the visor band dark, no glow anywhere. Lit only by a warm helmet lamp from low on the left, deep soft shadows.";
 
 /**
- * Juno and Cass (0.75.0, painted; 0.63.0 in 3D): the one who is out there
- * for you. Adults; she is clearly a woman and he clearly a man, by figure
- * and hair; the helmet stays on and the visor down.
+ * The showdown (0.80.0): each pilot full-body before the fight, squared up
+ * to whoever they face. How each one stands, in their own way.
  */
-export const COSTARS = {
-  juno: {
-    person:
-      "Juno, a woman rescue pilot in her early thirties: tall and athletic with a woman's figure, long legs and a narrow waist, broad hips. A fitted white flight jacket with coral-red piping, cropped at the waist over a black fitted under-suit, a grey harness cinched snug, dark flight trousers, gloves and boots, a plain coral-red rescue band round one upper arm. A white helmet with the visor down, a dark smoked glass visor. Long thick wavy dark wine-red hair falls from under the helmet past her shoulders, with one bright coral-red streak in it",
-    light: "warm coral red (#ff5a6e)",
-    place:
-      "the open bay of a rescue flyer's hangar at dusk, out of focus behind her: the nose and open side door of a sleek white rescue aircraft, bay doors open on an orange and violet sky, haze in the air",
-  },
-  cass: {
-    person:
-      "Cass, a man scout pilot in his early thirties: tall, broad-shouldered and lean, a strong chest and a narrow waist. A fitted white flight jacket with sky-blue piping, sleeves pushed up to the forearms, over a black fitted under-suit, a grey harness cinched snug, a long dark scarf loose round his neck, dark flight trousers, gloves and dusty boots. A white helmet with the visor down, a dark smoked glass visor. Short swept dark brown hair shows at the back and sides of his neck under the helmet",
-    light: "clear sky blue (#5ab4ff)",
-    place:
-      "a high ridge above a wide green farm plain at dusk, out of focus behind him: the long view to distant hills, a lean white scout bike parked on the grass, a pale violet and gold sky",
-  },
+export const DUEL_STANCES = {
+  brix: "planted wide like a man who has stood in worse, his heavy gloved fists hanging loose at his sides, the welding torch on his belt, the stole stirring in the wind",
+  okoro:
+    "very still, weight back on one leg, gloved hands loosely clasped in front of him, the cloak hanging in long straight folds, as if he has been there all along",
+  rook: "upright and exact, both gloved hands resting together on the head of her slim black cane planted before her, the satchel at her hip, chin level",
+  harrow:
+    "weight set low on the front foot like a hunter about to move, one gloved hand on the binoculars at her chest, the long coat flaring behind her",
+  varga:
+    "broad and immovable, gloved hands clasped behind his back, chest out, the two small drones hovering at his shoulder",
+  kessra:
+    "tall and squared up, feet planted apart, armoured arms folded across her chest, the long coat and its red lining stirring in the wind",
+  vane: "upright and imperious, one gloved hand on the silver-topped walking stick planted at his side, the other at the small of his back, the mantle heavy on his shoulders",
+  rattle:
+    "leaning forward on the balls of their feet, restless and cocky, one fist raised to the chest, the chain swinging, ready to go",
+  wren: "seated upright in her sleek powered wheelchair, rolled forward to face her opponent, one hand on the chair's control, the radio in her lap, perfectly calm",
+  pell: "upright and precise, the tablet held at her side in one hand, the other hand at her collar, weight even, watching",
 };
 
-/** Their moods: told only by body language and the visor's light. */
-export const COSTAR_MOODS = {
-  soft: "warm and easy: shoulders relaxed, head tilted a little toward the viewer, one gloved hand resting at the open collar of the jacket; the visor glows a soft, steady light",
-  grin: "delighted: caught mid-laugh, head tipped back a little, shoulders lifted, one fist raised loosely at shoulder height; the visor glows bright",
-  smirk:
-    "teasing and sure of themselves: weight on one hip, arms folded across the chest, head cocked to one side; the visor light narrowed to a thin bright line",
-  wink: "playful: two fingers touched to the brow of the helmet in a casual salute, head tipped to one side; the visor's light brighter on one side only, like a wink",
-  worried:
-    "concerned for the viewer: leaning in a little, shoulders tense, one hand reaching out toward the viewer, palm open; the visor light dim and low",
-  shy: "bashful: head ducked and turned a little away, one hand rubbing the back of the neck under the helmet, the other at the harness strap; the visor light dimmed",
+/** You, squared up to them (0.80.0): him or her. */
+export const DUEL_YOU = {
+  him: "He is tall and athletic with broad shoulders and a narrow waist. He stands squared up, feet apart, weight set, gloved fists loose at his sides, ready.",
+  her: "She is tall and athletic with a woman's figure, a narrow waist and long legs, her long glossy dark ponytail falling from under the helmet. She stands squared up, feet apart, weight set on one hip, one gloved hand on the harness strap, ready.",
 };
+
+/**
+ * Another player's pilot in a duel (0.80.0): nobody in particular, so it
+ * never stands for how a real player looks. Painted in magenta, relit.
+ */
+export const DUEL_ANYONE =
+  "an anonymous Walker pilot of no particular build, neither clearly a man nor a woman: a plain loose grey padded flight suit with no insignia, a grey harness, plain boots and gloves, a plain smooth helmet with the dark visor down. Thin light seams on the sleeves and the helmet glow pure vivid magenta (#ff00ff). Squared up, feet apart, arms folded";

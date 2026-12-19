@@ -11,13 +11,12 @@ import { LEADER_PITCH } from "../commander/leaderPitch";
 import { isLeaderId, PEER_LINES } from "../commander/peerLines";
 import { RIVAL_VOICES, type RivalTopic } from "../commander/rivalLines";
 import { fillLine, STREAK } from "../commander/rivals";
-import { RECOGNISED, TROPHY_SEEN } from "../commander/storyLines";
+import { RECOGNISED } from "../commander/storyLines";
 import { FACTION_IDS } from "../battle/factions";
 import { DRILL_COUNT, drillCommander, drillTaunt } from "../drills/drills";
 import { DRILL_LINES } from "../drills/leaderLines";
 import { stagesOf } from "../drills/progress";
 import { upgradeLines } from "../tree/leaderLines";
-import { COSTAR_IDS, costarLines } from "../costar/costars";
 import { CAST, type CastVoice, type SpeakerId } from "./cast";
 import { clipFile, lineKey } from "./clips";
 import { DIRECTION, MOOD, type Mood } from "./direction";
@@ -77,7 +76,6 @@ function partOf(id: CommanderId): [Mood, readonly string[]][] {
     ["rematch", rivalOpeners(id)],
     ["rematch", isLeaderId(id) ? PEER_LINES[id] : []],
     ["memory", known ? [known.line] : []],
-    ["rematch", [TROPHY_SEEN[id]]],
     ...SPOKEN_TRIGGERS.map((trigger): [Mood, readonly string[]] => [
       trigger,
       lines[trigger],
@@ -89,16 +87,10 @@ function partOf(id: CommanderId): [Mood, readonly string[]][] {
 }
 
 export function spokenLines(): ScriptLine[] {
-  const speakers: SpeakerId[] = [
-    ...OPPONENTS.map(({ id }) => id),
-    ...COSTAR_IDS,
-  ];
+  const speakers: SpeakerId[] = OPPONENTS.map(({ id }) => id);
   return speakers.flatMap((id) => {
     const moods = new Map<string, Mood>();
-    const parts: [Mood, readonly string[]][] =
-      id === "juno" || id === "cass"
-        ? [["close", costarLines(id)]]
-        : partOf(id);
+    const parts = partOf(id);
     for (const [mood, texts] of parts) {
       for (const text of texts) if (!moods.has(text)) moods.set(text, mood);
     }

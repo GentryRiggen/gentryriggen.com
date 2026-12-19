@@ -9,14 +9,17 @@ const PATIENCE_MS = 900;
 
 /**
  * True once both sides' pictures are in (or after a moment without them),
- * so no Walker arrives before its pictures have.
+ * so no Walker or pilot arrives before its pictures have.
  */
 export function useBoarding(
   theirs: WalkerWho,
   yours: WalkerWho,
   stage?: WalkerStageId,
   /** Another player's, in a duel (0.48.0). */
-  theirStage?: WalkerStageId
+  theirStage?: WalkerStageId,
+  /** The showdown's two pilots (0.80.0), theirs and yours. */
+  theirPilot?: string,
+  yourPilot?: string
 ): boolean {
   const [isReady, setIsReady] = useState(false);
 
@@ -31,6 +34,7 @@ export function useBoarding(
       stageArt(theirs, true, theirStage),
       stageArt(yours, false, stage),
       stageArt(yours, true, stage),
+      ...[theirPilot, yourPilot].filter((src): src is string => !!src),
     ].map(
       (src) =>
         new Promise<void>((resolve) => {
@@ -44,7 +48,7 @@ export function useBoarding(
       isLive = false;
       window.clearTimeout(timer);
     };
-  }, [theirs, yours, stage, theirStage]);
+  }, [theirs, yours, stage, theirStage, theirPilot, yourPilot]);
 
   return isReady;
 }

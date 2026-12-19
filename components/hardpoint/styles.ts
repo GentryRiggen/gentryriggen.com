@@ -21,6 +21,15 @@ export const HANGAR_BG =
  */
 export const GLASS = "bg-[#0a1017]/60 backdrop-blur-md";
 
+/**
+ * Smoked glass behind a bar of buttons pinned to the bottom of a scrolling
+ * screen (0.80.0): a pseudo-element reaching the screen's edges, so what
+ * scrolls under the bar never shows beside or between the buttons. Only on
+ * a screen taller than a landscape phone, where the buttons are pinned.
+ */
+export const PINNED_GLASS =
+  "[@media(min-height:481px)]:before:absolute [@media(min-height:481px)]:before:inset-y-0 [@media(min-height:481px)]:before:left-1/2 [@media(min-height:481px)]:before:-z-10 [@media(min-height:481px)]:before:w-screen [@media(min-height:481px)]:before:-translate-x-1/2 [@media(min-height:481px)]:before:border-t [@media(min-height:481px)]:before:border-white/10 [@media(min-height:481px)]:before:bg-[#070b11]/70 [@media(min-height:481px)]:before:backdrop-blur-md [@media(min-height:481px)]:before:content-['']";
+
 /** A full screen laid over the landscape: a thin smoked veil. */
 export const SCREEN_VEIL = "bg-[#070b11]/55 backdrop-blur-[3px]";
 

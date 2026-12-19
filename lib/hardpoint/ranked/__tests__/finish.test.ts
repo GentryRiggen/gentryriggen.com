@@ -4,6 +4,7 @@ import { drillMatch } from "../../drills/drills";
 import { finishDrill } from "../../drills/finish";
 import { startMatch } from "../../match";
 import { emptySave, type SaveData, withFirstFaction } from "../../save";
+import { NO_REWARDS } from "../../rewards";
 import { finishMatch } from "../finish";
 import { RANK, rankedAt } from "../ranks";
 
@@ -101,6 +102,7 @@ describe("finishing a battle", () => {
       save,
       outcome: null,
       scrap: null,
+      rewards: NO_REWARDS,
     });
   });
 });

@@ -4,15 +4,11 @@ import { Pencil } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
-import {
-  type CommanderId,
-  OPPONENTS,
-  surnameOf,
-} from "@/lib/hardpoint/commander/commanders";
+import { OPPONENTS, surnameOf } from "@/lib/hardpoint/commander/commanders";
 import { LESSON_COUNT } from "@/lib/hardpoint/drills/drills";
 import { isTrainingOver } from "@/lib/hardpoint/drills/progress";
 import { rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
-import type { PilotBody } from "@/lib/hardpoint/costar/costars";
+import type { PilotBody } from "@/lib/hardpoint/pilot";
 import type { SaveData } from "@/lib/hardpoint/save";
 import { walkerNameOf } from "@/lib/hardpoint/walker/names";
 import { serviceRecord } from "@/lib/hardpoint/walker/service";
@@ -21,9 +17,6 @@ import {
   WALKER_STAGES,
   walkerStage,
 } from "@/lib/hardpoint/walker/stages";
-import { hasTrophy, TROPHIES } from "@/lib/hardpoint/walker/trophies";
-import { stageArt } from "../art/art";
-import Picture from "../art/Picture";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import { FOCUS, HEADING, MUTED } from "../menu/look";
 import ScreenHeader from "../menu/ScreenHeader";
@@ -32,6 +25,7 @@ import StarRow from "../ranked/StarRow";
 import PrestigeMark from "../seasons/PrestigeMark";
 import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
 import HangarStage from "./HangarStage";
+import KillBoard from "./KillBoard";
 import RenameDialog from "./RenameDialog";
 import type { HangarInsets, HangarSubject } from "./HangarStage";
 
@@ -39,8 +33,6 @@ interface HangarProps {
   save: SaveData;
   faction: FactionId;
   onRename: (name: string) => void;
-  /** Puts on a trophy you have, or takes it off (null). */
-  onWear: (trophy: CommanderId | null) => void;
   /** Fly as her or him (0.63.0). */
   onPilot: (body: PilotBody) => void;
   /** Tells where your Walker came from again (0.66.0). */
@@ -62,7 +54,6 @@ export default function Hangar({
   save,
   faction,
   onRename,
-  onWear,
   onPilot,
   onOrigin,
   onBack,
@@ -117,7 +108,6 @@ export default function Hangar({
       <HangarStage
         faction={faction}
         stage={stage}
-        trophy={save.trophy}
         pilot={save.pilot ?? "him"}
         subject={subject}
         insets={insets}
@@ -173,8 +163,6 @@ export default function Hangar({
               name={name}
               stage={stage}
               vs={save.vs}
-              trophy={save.trophy}
-              onWear={onWear}
               onRename={() => setIsRenaming(true)}
               onOrigin={onOrigin}
             />
@@ -201,32 +189,22 @@ interface WalkerPanelProps {
   name: string;
   stage: (typeof WALKER_STAGES)[number];
   vs: SaveData["vs"];
-  trophy: CommanderId | null;
-  onWear: (trophy: CommanderId | null) => void;
   onRename: () => void;
   onOrigin: () => void;
 }
 
 /**
  * Its name, how far it is rebuilt, what the next rebuild takes, and the
- * trophies: every commander's part, the ones you haven't won dimmed and
- * saying who to beat.
+ * kill board (0.80.0): a mark for every commander you have beaten.
  */
 function WalkerPanel({
   name,
   stage,
   vs,
-  trophy,
-  onWear,
   onRename,
   onOrigin,
 }: WalkerPanelProps) {
   const at = WALKER_STAGES.indexOf(stage);
-  // The ones you have first; the order holds while you dress it.
-  const trophies = [
-    ...OPPONENTS.filter((c) => hasTrophy(vs, c.id)),
-    ...OPPONENTS.filter((c) => !hasTrophy(vs, c.id)),
-  ];
   return (
     <>
       <button
@@ -287,60 +265,7 @@ function WalkerPanel({
       >
         Where she came from
       </button>
-      {/* Edge to edge on a phone, so a row cut short reads as "more". */}
-      <ul
-        aria-label="Trophies"
-        data-testid="hp-trophies"
-        className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] landscape:mr-0 landscape:pr-0 [&::-webkit-scrollbar]:hidden"
-      >
-        {trophies.map((commander) => {
-          const { id } = commander;
-          const isWon = hasTrophy(vs, id);
-          const isWorn = trophy === id;
-          return (
-            <li key={id} className="shrink-0 snap-start">
-              <button
-                type="button"
-                data-testid={`hp-trophy-${id}`}
-                aria-pressed={isWorn}
-                disabled={!isWon}
-                aria-label={
-                  isWon
-                    ? `${TROPHIES[id].name}, from ${commander.name}`
-                    : `${TROPHIES[id].name}: beat ${commander.name}`
-                }
-                onClick={() => onWear(isWorn ? null : id)}
-                className={`flex w-[5.25rem] touch-manipulation flex-col gap-1 rounded-[6px] text-left hp-big:w-28 ${FOCUS}`}
-              >
-                <span
-                  className={`relative block h-14 w-full overflow-hidden rounded-[6px] border hp-big:h-20 [@media(max-height:480px)]:h-10 ${
-                    isWorn
-                      ? "border-[var(--hp-neon,#f2c14e)] ring-1 ring-[var(--hp-neon,#f2c14e)]"
-                      : "border-white/15"
-                  }`}
-                >
-                  <Picture
-                    src={stageArt(id, isWon)}
-                    width={1040}
-                    height={1120}
-                    isLazy
-                    className={`absolute top-[-8%] left-1/2 h-auto w-[150%] max-w-none -translate-x-1/2 ${
-                      isWon ? "" : "opacity-45"
-                    }`}
-                  />
-                </span>
-                <span
-                  className={`block w-full truncate text-xs hp-big:text-base ${
-                    isWon ? "text-white" : MUTED
-                  }`}
-                >
-                  {isWon ? TROPHIES[id].name : `Beat ${surnameOf(commander)}`}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <KillBoard vs={vs} />
     </>
   );
 }

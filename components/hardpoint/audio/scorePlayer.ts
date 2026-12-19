@@ -11,7 +11,9 @@ import {
   type ScoreSetting,
   sameSetting,
 } from "./conductor";
-import type { ScoreNote } from "./score";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
+import { type DrumName, DRUMS, renderKit, TOM_HZ } from "./kit";
+import { isDrum, type ScoreNote, STEPS } from "./score";
 import { onScoreCue } from "./scoreCues";
 
 export type { ScoreSetting } from "./conductor";
@@ -32,6 +34,8 @@ const RETURN_S = 0.45;
 /** Their turn: the top of the music closes to here. */
 export const DARK_HZ = 3400;
 const OPEN_HZ = 18000;
+/** The pads' filter at each heat: the hangar, a fight, burning, desperate. */
+const HEAT_HZ = [700, 1100, 2200, 4200] as const;
 
 /** The buses an instrument can play into. */
 interface Inputs {
@@ -43,7 +47,7 @@ interface Inputs {
   low: GainNode;
   /** Mostly hall: far off (the anvil, the Quiet). */
   far: GainNode;
-  /** The organ's breathing filter, then wet. */
+  /** The pads' breathing filter, opening with the heat, then wet. */
   pad: GainNode;
   /** Driven hard, then wet: the Rattlers. */
   grit: GainNode;
@@ -67,6 +71,12 @@ export interface ScoreDesk {
   pump: (t: number) => void;
   /** Their turn (dark) or yours. */
   darken: (isDark: boolean, t: number) => void;
+  /** How hot the music is (0 to 3): the pads' filter opens. */
+  heat: (value: number, t: number, tau: number) => void;
+  /** The echo follows the tempo: a dotted eighth (`step` a sixteenth). */
+  tempo: (step: number, t: number) => void;
+  /** A faction's drums, worked out once and kept. */
+  kit: (faction: FactionId) => Record<DrumName, AudioBuffer>;
   setLevel: (layer: Layer, value: number, t: number, tau: number) => void;
   /** Lets go of everything still ringing at `t`, over `fade` seconds. */
   release: (t: number, fade: number) => void;
@@ -164,7 +174,10 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   glue.release.value = 0.2;
   // No rumble, less mud where the voices sit, a softer top for long
   // sessions.
-  const rumble = keep(filter(ctx, "highpass", 32));
+  // Nothing a phone can't play eats the headroom: the low end stops at 45.
+  const rumble = keep(filter(ctx, "highpass", 45, 0.8));
+  // And the deep end sits back: weight for headphones, room for the thump.
+  const deep = keep(filter(ctx, "lowshelf", 90, 0.7, -6));
   const mud = keep(filter(ctx, "peaking", 300, 0.9, -3));
   const air = keep(filter(ctx, "highshelf", 6500, 0.7, -3));
   const turn = keep(filter(ctx, "lowpass", OPEN_HZ, 0.5));
@@ -178,7 +191,7 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   const fader = gain(0.0001);
   const under = gain(1);
   glue.connect(rumble);
-  rumble.connect(mud).connect(air).connect(turn).connect(carve);
+  rumble.connect(deep).connect(mud).connect(air).connect(turn).connect(carve);
   carve.connect(limit).connect(fader).connect(under).connect(bus);
 
   // The shared rooms.
@@ -209,7 +222,7 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   lowPumped.connect(lowRoom).connect(room);
 
   const dryBus = gain();
-  const punch = keep(drive(ctx, 1.9));
+  const punch = keep(drive(ctx, 1.3));
   dryBus.connect(punch).connect(glue);
 
   // Far off: a little direct, the rest in the hall.
@@ -219,12 +232,12 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   farBus.connect(farDirect).connect(glue);
   farBus.connect(farSend).connect(room);
 
-  // The organ breathes: one slow filter for every pipe.
+  // The pads breathe: one slow filter for them all, opening as it heats.
   const padBus = gain();
-  const breath = keep(filter(ctx, "lowpass", 800, 0.6));
+  const breath = keep(filter(ctx, "lowpass", HEAT_HZ[1], 0.9));
   const lfo = keep(ctx.createOscillator());
   lfo.frequency.value = 0.07;
-  const lfoDepth = gain(300);
+  const lfoDepth = gain(HEAT_HZ[1] * 0.3);
   lfo.connect(lfoDepth).connect(breath.frequency);
   lfo.start();
   padBus.connect(breath).connect(pumped);
@@ -232,7 +245,9 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   const gritBus = gain();
   const grit = keep(drive(ctx, 4));
   const gritOut = gain(0.4);
-  gritBus.connect(grit).connect(gritOut).connect(pumped);
+  // The amp's tone opens with the heat too.
+  const gritTone = keep(filter(ctx, "lowpass", HEAT_HZ[1] * 2, 0.7));
+  gritBus.connect(grit).connect(gritTone).connect(gritOut).connect(pumped);
 
   const layer = (): Inputs => {
     const inputs: Inputs = {
@@ -254,6 +269,8 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   const layers: Record<Layer, Inputs> = { bed: layer(), cue: layer() };
 
   const ringing: Ringing[] = [];
+  const kits = new Map<FactionId, Record<DrumName, AudioBuffer>>();
+  let echoStep = 0;
   const desk: ScoreDesk = {
     ctx,
     layers,
@@ -278,6 +295,36 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
     },
     darken: (isDark, t) =>
       turn.frequency.setTargetAtTime(isDark ? DARK_HZ : OPEN_HZ, t, 0.3),
+    heat: (value, t, tau) => {
+      const low = Math.floor(Math.max(0, Math.min(3, value)));
+      const high = Math.min(3, low + 1);
+      const hz = HEAT_HZ[low] * (HEAT_HZ[high] / HEAT_HZ[low]) ** (value - low);
+      breath.frequency.setTargetAtTime(hz, t, tau);
+      gritTone.frequency.setTargetAtTime(hz * 2, t, tau);
+      lfoDepth.gain.setTargetAtTime(hz * 0.3, t, tau);
+    },
+    tempo: (step, t) => {
+      if (Math.abs(step - echoStep) < 1e-4) return;
+      echoStep = step;
+      echo.delayTime.setTargetAtTime(Math.min(0.95, step * 3), t, 0.05);
+    },
+    kit: (faction) => {
+      let kit = kits.get(faction);
+      if (!kit) {
+        const samples = renderKit(faction, ctx.sampleRate);
+        const made = {} as Record<DrumName, AudioBuffer>;
+        for (const name of DRUMS) {
+          const data = samples[name];
+          const buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
+          const into = buffer.getChannelData(0);
+          into.set(data.subarray(0, into.length));
+          made[name] = buffer;
+        }
+        kit = made;
+        kits.set(faction, kit);
+      }
+      return kit;
+    },
     setLevel: (which, value, t, tau) => {
       for (const node of Object.values(layers[which]) as GainNode[]) {
         node.gain.cancelScheduledValues(t);
@@ -330,7 +377,8 @@ function voice(
   const { ctx } = desk;
   const env = ctx.createGain();
   const release = ctx.createGain();
-  const place = panner(ctx, o.pan ?? 0);
+  // Panned only when it is off the middle: one node fewer per note.
+  const place = o.pan ? panner(ctx, o.pan) : null;
   // Let go no sooner than the attack is done; each stage starts from
   // wherever the last one left it, so nothing clicks.
   const end = Math.max(o.start + o.duration, o.start + o.attack);
@@ -345,8 +393,9 @@ function voice(
       (o.decay ?? 0.3) / 3
     );
   g.setTargetAtTime(0, end, o.release / 4);
-  env.connect(release).connect(place).connect(out);
-  const nodes: AudioNode[] = [env, release, place];
+  if (place) env.connect(release).connect(place).connect(out);
+  else env.connect(release).connect(out);
+  const nodes: AudioNode[] = place ? [env, release, place] : [env, release];
   const sources = make(env, stop);
   if (o.vibrato) {
     const lfo = ctx.createOscillator();
@@ -417,6 +466,472 @@ function sweep(
   };
 }
 
+/**
+ * Everything with a pitch, against the drums: the themes and the tune must
+ * carry over the beat.
+ */
+const TONAL = 1.9;
+/** And the tunes a little more: the part you hum sits on top. */
+const MELODY = new Set(["lead", "horn", "rattle", "glass", "signal", "cello"]);
+const MELODY_LIFT = 1.35;
+
+/** How loud each drum sits in the kit. */
+const DRUM_GAIN: Record<DrumName, number> = {
+  kick: 0.52,
+  snare: 0.325,
+  clap: 0.26,
+  hat: 0.78,
+  open: 0.488,
+  shaker: 0.39,
+  rim: 0.247,
+  tom: 0.293,
+  taiko: 0.28,
+  crash: 0.195,
+  boom: 0.42,
+  heart: 0.358,
+};
+/** Drums with some of the room on them. */
+const ROOMY: Partial<Record<DrumName, number>> = {
+  snare: 0.35,
+  clap: 0.5,
+  tom: 0.3,
+  taiko: 0.5,
+  crash: 0.4,
+  boom: 0.3,
+  rim: 0.3,
+};
+/** Long enough that a landing should be able to cut it. */
+const LONG: Partial<Record<DrumName, true>> = { crash: true, boom: true };
+
+/** One drum hit: a kept buffer through one gain (a tom tuned by speed). */
+function hit(
+  desk: ScoreDesk,
+  bus: Inputs,
+  note: ScoreNote,
+  name: DrumName,
+  t: number
+) {
+  const { ctx } = desk;
+  const source = ctx.createBufferSource();
+  source.buffer = desk.kit(note.kit ?? "brass")[name];
+  if (name === "tom" && note.freq > 0)
+    source.playbackRate.value = note.freq / TOM_HZ;
+  const g = ctx.createGain();
+  g.gain.value = DRUM_GAIN[name] * note.level;
+  source.connect(g);
+  const nodes: AudioNode[] = [source, g];
+  let head: AudioNode = g;
+  if (note.pan) {
+    head = panner(ctx, note.pan);
+    g.connect(head);
+    nodes.push(head);
+  }
+  if (LONG[name]) {
+    const release = ctx.createGain();
+    head.connect(release);
+    head = release;
+    nodes.push(release);
+    desk.ringing.push({
+      release,
+      end: t + (source.buffer?.duration ?? 1),
+    });
+  }
+  head.connect(bus.dry);
+  const room = ROOMY[name];
+  if (room) {
+    const send = ctx.createGain();
+    send.gain.value = room;
+    head.connect(send).connect(bus.wet);
+    nodes.push(send);
+  }
+  source.start(t);
+  disconnectOnEnd(source, nodes);
+  if (name === "kick" || name === "boom") desk.pump(t);
+}
+
+type Kit = FactionId;
+
+/** A chord tone: each faction's own pad. */
+function pad(
+  desk: ScoreDesk,
+  bus: Inputs,
+  kit: Kit,
+  t: number,
+  duration: number,
+  freq: number,
+  level: number,
+  isStab: boolean
+) {
+  const attack = isStab ? 0.012 : kit === "quiet" ? 0.6 : 0.25;
+  const base = {
+    start: t,
+    duration: isStab ? Math.min(duration, 0.22) : duration,
+    attack,
+    release: isStab ? 0.18 : 0.8,
+  };
+  switch (kit) {
+    // Brass: a section of horns, brassy as it speaks.
+    case "brass":
+      voice(
+        desk,
+        bus.pad,
+        {
+          ...base,
+          gain: 0.048 * level,
+          sustain: isStab ? 0.5 : 0.85,
+          decay: 0.2,
+        },
+        oscillators(
+          desk,
+          t,
+          [
+            ["sawtooth", freq, -7, 1],
+            ["sawtooth", freq, 7, 1],
+          ],
+          sweep(
+            desk,
+            t,
+            [400, isStab ? 2600 : 1500, 900],
+            isStab ? 0.04 : 0.3,
+            1
+          )
+        )
+      );
+      return;
+    // Rattlers: an amp with the gain all the way up.
+    case "rattlers":
+      voice(
+        desk,
+        bus.grit,
+        { ...base, gain: 0.08 * level, sustain: 0.7, decay: 0.3 },
+        oscillators(desk, t, [
+          ["square", freq, -9, 1],
+          ["sawtooth", freq, 9, 1],
+        ])
+      );
+      return;
+    // The Quiet: two cold tones, a long way off.
+    case "quiet":
+      voice(
+        desk,
+        bus.far,
+        { ...base, gain: 0.051 * level },
+        oscillators(desk, t, [
+          ["triangle", freq, -5, 1],
+          ["sine", freq * 2, 5, 0.4],
+        ])
+      );
+      return;
+    // Overwatch: a wide synth through the breathing filter.
+    case "overwatch":
+      voice(
+        desk,
+        bus.pad,
+        { ...base, gain: 0.048 * level },
+        oscillators(desk, t, [
+          ["sawtooth", freq, -12, 1],
+          ["sawtooth", freq, 12, 1],
+        ])
+      );
+  }
+}
+
+/** The bass, locked to the kick: each faction's own. */
+function bass(
+  desk: ScoreDesk,
+  bus: Inputs,
+  kit: Kit,
+  t: number,
+  duration: number,
+  freq: number,
+  level: number
+) {
+  const shape = {
+    start: t,
+    duration: duration * 0.85,
+    attack: 0.004,
+    release: 0.05,
+  };
+  switch (kit) {
+    // Low brass and a string section's basses, dug in.
+    case "brass":
+      voice(
+        desk,
+        bus.low,
+        { ...shape, gain: 0.08 * level },
+        oscillators(
+          desk,
+          t,
+          [
+            ["sawtooth", freq, -6, 1],
+            ["sawtooth", freq * 2, 6, 0.5],
+            ["triangle", freq, 0, 0.5],
+          ],
+          sweep(desk, t, [180, 650 + 400 * level, 280], 0.03, 1.2)
+        )
+      );
+      return;
+    // A growl: two saws fighting, filter snapping open.
+    case "rattlers":
+      voice(
+        desk,
+        bus.low,
+        { ...shape, gain: 0.085 * level, sustain: 0.75, decay: 0.2 },
+        oscillators(
+          desk,
+          t,
+          [
+            ["sawtooth", freq, -16, 1],
+            ["sawtooth", freq, 16, 1],
+            ["triangle", freq, 0, 0.6],
+          ],
+          sweep(desk, t, [250, 1400 + 400 * level, 520], 0.03, 2.2)
+        )
+      );
+      return;
+    // A short dark pulse in the floor.
+    case "quiet":
+      voice(
+        desk,
+        bus.low,
+        { ...shape, gain: 0.16 * level, sustain: 0.5, decay: 0.12 },
+        oscillators(
+          desk,
+          t,
+          [
+            ["square", freq, 0, 0.7],
+            ["sawtooth", freq * 2, 0, 0.4],
+            ["sine", freq, 0, 0.4],
+          ],
+          sweep(desk, t, [200, 900 + 300 * level, 260], 0.015, 3)
+        )
+      );
+      return;
+    // The galloping synth bass, plucked.
+    case "overwatch":
+      voice(
+        desk,
+        bus.low,
+        { ...shape, gain: 0.085 * level, sustain: 0.5, decay: 0.15 },
+        oscillators(
+          desk,
+          t,
+          [
+            ["sawtooth", freq, -5, 1],
+            ["sawtooth", freq, 5, 1],
+            ["triangle", freq, 0, 0.6],
+          ],
+          sweep(desk, t, [260, 1700 + 500 * level, 380], 0.012, 1.6)
+        )
+      );
+  }
+}
+
+/** The figure under it all. */
+function ostinato(
+  desk: ScoreDesk,
+  bus: Inputs,
+  kit: Kit,
+  t: number,
+  duration: number,
+  freq: number,
+  level: number,
+  pan: number
+) {
+  switch (kit) {
+    // Low strings sawing away, as in every war film.
+    case "brass":
+      voice(
+        desk,
+        bus.wet,
+        {
+          start: t,
+          duration: Math.min(duration, 0.1),
+          attack: 0.004,
+          release: 0.07,
+          gain: 0.072 * level,
+          pan,
+        },
+        oscillators(
+          desk,
+          t,
+          [
+            ["sawtooth", freq, -6, 1],
+            ["sawtooth", freq, 6, 1],
+          ],
+          sweep(desk, t, [700, 2400, 1000], 0.02, 0.9)
+        )
+      );
+      return;
+    // Palm-muted chugs through the same amp.
+    case "rattlers":
+      voice(
+        desk,
+        bus.grit,
+        {
+          start: t,
+          duration: Math.min(duration, 0.07),
+          attack: 0.002,
+          release: 0.04,
+          gain: 0.135 * level,
+          pan,
+        },
+        oscillators(
+          desk,
+          t,
+          [
+            ["square", freq, -8, 1],
+            ["sawtooth", freq * 1.5, 8, 0.7],
+          ],
+          sweep(desk, t, [500, 1500, 700], 0.01, 1.5)
+        )
+      );
+      return;
+    // One cold pulse, a resonant filter falling.
+    case "quiet":
+      voice(
+        desk,
+        bus.wet,
+        {
+          start: t,
+          duration: Math.min(duration, 0.16),
+          attack: 0.003,
+          release: 0.12,
+          gain: 0.085 * level,
+          pan,
+        },
+        oscillators(desk, t, [["square", freq, 0, 1]], (into) => {
+          const f = desk.ctx.createBiquadFilter();
+          f.type = "lowpass";
+          f.Q.value = 7;
+          f.frequency.setValueAtTime(2000, t);
+          f.frequency.exponentialRampToValueAtTime(320, t + 0.18);
+          f.connect(into);
+          return f;
+        })
+      );
+      return;
+    // The arpeggio, plucked and echoing.
+    case "overwatch":
+      voice(
+        desk,
+        bus.wet,
+        {
+          start: t,
+          duration: Math.min(duration, 0.12),
+          attack: 0.003,
+          release: 0.09,
+          gain: 0.061 * level,
+          pan,
+        },
+        oscillators(
+          desk,
+          t,
+          [
+            ["sawtooth", freq, -4, 1],
+            ["square", freq, 4, 0.6],
+          ],
+          (into) => {
+            const f = desk.ctx.createBiquadFilter();
+            f.type = "lowpass";
+            f.Q.value = 3;
+            f.frequency.setValueAtTime(3600, t);
+            f.frequency.exponentialRampToValueAtTime(600, t + 0.2);
+            f.connect(into);
+            return f;
+          }
+        )
+      );
+  }
+}
+
+/** The tune, on your faction's lead. */
+function lead(
+  desk: ScoreDesk,
+  bus: Inputs,
+  kit: Kit,
+  t: number,
+  duration: number,
+  freq: number,
+  level: number
+) {
+  const shape = {
+    start: t,
+    duration: duration * 0.94,
+    attack: 0.06,
+    release: 0.4,
+    vibrato: 8,
+  };
+  switch (kit) {
+    // Strings, high and bowed hard.
+    case "brass":
+      voice(
+        desk,
+        bus.wet,
+        { ...shape, attack: 0.18, gain: 0.063 * level },
+        oscillators(
+          desk,
+          t,
+          [
+            ["sawtooth", freq, -6, 1],
+            ["sawtooth", freq, 6, 1],
+            ["sawtooth", freq / 2, 0, 0.5],
+          ],
+          sweep(desk, t, [600, 2000, 1400], 0.3, 0.7)
+        )
+      );
+      return;
+    // A screaming guitar, more or less.
+    case "rattlers":
+      voice(
+        desk,
+        bus.grit,
+        {
+          ...shape,
+          attack: 0.01,
+          gain: 0.075 * level,
+          sustain: 0.8,
+          decay: 0.3,
+        },
+        oscillators(desk, t, [
+          ["sawtooth", freq, -10, 1],
+          ["square", freq, 10, 0.8],
+        ])
+      );
+      return;
+    // Glass and breath, in the hall.
+    case "quiet":
+      voice(
+        desk,
+        bus.far,
+        { ...shape, attack: 0.15, gain: 0.09 * level },
+        oscillators(desk, t, [
+          ["triangle", freq, -4, 1],
+          ["sine", freq * 2, 4, 0.3],
+          ["sawtooth", freq, 0, 0.15],
+        ])
+      );
+      return;
+    // The big synth lead.
+    case "overwatch":
+      voice(
+        desk,
+        bus.wet,
+        { ...shape, attack: 0.02, gain: 0.051 * level },
+        oscillators(
+          desk,
+          t,
+          [
+            ["sawtooth", freq, -14, 1],
+            ["sawtooth", freq, 0, 1],
+            ["sawtooth", freq, 14, 1],
+          ],
+          sweep(desk, t, [900, 3800, 2200], 0.06, 1.1)
+        )
+      );
+  }
+}
+
 /** Sounds one note, starting at audio time `at`; a sixteenth lasts `step`. */
 export function playNote(
   desk: ScoreDesk,
@@ -429,7 +944,9 @@ export function playNote(
   const rate = desk.ctx.sampleRate;
   const t = (Math.ceil(at * rate) + 0.01) / rate;
   const duration = note.length * step;
-  const { freq, level, pan = 0 } = note;
+  const { freq, pan = 0, kit = "brass" } = note;
+  const level =
+    note.level * TONAL * (MELODY.has(note.instrument) ? MELODY_LIFT : 1);
   const bus = desk.layers[layer];
   const engine = (into: GainNode): VoiceEngine =>
     ({
@@ -438,29 +955,22 @@ export function playNote(
       white: desk.noise.white,
       brown: desk.noise.brown,
     }) as VoiceEngine;
+  if (isDrum(note.instrument)) {
+    hit(desk, bus, note, note.instrument, t);
+    return;
+  }
   switch (note.instrument) {
-    // A pipe organ, two ranks a touch apart, left and right; it breathes.
-    case "organ":
-      for (const [side, detune] of [
-        [-0.6, -7],
-        [0.6, 7],
-      ] as const)
-        voice(
-          desk,
-          bus.pad,
-          {
-            start: t,
-            duration,
-            attack: 0.7,
-            release: 1,
-            gain: 0.03 * level,
-            pan: side,
-          },
-          oscillators(desk, t, [
-            ["sawtooth", freq, detune, 1],
-            ["triangle", freq * 2, -detune / 2, 0.45],
-          ])
-        );
+    case "pad":
+      pad(desk, bus, kit, t, duration, freq, level, note.length < STEPS / 2);
+      return;
+    case "bass":
+      bass(desk, bus, kit, t, duration, freq, level);
+      return;
+    case "ostinato":
+      ostinato(desk, bus, kit, t, duration, freq, level, pan);
+      return;
+    case "lead":
+      lead(desk, bus, kit, t, duration, freq, level);
       return;
     // A low string, bowed slowly: the part you hum. It sings once it's
     // held.
@@ -646,17 +1156,6 @@ export function playNote(
         )
       );
       return;
-    case "arp":
-      tone(engine(bus.wet), {
-        type: "square",
-        start: t,
-        duration: 0.17,
-        freq,
-        gain: 0.045 * level,
-        attack: 0.02,
-        filter: { type: "lowpass", freq: 1100, freqEnd: 300, q: 1.5 },
-      });
-      return;
     // Something gathering: air rushing up, until Fight (or a landing)
     // lets go of it.
     case "riser":
@@ -688,83 +1187,6 @@ export function playNote(
         }
       );
       return;
-    // A thump that falls into the floor, with a beater's click on it.
-    case "kick":
-      tone(engine(bus.dry), {
-        type: "sine",
-        start: t,
-        duration: 0.34,
-        freq: 215,
-        freqEnd: 43,
-        gain: 0.52 * level,
-        attack: 0.002,
-      });
-      noise(engine(bus.dry), {
-        buffer: desk.noise.white,
-        start: t,
-        duration: 0.018,
-        filter: "highpass",
-        freq: 2800,
-        gain: 0.05 * level,
-        attack: 0.001,
-      });
-      desk.pump(t);
-      return;
-    // A heart, under it all: lub-dub.
-    case "heart":
-      tone(engine(bus.dry), {
-        type: "sine",
-        start: t,
-        duration: 0.2,
-        freq: 70,
-        freqEnd: 42,
-        gain: 0.22 * level,
-        attack: 0.006,
-      });
-      return;
-    // The big gated snare of every 80s film.
-    case "snare":
-      noise(engine(bus.dry), {
-        buffer: desk.noise.white,
-        start: t,
-        duration: 0.26,
-        filter: "bandpass",
-        freq: 850,
-        q: 0.5,
-        gain: 0.34 * level,
-        attack: 0.002,
-      });
-      tone(engine(bus.dry), {
-        type: "triangle",
-        start: t,
-        duration: 0.15,
-        freq: 250,
-        freqEnd: 165,
-        gain: 0.26 * level,
-        attack: 0.002,
-      });
-      noise(engine(bus.wet), {
-        buffer: desk.noise.white,
-        start: t,
-        duration: 0.12,
-        filter: "bandpass",
-        freq: 1500,
-        q: 0.6,
-        gain: 0.14 * level,
-        attack: 0.002,
-      });
-      return;
-    case "tom":
-      tone(engine(bus.dry), {
-        type: "sine",
-        start: t,
-        duration: 0.26,
-        freq: freq * 1.9,
-        freqEnd: freq * 0.95,
-        gain: 0.17 * level,
-        attack: 0.002,
-      });
-      return;
     // Tuned to the chord: a skin the size of a door.
     case "timpani":
       for (const [times, gain, length] of [
@@ -789,17 +1211,6 @@ export function playNote(
         freq: 600,
         gain: 0.2 * level,
         attack: 0.002,
-      });
-      return;
-    case "hat":
-      noise(engine(bus.dry), {
-        buffer: desk.noise.white,
-        start: t,
-        duration: 0.045,
-        filter: "highpass",
-        freq: 5200,
-        gain: 0.045 * level,
-        attack: 0.001,
       });
       return;
     // A hammer on plate, two hangars away.
@@ -828,26 +1239,6 @@ export function playNote(
         attack: 0.001,
       });
       return;
-    case "boom":
-      tone(engine(bus.wet), {
-        type: "sine",
-        start: t,
-        duration: 1.5,
-        freq: 95,
-        freqEnd: 38,
-        gain: 0.24 * level,
-        attack: 0.004,
-      });
-      noise(engine(bus.wet), {
-        buffer: desk.noise.brown,
-        start: t,
-        duration: 0.9,
-        filter: "lowpass",
-        freq: 420,
-        freqEnd: 90,
-        gain: 0.22 * level,
-        attack: 0.004,
-      });
   }
 }
 
@@ -856,7 +1247,11 @@ export function perform(desk: ScoreDesk, done: readonly Performance[]) {
   for (const p of done)
     switch (p.type) {
       case "note":
+        desk.tempo(p.step, p.time);
         playNote(desk, p.note, p.time, p.step, p.layer);
+        break;
+      case "heat":
+        desk.heat(p.value, p.time, p.tau);
         break;
       case "level":
         desk.setLevel(p.layer, p.value, p.time, p.tau);

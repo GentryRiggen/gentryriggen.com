@@ -40,6 +40,8 @@ import {
 import ScreenHeader from "../menu/ScreenHeader";
 import BuySpecial from "../tree/BuySpecial";
 import ScrapIcon from "../tree/ScrapIcon";
+import ServiceMark from "../service/ServiceMark";
+import { useService } from "../service/ServiceContext";
 import PoolCard from "./PoolCard";
 import {
   AMBER_BUTTON,
@@ -155,6 +157,7 @@ export default function DeckEditor({
   onSave,
   onCancel,
 }: DeckEditorProps) {
+  const { tierOf } = useService();
   const [name, setName] = useState(deck.name);
   const startFaction = factions.includes(deck.faction)
     ? deck.faction
@@ -481,6 +484,10 @@ export default function DeckEditor({
                       >
                         {def.name}
                       </span>
+                      <ServiceMark
+                        tier={tierOf(id)}
+                        className="size-3.5 text-[#eef2f7] md:size-4"
+                      />
                       <span
                         className={`${DISPLAY} text-base leading-none font-semibold text-[#a9b4c2] md:text-xl`}
                       >

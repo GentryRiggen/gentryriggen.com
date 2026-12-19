@@ -7,10 +7,9 @@
  */
 
 import type { CommanderId } from "../commander/commanders";
-import type { CostarId } from "../costar/costars";
 
-/** Whoever talks: a commander, or Juno or Cass (0.63.0). */
-export type SpeakerId = CommanderId | CostarId;
+/** Whoever talks: a commander. */
+export type SpeakerId = CommanderId;
 
 export interface CastVoice {
   voice: string;
@@ -35,8 +34,6 @@ export const CAST: Readonly<Record<SpeakerId, CastVoice>> = {
   rattle: { voice: "Puck", language: "en-US", engine: FLASH, take: 2 },
   wren: { voice: "Achernar", language: "en-GB", engine: PRO, take: 1 },
   pell: { voice: "Kore", language: "en-US", engine: FLASH, take: 2 },
-  juno: { voice: "Aoede", language: "en-GB", engine: PRO, take: 2 },
-  cass: { voice: "Umbriel", language: "en-GB", engine: PRO, take: 1 },
 };
 
 /**

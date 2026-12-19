@@ -48,7 +48,10 @@ function engineOf(): { engine: VoiceEngine; ctx: FakeContext } {
     Object.assign(osc(), { addEventListener: jest.fn() });
   const source = ctx.createBufferSource;
   extra.createBufferSource = () =>
-    Object.assign(source(), { addEventListener: jest.fn() });
+    Object.assign(source(), {
+      addEventListener: jest.fn(),
+      playbackRate: param(),
+    });
   const buffer = ctx.createBuffer();
   const engine = {
     ctx,

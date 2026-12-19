@@ -86,10 +86,26 @@ import {
   nextFoe,
 } from "@/lib/hardpoint/ranked/career";
 import { type ScrapGain, finishMatch } from "@/lib/hardpoint/ranked/finish";
+import {
+  catchUpContracts,
+  swapContract,
+} from "@/lib/hardpoint/contracts/contracts";
+import {
+  type ContractsState,
+  NO_CONTRACTS,
+  heldContracts,
+  parseContracts,
+} from "@/lib/hardpoint/contracts/state";
+import { type Rewards, hasRewards } from "@/lib/hardpoint/rewards";
+import {
+  type ServiceRecords,
+  parseService,
+} from "@/lib/hardpoint/service/records";
 import { parAt } from "@/lib/hardpoint/ranked/par";
 import {
   type RankedState,
   clampRank,
+  rankName,
   sharpnessAt,
 } from "@/lib/hardpoint/ranked/ranks";
 import {
@@ -208,6 +224,9 @@ import RankedWin from "./ranked/RankedWin";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
 import Upgrades from "./tree/Upgrades";
+import Contracts from "./contracts/Contracts";
+import Debrief from "./contracts/Debrief";
+import { ServiceProvider } from "./service/ServiceContext";
 import PrestigeColours from "./seasons/PrestigeColours";
 import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
@@ -220,20 +239,12 @@ import { HANGAR_BG } from "./styles";
 import Ground from "./ground/Ground";
 import FactionPick from "./faction/FactionPick";
 import SaltStory from "./walker/SaltStory";
-import CostarVisit from "./costar/CostarVisit";
-import PilotPick from "./costar/PilotPick";
+import PilotPick from "./menu/PilotPick";
 import { setPilotBody } from "./pilot";
-import { costarFor, type PilotBody } from "@/lib/hardpoint/costar/costars";
-import {
-  type CostarState,
-  afterBattle,
-  dueVisit,
-  seenVisit,
-} from "@/lib/hardpoint/costar/visits";
+import type { PilotBody } from "@/lib/hardpoint/pilot";
 import Rebuilt from "./walker/Rebuilt";
 import TrophyCard from "./walker/TrophyCard";
-import { playSound } from "./audio/sound";
-import { hasTrophy, trophyWon } from "@/lib/hardpoint/walker/trophies";
+import { trophyWon } from "@/lib/hardpoint/walker/trophies";
 import {
   catchUpHardpointSeason,
   currentHardpointSave,
@@ -256,6 +267,7 @@ type Screen =
   | "duels"
   | "path"
   | "tree"
+  | "contracts"
   | "drills"
   | "salvage"
   | "graduated"
@@ -288,6 +300,11 @@ interface PathView {
   outcome: CareerOutcome | null;
   /** What it paid. */
   scrap: ScrapGain | null;
+  /**
+   * What else it paid (0.80.0): contracts moved, their Scrap and promoted
+   * cards. Null for training. Rewards for the debrief.
+   */
+  rewards: Rewards | null;
   /** What it opened: their cards show over the path once the marker lands. */
   unlocked: UnlockId[];
 }
@@ -322,12 +339,14 @@ function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
 function ordinaryWinOf(save: SaveData): {
   outcome: CareerOutcome;
   scrap: ScrapGain | null;
+  /** Contracts and chevrons it pays (0.80.0): rewards for the debrief. */
+  rewards: Rewards;
   next: CommanderId;
 } | null {
   const { match } = save;
   if (match?.mode !== "ranked" || match.battle.winner !== "player") return null;
   // Pure and seeded by the battle: exactly what endMatch will commit.
-  const { save: after, outcome, scrap } = finishMatch(save, true);
+  const { save: after, outcome, scrap, rewards } = finishMatch(save, true);
   if (!outcome || outcome.isPromoted || outcome.unlocked) return null;
   if (trophyWon(save.vs, after.vs) || rebuiltTo(save, after)) return null;
   const had = earnedUnlocks(save);
@@ -336,6 +355,7 @@ function ordinaryWinOf(save: SaveData): {
   return {
     outcome,
     scrap: had.includes("scrap") ? scrap : null,
+    rewards,
     next: rankedFoe(after).id,
   };
 }
@@ -387,16 +407,6 @@ interface StartOptions {
   /** Throw away a battle in progress (test hooks only). */
   isReplacing?: boolean;
 }
-
-/** A battle that counts moves Juno's or Cass's visits on (0.63.0). */
-const withVisit = (save: SaveData, isWin: boolean): SaveData => ({
-  ...save,
-  costar: afterBattle(save.costar, isWin),
-});
-
-/** Who has come to see you, and what they'll say; null if nobody. */
-const costarDue = (save: SaveData) =>
-  save.pilot ? dueVisit(save.costar, costarFor(save.pilot)) : null;
 
 export default function Hardpoint() {
   const {
@@ -658,10 +668,6 @@ export default function Hardpoint() {
    * Sergeant, on the title with nothing else to say.
    */
   const milestone = milestoneOf(save);
-  /**
-   * Juno or Cass (0.63.0): last of everything, on the settled path or the
-   * clear title, never over a battle or another scene.
-   */
   /** A save from before 0.63.0 is asked once, on the title. */
   const isPilotAsked =
     isTitleClear &&
@@ -685,19 +691,9 @@ export default function Hardpoint() {
     !notice &&
     !isPilotAsked &&
     shouldRetellOrigin(save);
-  const costarVisit = costarDue(save);
-  const isCostarShown =
-    !isPilotAsked &&
-    !isOriginRetold &&
-    costarVisit !== null &&
-    isWritable &&
-    !unlockShown &&
-    ((isPathClear && !isSceneDue) ||
-      (isTitleClear && !match && !isFreshStartShown && !notice));
   const isInviteShown =
     !isPilotAsked &&
     !isOriginRetold &&
-    !isCostarShown &&
     isTitleClear &&
     isWritable &&
     !match &&
@@ -1154,16 +1150,6 @@ export default function Hardpoint() {
     [commit]
   );
 
-  /** Juno or Cass has been and gone: the next visit waits its turn. */
-  const handleCostarSeen = useCallback(
-    (kind: Parameters<typeof seenVisit>[1]) => {
-      const current = currentHardpointSave();
-      const costar: CostarState = seenVisit(current.costar, kind);
-      commit({ ...current, costar });
-    },
-    [commit]
-  );
-
   /** Your first decision is made: straight into the first lesson. */
   const handleFirstFaction = useCallback(
     (faction: FactionId) => {
@@ -1187,6 +1173,7 @@ export default function Hardpoint() {
         drill?: PlayedDrill;
         outcome?: CareerOutcome;
         scrap?: ScrapGain | null;
+        rewards?: Rewards;
       }
     ) => {
       const faction = result.outcome?.faction;
@@ -1201,6 +1188,7 @@ export default function Hardpoint() {
         drill: result.drill ?? null,
         outcome: result.outcome ?? null,
         scrap: result.scrap ?? null,
+        rewards: result.rewards ?? null,
         unlocked: earnedUnlocks(after).filter((id) => !had.includes(id)),
       }));
     },
@@ -1278,18 +1266,6 @@ export default function Hardpoint() {
     [commit]
   );
 
-  /** Wears a trophy you have (0.43.0), or none. */
-  const handleWearTrophy = useCallback(
-    (trophy: CommanderId | null) => {
-      const current = currentHardpointSave();
-      if (current.trophy === trophy) return;
-      if (trophy && !hasTrophy(current.vs, trophy)) return;
-      commit({ ...current, trophy });
-      playSound("stamp");
-    },
-    [commit]
-  );
-
   const openPuzzles = useCallback(() => {
     setJustSolved(null);
     setScreen("puzzles");
@@ -1334,7 +1310,8 @@ export default function Hardpoint() {
       if (!current.match) return;
       setLastOpponent(current.match.commander);
       const finished = finishMatch(current, isWin, { isGivenUp });
-      commit(withVisit(finished.save, isWin));
+      // Contracts just opened (a first Private) are dealt at once.
+      commit(catchUpContracts(finished.save, hardpointNow()));
       setIsEntranceOn(false);
       const won = trophyWon(current.vs, finished.save.vs);
       if (won) setTrophyCard(won);
@@ -1342,6 +1319,8 @@ export default function Hardpoint() {
         showPath(current, finished.save, isWin, {
           outcome: finished.outcome,
           scrap: finished.scrap,
+          // Rewards for the debrief: on `pathView.rewards`.
+          rewards: finished.rewards,
         });
       }
       return finished.outcome;
@@ -1349,17 +1328,24 @@ export default function Hardpoint() {
     [commit, showPath]
   );
 
-  /** The battle in progress was a duel: it is recorded. False if it wasn't. */
+  /**
+   * The battle in progress was a duel: it is recorded. False if it wasn't.
+   * Rewards for the debrief go with it to the duel store's `last.rewards`.
+   */
   const finishIfDuel = useCallback(
-    (isWin: boolean): boolean => {
+    (isWin: boolean, isGivenUp = false): boolean => {
+      const now = hardpointNow();
       const done = finishDuel(
         currentHardpointSave(),
         currentDuels(),
         isWin,
-        hardpointNow()
+        now,
+        {
+          isGivenUp,
+        }
       );
       if (!done) return false;
-      commit(withVisit(done.save, isWin));
+      commit(catchUpContracts(done.save, now));
       endDuel(done);
       setIsEntranceOn(false);
       return true;
@@ -1439,9 +1425,7 @@ export default function Hardpoint() {
   /** Out of a ranked win without the path: on to the next, or the title. */
   const handleNextFight = useCallback(() => {
     endMatch(true);
-    // Someone came to see you (0.63.0): the title, where they wait.
-    if (costarDue(currentHardpointSave())) setScreen("title");
-    else handlePlay();
+    handlePlay();
   }, [endMatch, handlePlay]);
 
   const handleWinToMenu = useCallback(() => {
@@ -1470,7 +1454,7 @@ export default function Hardpoint() {
       setScreen(finishDrill(isWin));
       return;
     }
-    if (finishIfDuel(isWin)) {
+    if (finishIfDuel(isWin, winner === null)) {
       openDuels();
       return;
     }
@@ -1481,16 +1465,33 @@ export default function Hardpoint() {
   /**
    * Try that turn again (0.49.0): a lost training or practice battle goes
    * back to the start of the turn that cost you the most. The loss was
-   * never counted: that happens when you leave the board.
+   * never counted: that happens when you leave the board. Never a duel
+   * (0.80.0): its service and contracts count each turn once.
    */
   const handleRetryTurn = useCallback(() => {
     const current = currentHardpointSave();
+    if (duelFoeOf(current.match, currentDuels())) return;
     const again = current.match && retryTurn(current.match);
     if (!again) return;
     commit({ ...current, match: again });
     setIsEntranceOn(false);
     setBattleKey((k) => k + 1);
   }, [commit]);
+
+  /**
+   * Swaps the daily contract `id` for another (0.80.0), once per UTC day.
+   * False when it can't be swapped now.
+   */
+  const handleSwapContract = useCallback(
+    (id: string): boolean => {
+      const current = currentHardpointSave();
+      const next = swapContract(current, id, hardpointNow());
+      if (next === current) return false;
+      commit(next);
+      return true;
+    },
+    [commit]
+  );
 
   /** Test hooks: swaps the battle in progress and remounts the board. */
   const replaceMatch = useCallback(
@@ -1599,7 +1600,6 @@ export default function Hardpoint() {
         openHangar: () => setScreen("hangar"),
         /** What you call your Walker. */
         nameWalker: (name: string) => handleRename(name),
-        wearTrophy: (id: CommanderId | null) => handleWearTrophy(id),
         /** The card of a trophy just won, over the title. */
         showTrophy: (id: CommanderId = "brix") => {
           setScreen("title");
@@ -1704,11 +1704,6 @@ export default function Hardpoint() {
         setPilot: (pilot: PilotBody | null) => {
           commit({ ...currentHardpointSave(), pilot });
         },
-        /** Juno's or Cass's visits: `wins` set high brings one now. */
-        setCostar: (patch: Partial<CostarState>) => {
-          const current = currentHardpointSave();
-          commit({ ...current, costar: { ...current.costar, ...patch } });
-        },
         /** First launch: picks `faction` (no Play needed). */
         /** Found your Walker (the salt told) and picked who you fight for. */
         pickFaction: (faction: FactionId) => {
@@ -1756,6 +1751,35 @@ export default function Hardpoint() {
         /** Sets your Scrap. */
         setScrap: (scrap: number) =>
           commit({ ...currentHardpointSave(), scrap }),
+        /** Your contracts and your cards' service (0.80.0). */
+        getContracts: () => currentHardpointSave().contracts,
+        getService: () => currentHardpointSave().service,
+        /** Changes your contracts (dailies, weekly, when they were dealt). */
+        setContracts: (patch: Partial<ContractsState>) => {
+          const current = currentHardpointSave();
+          commit({
+            ...current,
+            contracts: parseContracts({ ...current.contracts, ...patch }),
+          });
+        },
+        /** Deals contracts as if never dealt (they must be unlocked). */
+        grantContracts: () => {
+          const current = currentHardpointSave();
+          commit(
+            catchUpContracts(
+              { ...current, contracts: NO_CONTRACTS },
+              hardpointNow()
+            )
+          );
+          return currentHardpointSave().contracts;
+        },
+        /** Opens the Contracts screen (0.80.0). */
+        openContracts: () => setScreen("contracts"),
+        /** Swaps a daily, as the Contracts screen's Swap does. */
+        swapContract: (id: string) => handleSwapContract(id),
+        /** Sets your cards' service (replaces it). */
+        setService: (service: ServiceRecords) =>
+          commit({ ...currentHardpointSave(), service: parseService(service) }),
         /** The commander's entrance (starting a battle if need be). */
         showEntrance: (commander: CommanderId = "brix") => {
           if (!currentHardpointSave().match) {
@@ -1792,10 +1816,10 @@ export default function Hardpoint() {
     [
       commit,
       endBattle,
+      handleSwapContract,
       endMatch,
       handlePickFaction,
       handleRename,
-      handleWearTrophy,
       setDrills,
       startDrill,
       startDuel,
@@ -1924,6 +1948,11 @@ export default function Hardpoint() {
               faction={faction}
               stage={walkerStage(save)}
               walkerName={walkerNameOf(save)}
+              yourRank={
+                isDrill
+                  ? undefined
+                  : rankName(save.career.ladders[faction].rank)
+              }
               hull={match.battle.sides.player.walker}
               line={
                 pilot
@@ -1932,7 +1961,6 @@ export default function Hardpoint() {
                     ? drillTaunt(drillIndex, faction, match.stage)
                     : (storyLine(commander.id, {
                         stage: walkerStage(save),
-                        trophy: save.trophy,
                         fights:
                           save.vs[commander.id].won +
                           save.vs[commander.id].lost,
@@ -2103,6 +2131,16 @@ export default function Hardpoint() {
             }}
           />
         );
+      case "contracts":
+        return (
+          <Contracts
+            save={save}
+            faction={activeFaction(save)}
+            nowMs={hardpointNow()}
+            onSwap={handleSwapContract}
+            onBack={() => setScreen("title")}
+          />
+        );
       case "tree": {
         const shown = save.career.unlocked.includes(treeFaction)
           ? treeFaction
@@ -2176,7 +2214,6 @@ export default function Hardpoint() {
             save={save}
             faction={activeFaction(save)}
             onRename={handleRename}
-            onWear={handleWearTrophy}
             onPilot={handleChangePilot}
             onOrigin={() => setIsOriginReplay(true)}
             onBack={() => setScreen("title")}
@@ -2242,6 +2279,15 @@ export default function Hardpoint() {
                 />
               )
             }
+            debrief={
+              pathView.outcome &&
+              pathView.rewards &&
+              hasRewards(pathView.rewards) ? (
+                <div className={NEON_VAR[pathView.outcome.faction]}>
+                  <Debrief rewards={pathView.rewards} />
+                </div>
+              ) : null
+            }
             nextLabel={
               pathView.outcome && !pathView.isWin
                 ? `Rematch ${surnameOf(commanderById(rankedFoe(save).id))}`
@@ -2285,6 +2331,8 @@ export default function Hardpoint() {
             onTraining={() => setScreen("drills")}
             onRank={openRanked}
             onUpgrades={() => openTree(activeFaction(save), "title")}
+            contracts={heldContracts(save.contracts).length}
+            onContracts={() => setScreen("contracts")}
             onPractice={openSetup}
             onDecks={() => openDecks("title")}
             onPuzzles={openPuzzles}
@@ -2335,11 +2383,14 @@ export default function Hardpoint() {
       )}
       {/* Neutral cards wear your colour in the menus too (0.31.0). */}
       <SideFactionProvider value={activeFaction(save)}>
-        {isLocked ? (
-          <TabLocked isChecking={isLockChecking} onPlayHere={takeOver} />
-        ) : (
-          renderScreen()
-        )}
+        {/* Your cards' chevrons (0.80.0): the hand and the deck builder. */}
+        <ServiceProvider service={save.service}>
+          {isLocked ? (
+            <TabLocked isChecking={isLockChecking} onPlayHere={takeOver} />
+          ) : (
+            renderScreen()
+          )}
+        </ServiceProvider>
       </SideFactionProvider>
       {isSeasonEndShown && unseen && (
         <SeasonEnd
@@ -2372,10 +2423,6 @@ export default function Hardpoint() {
           trophy={trophyCard}
           faction={activeFaction(save)}
           stage={walkerStage(save)}
-          onWear={() => {
-            handleWearTrophy(trophyCard);
-            setTrophyCard(null);
-          }}
           onDone={() => setTrophyCard(null)}
         />
       )}
@@ -2412,14 +2459,6 @@ export default function Hardpoint() {
           key={unlockShown}
           unlock={unlockShown}
           onDone={() => handleUnlockSeen(unlockShown)}
-        />
-      )}
-      {isCostarShown && costarVisit && save.pilot && (
-        <CostarVisit
-          key={`${costarVisit.kind}-${save.costar[costarVisit.kind]}`}
-          costar={costarFor(save.pilot)}
-          visit={costarVisit.visit}
-          onDone={() => handleCostarSeen(costarVisit.kind)}
         />
       )}
       {isInviteShown && (

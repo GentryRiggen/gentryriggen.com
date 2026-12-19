@@ -4,7 +4,7 @@ import {
   NO_DRILLS,
   SKIPPED_DRILLS,
 } from "@/lib/hardpoint/drills/progress";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type {
   BattleState,
   CardId,
@@ -861,7 +861,7 @@ describe("a ladder per faction (0.15.0)", () => {
     expect(screen.getByTestId("hp-hangar")).toBeInTheDocument();
   });
 
-  it("a first win takes their part: wear it from its card, off in the Hangar", () => {
+  it("a first win takes their part: its card, then its mark on the kill board", () => {
     seenGuide();
     render(<Hardpoint />);
     act(() => {
@@ -872,19 +872,28 @@ describe("a ladder per faction (0.15.0)", () => {
       hooks().setUnlocksSeen();
       hooks().showTrophy("brix");
     });
-    expect(screen.getByTestId("hp-trophy-card")).toHaveTextContent(
-      "Magnet arm"
-    );
-    fireEvent.click(screen.getByTestId("hp-trophy-wear"));
+    const card = screen.getByTestId("hp-trophy-card");
+    expect(card).toHaveTextContent("Magnet arm");
+    expect(card).toHaveTextContent("kill board");
+    expect(screen.queryByText("Wear it")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-trophy-done"));
     expect(screen.queryByTestId("hp-trophy-card")).toBeNull();
-    expect(stored().trophy).toBe("brix");
+    expect(stored()).not.toHaveProperty("trophy");
     act(() => hooks().openHangar());
-    const tile = screen.getByTestId("hp-trophy-brix");
-    expect(tile).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("hp-trophy-rook")).toBeDisabled();
-    expect(screen.getByTestId("hp-trophy-rook")).toHaveTextContent("Beat Rook");
-    fireEvent.click(tile);
-    expect(stored().trophy).toBeNull();
+    expect(screen.getByTestId("hp-kill-board")).toHaveAttribute(
+      "data-beaten",
+      "1"
+    );
+    expect(screen.getByTestId("hp-kill-brix")).toHaveTextContent(
+      "Brix, Magnet arm"
+    );
+    expect(screen.getByTestId("hp-kill-rook")).toHaveAttribute(
+      "data-beaten",
+      "false"
+    );
+    expect(screen.getByTestId("hp-kill-rook")).toHaveTextContent(
+      "Not beaten yet"
+    );
   });
 
   it("giving up a ranked battle from inside it: a loss, no Scrap", () => {
@@ -1702,12 +1711,41 @@ describe("a simpler start (0.24.0)", () => {
     expect(screen.getByTestId("hp-title")).toBeInTheDocument();
   });
 
+  it("has Contracts on the title: what is open, a swap, and back", () => {
+    climber(2);
+    render(<Hardpoint />);
+    const row = screen.getByTestId("hp-contracts-open");
+    // Dealt on load: the weekly and three dailies.
+    expect(row).toHaveAttribute("data-held", "4");
+    fireEvent.click(row);
+    expect(screen.getByTestId("hp-contracts")).toBeInTheDocument();
+    const first = screen
+      .getAllByRole("listitem")
+      .find((row) => row.dataset.kind === "daily")!;
+    fireEvent.click(within(first).getByRole("button", { name: /^Swap/ }));
+    expect(stored().contracts.daily).toHaveLength(3);
+    expect(first).not.toBeInTheDocument();
+    // One swap a day.
+    expect(screen.queryByText("Swap")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-contracts-back"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+  });
+
   it("shows each earned unlock's card once, in order", () => {
     climber(2, ["rank"]);
     const view = render(<Hardpoint />);
     expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
       "data-unlock",
       "scrap"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    // Contracts open with the Scrap (0.80.0).
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "contracts"
+    );
+    expect(screen.getByTestId("hp-unlock-card")).toHaveTextContent(
+      "Unlocked: Contracts"
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
     expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
@@ -1724,7 +1762,13 @@ describe("a simpler start (0.24.0)", () => {
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
     expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
-    expect(stored().unlocksSeen).toEqual(["rank", "scrap", "decks", "puzzles"]);
+    expect(stored().unlocksSeen).toEqual([
+      "rank",
+      "scrap",
+      "contracts",
+      "decks",
+      "puzzles",
+    ]);
     reload(view);
     expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
   });

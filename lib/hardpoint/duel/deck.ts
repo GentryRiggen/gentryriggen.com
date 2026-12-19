@@ -247,7 +247,9 @@ export function sharedDeckOf(
       stage: walkerStage(save),
       paint: worn.paint ?? equipped.paint,
       trim: worn.trim ?? equipped.trim,
-      trophy: save.trophy,
+      // Nothing is worn since 0.80.0 (the kill board): the field stays for
+      // the rules and older builds.
+      trophy: null,
       callsign,
     })
   );

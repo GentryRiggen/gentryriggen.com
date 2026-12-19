@@ -11,6 +11,8 @@ interface CardFaceProps {
   owner?: Side | null;
   /** What it costs right now, when that can change (a Scavenger). */
   cost?: number;
+  /** Your own card's service tier (0.80.0): its chevrons. */
+  serviceTier?: number;
   className?: string;
 }
 
@@ -21,6 +23,7 @@ export default function CardFace({
   isEnemy = false,
   owner,
   cost,
+  serviceTier = 0,
   className = "",
 }: CardFaceProps) {
   if (isOrder(unit)) {
@@ -30,6 +33,7 @@ export default function CardFace({
         size={size}
         isEnemy={isEnemy}
         owner={owner}
+        serviceTier={serviceTier}
         className={className}
       />
     );
@@ -41,6 +45,7 @@ export default function CardFace({
       size={size}
       isEnemy={isEnemy}
       owner={owner}
+      serviceTier={serviceTier}
       className={className}
     />
   );

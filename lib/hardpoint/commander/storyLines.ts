@@ -65,42 +65,24 @@ export const RECOGNISED: Readonly<Partial<Record<CommanderId, Recognised>>> = {
   },
 };
 
-/** What each of them says when you turn up wearing their own part. */
-export const TROPHY_SEEN: Readonly<Record<CommanderId, string>> = {
-  brix: "My magnet arm. Still pulls a little to the left.",
-  okoro: "My shrouds. My mother sewed that silver thread.",
-  rook: "I recognise those battlements. I signed the drawing.",
-  harrow: "My long gun. I'd know that shadow anywhere.",
-  varga: "My drones. They always did follow the loudest thing.",
-  kessra: "My fan. That edge once broke a river loose.",
-  vane: "The mantle stays in the family. Usually.",
-  rattle: "My spikes. We cut those from the old tow chain.",
-  wren: "Oh, my wings. I thought I'd lost them in the lake.",
-  pell: "My antennas. Denise, are we still getting a picture?",
-};
-
 /** They tell you again after this many more fights. */
 const EVERY = 4;
 
 interface Meeting {
   /** How far your Walker is rebuilt. */
   stage: WalkerStageId;
-  /** Whose part it wears. */
-  trophy: CommanderId | null;
   /** How many times you have fought them, drills aside. */
   fights: number;
 }
 
 /**
  * What `id` says about your Walker as they arrive, or null for their usual
- * opener: the first time you meet them and every fourth fight after, or
- * every other one while you wear their part.
+ * opener: the first time you meet them and every fourth fight after.
  */
 export function storyLine(
   id: CommanderId,
-  { stage, trophy, fights }: Meeting
+  { stage, fights }: Meeting
 ): string | null {
-  if (trophy === id && fights % 2 === 1) return TROPHY_SEEN[id];
   const known = RECOGNISED[id];
   if (!known || fights % EVERY !== 0) return null;
   return WALKER_STAGES.indexOf(stage) >= WALKER_STAGES.indexOf(known.from)

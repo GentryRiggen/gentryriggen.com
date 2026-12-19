@@ -21,6 +21,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import Debrief from "../contracts/Debrief";
 import { pilotOf } from "./pilot";
 import ShareAsk from "./ShareAsk";
 import ShareSection from "./ShareSection";
@@ -107,6 +108,12 @@ export default function DuelScreen({
                     : `${last.callsign} won that one.`}
                   {last.scrap > 0 && ` +${last.scrap} Scrap`}
                 </p>
+              )}
+              {last && (
+                <Debrief
+                  rewards={last.rewards}
+                  className="mt-2 border-t border-white/15"
+                />
               )}
               {hasNews && (
                 <p data-testid="hp-duel-news">
