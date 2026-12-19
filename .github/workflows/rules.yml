@@ -12,6 +12,7 @@ on:
       - "lib/analytics/**"
       - "lib/leaderboard/**"
       - "lib/hardpoint/duel/**"
+      - "lib/hardpoint/telemetry/**"
       - "lib/account/**"
       - "jest.rules.config.js"
       - ".github/workflows/rules.yml"
