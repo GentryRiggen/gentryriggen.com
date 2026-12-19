@@ -884,15 +884,16 @@ describe("a ladder per faction (0.15.0)", () => {
       "data-beaten",
       "1"
     );
-    expect(screen.getByTestId("hp-kill-brix")).toHaveAttribute(
-      "aria-label",
-      "Brix · Magnet arm"
+    expect(screen.getByTestId("hp-kill-brix")).toHaveTextContent(
+      "Brix, Magnet arm"
     );
     expect(screen.getByTestId("hp-kill-rook")).toHaveAttribute(
       "data-beaten",
       "false"
     );
-    expect(screen.getByTestId("hp-kill-rook")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("hp-kill-rook")).toHaveTextContent(
+      "Not beaten yet"
+    );
   });
 
   it("giving up a ranked battle from inside it: a loss, no Scrap", () => {
