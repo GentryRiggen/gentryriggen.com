@@ -113,7 +113,7 @@ indexes; the admin queries by `day` only (its automatic single-field index).
 - **/admin → Hardpoint**: the chosen range's battles by `day` (up to 3,000),
   filtered by build and by mine or others': games and your win rate by
   pairing, commander, rank, mode and build; each card's decks, deck win rate,
-  plays and kills (from replaying `ok` records); Download JSON. Every doc goes
+  plays and kills (from replaying `ok` records, at most 6,000 characters of moves each and a million in all, since anyone can write a record and replays run on the page's main thread); Download JSON. Every doc goes
   through `parseRecord`; what doesn't parse is counted and left out, and
   stored values render as text only.
 - **`npm run battles:hardpoint -- <battles.json>`**: the same summaries
