@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import useWebGLSupport from "@/components/ship-builder/hooks/useWebGLSupport";
 import UpdatePill from "@/components/update/UpdatePill";
-import { useAppUpdate } from "@/components/update/useAppUpdate";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import { LEVELS } from "@/lib/plane-builder/levels";
 import { loadProgress, saveProgress } from "@/lib/plane-builder/persist/local";
 import { useDailySync } from "@/lib/plane-builder/state/dailySync";
@@ -35,7 +36,6 @@ const RESET_NOTICE =
 const BACKGROUND =
   "bg-gradient-to-b from-sky-300 to-sky-100 text-slate-900 dark:from-slate-950 dark:to-sky-950 dark:text-slate-100";
 
-const VERSION_URL = "/plane-builder/version.json";
 const UPDATE_PILL_WRAPPER =
   "pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-4";
 /** Writes the progress now, so a reload never loses the last flight. */
@@ -53,9 +53,10 @@ export default function PlaneBuilder() {
   useLeaderboardSync();
   useDailySync();
   useServiceWorker();
-  const { isUpdateReady, update } = useAppUpdate({
-    versionUrl: VERSION_URL,
+  const { isUpdateReady, update } = useGameUpdate("plane-builder", {
     saveNow: saveProgressNow,
+    version: PLANE_BUILDER_VERSION,
+    serviceWorker: true,
   });
 
   useEffect(() => {

@@ -99,10 +99,17 @@ Commit references are `git show <sha>`.
 
 ## Updates and offline
 
-- [ ] **`useGameUpdate(slug, { saveNow })`** plus `<UpdatePill>`: polls
-      `/<slug>/version.json` every 60 s **while visible** (an idle iPad fires no
-      visibility events, 846091b7), recovers from a stale chunk after a deploy, and
-      reloads only when the player taps. `<UpdatePill>` is the shared update
+- [ ] **`useGameUpdate(slug, { saveNow, version })`** plus `<UpdatePill>`, the
+      one update mechanism of every game: polls `/<slug>/version.json` every
+      60 s **while visible** (an idle iPad fires no visibility events, 846091b7)
+      and shows the card only when the deployed `version` differs from the
+      page's own `<GAME>_VERSION`. Every deploy changes the site-wide build id,
+      so it is never compared: a release of one game must not prompt the
+      others. A new service worker alone never shows the card either (the tap
+      only lets a waiting one take over). It recovers from a stale chunk after
+      any deploy, and reloads only when the player taps.
+      `lib/game-kit/__tests__/gameUpdates.test.ts` checks every game in `GAMES`
+      wires its own constant. `<UpdatePill>` is the shared update
       card (a dark glass card with a headline, a "progress is saved" line,
       Later and a big Update now): a game sets only its position, its
       `accentClassName` colours and, if it likes, its `title`.

@@ -142,6 +142,7 @@ describe("Planet Smasher caching", () => {
     "/planet-smasher/versions.html",
     "/planet-smasher-sw.js",
     "/planet-smasher.webmanifest",
+    "/planet-smasher/version.json",
     "/planet-smasher/textures/**",
   ])("%s is revalidated, so deploys land", (source) => {
     expect(headersFor(target("main"), source)).toContainEqual({

@@ -1,6 +1,8 @@
 /* Planet Smasher service worker: lets the home-screen app work offline.
  *
- * Registered by components/planet-smasher/hooks/useServiceWorker.ts with scope
+ * Generated from lib/game-kit/serviceWorker/template.sw.txt by
+ * `npx tsx scripts/generate-game-sw.ts` (edit the template, not this file).
+ * Registered by components/game-kit/useGameServiceWorker.ts with scope
  * "/planet-smasher", so it only controls the Planet Smasher page. Rules:
  * - Only same-origin GET requests are ever handled; everything else goes
  *   straight to the network untouched.
@@ -8,11 +10,13 @@
  *   cached page when offline or slow (3s). When a deploy changes the files the
  *   page references, cached /_next/static/ files it no longer uses are pruned.
  * - /_next/static/* (content-hashed, immutable): cache-first.
- * - /planet-smasher/textures/* (planet textures, not content-hashed): network-first,
- *   falling back to the cached copy when offline or slow (3s); stored without
- *   the query.
+ * - Game assets that are not content-hashed (ASSET_PREFIXES and ASSET_PATHS
+ *   below): network-first, falling back to the cached copy when offline or slow (3s);
+ *   stored without the query.
  * - Only `ok`, same-origin (`type === "basic"`), non-redirected responses are
  *   cached, so opaque or cross-origin responses never enter the cache.
+ * - /planet-smasher/version.json is never handled, cached or precached.
+ * - The page posts { type: "SKIP_WAITING" } to make a waiting worker take over.
  * - The page posts { type: "CACHE_URLS", urls } with the resources it has
  *   already loaded, so a single online visit is enough to play offline.
  */
@@ -21,13 +25,16 @@ const CACHE_PREFIX = "planet-smasher-";
 const CACHE = `${CACHE_PREFIX}v1`;
 const PAGE_PATH = "/planet-smasher";
 const STATIC_PREFIX = "/_next/static/";
-const MODEL_PREFIX = `${PAGE_PATH}/textures/`;
+/** Folders of non-hashed game assets, handled network-first. */
+const ASSET_PREFIXES = ["/planet-smasher/textures/", "/planet-smasher-icons/"];
+/** Single non-hashed files (for example the manifest), handled the same way. */
+const ASSET_PATHS = ["/planet-smasher.webmanifest"];
 /** Upper bound on URLs accepted from one CACHE_URLS message. */
 const MAX_PRECACHE_URLS = 300;
 
-self.addEventListener("install", () => {
-  self.skipWaiting();
-});
+// No skipWaiting on install: a new worker waits while a game is being played,
+// and takes over only when the page asks (SKIP_WAITING, after a tap on the
+// update pill). A first install has nothing to wait for and activates alone.
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -52,19 +59,30 @@ function isGamePath(pathname) {
   );
 }
 
-/** True for a planet texture the game loads (public/planet-smasher/textures/). */
-function isModelAsset(pathname) {
-  return pathname.startsWith(MODEL_PREFIX);
+/** True for a non-hashed game asset (see ASSET_PREFIXES and ASSET_PATHS). */
+function isGameAsset(pathname) {
+  return (
+    ASSET_PATHS.includes(pathname) ||
+    ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  );
 }
 
 /** True for the game page or one of its sub-pages (e.g. /planet-smasher/versions). */
 function isPagePath(pathname) {
-  if (isModelAsset(pathname)) return false;
+  if (isGameAsset(pathname) || isVersionFile(pathname)) return false;
   return (
     pathname === PAGE_PATH ||
     pathname === `${PAGE_PATH}.html` ||
     pathname.startsWith(`${PAGE_PATH}/`)
   );
+}
+
+/**
+ * The deployed-version file the page polls for updates. It must always come
+ * from the network, so the worker never stores or serves it.
+ */
+function isVersionFile(pathname) {
+  return pathname === `${PAGE_PATH}/version.json`;
 }
 
 function isStaticAsset(pathname) {
@@ -122,10 +140,11 @@ function sameSet(a, b) {
 /**
  * A new deploy changes the hashed files the game page references, which
  * would otherwise stay in the cache forever. When the page's references
- * change, drop every cached /_next/static/ file the new page does not
- * reference. Lazily loaded chunks are cache-first on demand, so any still
- * needed are stored again when the page loads them. Does nothing when the
- * references cannot be read or have not changed.
+ * change, drop only the cached /_next/static/ files the previous page
+ * referenced and the new page dropped. Lazily loaded chunks are never named in
+ * the HTML, so they stay: an offline feature opened once must keep working
+ * after a deploy. Does nothing when the references cannot be read or have not
+ * changed.
  */
 async function pruneStaleStatic(cache, previous, response) {
   let before;
@@ -139,7 +158,7 @@ async function pruneStaleStatic(cache, previous, response) {
   if (after.size === 0 || sameSet(before, after)) return;
   for (const request of await cache.keys()) {
     const { pathname } = new URL(request.url);
-    if (isStaticAsset(pathname) && !after.has(pathname)) {
+    if (before.has(pathname) && !after.has(pathname)) {
       await cache.delete(request);
     }
   }
@@ -174,7 +193,9 @@ async function handleNavigation(event, request, url) {
   const slow = new Promise((resolve) =>
     setTimeout(() => resolve(cached), NAVIGATION_NETWORK_TIMEOUT_MS)
   );
-  return Promise.race([network.catch(() => cached), slow]);
+  // A 404 or 5xx is as good as no answer: the cached page is better.
+  const usable = network.then((response) => (response.ok ? response : cached));
+  return Promise.race([usable.catch(() => cached), slow]);
 }
 
 async function handleStaticAsset(request) {
@@ -188,15 +209,15 @@ async function handleStaticAsset(request) {
   return response;
 }
 
-/** How long a texture waits on the network before the cached copy is used. */
-const MODEL_NETWORK_TIMEOUT_MS = 3000;
+/** How long an asset waits on the network before the cached copy is used. */
+const ASSET_NETWORK_TIMEOUT_MS = 3000;
 
 /**
- * Textures can change between releases: fresh when the network answers in time,
+ * Assets can change between releases: fresh when the network answers in time,
  * the cached copy when it is offline or slow. A slow response still updates
  * the cache when it arrives.
  */
-async function handleModel(event, request, url) {
+async function handleGameAsset(event, request, url) {
   const cache = await caches.open(CACHE);
   const key = `${url.origin}${url.pathname}`;
   let stored = Promise.resolve();
@@ -214,9 +235,11 @@ async function handleModel(event, request, url) {
   const cached = await cache.match(key);
   if (!cached) return network;
   const slow = new Promise((resolve) =>
-    setTimeout(() => resolve(cached), MODEL_NETWORK_TIMEOUT_MS)
+    setTimeout(() => resolve(cached), ASSET_NETWORK_TIMEOUT_MS)
   );
-  return Promise.race([network.catch(() => cached), slow]);
+  // A 404 or 5xx is as good as no answer: the cached copy is better.
+  const usable = network.then((response) => (response.ok ? response : cached));
+  return Promise.race([usable.catch(() => cached), slow]);
 }
 
 self.addEventListener("fetch", (event) => {
@@ -224,6 +247,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = toSameOriginUrl(request.url);
   if (!url) return;
+  if (isVersionFile(url.pathname)) return;
 
   if (request.mode === "navigate") {
     if (isPagePath(url.pathname)) {
@@ -236,8 +260,8 @@ self.addEventListener("fetch", (event) => {
   if (request.headers.has("range")) return;
   if (isStaticAsset(url.pathname)) {
     event.respondWith(handleStaticAsset(request));
-  } else if (isModelAsset(url.pathname)) {
-    event.respondWith(handleModel(event, request, url));
+  } else if (isGameAsset(url.pathname)) {
+    event.respondWith(handleGameAsset(event, request, url));
   }
   // Everything else passes through to the network.
 });
@@ -265,6 +289,11 @@ self.addEventListener("message", (event) => {
   const { data, source } = event;
   // Only accept messages from our own pages (window clients are same-origin).
   if (!source || source.type !== "window") return;
+  // The page asks a waiting worker to take over when the player taps Update.
+  if (data && data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
   if (!data || data.type !== "CACHE_URLS" || !Array.isArray(data.urls)) return;
 
   const seen = new Set();
@@ -272,12 +301,12 @@ self.addEventListener("message", (event) => {
   for (const value of data.urls.slice(0, MAX_PRECACHE_URLS)) {
     const url = toSameOriginUrl(value);
     if (!url) continue;
-    const isModel = isModelAsset(url.pathname);
-    if (!isPagePath(url.pathname) && !isStaticAsset(url.pathname) && !isModel) {
+    const isAsset = isGameAsset(url.pathname);
+    if (!isPagePath(url.pathname) && !isStaticAsset(url.pathname) && !isAsset) {
       continue;
     }
     url.hash = "";
-    if (isPagePath(url.pathname) || isModel) url.search = "";
+    if (isPagePath(url.pathname) || isAsset) url.search = "";
     if (seen.has(url.href)) continue;
     seen.add(url.href);
     urls.push(url);

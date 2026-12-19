@@ -54,8 +54,9 @@ Versions page lists it.
   lost.
 - **Saves**: put an unknown id, a broken entry and garbage JSON in the save; the
   rest survives and a backup exists; an unreadable storage never overwrites.
-- **Updates**: bump the build id in `version.json`; the update pill appears and a
-  tap saves then reloads. Check the hosting headers are `no-cache`.
+- **Updates**: serve a bumped `version` in `version.json`; the update pill
+  appears and a tap saves then reloads. A deploy that leaves the game's version
+  alone (only the build id changes) must not show it. Check the hosting headers are `no-cache`.
 - **Time**: skip the clock days ahead through the test hook; the model
   behaves.
 - **Offline / slow network** if the game claims offline play.

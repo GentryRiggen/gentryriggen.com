@@ -26,6 +26,12 @@ export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
     assetPrefixes: ["/shipwreck-icons/", "/shipwreck-thumbs/"],
     assetPaths: ["/shipwreck.webmanifest"],
   },
+  {
+    slug: "planet-smasher",
+    title: "Planet Smasher",
+    assetPrefixes: ["/planet-smasher/textures/", "/planet-smasher-icons/"],
+    assetPaths: ["/planet-smasher.webmanifest"],
+  },
 ];
 
 /** The file's path inside `public/`, which is also its URL. */

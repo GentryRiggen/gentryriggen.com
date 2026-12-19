@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.3.1",
+    date: "2026-12-18",
+    title: "Only your game's updates",
+    highlights: [
+      "You only see the update card when this game really has something new, not every time another game on the site changes",
+    ],
+  },
+  {
     version: "2.3.0",
     date: "2026-12-18",
     title: "Update now",

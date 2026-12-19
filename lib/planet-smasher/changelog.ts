@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.4.2",
+    date: "2026-12-18",
+    title: "Update now",
+    highlights: [
+      "Planet Smasher now tells you when there's a new version too: a card pops up above your weapons with an Update now button. Your progress is saved first, or tap Later to keep smashing",
+      "You only see the update card when this game really has something new, not every time another game on the site changes",
+    ],
+  },
+  {
     version: "1.4.1",
     date: "2026-11-16",
     title: "Works on older iPads",

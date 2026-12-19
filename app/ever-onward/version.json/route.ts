@@ -1,15 +1,6 @@
 import { EVER_ONWARD_VERSION } from "@/lib/ever-onward/version";
+import { versionRoute } from "@/lib/game-kit/versionRoute";
 
-// Static export: this is written to out/ever-onward/version.json at build
-// time. The running game compares its own build id to this file's.
+// Static export: written to out/ever-onward/version.json at build time.
 export const dynamic = "force-static";
-
-export function GET() {
-  return Response.json(
-    {
-      version: EVER_ONWARD_VERSION,
-      build: process.env.NEXT_PUBLIC_BUILD_ID ?? "dev",
-    },
-    { headers: { "Cache-Control": "no-cache" } }
-  );
-}
+export const GET = versionRoute(EVER_ONWARD_VERSION);

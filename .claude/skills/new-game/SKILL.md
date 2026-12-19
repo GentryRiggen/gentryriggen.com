@@ -42,7 +42,9 @@ iconVersion: 1 })` from `@/lib/game-kit/metadata`; render one client
    `createChannelSettings`. No `<audio>` elements.
 8. **Updates**: `app/<slug>/version.json/route.ts` (`export const dynamic =
 "force-static"; export const GET = versionRoute(VERSION)`), then
-   `useGameUpdate("<slug>", { saveNow })` and `<UpdatePill>` in the root.
+   `useGameUpdate("<slug>", { saveNow, version: VERSION })` and `<UpdatePill>`
+   in the root (the same `VERSION` constant: only a bump of it prompts players;
+   `lib/game-kit/__tests__/gameUpdates.test.ts` checks every game in `GAMES`).
    8b. **Offline play** (only if the game needs it): add the game to
    `GENERATED_GAME_WORKERS` in `lib/game-kit/serviceWorker/generate.ts`, run
    `npx tsx scripts/generate-game-sw.ts`, call `useGameServiceWorker("<slug>")`

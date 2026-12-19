@@ -76,8 +76,8 @@ function collectCacheUrls(
  * the page has loaded, so one online visit is enough to play offline.
  * Failures are ignored: the game works fine online without it.
  *
- * Pair it with `useGameUpdate(slug, { saveNow, serviceWorker: true })` so an
- * "update ready" pill still appears when a new worker or build is waiting.
+ * Pair it with `useGameUpdate(slug, { saveNow, version, serviceWorker: true })`
+ * so the player's tap on the update card lets a waiting worker take over.
  */
 export function useGameServiceWorker(
   slug: string,
