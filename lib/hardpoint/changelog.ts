@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.81.0",
+    date: "2026-12-19",
+    title: "Field reports",
+    highlights: [
+      "Every finished battle is now recorded, anonymously: both decks, every move and the result. Nothing about you goes with it, no name, account or device, only the day it was fought. The balance can now be tuned from real games instead of bots alone.",
+      "A battle given up before anyone moves isn't recorded.",
+    ],
+  },
+  {
     version: "0.80.4",
     date: "2026-12-19",
     title: "Fonts on board",

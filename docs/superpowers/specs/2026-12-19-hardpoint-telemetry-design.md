@@ -1,0 +1,185 @@
+# Hardpoint battle telemetry (0.81.0)
+
+Gentry: "Are we able to save all games played with what cards etc.? Then we
+can evaluate and improve gameplay over time."
+
+Yes: every finished battle is saved as one small anonymous record that holds
+enough to play the whole battle again. Balance work can then use real games
+instead of only bot sims.
+
+## What is stored
+
+One doc per finished battle in `hpBattles/{id}` (`lib/hardpoint/telemetry/record.ts`):
+
+| Field                                           | What                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `v`                                             | Record format, 1                                                                                         |
+| `build`                                         | `HARDPOINT_VERSION`, `x.y.z`                                                                             |
+| `day`                                           | The UTC day it ended (the rules require the server's day)                                                |
+| `createdAt`                                     | That day's UTC midnight, nothing finer                                                                   |
+| `expireAt`                                      | `createdAt` + 365 days: the TTL field                                                                    |
+| `mode`                                          | `ranked`, `duel`, `practice` or `training`                                                               |
+| `rank`                                          | The rank (0–9) the opponent played at: your ladder's in ranked, the deck owner's in a duel; -1 otherwise |
+| `you`, `foe`                                    | Factions; `foe` may be `none` only in training (some lessons' foes have no trait)                        |
+| `commander`                                     | The commander id, or `duel` / `house` for a duel                                                         |
+| `youDeck`, `foeDeck`                            | Both decks as dealt in (card ids, at most 40)                                                            |
+| `youHull`, `foeHull`                            | Starting Walker hulls                                                                                    |
+| `seed`                                          | The battle's seed                                                                                        |
+| `steady`, `ordered`, `evenStart`, `noOverdrive` | The other `newBattle` options                                                                            |
+| `winner`                                        | `you` or `foe` (a battle given up is the foe's)                                                          |
+| `givenUp`                                       | Given up before it ended                                                                                 |
+| `rounds`, `youLeft`, `foeLeft`                  | Where it ended                                                                                           |
+| `actions`                                       | Every move of both sides, as one string (below)                                                          |
+| `ok`                                            | The device says it played the record again to the same end (a claim: the admin checks for itself)        |
+| `owner`                                         | Played in a browser that signed in to /admin (Gentry's own games; a claim too)                           |
+
+A battle is fully determined by its seed, its options and its moves (the
+engine is pure), so `replay.ts` rebuilds every state from a record. Plays,
+kills and anything else are derived by replaying; nothing derived is stored
+beyond the end facts used for quick counts.
+
+A record is about 1 KB (a 17-round battle is ~190 moves, ~550 characters of
+`actions`; two 20-card decks are ~400). The cap is 12,000 characters of
+moves, about 4,000 moves.
+
+### The moves (`codec.ts`)
+
+One token per move, no separators: `E` end turn; `D` + card uid (two base-36
+digits) + slot; `A` + from slot + target (slot or `w`); `G` + slot; `M` + from
+slot + to slot; `O` + card uid + target (slot, `w`, lane `a`–`c`, `*` all);
+`V` + lane or `-`. The whole grammar is one regular expression,
+`ACTIONS_PATTERN`, which the rules apply to the field, so nothing but moves
+can ride in it.
+
+## Capture
+
+The battle log (`BattleLog`, already kept with the battle in progress in the
+save) gained `acts`: `logMove` appends each move Battle.tsx plays, both sides.
+It is an optional field, so **no save schema bump**: an older build ignores
+it, and a battle begun before 0.81.0 has none and is never recorded (a
+battle with a gap can't be replayed). Try that turn again cuts `acts` back to
+the start of the turn it returns to (`logBefore` → `actsBefore`: your turn in
+round r starts after 2(r−1) ends), so the record is the battle that was
+fought in the end. A battle whose moves pass the cap stops being kept.
+
+When a battle ends (won, lost or given up), `reportBattle` runs from
+`endMatch`, `finishIfDuel` and `finishDrill`, before the save moves on. It
+reads the match, then in a `setTimeout` builds the record, replays it to set
+`ok`, and sends it through the gameEvents REST path with an App Check header.
+Fire-and-forget: it never throws, never waits, and an offline battle is
+simply not recorded. A page load sends a battle once.
+
+Training is recorded (its fights are `newBattle` with an ordered deck, even
+start and no Overdrive, all in the record). Puzzles are not: they are not a
+`Match` and nothing about them is balance data.
+
+## Privacy
+
+Players are children (Hardpoint itself is Gentry's game, but the rules hold
+for everyone). A record has no uid, account id, email, deck or Walker name,
+callsign, device detail or time finer than the day; the doc id is a random
+UUIDv4. Every string is a closed enum, a card id, the build pattern or the
+moves' grammar. Dev, e2e, localhost and bots send nothing. Unlike pageviews
+and gameEvents, the owner's battles **are** sent, tagged `owner: true`,
+because Gentry's own games are the most useful; the new App Check action
+`hp_battle` loads reCAPTCHA for the owner so the writes pass once Firestore
+enforces App Check.
+
+## Rules (`firestore.rules`, `hpBattles`)
+
+Create-only for anyone, with an id that is a UUIDv4 and the whole schema
+checked: exactly the 27 keys, types (whole numbers must be ints: a double
+such as `5.0` sent over REST is refused), ranges, the enums as lists, decks
+as lists of at most 40 known card ids, `actions` at most 12,000 characters
+and in the grammar (a full 12,000-character string of every token kind is
+accepted, so the expression fits the rules' limits), `day` the server's,
+`createdAt` its midnight and `expireAt` a year after. Fields that every real
+battle keeps in step are checked against each other (`parseRecord` checks
+the same): a battle given up is the foe's; `mode` is `duel` exactly when
+`commander` is `duel` or `house`; `foe` is `none` only in training. `build`
+is three parts of up to three digits, so `999.999.999` is accepted: silly
+but bounded. Read, list and delete for the admin only (a token from the
+players' tenant is never the admin's); no update. The lists and caps mirror
+the game (`telemetry/__tests__/rulesSync.test.ts`); the emulator tests
+(`firestore-tests/hpBattles.test.ts`) feed a real recorded battle, the real
+REST sender and the attacks through them.
+
+Rules can't rate-limit: as with gameEvents, App Check (once enforced) is the
+spam control. The admin never trusts what a record claims: it counts only
+records it plays again to the end they claim, by the replay's own result
+(below), and the script's `--check` lists those that don't.
+
+## Retention
+
+`expireAt` is a TTL field (`firestore.indexes.json`), so Firestore deletes a
+record about a year after its day. The rules pin it to exactly a year, so no
+client can keep one longer. `actions`, `youDeck` and `foeDeck` are kept out of
+indexes; the admin queries by `day` only (its automatic single-field index).
+
+## Reading it
+
+- **/admin → Hardpoint**: the chosen range read one UTC day at a time (a
+  query per day by `day`, at most 300 each, in parallel; 90 days at the cap
+  is 27,000 reads), so a day flooded with forged records can't crowd out the
+  others, and the tab names the days that hit the cap. Every doc goes
+  through `parseRecord`; what doesn't parse is counted and left out. The
+  records are then played again once per load (`verifyBattles`), at most
+  6,000 characters of moves each and 200,000 in all (about 360 ordinary
+  battles, around a second on the main thread), and the tab says when the
+  budget ran out. Games and your win rate by pairing, commander, rank, mode
+  and build, give-ups, rounds and each card's decks, deck win rate, plays
+  and kills count **only verified records, by the replay's outcome**;
+  failed and unverified ones are shown as counts, and `ok` is shown as the
+  device's claim. Filtered by build and by mine or others' (a filter
+  replays nothing). Download JSON. Stored values render as text only.
+- **`npm run battles:hardpoint -- <battles.json>`**: the same summaries,
+  verifying every record with no budget (`--build`, `--mine`, `--others`,
+  `--json`), `--check` to replay every
+  record against the end it claims, `--replay n` to print one battle move by
+  move.
+
+You always move first, so your win rate is the first mover's.
+
+## Keeping it working
+
+- A new card or commander: add it to `hpCards()` or the commander list in the
+  rules (the sync test fails until you do).
+- A new `newBattle` option a real battle uses: add it to the record (new
+  `RECORD_VERSION`, rules and parse), or replays break.
+- An engine change makes older records replay differently: compare records by
+  `build`, and replay old ones with the build they came from if needed.
+
+## Accepted risks
+
+- **Unlimited writes until App Check is enforced.** Rules can't rate-limit,
+  so until Firestore enforces App Check anyone can create as many records as
+  they like. The worst-case doc is about 14 KB (12,000 characters of moves,
+  two 40-card decks of the longest ids, the rest small), so a flood costs
+  storage and writes, not privacy; the admin reads per day with a cap and
+  counts only what replays, and the TTL clears it in a year.
+- **A covert channel in the moves.** The seed, the order of a deck and the
+  choice among legal moves can carry a few bits a record. Only the admin
+  reads records, so this is a question of integrity (forged data), not of
+  privacy. Replaying checks the end of a battle and that the decks and
+  factions produce it; it can't check the labels the engine never reads
+  (`commander`, `rank`, `mode`, `build`), so those are claims: a forger who
+  runs the engine offline can file a real battle under any of them.
+- **A deck as a quasi-identifier.** One player's own deck, repeated across
+  their battles, can link those battles together. It never links them to a
+  person: no uid, account, name or time finer than the day is stored. A
+  duel's foe deck is someone's shared deck, so an admin who reads both
+  `hpBattles` and `hpDecks` could join the two to a callsign; nothing does.
+- **A give-up before any move isn't recorded.** The match has no log until
+  the first move, so there is nothing to replay.
+- **A possible double send.** A record is sent before the save commits; if
+  the commit fails and the battle ends again after a reload, it can be sent
+  twice (only within a page load is it sent once).
+- **A device clock off by a day drops the record.** `day` comes from the
+  device and the rules require the server's UTC day, so such a write is
+  refused.
+- **The admin tab can be starved.** It reads at most 300 records a day in
+  document-id order (ids are the writer's choice), and replays within a
+  budget charged before each try, so a flood on one day can hide that day's
+  real battles, and about 34 long forged records can use up the budget.
+  The tab says when either happens. The fix is the nightly roll-up (shelved
+  for now): read every record of a day, replay all of them, store totals.

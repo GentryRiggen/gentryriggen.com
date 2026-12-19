@@ -65,6 +65,7 @@ import {
   withSalvage,
 } from "@/lib/hardpoint/drills/progress";
 import { retryTurn, turnToRetry, withBattle } from "@/lib/hardpoint/retry";
+import { reportBattle } from "@/lib/hardpoint/telemetry/report";
 import {
   type Match,
   type MatchFoe,
@@ -1215,6 +1216,7 @@ export default function Hardpoint() {
       const current = currentHardpointSave();
       const index = current.match?.drill ?? 0;
       const stage = current.match?.stage ?? "problem";
+      reportBattle(current, null);
       const finished = finishDrillMatch(current, isWin);
       commit(finished.save);
       setGraduationScrap(finished.scrap);
@@ -1309,6 +1311,7 @@ export default function Hardpoint() {
       const current = currentHardpointSave();
       if (!current.match) return;
       setLastOpponent(current.match.commander);
+      reportBattle(current, duelFoeOf(current.match, currentDuels()));
       const finished = finishMatch(current, isWin, { isGivenUp });
       // Contracts just opened (a first Private) are dealt at once.
       commit(catchUpContracts(finished.save, hardpointNow()));
@@ -1335,16 +1338,13 @@ export default function Hardpoint() {
   const finishIfDuel = useCallback(
     (isWin: boolean, isGivenUp = false): boolean => {
       const now = hardpointNow();
-      const done = finishDuel(
-        currentHardpointSave(),
-        currentDuels(),
-        isWin,
-        now,
-        {
-          isGivenUp,
-        }
-      );
+      const before = currentHardpointSave();
+      const foe = duelFoeOf(before.match, currentDuels());
+      const done = finishDuel(before, currentDuels(), isWin, now, {
+        isGivenUp,
+      });
       if (!done) return false;
+      reportBattle(before, foe);
       commit(catchUpContracts(done.save, now));
       endDuel(done);
       setIsEntranceOn(false);

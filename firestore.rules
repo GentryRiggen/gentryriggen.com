@@ -984,6 +984,89 @@ service cloud.firestore {
       allow delete: if true;
     }
 
+    // ---- Hardpoint battle records ---------------------------------------
+    // hpBattles/{id}: one anonymous record per finished Hardpoint battle
+    // (0.81.0, lib/hardpoint/telemetry/record.ts): the seed, both decks and
+    // every move of both sides, so a battle can be played again for balance
+    // work. Like gameEvents: anyone may create one (a random UUIDv4 id),
+    // nobody may change one, only the admin reads or deletes them. Nothing
+    // typed and nothing about the player: no uid, account, name or callsign,
+    // only closed enums, card ids, small whole numbers, booleans and the
+    // moves, whose grammar is checked whole (lib/hardpoint/telemetry/codec.ts).
+    // createdAt is the UTC day's midnight (no finer time) and expireAt a
+    // year after it, the TTL field that deletes it. The lists, caps and
+    // patterns mirror the game (lib/hardpoint/telemetry/__tests__/
+    // rulesSync.test.ts fails when one drifts).
+
+    function hpCards() {
+      return ['scout', 'decoy', 'spotter', 'stalker', 'strider', 'brawler', 'lancer',
+        'dronebay', 'artillery', 'militia', 'bulwark', 'mortar', 'shade',
+        'picket', 'cathedral', 'wrecker', 'wraith', 'hunterKiller',
+        'scavenger', 'chainGun', 'ripsaw', 'breacher', 'loader', 'grudge',
+        'sleeper', 'knife', 'fireControl', 'railGun', 'scan', 'emp',
+        'fieldRepair', 'overcharge', 'barrage', 'flare', 'holdTheLine',
+        'allIn', 'blackout', 'orbitalLance', 'getaway', 'rangingShot',
+        'rigged', 'turncoat', 'tripwire', 'rerun'];
+    }
+
+    function hpBattleInt(v, lo, hi) {
+      return v is int && v >= lo && v <= hi;
+    }
+
+    function hpBattleDeck(deck) {
+      return deck is list && deck.size() <= 40 && deck.hasOnly(hpCards());
+    }
+
+    function validHpBattle() {
+      let d = request.resource.data;
+      let midnight = timestamp.date(request.time.year(), request.time.month(), request.time.day());
+      // 27 keys out of these 27: all of them, and nothing else.
+      return d.size() == 27
+        && d.keys().hasOnly(['v', 'build', 'day', 'createdAt', 'expireAt', 'mode', 'rank', 'you',
+          'foe', 'commander', 'youDeck', 'foeDeck', 'youHull', 'foeHull',
+          'seed', 'steady', 'ordered', 'evenStart', 'noOverdrive', 'winner',
+          'givenUp', 'rounds', 'youLeft', 'foeLeft', 'actions', 'ok', 'owner'])
+        && d.v is int && d.v == 1
+        && d.build is string && d.build.size() <= 11
+        && d.build.matches('^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$')
+        && validGameDay(d.day)
+        && d.createdAt == midnight
+        && d.expireAt == midnight + duration.value(365, 'd')
+        && d.mode in ['ranked', 'duel', 'practice', 'training']
+        && hpBattleInt(d.rank, -1, 9)
+        && d.you in ['brass', 'rattlers', 'quiet', 'overwatch']
+        && d.foe in ['brass', 'rattlers', 'quiet', 'overwatch', 'none']
+        && d.commander in ['brix', 'okoro', 'rook', 'harrow', 'varga', 'kessra', 'vane', 'rattle', 'wren', 'pell', 'duel', 'house']
+        && hpBattleInt(d.youHull, 1, 99)
+        && hpBattleInt(d.foeHull, 1, 99)
+        && hpBattleInt(d.seed, 0, 4294967295)
+        && d.steady is bool && d.ordered is bool
+        && d.evenStart is bool && d.noOverdrive is bool
+        && d.winner in ['you', 'foe']
+        && d.givenUp is bool
+        && hpBattleInt(d.rounds, 1, 999)
+        && hpBattleInt(d.youLeft, 0, 99)
+        && hpBattleInt(d.foeLeft, 0, 99)
+        && d.ok is bool && d.owner is bool
+        && d.actions is string && d.actions.size() <= 12000
+        && d.actions.matches('^(E|D[0-9a-z]{2}[0-5]|A[0-5][0-5w]|G[0-5]|M[0-5][0-5]|O[0-9a-z]{2}[0-5wabc*]|V[0-2-])*$')
+        && hpBattleDeck(d.youDeck)
+        && hpBattleDeck(d.foeDeck)
+        // What every real battle satisfies (parseRecord checks the same):
+        // a battle given up is the foe's, a duel's opponent is a shared or
+        // house deck and nothing else's is, and only training fights a side
+        // with no trait.
+        && (d.givenUp == false || d.winner == 'foe')
+        && ((d.mode == 'duel') == (d.commander in ['duel', 'house']))
+        && (d.foe != 'none' || d.mode == 'training');
+    }
+
+    match /hpBattles/{id} {
+      allow get, list, delete: if isAdmin();
+      allow create: if validGameEventId(id) && validHpBattle();
+      allow update: if false;
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

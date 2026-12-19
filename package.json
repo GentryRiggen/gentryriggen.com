@@ -31,7 +31,8 @@
     "voice:ship-builder": "node scripts/ship-builder-voice.mjs",
     "assets:ship": "node scripts/assets/ship.mjs",
     "voices:hardpoint": "node scripts/hardpoint-voices.mjs",
-    "score:ever-onward": "npx tsx scripts/ever-onward-score.ts"
+    "score:ever-onward": "npx tsx scripts/ever-onward-score.ts",
+    "battles:hardpoint": "node scripts/hardpoint-battles.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -75,6 +76,7 @@
     "firebase-tools": "15.34.1",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
+    "jiti": "^2.7.0",
     "lefthook": "^2.1.0",
     "prettier": "^3.7.4",
     "serve": "^14.2.6",

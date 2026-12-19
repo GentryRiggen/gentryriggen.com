@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import Dashboard from "../Dashboard";
 import * as client from "@/lib/firebase/client";
 import type { PageviewDoc } from "@/lib/analytics/types";
+import { playedRecord } from "@/lib/hardpoint/telemetry/__tests__/fixtures";
 
 jest.mock("@/lib/firebase/client");
 jest.mock("../SeasonBoardAdmin", () => ({
@@ -153,6 +154,24 @@ describe("Games tab", () => {
       "permission-denied"
     );
     consoleError.mockRestore();
+  });
+});
+
+describe("Hardpoint tab", () => {
+  it("loads battle records only when the tab is opened", async () => {
+    mockClient.fetchHardpointBattles.mockResolvedValue({
+      records: [playedRecord()],
+      cappedDays: ["2026-12-18"],
+      skipped: 1,
+    });
+    render(<Dashboard />);
+    await screen.findByTestId("stat-views");
+    expect(mockClient.fetchHardpointBattles).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("tab", { name: "Hardpoint" }));
+    expect(await screen.findByTestId("hardpoint-view")).toBeInTheDocument();
+    expect(screen.getByText(/1 records didn/)).toBeInTheDocument();
+    expect(screen.getByText(/hit the cap.*2026-12-18/)).toBeInTheDocument();
+    expect(screen.queryByTestId("stat-views")).not.toBeInTheDocument();
   });
 });
 

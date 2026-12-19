@@ -219,6 +219,22 @@ describe("leaderboard exclusions", () => {
     }
   });
 
+  it("Hardpoint's battle records load it for the owner, never for bots", () => {
+    const storage = {
+      getItem: (key: string) => (key === "analytics-exclude" ? "1" : null),
+      setItem: () => {},
+    };
+    const owner = { ...prodEnv, storage };
+    expect(canUseAppCheck(owner, "hp_battle")).toBe(true);
+    expect(canUseAppCheck(owner, "game_event")).toBe(false);
+    expect(
+      canUseAppCheck({ ...prodEnv, userAgent: "Googlebot/2.1" }, "hp_battle")
+    ).toBe(false);
+    expect(canUseAppCheck({ ...prodEnv, isE2E: true }, "hp_battle")).toBe(
+      false
+    );
+  });
+
   it("is still blocked in dev, e2e, localhost and webdriver", () => {
     for (const patch of [
       { isProduction: false },

@@ -36,6 +36,27 @@
       "fieldPath": "expireAt",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "hpBattles",
+      "fieldPath": "actions",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "hpBattles",
+      "fieldPath": "youDeck",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "hpBattles",
+      "fieldPath": "foeDeck",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "hpBattles",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

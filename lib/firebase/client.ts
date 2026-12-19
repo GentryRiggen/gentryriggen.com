@@ -1,6 +1,7 @@
 import type { FirebaseApp } from "firebase/app";
 import { parseGameEvent, type GameEvent } from "@/lib/analytics/gameEvents";
 import type { PageviewDoc } from "@/lib/analytics/types";
+import type { BattleRecord } from "@/lib/hardpoint/telemetry/record";
 import type { SeasonGame, SeasonInfo } from "@/lib/leaderboard/season";
 import type { AdminBoardRow, AdminDuelDeck } from "./adminBoard";
 import { browserEnv, isRealBrowser } from "./appCheck";
@@ -191,6 +192,73 @@ export async function fetchGameEvents(
     if (event) events.push(event);
   }
   return { events, truncated: snapshot.size >= max };
+}
+
+export interface HardpointBattlesResult {
+  records: BattleRecord[];
+  /** Days that hit the per-day cap, newest first: some of their battles are missing. */
+  cappedDays: string[];
+  /** Docs skipped because they didn't parse. */
+  skipped: number;
+}
+
+/**
+ * The most battles read for one UTC day. Each day is its own query, so a
+ * day flooded with forged records can't crowd the others out; 90 days at
+ * the cap is 27,000 reads, a few cents, and a real day is far below it.
+ */
+export const HARDPOINT_BATTLES_PER_DAY = 300;
+
+/** The last `days` UTC days up to `now`, newest first, as YYYY-MM-DD. */
+export function recentDays(days: number, now: Date = new Date()): string[] {
+  return Array.from({ length: Math.max(0, days) }, (_, i) =>
+    new Date(now.getTime() - i * 86_400_000).toISOString().slice(0, 10)
+  );
+}
+
+/**
+ * Hardpoint battle records (0.81.0) from the last `days` UTC days, newest
+ * day first: one query per day by `day` alone (its automatic index), at
+ * most `perDay` each, all in parallel. Every doc goes through
+ * `parseRecord` (stored docs are anyone's writes): what doesn't parse is
+ * skipped.
+ */
+export async function fetchHardpointBattles(
+  days: number = GAME_EVENT_DAYS,
+  perDay: number = HARDPOINT_BATTLES_PER_DAY,
+  now: Date = new Date()
+): Promise<HardpointBattlesResult> {
+  const [app, fs, { parseRecord }] = await Promise.all([
+    getApp(),
+    import("firebase/firestore"),
+    import("@/lib/hardpoint/telemetry/record"),
+  ]);
+  const db = fs.getFirestore(app);
+  const limit = Math.min(perDay, MAX_DOCS);
+  const dayList = recentDays(days, now);
+  const snapshots = await Promise.all(
+    dayList.map((day) =>
+      fs.getDocs(
+        fs.query(
+          fs.collection(db, "hpBattles"),
+          fs.where("day", "==", day),
+          fs.limit(limit)
+        )
+      )
+    )
+  );
+  const records: BattleRecord[] = [];
+  const cappedDays: string[] = [];
+  let skipped = 0;
+  snapshots.forEach((snapshot, i) => {
+    if (snapshot.size >= limit) cappedDays.push(dayList[i]);
+    for (const d of snapshot.docs) {
+      const record = parseRecord(d.data());
+      if (record) records.push(record);
+      else skipped += 1;
+    }
+  });
+  return { records, cappedDays, skipped };
 }
 
 export type { AdminBoardRow, AdminDuelDeck } from "./adminBoard";
