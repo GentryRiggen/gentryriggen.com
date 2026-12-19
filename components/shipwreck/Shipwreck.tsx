@@ -13,6 +13,7 @@ import { useStore } from "zustand";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameServiceWorker } from "@/components/game-kit/useGameServiceWorker";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import {
@@ -1240,6 +1241,7 @@ export default function Shipwreck() {
   useGameServiceWorker("shipwreck", { extraUrls: THUMB_URLS });
   const { isUpdateReady, update: applyUpdate } = useGameUpdate("shipwreck", {
     saveNow: persist,
+    version: SHIPWRECK_VERSION,
     serviceWorker: true,
   });
 

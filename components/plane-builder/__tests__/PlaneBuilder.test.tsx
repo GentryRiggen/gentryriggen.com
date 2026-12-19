@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PlaneBuilder from "../PlaneBuilder";
+import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import { newProgress } from "@/lib/plane-builder/economy/progress";
 import { SAVE_KEY, saveProgress } from "@/lib/plane-builder/persist/local";
 import { usePlaneBuilderStore as store } from "@/lib/plane-builder/state/store";
@@ -19,17 +20,16 @@ const mockUpdate = {
   isUpdateReady: false,
   update: jest.fn(),
   versionUrl: "",
+  version: "",
   saveNow: null as null | (() => void),
 };
-jest.mock("@/components/update/useAppUpdate", () => ({
-  useAppUpdate: ({
-    versionUrl,
-    saveNow,
-  }: {
-    versionUrl: string;
-    saveNow: () => void;
-  }) => {
-    mockUpdate.versionUrl = versionUrl;
+jest.mock("@/components/game-kit/useGameUpdate", () => ({
+  useGameUpdate: (
+    slug: string,
+    { saveNow, version }: { saveNow: () => void; version: string }
+  ) => {
+    mockUpdate.versionUrl = `/${slug}/version.json`;
+    mockUpdate.version = version;
     mockUpdate.saveNow = saveNow;
     return {
       isUpdateReady: mockUpdate.isUpdateReady,
@@ -127,6 +127,7 @@ describe("PlaneBuilder updates", () => {
     mockUpdate.isUpdateReady = true;
     render(<PlaneBuilder />);
     expect(mockUpdate.versionUrl).toBe("/plane-builder/version.json");
+    expect(mockUpdate.version).toBe(PLANE_BUILDER_VERSION);
     await userEvent.click(screen.getByTestId("update-pill"));
     expect(mockUpdate.update).toHaveBeenCalledTimes(1);
   });

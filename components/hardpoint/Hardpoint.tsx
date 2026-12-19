@@ -126,7 +126,7 @@ import {
   nextUnseenUnlock,
   shouldOfferFreshStart,
 } from "@/lib/hardpoint/unlocks";
-import { EARLY_GAME_REV } from "@/lib/hardpoint/version";
+import { EARLY_GAME_REV, HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import {
   type WalkerStageId,
   rebuiltTo,
@@ -413,6 +413,7 @@ export default function Hardpoint() {
   } = useHardpointSave();
   const { isUpdateReady, update } = useGameUpdate("hardpoint", {
     saveNow: persist,
+    version: HARDPOINT_VERSION,
   });
   const [screen, setScreen] = useState<Screen>("title");
   /** The deck slot open in the editor. */

@@ -9,8 +9,8 @@ import Hub from "./Hub";
 import { hubTitleScore } from "./universes";
 import StartScreen from "./start/StartScreen";
 import UpdatePill from "@/components/update/UpdatePill";
-import { useStaleChunkRecovery } from "@/components/update/useStaleChunkRecovery";
-import { useUpdateCheck } from "@/components/update/useUpdateCheck";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import { EVER_ONWARD_VERSION } from "@/lib/ever-onward/version";
 import useBlockPinchZoom from "./useBlockPinchZoom";
 import scrollToTop from "./scrollToTop";
 import { isTester } from "@/lib/ever-onward/test/tester";
@@ -18,8 +18,9 @@ import { isTester } from "@/lib/ever-onward/test/tester";
 export default function EverOnward() {
   useBlockPinchZoom();
   const game = useGame();
-  const { isUpdateReady } = useUpdateCheck({
-    versionUrl: "/ever-onward/version.json",
+  const { isUpdateReady, update } = useGameUpdate("ever-onward", {
+    saveNow: game.saveNow,
+    version: EVER_ONWARD_VERSION,
   });
   const [isOnStartScreen, setIsOnStartScreen] = useState(true);
   // Read on the client after load (localStorage), so the server render matches.
@@ -29,7 +30,6 @@ export default function EverOnward() {
     setCanTest(isTester());
   }, []);
   const { save, def, universe } = game;
-  useStaleChunkRecovery(game.saveNow);
   // Back at the hub, start at the top rather than where the game was scrolled.
   const isInGame = !!def;
   useEffect(() => {
@@ -57,11 +57,6 @@ export default function EverOnward() {
     .map(([id]) => id);
 
   // Only when the player taps: never reload in the middle of play.
-  const handleUpdate = () => {
-    game.saveNow();
-    window.location.reload();
-  };
-
   return (
     <>
       {def && universe ? (
@@ -123,7 +118,7 @@ export default function EverOnward() {
       )}
       {(isUpdateReady || game.hasNewerSave) && (
         <UpdatePill
-          onUpdate={handleUpdate}
+          onUpdate={update}
           testId="eo-update"
           title="Update ready ✨"
           accentClassName="bg-amber-300 text-slate-950 hover:bg-amber-200 focus-visible:ring-amber-300"

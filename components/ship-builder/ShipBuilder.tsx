@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import UpdatePill from "@/components/update/UpdatePill";
-import { useAppUpdate } from "@/components/update/useAppUpdate";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import { SHIP_BUILDER_VERSION } from "@/lib/ship-builder/version";
 import { saveAutosave } from "@/lib/ship-builder/persist/local";
 import { useShipBuilderStore } from "@/lib/ship-builder/state/store";
 import useCollapsedPanels from "./hooks/useCollapsedPanels";
@@ -56,7 +57,6 @@ const Scene = dynamic(() => import("./scene/Scene"), {
   ),
 });
 
-const VERSION_URL = "/ship-builder/version.json";
 const UPDATE_PILL_WRAPPER =
   "pointer-events-none absolute inset-x-0 bottom-3 z-40 flex justify-center px-4";
 /** Writes the ship now, so a reload never loses the last edit. */
@@ -71,9 +71,10 @@ export default function ShipBuilder() {
   useShipBoardSync();
   useKeyboardShortcuts();
   useServiceWorker();
-  const { isUpdateReady, update } = useAppUpdate({
-    versionUrl: VERSION_URL,
+  const { isUpdateReady, update } = useGameUpdate("ship-builder", {
     saveNow: saveShipNow,
+    version: SHIP_BUILDER_VERSION,
+    serviceWorker: true,
   });
   const webgl = useWebGLSupport();
   const collapsed = useCollapsedPanels();

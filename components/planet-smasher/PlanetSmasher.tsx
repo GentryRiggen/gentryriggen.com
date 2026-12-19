@@ -7,6 +7,11 @@ import { PLANETS } from "@/lib/planet-smasher/planets";
 import { loadProgress } from "@/lib/planet-smasher/progress";
 import { TOOLS, type ToolId } from "@/lib/planet-smasher/tools";
 import { useGameStore } from "@/lib/planet-smasher/store";
+import { saveProgress } from "@/lib/planet-smasher/progress";
+import { PLANET_SMASHER_VERSION } from "@/lib/planet-smasher/version";
+import { useGameServiceWorker } from "@/components/game-kit/useGameServiceWorker";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import UpdatePill from "@/components/update/UpdatePill";
 import {
   TEST_HOOKS_ENABLED,
   installTestHooks,
@@ -27,7 +32,6 @@ import TrophyShelf from "./ui/TrophyShelf";
 import TrophyToast from "./ui/TrophyToast";
 import { useSoundEnabled } from "./audio/soundSetting";
 import useSoundUnlock from "./audio/useSoundUnlock";
-import useServiceWorker from "./hooks/useServiceWorker";
 import { TOOL_CUES, playCue } from "./audio/sfx";
 import DeathLabels from "./ui/DeathLabels";
 import {
@@ -60,6 +64,28 @@ function Message({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Kept for offline play: the textures load as planets are picked and the icons
+ * are not versioned (gameIconPaths' names are not these files).
+ */
+const OFFLINE_URLS: readonly string[] = [
+  "/planet-smasher/textures/earth-day.jpg",
+  "/planet-smasher/textures/earth-night.jpg",
+  "/planet-smasher-icons/apple-touch-icon.png",
+  "/planet-smasher-icons/icon-192.png",
+  "/planet-smasher-icons/icon-512.png",
+  "/planet-smasher-icons/icon-512-maskable.png",
+];
+
+/** Progress is saved on every change; this writes it once more to be sure. */
+function saveNow(): void {
+  saveProgress(useGameStore.getState().progress);
+}
+
+/** Above the weapon bar (two rows of buttons), clear of every control. */
+const UPDATE_PILL_WRAPPER =
+  "pointer-events-none fixed inset-x-0 bottom-[calc(11rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 sm:bottom-[calc(12rem+env(safe-area-inset-bottom))]";
+
 /** A tap or hold fires only an unlocked tool that is off cooldown. */
 function tryFire(toolId: ToolId): boolean {
   const { progress, phase } = useGameStore.getState();
@@ -85,7 +111,12 @@ export default function PlanetSmasher() {
   const populationRef = useGameStore((s) => s.planet?.remaining);
 
   useSoundUnlock(useSoundEnabled());
-  useServiceWorker();
+  useGameServiceWorker("planet-smasher", { extraUrls: OFFLINE_URLS });
+  const { isUpdateReady, update } = useGameUpdate("planet-smasher", {
+    saveNow,
+    version: PLANET_SMASHER_VERSION,
+    serviceWorker: true,
+  });
 
   const [effects, setEffects] = useState<ActiveEffect[]>([]);
   // The same list, readable between renders (the one-live-mothership rule).
@@ -356,6 +387,15 @@ export default function PlanetSmasher() {
           <TrophyToast />
           <EndingOverlay />
         </>
+      )}
+      {isUpdateReady && (
+        <UpdatePill
+          onUpdate={update}
+          testId="planet-smasher-update"
+          title="Update ready 💥"
+          className={UPDATE_PILL_WRAPPER}
+          accentClassName="bg-pink-500 text-white hover:bg-pink-400 focus-visible:ring-pink-300"
+        />
       )}
     </div>
   );

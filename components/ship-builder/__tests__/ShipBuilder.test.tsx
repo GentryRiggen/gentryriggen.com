@@ -24,10 +24,12 @@ const mockUpdate = {
   isUpdateReady: false,
   update: jest.fn(),
   versionUrl: "",
+  version: "",
 };
-jest.mock("@/components/update/useAppUpdate", () => ({
-  useAppUpdate: ({ versionUrl }: { versionUrl: string }) => {
-    mockUpdate.versionUrl = versionUrl;
+jest.mock("@/components/game-kit/useGameUpdate", () => ({
+  useGameUpdate: (slug: string, { version }: { version: string }) => {
+    mockUpdate.versionUrl = `/${slug}/version.json`;
+    mockUpdate.version = version;
     return {
       isUpdateReady: mockUpdate.isUpdateReady,
       update: mockUpdate.update,
@@ -179,6 +181,7 @@ describe("ShipBuilder updates", () => {
     mockUpdate.update = update;
     render(<ShipBuilder />);
     expect(mockUpdate.versionUrl).toBe("/ship-builder/version.json");
+    expect(mockUpdate.version).toBe(SHIP_BUILDER_VERSION);
     await user.click(screen.getByTestId("update-pill"));
     expect(update).toHaveBeenCalledTimes(1);
   });

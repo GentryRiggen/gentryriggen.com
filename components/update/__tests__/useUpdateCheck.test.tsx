@@ -3,10 +3,11 @@ import { useUpdateCheck } from "../useUpdateCheck";
 
 const URL = "/ever-onward/version.json";
 
-function mockVersionFile(build: string) {
+/** The deployed file: `version` as given, and a build id new every deploy. */
+function mockVersionFile(version: string, build = `build-${Math.random()}`) {
   const fetchMock = jest.fn().mockResolvedValue({
     ok: true,
-    json: async () => ({ version: "1.1.0", build }),
+    json: async () => ({ version, build }),
   });
   global.fetch = fetchMock as unknown as typeof fetch;
   return fetchMock;
@@ -26,10 +27,10 @@ afterEach(() => {
 });
 
 describe("useUpdateCheck", () => {
-  it("reports an update when the deployed build differs", async () => {
-    const fetchMock = mockVersionFile("new");
+  it("reports an update when the game's version was bumped", async () => {
+    const fetchMock = mockVersionFile("1.2.0");
     const { result } = renderHook(() =>
-      useUpdateCheck({ versionUrl: URL, current: "old", enabled: true })
+      useUpdateCheck({ versionUrl: URL, current: "1.1.0", enabled: true })
     );
     await waitFor(() => expect(result.current.isUpdateReady).toBe(true));
     expect(fetchMock).toHaveBeenCalledWith("/ever-onward/version.json", {
@@ -37,10 +38,23 @@ describe("useUpdateCheck", () => {
     });
   });
 
-  it("stays quiet when the build is the same", async () => {
-    const fetchMock = mockVersionFile("same");
+  it("stays quiet when another game's deploy changed only the build id", async () => {
+    const fetchMock = mockVersionFile("1.1.0", "a-brand-new-build");
     const { result } = renderHook(() =>
-      useUpdateCheck({ versionUrl: URL, current: "same", enabled: true })
+      useUpdateCheck({ versionUrl: URL, current: "1.1.0", enabled: true })
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(result.current.isUpdateReady).toBe(false);
+  });
+
+  it("stays quiet when the file has no version", async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ build: "new" }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const { result } = renderHook(() =>
+      useUpdateCheck({ versionUrl: URL, current: "1.1.0", enabled: true })
     );
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(result.current.isUpdateReady).toBe(false);
