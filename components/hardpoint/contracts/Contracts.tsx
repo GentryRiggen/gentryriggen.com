@@ -112,7 +112,9 @@ export default function Contracts({
               Today
             </h2>
             {isSwapOpen && (
-              <span className={`text-sm ${MUTED}`}>One swap a day</span>
+              <span className={`text-sm ${MUTED}`}>
+                One swap a day, before you start one
+              </span>
             )}
           </div>
           <ul>
@@ -121,7 +123,12 @@ export default function Contracts({
                 key={contract.id}
                 contract={contract}
                 save={save}
-                onSwap={isSwapOpen ? () => onSwap(contract.id) : undefined}
+                onSwap={
+                  // Only one not started: a swap starts the new one at 0.
+                  isSwapOpen && contract.progress === 0
+                    ? () => onSwap(contract.id)
+                    : undefined
+                }
               />
             ))}
           </ul>

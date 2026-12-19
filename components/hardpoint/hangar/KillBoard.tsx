@@ -49,13 +49,15 @@ export default function KillBoard({ vs }: KillBoardProps) {
               key={id}
               data-testid={`hp-kill-${id}`}
               data-beaten={isBeaten}
-              aria-label={isBeaten ? `${name} · ${part}` : "Not beaten yet"}
               className={`flex min-h-[3.6rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[3px] border px-0.5 py-1 text-center hp-big:min-h-20 ${
                 isBeaten
                   ? `${factionStyle(faction).border} bg-white/[0.07]`
                   : "border-dashed border-white/20"
               }`}
             >
+              <span className="sr-only">
+                {isBeaten ? `${name}, ${part}` : "Not beaten yet"}
+              </span>
               {isBeaten && (
                 <>
                   <FactionEmblem

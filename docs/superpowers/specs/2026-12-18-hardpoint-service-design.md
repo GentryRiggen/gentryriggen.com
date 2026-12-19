@@ -98,7 +98,7 @@ What doesn't:
   action and its events:
   - **plays:** a card deployed or an order played.
   - **kills:** enemy mechs destroyed during the player's own action, credited
-    to the acting card (the attacker, the gun's mech or the order).
+    to the acting card (the attacker or the order). On the enemy's action, return fire, a Tripwire or a Rigged blast credits that card. The Walker's gun and an Overdrive credit no card, only the totals.
   - **walker damage:** damage to the enemy Walker during the player's action.
   - Only `before.active === "player"` counts.
   - `logBefore` may leave the tally alone, because retries never happen in

@@ -108,4 +108,27 @@ describe("a battle's tally (0.77.0)", () => {
     const quiet = { best: null, hits: [], round: 1 };
     expect(logMove(log, quiet)).toBe(log);
   });
+
+  it("credits your side's kills on the enemy's turn to what made them", () => {
+    const state = battle({ 1: mech("lancer", { revealed: true }) });
+    state.active = "enemy";
+    const action: Action = { type: "end" };
+    const tally = tallyMove(NO_TALLY, {
+      before: state,
+      action,
+      events: [
+        { type: "returnFire", side: "player", from: 1, to: 1, damage: 3 },
+        { type: "destroy", side: "enemy", slot: 1, unit: "scout" },
+        { type: "tripwire", side: "player", lane: 0, slot: 2 },
+        { type: "destroy", side: "enemy", slot: 2, unit: "brawler" },
+        { type: "destroy", side: "player", slot: 1, unit: "lancer" },
+      ],
+    });
+    expect(tally.cards).toEqual({
+      lancer: { p: 0, k: 1 },
+      tripwire: { p: 0, k: 1 },
+    });
+    expect(tally.kills).toBe(2);
+    expect(tally.walker).toBe(0);
+  });
 });

@@ -9,14 +9,12 @@
 import { newBattle } from "../battle/engine";
 import type { CardId, FactionId } from "../battle/types";
 
-import { commanderById, surnameOf } from "../commander/commanders";
 import type { DeckRef } from "../deck/choices";
 import type { Match } from "../match";
 import { finishMatch } from "../ranked/finish";
 import { LIEUTENANTS, sharpnessAt } from "../ranked/ranks";
 import { type Rewards, areContractsOpen, withRewards } from "../rewards";
 import type { SaveData } from "../save";
-import { TROPHIES } from "../walker/trophies";
 import { callsignOf } from "./callsigns";
 import type { DuelFoe } from "./deck";
 import { type Duels, withDuel } from "./record";
@@ -64,13 +62,6 @@ export function duelNote(foe: DuelFoe): string {
   return foe.id === null
     ? "A house deck: we built this one. The computer flies it."
     : "Another player built this deck. The computer flies it.";
-}
-
-/** What their Walker wears, in words ("Wears Brix's magnet arm"). */
-export function wearsLine(foe: DuelFoe): string | null {
-  return foe.trophy
-    ? `Wears ${surnameOf(commanderById(foe.trophy))}'s ${TROPHIES[foe.trophy].name.toLowerCase()}`
-    : null;
 }
 
 export interface FinishedDuel {

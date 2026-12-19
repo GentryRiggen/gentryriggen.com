@@ -1,10 +1,11 @@
 /**
  * What your cards did in one battle (0.77.0): kept with the battle's log
- * (../battle/battleLog.ts) by `tallyMove`, one action at a time. Only your
- * own actions count. A card is the deck card that acted: the mech deployed,
- * the order played, the mech that fired or stepped. The Walker's gun and an
- * Overdrive belong to no card, so their kills count only in the totals.
- * Pure.
+ * (../battle/battleLog.ts) by `tallyMove`, one action at a time. On your
+ * actions a card is the deck card that acted: the mech deployed, the order
+ * played, the mech that fired or stepped. On the enemy's, an enemy mech your
+ * side destroys still counts: return fire is your mech's kill, a Tripwire's
+ * or a Rigged blast's is that order's. The Walker's gun and an Overdrive
+ * belong to no card, so their kills count only in the totals. Pure.
  */
 
 import type { Action, BattleEvent, BattleState, CardId } from "../battle/types";
@@ -63,13 +64,48 @@ function walkerDamage(start: number, events: readonly BattleEvent[]): number {
   return dealt;
 }
 
+/** `cards` with `kills` more for `card`. */
+function withKills(
+  cards: ServiceByCard,
+  card: CardId,
+  kills: number
+): ServiceByCard {
+  const was = cards[card] ?? { p: 0, k: 0 };
+  return { ...cards, [card]: { p: was.p, k: was.k + kills } };
+}
+
+/**
+ * The enemy's action: enemy mechs your side destroyed on it (return fire,
+ * a Tripwire, a Rigged blast), each credited to what did it.
+ */
+function tallyDefence(tally: BattleTally, played: PlayedAction): BattleTally {
+  const { before, events } = played;
+  let cards = tally.cards;
+  let kills = 0;
+  let cause: CardId | null = null;
+  for (const event of events) {
+    if (event.type === "returnFire" && event.side === "player") {
+      cause = before.sides.player.board[event.from]?.unit ?? null;
+    } else if (event.type === "tripwire" && event.side === "player") {
+      cause = "tripwire";
+    } else if (event.type === "rigBlast" && event.side === "player") {
+      cause = "rigged";
+    } else if (event.type === "destroy" && event.side === "enemy") {
+      kills += 1;
+      if (cause) cards = withKills(cards, cause, 1);
+    }
+  }
+  if (kills === 0) return tally;
+  return { ...tally, cards, kills: tally.kills + kills };
+}
+
 /** `tally` with `played` in. The same object when it added nothing. */
 export function tallyMove(
   tally: BattleTally,
   played: PlayedAction
 ): BattleTally {
   const { before, action, events } = played;
-  if (before.active !== "player") return tally;
+  if (before.active !== "player") return tallyDefence(tally, played);
   const card = actingCard(played);
   const isPlay =
     card !== null && (action.type === "deploy" || action.type === "order");

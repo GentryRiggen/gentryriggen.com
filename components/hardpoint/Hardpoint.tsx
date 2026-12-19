@@ -1462,10 +1462,12 @@ export default function Hardpoint() {
   /**
    * Try that turn again (0.49.0): a lost training or practice battle goes
    * back to the start of the turn that cost you the most. The loss was
-   * never counted: that happens when you leave the board.
+   * never counted: that happens when you leave the board. Never a duel
+   * (0.77.0): its service and contracts count each turn once.
    */
   const handleRetryTurn = useCallback(() => {
     const current = currentHardpointSave();
+    if (duelFoeOf(current.match, currentDuels())) return;
     const again = current.match && retryTurn(current.match);
     if (!again) return;
     commit({ ...current, match: again });

@@ -88,15 +88,17 @@ describe("the Contracts screen", () => {
     ).toHaveAttribute("aria-valuenow", "4");
   });
 
-  it("offers one swap a day on the dailies, never on the weekly", () => {
+  it("offers one swap a day on unstarted dailies, never on the weekly", () => {
     const { onSwap } = show(
       saveWith({
         weekly: contract({ id: "w1", kind: "weekly" }),
-        daily: [contract({ id: "d1" })],
+        daily: [contract({ id: "d1", progress: 0 }), contract({ id: "d2" })],
         swapDay: dayOf(THU) - 1,
       })
     );
     expect(screen.queryByTestId("hp-contract-swap-w1")).toBeNull();
+    // Started: a swap would throw its progress away.
+    expect(screen.queryByTestId("hp-contract-swap-d2")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-contract-swap-d1"));
     expect(onSwap).toHaveBeenCalledWith("d1");
   });

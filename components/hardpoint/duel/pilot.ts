@@ -2,7 +2,7 @@ import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
 import type { DuelFoe, LookId } from "@/lib/hardpoint/duel/deck";
-import { duelNote, wearsLine } from "@/lib/hardpoint/duel/match";
+import { duelNote } from "@/lib/hardpoint/duel/match";
 import { sharpnessAt } from "@/lib/hardpoint/ranked/ranks";
 import { isPrestigeId } from "@/lib/hardpoint/seasons/prestige";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
@@ -31,7 +31,7 @@ export interface Pilot {
   note: string;
   /** The commander whose part their Walker wears. */
   trophy: CommanderId | null;
-  /** What their Walker wears, in words. */
+  /** What their Walker wears, in words: nothing since 0.77.0. */
   wears: string | null;
 }
 
@@ -56,6 +56,6 @@ export function pilotOf(foe: DuelFoe): Pilot {
     look: [varsOf(foe.paint), varsOf(foe.trim)].filter(Boolean).join(" "),
     note: duelNote(foe),
     trophy: foe.trophy,
-    wears: wearsLine(foe),
+    wears: null,
   };
 }
