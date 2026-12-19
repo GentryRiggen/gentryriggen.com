@@ -28,7 +28,7 @@ import {
   writeOwner,
 } from "@/lib/account/deviceSave";
 import { syncKey, PLAYER_AUTH_KEY } from "@/lib/account/keys";
-import type { CloudSlug } from "@/lib/account/games";
+import type { AccountGame, CloudSlug } from "@/lib/account/games";
 import { hasOwn } from "@/lib/game-kit/compat";
 import { type AuthSession, dropCachedToken } from "@/lib/leaderboard/auth";
 import {
@@ -132,7 +132,7 @@ export function parseRecord(raw: string | null): SyncRecord | null {
   }
 }
 
-function readRecord(slug: CloudSlug, uid: string): SyncRecord {
+function readRecord(slug: AccountGame, uid: string): SyncRecord {
   try {
     const kept = parseRecord(window.localStorage.getItem(syncKey(slug)));
     return kept && kept.uid === uid ? kept : freshRecord(uid);
@@ -141,7 +141,7 @@ function readRecord(slug: CloudSlug, uid: string): SyncRecord {
   }
 }
 
-function writeRecord(slug: CloudSlug, record: SyncRecord): void {
+function writeRecord(slug: AccountGame, record: SyncRecord): void {
   try {
     window.localStorage.setItem(syncKey(slug), JSON.stringify(record));
   } catch {
@@ -153,7 +153,7 @@ function writeRecord(slug: CloudSlug, record: SyncRecord): void {
  * Whose game this device's is: the account it last synced with (`gr:owner`),
  * or the one a sync record still names. Null: never synced with any.
  */
-export function ownerHere(slug: CloudSlug): string | null {
+export function ownerHere(slug: AccountGame): string | null {
   const owner = readOwner(slug);
   if (owner) return owner;
   try {
@@ -164,7 +164,7 @@ export function ownerHere(slug: CloudSlug): string | null {
 }
 
 /** The game here is another player's, and this account hasn't taken it. */
-export function isElsewhere(slug: CloudSlug, uid: string): boolean {
+export function isElsewhere(slug: AccountGame, uid: string): boolean {
   const owner = ownerHere(slug);
   return owner !== null && owner !== uid;
 }
@@ -173,11 +173,12 @@ export function isElsewhere(slug: CloudSlug, uid: string): boolean {
  * The player says this device's game is theirs (from /account): it goes up
  * to their account the next time the game opens.
  */
-export function claimDeviceGame(slug: CloudSlug): void {
+export function claimDeviceGame(slug: AccountGame): void {
   const uid = currentAccount().session?.uid;
   if (!uid) return;
   writeOwner(slug, uid);
-  writeRecord(slug, freshRecord(uid));
+  // Hardpoint keeps its own record; the owner is all it needs.
+  if (slug !== "hardpoint") writeRecord(slug, freshRecord(uid));
 }
 
 /**

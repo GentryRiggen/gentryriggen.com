@@ -7,7 +7,6 @@ import {
   type AccountGame,
   GAME_NAMES,
   gamePath,
-  isCloudSlug,
 } from "@/lib/account/games";
 import DeviceCopies from "./DeviceCopies";
 import { listCloudSaves, readHardpointSavedAt } from "@/lib/account/cloudSave";
@@ -144,13 +143,11 @@ export default function AccountPage() {
                       {saved ? when(saved[game]) : isOffline ? "Offline" : "…"}
                     </span>
                   </div>
-                  {isCloudSlug(game) && (
-                    <DeviceCopies
-                      slug={game}
-                      uid={session.uid}
-                      hasCloudSave={saved ? saved[game] !== undefined : null}
-                    />
-                  )}
+                  <DeviceCopies
+                    slug={game}
+                    uid={session.uid}
+                    hasCloudSave={saved ? saved[game] !== undefined : null}
+                  />
                 </li>
               ))}
             </ul>

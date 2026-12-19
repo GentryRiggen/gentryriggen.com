@@ -57,6 +57,8 @@ export function statusLine(status: SyncStatus, savedAt: number | null): string {
       return "Your game online is from a newer Hardpoint. Reload to update, and it will come to this device too.";
     case "conflict":
       return "This device and your account have different games. Nothing is saved online until you pick one.";
+    case "elsewhere":
+      return "The game on this device was saved by another account, so it isn't saved to yours. If it's yours, say so on your account page.";
     case "idle":
     case "saved":
       return savedAt

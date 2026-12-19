@@ -7,7 +7,11 @@ import { BUILD } from "@/lib/hardpoint/account/cloud";
 import { FakeFirebase } from "@/lib/account/testing";
 import { ACCOUNT_KEY, PLAYER_AUTH_KEY } from "@/lib/hardpoint/account/keys";
 import { DUELS_KEY } from "@/lib/hardpoint/duel/record";
+import { unpack } from "@/lib/account/cloudSave";
+import { readBackups } from "@/lib/account/deviceSave";
+import { claimDeviceGame } from "@/components/account/cloudSync";
 import {
+  SAVE_KEY,
   SAVE_SCHEMA,
   type SaveData,
   emptySave,
@@ -517,6 +521,57 @@ describe("leaving", () => {
     );
     loadAccount();
     expect(window.localStorage.getItem(REQUEST_KEY)).toBeNull();
+  });
+});
+
+describe("one device, more than one player", () => {
+  const SISTER = "sister@example.com";
+  const onlineFor = (email: string) => {
+    const kept = server.saves.get(server.uidOf(email));
+    return kept && (JSON.parse(kept.save) as SaveData);
+  };
+
+  it("never puts a brother's game into his sister's empty account", async () => {
+    const computer = await new Device().use();
+    await computer.play(3);
+    await computer.signIn();
+    expect(online()?.stats.wins).toBe(3);
+    await signOut();
+    await computer.play(4);
+    await computer.signIn(SISTER);
+    await computer.play(5);
+    expect(onlineFor(SISTER)).toBeUndefined();
+    expect(currentAccount().status).toBe("elsewhere");
+    expect(currentAccount().conflict).toBeNull();
+    expect(computer.save.stats.wins).toBe(5);
+    expect(online()?.stats.wins).toBe(3);
+
+    // Unless she says it's hers, on her account page.
+    claimDeviceGame("hardpoint");
+    await computer.look();
+    expect(onlineFor(SISTER)?.stats.wins).toBe(5);
+  });
+
+  it("takes the sister's own game without asking, and sets the brother's aside as his", async () => {
+    const phone = await new Device().use();
+    await phone.play(2);
+    await phone.signIn(SISTER);
+    expect(onlineFor(SISTER)?.stats.wins).toBe(2);
+
+    const computer = await new Device().use();
+    await computer.play(9);
+    await computer.signIn();
+    await signOut();
+    await computer.play(10);
+    await computer.signIn(SISTER);
+    expect(currentAccount().conflict).toBeNull();
+    expect(computer.save.stats.wins).toBe(2);
+    expect(onlineFor(SISTER)?.stats.wins).toBe(2);
+    expect(online()?.stats.wins).toBe(9);
+    const [his] = readBackups(server.uidOf(EMAIL), "hardpoint");
+    const kept = JSON.parse(unpack(his.data)!).keys[SAVE_KEY];
+    expect((JSON.parse(kept) as SaveData).stats.wins).toBe(10);
+    expect(readBackups(server.uidOf(SISTER), "hardpoint")).toEqual([]);
   });
 });
 

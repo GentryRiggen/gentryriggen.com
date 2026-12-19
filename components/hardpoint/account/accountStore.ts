@@ -13,8 +13,14 @@ import {
 import {
   decide,
   isSameSave,
+  isUntouched,
+  readText,
   withMyChoices,
 } from "@/lib/hardpoint/account/decide";
+import type { CloudGame } from "@/lib/account/cloudGame";
+import { backUp, readOwner, writeOwner } from "@/lib/account/deviceSave";
+import { DUELS_KEY } from "@/lib/hardpoint/duel/record";
+import { SAVE_KEY } from "@/lib/hardpoint/save";
 import { ACCOUNT_KEY } from "@/lib/hardpoint/account/keys";
 import type { LinkRequest, SendResult } from "@/lib/account/link";
 import type { StoredSession } from "@/lib/account/keys";
@@ -83,7 +89,25 @@ export interface Account {
 }
 
 export type SyncStatus =
-  "idle" | "saving" | "saved" | "offline" | "update" | "conflict";
+  | "idle"
+  | "saving"
+  | "saved"
+  | "offline"
+  | "update"
+  | "conflict"
+  /**
+   * The game here is another account's (it last synced with that one) and
+   * this account has none: left alone, never put up, until the player says
+   * it's theirs on /account.
+   */
+  | "elsewhere";
+
+/** Hardpoint's keys, for a copy set aside as another player's (`backUp`). */
+const HARDPOINT_KEYS = {
+  slug: "hardpoint",
+  build: 0,
+  keys: [SAVE_KEY, DUELS_KEY],
+} as unknown as CloudGame;
 
 export interface Conflict {
   mine: Kept;
@@ -474,6 +498,7 @@ async function put(
   );
   if (state.account?.uid !== session.uid) return true;
   if (result === "refused") return false;
+  if (result === "ok") writeOwner("hardpoint", session.uid);
   if (result === "ok")
     keep({
       rev,
@@ -503,6 +528,7 @@ function take(theirs: CloudSave): void {
     set({ status: "offline", isPickStuck: state.conflict !== null });
     return;
   }
+  if (state.account) writeOwner("hardpoint", state.account.uid);
   keep({
     rev: theirs.rev,
     base: kept,
@@ -602,8 +628,36 @@ async function settle(session: AuthSession): Promise<boolean> {
       });
     }
     const next = decide(mine, cloud, state.account ?? account, hardpointNow());
+    // Another player's game here: never put up or offered against this
+    // account's; the account's is taken and the one here set aside as theirs.
+    const owner = readOwner("hardpoint");
+    if (owner && owner !== session.uid && next.to !== "update") {
+      const theirs =
+        cloud === "none" ? null : readText(cloud.save, hardpointNow());
+      if (cloud === "none" || !theirs || isUntouched(theirs)) {
+        set({ status: "elsewhere", conflict: null });
+        return true;
+      }
+      const isEmptyHere = (() => {
+        const here = readText(mine.save, hardpointNow());
+        return here !== null && isUntouched(here);
+      })();
+      if (
+        !isEmptyHere &&
+        !backUp(
+          HARDPOINT_KEYS,
+          owner,
+          { [SAVE_KEY]: mine.save, [DUELS_KEY]: mine.duels },
+          Date.now()
+        )
+      )
+        return false;
+      take(cloud);
+      return state.status !== "offline";
+    }
     switch (next.to) {
       case "rest":
+        if (cloud !== "none") writeOwner("hardpoint", session.uid);
         keep({
           sent: null,
           savedAt: cloud === "none" ? null : Date.now(),

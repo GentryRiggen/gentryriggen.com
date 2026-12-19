@@ -4,13 +4,26 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { CloudGame } from "@/lib/account/cloudGame";
 import { type Backup, readBackups } from "@/lib/account/deviceSave";
-import { type CloudSlug, GAME_NAMES, gamePath } from "@/lib/account/games";
+import { type AccountGame, GAME_NAMES, gamePath } from "@/lib/account/games";
 import { backupKey, ownerKey, syncKey } from "@/lib/account/keys";
 import { claimDeviceGame, isElsewhere, restoreCopy } from "./cloudSync";
 import { BODY, LINK_BUTTON, PRIMARY, SECONDARY, SMALL } from "./look";
 
 /** Each game's registration, loaded only when a copy is got back. */
-const GAMES: Record<CloudSlug, () => Promise<CloudGame>> = {
+const GAMES: Record<AccountGame, () => Promise<CloudGame>> = {
+  // Hardpoint syncs on its own; a copy of it is its save and Duels record.
+  hardpoint: () =>
+    Promise.all([
+      import("@/lib/hardpoint/save"),
+      import("@/lib/hardpoint/duel/record"),
+    ]).then(
+      ([save, duels]) =>
+        ({
+          slug: "hardpoint",
+          build: 0,
+          keys: [save.SAVE_KEY, duels.DUELS_KEY],
+        }) as unknown as CloudGame
+    ),
   shipwreck: () =>
     import("@/lib/shipwreck/cloudSave").then((m) => m.SHIPWRECK_CLOUD),
   flamelings: () =>
@@ -55,7 +68,7 @@ const whenCopied = (at: number) =>
   });
 
 interface DeviceCopiesProps {
-  slug: CloudSlug;
+  slug: AccountGame;
   uid: string;
   /** The account has a save of this game (false: none; null: not known yet). */
   hasCloudSave: boolean | null;
