@@ -2,6 +2,7 @@
 // without playing a battle.
 //
 // Run: node scripts/hardpoint-score-render.mjs [outDir] [--only name,name]
+//        [--solo instrument,instrument]
 //
 // Transpiles the score's own files (components/hardpoint/audio: the
 // conductor, the score and the desk), runs them in headless Chromium against
@@ -21,10 +22,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RATE = 44100;
 
 const args = process.argv.slice(2);
-const onlyAt = args.indexOf("--only");
-const only = onlyAt >= 0 ? args[onlyAt + 1].split(",") : null;
+const flag = (name) => {
+  const at = args.indexOf(name);
+  return at >= 0 ? args[at + 1].split(",") : null;
+};
+const only = flag("--only");
+const solo = flag("--solo");
 const outDir = resolve(
-  args.find((a, n) => !a.startsWith("--") && args[n - 1] !== "--only") ??
+  args.find((a, n) => !a.startsWith("--") && !args[n - 1]?.startsWith("--")) ??
     join(ROOT, "node_modules/.cache/hardpoint-score")
 );
 
@@ -79,7 +84,14 @@ const SCENES = {
     seconds: 16,
     first: fight("quiet", "overwatch", { mood: "desperate", edge: "you" }),
     events: [
-      { t: 5.2, set: fight("quiet", "overwatch", { mood: "desperate", edge: "you", outcome: "won" }) },
+      {
+        t: 5.2,
+        set: fight("quiet", "overwatch", {
+          mood: "desperate",
+          edge: "you",
+          outcome: "won",
+        }),
+      },
       { t: 5.2, cue: { kind: "finish" } },
       { t: 6.4, cue: { kind: "result", isWin: true } },
     ],
@@ -88,7 +100,14 @@ const SCENES = {
     seconds: 16,
     first: fight("brass", "rattlers", { mood: "desperate", edge: "you" }),
     events: [
-      { t: 5.2, set: fight("brass", "rattlers", { mood: "desperate", edge: "you", outcome: "lost" }) },
+      {
+        t: 5.2,
+        set: fight("brass", "rattlers", {
+          mood: "desperate",
+          edge: "you",
+          outcome: "lost",
+        }),
+      },
       { t: 5.2, cue: { kind: "finish" } },
       { t: 6.4, cue: { kind: "result", isWin: false } },
     ],
@@ -130,7 +149,9 @@ function build() {
     return name;
   };
   const player = visit(join(ROOT, "components/hardpoint/audio/scorePlayer.ts"));
-  const conductor = visit(join(ROOT, "components/hardpoint/audio/conductor.ts"));
+  const conductor = visit(
+    join(ROOT, "components/hardpoint/audio/conductor.ts")
+  );
   const primitives = visit(join(ROOT, "components/game-audio/primitives.ts"));
   writeFileSync(
     join(dir, "index.html"),
@@ -138,7 +159,9 @@ function build() {
 import { createDesk, perform } from "./${player}";
 import { createConductor } from "./${conductor}";
 import { buildNoise } from "./${primitives}";
-window.renderScene = async ({ seconds, first, events }) => {
+window.renderScene = async ({ seconds, first, events }, solo) => {
+  const heard = (done) =>
+    solo ? done.filter((p) => p.type !== "note" || solo.includes(p.note.instrument)) : done;
   const rate = ${RATE};
   const ctx = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
   // The game's master chain (resilientAudio.ts): a gain, then a limiter.
@@ -159,9 +182,9 @@ window.renderScene = async ({ seconds, first, events }) => {
       const e = queue.shift();
       if (e.set) conductor.set(e.set, now);
       if (e.cue) conductor.cue(e.cue, now);
-      perform(desk, conductor.play(now, now + 0.3));
+      perform(desk, heard(conductor.play(now, now + 0.3)));
     }
-    perform(desk, conductor.play(now, now + 0.3));
+    perform(desk, heard(conductor.play(now, now + 0.3)));
   }
   const rendered = await ctx.startRendering();
   const out = [];
@@ -208,19 +231,27 @@ function biquad(signal, type, freq, q = 0.707) {
   const alpha = Math.sin(w) / (2 * q);
   const cos = Math.cos(w);
   let b0, b1, b2;
-  if (type === "highpass") [b0, b1, b2] = [(1 + cos) / 2, -(1 + cos), (1 + cos) / 2];
-  else if (type === "lowpass") [b0, b1, b2] = [(1 - cos) / 2, 1 - cos, (1 - cos) / 2];
+  if (type === "highpass")
+    [b0, b1, b2] = [(1 + cos) / 2, -(1 + cos), (1 + cos) / 2];
+  else if (type === "lowpass")
+    [b0, b1, b2] = [(1 - cos) / 2, 1 - cos, (1 - cos) / 2];
   else [b0, b1, b2] = [alpha, 0, -alpha];
   const a0 = 1 + alpha;
   const a1 = -2 * cos;
   const a2 = 1 - alpha;
   const out = new Float32Array(signal.length);
-  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  let x1 = 0,
+    x2 = 0,
+    y1 = 0,
+    y2 = 0;
   for (let n = 0; n < signal.length; n += 1) {
     const x = signal[n];
     const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
     out[n] = y;
-    x2 = x1; x1 = x; y2 = y1; y1 = y;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
   }
   return out;
 }
@@ -276,7 +307,8 @@ async function main() {
   page.on("console", (m) => m.type() === "error" && console.error(m.text()));
   page.on("pageerror", (e) => console.error(e));
   await page.route("http://score.local/**", (route) => {
-    const path = new URL(route.request().url()).pathname.slice(1) || "index.html";
+    const path =
+      new URL(route.request().url()).pathname.slice(1) || "index.html";
     route.fulfill({
       body: readFileSync(join(dir, path)),
       contentType: path.endsWith(".html") ? "text/html" : "text/javascript",
@@ -287,7 +319,10 @@ async function main() {
   const report = {};
   for (const [name, scene] of Object.entries(SCENES)) {
     if (only && !only.includes(name)) continue;
-    const [l, r] = await page.evaluate((s) => window.renderScene(s), scene);
+    const [l, r] = await page.evaluate(
+      ([s, only]) => window.renderScene(s, only),
+      [scene, solo]
+    );
     const toFloats = (b64) => {
       const bytes = Buffer.from(b64, "base64");
       return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
@@ -296,15 +331,25 @@ async function main() {
     const right = toFloats(r);
     const file = join(outDir, `${name}.wav`);
     writeFileSync(file, wav(left, right));
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", file, "-b:a", "192k", file.replace(/\.wav$/, ".mp3")]);
+    execFileSync("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-i",
+      file,
+      "-b:a",
+      "192k",
+      file.replace(/\.wav$/, ".mp3"),
+    ]);
     const whole = measure(left, right);
-    const parts = scene.events.length && name.startsWith("battle")
-      ? {
-          calm: measure(left, right, 2 * RATE, 10 * RATE),
-          burning: measure(left, right, 12 * RATE, 21 * RATE),
-          desperate: measure(left, right, 23 * RATE, 34 * RATE),
-        }
-      : {};
+    const parts =
+      scene.events.length && name.startsWith("battle")
+        ? {
+            calm: measure(left, right, 2 * RATE, 10 * RATE),
+            burning: measure(left, right, 12 * RATE, 21 * RATE),
+            desperate: measure(left, right, 23 * RATE, 34 * RATE),
+          }
+        : {};
     report[name] = { whole, ...parts };
     console.log(`\n${name}`);
     for (const [part, m] of Object.entries(report[name]))

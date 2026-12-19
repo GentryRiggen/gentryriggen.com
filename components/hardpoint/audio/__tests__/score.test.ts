@@ -2,6 +2,7 @@ import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { drillMatch } from "@/lib/hardpoint/drills/drills";
 import { lateness } from "../conductor";
+import { GROOVES } from "../grooves";
 import { majorOf, MOTIFS } from "../motifs";
 import {
   type BarContext,
@@ -20,7 +21,7 @@ import {
   type ScoreNote,
   SECTION_BARS,
   STEPS,
-  TEMPO,
+  tempoOf,
   wreckPhrase,
 } from "../score";
 import { scoreFor } from "../scoreFor";
@@ -73,16 +74,34 @@ describe("the score", () => {
             }
   });
 
-  it("gains instruments as a battle gets worse", () => {
-    const sizes = FIGHTING.map((mood) => {
-      const all = new Set<string>();
-      for (let bar = 0; bar < LOOP_BARS; bar += 1)
-        for (const note of battleBar(bar, mood, at("brass")))
-          all.add(note.instrument);
-      return all.size;
-    });
-    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
-    expect(new Set(sizes).size).toBe(FIGHTING.length);
+  it("gains instruments as a battle gets worse, whoever you fly as", () => {
+    for (const own of FACTION_IDS) {
+      const sets = FIGHTING.map((mood) => {
+        const all = new Set<string>();
+        for (let bar = 0; bar < LOOP_BARS; bar += 1)
+          for (const note of battleBar(bar, mood, at("brass", own)))
+            all.add(note.instrument);
+        return all;
+      });
+      for (let n = 1; n < sets.length; n += 1) {
+        expect(sets[n].size).toBeGreaterThan(sets[n - 1].size);
+        for (const instrument of sets[n - 1])
+          expect(sets[n].has(instrument)).toBe(true);
+      }
+    }
+  });
+
+  it("gets busier as it burns: more hits in every bar", () => {
+    for (const own of FACTION_IDS) {
+      const hits = FIGHTING.map((mood) => {
+        let count = 0;
+        for (let bar = 0; bar < LOOP_BARS; bar += 1)
+          count += battleBar(bar, mood, at("quiet", own)).length;
+        return count;
+      });
+      expect(hits).toEqual([...hits].sort((a, b) => a - b));
+      expect(new Set(hits).size).toBe(FIGHTING.length);
+    }
   });
 
   it("loops: every other time round the themes trade places", () => {
@@ -107,16 +126,40 @@ describe("the score", () => {
     expect(notes(4)).toContain("rattle");
     // The tune's sections leave the themes out.
     expect(notes(SECTION_BARS)).not.toContain("signal");
-    expect(notes(SECTION_BARS)).toContain("cello");
+    expect(notes(SECTION_BARS)).toContain("lead");
   });
 
   it("rolls the drums into each new section once it burns", () => {
-    const toms = (mood: "battle" | "burning", bar: number) =>
-      battleBar(bar, mood, at("brass"))
-        .filter((n) => n.instrument === "tom")
-        .map((n) => n.at);
-    expect(toms("burning", SECTION_BARS - 1)).toEqual([12, 13, 14, 15]);
-    expect(toms("battle", SECTION_BARS - 1)).toEqual([]);
+    for (const own of FACTION_IDS) {
+      const fill = (mood: "battle" | "burning", bar: number) => {
+        const notes = battleBar(bar, mood, at("brass", own));
+        return GROOVES[own].fill.every(([drum, step]) =>
+          notes.some((n) => n.instrument === drum && n.at === step)
+        );
+      };
+      expect(fill("burning", SECTION_BARS - 1)).toBe(true);
+      expect(fill("battle", SECTION_BARS - 1)).toBe(false);
+      // The last section rolls into the top even in a calm fight.
+      expect(fill("battle", LOOP_BARS - 1)).toBe(true);
+    }
+  });
+
+  it("rises into the top of the loop once it burns, and drops on it", () => {
+    const last = battleBar(LOOP_BARS - 1, "burning", at("brass", "quiet"));
+    expect(last.some((n) => n.instrument === "riser")).toBe(true);
+    const top = battleBar(LOOP_BARS, "burning", at("brass", "quiet"));
+    expect(top.map((n) => n.instrument)).toEqual(
+      expect.arrayContaining(["boom", "crash", "kick"])
+    );
+  });
+
+  it("plays your groove in their key", () => {
+    const notes = battleBar(1, "battle", at("overwatch", "rattlers"));
+    expect(new Set(notes.map((n) => n.kit))).toEqual(new Set(["rattlers"]));
+    const pads = notes.filter((n) => n.instrument === "pad");
+    expect(Math.min(...pads.map((n) => n.freq))).toBeCloseTo(
+      hz(KEY.overwatch + 12)
+    );
   });
 
   it("has a heart under it only when your Walker is the one going", () => {
@@ -131,11 +174,17 @@ describe("the score", () => {
 
   it("plays the hangar in your key, with your theme on the music box", () => {
     const notes = pieceBar("menu", 0, "menu", at("brass", "quiet"));
+    // The top of the loop is only the music box; the beat comes in after.
     expect(notes.some((n) => n.instrument === "kick")).toBe(false);
+    expect(
+      pieceBar("menu", 2, "menu", at("brass", "quiet")).some(
+        (n) => n.instrument === "kick"
+      )
+    ).toBe(true);
     const lowest = Math.min(
-      ...notes.filter((n) => n.instrument === "organ").map((n) => n.freq)
+      ...notes.filter((n) => n.instrument === "pad").map((n) => n.freq)
     );
-    expect(lowest).toBeCloseTo(hz(KEY.quiet));
+    expect(lowest).toBeCloseTo(hz(KEY.quiet + 12));
     expect(pieceBar("menu", MENU_BARS, "menu", at("brass"))).toEqual(
       pieceBar("menu", 0, "menu", at("brass"))
     );
@@ -207,13 +256,32 @@ describe("the beat", () => {
   });
 
   it("swings the odd steps", () => {
-    expect([0, 1, 2, 3].map(lateness)).toEqual([0, 0.06, 0, 0.06]);
+    expect([0, 1, 2, 3].map((s) => lateness(s, 0.06))).toEqual([
+      0, 0.06, 0, 0.06,
+    ]);
   });
 
-  it("speeds up with the mood, and only a little", () => {
-    const tempos = MOODS.map((mood) => TEMPO[mood]);
-    expect(tempos).toEqual([...tempos].sort((a, b) => a - b));
-    expect(TEMPO.desperate - TEMPO.battle).toBeLessThanOrEqual(8);
+  it("goes at your faction's own tempo, leaning on a little as it burns", () => {
+    const tempos = FACTION_IDS.map((own) =>
+      tempoOf("battle", "battle", { key: "brass", own })
+    );
+    expect(new Set(tempos).size).toBe(FACTION_IDS.length);
+    for (const own of FACTION_IDS) {
+      const fight = MOODS.slice(1).map((mood) =>
+        tempoOf("battle", mood, { key: "quiet", own })
+      );
+      expect(fight).toEqual([...fight].sort((a, b) => a - b));
+      expect(fight[2] - fight[0]).toBeGreaterThan(0);
+      expect(fight[2] - fight[0]).toBeLessThanOrEqual(6);
+      expect(fight[0]).toBeGreaterThanOrEqual(90);
+      expect(fight[2]).toBeLessThanOrEqual(180);
+      // The hangar is slower than any fight.
+      expect(tempoOf("menu", "menu", { key: own, own })).toBeLessThan(fight[0]);
+    }
+    // An arrival goes at theirs.
+    expect(
+      tempoOf("arrival", "battle", { key: "rattlers", own: "brass" })
+    ).toBe(GROOVES.rattlers.tempo);
   });
 });
 
