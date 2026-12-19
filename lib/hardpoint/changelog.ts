@@ -20,6 +20,7 @@ export const CHANGELOG: readonly Release[] = [
     title: "Slower beat",
     highlights: [
       "The music is about 15% slower everywhere. Brass Legion marches at 86, the Red Rattlers run at 140, The Quiet at 108 and Overwatch at 100; the menu settles to 76. Same drums and themes, more weight and less rush.",
+      "The victory screen after an ordinary ranked win no longer slides sideways on a phone.",
     ],
   },
   {
