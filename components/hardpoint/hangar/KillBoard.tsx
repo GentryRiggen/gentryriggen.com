@@ -38,7 +38,7 @@ export default function KillBoard({ vs }: KillBoardProps) {
           {beaten}/{OPPONENTS.length}
         </span>
       </h3>
-      <ol className="mt-2 grid grid-cols-5 gap-1.5 hp-big:gap-2">
+      <ol className="mt-2 grid grid-cols-5 gap-1 hp-big:gap-2">
         {OPPONENTS.map((commander) => {
           const { id, faction } = commander;
           const isBeaten = hasTrophy(vs, id);
@@ -49,7 +49,7 @@ export default function KillBoard({ vs }: KillBoardProps) {
               key={id}
               data-testid={`hp-kill-${id}`}
               data-beaten={isBeaten}
-              className={`flex min-h-[3.6rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[3px] border px-0.5 py-1 text-center hp-big:min-h-20 ${
+              className={`flex min-h-[3.6rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[3px] border px-px py-1 text-center hp-big:min-h-20 ${
                 isBeaten
                   ? `${factionStyle(faction).border} bg-white/[0.07]`
                   : "border-dashed border-white/20"
@@ -72,7 +72,8 @@ export default function KillBoard({ vs }: KillBoardProps) {
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`block w-full truncate text-[10px] leading-tight hp-big:text-xs ${MUTED}`}
+                    // Two lines, hyphenated, rather than cut short in a 375px column.
+                    className={`line-clamp-2 block w-full hyphens-auto break-words text-[10px] leading-tight tracking-tight hp-big:text-xs hp-big:tracking-normal ${MUTED}`}
                   >
                     {part}
                   </span>

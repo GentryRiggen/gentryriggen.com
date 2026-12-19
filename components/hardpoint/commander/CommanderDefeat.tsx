@@ -15,6 +15,7 @@ import {
   AMBER_BUTTON,
   DISPLAY,
   GHOST_BUTTON,
+  PINNED_GLASS,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
@@ -210,7 +211,8 @@ export default function CommanderDefeat({
         </div>
         <p
           className={`text-sm hp-big:text-lg ${MUTED} ${
-            nextFight ? "[@media(max-height:480px)]:hidden" : ""
+            // On a short phone the result and its debrief need the room.
+            nextFight ? "[@media(max-height:700px)]:hidden" : ""
           }`}
         >
           {isBoss
@@ -237,7 +239,8 @@ export default function CommanderDefeat({
         <div
           className={
             nextFight
-              ? "flex flex-col gap-[inherit] [@media(max-height:480px)]:grid [@media(max-height:480px)]:grid-cols-[3fr_2fr] [@media(max-height:480px)]:gap-3"
+              ? // Pinned while a long debrief scrolls under them (0.77.0).
+                `${isStamped ? PINNED_GLASS : ""} z-10 flex flex-col gap-[inherit] [@media(min-height:481px)]:sticky [@media(min-height:481px)]:bottom-0 [@media(min-height:481px)]:py-3 [@media(max-height:480px)]:grid [@media(max-height:480px)]:grid-cols-[3fr_2fr] [@media(max-height:480px)]:gap-3`
               : "contents"
           }
         >

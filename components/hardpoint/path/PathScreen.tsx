@@ -7,6 +7,7 @@ import {
   AMBER_BUTTON,
   DISPLAY,
   GHOST_BUTTON,
+  PINNED_GLASS,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
@@ -28,6 +29,13 @@ interface PathScreenProps {
   /** The marker has landed: an unlock card may show over the path. */
   onSettled?: () => void;
 }
+
+/**
+ * The buttons on a phone held upright: sticky at the bottom and down over
+ * the bottom padding (the safe area), which they pad back, on glass. A
+ * landscape phone puts them top right instead.
+ */
+const PINNED_BAR = `${PINNED_GLASS} z-10 [@media(min-height:481px)]:sticky [@media(min-height:481px)]:-bottom-[max(0.75rem,env(safe-area-inset-bottom))] [@media(min-height:481px)]:pt-3 [@media(min-height:481px)]:pb-[max(0.75rem,env(safe-area-inset-bottom))]`;
 
 /**
  * The path between battles (0.25.0): after every drill or ranked battle,
@@ -52,9 +60,11 @@ export default function PathScreen({
       data-testid="hp-path"
       data-stretch={after.stretch}
       data-at={here?.id}
-      className={`relative flex h-full w-full flex-col items-center justify-center gap-6 [@media(max-height:480px)]:justify-start [@media(max-height:480px)]:gap-0 overflow-x-hidden overflow-y-auto hp-big:gap-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`relative flex h-full w-full flex-col items-center gap-6 [@media(max-height:480px)]:justify-start [@media(max-height:480px)]:gap-0 overflow-x-hidden overflow-y-auto hp-big:gap-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="mt-10 [@media(max-height:480px)]:mt-0 flex w-full flex-col items-center hp-big:mt-6">
+      {/* Auto margins, not justify-center: centred while it fits, and the top
+          still scrolls into view when a long debrief makes it overflow. */}
+      <div className="mt-auto pt-10 [@media(max-height:480px)]:mt-0 [@media(max-height:480px)]:pt-0 flex w-full flex-col items-center hp-big:pt-6">
         {headline}
         {debrief && (
           <div className="mt-4 w-full max-w-md [@media(max-height:480px)]:mt-2">
@@ -78,7 +88,11 @@ export default function PathScreen({
           onSettled={onSettled}
         />
       </section>
-      <div className="flex w-full max-w-md shrink-0 flex-col gap-3 [@media(max-height:480px)]:absolute [@media(max-height:480px)]:top-4 [@media(max-height:480px)]:right-4 [@media(max-height:480px)]:z-20 [@media(max-height:480px)]:w-40 [@media(max-height:480px)]:gap-2">
+      {/* Pinned to the bottom on smoked glass, edge to edge and down over
+          the safe area, while the rest scrolls under it on a short phone. */}
+      <div
+        className={`${PINNED_BAR} mb-auto flex w-full max-w-md shrink-0 flex-col gap-3 [@media(max-height:480px)]:absolute [@media(max-height:480px)]:top-4 [@media(max-height:480px)]:right-4 [@media(max-height:480px)]:z-20 [@media(max-height:480px)]:w-40 [@media(max-height:480px)]:gap-2`}
+      >
         <button
           type="button"
           data-testid="hp-path-next"
