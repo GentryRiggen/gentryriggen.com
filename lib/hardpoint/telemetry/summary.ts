@@ -16,36 +16,30 @@ import type { BattleRecord } from "./record";
 import { verifyRecord } from "./replay";
 import {
   type BattleSummary,
-  summaryOf,
-  totalsOf,
+  type CellFilter,
+  cellsOf,
+  matchesCell,
+  summarizeCells,
   type VerifiedBattle,
 } from "./totals";
 
 export {
+  ALL_CELLS,
   type BattleSummary,
   type CardRow,
+  type FoeCardRow,
+  type LengthRow,
   rankName,
   type VerifiedBattle,
   type VerifyStatus,
   type WinRow,
 } from "./totals";
 
-export type Who = "all" | "owner" | "others";
+export type Who = CellFilter["who"];
+export type BattleFilter = CellFilter;
 
-export interface BattleFilter {
-  /** A build, or "all". */
-  build: string;
-  who: Who;
-}
-
-export function matchesFilter(
-  r: BattleRecord,
-  { build, who }: BattleFilter
-): boolean {
-  return (
-    (build === "all" || r.build === build) &&
-    (who === "all" || r.owner === (who === "owner"))
-  );
+export function matchesFilter(r: BattleRecord, filter: CellFilter): boolean {
+  return matchesCell(r, filter);
 }
 
 export function filterRecords(
@@ -89,38 +83,88 @@ export const MAX_REPLAY_CHARS = 6000;
 export const REPLAY_BUDGET_CHARS = 200_000;
 
 /**
- * Plays every record again, in order, within the budget. Call it once
- * for what was loaded; filtering and summarising afterwards replay nothing.
+ * Plays every record again, in order, within the budget (characters of
+ * moves) and until `isOutOfTime` says stop. Call it once for what was
+ * loaded; filtering and summarising afterwards replay nothing. A record
+ * the engine throws on is a failed one.
  */
 export function verifyBattles(
   records: readonly BattleRecord[],
   {
     budget = REPLAY_BUDGET_CHARS,
     maxChars = MAX_REPLAY_CHARS,
-  }: { budget?: number; maxChars?: number } = {}
+    isOutOfTime = () => false,
+  }: {
+    budget?: number;
+    maxChars?: number;
+    isOutOfTime?: () => boolean;
+  } = {}
 ): VerifiedBattle[] {
   let left = budget;
-  return records.map((record) => {
+  const none = { end: null, tally: null, facts: null };
+  return records.map((record): VerifiedBattle => {
     const cost = record.actions.length;
-    if (cost > maxChars) {
-      return { record, status: "tooLong", end: null, tally: null };
-    }
-    if (cost > left) {
-      return { record, status: "budget", end: null, tally: null };
+    if (cost > maxChars) return { record, status: "tooLong", ...none };
+    if (cost > left || isOutOfTime()) {
+      return { record, status: "budget", ...none };
     }
     left -= cost;
-    const { problem, end, tally } = verifyRecord(record);
+    let verification;
+    try {
+      verification = verifyRecord(record);
+    } catch {
+      return { record, status: "failed", ...none };
+    }
+    const { problem, end, tally, facts } = verification;
     return problem === null
-      ? { record, status: "verified", end, tally }
-      : { record, status: "failed", end: null, tally: null };
+      ? { record, status: "verified", end, tally, facts }
+      : { record, status: "failed", ...none };
   });
+}
+
+/** What makes two records the same battle, whatever their labels say. */
+function battleKey(r: BattleRecord): string {
+  return JSON.stringify([
+    r.seed,
+    r.you,
+    r.foe,
+    r.youDeck,
+    r.foeDeck,
+    r.youHull,
+    r.foeHull,
+    r.steady,
+    r.ordered,
+    r.evenStart,
+    r.noOverdrive,
+    r.actions,
+  ]);
+}
+
+/**
+ * `records` with each battle once (the first copy kept), and how many
+ * copies were dropped: a battle sent again after a reload, or one real
+ * battle filed thousands of times to skew the counts.
+ */
+export function dedupeRecords(records: readonly BattleRecord[]): {
+  records: BattleRecord[];
+  duplicates: number;
+} {
+  const seen = new Set<string>();
+  const kept: BattleRecord[] = [];
+  for (const record of records) {
+    const key = battleKey(record);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    kept.push(record);
+  }
+  return { records: kept, duplicates: records.length - kept.length };
 }
 
 /** What `battles` say (./totals.ts does the counting). */
 export function summarizeBattles(
   battles: readonly VerifiedBattle[]
 ): BattleSummary {
-  return summaryOf(totalsOf(battles));
+  return summarizeCells(cellsOf(battles));
 }
 
 /** "54%", or "–" with nothing to divide. */

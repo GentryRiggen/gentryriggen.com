@@ -1,6 +1,7 @@
 import type { BattleRecord } from "../record";
 import { checkRecord, replayTally } from "../replay";
 import {
+  ALL_CELLS,
   buildsOf,
   filterRecords,
   MAX_REPLAY_CHARS,
@@ -83,9 +84,15 @@ describe("what real battles say", () => {
   });
 
   it("filters by build and by whose browser", () => {
-    expect(filterRecords([a, b], { build: "all", who: "owner" })).toEqual([b]);
-    expect(filterRecords([a, b], { build: "all", who: "others" })).toEqual([a]);
-    expect(filterRecords([a, b], { build: "0.81.1", who: "all" })).toEqual([b]);
+    expect(
+      filterRecords([a, b], { ...ALL_CELLS, build: "all", who: "owner" })
+    ).toEqual([b]);
+    expect(
+      filterRecords([a, b], { ...ALL_CELLS, build: "all", who: "others" })
+    ).toEqual([a]);
+    expect(
+      filterRecords([a, b], { ...ALL_CELLS, build: "0.81.1", who: "all" })
+    ).toEqual([b]);
     expect(buildsOf([a, b, { ...a, build: "0.100.0" }])).toEqual([
       "0.100.0",
       "0.81.1",

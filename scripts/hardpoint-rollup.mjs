@@ -15,10 +15,12 @@
 //   FIRESTORE_TOKEN=$(gcloud auth print-access-token) \
 //   FIRESTORE_USER_PROJECT=gentryriggen node scripts/hardpoint-rollup.mjs --dry-run
 //
-// Records are anyone's writes: every one goes through parseRecord, and only
-// those that play again to the end they claim are counted. Nothing from a
-// record is printed beyond counts.
+// Records are anyone's writes: every one goes through parseRecord, each
+// battle counts once, and only those that play again to the end they claim
+// are counted. Nothing from a record is printed beyond counts. A day that
+// fails is reported and the rest go on; the run then exits 1.
 
+import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,9 +31,9 @@ const jiti = createJiti(import.meta.url, { alias: { "@": ROOT } });
 const load = (path) => jiti.import(join(ROOT, path));
 
 const { parseRecord } = await load("lib/hardpoint/telemetry/record.ts");
-const { MAX_RECORDS_PER_DAY, STATS_COLLECTION, rollupCells, statsDoc } =
-  await load("lib/hardpoint/telemetry/rollup.ts");
-const { sumTotals } = await load("lib/hardpoint/telemetry/totals.ts");
+const { MAX_RECORDS_PER_DAY, STATS_COLLECTION, rollupDay } = await load(
+  "lib/hardpoint/telemetry/rollup.ts"
+);
 const { fromRestFields, toRestFields } = await load(
   "lib/hardpoint/telemetry/restFields.ts"
 );
@@ -42,6 +44,8 @@ const PROJECT = firebaseConfig.projectId;
 const DOCS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const PAGE = 1000;
 const MAX_DAYS = 400;
+/** How long one day may spend replaying; the rest of it counts as capped. */
+const REPLAY_MS_PER_DAY = 4 * 60_000;
 
 function fail(message) {
   console.error(message);
@@ -113,11 +117,14 @@ async function call(url, init) {
   }
 }
 
-/** Every hpBattles doc of `day`, up to the cap, as plain data. */
-async function readDay(day) {
+/**
+ * The hpBattles docs of `day` in document-name order from `from` (a name,
+ * inclusive) to `to` (exclusive), at most `max`, as plain data.
+ */
+async function readRange(day, { from, to, max }) {
   const docs = [];
   let after = null;
-  for (;;) {
+  while (docs.length < max) {
     const structuredQuery = {
       from: [{ collectionId: "hpBattles" }],
       where: {
@@ -128,9 +135,14 @@ async function readDay(day) {
         },
       },
       orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
-      limit: Math.min(PAGE, MAX_RECORDS_PER_DAY + 1 - docs.length),
+      limit: Math.min(PAGE, max - docs.length),
       ...(after
         ? { startAt: { values: [{ referenceValue: after }], before: false } }
+        : from
+          ? { startAt: { values: [{ referenceValue: from }], before: true } }
+          : {}),
+      ...(to
+        ? { endAt: { values: [{ referenceValue: to }], before: true } }
         : {}),
     };
     const rows = await call(`${DOCS}:runQuery`, {
@@ -142,8 +154,22 @@ async function readDay(day) {
       : [];
     for (const doc of found) docs.push(fromRestFields(doc.fields));
     if (found.length < structuredQuery.limit) break;
-    if (docs.length > MAX_RECORDS_PER_DAY) break;
     after = found[found.length - 1].name;
+  }
+  return docs;
+}
+
+/**
+ * Every hpBattles doc of `day`, up to the cap. Ids are the writer's choice,
+ * so the read starts at a random id and wraps round: a flood can't choose
+ * which records a capped day leaves out.
+ */
+async function readDay(day) {
+  const pivot = `projects/${PROJECT}/databases/(default)/documents/hpBattles/${randomUUID()}`;
+  const max = MAX_RECORDS_PER_DAY + 1;
+  const docs = await readRange(day, { from: pivot, max });
+  if (docs.length < max) {
+    docs.push(...(await readRange(day, { to: pivot, max: max - docs.length })));
   }
   const capped = docs.length > MAX_RECORDS_PER_DAY;
   return { docs: docs.slice(0, MAX_RECORDS_PER_DAY), capped };
@@ -157,26 +183,35 @@ async function writeDay(day, fields) {
 }
 
 const lines = [];
+let failures = 0;
 for (const day of days) {
   const started = Date.now();
-  const { docs, capped } = await readDay(day);
-  const parsed = docs.map(parseRecord);
-  const records = parsed.filter((r) => r !== null);
-  // A day's records are anyone's; one the parser lets through but the
-  // engine can't play is counted as failed, never stops the job.
-  const cells = rollupCells(records);
-  const doc = statsDoc(day, cells, {
-    records: docs.length,
-    skipped: parsed.length - records.length,
-    capped,
-    ranAt: Date.now(),
-    by: HARDPOINT_VERSION,
-  });
-  if (!isDry) await writeDay(day, doc);
-  const t = sumTotals(cells.map((c) => c.totals));
-  const line = `${day}: ${docs.length} records${capped ? " (capped)" : ""}, ${doc.skipped} unreadable, ${t.verified} verified, ${t.failed} failed, ${t.tooLong} too long, ${cells.length} cells, ${doc.cells.length} chars, ${Date.now() - started} ms${isDry ? " (dry run, not written)" : ""}`;
-  console.log(line);
-  lines.push(line);
+  try {
+    const { docs, capped } = await readDay(day);
+    const parsed = docs.map(parseRecord);
+    const records = parsed.filter((r) => r !== null);
+    const { doc, totals, builds } = rollupDay(
+      day,
+      records,
+      {
+        records: docs.length,
+        skipped: parsed.length - records.length,
+        capped,
+        by: HARDPOINT_VERSION,
+      },
+      { deadline: Date.now() + REPLAY_MS_PER_DAY }
+    );
+    if (!isDry) await writeDay(day, doc);
+    const line = `${day}: ${docs.length} records${doc.capped ? " (capped)" : ""}, ${doc.skipped} unreadable, ${doc.duplicates} duplicates, ${totals.verified} verified, ${totals.failed} failed, ${totals.tooLong + totals.budget} not replayed, ${builds} builds, ${doc.cells.length} chars, ${Date.now() - started} ms${isDry ? " (dry run, not written)" : ""}`;
+    console.log(line);
+    lines.push(line);
+  } catch (error) {
+    // One bad day never stops the others; the job still fails at the end.
+    failures += 1;
+    const line = `${day}: failed: ${String(error?.message ?? error).slice(0, 300)}`;
+    console.error(line);
+    lines.push(line);
+  }
 }
 
 if (process.env.GITHUB_STEP_SUMMARY) {
@@ -185,3 +220,5 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     `### Hardpoint roll-up\n\n${lines.map((l) => `- ${l}`).join("\n")}\n`
   );
 }
+
+if (failures > 0) process.exit(1);

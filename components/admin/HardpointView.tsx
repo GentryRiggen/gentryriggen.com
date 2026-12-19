@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 import type { BattleRecord } from "@/lib/hardpoint/telemetry/record";
 import {
+  ALL_CELLS,
   type BattleFilter,
   buildsOf,
+  dedupeRecords,
   matchesFilter,
   MAX_REPLAY_CHARS,
   REPLAY_BUDGET_CHARS,
@@ -39,12 +41,11 @@ function download(records: readonly BattleRecord[], name: string): void {
  * The replays run once per load, within a budget; a filter replays nothing.
  */
 export default function HardpointView({ records }: HardpointViewProps) {
-  const [filter, setFilter] = useState<BattleFilter>({
-    build: "all",
-    who: "all",
-  });
+  const [filter, setFilter] = useState<BattleFilter>(ALL_CELLS);
   const builds = useMemo(() => buildsOf(records), [records]);
-  const verified = useMemo(() => verifyBattles(records), [records]);
+  // Each battle once: the same battle sent again counts once here too.
+  const unique = useMemo(() => dedupeRecords(records), [records]);
+  const verified = useMemo(() => verifyBattles(unique.records), [unique]);
   const shownBattles = useMemo(
     () => verified.filter((b) => matchesFilter(b.record, filter)),
     [verified, filter]
@@ -68,6 +69,12 @@ export default function HardpointView({ records }: HardpointViewProps) {
         </button>
       </HardpointFilters>
 
+      {unique.duplicates > 0 && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          {unique.duplicates.toLocaleString()} records were copies of a battle
+          already counted and are left out.
+        </p>
+      )}
       {summary.budgetCut > 0 && (
         <p
           className="text-sm text-amber-700 dark:text-amber-400"

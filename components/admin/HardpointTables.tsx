@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { isArsenal } from "@/lib/hardpoint/battle/cards";
+import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
+import { RECORD_MODES } from "@/lib/hardpoint/telemetry/record";
 import {
   type BattleFilter,
   type BattleSummary,
@@ -15,6 +17,8 @@ interface HardpointTablesProps {
 }
 
 const CELL = "px-2 py-1 text-right tabular-nums";
+const SELECT =
+  "rounded-md border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900";
 const HEAD =
   "px-2 py-1 text-left text-xs font-medium text-gray-600 dark:text-gray-400";
 
@@ -55,12 +59,49 @@ export function HardpointFilters({
         <select
           value={filter.build}
           onChange={(e) => onChange({ ...filter, build: e.target.value })}
-          className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className={SELECT}
         >
           <option value="all">All builds</option>
           {builds.map((build) => (
             <option key={build} value={build}>
               {build}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        Mode
+        <select
+          value={filter.mode}
+          onChange={(e) =>
+            onChange({
+              ...filter,
+              mode: e.target.value as BattleFilter["mode"],
+            })
+          }
+          className={SELECT}
+        >
+          <option value="all">All modes</option>
+          {RECORD_MODES.map((mode) => (
+            <option key={mode} value={mode}>
+              {mode}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        You flew
+        <select
+          value={filter.you}
+          onChange={(e) =>
+            onChange({ ...filter, you: e.target.value as BattleFilter["you"] })
+          }
+          className={SELECT}
+        >
+          <option value="all">Any faction</option>
+          {FACTION_IDS.map((faction) => (
+            <option key={faction} value={faction}>
+              {faction}
             </option>
           ))}
         </select>
@@ -123,48 +164,139 @@ function WinTable({ title, rows }: { title: string; rows: WinRow[] }) {
   );
 }
 
+/** A plain table: the first column text, the rest numbers. */
+function Table({
+  title,
+  caption,
+  head,
+  rows,
+  testId,
+}: {
+  title: string;
+  caption?: string;
+  head: string[];
+  rows: { key: string; cells: string[] }[];
+  testId?: string;
+}) {
+  return (
+    <section className="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+      <h3 className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+        {title}
+      </h3>
+      {caption && (
+        <p className="mb-2 text-xs text-gray-600 dark:text-gray-400">
+          {caption}
+        </p>
+      )}
+      {rows.length === 0 ? (
+        <p className="text-sm text-gray-500 dark:text-gray-400">No battles</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" data-testid={testId}>
+            <thead>
+              <tr>
+                {head.map((label, i) => (
+                  <th
+                    key={label}
+                    className={i === 0 ? HEAD : `${HEAD} text-right`}
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr
+                  key={row.key}
+                  className="border-t border-gray-100 dark:border-gray-800"
+                >
+                  {row.cells.map((cell, i) =>
+                    i === 0 ? (
+                      <td key={i} className="px-2 py-1">
+                        {cell}
+                      </td>
+                    ) : (
+                      <td key={i} className={CELL}>
+                        {cell}
+                      </td>
+                    )
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const n = (v: number) => v.toLocaleString();
+const avg = (sum: number, count: number) =>
+  count > 0 ? (sum / count).toFixed(1) : "–";
+/** The win rate when held minus when never seen, in points. */
+function held(seenWins: number, seen: number, decks: number, deckWins: number) {
+  const unseen = decks - seen;
+  if (seen === 0 || unseen === 0) return "–";
+  const points = (seenWins / seen - (deckWins - seenWins) / unseen) * 100;
+  return `${points > 0 ? "+" : ""}${points.toFixed(0)}`;
+}
+
 /**
- * Hardpoint's battle stats from a summary (./totals.ts): the counts, the
- * win tables and your cards. You always move first, so your win rate is
- * the first mover's. Shared by the nightly totals and the raw view.
+ * Hardpoint's battle stats from a summary (lib/hardpoint/telemetry/
+ * totals.ts): the counts, the win tables, battle lengths and both sides'
+ * cards. You always move first, so your win rate is the first mover's.
+ * Shared by the nightly totals and the raw view. Everything is text.
  */
 export default function HardpointTables({
   summary,
   note,
 }: HardpointTablesProps) {
-  const overdrive: WinRow[] = [
-    { key: "you used yours", ...summary.youOverdrive },
-    { key: "they used theirs", ...summary.foeOverdrive },
-  ].filter((row) => row.games > 0);
+  const overdrive = [
+    { key: "you", ...summary.youOverdrive },
+    { key: "them", ...summary.foeOverdrive },
+  ];
   return (
     <>
       <div
         className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
         data-testid="hardpoint-stats"
       >
-        <Stat label="Battles" value={summary.games.toLocaleString()} />
+        <Stat label="Battles" value={n(summary.games)} />
         <Stat
           label="Verified"
-          value={`${summary.verified.toLocaleString()} / ${summary.games.toLocaleString()}`}
+          value={`${n(summary.verified)} / ${n(summary.games)}`}
         />
-        <Stat label="Failed replay" value={summary.failed.toLocaleString()} />
-        <Stat label="Unverified" value={summary.unverified.toLocaleString()} />
+        <Stat label="Failed replay" value={n(summary.failed)} />
+        <Stat label="Unverified" value={n(summary.unverified)} />
         <Stat
           label="Device claims it replays"
-          value={`${summary.claimedOk.toLocaleString()} / ${summary.games.toLocaleString()}`}
+          value={`${n(summary.claimedOk)} / ${n(summary.games)}`}
         />
-        <Stat label="Mine (claimed)" value={summary.owner.toLocaleString()} />
+        <Stat label="Mine (claimed)" value={n(summary.owner)} />
         <Stat
           label="You win (first to move)"
           value={rate(summary.wins, summary.verified)}
         />
-        <Stat label="Given up" value={summary.givenUp.toLocaleString()} />
+        <Stat
+          label="Given up"
+          value={`${n(summary.givenUp)} (${rate(summary.givenUp, summary.verified)})`}
+        />
         <Stat
           label="Average rounds"
           value={
             summary.averageRounds === null
               ? "–"
               : summary.averageRounds.toFixed(1)
+          }
+        />
+        <Stat
+          label="Winner's hull left"
+          value={
+            summary.averageMargin === null
+              ? "–"
+              : summary.averageMargin.toFixed(1)
           }
         />
       </div>
@@ -180,61 +312,98 @@ export default function HardpointTables({
         <WinTable title="By your faction" rows={summary.byFaction} />
         <WinTable title="By rank (ranked and duels)" rows={summary.byRank} />
         <WinTable title="By mode" rows={summary.byMode} />
+        <WinTable title="By your deck (starter or own)" rows={summary.byDeck} />
         <WinTable title="By build" rows={summary.byBuild} />
-        <WinTable title="Overdrive used" rows={overdrive} />
-        <WinTable
-          title="Their going-second bonus (+1 card, +2 power)"
-          rows={summary.bySecond}
+        <Table
+          title="Overdrive"
+          caption="Woke: battles that side reached half hull. Used: of those, battles it used it."
+          head={["Side", "Woke", "Used", "Used of woke", "Your wins when used"]}
+          rows={overdrive
+            .filter((row) => row.ready > 0)
+            .map((row) => ({
+              key: row.key,
+              cells: [
+                row.key,
+                n(row.ready),
+                n(row.games),
+                rate(row.games, row.ready),
+                rate(row.wins, row.games),
+              ],
+            }))}
         />
       </div>
 
-      <section className="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
-        <h3 className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-          Your cards
-        </h3>
-        <p className="mb-2 text-xs text-gray-600 dark:text-gray-400">
-          From {summary.verified.toLocaleString()} verified battles. Played:
-          battles you played it at least once. ★ a special card.
-        </p>
-        {summary.cards.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">No battles</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="hardpoint-cards">
-              <thead>
-                <tr>
-                  <th className={HEAD}>Card</th>
-                  <th className={`${HEAD} text-right`}>In decks</th>
-                  <th className={`${HEAD} text-right`}>Deck wins</th>
-                  <th className={`${HEAD} text-right`}>Played</th>
-                  <th className={`${HEAD} text-right`}>Played wins</th>
-                  <th className={`${HEAD} text-right`}>Plays</th>
-                  <th className={`${HEAD} text-right`}>Kills</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.cards.map((row) => (
-                  <tr
-                    key={row.card}
-                    className="border-t border-gray-100 dark:border-gray-800"
-                  >
-                    <td className="px-2 py-1">
-                      {row.card}
-                      {isArsenal(row.card) ? " ★" : ""}
-                    </td>
-                    <td className={CELL}>{row.decks.toLocaleString()}</td>
-                    <td className={CELL}>{rate(row.deckWins, row.decks)}</td>
-                    <td className={CELL}>{row.played.toLocaleString()}</td>
-                    <td className={CELL}>{rate(row.playedWins, row.played)}</td>
-                    <td className={CELL}>{row.plays.toLocaleString()}</td>
-                    <td className={CELL}>{row.kills.toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <Table
+        title="Battle length"
+        head={["Rounds", "Battles", "Your wins", "Given up"]}
+        rows={summary.lengths.map((row) => ({
+          key: String(row.rounds),
+          cells: [
+            String(row.rounds),
+            n(row.games),
+            rate(row.wins, row.games),
+            n(row.givenUp),
+          ],
+        }))}
+      />
+
+      <Table
+        title="Your cards"
+        caption={`From ${n(summary.verified)} verified battles; win rates are yours. Opening: in your first hand. Held: in your hand at any point. Held v unseen: your win rate when you held it minus when it stayed in the deck, in points (the card's own effect). ★ a special card.`}
+        testId="hardpoint-cards"
+        head={[
+          "Card",
+          "In decks",
+          "Deck wins",
+          "Opening wins",
+          "Held wins",
+          "Held v unseen",
+          "Played",
+          "Played wins",
+          "First round",
+          "Plays",
+          "Kills",
+        ]}
+        rows={summary.cards.map((c) => ({
+          key: c.card,
+          cells: [
+            `${c.card}${isArsenal(c.card) ? " ★" : ""}`,
+            n(c.decks),
+            rate(c.deckWins, c.decks),
+            rate(c.openingWins, c.opening),
+            rate(c.seenWins, c.seen),
+            held(c.seenWins, c.seen, c.decks, c.deckWins),
+            n(c.played),
+            rate(c.playedWins, c.played),
+            avg(c.firstRound, c.played),
+            n(c.plays),
+            n(c.kills),
+          ],
+        }))}
+      />
+
+      <Table
+        title="Their cards"
+        caption="Cards in your opponents' decks; win rates are still yours, so lower means the card did well against you."
+        testId="hardpoint-foe-cards"
+        head={[
+          "Card",
+          "In decks",
+          "Your wins",
+          "Played",
+          "Your wins when played",
+        ]}
+        rows={summary.foeCards.map((c) => ({
+          key: c.card,
+          cells: [
+            `${c.card}${isArsenal(c.card) ? " ★" : ""}`,
+            n(c.decks),
+            rate(c.deckWins, c.decks),
+            n(c.played),
+            rate(c.playedWins, c.played),
+          ],
+        }))}
+      />
     </>
   );
 }

@@ -1,7 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { playedRecord } from "@/lib/hardpoint/telemetry/__tests__/fixtures";
-import { type DayStats, rollupCells } from "@/lib/hardpoint/telemetry/rollup";
+import type { DayStats } from "@/lib/hardpoint/telemetry/rollup";
+import { verifyBattles } from "@/lib/hardpoint/telemetry/summary";
+import { cellsOf } from "@/lib/hardpoint/telemetry/totals";
 import HardpointTotals from "../HardpointTotals";
 
 const NOW = new Date("2026-12-20T12:00:00Z");
@@ -21,9 +23,10 @@ function day(
   return {
     v: 1,
     day: date,
-    cells: rollupCells(records),
+    cells: cellsOf(verifyBattles(records)),
     records: records.length,
     skipped: 0,
+    duplicates: 0,
     capped: false,
     ranAt: NOW.getTime() - 3_600_000,
     by: "0.83.0",
@@ -53,7 +56,10 @@ it("adds the days up and filters by build and whose", async () => {
   expect(battles()).toHaveTextContent("1");
   expect(screen.queryByText("brix")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Everyone" }));
-  await userEvent.selectOptions(screen.getByRole("combobox"), theirs.build);
+  await userEvent.selectOptions(
+    screen.getByRole("combobox", { name: "Build" }),
+    theirs.build
+  );
   expect(battles()).toHaveTextContent("1");
   expect(screen.getByText("brix")).toBeInTheDocument();
 });

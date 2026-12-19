@@ -188,18 +188,29 @@ You always move first, so your win rate is the first mover's.
 ## Nightly roll-up (0.83.0)
 
 - **What:** `.github/workflows/hardpoint-rollup.yml` (03:17 UTC, or by hand
-  with `days`) runs `scripts/hardpoint-rollup.mjs`: for each UTC day it reads
-  every `hpBattles` doc of that `day` over Firestore REST (paged by document
-  name, at most `MAX_RECORDS_PER_DAY` = 20,000), parses each with
-  `parseRecord`, replays all of them (`verifyBattles`, no budget, records past
-  `MAX_REPLAY_CHARS` are `tooLong`), and writes `hpStats/{day}`: `v`, `day`,
-  `cells` (JSON: one `Totals` per build and owner flag), `records`, `skipped`,
-  `capped`, `ranAt`, `by`. By default it redoes today and the two days before.
-- **Counts, not rates:** `totals.ts` keeps every stat as counts so days,
-  builds and owners add up; the admin works rates out at the end. New in
-  0.83.0: battles a card was played in and their wins, Overdrive used by
-  each side and your wins after, and your win rate with and without the
-  foe's going-second bonus (`evenStart`).
+  from main with `days`) runs `scripts/hardpoint-rollup.mjs`. For each UTC
+  day it reads the `hpBattles` docs of that `day` over Firestore REST, from a
+  random id round to it again (at most `MAX_RECORDS_PER_DAY` = 20,000),
+  parses each with `parseRecord`, keeps each battle once (`dedupeRecords`:
+  the same seed, decks, options and moves, whatever the labels), replays them
+  for at most four minutes (`verifyBattles`, records past `MAX_REPLAY_CHARS`
+  are `tooLong`, the rest past the deadline `budget`), and writes
+  `hpStats/{day}`: `v`, `day`, `cells` (JSON), `records`, `skipped`,
+  `duplicates`, `capped`, `ranAt`, `by`. By default it redoes today and the
+  two days before. A day that fails is reported and the others still run.
+- **The grain:** a cell is one build, owner flag, mode and faction you flew.
+  Its `Totals` hold only counts: records (games, verified, failed, budget,
+  tooLong, claimedOk, owner); a `BattleRow` per opponent faction, commander,
+  rank and deck kind (starter or own) with games, wins, give-ups, rounds,
+  hull left each side, the winner's hull left, and each side's Overdrive
+  woke, used and your wins after; battles by length; your cards (in the
+  deck, opening hand, held at any point, played, the round first played,
+  plays, kills, each with your wins) and theirs (in the deck, played, your
+  wins). Any rate those dimensions split is a sum, so /admin filters by
+  build, mode, faction and whose without new counts; a card's own effect is
+  its win rate held against never seen (17lands' GIH v GNS).
+- **Not measurable:** the going-second bonus. Only training turns it off
+  (`evenStart`) and you always move first, so no data varies it alone.
 - **Login:** Workload Identity provider `gentryriggen-com-rollup` (pool
   `github`) accepts only repo 27284395, `refs/heads/main`, events `schedule`
   and `workflow_dispatch`, and `job_workflow_ref` of this exact file; it maps
@@ -213,13 +224,18 @@ You always move first, so your win rate is the first mover's.
 
 - **The service account can read all of Firestore.** Firestore IAM can't
   scope to collections, so `roles/datastore.user` bypasses the rules (player
-  saves included). Only this workflow on main can use it, its steps install
-  from the lockfile with no install scripts before the token exists, and the
-  script only reads `hpBattles` and writes `hpStats`.
-- **Build labels are claims.** Forged records can carry any `build`; a day
-  keeps the 12 busiest builds apart and adds the rest under `other`, so they
-  can't grow a doc past Firestore's limit (the job fails rather than write
-  more than 900,000 characters).
-- **A flood past 20,000 records a day** leaves the rest of that day out; the
-  doc says `capped` and the tab lists such days.
+  saves included). Only this workflow on main can use it, so anyone who can
+  push to main could; its steps install from the lockfile with no install
+  scripts before the token exists, and the script only reads `hpBattles` and
+  writes `hpStats`.
+- **Labels are still claims, and distinct forged battles still count.**
+  Copies of one battle count once, but someone who plays many real battles
+  offline with the engine and sends each once is counted like anyone else.
+- **Build labels are claims.** Builds are ranked by verified battles, so
+  labels on records that don't replay can't push a real build into
+  `other`; past 12 (or fewer, to fit the 900,000-character doc) the rest
+  are added up there.
+- **A flood past 20,000 records, or past four minutes of replays,** leaves
+  part of that day out. The read starts at a random id, so a flood can't
+  choose which part; the doc says `capped` and the tab lists such days.
 - **Today is partial** until the next run; Raw battles shows it live.

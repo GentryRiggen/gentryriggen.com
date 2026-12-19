@@ -19,7 +19,8 @@ export const CHANGELOG: readonly Release[] = [
     date: "2026-12-19",
     title: "Nightly count",
     highlights: [
-      "Nothing changes in play. Behind the scenes, the anonymous battle records from 0.81.0 are now counted every night: each one is played again, and only the ones that end the way they say are counted. That gives win rates by faction, matchup, commander and rank, how each card does when it's in a deck and when it's played, how often an Overdrive is used and won, and how much going second helps, for balancing the next releases.",
+      "Nothing changes in play. Behind the scenes, the anonymous battle records from 0.81.0 are now counted every night. Each one is played again, the same battle sent twice counts once, and only battles that end the way they say are counted.",
+      "That gives win rates by faction, matchup, commander, rank, mode and deck, how close and how long battles run, how often each side's Overdrive wakes and gets used, and for every card, yours and theirs: how it does in the deck, in the opening hand, once drawn and once played. That is what the next balance passes will be tuned on.",
     ],
   },
   {

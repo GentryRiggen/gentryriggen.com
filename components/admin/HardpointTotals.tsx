@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { type DayStats, totalsOver } from "@/lib/hardpoint/telemetry/rollup";
+import { cellsOver, type DayStats } from "@/lib/hardpoint/telemetry/rollup";
 import {
+  ALL_CELLS,
   type BattleFilter,
   sortBuilds,
 } from "@/lib/hardpoint/telemetry/summary";
-import { summaryOf } from "@/lib/hardpoint/telemetry/totals";
+import { summarizeCells } from "@/lib/hardpoint/telemetry/totals";
 import HardpointTables, { HardpointFilters } from "./HardpointTables";
 
 interface HardpointTotalsProps {
@@ -36,21 +37,19 @@ export default function HardpointTotals({
   skipped,
   now = new Date(),
 }: HardpointTotalsProps) {
-  const [filter, setFilter] = useState<BattleFilter>({
-    build: "all",
-    who: "all",
-  });
+  const [filter, setFilter] = useState<BattleFilter>(ALL_CELLS);
   const builds = useMemo(
     () => sortBuilds(days.flatMap((d) => d.cells.map((c) => c.build))),
     [days]
   );
   const summary = useMemo(
-    () => summaryOf(totalsOver(days, filter)),
+    () => summarizeCells(cellsOver(days, filter)),
     [days, filter]
   );
   const lastRun = days.reduce((max, d) => Math.max(max, d.ranAt), 0);
   const capped = days.filter((d) => d.capped).map((d) => d.day);
   const unreadable = days.reduce((sum, d) => sum + d.skipped, 0);
+  const duplicates = days.reduce((sum, d) => sum + d.duplicates, 0);
 
   return (
     <div className="space-y-4" data-testid="hardpoint-totals">
@@ -79,8 +78,14 @@ export default function HardpointTotals({
       )}
       {capped.length > 0 && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
-          These days had more records than the roll-up reads, so some are
-          missing: {capped.join(", ")}.
+          These days had more records than the roll-up reads or replays in time,
+          so some are missing: {capped.join(", ")}.
+        </p>
+      )}
+      {duplicates > 0 && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          {duplicates.toLocaleString()} records were copies of a battle already
+          counted and are left out.
         </p>
       )}
       {unreadable + skipped > 0 && (

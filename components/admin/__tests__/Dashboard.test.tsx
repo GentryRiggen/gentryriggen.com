@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { rollupCells } from "@/lib/hardpoint/telemetry/rollup";
+import { verifyBattles } from "@/lib/hardpoint/telemetry/summary";
+import { cellsOf } from "@/lib/hardpoint/telemetry/totals";
 import Dashboard from "../Dashboard";
 import * as client from "@/lib/firebase/client";
 import type { PageviewDoc } from "@/lib/analytics/types";
@@ -166,9 +167,10 @@ describe("Hardpoint tab", () => {
         {
           v: 1,
           day: "2026-12-18",
-          cells: rollupCells(records),
+          cells: cellsOf(verifyBattles(records)),
           records: 1,
           skipped: 0,
+          duplicates: 0,
           capped: false,
           ranAt: Date.now(),
           by: "0.83.0",

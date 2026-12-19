@@ -1,15 +1,13 @@
 import { HARDPOINT_VERSION } from "../../version";
 import type { BattleRecord } from "../record";
 import {
+  cellsOver,
   MAX_CELLS_CHARS,
-  OTHER_BUILD,
   parseDayStats,
-  rollupCells,
-  statsDoc,
-  totalsOver,
+  rollupDay,
 } from "../rollup";
-import { verifyBattles } from "../summary";
-import { totalsOf } from "../totals";
+import { dedupeRecords, verifyBattles } from "../summary";
+import { ALL_CELLS, OTHER_BUILD, totalsOf } from "../totals";
 import { playedRecord } from "./fixtures";
 
 const a = playedRecord({ seed: 3, you: "brass", commander: "rook" });
@@ -19,65 +17,69 @@ const mine = playedRecord({
   commander: "okoro",
   context: { owner: true, build: "0.81.1" },
 });
-const meta = {
-  records: 2,
-  skipped: 0,
-  capped: false,
-  ranAt: 1_766_000_000_000,
-  by: HARDPOINT_VERSION,
-};
+const meta = { records: 2, skipped: 0, capped: false, by: HARDPOINT_VERSION };
 
 describe("a day's roll-up", () => {
-  it("splits by build and whose browser, and adds back up to the whole", () => {
-    const cells = rollupCells([a, mine]);
-    expect(cells.map((c) => [c.build, c.owner])).toEqual(
-      [
-        [a.build, false],
-        ["0.81.1", true],
-      ].sort((x, y) => String(x[0]).localeCompare(String(y[0])))
-    );
-    const day = parseDayStats(statsDoc("2026-12-19", cells, meta));
+  it("stores cells that read back and add up to the whole", () => {
+    const { doc, totals } = rollupDay("2026-12-19", [a, mine], meta);
+    const day = parseDayStats(doc);
     expect(day).not.toBeNull();
-    const whole = totalsOf(verifyBattles([a, mine]));
-    expect(totalsOver([day!], { build: "all", who: "all" })).toEqual(whole);
-    expect(totalsOver([day!], { build: "0.81.1", who: "all" }).games).toBe(1);
-    expect(totalsOver([day!], { build: "all", who: "others" }).games).toBe(1);
+    expect(totals).toEqual(totalsOf(verifyBattles([a, mine])));
+    expect(cellsOver([day!], ALL_CELLS).length).toBe(2);
+    expect(cellsOver([day!], { ...ALL_CELLS, who: "owner" })).toEqual([
+      expect.objectContaining({ build: "0.81.1", you: "quiet" }),
+    ]);
   });
 
-  it("keeps only the busiest builds apart: forged labels can't grow the doc", () => {
-    const forged: BattleRecord[] = Array.from({ length: 30 }, (_, i) => ({
+  it("counts each battle once, however many times it was sent", () => {
+    const copies: BattleRecord[] = Array.from({ length: 50 }, (_, i) => ({
       ...a,
-      build: `9.9.${i}`,
+      // Relabelled copies of one real battle are still one battle.
+      commander: i % 2 ? "kessra" : "rook",
+      build: `0.8${i % 3}.0`,
     }));
-    const cells = rollupCells([...forged, a, a], 3);
-    expect(new Set(cells.map((c) => c.build)).size).toBe(4);
-    expect(cells.some((c) => c.build === OTHER_BUILD)).toBe(true);
-    expect(cells.find((c) => c.build === a.build)?.totals.games).toBe(2);
-    expect(cells.reduce((sum, c) => sum + c.totals.games, 0)).toBe(32);
-    expect(parseDayStats(statsDoc("2026-12-19", cells, meta))).not.toBeNull();
+    expect(dedupeRecords(copies).duplicates).toBe(49);
+    const { doc, totals } = rollupDay("2026-12-19", copies, meta);
+    expect(totals.verified).toBe(1);
+    expect(doc.duplicates).toBe(49);
   });
 
-  it("refuses to write a doc too big for Firestore", () => {
-    const cells = rollupCells([a]);
-    const huge = Array.from({ length: 2000 }, () => cells[0]);
-    expect(() => statsDoc("2026-12-19", huge, meta)).toThrow(/too big/);
-    expect(MAX_CELLS_CHARS).toBeLessThan(1_048_487);
+  it("stops replaying at the deadline and says the day is capped", () => {
+    let clock = 0;
+    const { doc, totals } = rollupDay("2026-12-19", [a, mine], meta, {
+      deadline: 0,
+      now: () => clock++,
+    });
+    expect(doc.capped).toBe(true);
+    expect(totals.budget).toBeGreaterThan(0);
+  });
+
+  it("keeps fewer builds apart rather than write a doc too big", () => {
+    const many: BattleRecord[] = Array.from({ length: 30 }, (_, i) =>
+      playedRecord({ seed: 100 + i, context: { build: `0.${i}.0` } })
+    );
+    const { doc, builds } = rollupDay("2026-12-19", many, meta);
+    expect(builds).toBe(13);
+    expect(doc.cells.length).toBeLessThan(MAX_CELLS_CHARS);
+    const day = parseDayStats(doc)!;
+    expect(day.cells.some((c) => c.build === OTHER_BUILD)).toBe(true);
+    expect(
+      cellsOver([day], ALL_CELLS).reduce((n, c) => n + c.totals.verified, 0)
+    ).toBe(30);
   });
 
   it("reads back only what the job writes", () => {
-    const good = statsDoc("2026-12-19", rollupCells([a]), meta);
-    expect(parseDayStats(good)?.day).toBe("2026-12-19");
+    const { doc } = rollupDay("2026-12-19", [a], meta);
+    expect(parseDayStats(doc)?.ranAt).toBe(doc.ranAt);
     const bad: Record<string, unknown>[] = [
-      { ...good, v: 2 },
-      { ...good, day: "yesterday" },
-      { ...good, cells: "{" },
-      {
-        ...good,
-        cells: JSON.stringify([{ build: "x", owner: false, totals: {} }]),
-      },
-      { ...good, records: -1 },
-      { ...good, by: "<b>" },
+      { ...doc, v: 2 },
+      { ...doc, day: "yesterday" },
+      { ...doc, cells: "{" },
+      { ...doc, cells: JSON.stringify([{ build: "x" }]) },
+      { ...doc, records: -1 },
+      { ...doc, duplicates: undefined },
+      { ...doc, by: "<b>" },
     ];
-    for (const doc of bad) expect(parseDayStats(doc)).toBeNull();
+    for (const d of bad) expect(parseDayStats(d)).toBeNull();
   });
 });

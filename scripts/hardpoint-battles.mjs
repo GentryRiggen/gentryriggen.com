@@ -31,9 +31,8 @@ const load = (path) => jiti.import(join(ROOT, path));
 const { parseRecord } = await load("lib/hardpoint/telemetry/record.ts");
 const { checkRecord, replay } = await load("lib/hardpoint/telemetry/replay.ts");
 const { decodeActions } = await load("lib/hardpoint/telemetry/codec.ts");
-const { filterRecords, rate, summarizeBattles, verifyBattles } = await load(
-  "lib/hardpoint/telemetry/summary.ts"
-);
+const { dedupeRecords, filterRecords, rate, summarizeBattles, verifyBattles } =
+  await load("lib/hardpoint/telemetry/summary.ts");
 
 function usage(message) {
   if (message) console.error(message);
@@ -73,10 +72,14 @@ const list = Array.isArray(raw)
 if (!list) usage(`${file} isn't a list of records`);
 
 const parsed = list.map(parseRecord);
-const records = filterRecords(
-  parsed.filter((r) => r !== null),
-  { build, who }
-);
+// Each battle once: a copy sent again counts once.
+const unique = dedupeRecords(parsed.filter((r) => r !== null));
+const records = filterRecords(unique.records, {
+  build,
+  who,
+  mode: "all",
+  you: "all",
+});
 const skipped = parsed.filter((r) => r === null).length;
 
 const replayAt = valueOf("--replay");
@@ -133,7 +136,7 @@ function table(title, rows) {
 
 function printSummary(s) {
   console.log(
-    `${s.games} battles (${skipped} skipped as unreadable), build ${build}, ${who === "all" ? "everyone" : who === "owner" ? "mine" : "others"}`
+    `${s.games} battles (${skipped} skipped as unreadable, ${unique.duplicates} copies left out), build ${build}, ${who === "all" ? "everyone" : who === "owner" ? "mine" : "others"}`
   );
   console.log(
     `Verified here: ${s.verified}, failed replay: ${s.failed}, unverified: ${s.unverified}. ` +
@@ -149,6 +152,7 @@ function printSummary(s) {
   table("By rank (ranked and duels)", s.byRank);
   table("By mode", s.byMode);
   table("By build", s.byBuild);
+  table("By your deck", s.byDeck);
   console.log("\nYour cards");
   console.log(
     `  ${pad("card", 16)} ${pad("decks", 6, true)} ${pad("wins", 5, true)} ${pad("plays", 6, true)} ${pad("kills", 6, true)}`
