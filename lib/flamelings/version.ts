@@ -1,1 +1,1 @@
-export const FLAMELINGS_VERSION = "2.4.0";
+export const FLAMELINGS_VERSION = "2.4.1";

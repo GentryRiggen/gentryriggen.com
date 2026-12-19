@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { THEME_SCRIPT } from "@/lib/theme/themeScript";
 
-const inter = Inter({
-  subsets: ["latin"],
+/** Inter, latin, variable 100–900: shipped in fonts/ (see fonts/README.md). */
+const inter = localFont({
+  src: "../fonts/inter-latin.woff2",
+  weight: "100 900",
   variable: "--font-inter",
 });
 

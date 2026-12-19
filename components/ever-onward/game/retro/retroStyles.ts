@@ -1,13 +1,13 @@
-import { Press_Start_2P } from "next/font/google";
+import localFont from "next/font/local";
 
 /**
- * The arcade pixel font, self-hosted by Next at build time. `variable` puts
+ * The arcade pixel font (Press Start 2P), shipped in fonts/. `variable` puts
  * it on a CSS custom property that the game screen's root element carries,
  * so any class below works anywhere inside the game (overlays included).
  */
-export const pixelFont = Press_Start_2P({
+export const pixelFont = localFont({
+  src: "../../../../fonts/press-start-2p-latin.woff2",
   weight: "400",
-  subsets: ["latin"],
   display: "swap",
   variable: "--font-eo-pixel",
 });

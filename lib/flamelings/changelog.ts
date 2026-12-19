@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.4.1",
+    date: "2026-12-19",
+    title: "Letters packed in",
+    highlights: [
+      "Behind the scenes: the game's letters now come packed with it. Nothing looks different",
+    ],
+  },
+  {
     version: "2.4.0",
     date: "2026-12-18",
     title: "Keep your Flamelings safe",

@@ -1,9 +1,9 @@
-import { Press_Start_2P } from "next/font/google";
+import localFont from "next/font/local";
 
-/** The arcade pixel font, self-hosted by Next at build time. */
-const pixelFont = Press_Start_2P({
+/** The arcade pixel font (Press Start 2P), shipped in fonts/. */
+const pixelFont = localFont({
+  src: "../../../fonts/press-start-2p-latin.woff2",
   weight: "400",
-  subsets: ["latin"],
   display: "swap",
 });
 
