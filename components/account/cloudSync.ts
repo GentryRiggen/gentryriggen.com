@@ -290,7 +290,10 @@ export function startCloudSync(
   // A page back from the back-forward cache holds the game as it was when
   // it was left: other pages may have written it since, unseen.
   const onPageShow = (event: Event) => {
-    if ((event as PageTransitionEvent).persisted) markStale(engine);
+    if (!(event as PageTransitionEvent).persisted) return;
+    markStale(engine);
+    // Back on screen: read the game again now, as on any return.
+    void syncCloud(game.slug, "open");
   };
   window.addEventListener("storage", onStorage);
   window.addEventListener("pageshow", onPageShow);

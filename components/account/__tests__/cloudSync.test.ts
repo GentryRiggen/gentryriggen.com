@@ -635,15 +635,14 @@ describe("two tabs", () => {
     const tablet = await new Device().use();
     await tablet.play(4);
     await tablet.signIn();
+    const before = tablet.reloads;
     window.dispatchEvent(
       Object.assign(new Event("pageshow"), { persisted: true })
     );
-    window.localStorage.setItem(KEY, JSON.stringify({ stars: 1 }));
-    await syncCloud(game.slug, "leave");
-    expect(online()).toBe(4);
-    const before = tablet.reloads;
-    await tablet.look();
+    // At once, with no other return to the page: it reads the game again.
+    await cloudSettled(game.slug);
     expect(tablet.reloads).toBe(before + 1);
+    expect(online()).toBe(4);
   });
 
   it("isn't stale after an ordinary page show", async () => {
