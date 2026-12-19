@@ -466,20 +466,29 @@ function sweep(
   };
 }
 
+/**
+ * Everything with a pitch, against the drums: the themes and the tune must
+ * carry over the beat.
+ */
+const TONAL = 1.9;
+/** And the tunes a little more: the part you hum sits on top. */
+const MELODY = new Set(["lead", "horn", "rattle", "glass", "signal", "cello"]);
+const MELODY_LIFT = 1.35;
+
 /** How loud each drum sits in the kit. */
 const DRUM_GAIN: Record<DrumName, number> = {
-  kick: 0.8,
-  snare: 0.5,
-  clap: 0.4,
-  hat: 1.2,
-  open: 0.75,
-  shaker: 0.6,
-  rim: 0.38,
-  tom: 0.45,
-  taiko: 0.5,
-  crash: 0.3,
-  boom: 0.6,
-  heart: 0.55,
+  kick: 0.52,
+  snare: 0.325,
+  clap: 0.26,
+  hat: 0.78,
+  open: 0.488,
+  shaker: 0.39,
+  rim: 0.247,
+  tom: 0.293,
+  taiko: 0.28,
+  crash: 0.195,
+  boom: 0.42,
+  heart: 0.358,
 };
 /** Drums with some of the room on them. */
 const ROOMY: Partial<Record<DrumName, number>> = {
@@ -674,7 +683,6 @@ function bass(
           [
             ["sawtooth", freq, -16, 1],
             ["sawtooth", freq, 16, 1],
-            ["sawtooth", freq * 2, 0, 0.5],
             ["triangle", freq, 0, 0.6],
           ],
           sweep(desk, t, [250, 1400 + 400 * level, 520], 0.03, 2.2)
@@ -789,7 +797,7 @@ function ostinato(
           duration: Math.min(duration, 0.16),
           attack: 0.003,
           release: 0.12,
-          gain: 0.058 * level,
+          gain: 0.085 * level,
           pan,
         },
         oscillators(desk, t, [["square", freq, 0, 1]], (into) => {
@@ -936,7 +944,9 @@ export function playNote(
   const rate = desk.ctx.sampleRate;
   const t = (Math.ceil(at * rate) + 0.01) / rate;
   const duration = note.length * step;
-  const { freq, level, pan = 0, kit = "brass" } = note;
+  const { freq, pan = 0, kit = "brass" } = note;
+  const level =
+    note.level * TONAL * (MELODY.has(note.instrument) ? MELODY_LIFT : 1);
   const bus = desk.layers[layer];
   const engine = (into: GainNode): VoiceEngine =>
     ({

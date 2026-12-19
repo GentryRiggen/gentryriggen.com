@@ -94,13 +94,13 @@ export type Performance =
  * and up a little as a battle turns ugly.
  */
 export const LEVEL: Record<ScoreMood, number> = {
-  menu: 0.3,
-  battle: 0.26,
-  burning: 0.28,
-  desperate: 0.3,
+  menu: 0.32,
+  battle: 0.3,
+  burning: 0.32,
+  desperate: 0.34,
 };
-const ARRIVAL_LEVEL = 0.28;
-const RESULT_LEVEL = 0.3;
+const ARRIVAL_LEVEL = 0.32;
+const RESULT_LEVEL = 0.34;
 /** The cues' fader: over whatever the bed is doing. */
 export const CUE_LEVEL = 0.3;
 /** A decided battle, holding its breath. */

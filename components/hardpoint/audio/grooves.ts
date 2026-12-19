@@ -80,7 +80,7 @@ export const GROOVES: Record<FactionId, Groove> = {
           [0, 0.7],
           [12, 0.5],
         ],
-        hat: pulse(4, 0.5, 0.5),
+        hat: pulse(2, 0.5, 0.3),
         rim: [
           [2, 0.3],
           [6, 0.3],
@@ -182,8 +182,8 @@ export const GROOVES: Record<FactionId, Groove> = {
       ],
     },
     ostinato: {
-      1: null,
-      2: { steps: range(0, 16, 2), shape: [12, 12, 15, 12], length: 1 },
+      1: { steps: range(0, 16, 2), shape: [12, 12, 15, 12], length: 1 },
+      2: { steps: range(0, 16), shape: [12, 12, 15, 12], length: 0.8 },
       3: {
         steps: range(0, 16),
         shape: [12, 12, 15, 12, 12, 12, 19, 17],
@@ -310,7 +310,10 @@ export const GROOVES: Record<FactionId, Groove> = {
     drums: {
       1: {
         kick: pulse(4, 0.9, 0.9),
-        hat: offbeats(0.45),
+        hat: [
+          ...offbeats(0.65),
+          ...[3, 7, 11, 15].map((s) => [s, 0.15] as const),
+        ],
         rim: [
           [7, 0.3],
           [13, 0.25],

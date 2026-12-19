@@ -346,20 +346,26 @@ function addTheme(
     );
 }
 
-/** A chord: held for the bar, or struck short at `stabs`. */
+/**
+ * A chord: held for the bar, or struck short at `stabs` (three notes, to
+ * keep an old iPad's load down). A power chord has no third: the Rattlers.
+ */
 function addPad(
   add: Add,
   root: number,
   chord: Chord,
   level: number,
-  stabs: readonly number[] | null = null
+  stabs: readonly number[] | null = null,
+  isPower = false
 ) {
-  const tones = [12, 12 + chord.third, 19, 24];
+  const third = 12 + chord.third;
   if (!stabs)
-    for (const over of tones) add("pad", 0, STEPS, root + over, level);
+    for (const over of isPower ? [12, 19, 24] : [12, third, 19, 24])
+      add("pad", 0, STEPS, root + over, level);
   else
     for (const step of stabs)
-      for (const over of tones) add("pad", step, 2, root + over, level);
+      for (const over of isPower ? [12, 19, 24] : [12, third, 19])
+        add("pad", step, 2, root + over, level);
 }
 
 /** A few notes falling through the dark, different on every other bar. */
@@ -482,7 +488,14 @@ export function battleBar(
   if (isBuild) addBuild(add, 8);
 
   addBass(add, groove.bass[level], root);
-  addPad(add, root, chord, level === 1 ? 0.6 : 0.75, groove.stabs[level]);
+  addPad(
+    add,
+    root,
+    chord,
+    level === 1 ? 0.6 : 0.75,
+    groove.stabs[level],
+    own === "rattlers"
+  );
   const ostinato = groove.ostinato[level];
   if (ostinato)
     ostinato.steps.forEach((step, n) =>

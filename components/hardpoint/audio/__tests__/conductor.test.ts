@@ -64,8 +64,8 @@ describe("the conductor", () => {
     const riser = notesOf(done).find((n) => n.note.instrument === "riser");
     expect(riser!.time).toBeGreaterThan(1);
     expect(riser!.time).toBeLessThan(bar + 0.1);
-    // Burning brings the figure underneath in: not before the next bar.
-    const first = notesOf(done).find((n) => n.note.instrument === "ostinato");
+    // Burning brings the open hat in: not before the next bar.
+    const first = notesOf(done).find((n) => n.note.instrument === "open");
     expect(first!.time).toBeGreaterThanOrEqual(bar + 0.1 - 1e-6);
     const booms = notesOf(done).filter((n) => n.note.instrument === "boom");
     expect(booms.map((n) => n.time)).toContainEqual(
