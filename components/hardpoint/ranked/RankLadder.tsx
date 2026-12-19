@@ -12,6 +12,14 @@ import {
   sharpnessAt,
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
+import {
+  HARDPOINTS,
+  type HardpointState,
+  hardpointAt,
+  hardpointState,
+  heldCount,
+  reasonFor,
+} from "@/lib/hardpoint/ranked/hardpoints";
 import Chevron from "../menu/Chevron";
 import FactionName from "../menu/FactionName";
 import { HEADING, MUTED, TEXT_BUTTON } from "../menu/look";
@@ -32,6 +40,8 @@ interface RankLadderProps {
   rank: number;
   /** Stars held on that rank, shown on your row. */
   stars: number;
+  /** The highest rank reached: ground held before and given up since. */
+  bestRank?: number;
   faction: FactionId;
   onClose: () => void;
 }
@@ -45,6 +55,7 @@ interface RankLadderProps {
 export default function RankLadder({
   rank,
   stars,
+  bestRank = rank,
   faction,
   onClose,
 }: RankLadderProps) {
@@ -95,6 +106,15 @@ export default function RankLadder({
           data-testid="hp-ladder-list"
           className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain py-5"
         >
+          <p
+            data-testid="hp-ladder-held"
+            className="mb-5 text-sm leading-snug text-[#c3cad4] md:text-base"
+          >
+            Hardpoints held:{" "}
+            <span className="font-semibold text-white">
+              {heldCount({ rank })} of {HARDPOINTS.length}
+            </span>
+          </p>
           <ol aria-label="Ranks, highest first" className="flex flex-col gap-7">
             {tiers.map((tier) => (
               <TierBand key={tier.id} tier={tier}>
@@ -104,6 +124,8 @@ export default function RankLadder({
                     rank={i}
                     yours={rank}
                     stars={stars}
+                    ground={hardpointState(i, { rank, bestRank })}
+                    faction={faction}
                     rowRef={i === rank ? youRef : undefined}
                   />
                 ))}
@@ -111,14 +133,15 @@ export default function RankLadder({
             ))}
           </ol>
           <p className="mt-7 text-sm leading-relaxed text-[#a9b4c2]">
-            Each faction climbs its own ladder. Win for a star; fill a rank and
-            win again to be promoted. A loss costs a star. Floor ranks are safe:
-            you never drop below one until the season ends. Three wins in a row
-            earn a bonus star below Captain. Reaching Sergeant, Captain and
-            General, with any faction, unlocks the next one. At Corporal you can
-            build your own decks. Every 6 weeks the season ends: each ladder
-            drops 3 ranks, and a faction that finishes at Warlord earns a
-            prestige mark.
+            Each rank is a hardpoint: reach it and the ground is yours, drop
+            below it and it is given up. Each faction climbs its own ladder. Win
+            for a star; fill a rank and win again to be promoted. A loss costs a
+            star. Floor ranks are safe: you never drop below one until the
+            season ends. Three wins in a row earn a bonus star below Captain.
+            Reaching Sergeant, Captain and General, with any faction, unlocks
+            the next one. At Corporal you can build your own decks. Every 6
+            weeks the season ends: each ladder drops 3 ranks, and a faction that
+            finishes at Warlord earns a prestige mark.
           </p>
           <button
             type="button"
@@ -133,6 +156,14 @@ export default function RankLadder({
     </div>
   );
 }
+
+/** How a rung's hardpoint stands, beside its name. */
+const GROUND_WORD: Record<HardpointState, string> = {
+  held: "Held",
+  taking: "Taking",
+  lost: "Held before",
+  ahead: "",
+};
 
 /** A band's ranks, highest first. */
 function rungsOf(tier: RankTier): number[] {
@@ -166,11 +197,15 @@ function Rung({
   rank,
   yours,
   stars,
+  ground,
+  faction,
   rowRef,
 }: {
   rank: number;
   yours: number;
   stars: number;
+  ground: HardpointState;
+  faction: FactionId;
   rowRef?: Ref<HTMLLIElement>;
 }) {
   const def = RANKS[rank];
@@ -215,6 +250,31 @@ function Rung({
         {isYou && (
           <StarRow filled={stars} total={starsFor(rank)} className="my-0.5" />
         )}
+        <span
+          data-testid={`hp-ladder-hardpoint-${rank}`}
+          data-ground={ground}
+          className={`flex min-w-0 flex-col text-sm leading-snug md:text-base ${
+            ground === "held" ? "text-[#eef2f7]" : "text-[#a9b4c2]/80"
+          }`}
+        >
+          <span>
+            {hardpointAt(rank).name}
+            <span
+              className={`ml-2 text-xs md:text-sm ${
+                ground === "held"
+                  ? "text-[var(--hp-neon,#f2c14e)]"
+                  : "text-[#a9b4c2]"
+              }`}
+            >
+              {GROUND_WORD[ground]}
+            </span>
+          </span>
+          {ground === "taking" && (
+            <span className={`text-xs md:text-sm ${MUTED}`}>
+              {reasonFor(rank, faction)}
+            </span>
+          )}
+        </span>
         <span
           className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs md:text-sm ${
             isAhead ? "text-[#a9b4c2]/80" : MUTED

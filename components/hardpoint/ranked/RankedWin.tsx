@@ -4,6 +4,7 @@ import type { CareerOutcome } from "@/lib/hardpoint/ranked/career";
 import type { ScrapGain } from "@/lib/hardpoint/ranked/finish";
 import { type Trees, nextSpecial } from "@/lib/hardpoint/tree/tree";
 import { rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
+import { hardpointAt, takingRank } from "@/lib/hardpoint/ranked/hardpoints";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import { NEON_VAR, factionStyle } from "../faction/factionStyle";
 import { HEADING, MUTED } from "../menu/look";
@@ -61,6 +62,17 @@ export default function RankedWin({
           >
             {rankWords(outcome).line}
           </span>
+          {takingRank(after) !== null && (
+            <span
+              data-testid="hp-ranked-win-goal"
+              className={`text-sm leading-snug hp-big:text-base [@media(max-height:480px)]:hidden ${MUTED}`}
+            >
+              Taking{" "}
+              <span className="text-[#eef2f7]">
+                {hardpointAt(takingRank(after) ?? 0).name}
+              </span>
+            </span>
+          )}
         </span>
         {scrap && (
           <span

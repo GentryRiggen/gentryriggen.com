@@ -5,6 +5,7 @@ import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { DRILL_LINES } from "@/lib/hardpoint/drills/leaderLines";
 import { RANK, rankName } from "@/lib/hardpoint/ranked/ranks";
+import { hardpointAt, reasonFor } from "@/lib/hardpoint/ranked/hardpoints";
 import { playSound } from "../audio/sound";
 import { useBeats } from "../cinema/useBeats";
 import { useBeatLine } from "../cinema/useLineCues";
@@ -108,6 +109,23 @@ export default function Graduation({
             testId="hp-graduated-line"
             cues={cues}
           />
+        </div>
+        {/* The handoff (0.78.0): the first ground the ladder is for. */}
+        <div
+          data-testid="hp-graduated-goal"
+          data-beat="done"
+          className={`flex w-full max-w-sm flex-col gap-1 border-y border-white/15 py-3 ${
+            canTap ? "hp-fade" : "invisible"
+          }`}
+        >
+          <p className={`text-sm ${MUTED}`}>Your first hardpoint</p>
+          <p className={`${HEADING} text-3xl`}>
+            {hardpointAt(RANK.private).name}
+          </p>
+          <p className="text-sm leading-snug text-[#c3cad4]">
+            {reasonFor(RANK.private, faction)} Reach {rankName(RANK.private)}{" "}
+            and it is yours.
+          </p>
         </div>
         <button
           type="button"

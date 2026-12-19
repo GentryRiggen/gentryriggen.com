@@ -42,6 +42,13 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import {
+  HARDPOINTS,
+  hardpointAt,
+  heldCount,
+  reasonFor,
+  takingRank,
+} from "@/lib/hardpoint/ranked/hardpoints";
 import RankBadge from "./RankBadge";
 import RankLadder from "./RankLadder";
 import SharpnessPips from "./SharpnessPips";
@@ -117,6 +124,7 @@ export default function RankScreen({
   const record = vs[foe.id];
   const isWarlord = ranked.rank === TOP_RANK;
   const tone = factionStyle(foeFaction);
+  const taking = takingRank(ranked);
 
   return (
     <main
@@ -156,6 +164,41 @@ export default function RankScreen({
               </span>
             </button>
           )}
+          {/* The ground this climb is for (0.78.0): the next hardpoint and
+              why your faction wants it; the count opens the ladder, which
+              lists every one. */}
+          <section
+            data-testid="hp-rank-goal"
+            data-taking={taking === null ? "none" : hardpointAt(taking).id}
+            aria-label="Your next hardpoint"
+            className="flex shrink-0 flex-col gap-1 md:col-span-2"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className={`text-sm ${MUTED}`}>
+                {taking === null ? "Holding" : "Taking"}
+              </p>
+              <button
+                type="button"
+                data-testid="hp-rank-held"
+                onClick={() => setIsLadderOpen(true)}
+                className={`${TEXT_BUTTON} -my-2 -mr-2 flex min-h-11 items-center gap-1 px-2 text-sm md:text-base`}
+              >
+                Held {heldCount(ranked)} of {HARDPOINTS.length}
+                <Chevron className="size-3.5" />
+              </button>
+            </div>
+            <p
+              data-testid="hp-rank-goal-name"
+              className={`${HEADING} -mt-1 text-3xl md:text-4xl`}
+            >
+              {taking === null ? "Every hardpoint" : hardpointAt(taking).name}
+            </p>
+            <p className="text-sm leading-snug text-[#c3cad4] md:text-base">
+              {taking === null
+                ? "The ledger has your name at the top. Keep it there."
+                : reasonFor(taking, faction)}
+            </p>
+          </section>
           <section
             aria-labelledby="hp-rank-foe-title"
             className="flex flex-col"
@@ -335,6 +378,7 @@ export default function RankScreen({
         <RankLadder
           rank={ranked.rank}
           stars={ranked.stars}
+          bestRank={ranked.bestRank}
           faction={faction}
           onClose={() => setIsLadderOpen(false)}
         />
