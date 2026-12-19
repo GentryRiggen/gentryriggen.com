@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { NO_REWARDS } from "@/lib/hardpoint/rewards";
 import { TextEncoder } from "node:util";
 import { mulberry32 } from "@/lib/hardpoint/battle/rng";
 import { type DuelDeps, HARDPOINT_AUTH_KEY } from "@/lib/hardpoint/duel/client";
@@ -353,7 +354,7 @@ describe("opponents", () => {
 
 it("tells the other player only if you share too", async () => {
   const foe = { ...TEST_DECK, id: ID };
-  const done = { save, foe, isWin: true, scrap: 0 };
+  const done = { save, foe, isWin: true, scrap: 0, rewards: NO_REWARDS };
   const { calls } = serve(({ url }) =>
     url.includes("commit") ? {} : undefined
   );

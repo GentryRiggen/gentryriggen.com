@@ -1,5 +1,6 @@
 import { logBefore, logMove, MAX_HITS, NO_LOG } from "../battleLog";
 import type { Hit } from "../hitLog";
+import { NO_TALLY } from "../../service/tally";
 
 const hit = (round: number): Hit => ({
   source: { kind: "gun" },
@@ -30,7 +31,11 @@ describe("what a battle remembers", () => {
     expect(log.chain).toEqual({ count: 4, id: "ambush", round: 5 });
     expect(log.hits).toHaveLength(2);
     // Round 5 is played again: what it did is gone.
-    expect(logBefore(log, 5)).toEqual({ chain: null, hits: [hit(2)] });
+    expect(logBefore(log, 5)).toEqual({
+      chain: null,
+      hits: [hit(2)],
+      tally: NO_TALLY,
+    });
     const full = logMove(NO_LOG, {
       best: null,
       hits: Array.from({ length: MAX_HITS + 5 }, () => hit(1)),

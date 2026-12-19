@@ -7,6 +7,7 @@ import { type Duels, duelsText, parseDuels } from "../duel/record";
 import { bestRankOverall } from "../ranked/career";
 import { rankName } from "../ranked/ranks";
 import { SAVE_SCHEMA, type SaveData, parseSaveSalvaging } from "../save";
+import { catchUpContracts } from "../contracts/contracts";
 import { catchUpSeason } from "../seasons/catchUp";
 import { BUILD, type CloudSave, type Kept } from "./cloud";
 
@@ -38,7 +39,7 @@ export type Decision =
 export function readText(text: string, nowMs: number): SaveData | null {
   try {
     const parsed = parseSaveSalvaging(JSON.parse(text));
-    return parsed && catchUpSeason(parsed.save, nowMs);
+    return parsed && catchUpContracts(catchUpSeason(parsed.save, nowMs), nowMs);
   } catch {
     return null;
   }

@@ -20,6 +20,7 @@ import {
 import { houseFoes } from "@/lib/hardpoint/duel/house";
 import type { DuelResult, FinishedDuel } from "@/lib/hardpoint/duel/match";
 import { resultOf } from "@/lib/hardpoint/duel/match";
+import { mergeRewards } from "@/lib/hardpoint/rewards";
 import {
   DUELS_KEY,
   type Duels,
@@ -370,7 +371,10 @@ export function endDuel(done: FinishedDuel): void {
   if (queue[0]?.callsign === foe.callsign) queue = queue.slice(1);
   // A rematch skips the Duels screen: what the duel before paid shows too.
   const scrap = done.scrap + (state.last?.scrap ?? 0);
-  const last = { ...resultOf(done), scrap };
+  const rewards = state.last
+    ? mergeRewards(state.last.rewards, done.rewards)
+    : done.rewards;
+  const last = { ...resultOf(done), scrap, rewards };
   set({ foe: queue[0] ?? null, last });
   const { isSharing, pushed } = state.duels;
   if (foe.id && isSharing && pushed) void leaveResult(foe.id, !isWin, deps);

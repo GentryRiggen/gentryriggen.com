@@ -10,6 +10,7 @@ import {
   type SaveData,
   type SaveNotice,
 } from "@/lib/hardpoint/save";
+import { catchUpContracts } from "@/lib/hardpoint/contracts/contracts";
 import { catchUpSeason } from "@/lib/hardpoint/seasons/catchUp";
 import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import {
@@ -222,11 +223,13 @@ function dismissNotice() {
 
 /**
  * The season clock, while the game stays open (0.21.0): a season that has
- * just ended is applied and written (loading applies it too).
+ * just ended is applied and written (loading applies it too). So are the
+ * day's and the week's contracts (0.77.0).
  */
 export function catchUpHardpointSeason() {
   if (!state.loaded || state.locked) return;
-  const next = catchUpSeason(state.save, hardpointNow());
+  const now = hardpointNow();
+  const next = catchUpContracts(catchUpSeason(state.save, now), now);
   if (next === state.save) return;
   set({ save: next });
   write(next);

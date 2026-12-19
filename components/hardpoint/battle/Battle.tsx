@@ -1368,6 +1368,7 @@ export default function Battle({
         best: read.chain.best,
         hits: hitsTaken(before, result.events),
         round: before.round,
+        played: { before, action, events: result.events },
       });
       if (logged !== logRef.current) {
         logRef.current = logged;

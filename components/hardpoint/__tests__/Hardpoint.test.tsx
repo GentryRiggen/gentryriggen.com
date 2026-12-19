@@ -1710,6 +1710,15 @@ describe("a simpler start (0.24.0)", () => {
       "scrap"
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    // Contracts open with the Scrap (0.77.0).
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "contracts"
+    );
+    expect(screen.getByTestId("hp-unlock-card")).toHaveTextContent(
+      "Unlocked: Contracts"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
     expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
       "data-unlock",
       "decks"
@@ -1724,7 +1733,13 @@ describe("a simpler start (0.24.0)", () => {
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
     expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
-    expect(stored().unlocksSeen).toEqual(["rank", "scrap", "decks", "puzzles"]);
+    expect(stored().unlocksSeen).toEqual([
+      "rank",
+      "scrap",
+      "contracts",
+      "decks",
+      "puzzles",
+    ]);
     reload(view);
     expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
   });
