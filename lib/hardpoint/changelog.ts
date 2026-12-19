@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.75.3",
+    date: "2026-12-18",
+    title: "Eyes open",
+    highlights: [
+      "A new way in at the matchup: the Walker stands black against the sky, a white-hot cut opens across its visor, then splits wide and the lit Walker is behind it. It replaces the one where a light oval spread over it.",
+      "Walkers that drop in or stride out now flicker on like big lights catching, with no glow stamped on their chest, and a landing sends a flat shock along the ground instead of a ring.",
+    ],
+  },
+  {
     version: "0.75.2",
     date: "2026-12-18",
     title: "Update now",
