@@ -254,12 +254,42 @@ describe("two shelves joined", () => {
     expect(JSON.parse(merged![SHIPS_KEY])).toContainEqual(odd);
   });
 
-  it("takes the stars from whichever has more", () => {
-    const more = challenges({ unsaved: { evacuation: 100 } });
+  it("keeps the best star of each challenge on each ship from both", () => {
+    const here = JSON.stringify({
+      v: 3,
+      designs: { s1: { evacuation: 100 }, s2: { evacuation: 10 } },
+      nickname: null,
+      season: { number: 2, designs: { s1: { evacuation: 100 } } },
+    });
+    const there = JSON.stringify({
+      v: 3,
+      designs: { s2: { evacuation: 90 }, s3: { evacuation: 50 } },
+      nickname: null,
+      season: { number: 2, designs: { s3: { evacuation: 50 } } },
+    });
     const merged = mergeShipBuilder(
-      { ...shelf(entry("a")), [CHALLENGES_KEY]: challenges({}) },
-      { ...shelf(entry("b")), [CHALLENGES_KEY]: more }
+      { ...shelf(entry("s1")), [CHALLENGES_KEY]: here },
+      { ...shelf(entry("s2")), [CHALLENGES_KEY]: there }
     );
-    expect(merged![CHALLENGES_KEY]).toBe(more);
+    const stars = JSON.parse(merged![CHALLENGES_KEY]);
+    expect(stars.designs).toEqual({
+      s1: { evacuation: 100 },
+      s2: { evacuation: 90 },
+      s3: { evacuation: 50 },
+    });
+    expect(stars.season.designs).toEqual({
+      s1: { evacuation: 100 },
+      s3: { evacuation: 50 },
+    });
+  });
+
+  it("keeps the ship being built here", () => {
+    const building = (name: string) =>
+      JSON.stringify({ ship: { ...ship, name }, savedId: null });
+    const merged = mergeShipBuilder(
+      { [AUTOSAVE_KEY]: building("Mine") },
+      { [AUTOSAVE_KEY]: building("Theirs") }
+    );
+    expect(merged![AUTOSAVE_KEY]).toBe(building("Mine"));
   });
 });

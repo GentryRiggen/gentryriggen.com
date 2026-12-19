@@ -14,11 +14,17 @@
 import { applyAdopted } from "@/lib/account/deviceSave";
 import type { Bundle, CloudGame } from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
-import { totalStars, type ChallengeProgress } from "./challenges/progress";
+import {
+  totalStars,
+  type ChallengeProgress,
+  type DesignBests,
+} from "./challenges/progress";
+import { CHALLENGE_IDS } from "./challenges/definitions";
 import {
   CHALLENGES_KEY,
   isNewerChallengesFormat,
   parseChallenges,
+  serializeChallenges,
 } from "./persist/challenges";
 import {
   isRecord,
@@ -112,10 +118,54 @@ function gameOf(bundle: Bundle): ShipBuilderGame {
 const isShipNewer = (ship: unknown): boolean =>
   isRecord(ship) && typeof ship.v === "number" && ship.v > CURRENT_VERSION;
 
+/** Every best of each (higher is better), ship by ship and challenge by challenge. */
+function joinBests(
+  a: Record<string, DesignBests>,
+  b: Record<string, DesignBests>
+): Record<string, DesignBests> {
+  const out: Record<string, DesignBests> = { ...a };
+  for (const [key, bests] of Object.entries(b)) {
+    const joined: DesignBests = { ...out[key] };
+    for (const id of CHALLENGE_IDS) {
+      const value = bests[id];
+      if (value !== undefined && (joined[id] ?? -1) < value) joined[id] = value;
+    }
+    out[key] = joined;
+  }
+  return out;
+}
+
+/**
+ * Both devices' stars joined: the best of each challenge on each ship, all
+ * time and this season (the later season's alone if they differ), and the
+ * nickname from here if it has one. A newer build's text is kept as it is.
+ */
+export function joinedChallenges(
+  mine: string | null,
+  theirs: string | null
+): string | null {
+  if (isNewerChallengesFormat(mine)) return mine;
+  if (isNewerChallengesFormat(theirs)) return theirs;
+  const a = parseChallenges(mine);
+  const b = parseChallenges(theirs);
+  const season =
+    a.season.number === b.season.number
+      ? { ...a.season, designs: joinBests(a.season.designs, b.season.designs) }
+      : b.season.number > a.season.number
+        ? b.season
+        : a.season;
+  const out: ChallengeProgress = {
+    designs: joinBests(a.designs, b.designs),
+    nickname: a.nickname ?? b.nickname,
+    season,
+  };
+  return serializeChallenges(out);
+}
+
 /**
  * Both games joined: every ship in My Ships from either, the newest save of
- * a ship both have (by id); the ship being built and the stars from this
- * device (stars from the other when it has more). Null when either can't be
+ * a ship both have (by id), every challenge's best star on each ship, and
+ * the ship being built here (the other device's is in the copy set aside). Null when either can't be
  * read (then the one further on is kept and the other set aside).
  */
 export function mergeShipBuilder(mine: Bundle, theirs: Bundle): Bundle | null {
@@ -148,12 +198,12 @@ export function mergeShipBuilder(mine: Bundle, theirs: Bundle): Bundle | null {
     return true;
   });
   const out: Bundle = { ...mine, [CLOUD_SHIPS_KEY]: JSON.stringify(ships) };
-  const starsHere = totalStars(parseChallenges(mine[CHALLENGES_KEY] ?? null));
-  const starsThere = totalStars(
-    parseChallenges(theirs[CHALLENGES_KEY] ?? null)
+  const stars = joinedChallenges(
+    mine[CHALLENGES_KEY] ?? null,
+    theirs[CHALLENGES_KEY] ?? null
   );
-  if (starsThere > starsHere && theirs[CHALLENGES_KEY] !== undefined)
-    out[CHALLENGES_KEY] = theirs[CHALLENGES_KEY];
+  if (stars === null) delete out[CHALLENGES_KEY];
+  else out[CHALLENGES_KEY] = stars;
   if (out[CLOUD_AUTOSAVE_KEY] === undefined && theirs[CLOUD_AUTOSAVE_KEY])
     out[CLOUD_AUTOSAVE_KEY] = theirs[CLOUD_AUTOSAVE_KEY];
   return out;

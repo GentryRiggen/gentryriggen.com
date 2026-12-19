@@ -507,6 +507,35 @@ describe("one device, more than one player", () => {
   });
 });
 
+describe("joining two games", () => {
+  it("keeps a copy of both sides before putting the joined game up", async () => {
+    const joining = {
+      ...game,
+      merge: (a: Record<string, string>, b: Record<string, string>) => ({
+        ...a,
+        [KEY]: JSON.stringify({
+          stars: JSON.parse(a[KEY]).stars + JSON.parse(b[KEY]).stars,
+        }),
+      }),
+    };
+    const tablet = await new Device().use();
+    stopSync?.();
+    stopSync = startCloudSync(joining, { reload: () => applyAdopted(game) });
+    await tablet.play(2);
+    await tablet.signIn();
+    const phone = await new Device().use();
+    stopSync?.();
+    stopSync = startCloudSync(joining, { reload: () => applyAdopted(game) });
+    await phone.play(5);
+    await phone.signIn();
+    expect(online()).toBe(7);
+    expect(phone.stars).toBe(7);
+    expect(
+      readBackups(server.uidOf(EMAIL), game.slug).map(starsIn).sort()
+    ).toEqual([2, 5]);
+  });
+});
+
 describe("an earlier copy", () => {
   it("comes back from the account page and goes up over the account's, which is kept", async () => {
     const tablet = await new Device().use();

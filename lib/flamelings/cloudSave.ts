@@ -69,7 +69,9 @@ const furtherOn = (a: Pet, b: Pet): Pet =>
 /**
  * Both shelves joined, pet by pet (by id): every pet from either, the one
  * further on when both have it, one gone to the Memory Grove stays there,
- * and every item either collected. Null when they don't fit one shelf (then
+ * and every item either collected. Both shelves are set aside as copies
+ * before a join, so what the pet left behind had (its sparks, its glade)
+ * can be got back on /account. Null when they don't fit one shelf (then
  * the one further on is kept and the other set aside).
  */
 export function mergeFlamelings(mine: Bundle, theirs: Bundle): Bundle | null {

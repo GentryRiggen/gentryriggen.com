@@ -572,7 +572,14 @@ async function settle(engine: Engine, session: AuthSession): Promise<boolean> {
         return take(engine, session.uid, theirs, cloud.rev, cloud.wrote);
       }
       case "merge": {
-        if (cloud === "none" || !backUp(game, session.uid, mine, nowMs))
+        // Both sides set aside: a join keeps the better of what both had
+        // (a pet's sparks, a ship being built), so each copy holds the rest.
+        if (
+          cloud === "none" ||
+          !theirs ||
+          !backUp(game, session.uid, theirs, nowMs) ||
+          !backUp(game, session.uid, mine, nowMs)
+        )
           return false;
         const id = newWriteId();
         const wrote = withWrite(cloud.wrote, id);
