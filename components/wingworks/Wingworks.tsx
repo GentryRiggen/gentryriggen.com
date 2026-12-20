@@ -7,14 +7,14 @@ import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMoti
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import { WINGWORKS_VERSION } from "@/lib/wingworks/version";
-import FlightSoon from "./FlightSoon";
+import Flight from "./flight/Flight";
 import Hangar from "./hangar/Hangar";
 import TabLocked from "./TabLocked";
 import useWingworksStore from "./useWingworksStore";
 
 export type Screen = "hangar" | "flight";
 
-/** Wingworks' root: the hangar (flight comes in the next build). */
+/** Wingworks' root: the hangar, and free flight with the plane built there. */
 export default function Wingworks() {
   const [screen, setScreen] = useState<Screen>("hangar");
   const store = useWingworksStore();
@@ -47,7 +47,12 @@ export default function Wingworks() {
         ) : store.locked ? (
           <TabLocked onTakeOver={store.takeOver} />
         ) : screen === "flight" ? (
-          <FlightSoon onBack={() => setScreen("hangar")} />
+          <Flight
+            design={store.design}
+            paused={hidden}
+            reducedMotion={reducedMotion}
+            onBack={() => setScreen("hangar")}
+          />
         ) : (
           <Hangar
             store={store}

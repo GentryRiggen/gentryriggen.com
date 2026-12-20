@@ -1,0 +1,74 @@
+import { Quaternion, Vector3 } from "three";
+import { createStore, type StoreApi } from "zustand/vanilla";
+import type { CrashCause, Phase } from "@/lib/wingworks/sim/flight";
+
+/** A splash, a dust cloud or a little puff, in flight time. */
+export interface Burst {
+  id: number;
+  kind: "splash" | "dust" | "puff";
+  at: Vector3;
+  /** Flight time it started (slow motion slows it too). */
+  t0: number;
+  /** Scale: the plane's size for a crash, smaller for a touchdown. */
+  size: number;
+}
+
+/**
+ * What the flight's 3D parts share each frame, written by the runner and
+ * read by the camera, the sun and the effects (a plain mutable object, so
+ * nothing re-renders per frame).
+ */
+export interface Track {
+  /** The plane's drawn origin and turn (between the last two steps). */
+  pos: Vector3;
+  quat: Quaternion;
+  /** Its drawn centre of mass. */
+  com: Vector3;
+  phase: Phase;
+  /** The end card is up: the camera circles slowly. */
+  ended: boolean;
+  /** Flight seconds (slowed during the crash's slow motion). */
+  time: number;
+  /** Rough radius of the plane, m. */
+  size: number;
+  bursts: Burst[];
+  /** Bumped when `bursts` changes. */
+  burstsVersion: number;
+}
+
+export function createTrack(size: number): Track {
+  return {
+    pos: new Vector3(),
+    quat: new Quaternion(),
+    com: new Vector3(),
+    phase: "rolling",
+    ended: false,
+    time: 0,
+    size,
+    bursts: [],
+    burstsVersion: 0,
+  };
+}
+
+/** How a flight ended, for the end card. */
+export type Ending =
+  | { kind: "crashed"; cause: CrashCause }
+  /** Came to rest: on the runway it never left, or off it after flying. */
+  | { kind: "stuck"; flew: boolean }
+  | { kind: "landed" };
+
+/** The HUD's slow-changing numbers, updated a few times a second. */
+export interface HudState {
+  /** Fuel left, 0..1 (0 with no tanks). */
+  fuel: number;
+  /** World x, z and heading (radians, 0 along +x) for the mini-map. */
+  x: number;
+  z: number;
+  heading: number;
+}
+
+export type HudStore = StoreApi<HudState>;
+
+export function createHudStore(): HudStore {
+  return createStore<HudState>()(() => ({ fuel: 1, x: 0, z: 0, heading: 0 }));
+}
