@@ -137,11 +137,11 @@ export const POKER_FACES: Readonly<Record<CommanderId, PokerFace>> = {
   ratchet: { leak: 1.2, habits: { threat: "twitch" } },
   // Bends closer over the knitting. Spares: bluff "nod", unseen "chinUp".
   gristle: { leak: 0.85, habits: { threat: "duck" } },
-  // Hums along: sways to the tune over a fake, and goes off the air over
-  // what you can't see.
+  // Hums along: leans to the mic over something heavy, sways to the tune
+  // over a fake, and goes off the air over what you can't see.
   teller: {
     leak: 1,
-    habits: { bluff: "tilt", unseen: "still" },
+    habits: { bluff: "tilt", threat: "leanIn", unseen: "still" },
   },
   // Almost nothing: glances at her files over a fake, chin up over what
   // you can't see.
