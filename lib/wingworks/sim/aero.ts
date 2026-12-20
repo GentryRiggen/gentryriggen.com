@@ -54,7 +54,8 @@ export function surfaceForce(
   const flow = scale(airVelBody, 1 / speed);
   const along = -dot(airVelBody, frame.chord); // against the leading direction
   const across = dot(airVelBody, frame.normal);
-  const alpha = Math.atan2(across, along);
+  // |along|: air from behind still pushes an underside-struck surface up.
+  const alpha = Math.atan2(across, Math.abs(along));
   const cl = liftCoefficient(alpha, s.aspect);
   const lift = sub(frame.normal, scale(flow, dot(frame.normal, flow)));
   const liftLen = len(lift);

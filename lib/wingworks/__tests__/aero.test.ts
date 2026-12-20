@@ -1,4 +1,4 @@
-import { layout } from "../build/layout";
+import { layout, surfaceOf } from "../build/layout";
 import { newDesign, placePart, type PlaneDesign } from "../build/design";
 import { massProps } from "../sim/mass";
 import {
@@ -100,6 +100,29 @@ describe("surfaceForce", () => {
     expect(fl.y).toBeCloseTo(fr.y, 6);
     expect(fl.x).toBeCloseTo(fr.x, 6);
     expect(fl.z).toBeCloseTo(-fr.z, 6);
+  });
+  it("air from behind (170 degrees) still pushes an underside up", () => {
+    const a = 170 * D;
+    // Air moving forward (+x) and up: strikes the underside from behind.
+    const f = surfaceForce(
+      s,
+      right,
+      v3(40 * Math.cos(a - Math.PI) * -1, 40 * Math.sin(Math.PI - a), 0)
+    );
+    expect(f.y).toBeGreaterThan(0);
+  });
+  it("wings built facing backward still lift at 5 degrees nose up", () => {
+    let d = must(
+      placePart(newDesign("a", "a", 1), "fuselage", "root", "nose", opts(false))
+    );
+    const fus = d.parts[d.parts.length - 1].uid;
+    d = must(placePart(d, "wing-small", fus, "right", opts(true)));
+    const parts = layout(d.parts);
+    const mp = massProps(parts, 0, 0);
+    const wing = parts.find((p) => p.def.surface && !p.mirrored)!;
+    expect(surfaceOf(wing)!.chord.x).toBeLessThan(0);
+    const l = aeroLoads(parts, mp, flying(40, 5), v3(0, 0, 0), 0, true);
+    expect(l.force.y).toBeGreaterThan(0);
   });
   it("a stalled or broadside surface still brakes", () => {
     const f = surfaceForce(s, right, v3(0, 30, 0)); // straight onto the underside
