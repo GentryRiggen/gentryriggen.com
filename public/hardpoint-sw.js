@@ -30,6 +30,7 @@ const ASSET_PREFIXES = [
   "/hardpoint/art/",
   "/hardpoint/grounds/",
   "/hardpoint/voice/",
+  "/hardpoint/film/",
   "/hardpoint-icons/",
 ];
 /** Single non-hashed files (for example the manifest), handled the same way. */

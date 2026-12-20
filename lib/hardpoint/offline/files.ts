@@ -14,6 +14,7 @@ export const OFFLINE_FOLDERS: readonly string[] = [
   `/hardpoint/art/${ART_VERSION}`,
   `/hardpoint/grounds/${GROUND_VERSION}`,
   "/hardpoint/voice",
+  "/hardpoint/film",
 ];
 
 /** Every file under `folder` (a site path), sorted, as site paths. */
