@@ -77,8 +77,22 @@ describe("home world", () => {
     }
   });
 
-  it("is deterministic", () => {
-    expect(HOME.heightAt(-200, -350)).toBe(HOME.heightAt(-200, -350));
-    expect(HOME.landmarks[5].pos).toEqual(HOME.landmarks[5].pos);
+  it("is the same island every time it loads", () => {
+    const load = (): typeof HOME => {
+      let w: typeof HOME | undefined;
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        w = (require("../world/home") as { HOME: typeof HOME }).HOME;
+      });
+      return w!;
+    };
+    const a = load();
+    const b = load();
+    expect(a).not.toBe(b);
+    for (let x = -900; x <= 900; x += 137)
+      for (let z = -900; z <= 900; z += 151)
+        expect(a.heightAt(x, z)).toBe(b.heightAt(x, z));
+    expect(a.landmarks.length).toBeGreaterThan(0);
+    expect(a.landmarks).toEqual(b.landmarks);
   });
 });
