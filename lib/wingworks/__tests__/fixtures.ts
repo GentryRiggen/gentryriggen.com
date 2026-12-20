@@ -115,3 +115,64 @@ export function wingTankPlane(): PlaneDesign {
     TANK,
   ]);
 }
+
+/** The starter with the big wings instead of the small ones. */
+export function bigWingPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, part: "wing-big" },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
+/**
+ * Tanks hung on the nose: a fuselage on the cockpit's nose carries the
+ * propeller at its front and a small tank under it (none on the cockpit).
+ */
+export function noseHeavyPlane(): PlaneDesign {
+  return build([
+    { part: "fuselage", on: "cockpit", socket: "nose", key: "nose" },
+    { part: "propeller", on: "nose", socket: "back" },
+    { part: "tank-small", on: "nose", socket: "bottom" },
+    WINGS,
+    ...TAIL,
+    GEAR,
+  ]);
+}
+
+/** The starter's tank moved off the cockpit onto the back of the tail. */
+export function tailHeavyPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    WINGS,
+    ...TAIL,
+    { part: "tank-small", on: "cone", socket: "back" },
+    GEAR,
+  ]);
+}
+
+/**
+ * Far too heavy for one propeller: the nose-heavy plane's fuselage with a
+ * tank above and below, tanks under both wings, another fuselage behind the
+ * cockpit carrying the tail and two cargo boxes.
+ */
+export function tooHeavyPlane(): PlaneDesign {
+  return build([
+    { part: "fuselage", on: "cockpit", socket: "nose", key: "nose" },
+    { part: "propeller", on: "nose", socket: "back" },
+    { part: "tank-small", on: "nose", socket: "bottom" },
+    { part: "tank-small", on: "nose", socket: "top" },
+    { ...WINGS, key: "wing" },
+    { part: "tank-small", on: "wing", socket: "under", mirror: true },
+    { part: "fuselage", on: "cockpit", socket: "tail", key: "aft" },
+    { part: "tail-cone", on: "aft", socket: "back", key: "cone" },
+    { part: "tail-fin", on: "cone", socket: "fin" },
+    { part: "tailplane", on: "cone", socket: "plane-r", mirror: true },
+    { part: "cargo-box", on: "aft", socket: "top" },
+    { part: "cargo-box", on: "aft", socket: "bottom" },
+    GEAR,
+    TANK,
+  ]);
+}
