@@ -41,6 +41,7 @@ export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
       "/hardpoint/art/",
       "/hardpoint/grounds/",
       "/hardpoint/voice/",
+      "/hardpoint/film/",
       "/hardpoint-icons/",
     ],
     assetPaths: ["/hardpoint.webmanifest", "/hardpoint/offline.json"],

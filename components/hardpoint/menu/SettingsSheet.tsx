@@ -29,6 +29,8 @@ interface SettingsSheetProps {
   /** Your account (0.54.0): the email signed in with, or null. */
   email: string | null;
   onAccount: () => void;
+  /** Plays the opening again (0.87.0), from anywhere, any time. */
+  onOpening: () => void;
   /** Opens the training screen (0.49.0), while you are in training. */
   onTraining?: () => void;
   /**
@@ -41,7 +43,7 @@ interface SettingsSheetProps {
 
 /**
  * The gear's sheet (0.24.0): your account, How to play, Training
- * while you are in it, the switches, offline play (0.85.0), What's new, and
+ * while you are in it, Watch the opening (0.87.0), the switches, offline play (0.85.0), What's new, and
  * Start over last, set apart in red. Tapping outside closes it.
  */
 export default function SettingsSheet({
@@ -52,6 +54,7 @@ export default function SettingsSheet({
   onHowTo,
   email,
   onAccount,
+  onOpening,
   onTraining,
   onStartOver,
   onClose,
@@ -118,6 +121,14 @@ export default function SettingsSheet({
             Training
           </button>
         )}
+        <button
+          type="button"
+          data-testid="hp-settings-opening"
+          onClick={onOpening}
+          className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl`}
+        >
+          Watch the opening
+        </button>
         <div className="flex flex-col border-t border-white/15">
           <Switch
             label="Music"

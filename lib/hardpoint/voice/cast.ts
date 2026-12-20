@@ -8,8 +8,11 @@
 
 import type { CommanderId } from "../commander/commanders";
 
-/** Whoever talks: a commander. */
-export type SpeakerId = CommanderId;
+/**
+ * Whoever talks: a commander, or (0.87.0) the opening's narrator, the
+ * farmer, who is never named.
+ */
+export type SpeakerId = CommanderId | "narrator";
 
 export interface CastVoice {
   voice: string;
@@ -40,6 +43,7 @@ export const CAST: Readonly<Record<SpeakerId, CastVoice>> = {
   imre: { voice: "Achird", language: "en-GB", engine: PRO, take: 1 },
   gristle: { voice: "Callirrhoe", language: "en-GB", engine: PRO, take: 1 },
   hollis: { voice: "Vindemiatrix", language: "en-GB", engine: PRO, take: 1 },
+  narrator: { voice: "Despina", language: "en-US", engine: PRO, take: 1 },
 };
 
 /**

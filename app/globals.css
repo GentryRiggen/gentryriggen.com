@@ -12370,6 +12370,143 @@ button:focus-visible {
   }
 }
 
+/* The opening (0.87.0): the war's hard cuts land with a shake and a flash,
+   the lights die across the plain in a rolling wipe, title cards hold over
+   black, and the words come up as subtitles. End states are the defaults,
+   so a cut or less motion shows them. */
+@keyframes hp-op-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  12% {
+    translate: -0.6% 0.9%;
+  }
+  28% {
+    translate: 0.7% -0.5%;
+  }
+  46% {
+    translate: -0.4% 0.4%;
+  }
+  66% {
+    translate: 0.25% -0.2%;
+  }
+}
+@keyframes hp-op-shake-again {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  12% {
+    translate: 0.6% 0.9%;
+  }
+  28% {
+    translate: -0.7% -0.5%;
+  }
+  46% {
+    translate: 0.4% 0.4%;
+  }
+  66% {
+    translate: -0.25% -0.2%;
+  }
+}
+@keyframes hp-op-flash {
+  0% {
+    opacity: 0.85;
+  }
+  38% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-op-lightsout {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  to {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+@keyframes hp-op-card {
+  0%,
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-op-smoke {
+  from {
+    translate: -6% 0;
+  }
+  to {
+    translate: 10% -4%;
+  }
+}
+@keyframes hp-op-you {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: -2% 0.5%;
+  }
+}
+.hp-op-shake {
+  animation: hp-op-shake 0.45s ease-out;
+}
+.hp-op-shake.hp-op-shake-again {
+  animation-name: hp-op-shake-again;
+}
+.hp-op-flash {
+  opacity: 0;
+  animation: hp-op-flash 0.32s ease-out;
+}
+.hp-op-lightsout {
+  -webkit-mask-image: linear-gradient(to right, #000 40%, transparent 60%);
+  mask-image: linear-gradient(to right, #000 40%, transparent 60%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: hp-op-lightsout 2.4s ease-in-out both;
+}
+.hp-op-card {
+  pointer-events: none;
+  opacity: 0;
+  animation: hp-op-card 1.4s linear;
+}
+.hp-op-smoke {
+  animation: hp-op-smoke 18s ease-in-out infinite alternate;
+}
+.hp-op-you {
+  animation: hp-op-you 14s ease-in-out infinite alternate;
+}
+.hp-op-line {
+  animation: hp-field-say 0.7s ease-out backwards;
+}
+.hp-op-line.hp-op-line-late {
+  animation-delay: 1.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-op-shake,
+  .hp-op-flash,
+  .hp-op-smoke,
+  .hp-op-you,
+  .hp-op-line {
+    animation: none;
+  }
+  .hp-op-lightsout {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
+}
+
 /* ---- Hardpoint: hp- prefix ---- */
 @keyframes hp-bob {
   0%,
