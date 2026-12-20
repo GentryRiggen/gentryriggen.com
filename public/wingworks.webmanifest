@@ -1,0 +1,32 @@
+{
+  "name": "Wingworks",
+  "short_name": "Wingworks",
+  "description": "Build a plane from parts and fly it.",
+  "id": "/wingworks",
+  "start_url": "/wingworks",
+  "scope": "/wingworks",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#9fd6f2",
+  "background_color": "#9fd6f2",
+  "icons": [
+    {
+      "src": "/wingworks-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/wingworks-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/wingworks-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

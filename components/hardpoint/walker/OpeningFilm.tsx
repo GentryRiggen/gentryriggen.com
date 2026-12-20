@@ -179,8 +179,8 @@ export default function OpeningFilm({ onDone }: OpeningFilmProps) {
         )}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(0,0,0,.55))]" />
         {/* The letterbox. */}
-        <div className="absolute inset-x-0 top-0 h-[6%] bg-black landscape:h-[9%]" />
-        <div className="absolute inset-x-0 bottom-0 h-[6%] bg-black landscape:h-[9%]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[6%] bg-black landscape:h-[9%]" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[6%] bg-black landscape:h-[9%]" />
         {beat.card && (
           <div
             key={id}

@@ -109,6 +109,30 @@ describe("Flamelings icon caching order", () => {
   });
 });
 
+describe("Wingworks caching", () => {
+  it.each([
+    "/wingworks",
+    "/wingworks.html",
+    "/wingworks/versions",
+    "/wingworks/versions.html",
+    "/wingworks.webmanifest",
+    "/wingworks/version.json",
+    "/wingworks-icons/**",
+  ])("%s is revalidated, so deploys land", (source) => {
+    expect(headersFor(target("main"), source)).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache",
+    });
+  });
+
+  it("lists the icons rule after the year-long image rule so it wins", () => {
+    const sources = target("main").headers.map((h) => h.source);
+    expect(sources.indexOf("/wingworks-icons/**")).toBeGreaterThan(
+      sources.findIndex((s) => s.startsWith("**/*.@("))
+    );
+  });
+});
+
 describe("Shipwreck caching", () => {
   it.each([
     "/shipwreck",

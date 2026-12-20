@@ -1,0 +1,134 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
+import type { VerdictKind } from "@/lib/wingworks/sim/verdict";
+import Icon, { VERDICT_LOOK, type IconName } from "../look/icons";
+import { GLASS, GLASS_BUTTON } from "../look/palette";
+import type { Ending } from "./track";
+
+interface EndCardProps {
+  ending: Ending;
+  /** Why it can't lift off (the hangar's verdict), for the stuck card. */
+  verdict: VerdictKind | null;
+  onHangar: () => void;
+  onFlyAgain: () => void;
+  onTakeOff: () => void;
+}
+
+const PRIMARY =
+  "flex h-14 min-w-36 items-center justify-center gap-2.5 rounded-2xl bg-[#ff7a3d] px-6 text-lg font-semibold tracking-tight text-white shadow-[0_10px_28px_rgba(255,122,61,0.42)] transition hover:bg-[#ff8a52] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
+const SECONDARY = `${GLASS_BUTTON} flex h-14 min-w-36 items-center justify-center gap-2 rounded-2xl px-5 text-lg font-semibold tracking-tight text-slate-700`;
+
+function look(
+  ending: Ending,
+  verdict: VerdictKind | null
+): { icon: IconName; title: string; tint: string; note?: string } {
+  if (ending.kind === "landed")
+    return { icon: "landed", title: "Landed", tint: "bg-[#2f7fd8]" };
+  if (ending.kind === "stuck" && ending.flew)
+    return { icon: "landed", title: "Stopped", tint: "bg-[#5aa83f]" };
+  if (ending.kind === "stuck") {
+    const v = verdict && verdict !== "ready" ? VERDICT_LOOK[verdict] : null;
+    return {
+      icon: v?.icon ?? "wings",
+      title: "Can't lift off",
+      tint: "bg-[#ff9a3d]",
+      note: v?.caption,
+    };
+  }
+  if (ending.cause === "water")
+    return { icon: "splash", title: "Splashdown", tint: "bg-[#2f9fd0]" };
+  return { icon: "crash", title: "Crashed", tint: "bg-[#ff7a3d]" };
+}
+
+/**
+ * How the flight ended, on frosted glass over the scene: a crash offers
+ * Fly again and the hangar; a plane that can't lift off shows why and
+ * offers the hangar; one that stopped after flying may fly again; a
+ * landing offers Take off again.
+ */
+/** A plane that never left the ground can only go back to the hangar. */
+function hangarOnly(ending: Ending): boolean {
+  return ending.kind === "stuck" && !ending.flew;
+}
+
+export default function EndCard({
+  ending,
+  verdict,
+  onHangar,
+  onFlyAgain,
+  onTakeOff,
+}: EndCardProps) {
+  const l = look(ending, verdict);
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    first.current?.focus({ preventScroll: true });
+  }, [ending]);
+  const hangar = (
+    <button
+      type="button"
+      onClick={onHangar}
+      className={SECONDARY}
+      ref={hangarOnly(ending) ? first : undefined}
+    >
+      <Icon name="back" className="size-5" weight={2.2} />
+      Hangar
+    </button>
+  );
+  return (
+    <div
+      data-testid="flight-end"
+      data-ending={ending.kind}
+      className={`absolute inset-0 z-30 bg-slate-900/10 ${SAFE_INSETS}`}
+    >
+      <div className="flex h-full items-end justify-center pb-[8vh]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="flight-end-title"
+          className={`${GLASS} mx-4 flex w-[min(92vw,26rem)] ww-card-in flex-col items-center gap-5 rounded-[28px] px-6 pt-7 pb-6`}
+        >
+          <span
+            className={`grid size-16 place-items-center rounded-full text-white shadow-[0_8px_20px_rgba(20,40,70,0.18)] ${l.tint}`}
+          >
+            <Icon name={l.icon} className="size-9" weight={1.9} />
+          </span>
+          <div className="flex flex-col items-center gap-1">
+            <h2
+              id="flight-end-title"
+              className="text-2xl font-semibold tracking-tight text-slate-800"
+            >
+              {l.title}
+            </h2>
+            {l.note && (
+              <p className="text-[15px] font-medium text-slate-500">{l.note}</p>
+            )}
+          </div>
+          <div className="flex w-full flex-wrap items-center justify-center gap-3">
+            {hangarOnly(ending) ? (
+              hangar
+            ) : (
+              <>
+                {hangar}
+                <button
+                  ref={first}
+                  type="button"
+                  onClick={ending.kind === "landed" ? onTakeOff : onFlyAgain}
+                  className={PRIMARY}
+                >
+                  <Icon
+                    name={ending.kind === "landed" ? "fly" : "again"}
+                    className="size-6"
+                    weight={2.2}
+                  />
+                  {ending.kind === "landed" ? "Take off" : "Fly again"}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

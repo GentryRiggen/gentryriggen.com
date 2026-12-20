@@ -112,4 +112,5 @@ module.exports = [
   "lib/shipwreck/sim/__tests__/realStorm.test.ts",
   "lib/shipwreck/sim/__tests__/robustness.test.ts",
   "lib/shipwreck/sim/__tests__/seabed.test.ts",
+  "lib/wingworks/__tests__/flight.sim.test.ts",
 ];

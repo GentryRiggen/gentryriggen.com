@@ -15386,3 +15386,19 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* Wingworks: the flight's end card settles in. */
+@keyframes ww-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+.ww-card-in {
+  animation: ww-card-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ww-card-in {
+    animation: none;
+  }
+}
