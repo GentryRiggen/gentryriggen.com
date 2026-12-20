@@ -49,8 +49,8 @@ describe("the debrief", () => {
     expect(rows.map((r) => r.dataset.testid)).toEqual([
       "hp-debrief-done-paid",
       "hp-debrief-tick-moved",
-      "hp-debrief-card-lancer",
       "hp-debrief-card-scout",
+      "hp-debrief-card-lancer",
     ]);
     expect(screen.getByTestId("hp-debrief-done-paid")).toHaveTextContent(
       "Win 2 battles"
@@ -63,15 +63,24 @@ describe("the debrief", () => {
       "aria-valuenow",
       "7"
     );
+    // Promotions are grouped by the tier reached, highest first.
     const lancer = screen.getByTestId("hp-debrief-card-lancer");
     expect(lancer).toHaveTextContent("Lancer");
-    expect(lancer).toHaveTextContent("Veteran");
-    expect(lancer.querySelector("[data-tier]")).toHaveAttribute(
+    expect(lancer).toHaveAttribute("data-tier", "3");
+    const veteran = screen.getByTestId("hp-debrief-tier-3");
+    expect(veteran).toHaveTextContent("Veteran");
+    expect(veteran).toContainElement(lancer);
+    expect(veteran.querySelector("svg[data-tier]")).toHaveAttribute(
       "data-tier",
       "3"
     );
-    expect(screen.getByTestId("hp-debrief-card-scout")).toHaveTextContent(
+    expect(screen.getByTestId("hp-debrief-tier-4")).toHaveTextContent(
       "Decorated"
     );
+    expect(
+      screen
+        .getAllByTestId(/^hp-debrief-tier-/)
+        .map((group) => group.dataset.testid)
+    ).toEqual(["hp-debrief-tier-4", "hp-debrief-tier-3"]);
   });
 });
