@@ -12,8 +12,10 @@ import {
 } from "../sim/flight";
 import type { PlaneDesign } from "../build/design";
 import { HOME } from "../world/home";
+import { onRunway } from "../world/world";
 import {
   backwardsPropPlane,
+  lopsidedPlane,
   noWheelsPlane,
   noWingsPlane,
   oneWingPlane,
@@ -56,7 +58,8 @@ function launch(
   design: PlaneDesign,
   at: Vec3,
   speed: number,
-  heading: number
+  heading: number,
+  climb = 0
 ): FlightState {
   const s = createFlight(design, HOME);
   const turned = createFlight(design, {
@@ -65,7 +68,7 @@ function launch(
   });
   s.rot = turned.rot;
   s.pos = at;
-  s.vel = v3(speed * Math.cos(heading), 0, speed * Math.sin(heading));
+  s.vel = v3(speed * Math.cos(heading), climb, speed * Math.sin(heading));
   s.phase = "flying";
   s.airborneOnce = true;
   s.onGround = false;
@@ -95,18 +98,26 @@ describe("flight step", () => {
       const s = createFlight(testPlane(), HOME);
       const r = lcg(7);
       let inp = HANDS_OFF;
+      let changes = 0;
       fly(s, 1200 * STEP, (st) => {
-        if (Math.round(st.t / STEP) % 30 === 0 && st.t > 20)
+        // New random input every half second, from the first step on.
+        if (Math.round(st.t / STEP) % 30 === 0) {
           inp = { pitch: r() * 2 - 1, roll: r() * 2 - 1 };
+          changes++;
+        }
         return inp;
       });
-      return s.pos;
+      return { s, changes };
     };
     const a = run();
     const b = run();
-    expect(a.x).toBe(b.x);
-    expect(a.y).toBe(b.y);
-    expect(a.z).toBe(b.z);
+    expect(a.changes).toBe(40);
+    for (const k of ["pos", "vel", "omega"] as const)
+      for (const c of ["x", "y", "z"] as const)
+        expect(a.s[k][c]).toBe(b.s[k][c]);
+    for (const c of ["x", "y", "z", "w"] as const)
+      expect(a.s.rot[c]).toBe(b.s.rot[c]);
+    expect(a.s.trim).toBe(b.s.trim);
   });
 
   it("starts still on the runway, wheels down, full tanks", () => {
@@ -135,10 +146,10 @@ describe("flight step", () => {
     });
     expect(liftX).toBeLessThan(RW_END);
     // A gentle trainer: off in 150-300 m at about 25-30 m/s.
-    expect(liftX - HOME.spawn.pos.x).toBeGreaterThan(120);
-    expect(liftX - HOME.spawn.pos.x).toBeLessThan(320);
-    expect(liftV).toBeGreaterThan(22);
-    expect(liftV).toBeLessThan(33);
+    expect(liftX - HOME.spawn.pos.x).toBeGreaterThan(150);
+    expect(liftX - HOME.spawn.pos.x).toBeLessThan(300);
+    expect(liftV).toBeGreaterThan(24);
+    expect(liftV).toBeLessThan(30);
     expect(s.airborneOnce).toBe(true);
     expect(s.phase).toBe("flying");
   });
@@ -154,9 +165,10 @@ describe("flight step", () => {
     expect(worstBank).toBeLessThanOrEqual(60 * D + 1e-6);
     expect(lowest).toBeGreaterThan(0);
     expect(s.phase).toBe("flying");
-    // Cruises at a trainer's pace.
-    expect(len(s.vel)).toBeGreaterThan(38);
-    expect(len(s.vel)).toBeLessThan(57);
+    // Settles to a trainer's cruise.
+    fly(s, 30);
+    expect(len(s.vel)).toBeGreaterThan(40);
+    expect(len(s.vel)).toBeLessThan(55);
   });
 
   it("turns with full roll", () => {
@@ -213,19 +225,81 @@ describe("flight step", () => {
     expect(s.pos.y).toBeGreaterThan(RW.centre.y - 0.1);
   });
 
-  it("a one-winged plane still stays inside the bank clamp", () => {
-    const s = launch(oneWingPlane(), v3(1200, 400, 0), 45, 0);
-    let worst = 0;
-    fly(s, 30, undefined, (st) => {
-      worst = Math.max(worst, Math.abs(attitudeOf(st.rot).bank));
+  describe("one wing", () => {
+    const airborne = () => launch(oneWingPlane(), v3(1200, 400, 0), 45, 0);
+    const bankOf = (s: FlightState) => attitudeOf(s.rot).bank;
+
+    it("hands off, rolls away to the bank clamp and spirals down", () => {
+      const s = airborne();
+      let worst = 0;
+      fly(s, 30, undefined, (st) => {
+        worst = Math.max(worst, Math.abs(bankOf(st)));
+      });
+      expect(worst).toBeGreaterThan(55 * D);
+      expect(worst).toBeLessThanOrEqual(60 * D + 1e-6);
+      expect(s.pos.y).toBeLessThan(400 - 100);
     });
-    expect(worst).toBeLessThanOrEqual(60 * D + 1e-6);
-    expect(Number.isFinite(s.pos.y)).toBe(true);
+
+    it("still answers the finger: full roll each way banks it differently", () => {
+      const right = airborne();
+      fly(right, 5, () => ({ pitch: 0, roll: 1 }));
+      const left = airborne();
+      fly(left, 5, () => ({ pitch: 0, roll: -1 }));
+      expect(bankOf(right) - bankOf(left)).toBeGreaterThan(30 * D);
+    });
+
+    it("held level against the pull, it flies on", () => {
+      const s = airborne();
+      fly(s, 30, (st) => ({
+        pitch: 0,
+        roll: Math.max(-1, Math.min(1, -3 * bankOf(st))),
+      }));
+      expect(s.pos.y).toBeGreaterThan(400 - 150);
+      expect(Math.abs(bankOf(s))).toBeLessThan(30 * D);
+    });
+  });
+
+  describe("mildly lopsided (big wing right, small left)", () => {
+    const airborne = () => launch(lopsidedPlane(), v3(-1500, 400, 0), 43, 0);
+
+    it("hands off, drifts into a bank", () => {
+      const s = airborne();
+      let worst = 0;
+      fly(s, 10, undefined, (st) => {
+        worst = Math.max(worst, Math.abs(attitudeOf(st.rot).bank));
+      });
+      expect(worst).toBeGreaterThan(5 * D);
+    });
+
+    it("still turns both ways with the finger", () => {
+      const turn = (roll: number) => {
+        const s = airborne();
+        const h0 = attitudeOf(s.rot).heading;
+        fly(s, 8, () => ({ pitch: 0, roll }));
+        return attitudeOf(s.rot).heading - h0;
+      };
+      expect(turn(1)).toBeGreaterThan(20 * D);
+      expect(turn(-1)).toBeLessThan(-20 * D);
+    });
+  });
+
+  it("lopsided planes roll straight down the runway (nose-wheel steering)", () => {
+    for (const design of [oneWingPlane(), lopsidedPlane()]) {
+      const s = createFlight(design, HOME);
+      let offRunway = 0;
+      fly(s, 45, undefined, (st) => {
+        if (st.airborneOnce || st.phase === "stuck") return true;
+        const c = st.pos;
+        if (onRunway(HOME, c.x, c.z) === null) offRunway++;
+      });
+      expect(offRunway).toBe(0);
+    }
   });
 
   it("lands hands off from a lined-up approach", () => {
     const x = RW_START - 400;
-    const s = launch(testPlane(), v3(x, RW.centre.y + 40, 0), 30, 0);
+    // Coming down gently, as a player lining up would be.
+    const s = launch(testPlane(), v3(x, RW.centre.y + 40, 0), 30, 0, -2);
     let sink = NaN;
     let touchT = NaN;
     let landedT = NaN;
@@ -249,11 +323,44 @@ describe("flight step", () => {
     expect(s.phase).toBe("landed");
     expect(s.fuel).toBe(s.fuelMax);
     // And off again.
-    takeOff(s);
+    s.fuel = 3;
+    takeOff(s, HOME);
     expect(s.phase).toBe("rolling");
     expect(s.groundTime).toBe(0);
-    fly(s, 2);
-    expect(len(s.vel)).toBeGreaterThan(1);
+    expect(s.fuel).toBe(s.fuelMax);
+    // Lined up again at the runway's start, facing along it.
+    expect(s.pos.x).toBeCloseTo(RW_START + 15, 0);
+    expect(Math.abs(attitudeOf(s.rot).heading)).toBeLessThan(1e-6);
+    const again = fly(s, 30, undefined, (st, e) =>
+      e.some((x) => x.type === "liftoff")
+    );
+    expect(again.some((e) => e.type === "liftoff")).toBe(true);
+    expect(again.some((e) => e.type === "stuck")).toBe(false);
+  });
+
+  it("never lands by itself when flying level past the runway", () => {
+    for (const [height, heading, x] of [
+      [60, 0, RW_START - 500],
+      [100, 0, RW_START - 500],
+      [60, Math.PI, RW_END + 500],
+    ]) {
+      const s = launch(
+        testPlane(),
+        v3(x, RW.centre.y + height, 0),
+        42,
+        heading
+      );
+      let slowest = Infinity;
+      const ev = fly(s, 30, undefined, (st) => {
+        expect(st.approach).toBeNull();
+        slowest = Math.min(slowest, len(st.vel));
+      });
+      expect(ev.some((e) => e.type === "touchdown")).toBe(false);
+      expect(s.phase).toBe("flying");
+      expect(s.throttle).toBe(1);
+      expect(slowest).toBeGreaterThan(35);
+      expect(s.pos.y).toBeGreaterThan(RW.centre.y + height - 10);
+    }
   });
 
   it("runs out of fuel within 6 minutes, says so once, then glides", () => {

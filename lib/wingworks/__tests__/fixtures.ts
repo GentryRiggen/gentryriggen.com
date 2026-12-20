@@ -71,6 +71,18 @@ export function oneWingPlane(): PlaneDesign {
   return build([NOSE_PROP, { ...WINGS, mirror: false }, ...TAIL, GEAR, TANK]);
 }
 
+/** Mildly lopsided: a big wing on the right, a small one on the left. */
+export function lopsidedPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { part: "wing-big", on: "cockpit", socket: "wing-r" },
+    { part: "wing-small", on: "cockpit", socket: "wing-l" },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
 /**
  * The propeller on the cockpit's tail socket instead of the nose (no tail
  * cone): it faces aft, so its thrust pulls the plane backwards.

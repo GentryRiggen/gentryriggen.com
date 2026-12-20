@@ -138,6 +138,8 @@ const SAFE_AGL = 70;
 /** Alpha above which the helper starts pushing the nose down. */
 const ALPHA_LIMIT = 12 * DEG;
 const STUCK_AFTER = 6;
+/** Metres in from a runway's end where a takeoff lines up (as the spawn). */
+const LINE_UP_IN = 15;
 /** Even a plane that looks able to fly gives up after this long rolling. */
 const ROLL_GIVE_UP = 45;
 const FUEL_MP_EVERY = 0.5; // litres between mass-property refreshes
@@ -174,6 +176,13 @@ const APPROACH_THROTTLE = 0.45;
 /** Approach speed as a multiple of the stall speed. */
 const APPROACH_SPEED = 1.4;
 const GLIDE = 4 * DEG;
+/** Sink (m/s) that starts the auto-approach, and the least that keeps it. */
+const APPROACH_LATCH_SINK = 1;
+const APPROACH_HOLD_SINK = 0.2;
+/** Pitch input above this is the player pulling up: no auto-approach. */
+const APPROACH_PULL = 0.2;
+/** Least descent the glide path ever asks for, so the approach holds. */
+const GLIDE_MIN = 2 * DEG;
 /**
  * Where the glide path meets the runway, m past the threshold (clear of the
  * rising shore before it).
@@ -391,13 +400,35 @@ export function createFlight(design: PlaneDesign, world: World): FlightState {
   };
 }
 
-/** From `landed`: engines on, rolling again. */
-export function takeOff(s: FlightState): void {
+/**
+ * From `landed`: lined up again at the start of the runway it stopped on
+ * (facing the way it was rolling, like the spawn), full tanks, engines on.
+ */
+export function takeOff(s: FlightState, world: World): void {
   if (s.phase !== "landed") return;
+  const c = add(s.pos, qRotate(s.rot, s.mp.com));
+  const r = onRunway(world, c.x, c.z);
+  if (r) {
+    const fwd = attitudeOf(s.rot).fwd;
+    const dir =
+      fwd.x * Math.cos(r.heading) + fwd.z * Math.sin(r.heading) >= 0 ? 1 : -1;
+    const u = -dir * (r.length / 2 - LINE_UP_IN);
+    const x = r.centre.x + u * Math.cos(r.heading);
+    const z = r.centre.z + u * Math.sin(r.heading);
+    const geo = geometryOf(s.parts);
+    s.pos = v3(x, surfaceAt(world, x, z) + geo.rest, z);
+    s.rot = headingQuat(r.heading + (dir < 0 ? Math.PI : 0));
+  }
+  s.vel = v3(0, 0, 0);
+  s.omega = v3(0, 0, 0);
+  s.fuel = s.fuelMax;
+  s.fuelOut = false;
+  refreshMass(s);
   s.phase = "rolling";
   s.braking = false;
   s.groundTime = 0;
   s.rollTime = 0;
+  s.trim = 0;
   s.airborneOnce = false;
   s.approach = null;
 }
@@ -558,6 +589,23 @@ function groundContact(
 }
 
 /**
+ * Nose-wheel steering on a runway: a gentle yaw rate toward the runway's
+ * heading (the way the plane already points along it), easing back to the
+ * centreline, so a lopsided plane rolls straight. 0 off a runway.
+ */
+function runwayHold(world: World, c: Vec3, att: Attitude): number {
+  const r = onRunway(world, c.x, c.z);
+  if (!r) return 0;
+  const along =
+    att.fwd.x * Math.cos(r.heading) + att.fwd.z * Math.sin(r.heading);
+  const dir = along >= 0 ? 1 : -1;
+  const heading = r.heading + (dir < 0 ? Math.PI : 0);
+  const right = dir * runwayFrame(r, c.x, c.z).v;
+  const aim = heading - clamp(right * 0.03, -10 * DEG, 10 * DEG);
+  return clamp(1.5 * wrap(aim - att.heading), -TAXI_RATE, TAXI_RATE);
+}
+
+/**
  * The helper's torque, plane-local. It tracks wanted body rates that would
  * bring bank and climb to what the finger asks (and turn the nose with the
  * bank, like a coordinated turn), capped per axis by HELPER_CAP.
@@ -566,7 +614,8 @@ function helperTorque(
   s: FlightState,
   att: Attitude,
   rates: { bank: number; pitch: number; yaw: number },
-  trimming: boolean
+  trimming: boolean,
+  finger: { roll: number; buildRoll: number }
 ): Vec3 {
   const sp = Math.sin(att.pitch);
   const cp = Math.cos(att.pitch);
@@ -587,8 +636,18 @@ function helperTorque(
   } else {
     s.trim = 0;
   }
+  // The finger always steers: while it asks for bank, the helper may also
+  // cancel that share of the build's own roll torque (`buildRoll`, the aero
+  // torque about x), on top of its capped part. Hands off, nothing is
+  // cancelled, so a lopsided plane still pulls.
+  const share = Math.abs(finger.roll);
+  const capX = caps[0] + share * Math.abs(finger.buildRoll);
   return v3(
-    clamp(I[0] * RATE_GAIN * (wx - s.omega.x), -caps[0], caps[0]),
+    clamp(
+      -share * finger.buildRoll + I[0] * RATE_GAIN * (wx - s.omega.x),
+      -capX,
+      capX
+    ),
     clamp(I[4] * RATE_GAIN * (wy - s.omega.y), -caps[1], caps[1]),
     clamp(s.trim + I[8] * RATE_GAIN * (wz - s.omega.z), -caps[2], caps[2])
   );
@@ -659,16 +718,26 @@ export function step(
   );
   const agl = s.pos.y - geo.rest - floor;
 
-  // Auto-approach: latch when lined up before a runway's threshold.
+  // Auto-approach: only while lined up, low, within reach of a runway's
+  // threshold, coming down and not pulled up; let go the moment any of
+  // those stops (the glide path itself always sinks, so it holds).
   if (s.phase === "flying") {
     if (s.approach) {
       const a = approachOf(world, c, att.fwd, s.approach);
-      if (!a || inPitch > 0.5) s.approach = null;
+      if (!a || s.vel.y > -APPROACH_HOLD_SINK || inPitch > APPROACH_PULL)
+        s.approach = null;
     } else {
       const a = approachOf(world, c, att.fwd);
-      if (a && a.along < 0 && s.vel.y <= 0.5)
+      if (
+        a &&
+        a.along < 0 &&
+        s.vel.y < -APPROACH_LATCH_SINK &&
+        inPitch <= APPROACH_PULL
+      )
         s.approach = { runway: a.runway.id, dir: a.dir };
     }
+  } else {
+    s.approach = null;
   }
 
   // The helper's wishes.
@@ -690,12 +759,12 @@ export function step(
       MAX_PITCH_RATE
     );
     wantBankRate = clamp(-2 * att.bank, -MAX_ROLL_RATE, MAX_ROLL_RATE);
-    wantYawRate = inRoll * TAXI_RATE;
+    wantYawRate = inRoll * TAXI_RATE + runwayHold(world, c, att);
   } else if (ground.any) {
     // Rolling out after a touchdown (or settled somewhere): keep straight.
     wantPitchRate = clamp(-1.5 * att.pitch, -MAX_PITCH_RATE, MAX_PITCH_RATE);
     wantBankRate = clamp(-2 * att.bank, -MAX_ROLL_RATE, MAX_ROLL_RATE);
-    wantYawRate = inRoll * TAXI_RATE;
+    wantYawRate = inRoll * TAXI_RATE + runwayHold(world, c, att);
   } else {
     let bankWant = inRoll * WANT_BANK;
     let climbWant = inPitch * WANT_PITCH;
@@ -707,7 +776,8 @@ export function step(
       const toAim = AIM_IN - a.along;
       if (toAim > 0) {
         const hWant = toAim * Math.tan(GLIDE);
-        climbWant += -GLIDE + clamp((hWant - hr) * 0.02, -GLIDE, 3 * DEG);
+        climbWant +=
+          -GLIDE + clamp((hWant - hr) * 0.02, -GLIDE, GLIDE - GLIDE_MIN);
       } else {
         climbWant += -Math.asin(clamp(1.5 / Math.max(speed, 1), 0, 1));
       }
@@ -766,7 +836,8 @@ export function step(
         pitch: wantPitchRate,
         yaw: wantYawRate,
       },
-      trimming
+      trimming,
+      { roll: ground.any ? 0 : inRoll, buildRoll: aero.torque.x }
     )
   );
 
@@ -870,6 +941,7 @@ export function step(
         s.phase = "rolling";
         s.braking = true;
         s.approach = null;
+        s.rollTime = 0;
         events.push({ type: "touchdown", speed: Math.max(sink, 0) });
       }
     }
@@ -881,7 +953,12 @@ export function step(
       events.push({ type: "stuck" });
     }
   } else if (s.phase === "rolling" && s.braking) {
-    if (ground.any && len(velOut) < LANDED_SPEED) {
+    s.rollTime += STEP;
+    if (s.rollTime >= ROLL_GIVE_UP) {
+      // Still creeping (down a slope, say) long after the touchdown.
+      s.phase = "stuck";
+      events.push({ type: "stuck" });
+    } else if (ground.any && len(velOut) < LANDED_SPEED) {
       const rw = onRunway(world, cNew.x, cNew.z);
       if (rw) {
         s.phase = "landed";
