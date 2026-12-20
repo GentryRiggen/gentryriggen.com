@@ -107,6 +107,15 @@ Every Plane Builder change that ships to users (anything in `components/plane-bu
 
 The Versions page (`/plane-builder/versions`) renders the changelog. `lib/plane-builder/__tests__/changelog.test.ts` fails if the version and the top entry disagree. 1.0.0 is the first release: until it ships, keep editing the 1.0.0 entry instead of bumping.
 
+### Wingworks releases
+
+Wingworks is a build-a-plane-and-fly-it game. Every Wingworks change that ships to users (anything in `components/wingworks`, `lib/wingworks`, `app/wingworks`, `public/wingworks*` or `scripts/wingworks*`) is a release:
+
+1. Bump `WINGWORKS_VERSION` in `lib/wingworks/version.ts` (semver: patch for fixes, minor for features, major for big new modes).
+2. Add a matching entry at the top of `CHANGELOG` in `lib/wingworks/changelog.ts`, written from the commits since the last release (`git log <last version commit>..HEAD -- lib/wingworks components/wingworks app/wingworks public/wingworks.webmanifest public/wingworks-icons`), in plain words a young pilot or their parent would follow.
+
+The Versions page (`/wingworks/versions`) renders the changelog. `lib/wingworks/__tests__/changelog.test.ts` fails if the version and the top entry disagree. 0.x pre-releases are unlisted (not in `GAMES`, the sitemap, the home page or the terminal); 1.0.0 is the version that goes on the home page. `scripts/wingworks-icons.mjs` regenerates the home-screen icons.
+
 ### Planet Smasher releases
 
 Every Planet Smasher change that ships to users (anything in `components/planet-smasher`, `lib/planet-smasher`, `app/planet-smasher`, `public/planet-smasher`, `public/planet-smasher-icons` or `public/planet-smasher-sw.js`) is a release:

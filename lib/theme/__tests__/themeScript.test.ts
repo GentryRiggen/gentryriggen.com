@@ -3,6 +3,7 @@ import {
   HARDPOINT_THEME_COLOR,
   FLAMELINGS_THEME_COLOR,
   SHIPWRECK_THEME_COLOR,
+  WINGWORKS_THEME_COLOR,
   TERM_THEME_KEY,
   THEME_SCRIPT,
   fixedThemeColor,
@@ -166,4 +167,18 @@ it("keeps Hardpoint its own gunmetal, light or dark", () => {
   }
   expect(run("/hardpointx", "light").themeColor).toBe("#ffffff");
   expect(fixedThemeColor("/hardpoint/versions")).toBe(HARDPOINT_THEME_COLOR);
+});
+
+it("keeps Wingworks its own sky blue, light or dark", () => {
+  for (const path of [
+    "/wingworks",
+    "/wingworks/",
+    "/wingworks.html",
+    "/wingworks/versions",
+  ]) {
+    expect(run(path).themeColor).toBe(WINGWORKS_THEME_COLOR);
+    expect(run(path, "light").themeColor).toBe(WINGWORKS_THEME_COLOR);
+  }
+  expect(run("/wingworksx", "light").themeColor).toBe("#ffffff");
+  expect(fixedThemeColor("/wingworks/versions")).toBe(WINGWORKS_THEME_COLOR);
 });
