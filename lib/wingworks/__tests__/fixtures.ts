@@ -100,3 +100,18 @@ export function backwardsPropPlane(): PlaneDesign {
 export function noWheelsPlane(): PlaneDesign {
   return build([NOSE_PROP, WINGS, ...TAIL, TANK]);
 }
+
+/**
+ * The starter with a small tank under each wing, out toward the tip (Task 7
+ * tears a wing and its tank off together).
+ */
+export function wingTankPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "tank-small", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}

@@ -54,3 +54,18 @@ export function onRunway(w: World, x: number, z: number): Runway | null {
   }
   return null;
 }
+
+/** What a falling thing lands on: the terrain, or the sea over it. */
+export function surfaceAt(w: World, x: number, z: number): number {
+  return Math.max(w.heightAt(x, z), w.seaLevel);
+}
+
+/** Unit normal of `surfaceAt` (straight up on the sea). */
+export function surfaceNormal(w: World, x: number, z: number): Vec3 {
+  if (w.heightAt(x, z) <= w.seaLevel) return { x: 0, y: 1, z: 0 };
+  const e = 0.5;
+  const dx = (surfaceAt(w, x + e, z) - surfaceAt(w, x - e, z)) / (2 * e);
+  const dz = (surfaceAt(w, x, z + e) - surfaceAt(w, x, z - e)) / (2 * e);
+  const k = 1 / Math.sqrt(dx * dx + 1 + dz * dz);
+  return { x: -dx * k, y: k, z: -dz * k };
+}
