@@ -249,7 +249,7 @@ import PauseMenu from "./menu/PauseMenu";
 import { HANGAR_BG } from "./styles";
 import Ground from "./ground/Ground";
 import FactionPick from "./faction/FactionPick";
-import SaltStory from "./walker/SaltStory";
+import OpeningFilm from "./walker/OpeningFilm";
 import PilotPick from "./menu/PilotPick";
 import { setPilotBody } from "./pilot";
 import type { PilotBody } from "@/lib/hardpoint/pilot";
@@ -511,20 +511,6 @@ export default function Hardpoint() {
 
   const match = save.match;
   const isInBattle = screen === "battle" && match !== null;
-  useHardpointSound(
-    !isLoaded || isLocked
-      ? null
-      : screen === "puzzle"
-        ? scoreForPuzzle(
-            puzzleBoard,
-            puzzleById(puzzleId).foe,
-            activeFaction(save)
-          )
-        : scoreFor(isInBattle ? match : null, activeFaction(save), {
-            isArrival: isInBattle && isEntranceOn,
-          }),
-    save.settings.isChatterOn
-  );
   /**
    * Off the battle (and the path until its marker lands): where the end
    * scenes may show.
@@ -704,6 +690,22 @@ export default function Hardpoint() {
     !notice &&
     !isPilotAsked &&
     shouldRetellOrigin(save);
+  /** The opening is up (0.87.0): it has its own score, so the synth's stops. */
+  const isFilmOn = !isLocked && (isFieldOn || isOriginRetold || isOriginReplay);
+  useHardpointSound(
+    !isLoaded || isLocked || isFilmOn
+      ? null
+      : screen === "puzzle"
+        ? scoreForPuzzle(
+            puzzleBoard,
+            puzzleById(puzzleId).foe,
+            activeFaction(save)
+          )
+        : scoreFor(isInBattle ? match : null, activeFaction(save), {
+            isArrival: isInBattle && isEntranceOn,
+          }),
+    save.settings.isChatterOn
+  );
   const isInviteShown =
     !isPilotAsked &&
     !isOriginRetold &&
@@ -2526,9 +2528,9 @@ export default function Hardpoint() {
           onBack={() => handleChangePilot("him")}
         />
       )}
-      {isFieldOn && !isLocked && <SaltStory onDone={handleFieldDone} />}
+      {isFieldOn && !isLocked && <OpeningFilm onDone={handleFieldDone} />}
       {!isFieldOn && (isOriginRetold || isOriginReplay) && !isLocked && (
-        <SaltStory onDone={handleOriginDone} />
+        <OpeningFilm onDone={handleOriginDone} />
       )}
       {isPickOn && !isLocked && (
         <FactionPick
