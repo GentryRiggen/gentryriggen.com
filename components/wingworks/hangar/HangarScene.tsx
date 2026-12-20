@@ -1,0 +1,205 @@
+"use client";
+
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer } from "@react-three/drei";
+import { Object3D, type DirectionalLight, type Group } from "three";
+import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
+import Island from "../look/Island";
+import { PALETTE } from "../look/palette";
+import Sky, { SUN_DIR } from "../look/Sky";
+import type { HangarBridge } from "./bridge";
+import HangarBuilding from "./HangarBuilding";
+
+/** The turntable starts turning after this long untouched... */
+const IDLE_MS = 9000;
+/** ...and stops again after this long, so an idle hangar draws nothing. */
+const SPIN_FOR_MS = 45000;
+const SPIN_RATE = 0.12;
+const TABLE_R = 5.4;
+/**
+ * The plane's resting turn on the turntable: its nose to the camera's
+ * right and a little towards it (a front three-quarter view), with the
+ * open doors behind it.
+ */
+export const REST_YAW = -Math.PI / 4;
+const REST_ROT: [number, number, number] = [0, REST_YAW, 0];
+
+interface HangarSceneProps {
+  bridge: HangarBridge;
+  /** The plane and everything drawn on it (plane-local, on the turntable). */
+  children: ReactNode;
+  /** Lift the plane so its lowest point rests on the turntable. */
+  restHeight: number;
+  /** Turntable to face forward again (Reset view). */
+  resetKey: number;
+  reducedMotion?: boolean;
+}
+
+/** The turntable: a low disc with a thin orange ring. */
+function Turntable() {
+  return (
+    <group>
+      <mesh position={[0, 0.06, 0]} receiveShadow>
+        <cylinderGeometry args={[TABLE_R, TABLE_R + 0.08, 0.1, 72]} />
+        <meshStandardMaterial
+          color="#4a525c"
+          roughness={0.55}
+          metalness={0.1}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.112, 0]}>
+        <ringGeometry args={[TABLE_R - 0.3, TABLE_R - 0.24, 96]} />
+        <meshStandardMaterial color={PALETTE.orange} roughness={0.5} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * The hangar: the building, the island outside its open doors, the sky,
+ * a low warm sun with soft shadows, and the plane on a turntable that turns
+ * slowly when nobody has touched anything for a while.
+ */
+export default function HangarScene({
+  bridge,
+  children,
+  restHeight,
+  resetKey,
+  reducedMotion = false,
+}: HangarSceneProps) {
+  const table = useRef<Group>(null);
+  const sun = useRef<DirectionalLight>(null);
+  const sunTarget = useMemo(() => new Object3D(), []);
+  const turn = useRef({ reset: resetKey, returning: false });
+  const origin = useMemo(
+    () => ({ x: HANGAR_POS.x, y: HANGAR_POS.y, z: HANGAR_POS.z }),
+    []
+  );
+
+  // The canvas draws on demand: wake it when the turntable should start.
+  const invalidate = useThree((st) => st.invalidate);
+  useEffect(() => {
+    if (reducedMotion) return;
+    const id = window.setInterval(() => {
+      const idle = performance.now() - bridge.lastTouch;
+      if (idle > IDLE_MS && idle < IDLE_MS + SPIN_FOR_MS) invalidate();
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [bridge, invalidate, reducedMotion]);
+
+  useFrame((_, delta) => {
+    const t = turn.current;
+    const g = table.current;
+    if (!g) return;
+    if (t.reset !== resetKey) {
+      t.reset = resetKey;
+      t.returning = true;
+    }
+    const idle = performance.now() - bridge.lastTouch;
+    const spinning =
+      !reducedMotion &&
+      !bridge.holding &&
+      idle > IDLE_MS &&
+      idle < IDLE_MS + SPIN_FOR_MS;
+    const dt = Math.min(delta, 0.1);
+    if (spinning) {
+      t.returning = false;
+      // Eases in over the first two seconds.
+      g.rotation.y += dt * SPIN_RATE * Math.min(1, (idle - IDLE_MS) / 2000);
+      invalidate();
+    } else if (t.returning) {
+      // Reset view: turn back to facing forward.
+      const goal =
+        REST_YAW +
+        Math.round((g.rotation.y - REST_YAW) / (2 * Math.PI)) * 2 * Math.PI;
+      const diff = goal - g.rotation.y;
+      if (Math.abs(diff) < 1e-3) {
+        g.rotation.y = goal;
+        t.returning = false;
+      } else {
+        g.rotation.y += diff * (1 - Math.exp(-6 * dt));
+        invalidate();
+      }
+    }
+  });
+
+  return (
+    <>
+      <Sky fogNear={70} fogFar={1300} />
+      <hemisphereLight args={["#cfe2f5", "#a08e70", 0.55]} />
+      <directionalLight
+        ref={sun}
+        target={sunTarget}
+        position={[SUN_DIR.x * 30, SUN_DIR.y * 30, SUN_DIR.z * 30]}
+        color={PALETTE.sun}
+        intensity={2.4}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-11}
+        shadow-camera-right={11}
+        shadow-camera-top={11}
+        shadow-camera-bottom={-11}
+        shadow-camera-near={5}
+        shadow-camera-far={70}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+        shadow-radius={6}
+      />
+      {/* A cool fill from the open doors. */}
+      <directionalLight
+        position={[-4, 6, -30]}
+        color="#d9ebff"
+        intensity={0.45}
+      />
+      <primitive object={sunTarget} />
+      <Environment resolution={128} frames={1} environmentIntensity={0.5}>
+        <Lightformer
+          form="rect"
+          intensity={2.2}
+          color="#fff6e8"
+          position={[0, 12, 0]}
+          rotation-x={Math.PI / 2}
+          scale={[30, 26, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={3}
+          color="#dcecff"
+          position={[0, 4, -20]}
+          scale={[30, 8, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.2}
+          color="#f5f2ec"
+          position={[20, 4, 0]}
+          rotation-y={-Math.PI / 2}
+          scale={[30, 8, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.2}
+          color="#f5f2ec"
+          position={[-20, 4, 0]}
+          rotation-y={Math.PI / 2}
+          scale={[30, 8, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.6}
+          color="#cfcac0"
+          position={[0, -2, 0]}
+          rotation-x={-Math.PI / 2}
+          scale={[40, 40, 1]}
+        />
+      </Environment>
+      <HangarBuilding />
+      <Island world={HOME} origin={origin} />
+      <group ref={table} rotation={REST_ROT}>
+        <Turntable />
+        <group position={[0, 0.11 + restHeight, 0]}>{children}</group>
+      </group>
+    </>
+  );
+}

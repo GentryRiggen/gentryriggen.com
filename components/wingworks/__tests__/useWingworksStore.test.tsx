@@ -1,0 +1,187 @@
+import { act, renderHook } from "@testing-library/react";
+import { ROOT_UID } from "@/lib/wingworks/build/design";
+import { SAVE_KEY, type SaveData } from "@/lib/wingworks/save";
+import { LOCK_KEY } from "@/lib/wingworks/tabLock";
+import useWingworksStore from "../useWingworksStore";
+
+function stored(): SaveData {
+  return JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null") as SaveData;
+}
+
+function storedCurrent() {
+  const s = stored();
+  return s.planes.find((p) => p.id === s.current)!;
+}
+
+/** A blank plane (just the cockpit) so any free socket takes a part. */
+function blank() {
+  const hook = renderHook(() => useWingworksStore());
+  act(() => hook.result.current.newPlane());
+  return hook;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe("useWingworksStore", () => {
+  it("starts with the starter plane and saves it", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.ready).toBe(true);
+    expect(result.current.design.name).toBe("Starter");
+    expect(result.current.save.planes).toHaveLength(1);
+  });
+
+  it("persists a placed part to localStorage at once", () => {
+    const { result } = blank();
+    const before = storedCurrent().parts.length;
+    let ok = false;
+    act(() => {
+      ok = result.current.place("propeller", ROOT_UID, "nose");
+    });
+    expect(ok).toBe(true);
+    expect(result.current.design.parts).toHaveLength(before + 1);
+    expect(storedCurrent().parts).toHaveLength(before + 1);
+    expect(storedCurrent().parts.some((p) => p.part === "propeller")).toBe(
+      true
+    );
+  });
+
+  it("places the twin too while mirror is on, and not when off", () => {
+    const { result } = blank();
+    act(() => {
+      result.current.place("wing-small", ROOT_UID, "wing-r");
+    });
+    expect(
+      result.current.design.parts.filter((p) => p.part === "wing-small")
+    ).toHaveLength(2);
+    act(() => result.current.undo());
+    act(() => result.current.setMirror(false));
+    expect(stored().settings.mirror).toBe(false);
+    act(() => {
+      result.current.place("wing-small", ROOT_UID, "wing-r");
+    });
+    expect(
+      result.current.design.parts.filter((p) => p.part === "wing-small")
+    ).toHaveLength(1);
+  });
+
+  it("undo restores the design and persists it; redo puts it back", () => {
+    const { result } = blank();
+    const before = result.current.design.parts.length;
+    act(() => {
+      result.current.place("propeller", ROOT_UID, "nose");
+    });
+    expect(result.current.history.past).toHaveLength(1);
+    act(() => result.current.undo());
+    expect(result.current.design.parts).toHaveLength(before);
+    expect(storedCurrent().parts).toHaveLength(before);
+    act(() => result.current.redo());
+    expect(storedCurrent().parts).toHaveLength(before + 1);
+  });
+
+  it("removes and rotates parts, saving each change", () => {
+    const { result } = blank();
+    act(() => {
+      result.current.place("fuselage", ROOT_UID, "tail");
+    });
+    const uid = result.current.design.parts.find(
+      (p) => p.part === "fuselage"
+    )!.uid;
+    act(() => result.current.rotate(uid));
+    expect(storedCurrent().parts.find((p) => p.uid === uid)!.pose).toBe(1);
+    act(() => result.current.remove(uid));
+    expect(storedCurrent().parts.some((p) => p.uid === uid)).toBe(false);
+  });
+
+  it("deleting the current plane selects another", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    const first = result.current.design.id;
+    act(() => result.current.newPlane());
+    const second = result.current.design.id;
+    expect(second).not.toBe(first);
+    act(() => result.current.deletePlane(second));
+    expect(result.current.design.id).toBe(first);
+    expect(stored().planes.map((p) => p.id)).toEqual([first]);
+    expect(stored().current).toBe(first);
+  });
+
+  it("never leaves zero planes: deleting the last makes a new starter", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    const only = result.current.design.id;
+    act(() => result.current.deletePlane(only));
+    expect(result.current.save.planes).toHaveLength(1);
+    expect(result.current.design.id).not.toBe(only);
+    expect(result.current.design.parts.length).toBeGreaterThan(5);
+    expect(stored().planes).toHaveLength(1);
+  });
+
+  it("renaming trims to 24 characters and keeps a name when blank", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    const id = result.current.design.id;
+    act(() =>
+      result.current.renamePlane(id, "   The Very Long Plane Name Indeed  ")
+    );
+    expect(result.current.design.name).toBe("The Very Long Plane Name");
+    expect(storedCurrent().name).toBe("The Very Long Plane Name");
+    act(() => result.current.renamePlane(id, "   "));
+    expect(result.current.design.name).toBe("The Very Long Plane Name");
+  });
+
+  it("copies a plane and selects the copy", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    const id = result.current.design.id;
+    act(() => result.current.copyPlane(id));
+    expect(result.current.save.planes).toHaveLength(2);
+    expect(result.current.design.id).not.toBe(id);
+    expect(result.current.design.parts).toEqual(
+      result.current.save.planes[0].parts
+    );
+    expect(stored().current).toBe(result.current.design.id);
+  });
+
+  it("selecting a plane starts a fresh history", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    const first = result.current.design.id;
+    act(() => result.current.newPlane());
+    act(() => {
+      result.current.place("propeller", ROOT_UID, "nose");
+    });
+    act(() => result.current.selectPlane(first));
+    expect(result.current.design.id).toBe(first);
+    expect(result.current.history.past).toHaveLength(0);
+    expect(stored().current).toBe(first);
+  });
+
+  it("locks when another tab holds the lock and writes nothing", () => {
+    localStorage.setItem(
+      LOCK_KEY,
+      JSON.stringify({ id: "other-tab", at: Date.now() })
+    );
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.locked).toBe(true);
+    act(() => {
+      result.current.place("propeller", ROOT_UID, "nose");
+    });
+    expect(localStorage.getItem(SAVE_KEY)).toBeNull();
+    act(() => result.current.takeOver());
+    expect(result.current.locked).toBe(false);
+  });
+
+  it("saves on hide", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    localStorage.removeItem(SAVE_KEY);
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "hidden",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(stored().current).toBe(result.current.design.id);
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
+  });
+});

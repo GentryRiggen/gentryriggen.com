@@ -47,7 +47,14 @@ const HOME_RUNWAY: Runway = {
   width: 30,
 };
 
-export const HANGAR_HEADING = Math.PI / 2;
+/**
+ * The way the hangar's open doors face, in the runways' heading convention
+ * (0 along +x, PI/2 along +z). The hangar stands at z = +52 beside the
+ * runway (z = 0), so its doors face -z, onto the runway. Inside, the hangar
+ * keeps the world's axes: a plane on its turntable faces +x, along the
+ * runway, and the scene draws the island offset by -HANGAR_POS.
+ */
+export const HANGAR_HEADING = -Math.PI / 2;
 export const HANGAR_POS = v3(135, RUNWAY_Y, 52);
 
 interface FlatZone {

@@ -1,0 +1,90 @@
+// Shared materials: one per paint, made once. A plane of 30 parts uses the
+// same handful, so they batch well and cost nothing to swap.
+import {
+  Color,
+  DoubleSide,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  type Material,
+} from "three";
+import { PALETTE } from "./palette";
+import type { Paint } from "./partShapes";
+
+export type Look = "normal" | "selected" | "fits" | "blocked";
+
+const BASE: Record<
+  Paint,
+  { color: string; roughness: number; metalness: number }
+> = {
+  white: { color: PALETTE.planeWhite, roughness: 0.38, metalness: 0 },
+  orange: { color: PALETTE.orange, roughness: 0.42, metalness: 0 },
+  blue: { color: PALETTE.blue, roughness: 0.42, metalness: 0 },
+  charcoal: { color: PALETTE.charcoal, roughness: 0.5, metalness: 0.1 },
+  tyre: { color: PALETTE.tyre, roughness: 0.9, metalness: 0 },
+  metal: { color: PALETTE.metal, roughness: 0.32, metalness: 0.7 },
+  glass: { color: PALETTE.glass, roughness: 0.05, metalness: 0.5 },
+  seam: { color: "#d5d9df", roughness: 0.55, metalness: 0 },
+  cargo: { color: "#e3e6ea", roughness: 0.6, metalness: 0 },
+};
+
+const made = new Map<string, Material>();
+
+function once<T extends Material>(key: string, make: () => T): T {
+  let m = made.get(key) as T | undefined;
+  if (!m) {
+    m = make();
+    made.set(key, m);
+  }
+  return m;
+}
+
+/** The material for a paint in a look (normal, selected, or a ghost). */
+export function materialFor(paint: Paint, look: Look): Material {
+  if (look === "fits" || look === "blocked") {
+    const c = look === "fits" ? PALETTE.fits : PALETTE.blocked;
+    return once(`ghost-${look}`, () => {
+      const m = new MeshStandardMaterial({
+        color: c,
+        emissive: new Color(c),
+        emissiveIntensity: 0.45,
+        roughness: 0.4,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+      });
+      return m;
+    });
+  }
+  return once(`${paint}-${look}`, () => {
+    const b = BASE[paint];
+    const m = new MeshStandardMaterial({
+      color: b.color,
+      roughness: b.roughness,
+      metalness: b.metalness,
+      envMapIntensity: paint === "glass" ? 1.4 : 0.8,
+    });
+    if (look === "selected") {
+      // A soft blue wash: white paint needs its colour moved, not just a
+      // glow, or tone mapping washes the glow out.
+      m.color.lerp(new Color(PALETTE.blue), 0.42);
+      m.emissive = new Color(PALETTE.blue);
+      m.emissiveIntensity = 0.16;
+    }
+    return m;
+  });
+}
+
+/** The see-through disc of a fast propeller. */
+export function blurMaterial(): Material {
+  return once(
+    "blur",
+    () =>
+      new MeshBasicMaterial({
+        color: "#ffffff",
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        side: DoubleSide,
+      })
+  );
+}

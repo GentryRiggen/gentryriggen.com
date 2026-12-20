@@ -1,0 +1,127 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- pictures are data URLs made on the device */
+import type { PointerEvent as ReactPointerEvent } from "react";
+import { GROUP_ORDER, PARTS } from "@/lib/wingworks/parts/catalog";
+import type { PartGroup, PartId } from "@/lib/wingworks/parts/types";
+import Icon, { GROUP_ICON, GROUP_LABEL } from "../look/icons";
+import { PART_LABEL } from "../look/labels";
+import { GLASS } from "../look/palette";
+import { partThumb } from "../look/partThumbs";
+import useThumbs from "../look/useThumbs";
+
+/** Parts you can drag on (every part but the cockpit every plane starts with). */
+export const TRAY: Record<PartGroup, PartId[]> = GROUP_ORDER.reduce(
+  (acc, g) => {
+    acc[g] = (Object.keys(PARTS) as PartId[]).filter(
+      (id) =>
+        PARTS[id].group === g && PARTS[id].mount && PARTS[id].unlockStars === 0
+    );
+    return acc;
+  },
+  {} as Record<PartGroup, PartId[]>
+);
+export const TRAY_GROUPS = GROUP_ORDER.filter((g) => TRAY[g].length > 0);
+
+interface PartsTrayProps {
+  group: PartGroup;
+  onGroup: (g: PartGroup) => void;
+  /** A finger (or the mouse) came down on a part's tile. */
+  onPartDown: (
+    part: PartId,
+    event: ReactPointerEvent<HTMLButtonElement>
+  ) => void;
+  /** The part being held, if any (its tile dims). */
+  holding: PartId | null;
+}
+
+function Tile({
+  part,
+  onDown,
+  dim,
+}: {
+  part: PartId;
+  onDown: PartsTrayProps["onPartDown"];
+  dim: boolean;
+}) {
+  const src = partThumb(part);
+  return (
+    <button
+      type="button"
+      data-testid={`tile-${part}`}
+      aria-label={PART_LABEL[part]}
+      onPointerDown={(e) => onDown(part, e)}
+      className={`group flex w-[84px] shrink-0 touch-none flex-col items-center gap-0.5 rounded-2xl bg-gradient-to-b from-white/90 to-[#eef1f5]/80 px-1 pt-1.5 pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(20,40,70,0.08)] transition active:scale-95 sm:w-[92px] ${
+        dim ? "opacity-40" : ""
+      }`}
+    >
+      <span className="grid size-[62px] place-items-center sm:size-[68px]">
+        {src ? (
+          <img
+            src={src}
+            alt=""
+            draggable={false}
+            className="pointer-events-none size-full object-contain drop-shadow-[0_3px_4px_rgba(20,30,50,0.18)]"
+          />
+        ) : (
+          <span className="size-10 animate-pulse rounded-full bg-slate-200" />
+        )}
+      </span>
+      <span className="text-[11px] leading-tight font-medium text-slate-600">
+        {PART_LABEL[part]}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The parts tray: a row of group tabs (pictures) over big tiles with
+ * rendered pictures of the real parts. Drag a tile onto the plane.
+ */
+export default function PartsTray({
+  group,
+  onGroup,
+  onPartDown,
+  holding,
+}: PartsTrayProps) {
+  useThumbs();
+  return (
+    <div
+      data-testid="parts-tray"
+      className={`${GLASS} pointer-events-auto flex flex-col gap-2 rounded-[22px] p-2`}
+    >
+      <div role="tablist" aria-label="Parts" className="flex gap-1">
+        {TRAY_GROUPS.map((g) => {
+          const on = g === group;
+          return (
+            <button
+              key={g}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-label={GROUP_LABEL[g]}
+              title={GROUP_LABEL[g]}
+              onClick={() => onGroup(g)}
+              className={`grid h-11 w-11 place-items-center rounded-xl transition active:scale-95 sm:w-12 ${
+                on
+                  ? "bg-white text-[#2f7fd8] shadow-[0_2px_8px_rgba(20,40,70,0.12)]"
+                  : "text-slate-500 hover:bg-white/50"
+              }`}
+            >
+              <Icon name={GROUP_ICON[g]} className="size-[22px]" />
+            </button>
+          );
+        })}
+      </div>
+      <div
+        role="tabpanel"
+        aria-label={GROUP_LABEL[group]}
+        className="flex gap-2"
+      >
+        {TRAY[group].map((p) => (
+          <Tile key={p} part={p} onDown={onPartDown} dim={holding === p} />
+        ))}
+      </div>
+    </div>
+  );
+}
