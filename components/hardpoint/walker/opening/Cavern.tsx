@@ -71,7 +71,7 @@ export default function Cavern({ id, isShown, move, fade }: CavernProps) {
           {/* You, small before her, your back to us: lit amber as she wakes. */}
           <div
             data-testid="hp-film-you"
-            className={`absolute -bottom-[2%] left-1/2 aspect-square h-[34%] -translate-x-1/2 transition-opacity duration-[1200ms] motion-reduce:transition-none ${
+            className={`absolute -bottom-[9%] left-[30%] aspect-square h-[52%] -translate-x-1/2 transition-opacity duration-[1200ms] motion-reduce:transition-none ${
               isYouThere ? "" : "opacity-0"
             }`}
           >
@@ -79,7 +79,7 @@ export default function Cavern({ id, isShown, move, fade }: CavernProps) {
               className={`hp-op-you h-full w-full transition-[filter] duration-[2000ms] motion-reduce:transition-none ${
                 isLit
                   ? "delay-[700ms] [filter:brightness(.95)_sepia(.45)_saturate(1.5)_drop-shadow(0_0_10px_rgba(255,166,77,.45))]"
-                  : "[filter:brightness(.42)_saturate(.8)]"
+                  : "[filter:brightness(.6)_saturate(.85)]"
               }`}
             >
               <Picture
