@@ -46,21 +46,58 @@ function localPoint(p: ResolvedPart, v: Vec3): Vec3 {
   return add(p.pos, localDir(p, v));
 }
 
+const flipQ = (q: Quat): Quat => ({ x: -q.x, y: -q.y, z: q.z, w: q.w });
+
+function attachPlain(
+  parent: ResolvedPart,
+  socket: Socket,
+  def: PartDef,
+  pose: number
+): { pos: Vec3; rot: Quat } {
+  const at = localPoint(parent, socket.pos);
+  const axis = scale(localDir(parent, socket.normal), -1);
+  const align = qFromTo(def.mount!.normal, axis);
+  const turn = qFromAxisAngle(axis, (pose * 2 * Math.PI) / def.poses);
+  const rot = qMul(turn, align);
+  return { pos: sub(at, qRotate(rot, def.mount!.pos)), rot };
+}
+
+/**
+ * Where a part sits on a parent socket. A bare rotation cannot take a part
+ * from a right socket to a left one without turning it round (the half turn
+ * leaves a wing's leading edge facing aft), so a part on a left (-z) socket
+ * is the reflected image of the same part on its right-hand partner, and
+ * comes back with `mirrored` set, exactly like a twin.
+ */
 export function attachTransform(
   parent: ResolvedPart,
   socketId: string,
   def: PartDef,
   pose: number
-): { pos: Vec3; rot: Quat } {
+): { pos: Vec3; rot: Quat; mirrored?: boolean } {
   const socket = parent.def.sockets.find((s) => s.id === socketId);
   if (!socket || !def.mount) throw new Error(`no socket ${socketId}`);
-  const at = localPoint(parent, socket.pos);
-  const out = localDir(parent, socket.normal);
-  const axis = scale(out, -1);
-  const align = qFromTo(def.mount.normal, axis);
-  const turn = qFromAxisAngle(axis, (pose * 2 * Math.PI) / def.poses);
-  const rot = qMul(turn, align);
-  return { pos: sub(at, qRotate(rot, def.mount.pos)), rot };
+  const partner = socket.mirror
+    ? parent.def.sockets.find((s) => s.id === socket.mirror)
+    : undefined;
+  if (!partner || socket.pos.z >= 0) {
+    return attachPlain(parent, socket, def, pose);
+  }
+  // The right-hand attach in the parent's own (unreflected) frame...
+  const virtual: ResolvedPart = {
+    placed: parent.placed,
+    def: parent.def,
+    pos: v3(0, 0, 0),
+    rot: Q_ID,
+  };
+  const right = attachPlain(virtual, partner, def, pose);
+  // ...reflected across the parent's z = 0, then carried to plane space.
+  const f = parent.mirrored === true;
+  return {
+    pos: add(parent.pos, qRotate(parent.rot, f ? right.pos : flipZ(right.pos))),
+    rot: qMul(parent.rot, f ? right.rot : flipQ(right.rot)),
+    mirrored: !f,
+  };
 }
 
 function reflect(r: ResolvedPart, placed: PlacedPart): ResolvedPart {
@@ -68,7 +105,7 @@ function reflect(r: ResolvedPart, placed: PlacedPart): ResolvedPart {
     placed,
     def: r.def,
     pos: flipZ(r.pos),
-    rot: { x: -r.rot.x, y: -r.rot.y, z: r.rot.z, w: r.rot.w },
+    rot: flipQ(r.rot),
     mirrored: !r.mirrored,
   };
 }
@@ -114,7 +151,7 @@ export function layout(parts: readonly PlacedPart[]): ResolvedPart[] {
           resolved = reflect(orig, placed);
         } else {
           const t = attachTransform(parent, placed.socket!, def, placed.pose);
-          resolved = { placed, def, pos: t.pos, rot: t.rot };
+          resolved = { placed, def, pos: t.pos, rot: t.rot, mirrored: t.mirrored };
         }
       }
       done.set(placed.uid, resolved);

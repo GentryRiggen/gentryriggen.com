@@ -78,6 +78,55 @@ describe("layout", () => {
     expect(lt.pos.z).toBeCloseTo(-rt.pos.z, 9);
   });
 
+  it("a lone part on a left socket (no twin) still faces forward", () => {
+    const tail = place("tc", "tail-cone", "c", "tail");
+    const cases: [PlacedPart[], string][] = [
+      [[cockpit, place("w", "wing-small", "c", "wing-l")], "w"],
+      [[cockpit, place("w", "wing-big", "c", "wing-l")], "w"],
+      [[cockpit, tail, place("p", "tailplane", "tc", "plane-l")], "p"],
+      [
+        [
+          cockpit,
+          place("f", "fuselage", "c", "tail"),
+          place("w", "wing-small", "f", "left"),
+        ],
+        "w",
+      ],
+    ];
+    for (const [parts, uid] of cases) {
+      const t = get(layout(parts), uid);
+      expect(t.pos.z).toBeLessThan(-0.5);
+      const s = surfaceOf(t)!;
+      near(s.normal, v3(0, 1, 0));
+      near(s.chord, v3(1, 0, 0));
+    }
+    // and it matches a twin of the right-hand one exactly
+    const lone = get(
+      layout([cockpit, place("w", "wing-small", "c", "wing-l")]),
+      "w"
+    );
+    const twin = get(
+      layout([
+        cockpit,
+        place("a", "wing-small", "c", "wing-r"),
+        place("b", "wing-small", "c", "wing-l", { twin: "a" }),
+      ]),
+      "b"
+    );
+    near(lone.pos, twin.pos);
+    near(qRotate(lone.rot, v3(1, 0, 0)), qRotate(twin.rot, v3(1, 0, 0)));
+    expect(lone.mirrored).toBe(twin.mirrored);
+  });
+
+  it("a left-socket part's own sockets point outward", () => {
+    const r = layout([cockpit, place("w", "wing-small", "c", "wing-l")]);
+    const tip = freeSockets(r).find(
+      (f) => f.owner === "w" && f.socket.id === "tip"
+    )!;
+    expect(tip.normal.z).toBeCloseTo(-1, 9);
+    expect(tip.pos.z).toBeLessThan(-2);
+  });
+
   it("tail fin stands up with a sideways surface", () => {
     const r = layout([
       cockpit,
