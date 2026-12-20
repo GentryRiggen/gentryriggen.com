@@ -5,7 +5,7 @@ import SettingsSheet from "../SettingsSheet";
 
 type Nav = Navigator & { audioSession?: { type: string } };
 
-function renderSheet() {
+function renderSheet(onOpening: () => void = () => undefined) {
   render(
     <SettingsSheet
       isQuickEnemy={false}
@@ -15,10 +15,24 @@ function renderSheet() {
       onHowTo={() => undefined}
       email={null}
       onAccount={() => undefined}
+      onOpening={onOpening}
       onClose={() => undefined}
     />
   );
 }
+
+describe("SettingsSheet: Watch the opening (0.87.0)", () => {
+  it("is there from the start, before training, and plays it", () => {
+    const onOpening = jest.fn();
+    // A fresh save: no training row, no Start over.
+    renderSheet(onOpening);
+    expect(screen.queryByTestId("hp-training-open")).toBeNull();
+    const row = screen.getByTestId("hp-settings-opening");
+    expect(row).toHaveTextContent("Watch the opening");
+    fireEvent.click(row);
+    expect(onOpening).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("SettingsSheet: Play on silent", () => {
   beforeEach(() => {

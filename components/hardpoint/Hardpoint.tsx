@@ -2587,6 +2587,10 @@ export default function Hardpoint() {
             setIsSettingsOpen(false);
             setIsAccountOpen(true);
           }}
+          onOpening={() => {
+            setIsSettingsOpen(false);
+            setIsOriginReplay(true);
+          }}
           onTraining={
             save.career.first && !isTrainingOver(save.drills)
               ? () => {
