@@ -176,9 +176,16 @@ export function nextFoeFaction(career: Career): FactionId {
   return career.bag[0] ?? career.first ?? FACTION_IDS[0];
 }
 
-/** Who you fight next playing `faction`, at that ladder's rank. */
-export function nextFoe(career: Career, faction: FactionId): CommanderId {
-  return opponentFor(nextFoeFaction(career), career.ladders[faction].rank);
+/**
+ * Who you fight next playing `faction`, at that ladder's rank; `vs`, your
+ * wins over each commander, decides which of the faction's two comes.
+ */
+export function nextFoe(
+  career: Career,
+  faction: FactionId,
+  vs: Readonly<Partial<Record<CommanderId, WinLoss>>>
+): CommanderId {
+  return opponentFor(nextFoeFaction(career), career.ladders[faction].rank, vs);
 }
 
 /**

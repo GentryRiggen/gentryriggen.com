@@ -4,10 +4,9 @@ import { IRON_LINE, RATTLE_RUSH } from "../deck/presets";
 import { duelMatch } from "../duel/match";
 import { HOUSE_PILOTS, houseFoe } from "../duel/house";
 import { drillMatch } from "../drills/drills";
-import { leaderOf } from "../commander/commanders";
 import { startMatch } from "../match";
 import { canChangeDeck, rankedFoe, withMatchupDeck } from "../matchupDeck";
-import { RANK, rankedAt } from "../ranked/ranks";
+import { RANK, opponentFor, rankedAt } from "../ranked/ranks";
 import { turnToRetry } from "../retry";
 import { withAction } from "../telemetry/codec";
 import type { SaveData } from "../save";
@@ -77,7 +76,8 @@ describe("changing deck at the matchup (0.82.0)", () => {
 
   it("ranked: the new deck's ladder, and the opponent its rank meets", () => {
     const save = veteranSave();
-    // Brass is at Captain: the bag's faction sends its leader.
+    // Brass is at Captain: the bag's faction sends one of its two from
+    // Captain up.
     const climbed: SaveData = {
       ...save,
       career: {
@@ -94,7 +94,7 @@ describe("changing deck at the matchup (0.82.0)", () => {
       mode: "ranked",
       ladder: "brass",
       slot: "brass",
-      commander: leaderOf(bagFaction).id,
+      commander: opponentFor(bagFaction, RANK.captain, climbed.vs),
     });
     expect(after.match!.commander).not.toBe(before.match!.commander);
     expect(after.match!.battle.seed).toBe(SEED);

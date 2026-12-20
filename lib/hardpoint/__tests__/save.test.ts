@@ -509,7 +509,9 @@ describe("hardpoint save: a ladder per faction (schema 9)", () => {
     const { save } = loaded140().loaded;
     expect(save.selectedDeck).toBe(save0140Ranked.selectedDeck);
     expect(save.stats).toEqual(save0140Ranked.stats);
-    expect(save.vs).toEqual(save0140Ranked.vs);
+    // Commanders who came later (0.86.0) start with no record.
+    expect(save.vs).toMatchObject(save0140Ranked.vs);
+    expect(save.vs.ratchet).toEqual({ won: 0, lost: 0 });
     const { player, enemy } = save0140Ranked.match.battle.sides;
     // An empty deck no longer hurts (0.47.0): its count is gone.
     const { fatigue: mine, ...playerSide } = player;

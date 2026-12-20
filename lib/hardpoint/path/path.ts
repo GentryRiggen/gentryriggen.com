@@ -206,10 +206,11 @@ function rankedPath(save: SaveData, faction: FactionId): Path {
     Math.min(at - PATH_WINDOW.behind, drafts.length - size)
   );
   const end = Math.min(drafts.length, start + size);
-  const nodes = settle(drafts, at, nextFoe(save.career, faction)).slice(
-    start,
-    end
-  );
+  const nodes = settle(
+    drafts,
+    at,
+    nextFoe(save.career, faction, save.vs)
+  ).slice(start, end);
   return { nodes, at: at - start, stretch: "ranked", faction };
 }
 

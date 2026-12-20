@@ -34,6 +34,12 @@ export const CAST: Readonly<Record<SpeakerId, CastVoice>> = {
   rattle: { voice: "Puck", language: "en-US", engine: FLASH, take: 2 },
   wren: { voice: "Achernar", language: "en-GB", engine: PRO, take: 1 },
   pell: { voice: "Kore", language: "en-US", engine: FLASH, take: 2 },
+  ratchet: { voice: "Zephyr", language: "en-US", engine: FLASH, take: 1 },
+  teller: { voice: "Umbriel", language: "en-US", engine: PRO, take: 1 },
+  odell: { voice: "Algenib", language: "en-GB", engine: FLASH, take: 1 },
+  imre: { voice: "Achird", language: "en-GB", engine: PRO, take: 1 },
+  gristle: { voice: "Callirrhoe", language: "en-GB", engine: PRO, take: 1 },
+  hollis: { voice: "Vindemiatrix", language: "en-GB", engine: PRO, take: 1 },
 };
 
 /**

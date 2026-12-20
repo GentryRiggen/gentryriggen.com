@@ -27,12 +27,18 @@ import {
 } from "../commanders";
 
 describe("commanders", () => {
-  it("are six on the ladder, easiest first, with the Warlord last", () => {
+  it("are twelve on the ladder, easiest first, with the Warlord last", () => {
     expect(COMMANDERS.map((c) => c.id)).toEqual([
       "brix",
+      "ratchet",
       "okoro",
+      "teller",
       "rook",
+      "odell",
       "harrow",
+      "imre",
+      "gristle",
+      "hollis",
       "varga",
       "kessra",
     ]);
@@ -120,6 +126,16 @@ describe("commanders", () => {
     expect(() => commanderById("nobody" as "brix")).toThrow();
   });
 
+  it("gives every commander a voice, a different deck from their faction-mate's", () => {
+    for (const c of OPPONENTS) expect(COMMANDER_VOICES[c.id]).toBeDefined();
+    const decks = COMMANDERS.map((c) => [...c.deck].sort().join());
+    const seconds = ["ratchet", "teller", "odell", "imre", "gristle", "hollis"];
+    for (const id of seconds) {
+      const mine = [...commanderById(id as "brix").deck].sort().join();
+      expect(decks.filter((d) => d === mine)).toHaveLength(1);
+    }
+  });
+
   it("splits a name into rank and surname; Wren has only the one", () => {
     const brix = commanderById("brix");
     expect([rankOf(brix), surnameOf(brix)]).toEqual(["Sergeant", "Brix"]);
@@ -165,9 +181,11 @@ describe("who looks a move ahead (0.23.0)", () => {
     clearance: 2,
   });
 
-  it("the leaders, Varga and Kessra do in Practice; the others don't", () => {
+  it("the leaders and the four from Captain up do in Practice; the others don't", () => {
     expect(LEADERS.every((l) => l.isSharp)).toBe(true);
     expect(COMMANDERS.filter((c) => c.isSharp).map((c) => c.id)).toEqual([
+      "gristle",
+      "hollis",
       "varga",
       "kessra",
     ]);

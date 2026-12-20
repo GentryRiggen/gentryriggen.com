@@ -63,6 +63,34 @@ export const RECOGNISED: Readonly<Partial<Record<CommanderId, Recognised>>> = {
     from: "armed",
     line: "She climbed out and waved. How did she see the camera?",
   },
+  ratchet: {
+    from: "standing",
+    line: "I raced past that farm a hundred times. Never looked down.",
+  },
+  gristle: {
+    from: "armed",
+    line: "It came down on Rattle's village and held. Rare, that.",
+  },
+  teller: {
+    from: "standing",
+    line: "Its pilot rang the show once. Asked for something slow.",
+  },
+  hollis: {
+    from: "armed",
+    line: "I have its last pilot on tape. No, I won't play it.",
+  },
+  // Odell writes to every pilot of his who didn't come back. Hers never
+  // came back, and nobody ever said she died.
+  odell: {
+    from: "standing",
+    line: "I never wrote its pilot a letter. Nobody confirmed a death.",
+  },
+  // The drones see more than he is shown: one of them always circled the
+  // vent in the farmer's field.
+  imre: {
+    from: "standing",
+    line: "Sixty-One always circled one farm vent. Now I know why.",
+  },
 };
 
 /** They tell you again after this many more fights. */

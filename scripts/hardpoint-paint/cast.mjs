@@ -108,6 +108,48 @@ export const COMMANDERS = {
     walker:
       "Good Behaviour: a pale grey upright Walker with a square many-lensed camera head like its pilot's helmet, and a tall mast on its back carrying a dish, a yagi antenna and whip aerials.",
   },
+  ratchet: {
+    side: "rattlers",
+    person:
+      "Corporal Ratchet, a wiry young woman in her early twenties with a woman's figure, a street racer who strips Walkers for speed. A low streamlined racing helmet with a single wide wraparound visor glowing coral-red and two short swept-back fins; a short choppy bleached-white ponytail sticking out of the back; a cropped coral-red and white racing jacket covered in patched sponsor-style shapes with no letters, armoured knee pads, fingerless driving gloves, a ring of keys on her belt.",
+    walker:
+      "Burnout: a lean low-slung sprinting Walker built for speed, a streamlined racing-helmet head with a wraparound visor like its pilot's, long reverse-jointed legs, two big exhaust pipes curving up from its hips, coral-red light seams and racing stripes worn half off.",
+  },
+  teller: {
+    side: "quiet",
+    person:
+      "Teller, a tall broad-shouldered ruggedly handsome man in his late forties with an athlete's build, a narrow waist and strong arms, a late-night pirate radio host who jams every band. A rounded helmet like a pair of big padded studio headphones joined over a smooth dark visor with one thin violet line; the visor covers his whole face, only short salt-and-pepper hair showing at the neck; a fitted dark charcoal suit under an open padded grey jacket that sits well on his shoulders, a microphone on a short boom at his chin, coils of cable over one shoulder, a battered portable radio receiver on a strap.",
+    walker:
+      "Dead Air: a heavy hunched Walker with a broad headphone-shaped head and a smooth dark visor like its pilot's helmet, a forest of thin whip aerials and two dish antennas on its back, cables hanging in loops, faint violet light seams.",
+  },
+  odell: {
+    side: "brass",
+    person:
+      "Sergeant-Major Odell, a tall powerfully built man in his fifties, a broad chest, an athlete's shoulders and a narrow waist, a handsome silver fox and the drill instructor who trained a generation. A polished helmet shaped like a campaign hat with a wide flat brim and a narrow glowing gold visor under it; the helmet has a full smooth face plate under the visor so none of his face shows, only short silver hair at the neck; a crisp tailored ivory tunic with gold piping cut close to his frame and a row of small medals, a short swagger stick under one arm, a brass whistle on a chain.",
+    walker:
+      "Parade Rest: a squat immensely solid Walker with a wide-brimmed campaign-hat head and a gold visor slit like its pilot's helmet, a great long-barrelled howitzer on its back and ammunition drums on its hips, gold light seams, polished to a shine.",
+  },
+  imre: {
+    side: "overwatch",
+    person:
+      "Lieutenant Imre, a tall lean athletic young man in his early twenties with broad shoulders and a swimmer's build, a drone pilot who flies a swarm. A smooth white helmet with a wide cyan visor and a ring of tiny cyan pinhole lights around it like a crown of stars; dark curly hair escaping at the neck; a fitted white padded flight jacket with the sleeves pushed up over strong forearms, a controller with two thumbsticks clipped to his chest, a small drone perched on his shoulder like a bird.",
+    walker:
+      "Hive: a tall slim Walker with a round white head ringed with small cyan lights like its pilot's helmet, its back and shoulders a honeycomb of open hexagonal drone bays with dozens of tiny white drones settling into them, cyan light seams.",
+  },
+  gristle: {
+    side: "rattlers",
+    person:
+      "Ma Gristle, a striking strong woman in her late forties with a woman's figure, curvy and athletic with powerful shoulders, the boss of a quarry demolition crew. A dented heavy blast helmet with a thick smoked visor glowing coral-red and a little lamp on the brow; long thick dark braids streaked with silver hanging from under it; a fitted quilted blast vest over a close knitted top, a bandolier of red charges across her chest, a detonator box on a strap at her hip, a half-finished knitted scarf trailing from a pocket.",
+    walker:
+      "Short Fuse: a broad squat quarry Walker with a dented blast-helmet head and a lamp on its brow like its pilot's helmet, a huge rock-breaker arm on one side, racks of red demolition charges on its back, coral-red light seams, scorched and dusty.",
+  },
+  hollis: {
+    side: "quiet",
+    person:
+      "Keeper Hollis, a tall slender elegant woman in her early forties with a woman's figure and long legs, keeper of the Quiet's archive of every voice they ever overheard. A tall narrow hood over a smooth dark visor with a soft violet glow like a lamp behind paper; long straight platinum-silver hair falling from the hood over one shoulder; a long fitted dark grey coat that follows her waist, covered in small pockets with no letters, a tall slim lantern in one hand, rolls of punched tape hanging from her belt.",
+    walker:
+      "Lost Property: a tall gaunt Walker with a narrow hooded head and a soft violet visor like its pilot's, carrying a great tower of small drawers and shelves on its back like a walking archive, long strips of punched tape trailing in the wind, faint violet light seams.",
+  },
 };
 
 /** Expressions: body language and the visor light only. */
@@ -142,8 +184,8 @@ export const STAGES = {
 
 /** You, small beside your Walker: him or her. */
 export const PILOT = {
-  him: "a man pilot with a broad-shouldered build in a white padded flight jacket with a grey harness, dark trousers and boots, a white helmet with a dark visor",
-  her: "a woman pilot with a woman's figure in a white padded flight jacket with a grey harness, dark trousers and boots, a white helmet with a dark visor, a dark ponytail falling from under it",
+  him: "a tall, ruggedly handsome man pilot with a powerful muscular build, broad shoulders, a strong chest, big arms and a narrow waist, in a fitted white flight jacket with a grey harness, dark trousers and boots, a white helmet with a dark visor, short dark hair at the neck",
+  her: "a gorgeous woman pilot with a curvy hourglass figure, full hips, a full bust and a narrow waist, in a fitted white flight jacket with a grey harness, form-fitting dark trousers and boots, a white helmet with a dark visor, a long glossy blonde ponytail falling from under it",
 };
 
 /** The card mechs: smaller machines than a Walker. */
@@ -392,12 +434,24 @@ export const DUEL_STANCES = {
     "leaning forward on the balls of their feet, restless and cocky, one fist raised to the chest, the chain swinging, ready to go",
   wren: "seated upright in her sleek powered wheelchair, rolled forward to face her opponent, one hand on the chair's control, the radio in her lap, perfectly calm",
   pell: "upright and precise, the tablet held at her side in one hand, the other hand at her collar, weight even, watching",
+  ratchet:
+    "bouncing on her toes like a racer on the start line, the ring of keys spinning on one finger, shoulders loose, grinning through the visor",
+  teller:
+    "easy and unhurried, weight on one hip, one hand on the radio receiver at his side, the other lifting the boom microphone to his chin, as if he is about to go on air",
+  odell:
+    "ramrod straight at parade rest, feet apart, the swagger stick tucked under one arm, chin up, the whistle on his chest",
+  imre:
+    "slouched and easy, thumbs on the controller at his chest, the little drone lifting off his shoulder, head cocked as if listening to it",
+  gristle:
+    "planted with her weight on one hip, one gloved hand on the detonator box at her side, the other on her hip, the braids over one shoulder, unimpressed",
+  hollis:
+    "tall and very still, the slim lantern held low before her in both hands, the punched tape stirring at her belt, the hood bowed a little as if listening",
 };
 
 /** You, squared up to them (0.80.0): him or her. */
 export const DUEL_YOU = {
-  him: "He is tall and athletic with broad shoulders and a narrow waist. He stands squared up, feet apart, weight set, gloved fists loose at his sides, ready.",
-  her: "She is tall and athletic with a woman's figure, a narrow waist and long legs, her long glossy dark ponytail falling from under the helmet. She stands squared up, feet apart, weight set on one hip, one gloved hand on the harness strap, ready.",
+  him: "He is tall and powerfully built, ruggedly handsome, with broad shoulders, a strong chest, big arms and a narrow waist. He stands squared up, feet apart, weight set, gloved fists loose at his sides, ready.",
+  her: "She is tall and curvy with an hourglass figure, full hips, a narrow waist and long legs, her long glossy blonde ponytail falling from under the helmet. She stands squared up, feet apart, weight set on one hip, one gloved hand on the harness strap, ready.",
 };
 
 /**

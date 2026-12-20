@@ -37,4 +37,10 @@ export const WALKER_NAMES: Readonly<Record<CommanderId, string>> = {
   rattle: "Klaxon",
   wren: "Pin Drop",
   pell: "Good Behaviour",
+  ratchet: "Burnout",
+  teller: "Dead Air",
+  odell: "Parade Rest",
+  imre: "Hive",
+  gristle: "Short Fuse",
+  hollis: "Lost Property",
 };

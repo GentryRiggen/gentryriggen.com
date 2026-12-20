@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.86.0",
+    date: "2026-12-20",
+    title: "New faces",
+    highlights: [
+      "Six new commanders, each painted, voiced and fighting their own way. Below Captain: Corporal Ratchet, a coast-road racer (Rattlers); Teller, the pirate radio host (The Quiet); Sergeant-Major Odell, who trained half the Legion (Brass); Lieutenant Imre and his swarm (Overwatch). From Captain up: Ma Gristle, the quarry demolition boss (Rattlers), and Keeper Hollis of the Quiet's archive.",
+      "General Varga and Warlord Kessra leave Practice and fight in ranked from Captain up.",
+      "Every faction now has two commanders at every rank, so you meet eight different opponents instead of four. Beat one and the other comes next; lose and the same one wants the rematch.",
+      "Your pilot is repainted: her blonde and curvier, him broader and more rugged, in the hangar, the pilot pick and the duel showdown.",
+      "On a trip? Open the game online once after updating so the new paintings and voices are saved for offline play.",
+    ],
+  },
+  {
     version: "0.85.0",
     date: "2026-12-19",
     title: "Plays offline",

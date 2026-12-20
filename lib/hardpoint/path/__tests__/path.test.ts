@@ -125,9 +125,9 @@ describe("the path on the ladder", () => {
       rank: RANK.private,
       hardpoint: "Millbrook Well",
     });
-    // The next ranked foe (the bag's Rattlers at Recruit: Brix) stands on
-    // the next node.
-    expect(after[0].commander).toBe("brix");
+    // The next ranked foe (the bag's Rattlers at Recruit: Ratchet, the
+    // newer face) stands on the next node.
+    expect(after[0].commander).toBe("ratchet");
   });
 
   it("skipped training starts straight on the ladder", () => {

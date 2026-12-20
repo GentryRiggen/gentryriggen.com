@@ -27,6 +27,12 @@ import { ROOK } from "./voices/rook";
 import { VANE } from "./voices/vane";
 import { VARGA } from "./voices/varga";
 import { WREN } from "./voices/wren";
+import { GRISTLE } from "./voices/gristle";
+import { HOLLIS } from "./voices/hollis";
+import { IMRE } from "./voices/imre";
+import { ODELL } from "./voices/odell";
+import { RATCHET } from "./voices/ratchet";
+import { TELLER } from "./voices/teller";
 
 /**
  * What a line answers. "Their" is the commander's side, "player" yours.
@@ -126,4 +132,10 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   rattle: RATTLE,
   wren: WREN,
   pell: PELL,
+  ratchet: RATCHET,
+  teller: TELLER,
+  odell: ODELL,
+  imre: IMRE,
+  gristle: GRISTLE,
+  hollis: HOLLIS,
 };

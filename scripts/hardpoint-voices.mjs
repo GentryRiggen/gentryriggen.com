@@ -36,7 +36,7 @@ const CACHE = join(ROOT, "node_modules/.cache/hardpoint-voices");
 const LISTENER = "gemini-3.8-flash";
 // TAKES=2 for a long script: each take costs a fraction of a cent.
 const TAKES = Number(process.env.TAKES ?? 3);
-const AT_ONCE = 12;
+const AT_ONCE = Number(process.env.AT_ONCE ?? 12);
 
 const run = promisify(execFile);
 
@@ -65,6 +65,8 @@ const FACTION = {
   ...{ brix: "rattlers", rattle: "rattlers" },
   ...{ okoro: "quiet", wren: "quiet" },
   ...{ harrow: "overwatch", kessra: "overwatch", pell: "overwatch" },
+  ...{ odell: "brass", ratchet: "rattlers", gristle: "rattlers" },
+  ...{ teller: "quiet", hollis: "quiet", imre: "overwatch" },
 };
 
 const TRIM = "silenceremove=start_periods=1:start_threshold=-48dB";

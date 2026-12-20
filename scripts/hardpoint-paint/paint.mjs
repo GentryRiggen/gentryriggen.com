@@ -380,8 +380,8 @@ master("icon", {
 // Who climbs in? (0.74.0): a hero portrait each for the first pick, then
 // the glow pass on it.
 const PICK_POSE = {
-  her: "She is striking: tall, athletic and confident, with a woman's hourglass figure, long legs and a narrow waist. Her suit is the reference's, tailored and sleek: a cropped fitted white flight jacket, half unzipped at the collar over a black fitted under-suit, the grey harness cinched snug at the waist, form-fitting dark flight trousers and tall boots. She stands in a relaxed contrapposto, weight on one hip, one gloved hand on her hip and the other resting lightly on the harness strap at her collarbone, head tilted, as if she has just caught the viewer looking. Her long glossy dark ponytail flies out behind her in the downdraft.",
-  him: "He is striking: tall, athletic and confident, with broad shoulders, a strong chest and a narrow waist, a V-shaped build. His suit is the reference's, tailored and sleek: a fitted white flight jacket half unzipped at the collar over a black fitted under-suit, the grey harness cinched snug, form-fitting dark flight trousers and boots. He leans back against the Walker's shin with one boot crossed over the other, arms folded, head tilted, as if he has just caught the viewer looking.",
+  her: "She is striking: tall, athletic and confident, with a curvy hourglass figure, full hips, a full bust, long legs and a narrow waist. Her suit is the reference's, tailored and sleek: a cropped fitted white flight jacket, half unzipped at the collar over a black fitted under-suit, the grey harness cinched snug at the waist, form-fitting dark flight trousers and tall boots. She stands in a relaxed contrapposto, weight on one hip, one gloved hand on her hip and the other resting lightly on the harness strap at her collarbone, head tilted, as if she has just caught the viewer looking. Her long glossy blonde ponytail flies out behind her in the downdraft.",
+  him: "He is striking: tall, ruggedly handsome and confident, powerfully muscular, with broad shoulders, a strong chest, big arms and a narrow waist, a V-shaped build, masculine and rugged. His suit is the reference's, tailored and sleek: a fitted white flight jacket half unzipped at the collar over a black fitted under-suit, the grey harness cinched snug, form-fitting dark flight trousers and boots. He leans back against the Walker's shin with one boot crossed over the other, arms folded, head tilted, as if he has just caught the viewer looking.",
 };
 for (const [body, pilot] of Object.entries(PILOT)) {
   master(`pick-${body}`, {
@@ -681,16 +681,16 @@ for (const doom of Object.keys(DOOMS)) {
     }
 }
 for (const body of Object.keys(PILOT))
-  cut(`hangar-pilot-${body}`, `pilot-${body}`, 900, 1200, { isKeyed: true });
+  cut(`hangar-pilot-${body}-2`, `pilot-${body}`, 900, 1200, { isKeyed: true });
 // The showdown's pilots (0.80.0); another player's in each side's light.
 for (const id of Object.keys(COMMANDERS))
   cut(`duel-${id}`, `duel-${id}`, 720, 1280, { isKeyed: true });
 // Painted facing the wrong way, so mirrored: yours must face right.
-const DUEL_FLOP = new Set(["duel-you-him"]);
+const DUEL_FLOP = new Set(["duel-you-him-2"]);
 for (const body of Object.keys(PILOT))
-  cut(`duel-you-${body}`, `duel-you-${body}`, 720, 1280, {
+  cut(`duel-you-${body}-2`, `duel-you-${body}`, 720, 1280, {
     isKeyed: true,
-    isFlopped: DUEL_FLOP.has(`duel-you-${body}`),
+    isFlopped: DUEL_FLOP.has(`duel-you-${body}-2`),
   });
 for (const side of SIDE_IDS)
   cut(`duel-anyone-${side}`, "duel-anyone", 720, 1280, {
@@ -698,7 +698,7 @@ for (const side of SIDE_IDS)
     light: SIDES[side].hex,
   });
 for (const body of Object.keys(PILOT))
-  cut(`pick-${body}-2`, `pick-${body}`, 960, 1440, { position: "north" });
+  cut(`pick-${body}-3`, `pick-${body}`, 960, 1440, { position: "north" });
 for (const id of Object.keys(SALT)) {
   cut(`salt-${id}-wide`, `salt-${id}-wide`, 1920, 1080, { quality: 70 });
   cut(`salt-${id}-tall`, `salt-${id}-tall`, 1080, 1920, { quality: 70 });

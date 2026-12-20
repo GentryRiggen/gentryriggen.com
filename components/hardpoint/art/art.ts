@@ -105,7 +105,7 @@ export function saltHerArt(isLit: boolean): string {
 
 /** You as her or him, to pick from (0.63.0). */
 export function pickArt(body: "her" | "him"): string {
-  return `${ROOT}/pick-${body}-2.webp`;
+  return `${ROOT}/pick-${body}-3.webp`;
 }
 
 /** One Walker on black, dark or lit. Only yours has stages. */
@@ -138,7 +138,7 @@ export function fallArt(
 
 /** You standing, for the Hangar (0.72.0): her or him. */
 export function hangarPilotArt(): string {
-  return `${ROOT}/hangar-pilot-${isHerPilot() ? "her" : "him"}.webp`;
+  return `${ROOT}/hangar-pilot-${isHerPilot() ? "her" : "him"}-2.webp`;
 }
 
 /**
@@ -151,7 +151,7 @@ export type DuelistWho = CommanderId | "you" | `them-${FactionId}`;
 /** A pilot standing full-body, off a green screen (0.80.0). */
 export function duelistArt(who: DuelistWho): string {
   if (who === "you")
-    return `${ROOT}/duel-you-${isHerPilot() ? "her" : "him"}.webp`;
+    return `${ROOT}/duel-you-${isHerPilot() ? "her" : "him"}-2.webp`;
   if (who.startsWith("them-"))
     return `${ROOT}/duel-anyone-${who.slice("them-".length)}.webp`;
   return `${ROOT}/duel-${who}.webp`;

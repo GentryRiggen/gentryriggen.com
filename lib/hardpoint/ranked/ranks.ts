@@ -15,8 +15,9 @@
  *   lasts, is worth an extra star, below Captain only.
  * - Warlord is the top: wins there count as Warlord victories (stars cap
  *   and still guard against a drop to General).
- * - Who you fight (`opponentFor`): a lieutenant of the opponent's faction
- *   below Captain, its leader from Captain up, as sharp as your rank says
+ * - Who you fight (`opponentFor`): one of two of the opponent's faction
+ *   below Captain and one of two from Captain up (`RANKED_FOES`, 0.86.0),
+ *   taking turns by your wins over them, as sharp as your rank says
  *   (`SHARPNESS`). Which faction comes next is ./career.ts's shuffle bag.
  */
 
@@ -155,19 +156,38 @@ export const LIEUTENANTS: Readonly<Record<FactionId, CommanderId>> = {
   overwatch: "harrow",
 };
 
-/** The leader of each faction (the same ids as `LEADERS`). */
-const LEADER_IDS: Readonly<Record<FactionId, CommanderId>> = {
-  brass: "vane",
-  rattlers: "rattle",
-  quiet: "wren",
-  overwatch: "pell",
+/**
+ * Who may fight for each faction (0.86.0): two below Captain and two from
+ * Captain up, the newer face first. Varga and Kessra came over from
+ * Practice; the other four are the seconds.
+ */
+export const RANKED_FOES: Readonly<
+  Record<
+    FactionId,
+    { below: readonly CommanderId[]; above: readonly CommanderId[] }
+  >
+> = {
+  brass: { below: ["odell", "rook"], above: ["kessra", "vane"] },
+  rattlers: { below: ["ratchet", "brix"], above: ["gristle", "rattle"] },
+  quiet: { below: ["teller", "okoro"], above: ["hollis", "wren"] },
+  overwatch: { below: ["imre", "harrow"], above: ["varga", "pell"] },
 };
 
-/** Who fights for `faction` against a player at `rank`. */
-export function opponentFor(faction: FactionId, rank: number): CommanderId {
-  return clampRank(rank) < RANK.captain
-    ? LIEUTENANTS[faction]
-    : LEADER_IDS[faction];
+/**
+ * Who fights for `faction` against a player at `rank`. They take turns by
+ * your wins over them (`vs`, wins in Practice too): each win brings the
+ * other one, and a loss brings the same one back for the rematch. Nothing
+ * random and nothing stored.
+ */
+export function opponentFor(
+  faction: FactionId,
+  rank: number,
+  vs: Readonly<Partial<Record<CommanderId, WinLoss>>> = {}
+): CommanderId {
+  const band = RANKED_FOES[faction];
+  const pool = clampRank(rank) < RANK.captain ? band.below : band.above;
+  const wins = pool.reduce((sum, id) => sum + (vs[id]?.won ?? 0), 0);
+  return pool[wins % pool.length];
 }
 
 /** Your place on one faction's ladder, as the save keeps it. */

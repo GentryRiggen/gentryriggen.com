@@ -36,6 +36,8 @@ export function loadLines(modulePath, expression) {
     cwd: ROOT,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
+    // The whole script as JSON: over a megabyte since 0.86.0.
+    maxBuffer: 64 * 1024 * 1024,
   });
   return JSON.parse(out.trim().split("\n").pop());
 }
