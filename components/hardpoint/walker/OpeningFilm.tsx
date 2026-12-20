@@ -72,6 +72,19 @@ export default function OpeningFilm({ onDone }: OpeningFilmProps) {
   const isLit = id === "lit";
   const cut = CUTS[beat.part];
 
+  // Keyboard focus comes into the film, off the page behind it, and goes
+  // back to whatever had it when the film closes.
+  useEffect(() => {
+    const before =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    scene.current?.focus({ preventScroll: true });
+    return () => {
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, []);
+
   // With less motion nothing fades in: each line is out as it comes.
   useEffect(() => {
     if (isReduced) shown(id);
@@ -118,8 +131,9 @@ export default function OpeningFilm({ onDone }: OpeningFilmProps) {
       data-beat-at={id}
       data-film={isReduced ? "stills" : "painted"}
       ref={scene}
+      tabIndex={-1}
       onClick={beats.onClick}
-      className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black text-[#f2f0ea] ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black outline-none text-[#f2f0ea] ${SAFE_INSETS}`}
     >
       {/* safe-area-ok: the paintings and the letterbox run to the edges */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">

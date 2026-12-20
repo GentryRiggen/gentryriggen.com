@@ -141,14 +141,20 @@ export function openingBeat(id: OpeningBeatId): OpeningBeat {
   return OPENING.find((beat) => beat.id === id) ?? OPENING[0];
 }
 
+/** How long a beat lasts with nobody saying it: its card, then reading time. */
+export function readingBeatMs(beat: OpeningBeat): number {
+  if (!beat.line) return beat.ms ?? 0;
+  return (beat.card ? CARD_MS : 0) + paced(readingMs(beat.line));
+}
+
 /**
- * How long a beat lasts: a line as long as the voice takes (`spokenMs`),
- * or long enough to read at the talking pace; its card first.
+ * How long a beat lasts: `spokenMs` when the narrator says it (counted
+ * from when it was known, card and all: the beat's clock starts again
+ * then), else its reading time.
  */
 export function beatMs(beat: OpeningBeat, spokenMs?: number): number {
   if (!beat.line) return beat.ms ?? 0;
-  const card = beat.card ? CARD_MS : 0;
-  return card + (spokenMs ?? paced(readingMs(beat.line)));
+  return spokenMs ?? readingBeatMs(beat);
 }
 
 /** The beats as `useBeats` plays them: `climb` waits for Climb in. */

@@ -71,6 +71,7 @@ export function useHardpointSound(
       hasMusic: isMusicOn,
       hasVoice: isOn,
       speaker: narrator,
+      onEngine: audio.onEngine,
     });
     return () => setFilmEngine(null, { hasMusic: false, hasVoice: false });
   }, [audio, isMusicOn, isOn, narrator]);

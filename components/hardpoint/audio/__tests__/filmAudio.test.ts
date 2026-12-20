@@ -5,6 +5,7 @@ import { createSpeaker } from "../commanderVoice";
 import {
   filmAudio,
   FILM_MUSIC,
+  RETRY_S,
   MUSIC_GAIN,
   narratorSetting,
   setFilmEngine,
@@ -68,8 +69,9 @@ function fakeEngine() {
       sources.push(source);
       return source;
     },
-    decodeAudioData: (_: ArrayBuffer, done: (b: unknown) => void) =>
-      done(bufferOf(40)),
+    decodeAudioData: jest.fn((_: ArrayBuffer, done: (b: unknown) => void) =>
+      done(bufferOf(40))
+    ),
     createBuffer: (_: number, length: number) => bufferOf(length / 24_000),
   };
   return {
@@ -210,5 +212,134 @@ describe("the opening's sound (0.87.0)", () => {
     await settle();
     await settle();
     expect(sources).toHaveLength(1);
+  });
+
+  it("keeps only the cue playing and the next one decoded", async () => {
+    const { engine, ctx } = fakeEngine();
+    setFilmEngine(() => engine, { hasMusic: true, hasVoice: true });
+    const decodes = ctx.decodeAudioData as jest.Mock;
+    filmAudio().music("war");
+    await settle();
+    await settle();
+    // The war, and the cue after it, made ready.
+    expect(decodes).toHaveBeenCalledTimes(2);
+    filmAudio().music("after", 0);
+    await settle();
+    await settle();
+    // Already there: only the salt is decoded ahead.
+    expect(decodes).toHaveBeenCalledTimes(3);
+    filmAudio().music("war", 0);
+    await settle();
+    await settle();
+    // The war was let go of: decoded again (the cue after it is still held).
+    expect(decodes).toHaveBeenCalledTimes(4);
+  });
+});
+
+/** The sound comes late: the first tap after the film opened, or a rebuild. */
+describe("the opening's sound, once the sound is there", () => {
+  const realFetch = global.fetch;
+  beforeEach(() => {
+    window.localStorage.clear();
+    narratorSetting.resetMemory();
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    })) as unknown as typeof fetch;
+  });
+  afterEach(() => {
+    filmAudio().music(null, 0);
+    setFilmEngine(null, { hasMusic: false, hasVoice: false });
+    global.fetch = realFetch;
+    jest.restoreAllMocks();
+  });
+
+  /** An engine that isn't there yet, and tells of each new one. */
+  function lateAudio() {
+    let current: VoiceEngine | null = null;
+    const listeners = new Set<(engine: VoiceEngine) => void>();
+    return {
+      engineNow: () => current,
+      onEngine: (listener: (engine: VoiceEngine) => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      arrive(engine: VoiceEngine) {
+        current = engine;
+        listeners.forEach((listener) => listener(engine));
+      },
+    };
+  }
+
+  it("starts the cue wanted and says the line on screen when it arrives", async () => {
+    const audio = lateAudio();
+    setFilmEngine(audio.engineNow, {
+      hasMusic: true,
+      hasVoice: true,
+      onEngine: audio.onEngine,
+    });
+    filmAudio().music("war");
+    const onLate = jest.fn();
+    expect(filmAudio().narrate(FIRST, 0, onLate)).toBeNull();
+    const { engine, sources } = fakeEngine();
+    audio.arrive(engine);
+    expect(onLate).toHaveBeenCalledWith(
+      expect.objectContaining({ seconds: expect.any(Number) })
+    );
+    await settle();
+    await settle();
+    // The line and the war, both on the new engine.
+    expect(sources.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("leaves a line quiet once it is too late for it", () => {
+    const audio = lateAudio();
+    setFilmEngine(audio.engineNow, {
+      hasMusic: true,
+      hasVoice: true,
+      onEngine: audio.onEngine,
+    });
+    const now = jest.spyOn(Date, "now").mockReturnValue(1000);
+    const onLate = jest.fn();
+    filmAudio().narrate(FIRST, 0, onLate);
+    now.mockReturnValue(1000 + RETRY_S * 1000 + 100);
+    audio.arrive(fakeEngine().engine);
+    expect(onLate).not.toHaveBeenCalled();
+  });
+
+  it("says nothing late for a line already gone", () => {
+    const audio = lateAudio();
+    setFilmEngine(audio.engineNow, {
+      hasMusic: true,
+      hasVoice: true,
+      onEngine: audio.onEngine,
+    });
+    const onLate = jest.fn();
+    filmAudio().narrate(FIRST, 0, onLate);
+    filmAudio().hush();
+    audio.arrive(fakeEngine().engine);
+    expect(onLate).not.toHaveBeenCalled();
+  });
+
+  it("moves the music onto a rebuilt engine", async () => {
+    const audio = lateAudio();
+    const first = fakeEngine();
+    audio.arrive(first.engine);
+    setFilmEngine(audio.engineNow, {
+      hasMusic: true,
+      hasVoice: true,
+      onEngine: audio.onEngine,
+    });
+    filmAudio().music("salt");
+    await settle();
+    await settle();
+    expect(first.sources).toHaveLength(1);
+    const second = fakeEngine();
+    audio.arrive(second.engine);
+    expect(first.sources[0].stop).toHaveBeenCalled();
+    await settle();
+    await settle();
+    expect(second.sources).toHaveLength(1);
+    expect(second.sources[0].start).toHaveBeenCalled();
   });
 });

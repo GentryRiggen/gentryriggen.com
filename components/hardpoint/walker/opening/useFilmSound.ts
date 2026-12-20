@@ -5,18 +5,26 @@ import {
   NARRATOR_LINES,
   type OpeningBeatId,
 } from "@/lib/hardpoint/walker/origin";
-import { filmAudio } from "../../audio/filmAudio";
+import { filmAudio, type Said } from "../../audio/filmAudio";
 import { playSound } from "../../audio/sound";
 import {
   AFTER_VOICE_MS,
   CARD_MS,
   FILM_CUES,
   openingBeat,
+  readingBeatMs,
   SHOTS,
 } from "./shots";
 
 /** Leaving the film, its music fades this long. */
 const LEAVE_FADE_S = 1.5;
+/**
+ * A line due this long ago that still isn't heard (it came too late, or
+ * wouldn't decode) never will be: the beat goes back to reading time.
+ */
+export const UNHEARD_MS = 1300;
+/** The least a beat has left when it goes back to reading time. */
+const LEAST_MS = 300;
 
 export interface FilmHits {
   /** Counts the flashes and the shakes so far: a new one plays each again. */
@@ -28,8 +36,7 @@ export interface FilmHits {
  * The opening's sound, beat by beat: the narrator says each line (after its
  * card), the music follows the parts, and impacts land on their marks with
  * a flash or a shake (not with less motion). Leaving fades the music out.
- * `onSpoken`: a line is being said, and lasts this long as heard, with its
- * pause after.
+ * `onSpoken`: how long the beat playing should now last, from now.
  */
 export function useFilmSound(
   id: OpeningBeatId,
@@ -60,9 +67,29 @@ export function useFilmSound(
       film.hush();
       return;
     }
-    const said = film.narrate(beat.line, beat.card ? CARD_MS / 1000 : 0);
-    // The beat's clock starts again as long as the voice: it has only begun.
-    if (said) spoken.current(id, said.seconds * 1000 + AFTER_VOICE_MS);
+    const began = Date.now();
+    const card = beat.card ? CARD_MS : 0;
+    let isLive = true;
+    let check: number | undefined;
+    // The beat lasts as long as the voice, from when it is known to start;
+    // a voice that never starts gives the beat back its reading time.
+    const follow = (said: Said) => {
+      if (!isLive) return;
+      const due = Math.max(0, card - (Date.now() - began));
+      spoken.current(id, due + said.seconds * 1000 + AFTER_VOICE_MS);
+      window.clearTimeout(check);
+      check = window.setTimeout(() => {
+        if (said.heard() !== null) return;
+        const left = readingBeatMs(beat) - (Date.now() - began);
+        spoken.current(id, Math.max(LEAST_MS, left));
+      }, due + UNHEARD_MS);
+    };
+    const said = film.narrate(beat.line, card / 1000, follow);
+    if (said) follow(said);
+    return () => {
+      isLive = false;
+      window.clearTimeout(check);
+    };
   }, [id]);
 
   useEffect(() => {

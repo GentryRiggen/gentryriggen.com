@@ -5,7 +5,15 @@ import { filmAudio, narratorSetting } from "../../audio/filmAudio";
 import { GUARD_MS } from "../../cinema/useBeats";
 import { setPilotBody } from "../../pilot";
 import OpeningFilm from "../OpeningFilm";
-import { beatMs, CARD_MS, filmBeats, openingBeat } from "../opening/shots";
+import {
+  AFTER_VOICE_MS,
+  beatMs,
+  CARD_MS,
+  filmBeats,
+  openingBeat,
+  readingBeatMs,
+} from "../opening/shots";
+import { UNHEARD_MS } from "../opening/useFilmSound";
 
 const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
 const scene = () => screen.getByTestId("hp-field");
@@ -142,13 +150,85 @@ describe("the opening (0.87.0)", () => {
   });
 });
 
+describe("the opening, with the narrator", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    window.localStorage.clear();
+    narratorSetting.resetMemory();
+    reduceMotion(false);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const toFog = () => wait(openingBeat("step").ms!);
+
+  it("holds a line as long as the voice takes", () => {
+    jest
+      .spyOn(filmAudio(), "narrate")
+      .mockReturnValue({ seconds: 9, heard: () => 0.5 });
+    render(<OpeningFilm onDone={jest.fn()} />);
+    toFog();
+    wait(readingBeatMs(openingBeat("fog")) + 500);
+    expect(scene()).toHaveAttribute("data-beat-at", "fog");
+    wait(9000 + AFTER_VOICE_MS);
+    expect(scene()).toHaveAttribute("data-beat-at", "foot");
+  });
+
+  it("gives a line its reading time back when the voice never starts", () => {
+    jest
+      .spyOn(filmAudio(), "narrate")
+      .mockReturnValue({ seconds: 9, heard: () => null });
+    render(<OpeningFilm onDone={jest.fn()} />);
+    toFog();
+    wait(UNHEARD_MS);
+    wait(readingBeatMs(openingBeat("fog")) - UNHEARD_MS + 50);
+    expect(scene()).toHaveAttribute("data-beat-at", "foot");
+  });
+
+  it("waits for a line said late, once the sound comes", () => {
+    let late:
+      ((said: { seconds: number; heard: () => number }) => void) | undefined;
+    jest
+      .spyOn(filmAudio(), "narrate")
+      .mockImplementation((_text, _delay, onLate) => {
+        late = onLate;
+        return null;
+      });
+    render(<OpeningFilm onDone={jest.fn()} />);
+    toFog();
+    wait(800);
+    act(() => late?.({ seconds: 9, heard: () => 0.2 }));
+    wait(readingBeatMs(openingBeat("fog")));
+    expect(scene()).toHaveAttribute("data-beat-at", "fog");
+    wait(9000 + AFTER_VOICE_MS);
+    expect(scene()).toHaveAttribute("data-beat-at", "foot");
+  });
+});
+
+describe("the opening and the keyboard", () => {
+  it("takes focus from the page behind, and gives it back", () => {
+    const behind = document.createElement("button");
+    document.body.append(behind);
+    behind.focus();
+    const { unmount } = render(<OpeningFilm onDone={jest.fn()} />);
+    expect(screen.getByTestId("hp-field")).toHaveFocus();
+    unmount();
+    expect(behind).toHaveFocus();
+    behind.remove();
+  });
+});
+
 describe("the opening's timing", () => {
   it("gives a line the voice's length, or its reading time, after its card", () => {
     const fog = openingBeat("fog");
     expect(beatMs(fog)).toBe(paced(readingMs(fog.line!)));
     expect(beatMs(fog, 4200)).toBe(4200);
     const march = openingBeat("march");
-    expect(beatMs(march, 5000)).toBe(CARD_MS + 5000);
+    expect(beatMs(march)).toBe(CARD_MS + paced(readingMs(march.line!)));
+    // Spoken: as long as the voice, counted from when it was known.
+    expect(beatMs(march, 5000)).toBe(5000);
   });
 
   it("holds on her until Climb in, then her eye", () => {
