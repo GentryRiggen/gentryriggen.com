@@ -15,6 +15,11 @@ interface BuildHudProps {
   mirror: boolean;
   /** Null until the first plane has been looked at. */
   analysis: Analysis | null;
+  /**
+   * `analysis` is an earlier design's while this one is worked out: shown
+   * dimmed, and it never holds Fly back.
+   */
+  settling?: boolean;
   onUndo: () => void;
   onRedo: () => void;
   onToggleMirror: () => void;
@@ -58,7 +63,13 @@ function barClass(value: number): string {
   return value > 0 && step === 0 ? "w-[4%]" : BAR_WIDTH[step];
 }
 
-function VerdictChip({ analysis }: { analysis: Analysis | null }) {
+function VerdictChip({
+  analysis,
+  settling,
+}: {
+  analysis: Analysis | null;
+  settling: boolean;
+}) {
   if (!analysis) {
     return (
       <div
@@ -73,8 +84,12 @@ function VerdictChip({ analysis }: { analysis: Analysis | null }) {
     <div
       data-testid="verdict-chip"
       data-verdict={kind}
+      data-settling={settling || undefined}
       role="status"
-      className={`${GLASS} flex h-11 items-center gap-2.5 rounded-full py-1 pr-5 pl-1.5`}
+      aria-busy={settling || undefined}
+      className={`${GLASS} flex h-11 items-center gap-2.5 rounded-full py-1 pr-5 pl-1.5 transition-opacity duration-200 ${
+        settling ? "opacity-55" : ""
+      }`}
     >
       <span
         className={`grid size-8 place-items-center rounded-full ${
@@ -92,11 +107,22 @@ function VerdictChip({ analysis }: { analysis: Analysis | null }) {
   );
 }
 
-function GaugePanel({ gauges }: { gauges: Gauges | null }) {
+function GaugePanel({
+  gauges,
+  settling,
+}: {
+  gauges: Gauges | null;
+  settling: boolean;
+}) {
   return (
     <ul
       aria-label="How it flies"
-      className={`${GLASS} pointer-events-auto flex flex-col gap-2.5 rounded-2xl px-3 py-3.5`}
+      aria-busy={settling || undefined}
+      data-testid="gauges"
+      data-settling={settling || undefined}
+      className={`${GLASS} pointer-events-auto flex flex-col gap-2.5 rounded-2xl px-3 py-3.5 transition-opacity duration-200 ${
+        settling ? "opacity-55" : ""
+      }`}
     >
       {GAUGES.map((g) => {
         const value = gauges ? gauges[g.key] : 0;
@@ -158,6 +184,7 @@ export default function BuildHud({
   canRedo,
   mirror,
   analysis,
+  settling = false,
   onUndo,
   onRedo,
   onToggleMirror,
@@ -171,9 +198,11 @@ export default function BuildHud({
   onBin,
   canBin = false,
 }: BuildHudProps) {
-  const canFly = analysis ? analysis.verdict.canFly : false;
+  // Only this design's own answer holds Fly back: never a stale one, and
+  // never the wait for one.
+  const flyBlocked = analysis !== null && !settling && !analysis.verdict.canFly;
+  const canFly = !flyBlocked;
   const reason = analysis ? VERDICT_LOOK[analysis.verdict.kind].reason : "";
-  const flyBlocked = analysis !== null && !canFly;
   return (
     <>
       <div
@@ -228,14 +257,17 @@ export default function BuildHud({
         className={`pointer-events-none absolute inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)] z-20 flex justify-center sm:top-[max(0.75rem,env(safe-area-inset-top))] ${SAFE_SIDES}`}
       >
         <div className="pointer-events-auto">
-          <VerdictChip analysis={analysis} />
+          <VerdictChip analysis={analysis} settling={settling} />
         </div>
       </div>
 
       <div
         className={`pointer-events-none absolute top-1/2 left-0 z-10 -translate-y-1/2 portrait:top-[calc(max(0.75rem,env(safe-area-inset-top))+4.25rem)] portrait:translate-y-0 ${SAFE_SIDES}`}
       >
-        <GaugePanel gauges={analysis?.gauges ?? null} />
+        <GaugePanel
+          gauges={analysis?.gauges ?? null}
+          settling={settling || analysis === null}
+        />
       </div>
 
       <div

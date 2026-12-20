@@ -16,8 +16,6 @@ interface BuildDragOptions {
   /** A part was placed (for selection, sound later). */
   onPlaced?: () => void;
   onRemoved?: () => void;
-  /** The selected part was tapped again (it turns). */
-  onTapHeld?: (uid: string) => void;
 }
 
 /** A press that moves less than this is a tap, not a drag. */
@@ -50,18 +48,10 @@ export default function useBuildDrag({
   remove,
   onPlaced,
   onRemoved,
-  onTapHeld,
 }: BuildDragOptions) {
-  const latest = useRef({
-    design,
-    place,
-    remove,
-    onPlaced,
-    onRemoved,
-    onTapHeld,
-  });
+  const latest = useRef({ design, place, remove, onPlaced, onRemoved });
   useEffect(() => {
-    latest.current = { design, place, remove, onPlaced, onRemoved, onTapHeld };
+    latest.current = { design, place, remove, onPlaced, onRemoved };
   });
   const peekTimer = useRef(0);
   const stopRef = useRef<(() => void) | null>(null);
@@ -202,10 +192,9 @@ export default function useBuildDrag({
         },
         (moved, x, y) => {
           drag.setState({ ...IDLE_DRAG });
-          if (!moved) {
-            latest.current.onTapHeld?.(uid);
-            return;
-          }
+          // A tap on the selected part changes nothing (Rotate is on the
+          // selection bar): only a carry to the bin removes it.
+          if (!moved) return;
           if (inside(bin.current, x, y)) {
             latest.current.remove(uid);
             latest.current.onRemoved?.();

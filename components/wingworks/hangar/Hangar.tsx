@@ -15,7 +15,7 @@ import HangarView from "./HangarView";
 import MyPlanes from "./MyPlanes";
 import PartsTray from "./PartsTray";
 import SelectionBar from "./SelectionBar";
-import useAnalysis from "./useAnalysis";
+import useAnalysis, { analysisNow } from "./useAnalysis";
 import useBuildDrag from "./useBuildDrag";
 
 interface HangarProps {
@@ -68,7 +68,7 @@ export default function Hangar({
   const bin = useRef<HTMLDivElement>(null);
   const inset = useInset();
   const { design } = store;
-  const analysis = useAnalysis(design);
+  const { analysis, settling } = useAnalysis(design);
 
   const holdingKind = useStore(drag, (s) => s.kind);
   const holdingPart = useStore(drag, (s) =>
@@ -100,10 +100,6 @@ export default function Hangar({
     remove: store.remove,
     onPlaced: () => setPicked(null),
     onRemoved: () => setPicked(null),
-    onTapHeld: (uid) => {
-      const p = design.parts.find((x) => x.uid === uid);
-      if (p && PARTS[p.part].poses > 1) store.rotate(uid);
-    },
   });
 
   const onTap = useCallback(
@@ -156,6 +152,7 @@ export default function Hangar({
         canRedo={store.history.future.length > 0}
         mirror={store.save.settings.mirror}
         analysis={analysis}
+        settling={settling}
         onUndo={() => {
           setPicked(null);
           store.undo();
@@ -166,7 +163,11 @@ export default function Hangar({
         }}
         onToggleMirror={() => store.setMirror(!store.save.settings.mirror)}
         onOpenPlanes={() => setPlanesOpen(true)}
-        onFly={onFly}
+        onFly={() => {
+          // A tap before this design's answer is in: work it out now, so a
+          // plane with nothing to push it never leaves.
+          if (analysisNow(design).verdict.canFly) onFly();
+        }}
         onZoomIn={() => bridge.zoomIn?.()}
         onZoomOut={() => bridge.zoomOut?.()}
         onResetView={() => {

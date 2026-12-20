@@ -93,6 +93,35 @@ describe("BuildHud", () => {
     expect(onFly).toHaveBeenCalledTimes(1);
   });
 
+  it("never holds Fly back on an earlier design's answer", () => {
+    const onFly = jest.fn();
+    hud({ analysis: analysis("no-push", false), settling: true, onFly });
+    const fly = screen.getByRole("button", { name: /fly/i });
+    expect(fly).toBeEnabled();
+    expect(fly).not.toHaveAccessibleDescription(/engine/i);
+    const chip = screen.getByTestId("verdict-chip");
+    expect(chip).toHaveAttribute("data-settling", "true");
+    expect(chip).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId("gauges")).toHaveAttribute(
+      "data-settling",
+      "true"
+    );
+    fireEvent.click(fly);
+    expect(onFly).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves Fly on while the first answer is worked out", () => {
+    hud({ analysis: null });
+    expect(screen.getByRole("button", { name: /fly/i })).toBeEnabled();
+  });
+
+  it("shows a settled answer as current", () => {
+    hud({ analysis: analysis("ready") });
+    const chip = screen.getByTestId("verdict-chip");
+    expect(chip).not.toHaveAttribute("data-settling");
+    expect(chip).not.toHaveAttribute("aria-busy");
+  });
+
   it("shows the mirror toggle's state", () => {
     hud({ mirror: false });
     expect(screen.getByRole("switch", { name: "Mirror" })).toHaveAttribute(

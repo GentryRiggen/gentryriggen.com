@@ -7,6 +7,7 @@ import type { HangarBridge } from "./bridge";
 import { touched } from "./bridge";
 import { HANGAR } from "./HangarBuilding";
 import { REST_YAW } from "./HangarScene";
+import { clampDist, orbitGestures } from "./orbitGestures";
 
 /** Screen space the page's panels cover, px: the plane is framed in the rest. */
 export interface Inset {
@@ -46,13 +47,23 @@ const DEG = Math.PI / 180;
  * wings, the tail and the top of the plane read, with the doors behind.
  */
 const AZIMUTH = 104 * DEG;
+/** Portrait: a tall screen has room above the plane for the doors anyway. */
 const ELEVATION = 24 * DEG;
+/**
+ * Landscape: the view is short, so a lower camera keeps the open doors and
+ * a band of sky and airfield behind the plane instead of only floor.
+ */
+const ELEVATION_WIDE = 12 * DEG;
 /** Room left round the plane inside the free part of the screen. */
 const MARGIN = 1.1;
 const MIN_ELEVATION = 3 * DEG;
 const MAX_ELEVATION = 78 * DEG;
-const TAP_PX = 8;
 const DAMP = 10;
+
+/** The resting elevation for a screen's aspect. */
+export function elevationFor(aspect: number): number {
+  return aspect > 1 ? ELEVATION_WIDE : ELEVATION;
+}
 
 /** Vertical field of view for an aspect: wider when the screen is tall. */
 function fovFor(aspect: number): number {
@@ -119,12 +130,16 @@ export default function HangarCamera({
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
 
+  const aspect = size.width / Math.max(1, size.height);
+  const homeEl = elevationFor(aspect);
   const view = useRef({
     az: AZIMUTH,
-    el: ELEVATION,
+    el: homeEl,
     dist: 12,
     goalAz: AZIMUTH,
-    goalEl: ELEVATION,
+    goalEl: homeEl,
+    /** Where Reset brings the elevation back to (follows the screen). */
+    homeEl,
     goalDist: 12,
     fit: 12,
     /** Still at the fitted distance (nobody zoomed): follow a new fit. */
@@ -140,13 +155,10 @@ export default function HangarCamera({
   const fit = (() => {
     const w = Math.max(1, size.width - inset.left - inset.right);
     const h = Math.max(1, size.height - inset.top - inset.bottom);
-    const vfov = fovFor(size.width / Math.max(1, size.height)) * DEG;
+    const vfov = fovFor(aspect) * DEG;
     const tanV = Math.tan(vfov / 2) * (h / size.height);
     const tanH = Math.tan(vfov / 2) * (w / size.height);
-    return Math.max(
-      4,
-      fitDistance(frame, target, AZIMUTH, ELEVATION, tanH, tanV)
-    );
+    return Math.max(4, fitDistance(frame, target, AZIMUTH, homeEl, tanH, tanV));
   })();
 
   // A new plane (or the first): frame it.
@@ -156,7 +168,8 @@ export default function HangarCamera({
     v.goalDist = fit;
     v.framed = true;
     v.goalAz = AZIMUTH;
-    v.goalEl = ELEVATION;
+    v.homeEl = homeEl;
+    v.goalEl = homeEl;
     invalidate();
     // Only on a new plane or a new screen size, not on every part.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -200,15 +213,13 @@ export default function HangarCamera({
   // Buttons.
   useEffect(() => {
     const v = view.current;
-    const clampDist = (d: number) =>
-      Math.min(v.fit * 1.9, Math.max(v.fit * 0.35, d));
     bridge.zoomIn = () => {
-      v.goalDist = clampDist(v.goalDist * 0.78);
+      v.goalDist = clampDist(v, v.goalDist * 0.78);
       v.framed = false;
       touched(bridge);
     };
     bridge.zoomOut = () => {
-      v.goalDist = clampDist(v.goalDist / 0.78);
+      v.goalDist = clampDist(v, v.goalDist / 0.78);
       v.framed = false;
       touched(bridge);
     };
@@ -217,7 +228,7 @@ export default function HangarCamera({
       v.framed = true;
       v.goalAz =
         AZIMUTH + Math.round((v.az - AZIMUTH) / (2 * Math.PI)) * 2 * Math.PI;
-      v.goalEl = ELEVATION;
+      v.goalEl = v.homeEl;
       touched(bridge);
     };
     bridge.invalidate = invalidate;
@@ -232,85 +243,33 @@ export default function HangarCamera({
   useEffect(() => {
     const el = gl.domElement;
     const v = view.current;
-    const clampDist = (d: number) =>
-      Math.min(v.fit * 1.9, Math.max(v.fit * 0.35, d));
-    const pointers = new Map<number, { x: number; y: number }>();
-    let start: { x: number; y: number; id: number; moved: boolean } | null =
-      null;
-    let pinch = 0;
-
+    const g = orbitGestures({
+      bridge,
+      view: v,
+      minEl: MIN_ELEVATION,
+      maxEl: MAX_ELEVATION,
+      onTap: (x, y) => latest.current.onTap(x, y),
+      onGrab: (e) => latest.current.onGrab?.(e as PointerEvent) ?? false,
+    });
     const down = (e: PointerEvent) => {
-      touched(bridge);
-      if (pointers.size === 0 && latest.current.onGrab?.(e)) return;
-      el.setPointerCapture?.(e.pointerId);
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 1) {
-        start = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
-      } else {
-        start = null;
-        const [a, b] = [...pointers.values()];
-        pinch = Math.hypot(a.x - b.x, a.y - b.y);
-      }
-    };
-    const move = (e: PointerEvent) => {
-      const p = pointers.get(e.pointerId);
-      if (!p) return;
-      const dx = e.clientX - p.x;
-      const dy = e.clientY - p.y;
-      p.x = e.clientX;
-      p.y = e.clientY;
-      touched(bridge);
-      if (pointers.size >= 2) {
-        const [a, b] = [...pointers.values()];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch > 0 && d > 0) {
-          v.goalDist = clampDist(v.goalDist * (pinch / d));
-          v.framed = false;
-        }
-        pinch = d;
-        return;
-      }
-      if (start && !start.moved) {
-        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < TAP_PX)
-          return;
-        start.moved = true;
-      }
-      v.goalAz -= dx * 0.0085;
-      v.goalEl = Math.min(
-        MAX_ELEVATION,
-        Math.max(MIN_ELEVATION, v.goalEl + dy * 0.006)
-      );
-    };
-    const up = (e: PointerEvent) => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.delete(e.pointerId);
-      if (
-        start &&
-        start.id === e.pointerId &&
-        !start.moved &&
-        e.type === "pointerup"
-      ) {
-        latest.current.onTap(e.clientX, e.clientY);
-      }
-      if (pointers.size === 0) start = null;
-      touched(bridge);
+      if (g.down(e)) el.setPointerCapture?.(e.pointerId);
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      v.goalDist = clampDist(v.goalDist * Math.exp(e.deltaY * 0.0012));
+      v.goalDist = clampDist(v, v.goalDist * Math.exp(e.deltaY * 0.0012));
       v.framed = false;
       touched(bridge);
     };
     el.addEventListener("pointerdown", down);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    el.addEventListener("pointermove", g.move);
+    el.addEventListener("pointerup", g.up);
+    el.addEventListener("pointercancel", g.up);
     el.addEventListener("wheel", wheel, { passive: false });
     return () => {
       el.removeEventListener("pointerdown", down);
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("pointermove", g.move);
+      el.removeEventListener("pointerup", g.up);
+      el.removeEventListener("pointercancel", g.up);
       el.removeEventListener("wheel", wheel);
     };
   }, [gl, bridge]);

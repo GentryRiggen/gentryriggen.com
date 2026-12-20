@@ -35,7 +35,16 @@ export default function Wingworks() {
       testId="wingworks"
     >
       <main data-screen={screen} className="relative h-full w-full">
-        {store.locked ? (
+        {!store.ready ? (
+          // The save is read on the device after the first paint: a calm
+          // sky until then, so the hangar (and analyse) only ever sees the
+          // real plane.
+          <div
+            data-testid="wingworks-waiting"
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-[#b9d8ee] to-[#e6eef2]"
+          />
+        ) : store.locked ? (
           <TabLocked onTakeOver={store.takeOver} />
         ) : screen === "flight" ? (
           <FlightSoon onBack={() => setScreen("hangar")} />
@@ -51,7 +60,7 @@ export default function Wingworks() {
           />
         )}
       </main>
-      {isUpdateReady && !store.locked && (
+      {isUpdateReady && store.ready && !store.locked && (
         <UpdatePill
           onUpdate={update}
           testId="wingworks-update"
