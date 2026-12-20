@@ -88,26 +88,54 @@ export default function Debrief({
         </ul>
       )}
       {rewards.chevrons.length > 0 && (
-        <ul aria-label="Cards promoted" className="py-1">
-          {rewards.chevrons.map(({ card, tier }) => (
-            <li
-              key={card}
-              data-testid={`hp-debrief-card-${card}`}
-              className={ROW}
+        <div className="flex flex-col gap-2.5 py-2.5">
+          {byTier(rewards.chevrons).map(({ tier, cards }) => (
+            <div
+              key={tier}
+              data-testid={`hp-debrief-tier-${tier}`}
+              className="flex flex-col gap-1.5"
             >
-              <span className={NAME}>{cardDef(card).name}</span>
-              <span className="flex shrink-0 items-center gap-1.5 text-sm text-[#eef2f7]">
-                {tierName(tier)}
+              <p className="flex items-center gap-1.5 text-xs">
+                <span className={MUTED}>Promoted to</span>
+                <span className="font-semibold text-[#eef2f7]">
+                  {tierName(tier)}
+                </span>
                 <ServiceMark
                   tier={tier}
                   isLabelled={false}
-                  className="size-4 text-[var(--hp-neon,#f2c14e)]"
+                  className="size-3.5 text-[var(--hp-neon,#f2c14e)]"
                 />
-              </span>
-            </li>
+              </p>
+              <ul
+                aria-label={`Cards promoted to ${tierName(tier)}`}
+                className="flex flex-wrap gap-1.5"
+              >
+                {cards.map((card) => (
+                  <li
+                    key={card}
+                    data-testid={`hp-debrief-card-${card}`}
+                    data-tier={tier}
+                    className={`${DISPLAY} rounded-[4px] border border-white/15 bg-white/[.06] px-2 py-0.5 text-base leading-snug font-semibold text-[#eef2f7] hp-big:text-lg`}
+                  >
+                    {cardDef(card).name}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </section>
   );
+}
+
+/** Promotions by the tier reached, highest first, each in the tally's order. */
+function byTier(
+  chevrons: Rewards["chevrons"]
+): { tier: number; cards: Rewards["chevrons"][number]["card"][] }[] {
+  const tiers = [...new Set(chevrons.map((c) => c.tier))].sort((a, b) => b - a);
+  return tiers.map((tier) => ({
+    tier,
+    cards: chevrons.filter((c) => c.tier === tier).map((c) => c.card),
+  }));
 }

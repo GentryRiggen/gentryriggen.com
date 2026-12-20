@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.83.1",
+    date: "2026-12-19",
+    title: "A cleaner win",
+    highlights: [
+      "After an ordinary ranked win, the result sits on one pane of glass over their face, so it reads however bright the picture behind it is.",
+      "Cards that went up a rank are grouped by rank, as a row of names, instead of one line each.",
+      "Main menu and Next battle sit side by side on a bar across the foot of the screen, edge to edge, with the result scrolling above it.",
+    ],
+  },
+  {
     version: "0.83.0",
     date: "2026-12-19",
     title: "Nightly count",

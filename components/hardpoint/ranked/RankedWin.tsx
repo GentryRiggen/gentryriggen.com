@@ -49,7 +49,7 @@ export default function RankedWin({
   return (
     <div
       data-testid="hp-ranked-win"
-      className={`${NEON_VAR[outcome.faction]} hp-rise flex flex-col divide-y divide-white/15 border-y border-white/15 hp-big:max-w-md [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:divide-y-0`}
+      className={`${NEON_VAR[outcome.faction]} hp-rise flex flex-col divide-y divide-white/15 [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between [@media(max-height:480px)]:gap-4 [@media(max-height:480px)]:divide-y-0`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
         <span className="flex min-w-0 flex-1 flex-col gap-1">
