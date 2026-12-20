@@ -86,11 +86,16 @@ describe("surfaceForce", () => {
   });
   it("lift is roughly 0.5 rho V^2 S CL when small-angle", () => {
     const f = surfaceForce(s, right, airOf(flying(40, 5)));
+    const incidence = Math.asin(-s.normal.x); // wings are set slightly nose up
     const expected =
-      0.5 * AIR * 1600 * s.area * liftCoefficient(5 * D, s.aspect);
+      0.5 * AIR * 1600 * s.area * liftCoefficient(5 * D + incidence, s.aspect);
     expect(f.y).toBeGreaterThan(0.9 * expected);
     expect(f.y).toBeLessThan(1.1 * expected);
-    expect(f.x).toBeLessThan(0); // drag trails
+    // Drag goes with the air; lift is square to it.
+    const air = airOf(flying(40, 5));
+    const along = (f.x * air.x + f.y * air.y + f.z * air.z) / len(air);
+    expect(along).toBeGreaterThan(0);
+    expect(along).toBeLessThan(0.2 * f.y);
   });
   it("nose down gives negative lift; the left (mirrored) wing agrees", () => {
     expect(surfaceForce(s, right, airOf(flying(40, -5))).y).toBeLessThan(0);
@@ -242,7 +247,7 @@ describe("aeroLoads", () => {
     const mp = massProps(parts, 0, 0);
     const on = aeroLoads(parts, mp, v3(0, 0, 0), v3(0, 0, 0), 1, true);
     const off = aeroLoads(parts, mp, v3(0, 0, 0), v3(0, 0, 0), 1, false);
-    expect(on.force.x).toBeGreaterThan(2000);
+    expect(on.force.x).toBeGreaterThan(0.9 * PARTS.propeller.engine!.thrust);
     expect(off.force.x).toBeCloseTo(0, 6);
   });
 });
@@ -264,7 +269,8 @@ describe("centreOfLift", () => {
     const parts = layout(d.parts);
     const c = centreOfLift(parts)!;
     const w = parts.find((p) => p.def.surface)!;
-    expect(c.x).toBeCloseTo(w.pos.x + 0.25 * w.def.size.x, 6);
+    const chord = surfaceOf(w)!.chord;
+    expect(c.x).toBeCloseTo(w.pos.x + 0.25 * w.def.size.x * chord.x, 6);
     expect(c.z).toBeCloseTo(0, 6);
   });
 });

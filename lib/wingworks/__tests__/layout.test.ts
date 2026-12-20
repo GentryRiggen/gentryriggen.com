@@ -10,6 +10,9 @@ import {
 } from "../build/layout";
 import { PARTS } from "../parts/catalog";
 
+/** A wing's own (unmirrored) lift frame: level but for its incidence. */
+const WING = PARTS["wing-small"].surface!;
+
 const cockpit: PlacedPart = {
   uid: "c",
   part: "cockpit",
@@ -45,8 +48,8 @@ describe("layout", () => {
     const w = get(r, "w");
     expect(w.pos.z).toBeGreaterThan(0.5);
     const s = surfaceOf(w)!;
-    near(s.normal, v3(0, 1, 0));
-    near(s.chord, v3(1, 0, 0));
+    near(s.normal, WING.normal);
+    near(s.chord, WING.chord);
   });
 
   it("twin on the left socket mirrors position and keeps the wing level", () => {
@@ -61,8 +64,8 @@ describe("layout", () => {
     expect(t.pos.y).toBeCloseTo(w.pos.y, 9);
     expect(t.pos.z).toBeCloseTo(-w.pos.z, 9);
     const s = surfaceOf(t)!;
-    near(s.normal, v3(0, 1, 0));
-    near(s.chord, v3(1, 0, 0));
+    near(s.normal, WING.normal);
+    near(s.chord, WING.chord);
   });
 
   it("a twin's tip socket points outward on the left", () => {
@@ -98,8 +101,9 @@ describe("layout", () => {
       const t = get(layout(parts), uid);
       expect(t.pos.z).toBeLessThan(-0.5);
       const s = surfaceOf(t)!;
-      near(s.normal, v3(0, 1, 0));
-      near(s.chord, v3(1, 0, 0));
+      const own = t.def.surface!;
+      near(s.normal, own.normal);
+      near(s.chord, own.chord);
     }
     // and it matches a twin of the right-hand one exactly
     const lone = get(
