@@ -94,6 +94,11 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
       "Keeper Hollis keeps the Quiet's archive of every voice they overheard. A quiet, precise British woman in her forties, soft, low and exact like a librarian, faintly amused, never raising her voice. She notes everything aloud as if filing it.",
     style: "quiet precise British woman, soft and low, librarian, amused",
   },
+  narrator: {
+    character:
+      "The narrator is a farmer in her forties who flew a Walker in the war and has never told anyone. A warm, low, dry American country voice, unhurried, close to the microphone, plain words, no performance. She has told this story to herself a thousand times. She keeps her feelings under the words; they show only in a pause.",
+    style: "warm low American country woman, dry, unhurried, intimate",
+  },
 };
 
 /** What is happening as they say it. */
@@ -118,7 +123,8 @@ export type Mood =
   | "longBattle"
   | "defeat"
   | "victory"
-  | "ally";
+  | "ally"
+  | "story";
 
 export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   intro: {
@@ -209,5 +215,10 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   ally: {
     scene: "They are talking to a pilot on their own side, off the field.",
     style: "warm, for once",
+  },
+  story: {
+    scene:
+      "She is telling the story of the war at the start of a film, over the pictures, one line at a time. Slow and quiet, with weight; never dramatic, never a trailer voice.",
+    style: "slow, quiet, grave, storytelling",
   },
 };

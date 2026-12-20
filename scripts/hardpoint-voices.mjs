@@ -71,7 +71,15 @@ const FACTION = {
 
 const TRIM = "silenceremove=start_periods=1:start_threshold=-48dB";
 
+/** The narrator (0.87.0) is in the room with you, not on a radio. */
+const DRY =
+  `[0:a]aresample=48000,aformat=channel_layouts=mono,${TRIM},areverse,${TRIM},areverse,` +
+  "highpass=f=70,equalizer=f=280:t=q:w=1:g=-2,equalizer=f=4200:t=q:w=0.8:g=1," +
+  "deesser=i=0.4,acompressor=threshold=0.1:ratio=2.5:attack=8:release=150:makeup=2," +
+  "apad=pad_dur=0.3[out]";
+
 function mixOf(id) {
+  if (id === "narrator") return DRY;
   const { radio, room, decay, drive } = COCKPIT[FACTION[id]];
   return [
     `[0:a]aresample=48000,aformat=channel_layouts=mono,${TRIM},areverse,${TRIM},areverse,` +
