@@ -1,6 +1,7 @@
 import { add, len, qRotate, sub, v3 } from "../math";
 import {
   attachTransform,
+  engineDirOf,
   freeSockets,
   layout,
   partBox,
@@ -269,5 +270,25 @@ describe("layout", () => {
     const b = partBox(w);
     near(b.centre, w.pos);
     expect(b.half.z).toBeCloseTo(PARTS["wing-small"].size.z / 2, 9);
+  });
+});
+
+describe("engineDirOf", () => {
+  it("is null for a part with no engine", () => {
+    expect(engineDirOf(layout([cockpit])[0])).toBeNull();
+  });
+
+  it("follows the part's rotation and the mirror like surfaceOf", () => {
+    const r = layout([
+      cockpit,
+      place("p", "propeller", "c", "nose"),
+      place("r", "propeller", "c", "wing-r"),
+      place("l", "propeller", "c", "wing-l"),
+    ]);
+    near(engineDirOf(get(r, "p"))!, v3(1, 0, 0));
+    const right = engineDirOf(get(r, "r"))!;
+    const left = engineDirOf(get(r, "l"))!;
+    expect(len(right)).toBeCloseTo(1, 5);
+    near(left, v3(right.x, right.y, -right.z));
   });
 });

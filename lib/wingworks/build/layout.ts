@@ -195,6 +195,12 @@ export function surfaceOf(r: ResolvedPart): { normal: Vec3; chord: Vec3 } | null
   return { normal: localDir(r, s.normal), chord: localDir(r, s.chord) };
 }
 
+/** The engine's thrust direction in plane-local space (mirror-aware). */
+export function engineDirOf(r: ResolvedPart): Vec3 | null {
+  const e = r.def.engine;
+  return e ? localDir(r, e.dir) : null;
+}
+
 /** Oriented box for overlap and collision tests, plane-local. */
 export function partBox(r: ResolvedPart): { centre: Vec3; rot: Quat; half: Vec3 } {
   return { centre: r.pos, rot: r.rot, half: scale(r.def.size, 0.5) };

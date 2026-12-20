@@ -58,6 +58,7 @@ describe("parts catalog", () => {
     expect(PARTS["tank-small"].fuel).toBe(60);
     expect(PARTS["wheels-small"].wheel).toBeDefined();
     expect(PARTS["cargo-box"].cargoUnits).toBeGreaterThan(0);
+    expect(PARTS.cockpit.cargoUnits).toBe(1);
   });
 
   it("cockpit has the sockets later tasks rely on", () => {

@@ -44,6 +44,7 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.45,
     strength: 30,
     cockpit: true,
+    cargoUnits: 1,
     unlockStars: 0,
   },
   fuselage: {
