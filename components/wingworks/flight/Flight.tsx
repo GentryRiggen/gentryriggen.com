@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { NeutralToneMapping } from "three";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
-import type { VerdictKind } from "@/lib/wingworks/sim/verdict";
 import { planeBounds, radiusOf } from "../look/bounds";
 import { analysisNow } from "../hangar/useAnalysis";
+import { useSounds } from "../audio/SoundProvider";
 import ChaseCamera from "./ChaseCamera";
 import EndCard from "./EndCard";
 import FlightHud from "./FlightHud";
@@ -38,10 +38,10 @@ export default function Flight({
 }: FlightProps) {
   const layer = useRef<HTMLDivElement>(null);
   const steering = useSteering(layer);
+  const sounds = useSounds();
   const [attempt, setAttempt] = useState(0);
   const [takeOffKey, setTakeOffKey] = useState(0);
   const [ending, setEnding] = useState<Ending | null>(null);
-  const [verdict, setVerdict] = useState<VerdictKind | null>(null);
   const [far, setFar] = useState(false);
   const size = useMemo(
     () => radiusOf(planeBounds(layout(design.parts))),
@@ -62,14 +62,26 @@ export default function Flight({
       // eslint-disable-next-line react-hooks/immutability -- the track is the frame loop's mutable scratch
       track.ended = true;
       steering.reset();
-      if (e.kind === "stuck" && !e.flew) {
-        // Cached from the hangar; worked out once here if it wasn't.
-        setVerdict(analysisNow(design).verdict.kind);
-      }
       setEnding(e);
     },
-    [design, steering, track]
+    [steering, track]
   );
+  // Why it never left the runway: cached from the hangar, worked out once
+  // here if it wasn't, and only when that card is up.
+  const verdict = useMemo(
+    () =>
+      ending && ending.kind === "stuck" && !ending.flew
+        ? analysisNow(design).verdict.kind
+        : null,
+    [ending, design]
+  );
+  // A hidden page lets go of the steering: no stuck finger on return.
+  useEffect(() => {
+    if (paused) {
+      steering.reset();
+      sounds.hush();
+    }
+  }, [paused, steering, sounds]);
   const flyAgain = () => {
     steering.reset();
     setEnding(null);
@@ -109,6 +121,7 @@ export default function Flight({
             steering={steering}
             track={track}
             hud={hud}
+            sounds={sounds}
             takeOffKey={takeOffKey}
             onEnd={onEnd}
           />

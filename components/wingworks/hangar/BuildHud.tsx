@@ -23,6 +23,9 @@ interface BuildHudProps {
   onUndo: () => void;
   onRedo: () => void;
   onToggleMirror: () => void;
+  /** Sound on (the save's setting) and its switch. */
+  sound: boolean;
+  onToggleSound: () => void;
   onOpenPlanes: () => void;
   onFly: () => void;
   onZoomIn: () => void;
@@ -188,6 +191,8 @@ export default function BuildHud({
   onUndo,
   onRedo,
   onToggleMirror,
+  sound,
+  onToggleSound,
   onOpenPlanes,
   onFly,
   onZoomIn,
@@ -249,6 +254,23 @@ export default function BuildHud({
             }`}
           >
             <Icon name="mirror" className="size-[22px]" />
+          </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={sound}
+            aria-label="Sound"
+            title="Sound"
+            data-testid="sound-toggle"
+            onClick={onToggleSound}
+            className={`${GLASS_BUTTON} grid size-12 place-items-center rounded-full ${
+              sound ? "" : "text-slate-400"
+            }`}
+          >
+            <Icon
+              name={sound ? "sound" : "sound-off"}
+              className="size-[22px]"
+            />
           </button>
         </div>
       </div>

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Quaternion, Vector3, type Group } from "three";
-import { createTestHooks } from "@/lib/game-kit/testHooks";
+import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
+import { setFlightHooks } from "@/lib/wingworks/testHooks";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
 import { qRotate } from "@/lib/wingworks/math";
@@ -18,6 +19,8 @@ import {
   type FlightState,
 } from "@/lib/wingworks/sim/flight";
 import { HOME } from "@/lib/wingworks/world/home";
+import { FULL_SPEED } from "../audio/sounds";
+import type { WingworksSounds } from "../audio/sounds";
 import PlaneModel from "../look/PlaneModel";
 import { advance, MAX_FRAME } from "./advance";
 import DebrisMeshes from "./DebrisMeshes";
@@ -46,6 +49,7 @@ interface FlightRunnerProps {
   steering: Steering;
   track: Track;
   hud: HudStore;
+  sounds: WingworksSounds;
   /** Bumped by the Take off button after a landing. */
   takeOffKey: number;
   /** The flight ended (once per end; again after a new takeoff). */
@@ -63,6 +67,7 @@ export default function FlightRunner({
   steering,
   track,
   hud,
+  sounds,
   takeOffKey,
   onEnd,
 }: FlightRunnerProps) {
@@ -120,20 +125,25 @@ export default function FlightRunner({
       if (e.type === "tear") {
         setAttached(new Set(sim.parts.map((p) => p.placed.uid)));
         setDebrisVersion((v) => v + 1);
+        sounds.tear(e.speed);
       } else if (e.type === "crash") {
         l.crashAt = l.real;
         if (e.cause === "water") {
           l.sinkFrom = track.time;
           addBurst("splash", track.size);
+          sounds.splash();
         } else {
           addBurst("dust", track.size);
+          sounds.crash();
         }
+        sounds.hush();
         l.pending = {
           ending: { kind: "crashed", cause: e.cause },
           at: l.real + SLOW_FOR,
         };
       } else if (e.type === "touchdown") {
         if (e.speed > 0.8) addBurst("puff", track.size * 0.5);
+        sounds.touch(e.speed);
       } else if (e.type === "stuck") {
         l.pending = {
           ending: { kind: "stuck", flew: sim.airborneOnce },
@@ -163,38 +173,42 @@ export default function FlightRunner({
   const gl = useThree((st) => st.gl);
   useEffect(
     () =>
-      createTestHooks("__wingworksFlight", {
-        phase: () => sim.phase,
-        /** Last frame's draw calls and triangles (shadow pass included). */
-        renderInfo: () => ({
-          calls: gl.info.render.calls,
-          triangles: gl.info.render.triangles,
-        }),
-        where: () => {
-          const a = attitudeOf(sim.rot);
-          return { ...sim.pos, heading: a.heading, pitch: a.pitch };
-        },
-        fastForward: (seconds: number, input: FlightInput = HANDS_OFF) => {
-          const n = Math.round(Math.max(0, Math.min(seconds, 600)) / STEP);
-          for (let i = 0; i < n; i++) handle(step(sim, input, HOME));
-          return settle(n);
-        },
-        /** The sims' robot pilot flies it home and lands (loaded on use). */
-        land: async (seconds: number) => {
-          const { botInput } = await import("@/lib/wingworks/sim/bot");
-          const n = Math.round(Math.max(0, Math.min(seconds, 900)) / STEP);
-          let i = 0;
-          for (; i < n; i++) {
-            if (sim.phase !== "rolling" && sim.phase !== "flying") break;
-            const goal = i * STEP < 40 ? "climb" : "land";
-            handle(step(sim, botInput(sim, HOME, { kind: goal }), HOME));
-          }
-          return settle(i);
-        },
-      }),
+      !TEST_HOOKS_ENABLED
+        ? undefined
+        : setFlightHooks({
+            phase: () => sim.phase,
+            /** Last frame's draw calls and triangles (shadow pass included). */
+            renderInfo: () => ({
+              calls: gl.info.render.calls,
+              triangles: gl.info.render.triangles,
+            }),
+            where: () => {
+              const a = attitudeOf(sim.rot);
+              return { ...sim.pos, heading: a.heading, pitch: a.pitch };
+            },
+            fastForward: (seconds: number, input: FlightInput = HANDS_OFF) => {
+              const n = Math.round(Math.max(0, Math.min(seconds, 600)) / STEP);
+              for (let i = 0; i < n; i++) handle(step(sim, input, HOME));
+              return settle(n);
+            },
+            /** The sims' robot pilot flies it home and lands (loaded on use). */
+            land: async (seconds: number) => {
+              const { botInput } = await import("@/lib/wingworks/sim/bot");
+              const n = Math.round(Math.max(0, Math.min(seconds, 900)) / STEP);
+              let i = 0;
+              for (; i < n; i++) {
+                if (sim.phase !== "rolling" && sim.phase !== "flying") break;
+                const goal = i * STEP < 40 ? "climb" : "land";
+                handle(step(sim, botInput(sim, HOME, { kind: goal }), HOME));
+              }
+              return settle(i);
+            },
+          }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sim, gl]
   );
+
+  useEffect(() => () => sounds.hush(), [sounds]);
 
   useFrame((_, delta) => {
     const l = loop.current;
@@ -263,6 +277,12 @@ export default function FlightRunner({
 
     if (l.real - l.hudAt >= HUD_EVERY) {
       l.hudAt = l.real;
+      if (sim.phase === "rolling" || sim.phase === "flying") {
+        const v = sim.vel;
+        sounds.fly(Math.hypot(v.x, v.y, v.z) / FULL_SPEED, sim.throttle);
+      } else {
+        sounds.hush();
+      }
       const att = attitudeOf(sim.rot);
       hud.setState({
         fuel: sim.fuelMax > 0 ? Math.max(0, sim.fuel / sim.fuelMax) : 0,

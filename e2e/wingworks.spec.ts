@@ -1,0 +1,124 @@
+import { test, expect, type Page } from "@playwright/test";
+
+/** Opens the hangar and waits for the save and the test hook. */
+async function open(page: Page) {
+  await page.goto("/wingworks");
+  await page.waitForFunction(() => Boolean(window.__wingworks));
+  await expect(page.getByTestId("wingworks-waiting")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Fly" })).toBeVisible();
+}
+
+const state = (page: Page) => page.evaluate(() => window.__wingworks!.state());
+
+test("the hangar fits the screen without scrolling sideways @smoke", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await expect(page.getByTestId("sound-toggle")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the starter plane is shown; a wing placed then undone leaves it as it was", async ({
+  page,
+}) => {
+  await open(page);
+  const before = await state(page);
+  expect(before.name).toBe("Starter");
+  expect(before.parts.length).toBeGreaterThan(5);
+
+  // Take a wing off, then put it back where it was, then undo that.
+  const wing = before.parts.find((p) => p.part === "wing-small")!;
+  await page.evaluate((uid) => window.__wingworks!.remove(uid), wing.uid);
+  const bare = await state(page);
+  expect(bare.parts.length).toBeLessThan(before.parts.length);
+  const placed = await page.evaluate(() =>
+    window.__wingworks!.place("wing-small", "root", "wing-r")
+  );
+  expect(placed).toBe(true);
+  expect((await state(page)).parts.length).toBe(before.parts.length);
+  await page.evaluate(() => window.__wingworks!.undo());
+  expect((await state(page)).parts.length).toBe(bare.parts.length);
+  await page.evaluate(() => window.__wingworks!.undo());
+  expect((await state(page)).parts.map((p) => p.part)).toEqual(
+    before.parts.map((p) => p.part)
+  );
+});
+
+test("Fly shows the flight HUD and Hangar returns with the plane unchanged", async ({
+  page,
+}) => {
+  await open(page);
+  const before = await state(page);
+  await page.getByRole("button", { name: "Fly" }).click();
+  await expect(page.getByTestId("flight")).toBeVisible();
+  await expect(page.getByTestId("flight-fuel")).toBeVisible();
+  await page.evaluate(() => window.__wingworks!.flight?.fastForward(4));
+  await page.getByRole("button", { name: "Back to hangar" }).click();
+  await expect(page.getByRole("button", { name: "Fly" })).toBeVisible();
+  expect(await state(page)).toEqual(before);
+});
+
+test("a plane that can't lift ends in Can't lift off, and Back leaves it unchanged", async ({
+  page,
+}) => {
+  await open(page);
+  // Take every wing off: the prop still pulls, but nothing lifts it.
+  for (;;) {
+    const s = await state(page);
+    const wing = s.parts.find((p) => p.part === "wing-small");
+    if (!wing) break;
+    await page.evaluate((uid) => window.__wingworks!.remove(uid), wing.uid);
+  }
+  const before = await state(page);
+  expect(before.parts.some((p) => p.part === "wing-small")).toBe(false);
+  await page.getByRole("button", { name: "Fly" }).click();
+  await expect(page.getByTestId("flight")).toBeVisible();
+  await page.waitForFunction(() => Boolean(window.__wingworks?.flight));
+  const phase = await page.evaluate(() =>
+    window.__wingworks!.flight!.fastForward(12)
+  );
+  expect(phase).toBe("stuck");
+  const card = page.getByTestId("flight-end");
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute("data-ending", "stuck");
+  await expect(card.getByRole("heading")).toHaveText("Can't lift off");
+  await expect(card.getByRole("button", { name: /Fly again/ })).toHaveCount(0);
+  await card.getByRole("button", { name: /Hangar/ }).click();
+  await expect(page.getByRole("button", { name: "Fly" })).toBeVisible();
+  expect(await state(page)).toEqual(before);
+});
+
+test("the sound switch is remembered across a reload", async ({ page }) => {
+  await open(page);
+  const toggle = page.getByTestId("sound-toggle");
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__wingworks));
+  await expect(page.getByTestId("sound-toggle")).toHaveAttribute(
+    "aria-checked",
+    "false"
+  );
+  expect((await state(page)).sound).toBe(false);
+});
+
+test("a renamed plane survives a reload", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.__wingworks!.rename("Red Arrow"));
+  await expect(
+    page.getByRole("button", { name: "My planes: Red Arrow" })
+  ).toBeVisible();
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__wingworks));
+  await expect(
+    page.getByRole("button", { name: "My planes: Red Arrow" })
+  ).toBeVisible();
+  expect((await state(page)).name).toBe("Red Arrow");
+});

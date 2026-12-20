@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import { PARTS } from "@/lib/wingworks/parts/catalog";
-import type { PartGroup } from "@/lib/wingworks/parts/types";
+import type { PartGroup, PartId } from "@/lib/wingworks/parts/types";
+import { useSounds } from "../audio/SoundProvider";
 import { makePartThumbs } from "../look/partThumbs";
 import type { WingworksStore } from "../useWingworksStore";
 import { createBridge, touched } from "./bridge";
@@ -67,7 +68,23 @@ export default function Hangar({
   const [resetKey, setResetKey] = useState(0);
   const bin = useRef<HTMLDivElement>(null);
   const inset = useInset();
+  const sounds = useSounds();
   const { design } = store;
+  const place = useCallback(
+    (part: PartId, owner: string, socket: string) => {
+      const ok = store.place(part, owner, socket);
+      if (ok) sounds.attach();
+      return ok;
+    },
+    [store, sounds]
+  );
+  const remove = useCallback(
+    (uid: string) => {
+      store.remove(uid);
+      sounds.remove();
+    },
+    [store, sounds]
+  );
   const { analysis, settling } = useAnalysis(design);
 
   const holdingKind = useStore(drag, (s) => s.kind);
@@ -96,8 +113,8 @@ export default function Hangar({
     drag,
     bin,
     design,
-    place: store.place,
-    remove: store.remove,
+    place,
+    remove,
     onPlaced: () => setPicked(null),
     onRemoved: () => setPicked(null),
   });
@@ -123,7 +140,7 @@ export default function Hangar({
   const bin_: BinState = holdingKind ? (overBin ? "hot" : "ready") : "idle";
   const removeSelected = () => {
     if (selectedPart && selectedPart.parent !== null) {
-      store.remove(selectedPart.uid);
+      remove(selectedPart.uid);
       setPicked(null);
     }
   };
@@ -162,6 +179,8 @@ export default function Hangar({
           store.redo();
         }}
         onToggleMirror={() => store.setMirror(!store.save.settings.mirror)}
+        sound={store.save.settings.sound}
+        onToggleSound={() => store.setSound(!store.save.settings.sound)}
         onOpenPlanes={() => setPlanesOpen(true)}
         onFly={() => {
           // A tap before this design's answer is in: work it out now, so a

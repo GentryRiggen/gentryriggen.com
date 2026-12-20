@@ -28,6 +28,8 @@ function hud(over: Partial<Parameters<typeof BuildHud>[0]> = {}) {
       onUndo={noop}
       onRedo={noop}
       onToggleMirror={noop}
+      sound
+      onToggleSound={noop}
       onOpenPlanes={noop}
       onFly={noop}
       onZoomIn={noop}
@@ -54,6 +56,8 @@ describe("BuildHud", () => {
         onUndo={onUndo}
         onRedo={noop}
         onToggleMirror={noop}
+        sound
+        onToggleSound={noop}
         onOpenPlanes={noop}
         onFly={noop}
         onZoomIn={noop}
