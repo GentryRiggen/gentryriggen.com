@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { ACESFilmicToneMapping } from "three";
+import { NeutralToneMapping } from "three";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
 import type { VerdictKind } from "@/lib/wingworks/sim/verdict";
@@ -99,7 +99,7 @@ export default function Flight({
           gl={{ antialias: true, powerPreference: "high-performance" }}
           camera={{ fov: 52, near: 0.5, far: 7000, position: [0, 20, 0] }}
           onCreated={({ gl }) => {
-            gl.toneMapping = ACESFilmicToneMapping;
+            gl.toneMapping = NeutralToneMapping;
             gl.toneMappingExposure = 1;
           }}
         >

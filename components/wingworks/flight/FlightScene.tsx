@@ -1,25 +1,27 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import {
   BackSide,
   Color,
   ExtrudeGeometry,
-  IcosahedronGeometry,
   Object3D,
   Shape,
   type DirectionalLight,
-  type InstancedMesh,
 } from "three";
 import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
-import Landmarks from "../look/Landmarks";
 import { PALETTE } from "../look/palette";
 import Runways from "../look/Runways";
-import Sky, { SUN_DIR } from "../look/Sky";
-import { landGeometry, SEA_DEEP, shallowsGeometry } from "./terrain";
+import { landGeometry } from "./terrain";
 import type { Track } from "./track";
+import Buildings from "./world/Buildings";
+import Clouds from "./world/Clouds";
+import FlightSky from "./world/FlightSky";
+import Forest from "./world/Forest";
+import { FLIGHT_SUN, SKY, SUNLIGHT } from "./world/look";
+import Sea from "./world/Sea";
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 
@@ -91,69 +93,6 @@ function Apron() {
   );
 }
 
-/** A deterministic 0..1 sequence for the clouds. */
-function seq(i: number): number {
-  const s = Math.sin(i * 91.7 + 13.1) * 43758.5453;
-  return s - Math.floor(s);
-}
-
-/** A few soft cumulus clouds: clumps of round puffs, flat underneath. */
-function Clouds() {
-  const ref = useRef<InstancedMesh>(null);
-  const geo = useMemo(() => new IcosahedronGeometry(1, 1), []);
-  const puffs = useMemo(() => {
-    const out: { x: number; y: number; z: number; s: number; sy: number }[] =
-      [];
-    for (let c = 0; c < 16; c++) {
-      const ang = c * 2.39996 + seq(c) * 0.6;
-      const rad = 450 + seq(c + 40) * 1500;
-      const cx = Math.cos(ang) * rad;
-      const cz = Math.sin(ang) * rad;
-      const cy = 300 + seq(c + 80) * 120;
-      const big = 22 + seq(c + 120) * 26;
-      const n = 5 + Math.floor(seq(c + 160) * 4);
-      for (let i = 0; i < n; i++) {
-        const t = n > 1 ? i / (n - 1) - 0.5 : 0;
-        const s =
-          big *
-          (0.55 + 0.45 * Math.cos(t * Math.PI)) *
-          (0.8 + 0.4 * seq(c * 10 + i));
-        out.push({
-          x: cx + t * big * 3.2,
-          y: cy + s * 0.25,
-          z: cz + (seq(c * 7 + i) - 0.5) * big * 0.9,
-          s,
-          sy: s * 0.62,
-        });
-      }
-    }
-    return out;
-  }, []);
-  useLayoutEffect(() => {
-    const m = ref.current;
-    if (!m) return;
-    const o = new Object3D();
-    puffs.forEach((p, i) => {
-      o.position.set(p.x, p.y, p.z);
-      o.scale.set(p.s, p.sy, p.s * 0.85);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.instanceMatrix.needsUpdate = true;
-    m.computeBoundingSphere();
-  }, [puffs]);
-  return (
-    <instancedMesh ref={ref} args={[geo, undefined, puffs.length]}>
-      <meshStandardMaterial
-        color="#ffffff"
-        emissive="#dfe9f2"
-        emissiveIntensity={0.45}
-        roughness={1}
-      />
-    </instancedMesh>
-  );
-}
-
 const ENV_VERTEX = /* glsl */ `
   varying vec3 vDir;
   void main() {
@@ -182,9 +121,9 @@ const ENV_FRAGMENT = /* glsl */ `
 function EnvSky() {
   const uniforms = useMemo(
     () => ({
-      uZenith: { value: new Color(PALETTE.zenith) },
-      uHorizon: { value: new Color(PALETTE.horizon) },
-      uSea: { value: new Color("#3f86ad") },
+      uZenith: { value: new Color(SKY.zenith) },
+      uHorizon: { value: new Color(SKY.horizon) },
+      uSea: { value: new Color("#2a8fc0") },
     }),
     []
   );
@@ -208,20 +147,13 @@ interface FlightSceneProps {
 
 /**
  * The home island from the air: a big soft sky with a low warm sun, haze
- * that melts the island into the sea, turquoise shallows, the runway and
- * hangar, landmarks and a few clouds. Only the plane casts a shadow: the
+ * that melts the island into the sea, turquoise shallows, woods, farms, a
+ * hamlet, the lighthouse, the runway and hangar, and clouds all round. Only the plane casts a shadow: the
  * sun's small shadow box rides along with it.
  */
 export default function FlightScene({ track }: FlightSceneProps) {
   const land = useMemo(() => landGeometry(HOME), []);
-  const shallows = useMemo(() => shallowsGeometry(HOME), []);
-  useEffect(
-    () => () => {
-      land.dispose();
-      shallows.dispose();
-    },
-    [land, shallows]
-  );
+  useEffect(() => () => land.dispose(), [land]);
   const sun = useRef<DirectionalLight>(null);
   const target = useMemo(() => new Object3D(), []);
   const box = Math.max(6, track.size * 1.7 + 2);
@@ -233,21 +165,21 @@ export default function FlightScene({ track }: FlightSceneProps) {
     target.position.copy(c);
     target.updateMatrixWorld();
     l.position.set(
-      c.x + SUN_DIR.x * 60,
-      c.y + SUN_DIR.y * 60,
-      c.z + SUN_DIR.z * 60
+      c.x + FLIGHT_SUN.x * 60,
+      c.y + FLIGHT_SUN.y * 60,
+      c.z + FLIGHT_SUN.z * 60
     );
   }, -1);
 
   return (
     <>
-      <Sky fogNear={420} fogFar={3400} />
-      <hemisphereLight args={["#d4e6f7", "#8f9a7a", 0.55]} />
+      <FlightSky />
+      <hemisphereLight args={["#e4eefa", "#b0b48e", 0.85]} />
       <directionalLight
         ref={sun}
         target={target}
-        color={PALETTE.sun}
-        intensity={2.5}
+        color={SUNLIGHT}
+        intensity={2.7}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-box}
@@ -259,15 +191,25 @@ export default function FlightScene({ track }: FlightSceneProps) {
         shadow-bias={-0.0006}
         shadow-normalBias={0.04}
         shadow-radius={4}
+        shadow-intensity={0.75}
       />
       <primitive object={target} />
       <Environment resolution={64} frames={1} environmentIntensity={0.6}>
         <EnvSky />
+        {/* A bright warm-white sky overhead, so white paint reads white. */}
+        <Lightformer
+          form="rect"
+          intensity={1.6}
+          color="#fff8ee"
+          position={[0, 30, 0]}
+          rotation-x={Math.PI / 2}
+          scale={[60, 60, 1]}
+        />
         <Lightformer
           form="circle"
           intensity={2.2}
           color="#fff1d6"
-          position={[SUN_DIR.x * 40, SUN_DIR.y * 40, SUN_DIR.z * 40]}
+          position={[FLIGHT_SUN.x * 40, FLIGHT_SUN.y * 40, FLIGHT_SUN.z * 40]}
           scale={5}
           target={[0, 0, 0]}
         />
@@ -275,25 +217,12 @@ export default function FlightScene({ track }: FlightSceneProps) {
       <mesh geometry={land} receiveShadow>
         <meshStandardMaterial vertexColors flatShading roughness={0.95} />
       </mesh>
-      <mesh geometry={shallows} position={[0, 0.02, 0]} receiveShadow>
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.42}
-          envMapIntensity={0.8}
-        />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
-        <circleGeometry args={[9000, 64]} />
-        <meshStandardMaterial
-          color={SEA_DEEP}
-          roughness={0.42}
-          envMapIntensity={0.8}
-        />
-      </mesh>
+      <Sea world={HOME} />
       <Runways world={HOME} origin={ORIGIN} />
       <Apron />
-      <Landmarks world={HOME} origin={ORIGIN} treeShadows={false} />
       <HangarShed />
+      <Forest world={HOME} />
+      <Buildings world={HOME} />
       <Clouds />
     </>
   );

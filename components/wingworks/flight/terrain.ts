@@ -1,18 +1,24 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from "three";
 import type { World } from "@/lib/wingworks/world/world";
 import { hash } from "../look/hash";
+import { FLIGHT_SUN } from "./world/look";
+import { inFarm, noise, woodiness } from "./world/scatter";
 
-/** Half the side of the square the flight's terrain and shallows cover, m. */
+/** Half the side of the square the flight's terrain covers, m. */
 export const REACH = 1150;
-/** Terrain cells across (about 13.5 m each). */
+/** Terrain cells across (about 14.7 m each). */
 const LAND_CELLS = 156;
-/** Sea colour cells across (about 29 m each, smooth shaded). */
-const SEA_CELLS = 64;
+const CELL = (2 * REACH) / LAND_CELLS;
 
-/** The sea by depth: a turquoise lagoon by the beach, deep blue out. */
-export const SEA_SHALLOW = new Color("#86d6d2");
-export const SEA_MID = new Color("#4fb0cf");
-export const SEA_DEEP = new Color("#3a8bc0");
+/** The middle of the terrain cell under x (or z). */
+function snap(x: number): number {
+  return (Math.floor((x + REACH) / CELL) + 0.5) * CELL - REACH;
+}
+
+/** The sea by depth, for the map (the sea's shader matches it). */
+const SEA_SHALLOW = new Color("#7fe0d4");
+const SEA_MID = new Color("#2fb3c9");
+const SEA_DEEP = new Color("#1c7fbf");
 
 /** How the sea looks over ground this far below it (m). */
 export function seaColour(depth: number, out: Color): Color {
@@ -22,37 +28,30 @@ export function seaColour(depth: number, out: Color): Color {
   return out.copy(SEA_MID).lerp(SEA_DEEP, Math.min(1, (depth - 3) / 4.5));
 }
 
-/** Smooth value noise, 0..1, about `scale` metres across a bump. */
-function noise(x: number, z: number, scale: number): number {
-  const fx = x / scale;
-  const fz = z / scale;
-  const ix = Math.floor(fx);
-  const iz = Math.floor(fz);
-  const tx = fx - ix;
-  const tz = fz - iz;
-  const sx = tx * tx * (3 - 2 * tx);
-  const sz = tz * tz * (3 - 2 * tz);
-  const a = hash(ix, iz);
-  const b = hash(ix + 1, iz);
-  const c = hash(ix, iz + 1);
-  const d = hash(ix + 1, iz + 1);
-  return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
-}
-
-const WET_SAND = new Color("#d9c393");
-const SAND = new Color("#eedfb4");
-const MEADOW = new Color("#a6cf68");
-const GRASS = new Color("#7dba52");
-const GRASS_DEEP = new Color("#5f9f43");
-const SCRUB = new Color("#8fae5a");
-const ROCK = new Color("#a9a196");
-const ROCK_LIGHT = new Color("#c9c2b4");
+const WET_SAND = new Color("#d6bd8a");
+const SAND = new Color("#f2e3b6");
+const MEADOW = new Color("#acd46a");
+const GRASS = new Color("#7cbd50");
+const GRASS_DEEP = new Color("#5c9e42");
+const WOOD_FLOOR = new Color("#4a8a3a");
+const SCRUB = new Color("#93a656");
+const ROCK = new Color("#a39a8c");
+const ROCK_LIGHT = new Color("#d3cbbb");
+/** Crop fields: ripe wheat, young shoots, ploughed earth, lush green. */
+const FIELDS = [
+  new Color("#e6cf73"),
+  new Color("#b4d665"),
+  new Color("#b8976a"),
+  new Color("#86bd4e"),
+  new Color("#d9b85c"),
+];
 
 /**
- * The land from the air: a sand beach, grass in soft patches (meadows,
- * deeper green in the hollows), scrub and bare rock on the steep hill, a
- * pale rocky top. `slope` is 1 minus the face normal's y (0 flat, 0.13
- * at 30 degrees); `x, z` place the patches.
+ * The land from the air, in bands: a sand beach, grass in soft patches
+ * (meadows, deeper green in the hollows and under the woods), a farm's
+ * patchwork of fields, scrub up the hill, rock on steep faces and a pale
+ * rocky top. `slope` is 1 minus the face normal's y (0 flat, 0.13 at 30
+ * degrees); `x, z` place the patches.
  */
 export function landColour(
   h: number,
@@ -62,18 +61,42 @@ export function landColour(
   out: Color
 ): Color {
   if (h < 0.8) return out.copy(WET_SAND);
-  if (h < 2.6) return out.copy(SAND);
+  if (h < 2.4) return out.copy(SAND);
   const patch = noise(x, z, 140) * 0.65 + noise(x + 500, z - 300, 45) * 0.35;
   if (patch < 0.45) out.copy(GRASS_DEEP).lerp(GRASS, patch / 0.45);
   else out.copy(GRASS).lerp(MEADOW, Math.min(1, (patch - 0.45) / 0.4));
+  // Darker ground where the woods stand.
+  const wood = woodiness(x, z);
+  if (wood > 0.45) out.lerp(WOOD_FLOOR, Math.min(0.75, (wood - 0.45) * 3));
+  // Fields go by whole terrain cells, so their edges run straight.
+  const farm = inFarm(snap(x), snap(z));
+  if (farm) {
+    const fu = Math.floor(farm.u / (CELL * 4));
+    const fv = Math.floor(farm.v / (CELL * 3));
+    const k = Math.floor(hash(fu * 3.1 + 0.5, fv * 1.7 + 0.5) * FIELDS.length);
+    out.copy(FIELDS[k % FIELDS.length]);
+  }
   // The first metres up from the beach: drier, sandy grass.
-  if (h < 4.5) out.lerp(SAND, 0.45 * (1 - (h - 2.6) / 1.9));
-  if (h > 40) out.lerp(SCRUB, Math.min(0.7, (h - 40) / 50));
-  if (slope > 0.09) out.lerp(ROCK, Math.min(0.9, (slope - 0.09) * 7));
-  if (h > 105) out.lerp(ROCK_LIGHT, Math.min(0.85, (h - 105) / 25));
+  if (h < 4.5) out.lerp(SAND, 0.55 * (1 - (h - 2.4) / 2.1));
+  if (h > 30) out.lerp(SCRUB, Math.min(0.45, (h - 30) / 70));
+  // Bare rock only where it's steep, more of it the higher up, in patches.
+  const steep =
+    slope - 0.13 + Math.max(0, h - 75) * 0.0012 + (patch - 0.5) * 0.04;
+  if (steep > 0) out.lerp(ROCK, Math.min(0.85, steep * 9));
+  if (h > 112) out.lerp(ROCK_LIGHT, Math.min(0.85, (h - 112) / 18));
   // A little per-facet shimmer, so the low-poly faces read.
-  out.offsetHSL(0, 0, (hash(x * 0.37, z * 0.41) - 0.5) * 0.035);
+  out.offsetHSL(0, 0, (hash(x * 0.37, z * 0.41) - 0.5) * 0.05);
   return out;
+}
+
+/**
+ * How much brighter or darker a face is painted for the way it faces the
+ * sun, on top of the light itself, so the hills read from high up.
+ */
+function relief(nx: number, ny: number, nz: number): number {
+  const s = FLIGHT_SUN;
+  const lit = nx * s.x + ny * s.y + nz * s.z - s.y;
+  return Math.min(1.18, Math.max(0.7, 1 + lit * 1.5));
 }
 
 function grid(world: World, cells: number) {
@@ -109,6 +132,9 @@ export function landGeometry(world: World): BufferGeometry {
     const nz = ux * vy - uy * vx;
     const slope = 1 - Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
     landColour(h, slope, (a[0] + b[0] + d[0]) / 3, (a[2] + b[2] + d[2]) / 3, c);
+    const len = Math.hypot(nx, ny, nz) || 1;
+    const k = relief(nx / len, ny / len, nz / len);
+    if (h > 0) c.multiplyScalar(k);
     for (const p of [a, b, d]) {
       pos.push(p[0], p[1], p[2]);
       col.push(c.r, c.g, c.b);
@@ -132,53 +158,6 @@ export function landGeometry(world: World): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
-}
-
-/**
- * The sea round the island at sea level, world coordinates, smooth vertex
- * colours by the depth below (the shallows glow turquoise). Cells wholly
- * deep (the open sea's own colour) or wholly on dry land are left out.
- */
-export function shallowsGeometry(world: World): BufferGeometry {
-  const { n, xs, hs } = grid(world, SEA_CELLS);
-  const c = new Color();
-  const pos: number[] = [];
-  const col: number[] = [];
-  const idx: number[] = [];
-  const vert = new Int32Array(n * n).fill(-1);
-  const at = (i: number, j: number): number => {
-    const k = j * n + i;
-    if (vert[k] < 0) {
-      vert[k] = pos.length / 3;
-      pos.push(xs[i], 0, xs[j]);
-      seaColour(-hs[k], c);
-      col.push(c.r, c.g, c.b);
-    }
-    return vert[k];
-  };
-  for (let j = 0; j < SEA_CELLS; j++) {
-    for (let i = 0; i < SEA_CELLS; i++) {
-      const hh = [
-        hs[j * n + i],
-        hs[j * n + i + 1],
-        hs[(j + 1) * n + i],
-        hs[(j + 1) * n + i + 1],
-      ];
-      if (Math.max(...hh) < -7.6) continue;
-      if (Math.min(...hh) > 1.5) continue;
-      const a = at(i, j);
-      const b = at(i + 1, j);
-      const d = at(i, j + 1);
-      const e = at(i + 1, j + 1);
-      idx.push(a, d, b, b, d, e);
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
   g.computeVertexNormals();
   return g;
 }
