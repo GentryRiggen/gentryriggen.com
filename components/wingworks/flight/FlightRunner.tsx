@@ -25,7 +25,13 @@ import PlaneModel from "../look/PlaneModel";
 import { advance, MAX_FRAME } from "./advance";
 import DebrisMeshes from "./DebrisMeshes";
 import Effects from "./Effects";
-import type { Burst, Ending, HudStore, Track } from "./track";
+import {
+  endingFor,
+  type Burst,
+  type Ending,
+  type HudStore,
+  type Track,
+} from "./track";
 import type { Steering } from "./useSteering";
 
 /** After a crash the world runs this much slower... */
@@ -137,21 +143,16 @@ export default function FlightRunner({
           sounds.crash();
         }
         sounds.hush();
-        l.pending = {
-          ending: { kind: "crashed", cause: e.cause },
-          at: l.real + SLOW_FOR,
-        };
       } else if (e.type === "touchdown") {
         if (e.speed > 0.8) addBurst("puff", track.size * 0.5);
         sounds.touch(e.speed);
-      } else if (e.type === "stuck") {
-        l.pending = {
-          ending: { kind: "stuck", flew: sim.airborneOnce },
-          at: l.real + CARD_AFTER,
-        };
-      } else if (e.type === "landed") {
-        l.pending = { ending: { kind: "landed" }, at: l.real + CARD_AFTER };
       }
+      const ending = endingFor(e, sim.airborneOnce);
+      if (ending)
+        l.pending = {
+          ending,
+          at: l.real + (ending.kind === "crashed" ? SLOW_FOR : CARD_AFTER),
+        };
     }
   };
 

@@ -33,9 +33,9 @@ describe("EndCard: how each flight ends", () => {
     expect(h.onHangar).toHaveBeenCalledTimes(1);
   });
 
-  it("stuck after flying: Off the runway, with Fly again", () => {
+  it("stuck after flying: Stopped, with Fly again", () => {
     const h = show({ kind: "stuck", flew: true });
-    expect(screen.getByRole("heading").textContent).toBe("Off the runway");
+    expect(screen.getByRole("heading").textContent).toBe("Stopped");
     fireEvent.click(button(/fly again/i)!);
     expect(h.onFlyAgain).toHaveBeenCalledTimes(1);
     expect(button(/hangar/i)).not.toBeNull();

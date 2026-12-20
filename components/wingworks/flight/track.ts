@@ -1,6 +1,10 @@
 import { Quaternion, Vector3 } from "three";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { CrashCause, Phase } from "@/lib/wingworks/sim/flight";
+import type {
+  CrashCause,
+  FlightEvent,
+  Phase,
+} from "@/lib/wingworks/sim/flight";
 
 /** A splash, a dust cloud or a little puff, in flight time. */
 export interface Burst {
@@ -53,9 +57,30 @@ export function createTrack(size: number): Track {
 /** How a flight ended, for the end card. */
 export type Ending =
   | { kind: "crashed"; cause: CrashCause }
-  /** Came to rest: on the runway it never left, or off it after flying. */
+  /** Came to rest: on the runway it never left, or anywhere after flying. */
   | { kind: "stuck"; flew: boolean }
   | { kind: "landed" };
+
+/**
+ * The card a flight event brings, or null for the events that end nothing
+ * (liftoff, touchdown, tear, fuel-out, bounds, splash). `airborneOnce`:
+ * the plane has left the ground this flight.
+ */
+export function endingFor(
+  event: FlightEvent,
+  airborneOnce: boolean
+): Ending | null {
+  switch (event.type) {
+    case "crash":
+      return { kind: "crashed", cause: event.cause };
+    case "stuck":
+      return { kind: "stuck", flew: airborneOnce };
+    case "landed":
+      return { kind: "landed" };
+    default:
+      return null;
+  }
+}
 
 /** The HUD's slow-changing numbers, updated a few times a second. */
 export interface HudState {

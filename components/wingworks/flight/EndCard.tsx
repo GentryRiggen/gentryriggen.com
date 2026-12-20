@@ -27,7 +27,7 @@ function look(
   if (ending.kind === "landed")
     return { icon: "landed", title: "Landed", tint: "bg-[#2f7fd8]" };
   if (ending.kind === "stuck" && ending.flew)
-    return { icon: "landed", title: "Off the runway", tint: "bg-[#5aa83f]" };
+    return { icon: "landed", title: "Stopped", tint: "bg-[#5aa83f]" };
   if (ending.kind === "stuck") {
     const v = verdict && verdict !== "ready" ? VERDICT_LOOK[verdict] : null;
     return {
@@ -45,7 +45,7 @@ function look(
 /**
  * How the flight ended, on frosted glass over the scene: a crash offers
  * Fly again and the hangar; a plane that can't lift off shows why and
- * offers the hangar; one that came down off the runway may fly again; a
+ * offers the hangar; one that stopped after flying may fly again; a
  * landing offers Take off again.
  */
 /** A plane that never left the ground can only go back to the hangar. */
