@@ -54,7 +54,7 @@ describe("parts catalog", () => {
     }
     expect(PARTS["wing-small"].surface!.area).toBe(5);
     expect(PARTS["wing-big"].surface!.area).toBe(8);
-    expect(PARTS.propeller.engine?.thrust).toBe(900);
+    expect(PARTS.propeller.engine?.thrust).toBe(1000);
     expect(PARTS["tank-small"].fuel).toBe(40);
     expect(PARTS["wheels-small"].wheel).toBeDefined();
     expect(PARTS["cargo-box"].cargoUnits).toBeGreaterThan(0);

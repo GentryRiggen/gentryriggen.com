@@ -12,7 +12,7 @@ import {
 } from "../sim/flight";
 import type { PlaneDesign } from "../build/design";
 import { HOME } from "../world/home";
-import { onRunway } from "../world/world";
+import { runwayFrame } from "../world/world";
 import {
   backwardsPropPlane,
   lopsidedPlane,
@@ -286,13 +286,15 @@ describe("flight step", () => {
   it("lopsided planes roll straight down the runway (nose-wheel steering)", () => {
     for (const design of [oneWingPlane(), lopsidedPlane()]) {
       const s = createFlight(design, HOME);
-      let offRunway = 0;
+      // Off either side (a plane that can't lift off may still roll a
+      // little past the far end before it is stuck).
+      let offSide = 0;
       fly(s, 45, undefined, (st) => {
         if (st.airborneOnce || st.phase === "stuck") return true;
         const c = st.pos;
-        if (onRunway(HOME, c.x, c.z) === null) offRunway++;
+        if (Math.abs(runwayFrame(RW, c.x, c.z).v) > RW.width / 2) offSide++;
       });
-      expect(offRunway).toBe(0);
+      expect(offSide).toBe(0);
     }
   });
 

@@ -184,7 +184,7 @@ export const PARTS: Record<PartId, PartDef> = {
     poses: 1,
     dragArea: 0.03,
     strength: 20,
-    engine: { kind: "prop", thrust: 900, dir: X, burn: 0.12 },
+    engine: { kind: "prop", thrust: 1000, dir: X, burn: 0.12 },
     unlockStars: 0,
   },
   "tank-small": {
