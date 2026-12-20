@@ -32,6 +32,19 @@ export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
     assetPrefixes: ["/planet-smasher/textures/", "/planet-smasher-icons/"],
     assetPaths: ["/planet-smasher.webmanifest"],
   },
+  {
+    slug: "hardpoint",
+    title: "Hardpoint",
+    // Every picture and voice clip, saved up front by the page
+    // (components/hardpoint/offline), so a battle never meets a blank card.
+    assetPrefixes: [
+      "/hardpoint/art/",
+      "/hardpoint/grounds/",
+      "/hardpoint/voice/",
+      "/hardpoint-icons/",
+    ],
+    assetPaths: ["/hardpoint.webmanifest", "/hardpoint/offline.json"],
+  },
 ];
 
 /** The file's path inside `public/`, which is also its URL. */

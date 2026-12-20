@@ -371,6 +371,24 @@
           ]
         },
         {
+          "source": "/hardpoint-sw.js",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/hardpoint/offline.json",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
           "source": "/hardpoint/voice/**",
           "headers": [
             {

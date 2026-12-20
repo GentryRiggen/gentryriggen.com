@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.85.0",
+    date: "2026-12-19",
+    title: "Plays offline",
+    highlights: [
+      "Hardpoint now plays with no connection. Open it once online and it saves every picture and every commander's voice on your device, about 80 MB, in the background. Settings shows how far along it is and says when it's ready.",
+      "Offline, everything that runs on your device works: ranked, Practice, puzzles, training and contracts. Duels use house decks until you're back online, and your account catches up when you reconnect.",
+      "Add it to your home screen and open it from there: that's the copy that keeps the saved files.",
+    ],
+  },
+  {
     version: "0.84.0",
     date: "2026-12-19",
     title: "See deck",

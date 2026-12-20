@@ -8,6 +8,7 @@ import {
   setHardpointOnSilent,
 } from "../audio/onSilent";
 import { hardpointChannels } from "../audio/sound";
+import OfflineLine from "../offline/OfflineLine";
 import Switch from "./Switch";
 import { BACKDROP, DANGER_BUTTON, HEADING, SHEET, TEXT_BUTTON } from "./look";
 import {
@@ -40,7 +41,7 @@ interface SettingsSheetProps {
 
 /**
  * The gear's sheet (0.24.0): your account, How to play, Training
- * while you are in it, the switches, What's new, and
+ * while you are in it, the switches, offline play (0.85.0), What's new, and
  * Start over last, set apart in red. Tapping outside closes it.
  */
 export default function SettingsSheet({
@@ -161,6 +162,7 @@ export default function SettingsSheet({
             onToggle={onToggleChatter}
           />
         </div>
+        <OfflineLine />
         <Link
           href="/hardpoint/versions"
           data-testid="hp-whats-new"
