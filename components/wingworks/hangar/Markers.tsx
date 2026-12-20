@@ -7,8 +7,29 @@ import { PALETTE } from "../look/palette";
 
 interface MarkersProps {
   markers: MarkerData;
-  /** Top of the plane (plane-local y): the lift arrow starts above it. */
-  top: number;
+}
+
+/** The lift arrow's length, m, for the wings' lift (a multiple of weight). */
+export function liftLength(liftSize: number): number {
+  return Math.min(1.9, Math.max(0.7, 0.6 + liftSize * 0.35));
+}
+
+/** The push arrow's length, m, for an engine's thrust (share of weight). */
+export function thrustLength(size: number): number {
+  return Math.min(1.4, 0.5 + size * 1.8);
+}
+
+/** How far in front of the engine's mount the push arrow starts, m. */
+export const THRUST_GAP = 0.3;
+
+/** A small dot where an arrow is rooted on the plane. */
+function Root({ colour }: { colour: string }) {
+  return (
+    <mesh renderOrder={13}>
+      <sphereGeometry args={[0.075, 14, 10]} />
+      <meshBasicMaterial color={colour} depthTest={false} />
+    </mesh>
+  );
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -17,7 +38,7 @@ const UP = new Vector3(0, 1, 0);
 function Arrow({
   length,
   colour,
-  width = 0.07,
+  width = 0.055,
 }: {
   length: number;
   colour: string;
@@ -32,7 +53,7 @@ function Arrow({
         <meshBasicMaterial
           color={colour}
           transparent
-          opacity={0.8}
+          opacity={0.88}
           depthTest={false}
         />
       </mesh>
@@ -41,7 +62,7 @@ function Arrow({
         <meshBasicMaterial
           color={colour}
           transparent
-          opacity={0.85}
+          opacity={0.92}
           depthTest={false}
         />
       </mesh>
@@ -54,7 +75,7 @@ function Arrow({
  * marker, drawn through the plane so it is always seen.
  */
 function BalanceBall() {
-  const r = 0.22;
+  const r = 0.17;
   return (
     <group renderOrder={14}>
       {[0, 1, 2, 3].map((q) => (
@@ -92,33 +113,35 @@ function BalanceBall() {
 }
 
 /**
- * Why it flies, on the plane: the balance ball at the centre of mass, a
- * blue lift arrow at the centre of lift that grows with wing, and an orange
- * push arrow in front of each engine that grows with its thrust.
+ * Why it flies, drawn on the plane (through it, so nothing hides them):
+ * the balance ball at the centre of mass, a blue lift arrow rising from
+ * the centre of lift that grows with wing, and an orange push arrow from
+ * each engine that grows with its thrust.
  */
-export default function Markers({ markers, top }: MarkersProps) {
+export default function Markers({ markers }: MarkersProps) {
   const thrusts = useMemo(
     () =>
       markers.thrust.map((t) => {
         const dir = new Vector3(t.dir.x, t.dir.y, t.dir.z).normalize();
         const q = new Quaternion().setFromUnitVectors(UP, dir);
-        // Start in front of the propeller disc.
+        // Rooted at the engine, just clear of its propeller.
         const from = new Vector3(t.at.x, t.at.y, t.at.z).addScaledVector(
           dir,
-          0.45
+          THRUST_GAP
         );
-        return { q, from, length: Math.min(1.4, 0.5 + t.size * 1.8) };
+        return { q, from, length: thrustLength(t.size) };
       }),
     [markers.thrust]
   );
-  const lift = Math.min(1, 0.35 + markers.liftSize * 0.25);
+  const lift = liftLength(markers.liftSize);
   return (
     <group>
       <group position={[markers.com.x, markers.com.y, markers.com.z]}>
         <BalanceBall />
       </group>
       {markers.col && (
-        <group position={[markers.col.x, top + 0.2, markers.col.z]}>
+        <group position={[markers.col.x, markers.col.y, markers.col.z]}>
+          <Root colour={PALETTE.blue} />
           <Arrow length={lift} colour={PALETTE.blue} />
         </group>
       )}

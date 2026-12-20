@@ -2,9 +2,11 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Outlines } from "@react-three/drei";
 import type { Group } from "three";
 import type { PartId } from "@/lib/wingworks/parts/types";
 import { blurMaterial, materialFor, type Look } from "./materials";
+import { PALETTE } from "./palette";
 import { partPieces } from "./partShapes";
 
 interface PartMeshProps {
@@ -17,6 +19,21 @@ interface PartMeshProps {
 
 /** Above this many turns a second the blades read as a blurred disc. */
 const BLUR_RPS = 6;
+
+/**
+ * A calm blue line round a selected part (drawing-buffer pixels), pushed
+ * back in depth so the seams between its own pieces stay clean.
+ */
+function Halo() {
+  return (
+    <Outlines
+      thickness={8}
+      color={PALETTE.select}
+      polygonOffset
+      polygonOffsetFactor={8}
+    />
+  );
+}
 
 /**
  * One part, drawn from its shared low-poly pieces in the part's own frame.
@@ -43,6 +60,7 @@ export default function PartMesh({
   const turning = pieces.filter((p) => p.spins);
   const disc = pieces.find((p) => p.blur);
   const cast = shadows && !ghost;
+  const halo = look === "selected";
   return (
     <group>
       {still.map((p, i) => (
@@ -52,7 +70,9 @@ export default function PartMesh({
           material={materialFor(p.paint, look)}
           castShadow={cast}
           receiveShadow={cast}
-        />
+        >
+          {halo && <Halo />}
+        </mesh>
       ))}
       {turning.length > 0 && (
         <group ref={spinner}>
@@ -64,7 +84,9 @@ export default function PartMesh({
               castShadow={cast}
               receiveShadow={cast}
               visible={!blurred || p.paint === "white"}
-            />
+            >
+              {halo && <Halo />}
+            </mesh>
           ))}
         </group>
       )}

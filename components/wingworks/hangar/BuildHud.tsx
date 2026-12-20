@@ -233,7 +233,7 @@ export default function BuildHud({
       </div>
 
       <div
-        className={`pointer-events-none absolute top-1/2 left-0 z-10 -translate-y-1/2 ${SAFE_SIDES}`}
+        className={`pointer-events-none absolute top-1/2 left-0 z-10 -translate-y-1/2 portrait:top-[calc(max(0.75rem,env(safe-area-inset-top))+4.25rem)] portrait:translate-y-0 ${SAFE_SIDES}`}
       >
         <GaugePanel gauges={analysis?.gauges ?? null} />
       </div>

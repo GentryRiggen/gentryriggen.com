@@ -36,6 +36,9 @@ function useInset() {
     return () => window.removeEventListener("resize", read);
   }, []);
   return useMemo(() => {
+    // Portrait: the gauges sit under the top bar, so the plane takes the
+    // whole width between the side buttons, centred above the tray.
+    if (size.h > size.w) return { top: 96, bottom: 210, left: 76, right: 76 };
     const narrow = size.w < 640;
     return {
       top: narrow ? 120 : 76,
@@ -43,7 +46,7 @@ function useInset() {
       left: narrow ? 120 : 150,
       right: 84,
     };
-  }, [size.w]);
+  }, [size.w, size.h]);
 }
 
 /**

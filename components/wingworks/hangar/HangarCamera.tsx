@@ -6,6 +6,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import type { HangarBridge } from "./bridge";
 import { touched } from "./bridge";
 import { HANGAR } from "./HangarBuilding";
+import { REST_YAW } from "./HangarScene";
 
 /** Screen space the page's panels cover, px: the plane is framed in the rest. */
 export interface Inset {
@@ -17,9 +18,10 @@ export interface Inset {
 
 interface HangarCameraProps {
   bridge: HangarBridge;
-  /** What the camera looks at (world), and how big the plane is. */
+  /** What the camera looks at (world). */
   target: { x: number; y: number; z: number };
-  radius: number;
+  /** The points to frame, on the turntable before its resting turn. */
+  frame: readonly Point[];
   inset: Inset;
   /** Changes when the camera should frame the plane afresh (a new plane). */
   frameKey: string;
@@ -32,10 +34,21 @@ interface HangarCameraProps {
   onGrab?: (event: PointerEvent) => boolean;
 }
 
+interface Point {
+  x: number;
+  y: number;
+  z: number;
+}
+
 const DEG = Math.PI / 180;
-/** From the doors' side of the hangar, looking out past the plane. */
-const AZIMUTH = 110 * DEG;
-const ELEVATION = 9 * DEG;
+/**
+ * A product shot: a front three-quarter view from a little above, so both
+ * wings, the tail and the top of the plane read, with the doors behind.
+ */
+const AZIMUTH = 104 * DEG;
+const ELEVATION = 24 * DEG;
+/** Room left round the plane inside the free part of the screen. */
+const MARGIN = 1.1;
 const MIN_ELEVATION = 3 * DEG;
 const MAX_ELEVATION = 78 * DEG;
 const TAP_PX = 8;
@@ -47,6 +60,45 @@ function fovFor(aspect: number): number {
   return Math.min(64 * DEG, Math.max(40 * DEG, v)) / DEG;
 }
 
+const Y = new Vector3(0, 1, 0);
+
+/**
+ * How far the camera must stand, looking from (az, el) at `look`, for every
+ * point (turned by the turntable's rest) to land inside the free part of
+ * the screen: tan of the half-angles `tanH` across and `tanV` up.
+ */
+export function fitDistance(
+  points: readonly Point[],
+  look: Point,
+  az: number,
+  el: number,
+  tanH: number,
+  tanV: number
+): number {
+  const o = new Vector3(
+    Math.cos(el) * Math.cos(az),
+    Math.sin(el),
+    Math.cos(el) * Math.sin(az)
+  );
+  const right = new Vector3().crossVectors(Y, o).normalize();
+  const up = new Vector3().crossVectors(o, right);
+  const p = new Vector3();
+  let d = 0;
+  for (const q of points) {
+    p.set(q.x, q.y, q.z).applyAxisAngle(Y, REST_YAW);
+    p.x -= look.x;
+    p.y -= look.y;
+    p.z -= look.z;
+    const toward = p.dot(o);
+    d = Math.max(
+      d,
+      toward + Math.abs(p.dot(right)) / tanH,
+      toward + Math.abs(p.dot(up)) / tanV
+    );
+  }
+  return d * MARGIN;
+}
+
 /**
  * One finger on empty space orbits the plane; two fingers (or the wheel)
  * zoom; the page's buttons zoom and reset. The camera never leaves the
@@ -56,7 +108,7 @@ function fovFor(aspect: number): number {
 export default function HangarCamera({
   bridge,
   target,
-  radius,
+  frame,
   inset,
   frameKey,
   onTap,
@@ -75,6 +127,8 @@ export default function HangarCamera({
     goalEl: ELEVATION,
     goalDist: 12,
     fit: 12,
+    /** Still at the fitted distance (nobody zoomed): follow a new fit. */
+    framed: true,
     look: new Vector3(target.x, target.y, target.z),
   });
   const latest = useRef({ onTap, onGrab, target });
@@ -89,7 +143,10 @@ export default function HangarCamera({
     const vfov = fovFor(size.width / Math.max(1, size.height)) * DEG;
     const tanV = Math.tan(vfov / 2) * (h / size.height);
     const tanH = Math.tan(vfov / 2) * (w / size.height);
-    return (radius * 0.66) / Math.min(tanV, tanH);
+    return Math.max(
+      4,
+      fitDistance(frame, target, AZIMUTH, ELEVATION, tanH, tanV)
+    );
   })();
 
   // A new plane (or the first): frame it.
@@ -97,6 +154,7 @@ export default function HangarCamera({
     const v = view.current;
     v.fit = fit;
     v.goalDist = fit;
+    v.framed = true;
     v.goalAz = AZIMUTH;
     v.goalEl = ELEVATION;
     invalidate();
@@ -105,8 +163,13 @@ export default function HangarCamera({
   }, [frameKey, size.width, size.height]);
 
   useEffect(() => {
-    view.current.fit = fit;
-  }, [fit]);
+    const v = view.current;
+    v.fit = fit;
+    if (v.framed) {
+      v.goalDist = fit;
+      invalidate();
+    }
+  }, [fit, invalidate]);
 
   // Field of view and the off-centre frame follow the screen.
   useEffect(() => {
@@ -141,14 +204,17 @@ export default function HangarCamera({
       Math.min(v.fit * 1.9, Math.max(v.fit * 0.35, d));
     bridge.zoomIn = () => {
       v.goalDist = clampDist(v.goalDist * 0.78);
+      v.framed = false;
       touched(bridge);
     };
     bridge.zoomOut = () => {
       v.goalDist = clampDist(v.goalDist / 0.78);
+      v.framed = false;
       touched(bridge);
     };
     bridge.resetView = () => {
       v.goalDist = v.fit;
+      v.framed = true;
       v.goalAz =
         AZIMUTH + Math.round((v.az - AZIMUTH) / (2 * Math.PI)) * 2 * Math.PI;
       v.goalEl = ELEVATION;
@@ -197,8 +263,10 @@ export default function HangarCamera({
       if (pointers.size >= 2) {
         const [a, b] = [...pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch > 0 && d > 0)
+        if (pinch > 0 && d > 0) {
           v.goalDist = clampDist(v.goalDist * (pinch / d));
+          v.framed = false;
+        }
         pinch = d;
         return;
       }
@@ -230,6 +298,7 @@ export default function HangarCamera({
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       v.goalDist = clampDist(v.goalDist * Math.exp(e.deltaY * 0.0012));
+      v.framed = false;
       touched(bridge);
     };
     el.addEventListener("pointerdown", down);

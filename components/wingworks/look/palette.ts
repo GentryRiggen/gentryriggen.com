@@ -34,6 +34,10 @@ export const PALETTE = {
   steel: "#7b8693",
   trim: "#2f7fd8",
 
+  /** The selected part's rim and halo. */
+  select: "#5cb2ff",
+  selectWash: "#a8d1ff",
+
   /** Ghosts while placing. */
   fits: "#3ddc84",
   blocked: "#ff5a4f",

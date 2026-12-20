@@ -510,9 +510,9 @@ export default function HangarBuilding() {
         <planeGeometry args={[HANGAR.halfW * 2 + 4, 21]} />
         <meshStandardMaterial color="#c9c8c2" roughness={0.9} />
       </mesh>
-      {/* Taxi line from the turntable out through the doors. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.045, -d - 4]}>
-        <planeGeometry args={[0.3, 2 * d + 8 - 14]} />
+      {/* Taxi line on the apron, from the doors out to the runway. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.045, -d - 11]}>
+        <planeGeometry args={[0.3, 19]} />
         <meshStandardMaterial color="#f0b341" roughness={0.6} />
       </mesh>
       <mesh geometry={roof} receiveShadow>

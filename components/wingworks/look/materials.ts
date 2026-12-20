@@ -27,6 +27,9 @@ const BASE: Record<
   cargo: { color: "#e3e6ea", roughness: 0.6, metalness: 0 },
 };
 
+/** Paints a selection cools to ice blue; the accents keep their colour. */
+const COOLS = new Set<Paint>(["white", "seam", "cargo"]);
+
 const made = new Map<string, Material>();
 
 function once<T extends Material>(key: string, make: () => T): T {
@@ -64,11 +67,12 @@ export function materialFor(paint: Paint, look: Look): Material {
       envMapIntensity: paint === "glass" ? 1.4 : 0.8,
     });
     if (look === "selected") {
-      // A soft blue wash: white paint needs its colour moved, not just a
-      // glow, or tone mapping washes the glow out.
-      m.color.lerp(new Color(PALETTE.blue), 0.42);
-      m.emissive = new Color(PALETTE.blue);
-      m.emissiveIntensity = 0.16;
+      // Its own colours, lifted a little (a glow of the same hue, so orange
+      // stays orange), and white paint cooled to a pale ice blue; the blue
+      // halo round it is drawn by PartMesh.
+      if (COOLS.has(paint)) m.color.lerp(new Color(PALETTE.selectWash), 0.7);
+      m.emissive = new Color(m.color);
+      m.emissiveIntensity = paint === "glass" ? 0.05 : 0.14;
     }
     return m;
   });

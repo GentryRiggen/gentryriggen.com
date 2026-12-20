@@ -6,7 +6,8 @@ import { ACESFilmicToneMapping, type Group } from "three";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
 import type { Analysis } from "@/lib/wingworks/sim/verdict";
-import { centreOf, planeBounds, radiusOf } from "../look/bounds";
+import { v3, type Vec3 } from "@/lib/wingworks/math";
+import { centreOf, partCorners, planeBounds } from "../look/bounds";
 import GroundShadow from "../look/GroundShadow";
 import PlaneModel from "../look/PlaneModel";
 import type { HangarBridge } from "./bridge";
@@ -14,7 +15,7 @@ import BuildController from "./BuildController";
 import type { DragStore } from "./dragStore";
 import HangarCamera, { type Inset } from "./HangarCamera";
 import HangarScene from "./HangarScene";
-import Markers from "./Markers";
+import Markers, { liftLength, THRUST_GAP, thrustLength } from "./Markers";
 
 interface HangarViewProps {
   design: PlaneDesign;
@@ -35,8 +36,22 @@ interface HangarViewProps {
   onGrab: (event: PointerEvent) => boolean;
 }
 
-/** Slides the plane so its middle sits over the turntable's centre. */
+/** The tips of the "why it flies" arrows, so the camera frames them too. */
+function markerTips(analysis: Analysis | null): Vec3[] {
+  const m = analysis?.markers;
+  const out: Vec3[] = [];
+  if (m?.col) out.push(v3(m.col.x, m.col.y + liftLength(m.liftSize), m.col.z));
+  for (const t of m?.thrust ?? []) {
+    const n = Math.hypot(t.dir.x, t.dir.y, t.dir.z) || 1;
+    const k = (THRUST_GAP + thrustLength(t.size)) / n;
+    out.push(
+      v3(t.at.x + t.dir.x * k, t.at.y + t.dir.y * k, t.at.z + t.dir.z * k)
+    );
+  }
+  return out;
+}
 
+/** Slides the plane so its middle sits over the turntable's centre. */
 /** Moves `g` part way to `offset` (all the way for an infinite step); true while moving. */
 function dampToward(
   g: Group,
@@ -101,8 +116,6 @@ export default function HangarView({
   const parts = useMemo(() => layout(design.parts), [design.parts]);
   const bounds = useMemo(() => planeBounds(parts), [parts]);
   const centre = centreOf(bounds);
-  // A little room past the plane for the thrust arrow at its nose.
-  const radius = Math.max(2.5, radiusOf(bounds) + 0.5);
   const rest = -bounds.min.y;
   const target = useMemo(
     () => ({ x: 0, y: 0.11 + (bounds.max.y - bounds.min.y) * 0.45, z: 0 }),
@@ -112,6 +125,15 @@ export default function HangarView({
     () => ({ x: -centre.x, z: -centre.z }),
     [centre.x, centre.z]
   );
+  // What the camera frames, on the turntable (before its turn): every
+  // part's corners and the arrows' tips, where Centred and the rest height
+  // put them.
+  const frame = useMemo(() => {
+    const lift = 0.11 - bounds.min.y;
+    return [...partCorners(parts), ...markerTips(analysis)].map((p) =>
+      v3(p.x - centre.x, p.y + lift, p.z - centre.z)
+    );
+  }, [parts, bounds, analysis, centre.x, centre.z]);
 
   return (
     <div
@@ -134,7 +156,7 @@ export default function HangarView({
         <HangarCamera
           bridge={bridge}
           target={target}
-          radius={radius}
+          frame={frame}
           inset={inset}
           frameKey={frameKey}
           onTap={onTap}
@@ -153,9 +175,7 @@ export default function HangarView({
               bounds={bounds}
               groundY={bounds.min.y}
             />
-            {showMarkers && analysis && (
-              <Markers markers={analysis.markers} top={bounds.max.y} />
-            )}
+            {showMarkers && analysis && <Markers markers={analysis.markers} />}
             <BuildController
               design={design}
               mirror={mirror}

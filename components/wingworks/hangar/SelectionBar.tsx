@@ -21,18 +21,21 @@ function Action({
   icon,
   label,
   onClick,
+  disabled = false,
   tone = "plain",
 }: {
   icon: IconName;
   label: string;
   onClick: () => void;
+  disabled?: boolean;
   tone?: "plain" | "warm";
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex h-12 items-center gap-2 rounded-full px-4 text-sm font-semibold transition active:scale-95 ${
+      disabled={disabled}
+      className={`flex h-12 items-center gap-2 rounded-full px-4 text-sm font-semibold transition active:scale-95 disabled:opacity-35 disabled:active:scale-100 ${
         tone === "warm"
           ? "bg-[#ff7a3d]/12 text-[#d65a20] hover:bg-[#ff7a3d]/20"
           : "bg-slate-900/[0.05] text-slate-700 hover:bg-slate-900/10"
@@ -44,7 +47,11 @@ function Action({
   );
 }
 
-/** The selected part: its picture, Rotate and Remove (with its twin). */
+/**
+ * The selected part: its picture, Rotate and Remove (with its twin).
+ * Rotate is always there, greyed for a part with only one way round, so
+ * the bar keeps its shape from part to part.
+ */
 export default function SelectionBar({
   part,
   canRotate,
@@ -73,7 +80,12 @@ export default function SelectionBar({
       <span className="pr-1 text-sm font-semibold text-slate-700">
         {PART_LABEL[part]}
       </span>
-      {canRotate && <Action icon="rotate" label="Turn" onClick={onRotate} />}
+      <Action
+        icon="rotate"
+        label="Rotate"
+        onClick={onRotate}
+        disabled={!canRotate}
+      />
       {canRemove && (
         <Action icon="bin" label="Remove" onClick={onRemove} tone="warm" />
       )}
