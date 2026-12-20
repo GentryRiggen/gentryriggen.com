@@ -281,12 +281,20 @@ describe("snapTargets", () => {
     expect(snapTargets(newDesign("a", "z", 1), "cockpit")).toEqual([]);
   });
 
-  it("leaves out sockets where the part would overlap", () => {
-    const d = newDesign("a", "z", 1);
-    for (const s of snapTargets(d, "propeller")) {
-      expect(placePart(d, "propeller", s.owner, s.socket, opts(false)).ok).toBe(
-        true
+  it("leaves out a free socket whose space a part blocks", () => {
+    const has = (d: PlaneDesign, socket: string) =>
+      snapTargets(d, "propeller").some(
+        (t) => t.owner === "root" && t.socket === socket
       );
-    }
+    const empty = newDesign("a", "z", 1);
+    expect(has(empty, "wing-r")).toBe(true);
+    expect(has(empty, "wing-l")).toBe(true);
+    // A propeller on top fouls the cockpit's side sockets for another one.
+    const blocked = must(
+      placePart(empty, "propeller", "root", "top", opts(false))
+    );
+    expect(has(blocked, "wing-r")).toBe(false);
+    expect(has(blocked, "wing-l")).toBe(false);
+    expect(has(blocked, "bottom")).toBe(true);
   });
 });
