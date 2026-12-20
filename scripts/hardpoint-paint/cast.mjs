@@ -108,6 +108,48 @@ export const COMMANDERS = {
     walker:
       "Good Behaviour: a pale grey upright Walker with a square many-lensed camera head like its pilot's helmet, and a tall mast on its back carrying a dish, a yagi antenna and whip aerials.",
   },
+  ratchet: {
+    side: "rattlers",
+    person:
+      "Corporal Ratchet, a wiry young woman in her early twenties with a woman's figure, a street racer who strips Walkers for speed. A low streamlined racing helmet with a single wide wraparound visor glowing coral-red and two short swept-back fins; a short choppy bleached-white ponytail sticking out of the back; a cropped coral-red and white racing jacket covered in patched sponsor-style shapes with no letters, armoured knee pads, fingerless driving gloves, a ring of keys on her belt.",
+    walker:
+      "Burnout: a lean low-slung sprinting Walker built for speed, a streamlined racing-helmet head with a wraparound visor like its pilot's, long reverse-jointed legs, two big exhaust pipes curving up from its hips, coral-red light seams and racing stripes worn half off.",
+  },
+  teller: {
+    side: "quiet",
+    person:
+      "Teller, a heavy-set broad-shouldered man in his sixties, a late-night pirate radio host who jams every band. A rounded helmet like a pair of big padded studio headphones joined over a smooth dark visor with one thin violet line; a grey beard showing below the visor's edge; a worn cardigan-like padded grey coat over a dark suit, a microphone on a short boom at his chin, coils of cable over one shoulder, a battered portable radio receiver on a strap.",
+    walker:
+      "Dead Air: a heavy hunched Walker with a broad headphone-shaped head and a smooth dark visor like its pilot's helmet, a forest of thin whip aerials and two dish antennas on its back, cables hanging in loops, faint violet light seams.",
+  },
+  odell: {
+    side: "brass",
+    person:
+      "Sergeant-Major Odell, a stocky barrel-chested man in his sixties, an old drill instructor who has trained a generation. A polished helmet shaped like a campaign hat with a wide flat brim and a narrow glowing gold visor under it; a thick grey moustache showing below the visor; a crisp ivory tunic with gold piping and a row of small medals, a short swagger stick under one arm, a brass whistle on a chain.",
+    walker:
+      "Parade Rest: a squat immensely solid Walker with a wide-brimmed campaign-hat head and a gold visor slit like its pilot's helmet, a great long-barrelled howitzer on its back and ammunition drums on its hips, gold light seams, polished to a shine.",
+  },
+  imre: {
+    side: "overwatch",
+    person:
+      "Lieutenant Imre, a slight lanky young man of about twenty, a drone pilot who flies a swarm. A smooth white helmet with a wide cyan visor and a ring of tiny cyan pinhole lights around it like a crown of stars; dark curly hair escaping at the neck; an oversized white padded flight jacket with the sleeves pushed up, a controller with two thumbsticks clipped to his chest, a small drone perched on his shoulder like a bird.",
+    walker:
+      "Hive: a tall slim Walker with a round white head ringed with small cyan lights like its pilot's helmet, its back and shoulders a honeycomb of open hexagonal drone bays with dozens of tiny white drones settling into them, cyan light seams.",
+  },
+  gristle: {
+    side: "rattlers",
+    person:
+      "Ma Gristle, a short stout tough old woman in her seventies with a woman's figure, the boss of a quarry demolition crew. A dented heavy blast helmet with a thick smoked visor glowing coral-red and a little lamp on the brow; long thick grey braids hanging from under it; a heavy quilted blast apron over a knitted jumper, a bandolier of red charges across her chest, a detonator box on a strap, a half-finished knitted scarf trailing from a pocket.",
+    walker:
+      "Short Fuse: a broad squat quarry Walker with a dented blast-helmet head and a lamp on its brow like its pilot's helmet, a huge rock-breaker arm on one side, racks of red demolition charges on its back, coral-red light seams, scorched and dusty.",
+  },
+  hollis: {
+    side: "quiet",
+    person:
+      "Keeper Hollis, a tall thin woman in her sixties with a woman's figure, keeper of the Quiet's archive of every voice they ever overheard. A tall narrow hood over a smooth dark visor with a soft violet glow like a lamp behind paper; long straight silver hair falling from the hood; a long layered dark grey robe-like coat covered in small labelled-looking pockets with no letters, a tall slim lantern in one hand, rolls of punched tape hanging from her belt.",
+    walker:
+      "Lost Property: a tall gaunt Walker with a narrow hooded head and a soft violet visor like its pilot's, carrying a great tower of small drawers and shelves on its back like a walking archive, long strips of punched tape trailing in the wind, faint violet light seams.",
+  },
 };
 
 /** Expressions: body language and the visor light only. */
@@ -392,6 +434,18 @@ export const DUEL_STANCES = {
     "leaning forward on the balls of their feet, restless and cocky, one fist raised to the chest, the chain swinging, ready to go",
   wren: "seated upright in her sleek powered wheelchair, rolled forward to face her opponent, one hand on the chair's control, the radio in her lap, perfectly calm",
   pell: "upright and precise, the tablet held at her side in one hand, the other hand at her collar, weight even, watching",
+  ratchet:
+    "bouncing on her toes like a racer on the start line, the ring of keys spinning on one finger, shoulders loose, grinning through the visor",
+  teller:
+    "settled heavy and unhurried, one hand on the radio receiver at his hip, the other lifting the boom microphone to his chin, as if he is about to go on air",
+  odell:
+    "ramrod straight at parade rest, feet apart, the swagger stick tucked under one arm, chin up, the whistle on his chest",
+  imre:
+    "slouched and easy, thumbs on the controller at his chest, the little drone lifting off his shoulder, head cocked as if listening to it",
+  gristle:
+    "short and planted like a stump, one gloved hand on the detonator box at her hip, the other on her hip, the grey braids hanging down, unimpressed",
+  hollis:
+    "tall and very still, the slim lantern held low before her in both hands, the punched tape stirring at her belt, the hood bowed a little as if listening",
 };
 
 /** You, squared up to them (0.80.0): him or her. */

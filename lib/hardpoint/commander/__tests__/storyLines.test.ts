@@ -1,4 +1,4 @@
-import { LIEUTENANTS, opponentFor, RANK } from "../../ranked/ranks";
+import { RANKED_FOES } from "../../ranked/ranks";
 import { FACTION_IDS } from "../../battle/factions";
 import { COMMANDER_IDS } from "../commanders";
 import { RECOGNISED, storyLine } from "../storyLines";
@@ -17,8 +17,10 @@ describe("the story of your Walker", () => {
 
   it("is all told on the ranked ladder, whatever your faction", () => {
     const ladder = [
-      ...Object.values(LIEUTENANTS),
-      ...FACTION_IDS.map((f) => opponentFor(f, RANK.captain)),
+      ...FACTION_IDS.flatMap((f) => [
+        ...RANKED_FOES[f].below,
+        ...RANKED_FOES[f].above,
+      ]),
     ];
     for (const id of COMMANDER_IDS)
       if (RECOGNISED[id]) expect(ladder).toContain(id);

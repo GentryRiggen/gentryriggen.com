@@ -38,7 +38,7 @@ export default function KillBoard({ vs }: KillBoardProps) {
           {beaten}/{OPPONENTS.length}
         </span>
       </h3>
-      <ol className="mt-2 grid grid-cols-5 gap-1 hp-big:gap-2">
+      <ol className="mt-2 grid grid-cols-4 gap-1 hp-big:gap-2">
         {OPPONENTS.map((commander) => {
           const { id, faction } = commander;
           const isBeaten = hasTrophy(vs, id);

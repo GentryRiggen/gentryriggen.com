@@ -41,6 +41,27 @@ export const TROPHIES: Readonly<
     line: "She made them fold to fit her kitchen door.",
   },
   pell: { name: "Antennas", line: "She left one tuned to a private channel." },
+  ratchet: {
+    name: "Exhaust pipes",
+    line: "Still warm. Her best lap is scratched on one.",
+  },
+  teller: {
+    name: "Aerials",
+    line: "One of them still picks up his show at night.",
+  },
+  odell: { name: "Howitzer", line: "Polished to a shine, even after you." },
+  imre: {
+    name: "Drone bays",
+    line: "A name is pencilled over every hatch.",
+  },
+  gristle: {
+    name: "Charge racks",
+    line: "Empty now. She counted them twice.",
+  },
+  hollis: {
+    name: "Archive drawers",
+    line: "One is labelled with your Walker’s old name.",
+  },
 };
 
 type Records = Readonly<Record<CommanderId, WinLoss>>;

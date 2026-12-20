@@ -210,19 +210,22 @@ describe("the opponent bag", () => {
     };
     const lost = applyRanked(c, "brass", false, noVs(), random()).career;
     expect(lost.bag).toEqual(["rattlers", "quiet"]);
-    expect(nextFoe(lost, "brass")).toBe(nextFoe(c, "brass"));
+    expect(nextFoe(lost, "brass", noVs())).toBe(nextFoe(c, "brass", noVs()));
     const won = applyRanked(c, "brass", true, noVs(), random()).career;
     expect(won.bag).toEqual(["quiet"]);
   });
 
-  it("names a lieutenant below Captain and the leader from Captain up", () => {
+  it("names a lieutenant below Captain and a second from Captain up", () => {
     const c = { ...picked("quiet"), bag: ["overwatch"] as FactionId[] };
-    expect(nextFoe(c, "quiet")).toBe("harrow");
+    expect(nextFoe(c, "quiet", noVs())).toBe("imre");
+    expect(nextFoe(c, "quiet", { ...noVs(), imre: { won: 1, lost: 0 } })).toBe(
+      "harrow"
+    );
     const high = {
       ...c,
       ladders: { ...c.ladders, quiet: rankedAt(RANK.captain) },
     };
-    expect(nextFoe(high, "quiet")).toBe("pell");
+    expect(nextFoe(high, "quiet", noVs())).toBe("varga");
   });
 });
 

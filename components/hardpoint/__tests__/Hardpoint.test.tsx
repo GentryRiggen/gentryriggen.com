@@ -318,14 +318,14 @@ function fightRanked() {
 }
 
 describe("Hardpoint ranked", () => {
-  it("a new player is a Recruit facing Brix; a win earns a star", () => {
+  it("a new player is a Recruit facing Ratchet; a win earns a star", () => {
     seenGuide();
     render(<Hardpoint />);
     expect(screen.getByTestId("hp-rank-open")).toHaveTextContent("Recruit");
     fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(screen.getByTestId("hp-rank-name")).toHaveTextContent("Recruit");
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent(
-      "Sergeant Brix"
+      "Corporal Ratchet"
     );
     expect(screen.getByTestId("hp-rank-foe-faction")).toHaveTextContent(
       "Red Rattlers"
@@ -335,7 +335,10 @@ describe("Hardpoint ranked", () => {
     );
     fireEvent.click(screen.getByTestId("hp-rank-fight"));
     fireEvent.click(screen.getByTestId("hp-entrance-go"));
-    expect(stored().match).toMatchObject({ commander: "brix", mode: "ranked" });
+    expect(stored().match).toMatchObject({
+      commander: "ratchet",
+      mode: "ranked",
+    });
     act(() => hooks().winBattle());
     // The path (0.25.0): the result above it, the marker a star on.
     expect(screen.getByTestId("hp-path")).toHaveAttribute(
@@ -440,13 +443,13 @@ describe("Hardpoint ranked", () => {
     });
   });
 
-  it("a promotion to Sergeant, and the bag brings Brass's Rook next", () => {
+  it("a promotion to Sergeant, and the bag brings Brass's Odell next", () => {
     seenGuide();
     render(<Hardpoint />);
     act(() => hooks().setRanked({ rank: 2, stars: 3 }));
     fightRanked();
     expect(stored().match).toMatchObject({
-      commander: "brix",
+      commander: "ratchet",
       ladder: "rattlers",
     });
     // As sharp as a Corporal's opponent, with a Walker to match.
@@ -462,7 +465,9 @@ describe("Hardpoint ranked", () => {
     fireEvent.click(screen.getByTestId("hp-path-next"));
     fireEvent.click(screen.getByTestId("hp-entrance-back"));
     fireEvent.click(screen.getByTestId("hp-rank-open"));
-    expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent("Major Rook");
+    expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent(
+      "Sergeant-Major Odell"
+    );
     expect(screen.getByTestId("hp-rank-foe-faction")).toHaveTextContent(
       "Brass Legion"
     );
@@ -499,7 +504,7 @@ describe("Hardpoint ranked", () => {
     resetHardpointSaveStore();
     render(<Hardpoint />);
     expect(screen.getByTestId("hp-continue")).toHaveTextContent(
-      "Ranked vs Sergeant Brix"
+      "Ranked vs Corporal Ratchet"
     );
     fireEvent.click(screen.getByTestId("hp-forfeit"));
     fireEvent.click(screen.getByText("Give up"));

@@ -64,6 +64,36 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
       "Director Pell is an American woman who spent the war watching screens. She dictates a precise record to her wife Denise, brisk and cool. A detail she cannot account for unsettles her more than a direct hit.",
     style: "precise American woman, brisk and composed, watchful",
   },
+  ratchet: {
+    character:
+      "Corporal Ratchet is a street racer of twenty-two from the coast road. A quick, bright young American woman, a little breathless, cocky, always on the clock. She talks like the fight is a race. Beaten, she slows right down and goes quiet.",
+    style: "young American woman, fast, cocky, breathless racer",
+  },
+  teller: {
+    character:
+      "Teller hosted a pirate radio show the whole plain listened to through the war. A deep, warm, unhurried American late-night radio voice, close to the microphone, friendly and a little sad. He talks to his opponent like a caller on the line.",
+    style: "deep warm American late-night radio host, slow, intimate",
+  },
+  odell: {
+    character:
+      "Sergeant-Major Odell is a British drill instructor in his sixties who trained half the Legion. Gravelly, clipped, loud but controlled, parade-ground timing, dry as dust. He grades everything. When a pilot falls he drops to a low, plain voice.",
+    style: "gravelly British sergeant-major, clipped, parade-ground, dry",
+  },
+  imre: {
+    character:
+      "Lieutenant Imre is a twenty-year-old drone pilot raised in a weather station, with a soft Central European lilt. Polite, soft, a little distracted, as if half listening to his drones. He talks to them more than to people.",
+    style: "young soft-spoken man, polite, distracted, gentle accent",
+  },
+  gristle: {
+    character:
+      "Ma Gristle ran the coast quarries' blasting crew for forty years. A warm, gravelly older Scottish woman, unhurried, amused, calling everyone pet. She counts down calmly before a blast. Nothing rattles her.",
+    style: "older Scottish woman, warm, gravelly, unhurried, amused",
+  },
+  hollis: {
+    character:
+      "Keeper Hollis keeps the Quiet's archive of every voice they overheard. A quiet, precise older British woman, soft and exact like a librarian, faintly amused, never raising her voice. She notes everything aloud as if filing it.",
+    style: "quiet precise older British woman, soft, librarian, amused",
+  },
 };
 
 /** What is happening as they say it. */

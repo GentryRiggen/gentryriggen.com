@@ -24,6 +24,12 @@ export const PORTRAIT_TILE: Record<CommanderId, string> = {
   rattle: TILE,
   wren: TILE,
   pell: TILE,
+  ratchet: TILE,
+  teller: TILE,
+  odell: TILE,
+  imre: TILE,
+  gristle: TILE,
+  hollis: TILE,
 };
 
 interface PortraitProps {

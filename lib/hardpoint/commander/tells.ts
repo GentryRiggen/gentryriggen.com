@@ -133,6 +133,26 @@ export const POKER_FACES: Readonly<Record<CommanderId, PokerFace>> = {
   },
   // Checks the cameras.
   pell: { leak: 1.05, habits: { threat: "aside" } },
+  // Taps her keys on the dash. Spares: bluff "aside", unseen "leanIn".
+  ratchet: { leak: 1.2, habits: { threat: "twitch" } },
+  // Bends closer over the knitting. Spares: bluff "nod", unseen "chinUp".
+  gristle: { leak: 0.85, habits: { threat: "duck" } },
+  // Hums along: sways to the tune over a fake, and goes off the air over
+  // what you can't see.
+  teller: {
+    leak: 1,
+    habits: { bluff: "tilt", unseen: "still" },
+  },
+  // Almost nothing: glances at her files over a fake, chin up over what
+  // you can't see.
+  hollis: {
+    leak: 0.8,
+    habits: { bluff: "aside", unseen: "chinUp" },
+  },
+  // Stands at ease. The chin comes up over the big gun; goes still over a dud.
+  odell: { leak: 0.95, habits: { bluff: "still", threat: "chinUp" } },
+  // Glances down at his controller.
+  imre: { leak: 1.15, habits: { threat: "duck" } },
 };
 
 export interface Tell {

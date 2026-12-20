@@ -203,6 +203,97 @@ export const COMMANDER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
 };
 
 /**
+ * The seconds (0.86.0): each faction's second lieutenant and its second
+ * from Captain up, each in a style of its own so a new face plays
+ * differently from its faction-mate. Legal at Clearance 2 like every
+ * ladder commander's; no unique cards (only the leaders carry those).
+ */
+export const SECOND_DECKS = {
+  // Rev it up and run: cheap bodies, revving combo cards.
+  ratchet: [
+    ...copies(2, "scout"),
+    ...copies(2, "strider"),
+    ...copies(2, "lancer"),
+    ...copies(2, "chainGun"),
+    ...copies(2, "ripsaw"),
+    ...copies(2, "scavenger"),
+    ...copies(2, "getaway"),
+    ...copies(2, "overcharge"),
+    ...copies(2, "militia"),
+    "brawler",
+    "flare",
+  ],
+  // Traps and turncoats: nothing is where it seems.
+  teller: [
+    ...copies(2, "decoy"),
+    ...copies(2, "rigged"),
+    ...copies(2, "turncoat"),
+    ...copies(2, "emp"),
+    ...copies(2, "stalker"),
+    ...copies(2, "sleeper"),
+    "knife",
+    "shade",
+    ...copies(2, "militia"),
+    ...copies(2, "fieldRepair"),
+    ...copies(2, "flare"),
+  ],
+  // Big guns behind a short wall.
+  odell: [
+    ...copies(2, "artillery"),
+    ...copies(2, "mortar"),
+    ...copies(2, "barrage"),
+    ...copies(2, "rangingShot"),
+    ...copies(2, "bulwark"),
+    ...copies(2, "loader"),
+    ...copies(2, "militia"),
+    ...copies(2, "brawler"),
+    ...copies(2, "fieldRepair"),
+    ...copies(2, "flare"),
+  ],
+  // The swarm: many small bodies and drone bays.
+  imre: [
+    ...copies(2, "dronebay"),
+    ...copies(2, "picket"),
+    ...copies(2, "spotter"),
+    ...copies(2, "scan"),
+    ...copies(2, "rerun"),
+    ...copies(2, "tripwire"),
+    "fireControl",
+    ...copies(2, "militia"),
+    ...copies(2, "brawler"),
+    "flare",
+    ...copies(2, "fieldRepair"),
+  ],
+  // Heavy hitters, nothing light: everything lands hard.
+  gristle: [
+    ...copies(2, "ripsaw"),
+    ...copies(2, "chainGun"),
+    ...copies(2, "lancer"),
+    "brawler",
+    "getaway",
+    ...copies(2, "overcharge"),
+    ...copies(2, "scavenger"),
+    ...copies(2, "strider"),
+    ...copies(2, "fieldRepair"),
+    ...copies(2, "militia"),
+    ...copies(2, "flare"),
+  ],
+  // Ghosts: face-down threats and things that aren't there.
+  hollis: [
+    ...copies(2, "shade"),
+    ...copies(2, "stalker"),
+    ...copies(2, "decoy"),
+    ...copies(2, "emp"),
+    ...copies(2, "sleeper"),
+    ...copies(2, "knife"),
+    ...copies(2, "turncoat"),
+    ...copies(2, "militia"),
+    ...copies(2, "fieldRepair"),
+    ...copies(2, "flare"),
+  ],
+} as const satisfies Readonly<Record<string, readonly CardId[]>>;
+
+/**
  * What the four leaders carry (0.22.0): a deck with both of the faction's
  * Arsenal cards in, legal at Captain's par (at most 10 tier 2 cards and one
  * tier 3), since they fight from Captain up.

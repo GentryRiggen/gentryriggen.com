@@ -1,5 +1,5 @@
 import type { CardId, FactionId } from "../battle/types";
-import { COMMANDER_DECKS, LEADER_DECKS } from "../deck/presets";
+import { COMMANDER_DECKS, LEADER_DECKS, SECOND_DECKS } from "../deck/presets";
 
 /** Who a commander is, for their portrait and their lines (0.8.0). */
 export type CommanderId =
@@ -9,6 +9,12 @@ export type CommanderId =
   | "harrow"
   | "varga"
   | "kessra"
+  | "ratchet"
+  | "teller"
+  | "odell"
+  | "imre"
+  | "gristle"
+  | "hollis"
   | "vane"
   | "rattle"
   | "wren"
@@ -56,7 +62,8 @@ export interface Commander {
 }
 
 /**
- * The six commanders of the ranked ladder, easiest first. Since 0.14.0
+ * The twelve commanders of the ranked ladder, easiest first (the six
+ * seconds joined in 0.86.0, each beside their faction-mate). Since 0.14.0
  * each is a lieutenant of a faction and plays a legal deck of it. Decks of
  * one faction differ by a card at most, so they differ by how sharply they
  * play (`noise`) and, for the first ones, a smaller Walker anyone can see;
@@ -80,6 +87,19 @@ export const COMMANDERS: readonly Commander[] = [
     isLeader: false,
   },
   {
+    id: "ratchet",
+    name: "Corporal Ratchet",
+    title: "Coast road racer",
+    taunt: "Clock's running. Try to keep up.",
+    faction: "rattlers",
+    deck: SECOND_DECKS.ratchet,
+    noise: 3,
+    walkerHull: 11,
+    isBoss: false,
+    isSharp: false,
+    isLeader: false,
+  },
+  {
     id: "okoro",
     name: "Captain Okoro",
     title: "Smoke and mirrors",
@@ -88,6 +108,19 @@ export const COMMANDERS: readonly Commander[] = [
     deck: COMMANDER_DECKS.quiet,
     noise: 3,
     walkerHull: 12,
+    isBoss: false,
+    isSharp: false,
+    isLeader: false,
+  },
+  {
+    id: "teller",
+    name: "Teller",
+    title: "Dead air",
+    taunt: "You're on the air, caller. Go ahead.",
+    faction: "quiet",
+    deck: SECOND_DECKS.teller,
+    noise: 2.4,
+    walkerHull: 13,
     isBoss: false,
     isSharp: false,
     isLeader: false,
@@ -106,6 +139,19 @@ export const COMMANDERS: readonly Commander[] = [
     isLeader: false,
   },
   {
+    id: "odell",
+    name: "Sergeant-Major Odell",
+    title: "Big guns",
+    taunt: "On your feet, recruit. Let's see the drill.",
+    faction: "brass",
+    deck: SECOND_DECKS.odell,
+    noise: 0.7,
+    walkerHull: 15,
+    isBoss: false,
+    isSharp: false,
+    isLeader: false,
+  },
+  {
     id: "harrow",
     name: "Colonel Harrow",
     title: "Spot and strike",
@@ -119,12 +165,51 @@ export const COMMANDERS: readonly Commander[] = [
     isLeader: false,
   },
   {
+    id: "imre",
+    name: "Lieutenant Imre",
+    title: "The swarm",
+    taunt: "Sixty-One says you're bigger than you look.",
+    faction: "overwatch",
+    deck: SECOND_DECKS.imre,
+    noise: 0.3,
+    walkerHull: 16,
+    isBoss: false,
+    isSharp: false,
+    isLeader: false,
+  },
+  {
     id: "varga",
     name: "General Varga",
     title: "Guns and drones",
     taunt: "They're waiting for us down in the valley.",
     faction: "overwatch",
     deck: COMMANDER_DECKS.overwatch,
+    noise: 0,
+    walkerHull: 16,
+    isBoss: false,
+    isSharp: true,
+    isLeader: false,
+  },
+  {
+    id: "gristle",
+    name: "Ma Gristle",
+    title: "Demolition",
+    taunt: "Stand back, pet. This one's coming down.",
+    faction: "rattlers",
+    deck: SECOND_DECKS.gristle,
+    noise: 0,
+    walkerHull: 16,
+    isBoss: false,
+    isSharp: true,
+    isLeader: false,
+  },
+  {
+    id: "hollis",
+    name: "Keeper Hollis",
+    title: "The archive",
+    taunt: "I have your Walker on file. Every word.",
+    faction: "quiet",
+    deck: SECOND_DECKS.hollis,
     noise: 0,
     walkerHull: 16,
     isBoss: false,

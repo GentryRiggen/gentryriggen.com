@@ -473,4 +473,268 @@ export const RIVAL_VOICES: Readonly<
       "The {card} is back on the feed.",
     ],
   },
+  ratchet: {
+    lostByCard: [
+      "Your {card} cost me the fastest lap I had.",
+      "Pip still has your {card} up on the board.",
+      "I lost to {a card}. Pip won't let it go.",
+    ],
+    wonByCard: [
+      "My {card} crossed the line first last time.",
+      "Pip tuned my {card} after our last race.",
+      "That {card} of mine set the record.",
+    ],
+    lost: [
+      "I've run that last race in my head all week.",
+      "{rounds} rounds. Pip timed every one of them.",
+    ],
+    won: [
+      "You're back. Pip saved your spot on the grid.",
+      "{rounds} rounds. Fastest finish I've had.",
+    ],
+    lostByEmptyDeck: ["I ran out of fuel a corner from home."],
+    wonByEmptyDeck: ["You ran dry on the last lap. I didn't."],
+    lostByOverdrive: ["Your last burst of speed beat mine."],
+    wonByOverdrive: ["Pip still talks about my last lap."],
+    gaveUp: [
+      "You pulled into the pits early. Pip noticed.",
+      "You stopped before the flag. I don't stop.",
+    ],
+    lostStreak: [
+      "{streak} losses. Pip's started a new board.",
+      "That's {streak} in a row. I'm rebuilding lighter.",
+    ],
+    wonStreak: [
+      "{streak} wins. Pip's run out of chalk.",
+      "That's {streak}. I know your racing line now.",
+    ],
+    bigChain: [
+      "That run of yours was a lap record.",
+      "One after another. I couldn't keep pace.",
+    ],
+    again: [
+      "There's the {card}. Pip, start the clock.",
+      "That {card} again. I've been training for it.",
+    ],
+  },
+  gristle: {
+    lostByCard: [
+      "Your {card} brought me down neater than I would.",
+      "I've kept a bit of your {card} in my bag.",
+      "{a card}. Felled by {a card}, pet.",
+    ],
+    wonByCard: [
+      "My {card} came down on you nice and tidy.",
+      "The boys still polish that {card} of mine.",
+      "Remember my {card}? Dougie wired it.",
+    ],
+    lost: [
+      "The boys rebuilt her twice since. Still sore.",
+      "{rounds} rounds. I'd knitted a whole sleeve.",
+    ],
+    won: [
+      "Back again, pet? I kept the kettle on.",
+      "{rounds} rounds. Not a stone out of place.",
+    ],
+    lostByEmptyDeck: ["I ran out of powder that day, pet."],
+    wonByEmptyDeck: ["You ran out of charges. I counted."],
+    lostByOverdrive: ["That last blast of yours moved the quarry."],
+    wonByOverdrive: ["My big blast still rings in my ears."],
+    gaveUp: [
+      "You walked off before the count. Fair enough.",
+      "You left early, pet. Probably wise.",
+    ],
+    lostStreak: [
+      "{streak} times now. The boys are worried.",
+      "That's {streak} in a row, pet. I've noticed.",
+    ],
+    wonStreak: [
+      "{streak} times I've brought you down, pet.",
+      "That's {streak}. I know where you crack.",
+    ],
+    bigChain: [
+      "That run of yours went off like a fuse.",
+      "One after another. Like a good chain blast.",
+    ],
+    again: [
+      "Ah, the {card}. I remember that one.",
+      "That {card} again. Boys, stand back.",
+    ],
+  },
+  teller: {
+    lostByCard: [
+      "Your {card} knocked me clean off the air.",
+      "I've replayed that {card} a hundred times.",
+      "{a card}. The whole plain heard it.",
+    ],
+    wonByCard: [
+      "My {card} is still in heavy rotation.",
+      "Remember my {card}? Callers still ask for it.",
+      "{a card}, right on the last chorus.",
+    ],
+    lost: [
+      "Last time you took me off the air. I'm back.",
+      "{rounds} rounds, and I lost the signal at the end.",
+    ],
+    won: [
+      "Welcome back to the show, caller.",
+      "{rounds} rounds last time. You stayed on the line.",
+    ],
+    lostByEmptyDeck: ["Last time I ran out of records. Embarrassing."],
+    wonByEmptyDeck: ["Last time you ran out of things to say."],
+    lostByOverdrive: ["That last blast of yours blew every speaker."],
+    wonByOverdrive: ["Remember when the lights went out? I do."],
+    gaveUp: [
+      "You hung up early last time. I kept talking.",
+      "Dropped the call last time. It happens.",
+    ],
+    lostStreak: [
+      "{streak} shows in a row you've won. Fan mail?",
+      "{streak} losses. The callers are on your side now.",
+    ],
+    wonStreak: [
+      "{streak} calls running. You're a regular now.",
+      "That's {streak}. I know your voice by now.",
+    ],
+    bigChain: [
+      "That run of yours jammed my whole board.",
+      "I still play that sequence back at night.",
+    ],
+    again: [
+      "There's the {card}. I know this song.",
+      "Oh, the {card}. A golden oldie.",
+    ],
+  },
+  hollis: {
+    lostByCard: [
+      "Your {card} has its own drawer now.",
+      "{a card}. I filed it under unforgettable.",
+      "I've catalogued your {card} three times. Still sore.",
+    ],
+    wonByCard: [
+      "My {card} is stamped in your record now.",
+      "Remember my {card}? I dated it for you.",
+      "{a card}, from the closed stacks. It worked.",
+    ],
+    lost: [
+      "Last time is on file. I reread it often.",
+      "{rounds} rounds. I kept every one of them.",
+    ],
+    won: [
+      "Your last visit is filed. Welcome back.",
+      "{rounds} rounds last time. Quite a long entry.",
+    ],
+    lostByEmptyDeck: ["Last time my shelves ran bare. Noted."],
+    wonByEmptyDeck: ["Last time your shelves ran bare first."],
+    lostByOverdrive: ["That last flash of yours scorched three drawers."],
+    wonByOverdrive: ["The lights went out last time. You recall."],
+    gaveUp: [
+      "You left early last time. I stamped it anyway.",
+      "Withdrawn, last time. I kept the slip.",
+    ],
+    lostStreak: [
+      "{streak} times you've won. A whole shelf of it.",
+      "That's {streak} losses. I've filed every one.",
+    ],
+    wonStreak: [
+      "{streak} entries in a row. Your file is thick.",
+      "That's {streak}. I've run out of drawer.",
+    ],
+    bigChain: [
+      "That run of yours took a whole reel to log.",
+      "I still play your sequence back. Just that.",
+    ],
+    again: [
+      "The {card}. I have this one on file.",
+      "Ah, the {card}. Cross-referenced, of course.",
+    ],
+  },
+  odell: {
+    lostByCard: [
+      "{a card}. It's been on my syllabus ever since.",
+      "Your {card} earned full marks off me.",
+      "I lost to {a card}. I teach it now.",
+    ],
+    wonByCard: [
+      "My {card} passed with honours last time.",
+      "The {card} did as drilled. Every round.",
+      "I drilled that {card} crew myself.",
+    ],
+    lost: [
+      "I've marked our last one. You passed.",
+      "{rounds} rounds, recruit. Then I failed.",
+    ],
+    won: [
+      "Last time was a fail. The resit is today.",
+      "{rounds} rounds. You lasted longer than most.",
+    ],
+    lostByEmptyDeck: ["Ran out of shells. I'll never live it down."],
+    wonByEmptyDeck: ["You ran dry. I'd counted every round."],
+    lostByOverdrive: ["Your last stand got full marks from me."],
+    wonByOverdrive: ["Hammerfall, last time. The gunners still talk."],
+    gaveUp: [
+      "You fell out of the march. I noticed.",
+      "Left early, recruit. No marks for that.",
+    ],
+    lostStreak: [
+      "{streak} fails on my card. I'm the one failing.",
+      "{streak} in a row. I'm due a resit.",
+    ],
+    wonStreak: [
+      "{streak} times now. Same marks, recruit.",
+      "That's {streak}. I could set my watch by you.",
+    ],
+    bigChain: [
+      "That run of yours is on my syllabus now.",
+      "I timed that sequence of yours. Very fast.",
+    ],
+    again: [
+      "That {card} again. I've drilled for it.",
+      "The {card}. I've been dreaming about it.",
+    ],
+  },
+  imre: {
+    lostByCard: [
+      "{a card}. Sixty-One still won't go near one.",
+      "Your {card} took out half the hive.",
+      "The swarm remembers your {card}. So do I.",
+    ],
+    wonByCard: [
+      "My {card} came home without a scratch.",
+      "Twelve likes the {card}. It worked last time.",
+      "The {card} logged every step you took.",
+    ],
+    lost: [
+      "The hive was very quiet after last time.",
+      "{rounds} rounds, then nothing on the screen.",
+    ],
+    won: [
+      "Sixty-One kept watching you walk home.",
+      "{rounds} rounds. The swarm still talks about it.",
+    ],
+    lostByEmptyDeck: ["I ran out of drones. That's never happened."],
+    wonByEmptyDeck: ["You ran dry. The swarm waited politely."],
+    lostByOverdrive: ["Your last surge blinded every lens I had."],
+    wonByOverdrive: ["All Eyes, last time. Sorry about that."],
+    gaveUp: [
+      "You turned back. Sixty-One followed a while.",
+      "You left early. The drones looked for you.",
+    ],
+    lostStreak: [
+      "{streak} in a row. The swarm's lost its nerve.",
+      "That's {streak}. Twelve won't fly near you.",
+    ],
+    wonStreak: [
+      "{streak} times now. They know your shape.",
+      "That's {streak}. Sixty-One's been counting.",
+    ],
+    bigChain: [
+      "That run of yours broke every channel.",
+      "One after another. The hive still hums about it.",
+    ],
+    again: [
+      "The {card} again. Twelve, hide.",
+      "That {card}. Sixty-One's seen it before.",
+    ],
+  },
 };

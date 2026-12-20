@@ -1,5 +1,5 @@
 import { FACTION_IDS } from "../../battle/factions";
-import { commanderById } from "../../commander/commanders";
+import { COMMANDER_IDS, commanderById } from "../../commander/commanders";
 import { PRESET_DECKS } from "../../deck/presets";
 import { isDeckValid } from "../../deck/rules";
 import {
@@ -14,6 +14,7 @@ import {
   applyResult,
   floorOf,
   newRanked,
+  RANKED_FOES,
   opponentFor,
   rankName,
   rankedAt,
@@ -62,17 +63,48 @@ describe("the ranks", () => {
     expect(starsFor(RANK.general)).toBe(5);
   });
 
-  it("meet a faction's lieutenant below Captain and its leader from Captain up", () => {
+  it("meet one of two of a faction's commanders in each band (0.86.0)", () => {
     for (const f of FACTION_IDS) {
+      const { below, above } = RANKED_FOES[f];
+      expect(below).toHaveLength(2);
+      expect(above).toHaveLength(2);
+      expect(below).toContain(LIEUTENANTS[f]);
+      expect(above.some((id) => commanderById(id).isLeader)).toBe(true);
       for (let r = 0; r <= TOP_RANK; r += 1) {
         const foe = commanderById(opponentFor(f, r));
         expect(foe.faction).toBe(f);
-        expect(foe.isLeader).toBe(r >= RANK.captain);
+        expect((r >= RANK.captain ? above : below)[0]).toBe(foe.id);
       }
-      expect(opponentFor(f, RANK.lieutenant)).toBe(LIEUTENANTS[f]);
     }
-    expect(opponentFor("rattlers", RANK.recruit)).toBe("brix");
-    expect(opponentFor("brass", RANK.captain)).toBe("vane");
+    // Every ladder commander and leader fights in ranked somewhere.
+    const all = FACTION_IDS.flatMap((f) => [
+      ...RANKED_FOES[f].below,
+      ...RANKED_FOES[f].above,
+    ]);
+    expect([...all].sort()).toEqual([...COMMANDER_IDS].sort());
+    expect(opponentFor("rattlers", RANK.recruit)).toBe("ratchet");
+    expect(opponentFor("brass", RANK.captain)).toBe("kessra");
+  });
+
+  it("take turns by your wins over them: a loss brings the same one back", () => {
+    const won = (n: number) => ({ won: n, lost: 0 });
+    expect(opponentFor("quiet", RANK.private, { teller: won(1) })).toBe(
+      "okoro"
+    );
+    expect(
+      opponentFor("quiet", RANK.private, { teller: won(1), okoro: won(1) })
+    ).toBe("teller");
+    // Losses change nothing: the rematch.
+    expect(
+      opponentFor("quiet", RANK.private, { teller: { won: 0, lost: 3 } })
+    ).toBe("teller");
+    // Twenty old wins over Brix still let the new face in every other win.
+    expect(opponentFor("rattlers", RANK.private, { brix: won(20) })).toBe(
+      "ratchet"
+    );
+    expect(opponentFor("rattlers", RANK.private, { brix: won(21) })).toBe(
+      "brix"
+    );
   });
 
   it("play sloppy at Recruit and sharper at every rank after", () => {

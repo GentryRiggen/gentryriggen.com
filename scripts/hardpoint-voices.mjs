@@ -65,6 +65,8 @@ const FACTION = {
   ...{ brix: "rattlers", rattle: "rattlers" },
   ...{ okoro: "quiet", wren: "quiet" },
   ...{ harrow: "overwatch", kessra: "overwatch", pell: "overwatch" },
+  ...{ odell: "brass", ratchet: "rattlers", gristle: "rattlers" },
+  ...{ teller: "quiet", hollis: "quiet", imre: "overwatch" },
 };
 
 const TRIM = "silenceremove=start_periods=1:start_threshold=-48dB";

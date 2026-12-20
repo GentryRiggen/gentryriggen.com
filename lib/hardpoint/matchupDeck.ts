@@ -31,7 +31,7 @@ export function rankedFoe(save: SaveData): {
   const rank = save.career.ladders[faction].rank;
   const { noise, isSharp, walkerHull } = sharpnessAt(rank);
   return {
-    id: nextFoe(save.career, faction),
+    id: nextFoe(save.career, faction, save.vs),
     foe: { noise, isSharp, walkerHull, clearance: parAt(rank) },
   };
 }

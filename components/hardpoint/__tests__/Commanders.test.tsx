@@ -5,6 +5,7 @@ import { COMMANDER_VOICES } from "@/lib/hardpoint/commander/commanderLines";
 import {
   COMMANDERS,
   type CommanderId,
+  commanderById,
 } from "@/lib/hardpoint/commander/commanders";
 import { SAVE_KEY } from "@/lib/hardpoint/save";
 import { veteranSave } from "@/lib/hardpoint/testing/saves";
@@ -114,7 +115,7 @@ describe("commanders in battle", () => {
 
   /** Your Brawler can fire at their face-up Scout, which it destroys. */
   function destroyTheirScout(isChatterOn: boolean) {
-    const okoro = COMMANDERS[1];
+    const okoro = commanderById("okoro");
     render(
       <Battle
         initial={battle(
@@ -168,7 +169,7 @@ describe("commanders in battle", () => {
   });
 
   it("tapping their face shows who they are", () => {
-    const rook = COMMANDERS[2];
+    const rook = commanderById("rook");
     render(
       <Battle
         initial={battle()}

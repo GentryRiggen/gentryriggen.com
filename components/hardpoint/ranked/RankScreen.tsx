@@ -120,7 +120,7 @@ export default function RankScreen({
   const deck = choices.find((c) => c.ref === selectedDeck && c.isReady);
   const ranked = career.ladders[faction];
   const foeFaction = nextFoeFaction(career);
-  const foe = commanderById(nextFoe(career, faction));
+  const foe = commanderById(nextFoe(career, faction, vs));
   const sharp = sharpnessAt(ranked.rank);
   const record = vs[foe.id];
   const isWarlord = ranked.rank === TOP_RANK;
