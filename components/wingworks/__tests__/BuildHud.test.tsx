@@ -88,6 +88,19 @@ describe("BuildHud", () => {
     expect(onFly).not.toHaveBeenCalled();
   });
 
+  it("disables Fly with an accessible reason when there is no fuel", () => {
+    const onFly = jest.fn();
+    hud({ analysis: analysis("no-fuel", false), onFly });
+    const fly = screen.getByRole("button", { name: /fly/i });
+    expect(fly).toBeDisabled();
+    expect(fly).toHaveAccessibleDescription("Needs fuel");
+    const chip = screen.getByTestId("verdict-chip");
+    expect(chip).toHaveTextContent("Needs fuel");
+    expect(chip.querySelector("svg")).not.toBeNull();
+    fireEvent.click(fly);
+    expect(onFly).not.toHaveBeenCalled();
+  });
+
   it("lets a plane that can't lift off still try", () => {
     const onFly = jest.fn();
     hud({ analysis: analysis("needs-wing", true), onFly });

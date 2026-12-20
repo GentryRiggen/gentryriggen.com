@@ -61,6 +61,17 @@ describe("verdict", () => {
     expect(verdict).toEqual({ kind: "no-push", good: false, canFly: false });
   });
 
+  it("minus its tank: the engine has no fuel, and Fly is off", () => {
+    const { verdict } = analyse(without(testPlane(), "tank-small"));
+    expect(verdict).toEqual({ kind: "no-fuel", good: false, canFly: false });
+  });
+
+  it("an engine with no fuel comes before wings and wheels", () => {
+    const bare = without(noWingsPlane(), "tank-small");
+    expect(kindOf(without(bare, "propeller"))).toBe("no-push");
+    expect(kindOf(bare)).toBe("no-fuel");
+  });
+
   it("minus both wings: needs more wing", () => {
     expect(kindOf(noWingsPlane())).toBe("needs-wing");
     expect(kindOf(without(testPlane(), "wing-small"))).toBe("needs-wing");

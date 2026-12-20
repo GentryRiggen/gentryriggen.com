@@ -357,6 +357,11 @@ export const VERDICT_LOOK: Record<
     caption: "Needs an engine",
     reason: "Add an engine to fly",
   },
+  "no-fuel": {
+    icon: "fuel",
+    caption: "Needs fuel",
+    reason: "Needs fuel",
+  },
   "needs-wing": {
     icon: "wings",
     caption: "Needs more wing",

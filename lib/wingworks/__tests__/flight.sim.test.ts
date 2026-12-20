@@ -55,6 +55,12 @@ function noPropPlane(): PlaneDesign {
   return removePart(d, p.uid, 2);
 }
 
+function noTankPlane(): PlaneDesign {
+  const d = testPlane();
+  const p = d.parts.find((x) => x.part === "tank-small")!;
+  return removePart(d, p.uid, 2);
+}
+
 interface Result {
   liftoff: boolean;
   landedOn: string | null;
@@ -160,6 +166,7 @@ function randomBuild(seed: number): PlaneDesign {
 const CANT_LIFT: VerdictKind[] = [
   "needs-wing",
   "no-push",
+  "no-fuel",
   "too-heavy",
   "engine-backwards",
 ];
@@ -176,6 +183,7 @@ const REFERENCE: [string, () => PlaneDesign, VerdictKind][] = [
 const GROUNDED: [string, () => PlaneDesign, VerdictKind][] = [
   ["no wings", noWingsPlane, "needs-wing"],
   ["no propeller", noPropPlane, "no-push"],
+  ["no tank", noTankPlane, "no-fuel"],
   ["too heavy", tooHeavyPlane, "too-heavy"],
   ["propeller backwards", backwardsPropPlane, "engine-backwards"],
   ["no wheels", noWheelsPlane, "no-wheels"],

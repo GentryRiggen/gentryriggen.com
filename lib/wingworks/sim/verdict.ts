@@ -18,7 +18,7 @@ import { STEP, createFlight, step } from "./flight";
 import { massProps } from "./mass";
 
 /**
- * The first that applies, in this order: no-push, engine-backwards,
+ * The first that applies, in this order: no-push, no-fuel, engine-backwards,
  * needs-wing, too-heavy, no-wheels, nose-heavy / tail-heavy, lopsided,
  * ready. needs-wing and too-heavy are only said of a plane that does not
  * lift off (see `analyse`).
@@ -26,6 +26,8 @@ import { massProps } from "./mass";
 export type VerdictKind =
   | "ready"
   | "no-push"
+  /** Has an engine but holds no fuel: the engine never starts. */
+  | "no-fuel"
   | "needs-wing"
   | "too-heavy"
   | "nose-heavy"
@@ -45,8 +47,8 @@ export interface Verdict {
    */
   good: boolean;
   /**
-   * The Fly button is on. False only for no-push (nothing to push it):
-   * every other build may try, and shows on the runway why it can't, with
+   * The Fly button is on. False only for no-push (nothing to push it)
+   * and no-fuel (nothing to run the engine): every other build may try, and shows on the runway why it can't, with
    * the verdict saying why.
    */
   canFly: boolean;
@@ -289,12 +291,14 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   const lopsided = Math.abs(mp.com.z) > SIDE || liftOffset(parts, mp) > SIDE;
 
   const engines = thrustAt.length > 0;
+  const fuelled = fuelMax > 0;
   const roll =
-    engines && push > 0
+    engines && fuelled && push > 0
       ? takeoffRoll(design, world)
       : { lifts: false, rolled: 0 };
   let kind: VerdictKind;
   if (!engines) kind = "no-push";
+  else if (!fuelled) kind = "no-fuel";
   else if (push <= 0) kind = "engine-backwards";
   else if (!roll.lifts) {
     // Why it stays down: the first reason that fits, else too heavy.
@@ -325,5 +329,9 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
     })),
     liftSize: maxLift / weight,
   };
-  return { verdict: { kind, good, canFly: engines }, gauges, markers };
+  return {
+    verdict: { kind, good, canFly: engines && fuelled },
+    gauges,
+    markers,
+  };
 }
