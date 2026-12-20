@@ -848,7 +848,7 @@ service cloud.firestore {
         && hpLegalStage(d)
         && d.paint in hpPaints(d.faction)
         && d.trim in hpTrims(d.faction)
-        && d.trophy in ['none', 'brix', 'ratchet', 'okoro', 'teller', 'rook', 'odell', 'harrow', 'imre', 'varga', 'gristle', 'hollis', 'kessra', 'vane', 'rattle', 'wren', 'pell']
+        && d.trophy in ['none', 'brix', 'ratchet', 'okoro', 'teller', 'rook', 'odell', 'harrow', 'imre', 'gristle', 'hollis', 'varga', 'kessra', 'vane', 'rattle', 'wren', 'pell']
         && d.callsign is int && d.callsign >= 0 && d.callsign < 120
         && d.day == dayString(request.time)
         && d.edits is int
@@ -1036,7 +1036,7 @@ service cloud.firestore {
         && hpBattleInt(d.rank, -1, 9)
         && d.you in ['brass', 'rattlers', 'quiet', 'overwatch']
         && d.foe in ['brass', 'rattlers', 'quiet', 'overwatch', 'none']
-        && d.commander in ['brix', 'ratchet', 'okoro', 'teller', 'rook', 'odell', 'harrow', 'imre', 'varga', 'gristle', 'hollis', 'kessra', 'vane', 'rattle', 'wren', 'pell', 'duel', 'house']
+        && d.commander in ['brix', 'ratchet', 'okoro', 'teller', 'rook', 'odell', 'harrow', 'imre', 'gristle', 'hollis', 'varga', 'kessra', 'vane', 'rattle', 'wren', 'pell', 'duel', 'house']
         && hpBattleInt(d.youHull, 1, 99)
         && hpBattleInt(d.foeHull, 1, 99)
         && hpBattleInt(d.seed, 0, 4294967295)
