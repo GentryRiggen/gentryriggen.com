@@ -460,3 +460,55 @@ export const DUEL_YOU = {
  */
 export const DUEL_ANYONE =
   "an anonymous Walker pilot of no particular build, neither clearly a man nor a woman: a plain loose grey padded flight suit with no insignia, a grey harness, plain boots and gloves, a plain smooth helmet with the dark visor down. Thin light seams on the sleeves and the helmet glow pure vivid magenta (#ff00ff). Squared up, feet apart, arms folded";
+
+/**
+ * The opening (0.87.0, docs/superpowers/specs/
+ * 2026-12-20-hardpoint-opening-design.md): the war, 02:14 and twenty years
+ * on. Places painted wide, then tall; `you` places are painted once per
+ * body with you in them, `{you}` standing for who you are in that shot.
+ * The Walkers of the war are terrifying: seen from below, huge, close.
+ */
+export const WAR_WALKER =
+  "towering three-storey white war Walkers with heavy off-white armour, a great cannon on one arm and a single hard white searchlight eye";
+
+export const OPENING = {
+  cup: "Close up inside a dim farmhouse kitchen before dawn: a dented tin cup of water on a worn wooden windowsill, rings spreading across the water's surface from a heavy footfall; through the dirty window glass behind it, out of focus, fog over wheat and the faint vast dark shape of a giant machine's leg. Tense and quiet.",
+  foot: `Extreme low angle from the mud of a farmyard at dusk: one of the ${WAR_WALKER} brings a giant armoured foot the size of a truck down through a wooden fence, planks and splinters flying, a farm cart tipping over, mud spraying; its leg rises out of frame into smoke. Violent, heavy, huge.`,
+  town: `Night: a small stone town on a river burning, roofs alight, sparks and black smoke rising; on the hills either side two lines of ${WAR_WALKER} trade fire across the town, orange muzzle flashes and tracer lines, shells bursting among the houses. Seen from a distance. Devastating, epic.`,
+  march: `Night on a vast plain under a cold moon: dozens of ${WAR_WALKER} marching in a long staggered line across the plain from right to left, mid-stride, their eye lights burning white, searchlight beams sweeping the ground, thin running lights along their armour, the ground churned behind them. Menacing, endless, a long view.`,
+  after:
+    "Twenty years after the war, a golden summer afternoon: tall ripe wheat up to the waists of three dead white war Walkers frozen mid-stride across the plain, weathered and lightless, vines climbing their legs; a small village of stone cottages built right in the shadow of the nearest one, a washing line strung from its knee to a cottage roof with sheets drying, birds on its shoulders. Peaceful and eerie.",
+  pumps:
+    "Dusk on a bare windy ridge: an old concrete pumping station and a water tower behind sandbags under floodlights; standing guard beside it, one working white war Walker with its lights on, armoured, its cannon held at rest; below it a short queue of people with water cans. Hard, watchful, valuable ground.",
+  surveys:
+    "Close, from above at an angle: an old wooden map table under one hanging lamp in a dark concrete bunker; a large hand-drawn paper survey map of a plain covered in pencilled circles, every single circle crossed out in red pencil; drafting compasses, a cold tin cup of coffee, brass shell casings used as pen pots. No writing or letters anywhere.",
+};
+
+/** Edited from `march`: the moment after 02:14. */
+export const MARCH_DARK =
+  "Keep everything in the attached picture identical: the same Walkers, the same poses, plain, sky and framing. Change only the light: every light on every Walker is now off, eyes dark, searchlight beams gone, running lights dead. Only the cold moonlight remains. They stand frozen mid-stride, dark and lifeless.";
+
+/** You as a child in the war, by body. */
+export const KID = {
+  her: "a small girl of about seven with long tangled blonde hair, in a grey wool coat far too big for her, a scarf and boots too big",
+  him: "a small boy of about seven with short dark hair, in a grey wool coat far too big for him, a scarf and boots too big",
+};
+
+/** You grown, before you ever flew: a salvager who climbs dead Walkers. */
+export const GROWN = {
+  her: "a gorgeous athletic woman in her twenties with a curvy hourglass figure and a long glossy blonde ponytail, in a worn fitted canvas work jacket, a climbing harness, a tool belt, leather work gloves, fitted dark trousers and boots, a scuffed white climbing helmet with a lamp on it",
+  him: "a ruggedly handsome athletic man in his twenties with a powerful build, broad shoulders and short dark hair, in a worn fitted canvas work jacket, a climbing harness, a tool belt, leather work gloves, dark trousers and boots, a scuffed white climbing helmet with a lamp on it",
+};
+
+/** Places with you in them: `{you}` is KID or GROWN. */
+export const OPENING_YOU = {
+  fog: `Seen from low in a muddy ditch at the edge of a wheat field at dawn, in thick fog: one of the ${WAR_WALKER} steps out of the smoke straight toward the viewer, monstrous, seen from far below so it fills the frame, its searchlight eye cutting a hard beam through the fog over the wheat, mud falling from its foot. In the bottom-left foreground, small, lying flat in the mud of the ditch with their back to us, looking up at it: {you}. Terrifying scale.`,
+  road: `A grey winter morning on a long muddy road across a cratered plain: a column of refugees with carts, bundles and a horse walking away into the distance, shell craters full of water on both sides, broken trees; in a field to the right a dead white war Walker lies smoking on its side. In the right foreground, small, walking with the others and clutching a bundle, looking back over a shoulder at the Walker: {you}. Bleak and cold.`,
+  knelt: `Night, heavy rain, seen from a hilltop far across a valley: down in the valley a small village of a dozen roofs, and over it a single slim Walker, the same design as the attached reference, down on both knees and hunched over the roofs like a shield, its back to the guns, shells bursting in orange fire on its back and shoulders, sparks raining onto the roofs; flashes of artillery on the far ridge. The village is unharmed beneath it. In the bottom-centre foreground on the wet hilltop, small, seen from behind, standing alone in the rain watching: {you}.`,
+  wreck: `A golden afternoon in a wheat field: a huge dead white war Walker frozen mid-stride, lightless and weathered, armour plates already missing showing the dark frame beneath, ropes hanging from its shoulder. High up on its shoulder, roped in, prying a big armour plate loose with a long crowbar, seen side-on from below with the face turned away: {you}. Wind in the wheat, a long way down.`,
+  lip: "Night after a storm, a wet wheat field: the ragged lip of a great collapsed hole in the ground, torn turf and wheat hanging over its edge, blackness below; a broken wooden fence. At the edge, seen three-quarters from behind, about to go down, helmet lamp on and shining down into the hole, a coil of climbing rope over one shoulder: {you}. Far behind, the dark farmhouse with one lit window.",
+};
+
+/** You from behind, small before her in the cavern: a cut-out per body. */
+export const YOU_BACK =
+  "Seen from directly behind, full-body, standing still with the feet slightly apart, head tilted up as if looking at something enormous above, arms loose at the sides, the helmet lamp on. Lit by a warm lamp from low on the left.";

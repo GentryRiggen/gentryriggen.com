@@ -1,5 +1,12 @@
 import { emptySave, withFirstFaction } from "../../save";
-import { ORIGIN_REV, SALT_STORY, shouldRetellOrigin } from "../origin";
+import {
+  NARRATOR_LINES,
+  OPENING,
+  ORIGIN_REV,
+  readingMs,
+  SALT_STORY,
+  shouldRetellOrigin,
+} from "../origin";
 import { REBUILT_COPY } from "../stages";
 
 describe("where your Walker came from (0.69.0)", () => {
@@ -54,5 +61,35 @@ describe("where your Walker came from (0.69.0)", () => {
     expect(REBUILT_COPY.warlord.line).toMatch(/gloves/);
     for (const { line } of Object.values(REBUILT_COPY))
       expect(line).not.toMatch(/rust|face down/);
+  });
+});
+
+describe("the opening, retold (0.87.0)", () => {
+  it("goes war, 02:14, salt, ending on her waiting and her eye", () => {
+    const ids = OPENING.map((b) => b.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.slice(0, 2)).toEqual(["step", "fog"]);
+    expect(ids.slice(-2)).toEqual(["climb", "lit"]);
+    expect(OPENING[OPENING.length - 1].line).toBeNull();
+    const parts = OPENING.map((b) => b.part);
+    expect(parts.indexOf("stall")).toBeGreaterThan(parts.lastIndexOf("war"));
+    expect(parts.indexOf("salt")).toBeGreaterThan(parts.lastIndexOf("stall"));
+    expect(OPENING.find((b) => b.id === "march")?.card).toBe("02:14");
+    expect(ORIGIN_REV).toBe(2);
+  });
+
+  it("keeps the tone and never genders you", () => {
+    for (const line of NARRATOR_LINES) {
+      expect(line).not.toMatch(/!/);
+      expect(line).not.toMatch(/\b(he|she|his|him|hers)\b/i);
+    }
+    // "her" is only ever the Walker, in the salt.
+    const withHer = OPENING.filter((b) => b.line && /\bher\b/i.test(b.line));
+    expect(withHer.map((b) => b.id)).toEqual(["frames"]);
+    expect(NARRATOR_LINES.join(" ")).toMatch(/Meridian/);
+  });
+
+  it("gives an unspoken line time to be read", () => {
+    expect(readingMs("abc")).toBe(1765);
   });
 });
