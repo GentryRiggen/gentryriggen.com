@@ -7,6 +7,19 @@ import {
 } from "@/components/game-audio/primitives";
 
 /**
+ * Whether sound may play: the save's setting, and never in a browser
+ * driven by tests (`navigator.webdriver`), so e2e runs stay silent.
+ */
+export function soundAllowed(
+  setting: boolean,
+  nav: { webdriver?: boolean } | undefined = typeof navigator === "undefined"
+    ? undefined
+    : navigator
+): boolean {
+  return setting && nav?.webdriver !== true;
+}
+
+/**
  * Wingworks' sounds, all synthesised (no files): soft and low, tuned for a
  * tablet's small speakers (little below 150 Hz), nothing cartoony. Voices
  * only fire once a gesture has unlocked the audio and the game's sound

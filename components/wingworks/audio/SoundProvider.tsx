@@ -2,12 +2,12 @@
 
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { useResilientAudio } from "@/components/game-audio/useResilientAudio";
-import { createSounds, type WingworksSounds } from "./sounds";
+import { createSounds, soundAllowed, type WingworksSounds } from "./sounds";
 
 const SoundContext = createContext<WingworksSounds | null>(null);
 
 interface SoundProviderProps {
-  /** The save's sound setting. */
+  /** The save's sound setting (a test-driven browser stays silent). */
   enabled: boolean;
   children: React.ReactNode;
 }
@@ -24,7 +24,7 @@ export default function SoundProvider({
   const audio = useResilientAudio({ masterLevel: 0.7 });
   const sounds = useMemo(() => createSounds(audio), [audio]);
   useEffect(() => {
-    sounds.setEnabled(enabled);
+    sounds.setEnabled(soundAllowed(enabled));
   }, [sounds, enabled]);
   useEffect(() => () => sounds.hush(), [sounds]);
   return (

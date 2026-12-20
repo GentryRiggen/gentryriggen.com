@@ -84,6 +84,23 @@ describe("save", () => {
     ).toBe(true);
   });
 
+  it.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
+    "a part named %s (an object's own name, not a part) is dropped",
+    (odd) => {
+      const raw = JSON.parse(JSON.stringify(emptySave(1)));
+      const prop = raw.planes[0].parts.find(
+        (x: { part: string }) => x.part === "propeller"
+      );
+      prop.part = odd;
+      const r = parseSave(JSON.stringify(raw), 1);
+      expect(r.salvaged).toBe(true);
+      const kept = r.data.planes[0].parts;
+      expect(kept.some((x) => (x.part as string) === odd)).toBe(false);
+      expect(kept.some((x) => x.uid === prop.uid)).toBe(false);
+      expect(kept.some((x) => x.part === "cockpit")).toBe(true);
+    }
+  );
+
   it("drops the subtree of an unknown part", () => {
     const raw = JSON.parse(JSON.stringify(emptySave(1)));
     const cone = raw.planes[0].parts.find(

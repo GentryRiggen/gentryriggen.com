@@ -1,5 +1,10 @@
 import type { ResilientAudio } from "@/components/game-audio/resilientAudio";
-import { createSounds, humPitch, windLook } from "../audio/sounds";
+import {
+  createSounds,
+  humPitch,
+  soundAllowed,
+  windLook,
+} from "../audio/sounds";
 
 function fakeAudio(engine: unknown): ResilientAudio {
   return { engine: jest.fn(() => engine) } as unknown as ResilientAudio;
@@ -43,5 +48,12 @@ describe("Wingworks sounds", () => {
     s.setEnabled(true);
     s.attach();
     expect(audio.engine).toHaveBeenCalled();
+  });
+
+  it("is silent in a browser driven by tests, whatever the setting", () => {
+    expect(soundAllowed(true, { webdriver: true })).toBe(false);
+    expect(soundAllowed(true, { webdriver: false })).toBe(true);
+    expect(soundAllowed(true, undefined)).toBe(true);
+    expect(soundAllowed(false, { webdriver: false })).toBe(false);
   });
 });

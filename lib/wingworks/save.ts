@@ -1,4 +1,5 @@
 // The versioned save. Damaged saves are salvaged and backed up, never wiped.
+import { hasOwn } from "@/lib/game-kit/compat";
 import { ROOT_UID, type PlaneDesign } from "./build/design";
 import type { PlacedPart } from "./build/layout";
 import { PARTS } from "./parts/catalog";
@@ -65,7 +66,7 @@ function parseDesign(v: unknown, now: number): PlaneDesign | null {
     grew = false;
     for (const p of entries) {
       if (typeof p.uid !== "string" || !p.uid || kept.has(p.uid)) continue;
-      if (typeof p.part !== "string" || !(p.part in PARTS)) continue;
+      if (typeof p.part !== "string" || !hasOwn(PARTS, p.part)) continue;
       const isRoot = p.uid === ROOT_UID;
       if (isRoot ? p !== root : typeof p.parent !== "string") continue;
       if (!isRoot && !kept.has(p.parent as string)) continue;

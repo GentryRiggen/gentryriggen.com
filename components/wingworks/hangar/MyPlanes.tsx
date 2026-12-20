@@ -1,10 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- pictures are data URLs made on the device */
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { MAX_NAME_LENGTH } from "@/lib/wingworks/save";
+import { WINGWORKS_VERSION } from "@/lib/wingworks/version";
 import Icon, { type IconName } from "../look/icons";
 import { makePlaneThumbs, planeThumb } from "../look/partThumbs";
 import useThumbs from "../look/useThumbs";
@@ -242,6 +244,15 @@ export default function MyPlanes({
             />
           ))}
         </ul>
+        <div className="flex justify-center border-t border-slate-900/5 px-5 py-1.5">
+          <Link
+            href="/wingworks/versions"
+            data-testid="version-link"
+            className="flex min-h-11 items-center rounded-full px-3 text-[13px] font-medium text-slate-500 transition hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+          >
+            What&apos;s new · v{WINGWORKS_VERSION}
+          </Link>
+        </div>
       </div>
     </div>
   );
