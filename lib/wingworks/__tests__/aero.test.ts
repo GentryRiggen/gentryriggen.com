@@ -102,12 +102,11 @@ describe("surfaceForce", () => {
     expect(fl.z).toBeCloseTo(-fr.z, 6);
   });
   it("air from behind (170 degrees) still pushes an underside up", () => {
-    const a = 170 * D;
     // Air moving forward (+x) and up: strikes the underside from behind.
     const f = surfaceForce(
       s,
       right,
-      v3(40 * Math.cos(a - Math.PI) * -1, 40 * Math.sin(Math.PI - a), 0)
+      v3(40 * Math.cos(10 * D), 40 * Math.sin(10 * D), 0)
     );
     expect(f.y).toBeGreaterThan(0);
   });
