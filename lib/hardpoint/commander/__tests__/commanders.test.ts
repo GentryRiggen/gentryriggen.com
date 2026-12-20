@@ -37,9 +37,9 @@ describe("commanders", () => {
       "odell",
       "harrow",
       "imre",
-      "varga",
       "gristle",
       "hollis",
+      "varga",
       "kessra",
     ]);
     expect(COMMANDERS.filter((c) => c.isBoss).map((c) => c.id)).toEqual([
@@ -184,9 +184,9 @@ describe("who looks a move ahead (0.23.0)", () => {
   it("the leaders and the four from Captain up do in Practice; the others don't", () => {
     expect(LEADERS.every((l) => l.isSharp)).toBe(true);
     expect(COMMANDERS.filter((c) => c.isSharp).map((c) => c.id)).toEqual([
-      "varga",
       "gristle",
       "hollis",
+      "varga",
       "kessra",
     ]);
     const practice = startMatch(1, "vane", 0, LEADERS[0].deck, "brass");

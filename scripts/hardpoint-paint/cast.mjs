@@ -184,8 +184,8 @@ export const STAGES = {
 
 /** You, small beside your Walker: him or her. */
 export const PILOT = {
-  him: "a man pilot with a broad-shouldered build in a white padded flight jacket with a grey harness, dark trousers and boots, a white helmet with a dark visor",
-  her: "a woman pilot with a woman's figure in a white padded flight jacket with a grey harness, dark trousers and boots, a white helmet with a dark visor, a dark ponytail falling from under it",
+  him: "a tall, ruggedly handsome man pilot with a powerful muscular build, broad shoulders, a strong chest, big arms and a narrow waist, in a fitted white flight jacket with a grey harness, dark trousers and boots, a white helmet with a dark visor, short dark hair at the neck",
+  her: "a gorgeous woman pilot with a curvy hourglass figure, full hips, a full bust and a narrow waist, in a fitted white flight jacket with a grey harness, form-fitting dark trousers and boots, a white helmet with a dark visor, a long glossy blonde ponytail falling from under it",
 };
 
 /** The card mechs: smaller machines than a Walker. */
@@ -450,8 +450,8 @@ export const DUEL_STANCES = {
 
 /** You, squared up to them (0.80.0): him or her. */
 export const DUEL_YOU = {
-  him: "He is tall and athletic with broad shoulders and a narrow waist. He stands squared up, feet apart, weight set, gloved fists loose at his sides, ready.",
-  her: "She is tall and athletic with a woman's figure, a narrow waist and long legs, her long glossy dark ponytail falling from under the helmet. She stands squared up, feet apart, weight set on one hip, one gloved hand on the harness strap, ready.",
+  him: "He is tall and powerfully built, ruggedly handsome, with broad shoulders, a strong chest, big arms and a narrow waist. He stands squared up, feet apart, weight set, gloved fists loose at his sides, ready.",
+  her: "She is tall and curvy with an hourglass figure, full hips, a narrow waist and long legs, her long glossy blonde ponytail falling from under the helmet. She stands squared up, feet apart, weight set on one hip, one gloved hand on the harness strap, ready.",
 };
 
 /**
