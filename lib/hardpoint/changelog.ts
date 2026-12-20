@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.87.0",
+    date: "2026-12-20",
+    title: "Where it started",
+    highlights: [
+      "A new opening. Nineteen years of war seen from a ditch, the night every Walker stopped at 02:14, twenty years of wheat growing round them, and the salt under a farmer's field. You're in it, as a child in the war and grown up stripping dead Walkers, before you ever climb in.",
+      "It's narrated, with its own score. The speaker button turns the voice off; the words always stay on screen. Tap to move it on, or Skip.",
+      "Already playing? You'll see it once on the title. Watch it again any time from Settings, Watch the opening, or from the Hangar.",
+    ],
+  },
+  {
     version: "0.86.0",
     date: "2026-12-20",
     title: "New faces",

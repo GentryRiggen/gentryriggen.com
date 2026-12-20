@@ -5,7 +5,8 @@ import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { PrestigeId } from "@/lib/hardpoint/seasons/prestige";
 import type { ColourId } from "@/lib/hardpoint/tree/catalog";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
-import { isHerPilot } from "../pilot";
+import type { OpeningPlace } from "@/lib/hardpoint/walker/origin";
+import { isHerPilot, pilotBody } from "../pilot";
 
 /**
  * Every picture's address (0.28.0). They are painted by
@@ -101,6 +102,39 @@ export function saltArt(place: SaltPlace, isWide: boolean): string {
 /** Her, kneeling in the salt, off a green screen: dark, or her eye lit. */
 export function saltHerArt(isLit: boolean): string {
   return `${ROOT}/salt-her${isLit ? "-lit" : ""}.webp`;
+}
+
+/** The opening's places the salt film painted first (0.72.0). */
+const SALT_PLACES: Partial<Record<OpeningPlace, SaltPlace>> = {
+  plain: "plain",
+  morning: "morning",
+  salt: "salt",
+  cavern: "cavern",
+  frames: "frames",
+};
+/** The opening's places with you in them: painted once per body. */
+const PLACES_WITH_YOU: readonly OpeningPlace[] = [
+  "fog",
+  "road",
+  "knelt",
+  "wreck",
+  "lip",
+];
+
+/**
+ * The opening (0.87.0): a place, wide or tall; you are in some of them, as
+ * her or him (`pilotBody`).
+ */
+export function openingArt(place: OpeningPlace, isWide: boolean): string {
+  const salt = SALT_PLACES[place];
+  if (salt) return saltArt(salt, isWide);
+  const you = PLACES_WITH_YOU.includes(place) ? `-${pilotBody()}` : "";
+  return `${ROOT}/opening-${place}${you}-${isWide ? "wide" : "tall"}.webp`;
+}
+
+/** You from behind, off a green screen, to stand before her in the salt. */
+export function openingYouBackArt(): string {
+  return `${ROOT}/opening-you-back-${pilotBody()}.webp`;
 }
 
 /** You as her or him, to pick from (0.63.0). */

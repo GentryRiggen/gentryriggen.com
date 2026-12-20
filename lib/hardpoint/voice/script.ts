@@ -21,6 +21,7 @@ import { CAST, type CastVoice, type SpeakerId } from "./cast";
 import { clipFile, lineKey } from "./clips";
 import { DIRECTION, MOOD, type Mood } from "./direction";
 import { SPOKEN_TRIGGERS } from "./spoken";
+import { NARRATOR_LINES } from "../walker/origin";
 
 export interface ScriptLine extends CastVoice {
   id: SpeakerId;
@@ -87,10 +88,11 @@ function partOf(id: CommanderId): [Mood, readonly string[]][] {
 }
 
 export function spokenLines(): ScriptLine[] {
-  const speakers: SpeakerId[] = OPPONENTS.map(({ id }) => id);
+  const speakers: SpeakerId[] = [...OPPONENTS.map(({ id }) => id), "narrator"];
   return speakers.flatMap((id) => {
     const moods = new Map<string, Mood>();
-    const parts = partOf(id);
+    const parts: [Mood, readonly string[]][] =
+      id === "narrator" ? [["story", NARRATOR_LINES]] : partOf(id);
     for (const [mood, texts] of parts) {
       for (const text of texts) if (!moods.has(text)) moods.set(text, mood);
     }

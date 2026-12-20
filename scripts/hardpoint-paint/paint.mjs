@@ -28,8 +28,13 @@ import {
   DUEL_ANYONE,
   DUEL_STANCES,
   DUEL_YOU,
+  GROWN,
   HER_IN_THE_SALT,
+  KID,
+  MARCH_DARK,
   MOODS,
+  OPENING,
+  OPENING_YOU,
   ORDER_LOOK,
   ORDERS,
   PILOT,
@@ -38,6 +43,7 @@ import {
   STAGES,
   STYLE,
   UNITS,
+  YOU_BACK,
   YOUR_WALKER,
 } from "./cast.mjs";
 import { PAINTS } from "./paints.mjs";
@@ -431,6 +437,53 @@ master("salt-her-lit", {
   prompt: `Keep everything in the attached picture identical: the same mech, pose, framing, plates and the flat pure green (#00FF00) background. Change only its light: its smoked-glass visor band now glows warm amber (#ffa64d) from within, a soft amber core glows in its chest, and thin amber light lines glow faintly along its plate seams, casting a little amber light on the nearby plates.`,
 });
 
+// The opening (0.87.0): the war, 02:14 and twenty years on. Places wide,
+// then tall from the wide; the places with you in them once per body; you
+// from behind off a green screen, to stand before her in the cavern.
+const FILM = "A cinematic painted film still";
+/** Places take turns on whichever painter has quota. */
+const PLACE_PAINTERS = [CARDS, REPAINTER, PAINTER];
+const wideTall = (name, place, refs = []) => {
+  master(`${name}-wide`, {
+    model: refs.length ? PAINTER : PLACE_PAINTERS,
+    ar: "16:9",
+    size: "2K",
+    refs,
+    prompt: `${refs.length ? `${SAME("the same machine design as in the attached reference")}\n` : ""}${FILM}, wide: ${place}`,
+  });
+  master(`${name}-tall`, {
+    model: refs.length ? PAINTER : PLACE_PAINTERS,
+    ar: "9:16",
+    size: "2K",
+    refs: [`${name}-wide`, ...refs],
+    prompt: `${SAME("the same place, the same light and the same things and people in it")}\nRecompose it as a tall cinematic film still for a phone screen, keeping every person in it: ${place}`,
+  });
+};
+for (const [id, place] of Object.entries(OPENING))
+  wideTall(`opening-${id}`, place);
+for (const isWide of [true, false]) {
+  const end = isWide ? "wide" : "tall";
+  master(`opening-march-dark-${end}`, {
+    model: [ENGINEER, REPAINTER],
+    ar: isWide ? "16:9" : "9:16",
+    refs: [`opening-march-${end}`],
+    prompt: MARCH_DARK,
+  });
+}
+for (const body of Object.keys(PILOT))
+  for (const [id, place] of Object.entries(OPENING_YOU)) {
+    const isKid = ["fog", "road", "knelt"].includes(id);
+    const you = isKid ? KID[body] : GROWN[body];
+    const refs = id === "knelt" ? ["ref-you"] : [];
+    wideTall(`opening-${id}-${body}`, place.replace("{you}", you), refs);
+  }
+for (const body of Object.keys(PILOT))
+  master(`opening-you-back-${body}`, {
+    model: PAINTER,
+    ar: "1:1",
+    prompt: `Paint ${GROWN[body]}. ${YOU_BACK} ${BACK_LIT}.`,
+  });
+
 // The glow (0.73.0): a mech's or a Walker's light, intense where it
 // matters. An edit of the master, so nothing else in it changes.
 const HOT_SPOTS =
@@ -704,6 +757,21 @@ for (const id of Object.keys(SALT)) {
   cut(`salt-${id}-tall`, `salt-${id}-tall`, 1080, 1920, { quality: 70 });
 }
 cut("salt-her", "salt-her", 1040, 1040, { isKeyed: true });
+for (const id of [...Object.keys(OPENING), "march-dark"]) {
+  cut(`opening-${id}-wide`, `opening-${id}-wide`, 1920, 1080, { quality: 70 });
+  cut(`opening-${id}-tall`, `opening-${id}-tall`, 1080, 1920, { quality: 70 });
+}
+for (const body of Object.keys(PILOT)) {
+  for (const id of Object.keys(OPENING_YOU)) {
+    const name = `opening-${id}-${body}`;
+    cut(`${name}-wide`, `${name}-wide`, 1920, 1080, { quality: 70 });
+    cut(`${name}-tall`, `${name}-tall`, 1080, 1920, { quality: 70 });
+  }
+  cut(`opening-you-back-${body}`, `opening-you-back-${body}`, 1040, 1040, {
+    isKeyed: true,
+  });
+}
+
 cut("salt-her-lit", "salt-her-lit", 1040, 1040, { isKeyed: true });
 
 async function cutAll() {

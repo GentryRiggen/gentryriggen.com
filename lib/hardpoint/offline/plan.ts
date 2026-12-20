@@ -18,6 +18,7 @@ export const SAVED_PREFIXES: readonly string[] = [
   "/hardpoint/art/",
   "/hardpoint/grounds/",
   "/hardpoint/voice/",
+  "/hardpoint/film/",
 ];
 
 /**

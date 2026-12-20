@@ -5,7 +5,15 @@ import type { OrderId, UnitId } from "@/lib/hardpoint/battle/types";
 import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import { COMMANDER_IDS } from "@/lib/hardpoint/commander/commanders";
 import { setPilotBody } from "../../pilot";
-import { arenaArt, duelistArt, orderArt, unitArt } from "../art";
+import { OPENING } from "@/lib/hardpoint/walker/origin";
+import {
+  arenaArt,
+  duelistArt,
+  openingArt,
+  openingYouBackArt,
+  orderArt,
+  unitArt,
+} from "../art";
 
 const missing = (srcs: readonly string[]) =>
   srcs.filter((src) => !existsSync(join(process.cwd(), "public", src)));
@@ -60,6 +68,23 @@ describe("Hardpoint pictures", () => {
     }
     setPilotBody(null);
     expect(new Set(srcs).size).toBe(srcs.length);
+    expect(missing(srcs)).toEqual([]);
+  });
+
+  it("has every place of the opening, wide and tall, as her and him (0.87.0)", () => {
+    const srcs: string[] = [];
+    for (const body of ["her", "him"] as const) {
+      setPilotBody(body);
+      srcs.push(openingYouBackArt());
+      for (const { place } of OPENING)
+        if (place)
+          for (const isWide of [true, false])
+            srcs.push(openingArt(place, isWide));
+      srcs.push(
+        openingArt("march-dark", true),
+        openingArt("march-dark", false)
+      );
+    }
     expect(missing(srcs)).toEqual([]);
   });
 });
