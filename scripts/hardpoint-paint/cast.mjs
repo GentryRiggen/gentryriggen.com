@@ -118,14 +118,14 @@ export const COMMANDERS = {
   teller: {
     side: "quiet",
     person:
-      "Teller, a tall broad-shouldered ruggedly handsome man in his late forties with an athlete's build, a narrow waist and strong arms, a late-night pirate radio host who jams every band. A rounded helmet like a pair of big padded studio headphones joined over a smooth dark visor with one thin violet line; a neat salt-and-pepper stubbled jaw showing below the visor's edge; a fitted dark charcoal suit under an open padded grey jacket that sits well on his shoulders, a microphone on a short boom at his chin, coils of cable over one shoulder, a battered portable radio receiver on a strap.",
+      "Teller, a tall broad-shouldered ruggedly handsome man in his late forties with an athlete's build, a narrow waist and strong arms, a late-night pirate radio host who jams every band. A rounded helmet like a pair of big padded studio headphones joined over a smooth dark visor with one thin violet line; the visor covers his whole face, only short salt-and-pepper hair showing at the neck; a fitted dark charcoal suit under an open padded grey jacket that sits well on his shoulders, a microphone on a short boom at his chin, coils of cable over one shoulder, a battered portable radio receiver on a strap.",
     walker:
       "Dead Air: a heavy hunched Walker with a broad headphone-shaped head and a smooth dark visor like its pilot's helmet, a forest of thin whip aerials and two dish antennas on its back, cables hanging in loops, faint violet light seams.",
   },
   odell: {
     side: "brass",
     person:
-      "Sergeant-Major Odell, a tall powerfully built man in his fifties, a broad chest, an athlete's shoulders and a narrow waist, a handsome silver fox and the drill instructor who trained a generation. A polished helmet shaped like a campaign hat with a wide flat brim and a narrow glowing gold visor under it; a strong jaw and a neat silver moustache below the visor; a crisp tailored ivory tunic with gold piping cut close to his frame and a row of small medals, a short swagger stick under one arm, a brass whistle on a chain.",
+      "Sergeant-Major Odell, a tall powerfully built man in his fifties, a broad chest, an athlete's shoulders and a narrow waist, a handsome silver fox and the drill instructor who trained a generation. A polished helmet shaped like a campaign hat with a wide flat brim and a narrow glowing gold visor under it; the helmet has a full smooth face plate under the visor so none of his face shows, only short silver hair at the neck; a crisp tailored ivory tunic with gold piping cut close to his frame and a row of small medals, a short swagger stick under one arm, a brass whistle on a chain.",
     walker:
       "Parade Rest: a squat immensely solid Walker with a wide-brimmed campaign-hat head and a gold visor slit like its pilot's helmet, a great long-barrelled howitzer on its back and ammunition drums on its hips, gold light seams, polished to a shine.",
   },
