@@ -78,6 +78,8 @@ export function layout(parts: readonly PlacedPart[]): ResolvedPart[] {
   const out: ResolvedPart[] = [];
   const done = new Map<string, ResolvedPart>();
   let pending = parts.filter((p, i) => parts.findIndex((q) => q.uid === p.uid) === i);
+  // Twins may link each other; only the later one is the reflected image.
+  const order = new Map(pending.map((p, i) => [p.uid, i] as const));
   let progress = true;
   while (progress && pending.length > 0) {
     progress = false;
@@ -98,8 +100,13 @@ export function layout(parts: readonly PlacedPart[]): ResolvedPart[] {
           next.push(placed);
           continue;
         }
-        if (placed.twin !== undefined) {
-          const orig = done.get(placed.twin);
+        const twinAt = placed.twin === undefined ? undefined : order.get(placed.twin);
+        if (
+          placed.twin !== undefined &&
+          twinAt !== undefined &&
+          twinAt < order.get(placed.uid)!
+        ) {
+          const orig = done.get(placed.twin!);
           if (!orig) {
             next.push(placed);
             continue;
