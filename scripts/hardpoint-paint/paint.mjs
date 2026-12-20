@@ -441,16 +441,18 @@ master("salt-her-lit", {
 // then tall from the wide; the places with you in them once per body; you
 // from behind off a green screen, to stand before her in the cavern.
 const FILM = "A cinematic painted film still";
+/** Places take turns on whichever painter has quota. */
+const PLACE_PAINTERS = [CARDS, REPAINTER, PAINTER];
 const wideTall = (name, place, refs = []) => {
   master(`${name}-wide`, {
-    model: refs.length ? PAINTER : CARDS,
+    model: refs.length ? PAINTER : PLACE_PAINTERS,
     ar: "16:9",
     size: "2K",
     refs,
     prompt: `${refs.length ? `${SAME("the same machine design as in the attached reference")}\n` : ""}${FILM}, wide: ${place}`,
   });
   master(`${name}-tall`, {
-    model: refs.length ? PAINTER : CARDS,
+    model: refs.length ? PAINTER : PLACE_PAINTERS,
     ar: "9:16",
     size: "2K",
     refs: [`${name}-wide`, ...refs],
@@ -462,7 +464,7 @@ for (const [id, place] of Object.entries(OPENING))
 for (const isWide of [true, false]) {
   const end = isWide ? "wide" : "tall";
   master(`opening-march-dark-${end}`, {
-    model: REPAINTER,
+    model: [ENGINEER, REPAINTER],
     ar: isWide ? "16:9" : "9:16",
     refs: [`opening-march-${end}`],
     prompt: MARCH_DARK,
