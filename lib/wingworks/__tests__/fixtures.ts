@@ -1,64 +1,24 @@
-// Shared test planes. testPlane() is the starter layout (Task 9's
-// starterPlane returns the same parts); the others are the bad builds the
-// flight tests fly.
+// Shared test planes. testPlane() is the starter plane (Task 9's
+// starterPlane); the others are the bad builds the flight tests fly.
+import type { PlaneDesign } from "../build/design";
 import {
-  ROOT_UID,
-  newDesign,
-  placePart,
-  type PlaneDesign,
-} from "../build/design";
-import type { PartId } from "../parts/types";
+  GEAR,
+  NOSE_PROP,
+  TAIL,
+  TANK,
+  WINGS,
+  buildPlane,
+  starterPlane,
+  type BuildStep,
+} from "../starter";
 
-interface Step {
-  part: PartId;
-  /** uid of an earlier step's part (by its key), or the cockpit. */
-  on: string;
-  socket: string;
-  mirror?: boolean;
-  key?: string;
+function build(steps: BuildStep[]): PlaneDesign {
+  return buildPlane("test", "Test plane", 1, steps);
 }
 
-function build(steps: Step[]): PlaneDesign {
-  let n = 0;
-  let d = newDesign("test", "Test plane", 1);
-  const keys = new Map<string, string>([["cockpit", ROOT_UID]]);
-  for (const s of steps) {
-    const owner = keys.get(s.on);
-    if (!owner) throw new Error(`no part ${s.on}`);
-    const r = placePart(d, s.part, owner, s.socket, {
-      mirror: s.mirror === true,
-      uid: () => `p${++n}`,
-      now: 1,
-    });
-    if (!r.ok) throw new Error(`${s.part} on ${s.socket}: ${r.reason}`);
-    d = r.design;
-    if (s.key) keys.set(s.key, r.placed[0]);
-  }
-  return d;
-}
-
-const NOSE_PROP: Step = { part: "propeller", on: "cockpit", socket: "nose" };
-const WINGS: Step = {
-  part: "wing-small",
-  on: "cockpit",
-  socket: "wing-r",
-  mirror: true,
-};
-const TAIL: Step[] = [
-  { part: "tail-cone", on: "cockpit", socket: "tail", key: "cone" },
-  { part: "tail-fin", on: "cone", socket: "fin" },
-  { part: "tailplane", on: "cone", socket: "plane-r", mirror: true },
-];
-const GEAR: Step = { part: "wheels-small", on: "cockpit", socket: "bottom" };
-const TANK: Step = { part: "tank-small", on: "cockpit", socket: "top" };
-
-/**
- * The starter plane: cockpit, propeller on the nose, two small wings, a
- * tail cone with a fin and two tailplanes, wheels under the cockpit and a
- * small tank on top.
- */
+/** The starter plane (see lib/wingworks/starter.ts). */
 export function testPlane(): PlaneDesign {
-  return build([NOSE_PROP, WINGS, ...TAIL, GEAR, TANK]);
+  return starterPlane("test", 1);
 }
 
 /** The starter without its wings (tailplanes only). */
