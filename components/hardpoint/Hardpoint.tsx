@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import GameShell from "@/components/game-kit/GameShell";
+import { useGameServiceWorker } from "@/components/game-kit/useGameServiceWorker";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
@@ -146,7 +147,12 @@ import {
   nextUnseenUnlock,
   shouldOfferFreshStart,
 } from "@/lib/hardpoint/unlocks";
-import { EARLY_GAME_REV, HARDPOINT_VERSION } from "@/lib/hardpoint/version";
+import {
+  EARLY_GAME_REV,
+  HARDPOINT_ICON_VERSION,
+  HARDPOINT_VERSION,
+} from "@/lib/hardpoint/version";
+import { offlineState, startOfflineSave } from "./offline/offlineSave";
 import {
   type WalkerStageId,
   rebuiltTo,
@@ -413,10 +419,18 @@ export default function Hardpoint() {
     takeOver,
     dismissNotice,
   } = useHardpointSave();
+  // Offline play (0.85.0): the worker, then every picture and voice saved.
+  useGameServiceWorker("hardpoint", { iconVersion: HARDPOINT_ICON_VERSION });
   const { isUpdateReady, update } = useGameUpdate("hardpoint", {
     saveNow: persist,
     version: HARDPOINT_VERSION,
+    serviceWorker: true,
   });
+  useEffect(() => {
+    // After the first screen has what it needs.
+    const timer = window.setTimeout(startOfflineSave, 3_000);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [screen, setScreen] = useState<Screen>("title");
   /** The deck slot open in the editor. */
   const [editing, setEditing] = useState(0);
@@ -1797,6 +1811,8 @@ export default function Hardpoint() {
         /** Your contracts and your cards' service (0.80.0). */
         getContracts: () => currentHardpointSave().contracts,
         getService: () => currentHardpointSave().service,
+        /** Where saving for offline play stands (0.85.0). */
+        getOffline: () => offlineState(),
         /** Changes your contracts (dailies, weekly, when they were dealt). */
         setContracts: (patch: Partial<ContractsState>) => {
           const current = currentHardpointSave();

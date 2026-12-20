@@ -31,7 +31,7 @@ export function serviceWorkerScope(slug: string): string {
 }
 
 /** Whether a game's worker may run in this build (see useGameServiceWorker). */
-function isServiceWorkerAllowed(): boolean {
+export function isServiceWorkerAllowed(): boolean {
   if (process.env.NODE_ENV !== "production") return false;
   // The e2e build is a production build; keep its pages out of the cache
   // unless a test opts in with ?offline (the offline specs do).
