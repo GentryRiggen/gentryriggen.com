@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   Color,
   ConeGeometry,
@@ -36,6 +36,13 @@ function Trees({
     g.translate(0, 1.6, 0);
     return g;
   }, []);
+  useEffect(
+    () => () => {
+      crownGeo.dispose();
+      trunkGeo.dispose();
+    },
+    [crownGeo, trunkGeo]
+  );
   useLayoutEffect(() => {
     const o = new Object3D();
     const tint = new Color();
@@ -90,6 +97,7 @@ function Rocks({
     g.scale(1.2, 0.7, 1);
     return g;
   }, []);
+  useEffect(() => () => geo.dispose(), [geo]);
   useLayoutEffect(() => {
     const o = new Object3D();
     rocks.forEach((r, i) => {
@@ -152,6 +160,7 @@ function Windsock() {
     g.translate(1.3, 0, 0);
     return g;
   }, []);
+  useEffect(() => () => sock.dispose(), [sock]);
   return (
     <group>
       <mesh position={[0, 3, 0]}>

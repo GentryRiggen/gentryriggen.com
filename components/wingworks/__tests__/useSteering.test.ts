@@ -20,9 +20,15 @@ function pointer(
   });
 }
 
-function key(type: "keydown" | "keyup", k: string) {
+function key(
+  type: "keydown" | "keyup",
+  k: string,
+  mods: { metaKey?: boolean; ctrlKey?: boolean } = {}
+) {
   act(() => {
-    window.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true }));
+    window.dispatchEvent(
+      new KeyboardEvent(type, { key: k, bubbles: true, ...mods })
+    );
   });
 }
 
@@ -120,5 +126,55 @@ describe("useSteering", () => {
     pointer(layer, "pointerdown", 1, 100, 100);
     pointer(window, "pointermove", 1, 180, 100);
     expect(s.read()).toEqual({ pitch: 0, roll: 0 });
+  });
+
+  it("a key pressed with Cmd or Ctrl never steers, nor sticks", () => {
+    const { steering } = setup();
+    key("keydown", "a", { metaKey: true });
+    expect(steering().read()).toEqual({ pitch: 0, roll: 0 });
+    // Held first, then Cmd: the browser never sends the keyup of the key.
+    key("keydown", "d");
+    key("keydown", "Meta");
+    key("keyup", "Meta");
+    key("keyup", "s", { ctrlKey: true });
+    expect(steering().read()).toEqual({ pitch: 0, roll: 0 });
+    key("keydown", "d");
+    key("keyup", "x", { metaKey: true });
+    expect(steering().read()).toEqual({ pitch: 0, roll: 0 });
+  });
+
+  it("lets go of the keys when the page is hidden", () => {
+    const { steering } = setup();
+    key("keydown", "ArrowLeft");
+    expect(steering().read().roll).toBe(-1);
+    act(() => {
+      Object.defineProperty(document, "visibilityState", {
+        value: "hidden",
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(steering().read()).toEqual({ pitch: 0, roll: 0 });
+    Object.defineProperty(document, "visibilityState", {
+      value: "visible",
+      configurable: true,
+    });
+  });
+
+  it("only the primary mouse button steers", () => {
+    const { layer, steering } = setup();
+    const right = new MouseEvent("pointerdown", {
+      clientX: 100,
+      clientY: 100,
+      button: 2,
+      bubbles: true,
+    });
+    Object.defineProperty(right, "pointerId", { value: 1 });
+    act(() => {
+      layer.dispatchEvent(right);
+    });
+    pointer(window, "pointermove", 1, 180, 100);
+    expect(steering().read()).toEqual({ pitch: 0, roll: 0 });
+    expect(steering().touch()).toBeNull();
   });
 });

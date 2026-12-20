@@ -79,7 +79,7 @@ function BurstMesh({ burst, track }: { burst: Burst; track: Track }) {
   );
   const o = useMemo(() => new Object3D(), []);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const age = track.time - burst.t0;
     const g = root.current;
     if (!g) return;
@@ -88,7 +88,8 @@ function BurstMesh({ burst, track }: { burst: Burst; track: Track }) {
     const t = age / life;
     if (splash && age < 1.6) {
       // The wreck skids on after it hits: the splash goes with it a while.
-      const f = 0.25;
+      // (0.25 a frame at 60 fps, whatever the refresh rate.)
+      const f = 1 - Math.pow(0.75, Math.min(Math.max(delta, 0), 0.1) * 60);
       g.position.x += (track.com.x - g.position.x) * f;
       g.position.z += (track.com.z - g.position.z) * f;
     }

@@ -71,6 +71,8 @@ function createSteering() {
   };
   const down = (e: PointerEvent) => {
     if (finger) return;
+    // A right or middle click never steers.
+    if (e.button !== 0) return;
     const t = e.target as Element | null;
     if (t && typeof t.closest === "function" && t.closest(CONTROLS)) return;
     finger = {
@@ -90,6 +92,12 @@ function createSteering() {
     if (finger && e.pointerId === finger.id) finger = null;
   };
   const keyDown = (e: KeyboardEvent) => {
+    // Cmd/Ctrl shortcuts (Cmd+A, Ctrl+S) are the browser's, and it never
+    // sends their keyups: let go of everything instead of sticking.
+    if (e.metaKey || e.ctrlKey || e.altKey) {
+      held.clear();
+      return;
+    }
     const k = KEYS[e.key.toLowerCase()];
     if (!k) return;
     const t = e.target as Element | null;
@@ -99,11 +107,18 @@ function createSteering() {
     if (e.key.startsWith("Arrow")) e.preventDefault();
   };
   const keyUp = (e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey) {
+      held.clear();
+      return;
+    }
     const k = KEYS[e.key.toLowerCase()];
     if (k) held.delete(k);
   };
   const blur = () => api.reset();
-  return { api, down, move, up, keyDown, keyUp, blur };
+  const visibility = () => {
+    if (document.visibilityState === "hidden") api.reset();
+  };
+  return { api, down, move, up, keyDown, keyUp, blur, visibility };
 }
 
 /**
@@ -127,6 +142,7 @@ export default function useSteering(
     window.addEventListener("keydown", s.keyDown);
     window.addEventListener("keyup", s.keyUp);
     window.addEventListener("blur", s.blur);
+    document.addEventListener("visibilitychange", s.visibility);
     return () => {
       el.removeEventListener("pointerdown", s.down);
       window.removeEventListener("pointermove", s.move);
@@ -135,6 +151,7 @@ export default function useSteering(
       window.removeEventListener("keydown", s.keyDown);
       window.removeEventListener("keyup", s.keyUp);
       window.removeEventListener("blur", s.blur);
+      document.removeEventListener("visibilitychange", s.visibility);
       s.api.reset();
     };
   }, [layer, s]);

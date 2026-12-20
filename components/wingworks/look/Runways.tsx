@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { BufferGeometry, Float32BufferAttribute } from "three";
 import type { Runway, World } from "@/lib/wingworks/world/world";
 import { PALETTE } from "./palette";
@@ -119,6 +119,12 @@ export default function Runways({
   shadows = true,
 }: RunwaysProps) {
   const marks = useMemo(() => world.runways.map(runwayMarks), [world]);
+  useEffect(
+    () => () => {
+      for (const g of marks) g.dispose();
+    },
+    [marks]
+  );
   return (
     <>
       {world.runways.map((r, i) => (

@@ -18,33 +18,45 @@ export default function SteerGuide({ steering, paused }: SteerGuideProps) {
   const dot = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (paused) return;
+    const ringEl = ring.current;
+    const dotEl = dot.current;
     let frame = 0;
     const tick = () => {
+      frame = 0;
       const t = steering.touch();
       const r = ring.current;
       const d = dot.current;
+      if (!t) {
+        // Nothing down: hide, and stop looping until the next press.
+        if (r) r.style.opacity = "0";
+        if (d) d.style.opacity = "0";
+        return;
+      }
       if (r && d) {
-        if (!t) {
-          r.style.opacity = "0";
-          d.style.opacity = "0";
-        } else {
-          let dx = t.x - t.x0;
-          let dy = t.y - t.y0;
-          const k = Math.max(Math.abs(dx), Math.abs(dy)) / FULL_PX;
-          if (k > 1) {
-            dx /= k;
-            dy /= k;
-          }
-          r.style.opacity = "1";
-          d.style.opacity = "1";
-          r.style.transform = `translate3d(${t.x0 - FULL_PX}px, ${t.y0 - FULL_PX}px, 0)`;
-          d.style.transform = `translate3d(${t.x0 + dx - 14}px, ${t.y0 + dy - 14}px, 0)`;
+        let dx = t.x - t.x0;
+        let dy = t.y - t.y0;
+        const k = Math.max(Math.abs(dx), Math.abs(dy)) / FULL_PX;
+        if (k > 1) {
+          dx /= k;
+          dy /= k;
         }
+        r.style.opacity = "1";
+        d.style.opacity = "1";
+        r.style.transform = `translate3d(${t.x0 - FULL_PX}px, ${t.y0 - FULL_PX}px, 0)`;
+        d.style.transform = `translate3d(${t.x0 + dx - 14}px, ${t.y0 + dy - 14}px, 0)`;
       }
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+    window.addEventListener("pointerdown", wake, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", wake);
+      if (frame) cancelAnimationFrame(frame);
+      if (ringEl) ringEl.style.opacity = "0";
+      if (dotEl) dotEl.style.opacity = "0";
+    };
   }, [steering, paused]);
   return (
     // safe-area-ok: a picture that follows the finger, nothing to touch.
