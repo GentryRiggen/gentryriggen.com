@@ -6,7 +6,7 @@ export const ODELL: CommanderVoice = {
     intro: [
       "Stand up straight, recruit. This is an inspection.",
       "Name, number, and stop slouching in that seat.",
-      "Forty years on the square. Show me something new.",
+      "Thirty years on the square. Show me something new.",
       "I trained Rook. She stood better than that on day one.",
       "Boots polished? No. Thought not. Carry on.",
       "Gunners, by the right. Recruit, take your time.",
@@ -134,7 +134,7 @@ export const ODELL: CommanderVoice = {
       "I read every letter twice before I post it.",
       "Every pilot I trained, every one I lost. Same desk.",
       "Brew's on in the turret. Nobody touches my mug.",
-      "Forty years on the square. Knees say forty-five.",
+      "Thirty years on the square. Feels like forty.",
       "I polish the gun when I can't sleep. It shines.",
       "My handwriting's improved. Practice, you see.",
       "Rook still writes at Christmas. Typed, in triplicate.",
@@ -153,7 +153,7 @@ export const ODELL: CommanderVoice = {
       "All batteries. On my word. Now.",
       "Gunners, this is what the drill was for.",
       "Wounded is when we fire the lot.",
-      "Forty years of drill for one minute.",
+      "Thirty years of drill for one minute.",
     ],
     playerDoubleKill: [
       "Two crews walking. Two letters I won't write.",

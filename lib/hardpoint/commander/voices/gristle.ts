@@ -6,7 +6,7 @@ export const GRISTLE: CommanderVoice = {
     intro: [
       "Sit down, pet. This won't take long.",
       "The boys have wired the hill. All six of them.",
-      "Forty years in the quarries. I know how things fall.",
+      "Thirty years in the quarries. I know how things fall.",
       "Let me finish this row. Right. Ready.",
       "Ten, nine. I'll do the rest later.",
       "Short Fuse doesn't stand still for long, pet.",
@@ -26,11 +26,11 @@ export const GRISTLE: CommanderVoice = {
     ],
     playerBigHit: [
       "That's put a crack right up the face.",
-      "Oh. That one I felt in my hip.",
+      "Oh. That one I felt in my teeth.",
       "Callum, check the racks. Quickly, pet.",
       "That's my good needles on the floor.",
       "Well. That's moved the hillside.",
-      "Forty years, and that's a new noise.",
+      "Thirty years, and that's a new noise.",
       "Hold on. My ears need a minute.",
       "That went through two rows of plate.",
       "Right. Now I'm paying attention.",
@@ -74,7 +74,7 @@ export const GRISTLE: CommanderVoice = {
       "That's a full rack, pet. Felt that.",
       "I set that charge between two rows.",
       "Fire in the hole. Bit late saying it.",
-      "That's what forty years of blasting buys.",
+      "That's what thirty years of blasting buys.",
       "Right where the seam was weakest.",
       "The boys packed that one extra tight.",
       "Down to the bedrock, that one.",
@@ -83,7 +83,7 @@ export const GRISTLE: CommanderVoice = {
     stalkerRevealed: [
       "Oh, you've found Rab. He hides.",
       "I told him to keep his head down.",
-      "That one's shy. Like his grandfather.",
+      "That one's shy. Like his father.",
       "Well spotted, pet. Better eyes than mine.",
       "Dust settles. Then you see what's in it.",
       "He's been sat there knitting, I expect.",
@@ -95,7 +95,7 @@ export const GRISTLE: CommanderVoice = {
       "Boys, start the long count.",
       "I've stood under worse. Not often.",
       "Every rack's empty but the last.",
-      "My knees and my Walker, both going.",
+      "My Walker and my temper, both going.",
       "If it comes down, it comes down clean.",
     ],
     playerLowHull: [
@@ -128,9 +128,9 @@ export const GRISTLE: CommanderVoice = {
       "Finish my row first. Right. Go.",
     ],
     idle: [
-      "Six grandsons. All of them in the trade.",
+      "Six sons. All of them in the trade.",
       "This is a scarf for Wee Davie.",
-      "Forty years of blasting. Still got both hands.",
+      "Thirty years of blasting. Still got both hands.",
       "Rattle eats at my table on Sundays.",
       "Anything built can be unbuilt. Should be.",
       "I'd have every stopped Walker down by spring.",
@@ -152,7 +152,7 @@ export const GRISTLE: CommanderVoice = {
       "Redline, pet. Every fuse at once.",
       "Boys, light the lot of it.",
       "Three, two, one. All of it.",
-      "Forty years of powder, all at once.",
+      "Thirty years of powder, all at once.",
       "Hold your ears, pet. This is the big one.",
     ],
     playerDoubleKill: [
@@ -178,7 +178,7 @@ export const GRISTLE: CommanderVoice = {
     playerClearsBoard: [
       "All the boys' work, gone. Right.",
       "Just me and my knitting, then.",
-      "Nobody left but the old woman.",
+      "Nobody left standing but Ma.",
       "Cleared me out, pet. Well done.",
       "Empty yard. It's quieter than I like.",
       "Not one left standing. I know that feeling.",
@@ -204,7 +204,7 @@ export const GRISTLE: CommanderVoice = {
     ],
     playerTrap: [
       "Oh, that's a nasty little charge.",
-      "Walked right onto it. At my age.",
+      "Walked right onto it. Me, of all people.",
       "Who wired that? Not one of mine.",
       "Very neat. I'd hire you, pet.",
       "I should've heard the click.",
@@ -227,7 +227,7 @@ export const GRISTLE: CommanderVoice = {
       "My tea's gone cold twice now.",
     ],
   },
-  defeat: ["Down she comes. Clean, at least.", "Boys, fetch your gran."],
+  defeat: ["Down she comes. Clean, at least.", "Boys, come and fetch your ma."],
   moreDefeats: [
     ["Three, two, one.", "Well. That was me."],
     ["Nothing left standing.", "That's how it should be."],

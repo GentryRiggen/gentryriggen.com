@@ -76,7 +76,7 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
   },
   odell: {
     character:
-      "Sergeant-Major Odell is a British drill instructor in his sixties who trained half the Legion. Gravelly, clipped, loud but controlled, parade-ground timing, dry as dust. He grades everything. When a pilot falls he drops to a low, plain voice.",
+      "Sergeant-Major Odell is a British drill instructor in his fifties who trained half the Legion. Gravelly, clipped, loud but controlled, parade-ground timing, dry as dust. He grades everything. When a pilot falls he drops to a low, plain voice.",
     style: "gravelly British sergeant-major, clipped, parade-ground, dry",
   },
   imre: {
@@ -86,13 +86,13 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
   },
   gristle: {
     character:
-      "Ma Gristle ran the coast quarries' blasting crew for forty years. A warm, gravelly older Scottish woman, unhurried, amused, calling everyone pet. She counts down calmly before a blast. Nothing rattles her.",
-    style: "older Scottish woman, warm, gravelly, unhurried, amused",
+      "Ma Gristle ran the coast quarries' blasting crew for forty years. A warm, low, husky Scottish woman in her late forties, unhurried, amused, calling everyone pet. She counts down calmly before a blast. Nothing rattles her.",
+    style: "Scottish woman, warm, low and husky, unhurried, amused",
   },
   hollis: {
     character:
-      "Keeper Hollis keeps the Quiet's archive of every voice they overheard. A quiet, precise older British woman, soft and exact like a librarian, faintly amused, never raising her voice. She notes everything aloud as if filing it.",
-    style: "quiet precise older British woman, soft, librarian, amused",
+      "Keeper Hollis keeps the Quiet's archive of every voice they overheard. A quiet, precise British woman in her forties, soft, low and exact like a librarian, faintly amused, never raising her voice. She notes everything aloud as if filing it.",
+    style: "quiet precise British woman, soft and low, librarian, amused",
   },
 };
 

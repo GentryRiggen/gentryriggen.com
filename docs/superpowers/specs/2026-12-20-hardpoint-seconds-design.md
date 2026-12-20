@@ -68,7 +68,7 @@ always are.").
 
 ### Teller (Quiet, below Captain): `teller`
 
-A heavy man in his sixties, the voice of a pirate radio show the whole
+A tall, ruggedly handsome man in his late forties, the voice of a pirate radio show the whole
 plain listened to through the war; now he jams every band and plays
 records over the silence. Calls the fight "the show", his opponent "the
 caller". Keeps waiting for a caller named Marguerite who stopped ringing
@@ -80,7 +80,7 @@ late-night. Deck: traps (Rigged, Tripwire) and fakes. Poker face: hums
 
 ### Sergeant-Major Odell (Brass, below Captain): `odell`
 
-A barrel-chested man in his sixties, the drill instructor who trained
+A tall, powerfully built silver fox in his fifties, the drill instructor who trained
 half the Legion's pilots, Rook among them. Shouts in short orders, grades
 everything, calls his opponent "recruit". Writes a letter to every pilot
 he trained who didn't come back; the stack is taller than he is.
@@ -92,7 +92,7 @@ Trophy: **Howitzer** ("Polished, even after you.").
 
 ### Lieutenant Imre (Overwatch, below Captain): `imre`
 
-A lanky man of twenty, the best drone pilot Overwatch has, raised in a
+A tall, athletic man in his early twenties, the best drone pilot Overwatch has, raised in a
 weather station. Names every drone (Sixty-One is his favourite), talks to
 them more than to people, and his mother still thinks he reads the
 weather for a living. **Needs:** for the swarm to come home. **Quietly
@@ -104,21 +104,20 @@ small bodies). Poker face: leaks (glances at his controller). Trophy:
 
 ### Ma Gristle (Rattlers, Captain and up): `gristle`
 
-A stout woman in her seventies who ran the coast quarries' blasting crew
-for forty years; the Rattlers' best demolitions boss and Rattle's
-grandmother in everything but blood. Knits between blasts, calls everyone
-"pet", counts down out loud. Her crew are her grandsons, the Gristle boys,
-all six. **Needs:** to leave nothing standing that could fall on the
+A striking, strong woman in her late forties who has run the coast
+quarries' blasting crew for thirty years; the Rattlers' best demolitions
+boss, and Rattle eats at her table on Sundays. Knits between blasts, calls everyone
+"pet", counts down out loud. Her crew are her sons, the Gristle boys, all six. **Needs:** to leave nothing standing that could fall on the
 children. **Believes:** anything built can be unbuilt, and should be
 before it hurts someone. Walker: **Short Fuse** (squat, rock-breaker arm,
-racks of charges). Voice: older Scottish woman, warm, gravelly, unhurried.
+racks of charges). Voice: Scottish woman, warm, low and husky, unhurried.
 Deck: heavy hitters, nothing light (Ripsaw, Chain Gun, Lancer, Brawler); no special cards, which only the leaders carry. Poker face:
 leaks little (keeps knitting). Trophy: **Charge racks** ("Empty now. She
 counted them twice.").
 
 ### Keeper Hollis (Quiet, Captain and up): `hollis`
 
-A tall thin woman in her sixties who keeps the Quiet's archive: every
+A tall, elegant woman in her early forties who keeps the Quiet's archive: every
 voice they overheard in nineteen winters, on punched tape. She has your
 Walker's old pilot on file, every word, and never says what was said.
 Speaks softly, files everything, calls a hit "noted". Was a librarian
@@ -129,6 +128,14 @@ soft, a little amused. Deck: ghosts (Shade, Stalker, Decoy, Turncoat, Knife);
 no special cards, which only the leaders carry. Poker face: almost nothing (she reads you
 instead). Trophy: **Archive drawers** ("One is labelled with your
 Walker's old name.").
+
+## Looks
+
+Gentry, seeing Ratchet's portrait: "Yes continue with traditionally hot
+walker pilots." Every new commander is drawn traditionally attractive:
+athletic, fit and striking, helmets on, faces never shown. Their ages and
+lines were moved to fit (Odell and Gristle thirty years in the trade, not
+forty; Gristle's boys are her sons).
 
 ## The how (decided)
 

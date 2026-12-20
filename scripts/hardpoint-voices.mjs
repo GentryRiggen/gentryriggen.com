@@ -36,7 +36,7 @@ const CACHE = join(ROOT, "node_modules/.cache/hardpoint-voices");
 const LISTENER = "gemini-3.8-flash";
 // TAKES=2 for a long script: each take costs a fraction of a cent.
 const TAKES = Number(process.env.TAKES ?? 3);
-const AT_ONCE = 12;
+const AT_ONCE = Number(process.env.AT_ONCE ?? 12);
 
 const run = promisify(execFile);
 
