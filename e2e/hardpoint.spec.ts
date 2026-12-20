@@ -507,6 +507,38 @@ test("change deck at the ranked matchup (0.82.0)", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("see a deck from the matchup's picker (0.84.0)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await newPlayer(page, "brass");
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("hardpoint:v1") ?? "{}");
+    raw.career.unlocked = ["brass", "rattlers", "quiet", "overwatch"];
+    raw.selectedDeck = "brass";
+    localStorage.setItem("hardpoint:v1", JSON.stringify(raw));
+  });
+  await reload(page);
+
+  await page.getByTestId("hp-play").click();
+  await page.getByTestId("hp-entrance-deck").click();
+  const sheet = page.getByTestId("hp-deck-sheet");
+  await sheet.getByTestId("hp-setup-deck-view-quiet").click();
+  const view = page.getByTestId("hp-deck-view");
+  await expect(view).toBeVisible();
+  await expect(view).toHaveAttribute("data-faction", "quiet");
+  await expect(page.getByTestId("hp-deck-view-size")).toHaveText("20");
+
+  // Back: the sheet again, with the deck you had.
+  await page.getByTestId("hp-deck-view-back").click();
+  await expect(view).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("hp-setup-deck-brass")).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  expect((await save(page)).selectedDeck).toBe("brass");
+  expect(errors).toEqual([]);
+});
+
 test("a special card: bought in the builder, in the deck, in battle", async ({
   page,
 }) => {

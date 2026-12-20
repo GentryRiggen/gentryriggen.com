@@ -12,13 +12,11 @@ import type { CardId, FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
 import { coverOf, withCover } from "@/lib/hardpoint/deck/cover";
 import {
-  CURVE_COSTS,
   canAdd,
   copiesIn,
   copiesOf,
   deckProblems,
   isNeutral,
-  manaCurve,
   pluralName,
   sortedCards,
 } from "@/lib/hardpoint/deck/rules";
@@ -29,18 +27,14 @@ import {
 } from "@/lib/hardpoint/save";
 import { type ArsenalId, isArsenalId } from "@/lib/hardpoint/tree/catalog";
 import { type Trees, ownedArsenal } from "@/lib/hardpoint/tree/tree";
+import CostCurve from "./CostCurve";
 import CoverPicker from "./CoverPicker";
 import DeckCover from "./DeckCover";
 import LockIcon from "./LockIcon";
 import PencilIcon from "./PencilIcon";
 import ConfirmDialog from "../menu/ConfirmDialog";
 import FactionEmblem from "../faction/FactionEmblem";
-import {
-  NEON_FILL,
-  NEON_TEXT,
-  SIDE_NEON,
-  factionStyle,
-} from "../faction/factionStyle";
+import { NEON_TEXT, SIDE_NEON, factionStyle } from "../faction/factionStyle";
 import ScreenHeader from "../menu/ScreenHeader";
 import BuySpecial from "../tree/BuySpecial";
 import ScrapIcon from "../tree/ScrapIcon";
@@ -75,19 +69,6 @@ interface DeckEditorProps {
   onCancel: () => void;
 }
 
-/** Bar heights for the mana curve, by count (8 or more fills it). */
-const BAR = [
-  "h-0",
-  "h-[3px]",
-  "h-[6px]",
-  "h-[9px]",
-  "h-[12px]",
-  "h-[15px]",
-  "h-[18px]",
-  "h-[21px]",
-  "h-[24px]",
-] as const;
-
 /** A faction's own cards, then the Neutral ones, each cheapest first. */
 function splitPool(faction: FactionId): { own: CardId[]; neutral: CardId[] } {
   const pool = sortedCards(poolOf(faction));
@@ -95,38 +76,6 @@ function splitPool(faction: FactionId): { own: CardId[]; neutral: CardId[] } {
     own: pool.filter((id) => !isNeutral(id)),
     neutral: pool.filter(isNeutral),
   };
-}
-
-interface CurveProps {
-  cards: readonly CardId[];
-}
-
-/** How many cards cost 1, 2, 3, 4 and 5+: tiny bars. */
-function Curve({ cards }: CurveProps) {
-  const curve = manaCurve(cards);
-  return (
-    <div
-      data-testid="hp-deck-curve"
-      aria-label={`Costs: ${curve.map((n, i) => `${n} at ${CURVE_COSTS[i]}`).join(", ")}`}
-      className="flex items-end gap-1.5"
-    >
-      {curve.map((count, i) => (
-        <span key={i} className="flex w-4 flex-col items-center gap-0.5">
-          <span className="flex h-[24px] w-full items-end border-b border-white/25">
-            <span
-              className={`block w-full ${NEON_FILL} ${BAR[Math.min(count, BAR.length - 1)]}`}
-            />
-          </span>
-          <span
-            className={`${DISPLAY} text-[13px] leading-none font-semibold text-[#a9b4c2]`}
-          >
-            {CURVE_COSTS[i]}
-            {i === CURVE_COSTS.length - 1 ? "+" : ""}
-          </span>
-        </span>
-      ))}
-    </div>
-  );
 }
 
 /** Why one more `id` can't go in, in plain words. */
@@ -391,7 +340,7 @@ export default function DeckEditor({
             {info.short} and Neutral
           </p>
           <span className="ml-auto">
-            <Curve cards={cards} />
+            <CostCurve cards={cards} />
           </span>
         </div>
         <ul

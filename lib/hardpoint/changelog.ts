@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.84.0",
+    date: "2026-12-19",
+    title: "See deck",
+    highlights: [
+      "Every deck tile in a deck picker (the matchup's Play as, the rank screen, Practice and Duels) has a See deck button. It opens that deck's cards without bringing it: mechs, then orders, cheapest first, with how many copies of each.",
+      "At the top, the deck at a glance: how many cards, mechs and orders, the average cost, how many cost what, and how many special and combo cards it carries. Back, or Escape, returns you to the picker with the same deck picked.",
+    ],
+  },
+  {
     version: "0.83.1",
     date: "2026-12-19",
     title: "A cleaner win",
