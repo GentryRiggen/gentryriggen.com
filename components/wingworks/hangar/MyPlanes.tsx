@@ -143,8 +143,8 @@ function PlaneCard({
           </button>
         </form>
       ) : (
-        <div className="flex items-center gap-0.5 py-1 pr-1 pl-3">
-          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-800">
+        <div className="flex flex-wrap items-center gap-0.5 py-1 pr-1 pl-3">
+          <span className="min-w-[6rem] flex-1 truncate text-[15px] font-semibold text-slate-800">
             {plane.name}
           </span>
           <CardButton

@@ -1,4 +1,11 @@
-import { SAVE_KEY, emptySave, loadSave, parseSave, writeSave } from "../save";
+import {
+  SAVE_KEY,
+  emptySave,
+  loadSave,
+  loadSaveChecked,
+  parseSave,
+  writeSave,
+} from "../save";
 import { acquire, heldByOther, release, LOCK_STALE_MS } from "../tabLock";
 
 class MemStorage {
@@ -50,6 +57,24 @@ describe("save", () => {
     expect(data.planes).toHaveLength(1);
     expect(st.data.get("wingworks:backup:99")).toBe("{nope");
     expect(st.data.get(SAVE_KEY)).toBe("{nope"); // never wiped
+  });
+
+  it("a damaged save that cannot be backed up is not writable", () => {
+    const st = mem();
+    st.setItem(SAVE_KEY, "{nope");
+    st.fail = true;
+    expect(loadSaveChecked(st, 5).writable).toBe(false);
+    st.fail = false;
+    expect(loadSaveChecked(st, 6).writable).toBe(true);
+  });
+
+  it("an unreadable storage is not writable", () => {
+    const st = {
+      getItem() {
+        throw new Error("blocked");
+      },
+    } as unknown as Storage;
+    expect(loadSaveChecked(st, 5).writable).toBe(false);
   });
 
   it("keeps only the newest 3 backups", () => {

@@ -64,7 +64,7 @@ function FuelBar({ hud }: { hud: HudStore }) {
         className={`size-5 ${low ? "text-[#ef4f43]" : "text-slate-600"}`}
         weight={2}
       />
-      <span className="h-2.5 w-28 overflow-hidden rounded-full bg-slate-900/10 sm:w-40">
+      <span className="h-2.5 w-12 overflow-hidden rounded-full bg-slate-900/10 min-[480px]:w-28 sm:w-40">
         <span
           className={`block h-full rounded-full transition-[width,background-color] duration-300 ${fuelColour(
             fuel

@@ -22,7 +22,7 @@ import type { PartId } from "@/lib/wingworks/parts/types";
 import {
   MAX_NAME_LENGTH,
   emptySave,
-  loadSave,
+  loadSaveChecked,
   writeSave,
   type SaveData,
 } from "@/lib/wingworks/save";
@@ -31,6 +31,7 @@ import {
   HEARTBEAT_MS,
   LOCK_KEY,
   acquire,
+  heldByOther,
   readLock,
   release,
 } from "@/lib/wingworks/tabLock";
@@ -97,21 +98,40 @@ function nextName(save: SaveData): string {
   return `Plane ${n}`;
 }
 
-function read(): { save: SaveData; history: History } {
+function read(): { save: SaveData; history: History; intact: boolean } {
   const store = storage();
-  const save = store ? loadSave(store, Date.now()) : emptySave(Date.now());
-  return { save, history: historyOf(currentOf(save)) };
+  const got = store
+    ? loadSaveChecked(store, Date.now())
+    : { data: emptySave(Date.now()), writable: true };
+  return {
+    save: got.data,
+    history: historyOf(currentOf(got.data)),
+    intact: got.writable,
+  };
 }
 
 function createWingworks(): StoreApi<Internal> {
   return createStore<Internal>()((set, get) => {
     const writable = () => get().ready && !get().locked;
+    // False when the stored save could not be read or backed up: play on in
+    // memory, but never overwrite what is stored.
+    let intact = true;
+
+    /** Writes only as the one playing tab: the lock is re-read every time. */
+    const mayWrite = (store: Storage | null): store is Storage => {
+      if (!store || !writable() || !intact) return false;
+      if (heldByOther(store, TAB_ID, Date.now())) {
+        set({ locked: true });
+        return false;
+      }
+      return true;
+    };
 
     /** Replaces the save and writes it at once. */
     const setSave = (save: SaveData, extra: Partial<Internal> = {}) => {
       set({ save, ...extra });
       const store = storage();
-      if (store && writable()) writeSave(store, save);
+      if (mayWrite(store)) writeSave(store, save);
     };
 
     /** A new present for the current plane: into the history and the save. */
@@ -148,7 +168,9 @@ function createWingworks(): StoreApi<Internal> {
       init() {
         const store = storage();
         const got = store ? acquire(store, TAB_ID, Date.now()) : true;
-        set({ ...read(), ready: true, locked: !got });
+        const { intact: ok, ...loaded } = read();
+        intact = ok;
+        set({ ...loaded, ready: true, locked: !got });
         if (got) get().saveNow();
         const beat = window.setInterval(get().heartbeat, HEARTBEAT_MS);
         const onStorage = (event: StorageEvent) => {
@@ -179,13 +201,15 @@ function createWingworks(): StoreApi<Internal> {
 
       saveNow() {
         const store = storage();
-        if (store && writable()) writeSave(store, get().save);
+        if (mayWrite(store)) writeSave(store, get().save);
       },
 
       takeOver() {
         const store = storage();
         if (store) acquire(store, TAB_ID, Date.now(), true);
-        set({ ...read(), ready: true, locked: false });
+        const { intact: ok, ...loaded } = read();
+        intact = ok;
+        set({ ...loaded, ready: true, locked: false });
       },
 
       place(part: PartId, owner: string, socket: string) {

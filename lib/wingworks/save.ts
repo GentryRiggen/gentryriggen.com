@@ -152,35 +152,49 @@ export function parseSave(
   };
 }
 
-function backUp(raw: string, storage: Storage, now: number): void {
+/** True when the raw value is safe in a backup slot (new or already there). */
+function backUp(raw: string, storage: Storage, now: number): boolean {
   try {
     const keys: string[] = [];
     for (let i = 0; i < storage.length; i++) {
       const k = storage.key(i);
       if (k && k.startsWith(BACKUP_PREFIX)) keys.push(k);
     }
-    if (keys.some((k) => storage.getItem(k) === raw)) return;
+    if (keys.some((k) => storage.getItem(k) === raw)) return true;
     storage.setItem(`${BACKUP_PREFIX}${now}`, raw);
     keys.push(`${BACKUP_PREFIX}${now}`);
     const stamp = (k: string) => Number(k.slice(BACKUP_PREFIX.length)) || 0;
     keys.sort((a, b) => stamp(b) - stamp(a));
     for (const k of keys.slice(BACKUPS_KEPT)) storage.removeItem(k);
+    return true;
   } catch {
     // Storage is full or blocked: the raw value stays where it is.
+    return false;
   }
 }
 
-/** Reads the save; a damaged raw value is backed up first, never wiped. */
-export function loadSave(storage: Storage, now: number): SaveData {
+/**
+ * Reads the save; a damaged raw value is backed up first, never wiped.
+ * `writable` is false when the read failed or the damaged value could not be
+ * backed up: the game then plays in memory and never overwrites the main key.
+ */
+export function loadSaveChecked(
+  storage: Storage,
+  now: number
+): { data: SaveData; writable: boolean } {
   let raw: string | null = null;
   try {
     raw = storage.getItem(SAVE_KEY);
   } catch {
-    return emptySave(now);
+    return { data: emptySave(now), writable: false };
   }
   const { data, salvaged } = parseSave(raw, now);
-  if (salvaged && raw !== null) backUp(raw, storage, now);
-  return data;
+  const backedUp = !(salvaged && raw !== null) || backUp(raw, storage, now);
+  return { data, writable: backedUp };
+}
+
+export function loadSave(storage: Storage, now: number): SaveData {
+  return loadSaveChecked(storage, now).data;
 }
 
 /** Writes the save; returns false (never throws) if storage refuses. */
