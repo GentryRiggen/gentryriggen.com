@@ -46,6 +46,11 @@ export default function CleverButtons({
     if (latest.current.state.spent.includes(kind)) return;
     latest.current.onPress(kind);
   };
+  /**
+   * The last Enter or Space on a button was a held key's repeat: the click
+   * the browser makes from it is ignored, as the 1/2/3 keys ignore theirs.
+   */
+  const repeating = useRef(false);
 
   const count = shown.length;
   useEffect(() => {
@@ -101,9 +106,18 @@ export default function CleverButtons({
                 // A right or middle click does nothing.
                 if (!(e.button > 0)) press(kind);
               }}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                repeating.current = e.repeat;
+                if (e.repeat) e.preventDefault();
+              }}
+              onKeyUp={() => {
+                repeating.current = false;
+              }}
               onClick={(e) => {
-                // Enter or Space (a tap already pressed on pointer down).
-                if (e.detail === 0) press(kind);
+                // Enter or Space (a tap already pressed on pointer down);
+                // never a held key's repeat.
+                if (e.detail === 0 && !repeating.current) press(kind);
               }}
               className={`${GLASS} grid size-[72px] place-items-center rounded-full transition duration-200 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
                 spent ? "opacity-60" : "active:scale-90"

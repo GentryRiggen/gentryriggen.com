@@ -26,7 +26,10 @@ import { materialFor } from "./materials";
 import { partPieces } from "./partShapes";
 
 const parts = new Map<PartId, string>();
-/** Parts whose picture could not be made: not tried again. */
+/**
+ * Parts whose own picture failed to render: not tried again. (A studio that
+ * could not be made marks nothing: that may pass.)
+ */
 const failed = new Set<PartId>();
 const planes = new WeakMap<PlaneDesign, string>();
 const listeners = new Set<() => void>();
@@ -245,11 +248,10 @@ const PART_VIEW: Partial<Record<PartId, Vector3>> = {
 export function requestPartThumbs(ids: readonly PartId[]): void {
   const todo = ids.filter((id) => !parts.has(id) && !failed.has(id));
   if (todo.length === 0) return;
+  // No studio (WebGL refused, maybe only for now): nothing is marked, so a
+  // later request (the next tab tap) tries again.
   const s = studio(192);
-  if (!s) {
-    todo.forEach((id) => failed.add(id));
-    return;
-  }
+  if (!s) return;
   for (const id of todo) {
     try {
       parts.set(id, shoot(s, partGroup(id), PART_VIEW[id]));

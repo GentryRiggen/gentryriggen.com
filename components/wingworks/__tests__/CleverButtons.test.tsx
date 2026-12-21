@@ -145,4 +145,29 @@ describe("CleverButtons", () => {
     });
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it("Enter held down on a focused button presses once, not on every repeat", () => {
+    const onPress = jest.fn();
+    render(
+      <CleverButtons
+        kinds={["balloon"]}
+        state={cleverView(createFlight(balloonPlane(), HOME))}
+        onPress={onPress}
+      />
+    );
+    const b = screen.getByRole("button");
+    // The browser clicks (detail 0) on each Enter keydown, repeats too.
+    fireEvent.keyDown(b, { key: "Enter" });
+    fireEvent.click(b, { detail: 0 });
+    expect(onPress).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 3; i++) {
+      fireEvent.keyDown(b, { key: "Enter", repeat: true });
+      fireEvent.click(b, { detail: 0 });
+    }
+    expect(onPress).toHaveBeenCalledTimes(1);
+    fireEvent.keyUp(b, { key: "Enter" });
+    fireEvent.keyDown(b, { key: "Enter" });
+    fireEvent.click(b, { detail: 0 });
+    expect(onPress).toHaveBeenCalledTimes(2);
+  });
 });

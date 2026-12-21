@@ -17,6 +17,18 @@ import useWingworksStore from "./useWingworksStore";
 
 export type Screen = "hangar" | "flight";
 
+/**
+ * Where the update card sits: bottom centre, and in flight lifted clear of
+ * the clever buttons (72 px over the safe bottom edge, CleverButtons) so it
+ * never covers them on a phone or an iPad in portrait.
+ */
+export const UPDATE_PLACE: Record<Screen, string> = {
+  hangar:
+    "pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4",
+  flight:
+    "pointer-events-none fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)] z-50 flex justify-center px-4",
+};
+
 /** Wingworks' root: the hangar, and free flight with the plane built there. */
 export default function Wingworks() {
   const [screen, setScreen] = useState<Screen>("hangar");
@@ -118,7 +130,7 @@ export default function Wingworks() {
             onUpdate={update}
             testId="wingworks-update"
             title="Update ready"
-            className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
+            className={UPDATE_PLACE[screen]}
             accentClassName="bg-sky-600 text-white focus-visible:ring-sky-300"
           />
         )}

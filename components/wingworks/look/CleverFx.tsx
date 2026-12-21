@@ -12,6 +12,7 @@ import {
   type Group,
 } from "three";
 import type { FlightState } from "@/lib/wingworks/sim/flight";
+import { canopyAim } from "./canopyAim";
 import { materialFor } from "./materials";
 import { BOOSTER_NOZZLE_X, canopyPieces } from "./partShapes";
 
@@ -153,13 +154,8 @@ export function ChuteCanopy({ live }: { live: LivePlane }) {
       Math.max(st.collapse + (still ? dt / 1.6 : -dt), 0),
       1
     );
-    // Away from the air, lifted a little (it is a canopy, not a kite).
-    st.dir
-      .copy(st.v)
-      .multiplyScalar(-1)
-      .add(st.v.set(0, 3, 0));
-    if (st.dir.lengthSq() < 1e-6) st.dir.set(0, 1, 0);
-    st.dir.normalize();
+    // Away from the air, lifted a little toward the sky (canopyAim).
+    canopyAim(live.vel, st.conj, st.dir, st.v);
     // Stopped: it slumps over behind the plane.
     if (st.collapse > 0)
       st.dir
