@@ -88,7 +88,6 @@ export const PARTS: Record<PartId, PartDef> = {
     strength: 30,
     cockpit: true,
     cargoUnits: 1,
-    unlockStars: 0,
   },
   fuselage: {
     id: "fuselage",
@@ -107,7 +106,6 @@ export const PARTS: Record<PartId, PartDef> = {
     poses: 4,
     dragArea: 0.04,
     strength: 28,
-    unlockStars: 0,
   },
   "cockpit-big": {
     id: "cockpit-big",
@@ -130,7 +128,6 @@ export const PARTS: Record<PartId, PartDef> = {
     strength: 34,
     cockpit: true,
     cargoUnits: 3,
-    unlockStars: 0,
   },
   "fuselage-long": {
     id: "fuselage-long",
@@ -153,7 +150,6 @@ export const PARTS: Record<PartId, PartDef> = {
     poses: 4,
     dragArea: 0.07,
     strength: 28,
-    unlockStars: 0,
   },
   wedge: {
     id: "wedge",
@@ -173,7 +169,6 @@ export const PARTS: Record<PartId, PartDef> = {
     strength: 26,
     // A sloped top makes it a small lifting body.
     surface: { area: 1.2, normal: Y, chord: X, aspect: 0.8, stallDeg: 30 },
-    unlockStars: 0,
   },
   "nose-cone": {
     id: "nose-cone",
@@ -185,7 +180,6 @@ export const PARTS: Record<PartId, PartDef> = {
     poses: 4,
     dragArea: 0.02,
     strength: 24,
-    unlockStars: 0,
   },
   "tail-cone": {
     id: "tail-cone",
@@ -202,7 +196,6 @@ export const PARTS: Record<PartId, PartDef> = {
     poses: 1,
     dragArea: 0.02,
     strength: 24,
-    unlockStars: 0,
   },
   "wing-small": {
     id: "wing-small",
@@ -229,7 +222,6 @@ export const PARTS: Record<PartId, PartDef> = {
       chord: WING_CHORD,
       aspect: (2 * WING_SMALL_SPAN) ** 2 / (2 * 5),
     },
-    unlockStars: 0,
   },
   "wing-big": {
     id: "wing-big",
@@ -256,7 +248,6 @@ export const PARTS: Record<PartId, PartDef> = {
       chord: WING_CHORD,
       aspect: (2 * WING_BIG_SPAN) ** 2 / (2 * 8),
     },
-    unlockStars: 0,
   },
   "wing-delta": {
     id: "wing-delta",
@@ -281,7 +272,6 @@ export const PARTS: Record<PartId, PartDef> = {
       aspect: 1.6,
       stallDeg: 26,
     },
-    unlockStars: 0,
   },
   "wing-biplane": {
     id: "wing-biplane",
@@ -308,7 +298,6 @@ export const PARTS: Record<PartId, PartDef> = {
       chord: WING_CHORD,
       aspect: (2 * WING_BIPLANE_SPAN) ** 2 / (2 * 5),
     },
-    unlockStars: 0,
   },
   "tail-fin": {
     id: "tail-fin",
@@ -321,7 +310,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.005,
     strength: 18,
     surface: { area: 1.6, normal: Z, chord: X, aspect: 1.2 },
-    unlockStars: 0,
   },
   "fin-big": {
     id: "fin-big",
@@ -334,7 +322,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.008,
     strength: 20,
     surface: { area: 3.2, normal: Z, chord: X, aspect: 1.4 },
-    unlockStars: 0,
   },
   tailplane: {
     id: "tailplane",
@@ -347,7 +334,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.004,
     strength: 18,
     surface: { area: 1.1, normal: Y, chord: X, aspect: 2.8 ** 2 / 2.2 },
-    unlockStars: 0,
   },
   propeller: {
     id: "propeller",
@@ -362,7 +348,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.03,
     strength: 20,
     engine: { kind: "prop", thrust: 1000, dir: X, burn: 0.12 },
-    unlockStars: 0,
   },
   "tank-small": {
     id: "tank-small",
@@ -376,7 +361,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.02,
     strength: 20,
     fuel: 40,
-    unlockStars: 0,
   },
   "wheels-small": {
     id: "wheels-small",
@@ -390,7 +374,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.03,
     strength: 14,
     wheel: { radius: 0.3 },
-    unlockStars: 0,
   },
   "cargo-box": {
     id: "cargo-box",
@@ -404,7 +387,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.04,
     strength: 20,
     cargoUnits: 2,
-    unlockStars: 0,
   },
   "twin-prop": {
     id: "twin-prop",
@@ -419,7 +401,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.05,
     strength: 20,
     engine: { kind: "prop", thrust: 1500, dir: X, burn: 0.18 },
-    unlockStars: 0,
   },
   jet: {
     id: "jet",
@@ -435,7 +416,6 @@ export const PARTS: Record<PartId, PartDef> = {
     // Thirsty, but a pair on the starter's small tank still run 100 s at
     // full power (a big tank is what a jet wants).
     engine: { kind: "jet", thrust: 2200, dir: X, burn: 0.2 },
-    unlockStars: 0,
   },
   "tank-big": {
     id: "tank-big",
@@ -449,7 +429,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.03,
     strength: 20,
     fuel: 110,
-    unlockStars: 0,
   },
   "tank-wing": {
     id: "tank-wing",
@@ -464,7 +443,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.015,
     strength: 16,
     fuel: 30,
-    unlockStars: 0,
   },
   "wheels-big": {
     id: "wheels-big",
@@ -479,7 +457,6 @@ export const PARTS: Record<PartId, PartDef> = {
     // Rough-ground wheels take harder hits than the small ones (14).
     strength: 20,
     wheel: { radius: 0.55, rough: true },
-    unlockStars: 0,
   },
   skid: {
     id: "skid",
@@ -493,7 +470,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.01,
     strength: 14,
     skid: true,
-    unlockStars: 0,
   },
   "cargo-big": {
     id: "cargo-big",
@@ -507,7 +483,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.06,
     strength: 20,
     cargoUnits: 5,
-    unlockStars: 0,
   },
   balloon: {
     id: "balloon",
@@ -522,7 +497,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.3,
     strength: 8,
     balloon: { lift: 2400 },
-    unlockStars: 0,
   },
   booster: {
     id: "booster",
@@ -536,7 +510,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.03,
     strength: 16,
     booster: { thrust: 4000, burn: 4, dir: X },
-    unlockStars: 0,
   },
   parachute: {
     id: "parachute",
@@ -550,7 +523,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.02,
     strength: 12,
     chute: { dragArea: 240 },
-    unlockStars: 0,
   },
   floats: {
     id: "floats",
@@ -567,7 +539,6 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.06,
     strength: 14,
     float: { buoyancy: 1.5 * 250 * GRAVITY },
-    unlockStars: 0,
   },
 };
 

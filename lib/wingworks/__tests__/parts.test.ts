@@ -6,7 +6,6 @@ describe("parts catalog", () => {
     expect(PART_IDS).toHaveLength(29);
     for (const id of PART_IDS) {
       expect(PARTS[id].id).toBe(id);
-      expect(PARTS[id].unlockStars).toBe(0);
       expect(GROUP_ORDER).toContain(PARTS[id].group);
     }
   });

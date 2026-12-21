@@ -118,5 +118,4 @@ export interface PartDef {
   cargoUnits?: number;
   /** Every cockpit also holds 1 cargo unit. */
   cockpit?: true;
-  unlockStars: number;
 }

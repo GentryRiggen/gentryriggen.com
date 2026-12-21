@@ -24,10 +24,7 @@ export const TRAY: Record<PartGroup, PartId[]> = GROUP_ORDER.reduce(
   (acc, g) => {
     acc[g] = (Object.keys(PARTS) as PartId[])
       .filter(
-        (id) =>
-          PARTS[id].group === g &&
-          (PARTS[id].mount || PARTS[id].cockpit) &&
-          PARTS[id].unlockStars === 0
+        (id) => PARTS[id].group === g && (PARTS[id].mount || PARTS[id].cockpit)
       )
       .sort((a, b) => Number(!PARTS[a].cockpit) - Number(!PARTS[b].cockpit));
     return acc;
