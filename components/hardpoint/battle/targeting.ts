@@ -1,6 +1,7 @@
 import { type AttackOutcome, predictAttack } from "@/lib/hardpoint/battle/ai";
 import {
   COMBO_RULES,
+  KIT_RULES,
   ORDERS,
   ORDER_RULES,
   SLOTS,
@@ -175,14 +176,16 @@ export function targetsFor(
           : placeKey("enemy", action.target.slot);
       out.set(key, {
         action,
-        preview: summarize(predictAttack(view, action.from, action.target)),
+        preview: summarize(
+          predictAttack(view, action.from, action.target, true)
+        ),
       });
     }
     if (selection.kind === "gun" && action.type === "gun") {
       const target = { kind: "mech" as const, slot: action.slot };
       out.set(placeKey("enemy", action.slot), {
         action,
-        preview: summarize(predictAttack(view, "walker", target)),
+        preview: summarize(predictAttack(view, "walker", target, true)),
       });
     }
   }
@@ -317,6 +320,30 @@ function orderPreview(
           }
         : null;
     }
+    if (id === "nitro") {
+      return {
+        main: `+${KIT_RULES.nitroPower} power`,
+        back: `-${KIT_RULES.nitroHull} hull`,
+        isRisky: true,
+        tone: "info",
+      };
+    }
+    if (id === "reload") {
+      return {
+        main: "Reload",
+        back: "gun again",
+        isRisky: false,
+        tone: "info",
+      };
+    }
+    if (id === "resupply") {
+      return {
+        main: `Draw ${KIT_RULES.resupplyDraw}`,
+        back: null,
+        isRisky: false,
+        tone: "info",
+      };
+    }
     const amount = Math.min(
       ORDER_RULES.repairWalker,
       sideView.walkerMax - sideView.walker
@@ -437,6 +464,28 @@ function orderPreview(
       };
     case "orbitalLance":
       return damagePreview(sideView, slot, ORDER_RULES.orbitalDamage);
+    case "entrench":
+      return {
+        main: `+${KIT_RULES.entrenchHull}`,
+        back: "hull for good",
+        isRisky: false,
+        tone: "heal",
+      };
+    case "counterfire":
+      return isHidden(seen)
+        ? null
+        : damagePreview(sideView, slot, attackNow(view, side, seen));
+    case "smoke":
+      return {
+        main: "Unseen",
+        back: "till your turn",
+        isRisky: false,
+        tone: "info",
+      };
+    case "nitro":
+    case "reload":
+    case "resupply":
+      return null;
   }
 }
 

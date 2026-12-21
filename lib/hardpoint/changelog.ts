@@ -15,6 +15,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.92.0",
+    date: "2026-12-20",
+    title: "The field kit",
+    highlights: [
+      "Fourteen new cards, three for every faction and two Neutral. Open them in the deck builder: none goes into a starter.",
+      "Brass Legion. Bastion (4): a 2/5 that hits back 2 harder. Entrench (1): one of your mechs shows itself and gets 2 more hull for good. Counterfire (2): hits a revealed enemy mech for its own attack.",
+      "Red Rattlers. Berserker (3): a 2/4 with 2 more attack while your Walker is at half hull or less. Hotrod (3): a 3/2 that can fire the turn it lands. Nitro (0): 2 more power this turn for 3 of your own Walker's hull.",
+      "The Quiet. Ambusher (3): a 2/3 whose shot hits 2 harder while it is face-down, and Fade hides it again. Cutthroat (3): an unseen 3/3 that hits a damaged mech 2 harder. Smoke (2): a face-up mech of yours goes unseen till your next turn, or till it fires.",
+      "Overwatch. Marksman (3): a 2/3 that hits a revealed mech 2 harder. Relay (2): a 0/3 mast that never fires and lands face-up; while one stands, your Walker's gun hits 1 harder. Reload (1): your Walker's gun fires again this turn.",
+      "Neutral. Field Medic (2): back row, lands face-up; as your turn starts it mends the face-up mech in front of it by 2. Resupply (3): draw 2.",
+      "Commanders know them when they see them. A face-down card might now be one of them, and the card's info says so, but commanders don't expect one behind a card back yet.",
+      "On a trip? Open the game online once after updating so the new paintings are saved for offline play.",
+    ],
+  },
+  {
     version: "0.91.0",
     date: "2026-12-20",
     title: "Road ready",

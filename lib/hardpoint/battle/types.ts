@@ -37,7 +37,16 @@ export type UnitId =
   | "sleeper"
   | "knife"
   | "fireControl"
-  | "railGun";
+  | "railGun"
+  // The field kit (0.91.0), open to every deck of their faction.
+  | "bastion"
+  | "berserker"
+  | "hotrod"
+  | "ambusher"
+  | "cutthroat"
+  | "marksman"
+  | "relay"
+  | "medic";
 
 /**
  * One-shot tactic cards (0.9.0): played from the hand for power, they
@@ -61,7 +70,14 @@ export type OrderId =
   | "rigged"
   | "turncoat"
   | "tripwire"
-  | "rerun";
+  | "rerun"
+  // The field kit's orders (0.91.0).
+  | "entrench"
+  | "counterfire"
+  | "nitro"
+  | "smoke"
+  | "reload"
+  | "resupply";
 
 /** Anything a deck can hold: a mech or an order. */
 export type CardId = UnitId | OrderId;

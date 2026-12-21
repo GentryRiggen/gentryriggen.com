@@ -779,10 +779,10 @@ service cloud.firestore {
     // One write may evaluate 1,000 expressions, and every item of a list is
     // one: so only the faction asked for is listed, and cheap checks go first.
     function hpPool(faction) {
-      return faction == 'brass' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'artillery', 'bulwark', 'mortar', 'cathedral', 'breacher', 'loader', 'grudge', 'barrage', 'holdTheLine', 'rangingShot']
-        : faction == 'rattlers' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'scout', 'strider', 'lancer', 'wrecker', 'scavenger', 'chainGun', 'ripsaw', 'overcharge', 'allIn', 'getaway']
-        : faction == 'quiet' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'decoy', 'stalker', 'shade', 'wraith', 'sleeper', 'knife', 'emp', 'blackout', 'rigged', 'turncoat']
-        : faction == 'overwatch' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'spotter', 'dronebay', 'picket', 'hunterKiller', 'fireControl', 'railGun', 'scan', 'orbitalLance', 'tripwire', 'rerun']
+      return faction == 'brass' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'artillery', 'bulwark', 'mortar', 'cathedral', 'breacher', 'loader', 'grudge', 'barrage', 'holdTheLine', 'rangingShot', 'medic', 'resupply', 'bastion', 'entrench', 'counterfire']
+        : faction == 'rattlers' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'scout', 'strider', 'lancer', 'wrecker', 'scavenger', 'chainGun', 'ripsaw', 'overcharge', 'allIn', 'getaway', 'medic', 'resupply', 'berserker', 'hotrod', 'nitro']
+        : faction == 'quiet' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'decoy', 'stalker', 'shade', 'wraith', 'sleeper', 'knife', 'emp', 'blackout', 'rigged', 'turncoat', 'medic', 'resupply', 'ambusher', 'cutthroat', 'smoke']
+        : faction == 'overwatch' ? ['brawler', 'militia', 'fieldRepair', 'flare', 'spotter', 'dronebay', 'picket', 'hunterKiller', 'fireControl', 'railGun', 'scan', 'orbitalLance', 'tripwire', 'rerun', 'medic', 'resupply', 'marksman', 'relay', 'reload']
         : [];
     }
 
@@ -820,7 +820,7 @@ service cloud.firestore {
         && d.pairs.toSet().size() == d.pairs.size()
         && d.singles.toSet().size() == d.singles.size()
         && !d.pairs.hasAny(d.singles)
-        && hpCount(d, ['brawler', 'lancer', 'dronebay', 'artillery', 'shade', 'wrecker', 'wraith', 'hunterKiller', 'chainGun', 'ripsaw', 'breacher', 'grudge', 'fireControl', 'railGun'])
+        && hpCount(d, ['brawler', 'lancer', 'dronebay', 'artillery', 'shade', 'wrecker', 'wraith', 'hunterKiller', 'chainGun', 'ripsaw', 'breacher', 'grudge', 'fireControl', 'railGun', 'bastion', 'berserker', 'hotrod', 'ambusher', 'cutthroat', 'marksman'])
           <= [6, 7, 8, 8, 9, 10, 10, 11, 12, 12][d.clearance - 1]
         && hpCount(d, ['cathedral', 'allIn', 'blackout', 'orbitalLance'])
           <= [0, 0, 0, 1, 1, 1, 2, 2, 2, 3][d.clearance - 1];
@@ -1006,7 +1006,9 @@ service cloud.firestore {
         'sleeper', 'knife', 'fireControl', 'railGun', 'scan', 'emp',
         'fieldRepair', 'overcharge', 'barrage', 'flare', 'holdTheLine',
         'allIn', 'blackout', 'orbitalLance', 'getaway', 'rangingShot',
-        'rigged', 'turncoat', 'tripwire', 'rerun'];
+        'rigged', 'turncoat', 'tripwire', 'rerun', 'bastion', 'berserker',
+        'hotrod', 'ambusher', 'cutthroat', 'marksman', 'relay', 'medic',
+        'entrench', 'counterfire', 'nitro', 'smoke', 'reload', 'resupply'];
     }
 
     function hpBattleInt(v, lo, hi) {

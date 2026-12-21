@@ -293,6 +293,39 @@ export const UNITS = {
     "a plain foot-soldier mech: simple plate armour and one rifle",
   ],
   brawler: ["neutral", "a brawler mech: all big shoulders and huge fists"],
+  // The field kit (0.91.0).
+  bastion: [
+    "brass",
+    "Bastion: a broad squat fortress mech behind a curved slab of plate, a short heavy cannon in a turret on its back already swung round to fire, its feet dug into the ground",
+  ],
+  berserker: [
+    "rattlers",
+    "Berserker: a scarred, dented brawling mech hunched forward mid-charge, one arm a spiked piston fist, red-hot exhaust stacks roaring flame, warning lights blazing",
+  ],
+  hotrod: [
+    "rattlers",
+    "Hotrod: a low, light raider mech with big exhaust pipes and one cannon, skidding in sideways and already firing as it lands, dust thrown up behind it",
+  ],
+  ambusher: [
+    "quiet",
+    "Ambusher: a low crouching mech pressed flat in the reeds, a short heavy shotgun barrel poking out ahead, its back hung with dark camouflage netting",
+  ],
+  cutthroat: [
+    "quiet",
+    "Cutthroat: a slender hunched mech with two long hooked blades for arms, crouched to strike, one thin slit of light for an eye",
+  ],
+  marksman: [
+    "overwatch",
+    "Marksman: a lean upright sniper mech, its long rifle shouldered and steady, a tall scope glowing on top of the barrel",
+  ],
+  relay: [
+    "overwatch",
+    "Relay: a tall slim walking mast on four thin legs, its top a cluster of antennas and one bright beacon, a thin beam of light linking it to something far off",
+  ],
+  medic: [
+    "neutral",
+    "Field Medic: a compact support mech with two long folding service arms ending in welding heads, a big cross-shaped light on its back, spare plates stacked on its hips",
+  ],
 };
 
 /**
@@ -367,6 +400,31 @@ export const ORDERS = {
   flare: [
     "neutral",
     "Flare: a flare arcing high over a dark field, a blazing point of light trailing smoke, throwing a cone of light onto the ground below",
+  ],
+  // The field kit (0.91.0).
+  entrench: [
+    "brass",
+    "Entrench: a fresh line of heavy ceramic plates and sandbags being dug into a stone terrace, a spade planted in the earth, chevrons of light glowing along the new wall",
+  ],
+  counterfire: [
+    "brass",
+    "Counterfire: two glowing shell trails in the sky meeting head on, one incoming and one answering, a bright burst where they cross above a far gun emplacement",
+  ],
+  nitro: [
+    "rattlers",
+    "Nitro: a fat bottle of nitrous strapped to a salvage engine, its valve cranked open, a blue-white jet of flame roaring out of the exhaust, sparks and smoke",
+  ],
+  smoke: [
+    "quiet",
+    "Smoke: a dense wall of dark smoke rolling across a still lake from a spent smoke canister on the shore, faint lights vanishing inside it",
+  ],
+  reload: [
+    "overwatch",
+    "Reload: a heavy breech of a big gun swinging shut on a fresh glowing shell, spent casings falling away in the snow, steam rising",
+  ],
+  resupply: [
+    "neutral",
+    "Resupply: a supply crate swinging down under a parachute onto a landing pad, its lid sprung open on glowing ammunition and plates, a signal flare burning beside it",
   ],
 };
 

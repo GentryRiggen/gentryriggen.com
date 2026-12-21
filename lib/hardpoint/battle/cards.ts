@@ -102,8 +102,29 @@ export interface UnitDef {
   /** +1 attack for each face-up enemy mech (the Rail Gun). */
   tracks: boolean;
   /**
+   * The field kit (0.91.0), each read through ./combo.ts:
+   * - `retort`: what its return fire adds (the Bastion).
+   * - `redlineAtk`: more attack while its Walker is at half hull or less
+   *   (the Berserker).
+   * - `charges`: may fire the turn it lands (the Hotrod).
+   * - `ambushAtk`: more on its shot while it is face-down (the Ambusher).
+   * - `seenAtk`: more on a shot at a revealed mech (the Marksman).
+   * - `boostsGun`: while one stands, its Walker's gun hits harder (the
+   *   Relay, which lands face-up so the gun never names a hidden card).
+   * - `mends`: as its turn starts it mends the face-up mech in front of it
+   *   (the Field Medic, which lands face-up).
+   */
+  retort: number;
+  redlineAtk: number;
+  charges: boolean;
+  ambushAtk: number;
+  seenAtk: number;
+  boostsGun: boolean;
+  mends: boolean;
+  /**
    * A combo card (0.38.0): open to every deck of its faction, and no
-   * starter carries one, so a face-down guess weighs it less.
+   * starter carries one, so a face-down guess weighs it less. The field
+   * kit (0.91.0) is one too.
    */
   combo: boolean;
   /** One of the Arsenal's unique cards, bought in its faction's tree. */
@@ -143,6 +164,13 @@ const PLAIN = {
   sleeps: false,
   lights: false,
   tracks: false,
+  retort: 0,
+  redlineAtk: 0,
+  charges: false,
+  ambushAtk: 0,
+  seenAtk: 0,
+  boostsGun: false,
+  mends: false,
   combo: false,
   arsenal: false,
 } as const;
@@ -161,6 +189,32 @@ export const COMBO_RULES = {
   wireDamage: 3,
   /** Fire Control: more from each mech on what the gun hit. */
   litAtk: 2,
+} as const;
+
+/** The field kit's numbers (0.91.0). */
+export const KIT_RULES = {
+  /** The Bastion's return fire. */
+  retort: 2,
+  /** The Berserker, at half hull or less. */
+  redlineAtk: 2,
+  /** The Ambusher's shot from face-down. */
+  ambushAtk: 2,
+  /** The Marksman's shot at a revealed mech. */
+  seenAtk: 2,
+  /** The Cutthroat's shot at a damaged mech. */
+  cutthroatAtk: 2,
+  /** The Relay's gun, however many stand. */
+  relayGun: 1,
+  /** The Field Medic's mend as its turn starts. */
+  mend: 2,
+  /** Entrench: hull, for good. */
+  entrenchHull: 2,
+  /** Nitro: power now, hull off your own Walker. */
+  nitroPower: 2,
+  // 2 in the first cut: a Rattlers deck carrying Nitro won 63%.
+  nitroHull: 3,
+  /** Resupply: cards drawn. */
+  resupplyDraw: 2,
 } as const;
 
 /** The drones' shape: any revealed mech, past guards, never answered. */
@@ -614,6 +668,135 @@ export const UNITS: Record<UnitId, UnitDef> = {
     value: 5,
     rule: "+1 attack for each enemy mech that is face-up.",
   },
+  // The field kit (0.91.0).
+  bastion: {
+    id: "bastion",
+    faction: "brass",
+    name: "Bastion",
+    short: "Bastion",
+    cost: 4,
+    atk: 2,
+    hull: 5,
+    pattern: LANE,
+    ...PLAIN,
+    retort: KIT_RULES.retort,
+    combo: true,
+    value: 4.6,
+    rule: `Hits back ${KIT_RULES.retort} harder.`,
+  },
+  berserker: {
+    id: "berserker",
+    faction: "rattlers",
+    name: "Berserker",
+    short: "Berserker",
+    cost: 3,
+    atk: 2,
+    hull: 4,
+    pattern: LANE,
+    ...PLAIN,
+    redlineAtk: KIT_RULES.redlineAtk,
+    combo: true,
+    value: 3.8,
+    rule: `+${KIT_RULES.redlineAtk} attack while your Walker is at half hull or less.`,
+  },
+  hotrod: {
+    id: "hotrod",
+    faction: "rattlers",
+    name: "Hotrod",
+    short: "Hotrod",
+    cost: 3,
+    atk: 3,
+    hull: 2,
+    pattern: LANE,
+    ...PLAIN,
+    charges: true,
+    combo: true,
+    value: 3.4,
+    rule: "Can fire the turn it lands.",
+  },
+  ambusher: {
+    id: "ambusher",
+    faction: "quiet",
+    name: "Ambusher",
+    short: "Ambusher",
+    cost: 3,
+    atk: 2,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    ambushAtk: KIT_RULES.ambushAtk,
+    combo: true,
+    value: 3.6,
+    rule: `Its shot hits ${KIT_RULES.ambushAtk} harder while it is face-down.`,
+  },
+  cutthroat: {
+    id: "cutthroat",
+    faction: "quiet",
+    name: "Cutthroat",
+    short: "Cutthroat",
+    cost: 3,
+    // 2/2 in the first cut: in place of a Brawler it won 28%.
+    atk: 3,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    stealth: true,
+    damagedBonus: KIT_RULES.cutthroatAtk,
+    combo: true,
+    value: 3.8,
+    rule: `Unseen, even when it fires. Hits a damaged mech ${KIT_RULES.cutthroatAtk} harder.`,
+  },
+  marksman: {
+    id: "marksman",
+    faction: "overwatch",
+    name: "Marksman",
+    short: "Marksman",
+    cost: 3,
+    atk: 2,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    seenAtk: KIT_RULES.seenAtk,
+    combo: true,
+    value: 3.6,
+    rule: `Hits a revealed mech ${KIT_RULES.seenAtk} harder.`,
+  },
+  relay: {
+    id: "relay",
+    faction: "overwatch",
+    name: "Relay",
+    short: "Relay",
+    cost: 2,
+    // 1/4 in the first cut: with it, Overwatch's starter won 61%.
+    atk: 0,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    landsFaceUp: true,
+    boostsGun: true,
+    combo: true,
+    value: 2.6,
+    rule: `Never fires; lands face-up. While one stands, your Walker's gun hits ${KIT_RULES.relayGun} harder.`,
+  },
+  medic: {
+    id: "medic",
+    faction: "neutral",
+    name: "Field Medic",
+    short: "Medic",
+    cost: 2,
+    atk: 1,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    deploy: "back",
+    // Lands face-up: a mend from a face-down card (or none, when one was
+    // due) would say what it is.
+    landsFaceUp: true,
+    mends: true,
+    combo: true,
+    value: 2.6,
+    rule: `Back row, lands face-up. As your turn starts it mends the face-up mech in front of it by ${KIT_RULES.mend}.`,
+  },
 };
 
 export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
@@ -628,7 +811,8 @@ export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
  * - "ownMechOrWalker": one of your mechs, or your Walker.
  * - "enemySlot": one enemy slot that isn't face-up (the Flare).
  * - "enemyAnySlot": any one enemy slot, seen or not (the Orbital Lance).
- * - "ownWalker": no aim either: your Walker does it (Rerun).
+ * - "ownWalker": no aim either: your Walker does it (Rerun, Nitro, Reload,
+ *   Resupply).
  * - "ownSide": no aim, your whole side at once (Hold the Line, All-In).
  */
 export type OrderAim =
@@ -906,7 +1090,115 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     arsenal: false,
     combo: true,
   },
+  // The field kit's orders (0.91.0).
+  entrench: {
+    kind: "order",
+    id: "entrench",
+    faction: "brass",
+    name: "Entrench",
+    short: "Entrench",
+    // 2 in the first cut: in place of a Field Repair it won 35%.
+    cost: 1,
+    aim: "ownAnyMech",
+    value: 2.4,
+    rule: `A mech of yours shows itself and gets +${KIT_RULES.entrenchHull} hull, for good.`,
+    blurb: `+${KIT_RULES.entrenchHull} hull for good`,
+    arsenal: false,
+    combo: true,
+  },
+  counterfire: {
+    kind: "order",
+    id: "counterfire",
+    faction: "brass",
+    name: "Counterfire",
+    short: "Counter",
+    cost: 2,
+    aim: "enemyMech",
+    value: 3,
+    rule: "Hits a revealed enemy mech for its own attack.",
+    blurb: "Hit it for its own attack",
+    arsenal: false,
+    combo: true,
+  },
+  nitro: {
+    kind: "order",
+    id: "nitro",
+    faction: "rattlers",
+    name: "Nitro",
+    short: "Nitro",
+    cost: 0,
+    aim: "ownWalker",
+    value: 1.6,
+    rule: `+${KIT_RULES.nitroPower} power this turn. Your Walker takes ${KIT_RULES.nitroHull}.`,
+    blurb: `+${KIT_RULES.nitroPower} power, ${KIT_RULES.nitroHull} to your Walker`,
+    arsenal: false,
+    combo: true,
+  },
+  smoke: {
+    kind: "order",
+    id: "smoke",
+    faction: "quiet",
+    name: "Smoke",
+    short: "Smoke",
+    // 1 in the first cut: a Quiet starter with two won 65%.
+    cost: 2,
+    aim: "ownAnyMech",
+    value: 2,
+    rule: "A face-up mech of yours goes unseen till your next turn, or till it fires.",
+    blurb: "Hide a face-up mech",
+    arsenal: false,
+    combo: true,
+  },
+  reload: {
+    kind: "order",
+    id: "reload",
+    faction: "overwatch",
+    name: "Reload",
+    short: "Reload",
+    cost: 1,
+    aim: "ownWalker",
+    value: 2,
+    rule: "Your Walker's gun may fire again this turn.",
+    blurb: "Fire the gun again",
+    arsenal: false,
+    combo: true,
+  },
+  resupply: {
+    kind: "order",
+    id: "resupply",
+    faction: "neutral",
+    name: "Resupply",
+    short: "Resupply",
+    cost: 3,
+    aim: "ownWalker",
+    value: 2,
+    rule: `Draw ${KIT_RULES.resupplyDraw} cards.`,
+    blurb: `Draw ${KIT_RULES.resupplyDraw}`,
+    arsenal: false,
+    combo: true,
+  },
 };
+
+/**
+ * The field kit (0.91.0): like the combo cards, open to every deck of its
+ * faction and in no starter, preset or filler.
+ */
+export const FIELD_KIT: readonly CardId[] = [
+  "bastion",
+  "entrench",
+  "counterfire",
+  "berserker",
+  "hotrod",
+  "nitro",
+  "ambusher",
+  "cutthroat",
+  "smoke",
+  "marksman",
+  "relay",
+  "reload",
+  "medic",
+  "resupply",
+];
 
 export const ORDER_IDS = Object.keys(ORDERS) as OrderId[];
 

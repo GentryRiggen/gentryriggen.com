@@ -11,6 +11,7 @@
 
 import {
   COMBO_RULES,
+  KIT_RULES,
   UNITS,
   backOf,
   costOf,
@@ -18,16 +19,22 @@ import {
   isUnit,
   laneOf,
 } from "./cards";
-import { hitDamage } from "./factions";
+import { gunDamage, hitDamage } from "./factions";
+import { isOverdriveHull } from "./overdrive";
 import type { CardId, FactionId, Mech, Side, SlotIndex } from "./types";
 import type { SeenMech } from "./view";
 
 /** What a side has done so far this turn (a SideState or a SideView). */
 export interface TurnSoFar {
+  /** Its faction (Watchtower). */
+  faction?: FactionId | null;
   /** Shots it has fired this turn, its Walker's gun included. */
   shots?: number;
   /** Enemy mechs it has destroyed this turn. */
   kills?: number;
+  /** Its Walker's hull, public (the Berserker reads it). */
+  walker?: number;
+  walkerMax?: number;
 }
 
 /** A BattleState or a BattleView. */
@@ -56,6 +63,15 @@ export function attackBonus(battle: Boards, side: Side, mech: Mech): number {
   const me = battle.sides[side];
   let bonus = mech.charge ?? 0;
   if (def.revsUp) bonus += me.shots ?? 0;
+  // The Berserker, with its Walker at half hull or less.
+  if (
+    def.redlineAtk > 0 &&
+    me.walker !== undefined &&
+    me.walkerMax !== undefined &&
+    isOverdriveHull(me.walker, me.walkerMax)
+  ) {
+    bonus += def.redlineAtk;
+  }
   if (def.tracks) {
     const foe = battle.sides[side === "player" ? "enemy" : "player"];
     bonus += foe.board.filter((m) => faceUp(m)?.revealed).length;
@@ -85,13 +101,35 @@ export function shotDamage(
 ): number {
   const def = UNITS[mech.unit];
   let damage = attackNow(battle, side, mech) + mech.boost;
+  // The Ambusher, from a face-down card (the shot then shows it).
+  if (!mech.revealed) damage += def.ambushAtk;
   const at = faceUp(target);
   if (at) {
     if (at.jammed) damage += def.jammedBonus;
     if (at.hull < at.maxHull) damage += def.damagedBonus;
     if (at.lit) damage += COMBO_RULES.litAtk;
+    // The Marksman, on a mech its side can see.
+    if (at.revealed) damage += def.seenAtk;
   }
   return damage;
+}
+
+/** What `side`'s mech hits back with: its attack, and a Bastion's more. */
+export function answerNow(battle: Boards, side: Side, mech: Mech): number {
+  return attackNow(battle, side, mech) + UNITS[mech.unit].retort;
+}
+
+/**
+ * What `side`'s Walker gun hits for: Watchtower, and a Relay standing (one
+ * lands face-up, so this never names a face-down card).
+ */
+export function gunNow(battle: Boards, side: Side): number {
+  const me = battle.sides[side];
+  const relay = me.board.some((m) => {
+    const mech = faceUp(m);
+    return !!mech && UNITS[mech.unit].boostsGun;
+  });
+  return gunDamage(me.faction ?? null) + (relay ? KIT_RULES.relayGun : 0);
 }
 
 /**

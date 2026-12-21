@@ -14,6 +14,7 @@
 
 import {
   DECK_RULES,
+  FIELD_KIT,
   factionOf,
   isArsenal,
   isCombo,
@@ -72,6 +73,22 @@ export const CARD_TIERS: Readonly<Record<CardId, Tier>> = {
   rerun: 1,
   fireControl: 2,
   railGun: 2,
+  // The field kit (0.91.0): mechs costing 3 or more are heavy.
+  bastion: 2,
+  entrench: 1,
+  counterfire: 1,
+  berserker: 2,
+  hotrod: 2,
+  nitro: 1,
+  ambusher: 2,
+  cutthroat: 2,
+  smoke: 1,
+  marksman: 2,
+  relay: 1,
+  reload: 1,
+  medic: 1,
+  // Off the cost bands, like Barrage: it draws, it isn't heavy.
+  resupply: 1,
 };
 
 export function tierOf(id: CardId): Tier {
@@ -162,7 +179,9 @@ export function fitDeck(
   const caps = capsAt(clearance);
   const out = [...cards];
   const fillers = poolOf(faction)
-    .filter((id) => CARD_TIERS[id] === 1 && !isArsenal(id))
+    .filter(
+      (id) => CARD_TIERS[id] === 1 && !isArsenal(id) && !FIELD_KIT.includes(id)
+    )
     .sort(
       (a, b) =>
         // The plain cards run out first: then the combo ones.

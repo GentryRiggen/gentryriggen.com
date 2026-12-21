@@ -1,6 +1,8 @@
 import {
   COMBO_RULES,
+  KIT_RULES,
   LANES,
+  RULES,
   ORDERS,
   ORDER_RULES,
   SLOTS,
@@ -8,8 +10,10 @@ import {
   backOf,
   canBombard,
   cardDef,
+  costOf,
   frontOf,
   isFront,
+  FIELD_KIT,
   isCombo,
   isOrder,
   laneOf,
@@ -18,15 +22,17 @@ import {
   valueOf,
 } from "./cards";
 import {
+  answerNow,
   attackNow,
+  gunNow,
   isFreeNow,
   landedDamage,
   playCost,
   shotDamage,
 } from "./combo";
 import { isReady, lastOrder, viewActions } from "./engine";
-import { gunDamage, hasTrait, hitDamage, isHotStart } from "./factions";
-import { OVERDRIVE_RULES } from "./overdrive";
+import { hasTrait, hitDamage, isHotStart } from "./factions";
+import { OVERDRIVE_RULES, isOverdriveHull } from "./overdrive";
 import type {
   Action,
   Card,
@@ -82,10 +88,20 @@ interface Candidate {
 export const ARSENAL_GUESS = 0.1;
 /** A combo card (0.38.0) is likelier, but no starter holds one. */
 export const COMBO_GUESS = 0.2;
+/**
+ * The field kit (0.91.0): in no starter, no commander's deck and no lesson,
+ * so a commander doesn't expect one behind a card back yet. Any weight
+ * moved how the AI reads every face-down card of that cost (the faction
+ * matrix and the lessons both shifted), so it is none; a face-down card
+ * that could only be one still is (`candidates`). The player's own preview
+ * and the guide still name every card it could be.
+ */
+export const KIT_GUESS = 0;
 
 /** How likely a guess is to be this card, next to a base one. */
 export function guessWeight(id: CardId): number {
   if (cardDef(id).arsenal) return ARSENAL_GUESS;
+  if (FIELD_KIT.includes(id)) return KIT_GUESS;
   return isCombo(id) ? COMBO_GUESS : 1;
 }
 
@@ -96,7 +112,8 @@ export function guessWeight(id: CardId): number {
  */
 function candidates(
   mech: SeenMech,
-  faction: FactionId | null = null
+  faction: FactionId | null = null,
+  everyCard = false
 ): Candidate[] {
   if (!isHidden(mech)) {
     return [
@@ -110,26 +127,35 @@ function candidates(
       },
     ];
   }
-  const units = unitsCosting(mech.cost, faction);
-  const total = units.reduce((sum, unit) => sum + guessWeight(unit), 0);
+  const all = unitsCosting(mech.cost, faction);
+  const likely = all.filter((unit) => guessWeight(unit) > 0);
+  // The player's preview names every card it could be, the field kit as
+  // likely as the other combo cards.
+  const units = everyCard || likely.length === 0 ? all : likely;
+  const weightOf = (unit: UnitId) =>
+    likely.length === 0 ? 1 : guessWeight(unit) || COMBO_GUESS;
+  const total = units.reduce((sum, unit) => sum + weightOf(unit), 0);
   return units.map((unit) => ({
     unit,
     atk: UNITS[unit].atk,
     hull: UNITS[unit].hull,
     maxHull: UNITS[unit].hull,
     value: valueOf(unit),
-    share: guessWeight(unit) / total,
+    share: weightOf(unit) / total,
   }));
 }
 
 /**
  * Predicts an attack from public information only (the player's preview and
- * the AI both use it). `from` is "walker" for the Walker's gun.
+ * the AI both use it). `from` is "walker" for the Walker's gun. The preview
+ * passes `everyCard`: a face-down target might be any card of its cost,
+ * the field kit included, which a commander doesn't expect yet.
  */
 export function predictAttack(
   view: BattleView,
   from: SlotIndex | "walker",
-  target: Target
+  target: Target,
+  everyCard = false
 ): AttackOutcome[] {
   const me = view.sides[view.me];
   const foe = view.sides[otherSide(view.me)];
@@ -139,7 +165,7 @@ export function predictAttack(
   const aimed = target.kind === "mech" ? foe.board[target.slot] : null;
   const shot = attacker
     ? shotDamage(view, view.me, attacker, aimed)
-    : gunDamage(me.faction);
+    : gunNow(view, view.me);
   if (target.kind === "walker") {
     // The Wrecker hits a Walker harder.
     const bonus = attacker ? UNITS[attacker.unit].bombardBonus : 0;
@@ -156,7 +182,7 @@ export function predictAttack(
   }
   const defender = foe.board[target.slot];
   if (!defender) return [];
-  const options = candidates(defender, foe.faction);
+  const options = candidates(defender, foe.faction, everyCard);
   // Dug In takes the edge off hits on their front row, and on ours; Hold
   // the Line (public, on a face-up mech) takes all of it.
   const isShielded = !isHidden(defender) && defender.shielded === true;
@@ -179,7 +205,7 @@ export function predictAttack(
   // What a face-up one hits back with, our shooter showing.
   const answer = isHidden(defender)
     ? null
-    : attackNow(
+    : answerNow(
         {
           sides: { ...view.sides, [view.me]: { ...me, board: after } },
         },
@@ -202,7 +228,11 @@ export function predictAttack(
       );
     const grudge = !isHidden(defender) && def.holdsGrudge ? 1 : 0;
     const back = answers
-      ? hitDamage(me.faction, from as SlotIndex, (answer ?? c.atk) + grudge)
+      ? hitDamage(
+          me.faction,
+          from as SlotIndex,
+          (answer ?? c.atk + def.retort) + grudge
+        )
       : 0;
     return {
       weight: c.share,
@@ -449,9 +479,28 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
     }
   }
 
-  // Hot Start: it may fire at once, so its best shot now counts too.
-  if (pattern && isHotStart(me.faction, me.hotStartUsed, def.cost)) {
+  // Hot Start or a Hotrod: it may fire at once, so its best shot now
+  // counts too.
+  if (
+    pattern &&
+    (def.charges || isHotStart(me.faction, me.hotStartUsed, def.cost))
+  ) {
     score += HOT_SHOT * bestAttackFrom(view, unit, slot);
+  }
+  // A Field Medic wants a hurt mech in front of it, face-up.
+  if (def.mends) {
+    const patient = me.board[frontOf(lane)];
+    if (patient && !isHidden(patient) && patient.revealed) {
+      const hurt = Math.min(KIT_RULES.mend, patient.maxHull - patient.hull);
+      score += hurt > 0 ? 0.3 * hurt : 0.2;
+    }
+  }
+  // A Relay: a harder gun every turn, if nothing else stands to do it.
+  if (
+    def.boostsGun &&
+    !me.board.some((m) => m && !isHidden(m) && UNITS[m.unit].boostsGun)
+  ) {
+    score += 0.5;
   }
 
   // Not overfilling: keep room, don't dump everything.
@@ -943,7 +992,118 @@ function scoreOrder(
       return target.kind === "mech"
         ? scoreOrbitalLance(view, target.slot) - cost
         : 0;
+    case "entrench":
+      return target.kind === "mech"
+        ? scoreEntrench(view, target.slot) - cost
+        : 0;
+    case "counterfire":
+      return target.kind === "mech"
+        ? scoreCounterfire(view, target.slot) - cost
+        : 0;
+    case "nitro":
+      return scoreNitro(view) - cost;
+    case "smoke":
+      return target.kind === "mech" ? scoreSmoke(view, target.slot) - cost : 0;
+    case "reload":
+      return scoreReload(view) - cost;
+    case "resupply":
+      return scoreResupply(view) - cost;
   }
+}
+
+/** Entrench: the hull it adds, more when that saves the mech, less a secret given up. */
+function scoreEntrench(view: BattleView, slot: SlotIndex): number {
+  const me = view.sides[view.me];
+  const mech = me.board[slot];
+  if (!mech || isHidden(mech)) return -Infinity;
+  const value = valueOf(mech.unit);
+  const add = KIT_RULES.entrenchHull;
+  let score = 0.3 * add + 0.08 * value;
+  const incoming = isUnseen(mech) ? 0 : incomingAt(view, me.board, slot);
+  if (incoming >= mech.hull && incoming < mech.hull + add) score += 0.5 * value;
+  if (!mech.revealed) score -= UNITS[mech.unit].stealth ? 2 : 0.4;
+  return score;
+}
+
+/** Counterfire: their mech hit by its own attack. */
+function scoreCounterfire(view: BattleView, slot: SlotIndex): number {
+  const foeSide = otherSide(view.me);
+  const foe = view.sides[foeSide];
+  const m = foe.board[slot];
+  if (!m || isHidden(m) || m.shielded) return m ? 0 : -Infinity;
+  const dealt = landedDamage(foe.faction, slot, m, attackNow(view, foeSide, m));
+  const theirs = worth(valueOf(m.unit), m.hull, m.maxHull);
+  return m.hull <= dealt ? theirs : (theirs * PARTIAL * dealt) / m.maxHull;
+}
+
+/** What the hand could put down with `power`, dearest first. */
+function spendable(hand: readonly Card[], power: number): number {
+  let left = power;
+  for (const cost of hand.map((c) => costOf(c.unit)).sort((a, b) => b - a)) {
+    if (cost > 0 && cost <= left) left -= cost;
+  }
+  return power - left;
+}
+
+/**
+ * Nitro: the power the hand could use only with it, against the hull it
+ * costs; dropping to half hull arms a Berserker (and Redline) too.
+ */
+function scoreNitro(view: BattleView): number {
+  const me = view.sides[view.me];
+  const hand = (me.hand ?? []).filter((c) => c.unit !== "nitro");
+  const gain =
+    spendable(hand, me.power + KIT_RULES.nitroPower) -
+    spendable(hand, me.power);
+  if (gain <= 0) return -Infinity;
+  const after = me.walker - KIT_RULES.nitroHull;
+  const urgency = after <= 8 ? 1.6 : 1;
+  let score =
+    gain * ORDER_POWER * 1.3 -
+    KIT_RULES.nitroHull * WALKER_POINT * 0.6 * urgency;
+  const berserkers = me.board.filter(
+    (m) => m && !isHidden(m) && UNITS[m.unit].redlineAtk > 0
+  ).length;
+  if (
+    berserkers > 0 &&
+    !isOverdriveHull(me.walker, me.walkerMax) &&
+    isOverdriveHull(after, me.walkerMax)
+  ) {
+    score += 0.8 * berserkers;
+  }
+  return score;
+}
+
+/** Smoke: the danger it takes off one mech they can see. */
+function scoreSmoke(view: BattleView, slot: SlotIndex): number {
+  const me = view.sides[view.me];
+  const mech = me.board[slot];
+  if (!mech || isHidden(mech) || isUnseen(mech)) return -Infinity;
+  const incoming = incomingAt(view, me.board, slot);
+  const value = worth(valueOf(mech.unit), mech.hull, mech.maxHull);
+  return incoming >= mech.hull
+    ? 0.6 * value
+    : (0.4 * value * incoming) / mech.maxHull;
+}
+
+/** Reload: the gun's best shot, again. */
+function scoreReload(view: BattleView): number {
+  const foe = view.sides[otherSide(view.me)];
+  let best = -Infinity;
+  for (const slot of SLOTS) {
+    const m = foe.board[slot];
+    if (!m || isHidden(m)) continue;
+    best = Math.max(best, scoreAttack(view, "walker", { kind: "mech", slot }));
+  }
+  return best;
+}
+
+/** Resupply: the cards it draws, as far as there is room and a deck. */
+function scoreResupply(view: BattleView): number {
+  const me = view.sides[view.me];
+  const room = RULES.handMax - ((me.hand?.length ?? 1) - 1);
+  const left = me.deckCount + me.discard.length;
+  return DRAW_WORTH * Math.min(KIT_RULES.resupplyDraw, room, left);
 }
 
 /**

@@ -39,7 +39,6 @@ import {
   logMove,
 } from "@/lib/hardpoint/battle/battleLog";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
-import { gunDamage } from "@/lib/hardpoint/battle/factions";
 import {
   isOverdriveHull,
   OVERDRIVES,
@@ -72,7 +71,7 @@ import {
   type Rival,
   finalBlow,
 } from "@/lib/hardpoint/commander/rivals";
-import { attackNow } from "@/lib/hardpoint/battle/combo";
+import { attackNow, gunNow } from "@/lib/hardpoint/battle/combo";
 import { commanderMove } from "@/lib/hardpoint/match";
 import { fallArt, type PaintId, stageArt } from "../art/art";
 import { DOOMS } from "../cinema/doom/scenes";
@@ -302,6 +301,12 @@ const ORDER_SOUND: Partial<Record<string, BattleSound>> = {
   turncoat: "emp",
   tripwire: "pick",
   rerun: "charge",
+  entrench: "charge",
+  counterfire: "shell",
+  nitro: "charge",
+  smoke: "emp",
+  reload: "charge",
+  resupply: "scan",
 };
 
 const FIRE_SOUND: Record<FactionId | "neutral", BattleSound> = {
@@ -921,7 +926,9 @@ export default function Battle({
               order === "rangingShot" ||
               order === "tripwire"
                 ? "scan"
-                : order === "barrage" || order === "orbitalLance"
+                : order === "barrage" ||
+                    order === "orbitalLance" ||
+                    order === "counterfire"
                   ? "shell"
                   : order === "emp" || order === "blackout"
                     ? "emp"
@@ -929,7 +936,11 @@ export default function Battle({
                         order === "allIn" ||
                         order === "holdTheLine" ||
                         order === "rigged" ||
-                        order === "rerun"
+                        order === "rerun" ||
+                        order === "entrench" ||
+                        order === "nitro" ||
+                        order === "reload" ||
+                        order === "resupply"
                       ? "charge"
                       : null;
             if (!kind) break;
@@ -2206,7 +2217,7 @@ export default function Battle({
           fx={fxFor(placeKey("enemy", "walker"))}
           onTap={handleEnemyWalker}
           gun={gunState(battle, "enemy")}
-          gunDamage={gunDamage(enemy.faction)}
+          gunDamage={gunNow(battle, "enemy")}
           countdown={countdownFor("enemy")}
           under={enemyCounts}
           trait={
@@ -2298,7 +2309,7 @@ export default function Battle({
       isTarget={!!ownWalkerTarget}
       isDimmed={isOrderAim && !ownWalkerTarget}
       gun={selection?.kind === "gun" ? "armed" : gunState(battle, "player")}
-      gunDamage={gunDamage(player.faction)}
+      gunDamage={gunNow(battle, "player")}
       countdown={countdownFor("player")}
       under={powerPips}
       trait={ownTrait.badge}

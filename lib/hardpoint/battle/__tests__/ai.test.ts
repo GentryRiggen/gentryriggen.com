@@ -1,5 +1,5 @@
 import { COMBO_GUESS, chooseAction, predictAttack } from "../ai";
-import { UNITS, UNIT_IDS, isCombo } from "../cards";
+import { FIELD_KIT, UNITS, UNIT_IDS, isCombo } from "../cards";
 import { apply, legalActions, newBattle } from "../engine";
 import type { BattleState, CardId, FactionId, Mech, UnitId } from "../types";
 import { isHidden, publicView } from "../view";
@@ -254,17 +254,26 @@ describe("AI", () => {
 
   it("previews a face-down target as every unit of its cost", () => {
     const s = battle({ 0: mech("scout") }, { 0: mech("lancer") });
-    const outcomes = predictAttack(publicView(s, "player"), 0, {
-      kind: "mech",
-      slot: 0,
-    });
+    const view = publicView(s, "player");
+    const target = { kind: "mech", slot: 0 } as const;
+    const outcomes = predictAttack(view, 0, target, true);
+    // A commander's own reckoning leaves the field kit out (0.91.0).
+    expect(
+      predictAttack(view, 0, target).some((o) =>
+        FIELD_KIT.includes(o.unit as CardId)
+      )
+    ).toBe(false);
     // No faction known: every cost-3 card that can be face-down.
     expect(outcomes.map((o) => o.unit).sort()).toEqual([
+      "ambusher",
+      "berserker",
       "brawler",
       "breacher",
       "chainGun",
       "fireControl",
+      "hotrod",
       "lancer",
+      "marksman",
     ]);
     expect(outcomes.find((o) => o.unit === "lancer")).toMatchObject({
       destroyed: true,
@@ -297,7 +306,11 @@ describe("predictAttack on a face-down 2", () => {
   it("weighs every base cost-2 mech alike, a combo card less (a Stalker is never face-down)", () => {
     const outcomes = facedown2(null);
     expect(outcomes.map((o) => o.unit)).toEqual(
-      UNIT_IDS.filter((id) => UNITS[id].cost === 2 && !UNITS[id].stealth)
+      // Nor a Relay or a Field Medic (0.91.0), which land face-up.
+      UNIT_IDS.filter(
+        (id) =>
+          UNITS[id].cost === 2 && !UNITS[id].stealth && !UNITS[id].landsFaceUp
+      )
     );
     expect(outcomes.map((o) => o.unit)).not.toContain("stalker");
     // The Lancer's 4 destroys each of them but a Bulwark's 6 hull.

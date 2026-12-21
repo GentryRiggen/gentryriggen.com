@@ -33,7 +33,11 @@ describe("Stalker", () => {
 
   it("is never face-down: a cost-2 card back is any cost-2 mech but a Stalker", () => {
     expect(unitsCosting(2)).toEqual(
-      UNIT_IDS.filter((id) => UNITS[id].cost === 2 && id !== "stalker")
+      // A Relay and a Field Medic land face-up (0.91.0): never card backs.
+      UNIT_IDS.filter(
+        (id) =>
+          UNITS[id].cost === 2 && id !== "stalker" && !UNITS[id].landsFaceUp
+      )
     );
     expect(unitsCosting(2)).toEqual(
       expect.arrayContaining(["spotter", "strider"])

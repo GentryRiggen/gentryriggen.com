@@ -32,6 +32,7 @@ import { poolOf } from "@/lib/hardpoint/battle/cards";
 import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import { COMMANDER_IDS } from "@/lib/hardpoint/commander/commanders";
 import { LEADER_DECKS, STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
+import { CARD_TIERS } from "@/lib/hardpoint/deck/tiers";
 import { CALLSIGNS } from "@/lib/hardpoint/duel/callsigns";
 import {
   SPOTS,
@@ -237,7 +238,11 @@ describe("hpDecks: every legal value is accepted", () => {
           "blackout",
           "orbitalLance",
         ]);
-        const plain = others.filter((c) => !heavy.has(c));
+        // Light cards first: a pool's tier 2 cards no longer all fit the
+        // C10 cap as pairs (0.88.0 added some).
+        const plain = others
+          .filter((c) => !heavy.has(c))
+          .sort((x, y) => CARD_TIERS[x] - CARD_TIERS[y]);
         await assertSucceeds(
           setDoc(mine(`${f}-${i}`), {
             ...light,

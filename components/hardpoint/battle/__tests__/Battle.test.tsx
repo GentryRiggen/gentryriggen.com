@@ -348,7 +348,7 @@ describe("Battle: reading the board", () => {
     );
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
-      "Cloaked: a Brawler or a Lancer or a Chain Gun or a Breacher or a Fire Control."
+      "Cloaked: a Brawler or a Lancer or a Chain Gun or a Breacher or a Fire Control or a Berserker or a Hotrod or an Ambusher or a Marksman."
     );
   });
 
@@ -445,8 +445,11 @@ describe("Battle: factions", () => {
     expect(panel).toHaveTextContent("Brass Legion");
     expect(panel).toHaveTextContent(/front-row mechs take 1 less/);
     expect(panel).toHaveTextContent(
-      /Bulwark, Loader, Mortar, Breacher, Barrage/
+      /Bulwark, .*Loader, Mortar, Breacher, .*Barrage/
     );
+    for (const name of ["Bastion", "Entrench", "Counterfire"]) {
+      expect(panel).toHaveTextContent(name);
+    }
     expect(screen.getByTestId("hp-trait-enemy")).toHaveAttribute(
       "aria-expanded",
       "true"
