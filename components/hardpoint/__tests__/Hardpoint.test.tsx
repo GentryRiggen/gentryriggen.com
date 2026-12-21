@@ -835,7 +835,7 @@ describe("a ladder per faction (0.15.0)", () => {
     seenGuide({ origin: 0, pilot: "him" });
     const { unmount } = render(<Hardpoint />);
     const story = screen.getByTestId("hp-field");
-    expect(story).toHaveAttribute("data-beat-at", "step");
+    expect(story).toHaveAttribute("data-beat-at", "tune");
     act(() => {
       jest.advanceTimersByTime(400);
     });
@@ -861,7 +861,7 @@ describe("a ladder per faction (0.15.0)", () => {
     fireEvent.click(screen.getByTestId("hp-origin-open"));
     expect(screen.getByTestId("hp-field")).toHaveAttribute(
       "data-beat-at",
-      "step"
+      "tune"
     );
     act(() => {
       jest.advanceTimersByTime(400);
@@ -1611,12 +1611,15 @@ describe("a simpler start (0.24.0)", () => {
     // Who climbs in (0.63.0): one tap, and on to the field.
     fireEvent.click(screen.getByTestId("hp-pilot-pick-her"));
     expect(stored().pilot).toBe("her");
-    // The opening (0.87.0): told in beats, a tap a line. Skip goes to
-    // her, waiting; Climb in lights her eye.
+    // The opening (0.87.0; the late show, 0.88.0): it waits for Tune in,
+    // then is told in beats, a tap a line. Skip goes to her, waiting;
+    // Climb in lights her eye.
     const story = screen.getByTestId("hp-field");
     expect(story).toHaveAttribute("data-film", "painted");
-    expect(story).toHaveAttribute("data-beat-at", "step");
+    expect(story).toHaveAttribute("data-beat-at", "tune");
     expect(screen.getByTestId("hp-field-go")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("hp-film-tune"));
+    expect(story).toHaveAttribute("data-beat-at", "step");
     act(() => {
       jest.advanceTimersByTime(400);
     });
@@ -1625,9 +1628,8 @@ describe("a simpler start (0.24.0)", () => {
     expect(story).toHaveAttribute("data-beat-at", "fog");
     fireEvent.click(screen.getByTestId("hp-field-skip"));
     expect(story).toHaveAttribute("data-beat-at", "climb");
-    expect(screen.getByTestId("hp-field-line")).toHaveTextContent(
-      "Nobody else knows"
-    );
+    // Underground his signal is gone: no words on her.
+    expect(screen.queryByTestId("hp-field-line")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-field-go"));
     expect(story).toHaveAttribute("data-lit", "true");
     act(() => {

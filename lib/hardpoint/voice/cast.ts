@@ -9,8 +9,9 @@
 import type { CommanderId } from "../commander/commanders";
 
 /**
- * Whoever talks: a commander, or (0.87.0) the opening's narrator, the
- * farmer, who is never named.
+ * Whoever talks: a commander, or (0.87.0) the opening's narrator: since
+ * 0.88.0 Teller on his late show, in Teller's own voice (the farmer, in
+ * 0.87.0, keeps her words for Warlord).
  */
 export type SpeakerId = CommanderId | "narrator";
 
@@ -38,12 +39,12 @@ export const CAST: Readonly<Record<SpeakerId, CastVoice>> = {
   wren: { voice: "Achernar", language: "en-GB", engine: PRO, take: 1 },
   pell: { voice: "Kore", language: "en-US", engine: FLASH, take: 2 },
   ratchet: { voice: "Zephyr", language: "en-US", engine: FLASH, take: 1 },
-  teller: { voice: "Umbriel", language: "en-US", engine: PRO, take: 1 },
+  teller: { voice: "Iapetus", language: "en-US", engine: PRO, take: 2 },
   odell: { voice: "Algenib", language: "en-GB", engine: FLASH, take: 1 },
   imre: { voice: "Achird", language: "en-GB", engine: PRO, take: 1 },
   gristle: { voice: "Callirrhoe", language: "en-GB", engine: PRO, take: 1 },
   hollis: { voice: "Vindemiatrix", language: "en-GB", engine: PRO, take: 1 },
-  narrator: { voice: "Despina", language: "en-US", engine: PRO, take: 1 },
+  narrator: { voice: "Iapetus", language: "en-US", engine: PRO, take: 2 },
 };
 
 /**

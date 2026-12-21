@@ -71,8 +71,8 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
   },
   teller: {
     character:
-      "Teller hosted a pirate radio show the whole plain listened to through the war. A deep, warm, unhurried American late-night radio voice, close to the microphone, friendly and a little sad. He talks to his opponent like a caller on the line.",
-    style: "deep warm American late-night radio host, slow, intimate",
+      "Teller hosted a pirate radio show the whole plain listened to through the war, and still does the late show. He is in his sixties. A deep, warm, tired American late-night radio voice, close to the microphone, dry, friendly and a little sad. He talks to his opponent like a caller on the line.",
+    style: "tired deep American late-night radio host, dry, intimate",
   },
   odell: {
     character:
@@ -96,8 +96,9 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
   },
   narrator: {
     character:
-      "The narrator is a farmer in her forties who flew a Walker in the war and has never told anyone. A warm, low, dry American country voice, unhurried, close to the microphone, plain words, no performance. She has told this story to herself a thousand times. She keeps her feelings under the words; they show only in a pause.",
-    style: "warm low American country woman, dry, unhurried, intimate",
+      "Teller hosts the late show on a pirate radio station the whole plain has listened to since the war. He is in his sixties. It is past two in the morning, he is alone in a small studio with one lamp, and a few dozen people are awake to hear him. A deep, warm, tired American voice, close to the microphone. He is talking, not announcing: the way a man talks to one person across a kitchen table when both should be in bed. He has told this on air every year and stopped decorating it long ago. Dry. He never sells a line, never pauses for effect and never lifts the end of a sentence.",
+    style:
+      "tired late-night radio host, deep American, dry, plain, off the cuff",
   },
 };
 
@@ -218,7 +219,7 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   },
   story: {
     scene:
-      "She is telling the story of the war at the start of a film, over the pictures, one line at a time. Slow and quiet, with weight; never dramatic, never a trailer voice.",
-    style: "slow, quiet, grave, storytelling",
+      "He is on air between records, talking at an ordinary conversational pace.",
+    style: "conversational, matter-of-fact, low energy, no drama",
   },
 };

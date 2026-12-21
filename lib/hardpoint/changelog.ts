@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.88.0",
+    date: "2026-12-20",
+    title: "The late show",
+    highlights: [
+      "The opening, told again and cut to about a minute and a half. Teller tells it now, on his pirate late show a little after two in the morning, to whoever's still up. He loses the signal when you go down into the salt.",
+      "It waits for you to tap Tune in, so the sound starts with it on an iPhone or iPad.",
+      "Teller has a new voice in battle too, older and more tired, so the man on the radio is the man you meet on the ladder.",
+      "Watch it any time from Settings, Watch the opening, or from the Hangar.",
+    ],
+  },
+  {
     version: "0.87.0",
     date: "2026-12-20",
     title: "Where it started",

@@ -3,19 +3,21 @@ import { createStoredSetting } from "@/components/ship-builder/hooks/createStore
 import { createSpeaker, type Speaker, type Spoken } from "./commanderVoice";
 
 /**
- * The opening's sound (0.87.0): its own recorded score, four cues in
- * `public/hardpoint/film/`, and the narrator. The synth score is off while
- * the film is up (Hardpoint passes it no setting). Music follows the Music
+ * The opening's sound (0.87.0): its own recorded score, five cues in
+ * `public/hardpoint/film/` (the slow record since 0.88.0), and the
+ * narrator. The synth score is off while the film is up (Hardpoint passes
+ * it no setting). Music follows the Music
  * switch; the narrator follows Sound effects and the film's own speaker
  * button (`narratorSetting`), never the commanders' chatter. Nothing here
  * ever holds a beat up: a cue or a line that can't load is simply not
  * heard.
  */
 
-export type FilmCue = "war" | "after" | "salt" | "wake";
+export type FilmCue = "war" | "slow" | "after" | "salt" | "wake";
 
 export const FILM_MUSIC: Readonly<Record<FilmCue, string>> = {
   war: "/hardpoint/film/war.mp3",
+  slow: "/hardpoint/film/slow.mp3",
   after: "/hardpoint/film/after.mp3",
   salt: "/hardpoint/film/salt.mp3",
   wake: "/hardpoint/film/wake.mp3",
@@ -37,12 +39,16 @@ const BACK_FADE_S = 0.8;
  */
 export const RETRY_S = 1.5;
 
-/** The order the cues come in: the one after is kept decoded too. */
-const NEXT_CUE: Readonly<Record<FilmCue, FilmCue | null>> = {
-  war: "after",
-  after: "salt",
-  salt: "wake",
-  wake: null,
+/**
+ * What can come after each cue: those are kept decoded too. The slow
+ * record (0.88.0) is small and comes back, before the salt.
+ */
+const NEXT_CUES: Readonly<Record<FilmCue, readonly FilmCue[]>> = {
+  war: ["slow"],
+  slow: ["after", "salt"],
+  after: ["slow"],
+  salt: ["wake"],
+  wake: [],
 };
 
 /** A line being said: how long it is as heard, and how far in it is. */
@@ -174,12 +180,12 @@ function bufferOf(ctx: AudioContext, cue: FilmCue): Promise<AudioBuffer> {
  * next one ready.
  */
 function keepDecoded(ctx: AudioContext, cue: FilmCue): void {
-  const next = NEXT_CUE[cue];
+  const next = NEXT_CUES[cue];
   const cues = decoded.get(ctx);
   if (cues)
     for (const known of [...cues.keys()])
-      if (known !== cue && known !== next) cues.delete(known);
-  if (next) bufferOf(ctx, next).catch(() => undefined);
+      if (known !== cue && !next.includes(known)) cues.delete(known);
+  for (const cue of next) bufferOf(ctx, cue).catch(() => undefined);
 }
 
 /** Moves a gain to `to` over `seconds` from now, from wherever it is. */

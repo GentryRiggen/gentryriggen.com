@@ -39,13 +39,14 @@ const FIRST_IN = (place: OpeningPlace): OpeningBeatId =>
   OPENING.find((beat) => beat.place === place)?.id ?? "step";
 
 /**
- * The opening (0.87.0, docs/superpowers/specs/
- * 2026-12-20-hardpoint-opening-design.md): the war from a child's height in
- * hard cuts, the night every Walker stopped, twenty years on, and the salt
- * in slow dissolves, ending on her, waiting: Climb in lights her eye. The
- * narrator says every line and the words are always on screen; the speaker
- * button turns the voice off and on. A tap shows a line whole, the next
- * moves on; Skip (or Escape) goes to her. With less motion it is stills:
+ * The opening (0.87.0, retold on Teller's late show in 0.88.0: docs/
+ * superpowers/specs/2026-12-20-hardpoint-opening-design.md): the war from a
+ * child's height in hard cuts, the night every Walker stopped, twenty years
+ * on, and the salt in slow dissolves, where his signal dies, ending on her,
+ * waiting: Climb in lights her eye. It waits on black for Tune in, the
+ * tap that lets iOS play sound. Teller says every line and the words are
+ * always on screen; the speaker button turns the voice off and on. A tap
+ * shows a line whole, the next moves on; Skip (or Escape) goes to her. With less motion it is stills:
  * no shakes, flashes or wipes.
  */
 export default function OpeningFilm({ onDone }: OpeningFilmProps) {
@@ -68,6 +69,7 @@ export default function OpeningFilm({ onDone }: OpeningFilmProps) {
   const sound = useFilmSound(id, isReduced, noteSpoken);
   const beat = openingBeat(id);
   const shot = SHOTS[id];
+  const isTune = id === "tune";
   const isHeld = id === "climb";
   const isLit = id === "lit";
   const cut = CUTS[beat.part];
@@ -181,6 +183,19 @@ export default function OpeningFilm({ onDone }: OpeningFilmProps) {
         {/* The letterbox. */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[6%] bg-black landscape:h-[9%]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[6%] bg-black landscape:h-[9%]" />
+        {beat.stamp && (
+          <div
+            key={`${id}-stamp`}
+            data-testid="hp-film-stamp"
+            className="hp-op-line absolute inset-x-0 bottom-[22%] flex justify-center"
+          >
+            <p
+              className={`${DISPLAY} pl-[0.5em] text-xl tracking-[0.5em] text-[#f2f0ea]/80 uppercase [text-shadow:0_1px_2px_rgba(0,0,0,.95),0_0_18px_rgba(0,0,0,.9)] hp-big:text-3xl`}
+            >
+              {beat.stamp}
+            </p>
+          </div>
+        )}
         {beat.card && (
           <div
             key={id}
@@ -220,6 +235,13 @@ export default function OpeningFilm({ onDone }: OpeningFilmProps) {
         >
           Skip
         </button>
+        {isTune && (
+          <p
+            className={`${DISPLAY} absolute inset-x-0 top-1/2 -translate-y-1/2 pl-[0.4em] text-center text-2xl tracking-[0.4em] text-[#f2f0ea]/85 uppercase hp-big:text-4xl`}
+          >
+            The late show
+          </p>
+        )}
         <div className="mx-auto w-full max-w-2xl" aria-live="polite">
           {beat.line && (
             <p
@@ -235,6 +257,19 @@ export default function OpeningFilm({ onDone }: OpeningFilmProps) {
             </p>
           )}
         </div>
+        <button
+          type="button"
+          data-testid="hp-film-tune"
+          disabled={!isTune}
+          aria-hidden={!isTune}
+          tabIndex={isTune ? 0 : -1}
+          onClick={() => go("step")}
+          className={`${DISPLAY} mx-auto min-h-14 w-full max-w-md touch-manipulation rounded-[4px] bg-[#f4efe4] text-2xl font-semibold text-[#14171b] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black focus-visible:outline-none active:opacity-80 hp-big:min-h-16 hp-big:text-3xl ${
+            isTune ? "" : "pointer-events-none hidden"
+          }`}
+        >
+          Tune in
+        </button>
         <button
           type="button"
           data-testid="hp-field-go"

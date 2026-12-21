@@ -29,29 +29,42 @@ describe("where your Walker came from (0.69.0)", () => {
   });
 });
 
-describe("the opening, retold (0.87.0)", () => {
-  it("goes war, 02:14, salt, ending on her waiting and her eye", () => {
+describe("the opening, retold (0.87.0), on the late show (0.88.0)", () => {
+  it("waits for Tune in, goes war, 02:14, salt, ending on her waiting and her eye", () => {
     const ids = OPENING.map((b) => b.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.slice(0, 2)).toEqual(["step", "fog"]);
+    expect(ids.slice(0, 2)).toEqual(["tune", "step"]);
+    expect(OPENING[0]).toMatchObject({ line: null, place: null });
     expect(ids.slice(-2)).toEqual(["climb", "lit"]);
     expect(OPENING[OPENING.length - 1].line).toBeNull();
     const parts = OPENING.map((b) => b.part);
     expect(parts.indexOf("stall")).toBeGreaterThan(parts.lastIndexOf("war"));
     expect(parts.indexOf("salt")).toBeGreaterThan(parts.lastIndexOf("stall"));
     expect(OPENING.find((b) => b.id === "march")?.card).toBe("02:14");
+    expect(OPENING.find((b) => b.id === "frames")?.stamp).toBe("Meridian");
     expect(ORIGIN_REV).toBe(2);
   });
 
-  it("keeps the tone and never genders you", () => {
+  it("loses Teller underground: nothing is said once you go down", () => {
+    const down = OPENING.findIndex((b) => b.id === "salt");
+    expect(OPENING.slice(down).every((b) => b.line === null)).toBe(true);
+  });
+
+  it("stays under a minute and a half of talk", () => {
+    const words = NARRATOR_LINES.join(" ").split(/\s+/).length;
+    expect(words).toBeLessThanOrEqual(160);
+  });
+
+  it("keeps the tone, never genders you, never says who flew her", () => {
     for (const line of NARRATOR_LINES) {
       expect(line).not.toMatch(/!/);
-      expect(line).not.toMatch(/\b(he|she|his|him|hers)\b/i);
+      expect(line).not.toMatch(/\b(he|his|him|her|hers)\b/i);
     }
-    // "her" is only ever the Walker, in the salt.
-    const withHer = OPENING.filter((b) => b.line && /\bher\b/i.test(b.line));
-    expect(withHer.map((b) => b.id)).toEqual(["frames"]);
-    expect(NARRATOR_LINES.join(" ")).toMatch(/Meridian/);
+    // "she" is only ever the farmer.
+    const withShe = OPENING.filter((b) => b.line && /\bshe\b/i.test(b.line));
+    expect(withShe.map((b) => b.id)).toEqual(["rope"]);
+    const flew = NARRATOR_LINES.filter((line) => /flew/.test(line));
+    expect(flew).toEqual([expect.stringMatching(/^Nobody/)]);
   });
 
   it("gives an unspoken line time to be read", () => {
