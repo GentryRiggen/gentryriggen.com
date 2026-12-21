@@ -1,0 +1,162 @@
+[
+  {
+    "uid": "root",
+    "part": "cockpit",
+    "pos": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": false
+  },
+  {
+    "uid": "p1",
+    "part": "propeller",
+    "pos": {
+      "x": 1.3,
+      "y": 0,
+      "z": 0
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": false
+  },
+  {
+    "uid": "p2",
+    "part": "wing-small",
+    "pos": {
+      "x": 0,
+      "y": 0,
+      "z": 2.35
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": false
+  },
+  {
+    "uid": "p3",
+    "part": "wing-small",
+    "pos": {
+      "x": 0,
+      "y": 0,
+      "z": -2.35
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": true
+  },
+  {
+    "uid": "p4",
+    "part": "tail-cone",
+    "pos": {
+      "x": -1.9000000000000001,
+      "y": 0,
+      "z": 0
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": false
+  },
+  {
+    "uid": "p5",
+    "part": "tail-fin",
+    "pos": {
+      "x": -2.1,
+      "y": 0.9,
+      "z": 0
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": false
+  },
+  {
+    "uid": "p6",
+    "part": "tailplane",
+    "pos": {
+      "x": -2.4000000000000004,
+      "y": 0,
+      "z": 1.1
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": false
+  },
+  {
+    "uid": "p7",
+    "part": "tailplane",
+    "pos": {
+      "x": -2.4000000000000004,
+      "y": 0,
+      "z": -1.1
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": true
+  },
+  {
+    "uid": "p8",
+    "part": "wheels-small",
+    "pos": {
+      "x": 0,
+      "y": -1,
+      "z": 0
+    },
+    "rot": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 1
+    },
+    "mirrored": false
+  },
+  {
+    "uid": "p9",
+    "part": "tank-small",
+    "pos": {
+      "x": 0,
+      "y": 0.8,
+      "z": -2.4492935982947065e-17
+    },
+    "rot": {
+      "x": 1,
+      "y": 0,
+      "z": 0,
+      "w": 6.123233995736766e-17
+    },
+    "mirrored": false
+  }
+]

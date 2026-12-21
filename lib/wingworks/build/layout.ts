@@ -1,6 +1,7 @@
 import {
   Q_ID,
   add,
+  dot,
   qFromAxisAngle,
   qFromTo,
   qMul,
@@ -48,6 +49,74 @@ function localPoint(p: ResolvedPart, v: Vec3): Vec3 {
 
 const flipQ = (q: Quat): Quat => ({ x: -q.x, y: -q.y, z: q.z, w: q.w });
 
+const PLANE_X = v3(1, 0, 0);
+const PLANE_Y = v3(0, 1, 0);
+const PLANE_Z = v3(0, 0, 1);
+
+/**
+ * A socket whose plane-space normal is at least this much along +-X faces
+ * along the plane (a nose, a tail, a back). Wings and tail surfaces may not
+ * go there, and a propeller anywhere else sits ahead of its parent.
+ */
+export const ALONG_X = 0.7;
+
+/** The furthest-forward x of a part's box, plane space. */
+function frontOf(r: ResolvedPart): number {
+  const h = scale(r.def.size, 0.5);
+  let front = -Infinity;
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1])
+      for (const sz of [-1, 1]) {
+        const c = add(r.pos, qRotate(r.rot, v3(sx * h.x, sy * h.y, sz * h.z)));
+        front = Math.max(front, c.x);
+      }
+  return front;
+}
+
+/**
+ * A facing part on a right-hand (or centre) socket, all in plane space: a
+ * yaw about plane up by its pose, its box pushed out along the socket normal
+ * until a face touches the socket point. An engine on a socket that doesn't
+ * face along the plane (a wing tip, under a wing, a roof) instead keeps its
+ * hub on the socket and slides forward until its back clears the front of
+ * its parent, so it pulls the plane like a wing-mounted engine.
+ */
+function placeFacing(
+  at: Vec3,
+  n: Vec3,
+  parentFront: number,
+  def: PartDef,
+  pose: number
+): { pos: Vec3; rot: Quat } {
+  const rot = qFromAxisAngle(PLANE_Y, (pose * 2 * Math.PI) / def.poses);
+  const axes = [PLANE_X, PLANE_Y, PLANE_Z].map((a) => qRotate(rot, a));
+  const half = [def.size.x / 2, def.size.y / 2, def.size.z / 2];
+  const reach = (d: Vec3) =>
+    axes.reduce((sum, a, i) => sum + Math.abs(dot(d, a)) * half[i], 0);
+  if (def.engine && Math.abs(n.x) < ALONG_X) {
+    return { pos: v3(parentFront + reach(PLANE_X), at.y, at.z), rot };
+  }
+  return { pos: add(at, scale(n, reach(n))), rot };
+}
+
+/**
+ * A facing part ignores its parent's turn. On a left (-z) socket it is the
+ * reflected image of the same part on the right, with `mirrored` set.
+ */
+function attachFacing(
+  parent: ResolvedPart,
+  socket: Socket,
+  def: PartDef,
+  pose: number
+): { pos: Vec3; rot: Quat; mirrored?: boolean } {
+  const at = localPoint(parent, socket.pos);
+  const n = localDir(parent, socket.normal);
+  const front = frontOf(parent);
+  if (at.z >= 0) return placeFacing(at, n, front, def, pose);
+  const right = placeFacing(flipZ(at), flipZ(n), front, def, pose);
+  return { pos: flipZ(right.pos), rot: flipQ(right.rot), mirrored: true };
+}
+
 function attachPlain(
   parent: ResolvedPart,
   socket: Socket,
@@ -77,6 +146,7 @@ export function attachTransform(
 ): { pos: Vec3; rot: Quat; mirrored?: boolean } {
   const socket = parent.def.sockets.find((s) => s.id === socketId);
   if (!socket || !def.mount) throw new Error(`no socket ${socketId}`);
+  if (def.facing === "plane") return attachFacing(parent, socket, def, pose);
   const partner = socket.mirror
     ? parent.def.sockets.find((s) => s.id === socket.mirror)
     : undefined;

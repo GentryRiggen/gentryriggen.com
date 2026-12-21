@@ -2,6 +2,7 @@ import { add, dot, qRotate, scale, sub, v3, type Vec3 } from "../math";
 import { PARTS } from "../parts/catalog";
 import type { PartId } from "../parts/types";
 import {
+  ALONG_X,
   freeSockets,
   layout,
   partBox,
@@ -18,7 +19,11 @@ export interface PlaneDesign {
 
 export type PlaceResult =
   | { ok: true; design: PlaneDesign; placed: string[] }
-  | { ok: false; reason: "occupied" | "overlap" | "no-socket" };
+  | {
+      ok: false;
+      /** faces-wrong: a wing or tail surface on a nose, tail or back. */
+      reason: "occupied" | "overlap" | "no-socket" | "faces-wrong";
+    };
 
 export const ROOT_UID = "root";
 
@@ -121,6 +126,17 @@ function socketFree(
   return "free";
 }
 
+/**
+ * A wing or tail surface on a socket that faces along the plane would lie
+ * lengthways. Saved planes that already have one still lay out as before.
+ */
+function facesAlongPlane(d: PlaneDesign, owner: string, socket: string): boolean {
+  const free = freeSockets(layout(d.parts)).find(
+    (f) => f.owner === owner && f.socket.id === socket
+  );
+  return free !== undefined && Math.abs(free.normal.x) >= ALONG_X;
+}
+
 export function placePart(
   d: PlaneDesign,
   part: PartId,
@@ -131,6 +147,9 @@ export function placePart(
   if (!PARTS[part].mount) return { ok: false, reason: "no-socket" };
   const state = socketFree(d, owner, socket);
   if (state !== "free") return { ok: false, reason: state };
+  if (PARTS[part].surface && facesAlongPlane(d, owner, socket)) {
+    return { ok: false, reason: "faces-wrong" };
+  }
 
   const ownerPart = d.parts.find((p) => p.uid === owner)!;
   let twinAt: { owner: string; socket: string } | null = null;

@@ -100,11 +100,18 @@ describe("placePart", () => {
   });
 
   it("fails the whole placement when the twin overlaps", () => {
-    // a blocker on the top leaves the right side clear but fouls the left
-    const one = must(placePart(base, "propeller", "root", "top", opts(false)));
-    const r = placePart(one, "propeller", "root", "wing-r", opts(true));
-    expect(r.ok).toBe(false);
-    const clear = placePart(base, "propeller", "root", "wing-r", opts(true));
+    // a propeller on the left wing's tip leaves the right side clear but
+    // fouls a propeller under the left wing
+    const wings = must(
+      placePart(base, "wing-small", "root", "wing-r", opts(true))
+    );
+    const [right, left] = wings.parts.slice(1);
+    const one = must(
+      placePart(wings, "propeller", left.uid, "tip", opts(false))
+    );
+    const r = placePart(one, "propeller", right.uid, "under", opts(true));
+    expect(r).toEqual({ ok: false, reason: "overlap" });
+    const clear = placePart(wings, "propeller", right.uid, "under", opts(true));
     expect(clear.ok).toBe(true);
   });
 });
@@ -289,12 +296,13 @@ describe("snapTargets", () => {
     const empty = newDesign("a", "z", 1);
     expect(has(empty, "wing-r")).toBe(true);
     expect(has(empty, "wing-l")).toBe(true);
-    // A propeller on top fouls the cockpit's side sockets for another one.
+    // Side propellers sit in front of the nose, so one on the nose fouls
+    // them; the tail is still clear.
     const blocked = must(
-      placePart(empty, "propeller", "root", "top", opts(false))
+      placePart(empty, "propeller", "root", "nose", opts(false))
     );
     expect(has(blocked, "wing-r")).toBe(false);
     expect(has(blocked, "wing-l")).toBe(false);
-    expect(has(blocked, "bottom")).toBe(true);
+    expect(has(blocked, "tail")).toBe(true);
   });
 });
