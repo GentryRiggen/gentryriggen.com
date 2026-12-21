@@ -210,14 +210,31 @@ function shoot(s: Studio, obj: Group, view = VIEW): string {
   return url;
 }
 
-/** Views that show each part best (a wing from above, a fin from the side). */
+const FROM_ABOVE = new Vector3(-0.45, 0.85, 0.28).normalize();
+const FROM_SIDE = new Vector3(0.5, 0.3, 0.81).normalize();
+const PROP_FRONT = new Vector3(0.9, 0.25, 0.36).normalize();
+const WHEELS = new Vector3(0.75, 0.25, 0.6).normalize();
+
+/**
+ * Views that show each part best (a wing from above, a fin from the side,
+ * the biplane from ahead so both panels and their struts show). The shot
+ * frames each picture by its real outline, so long, tall and wide parts
+ * all fill their tile.
+ */
 const PART_VIEW: Partial<Record<PartId, Vector3>> = {
-  "wing-small": new Vector3(-0.45, 0.85, 0.28).normalize(),
-  "wing-big": new Vector3(-0.45, 0.85, 0.28).normalize(),
-  tailplane: new Vector3(-0.45, 0.85, 0.28).normalize(),
-  "tail-fin": new Vector3(0.5, 0.3, 0.81).normalize(),
-  propeller: new Vector3(0.9, 0.25, 0.36).normalize(),
-  "wheels-small": new Vector3(0.75, 0.25, 0.6).normalize(),
+  "wing-small": FROM_ABOVE,
+  "wing-big": FROM_ABOVE,
+  "wing-delta": FROM_ABOVE,
+  "wing-biplane": new Vector3(0.55, 0.3, 0.78).normalize(),
+  tailplane: FROM_ABOVE,
+  "tail-fin": FROM_SIDE,
+  "fin-big": FROM_SIDE,
+  propeller: PROP_FRONT,
+  "twin-prop": new Vector3(0.8, 0.3, 0.52).normalize(),
+  jet: new Vector3(0.78, 0.3, 0.55).normalize(),
+  "wheels-small": WHEELS,
+  "wheels-big": WHEELS,
+  skid: new Vector3(0.35, 0.3, 0.89).normalize(),
 };
 
 /**

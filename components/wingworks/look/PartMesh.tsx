@@ -46,18 +46,22 @@ export default function PartMesh({
   shadows = true,
 }: PartMeshProps) {
   const spinner = useRef<Group>(null);
+  const counter = useRef<Group>(null);
   const pieces = partPieces(part);
   const ghost = look === "fits" || look === "blocked";
   const blurred = spin >= BLUR_RPS;
 
   useFrame((_, delta) => {
-    if (spinner.current && spin > 0) {
-      spinner.current.rotation.x += Math.min(delta, 0.1) * spin * Math.PI * 2;
-    }
+    if (spin <= 0) return;
+    const turn = Math.min(delta, 0.1) * spin * Math.PI * 2;
+    if (spinner.current) spinner.current.rotation.x += turn;
+    // The front propeller of a contra-rotating pair turns the other way.
+    if (counter.current) counter.current.rotation.x -= turn;
   });
 
-  const still = pieces.filter((p) => !p.spins && !p.blur);
+  const still = pieces.filter((p) => !p.spins && !p.spinsBack && !p.blur);
   const turning = pieces.filter((p) => p.spins);
+  const turningBack = pieces.filter((p) => p.spinsBack);
   const disc = pieces.find((p) => p.blur);
   const cast = shadows && !ghost;
   const halo = look === "selected";
@@ -74,21 +78,27 @@ export default function PartMesh({
           {halo && <Halo />}
         </mesh>
       ))}
-      {turning.length > 0 && (
-        <group ref={spinner}>
-          {turning.map((p, i) => (
-            <mesh
-              key={i}
-              geometry={p.geometry}
-              material={materialFor(p.paint, look)}
-              castShadow={cast}
-              receiveShadow={cast}
-              visible={!blurred || p.paint === "white"}
-            >
-              {halo && <Halo />}
-            </mesh>
-          ))}
-        </group>
+      {[
+        { ref: spinner, list: turning },
+        { ref: counter, list: turningBack },
+      ].map(
+        ({ ref, list }, g) =>
+          list.length > 0 && (
+            <group key={g} ref={ref}>
+              {list.map((p, i) => (
+                <mesh
+                  key={i}
+                  geometry={p.geometry}
+                  material={materialFor(p.paint, look)}
+                  castShadow={cast}
+                  receiveShadow={cast}
+                  visible={!blurred || p.paint === "white"}
+                >
+                  {halo && <Halo />}
+                </mesh>
+              ))}
+            </group>
+          )
       )}
       {disc && blurred && !ghost && (
         <mesh geometry={disc.geometry} material={blurMaterial()} />
