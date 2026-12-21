@@ -37,6 +37,11 @@ interface BuildHudProps {
   /** Tapping the bin removes the selected part (when one is selected). */
   onBin?: () => void;
   canBin?: boolean;
+  /**
+   * A part is selected, so on a phone in portrait its bar sits above the
+   * tray and Fly and the bin rise above the bar.
+   */
+  raised?: boolean;
 }
 
 const GAUGES: { key: keyof Gauges; icon: IconName; label: string }[] = [
@@ -123,7 +128,7 @@ function GaugePanel({
       aria-busy={settling || undefined}
       data-testid="gauges"
       data-settling={settling || undefined}
-      className={`${GLASS} pointer-events-auto flex flex-col gap-2.5 rounded-2xl px-3 py-3.5 transition-opacity duration-200 ${
+      className={`${GLASS} pointer-events-auto flex flex-col gap-2.5 rounded-2xl px-3 py-3.5 transition-opacity portrait:flex-row portrait:gap-4 portrait:px-4 portrait:py-2.5 duration-200 ${
         settling ? "opacity-55" : ""
       }`}
     >
@@ -132,11 +137,11 @@ function GaugePanel({
         return (
           <li
             key={g.key}
-            className="flex items-center gap-2.5"
+            className="flex items-center gap-2.5 portrait:flex-col portrait:gap-1.5"
             aria-label={`${g.label} ${Math.round(value * 100)} percent`}
           >
             <Icon name={g.icon} className="size-5 shrink-0 text-slate-600" />
-            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-900/10 sm:w-20">
+            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-900/10 sm:w-20 portrait:w-9">
               <span
                 className={`block h-full rounded-full transition-[width] duration-500 ${
                   g.key === "weight" ? "bg-slate-500" : "bg-[#2f7fd8]"
@@ -179,7 +184,8 @@ function RoundButton({
  * The hangar's overlay: My Planes and the plane's name, Undo, Redo and
  * Mirror along the top, the verdict chip in the middle, picture gauges on
  * the left, and the camera buttons, the bin and the big Fly button on the
- * right.
+ * right. In portrait the camera buttons move up under the top bar and the
+ * bin and Fly sit above the full-width tray, never over it.
  */
 export default function BuildHud({
   name,
@@ -202,6 +208,7 @@ export default function BuildHud({
   binRef,
   onBin,
   canBin = false,
+  raised = false,
 }: BuildHudProps) {
   // Only this design's own answer holds Fly back: never a stale one, and
   // never the wait for one.
@@ -284,7 +291,7 @@ export default function BuildHud({
       </div>
 
       <div
-        className={`pointer-events-none absolute top-1/2 left-0 z-10 -translate-y-1/2 portrait:top-[calc(max(0.75rem,env(safe-area-inset-top))+4.25rem)] portrait:translate-y-0 ${SAFE_SIDES}`}
+        className={`pointer-events-none absolute top-1/2 left-0 z-10 -translate-y-1/2 portrait:top-[calc(max(0.75rem,env(safe-area-inset-top))+7.25rem)] portrait:translate-y-0 ${SAFE_SIDES}`}
       >
         <GaugePanel
           gauges={analysis?.gauges ?? null}
@@ -293,7 +300,7 @@ export default function BuildHud({
       </div>
 
       <div
-        className={`pointer-events-none absolute top-1/2 right-0 z-10 flex -translate-y-1/2 flex-col gap-2 ${SAFE_SIDES}`}
+        className={`pointer-events-none absolute top-1/2 right-0 z-10 flex -translate-y-1/2 flex-col gap-2 portrait:top-[calc(max(0.75rem,env(safe-area-inset-top))+4.25rem)] portrait:translate-y-0 ${SAFE_SIDES}`}
       >
         <div className="pointer-events-auto flex flex-col gap-2">
           <RoundButton icon="zoom-in" label="Zoom in" onClick={onZoomIn} />
@@ -307,7 +314,14 @@ export default function BuildHud({
       </div>
 
       <div
-        className={`pointer-events-none absolute right-0 bottom-0 z-30 flex flex-col items-end gap-3 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        data-raised={raised || undefined}
+        className={`pointer-events-none absolute right-0 bottom-0 z-30 flex flex-col items-end gap-3 ${SAFE_BOTTOM} ${SAFE_SIDES} ${
+          // Portrait: the tray takes the full width along the bottom, so
+          // the bin and Fly sit above it (and above its selection bar).
+          raised
+            ? "portrait:pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+15.25rem)]"
+            : "portrait:pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+10.75rem)]"
+        }`}
       >
         <div
           ref={binRef}

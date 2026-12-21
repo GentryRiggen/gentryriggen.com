@@ -11,6 +11,7 @@ import { WINGWORKS_VERSION } from "@/lib/wingworks/version";
 import SoundProvider from "./audio/SoundProvider";
 import Flight from "./flight/Flight";
 import Hangar from "./hangar/Hangar";
+import SaveNotice from "./SaveNotice";
 import TabLocked from "./TabLocked";
 import useWingworksStore from "./useWingworksStore";
 
@@ -107,6 +108,9 @@ export default function Wingworks() {
                 setScreen("flight");
               }}
             />
+          )}
+          {store.ready && !store.locked && (
+            <SaveNotice show={store.saveFailed} />
           )}
         </main>
         {isUpdateReady && store.ready && !store.locked && (

@@ -65,4 +65,19 @@ describe("useAnalysis", () => {
     act(() => jest.runAllTimers());
     expect(mockAnalyse).toHaveBeenCalledTimes(1);
   });
+
+  it("renaming a plane does not analyse it again", () => {
+    const a = design("a");
+    mockAnalyse.mockReturnValue(flies);
+    const { result, rerender } = renderHook(({ d }) => useAnalysis(d), {
+      initialProps: { d: a },
+    });
+    act(() => jest.runAllTimers());
+    expect(mockAnalyse).toHaveBeenCalledTimes(1);
+    // A rename is a new design object that shares the same parts.
+    rerender({ d: { ...a, name: "Zoomer" } });
+    act(() => jest.runAllTimers());
+    expect(result.current).toEqual({ analysis: flies, settling: false });
+    expect(mockAnalyse).toHaveBeenCalledTimes(1);
+  });
 });

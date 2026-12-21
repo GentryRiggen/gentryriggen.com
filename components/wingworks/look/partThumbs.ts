@@ -26,6 +26,8 @@ import { materialFor } from "./materials";
 import { partPieces } from "./partShapes";
 
 const parts = new Map<PartId, string>();
+/** Parts whose picture could not be made: not tried again. */
+const failed = new Set<PartId>();
 const planes = new WeakMap<PlaneDesign, string>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -218,29 +220,35 @@ const PART_VIEW: Partial<Record<PartId, Vector3>> = {
   "wheels-small": new Vector3(0.75, 0.25, 0.6).normalize(),
 };
 
-let making: Promise<void> | null = null;
+/**
+ * Renders the pictures of these parts, the ones not made yet (a part's
+ * picture is made once per page). Only the open tray group asks, so the
+ * rest of the catalogue costs nothing until it is looked at.
+ */
+export function requestPartThumbs(ids: readonly PartId[]): void {
+  const todo = ids.filter((id) => !parts.has(id) && !failed.has(id));
+  if (todo.length === 0) return;
+  const s = studio(192);
+  if (!s) {
+    todo.forEach((id) => failed.add(id));
+    return;
+  }
+  for (const id of todo) {
+    try {
+      parts.set(id, shoot(s, partGroup(id), PART_VIEW[id]));
+    } catch {
+      // A picture that fails leaves the tile's caption.
+      failed.add(id);
+    }
+  }
+  s.dispose();
+  changed();
+}
 
-/** Renders every part's picture once per page; safe to call often. */
+/** Renders every part's picture (once per page; safe to call often). */
 export function makePartThumbs(): Promise<void> {
-  if (making) return making;
-  making = new Promise<void>((resolve) => {
-    const s = studio(192);
-    if (!s) {
-      resolve();
-      return;
-    }
-    for (const id of PART_IDS) {
-      try {
-        parts.set(id, shoot(s, partGroup(id), PART_VIEW[id]));
-      } catch {
-        // A picture that fails leaves the tile's caption.
-      }
-    }
-    s.dispose();
-    changed();
-    resolve();
-  });
-  return making;
+  requestPartThumbs(PART_IDS);
+  return Promise.resolve();
 }
 
 /** Renders pictures of these planes (once per design object). */

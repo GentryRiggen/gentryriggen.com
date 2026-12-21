@@ -122,3 +122,37 @@ test("a renamed plane survives a reload", async ({ page }) => {
   ).toBeVisible();
   expect((await state(page)).name).toBe("Red Arrow");
 });
+
+test("on a phone the bin never covers the tray", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await open(page);
+  const bin = await page.getByTestId("bin").boundingBox();
+  const tray = await page.getByTestId("parts-tray").boundingBox();
+  expect(bin).not.toBeNull();
+  expect(tray).not.toBeNull();
+  const apart =
+    bin!.x + bin!.width <= tray!.x ||
+    tray!.x + tray!.width <= bin!.x ||
+    bin!.y + bin!.height <= tray!.y ||
+    tray!.y + tray!.height <= bin!.y;
+  expect(apart).toBe(true);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("a part can be placed from the keyboard", async ({ page }) => {
+  await open(page);
+  const before = await state(page);
+  const wing = before.parts.find((p) => p.part === "wing-small")!;
+  await page.evaluate((uid) => window.__wingworks!.remove(uid), wing.uid);
+  const bare = await state(page);
+  // Focus the tile (the wings group is open), pick the wing up, place it.
+  await page.getByTestId("tile-wing-small").focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(async () => (await state(page)).parts.length)
+    .toBeGreaterThan(bare.parts.length);
+});

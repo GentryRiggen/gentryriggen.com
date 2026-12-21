@@ -46,6 +46,7 @@ export type IconName =
   | "splash"
   | "landed"
   | "again"
+  | "save-off"
   | "view-near"
   | "view-far";
 
@@ -281,6 +282,13 @@ const PATHS: Record<IconName, ReactNode> = {
         stroke="none"
       />
       <path d="M6.5 15.5c2-1 3.5-1.2 5.5-1.2s3.5.2 5.5 1.2" opacity=".55" />
+    </>
+  ),
+  "save-off": (
+    <>
+      <path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5" />
+      <path d="M8.5 4v3.5h4M8 20v-5.5h8V20" />
+      <path d="m4 4 16 16" />
     </>
   ),
   tabs: (

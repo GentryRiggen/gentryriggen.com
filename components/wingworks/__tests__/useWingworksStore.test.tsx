@@ -184,4 +184,23 @@ describe("useWingworksStore", () => {
       get: () => "visible",
     });
   });
+
+  it("a save that fails sets saveFailed, and the next good save clears it", () => {
+    const { result } = blank();
+    expect(result.current.saveFailed).toBe(false);
+    const spy = jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation((key: string) => {
+        if (key === SAVE_KEY) throw new Error("full");
+      });
+    act(() => {
+      result.current.place("propeller", ROOT_UID, "nose");
+    });
+    expect(result.current.saveFailed).toBe(true);
+    spy.mockRestore();
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.saveFailed).toBe(false);
+  });
 });

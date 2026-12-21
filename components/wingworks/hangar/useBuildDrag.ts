@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { snapTargets, type PlaneDesign } from "@/lib/wingworks/build/design";
+import { layout } from "@/lib/wingworks/build/layout";
 import type { PartId } from "@/lib/wingworks/parts/types";
 import { setHolding, touched, type HangarBridge } from "./bridge";
 import { IDLE_DRAG, type DragStore } from "./dragStore";
@@ -21,6 +22,36 @@ interface BuildDragOptions {
 /** A press that moves less than this is a tap, not a drag. */
 const TAP_PX = 8;
 const PEEK_MS = 1400;
+/**
+ * A finger on a tray tile starts a drag only once it has moved this far up
+ * or down: a sideways swipe is the row scrolling (the tile is touch-pan-x).
+ */
+const LIFT_PX = 8;
+
+/**
+ * Where a part could go, nearest the plane's centre first: the order the
+ * keyboard offers them in.
+ */
+export function targetsByCentre(
+  design: PlaneDesign,
+  part: PartId
+): ReturnType<typeof snapTargets> {
+  const targets = snapTargets(design, part);
+  const placed = layout(design.parts);
+  if (placed.length === 0) return targets;
+  const c = { x: 0, y: 0, z: 0 };
+  for (const r of placed) {
+    c.x += r.pos.x / placed.length;
+    c.y += r.pos.y / placed.length;
+    c.z += r.pos.z / placed.length;
+  }
+  const dist = (t: (typeof targets)[number]) =>
+    Math.hypot(t.pos.x - c.x, t.pos.y - c.y, t.pos.z - c.z);
+  return targets
+    .map((t, i) => ({ t, i, d: dist(t) }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .map((e) => e.t);
+}
 
 function inside(el: HTMLElement | null, x: number, y: number): boolean {
   if (!el) return false;
@@ -55,10 +86,12 @@ export default function useBuildDrag({
   });
   const peekTimer = useRef(0);
   const stopRef = useRef<(() => void) | null>(null);
+  const keyStopRef = useRef<(() => void) | null>(null);
 
   useEffect(
     () => () => {
       stopRef.current?.();
+      keyStopRef.current?.();
       window.clearTimeout(peekTimer.current);
     },
     []
@@ -71,14 +104,16 @@ export default function useBuildDrag({
       x0: number,
       y0: number,
       onMove: (x: number, y: number) => void,
-      finish: (moved: boolean, x: number, y: number) => void
+      finish: (moved: boolean, x: number, y: number) => void,
+      /** Has the press moved enough to be a drag? Default: any way, 8 px. */
+      began: (dx: number, dy: number) => boolean = (dx, dy) =>
+        Math.hypot(dx, dy) >= TAP_PX
     ) => {
       stopRef.current?.();
       let moved = false;
       const move = (e: PointerEvent) => {
         if (e.pointerId !== pointerId) return;
-        if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < TAP_PX)
-          return;
+        if (!moved && !began(e.clientX - x0, e.clientY - y0)) return;
         moved = true;
         onMove(e.clientX, e.clientY);
       };
@@ -113,6 +148,7 @@ export default function useBuildDrag({
         clientX: number;
         clientY: number;
         currentTarget: Element;
+        pointerType?: string;
       }
     ) => {
       (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
@@ -165,10 +201,90 @@ export default function useBuildDrag({
             if (at) drag.setState({ join: { at, n } });
             placed?.();
           }
-        }
+        },
+        e.pointerType === "touch"
+          ? (_dx, dy) => Math.abs(dy) >= LIFT_PX
+          : undefined
       );
     },
     [bridge, drag, bin, follow]
+  );
+
+  /**
+   * The keyboard picked a part up: its ghost goes on the free socket nearest
+   * the plane's centre; Left/Right (or Tab) cycle the sockets, Enter or
+   * Space places it, Escape puts it down. Same ghost and same place path as
+   * a finger.
+   */
+  const startPartKey = useCallback(
+    (part: PartId, anchor?: Element | null) => {
+      stopRef.current?.();
+      keyStopRef.current?.();
+      const targets = targetsByCentre(latest.current.design, part);
+      if (targets.length === 0) return;
+      const box = anchor?.getBoundingClientRect();
+      const x = box ? box.left + box.width / 2 : 0;
+      const y = box ? box.top : 0;
+      let at = 0;
+      const show = () => {
+        const t = targets[at];
+        drag.setState({
+          ...IDLE_DRAG,
+          kind: "part",
+          part,
+          x,
+          y,
+          target: { owner: t.owner, socket: t.socket },
+          peek: null,
+        });
+        touched(bridge);
+      };
+      const stop = () => {
+        window.removeEventListener("keydown", onKey, true);
+        window.removeEventListener("pointerdown", onPointer, true);
+        setHolding(bridge, false);
+        keyStopRef.current = null;
+        drag.setState({ ...IDLE_DRAG });
+        touched(bridge);
+      };
+      const onPointer = () => stop();
+      const onKey = (e: KeyboardEvent) => {
+        if (e.isComposing) return;
+        const step = (by: number) => {
+          at = (at + by + targets.length) % targets.length;
+          show();
+        };
+        if (e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) {
+          step(1);
+        } else if (e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
+          step(-1);
+        } else if (e.key === "Enter" || e.key === " ") {
+          const t = targets[at];
+          const { design: d, place: put, onPlaced: placed } = latest.current;
+          const pos = snapTargets(d, part).find(
+            (s) => s.owner === t.owner && s.socket === t.socket
+          )?.pos;
+          stop();
+          if (put(part, t.owner, t.socket)) {
+            const n = (drag.getState().join?.n ?? 0) + 1;
+            if (pos) drag.setState({ join: { at: pos, n } });
+            placed?.();
+          }
+        } else if (e.key === "Escape") {
+          stop();
+        } else {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      window.addEventListener("keydown", onKey, true);
+      window.addEventListener("pointerdown", onPointer, true);
+      keyStopRef.current = stop;
+      setHolding(bridge, true);
+      show();
+    },
+    [bridge, drag]
   );
 
   /** A finger came down on the selected part: carry it to the bin. */
@@ -205,5 +321,5 @@ export default function useBuildDrag({
     [bridge, drag, bin, follow]
   );
 
-  return { startPart, startMove };
+  return { startPart, startPartKey, startMove };
 }

@@ -26,6 +26,7 @@ jest.mock("../look/partThumbs", () => ({
   partThumb: () => null,
   planeThumb: () => null,
   makePartThumbs: () => Promise.resolve(),
+  requestPartThumbs: () => {},
   makePlaneThumbs: () => {},
 }));
 

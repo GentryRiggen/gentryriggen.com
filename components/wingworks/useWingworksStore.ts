@@ -41,6 +41,8 @@ export interface WingworksStore {
   ready: boolean;
   /** Another tab is playing: nothing here writes until `takeOver`. */
   locked: boolean;
+  /** The last write to the device failed (storage full or switched off). */
+  saveFailed: boolean;
   save: SaveData;
   design: PlaneDesign;
   history: History;
@@ -127,11 +129,17 @@ function createWingworks(): StoreApi<Internal> {
       return true;
     };
 
+    /** Writes the save and notes whether the device took it. */
+    const write = (store: Storage, save: SaveData) => {
+      const ok = writeSave(store, save);
+      if (get().saveFailed === ok) set({ saveFailed: !ok });
+    };
+
     /** Replaces the save and writes it at once. */
     const setSave = (save: SaveData, extra: Partial<Internal> = {}) => {
       set({ save, ...extra });
       const store = storage();
-      if (mayWrite(store)) writeSave(store, save);
+      if (mayWrite(store)) write(store, save);
     };
 
     /** A new present for the current plane: into the history and the save. */
@@ -162,6 +170,7 @@ function createWingworks(): StoreApi<Internal> {
     return {
       ready: false,
       locked: false,
+      saveFailed: false,
       save: placeholder,
       history: historyOf(currentOf(placeholder)),
 
@@ -201,7 +210,7 @@ function createWingworks(): StoreApi<Internal> {
 
       saveNow() {
         const store = storage();
-        if (mayWrite(store)) writeSave(store, get().save);
+        if (mayWrite(store)) write(store, get().save);
       },
 
       takeOver() {
