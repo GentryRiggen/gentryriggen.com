@@ -2,7 +2,9 @@
 
 import type { Ref } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import type { Job } from "@/lib/wingworks/jobs/jobs";
 import type { Analysis, Gauges } from "@/lib/wingworks/sim/verdict";
+import { CARGO_LOOK, ISLAND_LOOK } from "../board/names";
 import Icon, { VERDICT_LOOK, type IconName } from "../look/icons";
 import { GLASS, GLASS_BUTTON } from "../look/palette";
 
@@ -42,6 +44,12 @@ interface BuildHudProps {
    * tray and Fly and the bin rise above the bar.
    */
   raised?: boolean;
+  /** The delivery picked on the board (its chip sits by Fly), if any. */
+  job?: Job | null;
+  onClearJob?: () => void;
+  /** Total stars, shown beside the board button. */
+  totalStars?: number;
+  onOpenBoard?: () => void;
 }
 
 const GAUGES: { key: keyof Gauges; icon: IconName; label: string }[] = [
@@ -209,6 +217,10 @@ export default function BuildHud({
   onBin,
   canBin = false,
   raised = false,
+  job = null,
+  onClearJob,
+  totalStars = 0,
+  onOpenBoard,
 }: BuildHudProps) {
   // Only this design's own answer holds Fly back: never a stale one, and
   // never the wait for one.
@@ -282,10 +294,31 @@ export default function BuildHud({
         </div>
       </div>
 
+      {onOpenBoard && (
+        <div
+          className={`pointer-events-none absolute top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)] left-0 z-20 ${SAFE_SIDES}`}
+        >
+          <button
+            type="button"
+            onClick={onOpenBoard}
+            aria-label={`Deliveries, ${totalStars} stars`}
+            title="Deliveries"
+            data-testid="board-button"
+            className={`${GLASS_BUTTON} pointer-events-auto flex h-11 items-center gap-2 rounded-full pr-3.5 pl-3`}
+          >
+            <Icon name="board" className="size-5" />
+            <span className="flex items-center gap-1 text-[15px] font-semibold text-slate-800">
+              <Icon name="star" className="size-4 text-amber-400" />
+              {totalStars}
+            </span>
+          </button>
+        </div>
+      )}
+
       <div
         className={`pointer-events-none absolute inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)] z-20 flex justify-center sm:top-[max(0.75rem,env(safe-area-inset-top))] ${SAFE_SIDES}`}
       >
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto portrait:max-sm:mr-14 portrait:max-sm:ml-24">
           <VerdictChip analysis={analysis} settling={settling} />
         </div>
       </div>
@@ -348,6 +381,35 @@ export default function BuildHud({
             <Icon name="bin" className="size-6" />
           </button>
         </div>
+        {job && (
+          <div
+            data-testid="job-chip"
+            aria-label={`Delivery: ${CARGO_LOOK[job.cargo].name} to ${ISLAND_LOOK[job.to].name}`}
+            role="group"
+            className={`${GLASS} pointer-events-auto flex h-12 items-center gap-1.5 rounded-full pr-1 pl-3`}
+          >
+            <Icon
+              name={CARGO_LOOK[job.cargo].icon}
+              className="size-6 text-slate-700"
+              weight={1.6}
+            />
+            <Icon name="arrow" className="size-4 text-slate-400" />
+            <Icon
+              name={ISLAND_LOOK[job.to].icon}
+              className="size-6 text-[#2f7fd8]"
+              weight={1.6}
+            />
+            <button
+              type="button"
+              aria-label="Clear delivery"
+              title="Clear delivery"
+              onClick={onClearJob}
+              className="ml-0.5 grid size-10 place-items-center rounded-full text-slate-500 transition hover:bg-slate-900/5 active:scale-95 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+            >
+              <Icon name="close" className="size-4" weight={2} />
+            </button>
+          </div>
+        )}
         <div className="pointer-events-auto flex flex-col items-end gap-1">
           <button
             type="button"

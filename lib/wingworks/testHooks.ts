@@ -5,7 +5,7 @@ import type { CleverState, FlightInput, Phase } from "./sim/flight";
 import type { PartId } from "./parts/types";
 
 export interface HangarSnapshot {
-  screen: "hangar" | "flight";
+  screen: "hangar" | "board" | "flight";
   planeId: string;
   name: string;
   /** The current design's parts, in build order. */

@@ -46,7 +46,15 @@ function Harness() {
     seen.store = store;
   });
   if (!store.ready) return null;
-  return <Hangar store={store} paused={false} reducedMotion onFly={() => {}} />;
+  return (
+    <Hangar
+      store={store}
+      paused={false}
+      reducedMotion
+      onFly={() => {}}
+      onBoard={() => {}}
+    />
+  );
 }
 
 function pointer(type: string, id: number, x: number, y: number) {
