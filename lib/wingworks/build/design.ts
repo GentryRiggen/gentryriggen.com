@@ -21,7 +21,7 @@ export type PlaceResult =
   | { ok: true; design: PlaneDesign; placed: string[] }
   | {
       ok: false;
-      /** faces-wrong: a wing or tail surface on a nose, tail or back. */
+      /** faces-wrong: a wing or a tail surface on a nose, tail or back. */
       reason: "occupied" | "overlap" | "no-socket" | "faces-wrong";
     };
 
@@ -128,7 +128,8 @@ function socketFree(
 
 /**
  * A wing or tail surface on a socket that faces along the plane would lie
- * lengthways. Saved planes that already have one still lay out as before.
+ * lengthways. (A body piece with a lifting top, the wedge, is meant to go
+ * there.) Saved planes that already have one still lay out as before.
  */
 function facesAlongPlane(d: PlaneDesign, owner: string, socket: string): boolean {
   const free = freeSockets(layout(d.parts)).find(
@@ -147,7 +148,9 @@ export function placePart(
   if (!PARTS[part].mount) return { ok: false, reason: "no-socket" };
   const state = socketFree(d, owner, socket);
   if (state !== "free") return { ok: false, reason: state };
-  if (PARTS[part].surface && facesAlongPlane(d, owner, socket)) {
+  const def = PARTS[part];
+  const flat = def.surface && (def.group === "wings" || def.group === "tail");
+  if (flat && facesAlongPlane(d, owner, socket)) {
     return { ok: false, reason: "faces-wrong" };
   }
 

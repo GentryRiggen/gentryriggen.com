@@ -6,7 +6,7 @@ import {
   parseSave,
   writeSave,
 } from "../save";
-import { newDesign, placePart, swapCockpit } from "../build/design";
+import { newDesign, swapCockpit } from "../build/design";
 import { PARTS } from "../parts/catalog";
 import { acquire, heldByOther, release, LOCK_STALE_MS } from "../tabLock";
 
@@ -203,6 +203,5 @@ describe("save with the 0.2 parts", () => {
     expect(r.salvaged).toBe(false);
     expect(r.data.planes[0].parts).toEqual(parts);
     expect(r.data.planes[0].parts[0].part).toBe("cockpit-big");
-    void placePart;
   });
 });

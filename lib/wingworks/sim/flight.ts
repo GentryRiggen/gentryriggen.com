@@ -124,7 +124,10 @@ export interface FlightState {
    * lifting off (see AT_SPEED_GIVE_UP).
    */
   atSpeedTime: number;
-  /** Seconds in touch with the sea without a break (see SEA_DITCH). */
+  /**
+   * Seconds with only the sea under it (no land) without a break (see
+   * SEA_DITCH).
+   */
   seaTime: number;
 }
 
@@ -212,6 +215,11 @@ const SEA_REST = 2;
  * again well before (the helper flies on while only the sea touches).
  */
 const SEA_DITCH = 1;
+/**
+ * Only the sea under it this long (s) before a plane slower than its stall
+ * sinks: a beach-side wheel's land bounce clear for a step is not a ditch.
+ */
+const SEA_SETTLE = 0.25;
 const TAXI_RATE = 0.4; // rad/s of steering on the ground at full roll
 /**
  * Most the terrain bends away from its tangent plane, m per m^2 (about
@@ -1160,13 +1168,15 @@ export function step(
   }
 
   // Ditched: without floats a plane sinks once it is nearly still in the
-  // sea, below its stall speed there, or touching it for SEA_DITCH s.
-  // (Floats, Task 6, will hold a plane up here instead.)
-  s.seaTime = ground.sea ? s.seaTime + STEP : 0;
+  // sea, or, with only the sea under it (not a wheel dipping in at a beach)
+  // for a moment, below its stall speed there or for SEA_DITCH s. (Floats,
+  // Task 6, will hold a plane up here instead.)
+  const onlySea = ground.sea && !ground.land;
+  s.seaTime = onlySea ? s.seaTime + STEP : 0;
   if (
     ground.sea &&
     (len(velOut) < SEA_REST ||
-      len(velOut) < stallSpeed(geo, m) ||
+      (s.seaTime > SEA_SETTLE && len(velOut) < stallSpeed(geo, m)) ||
       s.seaTime > SEA_DITCH)
   ) {
     events.push(...sinkInSea(s));

@@ -39,6 +39,12 @@ const WING_SMALL_SPAN = 3.6;
 const WING_BIG_SPAN = 4.4;
 const WING_DELTA_SPAN = 3;
 const WING_BIPLANE_SPAN = 3.6;
+/**
+ * The biplane's lower panel: its height and the span to its tip, from the
+ * part's origin (components/wingworks/look/partShapes/wings.ts draws it).
+ */
+const BIPLANE_LOWER_Y = -0.72;
+const BIPLANE_LOWER_TIP = 1.62;
 
 export const PARTS: Record<PartId, PartDef> = {
   cockpit: {
@@ -247,7 +253,8 @@ export const PARTS: Record<PartId, PartDef> = {
     mass: 46,
     mount: sock("root", 0, 0, -WING_BIPLANE_SPAN / 2, NZ),
     sockets: [
-      sock("tip", 0, 0, WING_BIPLANE_SPAN / 2, Z),
+      // On the lower panel's tip, so a tip tank sits on a real wing tip.
+      sock("tip", 0, BIPLANE_LOWER_Y, BIPLANE_LOWER_TIP, Z),
       sock("under", 0, -0.8, 0.9, NY),
     ],
     poses: 1,

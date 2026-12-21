@@ -21,7 +21,7 @@ import {
 } from "../sim/flight";
 import type { PlaneDesign } from "../build/design";
 import { HOME } from "../world/home";
-import { runwayFrame } from "../world/world";
+import { runwayFrame, type World } from "../world/world";
 import {
   backwardsPropPlane,
   lopsidedPlane,
@@ -570,6 +570,39 @@ describe("flight step", () => {
       };
       ditch(true);
       ditch(false);
+    });
+
+    it("rolling along a beach with one wheel in the sea does not splash", () => {
+      // A beach sloping gently down into the sea toward +z, the water's
+      // edge along the runway's line: the right wheels run in the water,
+      // the left ones on the sand.
+      const beach: World = {
+        ...HOME,
+        heightAt: (_x, z) => HOME.seaLevel - 0.1 * z,
+        runways: [],
+        spawn: { ...HOME.spawn, pos: v3(0, 0, 0), heading: 0 },
+      };
+      const s = createFlight(testPlane(), beach);
+      s.vel = v3(8, 0, 0);
+      const types: string[] = [];
+      let seaAndLand = 0;
+      // (Left alone, the water's drag on the right wheels slowly turns it
+      // into the sea, where it does sink: 1.5 s is before that.)
+      for (let i = 0; i < 1.5 / STEP; i++) {
+        types.push(...step(s, HANDS_OFF, beach).map((e) => e.type));
+        const gear = corners(s).filter((c) => c.group === "gear");
+        const wet = gear.some((c) => c.z > 0.1 && c.y < HOME.seaLevel + 0.01);
+        const dry = gear.some(
+          (c) => c.z < -0.1 && c.y < beach.heightAt(c.x, c.z) + 0.01
+        );
+        if (wet && dry) seaAndLand++;
+      }
+      // It really did roll with a wheel in the sea, slower than its stall,
+      // and for longer than a ditch takes to sink.
+      expect(seaAndLand * STEP).toBeGreaterThan(1.2);
+      expect(types).not.toContain("splash");
+      expect(types).not.toContain("crash");
+      expect(s.phase).toBe("rolling");
     });
 
     it("a plane that comes to rest in the sea without floats splashes", () => {

@@ -171,7 +171,8 @@ export default function useBuildDrag({
       const pick = (x: number, y: number) =>
         isCockpit
           ? bridge.pickPart?.(x, y)
-            ? { owner: ROOT_UID, socket: "cockpit" }
+            ? // "cockpit" is no real socket: BuildController swaps cockpits.
+              { owner: ROOT_UID, socket: "cockpit" }
             : null
           : (bridge.pickSocket?.(x, y, part) ?? null);
       follow(

@@ -391,6 +391,28 @@ describe("wings and tail surfaces can't face along the plane", () => {
     }
   }
 
+  it("a wedge goes on a fuselage's back and a cockpit's nose", () => {
+    // A body piece with a lifting top: only wings and tails face wrong.
+    for (const [d, owner, socket] of [
+      [fuselage, fuseUid, "back"],
+      [newDesign("d", "D", 1), ROOT_UID, "nose"],
+      [newDesign("d", "D", 1), ROOT_UID, "tail"],
+    ] as [PlaneDesign, string, string][]) {
+      expect(place(d, "wedge", owner, socket).ok).toBe(true);
+      expect(
+        snapTargets(d, "wedge").some(
+          (t) => t.owner === owner && t.socket === socket
+        )
+      ).toBe(true);
+    }
+    // The new wings and fin still don't.
+    for (const part of ["wing-delta", "wing-biplane", "fin-big"] as const)
+      expect(place(fuselage, part, fuseUid, "back")).toEqual({
+        ok: false,
+        reason: "faces-wrong",
+      });
+  });
+
   it("a wing still goes on a wing's tip and under it", () => {
     const d = placeOk(newDesign("d", "D", 1), "wing-small", ROOT_UID, "wing-r");
     const w = d.parts[1].uid;
