@@ -24,7 +24,7 @@ export const CHANGELOG: readonly Release[] = [
       "Sunlit green hills, sandy beaches and rocky points with big boulders round the lighthouse, and more palm trees",
       "Big soft clouds lit gold by the sun",
       "The hangar is warm and sunny, with sunbeams and dust in the air and the island outside its open doors",
-      "Engines and pods on a delta wing now sit at the wing's front edge, and pods under a wing hang below it",
+      "Engines and pods now sit at the front edge of a wing (a big move on a delta wing, a small one on the others), and pods under a wing hang below it",
       "Flying draws your plane faster, so the new look stays smooth",
     ],
   },
