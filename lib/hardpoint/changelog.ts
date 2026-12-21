@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.91.0",
+    date: "2026-12-20",
+    title: "Road ready",
+    highlights: [
+      "Reach Warlord and the farmer who told everyone to keep off her field climbs down to your rebuilt Walker and says it out loud.",
+      "Checked end to end before a long stretch of play: training, ranked from Sergeant to Warlord against every commander, a season ending, promotions, Practice, puzzles, duels, contracts, the deck builder and the Hangar, on small and large phones and the iPad.",
+      "Smoother on a phone: a commander's voice line starts with much less of a stall. Long sessions were checked too: nothing builds up battle after battle.",
+      "Rook and Kessra's Brass deck carries two Ranging Shots in place of two Flares, so Brass stands even with the Quiet.",
+    ],
+  },
+  {
     version: "0.90.0",
     date: "2026-12-20",
     title: "The Scrapyard",
