@@ -248,6 +248,7 @@ export default function FlightRunner({
             /** The balloons, boosters and parachute now (a copy). */
             clever: () =>
               JSON.parse(JSON.stringify(sim.clever)) as FlightState["clever"],
+            parts: () => sim.parts.map((p) => p.def.id),
             where: () => {
               const a = attitudeOf(sim.rot);
               return { ...sim.pos, heading: a.heading, pitch: a.pitch };

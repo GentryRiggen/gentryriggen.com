@@ -1,15 +1,23 @@
 // A robot pilot for the sims. It only moves the finger (FlightInput): it
 // asks for a bank and a climb the way a child would, and leaves the rest to
 // the flight model, including the auto-approach that lands the plane once it
-// is lined up, low and coming down. Pure and deterministic.
+// is lined up, low and coming down. It presses the clever buttons only when
+// told to (`BotGoal.press`). Pure and deterministic.
 import { add, qRotate, v3, type Vec3 } from "../math";
+import type { CleverKind } from "../parts/catalog";
 import { surfaceAt, type Runway, type World } from "../world/world";
-import { attitudeOf, type FlightInput, type FlightState } from "./flight";
+import { STEP, attitudeOf, type FlightInput, type FlightState } from "./flight";
 
 export interface BotGoal {
   kind: "climb" | "level" | "land";
   /** Runway to land on (`land`); the home runway (the spawn's) if unset. */
   runway?: string;
+  /**
+   * Clever buttons to tap, each once, on the step whose start is `at`
+   * seconds into the flight (or just before it), on the ground or in the
+   * air.
+   */
+  press?: { kind: CleverKind; at: number }[];
 }
 
 const DEG = Math.PI / 180;
@@ -158,6 +166,15 @@ export function botInput(
   world: World,
   goal: BotGoal
 ): FlightInput {
+  const actions = (goal.press ?? [])
+    .filter((p) => p.at >= s.t - 1e-9 && p.at < s.t + STEP - 1e-9)
+    .map((p) => p.kind);
+  const finger = steer(s, world, goal);
+  return actions.length > 0 ? { ...finger, actions } : finger;
+}
+
+/** The finger alone (no buttons): see `botInput`. */
+function steer(s: FlightState, world: World, goal: BotGoal): FlightInput {
   if (s.phase !== "flying") return { pitch: 0, roll: 0 };
   const att = attitudeOf(s.rot);
   const c = add(s.pos, qRotate(s.rot, s.mp.com));

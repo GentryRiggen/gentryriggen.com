@@ -1,6 +1,11 @@
 // Shared test planes. testPlane() is the starter plane (Task 9's
 // starterPlane); the others are the bad builds the flight tests fly.
-import { rotatePart, swapCockpit, type PlaneDesign } from "../build/design";
+import {
+  placePart,
+  rotatePart,
+  swapCockpit,
+  type PlaneDesign,
+} from "../build/design";
 import {
   GEAR,
   NOSE_PROP,
@@ -372,4 +377,154 @@ export function heavyChutePlane(): PlaneDesign {
   const r = swapCockpit(d, "cockpit-big", d.updatedAt);
   if (!r.ok) throw new Error(`big cockpit: ${r.reason}`);
   return r.design;
+}
+
+// Crazy builds (crazy.sim.test.ts): what an eight-year-old makes once every
+// part is open. Each one flies, or the hangar says why it can't.
+
+/**
+ * The starter with a balloon on each wing tip, a booster under each wing
+ * and its propeller.
+ */
+export function balloonBoosterPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "balloon", on: "wing", socket: "tip", mirror: true },
+    { part: "booster", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
+/**
+ * Five balloons and nothing else: the cockpit with a long body ahead and
+ * one behind to hang them on, a balloon each side of the cockpit, one on
+ * the nose and two at the back. No wings, engine, tank or wheels.
+ */
+export function fiveBalloonPlane(): PlaneDesign {
+  return build([
+    { part: "fuselage-long", on: "cockpit", socket: "nose", key: "nose" },
+    { part: "fuselage-long", on: "cockpit", socket: "tail", key: "aft" },
+    { part: "balloon", on: "cockpit", socket: "wing-r", mirror: true },
+    { part: "balloon", on: "nose", socket: "back" },
+    { part: "balloon", on: "aft", socket: "right-b", mirror: true },
+  ]);
+}
+
+/** The biplane with a jet on the nose instead of the propeller. */
+export function biplaneJetPlane(): PlaneDesign {
+  return build([
+    { part: "jet", on: "cockpit", socket: "nose" },
+    { ...WINGS, part: "wing-biplane" },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
+/**
+ * Delta wings with a jet under each, a booster on the cockpit's tail and
+ * a big fin on its roof; a body ahead with a nose cone, a big tank and the
+ * nose wheels, big wheels under the cockpit.
+ */
+export function deltaRocketPlane(): PlaneDesign {
+  return build([
+    { part: "fuselage", on: "cockpit", socket: "nose", key: "body" },
+    { part: "nose-cone", on: "body", socket: "back" },
+    { part: "tank-big", on: "body", socket: "top" },
+    { part: "wheels-small", on: "body", socket: "bottom" },
+    { ...WINGS, part: "wing-delta", key: "wing" },
+    { part: "jet", on: "wing", socket: "under", mirror: true },
+    { part: "wheels-big", on: "cockpit", socket: "bottom" },
+    { part: "booster", on: "cockpit", socket: "tail" },
+    { part: "fin-big", on: "cockpit", socket: "top" },
+  ]);
+}
+
+/** The float plane with a balloon on each wing tip. */
+export function floatBalloonPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "floats", on: "wing", socket: "under", mirror: true },
+    { part: "balloon", on: "wing", socket: "tip", mirror: true },
+    ...TAIL,
+    TANK,
+  ]);
+}
+
+/**
+ * Floats and one balloon, no engine: a nose cone, the small wings with a
+ * float under each, the tail, and a balloon on the roof that can't carry
+ * it all.
+ */
+export function floatOneBalloonPlane(): PlaneDesign {
+  return build([
+    { part: "nose-cone", on: "cockpit", socket: "nose" },
+    { ...WINGS, key: "wing" },
+    { part: "floats", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    { part: "balloon", on: "cockpit", socket: "top" },
+  ]);
+}
+
+/**
+ * The big cockpit with a long body ahead (a nose cone on it), the big
+ * wings with a twin propeller under each and one on each tip, the
+ * starter's tail, big wheels and a big tank.
+ */
+export function fourTwinPlane(): PlaneDesign {
+  const d = build([
+    { part: "fuselage-long", on: "cockpit", socket: "nose", key: "body" },
+    { part: "nose-cone", on: "body", socket: "back" },
+    { ...WINGS, part: "wing-big", key: "wing" },
+    ...TAIL,
+    { part: "wheels-big", on: "cockpit", socket: "bottom" },
+    { part: "tank-big", on: "cockpit", socket: "top" },
+  ]);
+  const r = swapCockpit(d, "cockpit-big", d.updatedAt);
+  if (!r.ok) throw new Error(`big cockpit: ${r.reason}`);
+  const wing = r.design.parts.find((p) => p.part === "wing-big")!;
+  let out = r.design;
+  let n = 0;
+  for (const socket of ["under", "tip"]) {
+    const placed = placePart(out, "twin-prop", wing.uid, socket, {
+      mirror: true,
+      uid: () => `twin${++n}`,
+      now: out.updatedAt,
+    });
+    if (!placed.ok) throw new Error(`twin on ${socket}: ${placed.reason}`);
+    out = placed.design;
+  }
+  return out;
+}
+
+/** Only a parachute and wheels on the cockpit: nothing pushes it. */
+export function chuteOnlyPlane(): PlaneDesign {
+  return build([{ part: "parachute", on: "cockpit", socket: "top" }, GEAR]);
+}
+
+/** The starter with one balloon, on its right wing tip only. */
+export function oneTipBalloonPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "balloon", on: "wing", socket: "tip" },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
+/** The float plane with one float, under its right wing only. */
+export function oneFloatPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "floats", on: "wing", socket: "under" },
+    ...TAIL,
+    TANK,
+  ]);
 }

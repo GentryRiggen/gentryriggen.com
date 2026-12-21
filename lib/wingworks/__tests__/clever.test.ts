@@ -23,6 +23,7 @@ import {
   chutePlane,
   floatPlane,
   heavyChutePlane,
+  oneFloatPlane,
   rocketsOnlyPlane,
   testPlane,
   threeBalloonPlane,
@@ -102,6 +103,13 @@ describe("clever parts in flight", () => {
     ]);
     expect(cleverKinds(layout(boosterPlane().parts))).toEqual(["booster"]);
     expect(cleverKinds(layout(testPlane().parts))).toEqual([]);
+  });
+
+  it("a float under one wing drags it round: stuck in seconds, not 45", () => {
+    const s = createFlight(oneFloatPlane(), HOME);
+    const ev = fly(s, 10, undefined, (st) => ended(st));
+    expect(types(ev)).toContain("stuck");
+    expect(s.t).toBeLessThan(8);
   });
 
   describe("balloon", () => {

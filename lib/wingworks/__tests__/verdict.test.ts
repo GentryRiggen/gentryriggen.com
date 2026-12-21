@@ -25,6 +25,10 @@ import {
   floatPlane,
   rocketsOnlyPlane,
   wingsOffBalloonPlane,
+  fiveBalloonPlane,
+  oneFloatPlane,
+  oneTipBalloonPlane,
+  threeBalloonPlane,
 } from "./fixtures";
 
 function without(d: PlaneDesign, part: string): PlaneDesign {
@@ -217,6 +221,32 @@ describe("verdict", () => {
     const v = analyse(wingsOffBalloonPlane()).verdict;
     expect(v).toMatchObject({ good: true, canFly: true });
     expect(v.kind).not.toBe("no-push");
+  });
+
+  it("a balloon plane is judged by its balloons, not a tail's lift", () => {
+    // Its balloon lifts it straight off: no roll, and no wings to balance.
+    expect(analyse(wingsOffBalloonPlane()).verdict).toMatchObject({
+      kind: "ready",
+      good: true,
+    });
+    expect(analyse(threeBalloonPlane()).verdict.kind).toBe("ready");
+  });
+
+  it("five balloons and nothing else rise, with nothing to land on", () => {
+    expect(analyse(fiveBalloonPlane()).verdict).toMatchObject({
+      kind: "no-wheels",
+      canFly: true,
+    });
+  });
+
+  it("a balloon on one wing tip, or a float under one wing, is lopsided", () => {
+    for (const d of [oneTipBalloonPlane(), oneFloatPlane()]) {
+      expect(analyse(d).verdict).toMatchObject({
+        kind: "lopsided",
+        good: false,
+        canFly: true,
+      });
+    }
   });
 
   it("boosters with no engine can fly: lit on the runway", () => {

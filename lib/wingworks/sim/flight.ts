@@ -244,6 +244,14 @@ const STUCK_AFTER = 4;
  */
 const AT_SPEED_GIVE_UP = 3;
 /**
+ * On the takeoff roll, slower than this many m/s for every second rolled
+ * (after CREEP_FROM s) is going nowhere: something scrapes or holds it
+ * (one float, a wing tip down). Any plane that can fly speeds up faster;
+ * one this slow would need longer than ROLL_GIVE_UP.
+ */
+const CREEP_RATE = 0.5;
+const CREEP_FROM = 2;
+/**
  * After a touchdown, this high (m) clear of the ground it is flying again
  * (a bounce is less).
  */
@@ -1124,8 +1132,9 @@ function helperTorque(
  * on a runway is `landed` (tanks refilled). `groundTime` counts seconds on
  * the ground without a way into the air (too slow for the runway left, off
  * the runway, rolling backwards, pulled over by its own wings, banked past
- * ROLL_BANK, or at its lift-off speed for AT_SPEED_GIVE_UP s without
- * lifting off); 4 of them make `stuck`. A part that hits harder than its
+ * ROLL_BANK, creeping slower than CREEP_RATE m/s per second rolled, or at
+ * its lift-off speed for AT_SPEED_GIVE_UP s without lifting off); 4 of them
+ * make `stuck`. A part that hits harder than its
  * strength tears off first (sim/damage.ts); a hard hit to the cockpit, a
  * hit on the sea faster than WATER_HIT, or coming to rest in the sea
  * without floats that carry it is a crash, after which the wreck and its
@@ -1581,9 +1590,14 @@ export function step(
       if (fwdSpeed > 0 && fwdSpeed * fwdSpeed * geo.rotateK >= weight)
         s.atSpeedTime += STEP;
       // While boosters burn it may yet get up (they drop off in seconds).
+      const creeping =
+        weight > 0 &&
+        s.rollTime > CREEP_FROM &&
+        fwdSpeed < CREEP_RATE * s.rollTime;
       const hopeless =
         s.atSpeedTime > AT_SPEED_GIVE_UP ||
         Math.abs(att.bank) > ROLL_BANK ||
+        creeping ||
         (!boosting(s) &&
           cannotFly(s, world, geo, att.fwd, c, throttle, mu, {
             weight,

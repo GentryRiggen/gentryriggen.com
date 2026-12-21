@@ -94,6 +94,54 @@ test("a plane that can't lift ends in Can't lift off, and Back leaves it unchang
   expect(await state(page)).toEqual(before);
 });
 
+test("a crazy plane flies: balloons rise, the booster button fires and they drop off", async ({
+  page,
+}) => {
+  await open(page);
+  // A balloon on each wing tip and a booster under each wing (mirror on).
+  const wing = (await state(page)).parts.find((p) => p.part === "wing-small")!;
+  for (const [part, socket] of [
+    ["balloon", "tip"],
+    ["booster", "under"],
+  ] as const) {
+    const placed = await page.evaluate(
+      ([part, owner, socket]) => window.__wingworks!.place(part, owner, socket),
+      [part, wing.uid, socket] as const
+    );
+    expect(placed).toBe(true);
+  }
+  await page.getByRole("button", { name: "Fly" }).click();
+  await expect(page.getByTestId("flight")).toBeVisible();
+  await page.waitForFunction(() => Boolean(window.__wingworks?.flight));
+  const y0 = (await page.evaluate(() => window.__wingworks!.flight!.where())).y;
+  // The balloons lift it off; the propeller keeps the boosters for the button.
+  expect(
+    await page.evaluate(() => window.__wingworks!.flight!.fastForward(3))
+  ).toBe("flying");
+  const booster = page.getByRole("button", { name: "Booster" });
+  await expect(booster).toBeVisible();
+  await expect(booster).not.toHaveAttribute("data-spent", "true");
+  await booster.click();
+  await page.waitForFunction(
+    () =>
+      Object.keys(window.__wingworks!.flight!.clever().boosterLeft).length > 0
+  );
+  await expect(booster).toHaveAttribute("data-spent", "true");
+  // They burn for a few seconds, then let go.
+  expect(
+    await page.evaluate(() => window.__wingworks!.flight!.fastForward(6))
+  ).toBe("flying");
+  const after = await page.evaluate(() => ({
+    y: window.__wingworks!.flight!.where().y,
+    parts: window.__wingworks!.flight!.parts(),
+    lit: Object.keys(window.__wingworks!.flight!.clever().boosterLeft).length,
+  }));
+  expect(after.y).toBeGreaterThan(y0 + 20);
+  expect(after.lit).toBe(0);
+  expect(after.parts).not.toContain("booster");
+  expect(after.parts.filter((p) => p === "balloon")).toHaveLength(2);
+});
+
 test("the sound switch is remembered across a reload", async ({ page }) => {
   await open(page);
   const toggle = page.getByTestId("sound-toggle");

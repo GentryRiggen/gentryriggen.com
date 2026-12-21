@@ -23,6 +23,8 @@ export interface FlightHooks {
   renderInfo(): { calls: number; triangles: number };
   /** The balloons, boosters and parachute now (a copy). */
   clever(): CleverState;
+  /** The parts still on the plane (torn off or dropped ones are gone). */
+  parts(): PartId[];
   /** Runs the flight ahead without drawing; returns the phase after. */
   fastForward(seconds: number, input?: FlightInput): Phase;
   /** The sims' robot pilot flies it home and lands (loaded on use). */

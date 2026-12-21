@@ -3,6 +3,7 @@
 // flight's own functions (aero.ts and mass.ts), and whether the plane gets
 // off the ground is the flight itself: a hands-off takeoff roll on the
 // world's runway (flight.ts), so what the hangar says is what the plane does.
+// A plane its balloons lift is judged by its balloons: it needs no roll.
 import { dot, len, qRotate, sub, v3, type Vec3 } from "../math";
 import {
   engineDirOf,
@@ -14,7 +15,8 @@ import type { PlaneDesign } from "../build/design";
 import { HOME } from "../world/home";
 import type { World } from "../world/world";
 import { G, aeroLoads, centreOfLift, surfaceForce } from "./aero";
-import { STEP, createFlight, step } from "./flight";
+import { BALLOON_CEILING } from "./clever";
+import { STEP, attitudeOf, createFlight, step } from "./flight";
 import { massProps } from "./mass";
 
 /**
@@ -110,6 +112,16 @@ const MIN_PUSH = 0.25;
 const BALANCE = 0.25;
 /** lopsided: COM, or the lift's centre, this far to one side (m). */
 const SIDE = 0.3;
+/**
+ * nose/tail-heavy for balloons: their lift's centre this far (m) ahead of
+ * or behind the COM (weighed by the share of the plane they carry).
+ */
+const BALLOON_BALANCE = 0.5;
+/**
+ * Leaning over this far (rad) on a takeoff roll that goes nowhere: it is
+ * lopsided (one float, a balloon on one tip), not short of wheels.
+ */
+const LEAN = 4 * DEG;
 /**
  * A takeoff roll that gets less far than this (m) is held back by parts
  * dragging on the ground rather than by its wings: it needs wheels.
@@ -213,15 +225,22 @@ function topSpeed(
 function takeoffRoll(
   design: PlaneDesign,
   world: World
-): { lifts: boolean; rolled: number } {
+): { lifts: boolean; rolled: number; leaned: boolean } {
   const s = createFlight(design, world);
   const start = s.pos;
   const hands = { pitch: 0, roll: 0 };
+  let bank = 0;
   for (let i = 0; i < ROLL_LIMIT / STEP && s.phase === "rolling"; i++) {
-    if (step(s, hands, world).some((e) => e.type === "liftoff"))
-      return { lifts: true, rolled: len(sub(s.pos, start)) };
+    const lifted = step(s, hands, world).some((e) => e.type === "liftoff");
+    bank = Math.max(bank, Math.abs(attitudeOf(s.rot).bank));
+    if (lifted)
+      return { lifts: true, rolled: len(sub(s.pos, start)), leaned: false };
   }
-  return { lifts: false, rolled: len(sub(s.pos, start)) };
+  return {
+    lifts: false,
+    rolled: len(sub(s.pos, start)),
+    leaned: bank > LEAN,
+  };
 }
 
 /**
@@ -258,7 +277,11 @@ function meanChord(parts: ResolvedPart[]): number {
  * weight are judged by the rules in VerdictKind's order, but only after
  * the flight's own takeoff roll (on `world`'s spawn runway) has had its
  * say: a plane that lifts off is never called needs-wing or too-heavy, and
- * one that doesn't is never ready; then the rules say why. The roll is
+ * one that doesn't is never ready; then the rules say why. A plane its
+ * balloons lift off by themselves needs no roll, and its balance is where
+ * its balloons pull from (a wingless one has no wing balance); one that
+ * leans over on a roll that goes nowhere (one float, a balloon on one tip)
+ * is lopsided rather than short of wheels. The roll is
  * up to 50 simulated seconds: about 30 to 120 ms on a desktop, so the
  * hangar works it out once per change (after the change), never per frame.
  */
@@ -273,14 +296,21 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   /** Boosters' push along the nose, and whether there are balloons. */
   let boost = 0;
   let balloon = false;
+  /** Flat surfaces in the wings group (not just a tail). */
+  let winged = false;
   const thrustAt: { at: Vec3; dir: Vec3; thrust: number }[] = [];
   for (const p of parts) {
     fuelMax += p.def.fuel ?? 0;
     units += p.def.cargoUnits ?? 0;
     if (p.def.wheel || p.def.skid || p.def.float) wheels = true;
     if (p.def.balloon) balloon = true;
+    if (p.def.group === "wings" && p.def.surface) winged = true;
     const b = p.def.booster;
-    if (b) boost += b.thrust * dot(qRotate(p.rot, b.dir), v3(1, 0, 0));
+    // As the flight pushes it (clever.ts): a mirrored twin's dir mirrored.
+    if (b) {
+      const dir = p.mirrored ? v3(b.dir.x, b.dir.y, -b.dir.z) : b.dir;
+      boost += b.thrust * dot(qRotate(p.rot, dir), v3(1, 0, 0));
+    }
     const e = p.def.engine;
     const dir = engineDirOf(p);
     if (e && dir) {
@@ -295,13 +325,52 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   const col = centreOfLift(parts);
   const off = col ? mp.com.x - col.x : 0;
   const limit = BALANCE * meanChord(parts);
+  // The wings' balance (a tail alone carries nothing: a wingless balloon
+  // plane is judged by its balloons).
   const balance: VerdictKind | null =
-    col && off > limit
+    winged && col && off > limit
       ? "nose-heavy"
-      : col && off < -limit
+      : winged && col && off < -limit
         ? "tail-heavy"
         : null;
-  const lopsided = Math.abs(mp.com.z) > SIDE || liftOffset(parts, mp) > SIDE;
+  // The balloons: what they lift at the spawn (less, higher up), and where
+  // their lift pulls from, as an arm (m) about the COM: their moment over
+  // the weight, or over their own lift when they carry it all (hovering,
+  // they let out just enough).
+  const fade = Math.max(
+    0,
+    1 -
+      (world.heightAt(world.spawn.pos.x, world.spawn.pos.z) - world.seaLevel) /
+        BALLOON_CEILING
+  );
+  let up = 0;
+  let armX = 0;
+  let armZ = 0;
+  for (const p of parts) {
+    const lift = p.def.balloon?.lift ?? 0;
+    up += lift;
+    armX += lift * (p.pos.x - mp.com.x);
+    armZ += lift * (p.pos.z - mp.com.z);
+  }
+  const carried = Math.max(up, weight);
+  armX /= carried;
+  armZ /= carried;
+  /** Its balloons alone lift it off the runway. */
+  const rises = up * fade > weight;
+  const tilt: VerdictKind | null =
+    Math.abs(armZ) > SIDE
+      ? "lopsided"
+      : -armX > BALLOON_BALANCE
+        ? "nose-heavy"
+        : armX > BALLOON_BALANCE
+          ? "tail-heavy"
+          : null;
+  /** Out of balance fore and aft, by the wings or else by the balloons. */
+  const tipped = balance ?? tilt;
+  const lopsided =
+    Math.abs(mp.com.z) > SIDE ||
+    liftOffset(parts, mp) > SIDE ||
+    tilt === "lopsided";
 
   const engines = thrustAt.length > 0;
   const fuelled = fuelMax > 0;
@@ -311,10 +380,12 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   const running = engines && fuelled;
   const forward = (running ? push : 0) + boost;
   const canFly = running || clever;
-  const roll =
-    canFly && (balloon || forward > 0)
+  // A plane its balloons lift rises on its own: no roll needed.
+  const roll = rises
+    ? { lifts: true, rolled: 0, leaned: false }
+    : canFly && (balloon || forward > 0)
       ? takeoffRoll(design, world)
-      : { lifts: false, rolled: 0 };
+      : { lifts: false, rolled: 0, leaned: false };
   let kind: VerdictKind;
   if (!engines && !clever) kind = "no-push";
   else if (!fuelled && !clever) kind = "no-fuel";
@@ -323,12 +394,15 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
     // Why it stays down: the first reason that fits, else too heavy.
     if (maxLift < LIFT_MARGIN * weight) kind = "needs-wing";
     else if (forward < MIN_PUSH * weight) kind = "too-heavy";
+    // Leaning over as it tries (one float, a balloon on one tip).
+    else if (wheels && (tilt === "lopsided" || roll.leaned)) kind = "lopsided";
     else if (!wheels || roll.rolled < DRAGGING) kind = "no-wheels";
-    else if (balance) kind = balance;
+    else if (tipped) kind = tipped;
     else if (lopsided) kind = "lopsided";
     else kind = "too-heavy";
   } else if (!wheels) kind = "no-wheels";
-  else kind = balance ?? (lopsided ? "lopsided" : "ready");
+  else if (tilt === "lopsided") kind = tilt;
+  else kind = tipped ?? (lopsided ? "lopsided" : "ready");
   const good = roll.lifts && wheels;
 
   const gauges: Gauges = {
