@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.3.0",
+    date: "2026-12-21",
+    title: "Golden hour",
+    highlights: [
+      "The whole island now flies at golden hour: a low warm sun, a gold sky, soft haze and sunbeams through the clouds",
+      "Glowing turquoise water by the beaches, a deep teal sea, white foam on the sand and a sparkling path toward the sun",
+      "Sunlit green hills, sandy beaches and rocky points with big boulders round the lighthouse, and more palm trees",
+      "Big soft clouds lit gold by the sun",
+      "The hangar is warm and sunny, with sunbeams and dust in the air and the island outside its open doors",
+      "Engines and pods on a delta wing now sit at the wing's front edge, and pods under a wing hang below it",
+      "Flying draws your plane faster, so the new look stays smooth",
+    ],
+  },
+  {
     version: "0.2.0",
     date: "2026-12-20",
     title: "Cool parts",
