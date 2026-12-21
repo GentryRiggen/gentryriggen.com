@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.4.0",
+    date: "2026-12-21",
+    title: "Deliveries",
+    highlights: [
+      "Three new islands to fly to: Palm Key, Orchard Isle and Ridge Island, each with its own airport",
+      "Deliveries: carry crates, apples, tools, mail and glass between the islands, and earn up to three stars on each job",
+      "Land gently with glass, or it breaks. Lose a cargo box on the way and the cargo is lost",
+      "Stars open new parts. Locked parts show how many stars they need, and parts you already used stay yours",
+      "Find the shipwreck, the windmill, the waterfall and the lighthouse, and land on each new island, for more stars",
+      "Land at any airport to fill your tanks and take off again",
+      "The map shows every island, and lights guide you in to the airport you're delivering to",
+    ],
+  },
+  {
     version: "0.3.0",
     date: "2026-12-21",
     title: "Golden hour",
