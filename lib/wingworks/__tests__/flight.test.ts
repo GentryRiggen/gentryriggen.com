@@ -7,7 +7,8 @@ import {
   v3,
   type Vec3,
 } from "../math";
-import { partBox } from "../build/layout";
+import { layout, partBox } from "../build/layout";
+import { engineThrust } from "../sim/aero";
 import {
   STEP,
   TERRAIN_BEND,
@@ -21,13 +22,16 @@ import {
 } from "../sim/flight";
 import type { PlaneDesign } from "../build/design";
 import { HOME } from "../world/home";
-import { runwayFrame, type World } from "../world/world";
+import { onRunway, runwayFrame, type World } from "../world/world";
 import {
   backwardsPropPlane,
+  bigWheelsPlane,
+  jetPlane,
   lopsidedPlane,
   noWheelsPlane,
   noWingsPlane,
   oneWingPlane,
+  skidPlane,
   slowStartPlane,
   testPlane,
 } from "./fixtures";
@@ -479,6 +483,92 @@ describe("flight step", () => {
       expect(r.end).toBe("liftoff");
       // Slower than the starter: it really is slow to get going.
       expect(r.t).toBeGreaterThan(outcome(testPlane()).t);
+    });
+  });
+
+  describe("the new gear and engines", () => {
+    /**
+     * Speed lost in 1 s coasting at 10 m/s along +x with the engine off,
+     * rolling on the ground at (x, z).
+     */
+    const coastLoss = (design: PlaneDesign, x: number, z: number) => {
+      const s = createFlight(design, HOME);
+      const ground = HOME.heightAt(x, z);
+      s.pos = v3(x, s.pos.y - RW.centre.y + ground, z);
+      s.vel = v3(10, 0, 0);
+      s.fuel = 0;
+      // Let it settle onto its gear first.
+      fly(s, 0.5);
+      const before = fwdSpeed(s);
+      fly(s, 1);
+      return before - fwdSpeed(s);
+    };
+    // Flat grass on the shore past the runway's east end.
+    const GRASS = { x: 600, z: -20 };
+
+    it("big wheels roll on grass like a runway", () => {
+      const h = HOME.heightAt(GRASS.x, GRASS.z);
+      for (let dx = 0; dx <= 30; dx += 3)
+        expect(Math.abs(HOME.heightAt(GRASS.x + dx, GRASS.z) - h)).toBeLessThan(
+          0.01
+        );
+      expect(onRunway(HOME, GRASS.x, GRASS.z)).toBeNull();
+      const smallGrass = coastLoss(testPlane(), GRASS.x, GRASS.z);
+      const smallRunway = coastLoss(testPlane(), RW.centre.x, 0);
+      const bigGrass = coastLoss(bigWheelsPlane(), GRASS.x, GRASS.z);
+      const bigRunway = coastLoss(bigWheelsPlane(), RW.centre.x, 0);
+      // Small wheels drag in the grass; big ones roll as on the runway.
+      expect(smallGrass).toBeGreaterThan(2 * smallRunway);
+      expect(bigGrass).toBeLessThan(1.25 * bigRunway);
+      expect(bigGrass).toBeLessThan(0.5 * smallGrass);
+    });
+
+    it("a skid plane slides but lands", () => {
+      const x = RW_START - 400;
+      const s = launch(skidPlane(), v3(x, RW.centre.y + 40, 0), 30, 0, -2);
+      let touchT = NaN;
+      let landedT = NaN;
+      let touchX = NaN;
+      fly(s, 50, undefined, (st, e) => {
+        for (const x of e) {
+          if (x.type === "touchdown") {
+            touchT = st.t;
+            touchX = st.pos.x;
+          }
+          if (x.type === "landed") landedT = st.t;
+        }
+        return st.phase !== "flying" && st.phase !== "rolling";
+      });
+      expect(touchT).toBeLessThan(landedT);
+      expect(s.phase).toBe("landed");
+      // It slides: a longer rollout than the starter's braked wheels.
+      const w = launch(testPlane(), v3(x, RW.centre.y + 40, 0), 30, 0, -2);
+      let wheelTouchX = NaN;
+      fly(w, 50, undefined, (st, e) => {
+        if (e.some((x) => x.type === "touchdown")) wheelTouchX = st.pos.x;
+        return st.phase === "landed";
+      });
+      expect(w.phase).toBe("landed");
+      expect(s.pos.x - touchX).toBeGreaterThan(w.pos.x - wheelTouchX);
+    });
+
+    it("a skid plane takes off too", () => {
+      const s = createFlight(skidPlane(), HOME);
+      const ev = fly(s, 45, undefined, (_, e) =>
+        e.some((x) => x.type === "liftoff" || x.type === "stuck")
+      );
+      expect(ev.map((e) => e.type)).toContain("liftoff");
+    });
+
+    it("a jet's push does not fall off with speed", () => {
+      const jet = layout(jetPlane().parts).find((p) => p.def.id === "jet")!;
+      const e = jet.def.engine!;
+      expect(e.kind).toBe("jet");
+      expect(engineThrust(e, jet, 80, 1).x).toBeCloseTo(
+        engineThrust(e, jet, 0, 1).x,
+        6
+      );
+      expect(engineThrust(e, jet, 0, 1).x).toBeCloseTo(e.thrust, 6);
     });
   });
 

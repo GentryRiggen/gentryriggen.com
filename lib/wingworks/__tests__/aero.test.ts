@@ -46,6 +46,21 @@ describe("liftCoefficient", () => {
     expect(liftCoefficient(30 * D, 3)).toBeGreaterThanOrEqual(0.5 * peak);
     expect(liftCoefficient(30 * D, 3)).toBeLessThan(peak);
   });
+  it("a delta wing stalls later", () => {
+    const delta = (deg: number) => liftCoefficient(deg * D, 1.6, 26 * D);
+    // Still rising at 20 degrees, where a plain wing has stalled.
+    expect(delta(20)).toBeGreaterThan(delta(14));
+    expect(delta(26)).toBeGreaterThan(delta(20));
+    expect(liftCoefficient(20 * D, 1.6)).toBeLessThan(
+      liftCoefficient(14 * D, 1.6)
+    );
+    // Past 26 degrees it falls, softly.
+    expect(delta(30)).toBeLessThan(delta(26));
+    expect(delta(30)).toBeGreaterThan(0.9 * delta(26));
+    expect(delta(40)).toBeLessThan(delta(30));
+    // The stall angle defaults to 14 degrees.
+    expect(liftCoefficient(20 * D, 3, 14 * D)).toBe(liftCoefficient(20 * D, 3));
+  });
   it("is odd", () => {
     for (const a of [3, 10, 20, 40, 100]) {
       expect(liftCoefficient(-a * D, 2.5)).toBeCloseTo(
@@ -128,6 +143,18 @@ describe("surfaceForce", () => {
     const l = aeroLoads(parts, mp, flying(40, 5), v3(0, 0, 0), 0, true);
     expect(l.force.y).toBeGreaterThan(0);
   });
+  it("a surface's own stall angle is the one it stalls at", () => {
+    const late = { ...s, stallDeg: 26 };
+    const air = airOf(flying(40, 20));
+    expect(surfaceForce(late, right, air).y).toBeGreaterThan(
+      surfaceForce(s, right, air).y
+    );
+    // Not stalled, so no stall drag: less drag than the plain wing.
+    expect(surfaceForce(late, right, air).x).toBeGreaterThan(
+      surfaceForce(s, right, air).x
+    );
+  });
+
   it("a stalled or broadside surface still brakes", () => {
     const f = surfaceForce(s, right, v3(0, 30, 0)); // straight onto the underside
     expect(f.y).toBeGreaterThan(0);

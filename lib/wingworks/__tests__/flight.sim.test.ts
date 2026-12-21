@@ -23,6 +23,8 @@ import { HOME } from "../world/home";
 import {
   backwardsPropPlane,
   bigWingPlane,
+  biplanePlane,
+  deltaJetPlane,
   lopsidedPlane,
   noFinPlane,
   noTailPlane,
@@ -30,9 +32,11 @@ import {
   noWingsPlane,
   noseHeavyPlane,
   oneWingPlane,
+  skidPlane,
   tailHeavyPlane,
   testPlane,
   tooHeavyPlane,
+  twinPropPlane,
   wingTankPlane,
 } from "./fixtures";
 
@@ -182,6 +186,13 @@ const REFERENCE: [string, () => PlaneDesign, VerdictKind][] = [
   ["tail-heavy", tailHeavyPlane, "tail-heavy"],
 ];
 
+const NEW_PARTS: [string, () => PlaneDesign, VerdictKind][] = [
+  ["twin-engine", twinPropPlane, "ready"],
+  ["delta jet", () => deltaJetPlane(), "ready"],
+  ["biplane", biplanePlane, "ready"],
+  ["skid", skidPlane, "ready"],
+];
+
 const GROUNDED: [string, () => PlaneDesign, VerdictKind][] = [
   ["no wings", noWingsPlane, "needs-wing"],
   ["no propeller", noPropPlane, "no-push"],
@@ -198,34 +209,51 @@ afterAll(() => {
   console.log(summary.join("\n"));
 });
 
+/**
+ * 20 missions: every one leaves the ground and stays inside the bank clamp;
+ * a ready build lands on the home runway 19 times, a mild warning 15.
+ */
+function fliesAndLands(
+  name: string,
+  make: () => PlaneDesign,
+  kind: VerdictKind
+): void {
+  const design = make();
+  const { verdict } = analyse(design);
+  expect(verdict.kind).toBe(kind);
+  expect(verdict.good).toBe(true);
+  const results = Array.from({ length: RUNS }, (_, i) =>
+    mission(design, i + 1)
+  );
+  const landed = results.filter((x) => x.landedOn === RW.id).length;
+  const worst = Math.max(...results.map((x) => x.worstBank));
+  summary.push(
+    `${name} (${kind}): landed ${landed}/${RUNS}, worst bank ` +
+      `${(worst / DEG).toFixed(1)} deg, ends ` +
+      results.map((x) => x.end[0]).join("")
+  );
+  // Every flight leaves the ground and stays well inside the bank clamp
+  // (the finger asks for 45 degrees at most).
+  for (const x of results) expect(x.liftoff).toBe(true);
+  expect(worst).toBeLessThan(50 * DEG);
+  expect(worst).toBeLessThanOrEqual(BANK_CLAMP + 1e-6);
+  // Ready builds come home: 95% of runs land on the home runway.
+  if (kind === "ready") expect(landed).toBeGreaterThanOrEqual(19);
+  // The mild warnings still fly and land most of the time.
+  else expect(landed).toBeGreaterThanOrEqual(15);
+}
+
 describe("the bot flies the reference builds", () => {
   it.each(REFERENCE)(
     "%s: climbs, levels, comes home and lands, under control",
-    (name, make, kind) => {
-      const design = make();
-      const { verdict } = analyse(design);
-      expect(verdict.kind).toBe(kind);
-      expect(verdict.good).toBe(true);
-      const results = Array.from({ length: RUNS }, (_, i) =>
-        mission(design, i + 1)
-      );
-      const landed = results.filter((x) => x.landedOn === RW.id).length;
-      const worst = Math.max(...results.map((x) => x.worstBank));
-      summary.push(
-        `${name} (${kind}): landed ${landed}/${RUNS}, worst bank ` +
-          `${(worst / DEG).toFixed(1)} deg, ends ` +
-          results.map((x) => x.end[0]).join("")
-      );
-      // Every flight leaves the ground and stays well inside the bank clamp
-      // (the finger asks for 45 degrees at most).
-      for (const x of results) expect(x.liftoff).toBe(true);
-      expect(worst).toBeLessThan(50 * DEG);
-      expect(worst).toBeLessThanOrEqual(BANK_CLAMP + 1e-6);
-      // Ready builds come home: 95% of runs land on the home runway.
-      if (kind === "ready") expect(landed).toBeGreaterThanOrEqual(19);
-      // The mild warnings still fly and land most of the time.
-      else expect(landed).toBeGreaterThanOrEqual(15);
-    }
+    fliesAndLands
+  );
+});
+
+describe("the new parts fly the way they look", () => {
+  it.each(NEW_PARTS)(
+    "a twin-engine plane and a delta jet take off, fly a lap and land: %s",
+    fliesAndLands
   );
 });
 

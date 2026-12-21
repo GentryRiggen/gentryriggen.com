@@ -33,13 +33,15 @@ export type VerdictKind =
   | "nose-heavy"
   | "tail-heavy"
   | "lopsided"
+  /** No landing gear: no wheels, skid or float (or it drags on parts). */
   | "no-wheels"
   | "engine-backwards";
 
 export interface Verdict {
   kind: VerdictKind;
   /**
-   * The plane will fly: it lifts off and has wheels to land on (the bot
+   * The plane will fly: it lifts off and has gear to land on (wheels, a
+   * skid, or floats, which slide on land like skids; the bot
    * sims fly and land the reference builds). True for `ready` and for the
    * mild warnings a plane still flies with (nose-heavy, tail-heavy,
    * lopsided). False for builds that never get going and for one so
@@ -261,13 +263,14 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   let fuelMax = 0;
   let burn = 0;
   let units = 0;
+  /** Landing gear: wheels, a skid, or floats (skids on land). */
   let wheels = false;
   let push = 0;
   const thrustAt: { at: Vec3; dir: Vec3; thrust: number }[] = [];
   for (const p of parts) {
     fuelMax += p.def.fuel ?? 0;
     units += p.def.cargoUnits ?? 0;
-    if (p.def.wheel) wheels = true;
+    if (p.def.wheel || p.def.skid || p.def.float) wheels = true;
     const e = p.def.engine;
     const dir = engineDirOf(p);
     if (e && dir) {

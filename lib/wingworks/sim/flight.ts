@@ -38,7 +38,15 @@ import {
   type Runway,
   type World,
 } from "../world/world";
-import { AIR, G, aeroLoads, liftCoefficient, surfaceForce } from "./aero";
+import {
+  AIR,
+  G,
+  STALL,
+  aeroLoads,
+  liftCoefficient,
+  stallOf,
+  surfaceForce,
+} from "./aero";
 import {
   applyImpacts,
   sinkInSea,
@@ -151,6 +159,11 @@ const BANK_CLAMP = 60 * DEG;
 const PITCH_CLAMP = 35 * DEG;
 /** The helper's cap is measured against this angular acceleration. */
 const HELPER_ACCEL = 60 * DEG;
+/**
+ * Faster than this (m/s; the starter never is), the helper's cap grows
+ * with the square of the speed.
+ */
+const HELPER_FULL_SPEED = 50;
 /** Rate tracking gain: how quickly the helper matches its wanted rates. */
 const RATE_GAIN = 6;
 /**
@@ -171,8 +184,11 @@ const ROTATE_PITCH = 10 * DEG;
 /** Climb the helper adds hands-off when low, so takeoffs climb away. */
 const CLIMB_OUT = 6 * DEG;
 const SAFE_AGL = 70;
-/** Alpha above which the helper starts pushing the nose down. */
-const ALPHA_LIMIT = 12 * DEG;
+/**
+ * The helper starts pushing the nose down this far short of the wings'
+ * stall (12 degrees on ordinary wings; a delta flies on to 24).
+ */
+const ALPHA_MARGIN = 2 * DEG;
 const STUCK_AFTER = 4;
 /**
  * At the speed its wings lift it off but still on the ground this long, s:
@@ -201,8 +217,20 @@ const DAMPING = 0.7;
 const SEPARATE = 0.5; // m/s: the ground never throws a point out faster
 const MU_ROLL_RUNWAY = 0.02;
 const MU_ROLL_GRASS = 0.1;
+/**
+ * A skid (or a float on land) slides along like a ski, braked or not:
+ * slower to get going than wheels on a runway, a longer slide after a
+ * touchdown, but no worse on grass.
+ */
+const MU_SKID = 0.1;
 // Gentle: harder brakes tip a plane with short gear onto its nose.
 const MU_BRAKE = 0.25;
+/**
+ * The brakes start to let go this far nose down (rad), and have let go
+ * entirely NOSE_DIP further on.
+ */
+const NOSE_HOLD = 2 * DEG;
+const NOSE_DIP = 3 * DEG;
 const MU_SIDE = 0.8;
 const MU_SLIDE = 0.7;
 /** Water against anything moving through it (no tearing, no rolling). */
@@ -236,8 +264,21 @@ const APPROACH_RANGE = 600;
 const APPROACH_ALIGN = Math.cos(30 * DEG);
 const APPROACH_HEIGHT = 120;
 const APPROACH_WIDTH = 90;
-/** Approach power, eased to nothing when faster than the approach speed. */
-const APPROACH_THROTTLE = 0.45;
+/**
+ * Approach power: the engines push this share of the plane's weight at the
+ * approach speed (the starter's propeller about half open), eased to
+ * nothing when faster than the approach speed, so a heavy plane or a weak
+ * engine gets more throttle and a strong one less.
+ */
+const APPROACH_PUSH = 0.115;
+/**
+ * On the auto-approach, a fast plane (a jet, a delta) is slowed toward the
+ * approach speed by an invisible airbrake: this much deceleration per m/s
+ * too fast, 1/s, up to APPROACH_BRAKE_MAX (m/s^2). A clean plane would
+ * otherwise come down the glide path faster than it can touch down.
+ */
+const APPROACH_BRAKE = 0.4;
+const APPROACH_BRAKE_MAX = 2;
 /** Approach speed as a multiple of the stall speed. */
 const APPROACH_SPEED = 1.4;
 const GLIDE = 4 * DEG;
@@ -253,6 +294,8 @@ const GLIDE_MIN = 2 * DEG;
  * rising shore before it).
  */
 const AIM_IN = 120;
+/** Fastest sink (m/s) the approach asks for to get down onto its path. */
+const PATH_SINK = 5.5;
 const CUSHION_AGL = 30;
 const CUSHION_SINK = 6;
 const APPROACH_SINK = 2;
@@ -268,10 +311,17 @@ const MAX_OMEGA = 5;
 const MAX_ACCEL = 30 * G;
 const MAX_ANG_ACCEL = 60;
 
+/**
+ * What touches the ground at a contact point: landing gear (wheels, rough
+ * wheels that roll on grass as on a runway, a skid or a float on land, which
+ * slide like skis) or any other part (it scrapes).
+ */
+type Gear = "wheel" | "rough" | "skid" | null;
+
 interface ContactPoint {
   /** Plane-local. */
   p: Vec3;
-  wheel: boolean;
+  gear: Gear;
   /** Index of its part in the parts list. */
   part: number;
 }
@@ -283,6 +333,12 @@ interface Geometry {
   radius: number;
   /** Origin height above the ground when resting on the lowest points. */
   rest: number;
+  /**
+   * The wings' stall angle, rad: area-weighted over the flat surfaces (14
+   * degrees for ordinary wings, more for a delta). The helper flies short
+   * of it; `liftK` is the lift there.
+   */
+  stall: number;
   /** Lift per (m/s)^2 at the stall from every flat-ish surface. */
   liftK: number;
   /**
@@ -312,6 +368,16 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
   const hit = geoCache.get(parts);
   if (hit) return hit;
   const contacts: ContactPoint[] = [];
+  let flatArea = 0;
+  let flatStall = 0;
+  for (const r of parts) {
+    const s = r.def.surface;
+    const frame = surfaceOf(r);
+    if (!s || !frame || Math.abs(frame.normal.y) < 0.7) continue;
+    flatArea += s.area;
+    flatStall += s.area * stallOf(s);
+  }
+  const stall = flatArea > 0 ? flatStall / flatArea : STALL;
   let liftK = 0;
   let rotateK = 0;
   let drag = 0;
@@ -324,15 +390,25 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
     const r = parts[i];
     const box = partBox(r);
     const h = box.half;
+    const def = r.def;
+    // The bottom of a part's box is its gear, if it is gear.
+    const bottom: Gear = def.wheel
+      ? def.wheel.rough
+        ? "rough"
+        : "wheel"
+      : def.skid || def.float
+        ? "skid"
+        : null;
     for (const sx of [-1, 1])
       for (const sy of [-1, 1])
         for (const sz of [-1, 1]) {
-          const wheel = r.def.wheel !== undefined && sy < 0;
+          const gear = sy < 0 ? bottom : null;
           // Wheels stand a little inside their box's width.
-          const local = v3(sx * h.x, sy * h.y, sz * h.z * (wheel ? 0.85 : 1));
+          const inset = def.wheel && gear ? 0.85 : 1;
+          const local = v3(sx * h.x, sy * h.y, sz * h.z * inset);
           contacts.push({
             p: add(box.centre, qRotate(box.rot, local)),
-            wheel,
+            gear,
             part: i,
           });
         }
@@ -343,7 +419,7 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
         0.5 *
         AIR *
         s.area *
-        liftCoefficient(14 * DEG, s.aspect) *
+        liftCoefficient(stall, s.aspect, stallOf(s)) *
         Math.abs(frame.normal.y);
     }
     drag += r.def.dragArea + (s ? 0.03 * s.area : 0);
@@ -382,6 +458,7 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
     contacts,
     radius,
     rest: -low,
+    stall,
     liftK,
     rotateK: Math.max(rotateK, 0),
     dragK: 0.5 * AIR * drag,
@@ -616,7 +693,13 @@ interface ContactResult {
   force: Vec3;
   torque: Vec3;
   any: boolean;
+  /** Some landing gear (wheels, a skid) is on land. */
   wheel: boolean;
+  /**
+   * Rolling friction of the gear on land (mean over its points, brakes
+   * off), for the takeoff check; MU_SLIDE with none.
+   */
+  rollMu: number;
   /** Some point is in the sea. */
   sea: boolean;
   /** Some point is on land (not the sea). */
@@ -632,7 +715,7 @@ interface Hit {
   depth: number;
   /** World velocity of the point. */
   vp: Vec3;
-  wheel: boolean;
+  gear: Gear;
   part: number;
   /** Pressed into the sea rather than the land. */
   sea: boolean;
@@ -688,7 +771,7 @@ function touching(
       n: normalAt(world, pw.x, pw.z),
       depth,
       vp: add(s.vel, cross(omegaW, arm)),
-      wheel: cp.wheel,
+      gear: cp.gear,
       part: cp.part,
       sea: land < world.seaLevel,
     });
@@ -710,6 +793,7 @@ function groundContact(
     torque: v3(0, 0, 0),
     any: false,
     wheel: false,
+    rollMu: MU_SLIDE,
     sea: false,
     land: false,
     clearance: touch.clearance,
@@ -722,6 +806,9 @@ function groundContact(
   const conj = qConj(s.rot);
   const runway = onRunway(world, c.x, c.z) !== null;
   const share = 1 / touch.hits.length;
+  let gearMu = 0;
+  let gearHits = 0;
+  const nose = Math.asin(clamp(fwd.y, -1, 1));
   for (const h of touch.hits) {
     const rnB = qRotate(conj, cross(h.arm, h.n));
     const meff = 1 / (1 / m + dot(rnB, mulM(s.mp.invInertia, rnB)));
@@ -741,13 +828,15 @@ function groundContact(
     const need = scale(add(scale(vt, stopMass / STEP), pushT), -1);
     if (h.sea) out.sea = true;
     else out.land = true;
-    if (h.wheel && !wreck && !h.sea) {
+    if (h.gear && !wreck && !h.sea) {
       out.wheel = true;
       const rollDir = sub(fwd, scale(h.n, dot(fwd, h.n)));
       const rl = len(rollDir);
       const roll = rl > 1e-6 ? scale(rollDir, 1 / rl) : v3(1, 0, 0);
       const side = cross(h.n, roll);
-      const mu = s.braking ? MU_BRAKE : runway ? MU_ROLL_RUNWAY : MU_ROLL_GRASS;
+      const mu = gearFriction(h.gear, runway, s.braking, nose);
+      gearMu += gearFriction(h.gear, runway, false, 0);
+      gearHits++;
       const fr = clamp(dot(need, roll), -mu * fn, mu * fn);
       const fs = clamp(dot(need, side), -MU_SIDE * fn, MU_SIDE * fn);
       f = add(f, add(scale(roll, fr), scale(side, fs)));
@@ -760,7 +849,26 @@ function groundContact(
     out.force = add(out.force, f);
     out.torque = add(out.torque, cross(h.arm, f));
   }
+  if (gearHits > 0) out.rollMu = gearMu / gearHits;
   return out;
+}
+
+/**
+ * Friction along the way it rolls for one gear point on land. The brakes
+ * let go as the nose dips (`pitch` past NOSE_HOLD), so a plane
+ * with its engines out front rolls on instead of tipping onto its nose.
+ */
+function gearFriction(
+  gear: NonNullable<Gear>,
+  runway: boolean,
+  braking: boolean,
+  pitch: number
+): number {
+  if (gear === "skid") return MU_SKID;
+  const roll = runway || gear === "rough" ? MU_ROLL_RUNWAY : MU_ROLL_GRASS;
+  if (!braking) return roll;
+  const hold = clamp(1 + (pitch + NOSE_HOLD) / NOSE_DIP, 0, 1);
+  return roll + (MU_BRAKE - roll) * hold;
 }
 
 /**
@@ -811,13 +919,18 @@ function helperTorque(
   // HELPER_CAP, so a lopsided plane still pulls as before).
   const kYaw = UNSTEADY_FLOOR + (1 - UNSTEADY_FLOOR) * steady.yaw;
   const kPitch = UNSTEADY_FLOOR + (1 - UNSTEADY_FLOOR) * steady.pitch;
+  // Like a real plane's controls, the helper gets stronger with speed past
+  // HELPER_FULL_SPEED (with the air pushing on it, as the build's own
+  // torques do), so a jet at full power is held as the starter is.
+  const v = len(s.vel);
+  const authority = Math.max(1, (v / HELPER_FULL_SPEED) ** 2);
   const caps = [I[0], I[4] * kYaw, I[8] * kPitch].map(
-    (i) => HELPER_CAP * i * HELPER_ACCEL
+    (i) => HELPER_CAP * i * HELPER_ACCEL * authority
   );
   // Pitch only: a trim that builds up holds the climb against the tail's
   // stability. Roll and yaw get none, so a lopsided plane still pulls.
   if (trimming) {
-    s.trim += I[8] * TRIM_GAIN * (wz - s.omega.z) * STEP;
+    s.trim += I[8] * TRIM_GAIN * authority * (wz - s.omega.z) * STEP;
     s.trim = clamp(s.trim, -caps[2], caps[2]);
   } else {
     s.trim = 0;
@@ -848,9 +961,11 @@ function helperTorque(
 }
 
 /**
- * One fixed step of STEP seconds; mutates `s`. Ground: wheels roll, other
- * parts slide. Liftoff once nothing touches and the lowest point is clear;
- * touchdown on wheels, slow and level, cuts the engines and brakes; stopped
+ * One fixed step of STEP seconds; mutates `s`. Ground: wheels roll (rough
+ * ones on grass as on a runway), skids and floats on land slide like skis,
+ * other parts scrape. Liftoff once nothing touches and the lowest point is
+ * clear; touchdown on that gear, slow and level, cuts the engines and
+ * brakes; stopped
  * on a runway is `landed` (tanks refilled). `groundTime` counts seconds on
  * the ground without a way into the air (too slow for the runway left, off
  * the runway, rolling backwards, pulled over by its own wings, banked past
@@ -907,7 +1022,13 @@ export function step(
   let throttle = engineOn ? 1 : 0;
   if (engineOn && s.approach && s.vel.y < 0) {
     const vApp = APPROACH_SPEED * stallSpeed(geo, m);
-    throttle = APPROACH_THROTTLE * clamp((vApp + 5 - speed) / 5, 0, 1);
+    const most = geo.prop * (1 - 0.65 * Math.min(vApp / 70, 1)) + geo.jet;
+    const power = most > 0 ? clamp((APPROACH_PUSH * m * G) / most, 0, 1) : 1;
+    // Slower than the approach speed (a delta high on its wing), it opens
+    // up toward full power to hold it.
+    throttle =
+      power * clamp((vApp + 5 - speed) / 5, 0, 1) +
+      (1 - power) * clamp((vApp - speed) / 5, 0, 1);
   }
   s.throttle = throttle;
 
@@ -996,8 +1117,11 @@ export function step(
       wantBankRate = clamp(-2 * att.bank, -MAX_ROLL_RATE, MAX_ROLL_RATE);
       wantYawRate = inRoll * TAXI_RATE + runwayHold(world, c, att);
     } else if (onLand) {
-      // Rolling out after a touchdown (or settled somewhere): keep straight.
+      // Rolling out after a touchdown (or settled somewhere): keep straight,
+      // and level: the trim builds against the brakes and the wings' pull,
+      // so big wings or a heavy nose don't tip it slowly onto its nose.
       wantPitchRate = clamp(-1.5 * att.pitch, -MAX_PITCH_RATE, MAX_PITCH_RATE);
+      trimming = true;
       wantBankRate = clamp(-2 * att.bank, -MAX_ROLL_RATE, MAX_ROLL_RATE);
       wantYawRate = inRoll * TAXI_RATE + runwayHold(world, c, att);
     } else {
@@ -1007,12 +1131,17 @@ export function step(
       const a = s.approach ? approachOf(world, c, att.fwd, s.approach) : null;
       if (a) {
         // Glide path to a point just past the threshold, then a gentle sink.
-        const hr = s.pos.y - geo.rest - a.runway.centre.y;
         const toAim = AIM_IN - a.along;
         if (toAim > 0) {
-          const hWant = toAim * Math.tan(GLIDE);
+          const low = belowPath(s, world, geo, c);
+          // Back down onto the path no faster than PATH_SINK: a fast plane
+          // diving at the full angle would go through it and come in low.
+          const steepest = Math.min(
+            2 * GLIDE,
+            Math.asin(clamp(PATH_SINK / Math.max(speed, 1), 0, 1))
+          );
           climbWant +=
-            -GLIDE + clamp((hWant - hr) * 0.02, -GLIDE, GLIDE - GLIDE_MIN);
+            -GLIDE + clamp(low * 0.02, GLIDE - steepest, GLIDE - GLIDE_MIN);
         } else {
           climbWant += -Math.asin(clamp(1.5 / Math.max(speed, 1), 0, 1));
         }
@@ -1040,7 +1169,7 @@ export function step(
       climbWant = clamp(climbWant, -WANT_PITCH, WANT_PITCH);
       const alpha = Math.atan2(-velBody.y, Math.max(velBody.x, 1e-3));
       wantPitchRate = 0.8 * (climbWant - climb);
-      wantPitchRate -= 2 * Math.max(alpha - ALPHA_LIMIT, 0);
+      wantPitchRate -= 2 * Math.max(alpha - (geo.stall - ALPHA_MARGIN), 0);
       wantPitchRate = clamp(wantPitchRate, -MAX_PITCH_RATE, MAX_PITCH_RATE);
       wantBankRate = clamp(
         2 * (bankWant - att.bank),
@@ -1056,6 +1185,14 @@ export function step(
       const slip = Math.atan2(airBody.z, Math.max(Math.abs(airBody.x), 1));
       wantSlipRate = 1.5 * (1 - geo.steady.yaw) * slip;
 
+      if (s.approach && speed > 1 && belowPath(s, world, geo, c) <= 0) {
+        const vApp = APPROACH_SPEED * stallSpeed(geo, m);
+        const over = speed - (vApp + 5);
+        if (over > 0) {
+          const brake = Math.min(APPROACH_BRAKE * over, APPROACH_BRAKE_MAX);
+          force = add(force, scale(s.vel, (-brake * m) / speed));
+        }
+      }
       // Ground cushion: soften a fast sink close to the ground.
       const sinkCap = s.approach ? APPROACH_SINK : CUSHION_SINK;
       if (agl < CUSHION_AGL && -s.vel.y > sinkCap) {
@@ -1193,11 +1330,7 @@ export function step(
       s.groundTime = 0;
       events.push({ type: "liftoff" });
     } else if (!s.airborneOnce && ground.any) {
-      const mu = !ground.wheel
-        ? MU_SLIDE
-        : onRunway(world, c.x, c.z)
-          ? MU_ROLL_RUNWAY
-          : MU_ROLL_GRASS;
+      const mu = ground.rollMu;
       // At its lift-off speed and still down for a while, or rolling over
       // onto a wing tip: it isn't going to get up either.
       const fwdSpeed = dot(s.vel, att.fwd);
@@ -1287,6 +1420,25 @@ function impactOf(h: Hit): Impact {
 
 function advanceDebris(s: FlightState, world: World): void {
   for (const d of s.debris) stepDebris(d, world, STEP);
+}
+
+/**
+ * Metres below the auto-approach's glide path (negative: above it), 0
+ * without an approach or once past the point it aims at.
+ */
+function belowPath(
+  s: FlightState,
+  world: World,
+  geo: Geometry,
+  c: Vec3
+): number {
+  if (!s.approach) return 0;
+  const a = approachOf(world, c, attitudeOf(s.rot).fwd, s.approach);
+  if (!a) return 0;
+  const toAim = AIM_IN - a.along;
+  if (toAim <= 0) return 0;
+  const hr = s.pos.y - geo.rest - a.runway.centre.y;
+  return toAim * Math.tan(GLIDE) - hr;
 }
 
 function stallSpeed(geo: Geometry, mass: number): number {

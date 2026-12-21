@@ -28,6 +28,11 @@ const TURN_OUT = 400;
 /** Line-following lookahead, m: smaller turns onto the line harder. */
 const LOOK = 250;
 /**
+ * TURN_OUT and LOOK suit a plane up to this fast (m/s); a faster one turns
+ * wider (its radius grows with speed squared), so they grow with it.
+ */
+const WIDE_FROM = 45;
+/**
  * Lined up: inside a funnel that narrows toward the runway, this far off
  * the centreline (m) and off its heading (rad) where the descent starts,
  * widening by FUNNEL_CROSS m and FUNNEL_HEADING rad per metre farther out.
@@ -170,6 +175,8 @@ export function botInput(
   if (s.approach) return { pitch: 0, roll: 0 };
 
   const side = sideOf(world, r);
+  const speed = Math.hypot(s.vel.x, s.vel.z);
+  const wide = Math.max(1, (speed / WIDE_FROM) ** 2);
   const ax = Math.cos(side.heading);
   const az = Math.sin(side.heading);
   const dx = c.x - side.start.x;
@@ -188,13 +195,16 @@ export function botInput(
     Math.abs(headErr) < LINED_HEADING + FUNNEL_HEADING * out;
 
   let heading: number;
-  if (along <= -GATE || lined) {
+  // Past the gate but still heading out (a fast plane overshoots it): fly
+  // on out and turn round, rather than turning in wide and off the line.
+  const inbound = Math.abs(headErr) < Math.PI / 2;
+  if ((along <= -GATE && inbound) || lined) {
     // Follow the centreline in.
-    heading = side.heading + Math.atan2(-cross, LOOK);
+    heading = side.heading + Math.atan2(-cross, LOOK * wide);
   } else {
     // Head out to beyond the gate, then the line brings it round.
-    const gx = side.start.x - ax * (GATE + TURN_OUT);
-    const gz = side.start.z - az * (GATE + TURN_OUT);
+    const gx = side.start.x - ax * (GATE + TURN_OUT * wide);
+    const gz = side.start.z - az * (GATE + TURN_OUT * wide);
     heading = Math.atan2(gz - c.z, gx - c.x);
   }
   const roll = steerTo(heading, att.heading);

@@ -4,9 +4,15 @@ import { layout } from "../build/layout";
 import { massProps } from "../sim/mass";
 import { centreOfLift } from "../sim/aero";
 import { analyse, type VerdictKind } from "../sim/verdict";
+import { steadiness } from "../sim/flight";
 import {
   backwardsPropPlane,
   bigWingPlane,
+  biplanePlane,
+  deltaJetPlane,
+  jetPlane,
+  skidPlane,
+  twinPropPlane,
   lopsidedPlane,
   noWheelsPlane,
   noWingsPlane,
@@ -153,6 +159,59 @@ describe("verdict", () => {
       good: true,
       canFly: true,
     });
+  });
+
+  it("a jet plane is ready", () => {
+    expect(analyse(jetPlane()).verdict).toEqual({
+      kind: "ready",
+      good: true,
+      canFly: true,
+    });
+  });
+
+  it("a delta-wing jet is ready", () => {
+    expect(analyse(deltaJetPlane()).verdict).toEqual({
+      kind: "ready",
+      good: true,
+      canFly: true,
+    });
+  });
+
+  it("a twin-engine plane is ready", () => {
+    expect(analyse(twinPropPlane()).verdict).toEqual({
+      kind: "ready",
+      good: true,
+      canFly: true,
+    });
+  });
+
+  it("a biplane flies", () => {
+    expect(analyse(biplanePlane()).verdict.good).toBe(true);
+  });
+
+  it("a skid is landing gear, and so are floats on land", () => {
+    expect(analyse(skidPlane()).verdict).toMatchObject({ good: true });
+    expect(kindOf(skidPlane())).not.toBe("no-wheels");
+    // (A float under the starter would hit its propeller: the jet plane.)
+    const floats = plus(
+      without(jetPlane(), "wheels-small"),
+      "floats",
+      "cockpit",
+      "bottom"
+    );
+    expect(analyse(floats).verdict).toMatchObject({ good: true });
+    expect(kindOf(floats)).not.toBe("no-wheels");
+  });
+
+  it("big fin steadies more than the small fin", () => {
+    const yaw = (d: PlaneDesign) => {
+      const parts = layout(d.parts);
+      return steadiness(parts, massProps(parts, 200, 0)).yaw;
+    };
+    const big = yaw(deltaJetPlane("fin-big"));
+    const small = yaw(deltaJetPlane("tail-fin"));
+    expect(small).toBeGreaterThan(0);
+    expect(big).toBeGreaterThan(1.5 * small);
   });
 
   it("the first problem in the order wins", () => {

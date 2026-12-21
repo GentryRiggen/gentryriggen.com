@@ -8,16 +8,28 @@ export const G = 9.81;
 
 const CD0 = 0.02;
 const OSWALD = 0.8;
-const STALL = (14 * Math.PI) / 180;
+const DEG = Math.PI / 180;
+/** Stall angle of a surface that names none (SurfaceDef.stallDeg). */
+export const STALL = 14 * DEG;
 const FLAT_PLATE = 1.2;
 
+/** A surface's stall angle, radians. */
+export function stallOf(s: SurfaceDef): number {
+  return s.stallDeg !== undefined ? s.stallDeg * DEG : STALL;
+}
+
 /**
- * Lift coefficient: linear (finite-wing slope) to 14 degrees, then a soft
- * fall-off towards a flat plate's zero at 90 degrees (cos-shaped, so about
- * 95% of peak is left at 30 degrees). Odd in alpha; past 90 degrees (the
- * air coming from behind) it folds back and reverses.
+ * Lift coefficient: linear (finite-wing slope) to the stall (14 degrees
+ * unless the surface says otherwise: a delta's is 26), then a soft fall-off
+ * towards a flat plate's zero at 90 degrees (cos-shaped, so about 95% of
+ * peak is left 16 degrees past it). Odd in alpha; past 90 degrees (the air
+ * coming from behind) it folds back and reverses.
  */
-export function liftCoefficient(alphaRad: number, aspect: number): number {
+export function liftCoefficient(
+  alphaRad: number,
+  aspect: number,
+  stallRad: number = STALL
+): number {
   const ar = Math.max(aspect, 0.3);
   const slope = (2 * Math.PI * ar) / (ar + 2);
   const sign = alphaRad < 0 ? -1 : 1;
@@ -28,11 +40,12 @@ export function liftCoefficient(alphaRad: number, aspect: number): number {
     a = Math.PI - a;
     flip = -1;
   }
-  const peak = slope * STALL;
+  const stall = Math.min(Math.max(stallRad, 1 * DEG), 80 * DEG);
+  const peak = slope * stall;
   const cl =
-    a <= STALL
+    a <= stall
       ? slope * a
-      : peak * Math.cos((Math.PI / 2) * ((a - STALL) / (Math.PI / 2 - STALL)));
+      : peak * Math.cos((Math.PI / 2) * ((a - stall) / (Math.PI / 2 - stall)));
   return sign * flip * cl;
 }
 
@@ -56,15 +69,13 @@ export function surfaceForce(
   const across = dot(airVelBody, frame.normal);
   // |along|: air from behind still pushes an underside-struck surface up.
   const alpha = Math.atan2(across, Math.abs(along));
-  const cl = liftCoefficient(alpha, s.aspect);
+  const stall = stallOf(s);
+  const cl = liftCoefficient(alpha, s.aspect, stall);
   const lift = sub(frame.normal, scale(flow, dot(frame.normal, flow)));
   const liftLen = len(lift);
   const liftDir = liftLen > 1e-9 ? scale(lift, 1 / liftLen) : ZERO;
   const a = Math.abs(alpha);
-  const stalled = Math.min(
-    Math.max((a - STALL) / (20 * (Math.PI / 180)), 0),
-    1
-  );
+  const stalled = Math.min(Math.max((a - stall) / (20 * DEG), 0), 1);
   const cd =
     CD0 +
     (cl * cl) / (Math.PI * OSWALD * Math.max(s.aspect, 0.3)) +

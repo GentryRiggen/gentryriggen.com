@@ -164,3 +164,77 @@ export function slowStartPlane(): PlaneDesign {
     TANK,
   ]);
 }
+
+/** The starter with a jet under each wing instead of the propeller. */
+export function jetPlane(): PlaneDesign {
+  return build([
+    { ...WINGS, key: "wing" },
+    { part: "jet", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
+/**
+ * A delta-wing jet: a body ahead of the cockpit with a nose cone, a big
+ * tank and the nose wheels, the delta wings on the cockpit with big wheels
+ * under them, the jet behind the cockpit and a big fin (or `fin`) on its
+ * roof.
+ */
+export function deltaJetPlane(
+  fin: "fin-big" | "tail-fin" = "fin-big"
+): PlaneDesign {
+  return build([
+    { part: "fuselage", on: "cockpit", socket: "nose", key: "body" },
+    { part: "nose-cone", on: "body", socket: "back" },
+    { part: "tank-big", on: "body", socket: "top" },
+    { part: "wheels-small", on: "body", socket: "bottom" },
+    { ...WINGS, part: "wing-delta", key: "wing" },
+    { part: "wheels-big", on: "wing", socket: "under", mirror: true },
+    { part: "jet", on: "cockpit", socket: "tail" },
+    { part: fin, on: "cockpit", socket: "top" },
+  ]);
+}
+
+/**
+ * Two twin propellers under the big wings (none on the nose: a nose cone
+ * there), the starter's tail and wheels and a big tank on the roof.
+ */
+export function twinPropPlane(): PlaneDesign {
+  return build([
+    { part: "nose-cone", on: "cockpit", socket: "nose" },
+    { ...WINGS, part: "wing-big", key: "wing" },
+    { part: "twin-prop", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    { part: "tank-big", on: "cockpit", socket: "top" },
+  ]);
+}
+
+/** The starter with the biplane wings instead of the small ones. */
+export function biplanePlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, part: "wing-biplane" },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
+/** The starter with a skid under the cockpit instead of its wheels. */
+export function skidPlane(): PlaneDesign {
+  return build([NOSE_PROP, WINGS, ...TAIL, { ...GEAR, part: "skid" }, TANK]);
+}
+
+/** The starter with big (rough-ground) wheels instead of the small ones. */
+export function bigWheelsPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    WINGS,
+    ...TAIL,
+    { ...GEAR, part: "wheels-big" },
+    TANK,
+  ]);
+}
