@@ -265,3 +265,40 @@ describe("swapCockpit", () => {
     expect(result.current.design.parts).toEqual(before.parts);
   });
 });
+
+describe("progress", () => {
+  it("keeps the best stars and finds once", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    act(() => result.current.recordJob("apples", 1));
+    act(() => result.current.recordJob("apples", 3));
+    act(() => result.current.recordJob("apples", 2));
+    expect(result.current.save.stars.apples).toBe(3);
+    act(() => result.current.recordFound(["wreck", "wreck"]));
+    expect(result.current.save.found).toEqual(["wreck"]);
+    expect(stored().stars.apples).toBe(3);
+    expect(result.current.totalStars).toBe(4);
+  });
+
+  it("holds new parts until they are shown", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.pendingUnlocks).toEqual([]);
+    act(() => result.current.recordJob("apples", 2));
+    expect(result.current.pendingUnlocks).toEqual([
+      "wheels-big",
+      "tank-big",
+      "balloon",
+      "parachute",
+    ]);
+    expect(result.current.unlocked.has("balloon")).toBe(true);
+    act(() => result.current.markUnlocksShown());
+    expect(result.current.pendingUnlocks).toEqual([]);
+    expect(stored().shownStars).toBe(2);
+  });
+
+  it("the job is not saved", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    act(() => result.current.setJob("glass"));
+    expect(result.current.job).toBe("glass");
+    expect(JSON.stringify(stored())).not.toContain("glass");
+  });
+});

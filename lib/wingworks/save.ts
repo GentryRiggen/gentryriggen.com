@@ -2,7 +2,11 @@
 import { hasOwn } from "@/lib/game-kit/compat";
 import { ROOT_UID, type PlaneDesign } from "./build/design";
 import type { PlacedPart } from "./build/layout";
+import { JOB_IDS, type JobId } from "./jobs/jobs";
 import { PARTS } from "./parts/catalog";
+import type { PartId } from "./parts/types";
+import { DISCOVERY_IDS, type DiscoveryId } from "./progress/discovery";
+import { MAX_STARS, STARTING_KIT } from "./progress/unlocks";
 import { starterPlane } from "./starter";
 
 export const SAVE_KEY = "wingworks:v1";
@@ -16,11 +20,39 @@ export interface Settings {
   sound: boolean;
   mirror: boolean;
 }
-export interface SaveData {
+/** What 0.1 to 0.3 saved. */
+export interface SaveDataV1 {
   schema: 1;
   settings: Settings;
   planes: PlaneDesign[];
   current: string | null;
+}
+export interface SaveData extends Omit<SaveDataV1, "schema"> {
+  schema: 2;
+  /** Best stars per job (1 to 3); a job with none is missing. */
+  stars: Partial<Record<JobId, 1 | 2 | 3>>;
+  /** Discoveries made, each once. */
+  found: DiscoveryId[];
+  /** Parts that stay open whatever the stars (grandfathered from 0.3). */
+  extraParts: PartId[];
+  /** The star total last shown on the unlock card. */
+  shownStars: number;
+}
+
+/** A 0.3 save keeps every part its planes use: none is ever locked away. */
+export function migrate1to2(v1: SaveDataV1): SaveData {
+  const kit = new Set<PartId>(STARTING_KIT);
+  const extra = new Set<PartId>();
+  for (const plane of v1.planes)
+    for (const p of plane.parts) if (!kit.has(p.part)) extra.add(p.part);
+  return {
+    ...v1,
+    schema: 2,
+    stars: {},
+    found: [],
+    extraParts: [...extra],
+    shownStars: 0,
+  };
 }
 
 type Json = Record<string, unknown>;
@@ -30,10 +62,14 @@ const isObj = (v: unknown): v is Json =>
 export function emptySave(now: number): SaveData {
   const starter = starterPlane("starter", now);
   return {
-    schema: 1,
+    schema: 2,
     settings: { sound: true, mirror: true },
     planes: [starter],
     current: starter.id,
+    stars: {},
+    found: [],
+    extraParts: [],
+    shownStars: 0,
   };
 }
 
@@ -97,6 +133,53 @@ function parseDesign(v: unknown, now: number): PlaneDesign | null {
   return { id: v.id, name: parseName(v.name), parts, updatedAt };
 }
 
+/** Progress fields of a schema 2 save; true in `ok` when nothing was cut. */
+function parseProgress(json: Json): {
+  progress: Pick<SaveData, "stars" | "found" | "extraParts" | "shownStars">;
+  ok: boolean;
+} {
+  let ok = true;
+  const stars: SaveData["stars"] = {};
+  if (isObj(json.stars)) {
+    for (const [k, v] of Object.entries(json.stars)) {
+      const id = JOB_IDS.find((j) => j === k);
+      if (!id || typeof v !== "number" || !Number.isFinite(v)) {
+        ok = false;
+        continue;
+      }
+      const n = Math.min(3, Math.floor(v));
+      if (n < 1) {
+        if (v !== 0) ok = false;
+        continue;
+      }
+      if (n !== v) ok = false;
+      stars[id] = n as 1 | 2 | 3;
+    }
+  } else if (json.stars !== undefined) ok = false;
+  const found: DiscoveryId[] = [];
+  if (Array.isArray(json.found)) {
+    for (const v of json.found) {
+      const id = DISCOVERY_IDS.find((d) => d === v);
+      if (id && !found.includes(id)) found.push(id);
+      else ok = false;
+    }
+  } else if (json.found !== undefined) ok = false;
+  const extraParts: PartId[] = [];
+  if (Array.isArray(json.extraParts)) {
+    for (const v of json.extraParts) {
+      if (typeof v === "string" && hasOwn(PARTS, v)) {
+        if (!extraParts.includes(v as PartId)) extraParts.push(v as PartId);
+      } else ok = false;
+    }
+  } else if (json.extraParts !== undefined) ok = false;
+  let shownStars = 0;
+  if (typeof json.shownStars === "number" && Number.isFinite(json.shownStars)) {
+    shownStars = Math.max(0, Math.min(MAX_STARS, Math.floor(json.shownStars)));
+    if (shownStars !== json.shownStars) ok = false;
+  } else if (json.shownStars !== undefined) ok = false;
+  return { progress: { stars, found, extraParts, shownStars }, ok };
+}
+
 export function parseSave(
   raw: string | null,
   now: number
@@ -110,7 +193,8 @@ export function parseSave(
   }
   if (!isObj(json)) return { data: emptySave(now), salvaged: true };
 
-  let salvaged = json.schema !== 1;
+  // A 0.3 save is backed up before it is first written as schema 2.
+  let salvaged = json.schema !== 2;
   const planes: PlaneDesign[] = [];
   const rawPlanes = Array.isArray(json.planes) ? json.planes : [];
   if (!Array.isArray(json.planes)) salvaged = true;
@@ -140,18 +224,19 @@ export function parseSave(
       ? json.current
       : (planes[0]?.id ?? null);
   if (current !== json.current) salvaged = true;
-  return {
-    data: {
-      schema: 1,
-      settings: {
-        sound: typeof s.sound === "boolean" ? s.sound : true,
-        mirror: typeof s.mirror === "boolean" ? s.mirror : true,
-      },
-      planes,
-      current,
+  const v1: SaveDataV1 = {
+    schema: 1,
+    settings: {
+      sound: typeof s.sound === "boolean" ? s.sound : true,
+      mirror: typeof s.mirror === "boolean" ? s.mirror : true,
     },
-    salvaged,
+    planes,
+    current,
   };
+  if (json.schema === 1) return { data: migrate1to2(v1), salvaged };
+  const { progress, ok } = parseProgress(json);
+  if (!ok) salvaged = true;
+  return { data: { ...v1, schema: 2, ...progress }, salvaged };
 }
 
 /** True when the raw value is safe in a backup slot (new or already there). */
