@@ -1,15 +1,18 @@
+import { useState } from "react";
 import { commanderById, surnameOf } from "@/lib/hardpoint/commander/commanders";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import {
-  LAST_PUZZLE,
-  PUZZLES,
   PUZZLE_ARMS,
+  PUZZLE_SETS,
   type PuzzleDef,
+  type PuzzleSet,
   type PuzzleState,
   armOf,
+  middleOf,
   puzzleById,
   puzzleState,
   puzzlesBefore,
+  setOf,
 } from "@/lib/hardpoint/puzzles/puzzles";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
@@ -24,6 +27,8 @@ interface PuzzleMapProps {
   solved: readonly string[];
   /** The one just solved, so what it opened can arrive. */
   justSolved?: string | null;
+  /** The one last played: the map opens on its set. */
+  lastPlayed?: string | null;
   onPick: (id: string) => void;
   onBack: () => void;
 }
@@ -68,9 +73,24 @@ const ARMS: Readonly<Record<FactionId, readonly Place[]>> = {
 const MIDDLE: Place = { x: 50, y: 48.5, at: "top-[48.5%] left-1/2" };
 
 function placeOf(puzzle: PuzzleDef): Place {
-  return puzzle.id === LAST_PUZZLE
+  return puzzle.id === middleOf(puzzle.set)
     ? MIDDLE
-    : ARMS[puzzle.faction][armOf(puzzle.faction).indexOf(puzzle)];
+    : ARMS[puzzle.faction][armOf(puzzle.faction, puzzle.set).indexOf(puzzle)];
+}
+
+const SET_NAMES: Record<PuzzleSet, string> = { 1: "Set one", 2: "Set two" };
+
+/**
+ * Which map to show first: the set of the puzzle just played, or else the
+ * first with a puzzle open and not yet solved, or else the last.
+ */
+function firstSet(solved: readonly string[], played: string | null): PuzzleSet {
+  if (played) return puzzleById(played).set;
+  return (
+    PUZZLE_SETS.find((set) =>
+      setOf(set).some((p) => puzzleState(p.id, solved) === "open")
+    ) ?? PUZZLE_SETS[PUZZLE_SETS.length - 1]
+  );
 }
 
 const SPOKEN: Record<PuzzleState, string> = {
@@ -81,16 +101,29 @@ const SPOKEN: Record<PuzzleState, string> = {
 
 /**
  * The puzzle map (0.34.0): four arms, one a faction, meeting at the last
- * puzzle in the middle. A solved one shows its commander beaten and lights
+ * puzzle in the middle. Two sets since 0.89.0, one map each, switched in
+ * the header. A solved one shows its commander beaten and lights
  * the wire to the next; one still shut is only an empty frame. A phone on
  * its side scrolls it.
  */
 export default function PuzzleMap({
   solved,
   justSolved = null,
+  lastPlayed = null,
   onPick,
   onBack,
 }: PuzzleMapProps) {
+  const [set, setSet] = useState(() =>
+    firstSet(solved, justSolved ?? lastPlayed)
+  );
+  const shown = setOf(set);
+  const solvedHere = shown.filter((p) => solved.includes(p.id)).length;
+  /** A second-set arm still waits on the first set's. */
+  const isWaiting =
+    set > 1 &&
+    PUZZLE_ARMS.some(
+      (f) => puzzleState(armOf(f, set)[0].id, solved) === "shut"
+    );
   return (
     <main
       data-testid="hp-puzzles"
@@ -98,14 +131,45 @@ export default function PuzzleMap({
     >
       <div className="flex min-h-full w-full max-w-5xl flex-col gap-2">
         <ScreenHeader title="Puzzles" onBack={onBack}>
+          <div
+            role="group"
+            aria-label="Puzzle sets"
+            className="flex shrink-0 rounded-[6px] border border-white/15"
+          >
+            {PUZZLE_SETS.map((each) => (
+              <button
+                key={each}
+                type="button"
+                data-testid={`hp-puzzles-set-${each}`}
+                aria-label={SET_NAMES[each]}
+                aria-pressed={each === set}
+                onClick={() => setSet(each)}
+                className={`${DISPLAY} min-h-11 min-w-11 touch-manipulation px-2 text-xl leading-none font-semibold md:min-h-12 md:min-w-14 md:text-2xl ${FOCUS} ${
+                  each === set
+                    ? "bg-white/15 text-white"
+                    : `${MUTED} active:text-white`
+                }`}
+              >
+                {each}
+              </button>
+            ))}
+          </div>
           <p
             data-testid="hp-puzzles-solved"
-            aria-label={`${solved.length} of ${PUZZLES.length} solved`}
-            className={`${DISPLAY} text-2xl leading-none font-semibold tabular-nums md:text-4xl ${MUTED}`}
+            aria-label={`${solvedHere} of ${shown.length} solved in ${SET_NAMES[set].toLowerCase()}`}
+            className={`${DISPLAY} ml-2 text-2xl leading-none font-semibold tabular-nums md:ml-4 md:text-4xl ${MUTED}`}
           >
-            <span className="text-white">{solved.length}</span>/{PUZZLES.length}
+            <span className="text-white">{solvedHere}</span>/{shown.length}
           </p>
         </ScreenHeader>
+        {isWaiting && (
+          <p
+            data-testid="hp-puzzles-waiting"
+            className={`text-sm leading-5 md:text-base ${MUTED}`}
+          >
+            Each arm opens once you finish that arm of set one.
+          </p>
+        )}
         <div className="relative min-h-[35rem] flex-1 shrink-0">
           <svg
             aria-hidden="true"
@@ -113,33 +177,34 @@ export default function PuzzleMap({
             preserveAspectRatio="none"
             className="absolute inset-0 h-full w-full overflow-visible"
           >
-            {PUZZLES.flatMap((puzzle) =>
-              puzzlesBefore(puzzle.id).map((from) => (
-                <Wire
-                  key={`${from}-${puzzle.id}`}
-                  from={puzzleById(from)}
-                  to={puzzle}
-                  isLit={solved.includes(from)}
-                  isNew={from === justSolved}
-                />
-              ))
+            {shown.flatMap((puzzle) =>
+              puzzlesBefore(puzzle.id)
+                // A second-set arm hangs off the first set's: no wire.
+                .filter((from) => puzzleById(from).set === set)
+                .map((from) => (
+                  <Wire
+                    key={`${from}-${puzzle.id}`}
+                    from={puzzleById(from)}
+                    to={puzzle}
+                    isLit={solved.includes(from)}
+                    isNew={from === justSolved}
+                  />
+                ))
             )}
           </svg>
-          {PUZZLE_ARMS.flatMap((faction) => armOf(faction))
-            .concat(puzzleById(LAST_PUZZLE))
-            .map((puzzle) => (
-              <PuzzleNode
-                key={puzzle.id}
-                puzzle={puzzle}
-                state={puzzleState(puzzle.id, solved)}
-                isNew={
-                  justSolved !== null &&
-                  (puzzle.id === justSolved ||
-                    puzzlesBefore(puzzle.id).includes(justSolved))
-                }
-                onPick={onPick}
-              />
-            ))}
+          {shown.map((puzzle) => (
+            <PuzzleNode
+              key={puzzle.id}
+              puzzle={puzzle}
+              state={puzzleState(puzzle.id, solved)}
+              isNew={
+                justSolved !== null &&
+                (puzzle.id === justSolved ||
+                  puzzlesBefore(puzzle.id).includes(justSolved))
+              }
+              onPick={onPick}
+            />
+          ))}
         </div>
       </div>
     </main>
@@ -184,7 +249,7 @@ interface PuzzleNodeProps {
 
 /** A puzzle on the map: whose Walker it is, and who you bring it down as. */
 function PuzzleNode({ puzzle, state, isNew, onPick }: PuzzleNodeProps) {
-  const isLast = puzzle.id === LAST_PUZZLE;
+  const isLast = puzzle.id === middleOf(puzzle.set);
   const commander = commanderById(puzzle.commander);
   const size = isLast
     ? "size-[4.5rem] md:size-32 [@media(max-height:700px)]:size-16"

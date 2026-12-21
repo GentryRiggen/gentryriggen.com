@@ -246,7 +246,15 @@ interface BattleProps {
    * A puzzle (0.34.0): one turn and no more. "Start over" takes End turn's
    * place and the way back to the map takes the pause button's.
    */
-  puzzle?: { name: string; onReset: () => void; onExit: () => void };
+  puzzle?: {
+    name: string;
+    onReset: () => void;
+    onExit: () => void;
+    /** One move back (0.89.0); absent, no Undo. */
+    onUndo?: () => void;
+    /** Something has been played since the start: Undo and Start over. */
+    hasMoves: boolean;
+  };
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
@@ -2093,6 +2101,42 @@ export default function Battle({
     </button>
   );
 
+  /**
+   * One move back (0.89.0): beside Start over where there is room; on a
+   * phone, an arrow by the way out, so the board keeps its height.
+   */
+  const undoButton = puzzle?.onUndo && (
+    <button
+      type="button"
+      data-testid="hp-puzzle-undo"
+      aria-label="Undo"
+      // Nothing played yet, or it's won: nothing to take back.
+      disabled={!puzzle.hasMoves || battle.winner !== null}
+      onClick={(event) => {
+        event.stopPropagation();
+        puzzle.onUndo?.();
+      }}
+      className={`${GHOST_BUTTON} ${DISPLAY} flex shrink-0 items-center justify-center bg-[#0a1017]/60 leading-none backdrop-blur-sm disabled:border-white/15 disabled:text-[#a9b4c2] ${
+        isRoomy ? "h-[5.5rem] w-32 text-[30px]" : "size-11"
+      }`}
+    >
+      {isRoomy ? (
+        "Undo"
+      ) : (
+        <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5">
+          <path
+            d="M7.5 4.5 3.5 8.5l4 4M4 8.5h7.5a5 5 0 0 1 0 10H9"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+    </button>
+  );
+
   const pauseButton = onPause && (
     <button
       type="button"
@@ -2182,6 +2226,7 @@ export default function Battle({
         {isBlast && <WalkerBlast isBig={isBossBlast} />}
       </div>
       {pauseButton}
+      {!isRoomy && undoButton}
       {exitButton}
     </div>
   );
@@ -2298,23 +2343,26 @@ export default function Battle({
       Cancel
     </button>
   ) : puzzle ? (
-    <button
-      type="button"
-      data-testid="hp-puzzle-reset"
-      // Nothing played yet, or it's won: nothing to start over.
-      disabled={battle === initial || battle.winner !== null}
-      onClick={(event) => {
-        event.stopPropagation();
-        puzzle.onReset();
-      }}
-      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-[#0a1017]/60 backdrop-blur-sm leading-none disabled:border-white/15 disabled:text-[#a9b4c2] ${
-        isRoomy
-          ? "h-[5.5rem] w-44 text-[30px]"
-          : `h-14 w-[6.5rem] text-[22px] ${shortEnd}`
-      }`}
-    >
-      Start over
-    </button>
+    <div className="flex shrink-0 gap-3">
+      {isRoomy && undoButton}
+      <button
+        type="button"
+        data-testid="hp-puzzle-reset"
+        // Nothing played yet, or it's won: nothing to start over.
+        disabled={!puzzle.hasMoves || battle.winner !== null}
+        onClick={(event) => {
+          event.stopPropagation();
+          puzzle.onReset();
+        }}
+        className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-[#0a1017]/60 backdrop-blur-sm leading-none disabled:border-white/15 disabled:text-[#a9b4c2] ${
+          isRoomy
+            ? "h-[5.5rem] w-44 text-[30px]"
+            : `h-14 w-[6.5rem] text-[22px] ${shortEnd}`
+        }`}
+      >
+        Start over
+      </button>
+    </div>
   ) : isEnemyTurn ? (
     <button
       type="button"

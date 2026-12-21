@@ -37,6 +37,8 @@ type Row = readonly [Cell, Cell, Cell];
 
 export interface PuzzleDef {
   id: string;
+  /** Which map it is on: the first set (0.34.0) or the second (0.89.0). */
+  set: PuzzleSet;
   /** Two or three words. It never says how. */
   name: string;
   /** Who you play as. */
@@ -57,6 +59,10 @@ export interface PuzzleDef {
   yours: readonly [Row, Row];
 }
 
+/** The maps, in order. */
+export type PuzzleSet = 1 | 2;
+export const PUZZLE_SETS: readonly PuzzleSet[] = [1, 2];
+
 /** Each arm of the map, from its open end in. */
 export const PUZZLE_ARMS: readonly FactionId[] = [
   "brass",
@@ -65,14 +71,19 @@ export const PUZZLE_ARMS: readonly FactionId[] = [
   "overwatch",
 ];
 
-/** How many puzzles an arm has. */
+/** How many puzzles an arm has, on either map. */
 export const ARM_LENGTH = 4;
 
-/** Arms in order, easiest first, then the one in the middle. */
+/**
+ * Each set: its arms in order, easiest first, then the one in the middle.
+ * The second set (0.89.0) carries on from the first: each of its arms
+ * opens once the same faction's arm of the first set is done.
+ */
 export const PUZZLES: readonly PuzzleDef[] = [
   // Barrage the lane that opens two guns, not the one with the big mech.
   {
     id: "b1",
+    set: 1,
     name: "Morning Coffee",
     faction: "brass",
     commander: "okoro",
@@ -91,6 +102,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "b2",
+    set: 1,
     name: "Scrap Day",
     faction: "brass",
     commander: "brix",
@@ -109,6 +121,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "b3",
+    set: 1,
     name: "Sunday Service",
     faction: "brass",
     commander: "wren",
@@ -127,6 +140,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "b4",
+    set: 1,
     name: "Old Friends",
     faction: "brass",
     commander: "vane",
@@ -147,6 +161,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   // The Overcharge belongs on a shot at the Walker.
   {
     id: "r1",
+    set: 1,
     name: "Joyride",
     faction: "rattlers",
     commander: "harrow",
@@ -166,6 +181,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   // Two sets of legs swap lanes under an All-In.
   {
     id: "r2",
+    set: 1,
     name: "Rush Hour",
     faction: "rattlers",
     commander: "varga",
@@ -185,6 +201,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   // A Scout spends itself, and the Strider steps into the gap it leaves.
   {
     id: "r3",
+    set: 1,
     name: "Bad Neighbours",
     faction: "rattlers",
     commander: "pell",
@@ -203,6 +220,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "r4",
+    set: 1,
     name: "Stained Glass",
     faction: "rattlers",
     commander: "rook",
@@ -221,6 +239,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "q1",
+    set: 1,
     name: "Bird Watching",
     faction: "quiet",
     commander: "harrow",
@@ -239,6 +258,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "q2",
+    set: 1,
     name: "Quiet Night In",
     faction: "quiet",
     commander: "brix",
@@ -262,6 +282,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   // One Wraith is still unseen; the other needs the lights out.
   {
     id: "q3",
+    set: 1,
     name: "Unscheduled Visit",
     faction: "quiet",
     commander: "varga",
@@ -281,6 +302,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "q4",
+    set: 1,
     name: "House of Mirrors",
     faction: "quiet",
     commander: "okoro",
@@ -300,6 +322,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "o1",
+    set: 1,
     name: "Parking Ticket",
     faction: "overwatch",
     commander: "brix",
@@ -319,6 +342,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   // The gun first, then look: the drones need something to see.
   {
     id: "o2",
+    set: 1,
     name: "Exit Interview",
     faction: "overwatch",
     commander: "rattle",
@@ -338,6 +362,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   },
   {
     id: "o3",
+    set: 1,
     name: "Lost Property",
     faction: "overwatch",
     commander: "wren",
@@ -357,6 +382,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   // Something has to take the shield off before the Lance.
   {
     id: "o4",
+    set: 1,
     name: "Final Notice",
     faction: "overwatch",
     commander: "rook",
@@ -376,6 +402,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
   // The middle: two of yours have to fall in the right order first.
   {
     id: "z1",
+    set: 1,
     name: "The Long Goodbye",
     faction: "rattlers",
     commander: "kessra",
@@ -393,10 +420,359 @@ export const PUZZLES: readonly PuzzleDef[] = [
       [null, "lancer", null],
     ],
   },
+  // The second set (0.89.0): combo and special cards on richer boards,
+  // found by scripts/hardpoint-puzzles/search.ts. Same proofs as the first.
+  {
+    id: "b5",
+    set: 2,
+    name: "Second Shift",
+    faction: "brass",
+    commander: "okoro",
+    foe: "quiet",
+    walker: 8,
+    power: 0,
+    hand: [],
+    theirs: [
+      [["knife", { hull: 1 }], "knife", null],
+      [null, null, null],
+    ],
+    yours: [
+      ["cathedral", null, "brawler"],
+      ["breacher", null, "grudge"],
+    ],
+  },
+  {
+    id: "b6",
+    set: 2,
+    name: "Small Print",
+    faction: "brass",
+    commander: "imre",
+    foe: "overwatch",
+    walker: 6,
+    power: 0,
+    hand: [],
+    theirs: [
+      [null, null, "railGun"],
+      [null, ["hunterKiller", { hull: 2 }], null],
+    ],
+    yours: [
+      ["artillery", ["grudge", { hull: 3 }], null],
+      [["breacher", { hull: 2 }], "grudge", null],
+    ],
+  },
+  {
+    id: "b7",
+    set: 2,
+    name: "Rainy Tuesday",
+    faction: "brass",
+    commander: "gristle",
+    foe: "rattlers",
+    walker: 8,
+    power: 3,
+    hand: ["rangingShot", "loader"],
+    theirs: [
+      ["militia", null, null],
+      ["chainGun", null, "militia"],
+    ],
+    yours: [
+      [null, "grudge", "artillery"],
+      [null, null, "loader"],
+    ],
+  },
+  {
+    id: "b8",
+    set: 2,
+    name: "Closing Time",
+    faction: "brass",
+    commander: "brix",
+    foe: "rattlers",
+    walker: 6,
+    power: 1,
+    hand: ["rangingShot"],
+    hasOverdrive: true,
+    theirs: [
+      ["scavenger", null, "wrecker"],
+      ["chainGun", "chainGun", "chainGun"],
+    ],
+    yours: [
+      [null, ["militia", { isDown: true }], "cathedral"],
+      [null, "artillery", "grudge"],
+    ],
+  },
+  {
+    id: "r5",
+    set: 2,
+    name: "Wrong Exit",
+    faction: "rattlers",
+    commander: "pell",
+    foe: "overwatch",
+    walker: 8,
+    power: 0,
+    hand: [],
+    theirs: [
+      ["fireControl", null, ["dronebay", { hull: 1 }]],
+      [null, "railGun", null],
+    ],
+    yours: [
+      [null, null, null],
+      [["ripsaw", { hull: 2 }], "wrecker", "ripsaw"],
+    ],
+  },
+  {
+    id: "r6",
+    set: 2,
+    name: "Spare Change",
+    faction: "rattlers",
+    commander: "vane",
+    foe: "brass",
+    walker: 10,
+    power: 5,
+    hand: ["scavenger"],
+    theirs: [
+      [null, "loader", "mortar"],
+      [null, null, null],
+    ],
+    yours: [
+      ["militia", null, "scavenger"],
+      ["militia", "wrecker", "scout"],
+    ],
+  },
+  {
+    id: "r7",
+    set: 2,
+    name: "Borrowed Time",
+    faction: "rattlers",
+    commander: "hollis",
+    foe: "quiet",
+    walker: 10,
+    power: 2,
+    hand: ["scavenger"],
+    theirs: [
+      ["stalker", "knife", "sleeper"],
+      [null, "knife", "stalker"],
+    ],
+    yours: [
+      [["chainGun", { isDown: true }], ["chainGun", { isDown: true }], null],
+      ["ripsaw", null, ["militia", { hull: 1 }]],
+    ],
+  },
+  {
+    id: "r8",
+    set: 2,
+    name: "Last Orders",
+    faction: "rattlers",
+    commander: "ratchet",
+    foe: "rattlers",
+    walker: 12,
+    power: 5,
+    hand: ["scavenger", "overcharge"],
+    theirs: [
+      [["scavenger", { hull: 1 }], "ripsaw", null],
+      ["lancer", "militia", "scavenger"],
+    ],
+    yours: [
+      ["lancer", null, "wrecker"],
+      [["chainGun", { hull: 2 }], null, null],
+    ],
+  },
+  {
+    id: "q5",
+    set: 2,
+    name: "Pillow Talk",
+    faction: "quiet",
+    commander: "wren",
+    foe: "quiet",
+    walker: 7,
+    power: 1,
+    hand: ["rigged"],
+    theirs: [
+      [null, null, "brawler"],
+      [null, null, ["militia", { hull: 1 }]],
+    ],
+    yours: [
+      [null, ["brawler", { isDown: true }], "stalker"],
+      [
+        ["stalker", { hull: 1, isDown: true }],
+        ["sleeper", { hull: 2 }],
+        "sleeper",
+      ],
+    ],
+  },
+  {
+    id: "q6",
+    set: 2,
+    name: "Night Bus",
+    faction: "quiet",
+    commander: "ratchet",
+    foe: "rattlers",
+    walker: 8,
+    power: 1,
+    hand: ["emp"],
+    theirs: [
+      [["scavenger", { hull: 1 }], null, "ripsaw"],
+      ["scavenger", null, null],
+    ],
+    yours: [
+      [["brawler", { isDown: true }], null, ["knife", { isDown: true }]],
+      [
+        ["wraith", { hull: 1, isDown: true }],
+        ["sleeper", { isDown: true }],
+        ["stalker", { isDown: true }],
+      ],
+    ],
+  },
+  {
+    id: "q7",
+    set: 2,
+    name: "Empty Chairs",
+    faction: "quiet",
+    commander: "teller",
+    foe: "quiet",
+    walker: 11,
+    power: 1,
+    hand: ["rigged"],
+    theirs: [
+      [null, null, "brawler"],
+      ["shade", null, "militia"],
+    ],
+    yours: [
+      [
+        "militia",
+        ["shade", { hull: 3, isDown: true }],
+        ["wraith", { isDown: true }],
+      ],
+      [["sleeper", { isDown: true }], ["sleeper", { isDown: true }], null],
+    ],
+  },
+  {
+    id: "q8",
+    set: 2,
+    name: "Polite Company",
+    faction: "quiet",
+    commander: "harrow",
+    foe: "overwatch",
+    walker: 9,
+    power: 3,
+    hand: ["turncoat", "emp"],
+    theirs: [
+      [null, "railGun", "spotter"],
+      ["fireControl", ["picket", { hull: 1, isHeld: true }], null],
+    ],
+    yours: [
+      [["knife", { isDown: true }], null, "stalker"],
+      ["shade", "sleeper", ["brawler", { isDown: true }]],
+    ],
+  },
+  {
+    id: "o5",
+    set: 2,
+    name: "Bad Reception",
+    faction: "overwatch",
+    commander: "varga",
+    foe: "overwatch",
+    walker: 7,
+    power: 0,
+    hand: [],
+    theirs: [
+      ["picket", null, null],
+      [null, "fireControl", null],
+    ],
+    yours: [
+      [null, ["spotter", { isDown: true }], ["brawler", { hull: 2 }]],
+      [["fireControl", { hull: 2 }], "railGun", null],
+    ],
+  },
+  {
+    id: "o6",
+    set: 2,
+    name: "Office Party",
+    faction: "overwatch",
+    commander: "brix",
+    foe: "rattlers",
+    walker: 8,
+    power: 0,
+    hand: [],
+    theirs: [
+      [["wrecker", { hull: 2 }], null, null],
+      [null, "scavenger", null],
+    ],
+    yours: [
+      [null, ["fireControl", { hull: 1 }], null],
+      [["railGun", { hull: 2 }], ["brawler", { hull: 2 }], "dronebay"],
+    ],
+  },
+  {
+    id: "o7",
+    set: 2,
+    name: "Reply All",
+    faction: "overwatch",
+    commander: "okoro",
+    foe: "quiet",
+    walker: 10,
+    power: 6,
+    hand: ["orbitalLance"],
+    theirs: [
+      ["sleeper", ["militia", { hull: 1 }], "shade"],
+      [null, ["sleeper", { hull: 1 }], null],
+    ],
+    yours: [
+      ["hunterKiller", ["railGun", { hull: 3, isDown: true }], "fireControl"],
+      [null, null, ["railGun", { hull: 1 }]],
+    ],
+  },
+  {
+    id: "o8",
+    set: 2,
+    name: "Overtime",
+    faction: "overwatch",
+    commander: "odell",
+    foe: "brass",
+    walker: 10,
+    power: 0,
+    hand: [],
+    theirs: [
+      ["loader", "loader", ["loader", { hull: 2 }]],
+      ["breacher", null, "cathedral"],
+    ],
+    yours: [
+      ["picket", "railGun", null],
+      ["railGun", ["dronebay", { hull: 2 }], ["dronebay", { hull: 2 }]],
+    ],
+  },
+  {
+    id: "z2",
+    set: 2,
+    name: "The Last Word",
+    faction: "quiet",
+    commander: "rattle",
+    foe: "rattlers",
+    walker: 13,
+    power: 3,
+    hand: ["emp", "turncoat"],
+    hasOverdrive: true,
+    theirs: [
+      [null, ["strider", { hull: 1 }], null],
+      [null, null, ["scout", { hull: 1 }]],
+    ],
+    yours: [
+      [
+        "knife",
+        ["sleeper", { hull: 1, isDown: true }],
+        ["wraith", { hull: 1 }],
+      ],
+      [null, ["sleeper", { isDown: true }], null],
+    ],
+  },
 ];
 
-/** The last one, in the middle of the map. */
-export const LAST_PUZZLE = PUZZLES[PUZZLES.length - 1].id;
+/** The one in the middle of a set's map: the last of it. */
+export function middleOf(set: PuzzleSet): string {
+  const own = PUZZLES.filter((p) => p.set === set);
+  return own[own.length - 1].id;
+}
+
+/** The first set's middle (0.34.0). */
+export const LAST_PUZZLE = middleOf(1);
 
 export function isPuzzleId(v: unknown): v is string {
   return typeof v === "string" && PUZZLES.some((p) => p.id === v);
@@ -408,19 +784,36 @@ export function puzzleById(id: string): PuzzleDef {
   return found;
 }
 
-/** An arm's puzzles, from its open end in. */
-export function armOf(faction: FactionId): readonly PuzzleDef[] {
-  const at = PUZZLE_ARMS.indexOf(faction) * ARM_LENGTH;
-  return PUZZLES.slice(at, at + ARM_LENGTH);
+/** A set's puzzles: its arms in order, then its middle. */
+export function setOf(set: PuzzleSet): readonly PuzzleDef[] {
+  return PUZZLES.filter((p) => p.set === set);
 }
 
-/** What opens `id`: the one before it on its arm, or (last) every arm's end. */
+/** An arm's puzzles, from its open end in. */
+export function armOf(
+  faction: FactionId,
+  set: PuzzleSet = 1
+): readonly PuzzleDef[] {
+  const at = PUZZLE_ARMS.indexOf(faction) * ARM_LENGTH;
+  return setOf(set).slice(at, at + ARM_LENGTH);
+}
+
+/**
+ * What opens `id`: the one before it on its arm; for the first of a
+ * second-set arm, the end of that arm in the first set; for a middle,
+ * every arm's end of its set.
+ */
 export function puzzlesBefore(id: string): readonly string[] {
-  if (id === LAST_PUZZLE) {
-    return PUZZLE_ARMS.map((f) => armOf(f)[ARM_LENGTH - 1].id);
+  const { set } = puzzleById(id);
+  if (id === middleOf(set)) {
+    return PUZZLE_ARMS.map((f) => armOf(f, set)[ARM_LENGTH - 1].id);
   }
-  const at = PUZZLES.findIndex((p) => p.id === id);
-  return at % ARM_LENGTH === 0 ? [] : [PUZZLES[at - 1].id];
+  const own = setOf(set);
+  const at = own.findIndex((p) => p.id === id);
+  if (at % ARM_LENGTH !== 0) return [own[at - 1].id];
+  if (set === 1) return [];
+  const arm = armOf(own[at].faction, (set - 1) as PuzzleSet);
+  return [arm[ARM_LENGTH - 1].id];
 }
 
 export type PuzzleState = "solved" | "open" | "shut";
