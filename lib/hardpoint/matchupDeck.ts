@@ -57,7 +57,13 @@ function isUntouched(match: Match): boolean {
  * the lessons' own (`trainingDeck`), never one of yours.
  */
 export function canChangeDeck(match: Match | null): boolean {
-  return match !== null && match.mode !== "drill" && isUntouched(match);
+  return (
+    match !== null &&
+    match.mode !== "drill" &&
+    // A Scrapyard battle is the run's deck (0.90.0).
+    match.mode !== "draft" &&
+    isUntouched(match)
+  );
 }
 
 /**

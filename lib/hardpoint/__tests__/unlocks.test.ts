@@ -83,16 +83,18 @@ describe("the unlock ladder (0.24.0)", () => {
     ).toEqual(["rank"]);
   });
 
-  it("Private gives Scrap and contracts, Corporal decks, Sergeant seasons", () => {
+  it("Private gives Scrap, contracts and the Scrapyard, Corporal decks, Sergeant seasons", () => {
     expect(earnedUnlocks(brass(rankedAt(RANK.private)))).toEqual([
       "rank",
       "scrap",
       "contracts",
+      "scrapyard",
     ]);
     expect(earnedUnlocks(brass(rankedAt(RANK.corporal)))).toEqual([
       "rank",
       "scrap",
       "contracts",
+      "scrapyard",
       "decks",
       "puzzles",
     ]);
@@ -100,6 +102,7 @@ describe("the unlock ladder (0.24.0)", () => {
       "rank",
       "scrap",
       "contracts",
+      "scrapyard",
       "decks",
       "puzzles",
       "seasons",
@@ -187,7 +190,7 @@ describe("the unlock ladder (0.24.0)", () => {
     expect(
       nextUnseenUnlock({
         ...save,
-        unlocksSeen: ["rank", "scrap", "contracts", "decks"],
+        unlocksSeen: ["rank", "scrap", "contracts", "scrapyard", "decks"],
       })
     ).toBe("puzzles");
   });

@@ -93,6 +93,8 @@ interface TitleScreenProps {
   onPractice: () => void;
   onDecks: () => void;
   onPuzzles: () => void;
+  /** The Scrapyard (0.90.0): draft a deck, then fight with it. */
+  onScrapyard?: () => void;
   /** Other players' decks (0.48.0). */
   onDuels: () => void;
   /** How your shared deck did since you last looked, if it fought. */
@@ -286,6 +288,7 @@ export default function TitleScreen({
   onPractice,
   onDecks,
   onPuzzles,
+  onScrapyard,
   onDuels,
   duelNews = null,
   onHangar,
@@ -443,7 +446,9 @@ export default function TitleScreen({
                       ? "Ranked"
                       : foeMode === "drill"
                         ? "Training"
-                        : "Practice"}{" "}
+                        : foeMode === "draft"
+                          ? "Scrapyard"
+                          : "Practice"}{" "}
                   vs {duel?.name ?? foe.name}
                 </span>
               </span>
@@ -504,7 +509,7 @@ export default function TitleScreen({
                   Decks
                 </button>
               )}
-              {has("puzzles") && (
+              {has("puzzles") && foe && (
                 <button
                   type="button"
                   data-testid="hp-puzzles-open"
@@ -532,6 +537,32 @@ export default function TitleScreen({
                   className={`${DANGER_BUTTON} min-h-12 flex-1 bg-[#0a1017]/60 backdrop-blur-sm px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`}
                 >
                   Forfeit battle
+                </button>
+              )}
+            </div>
+          )}
+          {/* Puzzles and the Scrapyard (0.90.0) share a second row: five
+              in one doesn't fit a phone. */}
+          {!foe && (has("puzzles") || (has("scrapyard") && onScrapyard)) && (
+            <div className="flex gap-2">
+              {has("puzzles") && (
+                <button
+                  type="button"
+                  data-testid="hp-puzzles-open"
+                  onClick={onPuzzles}
+                  className={ENTRY}
+                >
+                  Puzzles
+                </button>
+              )}
+              {has("scrapyard") && onScrapyard && (
+                <button
+                  type="button"
+                  data-testid="hp-scrapyard-open"
+                  onClick={onScrapyard}
+                  className={ENTRY}
+                >
+                  Scrapyard
                 </button>
               )}
             </div>

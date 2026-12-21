@@ -82,6 +82,12 @@ import {
 } from "./contracts/state";
 import { catchUpSeason } from "./seasons/catchUp";
 import { type ServiceRecords, parseService } from "./service/records";
+import {
+  type DraftState,
+  NO_DRAFT,
+  isDraftDamaged,
+  parseDraft,
+} from "./draft/state";
 import { NO_TALLY, type BattleTally } from "./service/tally";
 import {
   PRESTIGE,
@@ -228,8 +234,12 @@ export const SAVE_KEY = "hardpoint:v1";
  *   `costar` (the co-star is gone) and `trophy` (nothing is worn: trophies
  *   go on the Hangar's kill board, read from `vs`). No notice: nothing is
  *   lost.
+ * - 26: 0.90.0, the Scrapyard: `draft` (the run in progress, the best run,
+ *   runs ended and the last result, ./draft/state.ts), and a battle may be
+ *   a draft one (`match.mode` "draft"). An older save reads none. No
+ *   notice: nothing is lost.
  */
-export const SAVE_SCHEMA = 25;
+export const SAVE_SCHEMA = 26;
 /** The first schema with one `scrap` for every faction. */
 const WALLET_SCHEMA = 22;
 /** The first schema with lessons in `drills`. */
@@ -369,6 +379,8 @@ export interface SaveData {
   contracts: ContractsState;
   /** Each card's plays and kills in ranked battles and duels (0.80.0). */
   service: ServiceRecords;
+  /** The Scrapyard (0.90.0): the run in progress, the best and the last. */
+  draft: DraftState;
   /** The battle in progress, if any. */
   match: Match | null;
 }
@@ -417,6 +429,7 @@ export function emptySave(): SaveData {
     unlocksSeen: [],
     contracts: NO_CONTRACTS,
     service: {},
+    draft: NO_DRAFT,
     match: null,
   };
 }
@@ -803,8 +816,8 @@ export function parseMatch(v: unknown): Match | null {
   // A drill (0.16.0) names its drill; without one it plays as practice.
   const drill = isInt(v.drill, 0, DRILL_COUNT - 1) ? v.drill : null;
   const mode: MatchMode =
-    v.mode === "ranked"
-      ? "ranked"
+    v.mode === "ranked" || v.mode === "draft"
+      ? v.mode
       : v.mode === "drill" && drill !== null
         ? "drill"
         : "practice";
@@ -813,7 +826,9 @@ export function parseMatch(v: unknown): Match | null {
     battle.sides.player.overdriveOff = true;
     battle.sides.enemy.overdriveOff = true;
   }
-  const turns = mode === "ranked" ? null : parseTurns(v.turns);
+  // Ranked and the Scrapyard never go back a turn.
+  const turns =
+    mode === "ranked" || mode === "draft" ? null : parseTurns(v.turns);
   const log = parseLog(v.log);
   if (mode === "drill" && turns) {
     for (const turn of [turns.start, turns.worst]) {
@@ -1410,6 +1425,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   let skipped = badDecks;
   const stored = raw.match == null ? null : parseMatch(raw.match);
   if (raw.match != null && !stored) skipped += 1;
+  // A damaged Scrapyard run is said, never dropped quietly (0.90.0).
+  if (isDraftDamaged(raw.draft)) skipped += 1;
   // The scripted drills are gone, and one counted nowhere.
   const isOldDrill = schema < LESSONS_SCHEMA && stored?.mode === "drill";
   const match = isOldDrill ? null : stored;
@@ -1521,6 +1538,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     // Missing before schema 25: nothing dealt, nothing served yet.
     contracts: parseContracts(raw.contracts),
     service: parseService(raw.service),
+    // Missing before schema 26: no run yet.
+    draft: parseDraft(raw.draft),
     match: ladderedMatch,
   };
   return {
@@ -1786,6 +1805,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     prestige: parsePrestige(fields.prestige),
     contracts: parseContracts(fields.contracts),
     service: parseService(fields.service),
+    draft: parseDraft(fields.draft),
   };
   // Text whose schema can't be picked out reads as a save from before
   // 0.24.0 (a fresh start is offered only if it has played).

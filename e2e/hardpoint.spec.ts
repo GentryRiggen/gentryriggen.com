@@ -151,6 +151,7 @@ async function newPlayer(page: Page, faction: string) {
       "rank",
       "scrap",
       "contracts",
+      "scrapyard",
       "decks",
       "puzzles",
       "factions",

@@ -66,6 +66,15 @@ import {
   withSalvage,
 } from "@/lib/hardpoint/drills/progress";
 import { retryTurn, turnToRetry, withBattle } from "@/lib/hardpoint/retry";
+import { coverOf } from "@/lib/hardpoint/deck/cover";
+import {
+  draftMatch,
+  finishDraftMatch,
+  retireRun,
+  seenResult,
+  startRun,
+  takeCard,
+} from "@/lib/hardpoint/draft/run";
 import { reportBattle } from "@/lib/hardpoint/telemetry/report";
 import {
   type Match,
@@ -230,6 +239,8 @@ import DrillHeadline from "./path/DrillHeadline";
 import PathScreen from "./path/PathScreen";
 import PuzzleMap from "./puzzles/PuzzleMap";
 import PuzzleScreen from "./puzzles/PuzzleScreen";
+import Scrapyard, { runLabel, runRecord } from "./draft/Scrapyard";
+import { offerFor } from "@/lib/hardpoint/draft/offers";
 import RankHeadline from "./ranked/RankHeadline";
 import RankedWin from "./ranked/RankedWin";
 import RankScreen from "./ranked/RankScreen";
@@ -284,6 +295,7 @@ type Screen =
   | "graduated"
   | "puzzles"
   | "puzzle"
+  | "scrapyard"
   | "hangar"
   | "battle";
 
@@ -1315,7 +1327,15 @@ export default function Hardpoint() {
     if (current.match) commit({ ...current, match: null });
     setIsDeckSheetOn(false);
     setIsEntranceOn(false);
-    setScreen(isDuel ? "duels" : isPractice ? "setup" : "title");
+    setScreen(
+      isDuel
+        ? "duels"
+        : isPractice
+          ? "setup"
+          : current.match?.mode === "draft"
+            ? "scrapyard"
+            : "title"
+    );
   }, [commit]);
 
   /** Names your Walker (0.42.0); "" goes back to Old Thunder. */
@@ -1357,6 +1377,65 @@ export default function Hardpoint() {
     puzzleNow.current = state;
     setPuzzleBoard((was) => (sameScoreBoard(was, state) ? was : state));
   }, []);
+
+  /**
+   * The Scrapyard (0.90.0): a run's steps, each one write. Its battle is
+   * refused, like any, while another is in progress (that one shows).
+   */
+  const handleDraftStart = useCallback(
+    (faction: FactionId) => {
+      commit(startRun(currentHardpointSave(), faction, randomSeed()));
+    },
+    [commit]
+  );
+
+  const handleDraftTake = useCallback(
+    (card: CardId, at: number) => {
+      commit(takeCard(currentHardpointSave(), card, at));
+    },
+    [commit]
+  );
+
+  const handleDraftRetire = useCallback(() => {
+    commit(retireRun(currentHardpointSave()));
+  }, [commit]);
+
+  const handleDraftDone = useCallback(() => {
+    commit(seenResult(currentHardpointSave()));
+  }, [commit]);
+
+  const startDraftBattle = useCallback(
+    (isCard = true, isReplacing = false) => {
+      const current = currentHardpointSave();
+      if (current.match && !isReplacing) {
+        setScreen("battle");
+        return false;
+      }
+      const next = current.draft.run && draftMatch(current.draft.run);
+      // Another tab may hold the save: then nothing starts here.
+      if (!next || !commit({ ...current, match: withTurns(next) })) {
+        return false;
+      }
+      setBattleKey((k) => k + 1);
+      setIsEntranceOn(isCard);
+      setScreen("battle");
+      return true;
+    },
+    [commit]
+  );
+
+  /**
+   * A Scrapyard battle is over: the run counts it (and pays, if that ends
+   * it), in one write with the battle's end. Back to the Scrapyard.
+   */
+  const finishDraft = useCallback(
+    (isWin: boolean): Screen => {
+      commit(finishDraftMatch(currentHardpointSave(), isWin));
+      setIsEntranceOn(false);
+      return "scrapyard";
+    },
+    [commit]
+  );
 
   const handleSkipTraining = useCallback(() => {
     setIsConfirmingSkip(false);
@@ -1461,13 +1540,17 @@ export default function Hardpoint() {
         setScreen(finishDrill(isWin));
         return;
       }
+      if (current.mode === "draft") {
+        setScreen(finishDraft(isWin));
+        return;
+      }
       if (finishIfDuel(isWin)) {
         openDuels();
         return;
       }
       setScreen(endMatch(isWin) ? "path" : "setup");
     },
-    [endMatch, finishDrill, finishIfDuel, openDuels]
+    [endMatch, finishDraft, finishDrill, finishIfDuel, openDuels]
   );
 
   /** Practice: the result counts, then the same commander again. */
@@ -1516,13 +1599,18 @@ export default function Hardpoint() {
       setScreen(finishDrill(isWin));
       return;
     }
+    // Given up in the Scrapyard: a loss on the run.
+    if (current.match.mode === "draft") {
+      setScreen(finishDraft(isWin));
+      return;
+    }
     if (finishIfDuel(isWin, winner === null)) {
       openDuels();
       return;
     }
     const result = endMatch(isWin, winner === null);
     setScreen(result ? "path" : "title");
-  }, [endMatch, finishDrill, finishIfDuel, openDuels]);
+  }, [endMatch, finishDraft, finishDrill, finishIfDuel, openDuels]);
 
   /**
    * Try that turn again (0.49.0): a lost training or practice battle goes
@@ -1700,6 +1788,34 @@ export default function Hardpoint() {
             getAppCheckHeaders: async () => ({}),
             ...patch,
           }),
+        /** The Scrapyard (0.90.0). */
+        openScrapyard: () => setScreen("scrapyard"),
+        getDraft: () => currentHardpointSave().draft,
+        /** Starts a run of `faction` (your first by default) from `seed`. */
+        startDraftRun: (faction?: FactionId, seed = 1) => {
+          const current = currentHardpointSave();
+          const f = faction ?? current.career.first ?? "brass";
+          commit(startRun(current, f, seed));
+          setScreen("scrapyard");
+          return currentHardpointSave().draft.run;
+        },
+        /** Takes the first card offered, `count` times (all picks by default). */
+        draftCards: (count = Infinity) => {
+          let current = currentHardpointSave();
+          for (let i = 0; i < count && current.draft.run; i += 1) {
+            const offer = offerFor(current.draft.run);
+            if (offer.length === 0) break;
+            current = takeCard(
+              current,
+              offer[0],
+              current.draft.run.picks.length
+            );
+          }
+          commit(current);
+          return current.draft.run;
+        },
+        /** The run's next battle at once (no entrance), replacing any. */
+        startDraftBattle: () => startDraftBattle(false, true),
         openPuzzles: () => openPuzzles(),
         startPuzzle: (id: string) => {
           if (isPuzzleId(id)) startPuzzle(id);
@@ -1889,6 +2005,7 @@ export default function Hardpoint() {
       setDrills,
       startDrill,
       startDuel,
+      startDraftBattle,
       continueTraining,
       handleRetryTurn,
       openDecks,
@@ -1909,6 +2026,7 @@ export default function Hardpoint() {
       const commander = matchCommander(match);
       const pilot = duelFoe ? pilotOf(duelFoe) : null;
       const isDrill = match.mode === "drill";
+      const isDraft = match.mode === "draft";
       const drillIndex = match.drill ?? 0;
       // Losing a lesson's first fight or rematch leads to its wreckage.
       const isSalvageNext =
@@ -1924,10 +2042,17 @@ export default function Hardpoint() {
       const arsenals = ownedArsenals(save.trees);
       const brought = isDrill
         ? null
-        : choiceOf(save.decks, save.career, match.slot, arsenals);
-      const choices = isDrill
-        ? []
-        : deckChoices(save.decks, save.career, arsenals);
+        : isDraft
+          ? {
+              name: "Scrapyard deck",
+              faction,
+              cover: coverOf(match.decks.player, null),
+            }
+          : choiceOf(save.decks, save.career, match.slot, arsenals);
+      const choices =
+        isDrill || isDraft
+          ? []
+          : deckChoices(save.decks, save.career, arsenals);
       const canChange =
         canChangeDeck(match) && choices.filter((c) => c.isReady).length > 1;
       return (
@@ -1969,11 +2094,13 @@ export default function Hardpoint() {
                 ? "Search the wreckage"
                 : isDrill
                   ? "Continue"
-                  : match.mode === "ranked"
-                    ? "See your rank"
-                    : pilot
-                      ? "Back to duels"
-                      : "Back to battles"
+                  : isDraft
+                    ? "Back to the Scrapyard"
+                    : match.mode === "ranked"
+                      ? "See your rank"
+                      : pilot
+                        ? "Back to duels"
+                        : "Back to battles"
             }
             onDone={handleBattleDone}
             onAgain={
@@ -1993,9 +2120,14 @@ export default function Hardpoint() {
             ownName={walkerNameOf(save)}
             isExplained={isDrill}
             isTraining={isDrill}
+            modeTag={isDraft ? "Scrapyard" : undefined}
             onState={handleBattleState}
             hasTells={!isDrill && !pilot}
-            rival={isDrill || pilot ? undefined : save.rivals[match.commander]}
+            rival={
+              isDrill || isDraft || pilot
+                ? undefined
+                : save.rivals[match.commander]
+            }
             beaten={isDrill ? 0 : save.vs[match.commander].won}
             lost={save.vs[match.commander].lost}
             nextFight={
@@ -2025,7 +2157,7 @@ export default function Hardpoint() {
               stage={walkerStage(save)}
               walkerName={walkerNameOf(save)}
               yourRank={
-                isDrill
+                isDrill || isDraft
                   ? undefined
                   : rankName(save.career.ladders[faction].rank)
               }
@@ -2057,8 +2189,13 @@ export default function Hardpoint() {
                       ))
               }
               drillTitle={
-                isDrill ? fightTitle(drillIndex, match.stage) : undefined
+                isDrill
+                  ? fightTitle(drillIndex, match.stage)
+                  : isDraft
+                    ? runRecord(save.draft.run)
+                    : undefined
               }
+              drillHead={isDraft ? "Scrapyard" : undefined}
               taking={
                 match.mode === "ranked" && match.ladder
                   ? takingName(save.career.ladders[match.ladder])
@@ -2312,6 +2449,21 @@ export default function Hardpoint() {
             onBack={() => setScreen("title")}
           />
         );
+      case "scrapyard":
+        return (
+          <Scrapyard
+            draft={save.draft}
+            factions={save.career.unlocked}
+            faction={activeFaction(save)}
+            scrap={save.scrap}
+            onStart={handleDraftStart}
+            onTake={handleDraftTake}
+            onFight={() => startDraftBattle()}
+            onRetire={handleDraftRetire}
+            onDone={handleDraftDone}
+            onBack={() => setScreen("title")}
+          />
+        );
       case "puzzles":
         return (
           <PuzzleMap
@@ -2430,6 +2582,7 @@ export default function Hardpoint() {
             onPractice={openSetup}
             onDecks={() => openDecks("title")}
             onPuzzles={openPuzzles}
+            onScrapyard={() => setScreen("scrapyard")}
             onDuels={openDuels}
             duelNews={
               duels.news.held + duels.news.lost > 0
@@ -2471,7 +2624,13 @@ export default function Hardpoint() {
       {/* The landscape under every screen but a battle, which has its own. */}
       {screen !== "battle" && (
         <Ground
-          ground={screen === "title" ? "farm" : activeFaction(save)}
+          ground={
+            screen === "title"
+              ? "farm"
+              : screen === "scrapyard" && save.draft.run
+                ? save.draft.run.faction
+                : activeFaction(save)
+          }
           veil={screen === "title" || screen === "hangar" ? "clear" : "menu"}
         />
       )}
@@ -2630,6 +2789,7 @@ export default function Hardpoint() {
               ? fightTitle(match.drill ?? 0, match.stage)
               : undefined
           }
+          note={match.mode === "draft" ? runLabel(save.draft.run) : undefined}
           onResume={handleResume}
           onMainMenu={() => {
             setIsPauseOpen(false);
@@ -2673,7 +2833,9 @@ export default function Hardpoint() {
               ? "It counts as a ranked loss, for you and your deck, and pays no Scrap."
               : match?.mode === "drill"
                 ? "Training never counts against you. You can fight it again any time."
-                : "It counts as a loss, for you and for your deck."
+                : match?.mode === "draft"
+                  ? "It counts as a loss in this Scrapyard run."
+                  : "It counts as a loss, for you and for your deck."
           }
           confirmLabel="Give up"
           cancelLabel="Keep fighting"

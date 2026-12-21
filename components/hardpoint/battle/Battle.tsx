@@ -224,6 +224,8 @@ interface BattleProps {
   isExplained?: boolean;
   /** A training fight: the top bar says so (0.52.0). */
   isTraining?: boolean;
+  /** Any other mode the top bar names ("Scrapyard", 0.90.0). */
+  modeTag?: string;
   /** That button fights the commander again (Practice): win or lose. */
   isRematch?: boolean;
   /** Their poker face may slip (0.27.0; never in a drill). */
@@ -548,6 +550,7 @@ export default function Battle({
   nextFight = null,
   isExplained = false,
   isTraining = false,
+  modeTag,
   hasTells = false,
   rival,
   onBlow,
@@ -2068,6 +2071,11 @@ export default function Battle({
       {isTraining && (
         <span data-testid="hp-battle-training" className="text-white">
           {"Training · "}
+        </span>
+      )}
+      {!isTraining && modeTag && (
+        <span data-testid="hp-battle-mode" className="text-white">
+          {`${modeTag} · `}
         </span>
       )}
       Deck {enemy.deckCount} · Hand {enemy.handCount}
