@@ -181,6 +181,23 @@ describe("clever parts in flight", () => {
   });
 
   describe("booster", () => {
+    it("a burnt-out booster falls away behind and below, never sails on ahead", () => {
+      const s = launch(boosterPlane(), v3(0, 200, 0), 30);
+      fly(s, 1);
+      press(s, ["booster"]);
+      fly(s, 6, undefined, (st) => st.debris.length > 0);
+      expect(s.debris).toHaveLength(2);
+      // A second after letting go, at full speed, the plane's drag slowing
+      // it and nothing slowing them.
+      fly(s, 1);
+      const fwd = attitudeOf(s.rot).fwd;
+      for (const d of s.debris) {
+        const r = v3(d.pos.x - s.pos.x, d.pos.y - s.pos.y, d.pos.z - s.pos.z);
+        expect(r.x * fwd.x + r.y * fwd.y + r.z * fwd.z).toBeLessThan(-3);
+        expect(r.y).toBeLessThan(-1);
+      }
+    });
+
     it("a booster pushes for 4 s, then drops off and the plane flies on", () => {
       const s = launch(boosterPlane(), v3(0, 200, 0), 30);
       fly(s, 2);

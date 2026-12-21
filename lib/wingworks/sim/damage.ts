@@ -166,15 +166,30 @@ export function tearOff(
 }
 
 /**
+ * How a burnt-out booster is let go, m/s: pushed back along the plane and
+ * down. Debris flies without air drag, so one released at the plane's own
+ * speed would sail on ahead of a plane its drag is slowing; the push lets
+ * it fall away behind.
+ */
+const DROP_BACK = 14;
+const DROP_DOWN = 4;
+
+/**
  * Burnt-out boosters let go: each (with anything on it) leaves as debris
- * the way a torn-off part does, tumbling from the plane's own motion, and
- * the rest flies on (mass, fuel and cargo worked out again). One `drop`
- * event for them all, never a `tear`: nothing broke. None left on the
- * plane, no event.
+ * the way a torn-off part does, tumbling from the plane's own motion and
+ * pushed off back and down (DROP_BACK), and the rest flies on (mass, fuel
+ * and cargo worked out again). One `drop` event for them all, never a
+ * `tear`: nothing broke. None left on the plane, no event.
  */
 export function dropOff(s: FlightState, uids: string[]): FlightEvent[] {
   const gone: string[] = [];
   for (const uid of uids) gone.push(...tearOff(s, uid, s.vel));
+  const push = add(
+    scale(qRotate(s.rot, v3(1, 0, 0)), -DROP_BACK),
+    v3(0, -DROP_DOWN, 0)
+  );
+  const released = new Set(gone);
+  for (const d of s.debris) if (released.has(d.uid)) d.vel = add(d.vel, push);
   return gone.length > 0 ? [{ type: "drop", uids: gone }] : [];
 }
 
