@@ -176,6 +176,17 @@ export function jetPlane(): PlaneDesign {
   ]);
 }
 
+/** The jet plane minus its fin and tailplanes (the tail cone stays). */
+export function jetNoTailPlane(): PlaneDesign {
+  return build([
+    { ...WINGS, key: "wing" },
+    { part: "jet", on: "wing", socket: "under", mirror: true },
+    TAIL[0],
+    GEAR,
+    TANK,
+  ]);
+}
+
 /**
  * A delta-wing jet: a body ahead of the cockpit with a nose cone, a big
  * tank and the nose wheels, the delta wings on the cockpit with big wheels

@@ -663,16 +663,24 @@ describe("flight step", () => {
       ditch(false);
     });
 
+    // A beach sloping gently down into the sea toward +z, the water's edge
+    // along the plane's line: the right wheels run in the water, the left
+    // ones on the sand.
+    const beach: World = {
+      ...HOME,
+      heightAt: (_x, z) => HOME.seaLevel - 0.1 * z,
+      runways: [],
+      spawn: { ...HOME.spawn, pos: v3(0, 0, 0), heading: 0 },
+    };
+    const wetAndDry = (s: FlightState): boolean => {
+      const gear = corners(s).filter((c) => c.group === "gear");
+      return (
+        gear.some((c) => c.z > 0.1 && c.y < HOME.seaLevel + 0.01) &&
+        gear.some((c) => c.z < -0.1 && c.y < beach.heightAt(c.x, c.z) + 0.01)
+      );
+    };
+
     it("rolling along a beach with one wheel in the sea does not splash", () => {
-      // A beach sloping gently down into the sea toward +z, the water's
-      // edge along the runway's line: the right wheels run in the water,
-      // the left ones on the sand.
-      const beach: World = {
-        ...HOME,
-        heightAt: (_x, z) => HOME.seaLevel - 0.1 * z,
-        runways: [],
-        spawn: { ...HOME.spawn, pos: v3(0, 0, 0), heading: 0 },
-      };
       const s = createFlight(testPlane(), beach);
       s.vel = v3(8, 0, 0);
       const types: string[] = [];
@@ -681,12 +689,7 @@ describe("flight step", () => {
       // into the sea, where it does sink: 1.5 s is before that.)
       for (let i = 0; i < 1.5 / STEP; i++) {
         types.push(...step(s, HANDS_OFF, beach).map((e) => e.type));
-        const gear = corners(s).filter((c) => c.group === "gear");
-        const wet = gear.some((c) => c.z > 0.1 && c.y < HOME.seaLevel + 0.01);
-        const dry = gear.some(
-          (c) => c.z < -0.1 && c.y < beach.heightAt(c.x, c.z) + 0.01
-        );
-        if (wet && dry) seaAndLand++;
+        if (wetAndDry(s)) seaAndLand++;
       }
       // It really did roll with a wheel in the sea, slower than its stall,
       // and for longer than a ditch takes to sink.
@@ -694,6 +697,21 @@ describe("flight step", () => {
       expect(types).not.toContain("splash");
       expect(types).not.toContain("crash");
       expect(s.phase).toBe("rolling");
+    });
+
+    it("braking to a stop at a beach with one wheel in the sea does not splash", () => {
+      const s = createFlight(testPlane(), beach);
+      s.vel = v3(4, 0, 0);
+      s.braking = true;
+      const types: string[] = [];
+      for (let i = 0; i < 4 / STEP; i++)
+        types.push(...step(s, HANDS_OFF, beach).map((e) => e.type));
+      // Stopped, slower than a plane resting in the sea sinks at, half in
+      // the water.
+      expect(len(s.vel)).toBeLessThan(0.5);
+      expect(wetAndDry(s)).toBe(true);
+      expect(types).not.toContain("splash");
+      expect(types).not.toContain("crash");
     });
 
     it("a plane that comes to rest in the sea without floats splashes", () => {

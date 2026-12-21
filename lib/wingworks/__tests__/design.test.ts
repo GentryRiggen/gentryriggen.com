@@ -362,7 +362,7 @@ describe("swapCockpit", () => {
     });
   });
 
-  it("every part on every cockpit socket, each with a child, swaps or is refused", () => {
+  it("every part on every cockpit socket, each with a child, swaps to the big cockpit and back", () => {
     let d = newDesign("a", "z", 1);
     const on = (part: PartId, owner: string, socket: string) => {
       d = must(placePart(d, part, owner, socket, opts(false)));
@@ -389,10 +389,7 @@ describe("swapCockpit", () => {
     ).toHaveLength(6);
     for (const to of ["cockpit-big", "cockpit"] as const) {
       const r = swapCockpit(d, to, 9);
-      if (!r.ok) {
-        expect(r.reason).toBe("overlap");
-        continue;
-      }
+      if (!r.ok) throw new Error(`swap to ${to}: ${r.reason}`);
       expect(r.design.parts.map((p) => p.uid)).toEqual(
         d.parts.map((p) => p.uid)
       );

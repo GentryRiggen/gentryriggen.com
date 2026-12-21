@@ -44,6 +44,7 @@ import {
   STALL,
   aeroLoads,
   liftCoefficient,
+  propShare,
   stallOf,
   surfaceForce,
 } from "./aero";
@@ -190,10 +191,12 @@ const PITCH_CLAMP = 35 * DEG;
 /** The helper's cap is measured against this angular acceleration. */
 const HELPER_ACCEL = 60 * DEG;
 /**
- * Faster than this (m/s; the starter never is), the helper's cap grows
- * with the square of the speed.
+ * Faster than this (m/s; the starter never is), the helper grows with the
+ * square of the speed, as the air's own pushes do, up to AUTHORITY_MAX
+ * times (so a booster cannot raise it further).
  */
 const HELPER_FULL_SPEED = 50;
+const AUTHORITY_MAX = 4;
 /** Rate tracking gain: how quickly the helper matches its wanted rates. */
 const RATE_GAIN = 6;
 /**
@@ -270,8 +273,8 @@ const MU_SKID = 0.1;
 // Gentle: harder brakes tip a plane with short gear onto its nose.
 const MU_BRAKE = 0.25;
 /**
- * The brakes start to let go this far nose down (rad), and have let go
- * entirely NOSE_DIP further on.
+ * The brakes start to let go this far nose down against the ground (rad),
+ * and have let go entirely NOSE_DIP further on.
  */
 const NOSE_HOLD = 2 * DEG;
 const NOSE_DIP = 3 * DEG;
@@ -300,7 +303,10 @@ const FLOAT_V2 = 0.0004;
 const FLOAT_BRAKE = 0.1;
 /** Open water ahead for a takeoff run on floats (m, for `cannotFly`). */
 const WATER_RUN = 1000;
-/** Slower than this (m/s) in the sea, a plane without floats sinks. */
+/**
+ * Slower than this (m/s) with only the sea under it, a plane without floats
+ * sinks.
+ */
 const SEA_REST = 2;
 /**
  * In touch with the sea this long without a break, s, a plane without
@@ -909,7 +915,6 @@ function groundContact(
   const share = 1 / touch.hits.length;
   let gearMu = 0;
   let gearHits = 0;
-  const nose = Math.asin(clamp(fwd.y, -1, 1));
   for (const h of touch.hits) {
     const rnB = qRotate(conj, cross(h.arm, h.n));
     const meff = 1 / (1 / m + dot(rnB, mulM(s.mp.invInertia, rnB)));
@@ -963,6 +968,9 @@ function groundContact(
       const rl = len(rollDir);
       const roll = rl > 1e-6 ? scale(rollDir, 1 / rl) : v3(1, 0, 0);
       const side = cross(h.n, roll);
+      // Nose up or down against the ground under this point, not the
+      // world: rolling down a slope is not tipping over.
+      const nose = Math.asin(clamp(dot(fwd, h.n), -1, 1));
       const mu = gearFriction(h.gear, runway, s.braking, nose);
       gearMu += gearFriction(h.gear, runway, false, 0);
       gearHits++;
@@ -1039,20 +1047,26 @@ function helperTorque(
   const wx = rates.bank - rates.yaw * sp;
   const wz = rates.pitch * cb + rates.yaw * cp * sb;
   const wy = -(-rates.pitch * sb + rates.yaw * cp * cb);
+  const I = s.mp.inertia;
+  // Like a real plane's controls, the helper gets stronger with speed past
+  // HELPER_FULL_SPEED (with the air pushing on it, as the build's own
+  // torques do), so a jet at full power is held as the starter is.
+  const authority = clamp(
+    (len(s.vel) / HELPER_FULL_SPEED) ** 2,
+    1,
+    AUTHORITY_MAX
+  );
   // The weathervane's body yaw rate (`slip`, see step): a spring at the
   // full gain whatever the tail, so the nose always swings back into the
-  // air; only the damping (rate tracking) above comes with the tail.
-  const wySlip = -rates.slip * cp * cb;
-  const I = s.mp.inertia;
+  // air; only the damping (rate tracking) below comes with the tail. It
+  // stiffens with speed as the fin it stands in for would, so a fast plane
+  // with no fin still fishtails (quicker) instead of the air's own damping
+  // smoothing it out.
+  const wySlip = -rates.slip * cp * cb * authority;
   // Pitch and yaw: the tail's share of the gain and the cap (roll keeps
   // HELPER_CAP, so a lopsided plane still pulls as before).
   const kYaw = UNSTEADY_FLOOR + (1 - UNSTEADY_FLOOR) * steady.yaw;
   const kPitch = UNSTEADY_FLOOR + (1 - UNSTEADY_FLOOR) * steady.pitch;
-  // Like a real plane's controls, the helper gets stronger with speed past
-  // HELPER_FULL_SPEED (with the air pushing on it, as the build's own
-  // torques do), so a jet at full power is held as the starter is.
-  const v = len(s.vel);
-  const authority = Math.max(1, (v / HELPER_FULL_SPEED) ** 2);
   const caps = [I[0], I[4] * kYaw, I[8] * kPitch].map(
     (i) => HELPER_CAP * i * HELPER_ACCEL * authority
   );
@@ -1184,7 +1198,7 @@ export function step(
   let throttle = engineOn && !chuteOpen ? 1 : 0;
   if (engineOn && !chuteOpen && s.approach && s.vel.y < 0) {
     const vApp = APPROACH_SPEED * stallSpeed(geo, weight);
-    const most = geo.prop * (1 - 0.65 * Math.min(vApp / 70, 1)) + geo.jet;
+    const most = geo.prop * propShare(vApp) + geo.jet;
     const power = most > 0 ? clamp((APPROACH_PUSH * m * G) / most, 0, 1) : 1;
     // Slower than the approach speed (a delta high on its wing), it opens
     // up toward full power to hold it.
@@ -1497,15 +1511,15 @@ export function step(
     if (s.mpFuel - s.fuel >= FUEL_MP_EVERY || s.fuel <= 0) refreshMass(s);
   }
 
-  // Ditched: without floats a plane sinks once it is nearly still in the
-  // sea, or, with only the sea under it (not a wheel dipping in at a beach)
-  // for a moment, below its stall speed there or for SEA_DITCH s. Floats
-  // on the sea that can carry the plane hold it up instead.
+  // Ditched: with only the sea under it (not a wheel dipping in at a
+  // beach), a plane without floats sinks once it is nearly still there, or
+  // after a moment below its stall speed, or after SEA_DITCH s. Floats on
+  // the sea that can carry the plane hold it up instead.
   const onlySea = ground.sea && !ground.land;
   s.seaTime = onlySea ? s.seaTime + STEP : 0;
   const floating = ground.floats && floatsCarry(s, geo, world);
   if (
-    ground.sea &&
+    onlySea &&
     !floating &&
     (len(velOut) < SEA_REST ||
       (s.seaTime > SEA_SETTLE && len(velOut) < stallSpeed(geo, weight)) ||
@@ -1721,8 +1735,7 @@ function cannotFly(
   const dx = left / n;
   for (let i = 0; i < n && v2 < need2; i++) {
     const sp = Math.sqrt(v2);
-    const thrust =
-      throttle * (geo.prop * (1 - 0.65 * Math.min(sp / 70, 1)) + geo.jet);
+    const thrust = throttle * (geo.prop * propShare(sp) + geo.jet);
     const f = thrust - geo.dragK * v2 - mu * lift.weight;
     v2 = Math.max(v2 + (2 * f * dx) / m, 0);
   }

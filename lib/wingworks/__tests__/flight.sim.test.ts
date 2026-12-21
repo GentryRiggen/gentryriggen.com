@@ -25,6 +25,8 @@ import {
   bigWingPlane,
   biplanePlane,
   deltaJetPlane,
+  jetNoTailPlane,
+  jetPlane,
   lopsidedPlane,
   noFinPlane,
   noTailPlane,
@@ -251,10 +253,7 @@ describe("the bot flies the reference builds", () => {
 });
 
 describe("the new parts fly the way they look", () => {
-  it.each(NEW_PARTS)(
-    "a twin-engine plane and a delta jet take off, fly a lap and land: %s",
-    fliesAndLands
-  );
+  it.each(NEW_PARTS)("%s: takes off, flies a lap and lands", fliesAndLands);
 });
 
 describe("every verdict agrees with flight", () => {
@@ -356,6 +355,24 @@ describe("a tail steadies the plane", () => {
     expect(noTail.pitch).toBeGreaterThanOrEqual(3 * starter.pitch);
     expect(noFin.yaw).toBeGreaterThanOrEqual(3 * starter.yaw);
     // Wobbly, never out of control: still flying, inside the clamps.
+    expect(noTail.end).toBe("flying");
+    expect(noTail.worstBank).toBeLessThan(45 * DEG);
+    expect(noTail.worstPitch).toBeLessThan(30 * DEG);
+  });
+
+  it("a jet without a fin and tailplanes fishtails too, at three times its speed", () => {
+    const jet = wobble(jetPlane());
+    const noTail = wobble(jetNoTailPlane());
+    const deg = (x: number) => (x / DEG).toFixed(2);
+    summary.push(
+      `jet wobble (yaw/pitch rate RMS, deg/s): jet ${deg(jet.yaw)}/` +
+        `${deg(jet.pitch)}, no tail ${deg(noTail.yaw)}/${deg(noTail.pitch)}`
+    );
+    expect(jet.end).toBe("flying");
+    expect(noTail.yaw).toBeGreaterThanOrEqual(3 * jet.yaw);
+    // No pitch bar here: with its jets pulling the centre of mass ahead of
+    // its wings, they steady its pitch like half a tailplane (steadiness
+    // about 0.5), so it does not porpoise as the tail-less starter does.
     expect(noTail.end).toBe("flying");
     expect(noTail.worstBank).toBeLessThan(45 * DEG);
     expect(noTail.worstPitch).toBeLessThan(30 * DEG);

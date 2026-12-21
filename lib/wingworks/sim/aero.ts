@@ -96,7 +96,15 @@ export function bodyDrag(parts: ResolvedPart[], airVelBody: Vec3): Vec3 {
   return f;
 }
 
-/** Props fall off linearly to 35% at 70 m/s; jets are flat. */
+/**
+ * The share of a propeller's push left at `airspeed` (m/s): it falls off
+ * linearly to 35% at 70 m/s. (A jet's stays whole.)
+ */
+export function propShare(airspeed: number): number {
+  return 1 - 0.65 * Math.min(Math.max(airspeed, 0) / 70, 1);
+}
+
+/** Props fall off with speed (propShare); jets are flat. */
 export function engineThrust(
   e: EngineDef,
   at: ResolvedPart,
@@ -106,8 +114,7 @@ export function engineThrust(
   const dir = engineDirOf(at);
   if (!dir) return ZERO;
   const t = Math.min(Math.max(throttle, 0), 1);
-  const fall =
-    e.kind === "prop" ? 1 - 0.65 * Math.min(Math.max(airspeed, 0) / 70, 1) : 1;
+  const fall = e.kind === "prop" ? propShare(airspeed) : 1;
   return scale(dir, e.thrust * t * fall);
 }
 
