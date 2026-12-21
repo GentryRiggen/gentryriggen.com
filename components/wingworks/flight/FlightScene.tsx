@@ -4,18 +4,12 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import { ExtrudeGeometry, Object3D, Shape, type DirectionalLight } from "three";
-import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
+import { HANGAR_POS } from "@/lib/wingworks/world/home";
 import GoldenSky, { SkyReflection } from "../look/GoldenSky";
 import { LIGHT, SKY, SUN } from "../look/goldenHour";
 import { PALETTE } from "../look/palette";
-import Runways from "../look/Runways";
-import { landGeometry } from "./terrain";
+import World from "../look/World";
 import type { Track } from "./track";
-import Buildings from "./world/Buildings";
-import Clouds from "./world/Clouds";
-import Forest from "./world/Forest";
-import Sea from "./world/Sea";
-import SunShafts from "./world/SunShafts";
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 
@@ -71,22 +65,6 @@ function HangarShed() {
   );
 }
 
-/** The apron in front of the hangar and the taxiway to the runway. */
-function Apron() {
-  return (
-    <group position={[HANGAR_POS.x, HANGAR_POS.y + 0.04, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 26]} receiveShadow>
-        <planeGeometry args={[48, 22]} />
-        <meshStandardMaterial color="#7a8088" roughness={0.9} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 22]}>
-        <planeGeometry args={[0.5, 16]} />
-        <meshStandardMaterial color="#f0c341" roughness={0.8} />
-      </mesh>
-    </group>
-  );
-}
-
 interface FlightSceneProps {
   track: Track;
   /** The sea's waves and glitter hold still. */
@@ -104,8 +82,6 @@ export default function FlightScene({
   track,
   reducedMotion = false,
 }: FlightSceneProps) {
-  const land = useMemo(() => landGeometry(HOME), []);
-  useEffect(() => () => land.dispose(), [land]);
   const sun = useRef<DirectionalLight>(null);
   const target = useMemo(() => new Object3D(), []);
   const box = Math.max(6, track.size * 1.7 + 2);
@@ -173,17 +149,8 @@ export default function FlightScene({
           scale={[60, 60, 1]}
         />
       </Environment>
-      <mesh geometry={land} receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={0.95} />
-      </mesh>
-      <Sea world={HOME} reducedMotion={reducedMotion} />
-      <Runways world={HOME} origin={ORIGIN} />
-      <Apron />
+      <World origin={ORIGIN} reducedMotion={reducedMotion} shafts />
       <HangarShed />
-      <Forest world={HOME} />
-      <Buildings world={HOME} />
-      <Clouds />
-      <SunShafts />
     </>
   );
 }

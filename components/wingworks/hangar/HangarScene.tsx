@@ -4,13 +4,15 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import { Object3D, type DirectionalLight, type Group } from "three";
-import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
-import Island from "../look/Island";
+import { HANGAR_POS } from "@/lib/wingworks/world/home";
 import { PALETTE } from "../look/palette";
 import GoldenSky from "../look/GoldenSky";
 import { LIGHT, SKY, SUN } from "../look/goldenHour";
+import World from "../look/World";
 import type { HangarBridge } from "./bridge";
 import HangarBuilding from "./HangarBuilding";
+import { inShade } from "./shade";
+import Sunlight from "./Sunlight";
 
 /** The turntable starts turning after this long untouched... */
 const IDLE_MS = 9000;
@@ -47,20 +49,33 @@ function Turntable() {
           color="#4a525c"
           roughness={0.55}
           metalness={0.1}
+          onBeforeCompile={inShade}
         />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.112, 0]}>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.112, 0]}
+        receiveShadow
+      >
         <ringGeometry args={[TABLE_R - 0.3, TABLE_R - 0.24, 96]} />
-        <meshStandardMaterial color={PALETTE.orange} roughness={0.5} />
+        <meshStandardMaterial
+          color={PALETTE.orange}
+          roughness={0.5}
+          onBeforeCompile={inShade}
+        />
       </mesh>
     </group>
   );
 }
 
+/** Half the side of the sun's shadow box, m: the whole hangar floor. */
+const SHADOW_HALF = 22;
+
 /**
- * The hangar: the building, the island outside its open doors, the sky,
- * a low warm sun with soft shadows, and the plane on a turntable that turns
- * slowly when nobody has touched anything for a while.
+ * The hangar: the building, the flight's own island outside its open doors,
+ * the sky, a low warm sun coming in through the doors (the building's
+ * shadows, beams and dust), and the plane on a turntable that turns slowly
+ * when nobody has touched anything for a while.
  */
 export default function HangarScene({
   bridge,
@@ -73,10 +88,6 @@ export default function HangarScene({
   const sun = useRef<DirectionalLight>(null);
   const sunTarget = useMemo(() => new Object3D(), []);
   const turn = useRef({ reset: resetKey, returning: false });
-  const origin = useMemo(
-    () => ({ x: HANGAR_POS.x, y: HANGAR_POS.y, z: HANGAR_POS.z }),
-    []
-  );
 
   // The canvas draws on demand: wake it when the turntable should start.
   const invalidate = useThree((st) => st.invalidate);
@@ -134,27 +145,21 @@ export default function HangarScene({
       <directionalLight
         ref={sun}
         target={sunTarget}
-        position={[SUN.x * 30, SUN.y * 30, SUN.z * 30]}
+        position={[SUN.x * 60, SUN.y * 60, SUN.z * 60]}
         color={LIGHT.sun}
         intensity={LIGHT.sunIntensity}
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-11}
-        shadow-camera-right={11}
-        shadow-camera-top={11}
-        shadow-camera-bottom={-11}
-        shadow-camera-near={5}
-        shadow-camera-far={70}
+        shadow-camera-left={-SHADOW_HALF}
+        shadow-camera-right={SHADOW_HALF}
+        shadow-camera-top={SHADOW_HALF}
+        shadow-camera-bottom={-SHADOW_HALF}
+        shadow-camera-near={20}
+        shadow-camera-far={110}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
         shadow-radius={6}
         shadow-intensity={0.8}
-      />
-      {/* The gold sky's fill through the open doors. */}
-      <directionalLight
-        position={[-4, 6, -30]}
-        color={SKY.horizon}
-        intensity={0.5}
       />
       <primitive object={sunTarget} />
       <Environment resolution={128} frames={1} environmentIntensity={0.8}>
@@ -209,7 +214,8 @@ export default function HangarScene({
         />
       </Environment>
       <HangarBuilding />
-      <Island world={HOME} origin={origin} />
+      <Sunlight />
+      <World origin={HANGAR_POS} reducedMotion={reducedMotion} />
       <group ref={table} rotation={REST_ROT}>
         <Turntable />
         <group position={[0, 0.11 + restHeight, 0]}>{children}</group>

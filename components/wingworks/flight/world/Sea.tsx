@@ -10,10 +10,13 @@ import {
   type ShaderMaterial,
   UniformsLib,
   UniformsUtils,
+  Vector3,
 } from "three";
 import type { World } from "@/lib/wingworks/world/world";
 import { SKY, SUN } from "../../look/goldenHour";
 import { SEA } from "../terrain";
+
+const ZERO = { x: 0, y: 0, z: 0 };
 
 /** The sun's glitter on the water. */
 const GLINT = "#ffd08a";
@@ -56,12 +59,15 @@ function depthTexture(world: World): { texture: DataTexture; open: number } {
   return { texture: t, open: border / borderCount };
 }
 
+// vWorld is the world point (the scene's plus the origin it is drawn
+// round), so the depth picture and the waves keep their place on the island.
 const VERTEX = /* glsl */ `
   #include <fog_pars_vertex>
+  uniform vec3 uOrigin;
   varying vec3 vWorld;
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorld = wp.xyz;
+    vWorld = wp.xyz + uOrigin;
     vec4 mvPosition = viewMatrix * wp;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -90,6 +96,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uSky;
   uniform vec3 uGlint;
   uniform vec3 uSunDir;
+  uniform vec3 uOrigin;
   varying vec3 vWorld;
 
   float hash2(vec2 p) {
@@ -125,7 +132,7 @@ const FRAGMENT = /* glsl */ `
     }
     depth += 2.0 * smoothstep(uReach * 0.85, uReach * 1.4, length(vWorld.xz));
 
-    vec3 toCam = cameraPosition - vWorld;
+    vec3 toCam = cameraPosition + uOrigin - vWorld;
     float dist = length(toCam);
     vec3 V = toCam / dist;
     vec3 up = vec3(0.0, 1.0, 0.0);
@@ -203,12 +210,18 @@ const FRAGMENT = /* glsl */ `
 
 interface SeaProps {
   world: World;
+  /** The world point drawn at the scene's origin. */
+  origin?: { x: number; y: number; z: number };
   /** Waves, glitter and foam hold still. */
   reducedMotion?: boolean;
 }
 
 /** The sea, one big plane drawn by its own shader. */
-export default function Sea({ world, reducedMotion = false }: SeaProps) {
+export default function Sea({
+  world,
+  origin = ZERO,
+  reducedMotion = false,
+}: SeaProps) {
   const { texture: depth, open } = useMemo(() => depthTexture(world), [world]);
   useEffect(() => () => depth.dispose(), [depth]);
   const uniforms = useMemo(() => {
@@ -228,12 +241,13 @@ export default function Sea({ world, reducedMotion = false }: SeaProps) {
         uSky: { value: new Color(SKY.horizon) },
         uGlint: { value: new Color(GLINT) },
         uSunDir: { value: SUN.clone() },
+        uOrigin: { value: new Vector3(origin.x, origin.y, origin.z) },
       },
     ]);
     // Set after the merge, which would clone the texture.
     u.uDepth.value = depth;
     return u;
-  }, [depth, open]);
+  }, [depth, open, origin.x, origin.y, origin.z]);
   const material = useRef<ShaderMaterial>(null);
   useFrame((_, delta) => {
     const m = material.current;

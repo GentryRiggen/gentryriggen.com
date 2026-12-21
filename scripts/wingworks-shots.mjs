@@ -11,6 +11,8 @@
 // --reduced takes them with reduced motion asked for (the still look).
 // --sides adds four shots flying off the island's north, east, south and
 // west coasts, out over the open sea (to check the sea has no seams).
+// --hangar takes only the hangar. --size=WxH sets the viewport in CSS px
+// (820x1180 is the iPad mini in portrait, 390x844 a phone).
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
@@ -18,10 +20,15 @@ import { chromium } from "@playwright/test";
 const args = process.argv.slice(2);
 const reduced = args.includes("--reduced");
 const sides = args.includes("--sides");
+const hangarOnly = args.includes("--hangar");
+const size = args.find((a) => a.startsWith("--size="));
+const [width, height] = size
+  ? size.slice("--size=".length).split("x").map(Number)
+  : [1133, 744];
 const [out, prefix = ""] = args.filter((a) => !a.startsWith("--"));
 if (!out) {
   console.error(
-    "usage: node scripts/wingworks-shots.mjs <out-dir> [prefix] [--reduced] [--sides]"
+    "usage: node scripts/wingworks-shots.mjs <out-dir> [prefix] [--reduced] [--sides] [--hangar] [--size=WxH]"
   );
   process.exit(1);
 }
@@ -33,7 +40,7 @@ const browser = await chromium.launch({
   headless: true,
 });
 const page = await browser.newPage({
-  viewport: { width: 1133, height: 744 },
+  viewport: { width, height },
   deviceScaleFactor: 2,
 });
 if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
@@ -59,6 +66,10 @@ await page.waitForFunction(() => Boolean(window.__wingworks), null, {
 await page.getByRole("button", { name: "Fly" }).waitFor({ timeout: 60_000 });
 await settle(3000);
 await shot("hangar");
+if (hangarOnly) {
+  await browser.close();
+  process.exit(0);
+}
 
 await page.evaluate(() => window.__wingworks.fly());
 await page.waitForFunction(() => Boolean(window.__wingworks?.flight), null, {

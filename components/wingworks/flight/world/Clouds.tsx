@@ -280,17 +280,30 @@ function screenColour(hex: string): Vector3 {
   return new Vector3(out.r, out.g, out.b);
 }
 
+const ZERO = { x: 0, y: 0, z: 0 };
+
+interface CloudsProps {
+  /**
+   * The world point drawn at the scene's origin (the parent offsets the
+   * clouds by minus it; their shader's cloud middles are offset to match).
+   */
+  origin?: { x: number; y: number; z: number };
+}
+
 /** All the clouds as one instanced mesh. */
-export default function Clouds() {
+export default function Clouds({ origin = ZERO }: CloudsProps) {
   const ref = useRef<InstancedMesh>(null);
   const puffs = useMemo(() => cloudPuffs(), []);
+  const { x: ox, y: oy, z: oz } = origin;
   const geo = useMemo(() => {
     const g = new IcosahedronGeometry(1, 2);
     const a = new Float32Array(puffs.length * 4);
-    puffs.forEach((p, i) => a.set([p.cx, p.base, p.cz, p.tall], i * 4));
+    puffs.forEach((p, i) =>
+      a.set([p.cx - ox, p.base - oy, p.cz - oz, p.tall], i * 4)
+    );
     g.setAttribute("aCloud", new InstancedBufferAttribute(a, 4));
     return g;
-  }, [puffs]);
+  }, [puffs, ox, oy, oz]);
   useEffect(() => () => geo.dispose(), [geo]);
   const uniforms = useMemo(
     () =>
