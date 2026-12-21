@@ -1,5 +1,6 @@
 import {
   COMBO_RULES,
+  KIT_RULES,
   LANES,
   ORDERS,
   ORDER_RULES,
@@ -18,9 +19,16 @@ import {
   moveSlots,
   reachableSlots,
 } from "./cards";
-import { attackNow, landedDamage, playCost, shotDamage } from "./combo";
+import {
+  answerNow,
+  attackNow,
+  gunNow,
+  landedDamage,
+  playCost,
+  shotDamage,
+} from "./combo";
 import { RATTLE_RUSH } from "../deck/presets";
-import { gunDamage, hasTrait, isHotStart, majorityFaction } from "./factions";
+import { hasTrait, isHotStart, majorityFaction } from "./factions";
 import {
   OVERDRIVES,
   OVERDRIVE_RULES,
@@ -350,6 +358,7 @@ function startTurn(
     }
   }
   events.push({ type: "turnStart", side, round: state.round, power: s.power });
+  mend(s, side, events);
   // No draw on a side's first turn: it has its opening hand.
   if (!shouldDraw || s.turnsTaken < 2) return;
   // Up to a full hand, and always a new card: a hand of orders with no mech
@@ -357,6 +366,30 @@ function startTurn(
   if (s.hand.length >= RULES.handMax) return;
   const count = Math.max(1, RULES.openingHand - s.hand.length);
   for (let n = 0; n < count; n += 1) draw(state, side, events);
+}
+
+/**
+ * Field Medics (0.92.0): as their side's turn starts, each that isn't
+ * jammed mends the face-up mech in front of it. Only a face-up one: a
+ * mended face-down card would say how much hull it has. A Medic lands
+ * face-up, so whether one mends says nothing about a hidden card.
+ */
+function mend(s: SideState, side: Side, events: BattleEvent[]): void {
+  for (const lane of LANES) {
+    const medic = s.board[backOf(lane)];
+    const front = s.board[frontOf(lane)];
+    if (!medic || !UNITS[medic.unit].mends || medic.jammed) continue;
+    if (!front || !front.revealed || front.hull >= front.maxHull) continue;
+    const amount = Math.min(KIT_RULES.mend, front.maxHull - front.hull);
+    front.hull += amount;
+    events.push({
+      type: "repair",
+      side,
+      target: { kind: "mech", slot: frontOf(lane) },
+      amount,
+      hull: front.hull,
+    });
+  }
 }
 
 /** A mech that may attack now (never one with no attack, a Bulwark). */
@@ -444,6 +477,7 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
       return mechs(foe, (mech) => {
         if (id === "rangingShot") return !mech.marked;
         const canFire = UNITS[mech.unit].pattern !== null;
+        if (id === "counterfire") return canFire && mech.atk > 0;
         return id === "turncoat"
           ? mech.jammed && canFire && mech.atk > 0
           : !mech.jammed && canFire;
@@ -451,6 +485,10 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
     case "ownMech":
       return mechs(me.board, (mech) => isReady(mech) && mech.boost === 0);
     case "ownAnyMech":
+      // Smoke hides what they can see (a face-down card is hidden enough).
+      if (id === "smoke") {
+        return mechs(me.board, (mech) => mech.revealed && canVanish(mech));
+      }
       return mechs(me.board, (mech) => id !== "rigged" || !mech.rigged);
     case "ownMechOrWalker":
       return [
@@ -468,8 +506,17 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
       // Any of the six: a face-up mech, a face-down card, or a slot that
       // looks empty (an unseen mech may stand there).
       return SLOTS.map((slot) => ({ kind: "mech" as const, slot }));
-    case "ownWalker":
-      return lastOrder(me.discard) ? [{ kind: "walker" }] : [];
+    case "ownWalker": {
+      const can =
+        id === "nitro"
+          ? me.walker > KIT_RULES.nitroHull
+          : id === "reload"
+            ? me.gunUsed
+            : id === "resupply"
+              ? me.deckCount + me.discard.length > 0
+              : lastOrder(me.discard) !== null;
+      return can ? [{ kind: "walker" }] : [];
+    }
     case "ownSide":
       // Never a wasted play: something of yours it would change.
       return SLOTS.some((slot) => {
@@ -834,7 +881,8 @@ function resolveAttack(
     laneOf(to),
     answerBoard(state.sides[side].board, action.from)
   ).includes(action.from);
-  const answer = attackNow(state, foe, defender);
+  // A Bastion hits back harder.
+  const answer = answerNow(state, foe, defender);
   if (!canAnswer || defender.atk <= 0) return;
   events.push({
     type: "returnFire",
@@ -1007,6 +1055,50 @@ function playOrder(
       events.push({ type: "recall", side, slot: target.slot, uid: mech.uid });
       return;
     }
+    case "entrench": {
+      // Dug in where everyone can see: a hidden card's new hull would
+      // say what it is.
+      if (target.kind !== "mech") return;
+      const mech = me.board[target.slot];
+      if (!mech) return;
+      reveal(side, target.slot, mech, events);
+      const amount = KIT_RULES.entrenchHull;
+      mech.maxHull += amount;
+      mech.hull += amount;
+      events.push({ type: "repair", side, target, amount, hull: mech.hull });
+      return;
+    }
+    case "counterfire": {
+      if (target.kind !== "mech") return;
+      const mech = theirs[target.slot];
+      if (!mech) return;
+      hitMech(state, foe, target.slot, attackNow(state, foe, mech), events);
+      return;
+    }
+    case "nitro": {
+      me.power += KIT_RULES.nitroPower;
+      damageWalker(state, side, KIT_RULES.nitroHull, events);
+      return;
+    }
+    case "smoke": {
+      if (target.kind !== "mech") return;
+      const mech = me.board[target.slot];
+      if (!mech || !mech.revealed || !canVanish(mech)) return;
+      mech.revealed = false;
+      mech.dark = true;
+      events.push({ type: "vanish", side, slot: target.slot, uid: mech.uid });
+      return;
+    }
+    case "reload": {
+      me.gunUsed = false;
+      return;
+    }
+    case "resupply": {
+      for (let i = 0; i < KIT_RULES.resupplyDraw; i += 1) {
+        draw(state, side, events);
+      }
+      return;
+    }
     case "fieldRepair": {
       if (target.kind === "walker") {
         const amount = Math.min(
@@ -1101,6 +1193,9 @@ function playOverdrive(
 function fade(state: BattleState, side: Side, events: BattleEvent[]): void {
   state.sides[side].board.forEach((mech, i) => {
     if (!mech || !mech.revealed || mech.hitThisTurn) return;
+    // A Cathedral, a Relay or a Field Medic stands face-up for good: what it
+    // does every turn would give it away.
+    if (UNITS[mech.unit].landsFaceUp) return;
     mech.revealed = false;
     events.push({ type: "fade", side, slot: i as SlotIndex, uid: mech.uid });
   });
@@ -1141,6 +1236,8 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
       // once. It still can't take a Legs step till its next turn.
       const isHot = isHotStart(me.faction, me.hotStartUsed, def.cost);
       if (isHot) me.hotStartUsed = true;
+      // A Hotrod fires the turn it lands, and steps from the next.
+      const isQuick = isHot || def.charges;
       me.board[action.slot] = {
         uid: card.uid,
         unit,
@@ -1149,9 +1246,9 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
         hull: def.hull,
         // A Cathedral can't hide: it lands face-up.
         revealed: def.landsFaceUp,
-        deployedThisTurn: !isHot,
+        deployedThisTurn: !isQuick,
         hasAttacked: false,
-        hasMoved: isHot,
+        hasMoved: isQuick,
         jammed: false,
         boost: 0,
         hitThisTurn: false,
@@ -1187,8 +1284,8 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
     case "gun": {
       me.gunUsed = true;
       me.shots = (me.shots ?? 0) + 1;
-      // Watchtower (Overwatch): the gun hits harder.
-      const damage = gunDamage(me.faction);
+      // Watchtower (Overwatch) and a Relay: the gun hits harder.
+      const damage = gunNow(next, side);
       events.push({
         type: "attack",
         side,

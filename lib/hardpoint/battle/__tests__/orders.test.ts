@@ -59,6 +59,12 @@ describe("orders: the cards", () => {
       "turncoat",
       "tripwire",
       "rerun",
+      "entrench",
+      "counterfire",
+      "nitro",
+      "smoke",
+      "reload",
+      "resupply",
     ]);
     for (const id of ORDER_IDS) {
       expect(isOrder(id)).toBe(true);

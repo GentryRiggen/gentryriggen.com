@@ -142,7 +142,7 @@ describe("Shade", () => {
 
   it("is never a card back: a face-down 3 is never a Shade", () => {
     expect(unitsCosting(3)).not.toContain("shade");
-    expect(unitsCosting(3, "quiet")).toEqual(["brawler"]);
+    expect(unitsCosting(3, "quiet")).toEqual(["brawler", "ambusher"]);
   });
 });
 
@@ -245,7 +245,9 @@ describe("unitsCosting by faction", () => {
         "brawler",
         "fieldRepair",
         "flare",
+        "medic",
         "militia",
+        "resupply",
       ]);
       // Four base cards and the Arsenal's two unique ones (0.22.0); the
       // combo cards (0.38.0) come on top.

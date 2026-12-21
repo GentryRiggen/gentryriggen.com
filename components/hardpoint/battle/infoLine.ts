@@ -4,9 +4,9 @@ import {
   UNITS,
   isOrder,
 } from "@/lib/hardpoint/battle/cards";
-import { playCost } from "@/lib/hardpoint/battle/combo";
+import { gunNow, playCost } from "@/lib/hardpoint/battle/combo";
 import { legalActions } from "@/lib/hardpoint/battle/engine";
-import { FACTIONS, gunDamage } from "@/lib/hardpoint/battle/factions";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import { OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
 import type { BattleState, Side } from "@/lib/hardpoint/battle/types";
 import {
@@ -153,7 +153,8 @@ export function infoLine(
       ]);
     }
   }
-  const gun = gunDamage(player.faction);
+  // Watchtower and a Relay (which stands face-up, so this is public).
+  const gun = gunNow(state, "player");
   if (selection?.kind === "gun") {
     return `Walker gun: ${gun} damage to a revealed enemy mech, once a turn.`;
   }

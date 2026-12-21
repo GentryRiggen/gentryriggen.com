@@ -56,6 +56,7 @@ module.exports = [
   "lib/hardpoint/battle/__tests__/lookahead.sim.test.ts",
   "lib/hardpoint/battle/__tests__/sim.test.ts",
   "lib/hardpoint/deck/__tests__/combo.sim.test.ts",
+  "lib/hardpoint/deck/__tests__/fieldKit.sim.test.ts",
   "lib/hardpoint/deck/__tests__/matrix.test.ts",
   "lib/hardpoint/drills/__tests__/lessons.sim.test.ts",
   "lib/hardpoint/draft/__tests__/draft.sim.test.ts",

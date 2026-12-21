@@ -14,10 +14,15 @@ import {
 } from "../tiers";
 
 describe("card tiers", () => {
-  it("gives every card a tier, by cost bands but for Barrage and Artillery", () => {
+  it("gives every card a tier, by cost bands but for Barrage, Resupply and Artillery", () => {
     for (const id of CARD_IDS) {
       const byCost = costOf(id) <= 2 ? 1 : costOf(id) <= 4 ? 2 : 3;
-      const expected = id === "barrage" ? 1 : id === "artillery" ? 2 : byCost;
+      const expected =
+        id === "barrage" || id === "resupply"
+          ? 1
+          : id === "artillery"
+            ? 2
+            : byCost;
       expect([id, tierOf(id)]).toEqual([id, expected]);
     }
     expect(Object.keys(CARD_TIERS).sort()).toEqual([...CARD_IDS].sort());

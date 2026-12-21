@@ -60,14 +60,21 @@ describe("the How to play guide", () => {
         .map((g) => g.id)
         .sort();
     expect(by("lane")).toEqual([
+      "ambusher",
+      "bastion",
+      "berserker",
       "brawler",
       "breacher",
       "cathedral",
       "chainGun",
+      "cutthroat",
       "fireControl",
       "grudge",
+      "hotrod",
       "knife",
       "lancer",
+      "marksman",
+      "medic",
       "militia",
       "picket",
       "railGun",
@@ -89,7 +96,7 @@ describe("the How to play guide", () => {
       "mortar",
     ]);
     // The Bulwark has been a pure wall since 0.22.0.
-    expect(by("never")).toEqual(["bulwark", "decoy", "loader"]);
+    expect(by("never")).toEqual(["bulwark", "decoy", "loader", "relay"]);
     expect(unitTag("artillery")).toBe("ANY LANE");
     expect(unitTag("dronebay")).toBe("ANY REVEALED");
     expect(unitTag("stalker")).toBe("HIDDEN");
@@ -111,7 +118,7 @@ describe("the How to play guide", () => {
     expect(reachLine(UNITS.dronebay.pattern)).toBe(
       "Any lane: any revealed enemy mech, front or back, even past a guard. Nothing can hit back. Can't fire at the Walker."
     );
-    expect(stealthUnits()).toEqual(["stalker", "shade", "wraith"]);
+    expect(stealthUnits()).toEqual(["stalker", "shade", "wraith", "cutthroat"]);
     expect(unitNotes("shade")[0]).toMatch(
       /^Hidden: the enemy sees an empty slot/
     );
@@ -158,10 +165,10 @@ describe("the How to play guide", () => {
       /^Cloaked: a Spotter or a Strider or a Bulwark or a Mortar or a Scavenger or a Loader or a Sleeper or a Knife\./
     );
     expect(cloakedLine(4)).toMatch(
-      /^Cloaked: a Drone Bay or a Wrecker or a Hunter-Killer or a Ripsaw or a Grudge Engine or a Rail Gun\./
+      /^Cloaked: a Drone Bay or a Wrecker or a Hunter-Killer or a Ripsaw or a Grudge Engine or a Rail Gun or a Bastion\./
     );
     expect(cloakedLine(3)).toMatch(
-      /^Cloaked: a Brawler or a Lancer or a Chain Gun or a Breacher or a Fire Control\./
+      /^Cloaked: a Brawler or a Lancer or a Chain Gun or a Breacher or a Fire Control or a Berserker or a Hotrod or an Ambusher or a Marksman\./
     );
     expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);
   });
@@ -172,8 +179,9 @@ describe("the How to play guide", () => {
     );
     expect(cloakedOptions(1, "quiet")).toBe("a Holo Decoy or a Militia");
     expect(cloakedOptions(1, "overwatch")).toBe("a Militia or a Picket");
-    // The Quiet's 3 is a Shade (unseen) or a Brawler: a card back is a Brawler.
-    expect(cloakedOptions(3, "quiet")).toBe("a Brawler");
+    // The Quiet's 3 is a Shade or a Cutthroat (unseen), a Brawler or an
+    // Ambusher: a card back is one of the two.
+    expect(cloakedOptions(3, "quiet")).toBe("a Brawler or an Ambusher");
     expect(cloakedOptions(2, "brass")).toBe(
       "a Bulwark or a Mortar or a Loader"
     );
@@ -240,12 +248,15 @@ describe("the guide's factions", () => {
       expect(g).toMatchObject(FACTIONS[g.id]);
     }
     expect(guides[1].cards).toEqual([
+      "nitro",
       "getaway",
       "overcharge",
       "scout",
       "scavenger",
       "strider",
+      "berserker",
       "chainGun",
+      "hotrod",
       "lancer",
       "ripsaw",
       "wrecker",
@@ -259,7 +270,9 @@ describe("the guide's factions", () => {
       "brawler",
       "fieldRepair",
       "flare",
+      "medic",
       "militia",
+      "resupply",
     ]);
     const costs = neutral.map(costOf);
     expect(costs).toEqual([...costs].sort((a, b) => a - b));
