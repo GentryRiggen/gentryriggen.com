@@ -93,7 +93,7 @@ interface TitleScreenProps {
   onPractice: () => void;
   onDecks: () => void;
   onPuzzles: () => void;
-  /** The Scrapyard (0.89.0): draft a deck, then fight with it. */
+  /** The Scrapyard (0.90.0): draft a deck, then fight with it. */
   onScrapyard?: () => void;
   /** Other players' decks (0.48.0). */
   onDuels: () => void;
@@ -541,7 +541,7 @@ export default function TitleScreen({
               )}
             </div>
           )}
-          {/* Puzzles and the Scrapyard (0.89.0) share a second row: five
+          {/* Puzzles and the Scrapyard (0.90.0) share a second row: five
               in one doesn't fit a phone. */}
           {!foe && (has("puzzles") || (has("scrapyard") && onScrapyard)) && (
             <div className="flex gap-2">

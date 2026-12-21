@@ -234,7 +234,7 @@ export const SAVE_KEY = "hardpoint:v1";
  *   `costar` (the co-star is gone) and `trophy` (nothing is worn: trophies
  *   go on the Hangar's kill board, read from `vs`). No notice: nothing is
  *   lost.
- * - 26: 0.89.0, the Scrapyard: `draft` (the run in progress, the best run,
+ * - 26: 0.90.0, the Scrapyard: `draft` (the run in progress, the best run,
  *   runs ended and the last result, ./draft/state.ts), and a battle may be
  *   a draft one (`match.mode` "draft"). An older save reads none. No
  *   notice: nothing is lost.
@@ -379,7 +379,7 @@ export interface SaveData {
   contracts: ContractsState;
   /** Each card's plays and kills in ranked battles and duels (0.80.0). */
   service: ServiceRecords;
-  /** The Scrapyard (0.89.0): the run in progress, the best and the last. */
+  /** The Scrapyard (0.90.0): the run in progress, the best and the last. */
   draft: DraftState;
   /** The battle in progress, if any. */
   match: Match | null;
@@ -1425,7 +1425,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   let skipped = badDecks;
   const stored = raw.match == null ? null : parseMatch(raw.match);
   if (raw.match != null && !stored) skipped += 1;
-  // A damaged Scrapyard run is said, never dropped quietly (0.89.0).
+  // A damaged Scrapyard run is said, never dropped quietly (0.90.0).
   if (isDraftDamaged(raw.draft)) skipped += 1;
   // The scripted drills are gone, and one counted nowhere.
   const isOldDrill = schema < LESSONS_SCHEMA && stored?.mode === "drill";

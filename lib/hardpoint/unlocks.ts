@@ -51,7 +51,7 @@ export function hasUnlock(save: SaveData, id: UnlockId): boolean {
   switch (id) {
     case "rank":
       return isRanked;
-    // Contracts (0.80.0) and the Scrapyard (0.89.0) open with the Scrap
+    // Contracts (0.80.0) and the Scrapyard (0.90.0) open with the Scrap
     // they pay.
     case "scrap":
     case "contracts":

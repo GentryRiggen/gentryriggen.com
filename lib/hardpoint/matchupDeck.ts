@@ -60,7 +60,7 @@ export function canChangeDeck(match: Match | null): boolean {
   return (
     match !== null &&
     match.mode !== "drill" &&
-    // A Scrapyard battle is the run's deck (0.89.0).
+    // A Scrapyard battle is the run's deck (0.90.0).
     match.mode !== "draft" &&
     isUntouched(match)
   );

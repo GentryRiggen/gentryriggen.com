@@ -75,7 +75,7 @@ interface CommanderEntranceProps {
    * of their faction and trait.
    */
   drillTitle?: string;
-  /** What `drillTitle` is part of: "Training" unless said (0.89.0). */
+  /** What `drillTitle` is part of: "Training" unless said (0.90.0). */
   drillHead?: string;
   /** Leave without fighting (training): a Back at the top. */
   onBack?: () => void;

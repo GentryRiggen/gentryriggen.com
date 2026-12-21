@@ -3,7 +3,7 @@
  * card value, played by the greedy AI against each fight's opponent, beside
  * the faction's starter deck in the same seats. A drafted deck should do
  * about as well as a starter early on, and the last fight should be the
- * hardest. (0.89.0, 24 games a fight: draft 42/54/50/46/46/50/25%, starter
+ * hardest. (0.90.0, 24 games a fight: draft 42/54/50/46/46/50/25%, starter
  * 46/42/46/50/58/50/21% with Private first; the run now starts at Recruit.)
  */
 import { valueOf } from "../../battle/cards";

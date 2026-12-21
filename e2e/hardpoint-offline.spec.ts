@@ -104,7 +104,7 @@ test("one online visit saves everything; then it plays with no network", async (
   expect(loaded).toMatchObject({ clip: true, art: true });
   expect(loaded.size).toBeGreaterThan(1000);
 
-  // The Scrapyard (0.89.0) drafts offline, its cards' pictures drawn.
+  // The Scrapyard (0.90.0) drafts offline, its cards' pictures drawn.
   await page.evaluate(() =>
     (window as unknown as Win).__hardpoint.openScrapyard()
   );

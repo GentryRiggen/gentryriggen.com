@@ -1,5 +1,5 @@
 /**
- * The Scrapyard (0.89.0, docs/superpowers/specs/2026-12-20-hardpoint-draft-design.md):
+ * The Scrapyard (0.90.0, docs/superpowers/specs/2026-12-20-hardpoint-draft-design.md):
  * what the save keeps of it, and its numbers. Pure, with no import of the
  * save (which reads this), so ./run.ts holds the steps that change a save.
  */

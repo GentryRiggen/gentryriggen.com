@@ -535,7 +535,7 @@ function ResultView({
 }
 
 /**
- * The Scrapyard (0.89.0): draft a deck one card of three at a time, then
+ * The Scrapyard (0.90.0): draft a deck one card of three at a time, then
  * fight until seven wins or three losses. One screen in four states: no
  * run, a pick, between battles, and a run's result.
  */

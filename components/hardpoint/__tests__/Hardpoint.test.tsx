@@ -1768,7 +1768,7 @@ describe("a simpler start (0.24.0)", () => {
       "Unlocked: Contracts"
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
-    // The Scrapyard opens with the Scrap too (0.89.0).
+    // The Scrapyard opens with the Scrap too (0.90.0).
     expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
       "data-unlock",
       "scrapyard"

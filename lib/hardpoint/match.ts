@@ -31,7 +31,7 @@ import type { TurnMemory } from "./retry";
 /**
  * Ranked (0.13.0): the result moves you on the ladder. Practice: a battle
  * from the battle picker, with no rank effect. Drill (0.16.0): a training
- * fight, counted nowhere but the training. Draft (0.89.0): a Scrapyard
+ * fight, counted nowhere but the training. Draft (0.90.0): a Scrapyard
  * battle, counted only on its run (./draft/run.ts).
  */
 export type MatchMode = "ranked" | "practice" | "drill" | "draft";

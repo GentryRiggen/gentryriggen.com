@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * The Scrapyard (0.89.0), local only: its unlock card, a run started from
+ * The Scrapyard (0.90.0), local only: its unlock card, a run started from
  * the title, a pick by hand that survives a reload, the rest drafted by
  * the hooks, a battle won through the matchup, one lost after a reload
  * mid-battle, one given up from the pause menu, and the third loss ending

@@ -1,5 +1,5 @@
 /**
- * The Scrapyard's offers (0.89.0): at each pick, three different cards from
+ * The Scrapyard's offers (0.90.0): at each pick, three different cards from
  * the run's faction pool plus Neutral, special and combo cards included,
  * owned or not. Read from the pools (`poolOf`), never a list of ids, so a
  * card added later joins the offers by itself. Seeded by the run and the

@@ -1379,7 +1379,7 @@ export default function Hardpoint() {
   }, []);
 
   /**
-   * The Scrapyard (0.89.0): a run's steps, each one write. Its battle is
+   * The Scrapyard (0.90.0): a run's steps, each one write. Its battle is
    * refused, like any, while another is in progress (that one shows).
    */
   const handleDraftStart = useCallback(
@@ -1788,7 +1788,7 @@ export default function Hardpoint() {
             getAppCheckHeaders: async () => ({}),
             ...patch,
           }),
-        /** The Scrapyard (0.89.0). */
+        /** The Scrapyard (0.90.0). */
         openScrapyard: () => setScreen("scrapyard"),
         getDraft: () => currentHardpointSave().draft,
         /** Starts a run of `faction` (your first by default) from `seed`. */

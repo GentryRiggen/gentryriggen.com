@@ -3,7 +3,7 @@
  * back to the start of the turn that cost your Walker the most hull. The
  * match remembers two battles for it, the turn you are in and the worst
  * one so far, so it works after a reload. Ranked never keeps any, nor
- * does the Scrapyard (0.89.0: a run has stakes). Pure.
+ * does the Scrapyard (0.90.0: a run has stakes). Pure.
  */
 
 import { logBefore } from "./battle/battleLog";

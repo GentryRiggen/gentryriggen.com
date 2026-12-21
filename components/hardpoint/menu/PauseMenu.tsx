@@ -15,7 +15,7 @@ import SoundToggles from "./SoundToggles";
 interface PauseMenuProps {
   /** The training fight this is, under "Paused" (0.52.0). */
   training?: string;
-  /** Any other line under "Paused" (the Scrapyard run, 0.89.0). */
+  /** Any other line under "Paused" (the Scrapyard run, 0.90.0). */
   note?: string;
   onResume: () => void;
   /** Off to the title; the battle is saved and waits there. */

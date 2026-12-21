@@ -1,5 +1,5 @@
 /**
- * A Scrapyard run, step by step (0.89.0): start one, take a card, fight,
+ * A Scrapyard run, step by step (0.90.0): start one, take a card, fight,
  * end. Each step is pure and takes the whole save, so a step is one write:
  * the end of a battle and what it does to the run (and the Scrap, when it
  * ends the run) can never be half saved.
