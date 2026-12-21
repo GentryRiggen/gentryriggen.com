@@ -4,7 +4,7 @@
 // off the ground is the flight itself: a hands-off takeoff roll on the
 // world's runway (flight.ts), so what the hangar says is what the plane does.
 // A plane its balloons lift is judged by its balloons: it needs no roll.
-import { dot, len, qRotate, sub, v3, type Vec3 } from "../math";
+import { cross, dot, len, qRotate, scale, sub, v3, type Vec3 } from "../math";
 import {
   engineDirOf,
   layout,
@@ -110,7 +110,10 @@ const LIFT_MARGIN = 1.1;
 const MIN_PUSH = 0.25;
 /** nose/tail-heavy: COM this share of the mean chord off the lift centre. */
 const BALANCE = 0.25;
-/** lopsided: COM, or the lift's centre, this far to one side (m). */
+/**
+ * lopsided: COM, the lift's centre, or the boosters' push this far to one
+ * side (m).
+ */
 const SIDE = 0.3;
 /**
  * nose/tail-heavy for balloons: their lift's centre this far (m) ahead of
@@ -258,6 +261,21 @@ function liftOffset(
   return lift > 1 ? Math.abs(loads.torque.x) / lift : 0;
 }
 
+/**
+ * The boosters' push to one side of the COM, m: the yaw moment they make
+ * about it over their push along the nose (a lone booster off the middle
+ * swerves the plane off the runway; a mirrored pair cancels out).
+ */
+function boostOffset(boosters: { at: Vec3; f: Vec3 }[], com: Vec3): number {
+  let yaw = 0;
+  let push = 0;
+  for (const b of boosters) {
+    yaw += cross(sub(b.at, com), b.f).y;
+    push += b.f.x;
+  }
+  return push > 1 ? Math.abs(yaw) / push : 0;
+}
+
 /** Area-weighted chord of the flat surfaces centreOfLift counts. */
 function meanChord(parts: ResolvedPart[]): number {
   let area = 0;
@@ -295,6 +313,8 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   let push = 0;
   /** Boosters' push along the nose, and whether there are balloons. */
   let boost = 0;
+  /** Each booster's push (plane-local) and where it pushes from. */
+  const boostAt: { at: Vec3; f: Vec3 }[] = [];
   let balloon = false;
   /** Flat surfaces in the wings group (not just a tail). */
   let winged = false;
@@ -309,7 +329,9 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
     // As the flight pushes it (clever.ts): a mirrored twin's dir mirrored.
     if (b) {
       const dir = p.mirrored ? v3(b.dir.x, b.dir.y, -b.dir.z) : b.dir;
-      boost += b.thrust * dot(qRotate(p.rot, dir), v3(1, 0, 0));
+      const f = scale(qRotate(p.rot, dir), b.thrust);
+      boost += f.x;
+      boostAt.push({ at: p.pos, f });
     }
     const e = p.def.engine;
     const dir = engineDirOf(p);
@@ -370,6 +392,7 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   const lopsided =
     Math.abs(mp.com.z) > SIDE ||
     liftOffset(parts, mp) > SIDE ||
+    boostOffset(boostAt, mp.com) > SIDE ||
     tilt === "lopsided";
 
   const engines = thrustAt.length > 0;

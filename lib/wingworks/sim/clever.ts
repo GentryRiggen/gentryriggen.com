@@ -79,12 +79,25 @@ export function cleverKinds(parts: ResolvedPart[]): CleverKind[] {
   return KINDS.filter((k) => on.has(k));
 }
 
+const liftCache = new WeakMap<ResolvedPart[], number>();
+
+/**
+ * Every balloon's full lift together, N, at the sea (0: no balloons).
+ * Cached on the parts list, which is replaced whenever a part goes.
+ */
+export function balloonsLift(parts: ResolvedPart[]): number {
+  const hit = liftCache.get(parts);
+  if (hit !== undefined) return hit;
+  let lift = 0;
+  for (const p of parts) if (p.def.balloon) lift += p.def.balloon.lift;
+  liftCache.set(parts, lift);
+  return lift;
+}
+
 /** The balloons' whole upward push now, N (world up). */
 export function balloonLift(s: FlightState, altitude: number): number {
   const fade = Math.max(0, 1 - altitude / BALLOON_CEILING);
-  let lift = 0;
-  for (const p of s.parts) if (p.def.balloon) lift += p.def.balloon.lift;
-  return lift * s.clever.balloonFill * fade;
+  return balloonsLift(s.parts) * s.clever.balloonFill * fade;
 }
 
 /** Air against a point of the plane (plane-local, still air). */
@@ -165,8 +178,11 @@ export function cleverLoads(
 /**
  * A clever button pressed (only while rolling or flying): the balloon
  * toggles; the booster lights every booster not yet lit; the parachute
- * opens (once: it can't close), and on a roll it brakes like a touchdown
- * (engines cut; stopped on a runway is `landed`); floats have no button.
+ * opens (once: it can't close; and only once the plane has been in the
+ * air, as its button is greyed until then, so a stray tap on the takeoff
+ * roll never ends the flight), and on a landing roll it brakes like a
+ * touchdown (engines cut; stopped on a runway is `landed`); floats have no
+ * button.
  */
 export function pressClever(s: FlightState, kind: CleverKind): void {
   if (s.phase !== "rolling" && s.phase !== "flying") return;
@@ -180,7 +196,7 @@ export function pressClever(s: FlightState, kind: CleverKind): void {
         c.boosterLeft[p.placed.uid] = b.burn;
     }
   } else if (kind === "parachute") {
-    if (!c.chuteOpen && s.parts.some((p) => p.def.chute)) {
+    if (s.airborneOnce && !c.chuteOpen && s.parts.some((p) => p.def.chute)) {
       c.chuteOpen = true;
       if (s.phase === "rolling") s.braking = true;
     }

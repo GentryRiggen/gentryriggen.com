@@ -88,6 +88,10 @@ describe("clever buttons into the flight", () => {
 
     const c = createFlight(chutePlane(), HOME);
     expect(cleverView(c).spent).not.toContain("parachute");
+    // Before the plane has flown the parachute does nothing.
+    step(c, { pitch: 0, roll: 0, actions: ["parachute"] }, HOME);
+    expect(cleverView(c).spent).not.toContain("parachute");
+    c.airborneOnce = true;
     step(c, { pitch: 0, roll: 0, actions: ["parachute"] }, HOME);
     expect(cleverView(c).spent).toContain("parachute");
   });

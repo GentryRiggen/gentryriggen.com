@@ -63,6 +63,7 @@ import {
   CHUTE_SAFE_SINK,
   advanceClever,
   balloonLift,
+  balloonsLift,
   boosting,
   cleverLoads,
   newCleverState,
@@ -1241,7 +1242,8 @@ export function step(
   const chuteOpen = !wreck && s.clever.chuteOpen;
   // What the wings must hold up: the weight less the balloons' lift.
   const altitude = c.y - world.seaLevel;
-  const weight = Math.max(m * G - (wreck ? 0 : balloonLift(s, altitude)), 0);
+  const lifted = wreck ? 0 : balloonLift(s, altitude);
+  const weight = Math.max(m * G - lifted, 0);
 
   // Engines.
   const engineOn = !wreck && s.fuel > 0 && !s.braking && s.phase !== "stuck";
@@ -1386,9 +1388,12 @@ export function step(
       let climbWant = inPitch * WANT_PITCH;
       // Flying, the helper steers the climb (the path); floating slowly
       // under balloons the path means nothing (straight up or down), so
-      // it holds the nose's attitude instead.
-      const alongGround = Math.hypot(s.vel.x, s.vel.z);
-      const path = clamp((alongGround - SLOW_FLOAT) / SLOW_FLOAT, 0, 1);
+      // it holds the nose's attitude instead. Only balloons make a plane
+      // float: they go by speed along the ground (rising fast is still
+      // floating), every other plane by its whole speed (one falling in a
+      // stall is flying, and gets its nose pushed down).
+      const floatSpeed = lifted > 0 ? Math.hypot(s.vel.x, s.vel.z) : speed;
+      const path = clamp((floatSpeed - SLOW_FLOAT) / SLOW_FLOAT, 0, 1);
       const climb =
         path * (speed > 1 ? Math.asin(clamp(s.vel.y / speed, -1, 1)) : 0) +
         (1 - path) * att.pitch;
@@ -1763,8 +1768,7 @@ function balloonHold(s: FlightState, netUp: number): number {
   const c = s.clever;
   const m = s.mp.mass;
   if (!c.balloonOn || c.balloonFill <= 0) return 0;
-  let lift = 0;
-  for (const p of s.parts) if (p.def.balloon) lift += p.def.balloon.lift;
+  const lift = balloonsLift(s.parts);
   if (lift < m * G) return 0;
   const k = (lift * c.balloonFill) / BALLOON_CEILING;
   const full = c.balloonFill >= 1;

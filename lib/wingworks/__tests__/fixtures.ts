@@ -319,6 +319,21 @@ export function rocketsOnlyPlane(): PlaneDesign {
   ]);
 }
 
+/**
+ * Rockets only, but just one booster, on the right side of a wedge nose: so
+ * close to the middle that the weight hardly leans, but its push swerves
+ * the plane off the runway.
+ */
+export function oneBoosterPlane(): PlaneDesign {
+  return build([
+    { part: "wedge", on: "cockpit", socket: "nose", key: "wedge" },
+    { ...WINGS, key: "wing" },
+    { part: "booster", on: "wedge", socket: "right" },
+    ...TAIL,
+    GEAR,
+  ]);
+}
+
 /** The starter with its tank under the wings and a parachute on the roof. */
 export function chutePlane(): PlaneDesign {
   return build([

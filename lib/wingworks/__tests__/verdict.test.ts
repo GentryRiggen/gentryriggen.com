@@ -24,6 +24,7 @@ import {
   wingTankPlane,
   floatPlane,
   rocketsOnlyPlane,
+  oneBoosterPlane,
   wingsOffBalloonPlane,
   fiveBalloonPlane,
   oneFloatPlane,
@@ -254,6 +255,16 @@ describe("verdict", () => {
       good: true,
       canFly: true,
     });
+  });
+
+  it("one booster pushing off to one side is lopsided; a pair is not", () => {
+    // It swerves off the runway, then hops into the air off the grass: it
+    // does get up (good, as the flight says), but lopsided, never ready.
+    expect(analyse(oneBoosterPlane()).verdict).toMatchObject({
+      kind: "lopsided",
+      good: true,
+    });
+    expect(analyse(rocketsOnlyPlane()).verdict.kind).toBe("ready");
   });
 
   it("big fin steadies more than the small fin", () => {

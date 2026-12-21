@@ -380,6 +380,21 @@ describe("flight step", () => {
     }
   });
 
+  it("a stalled plane falling almost straight down gets its nose pushed down", () => {
+    // Nose 15 degrees up, falling at 12 m/s with hardly any speed along
+    // the ground, the finger still pulling up: no balloons carry it, so it
+    // is flying (not floating) and the stall nose-down wins.
+    const s = createFlight(testPlane(), HOME);
+    s.pos = v3(0, 400, 0);
+    s.rot = qFromAxisAngle(v3(0, 0, 1), 15 * D);
+    s.vel = v3(3, -12, 0);
+    s.phase = "flying";
+    s.airborneOnce = true;
+    s.onGround = false;
+    for (let i = 0; i < 60; i++) step(s, { pitch: 1, roll: 0 }, HOME);
+    expect(attitudeOf(s.rot).pitch).toBeLessThan(0);
+  });
+
   it("runs out of fuel within 6 minutes, says so once, then glides", () => {
     const s = createFlight(testPlane(), HOME);
     let outAt = NaN;

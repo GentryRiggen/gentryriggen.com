@@ -2,7 +2,7 @@ import { len, qFromAxisAngle, qMul, v3, type Vec3 } from "../math";
 import { layout } from "../build/layout";
 import type { PlaneDesign } from "../build/design";
 import { buildPlane, TAIL, WINGS } from "../starter";
-import { CHUTE_SAFE_SINK, cleverKinds } from "../sim/clever";
+import { CHUTE_SAFE_SINK, balloonsLift, cleverKinds } from "../sim/clever";
 import { analyse } from "../sim/verdict";
 import {
   STEP,
@@ -419,10 +419,26 @@ describe("clever parts in flight", () => {
       expect(s.phase).toBe("landed");
     });
 
-    it("a parachute opened on the runway only brakes", () => {
+    it("a parachute does nothing before the plane has flown", () => {
+      // Its button is greyed until then: a stray tap on the takeoff roll
+      // must not end the flight.
       const s = createFlight(chutePlane(), HOME);
       fly(s, 30, undefined, (st) => len(st.vel) > 18);
       expect(s.phase).toBe("rolling");
+      const ev = [...press(s, ["parachute"])];
+      expect(types(ev)).not.toContain("chute");
+      expect(s.clever.chuteOpen).toBe(false);
+      expect(s.braking).toBe(false);
+      ev.push(...fly(s, 20, undefined, (st) => st.phase !== "rolling"));
+      expect(types(ev)).toContain("liftoff");
+    });
+
+    it("a parachute opened on a landing roll only brakes", () => {
+      const s = createFlight(chutePlane(), HOME);
+      fly(s, 30, undefined, (st) => len(st.vel) > 18);
+      expect(s.phase).toBe("rolling");
+      // As if it had just touched down and were rolling out.
+      s.airborneOnce = true;
       const speed = len(s.vel);
       const at = s.t;
       const ev = [...press(s, ["parachute"])];
@@ -450,6 +466,20 @@ describe("clever parts in flight", () => {
       });
       // Stopped quickly: well inside the time the brakes alone would take.
       expect(s.t - at).toBeLessThan(speed / 2);
+    });
+  });
+
+  describe("balloon lift is counted once per set of parts", () => {
+    it("adds every balloon, and counts again when one is lost", () => {
+      const s = createFlight(fiveBalloonPlane(), HOME);
+      const each = s.parts.find((p) => p.def.balloon)!.def.balloon!.lift;
+      const n = s.parts.filter((p) => p.def.balloon).length;
+      expect(balloonsLift(s.parts)).toBeCloseTo(each * n);
+      expect(balloonsLift(s.parts)).toBe(balloonsLift(s.parts));
+      const fewer = s.parts.filter(
+        (p) => p !== s.parts.find((q) => q.def.balloon)
+      );
+      expect(balloonsLift(fewer)).toBeCloseTo(each * (n - 1));
     });
   });
 

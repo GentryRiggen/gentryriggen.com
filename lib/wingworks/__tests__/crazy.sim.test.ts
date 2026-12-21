@@ -190,7 +190,7 @@ describe("crazy builds fly, or get an honest verdict and end in seconds", () => 
     expect(boostAt).toBeLessThan(5 + 2 * STEP);
   });
 
-  it("a parachute opened on the runway stops the plane there: landed", () => {
+  it("a parachute tapped on the takeoff roll does nothing: it flies", () => {
     const o = flyCrazy({
       name: "chute on the runway",
       design: chutePlane,
@@ -198,8 +198,8 @@ describe("crazy builds fly, or get an honest verdict and end in seconds", () => 
       press: [{ kind: "parachute", at: 3 }],
     });
     expect(o.nan).toBe(false);
-    expect(o.end).toBe("landed");
-    expect(o.t).toBeLessThan(3 + HONEST_END);
+    expect(o.events).not.toContain("chute");
+    expect(o.liftoff).toBe(true);
   });
 
   it("a jet on the starter's small tank flies 90 s at full power", () => {
