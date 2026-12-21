@@ -2,8 +2,10 @@
 
 import { useStore } from "zustand";
 import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import type { CleverKind } from "@/lib/wingworks/parts/catalog";
 import Icon from "../look/icons";
 import { GLASS, GLASS_BUTTON } from "../look/palette";
+import CleverButtons from "./CleverButtons";
 import MiniMap from "./MiniMap";
 import type { HudStore } from "./track";
 
@@ -80,57 +82,79 @@ interface FlightHudProps {
   far: boolean;
   /** The end card is up: only the map and fuel stay. */
   ended: boolean;
+  /** The plane's clever parts (`cleverKinds`): their buttons. */
+  kinds: readonly CleverKind[];
+  onClever: (kind: CleverKind) => void;
   onToggleFar: () => void;
   onBack: () => void;
 }
 
+function Clever({
+  hud,
+  kinds,
+  onPress,
+}: {
+  hud: HudStore;
+  kinds: readonly CleverKind[];
+  onPress: (kind: CleverKind) => void;
+}) {
+  const state = useStore(hud, (s) => s.clever);
+  return <CleverButtons kinds={kinds} state={state} onPress={onPress} />;
+}
+
 /**
  * The flight's few controls on frosted glass: back to the hangar (top
- * left), fuel (top centre), the map and the far view (top right).
+ * left), fuel (top centre), the map and the far view (top right), and the
+ * clever parts' buttons (bottom right) until the flight ends.
  */
 export default function FlightHud({
   hud,
   far,
   ended,
+  kinds,
+  onClever,
   onToggleFar,
   onBack,
 }: FlightHudProps) {
   return (
-    <div
-      className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 ${SAFE_TOP} ${SAFE_SIDES}`}
-    >
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Back to hangar"
-        className={`${GLASS_BUTTON} pointer-events-auto flex h-12 items-center gap-2 rounded-full pr-5 pl-2 transition-opacity duration-300 ${
-          ended ? "invisible opacity-0" : ""
-        }`}
+    <>
+      {!ended && <Clever hud={hud} kinds={kinds} onPress={onClever} />}
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 ${SAFE_TOP} ${SAFE_SIDES}`}
       >
-        <span className="grid size-9 place-items-center rounded-full bg-slate-900/[0.06]">
-          <Icon name="back" className="size-5" weight={2.2} />
-        </span>
-        <span className="text-[15px] font-semibold tracking-tight text-slate-800">
-          Hangar
-        </span>
-      </button>
-      <div className="absolute inset-x-0 top-0 flex justify-center pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <FuelBar hud={hud} />
-      </div>
-      <div className="flex flex-col items-end gap-2">
-        <MiniMap hud={hud} />
         <button
           type="button"
-          onClick={onToggleFar}
-          aria-pressed={far}
-          aria-label={far ? "Close view" : "Far view"}
-          className={`${GLASS_BUTTON} pointer-events-auto grid size-12 place-items-center rounded-full transition-opacity duration-300 ${
+          onClick={onBack}
+          aria-label="Back to hangar"
+          className={`${GLASS_BUTTON} pointer-events-auto flex h-12 items-center gap-2 rounded-full pr-5 pl-2 transition-opacity duration-300 ${
             ended ? "invisible opacity-0" : ""
           }`}
         >
-          <Icon name={far ? "view-near" : "view-far"} className="size-6" />
+          <span className="grid size-9 place-items-center rounded-full bg-slate-900/[0.06]">
+            <Icon name="back" className="size-5" weight={2.2} />
+          </span>
+          <span className="text-[15px] font-semibold tracking-tight text-slate-800">
+            Hangar
+          </span>
         </button>
+        <div className="absolute inset-x-0 top-0 flex justify-center pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <FuelBar hud={hud} />
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <MiniMap hud={hud} />
+          <button
+            type="button"
+            onClick={onToggleFar}
+            aria-pressed={far}
+            aria-label={far ? "Close view" : "Far view"}
+            className={`${GLASS_BUTTON} pointer-events-auto grid size-12 place-items-center rounded-full transition-opacity duration-300 ${
+              ended ? "invisible opacity-0" : ""
+            }`}
+          >
+            <Icon name={far ? "view-near" : "view-far"} className="size-6" />
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

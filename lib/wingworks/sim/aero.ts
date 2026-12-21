@@ -8,16 +8,28 @@ export const G = 9.81;
 
 const CD0 = 0.02;
 const OSWALD = 0.8;
-const STALL = (14 * Math.PI) / 180;
+const DEG = Math.PI / 180;
+/** Stall angle of a surface that names none (SurfaceDef.stallDeg). */
+export const STALL = 14 * DEG;
 const FLAT_PLATE = 1.2;
 
+/** A surface's stall angle, radians. */
+export function stallOf(s: SurfaceDef): number {
+  return s.stallDeg !== undefined ? s.stallDeg * DEG : STALL;
+}
+
 /**
- * Lift coefficient: linear (finite-wing slope) to 14 degrees, then a soft
- * fall-off towards a flat plate's zero at 90 degrees (cos-shaped, so about
- * 95% of peak is left at 30 degrees). Odd in alpha; past 90 degrees (the
- * air coming from behind) it folds back and reverses.
+ * Lift coefficient: linear (finite-wing slope) to the stall (14 degrees
+ * unless the surface says otherwise: a delta's is 26), then a soft fall-off
+ * towards a flat plate's zero at 90 degrees (cos-shaped, so about 95% of
+ * peak is left 16 degrees past it). Odd in alpha; past 90 degrees (the air
+ * coming from behind) it folds back and reverses.
  */
-export function liftCoefficient(alphaRad: number, aspect: number): number {
+export function liftCoefficient(
+  alphaRad: number,
+  aspect: number,
+  stallRad: number = STALL
+): number {
   const ar = Math.max(aspect, 0.3);
   const slope = (2 * Math.PI * ar) / (ar + 2);
   const sign = alphaRad < 0 ? -1 : 1;
@@ -28,11 +40,12 @@ export function liftCoefficient(alphaRad: number, aspect: number): number {
     a = Math.PI - a;
     flip = -1;
   }
-  const peak = slope * STALL;
+  const stall = Math.min(Math.max(stallRad, 1 * DEG), 80 * DEG);
+  const peak = slope * stall;
   const cl =
-    a <= STALL
+    a <= stall
       ? slope * a
-      : peak * Math.cos((Math.PI / 2) * ((a - STALL) / (Math.PI / 2 - STALL)));
+      : peak * Math.cos((Math.PI / 2) * ((a - stall) / (Math.PI / 2 - stall)));
   return sign * flip * cl;
 }
 
@@ -56,15 +69,13 @@ export function surfaceForce(
   const across = dot(airVelBody, frame.normal);
   // |along|: air from behind still pushes an underside-struck surface up.
   const alpha = Math.atan2(across, Math.abs(along));
-  const cl = liftCoefficient(alpha, s.aspect);
+  const stall = stallOf(s);
+  const cl = liftCoefficient(alpha, s.aspect, stall);
   const lift = sub(frame.normal, scale(flow, dot(frame.normal, flow)));
   const liftLen = len(lift);
   const liftDir = liftLen > 1e-9 ? scale(lift, 1 / liftLen) : ZERO;
   const a = Math.abs(alpha);
-  const stalled = Math.min(
-    Math.max((a - STALL) / (20 * (Math.PI / 180)), 0),
-    1
-  );
+  const stalled = Math.min(Math.max((a - stall) / (20 * DEG), 0), 1);
   const cd =
     CD0 +
     (cl * cl) / (Math.PI * OSWALD * Math.max(s.aspect, 0.3)) +
@@ -85,7 +96,15 @@ export function bodyDrag(parts: ResolvedPart[], airVelBody: Vec3): Vec3 {
   return f;
 }
 
-/** Props fall off linearly to 35% at 70 m/s; jets are flat. */
+/**
+ * The share of a propeller's push left at `airspeed` (m/s): it falls off
+ * linearly to 35% at 70 m/s. (A jet's stays whole.)
+ */
+export function propShare(airspeed: number): number {
+  return 1 - 0.65 * Math.min(Math.max(airspeed, 0) / 70, 1);
+}
+
+/** Props fall off with speed (propShare); jets are flat. */
 export function engineThrust(
   e: EngineDef,
   at: ResolvedPart,
@@ -95,8 +114,7 @@ export function engineThrust(
   const dir = engineDirOf(at);
   if (!dir) return ZERO;
   const t = Math.min(Math.max(throttle, 0), 1);
-  const fall =
-    e.kind === "prop" ? 1 - 0.65 * Math.min(Math.max(airspeed, 0) / 70, 1) : 1;
+  const fall = e.kind === "prop" ? propShare(airspeed) : 1;
   return scale(dir, e.thrust * t * fall);
 }
 
@@ -108,7 +126,8 @@ export interface Loads {
 /**
  * Aerodynamic and engine force and torque about the COM, plane-local. Each
  * part feels the air from the plane's velocity plus the spin at its own spot
- * (vel + omega x r). Gravity and the ground are not here.
+ * (vel + omega x r), and the wind (`windBody`, plane-local, m/s: the gust;
+ * none by default). Gravity and the ground are not here.
  */
 export function aeroLoads(
   parts: ResolvedPart[],
@@ -116,18 +135,20 @@ export function aeroLoads(
   velBody: Vec3,
   omegaBody: Vec3,
   throttle: number,
-  hasFuel: boolean
+  hasFuel: boolean,
+  windBody: Vec3 | ((r: Vec3) => Vec3) = ZERO
 ): Loads {
   let force = v3(0, 0, 0);
   let torque = v3(0, 0, 0);
   for (const p of parts) {
     const r = sub(p.pos, mp.com);
     const partVel = add(velBody, cross(omegaBody, r));
-    const air = scale(partVel, -1);
+    const wind = typeof windBody === "function" ? windBody(r) : windBody;
+    const air = sub(wind, partVel);
     let f = partDrag(p, air);
     if (p.def.surface) f = add(f, surfaceForce(p.def.surface, p, air));
     if (p.def.engine && hasFuel) {
-      f = add(f, engineThrust(p.def.engine, p, len(partVel), throttle));
+      f = add(f, engineThrust(p.def.engine, p, len(air), throttle));
     }
     force = add(force, f);
     torque = add(torque, cross(r, f));

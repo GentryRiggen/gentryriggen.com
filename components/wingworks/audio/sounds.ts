@@ -1,9 +1,11 @@
 import type { ResilientAudio } from "@/components/game-audio/resilientAudio";
 import {
+  cutVoice,
   loopingNoise,
   noise,
   tone,
   type VoiceEngine,
+  type VoiceHandle,
 } from "@/components/game-audio/primitives";
 
 /**
@@ -40,9 +42,17 @@ export interface WingworksSounds {
   splash(): void;
   /** Wheels meet the runway; `sink` is the sink rate, m/s. */
   touch(sink: number): void;
+  /** Boosters lit: a roar for `seconds`, cut off as they burn out. */
+  boost(seconds: number): void;
+  /** The parachute opens: a pop and the canopy fluttering full. */
+  chute(): void;
+  /** The balloon fills (`on`) or lets its gas out: a hiss. */
+  balloon(on: boolean): void;
+  /** Floats touching down on the sea: a soft wash. */
+  splashSoft(): void;
   /** The engine hum and the wind: call each frame while flying. */
   fly(speed01: number, throttle01: number): void;
-  /** Silence the engine and wind (the end card, pause, leaving). */
+  /** Silence the engine, wind and a booster's roar (crash, pause, leaving). */
   hush(): void;
 }
 
@@ -142,15 +152,31 @@ export function createSounds(audio: ResilientAudio): WingworksSounds {
 
   const voice = (): VoiceEngine | null => (enabled ? audio.engine() : null);
 
+  /** The booster roar still playing (it is held for the whole burn). */
+  let roar: { voices: VoiceHandle[]; ctx: AudioContext; end: number } | null =
+    null;
+
   function dropBed() {
     if (bed) closeBed(bed);
     bed = null;
   }
 
+  /** Cuts the booster's roar short (a crash, leaving, sound off). */
+  function stopRoar() {
+    if (!roar) return;
+    const r = roar;
+    roar = null;
+    if (r.ctx.currentTime >= r.end) return;
+    for (const v of r.voices) cutVoice(v, r.ctx.currentTime);
+  }
+
   return {
     setEnabled(on) {
       enabled = on;
-      if (!on) dropBed();
+      if (!on) {
+        dropBed();
+        stopRoar();
+      }
     },
 
     attach() {
@@ -324,6 +350,145 @@ export function createSounds(audio: ResilientAudio): WingworksSounds {
       });
     },
 
+    boost(seconds) {
+      const e = voice();
+      if (!e) return;
+      const t = e.ctx.currentTime;
+      const d = Math.min(Math.max(seconds, 0.5), 8);
+      // A rushing roar (a band of noise, not a buzz) held for the whole
+      // burn (chopped finely, so it crackles instead of fading at once),
+      // a lighter crackle on top, and a soft whump as it lights.
+      // Kept, so a crash or leaving the flight cuts it.
+      stopRoar();
+      roar = {
+        ctx: e.ctx,
+        end: t + d + 0.05,
+        voices: [
+          noise(e, {
+            buffer: e.brown,
+            start: t,
+            duration: d,
+            filter: "lowpass",
+            freq: 1300,
+            freqEnd: 900,
+            gain: 0.3,
+            attack: 0.06,
+            chop: 0.02,
+          }),
+          noise(e, {
+            buffer: e.white,
+            start: t,
+            duration: d,
+            filter: "bandpass",
+            freq: 1600,
+            q: 0.7,
+            gain: 0.09,
+            attack: 0.08,
+            chop: 0.035,
+          }),
+        ],
+      };
+      tone(e, {
+        type: "sine",
+        start: t,
+        duration: 0.35,
+        freq: 190,
+        freqEnd: 150,
+        gain: 0.22,
+        attack: 0.01,
+      });
+    },
+
+    chute() {
+      const e = voice();
+      if (!e) return;
+      const t = e.ctx.currentTime;
+      // The pack's pop, then cloth snapping and fluttering as it fills.
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 0.09,
+        filter: "bandpass",
+        freq: 1100,
+        q: 1.1,
+        gain: 0.3,
+        attack: 0.002,
+      });
+      tone(e, {
+        type: "sine",
+        start: t,
+        duration: 0.12,
+        freq: 320,
+        freqEnd: 170,
+        gain: 0.2,
+        attack: 0.003,
+      });
+      noise(e, {
+        buffer: e.white,
+        start: t + 0.12,
+        duration: 1.5,
+        filter: "bandpass",
+        freq: 700,
+        freqEnd: 420,
+        q: 1.6,
+        gain: 0.16,
+        attack: 0.05,
+        chop: 0.05,
+      });
+      noise(e, {
+        buffer: e.brown,
+        start: t + 1.25,
+        duration: 0.25,
+        filter: "lowpass",
+        freq: 600,
+        gain: 0.22,
+        attack: 0.01,
+      });
+    },
+
+    balloon(on) {
+      const e = voice();
+      if (!e) return;
+      const t = e.ctx.currentTime;
+      // Gas hissing in (rising) or out (falling).
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 1.8,
+        filter: "bandpass",
+        freq: on ? 2400 : 4200,
+        freqEnd: on ? 4200 : 1800,
+        q: 1.4,
+        gain: 0.1,
+        attack: 0.12,
+      });
+    },
+
+    splashSoft() {
+      const e = voice();
+      if (!e) return;
+      const t = e.ctx.currentTime;
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 0.75,
+        filter: "lowpass",
+        freq: 2600,
+        freqEnd: 600,
+        gain: 0.16,
+        attack: 0.02,
+      });
+      noise(e, {
+        buffer: e.brown,
+        start: t,
+        duration: 0.3,
+        filter: "lowpass",
+        freq: 450,
+        gain: 0.16,
+        attack: 0.01,
+      });
+    },
+
     fly(speed01, throttle01) {
       const e = voice();
       if (!e) {
@@ -346,6 +511,7 @@ export function createSounds(audio: ResilientAudio): WingworksSounds {
     },
 
     hush() {
+      stopRoar();
       if (!bed) return;
       const e = audio.engine();
       if (e && e.ctx === bed.ctx) {

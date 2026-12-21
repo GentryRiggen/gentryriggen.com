@@ -13,7 +13,7 @@ import type { Paint } from "./partShapes";
 export type Look = "normal" | "selected" | "fits" | "blocked";
 
 const BASE: Record<
-  Paint,
+  Exclude<Paint, "glow">,
   { color: string; roughness: number; metalness: number }
 > = {
   white: { color: PALETTE.planeWhite, roughness: 0.38, metalness: 0 },
@@ -25,6 +25,7 @@ const BASE: Record<
   glass: { color: PALETTE.glass, roughness: 0.05, metalness: 0.5 },
   seam: { color: "#d5d9df", roughness: 0.55, metalness: 0 },
   cargo: { color: "#e3e6ea", roughness: 0.6, metalness: 0 },
+  teal: { color: PALETTE.teal, roughness: 0.5, metalness: 0 },
 };
 
 /** Paints a selection cools to ice blue; the accents keep their colour. */
@@ -40,6 +41,9 @@ function once<T extends Material>(key: string, make: () => T): T {
   }
   return m;
 }
+
+/** A jet's exhaust: warm orange that lights itself, the same in any light. */
+const GLOW = "#ff8a3a";
 
 /** The material for a paint in a look (normal, selected, or a ghost). */
 export function materialFor(paint: Paint, look: Look): Material {
@@ -57,6 +61,23 @@ export function materialFor(paint: Paint, look: Look): Material {
       });
       return m;
     });
+  }
+  if (paint === "glow") {
+    // Unlit-looking: no colour of its own to light, only emission. Task 7
+    // turns emissiveIntensity up with the throttle.
+    return once(
+      "glow",
+      () =>
+        new MeshStandardMaterial({
+          color: "#000000",
+          emissive: new Color(GLOW),
+          emissiveIntensity: 1,
+          roughness: 1,
+          metalness: 0,
+          envMapIntensity: 0,
+          toneMapped: false,
+        })
+    );
   }
   return once(`${paint}-${look}`, () => {
     const b = BASE[paint];

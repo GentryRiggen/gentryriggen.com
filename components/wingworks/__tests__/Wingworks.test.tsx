@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import type { WingworksStore } from "../useWingworksStore";
-import Wingworks from "../Wingworks";
+import Wingworks, { UPDATE_PLACE } from "../Wingworks";
 
 const mockHangarRenders: { ready: boolean; name: string }[] = [];
 
@@ -27,5 +27,13 @@ describe("Wingworks", () => {
     expect(screen.getByTestId("hangar")).toHaveTextContent("Starter");
     expect(mockHangarRenders.length).toBeGreaterThan(0);
     expect(mockHangarRenders.every((r) => r.ready)).toBe(true);
+  });
+
+  it("in flight the update card sits above the clever buttons", () => {
+    // The clever buttons: 72 px (4.5rem) over max(0.75rem, safe bottom).
+    expect(UPDATE_PLACE.flight).toContain(
+      "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)]"
+    );
+    expect(UPDATE_PLACE.hangar).toContain("env(safe-area-inset-bottom)");
   });
 });

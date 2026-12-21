@@ -178,3 +178,28 @@ describe("useSteering", () => {
     expect(steering().touch()).toBeNull();
   });
 });
+
+describe("useSteering and the clever buttons", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("a touch on a clever button never steers", () => {
+    const layer = document.createElement("div");
+    const tray = document.createElement("div");
+    tray.setAttribute("data-clever", "");
+    const picture = document.createElement("span");
+    tray.appendChild(picture);
+    layer.appendChild(tray);
+    document.body.appendChild(layer);
+    const { result } = renderHook(() => useSteering({ current: layer }));
+    pointer(picture, "pointerdown", 1, 300, 300);
+    pointer(window, "pointermove", 1, 200, 200);
+    expect(result.current.read()).toEqual({ pitch: 0, roll: 0 });
+    pointer(window, "pointerup", 1, 200, 200);
+    // A finger on the sky still steers.
+    pointer(layer, "pointerdown", 2, 100, 100);
+    pointer(window, "pointermove", 2, 180, 100);
+    expect(result.current.read()).toEqual({ pitch: 0, roll: 1 });
+  });
+});

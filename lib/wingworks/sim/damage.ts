@@ -1,9 +1,10 @@
 // Crashes: a part that hits the ground (or the sea) harder than its
 // `strength` tears off, taking every part attached through it, and flies
-// away as debris; a hard hit to the cockpit, or any part in the sea, ends
-// the flight. Only the flight's own copy of the parts changes: the build in
-// the hangar never does. Pure and deterministic (no randomness: the kick
-// and tumble a piece leaves with come from where it was on the plane).
+// away as debris; a hard hit to the cockpit, or a part hitting the sea
+// faster than WATER_HIT, ends the flight. Only the flight's own copy of the
+// parts changes: the build in the hangar never does. Pure and deterministic
+// (no randomness: the kick and tumble a piece leaves with come from where
+// it was on the plane).
 import {
   add,
   cross,
@@ -62,6 +63,12 @@ export interface Impact {
   /** In the sea, not on land. */
   sea: boolean;
 }
+
+/**
+ * Speed into the water (m/s, along the surface normal) that splashes and
+ * crashes: slower, a part skims (the flight drags it, nothing tears).
+ */
+export const WATER_HIT = 4;
 
 /** Wheels never tear below this sink (normal landings and bumpy taxis). */
 export const WHEEL_SAFE_SINK = 6;
@@ -158,6 +165,34 @@ export function tearOff(
   return uids;
 }
 
+/**
+ * How a burnt-out booster is let go, m/s: pushed back along the plane and
+ * down. Debris flies without air drag, so one released at the plane's own
+ * speed would sail on ahead of a plane its drag is slowing; the push lets
+ * it fall away behind.
+ */
+const DROP_BACK = 14;
+const DROP_DOWN = 4;
+
+/**
+ * Burnt-out boosters let go: each (with anything on it) leaves as debris
+ * the way a torn-off part does, tumbling from the plane's own motion and
+ * pushed off back and down (DROP_BACK), and the rest flies on (mass, fuel
+ * and cargo worked out again). One `drop` event for them all, never a
+ * `tear`: nothing broke. None left on the plane, no event.
+ */
+export function dropOff(s: FlightState, uids: string[]): FlightEvent[] {
+  const gone: string[] = [];
+  for (const uid of uids) gone.push(...tearOff(s, uid, s.vel));
+  const push = add(
+    scale(qRotate(s.rot, v3(1, 0, 0)), -DROP_BACK),
+    v3(0, -DROP_DOWN, 0)
+  );
+  const released = new Set(gone);
+  for (const d of s.debris) if (released.has(d.uid)) d.vel = add(d.vel, push);
+  return gone.length > 0 ? [{ type: "drop", uids: gone }] : [];
+}
+
 function finiteOr0(v: Vec3): Vec3 {
   return Number.isFinite(v.x + v.y + v.z) ? v : v3(0, 0, 0);
 }
@@ -176,8 +211,10 @@ function crash(s: FlightState, cause: CrashCause, out: FlightEvent[]): void {
  * off (parents first, so a wing takes its tank and the tank's own hit is
  * then moot). The cockpit hit too hard ends the flight: cause `ground` when
  * the whole plane was coming in that fast, `cockpit` when only the cockpit
- * was (a cartwheel slamming it down). Any part in the sea (every part sinks:
- * floats come later) splashes and ends the flight in the water.
+ * was (a cartwheel slamming it down). A part other than a float hitting
+ * the sea faster than WATER_HIT splashes and ends the flight in the water;
+ * slower, it only skims (the flight drags it; a plane that comes to rest in
+ * the sea without floats to carry it sinks: `sinkInSea`).
  */
 export function applyImpacts(s: FlightState, impacts: Impact[]): FlightEvent[] {
   const events: FlightEvent[] = [];
@@ -203,7 +240,11 @@ export function applyImpacts(s: FlightState, impacts: Impact[]): FlightEvent[] {
     for (const u of uids) gone.add(u);
     if (uids.length > 0) events.push({ type: "tear", uids, speed: h.speed });
   }
-  if (impacts.some((h) => h.sea)) {
+  // Floats are made for the water: only their strength limits them.
+  const splash = impacts.some(
+    (h) => h.sea && h.speed > WATER_HIT && !parts[h.part].def.float
+  );
+  if (splash || (cockpit && cockpit.sea)) {
     events.push({ type: "splash" });
     crash(s, "water", events);
   } else if (cockpit) {
@@ -213,6 +254,16 @@ export function applyImpacts(s: FlightState, impacts: Impact[]): FlightEvent[] {
     const whole = -dot(s.vel, cockpit.n);
     crash(s, whole > strength ? "ground" : "cockpit", events);
   }
+  return events;
+}
+
+/**
+ * Settled in the sea with nothing to float on: splash, and the flight ends
+ * in the water. (Floats that can carry the plane hold it up instead.)
+ */
+export function sinkInSea(s: FlightState): FlightEvent[] {
+  const events: FlightEvent[] = [{ type: "splash" }];
+  crash(s, "water", events);
   return events;
 }
 
@@ -241,17 +292,28 @@ function deepest(
   return { depth, at };
 }
 
-/** Lays a piece down flat on the surface at `at` and stops it. */
+/**
+ * Lays a piece down on the surface at `at` and stops it. It lies on the
+ * face that is both near the ground's normal and broad: alignment over the
+ * box's half-size along that axis, so a chunky box keeps the face it fell
+ * on while a thin one (a wing, a propeller) always lies flat and never
+ * stands on its tip or edge.
+ */
 function settle(d: Debris, w: World, at: Vec3, half: Vec3): void {
   const n = surfaceNormal(w, at.x, at.z);
-  // The box face nearest the ground's normal goes flat against it.
   let best = v3(0, 1, 0);
-  let bestDot = -Infinity;
-  for (const a of [v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1)]) {
+  let bestScore = -Infinity;
+  const axes: [Vec3, number][] = [
+    [v3(1, 0, 0), half.x],
+    [v3(0, 1, 0), half.y],
+    [v3(0, 0, 1), half.z],
+  ];
+  for (const [a, h] of axes) {
     const axis = qRotate(d.rot, a);
     const k = dot(axis, n);
-    if (Math.abs(k) > bestDot) {
-      bestDot = Math.abs(k);
+    const score = Math.abs(k) / Math.max(h, 1e-3);
+    if (score > bestScore) {
+      bestScore = score;
       best = k >= 0 ? axis : scale(axis, -1);
     }
   }

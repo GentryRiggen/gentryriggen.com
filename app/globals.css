@@ -15387,6 +15387,31 @@ button:focus-visible {
   }
 }
 
+/* Wingworks: a tile shakes when the part it holds can't go on. */
+@keyframes ww-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+.ww-shake {
+  animation: ww-shake 0.4s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ww-shake {
+    animation: none;
+    outline: 2px solid #ff5a4f;
+  }
+}
+
 /* Wingworks: the flight's end card settles in. */
 @keyframes ww-card-in {
   from {

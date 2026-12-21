@@ -15,7 +15,27 @@ export type PartId =
   | "propeller"
   | "tank-small"
   | "wheels-small"
-  | "cargo-box";
+  | "cargo-box"
+  | "cockpit-big"
+  | "fuselage-long"
+  | "wedge"
+  | "wing-delta"
+  | "wing-biplane"
+  | "fin-big"
+  | "twin-prop"
+  | "jet"
+  | "tank-big"
+  | "tank-wing"
+  | "wheels-big"
+  | "skid"
+  | "cargo-big"
+  | "balloon"
+  | "booster"
+  | "parachute"
+  | "floats";
+
+/** The two cockpits a plane can be built around. */
+export type CockpitId = "cockpit" | "cockpit-big";
 
 /** Part-local; `normal` points out of the part. */
 export interface Socket {
@@ -31,6 +51,8 @@ export interface SurfaceDef {
   normal: Vec3;
   chord: Vec3;
   aspect: number;
+  /** Stall angle, degrees; default 14. */
+  stallDeg?: number;
 }
 
 /** Thrust in N, part-local `dir`, `burn` is litres per second at full. */
@@ -74,7 +96,18 @@ export interface PartDef {
   engine?: EngineDef;
   /** Litres. */
   fuel?: number;
-  wheel?: { radius: number };
+  /** `rough`: rolls on grass as on a runway and takes harder hits. */
+  wheel?: { radius: number; rough?: true };
+  /** Upward push at sea level, N; falls off with height (sim/clever.ts). */
+  balloon?: { lift: number };
+  /** Thrust N for `burn` seconds along `dir`, then drops off. */
+  booster?: { thrust: number; burn: number; dir: Vec3 };
+  /** Opens on its button: drag area m^2 (Cd x area) when open. */
+  chute?: { dragArea: number };
+  /** Lands and rolls on water; slides on land. */
+  float?: { buoyancy: number };
+  /** Ground contact that slides like a ski (counts as landing gear). */
+  skid?: true;
   cargoUnits?: number;
   /** Every cockpit also holds 1 cargo unit. */
   cockpit?: true;

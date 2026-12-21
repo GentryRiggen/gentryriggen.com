@@ -7,6 +7,7 @@ import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import {
   newDesign,
   placePart,
+  swapCockpit,
   removePart,
   rotatePart,
   type PlaneDesign,
@@ -18,7 +19,7 @@ import {
   undo as undoHistory,
   type History,
 } from "@/lib/wingworks/build/history";
-import type { PartId } from "@/lib/wingworks/parts/types";
+import type { CockpitId, PartId } from "@/lib/wingworks/parts/types";
 import {
   MAX_NAME_LENGTH,
   emptySave,
@@ -41,11 +42,20 @@ export interface WingworksStore {
   ready: boolean;
   /** Another tab is playing: nothing here writes until `takeOver`. */
   locked: boolean;
+  /**
+   * Nothing here reaches the device: the last write failed (storage full),
+   * storage is switched off, or the stored save could not be read or backed
+   * up so the game plays on in memory. Another tab holding the save is not
+   * a failure (that is `locked`).
+   */
+  saveFailed: boolean;
   save: SaveData;
   design: PlaneDesign;
   history: History;
   /** Places a part (and its twin with mirror on); false if it doesn't fit. */
   place(part: PartId, owner: string, socket: string): boolean;
+  /** Swaps the cockpit (one undo step); false if parts would cross. */
+  swapCockpit(to: CockpitId): boolean;
   remove(uid: string): void;
   rotate(uid: string): void;
   undo(): void;
@@ -127,11 +137,17 @@ function createWingworks(): StoreApi<Internal> {
       return true;
     };
 
+    /** Writes the save and notes whether the device took it. */
+    const write = (store: Storage, save: SaveData) => {
+      const ok = writeSave(store, save);
+      if (get().saveFailed === ok) set({ saveFailed: !ok });
+    };
+
     /** Replaces the save and writes it at once. */
     const setSave = (save: SaveData, extra: Partial<Internal> = {}) => {
       set({ save, ...extra });
       const store = storage();
-      if (mayWrite(store)) writeSave(store, save);
+      if (mayWrite(store)) write(store, save);
     };
 
     /** A new present for the current plane: into the history and the save. */
@@ -162,6 +178,7 @@ function createWingworks(): StoreApi<Internal> {
     return {
       ready: false,
       locked: false,
+      saveFailed: false,
       save: placeholder,
       history: historyOf(currentOf(placeholder)),
 
@@ -170,7 +187,12 @@ function createWingworks(): StoreApi<Internal> {
         const got = store ? acquire(store, TAB_ID, Date.now()) : true;
         const { intact: ok, ...loaded } = read();
         intact = ok;
-        set({ ...loaded, ready: true, locked: !got });
+        set({
+          ...loaded,
+          ready: true,
+          locked: !got,
+          saveFailed: !store || !ok,
+        });
         if (got) get().saveNow();
         const beat = window.setInterval(get().heartbeat, HEARTBEAT_MS);
         const onStorage = (event: StorageEvent) => {
@@ -201,7 +223,7 @@ function createWingworks(): StoreApi<Internal> {
 
       saveNow() {
         const store = storage();
-        if (mayWrite(store)) writeSave(store, get().save);
+        if (mayWrite(store)) write(store, get().save);
       },
 
       takeOver() {
@@ -209,7 +231,12 @@ function createWingworks(): StoreApi<Internal> {
         if (store) acquire(store, TAB_ID, Date.now(), true);
         const { intact: ok, ...loaded } = read();
         intact = ok;
-        set({ ...loaded, ready: true, locked: false });
+        set({
+          ...loaded,
+          ready: true,
+          locked: false,
+          saveFailed: !store || !ok,
+        });
       },
 
       place(part: PartId, owner: string, socket: string) {
@@ -221,6 +248,15 @@ function createWingworks(): StoreApi<Internal> {
           now: Date.now(),
         });
         if (!r.ok) return false;
+        changeDesign(commit(history, r.design));
+        return true;
+      },
+
+      swapCockpit(to: CockpitId) {
+        if (!writable()) return false;
+        const { history } = get();
+        const r = swapCockpit(history.present, to, Date.now());
+        if (!r.ok || r.design === history.present) return false;
         changeDesign(commit(history, r.design));
         return true;
       },

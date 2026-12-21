@@ -184,4 +184,84 @@ describe("useWingworksStore", () => {
       get: () => "visible",
     });
   });
+
+  it("a save that fails sets saveFailed, and the next good save clears it", () => {
+    const { result } = blank();
+    expect(result.current.saveFailed).toBe(false);
+    const spy = jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation((key: string) => {
+        if (key === SAVE_KEY) throw new Error("full");
+      });
+    act(() => {
+      result.current.place("propeller", ROOT_UID, "nose");
+    });
+    expect(result.current.saveFailed).toBe(true);
+    spy.mockRestore();
+    act(() => {
+      result.current.undo();
+    });
+    expect(result.current.saveFailed).toBe(false);
+  });
+});
+
+describe("saveFailed when nothing can be written", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("is set at once when the device's storage is switched off", () => {
+    const spy = jest
+      .spyOn(window, "localStorage", "get")
+      .mockImplementation(() => {
+        throw new Error("SecurityError");
+      });
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.ready).toBe(true);
+    expect(result.current.saveFailed).toBe(true);
+    act(() => result.current.takeOver());
+    expect(result.current.saveFailed).toBe(true);
+    spy.mockRestore();
+  });
+
+  it("is set when the stored save can't be read, so it is never written", () => {
+    const spy = jest
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation((key: string) => {
+        if (key === SAVE_KEY) throw new Error("unreadable");
+        return null;
+      });
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.saveFailed).toBe(true);
+    act(() => {
+      result.current.newPlane();
+    });
+    expect(result.current.saveFailed).toBe(true);
+    spy.mockRestore();
+  });
+
+  it("another tab holding the save is not a failure", () => {
+    localStorage.setItem(
+      LOCK_KEY,
+      JSON.stringify({ id: "other-tab", at: Date.now() })
+    );
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.locked).toBe(true);
+    expect(result.current.saveFailed).toBe(false);
+  });
+});
+
+describe("swapCockpit", () => {
+  it("swaps the cockpit as one undo step and saves it", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    const before = result.current.design;
+    let ok = false;
+    act(() => {
+      ok = result.current.swapCockpit("cockpit-big");
+    });
+    expect(ok).toBe(true);
+    expect(result.current.design.parts[0].part).toBe("cockpit-big");
+    expect(storedCurrent().parts[0].part).toBe("cockpit-big");
+    expect(result.current.history.past).toHaveLength(1);
+    act(() => result.current.undo());
+    expect(result.current.design.parts).toEqual(before.parts);
+  });
 });

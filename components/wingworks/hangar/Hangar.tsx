@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import { PARTS } from "@/lib/wingworks/parts/catalog";
-import type { PartGroup, PartId } from "@/lib/wingworks/parts/types";
+import { ROOT_UID } from "@/lib/wingworks/build/design";
+import type { CockpitId, PartGroup, PartId } from "@/lib/wingworks/parts/types";
 import { useSounds } from "../audio/SoundProvider";
-import { makePartThumbs } from "../look/partThumbs";
 import type { WingworksStore } from "../useWingworksStore";
 import { createBridge, touched } from "./bridge";
 import BuildHud, { type BinState } from "./BuildHud";
@@ -37,9 +37,10 @@ function useInset() {
     return () => window.removeEventListener("resize", read);
   }, []);
   return useMemo(() => {
-    // Portrait: the gauges sit under the top bar, so the plane takes the
-    // whole width between the side buttons, centred above the tray.
-    if (size.h > size.w) return { top: 96, bottom: 210, left: 76, right: 76 };
+    // Portrait: the gauges lie in a row under the verdict chip, so the plane
+    // takes the whole width between the side buttons, below them and above
+    // the tray.
+    if (size.h > size.w) return { top: 190, bottom: 210, left: 76, right: 76 };
     const narrow = size.w < 640;
     return {
       top: narrow ? 120 : 76,
@@ -78,6 +79,14 @@ export default function Hangar({
     },
     [store, sounds]
   );
+  const swap = useCallback(
+    (to: CockpitId) => {
+      const ok = store.swapCockpit(to);
+      if (ok) sounds.attach();
+      return ok;
+    },
+    [store, sounds]
+  );
   const remove = useCallback(
     (uid: string) => {
       store.remove(uid);
@@ -93,10 +102,6 @@ export default function Hangar({
   );
   const overBin = useStore(drag, (s) => s.overBin);
 
-  useEffect(() => {
-    void makePartThumbs();
-  }, []);
-
   // The selection only lives while its part does.
   const selectedPart = design.parts.find((p) => p.uid === picked) ?? null;
   const selected = useMemo(() => {
@@ -108,13 +113,14 @@ export default function Hangar({
     return s;
   }, [selectedPart]);
 
-  const { startPart, startMove } = useBuildDrag({
+  const { startPart, startPartKey, startMove } = useBuildDrag({
     bridge,
     drag,
     bin,
     design,
     place,
     remove,
+    swap,
     onPlaced: () => setPicked(null),
     onRemoved: () => setPicked(null),
   });
@@ -197,9 +203,10 @@ export default function Hangar({
         binRef={bin}
         onBin={removeSelected}
         canBin={!!selectedPart && selectedPart.parent !== null}
+        raised={!!selectedPart}
       />
       <div
-        className={`pointer-events-none absolute bottom-0 left-0 z-20 flex max-w-[calc(100%-10rem)] flex-col items-start gap-2 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        className={`pointer-events-none absolute bottom-0 left-0 z-20 flex max-w-[calc(100%-10rem)] flex-col items-start portrait:w-full portrait:max-w-full gap-2 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
         {selectedPart && (
           <SelectionBar
@@ -221,7 +228,15 @@ export default function Hangar({
             setPicked(null);
             startPart(part, e);
           }}
+          onPartKey={(part) => {
+            setPicked(null);
+            // The other cockpit has no socket to choose: Enter swaps it in
+            // at once if it fits (its tile shakes if it doesn't).
+            if (PARTS[part].cockpit) return swap(part as CockpitId);
+            startPartKey(part, document.activeElement);
+          }}
           holding={holdingPart}
+          inUse={design.parts.find((p) => p.uid === ROOT_UID)?.part}
         />
       </div>
       <DragChip drag={drag} />

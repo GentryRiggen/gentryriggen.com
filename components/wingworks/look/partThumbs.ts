@@ -26,6 +26,11 @@ import { materialFor } from "./materials";
 import { partPieces } from "./partShapes";
 
 const parts = new Map<PartId, string>();
+/**
+ * Parts whose own picture failed to render: not tried again. (A studio that
+ * could not be made marks nothing: that may pass.)
+ */
+const failed = new Set<PartId>();
 const planes = new WeakMap<PlaneDesign, string>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -208,39 +213,61 @@ function shoot(s: Studio, obj: Group, view = VIEW): string {
   return url;
 }
 
-/** Views that show each part best (a wing from above, a fin from the side). */
+const FROM_ABOVE = new Vector3(-0.45, 0.85, 0.28).normalize();
+const FROM_SIDE = new Vector3(0.5, 0.3, 0.81).normalize();
+const PROP_FRONT = new Vector3(0.9, 0.25, 0.36).normalize();
+const WHEELS = new Vector3(0.75, 0.25, 0.6).normalize();
+
+/**
+ * Views that show each part best (a wing from above, a fin from the side,
+ * the biplane from ahead so both panels and their struts show). The shot
+ * frames each picture by its real outline, so long, tall and wide parts
+ * all fill their tile.
+ */
 const PART_VIEW: Partial<Record<PartId, Vector3>> = {
-  "wing-small": new Vector3(-0.45, 0.85, 0.28).normalize(),
-  "wing-big": new Vector3(-0.45, 0.85, 0.28).normalize(),
-  tailplane: new Vector3(-0.45, 0.85, 0.28).normalize(),
-  "tail-fin": new Vector3(0.5, 0.3, 0.81).normalize(),
-  propeller: new Vector3(0.9, 0.25, 0.36).normalize(),
-  "wheels-small": new Vector3(0.75, 0.25, 0.6).normalize(),
+  "wing-small": FROM_ABOVE,
+  "wing-big": FROM_ABOVE,
+  "wing-delta": FROM_ABOVE,
+  "wing-biplane": new Vector3(0.55, 0.3, 0.78).normalize(),
+  tailplane: FROM_ABOVE,
+  "tail-fin": FROM_SIDE,
+  "fin-big": FROM_SIDE,
+  propeller: PROP_FRONT,
+  "twin-prop": new Vector3(0.8, 0.3, 0.52).normalize(),
+  jet: new Vector3(0.78, 0.3, 0.55).normalize(),
+  "wheels-small": WHEELS,
+  "wheels-big": WHEELS,
+  skid: new Vector3(0.35, 0.3, 0.89).normalize(),
 };
 
-let making: Promise<void> | null = null;
+/**
+ * Renders the pictures of these parts, the ones not made yet (a part's
+ * picture is made once per page). Only the open tray group asks, so the
+ * rest of the catalogue costs nothing until it is looked at.
+ */
+export function requestPartThumbs(ids: readonly PartId[]): void {
+  const todo = ids.filter((id) => !parts.has(id) && !failed.has(id));
+  if (todo.length === 0) return;
+  // No studio (WebGL refused, maybe only for now): nothing is marked, so a
+  // later request (the next tab tap) tries again.
+  const s = studio(192);
+  if (!s) return;
+  for (const id of todo) {
+    try {
+      parts.set(id, shoot(s, partGroup(id), PART_VIEW[id]));
+    } catch {
+      // A picture that fails leaves the tile's caption.
+      failed.add(id);
+    }
+  }
+  s.dispose();
+  changed();
+}
 
-/** Renders every part's picture once per page; safe to call often. */
+/** Renders every part's picture (once per page; safe to call often). */
 export function makePartThumbs(): Promise<void> {
-  if (making) return making;
-  making = new Promise<void>((resolve) => {
-    const s = studio(192);
-    if (!s) {
-      resolve();
-      return;
-    }
-    for (const id of PART_IDS) {
-      try {
-        parts.set(id, shoot(s, partGroup(id), PART_VIEW[id]));
-      } catch {
-        // A picture that fails leaves the tile's caption.
-      }
-    }
-    s.dispose();
-    changed();
-    resolve();
-  });
-  return making;
+  requestPartThumbs(PART_IDS);
+  return Promise.resolve();
 }
 
 /** Renders pictures of these planes (once per design object). */

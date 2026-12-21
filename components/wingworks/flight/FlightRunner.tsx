@@ -11,6 +11,7 @@ import { qRotate } from "@/lib/wingworks/math";
 import {
   STEP,
   attitudeOf,
+  canTakeOffAgain,
   createFlight,
   step,
   takeOff,
@@ -22,7 +23,9 @@ import { HOME } from "@/lib/wingworks/world/home";
 import { FULL_SPEED } from "../audio/sounds";
 import type { WingworksSounds } from "../audio/sounds";
 import PlaneModel from "../look/PlaneModel";
+import { BOOSTER_NOZZLE_X } from "../look/partShapes";
 import { advance, MAX_FRAME } from "./advance";
+import { cleverView, sameView, type Presses } from "./cleverView";
 import DebrisMeshes from "./DebrisMeshes";
 import Effects from "./Effects";
 import {
@@ -56,6 +59,8 @@ interface FlightRunnerProps {
   track: Track;
   hud: HudStore;
   sounds: WingworksSounds;
+  /** Clever buttons pressed since the last frame. */
+  presses: Presses;
   /** Bumped by the Take off button after a landing. */
   takeOffKey: number;
   /** The flight ended (once per end; again after a new takeoff). */
@@ -74,6 +79,7 @@ export default function FlightRunner({
   track,
   hud,
   sounds,
+  presses,
   takeOffKey,
   onEnd,
 }: FlightRunnerProps) {
@@ -108,6 +114,8 @@ export default function FlightRunner({
     curQuat: new Quaternion(),
     first: true,
     burstId: 0,
+    smoke: Array.from({ length: 8 }, () => new Vector3()),
+    wake: Array.from({ length: 16 }, () => new Vector3()),
   });
 
   const addBurst = (kind: Burst["kind"], size: number) => {
@@ -128,10 +136,11 @@ export default function FlightRunner({
   const handle = (events: FlightEvent[]) => {
     const l = loop.current;
     for (const e of events) {
-      if (e.type === "tear") {
+      if (e.type === "tear" || e.type === "drop") {
+        // Torn off or dropped (a burnt-out booster): drawn as debris now.
         setAttached(new Set(sim.parts.map((p) => p.placed.uid)));
         setDebrisVersion((v) => v + 1);
-        sounds.tear(e.speed);
+        if (e.type === "tear") sounds.tear(e.speed);
       } else if (e.type === "crash") {
         l.crashAt = l.real;
         if (e.cause === "water") {
@@ -144,15 +153,73 @@ export default function FlightRunner({
         }
         sounds.hush();
       } else if (e.type === "touchdown") {
-        if (e.speed > 0.8) addBurst("puff", track.size * 0.5);
-        sounds.touch(e.speed);
+        if (onTheSea()) {
+          // Floats meeting the sea: a fan of spray, a soft wash.
+          addBurst("spray", track.size * 0.6);
+          sounds.splashSoft();
+        } else {
+          if (e.speed > 0.8) addBurst("puff", track.size * 0.5);
+          sounds.touch(e.speed);
+        }
+      } else if (e.type === "boost") {
+        let burn = 0;
+        for (const p of sim.parts)
+          if (p.def.booster) burn = Math.max(burn, p.def.booster.burn);
+        sounds.boost(burn);
+      } else if (e.type === "chute") {
+        sounds.chute();
       }
-      const ending = endingFor(e, sim.airborneOnce);
+      const ending = endingFor(
+        e,
+        sim.airborneOnce,
+        e.type !== "landed" || canTakeOffAgain(sim, HOME)
+      );
       if (ending)
         l.pending = {
           ending,
           at: l.real + (ending.kind === "crashed" ? SLOW_FOR : CARD_AFTER),
         };
+    }
+  };
+
+  /** Its floats are on the sea (not a wheel at a beach). */
+  const onTheSea = () => {
+    if (!sim.parts.some((p) => p.def.float)) return false;
+    const c = qRotate(sim.rot, sim.mp.com);
+    return HOME.heightAt(sim.pos.x + c.x, sim.pos.z + c.z) < HOME.seaLevel;
+  };
+
+  /**
+   * The world points that trail smoke (lit boosters' nozzles) and leave a
+   * wake (floats running on the sea), from the drawn plane.
+   */
+  const emitters = () => {
+    const l = loop.current;
+    track.smoke.length = 0;
+    track.wake.length = 0;
+    if (sim.phase === "crashed") return;
+    const lit = sim.clever.boosterLeft;
+    const speed = Math.hypot(sim.vel.x, sim.vel.y, sim.vel.z);
+    const running = sim.onGround && speed > 1.2;
+    const world = (local: Vector3, p: (typeof sim.parts)[number]) => {
+      const r = qRotate(p.rot, { x: local.x, y: local.y, z: local.z });
+      return local
+        .set(p.pos.x + r.x, p.pos.y + r.y, p.pos.z + r.z)
+        .applyQuaternion(track.quat)
+        .add(track.pos);
+    };
+    for (const p of sim.parts) {
+      if (p.def.booster && p.placed.uid in lit && track.smoke.length < 8) {
+        const v = l.smoke[track.smoke.length];
+        track.smoke.push(world(v.set(BOOSTER_NOZZLE_X - 0.5, 0, 0), p));
+      } else if (p.def.float && running && track.wake.length < 15) {
+        for (const x of [-1.2, 0.6]) {
+          const v = world(l.wake[track.wake.length].set(x, -0.45, 0), p);
+          if (v.y > 0.8 || HOME.heightAt(v.x, v.z) >= HOME.seaLevel) continue;
+          v.y = HOME.seaLevel + 0.04;
+          track.wake.push(v);
+        }
+      }
     }
   };
 
@@ -183,6 +250,10 @@ export default function FlightRunner({
               calls: gl.info.render.calls,
               triangles: gl.info.render.triangles,
             }),
+            /** The balloons, boosters and parachute now (a copy). */
+            clever: () =>
+              JSON.parse(JSON.stringify(sim.clever)) as FlightState["clever"],
+            parts: () => sim.parts.map((p) => p.def.id),
             where: () => {
               const a = attitudeOf(sim.rot);
               return { ...sim.pos, heading: a.heading, pitch: a.pitch };
@@ -242,10 +313,18 @@ export default function FlightRunner({
     track.time += flightDt;
     const flying = sim.phase === "rolling" || sim.phase === "flying";
     const input = flying && !track.ended ? steering.read() : HANDS_OFF;
+    // Clever buttons act on the next step (a press, not a hold).
+    let actions = steps > 0 ? presses.take() : undefined;
+    if (track.ended) actions = undefined;
     for (let i = 0; i < steps; i++) {
       l.prevPos.copy(l.curPos);
       l.prevQuat.copy(l.curQuat);
-      handle(step(sim, input, HOME));
+      const balloonWas = sim.clever.balloonOn;
+      handle(
+        step(sim, i === 0 && actions ? { ...input, actions } : input, HOME)
+      );
+      if (sim.clever.balloonOn !== balloonWas)
+        sounds.balloon(sim.clever.balloonOn);
       snapshot(l.curPos, l.curQuat);
     }
     if (l.pending && l.real >= l.pending.at) {
@@ -275,6 +354,9 @@ export default function FlightRunner({
     }
     const on = sim.throttle > 0 && sim.phase !== "crashed";
     if (on !== engineOn) setEngineOn(on);
+    emitters();
+    const view = cleverView(sim);
+    if (!sameView(view, hud.getState().clever)) hud.setState({ clever: view });
 
     if (l.real - l.hudAt >= HUD_EVERY) {
       l.hudAt = l.real;
@@ -301,6 +383,7 @@ export default function FlightRunner({
           design={design}
           only={attached}
           spin={engineOn ? PROP_SPIN : 0}
+          live={sim}
         />
       </group>
       <DebrisMeshes

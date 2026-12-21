@@ -1,4 +1,14 @@
-import { len, v3, type Vec3 } from "../math";
+import {
+  add,
+  len,
+  qFromAxisAngle,
+  qMul,
+  qRotate,
+  v3,
+  type Vec3,
+} from "../math";
+import { layout, partBox } from "../build/layout";
+import { engineThrust } from "../sim/aero";
 import {
   STEP,
   TERRAIN_BEND,
@@ -12,13 +22,17 @@ import {
 } from "../sim/flight";
 import type { PlaneDesign } from "../build/design";
 import { HOME } from "../world/home";
-import { runwayFrame } from "../world/world";
+import { onRunway, runwayFrame, type World } from "../world/world";
 import {
   backwardsPropPlane,
+  bigWheelsPlane,
+  jetPlane,
   lopsidedPlane,
   noWheelsPlane,
   noWingsPlane,
   oneWingPlane,
+  skidPlane,
+  slowStartPlane,
   testPlane,
 } from "./fixtures";
 
@@ -321,6 +335,7 @@ describe("flight step", () => {
     expect(ev.find((e) => e.type === "landed")).toEqual({
       type: "landed",
       runway: RW.id,
+      where: "runway",
     });
     expect(s.phase).toBe("landed");
     expect(s.fuel).toBe(s.fuelMax);
@@ -363,6 +378,21 @@ describe("flight step", () => {
       expect(slowest).toBeGreaterThan(35);
       expect(s.pos.y).toBeGreaterThan(RW.centre.y + height - 10);
     }
+  });
+
+  it("a stalled plane falling almost straight down gets its nose pushed down", () => {
+    // Nose 15 degrees up, falling at 12 m/s with hardly any speed along
+    // the ground, the finger still pulling up: no balloons carry it, so it
+    // is flying (not floating) and the stall nose-down wins.
+    const s = createFlight(testPlane(), HOME);
+    s.pos = v3(0, 400, 0);
+    s.rot = qFromAxisAngle(v3(0, 0, 1), 15 * D);
+    s.vel = v3(3, -12, 0);
+    s.phase = "flying";
+    s.airborneOnce = true;
+    s.onGround = false;
+    for (let i = 0; i < 60; i++) step(s, { pitch: 1, roll: 0 }, HOME);
+    expect(attitudeOf(s.rot).pitch).toBeLessThan(0);
   });
 
   it("runs out of fuel within 6 minutes, says so once, then glides", () => {
@@ -439,6 +469,275 @@ describe("flight step", () => {
     const s = createFlight(testPlane(), HOME);
     fly(s, 3, () => ({ pitch: NaN, roll: Infinity }));
     expect(Number.isFinite(s.pos.x + s.vel.x + s.omega.x)).toBe(true);
+  });
+
+  describe("a lopsided plane gives up within a few seconds", () => {
+    /** Hands off from the spawn: when it lifts off or is stuck, s. */
+    const outcome = (design: PlaneDesign) => {
+      const s = createFlight(design, HOME);
+      let end = "";
+      fly(s, 45, undefined, (st, ev) => {
+        if (ev.some((e) => e.type === "liftoff")) end = "liftoff";
+        if (ev.some((e) => e.type === "stuck")) end = "stuck";
+        return end !== "";
+      });
+      return { end, t: s.t };
+    };
+
+    it("one wing (the build that used to roll 23 s) is stuck by 8 s", () => {
+      const r = outcome(oneWingPlane());
+      expect(r.end).toBe("stuck");
+      expect(r.t).toBeLessThanOrEqual(8);
+    });
+
+    it("the starter still lifts off", () => {
+      expect(outcome(testPlane()).end).toBe("liftoff");
+    });
+
+    it("a plane that is merely slow to get going still lifts off", () => {
+      const r = outcome(slowStartPlane());
+      expect(r.end).toBe("liftoff");
+      // Slower than the starter: it really is slow to get going.
+      expect(r.t).toBeGreaterThan(outcome(testPlane()).t);
+    });
+  });
+
+  describe("the new gear and engines", () => {
+    /**
+     * Speed lost in 1 s coasting at 10 m/s along +x with the engine off,
+     * rolling on the ground at (x, z).
+     */
+    const coastLoss = (design: PlaneDesign, x: number, z: number) => {
+      const s = createFlight(design, HOME);
+      const ground = HOME.heightAt(x, z);
+      s.pos = v3(x, s.pos.y - RW.centre.y + ground, z);
+      s.vel = v3(10, 0, 0);
+      s.fuel = 0;
+      // Let it settle onto its gear first.
+      fly(s, 0.5);
+      const before = fwdSpeed(s);
+      fly(s, 1);
+      return before - fwdSpeed(s);
+    };
+    // Flat grass on the shore past the runway's east end.
+    const GRASS = { x: 600, z: -20 };
+
+    it("big wheels roll on grass like a runway", () => {
+      const h = HOME.heightAt(GRASS.x, GRASS.z);
+      for (let dx = 0; dx <= 30; dx += 3)
+        expect(Math.abs(HOME.heightAt(GRASS.x + dx, GRASS.z) - h)).toBeLessThan(
+          0.01
+        );
+      expect(onRunway(HOME, GRASS.x, GRASS.z)).toBeNull();
+      const smallGrass = coastLoss(testPlane(), GRASS.x, GRASS.z);
+      const smallRunway = coastLoss(testPlane(), RW.centre.x, 0);
+      const bigGrass = coastLoss(bigWheelsPlane(), GRASS.x, GRASS.z);
+      const bigRunway = coastLoss(bigWheelsPlane(), RW.centre.x, 0);
+      // Small wheels drag in the grass; big ones roll as on the runway.
+      expect(smallGrass).toBeGreaterThan(2 * smallRunway);
+      expect(bigGrass).toBeLessThan(1.25 * bigRunway);
+      expect(bigGrass).toBeLessThan(0.5 * smallGrass);
+    });
+
+    it("a skid plane slides but lands", () => {
+      const x = RW_START - 400;
+      const s = launch(skidPlane(), v3(x, RW.centre.y + 40, 0), 30, 0, -2);
+      let touchT = NaN;
+      let landedT = NaN;
+      let touchX = NaN;
+      fly(s, 50, undefined, (st, e) => {
+        for (const x of e) {
+          if (x.type === "touchdown") {
+            touchT = st.t;
+            touchX = st.pos.x;
+          }
+          if (x.type === "landed") landedT = st.t;
+        }
+        return st.phase !== "flying" && st.phase !== "rolling";
+      });
+      expect(touchT).toBeLessThan(landedT);
+      expect(s.phase).toBe("landed");
+      // It slides: a longer rollout than the starter's braked wheels.
+      const w = launch(testPlane(), v3(x, RW.centre.y + 40, 0), 30, 0, -2);
+      let wheelTouchX = NaN;
+      fly(w, 50, undefined, (st, e) => {
+        if (e.some((x) => x.type === "touchdown")) wheelTouchX = st.pos.x;
+        return st.phase === "landed";
+      });
+      expect(w.phase).toBe("landed");
+      expect(s.pos.x - touchX).toBeGreaterThan(w.pos.x - wheelTouchX);
+    });
+
+    it("a skid plane takes off too", () => {
+      const s = createFlight(skidPlane(), HOME);
+      const ev = fly(s, 45, undefined, (_, e) =>
+        e.some((x) => x.type === "liftoff" || x.type === "stuck")
+      );
+      expect(ev.map((e) => e.type)).toContain("liftoff");
+    });
+
+    it("a jet's push does not fall off with speed", () => {
+      const jet = layout(jetPlane().parts).find((p) => p.def.id === "jet")!;
+      const e = jet.def.engine!;
+      expect(e.kind).toBe("jet");
+      expect(engineThrust(e, jet, 80, 1).x).toBeCloseTo(
+        engineThrust(e, jet, 0, 1).x,
+        6
+      );
+      expect(engineThrust(e, jet, 0, 1).x).toBeCloseTo(e.thrust, 6);
+    });
+  });
+
+  describe("the sea", () => {
+    // Open water east of the island.
+    const SEA = v3(1300, 0, 0);
+    const corners = (s: FlightState): (Vec3 & { group: string })[] => {
+      const out: (Vec3 & { group: string })[] = [];
+      for (const p of s.parts) {
+        const b = partBox(p);
+        for (const sx of [-1, 1])
+          for (const sy of [-1, 1])
+            for (const sz of [-1, 1]) {
+              const local = add(
+                b.centre,
+                qRotate(b.rot, v3(sx * b.half.x, sy * b.half.y, sz * b.half.z))
+              );
+              const w = add(s.pos, qRotate(s.rot, local));
+              out.push({ ...w, group: p.def.group });
+            }
+      }
+      return out;
+    };
+    /** Moves the plane up or down so its lowest corner is `depth` under. */
+    const dip = (s: FlightState, depth: number) => {
+      const low = Math.min(...corners(s).map((c) => c.y));
+      s.pos = v3(s.pos.x, s.pos.y - low - depth + HOME.seaLevel, s.pos.z);
+    };
+
+    it("skimming the sea slows the plane but flies on", () => {
+      expect(HOME.heightAt(SEA.x, SEA.z)).toBeLessThan(-2);
+      const s = launch(testPlane(), v3(SEA.x, 5, SEA.z), 30, 0);
+      // Right wing down 35 degrees: its tip is the lowest corner.
+      s.rot = qMul(s.rot, qFromAxisAngle(v3(1, 0, 0), 35 * D));
+      dip(s, 0.1);
+      const lowest = corners(s).reduce((a, b) => (b.y < a.y ? b : a));
+      expect(lowest.group).toBe("wings");
+      const before = len(s.vel);
+      const ev = step(s, HANDS_OFF, HOME);
+      expect(ev.map((e) => e.type)).not.toContain("splash");
+      expect(ev.map((e) => e.type)).not.toContain("crash");
+      expect(s.phase).toBe("flying");
+      expect(len(s.vel)).toBeLessThan(before);
+      expect(s.parts).toHaveLength(
+        createFlight(testPlane(), HOME).parts.length
+      );
+    });
+
+    it("a wing tip brushing the sea in a pull-up flies back into clean air", () => {
+      const s = launch(testPlane(), v3(SEA.x, 5, SEA.z), 30, 0);
+      s.rot = qMul(s.rot, qFromAxisAngle(v3(1, 0, 0), 35 * D));
+      dip(s, 0.1);
+      let touching = 0;
+      const ev = fly(
+        s,
+        4,
+        () => ({ pitch: 1, roll: 0 }),
+        (st) => {
+          if (st.onGround) touching += STEP;
+        }
+      );
+      expect(ev.map((e) => e.type)).not.toContain("splash");
+      expect(s.phase).toBe("flying");
+      expect(s.onGround).toBe(false);
+      expect(Math.min(...corners(s).map((c) => c.y))).toBeGreaterThan(
+        HOME.seaLevel + 1
+      );
+      expect(touching).toBeLessThan(1);
+    });
+
+    it("a gentle ditch without floats splashes within 3 s of touching", () => {
+      // 30 m/s, sinking 1 m/s from 2.5 m up: gliding with empty tanks, or
+      // the engine on and the finger pushing gently down.
+      const ditch = (glide: boolean) => {
+        const s = launch(testPlane(), v3(SEA.x, 0, SEA.z), 30, 0, -1);
+        dip(s, -2.5);
+        if (glide) s.fuel = 0;
+        const input = () => ({ pitch: glide ? 0 : -0.3, roll: 0 });
+        let touched = NaN;
+        let splashed = NaN;
+        fly(s, 30, input, (st, ev) => {
+          if (st.onGround && Number.isNaN(touched)) touched = st.t;
+          if (ev.some((e) => e.type === "splash")) splashed = st.t;
+          return st.phase === "crashed";
+        });
+        expect(touched).toBeGreaterThan(0);
+        expect(splashed - touched).toBeLessThanOrEqual(3);
+        expect(s.phase).toBe("crashed");
+      };
+      ditch(true);
+      ditch(false);
+    });
+
+    // A beach sloping gently down into the sea toward +z, the water's edge
+    // along the plane's line: the right wheels run in the water, the left
+    // ones on the sand.
+    const beach: World = {
+      ...HOME,
+      heightAt: (_x, z) => HOME.seaLevel - 0.1 * z,
+      runways: [],
+      spawn: { ...HOME.spawn, pos: v3(0, 0, 0), heading: 0 },
+    };
+    const wetAndDry = (s: FlightState): boolean => {
+      const gear = corners(s).filter((c) => c.group === "gear");
+      return (
+        gear.some((c) => c.z > 0.1 && c.y < HOME.seaLevel + 0.01) &&
+        gear.some((c) => c.z < -0.1 && c.y < beach.heightAt(c.x, c.z) + 0.01)
+      );
+    };
+
+    it("rolling along a beach with one wheel in the sea does not splash", () => {
+      const s = createFlight(testPlane(), beach);
+      s.vel = v3(8, 0, 0);
+      const types: string[] = [];
+      let seaAndLand = 0;
+      // (Left alone, the water's drag on the right wheels slowly turns it
+      // into the sea, where it does sink: 1.5 s is before that.)
+      for (let i = 0; i < 1.5 / STEP; i++) {
+        types.push(...step(s, HANDS_OFF, beach).map((e) => e.type));
+        if (wetAndDry(s)) seaAndLand++;
+      }
+      // It really did roll with a wheel in the sea, slower than its stall,
+      // and for longer than a ditch takes to sink.
+      expect(seaAndLand * STEP).toBeGreaterThan(1.2);
+      expect(types).not.toContain("splash");
+      expect(types).not.toContain("crash");
+      expect(s.phase).toBe("rolling");
+    });
+
+    it("braking to a stop at a beach with one wheel in the sea does not splash", () => {
+      const s = createFlight(testPlane(), beach);
+      s.vel = v3(4, 0, 0);
+      s.braking = true;
+      const types: string[] = [];
+      for (let i = 0; i < 4 / STEP; i++)
+        types.push(...step(s, HANDS_OFF, beach).map((e) => e.type));
+      // Stopped, slower than a plane resting in the sea sinks at, half in
+      // the water.
+      expect(len(s.vel)).toBeLessThan(0.5);
+      expect(wetAndDry(s)).toBe(true);
+      expect(types).not.toContain("splash");
+      expect(types).not.toContain("crash");
+    });
+
+    it("a plane that comes to rest in the sea without floats splashes", () => {
+      const s = launch(testPlane(), v3(SEA.x, 5, SEA.z), 0, 0);
+      dip(s, 0.05);
+      const ev = fly(s, 5, undefined, (st) => st.phase === "crashed");
+      expect(ev.filter((e) => e.type === "splash")).toHaveLength(1);
+      expect(ev.filter((e) => e.type === "crash")).toEqual([
+        { type: "crash", cause: "water" },
+      ]);
+    });
   });
 
   it("the ground check's terrain bend covers the home island", () => {

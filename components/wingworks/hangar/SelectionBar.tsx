@@ -33,16 +33,17 @@ function Action({
   return (
     <button
       type="button"
+      aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className={`flex h-12 items-center gap-2 rounded-full px-4 text-sm font-semibold transition active:scale-95 disabled:opacity-35 disabled:active:scale-100 ${
+      className={`flex h-12 items-center gap-2 rounded-full px-3 sm:px-4 text-sm font-semibold transition active:scale-95 disabled:opacity-35 disabled:active:scale-100 ${
         tone === "warm"
           ? "bg-[#ff7a3d]/12 text-[#d65a20] hover:bg-[#ff7a3d]/20"
           : "bg-slate-900/[0.05] text-slate-700 hover:bg-slate-900/10"
       }`}
     >
       <Icon name={icon} className="size-5" />
-      {label}
+      <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }
@@ -65,7 +66,7 @@ export default function SelectionBar({
   return (
     <div
       data-testid="selection-bar"
-      className={`${GLASS} pointer-events-auto flex items-center gap-2 rounded-full py-1.5 pr-1.5 pl-2`}
+      className={`${GLASS} pointer-events-auto flex max-w-full items-center gap-2 rounded-full py-1.5 pr-1.5 pl-2`}
     >
       <span className="grid size-11 place-items-center rounded-full bg-white/80">
         {src && (

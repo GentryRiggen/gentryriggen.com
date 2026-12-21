@@ -6,6 +6,8 @@ import {
   parseSave,
   writeSave,
 } from "../save";
+import { newDesign, swapCockpit } from "../build/design";
+import { PARTS } from "../parts/catalog";
 import { acquire, heldByOther, release, LOCK_STALE_MS } from "../tabLock";
 
 class MemStorage {
@@ -174,5 +176,32 @@ describe("tab lock", () => {
     expect(acquire(st, "a", 1600, true)).toBe(true);
     release(st, "a");
     expect(heldByOther(st, "b", 1700)).toBe(false);
+  });
+});
+
+describe("save with the 0.2 parts", () => {
+  it("round trips a plane holding every new part id", () => {
+    const swapped = swapCockpit(newDesign("big", "Big", 1), "cockpit-big", 1);
+    if (!swapped.ok) throw new Error(swapped.reason);
+    let n = 0;
+    const parts = [...swapped.design.parts];
+    // Not a buildable plane: ids and parent links are all validation reads.
+    for (const id of Object.keys(PARTS)) {
+      if (id === "cockpit" || id === "cockpit-big") continue;
+      parts.push({
+        uid: `u${++n}`,
+        part: id as (typeof parts)[number]["part"],
+        parent: "root",
+        socket: "top",
+        pose: 0,
+      });
+    }
+    const s = emptySave(5);
+    s.planes = [{ ...swapped.design, parts }];
+    s.current = "big";
+    const r = parseSave(JSON.stringify(s), 5);
+    expect(r.salvaged).toBe(false);
+    expect(r.data.planes[0].parts).toEqual(parts);
+    expect(r.data.planes[0].parts[0].part).toBe("cockpit-big");
   });
 });

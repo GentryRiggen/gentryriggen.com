@@ -3,10 +3,16 @@ import type { PartId } from "../parts/types";
 import { layout } from "../build/layout";
 import { massProps } from "../sim/mass";
 import { centreOfLift } from "../sim/aero";
-import { analyse, type VerdictKind } from "../sim/verdict";
+import { FUEL_FULL, analyse, type VerdictKind } from "../sim/verdict";
+import { steadiness } from "../sim/flight";
 import {
   backwardsPropPlane,
   bigWingPlane,
+  biplanePlane,
+  deltaJetPlane,
+  jetPlane,
+  skidPlane,
+  twinPropPlane,
   lopsidedPlane,
   noWheelsPlane,
   noWingsPlane,
@@ -16,6 +22,14 @@ import {
   testPlane,
   tooHeavyPlane,
   wingTankPlane,
+  floatPlane,
+  rocketsOnlyPlane,
+  oneBoosterPlane,
+  wingsOffBalloonPlane,
+  fiveBalloonPlane,
+  oneFloatPlane,
+  oneTipBalloonPlane,
+  threeBalloonPlane,
 } from "./fixtures";
 
 function without(d: PlaneDesign, part: string): PlaneDesign {
@@ -155,6 +169,115 @@ describe("verdict", () => {
     });
   });
 
+  it("a jet plane is ready", () => {
+    expect(analyse(jetPlane()).verdict).toEqual({
+      kind: "ready",
+      good: true,
+      canFly: true,
+    });
+  });
+
+  it("a delta-wing jet is ready", () => {
+    expect(analyse(deltaJetPlane()).verdict).toEqual({
+      kind: "ready",
+      good: true,
+      canFly: true,
+    });
+  });
+
+  it("a twin-engine plane is ready", () => {
+    expect(analyse(twinPropPlane()).verdict).toEqual({
+      kind: "ready",
+      good: true,
+      canFly: true,
+    });
+  });
+
+  it("a biplane flies", () => {
+    expect(analyse(biplanePlane()).verdict.good).toBe(true);
+  });
+
+  it("a skid is landing gear, and so are floats on land", () => {
+    expect(analyse(skidPlane()).verdict).toMatchObject({ good: true });
+    expect(kindOf(skidPlane())).not.toBe("no-wheels");
+    // (A float under the starter would hit its propeller: the jet plane.)
+    const floats = plus(
+      without(jetPlane(), "wheels-small"),
+      "floats",
+      "cockpit",
+      "bottom"
+    );
+    expect(analyse(floats).verdict).toMatchObject({ good: true });
+    expect(kindOf(floats)).not.toBe("no-wheels");
+  });
+
+  it("a float plane slides off the runway into the air", () => {
+    expect(analyse(floatPlane()).verdict).toMatchObject({
+      kind: "ready",
+      good: true,
+    });
+  });
+
+  it("a balloon with no engine can fly: it rises", () => {
+    const v = analyse(wingsOffBalloonPlane()).verdict;
+    expect(v).toMatchObject({ good: true, canFly: true });
+    expect(v.kind).not.toBe("no-push");
+  });
+
+  it("a balloon plane is judged by its balloons, not a tail's lift", () => {
+    // Its balloon lifts it straight off: no roll, and no wings to balance.
+    expect(analyse(wingsOffBalloonPlane()).verdict).toMatchObject({
+      kind: "ready",
+      good: true,
+    });
+    expect(analyse(threeBalloonPlane()).verdict.kind).toBe("ready");
+  });
+
+  it("five balloons and nothing else rise, with nothing to land on", () => {
+    expect(analyse(fiveBalloonPlane()).verdict).toMatchObject({
+      kind: "no-wheels",
+      canFly: true,
+    });
+  });
+
+  it("a balloon on one wing tip, or a float under one wing, is lopsided", () => {
+    for (const d of [oneTipBalloonPlane(), oneFloatPlane()]) {
+      expect(analyse(d).verdict).toMatchObject({
+        kind: "lopsided",
+        good: false,
+        canFly: true,
+      });
+    }
+  });
+
+  it("boosters with no engine can fly: lit on the runway", () => {
+    expect(analyse(rocketsOnlyPlane()).verdict).toMatchObject({
+      good: true,
+      canFly: true,
+    });
+  });
+
+  it("one booster pushing off to one side is lopsided; a pair is not", () => {
+    // It swerves off the runway, then hops into the air off the grass: it
+    // does get up (good, as the flight says), but lopsided, never ready.
+    expect(analyse(oneBoosterPlane()).verdict).toMatchObject({
+      kind: "lopsided",
+      good: true,
+    });
+    expect(analyse(rocketsOnlyPlane()).verdict.kind).toBe("ready");
+  });
+
+  it("big fin steadies more than the small fin", () => {
+    const yaw = (d: PlaneDesign) => {
+      const parts = layout(d.parts);
+      return steadiness(parts, massProps(parts, 200, 0)).yaw;
+    };
+    const big = yaw(deltaJetPlane("fin-big"));
+    const small = yaw(deltaJetPlane("tail-fin"));
+    expect(small).toBeGreaterThan(0);
+    expect(big).toBeGreaterThan(1.5 * small);
+  });
+
   it("the first problem in the order wins", () => {
     // No wings and no wheels: the wings come first.
     expect(kindOf(without(noWheelsPlane(), "wing-small"))).toBe("needs-wing");
@@ -198,6 +321,17 @@ describe("gauges", () => {
     expect(starter.speed).toBeGreaterThan(0.4);
     expect(analyse(without(testPlane(), "propeller")).gauges.speed).toBe(0);
     expect(starter.cargo).toBeGreaterThan(0); // the cockpit's spare seat
+  });
+});
+
+describe("a jet", () => {
+  it("is faster and thirstier than the propeller, but the small tank lasts it 90 s", () => {
+    const prop = analyse(testPlane()).gauges;
+    const jet = analyse(jetPlane()).gauges;
+    expect(jet.speed).toBeGreaterThan(prop.speed);
+    // The fuel bar still says "add a big tank".
+    expect(jet.fuel).toBeLessThan(prop.fuel / 2);
+    expect(jet.fuel * FUEL_FULL).toBeGreaterThanOrEqual(90);
   });
 });
 

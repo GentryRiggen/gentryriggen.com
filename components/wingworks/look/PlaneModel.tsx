@@ -1,10 +1,19 @@
 "use client";
+/* eslint-disable react-hooks/immutability -- three.js materials are animated every frame */
 
-import { useMemo, type Ref } from "react";
-import type { Group } from "three";
+import { useEffect, useMemo, type Ref } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Color, type Group, type MeshStandardMaterial } from "three";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
-import type { Look } from "./materials";
+import { PARTS } from "@/lib/wingworks/parts/catalog";
+import {
+  BoosterFlame,
+  ChuteCanopy,
+  JetPlume,
+  type LivePlane,
+} from "./CleverFx";
+import { materialFor, type Look } from "./materials";
 import PartMesh from "./PartMesh";
 
 interface PlaneModelProps {
@@ -18,8 +27,17 @@ interface PlaneModelProps {
   /** Propeller turns a second. */
   spin?: number;
   shadows?: boolean;
+  /**
+   * In flight: the flight itself, read each frame, for the balloon's fill,
+   * the boosters' flames, the parachute's canopy and the jet's glow.
+   */
+  live?: LivePlane;
   ref?: Ref<Group>;
 }
+
+/** The jet's glow idling, and at full throttle. */
+const GLOW_IDLE = new Color("#b4421a");
+const GLOW_FULL = new Color("#ffc46b");
 
 /**
  * A plane drawn from its design, in plane-local metres (+x nose, +y up,
@@ -34,9 +52,26 @@ export default function PlaneModel({
   selected,
   spin = 0,
   shadows = true,
+  live,
   ref,
 }: PlaneModelProps) {
   const parts = useMemo(() => layout(design.parts), [design.parts]);
+  const flying = !!live;
+  // Its own glow, so one plane's throttle never lights another's jet.
+  const glow = useMemo(
+    () =>
+      flying
+        ? (materialFor("glow", "normal") as MeshStandardMaterial).clone()
+        : undefined,
+    [flying]
+  );
+  useEffect(() => () => glow?.dispose(), [glow]);
+  useFrame(() => {
+    if (!glow || !live) return;
+    const t = Math.min(Math.max(live.throttle, 0), 1);
+    glow.emissive.copy(GLOW_IDLE).lerp(GLOW_FULL, t);
+    glow.emissiveIntensity = 0.8 + 1.2 * t;
+  });
   return (
     <group ref={ref}>
       {parts.map((r) => {
@@ -44,21 +79,40 @@ export default function PlaneModel({
         if (only && !only.has(uid)) return null;
         const look: Look =
           ghost ?? (selected?.has(uid) ? "selected" : "normal");
+        const def = PARTS[r.placed.part];
         return (
-          <group
-            key={uid}
-            userData={{ uid }}
-            position={[r.pos.x, r.pos.y, r.pos.z]}
-            quaternion={[r.rot.x, r.rot.y, r.rot.z, r.rot.w]}
-          >
-            <group scale={[1, 1, r.mirrored ? -1 : 1]}>
-              <PartMesh
-                part={r.placed.part}
-                look={look}
-                spin={spin}
-                shadows={shadows}
-              />
+          <group key={uid}>
+            <group
+              userData={{ uid }}
+              position={[r.pos.x, r.pos.y, r.pos.z]}
+              quaternion={[r.rot.x, r.rot.y, r.rot.z, r.rot.w]}
+            >
+              <group scale={[1, 1, r.mirrored ? -1 : 1]}>
+                <PartMesh
+                  part={r.placed.part}
+                  look={look}
+                  spin={spin}
+                  shadows={shadows}
+                  fill={
+                    live && def.balloon
+                      ? () => live.clever.balloonFill
+                      : undefined
+                  }
+                  glowMaterial={glow}
+                />
+                {live && def.booster && (
+                  <BoosterFlame lit={() => uid in live.clever.boosterLeft} />
+                )}
+                {live && def.engine?.kind === "jet" && (
+                  <JetPlume throttle={() => live.throttle} />
+                )}
+              </group>
             </group>
+            {live && def.chute && (
+              <group position={[r.pos.x, r.pos.y, r.pos.z]}>
+                <ChuteCanopy live={live} />
+              </group>
+            )}
           </group>
         );
       })}

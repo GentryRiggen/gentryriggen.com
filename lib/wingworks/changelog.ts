@@ -15,6 +15,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.2.0",
+    date: "2026-12-20",
+    title: "Cool parts",
+    highlights: [
+      "17 new parts: a jet, twin propellers, delta and biplane wings, a big cockpit, a long body, big wheels, skids and more",
+      "Clever parts with their own buttons: a balloon that lifts you with no speed, rocket boosters that burn out and drop off, and a parachute for a slow, safe landing anywhere",
+      "Floats let your plane land on the sea and take off again",
+      "Tails matter now: a plane without a tail fin wobbles, and one with a tail flies steady",
+      "A plane that can't lift off says so in a few seconds",
+      "Only a real hit on the sea crashes; a wing tip brushing the water is fine",
+      "On a phone the parts tray scrolls and the bin no longer covers it",
+      "Parts can be picked and placed with the keyboard",
+      "If your planes can't be saved, a small sign tells you",
+    ],
+  },
+  {
     version: "0.1.1",
     date: "2026-12-20",
     title: "Propellers point the right way",

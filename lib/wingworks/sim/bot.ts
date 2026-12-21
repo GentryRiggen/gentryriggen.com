@@ -1,15 +1,23 @@
 // A robot pilot for the sims. It only moves the finger (FlightInput): it
 // asks for a bank and a climb the way a child would, and leaves the rest to
 // the flight model, including the auto-approach that lands the plane once it
-// is lined up, low and coming down. Pure and deterministic.
+// is lined up, low and coming down. It presses the clever buttons only when
+// told to (`BotGoal.press`). Pure and deterministic.
 import { add, qRotate, v3, type Vec3 } from "../math";
+import type { CleverKind } from "../parts/catalog";
 import { surfaceAt, type Runway, type World } from "../world/world";
-import { attitudeOf, type FlightInput, type FlightState } from "./flight";
+import { STEP, attitudeOf, type FlightInput, type FlightState } from "./flight";
 
 export interface BotGoal {
   kind: "climb" | "level" | "land";
   /** Runway to land on (`land`); the home runway (the spawn's) if unset. */
   runway?: string;
+  /**
+   * Clever buttons to tap, each once, on the step whose start is `at`
+   * seconds into the flight (or just before it), on the ground or in the
+   * air.
+   */
+  press?: { kind: CleverKind; at: number }[];
 }
 
 const DEG = Math.PI / 180;
@@ -27,6 +35,11 @@ const GATE = 1500;
 const TURN_OUT = 400;
 /** Line-following lookahead, m: smaller turns onto the line harder. */
 const LOOK = 250;
+/**
+ * TURN_OUT and LOOK suit a plane up to this fast (m/s); a faster one turns
+ * wider (its radius grows with speed squared), so they grow with it.
+ */
+const WIDE_FROM = 45;
 /**
  * Lined up: inside a funnel that narrows toward the runway, this far off
  * the centreline (m) and off its heading (rad) where the descent starts,
@@ -153,6 +166,15 @@ export function botInput(
   world: World,
   goal: BotGoal
 ): FlightInput {
+  const actions = (goal.press ?? [])
+    .filter((p) => p.at >= s.t - 1e-9 && p.at < s.t + STEP - 1e-9)
+    .map((p) => p.kind);
+  const finger = steer(s, world, goal);
+  return actions.length > 0 ? { ...finger, actions } : finger;
+}
+
+/** The finger alone (no buttons): see `botInput`. */
+function steer(s: FlightState, world: World, goal: BotGoal): FlightInput {
   if (s.phase !== "flying") return { pitch: 0, roll: 0 };
   const att = attitudeOf(s.rot);
   const c = add(s.pos, qRotate(s.rot, s.mp.com));
@@ -170,6 +192,8 @@ export function botInput(
   if (s.approach) return { pitch: 0, roll: 0 };
 
   const side = sideOf(world, r);
+  const speed = Math.hypot(s.vel.x, s.vel.z);
+  const wide = Math.max(1, (speed / WIDE_FROM) ** 2);
   const ax = Math.cos(side.heading);
   const az = Math.sin(side.heading);
   const dx = c.x - side.start.x;
@@ -188,13 +212,16 @@ export function botInput(
     Math.abs(headErr) < LINED_HEADING + FUNNEL_HEADING * out;
 
   let heading: number;
-  if (along <= -GATE || lined) {
+  // Past the gate but still heading out (a fast plane overshoots it): fly
+  // on out and turn round, rather than turning in wide and off the line.
+  const inbound = Math.abs(headErr) < Math.PI / 2;
+  if ((along <= -GATE && inbound) || lined) {
     // Follow the centreline in.
-    heading = side.heading + Math.atan2(-cross, LOOK);
+    heading = side.heading + Math.atan2(-cross, LOOK * wide);
   } else {
     // Head out to beyond the gate, then the line brings it round.
-    const gx = side.start.x - ax * (GATE + TURN_OUT);
-    const gz = side.start.z - az * (GATE + TURN_OUT);
+    const gx = side.start.x - ax * (GATE + TURN_OUT * wide);
+    const gz = side.start.z - az * (GATE + TURN_OUT * wide);
     heading = Math.atan2(gz - c.z, gx - c.x);
   }
   const roll = steerTo(heading, att.heading);

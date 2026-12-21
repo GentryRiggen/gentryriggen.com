@@ -1,8 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { snapTargets, type PlaneDesign } from "@/lib/wingworks/build/design";
-import type { PartId } from "@/lib/wingworks/parts/types";
+import {
+  ROOT_UID,
+  snapTargets,
+  type PlaneDesign,
+} from "@/lib/wingworks/build/design";
+import { layout } from "@/lib/wingworks/build/layout";
+import { PARTS } from "@/lib/wingworks/parts/catalog";
+import type { CockpitId, PartId } from "@/lib/wingworks/parts/types";
 import { setHolding, touched, type HangarBridge } from "./bridge";
 import { IDLE_DRAG, type DragStore } from "./dragStore";
 
@@ -13,6 +19,8 @@ interface BuildDragOptions {
   design: PlaneDesign;
   place: (part: PartId, owner: string, socket: string) => boolean;
   remove: (uid: string) => void;
+  /** Swaps the plane's cockpit for the other one; false if it is refused. */
+  swap?: (to: CockpitId) => boolean;
   /** A part was placed (for selection, sound later). */
   onPlaced?: () => void;
   onRemoved?: () => void;
@@ -21,6 +29,38 @@ interface BuildDragOptions {
 /** A press that moves less than this is a tap, not a drag. */
 const TAP_PX = 8;
 const PEEK_MS = 1400;
+/**
+ * A finger on a tile in a tray row that overflows starts a drag only once
+ * it has moved this far up or down: a sideways swipe is the row scrolling
+ * (such a tile is touch-pan-x and carries `data-pan="x"`). A row that fits
+ * has touch-none tiles, and a drag starts after TAP_PX any way.
+ */
+const LIFT_PX = 8;
+
+/**
+ * Where a part could go, nearest the plane's centre first: the order the
+ * keyboard offers them in.
+ */
+export function targetsByCentre(
+  design: PlaneDesign,
+  part: PartId
+): ReturnType<typeof snapTargets> {
+  const targets = snapTargets(design, part);
+  const placed = layout(design.parts);
+  if (placed.length === 0) return targets;
+  const c = { x: 0, y: 0, z: 0 };
+  for (const r of placed) {
+    c.x += r.pos.x / placed.length;
+    c.y += r.pos.y / placed.length;
+    c.z += r.pos.z / placed.length;
+  }
+  const dist = (t: (typeof targets)[number]) =>
+    Math.hypot(t.pos.x - c.x, t.pos.y - c.y, t.pos.z - c.z);
+  return targets
+    .map((t, i) => ({ t, i, d: dist(t) }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .map((e) => e.t);
+}
 
 function inside(el: HTMLElement | null, x: number, y: number): boolean {
   if (!el) return false;
@@ -46,19 +86,22 @@ export default function useBuildDrag({
   design,
   place,
   remove,
+  swap,
   onPlaced,
   onRemoved,
 }: BuildDragOptions) {
-  const latest = useRef({ design, place, remove, onPlaced, onRemoved });
+  const latest = useRef({ design, place, remove, swap, onPlaced, onRemoved });
   useEffect(() => {
-    latest.current = { design, place, remove, onPlaced, onRemoved };
+    latest.current = { design, place, remove, swap, onPlaced, onRemoved };
   });
   const peekTimer = useRef(0);
   const stopRef = useRef<(() => void) | null>(null);
+  const keyStopRef = useRef<(() => void) | null>(null);
 
   useEffect(
     () => () => {
       stopRef.current?.();
+      keyStopRef.current?.();
       window.clearTimeout(peekTimer.current);
     },
     []
@@ -71,14 +114,16 @@ export default function useBuildDrag({
       x0: number,
       y0: number,
       onMove: (x: number, y: number) => void,
-      finish: (moved: boolean, x: number, y: number) => void
+      finish: (moved: boolean, x: number, y: number) => void,
+      /** Has the press moved enough to be a drag? Default: any way, 8 px. */
+      began: (dx: number, dy: number) => boolean = (dx, dy) =>
+        Math.hypot(dx, dy) >= TAP_PX
     ) => {
       stopRef.current?.();
       let moved = false;
       const move = (e: PointerEvent) => {
         if (e.pointerId !== pointerId) return;
-        if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < TAP_PX)
-          return;
+        if (!moved && !began(e.clientX - x0, e.clientY - y0)) return;
         moved = true;
         onMove(e.clientX, e.clientY);
       };
@@ -113,6 +158,7 @@ export default function useBuildDrag({
         clientX: number;
         clientY: number;
         currentTarget: Element;
+        pointerType?: string;
       }
     ) => {
       (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
@@ -121,13 +167,23 @@ export default function useBuildDrag({
       const start = (x: number, y: number) => {
         drag.setState({ ...IDLE_DRAG, kind: "part", part, x, y, peek: null });
       };
+      // The other cockpit has no socket: anywhere on the plane means "swap
+      // me for the cockpit", shown as a ghost over it.
+      const isCockpit = PARTS[part].cockpit === true;
+      const pick = (x: number, y: number) =>
+        isCockpit
+          ? bridge.pickPart?.(x, y)
+            ? // "cockpit" is no real socket: BuildController swaps cockpits.
+              { owner: ROOT_UID, socket: "cockpit" }
+            : null
+          : (bridge.pickSocket?.(x, y, part) ?? null);
       follow(
         e.pointerId,
         e.clientX,
         e.clientY,
         (x, y) => {
           if (drag.getState().kind !== "part") start(x, y);
-          const target = bridge.pickSocket?.(x, y, part) ?? null;
+          const target = pick(x, y);
           const prev = drag.getState().target;
           const same =
             prev === target ||
@@ -156,6 +212,12 @@ export default function useBuildDrag({
             return;
           }
           if (inside(bin.current, x, y) || !s.target) return;
+          if (isCockpit) {
+            if (latest.current.swap?.(part as CockpitId)) {
+              latest.current.onPlaced?.();
+            }
+            return;
+          }
           const { design: d, place: put, onPlaced: placed } = latest.current;
           const at = snapTargets(d, part).find(
             (t) => t.owner === s.target!.owner && t.socket === s.target!.socket
@@ -165,10 +227,102 @@ export default function useBuildDrag({
             if (at) drag.setState({ join: { at, n } });
             placed?.();
           }
-        }
+        },
+        e.pointerType === "touch" &&
+          (e.currentTarget as HTMLElement).dataset?.pan === "x"
+          ? (_dx, dy) => Math.abs(dy) >= LIFT_PX
+          : undefined
       );
     },
     [bridge, drag, bin, follow]
+  );
+
+  /**
+   * The keyboard picked a part up: its ghost goes on the free socket nearest
+   * the plane's centre; Left/Right (or Tab) cycle the sockets, Enter or
+   * Space places it, Escape puts it down. Same ghost and same place path as
+   * a finger.
+   */
+  const startPartKey = useCallback(
+    (part: PartId, anchor?: Element | null) => {
+      stopRef.current?.();
+      keyStopRef.current?.();
+      const targets = targetsByCentre(latest.current.design, part);
+      if (targets.length === 0) return;
+      const box = anchor?.getBoundingClientRect();
+      const x = box ? box.left + box.width / 2 : 0;
+      const y = box ? box.top : 0;
+      let at = 0;
+      const show = () => {
+        const t = targets[at];
+        drag.setState({
+          ...IDLE_DRAG,
+          kind: "part",
+          part,
+          x,
+          y,
+          target: { owner: t.owner, socket: t.socket },
+          peek: null,
+        });
+        touched(bridge);
+      };
+      const stop = () => {
+        window.removeEventListener("keydown", onKey, true);
+        window.removeEventListener("pointerdown", onPointer, true);
+        window.removeEventListener("blur", stop);
+        document.removeEventListener("visibilitychange", stop);
+        setHolding(bridge, false);
+        keyStopRef.current = null;
+        drag.setState({ ...IDLE_DRAG });
+        touched(bridge);
+      };
+      const onPointer = () => stop();
+      const onKey = (e: KeyboardEvent) => {
+        if (e.isComposing) return;
+        const step = (by: number) => {
+          at = (at + by + targets.length) % targets.length;
+          show();
+        };
+        if (e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) {
+          step(1);
+        } else if (e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
+          step(-1);
+        } else if (e.key === "Enter" || e.key === " ") {
+          // Holding the key down repeats it: only a fresh press places.
+          if (e.repeat) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          const t = targets[at];
+          const { design: d, place: put, onPlaced: placed } = latest.current;
+          const pos = snapTargets(d, part).find(
+            (s) => s.owner === t.owner && s.socket === t.socket
+          )?.pos;
+          stop();
+          if (put(part, t.owner, t.socket)) {
+            const n = (drag.getState().join?.n ?? 0) + 1;
+            if (pos) drag.setState({ join: { at: pos, n } });
+            placed?.();
+          }
+        } else if (e.key === "Escape") {
+          stop();
+        } else {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      window.addEventListener("keydown", onKey, true);
+      window.addEventListener("pointerdown", onPointer, true);
+      // The window loses the keyboard (another app, another tab): put it down.
+      window.addEventListener("blur", stop);
+      document.addEventListener("visibilitychange", stop);
+      keyStopRef.current = stop;
+      setHolding(bridge, true);
+      show();
+    },
+    [bridge, drag]
   );
 
   /** A finger came down on the selected part: carry it to the bin. */
@@ -205,5 +359,5 @@ export default function useBuildDrag({
     [bridge, drag, bin, follow]
   );
 
-  return { startPart, startMove };
+  return { startPart, startPartKey, startMove };
 }

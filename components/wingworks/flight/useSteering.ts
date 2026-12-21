@@ -27,8 +27,12 @@ const clamp1 = (v: number): number => (v < -1 ? -1 : v > 1 ? 1 : v);
 /** Keeps -0 out of the answers. */
 const tidy = (v: number): number => (v === 0 ? 0 : v);
 
-/** Things that take a press for themselves: a touch on one never steers. */
-const CONTROLS = "button, a, input, select, textarea, [role='button']";
+/**
+ * Things that take a press for themselves (the clever buttons' corner
+ * too): a touch that starts on one never steers.
+ */
+const CONTROLS =
+  "button, a, input, select, textarea, [role='button'], [data-clever]";
 
 const KEYS: Record<string, "up" | "down" | "left" | "right"> = {
   arrowup: "up",

@@ -46,8 +46,13 @@ export type IconName =
   | "splash"
   | "landed"
   | "again"
+  | "save-off"
   | "view-near"
-  | "view-far";
+  | "view-far"
+  | "balloon"
+  | "balloon-empty"
+  | "booster"
+  | "parachute";
 
 const PROP_BLADE = "M12 11.2c-.9-2.6-.9-5.6 0-8 .9 2.4.9 5.4 0 8z";
 
@@ -281,6 +286,74 @@ const PATHS: Record<IconName, ReactNode> = {
         stroke="none"
       />
       <path d="M6.5 15.5c2-1 3.5-1.2 5.5-1.2s3.5.2 5.5 1.2" opacity=".55" />
+    </>
+  ),
+  balloon: (
+    <>
+      <path d="M12 2.6a6.6 6.6 0 0 0-6.6 6.6c0 3.6 3.3 6.4 5.1 8.1h3c1.8-1.7 5.1-4.5 5.1-8.1A6.6 6.6 0 0 0 12 2.6z" />
+      <path d="M12 2.6c-1.9 1.7-2.6 4.4-2.6 6.6 0 3 .5 5.6 1.1 8.1M12 2.6c1.9 1.7 2.6 4.4 2.6 6.6 0 3-.5 5.6-1.1 8.1" />
+      <path d="m10.5 17.3.5 2.4M13.5 17.3l-.5 2.4" />
+      <rect
+        x="10"
+        y="19.7"
+        width="4"
+        height="2"
+        rx=".6"
+        fill="currentColor"
+        stroke="none"
+      />
+    </>
+  ),
+  "balloon-empty": (
+    <>
+      <path d="M12 9.6c-2.7 0-4.4 1.5-4.4 3.3 0 1.7 1.7 3.1 2.9 4.4h3c1.2-1.3 2.9-2.7 2.9-4.4 0-1.8-1.7-3.3-4.4-3.3z" />
+      <path d="M9.4 11.2c.9.5 1.9.3 2.6-.3.7.6 1.7.8 2.6.3" />
+      <path d="m10.5 17.3.5 2.4M13.5 17.3l-.5 2.4" />
+      <rect
+        x="10"
+        y="19.7"
+        width="4"
+        height="2"
+        rx=".6"
+        fill="currentColor"
+        stroke="none"
+      />
+    </>
+  ),
+  booster: (
+    <>
+      <path d="M12 2.5c2.5 1.9 3.6 4.9 3.6 8.3v5.2H8.4v-5.2c0-3.4 1.1-6.4 3.6-8.3z" />
+      <path d="M8.4 11.6 5.6 14.4V18l2.8-2M15.6 11.6l2.8 2.8V18l-2.8-2" />
+      <circle cx="12" cy="8.8" r="1.5" />
+      <path
+        d="M10 17.6h4c0 1.9-.9 3.2-2 4.2-1.1-1-2-2.3-2-4.2z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </>
+  ),
+  parachute: (
+    <>
+      <path d="M3.2 11a8.8 7.8 0 0 1 17.6 0" />
+      <path d="M3.2 11c1.5-1 2.9-1 4.4 0 1.5-1 2.9-1 4.4 0 1.5-1 2.9-1 4.4 0 1.5-1 2.9-1 4.4 0" />
+      <path d="M7.6 11c.2-4.2 2-6.9 4.4-7.8 2.4.9 4.2 3.6 4.4 7.8" />
+      <path d="m3.2 11 7 7.2M20.8 11l-7 7.2M12 11v7.2" />
+      <rect
+        x="9.8"
+        y="18.2"
+        width="4.4"
+        height="3.3"
+        rx="1"
+        fill="currentColor"
+        stroke="none"
+      />
+    </>
+  ),
+  "save-off": (
+    <>
+      <path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5" />
+      <path d="M8.5 4v3.5h4M8 20v-5.5h8V20" />
+      <path d="m4 4 16 16" />
     </>
   ),
   tabs: (

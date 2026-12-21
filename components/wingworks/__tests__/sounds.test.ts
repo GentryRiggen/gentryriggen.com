@@ -33,6 +33,11 @@ describe("Wingworks sounds", () => {
       s.crash();
       s.splash();
       s.touch(2);
+      s.boost(4);
+      s.chute();
+      s.balloon(true);
+      s.balloon(false);
+      s.splashSoft();
       s.fly(0.5, 1);
       s.hush();
     }).not.toThrow();
@@ -56,4 +61,83 @@ describe("Wingworks sounds", () => {
     expect(soundAllowed(true, undefined)).toBe(true);
     expect(soundAllowed(false, { webdriver: false })).toBe(false);
   });
+
+  it("the booster's roar is cut by hush (a crash, leaving the flight)", () => {
+    const fake = fakeEngine();
+    const s = createSounds(fakeAudio(fake.engine));
+    s.boost(4);
+    const roar = fake.sources.filter((n) => n.kind === "buffer");
+    expect(roar.length).toBeGreaterThan(0);
+    // Scheduled to the end of the burn...
+    for (const n of roar) expect(n.stoppedAt).toBeGreaterThan(3.9);
+    fake.engine.ctx.currentTime = 1;
+    s.hush();
+    // ...and cut now, by the hush.
+    for (const n of roar) expect(n.stoppedAt).toBeLessThan(1.5);
+  });
+
+  it("the roar is cut when sound is switched off", () => {
+    const fake = fakeEngine();
+    const s = createSounds(fakeAudio(fake.engine));
+    s.boost(4);
+    s.setEnabled(false);
+    for (const n of fake.sources.filter((m) => m.kind === "buffer"))
+      expect(n.stoppedAt).toBeLessThan(0.5);
+  });
 });
+
+interface FakeSource {
+  kind: "buffer" | "osc";
+  stoppedAt: number;
+}
+
+/** Just enough Web Audio to schedule voices and see when they stop. */
+function fakeEngine() {
+  const sources: FakeSource[] = [];
+  const param = () => ({
+    value: 0,
+    setValueAtTime: jest.fn(),
+    linearRampToValueAtTime: jest.fn(),
+    exponentialRampToValueAtTime: jest.fn(),
+    setTargetAtTime: jest.fn(),
+    cancelScheduledValues: jest.fn(),
+  });
+  const node = () => ({
+    connect: jest.fn(function (this: unknown, to: unknown) {
+      return to;
+    }),
+    disconnect: jest.fn(),
+  });
+  const source = (kind: FakeSource["kind"]) => {
+    const rec: FakeSource = { kind, stoppedAt: Infinity };
+    sources.push(rec);
+    return {
+      ...node(),
+      buffer: null,
+      loop: false,
+      type: "sine",
+      frequency: param(),
+      detune: param(),
+      onended: null,
+      start: jest.fn(),
+      stop: jest.fn((t: number) => {
+        rec.stoppedAt = Math.min(rec.stoppedAt, t ?? 0);
+      }),
+    };
+  };
+  const ctx = {
+    currentTime: 0,
+    sampleRate: 44100,
+    createBufferSource: () => source("buffer"),
+    createOscillator: () => source("osc"),
+    createBiquadFilter: () => ({
+      ...node(),
+      type: "lowpass",
+      Q: param(),
+      frequency: param(),
+    }),
+    createGain: () => ({ ...node(), gain: param() }),
+  };
+  const engine = { ctx, bus: node(), white: {}, brown: {} };
+  return { engine, sources };
+}

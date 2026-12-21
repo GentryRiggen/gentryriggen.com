@@ -13,11 +13,15 @@ import {
   type Object3D,
 } from "three";
 import {
+  ROOT_UID,
   placePart,
   snapTargets,
+  swapCockpit,
+  withCockpit,
   type PlaneDesign,
 } from "@/lib/wingworks/build/design";
-import type { PartId } from "@/lib/wingworks/parts/types";
+import { PARTS } from "@/lib/wingworks/parts/catalog";
+import type { CockpitId, PartId } from "@/lib/wingworks/parts/types";
 import { PALETTE } from "../look/palette";
 import PlaneModel from "../look/PlaneModel";
 import type { HangarBridge } from "./bridge";
@@ -260,6 +264,19 @@ export default function BuildController({
   // The ghost: the plane as it would be with the part on the target socket.
   const ghost = useMemo(() => {
     if (kind !== "part" || !part || !target) return null;
+    if (PARTS[part].cockpit) {
+      // The other cockpit snaps over the one in use: green if the swap
+      // fits, red if parts would cross.
+      const to = part as CockpitId;
+      const swapped = swapCockpit(design, to, design.updatedAt);
+      return {
+        design: swapped.ok
+          ? swapped.design
+          : withCockpit(design, to, design.updatedAt),
+        only: new Set([ROOT_UID]),
+        fits: swapped.ok,
+      };
+    }
     const opts = {
       mirror,
       uid: (() => {
