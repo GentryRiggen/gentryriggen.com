@@ -3,18 +3,24 @@
  * round each faction's combo cards (Clearance 3, no unique cards) against
  * the plain Clearance 3 decks, AI against AI from both seats. The plain AI
  * plays combos worse than a person does, so a combo deck near even here is
- * a good one in your hands: held to 35-60% on average.
+ * a good one in your hands: held to 35-60% on average. Since 0.88.0 each
+ * deck is the 0.38.0 core of fifteen filled to a whole deck (20, since
+ * full hands in 0.47.0) from its faction's starter, as `filledDeck` filled
+ * the players' 15-card decks.
  */
 
 import { newBattle } from "../../battle/engine";
 import { aiBot, playGame } from "../../battle/testing/bots";
+import { DECK_RULES } from "../../battle/cards";
 import type { CardId, FactionId } from "../../battle/types";
-import { COMMANDER_DECKS, copies } from "../presets";
+import { COMMANDER_DECKS, copies, STARTER_BY_FACTION } from "../presets";
+import { filledDeck } from "../rules";
 import { fitsClearance } from "../tiers";
 
 const GAMES = Number(process.env.HP_MATRIX_GAMES ?? 400);
 
-const COMBO_DECKS: Partial<Record<FactionId, readonly CardId[]>> = {
+/** The combo core of each deck: fifteen cards, as built in 0.38.0. */
+const COMBO_CORES: Partial<Record<FactionId, readonly CardId[]>> = {
   rattlers: [
     ...copies(2, "scout"),
     ...copies(2, "strider"),
@@ -26,6 +32,8 @@ const COMBO_DECKS: Partial<Record<FactionId, readonly CardId[]>> = {
     ...copies(1, "lancer"),
     ...copies(2, "flare"),
   ],
+  // 0.88.0: the 0.38.0 core filled from Iron Line won 29%, its plain
+  // guns crowded out; Iron Line itself with every combo card doubled holds.
   brass: [
     ...copies(2, "bulwark"),
     ...copies(2, "loader"),
@@ -34,7 +42,10 @@ const COMBO_DECKS: Partial<Record<FactionId, readonly CardId[]>> = {
     ...copies(2, "grudge"),
     ...copies(1, "artillery"),
     ...copies(2, "militia"),
-    ...copies(2, "flare"),
+    ...copies(2, "barrage"),
+    ...copies(2, "brawler"),
+    ...copies(2, "mortar"),
+    ...copies(1, "fieldRepair"),
   ],
   quiet: [
     ...copies(2, "sleeper"),
@@ -59,6 +70,16 @@ const COMBO_DECKS: Partial<Record<FactionId, readonly CardId[]>> = {
     ...copies(2, "flare"),
   ],
 };
+
+const COMBO_DECKS: Partial<Record<FactionId, readonly CardId[]>> =
+  Object.fromEntries(
+    (Object.entries(COMBO_CORES) as [FactionId, CardId[]][]).map(
+      ([faction, core]) => [
+        faction,
+        filledDeck(core, faction, [], STARTER_BY_FACTION[faction].cards),
+      ]
+    )
+  );
 
 function winRate(
   a: readonly CardId[],
@@ -85,7 +106,8 @@ const pct = (r: number) => `${(r * 100).toFixed(0)}%`;
 describe.each(Object.entries(COMBO_DECKS) as [FactionId, CardId[]][])(
   "the %s combo deck",
   (faction, cards) => {
-    it("fits Clearance 3, like the decks it meets", () => {
+    it("is a whole deck that fits Clearance 3, like the decks it meets", () => {
+      expect(cards).toHaveLength(DECK_RULES.size);
       expect(fitsClearance(cards, 3)).toBe(true);
     });
 
