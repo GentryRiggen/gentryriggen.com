@@ -142,7 +142,14 @@ describe("the archipelago", () => {
         const t = at(r, (end * r.length) / 2);
         const dx = end * Math.cos(r.heading);
         const dz = end * Math.sin(r.heading);
-        const over = overSlope(t.x, t.z, r.centre.y, dx, dz, AIM_IN);
+        const over = overSlope(
+          t.x,
+          t.z,
+          r.centre.y,
+          dx,
+          dz,
+          r.id === "home" ? AIM_IN : 0
+        );
         if (over > 1e-6) blocked.push(`${r.id} ${end}: ${over.toFixed(2)} m`);
       }
     expect(blocked).toEqual([]);

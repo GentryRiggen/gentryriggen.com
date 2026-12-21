@@ -45,6 +45,16 @@ export const smooth = (t: number): number => {
   return c * c * (3 - 2 * c);
 };
 
+const FLATS = new WeakMap<IslandDef, readonly Runway[]>();
+function flatsOf(def: IslandDef): readonly Runway[] {
+  let f = FLATS.get(def);
+  if (!f) {
+    f = def.pads ? [...def.pads, def.runway] : [def.runway];
+    FLATS.set(def, f);
+  }
+  return f;
+}
+
 /** Terrain height of one island alone: its coast, hills and flat pads. */
 export function islandHeight(def: IslandDef, x: number, z: number): number {
   const dx0 = x - def.centre.x;
@@ -56,8 +66,7 @@ export function islandHeight(def: IslandDef, x: number, z: number): number {
     const dz = z - b.z;
     h += b.h * Math.exp(-(dx * dx + dz * dz) / (b.s * b.s));
   }
-  const flats = def.pads ? [...def.pads, def.runway] : [def.runway];
-  for (const r of flats) {
+  for (const r of flatsOf(def)) {
     const { u, v } = runwayFrame(r, x, z);
     const ex = Math.max(Math.abs(u) - r.length / 2, 0);
     const ez = Math.max(Math.abs(v) - r.width / 2, 0);

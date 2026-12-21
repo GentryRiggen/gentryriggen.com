@@ -127,7 +127,7 @@ const PALM_HEADING = 2.77;
 
 const PALM_RUNWAY: Runway = {
   id: "palm",
-  centre: v3(PALM_CENTRE.x, 6, PALM_CENTRE.z),
+  centre: v3(PALM_CENTRE.x, 8, PALM_CENTRE.z),
   heading: PALM_HEADING,
   length: 320,
   width: 30,
