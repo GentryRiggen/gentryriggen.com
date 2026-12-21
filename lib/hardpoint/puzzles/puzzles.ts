@@ -10,10 +10,11 @@
  * can) falls short on, and `__tests__/puzzles.test.ts` proves each one
  * still solves after a card changes. A name never hints at the way.
  *
- * Hints (0.93.0) are the player's to ask for, in three taps: a nudge in
- * words (`hint`, which never names the move), the first move of the
- * stored `solution` played on the board, then the whole of it, after
- * which the board goes back to the start for the player to do it. The
+ * Hints (0.93.0) are the player's to ask for, a tap at a time: a nudge in
+ * words (`hint`, which never names the move), then the stored `solution`
+ * played on the board a move at a time (0.94.0, `hints.ts`), or all of
+ * it; once the last move has been watched the board goes back to the
+ * start for the player to do it. The
  * solutions were found once by `solvePuzzle` and are proven by the tests;
  * nothing searches while you play.
  */

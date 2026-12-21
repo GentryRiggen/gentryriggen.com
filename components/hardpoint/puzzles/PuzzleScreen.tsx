@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { Action, BattleState } from "@/lib/hardpoint/battle/types";
 import { commanderById } from "@/lib/hardpoint/commander/commanders";
+import { hintLine, nextHint } from "@/lib/hardpoint/puzzles/hints";
 import { puzzleBattle, puzzleById } from "@/lib/hardpoint/puzzles/puzzles";
 import type { PaintId } from "../art/art";
 import Battle from "../battle/Battle";
@@ -12,7 +13,9 @@ import HintSheet from "./HintSheet";
 
 /** What the line under the board says around a Hint's moves. */
 const NOTES = {
-  first: "The first move. Carry on from here.",
+  step: (step: number, total: number) =>
+    `Move ${step} of ${total}. Carry on from here.`,
+  last: (total: number) => `Move ${total} of ${total}. That's the way.`,
   whole: "The solution, move by move. Tap to stop.",
   yours: "Now you do it.",
 } as const;
@@ -44,9 +47,11 @@ interface PuzzleScreenProps {
  * after yours. It isn't a match: nothing about it is saved but that it was
  * solved, and a battle in progress waits untouched. Undo (0.89.0) takes
  * back one move at a time; Start over all of them. Hint (0.93.0), asked
- * for a tap at a time: the nudge, then the first move played from the
- * start, then the whole solution, after which the board starts again and
- * the player does it (watching never counts as solving).
+ * for a tap at a time: the nudge, then the solution a move at a time
+ * (0.94.0) from where the hints left off, or the whole of it at once.
+ * Whoever watched the last move go in starts again and does it themselves
+ * (watching never counts as solving); a few moves of help and the rest
+ * done yourself does.
  */
 export default function PuzzleScreen({
   id,
@@ -70,8 +75,15 @@ export default function PuzzleScreen({
   const [history, setHistory] = useState<readonly BattleState[]>(() => [start]);
   /** The board in play: a new one after Start over or Undo. */
   const [board, setBoard] = useState({ key: 0, from: start });
-  /** How far the Hint has gone: nothing, the nudge, the first move. */
-  const [hintStep, setHintStep] = useState<0 | 1 | 2>(0);
+  /** Every position along the stored solution, the start first. */
+  const line = useMemo(
+    () => hintLine(start, puzzle.solution),
+    [start, puzzle.solution]
+  );
+  /** How many of the solution's moves the Hint has shown (0.94.0). */
+  const [shown, setShown] = useState(0);
+  /** Any move shown yet: the whole solution is offered from then on. */
+  const [hasShown, setHasShown] = useState(false);
   const [isHintOpen, setIsHintOpen] = useState(false);
   /** A Hint's moves playing on the board, and the line under it. */
   const [demo, setDemo] = useState<Demo | null>(null);
@@ -108,45 +120,8 @@ export default function PuzzleScreen({
     setNote(null);
   }, [start]);
 
-  /** From the start, the Hint's moves played by the board itself. */
-  const showMoves = useCallback(
-    (moves: readonly Action[], isWhole: boolean) => {
-      setIsHintOpen(false);
-      isDemo.current = true;
-      isWatching.current = isWhole;
-      setHistory([start]);
-      setBoard((b) => ({ key: b.key + 1, from: start }));
-      setNote(isWhole ? NOTES.whole : NOTES.first);
-      setDemo({
-        moves,
-        onDone: () => {
-          isDemo.current = false;
-          setDemo(null);
-          if (!isWhole) return;
-          // Watched, not solved: back to the start for the player.
-          isWatching.current = false;
-          setHistory([start]);
-          setBoard((b) => ({ key: b.key + 1, from: start }));
-          setNote(NOTES.yours);
-        },
-      });
-    },
-    [start]
-  );
-
-  const handleFirst = useCallback(() => {
-    setHintStep(2);
-    showMoves(puzzle.solution.slice(0, 1), false);
-  }, [puzzle.solution, showMoves]);
-
-  const handleWhole = useCallback(
-    () => showMoves(puzzle.solution, true),
-    [puzzle.solution, showMoves]
-  );
-
-  /** A tap while the whole solution plays stops it, back at the start. */
-  const handleStop = useCallback(() => {
-    if (!isWatching.current) return;
+  /** Back to the start, for the player to do it: nothing watched counts. */
+  const backToStart = useCallback(() => {
     isDemo.current = false;
     isWatching.current = false;
     setDemo(null);
@@ -154,6 +129,65 @@ export default function PuzzleScreen({
     setBoard((b) => ({ key: b.key + 1, from: start }));
     setNote(NOTES.yours);
   }, [start]);
+
+  /** The whole solution from the start, then the start again. */
+  const handleWhole = useCallback(() => {
+    setIsHintOpen(false);
+    setHasShown(true);
+    setShown(0);
+    isDemo.current = true;
+    isWatching.current = true;
+    setHistory([start]);
+    setBoard((b) => ({ key: b.key + 1, from: start }));
+    setNote(NOTES.whole);
+    setDemo({ moves: puzzle.solution, onDone: backToStart });
+  }, [backToStart, puzzle.solution, start]);
+
+  const now = history[history.length - 1];
+  const next = useMemo(
+    () => nextHint(line, puzzle.solution, shown, now),
+    [line, now, puzzle.solution, shown]
+  );
+
+  /**
+   * The next move (0.94.0), played by the board itself: from where the
+   * player is if that's still on the line, else from where the hints
+   * left off. The last one wins, so it is only watched.
+   */
+  const handleNext = useCallback(() => {
+    if (!next) return;
+    setIsHintOpen(false);
+    setHasShown(true);
+    isDemo.current = true;
+    isWatching.current = next.isLast;
+    if (next.isReset) {
+      setHistory(line.slice(0, next.at + 1));
+      setBoard((b) => ({ key: b.key + 1, from: next.from }));
+    }
+    setNote(
+      next.isLast ? NOTES.last(next.total) : NOTES.step(next.step, next.total)
+    );
+    setDemo({
+      moves: [next.move],
+      onDone: () => {
+        if (next.isLast) {
+          setShown(0);
+          backToStart();
+          return;
+        }
+        isDemo.current = false;
+        setDemo(null);
+        setShown(next.step);
+      },
+    });
+  }, [backToStart, line, next]);
+
+  /** A tap while the whole solution plays stops it, back at the start. */
+  const handleStop = useCallback(() => {
+    if (!isWatching.current) return;
+    setShown(0);
+    backToStart();
+  }, [backToStart]);
 
   return (
     <>
@@ -178,10 +212,7 @@ export default function PuzzleScreen({
           onUndo: handleUndo,
           hasMoves: history.length > 1,
           onExit,
-          onHint: () => {
-            setHintStep((step) => (step === 0 ? 1 : step));
-            setIsHintOpen(true);
-          },
+          onHint: () => setIsHintOpen(true),
           note,
           demo,
         }}
@@ -199,8 +230,9 @@ export default function PuzzleScreen({
       {isHintOpen && (
         <HintSheet
           hint={puzzle.hint}
-          next={hintStep < 2 ? "first" : "whole"}
-          onFirst={handleFirst}
+          next={next}
+          canShowWhole={hasShown}
+          onNext={handleNext}
           onWhole={handleWhole}
           onClose={() => setIsHintOpen(false)}
         />

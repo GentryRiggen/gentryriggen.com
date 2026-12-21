@@ -176,4 +176,101 @@ describe("the puzzles (0.35.0)", () => {
     expect(state.winner).toBe("player");
     expect(stored().puzzles).toEqual(["o1"]);
   });
+
+  it("hints a move at a time, from where they left off (0.94.0)", () => {
+    render(<Hardpoint />);
+    click("hp-puzzles-open");
+    click("hp-puzzle-o1");
+    const hooks = (
+      window as unknown as { __hardpoint: { getPuzzle: () => BattleState } }
+    ).__hardpoint;
+    const puzzle = puzzleById("o1");
+    const total = puzzle.solution.length;
+    const line = [puzzleBattle(puzzle)];
+    for (const move of puzzle.solution) {
+      line.push(apply(line[line.length - 1], move).state);
+    }
+    const settle = () => {
+      for (let i = 0; i < 10; i++) act(() => jest.advanceTimersByTime(1000));
+    };
+
+    click("hp-puzzle-hint");
+    expect(screen.queryByTestId("hp-hint-whole")).toBeNull();
+    expect(screen.getByTestId("hp-hint-step")).toHaveTextContent(
+      `Move 1 of ${total}`
+    );
+    click("hp-hint-first");
+    settle();
+    expect(hooks.getPuzzle()).toEqual(line[1]);
+
+    // Move two, straight on from here.
+    click("hp-puzzle-hint");
+    expect(screen.getByTestId("hp-hint-whole")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-hint-step")).toHaveTextContent(
+      `Move 2 of ${total}, played on the board.`
+    );
+    click("hp-hint-next");
+    settle();
+    expect(hooks.getPuzzle()).toEqual(line[2]);
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      `Move 2 of ${total}.`
+    );
+
+    // A move of the player's own, off the line: back to move two's end.
+    click("hp-puzzle-undo");
+    click("hp-puzzle-undo");
+    tap({ type: "attack", from: 0, target: { kind: "mech", slot: 0 } });
+    act(() => jest.advanceTimersByTime(1000));
+    click("hp-puzzle-hint");
+    expect(screen.getByTestId("hp-hint-step")).toHaveTextContent(
+      "From where the hints left off."
+    );
+    click("hp-hint-next");
+    settle();
+    expect(hooks.getPuzzle()).toEqual(line[3]);
+    // The line's moves can be taken back like any.
+    click("hp-puzzle-undo");
+    expect(hooks.getPuzzle()).toEqual(line[2]);
+    // Behind where the hints are: back to move three's end for move four.
+    click("hp-puzzle-hint");
+    expect(screen.getByTestId("hp-hint-step")).toHaveTextContent(
+      `Move 4 of ${total}. From where the hints left off.`
+    );
+    click("hp-hint-next");
+    settle();
+    expect(hooks.getPuzzle()).toEqual(line[4]);
+
+    // Every move to the last: it wins on screen, but only watched.
+    for (let step = 5; step <= total; step++) {
+      click("hp-puzzle-hint");
+      expect(screen.getByTestId("hp-hint-step")).toHaveTextContent(
+        `Move ${step} of ${total}`
+      );
+      click("hp-hint-next");
+      settle();
+    }
+    expect(hooks.getPuzzle()).toEqual(line[0]);
+    expect(screen.getByTestId("hp-info")).toHaveTextContent("Now you do it.");
+    expect(screen.queryByTestId("hp-fall")).toBeNull();
+    expect(stored().puzzles).toEqual([]);
+  });
+
+  it("a move or two of help, then the rest yourself, counts (0.94.0)", () => {
+    render(<Hardpoint />);
+    click("hp-puzzles-open");
+    click("hp-puzzle-o1");
+    const puzzle = puzzleById("o1");
+    let state = puzzleBattle(puzzle);
+    click("hp-puzzle-hint");
+    click("hp-hint-first");
+    for (let i = 0; i < 10; i++) act(() => jest.advanceTimersByTime(1000));
+    state = apply(state, puzzle.solution[0]).state;
+    for (const action of puzzle.solution.slice(1)) {
+      tap(action);
+      state = apply(state, action).state;
+      act(() => jest.advanceTimersByTime(1000));
+    }
+    expect(state.winner).toBe("player");
+    expect(stored().puzzles).toEqual(["o1"]);
+  });
 });
