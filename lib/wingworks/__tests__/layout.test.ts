@@ -9,6 +9,12 @@ import {
   type PlacedPart,
 } from "../build/layout";
 import { PARTS } from "../parts/catalog";
+import { overlaps, placePart, type PlaneDesign } from "../build/design";
+import { analyse } from "../sim/verdict";
+import * as fixtures from "./fixtures";
+import { GEAR, NOSE_PROP, TAIL, TANK, WINGS, buildPlane } from "../starter";
+import type { BuildStep } from "../starter";
+import type { PartId } from "../parts/types";
 
 /** A wing's own (unmirrored) lift frame: level but for its incidence. */
 const WING = PARTS["wing-small"].surface!;
@@ -296,3 +302,149 @@ describe("engineDirOf", () => {
     near(left, v3(right.x, right.y, -right.z));
   });
 });
+
+/**
+ * Engines at a wing's edge (0.3.0). Before the fix, on the starter with
+ * wing-delta wings and a nose cone, a jet, twin-prop or propeller on the
+ * delta's under (z 0.75) or tip socket had its back at x = 1.500, the front
+ * of the delta's whole box, while the drawn leading edge there is x = 0.197
+ * (under) and -0.200 (tip): 1.3 to 1.7 m ahead of the wing. And a pod under a
+ * wing-small sat with its centre on the socket (y -0.06, top above the wing).
+ * Big wheels on the starter's gear socket and a twin-prop under each wing
+ * already cleared each other (pods at z +-3.25, wheels at z +-0.7): that test
+ * guards the hang-below rule against making it worse.
+ */
+const NOSE_CONE: BuildStep = {
+  part: "nose-cone",
+  on: "cockpit",
+  socket: "nose",
+};
+
+function withEngine(
+  wing: PartId,
+  engine: PartId,
+  socket: string,
+  steps: BuildStep[] = [NOSE_CONE, { ...WINGS, part: wing }, ...TAIL, GEAR]
+) {
+  const d = buildPlane("t", "t", 1, steps);
+  const w = d.parts.find((p) => p.part === wing && p.socket === "wing-r")!;
+  const r = placePart(d, engine, w.uid, socket, {
+    mirror: true,
+    uid: (
+      (n) => () =>
+        `e${n++}`
+    )(0),
+    now: 1,
+  });
+  if (!r.ok) throw new Error(`${engine} on ${socket}: ${r.reason}`);
+  return { design: r.design, resolved: layout(r.design.parts), wing: w, r };
+}
+
+const frontsAt = (z: number) =>
+  // the delta's drawn leading edge (wings.ts wingDelta): -1.62..1.5 linear
+  1.45 + (-0.2 - 1.45) * ((z + 1.62) / 3.12);
+
+describe("engines at a swept wing's edge", () => {
+  for (const engine of ["jet", "twin-prop", "propeller"] as const) {
+    for (const socket of ["under", "tip"] as const) {
+      it(`${engine} on a delta's ${socket} sits at its leading edge`, () => {
+        const { resolved, wing } = withEngine("wing-delta", engine, socket);
+        const w = get(resolved, wing.uid);
+        const e = get(resolved, "e0");
+        const sock = w.def.sockets.find((s) => s.id === socket)!;
+        const le = w.pos.x + frontsAt(sock.pos.z);
+        const half = e.def.size.x / 2;
+        const back = e.pos.x - Math.abs(qRotate(e.rot, v3(1, 0, 0)).x) * half;
+        expect(back).toBeGreaterThanOrEqual(le - 0.05);
+        expect(back).toBeLessThanOrEqual(le + 0.15);
+      });
+    }
+  }
+
+  it("a left engine on a delta matches the right one", () => {
+    const { resolved } = withEngine("wing-delta", "jet", "under");
+    const a = get(resolved, "e0");
+    const b = get(resolved, "e1");
+    expect(b.pos.x).toBeCloseTo(a.pos.x, 9);
+    expect(b.pos.y).toBeCloseTo(a.pos.y, 9);
+    expect(b.pos.z).toBeCloseTo(-a.pos.z, 9);
+  });
+
+  it("an engine under a wing hangs below it", () => {
+    const { resolved, wing } = withEngine("wing-small", "twin-prop", "under");
+    const w = get(resolved, wing.uid);
+    const e = get(resolved, "e0");
+    const sock = w.def.sockets.find((s) => s.id === "under")!;
+    const top = e.pos.y + e.def.size.y / 2;
+    expect(Math.abs(top - (w.pos.y + sock.pos.y))).toBeLessThan(0.02);
+  });
+
+  it("a twin pod under each wing clears the big wheels", () => {
+    const { resolved } = withEngine("wing-small", "twin-prop", "under", [
+      NOSE_PROP,
+      WINGS,
+      ...TAIL,
+      { ...GEAR, part: "wheels-big" },
+      TANK,
+    ]);
+    expect(resolved.filter((r) => r.def.id === "twin-prop")).toHaveLength(2);
+    expect(overlaps(resolved)).toEqual([]);
+  });
+
+  it("every fixture plane lays out without overlaps and keeps its verdict", () => {
+    for (const [name, make] of Object.entries(fixtures)) {
+      if (typeof make !== "function" || !/Plane$/.test(name)) continue;
+      const d = (make as () => PlaneDesign)();
+      expect([name, analyse(d).verdict.kind]).toEqual([
+        name,
+        VERDICTS_BEFORE[name],
+      ]);
+      expect([name, overlaps(layout(d.parts))]).toEqual([name, []]);
+    }
+  });
+});
+
+/** Today's verdict kinds (0.2.0 layout), hard-coded from a run. */
+const VERDICTS_BEFORE: Record<string, string> = {
+  amphibianPlane: "ready",
+  backwardsPropPlane: "engine-backwards",
+  balloonBoosterPlane: "ready",
+  balloonPlane: "ready",
+  bigWheelsPlane: "ready",
+  bigWingPlane: "ready",
+  biplaneJetPlane: "ready",
+  biplanePlane: "ready",
+  boosterPlane: "ready",
+  chuteOnlyPlane: "no-push",
+  chutePlane: "ready",
+  deltaJetPlane: "ready",
+  deltaRocketPlane: "ready",
+  fiveBalloonPlane: "no-wheels",
+  floatBalloonPlane: "ready",
+  floatOneBalloonPlane: "too-heavy",
+  floatPlane: "ready",
+  fourTwinPlane: "nose-heavy",
+  heavyChutePlane: "too-heavy",
+  jetNoTailPlane: "ready",
+  jetPlane: "ready",
+  lopsidedPlane: "lopsided",
+  noFinPlane: "ready",
+  noTailPlane: "tail-heavy",
+  noWheelsPlane: "no-wheels",
+  noWingsPlane: "needs-wing",
+  noseHeavyPlane: "nose-heavy",
+  oneBoosterPlane: "lopsided",
+  oneFloatPlane: "lopsided",
+  oneTipBalloonPlane: "lopsided",
+  oneWingPlane: "lopsided",
+  rocketsOnlyPlane: "ready",
+  skidPlane: "ready",
+  slowStartPlane: "ready",
+  tailHeavyPlane: "tail-heavy",
+  testPlane: "ready",
+  threeBalloonPlane: "ready",
+  tooHeavyPlane: "too-heavy",
+  twinPropPlane: "ready",
+  wingTankPlane: "ready",
+  wingsOffBalloonPlane: "ready",
+};

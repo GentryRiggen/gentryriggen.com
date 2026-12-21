@@ -60,6 +60,9 @@ const PLANE_Z = v3(0, 0, 1);
  */
 export const ALONG_X = 0.7;
 
+/** A socket whose plane-space normal is this far down faces down. */
+const DOWN_Y = 0.7;
+
 /** The furthest-forward x of a part's box, plane space. */
 function frontOf(r: ResolvedPart): number {
   const h = scale(r.def.size, 0.5);
@@ -94,7 +97,10 @@ function placeFacing(
   const reach = (d: Vec3) =>
     axes.reduce((sum, a, i) => sum + Math.abs(dot(d, a)) * half[i], 0);
   if (def.engine && Math.abs(n.x) < ALONG_X) {
-    return { pos: v3(parentFront + reach(PLANE_X), at.y, at.z), rot };
+    // Under a wing it hangs below the socket (its top at the wing), so a
+    // pod clears what is beside it; elsewhere its hub is on the socket.
+    const y = n.y < -DOWN_Y ? at.y - reach(PLANE_Y) : at.y;
+    return { pos: v3(parentFront + reach(PLANE_X), y, at.z), rot };
   }
   return { pos: add(at, scale(n, reach(n))), rot };
 }
@@ -111,7 +117,11 @@ function attachFacing(
 ): { pos: Vec3; rot: Quat; mirrored?: boolean } {
   const at = localPoint(parent, socket.pos);
   const n = localDir(parent, socket.normal);
-  const front = frontOf(parent);
+  // The parent's drawn leading edge at this socket, where it has one.
+  const front =
+    socket.front === undefined
+      ? frontOf(parent)
+      : localPoint(parent, v3(socket.front, socket.pos.y, socket.pos.z)).x;
   if (at.z >= 0) return placeFacing(at, n, front, def, pose);
   const right = placeFacing(flipZ(at), flipZ(n), front, def, pose);
   return { pos: flipZ(right.pos), rot: flipQ(right.rot), mirrored: true };

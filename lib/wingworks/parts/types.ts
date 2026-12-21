@@ -43,6 +43,13 @@ export interface Socket {
   pos: Vec3;
   normal: Vec3;
   mirror?: string;
+  /**
+   * Part-local x of the parent's drawn leading edge at this socket (a swept
+   * wing's edge is far behind its box front). A facing engine that doesn't
+   * face along the plane slides forward until its back is here; without it,
+   * to the front of the parent's whole box.
+   */
+  front?: number;
 }
 
 /** Lift acts along `normal`; `chord` is the leading direction. */
