@@ -38,6 +38,11 @@ function sideKey(side: SideState): string {
   ].join("#");
 }
 
+/**
+ * A position within one turn. The deck, round and seed are left out: the
+ * engine draws and reshuffles only as a side's turn starts, and a puzzle
+ * is a single turn. If that ever changes, they belong here.
+ */
 function keyOf(state: BattleState): string {
   return `${sideKey(state.sides.player)}@${sideKey(state.sides.enemy)}`;
 }
@@ -60,10 +65,13 @@ export function solvePuzzle(start: BattleState): Action[] | null {
   return search(start);
 }
 
+const TOO_BIG = "too big";
+
 /**
  * The most damage this turn can do to their Walker, however much hull it
  * has (the search that sets a puzzle's hull), or null past `limit`
- * positions.
+ * positions. The line is one way to it, for reading: its card uids may
+ * come from another order of the same moves.
  */
 export function mostDamage(
   start: BattleState,
@@ -75,7 +83,7 @@ export function mostDamage(
     const key = keyOf(state);
     const known = best.get(key);
     if (known) return known;
-    if (++seen > limit) throw new Error("too big");
+    if (++seen > limit) throw new Error(TOO_BIG);
     let found = { damage: 0, line: [] as Action[] };
     for (const action of legalActions(state)) {
       if (action.type === "end") continue;
@@ -91,7 +99,8 @@ export function mostDamage(
   };
   try {
     return search(start);
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof Error && error.message === TOO_BIG) return null;
+    throw error;
   }
 }
