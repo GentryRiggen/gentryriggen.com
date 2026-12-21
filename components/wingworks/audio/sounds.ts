@@ -50,6 +50,10 @@ export interface WingworksSounds {
   balloon(on: boolean): void;
   /** Floats touching down on the sea: a soft wash. */
   splashSoft(): void;
+  /** New parts opened, or something found: one soft, rising two-note chime. */
+  chime(): void;
+  /** A delivery's star `n` (1 to 3) fills: one bright note, higher each star. */
+  star(n: number): void;
   /** The engine hum and the wind: call each frame while flying. */
   fly(speed01: number, throttle01: number): void;
   /** Silence the engine, wind and a booster's roar (crash, pause, leaving). */
@@ -396,6 +400,51 @@ export function createSounds(audio: ResilientAudio): WingworksSounds {
         freqEnd: 150,
         gain: 0.22,
         attack: 0.01,
+      });
+    },
+
+    chime() {
+      const e = voice();
+      if (!e) return;
+      const t = e.ctx.currentTime;
+      // A fifth up, soft sines with a long tail; nothing below 400 Hz.
+      for (const [at, freq] of [
+        [0, 660],
+        [0.11, 990],
+      ] as const) {
+        tone(e, {
+          type: "sine",
+          start: t + at,
+          duration: 0.7,
+          freq,
+          gain: 0.16,
+          attack: 0.008,
+        });
+      }
+    },
+
+    star(n: number) {
+      const e = voice();
+      if (!e) return;
+      const t = e.ctx.currentTime;
+      // C6, E6, G6: a little climb across the three stars, with a soft
+      // octave sparkle on top.
+      const freq = [1047, 1319, 1568][Math.max(0, Math.min(2, n - 1))];
+      tone(e, {
+        type: "sine",
+        start: t,
+        duration: 0.55,
+        freq,
+        gain: 0.15,
+        attack: 0.006,
+      });
+      tone(e, {
+        type: "sine",
+        start: t + 0.04,
+        duration: 0.35,
+        freq: freq * 2,
+        gain: 0.04,
+        attack: 0.006,
       });
     },
 

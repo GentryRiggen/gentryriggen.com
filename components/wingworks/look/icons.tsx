@@ -52,7 +52,28 @@ export type IconName =
   | "balloon"
   | "balloon-empty"
   | "booster"
-  | "parachute";
+  | "parachute"
+  | "board"
+  | "lock"
+  | "star"
+  | "star-outline"
+  | "cargo-crate"
+  | "cargo-apples"
+  | "cargo-glass"
+  | "cargo-mail"
+  | "cargo-tools"
+  | "isle-home"
+  | "isle-palm"
+  | "isle-orchard"
+  | "isle-ridge"
+  | "arrow"
+  | "clock"
+  | "plane-whole"
+  | "cargo-glass-cracked"
+  | "find-lighthouse"
+  | "find-wreck"
+  | "find-windmill"
+  | "find-waterfall";
 
 const PROP_BLADE = "M12 11.2c-.9-2.6-.9-5.6 0-8 .9 2.4.9 5.4 0 8z";
 
@@ -349,6 +370,147 @@ const PATHS: Record<IconName, ReactNode> = {
       />
     </>
   ),
+  board: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <path d="M3.5 9.5h17M9 9.5v10" />
+      <path d="M12.5 13h5M12.5 16h3" />
+      <circle cx="6.2" cy="13" r=".9" fill="currentColor" stroke="none" />
+      <circle cx="6.2" cy="16" r=".9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+      <path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" />
+      <circle cx="12" cy="15.2" r="1.3" fill="currentColor" stroke="none" />
+    </>
+  ),
+  star: (
+    <path
+      d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"
+      fill="currentColor"
+    />
+  ),
+  "star-outline": (
+    <path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" />
+  ),
+  arrow: <path d="M4 12h15M14 6.5l5.5 5.5-5.5 5.5" />,
+  "cargo-crate": (
+    <>
+      <rect x="3.5" y="5.5" width="17" height="14" rx="1.8" />
+      <path d="M3.5 10h17" />
+      <path d="M9.5 14.2h5" />
+    </>
+  ),
+  "cargo-apples": (
+    <>
+      <path d="M12 8.2c-1.6-1.5-5.8-1.5-6.8 2.6-.9 3.8 1.4 8.7 4.2 8.7 1 0 1.6-.5 2.6-.5s1.6.5 2.6.5c2.8 0 5.1-4.9 4.2-8.7-1-4.1-5.2-4.1-6.8-2.6z" />
+      <path d="M12 8.2c0-1.8.6-3.2 2-4.2" />
+      <path
+        d="M12.6 5.4c1.4-1.2 3-1 4-.4-.6 1.3-2.4 1.7-4 .4z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </>
+  ),
+  "cargo-glass": (
+    <>
+      <rect x="5.5" y="3.5" width="13" height="17" rx="1.8" />
+      <path d="m9 15.5 5.5-7M9 11l2.5-3.2" opacity=".65" />
+    </>
+  ),
+  "cargo-glass-cracked": (
+    <>
+      <rect x="5.5" y="3.5" width="13" height="17" rx="1.8" />
+      <path d="m12.6 3.5-1.7 4.3 2.7 2.5-2.3 3.8 2 2.5-1.1 3.9" />
+      <path d="m10.9 7.8-3.2 1.5M13.6 10.3l3.3-.9M11.3 14.1l-3.4 1.7" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="13" r="7.8" />
+      <path d="M12 8.6V13l2.9 1.9M9.6 2.9h4.8M12 2.9v2.3" />
+    </>
+  ),
+  "plane-whole": (
+    <path d="M12 2.8c.9 0 1.4.9 1.4 2.2v4.4l7.1 4v2.1l-7.1-2v4.1l2.4 1.7v1.6L12 20.1l-3.8.8v-1.6l2.4-1.7v-4.1l-7.1 2v-2.1l7.1-4V5c0-1.3.5-2.2 1.4-2.2z" />
+  ),
+  "find-lighthouse": (
+    <>
+      <path d="M3 20.5h18" />
+      <path d="M9.6 20.5 10.6 9h2.8l1 11.5M10.3 14.2h3.4" />
+      <path d="M10.1 9h3.8M10.8 9V6.4h2.4V9M12 6.4V4.8" />
+      <path d="m15.2 6.2 5-1.8M15.2 8.4l5 1.4M8.8 6.2l-5-1.8M8.8 8.4l-5 1.4" />
+    </>
+  ),
+  "find-wreck": (
+    <>
+      <path d="M2.5 18.6c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0" />
+      <path d="m4.6 15.6 2.5-5.8 11.7 3.4-1.5 3.6" />
+      <path d="m10.8 10.9-1.4-5.6 3.4 1.4M14.6 12l.3-4.6" />
+    </>
+  ),
+  "find-windmill": (
+    <>
+      <path d="M3 20.5h18" />
+      <path d="m9.5 20.5 1.2-9.3h2.6l1.2 9.3" />
+      <path d="M12 9 6.6 3.6M12 9l5.4-5.4M12 9l-5.4 5.4M12 9l5.4 5.4" />
+      <circle cx="12" cy="9" r="1.3" fill="currentColor" stroke="none" />
+    </>
+  ),
+  "find-waterfall": (
+    <>
+      <path d="M3 20.5h18" />
+      <path d="M3 6.8h8.2l1.4 1.8" />
+      <path d="M3 6.8v13.7" opacity=".55" />
+      <path d="M12.6 8.6c1.1 3.4 1.1 7.8.4 11.9M15.2 9.3c.9 3.2.9 7 .4 11.2" />
+      <path d="M17.4 18.8c1.1-.9 2.4-.9 3.4 0" />
+    </>
+  ),
+  "cargo-mail": (
+    <>
+      <rect x="3.5" y="6" width="17" height="12.5" rx="2" />
+      <path d="m4 7.5 8 6 8-6" />
+    </>
+  ),
+  "cargo-tools": (
+    <>
+      <path d="M14.2 4.3a4.4 4.4 0 0 0-3.6 5.9L4.5 16.3a1.9 1.9 0 0 0 2.7 2.7l6.1-6.1a4.4 4.4 0 0 0 5.9-3.6l-2.6 1.5-2.4-.7-.7-2.4z" />
+    </>
+  ),
+  "isle-home": (
+    <>
+      <path d="M2.5 19.5h19" />
+      <path d="M9.5 19.5 10.6 7h2.8l1.1 12.5" />
+      <path d="M10.2 6.8h3.6l-1.8-3.3zM10.4 12h3.2" />
+      <path d="M4 19.5c1.4-2 3-2.6 5-2.6M15.6 17c2 0 3.7.7 4.8 2.5" />
+    </>
+  ),
+  "isle-palm": (
+    <>
+      <path d="M2.5 19.5h19" />
+      <path d="M12.8 19.5c.2-4-.1-7-1.2-10" />
+      <path d="M11.6 9.5C9.8 7.3 7.2 7 5 8.2c2.1-.2 4 .3 6.6 1.3zM11.6 9.5c1.4-2.8 4-4 6.5-3.4-2.3.3-4 1.3-6.5 3.4zM11.6 9.5c2.4.1 4.6 1.2 6 3.2-2.1-1.4-3.9-2.2-6-3.2zM11.6 9.5c-2.2.5-3.9 1.9-4.7 4 1.5-1.6 2.9-2.7 4.7-4z" />
+    </>
+  ),
+  "isle-orchard": (
+    <>
+      <path d="M2.5 19.5h19" />
+      <path d="M7.5 19.5V14M16.5 19.5V14" />
+      <circle cx="7.5" cy="11" r="3.2" />
+      <circle cx="16.5" cy="11" r="3.2" />
+      <path d="M12 19.5v-3" />
+      <circle cx="12" cy="14.6" r="1.8" />
+    </>
+  ),
+  "isle-ridge": (
+    <>
+      <path d="M2.5 19.5h19" />
+      <path d="m3.5 19.5 6.2-11.7 2.6 4.4 2-2.9 6.2 10.2" />
+      <path d="M12.3 12.2v7.3" opacity=".6" strokeDasharray="1.6 1.6" />
+    </>
+  ),
   "save-off": (
     <>
       <path d="M13.5 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5" />
@@ -449,6 +611,11 @@ export const VERDICT_LOOK: Record<
   "tail-heavy": { icon: "tail-heavy", caption: "Tail heavy", reason: "" },
   lopsided: { icon: "lopsided", caption: "Lopsided", reason: "" },
   "no-wheels": { icon: "gear", caption: "Needs wheels", reason: "" },
+  "needs-cargo": {
+    icon: "cargo",
+    caption: "Needs cargo space",
+    reason: "Needs cargo space",
+  },
   "engine-backwards": {
     icon: "backwards",
     caption: "Engine backwards",

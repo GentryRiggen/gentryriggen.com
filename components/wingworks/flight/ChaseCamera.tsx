@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type PerspectiveCamera } from "three";
 import { surfaceAt } from "@/lib/wingworks/world/world";
-import { HOME } from "@/lib/wingworks/world/home";
+import { WORLD } from "@/lib/wingworks/world/archipelago";
 import type { Track } from "./track";
 
 interface ChaseCameraProps {
@@ -97,7 +97,7 @@ export default function ChaseCamera({
     if (s.offset.lengthSq() === 0) s.offset.copy(s.want);
     s.offset.lerp(s.want, 1 - Math.exp(-FOLLOW * dt));
     camera.position.copy(track.com).add(s.offset);
-    const floor = surfaceAt(HOME, camera.position.x, camera.position.z) + 1.5;
+    const floor = surfaceAt(WORLD, camera.position.x, camera.position.z) + 1.5;
     if (camera.position.y < floor) camera.position.y = floor;
     s.look.copy(track.com);
     s.look.y += s.dist * (0.12 + 0.13 * s.wide - 0.42 * s.end);

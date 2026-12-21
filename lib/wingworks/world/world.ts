@@ -1,6 +1,6 @@
 // World description. Pure data plus a height function: the flight sim collides
 // against heightAt and the scene builds its terrain mesh from the same one.
-import type { Vec3 } from "../math";
+import { v3, type Vec3 } from "../math";
 
 export interface Runway {
   id: string;
@@ -11,9 +11,32 @@ export interface Runway {
   width: number;
 }
 
+/** The archipelago's islands, each with one airport of the same name. */
+export type AirportId = "home" | "palm" | "orchard" | "ridge";
+
+export interface Airport {
+  id: AirportId;
+  /** Its runway's id. */
+  runway: string;
+  island: AirportId;
+  /**
+   * The way a delivery starts rolling along the runway (1: along its
+   * heading, -1: against it), toward the more open water.
+   */
+  takeoffDir: 1 | -1;
+}
+
 export interface Landmark {
   id: string;
-  kind: "lighthouse" | "windsock" | "tower" | "tree" | "rock";
+  kind:
+    | "lighthouse"
+    | "windsock"
+    | "tower"
+    | "tree"
+    | "rock"
+    | "wreck"
+    | "windmill"
+    | "waterfall";
   pos: Vec3;
   scale: number;
   rot: number;
@@ -25,6 +48,8 @@ export interface World {
   /** Terrain height. At most -2 in open sea; flat over every runway. */
   heightAt(x: number, z: number): number;
   runways: Runway[];
+  /** One per island, on its runway. */
+  airports: Airport[];
   landmarks: Landmark[];
   /** Soft wall: past this radius the plane is turned back. */
   bounds: { cx: number; cz: number; radius: number };
@@ -68,4 +93,27 @@ export function surfaceNormal(w: World, x: number, z: number): Vec3 {
   const dz = (surfaceAt(w, x, z + e) - surfaceAt(w, x, z - e)) / (2 * e);
   const k = 1 / Math.sqrt(dx * dx + 1 + dz * dz);
   return { x: -dx * k, y: k, z: -dz * k };
+}
+
+/** Metres in from a runway's end where a takeoff lines up (as the spawn). */
+export const LINE_UP_IN = 15;
+
+export type Start = World["spawn"];
+
+/**
+ * Where a flight starts on a runway: lined up `LINE_UP_IN` metres in from
+ * the end it rolls away from, facing along `dir` (1: the runway's heading,
+ * -1: against it).
+ */
+export function startOn(world: World, runway: string, dir: 1 | -1): Start {
+  const r = world.runways.find((x) => x.id === runway);
+  if (!r) throw new Error(`no runway ${runway}`);
+  const u = -dir * (r.length / 2 - LINE_UP_IN);
+  const x = r.centre.x + u * Math.cos(r.heading);
+  const z = r.centre.z + u * Math.sin(r.heading);
+  return {
+    runway,
+    pos: v3(x, surfaceAt(world, x, z), z),
+    heading: r.heading + (dir < 0 ? Math.PI : 0),
+  };
 }

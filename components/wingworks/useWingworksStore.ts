@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
@@ -19,6 +19,12 @@ import {
   undo as undoHistory,
   type History,
 } from "@/lib/wingworks/build/history";
+import type { JobId } from "@/lib/wingworks/jobs/jobs";
+import {
+  totalStars as sumStars,
+  type DiscoveryId,
+} from "@/lib/wingworks/progress/discovery";
+import { newlyUnlocked, unlockedParts } from "@/lib/wingworks/progress/unlocks";
 import type { CockpitId, PartId } from "@/lib/wingworks/parts/types";
 import {
   MAX_NAME_LENGTH,
@@ -38,6 +44,21 @@ import {
 } from "@/lib/wingworks/tabLock";
 
 export interface WingworksStore {
+  /** The delivery picked on the board; not saved, so a reload clears it. */
+  job: JobId | null;
+  setJob(id: JobId | null): void;
+  /** Job stars plus discoveries. */
+  totalStars: number;
+  /** Parts open now: the kit, the stars' tiers and the grandfathered ones. */
+  unlocked: ReadonlySet<PartId>;
+  /** Parts that opened since the unlock card last showed. */
+  pendingUnlocks: PartId[];
+  /** Keeps the best stars for a job (0 earns nothing, never lowers). */
+  recordJob(id: JobId, stars: 0 | 1 | 2 | 3): void;
+  /** Adds discoveries not found before. */
+  recordFound(ids: DiscoveryId[]): void;
+  /** The unlock card was shown: nothing is pending until more stars. */
+  markUnlocksShown(): void;
   /** False until the save has been read on the device (never on the server). */
   ready: boolean;
   /** Another tab is playing: nothing here writes until `takeOver`. */
@@ -72,7 +93,10 @@ export interface WingworksStore {
   saveNow(): void;
 }
 
-interface Internal extends Omit<WingworksStore, "design"> {
+interface Internal extends Omit<
+  WingworksStore,
+  "design" | "totalStars" | "unlocked" | "pendingUnlocks"
+> {
   /** Reads the save and takes the lock; returns the cleanup. */
   init(): () => void;
   /** Renews the lock; locks this tab if another has taken over. */
@@ -181,6 +205,34 @@ function createWingworks(): StoreApi<Internal> {
       saveFailed: false,
       save: placeholder,
       history: historyOf(currentOf(placeholder)),
+      job: null,
+
+      setJob: (id: JobId | null) => set({ job: id }),
+
+      recordJob(id: JobId, stars: 0 | 1 | 2 | 3) {
+        if (!writable() || stars === 0) return;
+        const { save } = get();
+        if ((save.stars[id] ?? 0) >= stars) return;
+        setSave({ ...save, stars: { ...save.stars, [id]: stars } });
+      },
+
+      recordFound(ids: DiscoveryId[]) {
+        if (!writable()) return;
+        const { save } = get();
+        const fresh = ids.filter((d, i) => {
+          return !save.found.includes(d) && ids.indexOf(d) === i;
+        });
+        if (fresh.length === 0) return;
+        setSave({ ...save, found: [...save.found, ...fresh] });
+      },
+
+      markUnlocksShown() {
+        if (!writable()) return;
+        const { save } = get();
+        const now = sumStars(save.stars, save.found);
+        if (save.shownStars === now) return;
+        setSave({ ...save, shownStars: now });
+      },
 
       init() {
         const store = storage();
@@ -369,5 +421,20 @@ export default function useWingworksStore(): WingworksStore {
   const s = useStore(store);
   useEffect(() => store.getState().init(), [store]);
   useVisibilityPause({ onPersist: s.saveNow, onVisible: s.heartbeat });
-  return { ...s, design: s.history.present };
+  const { save } = s;
+  const total = sumStars(save.stars, save.found);
+  const unlocked = useMemo(
+    () => unlockedParts(total, save.extraParts),
+    [total, save.extraParts]
+  );
+  return {
+    ...s,
+    design: s.history.present,
+    totalStars: total,
+    unlocked,
+    // A part already open for good (a 0.3 plane's jet) is never new.
+    pendingUnlocks: newlyUnlocked(save.shownStars, total).filter(
+      (p) => !save.extraParts.includes(p)
+    ),
+  };
 }

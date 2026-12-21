@@ -4,6 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
+import type { Job, JobId } from "@/lib/wingworks/jobs/jobs";
+import {
+  createJobRun,
+  timeLeft,
+  twistState,
+  type JobRun,
+} from "@/lib/wingworks/jobs/run";
+import type { DiscoveryId } from "@/lib/wingworks/progress/discovery";
 import { cleverKinds } from "@/lib/wingworks/sim/clever";
 import { planeBounds, radiusOf } from "../look/bounds";
 import { TONE } from "../look/goldenHour";
@@ -15,25 +23,67 @@ import EndCard from "./EndCard";
 import FlightHud from "./FlightHud";
 import FlightRunner from "./FlightRunner";
 import FlightScene from "./FlightScene";
+import FoundToast from "./FoundToast";
 import SteerGuide from "./SteerGuide";
-import { createHudStore, createTrack, type Ending } from "./track";
+import {
+  createHudStore,
+  createTrack,
+  isDeliveryEnding,
+  type Ending,
+  type HudStore,
+} from "./track";
 import useSteering from "./useSteering";
+
+/** A finished delivery's twists depend on the run alone. */
+const SETTLED = { t: Infinity } as Parameters<typeof twistState>[2];
 
 interface FlightProps {
   design: PlaneDesign;
+  /** A delivery: start loaded on its pickup runway, land on its other one. */
+  job?: Job | null;
+  /** The job's best stars so far (a lower result is never recorded). */
+  best?: number;
+  /** Discoveries already made. */
+  found?: readonly DiscoveryId[];
+  /** Keeps a delivery's stars (called once per better result). */
+  onRecordJob?: (id: JobId, stars: 0 | 1 | 2 | 3) => void;
+  /** Keeps new discoveries. */
+  onFound?: (ids: DiscoveryId[]) => void;
+  /** The delivery card's Board button. */
+  onBoard?: () => void;
   /** The page is hidden: the loop and drawing stop (no catch-up after). */
   paused: boolean;
   reducedMotion: boolean;
   onBack: () => void;
 }
 
+/** The job's twists and clock as they stand, onto the HUD. */
+function showRun(hud: HudStore, run: JobRun): void {
+  // Nothing has moved yet: the clock is full, nothing is lost.
+  const still = { t: 0 } as Parameters<typeof timeLeft>[1];
+  hud.setState({
+    twist0: twistState(run, 0, still),
+    twist1: twistState(run, 1, still),
+    left: timeLeft(run, still),
+    broken: run.broken,
+  });
+}
+
 /**
- * Free flight round the home island: the plane from the hangar, flown by
- * the first finger on the sky (or the keys). Fly again starts over from
- * the runway; the design itself never changes.
+ * Flight over the islands: the plane from the hangar, flown by the first
+ * finger on the sky (or the keys). On a delivery it starts loaded on the
+ * pickup runway with the job on the HUD, and landing on the destination's
+ * runway ends it with stars. Fly again starts over from the start (a fresh
+ * delivery: clock, twists and glass); the design itself never changes.
  */
 export default function Flight({
   design,
+  job = null,
+  best = 0,
+  found = [],
+  onRecordJob,
+  onFound,
+  onBoard,
   paused,
   reducedMotion,
   onBack,
@@ -55,10 +105,36 @@ export default function Flight({
     void attempt;
     return createTrack(size);
   }, [attempt, size]);
+  // A fresh delivery for each attempt: clock, twists and glass start over.
+  const run = useMemo(() => {
+    void attempt;
+    return job ? createJobRun(job, design) : null;
+  }, [attempt, job, design]);
   const hud = useMemo(() => {
     void attempt;
-    return createHudStore();
-  }, [attempt]);
+    const h = createHudStore();
+    if (run) showRun(h, run);
+    return h;
+  }, [attempt, run]);
+  // What has been found, kept here too so nothing is found twice before
+  // the save catches up.
+  const [have] = useState(() => new Set<DiscoveryId>(found));
+  useEffect(() => {
+    for (const id of found) have.add(id);
+  }, [found, have]);
+  const [toasts, setToasts] = useState<DiscoveryId[]>([]);
+  const onFind = useCallback(
+    (ids: DiscoveryId[]) => {
+      onFound?.(ids);
+      setToasts((q) => [...q, ...ids]);
+    },
+    [onFound]
+  );
+  // The best kept so far: a worse run is never recorded.
+  const bestRef = useRef(best);
+  useEffect(() => {
+    bestRef.current = Math.max(bestRef.current, best);
+  }, [best]);
 
   const onEnd = useCallback(
     (e: Ending) => {
@@ -66,8 +142,17 @@ export default function Flight({
       track.ended = true;
       steering.reset();
       setEnding(e);
+      if (
+        job &&
+        e.kind === "delivered" &&
+        e.stars > 0 &&
+        e.stars > bestRef.current
+      ) {
+        bestRef.current = e.stars;
+        onRecordJob?.(job.id, e.stars);
+      }
     },
-    [steering, track]
+    [steering, track, job, onRecordJob]
   );
   // Why it never left the runway: cached from the hangar, worked out once
   // here if it wasn't, and only when that card is up.
@@ -130,6 +215,10 @@ export default function Flight({
             presses={presses}
             takeOffKey={takeOffKey}
             onEnd={onEnd}
+            job={job}
+            run={run}
+            found={have}
+            onFound={onFind}
           />
           <ChaseCamera
             key={`cam${attempt}`}
@@ -137,12 +226,17 @@ export default function Flight({
             far={far}
             reducedMotion={reducedMotion}
           />
-          <FlightScene track={track} reducedMotion={reducedMotion} />
+          <FlightScene
+            track={track}
+            reducedMotion={reducedMotion}
+            destination={job?.to ?? null}
+          />
         </Canvas>
         <SteerGuide steering={steering} paused={paused || ending !== null} />
       </div>
       <FlightHud
         hud={hud}
+        job={job}
         far={far}
         ended={ending !== null}
         kinds={kinds}
@@ -150,13 +244,32 @@ export default function Flight({
         onToggleFar={() => setFar((f) => !f)}
         onBack={onBack}
       />
+      {toasts.length > 0 && (
+        <FoundToast
+          key={toasts[0]}
+          id={toasts[0]}
+          reducedMotion={reducedMotion}
+          onDone={() => setToasts((q) => q.slice(1))}
+        />
+      )}
       {ending && (
         <EndCard
           ending={ending}
           verdict={verdict}
+          job={job}
+          held={
+            run && isDeliveryEnding(ending)
+              ? [
+                  twistState(run, 0, SETTLED) === "ok",
+                  twistState(run, 1, SETTLED) === "ok",
+                ]
+              : undefined
+          }
+          reducedMotion={reducedMotion}
           onHangar={onBack}
           onFlyAgain={flyAgain}
           onTakeOff={takeOff}
+          onBoard={onBoard}
         />
       )}
     </div>

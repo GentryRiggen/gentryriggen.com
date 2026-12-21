@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
+import { JOBS } from "@/lib/wingworks/jobs/jobs";
 import { PARTS } from "@/lib/wingworks/parts/catalog";
 import { ROOT_UID } from "@/lib/wingworks/build/design";
 import type { CockpitId, PartGroup, PartId } from "@/lib/wingworks/parts/types";
@@ -16,6 +17,7 @@ import HangarView from "./HangarView";
 import MyPlanes from "./MyPlanes";
 import PartsTray from "./PartsTray";
 import SelectionBar from "./SelectionBar";
+import UnlockCard from "./UnlockCard";
 import useAnalysis, { analysisNow } from "./useAnalysis";
 import useBuildDrag from "./useBuildDrag";
 
@@ -25,6 +27,8 @@ interface HangarProps {
   paused: boolean;
   reducedMotion: boolean;
   onFly: () => void;
+  /** Opens the delivery board. */
+  onBoard: () => void;
 }
 
 /** Room the page's panels take, so the plane is framed in the rest. */
@@ -60,6 +64,7 @@ export default function Hangar({
   paused,
   reducedMotion,
   onFly,
+  onBoard,
 }: HangarProps) {
   const [bridge] = useState(createBridge);
   const [drag] = useState(createDragStore);
@@ -94,7 +99,7 @@ export default function Hangar({
     },
     [store, sounds]
   );
-  const { analysis, settling } = useAnalysis(design);
+  const { analysis, settling } = useAnalysis(design, store.job);
 
   const holdingKind = useStore(drag, (s) => s.kind);
   const holdingPart = useStore(drag, (s) =>
@@ -191,7 +196,7 @@ export default function Hangar({
         onFly={() => {
           // A tap before this design's answer is in: work it out now, so a
           // plane with nothing to push it never leaves.
-          if (analysisNow(design).verdict.canFly) onFly();
+          if (analysisNow(design, store.job).verdict.canFly) onFly();
         }}
         onZoomIn={() => bridge.zoomIn?.()}
         onZoomOut={() => bridge.zoomOut?.()}
@@ -204,6 +209,10 @@ export default function Hangar({
         onBin={removeSelected}
         canBin={!!selectedPart && selectedPart.parent !== null}
         raised={!!selectedPart}
+        job={store.job ? (JOBS.find((j) => j.id === store.job) ?? null) : null}
+        onClearJob={() => store.setJob(null)}
+        totalStars={store.totalStars}
+        onOpenBoard={onBoard}
       />
       <div
         className={`pointer-events-none absolute bottom-0 left-0 z-20 flex max-w-[calc(100%-10rem)] flex-col items-start portrait:w-full portrait:max-w-full gap-2 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
@@ -237,9 +246,16 @@ export default function Hangar({
           }}
           holding={holdingPart}
           inUse={design.parts.find((p) => p.uid === ROOT_UID)?.part}
+          unlocked={store.unlocked}
         />
       </div>
       <DragChip drag={drag} />
+      {store.pendingUnlocks.length > 0 && (
+        <UnlockCard
+          parts={store.pendingUnlocks}
+          onDone={store.markUnlocksShown}
+        />
+      )}
       {planesOpen && (
         <MyPlanes
           planes={store.save.planes}

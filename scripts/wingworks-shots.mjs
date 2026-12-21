@@ -13,6 +13,10 @@
 // west coasts, out over the open sea (to check the sea has no seams).
 // --hangar takes only the hangar. --size=WxH sets the viewport in CSS px
 // (820x1180 is the iPad mini in portrait, 390x844 a phone).
+// --islands takes 0.4.0's archipelago instead: 01 high over home toward
+// each other island (three views side by side), 02 the approach to Palm
+// Key over the wreck, 03 Ridge Island's waterfall, 04 Orchard Isle's
+// windmill and rows, 05 the map (cut from the corner of a shot).
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
@@ -21,6 +25,7 @@ const args = process.argv.slice(2);
 const reduced = args.includes("--reduced");
 const sides = args.includes("--sides");
 const hangarOnly = args.includes("--hangar");
+const islands = args.includes("--islands");
 const size = args.find((a) => a.startsWith("--size="));
 const [width, height] = size
   ? size.slice("--size=".length).split("x").map(Number)
@@ -65,7 +70,7 @@ await page.waitForFunction(() => Boolean(window.__wingworks), null, {
 });
 await page.getByRole("button", { name: "Fly" }).waitFor({ timeout: 60_000 });
 await settle(3000);
-await shot("hangar");
+if (!islands) await shot("hangar");
 if (hangarOnly) {
   await browser.close();
   process.exit(0);
@@ -76,7 +81,7 @@ await page.waitForFunction(() => Boolean(window.__wingworks?.flight), null, {
   timeout: 60_000,
 });
 await settle(2500);
-await shot("flight-takeoff");
+if (!islands) await shot("flight-takeoff");
 
 /** Holds the plane at a point and waits for the chase camera to settle. */
 const place = async (at) => {
@@ -86,6 +91,12 @@ const place = async (at) => {
   );
   await settle(4500);
 };
+
+if (islands) {
+  await islandShots();
+  await browser.close();
+  process.exit(0);
+}
 
 // Coast: 140 m up, 350 m off the lighthouse, flying in from the sea with
 // it ahead and a little to the left.
@@ -142,3 +153,86 @@ if (sides) {
   }
 }
 await browser.close();
+
+/**
+ * 0.4.0's islands. The world is fixed, so its points are written here:
+ * the islands' centres, Palm Key's runway (heading 2.77; its approach is
+ * from the reef end, where the wreck lies), the windmill and the
+ * waterfall's lip (it falls toward home, heading 0.686), from
+ * lib/wingworks/world/islands.ts.
+ */
+async function islandShots() {
+  const { default: sharp } = await import("sharp");
+  const ISLES = {
+    palm: { x: 2300, z: -900 },
+    orchard: { x: 300, z: 2500 },
+    ridge: { x: -2200, z: -1800 },
+  };
+  const MILL = { x: 170, z: 2330 };
+  const FALL = { x: -1942, z: -1641, heading: 0.686 };
+  const PALM_RUNWAY = { x: 2300, z: -900, heading: 2.77 };
+  const file = (name) => path.join(out, `${prefix}${name}.png`);
+  /** From `d` m off a point, along bearing `b`, looking back at it. */
+  const from = (p, b, d, y, turn = 0) => ({
+    x: p.x + d * Math.cos(b),
+    y,
+    z: p.z + d * Math.sin(b),
+    heading: b + Math.PI + turn,
+  });
+
+  // 01: high over home toward each island in turn, side by side.
+  const views = [];
+  for (const id of ["ridge", "palm", "orchard"]) {
+    const t = ISLES[id];
+    const b = Math.atan2(t.z, t.x);
+    await place({ x: 0, y: 520, z: 0, heading: b });
+    views.push(await page.screenshot());
+  }
+  const w = width * 2;
+  const h = height * 2;
+  const strip = await sharp({
+    create: { width: w * 3, height: h, channels: 3, background: "#000" },
+  })
+    .composite(views.map((input, i) => ({ input, left: i * w, top: 0 })))
+    .png()
+    .toBuffer();
+  await sharp(strip)
+    .resize({ width: Math.min(w * 3, 3600) })
+    .toFile(file("01-archipelago-high"));
+  console.log(file("01-archipelago-high"));
+
+  // 02: coming in to Palm Key over the reef, the wreck in the shallows.
+  const c = Math.cos(PALM_RUNWAY.heading);
+  const s = Math.sin(PALM_RUNWAY.heading);
+  await place({
+    x: PALM_RUNWAY.x - 700 * c,
+    y: 70,
+    z: PALM_RUNWAY.z - 700 * s,
+    heading: PALM_RUNWAY.heading - 0.28,
+  });
+  await shot("02-palm-approach");
+
+  // 03: Ridge Island from home's side, the waterfall down its slope.
+  await place(from(FALL, FALL.heading, 420, 140, 0.2));
+  await shot("03-ridge");
+
+  // 04: Orchard Isle from the west, the windmill and the orchard's rows.
+  await place(from(MILL, Math.PI - 0.4, 230, 110, 0.25));
+  await shot("04-orchard");
+
+  // 05: the map, cut from the top right corner of the last shot.
+  const map = await page.getByTestId("flight-map").boundingBox();
+  if (map) {
+    const pad = 16;
+    await page.screenshot({
+      path: file("05-minimap"),
+      clip: {
+        x: map.x - pad,
+        y: map.y - pad,
+        width: map.width + pad * 2,
+        height: map.height + pad * 2,
+      },
+    });
+    console.log(file("05-minimap"));
+  }
+}

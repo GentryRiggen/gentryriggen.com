@@ -9,13 +9,15 @@ import UpdatePill from "@/components/update/UpdatePill";
 import { installWingworksHooks } from "@/lib/wingworks/testHooks";
 import { WINGWORKS_VERSION } from "@/lib/wingworks/version";
 import SoundProvider from "./audio/SoundProvider";
+import { JOBS } from "@/lib/wingworks/jobs/jobs";
+import DeliveryBoard from "./board/DeliveryBoard";
 import Flight from "./flight/Flight";
 import Hangar from "./hangar/Hangar";
 import SaveNotice from "./SaveNotice";
 import TabLocked from "./TabLocked";
 import useWingworksStore from "./useWingworksStore";
 
-export type Screen = "hangar" | "flight";
+export type Screen = "hangar" | "board" | "flight";
 
 /**
  * Where the update card sits: bottom centre, and in flight lifted clear of
@@ -24,6 +26,8 @@ export type Screen = "hangar" | "flight";
  */
 export const UPDATE_PLACE: Record<Screen, string> = {
   hangar:
+    "pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4",
+  board:
     "pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4",
   flight:
     "pointer-events-none fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)] z-50 flex justify-center px-4",
@@ -35,6 +39,7 @@ export default function Wingworks() {
   const store = useWingworksStore();
   const [hidden, setHidden] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
+  const job = store.job ? (JOBS.find((j) => j.id === store.job) ?? null) : null;
   const { isUpdateReady, update } = useGameUpdate("wingworks", {
     saveNow: store.saveNow,
     version: WINGWORKS_VERSION,
@@ -51,6 +56,9 @@ export default function Wingworks() {
           const { store: s, screen: sc } = live.current;
           return {
             screen: sc,
+            job: s.job,
+            stars: { ...s.save.stars },
+            found: [...s.save.found],
             planeId: s.design.id,
             name: s.design.name,
             parts: s.design.parts.map((p) => ({
@@ -77,6 +85,7 @@ export default function Wingworks() {
           setScreen("flight");
         },
         hangar: () => setScreen("hangar"),
+        setJob: (id) => live.current.store.setJob(id),
       }),
     []
   );
@@ -106,8 +115,25 @@ export default function Wingworks() {
           ) : screen === "flight" ? (
             <Flight
               design={store.design}
+              job={job}
+              best={job ? (store.save.stars[job.id] ?? 0) : 0}
+              found={store.save.found}
+              onRecordJob={store.recordJob}
+              onFound={store.recordFound}
               paused={hidden}
               reducedMotion={reducedMotion}
+              onBack={() => setScreen("hangar")}
+              onBoard={() => setScreen("board")}
+            />
+          ) : screen === "board" ? (
+            <DeliveryBoard
+              stars={store.save.stars}
+              totalStars={store.totalStars}
+              picked={store.job}
+              onPick={(id) => {
+                store.setJob(id);
+                setScreen("hangar");
+              }}
               onBack={() => setScreen("hangar")}
             />
           ) : (
@@ -119,6 +145,7 @@ export default function Wingworks() {
                 store.saveNow();
                 setScreen("flight");
               }}
+              onBoard={() => setScreen("board")}
             />
           )}
           {store.ready && !store.locked && (

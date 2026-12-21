@@ -8,6 +8,7 @@ import {
 } from "../save";
 import { newDesign, swapCockpit } from "../build/design";
 import { PARTS } from "../parts/catalog";
+import { unlockedParts } from "../progress/unlocks";
 import { acquire, heldByOther, release, LOCK_STALE_MS } from "../tabLock";
 
 class MemStorage {
@@ -203,5 +204,79 @@ describe("save with the 0.2 parts", () => {
     expect(r.salvaged).toBe(false);
     expect(r.data.planes[0].parts).toEqual(parts);
     expect(r.data.planes[0].parts[0].part).toBe("cockpit-big");
+  });
+});
+
+describe("save schema 2", () => {
+  const v1 = (extra: Record<string, unknown> = {}) => {
+    const d = newDesign("p1", "Jet", 1);
+    const parts = [
+      ...d.parts,
+      { uid: "a", part: "jet", parent: "root", socket: "x", pose: 0 },
+      { uid: "b", part: "balloon", parent: "root", socket: "y", pose: 0 },
+      { uid: "c", part: "wing-small", parent: "root", socket: "z", pose: 0 },
+    ];
+    return JSON.stringify({
+      schema: 1,
+      settings: { sound: true, mirror: true },
+      planes: [{ ...d, parts }],
+      current: "p1",
+      ...extra,
+    });
+  };
+
+  it("migrates a 0.3 save", () => {
+    const { data } = parseSave(v1(), 5);
+    expect(data.schema).toBe(2);
+    expect([...data.extraParts].sort()).toEqual(["balloon", "jet"]);
+    expect(data.stars).toEqual({});
+    expect(data.found).toEqual([]);
+    expect(data.shownStars).toBe(0);
+    expect(data.planes[0].parts.map((p) => p.part)).toEqual(
+      expect.arrayContaining(["jet", "balloon", "wing-small"])
+    );
+    expect(data.planes[0].parts).toHaveLength(4);
+    expect(unlockedParts(0, data.extraParts).has("jet")).toBe(true);
+  });
+
+  const two = (p: Record<string, unknown>) =>
+    parseSave(
+      JSON.stringify({ ...JSON.parse(JSON.stringify(emptySave(1))), ...p }),
+      1
+    ).data;
+
+  it("drops unknown ids", () => {
+    const d = two({
+      stars: { nope: 2, apples: 1 },
+      found: ["nope", "wreck"],
+      extraParts: ["nope", "jet"],
+    });
+    expect(d.stars).toEqual({ apples: 1 });
+    expect(d.found).toEqual(["wreck"]);
+    expect(d.extraParts).toEqual(["jet"]);
+  });
+
+  it("clamps stars", () => {
+    const d = two({ stars: { apples: 7, glass: 0, heavy: "x" } });
+    expect(d.stars).toEqual({ apples: 3 });
+  });
+
+  it("round-trips", () => {
+    const s = {
+      ...emptySave(1),
+      stars: { apples: 2 as const },
+      found: ["wreck" as const],
+      extraParts: ["jet" as const],
+      shownStars: 3,
+    };
+    expect(parseSave(JSON.stringify(s), 1).data).toEqual(s);
+  });
+
+  it("damaged progress keeps the planes", () => {
+    const base = emptySave(1);
+    const r = parseSave(JSON.stringify({ ...base, stars: "garbage" }), 1);
+    expect(r.data.stars).toEqual({});
+    expect(r.data.planes).toEqual(base.planes);
+    expect(r.salvaged).toBe(true);
   });
 });

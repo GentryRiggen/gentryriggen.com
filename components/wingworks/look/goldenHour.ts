@@ -28,7 +28,7 @@ export const SKY = {
  * Distance haze (fog), in the horizon's colour so land and sea melt into
  * the sky. Metres; the hangar passes its own nearer pair.
  */
-export const HAZE = { color: SKY.horizon, near: 350, far: 3600 } as const;
+export const HAZE = { color: SKY.horizon, near: 350, far: 5200 } as const;
 
 /**
  * The light: a warm gold sun, a soft blue fill from the sky above and a warm

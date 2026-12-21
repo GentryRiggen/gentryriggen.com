@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { BufferGeometry, Float32BufferAttribute } from "three";
+import { BufferGeometry, Float32BufferAttribute, Matrix4 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Runway, World } from "@/lib/wingworks/world/world";
 import { PALETTE } from "./palette";
 
@@ -105,6 +106,49 @@ function runwayMarks(r: Runway): BufferGeometry {
   return g;
 }
 
+/** A runway's asphalt, in its frame. */
+function asphalt(r: Runway): BufferGeometry {
+  const l = r.length / 2;
+  const w = r.width / 2;
+  const g = new BufferGeometry();
+  g.setAttribute(
+    "position",
+    new Float32BufferAttribute(
+      [-l, 0, -w, -l, 0, w, l, 0, -w, l, 0, -w, -l, 0, w, l, 0, w],
+      3
+    )
+  );
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Every runway's pieces made by `make`, moved into the world (less the
+ * origin, and `lift` m up), as one geometry.
+ */
+function allOf(
+  world: World,
+  origin: { x: number; y: number; z: number },
+  lift: number,
+  make: (r: Runway) => BufferGeometry
+): BufferGeometry {
+  const parts = world.runways.map((r) =>
+    make(r).applyMatrix4(
+      new Matrix4()
+        .makeTranslation(
+          r.centre.x - origin.x,
+          r.centre.y - origin.y + lift,
+          r.centre.z - origin.z
+        )
+        .multiply(new Matrix4().makeRotationY(-r.heading))
+    )
+  );
+  const g = mergeGeometries(parts, false);
+  for (const p of parts) p.dispose();
+  if (!g) throw new Error("wingworks: runways could not be merged");
+  return g;
+}
+
 interface RunwaysProps {
   world: World;
   /** World point drawn at the scene's origin. */
@@ -112,44 +156,39 @@ interface RunwaysProps {
   shadows?: boolean;
 }
 
-/** The world's runways: asphalt and white paint. */
+/**
+ * The world's runways: asphalt and white paint, every runway's in one
+ * draw call each.
+ */
 export default function Runways({
   world,
   origin,
   shadows = true,
 }: RunwaysProps) {
-  const marks = useMemo(() => world.runways.map(runwayMarks), [world]);
+  const { x, y, z } = origin;
+  const ground = useMemo(
+    () => allOf(world, { x, y, z }, 0.06, asphalt),
+    [world, x, y, z]
+  );
+  const marks = useMemo(
+    () => allOf(world, { x, y, z }, 0.09, runwayMarks),
+    [world, x, y, z]
+  );
   useEffect(
     () => () => {
-      for (const g of marks) g.dispose();
+      ground.dispose();
+      marks.dispose();
     },
-    [marks]
+    [ground, marks]
   );
   return (
     <>
-      {world.runways.map((r, i) => (
-        <group
-          key={r.id}
-          position={[
-            r.centre.x - origin.x,
-            r.centre.y - origin.y + 0.06,
-            r.centre.z - origin.z,
-          ]}
-          rotation={[0, -r.heading, 0]}
-        >
-          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow={shadows}>
-            <planeGeometry args={[r.length, r.width]} />
-            <meshStandardMaterial color={PALETTE.runway} roughness={0.9} />
-          </mesh>
-          <mesh
-            geometry={marks[i]}
-            position={[0, 0.03, 0]}
-            receiveShadow={shadows}
-          >
-            <meshStandardMaterial color={PALETTE.runwayLine} roughness={0.8} />
-          </mesh>
-        </group>
-      ))}
+      <mesh geometry={ground} receiveShadow={shadows}>
+        <meshStandardMaterial color={PALETTE.runway} roughness={0.9} />
+      </mesh>
+      <mesh geometry={marks} receiveShadow={shadows}>
+        <meshStandardMaterial color={PALETTE.runwayLine} roughness={0.8} />
+      </mesh>
     </>
   );
 }

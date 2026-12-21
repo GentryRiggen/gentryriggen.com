@@ -2,10 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
+import type { Job } from "@/lib/wingworks/jobs/jobs";
 import type { VerdictKind } from "@/lib/wingworks/sim/verdict";
 import Icon, { VERDICT_LOOK, type IconName } from "../look/icons";
 import { GLASS, GLASS_BUTTON } from "../look/palette";
-import type { Ending } from "./track";
+import DeliveryCard from "./DeliveryCard";
+import { isDeliveryEnding, type Ending } from "./track";
 
 interface EndCardProps {
   ending: Ending;
@@ -14,6 +16,13 @@ interface EndCardProps {
   onHangar: () => void;
   onFlyAgain: () => void;
   onTakeOff: () => void;
+  /** A delivery's job: its end shows the delivery result. */
+  job?: Job | null;
+  /** Which of the job's twists held. */
+  held?: readonly [boolean, boolean];
+  reducedMotion?: boolean;
+  /** The delivery card's Board button. */
+  onBoard?: () => void;
 }
 
 const PRIMARY =
@@ -21,7 +30,7 @@ const PRIMARY =
 const SECONDARY = `${GLASS_BUTTON} flex h-14 min-w-36 items-center justify-center gap-2 rounded-2xl px-5 text-lg font-semibold tracking-tight text-slate-700`;
 
 function look(
-  ending: Ending,
+  ending: Exclude<Ending, { kind: "delivered" | "broken" | "lost" }>,
   verdict: VerdictKind | null
 ): { icon: IconName; title: string; tint: string; note?: string } {
   if (ending.kind === "landed")
@@ -63,7 +72,8 @@ function canTakeOff(ending: Ending): boolean {
  * How the flight ended, on frosted glass over the scene: a crash offers
  * Fly again and the hangar; a plane that can't lift off shows why and
  * offers the hangar; one that stopped after flying may fly again; a
- * landing on a runway or the sea offers Take off again.
+ * landing on a runway or the sea offers Take off again. A delivery that
+ * reached its runway shows its result and stars instead (DeliveryCard).
  */
 
 export default function EndCard({
@@ -72,12 +82,55 @@ export default function EndCard({
   onHangar,
   onFlyAgain,
   onTakeOff,
+  job = null,
+  held = [false, false],
+  reducedMotion = false,
+  onBoard,
 }: EndCardProps) {
+  if (isDeliveryEnding(ending) && job)
+    return (
+      <DeliveryCard
+        job={job}
+        result={ending.kind}
+        held={held}
+        reducedMotion={reducedMotion}
+        onBoard={onBoard}
+        onFlyAgain={onFlyAgain}
+        onHangar={onHangar}
+      />
+    );
+  return (
+    <FlightEndCard
+      ending={ending}
+      verdict={verdict}
+      onHangar={onHangar}
+      onFlyAgain={onFlyAgain}
+      onTakeOff={onTakeOff}
+    />
+  );
+}
+
+/** A free flight's end (and a delivery's landing anywhere else). */
+function FlightEndCard({
+  ending: anyEnding,
+  verdict,
+  onHangar,
+  onFlyAgain,
+  onTakeOff,
+}: Pick<
+  EndCardProps,
+  "ending" | "verdict" | "onHangar" | "onFlyAgain" | "onTakeOff"
+>) {
+  // A delivery's end with no job to show reads as a landing.
+  const ending: Exclude<Ending, { kind: "delivered" | "broken" | "lost" }> =
+    isDeliveryEnding(anyEnding)
+      ? { kind: "landed", where: "runway", stranded: true }
+      : anyEnding;
   const l = look(ending, verdict);
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
-  }, [ending]);
+  }, [ending.kind]);
   const hangar = (
     <button
       type="button"

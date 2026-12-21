@@ -1,5 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Analysis, VerdictKind } from "@/lib/wingworks/sim/verdict";
+import { JOBS } from "@/lib/wingworks/jobs/jobs";
+import { analyse } from "@/lib/wingworks/sim/verdict";
+import {
+  GEAR,
+  NOSE_PROP,
+  TANK,
+  TAIL,
+  WINGS,
+  buildPlane,
+  starterPlane,
+} from "@/lib/wingworks/starter";
 import BuildHud from "../hangar/BuildHud";
 
 function analysis(kind: VerdictKind, canFly = true): Analysis {
@@ -152,5 +163,66 @@ describe("BuildHud", () => {
     expect(container.textContent ?? "").not.toMatch(
       /\p{Extended_Pictographic}/u
     );
+  });
+});
+
+describe("BuildHud delivery", () => {
+  const two = JOBS.find((j) => j.id === "two-crates")!;
+  const starter = starterPlane("s", 0);
+
+  it("a job the holds can't take: needs-cargo, and Fly is off", () => {
+    const a = analyse(starter, undefined, two);
+    expect(a.verdict.kind).toBe("needs-cargo");
+    hud({ analysis: a, job: two });
+    expect(screen.getByRole("button", { name: "Fly" })).toBeDisabled();
+    expect(screen.getByTestId("verdict-chip")).toHaveTextContent(
+      "Needs cargo space"
+    );
+  });
+
+  it("a plane with no wheels says so first, not that it needs cargo space", () => {
+    const d = buildPlane("w", "No wheels", 1, [
+      NOSE_PROP,
+      { ...WINGS, key: "wing" },
+      ...TAIL,
+      TANK,
+    ]);
+    const a = analyse(d, undefined, two);
+    expect(a.verdict.kind).toBe("no-wheels");
+    expect(a.verdict.canFly).toBe(false);
+  });
+
+  it("with a cargo box added, Fly is on", () => {
+    const d = buildPlane("c", "Hauler", 1, [
+      NOSE_PROP,
+      { ...WINGS, key: "wing" },
+      ...TAIL,
+      GEAR,
+      TANK,
+      { part: "cargo-box", on: "wing", socket: "tip" },
+    ]);
+    const a = analyse(d, undefined, two);
+    expect(a.verdict.kind).not.toBe("needs-cargo");
+    hud({ analysis: a, job: two });
+    expect(screen.getByRole("button", { name: "Fly" })).toBeEnabled();
+  });
+
+  it("the chip names the job and its x clears it", () => {
+    const onClearJob = jest.fn();
+    hud({ job: two, onClearJob });
+    expect(screen.getByTestId("job-chip")).toHaveAccessibleName(
+      "Delivery: Tools to Orchard Isle"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear delivery" }));
+    expect(onClearJob).toHaveBeenCalledTimes(1);
+  });
+
+  it("the board button shows the star total", () => {
+    const onOpenBoard = jest.fn();
+    hud({ totalStars: 7, onOpenBoard });
+    const b = screen.getByRole("button", { name: "Deliveries, 7 stars" });
+    expect(b).toHaveTextContent("7");
+    fireEvent.click(b);
+    expect(onOpenBoard).toHaveBeenCalled();
   });
 });

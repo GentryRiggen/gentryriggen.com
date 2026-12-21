@@ -292,11 +292,15 @@
     "triangles": 157536
   },
   "wingworks-flight-sea": {
-    "calls": 24,
-    "triangles": 97012
+    "calls": 32,
+    "triangles": 220286
   },
   "wingworks-flight-island": {
-    "calls": 40,
-    "triangles": 149428
+    "calls": 41,
+    "triangles": 220452
+  },
+  "wingworks-flight-archipelago": {
+    "calls": 41,
+    "triangles": 220452
   }
 }

@@ -16,13 +16,17 @@ import {
   createFlight,
   step,
   takeOff,
+  touchSpeedLimit,
   type FlightEvent,
   type FlightInput,
   type FlightState,
 } from "../sim/flight";
 import type { PlaneDesign } from "../build/design";
 import { HOME } from "../world/home";
-import { onRunway, runwayFrame, type World } from "../world/world";
+import { WORLD } from "../world/archipelago";
+import { starterPlane } from "../starter";
+import { CARGO_UNIT_KG } from "../sim/mass";
+import { onRunway, runwayFrame, startOn, type World } from "../world/world";
 import {
   backwardsPropPlane,
   bigWheelsPlane,
@@ -33,6 +37,7 @@ import {
   oneWingPlane,
   skidPlane,
   slowStartPlane,
+  smallWingFreighterPlane,
   testPlane,
 } from "./fixtures";
 
@@ -353,6 +358,36 @@ describe("flight step", () => {
     );
     expect(again.some((e) => e.type === "liftoff")).toBe(true);
     expect(again.some((e) => e.type === "stuck")).toBe(false);
+  });
+
+  it("the touchdown limit grows with the stall only for a high stall", () => {
+    // A low stall (the starter's, a big wing's): the old 35 m/s.
+    for (const stall of [0, 10, 15, 19])
+      expect(touchSpeedLimit(stall)).toBe(35);
+    // A high stall: a little over its approach speed (1.4 times the stall).
+    expect(touchSpeedLimit(25)).toBeCloseTo(1.4 * 25 + 8, 9);
+    expect(touchSpeedLimit(25)).toBeGreaterThan(35);
+    // No wings at all: never more than the old limit.
+    expect(touchSpeedLimit(Infinity)).toBe(35);
+  });
+
+  it("a high-stall plane meeting the runway at 38 m/s touches down", () => {
+    // Small wings carrying three propellers, two cargo boxes and the big
+    // tank: its stall is high, and it comes down faster than 35 m/s.
+    const s = launch(
+      smallWingFreighterPlane(),
+      v3(RW.centre.x - 200, RW.centre.y + 1.5, 0),
+      38,
+      0,
+      -0.8
+    );
+    let touched = false;
+    fly(s, 4, undefined, (_st, e) => {
+      if (e.some((x) => x.type === "touchdown")) touched = true;
+      return touched;
+    });
+    expect(touched).toBe(true);
+    expect(s.phase).toBe("rolling");
   });
 
   it("never lands by itself when flying level past the runway", () => {
@@ -757,5 +792,46 @@ describe("flight step", () => {
       worst = Math.max(worst, above / (d * d));
     }
     expect(worst).toBeLessThan(TERRAIN_BEND);
+  });
+});
+
+describe("starting anywhere, loaded", () => {
+  it("starts on the palm runway", () => {
+    const d = starterPlane("s", 1);
+    const s = createFlight(d, WORLD, { start: startOn(WORLD, "palm", 1) });
+    expect(onRunway(WORLD, s.pos.x, s.pos.z)?.id).toBe("palm");
+    expect(s.phase).toBe("rolling");
+  });
+
+  it("starts loaded", () => {
+    const d = starterPlane("s", 1);
+    const empty = createFlight(d, WORLD);
+    const s = createFlight(d, WORLD, { cargoUnits: 1 });
+    expect(s.cargoKg).toBe(CARGO_UNIT_KG);
+    expect(s.mp.mass).toBeCloseTo(empty.mp.mass + CARGO_UNIT_KG, 6);
+    // More than the holds take is clamped to what they take.
+    expect(createFlight(d, WORLD, { cargoUnits: 5 }).cargoKg).toBe(
+      CARGO_UNIT_KG
+    );
+  });
+
+  it("takeOff keeps the cargo", () => {
+    const d = starterPlane("s", 1);
+    const s = createFlight(d, WORLD, { cargoUnits: 1 });
+    s.phase = "landed";
+    s.fuel = 3;
+    takeOff(s, WORLD);
+    expect(s.cargoKg).toBe(CARGO_UNIT_KG);
+    expect(s.fuel).toBe(s.fuelMax);
+    expect(s.phase).toBe("rolling");
+  });
+
+  it("startOn matches the old spawn", () => {
+    const a = startOn(WORLD, "home", 1);
+    expect(a.runway).toBe(WORLD.spawn.runway);
+    expect(a.heading).toBeCloseTo(WORLD.spawn.heading, 9);
+    expect(a.pos.x).toBeCloseTo(WORLD.spawn.pos.x, 9);
+    expect(a.pos.y).toBeCloseTo(WORLD.spawn.pos.y, 9);
+    expect(a.pos.z).toBeCloseTo(WORLD.spawn.pos.z, 9);
   });
 });

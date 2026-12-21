@@ -35,7 +35,9 @@ import {
   runwayFrame,
   surfaceAt,
   surfaceNormal as normalAt,
+  LINE_UP_IN,
   type Runway,
+  type Start,
   type World,
 } from "../world/world";
 import {
@@ -71,7 +73,13 @@ import {
   type CleverState,
 } from "./clever";
 import type { CleverKind } from "../parts/catalog";
-import { massProps, type Mat3, type MassProps } from "./mass";
+import {
+  CARGO_UNIT_KG,
+  cargoCapacity,
+  massProps,
+  type Mat3,
+  type MassProps,
+} from "./mass";
 
 export type { CrashCause, Debris } from "./damage";
 export type { CleverState } from "./clever";
@@ -279,8 +287,6 @@ const ROLL_BANK = 20 * DEG;
  * 1; one wing is over 4.
  */
 const ROLL_HOLD = 1.5;
-/** Metres in from a runway's end where a takeoff lines up (as the spawn). */
-const LINE_UP_IN = 15;
 /** Even a plane that looks able to fly gives up after this long rolling. */
 const ROLL_GIVE_UP = 45;
 const FUEL_MP_EVERY = 0.5; // litres between mass-property refreshes
@@ -356,7 +362,13 @@ export const TERRAIN_BEND = 0.06;
 
 // Landing.
 const TOUCH_SINK = 3.5;
+/**
+ * Fastest a touchdown counts, m/s, for a plane whose stall is low; one
+ * that stalls higher comes down faster on its approach, so its limit is
+ * TOUCH_MARGIN over its approach speed (`touchSpeedLimit`).
+ */
 const TOUCH_SPEED = 35;
+const TOUCH_MARGIN = 8;
 const TOUCH_LEVEL = 15 * DEG;
 const LANDED_SPEED = 0.5;
 const APPROACH_RANGE = 600;
@@ -683,13 +695,23 @@ function totalFuel(parts: ResolvedPart[]): number {
   return f;
 }
 
-/** On the spawn, wheels (or belly) on the runway, full tanks, still. */
-export function createFlight(design: PlaneDesign, world: World): FlightState {
+/**
+ * On the spawn (or `opts.start`), wheels (or belly) on the runway, full
+ * tanks, still, carrying `opts.cargoUnits` (as many as the holds take).
+ */
+export function createFlight(
+  design: PlaneDesign,
+  world: World,
+  opts?: { start?: Start; cargoUnits?: number }
+): FlightState {
   const parts = layout(design.parts);
   const fuelMax = totalFuel(parts);
-  const mp = massProps(parts, fuelMax, 0);
+  const cargoKg =
+    Math.min(Math.max(opts?.cargoUnits ?? 0, 0), cargoCapacity(parts)) *
+    CARGO_UNIT_KG;
+  const mp = massProps(parts, fuelMax, cargoKg);
   const geo = geometryOf(parts);
-  const sp = world.spawn;
+  const sp = opts?.start ?? world.spawn;
   const ground = surfaceAt(world, sp.pos.x, sp.pos.z);
   return {
     t: 0,
@@ -710,7 +732,7 @@ export function createFlight(design: PlaneDesign, world: World): FlightState {
     braking: false,
     onGround: true,
     approach: null,
-    cargoKg: 0,
+    cargoKg,
     rollTime: 0,
     mpFuel: fuelMax,
     fuelOut: false,
@@ -1657,7 +1679,8 @@ export function step(
       const level =
         Math.abs(att.bank) < TOUCH_LEVEL && Math.abs(att.pitch) < TOUCH_LEVEL;
       // Under a parachute any touch it lived through is a touchdown.
-      if (chuteOpen || (sink < TOUCH_SINK && speed < TOUCH_SPEED && level)) {
+      const fastest = touchSpeedLimit(stallSpeed(geo, weight));
+      if (chuteOpen || (sink < TOUCH_SINK && speed < fastest && level)) {
         s.phase = "rolling";
         s.braking = true;
         s.approach = null;
@@ -1803,6 +1826,18 @@ function balloonHold(s: FlightState, netUp: number): number {
     -most,
     most
   );
+}
+
+/**
+ * Fastest a wheels-down (or floats-down) touch may be going and still count
+ * as a touchdown, m/s, for a plane that stalls at `stall` m/s: TOUCH_SPEED,
+ * or for a high stall (over about 19 m/s: small wings carrying a lot) a
+ * little over its approach speed, so it can land at all. No wings (an
+ * infinite stall): TOUCH_SPEED.
+ */
+export function touchSpeedLimit(stall: number): number {
+  if (!Number.isFinite(stall)) return TOUCH_SPEED;
+  return Math.max(TOUCH_SPEED, APPROACH_SPEED * stall + TOUCH_MARGIN);
 }
 
 /** Stall speed holding up `weight` (N: the weight less any balloons'). */

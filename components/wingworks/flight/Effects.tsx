@@ -13,7 +13,7 @@ import {
   type Mesh,
 } from "three";
 import { surfaceAt } from "@/lib/wingworks/world/world";
-import { HOME } from "@/lib/wingworks/world/home";
+import { WORLD } from "@/lib/wingworks/world/archipelago";
 import type { Burst, Track } from "./track";
 
 const frac = (v: number) => v - Math.floor(v);
@@ -84,7 +84,7 @@ function BurstMesh({ burst, track }: { burst: Burst; track: Track }) {
     [mats]
   );
   const ground = useMemo(
-    () => surfaceAt(HOME, burst.at.x, burst.at.z),
+    () => surfaceAt(WORLD, burst.at.x, burst.at.z),
     [burst.at.x, burst.at.z]
   );
   const o = useMemo(() => new Object3D(), []);

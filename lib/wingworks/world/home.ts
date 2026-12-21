@@ -1,13 +1,10 @@
 // The home island: a hill, a sandy shore, groves, rocks, a lighthouse on a
 // point, and a runway near the east edge so takeoffs head out over the water.
 import { v3 } from "../math";
-import type { Landmark, Runway, World } from "./world";
+import type { Bump, IslandDef } from "./island";
+import { islandHeight, seeded } from "./island";
+import type { Airport, Landmark, Runway, World } from "./world";
 import { onRunway, runwayFrame } from "./world";
-
-const smooth = (t: number): number => {
-  const c = t < 0 ? 0 : t > 1 ? 1 : t;
-  return c * c * (3 - 2 * c);
-};
 
 /** Shoreline radius by angle: a varied coast with one long point to the NW. */
 function shoreR(theta: number): number {
@@ -21,12 +18,6 @@ function shoreR(theta: number): number {
   );
 }
 
-interface Bump {
-  x: number;
-  z: number;
-  s: number;
-  h: number;
-}
 // The hill (two shoulders, tallest first) and some low rolling lumps.
 const BUMPS: Bump[] = [
   { x: -200, z: -350, s: 170, h: 135 },
@@ -37,9 +28,8 @@ const BUMPS: Bump[] = [
 ];
 
 const RUNWAY_Y = 5;
-const BLEND = 40;
 
-const HOME_RUNWAY: Runway = {
+export const HOME_RUNWAY: Runway = {
   id: "home",
   centre: v3(330, RUNWAY_Y, 0),
   heading: 0,
@@ -57,58 +47,14 @@ const HOME_RUNWAY: Runway = {
 export const HANGAR_HEADING = -Math.PI / 2;
 export const HANGAR_POS = v3(135, RUNWAY_Y, 52);
 
-interface FlatZone {
-  r: Runway;
-  halfL: number;
-  halfW: number;
-  y: number;
-}
-const ZONES: FlatZone[] = [
-  {
-    r: {
-      id: "hangar",
-      centre: HANGAR_POS,
-      heading: 0,
-      length: 50,
-      width: 40,
-    },
-    halfL: 25,
-    halfW: 20,
-    y: RUNWAY_Y,
-  },
-  {
-    r: HOME_RUNWAY,
-    halfL: HOME_RUNWAY.length / 2,
-    halfW: HOME_RUNWAY.width / 2,
-    y: RUNWAY_Y,
-  },
-];
-
-function heightAt(x: number, z: number): number {
-  const dist = Math.hypot(x, z);
-  const d = shoreR(Math.atan2(z, x)) - dist;
-  let h = 8 * (2 * smooth((d + 120) / 240) - 1);
-  for (const b of BUMPS) {
-    const dx = x - b.x;
-    const dz = z - b.z;
-    h += b.h * Math.exp(-(dx * dx + dz * dz) / (b.s * b.s));
-  }
-  for (const zn of ZONES) {
-    const { u, v } = runwayFrame(zn.r, x, z);
-    const ex = Math.max(Math.abs(u) - zn.halfL, 0);
-    const ez = Math.max(Math.abs(v) - zn.halfW, 0);
-    const dd = Math.hypot(ex, ez);
-    if (dd < BLEND) h += (zn.y - h) * smooth(1 - dd / BLEND);
-  }
-  return h;
-}
-
-// Fixed seeded LCG: the island is the same every time.
-let seed = 20261220;
-function rnd(): number {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  return seed / 4294967296;
-}
+/** The hangar's yard, levelled like the runway. */
+const HANGAR_PAD: Runway = {
+  id: "hangar",
+  centre: HANGAR_POS,
+  heading: 0,
+  length: 50,
+  width: 40,
+};
 
 const CORRIDOR_HALF = 30;
 const CORRIDOR_EXTRA = 300;
@@ -119,13 +65,17 @@ function inKeepOut(x: number, z: number, margin = 0): boolean {
     Math.abs(v) <= CORRIDOR_HALF + margin
   )
     return true;
-  const hv = runwayFrame(ZONES[0].r, x, z);
+  const hv = runwayFrame(HANGAR_PAD, x, z);
   return (
     Math.abs(hv.u) <= 25 + 15 + margin && Math.abs(hv.v) <= 20 + 15 + margin
   );
 }
 
-function buildLandmarks(): Landmark[] {
+function buildLandmarks(
+  heightAt: (x: number, z: number) => number
+): Landmark[] {
+  // Fixed seeded LCG: the island is the same every time.
+  const rnd = seeded(20261220);
   const out: Landmark[] = [];
   const put = (
     id: string,
@@ -199,20 +149,49 @@ function buildLandmarks(): Landmark[] {
   return out;
 }
 
+/** The home island, as one of the archipelago's. */
+export const HOME_ISLAND: IslandDef = {
+  id: "home",
+  centre: { x: 0, z: 0 },
+  shoreR,
+  bumps: BUMPS,
+  runway: HOME_RUNWAY,
+  pads: [HANGAR_PAD],
+  landmarks: buildLandmarks,
+};
+
 const SPAWN_X = HOME_RUNWAY.centre.x - HOME_RUNWAY.length / 2 + 15;
 
+export const HOME_AIRPORT: Airport = {
+  id: "home",
+  runway: "home",
+  island: "home",
+  takeoffDir: 1,
+};
+
+/** Where every flight starts: the hangar end of the home runway. */
+export const HOME_SPAWN: World["spawn"] = {
+  runway: "home",
+  pos: v3(SPAWN_X, RUNWAY_Y, 0),
+  heading: 0,
+};
+
+const homeHeight = (x: number, z: number): number =>
+  islandHeight(HOME_ISLAND, x, z);
+
+/**
+ * The home island alone, as 0.1 to 0.3 flew it (the tests that predate the
+ * archipelago fly here). The game flies `WORLD` (archipelago.ts).
+ */
 export const HOME: World = {
   id: "home",
   seaLevel: 0,
-  heightAt,
+  heightAt: homeHeight,
   runways: [HOME_RUNWAY],
-  landmarks: buildLandmarks(),
+  airports: [HOME_AIRPORT],
+  landmarks: buildLandmarks(homeHeight),
   bounds: { cx: 0, cz: 0, radius: 3000 },
-  spawn: {
-    runway: "home",
-    pos: v3(SPAWN_X, RUNWAY_Y, 0),
-    heading: 0,
-  },
+  spawn: HOME_SPAWN,
 };
 
 export { onRunway };

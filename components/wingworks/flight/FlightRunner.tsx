@@ -7,6 +7,19 @@ import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
 import { setFlightHooks } from "@/lib/wingworks/testHooks";
 import { createFlightHooks } from "./flightHooks";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
+import type { Job } from "@/lib/wingworks/jobs/jobs";
+import {
+  jobStars,
+  jobStart,
+  noteEvents,
+  timeLeft,
+  twistState,
+  type JobRun,
+} from "@/lib/wingworks/jobs/run";
+import {
+  discoveriesFrom,
+  type DiscoveryId,
+} from "@/lib/wingworks/progress/discovery";
 import { layout } from "@/lib/wingworks/build/layout";
 import { qRotate } from "@/lib/wingworks/math";
 import {
@@ -20,7 +33,7 @@ import {
   type FlightInput,
   type FlightState,
 } from "@/lib/wingworks/sim/flight";
-import { HOME } from "@/lib/wingworks/world/home";
+import { WORLD } from "@/lib/wingworks/world/archipelago";
 import { FULL_SPEED } from "../audio/sounds";
 import type { WingworksSounds } from "../audio/sounds";
 import PlaneModel from "../look/PlaneModel";
@@ -51,6 +64,8 @@ const SINK = 0.55;
 const SINK_FOR = 5;
 /** Props this fast (turns a second) draw as a blurred disc. */
 const PROP_SPIN = 30;
+/** Landmarks are looked for this often (flight seconds). */
+const FIND_EVERY = 0.25;
 
 const HANDS_OFF: FlightInput = { pitch: 0, roll: 0 };
 
@@ -66,6 +81,14 @@ interface FlightRunnerProps {
   takeOffKey: number;
   /** The flight ended (once per end; again after a new takeoff). */
   onEnd: (ending: Ending) => void;
+  /** A delivery: start loaded on its pickup runway. */
+  job?: Job | null;
+  /** This attempt's delivery tracker (fed every step's events). */
+  run?: JobRun | null;
+  /** Discoveries already made (the runner adds the new ones at once). */
+  found?: Set<DiscoveryId>;
+  /** Something newly found: a landmark flown by, an island landed on. */
+  onFound?: (ids: DiscoveryId[]) => void;
 }
 
 /**
@@ -83,11 +106,19 @@ export default function FlightRunner({
   presses,
   takeOffKey,
   onEnd,
+  job = null,
+  run = null,
+  found,
+  onFound,
 }: FlightRunnerProps) {
   // The flight's own copy: nothing that happens in the air reaches the
-  // design in the hangar.
+  // design in the hangar. A delivery starts on its pickup runway, loaded.
   const [sim] = useState<FlightState>(() =>
-    createFlight(JSON.parse(JSON.stringify(design)) as PlaneDesign, HOME)
+    createFlight(
+      JSON.parse(JSON.stringify(design)) as PlaneDesign,
+      WORLD,
+      job ? jobStart(job, WORLD) : undefined
+    )
   );
   const mirrored = useMemo(() => {
     const m = new Map<string, boolean>();
@@ -115,6 +146,9 @@ export default function FlightRunner({
     curQuat: new Quaternion(),
     first: true,
     burstId: 0,
+    findAt: -Infinity,
+    /** Found this flight, when the caller keeps no list. */
+    own: new Set<DiscoveryId>(),
     smoke: Array.from({ length: 8 }, () => new Vector3()),
     wake: Array.from({ length: 16 }, () => new Vector3()),
   });
@@ -134,8 +168,26 @@ export default function FlightRunner({
     setBursts((b) => b + 1);
   };
 
+  /** Landmarks every FIND_EVERY s; a landing's island at once. */
+  const lookAround = (events: FlightEvent[]) => {
+    const l = loop.current;
+    // Every step: a plain loop, no closure.
+    let landed = false;
+    for (let i = 0; i < events.length; i++)
+      if (events[i].type === "landed") landed = true;
+    if (!landed && sim.t - l.findAt < FIND_EVERY) return;
+    l.findAt = sim.t;
+    const have = found ?? l.own;
+    const got = discoveriesFrom(events, sim, WORLD, have);
+    if (got.length === 0) return;
+    for (const id of got) have.add(id);
+    onFound?.(got);
+  };
+
   const handle = (events: FlightEvent[]) => {
     const l = loop.current;
+    if (run) noteEvents(run, events, sim, WORLD);
+    lookAround(events);
     for (const e of events) {
       if (e.type === "tear" || e.type === "drop") {
         // Torn off or dropped (a burnt-out booster): drawn as debris now.
@@ -170,11 +222,17 @@ export default function FlightRunner({
       } else if (e.type === "chute") {
         sounds.chute();
       }
-      const ending = endingFor(
-        e,
-        sim.airborneOnce,
-        e.type !== "landed" || canTakeOffAgain(sim, HOME)
-      );
+      // The delivery's runway: its own card, never Take off.
+      const ending =
+        e.type === "landed" && run?.done
+          ? run.done === "delivered"
+            ? { kind: "delivered" as const, stars: jobStars(run) }
+            : { kind: run.done }
+          : endingFor(
+              e,
+              sim.airborneOnce,
+              e.type !== "landed" || canTakeOffAgain(sim, WORLD)
+            );
       if (ending)
         l.pending = {
           ending,
@@ -187,7 +245,7 @@ export default function FlightRunner({
   const onTheSea = () => {
     if (!sim.parts.some((p) => p.def.float)) return false;
     const c = qRotate(sim.rot, sim.mp.com);
-    return HOME.heightAt(sim.pos.x + c.x, sim.pos.z + c.z) < HOME.seaLevel;
+    return WORLD.heightAt(sim.pos.x + c.x, sim.pos.z + c.z) < WORLD.seaLevel;
   };
 
   /**
@@ -216,8 +274,8 @@ export default function FlightRunner({
       } else if (p.def.float && running && track.wake.length < 15) {
         for (const x of [-1.2, 0.6]) {
           const v = world(l.wake[track.wake.length].set(x, -0.45, 0), p);
-          if (v.y > 0.8 || HOME.heightAt(v.x, v.z) >= HOME.seaLevel) continue;
-          v.y = HOME.seaLevel + 0.04;
+          if (v.y > 0.8 || WORLD.heightAt(v.x, v.z) >= WORLD.seaLevel) continue;
+          v.y = WORLD.seaLevel + 0.04;
           track.wake.push(v);
         }
       }
@@ -275,7 +333,7 @@ export default function FlightRunner({
     if (l.takeOffKey !== takeOffKey) {
       l.takeOffKey = takeOffKey;
       if (sim.phase === "landed") {
-        takeOff(sim, HOME);
+        takeOff(sim, WORLD);
         l.pending = null;
         snapshot(l.curPos, l.curQuat);
         l.prevPos.copy(l.curPos);
@@ -301,7 +359,7 @@ export default function FlightRunner({
       l.prevQuat.copy(l.curQuat);
       const balloonWas = sim.clever.balloonOn;
       handle(
-        step(sim, i === 0 && actions ? { ...input, actions } : input, HOME)
+        step(sim, i === 0 && actions ? { ...input, actions } : input, WORLD)
       );
       if (sim.clever.balloonOn !== balloonWas)
         sounds.balloon(sim.clever.balloonOn);
@@ -353,6 +411,15 @@ export default function FlightRunner({
         z: track.com.z,
         heading: att.heading,
       });
+      if (run) {
+        const left = timeLeft(run, sim);
+        hud.setState({
+          twist0: twistState(run, 0, sim),
+          twist1: twistState(run, 1, sim),
+          left: left === null ? null : Math.ceil(left - 1e-6),
+          broken: run.broken,
+        });
+      }
     }
   }, -2);
 

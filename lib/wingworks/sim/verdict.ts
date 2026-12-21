@@ -12,8 +12,10 @@ import {
   type ResolvedPart,
 } from "../build/layout";
 import type { PlaneDesign } from "../build/design";
-import { HOME } from "../world/home";
+import { WORLD } from "../world/archipelago";
 import type { World } from "../world/world";
+import type { Job } from "../jobs/jobs";
+import { canCarry } from "../jobs/run";
 import { G, aeroLoads, centreOfLift, surfaceForce } from "./aero";
 import { BALLOON_CEILING } from "./clever";
 import { STEP, attitudeOf, createFlight, step } from "./flight";
@@ -39,7 +41,9 @@ export type VerdictKind =
   | "lopsided"
   /** No landing gear: no wheels, skid or float (or it drags on parts). */
   | "no-wheels"
-  | "engine-backwards";
+  | "engine-backwards"
+  /** A delivery is picked and the plane's holds are too small for it. */
+  | "needs-cargo";
 
 export interface Verdict {
   kind: VerdictKind;
@@ -303,7 +307,11 @@ function meanChord(parts: ResolvedPart[]): number {
  * up to 50 simulated seconds: about 30 to 120 ms on a desktop, so the
  * hangar works it out once per change (after the change), never per frame.
  */
-export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
+export function analyse(
+  design: PlaneDesign,
+  world: World = WORLD,
+  job?: Job
+): Analysis {
   const parts = layout(design.parts);
   let fuelMax = 0;
   let burn = 0;
@@ -426,7 +434,11 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   } else if (!wheels) kind = "no-wheels";
   else if (tilt === "lopsided") kind = tilt;
   else kind = tipped ?? (lopsided ? "lopsided" : "ready");
-  const good = roll.lifts && wheels;
+  // A delivery too big for the holds: said only once nothing worse is
+  // wrong, so a plane that can't lift off still shows why.
+  const short = job !== undefined && !canCarry(job, design);
+  if (short && roll.lifts && wheels) kind = "needs-cargo";
+  const good = roll.lifts && wheels && !short;
 
   const gauges: Gauges = {
     weight: clamp01(mp.mass / WEIGHT_FULL),
@@ -446,7 +458,7 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
     liftSize: maxLift / weight,
   };
   return {
-    verdict: { kind, good, canFly },
+    verdict: { kind, good, canFly: canFly && !short },
     gauges,
     markers,
   };

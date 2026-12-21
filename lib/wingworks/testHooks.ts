@@ -3,9 +3,16 @@
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import type { CleverState, FlightInput, Phase } from "./sim/flight";
 import type { PartId } from "./parts/types";
+import type { JobId } from "./jobs/jobs";
+import type { DiscoveryId } from "./progress/discovery";
 
 export interface HangarSnapshot {
-  screen: "hangar" | "flight";
+  screen: "hangar" | "board" | "flight";
+  /** The delivery picked on the board, if any. */
+  job: JobId | null;
+  /** Best stars per job, and what has been found. */
+  stars: Partial<Record<JobId, number>>;
+  found: DiscoveryId[];
   planeId: string;
   name: string;
   /** The current design's parts, in build order. */
@@ -25,6 +32,8 @@ export interface FlightHooks {
    * Puts the plane in level flight at that world point (heading 0 along +x,
    * PI/2 along +z) at a cruise speed. With `hold` the sim stops advancing
    * (the scene keeps drawing) until `place` is called again without it.
+   * `speed` overrides the cruise (m/s along `heading`); `sink`: coming down
+   * this fast too, m/s (a hard landing for a picture).
    */
   place(at: {
     x: number;
@@ -32,6 +41,8 @@ export interface FlightHooks {
     z: number;
     heading: number;
     hold?: boolean;
+    speed?: number;
+    sink?: number;
   }): void;
   /** The balloons, boosters and parachute now (a copy). */
   clever(): CleverState;
@@ -39,8 +50,11 @@ export interface FlightHooks {
   parts(): PartId[];
   /** Runs the flight ahead without drawing; returns the phase after. */
   fastForward(seconds: number, input?: FlightInput): Phase;
-  /** The sims' robot pilot flies it home and lands (loaded on use). */
-  land(seconds: number): Promise<Phase>;
+  /**
+   * The sims' robot pilot climbs for 40 s, then flies in and lands on
+   * `runway` (home's if unset); loaded on use.
+   */
+  land(seconds: number, runway?: string): Promise<Phase>;
 }
 
 /** What the root gives the hook. */
@@ -52,6 +66,8 @@ export interface WingworksHooks {
   rename(name: string): void;
   /** Opens the flight, whatever the verdict says (the Fly button asks). */
   fly(): void;
+  /** Picks a delivery (open or not) or clears it, as the board would. */
+  setJob(id: JobId | null): void;
   /** Back to the hangar. */
   hangar(): void;
 }

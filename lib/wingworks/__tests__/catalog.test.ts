@@ -32,7 +32,6 @@ describe("the 0.2 parts catalog", () => {
   it("every part has a label, a free unlock and a mount unless it is a cockpit", () => {
     for (const id of PART_IDS) {
       expect(PART_LABEL[id]).toBeTruthy();
-      expect(PARTS[id].unlockStars).toBe(0);
       expect(PARTS[id].mount === null).toBe(PARTS[id].cockpit === true);
     }
   });

@@ -543,3 +543,89 @@ export function oneFloatPlane(): PlaneDesign {
     TANK,
   ]);
 }
+
+// The delivery builds (jobs.sim.test.ts): each made only of parts open
+// when its job opens.
+
+/** The starter with a cargo box on the back of its tail cone (3 units). */
+export function haulerPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    WINGS,
+    ...TAIL,
+    GEAR,
+    TANK,
+    { part: "cargo-box", on: "cone", socket: "back" },
+  ]);
+}
+
+/**
+ * Quick, from the starting kit: big wings with a propeller on each tip as
+ * well as the nose, a small tank under each wing and on the roof, and a
+ * cargo box on the back of the tail cone (3 units).
+ */
+export function speedyHaulerPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, part: "wing-big", key: "wing" },
+    { part: "propeller", on: "wing", socket: "tip", mirror: true },
+    { part: "tank-small", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+    { part: "cargo-box", on: "cone", socket: "back" },
+  ]);
+}
+
+/**
+ * Quick with the big tank (1 star): big wings, three propellers (nose and
+ * tips), the big tank on the roof and a cargo box under each wing (5
+ * units).
+ */
+export function fastFreighterPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, part: "wing-big", key: "wing" },
+    { part: "propeller", on: "wing", socket: "tip", mirror: true },
+    { part: "cargo-box", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    { part: "tank-big", on: "cockpit", socket: "top" },
+  ]);
+}
+
+/**
+ * Lifts four units with the starting kit alone (no clever parts): big
+ * wings, three propellers, a cargo box under each wing and small tanks on
+ * the roof and the back of the tail cone (5 units).
+ */
+export function heavyLifterPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, part: "wing-big", key: "wing" },
+    { part: "propeller", on: "wing", socket: "tip", mirror: true },
+    { part: "cargo-box", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+    { part: "tank-small", on: "cone", socket: "back" },
+  ]);
+}
+
+/**
+ * Small wings carrying a lot (1 star, the starting kit and the big tank):
+ * three propellers (nose and tips), a cargo box under each wing and the big
+ * tank on the roof (5 units). The hangar calls it ready, but its stall is
+ * high: it meets the runway faster than a light plane ever does.
+ */
+export function smallWingFreighterPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "propeller", on: "wing", socket: "tip", mirror: true },
+    { part: "cargo-box", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    { part: "tank-big", on: "cockpit", socket: "top" },
+  ]);
+}

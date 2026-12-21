@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { ROOT_UID } from "@/lib/wingworks/build/design";
-import { SAVE_KEY, type SaveData } from "@/lib/wingworks/save";
+import { SAVE_KEY, emptySave, type SaveData } from "@/lib/wingworks/save";
 import { LOCK_KEY } from "@/lib/wingworks/tabLock";
 import useWingworksStore from "../useWingworksStore";
 
@@ -153,6 +153,22 @@ describe("useWingworksStore", () => {
     expect(stored().current).toBe(first);
   });
 
+  it("never calls a grandfathered part new", () => {
+    // A 0.3 plane's jet stays open for good; reaching 8 stars announces
+    // only the rest of that tier.
+    const save: SaveData = {
+      ...emptySave(1),
+      stars: { "crate-next-door": 3, "two-crates": 3, apples: 2 },
+      extraParts: ["jet"],
+      shownStars: 6,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.totalStars).toBeGreaterThanOrEqual(8);
+    expect(result.current.unlocked.has("jet")).toBe(true);
+    expect(result.current.pendingUnlocks).toEqual(["tank-wing", "skid"]);
+  });
+
   it("locks when another tab holds the lock and writes nothing", () => {
     localStorage.setItem(
       LOCK_KEY,
@@ -263,5 +279,42 @@ describe("swapCockpit", () => {
     expect(result.current.history.past).toHaveLength(1);
     act(() => result.current.undo());
     expect(result.current.design.parts).toEqual(before.parts);
+  });
+});
+
+describe("progress", () => {
+  it("keeps the best stars and finds once", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    act(() => result.current.recordJob("apples", 1));
+    act(() => result.current.recordJob("apples", 3));
+    act(() => result.current.recordJob("apples", 2));
+    expect(result.current.save.stars.apples).toBe(3);
+    act(() => result.current.recordFound(["wreck", "wreck"]));
+    expect(result.current.save.found).toEqual(["wreck"]);
+    expect(stored().stars.apples).toBe(3);
+    expect(result.current.totalStars).toBe(4);
+  });
+
+  it("holds new parts until they are shown", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.pendingUnlocks).toEqual([]);
+    act(() => result.current.recordJob("apples", 2));
+    expect(result.current.pendingUnlocks).toEqual([
+      "wheels-big",
+      "tank-big",
+      "balloon",
+      "parachute",
+    ]);
+    expect(result.current.unlocked.has("balloon")).toBe(true);
+    act(() => result.current.markUnlocksShown());
+    expect(result.current.pendingUnlocks).toEqual([]);
+    expect(stored().shownStars).toBe(2);
+  });
+
+  it("the job is not saved", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    act(() => result.current.setJob("glass"));
+    expect(result.current.job).toBe("glass");
+    expect(JSON.stringify(stored())).not.toContain("glass");
   });
 });
