@@ -20,7 +20,7 @@ import {
   type FlightInput,
   type FlightState,
 } from "@/lib/wingworks/sim/flight";
-import { HOME } from "@/lib/wingworks/world/home";
+import { WORLD } from "@/lib/wingworks/world/archipelago";
 import { FULL_SPEED } from "../audio/sounds";
 import type { WingworksSounds } from "../audio/sounds";
 import PlaneModel from "../look/PlaneModel";
@@ -87,7 +87,7 @@ export default function FlightRunner({
   // The flight's own copy: nothing that happens in the air reaches the
   // design in the hangar.
   const [sim] = useState<FlightState>(() =>
-    createFlight(JSON.parse(JSON.stringify(design)) as PlaneDesign, HOME)
+    createFlight(JSON.parse(JSON.stringify(design)) as PlaneDesign, WORLD)
   );
   const mirrored = useMemo(() => {
     const m = new Map<string, boolean>();
@@ -173,7 +173,7 @@ export default function FlightRunner({
       const ending = endingFor(
         e,
         sim.airborneOnce,
-        e.type !== "landed" || canTakeOffAgain(sim, HOME)
+        e.type !== "landed" || canTakeOffAgain(sim, WORLD)
       );
       if (ending)
         l.pending = {
@@ -187,7 +187,7 @@ export default function FlightRunner({
   const onTheSea = () => {
     if (!sim.parts.some((p) => p.def.float)) return false;
     const c = qRotate(sim.rot, sim.mp.com);
-    return HOME.heightAt(sim.pos.x + c.x, sim.pos.z + c.z) < HOME.seaLevel;
+    return WORLD.heightAt(sim.pos.x + c.x, sim.pos.z + c.z) < WORLD.seaLevel;
   };
 
   /**
@@ -216,8 +216,8 @@ export default function FlightRunner({
       } else if (p.def.float && running && track.wake.length < 15) {
         for (const x of [-1.2, 0.6]) {
           const v = world(l.wake[track.wake.length].set(x, -0.45, 0), p);
-          if (v.y > 0.8 || HOME.heightAt(v.x, v.z) >= HOME.seaLevel) continue;
-          v.y = HOME.seaLevel + 0.04;
+          if (v.y > 0.8 || WORLD.heightAt(v.x, v.z) >= WORLD.seaLevel) continue;
+          v.y = WORLD.seaLevel + 0.04;
           track.wake.push(v);
         }
       }
@@ -275,7 +275,7 @@ export default function FlightRunner({
     if (l.takeOffKey !== takeOffKey) {
       l.takeOffKey = takeOffKey;
       if (sim.phase === "landed") {
-        takeOff(sim, HOME);
+        takeOff(sim, WORLD);
         l.pending = null;
         snapshot(l.curPos, l.curQuat);
         l.prevPos.copy(l.curPos);
@@ -301,7 +301,7 @@ export default function FlightRunner({
       l.prevQuat.copy(l.curQuat);
       const balloonWas = sim.clever.balloonOn;
       handle(
-        step(sim, i === 0 && actions ? { ...input, actions } : input, HOME)
+        step(sim, i === 0 && actions ? { ...input, actions } : input, WORLD)
       );
       if (sim.clever.balloonOn !== balloonWas)
         sounds.balloon(sim.clever.balloonOn);

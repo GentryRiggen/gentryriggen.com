@@ -10,7 +10,7 @@ import {
   type FlightInput,
   type FlightState,
 } from "@/lib/wingworks/sim/flight";
-import { HOME } from "@/lib/wingworks/world/home";
+import { WORLD } from "@/lib/wingworks/world/archipelago";
 
 const HANDS_OFF: FlightInput = { pitch: 0, roll: 0 };
 
@@ -78,7 +78,7 @@ export function createFlightHooks(deps: FlightHookDeps): FlightHooksHandle {
     fastForward: (seconds, input = HANDS_OFF) => {
       if (hold) return sim.phase;
       const n = Math.round(Math.max(0, Math.min(seconds, 600)) / STEP);
-      for (let i = 0; i < n; i++) handle(step(sim, input, HOME));
+      for (let i = 0; i < n; i++) handle(step(sim, input, WORLD));
       return settle(n);
     },
     /** The sims' robot pilot flies it home and lands (loaded on use). */
@@ -89,7 +89,7 @@ export function createFlightHooks(deps: FlightHookDeps): FlightHooksHandle {
       for (; i < n; i++) {
         if (sim.phase !== "rolling" && sim.phase !== "flying") break;
         const goal = i * STEP < 40 ? "climb" : "land";
-        handle(step(sim, botInput(sim, HOME, { kind: goal }), HOME));
+        handle(step(sim, botInput(sim, WORLD, { kind: goal }), WORLD));
       }
       return settle(i);
     },

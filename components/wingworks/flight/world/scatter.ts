@@ -3,7 +3,8 @@
 // collides); the world's own landmarks stay where lib/wingworks puts them.
 // Deterministic: the island looks the same every flight.
 import { runwayFrame, type World } from "@/lib/wingworks/world/world";
-import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
+import { WORLD } from "@/lib/wingworks/world/archipelago";
+import { HANGAR_POS } from "@/lib/wingworks/world/home";
 import { hash } from "../../look/hash";
 
 /** Smooth value noise, 0..1, about `scale` metres across a bump. */
@@ -24,7 +25,11 @@ export function noise(x: number, z: number, scale: number): number {
 }
 
 const TAU = Math.PI * 2;
-/** Shore radii round the home island, one every half degree. */
+/**
+ * Shore radii round the home island (round the origin, where no other
+ * island reaches), one every half degree. Only home's coast has headlands
+ * so far; the other islands' come with drawing them.
+ */
 const SHORE_STEPS = 720;
 let shoreTable: Float32Array | null = null;
 
@@ -36,11 +41,11 @@ function shoreRadii(): Float32Array {
     const c = Math.cos((i / SHORE_STEPS) * TAU);
     const s = Math.sin((i / SHORE_STEPS) * TAU);
     let lo = 1150;
-    while (lo > 0 && HOME.heightAt(lo * c, lo * s) <= 0) lo -= 10;
+    while (lo > 0 && WORLD.heightAt(lo * c, lo * s) <= 0) lo -= 10;
     let hi = lo + 10;
     for (let k = 0; k < 12; k++) {
       const mid = (lo + hi) / 2;
-      if (HOME.heightAt(mid * c, mid * s) > 0) lo = mid;
+      if (WORLD.heightAt(mid * c, mid * s) > 0) lo = mid;
       else hi = mid;
     }
     t[i] = lo;
@@ -61,7 +66,7 @@ function shoreRadius(a: number): number {
 const COAST_KNOTS = 11;
 /** The lighthouse's angle round the island: its point is always rock. */
 const LIGHTHOUSE_ANGLE = (() => {
-  const l = HOME.landmarks.find((m) => m.kind === "lighthouse");
+  const l = WORLD.landmarks.find((m) => m.kind === "lighthouse");
   return l ? Math.atan2(l.pos.z, l.pos.x) : 2.4;
 })();
 

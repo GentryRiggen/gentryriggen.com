@@ -11,9 +11,32 @@ export interface Runway {
   width: number;
 }
 
+/** The archipelago's islands, each with one airport of the same name. */
+export type AirportId = "home" | "palm" | "orchard" | "ridge";
+
+export interface Airport {
+  id: AirportId;
+  /** Its runway's id. */
+  runway: string;
+  island: AirportId;
+  /**
+   * The way a delivery starts rolling along the runway (1: along its
+   * heading, -1: against it), toward the more open water.
+   */
+  takeoffDir: 1 | -1;
+}
+
 export interface Landmark {
   id: string;
-  kind: "lighthouse" | "windsock" | "tower" | "tree" | "rock";
+  kind:
+    | "lighthouse"
+    | "windsock"
+    | "tower"
+    | "tree"
+    | "rock"
+    | "wreck"
+    | "windmill"
+    | "waterfall";
   pos: Vec3;
   scale: number;
   rot: number;
@@ -25,6 +48,8 @@ export interface World {
   /** Terrain height. At most -2 in open sea; flat over every runway. */
   heightAt(x: number, z: number): number;
   runways: Runway[];
+  /** One per island, on its runway. */
+  airports: Airport[];
   landmarks: Landmark[];
   /** Soft wall: past this radius the plane is turned back. */
   bounds: { cx: number; cz: number; radius: number };

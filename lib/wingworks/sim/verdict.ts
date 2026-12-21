@@ -12,7 +12,7 @@ import {
   type ResolvedPart,
 } from "../build/layout";
 import type { PlaneDesign } from "../build/design";
-import { HOME } from "../world/home";
+import { WORLD } from "../world/archipelago";
 import type { World } from "../world/world";
 import { G, aeroLoads, centreOfLift, surfaceForce } from "./aero";
 import { BALLOON_CEILING } from "./clever";
@@ -303,7 +303,7 @@ function meanChord(parts: ResolvedPart[]): number {
  * up to 50 simulated seconds: about 30 to 120 ms on a desktop, so the
  * hangar works it out once per change (after the change), never per frame.
  */
-export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
+export function analyse(design: PlaneDesign, world: World = WORLD): Analysis {
   const parts = layout(design.parts);
   let fuelMax = 0;
   let burn = 0;

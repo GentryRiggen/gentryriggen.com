@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
+import { ISLANDS, islandReach, WORLD } from "@/lib/wingworks/world/archipelago";
+import { HANGAR_POS } from "@/lib/wingworks/world/home";
+import type { World as WorldData } from "@/lib/wingworks/world/world";
 import { landGeometry } from "../flight/terrain";
 import Buildings from "../flight/world/Buildings";
 import Clouds from "../flight/world/Clouds";
@@ -11,6 +13,23 @@ import SunShafts from "../flight/world/SunShafts";
 import Runways from "./Runways";
 
 const ZERO = { x: 0, y: 0, z: 0 };
+
+/**
+ * The world with only what stands on the home island: its runway and
+ * landmarks (the land and sea are drawn round the origin only, so the other
+ * islands' trees and runways would hang over open water). Drawing the
+ * other islands comes later.
+ */
+const HOME_ONLY: WorldData = (() => {
+  const r = islandReach(ISLANDS[0]);
+  const inside = (p: { x: number; z: number }) =>
+    Math.abs(p.x - r.cx) <= r.half && Math.abs(p.z - r.cz) <= r.half;
+  return {
+    ...WORLD,
+    runways: WORLD.runways.filter((w) => inside(w.centre)),
+    landmarks: WORLD.landmarks.filter((l) => inside(l.pos)),
+  };
+})();
 
 /** The apron in front of the hangar and the taxiway to the runway. */
 function Apron() {
@@ -50,7 +69,7 @@ export default function World({
   reducedMotion = false,
   shafts = false,
 }: WorldProps) {
-  const land = useMemo(() => landGeometry(HOME), []);
+  const land = useMemo(() => landGeometry(WORLD), []);
   useEffect(() => () => land.dispose(), [land]);
   return (
     <>
@@ -58,11 +77,11 @@ export default function World({
         <mesh geometry={land} receiveShadow>
           <meshStandardMaterial vertexColors flatShading roughness={0.95} />
         </mesh>
-        <Sea world={HOME} origin={origin} reducedMotion={reducedMotion} />
-        <Runways world={HOME} origin={ZERO} />
+        <Sea world={WORLD} origin={origin} reducedMotion={reducedMotion} />
+        <Runways world={HOME_ONLY} origin={ZERO} />
         <Apron />
-        <Forest world={HOME} />
-        <Buildings world={HOME} />
+        <Forest world={HOME_ONLY} />
+        <Buildings world={HOME_ONLY} />
         <Clouds origin={origin} />
       </group>
       {/* Placed round the camera in its own shader, so not offset. */}

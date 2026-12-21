@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Color } from "three";
-import { HOME } from "@/lib/wingworks/world/home";
+import { WORLD } from "@/lib/wingworks/world/archipelago";
 import { GLASS } from "../look/palette";
 import { landColour, seaColour } from "./terrain";
 import type { HudStore } from "./track";
@@ -28,7 +28,7 @@ function mapPicture(): string | null {
     for (let i = 0; i < PX; i++) {
       const x = ((i + 0.5) / PX) * 2 * SPAN - SPAN;
       const z = ((j + 0.5) / PX) * 2 * SPAN - SPAN;
-      const h = HOME.heightAt(x, z);
+      const h = WORLD.heightAt(x, z);
       if (h < 0.3) seaColour(-h, col);
       else landColour(h, 0, x, z, col);
       // getHex gives sRGB, as the canvas wants.
@@ -43,7 +43,7 @@ function mapPicture(): string | null {
   g.putImageData(img, 0, 0);
   // Runways in grey.
   g.fillStyle = "#5e646c";
-  for (const r of HOME.runways) {
+  for (const r of WORLD.runways) {
     g.save();
     g.translate(
       ((r.centre.x + SPAN) / (2 * SPAN)) * PX,
