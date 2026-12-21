@@ -6,6 +6,7 @@ import {
   Color,
   DataTexture,
   LinearFilter,
+  type Mesh,
   RGBAFormat,
   type ShaderMaterial,
   UniformsLib,
@@ -16,6 +17,7 @@ import { ISLANDS, islandReach } from "@/lib/wingworks/world/archipelago";
 import type { AirportId, World } from "@/lib/wingworks/world/world";
 import { SKY, SUN } from "../../look/goldenHour";
 import { SEA } from "../terrain";
+import { once } from "./buildCache";
 
 const ZERO = { x: 0, y: 0, z: 0 };
 
@@ -30,6 +32,11 @@ const PAST_LAND = 50;
 const TEXELS = 256;
 /** Heights are stored from -RANGE/2 to +RANGE/2 m. */
 const RANGE = 20;
+/**
+ * The sea's side, m: it follows the camera, so this only has to reach
+ * past the far plane (7000 m) every way, where the haze is whole.
+ */
+const SIDE = 16000;
 
 interface Patch {
   cx: number;
@@ -38,7 +45,7 @@ interface Patch {
 }
 
 /** The square each island's depth picture covers. */
-function patchOf(id: AirportId): Patch {
+export function patchOf(id: AirportId): Patch {
   const def = ISLANDS.find((d) => d.id === id);
   if (!def) throw new Error(`wingworks: no island ${id}`);
   const r = islandReach(def);
@@ -51,10 +58,18 @@ function patchOf(id: AirportId): Patch {
  * TEXELS square), and the open sea's depth at their borders (what the
  * water is outside them).
  */
-function depthTexture(
+export function seaDepth(
   world: World,
   patches: readonly Patch[]
-): { texture: DataTexture; open: number } {
+): { data: Uint8Array; width: number; open: number } {
+  const key = patches.map((p) => `${p.cx},${p.cz},${p.half}`).join(";");
+  return once(world, `depth:${key}`, () => depthBytes(world, patches));
+}
+
+function depthBytes(
+  world: World,
+  patches: readonly Patch[]
+): { data: Uint8Array; width: number; open: number } {
   const w = TEXELS * patches.length;
   const data = new Uint8Array(w * TEXELS * 4);
   let border = 0;
@@ -78,11 +93,20 @@ function depthTexture(
       }
     }
   });
-  const t = new DataTexture(data, w, TEXELS, RGBAFormat);
+  return { data, width: w, open: border / borderCount };
+}
+
+/** A texture on the cached depth bytes (one per mount, disposed with it). */
+function depthTexture(
+  world: World,
+  patches: readonly Patch[]
+): { texture: DataTexture; open: number } {
+  const { data, width, open } = seaDepth(world, patches);
+  const t = new DataTexture(data, width, TEXELS, RGBAFormat);
   t.magFilter = LinearFilter;
   t.minFilter = LinearFilter;
   t.needsUpdate = true;
-  return { texture: t, open: border / borderCount };
+  return { texture: t, open };
 }
 
 // vWorld is the world point (the scene's plus the origin it is drawn
@@ -310,13 +334,24 @@ export default function Sea({
     [patches.length]
   );
   const material = useRef<ShaderMaterial>(null);
-  useFrame((_, delta) => {
+  const plane = useRef<Mesh>(null);
+  useFrame(({ camera }, delta) => {
     const m = material.current;
     if (m && !reducedMotion) m.uniforms.uTime.value += Math.min(delta, 0.1);
+    // The sea goes with the camera (drawn round the origin, so the camera's
+    // point plus it here), so its edge is always past the far plane and the
+    // full haze; it is coloured by the world point, so nothing on it moves.
+    const p = plane.current;
+    if (p)
+      p.position.set(
+        camera.position.x + origin.x,
+        0,
+        camera.position.z + origin.z
+      );
   });
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-      <planeGeometry args={[18000, 18000, 1, 1]} />
+    <mesh ref={plane} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[SIDE, SIDE, 1, 1]} />
       <shaderMaterial
         ref={material}
         key={patches.length}

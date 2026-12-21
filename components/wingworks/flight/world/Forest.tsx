@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   Color,
+  InstancedBufferAttribute,
   Object3D,
   type BufferGeometry,
   type InstancedMesh,
@@ -14,47 +15,61 @@ import {
   type Prop,
   type TreeKind,
 } from "./scatter";
+import { once, share, shape } from "./buildCache";
 import { boulder, palmTree, pineTree, roundTree } from "./shapes";
+
+/** Where every one of a kind stands and its colour, as instance arrays. */
+export interface Placed {
+  count: number;
+  matrices: Float32Array;
+  colours: Float32Array;
+}
+
+function place(
+  props: readonly Prop[],
+  tintOf: (t: number, out: Color) => Color,
+  sink: number,
+  tilt: boolean
+): Placed {
+  const matrices = new Float32Array(props.length * 16);
+  const colours = new Float32Array(props.length * 3);
+  const o = new Object3D();
+  const c = new Color();
+  props.forEach((p, i) => {
+    o.position.set(p.x, p.y - sink * p.s, p.z);
+    o.rotation.set(
+      tilt ? (p.tint - 0.5) * 0.5 : 0,
+      p.rot,
+      tilt ? (p.rot % 1) * 0.3 : 0
+    );
+    o.scale.setScalar(p.s);
+    o.updateMatrix();
+    o.matrix.toArray(matrices, i * 16);
+    tintOf(p.tint, c).toArray(colours, i * 3);
+  });
+  return { count: props.length, matrices, colours };
+}
 
 interface KindProps {
   make: () => BufferGeometry;
-  props: Prop[];
-  /** Colour for a prop's 0..1 tint (multiplies its own colours). */
-  tintOf: (t: number, out: Color) => Color;
-  /** How far into the ground it sits, times its size. */
-  sink: number;
-  /** Rocks tip a little; trees stand straight. */
-  tilt?: boolean;
+  placed: Placed;
 }
 
 /** One kind of decoration, every one of it in a single draw. */
-function Kind({ make, props, tintOf, sink, tilt }: KindProps) {
+function Kind({ make, placed }: KindProps) {
   const ref = useRef<InstancedMesh>(null);
-  const geo = useMemo(() => make(), [make]);
+  const geo = useMemo(() => share(shape(make)), [make]);
   useEffect(() => () => geo.dispose(), [geo]);
   useLayoutEffect(() => {
     const m = ref.current;
     if (!m) return;
-    const o = new Object3D();
-    const c = new Color();
-    props.forEach((p, i) => {
-      o.position.set(p.x, p.y - sink * p.s, p.z);
-      o.rotation.set(
-        tilt ? (p.tint - 0.5) * 0.5 : 0,
-        p.rot,
-        tilt ? (p.rot % 1) * 0.3 : 0
-      );
-      o.scale.setScalar(p.s);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-      m.setColorAt(i, tintOf(p.tint, c));
-    });
+    m.instanceMatrix.array.set(placed.matrices);
     m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.instanceColor = new InstancedBufferAttribute(placed.colours, 3);
     m.computeBoundingSphere();
-  }, [props, sink, tilt, tintOf]);
+  }, [placed]);
   return (
-    <instancedMesh ref={ref} args={[geo, undefined, props.length]}>
+    <instancedMesh ref={ref} args={[geo, undefined, placed.count]}>
       <meshStandardMaterial vertexColors flatShading roughness={0.92} />
     </instancedMesh>
   );
@@ -81,32 +96,45 @@ interface ForestProps {
 }
 
 /**
+ * Every island in `ids`' trees and rocks of each kind, placed: worked out
+ * once per page load (each mount copies the arrays into its own meshes).
+ */
+export function forestOf(world: World, ids: readonly AirportId[]) {
+  return once(world, `forest:${ids.join(",")}`, () => {
+    const trees: Record<TreeKind, Prop[]> = { round: [], pine: [], palm: [] };
+    const rocks: Prop[] = [];
+    for (const id of ids) {
+      const t = scatterTrees(world, id);
+      trees.round.push(...t.round);
+      trees.pine.push(...t.pine);
+      trees.palm.push(...t.palm);
+      rocks.push(...scatterRocks(world, id));
+    }
+    return {
+      round: place(trees.round, leafTint, 0.3, false),
+      pine: place(trees.pine, leafTint, 0.3, false),
+      palm: place(trees.palm, leafTint, 0.2, false),
+      rock: place(rocks, rockTint, 0.15, true),
+    };
+  });
+}
+
+/**
  * The islands' woods, palms and boulders (decoration: they never collide),
  * every island's of a kind in the same draw call.
  */
 export default function Forest({ world, islands }: ForestProps) {
   const key = islands.join(",");
-  const trees = useMemo(() => {
-    const out: Record<TreeKind, Prop[]> = { round: [], pine: [], palm: [] };
-    for (const id of key.split(",") as AirportId[]) {
-      const t = scatterTrees(world, id);
-      out.round.push(...t.round);
-      out.pine.push(...t.pine);
-      out.palm.push(...t.palm);
-    }
-    return out;
-  }, [world, key]);
-  const rocks = useMemo(
-    () =>
-      (key.split(",") as AirportId[]).flatMap((id) => scatterRocks(world, id)),
+  const kinds = useMemo(
+    () => forestOf(world, key.split(",") as AirportId[]),
     [world, key]
   );
   return (
     <>
-      <Kind make={roundTree} props={trees.round} tintOf={leafTint} sink={0.3} />
-      <Kind make={pineTree} props={trees.pine} tintOf={leafTint} sink={0.3} />
-      <Kind make={palmTree} props={trees.palm} tintOf={leafTint} sink={0.2} />
-      <Kind make={boulder} props={rocks} tintOf={rockTint} sink={0.15} tilt />
+      <Kind make={roundTree} placed={kinds.round} />
+      <Kind make={pineTree} placed={kinds.pine} />
+      <Kind make={palmTree} placed={kinds.palm} />
+      <Kind make={boulder} placed={kinds.rock} />
     </>
   );
 }

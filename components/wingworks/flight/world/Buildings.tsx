@@ -15,6 +15,7 @@ import {
   type ShaderMaterial,
 } from "three";
 import type { AirportId, Landmark, World } from "@/lib/wingworks/world/world";
+import { once, share, shape } from "./buildCache";
 import { scatterBuildings } from "./scatter";
 import {
   barn,
@@ -36,7 +37,21 @@ import {
   wreck,
 } from "./landmarkShapes";
 
-/** Every building on the islands drawn, merged into one geometry. */
+/**
+ * Every building on the islands drawn, merged into one geometry: built
+ * once per page load (each mount wraps it with `share`).
+ */
+export function buildingsTemplate(
+  world: World,
+  islands: readonly AirportId[],
+  landmarks: readonly Landmark[]
+): BufferGeometry {
+  const key = `buildings:${islands.join(",")}|${landmarks
+    .map((l) => `${l.kind}@${l.pos.x},${l.pos.z}`)
+    .join(";")}`;
+  return once(world, key, () => buildingsGeometry(world, islands, landmarks));
+}
+
 function buildingsGeometry(
   world: World,
   islands: readonly AirportId[],
@@ -86,7 +101,7 @@ function Sails({
   mill: Landmark;
   reducedMotion: boolean;
 }) {
-  const geo = useMemo(() => windmillSails(), []);
+  const geo = useMemo(() => share(shape(windmillSails)), []);
   useEffect(() => () => geo.dispose(), [geo]);
   const ref = useRef<Mesh>(null);
   useFrame((_, delta) => {
@@ -166,7 +181,15 @@ function FallWater({
   fall: Landmark;
   reducedMotion: boolean;
 }) {
-  const geo = useMemo(() => fallWater(world, fall), [world, fall]);
+  const geo = useMemo(
+    () =>
+      share(
+        once(world, `fall:${fall.pos.x},${fall.pos.z}`, () =>
+          fallWater(world, fall)
+        )
+      ),
+    [world, fall]
+  );
   useEffect(() => () => geo.dispose(), [geo]);
   const uniforms = useMemo(
     () =>
@@ -225,7 +248,8 @@ export default function Buildings({
 }: BuildingsProps) {
   const key = islands.join(",");
   const geo = useMemo(
-    () => buildingsGeometry(world, key.split(",") as AirportId[], landmarks),
+    () =>
+      share(buildingsTemplate(world, key.split(",") as AirportId[], landmarks)),
     [world, key, landmarks]
   );
   useEffect(() => () => geo.dispose(), [geo]);

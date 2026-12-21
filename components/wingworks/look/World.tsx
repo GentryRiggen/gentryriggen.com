@@ -9,6 +9,7 @@ import type {
   World as WorldData,
 } from "@/lib/wingworks/world/world";
 import { landGeometry } from "../flight/terrain";
+import { once, share } from "../flight/world/buildCache";
 import Buildings from "../flight/world/Buildings";
 import Clouds from "../flight/world/Clouds";
 import Forest from "../flight/world/Forest";
@@ -34,6 +35,23 @@ function only(ids: readonly AirportId[]): WorldData {
     runways: WORLD.runways.filter((w) => inside(w.centre)),
     landmarks: WORLD.landmarks.filter((l) => inside(l.pos)),
   };
+}
+
+/**
+ * Every island in `ids`' land in one geometry (one draw call however
+ * many), built once per page load (`share` wraps it for each mount).
+ */
+export function landTemplate(ids: readonly AirportId[]) {
+  return once(WORLD, `land:${ids.join(",")}`, () => {
+    const parts = ISLANDS.filter((d) => ids.includes(d.id)).map((d) =>
+      landGeometry(WORLD, islandReach(d))
+    );
+    if (parts.length === 1) return parts[0];
+    const g = mergeGeometries(parts, false);
+    for (const p of parts) p.dispose();
+    if (!g) throw new Error("wingworks: land could not be merged");
+    return g;
+  });
 }
 
 /** The apron in front of the hangar and the taxiway to the runway. */
@@ -83,18 +101,11 @@ export default function World({
 }: WorldProps) {
   const key = islands.join(",");
   const ids = useMemo(() => key.split(",") as AirportId[], [key]);
-  const view = useMemo(() => only(ids), [ids]);
-  // Every island's land in one mesh: one draw call however many.
-  const land = useMemo(() => {
-    const parts = ISLANDS.filter((d) => ids.includes(d.id)).map((d) =>
-      landGeometry(WORLD, islandReach(d))
-    );
-    if (parts.length === 1) return parts[0];
-    const g = mergeGeometries(parts, false);
-    for (const p of parts) p.dispose();
-    if (!g) throw new Error("wingworks: land could not be merged");
-    return g;
-  }, [ids]);
+  const view = useMemo(
+    () => once(WORLD, `view:${ids.join(",")}`, () => only(ids)),
+    [ids]
+  );
+  const land = useMemo(() => share(landTemplate(ids)), [ids]);
   useEffect(() => () => land.dispose(), [land]);
   return (
     <>

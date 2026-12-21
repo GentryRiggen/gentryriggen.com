@@ -68,6 +68,8 @@ describe("the landmarks stand as tall as discovery measures", () => {
     "the %s is found just under FIND_ABOVE over its top, not above",
     (kind) => {
       const l = landmark(kind);
+      // Discovery multiplies the top by the scale; the models are drawn at 1.
+      expect(l.scale).toBe(1);
       const s = createFlight(starterPlane("s", 1), WORLD);
       s.phase = "flying";
       s.mp.com = v3(0, 0, 0);
