@@ -181,6 +181,7 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
         "rank",
         "scrap",
         "contracts",
+        "scrapyard",
         "decks",
         "puzzles",
         "factions",

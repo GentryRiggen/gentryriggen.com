@@ -17,13 +17,21 @@ import type { SaveData } from "./save";
 import { EARLY_GAME_REV } from "./version";
 
 export type UnlockId =
-  "rank" | "scrap" | "contracts" | "decks" | "puzzles" | "factions" | "seasons";
+  | "rank"
+  | "scrap"
+  | "contracts"
+  | "scrapyard"
+  | "decks"
+  | "puzzles"
+  | "factions"
+  | "seasons";
 
 /** The order they open in (and their cards show in). */
 export const UNLOCK_ORDER: readonly UnlockId[] = [
   "rank",
   "scrap",
   "contracts",
+  "scrapyard",
   "decks",
   "puzzles",
   "factions",
@@ -43,9 +51,11 @@ export function hasUnlock(save: SaveData, id: UnlockId): boolean {
   switch (id) {
     case "rank":
       return isRanked;
-    // Contracts (0.80.0) open with the Scrap they pay.
+    // Contracts (0.80.0) and the Scrapyard (0.89.0) open with the Scrap
+    // they pay.
     case "scrap":
     case "contracts":
+    case "scrapyard":
       return isRanked && best >= RANK.private;
     // With the decks (0.34.0): by then you have seen most of the cards.
     case "puzzles":
@@ -85,6 +95,10 @@ export const UNLOCK_COPY: Record<UnlockId, { title: string; line: string }> = {
   contracts: {
     title: "Unlocked: Contracts",
     line: "Faction leaders post work daily and weekly. Ranked battles and duels count. Finished contracts pay Scrap.",
+  },
+  scrapyard: {
+    title: "Unlocked: Scrapyard",
+    line: "Draft a deck from the wreckage, one card of three at a time, then fight until seven wins or three losses. Wins pay Scrap.",
   },
   decks: {
     title: "Unlocked: Decks",

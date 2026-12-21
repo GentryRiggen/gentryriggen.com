@@ -15,6 +15,8 @@ import SoundToggles from "./SoundToggles";
 interface PauseMenuProps {
   /** The training fight this is, under "Paused" (0.52.0). */
   training?: string;
+  /** Any other line under "Paused" (the Scrapyard run, 0.89.0). */
+  note?: string;
   onResume: () => void;
   /** Off to the title; the battle is saved and waits there. */
   onMainMenu: () => void;
@@ -29,6 +31,7 @@ interface PauseMenuProps {
  */
 export default function PauseMenu({
   training,
+  note,
   onResume,
   onMainMenu,
   onHowTo,
@@ -64,6 +67,11 @@ export default function PauseMenu({
             {training && (
               <p data-testid="hp-pause-training" className={`text-sm ${MUTED}`}>
                 Training. {training}
+              </p>
+            )}
+            {note && (
+              <p data-testid="hp-pause-note" className={`text-sm ${MUTED}`}>
+                {note}
               </p>
             )}
           </div>

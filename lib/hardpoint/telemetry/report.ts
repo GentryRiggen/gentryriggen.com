@@ -57,6 +57,9 @@ export function contextOf(
         rank: -1,
         commander: match.commander,
       };
+    // The Scrapyard (0.89.0) isn't recorded: hpBattles' rules know no
+    // drafted decks.
+    case "draft":
     default:
       return null;
   }

@@ -11,6 +11,7 @@ interface OfflineHooks {
   skipDrills: () => void;
   setUnlocksSeen: (ids?: string[]) => void;
   startRanked: (seed?: number) => void;
+  openScrapyard: () => void;
   getOffline: () => { kind: string; done?: number; total?: number };
 }
 type Win = { __hardpoint: OfflineHooks };
@@ -102,4 +103,12 @@ test("one online visit saves everything; then it plays with no network", async (
   });
   expect(loaded).toMatchObject({ clip: true, art: true });
   expect(loaded.size).toBeGreaterThan(1000);
+
+  // The Scrapyard (0.89.0) drafts offline, its cards' pictures drawn.
+  await page.evaluate(() =>
+    (window as unknown as Win).__hardpoint.openScrapyard()
+  );
+  await page.getByTestId("hp-draft-start").click();
+  await expect(page.locator('[data-testid^="hp-draft-offer-"]')).toHaveCount(3);
+  expect(await picturesDrawn(page)).toBeGreaterThan(2);
 });

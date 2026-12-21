@@ -1768,6 +1768,12 @@ describe("a simpler start (0.24.0)", () => {
       "Unlocked: Contracts"
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    // The Scrapyard opens with the Scrap too (0.89.0).
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "scrapyard"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
     expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
       "data-unlock",
       "decks"
@@ -1786,6 +1792,7 @@ describe("a simpler start (0.24.0)", () => {
       "rank",
       "scrap",
       "contracts",
+      "scrapyard",
       "decks",
       "puzzles",
     ]);

@@ -75,6 +75,8 @@ interface CommanderEntranceProps {
    * of their faction and trait.
    */
   drillTitle?: string;
+  /** What `drillTitle` is part of: "Training" unless said (0.89.0). */
+  drillHead?: string;
   /** Leave without fighting (training): a Back at the top. */
   onBack?: () => void;
   /** Your rank on this ladder, under your pilot; "You" without one. */
@@ -252,6 +254,7 @@ export default function CommanderEntrance({
   line,
   onDone,
   drillTitle,
+  drillHead = "Training",
   onBack,
   yourRank,
   taking = null,
@@ -457,7 +460,7 @@ export default function CommanderEntrance({
               data-testid="hp-drill-title"
               className="text-sm leading-snug font-medium text-[#a9b4c2] hp-big:text-lg"
             >
-              <span className="block text-white">Training</span>
+              <span className="block text-white">{drillHead}</span>
               {drillTitle}
             </p>
           ) : (

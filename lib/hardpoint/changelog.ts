@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.90.0",
+    date: "2026-12-20",
+    title: "The Scrapyard",
+    highlights: [
+      "A new mode, opened from the title once you reach Private. Pick one of your factions and draft a deck of 20 from the wreckage: three cards at a time, take one. Any card your faction can field can turn up, special and combo cards included, whether you own them or not.",
+      "Then fight with it until 7 wins or 3 losses. Opponents are the ranked commanders, starting sloppy and getting sharper with every win; the seventh is a General who thinks a move ahead.",
+      "Each win pays 1 Scrap and a full run of 7 pays 5 more, all when the run ends. Entry is free and you can run as often as you like. Your best run is kept.",
+      "No going back a turn in the Scrapyard, and its battles don't touch your rank, your records against commanders, contracts or card service. Giving up a battle counts as a loss on the run; Retire run ends it and pays for the wins so far.",
+      "A run survives closing the app, mid-draft or mid-battle. Works offline.",
+    ],
+  },
+  {
     version: "0.89.0",
     date: "2026-12-20",
     title: "Puzzles, set two",

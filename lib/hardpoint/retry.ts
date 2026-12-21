@@ -2,12 +2,17 @@
  * Try that turn again (0.49.0): a lost training or practice battle can go
  * back to the start of the turn that cost your Walker the most hull. The
  * match remembers two battles for it, the turn you are in and the worst
- * one so far, so it works after a reload. Ranked never keeps any. Pure.
+ * one so far, so it works after a reload. Ranked never keeps any, nor
+ * does the Scrapyard (0.89.0: a run has stakes). Pure.
  */
 
 import { logBefore } from "./battle/battleLog";
 import type { BattleState } from "./battle/types";
 import type { Match } from "./match";
+
+/** Ranked and Scrapyard battles never go back a turn. */
+const keepsNoTurns = (match: Match) =>
+  match.mode === "ranked" || match.mode === "draft";
 
 export interface TurnMemory {
   /** The battle as your current turn began. */
@@ -19,7 +24,7 @@ export interface TurnMemory {
 
 /** `match` with its battle moved on to `battle`, and its turns noted. */
 export function withBattle(match: Match, battle: BattleState): Match {
-  if (match.mode === "ranked") return { ...match, battle };
+  if (keepsNoTurns(match)) return { ...match, battle };
   const turns = noteTurn(match.turns, battle);
   return { ...match, battle, ...(turns ? { turns } : {}) };
 }
@@ -49,7 +54,7 @@ export function noteTurn(
 
 /** The battle to go back to after a loss, if there is one. */
 export function turnToRetry(match: Match): BattleState | null {
-  if (match.mode === "ranked" || match.battle.winner !== "enemy") return null;
+  if (keepsNoTurns(match) || match.battle.winner !== "enemy") return null;
   return match.turns?.worst ?? null;
 }
 
