@@ -148,17 +148,20 @@ export function swapCard(
  * is; ranked trims it to the opponent's par (./tiers.ts `fitDeck`).
  */
 export const COMMANDER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
+  // 0.88.0: two Ranging Shots for the two Flares. With the Flares Brass won
+  // 37% against the Quiet's C2 deck, an even pairing; now 50%, and 50%
+  // against the Rattlers (its counter) and 43% against Overwatch (theirs).
   brass: [
     ...copies(2, "barrage"),
     ...copies(2, "brawler"),
     ...copies(2, "breacher"),
     ...copies(2, "bulwark"),
     ...copies(2, "fieldRepair"),
-    ...copies(2, "flare"),
     ...copies(2, "grudge"),
     ...copies(2, "loader"),
     ...copies(2, "militia"),
     ...copies(2, "mortar"),
+    ...copies(2, "rangingShot"),
   ],
   rattlers: [
     ...copies(2, "brawler"),

@@ -248,7 +248,13 @@ describe("Hardpoint faction matrix", () => {
     }
   });
 
-  it("the commanders are ordered: starters beat Brix most and Kessra least", () => {
+  // Since 0.86.0 the ladder has two commanders a band (a faction's pair
+  // below Captain, its pair from Captain up) and in ranked their sharpness
+  // comes from your rank (SHARPNESS), so the list is no longer one strict
+  // easiest-to-hardest line: Teller's deck plays harder than Rook's. What
+  // still holds: Brix's pair is the easiest, the look-ahead commanders are
+  // harder than every plain one, and Varga and Kessra are the hardest.
+  it("the commanders are ordered: Brix's pair easiest, the look-ahead ones hardest", () => {
     const averages = FOES.map(
       (foe) =>
         STARTERS.reduce(
@@ -259,15 +265,17 @@ describe("Hardpoint faction matrix", () => {
     console.log(
       `Starters' average win rate vs each commander: ${FOES.map((f, i) => `${f.name} ${pct(averages[i]).trim()}`).join(", ")}`
     );
-    expect(Math.max(...averages)).toBe(averages[0]);
+    expect(Math.max(...averages)).toBeLessThanOrEqual(
+      Math.max(averages[0], averages[1]) + 0.03
+    );
     // Varga and Kessra both look ahead: a starter played greedily beats
     // either about one time in twenty, too few to tell them apart.
     expect(averages[averages.length - 1]).toBeLessThanOrEqual(
       Math.min(...averages) + 0.03
     );
-    // Easiest to hardest, allowing a little noise between neighbours.
-    for (let i = 1; i < averages.length; i += 1) {
-      expect(averages[i]).toBeLessThanOrEqual(averages[i - 1] + 0.03);
-    }
+    const isSharp = COMMANDERS.map((c) => c.isSharp);
+    const plain = averages.filter((_, i) => !isSharp[i]);
+    const sharp = averages.filter((_, i) => isSharp[i]);
+    expect(Math.max(...sharp)).toBeLessThanOrEqual(Math.min(...plain) + 0.03);
   });
 });
