@@ -5,6 +5,11 @@ export interface GameCard {
 }
 
 export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
+  wingworks: {
+    image: "/home/games/wingworks.jpg",
+    description:
+      "Build your own plane from snap-together parts: wings, propellers, jets, floats, even rocket boosters. Then take it out of the hangar and fly it yourself around the islands.",
+  },
   hardpoint: {
     image: "/home/games/hardpoint-4.jpg",
     description:
@@ -44,6 +49,7 @@ export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
 
 /** The games that get a big card, in order. The rest get a text link. */
 export const FEATURED_GAME_IDS: readonly string[] = [
+  "wingworks",
   "shipwreck",
   "ship-builder",
   "hardpoint",

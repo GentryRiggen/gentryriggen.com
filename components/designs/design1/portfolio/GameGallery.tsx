@@ -20,7 +20,7 @@ export default function GameGallery({ latest }: GameGalleryProps) {
         Each one is a home-screen app on their iPads, with its own version
         number and a changelog a kid can follow.
       </p>
-      <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-10 grid gap-6 sm:grid-cols-2">
         {featured.map((game) => {
           const card = GAME_CARDS[game.id];
           if (!card) return null;
