@@ -21,8 +21,12 @@ export function stretchSamples(
   const size = half * 2;
   if (speed === 1 || input.length < size * 2) return input;
   const nudge = Math.round(NUDGE_S * sampleRate);
-  /** Well under half a wave of the highest voice: no match falls between. */
-  const coarse = Math.max(2, Math.round(sampleRate / 6000));
+  /**
+   * An eighth of a millisecond (6 samples at 48 kHz): the voice's strong low
+   * waves, which the match follows, are many times longer, so the fine pass
+   * round the best coarse step finds the same peak.
+   */
+  const coarse = Math.max(2, Math.round(sampleRate / 8000));
   const out = new Float32Array(Math.ceil(input.length / speed) + size);
   const fade = Float32Array.from(
     { length: half },
@@ -36,7 +40,7 @@ export function stretchSamples(
     const ideal = Math.round(at * speed);
     if (ideal + nudge + size > input.length) break;
     // Coarse steps first, then every sample round the best (0.88.0: a
-    // third of the work, so a line starts without a hitch on a phone).
+    // third of the work, so a line starts with less of a hitch on a phone).
     let best = ideal;
     let score = -Infinity;
     const lowest = Math.max(0, ideal - nudge);
