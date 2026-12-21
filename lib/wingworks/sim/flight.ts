@@ -56,9 +56,21 @@ import {
   type Impact,
 } from "./damage";
 import { gust } from "./gust";
+import {
+  CHUTE_SAFE_SINK,
+  advanceClever,
+  balloonLift,
+  boosting,
+  cleverLoads,
+  newCleverState,
+  pressClever,
+  type CleverState,
+} from "./clever";
+import type { CleverKind } from "../parts/catalog";
 import { massProps, type Mat3, type MassProps } from "./mass";
 
 export type { CrashCause, Debris } from "./damage";
+export type { CleverState } from "./clever";
 
 export const STEP = 1 / 60;
 
@@ -78,6 +90,8 @@ export const HELPER_CAP = 5;
 export interface FlightInput {
   pitch: number;
   roll: number;
+  /** Clever buttons pressed this step (a tap, not a hold). */
+  actions?: CleverKind[];
 }
 
 export type Phase = "rolling" | "flying" | "landed" | "crashed" | "stuck";
@@ -137,20 +151,36 @@ export interface FlightState {
    * SEA_DITCH).
    */
   seaTime: number;
+  /** Balloons, boosters and the parachute (sim/clever.ts). */
+  clever: CleverState;
 }
 
 export type FlightEvent =
   | { type: "liftoff" }
   /** `speed` is the sink rate at the touch, m/s. */
   | { type: "touchdown"; speed: number }
-  | { type: "landed"; runway: string }
+  /**
+   * Stopped after a touchdown: on a runway (tanks refilled), on the sea on
+   * floats, or anywhere under a parachute.
+   */
+  | {
+      type: "landed";
+      runway: string | null;
+      where: "runway" | "water" | "field";
+    }
   | { type: "fuel-out" }
   | { type: "stuck" }
   | { type: "bounds" }
   /** Parts torn off together; `speed` is the hit, m/s. */
   | { type: "tear"; uids: string[]; speed: number }
   | { type: "crash"; cause: CrashCause }
-  | { type: "splash" };
+  | { type: "splash" }
+  /** Boosters lit. */
+  | { type: "boost" }
+  /** Burnt-out boosters let go (debris, like a tear, but nothing broke). */
+  | { type: "drop"; uids: string[] }
+  /** The parachute opened. */
+  | { type: "chute" };
 
 const DEG = Math.PI / 180;
 const WANT_BANK = 45 * DEG;
@@ -185,6 +215,15 @@ const ROTATE_PITCH = 10 * DEG;
 const CLIMB_OUT = 6 * DEG;
 const SAFE_AGL = 70;
 /**
+ * Slower than this (m/s) the helper holds the nose's attitude rather than
+ * the climb (a balloon plane floating up or down), and from twice this on
+ * the climb alone; every plane flies faster.
+ */
+const SLOW_FLOAT = 6;
+/** Under an open parachute: the nose held this far up, the most bank. */
+const CHUTE_PITCH = 5 * DEG;
+const CHUTE_BANK = 15 * DEG;
+/**
  * The helper starts pushing the nose down this far short of the wings'
  * stall (12 degrees on ordinary wings; a delta flies on to 24).
  */
@@ -195,6 +234,11 @@ const STUCK_AFTER = 4;
  * it is not going to get up (it can't rotate, or something holds it down).
  */
 const AT_SPEED_GIVE_UP = 3;
+/**
+ * After a touchdown, this high (m) clear of the ground it is flying again
+ * (a bounce is less).
+ */
+const BACK_UP = 2;
 /** Banked this far on the takeoff roll, it is rolling over, not taking off. */
 const ROLL_BANK = 20 * DEG;
 /**
@@ -235,6 +279,27 @@ const MU_SIDE = 0.8;
 const MU_SLIDE = 0.7;
 /** Water against anything moving through it (no tearing, no rolling). */
 const MU_WATER = 0.3;
+/**
+ * Floats on the sea: each bottom corner carries up to a quarter of its
+ * float's buoyancy, reached this deep (m), so a plane its floats can carry
+ * rides a few centimetres in.
+ */
+const FLOAT_SINK = 0.1;
+/** Share of a float's length its bottom contacts span (its keel's middle). */
+const FLOAT_KEEL = 0.5;
+/**
+ * A float runs on the water like a wheel, with water drag along the way it
+ * runs: FLOAT_ROLL plus FLOAT_V2 per (m/s)^2, at most MU_WATER.
+ */
+const FLOAT_ROLL = 0.06;
+const FLOAT_V2 = 0.0004;
+/**
+ * Engines cut after a touchdown on the water, the floats settle in and
+ * drag this much more (the brakes a float has), so it stops in seconds.
+ */
+const FLOAT_BRAKE = 0.1;
+/** Open water ahead for a takeoff run on floats (m, for `cannotFly`). */
+const WATER_RUN = 1000;
 /** Slower than this (m/s) in the sea, a plane without floats sinks. */
 const SEA_REST = 2;
 /**
@@ -313,10 +378,11 @@ const MAX_ANG_ACCEL = 60;
 
 /**
  * What touches the ground at a contact point: landing gear (wheels, rough
- * wheels that roll on grass as on a runway, a skid or a float on land, which
- * slide like skis) or any other part (it scrapes).
+ * wheels that roll on grass as on a runway, a skid, a float: on land the
+ * last two slide like skis, on the sea a float runs like a wheel) or any
+ * other part (it scrapes).
  */
-type Gear = "wheel" | "rough" | "skid" | null;
+type Gear = "wheel" | "rough" | "skid" | "float" | null;
 
 interface ContactPoint {
   /** Plane-local. */
@@ -353,6 +419,8 @@ interface Geometry {
   jet: number;
   /** Litres per second at full throttle. */
   burn: number;
+  /** Every float's buoyancy together, N (0: no floats). */
+  buoyancy: number;
   /** How much the tail steadies it (see `steadiness`), full tanks. */
   steady: { pitch: number; yaw: number };
   /**
@@ -384,6 +452,7 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
   let prop = 0;
   let jet = 0;
   let burn = 0;
+  let buoyancy = 0;
   const upAtRotate = v3(Math.sin(ROTATE_PITCH), Math.cos(ROTATE_PITCH), 0);
   const airAtRotate = v3(-Math.cos(ROTATE_PITCH), Math.sin(ROTATE_PITCH), 0);
   for (let i = 0; i < parts.length; i++) {
@@ -396,16 +465,21 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
       ? def.wheel.rough
         ? "rough"
         : "wheel"
-      : def.skid || def.float
+      : def.skid
         ? "skid"
-        : null;
+        : def.float
+          ? "float"
+          : null;
     for (const sx of [-1, 1])
       for (const sy of [-1, 1])
         for (const sz of [-1, 1]) {
           const gear = sy < 0 ? bottom : null;
-          // Wheels stand a little inside their box's width.
+          // Wheels stand a little inside their box's width; a float rides
+          // on the middle of its keel (its step), so it rocks back onto it
+          // to lift off as a float plane does.
           const inset = def.wheel && gear ? 0.85 : 1;
-          const local = v3(sx * h.x, sy * h.y, sz * h.z * inset);
+          const keel = def.float && gear ? FLOAT_KEEL : 1;
+          const local = v3(sx * h.x * keel, sy * h.y, sz * h.z * inset);
           contacts.push({
             p: add(box.centre, qRotate(box.rot, local)),
             gear,
@@ -423,6 +497,7 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
         Math.abs(frame.normal.y);
     }
     drag += r.def.dragArea + (s ? 0.03 * s.area : 0);
+    buoyancy += def.float?.buoyancy ?? 0;
     if (s && r.def.group === "wings") {
       rotateK += dot(surfaceForce(s, r, airAtRotate), upAtRotate);
     }
@@ -465,6 +540,7 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
     prop,
     jet,
     burn,
+    buoyancy,
     steady: steadiness(parts, full),
     rollPull,
   };
@@ -608,18 +684,29 @@ export function createFlight(design: PlaneDesign, world: World): FlightState {
     settled: false,
     atSpeedTime: 0,
     seaTime: 0,
+    clever: newCleverState(),
   };
 }
 
 /**
- * From `landed`: lined up again at the start of the runway it stopped on
- * (facing the way it was rolling, like the spawn), full tanks, engines on.
+ * From `landed`: on a runway, lined up again at its start (facing the way
+ * it was rolling, like the spawn), full tanks; on the sea or in a field,
+ * the roll starts again where it stopped, facing the way it points, with
+ * the fuel it has. Engines on, and a used parachute is packed again.
  */
 export function takeOff(s: FlightState, world: World): void {
   if (s.phase !== "landed") return;
   const c = add(s.pos, qRotate(s.rot, s.mp.com));
   const r = onRunway(world, c.x, c.z);
-  if (r) {
+  if (!r) {
+    // Level, where it is (lifted clear if that would put it in the
+    // ground; the sea holds it on its floats as it floats now).
+    s.rot = headingQuat(attitudeOf(s.rot).heading);
+    if (world.heightAt(c.x, c.z) >= world.seaLevel) {
+      const rest = world.heightAt(s.pos.x, s.pos.z) + geometryOf(s.parts).rest;
+      if (s.pos.y < rest) s.pos = v3(s.pos.x, rest, s.pos.z);
+    }
+  } else {
     const fwd = attitudeOf(s.rot).fwd;
     const dir =
       fwd.x * Math.cos(r.heading) + fwd.z * Math.sin(r.heading) >= 0 ? 1 : -1;
@@ -632,9 +719,13 @@ export function takeOff(s: FlightState, world: World): void {
   }
   s.vel = v3(0, 0, 0);
   s.omega = v3(0, 0, 0);
-  s.fuel = s.fuelMax;
-  s.fuelOut = false;
+  if (r) {
+    s.fuel = s.fuelMax;
+    s.fuelOut = false;
+  }
   refreshMass(s);
+  s.clever.chuteOpen = false;
+  s.clever.chuteOpenness = 0;
   s.phase = "rolling";
   s.braking = false;
   s.groundTime = 0;
@@ -702,6 +793,8 @@ interface ContactResult {
   rollMu: number;
   /** Some point is in the sea. */
   sea: boolean;
+  /** Some float is on the sea (running on it like gear). */
+  floats: boolean;
   /** Some point is on land (not the sea). */
   land: boolean;
   /** Lowest point's height above the surface (negative: pressed in). */
@@ -727,13 +820,17 @@ interface Touch {
   clearance: number;
 }
 
-/** Every contact point pressed into the ground or sea this step. */
+/**
+ * Every contact point pressed into the ground or sea this step. `afloat`:
+ * the floats can carry the plane (see `floatsCarry`).
+ */
 function touching(
   s: FlightState,
   world: World,
   geo: Geometry,
   c: Vec3,
-  omegaW: Vec3
+  omegaW: Vec3,
+  afloat: boolean
 ): Touch {
   const out: Touch = { hits: [], clearance: Infinity };
   // Far above everything: skip the per-point work.
@@ -764,6 +861,9 @@ function touching(
     }
     const land = world.heightAt(pw.x, pw.z);
     const depth = Math.max(land, world.seaLevel) - pw.y;
+    // A plane its floats can carry rides on them in the sea: nothing else
+    // touches the water (wheels tuck up, a propeller or a tail just dips).
+    if (afloat && cp.gear !== "float" && land < world.seaLevel) continue;
     if (-depth < out.clearance) out.clearance = -depth;
     if (depth <= 0) continue;
     out.hits.push({
@@ -795,6 +895,7 @@ function groundContact(
     wheel: false,
     rollMu: MU_SLIDE,
     sea: false,
+    floats: false,
     land: false,
     clearance: touch.clearance,
   };
@@ -813,7 +914,17 @@ function groundContact(
     const rnB = qRotate(conj, cross(h.arm, h.n));
     const meff = 1 / (1 / m + dot(rnB, mulM(s.mp.invInertia, rnB)));
     const vn = dot(h.vp, h.n);
+    const float = h.sea && h.gear === "float" && !wreck;
     let fn = k * h.depth - cDamp * vn;
+    if (float) {
+      // Buoyancy, not a hard surface: a quarter of its float's for each
+      // bottom corner, full at FLOAT_SINK deep.
+      const full = (s.parts[h.part].def.float?.buoyancy ?? 0) / 4;
+      const kf = full / FLOAT_SINK;
+      fn =
+        Math.min(kf * h.depth, full) -
+        2 * DAMPING * Math.sqrt((kf * m) / SUPPORT) * vn;
+    }
     const most = Math.min(
       (meff * (SEPARATE - vn)) / STEP,
       (m * MAX_ACCEL) / SUPPORT
@@ -828,7 +939,25 @@ function groundContact(
     const need = scale(add(scale(vt, stopMass / STEP), pushT), -1);
     if (h.sea) out.sea = true;
     else out.land = true;
-    if (h.gear && !wreck && !h.sea) {
+    if (float) {
+      // Runs on the water like a wheel, with water drag, steered by its
+      // length like a keel.
+      out.floats = true;
+      const rollDir = sub(fwd, scale(h.n, dot(fwd, h.n)));
+      const rl = len(rollDir);
+      const roll = rl > 1e-6 ? scale(rollDir, 1 / rl) : v3(1, 0, 0);
+      const side = cross(h.n, roll);
+      const v = dot(h.vp, roll);
+      const mu = Math.min(
+        FLOAT_ROLL + FLOAT_V2 * v * v + (s.braking ? FLOAT_BRAKE : 0),
+        MU_WATER
+      );
+      gearMu += FLOAT_ROLL;
+      gearHits++;
+      const fr = clamp(dot(need, roll), -mu * fn, mu * fn);
+      const fs = clamp(dot(need, side), -MU_SIDE * fn, MU_SIDE * fn);
+      f = add(f, add(scale(roll, fr), scale(side, fs)));
+    } else if (h.gear && !wreck && !h.sea) {
       out.wheel = true;
       const rollDir = sub(fwd, scale(h.n, dot(fwd, h.n)));
       const rl = len(rollDir);
@@ -841,7 +970,7 @@ function groundContact(
       const fs = clamp(dot(need, side), -MU_SIDE * fn, MU_SIDE * fn);
       f = add(f, add(scale(roll, fr), scale(side, fs)));
     } else {
-      // Water only drags (Task 6's floats will skim here too).
+      // Water only drags anything but a float.
       const nl = len(need);
       const most = (wreck ? MU_WRECK : h.sea ? MU_WATER : MU_SLIDE) * fn;
       f = add(f, nl > most ? scale(need, most / nl) : need);
@@ -864,7 +993,7 @@ function gearFriction(
   braking: boolean,
   pitch: number
 ): number {
-  if (gear === "skid") return MU_SKID;
+  if (gear === "skid" || gear === "float") return MU_SKID;
   const roll = runway || gear === "rough" ? MU_ROLL_RUNWAY : MU_ROLL_GRASS;
   if (!braking) return roll;
   const hold = clamp(1 + (pitch + NOSE_HOLD) / NOSE_DIP, 0, 1);
@@ -972,10 +1101,15 @@ function helperTorque(
  * ROLL_BANK, or at its lift-off speed for AT_SPEED_GIVE_UP s without
  * lifting off); 4 of them make `stuck`. A part that hits harder than its
  * strength tears off first (sim/damage.ts); a hard hit to the cockpit, a
- * hit on the sea faster than WATER_HIT, or coming to rest in the sea (no
- * floats yet) is a crash, after which the wreck and its debris fall, slide
- * and settle on their own, inputs ignored. The air is bumpy (sim/gust.ts):
- * the tail (`steadiness`) is what keeps the plane steady in it.
+ * hit on the sea faster than WATER_HIT, or coming to rest in the sea
+ * without floats that carry it is a crash, after which the wreck and its
+ * debris fall, slide and settle on their own, inputs ignored. The air is
+ * bumpy (sim/gust.ts): the tail (`steadiness`) is what keeps the plane
+ * steady in it. The clever parts (sim/clever.ts) work from their buttons
+ * (`input.actions`): a balloon lifts, boosters push and drop off, a
+ * parachute brings the plane down anywhere (any touch under it slower than
+ * CHUTE_SAFE_SINK is safe, and stopped is `landed`); floats run on the sea
+ * like wheels, and stopped on them there is `landed` too (no refuel).
  */
 export function step(
   s: FlightState,
@@ -989,16 +1123,39 @@ export function step(
     advanceDebris(s, world);
     return events;
   }
+  // Clever buttons first, so a press acts this very step.
+  for (const kind of input.actions ?? []) {
+    const lit = Object.keys(s.clever.boosterLeft).length;
+    const open = s.clever.chuteOpen;
+    pressClever(s, kind);
+    if (Object.keys(s.clever.boosterLeft).length > lit)
+      events.push({ type: "boost" });
+    if (s.clever.chuteOpen && !open) events.push({ type: "chute" });
+  }
   let geo = geometryOf(s.parts);
   // Damage first: a part that hits too hard is gone before the ground
   // pushes back on it, and the rest flies on without it this very step.
-  let touch = touching(s, world, geo, comOf(s), qRotate(s.rot, s.omega));
+  // Under an open parachute a gentle touch on any part is safe.
+  const touchNow = () =>
+    touching(
+      s,
+      world,
+      geo,
+      comOf(s),
+      qRotate(s.rot, s.omega),
+      floatsCarry(s, geo, world)
+    );
+  let touch = touchNow();
   if (s.phase !== "crashed" && touch.hits.length > 0) {
     const before = s.parts;
-    events.push(...applyImpacts(s, touch.hits.map(impactOf)));
+    const chute = s.clever.chuteOpen;
+    const impacts = touch.hits
+      .map(impactOf)
+      .filter((h) => !(chute && h.speed < CHUTE_SAFE_SINK));
+    events.push(...applyImpacts(s, impacts));
     if (s.parts !== before) {
       geo = geometryOf(s.parts);
-      touch = touching(s, world, geo, comOf(s), qRotate(s.rot, s.omega));
+      touch = touchNow();
     }
   }
   // After a crash the wreck tumbles and slides on its own: no engines, no
@@ -1016,12 +1173,17 @@ export function step(
   const speed = len(s.vel);
   /** How fast it was coming down before the ground pushed back. */
   const sink = -s.vel.y;
+  const chuteOpen = !wreck && s.clever.chuteOpen;
+  // What the wings must hold up: the weight less the balloons' lift.
+  const altitude = c.y - world.seaLevel;
+  const weight = Math.max(m * G - (wreck ? 0 : balloonLift(s, altitude)), 0);
 
   // Engines.
   const engineOn = !wreck && s.fuel > 0 && !s.braking && s.phase !== "stuck";
-  let throttle = engineOn ? 1 : 0;
-  if (engineOn && s.approach && s.vel.y < 0) {
-    const vApp = APPROACH_SPEED * stallSpeed(geo, m);
+  // Under an open parachute the engines idle.
+  let throttle = engineOn && !chuteOpen ? 1 : 0;
+  if (engineOn && !chuteOpen && s.approach && s.vel.y < 0) {
+    const vApp = APPROACH_SPEED * stallSpeed(geo, weight);
     const most = geo.prop * (1 - 0.65 * Math.min(vApp / 70, 1)) + geo.jet;
     const power = most > 0 ? clamp((APPROACH_PUSH * m * G) / most, 0, 1) : 1;
     // Slower than the approach speed (a delta high on its wing), it opens
@@ -1052,8 +1214,14 @@ export function step(
     engineOn,
     wind
   );
-  let force = add(qRotate(s.rot, aero.force), v3(0, -m * G, 0));
-  let torqueB = aero.torque;
+  const clever = wreck
+    ? { force: v3(0, 0, 0), torque: v3(0, 0, 0) }
+    : cleverLoads(s, velBody, altitude);
+  let force = add(
+    qRotate(s.rot, add(aero.force, clever.force)),
+    v3(0, -m * G, 0)
+  );
+  let torqueB = add(aero.torque, clever.torque);
   const ground = groundContact(s, world, touch, c, att.fwd, force, wreck);
   s.onGround = ground.any;
   force = add(force, ground.force);
@@ -1069,8 +1237,9 @@ export function step(
 
   // Auto-approach: only while lined up, low, within reach of a runway's
   // threshold, coming down and not pulled up; let go the moment any of
-  // those stops (the glide path itself always sinks, so it holds).
-  if (s.phase === "flying") {
+  // those stops (the glide path itself always sinks, so it holds). None
+  // under a parachute.
+  if (s.phase === "flying" && !chuteOpen) {
     if (s.approach) {
       const a = approachOf(world, c, att.fwd, s.approach);
       if (!a || s.vel.y > -APPROACH_HOLD_SINK || inPitch > APPROACH_PULL)
@@ -1098,13 +1267,13 @@ export function step(
     let wantSlipRate = 0;
     // Only the sea touching (a wing tip brushing it, say) is still flying:
     // the air helper and the finger keep working, so a pull-up lifts the
-    // tip clear. (Task 6's floats will make the sea a surface to land on.)
-    const onLand = ground.land;
+    // tip clear. Floats on the sea are on a surface, like wheels on land.
+    const onLand = ground.land || ground.floats;
     let trimming = !onLand;
     if (onLand && !s.airborneOnce) {
       // Takeoff roll: hold wings level, rotate once there is nearly enough
       // speed to fly, steer with roll like a nosewheel.
-      const vs = stallSpeed(geo, m);
+      const vs = stallSpeed(geo, weight);
       const fwdSpeed = dot(s.vel, att.fwd);
       const rotating = fwdSpeed > 0.9 * vs;
       const want = rotating ? ROTATE_PITCH : 0;
@@ -1124,10 +1293,33 @@ export function step(
       trimming = true;
       wantBankRate = clamp(-2 * att.bank, -MAX_ROLL_RATE, MAX_ROLL_RATE);
       wantYawRate = inRoll * TAXI_RATE + runwayHold(world, c, att);
+    } else if (chuteOpen) {
+      // Under the parachute: wings level (the finger may bank gently), the
+      // nose held a little up, turning with the bank.
+      wantPitchRate = clamp(
+        1.5 * (CHUTE_PITCH - att.pitch),
+        -MAX_PITCH_RATE,
+        MAX_PITCH_RATE
+      );
+      trimming = true;
+      wantBankRate = clamp(
+        2 * (inRoll * CHUTE_BANK - att.bank),
+        -MAX_ROLL_RATE,
+        MAX_ROLL_RATE
+      );
+      wantYawRate =
+        (G * Math.tan(clamp(att.bank, -BANK_CLAMP, BANK_CLAMP))) /
+        Math.max(speed, 15);
     } else {
       let bankWant = inRoll * WANT_BANK;
       let climbWant = inPitch * WANT_PITCH;
-      const climb = speed > 1 ? Math.asin(clamp(s.vel.y / speed, -1, 1)) : 0;
+      // Flying, the helper steers the climb (the path); floating slowly
+      // under balloons the path means nothing (straight up or down), so
+      // it holds the nose's attitude instead.
+      const path = clamp((speed - SLOW_FLOAT) / SLOW_FLOAT, 0, 1);
+      const climb =
+        path * (speed > 1 ? Math.asin(clamp(s.vel.y / speed, -1, 1)) : 0) +
+        (1 - path) * att.pitch;
       const a = s.approach ? approachOf(world, c, att.fwd, s.approach) : null;
       if (a) {
         // Glide path to a point just past the threshold, then a gentle sink.
@@ -1159,9 +1351,9 @@ export function step(
         bankWant = clamp(1.5 * err, -WANT_BANK, WANT_BANK);
       }
       bankWant = clamp(bankWant, -WANT_BANK, WANT_BANK);
-      // Near the stall, lower the nose.
-      const vs = stallSpeed(geo, m);
-      const margin = clamp((speed / vs - 1.05) / 0.3, 0, 1);
+      // Near the stall, lower the nose (never with balloons carrying it).
+      const vs = stallSpeed(geo, weight);
+      const margin = vs > 0 ? clamp((speed / vs - 1.05) / 0.3, 0, 1) : 1;
       climbWant = Math.min(
         climbWant,
         -8 * DEG * (1 - margin) + climbWant * margin
@@ -1169,7 +1361,8 @@ export function step(
       climbWant = clamp(climbWant, -WANT_PITCH, WANT_PITCH);
       const alpha = Math.atan2(-velBody.y, Math.max(velBody.x, 1e-3));
       wantPitchRate = 0.8 * (climbWant - climb);
-      wantPitchRate -= 2 * Math.max(alpha - (geo.stall - ALPHA_MARGIN), 0);
+      wantPitchRate -=
+        2 * path * Math.max(alpha - (geo.stall - ALPHA_MARGIN), 0);
       wantPitchRate = clamp(wantPitchRate, -MAX_PITCH_RATE, MAX_PITCH_RATE);
       wantBankRate = clamp(
         2 * (bankWant - att.bank),
@@ -1186,7 +1379,7 @@ export function step(
       wantSlipRate = 1.5 * (1 - geo.steady.yaw) * slip;
 
       if (s.approach && speed > 1 && belowPath(s, world, geo, c) <= 0) {
-        const vApp = APPROACH_SPEED * stallSpeed(geo, m);
+        const vApp = APPROACH_SPEED * stallSpeed(geo, weight);
         const over = speed - (vApp + 5);
         if (over > 0) {
           const brake = Math.min(APPROACH_BRAKE * over, APPROACH_BRAKE_MAX);
@@ -1306,14 +1499,16 @@ export function step(
 
   // Ditched: without floats a plane sinks once it is nearly still in the
   // sea, or, with only the sea under it (not a wheel dipping in at a beach)
-  // for a moment, below its stall speed there or for SEA_DITCH s. (Floats,
-  // Task 6, will hold a plane up here instead.)
+  // for a moment, below its stall speed there or for SEA_DITCH s. Floats
+  // on the sea that can carry the plane hold it up instead.
   const onlySea = ground.sea && !ground.land;
   s.seaTime = onlySea ? s.seaTime + STEP : 0;
+  const floating = ground.floats && floatsCarry(s, geo, world);
   if (
     ground.sea &&
+    !floating &&
     (len(velOut) < SEA_REST ||
-      (s.seaTime > SEA_SETTLE && len(velOut) < stallSpeed(geo, m)) ||
+      (s.seaTime > SEA_SETTLE && len(velOut) < stallSpeed(geo, weight)) ||
       s.seaTime > SEA_DITCH)
   ) {
     events.push(...sinkInSea(s));
@@ -1334,12 +1529,17 @@ export function step(
       // At its lift-off speed and still down for a while, or rolling over
       // onto a wing tip: it isn't going to get up either.
       const fwdSpeed = dot(s.vel, att.fwd);
-      if (fwdSpeed > 0 && fwdSpeed * fwdSpeed * geo.rotateK >= m * G)
+      if (fwdSpeed > 0 && fwdSpeed * fwdSpeed * geo.rotateK >= weight)
         s.atSpeedTime += STEP;
+      // While boosters burn it may yet get up (they drop off in seconds).
       const hopeless =
         s.atSpeedTime > AT_SPEED_GIVE_UP ||
         Math.abs(att.bank) > ROLL_BANK ||
-        cannotFly(s, world, geo, att.fwd, c, throttle, mu);
+        (!boosting(s) &&
+          cannotFly(s, world, geo, att.fwd, c, throttle, mu, {
+            weight,
+            water: ground.floats && !ground.land,
+          }));
       s.groundTime = hopeless
         ? s.groundTime + STEP
         : Math.max(s.groundTime - STEP, 0);
@@ -1350,10 +1550,11 @@ export function step(
       }
     }
   } else if (s.phase === "flying") {
-    if (ground.any && ground.wheel) {
+    if (ground.any && (ground.wheel || ground.floats || chuteOpen)) {
       const level =
         Math.abs(att.bank) < TOUCH_LEVEL && Math.abs(att.pitch) < TOUCH_LEVEL;
-      if (sink < TOUCH_SINK && speed < TOUCH_SPEED && level) {
+      // Under a parachute any touch it lived through is a touchdown.
+      if (chuteOpen || (sink < TOUCH_SINK && speed < TOUCH_SPEED && level)) {
         s.phase = "rolling";
         s.braking = true;
         s.approach = null;
@@ -1370,26 +1571,42 @@ export function step(
     }
   } else if (s.phase === "rolling" && s.braking) {
     s.rollTime += STEP;
-    if (s.rollTime >= ROLL_GIVE_UP) {
+    if (!ground.any && ground.clearance > BACK_UP && weight < m * G) {
+      // Balloons lifting it up again after a touchdown: flying. (A plane
+      // without them floating a moment on its wings is still landing.)
+      s.phase = "flying";
+      s.braking = false;
+      s.groundTime = 0;
+      events.push({ type: "liftoff" });
+    } else if (s.rollTime >= ROLL_GIVE_UP) {
       // Still creeping (down a slope, say) long after the touchdown.
       s.phase = "stuck";
       events.push({ type: "stuck" });
     } else if (ground.any && len(velOut) < LANDED_SPEED) {
       const rw = onRunway(world, cNew.x, cNew.z);
-      if (rw) {
+      const water = ground.floats && !ground.land;
+      if (rw || water || chuteOpen) {
         s.phase = "landed";
         s.vel = v3(0, 0, 0);
         s.omega = v3(0, 0, 0);
-        s.fuel = s.fuelMax;
-        s.fuelOut = false;
-        refreshMass(s);
-        events.push({ type: "landed", runway: rw.id });
+        if (rw) {
+          s.fuel = s.fuelMax;
+          s.fuelOut = false;
+          refreshMass(s);
+        }
+        events.push({
+          type: "landed",
+          runway: rw ? rw.id : null,
+          where: rw ? "runway" : water ? "water" : "field",
+        });
       } else {
         s.phase = "stuck";
         events.push({ type: "stuck" });
       }
     }
   }
+
+  events.push(...advanceClever(s, STEP));
 
   // Bounds: one event per trip out.
   const dist = Math.hypot(cNew.x - world.bounds.cx, cNew.z - world.bounds.cz);
@@ -1401,6 +1618,16 @@ export function step(
   }
   advanceDebris(s, world);
   return events;
+}
+
+/**
+ * The floats (all of them, at full buoyancy) can hold up what the balloons
+ * don't: on the sea the plane rides on them. Never for a wreck.
+ */
+function floatsCarry(s: FlightState, geo: Geometry, world: World): boolean {
+  if (geo.buoyancy <= 0 || s.phase === "crashed") return false;
+  const up = balloonLift(s, comOf(s).y - world.seaLevel);
+  return geo.buoyancy >= s.mp.mass * G - up;
 }
 
 /** World position of the centre of mass. */
@@ -1441,8 +1668,10 @@ function belowPath(
   return toAim * Math.tan(GLIDE) - hr;
 }
 
-function stallSpeed(geo: Geometry, mass: number): number {
-  return geo.liftK > 0 ? Math.sqrt((mass * G) / geo.liftK) : Infinity;
+/** Stall speed holding up `weight` (N: the weight less any balloons'). */
+function stallSpeed(geo: Geometry, weight: number): number {
+  if (weight <= 0) return 0;
+  return geo.liftK > 0 ? Math.sqrt(weight / geo.liftK) : Infinity;
 }
 
 function refreshMass(s: FlightState): void {
@@ -1456,6 +1685,9 @@ function refreshMass(s: FlightState): void {
  * in the runway left ahead (none off a runway), by a rough thrust and drag
  * model, or its wings pull it over harder than the helper can hold
  * (`rollPull`). Tail surfaces alone never count: they can't lift the nose.
+ * `weight` is what the wings must lift (balloons carry the rest: carrying
+ * it all, it rises on its own); on `water` (floats on the sea) there is
+ * open water ahead instead of a runway.
  */
 function cannotFly(
   s: FlightState,
@@ -1464,18 +1696,20 @@ function cannotFly(
   fwd: Vec3,
   c: Vec3,
   throttle: number,
-  mu: number
+  mu: number,
+  lift: { weight: number; water: boolean }
 ): boolean {
+  if (lift.weight <= 0) return false;
   if (geo.rotateK <= 0 || geo.rollPull > ROLL_HOLD) return true;
   const m = s.mp.mass;
-  const need2 = (m * G) / geo.rotateK;
+  const need2 = lift.weight / geo.rotateK;
   const flat = v3(fwd.x, 0, fwd.z);
   const fl = len(flat);
   if (fl < 1e-6) return true;
   const dir = scale(flat, 1 / fl);
   const v = dot(s.vel, dir);
   if (v > 0 && v * v >= need2) return false;
-  let left = 0;
+  let left = lift.water ? WATER_RUN : 0;
   const r = onRunway(world, c.x, c.z);
   if (r) {
     const { u } = runwayFrame(r, c.x, c.z);
@@ -1489,7 +1723,7 @@ function cannotFly(
     const sp = Math.sqrt(v2);
     const thrust =
       throttle * (geo.prop * (1 - 0.65 * Math.min(sp / 70, 1)) + geo.jet);
-    const f = thrust - geo.dragK * v2 - mu * m * G;
+    const f = thrust - geo.dragK * v2 - mu * lift.weight;
     v2 = Math.max(v2 + (2 * f * dx) / m, 0);
   }
   return v2 < need2;

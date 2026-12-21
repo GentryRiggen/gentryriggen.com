@@ -472,13 +472,14 @@ export const PARTS: Record<PartId, PartDef> = {
     group: "clever",
     size: v3(2.6, 3.2, 2.6),
     mass: 18,
-    // Sits on a top socket.
+    // Sits on a top socket; stays upright on any other.
     mount: sock("bottom", 0, -1.6, 0, NY),
     sockets: [],
+    facing: "plane",
     poses: 1,
     dragArea: 0.3,
     strength: 8,
-    balloon: { lift: 1800 },
+    balloon: { lift: 2400 },
     unlockStars: 0,
   },
   booster: {
@@ -502,19 +503,22 @@ export const PARTS: Record<PartId, PartDef> = {
     mass: 10,
     mount: sock("bottom", 0, -0.2, 0, NY),
     sockets: [],
+    facing: "plane",
     poses: 1,
     dragArea: 0.02,
     strength: 12,
-    chute: { dragArea: 60 },
+    chute: { dragArea: 240 },
     unlockStars: 0,
   },
   floats: {
     id: "floats",
     group: "clever",
-    size: v3(3, 0.6, 0.6),
+    // The pontoon and its strut: deep enough that under a wing it holds a
+    // nose propeller clear of the water (and of the runway).
+    size: v3(3, 1, 0.6),
     mass: 24,
     // A strut: hangs under wings or the body.
-    mount: sock("top", 0, 0.3, 0, Y),
+    mount: sock("top", 0, 0.5, 0, Y),
     sockets: [],
     facing: "plane",
     poses: 1,

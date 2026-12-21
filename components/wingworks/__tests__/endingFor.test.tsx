@@ -58,9 +58,17 @@ describe("endingFor: which card a flight event brings", () => {
   });
 
   it("landed: Landed", () => {
-    const e: FlightEvent = { type: "landed", runway: "home" };
-    expect(endingFor(e, true)).toEqual({ kind: "landed" });
+    const e: FlightEvent = { type: "landed", runway: "home", where: "runway" };
+    expect(endingFor(e, true)).toEqual({ kind: "landed", where: "runway" });
     expect(titleOf(e, true)).toBe("Landed");
+  });
+
+  it("landed on the sea or in a field: Landed, and where", () => {
+    for (const where of ["water", "field"] as const) {
+      const e: FlightEvent = { type: "landed", runway: null, where };
+      expect(endingFor(e, true)).toEqual({ kind: "landed", where });
+      expect(titleOf(e, true)).toBe("Landed");
+    }
   });
 
   it.each<FlightEvent>([
@@ -70,6 +78,9 @@ describe("endingFor: which card a flight event brings", () => {
     { type: "bounds" },
     { type: "tear", uids: ["a"], speed: 9 },
     { type: "splash" },
+    { type: "boost" },
+    { type: "drop", uids: ["b"] },
+    { type: "chute" },
   ])("$type ends nothing", (e) => {
     expect(endingFor(e, true)).toBeNull();
     expect(endingFor(e, false)).toBeNull();

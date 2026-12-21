@@ -128,10 +128,11 @@ export default function FlightRunner({
   const handle = (events: FlightEvent[]) => {
     const l = loop.current;
     for (const e of events) {
-      if (e.type === "tear") {
+      if (e.type === "tear" || e.type === "drop") {
+        // Torn off or dropped (a burnt-out booster): drawn as debris now.
         setAttached(new Set(sim.parts.map((p) => p.placed.uid)));
         setDebrisVersion((v) => v + 1);
-        sounds.tear(e.speed);
+        if (e.type === "tear") sounds.tear(e.speed);
       } else if (e.type === "crash") {
         l.crashAt = l.real;
         if (e.cause === "water") {

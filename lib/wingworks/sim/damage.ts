@@ -165,6 +165,19 @@ export function tearOff(
   return uids;
 }
 
+/**
+ * Burnt-out boosters let go: each (with anything on it) leaves as debris
+ * the way a torn-off part does, tumbling from the plane's own motion, and
+ * the rest flies on (mass, fuel and cargo worked out again). One `drop`
+ * event for them all, never a `tear`: nothing broke. None left on the
+ * plane, no event.
+ */
+export function dropOff(s: FlightState, uids: string[]): FlightEvent[] {
+  const gone: string[] = [];
+  for (const uid of uids) gone.push(...tearOff(s, uid, s.vel));
+  return gone.length > 0 ? [{ type: "drop", uids: gone }] : [];
+}
+
 function finiteOr0(v: Vec3): Vec3 {
   return Number.isFinite(v.x + v.y + v.z) ? v : v3(0, 0, 0);
 }
@@ -183,10 +196,10 @@ function crash(s: FlightState, cause: CrashCause, out: FlightEvent[]): void {
  * off (parents first, so a wing takes its tank and the tank's own hit is
  * then moot). The cockpit hit too hard ends the flight: cause `ground` when
  * the whole plane was coming in that fast, `cockpit` when only the cockpit
- * was (a cartwheel slamming it down). A part hitting the sea faster than
- * WATER_HIT splashes and ends the flight in the water; slower, it only
- * skims (the flight drags it; a plane that comes to rest in the sea sinks:
- * `sinkInSea`).
+ * was (a cartwheel slamming it down). A part other than a float hitting
+ * the sea faster than WATER_HIT splashes and ends the flight in the water;
+ * slower, it only skims (the flight drags it; a plane that comes to rest in
+ * the sea without floats to carry it sinks: `sinkInSea`).
  */
 export function applyImpacts(s: FlightState, impacts: Impact[]): FlightEvent[] {
   const events: FlightEvent[] = [];
@@ -212,7 +225,10 @@ export function applyImpacts(s: FlightState, impacts: Impact[]): FlightEvent[] {
     for (const u of uids) gone.add(u);
     if (uids.length > 0) events.push({ type: "tear", uids, speed: h.speed });
   }
-  const splash = impacts.some((h) => h.sea && h.speed > WATER_HIT);
+  // Floats are made for the water: only their strength limits them.
+  const splash = impacts.some(
+    (h) => h.sea && h.speed > WATER_HIT && !parts[h.part].def.float
+  );
   if (splash || (cockpit && cockpit.sea)) {
     events.push({ type: "splash" });
     crash(s, "water", events);
@@ -228,7 +244,7 @@ export function applyImpacts(s: FlightState, impacts: Impact[]): FlightEvent[] {
 
 /**
  * Settled in the sea with nothing to float on: splash, and the flight ends
- * in the water. (Floats, in a later release, are where a plane stays up.)
+ * in the water. (Floats that can carry the plane hold it up instead.)
  */
 export function sinkInSea(s: FlightState): FlightEvent[] {
   const events: FlightEvent[] = [{ type: "splash" }];

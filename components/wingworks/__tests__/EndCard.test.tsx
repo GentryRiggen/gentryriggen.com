@@ -42,7 +42,7 @@ describe("EndCard: how each flight ends", () => {
   });
 
   it("landed: Landed, with Take off and the hangar", () => {
-    const h = show({ kind: "landed" });
+    const h = show({ kind: "landed", where: "runway" });
     expect(screen.getByRole("heading").textContent).toBe("Landed");
     expect(button(/fly again/i)).toBeNull();
     fireEvent.click(button(/take off/i)!);

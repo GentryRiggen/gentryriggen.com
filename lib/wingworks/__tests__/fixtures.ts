@@ -238,3 +238,102 @@ export function bigWheelsPlane(): PlaneDesign {
     TANK,
   ]);
 }
+
+/**
+ * A balloon on each wing tip of the starter (its roof holds the tank, and a
+ * balloon there would hit the propeller).
+ */
+export function balloonPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "balloon", on: "wing", socket: "tip", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
+/**
+ * The starter minus its wings, propeller and tank (no engine, no fuel),
+ * with a balloon on the cockpit's roof.
+ */
+export function wingsOffBalloonPlane(): PlaneDesign {
+  return build([
+    ...TAIL,
+    GEAR,
+    { part: "balloon", on: "cockpit", socket: "top" },
+  ]);
+}
+
+/**
+ * Three balloons (on the roof and both wing tips) on the starter's wings,
+ * tail and wheels: no engine, no fuel.
+ */
+export function threeBalloonPlane(): PlaneDesign {
+  return build([
+    { ...WINGS, key: "wing" },
+    { part: "balloon", on: "wing", socket: "tip", mirror: true },
+    ...TAIL,
+    GEAR,
+    { part: "balloon", on: "cockpit", socket: "top" },
+  ]);
+}
+
+/** The starter with a booster under each wing. */
+export function boosterPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "booster", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}
+
+/** The starter with boosters under the wings instead of a propeller or tank. */
+export function rocketsOnlyPlane(): PlaneDesign {
+  return build([
+    { part: "nose-cone", on: "cockpit", socket: "nose" },
+    { ...WINGS, key: "wing" },
+    { part: "booster", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+  ]);
+}
+
+/** The starter with its tank under the wings and a parachute on the roof. */
+export function chutePlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "tank-small", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    { part: "parachute", on: "cockpit", socket: "top" },
+  ]);
+}
+
+/** The starter with floats under the wings instead of its wheels. */
+export function floatPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "floats", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    TANK,
+  ]);
+}
+
+/** The starter (wheels and all) with floats under the wings too. */
+export function amphibianPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, key: "wing" },
+    { part: "floats", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}

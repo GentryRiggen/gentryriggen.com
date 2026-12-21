@@ -15,6 +15,7 @@ import { PARTS } from "../parts/catalog";
 import {
   WATER_HIT,
   applyImpacts,
+  dropOff,
   stepDebris,
   subtreeOf,
   tearOff,
@@ -33,6 +34,8 @@ import { massProps } from "../sim/mass";
 import { HOME } from "../world/home";
 import type { World } from "../world/world";
 import {
+  boosterPlane,
+  floatPlane,
   backwardsPropPlane,
   noWingsPlane,
   testPlane,
@@ -204,6 +207,31 @@ describe("tearOff", () => {
   });
 });
 
+describe("dropOff", () => {
+  it("lets burnt-out boosters go as debris: a drop, never a tear", () => {
+    const s = launch(boosterPlane(), v3(0, 400, 0), 45, 0);
+    const mass = s.mp.mass;
+    const fuel = s.fuel;
+    const n = s.parts.length;
+    const boosters = s.parts
+      .filter((p) => p.def.booster)
+      .map((p) => p.placed.uid);
+    const ev = dropOff(s, boosters);
+    expect(ev).toEqual([{ type: "drop", uids: boosters }]);
+    expect(s.parts).toHaveLength(n - 2);
+    expect(s.mp.mass).toBeCloseTo(mass - 2 * PARTS.booster.mass, 6);
+    // Boosters hold no fuel: the tanks keep theirs.
+    expect(s.fuel).toBe(fuel);
+    expect(s.debris.map((d) => d.part)).toEqual(["booster", "booster"]);
+    for (const d of s.debris) {
+      expect(len(d.omega)).toBeGreaterThan(0);
+      expect(Number.isFinite(d.pos.x + d.pos.y + d.pos.z)).toBe(true);
+    }
+    // Gone already: nothing more to drop, no event.
+    expect(dropOff(s, boosters)).toEqual([]);
+  });
+});
+
 describe("crashes", () => {
   it("diving into the hill at 50 m/s tears parts off, then crashes", () => {
     const s = hillDive();
@@ -285,6 +313,16 @@ describe("crashes", () => {
     const hard = brush(6);
     expect(hard.types).toContain("splash");
     expect(hard.ev).toContainEqual({ type: "crash", cause: "water" });
+  });
+
+  it("floats take a hard hit on the sea without a splash", () => {
+    const s = launch(floatPlane(), v3(1300, 2, 0), 25, 0);
+    const float = s.parts.findIndex((p) => p.def.float);
+    const ev = applyImpacts(s, [
+      { part: float, speed: 6, vel: v3(25, -6, 0), n: v3(0, 1, 0), sea: true },
+    ]);
+    expect(ev).toEqual([]);
+    expect(s.phase).toBe("flying");
   });
 
   it("flying into the sea splashes once, then crashes in the water", () => {

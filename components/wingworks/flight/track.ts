@@ -59,11 +59,13 @@ export type Ending =
   | { kind: "crashed"; cause: CrashCause }
   /** Came to rest: on the runway it never left, or anywhere after flying. */
   | { kind: "stuck"; flew: boolean }
-  | { kind: "landed" };
+  /** Stopped after a touchdown: on a runway, on the sea, or in a field. */
+  | { kind: "landed"; where: "runway" | "water" | "field" };
 
 /**
  * The card a flight event brings, or null for the events that end nothing
- * (liftoff, touchdown, tear, fuel-out, bounds, splash). `airborneOnce`:
+ * (liftoff, touchdown, tear, fuel-out, bounds, splash, boost, drop,
+ * chute). `airborneOnce`:
  * the plane has left the ground this flight.
  */
 export function endingFor(
@@ -76,7 +78,7 @@ export function endingFor(
     case "stuck":
       return { kind: "stuck", flew: airborneOnce };
     case "landed":
-      return { kind: "landed" };
+      return { kind: "landed", where: event.where };
     default:
       return null;
   }

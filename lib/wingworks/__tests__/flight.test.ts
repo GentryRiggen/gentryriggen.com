@@ -335,6 +335,7 @@ describe("flight step", () => {
     expect(ev.find((e) => e.type === "landed")).toEqual({
       type: "landed",
       runway: RW.id,
+      where: "runway",
     });
     expect(s.phase).toBe("landed");
     expect(s.fuel).toBe(s.fuelMax);

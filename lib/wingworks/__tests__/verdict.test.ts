@@ -22,6 +22,9 @@ import {
   testPlane,
   tooHeavyPlane,
   wingTankPlane,
+  floatPlane,
+  rocketsOnlyPlane,
+  wingsOffBalloonPlane,
 } from "./fixtures";
 
 function without(d: PlaneDesign, part: string): PlaneDesign {
@@ -201,6 +204,26 @@ describe("verdict", () => {
     );
     expect(analyse(floats).verdict).toMatchObject({ good: true });
     expect(kindOf(floats)).not.toBe("no-wheels");
+  });
+
+  it("a float plane slides off the runway into the air", () => {
+    expect(analyse(floatPlane()).verdict).toMatchObject({
+      kind: "ready",
+      good: true,
+    });
+  });
+
+  it("a balloon with no engine can fly: it rises", () => {
+    const v = analyse(wingsOffBalloonPlane()).verdict;
+    expect(v).toMatchObject({ good: true, canFly: true });
+    expect(v.kind).not.toBe("no-push");
+  });
+
+  it("boosters with no engine can fly: lit on the runway", () => {
+    expect(analyse(rocketsOnlyPlane()).verdict).toMatchObject({
+      good: true,
+      canFly: true,
+    });
   });
 
   it("big fin steadies more than the small fin", () => {
