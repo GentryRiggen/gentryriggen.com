@@ -1,18 +1,22 @@
 import { chooseAction } from "../../battle/ai";
-import { UNITS, unitsCosting } from "../../battle/cards";
+import { UNITS, isArsenal, isCombo, unitsCosting } from "../../battle/cards";
 import { apply } from "../../battle/engine";
 import { overdriveStatus } from "../../battle/overdrive";
-import type { BattleState } from "../../battle/types";
+import type { BattleState, CardId } from "../../battle/types";
 import { publicView } from "../../battle/view";
 import {
   ARM_LENGTH,
   LAST_PUZZLE,
   PUZZLES,
   PUZZLE_ARMS,
+  PUZZLE_SETS,
+  type PuzzleDef,
   armOf,
+  middleOf,
   puzzleBattle,
   puzzleState,
   puzzlesBefore,
+  setOf,
 } from "../puzzles";
 import { solvePuzzle } from "../solve";
 
@@ -70,13 +74,37 @@ describe.each(PUZZLES.map((p) => [p.name, p] as const))("%s", (_name, p) => {
   });
 });
 
-describe("the map", () => {
-  it("is four arms and a middle, each arm its faction's", () => {
-    expect(PUZZLES).toHaveLength(PUZZLE_ARMS.length * ARM_LENGTH + 1);
-    expect(new Set(PUZZLES.map((p) => p.id)).size).toBe(PUZZLES.length);
-    for (const faction of PUZZLE_ARMS) {
-      for (const p of armOf(faction)) expect(p.faction).toBe(faction);
+describe("the second set (0.88.0)", () => {
+  const cardsOf = (rows: PuzzleDef["yours"] | PuzzleDef["theirs"]) =>
+    rows.flat().flatMap((c) => (c ? [typeof c === "string" ? c : c[0]] : []));
+
+  it.each(setOf(2).map((p) => [p.name, p] as const))(
+    "%s plays a combo card, one copy of each special at most",
+    (_name, p) => {
+      const yours: CardId[] = [...cardsOf(p.yours), ...p.hand];
+      expect(yours.some(isCombo)).toBe(true);
+      for (const rows of [yours, cardsOf(p.theirs)]) {
+        const special = rows.filter(isArsenal);
+        expect(new Set(special).size).toBe(special.length);
+      }
     }
+  );
+});
+
+describe("the map", () => {
+  it("is two sets of four arms and a middle, each arm its faction's", () => {
+    expect(new Set(PUZZLES.map((p) => p.id)).size).toBe(PUZZLES.length);
+    for (const set of PUZZLE_SETS) {
+      expect(setOf(set)).toHaveLength(PUZZLE_ARMS.length * ARM_LENGTH + 1);
+      for (const faction of PUZZLE_ARMS) {
+        for (const p of armOf(faction, set)) expect(p.faction).toBe(faction);
+      }
+    }
+    // The first set's ids never change: saves hold them.
+    expect(setOf(1).map((p) => p.id)).toEqual([
+      ..."b1 b2 b3 b4 r1 r2 r3 r4 q1 q2 q3 q4 o1 o2 o3 o4 z1".split(" "),
+    ]);
+    expect(LAST_PUZZLE).toBe("z1");
   });
 
   it("opens along each arm, and the middle once all four are done", () => {
@@ -89,5 +117,22 @@ describe("the map", () => {
     expect(ends).toHaveLength(4);
     expect(puzzleState(LAST_PUZZLE, ends.slice(1))).toBe("shut");
     expect(puzzleState(LAST_PUZZLE, ends)).toBe("open");
+  });
+
+  it("opens a second-set arm once the same arm of the first is done", () => {
+    const firstArm = armOf("overwatch", 1);
+    const [start, next] = armOf("overwatch", 2);
+    const armDone = firstArm.map((p) => p.id);
+    expect(puzzleState(start.id, armDone.slice(0, -1))).toBe("shut");
+    expect(puzzleState(start.id, armDone)).toBe("open");
+    expect(puzzleState(next.id, armDone)).toBe("shut");
+    // Someone who has solved the whole first set has four open at once.
+    const all = setOf(1).map((p) => p.id);
+    const open = setOf(2).filter((p) => puzzleState(p.id, all) === "open");
+    expect(open.map((p) => p.faction)).toEqual(PUZZLE_ARMS);
+    const middle = middleOf(2);
+    expect(puzzlesBefore(middle)).toEqual(
+      PUZZLE_ARMS.map((f) => armOf(f, 2)[ARM_LENGTH - 1].id)
+    );
   });
 });

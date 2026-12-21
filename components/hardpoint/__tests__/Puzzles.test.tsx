@@ -1,7 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { apply } from "@/lib/hardpoint/battle/engine";
-import type { Action } from "@/lib/hardpoint/battle/types";
-import { puzzleBattle, puzzleById } from "@/lib/hardpoint/puzzles/puzzles";
+import type { Action, BattleState } from "@/lib/hardpoint/battle/types";
+import {
+  PUZZLES,
+  puzzleBattle,
+  puzzleById,
+} from "@/lib/hardpoint/puzzles/puzzles";
 import { solvePuzzle } from "@/lib/hardpoint/puzzles/solve";
 import { SAVE_KEY } from "@/lib/hardpoint/save";
 import { veteranSave } from "@/lib/hardpoint/testing/saves";
@@ -83,7 +87,46 @@ describe("the puzzles (0.35.0)", () => {
     click("hp-puzzle-reset");
     expect(screen.getByTestId("hp-puzzle-reset")).toBeDisabled();
     click("hp-puzzle-exit");
-    expect(screen.getByTestId("hp-puzzles-solved")).toHaveTextContent("0/17");
+    expect(screen.getByTestId("hp-puzzles-solved")).toHaveTextContent(
+      `0/${PUZZLES.filter((p) => p.set === 1).length}`
+    );
     expect(stored().puzzles).toEqual([]);
+  });
+
+  it("takes back one move at a time, exactly as it was (0.88.0)", () => {
+    let now: BattleState | null = null;
+    render(<Hardpoint />);
+    click("hp-puzzles-open");
+    click("hp-puzzle-o1");
+    const hooks = (
+      window as unknown as { __hardpoint: { getPuzzle: () => BattleState } }
+    ).__hardpoint;
+    const start = hooks.getPuzzle();
+    expect(screen.getByTestId("hp-puzzle-undo")).toBeDisabled();
+    const [first, second] = solvePuzzle(puzzleBattle(puzzleById("o1"))) ?? [];
+    tap(first);
+    act(() => jest.advanceTimersByTime(1000));
+    const afterFirst = hooks.getPuzzle();
+    tap(second);
+    act(() => jest.advanceTimersByTime(1000));
+    expect(hooks.getPuzzle()).not.toEqual(afterFirst);
+
+    click("hp-puzzle-undo");
+    now = hooks.getPuzzle();
+    expect(now).toEqual(afterFirst);
+    click("hp-puzzle-undo");
+    expect(hooks.getPuzzle()).toEqual(start);
+    expect(screen.getByTestId("hp-puzzle-undo")).toBeDisabled();
+    expect(screen.getByTestId("hp-puzzle-reset")).toBeDisabled();
+
+    // And the whole way through again from there still wins.
+    let state = start;
+    for (const action of solvePuzzle(start) ?? []) {
+      tap(action);
+      state = apply(state, action).state;
+      act(() => jest.advanceTimersByTime(1000));
+    }
+    expect(state.winner).toBe("player");
+    expect(stored().puzzles).toEqual(["o1"]);
   });
 });

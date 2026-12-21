@@ -448,6 +448,8 @@ export default function Hardpoint() {
   const [viewing, setViewing] = useState<FactionId>("brass");
   /** The puzzle being played, and the one just solved (the map shows it). */
   const [puzzleId, setPuzzleId] = useState(PUZZLES[0].id);
+  /** Whether one has been played since the game opened (the map's set). */
+  const [hasPlayedPuzzle, setHasPlayedPuzzle] = useState(false);
   const [justSolved, setJustSolved] = useState<string | null>(null);
   /** The puzzle's board now (test hooks only). */
   const puzzleNow = useRef<BattleState | null>(null);
@@ -1336,6 +1338,7 @@ export default function Hardpoint() {
     setJustSolved(null);
     setPuzzleBoard(null);
     setPuzzleId(id);
+    setHasPlayedPuzzle(true);
     setScreen("puzzle");
   }, []);
 
@@ -2314,6 +2317,7 @@ export default function Hardpoint() {
           <PuzzleMap
             solved={save.puzzles}
             justSolved={justSolved}
+            lastPlayed={hasPlayedPuzzle ? puzzleId : null}
             onPick={startPuzzle}
             onBack={() => setScreen("title")}
           />

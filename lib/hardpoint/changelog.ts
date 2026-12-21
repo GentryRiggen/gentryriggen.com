@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.89.0",
+    date: "2026-12-20",
+    title: "Puzzles, set two",
+    highlights: [
+      "Seventeen new puzzles, 34 in all, on a second map: Set two, switched with the 1 and 2 at the top of the Puzzles screen. Same rule as before: one turn, and their Walker has exactly as much hull as the best turn can do.",
+      "The boards are bigger and busier, and they're built on the combo and special cards: Loaders and Breachers, Grudge Engines that need to be hit first, Chain Guns and Ripsaws, Sleepers, Knives, Rail Guns and Fire Control, and The Quiet finally get to use EMP, Turncoat and Rigged.",
+      "Each arm of set two opens once you've finished that faction's arm of set one. Done set one already? All four are open now. The middle opens when all four new arms are done.",
+      "Undo takes back one move at a time, as many as you like, and puts the board back exactly as it was. It's the arrow beside the way out on a phone, and beside Start over on an iPad.",
+    ],
+  },
+  {
     version: "0.88.0",
     date: "2026-12-20",
     title: "The late show",
