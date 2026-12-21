@@ -15,6 +15,7 @@ import Buildings from "./world/Buildings";
 import Clouds from "./world/Clouds";
 import Forest from "./world/Forest";
 import Sea from "./world/Sea";
+import SunShafts from "./world/SunShafts";
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 
@@ -182,6 +183,7 @@ export default function FlightScene({
       <Forest world={HOME} />
       <Buildings world={HOME} />
       <Clouds />
+      <SunShafts />
     </>
   );
 }

@@ -7,7 +7,7 @@
 // landscape (1133x744 CSS px at 2x): the hangar, then the flight at takeoff
 // (on the runway), the coast (lighthouse ahead-left, like art 1), toward
 // the sun over the sea (like art 4) and over the island (south shore, heading
-// north). The air shots use the test hook `place(..., hold: true)`.
+// north), and up among the clouds. The air shots use the test hook `place(..., hold: true)`.
 // --reduced takes them with reduced motion asked for (the still look).
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -93,4 +93,19 @@ await shot("flight-sun");
 // Island: 250 m up over the south shore, heading north (-z).
 await place({ x: 0, y: 250, z: 900, heading: -Math.PI / 2 });
 await shot("flight-island");
+
+// Clouds: up at cloud height off the island's east side, a near cloud ahead
+// and a little to one side, heading toward the sun so it is lit from behind
+// (like art 3). The cloud's middle and base are from `cloudPuffs()` in
+// components/wingworks/flight/world/Clouds.tsx: change both together.
+const CLOUD = { x: 1005, z: -341, base: 257 };
+const sunLen = Math.hypot(SUN.x, SUN.z);
+const [sx, sz] = [SUN.x / sunLen, SUN.z / sunLen];
+await place({
+  x: CLOUD.x - sx * 600 - sz * 220,
+  y: CLOUD.base + 40,
+  z: CLOUD.z - sz * 600 + sx * 220,
+  heading: Math.atan2(sz, sx),
+});
+await shot("flight-clouds");
 await browser.close();
