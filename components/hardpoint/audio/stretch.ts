@@ -21,6 +21,8 @@ export function stretchSamples(
   const size = half * 2;
   if (speed === 1 || input.length < size * 2) return input;
   const nudge = Math.round(NUDGE_S * sampleRate);
+  /** Well under half a wave of the highest voice: no match falls between. */
+  const coarse = Math.max(2, Math.round(sampleRate / 6000));
   const out = new Float32Array(Math.ceil(input.length / speed) + size);
   const fade = Float32Array.from(
     { length: half },
@@ -33,13 +35,13 @@ export function stretchSamples(
   for (;;) {
     const ideal = Math.round(at * speed);
     if (ideal + nudge + size > input.length) break;
+    // Coarse steps first, then every sample round the best (0.88.0: a
+    // third of the work, so a line starts without a hitch on a phone).
     let best = ideal;
     let score = -Infinity;
-    for (
-      let from = Math.max(0, ideal - nudge);
-      from <= ideal + nudge;
-      from += 2
-    ) {
+    const lowest = Math.max(0, ideal - nudge);
+    const highest = ideal + nudge;
+    const fit = (from: number) => {
       let match = 0;
       for (let i = 0; i < half; i += SKIP)
         match += input[follows + i] * input[from + i];
@@ -47,7 +49,15 @@ export function stretchSamples(
         score = match;
         best = from;
       }
-    }
+    };
+    for (let from = lowest; from <= highest; from += coarse) fit(from);
+    const around = best;
+    for (
+      let from = Math.max(lowest, around - coarse + 1);
+      from <= Math.min(highest, around + coarse - 1);
+      from += 1
+    )
+      if (from !== around) fit(from);
     for (let i = 0; i < half; i += 1)
       out[at + i] =
         input[follows + i] * (1 - fade[i]) + input[best + i] * fade[i];
