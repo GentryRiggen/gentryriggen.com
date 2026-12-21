@@ -3,7 +3,7 @@
 // collides); the world's own landmarks stay where lib/wingworks puts them.
 // Deterministic: the island looks the same every flight.
 import { runwayFrame, type World } from "@/lib/wingworks/world/world";
-import { HANGAR_POS } from "@/lib/wingworks/world/home";
+import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
 import { hash } from "../../look/hash";
 
 /** Smooth value noise, 0..1, about `scale` metres across a bump. */
@@ -21,6 +21,78 @@ export function noise(x: number, z: number, scale: number): number {
   const c = hash(ix, iz + 1);
   const d = hash(ix + 1, iz + 1);
   return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
+}
+
+const TAU = Math.PI * 2;
+/** Shore radii round the home island, one every half degree. */
+const SHORE_STEPS = 720;
+let shoreTable: Float32Array | null = null;
+
+/** Where the home island's land meets the sea along each angle, m. */
+function shoreRadii(): Float32Array {
+  if (shoreTable) return shoreTable;
+  const t = new Float32Array(SHORE_STEPS);
+  for (let i = 0; i < SHORE_STEPS; i++) {
+    const c = Math.cos((i / SHORE_STEPS) * TAU);
+    const s = Math.sin((i / SHORE_STEPS) * TAU);
+    let lo = 1150;
+    while (lo > 0 && HOME.heightAt(lo * c, lo * s) <= 0) lo -= 10;
+    let hi = lo + 10;
+    for (let k = 0; k < 12; k++) {
+      const mid = (lo + hi) / 2;
+      if (HOME.heightAt(mid * c, mid * s) > 0) lo = mid;
+      else hi = mid;
+    }
+    t[i] = lo;
+  }
+  shoreTable = t;
+  return t;
+}
+
+function shoreRadius(a: number): number {
+  const t = shoreRadii();
+  const f = ((((a / TAU) % 1) + 1) % 1) * SHORE_STEPS;
+  const i = Math.floor(f);
+  const r0 = t[i % SHORE_STEPS];
+  return r0 + (t[(i + 1) % SHORE_STEPS] - r0) * (f - i);
+}
+
+/** Knots of the angular noise that picks the rocky stretches. */
+const COAST_KNOTS = 11;
+/** The lighthouse's angle round the island: its point is always rock. */
+const LIGHTHOUSE_ANGLE = (() => {
+  const l = HOME.landmarks.find((m) => m.kind === "lighthouse");
+  return l ? Math.atan2(l.pos.z, l.pos.x) : 2.4;
+})();
+
+/** 0..1 round the coast: high along its rocky stretches. */
+function rockyCoast(a: number): number {
+  const f = ((((a / TAU) % 1) + 1) % 1) * COAST_KNOTS;
+  const i = Math.floor(f);
+  const t = f - i;
+  const s = t * t * (3 - 2 * t);
+  const v0 = hash(i % COAST_KNOTS, 61.3);
+  const v = v0 + (hash((i + 1) % COAST_KNOTS, 61.3) - v0) * s;
+  const stretch = Math.min(1, Math.max(0, (v - 0.72) / 0.12));
+  let da = Math.abs(a - LIGHTHOUSE_ANGLE) % TAU;
+  if (da > Math.PI) da = TAU - da;
+  return Math.max(stretch, Math.exp(-((da / 0.17) ** 2)));
+}
+
+/**
+ * 0..1: how much of a rocky headland this is. High along a few stretches of
+ * the home island's coast (always the lighthouse's point), from the water
+ * up to a ragged edge some 20 to 50 m inland, and 0 further in, where the
+ * beaches and meadows are.
+ */
+export function headland(x: number, z: number): number {
+  const a = Math.atan2(z, x);
+  const coast = rockyCoast(a);
+  if (coast <= 0) return 0;
+  const inland = shoreRadius(a) - Math.hypot(x, z);
+  const edge = 18 + noise(x + 77, z - 13, 38) * 24;
+  const fade = 1 - (inland - edge) / 20;
+  return coast * Math.min(1, Math.max(0, fade));
 }
 
 /** 0..1: how wooded the land is here (before height and slope). */
@@ -129,11 +201,25 @@ export function scatterTrees(world: World): Record<TreeKind, Prop[]> {
       const slope = slopeAt(world, x, z);
       const rot = hash(x, z + 5) * Math.PI * 2;
       const tint = hash(x + 3, z - 9);
-      // Palms along the top of the beach, in loose groups.
-      if (h < 4.2) {
+      // Palms along the beaches, in loose groups, leaning a little out to
+      // sea (a palm's lean is along its own +x); none on the rocks.
+      if (h < 5) {
         const grove = noise(x + 40, z - 70, 90);
-        if (grove > 0.55 && pick < (grove - 0.55) * 1.6)
-          out.palm.push({ x, y: h, z, s: 0.8 + tint * 0.45, rot, tint });
+        if (
+          grove > 0.32 &&
+          pick < Math.min(0.65, (grove - 0.32) * 2) &&
+          headland(x, z) < 0.4
+        ) {
+          const seaward = -Math.atan2(z, x) + (tint - 0.5) * 0.9;
+          out.palm.push({
+            x,
+            y: h,
+            z,
+            s: 0.8 + tint * 0.45,
+            rot: seaward,
+            tint,
+          });
+        }
         continue;
       }
       if (h > 118 || slope > 0.85) continue;
@@ -144,9 +230,10 @@ export function scatterTrees(world: World): Record<TreeKind, Prop[]> {
       if (h > 38) p = Math.max(p, 0.42 - Math.max(0, h - 80) * 0.008);
       if (slope > 0.5) p *= 0.5;
       if (pick >= p) continue;
-      const highUp = h > 32 + noise(x, z, 60) * 30;
+      // Rounded trees inland, pines only up the hill.
+      const highUp = h > 48 + noise(x, z, 60) * 30;
       const s = 0.75 + hash(x * 1.7, z * 0.7) * 0.55 + (wood > 0.6 ? 0.15 : 0);
-      (highUp || (wood > 0.72 && tint > 0.55) ? out.pine : out.round).push({
+      (highUp ? out.pine : out.round).push({
         x,
         y: h,
         z,
@@ -174,7 +261,10 @@ export function scatterTrees(world: World): Record<TreeKind, Prop[]> {
   return out;
 }
 
-/** Boulders: the world's shore rocks, plus more on the hill and beaches. */
+/**
+ * Boulders: the world's shore rocks, more on the hill and along the
+ * waterline, and clusters of big ones on the home island's headlands.
+ */
 export function scatterRocks(world: World): Prop[] {
   const out: Prop[] = [];
   for (const l of world.landmarks)
@@ -211,6 +301,43 @@ export function scatterRocks(world: World): Prop[] {
         rot: hash(z, x) * Math.PI * 2,
         tint: hash(x - 1, z + 1),
       });
+    }
+  }
+  // Clusters of big boulders (3 to 13 m, a big one in the middle) along the
+  // headlands, from the grass down into the water, mostly half buried.
+  const lighthouse = world.landmarks.find((l) => l.kind === "lighthouse");
+  const cstep = 24;
+  for (let gz = -R; gz <= R; gz += cstep) {
+    for (let gx = -R; gx <= R; gx += cstep) {
+      const cx = gx + (hash(gx * 0.41 + 5, gz * 0.17 - 3) - 0.5) * cstep;
+      const cz = gz + (hash(gz * 0.23 - 1, gx * 0.61 + 9) - 0.5) * cstep;
+      if (headland(cx, cz) < 0.55) continue;
+      const hc = world.heightAt(cx, cz);
+      if (hc < -3 || hc > 12 || keepClear(world, cx, cz)) continue;
+      if (hash(cx * 0.19 - 7, cz * 0.31 + 2) > 0.75) continue;
+      const n = 2 + Math.floor(hash(cx * 0.7, cz * 0.9 - 4) * 4);
+      for (let k = 0; k < n; k++) {
+        const a = hash(cx + k * 3.1, cz - k * 1.7) * Math.PI * 2;
+        const r = k === 0 ? 0 : 5 + hash(cz + k, cx - k * 2.3) * 10;
+        const x = cx + Math.cos(a) * r;
+        const z = cz + Math.sin(a) * r;
+        const h = world.heightAt(x, z);
+        if (h < -2.5) continue;
+        if (
+          lighthouse &&
+          Math.hypot(x - lighthouse.pos.x - 4, z - lighthouse.pos.z) < 16
+        )
+          continue;
+        const big = hash(x * 1.3 + 2, z * 0.7 - 5);
+        out.push({
+          x,
+          y: h,
+          z,
+          s: k === 0 ? 2.4 + big * 1.4 : 1 + big * big * 1.8,
+          rot: hash(z * 0.9, x * 1.1) * Math.PI * 2,
+          tint: hash(x + 4, z - 2),
+        });
+      }
     }
   }
   return out;

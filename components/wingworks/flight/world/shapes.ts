@@ -127,11 +127,11 @@ export function palmTree(): BufferGeometry {
   return merged(parts);
 }
 
-/** A boulder, lumpy and squat, about 3.5 m across at size 1. */
+/** A boulder, lumpy and chunky, about 3.5 m across at size 1. */
 export function boulder(): BufferGeometry {
   return merged([
     piece(lumpy(new IcosahedronGeometry(1.8, 0), 0.45), "#ffffff", {
-      size: [1.15, 0.7, 1],
+      size: [1.05, 1, 1],
     }),
   ]);
 }

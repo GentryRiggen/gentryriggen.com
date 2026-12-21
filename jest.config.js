@@ -37,6 +37,7 @@ const customJestConfig = {
     "<rootDir>/.claude/",
     "<rootDir>/firestore-tests/",
     "/__tests__/fixtures\\.ts$",
+    "/__tests__/drawnBounds\\.ts$",
     "/__tests__/nightSim\\.ts$",
     "/__tests__/skySim\\.ts$",
     "/__tests__/lastSim\\.ts$",

@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Quaternion, Vector3, type Group } from "three";
 import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
 import { setFlightHooks } from "@/lib/wingworks/testHooks";
+import { createFlightHooks } from "./flightHooks";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
 import { qRotate } from "@/lib/wingworks/math";
@@ -239,46 +240,22 @@ export default function FlightRunner({
     return sim.phase;
   };
   const gl = useThree((st) => st.gl);
-  useEffect(
-    () =>
-      !TEST_HOOKS_ENABLED
-        ? undefined
-        : setFlightHooks({
-            phase: () => sim.phase,
-            /** Last frame's draw calls and triangles (shadow pass included). */
-            renderInfo: () => ({
-              calls: gl.info.render.calls,
-              triangles: gl.info.render.triangles,
-            }),
-            /** The balloons, boosters and parachute now (a copy). */
-            clever: () =>
-              JSON.parse(JSON.stringify(sim.clever)) as FlightState["clever"],
-            parts: () => sim.parts.map((p) => p.def.id),
-            where: () => {
-              const a = attitudeOf(sim.rot);
-              return { ...sim.pos, heading: a.heading, pitch: a.pitch };
-            },
-            fastForward: (seconds: number, input: FlightInput = HANDS_OFF) => {
-              const n = Math.round(Math.max(0, Math.min(seconds, 600)) / STEP);
-              for (let i = 0; i < n; i++) handle(step(sim, input, HOME));
-              return settle(n);
-            },
-            /** The sims' robot pilot flies it home and lands (loaded on use). */
-            land: async (seconds: number) => {
-              const { botInput } = await import("@/lib/wingworks/sim/bot");
-              const n = Math.round(Math.max(0, Math.min(seconds, 900)) / STEP);
-              let i = 0;
-              for (; i < n; i++) {
-                if (sim.phase !== "rolling" && sim.phase !== "flying") break;
-                const goal = i * STEP < 40 ? "climb" : "land";
-                handle(step(sim, botInput(sim, HOME, { kind: goal }), HOME));
-              }
-              return settle(i);
-            },
-          }),
+  const hold = useRef<() => boolean>(() => false);
+  useEffect(() => {
+    if (!TEST_HOOKS_ENABLED) return undefined;
+    const made = createFlightHooks({
+      sim,
+      handle,
+      settle,
+      renderInfo: () => ({
+        calls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+      }),
+    });
+    hold.current = made.held;
+    return setFlightHooks(made.hooks);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sim, gl]
-  );
+  }, [sim, gl]);
 
   useEffect(() => () => sounds.hush(), [sounds]);
 
@@ -308,7 +285,10 @@ export default function FlightRunner({
     }
     const slow = l.crashAt >= 0 && l.real - l.crashAt < SLOW_FOR ? SLOW : 1;
     const flightDt = dt * slow;
-    const { steps, acc } = advance(l.acc, flightDt);
+    // A held test plane (`place`) stands still while the scene draws.
+    const { steps, acc } = hold.current()
+      ? { steps: 0, acc: 0 }
+      : advance(l.acc, flightDt);
     l.acc = acc;
     track.time += flightDt;
     const flying = sim.phase === "rolling" || sim.phase === "flying";
@@ -382,6 +362,7 @@ export default function FlightRunner({
         <PlaneModel
           design={design}
           only={attached}
+          merged
           spin={engineOn ? PROP_SPIN : 0}
           live={sim}
         />

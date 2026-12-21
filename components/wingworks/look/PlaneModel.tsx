@@ -14,6 +14,7 @@ import {
   type LivePlane,
 } from "./CleverFx";
 import { materialFor, type Look } from "./materials";
+import { mergePlane } from "./mergePlane";
 import PartMesh from "./PartMesh";
 
 interface PlaneModelProps {
@@ -32,6 +33,11 @@ interface PlaneModelProps {
    * the boosters' flames, the parachute's canopy and the jet's glow.
    */
   live?: LivePlane;
+  /**
+   * Draw every part's still pieces as one mesh per paint (the flying plane);
+   * parts then only draw what moves. Not for ghosts or a selection halo.
+   */
+  merged?: boolean;
   ref?: Ref<Group>;
 }
 
@@ -53,6 +59,7 @@ export default function PlaneModel({
   spin = 0,
   shadows = true,
   live,
+  merged = false,
   ref,
 }: PlaneModelProps) {
   const parts = useMemo(() => layout(design.parts), [design.parts]);
@@ -72,8 +79,27 @@ export default function PlaneModel({
     glow.emissive.copy(GLOW_IDLE).lerp(GLOW_FULL, t);
     glow.emissiveIntensity = 0.8 + 1.2 * t;
   });
+  const baked = useMemo(
+    () => (merged ? mergePlane(parts, only) : []),
+    [merged, parts, only]
+  );
+  useEffect(
+    () => () => {
+      for (const b of baked) b.geometry.dispose();
+    },
+    [baked]
+  );
   return (
     <group ref={ref}>
+      {baked.map((b) => (
+        <mesh
+          key={b.paint}
+          geometry={b.geometry}
+          material={materialFor(b.paint, "normal")}
+          castShadow={shadows}
+          receiveShadow={shadows}
+        />
+      ))}
       {parts.map((r) => {
         const uid = r.placed.uid;
         if (only && !only.has(uid)) return null;
@@ -99,6 +125,7 @@ export default function PlaneModel({
                       : undefined
                   }
                   glowMaterial={glow}
+                  merged={merged}
                 />
                 {live && def.booster && (
                   <BoosterFlame lit={() => uid in live.clever.boosterLeft} />

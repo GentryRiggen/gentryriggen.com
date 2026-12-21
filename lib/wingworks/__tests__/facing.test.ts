@@ -178,11 +178,15 @@ describe("propellers off the nose sit ahead of their parent", () => {
   const tipZ = world(w, PARTS["wing-small"].sockets[0].pos).z;
   const half = PARTS.propeller.size.x / 2;
 
+  // The drawn leading edge at a socket (0.3.0), not the box's front.
+  const edgeAt = (id: string) =>
+    w.pos.x + PARTS["wing-small"].sockets.find((s) => s.id === id)!.front!;
+
   it("on a wing tip: centred on the tip, just ahead of the leading edge", () => {
     const p = lay(wing, P("x", "propeller", "w", "tip"));
     expect(p.pos.z).toBeCloseTo(tipZ, 9);
-    expect(p.pos.x - half).toBeGreaterThanOrEqual(maxX(w) - 1e-9);
-    expect(p.pos.x - half).toBeCloseTo(maxX(w), 9);
+    expect(p.pos.x - half).toBeGreaterThanOrEqual(edgeAt("tip") - 1e-9);
+    expect(p.pos.x - half).toBeCloseTo(edgeAt("tip"), 9);
   });
 
   it("under a wing: ahead of the leading edge, overlapping nothing", () => {
@@ -200,7 +204,11 @@ describe("propellers off the nose sit ahead of their parent", () => {
     expect(props).toHaveLength(2);
     for (const p of props) {
       const wingR = r.find((q) => q.placed.uid === p.placed.parent)!;
-      expect(minX(p)).toBeGreaterThanOrEqual(maxX(wingR) - 1e-9);
+      expect(minX(p)).toBeGreaterThanOrEqual(
+        wingR.pos.x +
+          wingR.def.sockets.find((s) => s.id === "under")!.front! -
+          1e-9
+      );
       expect(p.pos.y).toBeLessThan(0);
     }
     const uids = new Set(props.map((p) => p.placed.uid));

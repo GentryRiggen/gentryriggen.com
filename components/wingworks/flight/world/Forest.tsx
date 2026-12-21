@@ -55,14 +55,16 @@ function Kind({ make, props, tintOf, sink, tilt }: KindProps) {
   );
 }
 
-// Each tree a little lighter, darker, yellower or bluer than the next.
-const LEAF_A = new Color(0.82, 0.9, 0.8);
-const LEAF_B = new Color(1.12, 1.08, 0.86);
+// Each tree a little lighter, darker or yellower than the next, all
+// leaning warm (the low sun does the rest).
+const LEAF_A = new Color(0.8, 0.86, 0.66);
+const LEAF_B = new Color(1.2, 1.12, 0.66);
 function leafTint(t: number, out: Color): Color {
   return out.copy(LEAF_A).lerp(LEAF_B, t);
 }
-const ROCK_A = new Color("#9d968c");
-const ROCK_B = new Color("#d2cbbd");
+// Warm stone, from shaded brown to a sunlit sandy beige.
+const ROCK_A = new Color("#8c7b6a");
+const ROCK_B = new Color("#b59c7e");
 function rockTint(t: number, out: Color): Color {
   return out.copy(ROCK_A).lerp(ROCK_B, t);
 }
@@ -80,7 +82,7 @@ export default function Forest({ world }: ForestProps) {
       <Kind make={roundTree} props={trees.round} tintOf={leafTint} sink={0.3} />
       <Kind make={pineTree} props={trees.pine} tintOf={leafTint} sink={0.3} />
       <Kind make={palmTree} props={trees.palm} tintOf={leafTint} sink={0.2} />
-      <Kind make={boulder} props={rocks} tintOf={rockTint} sink={0.5} tilt />
+      <Kind make={boulder} props={rocks} tintOf={rockTint} sink={0.15} tilt />
     </>
   );
 }

@@ -46,6 +46,28 @@ const WING_BIPLANE_SPAN = 3.6;
 const BIPLANE_LOWER_Y = -0.72;
 const BIPLANE_LOWER_TIP = 1.62;
 
+/**
+ * A wing's drawn leading edge (part-local x) at span position z: linear from
+ * the root to the tip, the same numbers wingPanel is given in
+ * components/wingworks/look/partShapes/wings.ts.
+ */
+function leAt(
+  z0: number,
+  z1: number,
+  rootLe: number,
+  tipLe: number,
+  z: number
+): number {
+  return rootLe + (tipLe - rootLe) * ((z - z0) / (z1 - z0));
+}
+/** The plain wings: z from -half - 0.12 to half, le chord/2 to -16% chord. */
+const plainLe = (span: number, chord: number, z: number) =>
+  leAt(-span / 2 - 0.12, span / 2, chord / 2, chord / 2 - chord * 0.16, z);
+const biplaneLe = (z: number) => leAt(-1.92, 1.62, 0.6, 0.52, z);
+const deltaLe = (z: number) => leAt(-1.62, 1.5, 1.45, -0.2, z);
+
+const withFront = (s: Socket, front: number): Socket => ({ ...s, front });
+
 export const PARTS: Record<PartId, PartDef> = {
   cockpit: {
     id: "cockpit",
@@ -189,8 +211,14 @@ export const PARTS: Record<PartId, PartDef> = {
     mass: 22,
     mount: sock("root", 0, 0, -WING_SMALL_SPAN / 2, NZ),
     sockets: [
-      sock("tip", 0, 0, WING_SMALL_SPAN / 2, Z),
-      sock("under", 0, -0.06, 0.9, NY),
+      withFront(
+        sock("tip", 0, 0, WING_SMALL_SPAN / 2, Z),
+        plainLe(WING_SMALL_SPAN, 1.4, WING_SMALL_SPAN / 2)
+      ),
+      withFront(
+        sock("under", 0, -0.06, 0.9, NY),
+        plainLe(WING_SMALL_SPAN, 1.4, 0.9)
+      ),
     ],
     poses: 1,
     dragArea: 0.01,
@@ -210,8 +238,14 @@ export const PARTS: Record<PartId, PartDef> = {
     mass: 36,
     mount: sock("root", 0, 0, -WING_BIG_SPAN / 2, NZ),
     sockets: [
-      sock("tip", 0, 0, WING_BIG_SPAN / 2, Z),
-      sock("under", 0, -0.07, 1.1, NY),
+      withFront(
+        sock("tip", 0, 0, WING_BIG_SPAN / 2, Z),
+        plainLe(WING_BIG_SPAN, 1.8, WING_BIG_SPAN / 2)
+      ),
+      withFront(
+        sock("under", 0, -0.07, 1.1, NY),
+        plainLe(WING_BIG_SPAN, 1.8, 1.1)
+      ),
     ],
     poses: 1,
     dragArea: 0.015,
@@ -231,8 +265,11 @@ export const PARTS: Record<PartId, PartDef> = {
     mass: 40,
     mount: sock("root", 0, 0, -WING_DELTA_SPAN / 2, NZ),
     sockets: [
-      sock("tip", 0, 0, WING_DELTA_SPAN / 2, Z),
-      sock("under", 0, -0.07, 0.75, NY),
+      withFront(
+        sock("tip", 0, 0, WING_DELTA_SPAN / 2, Z),
+        deltaLe(WING_DELTA_SPAN / 2)
+      ),
+      withFront(sock("under", 0, -0.07, 0.75, NY), deltaLe(0.75)),
     ],
     poses: 1,
     dragArea: 0.012,
@@ -254,8 +291,11 @@ export const PARTS: Record<PartId, PartDef> = {
     mount: sock("root", 0, 0, -WING_BIPLANE_SPAN / 2, NZ),
     sockets: [
       // On the lower panel's tip, so a tip tank sits on a real wing tip.
-      sock("tip", 0, BIPLANE_LOWER_Y, BIPLANE_LOWER_TIP, Z),
-      sock("under", 0, -0.8, 0.9, NY),
+      withFront(
+        sock("tip", 0, BIPLANE_LOWER_Y, BIPLANE_LOWER_TIP, Z),
+        biplaneLe(BIPLANE_LOWER_TIP)
+      ),
+      withFront(sock("under", 0, -0.8, 0.9, NY), biplaneLe(0.9)),
     ],
     poses: 1,
     dragArea: 0.03,

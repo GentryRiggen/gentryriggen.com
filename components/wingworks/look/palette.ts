@@ -4,17 +4,10 @@
  * strings for three.js; UI colours are Tailwind class strings.
  */
 export const PALETTE = {
-  /** Sky straight up, at the horizon, and the warm haze by the low sun. */
-  zenith: "#4f95dc",
-  horizon: "#cfe3f1",
-  sunHaze: "#ffe7c4",
-  sun: "#fff1d6",
-  sea: "#3f8fc0",
-  seaShallow: "#6fc0cf",
-  sand: "#e9dcb8",
-  grass: "#8fbf6a",
-  grassDark: "#6fa356",
-  rock: "#a7a299",
+  /**
+   * The sky, haze and light are golden hour's (goldenHour.ts); the land and
+   * sea colours are the terrain's and the sea's own (flight/terrain.ts).
+   */
   runway: "#6d737b",
   runwayLine: "#f2f2ee",
 

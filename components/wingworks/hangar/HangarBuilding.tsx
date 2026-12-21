@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BufferGeometry,
   CanvasTexture,
@@ -10,9 +10,11 @@ import {
   Shape,
   ShapeGeometry,
   SRGBColorSpace,
+  type Group,
 } from "three";
 import { PALETTE } from "../look/palette";
 import PartMesh from "../look/PartMesh";
+import { shadeRoom } from "./shade";
 
 /** The hangar's inside, metres: x across, z deep, doors on the -z wall. */
 export const HANGAR = {
@@ -21,6 +23,23 @@ export const HANGAR = {
   wall: 8,
   rise: 5,
   doorHalf: 15,
+  /** The open doorway's top: above the eaves, so the low sun reaches in. */
+  doorTop: 9.5,
+} as const;
+
+/**
+ * The inside's own colours: warm and a little dark, so the sun coming in
+ * through the doors is the bright thing in the room (the outside of the
+ * shed, seen in flight, keeps the palette's white).
+ */
+const INSIDE = {
+  wall: "#bcb2a4",
+  wallLow: "#8f877d",
+  rib: "#8c8174",
+  roof: "#a59d92",
+  floor: "#b0aaa0",
+  /** The sky through the high windows. */
+  window: "#cfe0e8",
 } as const;
 
 const R = (HANGAR.halfW ** 2 + HANGAR.rise ** 2) / (2 * HANGAR.rise);
@@ -65,8 +84,11 @@ function roofGeometry(): BufferGeometry {
   return g;
 }
 
-/** The arched end wall above the eaves. */
-function gableGeometry(): ShapeGeometry {
+/**
+ * The arched end wall above the eaves; with `door`, the doorway's top is
+ * cut out of it.
+ */
+function gableGeometry(door = false): ShapeGeometry {
   const s = new Shape();
   s.moveTo(-HANGAR.halfW, HANGAR.wall);
   for (let i = 0; i <= 32; i++) {
@@ -74,6 +96,12 @@ function gableGeometry(): ShapeGeometry {
     s.lineTo(x, roofAt(x));
   }
   s.lineTo(HANGAR.halfW, HANGAR.wall);
+  if (door) {
+    s.lineTo(HANGAR.doorHalf, HANGAR.wall);
+    s.lineTo(HANGAR.doorHalf, HANGAR.doorTop);
+    s.lineTo(-HANGAR.doorHalf, HANGAR.doorTop);
+    s.lineTo(-HANGAR.doorHalf, HANGAR.wall);
+  }
   return new ShapeGeometry(s, 4);
 }
 
@@ -184,15 +212,15 @@ function Wall({
   const cx = (x0 + x1) / 2;
   return (
     <group position={[cx, 0, z]} rotation={[0, facing > 0 ? 0 : Math.PI, 0]}>
-      <mesh position={[0, (y0 + y1) / 2, 0]} receiveShadow>
+      <mesh position={[0, (y0 + y1) / 2, 0]} castShadow receiveShadow>
         <planeGeometry args={[w, y1 - y0]} />
-        <meshStandardMaterial color={PALETTE.wall} roughness={0.85} />
+        <meshStandardMaterial color={INSIDE.wall} roughness={0.85} />
       </mesh>
       {y0 === 0 && (
         <>
           <mesh position={[0, 0.65, 0.02]} receiveShadow>
             <planeGeometry args={[w, 1.3]} />
-            <meshStandardMaterial color={PALETTE.wallLow} roughness={0.8} />
+            <meshStandardMaterial color={INSIDE.wallLow} roughness={0.8} />
           </mesh>
           <mesh position={[0, 1.38, 0.03]}>
             <planeGeometry args={[w, 0.16]} />
@@ -207,7 +235,7 @@ function Wall({
           position={[-w / 2 + 2 + i * 2, (y0 + y1) / 2 + 0.4, 0.04]}
         >
           <boxGeometry args={[0.08, y1 - y0 - 0.8, 0.06]} />
-          <meshStandardMaterial color="#dfddd7" roughness={0.8} />
+          <meshStandardMaterial color={INSIDE.rib} roughness={0.8} />
         </mesh>
       ))}
     </group>
@@ -222,13 +250,13 @@ function SideWall({ side }: { side: 1 | -1 }) {
       position={[x, 0, 0]}
       rotation={[0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
     >
-      <mesh position={[0, HANGAR.wall / 2, 0]} receiveShadow>
+      <mesh position={[0, HANGAR.wall / 2, 0]} castShadow receiveShadow>
         <planeGeometry args={[depth, HANGAR.wall]} />
-        <meshStandardMaterial color={PALETTE.wall} roughness={0.85} />
+        <meshStandardMaterial color={INSIDE.wall} roughness={0.85} />
       </mesh>
-      <mesh position={[0, 0.65, 0.02]}>
+      <mesh position={[0, 0.65, 0.02]} receiveShadow>
         <planeGeometry args={[depth, 1.3]} />
-        <meshStandardMaterial color={PALETTE.wallLow} roughness={0.8} />
+        <meshStandardMaterial color={INSIDE.wallLow} roughness={0.8} />
       </mesh>
       <mesh position={[0, 1.38, 0.03]}>
         <planeGeometry args={[depth, 0.16]} />
@@ -239,7 +267,7 @@ function SideWall({ side }: { side: 1 | -1 }) {
         <group key={z} position={[z, 6.3, 0.03]}>
           <mesh>
             <planeGeometry args={[5.6, 1.5]} />
-            <meshBasicMaterial color="#eef6ff" toneMapped={false} />
+            <meshBasicMaterial color={INSIDE.window} toneMapped={false} />
           </mesh>
           {[-1.4, 0, 1.4].map((m) => (
             <mesh key={m} position={[m, 0, 0.02]}>
@@ -343,11 +371,11 @@ function DoorStack({ side }: { side: 1 | -1 }) {
     >
       {[0, 1].map((k) => (
         <group key={k} position={[0, 0, -k * 0.35]}>
-          <mesh position={[0, HANGAR.wall / 2, 0]} castShadow receiveShadow>
-            <boxGeometry args={[w, HANGAR.wall, 0.2]} />
+          <mesh position={[0, HANGAR.doorTop / 2, 0]} receiveShadow>
+            <boxGeometry args={[w, HANGAR.doorTop, 0.2]} />
             <meshStandardMaterial color="#dfe3e8" roughness={0.7} />
           </mesh>
-          {[1.2, 2.6, 4, 5.4, 6.8].map((y) => (
+          {[1.2, 2.6, 4, 5.4, 6.8, 8.2].map((y) => (
             <mesh key={y} position={[0, y, 0.11]}>
               <boxGeometry args={[w - 0.2, 0.08, 0.04]} />
               <meshStandardMaterial color="#c4cad2" />
@@ -463,10 +491,18 @@ function Props() {
             <meshStandardMaterial color={PALETTE.steel} />
           </mesh>
         ))}
-        <group position={[0.1, 1.72, 0]} rotation={[0, Math.PI, 0]}>
+        <group
+          position={[0.1, 1.72, 0]}
+          rotation={[0, Math.PI, 0]}
+          userData={{ ownPaint: true }}
+        >
           <PartMesh part="wing-small" />
         </group>
-        <group position={[0.1, 3.8, 0.8]} rotation={[0, 0, Math.PI / 2]}>
+        <group
+          position={[0.1, 3.8, 0.8]}
+          rotation={[0, 0, Math.PI / 2]}
+          userData={{ ownPaint: true }}
+        >
           <PartMesh part="propeller" />
         </group>
       </group>
@@ -475,19 +511,25 @@ function Props() {
 }
 
 /**
- * The hangar: polished floor, ribbed walls with a blue trim line, an arched
- * roof on steel trusses with hanging lamps, and wide doors open onto the
- * airfield (the -z side). Walls and roof take light but cast no shadows,
- * so the sun still models the plane.
+ * The hangar: polished concrete, ribbed walls with a blue trim line, an
+ * arched roof on steel trusses with hanging lamps, and wide doors open onto
+ * the airfield (the -z side). The low sun comes in through them: the walls,
+ * roof and gables cast shadows, so it lays a long warm patch across the
+ * floor and the rest of the room is in warm shade.
  */
 export default function HangarBuilding() {
   const roof = useMemo(() => roofGeometry(), []);
   const gable = useMemo(() => gableGeometry(), []);
+  const doorGable = useMemo(() => gableGeometry(true), []);
+  const room = useRef<Group>(null);
+  useLayoutEffect(() => {
+    if (room.current) shadeRoom(room.current);
+  }, []);
   const floor = useMemo(() => floorTexture(), []);
   const sign = useMemo(() => signTexture(), []);
   const d = HANGAR.halfD;
   return (
-    <group>
+    <group ref={room}>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.03, 0]}
@@ -496,36 +538,27 @@ export default function HangarBuilding() {
         <planeGeometry args={[HANGAR.halfW * 2, d * 2]} />
         <meshStandardMaterial
           map={floor}
-          color="#f2f0ea"
-          roughness={0.55}
+          color={INSIDE.floor}
+          roughness={0.8}
           metalness={0.02}
         />
       </mesh>
-      {/* Apron outside the doors. */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.02, -d - 10.5]}
-        receiveShadow
-      >
-        <planeGeometry args={[HANGAR.halfW * 2 + 4, 21]} />
-        <meshStandardMaterial color="#c9c8c2" roughness={0.9} />
-      </mesh>
-      {/* Taxi line on the apron, from the doors out to the runway. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.045, -d - 11]}>
-        <planeGeometry args={[0.3, 19]} />
-        <meshStandardMaterial color="#f0b341" roughness={0.6} />
-      </mesh>
-      <mesh geometry={roof} receiveShadow>
+      <mesh geometry={roof} castShadow receiveShadow>
         <meshStandardMaterial
-          color="#efede8"
+          color={INSIDE.roof}
           roughness={0.9}
           side={DoubleSide}
         />
       </mesh>
       <Wall x0={-HANGAR.halfW} x1={HANGAR.halfW} z={d} facing={-1} />
-      <mesh geometry={gable} position={[0, 0, d]} rotation={[0, Math.PI, 0]}>
+      <mesh
+        geometry={gable}
+        position={[0, 0, d]}
+        rotation={[0, Math.PI, 0]}
+        castShadow
+      >
         <meshStandardMaterial
-          color={PALETTE.wall}
+          color={INSIDE.wall}
           roughness={0.85}
           side={DoubleSide}
         />
@@ -539,24 +572,20 @@ export default function HangarBuilding() {
       {/* Front: the door posts, the header and the gable above. */}
       <Wall x0={-HANGAR.halfW} x1={-HANGAR.doorHalf} z={-d} facing={1} />
       <Wall x0={HANGAR.doorHalf} x1={HANGAR.halfW} z={-d} facing={1} />
-      <mesh position={[0, HANGAR.wall - 0.35, -d]}>
-        <boxGeometry args={[HANGAR.doorHalf * 2 + 0.6, 0.7, 0.5]} />
+      <mesh position={[0, HANGAR.doorTop + 0.3, -d]} castShadow>
+        <boxGeometry args={[HANGAR.doorHalf * 2 + 0.6, 0.6, 0.5]} />
         <meshStandardMaterial
           color={PALETTE.steel}
           roughness={0.5}
           metalness={0.3}
         />
       </mesh>
-      <mesh geometry={gable} position={[0, 0, -d]}>
+      <mesh geometry={doorGable} position={[0, 0, -d]} castShadow>
         <meshStandardMaterial
-          color={PALETTE.wall}
+          color={INSIDE.wall}
           roughness={0.85}
           side={DoubleSide}
         />
-      </mesh>
-      <mesh position={[0, HANGAR.wall + 0.18, -d - 0.3]}>
-        <boxGeometry args={[HANGAR.halfW * 2 + 0.8, 0.36, 0.4]} />
-        <meshStandardMaterial color="#d8dce2" roughness={0.6} />
       </mesh>
       <DoorStack side={1} />
       <DoorStack side={-1} />
