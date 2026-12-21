@@ -57,8 +57,28 @@ export interface NoiseOptions {
   chop?: number;
 }
 
-/** A shaped burst of filtered noise. */
-export function noise(engine: VoiceEngine, opts: NoiseOptions) {
+/** A playing voice's source and loudness, to cut it short. */
+export interface VoiceHandle {
+  source: AudioScheduledSourceNode;
+  gain: GainNode;
+}
+
+/**
+ * Cuts a voice short: a quick fade from `at`, then its source stops. Safe
+ * on a voice that has already ended (or a closed context).
+ */
+export function cutVoice(v: VoiceHandle, at: number, fade = 0.04) {
+  try {
+    v.gain.gain.cancelScheduledValues(at);
+    v.gain.gain.setTargetAtTime(0.0001, at, fade);
+    v.source.stop(at + fade * 4);
+  } catch {
+    // Already stopped, or its context is gone.
+  }
+}
+
+/** A shaped burst of filtered noise; returns it, to cut it short. */
+export function noise(engine: VoiceEngine, opts: NoiseOptions): VoiceHandle {
   const { ctx, bus } = engine;
   const source = ctx.createBufferSource();
   source.buffer = opts.buffer;
@@ -93,6 +113,7 @@ export function noise(engine: VoiceEngine, opts: NoiseOptions) {
   source.start(opts.start, Math.random() * (NOISE_SECONDS - 0.1));
   source.stop(end + 0.05);
   disconnectOnEnd(source, [source, filter, gain]);
+  return { source, gain };
 }
 
 export interface ToneOptions {

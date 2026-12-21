@@ -1,9 +1,11 @@
 import type { ResilientAudio } from "@/components/game-audio/resilientAudio";
 import {
+  cutVoice,
   loopingNoise,
   noise,
   tone,
   type VoiceEngine,
+  type VoiceHandle,
 } from "@/components/game-audio/primitives";
 
 /**
@@ -50,7 +52,7 @@ export interface WingworksSounds {
   splashSoft(): void;
   /** The engine hum and the wind: call each frame while flying. */
   fly(speed01: number, throttle01: number): void;
-  /** Silence the engine and wind (the end card, pause, leaving). */
+  /** Silence the engine, wind and a booster's roar (crash, pause, leaving). */
   hush(): void;
 }
 
@@ -150,15 +152,31 @@ export function createSounds(audio: ResilientAudio): WingworksSounds {
 
   const voice = (): VoiceEngine | null => (enabled ? audio.engine() : null);
 
+  /** The booster roar still playing (it is held for the whole burn). */
+  let roar: { voices: VoiceHandle[]; ctx: AudioContext; end: number } | null =
+    null;
+
   function dropBed() {
     if (bed) closeBed(bed);
     bed = null;
   }
 
+  /** Cuts the booster's roar short (a crash, leaving, sound off). */
+  function stopRoar() {
+    if (!roar) return;
+    const r = roar;
+    roar = null;
+    if (r.ctx.currentTime >= r.end) return;
+    for (const v of r.voices) cutVoice(v, r.ctx.currentTime);
+  }
+
   return {
     setEnabled(on) {
       enabled = on;
-      if (!on) dropBed();
+      if (!on) {
+        dropBed();
+        stopRoar();
+      }
     },
 
     attach() {
@@ -340,28 +358,36 @@ export function createSounds(audio: ResilientAudio): WingworksSounds {
       // A rushing roar (a band of noise, not a buzz) held for the whole
       // burn (chopped finely, so it crackles instead of fading at once),
       // a lighter crackle on top, and a soft whump as it lights.
-      noise(e, {
-        buffer: e.brown,
-        start: t,
-        duration: d,
-        filter: "lowpass",
-        freq: 1300,
-        freqEnd: 900,
-        gain: 0.3,
-        attack: 0.06,
-        chop: 0.02,
-      });
-      noise(e, {
-        buffer: e.white,
-        start: t,
-        duration: d,
-        filter: "bandpass",
-        freq: 1600,
-        q: 0.7,
-        gain: 0.09,
-        attack: 0.08,
-        chop: 0.035,
-      });
+      // Kept, so a crash or leaving the flight cuts it.
+      stopRoar();
+      roar = {
+        ctx: e.ctx,
+        end: t + d + 0.05,
+        voices: [
+          noise(e, {
+            buffer: e.brown,
+            start: t,
+            duration: d,
+            filter: "lowpass",
+            freq: 1300,
+            freqEnd: 900,
+            gain: 0.3,
+            attack: 0.06,
+            chop: 0.02,
+          }),
+          noise(e, {
+            buffer: e.white,
+            start: t,
+            duration: d,
+            filter: "bandpass",
+            freq: 1600,
+            q: 0.7,
+            gain: 0.09,
+            attack: 0.08,
+            chop: 0.035,
+          }),
+        ],
+      };
       tone(e, {
         type: "sine",
         start: t,
@@ -485,6 +511,7 @@ export function createSounds(audio: ResilientAudio): WingworksSounds {
     },
 
     hush() {
+      stopRoar();
       if (!bed) return;
       const e = audio.engine();
       if (e && e.ctx === bed.ctx) {
