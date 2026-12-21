@@ -30,8 +30,10 @@ interface BuildDragOptions {
 const TAP_PX = 8;
 const PEEK_MS = 1400;
 /**
- * A finger on a tray tile starts a drag only once it has moved this far up
- * or down: a sideways swipe is the row scrolling (the tile is touch-pan-x).
+ * A finger on a tile in a tray row that overflows starts a drag only once
+ * it has moved this far up or down: a sideways swipe is the row scrolling
+ * (such a tile is touch-pan-x and carries `data-pan="x"`). A row that fits
+ * has touch-none tiles, and a drag starts after TAP_PX any way.
  */
 const LIFT_PX = 8;
 
@@ -226,7 +228,8 @@ export default function useBuildDrag({
             placed?.();
           }
         },
-        e.pointerType === "touch"
+        e.pointerType === "touch" &&
+          (e.currentTarget as HTMLElement).dataset?.pan === "x"
           ? (_dx, dy) => Math.abs(dy) >= LIFT_PX
           : undefined
       );

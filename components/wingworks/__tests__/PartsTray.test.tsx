@@ -144,3 +144,74 @@ describe("PartsTray cockpits", () => {
     );
   });
 });
+
+describe("PartsTray touch", () => {
+  function rowSizes(scroll: number, client: number) {
+    const sw = jest
+      .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === "tray-row" ? scroll : 0;
+      });
+    const cw = jest
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === "tray-row" ? client : 0;
+      });
+    return () => {
+      sw.mockRestore();
+      cw.mockRestore();
+    };
+  }
+  const tray = () => (
+    <PartsTray
+      group="wings"
+      onGroup={noop}
+      onPartDown={noop}
+      onPartKey={noop}
+      holding={null}
+    />
+  );
+
+  it("tiles take every touch when the row fits", () => {
+    const restore = rowSizes(400, 600);
+    render(tray());
+    const tile = screen.getByTestId(`tile-${TRAY.wings[0]}`);
+    expect(tile.className).toContain("touch-none");
+    expect(tile.className).not.toContain("touch-pan-x");
+    expect(tile).not.toHaveAttribute("data-pan");
+    restore();
+  });
+
+  it("tiles let a sideways swipe scroll a row that overflows", () => {
+    const restore = rowSizes(900, 300);
+    render(tray());
+    const tile = screen.getByTestId(`tile-${TRAY.wings[0]}`);
+    expect(tile.className).toContain("touch-pan-x");
+    expect(tile).toHaveAttribute("data-pan", "x");
+    restore();
+  });
+
+  it("re-checks on resize", () => {
+    let client = 600;
+    const sw = jest
+      .spyOn(HTMLElement.prototype, "scrollWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === "tray-row" ? 400 : 0;
+      });
+    const cw = jest
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === "tray-row" ? client : 0;
+      });
+    render(tray());
+    const tile = () => screen.getByTestId(`tile-${TRAY.wings[0]}`);
+    expect(tile()).not.toHaveAttribute("data-pan");
+    client = 200;
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(tile()).toHaveAttribute("data-pan", "x");
+    sw.mockRestore();
+    cw.mockRestore();
+  });
+});

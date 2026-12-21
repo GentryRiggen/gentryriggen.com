@@ -65,12 +65,19 @@ function Tile({
   onKey,
   dim,
   inUse,
+  pan,
 }: {
   part: PartId;
   onDown: PartsTrayProps["onPartDown"];
   onKey: PartsTrayProps["onPartKey"];
   dim: boolean;
   inUse: boolean;
+  /**
+   * The row overflows: a sideways swipe scrolls it, so only an up or down
+   * move drags (useBuildDrag reads `data-pan`). Otherwise the tile takes
+   * every touch and a drag goes any way, as in 0.1.
+   */
+  pan: boolean;
 }) {
   const src = partThumb(part);
   // A refused keyboard swap: a short shake, as a refused drop shows red.
@@ -85,6 +92,7 @@ function Tile({
       type="button"
       data-testid={`tile-${part}`}
       data-refused={refused ? "true" : undefined}
+      data-pan={pan ? "x" : undefined}
       aria-label={PART_LABEL[part]}
       aria-current={inUse || undefined}
       onPointerDown={(e) => {
@@ -96,7 +104,9 @@ function Tile({
           if (!inUse && onKey(part) === false) setRefused((n) => n + 1);
         }
       }}
-      className={`group flex w-[84px] shrink-0 touch-pan-x snap-start flex-col items-center gap-0.5 rounded-2xl bg-gradient-to-b from-white/90 to-[#eef1f5]/80 px-1 pt-1.5 pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(20,40,70,0.08)] transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none active:scale-95 sm:w-[92px] ${
+      className={`group flex w-[84px] shrink-0 ${
+        pan ? "touch-pan-x" : "touch-none"
+      } snap-start flex-col items-center gap-0.5 rounded-2xl bg-gradient-to-b from-white/90 to-[#eef1f5]/80 px-1 pt-1.5 pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(20,40,70,0.08)] transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none active:scale-95 sm:w-[92px] ${
         dim || inUse ? "opacity-40" : ""
       } ${refused ? "ww-shake" : ""}`}
     >
@@ -140,6 +150,24 @@ export default function PartsTray({
       TRAY_GROUPS[(TRAY_GROUPS.indexOf(group) + 1) % TRAY_GROUPS.length];
     const timer = window.setTimeout(() => requestPartThumbs(TRAY[next]), 800);
     return () => window.clearTimeout(timer);
+  }, [group]);
+
+  // Does the row overflow? Only then does a sideways swipe scroll it.
+  const row = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    window.addEventListener("resize", check);
+    const watch =
+      typeof ResizeObserver === "function" ? new ResizeObserver(check) : null;
+    watch?.observe(el);
+    return () => {
+      window.removeEventListener("resize", check);
+      watch?.disconnect();
+    };
   }, [group]);
 
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -200,8 +228,11 @@ export default function PartsTray({
         role="tabpanel"
         id="tray-panel"
         aria-labelledby={`tray-tab-${group}`}
+        ref={row}
         data-testid="tray-row"
-        className="flex snap-x touch-pan-x gap-2 overflow-x-auto overscroll-x-contain p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={`flex snap-x ${
+          scrolls ? "touch-pan-x" : "touch-none"
+        } gap-2 overflow-x-auto overscroll-x-contain p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
       >
         {TRAY[group].map((p) => (
           <Tile
@@ -211,6 +242,7 @@ export default function PartsTray({
             onKey={onPartKey}
             dim={holding === p}
             inUse={inUse === p}
+            pan={scrolls}
           />
         ))}
       </div>

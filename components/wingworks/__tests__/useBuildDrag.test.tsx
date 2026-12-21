@@ -175,3 +175,50 @@ describe("dragging the other cockpit", () => {
     expect(swap).not.toHaveBeenCalled();
   });
 });
+
+describe("a finger on a tray tile", () => {
+  const ptr = (type: string, id: number, x: number, y: number) => {
+    const e = new Event(type);
+    Object.assign(e, { pointerId: id, clientX: x, clientY: y });
+    window.dispatchEvent(e);
+  };
+  function press(scrolls: boolean) {
+    const drag = createDragStore();
+    const hook = renderHook(() =>
+      useBuildDrag({
+        bridge: createBridge(),
+        drag,
+        bin: { current: null },
+        design: newDesign("a", "Zoom", 1),
+        place: jest.fn(() => true),
+        remove: jest.fn(),
+      })
+    );
+    const tile = document.createElement("button");
+    if (scrolls) tile.dataset.pan = "x";
+    act(() =>
+      hook.result.current.startPart(PART, {
+        pointerId: 7,
+        clientX: 100,
+        clientY: 300,
+        currentTarget: tile,
+        pointerType: "touch",
+      })
+    );
+    return drag;
+  }
+
+  it("drags sideways when the row fits (nothing to scroll)", () => {
+    const drag = press(false);
+    act(() => ptr("pointermove", 7, 130, 302));
+    expect(drag.getState().kind).toBe("part");
+  });
+
+  it("a sideways swipe scrolls a row that overflows; up or down drags", () => {
+    const drag = press(true);
+    act(() => ptr("pointermove", 7, 130, 302));
+    expect(drag.getState().kind).toBeNull();
+    act(() => ptr("pointermove", 7, 130, 280));
+    expect(drag.getState().kind).toBe("part");
+  });
+});
