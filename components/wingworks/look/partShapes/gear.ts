@@ -3,14 +3,13 @@
 import {
   CylinderGeometry,
   ExtrudeGeometry,
-  Quaternion,
   Shape,
   TorusGeometry,
   Vector3,
   type BufferGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { merge, type Piece } from "./shared";
+import { between, merge, rod, type Piece } from "./shared";
 
 export function wheelsSmall(): Piece[] {
   const tyres: BufferGeometry[] = [];
@@ -75,17 +74,14 @@ export function wheelsBig(): Piece[] {
     // From the block down and out to the axle.
     const from = new Vector3(0, 0.52, side * 0.1);
     const to = new Vector3(0, axleY, side * 0.36);
-    const d = new Vector3().subVectors(to, from);
-    const leg = new RoundedBoxGeometry(0.16, d.length(), 0.08, 2, 0.03);
-    leg.applyQuaternion(
-      new Quaternion().setFromUnitVectors(
-        new Vector3(0, 1, 0),
-        d.clone().normalize()
-      )
+    const leg = new RoundedBoxGeometry(
+      0.16,
+      from.distanceTo(to),
+      0.08,
+      2,
+      0.03
     );
-    const mid = new Vector3().addVectors(from, to).multiplyScalar(0.5);
-    leg.translate(mid.x, mid.y, mid.z);
-    legs.push(leg);
+    legs.push(between(leg, from, to));
   }
   const axle = new CylinderGeometry(0.045, 0.045, 0.74, 12);
   axle.rotateX(Math.PI / 2);
@@ -100,18 +96,6 @@ export function wheelsBig(): Piece[] {
     { geometry: axle, paint: "metal" },
     { geometry: block, paint: "metal" },
   ];
-}
-
-/** A rod of radius r from a to b. */
-function rod(a: Vector3, b: Vector3, r: number): BufferGeometry {
-  const d = new Vector3().subVectors(b, a);
-  const g = new CylinderGeometry(r, r, d.length(), 6);
-  g.applyQuaternion(
-    new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), d.normalize())
-  );
-  const mid = new Vector3().addVectors(a, b).multiplyScalar(0.5);
-  g.translate(mid.x, mid.y, mid.z);
-  return g;
 }
 
 /** A ski with an upturned toe on a short strut, and its check cable. */

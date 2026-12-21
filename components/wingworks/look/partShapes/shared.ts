@@ -5,9 +5,12 @@
 import {
   BufferGeometry,
   CircleGeometry,
+  CylinderGeometry,
   Float32BufferAttribute,
   LatheGeometry,
+  Quaternion,
   Vector2,
+  Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { PARTS } from "@/lib/wingworks/parts/catalog";
@@ -108,7 +111,7 @@ export function stripe(profile: Profile, x0: number, x1: number, half = 0.11) {
 }
 
 /** Airfoil section, x 0 at the leading edge to 1 at the trailing edge. */
-export const CAMBERED: [number, number][] = [
+const CAMBERED: [number, number][] = [
   [1, 0.02],
   [0.8, 0.2],
   [0.55, 0.42],
@@ -239,7 +242,7 @@ function smoothSides(g: BufferGeometry, n: number): void {
   nrm.needsUpdate = true;
 }
 
-export function flatGeometry(pos: number[]): BufferGeometry {
+function flatGeometry(pos: number[]): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
@@ -447,6 +450,29 @@ export function blurDisc(radius: number, x: number): BufferGeometry {
   disc.rotateY(Math.PI / 2);
   disc.translate(x, 0, 0);
   return disc;
+}
+
+/**
+ * Turns a geometry modelled along y and centred on its origin (a rod, a
+ * strut) to run from a to b.
+ */
+export function between(
+  g: BufferGeometry,
+  a: Vector3,
+  b: Vector3
+): BufferGeometry {
+  const d = new Vector3().subVectors(b, a).normalize();
+  g.applyQuaternion(
+    new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), d)
+  );
+  const mid = new Vector3().addVectors(a, b).multiplyScalar(0.5);
+  g.translate(mid.x, mid.y, mid.z);
+  return g;
+}
+
+/** A thin round rod of radius r from a to b. */
+export function rod(a: Vector3, b: Vector3, r: number): BufferGeometry {
+  return between(new CylinderGeometry(r, r, a.distanceTo(b), 6), a, b);
 }
 
 /** A plain rounded box of the part's catalog size (a clever part until 0.2's Task 7). */

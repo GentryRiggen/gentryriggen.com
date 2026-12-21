@@ -42,16 +42,26 @@ function look(
   return { icon: "crash", title: "Crashed", tint: "bg-[#ff7a3d]" };
 }
 
-/**
- * How the flight ended, on frosted glass over the scene: a crash offers
- * Fly again and the hangar; a plane that can't lift off shows why and
- * offers the hangar; one that stopped after flying may fly again; a
- * landing offers Take off again.
- */
 /** A plane that never left the ground can only go back to the hangar. */
 function hangarOnly(ending: Ending): boolean {
   return ending.kind === "stuck" && !ending.flew;
 }
+
+/**
+ * A landing on a runway or the sea can take off again; one in a field
+ * (under a parachute) flies again from the start instead, as most planes
+ * would only stick in the grass.
+ */
+function canTakeOff(ending: Ending): boolean {
+  return ending.kind === "landed" && ending.where !== "field";
+}
+
+/**
+ * How the flight ended, on frosted glass over the scene: a crash offers
+ * Fly again and the hangar; a plane that can't lift off shows why and
+ * offers the hangar; one that stopped after flying may fly again; a
+ * landing on a runway or the sea offers Take off again.
+ */
 
 export default function EndCard({
   ending,
@@ -114,15 +124,15 @@ export default function EndCard({
                 <button
                   ref={first}
                   type="button"
-                  onClick={ending.kind === "landed" ? onTakeOff : onFlyAgain}
+                  onClick={canTakeOff(ending) ? onTakeOff : onFlyAgain}
                   className={PRIMARY}
                 >
                   <Icon
-                    name={ending.kind === "landed" ? "fly" : "again"}
+                    name={canTakeOff(ending) ? "fly" : "again"}
                     className="size-6"
                     weight={2.2}
                   />
-                  {ending.kind === "landed" ? "Take off" : "Fly again"}
+                  {canTakeOff(ending) ? "Take off" : "Fly again"}
                 </button>
               </>
             )}

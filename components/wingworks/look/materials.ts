@@ -42,7 +42,7 @@ function once<T extends Material>(key: string, make: () => T): T {
 }
 
 /** A jet's exhaust: warm orange that lights itself, the same in any light. */
-export const GLOW = "#ff8a3a";
+const GLOW = "#ff8a3a";
 
 /** The material for a paint in a look (normal, selected, or a ghost). */
 export function materialFor(paint: Paint, look: Look): Material {

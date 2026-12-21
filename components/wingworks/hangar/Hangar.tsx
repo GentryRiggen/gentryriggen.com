@@ -231,9 +231,9 @@ export default function Hangar({
           onPartKey={(part) => {
             setPicked(null);
             // The other cockpit has no socket to choose: Enter swaps it in
-            // at once if it fits.
-            if (PARTS[part].cockpit) swap(part as CockpitId);
-            else startPartKey(part, document.activeElement);
+            // at once if it fits (its tile shakes if it doesn't).
+            if (PARTS[part].cockpit) return swap(part as CockpitId);
+            startPartKey(part, document.activeElement);
           }}
           holding={holdingPart}
           inUse={design.parts.find((p) => p.uid === ROOT_UID)?.part}

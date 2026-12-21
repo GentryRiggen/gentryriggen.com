@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import PartsTray, { TRAY, TRAY_GROUPS } from "../hangar/PartsTray";
 
 const mockRequest = jest.fn();
@@ -109,6 +109,32 @@ describe("PartsTray cockpits", () => {
     expect(onPartDown).not.toHaveBeenCalled();
     fireEvent.keyDown(other, { key: "Enter" });
     expect(onPartKey).toHaveBeenCalledWith("cockpit-big");
+  });
+
+  it("Enter on the other cockpit when the swap is refused shakes its tile", () => {
+    jest.useFakeTimers();
+    const onPartKey = jest.fn(() => false);
+    render(
+      <PartsTray
+        group="body"
+        onGroup={noop}
+        onPartDown={noop}
+        onPartKey={onPartKey}
+        holding={null}
+        inUse="cockpit"
+      />
+    );
+    const other = screen.getByTestId("tile-cockpit-big");
+    expect(other).not.toHaveAttribute("data-refused");
+    fireEvent.keyDown(other, { key: "Enter" });
+    expect(onPartKey).toHaveBeenCalledWith("cockpit-big");
+    expect(other).toHaveAttribute("data-refused", "true");
+    expect(other.className).toContain("ww-shake");
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(other).not.toHaveAttribute("data-refused");
+    jest.useRealTimers();
   });
 
   it("the Clever tab is in the tray", () => {

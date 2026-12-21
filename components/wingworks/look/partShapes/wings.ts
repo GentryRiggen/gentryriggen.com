@@ -1,18 +1,14 @@
 // Wings and tail surfaces: tapered panels with a real airfoil section and
 // an accent tip, the delta, the biplane pair and the fins. Wings are the
 // right-hand wing (root at -z); a left wing is the same drawn mirrored.
-import {
-  CylinderGeometry,
-  Quaternion,
-  Vector3,
-  type BufferGeometry,
-} from "three";
+import { Vector3, type BufferGeometry } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
   SYMMETRIC,
   WING_INCIDENCE,
   chordLine,
   merge,
+  rod,
   spanUp,
   wingWithTip,
   type Piece,
@@ -102,18 +98,6 @@ export function wingDelta(): Piece[] {
   ];
   for (const p of pieces) p.geometry.rotateZ(WING_INCIDENCE);
   return pieces;
-}
-
-/** A thin round rod from a to b. */
-function rod(a: Vector3, b: Vector3, r: number): BufferGeometry {
-  const d = new Vector3().subVectors(b, a);
-  const g = new CylinderGeometry(r, r, d.length(), 6);
-  g.applyQuaternion(
-    new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), d.normalize())
-  );
-  const mid = new Vector3().addVectors(a, b).multiplyScalar(0.5);
-  g.translate(mid.x, mid.y, mid.z);
-  return g;
 }
 
 /** Half the gap between the biplane's panels. */

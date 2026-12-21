@@ -4,6 +4,7 @@
 import {
   useEffect,
   useRef,
+  useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -43,13 +44,20 @@ interface PartsTrayProps {
     part: PartId,
     event: ReactPointerEvent<HTMLButtonElement>
   ) => void;
-  /** Enter or Space on a tile: the keyboard picks the part up. */
-  onPartKey: (part: PartId) => void;
+  /**
+   * Enter or Space on a tile: the keyboard picks the part up (the other
+   * cockpit swaps in at once; false says the swap was refused, and its
+   * tile shakes).
+   */
+  onPartKey: (part: PartId) => boolean | void;
   /** The part being held, if any (its tile dims). */
   holding: PartId | null;
   /** The cockpit the plane is built on (its tile dims and does nothing). */
   inUse?: PartId;
 }
+
+/** How long a refused tile shakes, ms. */
+const SHAKE_MS = 450;
 
 function Tile({
   part,
@@ -65,10 +73,18 @@ function Tile({
   inUse: boolean;
 }) {
   const src = partThumb(part);
+  // A refused keyboard swap: a short shake, as a refused drop shows red.
+  const [refused, setRefused] = useState(0);
+  useEffect(() => {
+    if (!refused) return;
+    const t = window.setTimeout(() => setRefused(0), SHAKE_MS);
+    return () => window.clearTimeout(t);
+  }, [refused]);
   return (
     <button
       type="button"
       data-testid={`tile-${part}`}
+      data-refused={refused ? "true" : undefined}
       aria-label={PART_LABEL[part]}
       aria-current={inUse || undefined}
       onPointerDown={(e) => {
@@ -77,12 +93,12 @@ function Tile({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          if (!inUse) onKey(part);
+          if (!inUse && onKey(part) === false) setRefused((n) => n + 1);
         }
       }}
       className={`group flex w-[84px] shrink-0 touch-pan-x snap-start flex-col items-center gap-0.5 rounded-2xl bg-gradient-to-b from-white/90 to-[#eef1f5]/80 px-1 pt-1.5 pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(20,40,70,0.08)] transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none active:scale-95 sm:w-[92px] ${
         dim || inUse ? "opacity-40" : ""
-      }`}
+      } ${refused ? "ww-shake" : ""}`}
     >
       <span className="grid size-[62px] place-items-center sm:size-[68px]">
         {src ? (
