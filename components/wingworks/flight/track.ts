@@ -122,7 +122,9 @@ export type HudStore = StoreApi<HudState>;
 
 export function createHudStore(): HudStore {
   return createStore<HudState>()(() => ({
-    clever: { balloonOn: true, spent: [] },
+    // Nothing has flown yet: the parachute waits (the first frame's view
+    // replaces this at once).
+    clever: { balloonOn: true, spent: [], waiting: ["parachute"] },
     fuel: 1,
     x: 0,
     z: 0,

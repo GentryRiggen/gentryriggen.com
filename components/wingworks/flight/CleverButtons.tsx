@@ -29,8 +29,10 @@ interface CleverButtonsProps {
  * One big round picture button per clever part on the plane (mirrored
  * twins share one), bottom right: the balloon lets down or fills again
  * (its picture shows which), the booster fires them all, the parachute
- * opens. A spent one greys out. Keys 1, 2 and 3 press them in order. A
- * touch that starts on them never steers (`data-clever`).
+ * opens. A spent one greys out, and so does the parachute until the plane
+ * has flown (a tap on the takeoff roll does nothing). Keys 1, 2 and 3
+ * press them in order (a grey one's key does nothing). A touch that starts
+ * on them never steers (`data-clever`).
  */
 export default function CleverButtons({
   kinds,
@@ -42,8 +44,11 @@ export default function CleverButtons({
   useEffect(() => {
     latest.current = { shown, state, onPress };
   });
+  /** Spent, or not usable yet (the parachute before the first flight). */
+  const off = (st: CleverView, kind: CleverKind) =>
+    st.spent.includes(kind) || st.waiting.includes(kind);
   const press = (kind: CleverKind) => {
-    if (latest.current.state.spent.includes(kind)) return;
+    if (off(latest.current.state, kind)) return;
     latest.current.onPress(kind);
   };
   /**
@@ -64,8 +69,7 @@ export default function CleverButtons({
       const kind = latest.current.shown[i];
       if (!kind) return;
       e.preventDefault();
-      if (!latest.current.state.spent.includes(kind))
-        latest.current.onPress(kind);
+      if (!off(latest.current.state, kind)) latest.current.onPress(kind);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -84,10 +88,12 @@ export default function CleverButtons({
         {shown.map((kind) => {
           const k = kind as Exclude<CleverKind, "floats">;
           const spent = state.spent.includes(kind);
+          const waiting = !spent && state.waiting.includes(kind);
+          const disabled = spent || waiting;
           const full = kind === "balloon" ? state.balloonOn : undefined;
           const icon: IconName =
             kind === "balloon" && !state.balloonOn ? "balloon-empty" : k;
-          const disc = spent
+          const disc = disabled
             ? "bg-slate-300 text-white"
             : kind === "balloon" && !state.balloonOn
               ? "bg-white text-[#ff7a3d] ring-2 ring-[#ff7a3d]/45 ring-inset"
@@ -98,9 +104,10 @@ export default function CleverButtons({
               type="button"
               data-kind={kind}
               data-spent={spent ? "true" : undefined}
+              data-waiting={waiting ? "true" : undefined}
               data-full={full === undefined ? undefined : String(full)}
               aria-label={PART_LABEL[kind]}
-              aria-disabled={spent || undefined}
+              aria-disabled={disabled || undefined}
               aria-pressed={kind === "balloon" ? state.balloonOn : undefined}
               onPointerDown={(e) => {
                 // A right or middle click does nothing.
@@ -120,7 +127,7 @@ export default function CleverButtons({
                 if (e.detail === 0 && !repeating.current) press(kind);
               }}
               className={`${GLASS} grid size-[72px] place-items-center rounded-full transition duration-200 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
-                spent ? "opacity-60" : "active:scale-90"
+                disabled ? "opacity-60" : "active:scale-90"
               }`}
             >
               <span

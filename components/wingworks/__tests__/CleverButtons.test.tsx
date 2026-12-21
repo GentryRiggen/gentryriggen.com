@@ -110,10 +110,12 @@ describe("CleverButtons", () => {
   it("keys 1, 2 and 3 press the buttons in order", () => {
     const onPress = jest.fn();
     const plane = everythingPlane();
+    const sim = createFlight(plane, HOME);
+    sim.airborneOnce = true;
     render(
       <CleverButtons
         kinds={kindsOf(plane)}
-        state={cleverView(createFlight(plane, HOME))}
+        state={cleverView(sim)}
         onPress={onPress}
       />
     );
@@ -169,5 +171,42 @@ describe("CleverButtons", () => {
     fireEvent.keyDown(b, { key: "Enter" });
     fireEvent.click(b, { detail: 0 });
     expect(onPress).toHaveBeenCalledTimes(2);
+  });
+
+  it("the parachute button is grey until the plane has flown", () => {
+    const onPress = jest.fn();
+    const plane = everythingPlane();
+    const sim = createFlight(plane, HOME);
+    const { rerender } = render(
+      <CleverButtons
+        kinds={kindsOf(plane)}
+        state={cleverView(sim)}
+        onPress={onPress}
+      />
+    );
+    const chute = screen.getByRole("button", { name: /parachute/i });
+    expect(chute).toHaveAttribute("data-waiting", "true");
+    expect(chute).not.toHaveAttribute("data-spent");
+    expect(chute).toHaveAttribute("aria-disabled", "true");
+    expect(chute.className).toContain("opacity-60");
+    fireEvent.pointerDown(chute);
+    fireEvent.click(chute, { detail: 0 });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));
+    });
+    expect(onPress).not.toHaveBeenCalled();
+
+    sim.airborneOnce = true;
+    rerender(
+      <CleverButtons
+        kinds={kindsOf(plane)}
+        state={cleverView(sim)}
+        onPress={onPress}
+      />
+    );
+    expect(chute).not.toHaveAttribute("data-waiting");
+    expect(chute).not.toHaveAttribute("aria-disabled");
+    fireEvent.pointerDown(chute);
+    expect(onPress).toHaveBeenCalledWith("parachute");
   });
 });
