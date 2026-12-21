@@ -129,4 +129,51 @@ describe("the puzzles (0.35.0)", () => {
     expect(state.winner).toBe("player");
     expect(stored().puzzles).toEqual(["o1"]);
   });
+
+  it("hints in three taps, and watching it doesn't solve it (0.93.0)", () => {
+    render(<Hardpoint />);
+    click("hp-puzzles-open");
+    click("hp-puzzle-o1");
+    const hooks = (
+      window as unknown as { __hardpoint: { getPuzzle: () => BattleState } }
+    ).__hardpoint;
+    const puzzle = puzzleById("o1");
+    const start = puzzleBattle(puzzle);
+    // A move of the player's own first: the first move starts from scratch.
+    tap({ type: "attack", from: 0, target: { kind: "mech", slot: 0 } });
+    act(() => jest.advanceTimersByTime(1000));
+
+    // One: the nudge, in words.
+    click("hp-puzzle-hint");
+    expect(screen.getByTestId("hp-hint-text")).toHaveTextContent(puzzle.hint);
+    // Two: the first move, played on the board from the start.
+    click("hp-hint-first");
+    expect(screen.queryByTestId("hp-hint-sheet")).toBeNull();
+    for (let i = 0; i < 10; i++) act(() => jest.advanceTimersByTime(1000));
+    expect(hooks.getPuzzle()).toEqual(apply(start, puzzle.solution[0]).state);
+    expect(screen.queryByTestId("hp-hint-playing")).toBeNull();
+    // It can be taken back like any move.
+    expect(screen.getByTestId("hp-puzzle-undo")).toBeEnabled();
+
+    // Three: the whole of it, then the start again, unsolved.
+    click("hp-puzzle-hint");
+    click("hp-hint-whole");
+    expect(screen.getByTestId("hp-hint-playing")).toBeInTheDocument();
+    for (let i = 0; i < 20; i++) act(() => jest.advanceTimersByTime(1000));
+    expect(screen.queryByTestId("hp-hint-playing")).toBeNull();
+    expect(hooks.getPuzzle()).toEqual(start);
+    expect(screen.getByTestId("hp-info")).toHaveTextContent("Now you do it.");
+    expect(screen.queryByTestId("hp-fall")).toBeNull();
+    expect(stored().puzzles).toEqual([]);
+
+    // Then the player does it, and that counts.
+    let state = start;
+    for (const action of puzzle.solution) {
+      tap(action);
+      state = apply(state, action).state;
+      act(() => jest.advanceTimersByTime(1000));
+    }
+    expect(state.winner).toBe("player");
+    expect(stored().puzzles).toEqual(["o1"]);
+  });
 });

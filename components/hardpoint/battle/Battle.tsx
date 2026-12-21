@@ -255,8 +255,23 @@ interface BattleProps {
     onUndo?: () => void;
     /** Something has been played since the start: Undo and Start over. */
     hasMoves: boolean;
+    /** Opens the puzzle's Hint (0.93.0); absent, no Hint button. */
+    onHint?: () => void;
+    /** Instead of the idle line under the board ("Now you do it."). */
+    note?: string | null;
+    /**
+     * Moves the board plays by itself, in order and in the battle's own
+     * beats, as if the player had (a hint, 0.93.0). Nobody wins while it
+     * plays: `onDone` comes once the last has settled.
+     */
+    demo?: { moves: readonly Action[]; onDone: () => void } | null;
   };
 }
+
+/** A hint's moves (0.93.0): before the first, between, and after the last. */
+const DEMO_FIRST_MS = 700;
+const DEMO_STEP_MS = 900;
+const DEMO_END_MS = 1400;
 
 /** Milliseconds between the AI's moves, and before its first. */
 const AI_STEP_MS = 450;
@@ -635,10 +650,13 @@ export default function Battle({
    * The battle as the board shows it: what the beats haven't reached yet
    * stays as it was, and nobody has won until the last one lands.
    */
+  const demo = puzzle?.demo ?? null;
+  const isDemo = demo !== null;
   const shown = useMemo(() => {
     const held = withHolds(battle, holds);
-    return isSettled ? held : { ...held, winner: null };
-  }, [battle, holds, isSettled]);
+    // A hint's moves win nothing: the puzzle goes back to its start.
+    return isSettled && !isDemo ? held : { ...held, winner: null };
+  }, [battle, holds, isSettled, isDemo]);
   // Kept from when it began: the loss counts while they gloat over it.
   const [lostBefore] = useState(lost);
   const chatter = useChatter({
@@ -1529,6 +1547,30 @@ export default function Battle({
     tellBefore,
   ]);
 
+  // A hint plays its moves (0.93.0): one at a time, each once the last
+  // one's beats have landed, like the player had tapped them.
+  const demoAt = useRef(0);
+  useEffect(() => {
+    demoAt.current = 0;
+  }, [demo]);
+  useEffect(() => {
+    if (!demo || isPaused || !isSettled) return;
+    const at = demoAt.current;
+    if (at > demo.moves.length) return;
+    const delay =
+      at === 0
+        ? DEMO_FIRST_MS
+        : at < demo.moves.length
+          ? DEMO_STEP_MS
+          : DEMO_END_MS;
+    const timer = window.setTimeout(() => {
+      demoAt.current = at + 1;
+      if (at < demo.moves.length) play(demo.moves[at]);
+      else demo.onDone();
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [battle, demo, isPaused, isSettled, play]);
+
   /** Their Walker is down: it blows apart before the scene takes over. */
   const hasFoe = commander !== null || pilot !== null;
   const isBlast = shown.winner === "player" && hasFoe;
@@ -2156,6 +2198,24 @@ export default function Battle({
     </button>
   );
 
+  /** The puzzle's Hint (0.93.0): a plain word, never lit or moving. */
+  const hintButton = puzzle?.onHint && (
+    <button
+      type="button"
+      data-testid="hp-puzzle-hint"
+      disabled={isDemo || battle.winner !== null}
+      onClick={(event) => {
+        event.stopPropagation();
+        puzzle.onHint?.();
+      }}
+      className={`${GHOST_BUTTON} ${DISPLAY} flex shrink-0 items-center justify-center leading-none disabled:border-white/15 disabled:text-[#a9b4c2] ${
+        isRoomy ? "h-14 px-4 text-2xl" : "h-11 px-2.5 text-lg"
+      }`}
+    >
+      Hint
+    </button>
+  );
+
   const pauseButton = onPause && (
     <button
       type="button"
@@ -2216,7 +2276,9 @@ export default function Battle({
           preview={enemyWalkerTarget?.preview ?? null}
           fx={fxFor(placeKey("enemy", "walker"))}
           onTap={handleEnemyWalker}
-          gun={gunState(battle, "enemy")}
+          // A puzzle's Walker never gets a turn to fire: the room goes to
+          // its name and the Hint (0.93.0).
+          gun={puzzle ? undefined : gunState(battle, "enemy")}
           gunDamage={gunNow(battle, "enemy")}
           countdown={countdownFor("enemy")}
           under={enemyCounts}
@@ -2245,6 +2307,7 @@ export default function Battle({
         {isBlast && <WalkerBlast isBig={isBossBlast} />}
       </div>
       {pauseButton}
+      {hintButton}
       {!isRoomy && undoButton}
       {exitButton}
     </div>
@@ -2447,7 +2510,9 @@ export default function Battle({
   const infoText =
     played && !selection
       ? playedLine(played)
-      : infoLine(battle, selection, targets, !!puzzle);
+      : !selection && puzzle?.note && !battle.winner
+        ? puzzle.note
+        : infoLine(battle, selection, targets, !!puzzle);
 
   /**
    * What's selected, or what just happened. Beside the board (wide) it

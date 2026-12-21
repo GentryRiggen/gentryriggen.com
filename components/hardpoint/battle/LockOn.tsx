@@ -1,3 +1,5 @@
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import FactionEmblem from "../faction/FactionEmblem";
 import { DISPLAY } from "../styles";
 import { Corners } from "./Reticle";
 import type { Preview } from "./targeting";
@@ -84,6 +86,21 @@ export default function LockOn({ preview, hull, maxHull }: LockOnProps) {
       : preview.heal !== undefined
         ? `+${preview.heal}`
         : null;
+  // Dug In took some of the hit off: its shield, so "2 → 1" has a reason.
+  const shield = preview.dugIn ? (
+    <span
+      data-testid="hp-lock-dug-in"
+      className="flex shrink-0 items-center self-center"
+    >
+      <FactionEmblem
+        faction={preview.dugIn}
+        className="size-3.5 sm:size-[18px]"
+      />
+      <span className="sr-only">
+        {` ${FACTIONS[preview.dugIn].traitName}: `}
+      </span>
+    </span>
+  ) : null;
   return (
     <span
       data-testid="hp-lock"
@@ -123,6 +140,7 @@ export default function LockOn({ preview, hull, maxHull }: LockOnProps) {
           data-testid="hp-lock-hull"
           className={`${DISPLAY} hp-pop absolute right-1 bottom-1 flex items-baseline gap-[3px] rounded-[4px] bg-[#0a1017]/90 px-1.5 pt-1 pb-[3px] leading-[0.8] font-bold whitespace-nowrap sm:right-1.5 sm:bottom-1.5`}
         >
+          {shield}
           <span className="text-[15px] text-[#a9b4c2] sm:text-xl">{hull}</span>
           <span className="text-[13px] text-[#a9b4c2] sm:text-lg">→</span>
           <span
@@ -135,9 +153,18 @@ export default function LockOn({ preview, hull, maxHull }: LockOnProps) {
         amount !== null && (
           <span
             data-testid="hp-lock-hull"
-            className={`${DISPLAY} hp-pop absolute right-1 bottom-1 rounded-[4px] px-1.5 py-[3px] text-[18px] leading-none font-bold [@media(max-height:700px)]:text-[15px] sm:right-1.5 sm:bottom-1.5 sm:text-2xl ${PILL[tone]}`}
+            className={`${DISPLAY} hp-pop absolute right-1 bottom-1 flex items-center gap-1 sm:right-1.5 sm:bottom-1.5`}
           >
-            {amount}
+            {shield && (
+              <span className="rounded-[4px] bg-[#0a1017]/90 p-[3px]">
+                {shield}
+              </span>
+            )}
+            <span
+              className={`rounded-[4px] px-1.5 py-[3px] text-[18px] leading-none font-bold [@media(max-height:700px)]:text-[15px] sm:text-2xl ${PILL[tone]}`}
+            >
+              {amount}
+            </span>
           </span>
         )
       )}

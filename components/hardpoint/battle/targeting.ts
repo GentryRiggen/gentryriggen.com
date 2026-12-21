@@ -16,8 +16,11 @@ import {
 } from "@/lib/hardpoint/battle/cards";
 import {
   attackNow,
+  dugInCut,
+  gunNow,
   landedDamage,
   playCost,
+  shotDamage,
 } from "@/lib/hardpoint/battle/combo";
 import { OVERDRIVE_RULES } from "@/lib/hardpoint/battle/overdrive";
 import {
@@ -29,6 +32,7 @@ import {
 import type {
   Action,
   BattleState,
+  FactionId,
   OrderId,
   OrderTarget,
   Side,
@@ -78,6 +82,8 @@ export interface Preview {
   heal?: number;
   /** The hit would wreck it ("yes"), or might (a face-down card). */
   wrecks?: "yes" | "maybe";
+  /** Dug In took some of this hit off: the faction whose trait did. */
+  dugIn?: FactionId;
 }
 
 export interface TargetOption {
@@ -174,18 +180,38 @@ export function targetsFor(
         action.target.kind === "walker"
           ? placeKey("enemy", "walker")
           : placeKey("enemy", action.target.slot);
+      const preview = summarize(
+        predictAttack(view, action.from, action.target, true)
+      );
+      const shooter = view.sides.player.board[action.from];
       out.set(key, {
         action,
-        preview: summarize(
-          predictAttack(view, action.from, action.target, true)
-        ),
+        preview:
+          action.target.kind === "walker" || !shooter || isHidden(shooter)
+            ? preview
+            : markDugIn(
+                preview,
+                view.sides.enemy,
+                action.target.slot,
+                shotDamage(
+                  view,
+                  "player",
+                  shooter,
+                  view.sides.enemy.board[action.target.slot]
+                )
+              ),
       });
     }
     if (selection.kind === "gun" && action.type === "gun") {
       const target = { kind: "mech" as const, slot: action.slot };
       out.set(placeKey("enemy", action.slot), {
         action,
-        preview: summarize(predictAttack(view, "walker", target, true)),
+        preview: markDugIn(
+          summarize(predictAttack(view, "walker", target, true)),
+          view.sides.enemy,
+          action.slot,
+          gunNow(view, "player")
+        ),
       });
     }
   }
@@ -231,6 +257,22 @@ export function orderPlaces(
   }
 }
 
+/** Notes on a damage preview that Dug In cut a hit of `amount` at `slot`. */
+function markDugIn(
+  preview: Preview | null,
+  sideView: BattleView["sides"][Side],
+  slot: SlotIndex,
+  amount: number
+): Preview | null {
+  const seen = sideView.board[slot];
+  if (!preview || preview.hit === undefined || !seen || !sideView.faction) {
+    return preview;
+  }
+  return dugInCut(sideView.faction, slot, seen, amount) > 0
+    ? { ...preview, dugIn: sideView.faction }
+    : preview;
+}
+
 const SHOW: Preview = {
   main: "Show",
   back: null,
@@ -252,6 +294,7 @@ function damagePreview(
   if (!seen) return null;
   const damage = landedDamage(sideView.faction, slot, seen, amount);
   if (damage === 0) return { main: "-0", back: null, isRisky: false, hit: 0 };
+  const cut = dugInCut(sideView.faction, slot, seen, amount) > 0;
   const options = isHidden(seen)
     ? unitsCosting(seen.cost, sideView.faction).map((unit) => ({
         unit,
@@ -273,6 +316,7 @@ function damagePreview(
     isRisky: false,
     hit: damage,
     ...wrecking(kills, options.length),
+    ...(cut && sideView.faction ? { dugIn: sideView.faction } : {}),
   };
 }
 

@@ -1,6 +1,6 @@
 import { chooseAction } from "../../battle/ai";
 import { UNITS, isArsenal, isCombo, unitsCosting } from "../../battle/cards";
-import { apply } from "../../battle/engine";
+import { apply, isLegal } from "../../battle/engine";
 import { overdriveStatus } from "../../battle/overdrive";
 import type { BattleState, CardId } from "../../battle/types";
 import { publicView } from "../../battle/view";
@@ -44,6 +44,20 @@ describe.each(PUZZLES.map((p) => [p.name, p] as const))("%s", (_name, p) => {
     // One more hull and nothing would do it: no damage to spare.
     const harder = puzzleBattle({ ...p, walker: p.walker + 1 });
     expect(solvePuzzle(harder)).toBeNull();
+  });
+
+  it("its stored solution (the Hint's, 0.93.0) still wins", () => {
+    let state = puzzleBattle(p);
+    for (const action of p.solution) {
+      // Every move legal where it is played, and nobody wins early.
+      expect(state.winner).toBeNull();
+      expect(isLegal(state, action)).toBe(true);
+      state = apply(state, action).state;
+    }
+    expect(state.winner).toBe("player");
+    // More than one move, so the first move alone gives nothing away.
+    expect(p.solution.length).toBeGreaterThan(1);
+    expect(p.hint.length).toBeGreaterThan(10);
   });
 
   it("is too much for the plain AI", () => {
