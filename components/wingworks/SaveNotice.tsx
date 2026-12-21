@@ -4,7 +4,7 @@ import Icon from "./look/icons";
 import { GLASS } from "./look/palette";
 
 interface SaveNoticeProps {
-  /** The last write to the device failed. */
+  /** Nothing reaches the device (a failed write, storage off, an unreadable save). */
   show: boolean;
 }
 

@@ -42,7 +42,12 @@ export interface WingworksStore {
   ready: boolean;
   /** Another tab is playing: nothing here writes until `takeOver`. */
   locked: boolean;
-  /** The last write to the device failed (storage full or switched off). */
+  /**
+   * Nothing here reaches the device: the last write failed (storage full),
+   * storage is switched off, or the stored save could not be read or backed
+   * up so the game plays on in memory. Another tab holding the save is not
+   * a failure (that is `locked`).
+   */
   saveFailed: boolean;
   save: SaveData;
   design: PlaneDesign;
@@ -182,7 +187,12 @@ function createWingworks(): StoreApi<Internal> {
         const got = store ? acquire(store, TAB_ID, Date.now()) : true;
         const { intact: ok, ...loaded } = read();
         intact = ok;
-        set({ ...loaded, ready: true, locked: !got });
+        set({
+          ...loaded,
+          ready: true,
+          locked: !got,
+          saveFailed: !store || !ok,
+        });
         if (got) get().saveNow();
         const beat = window.setInterval(get().heartbeat, HEARTBEAT_MS);
         const onStorage = (event: StorageEvent) => {
@@ -221,7 +231,12 @@ function createWingworks(): StoreApi<Internal> {
         if (store) acquire(store, TAB_ID, Date.now(), true);
         const { intact: ok, ...loaded } = read();
         intact = ok;
-        set({ ...loaded, ready: true, locked: false });
+        set({
+          ...loaded,
+          ready: true,
+          locked: false,
+          saveFailed: !store || !ok,
+        });
       },
 
       place(part: PartId, owner: string, socket: string) {

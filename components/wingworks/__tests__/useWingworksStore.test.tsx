@@ -205,6 +205,50 @@ describe("useWingworksStore", () => {
   });
 });
 
+describe("saveFailed when nothing can be written", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("is set at once when the device's storage is switched off", () => {
+    const spy = jest
+      .spyOn(window, "localStorage", "get")
+      .mockImplementation(() => {
+        throw new Error("SecurityError");
+      });
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.ready).toBe(true);
+    expect(result.current.saveFailed).toBe(true);
+    act(() => result.current.takeOver());
+    expect(result.current.saveFailed).toBe(true);
+    spy.mockRestore();
+  });
+
+  it("is set when the stored save can't be read, so it is never written", () => {
+    const spy = jest
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation((key: string) => {
+        if (key === SAVE_KEY) throw new Error("unreadable");
+        return null;
+      });
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.saveFailed).toBe(true);
+    act(() => {
+      result.current.newPlane();
+    });
+    expect(result.current.saveFailed).toBe(true);
+    spy.mockRestore();
+  });
+
+  it("another tab holding the save is not a failure", () => {
+    localStorage.setItem(
+      LOCK_KEY,
+      JSON.stringify({ id: "other-tab", at: Date.now() })
+    );
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.locked).toBe(true);
+    expect(result.current.saveFailed).toBe(false);
+  });
+});
+
 describe("swapCockpit", () => {
   it("swaps the cockpit as one undo step and saves it", () => {
     const { result } = renderHook(() => useWingworksStore());
