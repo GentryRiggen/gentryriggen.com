@@ -7,7 +7,8 @@ import { Object3D, type DirectionalLight, type Group } from "three";
 import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
 import Island from "../look/Island";
 import { PALETTE } from "../look/palette";
-import Sky, { SUN_DIR } from "../look/Sky";
+import GoldenSky from "../look/GoldenSky";
+import { LIGHT, SKY, SUN } from "../look/goldenHour";
 import type { HangarBridge } from "./bridge";
 import HangarBuilding from "./HangarBuilding";
 
@@ -126,14 +127,16 @@ export default function HangarScene({
 
   return (
     <>
-      <Sky fogNear={70} fogFar={1300} />
-      <hemisphereLight args={["#cfe2f5", "#a08e70", 0.55]} />
+      <GoldenSky fogNear={70} fogFar={1300} />
+      <hemisphereLight
+        args={[LIGHT.skyFill, LIGHT.groundFill, LIGHT.fillIntensity]}
+      />
       <directionalLight
         ref={sun}
         target={sunTarget}
-        position={[SUN_DIR.x * 30, SUN_DIR.y * 30, SUN_DIR.z * 30]}
-        color={PALETTE.sun}
-        intensity={2.4}
+        position={[SUN.x * 30, SUN.y * 30, SUN.z * 30]}
+        color={LIGHT.sun}
+        intensity={LIGHT.sunIntensity}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-11}
@@ -145,15 +148,16 @@ export default function HangarScene({
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
         shadow-radius={6}
+        shadow-intensity={0.8}
       />
-      {/* A cool fill from the open doors. */}
+      {/* The gold sky's fill through the open doors. */}
       <directionalLight
         position={[-4, 6, -30]}
-        color="#d9ebff"
-        intensity={0.45}
+        color={SKY.horizon}
+        intensity={0.5}
       />
       <primitive object={sunTarget} />
-      <Environment resolution={128} frames={1} environmentIntensity={0.5}>
+      <Environment resolution={128} frames={1} environmentIntensity={0.8}>
         <Lightformer
           form="rect"
           intensity={2.2}
@@ -165,7 +169,7 @@ export default function HangarScene({
         <Lightformer
           form="rect"
           intensity={3}
-          color="#dcecff"
+          color={SKY.glow}
           position={[0, 4, -20]}
           scale={[30, 8, 1]}
         />
@@ -185,10 +189,20 @@ export default function HangarScene({
           rotation-y={Math.PI / 2}
           scale={[30, 8, 1]}
         />
+        {/* Sunlight bounced off the floor and the back wall, warm, so the
+            plane's shaded side (the one you see) stays warm white. */}
         <Lightformer
           form="rect"
-          intensity={0.6}
-          color="#cfcac0"
+          intensity={1.6}
+          color="#ffe4c2"
+          position={[0, 4, 20]}
+          rotation-y={Math.PI}
+          scale={[30, 8, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.8}
+          color="#e8d6bc"
           position={[0, -2, 0]}
           rotation-x={-Math.PI / 2}
           scale={[40, 40, 1]}

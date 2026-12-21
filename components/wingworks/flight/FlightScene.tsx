@@ -3,24 +3,17 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import {
-  BackSide,
-  Color,
-  ExtrudeGeometry,
-  Object3D,
-  Shape,
-  type DirectionalLight,
-} from "three";
+import { ExtrudeGeometry, Object3D, Shape, type DirectionalLight } from "three";
 import { HANGAR_POS, HOME } from "@/lib/wingworks/world/home";
+import GoldenSky, { SkyReflection } from "../look/GoldenSky";
+import { LIGHT, SKY, SUN } from "../look/goldenHour";
 import { PALETTE } from "../look/palette";
 import Runways from "../look/Runways";
 import { landGeometry } from "./terrain";
 import type { Track } from "./track";
 import Buildings from "./world/Buildings";
 import Clouds from "./world/Clouds";
-import FlightSky from "./world/FlightSky";
 import Forest from "./world/Forest";
-import { FLIGHT_SUN, SKY, SUNLIGHT } from "./world/look";
 import Sea from "./world/Sea";
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
@@ -93,63 +86,16 @@ function Apron() {
   );
 }
 
-const ENV_VERTEX = /* glsl */ `
-  varying vec3 vDir;
-  void main() {
-    vDir = normalize(position);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const ENV_FRAGMENT = /* glsl */ `
-  uniform vec3 uZenith;
-  uniform vec3 uHorizon;
-  uniform vec3 uSea;
-  varying vec3 vDir;
-  void main() {
-    vec3 d = normalize(vDir);
-    vec3 c = d.y >= 0.0
-      ? mix(uHorizon, uZenith, pow(d.y, 0.55))
-      : mix(uHorizon, uSea, pow(min(-d.y * 4.0, 1.0), 0.6));
-    gl_FragColor = vec4(c, 1.0);
-  }
-`;
-
-/**
- * What shiny things reflect: the sky's gradient above and the sea below,
- * so the white paint and the water pick up the day's colours.
- */
-function EnvSky() {
-  const uniforms = useMemo(
-    () => ({
-      uZenith: { value: new Color(SKY.zenith) },
-      uHorizon: { value: new Color(SKY.horizon) },
-      uSea: { value: new Color("#2a8fc0") },
-    }),
-    []
-  );
-  return (
-    <mesh>
-      <sphereGeometry args={[50, 32, 16]} />
-      <shaderMaterial
-        vertexShader={ENV_VERTEX}
-        fragmentShader={ENV_FRAGMENT}
-        uniforms={uniforms}
-        side={BackSide}
-        depthWrite={false}
-      />
-    </mesh>
-  );
-}
-
 interface FlightSceneProps {
   track: Track;
 }
 
 /**
- * The home island from the air: a big soft sky with a low warm sun, haze
- * that melts the island into the sea, turquoise shallows, woods, farms, a
- * hamlet, the lighthouse, the runway and hangar, and clouds all round. Only the plane casts a shadow: the
- * sun's small shadow box rides along with it.
+ * The home island from the air at golden hour: a low warm sun, a gold
+ * horizon whose haze melts the island into the sea, turquoise shallows,
+ * woods, farms, a hamlet, the lighthouse, the runway and hangar, and clouds
+ * all round. Only the plane casts a shadow: the sun's small shadow box rides
+ * along with it.
  */
 export default function FlightScene({ track }: FlightSceneProps) {
   const land = useMemo(() => landGeometry(HOME), []);
@@ -164,22 +110,20 @@ export default function FlightScene({ track }: FlightSceneProps) {
     const c = track.com;
     target.position.copy(c);
     target.updateMatrixWorld();
-    l.position.set(
-      c.x + FLIGHT_SUN.x * 60,
-      c.y + FLIGHT_SUN.y * 60,
-      c.z + FLIGHT_SUN.z * 60
-    );
+    l.position.set(c.x + SUN.x * 60, c.y + SUN.y * 60, c.z + SUN.z * 60);
   }, -1);
 
   return (
     <>
-      <FlightSky />
-      <hemisphereLight args={["#e4eefa", "#b0b48e", 0.85]} />
+      <GoldenSky />
+      <hemisphereLight
+        args={[LIGHT.skyFill, LIGHT.groundFill, LIGHT.fillIntensity]}
+      />
       <directionalLight
         ref={sun}
         target={target}
-        color={SUNLIGHT}
-        intensity={2.7}
+        color={LIGHT.sun}
+        intensity={LIGHT.sunIntensity}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-box}
@@ -195,23 +139,32 @@ export default function FlightScene({ track }: FlightSceneProps) {
       />
       <primitive object={target} />
       <Environment resolution={64} frames={1} environmentIntensity={0.6}>
-        <EnvSky />
-        {/* A bright warm-white sky overhead, so white paint reads white. */}
+        <SkyReflection />
+        {/* The sun's side glows gold, so white paint warms toward it... */}
         <Lightformer
           form="rect"
-          intensity={1.6}
-          color="#fff8ee"
-          position={[0, 30, 0]}
-          rotation-x={Math.PI / 2}
-          scale={[60, 60, 1]}
+          intensity={2.4}
+          color={SKY.glow}
+          position={[SUN.x * 40, 6, SUN.z * 40]}
+          scale={[70, 18, 1]}
+          target={[0, 0, 0]}
         />
         <Lightformer
           form="circle"
-          intensity={2.2}
-          color="#fff1d6"
-          position={[FLIGHT_SUN.x * 40, FLIGHT_SUN.y * 40, FLIGHT_SUN.z * 40]}
-          scale={5}
+          intensity={3}
+          color={SKY.sun}
+          position={[SUN.x * 40, SUN.y * 40, SUN.z * 40]}
+          scale={6}
           target={[0, 0, 0]}
+        />
+        {/* ...and the sky overhead is lit warm, so tops read warm white. */}
+        <Lightformer
+          form="rect"
+          intensity={1.6}
+          color={SKY.horizon}
+          position={[0, 30, 0]}
+          rotation-x={Math.PI / 2}
+          scale={[60, 60, 1]}
         />
       </Environment>
       <mesh geometry={land} receiveShadow>

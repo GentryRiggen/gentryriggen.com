@@ -2,12 +2,13 @@
 
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { ACESFilmicToneMapping, type Group } from "three";
+import type { Group } from "three";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
 import type { Analysis } from "@/lib/wingworks/sim/verdict";
 import { v3, type Vec3 } from "@/lib/wingworks/math";
 import { centreOf, partCorners, planeBounds } from "../look/bounds";
+import { TONE } from "../look/goldenHour";
 import GroundShadow from "../look/GroundShadow";
 import PlaneModel from "../look/PlaneModel";
 import type { HangarBridge } from "./bridge";
@@ -150,8 +151,8 @@ export default function HangarView({
         gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ fov: 40, near: 0.1, far: 4000, position: [8, 4, 12] }}
         onCreated={({ gl }) => {
-          gl.toneMapping = ACESFilmicToneMapping;
-          gl.toneMappingExposure = 0.95;
+          gl.toneMapping = TONE.mapping;
+          gl.toneMappingExposure = TONE.exposure;
         }}
       >
         <RenderInfoProbe />

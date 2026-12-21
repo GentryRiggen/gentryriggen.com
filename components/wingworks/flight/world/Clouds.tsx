@@ -7,7 +7,7 @@ import {
   Object3D,
   type InstancedMesh,
 } from "three";
-import { FLIGHT_SUN, SKY } from "./look";
+import { SKY, SUN } from "../../look/goldenHour";
 
 /** A deterministic 0..1 sequence. */
 function seq(i: number): number {
@@ -114,7 +114,7 @@ export default function Clouds() {
       uShade: { value: new Color("#c9d7ec") },
       uWarm: { value: new Color("#fff0d2") },
       uHaze: { value: new Color(SKY.horizon) },
-      uSunDir: { value: FLIGHT_SUN.clone() },
+      uSunDir: { value: SUN.clone() },
     }),
     []
   );

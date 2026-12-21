@@ -288,15 +288,15 @@
     "triangles": 133603
   },
   "wingworks-hangar": {
-    "calls": 152,
-    "triangles": 51696
+    "calls": 154,
+    "triangles": 51590
   },
   "wingworks-flight-sea": {
-    "calls": 21,
-    "triangles": 35414
+    "calls": 22,
+    "triangles": 35416
   },
   "wingworks-flight-island": {
-    "calls": 38,
-    "triangles": 82416
+    "calls": 39,
+    "triangles": 82418
   }
 }

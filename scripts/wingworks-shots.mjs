@@ -35,10 +35,9 @@ const shot = async (name) => {
   console.log(file);
 };
 // Where the sun is in the world, as a direction to it (x east, z south).
-// ONE place to change: today `FLIGHT_SUN` in
-// components/wingworks/flight/world/look.ts; Task 4 replaces it with `SUN`
-// from components/wingworks/look/goldenHour.ts, copy its x and z here.
-const SUN = { x: 0.32, z: 0.74 };
+// Copied from `SUN` in components/wingworks/look/goldenHour.ts (its x and
+// z): change both together.
+const SUN = { x: 0.45, z: -0.82 };
 // The lighthouse (HOME.landmarks "lighthouse", lib/wingworks/world/home.ts);
 // the world is fixed, so its point is written here.
 const LIGHTHOUSE = { x: -638.9, z: 562.1 };
@@ -81,8 +80,9 @@ await place({
 });
 await shot("flight-coast");
 
-// Sun: over the sea 120 m up, heading toward the sun's compass direction.
-await place({ x: 300, y: 120, z: 1300, heading: Math.atan2(SUN.z, SUN.x) });
+// Sun: over the sea north of the island, 120 m up, heading toward the sun's
+// compass direction (away from the island, so it is open sea ahead).
+await place({ x: 300, y: 120, z: -1300, heading: Math.atan2(SUN.z, SUN.x) });
 await shot("flight-sun");
 
 // Island: 250 m up over the south shore, heading north (-z).

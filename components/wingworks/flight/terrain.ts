@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from "three";
 import type { World } from "@/lib/wingworks/world/world";
 import { hash } from "../look/hash";
-import { FLIGHT_SUN } from "./world/look";
+import { SUN } from "../look/goldenHour";
 import { inFarm, noise, woodiness } from "./world/scatter";
 
 /** Half the side of the square the flight's terrain covers, m. */
@@ -94,7 +94,7 @@ export function landColour(
  * sun, on top of the light itself, so the hills read from high up.
  */
 function relief(nx: number, ny: number, nz: number): number {
-  const s = FLIGHT_SUN;
+  const s = SUN;
   const lit = nx * s.x + ny * s.y + nz * s.z - s.y;
   return Math.min(1.18, Math.max(0.7, 1 + lit * 1.5));
 }

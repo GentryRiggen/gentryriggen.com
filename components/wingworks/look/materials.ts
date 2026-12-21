@@ -16,7 +16,7 @@ const BASE: Record<
   Exclude<Paint, "glow">,
   { color: string; roughness: number; metalness: number }
 > = {
-  white: { color: PALETTE.planeWhite, roughness: 0.38, metalness: 0 },
+  white: { color: PALETTE.planeWhite, roughness: 0.45, metalness: 0 },
   orange: { color: PALETTE.orange, roughness: 0.42, metalness: 0 },
   blue: { color: PALETTE.blue, roughness: 0.42, metalness: 0 },
   charcoal: { color: PALETTE.charcoal, roughness: 0.5, metalness: 0.1 },
@@ -85,7 +85,7 @@ export function materialFor(paint: Paint, look: Look): Material {
       color: b.color,
       roughness: b.roughness,
       metalness: b.metalness,
-      envMapIntensity: paint === "glass" ? 1.4 : 0.8,
+      envMapIntensity: paint === "glass" ? 1.4 : 1.25,
     });
     if (look === "selected") {
       // Its own colours, lifted a little (a glow of the same hue, so orange

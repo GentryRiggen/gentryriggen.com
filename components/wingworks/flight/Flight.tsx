@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { NeutralToneMapping } from "three";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
 import { cleverKinds } from "@/lib/wingworks/sim/clever";
 import { planeBounds, radiusOf } from "../look/bounds";
+import { TONE } from "../look/goldenHour";
 import { analysisNow } from "../hangar/useAnalysis";
 import { useSounds } from "../audio/SoundProvider";
 import ChaseCamera from "./ChaseCamera";
@@ -116,8 +116,8 @@ export default function Flight({
           gl={{ antialias: true, powerPreference: "high-performance" }}
           camera={{ fov: 52, near: 0.5, far: 7000, position: [0, 20, 0] }}
           onCreated={({ gl }) => {
-            gl.toneMapping = NeutralToneMapping;
-            gl.toneMappingExposure = 1;
+            gl.toneMapping = TONE.mapping;
+            gl.toneMappingExposure = TONE.exposure;
           }}
         >
           <FlightRunner

@@ -548,10 +548,12 @@ test.describe("Wingworks budget", () => {
   test("flight over the sea toward the sun", async ({ page }) => {
     await openWingworks(page);
     await holdWingworks(page, {
+      // North of the island, heading toward the sun (SUN in
+      // components/wingworks/look/goldenHour.ts): open sea ahead.
       x: 300,
       y: 120,
-      z: 1300,
-      heading: Math.atan2(0.74, 0.32),
+      z: -1300,
+      heading: Math.atan2(-0.82, 0.45),
     });
     record(
       "wingworks-flight-sea",

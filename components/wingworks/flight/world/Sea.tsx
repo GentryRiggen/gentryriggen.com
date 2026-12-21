@@ -12,7 +12,7 @@ import {
   UniformsUtils,
 } from "three";
 import type { World } from "@/lib/wingworks/world/world";
-import { FLIGHT_SUN, SKY } from "./look";
+import { SKY, SUN } from "../../look/goldenHour";
 
 /** Half the side of the square the depth picture covers, m. */
 const REACH = 1200;
@@ -175,7 +175,7 @@ export default function Sea({ world }: SeaProps) {
         uFoam: { value: new Color("#f7fbf8") },
         uSky: { value: new Color(SKY.horizon) },
         uGlint: { value: new Color("#ffcf86") },
-        uSunDir: { value: FLIGHT_SUN.clone() },
+        uSunDir: { value: SUN.clone() },
       },
     ]);
     // Set after the merge, which would clone the texture.
