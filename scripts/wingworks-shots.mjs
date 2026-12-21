@@ -2,20 +2,24 @@
 // Screenshots of Wingworks for comparing the look with the key art
 // (wingworks-shots/art). Needs the dev server running:
 //   npx next dev -p 3517
-//   node scripts/wingworks-shots.mjs <out-dir> [prefix]
+//   node scripts/wingworks-shots.mjs <out-dir> [prefix] [--reduced]
 // WINGWORKS_URL overrides http://localhost:3517. Shots are iPad mini 6
 // landscape (1133x744 CSS px at 2x): the hangar, then the flight at takeoff
 // (on the runway), the coast (lighthouse ahead-left, like art 1), toward
 // the sun over the sea (like art 4) and over the island (south shore, heading
 // north). The air shots use the test hook `place(..., hold: true)`.
+// --reduced takes them with reduced motion asked for (the still look).
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 
-const out = process.argv[2];
-const prefix = process.argv[3] ?? "";
+const args = process.argv.slice(2);
+const reduced = args.includes("--reduced");
+const [out, prefix = ""] = args.filter((a) => a !== "--reduced");
 if (!out) {
-  console.error("usage: node scripts/wingworks-shots.mjs <out-dir> [prefix]");
+  console.error(
+    "usage: node scripts/wingworks-shots.mjs <out-dir> [prefix] [--reduced]"
+  );
   process.exit(1);
 }
 mkdirSync(out, { recursive: true });
@@ -29,6 +33,7 @@ const page = await browser.newPage({
   viewport: { width: 1133, height: 744 },
   deviceScaleFactor: 2,
 });
+if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
 const shot = async (name) => {
   const file = path.join(out, `${prefix}${name}.png`);
   await page.screenshot({ path: file });

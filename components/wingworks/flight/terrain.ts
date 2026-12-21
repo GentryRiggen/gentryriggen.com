@@ -15,17 +15,27 @@ function snap(x: number): number {
   return (Math.floor((x + REACH) / CELL) + 0.5) * CELL - REACH;
 }
 
-/** The sea by depth, for the map (the sea's shader matches it). */
-const SEA_SHALLOW = new Color("#7fe0d4");
-const SEA_MID = new Color("#2fb3c9");
-const SEA_DEEP = new Color("#1c7fbf");
+/**
+ * The sea by depth (glowing turquoise shallows, as if lit from below, into
+ * deep teal-blue), for the map; the sea's shader (world/Sea.tsx) uses the same.
+ */
+export const SEA = {
+  shallow: "#5fe8d6",
+  mid: "#1fb0bc",
+  deep: "#1392b2",
+  /** Broad darker patches far out. */
+  far: "#0e6a90",
+} as const;
+const SEA_SHALLOW = new Color(SEA.shallow);
+const SEA_MID = new Color(SEA.mid);
+const SEA_DEEP = new Color(SEA.deep);
 
 /** How the sea looks over ground this far below it (m). */
 export function seaColour(depth: number, out: Color): Color {
-  if (depth <= 0.4) return out.copy(SEA_SHALLOW);
-  if (depth < 3)
-    return out.copy(SEA_SHALLOW).lerp(SEA_MID, (depth - 0.4) / 2.6);
-  return out.copy(SEA_MID).lerp(SEA_DEEP, Math.min(1, (depth - 3) / 4.5));
+  return out
+    .copy(SEA_SHALLOW)
+    .lerp(SEA_MID, smoothstep(0.3, 4, depth))
+    .lerp(SEA_DEEP, smoothstep(3.5, 8, depth));
 }
 
 const WET_SAND = new Color("#d2b37a");

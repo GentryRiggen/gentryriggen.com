@@ -88,6 +88,8 @@ function Apron() {
 
 interface FlightSceneProps {
   track: Track;
+  /** The sea's waves and glitter hold still. */
+  reducedMotion?: boolean;
 }
 
 /**
@@ -97,7 +99,10 @@ interface FlightSceneProps {
  * all round. Only the plane casts a shadow: the sun's small shadow box rides
  * along with it.
  */
-export default function FlightScene({ track }: FlightSceneProps) {
+export default function FlightScene({
+  track,
+  reducedMotion = false,
+}: FlightSceneProps) {
   const land = useMemo(() => landGeometry(HOME), []);
   useEffect(() => () => land.dispose(), [land]);
   const sun = useRef<DirectionalLight>(null);
@@ -170,7 +175,7 @@ export default function FlightScene({ track }: FlightSceneProps) {
       <mesh geometry={land} receiveShadow>
         <meshStandardMaterial vertexColors flatShading roughness={0.95} />
       </mesh>
-      <Sea world={HOME} />
+      <Sea world={HOME} reducedMotion={reducedMotion} />
       <Runways world={HOME} origin={ORIGIN} />
       <Apron />
       <HangarShed />

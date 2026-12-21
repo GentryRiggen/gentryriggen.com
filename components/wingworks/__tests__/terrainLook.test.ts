@@ -1,6 +1,6 @@
 import { Color, SRGBColorSpace } from "three";
 import { HOME } from "@/lib/wingworks/world/home";
-import { landColour } from "../flight/terrain";
+import { landColour, seaColour } from "../flight/terrain";
 import { headland, scatterRocks, scatterTrees } from "../flight/world/scatter";
 
 /** Where the land meets the sea along the ray at angle `a` (bisected). */
@@ -88,5 +88,23 @@ describe("the island's decorations", () => {
     expect(palm.length).toBeGreaterThan(0);
     const low = palm.filter((p) => HOME.heightAt(p.x, p.z) < 6).length;
     expect(low / palm.length).toBeGreaterThanOrEqual(0.6);
+  });
+});
+
+describe("the sea", () => {
+  it("shallow water is glowing turquoise", () => {
+    const c = seaColour(0.2, new Color());
+    expect(c.g).toBeGreaterThan(c.r);
+    expect(c.b).toBeGreaterThan(c.r);
+    expect(hsl(c).l).toBeGreaterThan(0.6);
+    // Rich, as if lit from below, not a pale wash.
+    expect(hsl(c).s).toBeGreaterThan(0.7);
+  });
+
+  it("deep water is deep blue", () => {
+    const c = seaColour(10, new Color());
+    expect(c.b).toBeGreaterThan(c.g);
+    expect(c.g).toBeGreaterThan(c.r);
+    expect(hsl(c).l).toBeLessThan(0.45);
   });
 });

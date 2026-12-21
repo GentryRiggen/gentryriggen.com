@@ -137,7 +137,7 @@ export default function Flight({
             far={far}
             reducedMotion={reducedMotion}
           />
-          <FlightScene track={track} />
+          <FlightScene track={track} reducedMotion={reducedMotion} />
         </Canvas>
         <SteerGuide steering={steering} paused={paused || ending !== null} />
       </div>

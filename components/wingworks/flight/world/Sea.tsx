@@ -13,6 +13,10 @@ import {
 } from "three";
 import type { World } from "@/lib/wingworks/world/world";
 import { SKY, SUN } from "../../look/goldenHour";
+import { SEA } from "../terrain";
+
+/** The sun's glitter on the water. */
+const GLINT = "#ffd08a";
 
 /** Half the side of the square the depth picture covers, m. */
 const REACH = 1200;
@@ -55,9 +59,13 @@ const VERTEX = /* glsl */ `
   }
 `;
 
-// Colour by depth (turquoise shallows, a foam line that laps at the beach,
-// deep blue offshore with broad soft patches), small flat wave facets that
-// drift, the sky's haze at grazing angles and a warm sun glint.
+// Colour by depth (glowing turquoise shallows into deep teal-blue, broad
+// darker patches far out), small flat wave facets that drift, a crisp foam
+// line at the beach with a softer band lapping in and out, the warm horizon
+// at grazing angles, a broad gold path of glitter toward the sun with small
+// facet sparkles twinkling in it, and the haze far out. The haze is mixed
+// after the colour space conversion, as three.js's own materials do: the
+// fog colour arrives in the screen's colour space.
 const FRAGMENT = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D uDepth;
@@ -103,6 +111,7 @@ const FRAGMENT = /* glsl */ `
     vec3 toCam = cameraPosition - vWorld;
     float dist = length(toCam);
     vec3 V = toCam / dist;
+    vec3 up = vec3(0.0, 1.0, 0.0);
 
     // Flat facets of a gently moving triangle lattice, calmer far away.
     float cell = 11.0;
@@ -118,46 +127,63 @@ const FRAGMENT = /* glsl */ `
     vec3 n = normalize(cross(c - a, b - a));
     if (n.y < 0.0) n = -n;
 
-    // Depth colour, and broad lighter and darker patches out at sea.
-    vec3 col = mix(uShallow, uMid, smoothstep(0.2, 3.2, depth));
-    col = mix(col, uDeep, smoothstep(3.2, 7.5, depth));
+    // Depth colour, and broad darker patches out at sea.
+    vec3 col = mix(uShallow, uMid, smoothstep(0.3, 4.0, depth));
+    col = mix(col, uDeep, smoothstep(3.5, 8.0, depth));
     float blot = vnoise(vWorld.xz / 420.0) * 0.6 + vnoise(vWorld.xz / 130.0 + 7.0) * 0.4;
-    col = mix(col, uFar, smoothstep(6.0, 8.0, depth) * (blot - 0.35) * 0.9);
+    col = mix(col, uFar, smoothstep(7.0, 9.5, depth) * clamp(blot * 1.6 - 0.5, 0.0, 1.0));
 
     // Facet light: a touch brighter facing the sun.
-    float lit = dot(n, uSunDir) - dot(vec3(0.0, 1.0, 0.0), uSunDir);
+    float lit = dot(n, uSunDir) - dot(up, uSunDir);
     col *= 1.0 + lit * 1.3;
 
-    // Foam: a soft band where the beach meets the sea, lapping in and out.
+    // The warm horizon at grazing angles (mostly the calm surface's, so
+    // the facets don't flicker pale).
+    vec3 nf = normalize(mix(up, n, 0.25));
+    float fres = pow(1.0 - max(dot(nf, V), 0.0), 4.0);
+    col = mix(col, uSky, fres * 0.32);
+
+    // The sun's path: a broad warm sheen on the calm surface, strongest
+    // looking toward the sun, broken into glitter by the facets (their
+    // slopes steepened, so the glitter breaks up)...
+    float sc = max(dot(reflect(-V, nf), uSunDir), 0.0);
+    float path = pow(sc, 9.0);
+    vec3 ng = normalize(vec3(n.x * 4.0, n.y, n.z * 4.0));
+    float sf = max(dot(reflect(-V, ng), uSunDir), 0.0);
+    col += uGlint * path * (0.16 + pow(sf, 24.0) * 0.7);
+
+    // ...and small facets that catch it and twinkle, nearly all in the path.
+    vec2 q = vWorld.xz / 1.7;
+    vec2 qi = floor(q);
+    vec2 qf = q - qi;
+    float r = hash2(qi + (qf.x > qf.y ? 0.37 : 0.0));
+    float tw = sin(uTime * (1.2 + r * 2.5) + r * 60.0);
+    float spark = step(0.92, r) * smoothstep(0.4, 0.9, tw)
+      * pow(sc, 24.0) * 1.5 * (1.0 - smoothstep(300.0, 1200.0, dist));
+    col += mix(uGlint, vec3(1.0), 0.45) * spark;
+
+    // Foam: a crisp white line where the beach meets the sea, and a softer
+    // band lapping in and out behind it.
     float wob = vnoise(vWorld.xz / 18.0 + uTime * 0.05);
     float lap = 0.5 + 0.5 * sin(depth * 9.0 - uTime * 1.3 + wob * 4.0);
-    float foam = (1.0 - smoothstep(0.15, 1.1 + wob * 0.6, depth)) * (0.55 + 0.45 * lap);
-    foam = max(foam, (1.0 - smoothstep(0.0, 0.25, depth)));
-    col = mix(col, uFoam, clamp(foam, 0.0, 1.0) * 0.9);
-
-    // The sky's haze at grazing angles.
-    // (Mostly the calm surface's, so the facets don't flicker pale.)
-    vec3 nf = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.25));
-    float fres = pow(1.0 - max(dot(nf, V), 0.0), 4.0);
-    col = mix(col, uSky, fres * 0.38);
-
-    // A warm sun glint: a soft sheen and small sparkles on the facets.
-    vec3 R = reflect(-V, n);
-    float s = max(dot(R, uSunDir), 0.0);
-    col += uGlint * (pow(s, 8.0) * 0.1 + pow(s, 500.0) * 0.4);
+    float band = (1.0 - smoothstep(0.3, 1.2 + wob * 0.6, depth)) * (0.25 + 0.4 * lap);
+    float line = 1.0 - smoothstep(0.16 + wob * 0.1, 0.26 + wob * 0.1, depth);
+    col = mix(col, uFoam, clamp(max(band, line), 0.0, 1.0));
 
     gl_FragColor = vec4(col, 1.0);
-    #include <fog_fragment>
     #include <colorspace_fragment>
+    #include <fog_fragment>
   }
 `;
 
 interface SeaProps {
   world: World;
+  /** Waves, glitter and foam hold still. */
+  reducedMotion?: boolean;
 }
 
 /** The sea, one big plane drawn by its own shader. */
-export default function Sea({ world }: SeaProps) {
+export default function Sea({ world, reducedMotion = false }: SeaProps) {
   const depth = useMemo(() => depthTexture(world), [world]);
   useEffect(() => () => depth.dispose(), [depth]);
   const uniforms = useMemo(() => {
@@ -168,13 +194,13 @@ export default function Sea({ world }: SeaProps) {
         uReach: { value: REACH },
         uRange: { value: RANGE },
         uTime: { value: 0 },
-        uShallow: { value: new Color("#7fe0d4") },
-        uMid: { value: new Color("#2fb3c9") },
-        uDeep: { value: new Color("#1b86c9") },
-        uFar: { value: new Color("#146cb8") },
-        uFoam: { value: new Color("#f7fbf8") },
+        uShallow: { value: new Color(SEA.shallow) },
+        uMid: { value: new Color(SEA.mid) },
+        uDeep: { value: new Color(SEA.deep) },
+        uFar: { value: new Color(SEA.far) },
+        uFoam: { value: new Color("#fbfdfa") },
         uSky: { value: new Color(SKY.horizon) },
-        uGlint: { value: new Color("#ffcf86") },
+        uGlint: { value: new Color(GLINT) },
         uSunDir: { value: SUN.clone() },
       },
     ]);
@@ -185,7 +211,7 @@ export default function Sea({ world }: SeaProps) {
   const material = useRef<ShaderMaterial>(null);
   useFrame((_, delta) => {
     const m = material.current;
-    if (m) m.uniforms.uTime.value += Math.min(delta, 0.1);
+    if (m && !reducedMotion) m.uniforms.uTime.value += Math.min(delta, 0.1);
   });
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
