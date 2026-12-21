@@ -201,7 +201,7 @@ describe("Flying a delivery", () => {
     expect(screen.getByTestId("job-strip")).toHaveAccessibleName(
       "Apples to Home"
     );
-    expect(screen.getByTestId("job-clock")).toHaveTextContent("2:00");
+    expect(screen.getByTestId("job-clock")).toHaveTextContent("2:45");
     expect(screen.getByTestId("flight-map")).toHaveAttribute(
       "data-destination",
       "home"
@@ -209,7 +209,7 @@ describe("Flying a delivery", () => {
   });
 
   it("delivered with 2 stars: records 2 once and fills 2 stars", () => {
-    const j = job("crate-next-door"); // intact; fuel 0.5
+    const j = job("crate-next-door"); // intact; fuel 0.65
     const { onRecordJob } = fly(j);
     then(liftoff, touch(1, 0.3), landAt("palm"));
     settle();
@@ -291,7 +291,7 @@ describe("Flying a delivery", () => {
   });
 
   it("landing at another airport offers Take off; the strip stays and the clock runs on", () => {
-    const j = job("two-crates"); // time 150; home -> orchard
+    const j = job("two-crates"); // time 185; home -> orchard
     fly(j, hauler);
     then(liftoff);
     then(...Array.from({ length: 1200 }, () => () => [])); // 20 s
@@ -303,11 +303,11 @@ describe("Flying a delivery", () => {
       "landed"
     );
     const before = screen.getByTestId("job-clock").textContent;
-    expect(before).not.toBe("2:30");
+    expect(before).not.toBe("3:05");
     fireEvent.click(screen.getByRole("button", { name: /take off/i }));
     frames(3);
     expect(screen.getByTestId("job-strip")).toBeInTheDocument();
-    expect(screen.getByTestId("job-clock").textContent).not.toBe("2:30");
+    expect(screen.getByTestId("job-clock").textContent).not.toBe("3:05");
     expect(lastSim().cargoKg).toBe(2 * CARGO_UNIT_KG);
     // And the delivery still finishes at the right one.
     then(liftoff, touch(1), landAt("orchard"));

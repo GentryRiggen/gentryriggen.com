@@ -21,6 +21,17 @@ import { startOn } from "../world/world";
 
 const design = starterPlane("s", 1);
 const job = (id: Job["id"]): Job => JOBS.find((j) => j.id === id)!;
+/** two-crates' clock and crate-next-door's fuel bar, as jobs.ts sets them. */
+const twoCratesTime = (() => {
+  const t = job("two-crates").twists[0];
+  if (t.kind !== "time") throw new Error("two-crates: time first");
+  return t.s;
+})();
+const crateFuel = (() => {
+  const t = job("crate-next-door").twists[1];
+  if (t.kind !== "fuel") throw new Error("crate-next-door: fuel second");
+  return t.frac;
+})();
 
 /** A hand-made state: only what the tracker reads. */
 function state(over: Partial<FlightState> = {}): FlightState {
@@ -101,7 +112,7 @@ describe("deliveries", () => {
   });
 
   it("time twist runs from the first liftoff", () => {
-    const limit = 150;
+    const limit = twoCratesTime;
     const make = (landT: number) => {
       const r = run("two-crates");
       note(r, [liftoff], state({ t: 10 }));
@@ -137,8 +148,8 @@ describe("deliveries", () => {
       note(r, [landedAt("palm")], s);
       return r;
     };
-    expect(twistState(mk(0.6), 1, state())).toBe("ok");
-    expect(twistState(mk(0.4), 1, state())).toBe("lost");
+    expect(twistState(mk(crateFuel + 0.05), 1, state())).toBe("ok");
+    expect(twistState(mk(crateFuel - 0.05), 1, state())).toBe("lost");
   });
 
   it("fuel twist reads the tanks at the touchdown, not the runway's refill", () => {
@@ -155,16 +166,16 @@ describe("deliveries", () => {
 
   it("the clock: full before liftoff, counting down after, stopped at the end", () => {
     const r = run("two-crates");
-    expect(timeLeft(r, state({ t: 5 }))).toBe(150);
+    expect(timeLeft(r, state({ t: 5 }))).toBe(twoCratesTime);
     note(r, [liftoff], state({ t: 10 }));
-    expect(timeLeft(r, state({ t: 70 }))).toBe(90);
+    expect(timeLeft(r, state({ t: 70 }))).toBe(twoCratesTime - 60);
     expect(timeLeft(r, state({ t: 500 }))).toBe(0);
     note(
       r,
       [landedAt("orchard")],
       state({ t: 100, cargoKg: 2 * CARGO_UNIT_KG })
     );
-    expect(timeLeft(r, state({ t: 400 }))).toBe(60);
+    expect(timeLeft(r, state({ t: 400 }))).toBe(twoCratesTime - 90);
     expect(timeLeft(run("crate-next-door"), state())).toBeNull();
   });
 

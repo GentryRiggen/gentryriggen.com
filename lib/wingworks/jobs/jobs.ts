@@ -49,6 +49,10 @@ export interface Job {
 /** A touchdown faster than this (m/s) breaks glass. */
 export const GLASS_BREAK = 2.5;
 
+/**
+ * The time and fuel numbers are set by the bot sims (jobs.sim.test.ts): a
+ * sensible build earns each with 15 to 30% to spare.
+ */
 export const JOBS: readonly Job[] = [
   {
     id: "crate-next-door",
@@ -57,7 +61,7 @@ export const JOBS: readonly Job[] = [
     cargo: "crate",
     units: 1,
     opensAt: 0,
-    twists: [{ kind: "intact" }, { kind: "fuel", frac: 0.5 }],
+    twists: [{ kind: "intact" }, { kind: "fuel", frac: 0.65 }],
   },
   {
     id: "two-crates",
@@ -66,7 +70,7 @@ export const JOBS: readonly Job[] = [
     cargo: "tools",
     units: 2,
     opensAt: 0,
-    twists: [{ kind: "time", s: 150 }, { kind: "intact" }],
+    twists: [{ kind: "time", s: 185 }, { kind: "intact" }],
   },
   {
     id: "apples",
@@ -76,8 +80,8 @@ export const JOBS: readonly Job[] = [
     units: 2,
     opensAt: 1,
     twists: [
-      { kind: "time", s: 120 },
-      { kind: "fuel", frac: 0.4 },
+      { kind: "time", s: 165 },
+      { kind: "fuel", frac: 0.5 },
     ],
   },
   {
@@ -99,7 +103,7 @@ export const JOBS: readonly Job[] = [
     cargo: "mail",
     units: 2,
     opensAt: 3,
-    twists: [{ kind: "time", s: 170 }, { kind: "intact" }],
+    twists: [{ kind: "time", s: 215 }, { kind: "intact" }],
   },
   {
     id: "heavy",
