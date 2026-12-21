@@ -63,7 +63,7 @@ export const TELLER: CommanderVoice = {
       "That one walked straight into my static.",
       "Off the air. I'll say a few words later.",
       "A short song. Some of the best are.",
-      "Cut off mid-sentence. I know the feeling.",
+      "You got cut off mid-sentence. I know the feeling.",
       "That's one less voice on your band.",
       "Quietly done. I don't like a messy ending.",
       "I heard it go on every set on the plain.",

@@ -71,15 +71,22 @@ const FACTION = {
 
 const TRIM = "silenceremove=start_periods=1:start_threshold=-48dB";
 
-/** The narrator (0.87.0) is in the room with you, not on a radio. */
-const DRY =
+/**
+ * The narrator: Teller on his late show (0.88.0), heard through a small
+ * valve set: no lows or highs, a little drive, a faint mains hum and hiss
+ * under him. Lighter than a cockpit radio, so every word is clear.
+ */
+const SET =
   `[0:a]aresample=48000,aformat=channel_layouts=mono,${TRIM},areverse,${TRIM},areverse,` +
-  "highpass=f=70,equalizer=f=280:t=q:w=1:g=-2,equalizer=f=4200:t=q:w=0.8:g=1," +
-  "deesser=i=0.4,acompressor=threshold=0.1:ratio=2.5:attack=8:release=150:makeup=2," +
-  "apad=pad_dur=0.3[out]";
+  "highpass=f=150,lowpass=f=5200,equalizer=f=280:t=q:w=1:g=-1.5,equalizer=f=1900:t=q:w=1:g=2," +
+  "deesser=i=0.4,acompressor=threshold=0.1:ratio=3:attack=6:release=140:makeup=2," +
+  "volume=1.4,asoftclip=type=tanh,apad=pad_dur=0.3[voice];" +
+  "anoisesrc=c=pink:a=0.006:r=48000,highpass=f=400,lowpass=f=4500[hiss];" +
+  "aevalsrc='0.004*sin(2*PI*60*t)+0.002*sin(2*PI*120*t)':s=48000[hum];" +
+  "[voice][hiss][hum]amix=inputs=3:normalize=0:duration=first[out]";
 
 function mixOf(id) {
-  if (id === "narrator") return DRY;
+  if (id === "narrator") return SET;
   const { radio, room, decay, drive } = COCKPIT[FACTION[id]];
   return [
     `[0:a]aresample=48000,aformat=channel_layouts=mono,${TRIM},areverse,${TRIM},areverse,` +
@@ -189,7 +196,8 @@ async function perform(line) {
       "https://texttospeech.googleapis.com/v1/text:synthesize",
       {
         input: {
-          prompt: `${line.scene} Say it in character, at a natural, lively pace:`,
+          // The narrator talks plainly: "lively" fought his direction (0.88.0).
+          prompt: `${line.scene} ${line.id === "narrator" ? "Say it:" : "Say it in character, at a natural, lively pace:"}`,
           text: said,
         },
         voice: {

@@ -10,7 +10,7 @@ import {
 import { paced } from "@/lib/hardpoint/voice/pace";
 
 /**
- * How the opening (0.87.0) is shot: each beat's camera drift, the air over
+ * How the opening (0.87.0; retold 0.88.0) is shot: each beat's camera drift, the air over
  * it, its impacts and its music. The script itself is
  * `lib/hardpoint/walker/origin.ts`.
  */
@@ -18,7 +18,7 @@ import { paced } from "@/lib/hardpoint/voice/pace";
 /** A title card holds over black this long as its beat starts. */
 export const CARD_MS = 1400;
 /** A spoken line stays up this long after the voice is done. */
-export const AFTER_VOICE_MS = 700;
+export const AFTER_VOICE_MS = 450;
 
 export type Air =
   "storm" | "rain" | "embers" | "smoke" | "dust" | "lamp" | "glints";
@@ -47,34 +47,30 @@ export interface Shot {
   music: FilmMusic;
 }
 
-const WAR: FilmMusic = { cue: "war", fade: 0.6 };
+const WAR: FilmMusic = { cue: "war", fade: 0 };
 const AFTER: FilmMusic = { cue: "after", fade: 2 };
 const SALT: FilmMusic = { cue: "salt", fade: 3 };
+/** The record Teller puts on: small, on his desk. */
+const SLOW: FilmMusic = { cue: "slow", fade: 1.2, level: 0.75 };
 const QUIET: FilmMusic = { cue: null, fade: 0 };
 
 export const SHOTS: Readonly<Record<OpeningBeatId, Shot>> = {
-  // A footfall in the dark under the card, then the cup, then another.
+  tune: { move: "", air: [], music: QUIET },
+  // Teller first, over nothing; a footfall rings the water under his words.
   step: {
     move: "hp-salt-push",
     air: [],
     impacts: [
-      { at: 250, sound: "stomp", isShake: true },
-      { at: 2100, sound: "stomp", isShake: true },
+      { at: 1500, sound: "stomp", isShake: true },
+      { at: 3300, sound: "stomp", weight: 2, isShake: true },
     ],
-    music: WAR,
+    music: QUIET,
   },
+  // A hard cut, and the war comes in with it.
   fog: {
     move: "hp-salt-push",
     air: ["smoke"],
-    impacts: [{ at: 400, sound: "stomp", weight: 2 }],
-    music: WAR,
-  },
-  foot: {
-    move: "hp-salt-sink",
-    air: ["smoke"],
-    impacts: [
-      { at: 150, sound: "walkerHit", weight: 3, isFlash: true, isShake: true },
-    ],
+    impacts: [{ at: 120, sound: "stomp", weight: 3, isShake: true }],
     music: WAR,
   },
   town: {
@@ -83,29 +79,37 @@ export const SHOTS: Readonly<Record<OpeningBeatId, Shot>> = {
     impacts: [
       { at: 120, sound: "shell", weight: 2, isFlash: true },
       { at: 1600, sound: "shell" },
-      { at: 3300, sound: "shell", weight: 2, isFlash: true },
+      { at: 3000, sound: "shell", weight: 2, isFlash: true },
     ],
     music: WAR,
   },
-  road: { move: "hp-salt-pan", air: ["smoke"], music: WAR },
+  road: {
+    move: "hp-salt-pan",
+    air: ["smoke"],
+    music: { cue: "war", fade: 0.4, level: 0.5 },
+  },
   knelt: {
     move: "hp-salt-push",
     air: ["rain", "embers"],
     impacts: [
-      { at: 500, sound: "shell", weight: 2, isFlash: true },
-      { at: 2200, sound: "shell" },
-      { at: 4000, sound: "shell", weight: 2, isFlash: true },
+      { at: 400, sound: "shell", weight: 2, isFlash: true },
+      { at: 2000, sound: "shell" },
+      { at: 3400, sound: "shell", weight: 2, isFlash: true },
     ],
     music: WAR,
   },
-  // Closer, slower; the war under it at half.
+  // Closer, slower: the drums stop and his record comes in, the shells far
+  // off under it.
   nobody: {
     move: "hp-salt-push",
     air: ["rain", "embers"],
-    impacts: [{ at: 1800, sound: "shell", weight: 1 }],
-    music: { cue: "war", fade: 1.2, level: 0.5 },
+    impacts: [
+      { at: 1600, sound: "shell", weight: 1 },
+      { at: 4200, sound: "shell", weight: 1 },
+    ],
+    music: SLOW,
   },
-  // The score cut dead as the card goes up; nothing through the dark.
+  // The record cut dead as the card goes up; dead air through the dark.
   march: { move: "hp-salt-push", air: [], music: QUIET },
   dark: {
     move: "hp-salt-push",
@@ -116,17 +120,26 @@ export const SHOTS: Readonly<Record<OpeningBeatId, Shot>> = {
   after: { move: "hp-salt-pan", air: ["dust"], music: AFTER },
   climber: { move: "hp-salt-sink", air: ["dust"], music: AFTER },
   hardpoint: { move: "hp-salt-push", air: [], music: AFTER },
-  surveys: { move: "hp-salt-push", air: ["dust"], music: AFTER },
-  storm: { move: "hp-salt-pan", air: ["storm", "rain"], music: SALT },
-  hole: { move: "hp-salt-sink", air: [], music: SALT },
-  rope: { move: "hp-salt-sink", air: ["dust"], music: SALT },
+  // The music thins to nothing by "put it away".
+  surveys: {
+    move: "hp-salt-push",
+    air: ["dust"],
+    music: { cue: null, fade: 4 },
+  },
+  storm: { move: "hp-salt-pan", air: ["storm", "rain"], music: QUIET },
+  hole: { move: "hp-salt-sink", air: [], music: QUIET },
+  rope: { move: "hp-salt-sink", air: ["dust"], music: SLOW },
+  // Going down: his signal breaks up and dies. The first quiet since 02:14.
   salt: {
     move: "hp-salt-push",
     air: ["lamp", "glints", "dust"],
-    music: SALT,
+    impacts: [
+      { at: 350, sound: "dropout" },
+      { at: 900, sound: "dropout" },
+    ],
+    music: { cue: null, fade: 0.6 },
   },
   shape: { move: "hp-salt-push", air: ["lamp", "dust"], music: SALT },
-  walker: { move: "hp-salt-push", air: ["lamp", "dust"], music: SALT },
   frames: { move: "hp-salt-pan", air: ["glints", "dust"], music: SALT },
   climb: { move: "hp-salt-push", air: ["lamp", "dust"], music: SALT },
   lit: {
@@ -157,12 +170,15 @@ export function beatMs(beat: OpeningBeat, spokenMs?: number): number {
   return spokenMs ?? readingBeatMs(beat);
 }
 
-/** The beats as `useBeats` plays them: `climb` waits for Climb in. */
+/**
+ * The beats as `useBeats` plays them: `tune` waits for Tune in, `climb` for
+ * Climb in.
+ */
 export function filmBeats(
   spoken: Readonly<Partial<Record<OpeningBeatId, number>>>
 ): Beat[] {
   return OPENING.map((beat) =>
-    beat.id === "climb"
+    beat.id === "tune" || beat.id === "climb"
       ? { id: beat.id, isHeld: true }
       : beat.line
         ? { id: beat.id, isLine: true, ms: beatMs(beat, spoken[beat.id]) }
@@ -171,4 +187,10 @@ export function filmBeats(
 }
 
 /** Every cue the film plays. */
-export const FILM_CUES: readonly FilmCue[] = ["war", "after", "salt", "wake"];
+export const FILM_CUES: readonly FilmCue[] = [
+  "war",
+  "slow",
+  "after",
+  "salt",
+  "wake",
+];

@@ -13,15 +13,15 @@ interface CavernProps {
 }
 
 /**
- * The cavern, and her in it: barely there under your lamp, then whole,
- * then close with you small before her, your back to us, and her eye lit
+ * The cavern, and her in it: barely there under your lamp, then found
+ * (a knee, a hand resting on it), then close with you small before her, your back to us, and her eye lit
  * and lighting you.
  */
 export default function Cavern({ id, isShown, move, fade }: CavernProps) {
   const isLit = id === "lit";
   const isClose = id === "climb" || isLit;
   const isFound = id !== "shape";
-  const isYouThere = id === "walker" || isClose;
+  const isYouThere = isClose;
   return (
     <div
       className={`absolute inset-0 overflow-hidden ${fade} ${

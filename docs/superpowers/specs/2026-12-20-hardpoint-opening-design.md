@@ -89,3 +89,15 @@ Hardpoint 0.87.0 (minor: a new opening). Changelog in an adult voice. Art in a n
 ## Left to the builder
 
 Exact timings, the score cue's notes, the shake and flash amounts, the cut-out placements per shot, and the component split (one `OpeningFilm` replacing `SaltStory`, with the shot table as data in `lib/hardpoint/walker/origin.ts`).
+
+## 0.88.0: the late show
+
+Gentry, the same day: "The woman's voice in the story is lame. The story just comes off lame. It's a little long." Two writers (Claude Fable and GPT-6.3 Astra) each rewrote it from one brief, the lead merged them and both signed off on the merge.
+
+- **Narrator: Teller**, the pirate radio host, on his late show tonight a little after two, talking to whoever is still up. "You" is his listener. Voiced by Iapetus (picked by a listening model over eight voices, then six as Teller; the farmer's Despina came near last: "folksy porch storyteller"), through a small valve set (`SET` in `scripts/hardpoint-voices.mjs`). Teller's ladder lines were re-recorded in the same voice. The old direction asked for "slow, grave" and then "a natural, lively pace" in one request; the narrator's prompt no longer says "lively".
+- **The farmer** is only mentioned ("The farmer says keep off"), and keeps her voice for Warlord.
+- **His signal dies in the salt.** The Stall came over the air; rock is what saved her. Nothing is said from `salt` on: the lamp finds her, MERIDIAN is laid over the frames (`stamp`), then Climb in.
+- **Something slow.** A caller with no name asks for something slow the night one knelt (his ladder line "Its pilot rang the show once" pays it off later). The record (`film/slow.mp3`, Lyria, through a set) plays then and at the hole's lip, and breaks up as you go down.
+- **Tune in.** The film waits on black (THE LATE SHOW) for a tap: iOS plays no sound before one.
+- **Shorter**: 13 lines, about 150 words, about 85 s at the talking pace (was 20 lines, 280 words, about 2.5 min). Cut: `foot`, the year cards, the old `walker` and cavern lines.
+- `ORIGIN_REV` stays 2: 0.87.0 had been out a few hours; it can be watched again from Settings or the Hangar.
