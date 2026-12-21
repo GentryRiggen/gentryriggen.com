@@ -30,11 +30,11 @@ export function seaColour(depth: number, out: Color): Color {
 
 const WET_SAND = new Color("#d2b37a");
 const SAND = new Color("#f0d9a0");
-const MEADOW = new Color("#b2c64c");
-const GRASS = new Color("#72a23a");
-const GRASS_DEEP = new Color("#3f6e2c");
-const WOOD_FLOOR = new Color("#375e27");
-const SCRUB = new Color("#96903f");
+const MEADOW = new Color("#a6cc45");
+const GRASS = new Color("#6aab3a");
+const GRASS_DEEP = new Color("#3f7a30");
+const WOOD_FLOOR = new Color("#356b2c");
+const SCRUB = new Color("#7d9c40");
 const ROCK = new Color("#8c7b6a");
 const ROCK_LIGHT = new Color("#b59c7e");
 const ROCK_PALE = new Color("#cbb79a");
@@ -122,8 +122,8 @@ const CRUMPLE = 0.32;
 /**
  * Paints a face for the way it faces the low sun, on top of the light
  * itself, so the land reads from high up: faces turned to the sun go
- * warmer and brighter (green toward the art's yellow-olive), faces turned
- * away go deep. Each face is painted as if tipped a few degrees,
+ * warmer and brighter (green toward the art's fresh yellow-green), faces
+ * turned away go deep and cool. Each face is painted as if tipped a few degrees,
  * in soft swells, so even flat meadow breaks into lit and shaded facets
  * like the art's.
  */
@@ -149,12 +149,19 @@ function relief(
   const lit = (tx * s.x + ny * s.y + tz * s.z) / len - s.y;
   if (lit > 0) {
     const k = Math.min(0.16, lit);
-    out.r *= 1 + k * 2.6;
+    out.r *= 1 + k * 2.4;
     out.g *= 1 + k * 1.9;
-    out.b *= 1 + k * 0.6;
+    out.b *= 1 + k * 0.4;
     return out;
   }
-  return out.multiplyScalar(Math.max(0.38, 1 + lit * 4.5));
+  // Shade is deep; on grass it is also a little cool (red goes first), so
+  // it reads deep green, never muddy. Sand, rock and fields just darken.
+  const f = Math.max(0.38, 1 + lit * 4.5);
+  const green = Math.min(1, Math.max(0, ((out.g - out.r) / (out.g || 1)) * 4));
+  out.r *= f * Math.pow(f, green);
+  out.g *= f;
+  out.b *= Math.pow(f, 1 - green * 0.5);
+  return out;
 }
 
 function grid(world: World, cells: number) {
