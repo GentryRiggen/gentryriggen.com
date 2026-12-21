@@ -527,6 +527,51 @@ describe("flight step", () => {
       );
     });
 
+    it("a wing tip brushing the sea in a pull-up flies back into clean air", () => {
+      const s = launch(testPlane(), v3(SEA.x, 5, SEA.z), 30, 0);
+      s.rot = qMul(s.rot, qFromAxisAngle(v3(1, 0, 0), 35 * D));
+      dip(s, 0.1);
+      let touching = 0;
+      const ev = fly(
+        s,
+        4,
+        () => ({ pitch: 1, roll: 0 }),
+        (st) => {
+          if (st.onGround) touching += STEP;
+        }
+      );
+      expect(ev.map((e) => e.type)).not.toContain("splash");
+      expect(s.phase).toBe("flying");
+      expect(s.onGround).toBe(false);
+      expect(Math.min(...corners(s).map((c) => c.y))).toBeGreaterThan(
+        HOME.seaLevel + 1
+      );
+      expect(touching).toBeLessThan(1);
+    });
+
+    it("a gentle ditch without floats splashes within 3 s of touching", () => {
+      // 30 m/s, sinking 1 m/s from 2.5 m up: gliding with empty tanks, or
+      // the engine on and the finger pushing gently down.
+      const ditch = (glide: boolean) => {
+        const s = launch(testPlane(), v3(SEA.x, 0, SEA.z), 30, 0, -1);
+        dip(s, -2.5);
+        if (glide) s.fuel = 0;
+        const input = () => ({ pitch: glide ? 0 : -0.3, roll: 0 });
+        let touched = NaN;
+        let splashed = NaN;
+        fly(s, 30, input, (st, ev) => {
+          if (st.onGround && Number.isNaN(touched)) touched = st.t;
+          if (ev.some((e) => e.type === "splash")) splashed = st.t;
+          return st.phase === "crashed";
+        });
+        expect(touched).toBeGreaterThan(0);
+        expect(splashed - touched).toBeLessThanOrEqual(3);
+        expect(s.phase).toBe("crashed");
+      };
+      ditch(true);
+      ditch(false);
+    });
+
     it("a plane that comes to rest in the sea without floats splashes", () => {
       const s = launch(testPlane(), v3(SEA.x, 5, SEA.z), 0, 0);
       dip(s, 0.05);

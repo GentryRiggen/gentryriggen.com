@@ -216,8 +216,10 @@ describe("the bot flies the reference builds", () => {
           `${(worst / DEG).toFixed(1)} deg, ends ` +
           results.map((x) => x.end[0]).join("")
       );
-      // Every flight leaves the ground and stays within the bank clamp.
+      // Every flight leaves the ground and stays well inside the bank clamp
+      // (the finger asks for 45 degrees at most).
       for (const x of results) expect(x.liftoff).toBe(true);
+      expect(worst).toBeLessThan(50 * DEG);
       expect(worst).toBeLessThanOrEqual(BANK_CLAMP + 1e-6);
       // Ready builds come home: 95% of runs land on the home runway.
       if (kind === "ready") expect(landed).toBeGreaterThanOrEqual(19);
@@ -327,7 +329,7 @@ describe("a tail steadies the plane", () => {
     expect(noFin.yaw).toBeGreaterThanOrEqual(3 * starter.yaw);
     // Wobbly, never out of control: still flying, inside the clamps.
     expect(noTail.end).toBe("flying");
-    expect(noTail.worstBank).toBeLessThanOrEqual(BANK_CLAMP + 1e-6);
-    expect(noTail.worstPitch).toBeLessThanOrEqual(35 * DEG + 1e-6);
+    expect(noTail.worstBank).toBeLessThan(45 * DEG);
+    expect(noTail.worstPitch).toBeLessThan(30 * DEG);
   });
 });

@@ -10,9 +10,10 @@ type Wave = [amp: number, kx: number, kz: number, w: number, phase: number];
 // Mostly a level sway that swings back and forth every two seconds or so
 // (whichever way the plane flies, some of it comes from the side), with a
 // slow rise and fall on top. The swing is near a tail-less plane's own
-// wobble, so it fishtails, while a tail damps it. Wavelengths of a few hundred metres, so it shifts from
-// place to place. Amplitudes add to at most 1.0 m/s along each horizontal
-// axis and 0.6 m/s up and down (under 1.6 m/s in all).
+// wobble, so it fishtails, while a tail damps it. Wavelengths of a few
+// hundred metres, so it shifts from place to place. Amplitudes add to at
+// most 1.0 m/s along each horizontal axis and 0.6 m/s up and down (under
+// 1.6 m/s in all).
 const ALONG_X: Wave[] = [
   [0.3, 0.02, 0.02, 0.5, 0.3],
   [0.6, -0.03, 0.02, 3.1, 4.1],

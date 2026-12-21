@@ -124,6 +124,8 @@ export interface FlightState {
    * lifting off (see AT_SPEED_GIVE_UP).
    */
   atSpeedTime: number;
+  /** Seconds in touch with the sea without a break (see SEA_DITCH). */
+  seaTime: number;
 }
 
 export type FlightEvent =
@@ -204,6 +206,12 @@ const MU_SLIDE = 0.7;
 const MU_WATER = 0.3;
 /** Slower than this (m/s) in the sea, a plane without floats sinks. */
 const SEA_REST = 2;
+/**
+ * In touch with the sea this long without a break, s, a plane without
+ * floats has ditched: it sinks. A wing tip brushing the water is clear
+ * again well before (the helper flies on while only the sea touches).
+ */
+const SEA_DITCH = 1;
 const TAXI_RATE = 0.4; // rad/s of steering on the ground at full roll
 /**
  * Most the terrain bends away from its tangent plane, m per m^2 (about
@@ -417,8 +425,8 @@ export function steadiness(
   }
   const v = tailVolume(parts, mp);
   return {
-    pitch: clamp(v.pitch / starterVolume.pitch, 0, 1),
-    yaw: clamp(v.yaw / starterVolume.yaw, 0, 1),
+    pitch: clamp(v.pitch / Math.max(starterVolume.pitch, 1e-6), 0, 1),
+    yaw: clamp(v.yaw / Math.max(starterVolume.yaw, 1e-6), 0, 1),
   };
 }
 
@@ -514,6 +522,7 @@ export function createFlight(design: PlaneDesign, world: World): FlightState {
     trim: 0,
     settled: false,
     atSpeedTime: 0,
+    seaTime: 0,
   };
 }
 
@@ -546,6 +555,7 @@ export function takeOff(s: FlightState, world: World): void {
   s.groundTime = 0;
   s.rollTime = 0;
   s.atSpeedTime = 0;
+  s.seaTime = 0;
   s.trim = 0;
   s.airborneOnce = false;
   s.approach = null;
@@ -601,6 +611,8 @@ interface ContactResult {
   wheel: boolean;
   /** Some point is in the sea. */
   sea: boolean;
+  /** Some point is on land (not the sea). */
+  land: boolean;
   /** Lowest point's height above the surface (negative: pressed in). */
   clearance: number;
 }
@@ -691,6 +703,7 @@ function groundContact(
     any: false,
     wheel: false,
     sea: false,
+    land: false,
     clearance: touch.clearance,
   };
   if (touch.hits.length === 0) return out;
@@ -719,6 +732,7 @@ function groundContact(
     const pushT = scale(sub(push, scale(h.n, dot(push, h.n))), share);
     const need = scale(add(scale(vt, stopMass / STEP), pushT), -1);
     if (h.sea) out.sea = true;
+    else out.land = true;
     if (h.wheel && !wreck && !h.sea) {
       out.wheel = true;
       const rollDir = sub(fwd, scale(h.n, dot(fwd, h.n)));
@@ -953,8 +967,12 @@ export function step(
     let wantPitchRate = 0;
     let wantYawRate = 0;
     let wantSlipRate = 0;
-    let trimming = !ground.any;
-    if (ground.any && !s.airborneOnce) {
+    // Only the sea touching (a wing tip brushing it, say) is still flying:
+    // the air helper and the finger keep working, so a pull-up lifts the
+    // tip clear. (Task 6's floats will make the sea a surface to land on.)
+    const onLand = ground.land;
+    let trimming = !onLand;
+    if (onLand && !s.airborneOnce) {
       // Takeoff roll: hold wings level, rotate once there is nearly enough
       // speed to fly, steer with roll like a nosewheel.
       const vs = stallSpeed(geo, m);
@@ -969,7 +987,7 @@ export function step(
       );
       wantBankRate = clamp(-2 * att.bank, -MAX_ROLL_RATE, MAX_ROLL_RATE);
       wantYawRate = inRoll * TAXI_RATE + runwayHold(world, c, att);
-    } else if (ground.any) {
+    } else if (onLand) {
       // Rolling out after a touchdown (or settled somewhere): keep straight.
       wantPitchRate = clamp(-1.5 * att.pitch, -MAX_PITCH_RATE, MAX_PITCH_RATE);
       wantBankRate = clamp(-2 * att.bank, -MAX_ROLL_RATE, MAX_ROLL_RATE);
@@ -1049,9 +1067,9 @@ export function step(
           slip: wantSlipRate,
         },
         trimming,
-        { roll: ground.any ? 0 : inRoll, buildRoll: aero.torque.x },
+        { roll: onLand ? 0 : inRoll, buildRoll: aero.torque.x },
         // On the ground the wheels steady it: tails only matter in the air.
-        ground.any ? STEADY : geo.steady
+        onLand ? STEADY : geo.steady
       )
     );
   }
@@ -1141,8 +1159,16 @@ export function step(
     if (s.mpFuel - s.fuel >= FUEL_MP_EVERY || s.fuel <= 0) refreshMass(s);
   }
 
-  // Nearly still in the sea: without floats it sinks.
-  if (ground.sea && len(velOut) < SEA_REST) {
+  // Ditched: without floats a plane sinks once it is nearly still in the
+  // sea, below its stall speed there, or touching it for SEA_DITCH s.
+  // (Floats, Task 6, will hold a plane up here instead.)
+  s.seaTime = ground.sea ? s.seaTime + STEP : 0;
+  if (
+    ground.sea &&
+    (len(velOut) < SEA_REST ||
+      len(velOut) < stallSpeed(geo, m) ||
+      s.seaTime > SEA_DITCH)
+  ) {
     events.push(...sinkInSea(s));
     advanceDebris(s, world);
     return events;
