@@ -24,9 +24,14 @@ const TEXELS = 256;
 /** Heights are stored from -RANGE/2 to +RANGE/2 m. */
 const RANGE = 20;
 
-/** The sea floor's height under every texel, packed in a byte. */
-function depthTexture(world: World): DataTexture {
+/**
+ * The sea floor's height under every texel, packed in a byte, and the open
+ * sea's depth at the picture's border (what the water is outside it).
+ */
+function depthTexture(world: World): { texture: DataTexture; open: number } {
   const data = new Uint8Array(TEXELS * TEXELS * 4);
+  let border = 0;
+  let borderCount = 0;
   for (let j = 0; j < TEXELS; j++) {
     for (let i = 0; i < TEXELS; i++) {
       const x = ((i + 0.5) / TEXELS) * 2 * REACH - REACH;
@@ -38,13 +43,17 @@ function depthTexture(world: World): DataTexture {
       data[k + 1] = v;
       data[k + 2] = v;
       data[k + 3] = 255;
+      if (i === 0 || j === 0 || i === TEXELS - 1 || j === TEXELS - 1) {
+        border -= (v / 255 - 0.5) * RANGE;
+        borderCount++;
+      }
     }
   }
   const t = new DataTexture(data, TEXELS, TEXELS, RGBAFormat);
   t.magFilter = LinearFilter;
   t.minFilter = LinearFilter;
   t.needsUpdate = true;
-  return t;
+  return { texture: t, open: border / borderCount };
 }
 
 const VERTEX = /* glsl */ `
@@ -69,6 +78,7 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D uDepth;
+  uniform float uOpen;
   uniform float uReach;
   uniform float uRange;
   uniform float uTime;
@@ -102,11 +112,18 @@ const FRAGMENT = /* glsl */ `
   }
 
   void main() {
+    // Depth from the picture near the island, the open sea's depth outside
+    // it (eased into near the border, so its edge never shows), and the
+    // open sea deepening smoothly away from the island.
     vec2 uv = vWorld.xz / (2.0 * uReach) + 0.5;
-    float h = -uRange * 0.5;
-    if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0)
-      h = (texture2D(uDepth, uv).r - 0.5) * uRange;
-    float depth = -h;
+    float depth = uOpen;
+    vec2 fromMid = abs(uv - 0.5) * 2.0;
+    float rim = max(fromMid.x, fromMid.y);
+    if (rim < 1.0) {
+      float pic = -(texture2D(uDepth, uv).r - 0.5) * uRange;
+      depth = mix(pic, uOpen, smoothstep(0.9, 1.0, rim));
+    }
+    depth += 2.0 * smoothstep(uReach * 0.85, uReach * 1.4, length(vWorld.xz));
 
     vec3 toCam = cameraPosition - vWorld;
     float dist = length(toCam);
@@ -141,7 +158,11 @@ const FRAGMENT = /* glsl */ `
     // the facets don't flicker pale).
     vec3 nf = normalize(mix(up, n, 0.25));
     float fres = pow(1.0 - max(dot(nf, V), 0.0), 4.0);
-    col = mix(col, uSky, fres * 0.32);
+    // Over the coastal water the turquoise stays bright: less sky and
+    // sheen there, and what sheen there is takes the water's own colour;
+    // the small sparkles below still twinkle white on top.
+    float shoal = 1.0 - smoothstep(1.5, 8.5, depth);
+    col = mix(col, uSky, fres * 0.32 * (1.0 - 0.7 * shoal));
 
     // The sun's path: a broad warm sheen on the calm surface, strongest
     // looking toward the sun, broken into glitter by the facets (their
@@ -150,7 +171,11 @@ const FRAGMENT = /* glsl */ `
     float path = pow(sc, 9.0);
     vec3 ng = normalize(vec3(n.x * 4.0, n.y, n.z * 4.0));
     float sf = max(dot(reflect(-V, ng), uSunDir), 0.0);
-    col += uGlint * path * (0.16 + pow(sf, 24.0) * 0.7);
+    // Near you and over the coastal water the sheen is turquoise and
+    // softer; far out toward the sun it stays a gold path.
+    float clear = max(shoal, 1.0 - smoothstep(250.0, 700.0, dist));
+    vec3 sheen = mix(uGlint, uShallow * 1.15, clear * 0.6);
+    col += sheen * path * (0.16 * (1.0 - 0.75 * clear) + pow(sf, 24.0) * 0.7 * (1.0 - 0.6 * clear));
 
     // ...and small facets that catch it and twinkle, nearly all in the path.
     vec2 q = vWorld.xz / 1.7;
@@ -184,13 +209,14 @@ interface SeaProps {
 
 /** The sea, one big plane drawn by its own shader. */
 export default function Sea({ world, reducedMotion = false }: SeaProps) {
-  const depth = useMemo(() => depthTexture(world), [world]);
+  const { texture: depth, open } = useMemo(() => depthTexture(world), [world]);
   useEffect(() => () => depth.dispose(), [depth]);
   const uniforms = useMemo(() => {
     const u = UniformsUtils.merge([
       UniformsLib.fog,
       {
         uDepth: { value: null },
+        uOpen: { value: open },
         uReach: { value: REACH },
         uRange: { value: RANGE },
         uTime: { value: 0 },
@@ -207,7 +233,7 @@ export default function Sea({ world, reducedMotion = false }: SeaProps) {
     // Set after the merge, which would clone the texture.
     u.uDepth.value = depth;
     return u;
-  }, [depth]);
+  }, [depth, open]);
   const material = useRef<ShaderMaterial>(null);
   useFrame((_, delta) => {
     const m = material.current;

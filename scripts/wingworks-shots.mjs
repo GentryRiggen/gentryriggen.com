@@ -9,16 +9,19 @@
 // the sun over the sea (like art 4) and over the island (south shore, heading
 // north), and up among the clouds. The air shots use the test hook `place(..., hold: true)`.
 // --reduced takes them with reduced motion asked for (the still look).
+// --sides adds four shots flying off the island's north, east, south and
+// west coasts, out over the open sea (to check the sea has no seams).
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 
 const args = process.argv.slice(2);
 const reduced = args.includes("--reduced");
-const [out, prefix = ""] = args.filter((a) => a !== "--reduced");
+const sides = args.includes("--sides");
+const [out, prefix = ""] = args.filter((a) => !a.startsWith("--"));
 if (!out) {
   console.error(
-    "usage: node scripts/wingworks-shots.mjs <out-dir> [prefix] [--reduced]"
+    "usage: node scripts/wingworks-shots.mjs <out-dir> [prefix] [--reduced] [--sides]"
   );
   process.exit(1);
 }
@@ -108,4 +111,23 @@ await place({
   heading: Math.atan2(sz, sx),
 });
 await shot("flight-clouds");
+
+if (sides) {
+  // 300 m up, just off each coast, flying out and a little across, so the
+  // open sea from near the shore to far out is in view.
+  for (const [name, ang] of [
+    ["n", -Math.PI / 2],
+    ["e", 0],
+    ["s", Math.PI / 2],
+    ["w", Math.PI],
+  ]) {
+    await place({
+      x: Math.cos(ang) * 950,
+      y: 300,
+      z: Math.sin(ang) * 950,
+      heading: ang + 0.6,
+    });
+    await shot(`flight-off-${name}`);
+  }
+}
 await browser.close();

@@ -205,8 +205,9 @@ const VERTEX = /* glsl */ `
   }
 `;
 
-// Unlit and soft, like the key art's: a pale warm cream, gold on the sun's
-// side, lavender-peach underneath (warmer toward the sun), a glowing rim
+// Unlit and soft, like the key art's: bright cream-gold on the sun's side,
+// warm peach-cream to dusty rose in the shade, only the very bottom a
+// touch cooler, a glowing rim
 // when the sun is behind, and the warm haze far away. Each puff is shaded
 // mostly as part of its whole cloud, so a clump reads as one soft heap,
 // not a pile of balls. The haze is mixed after the colour space
@@ -219,6 +220,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uAway;
   uniform vec3 uUnder;
   uniform vec3 uUnderWarm;
+  uniform vec3 uBottom;
   uniform vec3 uRim;
   uniform vec3 uBack;
   uniform vec3 uGlowOut;
@@ -228,26 +230,28 @@ const FRAGMENT = /* glsl */ `
   varying vec3 vBody;
   varying float vHeight;
   void main() {
-    vec3 n = normalize(normalize(vNormal) * 0.3 + normalize(vBody) * 0.7);
+    vec3 n = normalize(normalize(vNormal) * 0.15 + normalize(vBody) * 0.85);
     vec3 V = normalize(cameraPosition - vWorld);
     vec2 sunXZ = normalize(uSunDir.xz);
     float side = dot(normalize(n.xz + 1e-4), sunXZ) * 0.5 + 0.5;
     float wrap = dot(n, uSunDir) * 0.5 + 0.5;
 
-    // Lavender-peach on the side away from the sun, cream on top, gold
+    // Peach-cream on the side away from the sun, cream on top, gold
     // where the sun strikes.
-    float lit = smoothstep(0.15, 0.9, wrap * 0.75 + n.y * 0.25 + vHeight * 0.15);
+    float lit = smoothstep(0.0, 1.0, wrap * 0.75 + n.y * 0.25 + vHeight * 0.15);
     vec3 col = mix(uAway, uTop, lit);
     col = mix(col, uSunlit, smoothstep(0.6, 0.95, wrap) * 0.9);
-    // Underneath: lavender, warming to peach on the sun's side.
-    float under = 1.0 - smoothstep(0.0, 0.5, vHeight + n.y * 0.25);
+    // Underneath: dusty rose, warming to peach on the sun's side.
+    float under = 1.0 - smoothstep(0.0, 0.45, vHeight + n.y * 0.25);
     col = mix(col, mix(uUnder, uUnderWarm, side), under);
+    // Only the very bottom goes a little cooler.
+    col = mix(col, uBottom, smoothstep(0.55, 1.0, -n.y) * 0.45);
 
     // The sun behind: the body dims to a warm dusky mauve and the thin
     // edges glow gold-white.
     float back = pow(max(dot(-V, uSunDir), 0.0), 3.0);
     float edge = pow(1.0 - abs(dot(n, V)), 2.0);
-    float billow = pow(1.0 - abs(dot(normalize(vNormal), V)), 3.0);
+    float billow = pow(1.0 - abs(dot(normalize(vNormal), V)), 3.0) * 0.5;
     col = mix(col, uBack, back * (1.0 - edge) * 0.7);
     col += uRim * max(edge, billow * 0.7) * back * 1.1;
 
@@ -295,11 +299,12 @@ export default function Clouds() {
         {
           uSunlit: { value: new Color("#ffe2b0") },
           uTop: { value: new Color("#fff4e6") },
-          uAway: { value: new Color("#e6d2cc") },
-          uUnder: { value: new Color("#cdb8c6") },
-          uUnderWarm: { value: new Color("#dcc2b4") },
+          uAway: { value: new Color("#ebcfb6") },
+          uUnder: { value: new Color("#d9b8a6") },
+          uUnderWarm: { value: new Color("#e2c3aa") },
+          uBottom: { value: new Color("#cdb8c6") },
           uRim: { value: new Color("#fff0c8") },
-          uBack: { value: new Color("#bfa395") },
+          uBack: { value: new Color("#d6b29e") },
           uGlowOut: { value: screenColour(SKY.glow) },
           uSunDir: { value: SUN.clone() },
         },
