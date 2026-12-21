@@ -93,7 +93,7 @@ describe("the puzzles (0.35.0)", () => {
     expect(stored().puzzles).toEqual([]);
   });
 
-  it("takes back one move at a time, exactly as it was (0.88.0)", () => {
+  it("takes back one move at a time, exactly as it was (0.89.0)", () => {
     let now: BattleState | null = null;
     render(<Hardpoint />);
     click("hp-puzzles-open");

@@ -101,7 +101,7 @@ const SPOKEN: Record<PuzzleState, string> = {
 
 /**
  * The puzzle map (0.34.0): four arms, one a faction, meeting at the last
- * puzzle in the middle. Two sets since 0.88.0, one map each, switched in
+ * puzzle in the middle. Two sets since 0.89.0, one map each, switched in
  * the header. A solved one shows its commander beaten and lights
  * the wire to the next; one still shut is only an empty frame. A phone on
  * its side scrolls it.

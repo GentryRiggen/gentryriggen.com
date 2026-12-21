@@ -29,7 +29,7 @@ interface PuzzleScreenProps {
 /**
  * One puzzle (0.34.0): the battle screen on a fixed board, with no turn
  * after yours. It isn't a match: nothing about it is saved but that it was
- * solved, and a battle in progress waits untouched. Undo (0.88.0) takes
+ * solved, and a battle in progress waits untouched. Undo (0.89.0) takes
  * back one move at a time; Start over all of them.
  */
 export default function PuzzleScreen({
@@ -48,7 +48,7 @@ export default function PuzzleScreen({
   const [start] = useState(() => puzzleBattle(puzzle));
   /**
    * Every position this try has been through, the one on the board last
-   * (0.88.0): Undo goes back one and the board starts again from there.
+   * (0.89.0): Undo goes back one and the board starts again from there.
    * The engine's states are plain data, so going back is exact.
    */
   const [history, setHistory] = useState<readonly BattleState[]>(() => [start]);

@@ -1,5 +1,5 @@
 /**
- * Finds puzzle boards (0.88.0): random boards for one faction, kept when
+ * Finds puzzle boards (0.89.0): random boards for one faction, kept when
  * their best turn is exactly what the hull will be, the plain AI falls
  * short, and every mech, card and Overdrive of yours is needed for it.
  *

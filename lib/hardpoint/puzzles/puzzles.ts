@@ -37,7 +37,7 @@ type Row = readonly [Cell, Cell, Cell];
 
 export interface PuzzleDef {
   id: string;
-  /** Which map it is on: the first set (0.34.0) or the second (0.88.0). */
+  /** Which map it is on: the first set (0.34.0) or the second (0.89.0). */
   set: PuzzleSet;
   /** Two or three words. It never says how. */
   name: string;
@@ -76,7 +76,7 @@ export const ARM_LENGTH = 4;
 
 /**
  * Each set: its arms in order, easiest first, then the one in the middle.
- * The second set (0.88.0) carries on from the first: each of its arms
+ * The second set (0.89.0) carries on from the first: each of its arms
  * opens once the same faction's arm of the first set is done.
  */
 export const PUZZLES: readonly PuzzleDef[] = [
@@ -420,7 +420,7 @@ export const PUZZLES: readonly PuzzleDef[] = [
       [null, "lancer", null],
     ],
   },
-  // The second set (0.88.0): combo and special cards on richer boards,
+  // The second set (0.89.0): combo and special cards on richer boards,
   // found by scripts/hardpoint-puzzles/search.ts. Same proofs as the first.
   {
     id: "b5",

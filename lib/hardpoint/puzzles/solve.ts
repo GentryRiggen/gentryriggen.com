@@ -17,7 +17,7 @@ function mechKey(m: Mech | null): string {
     .join(",");
 }
 
-/** What a side has done this turn, the combo counters included (0.88.0). */
+/** What a side has done this turn, the combo counters included (0.89.0). */
 function sideKey(side: SideState): string {
   return [
     side.board.map(mechKey).join("|"),

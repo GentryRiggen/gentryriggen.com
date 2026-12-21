@@ -74,7 +74,7 @@ describe.each(PUZZLES.map((p) => [p.name, p] as const))("%s", (_name, p) => {
   });
 });
 
-describe("the second set (0.88.0)", () => {
+describe("the second set (0.89.0)", () => {
   const cardsOf = (rows: PuzzleDef["yours"] | PuzzleDef["theirs"]) =>
     rows.flat().flatMap((c) => (c ? [typeof c === "string" ? c : c[0]] : []));
 

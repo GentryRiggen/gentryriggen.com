@@ -250,7 +250,7 @@ interface BattleProps {
     name: string;
     onReset: () => void;
     onExit: () => void;
-    /** One move back (0.88.0); absent, no Undo. */
+    /** One move back (0.89.0); absent, no Undo. */
     onUndo?: () => void;
     /** Something has been played since the start: Undo and Start over. */
     hasMoves: boolean;
@@ -2102,7 +2102,7 @@ export default function Battle({
   );
 
   /**
-   * One move back (0.88.0): beside Start over where there is room; on a
+   * One move back (0.89.0): beside Start over where there is room; on a
    * phone, an arrow by the way out, so the board keeps its height.
    */
   const undoButton = puzzle?.onUndo && (
