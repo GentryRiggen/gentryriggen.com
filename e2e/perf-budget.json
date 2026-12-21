@@ -286,5 +286,17 @@
   "shipwreck-winterhaven-tip": {
     "calls": 43,
     "triangles": 133603
+  },
+  "wingworks-hangar": {
+    "calls": 152,
+    "triangles": 51696
+  },
+  "wingworks-flight-sea": {
+    "calls": 75,
+    "triangles": 35414
+  },
+  "wingworks-flight-island": {
+    "calls": 92,
+    "triangles": 82416
   }
 }

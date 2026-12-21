@@ -4,8 +4,10 @@
 //   npx next dev -p 3517
 //   node scripts/wingworks-shots.mjs <out-dir> [prefix]
 // WINGWORKS_URL overrides http://localhost:3517. Shots are iPad mini 6
-// landscape (1133x744 CSS px at 2x): the hangar, then a flight at
-// takeoff, climbing over the island, out over the shore and over the sea.
+// landscape (1133x744 CSS px at 2x): the hangar, then the flight at takeoff
+// (on the runway), the coast (lighthouse ahead-left, like art 1), toward
+// the sun over the sea (like art 4) and over the island (south shore, heading
+// north). The air shots use the test hook `place(..., hold: true)`.
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
@@ -32,6 +34,15 @@ const shot = async (name) => {
   await page.screenshot({ path: file });
   console.log(file);
 };
+// Where the sun is in the world, as a direction to it (x east, z south).
+// ONE place to change: today `FLIGHT_SUN` in
+// components/wingworks/flight/world/look.ts; Task 4 replaces it with `SUN`
+// from components/wingworks/look/goldenHour.ts, copy its x and z here.
+const SUN = { x: 0.32, z: 0.74 };
+// The lighthouse (HOME.landmarks "lighthouse", lib/wingworks/world/home.ts);
+// the world is fixed, so its point is written here.
+const LIGHTHOUSE = { x: -638.9, z: 562.1 };
+
 const settle = (ms = 1200) => page.waitForTimeout(ms);
 
 await page.goto(`${base}/wingworks`);
@@ -48,22 +59,33 @@ await page.waitForFunction(() => Boolean(window.__wingworks?.flight), null, {
 });
 await settle(2500);
 await shot("flight-takeoff");
-const ff = (s, pitch = 0, roll = 0) =>
-  page.evaluate(
-    ([s, pitch, roll]) =>
-      window.__wingworks.flight.fastForward(s, { pitch, roll }),
-    [s, pitch, roll]
+
+/** Holds the plane at a point and waits for the chase camera to settle. */
+const place = async (at) => {
+  await page.evaluate(
+    (a) => window.__wingworks.flight.place({ ...a, hold: true }),
+    at
   );
-await ff(9, 0.5);
-await settle();
-await shot("flight-climb");
-await ff(6, 0.15, 0.35);
-await settle();
+  await settle(4500);
+};
+
+// Coast: 140 m up, 350 m off the lighthouse, flying in from the sea with
+// it ahead and a little to the left.
+const toIsland = Math.atan2(-LIGHTHOUSE.z, -LIGHTHOUSE.x);
+const bearing = toIsland;
+await place({
+  x: LIGHTHOUSE.x - 350 * Math.cos(bearing),
+  y: 140,
+  z: LIGHTHOUSE.z - 350 * Math.sin(bearing),
+  heading: bearing + 0.35,
+});
+await shot("flight-coast");
+
+// Sun: over the sea 120 m up, heading toward the sun's compass direction.
+await place({ x: 300, y: 120, z: 1300, heading: Math.atan2(SUN.z, SUN.x) });
+await shot("flight-sun");
+
+// Island: 250 m up over the south shore, heading north (-z).
+await place({ x: 0, y: 250, z: 900, heading: -Math.PI / 2 });
 await shot("flight-island");
-await ff(10, 0.05, -0.2);
-await settle();
-await shot("flight-shore");
-await ff(12, 0, 0);
-await settle();
-await shot("flight-sea");
 await browser.close();

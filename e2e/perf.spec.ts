@@ -68,6 +68,8 @@ type RenderInfoWindow = {
   __shipBuilderRenderInfo?: () => Counts;
   __planeBuilderRenderInfo?: () => Counts;
   __planetSmasherRenderInfo?: () => Counts;
+  /** Wingworks: defined by `openWingworks` over `window.__wingworks`. */
+  __wingworksRenderInfo?: () => Counts;
   /** Shipwreck's is the last frame's numbers, not a function. */
   __shipwreckRenderInfo?: Counts;
 };
@@ -206,6 +208,9 @@ const SCENES = [
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
   "shipwreck-dive-fitzgerald",
+  "wingworks-hangar",
+  "wingworks-flight-island",
+  "wingworks-flight-sea",
 ] as const;
 
 test.afterAll(() => {
@@ -487,6 +492,72 @@ test.describe("Plane Builder budget", () => {
       record(scene, await measure(page, "__planeBuilderRenderInfo"));
     });
   }
+});
+
+// ── Wingworks ──
+
+async function openWingworks(page: Page) {
+  await page.goto("/wingworks");
+  await page.waitForFunction(() => Boolean(window.__wingworks), null, {
+    timeout: 120_000,
+  });
+  await page.getByRole("button", { name: "Fly" }).waitFor({ timeout: 60_000 });
+  await page.evaluate(() => {
+    (window as unknown as RenderInfoWindow).__wingworksRenderInfo = () => {
+      const w = window.__wingworks!;
+      return (w.flight ?? w).renderInfo() ?? { calls: 0, triangles: 0 };
+    };
+  });
+}
+
+/** Opens the flight and holds the plane at a point (see scripts/wingworks-shots.mjs). */
+async function holdWingworks(
+  page: Page,
+  at: { x: number; y: number; z: number; heading: number }
+) {
+  await page.evaluate(() => window.__wingworks!.fly());
+  await page.waitForFunction(() => Boolean(window.__wingworks?.flight), null, {
+    timeout: 60_000,
+  });
+  await page.evaluate(
+    (a) => window.__wingworks!.flight!.place({ ...a, hold: true }),
+    at
+  );
+  // The chase camera eases toward the held plane; give it time to settle.
+  await page.waitForTimeout(4500);
+}
+
+test.describe("Wingworks budget", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("hangar with the starter plane", async ({ page }) => {
+    await openWingworks(page);
+    await page.waitForTimeout(3000);
+    record("wingworks-hangar", await measure(page, "__wingworksRenderInfo"));
+  });
+
+  test("flight over the island", async ({ page }) => {
+    await openWingworks(page);
+    await holdWingworks(page, { x: 0, y: 250, z: 900, heading: -Math.PI / 2 });
+    record(
+      "wingworks-flight-island",
+      await measure(page, "__wingworksRenderInfo")
+    );
+  });
+
+  test("flight over the sea toward the sun", async ({ page }) => {
+    await openWingworks(page);
+    await holdWingworks(page, {
+      x: 300,
+      y: 120,
+      z: 1300,
+      heading: Math.atan2(0.74, 0.32),
+    });
+    record(
+      "wingworks-flight-sea",
+      await measure(page, "__wingworksRenderInfo")
+    );
+  });
 });
 
 // ── Planet Smasher ──

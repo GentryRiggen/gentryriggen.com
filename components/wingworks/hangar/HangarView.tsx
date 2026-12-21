@@ -15,6 +15,7 @@ import BuildController from "./BuildController";
 import type { DragStore } from "./dragStore";
 import HangarCamera, { type Inset } from "./HangarCamera";
 import HangarScene from "./HangarScene";
+import RenderInfoProbe from "./RenderInfoProbe";
 import Markers, { liftLength, THRUST_GAP, thrustLength } from "./Markers";
 
 interface HangarViewProps {
@@ -153,6 +154,7 @@ export default function HangarView({
           gl.toneMappingExposure = 0.95;
         }}
       >
+        <RenderInfoProbe />
         <HangarCamera
           bridge={bridge}
           target={target}
