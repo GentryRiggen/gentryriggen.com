@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.94.0",
+    date: "2026-12-21",
+    title: "One step at a time",
+    highlights: [
+      "Puzzle hints now go a move at a time. After the first move, the Hint offers the next one, and the next, each played on the board and then handed back to you. The card says which move it is, so you can take one or two and finish the rest yourself, which counts as solving it.",
+      "If you've wandered off the line since the last hint, the next move first puts the board back where the hints left off. Still on it, and it carries on from where you are.",
+      "Show the whole solution is still there once you've seen a move. Watching the last move go in, either way, doesn't count: the board goes back to the start for you to do it.",
+    ],
+  },
+  {
     version: "0.93.0",
     date: "2026-12-21",
     title: "A word in your ear",
