@@ -3,7 +3,7 @@ import type { PartId } from "../parts/types";
 import { layout } from "../build/layout";
 import { massProps } from "../sim/mass";
 import { centreOfLift } from "../sim/aero";
-import { analyse, type VerdictKind } from "../sim/verdict";
+import { FUEL_FULL, analyse, type VerdictKind } from "../sim/verdict";
 import { steadiness } from "../sim/flight";
 import {
   backwardsPropPlane,
@@ -310,6 +310,17 @@ describe("gauges", () => {
     expect(starter.speed).toBeGreaterThan(0.4);
     expect(analyse(without(testPlane(), "propeller")).gauges.speed).toBe(0);
     expect(starter.cargo).toBeGreaterThan(0); // the cockpit's spare seat
+  });
+});
+
+describe("a jet", () => {
+  it("is faster and thirstier than the propeller, but the small tank lasts it 90 s", () => {
+    const prop = analyse(testPlane()).gauges;
+    const jet = analyse(jetPlane()).gauges;
+    expect(jet.speed).toBeGreaterThan(prop.speed);
+    // The fuel bar still says "add a big tank".
+    expect(jet.fuel).toBeLessThan(prop.fuel / 2);
+    expect(jet.fuel * FUEL_FULL).toBeGreaterThanOrEqual(90);
   });
 });
 

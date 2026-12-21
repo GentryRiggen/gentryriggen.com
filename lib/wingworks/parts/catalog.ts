@@ -392,7 +392,9 @@ export const PARTS: Record<PartId, PartDef> = {
     poses: 1,
     dragArea: 0.045,
     strength: 20,
-    engine: { kind: "jet", thrust: 2200, dir: X, burn: 0.35 },
+    // Thirsty, but a pair on the starter's small tank still run 100 s at
+    // full power (a big tank is what a jet wants).
+    engine: { kind: "jet", thrust: 2200, dir: X, burn: 0.2 },
     unlockStars: 0,
   },
   "tank-big": {

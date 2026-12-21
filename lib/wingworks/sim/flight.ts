@@ -59,6 +59,7 @@ import {
 } from "./damage";
 import { gust } from "./gust";
 import {
+  BALLOON_CEILING,
   CHUTE_SAFE_SINK,
   advanceClever,
   balloonLift,
@@ -219,11 +220,23 @@ const ROTATE_PITCH = 10 * DEG;
 const CLIMB_OUT = 6 * DEG;
 const SAFE_AGL = 70;
 /**
- * Slower than this (m/s) the helper holds the nose's attitude rather than
- * the climb (a balloon plane floating up or down), and from twice this on
- * the climb alone; every plane flies faster.
+ * Slower than this along the ground (m/s) the helper holds the nose's
+ * attitude rather than the climb (a balloon plane floating up or down,
+ * however fast), and from twice this on the climb alone; every plane flies
+ * faster.
  */
 const SLOW_FLOAT = 6;
+/**
+ * Floating slowly under full balloons the helper holds the height they
+ * settle at, like a spring and damper this quick (rad/s, critically
+ * damped), so the plane stops there in seconds instead of bobbing for a
+ * minute (their lift fades over hundreds of metres: a very soft spring).
+ * It works within HOLD_RANGE m of that height (fading out by twice that),
+ * never pushes more than HOLD_MOST weights, and always slows a fall.
+ */
+const HOLD_RATE = 0.5;
+const HOLD_RANGE = 30;
+const HOLD_MOST = 1;
 /** Under an open parachute: the nose held this far up, the most bank. */
 const CHUTE_PITCH = 5 * DEG;
 const CHUTE_BANK = 15 * DEG;
@@ -1374,7 +1387,8 @@ export function step(
       // Flying, the helper steers the climb (the path); floating slowly
       // under balloons the path means nothing (straight up or down), so
       // it holds the nose's attitude instead.
-      const path = clamp((speed - SLOW_FLOAT) / SLOW_FLOAT, 0, 1);
+      const alongGround = Math.hypot(s.vel.x, s.vel.z);
+      const path = clamp((alongGround - SLOW_FLOAT) / SLOW_FLOAT, 0, 1);
       const climb =
         path * (speed > 1 ? Math.asin(clamp(s.vel.y / speed, -1, 1)) : 0) +
         (1 - path) * att.pitch;
@@ -1409,9 +1423,11 @@ export function step(
         bankWant = clamp(1.5 * err, -WANT_BANK, WANT_BANK);
       }
       bankWant = clamp(bankWant, -WANT_BANK, WANT_BANK);
-      // Near the stall, lower the nose (never with balloons carrying it).
+      // Near the stall, lower the nose (never floating slowly: balloons
+      // carry it, not its speed).
       const vs = stallSpeed(geo, weight);
-      const margin = vs > 0 ? clamp((speed / vs - 1.05) / 0.3, 0, 1) : 1;
+      const margin =
+        1 - path * (1 - (vs > 0 ? clamp((speed / vs - 1.05) / 0.3, 0, 1) : 1));
       climbWant = Math.min(
         climbWant,
         -8 * DEG * (1 - margin) + climbWant * margin
@@ -1444,6 +1460,8 @@ export function step(
           force = add(force, scale(s.vel, (-brake * m) / speed));
         }
       }
+      // Floating slowly under balloons: hold the height they settle at.
+      force = add(force, v3(0, (1 - path) * balloonHold(s, force.y), 0));
       // Ground cushion: soften a fast sink close to the ground.
       const sinkCap = s.approach ? APPROACH_SINK : CUSHION_SINK;
       if (agl < CUSHION_AGL && -s.vel.y > sinkCap) {
@@ -1729,6 +1747,41 @@ function belowPath(
   if (toAim <= 0) return 0;
   const hr = s.pos.y - geo.rest - a.runway.centre.y;
   return toAim * Math.tan(GLIDE) - hr;
+}
+
+/**
+ * The balloons' height hold, N up (see HOLD_RATE): `netUp` is every other
+ * vertical force on the plane now. Near where they balance it, their lift
+ * changes by `k` N per metre (it fades to nothing at BALLOON_CEILING), so
+ * the plane is about netUp / k below that height. Within HOLD_RANGE of it
+ * the hold stiffens that spring to HOLD_RATE and damps it, fading out by
+ * twice as far, so a climb from far below is the balloons' own; a fall is
+ * always slowed (letting them down and filling them again). Nothing with
+ * the balloon off, or for balloons that could never carry the plane.
+ */
+function balloonHold(s: FlightState, netUp: number): number {
+  const c = s.clever;
+  const m = s.mp.mass;
+  if (!c.balloonOn || c.balloonFill <= 0) return 0;
+  let lift = 0;
+  for (const p of s.parts) if (p.def.balloon) lift += p.def.balloon.lift;
+  if (lift < m * G) return 0;
+  const k = (lift * c.balloonFill) / BALLOON_CEILING;
+  const full = c.balloonFill >= 1;
+  const below = netUp / k;
+  const near = clamp(2 - Math.abs(below) / HOLD_RANGE, 0, 1);
+  const spring = full
+    ? Math.max(m * HOLD_RATE * HOLD_RATE - k, 0) *
+      clamp(below, -HOLD_RANGE, HOLD_RANGE) *
+      near
+    : 0;
+  const damp = -2 * HOLD_RATE * m * s.vel.y;
+  const most = HOLD_MOST * m * G;
+  return clamp(
+    spring + (s.vel.y < 0 ? damp : full ? damp * near : 0),
+    -most,
+    most
+  );
 }
 
 /** Stall speed holding up `weight` (N: the weight less any balloons'). */

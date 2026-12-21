@@ -24,6 +24,7 @@ import {
   floatBalloonPlane,
   floatOneBalloonPlane,
   fourTwinPlane,
+  jetPlane,
   oneFloatPlane,
   oneTipBalloonPlane,
   rocketsOnlyPlane,
@@ -199,5 +200,17 @@ describe("crazy builds fly, or get an honest verdict and end in seconds", () => 
     expect(o.nan).toBe(false);
     expect(o.end).toBe("landed");
     expect(o.t).toBeLessThan(3 + HONEST_END);
+  });
+
+  it("a jet on the starter's small tank flies 90 s at full power", () => {
+    const s = createFlight(jetPlane(), HOME);
+    let dryAt = -1;
+    for (let i = 0; i < 95 / STEP && dryAt < 0; i++) {
+      const goal: BotGoal = { kind: s.t < 30 ? "climb" : "level" };
+      const ev = step(s, botInput(s, HOME, goal), HOME);
+      if (ev.some((e) => e.type === "fuel-out")) dryAt = s.t;
+    }
+    summary.push(`jet on the small tank: dry at ${dryAt.toFixed(1)} s`);
+    expect(dryAt === -1 || dryAt >= 90).toBe(true);
   });
 });

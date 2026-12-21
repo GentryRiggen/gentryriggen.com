@@ -27,6 +27,7 @@ import {
   rocketsOnlyPlane,
   testPlane,
   threeBalloonPlane,
+  fiveBalloonPlane,
   wingsOffBalloonPlane,
 } from "./fixtures";
 
@@ -185,6 +186,78 @@ describe("clever parts in flight", () => {
       expect(lift).toBeLessThan(5);
       expect(s.phase).toBe("flying");
       expect(fastestClimb).toBeLessThan(15);
+    });
+  });
+
+  describe("balloons hold their height", () => {
+    const HOVERERS: [string, () => PlaneDesign][] = [
+      ["five balloons", fiveBalloonPlane],
+      ["three balloons", threeBalloonPlane],
+      ["one balloon, no wings", wingsOffBalloonPlane],
+    ];
+
+    /** Heights every step, hands off, for `seconds`. */
+    function heights(s: FlightState, seconds: number): number[] {
+      const ys: number[] = [];
+      fly(s, seconds, undefined, (st) => {
+        ys.push(st.pos.y);
+      });
+      return ys;
+    }
+
+    /** Seconds from first coming within `near` m of `y` to staying within `band`. */
+    function settleTime(ys: number[], y: number, near: number, band: number) {
+      const first = ys.findIndex((h) => Math.abs(h - y) < near);
+      let last = -1;
+      ys.forEach((h, i) => {
+        if (Math.abs(h - y) > band) last = i;
+      });
+      return (last + 1 - first) * STEP;
+    }
+
+    it.each(HOVERERS)(
+      "%s: rises and settles at its hover height within about 10 s",
+      (_name, make) => {
+        const s = createFlight(make(), HOME);
+        const ys = heights(s, 150);
+        const hover = ys[ys.length - 1];
+        expect(s.phase).toBe("flying");
+        expect(Math.abs(s.vel.y)).toBeLessThan(0.2);
+        // No bobbing: from 20 m short of it, within 3 m for good in 12 s.
+        expect(settleTime(ys, hover, 20, 3)).toBeLessThan(12);
+      }
+    );
+
+    it.each(HOVERERS)(
+      "%s: let down and filled again, it stops its fall and climbs back",
+      (_name, make) => {
+        const s = createFlight(make(), HOME);
+        heights(s, 120);
+        const hover = s.pos.y;
+        press(s, ["balloon"]);
+        fly(s, 2.5);
+        press(s, ["balloon"]);
+        const ys = heights(s, 40);
+        const lowest = Math.min(...ys);
+        expect(s.phase).toBe("flying");
+        // It drops while the gas is out, then stops: no bounce far below.
+        expect(hover - lowest).toBeLessThan(40);
+        // Back where it was, and steady there, within 20 s.
+        expect(settleTime(ys, hover, Infinity, 5)).toBeLessThan(20);
+      }
+    );
+
+    it("five balloons rising fast keep the nose level, not at the clamp", () => {
+      const s = createFlight(fiveBalloonPlane(), HOME);
+      let worst = 0;
+      let fastest = 0;
+      fly(s, 40, undefined, (st) => {
+        if (st.phase !== "flying") return;
+        worst = Math.max(worst, Math.abs(attitudeOf(st.rot).pitch));
+        fastest = Math.max(fastest, st.vel.y);
+      });
+      expect(fastest).toBeGreaterThan(10);
+      expect(worst).toBeLessThan(15 * D);
     });
   });
 
