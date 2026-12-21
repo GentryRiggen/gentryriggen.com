@@ -2,7 +2,7 @@ import { BufferGeometry, Color, Float32BufferAttribute } from "three";
 import type { World } from "@/lib/wingworks/world/world";
 import { hash } from "../look/hash";
 import { SUN } from "../look/goldenHour";
-import { inFarm, noise, woodiness } from "./world/scatter";
+import { headland, inFarm, noise, woodiness } from "./world/scatter";
 
 /** Half the side of the square the flight's terrain covers, m. */
 export const REACH = 1150;
@@ -28,30 +28,41 @@ export function seaColour(depth: number, out: Color): Color {
   return out.copy(SEA_MID).lerp(SEA_DEEP, Math.min(1, (depth - 3) / 4.5));
 }
 
-const WET_SAND = new Color("#d6bd8a");
-const SAND = new Color("#f2e3b6");
-const MEADOW = new Color("#acd46a");
-const GRASS = new Color("#7cbd50");
-const GRASS_DEEP = new Color("#5c9e42");
-const WOOD_FLOOR = new Color("#4a8a3a");
-const SCRUB = new Color("#93a656");
-const ROCK = new Color("#a39a8c");
-const ROCK_LIGHT = new Color("#d3cbbb");
+const WET_SAND = new Color("#d2b37a");
+const SAND = new Color("#f0d9a0");
+const MEADOW = new Color("#b2c64c");
+const GRASS = new Color("#72a23a");
+const GRASS_DEEP = new Color("#3f6e2c");
+const WOOD_FLOOR = new Color("#375e27");
+const SCRUB = new Color("#96903f");
+const ROCK = new Color("#8c7b6a");
+const ROCK_LIGHT = new Color("#b59c7e");
+const ROCK_PALE = new Color("#cbb79a");
 /** Crop fields: ripe wheat, young shoots, ploughed earth, lush green. */
 const FIELDS = [
-  new Color("#e6cf73"),
-  new Color("#b4d665"),
-  new Color("#b8976a"),
-  new Color("#86bd4e"),
-  new Color("#d9b85c"),
+  new Color("#e2c35e"),
+  new Color("#b3cc55"),
+  new Color("#b08a5c"),
+  new Color("#7fb443"),
+  new Color("#d6ad4e"),
 ];
 
+const rockHere = new Color();
+
+/** 0 below `a`, 1 above `b`, smooth between. */
+function smoothstep(a: number, b: number, t: number): number {
+  const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+}
+
 /**
- * The land from the air, in bands: a sand beach, grass in soft patches
- * (meadows, deeper green in the hollows and under the woods), a farm's
- * patchwork of fields, scrub up the hill, rock on steep faces and a pale
- * rocky top. `slope` is 1 minus the face normal's y (0 flat, 0.13 at 30
- * degrees); `x, z` place the patches.
+ * The land from the air, in bands: a sand beach (rock instead along the
+ * headlands), grass in soft patches (meadows, deeper green in the hollows
+ * and under the woods), a farm's patchwork of fields, scrub up the hill,
+ * rock on steep faces and a pale rocky top. Each facet is a shade lighter
+ * or darker and a touch warmer or cooler than the next, so the faces read.
+ * `slope` is 1 minus the face normal's y (0 flat, 0.13 at 30 degrees);
+ * `x, z` place the patches.
  */
 export function landColour(
   h: number,
@@ -60,43 +71,90 @@ export function landColour(
   z: number,
   out: Color
 ): Color {
-  if (h < 0.8) return out.copy(WET_SAND);
-  if (h < 2.4) return out.copy(SAND);
+  const tone = hash(x * 0.37, z * 0.41);
+  const hue = hash(z * 0.53 + 3.1, x * 0.29 - 1.7);
   const patch = noise(x, z, 140) * 0.65 + noise(x + 500, z - 300, 45) * 0.35;
-  if (patch < 0.45) out.copy(GRASS_DEEP).lerp(GRASS, patch / 0.45);
-  else out.copy(GRASS).lerp(MEADOW, Math.min(1, (patch - 0.45) / 0.4));
-  // Darker ground where the woods stand.
-  const wood = woodiness(x, z);
-  if (wood > 0.45) out.lerp(WOOD_FLOOR, Math.min(0.75, (wood - 0.45) * 3));
-  // Fields go by whole terrain cells, so their edges run straight.
-  const farm = inFarm(snap(x), snap(z));
-  if (farm) {
-    const fu = Math.floor(farm.u / (CELL * 4));
-    const fv = Math.floor(farm.v / (CELL * 3));
-    const k = Math.floor(hash(fu * 3.1 + 0.5, fv * 1.7 + 0.5) * FIELDS.length);
-    out.copy(FIELDS[k % FIELDS.length]);
+  if (h < 0.8) out.copy(WET_SAND);
+  else if (h < 3.2) out.copy(SAND);
+  else {
+    if (patch < 0.45) out.copy(GRASS_DEEP).lerp(GRASS, patch / 0.45);
+    else out.copy(GRASS).lerp(MEADOW, Math.min(1, (patch - 0.45) / 0.4));
+    // Darker ground where the woods stand.
+    const wood = woodiness(x, z);
+    if (wood > 0.45) out.lerp(WOOD_FLOOR, Math.min(0.75, (wood - 0.45) * 3));
+    // Fields go by whole terrain cells, so their edges run straight.
+    const farm = inFarm(snap(x), snap(z));
+    if (farm) {
+      const fu = Math.floor(farm.u / (CELL * 4));
+      const fv = Math.floor(farm.v / (CELL * 3));
+      const k = Math.floor(
+        hash(fu * 3.1 + 0.5, fv * 1.7 + 0.5) * FIELDS.length
+      );
+      out.copy(FIELDS[k % FIELDS.length]);
+    }
+    // The first metres up from the beach: drier, sandy grass.
+    if (h < 4.8) out.lerp(SAND, 0.6 * (1 - (h - 3.2) / 1.6));
+    if (h > 30) out.lerp(SCRUB, Math.min(0.35, (h - 30) / 80));
   }
-  // The first metres up from the beach: drier, sandy grass.
-  if (h < 4.5) out.lerp(SAND, 0.55 * (1 - (h - 2.4) / 2.1));
-  if (h > 30) out.lerp(SCRUB, Math.min(0.45, (h - 30) / 70));
-  // Bare rock only where it's steep, more of it the higher up, in patches.
+  // Rock instead of sand along the headlands, from the water up.
+  const rocky = smoothstep(0.4, 0.65, headland(x, z));
+  if (rocky > 0) {
+    rockHere
+      .copy(ROCK)
+      .lerp(ROCK_LIGHT, (0.3 + tone * 0.7) * (1 - Math.min(1, slope * 6)));
+    out.lerp(rockHere, rocky);
+  }
+  // Bare rock where it's steep, more of it the higher up, in patches.
   const steep =
     slope - 0.13 + Math.max(0, h - 75) * 0.0012 + (patch - 0.5) * 0.04;
   if (steep > 0) out.lerp(ROCK, Math.min(0.85, steep * 9));
-  if (h > 112) out.lerp(ROCK_LIGHT, Math.min(0.85, (h - 112) / 18));
-  // A little per-facet shimmer, so the low-poly faces read.
-  out.offsetHSL(0, 0, (hash(x * 0.37, z * 0.41) - 0.5) * 0.05);
+  if (h > 112) out.lerp(ROCK_PALE, Math.min(0.85, (h - 112) / 18));
+  // Each facet its own tone: up to 8% lighter or darker, a little warmer
+  // or cooler.
+  out.multiplyScalar(1 + (tone - 0.5) * 0.16);
+  out.offsetHSL((hue - 0.5) * 0.025, 0, 0);
   return out;
 }
 
+/** How far each facet's paint is tipped, as if the ground were crumpled. */
+const CRUMPLE = 0.32;
+
 /**
- * How much brighter or darker a face is painted for the way it faces the
- * sun, on top of the light itself, so the hills read from high up.
+ * Paints a face for the way it faces the low sun, on top of the light
+ * itself, so the land reads from high up: faces turned to the sun go
+ * warmer and brighter (green toward the art's yellow-olive), faces turned
+ * away go deep. Each face is painted as if tipped a few degrees,
+ * in soft swells, so even flat meadow breaks into lit and shaded facets
+ * like the art's.
  */
-function relief(nx: number, ny: number, nz: number): number {
+function relief(
+  nx: number,
+  ny: number,
+  nz: number,
+  x: number,
+  z: number,
+  out: Color
+): Color {
   const s = SUN;
-  const lit = nx * s.x + ny * s.y + nz * s.z - s.y;
-  return Math.min(1.18, Math.max(0.7, 1 + lit * 1.5));
+  // Mostly in soft swells a few cells across, a little per face.
+  const tx =
+    nx +
+    (noise(x + 210, z - 40, 48) - 0.5) * CRUMPLE * 2 +
+    (hash(x * 0.71 + 3.3, z * 0.13) - 0.5) * CRUMPLE * 0.35;
+  const tz =
+    nz +
+    (noise(x - 130, z + 260, 48) - 0.5) * CRUMPLE * 2 +
+    (hash(z * 0.67 - 8.1, x * 0.19) - 0.5) * CRUMPLE * 0.35;
+  const len = Math.hypot(tx, ny, tz);
+  const lit = (tx * s.x + ny * s.y + tz * s.z) / len - s.y;
+  if (lit > 0) {
+    const k = Math.min(0.16, lit);
+    out.r *= 1 + k * 2.6;
+    out.g *= 1 + k * 1.9;
+    out.b *= 1 + k * 0.6;
+    return out;
+  }
+  return out.multiplyScalar(Math.max(0.38, 1 + lit * 4.5));
 }
 
 function grid(world: World, cells: number) {
@@ -131,10 +189,11 @@ export function landGeometry(world: World): BufferGeometry {
     const ny = uz * vx - ux * vz;
     const nz = ux * vy - uy * vx;
     const slope = 1 - Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
-    landColour(h, slope, (a[0] + b[0] + d[0]) / 3, (a[2] + b[2] + d[2]) / 3, c);
     const len = Math.hypot(nx, ny, nz) || 1;
-    const k = relief(nx / len, ny / len, nz / len);
-    if (h > 0) c.multiplyScalar(k);
+    const cx = (a[0] + b[0] + d[0]) / 3;
+    const cz = (a[2] + b[2] + d[2]) / 3;
+    landColour(h, slope, cx, cz, c);
+    if (h > 0) relief(nx / len, ny / len, nz / len, cx, cz, c);
     for (const p of [a, b, d]) {
       pos.push(p[0], p[1], p[2]);
       col.push(c.r, c.g, c.b);
