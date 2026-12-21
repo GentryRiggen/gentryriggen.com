@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Job } from "@/lib/wingworks/jobs/jobs";
 import { useSounds } from "../audio/SoundProvider";
@@ -97,6 +97,27 @@ export default function DeliveryCard({
     fly.current?.focus({ preventScroll: true });
   }, []);
 
+  /** Keys stay on the card: Escape is Hangar, Tab goes round its buttons. */
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onHangar();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      const buttons = Array.from(
+        e.currentTarget.querySelectorAll<HTMLButtonElement>("button")
+      );
+      if (buttons.length === 0) return;
+      const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const next =
+        at < 0
+          ? 0
+          : (at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+      buttons[next].focus({ preventScroll: true });
+    }
+  };
+
   // The n-th earned slot fills with the n-th note.
   let order = 0;
   const slots = earned.map((e) => (e ? ++order : 0));
@@ -115,7 +136,10 @@ export default function DeliveryCard({
     <div
       data-testid="flight-end"
       data-ending={result}
-      className={`absolute inset-0 z-30 bg-slate-900/10 ${SAFE_INSETS}`}
+      // Focusable itself, so a tap on the dim keeps the keys on the card.
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      className={`absolute inset-0 z-30 bg-slate-900/10 outline-none ${SAFE_INSETS}`}
     >
       <div className="flex h-full items-end justify-center pb-[6vh]">
         <div

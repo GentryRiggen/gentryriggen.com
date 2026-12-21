@@ -61,8 +61,8 @@ export function noteEvents(
   s: FlightState,
   world: World
 ): void {
-  if (run.done !== null) return;
-  const dest = world.airports.find((a) => a.id === run.job.to);
+  // Called every 1/60 s step, nearly always with no events: allocate nothing.
+  if (run.done !== null || events.length === 0) return;
   for (const e of events) {
     if (e.type === "liftoff") {
       if (run.startT === null) run.startT = s.t;
@@ -75,8 +75,8 @@ export function noteEvents(
     } else if (
       e.type === "landed" &&
       e.where === "runway" &&
-      dest &&
-      e.runway === dest.runway
+      e.runway !== null &&
+      e.runway === destRunway(world, run.job.to)
     ) {
       run.endT = s.t;
       run.landedFuelFrac =
@@ -87,6 +87,12 @@ export function noteEvents(
       return;
     }
   }
+}
+
+/** The runway of the airport `id`, or null if there is none. */
+function destRunway(world: World, id: string): string | null {
+  for (const a of world.airports) if (a.id === id) return a.runway;
+  return null;
 }
 
 /** One twist for the HUD: held, gone, or not decided yet. */

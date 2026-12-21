@@ -235,6 +235,32 @@ describe("Flying a delivery", () => {
     expect(screen.queryByRole("button", { name: /take off/i })).toBeNull();
   });
 
+  it("the card keeps focus: Tab goes round its buttons, Escape is Hangar", () => {
+    const { onBack } = fly(job("crate-next-door"));
+    then(liftoff, touch(1, 0.9), landAt("palm"));
+    settle();
+    const again = screen.getByRole("button", { name: /fly again/i });
+    const board = screen.getByRole("button", { name: /board/i });
+    const hangar = screen.getByRole("button", { name: /^hangar$/i });
+    expect(again).toHaveFocus();
+    fireEvent.keyDown(again, { key: "Tab" });
+    expect(board).toHaveFocus();
+    fireEvent.keyDown(board, { key: "Tab" });
+    expect(hangar).toHaveFocus();
+    fireEvent.keyDown(hangar, { key: "Tab" });
+    expect(again).toHaveFocus();
+    fireEvent.keyDown(again, { key: "Tab", shiftKey: true });
+    expect(hangar).toHaveFocus();
+    // A tap on the dim leaves the keys on the card.
+    const end = screen.getByTestId("flight-end");
+    end.focus();
+    fireEvent.keyDown(end, { key: "Tab" });
+    expect(again).toHaveFocus();
+    expect(onBack).not.toHaveBeenCalled();
+    fireEvent.keyDown(again, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   it("Fly again starts over loaded on the pickup runway, clock full, glass whole; a worse run records nothing", () => {
     const j = job("glass"); // gentle 1.5; time 200; palm -> orchard
     const { onRecordJob } = fly(j);

@@ -171,7 +171,10 @@ export default function FlightRunner({
   /** Landmarks every FIND_EVERY s; a landing's island at once. */
   const lookAround = (events: FlightEvent[]) => {
     const l = loop.current;
-    const landed = events.some((e) => e.type === "landed");
+    // Every step: a plain loop, no closure.
+    let landed = false;
+    for (let i = 0; i < events.length; i++)
+      if (events[i].type === "landed") landed = true;
     if (!landed && sim.t - l.findAt < FIND_EVERY) return;
     l.findAt = sim.t;
     const have = found ?? l.own;
