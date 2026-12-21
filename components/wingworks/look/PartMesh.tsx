@@ -19,6 +19,8 @@ interface PartMeshProps {
   fill?: () => number;
   /** This plane's own exhaust glow (brightened with its throttle). */
   glowMaterial?: Material;
+  /** The still pieces are drawn already, merged for the whole plane. */
+  merged?: boolean;
 }
 
 /** Above this many turns a second the blades read as a blurred disc. */
@@ -50,6 +52,7 @@ export default function PartMesh({
   shadows = true,
   fill,
   glowMaterial,
+  merged,
 }: PartMeshProps) {
   const spinner = useRef<Group>(null);
   const counter = useRef<Group>(null);
@@ -74,7 +77,12 @@ export default function PartMesh({
   });
 
   const still = pieces.filter(
-    (p) => !p.spins && !p.spinsBack && !p.blur && p.inflates === undefined
+    (p) =>
+      !p.spins &&
+      !p.spinsBack &&
+      !p.blur &&
+      p.inflates === undefined &&
+      (!merged || p.glow)
   );
   const inflating = pieces.filter((p) => p.inflates !== undefined);
   const pivot = inflating[0]?.inflates ?? 0;

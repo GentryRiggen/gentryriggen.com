@@ -362,6 +362,7 @@ export default function FlightRunner({
         <PlaneModel
           design={design}
           only={attached}
+          merged
           spin={engineOn ? PROP_SPIN : 0}
           live={sim}
         />
