@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.93.0",
+    date: "2026-12-21",
+    title: "A word in your ear",
+    highlights: [
+      "Puzzles have a Hint button at the top. It gives as much as you ask for, one tap at a time: first a nudge in words, then the first move played on the board from the start, then the whole solution, move by move.",
+      "Watching the solution doesn't count. The board goes back to the start and the puzzle is solved when you play it through yourself. Hints are never recorded.",
+      "Dug In now says when it changes a hit. Aim Hammerfall, a Barrage, an Orbital Lance or your Walker's gun at Brass and the rule line works out what their front row actually takes, and the hull badge on a target wears the Brass shield when Dug In took some of the hit off.",
+    ],
+  },
+  {
     version: "0.92.0",
     date: "2026-12-20",
     title: "The field kit",

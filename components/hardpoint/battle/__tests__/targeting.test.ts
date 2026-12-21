@@ -116,6 +116,28 @@ describe("targetsFor: orders (0.9.0)", () => {
     // 2 and the back still takes 3; a Mortar (2 hull) may pop in either.
     expect(targets.get(placeKey("enemy", 1))?.preview?.main).toBe("-2 ?");
     expect(targets.get(placeKey("enemy", 4))?.preview?.main).toBe("-3 ?");
+    // The front's preview says Dug In cut it; the back's doesn't.
+    expect(targets.get(placeKey("enemy", 1))?.preview?.dugIn).toBe("brass");
+    expect(targets.get(placeKey("enemy", 4))?.preview?.dugIn).toBeUndefined();
+  });
+
+  it("marks a shot or a gun hit Dug In cut, and only when it did", () => {
+    const s = battle(
+      { 0: mech("brawler", { revealed: true }) },
+      { 0: mech("militia", { revealed: true }) },
+      "player",
+      { enemy: "brass" }
+    );
+    const shot = targetsFor(s, { kind: "mech", slot: 0 });
+    expect(shot.get(placeKey("enemy", 0))?.preview?.dugIn).toBe("brass");
+    // The gun's 1 can't go below 1: nothing was cut.
+    const gun = targetsFor(s, { kind: "gun" });
+    expect(gun.get(placeKey("enemy", 0))?.preview?.dugIn).toBeUndefined();
+    s.sides.enemy.faction = "rattlers";
+    expect(
+      targetsFor(s, { kind: "mech", slot: 0 }).get(placeKey("enemy", 0))
+        ?.preview?.dugIn
+    ).toBeUndefined();
   });
 
   it("a Flare shows any enemy slot that isn't face-up, empty-looking ones too", () => {

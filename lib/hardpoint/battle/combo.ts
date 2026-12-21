@@ -147,6 +147,22 @@ export function landedDamage(
   return hitDamage(faction, slot, damage + marked);
 }
 
+/**
+ * How much Dug In takes off a hit of `damage` on the mech at `slot` (0 when
+ * the hit isn't cut, or a Hold the Line stops all of it), so a preview can
+ * say why a number is smaller than the rule's.
+ */
+export function dugInCut(
+  faction: FactionId | null,
+  slot: SlotIndex,
+  seen: SeenMech,
+  damage: number
+): number {
+  if (faceUp(seen)?.shielded) return 0;
+  const full = damage + (seen.marked ? COMBO_RULES.markDamage : 0);
+  return full - hitDamage(faction, slot, full);
+}
+
 /** Is this card free right now (a Scavenger, once a mech has fallen)? */
 export function isFreeNow(side: TurnSoFar, id: CardId): boolean {
   return isUnit(id) && UNITS[id].salvages && (side.kills ?? 0) > 0;

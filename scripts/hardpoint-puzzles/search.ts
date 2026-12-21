@@ -122,6 +122,9 @@ function randomDef(n: number): PuzzleDef {
     id: `x${n}`,
     set: 2,
     name: `x${n}`,
+    // Written by hand, and solved once, when a position is kept.
+    hint: "",
+    solution: [],
     faction,
     commander: pick(COMMANDERS[foe]),
     foe,

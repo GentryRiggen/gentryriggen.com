@@ -1,14 +1,15 @@
 import {
   COMBO_RULES,
   ORDERS,
+  ORDER_RULES,
   UNITS,
   isOrder,
 } from "@/lib/hardpoint/battle/cards";
 import { gunNow, playCost } from "@/lib/hardpoint/battle/combo";
 import { legalActions } from "@/lib/hardpoint/battle/engine";
-import { FACTIONS } from "@/lib/hardpoint/battle/factions";
-import { OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
-import type { BattleState, Side } from "@/lib/hardpoint/battle/types";
+import { FACTIONS, hitDamage } from "@/lib/hardpoint/battle/factions";
+import { OVERDRIVES, OVERDRIVE_RULES } from "@/lib/hardpoint/battle/overdrive";
+import type { BattleState, OrderId, Side } from "@/lib/hardpoint/battle/types";
 import {
   type BattleView,
   isHidden,
@@ -55,6 +56,33 @@ export function playedLine({ card, side }: PlayedCard): string {
   return `${side === "player" ? "You play" : "They play"} ${order.name}: ${order.rule}`;
 }
 
+/** The set damage of the player's orders that hit enemy mechs. */
+const ORDER_DAMAGE: Partial<Record<OrderId, number>> = {
+  barrage: ORDER_RULES.barrageDamage,
+  orbitalLance: ORDER_RULES.orbitalDamage,
+};
+
+/**
+ * A rule's first sentence with what Dug In makes of its `damage` on the
+ * enemy's front row, when the enemy has it and it changes the number:
+ * "2 damage to every enemy mech in a lane, even unseen (1 to their front
+ * row: Dug In). Lane empty after? ...".
+ */
+export function withDugIn(
+  state: BattleState,
+  rule: string,
+  damage: number | undefined
+): string {
+  const foe = state.sides.enemy.faction ?? null;
+  if (!foe || damage === undefined) return rule;
+  const front = hitDamage(foe, 0, damage);
+  if (front === damage) return rule;
+  const end = rule.indexOf(".");
+  const at = end === -1 ? rule.length : end;
+  const clause = ` (${front} to their front row: ${FACTIONS[foe].traitName})`;
+  return `${rule.slice(0, at)}${clause}${rule.slice(at)}`;
+}
+
 /** `name: now, then the rule`, with the gaps closed. */
 function sentence(name: string, parts: readonly string[]): string {
   return `${name}: ${parts.filter(Boolean).join(" ")}`;
@@ -64,8 +92,12 @@ function sentence(name: string, parts: readonly string[]): string {
 function overdriveLine(state: BattleState, side: Side): string {
   const { faction } = state.sides[side];
   if (!faction) return "";
-  const { name, rule, aim } = OVERDRIVES[faction];
-  if (side === "enemy") return `Their ${name}: ${rule}`;
+  const { name, aim } = OVERDRIVES[faction];
+  if (side === "enemy") return `Their ${name}: ${OVERDRIVES[faction].rule}`;
+  const rule =
+    aim === "enemyLane"
+      ? withDugIn(state, OVERDRIVES[faction].rule, OVERDRIVE_RULES.hammerDamage)
+      : OVERDRIVES[faction].rule;
   if (state.active !== "player") return `${name}: ${rule}`;
   const canUse = legalActions(state).some((a) => a.type === "overdrive");
   const how = !canUse
@@ -142,7 +174,7 @@ export function infoLine(
         return sentence(order.name, [
           short,
           isStuck ? "Nothing to aim it at right now." : "",
-          order.rule,
+          withDugIn(state, order.rule, ORDER_DAMAGE[card.unit]),
           isMyTurn && !short && !isStuck ? ORDER_AIM_WORDS[order.aim] : "",
         ]);
       }
@@ -155,9 +187,12 @@ export function infoLine(
   }
   // Watchtower and a Relay (which stands face-up, so this is public).
   const gun = gunNow(state, "player");
-  if (selection?.kind === "gun") {
-    return `Walker gun: ${gun} damage to a revealed enemy mech, once a turn.`;
-  }
+  const gunRule = withDugIn(
+    state,
+    `${gun} damage to a revealed enemy mech, once a turn.`,
+    gun
+  );
+  if (selection?.kind === "gun") return `Walker gun: ${gunRule}`;
   if (selection?.kind === "trait") {
     const faction = state.sides[selection.side].faction;
     if (!faction) return "";
@@ -192,7 +227,7 @@ export function infoLine(
     }
     return player.gunUsed && isMyTurn
       ? "Your Walker gun has fired this turn. It's ready again next turn."
-      : `Walker gun: ${gun} damage to a revealed enemy mech, once a turn.${isMyTurn ? " Nothing revealed to hit yet." : ""}`;
+      : `Walker gun: ${gunRule}${isMyTurn ? " Nothing revealed to hit yet." : ""}`;
   }
   if (!isMyTurn) return "Enemy turn. Tap anything to read it.";
   if (isPuzzle) {

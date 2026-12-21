@@ -18,6 +18,18 @@ describe("LockOn (0.78.0)", () => {
     expect(screen.queryByText("Wrecked")).toBeNull();
   });
 
+  it("puts the Dug In shield by the number when the trait cut the hit", () => {
+    render(<LockOn preview={hit(1, { dugIn: "brass" })} hull={2} />);
+    const badge = screen.getByTestId("hp-lock-hull");
+    expect(badge).toContainElement(screen.getByTestId("hp-lock-dug-in"));
+    expect(badge).toHaveTextContent(/Dug In.*2→1/);
+  });
+
+  it("no shield when nothing was cut", () => {
+    render(<LockOn preview={hit(1)} hull={2} />);
+    expect(screen.queryByTestId("hp-lock-dug-in")).toBeNull();
+  });
+
   it("marks a hit that wrecks it, in red, with the hull to 0", () => {
     render(
       <LockOn preview={hit(3, { main: "Destroyed", wrecks: "yes" })} hull={2} />
