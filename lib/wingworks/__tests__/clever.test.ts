@@ -1,8 +1,9 @@
-import { len, v3, type Vec3 } from "../math";
+import { len, qFromAxisAngle, qMul, v3, type Vec3 } from "../math";
 import { layout } from "../build/layout";
 import type { PlaneDesign } from "../build/design";
 import { buildPlane, TAIL, WINGS } from "../starter";
-import { cleverKinds } from "../sim/clever";
+import { CHUTE_SAFE_SINK, cleverKinds } from "../sim/clever";
+import { analyse } from "../sim/verdict";
 import {
   STEP,
   attitudeOf,
@@ -21,6 +22,7 @@ import {
   boosterPlane,
   chutePlane,
   floatPlane,
+  heavyChutePlane,
   rocketsOnlyPlane,
   testPlane,
   threeBalloonPlane,
@@ -233,15 +235,28 @@ describe("clever parts in flight", () => {
       expect(len(lit.vel)).toBeGreaterThan(len(plain.vel) + 10);
     });
 
-    it("boosters alone take a plane with no engine off the runway", () => {
+    it("boosters alone light themselves on the roll and take off", () => {
       const s = createFlight(rocketsOnlyPlane(), HOME);
       expect(s.fuelMax).toBe(0);
-      const ev = [...press(s, ["booster"])];
-      ev.push(...fly(s, 20, undefined, (st) => ended(st)));
-      expect(types(ev)).toContain("boost");
+      // No press: nothing else pushes, so they light as the roll starts.
+      expect(types(step(s, HANDS_OFF, HOME))).toEqual(["boost"]);
+      const ev = fly(s, 20, undefined, (st) => ended(st));
       expect(types(ev)).toContain("liftoff");
       expect(types(ev)).toContain("drop");
+      expect(types(ev)).not.toContain("stuck");
       expect(finite(s)).toBe(true);
+      // And the hangar says the same.
+      expect(analyse(rocketsOnlyPlane()).verdict).toMatchObject({
+        good: true,
+        canFly: true,
+      });
+    });
+
+    it("a plane with an engine keeps its boosters for the button", () => {
+      const s = createFlight(boosterPlane(), HOME);
+      const ev = fly(s, 2);
+      expect(types(ev)).not.toContain("boost");
+      expect(s.clever.boosterLeft).toEqual({});
     });
   });
 
@@ -284,6 +299,26 @@ describe("clever parts in flight", () => {
         runway: null,
         where: "field",
       });
+    });
+
+    it("a heavy plane under a parachute still touches down safely", () => {
+      const ground = HOME.heightAt(FIELD.x, FIELD.z);
+      const s = launch(
+        heavyChutePlane(),
+        v3(FIELD.x - 40, ground + 150, FIELD.z),
+        30
+      );
+      expect(s.mp.mass).toBeGreaterThan(700);
+      const parts = s.parts.length;
+      press(s, ["parachute"]);
+      const ev = fly(s, 90, undefined, (st) => ended(st));
+      const td = ev.find((e) => e.type === "touchdown") as
+        { speed: number } | undefined;
+      expect(td).toBeDefined();
+      expect(td!.speed).toBeLessThan(CHUTE_SAFE_SINK);
+      expect(types(ev)).not.toContain("tear");
+      expect(s.parts).toHaveLength(parts);
+      expect(s.phase).toBe("landed");
     });
 
     it("a parachute opened on the runway only brakes", () => {
@@ -373,6 +408,23 @@ describe("clever parts in flight", () => {
         e.some((x) => x.type === "liftoff" || x.type === "stuck")
       );
       expect(types(ev)).toContain("liftoff");
+    });
+
+    it("a float plane knifing into the sea on a wing splashes", () => {
+      const s = launch(
+        floatPlane(),
+        v3(SEA.x, HOME.seaLevel + 6, SEA.z),
+        40,
+        -8
+      );
+      s.rot = qMul(s.rot, qFromAxisAngle(v3(1, 0, 0), 90 * D));
+      const ev = fly(s, 5, undefined, (st) => ended(st));
+      expect(types(ev)).toContain("splash");
+      expect(ev.find((e) => e.type === "crash")).toEqual({
+        type: "crash",
+        cause: "water",
+      });
+      expect(types(ev)).not.toContain("landed");
     });
 
     it("a plane without floats still splashes on a hard hit", () => {

@@ -14,7 +14,7 @@ import type { PlaneDesign } from "../build/design";
 import { HOME } from "../world/home";
 import type { World } from "../world/world";
 import { G, aeroLoads, centreOfLift, surfaceForce } from "./aero";
-import { STEP, createFlight, step, type FlightInput } from "./flight";
+import { STEP, createFlight, step } from "./flight";
 import { massProps } from "./mass";
 
 /**
@@ -207,21 +207,18 @@ function topSpeed(
 /**
  * The flight's own takeoff: the plane on the world's spawn, hands off,
  * until it lifts off or the flight gives up on it. `rolled`: metres from
- * the start. `light`: boosters lit at the start (a plane with no running
- * engine of its own).
+ * the start. (A plane with no running engine lights its boosters itself as
+ * the roll starts, in the flight.)
  */
 function takeoffRoll(
   design: PlaneDesign,
-  world: World,
-  light: boolean
+  world: World
 ): { lifts: boolean; rolled: number } {
   const s = createFlight(design, world);
   const start = s.pos;
   const hands = { pitch: 0, roll: 0 };
-  const lit: FlightInput = { ...hands, actions: ["booster"] };
   for (let i = 0; i < ROLL_LIMIT / STEP && s.phase === "rolling"; i++) {
-    const input = light && i === 0 ? lit : hands;
-    if (step(s, input, world).some((e) => e.type === "liftoff"))
+    if (step(s, hands, world).some((e) => e.type === "liftoff"))
       return { lifts: true, rolled: len(sub(s.pos, start)) };
   }
   return { lifts: false, rolled: len(sub(s.pos, start)) };
@@ -316,7 +313,7 @@ export function analyse(design: PlaneDesign, world: World = HOME): Analysis {
   const canFly = running || clever;
   const roll =
     canFly && (balloon || forward > 0)
-      ? takeoffRoll(design, world, boosters && !(running && push > 0))
+      ? takeoffRoll(design, world)
       : { lifts: false, rolled: 0 };
   let kind: VerdictKind;
   if (!engines && !clever) kind = "no-push";

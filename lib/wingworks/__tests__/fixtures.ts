@@ -1,6 +1,6 @@
 // Shared test planes. testPlane() is the starter plane (Task 9's
 // starterPlane); the others are the bad builds the flight tests fly.
-import { rotatePart, type PlaneDesign } from "../build/design";
+import { rotatePart, swapCockpit, type PlaneDesign } from "../build/design";
 import {
   GEAR,
   NOSE_PROP,
@@ -347,4 +347,29 @@ export function amphibianPlane(): PlaneDesign {
     GEAR,
     TANK,
   ]);
+}
+
+/**
+ * A heavy plane under a parachute: the big cockpit, a long body ahead with
+ * the propeller, a big tank under it and big cargo on top, big wings with
+ * tanks, the tail on a body behind and the parachute on its roof.
+ */
+export function heavyChutePlane(): PlaneDesign {
+  const d = build([
+    { part: "fuselage-long", on: "cockpit", socket: "nose", key: "nose" },
+    { part: "propeller", on: "nose", socket: "back" },
+    { part: "tank-big", on: "nose", socket: "bottom-f" },
+    { part: "cargo-big", on: "nose", socket: "top-f" },
+    { ...WINGS, part: "wing-big", key: "wing" },
+    { part: "tank-small", on: "wing", socket: "under", mirror: true },
+    { part: "fuselage", on: "cockpit", socket: "tail", key: "aft" },
+    { part: "tail-cone", on: "aft", socket: "back", key: "cone" },
+    { part: "tail-fin", on: "cone", socket: "fin" },
+    { part: "tailplane", on: "cone", socket: "plane-r", mirror: true },
+    { part: "parachute", on: "aft", socket: "top" },
+    { part: "wheels-big", on: "cockpit", socket: "bottom" },
+  ]);
+  const r = swapCockpit(d, "cockpit-big", d.updatedAt);
+  if (!r.ok) throw new Error(`big cockpit: ${r.reason}`);
+  return r.design;
 }

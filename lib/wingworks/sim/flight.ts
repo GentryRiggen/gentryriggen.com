@@ -49,6 +49,7 @@ import {
   surfaceForce,
 } from "./aero";
 import {
+  WATER_HIT,
   applyImpacts,
   sinkInSea,
   stepDebris,
@@ -226,6 +227,11 @@ const SLOW_FLOAT = 6;
 /** Under an open parachute: the nose held this far up, the most bank. */
 const CHUTE_PITCH = 5 * DEG;
 const CHUTE_BANK = 15 * DEG;
+/**
+ * Sink (m/s) the ground cushion holds a plane under an open parachute to
+ * near the ground: clear of CHUTE_SAFE_SINK however heavy it is.
+ */
+const CHUTE_SINK = 4.5;
 /**
  * The helper starts pushing the nose down this far short of the wings'
  * stall (12 degrees on ordinary wings; a delta flies on to 24).
@@ -822,6 +828,12 @@ interface Hit {
 
 interface Touch {
   hits: Hit[];
+  /**
+   * Points of a plane riding on its floats dipping into the sea (a
+   * propeller, a tail, a wing tip): no support and no ditch, but a real hit
+   * there is still judged (`step`).
+   */
+  dips: Hit[];
   /** Lowest point's height above the surface (negative: pressed in). */
   clearance: number;
 }
@@ -838,7 +850,7 @@ function touching(
   omegaW: Vec3,
   afloat: boolean
 ): Touch {
-  const out: Touch = { hits: [], clearance: Infinity };
+  const out: Touch = { hits: [], dips: [], clearance: Infinity };
   // Far above everything: skip the per-point work.
   const below = surfaceAt(world, s.pos.x, s.pos.z);
   const gap = s.pos.y - geo.radius - below;
@@ -868,11 +880,11 @@ function touching(
     const land = world.heightAt(pw.x, pw.z);
     const depth = Math.max(land, world.seaLevel) - pw.y;
     // A plane its floats can carry rides on them in the sea: nothing else
-    // touches the water (wheels tuck up, a propeller or a tail just dips).
-    if (afloat && cp.gear !== "float" && land < world.seaLevel) continue;
-    if (-depth < out.clearance) out.clearance = -depth;
+    // holds it there (wheels tuck up, a propeller or a tail just dips).
+    const dip = afloat && cp.gear !== "float" && land < world.seaLevel;
+    if (!dip && -depth < out.clearance) out.clearance = -depth;
     if (depth <= 0) continue;
-    out.hits.push({
+    (dip ? out.dips : out.hits).push({
       arm,
       n: normalAt(world, pw.x, pw.z),
       depth,
@@ -1147,6 +1159,21 @@ export function step(
     if (s.clever.chuteOpen && !open) events.push({ type: "chute" });
   }
   let geo = geometryOf(s.parts);
+  // Nothing else to push it (no engine with fuel): boosters light by
+  // themselves as the takeoff roll starts. A plane with engines keeps them
+  // for the button.
+  if (
+    s.phase === "rolling" &&
+    !s.airborneOnce &&
+    !s.braking &&
+    s.rollTime === 0 &&
+    !(geo.prop + geo.jet > 0 && s.fuel > 0)
+  ) {
+    const lit = Object.keys(s.clever.boosterLeft).length;
+    pressClever(s, "booster");
+    if (Object.keys(s.clever.boosterLeft).length > lit)
+      events.push({ type: "boost" });
+  }
   // Damage first: a part that hits too hard is gone before the ground
   // pushes back on it, and the rest flies on without it this very step.
   // Under an open parachute a gentle touch on any part is safe.
@@ -1160,12 +1187,14 @@ export function step(
       floatsCarry(s, geo, world)
     );
   let touch = touchNow();
-  if (s.phase !== "crashed" && touch.hits.length > 0) {
+  // A dip only counts as a hit when it is a real one (a wing knifing in).
+  const hard = touch.dips.map(impactOf).filter((h) => h.speed > WATER_HIT);
+  if (s.phase !== "crashed" && touch.hits.length + hard.length > 0) {
     const before = s.parts;
     const chute = s.clever.chuteOpen;
-    const impacts = touch.hits
-      .map(impactOf)
-      .filter((h) => !(chute && h.speed < CHUTE_SAFE_SINK));
+    const impacts = [...touch.hits.map(impactOf), ...hard].filter(
+      (h) => !(chute && h.speed < CHUTE_SAFE_SINK)
+    );
     events.push(...applyImpacts(s, impacts));
     if (s.parts !== before) {
       geo = geometryOf(s.parts);
@@ -1324,6 +1353,12 @@ export function step(
       wantYawRate =
         (G * Math.tan(clamp(att.bank, -BANK_CLAMP, BANK_CLAMP))) /
         Math.max(speed, 15);
+      // A heavy plane falls faster under it: the ground cushion holds it
+      // under CHUTE_SINK near the ground, so the touch is always safe.
+      if (agl < CUSHION_AGL && -s.vel.y > CHUTE_SINK) {
+        const up = Math.min(4 * (-s.vel.y - CHUTE_SINK), 1.5 * G) * m;
+        force = add(force, v3(0, up, 0));
+      }
     } else {
       let bankWant = inRoll * WANT_BANK;
       let climbWant = inPitch * WANT_PITCH;
