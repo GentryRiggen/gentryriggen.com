@@ -86,3 +86,15 @@ export const REBUILT_COPY: Readonly<
     line: "The farmer who mowed round the vent climbed down to look. “You got up, then,” she told it. She left you her old gloves. Pilot's gloves.",
   },
 };
+
+/**
+ * Said out loud as the rebuild's words come in (0.88.0), by the opening's
+ * narrator: the farmer's own words at Warlord end the story she began.
+ * Spoken lines (lib/hardpoint/voice/script.ts): after changing one, run
+ * `npm run voices:hardpoint`.
+ */
+export const REBUILT_SAID: Readonly<
+  Partial<Record<Exclude<WalkerStageId, "wreck">, string>>
+> = {
+  warlord: "You got up, then.",
+};

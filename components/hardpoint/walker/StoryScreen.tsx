@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
+import { filmAudio } from "../audio/filmAudio";
 import { playSound, type SoundName } from "../audio/sound";
 import { useBeats } from "../cinema/useBeats";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
@@ -33,6 +34,11 @@ interface StoryScreenProps {
   /** The buttons. */
   children: ReactNode;
   data?: Record<`data-${string}`, string>;
+  /**
+   * Said by the opening's narrator as the words come in (0.88.0), if it was
+   * recorded; it follows the film's speaker button like the opening.
+   */
+  said?: string;
 }
 
 /**
@@ -52,6 +58,7 @@ export default function StoryScreen({
   line,
   children,
   data = {},
+  said,
 }: StoryScreenProps) {
   const isReduced = usePrefersReducedMotion();
   const scene = useRef<HTMLDivElement>(null);
@@ -75,6 +82,17 @@ export default function StoryScreen({
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [isFilm, isReduced, told]);
+
+  useEffect(() => {
+    if (!said) return;
+    filmAudio().preload([], [said]);
+  }, [said]);
+
+  useEffect(() => {
+    if (!said || !isWords) return;
+    filmAudio().narrate(said);
+    return () => filmAudio().hush();
+  }, [said, isWords]);
 
   return (
     <div

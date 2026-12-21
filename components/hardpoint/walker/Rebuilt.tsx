@@ -4,6 +4,7 @@ import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { YOUR_WALKER } from "@/lib/hardpoint/walker/names";
 import {
   REBUILT_COPY,
+  REBUILT_SAID,
   WALKER_STAGES,
   type WalkerStageId,
 } from "@/lib/hardpoint/walker/stages";
@@ -75,6 +76,7 @@ export default function Rebuilt({
       eyebrow={name}
       title={copy.title}
       line={copy.line}
+      said={REBUILT_SAID[stage]}
     >
       <button
         type="button"

@@ -22,6 +22,7 @@ import { clipFile, lineKey } from "./clips";
 import { DIRECTION, MOOD, type Mood } from "./direction";
 import { SPOKEN_TRIGGERS } from "./spoken";
 import { NARRATOR_LINES } from "../walker/origin";
+import { REBUILT_SAID } from "../walker/stages";
 
 export interface ScriptLine extends CastVoice {
   id: SpeakerId;
@@ -92,7 +93,12 @@ export function spokenLines(): ScriptLine[] {
   return speakers.flatMap((id) => {
     const moods = new Map<string, Mood>();
     const parts: [Mood, readonly string[]][] =
-      id === "narrator" ? [["story", NARRATOR_LINES]] : partOf(id);
+      id === "narrator"
+        ? [
+            ["story", NARRATOR_LINES],
+            ["found", Object.values(REBUILT_SAID)],
+          ]
+        : partOf(id);
     for (const [mood, texts] of parts) {
       for (const text of texts) if (!moods.has(text)) moods.set(text, mood);
     }

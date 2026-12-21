@@ -125,7 +125,8 @@ export type Mood =
   | "defeat"
   | "victory"
   | "ally"
-  | "story";
+  | "story"
+  | "found";
 
 export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   intro: {
@@ -221,5 +222,10 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
     scene:
       "He is on air between records, talking at an ordinary conversational pace.",
     style: "conversational, matter-of-fact, low energy, no drama",
+  },
+  found: {
+    scene:
+      "Years after the war she climbs down into the salt and finds the Walker she knelt down there in the war standing again, rebuilt by the young pilot in front of her. She says it to the machine more than to the pilot, a dry four words with everything under them.",
+    style: "quiet, dry, proud underneath, a held breath, almost a smile",
   },
 };
