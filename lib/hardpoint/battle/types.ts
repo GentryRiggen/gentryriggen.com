@@ -38,7 +38,7 @@ export type UnitId =
   | "knife"
   | "fireControl"
   | "railGun"
-  // The field kit (0.91.0), open to every deck of their faction.
+  // The field kit (0.92.0), open to every deck of their faction.
   | "bastion"
   | "berserker"
   | "hotrod"
@@ -71,7 +71,7 @@ export type OrderId =
   | "turncoat"
   | "tripwire"
   | "rerun"
-  // The field kit's orders (0.91.0).
+  // The field kit's orders (0.92.0).
   | "entrench"
   | "counterfire"
   | "nitro"

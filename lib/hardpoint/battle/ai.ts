@@ -89,7 +89,7 @@ export const ARSENAL_GUESS = 0.1;
 /** A combo card (0.38.0) is likelier, but no starter holds one. */
 export const COMBO_GUESS = 0.2;
 /**
- * The field kit (0.91.0): in no starter, no commander's deck and no lesson,
+ * The field kit (0.92.0): in no starter, no commander's deck and no lesson,
  * so a commander doesn't expect one behind a card back yet. Any weight
  * moved how the AI reads every face-down card of that cost (the faction
  * matrix and the lessons both shifted), so it is none; a face-down card

@@ -115,7 +115,7 @@ describe("Hardpoint bot-vs-bot sim", () => {
       "rigged",
       "tripwire",
       "turncoat",
-      // The field kit (0.91.0).
+      // The field kit (0.92.0).
       "bastion",
       "berserker",
       "hotrod",

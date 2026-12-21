@@ -73,7 +73,7 @@ export const CARD_TIERS: Readonly<Record<CardId, Tier>> = {
   rerun: 1,
   fireControl: 2,
   railGun: 2,
-  // The field kit (0.91.0): mechs costing 3 or more are heavy.
+  // The field kit (0.92.0): mechs costing 3 or more are heavy.
   bastion: 2,
   entrench: 1,
   counterfire: 1,

@@ -1,4 +1,4 @@
-# Hardpoint: the field kit (0.91.0)
+# Hardpoint: the field kit (0.92.0)
 
 Each faction's pool was about ten cards plus four Neutral, so a 20-card deck
 with two copies was close to fixed. The field kit adds fourteen cards: three

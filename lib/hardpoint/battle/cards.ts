@@ -102,7 +102,7 @@ export interface UnitDef {
   /** +1 attack for each face-up enemy mech (the Rail Gun). */
   tracks: boolean;
   /**
-   * The field kit (0.91.0), each read through ./combo.ts:
+   * The field kit (0.92.0), each read through ./combo.ts:
    * - `retort`: what its return fire adds (the Bastion).
    * - `redlineAtk`: more attack while its Walker is at half hull or less
    *   (the Berserker).
@@ -124,7 +124,7 @@ export interface UnitDef {
   /**
    * A combo card (0.38.0): open to every deck of its faction, and no
    * starter carries one, so a face-down guess weighs it less. The field
-   * kit (0.91.0) is one too.
+   * kit (0.92.0) is one too.
    */
   combo: boolean;
   /** One of the Arsenal's unique cards, bought in its faction's tree. */
@@ -191,7 +191,7 @@ export const COMBO_RULES = {
   litAtk: 2,
 } as const;
 
-/** The field kit's numbers (0.91.0). */
+/** The field kit's numbers (0.92.0). */
 export const KIT_RULES = {
   /** The Bastion's return fire. */
   retort: 2,
@@ -668,7 +668,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     value: 5,
     rule: "+1 attack for each enemy mech that is face-up.",
   },
-  // The field kit (0.91.0).
+  // The field kit (0.92.0).
   bastion: {
     id: "bastion",
     faction: "brass",
@@ -1090,7 +1090,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     arsenal: false,
     combo: true,
   },
-  // The field kit's orders (0.91.0).
+  // The field kit's orders (0.92.0).
   entrench: {
     kind: "order",
     id: "entrench",
@@ -1180,7 +1180,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
 };
 
 /**
- * The field kit (0.91.0): like the combo cards, open to every deck of its
+ * The field kit (0.92.0): like the combo cards, open to every deck of its
  * faction and in no starter, preset or filler.
  */
 export const FIELD_KIT: readonly CardId[] = [

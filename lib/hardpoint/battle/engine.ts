@@ -369,7 +369,7 @@ function startTurn(
 }
 
 /**
- * Field Medics (0.91.0): as their side's turn starts, each that isn't
+ * Field Medics (0.92.0): as their side's turn starts, each that isn't
  * jammed mends the face-up mech in front of it. Only a face-up one: a
  * mended face-down card would say how much hull it has. A Medic lands
  * face-up, so whether one mends says nothing about a hidden card.

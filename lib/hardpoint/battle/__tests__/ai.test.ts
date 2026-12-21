@@ -257,7 +257,7 @@ describe("AI", () => {
     const view = publicView(s, "player");
     const target = { kind: "mech", slot: 0 } as const;
     const outcomes = predictAttack(view, 0, target, true);
-    // A commander's own reckoning leaves the field kit out (0.91.0).
+    // A commander's own reckoning leaves the field kit out (0.92.0).
     expect(
       predictAttack(view, 0, target).some((o) =>
         FIELD_KIT.includes(o.unit as CardId)
@@ -306,7 +306,7 @@ describe("predictAttack on a face-down 2", () => {
   it("weighs every base cost-2 mech alike, a combo card less (a Stalker is never face-down)", () => {
     const outcomes = facedown2(null);
     expect(outcomes.map((o) => o.unit)).toEqual(
-      // Nor a Relay or a Field Medic (0.91.0), which land face-up.
+      // Nor a Relay or a Field Medic (0.92.0), which land face-up.
       UNIT_IDS.filter(
         (id) =>
           UNITS[id].cost === 2 && !UNITS[id].stealth && !UNITS[id].landsFaceUp

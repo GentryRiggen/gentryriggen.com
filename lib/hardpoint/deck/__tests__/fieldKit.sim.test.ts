@@ -1,5 +1,5 @@
 /**
- * The field kit's balance (0.91.0; sims lane, jest.sims.js): each new card
+ * The field kit's balance (0.92.0; sims lane, jest.sims.js): each new card
  * swapped into its faction's starter as two copies, and a deck carrying all
  * of its faction's new cards, against every faction's starter, AI against AI
  * from both seats. No one card should make a starter dominant: each deck is

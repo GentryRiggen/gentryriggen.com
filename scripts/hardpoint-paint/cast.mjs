@@ -293,7 +293,7 @@ export const UNITS = {
     "a plain foot-soldier mech: simple plate armour and one rifle",
   ],
   brawler: ["neutral", "a brawler mech: all big shoulders and huge fists"],
-  // The field kit (0.91.0).
+  // The field kit (0.92.0).
   bastion: [
     "brass",
     "Bastion: a broad squat fortress mech behind a curved slab of plate, a short heavy cannon in a turret on its back already swung round to fire, its feet dug into the ground",
@@ -401,7 +401,7 @@ export const ORDERS = {
     "neutral",
     "Flare: a flare arcing high over a dark field, a blazing point of light trailing smoke, throwing a cone of light onto the ground below",
   ],
-  // The field kit (0.91.0).
+  // The field kit (0.92.0).
   entrench: [
     "brass",
     "Entrench: a fresh line of heavy ceramic plates and sandbags being dug into a stone terrace, a spade planted in the earth, chevrons of light glowing along the new wall",
