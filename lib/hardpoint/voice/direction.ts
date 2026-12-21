@@ -100,6 +100,11 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
     style:
       "tired late-night radio host, deep American, dry, plain, off the cuff",
   },
+  farmer: {
+    character:
+      "The farmer whose field the storm opened, a woman in her forties who flew a Walker in the war and has never told anyone. A warm, low, dry American country voice, unhurried, close, plain words, no performance. She keeps her feelings under the words; they show only in a pause.",
+    style: "warm low American country woman, dry, unhurried, intimate",
+  },
 };
 
 /** What is happening as they say it. */
@@ -125,7 +130,8 @@ export type Mood =
   | "defeat"
   | "victory"
   | "ally"
-  | "story";
+  | "story"
+  | "found";
 
 export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
   intro: {
@@ -221,5 +227,10 @@ export const MOOD: Readonly<Record<Mood, { scene: string; style: string }>> = {
     scene:
       "He is on air between records, talking at an ordinary conversational pace.",
     style: "conversational, matter-of-fact, low energy, no drama",
+  },
+  found: {
+    scene:
+      "Years after the war she climbs down into the salt and finds the Walker she knelt down there in the war standing again, rebuilt by the young pilot in front of her. She says it to the machine more than to the pilot, a dry four words with everything under them.",
+    style: "quiet, dry, proud underneath, a held breath, almost a smile",
   },
 };

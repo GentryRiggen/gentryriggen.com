@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { REBUILT_SAID } from "@/lib/hardpoint/walker/stages";
+import { filmAudio } from "../../audio/filmAudio";
 import { GUARD_MS } from "../../cinema/useBeats";
 import Rebuilt from "../Rebuilt";
 import TrophyCard from "../TrophyCard";
@@ -40,6 +42,34 @@ describe("your Walker's stories, painted", () => {
       "data-beat-at",
       "told"
     );
+  });
+
+  it("Rebuilt at Warlord: the farmer says it as the words come", () => {
+    const narrate = jest.spyOn(filmAudio(), "narrate");
+    const hush = jest.spyOn(filmAudio(), "hush");
+    const { unmount } = render(
+      <Rebuilt stage="warlord" faction="brass" onDone={jest.fn()} />
+    );
+    expect(narrate).not.toHaveBeenCalled();
+    wait(3000);
+    expect(narrate).toHaveBeenCalledWith(
+      REBUILT_SAID.warlord,
+      0,
+      undefined,
+      "farmer"
+    );
+    unmount();
+    expect(hush).toHaveBeenCalled();
+    narrate.mockRestore();
+    hush.mockRestore();
+  });
+
+  it("Rebuilt below Warlord says nothing", () => {
+    const narrate = jest.spyOn(filmAudio(), "narrate");
+    render(<Rebuilt stage="armed" faction="brass" onDone={jest.fn()} />);
+    wait(3000);
+    expect(narrate).not.toHaveBeenCalled();
+    narrate.mockRestore();
   });
 
   it("a trophy: their Walker, dark and lit, then yours", () => {

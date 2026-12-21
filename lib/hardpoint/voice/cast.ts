@@ -10,10 +10,10 @@ import type { CommanderId } from "../commander/commanders";
 
 /**
  * Whoever talks: a commander, or (0.87.0) the opening's narrator: since
- * 0.88.0 Teller on his late show, in Teller's own voice (the farmer, in
- * 0.87.0, keeps her words for Warlord).
+ * 0.88.0 Teller on his late show, in Teller's own voice. The farmer (0.91.0)
+ * keeps her words for Warlord, in the voice she narrated 0.87.0 with.
  */
-export type SpeakerId = CommanderId | "narrator";
+export type SpeakerId = CommanderId | "narrator" | "farmer";
 
 export interface CastVoice {
   voice: string;
@@ -45,6 +45,7 @@ export const CAST: Readonly<Record<SpeakerId, CastVoice>> = {
   gristle: { voice: "Callirrhoe", language: "en-GB", engine: PRO, take: 1 },
   hollis: { voice: "Vindemiatrix", language: "en-GB", engine: PRO, take: 1 },
   narrator: { voice: "Iapetus", language: "en-US", engine: PRO, take: 2 },
+  farmer: { voice: "Despina", language: "en-US", engine: PRO, take: 1 },
 };
 
 /**

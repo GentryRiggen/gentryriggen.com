@@ -85,8 +85,19 @@ const SET =
   "aevalsrc='0.004*sin(2*PI*60*t)+0.002*sin(2*PI*120*t)':s=48000[hum];" +
   "[voice][hiss][hum]amix=inputs=3:normalize=0:duration=first[out]";
 
+/**
+ * The farmer (0.91.0): in the salt beside your Walker, no set and no
+ * cockpit. A clean, close voice and a little of the cavern round her.
+ */
+const SALT =
+  `[0:a]aresample=48000,aformat=channel_layouts=mono,${TRIM},areverse,${TRIM},areverse,` +
+  "highpass=f=75,equalizer=f=280:t=q:w=1:g=-2,equalizer=f=4200:t=q:w=0.8:g=1," +
+  "deesser=i=0.45,acompressor=threshold=0.09:ratio=3:attack=6:release=120:makeup=2," +
+  "apad=pad_dur=0.4,aecho=0.8:0.35:60|140:0.18|0.1[out]";
+
 function mixOf(id) {
   if (id === "narrator") return SET;
+  if (id === "farmer") return SALT;
   const { radio, room, decay, drive } = COCKPIT[FACTION[id]];
   return [
     `[0:a]aresample=48000,aformat=channel_layouts=mono,${TRIM},areverse,${TRIM},areverse,` +
@@ -197,7 +208,7 @@ async function perform(line) {
       {
         input: {
           // The narrator talks plainly: "lively" fought his direction (0.88.0).
-          prompt: `${line.scene} ${line.id === "narrator" ? "Say it:" : "Say it in character, at a natural, lively pace:"}`,
+          prompt: `${line.scene} ${line.id === "narrator" || line.id === "farmer" ? "Say it:" : "Say it in character, at a natural, lively pace:"}`,
           text: said,
         },
         voice: {

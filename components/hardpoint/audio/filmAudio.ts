@@ -1,3 +1,4 @@
+import type { SpeakerId } from "@/lib/hardpoint/voice/cast";
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import { createStoredSetting } from "@/components/ship-builder/hooks/createStoredSetting";
 import { createSpeaker, type Speaker, type Spoken } from "./commanderVoice";
@@ -66,17 +67,26 @@ export interface FilmAudio {
    * narrator may talk: how long it lasts as it is heard (at the talking
    * pace), or null. If the sound only comes a moment later (the first tap,
    * a rebuilt context) the line is said then, and `onLate` hears of it.
+   * `who`: the narrator, or (0.91.0) the farmer at Warlord.
    */
   narrate(
     text: string,
     delayS?: number,
-    onLate?: (said: Said) => void
+    onLate?: (said: Said) => void,
+    who?: StoryVoice
   ): Said | null;
   /** Stops the narrator now. */
   hush(): void;
   /** Fetches the cues and lines ahead, so they start on time. */
-  preload(cues: readonly FilmCue[], lines: readonly string[]): void;
+  preload(
+    cues: readonly FilmCue[],
+    lines: readonly string[],
+    who?: StoryVoice
+  ): void;
 }
+
+/** Who tells the story: Teller on his late show, or the farmer (0.91.0). */
+export type StoryVoice = Extract<SpeakerId, "narrator" | "farmer">;
 
 /** The film's speaker button: on unless turned off, remembered. */
 export const narratorSetting = createStoredSetting<boolean>({
@@ -101,6 +111,7 @@ interface Line {
   /** When it was asked for, on the wall clock. */
   at: number;
   onLate?: (said: Said) => void;
+  who: StoryVoice;
   said: Spoken | null;
 }
 
@@ -321,12 +332,12 @@ const film: FilmAudio = {
     if (cue) startTrack(cue, level, fadeS);
   },
 
-  narrate(text, delayS = 0, onLate) {
+  narrate(text, delayS = 0, onLate, who = "narrator") {
     line = null;
     if (!hasVoice || !speaker || !narratorSetting.get()) return null;
-    line = { text, delayS, at: Date.now(), onLate, said: null };
+    line = { text, delayS, at: Date.now(), onLate, said: null, who };
     if (!engineNow?.()) return null;
-    line.said = speaker.speak("narrator", text, delayS);
+    line.said = speaker.speak(who, text, delayS);
     return line.said;
   },
 
@@ -335,10 +346,10 @@ const film: FilmAudio = {
     speaker?.hush();
   },
 
-  preload(cues, lines) {
+  preload(cues, lines, who = "narrator") {
     if (!engineNow) return;
     if (hasMusic) for (const cue of cues) bytesOf(cue).catch(() => undefined);
-    if (hasVoice && narratorSetting.get()) speaker?.load("narrator", lines);
+    if (hasVoice && narratorSetting.get()) speaker?.load(who, lines);
   },
 };
 
@@ -353,7 +364,7 @@ function sayLate(): void {
   const elapsed = (Date.now() - waiting.at) / 1000;
   if (elapsed > waiting.delayS + RETRY_S) return;
   waiting.said = speaker.speak(
-    "narrator",
+    waiting.who,
     waiting.text,
     Math.max(0, waiting.delayS - elapsed)
   );
