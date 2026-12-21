@@ -723,6 +723,23 @@ export function createFlight(design: PlaneDesign, world: World): FlightState {
 }
 
 /**
+ * Could `takeOff` get it moving again? On a runway the tanks refill, so an
+ * engine is enough; on the sea or in a field it keeps the fuel it has. Or
+ * a booster not yet lit, or balloons. False: it can only fly again from
+ * the start.
+ */
+export function canTakeOffAgain(s: FlightState, world: World): boolean {
+  const geo = geometryOf(s.parts);
+  const c = add(s.pos, qRotate(s.rot, s.mp.com));
+  const fuel = onRunway(world, c.x, c.z) ? s.fuelMax : s.fuel;
+  if (geo.prop + geo.jet > 0 && fuel > 0) return true;
+  if (balloonsLift(s.parts) > 0) return true;
+  return s.parts.some(
+    (p) => p.def.booster && !(p.placed.uid in s.clever.boosterLeft)
+  );
+}
+
+/**
  * From `landed`: on a runway, lined up again at its start (facing the way
  * it was rolling, like the spawn), full tanks; on the sea or in a field,
  * the roll starts again where it stopped, facing the way it points, with

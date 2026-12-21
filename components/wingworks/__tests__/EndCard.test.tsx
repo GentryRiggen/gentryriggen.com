@@ -57,6 +57,14 @@ describe("EndCard: how each flight ends", () => {
     expect(h.onTakeOff).toHaveBeenCalledTimes(1);
   });
 
+  it("landed on the sea with no way to push off: Fly again, no Take off", () => {
+    const h = show({ kind: "landed", where: "water", stranded: true });
+    expect(screen.getByRole("heading").textContent).toBe("Landed");
+    expect(button(/take off/i)).toBeNull();
+    fireEvent.click(button(/fly again/i)!);
+    expect(h.onFlyAgain).toHaveBeenCalledTimes(1);
+  });
+
   it("landed in a field (under a parachute): Fly again, no Take off", () => {
     const h = show({ kind: "landed", where: "field" });
     expect(screen.getByRole("heading").textContent).toBe("Landed");

@@ -11,6 +11,7 @@ import { qRotate } from "@/lib/wingworks/math";
 import {
   STEP,
   attitudeOf,
+  canTakeOffAgain,
   createFlight,
   step,
   takeOff,
@@ -168,7 +169,11 @@ export default function FlightRunner({
       } else if (e.type === "chute") {
         sounds.chute();
       }
-      const ending = endingFor(e, sim.airborneOnce);
+      const ending = endingFor(
+        e,
+        sim.airborneOnce,
+        e.type !== "landed" || canTakeOffAgain(sim, HOME)
+      );
       if (ending)
         l.pending = {
           ending,

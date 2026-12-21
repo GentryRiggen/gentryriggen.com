@@ -71,6 +71,19 @@ describe("endingFor: which card a flight event brings", () => {
     }
   });
 
+  it("landed with no way to push off again: stranded", () => {
+    const e: FlightEvent = { type: "landed", runway: null, where: "water" };
+    expect(endingFor(e, true, false)).toEqual({
+      kind: "landed",
+      where: "water",
+      stranded: true,
+    });
+    expect(endingFor(e, true, true)).toEqual({
+      kind: "landed",
+      where: "water",
+    });
+  });
+
   it.each<FlightEvent>([
     { type: "liftoff" },
     { type: "touchdown", speed: 1 },

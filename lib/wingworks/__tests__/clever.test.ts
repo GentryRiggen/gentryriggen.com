@@ -7,6 +7,7 @@ import { analyse } from "../sim/verdict";
 import {
   STEP,
   attitudeOf,
+  canTakeOffAgain,
   createFlight,
   step,
   takeOff,
@@ -469,6 +470,31 @@ describe("clever parts in flight", () => {
     });
   });
 
+  describe("taking off again", () => {
+    it("on a runway the tanks refill, so an empty tank is no problem", () => {
+      const s = createFlight(testPlane(), HOME);
+      s.phase = "landed";
+      s.fuel = 0;
+      expect(canTakeOffAgain(s, HOME)).toBe(true);
+    });
+
+    it("a rocket plane whose boosters are gone can't, even on a runway", () => {
+      const s = createFlight(rocketsOnlyPlane(), HOME);
+      s.phase = "landed";
+      expect(canTakeOffAgain(s, HOME)).toBe(true);
+      s.parts = s.parts.filter((p) => !p.def.booster);
+      expect(canTakeOffAgain(s, HOME)).toBe(false);
+    });
+
+    it("balloons lift it again with no fuel", () => {
+      const s = createFlight(fiveBalloonPlane(), HOME);
+      s.phase = "landed";
+      s.pos = v3(SEA.x, HOME.seaLevel, SEA.z);
+      s.fuel = 0;
+      expect(canTakeOffAgain(s, HOME)).toBe(true);
+    });
+  });
+
   describe("balloon lift is counted once per set of parts", () => {
     it("adds every balloon, and counts again when one is lost", () => {
       const s = createFlight(fiveBalloonPlane(), HOME);
@@ -519,6 +545,14 @@ describe("clever parts in flight", () => {
       expect(types(off)).toContain("liftoff");
       expect(types(off)).not.toContain("splash");
       expect(HOME.heightAt(s.pos.x, s.pos.z)).toBeLessThan(HOME.seaLevel);
+    });
+
+    it("landed on the sea with an empty tank it can't take off again", () => {
+      const { s } = alight(floatPlane());
+      expect(s.phase).toBe("landed");
+      expect(canTakeOffAgain(s, HOME)).toBe(true);
+      s.fuel = 0;
+      expect(canTakeOffAgain(s, HOME)).toBe(false);
     });
 
     it("wheels under floats tuck up on the water", () => {

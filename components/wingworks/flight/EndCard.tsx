@@ -50,10 +50,13 @@ function hangarOnly(ending: Ending): boolean {
 /**
  * A landing on a runway or the sea can take off again; one in a field
  * (under a parachute) flies again from the start instead, as most planes
- * would only stick in the grass.
+ * would only stick in the grass, and so does one with nothing left to push
+ * it off (an empty tank on the sea, its boosters gone).
  */
 function canTakeOff(ending: Ending): boolean {
-  return ending.kind === "landed" && ending.where !== "field";
+  return (
+    ending.kind === "landed" && ending.where !== "field" && !ending.stranded
+  );
 }
 
 /**
