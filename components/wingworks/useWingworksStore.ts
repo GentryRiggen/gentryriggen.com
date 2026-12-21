@@ -432,6 +432,9 @@ export default function useWingworksStore(): WingworksStore {
     design: s.history.present,
     totalStars: total,
     unlocked,
-    pendingUnlocks: newlyUnlocked(save.shownStars, total),
+    // A part already open for good (a 0.3 plane's jet) is never new.
+    pendingUnlocks: newlyUnlocked(save.shownStars, total).filter(
+      (p) => !save.extraParts.includes(p)
+    ),
   };
 }

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { ROOT_UID } from "@/lib/wingworks/build/design";
-import { SAVE_KEY, type SaveData } from "@/lib/wingworks/save";
+import { SAVE_KEY, emptySave, type SaveData } from "@/lib/wingworks/save";
 import { LOCK_KEY } from "@/lib/wingworks/tabLock";
 import useWingworksStore from "../useWingworksStore";
 
@@ -151,6 +151,22 @@ describe("useWingworksStore", () => {
     expect(result.current.design.id).toBe(first);
     expect(result.current.history.past).toHaveLength(0);
     expect(stored().current).toBe(first);
+  });
+
+  it("never calls a grandfathered part new", () => {
+    // A 0.3 plane's jet stays open for good; reaching 8 stars announces
+    // only the rest of that tier.
+    const save: SaveData = {
+      ...emptySave(1),
+      stars: { "crate-next-door": 3, "two-crates": 3, apples: 2 },
+      extraParts: ["jet"],
+      shownStars: 6,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    const { result } = renderHook(() => useWingworksStore());
+    expect(result.current.totalStars).toBeGreaterThanOrEqual(8);
+    expect(result.current.unlocked.has("jet")).toBe(true);
+    expect(result.current.pendingUnlocks).toEqual(["tank-wing", "skid"]);
   });
 
   it("locks when another tab holds the lock and writes nothing", () => {

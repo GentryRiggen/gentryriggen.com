@@ -615,7 +615,7 @@ export function heavyLifterPlane(): PlaneDesign {
 /**
  * Small wings carrying a lot (1 star, the starting kit and the big tank):
  * three propellers (nose and tips), a cargo box under each wing and the big
- * tank on the roof (4 units). The hangar calls it ready, but its stall is
+ * tank on the roof (5 units). The hangar calls it ready, but its stall is
  * high: it meets the runway faster than a light plane ever does.
  */
 export function smallWingFreighterPlane(): PlaneDesign {

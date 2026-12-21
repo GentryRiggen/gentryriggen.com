@@ -51,7 +51,10 @@ export const GLASS_BREAK = 2.5;
 
 /**
  * The time and fuel numbers are set by the bot sims (jobs.sim.test.ts): a
- * sensible build earns each with 15 to 30% to spare.
+ * sensible build earns each with 15 to 30% to spare. The margins are
+ * measured against builds made for the twist (a speedy hauler, a fast
+ * freighter); a plain hauler build earns them by only about 0 to 3%, or
+ * misses them, which is the point of a twist.
  */
 export const JOBS: readonly Job[] = [
   {
