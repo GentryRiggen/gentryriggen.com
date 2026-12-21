@@ -5,10 +5,12 @@ import { Canvas } from "@react-three/fiber";
 import { NeutralToneMapping } from "three";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
+import { cleverKinds } from "@/lib/wingworks/sim/clever";
 import { planeBounds, radiusOf } from "../look/bounds";
 import { analysisNow } from "../hangar/useAnalysis";
 import { useSounds } from "../audio/SoundProvider";
 import ChaseCamera from "./ChaseCamera";
+import { createPresses } from "./cleverView";
 import EndCard from "./EndCard";
 import FlightHud from "./FlightHud";
 import FlightRunner from "./FlightRunner";
@@ -41,12 +43,13 @@ export default function Flight({
   const sounds = useSounds();
   const [attempt, setAttempt] = useState(0);
   const [takeOffKey, setTakeOffKey] = useState(0);
+  const [presses] = useState(createPresses);
   const [ending, setEnding] = useState<Ending | null>(null);
   const [far, setFar] = useState(false);
-  const size = useMemo(
-    () => radiusOf(planeBounds(layout(design.parts))),
-    [design]
-  );
+  const parts = useMemo(() => layout(design.parts), [design]);
+  const size = useMemo(() => radiusOf(planeBounds(parts)), [parts]);
+  /** Its clever parts, one button a kind. */
+  const kinds = useMemo(() => cleverKinds(parts), [parts]);
   // A fresh track and HUD for each attempt.
   const track = useMemo(() => {
     void attempt;
@@ -84,6 +87,7 @@ export default function Flight({
   }, [paused, steering, sounds]);
   const flyAgain = () => {
     steering.reset();
+    presses.clear();
     setEnding(null);
     setAttempt((a) => a + 1);
   };
@@ -91,6 +95,7 @@ export default function Flight({
     // eslint-disable-next-line react-hooks/immutability -- the track is the frame loop's mutable scratch
     track.ended = false;
     steering.reset();
+    presses.clear();
     setEnding(null);
     setTakeOffKey((k) => k + 1);
   };
@@ -122,6 +127,7 @@ export default function Flight({
             track={track}
             hud={hud}
             sounds={sounds}
+            presses={presses}
             takeOffKey={takeOffKey}
             onEnd={onEnd}
           />
@@ -139,6 +145,8 @@ export default function Flight({
         hud={hud}
         far={far}
         ended={ending !== null}
+        kinds={kinds}
+        onClever={presses.press}
         onToggleFar={() => setFar((f) => !f)}
         onBack={onBack}
       />

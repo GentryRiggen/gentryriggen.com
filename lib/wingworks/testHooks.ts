@@ -1,7 +1,7 @@
 // The one test hook for Wingworks: `window.__wingworks`, for e2e and unit
 // tests. Dev and `NEXT_PUBLIC_E2E=1` builds only (`createTestHooks` gates it).
 import { createTestHooks } from "@/lib/game-kit/testHooks";
-import type { FlightInput, Phase } from "./sim/flight";
+import type { CleverState, FlightInput, Phase } from "./sim/flight";
 import type { PartId } from "./parts/types";
 
 export interface HangarSnapshot {
@@ -21,6 +21,8 @@ export interface FlightHooks {
   phase(): Phase;
   where(): { x: number; y: number; z: number; heading: number; pitch: number };
   renderInfo(): { calls: number; triangles: number };
+  /** The balloons, boosters and parachute now (a copy). */
+  clever(): CleverState;
   /** Runs the flight ahead without drawing; returns the phase after. */
   fastForward(seconds: number, input?: FlightInput): Phase;
   /** The sims' robot pilot flies it home and lands (loaded on use). */

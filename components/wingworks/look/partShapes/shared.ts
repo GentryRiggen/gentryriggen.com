@@ -12,9 +12,6 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { PARTS } from "@/lib/wingworks/parts/catalog";
-import type { PartId } from "@/lib/wingworks/parts/types";
 
 /** Which shared material a piece uses (see materials.ts). */
 export type Paint =
@@ -27,6 +24,7 @@ export type Paint =
   | "glass"
   | "seam"
   | "cargo"
+  | "teal"
   | "glow";
 
 export interface Piece {
@@ -40,6 +38,11 @@ export interface Piece {
   blur?: boolean;
   /** The jet's exhaust glow, brightened with the throttle in flight. */
   glow?: boolean;
+  /**
+   * A balloon's envelope and rigging: grows with its fill in flight, toward
+   * this height (its load ring).
+   */
+  inflates?: number;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -473,13 +476,4 @@ export function between(
 /** A thin round rod of radius r from a to b. */
 export function rod(a: Vector3, b: Vector3, r: number): BufferGeometry {
   return between(new CylinderGeometry(r, r, a.distanceTo(b), 6), a, b);
-}
-
-/** A plain rounded box of the part's catalog size (a clever part until 0.2's Task 7). */
-export function stand(id: PartId): () => Piece[] {
-  return () => {
-    const { x, y, z } = PARTS[id].size;
-    const g = new RoundedBoxGeometry(x, y, z, 2, Math.min(x, y, z) * 0.2);
-    return [{ geometry: g, paint: "white" }];
-  };
 }

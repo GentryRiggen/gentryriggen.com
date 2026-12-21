@@ -1,7 +1,12 @@
 import { Box3 } from "three";
 import { PARTS, PART_IDS } from "@/lib/wingworks/parts/catalog";
 import type { PartId } from "@/lib/wingworks/parts/types";
-import { partPieces } from "../look/partShapes";
+import {
+  BALLOON_RING_Y,
+  CANOPY_HEIGHT,
+  canopyPieces,
+  partPieces,
+} from "../look/partShapes";
 
 /** The merged bounding box of a part's pieces, in its own frame. */
 function boxOf(id: PartId): Box3 {
@@ -52,15 +57,8 @@ describe("part models", () => {
     }
   );
 
-  it("is more than a plain box for every everyday part", () => {
-    const placeholders: PartId[] = [
-      "balloon",
-      "booster",
-      "parachute",
-      "floats",
-    ];
+  it("is more than a plain box for every part", () => {
     for (const id of PART_IDS) {
-      if (placeholders.includes(id)) continue;
       expect({ id, pieces: partPieces(id).length > 1 }).toEqual({
         id,
         pieces: true,
@@ -85,6 +83,33 @@ describe("part models", () => {
         glow: false,
       });
     }
+  });
+
+  it("the balloon's envelope and rigging fill and empty, its ring and mount stay", () => {
+    const pieces = partPieces("balloon");
+    const grows = pieces.filter((p) => p.inflates !== undefined);
+    expect(grows.length).toBeGreaterThan(0);
+    expect(pieces.some((p) => p.inflates === undefined)).toBe(true);
+    for (const p of grows) {
+      p.geometry.computeBoundingBox();
+      // Everything that grows hangs above the ring it grows from.
+      expect(p.geometry.boundingBox!.min.y).toBeGreaterThanOrEqual(
+        BALLOON_RING_Y - 0.05
+      );
+    }
+  });
+
+  it("the open parachute is a canopy well above its pack, with lines down to it", () => {
+    const box = new Box3();
+    for (const p of canopyPieces()) {
+      p.geometry.computeBoundingBox();
+      box.union(p.geometry.boundingBox!);
+    }
+    expect(box.max.y).toBeGreaterThan(CANOPY_HEIGHT);
+    expect(box.min.y).toBeLessThan(PARTS.parachute.size.y);
+    expect(box.max.x - box.min.x).toBeGreaterThan(5);
+    // Not part of the packed part's model.
+    expect(boxOf("parachute").max.y).toBeLessThan(0.4);
   });
 
   it("the twin prop's two propellers turn opposite ways, with a blur disc", () => {

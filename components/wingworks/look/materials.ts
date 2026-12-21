@@ -25,6 +25,7 @@ const BASE: Record<
   glass: { color: PALETTE.glass, roughness: 0.05, metalness: 0.5 },
   seam: { color: "#d5d9df", roughness: 0.55, metalness: 0 },
   cargo: { color: "#e3e6ea", roughness: 0.6, metalness: 0 },
+  teal: { color: PALETTE.teal, roughness: 0.5, metalness: 0 },
 };
 
 /** Paints a selection cools to ice blue; the accents keep their colour. */

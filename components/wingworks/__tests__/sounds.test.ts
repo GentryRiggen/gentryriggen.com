@@ -33,6 +33,11 @@ describe("Wingworks sounds", () => {
       s.crash();
       s.splash();
       s.touch(2);
+      s.boost(4);
+      s.chute();
+      s.balloon(true);
+      s.balloon(false);
+      s.splashSoft();
       s.fly(0.5, 1);
       s.hush();
     }).not.toThrow();

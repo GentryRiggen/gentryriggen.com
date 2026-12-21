@@ -15,7 +15,7 @@ import {
   tailCone,
   wedge,
 } from "./body";
-import { balloon, booster, floats, parachute } from "./clever";
+import { balloon, booster, chuteCanopy, floats, parachute } from "./clever";
 import { jet, propeller, twinProp } from "./engines";
 import { skid, wheelsBig, wheelsSmall } from "./gear";
 import type { Piece } from "./shared";
@@ -30,6 +30,7 @@ import {
 } from "./wings";
 
 export type { Paint, Piece } from "./shared";
+export { BALLOON_RING_Y, BOOSTER_NOZZLE_X, CANOPY_HEIGHT } from "./clever";
 
 const BUILDERS: Record<PartId, () => Piece[]> = {
   cockpit,
@@ -74,4 +75,15 @@ export function partPieces(id: PartId): Piece[] {
     cache.set(id, pieces);
   }
   return pieces;
+}
+
+let canopy: Piece[] | null = null;
+
+/** The open parachute's canopy and lines (made once, shared). */
+export function canopyPieces(): Piece[] {
+  if (!canopy) {
+    canopy = chuteCanopy();
+    for (const p of canopy) p.geometry.computeBoundingSphere();
+  }
+  return canopy;
 }

@@ -1,12 +1,13 @@
 "use client";
 /* eslint-disable react-hooks/immutability -- three.js materials and meshes are animated every frame */
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   IcosahedronGeometry,
   MeshStandardMaterial,
   Object3D,
+  Vector3,
   type Group,
   type InstancedMesh,
   type Mesh,
@@ -18,8 +19,10 @@ import type { Burst, Track } from "./track";
 const frac = (v: number) => v - Math.floor(v);
 
 /** Seconds each kind lasts, and how many pieces it throws. */
-const LIFE = { splash: 5, dust: 2.8, puff: 1.3 } as const;
+const LIFE = { splash: 5, dust: 2.8, puff: 1.3, spray: 2.6 } as const;
 const DROPS = 90;
+/** Floats touching down throw a low fan of spray, no plume. */
+const SPRAY_DROPS = 54;
 const SPRAY = 12;
 const PUFFS = { dust: 18, puff: 7 } as const;
 
@@ -45,13 +48,20 @@ function material(
 
 /** One splash, dust cloud or puff, played out in flight time. */
 function BurstMesh({ burst, track }: { burst: Burst; track: Track }) {
-  const splash = burst.kind === "splash";
+  // Spray is a small, low splash: the same water, no plume.
+  const spray = burst.kind === "spray";
+  const splash = burst.kind === "splash" || spray;
   const life = LIFE[burst.kind];
-  const count = burst.kind === "splash" ? DROPS : PUFFS[burst.kind];
+  const count =
+    burst.kind === "splash"
+      ? DROPS
+      : burst.kind === "spray"
+        ? SPRAY_DROPS
+        : PUFFS[burst.kind];
   const k = Math.min(Math.max(burst.size / 3, 0.6), 1.8);
   const root = useRef<Group>(null);
   const bits = useRef<InstancedMesh>(null);
-  const spray = useRef<InstancedMesh>(null);
+  const plume = useRef<InstancedMesh>(null);
   const ring1 = useRef<Mesh>(null);
   const ring2 = useRef<Mesh>(null);
   const foam = useRef<Mesh>(null);
@@ -104,8 +114,10 @@ function BurstMesh({ burst, track }: { burst: Burst; track: Track }) {
           // Droplets thrown up and out in a crown, falling back: two
           // thirds in a ring (the crown), the rest flung wide.
           const crown = i % 3 !== 0;
-          const vy = (crown ? 3.2 + 3 * r1 : 4.5 + 4 * r1) * k;
-          const vo = (crown ? 2 + 1 * r2 : 1.2 + 4 * r2) * k;
+          const low = spray ? 0.5 : 1;
+          const vy = (crown ? 3.2 + 3 * r1 : 4.5 + 4 * r1) * k * low;
+          const vo =
+            (crown ? 2 + 1 * r2 : 1.2 + 4 * r2) * k * (spray ? 1.3 : 1);
           const y = vy * age - 4.9 * age * age;
           const s = y > 0 ? (0.045 + 0.075 * r3) * k : 0;
           o.position.set(
@@ -137,7 +149,7 @@ function BurstMesh({ burst, track }: { burst: Burst; track: Track }) {
         : 0.85 * (1 - t) * (1 - t);
     }
     if (!splash) return;
-    const sp = spray.current;
+    const sp = plume.current;
     if (sp) {
       // A white plume: puffs that leap up the middle and slump back.
       for (let i = 0; i < SPRAY; i++) {
@@ -184,11 +196,13 @@ function BurstMesh({ burst, track }: { burst: Burst; track: Track }) {
       />
       {splash && (
         <>
-          <instancedMesh
-            ref={spray}
-            args={[PUFF, mats.spray, SPRAY]}
-            frustumCulled={false}
-          />
+          {!spray && (
+            <instancedMesh
+              ref={plume}
+              args={[PUFF, mats.spray, SPRAY]}
+              frustumCulled={false}
+            />
+          )}
           <mesh
             ref={foam}
             rotation={[-Math.PI / 2, 0, 0]}
@@ -219,13 +233,184 @@ function BurstMesh({ burst, track }: { burst: Burst; track: Track }) {
   );
 }
 
+/** How a trail looks: smoke behind a booster, or foam on the sea. */
+interface TrailLook {
+  /** Seconds between puffs from each point. */
+  every: number;
+  life: number;
+  max: number;
+  /** Size at birth and fully grown, m. */
+  from: number;
+  to: number;
+  /** Height of a puff for its width (foam lies flat). */
+  flat: number;
+  /** Rises this fast, m/s (smoke drifts up). */
+  rise: number;
+  /** Spreads out sideways this fast, m/s (a wake widens). */
+  spread: number;
+  colour: string;
+  opacity: number;
+  glow: number;
+}
+
+const SMOKE: TrailLook = {
+  every: 0.016,
+  life: 1.8,
+  max: 300,
+  from: 0.55,
+  to: 2.3,
+  flat: 1,
+  rise: 0.6,
+  spread: 0.25,
+  colour: "#f3f1ee",
+  opacity: 0.8,
+  glow: 0.25,
+};
+
+const WAKE: TrailLook = {
+  every: 0.025,
+  life: 3,
+  max: 500,
+  from: 0.4,
+  to: 2.2,
+  flat: 0.04,
+  rise: 0,
+  spread: 0.7,
+  colour: "#f4fbff",
+  opacity: 0.6,
+  glow: 0.3,
+};
+
+interface Puff {
+  pos: Vector3;
+  t0: number;
+  /** 0..1, for each puff's own drift and size. */
+  r: number;
+}
+
+/**
+ * Puffs left behind in the world where `points` are each frame: they stay
+ * where they were born (so the plane draws a trail), grow, drift and
+ * shrink away. One instanced mesh, a ring of `max` puffs.
+ */
+function Trail({
+  track,
+  points,
+  look,
+}: {
+  track: Track;
+  points: (t: Track) => Vector3[];
+  look: TrailLook;
+}) {
+  const mesh = useRef<InstancedMesh>(null);
+  const mat = useMemo(
+    () => material(look.colour, look.opacity, look.glow),
+    [look]
+  );
+  useEffect(() => () => mat.dispose(), [mat]);
+  // Made once (a ref's starting value would be rebuilt every render).
+  const [s] = useState(() => ({
+    puffs: Array.from({ length: look.max }, (): Puff => ({
+      pos: new Vector3(),
+      t0: -1e9,
+      r: 0,
+    })),
+    next: 0,
+    acc: 0,
+    last: -1,
+    born: 0,
+    /** Last frame's points, to spread this frame's puffs between. */
+    prev: Array.from({ length: 16 }, () => new Vector3()),
+    prevN: 0,
+  }));
+  const o = useMemo(() => new Object3D(), []);
+  useFrame(() => {
+    const m = mesh.current;
+    if (!m) return;
+    const now = track.time;
+    const dt = s.last < 0 ? 0 : Math.min(Math.max(now - s.last, 0), 0.1);
+    s.last = now;
+    const at = points(track);
+    // The same points as last frame: this frame's puffs go along the way
+    // between (a fast plane leaves a trail, not clumps).
+    const same = s.prevN === at.length && dt > 0;
+    if (at.length > 0) {
+      s.acc += dt;
+      while (s.acc >= look.every) {
+        s.acc -= look.every;
+        const f = same ? 1 - s.acc / dt : 1;
+        at.forEach((p, j) => {
+          const puff = s.puffs[s.next];
+          s.next = (s.next + 1) % s.puffs.length;
+          if (same) puff.pos.lerpVectors(s.prev[j], p, Math.max(f, 0));
+          else puff.pos.copy(p);
+          puff.t0 = now - s.acc;
+          puff.r = frac(++s.born * 0.618034);
+        });
+      }
+    } else {
+      s.acc = 0;
+    }
+    s.prevN = Math.min(at.length, s.prev.length);
+    for (let j = 0; j < s.prevN; j++) s.prev[j].copy(at[j]);
+    // Nothing drawn at all with no puff alive (most of a flight).
+    let alive = 0;
+    for (const puff of s.puffs) {
+      const age = now - puff.t0;
+      if (age >= 0 && age <= look.life) alive++;
+    }
+    m.visible = alive > 0;
+    if (!m.visible) return;
+    for (let i = 0; i < s.puffs.length; i++) {
+      const puff = s.puffs[i];
+      const age = now - puff.t0;
+      if (age < 0 || age > look.life) {
+        o.scale.setScalar(0);
+      } else {
+        const t = age / look.life;
+        const grow = 1 - (1 - t) * (1 - t);
+        // Fully grown, then shrinking away over the last third.
+        const fade = t < 0.66 ? 1 : 1 - (t - 0.66) / 0.34;
+        const size =
+          (look.from + (look.to - look.from) * grow) *
+          (0.75 + 0.5 * puff.r) *
+          fade;
+        const a = puff.r * Math.PI * 2;
+        const drift = look.spread * age;
+        o.position.set(
+          puff.pos.x + Math.cos(a) * drift,
+          puff.pos.y + look.rise * age,
+          puff.pos.z + Math.sin(a) * drift
+        );
+        o.scale.set(size, size * look.flat, size);
+      }
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[PUFF, mat, look.max]}
+      frustumCulled={false}
+    />
+  );
+}
+
+const smokeOf = (t: Track) => t.smoke;
+const wakeOf = (t: Track) => t.wake;
+
 interface EffectsProps {
   track: Track;
   /** Bumped when a burst is added. */
   version: number;
 }
 
-/** Splashes, dust and touchdown puffs. */
+/**
+ * Splashes, dust, touchdown puffs and spray, and the trails: booster
+ * smoke in the air and the wake of floats on the sea.
+ */
 export default function Effects({ track, version }: EffectsProps) {
   // `track.bursts` grows in place; `version` changing re-renders this.
   void version;
@@ -234,6 +419,8 @@ export default function Effects({ track, version }: EffectsProps) {
       {track.bursts.map((b) => (
         <BurstMesh key={b.id} burst={b} track={track} />
       ))}
+      <Trail track={track} points={smokeOf} look={SMOKE} />
+      <Trail track={track} points={wakeOf} look={WAKE} />
     </>
   );
 }

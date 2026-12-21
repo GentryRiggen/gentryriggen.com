@@ -1,15 +1,19 @@
 import { Quaternion, Vector3 } from "three";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { CleverView } from "./cleverView";
 import type {
   CrashCause,
   FlightEvent,
   Phase,
 } from "@/lib/wingworks/sim/flight";
 
-/** A splash, a dust cloud or a little puff, in flight time. */
+/**
+ * A splash, a dust cloud, a little puff, or the spray of floats touching
+ * down on the sea, in flight time.
+ */
 export interface Burst {
   id: number;
-  kind: "splash" | "dust" | "puff";
+  kind: "splash" | "dust" | "puff" | "spray";
   at: Vector3;
   /** Flight time it started (slow motion slows it too). */
   t0: number;
@@ -38,6 +42,10 @@ export interface Track {
   bursts: Burst[];
   /** Bumped when `bursts` changes. */
   burstsVersion: number;
+  /** World points trailing smoke this frame (lit boosters' nozzles). */
+  smoke: Vector3[];
+  /** World points on the sea leaving a wake this frame (running floats). */
+  wake: Vector3[];
 }
 
 export function createTrack(size: number): Track {
@@ -51,6 +59,8 @@ export function createTrack(size: number): Track {
     size,
     bursts: [],
     burstsVersion: 0,
+    smoke: [],
+    wake: [],
   };
 }
 
@@ -86,6 +96,8 @@ export function endingFor(
 
 /** The HUD's slow-changing numbers, updated a few times a second. */
 export interface HudState {
+  /** What the clever buttons show. */
+  clever: CleverView;
   /** Fuel left, 0..1 (0 with no tanks). */
   fuel: number;
   /** World x, z and heading (radians, 0 along +x) for the mini-map. */
@@ -97,5 +109,11 @@ export interface HudState {
 export type HudStore = StoreApi<HudState>;
 
 export function createHudStore(): HudStore {
-  return createStore<HudState>()(() => ({ fuel: 1, x: 0, z: 0, heading: 0 }));
+  return createStore<HudState>()(() => ({
+    clever: { balloonOn: true, spent: [] },
+    fuel: 1,
+    x: 0,
+    z: 0,
+    heading: 0,
+  }));
 }

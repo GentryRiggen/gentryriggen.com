@@ -22,6 +22,8 @@ export const PALETTE = {
   planeWhite: "#f4f5f7",
   orange: "#ff7a3d",
   blue: "#2f7fd8",
+  /** The parachute's canopy and its button. */
+  teal: "#1fa6a0",
   charcoal: "#2b2f36",
   tyre: "#24272c",
   metal: "#a9b1ba",
