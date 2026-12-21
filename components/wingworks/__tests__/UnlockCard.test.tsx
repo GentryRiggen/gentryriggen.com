@@ -48,4 +48,23 @@ describe("UnlockCard", () => {
     );
     expect(result.current.pendingUnlocks).toEqual([]);
   });
+
+  it("takes focus, keeps Tab on its check, Escape closes, focus goes back", () => {
+    const before = document.createElement("button");
+    document.body.appendChild(before);
+    before.focus();
+    const onDone = jest.fn();
+    const { unmount } = render(
+      <UnlockCard parts={["balloon"]} onDone={onDone} />
+    );
+    const check = screen.getByRole("button", { name: "Got it" });
+    expect(check).toHaveFocus();
+    fireEvent.keyDown(check, { key: "Tab" });
+    expect(check).toHaveFocus();
+    fireEvent.keyDown(check, { key: "Escape" });
+    expect(onDone).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(before).toHaveFocus();
+    before.remove();
+  });
 });

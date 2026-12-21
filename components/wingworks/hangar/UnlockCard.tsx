@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- pictures are data URLs made on the device */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { PartId } from "@/lib/wingworks/parts/types";
 import { useSounds } from "../audio/SoundProvider";
@@ -32,13 +32,36 @@ export default function UnlockCard({ parts, onDone }: UnlockCardProps) {
   useEffect(() => {
     sounds.chime();
   }, [sounds]);
+  // Focus moves to the check while the card is up, and goes back after.
+  const check = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const was =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    check.current?.focus({ preventScroll: true });
+    return () => was?.focus({ preventScroll: true });
+  }, []);
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="New parts"
       data-testid="unlock-card"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#1b2a3a]/25 backdrop-blur-[3px] ${SAFE_INSETS}`}
+      // Focusable itself, so a tap on the dim keeps the keys here: Tab stays
+      // on the check, Escape is the check, nothing reaches the hangar.
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onDone();
+        } else if (e.key === "Tab") {
+          e.preventDefault();
+          check.current?.focus({ preventScroll: true });
+        }
+      }}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#1b2a3a]/25 backdrop-blur-[3px] outline-none ${SAFE_INSETS}`}
     >
       <div
         className={`${GLASS} ww-card-in m-3 flex max-h-[90%] w-full max-w-md flex-col items-center gap-4 overflow-y-auto rounded-[28px] bg-[#f3f6f9]/90 p-5`}
@@ -77,6 +100,7 @@ export default function UnlockCard({ parts, onDone }: UnlockCardProps) {
           })}
         </ul>
         <button
+          ref={check}
           type="button"
           aria-label="Got it"
           onClick={onDone}

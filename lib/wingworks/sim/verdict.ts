@@ -434,9 +434,10 @@ export function analyse(
   } else if (!wheels) kind = "no-wheels";
   else if (tilt === "lopsided") kind = tilt;
   else kind = tipped ?? (lopsided ? "lopsided" : "ready");
-  // A delivery too big for the holds: the one thing to fix first.
+  // A delivery too big for the holds: said only once nothing worse is
+  // wrong, so a plane that can't lift off still shows why.
   const short = job !== undefined && !canCarry(job, design);
-  if (short) kind = "needs-cargo";
+  if (short && roll.lifts && wheels) kind = "needs-cargo";
   const good = roll.lifts && wheels && !short;
 
   const gauges: Gauges = {

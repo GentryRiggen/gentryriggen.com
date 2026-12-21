@@ -114,15 +114,15 @@ function Tile({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          if (!inUse && !locked && onKey(part) === false)
-            setRefused((n) => n + 1);
+          if (locked) setRefused((n) => n + 1);
+          else if (!inUse && onKey(part) === false) setRefused((n) => n + 1);
         }
       }}
       className={`group relative flex w-[84px] shrink-0 ${
         pan ? "touch-pan-x" : "touch-none"
-      } snap-start flex-col items-center gap-0.5 rounded-2xl bg-gradient-to-b from-white/90 to-[#eef1f5]/80 px-1 pt-1.5 pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(20,40,70,0.08)] transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none active:scale-95 sm:w-[92px] ${
-        dim || inUse ? "opacity-40" : ""
-      } ${refused ? "ww-shake" : ""}`}
+      } snap-start flex-col items-center gap-0.5 rounded-2xl bg-gradient-to-b from-white/90 to-[#eef1f5]/80 px-1 pt-1.5 pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(20,40,70,0.08)] transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none sm:w-[92px] ${
+        locked ? "" : "active:scale-95"
+      } ${dim || inUse ? "opacity-40" : ""} ${refused ? "ww-shake" : ""}`}
     >
       <span className="grid size-[62px] place-items-center sm:size-[68px]">
         {src ? (
@@ -141,7 +141,7 @@ function Tile({
       {locked ? (
         <span
           data-testid={`lock-${part}`}
-          className="absolute inset-x-0 top-[18px] flex justify-center sm:top-[20px]"
+          className="absolute top-1 right-1 flex"
         >
           <span className="flex h-6 items-center gap-1 rounded-full bg-white/85 px-2 text-xs font-semibold text-slate-600 shadow-[0_1px_4px_rgba(20,40,70,0.18)]">
             <Icon name="lock" className="size-3.5" />

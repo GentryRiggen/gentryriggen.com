@@ -180,6 +180,18 @@ describe("BuildHud delivery", () => {
     );
   });
 
+  it("a plane with no wheels says so first, not that it needs cargo space", () => {
+    const d = buildPlane("w", "No wheels", 1, [
+      NOSE_PROP,
+      { ...WINGS, key: "wing" },
+      ...TAIL,
+      TANK,
+    ]);
+    const a = analyse(d, undefined, two);
+    expect(a.verdict.kind).toBe("no-wheels");
+    expect(a.verdict.canFly).toBe(false);
+  });
+
   it("with a cargo box added, Fly is on", () => {
     const d = buildPlane("c", "Hauler", 1, [
       NOSE_PROP,

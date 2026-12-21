@@ -41,7 +41,9 @@ describe("DeliveryBoard", () => {
 
   it("an open job taps through with its id", () => {
     const onPick = board();
-    fireEvent.click(screen.getByRole("button", { name: "Crate to Palm Key" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Crate to Palm Key,/ })
+    );
     expect(onPick).toHaveBeenCalledWith("crate-next-door");
   });
 
@@ -56,7 +58,7 @@ describe("DeliveryBoard", () => {
     );
     const slots = () =>
       screen
-        .getByRole("button", { name: "Crate to Palm Key" })
+        .getByRole("button", { name: /^Crate to Palm Key,/ })
         .querySelector('[data-testid="job-stars"]')!;
     expect(slots().querySelectorAll("svg")).toHaveLength(3);
     expect(slots()).toHaveAttribute("data-stars", "0");
@@ -80,9 +82,28 @@ describe("DeliveryBoard", () => {
     });
     expect(
       screen
-        .getByRole("button", { name: "Crate to Palm Key" })
+        .getByRole("button", { name: /^Crate to Palm Key,/ })
         .querySelector('[data-testid="job-stars"]')
     ).toHaveAttribute("data-stars", "2");
+  });
+
+  it("an open card's name says its stars; several units show as a badge", () => {
+    board({ totalStars: 25, stars: { apples: 2 } });
+    expect(
+      screen.getByRole("button", { name: "Crate to Palm Key, 0 of 3 stars" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Apples to Home, 2 of 3 stars" })
+    ).toBeInTheDocument();
+    const apples = screen.getByTestId("job-apples");
+    expect(apples.querySelector("[data-testid=job-units]")?.textContent).toBe(
+      "×2"
+    );
+    expect(
+      screen
+        .getByTestId("job-crate-next-door")
+        .querySelector("[data-testid=job-units]")
+    ).toBeNull();
   });
 
   it("every card has a name made of its cargo and island", () => {
@@ -95,7 +116,9 @@ describe("DeliveryBoard", () => {
       "Mail to Ridge Island",
       "Tools to Home",
     ]) {
-      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: new RegExp(`^${name},`) })
+      ).toBeInTheDocument();
     }
     expect(screen.getAllByRole("button", { name: /to/ })).toHaveLength(
       JOBS.length
