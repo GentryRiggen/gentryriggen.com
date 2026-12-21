@@ -78,7 +78,23 @@ export type Ending =
       kind: "landed";
       where: "runway" | "water" | "field";
       stranded?: true;
-    };
+    }
+  /** A delivery landed on its destination's runway with the cargo whole. */
+  | { kind: "delivered"; stars: 0 | 1 | 2 | 3 }
+  /** ...but the glass broke on a hard touchdown. */
+  | { kind: "broken" }
+  /** ...but cargo fell off with a torn-off part. */
+  | { kind: "lost" };
+
+/** A delivery's end card, not a free flight's. */
+export function isDeliveryEnding(
+  e: Ending
+): e is Extract<Ending, { kind: "delivered" | "broken" | "lost" }> {
+  return e.kind === "delivered" || e.kind === "broken" || e.kind === "lost";
+}
+
+/** A twist on the HUD: held so far (or for good), gone, or still open. */
+export type TwistMark = "ok" | "lost" | "pending";
 
 /**
  * The card a flight event brings, or null for the events that end nothing
@@ -116,6 +132,13 @@ export interface HudState {
   x: number;
   z: number;
   heading: number;
+  /** On a delivery: each twist's mark now (live). */
+  twist0: TwistMark;
+  twist1: TwistMark;
+  /** Whole seconds left on the job's clock (null: no time twist). */
+  left: number | null;
+  /** The glass broke on a hard touchdown. */
+  broken: boolean;
 }
 
 export type HudStore = StoreApi<HudState>;
@@ -129,5 +152,9 @@ export function createHudStore(): HudStore {
     x: 0,
     z: 0,
     heading: 0,
+    twist0: "pending",
+    twist1: "pending",
+    left: null,
+    broken: false,
   }));
 }

@@ -66,7 +66,14 @@ export type IconName =
   | "isle-palm"
   | "isle-orchard"
   | "isle-ridge"
-  | "arrow";
+  | "arrow"
+  | "clock"
+  | "plane-whole"
+  | "cargo-glass-cracked"
+  | "find-lighthouse"
+  | "find-wreck"
+  | "find-windmill"
+  | "find-waterfall";
 
 const PROP_BLADE = "M12 11.2c-.9-2.6-.9-5.6 0-8 .9 2.4.9 5.4 0 8z";
 
@@ -411,6 +418,54 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <rect x="5.5" y="3.5" width="13" height="17" rx="1.8" />
       <path d="m9 15.5 5.5-7M9 11l2.5-3.2" opacity=".65" />
+    </>
+  ),
+  "cargo-glass-cracked": (
+    <>
+      <rect x="5.5" y="3.5" width="13" height="17" rx="1.8" />
+      <path d="m12.6 3.5-1.7 4.3 2.7 2.5-2.3 3.8 2 2.5-1.1 3.9" />
+      <path d="m10.9 7.8-3.2 1.5M13.6 10.3l3.3-.9M11.3 14.1l-3.4 1.7" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="13" r="7.8" />
+      <path d="M12 8.6V13l2.9 1.9M9.6 2.9h4.8M12 2.9v2.3" />
+    </>
+  ),
+  "plane-whole": (
+    <path d="M12 2.8c.9 0 1.4.9 1.4 2.2v4.4l7.1 4v2.1l-7.1-2v4.1l2.4 1.7v1.6L12 20.1l-3.8.8v-1.6l2.4-1.7v-4.1l-7.1 2v-2.1l7.1-4V5c0-1.3.5-2.2 1.4-2.2z" />
+  ),
+  "find-lighthouse": (
+    <>
+      <path d="M3 20.5h18" />
+      <path d="M9.6 20.5 10.6 9h2.8l1 11.5M10.3 14.2h3.4" />
+      <path d="M10.1 9h3.8M10.8 9V6.4h2.4V9M12 6.4V4.8" />
+      <path d="m15.2 6.2 5-1.8M15.2 8.4l5 1.4M8.8 6.2l-5-1.8M8.8 8.4l-5 1.4" />
+    </>
+  ),
+  "find-wreck": (
+    <>
+      <path d="M2.5 18.6c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0" />
+      <path d="m4.6 15.6 2.5-5.8 11.7 3.4-1.5 3.6" />
+      <path d="m10.8 10.9-1.4-5.6 3.4 1.4M14.6 12l.3-4.6" />
+    </>
+  ),
+  "find-windmill": (
+    <>
+      <path d="M3 20.5h18" />
+      <path d="m9.5 20.5 1.2-9.3h2.6l1.2 9.3" />
+      <path d="M12 9 6.6 3.6M12 9l5.4-5.4M12 9l-5.4 5.4M12 9l5.4 5.4" />
+      <circle cx="12" cy="9" r="1.3" fill="currentColor" stroke="none" />
+    </>
+  ),
+  "find-waterfall": (
+    <>
+      <path d="M3 20.5h18" />
+      <path d="M3 6.8h8.2l1.4 1.8" />
+      <path d="M3 6.8v13.7" opacity=".55" />
+      <path d="M12.6 8.6c1.1 3.4 1.1 7.8.4 11.9M15.2 9.3c.9 3.2.9 7 .4 11.2" />
+      <path d="M17.4 18.8c1.1-.9 2.4-.9 3.4 0" />
     </>
   ),
   "cargo-mail": (

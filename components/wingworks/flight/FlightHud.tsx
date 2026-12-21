@@ -2,12 +2,15 @@
 
 import { useStore } from "zustand";
 import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import type { Job } from "@/lib/wingworks/jobs/jobs";
 import type { CleverKind } from "@/lib/wingworks/parts/catalog";
+import { CARGO_LOOK, ISLAND_LOOK } from "../board/names";
 import Icon from "../look/icons";
 import { GLASS, GLASS_BUTTON } from "../look/palette";
 import CleverButtons from "./CleverButtons";
 import MiniMap from "./MiniMap";
-import type { HudStore } from "./track";
+import type { HudStore, TwistMark } from "./track";
+import TwistPicture, { clockText, twistLook } from "./twists";
 
 /** Fuel bar widths in steps of 5% (Tailwind needs whole class names). */
 const FUEL_WIDTH = [
@@ -77,8 +80,112 @@ function FuelBar({ hud }: { hud: HudStore }) {
   );
 }
 
+/** One twist on the strip: its picture, the clock's time, greyed if lost. */
+function TwistChip({ hud, job, i }: { hud: HudStore; job: Job; i: 0 | 1 }) {
+  const tw = job.twists[i];
+  const mark: TwistMark = useStore(hud, (s) => (i === 0 ? s.twist0 : s.twist1));
+  const left = useStore(hud, (s) => s.left);
+  const lost = mark === "lost";
+  const timed = tw.kind === "time" && left !== null;
+  const look = twistLook(tw);
+  const tone = lost
+    ? "text-slate-400"
+    : mark === "ok"
+      ? "text-[#2f9a52]"
+      : timed && left <= 15
+        ? "text-[#e0731f]"
+        : "text-slate-700";
+  return (
+    <span
+      data-testid={`twist-${i}`}
+      data-mark={mark}
+      role="img"
+      aria-label={`${look.name}${timed ? ` ${clockText(left)}` : ""}${
+        lost ? ", lost" : ""
+      }`}
+      className={`relative flex h-9 items-center gap-1 rounded-full px-1.5 transition-colors duration-300 ${tone}`}
+    >
+      <TwistPicture
+        twist={tw}
+        className={`size-6 ${lost ? "opacity-60" : ""}`}
+      />
+      {timed && (
+        <span
+          data-testid="job-clock"
+          className={`min-w-[2.6rem] text-[15px] font-semibold tabular-nums ${
+            lost ? "line-through decoration-2" : ""
+          }`}
+        >
+          {clockText(left)}
+        </span>
+      )}
+      {lost && (
+        <span
+          data-testid={`twist-${i}-cross`}
+          className="absolute top-0 left-5 grid size-4 place-items-center rounded-full bg-[#ef4f43] text-white shadow-[0_0_0_1.5px_white]"
+        >
+          <Icon name="close" className="size-2.5" weight={3.4} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The delivery on the HUD: what rides (cracked if the glass broke) to which
+ * island, and the job's two twists, live.
+ */
+function JobStrip({ hud, job }: { hud: HudStore; job: Job }) {
+  const broken = useStore(hud, (s) => s.broken);
+  const cargo = CARGO_LOOK[job.cargo];
+  const to = ISLAND_LOOK[job.to];
+  return (
+    <div
+      data-testid="job-strip"
+      role="group"
+      aria-label={`${cargo.name} to ${to.name}`}
+      className={`${GLASS} pointer-events-auto flex h-12 items-center gap-1 rounded-full pr-1.5 pl-1.5`}
+    >
+      <span
+        data-testid="job-cargo"
+        data-broken={broken || undefined}
+        role="img"
+        aria-label={broken ? `${cargo.name}, broken` : cargo.name}
+        className={`relative grid size-9 place-items-center rounded-full ${
+          broken
+            ? "bg-[#ef4f43]/12 text-[#d2433a]"
+            : "bg-slate-900/[0.05] text-slate-700"
+        }`}
+      >
+        <Icon
+          name={broken ? "cargo-glass-cracked" : cargo.icon}
+          className="size-6"
+          weight={1.7}
+        />
+        {job.units > 1 && (
+          <span className="absolute -right-1 -bottom-1 grid h-4 min-w-4 place-items-center rounded-full bg-white px-0.5 text-[10px] leading-none font-bold text-slate-600 shadow-[0_1px_3px_rgba(20,40,70,0.2)]">
+            ×{job.units}
+          </span>
+        )}
+      </span>
+      <Icon
+        name="arrow"
+        className="size-3.5 shrink-0 text-slate-400 max-[359px]:hidden"
+      />
+      <span className="grid size-9 place-items-center rounded-full bg-[#2f7fd8]/10 text-[#2f7fd8]">
+        <Icon name={to.icon} className="size-6" weight={1.7} />
+      </span>
+      <span className="mx-0.5 h-6 w-px bg-slate-900/10 max-[359px]:hidden" />
+      <TwistChip hud={hud} job={job} i={0} />
+      <TwistChip hud={hud} job={job} i={1} />
+    </div>
+  );
+}
+
 interface FlightHudProps {
   hud: HudStore;
+  /** A delivery: the job strip and the map's destination ring. */
+  job?: Job | null;
   far: boolean;
   /** The end card is up: only the map and fuel stay. */
   ended: boolean;
@@ -109,6 +216,7 @@ function Clever({
  */
 export default function FlightHud({
   hud,
+  job = null,
   far,
   ended,
   kinds,
@@ -122,26 +230,29 @@ export default function FlightHud({
       <div
         className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 ${SAFE_TOP} ${SAFE_SIDES}`}
       >
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to hangar"
-          className={`${GLASS_BUTTON} pointer-events-auto flex h-12 items-center gap-2 rounded-full pr-5 pl-2 transition-opacity duration-300 ${
-            ended ? "invisible opacity-0" : ""
-          }`}
-        >
-          <span className="grid size-9 place-items-center rounded-full bg-slate-900/[0.06]">
-            <Icon name="back" className="size-5" weight={2.2} />
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight text-slate-800">
-            Hangar
-          </span>
-        </button>
+        <div className="relative z-10 flex flex-col items-start gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to hangar"
+            className={`${GLASS_BUTTON} pointer-events-auto flex h-12 items-center gap-2 rounded-full pr-5 pl-2 transition-opacity duration-300 ${
+              ended ? "invisible opacity-0" : ""
+            }`}
+          >
+            <span className="grid size-9 place-items-center rounded-full bg-slate-900/[0.06]">
+              <Icon name="back" className="size-5" weight={2.2} />
+            </span>
+            <span className="text-[15px] font-semibold tracking-tight text-slate-800">
+              Hangar
+            </span>
+          </button>
+          {job && <JobStrip hud={hud} job={job} />}
+        </div>
         <div className="absolute inset-x-0 top-0 flex justify-center pt-[max(0.75rem,env(safe-area-inset-top))]">
           <FuelBar hud={hud} />
         </div>
         <div className="flex flex-col items-end gap-2">
-          <MiniMap hud={hud} />
+          <MiniMap hud={hud} destination={job?.to ?? null} />
           <button
             type="button"
             onClick={onToggleFar}

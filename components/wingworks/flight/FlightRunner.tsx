@@ -7,6 +7,19 @@ import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
 import { setFlightHooks } from "@/lib/wingworks/testHooks";
 import { createFlightHooks } from "./flightHooks";
 import type { PlaneDesign } from "@/lib/wingworks/build/design";
+import type { Job } from "@/lib/wingworks/jobs/jobs";
+import {
+  jobStars,
+  jobStart,
+  noteEvents,
+  timeLeft,
+  twistState,
+  type JobRun,
+} from "@/lib/wingworks/jobs/run";
+import {
+  discoveriesFrom,
+  type DiscoveryId,
+} from "@/lib/wingworks/progress/discovery";
 import { layout } from "@/lib/wingworks/build/layout";
 import { qRotate } from "@/lib/wingworks/math";
 import {
@@ -51,6 +64,8 @@ const SINK = 0.55;
 const SINK_FOR = 5;
 /** Props this fast (turns a second) draw as a blurred disc. */
 const PROP_SPIN = 30;
+/** Landmarks are looked for this often (flight seconds). */
+const FIND_EVERY = 0.25;
 
 const HANDS_OFF: FlightInput = { pitch: 0, roll: 0 };
 
@@ -66,6 +81,14 @@ interface FlightRunnerProps {
   takeOffKey: number;
   /** The flight ended (once per end; again after a new takeoff). */
   onEnd: (ending: Ending) => void;
+  /** A delivery: start loaded on its pickup runway. */
+  job?: Job | null;
+  /** This attempt's delivery tracker (fed every step's events). */
+  run?: JobRun | null;
+  /** Discoveries already made (the runner adds the new ones at once). */
+  found?: Set<DiscoveryId>;
+  /** Something newly found: a landmark flown by, an island landed on. */
+  onFound?: (ids: DiscoveryId[]) => void;
 }
 
 /**
@@ -83,11 +106,19 @@ export default function FlightRunner({
   presses,
   takeOffKey,
   onEnd,
+  job = null,
+  run = null,
+  found,
+  onFound,
 }: FlightRunnerProps) {
   // The flight's own copy: nothing that happens in the air reaches the
-  // design in the hangar.
+  // design in the hangar. A delivery starts on its pickup runway, loaded.
   const [sim] = useState<FlightState>(() =>
-    createFlight(JSON.parse(JSON.stringify(design)) as PlaneDesign, WORLD)
+    createFlight(
+      JSON.parse(JSON.stringify(design)) as PlaneDesign,
+      WORLD,
+      job ? jobStart(job, WORLD) : undefined
+    )
   );
   const mirrored = useMemo(() => {
     const m = new Map<string, boolean>();
@@ -115,6 +146,9 @@ export default function FlightRunner({
     curQuat: new Quaternion(),
     first: true,
     burstId: 0,
+    findAt: -Infinity,
+    /** Found this flight, when the caller keeps no list. */
+    own: new Set<DiscoveryId>(),
     smoke: Array.from({ length: 8 }, () => new Vector3()),
     wake: Array.from({ length: 16 }, () => new Vector3()),
   });
@@ -134,8 +168,23 @@ export default function FlightRunner({
     setBursts((b) => b + 1);
   };
 
+  /** Landmarks every FIND_EVERY s; a landing's island at once. */
+  const lookAround = (events: FlightEvent[]) => {
+    const l = loop.current;
+    const landed = events.some((e) => e.type === "landed");
+    if (!landed && sim.t - l.findAt < FIND_EVERY) return;
+    l.findAt = sim.t;
+    const have = found ?? l.own;
+    const got = discoveriesFrom(events, sim, WORLD, have);
+    if (got.length === 0) return;
+    for (const id of got) have.add(id);
+    onFound?.(got);
+  };
+
   const handle = (events: FlightEvent[]) => {
     const l = loop.current;
+    if (run) noteEvents(run, events, sim, WORLD);
+    lookAround(events);
     for (const e of events) {
       if (e.type === "tear" || e.type === "drop") {
         // Torn off or dropped (a burnt-out booster): drawn as debris now.
@@ -170,11 +219,17 @@ export default function FlightRunner({
       } else if (e.type === "chute") {
         sounds.chute();
       }
-      const ending = endingFor(
-        e,
-        sim.airborneOnce,
-        e.type !== "landed" || canTakeOffAgain(sim, WORLD)
-      );
+      // The delivery's runway: its own card, never Take off.
+      const ending =
+        e.type === "landed" && run?.done
+          ? run.done === "delivered"
+            ? { kind: "delivered" as const, stars: jobStars(run) }
+            : { kind: run.done }
+          : endingFor(
+              e,
+              sim.airborneOnce,
+              e.type !== "landed" || canTakeOffAgain(sim, WORLD)
+            );
       if (ending)
         l.pending = {
           ending,
@@ -353,6 +408,15 @@ export default function FlightRunner({
         z: track.com.z,
         heading: att.heading,
       });
+      if (run) {
+        const left = timeLeft(run, sim);
+        hud.setState({
+          twist0: twistState(run, 0, sim),
+          twist1: twistState(run, 1, sim),
+          left: left === null ? null : Math.ceil(left - 1e-6),
+          broken: run.broken,
+        });
+      }
     }
   }, -2);
 

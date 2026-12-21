@@ -15428,6 +15428,22 @@ button:focus-visible {
   }
 }
 
+/* Wingworks: something found drops into the flight's top bar. */
+@keyframes ww-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.94);
+  }
+}
+.ww-drop {
+  animation: ww-drop 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ww-drop {
+    animation: none;
+  }
+}
+
 /* Wingworks: a new part pops in on the unlock card, one after another. */
 @keyframes ww-pop {
   0% {

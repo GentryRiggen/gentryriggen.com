@@ -64,6 +64,51 @@ test("Fly shows the flight HUD and Hangar returns with the plane unchanged", asy
   expect(await state(page)).toEqual(before);
 });
 
+test("a delivery to Palm Key: picked on the board, landed there, its stars kept after a reload", async ({
+  page,
+}) => {
+  // A real landing and a reload: slow in a software-drawn browser.
+  test.setTimeout(120_000);
+  await open(page);
+  await page.getByTestId("board-button").click();
+  await page.getByTestId("job-crate-next-door").click();
+  await expect(page.getByTestId("job-chip")).toBeVisible();
+  await page.getByRole("button", { name: "Fly" }).click();
+  await page.waitForFunction(() => Boolean(window.__wingworks?.flight));
+  await expect(page.getByTestId("job-strip")).toBeVisible({ timeout: 30_000 });
+  // Off the home runway, then put on Palm Key's approach (runway palm,
+  // centre 2300, -900, heading 2.77) for the robot pilot to land.
+  expect(
+    await page.evaluate(() => window.__wingworks!.flight!.fastForward(15))
+  ).toBe("flying");
+  await page.evaluate(() => {
+    const h = 2.77;
+    window.__wingworks!.flight!.place({
+      x: 2300 - 1700 * Math.cos(h),
+      y: 110,
+      z: -900 - 1700 * Math.sin(h),
+      heading: h,
+    });
+  });
+  expect(
+    await page.evaluate(() => window.__wingworks!.flight!.land(400, "palm"))
+  ).toBe("landed");
+  const card = page.getByTestId("flight-end");
+  // The card waits 0.6 s of drawn frames, slow in a software-drawn browser.
+  await expect(card).toHaveAttribute("data-ending", "delivered", {
+    timeout: 30_000,
+  });
+  await expect(card.getByRole("heading")).toHaveText("Delivered");
+  const stars = Number(
+    await card.getByTestId("delivery-stars").getAttribute("data-stars")
+  );
+  expect(stars).toBeGreaterThanOrEqual(1);
+  expect((await state(page)).found).toContain("land-palm");
+  await page.reload();
+  await open(page);
+  expect((await state(page)).stars["crate-next-door"]).toBe(stars);
+});
+
 test("a plane that can't lift ends in Can't lift off, and Back leaves it unchanged", async ({
   page,
 }) => {

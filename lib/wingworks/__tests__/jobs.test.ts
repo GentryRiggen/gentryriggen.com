@@ -11,10 +11,13 @@ import {
   canCarry,
   createJobRun,
   jobStars,
+  jobStart,
   noteEvents,
+  timeLeft,
   twistState,
   type JobRun,
 } from "../jobs/run";
+import { startOn } from "../world/world";
 
 const design = starterPlane("s", 1);
 const job = (id: Job["id"]): Job => JOBS.find((j) => j.id === id)!;
@@ -136,6 +139,41 @@ describe("deliveries", () => {
     };
     expect(twistState(mk(0.6), 1, state())).toBe("ok");
     expect(twistState(mk(0.4), 1, state())).toBe("lost");
+  });
+
+  it("fuel twist reads the tanks at the touchdown, not the runway's refill", () => {
+    const r = run("crate-next-door");
+    note(r, [liftoff], state({ t: 1 }));
+    const touch = state({ t: 30, cargoKg: CARGO_UNIT_KG });
+    touch.fuel = touch.fuelMax * 0.3;
+    note(r, [{ type: "touchdown", speed: 1 }], touch);
+    const refilled = state({ t: 34, cargoKg: CARGO_UNIT_KG });
+    note(r, [landedAt("palm")], refilled);
+    expect(r.done).toBe("delivered");
+    expect(twistState(r, 1, refilled)).toBe("lost");
+  });
+
+  it("the clock: full before liftoff, counting down after, stopped at the end", () => {
+    const r = run("two-crates");
+    expect(timeLeft(r, state({ t: 5 }))).toBe(150);
+    note(r, [liftoff], state({ t: 10 }));
+    expect(timeLeft(r, state({ t: 70 }))).toBe(90);
+    expect(timeLeft(r, state({ t: 500 }))).toBe(0);
+    note(
+      r,
+      [landedAt("orchard")],
+      state({ t: 100, cargoKg: 2 * CARGO_UNIT_KG })
+    );
+    expect(timeLeft(r, state({ t: 400 }))).toBe(60);
+    expect(timeLeft(run("crate-next-door"), state())).toBeNull();
+  });
+
+  it("a delivery starts loaded on the pickup runway", () => {
+    const j = job("apples");
+    const at = jobStart(j, WORLD);
+    const port = WORLD.airports.find((a) => a.id === "orchard")!;
+    expect(at.start).toEqual(startOn(WORLD, port.runway, port.takeoffDir));
+    expect(at.cargoUnits).toBe(2);
   });
 
   it("without twist is decided from the design", () => {

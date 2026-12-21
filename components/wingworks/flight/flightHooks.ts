@@ -35,14 +35,22 @@ export interface FlightHooksHandle {
 /** Puts the plane in level flight at a world point (sim state only). */
 export function placePlane(
   sim: FlightState,
-  at: { x: number; y: number; z: number; heading: number }
+  at: {
+    x: number;
+    y: number;
+    z: number;
+    heading: number;
+    speed?: number;
+    sink?: number;
+  }
 ): void {
+  const v = at.speed ?? PLACE_SPEED;
   sim.pos = v3(at.x, at.y, at.z);
   sim.rot = qFromAxisAngle(v3(0, 1, 0), -at.heading);
   sim.vel = v3(
-    Math.cos(at.heading) * PLACE_SPEED,
-    0,
-    Math.sin(at.heading) * PLACE_SPEED
+    Math.cos(at.heading) * v,
+    -(at.sink ?? 0),
+    Math.sin(at.heading) * v
   );
   sim.omega = v3(0, 0, 0);
   sim.phase = "flying";
@@ -81,15 +89,15 @@ export function createFlightHooks(deps: FlightHookDeps): FlightHooksHandle {
       for (let i = 0; i < n; i++) handle(step(sim, input, WORLD));
       return settle(n);
     },
-    /** The sims' robot pilot flies it home and lands (loaded on use). */
-    land: async (seconds) => {
+    /** The sims' robot pilot flies it in and lands (loaded on use). */
+    land: async (seconds, runway) => {
       const { botInput } = await import("@/lib/wingworks/sim/bot");
       const n = Math.round(Math.max(0, Math.min(seconds, 900)) / STEP);
       let i = 0;
       for (; i < n; i++) {
         if (sim.phase !== "rolling" && sim.phase !== "flying") break;
         const goal = i * STEP < 40 ? "climb" : "land";
-        handle(step(sim, botInput(sim, WORLD, { kind: goal }), WORLD));
+        handle(step(sim, botInput(sim, WORLD, { kind: goal, runway }), WORLD));
       }
       return settle(i);
     },

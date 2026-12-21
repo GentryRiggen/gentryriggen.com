@@ -5,7 +5,7 @@ import { layout } from "../build/layout";
 import { PARTS } from "../parts/catalog";
 import type { FlightEvent, FlightState } from "../sim/flight";
 import { CARGO_UNIT_KG, cargoCapacity } from "../sim/mass";
-import type { World } from "../world/world";
+import { startOn, type Start, type World } from "../world/world";
 import { GLASS_BREAK, type Job } from "./jobs";
 
 export interface JobRun {
@@ -21,6 +21,11 @@ export interface JobRun {
   done: "delivered" | "broken" | "lost" | null;
   /** Fuel over tank size at the delivering landing. */
   landedFuelFrac: number | null;
+  /**
+   * Fuel over tank size at the last touchdown: a runway fills the tanks as
+   * the plane stops, so the landing's own fuel is read here.
+   */
+  touchFuelFrac: number | null;
   /** Flight time of the delivering landing. */
   endT: number | null;
   /** The plane has no part of the "without" twist's group (true when the
@@ -43,6 +48,7 @@ export function createJobRun(job: Job, design: PlaneDesign): JobRun {
     broken: false,
     done: null,
     landedFuelFrac: null,
+    touchFuelFrac: null,
     endT: null,
     without,
   };
@@ -62,6 +68,7 @@ export function noteEvents(
       if (run.startT === null) run.startT = s.t;
     } else if (e.type === "touchdown") {
       run.maxSink = Math.max(run.maxSink, e.speed);
+      run.touchFuelFrac = s.fuelMax > 0 ? s.fuel / s.fuelMax : 0;
       if (run.job.cargo === "glass" && e.speed > GLASS_BREAK) run.broken = true;
     } else if (e.type === "tear") {
       run.torn = true;
@@ -72,7 +79,8 @@ export function noteEvents(
       e.runway === dest.runway
     ) {
       run.endT = s.t;
-      run.landedFuelFrac = s.fuelMax > 0 ? s.fuel / s.fuelMax : 0;
+      run.landedFuelFrac =
+        run.touchFuelFrac ?? (s.fuelMax > 0 ? s.fuel / s.fuelMax : 0);
       if (s.cargoKg < run.job.units * CARGO_UNIT_KG - 1) run.done = "lost";
       else if (run.broken) run.done = "broken";
       else run.done = "delivered";
@@ -123,6 +131,32 @@ export function jobStars(run: JobRun): 0 | 1 | 2 | 3 {
   for (const i of [0, 1] as const)
     if (twistState(run, i, settled) === "ok") n++;
   return n as 1 | 2 | 3;
+}
+
+/**
+ * Seconds left on the job's clock (its time twist), or null with no time
+ * twist: the whole time until the first liftoff, never below 0, and stopped
+ * where it was once the delivery is over.
+ */
+export function timeLeft(run: JobRun, s: FlightState): number | null {
+  const tw = run.job.twists.find((t) => t.kind === "time");
+  if (!tw || tw.kind !== "time") return null;
+  if (run.startT === null) return tw.s;
+  const now = run.done !== null && run.endT !== null ? run.endT : s.t;
+  return Math.max(0, tw.s - (now - run.startT));
+}
+
+/** Where a delivery starts: on its pickup runway, loaded. */
+export function jobStart(
+  job: Job,
+  world: World
+): { start: Start; cargoUnits: number } {
+  const a = world.airports.find((p) => p.id === job.from);
+  if (!a) throw new Error(`no airport ${job.from}`);
+  return {
+    start: startOn(world, a.runway, a.takeoffDir),
+    cargoUnits: job.units,
+  };
 }
 
 /** Do the plane's holds take the job's cargo? */

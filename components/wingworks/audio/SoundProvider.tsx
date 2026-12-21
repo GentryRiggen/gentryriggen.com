@@ -45,6 +45,7 @@ const SILENT: WingworksSounds = {
   balloon() {},
   splashSoft() {},
   chime() {},
+  star() {},
   fly() {},
   hush() {},
 };
