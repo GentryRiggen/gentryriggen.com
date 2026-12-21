@@ -31,6 +31,7 @@ describe("GameGallery", () => {
     render(<GameGallery latest={[]} />);
     const cards = screen.getAllByRole("listitem");
     expect(cards.map((li) => li.textContent)).toEqual([
+      expect.stringContaining("Wingworks"),
       expect.stringContaining("Shipwreck"),
       expect.stringContaining("Ship Builder"),
       expect.stringContaining("Hardpoint"),

@@ -10,6 +10,7 @@ describe("sitemap", () => {
       "https://gentryriggen.com/flamelings",
       "https://gentryriggen.com/shipwreck",
       "https://gentryriggen.com/hardpoint",
+      "https://gentryriggen.com/wingworks",
       "https://gentryriggen.com/ever-onward",
     ]);
   });

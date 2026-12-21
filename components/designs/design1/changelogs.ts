@@ -11,6 +11,7 @@ import { CHANGELOG as PLANE_BUILDER } from "@/lib/plane-builder/changelog";
 import { CHANGELOG as PLANET_SMASHER } from "@/lib/planet-smasher/changelog";
 import { CHANGELOG as SHIP_BUILDER } from "@/lib/ship-builder/changelog";
 import { CHANGELOG as SHIPWRECK } from "@/lib/shipwreck/changelog";
+import { CHANGELOG as WINGWORKS } from "@/lib/wingworks/changelog";
 import type { ChangelogEntry } from "./releases";
 
 export const CHANGELOGS: Readonly<Record<string, readonly ChangelogEntry[]>> = {
@@ -21,4 +22,5 @@ export const CHANGELOGS: Readonly<Record<string, readonly ChangelogEntry[]>> = {
   "planet-smasher": PLANET_SMASHER,
   "ship-builder": SHIP_BUILDER,
   shipwreck: SHIPWRECK,
+  wingworks: WINGWORKS,
 };

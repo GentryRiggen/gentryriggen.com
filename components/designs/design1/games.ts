@@ -10,6 +10,7 @@ import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import { PLANET_SMASHER_VERSION } from "@/lib/planet-smasher/version";
 import { SHIP_BUILDER_VERSION } from "@/lib/ship-builder/version";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
+import { WINGWORKS_VERSION } from "@/lib/wingworks/version";
 
 export interface Game {
   /** Route segment, shown as the folder name in the table. */
@@ -33,6 +34,20 @@ export interface Game {
 }
 
 export const GAMES: readonly Game[] = [
+  {
+    id: "wingworks",
+    name: "Wingworks",
+    emoji: "🛩️",
+    tagline: "build a plane from parts, then fly it",
+    href: "/wingworks",
+    version: WINGWORKS_VERSION,
+    command: "wingworks",
+    aliases: ["wings", "hangar"],
+    blurb:
+      "Wingworks: build your own plane from snap-together parts, then fly it yourself around the islands 🛩️",
+    launch: "Opening the hangar doors...",
+    help: "Build a plane and fly it",
+  },
   {
     id: "hardpoint",
     name: "Hardpoint",
