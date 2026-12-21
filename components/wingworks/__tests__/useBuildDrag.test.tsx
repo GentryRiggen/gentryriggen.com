@@ -120,3 +120,58 @@ describe("startPartKey", () => {
     expect(place).not.toHaveBeenCalled();
   });
 });
+
+describe("dragging the other cockpit", () => {
+  const down = (id: number) => ({
+    pointerId: id,
+    clientX: 0,
+    clientY: 0,
+    currentTarget: document.createElement("div"),
+    pointerType: "mouse",
+  });
+  const ptr = (type: string, id: number, x: number, y: number) => {
+    const e = new Event(type);
+    Object.assign(e, { pointerId: id, clientX: x, clientY: y });
+    window.dispatchEvent(e);
+  };
+
+  function run(over: boolean, accepts: boolean) {
+    const bridge = createBridge();
+    bridge.pickPart = () => (over ? "root" : null);
+    const drag = createDragStore();
+    const swap = jest.fn(() => accepts);
+    const place = jest.fn(() => true);
+    const hook = renderHook(() =>
+      useBuildDrag({
+        bridge,
+        drag,
+        bin: { current: null },
+        design: newDesign("a", "Zoom", 1),
+        place,
+        remove: jest.fn(),
+        swap,
+      })
+    );
+    act(() => hook.result.current.startPart("cockpit-big", down(1)));
+    act(() => ptr("pointermove", 1, 100, 100));
+    return { drag, swap, place };
+  }
+
+  it("snaps its ghost onto the plane's cockpit and swaps on release", () => {
+    const { drag, swap, place } = run(true, true);
+    expect(drag.getState().target).toEqual({
+      owner: "root",
+      socket: "cockpit",
+    });
+    act(() => ptr("pointerup", 1, 100, 100));
+    expect(swap).toHaveBeenCalledWith("cockpit-big");
+    expect(place).not.toHaveBeenCalled();
+  });
+
+  it("dropped off the plane it does nothing", () => {
+    const { drag, swap } = run(false, true);
+    expect(drag.getState().target).toBeNull();
+    act(() => ptr("pointerup", 1, 100, 100));
+    expect(swap).not.toHaveBeenCalled();
+  });
+});

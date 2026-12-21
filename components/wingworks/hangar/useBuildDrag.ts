@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { snapTargets, type PlaneDesign } from "@/lib/wingworks/build/design";
+import {
+  ROOT_UID,
+  snapTargets,
+  type PlaneDesign,
+} from "@/lib/wingworks/build/design";
 import { layout } from "@/lib/wingworks/build/layout";
-import type { PartId } from "@/lib/wingworks/parts/types";
+import { PARTS } from "@/lib/wingworks/parts/catalog";
+import type { CockpitId, PartId } from "@/lib/wingworks/parts/types";
 import { setHolding, touched, type HangarBridge } from "./bridge";
 import { IDLE_DRAG, type DragStore } from "./dragStore";
 
@@ -14,6 +19,8 @@ interface BuildDragOptions {
   design: PlaneDesign;
   place: (part: PartId, owner: string, socket: string) => boolean;
   remove: (uid: string) => void;
+  /** Swaps the plane's cockpit for the other one; false if it is refused. */
+  swap?: (to: CockpitId) => boolean;
   /** A part was placed (for selection, sound later). */
   onPlaced?: () => void;
   onRemoved?: () => void;
@@ -77,12 +84,13 @@ export default function useBuildDrag({
   design,
   place,
   remove,
+  swap,
   onPlaced,
   onRemoved,
 }: BuildDragOptions) {
-  const latest = useRef({ design, place, remove, onPlaced, onRemoved });
+  const latest = useRef({ design, place, remove, swap, onPlaced, onRemoved });
   useEffect(() => {
-    latest.current = { design, place, remove, onPlaced, onRemoved };
+    latest.current = { design, place, remove, swap, onPlaced, onRemoved };
   });
   const peekTimer = useRef(0);
   const stopRef = useRef<(() => void) | null>(null);
@@ -157,13 +165,22 @@ export default function useBuildDrag({
       const start = (x: number, y: number) => {
         drag.setState({ ...IDLE_DRAG, kind: "part", part, x, y, peek: null });
       };
+      // The other cockpit has no socket: anywhere on the plane means "swap
+      // me for the cockpit", shown as a ghost over it.
+      const isCockpit = PARTS[part].cockpit === true;
+      const pick = (x: number, y: number) =>
+        isCockpit
+          ? bridge.pickPart?.(x, y)
+            ? { owner: ROOT_UID, socket: "cockpit" }
+            : null
+          : (bridge.pickSocket?.(x, y, part) ?? null);
       follow(
         e.pointerId,
         e.clientX,
         e.clientY,
         (x, y) => {
           if (drag.getState().kind !== "part") start(x, y);
-          const target = bridge.pickSocket?.(x, y, part) ?? null;
+          const target = pick(x, y);
           const prev = drag.getState().target;
           const same =
             prev === target ||
@@ -192,6 +209,12 @@ export default function useBuildDrag({
             return;
           }
           if (inside(bin.current, x, y) || !s.target) return;
+          if (isCockpit) {
+            if (latest.current.swap?.(part as CockpitId)) {
+              latest.current.onPlaced?.();
+            }
+            return;
+          }
           const { design: d, place: put, onPlaced: placed } = latest.current;
           const at = snapTargets(d, part).find(
             (t) => t.owner === s.target!.owner && t.socket === s.target!.socket

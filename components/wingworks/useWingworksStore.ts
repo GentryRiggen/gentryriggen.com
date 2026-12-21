@@ -7,6 +7,7 @@ import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import {
   newDesign,
   placePart,
+  swapCockpit,
   removePart,
   rotatePart,
   type PlaneDesign,
@@ -18,7 +19,7 @@ import {
   undo as undoHistory,
   type History,
 } from "@/lib/wingworks/build/history";
-import type { PartId } from "@/lib/wingworks/parts/types";
+import type { CockpitId, PartId } from "@/lib/wingworks/parts/types";
 import {
   MAX_NAME_LENGTH,
   emptySave,
@@ -48,6 +49,8 @@ export interface WingworksStore {
   history: History;
   /** Places a part (and its twin with mirror on); false if it doesn't fit. */
   place(part: PartId, owner: string, socket: string): boolean;
+  /** Swaps the cockpit (one undo step); false if parts would cross. */
+  swapCockpit(to: CockpitId): boolean;
   remove(uid: string): void;
   rotate(uid: string): void;
   undo(): void;
@@ -230,6 +233,15 @@ function createWingworks(): StoreApi<Internal> {
           now: Date.now(),
         });
         if (!r.ok) return false;
+        changeDesign(commit(history, r.design));
+        return true;
+      },
+
+      swapCockpit(to: CockpitId) {
+        if (!writable()) return false;
+        const { history } = get();
+        const r = swapCockpit(history.present, to, Date.now());
+        if (!r.ok || r.design === history.present) return false;
         changeDesign(commit(history, r.design));
         return true;
       },

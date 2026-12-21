@@ -52,7 +52,9 @@ function parseDesign(v: unknown, now: number): PlaneDesign | null {
     (p) =>
       isObj(p) &&
       p.uid === ROOT_UID &&
-      p.part === "cockpit" &&
+      typeof p.part === "string" &&
+      hasOwn(PARTS, p.part) &&
+      PARTS[p.part as PlacedPart["part"]].cockpit === true &&
       p.parent === null
   );
   if (!root) return null;

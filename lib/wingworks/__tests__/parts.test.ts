@@ -2,8 +2,8 @@ import { GROUP_ORDER, PARTS, PART_IDS } from "../parts/catalog";
 import { len } from "../math";
 
 describe("parts catalog", () => {
-  it("has the 12 starting parts, all free", () => {
-    expect(PART_IDS).toHaveLength(12);
+  it("has the 12 starting parts and the 17 of 0.2, all free", () => {
+    expect(PART_IDS).toHaveLength(29);
     for (const id of PART_IDS) {
       expect(PARTS[id].id).toBe(id);
       expect(PARTS[id].unlockStars).toBe(0);

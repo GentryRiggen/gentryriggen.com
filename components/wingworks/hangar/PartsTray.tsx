@@ -15,13 +15,20 @@ import { GLASS } from "../look/palette";
 import { partThumb, requestPartThumbs } from "../look/partThumbs";
 import useThumbs from "../look/useThumbs";
 
-/** Parts you can drag on (every part but the cockpit every plane starts with). */
+/**
+ * Parts you can drag on, and both cockpits (the one in use is dimmed;
+ * the other swaps in), cockpits first.
+ */
 export const TRAY: Record<PartGroup, PartId[]> = GROUP_ORDER.reduce(
   (acc, g) => {
-    acc[g] = (Object.keys(PARTS) as PartId[]).filter(
-      (id) =>
-        PARTS[id].group === g && PARTS[id].mount && PARTS[id].unlockStars === 0
-    );
+    acc[g] = (Object.keys(PARTS) as PartId[])
+      .filter(
+        (id) =>
+          PARTS[id].group === g &&
+          (PARTS[id].mount || PARTS[id].cockpit) &&
+          PARTS[id].unlockStars === 0
+      )
+      .sort((a, b) => Number(!PARTS[a].cockpit) - Number(!PARTS[b].cockpit));
     return acc;
   },
   {} as Record<PartGroup, PartId[]>
@@ -40,6 +47,8 @@ interface PartsTrayProps {
   onPartKey: (part: PartId) => void;
   /** The part being held, if any (its tile dims). */
   holding: PartId | null;
+  /** The cockpit the plane is built on (its tile dims and does nothing). */
+  inUse?: PartId;
 }
 
 function Tile({
@@ -47,11 +56,13 @@ function Tile({
   onDown,
   onKey,
   dim,
+  inUse,
 }: {
   part: PartId;
   onDown: PartsTrayProps["onPartDown"];
   onKey: PartsTrayProps["onPartKey"];
   dim: boolean;
+  inUse: boolean;
 }) {
   const src = partThumb(part);
   return (
@@ -59,15 +70,18 @@ function Tile({
       type="button"
       data-testid={`tile-${part}`}
       aria-label={PART_LABEL[part]}
-      onPointerDown={(e) => onDown(part, e)}
+      aria-current={inUse || undefined}
+      onPointerDown={(e) => {
+        if (!inUse) onDown(part, e);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onKey(part);
+          if (!inUse) onKey(part);
         }
       }}
       className={`group flex w-[84px] shrink-0 touch-pan-x snap-start flex-col items-center gap-0.5 rounded-2xl bg-gradient-to-b from-white/90 to-[#eef1f5]/80 px-1 pt-1.5 pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(20,40,70,0.08)] transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none active:scale-95 sm:w-[92px] ${
-        dim ? "opacity-40" : ""
+        dim || inUse ? "opacity-40" : ""
       }`}
     >
       <span className="grid size-[62px] place-items-center sm:size-[68px]">
@@ -99,6 +113,7 @@ export default function PartsTray({
   onPartDown,
   onPartKey,
   holding,
+  inUse,
 }: PartsTrayProps) {
   useThumbs();
   // Only the open group's pictures are made; the next group's follow when
@@ -179,6 +194,7 @@ export default function PartsTray({
             onDown={onPartDown}
             onKey={onPartKey}
             dim={holding === p}
+            inUse={inUse === p}
           />
         ))}
       </div>

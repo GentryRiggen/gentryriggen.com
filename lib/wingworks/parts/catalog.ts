@@ -1,6 +1,8 @@
 import { v3 } from "../math";
 import type { PartDef, PartGroup, PartId, Socket } from "./types";
 
+const GRAVITY = 9.81;
+
 const X = v3(1, 0, 0);
 const NX = v3(-1, 0, 0);
 const Y = v3(0, 1, 0);
@@ -35,6 +37,8 @@ const sock = (
 // aspect ratio is the pair's: (2 * span)^2 / (2 * area).
 const WING_SMALL_SPAN = 3.6;
 const WING_BIG_SPAN = 4.4;
+const WING_DELTA_SPAN = 3;
+const WING_BIPLANE_SPAN = 3.6;
 
 export const PARTS: Record<PartId, PartDef> = {
   cockpit: {
@@ -75,6 +79,72 @@ export const PARTS: Record<PartId, PartDef> = {
     poses: 4,
     dragArea: 0.04,
     strength: 28,
+    unlockStars: 0,
+  },
+  "cockpit-big": {
+    id: "cockpit-big",
+    group: "body",
+    size: v3(3, 1.6, 1.5),
+    mass: 220,
+    mount: null,
+    // The same socket ids as the cockpit, at the big one's faces, so a swap
+    // keeps every part on its socket.
+    sockets: [
+      sock("nose", 1.5, 0, 0, X),
+      sock("tail", -1.5, 0, 0, NX),
+      sock("wing-r", 0, 0, 0.75, Z, "wing-l"),
+      sock("wing-l", 0, 0, -0.75, NZ, "wing-r"),
+      sock("top", 0, 0.8, 0, Y),
+      sock("bottom", 0, -0.8, 0, NY),
+    ],
+    poses: 1,
+    dragArea: 0.14,
+    strength: 34,
+    cockpit: true,
+    cargoUnits: 3,
+    unlockStars: 0,
+  },
+  "fuselage-long": {
+    id: "fuselage-long",
+    group: "body",
+    size: v3(3.6, 0.9, 0.9),
+    mass: 95,
+    mount: sock("front", 1.8, 0, 0, X),
+    sockets: [
+      sock("front", 1.8, 0, 0, X),
+      sock("back", -1.8, 0, 0, NX),
+      sock("right-f", 0.9, 0, 0.45, Z, "left-f"),
+      sock("left-f", 0.9, 0, -0.45, NZ, "right-f"),
+      sock("right-b", -0.9, 0, 0.45, Z, "left-b"),
+      sock("left-b", -0.9, 0, -0.45, NZ, "right-b"),
+      sock("top-f", 0.9, 0.45, 0, Y),
+      sock("top-b", -0.9, 0.45, 0, Y),
+      sock("bottom-f", 0.9, -0.45, 0, NY),
+      sock("bottom-b", -0.9, -0.45, 0, NY),
+    ],
+    poses: 4,
+    dragArea: 0.07,
+    strength: 28,
+    unlockStars: 0,
+  },
+  wedge: {
+    id: "wedge",
+    group: "body",
+    size: v3(1.6, 0.7, 1.2),
+    mass: 40,
+    mount: sock("front", 0.8, 0, 0, X),
+    sockets: [
+      sock("back", -0.8, 0, 0, NX),
+      sock("right", 0, 0, 0.6, Z, "left"),
+      sock("left", 0, 0, -0.6, NZ, "right"),
+      sock("top", 0, 0.35, 0, Y),
+      sock("bottom", 0, -0.35, 0, NY),
+    ],
+    poses: 4,
+    dragArea: 0.035,
+    strength: 26,
+    // A sloped top makes it a small lifting body.
+    surface: { area: 1.2, normal: Y, chord: X, aspect: 0.8, stallDeg: 30 },
     unlockStars: 0,
   },
   "nose-cone": {
@@ -148,6 +218,51 @@ export const PARTS: Record<PartId, PartDef> = {
     },
     unlockStars: 0,
   },
+  "wing-delta": {
+    id: "wing-delta",
+    group: "wings",
+    size: v3(3, 0.14, WING_DELTA_SPAN),
+    mass: 40,
+    mount: sock("root", 0, 0, -WING_DELTA_SPAN / 2, NZ),
+    sockets: [
+      sock("tip", 0, 0, WING_DELTA_SPAN / 2, Z),
+      sock("under", 0, -0.07, 0.75, NY),
+    ],
+    poses: 1,
+    dragArea: 0.012,
+    strength: 30,
+    surface: {
+      area: 7,
+      normal: WING_NORMAL,
+      chord: WING_CHORD,
+      aspect: 1.6,
+      stallDeg: 26,
+    },
+    unlockStars: 0,
+  },
+  "wing-biplane": {
+    id: "wing-biplane",
+    group: "wings",
+    size: v3(1.4, 1.6, WING_BIPLANE_SPAN),
+    mass: 46,
+    mount: sock("root", 0, 0, -WING_BIPLANE_SPAN / 2, NZ),
+    sockets: [
+      sock("tip", 0, 0, WING_BIPLANE_SPAN / 2, Z),
+      sock("under", 0, -0.8, 0.9, NY),
+    ],
+    poses: 1,
+    dragArea: 0.03,
+    strength: 22,
+    // Two stacked panels count as one surface; the 15% interference cost
+    // is already taken off the area.
+    surface: {
+      area: 9,
+      normal: WING_NORMAL,
+      chord: WING_CHORD,
+      aspect: (2 * WING_BIPLANE_SPAN) ** 2 / (2 * 5),
+    },
+    unlockStars: 0,
+  },
   "tail-fin": {
     id: "tail-fin",
     group: "tail",
@@ -159,6 +274,19 @@ export const PARTS: Record<PartId, PartDef> = {
     dragArea: 0.005,
     strength: 18,
     surface: { area: 1.6, normal: Z, chord: X, aspect: 1.2 },
+    unlockStars: 0,
+  },
+  "fin-big": {
+    id: "fin-big",
+    group: "tail",
+    size: v3(1.3, 1.7, 0.1),
+    mass: 11,
+    mount: sock("base", 0, -0.85, 0, NY),
+    sockets: [],
+    poses: 1,
+    dragArea: 0.008,
+    strength: 20,
+    surface: { area: 3.2, normal: Z, chord: X, aspect: 1.4 },
     unlockStars: 0,
   },
   tailplane: {
@@ -231,6 +359,162 @@ export const PARTS: Record<PartId, PartDef> = {
     cargoUnits: 2,
     unlockStars: 0,
   },
+  "twin-prop": {
+    id: "twin-prop",
+    group: "engines",
+    // The pod; its two contra-rotating propellers are drawn on the nose.
+    size: v3(1.4, 0.8, 0.8),
+    mass: 55,
+    mount: sock("top", 0, 0.4, 0, Y),
+    sockets: [],
+    facing: "plane",
+    poses: 1,
+    dragArea: 0.05,
+    strength: 20,
+    engine: { kind: "prop", thrust: 1500, dir: X, burn: 0.2 },
+    unlockStars: 0,
+  },
+  jet: {
+    id: "jet",
+    group: "engines",
+    size: v3(2, 0.7, 0.7),
+    mass: 70,
+    mount: sock("top", 0, 0.35, 0, Y),
+    sockets: [],
+    facing: "plane",
+    poses: 1,
+    dragArea: 0.045,
+    strength: 20,
+    engine: { kind: "jet", thrust: 2200, dir: X, burn: 0.45 },
+    unlockStars: 0,
+  },
+  "tank-big": {
+    id: "tank-big",
+    group: "fuel",
+    size: v3(1.8, 0.6, 0.6),
+    mass: 16,
+    mount: sock("top", 0, 0.3, 0, Y),
+    sockets: [],
+    facing: "plane",
+    poses: 4,
+    dragArea: 0.03,
+    strength: 20,
+    fuel: 110,
+    unlockStars: 0,
+  },
+  "tank-wing": {
+    id: "tank-wing",
+    group: "fuel",
+    size: v3(1.6, 0.35, 0.35),
+    mass: 7,
+    // Its inner end fits a wing tip.
+    mount: sock("inner", 0, 0, -0.175, NZ),
+    sockets: [],
+    facing: "plane",
+    poses: 1,
+    dragArea: 0.015,
+    strength: 16,
+    fuel: 30,
+    unlockStars: 0,
+  },
+  "wheels-big": {
+    id: "wheels-big",
+    group: "gear",
+    size: v3(1.2, 1.3, 1.4),
+    mass: 26,
+    mount: sock("top", 0, 0.65, 0, Y),
+    sockets: [],
+    facing: "plane",
+    poses: 1,
+    dragArea: 0.06,
+    strength: 12,
+    wheel: { radius: 0.55, rough: true },
+    unlockStars: 0,
+  },
+  skid: {
+    id: "skid",
+    group: "gear",
+    size: v3(1.2, 0.3, 0.3),
+    mass: 4,
+    mount: sock("top", 0, 0.15, 0, Y),
+    sockets: [],
+    facing: "plane",
+    poses: 1,
+    dragArea: 0.01,
+    strength: 14,
+    skid: true,
+    unlockStars: 0,
+  },
+  "cargo-big": {
+    id: "cargo-big",
+    group: "cargo",
+    size: v3(1.8, 0.9, 1.1),
+    mass: 26,
+    mount: sock("top", 0, 0.45, 0, Y),
+    sockets: [],
+    facing: "plane",
+    poses: 2,
+    dragArea: 0.06,
+    strength: 20,
+    cargoUnits: 5,
+    unlockStars: 0,
+  },
+  balloon: {
+    id: "balloon",
+    group: "clever",
+    size: v3(2.6, 3.2, 2.6),
+    mass: 18,
+    // Sits on a top socket.
+    mount: sock("bottom", 0, -1.6, 0, NY),
+    sockets: [],
+    poses: 1,
+    dragArea: 0.3,
+    strength: 8,
+    balloon: { lift: 1800 },
+    unlockStars: 0,
+  },
+  booster: {
+    id: "booster",
+    group: "clever",
+    size: v3(1.6, 0.45, 0.45),
+    mass: 30,
+    mount: sock("top", 0, 0.225, 0, Y),
+    sockets: [],
+    facing: "plane",
+    poses: 1,
+    dragArea: 0.03,
+    strength: 16,
+    booster: { thrust: 4000, burn: 4, dir: X },
+    unlockStars: 0,
+  },
+  parachute: {
+    id: "parachute",
+    group: "clever",
+    size: v3(0.7, 0.4, 0.7),
+    mass: 10,
+    mount: sock("bottom", 0, -0.2, 0, NY),
+    sockets: [],
+    poses: 1,
+    dragArea: 0.02,
+    strength: 12,
+    chute: { dragArea: 60 },
+    unlockStars: 0,
+  },
+  floats: {
+    id: "floats",
+    group: "clever",
+    size: v3(3, 0.6, 0.6),
+    mass: 24,
+    // A strut: hangs under wings or the body.
+    mount: sock("top", 0, 0.3, 0, Y),
+    sockets: [],
+    facing: "plane",
+    poses: 1,
+    dragArea: 0.06,
+    strength: 14,
+    float: { buoyancy: 1.5 * 250 * GRAVITY },
+    unlockStars: 0,
+  },
 };
 
 export const PART_IDS = Object.keys(PARTS) as readonly PartId[];
@@ -245,3 +529,14 @@ export const GROUP_ORDER: readonly PartGroup[] = [
   "cargo",
   "clever",
 ];
+
+export type CleverKind = "balloon" | "booster" | "parachute" | "floats";
+
+/** Which clever trick a part does, or null for an ordinary part. */
+export function cleverOf(def: PartDef): CleverKind | null {
+  if (def.balloon) return "balloon";
+  if (def.booster) return "booster";
+  if (def.chute) return "parachute";
+  if (def.float) return "floats";
+  return null;
+}

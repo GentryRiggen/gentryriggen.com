@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import { PARTS } from "@/lib/wingworks/parts/catalog";
-import type { PartGroup, PartId } from "@/lib/wingworks/parts/types";
+import { ROOT_UID } from "@/lib/wingworks/build/design";
+import type { CockpitId, PartGroup, PartId } from "@/lib/wingworks/parts/types";
 import { useSounds } from "../audio/SoundProvider";
 import type { WingworksStore } from "../useWingworksStore";
 import { createBridge, touched } from "./bridge";
@@ -78,6 +79,14 @@ export default function Hangar({
     },
     [store, sounds]
   );
+  const swap = useCallback(
+    (to: CockpitId) => {
+      const ok = store.swapCockpit(to);
+      if (ok) sounds.attach();
+      return ok;
+    },
+    [store, sounds]
+  );
   const remove = useCallback(
     (uid: string) => {
       store.remove(uid);
@@ -111,6 +120,7 @@ export default function Hangar({
     design,
     place,
     remove,
+    swap,
     onPlaced: () => setPicked(null),
     onRemoved: () => setPicked(null),
   });
@@ -220,9 +230,13 @@ export default function Hangar({
           }}
           onPartKey={(part) => {
             setPicked(null);
-            startPartKey(part, document.activeElement);
+            // The other cockpit has no socket to choose: Enter swaps it in
+            // at once if it fits.
+            if (PARTS[part].cockpit) swap(part as CockpitId);
+            else startPartKey(part, document.activeElement);
           }}
           holding={holdingPart}
+          inUse={design.parts.find((p) => p.uid === ROOT_UID)?.part}
         />
       </div>
       <DragChip drag={drag} />

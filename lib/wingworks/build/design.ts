@@ -1,6 +1,6 @@
 import { add, dot, qRotate, scale, sub, v3, type Vec3 } from "../math";
 import { PARTS } from "../parts/catalog";
-import type { PartId } from "../parts/types";
+import type { CockpitId, PartId } from "../parts/types";
 import {
   ALONG_X,
   freeSockets,
@@ -275,4 +275,44 @@ export function snapTargets(
     if (r.ok) out.push({ owner: f.owner, socket: f.socket.id, pos: add(f.pos, v3(0, 0, 0)) });
   }
   return out;
+}
+
+/** The design with its root cockpit changed, whether or not it fits. */
+export function withCockpit(
+  d: PlaneDesign,
+  to: CockpitId,
+  now: number
+): PlaneDesign {
+  return {
+    ...d,
+    parts: d.parts.map((p) => (p.uid === ROOT_UID ? { ...p, part: to } : p)),
+    updatedAt: now,
+  };
+}
+
+/**
+ * Swaps the plane's cockpit for the other one. Every part stays on the
+ * socket it was on (the cockpits share socket ids), so the plane grows or
+ * shrinks around its parts; refused when that would push two parts through
+ * each other (a pair that already crossed before is not the swap's fault).
+ */
+export function swapCockpit(
+  d: PlaneDesign,
+  to: CockpitId,
+  now: number
+): PlaceResult {
+  const root = d.parts.find((p) => p.uid === ROOT_UID);
+  if (!root) return { ok: false, reason: "no-socket" };
+  if (root.part === to) return { ok: true, design: d, placed: [] };
+  const next = withCockpit(d, to, now);
+  const resolved = layout(next.parts);
+  if (resolved.length !== next.parts.length) {
+    return { ok: false, reason: "no-socket" };
+  }
+  const key = ([a, b]: [string, string]) => (a < b ? `${a}/${b}` : `${b}/${a}`);
+  const before = new Set(overlaps(layout(d.parts)).map(key));
+  if (overlaps(resolved).some((pair) => !before.has(key(pair)))) {
+    return { ok: false, reason: "overlap" };
+  }
+  return { ok: true, design: next, placed: [] };
 }

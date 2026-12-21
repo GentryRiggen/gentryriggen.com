@@ -15,6 +15,7 @@ import {
   Vector2,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { PARTS } from "@/lib/wingworks/parts/catalog";
 import type { PartId } from "@/lib/wingworks/parts/types";
 
 /** Which shared material a piece uses (see materials.ts). */
@@ -632,6 +633,15 @@ function cargoBox(): Piece[] {
   ];
 }
 
+/** A plain rounded box of the part's catalog size, until its own model (0.2) is drawn. */
+function stand(id: PartId): () => Piece[] {
+  return () => {
+    const { x, y, z } = PARTS[id].size;
+    const g = new RoundedBoxGeometry(x, y, z, 2, Math.min(x, y, z) * 0.2);
+    return [{ geometry: g, paint: "white" }];
+  };
+}
+
 const BUILDERS: Record<PartId, () => Piece[]> = {
   cockpit,
   fuselage,
@@ -645,6 +655,23 @@ const BUILDERS: Record<PartId, () => Piece[]> = {
   "tank-small": tankSmall,
   "wheels-small": wheelsSmall,
   "cargo-box": cargoBox,
+  "cockpit-big": stand("cockpit-big"),
+  "fuselage-long": stand("fuselage-long"),
+  wedge: stand("wedge"),
+  "wing-delta": stand("wing-delta"),
+  "wing-biplane": stand("wing-biplane"),
+  "fin-big": stand("fin-big"),
+  "twin-prop": stand("twin-prop"),
+  jet: stand("jet"),
+  "tank-big": stand("tank-big"),
+  "tank-wing": stand("tank-wing"),
+  "wheels-big": stand("wheels-big"),
+  skid: stand("skid"),
+  "cargo-big": stand("cargo-big"),
+  balloon: stand("balloon"),
+  booster: stand("booster"),
+  parachute: stand("parachute"),
+  floats: stand("floats"),
 };
 
 const cache = new Map<PartId, Piece[]>();

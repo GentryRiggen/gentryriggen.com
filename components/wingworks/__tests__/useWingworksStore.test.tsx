@@ -204,3 +204,20 @@ describe("useWingworksStore", () => {
     expect(result.current.saveFailed).toBe(false);
   });
 });
+
+describe("swapCockpit", () => {
+  it("swaps the cockpit as one undo step and saves it", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    const before = result.current.design;
+    let ok = false;
+    act(() => {
+      ok = result.current.swapCockpit("cockpit-big");
+    });
+    expect(ok).toBe(true);
+    expect(result.current.design.parts[0].part).toBe("cockpit-big");
+    expect(storedCurrent().parts[0].part).toBe("cockpit-big");
+    expect(result.current.history.past).toHaveLength(1);
+    act(() => result.current.undo());
+    expect(result.current.design.parts).toEqual(before.parts);
+  });
+});

@@ -81,3 +81,40 @@ describe("PartsTray", () => {
     );
   });
 });
+
+describe("PartsTray cockpits", () => {
+  it("Body shows both cockpits, the one in use dimmed and inert", () => {
+    expect(TRAY.body).toEqual(
+      expect.arrayContaining(["cockpit", "cockpit-big"])
+    );
+    const onPartKey = jest.fn();
+    const onPartDown = jest.fn();
+    render(
+      <PartsTray
+        group="body"
+        onGroup={noop}
+        onPartDown={onPartDown}
+        onPartKey={onPartKey}
+        holding={null}
+        inUse="cockpit"
+      />
+    );
+    const mine = screen.getByTestId("tile-cockpit");
+    const other = screen.getByTestId("tile-cockpit-big");
+    expect(mine.className).toContain("opacity-40");
+    expect(other.className).not.toContain("opacity-40");
+    fireEvent.keyDown(mine, { key: "Enter" });
+    fireEvent.pointerDown(mine);
+    expect(onPartKey).not.toHaveBeenCalled();
+    expect(onPartDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(other, { key: "Enter" });
+    expect(onPartKey).toHaveBeenCalledWith("cockpit-big");
+  });
+
+  it("the Clever tab is in the tray", () => {
+    expect(TRAY_GROUPS).toContain("clever");
+    expect(TRAY.clever).toEqual(
+      expect.arrayContaining(["balloon", "booster", "parachute", "floats"])
+    );
+  });
+});
