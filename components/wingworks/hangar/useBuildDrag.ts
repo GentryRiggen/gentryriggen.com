@@ -242,6 +242,8 @@ export default function useBuildDrag({
       const stop = () => {
         window.removeEventListener("keydown", onKey, true);
         window.removeEventListener("pointerdown", onPointer, true);
+        window.removeEventListener("blur", stop);
+        document.removeEventListener("visibilitychange", stop);
         setHolding(bridge, false);
         keyStopRef.current = null;
         drag.setState({ ...IDLE_DRAG });
@@ -259,6 +261,12 @@ export default function useBuildDrag({
         } else if (e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
           step(-1);
         } else if (e.key === "Enter" || e.key === " ") {
+          // Holding the key down repeats it: only a fresh press places.
+          if (e.repeat) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
           const t = targets[at];
           const { design: d, place: put, onPlaced: placed } = latest.current;
           const pos = snapTargets(d, part).find(
@@ -280,6 +288,9 @@ export default function useBuildDrag({
       };
       window.addEventListener("keydown", onKey, true);
       window.addEventListener("pointerdown", onPointer, true);
+      // The window loses the keyboard (another app, another tab): put it down.
+      window.addEventListener("blur", stop);
+      document.addEventListener("visibilitychange", stop);
       keyStopRef.current = stop;
       setHolding(bridge, true);
       show();

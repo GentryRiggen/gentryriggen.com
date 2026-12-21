@@ -1,0 +1,122 @@
+import { act, renderHook } from "@testing-library/react";
+import { newDesign } from "@/lib/wingworks/build/design";
+import useBuildDrag, { targetsByCentre } from "../hangar/useBuildDrag";
+import { createBridge } from "../hangar/bridge";
+import { createDragStore } from "../hangar/dragStore";
+
+const PART = "tank-small" as const;
+
+function setup() {
+  const bridge = createBridge();
+  const drag = createDragStore();
+  const design = newDesign("a", "Zoom", 1);
+  const place = jest.fn(() => true);
+  const hook = renderHook(() =>
+    useBuildDrag({
+      bridge,
+      drag,
+      bin: { current: null },
+      design,
+      place,
+      remove: jest.fn(),
+    })
+  );
+  const targets = targetsByCentre(design, PART);
+  const key = (k: string, init: KeyboardEventInit = {}) =>
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: k, bubbles: true, ...init })
+      );
+    });
+  const hot = () => {
+    const t = drag.getState().target;
+    return t ? `${t.owner}/${t.socket}` : null;
+  };
+  const id = (i: number) => `${targets[i].owner}/${targets[i].socket}`;
+  return { hook, drag, bridge, place, targets, key, hot, id };
+}
+
+describe("startPartKey", () => {
+  it("offers the sockets nearest the plane's centre first", () => {
+    const { hook, targets, hot, id } = setup();
+    expect(targets.length).toBeGreaterThan(2);
+    act(() => hook.result.current.startPartKey(PART));
+    expect(hot()).toBe(id(0));
+  });
+
+  it("Right and Left step through the sockets and wrap round", () => {
+    const { hook, targets, key, hot, id } = setup();
+    act(() => hook.result.current.startPartKey(PART));
+    key("ArrowRight");
+    expect(hot()).toBe(id(1));
+    key("ArrowLeft");
+    key("ArrowLeft");
+    expect(hot()).toBe(id(targets.length - 1));
+    key("ArrowRight");
+    expect(hot()).toBe(id(0));
+  });
+
+  it("Enter places the part on the chosen socket", () => {
+    const { hook, place, key, targets } = setup();
+    act(() => hook.result.current.startPartKey(PART));
+    key("ArrowRight");
+    key("Enter");
+    expect(place).toHaveBeenCalledWith(
+      PART,
+      targets[1].owner,
+      targets[1].socket
+    );
+  });
+
+  it("a held-down Enter places nothing until a fresh press", () => {
+    const { hook, place, key, drag } = setup();
+    act(() => hook.result.current.startPartKey(PART));
+    key("Enter", { repeat: true });
+    expect(place).not.toHaveBeenCalled();
+    expect(drag.getState().kind).toBe("part");
+    key("Enter");
+    expect(place).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escape puts the part down", () => {
+    const { hook, place, key, drag, bridge } = setup();
+    act(() => hook.result.current.startPartKey(PART));
+    expect(bridge.holding).toBe(true);
+    key("Escape");
+    expect(drag.getState().kind).toBeNull();
+    expect(bridge.holding).toBe(false);
+    key("Enter");
+    expect(place).not.toHaveBeenCalled();
+  });
+
+  it("a pointer press cancels it", () => {
+    const { hook, drag } = setup();
+    act(() => hook.result.current.startPartKey(PART));
+    act(() => {
+      window.dispatchEvent(new Event("pointerdown"));
+    });
+    expect(drag.getState().kind).toBeNull();
+  });
+
+  it("the window losing focus cancels it", () => {
+    const { hook, drag, key, place } = setup();
+    act(() => hook.result.current.startPartKey(PART));
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(drag.getState().kind).toBeNull();
+    key("Enter");
+    expect(place).not.toHaveBeenCalled();
+  });
+
+  it("the page being hidden cancels it", () => {
+    const { hook, drag, key, place } = setup();
+    act(() => hook.result.current.startPartKey(PART));
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(drag.getState().kind).toBeNull();
+    key("Enter");
+    expect(place).not.toHaveBeenCalled();
+  });
+});

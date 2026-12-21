@@ -19,7 +19,7 @@ export default function SaveNotice({ show }: SaveNoticeProps) {
     <div
       data-testid="save-notice"
       role="status"
-      className="pointer-events-none absolute inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+7.5rem)] z-40 flex justify-center pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)]"
+      className="pointer-events-none absolute inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+10.75rem)] z-40 flex justify-center pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)]"
     >
       <span
         className={`${GLASS} flex h-9 items-center gap-2 rounded-full pr-4 pl-3 text-[13px] font-semibold text-amber-700`}
