@@ -54,8 +54,18 @@ export interface PartDef {
    */
   mount: Socket | null;
   sockets: Socket[];
-  /** 1-4 rotations about the mount normal, 360/poses apart. */
+  /**
+   * 1-4 rotations, 360/poses apart: about the mount normal, or for a
+   * `facing` part about the plane's up.
+   */
   poses: number;
+  /**
+   * A facing part keeps the plane's forward (+X) and up (+Y) on any socket
+   * (a pose only turns it about up): a propeller always thrusts along the
+   * plane, wheels stay wheels-down and tanks stay level. It still sits
+   * against its socket, the face of its box touching the socket point.
+   */
+  facing?: "plane";
   /** Body drag, Cd times area, m^2. */
   dragArea: number;
   /** Impact speed (m/s) it survives. */

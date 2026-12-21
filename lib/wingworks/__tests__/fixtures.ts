@@ -1,6 +1,6 @@
 // Shared test planes. testPlane() is the starter plane (Task 9's
 // starterPlane); the others are the bad builds the flight tests fly.
-import type { PlaneDesign } from "../build/design";
+import { rotatePart, type PlaneDesign } from "../build/design";
 import {
   GEAR,
   NOSE_PROP,
@@ -45,15 +45,18 @@ export function lopsidedPlane(): PlaneDesign {
 
 /**
  * The propeller on the cockpit's tail socket instead of the nose (no tail
- * cone): it faces aft, so its thrust pulls the plane backwards.
+ * cone), turned round (pose 1): it faces aft, so its thrust pulls the plane
+ * backwards. (In pose 0 it would be a pusher, pushing the plane forward.)
  */
 export function backwardsPropPlane(): PlaneDesign {
-  return build([
+  const d = build([
     WINGS,
     { part: "propeller", on: "cockpit", socket: "tail" },
     GEAR,
     TANK,
   ]);
+  const prop = d.parts.find((p) => p.part === "propeller")!;
+  return rotatePart(d, prop.uid, d.updatedAt);
 }
 
 /** The starter with no wheels: it sits on its belly. */

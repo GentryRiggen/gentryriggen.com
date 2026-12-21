@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.1.1",
+    date: "2026-12-20",
+    title: "Propellers point the right way",
+    highlights: [
+      "Propellers on the wings now point forward and pull the plane along",
+      "A propeller on the tail pushes the plane forward. Tap it, then Rotate, to turn it round",
+      "Wheels, tanks and cargo boxes stay the right way up wherever you put them",
+      "Wings and tail pieces only go where they can lie flat",
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-12-20",
     title: "First flight",
