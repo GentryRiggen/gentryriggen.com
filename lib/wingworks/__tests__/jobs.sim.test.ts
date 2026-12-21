@@ -32,6 +32,7 @@ import {
   fastFreighterPlane,
   haulerPlane,
   heavyLifterPlane,
+  smallWingFreighterPlane,
   speedyHaulerPlane,
   testPlane,
 } from "./fixtures";
@@ -53,6 +54,7 @@ const BUILDS: Record<string, () => PlaneDesign> = {
   "speedy hauler": speedyHaulerPlane,
   "fast freighter": fastFreighterPlane,
   "heavy lifter": heavyLifterPlane,
+  "small-wing freighter": smallWingFreighterPlane,
 };
 
 /** The build that delivers each job (star 1). */
@@ -211,6 +213,25 @@ describe("each twist is earnable", () => {
 function pct(x: number): string {
   return `${((x - 1) * 100).toFixed(1)}%`;
 }
+
+describe("a ready plane with a high stall lands", () => {
+  it("small wings with two cargo boxes deliver crate-next-door", () => {
+    // Its stall is high, so it meets the runway faster than 35 m/s: the
+    // touchdown must still count, or it flies off the far end and ditches.
+    const j = job("crate-next-door");
+    const design = smallWingFreighterPlane();
+    // Every part is open at 1 star (the big tank is the first unlock).
+    const open = unlockedParts(1, []);
+    for (const p of design.parts)
+      expect([p.part, open.has(p.part)]).toEqual([p.part, true]);
+    expect(canCarry(j, design)).toBe(true);
+    expect(analyse(design).verdict.good).toBe(true);
+    const d = deliver("small-wing freighter", "crate-next-door");
+    summary.push(line("small-wing freighter", "crate-next-door", d));
+    expect(d.run.done).toBe("delivered");
+    expect(d.stars).toBeGreaterThanOrEqual(1);
+  });
+});
 
 describe("the twists mean something", () => {
   it("twists aren't free: the starter with a cargo box misses apples' clock", () => {

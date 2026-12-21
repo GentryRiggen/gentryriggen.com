@@ -362,7 +362,13 @@ export const TERRAIN_BEND = 0.06;
 
 // Landing.
 const TOUCH_SINK = 3.5;
+/**
+ * Fastest a touchdown counts, m/s, for a plane whose stall is low; one
+ * that stalls higher comes down faster on its approach, so its limit is
+ * TOUCH_MARGIN over its approach speed (`touchSpeedLimit`).
+ */
 const TOUCH_SPEED = 35;
+const TOUCH_MARGIN = 8;
 const TOUCH_LEVEL = 15 * DEG;
 const LANDED_SPEED = 0.5;
 const APPROACH_RANGE = 600;
@@ -1673,7 +1679,8 @@ export function step(
       const level =
         Math.abs(att.bank) < TOUCH_LEVEL && Math.abs(att.pitch) < TOUCH_LEVEL;
       // Under a parachute any touch it lived through is a touchdown.
-      if (chuteOpen || (sink < TOUCH_SINK && speed < TOUCH_SPEED && level)) {
+      const fastest = touchSpeedLimit(stallSpeed(geo, weight));
+      if (chuteOpen || (sink < TOUCH_SINK && speed < fastest && level)) {
         s.phase = "rolling";
         s.braking = true;
         s.approach = null;
@@ -1819,6 +1826,18 @@ function balloonHold(s: FlightState, netUp: number): number {
     -most,
     most
   );
+}
+
+/**
+ * Fastest a wheels-down (or floats-down) touch may be going and still count
+ * as a touchdown, m/s, for a plane that stalls at `stall` m/s: TOUCH_SPEED,
+ * or for a high stall (over about 19 m/s: small wings carrying a lot) a
+ * little over its approach speed, so it can land at all. No wings (an
+ * infinite stall): TOUCH_SPEED.
+ */
+export function touchSpeedLimit(stall: number): number {
+  if (!Number.isFinite(stall)) return TOUCH_SPEED;
+  return Math.max(TOUCH_SPEED, APPROACH_SPEED * stall + TOUCH_MARGIN);
 }
 
 /** Stall speed holding up `weight` (N: the weight less any balloons'). */

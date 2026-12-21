@@ -16,6 +16,7 @@ import {
   createFlight,
   step,
   takeOff,
+  touchSpeedLimit,
   type FlightEvent,
   type FlightInput,
   type FlightState,
@@ -36,6 +37,7 @@ import {
   oneWingPlane,
   skidPlane,
   slowStartPlane,
+  smallWingFreighterPlane,
   testPlane,
 } from "./fixtures";
 
@@ -356,6 +358,36 @@ describe("flight step", () => {
     );
     expect(again.some((e) => e.type === "liftoff")).toBe(true);
     expect(again.some((e) => e.type === "stuck")).toBe(false);
+  });
+
+  it("the touchdown limit grows with the stall only for a high stall", () => {
+    // A low stall (the starter's, a big wing's): the old 35 m/s.
+    for (const stall of [0, 10, 15, 19])
+      expect(touchSpeedLimit(stall)).toBe(35);
+    // A high stall: a little over its approach speed (1.4 times the stall).
+    expect(touchSpeedLimit(25)).toBeCloseTo(1.4 * 25 + 8, 9);
+    expect(touchSpeedLimit(25)).toBeGreaterThan(35);
+    // No wings at all: never more than the old limit.
+    expect(touchSpeedLimit(Infinity)).toBe(35);
+  });
+
+  it("a high-stall plane meeting the runway at 38 m/s touches down", () => {
+    // Small wings carrying three propellers, two cargo boxes and the big
+    // tank: its stall is high, and it comes down faster than 35 m/s.
+    const s = launch(
+      smallWingFreighterPlane(),
+      v3(RW.centre.x - 200, RW.centre.y + 1.5, 0),
+      38,
+      0,
+      -0.8
+    );
+    let touched = false;
+    fly(s, 4, undefined, (_st, e) => {
+      if (e.some((x) => x.type === "touchdown")) touched = true;
+      return touched;
+    });
+    expect(touched).toBe(true);
+    expect(s.phase).toBe("rolling");
   });
 
   it("never lands by itself when flying level past the runway", () => {

@@ -444,6 +444,7 @@ const VERDICTS_BEFORE: Record<string, string> = {
   rocketsOnlyPlane: "ready",
   skidPlane: "ready",
   slowStartPlane: "ready",
+  smallWingFreighterPlane: "ready",
   speedyHaulerPlane: "ready",
   tailHeavyPlane: "tail-heavy",
   testPlane: "ready",
