@@ -5,6 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import { ExtrudeGeometry, Object3D, Shape, type DirectionalLight } from "three";
 import { HANGAR_POS } from "@/lib/wingworks/world/home";
+import type { AirportId } from "@/lib/wingworks/world/world";
+import ApproachLights from "../look/ApproachLights";
 import GoldenSky, { SkyReflection } from "../look/GoldenSky";
 import { LIGHT, SKY, SUN } from "../look/goldenHour";
 import { PALETTE } from "../look/palette";
@@ -69,18 +71,22 @@ interface FlightSceneProps {
   track: Track;
   /** The sea's waves and glitter hold still. */
   reducedMotion?: boolean;
+  /** A delivery's destination: its approach lights shine brighter. */
+  destination?: AirportId | null;
 }
 
 /**
- * The home island from the air at golden hour: a low warm sun, a gold
- * horizon whose haze melts the island into the sea, turquoise shallows,
- * woods, farms, a hamlet, the lighthouse, the runway and hangar, and clouds
- * all round. Only the plane casts a shadow: the sun's small shadow box rides
+ * The islands from the air at golden hour: a low warm sun, a gold horizon
+ * whose haze melts the islands into the sea, turquoise shallows, woods,
+ * farms, orchards, hamlets, the lighthouse, the wreck, the windmill and the
+ * waterfall, the runways with their approach lights, home's hangar, and
+ * clouds all round. Only the plane casts a shadow: the sun's small shadow box rides
  * along with it.
  */
 export default function FlightScene({
   track,
   reducedMotion = false,
+  destination = null,
 }: FlightSceneProps) {
   const sun = useRef<DirectionalLight>(null);
   const target = useMemo(() => new Object3D(), []);
@@ -150,6 +156,7 @@ export default function FlightScene({
         />
       </Environment>
       <World origin={ORIGIN} reducedMotion={reducedMotion} shafts />
+      <ApproachLights highlight={destination} />
       <HangarShed />
     </>
   );

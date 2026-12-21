@@ -14,6 +14,9 @@ import HangarBuilding from "./HangarBuilding";
 import { inShade } from "./shade";
 import Sunlight from "./Sunlight";
 
+/** The hangar's doors face home's runway: only home is drawn round it. */
+const HANGAR_ISLANDS = ["home"] as const;
+
 /** The turntable starts turning after this long untouched... */
 const IDLE_MS = 9000;
 /** ...and stops again after this long, so an idle hangar draws nothing. */
@@ -215,7 +218,11 @@ export default function HangarScene({
       </Environment>
       <HangarBuilding />
       <Sunlight />
-      <World origin={HANGAR_POS} reducedMotion={reducedMotion} />
+      <World
+        origin={HANGAR_POS}
+        islands={HANGAR_ISLANDS}
+        reducedMotion={reducedMotion}
+      />
       <group ref={table} rotation={REST_ROT}>
         <Turntable />
         <group position={[0, 0.11 + restHeight, 0]}>{children}</group>

@@ -7,8 +7,13 @@ import {
   type BufferGeometry,
   type InstancedMesh,
 } from "three";
-import type { World } from "@/lib/wingworks/world/world";
-import { scatterRocks, scatterTrees, type Prop } from "./scatter";
+import type { AirportId, World } from "@/lib/wingworks/world/world";
+import {
+  scatterRocks,
+  scatterTrees,
+  type Prop,
+  type TreeKind,
+} from "./scatter";
 import { boulder, palmTree, pineTree, roundTree } from "./shapes";
 
 interface KindProps {
@@ -71,12 +76,31 @@ function rockTint(t: number, out: Color): Color {
 
 interface ForestProps {
   world: World;
+  /** The islands whose woods are drawn. */
+  islands: readonly AirportId[];
 }
 
-/** The island's woods, palms and boulders (decoration: they never collide). */
-export default function Forest({ world }: ForestProps) {
-  const trees = useMemo(() => scatterTrees(world), [world]);
-  const rocks = useMemo(() => scatterRocks(world), [world]);
+/**
+ * The islands' woods, palms and boulders (decoration: they never collide),
+ * every island's of a kind in the same draw call.
+ */
+export default function Forest({ world, islands }: ForestProps) {
+  const key = islands.join(",");
+  const trees = useMemo(() => {
+    const out: Record<TreeKind, Prop[]> = { round: [], pine: [], palm: [] };
+    for (const id of key.split(",") as AirportId[]) {
+      const t = scatterTrees(world, id);
+      out.round.push(...t.round);
+      out.pine.push(...t.pine);
+      out.palm.push(...t.palm);
+    }
+    return out;
+  }, [world, key]);
+  const rocks = useMemo(
+    () =>
+      (key.split(",") as AirportId[]).flatMap((id) => scatterRocks(world, id)),
+    [world, key]
+  );
   return (
     <>
       <Kind make={roundTree} props={trees.round} tintOf={leafTint} sink={0.3} />

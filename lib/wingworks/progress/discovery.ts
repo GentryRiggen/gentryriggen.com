@@ -4,6 +4,7 @@ import { add, qRotate } from "../math";
 import type { FlightEvent, FlightState } from "../sim/flight";
 import type { Landmark, World } from "../world/world";
 import type { JobId } from "../jobs/jobs";
+import { LANDMARK_TOP } from "../world/landmarkSizes";
 
 export type DiscoveryId =
   | "land-palm"
@@ -29,13 +30,8 @@ export const FIND_RADIUS = 160;
 /** ...and less than this far (m) above the landmark's top. */
 export const FIND_ABOVE = 150;
 
-/** About how tall each landmark stands over its base, m. */
-const TOP: Partial<Record<Landmark["kind"], number>> = {
-  lighthouse: 28,
-  wreck: 10,
-  windmill: 22,
-  waterfall: 20,
-};
+/** How tall each landmark stands over its base, m, as it is drawn. */
+const TOP: Partial<Record<Landmark["kind"], number>> = LANDMARK_TOP;
 
 const FLYBYS = ["lighthouse", "wreck", "windmill", "waterfall"] as const;
 

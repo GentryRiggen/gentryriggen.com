@@ -211,6 +211,7 @@ const SCENES = [
   "wingworks-hangar",
   "wingworks-flight-island",
   "wingworks-flight-sea",
+  "wingworks-flight-archipelago",
 ] as const;
 
 test.afterAll(() => {
@@ -557,6 +558,19 @@ test.describe("Wingworks budget", () => {
     });
     record(
       "wingworks-flight-sea",
+      await measure(page, "__wingworksRenderInfo")
+    );
+  });
+
+  test("flight high over home toward Palm Key and Ridge Island", async ({
+    page,
+  }) => {
+    await openWingworks(page);
+    // Over home's south shore, high, heading north: Ridge Island ahead
+    // left, Palm Key ahead right, home below (lib/wingworks/world).
+    await holdWingworks(page, { x: 0, y: 600, z: 700, heading: -1.42 });
+    record(
+      "wingworks-flight-archipelago",
       await measure(page, "__wingworksRenderInfo")
     );
   });

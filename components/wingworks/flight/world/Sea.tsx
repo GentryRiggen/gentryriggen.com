@@ -12,7 +12,8 @@ import {
   UniformsUtils,
   Vector3,
 } from "three";
-import type { World } from "@/lib/wingworks/world/world";
+import { ISLANDS, islandReach } from "@/lib/wingworks/world/archipelago";
+import type { AirportId, World } from "@/lib/wingworks/world/world";
 import { SKY, SUN } from "../../look/goldenHour";
 import { SEA } from "../terrain";
 
@@ -21,38 +22,63 @@ const ZERO = { x: 0, y: 0, z: 0 };
 /** The sun's glitter on the water. */
 const GLINT = "#ffd08a";
 
-/** Half the side of the square the depth picture covers, m. */
-const REACH = 1200;
+/**
+ * Each island's depth picture reaches this far past its land's square, m
+ * (home's covers 1200 round the origin, as 0.3.0's).
+ */
+const PAST_LAND = 50;
 const TEXELS = 256;
 /** Heights are stored from -RANGE/2 to +RANGE/2 m. */
 const RANGE = 20;
 
+interface Patch {
+  cx: number;
+  cz: number;
+  half: number;
+}
+
+/** The square each island's depth picture covers. */
+function patchOf(id: AirportId): Patch {
+  const def = ISLANDS.find((d) => d.id === id);
+  if (!def) throw new Error(`wingworks: no island ${id}`);
+  const r = islandReach(def);
+  return { cx: r.cx, cz: r.cz, half: r.half + PAST_LAND };
+}
+
 /**
- * The sea floor's height under every texel, packed in a byte, and the open
- * sea's depth at the picture's border (what the water is outside it).
+ * The sea floor's height under every texel of each island's picture,
+ * packed in a byte, side by side in one texture (one picture per island,
+ * TEXELS square), and the open sea's depth at their borders (what the
+ * water is outside them).
  */
-function depthTexture(world: World): { texture: DataTexture; open: number } {
-  const data = new Uint8Array(TEXELS * TEXELS * 4);
+function depthTexture(
+  world: World,
+  patches: readonly Patch[]
+): { texture: DataTexture; open: number } {
+  const w = TEXELS * patches.length;
+  const data = new Uint8Array(w * TEXELS * 4);
   let border = 0;
   let borderCount = 0;
-  for (let j = 0; j < TEXELS; j++) {
-    for (let i = 0; i < TEXELS; i++) {
-      const x = ((i + 0.5) / TEXELS) * 2 * REACH - REACH;
-      const z = ((j + 0.5) / TEXELS) * 2 * REACH - REACH;
-      const h = world.heightAt(x, z);
-      const v = Math.round(Math.min(1, Math.max(0, h / RANGE + 0.5)) * 255);
-      const k = (j * TEXELS + i) * 4;
-      data[k] = v;
-      data[k + 1] = v;
-      data[k + 2] = v;
-      data[k + 3] = 255;
-      if (i === 0 || j === 0 || i === TEXELS - 1 || j === TEXELS - 1) {
-        border -= (v / 255 - 0.5) * RANGE;
-        borderCount++;
+  patches.forEach((p, n) => {
+    for (let j = 0; j < TEXELS; j++) {
+      for (let i = 0; i < TEXELS; i++) {
+        const x = p.cx + ((i + 0.5) / TEXELS) * 2 * p.half - p.half;
+        const z = p.cz + ((j + 0.5) / TEXELS) * 2 * p.half - p.half;
+        const h = world.heightAt(x, z);
+        const v = Math.round(Math.min(1, Math.max(0, h / RANGE + 0.5)) * 255);
+        const k = (j * w + n * TEXELS + i) * 4;
+        data[k] = v;
+        data[k + 1] = v;
+        data[k + 2] = v;
+        data[k + 3] = 255;
+        if (i === 0 || j === 0 || i === TEXELS - 1 || j === TEXELS - 1) {
+          border -= (v / 255 - 0.5) * RANGE;
+          borderCount++;
+        }
       }
     }
-  }
-  const t = new DataTexture(data, TEXELS, TEXELS, RGBAFormat);
+  });
+  const t = new DataTexture(data, w, TEXELS, RGBAFormat);
   t.magFilter = LinearFilter;
   t.minFilter = LinearFilter;
   t.needsUpdate = true;
@@ -85,7 +111,8 @@ const FRAGMENT = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D uDepth;
   uniform float uOpen;
-  uniform float uReach;
+  // Each island's picture: its centre (x, z) and half side.
+  uniform vec3 uPatch[ISLES];
   uniform float uRange;
   uniform float uTime;
   uniform vec3 uShallow;
@@ -119,18 +146,30 @@ const FRAGMENT = /* glsl */ `
   }
 
   void main() {
-    // Depth from the picture near the island, the open sea's depth outside
-    // it (eased into near the border, so its edge never shows), and the
-    // open sea deepening smoothly away from the island.
-    vec2 uv = vWorld.xz / (2.0 * uReach) + 0.5;
+    // Depth from an island's picture near it, the open sea's depth outside
+    // them all (eased into near each border, so its edge never shows), and
+    // the open sea deepening smoothly away from every island.
     float depth = uOpen;
-    vec2 fromMid = abs(uv - 0.5) * 2.0;
-    float rim = max(fromMid.x, fromMid.y);
-    if (rim < 1.0) {
-      float pic = -(texture2D(uDepth, uv).r - 0.5) * uRange;
-      depth = mix(pic, uOpen, smoothstep(0.9, 1.0, rim));
+    float away = 1.0;
+    // Half a texel in from each picture's sides, so none bleeds into the next.
+    float inset = 0.5 / float(TEXELS);
+    for (int n = 0; n < ISLES; n++) {
+      vec3 pc = uPatch[n];
+      vec2 rel = vWorld.xz - pc.xy;
+      vec2 uv = rel / (2.0 * pc.z) + 0.5;
+      vec2 fromMid = abs(uv - 0.5) * 2.0;
+      float rim = max(fromMid.x, fromMid.y);
+      if (rim < 1.0) {
+        vec2 at = vec2(
+          (float(n) + clamp(uv.x, inset, 1.0 - inset)) / float(ISLES),
+          uv.y
+        );
+        float pic = -(texture2D(uDepth, at).r - 0.5) * uRange;
+        depth = mix(pic, uOpen, smoothstep(0.9, 1.0, rim));
+      }
+      away = min(away, smoothstep(pc.z * 0.85, pc.z * 1.4, length(rel)));
     }
-    depth += 2.0 * smoothstep(uReach * 0.85, uReach * 1.4, length(vWorld.xz));
+    depth += 2.0 * away;
 
     vec3 toCam = cameraPosition + uOrigin - vWorld;
     float dist = length(toCam);
@@ -210,19 +249,35 @@ const FRAGMENT = /* glsl */ `
 
 interface SeaProps {
   world: World;
+  /** The islands whose shallows are drawn (default every one). */
+  islands?: readonly AirportId[];
   /** The world point drawn at the scene's origin. */
   origin?: { x: number; y: number; z: number };
   /** Waves, glitter and foam hold still. */
   reducedMotion?: boolean;
 }
 
-/** The sea, one big plane drawn by its own shader. */
+const ALL: readonly AirportId[] = ISLANDS.map((d) => d.id);
+
+/**
+ * The sea, one big plane drawn by its own shader, with turquoise shallows,
+ * foam and glitter round each island and open sea between them.
+ */
 export default function Sea({
   world,
+  islands = ALL,
   origin = ZERO,
   reducedMotion = false,
 }: SeaProps) {
-  const { texture: depth, open } = useMemo(() => depthTexture(world), [world]);
+  const key = islands.join(",");
+  const patches = useMemo(
+    () => key.split(",").map((id) => patchOf(id as AirportId)),
+    [key]
+  );
+  const { texture: depth, open } = useMemo(
+    () => depthTexture(world, patches),
+    [world, patches]
+  );
   useEffect(() => () => depth.dispose(), [depth]);
   const uniforms = useMemo(() => {
     const u = UniformsUtils.merge([
@@ -230,7 +285,9 @@ export default function Sea({
       {
         uDepth: { value: null },
         uOpen: { value: open },
-        uReach: { value: REACH },
+        uPatch: {
+          value: patches.map((p) => new Vector3(p.cx, p.cz, p.half)),
+        },
         uRange: { value: RANGE },
         uTime: { value: 0 },
         uShallow: { value: new Color(SEA.shallow) },
@@ -247,7 +304,11 @@ export default function Sea({
     // Set after the merge, which would clone the texture.
     u.uDepth.value = depth;
     return u;
-  }, [depth, open, origin.x, origin.y, origin.z]);
+  }, [depth, open, patches, origin.x, origin.y, origin.z]);
+  const defines = useMemo(
+    () => ({ ISLES: patches.length, TEXELS }),
+    [patches.length]
+  );
   const material = useRef<ShaderMaterial>(null);
   useFrame((_, delta) => {
     const m = material.current;
@@ -258,9 +319,11 @@ export default function Sea({
       <planeGeometry args={[18000, 18000, 1, 1]} />
       <shaderMaterial
         ref={material}
+        key={patches.length}
         vertexShader={VERTEX}
         fragmentShader={FRAGMENT}
         uniforms={uniforms}
+        defines={defines}
         fog
         toneMapped={false}
       />

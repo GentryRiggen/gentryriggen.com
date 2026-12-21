@@ -24,7 +24,7 @@ const v = new Vector3();
 const sc = new Vector3();
 const col = new Color();
 
-interface Place {
+export interface Place {
   at?: [number, number, number];
   turn?: [number, number, number];
   size?: [number, number, number];
@@ -65,7 +65,7 @@ export function merged(pieces: BufferGeometry[]): BufferGeometry {
 }
 
 /** Nudge each corner of a gem by a hash of where it is, so it's lumpy. */
-function lumpy(g: BufferGeometry, amount: number): BufferGeometry {
+export function lumpy(g: BufferGeometry, amount: number): BufferGeometry {
   const p = g.getAttribute("position");
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
@@ -140,7 +140,7 @@ const roofs = ["#c8613f", "#b85b4a", "#5f7f9e", "#8a6252", "#d07a4a"];
 const walls = ["#f3eee4", "#f6e7c8", "#e7eef2", "#f1ddd0", "#fbf8f2"];
 
 /** A gable roof (a triangular prism) along x, `w` long, `d` deep. */
-function gable(w: number, d: number, rise: number) {
+export function gable(w: number, d: number, rise: number) {
   const g = new CylinderGeometry(1, 1, 1, 3, 1);
   // Lay the prism on its side: its axis along x, one edge up.
   g.rotateZ(Math.PI / 2);
@@ -150,7 +150,7 @@ function gable(w: number, d: number, rise: number) {
   return g;
 }
 
-type Pieces = BufferGeometry[];
+export type Pieces = BufferGeometry[];
 
 export function house(tint: number, out: Pieces, place: Matrix4) {
   const wall = walls[Math.floor(tint * walls.length) % walls.length];

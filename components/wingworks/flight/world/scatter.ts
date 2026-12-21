@@ -1,11 +1,19 @@
-// Where the island's decorations stand: woods, lone trees, palms on the
-// beach, boulders, a farm and a hamlet. Decoration only (nothing here
-// collides); the world's own landmarks stay where lib/wingworks puts them.
-// Deterministic: the island looks the same every flight.
-import { runwayFrame, type World } from "@/lib/wingworks/world/world";
-import { WORLD } from "@/lib/wingworks/world/archipelago";
+// Where each island's decorations stand: woods, lone trees, palms on the
+// beaches, boulders, farms, orchards and hamlets. Decoration only (nothing
+// here collides); the world's own landmarks stay where lib/wingworks puts
+// them. Deterministic: the islands look the same every flight.
+import {
+  runwayFrame,
+  type AirportId,
+  type Landmark,
+  type Runway,
+  type World,
+} from "@/lib/wingworks/world/world";
+import { ISLANDS, islandReach, WORLD } from "@/lib/wingworks/world/archipelago";
 import { HANGAR_POS } from "@/lib/wingworks/world/home";
+import type { IslandDef } from "@/lib/wingworks/world/island";
 import { hash } from "../../look/hash";
+import { CELL, cellOf, snap } from "./lattice";
 
 /** Smooth value noise, 0..1, about `scale` metres across a bump. */
 export function noise(x: number, z: number, scale: number): number {
@@ -25,37 +33,193 @@ export function noise(x: number, z: number, scale: number): number {
 }
 
 const TAU = Math.PI * 2;
-/**
- * Shore radii round the home island (round the origin, where no other
- * island reaches), one every half degree. Only home's coast has headlands
- * so far; the other islands' come with drawing them.
- */
-const SHORE_STEPS = 720;
-let shoreTable: Float32Array | null = null;
 
-/** Where the home island's land meets the sea along each angle, m. */
-function shoreRadii(): Float32Array {
-  if (shoreTable) return shoreTable;
+/**
+ * How each island is dressed, past its shape: its own hashes, how high its
+ * beach goes, how rocky its coast is, how its trees grow and where its
+ * houses stand. Home's numbers are 0.3.0's, so home looks as it did.
+ */
+export interface IslandLook {
+  id: AirportId;
+  /** Offset into the hashes, so each island's scatter is its own. */
+  seed: number;
+  /** The top of the beach, m: sand below, grass above. */
+  sand: number;
+  /** The coast is rock where its angular noise passes this (higher: less). */
+  rockyFrom: number;
+  /** The landmark whose point of the coast is always rock, if any. */
+  point: Landmark["kind"] | null;
+  /** How thickly palms line the beaches (home 1). */
+  palms: number;
+  /** Of the trees inland, the share that are palms. */
+  inlandPalms: number;
+  /** Pines grow from about this high, m. */
+  pinesFrom: number;
+  /** No trees above this, m. */
+  treeLine: number;
+  /** No trees steeper than this (the ground's gradient). */
+  treeSlope: number;
+  /** Bare rock where it is steeper than this (1 - the face normal's y). */
+  steepFrom: number;
+  /** Bare pale rock from this high, m. */
+  rockTop: number;
+  /** Clusters of houses: centre, how many, how far round. */
+  hamlets: { x: number; z: number; n: number; r: number }[];
+}
+
+export const LOOKS: Record<AirportId, IslandLook> = {
+  home: {
+    id: "home",
+    seed: 0,
+    sand: 3.2,
+    rockyFrom: 0.72,
+    point: "lighthouse",
+    palms: 1,
+    inlandPalms: 0,
+    pinesFrom: 48,
+    treeLine: 118,
+    treeSlope: 0.85,
+    steepFrom: 0.13,
+    rockTop: 112,
+    hamlets: [{ x: -520, z: -40, n: 9, r: 34 }],
+  },
+  // Low and sandy: wide beaches, palms everywhere, a reef of rock where
+  // the wreck lies, a few beach houses by the airport.
+  palm: {
+    id: "palm",
+    seed: 37.1,
+    sand: 5.6,
+    rockyFrom: 0.86,
+    point: "wreck",
+    palms: 1.8,
+    inlandPalms: 0.75,
+    pinesFrom: 999,
+    treeLine: 118,
+    treeSlope: 0.85,
+    steepFrom: 0.13,
+    rockTop: 112,
+    hamlets: [{ x: 2215, z: -1030, n: 4, r: 22 }],
+  },
+  // Gentle and green: orchards in rows, a farm, a windmill on the hill.
+  orchard: {
+    id: "orchard",
+    seed: 71.3,
+    sand: 3.2,
+    rockyFrom: 0.74,
+    point: null,
+    palms: 0.7,
+    inlandPalms: 0,
+    pinesFrom: 999,
+    treeLine: 118,
+    treeSlope: 0.85,
+    steepFrom: 0.13,
+    rockTop: 112,
+    hamlets: [{ x: 470, z: 2450, n: 5, r: 26 }],
+  },
+  // Steep and wooded: pines up the ridge, rock along much of the coast.
+  ridge: {
+    id: "ridge",
+    seed: 113.9,
+    sand: 3.2,
+    rockyFrom: 0.6,
+    point: null,
+    palms: 0.6,
+    inlandPalms: 0,
+    pinesFrom: 26,
+    treeLine: 158,
+    treeSlope: 1.4,
+    steepFrom: 0.29,
+    rockTop: 152,
+    hamlets: [{ x: -2420, z: -1830, n: 4, r: 24 }],
+  },
+};
+
+/**
+ * Everything the scatter knows of one island: its shape and look, the
+ * square it is drawn over, and (made on first use) its shore table.
+ */
+interface Isle {
+  def: IslandDef;
+  look: IslandLook;
+  reach: { cx: number; cz: number; half: number };
+  /** Its landmark's angle round it, whose point is always rock. */
+  pointAngle: number | null;
+  shore: Float32Array | null;
+}
+
+const ISLES: Isle[] = ISLANDS.map((def) => {
+  const look = LOOKS[def.id];
+  const reach = islandReach(def);
+  const l = look.point
+    ? WORLD.landmarks.find((m) => m.kind === look.point)
+    : undefined;
+  return {
+    def,
+    look,
+    reach,
+    pointAngle: l
+      ? Math.atan2(l.pos.z - def.centre.z, l.pos.x - def.centre.x)
+      : null,
+    shore: null,
+  };
+});
+
+function isleById(id: AirportId): Isle {
+  const i = ISLES.find((x) => x.def.id === id);
+  if (!i) throw new Error(`wingworks: no island ${id}`);
+  return i;
+}
+
+/** The island whose square (x, z) is in, else the nearest. */
+function isleAt(x: number, z: number): Isle {
+  let best = ISLES[0];
+  let bestK = Infinity;
+  for (const i of ISLES) {
+    const k = Math.max(
+      Math.abs(x - i.reach.cx) / i.reach.half,
+      Math.abs(z - i.reach.cz) / i.reach.half
+    );
+    if (k <= 1) return i;
+    if (k < bestK) {
+      bestK = k;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** The look of the island at (x, z). */
+export function lookAt(x: number, z: number): IslandLook {
+  return isleAt(x, z).look;
+}
+
+/** Shore radii round each island's centre, one every half degree. */
+const SHORE_STEPS = 720;
+
+/** Where an island's land meets the sea along each angle, m. */
+function shoreRadii(isle: Isle): Float32Array {
+  if (isle.shore) return isle.shore;
+  const { x: cx, z: cz } = isle.def.centre;
   const t = new Float32Array(SHORE_STEPS);
   for (let i = 0; i < SHORE_STEPS; i++) {
     const c = Math.cos((i / SHORE_STEPS) * TAU);
     const s = Math.sin((i / SHORE_STEPS) * TAU);
-    let lo = 1150;
-    while (lo > 0 && WORLD.heightAt(lo * c, lo * s) <= 0) lo -= 10;
+    let lo = isle.reach.half;
+    while (lo > 0 && WORLD.heightAt(cx + lo * c, cz + lo * s) <= 0) lo -= 10;
     let hi = lo + 10;
     for (let k = 0; k < 12; k++) {
       const mid = (lo + hi) / 2;
-      if (WORLD.heightAt(mid * c, mid * s) > 0) lo = mid;
+      if (WORLD.heightAt(cx + mid * c, cz + mid * s) > 0) lo = mid;
       else hi = mid;
     }
     t[i] = lo;
   }
-  shoreTable = t;
+  isle.shore = t;
   return t;
 }
 
-function shoreRadius(a: number): number {
-  const t = shoreRadii();
+function shoreRadius(isle: Isle, a: number): number {
+  const t = shoreRadii(isle);
   const f = ((((a / TAU) % 1) + 1) % 1) * SHORE_STEPS;
   const i = Math.floor(f);
   const r0 = t[i % SHORE_STEPS];
@@ -64,37 +228,38 @@ function shoreRadius(a: number): number {
 
 /** Knots of the angular noise that picks the rocky stretches. */
 const COAST_KNOTS = 11;
-/** The lighthouse's angle round the island: its point is always rock. */
-const LIGHTHOUSE_ANGLE = (() => {
-  const l = WORLD.landmarks.find((m) => m.kind === "lighthouse");
-  return l ? Math.atan2(l.pos.z, l.pos.x) : 2.4;
-})();
 
-/** 0..1 round the coast: high along its rocky stretches. */
-function rockyCoast(a: number): number {
+/** 0..1 round an island's coast: high along its rocky stretches. */
+function rockyCoast(isle: Isle, a: number): number {
+  const seed = 61.3 + isle.look.seed;
   const f = ((((a / TAU) % 1) + 1) % 1) * COAST_KNOTS;
   const i = Math.floor(f);
   const t = f - i;
   const s = t * t * (3 - 2 * t);
-  const v0 = hash(i % COAST_KNOTS, 61.3);
-  const v = v0 + (hash((i + 1) % COAST_KNOTS, 61.3) - v0) * s;
-  const stretch = Math.min(1, Math.max(0, (v - 0.72) / 0.12));
-  let da = Math.abs(a - LIGHTHOUSE_ANGLE) % TAU;
+  const v0 = hash(i % COAST_KNOTS, seed);
+  const v = v0 + (hash((i + 1) % COAST_KNOTS, seed) - v0) * s;
+  const stretch = Math.min(1, Math.max(0, (v - isle.look.rockyFrom) / 0.12));
+  if (isle.pointAngle === null) return stretch;
+  let da = Math.abs(a - isle.pointAngle) % TAU;
   if (da > Math.PI) da = TAU - da;
   return Math.max(stretch, Math.exp(-((da / 0.17) ** 2)));
 }
 
 /**
  * 0..1: how much of a rocky headland this is. High along a few stretches of
- * the home island's coast (always the lighthouse's point), from the water
- * up to a ragged edge some 20 to 50 m inland, and 0 further in, where the
- * beaches and meadows are.
+ * each island's coast (always the point its landmark stands on, where that
+ * is on the coast: home's lighthouse, Palm Key's reef by the wreck), from
+ * the water up to a ragged edge some 20 to 50 m inland, and 0 further in,
+ * where the beaches and meadows are.
  */
 export function headland(x: number, z: number): number {
-  const a = Math.atan2(z, x);
-  const coast = rockyCoast(a);
+  const isle = isleAt(x, z);
+  const dx = x - isle.def.centre.x;
+  const dz = z - isle.def.centre.z;
+  const a = Math.atan2(dz, dx);
+  const coast = rockyCoast(isle, a);
   if (coast <= 0) return 0;
-  const inland = shoreRadius(a) - Math.hypot(x, z);
+  const inland = shoreRadius(isle, a) - Math.hypot(dx, dz);
   const edge = 18 + noise(x + 77, z - 13, 38) * 24;
   const fade = 1 - (inland - edge) / 20;
   return coast * Math.min(1, Math.max(0, fade));
@@ -132,10 +297,14 @@ export interface Farm {
   rot: number;
 }
 
-/** The farm in the island's flat south-west, beside the low lumps. */
+/**
+ * The farms: two in the home island's flat south-west, beside the low
+ * lumps (as 0.3.0), and one on Orchard Isle's east side.
+ */
 export const FARMS: Farm[] = [
   { x: -250, z: 360, halfU: 118, halfV: 74, rot: 0 },
   { x: 150, z: 420, halfU: 88, halfV: 59, rot: 0 },
+  { x: 575, z: 2700, halfU: 74, halfV: 52, rot: 0 },
 ];
 
 /** Position in a farm's frame, or null outside it. */
@@ -152,19 +321,43 @@ export function inFarm(x: number, z: number): { u: number; v: number } | null {
   return null;
 }
 
-/** The hamlet: a loose ring of houses round a green. */
-const HAMLET = { x: -520, z: -40 };
+/**
+ * Orchards: rows of round fruit trees, east to west, one row on every
+ * other terrain cell, so the grass between the rows (an alley a cell
+ * wide) shows as stripes. Whole cells, from (x0, z0) to (x1, z1).
+ */
+export interface Orchard {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
 
-function nearHamlet(x: number, z: number): boolean {
-  return Math.hypot(x - HAMLET.x, z - HAMLET.z) < 62;
+/** Orchard Isle's orchards: on the hill's flank and down by the south bay. */
+export const ORCHARDS: Orchard[] = [
+  { x0: 250, z0: 2215, x1: 420, z1: 2420 },
+  { x0: 165, z0: 2690, x1: 320, z1: 2850 },
+];
+
+/**
+ * In an orchard: 1 on a row of trees, 0 in an alley between them, null
+ * outside every orchard.
+ */
+export function inOrchard(x: number, z: number): 0 | 1 | null {
+  const sx = snap(x);
+  const sz = snap(z);
+  for (const o of ORCHARDS)
+    if (sx >= o.x0 && sx < o.x1 && sz >= o.z0 && sz < o.z1)
+      return cellOf(z) % 2 === 0 ? 1 : 0;
+  return null;
 }
 
 /**
- * True where nothing tall should stand: the runway with a long approach
- * at each end, the hangar's yard and the tower, a margin round each.
+ * True where nothing tall should stand: the island's runway with a long
+ * approach at each end, home's hangar yard and tower, a margin round each.
  */
-export function keepClear(world: World, x: number, z: number): boolean {
-  for (const r of world.runways) {
+function keepClear(runways: readonly Runway[], x: number, z: number): boolean {
+  for (const r of runways) {
     const { u, v } = runwayFrame(r, x, z);
     if (Math.abs(u) < r.length / 2 + 420 && Math.abs(v) < r.width / 2 + 55)
       return true;
@@ -186,36 +379,93 @@ function slopeAt(world: World, x: number, z: number): number {
   return Math.hypot(dx, dz);
 }
 
+/**
+ * What the scatter of one island works from: its look, its runways (only
+ * its own: another island's approach is no business of this one's), its
+ * world landmarks, and the square of the grid it walks, lined up with
+ * home's (-r..r round the origin).
+ */
+function scatterFor(world: World, id: AirportId) {
+  const isle = isleById(id);
+  const { cx, cz, half } = isle.reach;
+  const inside = (x: number, z: number) =>
+    Math.abs(x - cx) <= half && Math.abs(z - cz) <= half;
+  const runways = world.runways.filter((r) => inside(r.centre.x, r.centre.z));
+  const landmarks = world.landmarks.filter((l) => inside(l.pos.x, l.pos.z));
+  // Home's walk is -1000..1000 round the origin, 150 m in from its square.
+  const R = half - 150;
+  return {
+    isle,
+    look: isle.look,
+    runways,
+    landmarks,
+    inside,
+    gx0: cx - R,
+    gx1: cx + R,
+    gz0: cz - R,
+    gz1: cz + R,
+    /** Clear of the windmill and the waterfall's course. */
+    nearLandmark(x: number, z: number): boolean {
+      for (const l of landmarks) {
+        if (l.kind === "windmill" && Math.hypot(x - l.pos.x, z - l.pos.z) < 34)
+          return true;
+        if (l.kind === "waterfall") {
+          // Down the slope from the lip, the way it falls.
+          const dx = x - l.pos.x;
+          const dz = z - l.pos.z;
+          const along = dx * Math.cos(l.rot) + dz * Math.sin(l.rot);
+          const off = -dx * Math.sin(l.rot) + dz * Math.cos(l.rot);
+          if (along > -20 && along < 175 && Math.abs(off) < 16) return true;
+        }
+      }
+      return false;
+    },
+    nearHamlet(x: number, z: number): boolean {
+      return isle.look.hamlets.some(
+        (h) => Math.hypot(x - h.x, z - h.z) < h.r + 28
+      );
+    },
+  };
+}
+
 const SPACING = 15;
 
-/** Every tree on the island, by kind. */
-export function scatterTrees(world: World): Record<TreeKind, Prop[]> {
+/** Every tree on one island (home unless named), by kind. */
+export function scatterTrees(
+  world: World,
+  id: AirportId = "home"
+): Record<TreeKind, Prop[]> {
   const out: Record<TreeKind, Prop[]> = { round: [], pine: [], palm: [] };
-  const R = 1000;
-  for (let gz = -R; gz <= R; gz += SPACING) {
-    for (let gx = -R; gx <= R; gx += SPACING) {
-      const j1 = hash(gx * 0.13, gz * 0.17);
-      const j2 = hash(gz * 0.11 + 7, gx * 0.19 - 3);
+  const sc = scatterFor(world, id);
+  const { look, isle } = sc;
+  const k = look.seed;
+  const { x: ox, z: oz } = isle.def.centre;
+  for (let gz = sc.gz0; gz <= sc.gz1; gz += SPACING) {
+    for (let gx = sc.gx0; gx <= sc.gx1; gx += SPACING) {
+      const j1 = hash(gx * 0.13 + k, gz * 0.17);
+      const j2 = hash(gz * 0.11 + 7 + k, gx * 0.19 - 3);
       const x = gx + (j1 - 0.5) * SPACING * 0.9;
       const z = gz + (j2 - 0.5) * SPACING * 0.9;
       const h = world.heightAt(x, z);
       if (h < 1.6) continue;
-      if (keepClear(world, x, z) || inFarm(x, z)) continue;
-      if (nearHamlet(x, z)) continue;
-      const pick = hash(x * 0.31 + 1, z * 0.29 - 2);
+      if (keepClear(sc.runways, x, z) || inFarm(x, z)) continue;
+      if (inOrchard(x, z) !== null) continue;
+      if (sc.nearHamlet(x, z)) continue;
+      const pick = hash(x * 0.31 + 1 + k, z * 0.29 - 2);
       const slope = slopeAt(world, x, z);
       const rot = hash(x, z + 5) * Math.PI * 2;
       const tint = hash(x + 3, z - 9);
       // Palms along the beaches, in loose groups, leaning a little out to
       // sea (a palm's lean is along its own +x); none on the rocks.
-      if (h < 5) {
-        const grove = noise(x + 40, z - 70, 90);
+      if (h < look.sand + 1.8) {
+        const grove = noise(x + 40 + k, z - 70, 90);
+        const from = 0.32 / look.palms;
         if (
-          grove > 0.32 &&
-          pick < Math.min(0.65, (grove - 0.32) * 2) &&
+          grove > from &&
+          pick < Math.min(0.65, (grove - from) * 2 * look.palms) &&
           headland(x, z) < 0.4
         ) {
-          const seaward = -Math.atan2(z, x) + (tint - 0.5) * 0.9;
+          const seaward = -Math.atan2(z - oz, x - ox) + (tint - 0.5) * 0.9;
           out.palm.push({
             x,
             y: h,
@@ -227,52 +477,94 @@ export function scatterTrees(world: World): Record<TreeKind, Prop[]> {
         }
         continue;
       }
-      if (h > 118 || slope > 0.85) continue;
+      if (h > look.treeLine || slope > look.treeSlope) continue;
+      if (sc.nearLandmark(x, z)) continue;
       const wood = woodiness(x, z);
       // Woods where the noise says so; the odd lone tree in the open.
       let p = wood > 0.52 ? Math.min(0.7, (wood - 0.52) * 2.8) : 0.035;
-      // Pine woods up the hill's shoulders, thinning towards the top.
-      if (h > 38) p = Math.max(p, 0.42 - Math.max(0, h - 80) * 0.008);
+      // Pine woods up the hills' shoulders, thinning towards the top.
+      if (h > look.pinesFrom - 10)
+        p = Math.max(p, 0.42 - Math.max(0, h - look.treeLine + 38) * 0.008);
       if (slope > 0.5) p *= 0.5;
       if (pick >= p) continue;
-      // Rounded trees inland, pines only up the hill.
-      const highUp = h > 48 + noise(x, z, 60) * 30;
+      // Rounded trees inland, pines only up the hills; on Palm Key mostly
+      // palms all the way across.
+      const highUp = h > look.pinesFrom + noise(x, z, 60) * 30;
       const s = 0.75 + hash(x * 1.7, z * 0.7) * 0.55 + (wood > 0.6 ? 0.15 : 0);
-      (highUp ? out.pine : out.round).push({
-        x,
-        y: h,
-        z,
-        s,
-        rot,
-        tint,
-      });
+      if (look.inlandPalms > 0 && hash(x * 0.9 - k, z * 1.3) < look.inlandPalms)
+        out.palm.push({
+          x,
+          y: h,
+          z,
+          s: 0.85 + tint * 0.5,
+          rot: -Math.atan2(z - oz, x - ox) + (tint - 0.5) * 2,
+          tint,
+        });
+      else
+        (highUp ? out.pine : out.round).push({
+          x,
+          y: h,
+          z,
+          s,
+          rot,
+          tint,
+        });
     }
   }
   // The world's own trees join the round ones.
-  for (const l of world.landmarks)
+  for (const l of sc.landmarks)
     if (
       l.kind === "tree" &&
       !inFarm(l.pos.x, l.pos.z) &&
-      !nearHamlet(l.pos.x, l.pos.z)
-    )
-      out.round.push({
+      inOrchard(l.pos.x, l.pos.z) === null &&
+      !sc.nearHamlet(l.pos.x, l.pos.z)
+    ) {
+      const t = {
         x: l.pos.x,
         y: l.pos.y,
         z: l.pos.z,
         s: l.scale * 0.85,
         rot: l.rot,
         tint: hash(l.pos.x, l.pos.z),
-      });
+      };
+      if (look.inlandPalms > 0 && t.tint < look.inlandPalms)
+        out.palm.push({ ...t, s: 0.85 + t.tint * 0.5 });
+      else out.round.push(t);
+    }
+  // The orchards' fruit trees: small, round and in rows.
+  for (const o of ORCHARDS) {
+    if (!sc.inside((o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2)) continue;
+    for (let z = snap(o.z0); z < o.z1; z += CELL) {
+      if (inOrchard(o.x0 + CELL, z) !== 1) continue;
+      for (let x = snap(o.x0) - CELL / 4; x < o.x1; x += CELL / 2) {
+        if (inOrchard(x, z) === null) continue;
+        const h = world.heightAt(x, z);
+        if (h < 3 || keepClear(sc.runways, x, z)) continue;
+        const tint = hash(x * 0.7 + 5, z * 0.3);
+        out.round.push({
+          x,
+          y: h,
+          z,
+          s: 0.5 + tint * 0.12,
+          rot: hash(z, x) * Math.PI * 2,
+          tint: 0.55 + tint * 0.45,
+        });
+      }
+    }
+  }
   return out;
 }
 
 /**
- * Boulders: the world's shore rocks, more on the hill and along the
- * waterline, and clusters of big ones on the home island's headlands.
+ * Boulders on one island (home unless named): the world's shore rocks,
+ * more on the hills and along the waterline, and clusters of big ones on
+ * the headlands.
  */
-export function scatterRocks(world: World): Prop[] {
+export function scatterRocks(world: World, id: AirportId = "home"): Prop[] {
   const out: Prop[] = [];
-  for (const l of world.landmarks)
+  const sc = scatterFor(world, id);
+  const k = sc.look.seed;
+  for (const l of sc.landmarks)
     if (l.kind === "rock")
       out.push({
         x: l.pos.x,
@@ -282,17 +574,17 @@ export function scatterRocks(world: World): Prop[] {
         rot: l.rot,
         tint: hash(l.pos.x, l.pos.z),
       });
-  const R = 1000;
   const step = 22;
-  for (let gz = -R; gz <= R; gz += step) {
-    for (let gx = -R; gx <= R; gx += step) {
-      const x = gx + (hash(gx * 0.7, gz * 0.3) - 0.5) * step;
-      const z = gz + (hash(gz * 0.5, gx * 0.9 + 2) - 0.5) * step;
+  for (let gz = sc.gz0; gz <= sc.gz1; gz += step) {
+    for (let gx = sc.gx0; gx <= sc.gx1; gx += step) {
+      const x = gx + (hash(gx * 0.7 + k, gz * 0.3) - 0.5) * step;
+      const z = gz + (hash(gz * 0.5 + k, gx * 0.9 + 2) - 0.5) * step;
       const h = world.heightAt(x, z);
-      if (h < -1.5 || keepClear(world, x, z) || inFarm(x, z)) continue;
+      if (h < -1.5 || keepClear(sc.runways, x, z) || inFarm(x, z)) continue;
+      if (inOrchard(x, z) !== null) continue;
       const slope = slopeAt(world, x, z);
-      const pick = hash(x * 0.23 - 4, z * 0.37 + 8);
-      // On the steep hill, and along the waterline here and there.
+      const pick = hash(x * 0.23 - 4 + k, z * 0.37 + 8);
+      // On the steep hills, and along the waterline here and there.
       const want =
         h > 30 ? Math.min(0.5, slope * 0.5 + (h > 100 ? 0.15 : 0)) : 0;
       const shore =
@@ -309,36 +601,41 @@ export function scatterRocks(world: World): Prop[] {
     }
   }
   // Clusters of big boulders (3 to 13 m, a big one in the middle) along the
-  // headlands, from the grass down into the water, mostly half buried.
-  const lighthouse = world.landmarks.find((l) => l.kind === "lighthouse");
+  // headlands, from the grass down into the water, mostly half buried,
+  // clear of the landmark on the point.
+  const point = sc.look.point
+    ? sc.landmarks.find((l) => l.kind === sc.look.point)
+    : undefined;
+  // The lighthouse's cottage stands 4 m east of it; the wreck is longer.
+  const clearOfPoint = (x: number, z: number): boolean =>
+    !point ||
+    (point.kind === "wreck"
+      ? Math.hypot(x - point.pos.x, z - point.pos.z) >= 26
+      : Math.hypot(x - point.pos.x - 4, z - point.pos.z) >= 16);
   const cstep = 24;
-  for (let gz = -R; gz <= R; gz += cstep) {
-    for (let gx = -R; gx <= R; gx += cstep) {
-      const cx = gx + (hash(gx * 0.41 + 5, gz * 0.17 - 3) - 0.5) * cstep;
-      const cz = gz + (hash(gz * 0.23 - 1, gx * 0.61 + 9) - 0.5) * cstep;
+  for (let gz = sc.gz0; gz <= sc.gz1; gz += cstep) {
+    for (let gx = sc.gx0; gx <= sc.gx1; gx += cstep) {
+      const cx = gx + (hash(gx * 0.41 + 5 + k, gz * 0.17 - 3) - 0.5) * cstep;
+      const cz = gz + (hash(gz * 0.23 - 1 + k, gx * 0.61 + 9) - 0.5) * cstep;
       if (headland(cx, cz) < 0.55) continue;
       const hc = world.heightAt(cx, cz);
-      if (hc < -3 || hc > 12 || keepClear(world, cx, cz)) continue;
+      if (hc < -3 || hc > 12 || keepClear(sc.runways, cx, cz)) continue;
       if (hash(cx * 0.19 - 7, cz * 0.31 + 2) > 0.75) continue;
       const n = 2 + Math.floor(hash(cx * 0.7, cz * 0.9 - 4) * 4);
-      for (let k = 0; k < n; k++) {
-        const a = hash(cx + k * 3.1, cz - k * 1.7) * Math.PI * 2;
-        const r = k === 0 ? 0 : 5 + hash(cz + k, cx - k * 2.3) * 10;
+      for (let j = 0; j < n; j++) {
+        const a = hash(cx + j * 3.1, cz - j * 1.7) * Math.PI * 2;
+        const r = j === 0 ? 0 : 5 + hash(cz + j, cx - j * 2.3) * 10;
         const x = cx + Math.cos(a) * r;
         const z = cz + Math.sin(a) * r;
         const h = world.heightAt(x, z);
         if (h < -2.5) continue;
-        if (
-          lighthouse &&
-          Math.hypot(x - lighthouse.pos.x - 4, z - lighthouse.pos.z) < 16
-        )
-          continue;
+        if (!clearOfPoint(x, z)) continue;
         const big = hash(x * 1.3 + 2, z * 0.7 - 5);
         out.push({
           x,
           y: h,
           z,
-          s: k === 0 ? 2.4 + big * 1.4 : 1 + big * big * 1.8,
+          s: j === 0 ? 2.4 + big * 1.4 : 1 + big * big * 1.8,
           rot: hash(z * 0.9, x * 1.1) * Math.PI * 2,
           tint: hash(x + 4, z - 2),
         });
@@ -348,9 +645,17 @@ export function scatterRocks(world: World): Prop[] {
   return out;
 }
 
-/** Houses round the hamlet's green, and the farm's barn, silo and sheds. */
-export function scatterBuildings(world: World): Building[] {
+/**
+ * One island's houses (home unless named) round each hamlet's green, and
+ * each farm's barn, silo and sheds.
+ */
+export function scatterBuildings(
+  world: World,
+  id: AirportId = "home"
+): Building[] {
   const out: Building[] = [];
+  const sc = scatterFor(world, id);
+  const k = sc.look.seed;
   const at = (
     kind: Building["kind"],
     x: number,
@@ -367,19 +672,23 @@ export function scatterBuildings(world: World): Building[] {
       s,
       tint: hash(x * 0.9, z * 1.1),
     });
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + hash(i, 3) * 0.3;
-    const r = 34 + hash(i, 7) * 14;
-    // Each house faces the green.
-    at(
-      "house",
-      HAMLET.x + Math.cos(a) * r,
-      HAMLET.z + Math.sin(a) * r,
-      -a + Math.PI / 2,
-      0.9 + hash(i, 9) * 0.35
-    );
+  for (const hm of sc.look.hamlets) {
+    for (let i = 0; i < hm.n; i++) {
+      const a = (i / hm.n) * Math.PI * 2 + hash(i + k, 3) * 0.3;
+      const r = hm.r + hash(i + k, 7) * 14;
+      // Each house faces the green.
+      at(
+        "house",
+        hm.x + Math.cos(a) * r,
+        hm.z + Math.sin(a) * r,
+        -a + Math.PI / 2,
+        0.9 + hash(i + k, 9) * 0.35
+      );
+    }
   }
+  const { cx, cz, half } = sc.isle.reach;
   for (const f of FARMS) {
+    if (Math.abs(f.x - cx) > half || Math.abs(f.z - cz) > half) continue;
     const c = Math.cos(f.rot);
     const s = Math.sin(f.rot);
     // The yard at one corner, outside the fields.
