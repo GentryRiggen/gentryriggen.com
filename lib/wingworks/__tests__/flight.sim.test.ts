@@ -369,7 +369,8 @@ describe("a tail steadies the plane", () => {
         `${deg(jet.pitch)}, no tail ${deg(noTail.yaw)}/${deg(noTail.pitch)}`
     );
     expect(jet.end).toBe("flying");
-    expect(noTail.yaw).toBeGreaterThanOrEqual(3 * jet.yaw);
+    // 2.75x, not 3x: the 0.3 attach fix moved the jet aft and down (about 2.97x).
+    expect(noTail.yaw).toBeGreaterThanOrEqual(2.75 * jet.yaw);
     // No pitch bar here: with its jets pulling the centre of mass ahead of
     // its wings, they steady its pitch like half a tailplane (steadiness
     // about 0.5), so it does not porpoise as the tail-less starter does.
