@@ -29,6 +29,7 @@ import {
   type ResolvedPart,
 } from "../build/layout";
 import type { PlaneDesign } from "../build/design";
+import { starterPlane } from "../starter";
 import {
   onRunway,
   runwayFrame,
@@ -40,11 +41,13 @@ import {
 import { AIR, G, aeroLoads, liftCoefficient, surfaceForce } from "./aero";
 import {
   applyImpacts,
+  sinkInSea,
   stepDebris,
   type CrashCause,
   type Debris,
   type Impact,
 } from "./damage";
+import { gust } from "./gust";
 import { massProps, type Mat3, type MassProps } from "./mass";
 
 export type { CrashCause, Debris } from "./damage";
@@ -87,7 +90,7 @@ export interface FlightState {
   fuelMax: number;
   phase: Phase;
   /**
-   * Seconds on the ground going nowhere (see `step`); 6 s makes `stuck`.
+   * Seconds on the ground going nowhere (see `step`); 4 s makes `stuck`.
    * After a crash: seconds the wreck has been still.
    */
   groundTime: number;
@@ -116,6 +119,11 @@ export interface FlightState {
   trim: number;
   /** The wreck has come to rest after a crash: it no longer moves. */
   settled: boolean;
+  /**
+   * Seconds on the takeoff roll at the speed its wings lift it off, without
+   * lifting off (see AT_SPEED_GIVE_UP).
+   */
+  atSpeedTime: number;
 }
 
 export type FlightEvent =
@@ -140,6 +148,15 @@ const PITCH_CLAMP = 35 * DEG;
 const HELPER_ACCEL = 60 * DEG;
 /** Rate tracking gain: how quickly the helper matches its wanted rates. */
 const RATE_GAIN = 6;
+/**
+ * The share of the helper's pitch and yaw (gain and cap) a plane with no
+ * tail surfaces keeps; the rest comes with its tail (`steadiness`), so a
+ * tail-less plane is still steerable but fishtails and porpoises.
+ */
+const UNSTEADY_FLOOR = 0.25;
+const STEADY = { pitch: 1, yaw: 1 };
+/** The gust is felt in full from this speed, m/s (none standing still). */
+const GUST_FULL_SPEED = 10;
 /** How fast the pitch trim builds, per second. */
 const TRIM_GAIN = 3;
 const MAX_ROLL_RATE = 60 * DEG;
@@ -151,7 +168,21 @@ const CLIMB_OUT = 6 * DEG;
 const SAFE_AGL = 70;
 /** Alpha above which the helper starts pushing the nose down. */
 const ALPHA_LIMIT = 12 * DEG;
-const STUCK_AFTER = 6;
+const STUCK_AFTER = 4;
+/**
+ * At the speed its wings lift it off but still on the ground this long, s:
+ * it is not going to get up (it can't rotate, or something holds it down).
+ */
+const AT_SPEED_GIVE_UP = 3;
+/** Banked this far on the takeoff roll, it is rolling over, not taking off. */
+const ROLL_BANK = 20 * DEG;
+/**
+ * A build whose own roll torque at its lift-off speed is more than this
+ * many times what the helper may hold (HELPER_CAP on x) rolls over the
+ * moment it gets light: one wing, say. A mildly lopsided build is under
+ * 1; one wing is over 4.
+ */
+const ROLL_HOLD = 1.5;
 /** Metres in from a runway's end where a takeoff lines up (as the spawn). */
 const LINE_UP_IN = 15;
 /** Even a plane that looks able to fly gives up after this long rolling. */
@@ -169,6 +200,10 @@ const MU_ROLL_GRASS = 0.1;
 const MU_BRAKE = 0.25;
 const MU_SIDE = 0.8;
 const MU_SLIDE = 0.7;
+/** Water against anything moving through it (no tearing, no rolling). */
+const MU_WATER = 0.3;
+/** Slower than this (m/s) in the sea, a plane without floats sinks. */
+const SEA_REST = 2;
 const TAXI_RATE = 0.4; // rad/s of steering on the ground at full roll
 /**
  * Most the terrain bends away from its tangent plane, m per m^2 (about
@@ -246,6 +281,13 @@ interface Geometry {
   jet: number;
   /** Litres per second at full throttle. */
   burn: number;
+  /** How much the tail steadies it (see `steadiness`), full tanks. */
+  steady: { pitch: number; yaw: number };
+  /**
+   * The build's own roll torque at its lift-off speed and the takeoff
+   * rotation, over what the helper may hold (HELPER_CAP on x), full tanks.
+   */
+  rollPull: number;
 }
 
 const geoCache = new WeakMap<ResolvedPart[], Geometry>();
@@ -306,6 +348,20 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
     radius = Math.max(radius, len(c.p));
     low = Math.min(low, c.p.y);
   }
+  const full = massProps(parts, totalFuel(parts), 0);
+  let rollPull = 0;
+  if (rotateK > 0 && full.mass > 1e-6) {
+    const v = Math.sqrt((full.mass * G) / rotateK);
+    const pull = aeroLoads(
+      parts,
+      full,
+      scale(airAtRotate, -v),
+      v3(0, 0, 0),
+      0,
+      false
+    ).torque.x;
+    rollPull = Math.abs(pull) / (HELPER_CAP * full.inertia[0] * HELPER_ACCEL);
+  }
   const g: Geometry = {
     contacts,
     radius,
@@ -316,9 +372,54 @@ function geometryOf(parts: ResolvedPart[]): Geometry {
     prop,
     jet,
     burn,
+    steady: steadiness(parts, full),
+    rollPull,
   };
   geoCache.set(parts, g);
   return g;
+}
+
+/** Tail volume: area x arm behind the COM, flat (pitch) and upright (yaw). */
+function tailVolume(
+  parts: ResolvedPart[],
+  mp: MassProps
+): { pitch: number; yaw: number } {
+  let pitch = 0;
+  let yaw = 0;
+  for (const p of parts) {
+    const s = p.def.surface;
+    const frame = surfaceOf(p);
+    if (!s || !frame) continue;
+    const arm = mp.com.x - p.pos.x;
+    if (arm <= 0) continue;
+    pitch += s.area * arm * Math.abs(frame.normal.y);
+    yaw += s.area * arm * Math.abs(frame.normal.z);
+  }
+  return { pitch, yaw };
+}
+
+let starterVolume: { pitch: number; yaw: number } | null = null;
+
+/**
+ * How much the tail steadies the plane, 0..1 on each axis: its tail volume
+ * (the area of the surfaces behind the centre of mass times how far
+ * behind; flat ones for pitch, upright ones for yaw) over the starter
+ * plane's, capped at 1. 0 = no tail surface, 1 = the starter's tail or
+ * more. From the surfaces' geometry only, so any new tail part counts.
+ */
+export function steadiness(
+  parts: ResolvedPart[],
+  mp: MassProps
+): { pitch: number; yaw: number } {
+  if (!starterVolume) {
+    const ref = layout(starterPlane("steadiness", 0).parts);
+    starterVolume = tailVolume(ref, massProps(ref, totalFuel(ref), 0));
+  }
+  const v = tailVolume(parts, mp);
+  return {
+    pitch: clamp(v.pitch / starterVolume.pitch, 0, 1),
+    yaw: clamp(v.yaw / starterVolume.yaw, 0, 1),
+  };
 }
 
 function mulM(m: Mat3, v: Vec3): Vec3 {
@@ -412,6 +513,7 @@ export function createFlight(design: PlaneDesign, world: World): FlightState {
     fuelOut: false,
     trim: 0,
     settled: false,
+    atSpeedTime: 0,
   };
 }
 
@@ -443,6 +545,7 @@ export function takeOff(s: FlightState, world: World): void {
   s.braking = false;
   s.groundTime = 0;
   s.rollTime = 0;
+  s.atSpeedTime = 0;
   s.trim = 0;
   s.airborneOnce = false;
   s.approach = null;
@@ -496,6 +599,8 @@ interface ContactResult {
   torque: Vec3;
   any: boolean;
   wheel: boolean;
+  /** Some point is in the sea. */
+  sea: boolean;
   /** Lowest point's height above the surface (negative: pressed in). */
   clearance: number;
 }
@@ -585,6 +690,7 @@ function groundContact(
     torque: v3(0, 0, 0),
     any: false,
     wheel: false,
+    sea: false,
     clearance: touch.clearance,
   };
   if (touch.hits.length === 0) return out;
@@ -612,7 +718,8 @@ function groundContact(
     const stopMass = meff * share;
     const pushT = scale(sub(push, scale(h.n, dot(push, h.n))), share);
     const need = scale(add(scale(vt, stopMass / STEP), pushT), -1);
-    if (h.wheel && !wreck) {
+    if (h.sea) out.sea = true;
+    if (h.wheel && !wreck && !h.sea) {
       out.wheel = true;
       const rollDir = sub(fwd, scale(h.n, dot(fwd, h.n)));
       const rl = len(rollDir);
@@ -623,8 +730,9 @@ function groundContact(
       const fs = clamp(dot(need, side), -MU_SIDE * fn, MU_SIDE * fn);
       f = add(f, add(scale(roll, fr), scale(side, fs)));
     } else {
+      // Water only drags (Task 6's floats will skim here too).
       const nl = len(need);
-      const most = (wreck ? MU_WRECK : MU_SLIDE) * fn;
+      const most = (wreck ? MU_WRECK : h.sea ? MU_WATER : MU_SLIDE) * fn;
       f = add(f, nl > most ? scale(need, most / nl) : need);
     }
     out.force = add(out.force, f);
@@ -658,9 +766,10 @@ function runwayHold(world: World, c: Vec3, att: Attitude): number {
 function helperTorque(
   s: FlightState,
   att: Attitude,
-  rates: { bank: number; pitch: number; yaw: number },
+  rates: { bank: number; pitch: number; yaw: number; slip: number },
   trimming: boolean,
-  finger: { roll: number; buildRoll: number }
+  finger: { roll: number; buildRoll: number },
+  steady: { pitch: number; yaw: number }
 ): Vec3 {
   const sp = Math.sin(att.pitch);
   const cp = Math.cos(att.pitch);
@@ -671,8 +780,18 @@ function helperTorque(
   const wx = rates.bank - rates.yaw * sp;
   const wz = rates.pitch * cb + rates.yaw * cp * sb;
   const wy = -(-rates.pitch * sb + rates.yaw * cp * cb);
+  // The weathervane's body yaw rate (`slip`, see step): a spring at the
+  // full gain whatever the tail, so the nose always swings back into the
+  // air; only the damping (rate tracking) above comes with the tail.
+  const wySlip = -rates.slip * cp * cb;
   const I = s.mp.inertia;
-  const caps = [I[0], I[4], I[8]].map((i) => HELPER_CAP * i * HELPER_ACCEL);
+  // Pitch and yaw: the tail's share of the gain and the cap (roll keeps
+  // HELPER_CAP, so a lopsided plane still pulls as before).
+  const kYaw = UNSTEADY_FLOOR + (1 - UNSTEADY_FLOOR) * steady.yaw;
+  const kPitch = UNSTEADY_FLOOR + (1 - UNSTEADY_FLOOR) * steady.pitch;
+  const caps = [I[0], I[4] * kYaw, I[8] * kPitch].map(
+    (i) => HELPER_CAP * i * HELPER_ACCEL
+  );
   // Pitch only: a trim that builds up holds the climb against the tail's
   // stability. Roll and yaw get none, so a lopsided plane still pulls.
   if (trimming) {
@@ -693,8 +812,16 @@ function helperTorque(
       -capX,
       capX
     ),
-    clamp(I[4] * RATE_GAIN * (wy - s.omega.y), -caps[1], caps[1]),
-    clamp(s.trim + I[8] * RATE_GAIN * (wz - s.omega.z), -caps[2], caps[2])
+    clamp(
+      I[4] * RATE_GAIN * (kYaw * (wy - s.omega.y) + wySlip),
+      -caps[1],
+      caps[1]
+    ),
+    clamp(
+      s.trim + I[8] * kPitch * RATE_GAIN * (wz - s.omega.z),
+      -caps[2],
+      caps[2]
+    )
   );
 }
 
@@ -704,10 +831,14 @@ function helperTorque(
  * touchdown on wheels, slow and level, cuts the engines and brakes; stopped
  * on a runway is `landed` (tanks refilled). `groundTime` counts seconds on
  * the ground without a way into the air (too slow for the runway left, off
- * the runway, rolling backwards); 6 of them make `stuck`. A part that hits
- * harder than its strength tears off first (sim/damage.ts); a hard hit to
- * the cockpit or anything in the sea is a crash, after which the wreck and
- * its debris fall, slide and settle on their own, inputs ignored.
+ * the runway, rolling backwards, pulled over by its own wings, banked past
+ * ROLL_BANK, or at its lift-off speed for AT_SPEED_GIVE_UP s without
+ * lifting off); 4 of them make `stuck`. A part that hits harder than its
+ * strength tears off first (sim/damage.ts); a hard hit to the cockpit, a
+ * hit on the sea faster than WATER_HIT, or coming to rest in the sea (no
+ * floats yet) is a crash, after which the wreck and its debris fall, slide
+ * and settle on their own, inputs ignored. The air is bumpy (sim/gust.ts):
+ * the tail (`steadiness`) is what keeps the plane steady in it.
  */
 export function step(
   s: FlightState,
@@ -758,8 +889,26 @@ export function step(
   }
   s.throttle = throttle;
 
-  // Forces: aero (plane-local), gravity, ground (world).
-  const aero = aeroLoads(s.parts, s.mp, velBody, s.omega, throttle, engineOn);
+  // Forces: aero (plane-local) in the bumpy air, gravity, ground (world).
+  // The bumps come in with speed and only while under way, so a plane
+  // standing still (stuck, landed, a wreck) never creeps in the wind.
+  const bumpy =
+    wreck || s.braking || s.phase === "stuck"
+      ? 0
+      : clamp(speed / GUST_FULL_SPEED, 0, 1);
+  const wind = (r: Vec3): Vec3 =>
+    bumpy > 0
+      ? scale(qRotate(conj, gust(s.t, add(c, qRotate(s.rot, r)))), bumpy)
+      : v3(0, 0, 0);
+  const aero = aeroLoads(
+    s.parts,
+    s.mp,
+    velBody,
+    s.omega,
+    throttle,
+    engineOn,
+    wind
+  );
   let force = add(qRotate(s.rot, aero.force), v3(0, -m * G, 0));
   let torqueB = aero.torque;
   const ground = groundContact(s, world, touch, c, att.fwd, force, wreck);
@@ -797,11 +946,13 @@ export function step(
     s.approach = null;
   }
 
-  // The helper's wishes.
-  if (!wreck) {
+  // The helper's wishes (none once stuck: it has given up, and a helper
+  // pushing on a stopped plane only makes it creep).
+  if (!wreck && s.phase !== "stuck") {
     let wantBankRate = 0;
     let wantPitchRate = 0;
     let wantYawRate = 0;
+    let wantSlipRate = 0;
     let trimming = !ground.any;
     if (ground.any && !s.airborneOnce) {
       // Takeoff roll: hold wings level, rotate once there is nearly enough
@@ -873,9 +1024,11 @@ export function step(
       wantYawRate =
         (G * Math.tan(clamp(att.bank, -BANK_CLAMP, BANK_CLAMP))) /
         Math.max(speed, 15);
-      // Point the nose into the air (a weathervane the tail-less lack).
-      const slip = Math.atan2(velBody.z, Math.max(Math.abs(velBody.x), 1));
-      wantYawRate += 1.5 * slip;
+      // Point the nose into the air: the weathervane a plane without a fin
+      // lacks (a fin is one; the helper makes up the share it is missing).
+      const airBody = sub(velBody, wind(v3(0, 0, 0)));
+      const slip = Math.atan2(airBody.z, Math.max(Math.abs(airBody.x), 1));
+      wantSlipRate = 1.5 * (1 - geo.steady.yaw) * slip;
 
       // Ground cushion: soften a fast sink close to the ground.
       const sinkCap = s.approach ? APPROACH_SINK : CUSHION_SINK;
@@ -893,9 +1046,12 @@ export function step(
           bank: wantBankRate,
           pitch: wantPitchRate,
           yaw: wantYawRate,
+          slip: wantSlipRate,
         },
         trimming,
-        { roll: ground.any ? 0 : inRoll, buildRoll: aero.torque.x }
+        { roll: ground.any ? 0 : inRoll, buildRoll: aero.torque.x },
+        // On the ground the wheels steady it: tails only matter in the air.
+        ground.any ? STEADY : geo.steady
       )
     );
   }
@@ -985,6 +1141,13 @@ export function step(
     if (s.mpFuel - s.fuel >= FUEL_MP_EVERY || s.fuel <= 0) refreshMass(s);
   }
 
+  // Nearly still in the sea: without floats it sinks.
+  if (ground.sea && len(velOut) < SEA_REST) {
+    events.push(...sinkInSea(s));
+    advanceDebris(s, world);
+    return events;
+  }
+
   // Phases.
   if (s.phase === "rolling" && !s.braking) {
     s.rollTime += STEP;
@@ -999,7 +1162,15 @@ export function step(
         : onRunway(world, c.x, c.z)
           ? MU_ROLL_RUNWAY
           : MU_ROLL_GRASS;
-      const hopeless = cannotFly(s, world, geo, att.fwd, c, throttle, mu);
+      // At its lift-off speed and still down for a while, or rolling over
+      // onto a wing tip: it isn't going to get up either.
+      const fwdSpeed = dot(s.vel, att.fwd);
+      if (fwdSpeed > 0 && fwdSpeed * fwdSpeed * geo.rotateK >= m * G)
+        s.atSpeedTime += STEP;
+      const hopeless =
+        s.atSpeedTime > AT_SPEED_GIVE_UP ||
+        Math.abs(att.bank) > ROLL_BANK ||
+        cannotFly(s, world, geo, att.fwd, c, throttle, mu);
       s.groundTime = hopeless
         ? s.groundTime + STEP
         : Math.max(s.groundTime - STEP, 0);
@@ -1095,7 +1266,8 @@ function refreshMass(s: FlightState): void {
  * True when this ground roll cannot end in the air: the speed its wings
  * need to lift it (nose at the takeoff rotation) is more than it can reach
  * in the runway left ahead (none off a runway), by a rough thrust and drag
- * model. Tail surfaces alone never count: they can't lift the nose.
+ * model, or its wings pull it over harder than the helper can hold
+ * (`rollPull`). Tail surfaces alone never count: they can't lift the nose.
  */
 function cannotFly(
   s: FlightState,
@@ -1106,7 +1278,7 @@ function cannotFly(
   throttle: number,
   mu: number
 ): boolean {
-  if (geo.rotateK <= 0) return true;
+  if (geo.rotateK <= 0 || geo.rollPull > ROLL_HOLD) return true;
   const m = s.mp.mass;
   const need2 = (m * G) / geo.rotateK;
   const flat = v3(fwd.x, 0, fwd.z);

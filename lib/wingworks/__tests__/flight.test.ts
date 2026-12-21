@@ -1,4 +1,13 @@
-import { len, v3, type Vec3 } from "../math";
+import {
+  add,
+  len,
+  qFromAxisAngle,
+  qMul,
+  qRotate,
+  v3,
+  type Vec3,
+} from "../math";
+import { partBox } from "../build/layout";
 import {
   STEP,
   TERRAIN_BEND,
@@ -19,6 +28,7 @@ import {
   noWheelsPlane,
   noWingsPlane,
   oneWingPlane,
+  slowStartPlane,
   testPlane,
 } from "./fixtures";
 
@@ -439,6 +449,93 @@ describe("flight step", () => {
     const s = createFlight(testPlane(), HOME);
     fly(s, 3, () => ({ pitch: NaN, roll: Infinity }));
     expect(Number.isFinite(s.pos.x + s.vel.x + s.omega.x)).toBe(true);
+  });
+
+  describe("a lopsided plane gives up within a few seconds", () => {
+    /** Hands off from the spawn: when it lifts off or is stuck, s. */
+    const outcome = (design: PlaneDesign) => {
+      const s = createFlight(design, HOME);
+      let end = "";
+      fly(s, 45, undefined, (st, ev) => {
+        if (ev.some((e) => e.type === "liftoff")) end = "liftoff";
+        if (ev.some((e) => e.type === "stuck")) end = "stuck";
+        return end !== "";
+      });
+      return { end, t: s.t };
+    };
+
+    it("one wing (the build that used to roll 23 s) is stuck by 8 s", () => {
+      const r = outcome(oneWingPlane());
+      expect(r.end).toBe("stuck");
+      expect(r.t).toBeLessThanOrEqual(8);
+    });
+
+    it("the starter still lifts off", () => {
+      expect(outcome(testPlane()).end).toBe("liftoff");
+    });
+
+    it("a plane that is merely slow to get going still lifts off", () => {
+      const r = outcome(slowStartPlane());
+      expect(r.end).toBe("liftoff");
+      // Slower than the starter: it really is slow to get going.
+      expect(r.t).toBeGreaterThan(outcome(testPlane()).t);
+    });
+  });
+
+  describe("the sea", () => {
+    // Open water east of the island.
+    const SEA = v3(1300, 0, 0);
+    const corners = (s: FlightState): (Vec3 & { group: string })[] => {
+      const out: (Vec3 & { group: string })[] = [];
+      for (const p of s.parts) {
+        const b = partBox(p);
+        for (const sx of [-1, 1])
+          for (const sy of [-1, 1])
+            for (const sz of [-1, 1]) {
+              const local = add(
+                b.centre,
+                qRotate(b.rot, v3(sx * b.half.x, sy * b.half.y, sz * b.half.z))
+              );
+              const w = add(s.pos, qRotate(s.rot, local));
+              out.push({ ...w, group: p.def.group });
+            }
+      }
+      return out;
+    };
+    /** Moves the plane up or down so its lowest corner is `depth` under. */
+    const dip = (s: FlightState, depth: number) => {
+      const low = Math.min(...corners(s).map((c) => c.y));
+      s.pos = v3(s.pos.x, s.pos.y - low - depth + HOME.seaLevel, s.pos.z);
+    };
+
+    it("skimming the sea slows the plane but flies on", () => {
+      expect(HOME.heightAt(SEA.x, SEA.z)).toBeLessThan(-2);
+      const s = launch(testPlane(), v3(SEA.x, 5, SEA.z), 30, 0);
+      // Right wing down 35 degrees: its tip is the lowest corner.
+      s.rot = qMul(s.rot, qFromAxisAngle(v3(1, 0, 0), 35 * D));
+      dip(s, 0.1);
+      const lowest = corners(s).reduce((a, b) => (b.y < a.y ? b : a));
+      expect(lowest.group).toBe("wings");
+      const before = len(s.vel);
+      const ev = step(s, HANDS_OFF, HOME);
+      expect(ev.map((e) => e.type)).not.toContain("splash");
+      expect(ev.map((e) => e.type)).not.toContain("crash");
+      expect(s.phase).toBe("flying");
+      expect(len(s.vel)).toBeLessThan(before);
+      expect(s.parts).toHaveLength(
+        createFlight(testPlane(), HOME).parts.length
+      );
+    });
+
+    it("a plane that comes to rest in the sea without floats splashes", () => {
+      const s = launch(testPlane(), v3(SEA.x, 5, SEA.z), 0, 0);
+      dip(s, 0.05);
+      const ev = fly(s, 5, undefined, (st) => st.phase === "crashed");
+      expect(ev.filter((e) => e.type === "splash")).toHaveLength(1);
+      expect(ev.filter((e) => e.type === "crash")).toEqual([
+        { type: "crash", cause: "water" },
+      ]);
+    });
   });
 
   it("the ground check's terrain bend covers the home island", () => {

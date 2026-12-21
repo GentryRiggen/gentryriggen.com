@@ -12,7 +12,14 @@ import {
 import { ROOT_UID, type PlaneDesign } from "../build/design";
 import { layout, partBox, type ResolvedPart } from "../build/layout";
 import { PARTS } from "../parts/catalog";
-import { subtreeOf, tearOff, type Debris } from "../sim/damage";
+import {
+  WATER_HIT,
+  applyImpacts,
+  stepDebris,
+  subtreeOf,
+  tearOff,
+  type Debris,
+} from "../sim/damage";
 import {
   STEP,
   attitudeOf,
@@ -255,6 +262,31 @@ describe("crashes", () => {
     expect(attitudeOf(whole.rot).bank).toBeLessThan(45 * D);
   });
 
+  it("a wing tip brushing the sea is not a crash", () => {
+    expect(WATER_HIT).toBe(4);
+    const brush = (speed: number) => {
+      const s = launch(testPlane(), v3(1300, 2, 0), 30, 0);
+      const wing = s.parts.indexOf(rightWing(s.parts));
+      const ev = applyImpacts(s, [
+        {
+          part: wing,
+          speed,
+          vel: v3(30, -speed, 0),
+          n: v3(0, 1, 0),
+          sea: true,
+        },
+      ]);
+      return { types: ev.map((e) => e.type), ev, s };
+    };
+    const soft = brush(1);
+    expect(soft.types).not.toContain("splash");
+    expect(soft.types).not.toContain("crash");
+    expect(soft.s.phase).toBe("flying");
+    const hard = brush(6);
+    expect(hard.types).toContain("splash");
+    expect(hard.ev).toContainEqual({ type: "crash", cause: "water" });
+  });
+
   it("flying into the sea splashes once, then crashes in the water", () => {
     const s = launch(testPlane(), v3(1300, 12, 0), 45, 0, -20 * D);
     expect(HOME.heightAt(1300, 0)).toBeLessThan(-2);
@@ -289,6 +321,28 @@ describe("crashes", () => {
     }
     expect(planeClearance(s, HOME)).toBeGreaterThan(-0.15);
     expect(len(s.vel)).toBeLessThan(0.3);
+  });
+
+  it("a torn-off wing comes to rest lying flat, never stood on its tip", () => {
+    // Flat ground at 0. The wing falls tip first (its span upright) and has
+    // had its bounce, so the next touch lays it down.
+    const flat: World = { ...HOME, runways: [], heightAt: () => 0 };
+    const half = scale(PARTS["wing-small"].size, 0.5);
+    const d: Debris = {
+      uid: "w",
+      part: "wing-small",
+      pos: v3(0, half.z + 0.5, 0),
+      vel: v3(2, -1, 0),
+      rot: qFromAxisAngle(v3(1, 0, 0), Math.PI / 2 - 0.2),
+      omega: v3(0, 0, 0),
+      resting: false,
+      bounced: true,
+    };
+    for (let i = 0; i < 120 && !d.resting; i++) stepDebris(d, flat, STEP);
+    expect(d.resting).toBe(true);
+    // Its thin side down: the wing's own up is the ground's up (either way).
+    expect(Math.abs(qRotate(d.rot, v3(0, 1, 0)).y)).toBeGreaterThan(0.99);
+    expect(d.pos.y).toBeCloseTo(half.y, 2);
   });
 
   it("the wreck ignores the finger and stays deterministic", () => {

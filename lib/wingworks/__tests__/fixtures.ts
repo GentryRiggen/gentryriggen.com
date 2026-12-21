@@ -139,3 +139,28 @@ export function tooHeavyPlane(): PlaneDesign {
     TANK,
   ]);
 }
+
+/** The starter minus its fin and tailplanes: the bare tail cone is left. */
+export function noTailPlane(): PlaneDesign {
+  return build([NOSE_PROP, WINGS, TAIL[0], GEAR, TANK]);
+}
+
+/** The starter minus its fin (the tailplanes stay). */
+export function noFinPlane(): PlaneDesign {
+  return build([NOSE_PROP, WINGS, TAIL[0], TAIL[2], GEAR, TANK]);
+}
+
+/**
+ * Slow to get going but able to fly: the big wings carrying a small tank
+ * each, on only the starter's propeller.
+ */
+export function slowStartPlane(): PlaneDesign {
+  return build([
+    NOSE_PROP,
+    { ...WINGS, part: "wing-big", key: "wing" },
+    { part: "tank-small", on: "wing", socket: "under", mirror: true },
+    ...TAIL,
+    GEAR,
+    TANK,
+  ]);
+}

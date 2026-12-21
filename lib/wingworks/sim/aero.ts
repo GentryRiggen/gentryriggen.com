@@ -108,7 +108,8 @@ export interface Loads {
 /**
  * Aerodynamic and engine force and torque about the COM, plane-local. Each
  * part feels the air from the plane's velocity plus the spin at its own spot
- * (vel + omega x r). Gravity and the ground are not here.
+ * (vel + omega x r), and the wind (`windBody`, plane-local, m/s: the gust;
+ * none by default). Gravity and the ground are not here.
  */
 export function aeroLoads(
   parts: ResolvedPart[],
@@ -116,18 +117,20 @@ export function aeroLoads(
   velBody: Vec3,
   omegaBody: Vec3,
   throttle: number,
-  hasFuel: boolean
+  hasFuel: boolean,
+  windBody: Vec3 | ((r: Vec3) => Vec3) = ZERO
 ): Loads {
   let force = v3(0, 0, 0);
   let torque = v3(0, 0, 0);
   for (const p of parts) {
     const r = sub(p.pos, mp.com);
     const partVel = add(velBody, cross(omegaBody, r));
-    const air = scale(partVel, -1);
+    const wind = typeof windBody === "function" ? windBody(r) : windBody;
+    const air = sub(wind, partVel);
     let f = partDrag(p, air);
     if (p.def.surface) f = add(f, surfaceForce(p.def.surface, p, air));
     if (p.def.engine && hasFuel) {
-      f = add(f, engineThrust(p.def.engine, p, len(partVel), throttle));
+      f = add(f, engineThrust(p.def.engine, p, len(air), throttle));
     }
     force = add(force, f);
     torque = add(torque, cross(r, f));

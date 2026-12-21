@@ -24,6 +24,8 @@ import {
   backwardsPropPlane,
   bigWingPlane,
   lopsidedPlane,
+  noFinPlane,
+  noTailPlane,
   noWheelsPlane,
   noWingsPlane,
   noseHeavyPlane,
@@ -261,5 +263,71 @@ describe("builds the hangar says can't fly never leave the ground", () => {
     expect(liftoff).toBe(false);
     // The Back to hangar card comes up instead of waiting forever.
     expect(end).toBe("stuck");
+  });
+});
+
+/**
+ * Hands off from the spawn: lift off, 10 s of climb-out, then 20 s of
+ * cruise in the bumpy air, measuring the body's yaw and pitch rates.
+ */
+function wobble(design: PlaneDesign): {
+  yaw: number;
+  pitch: number;
+  worstBank: number;
+  worstPitch: number;
+  end: FlightState["phase"];
+} {
+  const s = createFlight(design, HOME);
+  let lifted = -1;
+  let yaw = 0;
+  let pitch = 0;
+  let n = 0;
+  let worstBank = 0;
+  let worstPitch = 0;
+  for (let i = 0; i < 90 / STEP; i++) {
+    const ev = step(s, { pitch: 0, roll: 0 }, HOME);
+    if (ev.some((e) => e.type === "liftoff")) lifted = s.t;
+    if (s.phase !== "flying" && s.phase !== "rolling") break;
+    if (lifted < 0) continue;
+    if (!s.onGround) {
+      const a = attitudeOf(s.rot);
+      worstBank = Math.max(worstBank, Math.abs(a.bank));
+      worstPitch = Math.max(worstPitch, Math.abs(a.pitch));
+    }
+    if (s.t - lifted >= 10) {
+      yaw += s.omega.y ** 2;
+      pitch += s.omega.z ** 2;
+      n++;
+    }
+    if (s.t - lifted >= 30) break;
+  }
+  return {
+    yaw: Math.sqrt(yaw / Math.max(n, 1)),
+    pitch: Math.sqrt(pitch / Math.max(n, 1)),
+    worstBank,
+    worstPitch,
+    end: s.phase,
+  };
+}
+
+describe("a tail steadies the plane", () => {
+  it("without a tail it fishtails and porpoises; without a fin it fishtails", () => {
+    const starter = wobble(testPlane());
+    const noTail = wobble(noTailPlane());
+    const noFin = wobble(noFinPlane());
+    const deg = (x: number) => (x / DEG).toFixed(2);
+    summary.push(
+      `wobble (yaw/pitch rate RMS, deg/s): starter ${deg(starter.yaw)}/` +
+        `${deg(starter.pitch)}, no tail ${deg(noTail.yaw)}/` +
+        `${deg(noTail.pitch)}, no fin ${deg(noFin.yaw)}/${deg(noFin.pitch)}`
+    );
+    expect(starter.end).toBe("flying");
+    expect(noTail.yaw).toBeGreaterThanOrEqual(3 * starter.yaw);
+    expect(noTail.pitch).toBeGreaterThanOrEqual(3 * starter.pitch);
+    expect(noFin.yaw).toBeGreaterThanOrEqual(3 * starter.yaw);
+    // Wobbly, never out of control: still flying, inside the clamps.
+    expect(noTail.end).toBe("flying");
+    expect(noTail.worstBank).toBeLessThanOrEqual(BANK_CLAMP + 1e-6);
+    expect(noTail.worstPitch).toBeLessThanOrEqual(35 * DEG + 1e-6);
   });
 });
