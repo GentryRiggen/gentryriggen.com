@@ -21,6 +21,15 @@ export interface MassProps {
 }
 
 export const FUEL_KG_PER_LITRE = 0.8;
+/** One unit of cargo, kg. */
+export const CARGO_UNIT_KG = 40;
+
+/** Cargo units the plane can hold: every hold's `cargoUnits`, cockpits too. */
+export function cargoCapacity(parts: ResolvedPart[]): number {
+  let units = 0;
+  for (const p of parts) units += p.def.cargoUnits ?? 0;
+  return units;
+}
 
 const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 

@@ -1,6 +1,14 @@
 import { layout, type PlacedPart, type ResolvedPart } from "../build/layout";
 import { newDesign, placePart, type PlaneDesign } from "../build/design";
-import { massProps } from "../sim/mass";
+import { cargoCapacity, massProps } from "../sim/mass";
+import {
+  GEAR,
+  NOSE_PROP,
+  WINGS,
+  buildPlane,
+  starterPlane,
+  type BuildStep,
+} from "../starter";
 import { PARTS } from "../parts/catalog";
 import { v3 } from "../math";
 
@@ -112,5 +120,20 @@ describe("massProps", () => {
   it("an empty list is harmless", () => {
     const mp = massProps([] as PlacedPart[] as unknown as ResolvedPart[], 0, 0);
     expect(mp.mass).toBe(0);
+  });
+});
+
+describe("cargoCapacity", () => {
+  it("counts the cockpit and every hold", () => {
+    const aft: BuildStep = {
+      part: "fuselage",
+      on: "cockpit",
+      socket: "tail",
+      key: "aft",
+    };
+    const box: BuildStep = { part: "cargo-box", on: "aft", socket: "top" };
+    expect(cargoCapacity(build(starterPlane("s", 1)))).toBe(1);
+    const loaded = buildPlane("l", "L", 1, [NOSE_PROP, WINGS, aft, box, GEAR]);
+    expect(cargoCapacity(build(loaded))).toBe(3);
   });
 });

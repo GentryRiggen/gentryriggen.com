@@ -35,7 +35,9 @@ import {
   runwayFrame,
   surfaceAt,
   surfaceNormal as normalAt,
+  LINE_UP_IN,
   type Runway,
+  type Start,
   type World,
 } from "../world/world";
 import {
@@ -71,7 +73,13 @@ import {
   type CleverState,
 } from "./clever";
 import type { CleverKind } from "../parts/catalog";
-import { massProps, type Mat3, type MassProps } from "./mass";
+import {
+  CARGO_UNIT_KG,
+  cargoCapacity,
+  massProps,
+  type Mat3,
+  type MassProps,
+} from "./mass";
 
 export type { CrashCause, Debris } from "./damage";
 export type { CleverState } from "./clever";
@@ -279,8 +287,6 @@ const ROLL_BANK = 20 * DEG;
  * 1; one wing is over 4.
  */
 const ROLL_HOLD = 1.5;
-/** Metres in from a runway's end where a takeoff lines up (as the spawn). */
-const LINE_UP_IN = 15;
 /** Even a plane that looks able to fly gives up after this long rolling. */
 const ROLL_GIVE_UP = 45;
 const FUEL_MP_EVERY = 0.5; // litres between mass-property refreshes
@@ -683,13 +689,23 @@ function totalFuel(parts: ResolvedPart[]): number {
   return f;
 }
 
-/** On the spawn, wheels (or belly) on the runway, full tanks, still. */
-export function createFlight(design: PlaneDesign, world: World): FlightState {
+/**
+ * On the spawn (or `opts.start`), wheels (or belly) on the runway, full
+ * tanks, still, carrying `opts.cargoUnits` (as many as the holds take).
+ */
+export function createFlight(
+  design: PlaneDesign,
+  world: World,
+  opts?: { start?: Start; cargoUnits?: number }
+): FlightState {
   const parts = layout(design.parts);
   const fuelMax = totalFuel(parts);
-  const mp = massProps(parts, fuelMax, 0);
+  const cargoKg =
+    Math.min(Math.max(opts?.cargoUnits ?? 0, 0), cargoCapacity(parts)) *
+    CARGO_UNIT_KG;
+  const mp = massProps(parts, fuelMax, cargoKg);
   const geo = geometryOf(parts);
-  const sp = world.spawn;
+  const sp = opts?.start ?? world.spawn;
   const ground = surfaceAt(world, sp.pos.x, sp.pos.z);
   return {
     t: 0,
@@ -710,7 +726,7 @@ export function createFlight(design: PlaneDesign, world: World): FlightState {
     braking: false,
     onGround: true,
     approach: null,
-    cargoKg: 0,
+    cargoKg,
     rollTime: 0,
     mpFuel: fuelMax,
     fuelOut: false,
