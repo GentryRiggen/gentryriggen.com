@@ -22,7 +22,7 @@ describe("the commanders' clips", () => {
   });
 
   it("has no clip a line doesn't use", () => {
-    const files = [...COMMANDER_IDS, "narrator"].flatMap((id) =>
+    const files = [...COMMANDER_IDS, "narrator", "farmer"].flatMap((id) =>
       fs
         .readdirSync(path.join(DIR, id))
         .map((f) => `/hardpoint/voice/${id}/${f}`)

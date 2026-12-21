@@ -89,16 +89,19 @@ function partOf(id: CommanderId): [Mood, readonly string[]][] {
 }
 
 export function spokenLines(): ScriptLine[] {
-  const speakers: SpeakerId[] = [...OPPONENTS.map(({ id }) => id), "narrator"];
+  const speakers: SpeakerId[] = [
+    ...OPPONENTS.map(({ id }) => id),
+    "narrator",
+    "farmer",
+  ];
   return speakers.flatMap((id) => {
     const moods = new Map<string, Mood>();
     const parts: [Mood, readonly string[]][] =
       id === "narrator"
-        ? [
-            ["story", NARRATOR_LINES],
-            ["found", Object.values(REBUILT_SAID)],
-          ]
-        : partOf(id);
+        ? [["story", NARRATOR_LINES]]
+        : id === "farmer"
+          ? [["found", Object.values(REBUILT_SAID)]]
+          : partOf(id);
     for (const [mood, texts] of parts) {
       for (const text of texts) if (!moods.has(text)) moods.set(text, mood);
     }

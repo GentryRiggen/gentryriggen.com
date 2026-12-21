@@ -88,8 +88,9 @@ export const REBUILT_COPY: Readonly<
 };
 
 /**
- * Said out loud as the rebuild's words come in (0.88.0), by the opening's
- * narrator: the farmer's own words at Warlord end the story she began.
+ * Said out loud as the rebuild's words come in (0.91.0), by the farmer
+ * (speaker "farmer", the voice that told 0.87.0's opening): the woman who
+ * told everyone to keep off her field climbs down at Warlord.
  * Spoken lines (lib/hardpoint/voice/script.ts): after changing one, run
  * `npm run voices:hardpoint`.
  */

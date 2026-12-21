@@ -35,8 +35,8 @@ interface StoryScreenProps {
   children: ReactNode;
   data?: Record<`data-${string}`, string>;
   /**
-   * Said by the opening's narrator as the words come in (0.88.0), if it was
-   * recorded; it follows the film's speaker button like the opening.
+   * Said by the farmer as the words come in (0.91.0), if it was recorded,
+   * through the opening's sound: it follows the film's speaker button.
    */
   said?: string;
 }
@@ -85,12 +85,12 @@ export default function StoryScreen({
 
   useEffect(() => {
     if (!said) return;
-    filmAudio().preload([], [said]);
+    filmAudio().preload([], [said], "farmer");
   }, [said]);
 
   useEffect(() => {
     if (!said || !isWords) return;
-    filmAudio().narrate(said);
+    filmAudio().narrate(said, 0, undefined, "farmer");
     return () => filmAudio().hush();
   }, [said, isWords]);
 

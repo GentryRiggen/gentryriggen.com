@@ -100,6 +100,11 @@ export const DIRECTION: Readonly<Record<SpeakerId, Direction>> = {
     style:
       "tired late-night radio host, deep American, dry, plain, off the cuff",
   },
+  farmer: {
+    character:
+      "The farmer whose field the storm opened, a woman in her forties who flew a Walker in the war and has never told anyone. A warm, low, dry American country voice, unhurried, close, plain words, no performance. She keeps her feelings under the words; they show only in a pause.",
+    style: "warm low American country woman, dry, unhurried, intimate",
+  },
 };
 
 /** What is happening as they say it. */

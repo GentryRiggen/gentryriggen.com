@@ -44,7 +44,7 @@ describe("your Walker's stories, painted", () => {
     );
   });
 
-  it("Rebuilt at Warlord: the farmer says it, in the opening's voice, as the words come", () => {
+  it("Rebuilt at Warlord: the farmer says it as the words come", () => {
     const narrate = jest.spyOn(filmAudio(), "narrate");
     const hush = jest.spyOn(filmAudio(), "hush");
     const { unmount } = render(
@@ -52,7 +52,12 @@ describe("your Walker's stories, painted", () => {
     );
     expect(narrate).not.toHaveBeenCalled();
     wait(3000);
-    expect(narrate).toHaveBeenCalledWith(REBUILT_SAID.warlord);
+    expect(narrate).toHaveBeenCalledWith(
+      REBUILT_SAID.warlord,
+      0,
+      undefined,
+      "farmer"
+    );
     unmount();
     expect(hush).toHaveBeenCalled();
     narrate.mockRestore();
