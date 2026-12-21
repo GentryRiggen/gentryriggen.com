@@ -50,6 +50,8 @@ export interface WingworksSounds {
   balloon(on: boolean): void;
   /** Floats touching down on the sea: a soft wash. */
   splashSoft(): void;
+  /** New parts opened: one soft, rising two-note chime. */
+  chime(): void;
   /** The engine hum and the wind: call each frame while flying. */
   fly(speed01: number, throttle01: number): void;
   /** Silence the engine, wind and a booster's roar (crash, pause, leaving). */
@@ -397,6 +399,26 @@ export function createSounds(audio: ResilientAudio): WingworksSounds {
         gain: 0.22,
         attack: 0.01,
       });
+    },
+
+    chime() {
+      const e = voice();
+      if (!e) return;
+      const t = e.ctx.currentTime;
+      // A fifth up, soft sines with a long tail; nothing below 400 Hz.
+      for (const [at, freq] of [
+        [0, 660],
+        [0.11, 990],
+      ] as const) {
+        tone(e, {
+          type: "sine",
+          start: t + at,
+          duration: 0.7,
+          freq,
+          gain: 0.16,
+          attack: 0.008,
+        });
+      }
     },
 
     chute() {

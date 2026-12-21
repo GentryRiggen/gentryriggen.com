@@ -1,4 +1,13 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
+import { ROOT_UID } from "@/lib/wingworks/build/design";
+import { unlockedParts } from "@/lib/wingworks/progress/unlocks";
+import useWingworksStore from "../useWingworksStore";
 import PartsTray, { TRAY, TRAY_GROUPS } from "../hangar/PartsTray";
 
 const mockRequest = jest.fn();
@@ -11,7 +20,10 @@ jest.mock("../look/partThumbs", () => ({
 
 const noop = () => {};
 
-beforeEach(() => mockRequest.mockReset());
+beforeEach(() => {
+  mockRequest.mockReset();
+  localStorage.clear();
+});
 
 describe("PartsTray", () => {
   it("only the open group's pictures are asked for", () => {
@@ -213,5 +225,70 @@ describe("PartsTray touch", () => {
     expect(tile()).toHaveAttribute("data-pan", "x");
     sw.mockRestore();
     cw.mockRestore();
+  });
+});
+
+describe("PartsTray locks", () => {
+  const props = {
+    group: "engines" as const,
+    onGroup: noop,
+    holding: null,
+  };
+
+  it("at 0 stars the jet tile is locked, shows 8, and starts no drag", () => {
+    const onPartDown = jest.fn();
+    const onPartKey = jest.fn();
+    render(
+      <PartsTray
+        {...props}
+        onPartDown={onPartDown}
+        onPartKey={onPartKey}
+        unlocked={unlockedParts(0, [])}
+      />
+    );
+    const jet = screen.getByTestId("tile-jet");
+    expect(jet).toHaveAttribute("data-locked", "true");
+    expect(screen.getByTestId("lock-jet")).toHaveTextContent("8");
+    fireEvent.pointerDown(jet);
+    fireEvent.keyDown(jet, { key: "Enter" });
+    expect(onPartDown).not.toHaveBeenCalled();
+    expect(onPartKey).not.toHaveBeenCalled();
+    // The propeller is in the kit and still drags.
+    fireEvent.pointerDown(screen.getByTestId("tile-propeller"));
+    expect(onPartDown).toHaveBeenCalledTimes(1);
+  });
+
+  it("with the jet in extraParts the jet tile is open", () => {
+    const onPartDown = jest.fn();
+    render(
+      <PartsTray
+        {...props}
+        onPartDown={onPartDown}
+        onPartKey={noop}
+        unlocked={unlockedParts(0, ["jet"])}
+      />
+    );
+    const jet = screen.getByTestId("tile-jet");
+    expect(jet).not.toHaveAttribute("data-locked");
+    expect(screen.queryByTestId("lock-jet")).toBeNull();
+    fireEvent.pointerDown(jet);
+    expect(onPartDown).toHaveBeenCalledWith("jet", expect.anything());
+  });
+
+  it("a plane with a locked balloon can still remove it in the scene", () => {
+    const { result } = renderHook(() => useWingworksStore());
+    act(() => result.current.newPlane());
+    act(() => {
+      result.current.place("balloon", ROOT_UID, "top");
+    });
+    expect(result.current.unlocked.has("balloon")).toBe(false);
+    const balloon = result.current.design.parts.find(
+      (p) => p.part === "balloon"
+    )!;
+    expect(balloon).toBeDefined();
+    act(() => result.current.remove(balloon.uid));
+    expect(result.current.design.parts.some((p) => p.part === "balloon")).toBe(
+      false
+    );
   });
 });

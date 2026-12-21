@@ -8,6 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { starsFor } from "@/lib/wingworks/progress/unlocks";
 import { GROUP_ORDER, PARTS } from "@/lib/wingworks/parts/catalog";
 import type { PartGroup, PartId } from "@/lib/wingworks/parts/types";
 import Icon, { GROUP_ICON, GROUP_LABEL } from "../look/icons";
@@ -51,6 +52,11 @@ interface PartsTrayProps {
   holding: PartId | null;
   /** The cockpit the plane is built on (its tile dims and does nothing). */
   inUse?: PartId;
+  /**
+   * Parts the child has (the kit, the stars' tiers, grandfathered ones).
+   * A tile for any other part is locked. Left out: every part is open.
+   */
+  unlocked?: ReadonlySet<PartId>;
 }
 
 /** How long a refused tile shakes, ms. */
@@ -63,6 +69,7 @@ function Tile({
   dim,
   inUse,
   pan,
+  locked,
 }: {
   part: PartId;
   onDown: PartsTrayProps["onPartDown"];
@@ -75,7 +82,10 @@ function Tile({
    * every touch and a drag goes any way, as in 0.1.
    */
   pan: boolean;
+  /** Not opened yet: shown dimmed with its lock and star number. */
+  locked: boolean;
 }) {
+  const need = locked ? starsFor(part) : 0;
   const src = partThumb(part);
   // A refused keyboard swap: a short shake, as a refused drop shows red.
   const [refused, setRefused] = useState(0);
@@ -90,18 +100,25 @@ function Tile({
       data-testid={`tile-${part}`}
       data-refused={refused ? "true" : undefined}
       data-pan={pan ? "x" : undefined}
-      aria-label={PART_LABEL[part]}
+      data-locked={locked || undefined}
+      aria-label={
+        locked
+          ? `${PART_LABEL[part]}, locked, needs ${need} stars`
+          : PART_LABEL[part]
+      }
+      aria-disabled={locked || undefined}
       aria-current={inUse || undefined}
       onPointerDown={(e) => {
-        if (!inUse) onDown(part, e);
+        if (!inUse && !locked) onDown(part, e);
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          if (!inUse && onKey(part) === false) setRefused((n) => n + 1);
+          if (!inUse && !locked && onKey(part) === false)
+            setRefused((n) => n + 1);
         }
       }}
-      className={`group flex w-[84px] shrink-0 ${
+      className={`group relative flex w-[84px] shrink-0 ${
         pan ? "touch-pan-x" : "touch-none"
       } snap-start flex-col items-center gap-0.5 rounded-2xl bg-gradient-to-b from-white/90 to-[#eef1f5]/80 px-1 pt-1.5 pb-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.9),0_2px_8px_rgba(20,40,70,0.08)] transition focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none active:scale-95 sm:w-[92px] ${
         dim || inUse ? "opacity-40" : ""
@@ -113,12 +130,26 @@ function Tile({
             src={src}
             alt=""
             draggable={false}
-            className="pointer-events-none size-full object-contain drop-shadow-[0_3px_4px_rgba(20,30,50,0.18)]"
+            className={`pointer-events-none size-full object-contain drop-shadow-[0_3px_4px_rgba(20,30,50,0.18)] ${
+              locked ? "opacity-40 brightness-75 grayscale" : ""
+            }`}
           />
         ) : (
           <span className="size-10 animate-pulse rounded-full bg-slate-200" />
         )}
       </span>
+      {locked ? (
+        <span
+          data-testid={`lock-${part}`}
+          className="absolute inset-x-0 top-[18px] flex justify-center sm:top-[20px]"
+        >
+          <span className="flex h-6 items-center gap-1 rounded-full bg-white/85 px-2 text-xs font-semibold text-slate-600 shadow-[0_1px_4px_rgba(20,40,70,0.18)]">
+            <Icon name="lock" className="size-3.5" />
+            {need}
+            <Icon name="star" className="size-3 text-amber-500" />
+          </span>
+        </span>
+      ) : null}
       <span className="text-[11px] leading-tight font-medium text-slate-600">
         {PART_LABEL[part]}
       </span>
@@ -137,6 +168,7 @@ export default function PartsTray({
   onPartKey,
   holding,
   inUse,
+  unlocked,
 }: PartsTrayProps) {
   useThumbs();
   // Only the open group's pictures are made; the next group's follow when
@@ -240,6 +272,7 @@ export default function PartsTray({
             dim={holding === p}
             inUse={inUse === p}
             pan={scrolls}
+            locked={unlocked ? !unlocked.has(p) : false}
           />
         ))}
       </div>
