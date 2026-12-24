@@ -40,6 +40,7 @@ import {
 import { keepInTub, onTheFloor } from "@/lib/shipwreck/bath/pace";
 import { POKE_RADIUS_SHARE } from "@/lib/shipwreck/bath/run";
 import { isInTub, printScale, TUB, tubHalf } from "@/lib/shipwreck/bath/tub";
+import type { SurpriseId } from "@/lib/shipwreck/bath/surprises";
 import { getShip } from "@/lib/shipwreck/ships";
 import { resolveLivery, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
@@ -48,7 +49,9 @@ import {
   type BodyPose,
 } from "@/lib/shipwreck/sim/track";
 import type { ShipStyle } from "@/lib/shipwreck/style";
+import { Bathroom, type BathroomLink, type BathroomNow } from "./bathroom";
 import type { BathSound } from "./bathSounds";
+import { createCaptainHat } from "./bathToys";
 import {
   addWaterLook,
   createPrintUniforms,
@@ -61,12 +64,13 @@ import {
   createDuck,
   createIceCube,
   createPlug,
-  createRoom,
+  createTaps,
   createTub,
   disposeProps,
   PLUG,
   type CutUniforms,
 } from "./props";
+import { FLOOR_Y } from "./room";
 import { BathWater, createWaterGeometry, createWaterMaterial } from "./water";
 
 export interface BathRenderInfo {
@@ -76,6 +80,8 @@ export interface BathRenderInfo {
   isReady: boolean;
   /** Where she is on the screen (px from the canvas's corner). */
   shipAt: [number, number];
+  /** Where a surprise is on the screen (px). */
+  spotOf: (id: string) => [number, number] | null;
 }
 
 interface BathSceneProps {
@@ -85,6 +91,12 @@ interface BathSceneProps {
   isReducedMotion: boolean;
   /** Height of the panel over the bottom of the screen (px), read live. */
   panelPx: { current: number };
+  /** The whole bathroom in view, not just the ship. */
+  isLooking: boolean;
+  /** The duck has earned a captain's hat. */
+  hasHat: boolean;
+  /** A surprise was tapped (`lib/shipwreck/bath/surprises.ts`). */
+  onSurprise: (id: SurpriseId) => void;
   onSound: (sound: BathSound, level?: number) => void;
   /** Her model has been drawn. */
   onReady: (ship: string) => void;
@@ -120,7 +132,7 @@ export default function BathScene(props: BathSceneProps) {
 }
 
 const BUBBLES = 170;
-const DROPS = 150;
+const DROPS = 260;
 const FOAM = 230;
 /** A tap moves less than this (px) and lasts less than this (ms). */
 const TAP_PX = 12;
@@ -180,6 +192,9 @@ function Stage({
   style,
   isReducedMotion,
   panelPx,
+  isLooking,
+  hasHat,
+  onSurprise,
   onSound,
   onReady,
   infoRef,
@@ -187,15 +202,25 @@ function Stage({
 }: BathSceneProps & { onLost: () => void }) {
   const get = useThree((s) => s.get);
   const soundRef = useRef(onSound);
+  const surpriseRef = useRef(onSurprise);
   const readyRef = useRef(onReady);
   const calmRef = useRef(isReducedMotion);
   useEffect(() => {
     soundRef.current = onSound;
+    surpriseRef.current = onSurprise;
     readyRef.current = onReady;
     calmRef.current = isReducedMotion;
   });
 
   const w = useMemo(() => createWorld(), []);
+  useEffect(() => {
+    w.view.isLooking = isLooking;
+    w.view.isAuto = true;
+    w.view.zoom = 1;
+  }, [w, isLooking]);
+  useEffect(() => {
+    w.hat.visible = hasHat;
+  }, [w, hasHat]);
 
   useEffect(() => {
     const el = get().gl.domElement;
@@ -340,6 +365,7 @@ function Stage({
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
     const down = (e: PointerEvent) => {
+      w.view.openS = 0;
       downs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try {
         el.setPointerCapture(e.pointerId);
@@ -389,7 +415,7 @@ function Stage({
         start.isTap &&
         performance.now() - start.at < TAP_MS
       )
-        tap(w, game, get(), e, soundRef.current);
+        tap(w, game, get(), e, soundRef.current, surpriseRef.current);
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -431,7 +457,12 @@ function Stage({
     const s = game.getState();
     const play = s.isPaused ? 0 : dt;
     stepWorld(w, s, was, play, soundRef.current, calmRef.current);
+    stepRoom(w, s, play, soundRef.current);
     lightUp(w, s, state, sun.current, sky.current, dt);
+    if (calmRef.current && w.view.openS > 0) {
+      // No sweeping in: straight to the ship.
+      Object.assign(w.view, { openS: 0, look: 0, dist: 80 });
+    }
     aim(w, s, state, dt, panelPx.current);
     if (w.toy) {
       w.toy.drawn += 1;
@@ -443,12 +474,19 @@ function Stage({
     if (!infoRef) return;
     infoRef.current = () => {
       const { gl, camera, size } = get();
-      const p = w.centre.clone().project(camera);
+      const onScreen = (at: Vector3): [number, number] => {
+        const p = at.clone().project(camera);
+        return [((p.x + 1) / 2) * size.width, ((1 - p.y) / 2) * size.height];
+      };
       return {
         calls: gl.info.render.calls,
         triangles: gl.info.render.triangles,
         isReady: (w.toy?.drawn ?? 0) > 2,
-        shipAt: [((p.x + 1) / 2) * size.width, ((1 - p.y) / 2) * size.height],
+        shipAt: onScreen(w.centre),
+        spotOf: (id) => {
+          const at = id === "duck" ? w.duck.position : w.room.where(id);
+          return at && onScreen(at);
+        },
       };
     };
     return () => {
@@ -490,9 +528,12 @@ function createWorld() {
   const root = new Group();
   root.name = "bath";
   const tub = createTub(uniforms, cut);
-  const room = createRoom(uniforms);
+  const taps = createTaps(uniforms);
+  const room = new Bathroom(uniforms);
   const { ring, plug } = createPlug(uniforms);
   const duck = createDuck(uniforms);
+  const hat = createCaptainHat(uniforms);
+  duck.add(hat);
   const ice = createIceCube(uniforms);
   const ship = new Group();
   ship.name = "bath-ship";
@@ -523,10 +564,13 @@ function createWorld() {
   bubbles.renderOrder = 4;
   drops.renderOrder = 6;
 
-  root.add(tub, room, ring, plug, duck, ice, ship, surface);
+  root.add(tub, taps, room.root, ring, plug, duck, ice, ship, surface);
   root.add(bubbles, drops, foam);
   return {
     root,
+    room,
+    tub,
+    hat,
     uniforms,
     cut,
     ship,
@@ -554,7 +598,19 @@ function createWorld() {
     lastWater: 0,
     splashed: false,
     dropped: false,
-    view: { az: 0.36, el: 0.3, zoom: 1, dist: 70, lift: 0, isAuto: true },
+    view: {
+      az: 0.36,
+      el: 0.3,
+      zoom: 1,
+      dist: 240,
+      lift: 0,
+      isAuto: true,
+      isLooking: false,
+      /** 0 at the ship to 1 the whole bathroom. */
+      look: 1,
+      /** A look at the whole bathroom first (s). */
+      openS: 1.5,
+    },
     day: 1,
   };
 }
@@ -562,6 +618,7 @@ type World = ReturnType<typeof createWorld>;
 
 function disposeWorld(w: World): void {
   clearPokes(w);
+  w.room.dispose();
   disposeProps(w.root);
   for (const m of [w.bubbles.mesh, w.drops.mesh, w.foam.mesh]) m.dispose();
 }
@@ -675,7 +732,8 @@ function tap(
   game: BathStore,
   { camera, gl }: RootState,
   e: PointerEvent,
-  sound: (s: BathSound, level?: number) => void
+  sound: (s: BathSound, level?: number) => void,
+  onSurprise: (id: SurpriseId) => void
 ): void {
   const box = gl.domElement.getBoundingClientRect();
   ndc.set(
@@ -684,6 +742,9 @@ function tap(
   );
   ray.setFromCamera(ndc, camera);
   const s = game.getState();
+  const link = linkOf(w, sound);
+  const isPoking = s.phase === "poke";
+  if (!isPoking && w.room.popSoap(ray.ray, Infinity, link)) return;
   const duckHit = ray.intersectObject(w.duck, true)[0];
   const root = w.toy?.split?.handles.root.visible
     ? w.toy.split.handles.root
@@ -699,9 +760,30 @@ function tap(
               isShown(h.object)
           )
       : undefined;
+  const far = Math.min(
+    duckHit?.distance ?? Infinity,
+    shipHit?.distance ?? Infinity
+  );
+  if (!isPoking) {
+    // Not through the tub: but its near side is cut away to see in.
+    const { uCut, uCutDir } = w.cut;
+    const tubHit = ray
+      .intersectObject(w.tub, true)
+      .find(
+        ({ point: p }) =>
+          uCut.value < 0.5 || p.x * uCutDir.value.x + p.z * uCutDir.value.y < 0
+      );
+    const id = w.room.under(ray, Math.min(far, tubHit?.distance ?? Infinity));
+    if (id) {
+      w.room.tap(id, roomNow(w, s), link);
+      onSurprise(id);
+      return;
+    }
+  }
   if (duckHit && (!shipHit || duckHit.distance < shipHit.distance)) {
     if (w.duckHop <= 0) w.duckHop = 0.7;
     sound("squeak");
+    if (!isPoking) onSurprise("duck");
     return;
   }
   if (shipHit?.face && w.toy) {
@@ -739,6 +821,46 @@ function tap(
       sound("plip");
     }
   }
+}
+
+/** What the bathroom can do to the bath. */
+function linkOf(w: World, sound: BathroomLink["sound"]): BathroomLink {
+  return {
+    sound,
+    splash: (x, y, z, n, speed) => splash(w, x, y, z, n, speed),
+    bubble: (at, spread) => bubble(w, at, spread),
+    ring: (x, z, height) => w.water.ring(x, z, height),
+    drop: (at, v) => {
+      const d = w.drops.list[w.drops.next];
+      w.drops.next = (w.drops.next + 1) % DROPS;
+      d.p.copy(at);
+      d.v.copy(v);
+      d.r = 0.4 + Math.random() * 0.35;
+      d.life = 2;
+    },
+  };
+}
+
+function roomNow(w: World, s: BathState): BathroomNow {
+  return {
+    time: w.water.time,
+    level: s.level,
+    isFilling: s.phase === "filling",
+    isBusy: s.phase === "coming" || s.phase === "sinking",
+    filament: s.filament,
+    ship: w.centre,
+    duck: w.duck.position,
+    day: w.day,
+  };
+}
+
+function stepRoom(
+  w: World,
+  s: BathState,
+  dt: number,
+  sound: BathroomLink["sound"]
+): void {
+  w.room.step(dt, roomNow(w, s), linkOf(w, sound));
 }
 
 function isShown(o: Object3D): boolean {
@@ -842,6 +964,7 @@ function stepWorld(
     if (kind === "snap") {
       splash(w, w.centre.x, 0, w.centre.z, 34, 34);
       water.ring(w.centre.x, w.centre.z, 2.4);
+      w.room.startle();
     }
     if (kind === "clunk")
       for (let k = 0; k < 24; k += 1) bubble(w, w.centre, 7);
@@ -1080,6 +1203,7 @@ function stepTrouble(
         water.ring(land.x, land.z, 4);
         water.startSlosh(3.4);
         sound("dive");
+        w.room.startle();
       }
     }
     // Its wave: up from where it landed, under her at 0 s, on to the wall.
@@ -1129,9 +1253,12 @@ function stepSpecks(w: World, s: BathState, dt: number): void {
       p.life -= dt;
       p.v.y -= 95 * dt;
       p.p.addScaledVector(p.v, dt);
-      if (p.v.y < 0 && p.p.y < s.level) p.life = 0;
+      const floor = Math.abs(p.p.x) < 68 ? s.level : FLOOR_Y;
+      if (p.v.y < 0 && p.p.y < floor) p.life = 0;
     }
-    if (p.life > 0) m4.makeScale(p.r, p.r, p.r).setPosition(p.p);
+    // Longer the faster it falls.
+    const tall = p.r * (1 + Math.min(1.8, Math.max(0, -p.v.y) / 40));
+    if (p.life > 0) m4.makeScale(p.r, tall, p.r).setPosition(p.p);
     else m4.makeScale(0, 0, 0);
     d.mesh.setMatrixAt(i, m4);
   });
@@ -1152,6 +1279,9 @@ function stepSpecks(w: World, s: BathState, dt: number): void {
   w.foam.mesh.instanceMatrix.needsUpdate = true;
 }
 
+const LAMP = new Color(0xffffff);
+const MOON = new Color(0x5878e0);
+
 /** The lamps: on, or low for glow in the dark. */
 function lightUp(
   w: World,
@@ -1161,15 +1291,22 @@ function lightUp(
   sky: HemisphereLight | null,
   dt: number
 ): void {
-  const isDark = filamentOf(s.filament).look === "glow";
+  const { lamp } = w.room;
+  const isDark = lamp ? lamp === "off" : filamentOf(s.filament).look === "glow";
   w.day = toward(w.day, isDark ? 0 : 1, 3, dt);
   w.uniforms.uDay.value = w.day;
   if (sun) sun.intensity = 0.08 + 1.9 * w.day;
-  if (sky) sky.intensity = 0.16 + 0.55 * w.day;
+  if (sky) {
+    sky.intensity = 0.42 + 0.29 * w.day;
+    // Moonlight, with the lamp off.
+    sky.color.copy(MOON).lerp(LAMP, w.day);
+  }
   scene.environmentIntensity = 0.06 + 0.42 * w.day;
 }
 
 const target = new Vector3();
+/** The middle of the bathroom, looked at from far enough to see it all. */
+const WHOLE = new Vector3(26, 22, -6);
 
 /** The camera: around her, over the water while she floats and under it as
  *  she goes down, wherever a finger has not taken it. */
@@ -1183,6 +1320,8 @@ function aim(
   if (!(camera instanceof PerspectiveCamera)) return;
   const { view } = w;
   const deep = smooth(-4, -15, w.centre.y);
+  if ((w.toy?.drawn ?? 0) > 2) view.openS = Math.max(0, view.openS - dt);
+  const isWhole = view.isLooking || view.openS > 0;
   if (view.isAuto) {
     const isDown =
       s.phase === "sinking" || s.phase === "done" || s.phase === "draining";
@@ -1193,9 +1332,10 @@ function aim(
       s.trouble === "duck" &&
       (s.phase === "coming" || (s.phase === "sinking" && s.clock < 3));
     const az = isDuck ? 1.02 : isDown ? 0.3 + 0.25 * deep : 0.36;
-    view.el = toward(view.el, el, 1.1, dt);
-    view.az = toward(view.az, az, 0.9, dt);
+    view.el = toward(view.el, isWhole ? 0.2 : el, 1.1, dt);
+    view.az = toward(view.az, isWhole ? 0.3 : az, 0.9, dt);
   }
+  view.look = toward(view.look, isWhole ? 1 : 0, 2, dt);
   // As close as shows the whole of her, however the screen is held.
   // Room for the duck's leap and its wave.
   const isWide =
@@ -1211,14 +1351,25 @@ function aim(
   );
   const tanY = Math.tan((camera.fov * Math.PI) / 360);
   const free = Math.max(0.4, 1 - panelPx / size.height);
-  const half = Math.max(17.5, Math.min(26, w.toy?.half ?? 0) + 1.5);
+  const half = Math.max(
+    // A wide screen has room for a little more of the bathroom.
+    camera.aspect > 1 ? 21 : 17.5,
+    Math.min(26, w.toy?.half ?? 0) + 1.5
+  );
   const dist = Math.max(
     half / (tanY * camera.aspect),
-    (13 + masts * 0.45) / (tanY * free)
+    (15 + masts * 0.45) / (tanY * free)
   );
+  // The whole bathroom: from the porthole to the toilet, as far as a tall
+  // screen allows.
+  const whole = Math.min(
+    640,
+    Math.max(112 / (tanY * camera.aspect), 72 / (tanY * free))
+  );
+  const near = Math.min(230, dist) * (1 + w.spread / 24) * (isWide ? 1.35 : 1);
   view.dist = toward(
     view.dist,
-    Math.min(230, dist) * (1 + w.spread / 24) * (isWide ? 1.35 : 1) * view.zoom,
+    (near + (whole - near) * view.look) * view.zoom,
     2.4,
     dt
   );
@@ -1228,6 +1379,7 @@ function aim(
     Math.min(3, w.follow.y + 1) + view.lift,
     w.follow.z * 0.6
   );
+  target.lerp(WHOLE, view.look);
   const c = Math.cos(view.el);
   camera.position.set(
     target.x + Math.sin(view.az) * c * view.dist,
@@ -1237,6 +1389,8 @@ function aim(
   // Never under the bathroom floor.
   camera.position.y = Math.max(-42, camera.position.y);
   camera.lookAt(target);
+  w.room.back.visible = camera.position.z > -38;
+  w.room.right.visible = camera.position.x < 195;
   // Her place is the free part of the screen, over the buttons.
   camera.setViewOffset(
     size.width,

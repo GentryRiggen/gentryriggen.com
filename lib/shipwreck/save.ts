@@ -162,6 +162,30 @@ export interface ShipwreckSave {
    * id this build does not have prints her in her own colours.
    */
   filament?: string;
+  /**
+   * The bathroom's surprises found (1.71, `bath/surprises.ts`). Optional,
+   * so no new save version; a union across tabs and devices.
+   */
+  surprises?: string[];
+}
+
+/** Short plain ids only, each once; a newer build's are kept. */
+function parseSurprises(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const ids = raw.filter(
+    (id): id is string => typeof id === "string" && LIVERY_ID.test(id)
+  );
+  return [...new Set(ids)].slice(0, 64);
+}
+
+/** The save with these bathroom surprises found too. */
+export function withSurprises(
+  save: ShipwreckSave,
+  found: readonly string[]
+): ShipwreckSave {
+  const had = save.surprises ?? [];
+  const more = found.filter((id) => !had.includes(id));
+  return more.length > 0 ? { ...save, surprises: [...had, ...more] } : save;
 }
 
 /** A challenge's stars as the save keeps them (none won: no entry). */
@@ -468,6 +492,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (sunk.length > 0) save.sunk = sunk;
   if (typeof raw.filament === "string" && LIVERY_ID.test(raw.filament))
     save.filament = raw.filament;
+  const surprises = parseSurprises(raw.surprises);
+  if (surprises.length > 0) save.surprises = surprises;
   return { save, newer: raw.v > SAVE_VERSION };
 }
 
@@ -1189,12 +1215,15 @@ export function persistSave(
     }
     if (parsed?.newer) return { ok: false, save, newer: true };
     if (parsed)
-      merged = withStoredStickers(
-        withStoredStars(
-          withStoredFound(save, parsed.save.found),
-          parsed.save.stars
+      merged = withSurprises(
+        withStoredStickers(
+          withStoredStars(
+            withStoredFound(save, parsed.save.found),
+            parsed.save.stars
+          ),
+          parsed.save
         ),
-        parsed.save
+        parsed.save.surprises ?? []
       );
     else if (!backUp(text, storage, nowMs))
       return { ok: false, save, newer: false };

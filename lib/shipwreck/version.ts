@@ -1,1 +1,1 @@
-export const SHIPWRECK_VERSION = "1.70.1";
+export const SHIPWRECK_VERSION = "1.71.1";

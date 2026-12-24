@@ -108,6 +108,7 @@ test("everything fits a phone", async ({ page }) => {
     "toys",
     "back",
     "sound",
+    "look",
   ]) {
     const box = (await page.getByTestId(`shipwreck-bath-${id}`).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
@@ -115,4 +116,42 @@ test("everything fits a phone", async ({ page }) => {
     expect(box.y + box.height).toBeLessThanOrEqual(667);
     expect(box.height).toBeGreaterThanOrEqual(44);
   }
+});
+
+test("the bathroom's twelve surprises, kept", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-bath-open").click();
+  await afloat(page, "titanic");
+  await page.getByTestId("shipwreck-bath-look").click();
+  await page.waitForTimeout(3500);
+  const ids = [
+    ...["duck", "cat", "shark", "chest", "diver", "printer"],
+    ...["window", "shower", "taps", "bottles", "toilet", "lights"],
+  ];
+  for (const [i, id] of ids.entries()) {
+    // (The shark swims and a soap bubble may drift in the way: tap again.)
+    await expect(async () => {
+      const at = await page.evaluate(
+        (s) => window.__shipwreckBath!.spot(s),
+        id
+      );
+      await page.mouse.click(at![0], at![1]);
+      expect((await info(page)).surprises).toBe(i + 1);
+    }).toPass({ timeout: 15_000 });
+  }
+  await expect(page.getByTestId("shipwreck-bath-words")).toContainText("hat");
+  await page.getByTestId("shipwreck-bath-look-back").click();
+  await expect(page.getByTestId("shipwreck-bath-ice")).toBeVisible();
+
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-bath-open").click();
+  await afloat(page, "titanic");
+  expect((await info(page)).surprises).toBe(12);
+  expect(errors).toEqual([]);
 });

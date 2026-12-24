@@ -429,6 +429,8 @@ export interface ShipwreckBathHooks {
     phase: string;
     trouble: string | null;
     filament: string;
+    /** The bathroom's surprises found. */
+    surprises: number;
     /** Seconds since the hit, and the whole run's (once worked out). */
     clock: number;
     total: number | null;
@@ -446,6 +448,8 @@ export interface ShipwreckBathHooks {
   };
   /** Plays `seconds` on at once. */
   skip(seconds: number): void;
+  /** Where a surprise is on the screen (px), or null. */
+  spot(id: string): [number, number] | null;
 }
 
 /** The line-up's hooks (`window.__shipwreckLineup`, dev and e2e builds). */
