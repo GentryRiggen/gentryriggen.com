@@ -27,6 +27,7 @@ import ModeTiles, { type ModeTilesProps } from "./ModeTiles";
 import RammerPicker from "./RammerPicker";
 import ShipPicker, { shipBeside } from "./ShipPicker";
 import ShipThumb from "./ShipThumb";
+import { FILM_PICTURE } from "@/lib/shipwreck/thumbs";
 import type { ShipStyle } from "@/lib/shipwreck/style";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import { FOCUS, PANEL, PRIMARY, ROUND, SECONDARY } from "./styles";
@@ -79,6 +80,8 @@ interface TitleScreenProps {
    * with the HUD tucked away until a touch.
    */
   onMovie?: () => void;
+  /** The Titanic's last night, the film (1.72): offered on her own story. */
+  onFilm?: () => void;
   onWhatIf: () => void;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
   livery?: string | null;
@@ -248,6 +251,7 @@ export default function TitleScreen({
   rammedOnce = true,
   onRealNight,
   onMovie,
+  onFilm,
   onWhatIf,
   livery = null,
   onLivery,
@@ -510,6 +514,29 @@ export default function TitleScreen({
                   className="h-10 w-auto rounded-lg"
                 />
                 Last time
+              </button>
+            )}
+            {onFilm && ship === "titanic" && !crossover && !ram && (
+              <button
+                type="button"
+                data-testid="shipwreck-film-open"
+                aria-label="Watch the film: the Titanic's last night"
+                onClick={onFilm}
+                className={`pointer-events-auto absolute bottom-2 right-3 z-[1] flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-amber-100 bg-amber-200 p-1 pr-3 text-left text-sm font-semibold leading-tight text-slate-950 hover:bg-amber-100 active:scale-95 ${FOCUS}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={FILM_PICTURE}
+                  alt=""
+                  width={160}
+                  height={100}
+                  className="h-12 w-auto rounded-lg sm:h-16 short:h-10"
+                />
+                <span>
+                  Watch
+                  <br />
+                  her last night
+                </span>
               </button>
             )}
           </div>

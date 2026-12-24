@@ -36,6 +36,7 @@ import {
   leaksPluggedSpec,
   startSpeed,
   steeringWorksSpec,
+  type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import {
   RAM_ANGLE_DEG,
@@ -93,7 +94,7 @@ import {
   wreckOf,
 } from "@/lib/shipwreck/save";
 import { SHIP_IDS, getShip, isWreckId, specFor } from "@/lib/shipwreck/ships";
-import { THUMB_URLS } from "@/lib/shipwreck/thumbs";
+import { PICTURE_URLS } from "@/lib/shipwreck/thumbs";
 import {
   earnedCount,
   isWrecked,
@@ -178,6 +179,9 @@ const SceneCheck = TEST_HOOKS_ENABLED
   : null;
 const NightScene = dynamic(() => import("./scene/NightScene"), { ssr: false });
 const LineUp = dynamic(() => import("./lineup/LineUp"), { ssr: false });
+const TitanicFilm = dynamic(() => import("./next/TitanicFilm"), {
+  ssr: false,
+});
 const BathTime = dynamic(() => import("./bath/BathTime"), { ssr: false });
 
 const noSubscribe = () => () => {};
@@ -334,7 +338,14 @@ interface Run {
 }
 
 type Screen =
-  "title" | "editor" | "night" | "lineup" | "bath" | "challenges" | "stickers";
+  | "title"
+  | "editor"
+  | "night"
+  | "lineup"
+  | "bath"
+  | "film"
+  | "challenges"
+  | "stickers";
 
 /** A challenge being played (1.56) and the aim its screen starts from
  *  (`n` remounts the aim screen at it). */
@@ -1147,13 +1158,16 @@ export default function Shipwreck() {
   useCloudSave(SHIPWRECK_CLOUD, { isPlaying: isGame });
 
   const soundOn = save.settings.sound;
+  // The Titanic's film (1.72) plays her run in its own store: the sounds
+  // follow it while it is up.
+  const [filmRun, setFilmRun] = useState<PlaybackStore | null>(null);
   const {
     shutter,
     sticker: stickerSound,
     engine: soundEngine,
   } = useShipwreckSound(
-    playback,
-    isGame && screen === "night",
+    filmRun ?? playback,
+    isGame && (screen === "night" || (screen === "film" && !!filmRun)),
     soundOn,
     runtime
   );
@@ -1264,7 +1278,7 @@ export default function Shipwreck() {
   );
 
   // Every ship's picture too: the ones not scrolled to yet show offline.
-  useGameServiceWorker("shipwreck", { extraUrls: THUMB_URLS });
+  useGameServiceWorker("shipwreck", { extraUrls: PICTURE_URLS });
   const { isUpdateReady, update: applyUpdate } = useGameUpdate("shipwreck", {
     saveNow: persist,
     version: SHIPWRECK_VERSION,
@@ -1375,9 +1389,9 @@ export default function Shipwreck() {
 
   return (
     <GameShell className="bg-[#05080f] text-slate-100" testId="shipwreck-root">
-      {/* One WebGL context at a time: the line-up and the bath replace the
+      {/* One WebGL context at a time: the line-up, the bath and the film
           night scene (it mounts again on the way back). */}
-      {screen !== "lineup" && screen !== "bath" && (
+      {screen !== "lineup" && screen !== "bath" && screen !== "film" && (
         // Full screen, or over the start screen's ship area (`useStageBox`).
         // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
         <div
@@ -1413,6 +1427,14 @@ export default function Shipwreck() {
           styles={save.styleByShip}
         />
       )}
+      {screen === "film" && (
+        <TitanicFilm
+          isSoundOn={soundOn}
+          onSound={toggleSound}
+          onRun={setFilmRun}
+          onBack={() => setScreen("title")}
+        />
+      )}
       {screen === "bath" && (
         <BathTime
           ship={ship}
@@ -1439,6 +1461,13 @@ export default function Shipwreck() {
           isAllOpen={isAllOpen}
           onAllOpen={setAllOpen}
           focusTestId={homeFocus}
+          onFilm={() => {
+            settleStage();
+            setHomeFocus("shipwreck-film-open");
+            // The film takes the stage's place, as the bath does.
+            setDrawn(null);
+            setScreen("film");
+          }}
           modes={{
             onShipCrash: () => {
               // Ram mode for her, as the wreck tray's Ship crash card: the

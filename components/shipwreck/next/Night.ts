@@ -1213,7 +1213,8 @@ void main() {
     this.post.render(gl, camera);
   }
 
-  dispose(): void {
+  /** `isLast`: the canvas goes too, so its context is given back now. */
+  dispose(isLast = false): void {
     this.whole.dispose();
     this.split.dispose();
     for (const m of this.copies) m.dispose();
@@ -1233,5 +1234,6 @@ void main() {
     this.lamps.geometry.dispose();
     (this.lamps.material as ShaderMaterial).dispose();
     this.gl.dispose();
+    if (isLast) this.gl.forceContextLoss();
   }
 }

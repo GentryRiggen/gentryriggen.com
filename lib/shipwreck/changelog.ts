@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.72.0",
+    date: "2026-12-24",
+    title: "The Titanic's last night",
+    highlights: [
+      "Pick the Titanic and tap Watch her last night: a three-minute film of the whole sinking, from the iceberg to the bottom of the sea",
+      "Her lights shine up through the water, rockets light the sky, people walk her decks and the lifeboats row away, all with sound",
+      "Drag to look around while it plays, pinch to get closer, and skip to the next part whenever you like",
+    ],
+  },
+  {
     version: "1.71.1",
     date: "2026-12-24",
     title: "The Titanic, side by side",

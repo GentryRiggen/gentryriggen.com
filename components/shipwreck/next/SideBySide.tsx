@@ -9,14 +9,10 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import {
-  createPlaybackStore,
-  type PlaybackStore,
-} from "@/lib/shipwreck/playback";
-import { titanic } from "@/lib/shipwreck/ships/titanic";
-import { sampleTrack } from "@/lib/shipwreck/sim/track";
+import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import { FILM_S, SHOTS, filmAt, shotStart } from "./film";
+import { createFilmStore, type FilmClock } from "./filmStore";
 import type { Night } from "./Night";
 
 const OldNight = dynamic(() => import("./OldNight"), { ssr: false });
@@ -38,40 +34,6 @@ declare global {
   }
 }
 
-interface Clock {
-  film: number;
-  isPlaying: boolean;
-  /** Set by a scrub: the old scene is told to jump, not run. */
-  jump: boolean;
-}
-
-/** The old scene's store, its clock taken from the film's. */
-function createFilmStore(clock: Clock): PlaybackStore {
-  const store = createPlaybackStore();
-  let last = -1;
-  store.setState({
-    tick() {
-      const s = store.getState();
-      if (!s.track || !s.done) return;
-      const m = filmAt(clock.film);
-      if (s.playing !== clock.isPlaying)
-        store.setState({ playing: clock.isPlaying });
-      if (m.index !== last || clock.jump || m.t < s.t) {
-        clock.jump = false;
-        last = m.index;
-        s.seek(m.t);
-        return;
-      }
-      if (m.t !== s.t)
-        store.setState({ t: m.t, realT: sampleTrack(s.track, m.t).realT });
-    },
-  });
-  store.getState().setQuality("high");
-  store.getState().start(titanic, titanic.realNight, {});
-  store.getState().setCamera("cinematic");
-  return store;
-}
-
 const HAS_HOOKS =
   process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_E2E === "1";
 
@@ -85,7 +47,7 @@ const off = "bg-white/10 text-slate-200 hover:bg-white/20";
  * and the same ship and the same simulation drawn by a new renderer.
  */
 export default function SideBySide() {
-  const clock = useRef<Clock>({ film: 0, isPlaying: true, jump: true });
+  const clock = useRef<FilmClock>({ film: 0, isPlaying: true, jump: true });
   const night = useRef<Night | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const newPane = useRef<HTMLDivElement>(null);
