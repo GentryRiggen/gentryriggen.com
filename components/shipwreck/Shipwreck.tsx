@@ -177,6 +177,7 @@ const SceneCheck = TEST_HOOKS_ENABLED
   : null;
 const NightScene = dynamic(() => import("./scene/NightScene"), { ssr: false });
 const LineUp = dynamic(() => import("./lineup/LineUp"), { ssr: false });
+const BathTime = dynamic(() => import("./bath/BathTime"), { ssr: false });
 
 const noSubscribe = () => () => {};
 function readFlag(name: string): boolean {
@@ -332,7 +333,7 @@ interface Run {
 }
 
 type Screen =
-  "title" | "editor" | "night" | "lineup" | "challenges" | "stickers";
+  "title" | "editor" | "night" | "lineup" | "bath" | "challenges" | "stickers";
 
 /** A challenge being played (1.56) and the aim its screen starts from
  *  (`n` remounts the aim screen at it). */
@@ -1145,7 +1146,11 @@ export default function Shipwreck() {
   useCloudSave(SHIPWRECK_CLOUD, { isPlaying: isGame });
 
   const soundOn = save.settings.sound;
-  const { shutter, sticker: stickerSound } = useShipwreckSound(
+  const {
+    shutter,
+    sticker: stickerSound,
+    engine: soundEngine,
+  } = useShipwreckSound(
     playback,
     isGame && screen === "night",
     soundOn,
@@ -1178,6 +1183,14 @@ export default function Shipwreck() {
     update((v) => ({ ...v, settings: { ...v.settings, sound: !soundOn } }));
     persist();
   }, [update, persist, soundOn]);
+  // Bath time's plastic (1.70).
+  const chooseFilament = useCallback(
+    (filament: string) => {
+      update((v) => ({ ...v, filament }));
+      persist();
+    },
+    [update, persist]
+  );
   // Walked once (1.16): the Walk button stops pulsing for good.
   const walked = hasWalked(save);
   const onWalked = useCallback(() => {
@@ -1354,9 +1367,9 @@ export default function Shipwreck() {
 
   return (
     <GameShell className="bg-[#05080f] text-slate-100" testId="shipwreck-root">
-      {/* One WebGL context at a time: the line-up replaces the night scene
-          (it mounts again on the way back). */}
-      {screen !== "lineup" && (
+      {/* One WebGL context at a time: the line-up and the bath replace the
+          night scene (it mounts again on the way back). */}
+      {screen !== "lineup" && screen !== "bath" && (
         // Full screen, or over the start screen's ship area (`useStageBox`).
         // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
         <div
@@ -1392,6 +1405,20 @@ export default function Shipwreck() {
           styles={save.styleByShip}
         />
       )}
+      {screen === "bath" && (
+        <BathTime
+          ship={ship}
+          onShip={browseShip}
+          filament={save.filament}
+          onFilament={chooseFilament}
+          liveries={save.liveryByShip}
+          styles={save.styleByShip}
+          isSoundOn={soundOn}
+          onSound={toggleSound}
+          engine={soundEngine}
+          onBack={() => setScreen("title")}
+        />
+      )}
       {screen === "title" && (
         <TitleScreen
           ship={ship}
@@ -1423,6 +1450,13 @@ export default function Shipwreck() {
             stickerCount: earnedCount(stickersOf(save)),
             photoCount,
             onPhotos: () => setAlbumOpen(true),
+            onBath: () => {
+              settleStage();
+              setHomeFocus("shipwreck-bath-open");
+              // The bath takes the stage's place, as the line-up does.
+              setDrawn(null);
+              setScreen("bath");
+            },
             onLineUp: () => {
               settleStage();
               setHomeFocus("shipwreck-lineup-open");

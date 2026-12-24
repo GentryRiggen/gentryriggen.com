@@ -1775,6 +1775,7 @@ export function vasaRecipe(
     layout,
     deckIndex,
     deckZ,
+    ledgeDecks: ["Upper gun", "Lower gun", "Orlop"],
     houses: [],
     domes: [],
     // A sailing ship: no funnels, no smoke.

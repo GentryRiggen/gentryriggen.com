@@ -87,14 +87,19 @@ function disposeNightBuses(b: NightBuses) {
  * only while `active` (the night screen) and `enabled` (the sound button).
  * Call once, high in the tree. Returns the camera's shutter (1.59): it
  * plays only on the night screen with sound on; and `sticker`, a new
- * sticker's slap on any screen while `enabled` (1.60).
+ * sticker's slap on any screen while `enabled` (1.60); and `engine`, for a
+ * screen that plays its own sounds (Bath time, 1.70), null while it can't.
  */
 export function useShipwreckSound(
   store: PlaybackStore,
   active: boolean,
   enabled: boolean,
   runtime?: SceneRuntime
-): { shutter: () => void; sticker: () => void } {
+): {
+  shutter: () => void;
+  sticker: () => void;
+  engine: () => VoiceEngine | null;
+} {
   const audio = useResilientAudio();
   const live = useRef({ active, enabled });
   const refresh = useRef<(() => void) | null>(null);
@@ -314,5 +319,12 @@ export function useShipwreckSound(
     const engine = audio.engine();
     if (engine) playStickerSlap(engine);
   }, [audio]);
-  return useMemo(() => ({ shutter, sticker }), [shutter, sticker]);
+  const engine = useCallback(
+    () => (live.current.enabled ? audio.engine() : null),
+    [audio]
+  );
+  return useMemo(
+    () => ({ shutter, sticker, engine }),
+    [shutter, sticker, engine]
+  );
 }
