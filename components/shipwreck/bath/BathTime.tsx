@@ -21,6 +21,13 @@ import {
 } from "@/lib/shipwreck/bath/filaments";
 import { createBathGame } from "@/lib/shipwreck/bath/game";
 import { MAX_POKES } from "@/lib/shipwreck/bath/run";
+import {
+  foundWords,
+  hasAllSurprises,
+  SURPRISES,
+  surprisesFound,
+  type SurpriseId,
+} from "@/lib/shipwreck/bath/surprises";
 import { endWords, TROUBLE_WORDS } from "@/lib/shipwreck/bath/words";
 import { getShip } from "@/lib/shipwreck/ships";
 import { shortNameOf } from "@/lib/shipwreck/ships/names";
@@ -45,6 +52,9 @@ interface BathTimeProps {
   /** The filament the save remembers. */
   filament?: string;
   onFilament: (id: FilamentId) => void;
+  /** The bathroom's surprises found so far (saved). */
+  surprises?: readonly string[];
+  onSurprise: (id: SurpriseId) => void;
   liveries?: Partial<Record<ShipId, string>>;
   styles?: Partial<Record<ShipId, ShipStyle>>;
   isSoundOn: boolean;
@@ -63,6 +73,10 @@ const ROUND_BUTTON = `pointer-events-auto grid size-14 shrink-0 touch-manipulati
 const PILL = `pointer-events-auto inline-flex min-h-14 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-lg font-bold active:scale-95 disabled:opacity-40 sm:text-xl short:min-h-12 short:text-base ${FOCUS}`;
 const MAIN = `${PILL} bg-sky-600 text-white hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400`;
 const OTHER = `${PILL} bg-slate-200 text-slate-900 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-50 dark:hover:bg-slate-600`;
+
+const NONE: readonly string[] = [];
+/** How long a surprise's words stay up (ms). */
+const TOAST_MS = 3200;
 
 const TROUBLE_TILES = [
   { id: "ice", icon: "ice-cube", look: "bg-sky-200 hover:bg-sky-100" },
@@ -86,6 +100,8 @@ export default function BathTime({
   onShip,
   filament: savedFilament,
   onFilament,
+  surprises: found = NONE,
+  onSurprise,
   liveries,
   styles,
   isSoundOn,
@@ -113,8 +129,40 @@ export default function BathTime({
   /** The ship whose model has been drawn. */
   const [drawn, setDrawn] = useState<string | null>(null);
   const [isPicking, setPicking] = useState(false);
+  const [isLooking, setLooking] = useState(false);
+  const [toast, setToast] = useState("");
   const isReducedMotion = usePrefersReducedMotion();
   const play = useBathSound(engine, isSoundOn);
+
+  // (A ref: two quick taps must count as two.)
+  const foundRef = useRef(found);
+  useEffect(() => {
+    foundRef.current = found;
+  }, [found]);
+  const toastTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+  const surprise = useCallback(
+    (id: SurpriseId) => {
+      const isNew = !foundRef.current.includes(id);
+      if (isNew) {
+        foundRef.current = [...foundRef.current, id];
+        onSurprise(id);
+      }
+      const isAll = isNew && hasAllSurprises(foundRef.current);
+      if (isAll) play("fanfare");
+      setToast(
+        isNew
+          ? foundWords(id, surprisesFound(foundRef.current))
+          : (SURPRISES.find((s) => s.id === id)?.words ?? "")
+      );
+      window.clearTimeout(toastTimer.current);
+      toastTimer.current = window.setTimeout(
+        () => setToast(""),
+        isAll ? TOAST_MS * 2 : TOAST_MS
+      );
+    },
+    [onSurprise, play]
+  );
   const infoRef = useRef<(() => BathRenderInfo) | null>(null);
 
   // The scene keeps her in the part of the screen over the panel.
@@ -157,6 +205,7 @@ export default function BathTime({
             phase: s.phase,
             trouble: s.trouble,
             filament: s.filament,
+            surprises: surprisesFound(foundRef.current),
             clock: s.clock,
             total: s.pace?.total ?? null,
             words: s.words,
@@ -173,6 +222,7 @@ export default function BathTime({
           for (let left = seconds; left > 0; left -= 0.05)
             game.getState().step(0.05);
         },
+        spot: (id) => infoRef.current?.().spotOf(id) ?? null,
       }),
     [game]
   );
@@ -182,6 +232,9 @@ export default function BathTime({
       ? endWords(ship, name, trouble, sank, pokes)
       : null;
   const isMoving = phase === "coming" || phase === "sinking";
+  const isPoking = phase === "poke";
+  const said = toast || (isMoving ? words : "");
+  const count = surprisesFound(found);
 
   return (
     <div
@@ -196,6 +249,9 @@ export default function BathTime({
             style={styles?.[ship]}
             isReducedMotion={isReducedMotion}
             panelPx={panelPx}
+            isLooking={isLooking}
+            hasHat={hasAllSurprises(found)}
+            onSurprise={surprise}
             onSound={play}
             onReady={setDrawn}
             infoRef={infoRef}
@@ -232,22 +288,35 @@ export default function BathTime({
           aria-live="polite"
           data-testid="shipwreck-bath-words"
           className={`mt-1 min-w-0 text-balance text-center text-xl font-extrabold sm:text-3xl short:text-xl ${
-            words && (isMoving || phase === "draining")
-              ? `${CARD} px-5 py-2.5`
-              : ""
+            said ? `${CARD} px-5 py-2.5` : ""
           }`}
         >
-          {isMoving ? words : ""}
+          {said}
         </p>
-        <button
-          type="button"
-          aria-label={isSoundOn ? "Turn sound off" : "Turn sound on"}
-          data-testid="shipwreck-bath-sound"
-          onClick={onSound}
-          className={ROUND_BUTTON}
-        >
-          <Icon name={isSoundOn ? "sound" : "mute"} className="size-7" />
-        </button>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            aria-label={isSoundOn ? "Turn sound off" : "Turn sound on"}
+            data-testid="shipwreck-bath-sound"
+            onClick={onSound}
+            className={ROUND_BUTTON}
+          >
+            <Icon name={isSoundOn ? "sound" : "mute"} className="size-7" />
+          </button>
+          {!isPoking && (
+            <button
+              type="button"
+              aria-label={
+                isLooking ? "Back to the ship" : "Look round the bathroom"
+              }
+              data-testid="shipwreck-bath-look"
+              onClick={() => setLooking((v) => !v)}
+              className={ROUND_BUTTON}
+            >
+              <Icon name={isLooking ? "close" : "orbit"} className="size-7" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* The bottom: what to do next. */}
@@ -255,7 +324,14 @@ export default function BathTime({
         ref={panel}
         className={`pointer-events-none absolute inset-x-0 bottom-0 flex justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        {phase === "float" && (
+        {isLooking && (
+          <SurpriseList
+            found={found}
+            count={count}
+            onClose={() => setLooking(false)}
+          />
+        )}
+        {!isLooking && phase === "float" && (
           <div
             className={`${CARD} pointer-events-auto w-full max-w-3xl space-y-3 p-3 sm:p-4 short:space-y-2 short:p-2`}
           >
@@ -316,7 +392,7 @@ export default function BathTime({
           </div>
         )}
 
-        {phase === "poke" && (
+        {isPoking && (
           <div
             className={`${CARD} pointer-events-auto flex flex-wrap items-center justify-center gap-3 p-4 short:p-2`}
           >
@@ -348,7 +424,7 @@ export default function BathTime({
           </div>
         )}
 
-        {isMoving && (
+        {!isLooking && isMoving && (
           <div className="flex gap-3">
             <button
               type="button"
@@ -372,7 +448,7 @@ export default function BathTime({
           </div>
         )}
 
-        {end && (
+        {!isLooking && end && (
           <div
             data-testid="shipwreck-bath-end"
             className={`${CARD} sw-pop-in pointer-events-auto w-full max-w-2xl space-y-3 p-4 text-center short:space-y-2 short:p-3`}
@@ -417,7 +493,7 @@ export default function BathTime({
           </div>
         )}
 
-        {phase === "empty" && (
+        {!isLooking && phase === "empty" && (
           <button
             type="button"
             data-testid="shipwreck-bath-fill"
@@ -433,6 +509,57 @@ export default function BathTime({
       {isPicking && (
         <ToyBox ship={ship} onPick={pick} onClose={() => setPicking(false)} />
       )}
+    </div>
+  );
+}
+
+interface SurpriseListProps {
+  found: readonly string[];
+  count: number;
+  onClose: () => void;
+}
+
+/** The whole bathroom in view: what is hiding in it, and what is found. */
+function SurpriseList({ found, count, onClose }: SurpriseListProps) {
+  return (
+    <div
+      data-testid="shipwreck-bath-surprises"
+      className={`${CARD} pointer-events-auto flex w-full max-w-3xl flex-wrap items-center justify-center gap-x-4 gap-y-3 p-3 sm:p-4 short:gap-y-1.5 short:p-2`}
+    >
+      <ul className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+        {SURPRISES.map((s) => {
+          const isFound = found.includes(s.id);
+          return (
+            <li
+              key={s.id}
+              className={`grid size-10 place-items-center rounded-xl text-2xl font-extrabold short:size-8 short:text-xl ${
+                isFound
+                  ? "bg-yellow-200 dark:bg-yellow-500/40"
+                  : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"
+              }`}
+            >
+              <span aria-hidden="true">{isFound ? s.picture : "?"}</span>
+              <span className="sr-only">
+                {isFound ? s.name : "Not found yet"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-balance text-center text-lg font-bold sm:text-xl short:text-base">
+        {count >= SURPRISES.length
+          ? "You found all 12! Look who has a hat."
+          : `Tap things! ${count} of ${SURPRISES.length} surprises found`}
+      </p>
+      <button
+        type="button"
+        data-testid="shipwreck-bath-look-back"
+        onClick={onClose}
+        className={`${MAIN} short:hidden`}
+      >
+        <Icon name="back" className="size-7" />
+        Back to the ship
+      </button>
     </div>
   );
 }
