@@ -11,7 +11,14 @@ import {
   ToneMapping,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Color, type Object3D, type WebGLRenderer } from "three";
 import { useStore } from "zustand";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
@@ -140,6 +147,9 @@ interface NightSceneProps {
   onShipDrawn?: (ship: ShipId) => void;
   /** The start screen's stage: the camera keeps her filling it. */
   isShowcase?: boolean;
+  /** Drawn in the scene after its camera has moved (the side-by-side page
+   *  puts both versions on one camera with it). */
+  children?: ReactNode;
 }
 
 export default function NightScene({
@@ -150,6 +160,7 @@ export default function NightScene({
   paused = false,
   onShipDrawn,
   isShowcase = false,
+  children,
 }: NightSceneProps) {
   const own = useMemo(() => createSceneRuntime(), []);
   const runtime = given ?? own;
@@ -566,6 +577,7 @@ export default function NightScene({
           spec={spec}
           isShowcase={isShowcase}
         />
+        {children}
         {/* Fixed MSAA: changing it rebuilds the composer (a hitch on a tier step). */}
         <EffectComposer multisampling={4}>
           <Bloom
