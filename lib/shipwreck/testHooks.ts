@@ -11,6 +11,7 @@ export type ShipwreckScreen =
   | "scene"
   | "lineup"
   | "bath"
+  | "film"
   | "challenges"
   | "stickers";
 

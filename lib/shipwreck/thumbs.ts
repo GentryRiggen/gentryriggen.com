@@ -22,3 +22,10 @@ export function thumbUrl(id: ShipId): string {
 /** Every ship's picture: the offline worker keeps them all from the first
  *  visit, also those that were never scrolled into view. */
 export const THUMB_URLS: readonly string[] = SHIP_IDS.map(thumbUrl);
+
+/** The Titanic's film (1.72), on its button. A changed picture needs a new
+ *  name: it is cached for a year too. */
+export const FILM_PICTURE = "/shipwreck-thumbs/film/titanic-1.webp";
+
+/** What the offline worker keeps from the first visit. */
+export const PICTURE_URLS: readonly string[] = [...THUMB_URLS, FILM_PICTURE];
