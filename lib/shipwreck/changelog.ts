@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.71.1",
+    date: "2026-12-24",
+    title: "The Titanic, side by side",
+    highlights: [
+      "A new page to watch: the Titanic's last night drawn a whole new way, right next to the way the game draws it. Find it at gentryriggen.com/shipwreck/side-by-side (best on a computer)",
+      "Look for her lights shining up through the water, people on her decks, and the lifeboats rowing away",
+      "The game itself plays just the same",
+    ],
+  },
+  {
     version: "1.71.0",
     date: "2026-12-24",
     title: "Surprises in the bathroom",
