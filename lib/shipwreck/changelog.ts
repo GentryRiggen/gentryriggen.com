@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.70.0",
+    date: "2026-12-24",
+    title: "Bath time!",
+    highlights: [
+      "Tap Bath time at the top: every ship is now a little 3D-printed toy in a real bathtub, with bubbles, a plug and a very naughty rubber duck",
+      "Four ways to sink her. Drop an ice cube and she snaps in two, send in the duck, do a giant cannonball splash that flips her upside down, or poke your own holes in her with your finger. How few holes does it take?",
+      "Pick her plastic: her own colours, red, blue, pink, rainbow, shiny gold or glow in the dark (the lights go off for that one)",
+      "All done? Pull the plug and watch the water drain away, then fill the bath and go again. And try tapping the duck",
+      "Fixed: the Vasa can now break in two without the game stopping",
+    ],
+  },
+  {
     version: "1.69.0",
     date: "2026-12-18",
     title: "Keep your game on any device",

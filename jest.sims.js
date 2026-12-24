@@ -88,6 +88,7 @@ module.exports = [
   "lib/shipwreck/sim/__tests__/vasaCrossovers.test.ts",
   "lib/shipwreck/sim/__tests__/lexington.test.ts",
   "lib/shipwreck/sim/__tests__/lexingtonCrossovers.test.ts",
+  "lib/shipwreck/bath/__tests__/bath.sim.test.ts",
   "lib/shipwreck/sim/__tests__/felicity.test.ts",
   "lib/shipwreck/sim/__tests__/felicityCrossovers.test.ts",
   "lib/shipwreck/sim/__tests__/winterhaven.test.ts",

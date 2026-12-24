@@ -22,11 +22,14 @@ export interface ModeTilesProps {
   photoCount?: number | "failed";
   onPhotos?: () => void;
   onLineUp?: () => void;
+  /** Bath time (1.70): her 3D-printed toy in the tub. */
+  onBath?: () => void;
 }
 
 /** Icon over word on a phone, icon beside word from `sm` and on a phone on
- *  its side; never under 48 px tall. */
-const TILE = `pointer-events-auto relative flex min-h-14 flex-auto touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 text-center text-xs font-bold leading-tight active:scale-95 sm:min-h-12 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm short:min-h-12 short:flex-none short:flex-row short:gap-1.5 short:px-2.5 short:text-xs ${FOCUS} focus-visible:ring-4 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950`;
+ *  its side (a small one: words only, or they push the account button off);
+ *  never under 48 px tall. */
+const TILE = `pointer-events-auto relative flex min-h-14 flex-auto touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 text-center text-xs font-bold leading-tight active:scale-95 sm:min-h-12 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm short:min-h-12 short:flex-initial short:flex-row short:gap-1.5 short:px-2.5 short:max-[899px]:min-w-12 short:max-[899px]:px-1.5 short:text-xs ${FOCUS} focus-visible:ring-4 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950`;
 
 function Tile({
   testId,
@@ -53,7 +56,10 @@ function Tile({
       onClick={onClick}
       className={`${TILE} ${className}`}
     >
-      <span aria-hidden="true" className="flex shrink-0 items-center">
+      <span
+        aria-hidden="true"
+        className="flex shrink-0 items-center short:max-[899px]:hidden"
+      >
         {icon}
       </span>
       <span>{word}</span>
@@ -73,6 +79,7 @@ export default function ModeTiles({
   photoCount = 0,
   onPhotos,
   onLineUp,
+  onBath,
 }: ModeTilesProps) {
   const showPhotos = !!onPhotos && (photoCount === "failed" || photoCount > 0);
   return (
@@ -81,6 +88,16 @@ export default function ModeTiles({
       data-testid="shipwreck-modes"
       className="flex gap-1.5 sm:justify-center sm:gap-2 short:justify-start short:gap-1.5"
     >
+      {onBath && (
+        <Tile
+          testId="shipwreck-bath-open"
+          label="Bath time: sink a 3D-printed toy ship in the bath"
+          onClick={onBath}
+          className="border-teal-50 bg-teal-300 text-slate-950 hover:bg-teal-200"
+          icon={<Icon name="duck" className={ICON} />}
+          word="Bath time"
+        />
+      )}
       {onShipCrash && (
         <Tile
           testId="shipwreck-crash-open"

@@ -886,6 +886,7 @@ for (const [width, height] of [
         "shipwreck-movie",
         "shipwreck-ship-prev",
         "shipwreck-ship-next",
+        "shipwreck-bath-open",
         "shipwreck-crash-open",
         "shipwreck-challenges-open",
         "shipwreck-stickers-open-book",

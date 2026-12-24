@@ -10,6 +10,7 @@ import ModeTiles from "../ModeTiles";
 describe("the other ways to play", () => {
   it("have a picture and a word each", () => {
     const calls = {
+      onBath: jest.fn(),
       onShipCrash: jest.fn(),
       onChallenges: jest.fn(),
       onStickers: jest.fn(),
@@ -20,6 +21,7 @@ describe("the other ways to play", () => {
       screen.getByRole("navigation", { name: "Ways to play" })
     ).getAllByRole("button");
     expect(tiles.map((t) => t.dataset.testid)).toEqual([
+      "shipwreck-bath-open",
       "shipwreck-crash-open",
       "shipwreck-challenges-open",
       "shipwreck-stickers-open-book",

@@ -156,6 +156,12 @@ export interface ShipwreckSave {
    * count. A union across tabs. Missing: none yet.
    */
   sunk?: string[];
+  /**
+   * Bath time's plastic (1.70): the filament her toys are printed in
+   * (`bath/filaments.ts`). An optional field, so no new save version; an
+   * id this build does not have prints her in her own colours.
+   */
+  filament?: string;
 }
 
 /** A challenge's stars as the save keeps them (none won: no entry). */
@@ -460,6 +466,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (stickers.length > 0) save.stickers = stickers;
   const sunk = parseSunk(raw.sunk);
   if (sunk.length > 0) save.sunk = sunk;
+  if (typeof raw.filament === "string" && LIVERY_ID.test(raw.filament))
+    save.filament = raw.filament;
   return { save, newer: raw.v > SAVE_VERSION };
 }
 

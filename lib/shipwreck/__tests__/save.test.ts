@@ -72,6 +72,19 @@ describe("save", () => {
     expect(loadSave(NOW, storage)).toEqual(save);
   });
 
+  it("keeps Bath time's plastic (1.70), and drops a broken one", () => {
+    const storage = new MemoryStorage();
+    writeSave({ ...emptySave(), filament: "gold" }, storage);
+    expect(loadSave(NOW, storage).filament).toBe("gold");
+    for (const bad of [7, "<b>", ""]) {
+      storage.setItem(
+        SAVE_KEY,
+        JSON.stringify({ ...emptySave(), filament: bad })
+      );
+      expect(loadSave(NOW, storage)).toEqual(emptySave());
+    }
+  });
+
   it("starts fresh when nothing is saved or storage is missing", () => {
     expect(loadSaveResult(NOW, new MemoryStorage())).toEqual({
       save: emptySave(),

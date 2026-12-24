@@ -10,6 +10,7 @@ export type ShipwreckScreen =
   | "model"
   | "scene"
   | "lineup"
+  | "bath"
   | "challenges"
   | "stickers";
 
@@ -421,6 +422,32 @@ export interface ShipwreckGameHooks {
   setUnderLight(level: 0 | 1 | 2): void;
 }
 
+/** Bath time's hooks (`window.__shipwreckBath`, dev and e2e builds). */
+export interface ShipwreckBathHooks {
+  info(): {
+    ship: string;
+    phase: string;
+    trouble: string | null;
+    filament: string;
+    /** Seconds since the hit, and the whole run's (once worked out). */
+    clock: number;
+    total: number | null;
+    words: string;
+    sank: boolean;
+    pokes: number;
+    /** The bath's level (cm; 0 full). */
+    level: number;
+    /** Her model is built and drawn. */
+    isReady: boolean;
+    calls: number;
+    triangles: number;
+    /** Her middle on the screen (px), or null before the scene is up. */
+    shipAt: [number, number] | null;
+  };
+  /** Plays `seconds` on at once. */
+  skip(seconds: number): void;
+}
+
 /** The line-up's hooks (`window.__shipwreckLineup`, dev and e2e builds). */
 export interface ShipwreckLineupHooks {
   info(): {
@@ -447,6 +474,7 @@ export interface ShipwreckLineupHooks {
 declare global {
   interface Window {
     __shipwreckLineup?: ShipwreckLineupHooks;
+    __shipwreckBath?: ShipwreckBathHooks;
     __shipwreck?: {
       /** The screen the game is showing. Later tasks add more. */
       getScreen(): ShipwreckScreen;
