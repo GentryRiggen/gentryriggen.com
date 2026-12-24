@@ -23,7 +23,19 @@ export type BathSound =
   | "plug"
   | "drain"
   | "fill"
-  | "glug";
+  | "glug"
+  | "meow"
+  | "whirr"
+  | "ding"
+  | "toot"
+  | "rain"
+  | "run"
+  | "chomp"
+  | "treasure"
+  | "flush"
+  | "click"
+  | "squirt"
+  | "fanfare";
 
 export function playBathSound(
   engine: VoiceEngine,
@@ -154,6 +166,82 @@ export function playBathSound(
       break;
     case "glug":
       blub(t, 150 + Math.random() * 190, 0.055);
+      break;
+    case "meow":
+      note(t, 0.2, 520, 930, 0.075, "triangle");
+      note(t + 0.18, 0.42, 930, 430, 0.075, "triangle");
+      note(t + 0.18, 0.38, 1860, 900, 0.018, "sawtooth");
+      // And a purr after it.
+      for (let i = 0; i < 16; i += 1)
+        note(t + 0.85 + i * 0.07, 0.05, 92, 70, 0.05, "triangle");
+      break;
+    case "whirr":
+      [0, 0.32, 0.64, 0.96, 1.28, 1.6, 1.92].forEach((d, i) =>
+        note(t + d, 0.29, i % 2 ? 620 : 440, i % 2 ? 440 : 660, 0.028, "square")
+      );
+      break;
+    case "ding":
+      note(t, 0.9, 1319, 1319, 0.07);
+      note(t + 0.13, 1.1, 1760, 1760, 0.06);
+      break;
+    case "toot":
+      for (const d of [0, 0.5])
+        for (const f of [196, 247, 294])
+          note(t + d, d ? 1.1 : 0.34, f, f * 0.985, 0.045, "sawtooth");
+      break;
+    case "rain":
+      wet(t, 7, 4200, 5200, 0.045);
+      for (let i = 0; i < 22; i += 1)
+        blub(
+          t + 0.8 + i * 0.27 + Math.random() * 0.2,
+          500 + Math.random() * 500,
+          0.018
+        );
+      break;
+    case "run":
+      wet(t, 5, 1300, 1900, 0.06);
+      for (let i = 0; i < 16; i += 1)
+        blub(t + 0.3 + i * 0.29, 190 + Math.random() * 170, 0.035);
+      break;
+    case "chomp":
+      // Two low notes everyone knows to worry about, and a snap.
+      note(t, 0.2, 82, 82, 0.15, "triangle");
+      note(t + 0.24, 0.2, 87, 87, 0.15, "triangle");
+      [0.55, 0.78, 1].forEach((d) => {
+        wet(t + d, 0.05, 2400, 1200, 0.13);
+        note(t + d, 0.07, 420, 160, 0.09, "triangle");
+      });
+      break;
+    case "treasure":
+      [784, 988, 1175, 1568, 1976].forEach((f, i) =>
+        note(t + i * 0.08, 0.5, f, f, 0.045, "triangle")
+      );
+      break;
+    case "flush":
+      wet(t, 0.9, 900, 1800, 0.12);
+      wet(t + 0.8, 2.6, 1500, 320, 0.12, 0.07);
+      [3.1, 3.32, 3.5].forEach((d, i) => blub(t + d, 210 - i * 40, 0.1));
+      break;
+    case "click":
+      note(t, 0.03, 2400, 1200, 0.07, "square");
+      note(t + 0.09, 0.04, 1300, 700, 0.06, "square");
+      break;
+    case "squirt":
+      wet(t, 0.35, 700, 2600, 0.09, 0.03);
+      for (let i = 0; i < 9; i += 1)
+        blub(t + 0.3 + i * 0.12, 420 + Math.random() * 520, 0.035);
+      break;
+    case "fanfare":
+      [523, 523, 523, 698, 880, 1047].forEach((f, i) =>
+        note(
+          t + [0, 0.13, 0.26, 0.4, 0.66, 0.92][i],
+          i === 5 ? 1 : 0.24,
+          f,
+          f,
+          0.07,
+          "triangle"
+        )
+      );
       break;
   }
 }

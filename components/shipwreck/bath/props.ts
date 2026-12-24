@@ -5,10 +5,8 @@ import {
   Color,
   CylinderGeometry,
   Group,
-  LatheGeometry,
   Mesh,
   MeshStandardMaterial,
-  PlaneGeometry,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -18,7 +16,8 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { outlineAt, TUB, tubHalf } from "@/lib/shipwreck/bath/tub";
 import { addWaterLook, type WaterUniforms } from "./look";
 
-/** The bathroom, all made in code (cm): the tub, the walls, the toys. */
+/** The bath itself, made in code (cm): the tub, its taps and plug, the duck
+ *  and the ice cube. The room round it is `room.ts`. */
 
 function plastic(
   water: WaterUniforms,
@@ -53,8 +52,10 @@ export function disposeProps(root: Object3D): void {
     const m = o as Mesh;
     if (!m.isMesh) return;
     m.geometry.dispose();
-    for (const mat of Array.isArray(m.material) ? m.material : [m.material])
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      (mat as MeshStandardMaterial).map?.dispose();
       mat.dispose();
+    }
   });
 }
 
@@ -153,61 +154,12 @@ if (vBath.y > ${(TUB.rim - TUB.lip - 1).toFixed(1)} && uCut > 0.0) {
   return tub;
 }
 
-/** Glossy square tiles with pale grout, a coloured one here and there. */
-function tileMaterial(): MeshStandardMaterial {
-  const m = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.22 });
-  m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vTile;")
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvTile = position.xy / 13.0;"
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vTile;")
-      .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-{
-  vec2 c = floor(vTile);
-  vec2 f = abs(fract(vTile) - 0.5);
-  float aa = fwidth(vTile.x) + fwidth(vTile.y);
-  float grout = smoothstep(0.47 - aa, 0.475 + aa, max(f.x, f.y));
-  float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
-  vec3 tile = mix(vec3(0.53, 0.82, 0.84), vec3(0.62, 0.88, 0.89), h);
-  if (h > 0.93) tile = vec3(0.98, 0.72, 0.38);
-  else if (h < 0.07) tile = vec3(0.96, 0.56, 0.6);
-  diffuseColor.rgb = mix(tile, vec3(0.93, 0.95, 0.94), grout);
-}`
-      );
-  };
-  m.customProgramCacheKey = () => "shipwreck-bath-tiles";
-  return m;
-}
-
 const chromeOf = (water: WaterUniforms) => plastic(water, 0xdfe7ea, 0.12, 0.95);
 
-/** The walls behind and beside the tub, the floor, the taps and bottles. */
-export function createRoom(water: WaterUniforms): Group {
+/** The taps, on the wall over the tub's end. */
+export function createTaps(water: WaterUniforms): Group {
   const room = new Group();
-  room.name = "bath-room";
-  const tiles = tileMaterial();
-  const back = new Mesh(new PlaneGeometry(700, 330), tiles);
-  back.position.set(210, 108, -46);
-  const left = new Mesh(new PlaneGeometry(520, 330), tiles);
-  left.position.set(-76, 108, 160);
-  left.rotation.y = Math.PI / 2;
-  const mat = new Mesh(
-    new PlaneGeometry(900, 700),
-    new MeshStandardMaterial({ color: 0xf3dfc4, roughness: 0.75 })
-  );
-  mat.rotation.x = -Math.PI / 2;
-  mat.position.set(250, -46, 250);
-  for (const m of [back, left, mat]) {
-    m.receiveShadow = true;
-    room.add(m);
-  }
-  // The taps, on the wall over the tub's end.
+  room.name = "bath-taps";
   const chrome = chromeOf(water);
   const spout = put(
     room,
@@ -242,66 +194,7 @@ export function createRoom(water: WaterUniforms): Group {
     bar.rotation.x = Math.PI / 2;
     cross.rotation.x = 0;
   }
-  // A shelf of bottles on the back wall.
-  const shelf = put(
-    room,
-    new RoundedBoxGeometry(58, 2, 9, 3, 0.8),
-    plastic(water, 0xffffff, 0.3),
-    [27, 21, -41.5]
-  );
-  shelf.name = "bath-shelf";
-  bottle(room, water, [10, 22, -41], 0xff7a59, 15);
-  bottle(room, water, [19, 22, -41.5], 0x7c5cdb, 19);
-  bottle(room, water, [28, 22, -41], 0x33b28a, 13);
-  put(
-    room,
-    new RoundedBoxGeometry(9, 4.4, 6, 4, 1.7),
-    plastic(water, 0xffb3cf, 0.4),
-    [39, 24.2, -41]
-  );
-  put(
-    room,
-    new RoundedBoxGeometry(9.5, 5, 6.5, 3, 1.1),
-    plastic(water, 0xffd64f, 0.95),
-    [50.5, 24.5, -41]
-  );
   return room;
-}
-
-function bottle(
-  room: Group,
-  water: WaterUniforms,
-  [x, y, z]: [number, number, number],
-  color: number,
-  tall: number
-): void {
-  const r = 3;
-  const profile = [
-    [0, 0],
-    [r * 0.92, 0],
-    [r, 0.6],
-    [r, tall * 0.68],
-    [r * 0.75, tall * 0.8],
-    [1.3, tall * 0.86],
-    [1.3, tall * 0.9],
-  ].map(([a, b]) => new Vector2(a, b));
-  put(room, new LatheGeometry(profile, 28), plastic(water, color, 0.28), [
-    x,
-    y,
-    z,
-  ]);
-  put(
-    room,
-    new CylinderGeometry(1.7, 1.7, tall * 0.13, 20),
-    plastic(water, 0xffffff, 0.35),
-    [x, y + tall * 0.95, z]
-  );
-  put(
-    room,
-    new CylinderGeometry(r * 1.01, r * 1.01, tall * 0.3, 28, 1, true),
-    plastic(water, 0xfff6e2, 0.5),
-    [x, y + tall * 0.36, z]
-  );
 }
 
 /** The plug hole and its plug (the drain is at the taps' end). */

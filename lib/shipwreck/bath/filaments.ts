@@ -12,6 +12,10 @@ export interface Filament {
 
 export const FILAMENTS = [
   { id: "own", name: "Her own colours", color: null, look: "own" },
+  { id: "silver", name: "Shiny silver", color: 0xf2f6fa, look: "silk" },
+  { id: "steel", name: "Dark silver", color: 0x8d99a7, look: "silk" },
+  { id: "gold", name: "Shiny gold", color: 0xe8ab2e, look: "silk" },
+  { id: "rainbow", name: "Rainbow", color: null, look: "rainbow" },
   { id: "red", name: "Red", color: 0xe4252c, look: "plain" },
   { id: "orange", name: "Orange", color: 0xff7a14, look: "plain" },
   { id: "yellow", name: "Yellow", color: 0xffcf1c, look: "plain" },
@@ -20,8 +24,6 @@ export const FILAMENTS = [
   { id: "purple", name: "Purple", color: 0x8a45d6, look: "plain" },
   { id: "pink", name: "Pink", color: 0xff5fa8, look: "plain" },
   { id: "white", name: "White", color: 0xf1f0ea, look: "plain" },
-  { id: "rainbow", name: "Rainbow", color: null, look: "rainbow" },
-  { id: "gold", name: "Shiny gold", color: 0xe8ab2e, look: "silk" },
   { id: "glow", name: "Glow in the dark", color: 0xc9f5b0, look: "glow" },
 ] as const satisfies readonly Filament[];
 

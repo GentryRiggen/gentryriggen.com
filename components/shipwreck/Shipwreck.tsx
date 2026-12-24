@@ -81,6 +81,7 @@ import {
   withProvenStickers,
   withStickers,
   withSunk,
+  withSurprises,
   withStars,
   withLivery,
   withRammed,
@@ -1184,6 +1185,13 @@ export default function Shipwreck() {
     persist();
   }, [update, persist, soundOn]);
   // Bath time's plastic (1.70).
+  const findSurprise = useCallback(
+    (id: string) => {
+      update((v) => withSurprises(v, [id]));
+      persist();
+    },
+    [update, persist]
+  );
   const chooseFilament = useCallback(
     (filament: string) => {
       update((v) => ({ ...v, filament }));
@@ -1411,6 +1419,8 @@ export default function Shipwreck() {
           onShip={browseShip}
           filament={save.filament}
           onFilament={chooseFilament}
+          surprises={save.surprises}
+          onSurprise={findSurprise}
           liveries={save.liveryByShip}
           styles={save.styleByShip}
           isSoundOn={soundOn}

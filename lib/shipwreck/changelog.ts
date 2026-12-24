@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.71.0",
+    date: "2026-12-24",
+    title: "Surprises in the bathroom",
+    highlights: [
+      "The bath has a whole bathroom round it now: a porthole with a ship sailing by, a ginger cat keeping watch, a 3D printer hard at work, a toy crate full of ships, a toilet, stripy towels and some very important bath rules",
+      "New toys in the tub: a wind-up shark, a treasure chest and a little deep-sea diver",
+      "Tap the eye to look round. There are 12 surprises hiding in the bathroom: tap things and see what they do. Run the shower, pop the bubbles, pull the light cord, and find out who's in the toilet",
+      "Two new plastics to print her in: shiny silver and dark silver, first in the row with the gold and the rainbow",
+      "Find all 12 and Captain Duck gets a hat, for good",
+    ],
+  },
+  {
     version: "1.70.0",
     date: "2026-12-24",
     title: "Bath time!",

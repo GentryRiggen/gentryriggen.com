@@ -13,6 +13,9 @@ const REEL: Record<string, string> = {
   white: "bg-[#f1f0ea]",
   rainbow:
     "bg-[linear-gradient(#a855f7,#3b82f6,#22c55e,#facc15,#f97316,#ef4444)]",
+  silver:
+    "bg-[linear-gradient(135deg,#7d8792,#ffffff_45%,#c4ccd4_60%,#7d8792)]",
+  steel: "bg-[linear-gradient(135deg,#2f3741,#a9b4c0_45%,#66717e_60%,#2f3741)]",
   gold: "bg-[linear-gradient(135deg,#a8700f,#ffe08a_45%,#d99a1f_60%,#a8700f)]",
   glow: "bg-[radial-gradient(#e9ffd9,#86efac_60%,#166534)]",
 };

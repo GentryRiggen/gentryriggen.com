@@ -72,6 +72,27 @@ describe("save", () => {
     expect(loadSave(NOW, storage)).toEqual(save);
   });
 
+  it("keeps the bathroom's surprises, joined with another tab's", () => {
+    const storage = new MemoryStorage();
+    writeSave({ ...emptySave(), surprises: ["cat", "shark"] }, storage);
+    const { save } = persistSave(
+      { ...emptySave(), surprises: ["cat", "toilet"] },
+      storage,
+      0
+    );
+    expect([...(save.surprises ?? [])].sort()).toEqual([
+      "cat",
+      "shark",
+      "toilet",
+    ]);
+    expect(loadSave(NOW, storage).surprises).toHaveLength(3);
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...emptySave(), surprises: ["cat", 7, "cat", "<b>"] })
+    );
+    expect(loadSave(NOW, storage).surprises).toEqual(["cat"]);
+  });
+
   it("keeps Bath time's plastic (1.70), and drops a broken one", () => {
     const storage = new MemoryStorage();
     writeSave({ ...emptySave(), filament: "gold" }, storage);
