@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.97.0",
+    date: "2026-12-25",
+    title: "They remember",
+    highlights: [
+      "Commanders no longer forget what you showed them. Once one of the newer cards from The field kit (Ambusher, Bastion, Hotrod and the rest) has turned face-up or been played, they expect to meet it again behind a card back for the rest of that battle.",
+      "Before that they still don't see it coming, so the first one is yours. The second needs more care: they are slower to throw a mech at what might be another Bastion, and quicker to shoot what might be another Ambusher.",
+      "They only know what you have shown them in this battle. They never look at your hand, your deck or your face-down cards.",
+    ],
+  },
+  {
     version: "0.96.0",
     date: "2026-12-24",
     title: "The yard keeps books",
