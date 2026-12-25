@@ -49,11 +49,13 @@ import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
 import { entryContextNow } from "./placesContext";
 import BoatButton from "./BoatButton";
+import RoundFace from "./RoundFace";
 import LiveryButton from "./LiveryButton";
 import { studioView } from "@/components/shipwreck/model/styleFacts";
 import { bigNameOf, tidyStyle, type ShipStyle } from "@/lib/shipwreck/style";
 import TimeButton from "./TimeButton";
 import Timeline from "./Timeline";
+import { useMediaQuery, WIDE } from "./useMediaQuery";
 import { useAtStoryEnd } from "./useTimelineEnd";
 import WalkButton, { beginWalk } from "./WalkButton";
 import { FOCUS, PANEL, ROUND, ROUND_ON } from "./styles";
@@ -291,14 +293,27 @@ export default function Hud({
   // The rail: one column where it fits, else columns (a phone).
   const middle = useRef<HTMLDivElement>(null);
   const middleH = useHeight(middle);
+  const [more, setMore] = useState(false);
+  const wideScreen = useMediaQuery(WIDE);
+  // Sound sits in the top bar where that has room; walking, the walk
+  // controls own that corner.
+  const soundInRail = walking || !wideScreen;
   const railN =
-    (hidden ? 0 : 1) + (sound ? 1 : 0) + (onPhoto ? 1 : 0) + (walking ? 0 : 4);
-  const rows = middleH === null ? railN : railRows(middleH, railN, !hidden);
-  const railClass =
-    rows < railN
-      ? // Columns, the first at the edge (right to left; each button ltr).
-        `grid grid-flow-col ${RAIL_ROWS[rows]} items-start justify-items-center gap-3 [direction:rtl] *:[direction:ltr]`
-      : "flex flex-col items-end gap-3";
+    (hidden ? 0 : 1) +
+    (sound && soundInRail ? 1 : 0) +
+    (onPhoto ? 1 : 0) +
+    (walking ? 0 : wideScreen ? 4 : 5);
+  const fits = middleH === null ? railN : railRows(middleH, railN, !hidden);
+  // Not all fit in one column (a phone): the first few, then "More", which
+  // opens the rest in columns beside them.
+  const crowded = !walking && fits < railN;
+  const railOpen = !crowded || more;
+  const slots = fits * (fits < 3 ? 2 : 1) - 1;
+  const rows = crowded ? Math.min(fits, RAIL_ROWS.length - 1) : railN;
+  const railClass = crowded
+    ? // Columns, the first at the edge (right to left; each button ltr).
+      `grid grid-flow-col ${RAIL_ROWS[rows]} items-start justify-items-center gap-3 [direction:rtl] *:[direction:ltr]`
+    : "flex flex-col items-end gap-3";
   // Her five rooms: a wider picker (one row of rooms) where width allows.
   const wide = rooms.length > 4;
 
@@ -365,6 +380,127 @@ export default function Hud({
     setPanel(null);
   };
 
+  const soundButton = sound && (
+    <button
+      key="sound"
+      type="button"
+      aria-label={sound.isOn ? "Sound on" : "Sound off"}
+      aria-pressed={sound.isOn}
+      data-testid="shipwreck-sound"
+      onClick={sound.onToggle}
+      className={sound.isOn ? ROUND_ON : ROUND}
+    >
+      <RoundFace
+        icon={sound.isOn ? "sound" : "mute"}
+        word={sound.isOn ? "Sound" : "Muted"}
+      />
+    </button>
+  );
+  // The rail, the most used first (a phone shows those before "More").
+  const rail: ReactNode[] = [
+    !hidden && showDive && onDive && <DiveButton key="dive" onDive={onDive} />,
+    !hidden && !showDive && (
+      <WalkButton
+        key="walk"
+        store={store}
+        walked={walked}
+        onWalked={onWalked}
+      />
+    ),
+    !walking && (
+      <button
+        key="xray"
+        type="button"
+        aria-label={xray ? "X-ray off" : "X-ray on: see the water inside"}
+        aria-pressed={xray}
+        data-testid="shipwreck-xray"
+        onClick={() => store.getState().setXray(!xray)}
+        className={xray ? ROUND_ON : ROUND}
+      >
+        <RoundFace icon="xray" word="X-ray" />
+      </button>
+    ),
+    onPhoto && <PhotoButton key="photo" onSnap={onPhoto} />,
+    !walking && (
+      <button
+        key="cameras"
+        type="button"
+        aria-label={`Cameras (now: ${cameraLabel(camera, ship.id)})`}
+        aria-expanded={panel === "cameras"}
+        data-testid="shipwreck-cameras-button"
+        onClick={() => {
+          setMore(false);
+          setPanel(panel === "cameras" ? null : "cameras");
+        }}
+        className={panel === "cameras" ? ROUND_ON : ROUND}
+      >
+        <RoundFace icon={CAMERA_ICON[camera]} word="Views" />
+      </button>
+    ),
+    !walking && (
+      <LiveryButton
+        key="livery"
+        spec={ship}
+        word="Paint"
+        livery={livery}
+        onChange={(id) => {
+          store.getState().setLivery(id);
+          onLivery?.(id);
+        }}
+        style={style}
+        onStyle={(next) => {
+          const tidy = tidyStyle(next);
+          store.getState().setStyle(tidy);
+          onStyle?.(tidy);
+        }}
+        onStudioTab={(tab) => {
+          // The night waits while she is being made hers.
+          const st = store.getState();
+          if (!tab) {
+            if (pausedForStudio.current) st.play();
+            pausedForStudio.current = false;
+            return;
+          }
+          if (st.playing) {
+            st.pause();
+            pausedForStudio.current = true;
+          }
+          const view = studioView(ship, tab, bigNameOf(store.getState().style));
+          if (view) store.getState().flyToView(view);
+        }}
+        styledSeen={styledSeen}
+        onStyledSeen={onStyledSeen}
+      />
+    ),
+    !walking && (
+      <button
+        key="places"
+        type="button"
+        aria-label="Places to visit"
+        aria-expanded={panel === "places"}
+        data-testid="shipwreck-places-button"
+        onClick={() => {
+          setMore(false);
+          setPanel(panel === "places" ? null : "places");
+        }}
+        className={panel === "places" || place ? ROUND_ON : ROUND}
+      >
+        <RoundFace icon="pin" word="Places" />
+      </button>
+    ),
+    // An upright phone's top bar is full: her time of day joins the rail.
+    !walking && !wideScreen && (
+      <TimeButton
+        key="time"
+        store={store}
+        spec={ship}
+        bubble="left"
+        word="Time"
+      />
+    ),
+    soundInRail && soundButton,
+  ].filter(Boolean);
+
   return (
     <div
       data-testid="shipwreck-hud"
@@ -390,7 +526,7 @@ export default function Hud({
           </button>
           <div className="relative min-w-0">
             <div
-              className={`${PANEL} inline-flex flex-col px-4 py-1.5`}
+              className={`${PANEL} inline-flex flex-col px-3 py-1.5 sm:px-4`}
               aria-live="off"
             >
               {/* A time-lapse story names the day on its own small line, so
@@ -406,7 +542,7 @@ export default function Hud({
               )}
               <span
                 data-testid="shipwreck-clock"
-                className="text-3xl font-semibold tabular-nums leading-tight text-white sm:text-4xl"
+                className="whitespace-nowrap text-2xl font-semibold tabular-nums leading-tight text-white sm:text-4xl"
               >
                 {clockText(storyClockS(ship, shownT), ship.clockStartS)}
               </span>
@@ -426,11 +562,14 @@ export default function Hud({
           </div>
         </div>
         <div className="flex shrink-0 items-start gap-3">
-          {/* The time of day and the water light (top, beside help: the
-              right rail is full on a landscape iPad). */}
+          {/* Sound, the time of day and the water light (top, beside help,
+              from `sm` up: the right rail is full on a landscape iPad). */}
           {/* Walking: the walk controls own the top right. */}
           {!walking && !hidden && <BoatButton store={store} />}
-          {!walking && <TimeButton store={store} spec={ship} />}
+          {!soundInRail && soundButton}
+          {!walking && wideScreen && (
+            <TimeButton store={store} spec={ship} word="Time" />
+          )}
           <button
             type="button"
             aria-label="How to watch"
@@ -438,7 +577,7 @@ export default function Hud({
             onClick={() => setHelp(true)}
             className={ROUND}
           >
-            <Icon name="help" className="size-8" />
+            <RoundFace icon="help" word="Help" />
           </button>
         </div>
       </div>
@@ -561,100 +700,24 @@ export default function Hud({
               }
               data-testid="shipwreck-rail"
             >
-              {!hidden && showDive && onDive && <DiveButton onDive={onDive} />}
-              {!hidden && !showDive && (
-                <WalkButton store={store} walked={walked} onWalked={onWalked} />
-              )}
-              {onPhoto && <PhotoButton onSnap={onPhoto} />}
-              {sound && (
+              {railOpen ? rail : rail.slice(0, slots)}
+              {crowded && (
                 <button
                   type="button"
-                  aria-label={sound.isOn ? "Sound on" : "Sound off"}
-                  aria-pressed={sound.isOn}
-                  data-testid="shipwreck-sound"
-                  onClick={sound.onToggle}
-                  className={sound.isOn ? ROUND_ON : ROUND}
+                  aria-label={more ? "Fewer buttons" : "More buttons"}
+                  aria-expanded={more}
+                  data-testid="shipwreck-more"
+                  onClick={() => {
+                    setMore(!more);
+                    setPanel(null);
+                  }}
+                  className={more ? ROUND_ON : ROUND}
                 >
-                  <Icon
-                    name={sound.isOn ? "sound" : "mute"}
-                    className="size-8"
+                  <RoundFace
+                    icon={more ? "close" : "plus"}
+                    word={more ? "Less" : "More"}
                   />
                 </button>
-              )}
-              {!walking && (
-                <>
-                  <LiveryButton
-                    spec={ship}
-                    livery={livery}
-                    onChange={(id) => {
-                      store.getState().setLivery(id);
-                      onLivery?.(id);
-                    }}
-                    style={style}
-                    onStyle={(next) => {
-                      const tidy = tidyStyle(next);
-                      store.getState().setStyle(tidy);
-                      onStyle?.(tidy);
-                    }}
-                    onStudioTab={(tab) => {
-                      // The night waits while she is being made hers.
-                      const st = store.getState();
-                      if (!tab) {
-                        if (pausedForStudio.current) st.play();
-                        pausedForStudio.current = false;
-                        return;
-                      }
-                      if (st.playing) {
-                        st.pause();
-                        pausedForStudio.current = true;
-                      }
-                      const view = studioView(
-                        ship,
-                        tab,
-                        bigNameOf(store.getState().style)
-                      );
-                      if (view) store.getState().flyToView(view);
-                    }}
-                    styledSeen={styledSeen}
-                    onStyledSeen={onStyledSeen}
-                  />
-                  <button
-                    type="button"
-                    aria-label={
-                      xray ? "X-ray off" : "X-ray on: see the water inside"
-                    }
-                    aria-pressed={xray}
-                    data-testid="shipwreck-xray"
-                    onClick={() => store.getState().setXray(!xray)}
-                    className={xray ? ROUND_ON : ROUND}
-                  >
-                    <Icon name="xray" className="size-8" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Places to visit"
-                    aria-expanded={panel === "places"}
-                    data-testid="shipwreck-places-button"
-                    onClick={() =>
-                      setPanel(panel === "places" ? null : "places")
-                    }
-                    className={panel === "places" || place ? ROUND_ON : ROUND}
-                  >
-                    <Icon name="pin" className="size-8" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Cameras (now: ${cameraLabel(camera, ship.id)})`}
-                    aria-expanded={panel === "cameras"}
-                    data-testid="shipwreck-cameras-button"
-                    onClick={() =>
-                      setPanel(panel === "cameras" ? null : "cameras")
-                    }
-                    className={panel === "cameras" ? ROUND_ON : ROUND}
-                  >
-                    <Icon name={CAMERA_ICON[camera]} className="size-8" />
-                  </button>
-                </>
               )}
             </div>
           </div>

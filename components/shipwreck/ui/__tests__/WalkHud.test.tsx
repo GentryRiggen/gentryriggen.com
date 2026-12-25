@@ -365,7 +365,7 @@ describe("walking", () => {
     expect(screen.queryByTestId("shipwreck-walk-ripple")).toBeNull();
   });
 
-  it("every walk button is big, named, and shows no words", () => {
+  it("every walk button is big, named, and shows one short word at most", () => {
     const { store, runtime, tick, container } = setup();
     const check = () => {
       const buttons = [
@@ -375,7 +375,7 @@ describe("walking", () => {
       for (const b of buttons) {
         expect(b.getAttribute("aria-label")).toBeTruthy();
         expect(b.className).toMatch(/\bsize-(1[6-9]|2\d|3\d)\b/);
-        expect(b.textContent).toBe("");
+        expect(b.textContent).toMatch(/^(\w{1,6})?$/);
       }
     };
     check();

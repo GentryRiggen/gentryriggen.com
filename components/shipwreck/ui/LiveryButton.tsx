@@ -12,6 +12,7 @@ import {
 } from "@/lib/shipwreck/ships/types";
 import { styleFactsOf } from "@/components/shipwreck/model/styleFacts";
 import type { ShipStyle } from "@/lib/shipwreck/style";
+import RoundFace from "./RoundFace";
 import Icon from "./Icon";
 import StyleStudio, { type StudioTab } from "./StyleStudio";
 import { FOCUS, PANEL, ROUND, ROUND_ON } from "./styles";
@@ -41,6 +42,8 @@ interface LiveryButtonProps {
   /** Whether the studio was ever opened (else a "New!" on the brush). */
   styledSeen?: boolean;
   onStyledSeen?: () => void;
+  /** The word under its picture (then no little ship in the corner). */
+  word?: string;
 }
 
 /**
@@ -183,6 +186,7 @@ export default function LiveryButton({
   onStudioTab,
   styledSeen = true,
   onStyledSeen,
+  word,
 }: LiveryButtonProps) {
   const [open, setOpen] = useState(false);
   const [studio, setStudio] = useState(false);
@@ -223,8 +227,8 @@ export default function LiveryButton({
         }}
         className={`${open || studio ? ROUND_ON : ROUND} relative`}
       >
-        <Icon name="brush" className="size-8" />
-        {current && (
+        <RoundFace icon="brush" word={word} />
+        {current && !word && (
           <PaintChip
             look={current.look}
             className="absolute bottom-0.5 right-0 h-4 w-6"
@@ -256,7 +260,8 @@ export default function LiveryButton({
           data-testid="shipwreck-paint-tray"
           className={`${PANEL} pointer-events-auto absolute z-20 flex w-[19rem] max-w-[calc(100vw-6rem)] flex-col gap-3 p-3 text-left ${
             bubble === "left"
-              ? "right-full top-0 mr-3"
+              ? // From "More" on an upright phone: across the screen.
+                "right-full top-0 mr-3 max-sm:fixed max-sm:inset-x-4 max-sm:top-1/4 max-sm:mr-0 max-sm:w-auto max-sm:max-w-none"
               : "bottom-full right-0 mb-3"
           }`}
         >

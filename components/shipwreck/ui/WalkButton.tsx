@@ -79,7 +79,12 @@ export default function WalkButton({
         onClick={onWalk}
         className={`pointer-events-auto relative grid size-20 shrink-0 touch-manipulation place-items-center rounded-full border-2 border-amber-100 bg-amber-400 text-slate-950 shadow-lg shadow-black/50 active:scale-95 disabled:opacity-40 dark:border-amber-100 dark:bg-amber-400 dark:text-slate-950 ${FOCUS}`}
       >
-        <Icon name="walk" className="size-11" />
+        <span className="flex flex-col items-center">
+          <Icon name="walk" className="size-10" />
+          <span aria-hidden="true" className="text-sm font-bold leading-none">
+            Walk
+          </span>
+        </span>
       </button>
     </div>
   );

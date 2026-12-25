@@ -75,7 +75,8 @@ for (const [width, height] of [
       "shipwreck-speed-100",
       "shipwreck-timeline",
       "shipwreck-xray",
-      "shipwreck-places-button",
+      // An upright phone keeps the less used ones under More (1.73).
+      width < 640 ? "shipwreck-more" : "shipwreck-places-button",
       "shipwreck-cameras-button",
       "shipwreck-camera-cinematic",
       "shipwreck-panel-button",
@@ -163,6 +164,9 @@ for (const [width, height, insets] of [
       }, insets);
     expect(await clash()).toEqual([]);
     // A real tap (not covered by the speed buttons) opens the picker.
+    const more = page.getByTestId("shipwreck-more");
+    if (await more.isVisible()) await more.click();
+    expect(await clash()).toEqual([]);
     await page.getByTestId("shipwreck-cameras-button").click({ timeout: 5000 });
     const panel = page.getByTestId("shipwreck-cameras");
     await expect(panel).toBeVisible();

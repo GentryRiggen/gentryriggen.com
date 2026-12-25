@@ -20,6 +20,7 @@ import {
 } from "@/lib/shipwreck/story";
 import Icon, { type IconName } from "./Icon";
 import { FOCUS } from "./styles";
+import { SHORT, useMediaQuery } from "./useMediaQuery";
 import { useThrottledStore, useTimelineEnd } from "./useTimelineEnd";
 
 /** An event icon's width plus a small gap (px), for the row packing. */
@@ -130,7 +131,9 @@ export default function Timeline({
   const rows = markRows(
     fractions,
     MARK_SPAN_PX / Math.max(1, barPx),
-    shown.map((m) => MARK_PRIORITY[m.kind])
+    shown.map((m) => MARK_PRIORITY[m.kind]),
+    // A phone held sideways: one row, or they land on the rail's buttons.
+    useMediaQuery(SHORT) ? 1 : 2
   );
 
   const seekTo = (clientX: number) => {

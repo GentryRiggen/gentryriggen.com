@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.73.0",
+    date: "2026-12-24",
+    title: "Every button says what it does",
+    highlights: [
+      "Walk, X-ray, Photo, Views, Paint, Places: each round button now has its name under the picture",
+      "On a phone there's much more ship to see: the buttons you use most stay out, and the rest are under More",
+      "Fixed: the clock fits on one line on a phone, and nothing sits on top of anything else when you hold it sideways",
+    ],
+  },
+  {
     version: "1.72.0",
     date: "2026-12-24",
     title: "The Titanic's last night",

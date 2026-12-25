@@ -12,6 +12,7 @@ import {
   type TimeChip,
   type TimeOption,
 } from "@/lib/shipwreck/times";
+import RoundFace from "./RoundFace";
 import Icon from "./Icon";
 import { FOCUS, PANEL, ROUND, ROUND_ON } from "./styles";
 
@@ -38,6 +39,8 @@ interface TimeButtonProps {
   spec: ShipSpec;
   /** Where the tray opens: under the button (the HUD's top bar), beside it or above it. */
   bubble?: "below" | "left" | "above";
+  /** The word under its picture (then no little sky in the corner). */
+  word?: string;
 }
 
 /**
@@ -117,6 +120,7 @@ export default function TimeButton({
   store,
   spec,
   bubble = "below",
+  word,
 }: TimeButtonProps) {
   const [open, setOpen] = useState(false);
   const [said, setSaid] = useState<{ title: string; line: string } | null>(
@@ -195,11 +199,13 @@ export default function TimeButton({
         onClick={() => setOpen((o) => !o)}
         className={`${open ? ROUND_ON : ROUND} relative`}
       >
-        <Icon name="sun-moon" className="size-8" />
-        <TimeChipArt
-          chip={current.chip}
-          className="absolute bottom-0.5 right-0 h-4 w-6 rounded-sm"
-        />
+        <RoundFace icon="sun-moon" word={word} />
+        {!word && (
+          <TimeChipArt
+            chip={current.chip}
+            className="absolute bottom-0.5 right-0 h-4 w-6 rounded-sm"
+          />
+        )}
       </button>
       {open && (
         <div
@@ -210,7 +216,7 @@ export default function TimeButton({
             bubble === "below"
               ? "right-0 top-full mt-3"
               : bubble === "left"
-                ? "right-full top-0 mr-3"
+                ? "right-full top-0 mr-3 max-sm:fixed max-sm:inset-x-4 max-sm:top-1/4 max-sm:mr-0 max-sm:w-auto max-sm:max-w-none"
                 : "bottom-full left-1/2 mb-3 -translate-x-1/2"
           }`}
         >
