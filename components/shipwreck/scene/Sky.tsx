@@ -339,6 +339,8 @@ export default function Sky({
       sky.starMat.uniforms.uFade.value = k;
       sky.stars.visible = k > 0.01;
     }
+    // Her lights out: the sky lifts with the sea (runtime.darkEyes).
+    sky.domeMat.uniforms.uFade.value = 1 + (runtime?.darkEyes ?? 0) * 1.3;
     if (moon) {
       const f = runtime?.frame;
       const m = moonAt(moon, moon.utcMs + (f ? f.realT : 0) * 1000);

@@ -176,7 +176,7 @@ export default function Timeline({
       {shown.map((m, i) =>
         !withMarks || walking || rows[i] < 0 ? null : (
           <button
-            key={m.kind}
+            key={`${m.kind}-${m.t}`}
             type="button"
             aria-label={`Jump to: ${m.label}`}
             title={m.label}

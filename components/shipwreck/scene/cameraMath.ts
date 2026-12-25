@@ -671,6 +671,9 @@ export type ShotId =
   | "along-hull"
   | "lifeboat"
   | "wide-starboard"
+  | "night-bow"
+  | "night-boats"
+  | "night-stern"
   | "break"
   | "plunge"
   | "follow-bow"
@@ -992,6 +995,18 @@ export function cinematicHit(
   );
 }
 
+/**
+ * The long hours of the boats and the rockets: these shots in turn, each
+ * this long (shown s; 16 s at ×30), so she is seen close and from all round.
+ */
+const LONG_NIGHT = [
+  "lifeboat",
+  "night-bow",
+  "night-boats",
+  "night-stern",
+] as const satisfies readonly ShotId[];
+export const LONG_NIGHT_S = 480;
+
 /** Which scripted shot plays at `t` (cinematic camera). */
 export function cinematicShot(
   track: Pick<SimTrack, "events" | "brokeAtT" | "sankAtT"> &
@@ -1038,8 +1053,15 @@ export function cinematicShot(
   if (track.brokeAtT !== null && t >= track.brokeAtT - 60) return "break";
   const lastBoat = firstOf("last-boat");
   if (lastBoat !== null && t >= lastBoat) return "wide-starboard";
+  // The front deck going under: close on her bow.
+  const bowUnder = firstOf("forecastle-under");
+  if (bowUnder !== null && t >= bowUnder - 60 && t < bowUnder + 240)
+    return "night-bow";
   const rocket = firstOf("rocket");
-  if (rocket !== null && t >= rocket - 30) return "lifeboat";
+  if (rocket !== null && t >= rocket - 30)
+    return LONG_NIGHT[
+      Math.floor((t - rocket + 30) / LONG_NIGHT_S) % LONG_NIGHT.length
+    ];
   if (t >= 600) return "along-hull";
   return "establishing";
 }
@@ -1923,19 +1945,37 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     }
     case "lifeboat":
       return storyLifeboatView(ctx);
+    case "night-bow": {
+      // Low off her port bow: the sea creeping up her front deck.
+      const tgt = shipToThree(w, [52, 0, 14]);
+      tgt[1] = Math.max(tgt[1], 7);
+      return { pos: levelToThree(w, [215, 125, 15]), target: tgt };
+    }
+    case "night-boats": {
+      // On the water off her port side: the boats coming down.
+      const tgt = shipToThree(w, [-5, 8, 20]);
+      tgt[1] = Math.max(tgt[1], 8);
+      return { pos: levelToThree(w, [70, 175, 6]), target: tgt };
+    }
+    case "night-stern": {
+      // Off her starboard quarter: her stern and screws lifting.
+      const tgt = shipToThree(s, [-60, 0, 12]);
+      tgt[1] = Math.max(tgt[1], 8);
+      return { pos: levelToThree(s, [-235, -130, 12]), target: tgt };
+    }
     case "wide-starboard": {
       const tgt = shipToThree(w, [0, 0, 14]);
       tgt[1] = Math.max(tgt[1], 6);
-      return { pos: [tgt[0] - 120, 24, tgt[2] + 470], target: tgt };
+      return { pos: [tgt[0] - 90, 22, tgt[2] + 320], target: tgt };
     }
     case "break": {
       const x = ctx.breakX ?? -27;
-      const tgt = shipToThree(s, [x, 0, 16]);
+      const tgt = shipToThree(s, [x + 25, 0, 16]);
       tgt[1] = Math.max(tgt[1], 4);
-      return { pos: [tgt[0] + 40, 30, tgt[2] + 360], target: tgt };
+      return { pos: [tgt[0] + 15, 24, tgt[2] + 320], target: tgt };
     }
     case "plunge":
-      return storyLifeboatView(ctx, 240);
+      return storyLifeboatView(ctx, 190);
     case "follow-bow":
     case "wreck":
       return underwaterView(ctx);

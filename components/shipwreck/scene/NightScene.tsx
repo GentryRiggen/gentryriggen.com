@@ -327,7 +327,7 @@ export default function NightScene({
             spec={spec}
           />
         )}
-        {settings.iceberg && <Iceberg store={store} />}
+        {settings.iceberg && <Iceberg store={store} runtime={runtime} />}
         {hasTorpedoTrack(spec) && <Torpedo store={store} />}
         {/* What struck her (the Hawke), at every tier: it is the story. */}
         {spec.rammer && (
@@ -671,6 +671,7 @@ function SeaFromStore({
       xray={xray}
       settings={settings}
       wakeHalfM={wakeHalfM}
+      spec={stageSpec({ ship, wreck })}
     />
   );
 }

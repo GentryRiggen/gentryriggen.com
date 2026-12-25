@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.74.0",
+    date: "2026-12-24",
+    title: "A better night to remember",
+    highlights: [
+      "The Titanic has a real iceberg now: tall and craggy, with blue ice in it, lit up by her windows as she scrapes past",
+      "Her lights shine on the water, and go out with her. Other ships at night do it too",
+      "The movie camera gets close: watch the sea climb up her bow, the lifeboats come down and her propellers lift right out of the water",
+      "When her lights go out your eyes get used to the starlight, so you can see her break and go down",
+    ],
+  },
+  {
     version: "1.73.0",
     date: "2026-12-24",
     title: "Every button says what it does",

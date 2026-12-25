@@ -25,6 +25,7 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
+import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { QualityTier } from "@/lib/shipwreck/playback";
 import type { SceneRuntime } from "./runtime";
 import {
@@ -50,6 +51,9 @@ import { WAKE_HALF_M } from "./wakeWidth";
 /** The snow's brightness over its albedo (ours, tuned on her screenshots:
  *  the sunlit floe reads white beside her paint). */
 export const ICE_BRIGHT = 1.35;
+
+/** How much more sky the sea shows once the eye is used to the dark. */
+const DARK_EYES_SEA = 1.8;
 
 const REFLECTION_SIZE: Record<QualityTier, number> = {
   high: 1024,
@@ -85,6 +89,15 @@ export const SEA_FRAGMENT = /* glsl */ `
   uniform vec3 uSkyLow;
   uniform vec3 uSkyHigh;
   uniform vec3 uUnder;
+  #ifndef DAY
+  // Her lit windows on the water, worked out rather than mirrored (the
+  // tiers with no reflection pass): her middle (x, z) and heading, her half
+  // length and beam, the lit band's bottom and top (m over her keel), her
+  // keel's height, her trim (tan, + by the head) and how lit she is.
+  uniform vec4 uGlowAt;
+  uniform vec4 uGlowSize;
+  uniform vec3 uGlowPose;
+  #endif
   #ifdef DAY
   uniform vec3 uSunDir;
   uniform vec3 uSunColor;
@@ -455,6 +468,31 @@ export const SEA_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(c, uOpacity);
     #endif
     #else
+    if (uHasReflection < 0.5 && uGlowPose.z > 0.0) {
+      vec2 off = vWorld.xz - uGlowAt.xy;
+      vec2 side = vec2(-uGlowAt.w, uGlowAt.z);
+      float q = dot(off, side);
+      float gap = max(abs(q) - uGlowSize.y, 0.0);
+      float x0 = dot(off, uGlowAt.zw);
+      // Where the mirrored look meets her side.
+      float toward = -dot(r.xz, side) * sign(q);
+      float ray = gap / max(toward, 0.02);
+      float x = x0 + ray * dot(r.xz, uGlowAt.zw);
+      float up = r.y * ray - uGlowPose.x + x * uGlowPose.y;
+      float ends = 1.0 - smoothstep(uGlowSize.x * 0.82, uGlowSize.x, abs(x));
+      float lit = step(0.02, toward) * ends
+        * smoothstep(uGlowSize.z, uGlowSize.z + 2.0, up)
+        * (1.0 - smoothstep(uGlowSize.w - 4.0, uGlowSize.w, up));
+      // Rows of ports low down, the bright decks above them.
+      float deck = floor(up / 2.7);
+      lit *= 0.35 + 0.65 * smoothstep(uGlowSize.z + 6.0, uGlowSize.z + 13.0, up);
+      lit *= 0.45 + 0.8 * noise(vec2(x * 0.45, deck * 7.3));
+      refl += vec3(1.0, 0.56, 0.22) * lit * uGlowPose.z * 0.85;
+      // And the glow of it all on the water close by.
+      float near = exp(-gap * 0.03)
+        * (1.0 - smoothstep(uGlowSize.x * 0.7, uGlowSize.x * 1.15, abs(x0)));
+      refl += vec3(1.0, 0.5, 0.2) * near * uGlowPose.z * 0.05;
+    }
     vec3 c = mix(uDeep, refl, clamp(fres * 1.15 + 0.08, 0.0, 1.0));
     c += uFlash * vec3(0.05, 0.055, 0.06) * fres;
     #ifdef MOON
@@ -481,6 +519,8 @@ interface SeaProps {
   settings?: SceneSettings;
   /** Her wake's half-width at the stern (m; `wakeHalfM`). */
   wakeHalfM?: number;
+  /** The ship on the stage: her size, for her lights on the water at night. */
+  spec?: Pick<ShipSpec, "loa" | "beam" | "draught">;
 }
 
 export default function Sea({
@@ -489,6 +529,7 @@ export default function Sea({
   xray,
   settings,
   wakeHalfM = WAKE_HALF_M,
+  spec,
 }: SeaProps) {
   // Days and nights (the Carnival Triumph): the sunlit sea's program, its
   // colours from `runtime.days` each frame (dark at night).
@@ -605,6 +646,9 @@ export default function Sea({
               value: Array.from({ length: 8 }, () => new Vector2()),
             },
             uPathN: { value: 0 },
+            uGlowAt: { value: new Vector4(0, 0, 1, 0) },
+            uGlowSize: { value: new Vector4(130, 14, 12, 30) },
+            uGlowPose: { value: new Vector3() },
             uMoonDir: { value: new Vector3(0, -1, 0) },
             uMoonUp: { value: 0 },
             uSeaView: { value: 0 },
@@ -795,6 +839,27 @@ export default function Sea({
         u.uPathN.value = w.pathN;
       }
     }
+    if (!day && spec) {
+      // Her stern half's pose once she breaks (its lights go out last).
+      const bodies = runtime.frame?.bodies;
+      const b = bodies?.find((p) => p.part === "stern") ?? bodies?.[0];
+      const pose = u.uGlowPose.value as Vector3;
+      if (b && !runtime.shipGone) {
+        (u.uGlowAt.value as Vector4).set(
+          b.x,
+          -b.y,
+          Math.cos(b.yaw),
+          -Math.sin(b.yaw)
+        );
+        (u.uGlowSize.value as Vector4).set(
+          spec.loa / 2,
+          spec.beam / 2,
+          spec.draught + 1.5,
+          spec.draught + spec.beam * 0.7
+        );
+        pose.set(b.z, Math.tan(b.pitch), runtime.lampPower);
+      } else pose.z = 0;
+    }
     if (moon) {
       const f = runtime.frame;
       const m = moonAt(moon, moon.utcMs + (f ? f.realT : 0) * 1000);
@@ -803,6 +868,21 @@ export default function Sea({
       u.uSeaView.value = runtime.walkSeaView;
       u.uMoonUp.value =
         Math.min(1, Math.max(0, (m.elevationDeg + 0.5) / 3.5)) * m.lit;
+    }
+    if (!day && !settings?.mist) {
+      const k = 1 + runtime.darkEyes * DARK_EYES_SEA;
+      (u.uSkyLow.value as Color).setRGB(
+        0.014 * k,
+        0.0195 * k,
+        0.032 * k,
+        LinearSRGBColorSpace
+      );
+      (u.uSkyHigh.value as Color).setRGB(
+        0.0012 * k,
+        0.0019 * k,
+        0.0048 * k,
+        LinearSRGBColorSpace
+      );
     }
     // The sea follows the camera so its edge never shows.
     mesh.position.set(camera.position.x, 0, camera.position.z);

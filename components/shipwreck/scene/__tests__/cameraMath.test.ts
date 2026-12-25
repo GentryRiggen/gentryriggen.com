@@ -6,6 +6,7 @@ import {
   aboveWaves,
   cinematicHit,
   cinematicShot,
+  LONG_NIGHT_S,
   crossoverScale,
   fitAcross,
   clampAboveFloor,
@@ -176,6 +177,25 @@ describe("cinematicShot", () => {
       { kind: "bow-lands" as const, t: 9389, realT: 9600 },
     ],
   };
+  it("sees her from all round in the long hours of the boats (1.74)", () => {
+    const at = (t: number) => cinematicShot(track, t);
+    const seen = [0, 1, 2, 3, 4].map((k) => at(3900 + k * LONG_NIGHT_S));
+    expect(seen).toEqual([
+      "lifeboat",
+      "night-bow",
+      "night-boats",
+      "night-stern",
+      "lifeboat",
+    ]);
+    const under = {
+      ...track,
+      events: [
+        ...track.events,
+        { kind: "forecastle-under" as const, t: 8300, realT: 8300 },
+      ],
+    };
+    expect(cinematicShot(under, 8310)).toBe("night-bow");
+  });
   it("follows the night's events", () => {
     expect(cinematicShot(track, 100)).toBe("establishing");
     expect(cinematicShot(track, 2000)).toBe("along-hull");
