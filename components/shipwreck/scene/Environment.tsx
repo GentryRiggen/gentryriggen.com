@@ -114,6 +114,12 @@ const DAY_CAUSTICS = 0.12;
 /** The submersible lamp's reach (m), at night and in the afternoon. */
 const LAMP_RANGE_M = 420;
 const DAY_LAMP_RANGE_M = 300;
+/**
+ * Deeper than this, a days scene's night sea (the Lexington's, 3,000 m
+ * down) is clear, not the Gulf's haze, and the lamp reaches and shines as
+ * far as the night's needs: her grey wreck was a black screen.
+ */
+const DEEP_SEA_M = 1000;
 /** The lamps' own shapes outside a dive (a dive puts on `DIVE_LAMP`). */
 const NIGHT_LAMP: LampShape = { angle: 0.55, penumbra: 0.6, decay: 1.1 };
 const DAY_LAMP: LampShape = { angle: 0.6, penumbra: 0.6, decay: 1.1 };
@@ -1377,6 +1383,11 @@ function DaysEnvironment({
     const y = camera.position.y;
     const under = y < 0;
     const k = Math.min(1, Math.max(0, -y / SEA_DEPTH));
+    // The bottom of the open sea by night.
+    const abyss =
+      SEA_DEPTH > DEEP_SEA_M
+        ? Math.min(1, Math.max(0, -y / DEEP_SEA_M)) * (1 - d.day)
+        : 0;
     const walking = runtime.walkInfo?.phase === "deck";
     lights.sun.position
       .set(d.sunDir[0], d.sunDir[1], d.sunDir[2])
@@ -1409,7 +1420,7 @@ function DaysEnvironment({
       fog.density =
         lookUnderFog(
           d.day > 0.5 ? "afternoon" : "night",
-          0.0075 + 0.004 * k - 0.002 * d.day,
+          (0.0075 + 0.004 * k - 0.002 * d.day) * (1 - 0.6 * abyss),
           runtime.walkLookUnder
         ) * L.fog;
       (scene.background as Color).copy(water);
@@ -1430,12 +1441,12 @@ function DaysEnvironment({
     lamp.intensity =
       lookUnderLamp(
         d.day > 0.5 ? "afternoon" : "night",
-        under ? Math.min(1, -y / 40) * (320 - 160 * d.day) : 0,
+        under ? Math.min(1, -y / 40) * (320 - 160 * d.day) * (1 + abyss) : 0,
         runtime.walkLookUnder
       ) * L.lamp;
     lamp.distance = runtime.walkLookUnder
       ? LOOK_UNDER_LAMP_RANGE_M
-      : DAY_LAMP_RANGE_M;
+      : DAY_LAMP_RANGE_M + (LAMP_RANGE_M - DAY_LAMP_RANGE_M) * abyss;
     if (runtime.dive) {
       placeDiveLamp(state.camera, lamp.position, lamp.target.position);
     } else {

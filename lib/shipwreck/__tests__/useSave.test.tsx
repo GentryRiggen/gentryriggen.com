@@ -14,7 +14,10 @@ describe("useShipwreckSave", () => {
       JSON.stringify({ ...emptySave(), settings: { speed: 30 } })
     );
     const { result } = renderHook(() => useShipwreckSave());
-    expect(result.current.save.settings.speed).toBe(30);
+    expect(result.current.save.settings).toEqual({
+      sound: true,
+      camera: "orbit",
+    });
   });
 
   it("writes a stored v1 save back as v4 on persist, nothing lost", () => {
@@ -22,7 +25,7 @@ describe("useShipwreckSave", () => {
       SAVE_KEY,
       JSON.stringify({
         v: 1,
-        settings: { sound: false, speed: 30, camera: "orbit" },
+        settings: { sound: false, camera: "orbit" },
         seen: { realNight: true, endings: ["sank"], walked: true },
         lastWhatIf: ["br6"],
         liveryByShip: { titanic: "white-star-1912" },
@@ -32,7 +35,7 @@ describe("useShipwreckSave", () => {
     act(() => result.current.persist());
     expect(JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? "{}")).toEqual({
       v: 4,
-      settings: { sound: false, speed: 30, camera: "orbit" },
+      settings: { sound: false, camera: "orbit" },
       seen: { realNight: true, endings: ["sank"], walked: true },
       lastWhatIf: ["br6"],
       liveryByShip: { titanic: "white-star-1912" },

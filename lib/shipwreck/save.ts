@@ -15,10 +15,8 @@ import { parseStyle, tidyStyle, type ShipStyle } from "./style";
 import {
   CAMERA_IDS,
   OUTCOME_IDS,
-  SPEEDS,
   type CameraId,
   type OutcomeId,
-  type Speed,
 } from "./types";
 
 /**
@@ -43,7 +41,7 @@ export interface ShipwreckSave {
    * build's save and never overwrites it, so finds and stars are safe.
    */
   v: typeof SAVE_VERSION;
-  settings: { sound: boolean; speed: Speed; camera: CameraId };
+  settings: { sound: boolean; camera: CameraId };
   seen: {
     realNight: boolean;
     endings: OutcomeId[];
@@ -344,7 +342,7 @@ const SUNK_ID = /^[a-z0-9-]{1,32}$/;
 export function emptySave(): ShipwreckSave {
   return {
     v: SAVE_VERSION,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: false, endings: [] },
     lastWhatIf: [],
   };
@@ -402,7 +400,6 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     v: SAVE_VERSION,
     settings: {
       sound: typeof settings.sound === "boolean" ? settings.sound : true,
-      speed: oneOf<Speed>(settings.speed, SPEEDS, 30),
       camera: savedCamera(settings.camera),
     },
     seen: {

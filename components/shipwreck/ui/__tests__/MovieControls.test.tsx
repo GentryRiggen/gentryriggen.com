@@ -116,14 +116,14 @@ describe("MovieControls (movie mode's control bar)", () => {
     stillMovie(store);
   });
 
-  it("says Slow motion while a window holds the pace, the chosen speed still picked", () => {
+  it("says Slow motion while a window holds the pace, and lights ×1", () => {
     const store = setup();
     expect(screen.queryByTestId("shipwreck-movie-slowmo")).toBeNull();
     act(() => store.setState({ slowMo: true }));
     expect(screen.getByTestId("shipwreck-movie-slowmo").textContent).toBe(
       "Slow motion"
     );
-    expect(screen.getByTestId("shipwreck-movie-speed-30")).toHaveAttribute(
+    expect(screen.getByTestId("shipwreck-movie-speed-1")).toHaveAttribute(
       "aria-pressed",
       "true"
     );

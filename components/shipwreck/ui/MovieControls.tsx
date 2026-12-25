@@ -8,8 +8,8 @@ import {
   type SyntheticEvent,
 } from "react";
 import { useStore } from "zustand";
-import type { PlaybackStore } from "@/lib/shipwreck/playback";
-import { SPEEDS, type Speed } from "@/lib/shipwreck/types";
+import { shownSpeed, type PlaybackStore } from "@/lib/shipwreck/playback";
+import { SPEEDS } from "@/lib/shipwreck/types";
 import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Icon from "./Icon";
 import { FOCUS, PANEL } from "./styles";
@@ -77,8 +77,6 @@ interface MovieControlsProps {
   shown: boolean;
   /** Any touch, move or focus here: show them and wait again. */
   onPoke: () => void;
-  /** A speed chosen here, kept as the player's speed (the save). */
-  onSpeed?: (speed: Speed) => void;
   /** "Snap a photo" (1.59): the camera, after the speeds. */
   onPhoto?: () => void;
 }
@@ -94,11 +92,10 @@ export default function MovieControls({
   store,
   shown,
   onPoke,
-  onSpeed,
   onPhoto,
 }: MovieControlsProps) {
   const playing = useStore(store, (s) => s.playing);
-  const speed = useStore(store, (s) => s.speed);
+  const speed = useStore(store, shownSpeed);
   const slowMo = useStore(store, (s) => s.slowMo);
   // Never down to the stop layer under it (nor anything else).
   const keep = (e: SyntheticEvent) => {
@@ -148,10 +145,7 @@ export default function MovieControls({
                 aria-label={v === 1 ? "Real time" : `${v} times faster`}
                 aria-pressed={speed === v}
                 data-testid={`shipwreck-movie-speed-${v}`}
-                onClick={() => {
-                  store.getState().setSpeed(v);
-                  onSpeed?.(v);
-                }}
+                onClick={() => store.getState().setSpeed(v)}
                 className={`size-11 touch-manipulation rounded-full text-base font-semibold ${
                   speed === v
                     ? "bg-sky-500 text-white"

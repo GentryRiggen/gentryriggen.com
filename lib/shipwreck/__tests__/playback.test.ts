@@ -328,19 +328,15 @@ describe("slow-mo", () => {
       expect([null, 1]).toContain(slowMoSpeed(track, t));
   });
 
-  it("starts her storm at ×10 at most (the liners at the player's speed)", () => {
+  it("starts her storm at ×10, every other story at ×30", () => {
     expect(STORM_START_SPEED).toBe(10);
-    expect(startSpeed(fitzgerald, 30)).toBe(10);
-    expect(startSpeed(fitzgerald, 100)).toBe(10);
-    expect(startSpeed(fitzgerald, 1)).toBe(1);
-    expect(startSpeed(titanic, 30)).toBe(30);
-    expect(startSpeed(lusitania, 100)).toBe(100);
+    expect(startSpeed(fitzgerald)).toBe(10);
+    expect(startSpeed(titanic)).toBe(30);
+    expect(startSpeed(lusitania)).toBe(30);
   });
 
-  it("starts the Poseidon's wave at ×10 at most, and holds her roll at ×1 (1.11)", () => {
-    expect(startSpeed(poseidon, 30)).toBe(10);
-    expect(startSpeed(poseidon, 100)).toBe(10);
-    expect(startSpeed(poseidon, 1)).toBe(1);
+  it("starts the Poseidon's wave at ×10, and holds her roll at ×1 (1.11)", () => {
+    expect(startSpeed(poseidon)).toBe(10);
     // Her roll: from just before the wave to just after she is keel up; the
     // storm's long seas window (×1 up to bow-under) is not hers.
     const track = {
@@ -1023,10 +1019,13 @@ describe("playback: riding a lifeboat", () => {
     store.getState().boardBoat(5);
     store.getState().seek(1000);
     expect(store.getState().walk.phase).toBe("boat");
+    store.getState().setSpeed(100);
     store.getState().play();
     expect(store.getState().t).toBe(store.getState().minT);
     expect(store.getState().walk.phase).toBe("off");
-    expect(store.getState().camera).toBe("orbit");
+    // As from the title: the movie camera and the start's own speed.
+    expect(store.getState().camera).toBe("cinematic");
+    expect(store.getState().speed).toBe(30);
   });
 
   it("a new run or ship ends the ride", () => {
