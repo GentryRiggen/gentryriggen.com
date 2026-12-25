@@ -3,6 +3,7 @@ import { UNITS } from "@/lib/hardpoint/battle/cards";
 import { isUnseen } from "@/lib/hardpoint/battle/view";
 import { SAVE_KEY } from "@/lib/hardpoint/save";
 import { veteranSave } from "@/lib/hardpoint/testing/saves";
+import { hadIt, type HadIt } from "@/lib/hardpoint/watch/hadIt";
 import { watchOf } from "@/lib/hardpoint/watch/watch";
 import { resetDuelStore } from "../../duel/duelStore";
 import Hardpoint from "../../Hardpoint";
@@ -233,5 +234,94 @@ describe("Watch it back (0.98.0)", () => {
     }
     expect(hidden).toBeGreaterThan(3);
     expect(unseen).toBeGreaterThan(0);
+  });
+});
+
+describe("You had it (0.99.0)", () => {
+  /** A Practice battle against Brix that had one, and the claim. */
+  function openOneYouHad(): HadIt {
+    render(<Hardpoint />);
+    for (let seed = 1; seed < 80; seed += 1) {
+      act(() => {
+        hooks().startBattle(seed, "brix");
+        hooks().finishBattle();
+      });
+      const watch = watchOf(stored().match);
+      const had = watch && hadIt(watch);
+      if (had && had.line.length > 1) {
+        toResult();
+        return had;
+      }
+    }
+    throw new Error("none in eighty battles");
+  }
+  const place = () => replay().getByTestId("hp-watch-place");
+
+  it("says so on the result, and plays that turn a move at a time", () => {
+    const had = openOneYouHad();
+    const before = localStorage.getItem(SAVE_KEY);
+    const line = screen.getByTestId("hp-had-it");
+    expect(line).toHaveTextContent(`You had it in round ${had.round}`);
+    fireEvent.click(line);
+    expect(screen.getByTestId("hp-watch").dataset.at).toBe(String(had.at));
+    expect(place()).toHaveTextContent(`Round ${had.round}`);
+    expect(replay().getByTestId("hp-try-undo")).toBeDisabled();
+    // Ended without the win: the turn is over, and they get none.
+    click("hp-end-turn");
+    wait(20_000);
+    expect(place()).toHaveTextContent("Turn over");
+    click("hp-try-undo");
+    expect(place()).toHaveTextContent("One turn to win");
+    // Shown, a tap a move.
+    had.line.forEach((_, i) => {
+      click("hp-try-show");
+      expect(place()).toHaveTextContent(`Move ${i + 1} of ${had.line.length}`);
+      if (i === 0) {
+        wait(3000);
+        click("hp-try-undo");
+        expect(place()).toHaveTextContent("One turn to win");
+        click("hp-try-show");
+        expect(place()).toHaveTextContent("Move 1 of");
+      }
+      wait(3000);
+    });
+    expect(place()).toHaveTextContent("Walker down");
+    expect(replay().queryByTestId("hp-defeat")).toBeNull();
+    click("hp-try-reset");
+    expect(place()).toHaveTextContent("One turn to win");
+    // Left, it is the replay at that turn, then the result.
+    click("hp-watch-exit");
+    expect(place()).toHaveTextContent(`Round ${had.round}, your turn`);
+    expect(screen.getByTestId("hp-watch").dataset.at).toBe(String(had.at));
+    click("hp-watch-exit");
+    expect(screen.queryByTestId("hp-watch")).toBeNull();
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it("goes back to the line when you had wandered off it", () => {
+    const had = openOneYouHad();
+    fireEvent.click(screen.getByTestId("hp-had-it"));
+    click("hp-try-show");
+    wait(3000);
+    click("hp-end-turn");
+    expect(place()).toHaveTextContent("Turn over");
+    click("hp-try-show");
+    expect(place()).toHaveTextContent(`Move 2 of ${had.line.length}`);
+  });
+
+  it("says nothing before the result has settled, or when it isn't so", () => {
+    render(<Hardpoint />);
+    for (let seed = 1; ; seed += 1) {
+      act(() => {
+        hooks().startBattle(seed, "brix");
+        hooks().finishBattle();
+      });
+      const watch = watchOf(stored().match);
+      if (watch && !hadIt(watch)) break;
+    }
+    toResult();
+    wait(20_000);
+    expect(screen.getByTestId("hp-watch-back")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-had-it")).toBeNull();
   });
 });

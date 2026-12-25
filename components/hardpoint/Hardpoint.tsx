@@ -268,7 +268,9 @@ import PilotPick from "./menu/PilotPick";
 import { setPilotBody } from "./pilot";
 import type { PilotBody } from "@/lib/hardpoint/pilot";
 import { autoplay } from "@/lib/hardpoint/watch/autoplay";
+import { hadIt, type HadIt } from "@/lib/hardpoint/watch/hadIt";
 import { type Watch, watchOf } from "@/lib/hardpoint/watch/watch";
+import HadItLine from "./watch/HadItLine";
 import WatchScreen, { type WatchBoard } from "./watch/WatchScreen";
 import Rebuilt from "./walker/Rebuilt";
 import TrophyCard from "./walker/TrophyCard";
@@ -540,8 +542,12 @@ export default function Hardpoint() {
     [isInBattle, match]
   );
   /** Open over that battle's result; another battle's never matches. */
-  const [watching, setWatching] = useState<Watch | null>(null);
-  const isWatching = watching !== null && watching === watchable;
+  const [watching, setWatching] = useState<{
+    watch: Watch;
+    /** Opened at the turn you had, to play it (0.99.0). */
+    had: HadIt | null;
+  } | null>(null);
+  const isWatching = watching !== null && watching.watch === watchable;
   /**
    * Off the battle (and the path until its marker lands): where the end
    * scenes may show.
@@ -1728,6 +1734,12 @@ export default function Hardpoint() {
           const current = currentHardpointSave().match;
           if (current) replaceMatch(autoplay(current));
         },
+        /** The turn you had in the battle that just ended (0.99.0). */
+        hadIt: () => {
+          const current = currentHardpointSave().match;
+          const watch = current && watchOf(current);
+          return watch ? hadIt(watch) : null;
+        },
         /** Shows this battle on the board as it is (a staged scene). */
         setBattle: (battle: BattleState) => {
           const current = currentHardpointSave().match;
@@ -2099,7 +2111,9 @@ export default function Hardpoint() {
         marks: isDrill ? 0 : save.seasons.marks[faction],
         hasTells: !isDrill && !pilot,
       };
-      const onWatch = watchable ? () => setWatching(watchable) : undefined;
+      const onWatch = watchable
+        ? () => setWatching({ watch: watchable, had: null })
+        : undefined;
       return (
         <>
           {/* Its result waits, as it stood, under the replay. */}
@@ -2143,6 +2157,15 @@ export default function Hardpoint() {
               modeTag={isDraft ? "Scrapyard" : undefined}
               onState={handleBattleState}
               onWatch={onWatch}
+              resultNote={
+                watchable && (
+                  <HadItLine
+                    watch={watchable}
+                    deckSize={match.decks.enemy.length}
+                    onTry={(had) => setWatching({ watch: watchable, had })}
+                  />
+                )
+              }
               rival={
                 isDrill || isDraft || pilot
                   ? undefined
@@ -2177,7 +2200,8 @@ export default function Hardpoint() {
           </div>
           {isWatching && (
             <WatchScreen
-              watch={watching}
+              watch={watching.watch}
+              had={watching.had}
               board={board}
               onClose={() => setWatching(null)}
             />

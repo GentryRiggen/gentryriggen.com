@@ -49,6 +49,8 @@ interface CommanderDefeatProps {
    * summary has its button, but on a phone on its side.
    */
   onWatch?: () => void;
+  /** A line for the top corner, once the buttons are there (0.99.0). */
+  note?: ReactNode;
 }
 
 /** What an ordinary ranked win did, and the way on from it. */
@@ -92,6 +94,7 @@ export default function CommanderDefeat({
   beaten = 0,
   nextFight = null,
   onWatch,
+  note = null,
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
   // Kept from when it came up: the win counts while they are still talking.
@@ -313,6 +316,12 @@ export default function CommanderDefeat({
           testId="hp-watch-back-side"
           className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-1/2 z-10 hidden px-2 [@media(max-height:480px)]:block"
         />
+      )}
+      {/* Skip was in the other corner: no tap meant for it lands here. */}
+      {isStamped && (
+        <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-[max(0.5rem,env(safe-area-inset-left))] z-10">
+          {note}
+        </div>
       )}
       {nextFight ? (
         <>

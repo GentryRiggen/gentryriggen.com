@@ -66,6 +66,8 @@ interface EndOverlayProps {
   againLabel?: string;
   /** Opens the battle again to step through it (0.98.0). */
   onWatch?: () => void;
+  /** A line for the top corner, once the buttons are there (0.99.0). */
+  note?: ReactNode;
 }
 
 interface WhatHitYouProps {
@@ -118,6 +120,7 @@ export default function EndOverlay({
   onRetryTurn,
   againLabel = "Again",
   onWatch,
+  note = null,
 }: EndOverlayProps) {
   const isWin = winner === "player";
   const [isHitsOpen, setIsHitsOpen] = useState(isExplained);
@@ -164,6 +167,11 @@ export default function EndOverlay({
         <FacePoster who={commander.id} expression="gloat" beat="gloat" />
       )}
       <TopExit label="Back" testId="hp-end-back" onClick={onDone} />
+      {canTap && (
+        <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-10 [@media(max-height:480px)]:right-1/2">
+          {note}
+        </div>
+      )}
       <div className={POSTER_WORDS}>
         {isGloating && gloat && (
           <div data-testid="hp-gloat" data-beat="gloat" className="hp-rise">
