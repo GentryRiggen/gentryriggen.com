@@ -782,13 +782,15 @@ export default function CameraRig({
                                   ? "gale"
                                   : story === "vasa"
                                     ? "vasa-sail"
-                                    : story === "lexington"
-                                      ? "coral-fleet"
-                                      : story === "felicity"
-                                        ? "cars-calm"
-                                        : story === "winterhaven"
-                                          ? "quarry-float"
-                                          : "establishing";
+                                    : story === "arizona"
+                                      ? "pearl-morning"
+                                      : story === "lexington"
+                                        ? "coral-fleet"
+                                        : story === "felicity"
+                                          ? "cars-calm"
+                                          : story === "winterhaven"
+                                            ? "quarry-float"
+                                            : "establishing";
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
         stepCut(s.cut, shot, state.clock.elapsedTime, reducedMotion || snap);

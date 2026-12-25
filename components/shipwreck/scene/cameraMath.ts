@@ -51,6 +51,7 @@ import {
   type NormandieShot,
 } from "./normandieShots";
 import { pierGround, pierLayout } from "./pierLayout";
+import { pearlShot, pearlView, type PearlShot } from "./pearlShots";
 import { poseidonShot, poseidonView, type PoseidonShot } from "./poseidonShots";
 
 /**
@@ -777,6 +778,8 @@ export type ShotId =
   | GaleShot
   // The Vasa's afternoon in Stockholm harbour (vasaShots.ts).
   | VasaShot
+  // The Arizona's morning at Pearl Harbor (pearlShots.ts).
+  | PearlShot
   // The $1 Yacht's morning in the quarry (quarryShots.ts).
   | QuarryShot
   // The Lexington's day in the Coral Sea (coralShots.ts).
@@ -1077,6 +1080,7 @@ export function cinematicShot(
   if (ship === "doria") return hit ? doriaShot(track, t) : "doria-night";
   if (ship === "elizabeth") return hit ? harbourShot(track, t) : "harbour-fire";
   if (ship === "mary") return hit ? galeShot(track, t) : "gale";
+  if (ship === "arizona") return hit ? pearlShot(track, t) : "pearl-morning";
   if (ship === "vasa") return hit ? vasaShot(track, t) : "vasa-sail";
   if (ship === "winterhaven")
     return hit || calm ? quarryShot(track, t, calm) : "quarry-float";
@@ -1853,6 +1857,14 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "gale-roll":
     case "gale-on":
       return galeView(shot, ctx);
+    case "pearl-morning":
+    case "pearl-raid":
+    case "pearl-blast":
+    case "pearl-fire":
+    case "pearl-fire-high":
+    case "pearl-rest":
+    case "pearl-today":
+      return pearlView(shot, ctx);
     case "vasa-sail":
     case "vasa-gust":
     case "vasa-ports":
