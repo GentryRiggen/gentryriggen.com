@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
@@ -165,7 +174,7 @@ import {
 import { useDrag } from "./useDrag";
 import WalkerBar, { type GunState } from "./WalkerBar";
 
-interface BattleProps {
+export interface BattleProps {
   /** Where to start: a new battle, or one restored from the save. */
   initial: BattleState;
   /** The commander's name, for the Walker bar and the result. */
@@ -266,6 +275,36 @@ interface BattleProps {
      */
     demo?: { moves: readonly Action[]; onDone: () => void } | null;
   };
+  /** Opens the finished battle again, from its result (0.98.0). */
+  onWatch?: () => void;
+  /**
+   * A finished battle watched back, or played on from a turn of it (0.98.0,
+   * `watch/WatchScreen.tsx`). It never ends in a result: `bar` says how it
+   * stands, and nothing about it is counted.
+   */
+  watch?: WatchedBattle;
+}
+
+/** What plays the watched battle's moves on the board. */
+export interface WatchControls {
+  /** One step's moves, at once and in the battle's own beats. */
+  play: (moves: readonly Action[]) => void;
+}
+
+export interface WatchedBattle {
+  /** Only looking: nobody plays, and a tap reads what it is on. */
+  isLooking: boolean;
+  controls?: RefObject<WatchControls | null>;
+  /** Your chain as it stood where this starts. */
+  chain: ChainState;
+  /** The row at the foot of the screen. */
+  bar: ReactNode;
+  /** In End turn's place while looking. */
+  action?: ReactNode;
+  exitLabel: string;
+  onExit: () => void;
+  /** Played on to its end: the last blow has landed. */
+  onEnd?: (winner: Side) => void;
 }
 
 /** A hint's moves (0.93.0): before the first, between, and after the last. */
@@ -577,6 +616,8 @@ export default function Battle({
   log: initialLog,
   onLog,
   puzzle,
+  onWatch,
+  watch,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -614,10 +655,9 @@ export default function Battle({
   const [log, setLog] = useState<BattleLog>(initialLog ?? NO_LOG);
   const logRef = useRef(log);
   /** Your chain this turn. */
-  const chainRef = useRef<ChainState>({
-    ...newChain("player"),
-    best: log.chain,
-  });
+  const chainRef = useRef<ChainState>(
+    watch?.chain ?? { ...newChain("player"), best: log.chain }
+  );
 
   /** Your longest against this commander before today, to beat or not. */
   const chainRecord =
@@ -652,11 +692,15 @@ export default function Battle({
    */
   const demo = puzzle?.demo ?? null;
   const isDemo = demo !== null;
+  /** Watched back: the board is only looked at (0.98.0). */
+  const isLooking = watch?.isLooking ?? false;
+  const isWatch = watch !== undefined;
   const shown = useMemo(() => {
     const held = withHolds(battle, holds);
-    // A hint's moves win nothing: the puzzle goes back to its start.
-    return isSettled && !isDemo ? held : { ...held, winner: null };
-  }, [battle, holds, isSettled, isDemo]);
+    // A hint's moves win nothing: the puzzle goes back to its start. A
+    // battle watched back has had its result.
+    return isSettled && !isDemo && !isWatch ? held : { ...held, winner: null };
+  }, [battle, holds, isSettled, isDemo, isWatch]);
   // Kept from when it began: the loss counts while they gloat over it.
   const [lostBefore] = useState(lost);
   const chatter = useChatter({
@@ -1485,6 +1529,23 @@ export default function Battle({
     [finishBeats, isQuickEnemy, onBlow, onLog, playBeat, reactToEvents]
   );
 
+  // A battle watched back plays each step as the screen asks (0.98.0).
+  useImperativeHandle(
+    watch?.controls,
+    () => ({
+      play: (moves) => {
+        setSelection(null);
+        for (const move of moves) play(move);
+      },
+    }),
+    [play]
+  );
+  const onWatchEnd = watch?.onEnd;
+  const { winner: decided } = battle;
+  useEffect(() => {
+    if (onWatchEnd && decided && isSettled) onWatchEnd(decided);
+  }, [decided, isSettled, onWatchEnd]);
+
   /** Only a new request (its `n`) says something. */
   const lastForced = useRef(0);
   useEffect(() => {
@@ -1504,7 +1565,7 @@ export default function Battle({
       enemyTurnStart.current = true;
       return;
     }
-    if (isPaused || !isSettled) return;
+    if (isPaused || !isSettled || isLooking) return;
     const pace = isQuickEnemy ? QUICK_PACE : 1;
     const step = hadBeats.current ? AI_AFTER_BEATS_MS : AI_STEP_MS;
     const delay = isFast
@@ -1537,6 +1598,7 @@ export default function Battle({
   }, [
     battle,
     isEnemyTurn,
+    isLooking,
     isPaused,
     isFast,
     isQuickEnemy,
@@ -1623,8 +1685,8 @@ export default function Battle({
   }
 
   const targets = useMemo(
-    () => targetsFor(battle, selection),
-    [battle, selection]
+    () => (isLooking ? new Map() : targetsFor(battle, selection)),
+    [battle, isLooking, selection]
   );
   const actions = useMemo(() => legalActions(battle), [battle]);
   const view = useMemo(() => publicView(shown, "player"), [shown]);
@@ -1690,7 +1752,12 @@ export default function Battle({
       setSelection(null);
       return;
     }
-    if (side === "player" && isPlayerTurn && readySlots.has(slot)) {
+    if (
+      side === "player" &&
+      isPlayerTurn &&
+      !isLooking &&
+      readySlots.has(slot)
+    ) {
       setSelection(
         selection?.kind === "mech" && selection.slot === slot
           ? null
@@ -1726,7 +1793,7 @@ export default function Battle({
       setSelection(null);
       return;
     }
-    if (!canGun) {
+    if (!canGun || isLooking) {
       return setSelection(
         selection?.kind === "walker" ? null : { kind: "walker", side: "player" }
       );
@@ -1752,7 +1819,7 @@ export default function Battle({
       return setSelection({ kind: "overdrive", side });
     }
     const use =
-      side === "player"
+      side === "player" && !isLooking
         ? actions.find((a) => a.type === "overdrive" && a.lane === undefined)
         : undefined;
     if (use && Date.now() - overdriveOpenedAt.current < CONFIRM_GUARD_MS) {
@@ -1994,7 +2061,7 @@ export default function Battle({
             fx={fxFor(key)}
             isHovered={hovered === key}
             onPress={
-              ownReady
+              ownReady && !isLooking
                 ? (event) => begin({ kind: "mech", slot }, event)
                 : undefined
             }
@@ -2096,11 +2163,13 @@ export default function Battle({
     selection?.kind === "overdrive" && selection.side === "player";
   const ownOverdriveState: OverdriveButtonState = !isOwnOverdriveOpen
     ? "closed"
-    : actions.some((a) => a.type === "overdrive" && a.lane === undefined)
-      ? "confirm"
-      : isOverdriveAim
-        ? "aim"
-        : "read";
+    : isLooking
+      ? "read"
+      : actions.some((a) => a.type === "overdrive" && a.lane === undefined)
+        ? "confirm"
+        : isOverdriveAim
+          ? "aim"
+          : "read";
   /** Yours picked up on your turn: End turn's place says Cancel. */
   const isOverdriveCancel = isOwnOverdriveOpen && isPlayerTurn;
   const enemyWalkerTarget = targets.get(placeKey("enemy", "walker"));
@@ -2145,14 +2214,14 @@ export default function Battle({
     </span>
   );
 
-  const exitButton = puzzle && (
+  const exitButton = (puzzle || watch) && (
     <button
       type="button"
-      data-testid="hp-puzzle-exit"
-      aria-label="Back to the map"
+      data-testid={watch ? "hp-watch-exit" : "hp-puzzle-exit"}
+      aria-label={watch?.exitLabel ?? "Back to the map"}
       onClick={(event) => {
         event.stopPropagation();
-        puzzle.onExit();
+        (watch ?? puzzle)?.onExit();
       }}
       className={`${GHOST_BUTTON} flex shrink-0 items-center justify-center ${
         isRoomy ? "size-14 text-2xl" : "size-11 text-lg"
@@ -2408,7 +2477,9 @@ export default function Battle({
    */
   const shortEnd =
     isOwnReady && !isRoomy ? "[@media(max-height:700px)]:h-11" : "";
-  const endTurn = isOverdriveCancel ? (
+  const endTurn = isLooking ? (
+    watch?.action
+  ) : isOverdriveCancel ? (
     <button
       type="button"
       data-testid="hp-overdrive-cancel"
@@ -2512,7 +2583,10 @@ export default function Battle({
       ? playedLine(played)
       : !selection && puzzle?.note && !battle.winner
         ? puzzle.note
-        : infoLine(battle, selection, targets, !!puzzle);
+        : infoLine(battle, selection, targets, {
+            isPuzzle: !!puzzle,
+            isLooking,
+          });
 
   /**
    * What's selected, or what just happened. Beside the board (wide) it
@@ -2567,7 +2641,11 @@ export default function Battle({
           selectedUid={selection?.kind === "card" ? selection.uid : null}
           isPlayerTurn={isPlayerTurn}
           onTap={handleCard}
-          onPress={(uid, event) => begin({ kind: "card", uid }, event)}
+          onPress={
+            isLooking
+              ? undefined
+              : (uid, event) => begin({ kind: "card", uid }, event)
+          }
           draggedUid={draggedCard?.uid ?? null}
           layout={layout}
         />
@@ -2671,6 +2749,7 @@ export default function Battle({
                 {ownWalker}
                 {endColumn}
               </div>
+              {watch?.bar}
             </div>
           </>
         ) : isWide ? (
@@ -2697,6 +2776,7 @@ export default function Battle({
                 {ownWalker}
                 {endColumn}
               </div>
+              {watch?.bar}
             </div>
           </>
         ) : (
@@ -2710,6 +2790,7 @@ export default function Battle({
             </div>
             {info}
             {hand}
+            {watch?.bar}
           </>
         )}
 
@@ -2831,6 +2912,7 @@ export default function Battle({
           beaten={beaten}
           nextFight={nextFight}
           onAgain={isRematch ? onAgain : undefined}
+          onWatch={onWatch}
         />
       )}
       {battle.winner && showEnd && !(isBlast && commander) && (
@@ -2857,6 +2939,7 @@ export default function Battle({
           record={chainRecord}
           onAgain={onAgain}
           againLabel={isRematch ? "Rematch" : "Again"}
+          onWatch={onWatch}
         />
       )}
     </div>

@@ -14,6 +14,7 @@ import { HEADING, MUTED } from "../menu/look";
 import NextUpgrade from "../tree/NextUpgrade";
 import ScrapIcon from "../tree/ScrapIcon";
 import { rankWords } from "./rankWords";
+import WatchBack from "../watch/WatchBack";
 import StarRow from "./StarRow";
 
 interface RankedWinProps {
@@ -26,6 +27,8 @@ interface RankedWinProps {
   next: CommanderId;
   /** Contracts and chevrons it paid (0.80.0): the debrief, last. */
   rewards?: Rewards | null;
+  /** Opens the battle again to step through it (0.98.0). */
+  onWatch?: () => void;
 }
 
 /**
@@ -40,6 +43,7 @@ export default function RankedWin({
   trees,
   next,
   rewards = null,
+  onWatch,
 }: RankedWinProps) {
   const { after } = outcome;
   const foe = commanderById(next);
@@ -121,7 +125,7 @@ export default function RankedWin({
         >
           <Portrait id={foe.id} className={PORTRAIT_FILL} />
         </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className={`text-sm ${MUTED}`}>Next opponent</span>
           <span
             className={`${HEADING} truncate pb-0.5 text-2xl hp-big:text-3xl [@media(max-height:480px)]:text-xl`}
@@ -129,6 +133,14 @@ export default function RankedWin({
             {foe.name}
           </span>
         </span>
+        {/* In a row that is there anyway: a short phone has no room for more.
+            On its side it has none here either (CommanderDefeat's corner). */}
+        {onWatch && (
+          <WatchBack
+            onWatch={onWatch}
+            className="shrink-0 [@media(max-height:480px)]:hidden"
+          />
+        )}
       </div>
       {rewards && hasRewards(rewards) && (
         <Debrief

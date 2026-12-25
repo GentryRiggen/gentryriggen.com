@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.98.0",
+    date: "2026-12-25",
+    title: "Watch it back",
+    highlights: [
+      "The result of a battle, won or lost, now has a quiet Watch it back. It opens the battle again from round one, and you step through it a move or a turn at a time, forward and back, both sides. Ranked, Practice, the Scrapyard and duels.",
+      "You see what you could see at the time and no more: their face-down cards stay face-down, and their hand and traps stay theirs.",
+      "On any of your own turns, Play on picks the battle up from right there, against the same opponent playing as well as they did. It counts for nothing: no stars, Scrap, contracts or records. Leave it and you're back in the replay where you were.",
+    ],
+  },
+  {
     version: "0.97.0",
     date: "2026-12-25",
     title: "They remember",

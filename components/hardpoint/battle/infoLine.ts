@@ -89,7 +89,11 @@ function sentence(name: string, parts: readonly string[]): string {
 }
 
 /** A ready Overdrive, read out: its rule, then (yours) what a tap does. */
-function overdriveLine(state: BattleState, side: Side): string {
+function overdriveLine(
+  state: BattleState,
+  side: Side,
+  isLooking: boolean
+): string {
   const { faction } = state.sides[side];
   if (!faction) return "";
   const { name, aim } = OVERDRIVES[faction];
@@ -98,7 +102,7 @@ function overdriveLine(state: BattleState, side: Side): string {
     aim === "enemyLane"
       ? withDugIn(state, OVERDRIVES[faction].rule, OVERDRIVE_RULES.hammerDamage)
       : OVERDRIVES[faction].rule;
-  if (state.active !== "player") return `${name}: ${rule}`;
+  if (state.active !== "player" || isLooking) return `${name}: ${rule}`;
   const canUse = legalActions(state).some((a) => a.type === "overdrive");
   const how = !canUse
     ? " Nothing for it to do right now."
@@ -116,12 +120,13 @@ function mechNow(
   state: BattleState,
   side: Side,
   mech: Exclude<SeenMech, { hidden: true }>,
-  can: { hit: boolean; step: boolean }
+  can: { hit: boolean; step: boolean },
+  isLooking: boolean
 ): string[] {
   if (isHidden(mech)) return [];
   const def = UNITS[mech.unit];
   const isMine = side === "player";
-  const isMyTurn = state.active === "player" && !state.winner;
+  const isMyTurn = state.active === "player" && !state.winner && !isLooking;
   const fires = def.pattern !== null && def.atk > 0;
   const ready =
     !isMine || !fires || mech.jammed
@@ -157,11 +162,19 @@ export function infoLine(
   state: BattleState,
   selection: Selection,
   targets: ReadonlyMap<PlaceKey, TargetOption>,
-  isPuzzle = false
+  {
+    isPuzzle = false,
+    isLooking = false,
+  }: {
+    isPuzzle?: boolean;
+    /** Watched back (0.98.0): the rules, never what to do with them. */
+    isLooking?: boolean;
+  } = {}
 ): string {
   const player = state.sides.player;
-  if (state.winner) return "";
-  const isMyTurn = state.active === "player";
+  // The board a battle ended on can still be read when it is watched back.
+  if (state.winner && !isLooking) return "";
+  const isMyTurn = state.active === "player" && !isLooking;
   if (selection?.kind === "card") {
     const card = player.hand.find((c) => c.uid === selection.uid);
     if (card) {
@@ -201,7 +214,7 @@ export function infoLine(
     return `${whose} trait, ${info.traitName}: ${info.traitRule}`;
   }
   if (selection?.kind === "overdrive") {
-    return overdriveLine(state, selection.side);
+    return overdriveLine(state, selection.side, isLooking);
   }
   if (selection?.kind === "mech" || selection?.kind === "inspect") {
     const side = selection.kind === "mech" ? "player" : selection.side;
@@ -216,7 +229,7 @@ export function infoLine(
         step: options.some((t) => t.action.type === "move"),
       };
       return sentence(cardName(seen), [
-        ...mechNow(state, side, seen, can),
+        ...mechNow(state, side, seen, can, isLooking),
         UNITS[seen.unit].rule,
       ]);
     }
@@ -229,6 +242,7 @@ export function infoLine(
       ? "Your Walker gun has fired this turn. It's ready again next turn."
       : `Walker gun: ${gunRule}${isMyTurn ? " Nothing revealed to hit yet." : ""}`;
   }
+  if (isLooking) return "Tap anything to read it.";
   if (!isMyTurn) return "Enemy turn. Tap anything to read it.";
   if (isPuzzle) {
     const left = state.sides.enemy.walker;
