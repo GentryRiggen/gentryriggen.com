@@ -1,5 +1,6 @@
 import {
   COMBO_RULES,
+  FIELD_KIT,
   KIT_RULES,
   LANES,
   ORDERS,
@@ -244,6 +245,24 @@ function presetMech(preset: PresetMech, uid: number): Mech {
     boost: 0,
     hitThisTurn: false,
   };
+}
+
+/**
+ * Notes the field kit cards that just showed themselves, from the events
+ * both sides see: a mech turning face-up or destroyed, an order played.
+ * Only those cards: a battle without any keeps no list.
+ */
+function noteShown(state: BattleState, events: readonly BattleEvent[]): void {
+  for (const event of events) {
+    let id: CardId;
+    if (event.type === "reveal" || event.type === "destroy") id = event.unit;
+    else if (event.type === "order") id = event.card.unit;
+    else continue;
+    if (!FIELD_KIT.includes(id)) continue;
+    const s = state.sides[event.side];
+    if (s.shown?.includes(id)) continue;
+    s.shown = FIELD_KIT.filter((kit) => kit === id || s.shown?.includes(kit));
+  }
 }
 
 function clone(state: BattleState): BattleState {
@@ -1333,5 +1352,6 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
       break;
     }
   }
+  noteShown(next, events);
   return { state: next, events };
 }

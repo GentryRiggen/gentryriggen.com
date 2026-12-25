@@ -1,5 +1,6 @@
 import {
   COMBO_RULES,
+  DECK_RULES,
   KIT_RULES,
   LANES,
   RULES,
@@ -49,6 +50,7 @@ import type {
 import {
   type BattleView,
   type SeenMech,
+  type SideView,
   isHidden,
   isUnseen,
   otherSide,
@@ -90,11 +92,12 @@ export const ARSENAL_GUESS = 0.1;
 export const COMBO_GUESS = 0.2;
 /**
  * The field kit (0.92.0): in no starter, no commander's deck and no lesson,
- * so a commander doesn't expect one behind a card back yet. Any weight
- * moved how the AI reads every face-down card of that cost (the faction
- * matrix and the lessons both shifted), so it is none; a face-down card
- * that could only be one still is (`candidates`). The player's own preview
- * and the guide still name every card it could be.
+ * so a commander doesn't expect one behind a card back until that side has
+ * shown it (0.97.0, `SideView.shown`). Any weight before that moved how the
+ * AI reads every face-down card of its cost (the faction matrix and the
+ * lessons both shifted), so it is none; a face-down card that could only be
+ * one still is (`candidates`). The player's own preview and the guide always
+ * name every card it could be.
  */
 export const KIT_GUESS = 0;
 
@@ -105,14 +108,37 @@ export function guessWeight(id: CardId): number {
   return isCombo(id) ? COMBO_GUESS : 1;
 }
 
+/** What a side has shown that its hidden cards are guessed from. */
+type Shown = Pick<SideView, "shown" | "board" | "discard">;
+
+/**
+ * `guessWeight` for one side's hidden cards, knowing what it has shown. A
+ * field kit card seen this battle is in the deck for certain, so it counts
+ * as much as a base card, less the copies in plain sight: face-up on the
+ * board or in the discard, those aren't behind a card back. One card shown
+ * says nothing about the others of the kit.
+ */
+export function guessWeights(side: Shown): (id: CardId) => number {
+  if (side.shown.length === 0) return guessWeight;
+  const weights = new Map<CardId, number>();
+  for (const id of side.shown) {
+    const inSight =
+      side.discard.filter((card) => card.unit === id).length +
+      side.board.filter((m) => m && !isHidden(m) && m.unit === id).length;
+    const left = Math.max(0, DECK_RULES.maxCopies - inSight);
+    weights.set(id, left / DECK_RULES.maxCopies);
+  }
+  return (id) => weights.get(id) ?? guessWeight(id);
+}
+
 /**
  * What a mech in the view could be: itself, or every unit of its cost in
  * its side's faction (public), each at full hull, a unique card less
- * likely than a base one.
+ * likely than a base one and a field kit card only once it was shown.
  */
 function candidates(
   mech: SeenMech,
-  faction: FactionId | null = null,
+  side: SideView,
   everyCard = false
 ): Candidate[] {
   if (!isHidden(mech)) {
@@ -127,13 +153,15 @@ function candidates(
       },
     ];
   }
-  const all = unitsCosting(mech.cost, faction);
-  const likely = all.filter((unit) => guessWeight(unit) > 0);
+  const all = unitsCosting(mech.cost, side.faction);
+  // The preview's odds stay as they are, whatever has been shown.
+  const weigh = everyCard ? guessWeight : guessWeights(side);
+  const likely = all.filter((unit) => weigh(unit) > 0);
   // The player's preview names every card it could be, the field kit as
   // likely as the other combo cards.
   const units = everyCard || likely.length === 0 ? all : likely;
   const weightOf = (unit: UnitId) =>
-    likely.length === 0 ? 1 : guessWeight(unit) || COMBO_GUESS;
+    likely.length === 0 ? 1 : weigh(unit) || COMBO_GUESS;
   const total = units.reduce((sum, unit) => sum + weightOf(unit), 0);
   return units.map((unit) => ({
     unit,
@@ -182,7 +210,7 @@ export function predictAttack(
   }
   const defender = foe.board[target.slot];
   if (!defender) return [];
-  const options = candidates(defender, foe.faction, everyCard);
+  const options = candidates(defender, foe, everyCard);
   // Dug In takes the edge off hits on their front row, and on ours; Hold
   // the Line (public, on a face-up mech) takes all of it.
   const isShielded = !isHidden(defender) && defender.shielded === true;
@@ -251,8 +279,8 @@ function worth(value: number, hull: number, maxHull: number): number {
 }
 
 /** Expected value of a mech that may be face-down. */
-function seenWorth(mech: SeenMech, faction: FactionId | null): number {
-  const options = candidates(mech, faction);
+function seenWorth(mech: SeenMech, side: SideView): number {
+  const options = candidates(mech, side);
   return options.reduce(
     (sum, c) => sum + worth(c.value, c.hull, c.maxHull) * c.share,
     0
@@ -330,7 +358,7 @@ function scoreAttack(
   const defender = foe.board[target.slot];
   if (!defender) return -Infinity;
   // Outcomes come in the same order as the defender's candidates.
-  const options = candidates(defender, foe.faction);
+  const options = candidates(defender, foe);
   let score = 0;
   outcomes.forEach((o, i) => {
     const c = options[i];
@@ -370,6 +398,36 @@ function scoreAttack(
 }
 
 /**
+ * What their face-down card would fire for if it were `c`. A field kit card
+ * they have shown is known for what it does: an Ambusher hits harder from
+ * a card back. (The rest are guessed at their plain attack, as ever.)
+ */
+function faceDownShot(
+  view: BattleView,
+  uid: number,
+  c: Candidate,
+  target: SeenMech | { revealed: boolean } | null
+): number {
+  if (!FIELD_KIT.includes(c.unit)) return c.atk;
+  const shooter: Mech = {
+    uid,
+    unit: c.unit,
+    atk: c.atk,
+    maxHull: c.maxHull,
+    hull: c.hull,
+    revealed: false,
+    deployedThisTurn: false,
+    hasAttacked: false,
+    hasMoved: false,
+    jammed: false,
+    boost: 0,
+    hitThisTurn: false,
+  };
+  const at = target && "uid" in target ? target : null;
+  return shotDamage(view, otherSide(view.me), shooter, at);
+}
+
+/**
  * Expected damage the opponent's visible mechs could aim at `slot` next
  * turn, against our `board` (a hidden Stalker still guards: a shot past it
  * bumps into it).
@@ -385,12 +443,12 @@ function incomingAt(
   foe.board.forEach((mech, i) => {
     // A jammed mech can't fire on its next turn.
     if (!mech || (!isHidden(mech) && mech.jammed)) return;
-    const options = candidates(mech, foe.faction);
+    const options = candidates(mech, foe);
     for (const c of options) {
       const p = UNITS[c.unit].pattern;
       if (reachableSlots(p, laneOf(i as SlotIndex), board).includes(slot)) {
         const atk = isHidden(mech)
-          ? c.atk
+          ? faceDownShot(view, mech.uid, c, board[slot])
           : attackNow(view, otherSide(view.me), mech);
         incoming += hitDamage(mine, slot, atk) * c.share;
       }
@@ -424,12 +482,12 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
 
   // Guarding the back row (a Cathedral guards the lanes beside it too).
   const behind = me.board[backOf(lane)];
-  if (front && behind) score += 0.25 * seenWorth(behind, me.faction);
+  if (front && behind) score += 0.25 * seenWorth(behind, me);
   if (front && def.guardsNear) {
     for (const l of LANES) {
       const back = me.board[backOf(l)];
       if (l !== lane && Math.abs(l - lane) <= 1 && back && !me.board[l]) {
-        score += 0.25 * seenWorth(back, me.faction);
+        score += 0.25 * seenWorth(back, me);
       }
     }
   }
@@ -680,7 +738,7 @@ function scoreBarrage(view: BattleView, lane: Lane): number {
       if (foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE;
       continue;
     }
-    const options = candidates(m, foe.faction);
+    const options = candidates(m, foe);
     const dealt = hitDamage(foe.faction, slot, damage);
     for (const c of options) {
       const theirs = worth(c.value, c.hull, c.maxHull);
@@ -812,7 +870,7 @@ function scoreTurncoat(view: BattleView, slot: SlotIndex): number {
     return damage * WALKER_POINT * (foe.walker <= 8 ? 1.5 : 1);
   }
   const dealt = landedDamage(foe.faction, mate, other, damage);
-  return candidates(other, foe.faction).reduce((sum, c) => {
+  return candidates(other, foe).reduce((sum, c) => {
     const theirs = worth(c.value, c.hull, c.maxHull);
     const falls = !UNITS[c.unit].pattern || c.hull <= dealt;
     return (
@@ -829,7 +887,7 @@ function scoreTripwire(view: BattleView, lane: Lane): number {
     const mech = foe.board[slot];
     if (!mech || (!isHidden(mech) && mech.jammed)) continue;
     const dealt = landedDamage(foe.faction, slot, mech, COMBO_RULES.wireDamage);
-    const score = candidates(mech, foe.faction).reduce((sum, c) => {
+    const score = candidates(mech, foe).reduce((sum, c) => {
       if (c.atk <= 0 || !UNITS[c.unit].pattern) return sum;
       const theirs = worth(c.value, c.hull, c.maxHull);
       // Destroyed, it never fires either.
@@ -901,7 +959,7 @@ function scoreBlackout(view: BattleView, lane: Lane): number {
       continue;
     }
     if (isHidden(m)) {
-      const options = candidates(m, foe.faction);
+      const options = candidates(m, foe);
       score += 0.6 * options.reduce((sum, c) => sum + c.atk * c.share, 0);
       continue;
     }
@@ -922,7 +980,7 @@ function scoreOrbitalLance(view: BattleView, slot: SlotIndex): number {
   if (!m) return foe.turnsTaken > 0 ? UNSEEN_CHANCE * 3 : -Infinity;
   if (isHidden(m)) {
     const dealt = hitDamage(foe.faction, slot, ORDER_RULES.orbitalDamage);
-    const options = candidates(m, foe.faction);
+    const options = candidates(m, foe);
     return options.reduce((sum, c) => {
       const theirs = worth(c.value, c.hull, c.maxHull);
       const hit =
@@ -1141,7 +1199,7 @@ function scoreHammerfall(view: BattleView, lane: Lane): number {
     }
     const dealt = hitDamage(foe.faction, slot, OVERDRIVE_RULES.hammerDamage);
     let falls = 0;
-    for (const c of candidates(m, foe.faction)) {
+    for (const c of candidates(m, foe)) {
       const theirs = worth(c.value, c.hull, c.maxHull);
       const destroyed = !UNITS[c.unit].pattern || c.hull <= dealt;
       if (destroyed) falls += c.share;

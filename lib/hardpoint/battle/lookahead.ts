@@ -18,7 +18,7 @@
  * nothing in a slot that looks empty.
  */
 
-import { chooseAction, guessWeight, scoreAction } from "./ai";
+import { chooseAction, guessWeights, scoreAction } from "./ai";
 import { CARD_IDS, LANES, UNITS, poolOf, unitsCosting, valueOf } from "./cards";
 import { applyTrusted, viewActions } from "./engine";
 import { overdriveStatus } from "./overdrive";
@@ -32,7 +32,7 @@ import type {
   SideState,
   UnitId,
 } from "./types";
-import { type BattleView, type SideView, isHidden, otherSide } from "./view";
+import { type BattleView, isHidden, otherSide } from "./view";
 import { publicView } from "./view";
 
 export interface LookaheadOptions {
@@ -86,12 +86,17 @@ export function guessState(
   random: () => number
 ): BattleState {
   let uid = GUESS_UID;
-  const guessCards = (side: SideView, count: number): Card[] => {
+  const weights = {
+    player: guessWeights(view.sides.player),
+    enemy: guessWeights(view.sides.enemy),
+  };
+  const guessCards = (who: Side, count: number): Card[] => {
+    const side = view.sides[who];
     // No faction (a battle from before them): any card.
     const pool = side.faction ? poolOf(side.faction) : CARD_IDS;
     return Array.from({ length: count }, () => ({
       uid: uid++,
-      unit: pick(pool, guessWeight, random),
+      unit: pick(pool, weights[who], random),
     }));
   };
   const sideState = (who: Side): SideState => {
@@ -101,7 +106,7 @@ export function guessState(
       if (!isHidden(seen)) return { ...seen };
       const unit: UnitId = pick(
         unitsCosting(seen.cost, side.faction),
-        guessWeight,
+        weights[who],
         random
       );
       const def = UNITS[unit];
@@ -142,10 +147,10 @@ export function guessState(
       power: side.power,
       maxPower: side.maxPower,
       turnsTaken: side.turnsTaken,
-      deck: guessCards(side, side.deckCount),
+      deck: guessCards(who, side.deckCount),
       hand: side.hand
         ? side.hand.map((card) => ({ ...card }))
-        : guessCards(side, side.handCount),
+        : guessCards(who, side.handCount),
       board,
       gunUsed: side.gunUsed,
       lost: side.lost,
@@ -156,6 +161,7 @@ export function guessState(
       ...(side.shots ? { shots: side.shots } : {}),
       ...(side.kills ? { kills: side.kills } : {}),
       ...(wires.length > 0 ? { wires } : {}),
+      ...(side.shown.length > 0 ? { shown: [...side.shown] } : {}),
     };
   };
   return {

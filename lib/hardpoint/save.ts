@@ -9,6 +9,7 @@
 
 import {
   DECK_RULES,
+  FIELD_KIT,
   LANES,
   UNIT_IDS,
   factionOf,
@@ -652,6 +653,8 @@ function parseSide(v: unknown): SideState | null {
   const hand = parseCards(v.hand);
   const discard = parseCards(v.discard);
   const stored: unknown[] = v.board;
+  const seen: unknown[] = Array.isArray(v.shown) ? v.shown : [];
+  const shown = FIELD_KIT.filter((id) => seen.includes(id));
   const board = stored.map((m) => (m === null ? null : parseMech(m)));
   if (
     !deck ||
@@ -689,6 +692,8 @@ function parseSide(v: unknown): SideState | null {
     ...(Array.isArray(v.wires) && v.wires.length > 0
       ? { wires: LANES.filter((l) => (v.wires as unknown[]).includes(l)) }
       : {}),
+    // The field kit cards it has shown (0.97.0).
+    ...(shown.length > 0 ? { shown } : {}),
   };
 }
 

@@ -106,6 +106,12 @@ export function sameBattle(a: BattleState, b: BattleState): boolean {
   const pa = parseBattle(JSON.parse(JSON.stringify(a)));
   const pb = parseBattle(JSON.parse(JSON.stringify(b)));
   if (!pa || !pb) return false;
+  // What was shown (0.97.0) is the commanders' memory of the moves, not
+  // where they led: a battle begun before it was kept has only a part of it.
+  for (const s of [pa, pb]) {
+    delete s.sides.player.shown;
+    delete s.sides.enemy.shown;
+  }
   return JSON.stringify(canonical(pa)) === JSON.stringify(canonical(pb));
 }
 
