@@ -285,6 +285,13 @@ export interface SceneRuntime {
   lampCount: number;
   lampPower: number;
   /**
+   * How far the eye has got used to the dark once her lights are out on a
+   * clear night (0..1, eased; the night's environment writes it): the
+   * starlight, the sky and the sea lift with it, so her last minutes are a
+   * shape against the stars, not black on black.
+   */
+  darkEyes: number;
+  /**
    * A storm's light pinned by the time button (0–1), or null: it follows
    * the clock (`stormLightAt`).
    */
@@ -484,6 +491,7 @@ export function createSceneRuntime(): SceneRuntime {
     lamps: new Float32Array(3 * MAX_LAMPS),
     lampCount: 0,
     lampPower: 0,
+    darkEyes: 0,
     stormLight: null,
     stormDusk: null,
     lightning: false,

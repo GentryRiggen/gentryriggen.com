@@ -91,6 +91,9 @@ import {
  * puts its own lamp shape back).
  */
 
+/** How much more starlight falls on her once the eye is used to the dark. */
+const DARK_EYES_SKY = 3.4;
+
 const SEA_FOG = NIGHT_SEA_FOG;
 /** The Hudson at Pier 88: under-water haze this many times the night's. */
 export const HUDSON_MURK = 2.5;
@@ -454,7 +457,7 @@ function NightEnvironment({
   const lookUnderWater = useMemo(() => new Color(LOOK_UNDER_NIGHT_WATER), []);
   const lightWater = useMemo(() => new Color(UNDER_LIGHT_NIGHT_WATER), []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const y = camera.position.y;
     const under = y < 0;
     if (under) {
@@ -532,12 +535,18 @@ function NightEnvironment({
     }
     lamp.target.updateMatrixWorld();
     runtime.underwater = under;
+    // Her lights out on a clear night: the eye gets used to the starlight.
+    // (Her lamps all under the sea: it stays as it is.)
+    if (shelf || hudson) runtime.darkEyes = 0;
+    else if (runtime.lampPower > 0.02) runtime.darkEyes = 0;
+    else if (runtime.lampCount > 0)
+      runtime.darkEyes += (1 - runtime.darkEyes) * Math.min(1, delta * 0.7);
     // Walking: a faint lift so a child can see the deck.
     sky.intensity = walkAmbient(
       under
         ? lookUnderAmbient(shelf ? 0.6 : 0.25, runtime.walkLookUnder) *
             L.ambient
-        : skyK + runtime.flash * 5,
+        : skyK * (1 + runtime.darkEyes * DARK_EYES_SKY) + runtime.flash * 5,
       runtime.walkInfo?.phase === "deck"
     );
     // Diving: the site's water at the sub's depth over all of that.

@@ -566,6 +566,12 @@ export default function ShipRig({
     // Her rails are lines drawn unlit at their paint's colour (white on
     // her): after the blackout they would glow; dim them with her lights,
     // to her emergency level at most.
+    if (!spec.blackout && lightShare === 1 && !days) {
+      // (On a clear night with her lights out, the starlight's share.)
+      const level = 1 - 0.72 * runtime.darkEyes;
+      if (whole) dimRails(whole, level);
+      if (runtime.split) dimRails(runtime.split, level);
+    }
     if (spec.blackout) {
       const level = Math.max(lit, emergency);
       if (whole) dimRails(whole, level);
