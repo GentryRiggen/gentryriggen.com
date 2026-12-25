@@ -157,11 +157,11 @@ export function coralView(shot: CoralShot, ctx: ShotContext): View {
         target: levelToThree(b, [0, 0, 95]),
       };
     case "coral-steaming": {
-      // Off her starboard quarter, drifting: level again and landing her
-      // planes, making 25 knots with her escorts.
+      // Off her port quarter (the midday sun behind us), drifting: level
+      // again and landing her planes, making 25 knots with her escorts.
       const d = Math.sin(ctx.wall * 0.02) * 40;
       return {
-        pos: levelToThree(b, [-420 + d, -280, 60]),
+        pos: levelToThree(b, [-330 + d, 270, 60]),
         target: levelToThree(b, [30, 0, 14]),
       };
     }

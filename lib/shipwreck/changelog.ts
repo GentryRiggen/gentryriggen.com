@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.74.1",
+    date: "2026-12-24",
+    title: "The movie camera keeps up",
+    highlights: [
+      "Fixed: when a ship was going fast, or sinking fast, the movie camera got left far behind. Now it stays right beside her",
+      "You can watch the Poseidon and the Legend of the Seas go all the way down, and the Lexington isn't a tiny dot any more",
+      "The Andrea Doria stays in the picture while the Île de France comes to help",
+    ],
+  },
+  {
     version: "1.74.0",
     date: "2026-12-24",
     title: "A better night to remember",

@@ -77,6 +77,8 @@ export const DORIA_AIR_S = doriaShownAt(6, 30);
 export const DORIA_CAPSIZE_S = doriaShownAt(8, 50);
 /** Her side's distance out from her centreline, with a margin (m). */
 const CRUSHED_SIDE_M = 16;
+/** Never look further past her than this for the Île de France (m). */
+const ILE_LOOK_M = 130;
 /** Her list: one sweep from her starboard bow to her beam and back (s). */
 const LIST_SWEEP_S = 240;
 
@@ -229,7 +231,10 @@ export function doriaView(shot: DoriaShot, ctx: ShotContext): View {
       const her = levelToThree(b, [0, 0, 10]);
       const far: V3 = [ile.x, 12, -ile.y];
       const pos = levelToThree(b, [-150, m * 175, 85]);
-      return { pos, target: between(her, far, 0.3, 4) };
+      // While she is still far off, the Doria stays in the frame.
+      const off = Math.hypot(far[0] - her[0], far[2] - her[2]);
+      const k = Math.min(0.3, ILE_LOOK_M / Math.max(1, off));
+      return { pos, target: between(her, far, k, 4) };
     }
     case "doria-dawn": {
       // Low off her starboard bow looking aft along her side: the dawn
