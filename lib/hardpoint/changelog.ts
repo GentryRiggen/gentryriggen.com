@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.99.0",
+    date: "2026-12-25",
+    title: "You had it",
+    highlights: [
+      "When a battle had a turn you could have won on and didn't, its result now says so in one line at the top: You had it in round 6. If there were several, it's the last. Most battles have none, and then it says nothing.",
+      "It only speaks when the win was there to be seen as that turn began. If it hung on what a face-down card was, on someone unseen, on a trap or on a lucky draw, it keeps quiet. Against the Quiet that is nearly always.",
+      "Play that turn puts you back at its start, with that one turn to win it. Undo takes back a move, Start over takes back all of them, and Show me plays the winning line a move at a time if you ask. None of it counts for anything.",
+    ],
+  },
+  {
     version: "0.98.0",
     date: "2026-12-25",
     title: "Watch it back",
