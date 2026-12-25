@@ -18,6 +18,7 @@ import {
   parseRecord,
   type RecordContext,
 } from "../record";
+import { DRAFT_RANKS, draftMatch } from "../../draft/run";
 import { contextOf, recordOf } from "../report";
 import { replay, replaysTo, replayTally, sameBattle } from "../replay";
 
@@ -317,6 +318,42 @@ describe("the record's context from the save", () => {
     });
   });
 
+  it("the Scrapyard: the rank that fight's opponent plays at", () => {
+    const picks = [...STARTER_BY_FACTION.quiet.cards];
+    const run = { seed: 9, faction: "quiet" as const, picks, losses: 1 };
+    const at = (wins: number) => {
+      const save = emptySave();
+      save.draft = { ...save.draft, run: { ...run, wins } };
+      save.match = draftMatch({ ...run, wins });
+      return save;
+    };
+    DRAFT_RANKS.forEach((rank, wins) => {
+      const save = at(wins);
+      expect(contextOf(save, save.match!, null, BASE)).toMatchObject({
+        mode: "draft",
+        rank,
+        commander: save.match!.commander,
+      });
+    });
+    // Played out, it records, plays again to its end and can be stored.
+    const save = at(4);
+    save.match = playOn(save.match!, {
+      player: aiBot,
+      enemy: commanderOf(save.match!),
+    });
+    const record = recordOf(save, null, BASE);
+    expect(record).toMatchObject({
+      mode: "draft",
+      rank: DRAFT_RANKS[4],
+      ok: true,
+    });
+    expect(record?.youDeck).toEqual(picks);
+    expect(parseRecord(record)).toEqual(record);
+    // No run to say the rank (a damaged save): no record.
+    save.draft = { ...save.draft, run: null };
+    expect(recordOf(save, null, BASE)).toBeNull();
+  });
+
   it("recordOf: nothing without a battle in progress", () => {
     expect(recordOf(emptySave(), null, BASE)).toBeNull();
   });
@@ -343,6 +380,7 @@ describe("fields that must agree", () => {
     ["a shared deck outside a duel", { commander: "duel" }],
     ["a house deck in ranked", { commander: "house", mode: "ranked" }],
     ["no trait outside training", { foe: "none" }],
+    ["a Scrapyard fight at no rank", { mode: "draft", rank: -1 }],
   ])("refuses %s", (_, patch) => {
     expect(stored({ ...record, ...patch } as BattleRecord)).toBeNull();
   });

@@ -1435,7 +1435,9 @@ export default function Hardpoint() {
    */
   const finishDraft = useCallback(
     (isWin: boolean): Screen => {
-      commit(finishDraftMatch(currentHardpointSave(), isWin));
+      const current = currentHardpointSave();
+      reportBattle(current, null);
+      commit(finishDraftMatch(current, isWin));
       setIsEntranceOn(false);
       return "scrapyard";
     },

@@ -13,7 +13,10 @@ import {
   summarizeBattles,
   verifyBattles,
 } from "@/lib/hardpoint/telemetry/summary";
-import HardpointTables, { HardpointFilters } from "./HardpointTables";
+import HardpointTables, {
+  HardpointFilters,
+  ScrapyardNote,
+} from "./HardpointTables";
 
 interface HardpointViewProps {
   records: BattleRecord[];
@@ -50,9 +53,19 @@ export default function HardpointView({ records }: HardpointViewProps) {
     () => verified.filter((b) => matchesFilter(b.record, filter)),
     [verified, filter]
   );
+  /** Left out by "all" modes, but not of the download. */
+  const scrapyard = useMemo(
+    () =>
+      filter.mode === "all"
+        ? unique.records.filter((r) =>
+            matchesFilter(r, { ...filter, mode: "draft" })
+          )
+        : [],
+    [unique, filter]
+  );
   const shown = useMemo(
-    () => shownBattles.map((b) => b.record),
-    [shownBattles]
+    () => [...shownBattles.map((b) => b.record), ...scrapyard],
+    [shownBattles, scrapyard]
   );
   const summary = useMemo(() => summarizeBattles(shownBattles), [shownBattles]);
 
@@ -69,6 +82,7 @@ export default function HardpointView({ records }: HardpointViewProps) {
         </button>
       </HardpointFilters>
 
+      <ScrapyardNote count={scrapyard.length} />
       {unique.duplicates > 0 && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
           {unique.duplicates.toLocaleString()} records were copies of a battle

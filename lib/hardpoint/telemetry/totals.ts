@@ -9,7 +9,9 @@
  * The grain is chosen so most new questions need no new count: a cell is
  * one build, browser (owner or not), mode and faction you flew; inside it,
  * battles are counted per opponent faction, commander, rank and deck kind
- * (`BattleRow`), so any win rate those split is a sum.
+ * (`BattleRow`), so any win rate those split is a sum. A cell never mixes
+ * drafted decks with built ones, and "all" modes leaves the Scrapyard out
+ * (`matchesCell`): what a draft offers would skew every card's win rate.
  * Cards keep 17lands-style counts (in the deck, in the opening hand, ever
  * held, played) so a card's effect is "held" against "never seen". A
  * genuinely new count goes in `Totals`, filled in `totalsOf`, added in
@@ -55,8 +57,8 @@ export interface VerifiedBattle {
   facts: BattleFacts | null;
 }
 
-/** Your deck: a faction's starter as dealt, or any other. */
-export const DECK_KINDS = ["starter", "own"] as const;
+/** Your deck: a faction's starter as dealt, any other, or a Scrapyard draft. */
+export const DECK_KINDS = ["starter", "own", "drafted"] as const;
 export type DeckKind = (typeof DECK_KINDS)[number];
 
 export const BATTLE_COUNTS = [
@@ -212,6 +214,7 @@ const STARTERS = new Map(
 );
 
 export function deckKind(record: BattleRecord): DeckKind {
+  if (record.mode === "draft") return "drafted";
   return STARTERS.get(record.you) === sorted(record.youDeck)
     ? "starter"
     : "own";
@@ -448,7 +451,10 @@ export function foldRows(
   });
 }
 
-/** Which cells to count: each a value, or "all". */
+/**
+ * Which cells to count: each a value, or "all". For `mode`, "all" is every
+ * mode you bring a deck to: the Scrapyard counts only when asked for.
+ */
 export interface CellFilter {
   build: string;
   who: "all" | "owner" | "others";
@@ -470,7 +476,7 @@ export function matchesCell(
   return (
     (f.build === "all" || c.build === f.build) &&
     (f.who === "all" || c.owner === (f.who === "owner")) &&
-    (f.mode === "all" || c.mode === f.mode) &&
+    (f.mode === "all" ? c.mode !== "draft" : c.mode === f.mode) &&
     (f.you === "all" || c.you === f.you)
   );
 }
@@ -520,7 +526,7 @@ export interface BattleSummary {
   byCommander: WinRow[];
   byRank: WinRow[];
   byBuild: WinRow[];
-  /** Starter or your own deck. */
+  /** Starter, your own deck, or drafted. */
   byDeck: WinRow[];
   lengths: LengthRow[];
   cards: CardRow[];
