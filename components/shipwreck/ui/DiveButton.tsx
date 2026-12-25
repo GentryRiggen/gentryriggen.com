@@ -24,7 +24,12 @@ export default function DiveButton({ onDive }: DiveButtonProps) {
         onClick={onDive}
         className={`pointer-events-auto relative grid size-20 shrink-0 touch-manipulation place-items-center rounded-full border-2 border-cyan-100 bg-cyan-400 text-slate-950 shadow-lg shadow-black/50 active:scale-95 dark:border-cyan-100 dark:bg-cyan-400 dark:text-slate-950 ${FOCUS}`}
       >
-        <Icon name="dive" className="size-11" />
+        <span className="flex flex-col items-center">
+          <Icon name="dive" className="size-10" />
+          <span aria-hidden="true" className="text-sm font-bold leading-none">
+            Dive
+          </span>
+        </span>
       </button>
     </div>
   );

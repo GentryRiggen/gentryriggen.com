@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createPlaybackStore } from "@/lib/shipwreck/playback";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import Hud, { railRows } from "../Hud";
@@ -57,14 +57,19 @@ describe("the rail on a short band", () => {
     return screen.getByTestId("shipwreck-rail");
   }
 
-  it("goes into columns, the first at the edge, when the buttons do not fit", () => {
+  it("shows the first few and More when they do not fit; More opens the rest in columns", () => {
     const rail = setup(300);
+    expect(screen.queryByTestId("shipwreck-cameras-button")).toBeNull();
+    expect(rail.children).toHaveLength(3);
+    fireEvent.click(screen.getByTestId("shipwreck-more"));
     expect(rail.className).toContain("grid-flow-col");
     expect(rail.className).toContain("grid-rows-[repeat(3,auto)]");
     expect(rail.className).toContain("[direction:rtl]");
     expect(
       rail.querySelector('[data-testid="shipwreck-cameras-button"]')
     ).not.toBeNull();
+    fireEvent.click(screen.getByTestId("shipwreck-more"));
+    expect(screen.queryByTestId("shipwreck-cameras-button")).toBeNull();
   });
 
   it("stays one column where they fit (a tablet, a laptop)", () => {

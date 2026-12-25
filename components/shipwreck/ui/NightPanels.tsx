@@ -15,6 +15,7 @@ import { funnelPaintOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import { sampleTrack, type SimFrame } from "@/lib/shipwreck/sim/track";
 import HelpCard from "./HelpCard";
 import HullDiagram from "./HullDiagram";
+import RoundFace from "./RoundFace";
 import Icon, { type IconName } from "./Icon";
 import { FOCUS, PANEL, ROUND, ROUND_ON } from "./styles";
 
@@ -155,7 +156,7 @@ export default function NightPanels({ store, spec }: NightPanelsProps) {
         }}
         className={open ? ROUND_ON : ROUND}
       >
-        <Icon name="hull" className="size-8" />
+        <RoundFace icon="hull" word="Water" />
       </button>
       {topic && (
         <HelpCard

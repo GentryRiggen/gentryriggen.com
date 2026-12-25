@@ -148,7 +148,7 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
       {text && (
         <p
           data-testid="shipwreck-caption"
-          className="absolute left-1/2 top-2 w-[min(28rem,calc(100%-10rem))] -translate-x-1/2 rounded-2xl bg-slate-950/75 px-4 py-2 text-center text-base font-semibold text-slate-50 shadow-lg backdrop-blur-md sm:text-lg"
+          className="absolute left-1/2 top-2 w-[min(28rem,calc(100%-10rem))] -translate-x-1/2 rounded-2xl max-sm:left-4 max-sm:w-[calc(100%-7.75rem)] max-sm:translate-x-0 bg-slate-950/75 px-4 py-2 text-center text-base font-semibold text-slate-50 shadow-lg backdrop-blur-md sm:text-lg"
         >
           {text}
         </p>

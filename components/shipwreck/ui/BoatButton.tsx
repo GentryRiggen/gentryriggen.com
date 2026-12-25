@@ -3,7 +3,7 @@
 import { useStore } from "zustand";
 import { nextBoardable } from "@/lib/shipwreck/boatRide";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
-import Icon from "./Icon";
+import RoundFace from "./RoundFace";
 import { ROUND } from "./styles";
 
 interface BoatButtonProps {
@@ -35,7 +35,7 @@ export default function BoatButton({ store }: BoatButtonProps) {
       // to a boat there instead).
       className={`${ROUND} max-sm:hidden`}
     >
-      <Icon name="lifeboat" className="size-9" />
+      <RoundFace icon="lifeboat" word="Boat" />
     </button>
   );
 }

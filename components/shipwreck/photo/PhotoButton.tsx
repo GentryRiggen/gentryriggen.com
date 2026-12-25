@@ -1,6 +1,7 @@
 "use client";
 
 import Icon from "@/components/shipwreck/ui/Icon";
+import RoundFace from "@/components/shipwreck/ui/RoundFace";
 import { FOCUS, ROUND } from "@/components/shipwreck/ui/styles";
 
 interface PhotoButtonProps {
@@ -32,7 +33,11 @@ export default function PhotoButton({
           : ROUND
       }
     >
-      <Icon name="camera" className={size === "small" ? "size-7" : "size-8"} />
+      {size === "small" ? (
+        <Icon name="camera" className="size-7" />
+      ) : (
+        <RoundFace icon="camera" word="Photo" />
+      )}
     </button>
   );
 }

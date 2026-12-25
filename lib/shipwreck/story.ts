@@ -4125,7 +4125,8 @@ export function timelineMarks(
 export function markRows(
   fractions: readonly number[],
   minGap: number,
-  priority: readonly number[] = []
+  priority: readonly number[] = [],
+  maxRows: 1 | 2 = 2
 ): number[] {
   const order = fractions.map((_, i) => i);
   // Stable: equal priorities keep time order.
@@ -4134,7 +4135,7 @@ export function markRows(
   const rows = fractions.map(() => -1);
   for (const i of order) {
     const f = fractions[i];
-    for (let r = 0; r < 2; r += 1) {
+    for (let r = 0; r < maxRows; r += 1) {
       if (placed[r].every((g) => Math.abs(f - g) >= minGap)) {
         placed[r].push(f);
         rows[i] = r;

@@ -87,6 +87,7 @@ export type IconName =
   | "stand-up"
   | "lie-down"
   | "see-all"
+  | "plus"
   | "dive"
   | "sonar"
   | "up"
@@ -304,6 +305,7 @@ const PATHS: Record<IconName, string> = {
   "lie-down":
     "M3 20h18M3 17h13l3-3-3-3H3zM18 4c-3 0-5.5 2-6.5 5M11.5 9l-.5-2M11.5 9l1.8-1",
   // Four corners: show all of it.
+  plus: "M12 5v14M5 12h14",
   "see-all": "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   // The dive: a little round sub with its window and propeller, going
   // down (an arrow under it).
