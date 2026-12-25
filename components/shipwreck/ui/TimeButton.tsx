@@ -216,7 +216,7 @@ export default function TimeButton({
             bubble === "below"
               ? "right-0 top-full mt-3"
               : bubble === "left"
-                ? "right-full top-0 mr-3 max-sm:fixed max-sm:inset-x-4 max-sm:top-1/4 max-sm:mr-0 max-sm:w-auto max-sm:max-w-none"
+                ? "right-full top-0 mr-3 max-sm:fixed max-sm:left-[max(1rem,env(safe-area-inset-left))] max-sm:right-[max(1rem,env(safe-area-inset-right))] max-sm:top-[calc(env(safe-area-inset-top)+10rem)] max-sm:mr-0 max-sm:w-auto max-sm:max-w-none"
                 : "bottom-full left-1/2 mb-3 -translate-x-1/2"
           }`}
         >

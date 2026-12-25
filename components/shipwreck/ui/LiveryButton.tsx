@@ -261,7 +261,7 @@ export default function LiveryButton({
           className={`${PANEL} pointer-events-auto absolute z-20 flex w-[19rem] max-w-[calc(100vw-6rem)] flex-col gap-3 p-3 text-left ${
             bubble === "left"
               ? // From "More" on an upright phone: across the screen.
-                "right-full top-0 mr-3 max-sm:fixed max-sm:inset-x-4 max-sm:top-1/4 max-sm:mr-0 max-sm:w-auto max-sm:max-w-none"
+                "right-full top-0 mr-3 max-sm:fixed max-sm:left-[max(1rem,env(safe-area-inset-left))] max-sm:right-[max(1rem,env(safe-area-inset-right))] max-sm:top-[calc(env(safe-area-inset-top)+10rem)] max-sm:mr-0 max-sm:w-auto max-sm:max-w-none"
               : "bottom-full right-0 mb-3"
           }`}
         >
