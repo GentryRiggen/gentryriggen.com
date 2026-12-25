@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.95.0",
+    date: "2026-12-24",
+    title: "Nothing lost on the road",
+    highlights: [
+      "Battles you finish without a signal now count towards the anonymous battle records that balance the game. They wait on your device and go up later, a few at a time, never during a battle. They hold what they always did: the decks and the moves, nothing about you. If your save ever needs the space, they go first.",
+      "Closed the game right after winning? The title now offers Collect the win, and says what it counts for. It used to ask you to forfeit and call it a loss, though it counted the win.",
+      "Power past your usual limit, from Nitro, shows as white pips at the end of the row. 8 of 6 now looks like eight.",
+    ],
+  },
+  {
     version: "0.94.0",
     date: "2026-12-21",
     title: "One step at a time",
