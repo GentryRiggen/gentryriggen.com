@@ -58,6 +58,13 @@ export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
   const trim = base.trimFollowsFunnel ? own.funnel : null;
   const retrim = (c: number) =>
     c === trim ? fun.funnel : c === oldTopsides ? fun.topsides : c;
+  // A warship's parts in her topsides' or her masts' grey.
+  const repaint = <T extends { color: number }>(p: T): T =>
+    p.color === oldTopsides
+      ? { ...p, color: fun.topsides }
+      : p.color === own.mast
+        ? { ...p, color: paint.mast ?? p.color }
+        : p;
   return {
     ...base,
     paint,
@@ -87,8 +94,21 @@ export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
     // A warship's turrets and gun houses are painted her topsides' colour
     // (the Arizona's): they follow it too.
     ...(base.paintedBoxes && {
-      boxes: base.boxes?.map((b) =>
-        b.color === oldTopsides ? { ...b, color: fun.topsides } : b
+      boxes: base.boxes?.map(repaint),
+      solids: base.solids?.map(repaint),
+      rounds: base.rounds?.map(repaint),
+      masts: base.masts.map((m) =>
+        m.shapes
+          ? {
+              ...m,
+              shapes: {
+                boxes: m.shapes.boxes.map(repaint),
+                solids: m.shapes.solids.map(repaint),
+                rounds: m.shapes.rounds.map(repaint),
+                panels: m.shapes.panels,
+              },
+            }
+          : m
       ),
     }),
     ...(marked && {

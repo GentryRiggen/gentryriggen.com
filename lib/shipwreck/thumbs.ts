@@ -8,7 +8,7 @@ import type { ShipId } from "./ships/types";
  * are cached for a year: bump `THUMB_VERSION` (here only) when the pictures
  * already there change, and leave it when a new ship's is added.
  */
-export const THUMB_VERSION = 1;
+export const THUMB_VERSION = 2;
 export const THUMB_DIR = `/shipwreck-thumbs/v${THUMB_VERSION}`;
 
 /** Their size (16:9, sharp at 2x on a card). */

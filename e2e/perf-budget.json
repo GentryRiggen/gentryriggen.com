@@ -188,8 +188,8 @@
     "triangles": 304463
   },
   "shipwreck-arizona-raid": {
-    "calls": 60,
-    "triangles": 98279
+    "calls": 64,
+    "triangles": 176899
   },
   "shipwreck-empress-hit": {
     "calls": 77,
@@ -264,12 +264,12 @@
     "triangles": 158531
   },
   "shipwreck-lexington-attack": {
-    "calls": 51,
-    "triangles": 150091
+    "calls": 53,
+    "triangles": 165279
   },
   "shipwreck-lexington-fire": {
     "calls": 49,
-    "triangles": 150603
+    "triangles": 165271
   },
   "shipwreck-felicity-fire": {
     "calls": 46,

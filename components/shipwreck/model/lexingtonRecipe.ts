@@ -5,7 +5,13 @@ import {
 import { LEX_DECK, frameX } from "@/lib/shipwreck/ships/lexingtonHull";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { createHullSurface } from "./hullSurface";
-import { ngon, planeMarks, planeParts, type PlanePaint } from "./planeShapes";
+import {
+  ngon,
+  planeDesign,
+  planeMarks,
+  planeParts,
+  type PlanePaint,
+} from "./planeShapes";
 import type {
   Block,
   BoxPart,
@@ -21,6 +27,7 @@ import type {
   V3,
   Wire,
 } from "./titanicRecipe";
+import { octagon, ShapeList, type Outline } from "./warshipKit";
 
 /**
  * USS Lexington (CV-2) at the Coral Sea, 8 May 1942 (spec R9): her
@@ -55,6 +62,8 @@ const BOOT = 0x18191b;
 const TOP_BLACK = 0x1c1e21;
 const GLASS = 0x1b242c;
 const GUN = 0x2a2e33;
+/** A searchlight's glass. */
+const LENS = 0xb9c4c9;
 /** Openings and pockets in her sides. */
 const DARK = 0x0f1113;
 /** The flight deck's painted lines (ours: refs 04, 09). */
@@ -64,7 +73,14 @@ const LIFT_EDGE = 0x15181c;
 /** Her paints (`LEXINGTON_LIVERIES`): hull, deck stain, lifts, masts. */
 export const LEX_LOOKS: Record<
   string,
-  { hull: number; deck: number; lift: number; mast: number; bowWave?: number }
+  {
+    hull: number;
+    deck: number;
+    lift: number;
+    mast: number;
+    bowWave?: number;
+    radar?: boolean;
+  }
 > = {
   // Dark Navy Blue (5-N) all over, the teak stained Deck Blue (20-B) [IM].
   "navy-blue-1942": {
@@ -72,6 +88,7 @@ export const LEX_LOOKS: Record<
     deck: 0x3e4858,
     lift: 0x475264,
     mast: 0x323b48,
+    radar: true,
   },
   // Measure 1: Dark Gray (5-D) to the funnel's top, Light Gray (5-L) above
   // (her topmast), the false bow wave (ref 05); the deck already stained.
@@ -81,6 +98,7 @@ export const LEX_LOOKS: Record<
     lift: 0x4c5768,
     mast: 0x8c9298,
     bowWave: 0xd8dcdf,
+    radar: true,
   },
   // The navy's peacetime light grey, natural teak (ref 16).
   "light-grey-1938": {
@@ -279,20 +297,28 @@ const PLANE_COLOURS: Record<PlanePaint, number> = {
  * (the same as the dive's and the raids'), then its stars on wings and
  * fuselage and the stripes across its rudder.
  */
-function plane(
+export function plane(
   kind: LexPlaneKind,
   x: number,
   y: number,
   z0: number,
   yaw: number,
   prisms: Prism[],
-  panels: Panel[]
+  panels: Panel[],
+  /** On floats (a catapult's seaplane): level, no wheels, `z0` her middle. */
+  onFloats = false
 ): void {
   const cy = Math.cos(yaw);
   const sy = Math.sin(yaw);
   // Tail-down on its tailwheel (ours): the nose up this much, about its
   // main wheels.
-  const pitch = kind === "TBD" ? 0.07 : kind === "SBD" ? 0.1 : 0.12;
+  const pitch = onFloats
+    ? 0
+    : kind === "TBD"
+      ? 0.07
+      : kind === "SBD"
+        ? 0.1
+        : 0.12;
   const cp = Math.cos(pitch);
   const sp = Math.sin(pitch);
   const pivot = 0.8;
@@ -306,7 +332,7 @@ function plane(
     return [x + d[0] + pivot * cy, y + d[1] + pivot * sy, z0 + d[2]];
   };
   const t = LEX_PLANE_TYPES[kind];
-  const shape = planeParts(kind, { folded: t.folds });
+  const shape = planeParts(kind, { folded: t.folds, airborne: onFloats });
   for (const p of shape.prisms)
     prisms.push({
       o: at(p.o),
@@ -378,11 +404,13 @@ function plane(
     decal(o, U, V, N, 0.07, fan(ngon(6, r * 0.3)), STAR_RED, 2);
   };
   const m = planeMarks(kind);
+  // Its marks, down with it from its wheels to its middle.
+  const down = onFloats ? planeDesign(kind).stations[3][3] : 0;
   const up: V3 = [0, 0, 1];
   const fwd: V3 = [1, 0, 0];
   for (const s of [1, -1]) {
     const w = m.wing;
-    const wc: V3 = [w.at[0], s * w.at[1], w.at[2]];
+    const wc: V3 = [w.at[0], s * w.at[1], w.at[2] - down];
     // Spread: on the wing's top; folded: on the panel's top, now outboard.
     if (w.folded) roundel(wc, [-s, 0, 0], up, [0, s, 0], w.r);
     else {
@@ -398,7 +426,7 @@ function plane(
     }
     // On the fuselage's side, a little out from its skin.
     roundel(
-      [m.side.at[0], s * m.side.at[1], m.side.at[2]],
+      [m.side.at[0], s * m.side.at[1], m.side.at[2] - down],
       [-s, 0, 0],
       up,
       [0, s, 0],
@@ -410,7 +438,7 @@ function plane(
   const h = rd.z1 - rd.z0;
   for (const s of [1, -1]) {
     const N = dir([0, s, 0]);
-    const o = at([0, s * 0.07, 0]);
+    const o = at([0, s * 0.07, -down]);
     decal(
       o,
       dir(fwd),
@@ -530,6 +558,7 @@ export function lexingtonRecipe(
   const prisms: Prism[] = [];
   const panels: Panel[] = [];
   const wires: Wire[] = [];
+  const kit = new ShapeList();
   /** A straight member from `a` to `b`, `w` square (a leg, a barrel). */
   const strut = (a: V3, b: V3, w: number, color: number, lod?: DetailLevel) => {
     const dx = b[0] - a[0];
@@ -807,19 +836,13 @@ export function lexingtonRecipe(
     }
   }
 
-  // The quad 1.1-inch mounts, each in its round tub (an octagon of two
-  // boxes), four barrels (medium and high).
+  // The quad 1.1-inch mounts, each in its round tub (you look
+  // down into it), four barrels (medium and high).
   for (const site of LEX_QUAD_SITES) {
     const xs = site.mounts === 2 ? [site.x + 2.4, site.x - 2.4] : [site.x];
     const yaw = site.x > 0 ? -0.6 : -2.5;
     for (const mx of xs) {
-      for (const k of [0, Math.PI / 4])
-        boxes.push({
-          c: [mx, QUAD_Y, F + 0.5],
-          size: [3.0, 3.0, 1.0],
-          color: HULL,
-          yaw: k,
-        });
+      kit.tub(octagon(mx, QUAD_Y, 1.9, 1.9, 1.1), F + 0.15, 1.1, HULL);
       boxes.push({
         c: [mx, QUAD_Y, F + 1.05],
         size: [1.3, 1.5, 0.9],
@@ -879,79 +902,178 @@ export function lexingtonRecipe(
   const iy = -(FDH - iHW);
   const I0 = island.fromX;
   const I1 = island.toX;
-  boxes.push({
-    c: [(I0 + I1) / 2, iy, F + 3.75],
-    size: [I1 - I0, 2 * iHW, 7.5],
-    color: HULL,
-  });
-  boxes.push({
-    c: [I1 - 5.9, iy + 0.4, F + 8.65],
-    size: [12.5, 8.4, 2.3],
-    color: HULL,
-  });
-  boxes.push({
-    c: [I1 - 5.25, iy, F + 10.9],
-    size: [7.5, 2 * iHW + 0.6, 2.2],
-    color: HULL,
-  });
-  // Windows: the bridge's front and wings, the pilot house's front.
-  boxes.push({
-    c: [I1 + 0.37, iy + 0.4, F + 8.9],
-    size: [0.06, 8.0, 0.9],
-    color: GLASS,
-  });
-  for (const s of sides)
-    boxes.push({
-      c: [I1 - 3, iy + 0.4 + s * 4.23, F + 8.9],
-      size: [5, 0.06, 0.9],
-      color: GLASS,
+  /** A searchlight on its stand: a drum, its glass facing (ux, uy). */
+  const searchlight = ([x, y, z]: V3, ux: number, uy: number) => {
+    kit.rod([x, y, z - 0.55], [x, y, z], 0.16, GUN, { lod: 1, seg: 6 });
+    const end = (k: number): V3 => [x + ux * k, y + uy * k, z + 0.35 + k * 0.1];
+    kit.rod(end(-0.45), end(0.45), 0.55, HULL, { lod: 1, seg: 10 });
+    kit.rod(end(0.45), end(0.5), 0.48, LENS, { lod: 1, seg: 10 });
+  };
+  /** A dark door in a wall that faces fore (1) or aft (-1), or a side. */
+  const door = (x: number, y: number, z: number, n: V3) => {
+    const w = 0.4;
+    const u: V3 = [-n[1], n[0], 0];
+    const at = (s: number, h: number): V3 => [
+      x + u[0] * s * w + n[0] * 0.04,
+      y + u[1] * s * w + n[1] * 0.04,
+      z + h,
+    ];
+    kit.panels.push({
+      pts: [at(-1, 0.2), at(1, 0.2), at(1, 2), at(-1, 2)],
+      n,
+      color: DARK,
+      lod: 1,
     });
-  boxes.push({
-    c: [I1 - 1.47, iy, F + 11.2],
-    size: [0.06, 5.2, 0.8],
-    color: GLASS,
+  };
+
+  // Three levels of plating, the front rounded, a walkway round each roof.
+  const im = (I0 + I1) / 2;
+  const iLen = (I1 - I0) / 2;
+  const base = octagon(im, iy, iLen, iHW, 1.5);
+  kit.slab(base, F - 0.1, F + 7.5, HULL);
+  for (const z of [F + 1.7, F + 4.2, F + 6.4])
+    kit.windows(base, z, 0.36, 0.36, 1.9, GLASS, { lod: 1 });
+  for (const z of [F + 2.55, F + 5.05])
+    kit.slab(
+      octagon(im, iy, iLen + 0.16, iHW + 0.16, 1.55),
+      z,
+      z + 0.14,
+      HULL,
+      {
+        lod: 1,
+      }
+    );
+  for (const x of [I0 + 3, I1 - 4]) door(x, iy + iHW, F, [0, 1, 0]);
+  door(I0, iy, F, [-1, 0, 0]);
+  // The after house's roof: a platform with a shield, two directors on it.
+  const aft = octagon(im - 4.5, iy, iLen - 4.4, iHW + 0.8, 1.2);
+  kit.tub(aft, F + 7.75, 1.05, HULL);
+  // The flag bridge under the navigating bridge, both with open wings.
+  const bridge = octagon(I1 - 5.2, iy + 0.4, 6.2, 4.3, 1.9);
+  kit.tub(octagon(I1 - 5.2, iy + 0.4, 6.8, 5.1, 2), F + 7.7, 1, HULL);
+  kit.slab(bridge, F + 7.5, F + 10, HULL);
+  kit.windows(bridge, F + 9.25, 0.72, 0.78, 0.2, GLASS);
+  // The pilot house on it, its band of windows and the wings outside.
+  const wings = octagon(I1 - 5.2, iy + 0.2, 6, 5.4, 2.2);
+  kit.tub(wings, F + 10.15, 1.05, HULL);
+  const pilot = octagon(I1 - 5.5, iy, 4, iHW + 0.5, 1.5);
+  kit.slab(pilot, F + 10, F + 12.5, HULL);
+  kit.windows(pilot, F + 11.75, 0.66, 0.72, 0.18, GLASS);
+  kit.slab(
+    octagon(I1 - 5.4, iy, 4.5, iHW + 0.95, 1.7),
+    F + 12.5,
+    F + 12.68,
+    HULL
+  );
+  // Braces under the wings.
+  for (const s of sides)
+    for (const x of [I1 - 8, I1 - 2.6])
+      kit.bar(
+        [x, iy + s * iHW, F + 7.6],
+        [x, iy + 0.2 + s * 5.1, F + 9.8],
+        0.18,
+        HULL,
+        { lod: 1 }
+      );
+  // A director either side of the wings, and the range-finder on the roof.
+  for (const s of sides)
+    kit.rod(
+      [I1 - 8.6, iy + 0.2 + s * 4.3, F + 10.2],
+      [I1 - 8.6, iy + 0.2 + s * 4.3, F + 11.7],
+      0.38,
+      GUN,
+      { lod: 1, r1: 0.5, seg: 8 }
+    );
+  kit.rod([I1 - 3.2, iy, F + 12.6], [I1 - 3.2, iy, F + 13.5], 0.7, HULL, {
+    seg: 10,
   });
+  kit.rod(
+    [I1 - 3.2, iy - 1.9, F + 13.7],
+    [I1 - 3.2, iy + 1.9, F + 13.7],
+    0.3,
+    HULL,
+    {
+      seg: 8,
+    }
+  );
+
   // The tripod: its pole and two legs aft, the tower round the pole, the
   // searchlight platform, the main control top and its director, the
   // topmast and its yard (heights ours, ref 08).
   const TX = I1 - 5.5;
   const legX = TX - 8;
-  strut([TX, iy, F + 12], [TX, iy, F + 23], 0.8, HULL);
+  kit.rod([TX, iy, F + 12], [TX, iy, F + 23], 0.5, HULL, { seg: 10 });
   for (const s of sides)
-    strut(
+    kit.rod(
       [legX, iy + s * 2.0, F + 7.5],
       [TX, iy + s * 0.3, F + 19],
-      0.55,
-      HULL
+      0.36,
+      HULL,
+      {
+        r1: 0.28,
+        seg: 8,
+      }
     );
-  boxes.push({ c: [TX, iy, F + 15.4], size: [3.2, 3.2, 6.8], color: HULL });
-  boxes.push({
-    c: [TX - 0.6, iy, F + 14.6],
-    size: [5.8, 5.6, 0.35],
-    color: HULL,
+  // Ties between the legs.
+  for (const u of [0.3, 0.55])
+    kit.bar(
+      [legX + 8 * u, iy + 2 - 1.7 * u, F + 7.5 + 11.5 * u],
+      [legX + 8 * u, iy - 2 + 1.7 * u, F + 7.5 + 11.5 * u],
+      0.2,
+      HULL,
+      { lod: 1 }
+    );
+  const tower = octagon(TX, iy, 1.7, 1.7, 0.6);
+  kit.slab(tower, F + 12.5, F + 18.8, HULL);
+  kit.windows(tower, F + 17.6, 0.4, 0.4, 0.9, GLASS, { lod: 1 });
+  kit.tub(octagon(TX - 0.6, iy, 3.1, 3.2, 1.1), F + 14.8, 0.95, HULL);
+  for (const s of sides) searchlight([TX - 0.9, iy + s * 2.35, F + 15.5], 0, s);
+  // The control top: a shielded walkway, the station with its slit of
+  // windows, its roof and the director turning on top.
+  kit.taper(
+    octagon(TX, iy, 1.7, 1.7, 0.6),
+    F + 17.9,
+    octagon(TX - 0.2, iy, 4, 3.9, 1.5),
+    F + 18.9,
+    HULL
+  );
+  kit.tub(octagon(TX - 0.2, iy, 4.2, 4.1, 1.5), F + 19.1, 0.9, HULL);
+  const top = octagon(TX, iy, 3.2, 3.2, 1.2);
+  kit.slab(top, F + 19, F + 21.5, HULL);
+  kit.windows(top, F + 20.8, 0.62, 0.62, 0.2, GLASS);
+  kit.slab(octagon(TX, iy, 3.6, 3.6, 1.35), F + 21.5, F + 21.68, HULL);
+  kit.rod([TX + 0.3, iy, F + 21.6], [TX + 0.3, iy, F + 23.1], 1.7, HULL, {
+    r1: 1.5,
+    seg: 12,
   });
-  for (const s of sides)
-    boxes.push({
-      c: [TX - 0.6, iy + s * 2.2, F + 15.3],
-      size: [1.1, 1.1, 1.1],
-      color: GUN,
-      lod: 1,
-    });
-  boxes.push({ c: [TX, iy, F + 20.2], size: [6.6, 6.6, 2.4], color: HULL });
-  boxes.push({
-    c: [TX - 0.2, iy, F + 18.9],
-    size: [8.4, 8.0, 0.3],
-    color: HULL,
-  });
-  boxes.push({ c: [TX + 0.3, iy, F + 22.2], size: [4, 4, 1.6], color: HULL });
-  boxes.push({
-    c: [TX + 0.3, iy, F + 23.3],
-    size: [1.1, 7.5, 0.6],
-    color: HULL,
+  kit.rod(
+    [TX + 0.5, iy - 3, F + 22.9],
+    [TX + 0.5, iy + 3, F + 22.9],
+    0.3,
+    HULL,
+    {
+      seg: 8,
+    }
+  );
+  // Topmast, its yards and their braces.
+  kit.rod([TX, iy, F + 23], [TX, iy, F + 35], 0.26, MAST, { r1: 0.12, seg: 8 });
+  kit.rod([TX, iy - 4, F + 32], [TX, iy + 4, F + 32], 0.1, MAST, { seg: 6 });
+  kit.rod([TX, iy - 2.4, F + 28.5], [TX, iy + 2.4, F + 28.5], 0.08, MAST, {
     lod: 1,
+    seg: 6,
   });
-  strut([TX, iy, F + 23], [TX, iy, F + 35], 0.4, MAST);
-  boxes.push({ c: [TX, iy, F + 32], size: [0.3, 8, 0.25], color: MAST });
+  for (const s of sides) {
+    wires.push({
+      a: [TX, iy, F + 34.6],
+      b: [TX, iy + s * 3.9, F + 32],
+      kind: "aerial",
+    });
+    wires.push({
+      a: [TX, iy + s * 3.9, F + 32],
+      b: [TX - 3, iy + s * 3.4, F + 19.9],
+      kind: "aerial",
+    });
+  }
   // The aerials from her yard: aft to the funnel's top, forward to the
   // bow's mast (high, as lines).
   const fn = spec.funnels[0];
@@ -996,55 +1118,162 @@ export function lexingtonRecipe(
       size: [2 * A - 2, Math.abs(out - 0.2 + (edge(fx) - 0.3)), 6.4],
       color: HULL,
     });
+    /** Her side's face, out from the funnel's middle line, dx from it. */
+    const faceAt = (dx: number) =>
+      B * Math.pow(1 - Math.pow(Math.min(1, Math.abs(dx) / A), 6), 1 / 6);
     for (let i = 0; i < 8; i += 1) {
       const x = fx + (i - 3.5) * 2.5;
-      const face = B * Math.pow(1 - Math.pow(Math.abs(x - fx) / A, 6), 1 / 6);
-      prisms.push({
-        o: [x, fy - face - 0.04, F + 4.8],
-        u: [1, 0, 0],
-        v: [0, 0, 1],
-        pts: ngon(8, 0.85, 1.6),
-        depth: 0.06,
-        color: DARK,
-      });
+      const face = faceAt(x - fx);
+      for (const [k, proud, color] of [
+        [1.16, 0.03, HULL],
+        [1, 0.07, DARK],
+      ] as const)
+        prisms.push({
+          o: [x, fy - face - proud, F + 4.8],
+          u: [1, 0, 0],
+          v: [0, 0, 1],
+          pts: ngon(14, 0.85 * k, 1.6 * k),
+          depth: 0.08,
+          color,
+        });
     }
-    // Platforms: abaft (three, stepped), forward (two), and round the top.
-    for (const dz of [9, 13.5, 18])
-      boxes.push({
-        c: [fx - A - 1.4, fy, F + dz],
-        size: [2.8, 7, 0.35],
-        color: HULL,
+    // The casing's stiffeners: flat bars up both faces and hoops round
+    // her, thin enough to show only as light catches them.
+    const ribTop = fn.topZ - 2.6;
+    for (const s of sides)
+      for (let i = 0; i < 9; i += 1) {
+        const dx = (i - 4) * 2.75;
+        const y = fy + s * (faceAt(dx) + 0.05);
+        const z0 = s > 0 ? F + 0.1 : F + 7.2;
+        kit.box(
+          [fx + dx, y, (z0 + ribTop) / 2],
+          [0.16, 0.18, ribTop - z0],
+          HULL,
+          {
+            lod: 1,
+          }
+        );
+      }
+    const ring = (grow: number): Outline =>
+      Array.from({ length: 28 }, (_, i): [number, number] => {
+        const a = ((i + 0.5) / 28) * Math.PI * 2;
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        const k = 1 / 3;
+        return [
+          fx + (A + grow) * Math.sign(c) * Math.abs(c) ** k,
+          fy + (B + grow) * Math.sign(s) * Math.abs(s) ** k,
+        ];
       });
-    for (const dz of [10, 15])
-      boxes.push({
-        c: [fx + A + 1.1, fy, F + dz],
-        size: [2.2, 6, 0.35],
-        color: HULL,
-      });
+    for (const z of [F + 7.1, F + 12])
+      kit.slab(ring(0.14), z, z + 0.2, HULL, { lod: 1 });
+    // Platforms: abaft (three, stepped), forward (two): each a shielded
+    // stage on two brackets, with a ladder up the casing between them.
+    const stage = (dir: 1 | -1, dz: number, reach: number, half: number) => {
+      const x = fx + dir * (A + reach / 2 - 0.1);
+      kit.tub(octagon(x, fy, reach / 2 + 0.1, half, 0.6), F + dz, 1, HULL);
+      for (const s of sides)
+        kit.bar(
+          [fx + dir * (A - 0.1), fy + s * (half - 1), F + dz - 2],
+          [fx + dir * (A + reach - 0.5), fy + s * (half - 1), F + dz - 0.3],
+          0.2,
+          HULL,
+          { lod: 1 }
+        );
+    };
+    for (const dz of [9, 13.5, 18]) stage(-1, dz, 3, 3.6);
+    for (const dz of [10, 15]) stage(1, dz, 2.6, 3.2);
+    for (const dir of [1, -1]) {
+      const x = fx + dir * (A + 0.12);
+      for (const y of [-0.28, 0.28])
+        kit.box([x, fy + y, (F + ribTop) / 2], [0.08, 0.08, ribTop - F], HULL, {
+          lod: 1,
+        });
+      for (let z = F + 0.6; z < ribTop; z += 0.8)
+        kit.box([x, fy, z], [0.06, 0.6, 0.06], HULL, { lod: 2 });
+    }
+    // The gallery round her top, on brackets, with its rail; the steam
+    // pipes standing up her forward face to above the lip.
     const zTop = fn.baseZ + H - 2.2;
-    for (const s of sides) {
-      boxes.push({
-        c: [fx, fy + s * (B + 0.5), zTop],
-        size: [2 * A + 1, 1.0, 0.35],
-        color: HULL,
-      });
-      boxes.push({
-        c: [fx + s * (A + 0.5), fy, zTop],
-        size: [1.0, 2 * B + 2, 0.35],
-        color: HULL,
+    kit.slab(ring(1.05), zTop - 0.12, zTop + 0.1, HULL);
+    for (const z of [zTop + 0.6, zTop + 1.1]) {
+      const r = ring(1);
+      r.forEach((p, i) => {
+        const q = r[(i + 1) % r.length];
+        kit.bar([p[0], p[1], z], [q[0], q[1], z], 0.05, HULL, { lod: 1 });
       });
     }
+    for (const s of sides)
+      for (let i = 0; i < 9; i += 1) {
+        const dx = (i - 4) * 2.75;
+        const y = fy + s * faceAt(dx);
+        kit.bar(
+          [fx + dx, y, zTop - 1.1],
+          [fx + dx, y + s, zTop - 0.1],
+          0.14,
+          HULL,
+          {
+            lod: 1,
+          }
+        );
+        kit.box([fx + dx, y + s, zTop + 0.6], [0.06, 0.06, 1.1], HULL, {
+          lod: 2,
+        });
+      }
+    for (const s of sides)
+      for (const k of [2.1, 2.75])
+        kit.rod(
+          [fx + A + 0.25, fy + s * k, F + 1],
+          [fx + A + 0.25, fy + s * k, fn.topZ + (k > 2.5 ? 0.9 : 0.4)],
+          0.2,
+          HULL,
+          { lod: 1, seg: 8 }
+        );
+    // The uptakes: partitions across her open top.
+    for (const dx of [-6.75, 0, 6.75])
+      kit.box(
+        [fx + dx, fy, fn.topZ - 0.35],
+        [0.3, 2 * faceAt(dx) - 0.3, 0.7],
+        TOP_BLACK
+      );
     // Searchlights on the platforms (medium and high).
-    for (const [x, y, z] of [
-      [fx - A - 1.6, fy + 2, F + 9.75],
-      [fx - A - 1.6, fy - 2, F + 9.75],
-      [fx - A - 1.6, fy + 2, F + 14.25],
-      [fx - A - 1.6, fy - 2, F + 14.25],
-      [fx + A + 1, fy, F + 15.75],
-      [fx - A + 1, fy + B + 0.5, zTop + 0.7],
-      [fx + A - 1, fy + B + 0.5, zTop + 0.7],
-    ] as V3[])
-      boxes.push({ c: [x, y, z], size: [1.1, 1.1, 1.1], color: GUN, lod: 1 });
+    for (const s of sides) {
+      searchlight([fx - A - 1.7, fy + s * 2.2, F + 9.7], -0.6, s * 0.8);
+      searchlight([fx - A - 1.7, fy + s * 2.2, F + 14.2], -0.6, s * 0.8);
+    }
+    searchlight([fx - A - 1.7, fy, F + 18.7], -1, 0);
+    searchlight([fx + A + 1.4, fy, F + 10.7], 1, 0);
+    // Her radar, fitted in 1941 on the funnel's forward lip: a big flat
+    // frame of rods on a turning post, the control room under it.
+    if (look.radar) {
+      const rx = fx + A - 0.6;
+      const rz = fn.topZ + 3.4;
+      kit.slab(
+        octagon(rx, fy, 1.7, 2, 0.5),
+        fn.topZ - 0.4,
+        fn.topZ + 1.4,
+        HULL
+      );
+      kit.rod([rx, fy, fn.topZ + 1.3], [rx, fy, rz + 1.4], 0.2, HULL, {
+        seg: 8,
+      });
+      const half = 2.7;
+      for (let i = 0; i <= 6; i += 1) {
+        const y = fy + (i / 3 - 1) * half;
+        kit.box([rx + 0.35, y, rz + 1.2], [0.1, 0.1, 4.4], MAST, {
+          ...(i % 6 !== 0 && { lod: 1 }),
+        });
+      }
+      for (let i = 0; i <= 5; i += 1)
+        kit.box(
+          [rx + 0.35, fy, rz - 1 + i * 0.88],
+          [0.1, 2 * half, 0.1],
+          MAST,
+          {
+            ...(i % 5 !== 0 && { lod: 1 }),
+          }
+        );
+    }
   }
 
   // The aircraft crane forward of the island (ref 08) and her aerial masts
@@ -1143,10 +1372,12 @@ export function lexingtonRecipe(
     {
       foot: [FD.fwdX - 1, 0, lexFlightZ(FD.fwdX - 1)] as V3,
       top: [FD.fwdX - 0.8, 0, lexFlightZ(FD.fwdX - 1) + 4.5] as V3,
+      color: MAST,
     },
     {
       foot: [FD.aftX + 1, 0, lexFlightZ(FD.aftX + 1)] as V3,
       top: [FD.aftX + 0.6, 0, lexFlightZ(FD.aftX + 1) + 5.5] as V3,
+      color: MAST,
     },
   ];
 
@@ -1179,9 +1410,11 @@ export function lexingtonRecipe(
     names,
     paint,
     blocks,
-    boxes,
+    boxes: [...boxes, ...kit.boxes],
+    solids: kit.solids,
+    rounds: kit.rounds,
     prisms,
-    panels,
+    panels: [...panels, ...kit.panels],
     ledgeDecks: ["Hangar", "Second", "Third", "First platform"],
     sheerLineZ: () => 1000,
     staffs,

@@ -7,7 +7,8 @@
  *   npm run shipwreck:thumbs                  # every ship
  *   npm run shipwreck:thumbs -- lexington     # one ship (a new one)
  *
- * The base URL is http://localhost:3417, or SHIPWRECK_URL. Opens the model
+ * The base URL is http://localhost:3417, or SHIPWRECK_URL; the browser is
+ * Playwright's Chromium, or SHIPWRECK_BROWSER=chrome for the Mac's own. Opens the model
  * viewer (`/shipwreck?model&ship=<id>`) at its "thumb" camera and stage
  * (`components/shipwreck/model/thumbStage.ts`): the same three-quarter bow
  * view for every ship, high tier, daylight, her default paint, fitted to
@@ -49,6 +50,7 @@ const ships = asked.length > 0 ? asked : ALL;
 
 mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({
+  channel: process.env.SHIPWRECK_BROWSER,
   args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
 });
 let total = 0;

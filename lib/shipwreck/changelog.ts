@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.76.0",
+    date: "2026-12-25",
+    title: "The Arizona, built again",
+    highlights: [
+      "The USS Arizona is a whole new model, made from the Navy's own drawings of her: big sloping gun turrets, a tall bridge with rows of windows, two masts on three legs, boats, cranes and two little seaplanes",
+      "Fixed: the Arizona's stern said Liverpool. She was never from Liverpool! Now it says her own name",
+      "The Lexington's tower and giant funnel have windows, ladders, searchlights, balconies and the big square radar she got in 1941",
+      "Fixed: the fronts of the Concordia, the Triumph and the Poseidon had a flickering black-and-white stripe",
+      "Fixed: anchors on the cruise ships, the Felicity Ace and the Lexington were broken into floating bits. Now they hang in one piece",
+      "New pictures of every ship on the start screen",
+    ],
+  },
+  {
     version: "1.75.1",
     date: "2026-12-25",
     title: "Every run starts fresh",

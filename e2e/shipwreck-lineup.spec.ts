@@ -12,8 +12,10 @@ import { SHIP_IDS } from "@/lib/shipwreck/ships";
  * Andrea Doria and Stockholm take it to 236 lying down (20 more): the
  * budget rises to 244. 1.47's Queen Elizabeth and 1.48's Queen Mary take
  * it to 258 lying down (22 more): the budget rises to 266.
+ * The Vasa, the Lexington, the Felicity Ace and the $1 yacht since took it
+ * to 278, and 1.76's Arizona adds one: the budget rises to 287.
  */
-const CALL_BUDGET = 266;
+const CALL_BUDGET = 287;
 
 async function openLineUp(page: Page) {
   await page.goto("/shipwreck");
