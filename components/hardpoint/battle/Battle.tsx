@@ -277,6 +277,8 @@ export interface BattleProps {
   };
   /** Opens the finished battle again, from its result (0.98.0). */
   onWatch?: () => void;
+  /** A line at the top of the result, clear of all else on it (0.99.0). */
+  resultNote?: ReactNode;
   /**
    * A finished battle watched back, or played on from a turn of it (0.98.0,
    * `watch/WatchScreen.tsx`). It never ends in a result: `bar` says how it
@@ -299,10 +301,15 @@ export interface WatchedBattle {
   chain: ChainState;
   /** The row at the foot of the screen. */
   bar: ReactNode;
-  /** In End turn's place while looking. */
+  /** In End turn's place while looking (End turn itself, spent, without). */
   action?: ReactNode;
   exitLabel: string;
   onExit: () => void;
+  /**
+   * Your End turn ends it here (0.99.0, one turn played again): they never
+   * get theirs.
+   */
+  onEndTurn?: () => void;
   /** Played on to its end: the last blow has landed. */
   onEnd?: (winner: Side) => void;
 }
@@ -617,6 +624,7 @@ export default function Battle({
   onLog,
   puzzle,
   onWatch,
+  resultNote,
   watch,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
@@ -1991,6 +1999,10 @@ export default function Battle({
   const handleEndTurn = () => {
     if (!isPlayerTurn) return;
     setSelection(null);
+    if (watch?.onEndTurn) {
+      watch.onEndTurn();
+      return;
+    }
     turnEndedAt.current = performance.now();
     play({ type: "end" });
   };
@@ -2477,8 +2489,8 @@ export default function Battle({
    */
   const shortEnd =
     isOwnReady && !isRoomy ? "[@media(max-height:700px)]:h-11" : "";
-  const endTurn = isLooking ? (
-    watch?.action
+  const endTurn = watch?.action ? (
+    watch.action
   ) : isOverdriveCancel ? (
     <button
       type="button"
@@ -2537,7 +2549,7 @@ export default function Battle({
     <button
       type="button"
       data-testid="hp-end-turn"
-      disabled={!isPlayerTurn}
+      disabled={!isPlayerTurn || isLooking}
       onClick={(event) => {
         event.stopPropagation();
         handleEndTurn();
@@ -2913,6 +2925,7 @@ export default function Battle({
           nextFight={nextFight}
           onAgain={isRematch ? onAgain : undefined}
           onWatch={onWatch}
+          note={resultNote}
         />
       )}
       {battle.winner && showEnd && !(isBlast && commander) && (
@@ -2940,6 +2953,7 @@ export default function Battle({
           onAgain={onAgain}
           againLabel={isRematch ? "Rematch" : "Again"}
           onWatch={onWatch}
+          note={resultNote}
         />
       )}
     </div>

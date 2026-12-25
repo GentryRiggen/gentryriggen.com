@@ -9,11 +9,13 @@ import {
   previousTurn,
   type Watch,
 } from "@/lib/hardpoint/watch/watch";
+import type { HadIt } from "@/lib/hardpoint/watch/hadIt";
 import { hushLine } from "../audio/commanderVoice";
 import Battle, { type BattleProps, type WatchControls } from "../battle/Battle";
 import useHardpointLayout from "../useHardpointLayout";
 import { DISPLAY, GHOST_BUTTON, HANGAR_BG } from "../styles";
-import WatchBar, { Foot, Words } from "./WatchBar";
+import TryTurn from "./TryTurn";
+import WatchBar, { BarButton, Foot, Words } from "./WatchBar";
 
 /** Whose battle it was and how both sides look, as the battle had it. */
 export type WatchBoard = Pick<
@@ -34,6 +36,8 @@ export type WatchBoard = Pick<
 interface WatchScreenProps {
   watch: Watch;
   board: WatchBoard;
+  /** Opened to play this turn of it (0.99.0), the replay behind it. */
+  had?: HadIt | null;
   /** Back to the result. */
   onClose: () => void;
 }
@@ -56,13 +60,15 @@ const noop = () => undefined;
 export default function WatchScreen({
   watch,
   board,
+  had = null,
   onClose,
 }: WatchScreenProps) {
   const { positions, steps } = watch;
   const last = positions.length - 1;
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(had?.at ?? 0);
+  const [isTrying, setIsTrying] = useState(had !== null);
   /** The board: a new one after any jump, from where it jumped to. */
-  const [set, setSet] = useState({ key: 0, from: 0 });
+  const [set, setSet] = useState({ key: 0, from: had?.at ?? 0 });
   const [sandbox, setSandbox] = useState<Sandbox | null>(null);
   const controls = useRef<WatchControls | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -94,6 +100,11 @@ export default function WatchScreen({
     jump(at);
   }, [at, jump]);
 
+  const leaveTry = useCallback(() => {
+    setIsTrying(false);
+    jump(at);
+  }, [at, jump]);
+
   const handleEnd = useCallback((winner: Side) => setSandbox({ winner }), []);
 
   // Whoever was talking on the result stops; the way back finds its button.
@@ -113,14 +124,24 @@ export default function WatchScreen({
       event.stopImmediatePropagation();
       if (event.key === "Escape") {
         event.preventDefault();
-        if (sandbox) leaveSandbox();
+        if (isTrying) leaveTry();
+        else if (sandbox) leaveSandbox();
         else onClose();
-      } else if (!sandbox && event.key === "ArrowRight") handleNext();
-      else if (!sandbox && event.key === "ArrowLeft") handlePrevious();
+      } else if (sandbox || isTrying) return;
+      else if (event.key === "ArrowRight") handleNext();
+      else if (event.key === "ArrowLeft") handlePrevious();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [handleNext, handlePrevious, leaveSandbox, onClose, sandbox]);
+  }, [
+    handleNext,
+    handlePrevious,
+    isTrying,
+    leaveSandbox,
+    leaveTry,
+    onClose,
+    sandbox,
+  ]);
 
   const place = positions[at];
   const from = positions[set.from];
@@ -157,12 +178,12 @@ export default function WatchScreen({
         }
         under="Nothing here counts"
       />
-      <SandboxButton testId="hp-sandbox-again" onTap={startSandbox}>
+      <BarButton testId="hp-sandbox-again" onTap={startSandbox}>
         Start over
-      </SandboxButton>
-      <SandboxButton testId="hp-sandbox-back" onTap={leaveSandbox}>
+      </BarButton>
+      <BarButton testId="hp-sandbox-back" onTap={leaveSandbox}>
         Back
-      </SandboxButton>
+      </BarButton>
     </Foot>
   );
 
@@ -175,67 +196,57 @@ export default function WatchScreen({
       tabIndex={-1}
       data-testid="hp-watch"
       data-at={at}
-      data-sandbox={sandbox ? "true" : undefined}
+      data-sandbox={sandbox || isTrying ? "true" : undefined}
       // safe-area-ok: the battle inside pads its own edges
       className={`fixed inset-0 isolate z-50 focus:outline-none ${HANGAR_BG}`}
     >
-      <Battle
-        {...board}
-        key={set.key}
-        initial={from.battle}
-        isChatterOn={false}
-        doneLabel=""
-        onDone={noop}
-        watch={
-          sandbox
-            ? {
-                isLooking: false,
-                chain: from.chain,
-                bar: sandboxBar,
-                exitLabel: "Back to the replay",
-                onExit: leaveSandbox,
-                onEnd: handleEnd,
-              }
-            : {
-                isLooking: true,
-                controls,
-                chain: from.chain,
-                action: playOn,
-                bar: (
-                  <WatchBar
-                    {...words}
-                    isStart={at === 0}
-                    isEnd={at === last}
-                    onPreviousTurn={() => jump(previousTurn(watch, at))}
-                    onPrevious={handlePrevious}
-                    onNext={handleNext}
-                    onNextTurn={() => jump(nextTurn(watch, at))}
-                  />
-                ),
-                exitLabel: "Back to the result",
-                onExit: onClose,
-              }
-        }
-      />
+      {isTrying && had ? (
+        <TryTurn
+          had={had}
+          from={positions[had.at]}
+          board={board}
+          onLeave={leaveTry}
+        />
+      ) : (
+        <Battle
+          {...board}
+          key={set.key}
+          initial={from.battle}
+          isChatterOn={false}
+          doneLabel=""
+          onDone={noop}
+          watch={
+            sandbox
+              ? {
+                  isLooking: false,
+                  chain: from.chain,
+                  bar: sandboxBar,
+                  exitLabel: "Back to the replay",
+                  onExit: leaveSandbox,
+                  onEnd: handleEnd,
+                }
+              : {
+                  isLooking: true,
+                  controls,
+                  chain: from.chain,
+                  action: playOn,
+                  bar: (
+                    <WatchBar
+                      {...words}
+                      isStart={at === 0}
+                      isEnd={at === last}
+                      onPreviousTurn={() => jump(previousTurn(watch, at))}
+                      onPrevious={handlePrevious}
+                      onNext={handleNext}
+                      onNextTurn={() => jump(nextTurn(watch, at))}
+                    />
+                  ),
+                  exitLabel: "Back to the result",
+                  onExit: onClose,
+                }
+          }
+        />
+      )}
     </div>
-  );
-}
-
-interface SandboxButtonProps {
-  testId: string;
-  onTap: () => void;
-  children: string;
-}
-
-function SandboxButton({ testId, onTap, children }: SandboxButtonProps) {
-  return (
-    <button
-      type="button"
-      data-testid={testId}
-      onClick={onTap}
-      className={`${GHOST_BUTTON} ${DISPLAY} h-11 shrink-0 bg-[#0a1017]/60 px-3 text-lg leading-none hp-big:h-14 hp-big:px-5 hp-big:text-2xl`}
-    >
-      {children}
-    </button>
   );
 }

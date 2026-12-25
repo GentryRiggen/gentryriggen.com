@@ -96,6 +96,33 @@ export function Words({ top, under, isLeft = false }: WordsProps) {
   );
 }
 
+interface BarButtonProps {
+  testId: string;
+  isDisabled?: boolean;
+  onTap: () => void;
+  children: string;
+}
+
+/** A button with a word on it, in that row. */
+export function BarButton({
+  testId,
+  isDisabled = false,
+  onTap,
+  children,
+}: BarButtonProps) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      disabled={isDisabled}
+      onClick={onTap}
+      className={`${GHOST_BUTTON} ${DISPLAY} h-11 shrink-0 bg-[#0a1017]/60 px-2.5 text-lg leading-none disabled:border-white/10 disabled:text-[#a9b4c2]/50 hp-big:h-14 hp-big:px-5 hp-big:text-2xl`}
+    >
+      {children}
+    </button>
+  );
+}
+
 interface WatchBarProps {
   turn: string;
   move: string;
