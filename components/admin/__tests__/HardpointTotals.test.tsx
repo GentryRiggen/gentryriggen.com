@@ -91,3 +91,26 @@ it("says when the job is late, capped or nothing is counted yet", () => {
     screen.getByText(/hasn't counted any of these days/)
   ).toBeInTheDocument();
 });
+
+it("counts the Scrapyard on its own, and says how much it left out", async () => {
+  const drafted = { ...theirs, mode: "draft" as const, rank: 1 };
+  render(
+    <HardpointTotals
+      days={[day("2026-12-20", [mine, drafted])]}
+      range={7}
+      skipped={0}
+      now={NOW}
+    />
+  );
+  expect(battles()).toHaveTextContent("1");
+  expect(screen.queryByText("brix")).not.toBeInTheDocument();
+  expect(screen.getByTestId("hardpoint-scrapyard-note")).toHaveTextContent(
+    "1 Scrapyard battle is counted on its own"
+  );
+  const modes = screen.getByRole("combobox", { name: "Mode" });
+  await userEvent.selectOptions(modes, "scrapyard");
+  expect(battles()).toHaveTextContent("1");
+  expect(screen.getByText("brix")).toBeInTheDocument();
+  expect(screen.getByText("drafted")).toBeInTheDocument();
+  expect(screen.queryByTestId("hardpoint-scrapyard-note")).toBeNull();
+});

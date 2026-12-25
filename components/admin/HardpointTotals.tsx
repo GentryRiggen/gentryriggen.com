@@ -8,7 +8,10 @@ import {
   sortBuilds,
 } from "@/lib/hardpoint/telemetry/summary";
 import { summarizeCells } from "@/lib/hardpoint/telemetry/totals";
-import HardpointTables, { HardpointFilters } from "./HardpointTables";
+import HardpointTables, {
+  HardpointFilters,
+  ScrapyardNote,
+} from "./HardpointTables";
 
 interface HardpointTotalsProps {
   /** The roll-up's days in range, newest first. */
@@ -46,6 +49,17 @@ export default function HardpointTotals({
     () => summarizeCells(cellsOver(days, filter)),
     [days, filter]
   );
+  /** Left out by "all" modes (`matchesCell`). */
+  const scrapyard = useMemo(
+    () =>
+      filter.mode === "all"
+        ? cellsOver(days, { ...filter, mode: "draft" }).reduce(
+            (sum, c) => sum + c.totals.games,
+            0
+          )
+        : 0,
+    [days, filter]
+  );
   const lastRun = days.reduce((max, d) => Math.max(max, d.ranAt), 0);
   const capped = days.filter((d) => d.capped).map((d) => d.day);
   const trimmed = days.filter((d) => d.trimmed).map((d) => d.day);
@@ -56,6 +70,7 @@ export default function HardpointTotals({
     <div className="space-y-4" data-testid="hardpoint-totals">
       <HardpointFilters builds={builds} filter={filter} onChange={setFilter} />
 
+      <ScrapyardNote count={scrapyard} />
       {days.length === 0 ? (
         <p className="text-sm text-gray-700 dark:text-gray-300">
           The nightly roll-up hasn&apos;t counted any of these days yet. It runs

@@ -31,7 +31,16 @@ import {
   buildBattleCommitBody,
   sendBattleRecord,
 } from "@/lib/hardpoint/telemetry/send";
-import { playedRecord } from "@/lib/hardpoint/telemetry/__tests__/fixtures";
+import { aiBot } from "@/lib/hardpoint/battle/testing/bots";
+import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
+import { draftMatch } from "@/lib/hardpoint/draft/run";
+import { emptySave } from "@/lib/hardpoint/save";
+import { recordOf } from "@/lib/hardpoint/telemetry/report";
+import {
+  commanderOf,
+  playedRecord,
+  playOn,
+} from "@/lib/hardpoint/telemetry/__tests__/fixtures";
 
 const PROJECT_ID = "demo-gentryriggen";
 const [HOST, PORT] = (
@@ -147,6 +156,33 @@ describe("a battle record", () => {
     expect(snap.docs[0].data().actions).toBe(RECORD.actions);
   });
 
+  it("is accepted from the Scrapyard, as the game records it", async () => {
+    const picks = [...STARTER_BY_FACTION.brass.cards];
+    const run = {
+      seed: 3,
+      faction: "brass" as const,
+      picks,
+      wins: 2,
+      losses: 1,
+    };
+    const match = draftMatch(run)!;
+    const save = emptySave();
+    save.draft = { ...save.draft, run };
+    save.match = playOn(match, { player: aiBot, enemy: commanderOf(match) });
+    const record = recordOf(save, null, {
+      build: "0.96.0",
+      day: today(),
+      owner: false,
+    })!;
+    expect(record).toMatchObject({ mode: "draft", rank: 2, ok: true });
+    const outcome = await sendBattleRecord(record, {
+      config,
+      baseUrl,
+      getAppCheckHeaders: async () => ({}),
+    });
+    expect(outcome).toBe("sent");
+  });
+
   it("sent twice under one id (a lost answer) is stored once and settles", async () => {
     const docId = newDocId();
     const send = () =>
@@ -166,7 +202,8 @@ describe("a battle record", () => {
   it("accepts every mode, commander and the edges of every number", async () => {
     for (const mode of RECORD_MODES) {
       const commander = mode === "duel" ? "duel" : RECORD.commander;
-      await assertSucceeds(create(anon(), docFor({ mode, commander })));
+      const rank = mode === "draft" ? 0 : RECORD.rank;
+      await assertSucceeds(create(anon(), docFor({ mode, commander, rank })));
     }
     for (const commander of RECORD_COMMANDERS) {
       const mode = DUEL_FOES.includes(commander as never) ? "duel" : "ranked";
@@ -344,6 +381,14 @@ describe("a battle record", () => {
       { foe: "none" },
       { foe: "none", mode: "ranked" },
       { foe: "none", mode: "duel", commander: "house" },
+      { foe: "none", mode: "draft", rank: 2 },
+      // A Scrapyard opponent is a commander, at a rank.
+      { mode: "draft", rank: -1 },
+      { mode: "draft", rank: 2, commander: "duel" },
+      { mode: "draft", rank: 2, commander: "house" },
+      { mode: "draft", rank: 10 },
+      { mode: "draft", rank: 2, givenUp: true, winner: "you" },
+      { mode: "scrapyard", rank: 2 },
     ]) {
       await assertFails(create(anon(), docFor(patch)));
     }

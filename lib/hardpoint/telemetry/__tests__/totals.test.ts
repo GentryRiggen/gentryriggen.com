@@ -7,6 +7,7 @@ import {
   cellsOf,
   deckKind,
   emptyTotals,
+  matchesCell,
   mergeTotals,
   OTHER_BUILD,
   parseCell,
@@ -118,6 +119,24 @@ describe("battle totals", () => {
         youDeck: [...STARTER_BY_FACTION.brass.cards],
       })
     ).toBe("own");
+  });
+
+  it("keeps the Scrapyard's drafted decks out of built decks' rates", () => {
+    // The starter's own cards, so only the mode tells them apart.
+    const drafted: BattleRecord = { ...a, mode: "draft", rank: 2 };
+    expect(deckKind(drafted)).toBe("drafted");
+    const cells = cellsOf(verifyBattles([a, drafted]));
+    const pick = (mode: "all" | "draft") =>
+      summarizeCells(
+        cells.filter((x) => matchesCell(x, { ...ALL_CELLS, mode }))
+      );
+    const built = pick("all");
+    expect(built).toEqual(summarizeCells(cellsOf(verifyBattles([a]))));
+    expect(built.byDeck.map((r) => r.key)).toEqual(["starter"]);
+    const yard = pick("draft");
+    expect(yard.verified).toBe(1);
+    expect(yard.byDeck.map((r) => r.key)).toEqual(["drafted"]);
+    expect(yard.byRank.map((r) => r.key)).toEqual([rankName(2)]);
   });
 
   it("leaves a forged end out of everything but the failed count", () => {

@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { isArsenal } from "@/lib/hardpoint/battle/cards";
 import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
-import { RECORD_MODES } from "@/lib/hardpoint/telemetry/record";
+import {
+  RECORD_MODES,
+  type RecordMode,
+} from "@/lib/hardpoint/telemetry/record";
 import { LONGEST } from "@/lib/hardpoint/telemetry/totals";
 import {
   type BattleFilter,
@@ -37,6 +40,31 @@ const WHO: { id: Who; label: string }[] = [
   { id: "owner", label: "Mine" },
   { id: "others", label: "Others" },
 ];
+
+/** Modes whose stored name isn't the game's. */
+const MODE_LABELS: Partial<Record<RecordMode, string>> = {
+  draft: "scrapyard",
+};
+
+/**
+ * Scrapyard battles the filters left out (0.96.0): decks drafted from
+ * random offers are counted on their own, so they never move the win rates
+ * of cards, pairings and commanders played with built decks.
+ */
+export function ScrapyardNote({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <p
+      className="text-sm text-gray-700 dark:text-gray-300"
+      data-testid="hardpoint-scrapyard-note"
+    >
+      {count === 1
+        ? "1 Scrapyard battle is counted on its own"
+        : `${count.toLocaleString()} Scrapyard battles are counted on their own`}
+      : pick the scrapyard mode.
+    </p>
+  );
+}
 
 interface HardpointFiltersProps {
   /** Newest first. */
@@ -82,10 +110,10 @@ export function HardpointFilters({
           }
           className={SELECT}
         >
-          <option value="all">All modes</option>
+          <option value="all">All but the Scrapyard</option>
           {RECORD_MODES.map((mode) => (
             <option key={mode} value={mode}>
-              {mode}
+              {MODE_LABELS[mode] ?? mode}
             </option>
           ))}
         </select>
@@ -311,9 +339,15 @@ export default function HardpointTables({
         />
         <WinTable title="By commander" rows={summary.byCommander} />
         <WinTable title="By your faction" rows={summary.byFaction} />
-        <WinTable title="By rank (ranked and duels)" rows={summary.byRank} />
+        <WinTable
+          title="By rank (ranked, duels and the Scrapyard)"
+          rows={summary.byRank}
+        />
         <WinTable title="By mode" rows={summary.byMode} />
-        <WinTable title="By your deck (starter or own)" rows={summary.byDeck} />
+        <WinTable
+          title="By your deck (starter, own or drafted)"
+          rows={summary.byDeck}
+        />
         <WinTable title="By build" rows={summary.byBuild} />
         <Table
           title="Overdrive"

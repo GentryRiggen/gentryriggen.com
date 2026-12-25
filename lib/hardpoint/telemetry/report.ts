@@ -8,6 +8,7 @@
 
 import { newDocId } from "@/lib/analytics/gameSend";
 import { safeLocalStorage } from "@/lib/analytics/storage";
+import { draftFoe } from "../draft/run";
 import { type DuelFoe } from "../duel/deck";
 import type { Match } from "../match";
 import type { SaveData } from "../save";
@@ -60,9 +61,18 @@ export function contextOf(
         rank: -1,
         commander: match.commander,
       };
-    // The Scrapyard (0.90.0) isn't recorded: hpBattles' rules know no
-    // drafted decks.
-    case "draft":
+    // The Scrapyard (0.96.0): the run still stands at the wins this fight's
+    // opponent was picked by.
+    case "draft": {
+      const { run } = save.draft;
+      if (!run) return null;
+      return {
+        ...base,
+        mode: "draft",
+        rank: draftFoe(run).rank,
+        commander: match.commander,
+      };
+    }
     default:
       return null;
   }

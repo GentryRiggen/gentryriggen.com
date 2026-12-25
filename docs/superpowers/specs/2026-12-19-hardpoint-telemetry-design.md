@@ -11,27 +11,27 @@ instead of only bot sims.
 
 One doc per finished battle in `hpBattles/{id}` (`lib/hardpoint/telemetry/record.ts`):
 
-| Field                                           | What                                                                                                                       |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `v`                                             | Record format, 1                                                                                                           |
-| `build`                                         | `HARDPOINT_VERSION`, `x.y.z`                                                                                               |
-| `day`                                           | The UTC day it was received (the rules require the server's day): the day it ended, or later if it waited offline (0.95.0) |
-| `createdAt`                                     | That day's UTC midnight, nothing finer                                                                                     |
-| `expireAt`                                      | `createdAt` + 365 days: the TTL field                                                                                      |
-| `mode`                                          | `ranked`, `duel`, `practice` or `training`                                                                                 |
-| `rank`                                          | The rank (0–9) the opponent played at: your ladder's in ranked, the deck owner's in a duel; -1 otherwise                   |
-| `you`, `foe`                                    | Factions; `foe` may be `none` only in training (some lessons' foes have no trait)                                          |
-| `commander`                                     | The commander id, or `duel` / `house` for a duel                                                                           |
-| `youDeck`, `foeDeck`                            | Both decks as dealt in (card ids, at most 40)                                                                              |
-| `youHull`, `foeHull`                            | Starting Walker hulls                                                                                                      |
-| `seed`                                          | The battle's seed                                                                                                          |
-| `steady`, `ordered`, `evenStart`, `noOverdrive` | The other `newBattle` options                                                                                              |
-| `winner`                                        | `you` or `foe` (a battle given up is the foe's)                                                                            |
-| `givenUp`                                       | Given up before it ended                                                                                                   |
-| `rounds`, `youLeft`, `foeLeft`                  | Where it ended                                                                                                             |
-| `actions`                                       | Every move of both sides, as one string (below)                                                                            |
-| `ok`                                            | The device says it played the record again to the same end (a claim: the admin checks for itself)                          |
-| `owner`                                         | Played in a browser that signed in to /admin (Gentry's own games; a claim too)                                             |
+| Field                                           | What                                                                                                                                    |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `v`                                             | Record format, 1                                                                                                                        |
+| `build`                                         | `HARDPOINT_VERSION`, `x.y.z`                                                                                                            |
+| `day`                                           | The UTC day it was received (the rules require the server's day): the day it ended, or later if it waited offline (0.95.0)              |
+| `createdAt`                                     | That day's UTC midnight, nothing finer                                                                                                  |
+| `expireAt`                                      | `createdAt` + 365 days: the TTL field                                                                                                   |
+| `mode`                                          | `ranked`, `duel`, `practice`, `training` or `draft` (the Scrapyard, 0.96.0)                                                             |
+| `rank`                                          | The rank (0–9) the opponent played at: your ladder's in ranked, the deck owner's in a duel, that fight's in the Scrapyard; -1 otherwise |
+| `you`, `foe`                                    | Factions; `foe` may be `none` only in training (some lessons' foes have no trait)                                                       |
+| `commander`                                     | The commander id, or `duel` / `house` for a duel                                                                                        |
+| `youDeck`, `foeDeck`                            | Both decks as dealt in (card ids, at most 40)                                                                                           |
+| `youHull`, `foeHull`                            | Starting Walker hulls                                                                                                                   |
+| `seed`                                          | The battle's seed                                                                                                                       |
+| `steady`, `ordered`, `evenStart`, `noOverdrive` | The other `newBattle` options                                                                                                           |
+| `winner`                                        | `you` or `foe` (a battle given up is the foe's)                                                                                         |
+| `givenUp`                                       | Given up before it ended                                                                                                                |
+| `rounds`, `youLeft`, `foeLeft`                  | Where it ended                                                                                                                          |
+| `actions`                                       | Every move of both sides, as one string (below)                                                                                         |
+| `ok`                                            | The device says it played the record again to the same end (a claim: the admin checks for itself)                                       |
+| `owner`                                         | Played in a browser that signed in to /admin (Gentry's own games; a claim too)                                                          |
 
 A battle is fully determined by its seed, its options and its moves (the
 engine is pure), so `replay.ts` rebuilds every state from a record. Plays,
@@ -63,7 +63,7 @@ round r starts after 2(r−1) ends), so the record is the battle that was
 fought in the end. A battle whose moves pass the cap stops being kept.
 
 When a battle ends (won, lost or given up), `reportBattle` runs from
-`endMatch`, `finishIfDuel` and `finishDrill`, before the save moves on. It
+`endMatch`, `finishIfDuel`, `finishDrill` and `finishDraft`, before the save moves on. It
 reads the match, then in a `setTimeout` builds the record, replays it to set
 `ok`, and sends it through the gameEvents REST path with an App Check header.
 The game never waits for it. A page load records a battle once.
@@ -107,6 +107,17 @@ Training is recorded (its fights are `newBattle` with an ordered deck, even
 start and no Overdrive, all in the record). Puzzles are not: they are not a
 `Match` and nothing about them is balance data.
 
+The Scrapyard is recorded since 0.96.0. `rank` is the one that fight's
+opponent played at (`draftFoe`). A drafted deck is neither the starter nor
+your own, and what three offered cards allow would skew every card's win
+rate, so drafted battles are never added to the others: they have their own
+cells (`mode`) and deck kind (`drafted`), and "all modes" in /admin and the
+script means every mode but the Scrapyard (`matchesCell`), with a line saying
+how many were left out. `hpStats` docs from before read as they were
+(`ROLLUP_VERSION` is unchanged). The deploy puts the game up before the
+rules, so a record sent in between is refused; the queue tries it again 15
+minutes later.
+
 ## Privacy
 
 Players are children (Hardpoint itself is Gentry's game, but the rules hold
@@ -130,7 +141,8 @@ accepted, so the expression fits the rules' limits), `day` the server's,
 `createdAt` its midnight and `expireAt` a year after. Fields that every real
 battle keeps in step are checked against each other (`parseRecord` checks
 the same): a battle given up is the foe's; `mode` is `duel` exactly when
-`commander` is `duel` or `house`; `foe` is `none` only in training. `build`
+`commander` is `duel` or `house`; `foe` is `none` only in training; a `draft`
+record has a rank. `build`
 is three parts of up to three digits, so `999.999.999` is accepted: silly
 but bounded. Read, list and delete for the admin only (a token from the
 players' tenant is never the admin's); no update. The lists and caps mirror
@@ -238,7 +250,7 @@ You always move first, so your win rate is the first mover's.
 - **The grain:** a cell is one build, owner flag, mode and faction you flew.
   Its `Totals` hold only counts: records (games, verified, failed, budget,
   tooLong, claimedOk, owner); a `BattleRow` per opponent faction, commander,
-  rank and deck kind (starter or own) with games, wins, give-ups, rounds,
+  rank and deck kind (starter, own or drafted) with games, wins, give-ups, rounds,
   hull left each side, the winner's hull left, and each side's Overdrive
   woke, used and your wins after; battles by length; your cards (in the
   deck, opening hand, held at any point, played, the round first played,

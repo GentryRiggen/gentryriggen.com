@@ -16,7 +16,13 @@
  * rest under `OTHER_BUILD`.
  */
 
-import { type BattleRecord, BUILD_PATTERN, DAY_PATTERN } from "./record";
+import { FACTION_IDS } from "../battle/factions";
+import {
+  type BattleRecord,
+  BUILD_PATTERN,
+  DAY_PATTERN,
+  RECORD_MODES,
+} from "./record";
 import { dedupeRecords, MAX_REPLAY_CHARS, verifyBattles } from "./summary";
 import {
   type CellFilter,
@@ -179,7 +185,8 @@ const isCount = (v: unknown): v is number =>
   typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 
 /** Builds (and other) x owner x mode x faction. */
-const MAX_CELLS = (MAX_BUILDS + 1) * 2 * 4 * 4;
+export const MAX_CELLS =
+  (MAX_BUILDS + 1) * 2 * RECORD_MODES.length * FACTION_IDS.length;
 
 function parseCells(json: string): StatsCell[] | null {
   let raw: unknown;

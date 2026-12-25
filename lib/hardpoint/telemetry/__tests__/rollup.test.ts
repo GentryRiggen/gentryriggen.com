@@ -5,6 +5,8 @@ import { type BattleRecord, RECORD_COMMANDERS, RECORD_MODES } from "../record";
 import {
   cellsOver,
   fitCells,
+  MAX_BUILDS,
+  MAX_CELLS,
   MAX_CELLS_CHARS,
   parseDayStats,
   rollupDay,
@@ -99,6 +101,45 @@ describe("a day's roll-up", () => {
       { ...doc, by: "<b>" },
     ];
     for (const d of bad) expect(parseDayStats(d)).toBeNull();
+  });
+});
+
+describe("the Scrapyard in a day's doc", () => {
+  it("has cells of its own, and reads back", () => {
+    const drafted = { ...mine, mode: "draft" as const, rank: 0 };
+    const { doc } = rollupDay("2026-12-24", [a, drafted], meta);
+    const day = parseDayStats(doc)!;
+    expect(day.cells).toHaveLength(2);
+    expect(cellsOver([day], ALL_CELLS)).toHaveLength(1);
+    const yard = cellsOver([day], { ...ALL_CELLS, mode: "draft" });
+    expect(yard[0].totals.battles[0].deck).toBe("drafted");
+  });
+
+  it("a day with a cell of every kind still reads back", () => {
+    const { doc } = rollupDay("2026-12-24", [a], meta);
+    const builds = [...Array(MAX_BUILDS).keys()].map((i) => `0.${i}.0`);
+    const cells = [...builds, OTHER_BUILD].flatMap((build) =>
+      [true, false].flatMap((owner) =>
+        RECORD_MODES.flatMap((mode) =>
+          FACTION_IDS.map((you) => ({
+            build,
+            owner,
+            mode,
+            you,
+            totals: emptyTotals(),
+          }))
+        )
+      )
+    );
+    const day = parseDayStats({ ...doc, cells: JSON.stringify(cells) });
+    expect(day?.cells).toHaveLength(MAX_CELLS);
+  });
+
+  it("a doc from before it (0.95 and older) reads as it was", () => {
+    const { doc } = rollupDay("2026-12-19", [a, mine], meta);
+    expect(doc.cells).not.toMatch(/draft/);
+    expect(doc.v).toBe(1);
+    expect(parseDayStats(doc)?.cells.length).toBeGreaterThan(0);
   });
 });
 

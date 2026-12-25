@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.96.0",
+    date: "2026-12-24",
+    title: "The yard keeps books",
+    highlights: [
+      "Scrapyard battles now join the anonymous battle records that balance the game: the deck you drafted, theirs, the moves and how it ended. Nothing about you, as before.",
+      "They're counted apart from every other battle, because a deck built from what turned up says little about one built on purpose. The Scrapyard itself plays exactly as it did.",
+    ],
+  },
+  {
     version: "0.95.0",
     date: "2026-12-24",
     title: "Nothing lost on the road",

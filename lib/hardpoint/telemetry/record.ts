@@ -18,8 +18,17 @@ import { ACTIONS_PATTERN, MAX_ACTIONS_CHARS } from "./codec";
 /** The record's format: raise it when a field changes meaning. */
 export const RECORD_VERSION = 1;
 
-/** Training is the save's "drill" mode; a duel is a Practice match. */
-export const RECORD_MODES = ["ranked", "duel", "practice", "training"] as const;
+/**
+ * Training is the save's "drill" mode; a duel is a Practice match; "draft"
+ * is the Scrapyard (0.96.0).
+ */
+export const RECORD_MODES = [
+  "ranked",
+  "duel",
+  "practice",
+  "training",
+  "draft",
+] as const;
 export type RecordMode = (typeof RECORD_MODES)[number];
 
 /** A side that fights with no trait (some training fights). */
@@ -61,8 +70,8 @@ export interface BattleRecord {
   mode: RecordMode;
   /**
    * The rank index (0 Recruit to 9 Warlord) the opponent played at: your
-   * ladder's rank in ranked, the deck's owner's rank in a duel; -1 when no
-   * rank set it (Practice, training).
+   * ladder's rank in ranked, the deck's owner's rank in a duel, the fight's
+   * in the Scrapyard; -1 when no rank set it (Practice, training).
    */
   rank: number;
   /** The faction you flew (the switched lesson's is The Quiet). */
@@ -224,10 +233,12 @@ const isBool = (v: unknown): v is boolean => typeof v === "boolean";
  * What every real battle satisfies, across fields (firestore.rules checks
  * the same): a battle given up is the foe's; a duel's opponent is a shared
  * or house deck (`DUEL_FOES`) and no other mode's is; only training fights
- * a side with no trait (`NO_FACTION`: a lesson whose foe has no trait).
+ * a side with no trait (`NO_FACTION`: a lesson whose foe has no trait); a
+ * Scrapyard opponent always plays at a rank.
  */
 function isConsistent(
   mode: RecordMode,
+  rank: number,
   commander: RecordCommander,
   foe: RecordFaction,
   givenUp: boolean,
@@ -237,7 +248,8 @@ function isConsistent(
   return (
     (!givenUp || winner === "foe") &&
     (mode === "duel") === isDuelFoe &&
-    (foe !== NO_FACTION || mode === "training")
+    (foe !== NO_FACTION || mode === "training") &&
+    (mode !== "draft" || rank >= 0)
   );
 }
 
@@ -286,6 +298,7 @@ export function parseRecord(v: unknown): BattleRecord | null {
     !isBool(d.owner) ||
     !isConsistent(
       d.mode,
+      d.rank,
       d.commander,
       d.foe as RecordFaction,
       d.givenUp,
