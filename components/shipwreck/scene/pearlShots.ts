@@ -8,6 +8,7 @@ import {
   type ShotContext,
   type View,
 } from "./cameraMath";
+import { MEMORIAL } from "./pearlMesh";
 
 /**
  * The Arizona's morning on camera (README "The Arizona's morning"). The
@@ -131,19 +132,12 @@ export function pearlView(shot: PearlShot, ctx: ShotContext): View {
       };
     case "pearl-today": {
       // A slow arc off her port quarter (the sun on the memorial's long
-      // side), high enough to see down into the water.
+      // side), high enough to see down into the water. The memorial stands
+      // on a place, not on her: the shot does too.
       const a = 2.45 + 0.2 * Math.sin(ctx.wall * 0.05);
-      // On a tall screen further back, so the memorial fits across. Its own
-      // framing: her length would push the memorial off to the side.
-      const k = ctx.lens && ctx.lens.aspect < 1 ? 1.75 : 1;
       return {
-        pos: levelToThree(b, [
-          Math.cos(a) * 135 * k,
-          Math.sin(a) * 135 * k,
-          62 * k,
-        ]),
-        target: levelToThree(b, [-12, 0, 0]),
-        framed: true,
+        pos: [MEMORIAL.x + Math.cos(a) * 140, 64, -Math.sin(a) * 140],
+        target: [MEMORIAL.x, 1, 0],
       };
     }
   }
