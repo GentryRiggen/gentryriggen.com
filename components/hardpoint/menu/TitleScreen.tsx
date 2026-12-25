@@ -104,6 +104,8 @@ interface TitleScreenProps {
   walkerName?: string;
   onContinue: () => void;
   onForfeit: () => void;
+  /** Its words, and whether it throws anything away (lib/hardpoint/giveUp.ts). */
+  forfeit?: { button: string; isLoss: boolean } | null;
   /** The gear: How to play, the switches, What's new, Start over. */
   onSettings: () => void;
   /** Opens signing in (0.54.0); left out once you are signed in. */
@@ -295,6 +297,7 @@ export default function TitleScreen({
   walkerName = YOUR_WALKER,
   onContinue,
   onForfeit,
+  forfeit = null,
   onSettings,
   onSignIn,
   season = null,
@@ -534,9 +537,13 @@ export default function TitleScreen({
                   type="button"
                   data-testid="hp-forfeit"
                   onClick={onForfeit}
-                  className={`${DANGER_BUTTON} min-h-12 flex-1 bg-[#0a1017]/60 backdrop-blur-sm px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`}
+                  className={
+                    forfeit?.isLoss === false
+                      ? ENTRY
+                      : `${DANGER_BUTTON} min-h-12 flex-1 bg-[#0a1017]/60 backdrop-blur-sm px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`
+                  }
                 >
-                  Forfeit battle
+                  {forfeit?.button ?? "Forfeit battle"}
                 </button>
               )}
             </div>

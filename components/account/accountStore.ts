@@ -47,6 +47,7 @@ import {
   rememberSignIn,
 } from "@/lib/leaderboard/auth";
 import type { ClientDeps } from "@/lib/leaderboard/client";
+import { dropWaitingRecords } from "@/lib/hardpoint/telemetry/room";
 import { TEST_HOOKS_ENABLED } from "@/lib/game-kit/testHooks";
 
 /**
@@ -477,11 +478,14 @@ export function deleteAccount(): Promise<"ok" | "stale" | "error"> {
 
 /**
  * A deleted player leaves nothing on this device: their copies of every game
- * go, and no game here is theirs any more (it goes up as nobody's).
+ * go, no game here is theirs any more (it goes up as nobody's), and
+ * Hardpoint's battle records still waiting to be sent, though anonymous,
+ * are never sent.
  */
 function forgetPlayerHere(uid: string): void {
   try {
     const store = window.localStorage;
+    dropWaitingRecords(store);
     for (const slug of ACCOUNT_GAMES) {
       store.removeItem(backupKey(uid, slug));
       if (store.getItem(ownerKey(slug)) === uid)

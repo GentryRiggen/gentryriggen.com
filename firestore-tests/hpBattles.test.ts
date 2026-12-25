@@ -141,10 +141,26 @@ describe("a battle record", () => {
       baseUrl,
       getAppCheckHeaders: async () => ({}),
     });
-    expect(ok).toBe(true);
+    expect(ok).toBe("sent");
     const snap = await getDocs(collection(admin(), "hpBattles"));
     expect(snap.size).toBe(1);
     expect(snap.docs[0].data().actions).toBe(RECORD.actions);
+  });
+
+  it("sent twice under one id (a lost answer) is stored once and settles", async () => {
+    const docId = newDocId();
+    const send = () =>
+      sendBattleRecord(RECORD, {
+        config,
+        baseUrl,
+        docId,
+        getAppCheckHeaders: async () => ({}),
+      });
+    expect(await send()).toBe("sent");
+    // "Already exists", so the queue takes it off.
+    expect(await send()).toBe("sent");
+    const snap = await getDocs(collection(admin(), "hpBattles"));
+    expect(snap.size).toBe(1);
   });
 
   it("accepts every mode, commander and the edges of every number", async () => {

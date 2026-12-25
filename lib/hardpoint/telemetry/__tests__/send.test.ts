@@ -80,14 +80,16 @@ describe("the hpBattles write", () => {
   });
 
   it("sends with the App Check header and never throws", async () => {
-    const fetchImpl = jest.fn(async () => ({ ok: true }) as Response);
+    const fetchImpl = jest.fn(
+      async () => ({ ok: true, status: 200 }) as Response
+    );
     const ok = await sendBattleRecord(RECORD, {
       config,
       fetchImpl: fetchImpl as unknown as typeof fetch,
       docId: "d1",
       getAppCheckHeaders: async (action) => ({ "X-Firebase-AppCheck": action }),
     });
-    expect(ok).toBe(true);
+    expect(ok).toBe("sent");
     const [, init] = fetchImpl.mock.calls[0] as unknown as [
       string,
       RequestInit,
@@ -102,7 +104,46 @@ describe("the hpBattles write", () => {
         fetchImpl: failing as unknown as typeof fetch,
         getAppCheckHeaders: async () => ({}),
       })
-    ).resolves.toBe(false);
+    ).resolves.toBe("unknown");
+  });
+});
+
+describe("what became of a write", () => {
+  const send = (fetchImpl: () => Promise<unknown>, timeoutMs?: number) =>
+    sendBattleRecord(RECORD, {
+      config,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      getAppCheckHeaders: async () => ({}),
+      timeoutMs,
+    });
+  const reply = (status: number, code?: string) => async () => ({
+    ok: status < 300,
+    status,
+    json: async () => ({ error: { status: code } }),
+  });
+
+  it.each([
+    [200, undefined, "sent"],
+    [409, "ALREADY_EXISTS", "sent"],
+    [409, "ABORTED", "busy"],
+    [429, undefined, "busy"],
+    [503, undefined, "busy"],
+    [403, "PERMISSION_DENIED", "refused"],
+    [400, undefined, "refused"],
+  ])("%s %s is %s", async (status, code, outcome) => {
+    await expect(send(reply(status, code))).resolves.toBe(outcome);
+  });
+
+  it("no answer in time is unknown, not refused", async () => {
+    const hang = jest.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) =>
+          init.signal?.addEventListener("abort", () => reject(new Error("x")))
+        )
+    );
+    await expect(
+      send(hang as unknown as () => Promise<unknown>, 5)
+    ).resolves.toBe("unknown");
   });
 });
 

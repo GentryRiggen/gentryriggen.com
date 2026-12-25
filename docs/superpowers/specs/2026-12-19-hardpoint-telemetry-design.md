@@ -11,27 +11,27 @@ instead of only bot sims.
 
 One doc per finished battle in `hpBattles/{id}` (`lib/hardpoint/telemetry/record.ts`):
 
-| Field                                           | What                                                                                                     |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `v`                                             | Record format, 1                                                                                         |
-| `build`                                         | `HARDPOINT_VERSION`, `x.y.z`                                                                             |
-| `day`                                           | The UTC day it ended (the rules require the server's day)                                                |
-| `createdAt`                                     | That day's UTC midnight, nothing finer                                                                   |
-| `expireAt`                                      | `createdAt` + 365 days: the TTL field                                                                    |
-| `mode`                                          | `ranked`, `duel`, `practice` or `training`                                                               |
-| `rank`                                          | The rank (0–9) the opponent played at: your ladder's in ranked, the deck owner's in a duel; -1 otherwise |
-| `you`, `foe`                                    | Factions; `foe` may be `none` only in training (some lessons' foes have no trait)                        |
-| `commander`                                     | The commander id, or `duel` / `house` for a duel                                                         |
-| `youDeck`, `foeDeck`                            | Both decks as dealt in (card ids, at most 40)                                                            |
-| `youHull`, `foeHull`                            | Starting Walker hulls                                                                                    |
-| `seed`                                          | The battle's seed                                                                                        |
-| `steady`, `ordered`, `evenStart`, `noOverdrive` | The other `newBattle` options                                                                            |
-| `winner`                                        | `you` or `foe` (a battle given up is the foe's)                                                          |
-| `givenUp`                                       | Given up before it ended                                                                                 |
-| `rounds`, `youLeft`, `foeLeft`                  | Where it ended                                                                                           |
-| `actions`                                       | Every move of both sides, as one string (below)                                                          |
-| `ok`                                            | The device says it played the record again to the same end (a claim: the admin checks for itself)        |
-| `owner`                                         | Played in a browser that signed in to /admin (Gentry's own games; a claim too)                           |
+| Field                                           | What                                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `v`                                             | Record format, 1                                                                                                           |
+| `build`                                         | `HARDPOINT_VERSION`, `x.y.z`                                                                                               |
+| `day`                                           | The UTC day it was received (the rules require the server's day): the day it ended, or later if it waited offline (0.95.0) |
+| `createdAt`                                     | That day's UTC midnight, nothing finer                                                                                     |
+| `expireAt`                                      | `createdAt` + 365 days: the TTL field                                                                                      |
+| `mode`                                          | `ranked`, `duel`, `practice` or `training`                                                                                 |
+| `rank`                                          | The rank (0–9) the opponent played at: your ladder's in ranked, the deck owner's in a duel; -1 otherwise                   |
+| `you`, `foe`                                    | Factions; `foe` may be `none` only in training (some lessons' foes have no trait)                                          |
+| `commander`                                     | The commander id, or `duel` / `house` for a duel                                                                           |
+| `youDeck`, `foeDeck`                            | Both decks as dealt in (card ids, at most 40)                                                                              |
+| `youHull`, `foeHull`                            | Starting Walker hulls                                                                                                      |
+| `seed`                                          | The battle's seed                                                                                                          |
+| `steady`, `ordered`, `evenStart`, `noOverdrive` | The other `newBattle` options                                                                                              |
+| `winner`                                        | `you` or `foe` (a battle given up is the foe's)                                                                            |
+| `givenUp`                                       | Given up before it ended                                                                                                   |
+| `rounds`, `youLeft`, `foeLeft`                  | Where it ended                                                                                                             |
+| `actions`                                       | Every move of both sides, as one string (below)                                                                            |
+| `ok`                                            | The device says it played the record again to the same end (a claim: the admin checks for itself)                          |
+| `owner`                                         | Played in a browser that signed in to /admin (Gentry's own games; a claim too)                                             |
 
 A battle is fully determined by its seed, its options and its moves (the
 engine is pure), so `replay.ts` rebuilds every state from a record. Plays,
@@ -66,8 +66,42 @@ When a battle ends (won, lost or given up), `reportBattle` runs from
 `endMatch`, `finishIfDuel` and `finishDrill`, before the save moves on. It
 reads the match, then in a `setTimeout` builds the record, replays it to set
 `ok`, and sends it through the gameEvents REST path with an App Check header.
-Fire-and-forget: it never throws, never waits, and an offline battle is
-simply not recorded. A page load sends a battle once.
+The game never waits for it. A page load records a battle once.
+
+### Battles finished offline (0.95.0, `queue.ts`)
+
+A record is first put in a queue under its own key,
+`localStorage["hardpoint:records:v1"]`, then sent, then taken off. The key
+is not in the save, never goes to a cloud save, and needs no migration.
+
+- **Room:** at most 100 records and 200,000 characters, oldest dropped
+  first. If the save, its backups or the duels key don't fit in storage, the
+  whole queue is dropped and the write tried again (`room.ts`). With no
+  room for the record itself, it is sent once and not kept.
+- **Ids:** the document id is made once and kept, so a second send (an answer
+  that was lost, two tabs at once) finds the id taken, `ALREADY_EXISTS`,
+  which counts as sent. A record can never be stored twice that way. Two
+  tabs writing the key at the same instant can lose one change: a record is
+  sent again under its id, or one battle goes unrecorded.
+- **Answers:** no answer in 15 seconds, or no network, is "unknown": kept
+  and tried at the next chance. 429, 408 and 5xx wait 10 minutes. A
+  refusal is tried again after 15 minutes, 2 hours and a day, then dropped
+  (a deploy puts the game up before the rules; a send at midnight has
+  yesterday's day). A pass stops at the first unknown or busy answer.
+- **When** (`useWaitingRecords.ts`): up to 5 a pass, one at a time, 8
+  seconds after the game opens, the signal or the player comes back or a
+  battle ends, then every 20 seconds while they all go through. Nothing
+  waiting is sent during a battle or from a tab locked by another. A battle's
+  own record goes as it ends.
+- **The day:** `day`, `createdAt` and `expireAt` are set when it is sent,
+  because the rules take only the server's day; so `day` means received.
+  `build` and `owner` stay as they were when it was played. When it was
+  really played is not stored.
+- **Clearing:** Start over keeps the queue (the battles were played, and
+  would have been sent already with a signal; nothing in them is the
+  player's). Deleting the account drops it: nothing should leave the device
+  after that.
+- Dev, e2e, localhost and bots queue nothing and send nothing.
 
 Training is recorded (its fights are `newBattle` with an ordered deck, even
 start and no Overdrive, all in the record). Puzzles are not: they are not a
@@ -176,7 +210,10 @@ You always move first, so your win rate is the first mover's.
   twice (only within a page load is it sent once).
 - **A device clock off by a day drops the record.** `day` comes from the
   device and the rules require the server's UTC day, so such a write is
-  refused.
+  refused, and dropped after its four tries unless the clock is put right.
+- **The waiting records can be read on the device** (0.95.0) by anyone who
+  can open its storage, as the save can: the same anonymous fields, plus
+  when to try again.
 - **The admin tab can be starved.** It reads at most 300 records a day in
   document-id order (ids are the writer's choice), and replays within a
   budget charged before each try, so a flood on one day can hide that day's

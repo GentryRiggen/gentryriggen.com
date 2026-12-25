@@ -53,7 +53,10 @@ export interface BattleRecord {
   v: typeof RECORD_VERSION;
   /** HARDPOINT_VERSION when it was played. */
   build: string;
-  /** The UTC day it ended (the server's, by the rules). */
+  /**
+   * The UTC day it was received (the rules require the server's). Usually
+   * the day it was played, later for a battle that waited offline (0.95.0).
+   */
   day: string;
   mode: RecordMode;
   /**

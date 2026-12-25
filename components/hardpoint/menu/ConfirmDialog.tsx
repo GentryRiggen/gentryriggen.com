@@ -1,4 +1,5 @@
 import {
+  AMBER_BUTTON,
   DISPLAY,
   GHOST_BUTTON,
   SAFE_BOTTOM,
@@ -12,6 +13,8 @@ interface ConfirmDialogProps {
   body: string;
   confirmLabel: string;
   cancelLabel: string;
+  /** Nothing is lost by saying yes (0.95.0): no warning colour, and first. */
+  isSafe?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -22,6 +25,7 @@ export default function ConfirmDialog({
   body,
   confirmLabel,
   cancelLabel,
+  isSafe = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -43,10 +47,12 @@ export default function ConfirmDialog({
         >
           {body}
         </p>
-        <div className="mt-6 flex flex-col gap-2">
+        <div
+          className={`mt-6 flex gap-2 ${isSafe ? "flex-col-reverse" : "flex-col"}`}
+        >
           <button
             type="button"
-            autoFocus
+            autoFocus={!isSafe}
             onClick={onCancel}
             className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 text-2xl`}
           >
@@ -55,8 +61,13 @@ export default function ConfirmDialog({
           <button
             type="button"
             data-testid="hp-confirm"
+            autoFocus={isSafe}
             onClick={onConfirm}
-            className={`${DANGER_BUTTON} min-h-12 text-xl`}
+            className={
+              isSafe
+                ? `${AMBER_BUTTON} ${DISPLAY} min-h-14 text-2xl`
+                : `${DANGER_BUTTON} min-h-12 text-xl`
+            }
           >
             {confirmLabel}
           </button>
