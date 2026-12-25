@@ -32,6 +32,7 @@ import {
   fitAcross,
   clampAboveFloor,
   clampAboveGround,
+  carryAlong,
   dampSpring,
   groundFor,
   hullBoxesFor,
@@ -137,6 +138,39 @@ interface CameraRigProps {
 /** A place's camera stays at least this far above the sea (m). */
 const PIN_SEA_CLEARANCE_M = 2.5;
 
+interface Carry {
+  pos: number[];
+  tgt: number[];
+  at: number[][];
+  moves: number[][];
+  wall: number;
+}
+
+/** Keep this frame's goals and where her parts are, for the next one. */
+function rememberGoals(
+  c: Carry,
+  view: View,
+  bodies: readonly BodyPose[],
+  wall: number
+): void {
+  for (let i = 0; i < 3; i += 1) {
+    c.pos[i] = view.pos[i];
+    c.tgt[i] = view.target[i];
+  }
+  while (c.at.length < bodies.length) {
+    c.at.push([0, 0, 0]);
+    c.moves.push([0, 0, 0]);
+  }
+  c.at.length = bodies.length;
+  c.moves.length = bodies.length;
+  for (let i = 0; i < bodies.length; i += 1) {
+    c.at[i][0] = bodies[i].x;
+    c.at[i][1] = bodies[i].z;
+    c.at[i][2] = -bodies[i].y;
+  }
+  c.wall = wall;
+}
+
 export default function CameraRig({
   store,
   runtime,
@@ -178,6 +212,14 @@ export default function CameraRig({
     flySnap: false,
     pos: [0, 0, 0] as number[],
     posV: [0, 0, 0] as number[],
+    /** The last frame's goals and where her parts were (`carryAlong`). */
+    carry: {
+      pos: [0, 0, 0],
+      tgt: [0, 0, 0],
+      at: [],
+      moves: [],
+      wall: -1,
+    } as Carry,
     tgt: [0, 0, 0] as number[],
     tgtV: [0, 0, 0] as number[],
     snapId: -1,
@@ -777,9 +819,24 @@ export default function CameraRig({
         s.posV = [0, 0, 0];
         s.tgtV = [0, 0, 0];
       } else {
+        const c = s.carry;
+        // Only from the frame just before, of the same parts.
+        if (
+          c.at.length === frame.bodies.length &&
+          state.clock.elapsedTime - c.wall < 0.5
+        ) {
+          frame.bodies.forEach((b, i) => {
+            c.moves[i][0] = b.x - c.at[i][0];
+            c.moves[i][1] = b.z - c.at[i][1];
+            c.moves[i][2] = -b.y - c.at[i][2];
+          });
+          carryAlong(s.tgt, c.tgt, view.target, c.moves);
+          carryAlong(s.pos, c.pos, view.pos, c.moves);
+        }
         dampSpring(s.tgt, s.tgtV, view.target, 3.5, d);
         dampSpring(s.pos, s.posV, view.pos, 1.6, d);
       }
+      rememberGoals(s.carry, view, frame.bodies, state.clock.elapsedTime);
       const giant = framesBySize(spec.id);
       // The shot as the springs hold it now (scratch).
       const held = movie.held;

@@ -151,6 +151,51 @@ export function dampSpring(
   }
 }
 
+/** How far `goal` went with `move`: 1 all the way, 0 not at all. */
+function shareOf(
+  was: readonly number[],
+  now: readonly number[],
+  move: readonly number[]
+): number {
+  let len2 = 0;
+  let dot = 0;
+  for (let i = 0; i < 3; i += 1) {
+    len2 += move[i] * move[i];
+    dot += (now[i] - was[i]) * move[i];
+  }
+  return len2 < 1e-12 ? 0 : Math.min(1, Math.max(0, dot / len2));
+}
+
+/**
+ * Carry a sprung point along with her before its spring steps. At ×30 a
+ * steaming ship covers hundreds of metres a second (and a sinking one
+ * falls as fast): a spring alone trails her by so much that she is a speck,
+ * or off the screen. `was` and `now` are the point's goal in the last frame
+ * and this one; `moves` is how far each part of her went. A goal that keeps
+ * by her is carried whole; one that stands on a place and lets her come is
+ * not carried. Mutates `pos`.
+ */
+export function carryAlong(
+  pos: number[],
+  was: readonly number[],
+  now: readonly number[],
+  moves: readonly (readonly number[])[]
+): void {
+  let best = 0;
+  let by: readonly number[] | null = null;
+  for (const move of moves) {
+    const went =
+      shareOf(was, now, move) * Math.hypot(move[0], move[1], move[2]);
+    if (went > best) {
+      best = went;
+      by = move;
+    }
+  }
+  if (!by) return;
+  const k = shareOf(was, now, by);
+  for (let i = 0; i < 3; i += 1) pos[i] += k * by[i];
+}
+
 /** A box region the camera must stay out of (ship frame: x, y, z ranges). */
 export interface HullBox {
   x: [number, number];
@@ -2426,7 +2471,7 @@ function fitzgeraldView(shot: ShotId, ctx: ShotContext): View {
     case "storm-beam":
       // Low off her starboard beam: the seas over her low deck.
       return {
-        pos: levelToThree(b, [-30, -175, 20]),
+        pos: levelToThree(b, [-90, -245, 26]),
         target: shipToThree(b, [-5, 0, 13]),
       };
     case "deck":

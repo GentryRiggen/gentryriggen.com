@@ -10,6 +10,7 @@ import {
   crossoverScale,
   fitAcross,
   clampAboveFloor,
+  carryAlong,
   dampSpring,
   HULL_BOXES,
   hullBoxesFor,
@@ -118,6 +119,45 @@ describe("shipToThree", () => {
       shipToThree(p, [-100, 0, 10])[1]
     );
     expect(shipToThree(pose(), [0, -10, 0])[2]).toBeCloseTo(10);
+  });
+});
+
+describe("carryAlong", () => {
+  /** She steams 390 m a second (25 knots at ×30) for ten seconds. */
+  const chase = (carried: boolean, follows: boolean) => {
+    const pos = [0, 0, 0];
+    const vel = [0, 0, 0];
+    let was = [0, 0, 0];
+    for (let i = 1; i <= 600; i += 1) {
+      const now = follows ? [i * 6.5, 0, 0] : [0, 0, 0];
+      if (carried) carryAlong(pos, was, now, [[6.5, 0, 0]]);
+      dampSpring(pos, vel, now, 1.6, 1 / 60);
+      was = now;
+    }
+    return Math.abs(was[0] - pos[0]);
+  };
+
+  it("keeps a shot by a fast ship, where a spring alone trails her", () => {
+    expect(chase(false, true)).toBeGreaterThan(300);
+    expect(chase(true, true)).toBeLessThan(0.1);
+  });
+
+  it("leaves a shot that stands on a place where it is", () => {
+    expect(chase(true, false)).toBe(0);
+  });
+
+  it("follows the part of her the shot follows", () => {
+    const pos = [0, 0, 0];
+    carryAlong(
+      pos,
+      [0, 0, 0],
+      [0, -9, 0],
+      [
+        [0, 0, 1],
+        [0, -9, 0],
+      ]
+    );
+    expect(pos).toEqual([0, -9, 0]);
   });
 });
 
