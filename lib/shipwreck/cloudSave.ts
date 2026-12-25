@@ -61,7 +61,7 @@ function loadedOf(bundle: Bundle): Loaded | null {
   return { save, newer };
 }
 
-/** The save less the device's own settings (sound, speed, camera). */
+/** The save less the device's own settings (sound, camera). */
 function normalize(bundle: Bundle): unknown {
   const loaded = loadedOf(bundle);
   if (!loaded) return null;

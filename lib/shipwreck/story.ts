@@ -4202,6 +4202,20 @@ export function runEndT(
   return theirs === null ? end : Math.max(end, theirs);
 }
 
+/**
+ * True at the run's end (`runEndT`), where the end card shows: a hair
+ * before it counts, as the last tick may stop there.
+ */
+export function isAtRunEnd(s: {
+  track: SimTrack | null;
+  rammerTrack: SimTrack | null;
+  done: boolean;
+  t: number;
+}): boolean {
+  const end = runEndT(s.track, s.rammerTrack, s.done);
+  return end !== null && s.t >= end - 0.05;
+}
+
 /** The ending to record: sank in one piece, broke in two, floated or ran aground. */
 export function outcomeOf(track: SimTrack): OutcomeId {
   if (track.outcome === "floated") return "floated";

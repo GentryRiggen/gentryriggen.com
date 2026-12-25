@@ -21,7 +21,11 @@ import {
   type RoomEntry,
 } from "@/lib/shipwreck/interior";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
-import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
+import {
+  shownSpeed,
+  stageSpec,
+  type PlaybackStore,
+} from "@/lib/shipwreck/playback";
 import {
   clockText,
   firstHitS,
@@ -30,12 +34,7 @@ import {
 } from "@/lib/shipwreck/story";
 import { storyDayText } from "@/lib/shipwreck/ships/clockLapse";
 import { walkMapFor } from "@/lib/shipwreck/walk";
-import {
-  CAMERA_IDS,
-  SPEEDS,
-  type CameraId,
-  type Speed,
-} from "@/lib/shipwreck/types";
+import { CAMERA_IDS, SPEEDS, type CameraId } from "@/lib/shipwreck/types";
 import {
   requestWalkPlace,
   type SceneRuntime,
@@ -153,7 +152,6 @@ function useHeight(ref: RefObject<HTMLElement | null>): number | null {
 interface HudProps {
   store: PlaybackStore;
   onBack: () => void;
-  onSpeed?: (speed: Speed) => void;
   /** The compartment diagram and stat chips (bottom left, collapsible). */
   side?: ReactNode;
   /** Chips under the clock. */
@@ -202,7 +200,6 @@ interface HudProps {
 export default function Hud({
   store,
   onBack,
-  onSpeed,
   side,
   chips,
   runId,
@@ -249,7 +246,9 @@ export default function Hud({
   // clock's line counts down to it.
   const firstHit = useStore(store, (s) => firstHitS(s.openings));
   const playing = useStore(store, (s) => s.playing);
-  const speed = useStore(store, (s) => s.speed);
+  // The speed she is really going: the lit button (slow motion's own look).
+  const speed = useStore(store, shownSpeed);
+  const slowMo = useStore(store, (s) => s.slowMo);
   const camera = useStore(store, (s) => s.camera);
   const xray = useStore(store, (s) => s.xray);
   const place = useStore(store, (s) => s.place);
@@ -335,7 +334,6 @@ export default function Hud({
       } else if (e.key >= "1" && e.key <= "4") {
         const v = SPEEDS[Number(e.key) - 1];
         s.setSpeed(v);
-        onSpeed?.(v);
       } else if (s.camera === "walk") {
         // Walking: the arrows walk (WalkRunner's keys), not seek.
         return;
@@ -346,7 +344,7 @@ export default function Hud({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [store, onSpeed, hidden]);
+  }, [store, hidden]);
 
   /** Starts a walk (the button, the picker, a room); true if it did. */
   const walkNow = (): boolean => {
@@ -757,17 +755,24 @@ export default function Hud({
                 aria-label={v === 1 ? "Real time" : `${v} times faster`}
                 aria-pressed={speed === v}
                 data-testid={`shipwreck-speed-${v}`}
-                onClick={() => {
-                  store.getState().setSpeed(v);
-                  onSpeed?.(v);
-                }}
+                onClick={() => store.getState().setSpeed(v)}
                 className={`size-16 touch-manipulation rounded-full text-lg font-semibold ${
-                  speed === v
-                    ? "bg-sky-500 text-white"
-                    : "text-slate-200 hover:bg-white/10"
+                  speed !== v
+                    ? "text-slate-200 hover:bg-white/10"
+                    : slowMo
+                      ? "bg-amber-300 text-slate-950"
+                      : "bg-sky-500 text-white"
                 } ${FOCUS}`}
               >
                 ×{v}
+                {slowMo && speed === v && (
+                  <span
+                    data-testid="shipwreck-slowmo"
+                    className="block text-xs leading-3 font-bold"
+                  >
+                    Slow-mo
+                  </span>
+                )}
               </button>
             ))}
           </div>

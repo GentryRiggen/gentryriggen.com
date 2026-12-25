@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
-import { runEndT } from "@/lib/shipwreck/story";
+import { isAtRunEnd, runEndT } from "@/lib/shipwreck/story";
 import type { SimTrack } from "@/lib/shipwreck/sim/track";
 
 /** Before the run is done the timeline spans 3 hours (or what is computed). */
@@ -70,11 +70,8 @@ export function useTimelineEnd(store: PlaybackStore): number {
 
 /**
  * True once the story has reached its end (the end card shows): in a ram
- * run, the later of the two ships' ends (`runEndT`).
+ * run, the later of the two ships' ends (`isAtRunEnd`).
  */
 export function useAtStoryEnd(store: PlaybackStore): boolean {
-  return useStore(store, (s) => {
-    const end = runEndT(s.track, s.rammerTrack, s.done);
-    return end !== null && s.t >= end - 0.05;
-  });
+  return useStore(store, isAtRunEnd);
 }

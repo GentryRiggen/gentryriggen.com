@@ -43,7 +43,7 @@ import { createStoryReplayRunner } from "./sim/storyReplay";
 import { sampleTrack, type SimTrack } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
 import { leanFromUpright } from "./lean";
-import { storyEndT } from "./story";
+import { isAtRunEnd, storyEndT } from "./story";
 import type { CameraId, Speed } from "./types";
 import type { ShipStyle } from "./style";
 
@@ -123,7 +123,9 @@ export const SLOWMO_CRACK = { before: 2, after: 9 } as const;
  * that opens later (the Endurance's squeeze, days on) is not the hit.
  */
 export const SLOWMO_HIT_OPENS_S = SLOWMO_HIT_S;
-/** A storm ship's run starts at this speed at most (her 3¾ hours). */
+/** Every run starts at this speed. */
+export const START_SPEED = 30;
+/** A storm ship's run starts at this one (her 3¾ hours). */
 export const STORM_START_SPEED = 10;
 /** A speed the player touched this recently (s) overrides the slow-mo. */
 export const SPEED_TOUCH_HOLD_S = 10;
@@ -429,7 +431,11 @@ export interface PlaybackState {
   playing: boolean;
   /** The speed the player chose. */
   speed: Speed;
-  /** True while the cinematic camera holds ×1 for the break or the plunge. */
+  /**
+   * True while a slow-mo window holds her below the chosen speed. Begun on
+   * the cinematic camera; it lasts to the window's end whatever camera takes
+   * over, so a touch to look around never leaps her on.
+   */
   slowMo: boolean;
   camera: CameraId;
   /**
@@ -451,6 +457,12 @@ export interface PlaybackState {
   flyView: ShipView | null;
   /** Wall-clock seconds when the player last touched the speed (or -Infinity). */
   speedTouchedAt: number;
+  /**
+   * The story's moment (`t`) the player last picked a speed at, or null
+   * since a start or a seek: the windows holding it no longer slow her, so
+   * a speed picked in slow motion is the speed she goes.
+   */
+  speedTouchedT: number | null;
   /**
    * The ship's livery shown (an id in `spec.liveries`; null or an id she
    * does not have: her default). The scene repaints the model live.
@@ -697,6 +709,7 @@ const INITIAL: PlaybackState = {
   flyId: 0,
   flyView: null,
   speedTouchedAt: -Infinity,
+  speedTouchedT: null,
   livery: null,
   style: null,
   time: null,
@@ -921,14 +934,23 @@ export function rollOver(track: SimTrack | null): RollOver | null {
   };
 }
 
-/** The slowest window holding `t`, or null outside them all. */
+/**
+ * The slowest window holding `t`, or null outside them all; those that also
+ * hold `skipT` (where the player picked a speed) don't count.
+ */
 export function slowMoSpeedIn(
   windows: readonly SlowMoWindow[],
-  t: number
+  t: number,
+  skipT: number | null = null
 ): number | null {
   let speed: number | null = null;
   for (const w of windows)
-    if (t >= w.from && t <= w.to && (speed === null || w.speed < speed))
+    if (
+      t >= w.from &&
+      t <= w.to &&
+      !(skipT !== null && skipT >= w.from && skipT <= w.to) &&
+      (speed === null || w.speed < speed)
+    )
       speed = w.speed;
   return speed;
 }
@@ -1054,25 +1076,43 @@ export function inOwnHitWindow(
 /**
  * The speed playback actually runs at: on the cinematic camera, the
  * slowest `slowMoWindows` window holding `t` (unless the player touched
- * the speed in the last SPEED_TOUCH_HOLD_S), else the chosen speed. In
- * movie mode the chosen speed is only the base pace: the windows always
- * hold, however recently it was touched.
+ * the speed in the last SPEED_TOUCH_HOLD_S), else the chosen speed. Any
+ * other camera only plays out a window already slowing her (`slowMo`). A
+ * window the player picked a speed in (`speedTouchedT`) is over for them.
+ * In movie mode the windows ahead always hold, however recently the speed
+ * was touched.
  */
 export function effectiveSpeed(
   s: Pick<
     PlaybackState,
     "track" | "t" | "speed" | "camera" | "speedTouchedAt"
   > &
-    Partial<Pick<PlaybackState, "movie">> &
+    Partial<Pick<PlaybackState, "movie" | "slowMo" | "speedTouchedT">> &
     SlowMoRun,
   nowS: number
 ): number {
-  if (s.camera !== "cinematic") return s.speed;
+  if (s.camera !== "cinematic" && !s.slowMo) return s.speed;
   if (!s.movie && nowS - s.speedTouchedAt < SPEED_TOUCH_HOLD_S) return s.speed;
   if (!s.track) return s.speed;
-  const w = slowMoSpeedIn(cachedWindows(s.track, s), s.t);
+  const w = slowMoSpeedIn(
+    cachedWindows(s.track, s),
+    s.t,
+    s.speedTouchedT ?? null
+  );
   // A window never speeds her up (a slow roll's ×10 under a ×1 pace).
   return w === null ? s.speed : Math.min(w, s.speed);
+}
+
+/**
+ * The speed button to light: the speed she is really going, so the
+ * nearest one (×1 for the ×½ fall) while a window slows her.
+ */
+export function shownSpeed(
+  s: Pick<PlaybackState, "track" | "t" | "speed" | "slowMo"> & SlowMoRun
+): Speed {
+  if (!s.slowMo || !s.track) return s.speed;
+  const w = slowMoSpeedIn(cachedWindows(s.track, s), s.t);
+  return w !== null && w >= 10 ? 10 : 1;
 }
 
 /**
@@ -1093,15 +1133,15 @@ function torpedoesOf(
 }
 
 /**
- * The speed a run starts at: the player's, but a storm ship's long
- * afternoon at most ×10 (at ×30 her sea plays as a time-lapse).
+ * The speed every run starts at, whatever the last one ended on (it is
+ * never saved): ×30, but a storm ship's long afternoon ×10 (at ×30 her sea
+ * plays as a time-lapse).
  */
-export function startSpeed(spec: ShipSpec, saved: Speed): Speed {
+export function startSpeed(spec: ShipSpec): Speed {
   // A wave ship's roll lasts 25 s: at ×30 it would be gone in a blink.
-  return (spec.cause === "storm" || spec.cause === "wave") &&
-    saved > STORM_START_SPEED
+  return spec.cause === "storm" || spec.cause === "wave"
     ? STORM_START_SPEED
-    : saved;
+    : START_SPEED;
 }
 
 /** The real time at shown time `t` (the sim's frames carry both). */
@@ -1369,6 +1409,10 @@ export function createPlaybackStore(
           minT,
           tail,
           slowMo: false,
+          speedTouchedT: null,
+          // Her real time and her real water: nothing tried in the last run.
+          time: null,
+          underLight: 0,
           movie: false,
           place: null,
           ...walkOff(),
@@ -1465,7 +1509,7 @@ export function createPlaybackStore(
         const end = s.computedT;
         const t = Math.min(end, s.t + dtReal * speed);
         const atEnd = s.done && t >= end;
-        const slowMo = speed !== s.speed;
+        const slowMo = speed !== s.speed && !isAtRunEnd({ ...s, t });
         set({
           t,
           realT: realTimeAt(s.track, t),
@@ -1479,14 +1523,27 @@ export function createPlaybackStore(
           set({ ...diveOff(), snapId: get().snapId + 1 });
         const s = get();
         // Playing from the end starts the night again (out of a lifeboat:
-        // the ride had not happened yet).
-        if (s.done && s.t >= s.computedT)
+        // the ride had not happened yet). The end is the end card's, which
+        // may stop her a moment before the last frame.
+        if (s.done && (s.t >= s.computedT || isAtRunEnd(s)))
           set({
             t: s.minT,
             realT: s.minT,
+            // A fresh start, as from the title: its own speed, and the
+            // movie camera (the free one is still at the wreck, which can
+            // be inside her now she is afloat). Her deck stays walked.
+            speed: startSpeed(stageSpec(s)),
+            speedTouchedAt: -Infinity,
+            speedTouchedT: null,
+            slowMo: false,
             snapId: s.snapId + 1,
-            ...(s.walk.phase === "boat"
-              ? { ...walkOff(), camera: "orbit" as const }
+            ...(s.walk.phase === "boat" || s.camera === "orbit"
+              ? {
+                  ...walkOff(),
+                  camera: "cinematic" as const,
+                  place: null,
+                  flyView: null,
+                }
               : {}),
           });
         set({ playing: true });
@@ -1495,7 +1552,13 @@ export function createPlaybackStore(
         set({ playing: false });
       },
       setSpeed(speed, nowS = performance.now() / 1000) {
-        set({ speed, speedTouchedAt: nowS, slowMo: false });
+        set({
+          speed,
+          speedTouchedAt: nowS,
+          // The start's own speed (-Infinity) is no pick of the player's.
+          speedTouchedT: nowS === -Infinity ? null : get().t,
+          slowMo: false,
+        });
       },
       seek(t) {
         // Seeking leaves the dive: its wreck is the run's end.
@@ -1514,6 +1577,8 @@ export function createPlaybackStore(
           set({
             t: clamped,
             realT: realTimeAt(s.track, clamped),
+            speedTouchedT: null,
+            slowMo: false,
             ...walkOff(),
             camera: "orbit",
             snapId: s.snapId + 1,
@@ -1523,6 +1588,8 @@ export function createPlaybackStore(
         set({
           t: clamped,
           realT: realTimeAt(s.track, clamped),
+          speedTouchedT: null,
+          slowMo: false,
           snapId: s.snapId + 1,
           ...(s.walk.phase !== "off"
             ? { walk: { ...s.walk, seq: s.walk.seq + 1 } }

@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.75.1",
+    date: "2026-12-25",
+    title: "Every run starts fresh",
+    highlights: [
+      "Fixed: a new run always starts at its normal speed, in the real time of day and the real water, not whatever you picked last time",
+      "The big moments still play in slow motion, and now the speed buttons say so: ×1 turns yellow and says Slow-mo",
+      "Fixed: touching the screen in slow motion made her leap ahead. Now you can look around, and the slow motion carries on",
+      "Fixed: pick a speed in slow motion and that's the speed she goes",
+      "Fixed: at the end, Play starts the story again the first time you press it, with the movie camera",
+      "Look at the wreck finds the Lexington, who was hidden in the dark, and the Arizona's memorial",
+    ],
+  },
+  {
     version: "1.75.0",
     date: "2026-12-24",
     title: "Pearl Harbor in the morning sun",

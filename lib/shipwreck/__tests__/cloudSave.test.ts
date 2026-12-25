@@ -40,7 +40,7 @@ describe("SHIPWRECK_CLOUD", () => {
   it("treats an older save and the v4 the game loads it as the same game", () => {
     const v1 = {
       v: 1,
-      settings: { sound: false, speed: 30, camera: "orbit" },
+      settings: { sound: false, camera: "orbit" },
       seen: { realNight: true, endings: ["sank"], walked: true },
       lastWhatIf: ["br6"],
       liveryByShip: { titanic: "white-star-1912" },
@@ -48,7 +48,7 @@ describe("SHIPWRECK_CLOUD", () => {
     const v4 = {
       ...v1,
       v: 4,
-      settings: { sound: true, speed: 30, camera: "orbit" },
+      settings: { sound: true, camera: "orbit" },
     };
     expect(isSameGame(game, bundleOf(v1), bundleOf(v4))).toBe(true);
     // A real change is not the same game.
@@ -67,9 +67,7 @@ describe("SHIPWRECK_CLOUD", () => {
     // Only device settings changed: nothing anyone would miss.
     expect(
       game.isUntouched!(
-        bundleOf(
-          play({ settings: { sound: false, speed: 30, camera: "orbit" } })
-        )
+        bundleOf(play({ settings: { sound: false, camera: "orbit" } }))
       )
     ).toBe(true);
     expect(game.isUntouched!(bundleOf(play({ sunk: ["titanic"] })))).toBe(
@@ -109,7 +107,7 @@ describe("SHIPWRECK_CLOUD", () => {
       stars: { "empress-fast": 1 },
       stickers: ["titanic:story"],
       liveryByShip: { titanic: "white-star-1912" },
-      settings: { sound: false, speed: 30, camera: "orbit" },
+      settings: { sound: false, camera: "orbit" },
     });
     const theirs = play({
       seen: { realNight: false, endings: ["floated"], rammed: true },

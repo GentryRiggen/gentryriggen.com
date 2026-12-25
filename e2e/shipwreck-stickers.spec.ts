@@ -23,7 +23,7 @@ async function shot(page: Page, name: string) {
 /** A save from 1.57 (v3): the Vasa's dive done, a challenge won. */
 const V3 = {
   v: 3,
-  settings: { sound: false, speed: 30, camera: "orbit" },
+  settings: { sound: false, camera: "orbit" },
   seen: { realNight: true, endings: ["sank"], rammed: true },
   lastWhatIf: [],
   ship: "vasa",

@@ -10,6 +10,7 @@ import {
   SLOWMO_RIDE_OUT_S,
   SLOWMO_ROLL,
   rollOver,
+  shownSpeed,
   slowMoSpeed,
   slowMoSpeedIn,
   slowMoWindows,
@@ -261,6 +262,86 @@ describe("slow motion at the big moments, every ship (1.48)", () => {
     expect(effectiveSpeed({ ...touched, t: 10, movie: false }, 1000)).toBe(100);
   });
 
+  it("Play at the end card's end starts again, though a hair before the last frame", () => {
+    const store = createPlaybackStore();
+    store.setState({
+      track: track(1000),
+      done: true,
+      computedT: 1000,
+      t: 999.96,
+    });
+    store.getState().play();
+    expect(store.getState().t).toBe(0);
+    expect(store.getState().playing).toBe(true);
+  });
+
+  it("a new run starts in her real time and water", () => {
+    const store = createPlaybackStore();
+    store.getState().setUnderLight(2);
+    store.setState({ time: "noon" });
+    store.getState().start(titanic, titanic.realNight);
+    expect(store.getState().time).toBeNull();
+    expect(store.getState().underLight).toBe(0);
+  });
+
+  describe("the player in a slow-mo window (1.75.1)", () => {
+    const inTheBreak = () => {
+      const store = createPlaybackStore();
+      store.setState({
+        track: track(10000, { brokeAtT: 8000 }),
+        done: true,
+        computedT: 10000,
+        openings: [hole],
+        t: 7990,
+        camera: "cinematic",
+      });
+      store.getState().setSpeed(100, -Infinity);
+      store.getState().play();
+      store.getState().tick(1, 1000);
+      return store;
+    };
+
+    it("lights the speed she is really going", () => {
+      const store = inTheBreak();
+      expect(store.getState().slowMo).toBe(true);
+      expect(shownSpeed(store.getState())).toBe(1);
+      store.getState().seek(3000);
+      expect(shownSpeed(store.getState())).toBe(100);
+    });
+
+    it("a touch to look around keeps the slow motion to its end", () => {
+      const store = inTheBreak();
+      store.getState().takeControl();
+      expect(store.getState().camera).toBe("orbit");
+      const t = store.getState().t;
+      store.getState().tick(1, 1001);
+      expect(store.getState().t).toBeCloseTo(t + 1);
+      // Past the window: her own pace again, and no new window slows her.
+      store.getState().seek(8500);
+      store.getState().tick(1, 1002);
+      expect(store.getState().t).toBeCloseTo(8600);
+      expect(store.getState().slowMo).toBe(false);
+    });
+
+    it.each([false, true])(
+      "a speed picked in the window is the speed she goes (movie %s)",
+      (movie) => {
+        const store = inTheBreak();
+        store.getState().setMovie(movie);
+        store.getState().setSpeed(10, 1001);
+        const t = store.getState().t;
+        // Long after the touch too: the window does not take hold again.
+        store.getState().tick(1, 1050);
+        expect(store.getState().t).toBeCloseTo(t + 10);
+        expect(shownSpeed(store.getState())).toBe(10);
+        // Seen again, it slows as ever.
+        store.getState().seek(7990);
+        store.getState().tick(1, 1100);
+        expect(store.getState().t).toBeCloseTo(7991);
+      }
+    );
+  });
+
   it("the store: setSpeed and seek keep movie mode; ticks in a window run at ×1 with slowMo on", () => {
     const store = createPlaybackStore();
     const tr = track(10000, { brokeAtT: 8000 });
@@ -331,7 +412,7 @@ describe("slow motion at the big moments, every ship (1.48)", () => {
     store.getState().start(titanic, titanic.realNight);
     store.getState().pump();
     expect(advances).toBe(1);
-    store.getState().setSpeed(100, -100);
+    store.getState().setSpeed(100, -Infinity);
     store.getState().setCamera("cinematic");
     store.getState().play();
     const seen: number[] = [];

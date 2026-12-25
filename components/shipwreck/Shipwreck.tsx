@@ -134,7 +134,6 @@ import {
   type ShipwreckScreen,
 } from "@/lib/shipwreck/testHooks";
 import { resolveTime } from "@/lib/shipwreck/times";
-import type { Speed } from "@/lib/shipwreck/types";
 import {
   currentShipwreckSave,
   useShipwreckSave,
@@ -242,8 +241,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // rolls with her: "up" is mostly −y, "toward the wharf" mostly −z).
   heritage: { target: [24, -4, 4], cam: [-76, -15, -18] },
   // Upright on the harbour bottom, her decks awash: from off her port
-  // quarter and above, along her to her wrecked bow.
-  arizona: { target: [10, 0, 10], cam: [-170, 140, 70] },
+  // quarter and above, on her memorial and her shape under it (they stay
+  // where she was moored; her run leaves her 36 m to port of them).
+  arizona: { target: [-8, -36, 12], cam: [-105, 60, 75] },
   // Nothing sinks her in her own story (the Carnival Triumph, adrift):
   // from off her starboard quarter and above, as the Olympic's.
   triumph: { target: [-20, 0, 12], cam: [-200, -160, 60] },
@@ -269,7 +269,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // harbour's murk hides her from farther), along her carved quarter and
   // gun decks to her bow.
   vasa: { target: [0, 0, 8], cam: [-30, 24, 20] },
-  lexington: { target: [10, 0, 14], cam: [-230, 170, 90] },
+  // Upright 3,000 m down in the dark: close enough for the sub's lamp,
+  // from off her port quarter, along her flight deck to her island.
+  lexington: { target: [15, 0, 14], cam: [-75, 80, 50] },
   // On the floor some 3,000 m down (her wreck is not found: wherever her
   // run left her): from off her port quarter and above, along her tall
   // box to her bow.
@@ -283,13 +285,21 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
  * Another ship in her wreck (a crossover) lies however she landed: from
  * off her port quarter and well above, far enough back for her length.
  */
-function crossoverWreckView(spec: { lbp: number }): { target: V3; cam: V3 } {
-  const l = spec.lbp;
+const DEEP_VIEW_LBP_M = 200;
+function crossoverWreckView(spec: Pick<ShipSpec, "lbp" | "seaDepthM">): {
+  target: V3;
+  cam: V3;
+} {
+  // In deep water never farther than the sub's lamp lights her.
+  const l =
+    spec.seaDepthM > 1000 ? Math.min(spec.lbp, DEEP_VIEW_LBP_M) : spec.lbp;
   return { target: [0, 0, 10], cam: [-0.45 * l, 0.5 * l, 0.3 * l] };
 }
 
 /** Where "Look at the wreck" (and Back up from the rail's dive) looks from. */
-function wreckViewOf(spec: Pick<ShipSpec, "id" | "lbp" | "story" | "noWreck">) {
+function wreckViewOf(
+  spec: Pick<ShipSpec, "id" | "lbp" | "seaDepthM" | "story" | "noWreck">
+) {
   const story = storyIdOf(spec);
   return story !== spec.id ? crossoverWreckView(spec) : WRECK_VIEW[story];
 }
@@ -673,10 +683,7 @@ export default function Shipwreck() {
       s.flyToPlace(null, false);
       s.setXray(false);
       s.setCamera("cinematic");
-      s.setSpeed(
-        startSpeed(runSpec, saveRef.current.settings.speed),
-        -Infinity
-      );
+      s.setSpeed(startSpeed(runSpec), -Infinity);
       s.play();
       // "Watch the movie": the cinematic camera (set just above) with the
       // HUD tucked away, bars and chapter cards; a touch hands control back.
@@ -920,12 +927,6 @@ export default function Shipwreck() {
     leaveNight();
     setScreen("editor");
   }, [leaveNight]);
-
-  const onSpeed = useCallback(
-    (speed: Speed) =>
-      update((v) => ({ ...v, settings: { ...v.settings, speed } })),
-    [update]
-  );
 
   useEffect(() => {
     if (isModelView)
@@ -1629,7 +1630,6 @@ export default function Shipwreck() {
           runId={run.id}
           store={playback}
           onBack={goTitle}
-          onSpeed={onSpeed}
           sound={sound}
           side={panels}
           hidden={showEnd || diving || movie}
@@ -1655,12 +1655,7 @@ export default function Shipwreck() {
         />
       )}
       {screen === "night" && run && (
-        <MovieOverlay
-          store={playback}
-          runtime={runtime}
-          onSpeed={onSpeed}
-          onPhoto={photo.take}
-        />
+        <MovieOverlay store={playback} runtime={runtime} onPhoto={photo.take} />
       )}
       {words && (
         <EndCard
@@ -1689,7 +1684,13 @@ export default function Shipwreck() {
               ? () => beginDive("end")
               : undefined
           }
-          onWatchAgain={() => startRun(run!.mode, run!.choice, run!.movie)}
+          onWatchAgain={() => {
+            // The same again, in the time of day and the water she sank in.
+            const { time, underLight } = playback.getState();
+            startRun(run!.mode, run!.choice, run!.movie);
+            playback.getState().setTime(time);
+            playback.getState().setUnderLight(underLight);
+          }}
           onWhatIf={goEditor}
           challenge={
             runChallenge

@@ -64,7 +64,7 @@ describe("save", () => {
     const storage = new MemoryStorage();
     const save = {
       ...emptySave(),
-      settings: { sound: false, speed: 30 as const, camera: "bridge" as const },
+      settings: { sound: false, camera: "bridge" as const },
       seen: { realNight: true, endings: ["sank" as const] },
       lastWhatIf: ["bow-1", "bow-2"],
     };
@@ -119,13 +119,13 @@ describe("save", () => {
   it("defaults unknown values and keeps the rest", () => {
     const parsed = parseSaveSalvaging({
       v: 1,
-      settings: { sound: "yes", speed: 7, camera: "drone" },
+      settings: { sound: "yes", camera: "drone" },
       seen: { realNight: true, endings: ["sank", "exploded", "sank", 4] },
       lastWhatIf: ["a", "a", 3, "", "b"],
     });
     expect(parsed?.save).toEqual({
       v: 4,
-      settings: { sound: true, speed: 30, camera: "orbit" },
+      settings: { sound: true, camera: "orbit" },
       seen: { realNight: true, endings: ["sank"] },
       lastWhatIf: ["a", "b"],
     });
@@ -176,12 +176,12 @@ describe("save", () => {
     const storage = new MemoryStorage();
     storage.setItem(
       SAVE_KEY,
-      JSON.stringify({ v: 5, settings: { speed: 100 }, extra: true })
+      JSON.stringify({ v: 5, settings: { sound: false }, extra: true })
     );
     const result = loadSaveResult(NOW, storage);
     expect(result.newer).toBe(true);
     expect(result.writable).toBe(false);
-    expect(result.save.settings.speed).toBe(100);
+    expect(result.save.settings.sound).toBe(false);
     expect(storage.backups()).toHaveLength(0);
   });
 
@@ -203,7 +203,7 @@ describe("save: ships (1.1)", () => {
   /** A save as 1.0 wrote it: no ship, the Titanic's ids in lastWhatIf. */
   const V1 = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: ["broke-in-two"] },
     lastWhatIf: ["br6", "br5"],
   };
@@ -272,7 +272,7 @@ describe("save: ships (1.1)", () => {
 describe("save: What if for every ship (1.3)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -342,7 +342,7 @@ describe("save: What if for every ship (1.3)", () => {
 describe("save: the Carpathia's What if (1.4)", () => {
   const V1 = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: ["br6"],
   };
@@ -380,7 +380,7 @@ describe("save: each ship's paint (1.4, liveryByShip)", () => {
   /** A save as 1.3 wrote it: no liveryByShip. */
   const V13 = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: ["sank"] },
     lastWhatIf: ["br6"],
     ship: "lusitania",
@@ -456,7 +456,7 @@ describe("save: each ship's paint (1.4, liveryByShip)", () => {
 describe("save: the Britannic's What if (1.4)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -514,7 +514,7 @@ describe("save: the Britannic's What if (1.4)", () => {
 describe("save: the Costa Concordia's What if (1.9)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -561,7 +561,7 @@ describe("save: the Costa Concordia's What if (1.9)", () => {
 describe("save: the Poseidon's What if (1.11)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -713,7 +713,7 @@ describe("1.15's walk-seen key (read once into the save)", () => {
 describe("save: the Olympic (1.31)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: ["sank"] },
     lastWhatIf: ["br6"],
   };
@@ -771,7 +771,7 @@ describe("save v2: what each ship's dive found (R26)", () => {
   /** A save as 1.30 wrote it (v1), with every optional field set. */
   const V1_FULL = {
     v: 1,
-    settings: { sound: false, speed: 30, camera: "bridge" },
+    settings: { sound: false, camera: "bridge" },
     seen: { realNight: true, endings: ["sank", "broke-in-two"], walked: true },
     lastWhatIf: ["br6", "br5"],
     ship: "carpathia",
@@ -999,7 +999,7 @@ describe("persistSave: two tabs never lose each other's finds", () => {
     const storage = new MemoryStorage();
     const text = JSON.stringify({
       v: 5,
-      settings: { sound: true, speed: 30, camera: "orbit" },
+      settings: { sound: true, camera: "orbit" },
       seen: { realNight: false, endings: [] },
       lastWhatIf: [],
       found: { titanic: ["telemotor"] },
@@ -1443,7 +1443,7 @@ describe("ram mode 2.0's aim (ramAim)", () => {
 describe("save: the Empress's What if (1.38)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -1481,7 +1481,7 @@ describe("save: the Empress's What if (1.38)", () => {
 describe("save: the American Heritage's What if (1.39)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -1520,7 +1520,7 @@ describe("save: the American Heritage's What if (1.39)", () => {
 describe("save: the Carnival Triumph's What if (1.43)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -1553,7 +1553,7 @@ describe("save: the Carnival Triumph's What if (1.43)", () => {
 describe("save: the Endurance's What if (1.44)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -1586,7 +1586,7 @@ describe("save: the Endurance's What if (1.44)", () => {
 describe("save: the Andrea Doria's What if (1.45)", () => {
   const BASE = {
     v: 1,
-    settings: { sound: true, speed: 30, camera: "orbit" },
+    settings: { sound: true, camera: "orbit" },
     seen: { realNight: true, endings: [] },
     lastWhatIf: [],
   };
@@ -1627,7 +1627,7 @@ describe("save: the Andrea Doria's What if (1.45)", () => {
 describe("save v3: the challenges' stars (1.56)", () => {
   const V2 = {
     v: 2,
-    settings: { sound: false, speed: 30, camera: "orbit" },
+    settings: { sound: false, camera: "orbit" },
     seen: { realNight: true, endings: ["sank"], rammed: true },
     lastWhatIf: ["br6"],
     ship: "lusitania",

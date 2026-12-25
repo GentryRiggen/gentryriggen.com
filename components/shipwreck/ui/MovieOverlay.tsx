@@ -13,7 +13,6 @@ import {
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
-import type { Speed } from "@/lib/shipwreck/types";
 
 /**
  * A card fades in over this long (ms of drawn frames, `runFrameClock`: a
@@ -38,8 +37,6 @@ interface MovieOverlayProps {
   /** The scene's runtime (the cut's dip is `CutDip`'s; kept for the
    *  overlay's own per-frame needs). */
   runtime: SceneRuntime;
-  /** A speed chosen on the movie's bar, kept as the player's (the save). */
-  onSpeed?: (speed: Speed) => void;
   /** "Snap a photo" (1.59): the camera on the movie's bar. */
   onPhoto?: () => void;
 }
@@ -215,24 +212,19 @@ function ChapterCard({
  * layer over the rest of the screen: a touch there (or Escape) hands the
  * camera back. Renders nothing while the movie is off.
  */
-export default function MovieOverlay({
-  store,
-  onSpeed,
-  onPhoto,
-}: MovieOverlayProps) {
+export default function MovieOverlay({ store, onPhoto }: MovieOverlayProps) {
   const movie = useStore(store, (s) => s.movie);
   if (!movie) return null;
-  return <MovieOn store={store} onSpeed={onSpeed} onPhoto={onPhoto} />;
+  return <MovieOn store={store} onPhoto={onPhoto} />;
 }
 
 /** The overlay while the movie plays (its controls start shown). */
 interface MovieOnProps {
   store: PlaybackStore;
-  onSpeed?: (speed: Speed) => void;
   onPhoto?: () => void;
 }
 
-function MovieOn({ store, onSpeed, onPhoto }: MovieOnProps) {
+function MovieOn({ store, onPhoto }: MovieOnProps) {
   const card = useChapterCard(store);
   const [doneId, setDoneId] = useState(0);
   const playing = useStore(store, (s) => s.playing);
@@ -304,7 +296,6 @@ function MovieOn({ store, onSpeed, onPhoto }: MovieOnProps) {
         store={store}
         shown={controls}
         onPoke={poke}
-        onSpeed={onSpeed}
         onPhoto={onPhoto}
       />
     </div>
