@@ -3,6 +3,7 @@ import { type OverdriveStatus, overdriveStatus } from "./overdrive";
 import type {
   BattleState,
   Card,
+  CardId,
   FactionId,
   Lane,
   Mech,
@@ -56,6 +57,8 @@ export interface SideView {
   wires: Lane[];
   /** Traps it has set (Rigged, Tripwire): how many is public, not where. */
   traps: number;
+  /** Field kit cards it has shown this battle, public (0.97.0). */
+  shown: readonly CardId[];
 }
 
 /** What one side can see. The AI decides from this and nothing else. */
@@ -123,6 +126,7 @@ function sideView(side: SideState, isMine: boolean): SideView {
     wires: isMine ? [...(side.wires ?? [])] : [],
     traps:
       (side.wires ?? []).length + side.board.filter((m) => m?.rigged).length,
+    shown: [...(side.shown ?? [])],
   };
 }
 

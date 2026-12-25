@@ -213,6 +213,13 @@ export interface SideState {
   kills?: number;
   /** Enemy lanes it has wired (Tripwire, 0.39.0): its own secret. */
   wires?: Lane[];
+  /**
+   * The field kit cards it has shown the other side this battle (0.97.0),
+   * in `FIELD_KIT` order: turned face-up, or played as an order. Public,
+   * and kept for good: a reshuffle, a Fade or a Getaway doesn't take back
+   * what was seen. Missing until there is one.
+   */
+  shown?: CardId[];
 }
 
 export interface BattleState {
