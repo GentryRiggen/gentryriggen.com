@@ -87,6 +87,7 @@ import { inviteLine, milestoneOf } from "@/lib/hardpoint/account/invite";
 import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
 import type { DuelDeps } from "@/lib/hardpoint/duel/client";
 import { type DuelFoe, isSharedLighter } from "@/lib/hardpoint/duel/deck";
+import { giveUpCopy } from "@/lib/hardpoint/giveUp";
 import { duelFoeOf, duelMatch, finishDuel } from "@/lib/hardpoint/duel/match";
 import { type Path, pathOf } from "@/lib/hardpoint/path/path";
 import {
@@ -234,6 +235,7 @@ import ConfirmDialog from "./menu/ConfirmDialog";
 import FreshStartCard from "./menu/FreshStartCard";
 import SettingsSheet from "./menu/SettingsSheet";
 import TitleScreen from "./menu/TitleScreen";
+import { useWaitingRecords } from "./useWaitingRecords";
 import UnlockCard from "./menu/UnlockCard";
 import DrillHeadline from "./path/DrillHeadline";
 import PathScreen from "./path/PathScreen";
@@ -542,6 +544,9 @@ export default function Hardpoint() {
   const duel = useDuels();
   const { duels } = duel;
   const duelFoe = duelFoeOf(match, duels);
+  /** What ending the battle in progress costs, or collects. */
+  const giveUp = match && giveUpCopy(match, duelFoe !== null);
+  useWaitingRecords(isLoaded && !isLocked && !isInBattle);
   useEffect(() => {
     if (isLoaded && !isLocked) loadDuels();
   }, [isLoaded, isLocked]);
@@ -2596,6 +2601,7 @@ export default function Hardpoint() {
               setScreen("battle");
             }}
             onForfeit={() => setIsConfirmingForfeit(true)}
+            forfeit={giveUp}
             onSettings={() => setIsSettingsOpen(true)}
             onSignIn={
               account.isReady && !account.account
@@ -2825,20 +2831,13 @@ export default function Hardpoint() {
           onCancel={() => setIsConfirmingSkip(false)}
         />
       )}
-      {isConfirmingForfeit && (
+      {isConfirmingForfeit && giveUp && (
         <ConfirmDialog
-          title="Give up this battle?"
-          body={
-            match?.mode === "ranked"
-              ? "It counts as a ranked loss, for you and your deck, and pays no Scrap."
-              : match?.mode === "drill"
-                ? "Training never counts against you. You can fight it again any time."
-                : match?.mode === "draft"
-                  ? "It counts as a loss in this Scrapyard run."
-                  : "It counts as a loss, for you and for your deck."
-          }
-          confirmLabel="Give up"
-          cancelLabel="Keep fighting"
+          title={giveUp.title}
+          body={giveUp.body}
+          confirmLabel={giveUp.confirm}
+          cancelLabel={giveUp.cancel}
+          isSafe={!giveUp.isLoss}
           onConfirm={handleForfeit}
           onCancel={() => setIsConfirmingForfeit(false)}
         />

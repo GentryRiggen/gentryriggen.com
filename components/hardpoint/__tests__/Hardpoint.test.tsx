@@ -269,6 +269,38 @@ describe("Hardpoint battles", () => {
     expect(screen.getByTestId("hp-battle-open")).toBeInTheDocument();
   });
 
+  it.each(["ranked", "practice", "draft"] as const)(
+    "a battle already won (%s) is collected from the title, not given up",
+    (mode) => {
+      seenGuide();
+      const first = render(<Hardpoint />);
+      fight();
+      first.unmount();
+      // Closed after the last blow, before the result was counted.
+      const save = stored();
+      const match = save.match!;
+      const over = {
+        ...save,
+        match: {
+          ...match,
+          mode,
+          battle: { ...match.battle, winner: "player" as const },
+        },
+      };
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(over));
+      resetHardpointSaveStore();
+      render(<Hardpoint />);
+      const button = screen.getByTestId("hp-forfeit");
+      expect(button).toHaveTextContent("Collect the win");
+      fireEvent.click(button);
+      expect(screen.getByRole("alertdialog")).not.toHaveTextContent(/loss/);
+      fireEvent.click(screen.getByTestId("hp-confirm"));
+      expect(stored().match).toBeNull();
+      expect(stored().stats.losses).toBe(0);
+      if (mode !== "draft") expect(stored().stats.wins).toBe(1);
+    }
+  );
+
   it("a deck that breaks the rules can't be brought", () => {
     seenGuide({
       decks: [

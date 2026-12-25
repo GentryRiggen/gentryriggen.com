@@ -1,7 +1,7 @@
 /**
  * Sends a battle record (0.81.0) as one anonymous `hpBattles` doc, through
- * the same REST commit and App Check header as gameEvents. Fire-and-forget:
- * never throws, never waits on anything the game needs.
+ * the same REST commit and App Check header as gameEvents. Never throws,
+ * and the game never waits for it: ./queue.ts keeps a record until it is in.
  */
 
 import { isExcluded } from "@/lib/analytics/exclude";
@@ -70,8 +70,9 @@ function toValue(v: string | number | boolean | readonly string[]): Value {
 
 /**
  * A Firestore REST `commit` that creates one hpBattles doc. `createdAt` is
- * the record's UTC midnight and `expireAt` a year on (the TTL field): no
- * finer time is ever stored.
+ * the midnight of the record's `day` (the UTC day it is sent, which is all
+ * the rules accept) and `expireAt` a year on (the TTL field): no finer time
+ * is ever stored.
  */
 export function buildBattleCommitBody(
   projectId: string,
@@ -105,9 +106,38 @@ interface SendOptions {
   getAppCheckHeaders?: (
     action: AppCheckAction
   ) => Promise<Record<string, string>>;
+  timeoutMs?: number;
 }
 
-/** Resolves to whether the write was accepted; never throws. */
+export const SEND_TIMEOUT_MS = 15_000;
+
+/**
+ * What became of a write:
+ * - "sent": it is stored (now, or by an earlier try whose answer was lost);
+ * - "refused": the server said no, and would again;
+ * - "busy": too many requests, or the server failed: later;
+ * - "unknown": no answer in time, or no network. It may be stored or not,
+ *   so it is tried again under the same id.
+ */
+export type SendOutcome = "sent" | "refused" | "busy" | "unknown";
+
+async function outcomeOf(response: Response): Promise<SendOutcome> {
+  if (response.ok) return "sent";
+  if (response.status === 409) {
+    // The id is there already, or two writes met ("ABORTED").
+    const body = (await response.json().catch(() => null)) as {
+      error?: { status?: unknown };
+    } | null;
+    return body?.error?.status === "ALREADY_EXISTS" ? "sent" : "busy";
+  }
+  const isBusy =
+    response.status === 429 ||
+    response.status === 408 ||
+    response.status >= 500;
+  return isBusy ? "busy" : "refused";
+}
+
+/** Sends one record under `docId`; never throws. */
 export async function sendBattleRecord(
   record: BattleRecord,
   {
@@ -116,9 +146,12 @@ export async function sendBattleRecord(
     fetchImpl = fetch,
     docId = newDocId(),
     getAppCheckHeaders = (action) => appCheckHeaders(action),
+    timeoutMs = SEND_TIMEOUT_MS,
   }: SendOptions = {}
-): Promise<boolean> {
-  if (!isFirebaseConfigured(config)) return false;
+): Promise<SendOutcome> {
+  if (!isFirebaseConfigured(config)) return "refused";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchImpl(commitUrl(config, baseUrl), {
       method: "POST",
@@ -130,9 +163,12 @@ export async function sendBattleRecord(
         buildBattleCommitBody(config.projectId, docId, record)
       ),
       keepalive: true,
+      signal: controller.signal,
     });
-    return response.ok;
+    return await outcomeOf(response);
   } catch {
-    return false;
+    return "unknown";
+  } finally {
+    clearTimeout(timer);
   }
 }

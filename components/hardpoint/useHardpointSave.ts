@@ -13,6 +13,7 @@ import {
 import { catchUpContracts } from "@/lib/hardpoint/contracts/contracts";
 import { catchUpSeason } from "@/lib/hardpoint/seasons/catchUp";
 import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
+import { setItemFirst } from "@/lib/hardpoint/telemetry/room";
 import {
   HEARTBEAT_MS,
   LOCK_KEY,
@@ -323,7 +324,7 @@ export function adoptHardpointSave(text: string): boolean {
   if (!store || hardpointSaveText() === null || readRaw() !== lastRaw)
     return false;
   try {
-    store.setItem(SAVE_KEY, text);
+    setItemFirst(store, SAVE_KEY, text);
   } catch {
     return false;
   }

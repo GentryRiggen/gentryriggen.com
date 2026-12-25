@@ -39,6 +39,7 @@ import {
 import { shuffle } from "@/lib/hardpoint/battle/rng";
 import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import type { SaveData } from "@/lib/hardpoint/save";
+import { setItemFirst } from "@/lib/hardpoint/telemetry/room";
 
 /**
  * Duels on this device: the local key, the queue of opponents and the calls
@@ -105,7 +106,7 @@ function stored(): string | null {
 function update(change: (duels: Duels) => Duels): boolean {
   const next = change(parseDuels(stored()));
   try {
-    window.localStorage.setItem(DUELS_KEY, duelsText(next));
+    setItemFirst(window.localStorage, DUELS_KEY, duelsText(next));
   } catch {
     return false;
   }

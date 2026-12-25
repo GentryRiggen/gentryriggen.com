@@ -127,6 +127,7 @@ import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
 import { decodeActions } from "./telemetry/codec";
+import { setItemFirst } from "./telemetry/room";
 import { cleanWalkerName } from "./walker/names";
 import type { PilotBody } from "./pilot";
 
@@ -1594,13 +1595,13 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
     for (let n = 1; index.includes(key); n++) {
       key = `${CORRUPT_PREFIX}:${nowMs}-${n}`;
     }
-    storage.setItem(key, text);
+    setItemFirst(storage, key, text);
     index.push(key);
     while (index.length > BACKUPS_KEPT) {
       const old = index.shift();
       if (old) storage.removeItem?.(old);
     }
-    storage.setItem(BACKUP_INDEX_KEY, JSON.stringify(index));
+    setItemFirst(storage, BACKUP_INDEX_KEY, JSON.stringify(index));
     return true;
   } catch {
     return false;
@@ -2018,14 +2019,17 @@ function damageNotice(isParsed: boolean, decksReset: boolean): SaveNotice {
   return isParsed ? "decksReset" : "reset";
 }
 
-/** Writes the save; false (never throws) if storage refuses. */
+/**
+ * Writes the save; false (never throws) if storage refuses. When it is
+ * full, battle records waiting to be sent make room (0.95.0).
+ */
 export function writeSave(
   save: SaveData,
   storage: StorageLike | null = browserStorage()
 ): boolean {
   if (!storage) return false;
   try {
-    storage.setItem(SAVE_KEY, JSON.stringify(save));
+    setItemFirst(storage, SAVE_KEY, JSON.stringify(save));
     return true;
   } catch {
     return false;

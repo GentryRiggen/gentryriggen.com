@@ -1,15 +1,18 @@
 /**
  * The one call the game makes when a battle ends (0.81.0): records the
- * battle in progress, if it can be played again, and sends it in the
- * background. Never throws, never blocks: the work runs after the screen
- * has moved on.
+ * battle in progress, if it can be played again, keeps it in the queue
+ * (0.95.0) and sends it in the background. Never throws, never blocks: the
+ * work runs after the screen has moved on. `flushRecords` sends what a lost
+ * signal left waiting (components/hardpoint/useWaitingRecords.ts says when).
  */
 
+import { newDocId } from "@/lib/analytics/gameSend";
 import { safeLocalStorage } from "@/lib/analytics/storage";
 import { type DuelFoe } from "../duel/deck";
 import type { Match } from "../match";
 import type { SaveData } from "../save";
 import { HARDPOINT_VERSION } from "../version";
+import { enqueue, flushQueue } from "./queue";
 import { type BattleRecord, buildRecord, type RecordContext } from "./record";
 import { replaysTo } from "./replay";
 import {
@@ -113,7 +116,11 @@ export function reportBattle(save: SaveData, duelFoe: DuelFoe | null): void {
           day,
           owner,
         });
-        if (record) void sendBattleRecord(record);
+        if (!record) return;
+        const id = newDocId();
+        if (enqueue(env.storage, id, record)) void flushRecords(true);
+        // No room to keep it: one try, as before the queue.
+        else void sendBattleRecord(record, { docId: id });
       } catch {
         // Telemetry must never break the game.
       }
@@ -121,4 +128,37 @@ export function reportBattle(save: SaveData, duelFoe: DuelFoe | null): void {
   } catch {
     // Telemetry must never break the game.
   }
+}
+
+/** A battle is being played: nothing in the background competes with it. */
+let isHeld = false;
+export function holdRecords(held: boolean): void {
+  isHeld = held;
+}
+
+let flushing: Promise<boolean> | null = null;
+
+/**
+ * Sends a few of the waiting records, unless a battle is on (`isJustEnded`:
+ * one has just ended, and its own record goes at once). Resolves to whether
+ * more could go shortly. One pass at a time. Never throws; sends nothing
+ * where nothing is recorded (dev, e2e, localhost, bots), nor offline.
+ */
+export function flushRecords(isJustEnded = false): Promise<boolean> {
+  flushing ??= (async () => {
+    const env = browserEnv();
+    if (!env || !canRecordBattles(env)) return false;
+    if (navigator.onLine === false || (isHeld && !isJustEnded)) return false;
+    return flushQueue({
+      storage: env.storage,
+      now: Date.now,
+      send: (record, docId) => sendBattleRecord(record, { docId }),
+      shouldStop: () => isHeld,
+    });
+  })()
+    .catch(() => false)
+    .finally(() => {
+      flushing = null;
+    });
+  return flushing;
 }
