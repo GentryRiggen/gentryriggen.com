@@ -11,6 +11,7 @@ import BestChain, { type BestChainProps } from "../battle/BestChain";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
+import WatchBack from "../watch/WatchBack";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -43,6 +44,11 @@ interface CommanderDefeatProps {
   beaten?: number;
   /** An ordinary ranked win: straight on to the next fight (0.59.0). */
   nextFight?: NextFight | null;
+  /**
+   * Opens the battle again to step through it (0.98.0). `nextFight`'s own
+   * summary has its button.
+   */
+  onWatch?: () => void;
 }
 
 /** What an ordinary ranked win did, and the way on from it. */
@@ -85,6 +91,7 @@ export default function CommanderDefeat({
   record = null,
   beaten = 0,
   nextFight = null,
+  onWatch,
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
   // Kept from when it came up: the win counts while they are still talking.
@@ -229,6 +236,13 @@ export default function CommanderDefeat({
               Rematch
             </button>
           )}
+          {onWatch && (
+            <WatchBack
+              onWatch={onWatch}
+              isHidden={!isStamped}
+              className={`-my-1 w-full hp-big:max-w-md ${hidden}`}
+            />
+          )}
         </>
       )}
       {/* The result on a pane of glass, so it reads over the face as it
@@ -238,7 +252,7 @@ export default function CommanderDefeat({
         <div
           key={String(isStamped)}
           data-testid="hp-defeat-sheet"
-          className={`${SHEET} ${isStamped ? "hp-rise" : "invisible"}`}
+          className={`${SHEET} ${isStamped ? "hp-rise" : "invisible"} ${canTap ? "" : "pointer-events-none"}`}
           aria-hidden={!isStamped}
         >
           <div

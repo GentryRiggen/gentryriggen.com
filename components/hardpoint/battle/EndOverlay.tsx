@@ -17,6 +17,7 @@ import type { GroundId } from "../ground/grounds";
 import CountUp from "./CountUp";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import TopExit from "../menu/TopExit";
+import WatchBack from "../watch/WatchBack";
 import BestChain, { type BestChainProps } from "./BestChain";
 import {
   AMBER_BUTTON,
@@ -63,6 +64,8 @@ interface EndOverlayProps {
   onAgain?: () => void;
   /** "Again" (training) or "Rematch". */
   againLabel?: string;
+  /** Opens the battle again to step through it (0.98.0). */
+  onWatch?: () => void;
 }
 
 interface WhatHitYouProps {
@@ -114,6 +117,7 @@ export default function EndOverlay({
   onAgain,
   onRetryTurn,
   againLabel = "Again",
+  onWatch,
 }: EndOverlayProps) {
   const isWin = winner === "player";
   const [isHitsOpen, setIsHitsOpen] = useState(isExplained);
@@ -236,16 +240,22 @@ export default function EndOverlay({
                 : "Try that turn again"}
             </button>
           )}
-          {canExplain && (
-            <button
-              type="button"
-              data-testid="hp-hits-toggle"
-              aria-expanded={isHitsOpen}
-              onClick={() => setIsHitsOpen((open) => !open)}
-              className="min-h-11 w-full touch-manipulation rounded-[4px] text-sm text-[#a9b4c2] underline decoration-white/25 underline-offset-4 hp-big:min-h-12 hp-big:text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              {isHitsOpen ? "Hide what hit you" : "What hit you"}
-            </button>
+          {/* Quiet, side by side: a short phone has no room for two rows. */}
+          {(canExplain || onWatch) && (
+            <div className="flex gap-3">
+              {canExplain && (
+                <button
+                  type="button"
+                  data-testid="hp-hits-toggle"
+                  aria-expanded={isHitsOpen}
+                  onClick={() => setIsHitsOpen((open) => !open)}
+                  className="min-h-11 flex-1 touch-manipulation rounded-[4px] text-sm text-[#c3cad4] underline decoration-white/25 underline-offset-4 hp-big:min-h-12 hp-big:text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  {isHitsOpen ? "Hide what hit you" : "What hit you"}
+                </button>
+              )}
+              {onWatch && <WatchBack onWatch={onWatch} className="flex-1" />}
+            </div>
           )}
         </div>
       </div>

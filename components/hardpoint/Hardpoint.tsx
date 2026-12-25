@@ -5,6 +5,7 @@ import {
   lazy,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -266,6 +267,9 @@ import OpeningFilm from "./walker/OpeningFilm";
 import PilotPick from "./menu/PilotPick";
 import { setPilotBody } from "./pilot";
 import type { PilotBody } from "@/lib/hardpoint/pilot";
+import { autoplay } from "@/lib/hardpoint/watch/autoplay";
+import { type Watch, watchOf } from "@/lib/hardpoint/watch/watch";
+import WatchScreen, { type WatchBoard } from "./watch/WatchScreen";
 import Rebuilt from "./walker/Rebuilt";
 import TrophyCard from "./walker/TrophyCard";
 import { trophyWon } from "@/lib/hardpoint/walker/trophies";
@@ -527,6 +531,17 @@ export default function Hardpoint() {
 
   const match = save.match;
   const isInBattle = screen === "battle" && match !== null;
+  /**
+   * The battle that just ended, ready to be watched back (0.98.0): null
+   * while one is fought, or when its moves don't play again.
+   */
+  const watchable = useMemo(
+    () => (isInBattle && match?.battle.winner ? watchOf(match) : null),
+    [isInBattle, match]
+  );
+  /** Open over that battle's result; another battle's never matches. */
+  const [watching, setWatching] = useState<Watch | null>(null);
+  const isWatching = watching !== null && watching === watchable;
   /**
    * Off the battle (and the path until its marker lands): where the end
    * scenes may show.
@@ -1708,6 +1723,11 @@ export default function Hardpoint() {
           }
           replaceMatch(played);
         },
+        /** The computer plays the battle to its end: its result shows. */
+        finishBattle: () => {
+          const current = currentHardpointSave().match;
+          if (current) replaceMatch(autoplay(current));
+        },
         /** Shows this battle on the board as it is (a staged scene). */
         setBattle: (battle: BattleState) => {
           const current = currentHardpointSave().match;
@@ -2062,99 +2082,106 @@ export default function Hardpoint() {
           : deckChoices(save.decks, save.career, arsenals);
       const canChange =
         canChangeDeck(match) && choices.filter((c) => c.isReady).length > 1;
+      const { equipped } = save.trees[faction];
+      const { worn } = save.prestige[faction];
+      const hasColours = match.battle.sides.player.faction !== null;
+      /** Who fights and how they look: the battle's, and its replay's. */
+      const board: WatchBoard = {
+        enemyName: pilot?.name ?? commander.name,
+        commander: pilot ? null : commander,
+        pilot,
+        isQuickEnemy: save.settings.isQuickEnemy,
+        colours: hasColours ? equipped : null,
+        look: hasColours ? lookClass(equipped, worn) : undefined,
+        paint: hasColours ? wornPaint(equipped, worn) : null,
+        ownStage: walkerStage(save),
+        ownName: walkerNameOf(save),
+        marks: isDrill ? 0 : save.seasons.marks[faction],
+        hasTells: !isDrill && !pilot,
+      };
+      const onWatch = watchable ? () => setWatching(watchable) : undefined;
       return (
         <>
-          <Battle
-            key={`${epoch}-${battleKey}-${deckSwaps}`}
-            initial={match.battle}
-            enemyName={pilot?.name ?? commander.name}
-            commander={pilot ? null : commander}
-            pilot={pilot}
-            isChatterOn={save.settings.isChatterOn}
-            forcedLine={forcedLine}
-            isQuickEnemy={save.settings.isQuickEnemy}
-            colours={
-              match.battle.sides.player.faction
-                ? save.trees[match.battle.sides.player.faction].equipped
-                : null
-            }
-            look={
-              match.battle.sides.player.faction
-                ? lookClass(
-                    save.trees[match.battle.sides.player.faction].equipped,
-                    save.prestige[match.battle.sides.player.faction].worn
-                  )
-                : undefined
-            }
-            paint={
-              match.battle.sides.player.faction
-                ? wornPaint(
-                    save.trees[match.battle.sides.player.faction].equipped,
-                    save.prestige[match.battle.sides.player.faction].worn
-                  )
-                : null
-            }
-            ownStage={walkerStage(save)}
-            marks={isDrill ? 0 : save.seasons.marks[faction]}
-            doneLabel={
-              isSalvageNext
-                ? "Search the wreckage"
-                : isDrill
-                  ? "Continue"
-                  : isDraft
-                    ? "Back to the Scrapyard"
-                    : match.mode === "ranked"
-                      ? "See your rank"
-                      : pilot
-                        ? "Back to duels"
-                        : "Back to battles"
-            }
-            onDone={handleBattleDone}
-            onAgain={
-              isDrill
-                ? isSalvageNext
-                  ? undefined
-                  : handleDrillAgain
-                : match.mode === "practice"
-                  ? handleRematch
-                  : undefined
-            }
-            isRematch={match.mode === "practice"}
-            onRetryTurn={
-              !pilot && turnToRetry(match) ? handleRetryTurn : undefined
-            }
-            retryRound={turnToRetry(match)?.round}
-            ownName={walkerNameOf(save)}
-            isExplained={isDrill}
-            isTraining={isDrill}
-            modeTag={isDraft ? "Scrapyard" : undefined}
-            onState={handleBattleState}
-            hasTells={!isDrill && !pilot}
-            rival={
-              isDrill || isDraft || pilot
-                ? undefined
-                : save.rivals[match.commander]
-            }
-            beaten={isDrill ? 0 : save.vs[match.commander].won}
-            lost={save.vs[match.commander].lost}
-            nextFight={
-              ordinaryWin && {
-                summary: <RankedWin {...ordinaryWin} trees={save.trees} />,
-                onNext: handleNextFight,
-                onMenu: handleWinToMenu,
+          {/* Its result waits, as it stood, under the replay. */}
+          <div className="isolate h-full w-full" inert={isWatching}>
+            <Battle
+              key={`${epoch}-${battleKey}-${deckSwaps}`}
+              initial={match.battle}
+              {...board}
+              isChatterOn={save.settings.isChatterOn}
+              forcedLine={forcedLine}
+              doneLabel={
+                isSalvageNext
+                  ? "Search the wreckage"
+                  : isDrill
+                    ? "Continue"
+                    : isDraft
+                      ? "Back to the Scrapyard"
+                      : match.mode === "ranked"
+                        ? "See your rank"
+                        : pilot
+                          ? "Back to duels"
+                          : "Back to battles"
               }
-            }
-            onBlow={handleBlow}
-            log={match.log}
-            onLog={handleLog}
-            isPaused={
-              isPauseOpen ||
-              isHowToShown ||
-              isEntranceShown ||
-              isConfirmingForfeit
-            }
-            onPause={() => setIsPauseOpen(true)}
-          />
+              onDone={handleBattleDone}
+              onAgain={
+                isDrill
+                  ? isSalvageNext
+                    ? undefined
+                    : handleDrillAgain
+                  : match.mode === "practice"
+                    ? handleRematch
+                    : undefined
+              }
+              isRematch={match.mode === "practice"}
+              onRetryTurn={
+                !pilot && turnToRetry(match) ? handleRetryTurn : undefined
+              }
+              retryRound={turnToRetry(match)?.round}
+              isExplained={isDrill}
+              isTraining={isDrill}
+              modeTag={isDraft ? "Scrapyard" : undefined}
+              onState={handleBattleState}
+              onWatch={onWatch}
+              rival={
+                isDrill || isDraft || pilot
+                  ? undefined
+                  : save.rivals[match.commander]
+              }
+              beaten={isDrill ? 0 : save.vs[match.commander].won}
+              lost={save.vs[match.commander].lost}
+              nextFight={
+                ordinaryWin && {
+                  summary: (
+                    <RankedWin
+                      {...ordinaryWin}
+                      trees={save.trees}
+                      onWatch={onWatch}
+                    />
+                  ),
+                  onNext: handleNextFight,
+                  onMenu: handleWinToMenu,
+                }
+              }
+              onBlow={handleBlow}
+              log={match.log}
+              onLog={handleLog}
+              isPaused={
+                isPauseOpen ||
+                isHowToShown ||
+                isEntranceShown ||
+                isConfirmingForfeit
+              }
+              onPause={() => setIsPauseOpen(true)}
+            />
+          </div>
+          {isWatching && (
+            <WatchScreen
+              watch={watching}
+              board={board}
+              onClose={() => setWatching(null)}
+            />
+          )}
           {isEntranceShown && (
             <CommanderEntrance
               key={`${match.commander}-${battleKey}`}

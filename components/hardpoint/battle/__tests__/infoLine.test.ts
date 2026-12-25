@@ -43,4 +43,29 @@ describe("Dug In in the rule line", () => {
       "Hammerfall: 2 damage to every enemy mech in a lane, even unseen (1 to their front row: Dug In). Lane empty after? 1 to their Walker. Tap a lane."
     );
   });
+
+  it("only reads, watched back: never what to do", () => {
+    const s = battle({ 0: mech("brawler") }, { 0: mech("brawler") }, "player", {
+      player: "brass",
+      enemy: "brass",
+    });
+    s.sides.player.walker = 4;
+    s.sides.player.hand = [card(900, "barrage")];
+    const looking = { isLooking: true };
+    const none = new Map();
+    for (const selection of [
+      { kind: "card", uid: 900 },
+      { kind: "overdrive", side: "player" },
+      { kind: "inspect", side: "player", slot: 0 },
+      { kind: "gun" },
+    ] as const) {
+      const line = infoLine(s, selection, none, looking);
+      expect(line).not.toBe("");
+      expect(line).not.toMatch(/\bTap\b/);
+    }
+    // The board it ended on reads the same way.
+    expect(infoLine({ ...s, winner: "player" }, null, none, looking)).toBe(
+      "Tap anything to read it."
+    );
+  });
 });
