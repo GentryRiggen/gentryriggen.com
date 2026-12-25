@@ -1226,11 +1226,12 @@ calm morning water. Planes and bombs are shown, never people: the planes
 are plain dark silhouettes with no markings, nothing shoots at them, and
 none is shot down.
 
-| File              | What                                                                                                                                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `raidMath.ts`     | Pure of three.js: where each plane of each pass is (`planeAt`, threes in a vee, `bomb.passes`), each bomb's fall and splash (`impacts`: the near misses, and the big bomb's hit or, What if, its splash), the counts per tier (`RAID_COUNTS`). |
-| `AirRaid.tsx`     | Six draws: the planes (one instanced mesh), the bombs, the puffs (splash columns, the fireball's dark rolls and the black smoke tower, blended), the flames (flash, fireball, deck fires, additive), the oil sheen, one point light.           |
-| `PearlHarbor.tsx` | Ford Island (quay, grass, hangars, trees: one mesh), the Vestal (one), and today: the memorial across her middle, her outline under the water, turret 3's barbette, the flag on its pole by her mainmast.                                      |
+| File                            | What                                                                                                                                                                                                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `raidMath.ts`                   | Pure of three.js: where each plane of each pass is (`planeAt`, threes in a vee, `bomb.passes`), each bomb's fall and splash (`impacts`: the near misses, and the big bomb's hit or, What if, its splash), the counts per tier (`RAID_COUNTS`). |
+| `AirRaid.tsx`                   | Six draws: the planes (one instanced mesh), the bombs, the puffs (splash columns, the fireball's dark rolls and the black smoke tower, blended), the flames (flash, fireball, deck fires, additive), the oil sheen, one point light.           |
+| `pearlMesh.ts`, `pearlShots.ts` | Pearl Harbor's geometry (Ford Island and the hills, the Vestal, the memorial, each one mesh) and the Arizona's own movie shots, all from her sunlit port side.                                                                                 |
+| `PearlHarbor.tsx`               | Ford Island and the hills (one mesh), the Vestal (one), and today: the memorial across her middle, her outline under the water, turret 3's barbette, the flag on its pole by her mainmast.                                                     |
 
 - **Time** is her real time (`SimFrame.realT`); only flicker and the
   flag's wave use the wall clock. The big bomb's swing in the cinematic

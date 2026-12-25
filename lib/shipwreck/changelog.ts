@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.75.0",
+    date: "2026-12-24",
+    title: "Pearl Harbor in the morning sun",
+    highlights: [
+      "The USS Arizona's harbour is new: round-roofed hangars, palm trees, little houses, a water tower and green hills behind",
+      "The movie camera stands on the sunny side now, so you can see her, the planes and the smoke",
+      "At the end you look down on the white memorial and her shape under the clear water",
+    ],
+  },
+  {
     version: "1.74.1",
     date: "2026-12-24",
     title: "The movie camera keeps up",
