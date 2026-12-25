@@ -16,7 +16,7 @@ export interface Release {
 export const CHANGELOG: readonly Release[] = [
   {
     version: "0.98.0",
-    date: "2026-12-24",
+    date: "2026-12-25",
     title: "Watch it back",
     highlights: [
       "The result of a battle, won or lost, now has a quiet Watch it back. It opens the battle again from round one, and you step through it a move or a turn at a time, forward and back, both sides. Ranked, Practice, the Scrapyard and duels.",
