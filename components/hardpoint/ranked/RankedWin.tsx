@@ -133,8 +133,14 @@ export default function RankedWin({
             {foe.name}
           </span>
         </span>
-        {/* In a row that is there anyway: a short phone has no room for more. */}
-        {onWatch && <WatchBack onWatch={onWatch} className="shrink-0" />}
+        {/* In a row that is there anyway: a short phone has no room for more.
+            On its side it has none here either (CommanderDefeat's corner). */}
+        {onWatch && (
+          <WatchBack
+            onWatch={onWatch}
+            className="shrink-0 [@media(max-height:480px)]:hidden"
+          />
+        )}
       </div>
       {rewards && hasRewards(rewards) && (
         <Debrief

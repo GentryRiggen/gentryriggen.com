@@ -46,7 +46,7 @@ interface CommanderDefeatProps {
   nextFight?: NextFight | null;
   /**
    * Opens the battle again to step through it (0.98.0). `nextFight`'s own
-   * summary has its button.
+   * summary has its button, but on a phone on its side.
    */
   onWatch?: () => void;
 }
@@ -304,6 +304,14 @@ export default function CommanderDefeat({
           testId="hp-defeat-skip"
           isRight
           onClick={beats.skip}
+        />
+      )}
+      {/* On its side a phone has no room for it in the summary. */}
+      {nextFight && onWatch && isStamped && (
+        <WatchBack
+          onWatch={onWatch}
+          testId="hp-watch-back-side"
+          className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-1/2 z-10 hidden px-2 [@media(max-height:480px)]:block"
         />
       )}
       {nextFight ? (
