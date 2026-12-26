@@ -10,7 +10,14 @@ import type { TrickId } from "./tricks";
  */
 
 export type OpenedId =
-  PlaceId | TrickId | "garden" | "book" | "rescue" | "raise" | "tricks";
+  | PlaceId
+  | TrickId
+  | "garden"
+  | "book"
+  | "rescue"
+  | "raise"
+  | "tricks"
+  | "dress";
 
 const opened = new Set<OpenedId>();
 

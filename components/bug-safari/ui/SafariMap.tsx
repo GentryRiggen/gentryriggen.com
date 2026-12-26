@@ -26,6 +26,7 @@ interface SafariMapProps {
   onRaise: () => void;
   onRescue: () => void;
   onTricks: () => void;
+  onDress: () => void;
   onBook: () => void;
   onSettings: () => void;
   onSay: (text: string) => void;
@@ -44,6 +45,7 @@ export default function SafariMap({
   onRaise,
   onRescue,
   onTricks,
+  onDress,
   onBook,
   onSettings,
   onSay,
@@ -149,7 +151,6 @@ export default function SafariMap({
           name="Bug Book"
           icon="book"
           tone="bg-[#e8642c] text-[#fff8e4]"
-          className="col-span-2 landscape:col-span-1"
           testId="open-book"
           onClick={onBook}
         />
@@ -171,6 +172,17 @@ export default function SafariMap({
               : onSay(
                   "Find a bug first. Then it will come and live in your garden!"
                 )
+          }
+        />
+        <Ticket
+          name="Dress-up"
+          picture={placeUrl("dress")}
+          isLocked={kinds === 0}
+          testId="open-dress"
+          onClick={() =>
+            kinds > 0
+              ? onDress()
+              : onSay("Find a bug first. Then you can put a hat on it!")
           }
         />
         <Ticket
@@ -240,7 +252,7 @@ function Ticket({
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className={`bs-display flex h-20 cursor-pointer items-center gap-3 overflow-hidden rounded-[12px_18px_10px_16px] border-[3px] border-[#26331f] pr-3 text-left text-[1.35rem] leading-none shadow-[0_5px_0_#14200f] transition-[transform,box-shadow] duration-75 active:translate-y-1 active:shadow-[0_1px_0_#14200f] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.6rem] short:h-16 ${tone} ${className}`}
+      className={`bs-display relative flex h-20 cursor-pointer items-center gap-3 overflow-hidden rounded-[12px_18px_10px_16px] border-[3px] border-[#26331f] pr-3 text-left text-[1.3rem] leading-none shadow-[0_5px_0_#14200f] transition-[transform,box-shadow] duration-75 active:translate-y-1 active:shadow-[0_1px_0_#14200f] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.4rem] short:h-16 ${tone} ${className}`}
     >
       {picture ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -248,14 +260,14 @@ function Ticket({
           src={picture}
           alt=""
           draggable={false}
-          className={`h-full w-2/5 max-w-28 shrink-0 border-r-[3px] border-[#26331f] object-cover ${isLocked ? "opacity-60 grayscale" : ""}`}
+          className={`h-full w-[38%] max-w-28 shrink-0 border-r-[3px] border-[#26331f] object-cover ${isLocked ? "opacity-60 grayscale" : ""}`}
         />
       ) : (
         icon && <Icon id={icon} className="ml-4 size-11" />
       )}
       <span className="min-w-0 flex-1">{name}</span>
       {badge && (
-        <span className="bs-wiggle rounded-full bg-[#cf4257] px-2.5 py-1 text-base text-[#fff8e4]">
+        <span className="bs-wiggle absolute top-1 left-1 rounded-full bg-[#cf4257] px-2.5 py-1 text-base text-[#fff8e4]">
           {badge}
         </span>
       )}

@@ -4,6 +4,8 @@
  */
 import * as THREE from "three";
 import { BUGS, type BugId } from "@/lib/bug-safari/bugs";
+import type { HatId } from "@/lib/bug-safari/hats";
+import { createHat, disposeHat, headOf, type Hat } from "./hats";
 import { fogOf, lookOf, rock, viewOf } from "./habitats";
 import { pose, rng, type Motion } from "./kit";
 import { skyEnvironment } from "./light";
@@ -37,6 +39,8 @@ export interface Inspect extends Mode {
   release: () => void;
   zoomBy: (k: number) => void;
   legCount: () => number;
+  /** Puts a hat on it, or takes it off. */
+  wear: (hat: HatId | null) => void;
 }
 
 const COUNT_SECONDS = 0.62;
@@ -145,6 +149,14 @@ export function createInspect(options: {
     scene.add(holder);
     const sparkles = createSparkles();
     scene.add(sparkles.points);
+    let hat: Hat | null = null;
+    let hatDrop = 0;
+    const takeOff = () => {
+      if (!hat) return;
+      hat.node.removeFromParent();
+      disposeHat(hat);
+      hat = null;
+    };
 
     const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
     const home = { yaw: 0.65, pitch: 0.42, zoom: 1 };
@@ -338,6 +350,34 @@ export function createInspect(options: {
           })
         );
         sparkles.update(dt);
+        if (hat) {
+          hatDrop = Math.max(0, hatDrop - dt * 3.2);
+          hat.node.position.y = hat.node.userData.y + hatDrop * hatDrop * 1.6;
+          hat.tick?.(t);
+        }
+      },
+      wear(id) {
+        takeOff();
+        if (!id) return;
+        // Measured standing still, whatever it is up to.
+        pose(bug, 0.4, { walk: 0, fly: 0, shy: 0 });
+        const { at, width: wide } = headOf(bug, options.bug);
+        hat = createHat(id);
+        hat.node.scale.setScalar(wide);
+        hat.node.position.copy(at);
+        hat.node.position.y -= 0.03;
+        hat.node.userData.y = hat.node.position.y;
+        hat.node.rotation.x = -0.08;
+        bug.root.add(hat.node);
+        hatDrop = 1;
+        shy = 1.4;
+        isFocused = false;
+        goal.yaw = 0.45;
+        goal.pitch = 0.2;
+        goal.zoom = 0.92;
+        targetGoal.copy(middle).setY(middle.y + 0.28);
+        idle = -4;
+        sparkles.burst(at.multiplyScalar(scale).add(holder.position), 16, 0.7);
       },
       focus(spot) {
         stopCounting();
@@ -458,6 +498,7 @@ export function createInspect(options: {
         );
       },
       dispose() {
+        takeOff();
         litLegs(0);
         glow.dispose();
         bug.dispose();

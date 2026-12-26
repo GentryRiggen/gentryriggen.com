@@ -26,6 +26,12 @@ import { CHANGELOG } from "@/lib/bug-safari/changelog";
 import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
 import { RESCUE_WORDS, WATER_RESCUES, type Help } from "@/lib/bug-safari/helps";
 import { kindsMet, meet, newPlace, starsOf } from "@/lib/bug-safari/progress";
+import {
+  HAT_IDS,
+  HAT_NAMES,
+  HAT_WORDS,
+  type HatId,
+} from "@/lib/bug-safari/hats";
 import { isRareId, RARES, type RareId } from "@/lib/bug-safari/rare";
 import { TRICKS, type TrickId } from "@/lib/bug-safari/tricks";
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
@@ -46,6 +52,7 @@ import {
 import Babies from "./ui/Babies";
 import BugBook from "./ui/BugBook";
 import Cheer, { cheerWords, type CheerNews } from "./ui/Cheer";
+import DressUp, { DressPhoto } from "./ui/DressUp";
 import ExploreHud, { HoldRing, RING_LENGTH } from "./ui/ExploreHud";
 import { Confetti } from "./ui/kit";
 import LookPanel, { type LookTool } from "./ui/LookPanel";
@@ -58,6 +65,7 @@ import Title from "./ui/Title";
 import TrickHud from "./ui/TrickHud";
 import Tricks from "./ui/Tricks";
 import WhatsNew from "./ui/WhatsNew";
+import { keepPicture, polaroid } from "./snap";
 import { useNews } from "./useNews";
 
 type Engine = typeof import("./engine");
@@ -72,7 +80,8 @@ type Screen =
   | "raise"
   | "rescue"
   | "tricks"
-  | "trick";
+  | "trick"
+  | "dress";
 
 interface Look {
   id: BugId;
@@ -135,6 +144,11 @@ export default function BugSafari() {
   const [hasNo3d, setHasNo3d] = useState(false);
   const [baby, setBaby] = useState<BabyId>("monarch");
   const [trick, setTrick] = useState<TrickId>("shake");
+  const [model, setModel] = useState<BugId>("ladybug");
+  const [hat, setHat] = useState<HatId | null>(null);
+  const [photo, setPhoto] = useState<{ url: string; title: string } | null>(
+    null
+  );
   const [raiseStep, setRaiseStep] = useState<RaiseStep>("egg");
   const [saved, setSaved] = useState(0);
   const [isAllSaved, setIsAllSaved] = useState(false);
@@ -531,6 +545,72 @@ export default function BugSafari() {
     });
   };
 
+  /** Onto the stand in its hat. */
+  const poseFor = (id: BugId, wear: HatId | null) => {
+    const e = engine.current;
+    if (!e) return;
+    setModel(id);
+    setHat(wear);
+    stage.current?.setMode(
+      (s) =>
+        (inspect.current = e.createInspect({
+          bug: id,
+          isReduced,
+          events: {
+            onSpots: () => {},
+            onCount: () => {},
+            onCounted: () => {},
+            onPoke: () => play("poke"),
+            onGone: () => {},
+          },
+        })(s))
+    );
+    inspect.current?.wear(wear);
+  };
+
+  const goDress = () => {
+    trackOpen("dress");
+    behindCurtain(() => {
+      const p = readProgress();
+      const known = ALL_BUGS.filter((bug) => p.met[bug.id]);
+      const { id } = known[Math.floor(Math.random() * known.length)];
+      setScreen("dress");
+      setCaption("");
+      setPhoto(null);
+      poseFor(id, HAT_IDS[Math.floor(Math.random() * HAT_IDS.length)]);
+      say("Pick a bug, and pick a hat. Then say cheese!");
+    });
+  };
+
+  const onHat = (id: HatId | null) => {
+    setHat(id);
+    inspect.current?.wear(id);
+    play(id ? "boing" : "tap");
+    if (id)
+      say(
+        `${HAT_NAMES[id]}! ${HAT_WORDS[HAT_IDS.indexOf(id) % HAT_WORDS.length]}`
+      );
+  };
+
+  const snap = () => {
+    const s = stage.current;
+    const root = canvas.current;
+    if (!s || !root) return;
+    const { width, height } = s.size();
+    const isWide = width > height * 1.1;
+    const { name } = BUGS[model];
+    const title = hat ? `${name}, looking fancy` : name;
+    const card = polaroid(
+      s.photo(),
+      isWide ? { x: 0.32, y: 0.5 } : { x: 0.5, y: 0.33 },
+      title,
+      getComputedStyle(root).fontFamily
+    );
+    play("swoop");
+    say("Say cheese! What a lovely photo.");
+    setPhoto({ url: card.toDataURL("image/jpeg", 0.88), title });
+  };
+
   const goMap = () => {
     window.clearTimeout(savedTimer.current);
     behindCurtain(() => {
@@ -539,6 +619,7 @@ export default function BugSafari() {
       explore.current = null;
       raise.current = null;
       trickMode.current = null;
+      inspect.current = null;
       stage.current?.setMode(null);
       // A new version may have brought places that are open already.
       const p = readProgress();
@@ -849,6 +930,12 @@ export default function BugSafari() {
           shots.dispose();
           return url;
         },
+        hatPicture: (id: HatId, size: number) => {
+          const shots = engine.current?.createPortraits(size);
+          const url = shots?.hat(id) ?? null;
+          shots?.dispose();
+          return url;
+        },
         progress: readProgress,
         bugIds: BUG_IDS,
         visit: (scene: PlaceId | "garden") => start.current(scene, false),
@@ -944,6 +1031,10 @@ export default function BugSafari() {
                     play("tap");
                     goTricks();
                   }}
+                  onDress={() => {
+                    play("tap");
+                    goDress();
+                  }}
                   onBook={() => openBook("map")}
                   onSettings={() => setIsSettingsOpen(true)}
                   onSay={(text) => {
@@ -984,6 +1075,24 @@ export default function BugSafari() {
                   play("tap");
                   goRaise(id);
                 }}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {screen === "dress" && (
+              <DressUp
+                progress={progress}
+                bug={model}
+                hat={hat}
+                onBug={(id) => {
+                  play("again");
+                  say(BUGS[id].name);
+                  poseFor(id, hat);
+                }}
+                onHat={onHat}
+                onSnap={snap}
                 onBack={() => {
                   play("tap");
                   goMap();
@@ -1115,6 +1224,21 @@ export default function BugSafari() {
               onLeave={onLeave}
             />
           </>
+        )}
+
+        {photo && screen === "dress" && (
+          <DressPhoto
+            picture={photo.url}
+            title={photo.title}
+            onKeep={() => {
+              play("tap");
+              void keepPicture(photo.url, "bug-safari");
+            }}
+            onClose={() => {
+              play("tap");
+              setPhoto(null);
+            }}
+          />
         )}
 
         {cheers.length > 0 && (

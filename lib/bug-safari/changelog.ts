@@ -14,6 +14,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-26",
+    title: "Way more bugs!",
+    highlights: [
+      "Two new places: the Muddy Backyard and the Red Desert, full of new bugs",
+      "New sneaky ones in the meadow and the jungle: a caterpillar like a twig, a bug like a thorn, a living leaf and a butterfly like a dead leaf",
+      "Bug Tricks: new ways to catch bugs that nothing else will find. Shake the Tree and catch who falls in your umbrella! Do the Worm Dance and see who pops up!",
+      "Rare colours, all of them real! Learn a bug's three secrets, and one day a pink grasshopper or a white butterfly may turn up",
+      "Dress-up: put a hat on any bug you've met, and take its photo",
+      "More tricks are on the way",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-12-26",
     title: "Masters of hide and seek",

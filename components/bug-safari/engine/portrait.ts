@@ -1,6 +1,8 @@
 /** A bug on its own, posed for its picture (the Bug Book's thumbnails). */
 import * as THREE from "three";
 import type { BugId } from "@/lib/bug-safari/bugs";
+import type { HatId } from "@/lib/bug-safari/hats";
+import { createHat, disposeHat } from "./hats";
 import { pose, STILL } from "./kit";
 import { skyEnvironment } from "./light";
 import { buildBug } from "./models";
@@ -87,29 +89,38 @@ export function createPortraits(size: number) {
   sun.position.set(2, 4, 3);
   scene.add(sun);
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
+  const shoot = (root: THREE.Object3D, yaw: number, pitch: number) => {
+    scene.add(root);
+    const box = new THREE.Box3().setFromObject(root);
+
+    const centre = box.getCenter(new THREE.Vector3());
+    // Fit what is drawn, not the box's far corners.
+    const dir = new THREE.Vector3(
+      Math.sin(yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      Math.cos(yaw) * Math.cos(pitch)
+    );
+    const reach = box.getSize(new THREE.Vector3()).length() / 2;
+    camera.position.copy(centre).addScaledVector(dir, reach * 4.1);
+    camera.lookAt(centre);
+    renderer.render(scene, camera);
+    const url = renderer.domElement.toDataURL("image/png");
+    scene.remove(root);
+    return url;
+  };
   return {
     take(id: BugId, turn?: number, tilt?: number, isRare = false): string {
       const bug = buildBug(id, isRare);
       pose(bug, 0.55, STILL);
-      scene.add(bug.root);
-      const box = new THREE.Box3().setFromObject(bug.root);
-      const centre = box.getCenter(new THREE.Vector3());
       const [a, b] = POSES[id] ?? [0.7, 0.55];
-      const yaw = turn ?? a;
-      const pitch = tilt ?? b;
-      // Fit what is drawn, not the box's far corners.
-      const dir = new THREE.Vector3(
-        Math.sin(yaw) * Math.cos(pitch),
-        Math.sin(pitch),
-        Math.cos(yaw) * Math.cos(pitch)
-      );
-      const reach = box.getSize(new THREE.Vector3()).length() / 2;
-      camera.position.copy(centre).addScaledVector(dir, reach * 4.1);
-      camera.lookAt(centre);
-      renderer.render(scene, camera);
-      const url = renderer.domElement.toDataURL("image/png");
-      scene.remove(bug.root);
+      const url = shoot(bug.root, turn ?? a, tilt ?? b);
       bug.dispose();
+      return url;
+    },
+    hat(id: HatId): string {
+      const hat = createHat(id);
+      const url = shoot(hat.node, 0.5, 0.25);
+      disposeHat(hat);
       return url;
     },
     dispose() {
