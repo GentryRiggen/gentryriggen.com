@@ -19,7 +19,11 @@ import {
   requestDivePlace,
   requestWalkPlace,
   type SceneRuntime,
+  floatHop,
+  floatSwapView,
+  floatWhistle,
 } from "./runtime";
+import { floatFieldNow } from "./float/field";
 
 const clampUnit = (v: number) =>
   Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0;
@@ -185,6 +189,28 @@ export function sceneHooks(
     },
     placeDive: (x, y, z, yaw, pitch) => {
       if (runtime) requestDivePlace(runtime, x, y, z, yaw, pitch);
+    },
+    startFloat: () => {
+      if (floatFieldNow(get())) get().startFloat();
+    },
+    leaveFloat: () => get().leaveFloat(),
+    hopFloat: () => runtime && floatHop(runtime),
+    whistleFloat: () => runtime && floatWhistle(runtime),
+    swapFloatView: () => runtime && floatSwapView(runtime),
+    getFloat: () => {
+      const f = runtime?.float;
+      if (!f) return null;
+      const s = f.state;
+      return {
+        on: s.rides[s.on].kind,
+        near: s.near >= 0 ? s.rides[s.near].kind : null,
+        isHopping: s.hop !== null,
+        isOutside: f.isOutside,
+        isBoatComing: s.isBoatComing,
+        look: s.look,
+        ridden: [...s.ridden],
+        rides: s.rides.map((r) => ({ kind: r.kind, x: r.x, z: r.z })),
+      };
     },
     getDive: () => {
       const phase = get().dive.phase;

@@ -171,6 +171,19 @@ export interface DiveState {
   lastFound: { id: string; n: number } | null;
 }
 
+/**
+ * On the wreckage (1.79, `lib/shipwreck/float`): the scene's FloatRunner
+ * lays the pieces out afresh whenever `seq` changes; `speed` is the
+ * playback speed to go back to (the float itself is real time).
+ */
+export interface FloatPlayState {
+  on: boolean;
+  seq: number;
+  speed: Speed;
+}
+
+const FLOAT_OFF: FloatPlayState = { on: false, seq: 0, speed: START_SPEED };
+
 const DIVE_OFF: DiveState = {
   phase: "off",
   from: "end",
@@ -452,6 +465,7 @@ export interface PlaybackState {
   movie: boolean;
   walk: WalkState;
   dive: DiveState;
+  float: FloatPlayState;
   quality: QualityTier;
   xray: boolean;
   place: PlaceId | null;
@@ -547,6 +561,14 @@ export interface PlaybackActions {
   foundDive(id: string): void;
   /** Back up: the dive off, the orbit camera, the controls zeroed. */
   leaveDive(): void;
+  /**
+   * Onto the wreckage left floating, in real time (the caller has checked
+   * there is some: `floatFieldNow`). The run plays on, so the rest of her
+   * can be watched going down from the water.
+   */
+  startFloat(): void;
+  /** Off it again: the free camera, and the speed as it was. */
+  leaveFloat(): void;
   /**
    * The walker is in the water. `steppedIn` (default true) is a real step or
    * slide off her deck: then, from the deck, the speed drops (see
@@ -710,6 +732,7 @@ const INITIAL: PlaybackState = {
   movie: false,
   walk: WALK_OFF,
   dive: DIVE_OFF,
+  float: FLOAT_OFF,
   // iPad first: start at medium; the scene's PerformanceMonitor steps up.
   quality: "medium",
   xray: false,
@@ -1238,6 +1261,18 @@ export function createPlaybackStore(
         walk: { phase: "off", lookUnder: false, seq: s.walk.seq },
         ...(s.camera === "walk" ? { camera: "orbit" as const } : {}),
         ...diveOff(),
+        ...floatOff(),
+      };
+    };
+    /** Off the wreckage (its seq kept), the stick zeroed. */
+    const floatOff = (): Partial<PlaybackState> => {
+      const s = get();
+      if (!s.float.on) return {};
+      resetWalkInput();
+      return {
+        float: { ...s.float, on: false },
+        speed: s.float.speed,
+        ...(s.camera === "float" ? { camera: "orbit" as const } : {}),
       };
     };
     /** The dive off (its seq, `from` and finds kept), the dive input zeroed. */
@@ -1571,7 +1606,9 @@ export function createPlaybackStore(
             speedTouchedT: null,
             slowMo: false,
             snapId: s.snapId + 1,
-            ...(s.walk.phase === "boat" || s.camera === "orbit"
+            ...(s.walk.phase === "boat" ||
+            s.camera === "orbit" ||
+            s.camera === "float"
               ? {
                   ...walkOff(),
                   camera: "cinematic" as const,
@@ -1595,6 +1632,8 @@ export function createPlaybackStore(
         });
       },
       seek(t) {
+        // Seeking leaves the wreckage (it may not be there yet).
+        if (get().float.on) set(floatOff());
         // Seeking leaves the dive: its wreck is the run's end.
         if (get().dive.phase !== "off" && !(get().tail > 0 && !get().done))
           set(diveOff());
@@ -1638,8 +1677,8 @@ export function createPlaybackStore(
           get().startWalk();
           return;
         }
-        // Only its own buttons dive (startDive).
-        if (camera === "dive") return;
+        // Only their own buttons dive or float (startDive, startFloat).
+        if (camera === "dive" || camera === "float") return;
         set({ ...walkOff(), camera, snapId: get().snapId + 1 });
       },
       setMovie(on) {
@@ -1658,6 +1697,7 @@ export function createPlaybackStore(
         if (!walkMapFor(s.ship)) return;
         set({
           ...diveOff(),
+          ...floatOff(),
           camera: "walk",
           walk: { phase: "deck", lookUnder: false, seq: s.walk.seq + 1 },
           snapId: s.snapId + 1,
@@ -1718,6 +1758,26 @@ export function createPlaybackStore(
       leaveDive() {
         set({ ...walkOff(), camera: "orbit", snapId: get().snapId + 1 });
       },
+      startFloat() {
+        const s = get();
+        if (s.float.on || !s.track) return;
+        set({
+          ...walkOff(),
+          camera: "float",
+          float: { on: true, seq: s.float.seq + 1, speed: s.speed },
+          speed: 1,
+          speedTouchedT: null,
+          slowMo: false,
+          xray: false,
+          place: null,
+          flyView: null,
+          snapId: s.snapId + 1,
+        });
+      },
+      leaveFloat() {
+        if (!get().float.on) return;
+        set({ ...walkOff(), camera: "orbit", snapId: get().snapId + 1 });
+      },
       wentInWater(steppedIn = true) {
         const s = get();
         if (s.walk.phase === "off") return;
@@ -1744,6 +1804,7 @@ export function createPlaybackStore(
         resetWalkInput();
         set({
           ...diveOff(),
+          ...floatOff(),
           camera: "walk",
           walk: {
             phase: "boat",
@@ -1827,6 +1888,7 @@ export function createPlaybackStore(
           ...INITIAL,
           walk: { ...WALK_OFF, seq: get().walk.seq },
           dive: { ...DIVE_OFF, seq: get().dive.seq },
+          float: { ...FLOAT_OFF, seq: get().float.seq },
           snapId: get().snapId + 1,
         });
       },

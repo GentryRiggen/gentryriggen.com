@@ -10,6 +10,8 @@ export const CAMERA_IDS = [
   "walk",
   // The dive (spec R1): reached only by its own buttons, never the picker.
   "dive",
+  // On the wreckage (1.79): only by its own buttons too.
+  "float",
 ] as const;
 export type CameraId = (typeof CAMERA_IDS)[number];
 

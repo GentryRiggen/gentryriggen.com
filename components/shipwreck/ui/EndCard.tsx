@@ -29,6 +29,8 @@ interface EndCardProps {
    * run is done; then "Dive to her" comes first. Never on a floated run.
    */
   onDive?: () => void;
+  /** Onto the wreckage she left (1.79): given only when there is some. */
+  onFloat?: () => void;
   /**
    * A ship crash challenge's try (1.56): the stars it won (0 to 3), each
    * star's goal, and a hint when it won none. Then the card leads with the
@@ -62,6 +64,7 @@ export default function EndCard({
   onWhatIf,
   onLook,
   onDive,
+  onFloat,
   challenge,
 }: EndCardProps) {
   const firstRef = useRef<HTMLButtonElement>(null);
@@ -205,6 +208,18 @@ export default function EndCard({
             >
               <Icon name="dive" className="size-7" />
               Dive to her
+            </button>
+          )}
+          {onFloat && (
+            <button
+              type="button"
+              data-testid="shipwreck-float"
+              aria-label="Float on the wreckage"
+              onClick={onFloat}
+              className={SECONDARY}
+            >
+              <Icon name="raft" className="size-7" />
+              Float on the wreckage
             </button>
           )}
           <button

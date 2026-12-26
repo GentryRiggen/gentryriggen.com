@@ -389,10 +389,10 @@ function oneOf<T extends string | number>(
   return (list as readonly unknown[]).includes(v) ? (v as T) : fallback;
 }
 
-/** A saved camera: one of the picker's (the dive is never restored: R1). */
+/** A saved camera: one of the picker's (a dive or a float is never restored). */
 function savedCamera(v: unknown): CameraId {
   const camera = oneOf<CameraId>(v, CAMERA_IDS, "orbit");
-  return camera === "dive" ? "orbit" : camera;
+  return camera === "dive" || camera === "float" ? "orbit" : camera;
 }
 
 export interface ParsedSave {

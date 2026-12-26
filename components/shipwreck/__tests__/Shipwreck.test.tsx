@@ -979,9 +979,10 @@ describe("Shipwreck: Dive to her (the dive's ways in and out)", () => {
     const buttons = screen
       .getByTestId("shipwreck-end")
       .querySelectorAll("button");
-    // "Dive to her" first, "Look at the wreck" second.
+    // "Dive to her" first, then the wreckage, then "Look at the wreck".
     expect(buttons[0]).toHaveAttribute("data-testid", "shipwreck-dive");
-    expect(buttons[1]).toHaveAttribute("data-testid", "shipwreck-look");
+    expect(buttons[1]).toHaveAttribute("data-testid", "shipwreck-float");
+    expect(buttons[2]).toHaveAttribute("data-testid", "shipwreck-look");
     fireEvent.click(screen.getByTestId("shipwreck-dive"));
     expect(screen.queryByTestId("shipwreck-end")).toBeNull();
     expect(screen.getByTestId("shipwreck-dive-hud")).toBeInTheDocument();
@@ -999,6 +1000,26 @@ describe("Shipwreck: Dive to her (the dive's ways in and out)", () => {
     expect(screen.getByTestId("shipwreck-end")).toBeInTheDocument();
     expect(playback.getState().camera).toBe("orbit");
     expect(playback.getState().playing).toBe(false);
+  });
+
+  it("floats on the wreckage from the end card, and Back brings the card back", () => {
+    realNightToEnd();
+    fireEvent.click(screen.getByTestId("shipwreck-float"));
+    expect(screen.queryByTestId("shipwreck-end")).toBeNull();
+    expect(screen.getByTestId("shipwreck-float-hud")).toBeInTheDocument();
+    expect(playback.getState().camera).toBe("float");
+    expect(screen.getByTestId("shipwreck-hud")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    expect(trackGame).toHaveBeenCalledWith(
+      "shipwreck_camera",
+      expect.objectContaining({ camera: "float" })
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-float-leave"));
+    expect(screen.queryByTestId("shipwreck-float-hud")).toBeNull();
+    expect(screen.getByTestId("shipwreck-end")).toBeInTheDocument();
+    expect(playback.getState().float.on).toBe(false);
   });
 
   it("after Look at the wreck the rail's Dive takes the Walk button's place; Back up returns to the wreck view", () => {

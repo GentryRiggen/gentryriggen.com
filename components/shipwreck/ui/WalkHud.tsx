@@ -17,6 +17,7 @@ import {
   type SceneRuntime,
 } from "@/components/shipwreck/scene/runtime";
 import Icon from "./Icon";
+import { useCanFloat } from "./FloatButton";
 import PlacesPanel from "./PlacesPanel";
 import WalkJoystick from "./WalkJoystick";
 import WalkLookLayer from "./WalkLookLayer";
@@ -139,6 +140,8 @@ interface WalkHudProps {
   runtime: SceneRuntime;
   /** Hidden under the end card. */
   hidden?: boolean;
+  /** Out of the water and onto the wreckage (1.79), once there is some. */
+  onFloat?: () => void;
 }
 
 /**
@@ -152,7 +155,9 @@ export default function WalkHud({
   store,
   runtime,
   hidden = false,
+  onFloat,
 }: WalkHudProps) {
+  const canFloat = useCanFloat(store);
   const phase = useStore(store, (s) => s.walk.phase);
   const lookUnder = useStore(store, (s) => s.walk.lookUnder);
   const ship = useStore(store, (s) => s.ship);
@@ -442,6 +447,18 @@ export default function WalkHud({
               className={BIG_OFF}
             >
               <Icon name="on-deck" className="size-11" />
+            </button>
+          )}
+          {onFloat && canFloat && (
+            <button
+              type="button"
+              aria-label="Climb onto the wreckage"
+              data-testid="shipwreck-walk-float"
+              data-walk-control
+              onClick={onFloat}
+              className={BOARD}
+            >
+              <Icon name="raft" className="size-11" />
             </button>
           )}
           <button

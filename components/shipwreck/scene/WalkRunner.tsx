@@ -153,7 +153,10 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
   const interior = useMemo(() => interiorFor(spec.id), [spec]);
   /** Each room's water target (compartment samples cached). */
   const target = useMemo(() => roomWaterTargets(spec), [spec]);
-  const walking = useStore(store, (s) => s.camera === "walk");
+  const walking = useStore(
+    store,
+    (s) => s.camera === "walk" || s.camera === "float"
+  );
   /** Her room walked keel up (a map with `upsideDown`): its turned map. */
   const turned = useMemo(
     () => (map ? turnedMap(map, spec) : null),
@@ -503,8 +506,9 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
     }
     if (p.camera !== "walk" || p.walk.phase === "off" || !map || !frame) {
       runtime.walkTurned = null;
-      // (Diving, the eyes are DiveRunner's.)
-      if (p.camera !== "walk" && p.camera !== "dive") runtime.walker = null;
+      // (Diving or on the wreckage, the eyes are their own runner's.)
+      if (p.camera !== "walk" && p.camera !== "dive" && p.camera !== "float")
+        runtime.walker = null;
       return;
     }
     const s = st.current;

@@ -41,6 +41,7 @@ type FactsState = Pick<
   | "waveRun"
   | "fireRun"
   | "dive"
+  | "float"
 >;
 
 /** Her name on the card: the player's own when she has one, else hers. */
@@ -62,6 +63,7 @@ export const CAPTION_FRESH_S = 180;
  */
 export function photoCaption(s: FactsState): string {
   if (s.dive.phase !== "off") return "Diving down to her wreck";
+  if (s.float.on) return "Afloat on the wreckage";
   const spec = stageSpec(s);
   const hits = Math.max(1, s.hits.length);
   const since = () => {

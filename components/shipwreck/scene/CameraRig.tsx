@@ -394,7 +394,7 @@ export default function CameraRig({
       };
       // Walking or diving: a double tap is a look drag's, not a fly-to.
       const c = store.getState().camera;
-      if (isDouble && c !== "walk" && c !== "dive")
+      if (isDouble && c !== "walk" && c !== "dive" && c !== "float")
         flyToPoint(e.clientX, e.clientY);
     };
     el.addEventListener("pointerdown", onDown);
@@ -564,7 +564,8 @@ export default function CameraRig({
       return;
     }
 
-    const walker = p.camera === "walk" ? runtime.walker : null;
+    const walker =
+      p.camera === "walk" || p.camera === "float" ? runtime.walker : null;
     if (walker) {
       // First person: the walker's eyes, level with the horizon. The free
       // camera's controls, its bounds and its anchor stay out of it.
@@ -608,6 +609,7 @@ export default function CameraRig({
       p.camera === "walk" ||
       // The dive's first frame before its eyes exist: hold still.
       p.camera === "dive" ||
+      p.camera === "float" ||
       !frame
     ) {
       // Ride with the anchored part.
