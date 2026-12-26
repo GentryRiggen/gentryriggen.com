@@ -60,13 +60,13 @@ export default function RescueHud({
             role="img"
             aria-label={`${saved} of ${total} bugs saved`}
             data-testid="rescue-saved"
-            className="flex gap-2 rounded-full bg-[#fffaec] px-5 py-3 shadow-[0_4px_0_#d8cba2]"
+            className="flex gap-2 rounded-full bg-[#fbf3dc] px-5 py-3 border-[3px] border-[#26331f]"
           >
             {Array.from({ length: total }, (_, i) => (
               <Icon
                 key={i}
                 id="heart"
-                className={`size-9 ${i < saved ? "text-[#ef5b74]" : "text-[#e2d8b8]"}`}
+                className={`size-9 ${i < saved ? "text-[#cf4257]" : "text-[#d8c897]"}`}
               />
             ))}
           </span>

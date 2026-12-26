@@ -145,6 +145,8 @@ export interface ExploreEvents {
 export interface ExploreOptions {
   scene: SceneId;
   bugs: readonly BugId[];
+  /** How well a bug is known: the better, the harder it hides. */
+  starsOf?: (id: BugId) => number;
   /** In the garden a tap says hello; there's nothing to catch. */
   isGarden: boolean;
   isReduced: boolean;
@@ -263,8 +265,13 @@ export function createExplore(options: ExploreOptions) {
     /** Somewhere to hide, and never the same place twice running. */
     const pickPerch = (id: BugId): Perch => {
       const all = habitat.perches[id] ?? [];
-      const others = all.filter((_, i) => i !== lastPerch.get(id));
-      const from = others.length ? others : all;
+      // The first time it is somewhere easy; once they know it, anywhere.
+      const isEasy = (options.starsOf?.(id) ?? 0) === 0;
+      const some = isEasy ? all.slice(0, Math.ceil(all.length / 2)) : all;
+      const others = some.filter(
+        (perch) => all.indexOf(perch) !== lastPerch.get(id)
+      );
+      const from = others.length ? others : some;
       const perch = from[Math.floor(rand() * from.length)];
       lastPerch.set(id, all.indexOf(perch));
       return perch;

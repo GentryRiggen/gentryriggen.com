@@ -1,20 +1,45 @@
-import Link from "next/link";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
-import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
-import { Push } from "./kit";
+import { PAPER, Push } from "./kit";
+import Patch from "./Patch";
 
 interface TitleProps {
   name: string;
+  /** Something came out since this device last looked. */
+  hasNews: boolean;
   onPlay: () => void;
+  onNews: () => void;
   onSettings: () => void;
 }
 
-export default function Title({ name, onPlay, onSettings }: TitleProps) {
+export default function Title({
+  name,
+  hasNews,
+  onPlay,
+  onNews,
+  onSettings,
+}: TitleProps) {
   return (
     <div
       className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-between ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex w-full justify-end">
+      <div className="flex w-full items-start justify-between">
+        <span className="relative">
+          <Push
+            label="What's new"
+            icon="star"
+            tone="paper"
+            onClick={onNews}
+            testId="news"
+          />
+          {hasNews && (
+            <span
+              aria-hidden="true"
+              className="bs-display bs-wiggle absolute -right-4 -bottom-5 rounded-full border-[3px] border-[#26331f] bg-[#cf4257] px-2.5 py-0.5 text-lg text-[#fff8e4]"
+            >
+              NEW!
+            </span>
+          )}
+        </span>
         <Push
           label="Sound and settings"
           icon="gear"
@@ -22,14 +47,14 @@ export default function Title({ name, onPlay, onSettings }: TitleProps) {
           onClick={onSettings}
         />
       </div>
-      <h1 className="bs-pop -mt-10 text-center text-[clamp(4rem,17vmin,10rem)] leading-[0.82] font-bold tracking-tight text-white [text-shadow:0_4px_0_#3f6b1c,0_10px_34px_rgba(20,50,5,0.55)]">
-        Bug
-        <br />
-        <span className="text-[#ffd34a]">Safari</span>
+      <h1 className="bs-pop flex min-h-0 flex-1 items-center justify-center py-2">
+        <Patch className="h-full max-h-[56vmin] w-auto drop-shadow-[0_12px_22px_rgba(15,30,8,0.5)]" />
       </h1>
-      <div className="flex flex-col items-center gap-4">
+      <div className="flex flex-col items-center gap-3 pb-2">
         {name && (
-          <p className="rounded-full bg-[#fffaec] px-5 py-2 text-xl font-semibold text-[#3c5a1e]">
+          <p
+            className={`-rotate-2 rounded-[10px_14px_9px_16px] border-[3px] border-[#26331f] px-5 py-1 text-2xl ${PAPER}`}
+          >
             Hello again, {name}!
           </p>
         )}
@@ -41,12 +66,6 @@ export default function Title({ name, onPlay, onSettings }: TitleProps) {
           onClick={onPlay}
           testId="play"
         />
-        <Link
-          href="/bug-safari/versions"
-          className="pointer-events-auto flex min-h-11 items-center rounded-full px-4 text-base font-medium text-white [text-shadow:0_1px_6px_rgba(20,40,5,0.9)] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none"
-        >
-          What&apos;s new · v{BUG_SAFARI_VERSION}
-        </Link>
       </div>
     </div>
   );

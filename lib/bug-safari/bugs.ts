@@ -73,6 +73,19 @@ export type Way =
   /** Waits under a stone or a leaf until it is lifted. */
   | "hide";
 
+/**
+ * The second hint for the ones that sit still and match: where to look, but
+ * never which one. (The first hint is the bug's own clue.)
+ */
+export const HIDEOUTS: Partial<Record<BugId, string>> = {
+  mantis: "It likes tall green stems. Check every one, from top to bottom!",
+  stickinsect:
+    "It looks just like a twig. Check every branch. Which one has legs?",
+  cicada: "It sits on tree bark, high or low. There's more than one tree!",
+  orbweaver: "Look for a big round web shining in the moonlight.",
+  orchidmantis: "Look at every orchid. One of the flowers has eyes!",
+};
+
 /** A place on the body to tap. `at` names an anchor on the 3D model. */
 export interface Spot {
   at: string;
@@ -248,7 +261,7 @@ export const BUGS: Readonly<Record<BugId, Bug>> = {
     id: "mantis",
     name: "Praying Mantis",
     place: "meadow",
-    way: "crawl",
+    way: "perch",
     clue: "I stand very still and hold my arms up. I can turn my head to look at you.",
     secrets: [
       "A mantis can turn its head to look over its shoulder. Hardly any other insect can do that!",

@@ -52,7 +52,10 @@ export interface Habitat {
   water: { x: number; z: number; rx: number; rz: number } | null;
   hides: Hide[];
   flowers: Perch[];
-  /** Named perches for the bugs that sit still. */
+  /**
+   * Everywhere a bug that sits still may hide, the easier spots first. Lots
+   * of them, so nobody is ever twice in the same place.
+   */
   perches: Partial<Record<string, Perch[]>>;
   update: (t: number, dt: number) => void;
   dispose: () => void;
@@ -1109,6 +1112,130 @@ function bark(seed: number, light = "#8a6540", dark = "#4d3520") {
 
 const FLAT = new THREE.Quaternion();
 
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Sitting on something: head toward `ahead`, feet away from `out`. */
+function sitting(
+  at: THREE.Vector3,
+  ahead: THREE.Vector3,
+  out: THREE.Vector3
+): Perch {
+  const z = ahead.clone().normalize();
+  const x = out.clone().cross(z).normalize();
+  const y = z.clone().cross(x);
+  return {
+    at,
+    facing: new THREE.Quaternion().setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(x, y, z)
+    ),
+  };
+}
+
+/** Along a stem from a to b, `k` of the way, on the side `out` points to. */
+function along(a: Vec, b: Vec, k: number, out: Vec, gap: number): Perch {
+  const from = new THREE.Vector3(...a);
+  const to = new THREE.Vector3(...b);
+  const side = new THREE.Vector3(...out).normalize();
+  return sitting(
+    from.clone().lerp(to, k).addScaledVector(side, gap),
+    to.clone().sub(from),
+    side
+  );
+}
+
+/** Head up on a tree's bark, `turn` round from the side that faces us. */
+function onTrunk(
+  tree: { x: number; z: number; r: number },
+  y: number,
+  turn: number,
+  lean: number
+): Perch {
+  const out = new THREE.Vector3(Math.sin(turn), 0, Math.cos(turn));
+  const r = tree.r * (1 - (y + 0.3) * 0.033) - 0.05;
+  return sitting(
+    new THREE.Vector3(tree.x + out.x * r, y, tree.z + out.z * r),
+    UP.clone().applyAxisAngle(out, lean),
+    out
+  );
+}
+
+/** The same perches on something that was put down and turned. */
+function placed(
+  perches: Perch[],
+  x: number,
+  z: number,
+  turn: number,
+  scale = 1
+): Perch[] {
+  const q = new THREE.Quaternion().setFromAxisAngle(UP, turn);
+  return perches.map(({ at, facing }) => ({
+    at: at
+      .clone()
+      .multiplyScalar(scale)
+      .applyQuaternion(q)
+      .add(new THREE.Vector3(x, 0, z)),
+    facing: q.clone().multiply(facing),
+  }));
+}
+
+/** A forked branch stuck in the ground, and where a thin bug may lie on it. */
+function twigBranch(isGreen: boolean, seed: number) {
+  const branch = new THREE.Group();
+  const twig = isGreen
+    ? matte("#6f9a4a", { roughness: 0.7 })
+    : bark(seed, "#8d6e45", "#5a4024");
+  const fork: Vec[] = [
+    [0, 0, 0],
+    [0.35, 1.3, 0.1],
+    [1.4, 1.95, 0.25],
+    [2.7, 2.2, 0.2],
+  ];
+  const left: Vec[] = [
+    [0.35, 1.3, 0.1],
+    [-0.3, 2.1, 0.1],
+    [-0.5, 2.8, 0.2],
+  ];
+  const thick = isGreen ? 0.7 : 1;
+  branch.add(
+    limb(
+      fork,
+      [0.13, 0.1, 0.07, 0.03].map((r) => r * thick),
+      twig
+    ),
+    limb(
+      left,
+      [0.08, 0.05, 0.02].map((r) => r * thick),
+      twig
+    ),
+    limb(
+      [
+        [1.4, 1.95, 0.25],
+        [1.75, 2.6, 0.3],
+      ],
+      [0.05, 0.02],
+      twig
+    )
+  );
+  const leafMat = matte("#7fb03c", { side: THREE.DoubleSide });
+  for (const [x, y] of [
+    [-0.5, 2.8],
+    [1.8, 2.65],
+    [2.75, 2.25],
+    [2.1, 1.98],
+  ]) {
+    const leaf = ball([0.24, 0.02, 0.12], [x + 0.12, y, 0.25], leafMat, true);
+    leaf.rotation.z = -0.5;
+    branch.add(leaf);
+  }
+  const spots = [
+    along(fork[1], fork[2], 0.65, [-0.3, 0.75, 0.6], 0.02),
+    along(fork[2], fork[3], 0.4, [0, 0.8, 0.6], 0),
+    along(fork[0], fork[1], 0.6, [0.6, 0, 0.8], 0.06),
+    along(left[1], left[0], 0.35, [-0.5, 0, 0.85], 0.02),
+  ];
+  return { branch, spots };
+}
+
 function hideAt(lid: THREE.Object3D, x: number, z: number, dirt: string): Hide {
   const root = new THREE.Group();
   root.position.set(x, 0, z);
@@ -1260,6 +1387,18 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
     addHide(rock([0.8, 0.5, 0.66], "#a39c8c", 1.5), -4.4, 0.6, "#5a4326");
     addHide(broadLeaf(1.7, 1.15, "#7fb23a", "#4f8a2a"), 4.6, 0.9, "#5a4326");
     put(rock([1.3, 0.9, 1], "#a8a294", 4, true), -9.6, 0, -4.4);
+    // Tall green stems, for somebody tall and green.
+    perches.mantis = [
+      [3.1, -1.7, 0.2],
+      [-3.3, -1.5, 2.7],
+      [7.4, -0.9, 2.9],
+      [-8, -0.4, 0.3],
+    ].flatMap(([x, z, turn], i) => {
+      const { branch, spots } = twigBranch(true, i);
+      branch.scale.setScalar(0.72);
+      put(branch, x, 0, z, turn);
+      return placed(spots.slice(0, 3), x, z, turn, 0.72);
+    });
     put(rock([0.9, 0.6, 0.7], "#b0a898", 6), 8.6, 0, -4.6);
   }
 
@@ -1715,83 +1854,53 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
     addHide(rock([0.8, 0.48, 0.66], "#8f8a7c", 2, true), -3.4, 0.7, "#3b2a18");
     addHide(broadLeaf(1.8, 1.25, "#c9762c", "#a5521f"), 0.6, 1.5, "#3b2a18");
     addHide(rock([0.72, 0.42, 0.6], "#9b9284", 5, true), 4.3, 0.4, "#3b2a18");
-    // A twiggy branch for the stick insect.
-    const branch = new THREE.Group();
-    const twig = bark(5, "#8d6e45", "#5a4024");
-    branch.add(
-      limb(
-        [
-          [0, 0, 0],
-          [0.35, 1.3, 0.1],
-          [1.4, 1.95, 0.25],
-          [2.7, 2.2, 0.2],
-        ],
-        [0.13, 0.1, 0.07, 0.03],
-        twig
-      ),
-      limb(
-        [
-          [0.35, 1.3, 0.1],
-          [-0.3, 2.1, 0.1],
-          [-0.5, 2.8, 0.2],
-        ],
-        [0.08, 0.05, 0.02],
-        twig
-      ),
-      limb(
-        [
-          [1.4, 1.95, 0.25],
-          [1.75, 2.6, 0.3],
-        ],
-        [0.05, 0.02],
-        twig
-      )
-    );
-    const leafMat = matte("#7fb03c", { side: THREE.DoubleSide });
-    for (const at of [
-      [-0.5, 2.8],
-      [1.8, 2.65],
-      [2.75, 2.25],
-      [2.1, 1.98],
-    ]) {
-      const leaf = ball(
-        [0.24, 0.02, 0.12],
-        [at[0] + 0.12, at[1], 0.25],
-        leafMat,
-        true
-      );
-      leaf.rotation.z = -0.5;
-      branch.add(leaf);
-    }
-    put(branch, 5.1, 0, -1.6, 0.12);
+    // Twiggy branches. One of them has a twig too many.
     perches.stickinsect = [
-      {
-        at: new THREE.Vector3(6.35, 1.78, -1.25),
-        facing: new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(-0.28, Math.PI / 2 + 0.12, 0, "YXZ")
-        ),
-      },
-    ];
+      [5.1, -1.6, 0.12, 1],
+      [-8.4, -0.5, 0.35, 0.85],
+      [8.6, 0.6, 2.75, 0.75],
+      [-0.6, -2.1, 0.5, 0.62],
+      [-5.4, -2.0, 2.6, 1.08],
+    ].flatMap(([x, z, turn, scale], i) => {
+      const { branch, spots } = twigBranch(false, i + 5);
+      branch.scale.setScalar(scale);
+      put(branch, x, 0, z, turn);
+      return placed(spots, x, z, turn, scale);
+    });
   }
 
   if (id === "night") {
     scatter(["moon", "violet", "moon", "daisy"], 15, 61, 0.9);
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 1.35, 9, 32, 6),
-      bark(19, "#6b6a7c", "#33344a")
-    );
-    trunk.castShadow = true;
-    trunk.receiveShadow = true;
-    put(trunk, 6.9, 4.2, -2.9);
-    perches.cicada = [
-      {
-        at: new THREE.Vector3(6.62, 1.75, -1.72),
-        // Head up, tummy to the bark.
-        facing: new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(-Math.PI / 2, 0, -0.25, "YXZ")
-        ),
-      },
+    const trees = [
+      { x: 6.9, z: -2.9, r: 1.35 },
+      { x: -8.1, z: -3.2, r: 1.2 },
+      { x: 1.7, z: -4.0, r: 0.85 },
     ];
+    const skin = bark(19, "#6b6a7c", "#33344a");
+    for (const tree of trees) {
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(tree.r * 0.7, tree.r, 9, 32, 6),
+        skin
+      );
+      trunk.castShadow = true;
+      trunk.receiveShadow = true;
+      put(trunk, tree.x, 4.2, tree.z);
+    }
+    // Any tree, any height, a little round the side or not.
+    perches.cicada = [
+      [0, 1.75, -0.25],
+      [1, 1.5, 0.2],
+      [2, 1.7, 0.1],
+      [0, 2.7, 0.35],
+      [1, 2.6, 0.5],
+      [2, 2.8, -0.35],
+      [0, 0.75, -0.6],
+      [1, 0.8, 0.75],
+      [0, 2.2, -0.85],
+      [2, 1.05, 0.55],
+    ].map(([tree, y, turn], i) =>
+      onTrunk(trees[tree], y, turn, ((i % 3) - 1) * 0.3)
+    );
     // The orb web, between two stalks.
     const web = new THREE.Group();
     const stalk = matte("#3c6a58");
@@ -1856,11 +1965,13 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
     }
     web.add(dew);
     web.rotation.x = -0.16;
-    put(web, -4.7, 1.85, -1.6, 0.16);
+    // She spins somewhere new every night.
+    const webX = [-4.7, 3.6, -1.2][Math.floor(Math.random() * 3)];
+    put(web, webX, 1.85, -1.6, 0.16);
     web.rotation.set(-0.16, 0.16, 0);
     perches.orbweaver = [
       {
-        at: new THREE.Vector3(-4.7, 1.85, -1.55),
+        at: new THREE.Vector3(webX, 1.85, -1.55),
         // She hangs head down, facing us.
         facing: new THREE.Quaternion().setFromEuler(
           new THREE.Euler(Math.PI / 2 - 0.16, 0.16, 0, "YXZ")
@@ -1950,35 +2061,49 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
     }
     addHide(broadLeaf(1.9, 1.35, "#4fae4c", "#237a3c"), -3.6, 1.0, "#3a2a18");
     addHide(rock([0.8, 0.46, 0.66], "#7d8a78", 4, true), 3.7, 1.2, "#3a2a18");
-    // The orchid that isn't only an orchid.
-    const stem = limb(
-      [
-        [0, 0, 0],
-        [0.12, 0.8, 0.05],
-        [0.5, 1.5, 0.15],
-        [1.2, 1.75, 0.25],
-      ],
-      [0.06, 0.05, 0.04, 0.02],
-      matte("#4d9a40")
-    );
-    put(stem, 4.6, 0, -1.9);
-    for (const [x, y, z, k] of [
-      [5.1, 1.45, -1.75, 1],
-      [5.95, 1.7, -1.62, 2],
-      [5.5, 1.62, -1.7, 3],
-    ]) {
-      const f = flower("orchid", 0.05, k);
-      put(f.group, x, y, z, 0);
-      f.group.rotation.x = 0.6;
-    }
+    // Orchids, and one that isn't only an orchid.
+    const stemGreen = matte("#4d9a40");
     perches.orchidmantis = [
-      {
-        at: new THREE.Vector3(5.35, 1.72, -1.45),
-        facing: new THREE.Quaternion().setFromEuler(
-          new THREE.Euler(0, -0.7, 0)
+      [4.6, -1.9, 1],
+      [-6.9, -1.7, 1.12],
+      [0.2, -2.4, 0.9],
+      [7.3, -0.8, 0.8],
+    ].flatMap(([x, z, tall], i) => {
+      put(
+        limb(
+          [
+            [0, 0, 0],
+            [0.12, 0.8 * tall, 0.05],
+            [0.5, 1.5 * tall, 0.15],
+            [1.2, 1.75 * tall, 0.25],
+          ],
+          [0.06, 0.05, 0.04, 0.02],
+          stemGreen
         ),
-      },
-    ];
+        x,
+        0,
+        z
+      );
+      [
+        [0.5, 1.45, 0.15],
+        [1.35, 1.7, 0.28],
+        [0.9, 1.62, 0.2],
+      ].forEach(([dx, y, dz], k) => {
+        const f = flower("orchid", 0.05, k + 1);
+        put(f.group, x + dx, y * tall, z + dz, 0);
+        f.group.rotation.x = 0.6;
+      });
+      return [
+        [0.75, 1.72, 0.45, -0.7],
+        [1.45, 1.86, 0.5, 0.6],
+        [0.42, 1.55, 0.42, -0.2],
+      ].map(([dx, y, dz, turn]) => ({
+        at: new THREE.Vector3(x + dx, y * tall, z + dz),
+        facing: new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(0, turn + i * 0.3, 0)
+        ),
+      }));
+    });
   }
 
   const update = (t: number, dt: number) => {
