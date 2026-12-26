@@ -246,7 +246,13 @@ describe("every event in the schema", () => {
   });
 
   it("rejects every event on any other game's site", async () => {
-    const sites = ["plane-builder", "ship-builder", "flamelings", "shipwreck"];
+    const sites = [
+      "plane-builder",
+      "ship-builder",
+      "flamelings",
+      "shipwreck",
+      "bug-safari",
+    ];
     for (const name of GAME_EVENT_NAMES) {
       for (const other of sites.filter((s) => s !== GAME_EVENTS[name].site)) {
         await assertFails(create(anon(), docFor(name, { site: other })));

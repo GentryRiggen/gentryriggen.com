@@ -5,7 +5,8 @@ export type Site =
   | "planet-smasher"
   | "ever-onward"
   | "flamelings"
-  | "shipwreck";
+  | "shipwreck"
+  | "bug-safari";
 export const SITES: readonly Site[] = [
   "home",
   "ship-builder",
@@ -14,6 +15,7 @@ export const SITES: readonly Site[] = [
   "ever-onward",
   "flamelings",
   "shipwreck",
+  "bug-safari",
 ];
 
 export type Device = "mobile" | "tablet" | "desktop";

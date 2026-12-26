@@ -349,3 +349,26 @@ export function summarizeShipwreck(events: GameEvent[]): ShipwreckSummary {
     shipEnds: tally(ends.map((e) => `${shipOf(e)} · ${str(e, "outcome")}`)),
   };
 }
+
+export interface BugSafariSummary {
+  /** What was opened from the map. */
+  opens: Count[];
+  /** First meetings, by bug. */
+  found: Count[];
+  /** Every bug found: somebody finished the book. */
+  fullBooks: number;
+  rescues: number;
+  raised: Count[];
+}
+
+export function summarizeBugSafari(events: GameEvent[]): BugSafariSummary {
+  const found = ofName(events, "bs_found");
+  const done = ofName(events, "bs_done").map((e) => str(e, "what"));
+  return {
+    opens: tally(ofName(events, "bs_open").map((e) => str(e, "where"))),
+    found: tally(found.map((e) => str(e, "bug"))),
+    fullBooks: found.filter((e) => num(e, "kinds") === 30).length,
+    rescues: done.filter((what) => what === "rescue").length,
+    raised: tally(done.filter((what) => what !== "rescue")),
+  };
+}

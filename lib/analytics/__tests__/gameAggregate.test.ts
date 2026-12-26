@@ -1,5 +1,6 @@
 import type { GameEvent } from "../gameEvents";
 import {
+  summarizeBugSafari,
   summarizeFlamelings,
   summarizePlane,
   summarizeShip,
@@ -385,4 +386,25 @@ describe("summarizeShipwreck", () => {
     expect(empty.averageOpenedByShip).toEqual([]);
     expect(empty.averageSinkMinutes).toBeNull();
   });
+});
+
+it("sums up Bug Safari", () => {
+  const ev = (
+    name: GameEvent["name"],
+    props: GameEvent["props"]
+  ): GameEvent => ({ site: "bug-safari", name, props, day: "2026-12-25" });
+  const summary = summarizeBugSafari([
+    ev("bs_open", { where: "rescue" }),
+    ev("bs_open", { where: "rescue" }),
+    ev("bs_open", { where: "beach" }),
+    ev("bs_found", { bug: "snail", kinds: 3 }),
+    ev("bs_found", { bug: "cicada", kinds: 30 }),
+    ev("bs_done", { what: "rescue" }),
+    ev("bs_done", { what: "luna" }),
+  ]);
+  expect(summary.opens[0]).toEqual({ key: "rescue", views: 2 });
+  expect(summary.found).toHaveLength(2);
+  expect(summary.fullBooks).toBe(1);
+  expect(summary.rescues).toBe(1);
+  expect(summary.raised).toEqual([{ key: "luna", views: 1 }]);
 });

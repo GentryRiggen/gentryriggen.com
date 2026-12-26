@@ -191,6 +191,7 @@ describe("create", () => {
   it.each([
     ["a home event", { site: "home", path: "/" }],
     ["a ship-builder subpath", { path: "/ship-builder/versions" }],
+    ["a bug-safari event", { site: "bug-safari", path: "/bug-safari" }],
     [
       "a plane-builder event",
       { site: "plane-builder", path: "/plane-builder" },
@@ -275,6 +276,10 @@ describe("create", () => {
     ["home with a ship-builder path", { site: "home", path: "/ship-builder" }],
     ["ship-builder with the home path", { site: "ship-builder", path: "/" }],
     ["a ship-builder lookalike path", { path: "/ship-builderx" }],
+    [
+      "bug-safari with another game's path",
+      { site: "bug-safari", path: "/bug-safaris" },
+    ],
     [
       "plane-builder with a ship-builder path",
       { site: "plane-builder", path: "/ship-builder" },

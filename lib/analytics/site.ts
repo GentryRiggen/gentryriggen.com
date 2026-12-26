@@ -27,5 +27,8 @@ export function siteForPath(pathname: string): Site | null {
   if (path === "/shipwreck" || path.startsWith("/shipwreck/")) {
     return "shipwreck";
   }
+  if (path === "/bug-safari" || path.startsWith("/bug-safari/")) {
+    return "bug-safari";
+  }
   return null;
 }
