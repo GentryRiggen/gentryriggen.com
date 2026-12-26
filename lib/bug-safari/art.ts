@@ -16,7 +16,7 @@ export function thumbUrl(id: BugId): string {
 }
 
 export function placeUrl(
-  id: PlaceId | "garden" | "raise" | "rescue" | "dress"
+  id: PlaceId | "garden" | "raise" | "rescue" | "dress" | "race"
 ): string {
   return `/bug-safari/v${ART_VERSION}/place-${id}.webp`;
 }
@@ -43,9 +43,13 @@ export function hatUrl(id: HatId): string {
 /** Every picture, kept on the device so the game plays with no internet. */
 export const ALL_PICTURES: readonly string[] = [
   ...ALL_BUGS.map((bug) => thumbUrl(bug.id)),
-  ...[...PLACE_IDS, "garden" as const, "rescue" as const, "dress" as const].map(
-    placeUrl
-  ),
+  ...[
+    ...PLACE_IDS,
+    "garden" as const,
+    "rescue" as const,
+    "dress" as const,
+    "race" as const,
+  ].map(placeUrl),
   ...BABY_IDS.map(babyUrl),
   ...READY_TRICKS.map(trickUrl),
   ...RARE_IDS.map(rareUrl),

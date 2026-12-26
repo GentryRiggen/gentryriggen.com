@@ -17,7 +17,8 @@ export type OpenedId =
   | "rescue"
   | "raise"
   | "tricks"
-  | "dress";
+  | "dress"
+  | "race";
 
 const opened = new Set<OpenedId>();
 

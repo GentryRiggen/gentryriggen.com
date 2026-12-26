@@ -22,6 +22,7 @@ export const CHANGELOG: readonly Release[] = [
       "New sneaky ones in the meadow and the jungle: a caterpillar like a twig, a bug like a thorn, a living leaf and a butterfly like a dead leaf",
       "Bug Tricks: new ways to catch bugs that nothing else will find. Shake the Tree and catch who falls in your umbrella! Do the Worm Dance and see who pops up!",
       "Rare colours, all of them real! Learn a bug's three secrets, and one day a pink grasshopper or a white butterfly may turn up",
+      "Slow bug races! Pick a bug, cheer it on, and watch out for naps. There's a ribbon for everybody",
       "Dress-up: put a hat on any bug you've met, and take its photo",
       "More tricks are on the way",
     ],

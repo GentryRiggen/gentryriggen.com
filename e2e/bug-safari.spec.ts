@@ -232,6 +232,35 @@ test("bugs met on one device are there on the next", async ({ browser }) => {
   await phone.context.close();
 });
 
+test("a slow bug race ends with a ribbon for everybody", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "bug-safari:v2",
+      JSON.stringify({ schema: 3, met: { snail: 1 }, seenPlaces: ["meadow"] })
+    );
+    localStorage.setItem("gr:invited:bug-safari", "1");
+  });
+  await page.goto("/bug-safari");
+  await ready(page);
+  await page.getByTestId("play").click();
+  await ready(page);
+  await page.getByTestId("open-race").click();
+  await ready(page);
+  await page.getByTestId("racer-snail").click();
+  await ready(page);
+  await page.getByTestId("cheer-on").click();
+  await expect(page.getByTestId("ribbons").getByRole("listitem")).toHaveCount(
+    4,
+    { timeout: 180_000 }
+  );
+  await page.getByTestId("race-again").click();
+  await expect(page.getByTestId("racer-snail")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a trick catches somebody, and a hat fits them", async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];

@@ -27,6 +27,7 @@ interface SafariMapProps {
   onRescue: () => void;
   onTricks: () => void;
   onDress: () => void;
+  onRace: () => void;
   onBook: () => void;
   onSettings: () => void;
   onSay: (text: string) => void;
@@ -46,6 +47,7 @@ export default function SafariMap({
   onRescue,
   onTricks,
   onDress,
+  onRace,
   onBook,
   onSettings,
   onSay,
@@ -183,6 +185,17 @@ export default function SafariMap({
             kinds > 0
               ? onDress()
               : onSay("Find a bug first. Then you can put a hat on it!")
+          }
+        />
+        <Ticket
+          name="Bug Races"
+          picture={placeUrl("race")}
+          isLocked={kinds === 0}
+          testId="open-race"
+          onClick={() =>
+            kinds > 0
+              ? onRace()
+              : onSay("Find a bug first. Then you can cheer for it in a race!")
           }
         />
         <Ticket
