@@ -800,6 +800,7 @@ describe("shipwreck specifics", () => {
       "cinematic",
       "walk",
       "dive",
+      "float",
     ]) {
       await assertSucceeds(create(anon(), camera(name)));
     }

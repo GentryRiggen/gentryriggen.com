@@ -598,7 +598,7 @@ service cloud.firestore {
           && (!('ship' in p) || p.ship in ['titanic', 'olympic', 'lusitania', 'empress', 'storstad', 'fitzgerald', 'carpathia', 'britannic', 'concordia', 'poseidon', 'triumph', 'icon', 'legend', 'wonder', 'heritage', 'asphalt', 'normandie', 'arizona', 'endurance', 'doria', 'stockholm', 'elizabeth', 'mary', 'vasa', 'lexington', 'felicity', 'winterhaven']))
         || (name == 'shipwreck_camera'
           && p.keys().hasOnly(['camera']) && p.keys().hasAll(['camera'])
-          && p.camera in ['orbit', 'bridge', 'stern', 'lifeboat', 'underwater', 'cinematic', 'walk', 'dive']);
+          && p.camera in ['orbit', 'bridge', 'stern', 'lifeboat', 'underwater', 'cinematic', 'walk', 'dive', 'float']);
     }
 
     function validBugSafariEvent(name, p) {

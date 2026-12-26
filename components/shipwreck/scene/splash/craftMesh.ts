@@ -44,6 +44,19 @@ function tri(l: Lists, k: number, c: RGB, a: P3, b: P3, d: P3): void {
   }
 }
 
+/** The same quad, split across its other diagonal. */
+function flipped(
+  l: Lists,
+  k: number,
+  c: RGB,
+  a: P3,
+  b: P3,
+  d: P3,
+  e: P3
+): void {
+  quad(l, k, c, b, d, e, a);
+}
+
 function quad(l: Lists, k: number, c: RGB, a: P3, b: P3, d: P3, e: P3): void {
   tri(l, k, c, a, b, d);
   tri(l, k, c, a, d, e);
@@ -88,10 +101,13 @@ function hull(
     const w = Math.max(0.02, halfAt(x, size.length, size.beam));
     return [x * (0.94 + 0.06 * f), y + (y > 0 ? 0.16 * t * t : 0), w * f];
   };
-  for (let i = 0; i < n; i += 1)
+  for (let i = 0; i < n; i += 1) {
+    // Sides that bulge outside and hollow inside, so the wood within never
+    // shows through the paint.
+    const side = i < n / 2 ? quad : flipped;
     for (const s of [1, -1]) {
       const at = (j: number, f: number, y: number) => row(j, f * s, y);
-      quad(
+      side(
         l,
         k,
         out,
@@ -118,7 +134,7 @@ function hull(
         at(i + 1, 1.04, top + rimM),
         at(i, 1.04, top + rimM)
       );
-      quad(
+      side(
         l,
         k,
         inside,
@@ -137,6 +153,7 @@ function hull(
         at(i, 0, 0.1)
       );
     }
+  }
 }
 
 /** How deep a boat sits (m). */
@@ -159,7 +176,17 @@ export function buildCraftGeometry(): InstancedBufferGeometry {
       0,
       plank,
       [x, 0.36, 0],
-      [0.3, 0.06, halfAt(x, CRAFT_SIZE.row.length, CRAFT_SIZE.row.beam) * 1.7]
+      [0.3, 0.06, halfAt(x, CRAFT_SIZE.row.length, CRAFT_SIZE.row.beam) * 1.4]
+    );
+  // The posts her planks meet at, bow and stern.
+  const { length, depth } = CRAFT_SIZE.row;
+  for (const end of [-1, 1])
+    box(
+      l,
+      0,
+      wood,
+      [end * length * 0.488, depth / 2 - DRAFT_M + 0.1, 0],
+      [length * 0.042, depth + 0.2, 0.11]
     );
   const orange: RGB = [0.95, 0.17, 0.015];
   hull(l, 1, CRAFT_SIZE.motor, orange, orange, [0.16, 0.17, 0.18], 0.14);

@@ -221,8 +221,29 @@ export interface ShipwreckSceneHooks {
    * then applied, so a test that places at once should skip first.
    */
   placeDive(x: number, y: number, z: number, yaw: number, pitch: number): void;
+  /** Onto the wreckage (as the Float button), and off it. */
+  startFloat(): void;
+  leaveFloat(): void;
+  /** Hops to the piece in reach; blows the whistle; swaps the view. */
+  hopFloat(): void;
+  whistleFloat(): void;
+  swapFloatView(): void;
+  /** The wreckage as the player floats on it, or null. */
+  getFloat(): FloatHookInfo | null;
   /** The dive now, or null when not diving. */
   getDive(): DiveHookInfo | null;
+}
+
+/** What `getFloat()` reports (m from the field's middle, three axes). */
+export interface FloatHookInfo {
+  on: string;
+  near: string | null;
+  isHopping: boolean;
+  isOutside: boolean;
+  isBoatComing: boolean;
+  look: number;
+  ridden: string[];
+  rides: { kind: string; x: number; z: number }[];
 }
 
 /** What `getDive()` reports (earth frame, m). */

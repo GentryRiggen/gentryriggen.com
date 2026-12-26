@@ -1,4 +1,4 @@
-import type { Group, Object3D } from "three";
+import { Vector3, type Group, type Object3D } from "three";
 import type { TitanicHandles } from "@/components/shipwreck/model/shipModel";
 import type {
   DiveSite,
@@ -9,6 +9,7 @@ import type {
   SubState,
   WreckLie,
 } from "@/lib/shipwreck/dive";
+import { startHop, whistle, type FloatState } from "@/lib/shipwreck/float";
 import type { SplashPlan } from "@/lib/shipwreck/people/splash";
 import type { PlaceId } from "@/lib/shipwreck/places";
 import type { StormSpec } from "@/lib/shipwreck/ships/types";
@@ -153,6 +154,13 @@ export interface SceneRuntime {
     yaw: number;
     pitch: number;
   } | null;
+  /** On the wreckage (FloatRunner, priority −1.5), null when not. */
+  float: FloatRuntime | null;
+  /**
+   * The moonlight round the player on the wreckage at night, for its
+   * pieces' shader (`float/rideMesh.ts`): where, and how strong (0: off).
+   */
+  floatLight: { uEye: { value: Vector3 }; uGlow: { value: number } };
   /** True while floating and looking under (clear water, her lights on). */
   walkLookUnder: boolean;
   /** Bumped each time the walker goes into the sea (the splash). */
@@ -381,6 +389,22 @@ export interface DiveRuntime {
   sub: SubState;
 }
 
+/** The float as the scene and its HUD see it (`SceneRuntime.float`). */
+export interface FloatRuntime {
+  state: FloatState;
+  /** The field's middle (three x, z). */
+  x: number;
+  z: number;
+  /** Seen from behind (the figure drawn), or out of their own eyes. */
+  isOutside: boolean;
+  /** The figure may be drawn (the parents' choice, never a war grave). */
+  canSeeMe: boolean;
+  /** Count up on each soft bump, whistle and lifeboat's arrival. */
+  bumps: number;
+  whistles: number;
+  boats: number;
+}
+
 /** A glass lift ride as the scene sees it (`SceneRuntime.walkRide`). */
 export interface WalkRide {
   lift: string;
@@ -475,6 +499,8 @@ export function createSceneRuntime(): SceneRuntime {
     walker: null,
     dive: null,
     divePlace: null,
+    float: null,
+    floatLight: { uEye: { value: new Vector3() }, uGlow: { value: 0 } },
     walkLookUnder: false,
     walkSplash: 0,
     walkCanReboard: false,
@@ -564,6 +590,25 @@ export function requestDivePlace(
 /** The dive's sonar pinged (the HUD's button): its sound plays (R22, R28). */
 export function pingDiveSonar(runtime: SceneRuntime): void {
   if (runtime.dive) runtime.dive.pings += 1;
+}
+
+/** Hops to the piece in reach (the HUD's button). */
+export function floatHop(runtime: SceneRuntime): void {
+  if (runtime.float) startHop(runtime.float.state);
+}
+
+/** Blows the whistle; the first time, a lifeboat comes. */
+export function floatWhistle(runtime: SceneRuntime): void {
+  const f = runtime.float;
+  if (!f || !f.canSeeMe) return;
+  f.whistles += 1;
+  whistle(f.state);
+}
+
+/** From behind the player, or out of their own eyes. */
+export function floatSwapView(runtime: SceneRuntime): void {
+  const f = runtime.float;
+  if (f?.canSeeMe) f.isOutside = !f.isOutside;
 }
 
 /** Stops (or lets) the walk input move the walker: the end card's gate. */

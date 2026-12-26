@@ -47,6 +47,7 @@ import Captions from "./Captions";
 import CarsToasted from "./CarsToasted";
 import MoneyLost, { MoneyFinish } from "./MoneyLost";
 import DiveButton from "./DiveButton";
+import FloatButton, { useCanFloat } from "./FloatButton";
 import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
 import { entryContextNow } from "./placesContext";
@@ -72,6 +73,7 @@ export const CAMERA_LABEL: Record<CameraId, string> = {
   cinematic: "Movie camera",
   walk: "Walk the deck",
   dive: "Dive",
+  float: "On the wreckage",
 };
 
 /** A camera's name for her: a sailing ship (the Vasa) has no bridge, so
@@ -89,6 +91,7 @@ const CAMERA_ICON: Record<CameraId, IconName> = {
   cinematic: "cinematic",
   walk: "walk",
   dive: "dive",
+  float: "raft",
 };
 
 /** A room entry's picture (the data names it; the HUD draws it). */
@@ -196,6 +199,8 @@ interface HudProps {
    * button's place.
    */
   onDive?: () => void;
+  /** Onto the wreckage (1.79): with it, the rail's Float button. */
+  onFloat?: () => void;
   /** "Snap a photo" (1.59): with it, the camera joins the rail. */
   onPhoto?: () => void;
   /** The people shown (1.78): the grown-ups' choice, in Help. */
@@ -221,6 +226,7 @@ export default function Hud({
   walked = false,
   onWalked,
   onDive,
+  onFloat,
   onPhoto,
   people = "splash",
   onPeople,
@@ -281,6 +287,8 @@ export default function Hud({
     canDive(s.track, s.done, s.ram !== null)
   );
   const showDive = !!onDive && atEnd && restsOnFloor;
+  const canFloat = useCanFloat(store);
+  const showFloat = !!onFloat && canFloat && !walking;
   const [panel, setPanel] = useState<"places" | "cameras" | null>(null);
   // Start inside: the rooms you can stand in right now, worked out only
   // while the picker is open (it re-renders each minute of the night).
@@ -310,6 +318,7 @@ export default function Hud({
     (hidden ? 0 : 1) +
     (sound && soundInRail ? 1 : 0) +
     (onPhoto ? 1 : 0) +
+    (showFloat ? 1 : 0) +
     (walking ? 0 : wideScreen ? 4 : 5);
   const fits = middleH === null ? railN : railRows(middleH, railN, !hidden);
   // Not all fit in one column (a phone): the first few, then "More", which
@@ -414,6 +423,7 @@ export default function Hud({
         onWalked={onWalked}
       />
     ),
+    showFloat && onFloat && <FloatButton key="float" onFloat={onFloat} />,
     !walking && (
       <button
         key="xray"
@@ -635,8 +645,11 @@ export default function Hud({
               >
                 {/* Walking: only on a ship with a walk map. */}
                 {CAMERA_IDS.filter(
-                  // The dive only by its own buttons (spec R1).
-                  (id) => id !== "dive" && (id !== "walk" || canWalk)
+                  // A dive or a float only by its own buttons (spec R1).
+                  (id) =>
+                    id !== "dive" &&
+                    id !== "float" &&
+                    (id !== "walk" || canWalk)
                 ).map((id) => (
                   <button
                     key={id}

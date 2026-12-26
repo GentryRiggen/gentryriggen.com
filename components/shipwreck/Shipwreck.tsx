@@ -151,6 +151,8 @@ import PhotoFlash from "./photo/PhotoFlash";
 import { usePhotoSnap } from "./photo/usePhotoSnap";
 import { createSceneRuntime } from "./scene/runtime";
 import DiveHud from "./ui/DiveHud";
+import FloatHud from "./ui/FloatHud";
+import { floatFieldNow } from "./scene/float/field";
 import { sceneHooks } from "./scene/sceneHooks";
 import ChallengeGrid from "./ui/ChallengeGrid";
 import EndCard from "./ui/EndCard";
@@ -463,6 +465,8 @@ export default function Shipwreck() {
   // Diving (the end card's "Dive to her" or the rail's Dive): the dive's
   // own HUD; the end card waits for Back up (R25).
   const diving = useStore(playback, (s) => s.dive.phase !== "off");
+  // On the wreckage (1.79): its own HUD too.
+  const floating = useStore(playback, (s) => s.float.on);
   const playingShip = useStore(playback, (s) => s.ship);
   // Movie mode: the HUD tucked away, the movie's bars and cards instead.
   const movie = useStore(playback, (s) => s.movie);
@@ -476,7 +480,12 @@ export default function Shipwreck() {
     screen === "challenges";
   const scenePaused = isGame && isCovered && previewDone;
   const showEnd =
-    screen === "night" && run !== null && atEnd && !endDismissed && !diving;
+    screen === "night" &&
+    run !== null &&
+    atEnd &&
+    !endDismissed &&
+    !diving &&
+    !floating;
 
   // The chosen ship: the save's (a 1.0 save has none: the Titanic).
   const ship = shipOf(save);
@@ -1244,6 +1253,15 @@ export default function Shipwreck() {
     if (!s.startDive(from, foundOf(currentShipwreckSave(), s.ship))) return;
     trackCamera("dive");
   }, []);
+  /** Onto the wreckage, from the end card, the rail or the water. */
+  const beginFloat = useCallback(() => {
+    const s = playback.getState();
+    if (s.float.on || !floatFieldNow(s)) return;
+    s.startFloat();
+    trackCamera("float");
+  }, []);
+  /** Off it: the end card if she is gone for good, else the free camera. */
+  const leaveFloat = useCallback(() => playback.getState().leaveFloat(), []);
   const diveFromRail = useCallback(() => beginDive("wreck"), [beginDive]);
   /**
    * Back up (R25): to where the dive began. From the end card, the end
@@ -1637,7 +1655,12 @@ export default function Shipwreck() {
         />
       )}
       {screen === "night" && run && (
-        <WalkHud store={playback} runtime={runtime} hidden={showEnd} />
+        <WalkHud
+          store={playback}
+          runtime={runtime}
+          hidden={showEnd}
+          onFloat={beginFloat}
+        />
       )}
       {screen === "night" && run && (
         <Hud
@@ -1647,7 +1670,7 @@ export default function Shipwreck() {
           onBack={goTitle}
           sound={sound}
           side={panels}
-          hidden={showEnd || diving || movie}
+          hidden={showEnd || diving || floating || movie}
           onLivery={saveLivery}
           savedLivery={savedLivery}
           onStyle={chooseStyle}
@@ -1657,6 +1680,7 @@ export default function Shipwreck() {
           walked={walked}
           onWalked={onWalked}
           onDive={diveFromRail}
+          onFloat={beginFloat}
           onPhoto={photo.take}
           people={people}
           onPeople={choosePeople}
@@ -1668,6 +1692,14 @@ export default function Shipwreck() {
           runtime={runtime}
           ship={playingShip}
           onLeave={leaveDive}
+          onPhoto={photo.take}
+        />
+      )}
+      {screen === "night" && run && floating && (
+        <FloatHud
+          store={playback}
+          runtime={runtime}
+          onLeave={leaveFloat}
           onPhoto={photo.take}
         />
       )}
@@ -1701,6 +1733,7 @@ export default function Shipwreck() {
               ? () => beginDive("end")
               : undefined
           }
+          onFloat={floatFieldNow(playback.getState()) ? beginFloat : undefined}
           onWatchAgain={() => {
             // The same again, in the time of day and the water she sank in.
             const { time, underLight } = playback.getState();

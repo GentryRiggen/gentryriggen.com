@@ -109,7 +109,9 @@ export type IconName =
   | "ice-cube"
   | "holes"
   | "plug"
-  | "fast";
+  | "fast"
+  | "raft"
+  | "whistle";
 
 const PATHS: Record<IconName, string> = {
   // Bath time (1.70): a tub with its tap and suds, the rubber duck, an ice
@@ -122,6 +124,10 @@ const PATHS: Record<IconName, string> = {
     "M2 8h20l-3 10H6zM7 8V4h9v4M8.5 11.500a1 1 0 1 0 0 .01M13 14a1 1 0 1 0 0 .01M17 11.500a1 1 0 1 0 0 .01",
   plug: "M7 14h10l-1 5H8zM12 14v-2.500M12 9.500v-1.500M12 6V4.500M5 21.500h14",
   fast: "M4 6l7 6-7 6zM12 6l7 6-7 6z",
+  // Somebody sitting on a plank on the waves; a whistle, blowing (1.79).
+  raft: "M12 3.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM11.500 9.500v4.500h4l1.500 2M2.500 16h19M2 20.500c2 1.400 4 1.400 6 0s4-1.400 6 0 4 1.400 6 0",
+  whistle:
+    "M9 9h12v4h-5.200A5.500 5.500 0 1 1 9 9.100zM9.500 12.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 5.500V3M16 5.500l1.200-2M8 5.500L6.800 3.500",
   // A sticker with its corner peeling up (the sticker book, 1.60).
   sticker: "M5 4h14v9l-6 7H5zM19 13h-4.5a1.5 1.5 0 0 0-1.5 1.5V20",
   // An open book.

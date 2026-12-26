@@ -24,6 +24,7 @@ import {
   type DiveCue,
 } from "./dive";
 import { playShutter } from "./shutter";
+import { playWhistle } from "./whistle";
 import { playStickerSlap } from "./sticker";
 import { CUE_BUS_LEVEL, playCue } from "./voices";
 
@@ -172,6 +173,12 @@ export function useShipwreckSound(
       finds: 0,
       pings: 0,
     };
+    const heardFloat = {
+      f: null as SceneRuntime["float"],
+      bumps: 0,
+      whistles: 0,
+      boats: 0,
+    };
     const diving = () =>
       !!runtime && store.getState().dive.phase !== "off" && !!runtime.dive;
 
@@ -191,7 +198,10 @@ export function useShipwreckSound(
         now,
         // Her wreck's sounds (its sea, its whistles and blasts).
         ship: stageStory(s),
-        walk: runtime ? walkNow(s.walk.phase) : undefined,
+        // On the wreckage: the sea all round, as in it.
+        walk: runtime
+          ? walkNow(s.float.on ? "water" : s.walk.phase)
+          : undefined,
         hits: s.hits.length,
         storm: s.track.storm,
         stormScale: s.track.stormScale,
@@ -213,6 +223,7 @@ export function useShipwreckSound(
         // Anybody else's people splashing in, while the scene shows them.
         scene: peopleCues(splashing(s), leakyCues(s.track, stageSpec(s))),
       });
+      onFloat(s);
       if (now - lastBedAt < BED_EVERY_S) return;
       lastBedAt = now;
       const b = current();
@@ -256,6 +267,28 @@ export function useShipwreckSound(
       heard.finds = d.finds;
       heard.pings = d.pings;
     };
+    /** The wreckage: bumps, whistles and the lifeboat's arrival. */
+    function onFloat(s: PlaybackState): void {
+      const f = s.float.on ? (runtime?.float ?? null) : null;
+      if (heardFloat.f !== f) {
+        heardFloat.f = f;
+        heardFloat.bumps = f?.bumps ?? 0;
+        heardFloat.whistles = f?.whistles ?? 0;
+        heardFloat.boats = f?.boats ?? 0;
+      }
+      if (!f) return;
+      const b = isOn() ? current() : null;
+      const now = performance.now() / 1000;
+      if (b) {
+        if (f.whistles !== heardFloat.whistles) playWhistle(b.cue);
+        if (f.bumps !== heardFloat.bumps && diveGate("thud", now))
+          playDiveCue(b.cue, "thud");
+        if (f.boats !== heardFloat.boats) playDiveCue(b.cue, "chime");
+      }
+      heardFloat.bumps = f.bumps;
+      heardFloat.whistles = f.whistles;
+      heardFloat.boats = f.boats;
+    }
     function walkNow(phase: WalkCueInput["phase"]): WalkCueInput {
       walk.phase = phase;
       walk.splash = runtime!.walkSplash;
@@ -266,7 +299,8 @@ export function useShipwreckSound(
     // Walking runs in real time, so a paused night still hears it: tick
     // while walking (the store does not change then).
     const syncWalkTimer = () => {
-      const walking = !!runtime && store.getState().walk.phase !== "off";
+      const now = store.getState();
+      const walking = !!runtime && (now.walk.phase !== "off" || now.float.on);
       if (walking && walkTimer === null)
         walkTimer = setInterval(onChange, WALK_EVERY_MS);
       else if (!walking && walkTimer !== null) {

@@ -17,6 +17,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.79.0",
+    date: "2026-12-26",
+    title: "Float on the wreckage",
+    highlights: [
+      "When a ship goes under, tap Float and climb onto a big carved wooden door, like in the Titanic movie",
+      "Get on it early and you can watch the last of her go down from the water",
+      "Paddle with the stick and hop onto other things: deck chairs, a travel trunk, a barrel, a hatch cover, even a grand piano. Can you ride them all?",
+      "The big cruise ships leave a sun lounger, a pool ring and a giant rubber duck",
+      "Blow your whistle and a lifeboat rows over to fetch you. Climb in and row it yourself",
+      "See yourself on your raft, or look out with your own eyes",
+      "If you fall in while walking her decks, you can climb out onto the wreckage",
+      "The planks, deck chairs and crates left on the water have real shapes now, up close",
+      "For grown-ups: the only person on the wreckage is the player, in a lifejacket. With Show people off, or on ships that are war graves, there is no figure and no lifeboat, just the view",
+    ],
+  },
+  {
     version: "1.78.0",
     date: "2026-12-25",
     title: "Splash!",

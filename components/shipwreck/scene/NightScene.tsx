@@ -52,6 +52,7 @@ import Effects from "./Effects";
 import BoatPeople from "./BoatPeople";
 import StoryPeople, { hasStoryPeople } from "./StoryPeople";
 import FloatingWreckage from "./FloatingWreckage";
+import FloatRunner from "./FloatRunner";
 import Environment from "./Environment";
 import FireAtPier from "./FireAtPier";
 import HongKongHarbour from "./HongKongHarbour";
@@ -550,6 +551,16 @@ export default function NightScene({
               store={store}
               runtime={runtime}
               spec={spec}
+              day={day}
+              reducedMotion={reducedMotion}
+            />
+            {/* The big pieces of it the player can climb onto (1.79). */}
+            <FloatRunner
+              key={`float-${spec.id}`}
+              store={store}
+              runtime={runtime}
+              spec={spec}
+              people={people}
               day={day}
               reducedMotion={reducedMotion}
             />
