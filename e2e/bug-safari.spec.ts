@@ -239,7 +239,11 @@ test("a slow bug race ends with a ribbon for everybody", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       "bug-safari:v2",
-      JSON.stringify({ schema: 3, met: { snail: 1 }, seenPlaces: ["meadow"] })
+      JSON.stringify({
+        schema: 3,
+        met: { snail: 1 },
+        seenPlaces: ["meadow", "beach"],
+      })
     );
     localStorage.setItem("gr:invited:bug-safari", "1");
   });
