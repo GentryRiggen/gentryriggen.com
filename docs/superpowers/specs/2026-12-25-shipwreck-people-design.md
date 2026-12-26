@@ -9,7 +9,7 @@ Until now Shipwreck has kept people off its ships ("This game shows only the
 ship" on every parent line). Gentry's sons (six and eight) love the idea of
 people on the ships, and a sinking is more interesting with people in it.
 Gentry asked for it to be "really cool and fun, not super violent, not
-terrible, interesting, and they look good": *tasteful tragedy*. The real loss
+terrible, interesting, and they look good": _tasteful tragedy_. The real loss
 of life stays in words (the parent line); what the screen shows is people
 getting away.
 

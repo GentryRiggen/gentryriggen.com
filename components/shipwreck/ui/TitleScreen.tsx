@@ -434,6 +434,29 @@ export default function TitleScreen({
               >
                 {fullName}
               </h2>
+              {/* Over the text: a long one can run off a small screen. */}
+              {aboutOpen && onPeople && showsPeople(ship, wreck) && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isPeopleOn}
+                  data-testid="shipwreck-people-switch"
+                  onClick={() => onPeople(!isPeopleOn)}
+                  className={`pointer-events-auto my-1 flex min-h-12 touch-manipulation items-center gap-3 rounded-full border border-white/25 bg-slate-950/70 px-4 text-sm font-semibold text-slate-50 active:scale-95 ${FOCUS}`}
+                >
+                  Show people
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
+                      isPeopleOn
+                        ? "justify-end bg-sky-500"
+                        : "justify-start bg-slate-600"
+                    }`}
+                  >
+                    <span className="size-5 rounded-full bg-white" />
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 aria-expanded={aboutOpen}
@@ -489,28 +512,6 @@ export default function TitleScreen({
                           : lineOf(ship)}
                 </span>
               </button>
-              {aboutOpen && onPeople && showsPeople(ship, wreck) && (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isPeopleOn}
-                  data-testid="shipwreck-people-switch"
-                  onClick={() => onPeople(!isPeopleOn)}
-                  className={`pointer-events-auto mt-1 flex min-h-12 touch-manipulation items-center gap-3 rounded-full border border-white/25 bg-slate-950/70 px-4 text-sm font-semibold text-slate-50 active:scale-95 ${FOCUS}`}
-                >
-                  Show people
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
-                      isPeopleOn
-                        ? "justify-end bg-sky-500"
-                        : "justify-start bg-slate-600"
-                    }`}
-                  >
-                    <span className="size-5 rounded-full bg-white" />
-                  </span>
-                </button>
-              )}
             </div>
             <button
               type="button"
