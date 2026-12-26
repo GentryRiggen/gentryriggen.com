@@ -25,7 +25,8 @@ import {
 import { CHANGELOG } from "@/lib/bug-safari/changelog";
 import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
 import { RESCUE_WORDS, WATER_RESCUES, type Help } from "@/lib/bug-safari/helps";
-import { kindsMet, meet, starsOf } from "@/lib/bug-safari/progress";
+import { kindsMet, meet, newPlace, starsOf } from "@/lib/bug-safari/progress";
+import { TRICKS, type TrickId } from "@/lib/bug-safari/tricks";
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { useBugAudio } from "./audio/useBugAudio";
@@ -33,6 +34,7 @@ import type { Explore } from "./engine/explore";
 import type { Inspect, SpotOnScreen } from "./engine/inspect";
 import type { Raise } from "./engine/raise";
 import type { Stage } from "./engine/stage";
+import type { TrickMode } from "./engine/tricks/base";
 import { bugDisplay, bugHand } from "./fonts";
 import {
   readProgress,
@@ -52,6 +54,8 @@ import RescueHud from "./ui/RescueHud";
 import SafariMap from "./ui/SafariMap";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
+import TrickHud from "./ui/TrickHud";
+import Tricks from "./ui/Tricks";
 import WhatsNew from "./ui/WhatsNew";
 import { useNews } from "./useNews";
 
@@ -65,7 +69,9 @@ type Screen =
   | "book"
   | "babies"
   | "raise"
-  | "rescue";
+  | "rescue"
+  | "tricks"
+  | "trick";
 
 interface Look {
   id: BugId;
@@ -92,6 +98,9 @@ const LEG_WORDS_OF: Partial<Record<BugId, string>> = {
   hermitcrab:
     "You can see six, with the claws. Four tiny ones hide in the shell and hold on. That makes ten!",
 };
+
+const withA = (name: string) =>
+  `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
 
 /**
  * Bug Safari's root. One canvas stays up the whole time and the engine swaps
@@ -123,6 +132,7 @@ export default function BugSafari() {
   const [isCurtain, setIsCurtain] = useState(true);
   const [hasNo3d, setHasNo3d] = useState(false);
   const [baby, setBaby] = useState<BabyId>("monarch");
+  const [trick, setTrick] = useState<TrickId>("shake");
   const [raiseStep, setRaiseStep] = useState<RaiseStep>("egg");
   const [saved, setSaved] = useState(0);
   const [isAllSaved, setIsAllSaved] = useState(false);
@@ -141,6 +151,7 @@ export default function BugSafari() {
   const explore = useRef<Explore | null>(null);
   const inspect = useRef<Inspect | null>(null);
   const raise = useRef<Raise | null>(null);
+  const trickMode = useRef<TrickMode | null>(null);
   const ring = useRef<HTMLDivElement>(null);
   const arc = useRef<SVGCircleElement>(null);
   const spots = useRef<HTMLDivElement>(null);
@@ -236,8 +247,14 @@ export default function BugSafari() {
     tellLook(text, about);
   };
 
-  const onCatch = (id: BugId) => {
-    const before = readProgress();
+  const onCatch = (id: BugId, by?: TrickId) => {
+    const now = readProgress();
+    const before = by
+      ? {
+          ...now,
+          tricked: { ...now.tricked, [by]: (now.tricked[by] ?? 0) + 1 },
+        }
+      : now;
     const {
       progress: after,
       isNew,
@@ -263,10 +280,10 @@ export default function BugSafari() {
     startLook(
       { id, from: "catch", isNew },
       isNew
-        ? `You found a ${name}! ${secrets[star]}`
+        ? `You found ${withA(name)}! ${secrets[star]}`
         : secret === null
           ? `Hello again, ${name}! ${secrets[star]}`
-          : `It's a ${name}! Here's a new secret. ${secrets[star]}`,
+          : `It's ${withA(name)}! Here's a new secret. ${secrets[star]}`,
       star
     );
   };
@@ -290,7 +307,7 @@ export default function BugSafari() {
       const news = waitingCheers.current;
       waitingCheers.current = [];
       if (news.length) startCheers(news);
-      else if (kindsMet(readProgress()) < 4)
+      else if (screen === "place" && kindsMet(readProgress()) < 4)
         tell(
           "Bye bye! Now slide the ground with your finger to find more bugs."
         );
@@ -320,7 +337,9 @@ export default function BugSafari() {
         (explore.current = e.createExplore({
           scene,
           bugs: ALL_BUGS.filter((bug) =>
-            isGarden ? !isLive || met[bug.id] : bug.place === scene
+            isGarden
+              ? !isLive || met[bug.id]
+              : bug.place === scene && !bug.trick
           ).map((bug) => bug.id),
           isGarden,
           starsOf: (id) => starsOf(readProgress(), id),
@@ -462,6 +481,41 @@ export default function BugSafari() {
     });
   };
 
+  const goTricks = () => {
+    trackOpen("tricks");
+    behindCurtain(() => {
+      setScreen("tricks");
+      setCaption("");
+      trickMode.current = null;
+      stage.current?.setMode(null);
+      say("Which trick shall we try?");
+    });
+  };
+
+  const goTrick = (id: TrickId) => {
+    const e = engine.current;
+    if (!e) return;
+    behindCurtain(() => {
+      setTrick(id);
+      setScreen("trick");
+      stage.current?.setMode(
+        (s) =>
+          (trickMode.current = e.createTrick({
+            trick: id,
+            isReduced,
+            starsOf: (bug) => starsOf(readProgress(), bug),
+            times: readProgress().tricked[id] ?? 0,
+            events: {
+              onCatch: (bug) => latest.current.onCatch(bug, id),
+              onSay: (text) => tell(text),
+              onSound: play,
+            },
+          })(s))
+      );
+      tell(TRICKS[id].hello);
+    });
+  };
+
   const goMap = () => {
     window.clearTimeout(savedTimer.current);
     behindCurtain(() => {
@@ -469,8 +523,15 @@ export default function BugSafari() {
       setCaption("");
       explore.current = null;
       raise.current = null;
+      trickMode.current = null;
       stage.current?.setMode(null);
-      say("Where shall we go?");
+      // A new version may have brought places that are open already.
+      const p = readProgress();
+      const opened = newPlace(p);
+      if (opened) {
+        writeProgress({ ...p, seenPlaces: [...p.seenPlaces, opened] });
+        startCheers([{ kind: "place", place: opened }]);
+      } else say("Where shall we go?");
     });
   };
 
@@ -634,7 +695,7 @@ export default function BugSafari() {
     } else if (tool === "song") {
       sing(bug.id);
       mode.show();
-      setLookText(`This is the sound a ${bug.name} makes. Shh, listen!`);
+      setLookText(`This is the sound ${withA(bug.name)} makes. Shh, listen!`);
       setActive("song");
     } else if (tool === "size") {
       tellLook(
@@ -672,6 +733,7 @@ export default function BugSafari() {
   // The engine outlives renders, so it always calls the latest of these.
   const latest = useRef({
     goRaise,
+    goTrick,
     goRescue,
     onCatch,
     onHelp,
@@ -683,6 +745,7 @@ export default function BugSafari() {
   useEffect(() => {
     latest.current = {
       goRaise,
+      goTrick,
       goRescue,
       onCatch,
       onHelp,
@@ -720,6 +783,7 @@ export default function BugSafari() {
       explore.current = null;
       inspect.current = null;
       raise.current = null;
+      trickMode.current = null;
     };
   }, []);
 
@@ -754,13 +818,20 @@ export default function BugSafari() {
           latest.current.startLook({ id, from: "garden", isNew: false }, "", 0),
         raise: (id: BabyId = "monarch") => latest.current.goRaise(id),
         rescue: () => latest.current.goRescue(),
+        trick: (id: TrickId) => latest.current.goTrick(id),
+        targets: () => trickMode.current?.targets() ?? [],
+        win: () => trickMode.current?.win(),
       }),
     []
   );
 
   const isWorld = screen === "place" || screen === "garden";
   const isPaper =
-    (screen === "map" || screen === "book" || screen === "babies") && !look;
+    (screen === "map" ||
+      screen === "book" ||
+      screen === "babies" ||
+      screen === "tricks") &&
+    !look;
 
   return (
     <GameShell
@@ -831,6 +902,10 @@ export default function BugSafari() {
                     play("tap");
                     goRescue();
                   }}
+                  onTricks={() => {
+                    play("tap");
+                    goTricks();
+                  }}
                   onBook={() => openBook("map")}
                   onSettings={() => setIsSettingsOpen(true)}
                   onSay={(text) => {
@@ -873,6 +948,47 @@ export default function BugSafari() {
                 onBack={() => {
                   play("tap");
                   goMap();
+                }}
+              />
+            )}
+            {screen === "tricks" && (
+              <Tricks
+                progress={progress}
+                onPick={(id) => {
+                  play("tap");
+                  goTrick(id);
+                }}
+                onLocked={(text) => {
+                  play("locked");
+                  say(text);
+                }}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {screen === "trick" && (
+              <TrickHud
+                trick={trick}
+                progress={progress}
+                caption={caption}
+                onRepeat={() => say(caption)}
+                onReal={() => {
+                  play("tap");
+                  tell(TRICKS[trick].real);
+                }}
+                onAsk={(id) => {
+                  play("tap");
+                  tell(
+                    progress.met[id]
+                      ? `${BUGS[id].name}. It might turn up again!`
+                      : `Who am I? ${BUGS[id].clue}`
+                  );
+                }}
+                onBack={() => {
+                  play("tap");
+                  goTricks();
                 }}
               />
             )}

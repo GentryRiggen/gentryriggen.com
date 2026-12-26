@@ -8,7 +8,8 @@ import type { BugId, PlaceId } from "./bugs";
  * can say who played, and the explorer's name must never come near it.
  */
 
-export type OpenedId = PlaceId | "garden" | "book" | "rescue" | "raise";
+export type OpenedId =
+  PlaceId | "garden" | "book" | "rescue" | "raise" | "tricks";
 
 const opened = new Set<OpenedId>();
 

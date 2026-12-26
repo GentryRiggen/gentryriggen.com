@@ -1,4 +1,4 @@
-import { placeUrl } from "@/lib/bug-safari/art";
+import { placeUrl, trickUrl } from "@/lib/bug-safari/art";
 import {
   ALL_BUGS,
   bugsIn,
@@ -12,6 +12,7 @@ import {
   kindsMet,
   nextRank,
   rankFor,
+  untriedTricks,
   type Progress,
 } from "@/lib/bug-safari/progress";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
@@ -24,6 +25,7 @@ interface SafariMapProps {
   onGarden: () => void;
   onRaise: () => void;
   onRescue: () => void;
+  onTricks: () => void;
   onBook: () => void;
   onSettings: () => void;
   onSay: (text: string) => void;
@@ -41,6 +43,7 @@ export default function SafariMap({
   onGarden,
   onRaise,
   onRescue,
+  onTricks,
   onBook,
   onSettings,
   onSay,
@@ -137,15 +140,6 @@ export default function SafariMap({
               />
             );
           })}
-          {["left", "right"].map((side) => (
-            <span
-              key={side}
-              aria-hidden="true"
-              className={`flex items-center justify-center border-[3px] border-dashed border-[#a07c3a]/70 text-2xl text-[#8a6726] ${side === "left" ? "rotate-1" : "-rotate-1"}`}
-            >
-              New place soon…
-            </span>
-          ))}
         </div>
       </div>
 
@@ -157,6 +151,13 @@ export default function SafariMap({
           tone="bg-[#e8642c] text-[#fff8e4]"
           testId="open-book"
           onClick={onBook}
+        />
+        <Ticket
+          name="Bug Tricks"
+          picture={trickUrl("shake")}
+          badge={untriedTricks(progress).length > 0 ? "NEW!" : undefined}
+          testId="open-tricks"
+          onClick={onTricks}
         />
         <Ticket
           name="My Garden"
@@ -216,6 +217,7 @@ interface TicketProps {
   icon?: IconId;
   tone?: string;
   isLocked?: boolean;
+  badge?: string;
   testId: string;
   onClick: () => void;
 }
@@ -226,6 +228,7 @@ function Ticket({
   icon,
   tone = "bs-sheet text-[#26331f]",
   isLocked = false,
+  badge,
   testId,
   onClick,
 }: TicketProps) {
@@ -248,6 +251,11 @@ function Ticket({
         icon && <Icon id={icon} className="ml-4 size-11" />
       )}
       <span className="min-w-0 flex-1">{name}</span>
+      {badge && (
+        <span className="bs-wiggle rounded-full bg-[#cf4257] px-2.5 py-1 text-base text-[#fff8e4]">
+          {badge}
+        </span>
+      )}
       {isLocked && <Icon id="lock" className="size-7" />}
     </button>
   );

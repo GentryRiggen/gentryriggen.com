@@ -9,13 +9,14 @@
  */
 import { BUG_IDS, PLACE_IDS } from "./bugs";
 import { HELP_IDS } from "./helps";
+import { TRICK_IDS } from "./tricks";
 import { joinProgress, newProgress, type Progress } from "./progress";
 
 export const SAVE_KEY = "bug-safari:v2";
 export const NAME_KEY = "bug-safari:name";
 export const OLD_SAVE_KEY = "bug-safari:v1";
 export const DAMAGED_KEY = "bug-safari:v2:damaged";
-export const SAVE_SCHEMA = 2;
+export const SAVE_SCHEMA = 3;
 export const MAX_NAME = 14;
 
 export type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -64,6 +65,8 @@ export function parseSave(text: string): Progress | null {
       typeof raised === "number" && raised >= 0
         ? Math.min(9999, Math.floor(raised))
         : 0,
+    // New in schema 3; a save from before has none yet.
+    tricked: counts(raw.tricked, TRICK_IDS),
     seenPlaces: PLACE_IDS.filter((id) => id === "meadow" || seen.includes(id)),
   };
 }
@@ -84,12 +87,13 @@ export function isNewerSave(text: string): boolean {
 
 /** Progress as the save holds it: everything but the name. */
 export function saveText(progress: Progress): string {
-  const { met, helped, raised, seenPlaces } = progress;
+  const { met, helped, raised, tricked, seenPlaces } = progress;
   return JSON.stringify({
     schema: SAVE_SCHEMA,
     met,
     helped,
     raised,
+    tricked,
     seenPlaces,
   });
 }

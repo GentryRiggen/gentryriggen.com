@@ -22,7 +22,7 @@ import type { Mode, PointerInfo, Stage } from "./stage";
 import { createTool, type ToolId } from "./tools";
 
 /** How big each one is drawn: true sizes would hide an ant beside a moth. */
-const DRAWN: Record<BugId, number> = {
+export const DRAWN: Record<BugId, number> = {
   ladybug: 0.85,
   monarch: 1.0,
   bumblebee: 0.95,
