@@ -20,7 +20,15 @@ import { HIP, KNEE_Y, SHOULDER } from "./figureMesh";
 type RGB = readonly [number, number, number];
 type P3 = readonly [number, number, number];
 
-const TINT = { own: 0, coat: 1, skin: 2, hair: 3, vest: 4, legs: 5 } as const;
+const TINT = {
+  own: 0,
+  coat: 1,
+  skin: 2,
+  hair: 3,
+  vest: 4,
+  legs: 5,
+  strap: 6,
+} as const;
 /** As the figure's: arms 1, 2; legs 3, 4; shins 5, 6; the oar 7. */
 const LIMB = { none: 0, armL: 1, armR: 2, legL: 3, legR: 4, oar: 7 } as const;
 const WHITE: RGB = [1, 1, 1];
@@ -178,8 +186,8 @@ export function buildCrewGeometry(detail: CrewDetail): InstancedBufferGeometry {
           { at: [0.014, y + 0.018, 0], rx: 0.218, rz: 0.249 },
         ],
         body,
-        [0.16, 0.13, 0.1],
-        TINT.own,
+        WHITE,
+        TINT.strap,
         LIMB.none
       );
     skin(
@@ -334,7 +342,7 @@ function oar(l: Lists, n: number): void {
  * Per person: `iAt` (feet, and a scale: 0 not there), `iBody` (facing as cos
  * and sin, lean forward (rad), its own phase), `iPose` (arms forward (rad),
  * sitting 0..1, waving 0..1, stride 0..1), `iGear` (rowing 0..1, the side
- * the oar is on, lifejacket 0 cork 1 orange, a lamp's light 0..1), `iLamp`
+ * the oar is on, lifejacket 0 cork 1 orange, −1 none, a lamp's light 0..1), `iLamp`
  * (that lamp from their feet), `iCoat` and `iTone` (skin 0 fair to 1 dark;
  * hair the same, over 1 a woolly hat).
  */
@@ -431,8 +439,9 @@ vec3 transformed = crewLocal * iAt.w + iAt.xyz;
 `;
 
 const GLSL_COLOR = /* glsl */ `
-if (aTint > 4.5) vColor.rgb = iCoat * 0.45 + vec3(0.012);
-else if (aTint > 3.5) vColor.rgb = mix(vec3(0.72, 0.67, 0.54), vec3(0.95, 0.19, 0.012), iGear.z);
+if (aTint > 5.5) vColor.rgb = iGear.z < -0.5 ? iCoat * 0.8 : vec3(0.16, 0.13, 0.1);
+else if (aTint > 4.5) vColor.rgb = iCoat * 0.45 + vec3(0.012);
+else if (aTint > 3.5) vColor.rgb = iGear.z < -0.5 ? iCoat : mix(vec3(0.72, 0.67, 0.54), vec3(0.95, 0.19, 0.012), iGear.z);
 else if (aTint > 2.5) vColor.rgb = iTone.y > 1.0
   ? mix(mix(vec3(dot(iCoat, vec3(0.33))), iCoat.zxy, 0.4) * 0.8 + vec3(0.015), vec3(0.03, 0.028, 0.03), step(1.5, iTone.y))
   : mix(vec3(0.34, 0.19, 0.07), vec3(0.018, 0.012, 0.01), iTone.y);
@@ -485,7 +494,10 @@ export interface CrewPerson {
   stride: number;
   row: number;
   oar: number;
+  /** Their lifejacket: 0 cork, 1 orange, −1 none (just a coat). */
   orange: number;
+  /** Modern, bright clothes. */
+  bright: boolean;
   lamp: number;
   lampX: number;
   lampY: number;
@@ -510,6 +522,7 @@ export function createCrewPerson(): CrewPerson {
     row: 0,
     oar: 0,
     orange: 0,
+    bright: false,
     lamp: 0,
     lampX: 0,
     lampY: 1,
@@ -593,9 +606,9 @@ export class CrewDraw {
     d.iPose.setXYZW(i, p.arms, p.sit, p.wave, p.stride);
     d.iGear.setXYZW(i, p.row, p.oar, p.orange, p.lamp);
     d.iLamp.setXYZ(i, p.lampX, p.lampY, p.lampZ);
-    const coats = p.orange > 0.5 ? JACKETS : COATS;
+    const coats = p.bright ? JACKETS : COATS;
     const c = coats[Math.floor(hash(p.who, 4) * coats.length)];
-    const shade = (p.orange > 0.5 ? 0.8 : 1.35) + 0.6 * hash(p.who, 9);
+    const shade = (p.bright ? 0.8 : 1.35) + 0.6 * hash(p.who, 9);
     d.iCoat.setXYZ(i, c[0] * shade, c[1] * shade, c[2] * shade);
     const hat = hash(p.who, 7);
     d.iTone.setXY(

@@ -606,6 +606,8 @@ export default function Effects({
     for (const e of events)
       if (e.kind === "boat-lowered" && e.index !== undefined)
         lowered.set(e.index, e.t);
+    // (And one the scene alone lowers, until it is picked up.)
+    for (const b of spec.sceneBoats ?? []) lowered.set(b.index, b.t);
     // Riding a lifeboat: that one is lowered when they got in.
     const ride = s.walk.phase === "boat" ? (s.walk.boat ?? null) : null;
     const seen = rideSeen.current;
@@ -777,6 +779,11 @@ export default function Effects({
       dayPts.mat.uniforms.uMaxPx.value = DAY_PARTICLES[s.quality].maxPx;
       dn = afternoon.update(f);
     }
+
+    for (const b of spec.sceneBoats ?? [])
+      if (t >= b.goneT)
+        for (const mdl of models)
+          mdl.boats.float(b.index, tmp.m.makeTranslation(0, -400, 0));
 
     // --- Riding a lifeboat: the eyes sit in the boat (WalkRunner turns
     // the look); on her deck, the boat beside the walker they can get in.

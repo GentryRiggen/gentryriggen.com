@@ -30,6 +30,8 @@ import {
   withStoredFound,
   withStoredStars,
   withWhatIf,
+  showsPeopleIn,
+  withPeople,
   writeSave,
   wreckOf,
 } from "../save";
@@ -129,6 +131,19 @@ describe("save", () => {
       seen: { realNight: true, endings: ["sank"] },
       lastWhatIf: ["a", "b"],
     });
+  });
+
+  it("keeps the People switch off, and has it on in every older save", () => {
+    const old = parseSaveSalvaging({ v: 4, settings: { sound: false } })!.save;
+    expect(showsPeopleIn(old)).toBe(true);
+    const off = withPeople(old, false);
+    expect(off.settings.sound).toBe(false);
+    const back = parseSaveSalvaging(JSON.parse(JSON.stringify(off)))!;
+    expect(showsPeopleIn(back.save)).toBe(false);
+    expect(withPeople(back.save, true)).toEqual(old);
+    // Anything but false is on.
+    const odd = parseSaveSalvaging({ v: 4, settings: { people: 0 } })!.save;
+    expect(showsPeopleIn(odd)).toBe(true);
   });
 
   it("fills in missing sections", () => {

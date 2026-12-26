@@ -789,6 +789,15 @@ export const felicity: ShipSpec = {
   scripted: [],
   // Her one lifeboat (by her bridge, starboard) in another ship's story.
   crossoverBoats: [{ t: 0, kind: "boat-lowered", index: 0 }],
+  // In her own the scene lowers it (1.77), away by `crewAway`; the tanker
+  // has picked them up a little after `rescued`.
+  sceneBoats: [
+    {
+      index: 0,
+      t: FELICITY_TIMES.crewAway - 100,
+      goneT: FELICITY_TIMES.rescued + 60,
+    },
+  ],
   funnels: FUNNELS,
   decks: FELICITY_DECKS,
   seaDepthM: 3000,

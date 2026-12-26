@@ -276,7 +276,7 @@ describe("the Britannic's words", () => {
 
   it("tells the grown-ups, in the spec's words", () => {
     expect(PARENT_LINES.britannic).toBe(
-      "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows only the ship."
+      "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows people getting away in her lifeboats, never anyone hurt."
     );
   });
 });

@@ -57,7 +57,12 @@ export function fireNeverStartsSpec(spec: ShipSpec): ShipSpec {
     const voyage = calmVoyage(spec);
     const carFire =
       spec.cause === "carfire"
-        ? { hoses: undefined, realNight: [], calmTow: undefined }
+        ? {
+            hoses: undefined,
+            realNight: [],
+            calmTow: undefined,
+            sceneBoats: undefined,
+          }
         : {};
     out = {
       ...spec,

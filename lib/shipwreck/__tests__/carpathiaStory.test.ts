@@ -284,7 +284,7 @@ describe("the Carpathia's What if words, help and places", () => {
 
   it("tells the grown-ups in the spec's exact words", () => {
     expect(PARENT_LINES.carpathia).toBe(
-      "This is the Carpathia, the ship that rescued the Titanic's survivors in 1912. During the First World War, on 17 July 1918, a U-boat's torpedoes sank her off Ireland, and five of her crew died. This game shows only the ship."
+      "This is the Carpathia, the ship that rescued the Titanic's survivors in 1912. During the First World War, on 17 July 1918, a U-boat's torpedoes sank her off Ireland, and five of her crew died. This game shows people getting away in her lifeboats, never anyone hurt."
     );
   });
 });

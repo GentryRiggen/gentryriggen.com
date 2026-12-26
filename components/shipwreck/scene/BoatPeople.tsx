@@ -75,7 +75,7 @@ function hipM(boat: BoatRecipe, modern: boolean): number {
 }
 
 /** Clear deck inboard of a boat, up to the nearest house (m). */
-export function roomBy(recipe: ShipRecipe, b: BoatRecipe): number {
+function roomBy(recipe: ShipRecipe, b: BoatRecipe): number {
   if (b.recess) return 1.6;
   const s = b.side === "port" ? 1 : -1;
   const rim = Math.abs(b.y) - b.beam / 2;
@@ -179,6 +179,8 @@ export default function BoatPeople({
       if (mdl) for (let i = 0; i < boats.length; i += 1) mdl.boats.open(i, 0);
       p.far.end();
       p.near.end();
+      runtime.people.count = 0;
+      runtime.people.triangles = 0;
       return;
     }
     if (p.model !== mdl) {
@@ -195,7 +197,14 @@ export default function BoatPeople({
       if (p.planTrack !== s.track) p.was.clear();
       p.planTrack = s.track;
       p.planKey = key;
-      p.plan = boatPeoplePlan(s.track, spec.id, story, boats, ride);
+      p.plan = boatPeoplePlan(
+        s.track,
+        spec.id,
+        story,
+        boats,
+        ride,
+        spec.sceneBoats
+      );
     }
     const t = s.t;
     const cam = frameState.camera.position;
@@ -288,8 +297,12 @@ export default function BoatPeople({
         q.row = 0;
         q.oar = 0;
         q.orange = orange;
-        // Now and then a child, off with the grown-ups.
-        const tall = seat.oar === 0 && !seat.helm && k % 7 === 6 ? 0.74 : 0.94;
+        q.bright = orange > 0;
+        // Now and then a child, off with the grown-ups (no passengers on a
+        // cargo ship).
+        const isChild =
+          seat.oar === 0 && !seat.helm && k % 7 === 6 && spec.id !== "felicity";
+        const tall = isChild ? 0.74 : 0.94;
         q.scale = size * (tall + 0.1 * ((q.who * 0.618) % 1));
         // Their seat, now.
         p.v.set(seat.x, hip - HIP[1], seat.z).applyMatrix4(p.m);

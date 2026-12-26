@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.77.0",
+    date: "2026-12-25",
+    title: "Everybody into the lifeboats!",
+    highlights: [
+      "There are people now! They wait by the lifeboats in their lifejackets, climb in, sit down and row away from the ship. Somebody might even wave",
+      "The lifeboats' covers come off, so you can see right inside",
+      "Get in a lifeboat yourself and you sit with the others, looking back at the ship",
+      "All 28 of the Endurance's crew are safe on the ice, with their boats and tents",
+      "The Carnival Triumph's Tent City has campers, and the Olympic has passengers at the rail",
+      "The Felicity Ace's crew get away in her orange lifeboat",
+      "For grown-ups: nobody is ever shown hurt or in the water, and ships that are war graves show nobody. To have no people at all, tap the words under the ship's name and switch off Show people",
+    ],
+  },
+  {
     version: "1.76.0",
     date: "2026-12-25",
     title: "The Arizona, built again",

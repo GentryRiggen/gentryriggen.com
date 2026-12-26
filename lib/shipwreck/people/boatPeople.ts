@@ -1,5 +1,5 @@
 import { WRECK_IDS } from "../ships";
-import type { ShipId, WreckId } from "../ships/types";
+import type { ShipId, ShipSpec, WreckId } from "../ships/types";
 import { sampleTrack, type SimTrack } from "../sim/track";
 import { shipToEarth } from "../walk/slope";
 
@@ -110,7 +110,7 @@ export function isEmptyBoat(b: PeopleBoat): boolean {
 }
 
 /** Her tilt at a frame: the steeper of her list and her trim (degrees). */
-function tiltDeg(pitch: number, roll: number): number {
+export function tiltDeg(pitch: number, roll: number): number {
   const lean = Math.acos(
     Math.max(-1, Math.min(1, Math.cos(pitch) * Math.cos(roll)))
   );
@@ -129,14 +129,15 @@ function bodyFor(track: SimTrack, t: number, x: number) {
  * Who gets away in each boat her run lowers, or null for a ship (or story)
  * that shows nobody. `ride`: the boat the player got in goes when they did,
  * its people aboard already. A boat whose lowering the run has not reached
- * yet is left out until it has.
+ * yet is left out until it has. `scene`: boats lowered with no event.
  */
 export function boatPeoplePlan(
   track: SimTrack | null,
   ship: ShipId,
   story: WreckId,
   boats: readonly PeopleBoat[],
-  ride: { index: number; at: number } | null = null
+  ride: { index: number; at: number } | null = null,
+  scene: ShipSpec["sceneBoats"] = undefined
 ): BoatPeoplePlan[] | null {
   if (!track || track.frames.length === 0 || !showsPeople(ship, story))
     return null;
@@ -146,7 +147,7 @@ export function boatPeoplePlan(
   const done = new Set<number>();
   /** Boats gone by the event looked at (they come in order). */
   const gone = new Set<number>();
-  for (const e of track.events) {
+  for (const e of [...loweringsOf(scene), ...track.events]) {
     if (e.kind !== "boat-lowered" || e.index === undefined) continue;
     if (done.has(e.index)) continue;
     const boat = boats[e.index];
@@ -182,6 +183,15 @@ export function boatPeoplePlan(
     });
   }
   return out;
+}
+
+/** The boats the scene alone lowers (`ShipSpec.sceneBoats`), as events. */
+function loweringsOf(scene: ShipSpec["sceneBoats"]) {
+  return (scene ?? []).map((b) => ({
+    kind: "boat-lowered" as const,
+    t: b.t,
+    index: b.index,
+  }));
 }
 
 function canLower(
@@ -273,8 +283,8 @@ export interface BoatSeat {
   helm: boolean;
 }
 
-/** The rider's eyes are in the middle of the boat: seats kept from them. */
-export const RIDER_CLEAR_M = 1.9;
+/** The rider's eyes are in the middle of the boat: nobody this near them. */
+export const RIDER_CLEAR_M = 1.15;
 
 function hash(a: number, b = 0): number {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -335,8 +345,10 @@ export function boatSeats(
   for (let s = 0; s < 5; s += 1)
     for (let i = s; i < others.length; i += 5) spread.push(others[i]);
   seats.push(...rowers, helm, ...spread);
+  // (Further in a long boat: they are looking past them at her.)
+  const clearM = Math.max(RIDER_CLEAR_M, Math.min(1.9, boat.length * 0.18));
   const clear = ridden
-    ? seats.filter((s) => Math.hypot(s.x, s.z) > RIDER_CLEAR_M)
+    ? seats.filter((s) => Math.hypot(s.x, s.z) > clearM)
     : seats;
   return clear.slice(0, max);
 }

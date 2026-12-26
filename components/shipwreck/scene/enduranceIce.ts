@@ -492,7 +492,7 @@ export const SLEDGE_H = 0.55;
 /**
  * What is at the camp, with the times its parts are there (shown s): the
  * stores and sledges by the boats from 21:00 on 26 October; the tents,
- * the people and the stores at the camp from 17:00 on 27 October (the
+ * the stores (and her crew, `StoryPeople`) at the camp from 17:00 on 27 October (the
  * tents pitched; ours, an hour before South's 20:00 on the second floe);
  * the look-out from Ocean Camp (planking on spars, the binnacle, a mast
  * with a flag [S]).
@@ -516,16 +516,6 @@ export const TENTS: readonly {
   { kind: "hoop", x: CAMP.x - 3, z: CAMP.z + 6, yaw: 0.4, size: 0.9 },
   { kind: "hoop", x: CAMP.x + 9, z: CAMP.z - 2, yaw: -0.5, size: 1.3 },
   { kind: "hoop", x: CAMP.x - 12, z: CAMP.z + 8, yaw: 1.2, size: 1 },
-];
-
-/** People standing about the camp (a few: small figures, ours). */
-export const PEOPLE: readonly { x: number; z: number; yaw: number }[] = [
-  { x: CAMP.x - 16, z: CAMP.z - 14, yaw: 2.6 },
-  { x: CAMP.x - 14.5, z: CAMP.z - 15.2, yaw: 2.4 },
-  { x: CAMP.x + 1, z: CAMP.z - 9, yaw: 3.0 },
-  { x: CAMP.x + 12, z: CAMP.z - 21, yaw: 2.8 },
-  { x: CAMP.x - 5, z: CAMP.z + 1, yaw: 1.6 },
-  { x: CAMP.x + 7, z: CAMP.z + 12, yaw: 3.4 },
 ];
 
 /** The look-out platform (Ocean Camp's): its place and the flag's height. */

@@ -49,6 +49,7 @@ import DamageFx from "./DamageFx";
 import DollarYachtScene from "./DollarYachtScene";
 import Effects from "./Effects";
 import BoatPeople from "./BoatPeople";
+import StoryPeople, { hasStoryPeople } from "./StoryPeople";
 import FloatingWreckage from "./FloatingWreckage";
 import Environment from "./Environment";
 import FireAtPier from "./FireAtPier";
@@ -506,6 +507,18 @@ export default function NightScene({
             isOn={people}
             ice={real.ice === true}
             day={day}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {/* And in the stories where everyone lived: the Endurance's crew on
+            the ice, Tent City, the Olympic's passengers at the rail. */}
+        {showsPeople(spec.id, story) && hasStoryPeople(spec) && (
+          <StoryPeople
+            key={`story-people-${spec.id}-${story}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            isOn={people}
             reducedMotion={reducedMotion}
           />
         )}
