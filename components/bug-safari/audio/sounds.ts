@@ -31,7 +31,9 @@ export type SoundId =
   | "suck"
   | "fwoop"
   | "pop"
-  | "click";
+  | "click"
+  | "hoot"
+  | "flutter";
 
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
 
@@ -293,6 +295,36 @@ const SOUNDS: Record<SoundId, (e: VoiceEngine) => void> = {
       gain: 0.15,
       attack: 0.004,
     }),
+  hoot: (e) => {
+    const t = e.ctx.currentTime;
+    for (const [at, seconds] of [
+      [0, 0.22],
+      [0.36, 0.5],
+    ])
+      tone(e, {
+        type: "sine",
+        start: t + at,
+        duration: seconds,
+        freq: 395,
+        freqEnd: 345,
+        gain: 0.11,
+        attack: 0.06,
+      });
+  },
+  flutter: (e) => {
+    const t = e.ctx.currentTime;
+    for (let i = 0; i < 7; i += 1)
+      noise(e, {
+        buffer: e.white,
+        start: t + i * 0.055,
+        duration: 0.045,
+        filter: "bandpass",
+        freq: 900 + i * 90,
+        q: 0.9,
+        gain: 0.055,
+        attack: 0.012,
+      });
+  },
   click: (e) => {
     const t = e.ctx.currentTime;
     for (const at of [0, 0.05])

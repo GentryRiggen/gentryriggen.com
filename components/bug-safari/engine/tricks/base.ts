@@ -68,6 +68,10 @@ export interface TrickWorld {
   setView: (view: View, seconds?: number) => void;
   /** Takes the grass and litter away where a prop is going to stand. */
   mow: (x: readonly [number, number], z: readonly [number, number]) => void;
+  /** Takes away the stones and leaves that hide bugs on a walk. */
+  noHides: () => void;
+  /** Turns the place's own light down (1 is as it was), tinted if asked. */
+  dim: (light: number, tint?: string) => void;
   /** The next bug to turn up: somebody new if there is, never twice running. */
   nextBug: () => BugId;
   addBug: (id: BugId, scale?: number) => Actor;
@@ -120,6 +124,19 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
     const sparkles = createSparkles();
     scene.add(sparkles.points);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
+
+    const lights: { light: THREE.Light; power: number }[] = [];
+    const views: THREE.MeshBasicMaterial[] = [];
+    for (const child of habitat.group.children) {
+      const light = child as THREE.Light;
+      const { material } = child as THREE.Mesh;
+      if (light.isLight) lights.push({ light, power: light.intensity });
+      else if ((material as THREE.MeshBasicMaterial)?.isMeshBasicMaterial)
+        views.push(material as THREE.MeshBasicMaterial);
+    }
+    const sky = scene.environmentIntensity;
+    const air = habitat.background.clone();
+    const mist = scene.fog.color.clone();
 
     const actors: Actor[] = [];
     const later: { at: number; run: () => void }[] = [];
@@ -206,6 +223,27 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
           }
           many.instanceMatrix.needsUpdate = true;
         }
+      },
+      noHides() {
+        for (const hide of habitat.hides) hide.root.visible = false;
+        // Their bare earth is joined into one flat thing.
+        for (const child of habitat.group.children) {
+          const { geometry } = child as THREE.Mesh;
+          if (!geometry || (child as THREE.InstancedMesh).isInstancedMesh)
+            continue;
+          geometry.computeBoundingBox();
+          const box = geometry.boundingBox as THREE.Box3;
+          if (Math.abs(box.max.y - 0.045) + Math.abs(box.min.y - 0.045) < 1e-3)
+            child.visible = false;
+        }
+      },
+      dim(k, tint = "#ffffff") {
+        const color = new THREE.Color(tint).multiplyScalar(k);
+        for (const { light, power } of lights) light.intensity = power * k;
+        for (const material of views) material.color.copy(color);
+        scene.environmentIntensity = sky * k;
+        habitat.background.copy(air).multiply(color);
+        scene.fog?.color.copy(mist).multiply(color);
       },
       nextBug() {
         const others = trick.bugs.filter((id) => id !== last);
