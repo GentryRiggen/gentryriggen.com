@@ -1,0 +1,113 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Bug Safari's core loop: catch, look, let go, and it's all still there. */
+
+interface Seen {
+  id: string;
+  x: number;
+  y: number;
+  help: string | null;
+}
+interface Hooks {
+  critters: () => Seen[];
+  lookAt: (id: string) => void;
+  skip: (seconds: number) => void;
+}
+
+const critters = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __bugSafari: Hooks }).__bugSafari.critters()
+  );
+const ready = (page: Page) =>
+  expect(page.locator("main[data-screen]")).toHaveAttribute(
+    "data-ready",
+    "true",
+    { timeout: 60_000 }
+  );
+
+/** Holds the mouse on one, following it, until it is caught. */
+async function hold(page: Page, id: string) {
+  const leave = page.getByTestId("leave");
+  await expect(async () => {
+    if (await leave.isVisible()) return;
+    await page.evaluate(
+      (one) =>
+        (window as unknown as { __bugSafari: Hooks }).__bugSafari.lookAt(one),
+      id
+    );
+    await page.waitForTimeout(100);
+    const at = (await critters(page)).find((c) => c.id === id && !c.help);
+    expect(at).toBeTruthy();
+    if (!at) return;
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    for (let i = 0; i < 30 && !(await leave.isVisible()); i += 1) {
+      await page.waitForTimeout(100);
+      const now = (await critters(page)).find((c) => c.id === id && !c.help);
+      if (now) await page.mouse.move(now.x, now.y);
+    }
+    await page.mouse.up();
+    await expect(leave).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 60_000 });
+}
+
+test("catch a bug, look close, let it go, and keep it", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/bug-safari");
+  await ready(page);
+  await page.getByTestId("play").click();
+  await page.getByLabel("What's your name, explorer?").fill("Sam");
+  await page.getByTestId("name-done").click();
+  await expect(page.locator("main[data-screen]")).toHaveAttribute(
+    "data-screen",
+    "place"
+  );
+  await ready(page);
+
+  await hold(page, "ladybug");
+  await expect(
+    page.getByRole("heading", {
+      name: /Ladybug|Bumblebee|Monarch|Mantis|Grass/,
+    })
+  ).toBeVisible();
+  await page.getByTestId("tool-size").click();
+  await expect(page.getByTestId("size-card")).toBeVisible();
+  await page.getByTestId("tool-legs").click();
+  await expect(page.getByTestId("look-text")).toContainText("Six legs", {
+    timeout: 15_000,
+  });
+  await page.getByTestId("leave").click();
+
+  // A new rank, then the beach opens.
+  await expect(page.getByTestId("cheer")).toContainText("Bug Spotter", {
+    timeout: 15_000,
+  });
+  await page.getByTestId("cheer-next").click();
+  await expect(page.getByTestId("cheer")).toContainText("Sandy Beach");
+  await page.getByTestId("cheer-next").click();
+  await page.getByTestId("back").click();
+  await expect(page.getByText("1 of 26")).toBeVisible();
+
+  await page.reload();
+  await ready(page);
+  await expect(page.getByText("Hello again, Sam!")).toBeVisible();
+  await page.getByTestId("play").click();
+  await ready(page);
+  await expect(page.getByText("1 of 26")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("every screen fits", { tag: "@smoke" }, async ({ page }) => {
+  await page.goto("/bug-safari");
+  await ready(page);
+  const play = page.getByTestId("play");
+  await expect(play).toBeInViewport({ ratio: 1 });
+  await play.click();
+  await expect(page.getByTestId("name-done")).toBeInViewport({ ratio: 1 });
+  await page.getByTestId("name-done").click();
+  await ready(page);
+  await expect(page.getByTestId("back")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("ask-mantis")).toBeInViewport({ ratio: 1 });
+});

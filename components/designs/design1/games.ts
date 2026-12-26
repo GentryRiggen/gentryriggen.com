@@ -3,6 +3,7 @@
  * per-game commands and `help` all read this list, so a new game is one entry.
  */
 
+import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
 import { EVER_ONWARD_VERSION } from "@/lib/ever-onward/version";
 import { FLAMELINGS_VERSION } from "@/lib/flamelings/version";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
@@ -34,6 +35,20 @@ export interface Game {
 }
 
 export const GAMES: readonly Game[] = [
+  {
+    id: "bug-safari",
+    name: "Bug Safari",
+    emoji: "🐞",
+    tagline: "find real bugs, look close, let them go",
+    href: "/bug-safari",
+    version: BUG_SAFARI_VERSION,
+    command: "bug-safari",
+    aliases: ["bugs", "bug"],
+    blurb:
+      "Bug Safari: find 26 real bugs, look at them up close, learn their secrets and let them go 🐞",
+    launch: "Getting the magnifying glass...",
+    help: "Find real bugs and let them go",
+  },
   {
     id: "wingworks",
     name: "Wingworks",

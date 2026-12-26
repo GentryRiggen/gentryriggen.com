@@ -107,6 +107,15 @@ Every Plane Builder change that ships to users (anything in `components/plane-bu
 
 The Versions page (`/plane-builder/versions`) renders the changelog. `lib/plane-builder/__tests__/changelog.test.ts` fails if the version and the top entry disagree. 1.0.0 is the first release: until it ships, keep editing the 1.0.0 entry instead of bumping.
 
+### Bug Safari releases
+
+Bug Safari is a gentle bug-catching game for Gentry's youngest (6): find a real bug, hold a finger on it, look close, let it go. **Never violent, never a way to lose, and every fact is true** (they're read aloud to a child who repeats them). Every change that ships to users (anything in `components/bug-safari`, `lib/bug-safari`, `app/bug-safari`, `public/bug-safari*` or `scripts/bug-safari*`) is a release:
+
+1. Bump `BUG_SAFARI_VERSION` in `lib/bug-safari/version.ts` (semver: patch for fixes, minor for features, major for big new modes).
+2. Add a matching entry at the top of `CHANGELOG` in `lib/bug-safari/changelog.ts`, in plain words a young explorer or their parent would follow (`lib/bug-safari/__tests__/changelog.test.ts` enforces it).
+
+All rules and words are pure data in `lib/bug-safari/` (`bugs.ts`: every bug and place, texts at most 120 characters; `progress.ts`; `save.ts`: `localStorage["bug-safari:v1"]`, joined across tabs, a shape change needs a migration). The 3D is all made in code in `components/bug-safari/engine/` (one canvas, modes swapped by `stage.ts`; loaded lazily): a new bug is its data, a builder in `engine/models/` (`counted` when some legs don't walk), its `DRAWN` size in `explore.ts` and its picture; a new place is a palette and a block in `habitats.ts`. **Pictures** (`public/bug-safari/v1/`, the cover, the icons) are taken from the game by `scripts/bug-safari-art.mjs` against a dev server; raise `ART_VERSION` when one that shipped changes. Everything is read aloud by the device's own voice (`audio/speech.ts`): never speak the player's name (some voices are online ones), and it goes nowhere else either. Not there yet: cloud saves, gameplay analytics, offline play. e2e reads the game through `window.__bugSafari`.
+
 ### Wingworks releases
 
 Wingworks is a build-a-plane-and-fly-it game. Every Wingworks change that ships to users (anything in `components/wingworks`, `lib/wingworks`, `app/wingworks`, `public/wingworks*` or `scripts/wingworks*`) is a release:

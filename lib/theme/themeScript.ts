@@ -16,6 +16,9 @@ export const FLAMELINGS_THEME_COLOR = "#2a1a4a";
 /** Wingworks' status bar: the sky blue of its home-screen icon. */
 export const WINGWORKS_THEME_COLOR = "#9fd6f2";
 
+/** Bug Safari's status bar: the leaf green of its home-screen icon. */
+export const BUG_SAFARI_THEME_COLOR = "#7db254";
+
 /** Hardpoint's status bar: the gunmetal black of its icon. */
 export const HARDPOINT_THEME_COLOR = "#000000";
 
@@ -54,6 +57,15 @@ export function isWingworksPath(p: string): boolean {
   );
 }
 
+/** True on /bug-safari and its pages (always its own leaf green). */
+export function isBugSafariPath(p: string): boolean {
+  return (
+    p === "/bug-safari" ||
+    p === "/bug-safari.html" ||
+    p.indexOf("/bug-safari/") === 0
+  );
+}
+
 /** True on /shipwreck and its pages (always its own night blue). */
 export function isShipwreckPath(p: string): boolean {
   return (
@@ -83,6 +95,7 @@ export function fixedThemeColor(p: string): string | null {
   if (isShipwreckPath(p)) return SHIPWRECK_THEME_COLOR;
   if (isHardpointPath(p)) return HARDPOINT_THEME_COLOR;
   if (isWingworksPath(p)) return WINGWORKS_THEME_COLOR;
+  if (isBugSafariPath(p)) return BUG_SAFARI_THEME_COLOR;
   return null;
 }
 
@@ -119,11 +132,12 @@ export const THEME_SCRIPT = `
   var sw = p === '/shipwreck' || p === '/shipwreck.html' || p.indexOf('/shipwreck/') === 0;
   var hp = p === '/hardpoint' || p === '/hardpoint.html' || p.indexOf('/hardpoint/') === 0;
   var ww = p === '/wingworks' || p === '/wingworks.html' || p.indexOf('/wingworks/') === 0;
+  var bs = p === '/bug-safari' || p === '/bug-safari.html' || p.indexOf('/bug-safari/') === 0;
   var themeColorMeta = document.querySelector('meta[name="theme-color"]');
   // The root layout's theme-color can come before a page's own (the order is
   // up to the build), and Safari uses the first one, so set it either way.
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', eo ? '${EVER_ONWARD_THEME_COLOR}' : fl ? '${FLAMELINGS_THEME_COLOR}' : sw ? '${SHIPWRECK_THEME_COLOR}' : hp ? '${HARDPOINT_THEME_COLOR}' : ww ? '${WINGWORKS_THEME_COLOR}' : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
+    themeColorMeta.setAttribute('content', eo ? '${EVER_ONWARD_THEME_COLOR}' : fl ? '${FLAMELINGS_THEME_COLOR}' : sw ? '${SHIPWRECK_THEME_COLOR}' : hp ? '${HARDPOINT_THEME_COLOR}' : ww ? '${WINGWORKS_THEME_COLOR}' : bs ? '${BUG_SAFARI_THEME_COLOR}' : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
   }
 })();
 `;

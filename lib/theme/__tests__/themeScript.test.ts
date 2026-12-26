@@ -3,6 +3,7 @@ import {
   HARDPOINT_THEME_COLOR,
   FLAMELINGS_THEME_COLOR,
   SHIPWRECK_THEME_COLOR,
+  BUG_SAFARI_THEME_COLOR,
   WINGWORKS_THEME_COLOR,
   TERM_THEME_KEY,
   THEME_SCRIPT,
@@ -181,4 +182,18 @@ it("keeps Wingworks its own sky blue, light or dark", () => {
   }
   expect(run("/wingworksx", "light").themeColor).toBe("#ffffff");
   expect(fixedThemeColor("/wingworks/versions")).toBe(WINGWORKS_THEME_COLOR);
+});
+
+it("keeps Bug Safari its own leaf green, light or dark", () => {
+  for (const path of [
+    "/bug-safari",
+    "/bug-safari/",
+    "/bug-safari.html",
+    "/bug-safari/versions",
+  ]) {
+    expect(run(path).themeColor).toBe(BUG_SAFARI_THEME_COLOR);
+    expect(run(path, "light").themeColor).toBe(BUG_SAFARI_THEME_COLOR);
+  }
+  expect(run("/bug-safarix", "light").themeColor).toBe("#ffffff");
+  expect(fixedThemeColor("/bug-safari/versions")).toBe(BUG_SAFARI_THEME_COLOR);
 });
