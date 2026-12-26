@@ -159,7 +159,12 @@ export interface ShipwreckSceneHooks {
     where: "aboard" | "afloat";
   }[];
   /** How many people are drawn (the lifeboats'), and their triangles. */
-  getPeople(): { count: number; triangles: number };
+  getPeople(): {
+    count: number;
+    triangles: number;
+    /** When people splash into the water (shown s). */
+    splashes: readonly { from: number; to: number }[];
+  };
   /** Whether a named scene object ("iceberg", "coast") is on screen. */
   isShown(name: string): boolean;
   /**

@@ -437,6 +437,12 @@ export interface PlaybackState {
    * over, so a touch to look around never leaps her on.
    */
   slowMo: boolean;
+  /**
+   * When people are splashing into the water (`people/splash.ts`; the scene
+   * sets it while they are shown): played at ×1 on any camera, unless the
+   * player picks a speed in it. Empty: nobody does.
+   */
+  splashWindows: readonly { from: number; to: number }[];
   camera: CameraId;
   /**
    * Movie mode ("Watch the movie"): the cinematic camera with the HUD tucked
@@ -514,6 +520,8 @@ export interface PlaybackActions {
   /** Jumps to `t`, clamped to [minT, computedT] (not while a tail run holds). */
   seek(t: number): void;
   setCamera(camera: CameraId): void;
+  /** The people's splashes in this run (`splashWindows`). */
+  setSplashWindows(windows: PlaybackState["splashWindows"]): void;
   /** Movie mode on (the cinematic camera) or off (the camera as it is). */
   setMovie(on: boolean): void;
   /** Switches to the free camera from the current view, without a snap. */
@@ -688,6 +696,7 @@ const INITIAL: PlaybackState = {
   towRun: null,
   placeWaterM: 0,
   computedT: 0,
+  splashWindows: [],
   done: false,
   progress: 0,
   t: 0,
@@ -1087,10 +1096,17 @@ export function effectiveSpeed(
     PlaybackState,
     "track" | "t" | "speed" | "camera" | "speedTouchedAt"
   > &
-    Partial<Pick<PlaybackState, "movie" | "slowMo" | "speedTouchedT">> &
+    Partial<
+      Pick<
+        PlaybackState,
+        "movie" | "slowMo" | "speedTouchedT" | "splashWindows"
+      >
+    > &
     SlowMoRun,
   nowS: number
 ): number {
+  if (isSplashing(s.splashWindows, s.t, s.speedTouchedT ?? null))
+    return Math.min(1, s.speed);
   if (s.camera !== "cinematic" && !s.slowMo) return s.speed;
   if (!s.movie && nowS - s.speedTouchedAt < SPEED_TOUCH_HOLD_S) return s.speed;
   if (!s.track) return s.speed;
@@ -1103,14 +1119,30 @@ export function effectiveSpeed(
   return w === null ? s.speed : Math.min(w, s.speed);
 }
 
+/** Whether people are splashing in at `t`, in a window the player has not
+ *  picked a speed in (`skipT`). */
+function isSplashing(
+  windows: PlaybackState["splashWindows"] | undefined,
+  t: number,
+  skipT: number | null
+): boolean {
+  for (const w of windows ?? [])
+    if (t >= w.from && t <= w.to)
+      return !(skipT !== null && skipT >= w.from && skipT <= w.to);
+  return false;
+}
+
 /**
  * The speed button to light: the speed she is really going, so the
  * nearest one (×1 for the ×½ fall) while a window slows her.
  */
 export function shownSpeed(
-  s: Pick<PlaybackState, "track" | "t" | "speed" | "slowMo"> & SlowMoRun
+  s: Pick<PlaybackState, "track" | "t" | "speed" | "slowMo"> &
+    Partial<Pick<PlaybackState, "splashWindows">> &
+    SlowMoRun
 ): Speed {
   if (!s.slowMo || !s.track) return s.speed;
+  if (isSplashing(s.splashWindows, s.t, null)) return 1;
   const w = slowMoSpeedIn(cachedWindows(s.track, s), s.t);
   return w !== null && w >= 10 ? 10 : 1;
 }
@@ -1403,6 +1435,7 @@ export function createPlaybackStore(
             : null,
           computedT: 0,
           done: false,
+          splashWindows: [],
           progress: 0,
           t: minT,
           realT: minT,
@@ -1451,6 +1484,7 @@ export function createPlaybackStore(
           towRun: null,
           computedT: 0,
           done: false,
+          splashWindows: [],
           progress: 0,
           t: 0,
           realT: 0,
@@ -1595,6 +1629,9 @@ export function createPlaybackStore(
             ? { walk: { ...s.walk, seq: s.walk.seq + 1 } }
             : {}),
         });
+      },
+      setSplashWindows(splashWindows) {
+        set({ splashWindows });
       },
       setCamera(camera) {
         if (camera === "walk") {

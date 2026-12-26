@@ -2064,9 +2064,9 @@ the run's scripted `explosion`s; the fire is not in the sim.
 
 People getting safely away (1.77; design
 `docs/superpowers/specs/2026-12-25-shipwreck-people-design.md`). The rules
-come first and are tested: nobody is shown hurt, falling, in the water or
-left aboard; nobody stands on a deck leaning over 8° or under 2 m from the
-sea; every boat's people are in it before it moves; faceless, no names, no
+come first and are tested: nobody is shown hurt or left behind; nobody
+waits for a lifeboat on a deck leaning over 8° or under 2 m from the sea;
+every boat's people are in it before it moves; faceless, no names, no
 counts. War graves and ships lost with people and no boats show nobody, as
 the ship or as the story (`NO_PEOPLE`): **a new ship has to be put on that
 list, or not, on purpose.**
@@ -2086,12 +2086,41 @@ list, or not, on purpose.**
 - **`sceneBoats`** (`ShipSpec`) is a boat only the scene lowers, with no
   event: the Felicity Ace's crew.
 - **Cost**: one draw, two with the rounder figures inside 26 m; usually
-  under 30k triangles (about 40k right beside a Concordia boat), fewer people at the lower tiers and further off; none while
-  diving, in the reflection, or with the "Show people" switch off
-  (`settings.people`). `?scene&people=0` hides them.
+  under 30k triangles (26k right beside a Concordia boat since 1.78:
+  many boats close together share `CLOSE_SHARED` figures), fewer people at
+  the lower tiers and further off; none while diving, in the reflection, or
+  with "Show people" set to Off (`settings.people`: `false` off, `"boats"`
+  the lifeboats' only, missing everybody; `peopleModeOf`).
+  `?scene&people=0` hides them, `&people=boats` only the splashing ones.
 - **Not done**: the Empress, Storstad, Stockholm, American Heritage and
-  Atlantic Asphalt lower no boats in their runs, so nobody is shown there;
-  the Titanic's film has nobody either.
+  Atlantic Asphalt lower no boats in their runs, so only the people in
+  the water (below) are shown there; the Titanic's film has nobody.
+
+### People in the water (1.78)
+
+As she tips, people slide down her deck, hop, tumble or cannonball off her,
+bob up in their lifejackets and are fetched by small boats. **Everyone who
+falls is in a boat or on a raft before the run ends, and nobody touches her
+on the way**: the planner keeps a fall only if it proves both
+(`splash/__tests__/splash.test.ts` checks real runs).
+
+| File                                   | What                                                                                                                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/shipwreck/people/splashWindow.ts` | Pure: who (`showsInWater`) and when (`splashBursts`: up to three, an early lean, the main one, off a hull that has rolled over), from her track.                                               |
+| `lib/shipwreck/people/splash.ts`       | Pure: the planner (`splashPlan`: people, boats, windows, camera shots) and what each is doing at a shown time (`splashPersonAt`, `craftAt`, `splashShotAt`).                                   |
+| `lib/shipwreck/people/splashShape.ts`  | What is solid of her and where her rails are; `splash/shipShape.ts` builds it from her recipe, `splash/surroundings.ts` adds the rammer, a wharf and Giglio's shore.                           |
+| `splash/SplashPeople.ts`               | Draws them: figures in the lifeboats' own two draws, one draw for the splashes (`splashMesh.ts`), one for the boats (`craftMesh.ts`); drops from the shared pool (`damageFx/peopleSplash.ts`). |
+
+- **A new ship** needs nothing: her rails come from her recipe. Check her
+  with `getPeople().splashes` (the windows) in `?scene`.
+- **Real speed**: the windows play at ×1 on every camera unless the player
+  picks a speed in one (`splashWindows` in the playback); the movie camera
+  stands beside them (`people-splash` in `CameraRig`).
+- **Seen from afar**: figures, boats and splashes are drawn up to 2.5 times
+  bigger with distance (`eyeScale`).
+- **Sound**: one `plunk` each (`audio/peopleCues.ts`).
+- **Cost**: two draws and about 17k triangles at the most; the low tier
+  leaves out every third person. Reduced motion: no tumbling or twirling.
 
 ## The $1 Yacht's quarry
 

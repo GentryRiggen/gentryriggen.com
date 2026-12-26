@@ -308,10 +308,12 @@ describe("help, paints, times and the parent lines", () => {
 
   it("tells the grown-ups what happened, with no names of people", () => {
     for (const id of ["heritage", "asphalt"] as const) {
-      expect(PARENT_LINES[id]).toMatch(/shows only the ship/);
-      expect(PARENT_LINES[id]).toMatch(/nobody died/);
+      const shown = "and nobody is ever shown hurt";
+      expect(PARENT_LINES[id]).toContain(shown);
+      const facts = PARENT_LINES[id].replace(shown, "");
+      expect(facts).toMatch(/nobody died/);
       // Grown-ups may read "lost her steering"; still no harm or blame.
-      expect(PARENT_LINES[id]).not.toMatch(
+      expect(facts).not.toMatch(
         /\b(hurt|injur\w*|hospital\w*|blame\w*|fault|careless\w*)\b/i
       );
       expect(PARENT_LINES[id]).not.toMatch(PEOPLE_COUNT);

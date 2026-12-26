@@ -30,8 +30,8 @@ import {
   withStoredFound,
   withStoredStars,
   withWhatIf,
-  showsPeopleIn,
-  withPeople,
+  peopleModeOf,
+  withPeopleMode,
   writeSave,
   wreckOf,
 } from "../save";
@@ -133,17 +133,26 @@ describe("save", () => {
     });
   });
 
-  it("keeps the People switch off, and has it on in every older save", () => {
+  it("keeps the people choice, and an older save's", () => {
+    const again = (save: object) =>
+      parseSaveSalvaging(JSON.parse(JSON.stringify(save)))!.save;
+    // Never chosen (every save before 1.77, and most since): everybody.
     const old = parseSaveSalvaging({ v: 4, settings: { sound: false } })!.save;
-    expect(showsPeopleIn(old)).toBe(true);
-    const off = withPeople(old, false);
-    expect(off.settings.sound).toBe(false);
-    const back = parseSaveSalvaging(JSON.parse(JSON.stringify(off)))!;
-    expect(showsPeopleIn(back.save)).toBe(false);
-    expect(withPeople(back.save, true)).toEqual(old);
-    // Anything but false is on.
+    expect(peopleModeOf(old)).toBe("splash");
+    // Turned off in 1.77: still off.
+    const off77 = again({ v: 4, settings: { people: false } });
+    expect(peopleModeOf(off77)).toBe("off");
+    for (const mode of ["off", "boats", "splash"] as const) {
+      const chosen = withPeopleMode(old, mode);
+      expect(chosen.settings.sound).toBe(false);
+      const back = again(chosen);
+      expect(peopleModeOf(back)).toBe(mode);
+      expect(withPeopleMode(back, "splash")).toEqual(old);
+    }
+    expect(withPeopleMode(old, "off").settings.people).toBe(false);
+    // Anything else is no choice.
     const odd = parseSaveSalvaging({ v: 4, settings: { people: 0 } })!.save;
-    expect(showsPeopleIn(odd)).toBe(true);
+    expect(peopleModeOf(odd)).toBe("splash");
   });
 
   it("fills in missing sections", () => {

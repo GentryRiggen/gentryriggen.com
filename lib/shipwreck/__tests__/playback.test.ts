@@ -285,6 +285,22 @@ describe("slow-mo", () => {
     expect(effectiveSpeed({ ...base, t: 7000 }, 1000)).toBe(100);
   });
 
+  it("holds ×1 while people splash in, on any camera, unless a speed is picked", () => {
+    const splashWindows = [{ from: 500, to: 560 }];
+    for (const camera of ["cinematic", "orbit"] as const) {
+      const run = { ...base, camera, splashWindows };
+      expect(effectiveSpeed({ ...run, t: 520 }, 1000)).toBe(1);
+      expect(effectiveSpeed({ ...run, t: 499 }, 1000)).toBe(100);
+      expect(effectiveSpeed({ ...run, t: 561 }, 1000)).toBe(100);
+      expect(effectiveSpeed({ ...run, t: 520, speedTouchedT: 505 }, 1000)).toBe(
+        100
+      );
+      expect(effectiveSpeed({ ...run, t: 520, splashWindows: [] }, 1000)).toBe(
+        100
+      );
+    }
+  });
+
   it("a storm ship: ×1 from the big seas through her bow going under, ×½ as her parts fall", () => {
     // Her real run's times (shown = real for her).
     const storm = {

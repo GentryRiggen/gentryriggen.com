@@ -106,7 +106,11 @@ export function sceneHooks(
       }
       return out;
     },
-    getPeople: () => runtime?.people ?? { count: 0, triangles: 0 },
+    getPeople: () => ({
+      count: runtime?.people.count ?? 0,
+      triangles: runtime?.people.triangles ?? 0,
+      splashes: get().splashWindows,
+    }),
     isShown: (name) =>
       typeof window !== "undefined" &&
       (window.__shipwreckRenderInfo?.isShown(name) ?? false),

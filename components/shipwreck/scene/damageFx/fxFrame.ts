@@ -63,8 +63,9 @@ export const FX_BUDGET: Record<
  */
 export const FLAT_SQUASH = 3.5;
 
-/** The buffer's size: every effect's high-tier budget. */
-export const FX_POOL = 2300;
+/** The buffer's size: every effect's high-tier budget, and the drops where
+ *  people land (`peopleSplash.ts`). */
+export const FX_POOL = 2600;
 
 /**
  * The shared points buffer: position (3), colour + alpha (4) and size

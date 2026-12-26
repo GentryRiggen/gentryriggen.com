@@ -72,6 +72,7 @@ export type Cue =
   | "bowDown"
   | "gull"
   | "splash"
+  | "plunk"
   | "swell"
   | "hatch"
   | "waveCrash"
@@ -99,7 +100,8 @@ export type Cue =
   | "burp"
   | "cheer";
 
-/** A sound at its own moment in a run (the $1 Yacht's, `leakyCues.ts`). */
+/** A sound at its own moment in a run (the $1 Yacht's, `leakyCues.ts`; each
+ *  person's splash, `peopleCues.ts`). */
 export interface SceneCue {
   t: number;
   cue: Cue;
@@ -616,6 +618,8 @@ export const CUE_GAP_S: Record<Cue, number> = {
   bowDown: 30,
   gull: 4,
   splash: 2,
+  // Her people going in (1.78), often two or three close together.
+  plunk: 0.3,
   swell: 6,
   hatch: 3,
   waveCrash: 2,
@@ -745,7 +749,8 @@ export interface CueInput {
    */
   sails?: boolean;
   /** The run's own sounds at their moments, in time order (the $1 Yacht's
-   *  lake: `leakyCues.ts`). Left out: none. */
+   *  lake: `leakyCues.ts`; people splashing in: `peopleCues.ts`). Left out:
+   *  none. */
   scene?: readonly SceneCue[];
 }
 
@@ -863,6 +868,7 @@ export function createCueScheduler(
     bowDown: -Infinity,
     gull: -Infinity,
     splash: -Infinity,
+    plunk: -Infinity,
     swell: -Infinity,
     hatch: -Infinity,
     waveCrash: -Infinity,

@@ -207,8 +207,11 @@ describe("every collision word takes the rammer's name", () => {
 });
 
 describe("the parent lines", () => {
-  it("say what happened and that the game shows only the ship", () => {
-    expect(PARENT_LINES.storstad).toMatch(/shows only the ship/);
-    expect(PARENT_LINES.empress).toBeTruthy();
+  it("say what happened and what the game shows", () => {
+    expect(PARENT_LINES.empress).toMatch(/1,012 people died/);
+    for (const id of ["storstad", "empress"] as const)
+      expect(PARENT_LINES[id]).toMatch(
+        /boats pick up every one of them, and nobody is ever shown hurt/
+      );
   });
 });

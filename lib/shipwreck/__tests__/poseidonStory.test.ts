@@ -252,7 +252,7 @@ describe("the Poseidon's words", () => {
   it("says nothing of a real history", () => {
     expect(historyNote(poseidon)).toMatch(/made-up ship/);
     expect(PARENT_LINES.poseidon).toBe(
-      "The Poseidon is not a real ship. She is a made-up cruise ship from a 2006 film, rolled over by a giant wave on New Year's Eve. Real ships have met waves nearly this big. This game shows what physics says could happen to a ship turned upside down, and it shows only the ship."
+      "The Poseidon is not a real ship. She is a made-up cruise ship from a 2006 film, rolled over by a giant wave on New Year's Eve. Real ships have met waves nearly this big. This game shows what physics says could happen to a ship turned upside down. This game shows people jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt."
     );
   });
 

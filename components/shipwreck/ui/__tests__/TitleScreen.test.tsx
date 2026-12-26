@@ -6,6 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
+import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import Icon from "../Icon";
 import { shipBeside } from "../ShipPicker";
@@ -39,7 +40,7 @@ describe("her step's words", () => {
   it("words the Britannic's morning, her mine, and tells the grown-ups", () => {
     title("britannic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows people getting away in her lifeboats, never anyone hurt."
+      "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows people getting away in her lifeboats, and others jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real morning"
@@ -65,7 +66,7 @@ describe("her step's words", () => {
   it("words the Lusitania's afternoon and tells the grown-ups", () => {
     title("lusitania");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows people getting away in her lifeboats, never anyone hurt. You can walk her open decks."
+      "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows people getting away in her lifeboats, and others jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt. You can walk her open decks."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real afternoon"
@@ -889,14 +890,14 @@ describe("one screen: the ship, Play and every ship (1.64)", () => {
   });
 });
 
-describe("the Show people switch (1.77)", () => {
-  const show = (ship: ShipId, isPeopleOn: boolean, onPeople = jest.fn()) => {
+describe("the Show people choice (1.78)", () => {
+  const show = (ship: ShipId, people: PeopleMode, onPeople = jest.fn()) => {
     render(
       <TitleScreen
         ship={ship}
         onRealNight={() => {}}
         onWhatIf={() => {}}
-        isPeopleOn={isPeopleOn}
+        people={people}
         onPeople={onPeople}
       />
     );
@@ -904,24 +905,38 @@ describe("the Show people switch (1.77)", () => {
     return onPeople;
   };
 
-  it("is in the grown-ups' text, and turns them off", () => {
-    const onPeople = show("titanic", true);
-    const toggle = screen.getByRole("switch", { name: "Show people" });
-    expect(toggle).toBeChecked();
-    fireEvent.click(toggle);
-    expect(onPeople).toHaveBeenCalledWith(false);
+  it("is in the grown-ups' text, with all three", () => {
+    const onPeople = show("titanic", "splash");
+    const choice = within(screen.getByTestId("shipwreck-people-choice"));
+    expect(choice.getAllByRole("radio").map((r) => r.textContent)).toEqual([
+      "Off",
+      "In the lifeboats",
+      "Lifeboats and splashes",
+    ]);
+    expect(
+      screen.getByRole("radio", { name: "Lifeboats and splashes" })
+    ).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "In the lifeboats" }));
+    expect(onPeople).toHaveBeenCalledWith("boats");
+    fireEvent.click(screen.getByRole("radio", { name: "Off" }));
+    expect(onPeople).toHaveBeenLastCalledWith("off");
   });
 
-  it("says only the ship is shown once it is off", () => {
-    show("titanic", false);
-    expect(screen.getByRole("switch")).not.toBeChecked();
+  it.each([
+    ["off", /This game shows only the ship\./],
+    ["boats", /people getting away in her lifeboats, never anyone hurt/],
+    ["splash", /Small boats pick up every one of them/],
+  ] as const)("says what %s shows", (mode, words) => {
+    show("titanic", mode);
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This game shows only the ship."
+      words
     );
   });
 
   it("is not offered for a ship that shows nobody", () => {
-    show("arizona", true);
-    expect(screen.queryByRole("switch")).toBeNull();
+    show("arizona", "splash");
+    expect(
+      screen.queryByRole("radiogroup", { name: "Show people" })
+    ).toBeNull();
   });
 });

@@ -344,7 +344,9 @@ function oar(l: Lists, n: number): void {
  * sitting 0..1, waving 0..1, stride 0..1), `iGear` (rowing 0..1, the side
  * the oar is on, lifejacket 0 cork 1 orange, −1 none, a lamp's light 0..1), `iLamp`
  * (that lamp from their feet), `iCoat` and `iTone` (skin 0 fair to 1 dark;
- * hair the same, over 1 a woolly hat).
+ * hair the same, over 1 a woolly hat) and `iSpin` (head over heels about the
+ * hips, over to the right, both rad, and arms and legs out wide 0..1: the
+ * people coming off her into the water).
  */
 export const CREW_ATTRIBUTES = {
   iAt: 4,
@@ -354,6 +356,7 @@ export const CREW_ATTRIBUTES = {
   iLamp: 3,
   iCoat: 3,
   iTone: 2,
+  iSpin: 3,
 } as const;
 export type CrewAttribute = keyof typeof CREW_ATTRIBUTES;
 
@@ -369,6 +372,7 @@ attribute vec4 iGear;
 attribute vec3 iLamp;
 attribute vec3 iCoat;
 attribute vec2 iTone;
+attribute vec3 iSpin;
 uniform float uTime;
 uniform float uRow;
 varying vec3 vLamp;
@@ -377,6 +381,10 @@ vec3 crewTurn(vec3 p, vec2 joint, float a) {
   float s = sin(a);
   vec2 d = p.xy - joint;
   return vec3(joint + vec2(d.x * c - d.y * s, d.x * s + d.y * c), p.z);
+}
+vec3 crewWide(vec3 p, vec2 joint, float a) {
+  vec2 d = p.zy - joint;
+  return vec3(p.x, joint.y + d.x * sin(a) + d.y * cos(a), joint.x + d.x * cos(a) - d.y * sin(a));
 }
 // The stroke: 1 reaching aft to the catch, -1 leaning back at its end.
 float crewStroke() { return cos(uRow * 6.2832 + iBody.w); }
@@ -413,12 +421,16 @@ vec3 crewPose(vec3 p, float at) {
       p.zy = vec2(${f(SHOULDER[2])} * at, shoulder.y)
         + vec2(d.x * cos(w) - d.y * sin(w), d.x * sin(w) + d.y * cos(w));
     } else p = crewTurn(p, shoulder, a);
+    if (iSpin.z > 0.0) p = crewWide(p, vec2(-side * ${f(SHOULDER[2])} * at, shoulder.y), -side * iSpin.z * 1.7 * cos(a));
   } else if (aLimb > 2.5) {
     if (aLimb > 4.5) p = crewTurn(p, vec2(0.0, ${f(KNEE_Y)}) * at, -1.45 * sit);
     p = crewTurn(p, hip, 1.5 * sit - swing * side * 0.55);
+    if (iSpin.z > 0.0) p = crewWide(p, vec2(-side * ${f(HIP[2])} * at, hip.y), -side * iSpin.z * 0.55);
   }
   // Leaning at the hips (a rower's back and forth), the legs still.
   if (aLimb < 2.5) p = crewTurn(p, hip, -iBody.z - row * (0.02 + 0.36 * crewStroke()));
+  if (iSpin.x != 0.0) p = crewTurn(p, hip, -iSpin.x);
+  if (iSpin.y != 0.0) p = crewWide(p, vec2(0.0, hip.y), iSpin.y);
   return vec3(p.x * iBody.x + p.z * iBody.y, p.y, -p.x * iBody.y + p.z * iBody.x);
 }
 `;
@@ -492,6 +504,11 @@ export interface CrewPerson {
   sit: number;
   wave: number;
   stride: number;
+  /** Head over heels forward, and over to the right (rad), at the hips. */
+  pitch: number;
+  bank: number;
+  /** Arms and legs out wide, 0..1. */
+  spread: number;
   row: number;
   oar: number;
   /** Their lifejacket: 0 cork, 1 orange, −1 none (just a coat). */
@@ -519,6 +536,9 @@ export function createCrewPerson(): CrewPerson {
     sit: 0,
     wave: 0,
     stride: 0,
+    pitch: 0,
+    bank: 0,
+    spread: 0,
     row: 0,
     oar: 0,
     orange: 0,
@@ -616,6 +636,7 @@ export class CrewDraw {
       hash(p.who, 101) * hash(p.who, 102),
       hat > 0.72 ? 1.2 : hat > 0.45 ? 2 : hash(p.who, 103)
     );
+    d.iSpin.setXYZ(i, p.pitch, p.bank, p.spread);
     this.count = i + 1;
     return true;
   }

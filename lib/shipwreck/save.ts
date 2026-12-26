@@ -1,3 +1,4 @@
+import type { PeopleMode } from "./people/mode";
 import { hasOwn } from "@/lib/game-kit/compat";
 import {
   RAM_ANGLE_DEG,
@@ -49,7 +50,7 @@ export interface ShipwreckSave {
      * on the ice and on her decks. Missing: on (every older save), so no
      * new save version; an older build that drops it only shows its own.
      */
-    people?: false;
+    people?: false | "boats";
   };
   seen: {
     realNight: boolean;
@@ -176,19 +177,22 @@ export interface ShipwreckSave {
   surprises?: string[];
 }
 
-/** Whether people are shown (the "People" switch; on unless turned off). */
-export function showsPeopleIn(save: ShipwreckSave): boolean {
-  return save.settings.people !== false;
+/** The people shown: everybody unless a grown-up chose fewer. */
+export function peopleModeOf(save: ShipwreckSave): PeopleMode {
+  const { people } = save.settings;
+  return people === false ? "off" : (people ?? "splash");
 }
 
-/** The save with the "People" switch turned on or off. */
-export function withPeople(save: ShipwreckSave, isOn: boolean): ShipwreckSave {
+/** The save with another choice of the people shown. */
+export function withPeopleMode(
+  save: ShipwreckSave,
+  mode: PeopleMode
+): ShipwreckSave {
   const settings = { ...save.settings };
   delete settings.people;
-  return {
-    ...save,
-    settings: isOn ? settings : { ...settings, people: false },
-  };
+  if (mode === "off") settings.people = false;
+  else if (mode === "boats") settings.people = "boats";
+  return { ...save, settings };
 }
 
 /** Short plain ids only, each once; a newer build's are kept. */
@@ -425,7 +429,9 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     settings: {
       sound: typeof settings.sound === "boolean" ? settings.sound : true,
       camera: savedCamera(settings.camera),
-      ...(settings.people === false ? { people: false as const } : {}),
+      ...(settings.people === false || settings.people === "boats"
+        ? { people: settings.people }
+        : {}),
     },
     seen: {
       realNight: seen.realNight === true,
