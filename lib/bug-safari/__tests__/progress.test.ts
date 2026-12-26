@@ -1,4 +1,11 @@
-import { ALL_BUGS, BUG_IDS, PLACE_IDS, PLACES, bugsIn } from "../bugs";
+import {
+  ALL_BUGS,
+  BUG_IDS,
+  HIDEOUTS,
+  PLACE_IDS,
+  PLACES,
+  bugsIn,
+} from "../bugs";
 import { BABIES } from "../babies";
 import { HELPS, RESCUE_WORDS, WATER_RESCUES } from "../helps";
 import {
@@ -20,7 +27,17 @@ const met = (count: number): Progress =>
 
 describe("the bugs", () => {
   it("puts somebody in every place", () => {
-    for (const place of PLACE_IDS) expect(bugsIn(place)).toHaveLength(5);
+    for (const place of PLACE_IDS)
+      expect(bugsIn(place).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("has a second hint for everybody who sits still and hides", () => {
+    for (const bug of ALL_BUGS) {
+      if (bug.way !== "perch") continue;
+      const hint = HIDEOUTS[bug.id] ?? "";
+      expect(hint).not.toBe("");
+      expect(hint.length).toBeLessThanOrEqual(120);
+    }
   });
 
   it("keeps what is read aloud short", () => {

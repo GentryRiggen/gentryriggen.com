@@ -63,7 +63,7 @@ const DRAWN: Record<BugId, number> = {
   molecricket: 1.35,
   inchworm: 1.1,
   shieldbug: 1,
-  thornbug: 0.9,
+  thornbug: 0.7,
   acornweevil: 1,
   mosquito: 0.9,
   scorpion: 1.6,
@@ -87,7 +87,7 @@ const DRAWN: Record<BugId, number> = {
   glowworm: 1.05,
   headlightbeetle: 1.2,
   railroadworm: 1.4,
-  leafinsect: 1.5,
+  leafinsect: 1.3,
   deadleafbutterfly: 1.15,
   tortoisebeetle: 0.8,
   peacockspider: 1,
@@ -329,8 +329,12 @@ export function createExplore(options: ExploreOptions) {
         c.doing = "wait";
         c.heading = between(0.4, 1.4);
       } else if (way === "hide") {
-        const free =
-          opts.hide ?? habitat.hides[Math.floor(rand() * habitat.hides.length)];
+        // One each, while there are enough to go round.
+        const empty = habitat.hides.filter(
+          (hide) => !critters.some((one) => one.hide === hide)
+        );
+        const from = empty.length ? empty : habitat.hides;
+        const free = opts.hide ?? from[Math.floor(rand() * from.length)];
         c.hide = free;
         c.pos.copy(free.at);
         c.pos.y = 0.06;
