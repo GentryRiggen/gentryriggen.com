@@ -10,7 +10,15 @@ import type { BugId, PlaceId } from "./bugs";
 
 export type OpenedId = PlaceId | "garden" | "book" | "rescue" | "raise";
 
+const opened = new Set<OpenedId>();
+
+/**
+ * Once per page load each: a page load may send only so many events, and
+ * going in and out of the meadow must not crowd out the bugs met there.
+ */
 export function trackOpen(where: OpenedId): void {
+  if (opened.has(where)) return;
+  opened.add(where);
   trackGame("bs_open", { where });
 }
 

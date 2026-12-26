@@ -394,9 +394,9 @@ export default function GamesView({ events }: GamesViewProps) {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <BreakdownList
-            title="Opened from the map"
+            title="Opened (once a visit)"
             rows={safari.opens}
-            unit="times"
+            unit="visits"
           />
           <BreakdownList
             title="Bugs met for the first time"

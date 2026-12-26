@@ -476,7 +476,7 @@ export const GAME_EVENTS = {
     props: { camera: { kind: "enum", values: SHIPWRECK_CAMERAS } },
   },
   // ---- Bug Safari (the youngest players: what is played, never who) -------
-  /** Somewhere on the map was opened. */
+  /** Somewhere on the map was opened, once per page load each. */
   bs_open: {
     site: "bug-safari",
     sample: 1,

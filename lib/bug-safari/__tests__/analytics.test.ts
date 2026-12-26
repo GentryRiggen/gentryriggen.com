@@ -27,6 +27,8 @@ it("lists the game's own bugs, places and babies", () => {
 
 it("sends only what the schema allows", () => {
   for (const id of PLACE_IDS) trackOpen(id);
+  // In and out again is still one visit to it.
+  trackOpen("meadow");
   BUG_IDS.forEach((id, i) => trackFound(id, i + 1));
   for (const id of BABY_IDS) trackDone(id);
   trackDone("rescue");

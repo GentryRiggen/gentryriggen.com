@@ -18,7 +18,8 @@ export const CHANGELOG: readonly Release[] = [
     date: "2026-12-25",
     title: "Which bugs are the favourites?",
     highlights: [
-      "For grown-ups: the game now counts, without names, which places are visited and which bugs are met, so we know what to build next. It never knows who is playing, and the explorer's name still never leaves the device",
+      "For grown-ups: the game now counts which places are visited and which bugs are met, so we know what to build next. The counts say nothing about who played",
+      "Visits are counted like on the rest of this site, with the kind of device and the time zone. The explorer's name never leaves the device",
     ],
   },
   {
