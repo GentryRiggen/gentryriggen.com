@@ -10,7 +10,13 @@ import { TRICKS, type TrickId } from "@/lib/bug-safari/tricks";
 import type { SoundId } from "../../audio/sounds";
 import { DRAWN } from "../explore";
 import { buildHabitat, fogOf, type Habitat } from "../habitats";
-import { disposeTree, pose, type BugModel, type Motion } from "../kit";
+import {
+  disposeTree,
+  pose,
+  type BugModel,
+  type Motion,
+  type Vec,
+} from "../kit";
 import { skyEnvironment } from "../light";
 import { buildBug } from "../models";
 import { createSparkles, type Sparkles } from "../sparkle";
@@ -72,6 +78,8 @@ export interface TrickWorld {
   noHides: () => void;
   /** Turns the place's own light down (1 is as it was), tinted if asked. */
   dim: (light: number, tint?: string) => void;
+  /** How well a bug is known, 0 to 3 stars, for a trick that picks its own. */
+  starsOf: (id: BugId) => number;
   /** The next bug to turn up: somebody new if there is, never twice running. */
   nextBug: () => BugId;
   addBug: (id: BugId, scale?: number) => Actor;
@@ -90,6 +98,10 @@ export interface TrickWorld {
 
 export interface TrickPlay {
   update: (dt: number, t: number) => void;
+  /** After every bug has been posed: a wave of a leg on top of its own. */
+  late?: (dt: number, t: number) => void;
+  /** The screen has a (new) size: a good moment for `setView(frameOf(...))`. */
+  resize?: () => void;
   /** Somebody was caught and has been looked at: set up the next one. */
   next: () => void;
   down?: (p: PointerInfo) => void;
@@ -177,7 +189,7 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
       camera.position.copy(from);
       camera.lookAt(at);
       // Stepping back on a tall phone shouldn't walk into the mist.
-      const further = Math.max(0, back.length() - 11);
+      const further = Math.max(0, from.distanceTo(at) - 11);
       fog.near = clear.near + further;
       fog.far = clear.far + further;
       camera.updateMatrixWorld();
@@ -251,6 +263,7 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
         habitat.background.copy(air).multiply(color);
         scene.fog?.color.copy(mist).multiply(color);
       },
+      starsOf: options.starsOf,
       nextBug() {
         const others = trick.bugs.filter((id) => id !== last);
         const from = others.length ? others : trick.bugs;
@@ -353,12 +366,14 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
           motion.shy += (want.shy - motion.shy) * k;
           pose(model, t, motion);
         }
+        play.late?.(dt, t);
       },
       resize(w, h) {
         width = w;
         height = h;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        play.resize?.();
         aim();
       },
       down: (p) => {
@@ -383,3 +398,40 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
 /** True where a bug can fly, for going home its own way. */
 export const canFly = (actor: Actor) =>
   actor.model.wings.length > 0 && BUGS[actor.id].legs > 0;
+
+/**
+ * A view that shows a box `w` by `h` around `at`, seen from the way `toward`
+ * points, in the part of the screen the caption and the tray leave free.
+ */
+export function frameOf(
+  world: TrickWorld,
+  box: { at: Vec; w: number; h: number; toward: Vec }
+): View {
+  const { width, height } = world.size();
+  const { top, bottom } = freeOf(world);
+  const unit = Math.max(
+    box.w / (width - 16),
+    box.h / Math.max(90, height - top - bottom)
+  );
+  const out = new THREE.Vector3(...box.toward).normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(out).normalize();
+  const up = out.clone().cross(right);
+  const at = new THREE.Vector3(...box.at).addScaledVector(
+    up,
+    ((top - bottom) / 2) * unit
+  );
+  return {
+    from: at.clone().add(out).toArray(),
+    at: at.toArray(),
+    half: (unit * width) / 2,
+  };
+}
+
+/** How much of the top and the bottom the caption and the tray take. */
+export function freeOf(world: TrickWorld) {
+  const { width, height } = world.size();
+  return {
+    top: width < 768 ? (height < 500 ? 110 : 150) : 100,
+    bottom: height < 500 ? 56 : 84,
+  };
+}

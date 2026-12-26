@@ -891,7 +891,8 @@ export default function BugSafari() {
     hideCounter();
     mode.focus(null);
     if (tool === "legs") {
-      if (bug.legs === 0) tellLook(LEG_WORDS_OF[bug.id] ?? LEG_WORDS[0], "legs");
+      if (bug.legs === 0)
+        tellLook(LEG_WORDS_OF[bug.id] ?? LEG_WORDS[0], "legs");
       else {
         tellLook("Let's count the legs together!", "legs");
         mode.countLegs();
