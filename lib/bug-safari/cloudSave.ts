@@ -14,7 +14,7 @@ import {
   newProgress,
   type Progress,
 } from "./progress";
-import { parseSave, SAVE_KEY, SAVE_SCHEMA, saveText } from "./save";
+import { isNewerSave, parseSave, SAVE_KEY, saveText } from "./save";
 import { BUG_SAFARI_VERSION } from "./version";
 
 /** The save as the game would load it, nameless; null when unreadable. */
@@ -32,16 +32,8 @@ function progressOf(bundle: Bundle): number {
   return met + helpsDone(p) + p.raised;
 }
 
-function isNewer(bundle: Bundle): boolean {
-  try {
-    const raw = JSON.parse(bundle[SAVE_KEY] ?? "null") as {
-      schema?: unknown;
-    } | null;
-    return typeof raw?.schema === "number" && raw.schema > SAVE_SCHEMA;
-  } catch {
-    return false;
-  }
-}
+const isNewer = (bundle: Bundle): boolean =>
+  isNewerSave(bundle[SAVE_KEY] ?? "");
 
 function merge(mine: Bundle, theirs: Bundle): Bundle | null {
   if (isNewer(mine) || isNewer(theirs)) return null;
@@ -60,6 +52,7 @@ export const BUG_SAFARI_CLOUD: CloudGame = {
   isUntouched: (bundle) =>
     progressIn(bundle) !== null && progressOf(bundle) === 0,
   progressOf,
+  onlyGrows: true,
   merge,
   isNewer,
 };

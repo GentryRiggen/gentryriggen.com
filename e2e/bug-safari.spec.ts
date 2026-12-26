@@ -169,8 +169,13 @@ test("bugs met on one device are there on the next", async ({ browser }) => {
     await ready(page);
     await page.getByRole("button", { name: /settings/i }).click();
     await page.getByTestId("account-button").click();
-    const box = (await page.getByTestId("account-sheet").boundingBox())!;
-    expect(box.width).toBe(page.viewportSize()!.width);
+    // Over the whole screen, not caught inside the settings' card.
+    await expect
+      .poll(
+        async () =>
+          (await page.getByTestId("account-sheet").boundingBox())?.width
+      )
+      .toBe(page.viewportSize()!.width);
     await page.getByTestId("account-email").fill("kid@example.com");
     await page.getByTestId("account-send").click();
     await expect(page.getByTestId("account-waiting")).toBeVisible();

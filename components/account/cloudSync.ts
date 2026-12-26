@@ -497,7 +497,9 @@ function take(
   theirs: Bundle,
   rev: number,
   wrote: string,
-  owner: string = uid
+  owner: string = uid,
+  /** What the account holds, when `theirs` has something newer in it. */
+  common: Bundle | null = null
 ): boolean {
   const { game } = engine;
   const mine = readDevice(game);
@@ -515,7 +517,7 @@ function take(
   writeRecord(game.slug, {
     ...readRecord(game.slug, uid),
     rev,
-    base: gameFingerprint(game, taken),
+    base: gameFingerprint(game, common ?? taken),
     wrote,
     sent: null,
     savedAt: nowMs,
@@ -633,7 +635,21 @@ async function settle(engine: Engine, session: AuthSession): Promise<boolean> {
         if (result === "refused") continue;
         if (result === "tooBig") setStatus(engine, "tooBig");
         if (result !== "ok") return false;
-        return take(engine, session.uid, next.merged, next.rev, wrote);
+        // Played on while it went up: that is joined in too, and goes up next.
+        const late = readDevice(game);
+        const joined =
+          late && !isSameGame(game, late, mine)
+            ? (game.merge?.(late, next.merged) ?? null)
+            : null;
+        return take(
+          engine,
+          session.uid,
+          joined ?? next.merged,
+          next.rev,
+          wrote,
+          session.uid,
+          joined && next.merged
+        );
       }
       case "put": {
         if (next.backUp && theirs && !backUp(game, session.uid, theirs, nowMs))

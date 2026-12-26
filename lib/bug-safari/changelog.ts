@@ -18,8 +18,8 @@ export const CHANGELOG: readonly Release[] = [
     date: "2026-12-25",
     title: "The same bugs on every device",
     highlights: [
-      "A grown-up can sign in from the settings, and the bugs, secrets and garden are the same on every tablet and phone. It's one sign-in for every game here, by an emailed link with no password",
-      "Played on two devices? The two Bug Books are joined, so no bug is ever lost",
+      "A grown-up can sign in from the settings, and the bugs, secrets and garden are the same on every tablet and phone. It's the sign-in the other games here use: an emailed link, no password",
+      "Played on two devices? Both Bug Books are joined into one",
       "The explorer's name stays on the device. It is never sent anywhere",
       "Signing in is never needed to play",
     ],

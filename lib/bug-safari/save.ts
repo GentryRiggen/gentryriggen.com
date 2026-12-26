@@ -68,6 +68,20 @@ export function parseSave(text: string): Progress | null {
   };
 }
 
+/** Written by a newer game than this one can keep whole. */
+export function isNewerSave(text: string): boolean {
+  try {
+    const raw: unknown = JSON.parse(text);
+    return (
+      isObject(raw) &&
+      typeof raw.schema === "number" &&
+      raw.schema > SAVE_SCHEMA
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Progress as the save holds it: everything but the name. */
 export function saveText(progress: Progress): string {
   const { met, helped, raised, seenPlaces } = progress;
@@ -112,6 +126,8 @@ export function saveProgress(store: Store, progress: Progress): Progress {
   let joined = progress;
   try {
     const text = store.getItem(SAVE_KEY);
+    // A newer game's save: this old page plays on, and leaves it be.
+    if (text !== null && isNewerSave(text)) return joined;
     const there = text === null ? null : parseSave(text);
     // Never a name from the save's text: the name has its own key.
     if (there) joined = joinProgress(progress, { ...there, name: "" });

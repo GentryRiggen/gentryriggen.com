@@ -176,7 +176,10 @@ it works and why.
       `firestore.rules`.
 - [ ] **`applyAdopted(GAME)` before the game first reads its save**: the
       account's game replaces this device's by writing the keys and
-      reloading, and the old page may save its own state as it goes.
+      reloading, and the old page may save its own state as it goes. A game
+      may take it in place instead (`useCloudSave`'s `reload`) only if what it
+      holds in memory always yields to storage
+      (`components/bug-safari/progressStore.ts`).
 - [ ] **`useCloudSave(GAME, { isPlaying })`** in the root, `isPlaying` false
       while another tab holds the tab lock. It looks when the game opens and
       comes back, every 15 s while visible, and as it hides. Nothing about how
