@@ -29,6 +29,7 @@ import {
 } from "@/lib/shipwreck/playback";
 import { siteFor } from "@/lib/shipwreck/dive";
 import { storyIdOf, type ShipId } from "@/lib/shipwreck/ships/types";
+import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
 import { TEST_HOOKS_ENABLED } from "@/lib/shipwreck/testHooks";
 import CameraRig from "./CameraRig";
@@ -148,8 +149,9 @@ interface NightSceneProps {
   /** This ship's own model has been drawn (the start screen's picture of
    *  her can go): once for each model built. */
   onShipDrawn?: (ship: ShipId) => void;
-  /** The people in her boats (a parent can turn them off). */
-  people?: boolean;
+  /** The people shown (the parents' choice): nobody, those in her boats, or
+   *  those who come off her into the water too. */
+  people?: PeopleMode;
   /** The start screen's stage: the camera keeps her filling it. */
   isShowcase?: boolean;
   /** Drawn in the scene after its camera has moved (the side-by-side page
@@ -165,7 +167,7 @@ export default function NightScene({
   paused = false,
   onShipDrawn,
   isShowcase = false,
-  people = true,
+  people = "splash",
   children,
 }: NightSceneProps) {
   const own = useMemo(() => createSceneRuntime(), []);
@@ -504,7 +506,7 @@ export default function NightScene({
             store={store}
             runtime={runtime}
             spec={spec}
-            isOn={people}
+            mode={people}
             ice={real.ice === true}
             day={day}
             reducedMotion={reducedMotion}
@@ -518,7 +520,7 @@ export default function NightScene({
             store={store}
             runtime={runtime}
             spec={spec}
-            isOn={people}
+            isOn={people !== "off"}
             reducedMotion={reducedMotion}
           />
         )}

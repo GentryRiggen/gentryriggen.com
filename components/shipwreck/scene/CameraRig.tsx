@@ -16,6 +16,7 @@ import {
 } from "three";
 import { OrbitControls } from "three-stdlib";
 import { placeFor } from "@/lib/shipwreck/places";
+import { splashShotAt } from "@/lib/shipwreck/people/splash";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { storyIdOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
@@ -793,11 +794,17 @@ export default function CameraRig({
                                             : "establishing";
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
-        stepCut(s.cut, shot, state.clock.elapsedTime, reducedMotion || snap);
+        // People splashing in: beside them for that minute (1.78).
+        const splashing = splashShotAt(runtime.splash.plan, p.t, splashScratch);
+        const wanted = splashing ? PEOPLE_SHOT : shot;
+        stepCut(s.cut, wanted, state.clock.elapsedTime, reducedMotion || snap);
         if (s.cut.cutNow) cut = true;
         runtime.movieDip = s.cut.dip;
         s.shot = s.cut.shown;
-        view = shotView(s.shot as ShotId, ctx);
+        view =
+          s.shot === PEOPLE_SHOT
+            ? splashView(cam.aspect)
+            : shotView(s.shot as ShotId, ctx);
         if (s.cut.cutNow) {
           s.kind = shotKind(s.shot, view);
           s.moveAt = state.clock.elapsedTime;
@@ -1153,6 +1160,30 @@ export default function CameraRig({
   }
 
   return null;
+}
+
+/** The movie camera's shot of the people splashing in (`splashShotAt`; its
+ *  last place while it dips to black at the end). */
+const PEOPLE_SHOT = "people-splash";
+const splashScratch = {
+  at: [0, 0, 0] as V3,
+  look: [0, 0, 0] as V3,
+};
+
+function splashView(aspect: number): View {
+  const { at, look } = splashScratch;
+  // A narrow screen stands back a little, more when they are spread out.
+  const m = Math.hypot(at[0] - look[0], at[1] - look[1]);
+  const k = aspect < 1 ? (m > 75 ? 1.65 : 1.3) : 1;
+  return {
+    pos: [
+      look[0] + (at[0] - look[0]) * k,
+      at[2] * k,
+      -(look[1] + (at[1] - look[1]) * k),
+    ],
+    target: [look[0], look[2], -look[1]],
+    framed: true,
+  };
 }
 
 function bridgeView(ctx: ShotContext): View {

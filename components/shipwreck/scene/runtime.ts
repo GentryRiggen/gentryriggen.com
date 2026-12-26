@@ -9,6 +9,7 @@ import type {
   SubState,
   WreckLie,
 } from "@/lib/shipwreck/dive";
+import type { SplashPlan } from "@/lib/shipwreck/people/splash";
 import type { PlaceId } from "@/lib/shipwreck/places";
 import type { StormSpec } from "@/lib/shipwreck/ships/types";
 import type { SimFrame } from "@/lib/shipwreck/sim/track";
@@ -262,6 +263,15 @@ export interface SceneRuntime {
   /** The lifeboats' people drawn this frame (the test hooks). */
   people: { count: number; triangles: number };
   /**
+   * The people coming off her into the water now (`splash/SplashPeople`
+   * writes it; the drops of `DamageFx` read it), and how much bigger they
+   * are drawn at a three.js point. Null: nobody.
+   */
+  splash: {
+    plan: SplashPlan | null;
+    scaleAt(x: number, y: number, z: number): number;
+  };
+  /**
    * While on her deck: the lifeboat beside the walker they can get in
    * (its `boat-lowered` index), or −1. Effects writes it.
    */
@@ -489,6 +499,7 @@ export function createSceneRuntime(): SceneRuntime {
     rideView: { pos: [0, 0, 0], yaw: 0, pitch: 0 },
     rideEyeM: null,
     people: { count: 0, triangles: 0 },
+    splash: { plan: null, scaleAt: () => 1 },
     boardable: -1,
     sea: { storm: null, scale: 1, field: null, t: 0, atCamera: 0 },
     seaY(x, z) {

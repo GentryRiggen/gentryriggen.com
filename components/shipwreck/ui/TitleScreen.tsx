@@ -21,10 +21,12 @@ import {
 } from "@/lib/shipwreck/story";
 import { isWaveOnly } from "@/lib/shipwreck/whatIf";
 import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
+import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { parentLineFor } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
 import LiveryButton from "./LiveryButton";
 import ModeTiles, { type ModeTilesProps } from "./ModeTiles";
+import PeopleChoice from "./PeopleChoice";
 import RammerPicker from "./RammerPicker";
 import ShipPicker, { shipBeside } from "./ShipPicker";
 import ShipThumb from "./ShipThumb";
@@ -92,9 +94,9 @@ interface TitleScreenProps {
   onStyle?: (style: ShipStyle | null) => void;
   styledSeen?: boolean;
   onStyledSeen?: () => void;
-  /** The "People" switch (1.77), in the grown-ups' text when it is open. */
-  isPeopleOn?: boolean;
-  onPeople?: (isOn: boolean) => void;
+  /** The people shown (1.78), chosen in the grown-ups' text when it is open. */
+  people?: PeopleMode;
+  onPeople?: (mode: PeopleMode) => void;
 }
 
 /** The What if? button's words and icon, by what sank her. */
@@ -263,7 +265,7 @@ export default function TitleScreen({
   onStyle,
   styledSeen = true,
   onStyledSeen,
-  isPeopleOn = true,
+  people = "splash",
   onPeople,
 }: TitleScreenProps) {
   const spec = specFor(ship, wreck);
@@ -307,7 +309,7 @@ export default function TitleScreen({
   const fromCrash = useRef(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const lineOf = (id: ShipId) =>
-    parentLineFor(id, ship, wreck, { isOn: isPeopleOn, isRam: !!ram });
+    parentLineFor(id, ship, wreck, { mode: people, isRam: !!ram });
   const areaRef = useRef<HTMLDivElement>(null);
   useStageBox(areaRef, stageRef);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -436,26 +438,9 @@ export default function TitleScreen({
               </h2>
               {/* Over the text: a long one can run off a small screen. */}
               {aboutOpen && onPeople && showsPeople(ship, wreck) && (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isPeopleOn}
-                  data-testid="shipwreck-people-switch"
-                  onClick={() => onPeople(!isPeopleOn)}
-                  className={`pointer-events-auto my-1 flex min-h-12 touch-manipulation items-center gap-3 rounded-full border border-white/25 bg-slate-950/70 px-4 text-sm font-semibold text-slate-50 active:scale-95 ${FOCUS}`}
-                >
-                  Show people
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
-                      isPeopleOn
-                        ? "justify-end bg-sky-500"
-                        : "justify-start bg-slate-600"
-                    }`}
-                  >
-                    <span className="size-5 rounded-full bg-white" />
-                  </span>
-                </button>
+                <div className="my-1">
+                  <PeopleChoice mode={people} onMode={onPeople} />
+                </div>
               )}
               <button
                 type="button"

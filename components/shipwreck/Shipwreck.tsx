@@ -82,8 +82,8 @@ import {
   withProvenStickers,
   withStickers,
   withSunk,
-  showsPeopleIn,
-  withPeople,
+  peopleModeOf,
+  withPeopleMode,
   withSurprises,
   withStars,
   withLivery,
@@ -95,6 +95,7 @@ import {
   withWhatIf,
   wreckOf,
 } from "@/lib/shipwreck/save";
+import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { SHIP_IDS, getShip, isWreckId, specFor } from "@/lib/shipwreck/ships";
 import { PICTURE_URLS } from "@/lib/shipwreck/thumbs";
 import {
@@ -1201,11 +1202,11 @@ export default function Shipwreck() {
     update((v) => ({ ...v, settings: { ...v.settings, sound: !soundOn } }));
     persist();
   }, [update, persist, soundOn]);
-  // The grown-ups' "Show people" switch (1.77).
-  const isPeopleOn = showsPeopleIn(save);
+  // The grown-ups' "Show people" choice (1.77; three ways since 1.78).
+  const people = peopleModeOf(save);
   const choosePeople = useCallback(
-    (isOn: boolean) => {
-      update((v) => withPeople(v, isOn));
+    (mode: PeopleMode) => {
+      update((v) => withPeopleMode(v, mode));
       persist();
     },
     [update, persist]
@@ -1418,7 +1419,7 @@ export default function Shipwreck() {
               photo={photoPort}
               paused={scenePaused}
               onShipDrawn={setDrawn}
-              people={isPeopleOn}
+              people={people}
               // Not the What if? editor's: it keeps her story's own shot.
               isShowcase={
                 screen === "title" ||
@@ -1546,7 +1547,7 @@ export default function Shipwreck() {
           onStyle={chooseStyle}
           styledSeen={styledSeen}
           onStyledSeen={onStyledSeen}
-          isPeopleOn={isPeopleOn}
+          people={people}
           onPeople={choosePeople}
         />
       )}
@@ -1657,6 +1658,8 @@ export default function Shipwreck() {
           onWalked={onWalked}
           onDive={diveFromRail}
           onPhoto={photo.take}
+          people={people}
+          onPeople={choosePeople}
         />
       )}
       {screen === "night" && run && diving && (

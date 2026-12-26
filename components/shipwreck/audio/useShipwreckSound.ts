@@ -6,6 +6,7 @@ import {
   effectiveSpeed,
   stageSpec,
   stageStory,
+  type PlaybackState,
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import type { VoiceEngine } from "@/components/game-audio/primitives";
@@ -14,6 +15,7 @@ import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
 import { createCueScheduler, type WalkCueInput } from "./cues";
 import { createLeakyCues } from "./leakyCues";
+import { createPeopleCues } from "./peopleCues";
 import {
   createDiveBeds,
   createDiveCueGate,
@@ -154,6 +156,11 @@ export function useShipwreckSound(
     };
 
     const leakyCues = createLeakyCues();
+    const peopleCues = createPeopleCues();
+    // (The scene clears its plan as each frame starts and sets it again:
+    // asked between them it is whole.)
+    const splashing = (s: PlaybackState) =>
+      s.splashWindows.length > 0 ? (runtime?.splash.plan ?? null) : null;
     const walk: WalkCueInput = { phase: "off", splash: 0 };
     let walkTimer: ReturnType<typeof setInterval> | null = null;
     let diveTimer: ReturnType<typeof setInterval> | null = null;
@@ -203,7 +210,8 @@ export function useShipwreckSound(
         // story: no steam, engines or whistle (her data's, never her id).
         sails: hasNoSteam(getShip(s.ship)),
         // The $1 Yacht's lake: her drips, jumps and cheer, from the run.
-        scene: leakyCues(s.track, stageSpec(s)),
+        // Anybody else's people splashing in, while the scene shows them.
+        scene: peopleCues(splashing(s), leakyCues(s.track, stageSpec(s))),
       });
       if (now - lastBedAt < BED_EVERY_S) return;
       lastBedAt = now;

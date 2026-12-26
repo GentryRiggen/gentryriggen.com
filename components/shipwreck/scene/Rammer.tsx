@@ -16,23 +16,21 @@ import {
 import { useStore } from "zustand";
 import type { PlaybackStore, QualityTier } from "@/lib/shipwreck/playback";
 import { bowOf } from "@/lib/shipwreck/ram/bow";
-import { rammerHitXFor } from "@/lib/shipwreck/ram/hit";
+import { rammerOfRun } from "./rammerTarget";
 import {
   RAMMER_BOW_X,
-  RAM_DEPTH_M,
   createRammerBody,
   createRammerPose,
   rammerBody,
   rammerBowX,
   rammerCrushBack,
   rammerPose,
-  sideHalfBreadth,
   type RammerTarget,
 } from "@/lib/shipwreck/ram/motion";
 import type { RammerKind, RammerSpec } from "@/lib/shipwreck/ram/types";
 import { getShip } from "@/lib/shipwreck/ships";
 import type { Opening, ShipSpec } from "@/lib/shipwreck/ships/types";
-import { buildHull, hullHalfBreadth } from "@/lib/shipwreck/sim/geometry";
+import { buildHull } from "@/lib/shipwreck/sim/geometry";
 import {
   createFrame,
   sampleTrackInto,
@@ -368,21 +366,7 @@ export default function Rammer({
     if (st.openings !== s.openings || st.track !== track) {
       st.openings = s.openings;
       st.track = track;
-      const rooms: string[] = [];
-      for (const o of s.openings)
-        if (!rooms.includes(o.compartmentId)) rooms.push(o.compartmentId);
-      const hitX = rammerHitXFor(spec, rooms);
-      st.rammer = hitX === rammer.hitX ? rammer : { ...rammer, hitX };
-      const b = track.frames[0].bodies[0];
-      const tg = st.target;
-      tg.x = b.x;
-      tg.y = b.y;
-      tg.heading = b.yaw;
-      tg.speedMs = spec.headway?.startMs ?? 0;
-      // Her side at the ram's depth there (her keel is `b.z` under the sea).
-      tg.halfBreadthM = sideHalfBreadth(
-        hullHalfBreadth(hull, hitX, -RAM_DEPTH_M - b.z)
-      );
+      st.rammer = rammerOfRun(spec, hull, s.openings, track, st.target);
     }
     const r = st.rammer ?? rammer;
     const p = rammerPose(r, s.t - HIT_T, st.target, st.pose);

@@ -20,6 +20,8 @@ import {
   type EntryIcon,
   type RoomEntry,
 } from "@/lib/shipwreck/interior";
+import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
+import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
 import {
   shownSpeed,
@@ -32,6 +34,7 @@ import {
   sinceText,
   storyClockS,
 } from "@/lib/shipwreck/story";
+import { storyIdOf } from "@/lib/shipwreck/ships/types";
 import { storyDayText } from "@/lib/shipwreck/ships/clockLapse";
 import { walkMapFor } from "@/lib/shipwreck/walk";
 import { CAMERA_IDS, SPEEDS, type CameraId } from "@/lib/shipwreck/types";
@@ -50,6 +53,7 @@ import { entryContextNow } from "./placesContext";
 import BoatButton from "./BoatButton";
 import RoundFace from "./RoundFace";
 import LiveryButton from "./LiveryButton";
+import PeopleChoice from "./PeopleChoice";
 import { studioView } from "@/components/shipwreck/model/styleFacts";
 import { bigNameOf, tidyStyle, type ShipStyle } from "@/lib/shipwreck/style";
 import TimeButton from "./TimeButton";
@@ -194,6 +198,9 @@ interface HudProps {
   onDive?: () => void;
   /** "Snap a photo" (1.59): with it, the camera joins the rail. */
   onPhoto?: () => void;
+  /** The people shown (1.78): the grown-ups' choice, in Help. */
+  people?: PeopleMode;
+  onPeople?: (mode: PeopleMode) => void;
 }
 
 /** The night's controls, all on the edges of the screen. */
@@ -215,6 +222,8 @@ export default function Hud({
   onWalked,
   onDive,
   onPhoto,
+  people = "splash",
+  onPeople,
 }: HudProps) {
   const ship = stageSpec({
     ship: useStore(store, (s) => s.ship),
@@ -785,7 +794,14 @@ export default function Hud({
           help={helpFor("controls", null, ship)}
           icon="help"
           onClose={() => setHelp(false)}
-        />
+        >
+          {onPeople && showsPeople(ship.id, storyIdOf(ship)) && (
+            <div className="flex flex-col gap-2">
+              <p className="px-1 text-sm text-slate-300">For grown-ups</p>
+              <PeopleChoice mode={people} onMode={onPeople} />
+            </div>
+          )}
+        </HelpCard>
       )}
     </div>
   );

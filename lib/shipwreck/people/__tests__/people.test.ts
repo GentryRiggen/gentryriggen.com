@@ -3,8 +3,16 @@ import { recipeFor } from "@/components/shipwreck/model/shipModel";
 import { hasStoryPeople } from "@/components/shipwreck/scene/StoryPeople";
 import { triumphDeckLayout } from "@/components/shipwreck/scene/triumphDeckLayout";
 import { BOATS_NEAR, CAMP } from "@/components/shipwreck/scene/enduranceIce";
-import { SHIP_IDS, WRECK_IDS, getShip, specFor } from "../../ships";
+import {
+  SHIP_IDS,
+  WRECK_IDS,
+  defaultWreckOf,
+  getShip,
+  specFor,
+} from "../../ships";
 import type { ShipId, ShipSpec, WreckId } from "../../ships/types";
+import type { PeopleMode } from "../mode";
+import { showsSplashes } from "../splashWindow";
 import type { BodyPose, SimFrame, SimTrack } from "../../sim/track";
 import { shipToEarth } from "../../walk/slope";
 import {
@@ -38,7 +46,6 @@ const NEVER: readonly WreckId[] = [
   "normandie",
   "elizabeth",
   "mary",
-  "poseidon",
 ];
 /** Ships whose own runs lower boats. */
 const LOWER: readonly ShipId[] = [
@@ -295,22 +302,60 @@ describe("the stories where everyone lived", () => {
 });
 
 describe("the grown-ups' line", () => {
-  it("says what is shown, and only the ship when nobody is", () => {
-    expect(PARENT_LINES.titanic).toMatch(
-      /getting away in her lifeboats, never anyone hurt/
-    );
-    for (const id of SHIP_IDS)
-      for (const isOn of [true, false]) {
-        const line = parentLineFor(id, id, id as WreckId, { isOn });
-        const has = isOn && showsPeople(id, id as WreckId);
-        if (!has) expect(line).not.toMatch(/game shows (people|her crew|some)/);
+  const WATER = /into the water/;
+  const SAFE = /pick up every one of them, and nobody is ever shown hurt/;
+
+  it("says what is shown for each choice, and only the ship when nobody is", () => {
+    expect(PARENT_LINES.titanic).toMatch(/getting away in her lifeboats/);
+    expect(PARENT_LINES.titanic).toMatch(SAFE);
+    for (const id of SHIP_IDS) {
+      const story = defaultWreckOf(id);
+      const line = (mode: PeopleMode) => parentLineFor(id, id, story, { mode });
+      expect(line("off")).not.toMatch(
+        /game shows (people|her crew|some of her)|lifeboats, never/
+      );
+      expect(line("boats")).not.toMatch(WATER);
+      if (
+        showsSplashes(id, story) &&
+        story !== "olympic" &&
+        story !== "triumph"
+      )
+        expect(line("splash")).toMatch(WATER);
+      if (WATER.test(line("splash"))) {
+        expect(line("splash")).toMatch(SAFE);
+        expect(showsSplashes(id, story)).toBe(true);
       }
-    // The Poseidon taking the Titanic's place shows nobody.
-    expect(parentLineFor("titanic", "poseidon", "titanic")).toMatch(
+    }
+  });
+
+  it("names lifeboats only in a story that lowers some", () => {
+    // (The 1.77 slip: the Icon, the Legend and the Wonder always did.)
+    for (const ship of ["icon", "legend", "wonder"] as const) {
+      for (const mode of ["boats", "splash"] as const) {
+        expect(parentLineFor(ship, ship, "poseidon", { mode })).not.toMatch(
+          /lifeboats/
+        );
+        expect(parentLineFor(ship, ship, "titanic", { mode })).toMatch(
+          /lifeboats/
+        );
+      }
+    }
+  });
+
+  it("holds for a ship in another's story", () => {
+    expect(parentLineFor("titanic", "arizona", "titanic")).toMatch(
       /shows only the ship\./
     );
-    expect(parentLineFor("olympic", "titanic", "olympic")).toMatch(
-      /shows only the ship\./
-    );
+    expect(
+      parentLineFor("olympic", "titanic", "olympic", { isRam: true })
+    ).toMatch(/If she tips over or sinks/);
+    expect(
+      parentLineFor("olympic", "titanic", "olympic", {
+        isRam: true,
+        mode: "boats",
+      })
+    ).toMatch(/shows only the ship\./);
+    // Real history first: the Felicity Ace's crew had all left.
+    expect(PARENT_LINES.felicity).toMatch(/are made up/);
   });
 });

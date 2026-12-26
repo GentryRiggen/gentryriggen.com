@@ -128,3 +128,45 @@ limits, how the everyone-safe ships' extras are placed, the HUD (none is
 required), tests (pure plan tests like `dollarPeople.test.ts`: nobody on a
 deck over the list limit, nobody on deck after the last boat, every group
 boards before its boat lowers, the excluded ships get no people).
+
+## People in the water (2026-12-25, 1.78.0)
+
+Gentry, after 1.77.0: "My kids want people to fall into the water. I guess we
+can turn it off in settings if we need to." This replaces hard rules 1 and 2
+where they said nobody falls, nobody is in the water and nobody is on a
+leaning deck. The other rules stand, and two are added.
+
+**What changed.** As she tips over or goes under, some of her people are still
+on deck. They slide down it, run, hop, tumble, dive or cannonball off, splash
+in, bob up in lifejackets, swim to a small boat or a raft and climb in. If she
+rolls right over and stays up, they slide down her hull.
+
+**Rules for it.**
+
+1. Everyone shown in the water is in a boat or on a raft before the run ends.
+   The planner works the whole rescue out first; somebody it can't get safely
+   out is never shown at all.
+2. A fall is kept only if its whole way down is clear of her sides, decks and
+   propellers, and the swim is clear of her, the ship that struck her and the
+   land. Nobody jumps from over 34 m.
+3. Toy-like and bouncy, never frightening: nobody hurt, burning, sinking,
+   lifeless or left behind, no screams, no counts, and no gag text on the real
+   disasters.
+4. Pure functions of the shown time and her track, as before.
+5. A ship that stays upright and afloat has nobody falling off.
+
+**Which ships.** Every ship that had people in 1.77.0 and goes down or heels
+over 22°, in her own story, What-ifs, ship crashes and any-ship-in-any-wreck
+runs; the Empress of Ireland, Storstad, Stockholm, American Heritage and
+Atlantic Asphalt, whose runs lower no boats; and the made-up Poseidon, now off
+`NO_PEOPLE`. Still never anybody: Arizona, Lexington, Edmund Fitzgerald, Vasa,
+Normandie, Queen Elizabeth and Queen Mary, as the ship or as the story. The $1
+Yacht, bath time and the Endurance's own story are as they were. The Felicity
+Ace's crew had really left days before she sank, and her grown-ups' line says
+the sliders are made up.
+
+**The choice.** The on/off switch became Off, In the lifeboats, Lifeboats and
+splashes (the default). A save that had people off keeps them off
+(`settings.people: false`); `"boats"` is the new value; no new save version.
+It is in the title's words for grown-ups and in Help during play, one control,
+and takes effect at once.

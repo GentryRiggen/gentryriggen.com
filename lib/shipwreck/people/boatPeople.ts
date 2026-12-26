@@ -10,16 +10,17 @@ import { shipToEarth } from "../walk/slope";
  * same night. The scene (`components/shipwreck/scene/BoatPeople.tsx`) seats
  * them in the boats as they are drawn.
  *
- * The rules (they are the point of it): nobody is shown hurt, in the water
- * or left aboard. A boat's people wait by it only while her deck there is
+ * The rules (they are the point of it): nobody is shown hurt or left behind.
+ * (Those who come off her into the water, and are all picked up, are
+ * `splash.ts`.) A boat's people wait by it only while her deck there is
  * near level and high over the sea, every one of them is in the boat before
- * it moves, and once the last boat has gone nobody is on her decks. Fewer
+ * it moves, and once the last boat has gone none of them is on her decks. Fewer
  * are shown than really sailed, so nothing on screen counts anyone.
  */
 
 /**
  * Ships with nobody shown aboard, as the ship or as the story: war graves,
- * ships lost with people and no boats, museums, and a made-up disaster. The
+ * ships lost with people and no boats, and museums. The
  * $1 Yacht has her own five people (`leaky/people.ts`).
  */
 export const NO_PEOPLE: readonly WreckId[] = [
@@ -30,7 +31,6 @@ export const NO_PEOPLE: readonly WreckId[] = [
   "normandie",
   "elizabeth",
   "mary",
-  "poseidon",
   "winterhaven",
 ];
 

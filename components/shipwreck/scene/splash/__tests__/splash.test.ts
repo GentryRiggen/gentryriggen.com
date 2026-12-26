@@ -1,0 +1,285 @@
+import { peopleSplashCues } from "@/components/shipwreck/audio/peopleCues";
+import { recipeFor } from "@/components/shipwreck/model/shipModel";
+import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
+import { PEOPLE_MODES } from "@/lib/shipwreck/people/mode";
+import {
+  CRAFT_SIZE,
+  DROP_MAX_M,
+  craftAt,
+  createSplashState,
+  splashPersonAt,
+  splashPlan,
+  splashShotAt,
+  type SplashPlan,
+} from "@/lib/shipwreck/people/splash";
+import { isInShip } from "@/lib/shipwreck/people/splashShape";
+import {
+  showsInWater,
+  showsSplashes,
+  splashBursts,
+} from "@/lib/shipwreck/people/splashWindow";
+import {
+  SHIP_IDS,
+  WRECK_IDS,
+  defaultWreckOf,
+  specFor,
+} from "@/lib/shipwreck/ships";
+import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
+import { simulate } from "@/lib/shipwreck/sim/run";
+import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
+import { earthToShip, type V3 } from "@/lib/shipwreck/walk/slope";
+import { splashShapeOf } from "../shipShape";
+import { surroundingsOf } from "../surroundings";
+
+/**
+ * People in the water (design 2026-12-25, "People in the water"), on real
+ * runs: everyone who falls clears her, comes up and is in a boat before the
+ * end, and nobody at all where the brief says so.
+ */
+
+interface Night {
+  ship: ShipId;
+  story: WreckId;
+  track: SimTrack;
+  shape: ReturnType<typeof splashShapeOf>;
+  plan: SplashPlan;
+  isBlocked: ReturnType<typeof surroundingsOf>;
+}
+const OPTS = { people: 54, crafts: 8, modern: false };
+
+function nightOf(ship: ShipId, story: WreckId = defaultWreckOf(ship)): Night {
+  const spec = specFor(ship, story === ship ? null : story);
+  const track = simulate(spec, spec.realNight, {});
+  const shape = splashShapeOf(recipeFor(spec));
+  const isBlocked = surroundingsOf(spec, track, spec.realNight);
+  const plan = splashPlan(track, ship, story, shape, { ...OPTS, isBlocked });
+  if (!plan) throw new Error(`nobody comes off the ${ship}`);
+  return { ship, story, track, shape, plan, isBlocked };
+}
+
+/** One that settles by the bow, one that rolls over and under, one that lies
+ *  on her side ashore, one keel up, and one at a wharf. */
+const NIGHTS = (
+  [
+    "lusitania",
+    "britannic",
+    "empress",
+    "concordia",
+    "poseidon",
+    "heritage",
+  ] as const
+).map((id) => nightOf(id));
+
+describe.each(NIGHTS.map((n) => [n.ship, n] as const))(
+  "the %s's people",
+  (_id, n) => {
+    const { plan, track, shape } = n;
+    const end = track.frames[track.frames.length - 1].t;
+
+    it("are a good many, one after another, in several ways", () => {
+      expect(plan.people.length).toBeGreaterThanOrEqual(25);
+      expect(new Set(plan.people.map((p) => p.kind)).size).toBeGreaterThan(3);
+      for (const w of plan.windows) {
+        const hits = plan.people
+          .map((p) => p.hitT)
+          .filter((t) => t >= w.from && t <= w.to)
+          .sort((a, b) => a - b);
+        // Never long with nothing to watch.
+        for (let i = 1; i < hits.length; i += 1)
+          expect(hits[i] - hits[i - 1]).toBeLessThan(9);
+      }
+    });
+
+    it("all come up and are in a boat before the run ends", () => {
+      for (const p of plan.people) {
+        const order = [
+          p.showT,
+          p.leadT,
+          p.jumpT,
+          p.hitT,
+          p.swimT,
+          p.reachT,
+          p.climbT,
+          p.safeT,
+        ];
+        for (let i = 1; i < order.length; i += 1)
+          expect(order[i]).toBeGreaterThanOrEqual(order[i - 1]);
+        expect(p.safeT).toBeLessThan(end - 1);
+        const c = plan.crafts[p.craft];
+        expect(c).toBeDefined();
+        expect(c.leaveT).toBeGreaterThan(p.safeT);
+        const s = splashPersonAt(
+          p,
+          end,
+          sampleTrack(track, end).bodies,
+          createSplashState()
+        );
+        expect(s.where).toBe("boat");
+      }
+    });
+
+    it("have a seat each, and climb in one at a time", () => {
+      plan.crafts.forEach((c, i) => {
+        const mine = plan.people.filter((p) => p.craft === i);
+        expect(mine.length).toBeGreaterThan(0);
+        expect(mine.length).toBeLessThanOrEqual(CRAFT_SIZE[c.kind].seats);
+        expect(new Set(mine.map((p) => p.seat)).size).toBe(mine.length);
+        const at = mine.map((p) => p.climbT).sort((a, b) => a - b);
+        for (let k = 1; k < at.length; k += 1)
+          expect(at[k] - at[k - 1]).toBeGreaterThan(1);
+      });
+    });
+
+    it("never touch her on the way down or in the water, and never jump", () => {
+      const s = createSplashState();
+      const q: V3 = [0, 0, 0];
+      for (const p of plan.people) {
+        expect(p.p0[2]).toBeLessThanOrEqual(DROP_MAX_M);
+        let was: V3 | null = null;
+        for (let t = p.jumpT + 0.45; t < p.climbT; t += 0.1) {
+          const { bodies } = sampleTrack(track, t);
+          splashPersonAt(p, t, bodies, s);
+          // (The scene brings a swimmer from where they bob up to the boat.)
+          const c = plan.crafts[p.craft];
+          const u = s.where === "swim" ? s.u * 0.9 : 0;
+          const x = s.x + (c.x - s.x) * u;
+          const y = s.y + (c.y - s.y) * u;
+          for (const up of s.where === "air" ? [0.1, 0.9, 1.7] : [0.1])
+            for (const b of bodies) {
+              earthToShip(b, [x, y, s.z + up], q);
+              const cut = track.breakX;
+              expect(
+                isInShip(
+                  shape,
+                  q[0],
+                  q[1],
+                  q[2],
+                  0,
+                  b.part === "bow" && cut !== null ? cut : -Infinity,
+                  b.part === "stern" && cut !== null ? cut : Infinity
+                )
+              ).toBe(false);
+            }
+          if (s.where !== "air")
+            expect(n.isBlocked?.(x, y, t, 0) ?? false).toBe(false);
+          // A tenth of a second is never more than a fall's 3 m.
+          if (was)
+            expect(
+              Math.hypot(x - was[0], y - was[1], s.z - was[2])
+            ).toBeLessThan(3);
+          was = [x, y, s.z];
+        }
+      }
+    });
+
+    it("the boats keep clear of her too, all the way", () => {
+      const o = { shown: 0, x: 0, y: 0, yaw: 0, way: 0 };
+      const q: V3 = [0, 0, 0];
+      for (const c of plan.crafts)
+        for (let t = c.showT; t <= end; t += 2) {
+          craftAt(c, t, o);
+          if (o.shown < 0.05) continue;
+          for (const b of sampleTrack(track, t).bodies) {
+            earthToShip(b, [o.x, o.y, 0.5], q);
+            expect(isInShip(shape, q[0], q[1], q[2], 1)).toBe(false);
+          }
+        }
+    });
+
+    it("are the same at the same time, whichever way it is reached", () => {
+      const again = splashPlan(track, n.ship, n.story, shape, {
+        ...OPTS,
+        isBlocked: n.isBlocked,
+      });
+      expect(again).toEqual(plan);
+      const w = plan.windows[plan.windows.length - 1];
+      const at = (t: number) =>
+        plan.people.map((p) => ({
+          ...splashPersonAt(
+            p,
+            t,
+            sampleTrack(track, t).bodies,
+            createSplashState()
+          ),
+        }));
+      const ts = [w.from + 5, w.from + 12, w.to - 3];
+      const forward = ts.map(at);
+      const back = [...ts].reverse().map(at).reverse();
+      expect(back).toEqual(forward);
+    });
+
+    it("are heard going in, and watched from clear of her", () => {
+      const cues = peopleSplashCues(plan);
+      expect(cues).toHaveLength(plan.people.length);
+      expect(cues.every((c, i) => !i || c.t >= cues[i - 1].t)).toBe(true);
+      expect(plan.shots.length).toBeGreaterThan(0);
+      const out = { at: [0, 0, 0] as V3, look: [0, 0, 0] as V3 };
+      const s = plan.shots[0];
+      expect(splashShotAt(plan, (s.from + s.to) / 2, out)).toBe(true);
+      expect(out.at[2]).toBeGreaterThan(5);
+      expect(splashShotAt(plan, s.to + 5, out)).toBe(false);
+    });
+  }
+);
+
+describe("where nobody falls in", () => {
+  /** The brief's list, on its own: never add a ship to the game's. */
+  const NEVER = [
+    "arizona",
+    "lexington",
+    "fitzgerald",
+    "vasa",
+    "normandie",
+    "elizabeth",
+    "mary",
+  ] as const;
+
+  it("is the excluded ships, as the ship or as the story", () => {
+    const { track, shape } = NIGHTS[0];
+    for (const id of NEVER)
+      for (const other of SHIP_IDS) {
+        expect(showsSplashes(id, other as WreckId)).toBe(false);
+        if (WRECK_IDS.includes(id as WreckId))
+          expect(showsSplashes(other, id)).toBe(false);
+        // Even handed a run that sinks.
+        expect(splashPlan(track, id, "lusitania", shape, OPTS)).toBeNull();
+        expect(splashPlan(track, "lusitania", id, shape, OPTS)).toBeNull();
+      }
+    expect(showsSplashes("winterhaven", "winterhaven")).toBe(false);
+    expect(showsSplashes("endurance", "endurance")).toBe(false);
+    expect(showsPeople("endurance", "endurance")).toBe(true);
+  });
+
+  it("is every ship when the choice is Off or In the lifeboats", () => {
+    for (const mode of PEOPLE_MODES)
+      for (const ship of SHIP_IDS)
+        for (const story of WRECK_IDS)
+          expect(showsInWater(mode, ship, story)).toBe(
+            mode === "splash" && showsSplashes(ship, story)
+          );
+    expect(showsInWater("off", "titanic", "titanic")).toBe(false);
+    expect(showsInWater("boats", "titanic", "titanic")).toBe(false);
+    expect(showsInWater("splash", "titanic", "titanic")).toBe(true);
+  });
+
+  it("is a ship that stays up", () => {
+    const spec = specFor("olympic", null);
+    const track = simulate(spec, spec.realNight, {});
+    expect(splashBursts(track)).toHaveLength(0);
+    expect(
+      splashPlan(
+        track,
+        "olympic",
+        "olympic",
+        splashShapeOf(recipeFor(spec)),
+        OPTS
+      )
+    ).toBeNull();
+  });
+
+  it("is a run still being worked out", () => {
+    expect(
+      splashPlan(null, "titanic", "titanic", NIGHTS[0].shape, OPTS)
+    ).toBeNull();
+  });
+});

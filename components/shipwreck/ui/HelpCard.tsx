@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import type { Help } from "@/lib/shipwreck/help";
 import Icon, { type IconName } from "./Icon";
@@ -10,10 +10,17 @@ interface HelpCardProps {
   help: Help;
   icon: IconName;
   onClose: () => void;
+  /** Under the lines: a setting that belongs with them. */
+  children?: ReactNode;
 }
 
 /** "What is this?": a calm card explaining a HUD item. */
-export default function HelpCard({ help, icon, onClose }: HelpCardProps) {
+export default function HelpCard({
+  help,
+  icon,
+  onClose,
+  children,
+}: HelpCardProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -70,6 +77,7 @@ export default function HelpCard({ help, icon, onClose }: HelpCardProps) {
             </li>
           ))}
         </ul>
+        {children}
         <div className="flex justify-end">
           <button
             ref={closeRef}

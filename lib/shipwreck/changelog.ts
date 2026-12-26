@@ -17,6 +17,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.78.0",
+    date: "2026-12-25",
+    title: "Splash!",
+    highlights: [
+      "When a ship tips over, people slide down her deck and jump into the water! Cannonballs, somersaults, star jumps, dives and big silly tumbles",
+      "Every jump makes a proper splash, with a ring on the water and a plunk. Up they pop in their lifejackets, and some of them wave",
+      "Little boats and rafts pick up every single person, every time",
+      "If she rolls right over, people slide down the side of her like a giant slide",
+      "The splashes play at normal speed so you don't miss any, and the movie camera goes right up close. Pick another speed if you're in a hurry",
+      "People come off the Empress of Ireland, the American Heritage and the made-up Poseidon too, and in ship crashes",
+      "For grown-ups: nobody is ever shown hurt or left behind. Show people now has three choices: Off, In the lifeboats, or Lifeboats and splashes. It is in the words under the ship's name, and in Help while you play. If you had turned people off, they stay off, and ships that are war graves still show nobody",
+      "Fixed: the grown-ups' words for the Icon, the Legend and the Wonder talked about lifeboats in stories that have none",
+    ],
+  },
+  {
     version: "1.77.0",
     date: "2026-12-25",
     title: "Everybody into the lifeboats!",

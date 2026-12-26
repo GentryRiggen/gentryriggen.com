@@ -26,6 +26,7 @@ import {
 import { HitBursts, impactShakeAt } from "./damageFx/hitBursts";
 
 import { HoleJets } from "./damageFx/holeJets";
+import { PeopleSplashFx } from "./damageFx/peopleSplash";
 import { PlungeWhirl } from "./damageFx/plungeWhirl";
 import { WakeFx } from "./damageFx/wakeFx";
 
@@ -140,6 +141,7 @@ export default function DamageFx({
   const fx = useMemo(() => {
     const hull = buildHull(spec);
     const effects: DamageEffect[] = [
+      new PeopleSplashFx(),
       new WakeFx(spec, hull),
       new HoleJets(spec, hull),
       new AirBursts(spec, hull),

@@ -13,7 +13,8 @@ import {
   type BoatPersonState,
   type BoatSeat,
 } from "@/lib/shipwreck/people/boatPeople";
-import type { PlaybackStore } from "@/lib/shipwreck/playback";
+import type { PeopleMode } from "@/lib/shipwreck/people/mode";
+import type { PlaybackState, PlaybackStore } from "@/lib/shipwreck/playback";
 import { storyIdOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import type { TitanicHandles } from "../model/shipModel";
@@ -27,6 +28,8 @@ import {
 import { useWarmProgram } from "./dive/useWarmProgram";
 import { HIP } from "./figureMesh";
 import type { SceneRuntime } from "./runtime";
+import { showsInWater } from "@/lib/shipwreck/people/splashWindow";
+import { eyeScale, SplashPeople } from "./splash/SplashPeople";
 
 /**
  * The people getting away in her lifeboats (design 2026-12-25): who and when
@@ -40,8 +43,8 @@ interface BoatPeopleProps {
   store: PlaybackStore;
   runtime: SceneRuntime;
   spec: ShipSpec;
-  /** The parent's switch. */
-  isOn: boolean;
+  /** The parents' choice: nobody, the lifeboats, or the water too. */
+  mode: PeopleMode;
   /** The pack ice's story: her boats go onto the ice, nobody in them. */
   ice: boolean;
   /** Sunlit now: the boats' lanterns light nobody. */
@@ -51,12 +54,16 @@ interface BoatPeopleProps {
 
 /** The most in a boat, per tier. */
 const PER_BOAT = { high: 14, medium: 10, low: 6 } as const;
-const FAR_MAX = 200;
+const FAR_MAX = 230;
+/** Of those, the most in her own lifeboats. */
+const FAR_BOATS = 160;
 /** Shared out among her boats seen from afar, so none looks empty. */
-const FAR_SHARED = 100;
+const FAR_SHARED = 84;
+/** Many boats close together (the Concordia's) share out this many. */
+const CLOSE_SHARED = 90;
 /** Within the first a boat shows all its people, past the second its share. */
-const SHARE_M = [50, 95] as const;
-const NEAR_MAX = 20;
+const SHARE_M = [28, 60] as const;
+const NEAR_MAX = 11;
 /** Round figures within this of the camera (m), not at the low tier. */
 const NEAR_M = 26;
 /** How far off the last of a boat's people is drawn, and the first (m). */
@@ -67,6 +74,8 @@ const ROW_HZ = 0.42;
 const EYES_M = 1.0;
 /** The most in the boat with the rider (they are looking past them). */
 const WITH_RIDER = 9;
+
+const NO_WINDOWS: PlaybackState["splashWindows"] = [];
 
 /** Whether a ship's boats are modern ones: a roof, an engine, no oars. */
 function isModern(recipe: ShipRecipe): boolean {
@@ -116,7 +125,7 @@ export default function BoatPeople({
   store,
   runtime,
   spec,
-  isOn,
+  mode,
   ice,
   day,
   reducedMotion,
@@ -125,13 +134,18 @@ export default function BoatPeople({
   const parts = useMemo(() => {
     const uTime = { value: 0 };
     const uRow = { value: 0 };
+    const eye = new Vector3();
     const material = createCrewMaterial({ uTime, uRow });
     return {
       uTime,
       uRow,
+      eye,
+      scaleAt: (x: number, y: number, z: number) =>
+        eyeScale(Math.hypot(x - eye.x, y - eye.y, z - eye.z)),
       material,
       far: new CrewDraw("far", FAR_MAX, material, "boat-people"),
       near: new CrewDraw("near", NEAR_MAX, material, "boat-people-near"),
+      splash: new SplashPeople(),
       person: createCrewPerson() as CrewPerson,
       state: { where: "none", u: 0 } as BoatPersonState,
       m: new Matrix4(),
@@ -143,6 +157,8 @@ export default function BoatPeople({
       was: new Map<number, { x: number; z: number; row: number }>(),
       seats: new Map<string, BoatSeat[]>(),
       room: new Map<number, number>(),
+      /** How many would sit in her boats last frame, before they share. */
+      wanted: 0,
       model: null as TitanicHandles | null,
       plan: null as BoatPeoplePlan[] | null,
       planKey: "",
@@ -150,7 +166,7 @@ export default function BoatPeople({
     };
   }, []);
   useEffect(() => {
-    const meshes = [parts.far.mesh, parts.near.mesh];
+    const meshes = [parts.far.mesh, parts.near.mesh, ...parts.splash.meshes];
     // (They would barely show in the sea's reflection.)
     const list = runtime.noMirror;
     list.push(...meshes);
@@ -161,15 +177,22 @@ export default function BoatPeople({
       }
       parts.far.dispose();
       parts.near.dispose();
+      parts.splash.dispose();
+      runtime.splash.plan = null;
+      store.getState().setSplashWindows(NO_WINDOWS);
       parts.material.dispose();
     };
-  }, [parts, runtime]);
+  }, [parts, runtime, store]);
   useWarmProgram(parts.far.mesh);
+  useWarmProgram(parts.splash.splashes.mesh);
+  useWarmProgram(parts.splash.crafts.mesh);
 
   useFrame((frameState, dt) => {
     const p = parts;
     p.far.begin();
     p.near.begin();
+    p.splash.begin();
+    runtime.splash.plan = null;
     const s = store.getState();
     const mdl = runtime.shipGone
       ? null
@@ -178,11 +201,13 @@ export default function BoatPeople({
         : runtime.whole;
     runtime.rideEyeM = null;
     const boats = mdl?.recipe.boats ?? [];
-    const shown = isOn && !runtime.dive && !ice && !s.preview;
-    if (!mdl || boats.length === 0 || !shown || !s.track || !runtime.frame) {
+    const shown = mode !== "off" && !runtime.dive && !ice && !s.preview;
+    if (!mdl || !shown || !s.track || !runtime.frame) {
       if (mdl) for (let i = 0; i < boats.length; i += 1) mdl.boats.open(i, 0);
+      if (s.splashWindows.length > 0) s.setSplashWindows(NO_WINDOWS);
       p.far.end();
       p.near.end();
+      p.splash.end();
       runtime.people.count = 0;
       runtime.people.triangles = 0;
       return;
@@ -215,14 +240,16 @@ export default function BoatPeople({
     p.uTime.value = reducedMotion ? 0 : frameState.clock.elapsedTime;
     if (s.playing && !reducedMotion) p.uRow.value += Math.min(0.1, dt) * ROW_HZ;
     const modern = isModern(mdl.recipe);
-    // (A modern boat is half as big again.)
-    const most = PER_BOAT[s.quality] + (modern ? 4 : 0);
+    // (A modern boat is a little bigger.)
+    const most = PER_BOAT[s.quality] + (modern ? 2 : 0);
     const orange = modern || ORANGE.has(spec.id) ? 1 : 0;
     const lantern = day ? 0 : 1;
     const seen = new Set<number>();
     let out = 0;
     for (const b of p.plan ?? []) if (t >= (b.gatherT ?? b.tb - 40)) out += 1;
-    const share = Math.max(4, FAR_SHARED / Math.max(1, out));
+    const spare = Math.min(1, CLOSE_SHARED / Math.max(1, p.wanted));
+    p.wanted = 0;
+    const share = Math.max(3, FAR_SHARED / Math.max(1, out));
     for (const b of p.plan ?? []) {
       const boat = boats[b.index];
       const isRidden = ride?.index === b.index;
@@ -282,10 +309,12 @@ export default function BoatPeople({
         p.middle.z - cam.z
       );
       const side = boat.side === "port" ? 1 : -1;
-      const crowd =
+      const full =
         share +
         Math.max(0, seats.length - share) *
           clamp01((SHARE_M[1] - far) / (SHARE_M[1] - SHARE_M[0]));
+      p.wanted += Math.min(full, seats.length);
+      const crowd = Math.max(3, full * spare);
       // In the rider's boat everyone who isn't rowing looks back at her.
       p.e.set(boat.x * 0.6, 12, 0).applyMatrix4(holder.matrixWorld);
       const toShip = Math.atan2(p.middle.z - p.e.z, p.e.x - p.middle.x);
@@ -402,21 +431,54 @@ export default function BoatPeople({
           (q.x - cam.x) ** 2 + (q.y + 1 - cam.y) ** 2 + (q.z - cam.z) ** 2;
         if (s.quality !== "low" && d2 < NEAR_M * NEAR_M && p.near.add(q))
           continue;
-        p.far.add(q);
+        if (p.far.count < FAR_BOATS) p.far.add(q);
       }
     }
     for (let i = 0; i < boats.length; i += 1)
       if (!seen.has(i)) mdl.boats.open(i, 0);
+    // Those who come off her into the water, and the boats that fetch them.
+    const isSplash = showsInWater(mode, spec.id, story);
+    const inTheWater = isSplash && !s.xray && !runtime.walkInside;
+    if (inTheWater) {
+      p.splash.draw(
+        s,
+        spec,
+        mdl.recipe,
+        runtime,
+        frameState.camera,
+        frameState.clock.elapsedTime,
+        p.near,
+        p.far,
+        NEAR_M,
+        day,
+        orange,
+        reducedMotion
+      );
+      runtime.splash.plan = p.splash.plan;
+      runtime.splash.scaleAt = p.scaleAt;
+      p.eye.copy(cam);
+    }
+    const windows = isSplash
+      ? (p.splash.plan?.windows ?? NO_WINDOWS)
+      : NO_WINDOWS;
+    if (s.splashWindows !== windows) s.setSplashWindows(windows);
     p.far.end();
     p.near.end();
+    p.splash.end();
     runtime.people.count = p.far.count + p.near.count;
-    runtime.people.triangles = p.far.triangles + p.near.triangles;
+    runtime.people.triangles =
+      p.far.triangles +
+      p.near.triangles +
+      p.splash.splashes.triangles +
+      p.splash.crafts.triangles;
   }, -1.45);
 
   return (
     <>
       <primitive object={parts.far.mesh} />
       <primitive object={parts.near.mesh} />
+      <primitive object={parts.splash.splashes.mesh} />
+      <primitive object={parts.splash.crafts.mesh} />
     </>
   );
 }

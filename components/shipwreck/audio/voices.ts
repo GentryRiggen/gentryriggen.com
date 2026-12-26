@@ -469,6 +469,52 @@ const VOICES: Record<Cue, Voice> = {
       });
     }
   },
+  // Somebody going in: a round "plunk", deeper for a bigger splash, the
+  // water thrown up, and its patter coming down again.
+  plunk(e, t, l) {
+    const size = Math.min(1.4, l);
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 0.22,
+      freq: 560 - 190 * size,
+      freqEnd: 210 - 60 * size,
+      gain: 0.1 * l,
+      attack: 0.004,
+    });
+    // The bubble closing over them.
+    tone(e, {
+      type: "sine",
+      start: t + 0.13,
+      duration: 0.12,
+      freq: 330 - 90 * size,
+      freqEnd: 760 - 200 * size,
+      gain: 0.06 * l,
+      attack: 0.01,
+    });
+    noise(e, {
+      buffer: e.white,
+      start: t + 0.02,
+      duration: 0.35 + 0.25 * size,
+      filter: "bandpass",
+      freq: 2700,
+      freqEnd: 800,
+      q: 0.7,
+      gain: 0.1 * l,
+      attack: 0.012,
+    });
+    noise(e, {
+      buffer: e.white,
+      start: t + 0.45,
+      duration: 0.4 + 0.2 * size,
+      filter: "bandpass",
+      freq: 3400,
+      freqEnd: 1900,
+      q: 1.2,
+      gain: 0.03 * l,
+      attack: 0.12,
+    });
+  },
   // A big storm swell passing under her: a slow low swell of sea.
   // The Vasa's salute: one gun across the harbour, a short hard bang and
   // its roll back off the shores.
