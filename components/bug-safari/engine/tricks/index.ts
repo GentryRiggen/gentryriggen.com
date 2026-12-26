@@ -4,9 +4,16 @@ import { trickMode, type MakeTrick, type TrickOptions } from "./base";
 import { flash } from "./flash";
 import { seek } from "./seek";
 import { shake } from "./shake";
+import { snack } from "./snack";
 import { stomp } from "./stomp";
 
-const MAKE: Partial<Record<TrickId, MakeTrick>> = { shake, stomp, flash, seek };
+const MAKE: Partial<Record<TrickId, MakeTrick>> = {
+  shake,
+  stomp,
+  flash,
+  seek,
+  snack,
+};
 
 export function createTrick(options: TrickOptions) {
   return trickMode(options, MAKE[options.trick] ?? shake);
