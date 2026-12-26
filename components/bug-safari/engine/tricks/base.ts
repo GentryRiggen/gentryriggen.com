@@ -49,6 +49,10 @@ export interface View {
   at: readonly [number, number, number];
   /** Half of what must be seen from side to side at `at`, in units. */
   half: number;
+  /** For a phone held upright, when it needs its own. */
+  tall?: Omit<View, "tall" | "low">;
+  /** For one on its side, where the words cover the top third. */
+  low?: Omit<View, "tall" | "low">;
 }
 
 export interface TrickWorld {
@@ -60,7 +64,10 @@ export interface TrickWorld {
   hard: () => number;
   isReduced: boolean;
   size: () => { width: number; height: number };
-  setView: (view: View) => void;
+  /** Looks somewhere, gliding there over some seconds if given. */
+  setView: (view: View, seconds?: number) => void;
+  /** Takes the grass and litter away where a prop is going to stand. */
+  mow: (x: readonly [number, number], z: readonly [number, number]) => void;
   /** The next bug to turn up: somebody new if there is, never twice running. */
   nextBug: () => BugId;
   addBug: (id: BugId, scale?: number) => Actor;
@@ -125,14 +132,30 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
     let caught: { actor: Actor; part: number; from: THREE.Vector3 } | null =
       null;
 
-    const aim = () => {
-      const from = new THREE.Vector3(...view.from);
-      const at = new THREE.Vector3(...view.at);
-      const back = from.clone().sub(at);
+    let before: View | null = null;
+    let glide = 1;
+    let glideSeconds = 1;
+
+    const placeOf = (whole: View) => {
+      const other =
+        camera.aspect < 0.8 ? whole.tall : height < 480 ? whole.low : null;
+      const v = other ?? whole;
+      const at = new THREE.Vector3(...v.at);
+      const back = new THREE.Vector3(...v.from).sub(at);
       const need =
-        view.half / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+        v.half / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
       if (need > back.length()) back.setLength(need);
-      camera.position.copy(at).add(back);
+      return { at, from: back.add(at) };
+    };
+    const aim = () => {
+      const { at, from } = placeOf(view);
+      if (before && glide < 1) {
+        const k = THREE.MathUtils.smootherstep(glide, 0, 1);
+        const old = placeOf(before);
+        at.lerpVectors(old.at, at, k);
+        from.lerpVectors(old.from, from, k);
+      }
+      camera.position.copy(from);
       camera.lookAt(at);
       camera.updateMatrixWorld();
     };
@@ -162,9 +185,27 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
       isReduced,
       hard: () => Math.min(1, times / 8),
       size: () => ({ width, height }),
-      setView(next) {
+      setView(next, seconds = 0) {
+        before = view;
         view = next;
+        glide = seconds > 0 && !isReduced ? 0 : 1;
+        glideSeconds = seconds;
         aim();
+      },
+      mow([x0, x1], [z0, z1]) {
+        const m = new THREE.Matrix4();
+        const none = new THREE.Matrix4().makeScale(0, 0, 0);
+        for (const child of habitat.group.children) {
+          const many = child as THREE.InstancedMesh;
+          if (!many.isInstancedMesh) continue;
+          for (let i = 0; i < many.count; i += 1) {
+            many.getMatrixAt(i, m);
+            const x = m.elements[12];
+            const z = m.elements[14];
+            if (x > x0 && x < x1 && z > z0 && z < z1) many.setMatrixAt(i, none);
+          }
+          many.instanceMatrix.needsUpdate = true;
+        }
       },
       nextBug() {
         const others = trick.bugs.filter((id) => id !== last);
@@ -248,6 +289,10 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
       exposure: habitat.exposure,
       update(dt, t) {
         clock += dt;
+        if (glide < 1) {
+          glide = Math.min(1, glide + dt / glideSeconds);
+          aim();
+        }
         for (let i = later.length - 1; i >= 0; i -= 1) {
           if (later[i].at > clock) continue;
           const [job] = later.splice(i, 1);

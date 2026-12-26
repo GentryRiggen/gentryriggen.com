@@ -13,7 +13,7 @@ const HALF = 3.4;
 const NEAR = 1.35;
 
 /** One yellow rain boot. */
-function boot(): THREE.Group {
+export function boot(): THREE.Group {
   const group = new THREE.Group();
   const rubber = matte("#f2b632", { roughness: 0.25 });
   const sole = matte("#7a4a1c", { roughness: 0.8 });
