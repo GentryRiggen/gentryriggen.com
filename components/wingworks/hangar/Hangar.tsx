@@ -17,7 +17,6 @@ import HangarView from "./HangarView";
 import MyPlanes from "./MyPlanes";
 import PartsTray from "./PartsTray";
 import SelectionBar from "./SelectionBar";
-import UnlockCard from "./UnlockCard";
 import useAnalysis, { analysisNow } from "./useAnalysis";
 import useBuildDrag from "./useBuildDrag";
 
@@ -246,16 +245,9 @@ export default function Hangar({
           }}
           holding={holdingPart}
           inUse={design.parts.find((p) => p.uid === ROOT_UID)?.part}
-          unlocked={store.unlocked}
         />
       </div>
       <DragChip drag={drag} />
-      {store.pendingUnlocks.length > 0 && (
-        <UnlockCard
-          parts={store.pendingUnlocks}
-          onDone={store.markUnlocksShown}
-        />
-      )}
       {planesOpen && (
         <MyPlanes
           planes={store.save.planes}

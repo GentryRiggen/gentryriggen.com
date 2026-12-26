@@ -8,7 +8,6 @@ import {
 } from "../save";
 import { newDesign, swapCockpit } from "../build/design";
 import { PARTS } from "../parts/catalog";
-import { unlockedParts } from "../progress/unlocks";
 import { acquire, heldByOther, release, LOCK_STALE_MS } from "../tabLock";
 
 class MemStorage {
@@ -228,15 +227,12 @@ describe("save schema 2", () => {
   it("migrates a 0.3 save", () => {
     const { data } = parseSave(v1(), 5);
     expect(data.schema).toBe(2);
-    expect([...data.extraParts].sort()).toEqual(["balloon", "jet"]);
     expect(data.stars).toEqual({});
     expect(data.found).toEqual([]);
-    expect(data.shownStars).toBe(0);
     expect(data.planes[0].parts.map((p) => p.part)).toEqual(
       expect.arrayContaining(["jet", "balloon", "wing-small"])
     );
     expect(data.planes[0].parts).toHaveLength(4);
-    expect(unlockedParts(0, data.extraParts).has("jet")).toBe(true);
   });
 
   const two = (p: Record<string, unknown>) =>
@@ -249,11 +245,17 @@ describe("save schema 2", () => {
     const d = two({
       stars: { nope: 2, apples: 1 },
       found: ["nope", "wreck"],
-      extraParts: ["nope", "jet"],
     });
     expect(d.stars).toEqual({ apples: 1 });
     expect(d.found).toEqual(["wreck"]);
-    expect(d.extraParts).toEqual(["jet"]);
+  });
+
+  it("a 0.4 save keeps its stars and planes; the unlock fields go", () => {
+    const base = { ...emptySave(1), stars: { apples: 2 }, found: ["wreck"] };
+    const old = { ...base, extraParts: ["jet"], shownStars: 3 };
+    const r = parseSave(JSON.stringify(old), 1);
+    expect(r.data).toEqual(base);
+    expect(r.salvaged).toBe(false);
   });
 
   it("clamps stars", () => {
@@ -266,8 +268,6 @@ describe("save schema 2", () => {
       ...emptySave(1),
       stars: { apples: 2 as const },
       found: ["wreck" as const],
-      extraParts: ["jet" as const],
-      shownStars: 3,
     };
     expect(parseSave(JSON.stringify(s), 1).data).toEqual(s);
   });

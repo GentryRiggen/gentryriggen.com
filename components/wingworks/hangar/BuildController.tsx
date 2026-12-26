@@ -123,9 +123,10 @@ function JoinSpark({ at, n }: { at: Vector3; n: number }) {
     g.visible = t < 1;
     if (t >= 1) return;
     g.children.forEach((c, i) => {
+      // The glow, after the sparks, has no direction: it only shrinks.
       const d = dirs[i];
       const s = 0.9 * t;
-      c.position.set(d.x * s, d.y * s - 0.6 * t * t, d.z * s);
+      if (d) c.position.set(d.x * s, d.y * s - 0.6 * t * t, d.z * s);
       c.scale.setScalar(1 - t);
     });
     invalidate();
