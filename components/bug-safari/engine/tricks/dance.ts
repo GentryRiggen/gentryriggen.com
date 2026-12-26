@@ -469,9 +469,9 @@ export const dance: MakeTrick = (world) => {
           k * 1.1 + pad.hint * (0.5 + Math.sin(t * 3) * 0.2);
         (pad.glow.material as THREE.MeshBasicMaterial).opacity = Math.min(
           1,
-          k * 1.2
+          k * 1.2 + pad.hint * (0.7 + Math.sin(t * 3) * 0.25)
         );
-        pad.glow.scale.setScalar(1 + (1 - k) * 0.35);
+        pad.glow.scale.setScalar(1 + Math.max(0, 1 - k - pad.hint) * 0.35);
         const push = Math.sin(k * Math.PI) * 0.12;
         pad.root.position.copy(pad.home);
         pad.root.position.y += push + Math.sin(t * 1.4 + i) * 0.012;
