@@ -15607,3 +15607,44 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* The menu every game shares (components/game-kit/menu). */
+@keyframes gm-slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes gm-fade {
+  from {
+    opacity: 0;
+  }
+}
+.gm-slide {
+  animation: gm-slide 0.28s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+/* A little overshoot; the shadow side covers the gap at the screen's edge. */
+@keyframes gm-spring {
+  0% {
+    transform: translateX(100%);
+  }
+  70% {
+    transform: translateX(-0.6rem);
+  }
+}
+.gm-spring {
+  animation: gm-spring 0.38s ease-out;
+}
+/* Pixel games move in steps. */
+.gm-steps {
+  animation: gm-slide 0.3s steps(6, end);
+}
+.gm-fade {
+  animation: gm-fade 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-slide,
+  .gm-spring,
+  .gm-steps {
+    animation: gm-fade 0.15s ease-out;
+  }
+}

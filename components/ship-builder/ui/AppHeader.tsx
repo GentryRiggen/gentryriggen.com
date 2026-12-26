@@ -1,16 +1,12 @@
 "use client";
 
 import { FilePlus, Save, Ship, Trophy, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
-import AccountButton from "@/components/account/AccountButton";
 import CloudInvite from "@/components/account/CloudInvite";
-import ThemeToggle from "@/components/ThemeToggle";
 import { MAX_NAME_LENGTH } from "@/lib/ship-builder/model/placement";
 import { totalStars } from "@/lib/ship-builder/challenges/progress";
 import { saveShip } from "@/lib/ship-builder/persist/local";
 import { useShipBuilderStore } from "@/lib/ship-builder/state/store";
-import { SHIP_BUILDER_VERSION } from "@/lib/ship-builder/version";
 import {
   adoptUnsavedChallenges,
   challengeProgress,
@@ -20,14 +16,11 @@ import MyShipsDialog from "./MyShipsDialog";
 import NewShipDialog from "./NewShipDialog";
 import { TRIAL_PAUSED_TITLE } from "./seaTrialText";
 import ShareButton from "./ShareButton";
-import SoundToggle from "./SoundToggle";
+import ShipMenu from "./ShipMenu";
 import { buttonClass, inputClass, primaryButtonClass } from "./styles";
 
 // 44px square at minimum, the comfortable touch size on an iPad.
 const TOUCH_CLASS = "min-h-11 min-w-11";
-/** The account's round button, in the header's own colours. */
-const ACCOUNT_BUTTON_CLASS =
-  "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700";
 
 interface ButtonLabelProps {
   Icon: LucideIcon;
@@ -92,26 +85,10 @@ export default function AppHeader() {
 
   return (
     <header className="relative flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 border-b border-slate-200 bg-white px-2 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 sm:gap-3 sm:px-4 dark:border-slate-800 dark:bg-slate-900">
-      <Link
-        href="/"
-        aria-label="Back to gentryriggen.com"
-        className="inline-flex min-h-11 shrink-0 items-center text-sm text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-      >
-        <span aria-hidden="true">←</span>
-        <span className="ml-1 hidden xl:inline">gentryriggen.com</span>
-      </Link>
       {/* Below sm the name field takes the room, so the title is spoken only. */}
       <h1 className="sr-only shrink-0 text-lg font-semibold sm:not-sr-only">
         Ship Builder
       </h1>
-      <Link
-        href="/ship-builder/versions"
-        data-testid="app-version"
-        aria-label={`Version ${SHIP_BUILDER_VERSION}: what's new`}
-        className="-ml-1 hidden shrink-0 text-xs text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline sm:inline dark:text-slate-400 dark:hover:text-slate-100"
-      >
-        v{SHIP_BUILDER_VERSION}
-      </Link>
       <span
         aria-hidden="true"
         className="hidden text-slate-300 sm:inline dark:text-slate-700"
@@ -181,15 +158,7 @@ export default function AppHeader() {
           <ButtonLabel Icon={Ship}>My Ships</ButtonLabel>
         </button>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <SoundToggle hasChannels />
-        <AccountButton
-          game="ship-builder"
-          isCompact
-          className={ACCOUNT_BUTTON_CLASS}
-        />
-      </div>
-      <ThemeToggle inline />
+      <ShipMenu />
 
       {shipsOpen && <MyShipsDialog onClose={handleShipsClose} />}
       {newOpen && <NewShipDialog onClose={handleNewClose} />}

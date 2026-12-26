@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LOCKED_UNIVERSES,
@@ -12,8 +11,7 @@ import { newSave } from "@/lib/ever-onward/engine/save";
 import type { SaveData } from "@/lib/ever-onward/engine/types";
 import { PADLOCK_COLORS, PADLOCK_ROWS } from "@/lib/ever-onward/start/sprites";
 import { uiFor } from "../universes";
-import { EVER_ONWARD_VERSION } from "@/lib/ever-onward/version";
-import MusicToggle from "../audio/MusicToggle";
+import EverOnwardMenu from "../EverOnwardMenu";
 import { pickSeason } from "./RetroPage";
 import { useSkySettings } from "./useSkySettings";
 import PixelSprite from "./PixelSprite";
@@ -186,13 +184,6 @@ export default function StartScreen({
         </div>
 
         <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-[#02030a]/75 px-3 py-1 font-mono text-xs text-slate-200">
-          <Link
-            href="/ever-onward/versions"
-            onClick={(event) => event.stopPropagation()}
-            className={footerLinkClass}
-          >
-            v{EVER_ONWARD_VERSION} · what&apos;s new
-          </Link>
           <button
             type="button"
             data-testid="eo-weather-toggle"
@@ -205,17 +196,10 @@ export default function StartScreen({
           >
             ☁️ Match my weather: {sky.isMatching ? "on" : "off"}
           </button>
-          <Link
-            href="/"
-            onClick={(event) => event.stopPropagation()}
-            className={footerLinkClass}
-          >
-            gentryriggen.com
-          </Link>
         </footer>
       </main>
 
-      <MusicToggle className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-30" />
+      <EverOnwardMenu className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-30" />
 
       {/* CRT: scanlines, a soft vignette and a faint flicker. */}
       <div

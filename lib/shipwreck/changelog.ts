@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.80.0",
+    date: "2026-12-26",
+    title: "Under the waterline",
+    highlights: [
+      "The new menu at the top right of the start screen lies under the water: sound, signing in, what's new and all the other games",
+      "You can turn the sound on or off before you pick a ship",
+    ],
+  },
+  {
     version: "1.79.0",
     date: "2026-12-26",
     title: "Float on the wreckage",

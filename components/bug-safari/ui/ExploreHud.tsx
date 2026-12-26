@@ -1,5 +1,7 @@
 import type { Ref } from "react";
 import { bugsIn, type BugId, type PlaceId } from "@/lib/bug-safari/bugs";
+import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
+import { BUG_SAFARI_MENU } from "../menuLook";
 import type { Progress } from "@/lib/bug-safari/progress";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { BugPicture, Caption, Push } from "./kit";
@@ -44,12 +46,7 @@ export default function ExploreHud({
         </div>
         <div className="flex gap-3">
           <Push label="Bug Book" icon="book" isIconOnly onClick={onBook} />
-          <Push
-            label="Sound and settings"
-            icon="gear"
-            isIconOnly
-            onClick={onSettings}
-          />
+          <GameMenuButton look={BUG_SAFARI_MENU} onOpen={onSettings} />
         </div>
       </div>
       {place && (

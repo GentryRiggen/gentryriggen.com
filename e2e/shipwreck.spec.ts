@@ -11,8 +11,10 @@ test("the title screen loads with no console errors", async ({ page }) => {
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck));
   await expect(page.getByTestId("shipwreck-title")).toHaveText("Shipwreck");
+  await page.getByTestId("game-menu-open").click();
   const link = page.getByRole("link", { name: /What's new/ });
   await expect(link).toHaveAttribute("href", "/shipwreck/versions");
+  await page.getByTestId("game-menu-close").click();
   await page.getByTestId("shipwreck-ship-titanic").click();
   await expect(page.getByText(/More than 1,500 people died/)).toBeVisible();
   expect(await page.evaluate(() => window.__shipwreck!.getScreen())).toBe(

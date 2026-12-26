@@ -7,7 +7,6 @@ import { PLANETS } from "@/lib/planet-smasher/planets";
 import { loadProgress } from "@/lib/planet-smasher/progress";
 import { PLANET_SMASHER_CLOUD } from "@/lib/planet-smasher/cloudSave";
 import { applyAdopted } from "@/lib/account/deviceSave";
-import AccountButton from "@/components/account/AccountButton";
 import { useCloudSave } from "@/components/account/useAccount";
 import { TOOLS, type ToolId } from "@/lib/planet-smasher/tools";
 import { useGameStore } from "@/lib/planet-smasher/store";
@@ -26,10 +25,9 @@ import { uvToDir, type Vec3 } from "@/lib/planet-smasher/sphere";
 import Arsenal from "./ui/Arsenal";
 import ComboBadge from "./ui/ComboBadge";
 import Hud from "./ui/Hud";
-import VersionLink from "./ui/VersionLink";
 import PlanetPicker from "./ui/PlanetPicker";
 import EndingOverlay from "./ui/EndingOverlay";
-import SoundToggle from "./ui/SoundToggle";
+import SmasherMenu from "./ui/SmasherMenu";
 import UnlockToast from "./ui/UnlockToast";
 import TapHint from "./ui/TapHint";
 import TrophyShelf from "./ui/TrophyShelf";
@@ -382,19 +380,9 @@ export default function PlanetSmasher() {
               <div className="flex flex-col items-start">
                 <PlanetPicker />
                 <TrophyShelf />
-                <VersionLink />
               </div>
             }
-            right={
-              <div className="flex items-center gap-2">
-                <AccountButton
-                  game="planet-smasher"
-                  isCompact
-                  className="size-14 border-2 border-white/30 bg-black/55 text-white active:scale-95"
-                />
-                <SoundToggle />
-              </div>
-            }
+            right={<SmasherMenu />}
           />
           <DeathLabels />
           <TapHint />

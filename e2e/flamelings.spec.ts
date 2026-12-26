@@ -46,7 +46,7 @@ test("the shelf fits the screen without scrolling sideways @smoke", async ({
 }) => {
   await open(page);
   await expect(page.getByTestId("hatch-new")).toBeVisible();
-  await expect(page.getByRole("link", { name: /What's new/ })).toBeVisible();
+  await expect(page.getByTestId("game-menu-open")).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth
   );
