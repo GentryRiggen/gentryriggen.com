@@ -42,7 +42,7 @@ export default function Tricks({
           Bug Tricks
         </h2>
       </header>
-      <div className="grid auto-rows-[minmax(12rem,1fr)] grid-cols-2 gap-x-4 gap-y-6 px-1 pb-3 sm:auto-rows-[minmax(14rem,1fr)] landscape:grid-cols-3 lg:landscape:grid-cols-4">
+      <div className="grid auto-rows-[minmax(12rem,1fr)] grid-cols-2 gap-x-4 gap-y-6 px-1 pb-3 sm:auto-rows-[minmax(14rem,1fr)] landscape:grid-cols-3 lg:landscape:grid-cols-5">
         {READY_TRICKS.map((id, i) => {
           const { name, bugs, opensAt } = TRICKS[id];
           const isOpen = isTrickOpen(progress, id);

@@ -16,10 +16,13 @@ export const CHANGELOG: readonly Release[] = [
   {
     version: "1.7.0",
     date: "2026-12-26",
-    title: "Fwoop!",
+    title: "Fwoop! And a dancing spider",
     highlights: [
       "New trick: Fwoop! Suck up the tiniest bugs with a real bug catcher's tube, and meet the springtail, the tortoise beetle and more",
       "New trick: Magic Purple Light. Scorpions glow in it! Find them in the dark, and don't be fooled by the stones",
+      "New trick: Sniff and Snack. Put something smelly on the plate and see who comes. Yes, there's poop",
+      "New trick: Spider Dance. A tiny peacock spider wants a dance-off! Copy the moves",
+      "That's all ten tricks, and 68 bugs to find",
       "On a phone held sideways, the words stay out of the way of the tricks",
     ],
   },
