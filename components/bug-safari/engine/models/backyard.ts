@@ -1293,7 +1293,7 @@ export function housefly(): BugModel {
     legs,
     anchors: {
       eye: [0.14, 0.37, 0.36],
-      foot: [0.42, 0.04, 0.44],
+      foot: [0.41, 0.05, 0.09],
       wing: [0.26, 0.38, -0.25],
     },
     tick: (t, motion) => {
