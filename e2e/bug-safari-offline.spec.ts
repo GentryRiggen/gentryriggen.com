@@ -52,6 +52,8 @@ test("plays with no network after one visit", async ({ page, context }) => {
 
   // Raising works too, and the save survives another offline reload.
   await page.getByTestId("open-raise").click();
+  await expect.poll(missing).toEqual([]);
+  await page.getByTestId("baby-luna").click();
   await ready(page);
   await page.getByTestId("raise-act").click();
   await page.reload();

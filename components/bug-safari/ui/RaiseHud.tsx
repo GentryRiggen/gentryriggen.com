@@ -1,43 +1,19 @@
+import { BABIES, type BabyId, type RaiseStep } from "@/lib/bug-safari/babies";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
-import type { RaiseStep } from "../engine/raise";
 import type { IconId } from "./icons";
 import { Caption, Push } from "./kit";
-
-/** What is said when each step begins. */
-export const RAISE_WORDS: Record<RaiseStep, string> = {
-  egg: "Look! A butterfly egg, as small as a pinhead. Tap it to help it hatch.",
-  eat: "Hello, little caterpillar! It's very hungry. Feed it five leaves.",
-  hang: "It's full! Now it hangs upside down, in the shape of a letter J.",
-  wait: "It's a chrysalis! It looks still, but inside it's turning into something new. Say good night!",
-  open: "Look, it's coming out! Its wings are wet and crumpled. Let's wait while they dry.",
-  fly: "Goodbye, butterfly! Have a good trip!",
-  done: "You raised a monarch butterfly! A real one takes about a month. It's now flying to look for flowers.",
-};
-
-export const EATING = [
-  "Munch munch! First it ate its own eggshell. Now it wants leaves.",
-  "It only eats one plant: milkweed!",
-  "It's growing so fast that its skin gets too tight. So it takes it off!",
-  "Its stripes tell birds: don't eat me, I taste yucky!",
-  "One more bite. It's two thousand times heavier than when it hatched!",
-];
-export const WAITING = [
-  "Night one. Shhh.",
-  "Night two. Its caterpillar body has turned to soup inside. Really!",
-  "Night three. It's growing wings.",
-  "Night four. Can you see orange through the shell?",
-  "Night five. Something's moving!",
-];
 
 const BUTTONS: Partial<Record<RaiseStep, { label: string; icon: IconId }>> = {
   egg: { label: "Hatch", icon: "heart" },
   eat: { label: "Feed a leaf", icon: "leaf" },
   wait: { label: "Good night", icon: "star" },
-  open: { label: "Let it fly", icon: "free" },
+  open: { label: "", icon: "free" },
 };
 
 interface RaiseHudProps {
+  baby: BabyId;
   step: RaiseStep;
+  /** Ready to go. */
   isDry: boolean;
   caption: string;
   onRepeat: () => void;
@@ -47,6 +23,7 @@ interface RaiseHudProps {
 }
 
 export default function RaiseHud({
+  baby,
   step,
   isDry,
   caption,
@@ -75,7 +52,7 @@ export default function RaiseHud({
       <div className="flex min-h-20 flex-wrap justify-center gap-4 pb-2">
         {button && (
           <Push
-            label={button.label}
+            label={step === "open" ? BABIES[baby].goodbye : button.label}
             icon={button.icon}
             tone="sun"
             size="lg"

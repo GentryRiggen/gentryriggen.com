@@ -16,7 +16,7 @@ export interface Progress {
   met: Partial<Record<BugId, number>>;
   /** Times each rescue was done. */
   helped: Partial<Record<HelpId, number>>;
-  /** Butterflies raised. */
+  /** Babies raised, of any kind. */
   raised: number;
   /** Places whose opening has been celebrated. */
   seenPlaces: PlaceId[];
@@ -65,6 +65,7 @@ export const RANKS: readonly Rank[] = [
   { at: 15, name: "Bug Ranger" },
   { at: 20, name: "Bug Expert" },
   { at: 26, name: "Bug Professor" },
+  { at: 30, name: "Bug Champion" },
 ];
 
 export function rankFor(kinds: number): Rank {

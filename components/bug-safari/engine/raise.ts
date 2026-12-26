@@ -1,27 +1,72 @@
 /**
- * Raising a monarch: an egg on a milkweed leaf, a hungry caterpillar, a jade
- * chrysalis, and then the butterfly. The player taps; nothing can go wrong.
+ * Raising a baby bug: an egg on a leaf, five leaves to eat, then what each
+ * one really does. A monarch hangs in a jade chrysalis, a luna moth spins a
+ * cocoon where it sits, and a stick insect only ever gets bigger. The player
+ * taps; nothing can go wrong.
  */
 import * as THREE from "three";
+import {
+  DAYS,
+  LEAVES,
+  type BabyId,
+  type RaiseStep,
+} from "@/lib/bug-safari/babies";
 import { bark, broadLeaf, fogOf, lookOf, viewOf } from "./habitats";
-import { ball, disposeTree, limb, matte, pose, type Motion } from "./kit";
+import {
+  ball,
+  disposeTree,
+  limb,
+  matte,
+  pose,
+  type BugModel,
+  type Motion,
+  type Vec,
+} from "./kit";
 import { skyEnvironment } from "./light";
-import { caterpillar, chrysalis, monarch } from "./models/fliers";
+import {
+  caterpillar,
+  chrysalis,
+  cocoon,
+  lunaCaterpillar,
+  lunamoth,
+  monarch,
+} from "./models/fliers";
+import { stickinsect } from "./models/walkers";
 import { createSparkles } from "./sparkle";
 import type { Mode, Stage } from "./stage";
 
-export const RAISE_STEPS = [
-  "egg",
-  "eat",
-  "hang",
-  "wait",
-  "open",
-  "fly",
-  "done",
-] as const;
-export type RaiseStep = (typeof RAISE_STEPS)[number];
-export const LEAVES = 5;
-export const DAYS = 5;
+interface Setup {
+  egg: { r: Vec; color: string; roughness: number };
+  /** What hatches. */
+  grub: () => BugModel;
+  /** What it sleeps in, and what comes out; none for a stick insect. */
+  sleep?: { model: () => BugModel; at: Vec; scale: number };
+  adult?: () => BugModel;
+  /** Seconds from coming out to being ready to go. */
+  readyAt: number;
+}
+
+const SETUPS: Readonly<Record<BabyId, Setup>> = {
+  monarch: {
+    egg: { r: [0.07, 0.095, 0.07], color: "#fdf6d8", roughness: 0.35 },
+    grub: () => caterpillar(),
+    sleep: { model: chrysalis, at: [0.7, 2.24, 0.06], scale: 1.7 },
+    adult: monarch,
+    readyAt: 5,
+  },
+  luna: {
+    egg: { r: [0.1, 0.08, 0.085], color: "#a9866a", roughness: 0.6 },
+    grub: lunaCaterpillar,
+    sleep: { model: cocoon, at: [0.35, -0.76, 0.1], scale: 1.75 },
+    adult: lunamoth,
+    readyAt: 5,
+  },
+  stick: {
+    egg: { r: [0.075, 0.105, 0.065], color: "#6b4a30", roughness: 0.45 },
+    grub: stickinsect,
+    readyAt: 2,
+  },
+};
 
 export interface RaiseEvents {
   onStep: (step: RaiseStep) => void;
@@ -38,11 +83,15 @@ export interface Raise extends Mode {
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 export function createRaise(options: {
+  baby: BabyId;
   isReduced: boolean;
   events: RaiseEvents;
 }) {
   return (stage: Stage): Raise => {
     const { events } = options;
+    const kind = SETUPS[options.baby];
+    const isMonarch = options.baby === "monarch";
+    const isStick = options.baby === "stick";
     const look = lookOf("meadow");
     const scene = new THREE.Scene();
     scene.background = viewOf("meadow");
@@ -108,13 +157,18 @@ export function createRaise(options: {
     scene.add(plant);
 
     const egg = ball(
-      [0.07, 0.095, 0.07],
+      kind.egg.r,
       [0.3, -0.62, 0.15],
-      matte("#fdf6d8", { roughness: 0.35 })
+      matte(kind.egg.color, { roughness: kind.egg.roughness })
     );
+    if (isStick) {
+      // The little lid it climbs out of: an egg that looks like a seed.
+      const lid = ball(0.42, [0, 0.95, 0], matte("#e8d3a0"), true);
+      egg.add(lid);
+    }
     scene.add(egg);
 
-    const baby = caterpillar();
+    const baby = kind.grub();
     const babyHolder = new THREE.Group();
     babyHolder.add(baby.root);
     babyHolder.visible = false;
@@ -133,18 +187,24 @@ export function createRaise(options: {
       return leaf;
     });
 
-    const jade = chrysalis();
+    const sleepAt = V(...(kind.sleep?.at ?? [0, 0, 0]));
+    const jade = kind.sleep?.model() ?? null;
     const jadeHolder = new THREE.Group();
-    jadeHolder.position.set(0.7, 2.24, 0.06);
-    jadeHolder.add(jade.root);
+    jadeHolder.position.copy(sleepAt);
+    if (!isMonarch) jadeHolder.rotation.y = Math.PI / 2;
+    if (jade) jadeHolder.add(jade.root);
     jadeHolder.visible = false;
     scene.add(jadeHolder);
-    const jadeMesh = jade.root.children[0] as THREE.Mesh;
-    const jadeMat = jadeMesh.material as THREE.MeshPhysicalMaterial;
+    /** The chrysalis turns clear at the end; silk doesn't. */
+    const jadeMat =
+      jade && isMonarch
+        ? ((jade.root.children[0] as THREE.Mesh)
+            .material as THREE.MeshPhysicalMaterial)
+        : null;
 
-    const adult = monarch();
+    const adult = kind.adult?.() ?? null;
     const adultHolder = new THREE.Group();
-    adultHolder.add(adult.root);
+    if (adult) adultHolder.add(adult.root);
     adultHolder.visible = false;
     scene.add(adultHolder);
 
@@ -164,6 +224,7 @@ export function createRaise(options: {
     let growTo = 0.32;
     let munch = 0;
     let night = 0;
+    let dusk = 0;
     const motion: Motion = { walk: 0, fly: 0, shy: 0 };
     const adultMotion: Motion = { walk: 0, fly: 0, shy: 0 };
 
@@ -179,20 +240,27 @@ export function createRaise(options: {
         nearGoal = 5.4;
       }
       if (next === "hang") {
-        focusGoal.set(0.5, 1.2, 0);
-        nearGoal = 6;
+        focusGoal.set(0.5, isMonarch ? 1.2 : -0.4, 0);
+        nearGoal = isMonarch ? 6 : 5;
       }
       if (next === "wait") {
-        focusGoal.set(0.7, 1.75, 0);
+        if (isMonarch) focusGoal.set(0.7, 1.75, 0);
+        else focusGoal.set(0.4, -0.35, 0);
         nearGoal = 4.2;
       }
       if (next === "open") {
-        focusGoal.set(0.7, 1.35, 0);
-        nearGoal = 5.6;
-        adultHolder.visible = true;
-        sparkles.burst(V(0.7, 1.8, 0.3), 50, 1.4);
+        if (isStick) {
+          focusGoal.set(0.5, -0.3, 0);
+          nearGoal = 5.4;
+          sparkles.burst(V(0.5, 0, 0.3), 50, 1.4);
+        } else {
+          focusGoal.set(0.7, isMonarch ? 1.35 : 0.75, 0);
+          nearGoal = isMonarch ? 5.6 : 6.6;
+          adultHolder.visible = true;
+          sparkles.burst(sleepAt.clone().add(V(0, -0.4, 0.3)), 50, 1.4);
+        }
       }
-      if (next === "fly") nearGoal = 7.4;
+      if (next === "fly" && !isStick) nearGoal = 7.4;
       events.onStep(next);
     };
 
@@ -204,7 +272,7 @@ export function createRaise(options: {
         munch = 1.25;
       } else if (step === "wait" && count < DAYS && night <= 0) {
         night = 1.4;
-      } else if (step === "open" && since > 5) {
+      } else if (step === "open" && since > kind.readyAt) {
         go("fly");
       }
     };
@@ -266,12 +334,29 @@ export function createRaise(options: {
                 0.8
               );
               events.onTick("eat", count);
-              if (count >= LEAVES) go("hang");
+              if (count >= LEAVES) go(isStick ? "open" : "hang");
             }
           }
         }
 
-        if (step === "hang") {
+        if (step === "hang" && !isMonarch) {
+          // It stays where it is, and the silk grows round it.
+          grown += (growTo - grown) * (1 - Math.exp(-dt * 3));
+          motion.walk = 0.5;
+          const u = THREE.MathUtils.smoothstep(since, 0.6, 4.2);
+          babyHolder.position.lerp(V(0.35, -0.74, 0.1), k);
+          babyHolder.rotation.y = Math.PI / 2 + Math.sin(t * 2.4) * 0.12;
+          babyHolder.scale.setScalar(grown * 2.1 * (1 - u * 0.75));
+          babyHolder.visible = u < 0.96;
+          jadeHolder.visible = u > 0.03;
+          jadeHolder.scale.setScalar(
+            Math.max(0.01, u) * (kind.sleep?.scale ?? 1)
+          );
+          if (u > 0.03 && u < 0.9) sparkles.burst(V(0.4, -0.3, 0.2), 1, 0.7);
+          if (since > 5) go("wait");
+        }
+
+        if (step === "hang" && isMonarch) {
           grown += (growTo - grown) * (1 - Math.exp(-dt * 3));
           // Up to the branch, turn over, and curl like the letter J.
           const u = THREE.MathUtils.smoothstep(since, 0.2, 2.4);
@@ -298,7 +383,9 @@ export function createRaise(options: {
         }
 
         if (step === "wait") {
-          jadeHolder.rotation.z = Math.sin(t * 1.6) * 0.03;
+          // The last nights, somebody is moving in there.
+          const stir = isMonarch ? 0.03 : 0.015 + Math.max(0, count - 3) * 0.03;
+          jadeHolder.rotation.z = Math.sin(t * (isMonarch ? 1.6 : 5)) * stir;
           if (night > 0) {
             night -= dt;
             if (night <= 0) {
@@ -309,32 +396,68 @@ export function createRaise(options: {
           }
           // The last days: the green clears and the orange shows through.
           const clear = Math.max(0, count - 2) / 3;
-          jadeMat.color.setRGB(1, 1 - clear * 0.62, 1 - clear * 0.85);
+          jadeMat?.color.setRGB(1, 1 - clear * 0.62, 1 - clear * 0.85);
         }
-        const dark = night > 0 ? Math.sin((1 - night / 1.4) * Math.PI) : 0;
+        // A luna moth comes out in the evening, and flies at night.
+        const isEvening =
+          options.baby === "luna" &&
+          (step === "open" || step === "fly" || step === "done");
+        dusk += ((isEvening ? 0.62 : 0) - dusk) * (1 - Math.exp(-dt * 1.2));
+        const dark = Math.max(
+          dusk,
+          night > 0 ? Math.sin((1 - night / 1.4) * Math.PI) : 0
+        );
         sun.intensity = 3.2 * (1 - dark * 0.93);
         sky.intensity = 1 - dark * 0.6;
         scene.environmentIntensity = 0.65 * (1 - dark * 0.85);
         scene.backgroundIntensity = 1 - dark * 0.86;
 
-        if (step === "open" || step === "fly" || step === "done") {
+        if (isStick && (step === "open" || step === "fly" || step === "done")) {
+          grown += (growTo - grown) * (1 - Math.exp(-dt * 3));
+          babyHolder.scale.setScalar(grown * 2.1);
+          motion.shy = 0;
+          motion.walk += ((step === "fly" ? 1 : 0) - motion.walk) * dt * 5;
+          if (
+            step === "open" &&
+            since > kind.readyAt &&
+            since - dt <= kind.readyAt
+          )
+            events.onTick("open", 1);
+          if (step === "fly") {
+            // Off along the leaf, swaying as it goes.
+            babyHolder.position.x += dt * 0.75;
+            if (since > 5) go("done");
+          }
+          babyHolder.visible = step !== "done";
+        }
+
+        if (adult && (step === "open" || step === "fly" || step === "done")) {
           const out =
             step === "open" ? THREE.MathUtils.smoothstep(since, 0, 2.2) : 1;
           const spread =
             step === "open" ? THREE.MathUtils.smoothstep(since, 1.6, 5.4) : 1;
-          jadeMat.transparent = true;
-          jadeMat.opacity = 1 - out * 0.55;
-          jadeMat.color.set("#e9f2e4");
+          if (jadeMat) {
+            jadeMat.transparent = true;
+            jadeMat.opacity = 1 - out * 0.55;
+            jadeMat.color.set("#e9f2e4");
+          }
           for (const wing of adult.wings) {
             // Small and crumpled at first, then wide.
             wing.pivot.scale.set(0.3 + 0.7 * spread, 1, 0.4 + 0.6 * spread);
             wing.rest = 1.35 - spread * 0.95;
           }
           if (step === "open") {
-            adultHolder.position.set(0.7, 1.7 - out * 0.95, 0.2 + out * 0.2);
+            // Out of its chrysalis and down, or out of its cocoon and up.
+            const start = isMonarch ? 1.7 : -0.5;
+            adultHolder.position.set(
+              0.7,
+              start + (0.75 - start) * out,
+              0.2 + out * 0.2
+            );
             adultHolder.rotation.set(-Math.PI / 2 + 0.35, Math.PI, 0, "YXZ");
             adultHolder.scale.setScalar(0.5 + out * 1.1);
-            if (since > 5 && since - dt <= 5) events.onTick("open", 1);
+            if (since > kind.readyAt && since - dt <= kind.readyAt)
+              events.onTick("open", 1);
           } else {
             const u = since;
             adultMotion.fly += (1 - adultMotion.fly) * Math.min(1, dt * 4);
@@ -368,10 +491,10 @@ export function createRaise(options: {
       dispose() {
         disposeTree(plant);
         food.forEach((leaf) => disposeTree(leaf));
-        (egg.material as THREE.Material).dispose();
+        disposeTree(egg);
         baby.dispose();
-        jade.dispose();
-        adult.dispose();
+        jade?.dispose();
+        adult?.dispose();
         (scene.background as THREE.Texture).dispose();
         scene.environment?.dispose();
         sparkles.points.geometry.dispose();

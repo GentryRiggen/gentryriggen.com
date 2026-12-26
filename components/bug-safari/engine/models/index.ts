@@ -2,6 +2,7 @@ import type { BugId } from "@/lib/bug-safari/bugs";
 import type { BugModel } from "../kit";
 import * as beetles from "./beetles";
 import * as fliers from "./fliers";
+import * as shore from "./shore";
 import * as walkers from "./walkers";
 
 export const BUILDERS: Readonly<Record<BugId, () => BugModel>> = {
@@ -16,6 +17,7 @@ export const BUILDERS: Readonly<Record<BugId, () => BugModel>> = {
   lunamoth: fliers.lunamoth,
   bumblebee: fliers.bumblebee,
   dragonfly: fliers.dragonfly,
+  globeskimmer: fliers.globeskimmer,
   damselfly: fliers.damselfly,
   grasshopper: walkers.grasshopper,
   cricket: walkers.cricket,
@@ -26,6 +28,9 @@ export const BUILDERS: Readonly<Record<BugId, () => BugModel>> = {
   pillbug: walkers.pillbug,
   snail: walkers.snail,
   hermitcrab: walkers.hermitcrab,
+  fiddlercrab: shore.fiddlercrab,
+  sandhopper: shore.sandhopper,
+  tigerbeetle: shore.tigerbeetle,
   jumpingspider: walkers.jumpingspider,
   orbweaver: walkers.orbweaver,
   stickinsect: walkers.stickinsect,

@@ -1,5 +1,6 @@
 import { ALL_BUGS, BUG_IDS, PLACE_IDS, PLACES, bugsIn } from "../bugs";
-import { HELPS } from "../helps";
+import { BABIES } from "../babies";
+import { HELPS, RESCUE_WORDS, WATER_RESCUES } from "../helps";
 import {
   isOpen,
   joinProgress,
@@ -19,8 +20,7 @@ const met = (count: number): Progress =>
 
 describe("the bugs", () => {
   it("puts somebody in every place", () => {
-    for (const place of PLACE_IDS)
-      expect(bugsIn(place)).toHaveLength(place === "beach" ? 1 : 5);
+    for (const place of PLACE_IDS) expect(bugsIn(place)).toHaveLength(5);
   });
 
   it("keeps what is read aloud short", () => {
@@ -36,6 +36,20 @@ describe("the bugs", () => {
       expect(bug.spots).toHaveLength(3);
     }
   });
+});
+
+it("keeps the babies' and the rescues' words short too", () => {
+  for (const text of [
+    ...Object.values(BABIES).flatMap((baby) => [
+      ...Object.values(baby.words),
+      baby.ready,
+      ...baby.eating,
+      ...baby.waiting,
+    ]),
+    ...WATER_RESCUES.flatMap((help) => [help.ask, help.thanks]),
+    ...Object.values(RESCUE_WORDS),
+  ])
+    expect(text.length).toBeLessThanOrEqual(120);
 });
 
 describe("places", () => {
@@ -77,11 +91,12 @@ describe("meeting a bug", () => {
     expect(kindsMet(p)).toBe(1);
   });
 
-  it("gives a rank when it is reached, up to Professor", () => {
+  it("gives a rank when it is reached, up to Champion", () => {
     expect(meet(newProgress(), "snail").rank?.name).toBe("Bug Spotter");
     expect(meet(met(1), BUG_IDS[1]).rank).toBeNull();
     expect(meet(met(4), BUG_IDS[4]).rank?.name).toBe("Bug Scout");
-    expect(rankFor(BUG_IDS.length).name).toBe("Bug Professor");
+    expect(rankFor(26).name).toBe("Bug Professor");
+    expect(rankFor(BUG_IDS.length).name).toBe("Bug Champion");
   });
 });
 

@@ -89,15 +89,46 @@ test("catch a bug, look close, let it go, and keep it", async ({ page }) => {
   await expect(page.getByTestId("cheer")).toContainText("Sandy Beach");
   await page.getByTestId("cheer-next").click();
   await page.getByTestId("back").click();
-  await expect(page.getByText("1 of 26")).toBeVisible();
+  await expect(page.getByText("1 of 30")).toBeVisible();
 
   await page.reload();
   await ready(page);
   await expect(page.getByText("Hello again, Sam!")).toBeVisible();
   await page.getByTestId("play").click();
   await ready(page);
-  await expect(page.getByText("1 of 26")).toBeVisible();
+  await expect(page.getByText("1 of 30")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("five bugs are lifted out of the pond", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/bug-safari");
+  await ready(page);
+  await page.evaluate(() =>
+    (
+      window as unknown as { __bugSafari: { rescue: () => void } }
+    ).__bugSafari.rescue()
+  );
+  await expect(page.getByTestId("rescue-saved")).toBeVisible();
+  await ready(page);
+  const wet = async () => (await critters(page)).filter((c) => c.help);
+  await expect.poll(async () => (await wet()).length).toBe(5);
+  for (let left = 5; left > 0; left -= 1) {
+    await expect(async () => {
+      const [one] = await wet();
+      await page.mouse.move(one.x, one.y);
+      await page.mouse.down();
+      await page.waitForTimeout(2300);
+      await page.mouse.up();
+      expect((await wet()).length).toBeLessThan(left);
+    }).toPass({ timeout: 30_000 });
+  }
+  await expect(page.getByTestId("rescue-again")).toBeVisible({
+    timeout: 20_000,
+  });
+  // Again puts five back in.
+  await page.getByTestId("rescue-again").click();
+  await expect.poll(async () => (await wet()).length).toBe(5);
 });
 
 test("every screen fits", { tag: "@smoke" }, async ({ page }) => {

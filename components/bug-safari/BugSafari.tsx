@@ -10,6 +10,7 @@ import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMoti
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import { ALL_PICTURES } from "@/lib/bug-safari/art";
+import { BABIES, type BabyId, type RaiseStep } from "@/lib/bug-safari/babies";
 import {
   ALL_BUGS,
   BUG_IDS,
@@ -20,14 +21,14 @@ import {
   type PlaceId,
 } from "@/lib/bug-safari/bugs";
 import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
-import { HELPS, type HelpId } from "@/lib/bug-safari/helps";
+import { RESCUE_WORDS, WATER_RESCUES, type Help } from "@/lib/bug-safari/helps";
 import { kindsMet, meet, starsOf } from "@/lib/bug-safari/progress";
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { useBugAudio } from "./audio/useBugAudio";
 import type { Explore } from "./engine/explore";
 import type { Inspect, SpotOnScreen } from "./engine/inspect";
-import type { Raise, RaiseStep } from "./engine/raise";
+import type { Raise } from "./engine/raise";
 import type { Stage } from "./engine/stage";
 import { bugDisplay } from "./fonts";
 import {
@@ -36,19 +37,30 @@ import {
   useProgress,
   writeProgress,
 } from "./progressStore";
+import Babies from "./ui/Babies";
 import BugBook from "./ui/BugBook";
 import Cheer, { cheerWords, type CheerNews } from "./ui/Cheer";
 import ExploreHud, { HoldRing, RING_LENGTH } from "./ui/ExploreHud";
 import { Confetti } from "./ui/kit";
 import LookPanel, { type LookTool } from "./ui/LookPanel";
 import NameAsk from "./ui/NameAsk";
-import RaiseHud, { EATING, RAISE_WORDS, WAITING } from "./ui/RaiseHud";
+import RaiseHud from "./ui/RaiseHud";
+import RescueHud from "./ui/RescueHud";
 import SafariMap from "./ui/SafariMap";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
 
 type Engine = typeof import("./engine");
-type Screen = "title" | "name" | "map" | "place" | "garden" | "book" | "raise";
+type Screen =
+  | "title"
+  | "name"
+  | "map"
+  | "place"
+  | "garden"
+  | "book"
+  | "babies"
+  | "raise"
+  | "rescue";
 
 interface Look {
   id: BugId;
@@ -66,8 +78,14 @@ const LEG_WORDS: Record<number, string> = {
   0: "No legs at all! A snail slides along on one big, sticky foot.",
   6: "Six legs! Every insect has six legs.",
   8: "Eight legs! So it isn't an insect. It's a spider!",
-  10: "You can see six, with the claws. Four tiny ones hide in the shell and hold on. That makes ten!",
+  10: "Ten legs, if you count the claws! It isn't an insect. It's a crab!",
   14: "Fourteen legs! It isn't an insect. It's a cousin of crabs and shrimp.",
+};
+
+/** Where counting them needs another word. */
+const LEG_WORDS_OF: Partial<Record<BugId, string>> = {
+  hermitcrab:
+    "You can see six, with the claws. Four tiny ones hide in the shell and hold on. That makes ten!",
 };
 
 /**
@@ -98,7 +116,10 @@ export default function BugSafari() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isCurtain, setIsCurtain] = useState(true);
   const [hasNo3d, setHasNo3d] = useState(false);
+  const [baby, setBaby] = useState<BabyId>("monarch");
   const [raiseStep, setRaiseStep] = useState<RaiseStep>("egg");
+  const [saved, setSaved] = useState(0);
+  const [isAllSaved, setIsAllSaved] = useState(false);
   const [isDry, setIsDry] = useState(false);
 
   const { play, sing, say } = useBugAudio(
@@ -120,6 +141,7 @@ export default function BugSafari() {
   const heldAt = useRef(0);
   const asked = useRef<BugId | null>(null);
   const captionTimer = useRef(0);
+  const savedTimer = useRef(0);
 
   /** Says it and shows it, for a while or until something else is said. */
   const tell = useCallback(
@@ -192,7 +214,10 @@ export default function BugSafari() {
             },
             onCounted: () => {
               hideCounter();
-              latest.current.tellLook(LEG_WORDS[BUGS[next.id].legs], "legs");
+              latest.current.tellLook(
+                LEG_WORDS_OF[next.id] ?? LEG_WORDS[BUGS[next.id].legs],
+                "legs"
+              );
             },
             onPoke: () => play("poke"),
             onGone: () => latest.current.endLook(),
@@ -270,7 +295,11 @@ export default function BugSafari() {
     say(cheerWords(news[0]));
   };
 
-  const enter = (scene: PlaceId | "garden", isLive = true) => {
+  const enter = (
+    scene: PlaceId | "garden",
+    isLive = true,
+    rescues?: readonly Help[]
+  ) => {
     const e = engine.current;
     if (!e || !stage.current) return;
     const isGarden = scene === "garden";
@@ -287,6 +316,7 @@ export default function BugSafari() {
           isGarden,
           isReduced,
           isLive,
+          rescues,
           events: {
             onCatch: (id) => {
               if (isGarden) {
@@ -299,7 +329,7 @@ export default function BugSafari() {
                 );
               } else latest.current.onCatch(id);
             },
-            onHelp: (id) => latest.current.onHelp(id),
+            onHelp: (help) => latest.current.onHelp(help),
             onTrouble: (help) => {
               play("trouble");
               tell(help.ask);
@@ -328,7 +358,8 @@ export default function BugSafari() {
     );
   };
 
-  const onHelp = (id: HelpId) => {
+  const onHelp = (help: Help) => {
+    const { id } = help;
     heldAt.current = 0;
     const p = readProgress();
     writeProgress({
@@ -336,7 +367,17 @@ export default function BugSafari() {
       helped: { ...p.helped, [id]: (p.helped[id] ?? 0) + 1 },
     });
     play("help");
-    tell(HELPS[id].thanks);
+    tell(help.thanks);
+    if (screen !== "rescue") return;
+    const now = saved + 1;
+    setSaved(now);
+    if (now < WATER_RESCUES.length) return;
+    // The last one flies off first, and its own words are heard.
+    savedTimer.current = window.setTimeout(() => {
+      play("cheer");
+      setIsAllSaved(true);
+      tell(RESCUE_WORDS.done, true);
+    }, captionMs(help.thanks));
   };
 
   const onHold = (
@@ -371,6 +412,32 @@ export default function BugSafari() {
     });
   };
 
+  const goRescue = () => {
+    window.clearTimeout(savedTimer.current);
+    behindCurtain(() => {
+      setScreen("rescue");
+      setSaved(0);
+      setIsAllSaved(false);
+      enter(
+        "pond",
+        true,
+        [...WATER_RESCUES].sort(() => Math.random() - 0.5)
+      );
+      play("trouble");
+      tell(RESCUE_WORDS.hello, true);
+    });
+  };
+
+  const goBabies = () => {
+    behindCurtain(() => {
+      setScreen("babies");
+      setCaption("");
+      raise.current = null;
+      stage.current?.setMode(null);
+      say("Who shall we raise?");
+    });
+  };
+
   const goGarden = () => {
     behindCurtain(() => {
       setScreen("garden");
@@ -382,6 +449,7 @@ export default function BugSafari() {
   };
 
   const goMap = () => {
+    window.clearTimeout(savedTimer.current);
     behindCurtain(() => {
       setScreen("map");
       setCaption("");
@@ -392,16 +460,19 @@ export default function BugSafari() {
     });
   };
 
-  const goRaise = () => {
+  const goRaise = (id: BabyId) => {
     const e = engine.current;
     if (!e) return;
+    const { words, eating, waiting, ready } = BABIES[id];
     behindCurtain(() => {
       setScreen("raise");
+      setBaby(id);
       setRaiseStep("egg");
       setIsDry(false);
       stage.current?.setMode(
         (s) =>
           (raise.current = e.createRaise({
+            baby: id,
             isReduced,
             events: {
               onStep: (step) => {
@@ -415,7 +486,7 @@ export default function BugSafari() {
                         ? "cheer"
                         : "again"
                 );
-                tell(RAISE_WORDS[step], true);
+                tell(words[step] ?? "", true);
                 if (step !== "done") return;
                 const p = readProgress();
                 writeProgress({ ...p, raised: p.raised + 1 });
@@ -423,17 +494,17 @@ export default function BugSafari() {
               onTick: (step, n) => {
                 if (step === "open") {
                   setIsDry(true);
-                  tell("Its wings are dry. It's ready to fly!", true);
-                } else if (step === "eat" && n < EATING.length) {
-                  tell(EATING[n - 1], true);
-                } else if (step === "wait" && n < WAITING.length) {
-                  tell(WAITING[n - 1], true);
+                  tell(ready, true);
+                } else if (step === "eat" && n <= eating.length) {
+                  tell(eating[n - 1], true);
+                } else if (step === "wait" && n <= waiting.length) {
+                  tell(waiting[n - 1], true);
                 }
               },
             },
           })(s))
       );
-      tell(RAISE_WORDS.egg, true);
+      tell(words.egg, true);
     });
   };
 
@@ -569,6 +640,7 @@ export default function BugSafari() {
   // The engine outlives renders, so it always calls the latest of these.
   const latest = useRef({
     goRaise,
+    goRescue,
     onCatch,
     onHelp,
     onHold,
@@ -579,6 +651,7 @@ export default function BugSafari() {
   useEffect(() => {
     latest.current = {
       goRaise,
+      goRescue,
       onCatch,
       onHelp,
       onHold,
@@ -647,13 +720,15 @@ export default function BugSafari() {
         visit: (scene: PlaceId | "garden") => start.current(scene, false),
         inspect: (id: BugId) =>
           latest.current.startLook({ id, from: "garden", isNew: false }, "", 0),
-        raise: () => latest.current.goRaise(),
+        raise: (id: BabyId = "monarch") => latest.current.goRaise(id),
+        rescue: () => latest.current.goRescue(),
       }),
     []
   );
 
   const isWorld = screen === "place" || screen === "garden";
-  const isPaper = (screen === "map" || screen === "book") && !look;
+  const isPaper =
+    (screen === "map" || screen === "book" || screen === "babies") && !look;
 
   return (
     <GameShell
@@ -712,7 +787,11 @@ export default function BugSafari() {
                   }}
                   onRaise={() => {
                     play("tap");
-                    goRaise();
+                    goBabies();
+                  }}
+                  onRescue={() => {
+                    play("tap");
+                    goRescue();
                   }}
                   onBook={() => openBook("map")}
                   onSettings={() => setIsSettingsOpen(true)}
@@ -747,14 +826,41 @@ export default function BugSafari() {
                 onBack={closeBook}
               />
             )}
+            {screen === "babies" && (
+              <Babies
+                onPick={(id) => {
+                  play("tap");
+                  goRaise(id);
+                }}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {screen === "rescue" && (
+              <RescueHud
+                saved={saved}
+                total={WATER_RESCUES.length}
+                isDone={isAllSaved}
+                caption={caption}
+                onRepeat={() => say(caption)}
+                onAgain={goRescue}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
             {screen === "raise" && (
               <RaiseHud
+                baby={baby}
                 step={raiseStep}
                 isDry={isDry}
                 caption={caption}
                 onRepeat={() => say(caption)}
                 onAct={act}
-                onAgain={goRaise}
+                onAgain={goBabies}
                 onBack={() => {
                   play("tap");
                   goMap();

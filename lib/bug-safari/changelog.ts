@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-25",
+    title: "Splash!",
+    highlights: [
+      "New: Water Rescue. Five bugs fell in the pond! Send each one a leaf boat, watch it dry off, and wave as it flies away",
+      "Four new friends at the Sandy Beach: a fiddler crab with one giant claw, a sand hopper, a tiger beetle that runs too fast to see, and a dragonfly that crosses the sea",
+      "Two more babies to raise. A luna moth spins a silk cocoon, and a stick insect hatches from an egg that looks like a seed",
+      "Now there are 30 bugs to find, and a new title for anybody who finds them all",
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-25",
     title: "The same bugs on every device",
