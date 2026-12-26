@@ -235,6 +235,7 @@ export default function BugSafari() {
   const lastMysteries = useRef<BugId[]>([]);
   const hints = useRef(0);
   const waitingTitle = useRef("");
+  const showing = useRef(0);
 
   /** Says it and shows it, for a while or until something else is said. */
   const tell = useCallback(
@@ -380,14 +381,14 @@ export default function BugSafari() {
       { id, from: "catch", isNew: isNew || isFirstRare, isRare },
       rareId
         ? `Wow! ${withA(RARES[rareId].name)}! ${RARES[rareId].text}`
-        : isWrong && !isNew
+        : isWrong && secret === null
           ? `It's ${withA(name)}! ${whyNot(id, mystery.id)}`
           : isNew
             ? `You found ${withA(name)}! ${secrets[star]}`
             : secret === null
               ? `Hello again, ${name}! ${secrets[star]}`
               : `It's ${withA(name)}! Here's a new secret. ${secrets[star]}`,
-      rareId || (isWrong && !isNew) ? null : star
+      rareId || (isWrong && secret === null) ? null : star
     );
   };
 
@@ -409,6 +410,10 @@ export default function BugSafari() {
     if (from === "catch" && id) {
       const news = waitingCheers.current;
       waitingCheers.current = [];
+      if (waitingTitle.current) {
+        news.unshift({ kind: "rank", name: waitingTitle.current });
+        waitingTitle.current = "";
+      }
       if (news.length) startCheers(news);
       else if (screen === "place" && kindsMet(readProgress()) < 4)
         tell(
@@ -514,12 +519,8 @@ export default function BugSafari() {
     window.clearTimeout(savedTimer.current);
     savedTimer.current = window.setTimeout(() => {
       const name = waitingTitle.current;
-      // Looking closely at somebody: it is told after.
-      if (name && inspect.current) {
-        waitingCheers.current.push({ kind: "rank", name });
-        waitingTitle.current = "";
-        return;
-      }
+      // Looking closely at somebody: it waits, and is told after a catch.
+      if (name && inspect.current) return;
       if (screen === "rescue") {
         play("cheer");
         setIsAllSaved(true);
@@ -527,7 +528,10 @@ export default function BugSafari() {
       }
       if (!name) return;
       waitingTitle.current = "";
-      startCheers([{ kind: "rank", name }]);
+      const title: CheerNews = { kind: "rank", name };
+      // Never in place of the news that is on the screen.
+      if (showing.current > 0) setCheers((now) => [...now, title]);
+      else startCheers([title]);
     }, captionMs(help.thanks));
   };
 
@@ -1120,7 +1124,7 @@ export default function BugSafari() {
     play("tap");
     const left = cheers.slice(1);
     if (cheers[0]?.kind === "found") {
-      setCheers([]);
+      setCheers(left);
       goMap();
       return;
     }
@@ -1141,6 +1145,7 @@ export default function BugSafari() {
     endLook,
   });
   useEffect(() => {
+    showing.current = cheers.length;
     latest.current = {
       goRaise,
       goTrick,
@@ -1659,12 +1664,12 @@ export default function BugSafari() {
             }}
             onMystery={() => {
               play("tap");
-              setCheers([]);
+              setCheers(cheers.slice(1));
               goMystery(true);
             }}
             onHide={() => {
               play("tap");
-              setCheers([]);
+              setCheers(cheers.slice(1));
               goHiders();
             }}
           />

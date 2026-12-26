@@ -122,8 +122,8 @@ export function HandOver({ onReady }: { onReady: () => void }) {
     <div
       className={`bs-canvas absolute inset-0 flex overflow-y-auto text-[#f8efd6] ${SAFE_INSETS}`}
     >
-      <div className="m-auto flex max-w-xl flex-col items-center gap-7 text-center">
-        <span className="flex size-36 items-center justify-center rounded-full bg-[#4c7d3a]">
+      <div className="m-auto flex max-w-xl flex-col items-center gap-7 text-center short:gap-4">
+        <span className="flex size-36 items-center justify-center rounded-full bg-[#4c7d3a] short:hidden">
           <Icon id="leaf" className="size-24" />
         </span>
         <h2 className="bs-display text-4xl leading-tight sm:text-5xl">

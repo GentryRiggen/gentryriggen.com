@@ -3,7 +3,14 @@
  * hardest first, always about somebody the explorer has met before, so it
  * can be worked out. Nothing is saved. Read aloud: at most 120 characters.
  */
-import { ALL_BUGS, BUGS, PLACES, type Bug, type BugId } from "./bugs";
+import {
+  ALL_BUGS,
+  BUGS,
+  PLACES,
+  type Bug,
+  type BugId,
+  type PlaceId,
+} from "./bugs";
 import { isOpen, type Progress } from "./progress";
 
 /** Different bugs met before there is a mystery worth solving. */
@@ -28,12 +35,19 @@ const WAYS: Record<Bug["way"], string> = {
   hide: "You won't see me walking about. I'm underneath something!",
 };
 
-const legsClue = ({ id, legs }: Bug): string => {
+/** Said after "I have" or "Our mystery bug has". */
+const legsOf = ({ id, legs }: Bug): string => {
   if (id === "hermitcrab" || id === "fiddlercrab")
-    return "I have ten legs, if you count my claws.";
+    return "ten legs, counting the claws";
   if (id === "inchworm")
-    return "I have six real legs in front, and four squishy ones at the back.";
-  return `I have ${LEGS[legs]}.`;
+    return "six real legs in front, and four squishy ones at the back";
+  return LEGS[legs];
+};
+const legsClue = (bug: Bug): string => `I have ${legsOf(bug)}.`;
+
+const HOMES: Partial<Record<PlaceId, string>> = {
+  beach: "on the",
+  log: "by the",
 };
 
 const sizeClue = ({ isSpan, sizeLike }: Bug): string =>
@@ -63,7 +77,7 @@ export function cluesFor(id: BugId, rand: () => number = Math.random) {
     ...hard.slice(turn),
     ...hard.slice(0, turn),
     bug.clue,
-    `I live in the ${PLACES[bug.place].name}.`,
+    `I live ${HOMES[bug.place] ?? "in the"} ${PLACES[bug.place].name}.`,
   ];
 }
 
@@ -85,10 +99,11 @@ export function newMystery(
 export function whyNot(guess: BugId, id: BugId): string {
   const a = BUGS[guess];
   const b = BUGS[id];
-  if (a.legs !== b.legs) return `Our mystery bug has ${LEGS[b.legs]}.`;
-  if (Boolean(a.isSpan) === Boolean(b.isSpan)) {
-    if (b.sizeMm > a.sizeMm * 1.4) return "Our mystery bug is bigger.";
-    if (b.sizeMm < a.sizeMm / 1.4) return "Our mystery bug is smaller.";
-  }
+  if (a.legs !== b.legs) return `Our mystery bug has ${legsOf(b)}.`;
+  // Wings and bodies can't be measured against each other.
+  if (Boolean(a.isSpan) !== Boolean(b.isSpan))
+    return "Not that one! Listen to the clues again.";
+  if (b.sizeMm > a.sizeMm * 1.4) return "Our mystery bug is bigger.";
+  if (b.sizeMm < a.sizeMm / 1.4) return "Our mystery bug is smaller.";
   return "Ooh, that was close! Listen to the clues again.";
 }

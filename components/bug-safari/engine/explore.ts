@@ -198,8 +198,6 @@ interface Critter {
   motion: Motion;
   want: Motion;
   held: number;
-  /** Was on its back, and is being turned over. */
-  isTurned: boolean;
   /** Seconds until it creeps off, once nobody is looking. */
   creep: number;
   hasDodged: boolean;
@@ -353,7 +351,6 @@ export function createExplore(options: ExploreOptions) {
         motion: { walk: 0, fly: 0, shy: 0 },
         want: { walk: 0, fly: 0, shy: 0 },
         held: 0,
-        isTurned: false,
         creep: 9,
         hasDodged: false,
         hide: null,
@@ -644,7 +641,6 @@ export function createExplore(options: ExploreOptions) {
       const help = c.help;
       if (!help) return;
       c.help = null;
-      c.isTurned = help.id === "flip";
       c.doing = "leave";
       c.part = 0;
       c.from.copy(c.pos);
@@ -811,7 +807,7 @@ export function createExplore(options: ExploreOptions) {
               camera.aspect +
             0.8;
           const isUnseen = (perch: Perch) => Math.abs(perch.at.x - panX) > edge;
-          if (c.held > 0 || !isUnseen(c.perch)) c.creep = 9;
+          if (c.held > 0 || !isUnseen(c.perch)) c.creep = Math.max(c.creep, 9);
           else c.creep -= dt;
           if (c.creep > 0) break;
           c.creep = 9;
@@ -892,9 +888,8 @@ export function createExplore(options: ExploreOptions) {
       if (c.hide) c.holder.visible = c.hide.open > 0.06;
       root.rotation.z = 0;
       root.position.y = 0;
-      const wasHelp = c.doing === "leave" ? Math.min(1, c.part * 6) : c.held;
-      if (c.help?.id === "flip" || (c.doing === "leave" && c.isTurned)) {
-        const over = 1 - wasHelp;
+      if (c.help?.id === "flip") {
+        const over = 1 - c.held;
         root.rotation.z = Math.PI * over + Math.sin(t * 5) * 0.13 * over;
         root.position.y = 0.42 * c.scale * over;
         c.motion.walk = Math.max(c.motion.walk, over);

@@ -64,7 +64,7 @@ export const LAND_RESCUES: readonly Help[] = [
   onItsBack(
     "cockchafer",
     "May bug",
-    ["backyard", "log", "night"],
+    ["meadow", "backyard", "log", "night"],
     "Off it goes! May bugs are clumsy fliers. They bump into things and land upside down."
   ),
   onItsBack(
@@ -93,13 +93,13 @@ export const LAND_RESCUES: readonly Help[] = [
   ),
   thirsty(
     "bumblebee",
-    ["meadow"],
+    ["meadow", "backyard"],
     "This bee is too tired to fly. Hold your finger on it to give it a drink.",
     "Yum! A tired bee needs a rest and some flowers. You can gently move it onto a flower with a leaf."
   ),
   thirsty(
     "monarch",
-    ["meadow"],
+    ["meadow", "backyard"],
     "This butterfly is tired and thirsty. Hold your finger on it to give it a drink.",
     "Slurp! Butterflies drink through a long, curly straw. Flowers are the best place for one to rest."
   ),
@@ -111,7 +111,7 @@ export const LAND_RESCUES: readonly Help[] = [
   ),
   thirsty(
     "snail",
-    ["backyard", "log"],
+    ["meadow", "backyard", "log"],
     "This snail is much too dry. Hold your finger on it to give it some water.",
     "Look, it's off! When it's too dry, a snail shuts itself in its shell and waits for rain."
   ),
@@ -161,7 +161,7 @@ export const WATER_RESCUES: readonly Help[] = [
   inTheWater(
     "cricket",
     "A cricket fell in the water.",
-    "You saved the cricket! It sings by rubbing its wings together, so they need to dry."
+    "You saved the cricket! Boy crickets sing by rubbing their wings together. Wet wings are no good for that."
   ),
   inTheWater(
     "jumpingspider",
@@ -171,7 +171,7 @@ export const WATER_RESCUES: readonly Help[] = [
   inTheWater(
     "gardenant",
     "An ant fell in the water.",
-    "You saved the ant! It's so light that it can float, but it can't get out by itself."
+    "You saved the ant! It's so light that it can float, but the shore is a very long way for an ant."
   ),
   inTheWater(
     "cockchafer",

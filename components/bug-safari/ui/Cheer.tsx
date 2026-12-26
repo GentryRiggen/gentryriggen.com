@@ -25,7 +25,7 @@ export function cheerWords(news: CheerNews): string {
     return `You found the ${BUGS[news.bug].name}! What a good hiding place!`;
   if (news.kind === "seeker")
     return news.level === 3
-      ? `${SEEKER_NAMES[3]}! Now the ${BUGS[news.bug].name} will creep away when you're not looking!`
+      ? `${SEEKER_NAMES[3]}! Now the ${BUGS[news.bug].name} may creep away when you're not looking!`
       : `You are a ${SEEKER_NAMES[4]}! The ${BUGS[news.bug].name} has no better place left to hide.`;
   return `You found every bug in the ${PLACES[news.place].name}!`;
 }
