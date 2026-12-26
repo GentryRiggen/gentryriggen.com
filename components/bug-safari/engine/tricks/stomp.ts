@@ -43,6 +43,7 @@ export function boot(): THREE.Group {
 
 export const stomp: MakeTrick = (world) => {
   const { scene, sparkles } = world;
+  world.noHides();
   world.setView({ from: [0, 6.2, 9.2], at: [0, 0.35, 0.1], half: HALF });
 
   // A clear muddy patch to dance on.
