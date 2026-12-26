@@ -24,7 +24,16 @@ export type SoundId =
   | "night"
   | "hatch"
   | "poke"
-  | "locked";
+  | "locked"
+  | "croak"
+  | "giggle"
+  | "sniff"
+  | "blink"
+  | "blinklong"
+  | "note1"
+  | "note2"
+  | "note3"
+  | "note4";
 
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
 
@@ -181,6 +190,69 @@ const SOUNDS: Record<SoundId, (e: VoiceEngine) => void> = {
       gain: 0.07,
     });
   },
+  croak: (e) => {
+    const t = e.ctx.currentTime;
+    for (const [at, from, to] of [
+      [0, 150, 210],
+      [0.2, 170, 300],
+    ])
+      tone(e, {
+        type: "sawtooth",
+        start: t + at,
+        duration: 0.2,
+        freq: from,
+        freqEnd: to,
+        gain: 0.07,
+        attack: 0.03,
+        filter: { type: "lowpass", freq: 900, q: 3 },
+      });
+  },
+  giggle: (e) => {
+    const t = e.ctx.currentTime;
+    [880, 1046, 932, 1108, 988].forEach((freq, i) =>
+      tone(e, {
+        type: "sine",
+        start: t + i * 0.09,
+        duration: 0.08,
+        freq,
+        freqEnd: freq * 1.18,
+        gain: 0.06,
+        attack: 0.01,
+      })
+    );
+  },
+  sniff: (e) => {
+    const t = e.ctx.currentTime;
+    for (let i = 0; i < 3; i += 1)
+      noise(e, {
+        buffer: e.white,
+        start: t + i * 0.24,
+        duration: 0.16,
+        filter: "bandpass",
+        freq: 900,
+        freqEnd: 1900,
+        q: 1.6,
+        gain: 0.09,
+        attack: 0.08,
+      });
+  },
+  blink: (e) => bar(e, 784, e.ctx.currentTime, 0.055),
+  blinklong: (e) => {
+    const t = e.ctx.currentTime;
+    bar(e, 523, t, 0.05);
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 0.8,
+      freq: 523,
+      gain: 0.05,
+      attack: 0.05,
+    });
+  },
+  note1: (e) => bar(e, 392, e.ctx.currentTime, 0.1),
+  note2: (e) => bar(e, 523.25, e.ctx.currentTime, 0.1),
+  note3: (e) => bar(e, 659.25, e.ctx.currentTime, 0.1),
+  note4: (e) => bar(e, 880, e.ctx.currentTime, 0.1),
 };
 
 export function playSound(e: VoiceEngine, id: SoundId) {
