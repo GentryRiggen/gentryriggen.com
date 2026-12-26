@@ -14,7 +14,7 @@ import {
   type Perch,
   type SceneId,
 } from "./habitats";
-import { pose, type BugModel, type Motion } from "./kit";
+import { disposeTree, pose, type BugModel, type Motion } from "./kit";
 import { skyEnvironment } from "./light";
 import { buildBug } from "./models";
 import { createSparkles } from "./sparkle";
@@ -37,6 +37,10 @@ const DRAWN: Record<BugId, number> = {
   stagbeetle: 1.35,
   snail: 1.25,
   hermitcrab: 1.5,
+  fiddlercrab: 1.4,
+  sandhopper: 1.05,
+  tigerbeetle: 1.1,
+  globeskimmer: 1.35,
   jumpingspider: 1.05,
   stickinsect: 1.9,
   firefly: 0.95,
@@ -53,6 +57,7 @@ const DRAWN: Record<BugId, number> = {
 
 const FLY_SPEED: Partial<Record<BugId, number>> = {
   dragonfly: 3.4,
+  globeskimmer: 2.6,
   damselfly: 2.1,
   bumblebee: 1.7,
   firefly: 0.9,
@@ -60,6 +65,15 @@ const FLY_SPEED: Partial<Record<BugId, number>> = {
   monarch: 1.4,
   morpho: 1.6,
 };
+
+/** Where the five bob in a Water Rescue, across the pond. */
+const RESCUE_SPOTS: readonly (readonly [number, number])[] = [
+  [-3.3, 0.35],
+  [-1.55, -0.95],
+  [0.1, 0.45],
+  [1.75, -1.05],
+  [3.35, 0.3],
+];
 
 const HOLD_SECONDS = 1.15;
 const HELP_SECONDS = 1.7;
@@ -74,7 +88,7 @@ export interface HoldInfo {
 
 export interface ExploreEvents {
   onCatch: (id: BugId) => void;
-  onHelp: (id: HelpId) => void;
+  onHelp: (help: Help) => void;
   /** A bug in trouble is here. */
   onTrouble: (help: Help) => void;
   /** Every frame while a finger holds a bug, then null. */
@@ -95,6 +109,8 @@ export interface ExploreOptions {
   isReduced: boolean;
   /** Off for the title's quiet view. */
   isLive?: boolean;
+  /** Water Rescue: only these, all waiting for a boat from the start. */
+  rescues?: readonly Help[];
   events: ExploreEvents;
 }
 
@@ -123,6 +139,8 @@ interface Critter {
   perch: Perch | null;
   help: Help | null;
   seed: number;
+  /** The leaf it was saved on. */
+  raft: THREE.Group | null;
 }
 
 export interface Explore extends Mode {
@@ -239,6 +257,7 @@ export function createExplore(options: ExploreOptions) {
         perch: null,
         help: opts.help ?? null,
         seed: rand() * 100,
+        raft: null,
       };
       if (opts.help) {
         c.pos.copy(opts.help.id === "raft" ? wetPoint() : dryPoint());
@@ -279,6 +298,10 @@ export function createExplore(options: ExploreOptions) {
     };
 
     const remove = (c: Critter) => {
+      if (c.raft) {
+        scene.remove(c.raft);
+        disposeTree(c.raft);
+      }
       const i = critters.indexOf(c);
       if (i >= 0) critters.splice(i, 1);
       scene.remove(c.holder);
@@ -287,7 +310,9 @@ export function createExplore(options: ExploreOptions) {
 
     // --------------------------------------------------------- who is here
 
-    if (isGarden) {
+    if (options.rescues) {
+      options.rescues.forEach((help) => add(help.bug, { help }));
+    } else if (isGarden) {
       [...options.bugs]
         .sort(() => rand() - 0.5)
         .slice(0, 10)
@@ -310,7 +335,8 @@ export function createExplore(options: ExploreOptions) {
         });
       }
     }
-    let nextTrouble = isGarden || !isLive ? Infinity : 14 + rand() * 8;
+    let nextTrouble =
+      isGarden || !isLive || options.rescues ? Infinity : 14 + rand() * 8;
 
     const centre = new THREE.Vector3();
     /** Where the bug is on the screen, and how big. */
@@ -453,8 +479,14 @@ export function createExplore(options: ExploreOptions) {
       c.part = 0;
       c.from.copy(c.pos);
       sparkles.burst(c.pos.clone().setY(c.pos.y + 0.4), 40, 2);
-      events.onHelp(help.id);
-      nextTrouble = clock + 34 + rand() * 20;
+      if (help.id === "raft") {
+        c.raft = createTool("leaf");
+        c.raft.position.set(c.pos.x, -0.06, c.pos.z);
+        c.from.y = 0.02;
+        scene.add(c.raft);
+      }
+      events.onHelp(help);
+      if (!options.rescues) nextTrouble = clock + 34 + rand() * 20;
       letGo();
     };
 
@@ -530,7 +562,13 @@ export function createExplore(options: ExploreOptions) {
           }
           turn(c, Math.atan2(dx, dz), dt * 4);
           let speed =
-            c.id === "snail" ? 0.22 : c.id === "leafcutter" ? 0.8 : 0.55;
+            c.id === "snail"
+              ? 0.22
+              : c.id === "leafcutter"
+                ? 0.8
+                : c.id === "tigerbeetle"
+                  ? 3
+                  : 0.55;
           let walk = c.id === "snail" ? 1 : 0.55;
           if (c.id === "strider") {
             // A push, then a long glide.
@@ -594,12 +632,23 @@ export function createExplore(options: ExploreOptions) {
         case "caught":
           break;
         case "leave": {
-          c.part += dt / 2.6;
+          // On its boat it shakes itself dry first.
+          c.part += dt / (c.raft ? 4.2 : 2.6);
           const flies = c.model.wings.length > 0;
-          c.want.fly = flies ? 1 : 0;
+          const restFor = c.raft ? 0.5 : 0.25;
+          c.want.fly = !flies
+            ? 0
+            : c.raft && c.part < restFor
+              ? Math.max(0, Math.sin(c.part * 40)) * 0.8
+              : 1;
+          if (c.raft && c.part < restFor) c.pos.copy(c.from);
+          if (c.raft)
+            c.raft.scale.setScalar(
+              1 - THREE.MathUtils.smoothstep(c.part, 0.75, 1)
+            );
           c.want.walk = flies ? 0 : 1;
-          if (flies && c.part > 0.25) {
-            const k = (c.part - 0.25) / 0.75;
+          if (flies && c.part > restFor) {
+            const k = (c.part - restFor) / (1 - restFor);
             c.pos.set(
               c.from.x + k * 2.4,
               c.from.y + k * k * 5.5 + k * 0.6,
@@ -627,7 +676,14 @@ export function createExplore(options: ExploreOptions) {
       }
       c.holder.position.set(p.x, p.y + bob, p.z);
       if (c.way !== "perch" || c.doing === "caught") {
-        c.holder.rotation.set(-0.16 * c.motion.fly, c.heading, 0, "YXZ");
+        // A crab goes sideways.
+        const aside = c.id === "fiddlercrab" ? -Math.PI / 2 : 0;
+        c.holder.rotation.set(
+          -0.16 * c.motion.fly,
+          c.heading + aside,
+          0,
+          "YXZ"
+        );
       }
       if (c.doing === "hop")
         c.holder.rotation.x = -0.5 * Math.cos(c.part * Math.PI);
@@ -851,6 +907,17 @@ export function createExplore(options: ExploreOptions) {
         const half =
           Math.tan((camera.fov * Math.PI) / 360) * 11.5 * reach * camera.aspect;
         panLimit = Math.max(0, habitat.bounds.x + 0.8 - half);
+        if (options.rescues) {
+          // Every one of them in view, whatever the screen, and none under
+          // a lily pad.
+          panLimit = 0;
+          const wide = Math.min(1, (half - 0.9) / 3.4);
+          critters.forEach((c, i) => {
+            if (!c.help) return;
+            const [x, z] = RESCUE_SPOTS[i % RESCUE_SPOTS.length];
+            c.pos.set(x * wide, -0.07, z);
+          });
+        }
         camera.position.set(panX, 0.9 + 3.5 * reach, -0.6 + 10.6 * reach);
         camera.lookAt(panX, 0.95, -0.6);
         camera.updateMatrixWorld();
@@ -925,7 +992,10 @@ export function createExplore(options: ExploreOptions) {
         for (const hide of habitat.hides) hide.wantOpen = true;
       },
       dispose() {
-        for (const c of critters) c.model.dispose();
+        for (const c of critters) {
+          c.model.dispose();
+          if (c.raft) disposeTree(c.raft);
+        }
         habitat.dispose();
         scene.environment?.dispose();
         sparkles.points.geometry.dispose();

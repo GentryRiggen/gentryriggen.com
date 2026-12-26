@@ -5,7 +5,7 @@
  * With the dev server running:
  *   npx next dev -p 3462
  *   node scripts/bug-safari-art.mjs            (everything)
- *   node scripts/bug-safari-art.mjs icons      (bugs, places, cover or icons)
+ *   node scripts/bug-safari-art.mjs icons      (bugs, places, extras, cover or icons)
  *
  * Pictures are cached for a year: raise ART_VERSION in lib/bug-safari/art.ts
  * (and VERSION here) when one that shipped changes. Icons carry their own
@@ -48,7 +48,11 @@ const portrait = async (id, size) => {
 };
 
 if (wants("bugs")) {
-  const ids = await page.evaluate(() => window.__bugSafari.bugIds);
+  // More words after "bugs": only these ones (new ones, say).
+  const some = process.argv.slice(3);
+  const ids = some.length
+    ? some
+    : await page.evaluate(() => window.__bugSafari.bugIds);
   for (const id of ids) {
     await sharp(await portrait(id, 640))
       .resize(320, 320, { fit: "inside" })
@@ -104,6 +108,32 @@ if (wants("places")) {
     .webp({ quality: 80 })
     .toFile(path.join(ART, "place-raise.webp"));
   console.log("places");
+}
+
+if (wants("extras")) {
+  const keep = async (file) => {
+    await page.waitForTimeout(500);
+    await sharp(await page.screenshot())
+      .resize(640, 400, { fit: "cover" })
+      .webp({ quality: 80 })
+      .toFile(path.join(ART, file));
+  };
+  await page.evaluate(() => window.__bugSafari.rescue());
+  await page.waitForTimeout(900);
+  await page.evaluate(() => window.__bugSafari.skip(1));
+  await keep("place-rescue.webp");
+  for (const id of ["luna", "stick"]) {
+    await page.evaluate((i) => window.__bugSafari.raise(i), id);
+    await page.waitForTimeout(900);
+    await page.evaluate(() => {
+      for (let i = 0; i < 4; i += 1) {
+        window.__bugSafari.act();
+        window.__bugSafari.skip(1.5);
+      }
+    });
+    await keep(`raise-${id}.webp`);
+  }
+  console.log("extras");
 }
 
 if (wants("cover")) {

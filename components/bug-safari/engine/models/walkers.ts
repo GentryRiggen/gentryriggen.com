@@ -27,7 +27,7 @@ import {
 
 const V = (x: number, y: number, z: number): Vec => [x, y, z];
 
-const speckle = (
+export const speckle = (
   base: string,
   specks: string,
   n: number,

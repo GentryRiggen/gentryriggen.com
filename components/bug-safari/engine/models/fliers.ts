@@ -641,6 +641,8 @@ interface Darter {
   wingFold: number;
   wingRoll: number;
   tint: string;
+  /** How wide the back wings are where they join (a glider's are wide). */
+  hindWidth?: number;
 }
 
 function darter(d: Darter): BugModel {
@@ -749,7 +751,7 @@ function darter(d: Darter): BugModel {
         )
       ),
     ],
-    wings: [...wing(0.17, 0.13, 0), ...wing(0.09, 0.19, 0.1)],
+    wings: [...wing(0.17, 0.13, 0), ...wing(0.09, d.hindWidth ?? 0.19, 0.1)],
     legs,
     anchors: {
       eye: [d.eyeGap, 0.42, 0.34],
@@ -785,6 +787,36 @@ export function dragonfly(): BugModel {
   });
 }
 
+export function globeskimmer(): BugModel {
+  return darter({
+    thorax: "#d9a13a",
+    tailPainter: (g, w, h) => {
+      const gold = g.createLinearGradient(0, h, 0, 0);
+      gold.addColorStop(0, "#f2b632");
+      gold.addColorStop(0.7, "#ec9526");
+      gold.addColorStop(1, "#d96f1e");
+      g.fillStyle = gold;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(90,42,12,0.75)";
+      for (let i = 1; i < 9; i += 1) g.fillRect(0, (h * i) / 9 - 2, w, 4);
+      // Dark marks along the top, near the tip.
+      g.fillStyle = "#3a1c0c";
+      for (const y of [0.05, 0.16, 0.27])
+        g.fillRect(w * 0.42, h * y, w * 0.16, h * 0.06);
+    },
+    tailLength: 0.6,
+    tailWidth: 0.052,
+    eye: "#a8432a",
+    eyeGap: 0.058,
+    eyeSize: 0.082,
+    wingRest: 0.03,
+    wingFold: 0,
+    wingRoll: 0,
+    tint: "rgba(250,240,205,0.42)",
+    hindWidth: 0.27,
+  });
+}
+
 export function damselfly(): BugModel {
   return darter({
     thorax: "#2f9be0",
@@ -809,23 +841,132 @@ export function damselfly(): BugModel {
   });
 }
 
-/** Kept here with its butterfly: the striped caterpillar and its chrysalis. */
-export function caterpillar(): BugModel {
-  const stripes = matte("#ffffff", {
-    roughness: 0.5,
-    map: paint(64, (g, w, h) => {
-      const bands = ["#fbf8ea", "#15110f", "#f7d022", "#15110f", "#fbf8ea"];
-      bands.forEach((c, i) => {
-        g.fillStyle = c;
-        g.fillRect(0, (h * i) / 5, w, h / 5 + 1);
-      });
+/** A caterpillar: its rings, and what is on its head and its two ends. */
+interface Grub {
+  ring: Painter;
+  face: Painter;
+  foot: string;
+  /** The monarch's soft black horns, front and back. */
+  hasHorns: boolean;
+  /** How plump each ring is. */
+  plump: number;
+}
+
+const MONARCH_GRUB: Grub = {
+  ring: (g, w, h) => {
+    const bands = ["#fbf8ea", "#15110f", "#f7d022", "#15110f", "#fbf8ea"];
+    bands.forEach((c, i) => {
+      g.fillStyle = c;
+      g.fillRect(0, (h * i) / 5, w, h / 5 + 1);
+    });
+  },
+  face: (g, w, h) => {
+    g.fillStyle = "#15110f";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#f7d022";
+    g.fillRect(w * 0.26, 0, w * 0.12, h);
+    g.fillRect(w * 0.62, 0, w * 0.12, h);
+  },
+  foot: "#15110f",
+  hasHorns: true,
+  plump: 1,
+};
+
+/** Bright green, with a pale line and pinkish dots. */
+const LUNA_GRUB: Grub = {
+  ring: (g, w, h) => {
+    g.fillStyle = "#7fc93f";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#e6f3a4";
+    g.fillRect(0, h * 0.86, w, h * 0.07);
+    g.fillStyle = "#d8574c";
+    for (const x of [0.14, 0.36, 0.64, 0.86]) {
+      g.beginPath();
+      g.arc(w * x, h * 0.45, w * 0.035, 0, 7);
+      g.fill();
+    }
+  },
+  face: (g, w, h) => {
+    g.fillStyle = "#5e8f36";
+    g.fillRect(0, 0, w, h);
+  },
+  foot: "#8a5a34",
+  hasHorns: false,
+  plump: 1.18,
+};
+
+export const lunaCaterpillar = () => caterpillar(LUNA_GRUB);
+
+/** Silk with a leaf stuck on the outside, lying where it was spun. */
+export function cocoon(): BugModel {
+  const silk = matte("#ffffff", {
+    roughness: 1,
+    map: paint(256, (g, w, h) => {
+      g.fillStyle = "#c9b48a";
+      g.fillRect(0, 0, w, h);
+      const rand = rng(21);
+      for (let i = 0; i < 260; i += 1) {
+        g.strokeStyle =
+          rand() < 0.5 ? "rgba(248,238,210,0.55)" : "rgba(120,92,56,0.35)";
+        g.lineWidth = 1 + rand() * 2;
+        g.beginPath();
+        const y = rand() * h;
+        g.moveTo(rand() * w, y);
+        g.quadraticCurveTo(rand() * w, y + 30 - rand() * 60, rand() * w, y);
+        g.stroke();
+      }
     }),
   });
-  const black = matte("#15110f", { roughness: 0.6 });
+  const leaf = matte("#ffffff", {
+    side: THREE.DoubleSide,
+    roughness: 0.8,
+    map: paint(128, (g, w, h) => {
+      g.fillStyle = "#8f9a45";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(70,60,24,0.6)";
+      g.lineWidth = 3;
+      for (let i = 0; i < 7; i += 1) {
+        g.beginPath();
+        g.moveTo(w / 2, h * (i / 7));
+        g.lineTo(0, h * (i / 7 + 0.16));
+        g.moveTo(w / 2, h * (i / 7));
+        g.lineTo(w, h * (i / 7 + 0.16));
+        g.stroke();
+      }
+    }),
+  });
+  const wrap = (from: number, wide: number, turn: number) => {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 16, from, wide, 0.35, 2.3),
+      leaf
+    );
+    mesh.rotation.set(Math.PI / 2, turn, 0, "YXZ");
+    mesh.scale.set(0.215, 0.41, 0.2);
+    mesh.position.y = 0.17;
+    mesh.castShadow = true;
+    return mesh;
+  };
+  return assemble({
+    body: [
+      ball([0.19, 0.17, 0.36], [0, 0.16, 0], silk),
+      wrap(0.3, 1.9, 0.12),
+      wrap(3.2, 1.5, -0.1),
+    ],
+    anchors: {},
+  });
+}
+
+/** Kept here with its butterfly: the striped caterpillar and its chrysalis. */
+export function caterpillar(grub: Grub = MONARCH_GRUB): BugModel {
+  const stripes = matte("#ffffff", {
+    roughness: 0.5,
+    map: paint(64, grub.ring),
+  });
+  const black = matte(grub.foot, { roughness: 0.6 });
   const rings: THREE.Mesh[] = [];
   for (let i = 0; i < 12; i += 1) {
     const ring = painted(
-      [0.1, 0.1, 0.062],
+      [0.1 * grub.plump, 0.1 * grub.plump, 0.062],
       [0, 0.13, 0.42 - i * 0.082],
       stripes
     );
@@ -838,43 +979,39 @@ export function caterpillar(): BugModel {
       [0, 0, 0],
       matte("#ffffff", {
         roughness: 0.5,
-        map: paint(64, (g, w, h) => {
-          g.fillStyle = "#15110f";
-          g.fillRect(0, 0, w, h);
-          g.fillStyle = "#f7d022";
-          g.fillRect(w * 0.26, 0, w * 0.12, h);
-          g.fillRect(w * 0.62, 0, w * 0.12, h);
-        }),
+        map: paint(64, grub.face),
       })
     ),
     eyes(0.018, [0.05, 0.02, 0.045])
   );
-  const horns = [
-    ...[1, -1].map((s) =>
-      curl(
-        [
-          [0.05 * s, 0.2, 0.36],
-          [0.09 * s, 0.3, 0.42],
-          [0.13 * s, 0.34, 0.5],
-        ],
-        0.012,
-        0.005,
-        black
-      )
-    ),
-    ...[1, -1].map((s) =>
-      curl(
-        [
-          [0.04 * s, 0.2, -0.4],
-          [0.07 * s, 0.27, -0.44],
-          [0.09 * s, 0.29, -0.49],
-        ],
-        0.01,
-        0.004,
-        black
-      )
-    ),
-  ];
+  const horns = !grub.hasHorns
+    ? []
+    : [
+        ...[1, -1].map((s) =>
+          curl(
+            [
+              [0.05 * s, 0.2, 0.36],
+              [0.09 * s, 0.3, 0.42],
+              [0.13 * s, 0.34, 0.5],
+            ],
+            0.012,
+            0.005,
+            black
+          )
+        ),
+        ...[1, -1].map((s) =>
+          curl(
+            [
+              [0.04 * s, 0.2, -0.4],
+              [0.07 * s, 0.27, -0.44],
+              [0.09 * s, 0.29, -0.49],
+            ],
+            0.01,
+            0.004,
+            black
+          )
+        ),
+      ];
   const feet = [0, 1, 2, 5, 6, 7, 8].flatMap((i) =>
     [1, -1].map((s) =>
       ball([0.022, 0.04, 0.02], [0.05 * s, 0.035, 0.4 - i * 0.082], black, true)

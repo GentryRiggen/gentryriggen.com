@@ -15,7 +15,7 @@ import {
   type Progress,
 } from "@/lib/bug-safari/progress";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
-import Icon, { type IconId } from "./icons";
+import Icon from "./icons";
 import { Push } from "./kit";
 
 interface SafariMapProps {
@@ -23,6 +23,7 @@ interface SafariMapProps {
   onPlace: (id: PlaceId) => void;
   onGarden: () => void;
   onRaise: () => void;
+  onRescue: () => void;
   onBook: () => void;
   onSettings: () => void;
   onSay: (text: string) => void;
@@ -36,6 +37,7 @@ export default function SafariMap({
   onPlace,
   onGarden,
   onRaise,
+  onRescue,
   onBook,
   onSettings,
   onSay,
@@ -97,15 +99,6 @@ export default function SafariMap({
             {helps}
           </button>
         )}
-        {/* On a sideways phone the wide button at the bottom has no room. */}
-        <Push
-          label="Bug Book"
-          icon="book"
-          tone="leaf"
-          isIconOnly
-          onClick={onBook}
-          className="hidden short:flex"
-        />
         <Push
           label="Sound and settings"
           icon="gear"
@@ -114,7 +107,7 @@ export default function SafariMap({
         />
       </header>
 
-      <div className="grid flex-[1_0_auto] auto-rows-[minmax(8.5rem,1fr)] short:auto-rows-[minmax(8.2rem,1fr)] grid-cols-2 gap-3 sm:gap-4 landscape:grid-cols-4">
+      <div className="grid flex-[1_0_auto] auto-rows-[minmax(8.5rem,1fr)] short:auto-rows-[minmax(8.2rem,1fr)] grid-cols-2 gap-3 sm:gap-4 landscape:grid-cols-5">
         {PLACE_IDS.map((id) => {
           const place = PLACES[id];
           const left = place.opensAt - kinds;
@@ -152,51 +145,33 @@ export default function SafariMap({
         />
         <PlaceCard
           picture={placeUrl("raise")}
-          name="Raise a Butterfly"
+          name="Baby Bugs"
           isOpen
           lockText=""
           testId="open-raise"
           onOpen={onRaise}
           onLocked={onRaise}
         />
-      </div>
-
-      <div className="grid pb-1 short:hidden">
-        <WideButton
-          icon="book"
-          label="Bug Book"
-          tone="bg-[#5fae3a] shadow-[0_5px_0_#3f8223]"
-          onClick={onBook}
-          testId="open-book"
+        <PlaceCard
+          picture={placeUrl("rescue")}
+          name="Water Rescue"
+          isOpen
+          lockText=""
+          testId="open-rescue"
+          onOpen={onRescue}
+          onLocked={onRescue}
         />
+        <button
+          type="button"
+          onClick={onBook}
+          data-testid="open-book"
+          className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[2rem] border-4 border-[#fffaec] bg-[#5fae3a] text-xl font-semibold text-white shadow-[0_5px_0_#3f8223] transition-transform active:scale-[0.98] sm:text-2xl focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none"
+        >
+          <Icon id="book" className="size-14 sm:size-20 short:size-12" />
+          Bug Book
+        </button>
       </div>
     </div>
-  );
-}
-
-function WideButton({
-  icon,
-  label,
-  tone,
-  onClick,
-  testId,
-}: {
-  icon: IconId;
-  label: string;
-  tone: string;
-  onClick: () => void;
-  testId: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-testid={testId}
-      className={`flex min-h-[4.5rem] cursor-pointer items-center justify-center gap-2 rounded-3xl px-3 text-lg leading-tight font-semibold text-white transition-transform active:translate-y-1 active:shadow-none sm:gap-3 sm:text-2xl ${tone} focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none`}
-    >
-      <Icon id={icon} className="size-8 sm:size-10" />
-      {label}
-    </button>
   );
 }
 
@@ -238,14 +213,16 @@ function PlaceCard({
         className={`absolute inset-0 h-full w-full object-cover ${open ? "" : "opacity-60 brightness-50 saturate-50"}`}
       />
       {!open && (
-        <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 pb-10 text-white">
-          <Icon id="lock" className="size-9 sm:size-12" />
-          <span className="text-base font-semibold sm:text-xl">{lockText}</span>
+        <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-1 pb-10 text-center text-white short:pb-8">
+          <Icon id="lock" className="size-9 sm:size-12 short:size-8" />
+          <span className="text-base leading-tight font-semibold sm:text-xl short:text-base">
+            {lockText}
+          </span>
         </span>
       )}
       {/* safe-area-ok: pinned to its card, not to the screen. */}
-      <span className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-x-2 bg-[#fffaec] px-3 py-1.5 sm:px-4 sm:py-2">
-        <span className="text-base leading-tight font-semibold text-[#2f3d1c] sm:text-xl landscape:text-lg">
+      <span className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-x-2 bg-[#fffaec] px-3 py-1.5 sm:px-4 sm:py-2 short:px-2 short:py-1">
+        <span className="text-base leading-tight font-semibold text-[#2f3d1c] sm:text-xl landscape:text-lg short:text-[0.95rem]">
           {name}
         </span>
         {open && total !== undefined && (

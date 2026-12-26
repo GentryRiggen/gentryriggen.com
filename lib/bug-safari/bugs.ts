@@ -21,6 +21,10 @@ export const BUG_IDS = [
   "grasshopper",
   "mantis",
   "hermitcrab",
+  "fiddlercrab",
+  "sandhopper",
+  "tigerbeetle",
+  "globeskimmer",
   "dragonfly",
   "damselfly",
   "strider",
@@ -297,6 +301,146 @@ export const BUGS: Readonly<Record<BugId, Bug>> = {
     kind: "Crustacean, like crabs and shrimp",
     sizeMm: 40,
     sizeLike: "a ping-pong ball",
+  },
+  fiddlercrab: {
+    id: "fiddlercrab",
+    name: "Fiddler Crab",
+    place: "beach",
+    way: "crawl",
+    clue: "I have one tiny claw and one giant claw. I wave the giant one!",
+    secrets: [
+      "Only the boys have a giant claw. They wave it at the girls, like saying: look at me!",
+      "It eats the good bits out of the sand. Then it leaves the clean sand in tiny balls.",
+      "If a fiddler crab loses its giant claw, it can grow a new one!",
+    ],
+    spots: [
+      {
+        at: "claw",
+        label: "Giant claw",
+        text: "This claw can be more than a third of its whole weight. Imagine an arm that heavy!",
+      },
+      {
+        at: "spoon",
+        label: "Little claw",
+        text: "The little claw is its spoon. It scoops up sand to find tiny things to eat.",
+      },
+      {
+        at: "eye",
+        label: "Tall eyes",
+        text: "Its eyes stand up on long stalks, to keep watch for danger.",
+      },
+    ],
+    outside:
+      "Look on muddy, sandy shores at low tide. Stand very still, and they'll come out of their holes.",
+    legs: 10,
+    kind: "Crustacean, like crabs and shrimp",
+    sizeMm: 24,
+    sizeLike: "a big coin",
+  },
+  sandhopper: {
+    id: "sandhopper",
+    name: "Sand Hopper",
+    place: "beach",
+    way: "hop",
+    clue: "Boing! I hop about on the sand, near the old seaweed.",
+    secrets: [
+      "Some people call it a sand flea, but it isn't a flea. It's a cousin of crabs and shrimp!",
+      "It sleeps all day, buried in the damp sand. At night it comes out to eat old seaweed.",
+      "It can find its way to the sea by looking at the sun, and even the moon!",
+    ],
+    spots: [
+      {
+        at: "tail",
+        label: "Springy tail",
+        text: "It tucks its tail under its belly, then flicks it out. Boing!",
+      },
+      {
+        at: "antenna",
+        label: "Antennae",
+        text: "These help it find its way by moonlight. Isn't that clever?",
+      },
+      {
+        at: "back",
+        label: "Bendy back",
+        text: "Its back is made of many little plates, so it can bend and curl.",
+      },
+    ],
+    outside:
+      "At the beach, gently lift some old seaweed and see who hops. Then put it back.",
+    legs: 14,
+    kind: "Crustacean, like crabs and shrimp",
+    sizeMm: 16,
+    sizeLike: "a jelly bean",
+  },
+  tigerbeetle: {
+    id: "tigerbeetle",
+    name: "Tiger Beetle",
+    place: "beach",
+    way: "crawl",
+    clue: "I'm a shiny beetle, and I run faster than you'd believe. Zoom!",
+    secrets: [
+      "It runs so fast that it can't see where it's going! It has to stop to look, then run again.",
+      "When the sand is too hot, it stands up tall on its long legs to keep its body cool.",
+      "The babies live in a hole in the ground. They close the door with their own flat heads!",
+    ],
+    spots: [
+      {
+        at: "legs",
+        label: "Running legs",
+        text: "Long, thin legs, made for running. Zoom, stop. Zoom, stop.",
+      },
+      {
+        at: "eye",
+        label: "Big eyes",
+        text: "Its eyes are so big that its head is wider than its neck.",
+      },
+      {
+        at: "shell",
+        label: "Shiny shell",
+        text: "Bronze with creamy squiggles. On the sand, that makes it hard to spot.",
+      },
+    ],
+    outside:
+      "On a sunny day, look on bare sand by the water. It flies off just ahead of your feet!",
+    legs: 6,
+    kind: "Insect, a beetle",
+    sizeMm: 12,
+    sizeLike: "a raisin",
+  },
+  globeskimmer: {
+    id: "globeskimmer",
+    name: "Globe Skimmer",
+    place: "beach",
+    way: "fly",
+    clue: "I'm a golden dragonfly, and I travel over the sea.",
+    secrets: [
+      "This little dragonfly travels farther than almost any other insect. It can even fly over the ocean!",
+      "It saves its strength by gliding on the wind, with its wings held out like a kite.",
+      "It lays its eggs in rain puddles. The babies grow up fast, before the puddle dries!",
+    ],
+    spots: [
+      {
+        at: "wing",
+        label: "Wide wings",
+        text: "The back wings are extra wide where they join its body. That's good for gliding.",
+      },
+      {
+        at: "eye",
+        label: "Giant eyes",
+        text: "Its eyes are so big that they touch each other on top of its head.",
+      },
+      {
+        at: "tail",
+        label: "Golden tail",
+        text: "It's yellow and gold, like the sun. Another name for it is the wandering glider.",
+      },
+    ],
+    outside:
+      "Look up on warm, windy days. It lives almost everywhere on Earth where it's warm.",
+    legs: 6,
+    kind: "Insect, a dragonfly",
+    sizeMm: 45,
+    sizeLike: "your thumb",
   },
   dragonfly: {
     id: "dragonfly",
