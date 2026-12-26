@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 const PATHS = {
   back: <path d="M14.5 5 8 12l6.5 7" />,
+  /** Apple's Share: a box with an arrow going up. */
+  share: <path d="M8.5 9.5H6v11h12v-11h-2.5M12 15V3.5M8.5 7 12 3.5 15.5 7" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   book: (
     <>

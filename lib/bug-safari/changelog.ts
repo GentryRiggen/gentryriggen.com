@@ -14,6 +14,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.1.0",
+    date: "2026-12-25",
+    title: "Bugs in the back seat",
+    highlights: [
+      "Bug Safari now plays with no internet, in the car or on a plane. Open it once at home first; the settings say when it's ready",
+      "On a phone held sideways, Let it go is always in view, and every screen fits",
+      "Busy places like the Faraway Jungle run smoother on older iPads",
+      "On an iPad or iPhone, the settings show how to add it to the Home Screen, so it opens like an app",
+      "It picks the nicest reading voice your device has",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-12-25",
     title: "Welcome to Bug Safari",

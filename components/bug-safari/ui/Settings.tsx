@@ -2,6 +2,8 @@
 
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import { bugChannels } from "../audio/useBugAudio";
+import { useOfflineReady } from "../useOfflineReady";
+import HomeScreenTip from "./HomeScreenTip";
 import Icon, { type IconId } from "./icons";
 import { PAPER, Push } from "./kit";
 
@@ -21,6 +23,7 @@ export default function Settings({ name, onName, onClose }: SettingsProps) {
     { icon: "song", label: "Sounds", setting: bugChannels.effects },
     { icon: "music", label: "Music and birds", setting: bugChannels.music },
   ];
+  const offline = useOfflineReady();
   return (
     <div
       role="dialog"
@@ -29,7 +32,7 @@ export default function Settings({ name, onName, onClose }: SettingsProps) {
       className={`absolute inset-0 flex overflow-y-auto bg-[#1d3210]/60 ${SAFE_INSETS}`}
     >
       <div
-        className={`bs-pop m-auto flex w-[min(100%,28rem)] flex-col gap-4 rounded-[2.5rem] p-6 shadow-2xl ${PAPER}`}
+        className={`bs-pop m-auto flex w-[min(100%,28rem)] flex-col gap-4 rounded-[2.5rem] p-6 shadow-2xl short:grid short:w-full short:max-w-3xl short:grid-cols-2 short:gap-3 short:p-4 ${PAPER}`}
       >
         {rows.map((row) => (
           <SwitchRow key={row.label} {...row} />
@@ -44,12 +47,24 @@ export default function Settings({ name, onName, onClose }: SettingsProps) {
             {name ? `Name: ${name}` : "Add your name"}
           </span>
         </button>
+        <HomeScreenTip />
+        {offline !== "off" && (
+          <p
+            data-testid="offline-line"
+            className="flex items-center justify-center gap-2 text-center text-base font-medium text-[#6b6a4c] short:col-span-2"
+          >
+            {offline === "ready"
+              ? "Saved on this device. It plays with no internet."
+              : "Saving the game to play with no internet…"}
+          </p>
+        )}
         <Push
           label="Done"
           tone="sun"
           size="lg"
           onClick={onClose}
           testId="settings-done"
+          className="short:col-span-2 short:min-h-16"
         />
       </div>
     </div>

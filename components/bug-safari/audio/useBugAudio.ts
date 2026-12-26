@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { createChannelSettings } from "@/components/game-audio/channels";
 import { useResilientAudio } from "@/components/game-audio/useResilientAudio";
 import type { BugId } from "@/lib/bug-safari/bugs";
-import { hush, speak } from "./speech";
+import { hush, speak, warmVoices } from "./speech";
 import { playAir, playPhrase, playSound, SONGS, type SoundId } from "./sounds";
 
 export const bugChannels = createChannelSettings("bug-safari", { voice: true });
@@ -47,6 +47,7 @@ export function useBugAudio(isNight: boolean): BugAudio {
   }, [audio, isMusicOn, isNight]);
 
   useEffect(() => {
+    warmVoices();
     const quiet = () => {
       if (document.visibilityState === "hidden") hush();
     };

@@ -111,3 +111,28 @@ test("every screen fits", { tag: "@smoke" }, async ({ page }) => {
   await expect(page.getByTestId("back")).toBeInViewport({ ratio: 1 });
   await expect(page.getByTestId("ask-mantis")).toBeInViewport({ ratio: 1 });
 });
+
+test("on a sideways phone the way out is always in view", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/bug-safari");
+  await ready(page);
+  await page.evaluate(() =>
+    (
+      window as unknown as { __bugSafari: { inspect: (id: string) => void } }
+    ).__bugSafari.inspect("hermitcrab")
+  );
+  await page.getByTestId("tool-outside").click();
+  await expect(page.getByTestId("leave")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("tool-legs")).toBeInViewport({ ratio: 1 });
+});
+
+test("an iPad is told how to add it to the Home Screen", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "platform", { get: () => "MacIntel" });
+    Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 });
+  });
+  await page.goto("/bug-safari");
+  await ready(page);
+  await page.getByLabel("Sound and settings").click();
+  await expect(page.getByTestId("home-screen-tip")).toBeVisible();
+});

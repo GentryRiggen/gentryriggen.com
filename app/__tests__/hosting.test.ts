@@ -139,6 +139,7 @@ describe("Bug Safari caching", () => {
     "/bug-safari.html",
     "/bug-safari/versions",
     "/bug-safari/versions.html",
+    "/bug-safari-sw.js",
     "/bug-safari.webmanifest",
     "/bug-safari/version.json",
     "/bug-safari-icons/**",

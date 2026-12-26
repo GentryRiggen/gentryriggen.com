@@ -578,6 +578,15 @@
           ]
         },
         {
+          "source": "/bug-safari-sw.js",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
           "source": "/bug-safari.webmanifest",
           "headers": [
             {

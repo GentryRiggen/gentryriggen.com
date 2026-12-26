@@ -1,6 +1,8 @@
 import { meet, newProgress } from "../progress";
 import {
   DAMAGED_KEY,
+  NAME_KEY,
+  OLD_SAVE_KEY,
   SAVE_KEY,
   cleanName,
   loadProgress,
@@ -56,6 +58,9 @@ it("survives storage that throws", () => {
     setItem: () => {
       throw new Error("no");
     },
+    removeItem: () => {
+      throw new Error("no");
+    },
   };
   expect(loadProgress(broken)).toEqual(newProgress());
   expect(saveProgress(broken, newProgress())).toEqual(newProgress());
@@ -63,4 +68,27 @@ it("survives storage that throws", () => {
 
 it("tidies a typed name", () => {
   expect(cleanName("  Sam   the  Explorer of bugs ")).toBe("Sam the Explor");
+});
+
+it("never puts the typed name in the save", () => {
+  saveProgress(localStorage, { ...newProgress(), name: "Sam" });
+  expect(localStorage.getItem(SAVE_KEY)).not.toContain("Sam");
+  expect(localStorage.getItem(NAME_KEY)).toBe("Sam");
+});
+
+it("moves a 1.0 save over, its name to its own key", () => {
+  localStorage.setItem(
+    OLD_SAVE_KEY,
+    JSON.stringify({ schema: 1, name: "Sam", met: { snail: 2 }, raised: 3 })
+  );
+  const p = loadProgress(localStorage);
+  expect(p).toEqual({
+    ...newProgress(),
+    name: "Sam",
+    met: { snail: 2 },
+    raised: 3,
+  });
+  expect(loadProgress(localStorage)).toEqual(p);
+  expect(localStorage.getItem(OLD_SAVE_KEY)).toBeNull();
+  expect(localStorage.getItem(SAVE_KEY)).not.toContain("Sam");
 });
