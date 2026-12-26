@@ -362,6 +362,8 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
     if (reason === "open") {
       engine.isStale = false;
       engine.seen = null;
+      // A game that reads itself again in place still owes the account a look.
+      engine.isLookOwed = true;
       setStatus(engine, "idle");
       engine.reload();
     }

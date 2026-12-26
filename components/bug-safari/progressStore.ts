@@ -2,6 +2,8 @@
 
 /** The saved progress as one shared store, read after the page wakes up. */
 import { useSyncExternalStore } from "react";
+import { applyAdopted } from "@/lib/account/deviceSave";
+import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
 import { type Progress } from "@/lib/bug-safari/progress";
 import {
   loadProgress,
@@ -31,8 +33,21 @@ const listeners = new Set<() => void>();
 const tellAll = () => listeners.forEach((listener) => listener());
 
 export function readProgress(): Progress {
-  current ??= loadProgress(storage());
+  if (!current) {
+    applyAdopted(BUG_SAFARI_CLOUD);
+    current = loadProgress(storage());
+  }
   return current;
+}
+
+/**
+ * The account's game was put in storage: play on with it, right where the
+ * child is, instead of loading the page again under their finger.
+ */
+export function reloadProgress(): void {
+  current = null;
+  readProgress();
+  tellAll();
 }
 
 export function writeProgress(next: Progress): void {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { AccountServer } from "./support/accountMock";
 
 /** Bug Safari's core loop: catch, look, let go, and it's all still there. */
 
@@ -135,4 +136,62 @@ test("an iPad is told how to add it to the Home Screen", async ({ page }) => {
   await ready(page);
   await page.getByLabel("Sound and settings").click();
   await expect(page.getByTestId("home-screen-tip")).toBeVisible();
+});
+
+test("bugs met on one device are there on the next", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const server = new AccountServer();
+  const saved = (met: Record<string, number>) =>
+    JSON.stringify({
+      schema: 2,
+      met,
+      helped: {},
+      raised: 0,
+      seenPlaces: ["meadow"],
+    });
+  const stored = (page: Page) =>
+    page.evaluate(
+      () => JSON.parse(localStorage.getItem("bug-safari:v2") ?? "{}").met
+    );
+  const signedIn = async (met: Record<string, number>, name: string) => {
+    const context = await browser.newContext();
+    await server.attach(context);
+    const page = await context.newPage();
+    await page.goto("/bug-safari/versions");
+    await page.evaluate(
+      ([text, typed]) => {
+        localStorage.setItem("bug-safari:v2", text);
+        localStorage.setItem("bug-safari:name", typed);
+      },
+      [saved(met), name]
+    );
+    await page.goto("/bug-safari");
+    await ready(page);
+    await page.getByRole("button", { name: /settings/i }).click();
+    await page.getByTestId("account-button").click();
+    const box = (await page.getByTestId("account-sheet").boundingBox())!;
+    expect(box.width).toBe(page.viewportSize()!.width);
+    await page.getByTestId("account-email").fill("kid@example.com");
+    await page.getByTestId("account-send").click();
+    await expect(page.getByTestId("account-waiting")).toBeVisible();
+    await page.goto(server.lastLink());
+    await expect(page).toHaveURL(/\/bug-safari$/);
+    return { context, page };
+  };
+
+  const tablet = await signedIn({ snail: 2 }, "Zebedee");
+  await expect
+    .poll(() => server.keysOf("kid@example.com", "bug-safari"))
+    .toEqual({ "bug-safari:v2": saved({ snail: 2 }) });
+
+  // The other device already met someone else: both books are joined.
+  const phone = await signedIn({ cicada: 1 }, "Quincy");
+  await expect
+    .poll(() => stored(phone.page), { timeout: 20_000 })
+    .toEqual({ snail: 2, cicada: 1 });
+  const all = JSON.stringify(server.keysOf("kid@example.com", "bug-safari"));
+  expect(all).toContain("cicada");
+  expect(all).not.toMatch(/Zebedee|Quincy/);
+  await tablet.context.close();
+  await phone.context.close();
 });

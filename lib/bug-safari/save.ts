@@ -68,6 +68,18 @@ export function parseSave(text: string): Progress | null {
   };
 }
 
+/** Progress as the save holds it: everything but the name. */
+export function saveText(progress: Progress): string {
+  const { met, helped, raised, seenPlaces } = progress;
+  return JSON.stringify({
+    schema: SAVE_SCHEMA,
+    met,
+    helped,
+    raised,
+    seenPlaces,
+  });
+}
+
 function readName(store: Store): string {
   return cleanName(store.getItem(NAME_KEY) ?? "");
 }
@@ -101,9 +113,10 @@ export function saveProgress(store: Store, progress: Progress): Progress {
   try {
     const text = store.getItem(SAVE_KEY);
     const there = text === null ? null : parseSave(text);
-    if (there) joined = joinProgress(progress, there);
-    const { name, ...rest } = joined;
-    store.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA, ...rest }));
+    // Never a name from the save's text: the name has its own key.
+    if (there) joined = joinProgress(progress, { ...there, name: "" });
+    const { name } = joined;
+    store.setItem(SAVE_KEY, saveText(joined));
     if (name && name !== readName(store)) store.setItem(NAME_KEY, name);
   } catch {
     // Nothing to do; the game goes on.

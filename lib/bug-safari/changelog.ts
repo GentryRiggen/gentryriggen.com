@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.2.0",
+    date: "2026-12-25",
+    title: "The same bugs on every device",
+    highlights: [
+      "A grown-up can sign in from the settings, and the bugs, secrets and garden are the same on every tablet and phone. It's one sign-in for every game here, by an emailed link with no password",
+      "Played on two devices? The two Bug Books are joined, so no bug is ever lost",
+      "The explorer's name stays on the device. It is never sent anywhere",
+      "Signing in is never needed to play",
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-25",
     title: "Bugs in the back seat",
