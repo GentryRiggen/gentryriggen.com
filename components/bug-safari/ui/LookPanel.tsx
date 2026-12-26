@@ -10,6 +10,8 @@ export type LookTool = "legs" | "move" | "size" | "outside" | "song";
 interface LookPanelProps {
   bug: Bug;
   stars: number;
+  /** Its name when it came in a rare colour. */
+  rareName?: string;
   isNew: boolean;
   text: string;
   /** What the words are about: a star, a tool or nothing. */
@@ -33,6 +35,7 @@ interface LookPanelProps {
 export default function LookPanel({
   bug,
   stars,
+  rareName,
   isNew,
   text,
   active,
@@ -81,11 +84,11 @@ export default function LookPanel({
           <div className="min-w-0">
             {isNew && (
               <span className="mb-1 inline-block bs-display bs-stamp -rotate-3 rounded-lg short:hidden bg-[#cf4257] px-3 py-0.5 text-xl text-[#fff8e4]">
-                New friend!
+                {rareName ? "Super rare!" : "New friend!"}
               </span>
             )}
             <h2 className="bs-display text-4xl leading-none sm:text-5xl short:text-3xl">
-              {bug.name}
+              {rareName ?? bug.name}
             </h2>
             <p className="mt-1 text-xl leading-tight text-[#6c6338] sm:text-2xl short:mt-0.5 short:text-base">
               {bug.kind}

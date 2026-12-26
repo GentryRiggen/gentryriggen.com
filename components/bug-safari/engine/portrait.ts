@@ -88,8 +88,8 @@ export function createPortraits(size: number) {
   scene.add(sun);
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
   return {
-    take(id: BugId, turn?: number, tilt?: number): string {
-      const bug = buildBug(id);
+    take(id: BugId, turn?: number, tilt?: number, isRare = false): string {
+      const bug = buildBug(id, isRare);
       pose(bug, 0.55, STILL);
       scene.add(bug.root);
       const box = new THREE.Box3().setFromObject(bug.root);

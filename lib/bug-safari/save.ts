@@ -9,6 +9,7 @@
  */
 import { BUG_IDS, PLACE_IDS } from "./bugs";
 import { HELP_IDS } from "./helps";
+import { RARE_IDS } from "./rare";
 import { TRICK_IDS } from "./tricks";
 import { joinProgress, newProgress, type Progress } from "./progress";
 
@@ -67,6 +68,7 @@ export function parseSave(text: string): Progress | null {
         : 0,
     // New in schema 3; a save from before has none yet.
     tricked: counts(raw.tricked, TRICK_IDS),
+    rare: counts(raw.rare, RARE_IDS),
     seenPlaces: PLACE_IDS.filter((id) => id === "meadow" || seen.includes(id)),
   };
 }
@@ -87,13 +89,14 @@ export function isNewerSave(text: string): boolean {
 
 /** Progress as the save holds it: everything but the name. */
 export function saveText(progress: Progress): string {
-  const { met, helped, raised, tricked, seenPlaces } = progress;
+  const { met, helped, raised, tricked, rare, seenPlaces } = progress;
   return JSON.stringify({
     schema: SAVE_SCHEMA,
     met,
     helped,
     raised,
     tricked,
+    rare,
     seenPlaces,
   });
 }

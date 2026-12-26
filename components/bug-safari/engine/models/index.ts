@@ -1,4 +1,6 @@
 import type { BugId } from "@/lib/bug-safari/bugs";
+import { isRareId } from "@/lib/bug-safari/rare";
+import { paintRare } from "../rare";
 import type { BugModel } from "../kit";
 import * as beetles from "./beetles";
 import * as backyard from "./backyard";
@@ -79,6 +81,8 @@ export const BUILDERS: Readonly<Record<BugId, () => BugModel>> = {
   peacockspider: glow.peacockspider,
 };
 
-export function buildBug(id: BugId): BugModel {
-  return BUILDERS[id]();
+export function buildBug(id: BugId, isRare = false): BugModel {
+  const model = BUILDERS[id]();
+  if (isRare && isRareId(id)) paintRare(id, model);
+  return model;
 }

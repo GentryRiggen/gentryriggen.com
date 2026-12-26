@@ -43,6 +43,7 @@ const COUNT_SECONDS = 0.62;
 
 export function createInspect(options: {
   bug: BugId;
+  isRare?: boolean;
   isReduced: boolean;
   events: InspectEvents;
 }) {
@@ -130,7 +131,7 @@ export function createInspect(options: {
     stand.add(tufts);
     scene.add(stand);
 
-    const bug = buildBug(options.bug);
+    const bug = buildBug(options.bug, options.isRare);
     const holder = new THREE.Group();
     holder.add(bug.root);
     pose(bug, 0.4, { walk: 0, fly: 0, shy: 0 });

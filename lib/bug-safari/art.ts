@@ -4,8 +4,9 @@
  * picture needs a new ART_VERSION (and so a new folder).
  */
 import { BABY_IDS, type BabyId } from "./babies";
-import { TRICK_IDS, type TrickId } from "./tricks";
-import { BUG_IDS, PLACE_IDS, type BugId, type PlaceId } from "./bugs";
+import { RARE_IDS, type RareId } from "./rare";
+import { READY_TRICKS, type TrickId } from "./tricks";
+import { ALL_BUGS, PLACE_IDS, type BugId, type PlaceId } from "./bugs";
 
 export const ART_VERSION = 1;
 
@@ -28,10 +29,15 @@ export function trickUrl(id: TrickId): string {
   return `/bug-safari/v${ART_VERSION}/trick-${id}.webp`;
 }
 
+export function rareUrl(id: RareId): string {
+  return `/bug-safari/v${ART_VERSION}/rare-${id}.webp`;
+}
+
 /** Every picture, kept on the device so the game plays with no internet. */
 export const ALL_PICTURES: readonly string[] = [
-  ...BUG_IDS.map(thumbUrl),
+  ...ALL_BUGS.map((bug) => thumbUrl(bug.id)),
   ...[...PLACE_IDS, "garden" as const, "rescue" as const].map(placeUrl),
   ...BABY_IDS.map(babyUrl),
-  ...TRICK_IDS.map(trickUrl),
+  ...READY_TRICKS.map(trickUrl),
+  ...RARE_IDS.map(rareUrl),
 ];

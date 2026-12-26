@@ -26,6 +26,7 @@ import { CHANGELOG } from "@/lib/bug-safari/changelog";
 import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
 import { RESCUE_WORDS, WATER_RESCUES, type Help } from "@/lib/bug-safari/helps";
 import { kindsMet, meet, newPlace, starsOf } from "@/lib/bug-safari/progress";
+import { isRareId, RARES, type RareId } from "@/lib/bug-safari/rare";
 import { TRICKS, type TrickId } from "@/lib/bug-safari/tricks";
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
@@ -77,6 +78,7 @@ interface Look {
   id: BugId;
   from: "catch" | "garden" | "book";
   isNew: boolean;
+  isRare?: boolean;
 }
 
 /** Long enough to hear, then out of the way of the bugs. */
@@ -219,6 +221,7 @@ export default function BugSafari() {
       (s) =>
         (inspect.current = e.createInspect({
           bug: next.id,
+          isRare: next.isRare,
           isReduced,
           events: {
             onSpots: showSpots,
@@ -247,14 +250,23 @@ export default function BugSafari() {
     tellLook(text, about);
   };
 
-  const onCatch = (id: BugId, by?: TrickId) => {
-    const now = readProgress();
-    const before = by
-      ? {
-          ...now,
-          tricked: { ...now.tricked, [by]: (now.tricked[by] ?? 0) + 1 },
-        }
-      : now;
+  const onCatch = (
+    id: BugId,
+    { by, isRare = false }: { by?: TrickId; isRare?: boolean } = {}
+  ) => {
+    const before = { ...readProgress() };
+    if (by)
+      before.tricked = {
+        ...before.tricked,
+        [by]: (before.tricked[by] ?? 0) + 1,
+      };
+    const rareId = isRare && isRareId(id) ? id : null;
+    const isFirstRare = rareId !== null && !before.rare[rareId];
+    if (rareId)
+      before.rare = {
+        ...before.rare,
+        [rareId]: (before.rare[rareId] ?? 0) + 1,
+      };
     const {
       progress: after,
       isNew,
@@ -274,17 +286,19 @@ export default function BugSafari() {
     waitingCheers.current = news;
     writeProgress(after);
     if (isNew) trackFound(id, kindsMet(after));
-    play(isNew ? "new" : "again");
+    play(isNew || rareId ? "new" : "again");
     const { name, secrets } = BUGS[id];
     const star = secret ?? Math.floor(Math.random() * secrets.length);
     startLook(
-      { id, from: "catch", isNew },
-      isNew
-        ? `You found ${withA(name)}! ${secrets[star]}`
-        : secret === null
-          ? `Hello again, ${name}! ${secrets[star]}`
-          : `It's ${withA(name)}! Here's a new secret. ${secrets[star]}`,
-      star
+      { id, from: "catch", isNew: isNew || isFirstRare, isRare },
+      rareId
+        ? `Wow! ${withA(RARES[rareId].name)}! ${RARES[rareId].text}`
+        : isNew
+          ? `You found ${withA(name)}! ${secrets[star]}`
+          : secret === null
+            ? `Hello again, ${name}! ${secrets[star]}`
+            : `It's ${withA(name)}! Here's a new secret. ${secrets[star]}`,
+      rareId ? null : star
     );
   };
 
@@ -347,7 +361,7 @@ export default function BugSafari() {
           isLive,
           rescues,
           events: {
-            onCatch: (id) => {
+            onCatch: (id, isRare) => {
               if (isGarden) {
                 const known = starsOf(readProgress(), id);
                 const star = Math.floor(Math.random() * Math.max(1, known));
@@ -356,7 +370,7 @@ export default function BugSafari() {
                   `Hello, ${BUGS[id].name}! ${BUGS[id].secrets[star]}`,
                   star
                 );
-              } else latest.current.onCatch(id);
+              } else latest.current.onCatch(id, { isRare });
             },
             onHelp: (help) => latest.current.onHelp(help),
             onTrouble: (help) => {
@@ -495,6 +509,7 @@ export default function BugSafari() {
   const goTrick = (id: TrickId) => {
     const e = engine.current;
     if (!e) return;
+    trackOpen(id);
     behindCurtain(() => {
       setTrick(id);
       setScreen("trick");
@@ -506,7 +521,7 @@ export default function BugSafari() {
             starsOf: (bug) => starsOf(readProgress(), bug),
             times: readProgress().tricked[id] ?? 0,
             events: {
-              onCatch: (bug) => latest.current.onCatch(bug, id),
+              onCatch: (bug) => latest.current.onCatch(bug, { by: id }),
               onSay: (text) => tell(text),
               onSound: play,
             },
@@ -623,6 +638,23 @@ export default function BugSafari() {
       { id, from: "book", isNew: false },
       `${BUGS[id].name}. ${BUGS[id].secrets[0]}`,
       0
+    );
+  };
+
+  const openRare = (id: RareId) => {
+    if (!readProgress().rare[id]) {
+      play("locked");
+      tell(
+        `A rare colour! Learn all three secrets of the ${BUGS[id].name}, and one day it may turn up.`
+      );
+      return;
+    }
+    play("tap");
+    stage.current?.setPaused(false);
+    startLook(
+      { id, from: "book", isNew: false, isRare: true },
+      `${RARES[id].name}. ${RARES[id].text}`,
+      null
     );
   };
 
@@ -803,11 +835,17 @@ export default function BugSafari() {
         legs: () => inspect.current?.legCount(),
         raiseStep: () => raise.current?.step(),
         act: () => raise.current?.act(),
-        portrait: (id: BugId, size: number, turn?: number, tilt?: number) => {
+        portrait: (
+          id: BugId,
+          size: number,
+          turn?: number,
+          tilt?: number,
+          isRare?: boolean
+        ) => {
           const e = engine.current;
           if (!e) return null;
           const shots = e.createPortraits(size);
-          const url = shots.take(id, turn, tilt);
+          const url = shots.take(id, turn, tilt, isRare);
           shots.dispose();
           return url;
         },
@@ -936,6 +974,7 @@ export default function BugSafari() {
                 caption={caption}
                 onRepeat={() => say(caption)}
                 onOpen={openPage}
+                onRare={openRare}
                 onBack={closeBook}
               />
             )}
@@ -1055,6 +1094,11 @@ export default function BugSafari() {
             <LookPanel
               bug={BUGS[look.id]}
               stars={starsOf(progress, look.id)}
+              rareName={
+                look.isRare && isRareId(look.id)
+                  ? RARES[look.id].name
+                  : undefined
+              }
               isNew={look.isNew}
               text={lookText}
               active={active}

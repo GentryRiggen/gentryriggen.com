@@ -8,6 +8,7 @@ import {
   type PlaceId,
 } from "./bugs";
 import type { HelpId } from "./helps";
+import type { RareId } from "./rare";
 import { TRICK_IDS, TRICKS, type TrickId } from "./tricks";
 
 export interface Progress {
@@ -21,6 +22,8 @@ export interface Progress {
   raised: number;
   /** Bugs caught with each trick. */
   tricked: Partial<Record<TrickId, number>>;
+  /** Times each rare colour was met. */
+  rare: Partial<Record<RareId, number>>;
   /** Places whose opening has been celebrated. */
   seenPlaces: PlaceId[];
 }
@@ -32,6 +35,7 @@ export function newProgress(): Progress {
     helped: {},
     raised: 0,
     tricked: {},
+    rare: {},
     seenPlaces: ["meadow"],
   };
 }
@@ -150,6 +154,7 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     helped: most(a.helped, b.helped),
     raised: Math.max(a.raised, b.raised),
     tricked: most(a.tricked, b.tricked),
+    rare: most(a.rare, b.rare),
     seenPlaces: PLACE_IDS.filter(
       (id) => a.seenPlaces.includes(id) || b.seenPlaces.includes(id)
     ),

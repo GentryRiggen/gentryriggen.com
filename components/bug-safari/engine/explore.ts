@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { BUGS, type BugId, type Way } from "@/lib/bug-safari/bugs";
+import { isRareId, RARE_CHANCE } from "@/lib/bug-safari/rare";
 import { helpsIn, type Help, type HelpId } from "@/lib/bug-safari/helps";
 import {
   buildHabitat,
@@ -128,7 +129,7 @@ export interface HoldInfo {
 }
 
 export interface ExploreEvents {
-  onCatch: (id: BugId) => void;
+  onCatch: (id: BugId, isRare: boolean) => void;
   onHelp: (help: Help) => void;
   /** A bug in trouble is here. */
   onTrouble: (help: Help) => void;
@@ -152,6 +153,8 @@ export interface ExploreOptions {
   isReduced: boolean;
   /** Off for the title's quiet view. */
   isLive?: boolean;
+  /** Always the rare colour where there is one (tests and pictures). */
+  isRareSure?: boolean;
   /** Water Rescue: only these, all waiting for a boat from the start. */
   rescues?: readonly Help[];
   events: ExploreEvents;
@@ -161,6 +164,8 @@ type Doing = "rest" | "go" | "air" | "hop" | "wait" | "caught" | "leave";
 
 interface Critter {
   id: BugId;
+  /** In its rare colour. */
+  isRare: boolean;
   way: Way;
   model: BugModel;
   holder: THREE.Group;
@@ -286,7 +291,15 @@ export function createExplore(options: ExploreOptions) {
       id: BugId,
       opts: { help?: Help; hide?: Hide; isNear?: boolean } = {}
     ): Critter => {
-      const model = buildBug(id);
+      // Never two at once, and only for somebody who knows it well.
+      const isRare =
+        !isGarden &&
+        !opts.help &&
+        isRareId(id) &&
+        (options.starsOf?.(id) ?? 0) >= 3 &&
+        !critters.some((other) => other.isRare) &&
+        (options.isRareSure || rand() < RARE_CHANCE);
+      const model = buildBug(id, isRare);
       const holder = new THREE.Group();
       holder.add(model.root);
       const scale = DRAWN[id];
@@ -295,6 +308,7 @@ export function createExplore(options: ExploreOptions) {
       const way = opts.hide ? "hide" : waysOf(id);
       const c: Critter = {
         id,
+        isRare,
         way,
         model,
         holder,
@@ -921,12 +935,12 @@ export function createExplore(options: ExploreOptions) {
         }
         events.onHold(null);
         if (before < 1 && c.part >= 1) {
-          const { id } = c;
+          const { id, isRare } = c;
           const hide = c.way === "hide";
           remove(c);
           letGo();
           later.push({ at: clock + (hide ? 10 : 4), run: () => add(id) });
-          events.onCatch(id);
+          events.onCatch(id, isRare);
         }
       }
 

@@ -7,6 +7,7 @@ import {
   bugsIn,
   trickBugs,
 } from "../bugs";
+import { RARES } from "../rare";
 import { READY_TRICKS, TRICKS } from "../tricks";
 import { BABIES } from "../babies";
 import { HELPS, RESCUE_WORDS, WATER_RESCUES } from "../helps";
@@ -69,6 +70,11 @@ it("keeps the tricks' words short, and opens them with bugs that are there", () 
     expect(opensAt).toBeLessThanOrEqual(30);
     last = opensAt;
   }
+});
+
+it("keeps the rare colours' words short", () => {
+  for (const { text } of Object.values(RARES))
+    expect(text.length).toBeLessThanOrEqual(120);
 });
 
 it("keeps the babies' and the rescues' words short too", () => {
