@@ -21,6 +21,7 @@ export const CHANGELOG: readonly Release[] = [
     highlights: [
       "Every part is open from the start: the jet, the delta wing, the balloon and all the rest. Build whatever you like, no stars needed",
       "Stars are still there to collect, and they open more deliveries. Every star you have is kept",
+      "The sparks play smoothly again when a part clicks on",
     ],
   },
   {
