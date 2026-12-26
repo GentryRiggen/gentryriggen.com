@@ -81,12 +81,12 @@ export default function Tricks({
                 {name}
               </span>
               <span className="flex h-9 items-center gap-0.5 sm:h-11">
-                {bugs.slice(0, 6).map((bug) => (
+                {bugs.slice(0, 7).map((bug) => (
                   <BugPicture
                     key={bug}
                     id={bug}
                     isShadow={!progress.met[bug]}
-                    className="size-6 sm:size-9"
+                    className="h-full max-h-9 min-w-0 max-w-9 flex-1"
                   />
                 ))}
               </span>
