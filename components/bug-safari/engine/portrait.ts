@@ -39,6 +39,19 @@ const POSES: Partial<Record<BugId, [number, number]>> = {
   thornbug: [1.05, 0.2],
   acornweevil: [1.1, 0.3],
   mosquito: [0.95, 0.3],
+  scorpion: [0.65, 0.4],
+  tarantula: [0.4, 0.4],
+  fogbeetle: [0.95, 0.2],
+  velvetmite: [0.45, 0.4],
+  honeypotant: [0.85, 0.3],
+  antlion: [0.55, 0.5],
+  dungbeetle: [2.25, 0.35],
+  jewelbeetle: [0.65, 0.6],
+  whirligig: [0.5, 0.4],
+  waterboatman: [0.5, 0.65],
+  dragonflynymph: [0.7, 0.5],
+  waterscorpion: [0.6, 0.65],
+  springtail: [0.75, 0.2],
 };
 
 export function createPortraits(size: number) {
