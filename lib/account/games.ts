@@ -14,6 +14,7 @@ export const ACCOUNT_GAMES = [
   "plane-builder",
   "planet-smasher",
   "ever-onward",
+  "bug-safari",
 ] as const;
 
 export type AccountGame = (typeof ACCOUNT_GAMES)[number];
@@ -39,6 +40,7 @@ export const GAME_NAMES: Record<AccountGame, string> = {
   "plane-builder": "Plane Builder",
   "planet-smasher": "Planet Smasher",
   "ever-onward": "Ever Onward",
+  "bug-safari": "Bug Safari",
 };
 
 /** Where a game lives: the only places a sign-in ever returns to. */

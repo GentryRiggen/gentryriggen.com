@@ -939,7 +939,7 @@ service cloud.firestore {
     // (lib/account/__tests__/rulesSync.test.ts checks).
 
     function cloudSlug(slug) {
-      return slug in ['shipwreck', 'flamelings', 'ship-builder', 'plane-builder', 'planet-smasher', 'ever-onward'];
+      return slug in ['shipwreck', 'flamelings', 'ship-builder', 'plane-builder', 'planet-smasher', 'ever-onward', 'bug-safari'];
     }
 
     function isOwnPlayer(uid) {

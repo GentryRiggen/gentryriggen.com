@@ -36,6 +36,12 @@ export interface CloudGame {
    */
   progressOf?: (bundle: Bundle) => number;
   /**
+   * Nothing in the game is ever lost by playing. A device missing something
+   * it once shared with the account then had its save lost or damaged: the
+   * two are joined (`merge`), never the account's written over.
+   */
+  onlyGrows?: boolean;
+  /**
    * Both: the two games joined, when the game can do that without losing
    * either (finds, stickers). Null when it can't.
    */

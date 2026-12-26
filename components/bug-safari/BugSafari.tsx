@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import CloudInvite from "@/components/account/CloudInvite";
+import { useCloudSave } from "@/components/account/useAccount";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameServiceWorker } from "@/components/game-kit/useGameServiceWorker";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
@@ -17,6 +19,7 @@ import {
   type BugId,
   type PlaceId,
 } from "@/lib/bug-safari/bugs";
+import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
 import { HELPS, type HelpId } from "@/lib/bug-safari/helps";
 import { kindsMet, meet, starsOf } from "@/lib/bug-safari/progress";
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
@@ -27,7 +30,12 @@ import type { Inspect, SpotOnScreen } from "./engine/inspect";
 import type { Raise, RaiseStep } from "./engine/raise";
 import type { Stage } from "./engine/stage";
 import { bugDisplay } from "./fonts";
-import { readProgress, useProgress, writeProgress } from "./progressStore";
+import {
+  readProgress,
+  reloadProgress,
+  useProgress,
+  writeProgress,
+} from "./progressStore";
 import BugBook from "./ui/BugBook";
 import Cheer, { cheerWords, type CheerNews } from "./ui/Cheer";
 import ExploreHud, { HoldRing, RING_LENGTH } from "./ui/ExploreHud";
@@ -51,6 +59,9 @@ interface Look {
 /** Long enough to hear, then out of the way of the bugs. */
 const captionMs = (text: string) => 3500 + text.length * 70;
 
+/** Bugs met before a grown-up is asked, once, about signing in. */
+const INVITE_AT = 5;
+
 const LEG_WORDS: Record<number, string> = {
   0: "No legs at all! A snail slides along on one big, sticky foot.",
   6: "Six legs! Every insect has six legs.",
@@ -72,6 +83,7 @@ export default function BugSafari() {
     version: BUG_SAFARI_VERSION,
     serviceWorker: true,
   });
+  useCloudSave(BUG_SAFARI_CLOUD, { reload: reloadProgress });
   useGameServiceWorker("bug-safari", { extraUrls: ALL_PICTURES });
 
   const [screen, setScreen] = useState<Screen>("title");
@@ -842,6 +854,19 @@ export default function BugSafari() {
           }`}
         />
       </main>
+      {/* On the quiet map only, once there is something worth keeping. */}
+      <CloudInvite
+        game="bug-safari"
+        isDue={
+          screen === "map" &&
+          !isCurtain &&
+          !isSettingsOpen &&
+          !isUpdateReady &&
+          progress !== null &&
+          kindsMet(progress) >= INVITE_AT
+        }
+        message="Grown-ups: sign in to keep these bugs safe on any device."
+      />
       {isUpdateReady && isPaper && (
         <UpdatePill
           onUpdate={update}

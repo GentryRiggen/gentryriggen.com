@@ -1,5 +1,6 @@
 "use client";
 
+import AccountButton from "@/components/account/AccountButton";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import { bugChannels } from "../audio/useBugAudio";
 import { useOfflineReady } from "../useOfflineReady";
@@ -47,6 +48,15 @@ export default function Settings({ name, onName, onClose }: SettingsProps) {
             {name ? `Name: ${name}` : "Add your name"}
           </span>
         </button>
+        <div className="flex min-h-16 items-center gap-4 rounded-3xl bg-[#f3ead0] py-2 pr-2 pl-5 text-lg leading-tight font-semibold">
+          <span className="min-w-0 flex-1">
+            Grown-ups: keep the bugs on any device
+          </span>
+          <AccountButton
+            game="bug-safari"
+            className="shrink-0 cursor-pointer bg-white text-[#2f3d1c]"
+          />
+        </div>
         <HomeScreenTip />
         {offline !== "off" && (
           <p

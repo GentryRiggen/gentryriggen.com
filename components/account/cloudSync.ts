@@ -362,6 +362,8 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
     if (reason === "open") {
       engine.isStale = false;
       engine.seen = null;
+      // A game that reads itself again in place still owes the account a look.
+      engine.isLookOwed = true;
       setStatus(engine, "idle");
       engine.reload();
     }
@@ -408,7 +410,9 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
     !engine.isLookOwed &&
     record.base !== null &&
     !record.sent &&
-    now !== record.base
+    now !== record.base &&
+    // A damaged save goes nowhere: `decide` gets the good one back.
+    isReadable(game, mine)
   ) {
     if (await put(engine, auth, mine, record.rev + 1, record.wrote, reason))
       return;
@@ -495,7 +499,9 @@ function take(
   theirs: Bundle,
   rev: number,
   wrote: string,
-  owner: string = uid
+  owner: string = uid,
+  /** What the account holds, when `theirs` has something newer in it. */
+  common: Bundle | null = null
 ): boolean {
   const { game } = engine;
   const mine = readDevice(game);
@@ -513,7 +519,7 @@ function take(
   writeRecord(game.slug, {
     ...readRecord(game.slug, uid),
     rev,
-    base: gameFingerprint(game, taken),
+    base: gameFingerprint(game, common ?? taken),
     wrote,
     sent: null,
     savedAt: nowMs,
@@ -631,7 +637,29 @@ async function settle(engine: Engine, session: AuthSession): Promise<boolean> {
         if (result === "refused") continue;
         if (result === "tooBig") setStatus(engine, "tooBig");
         if (result !== "ok") return false;
-        return take(engine, session.uid, next.merged, next.rev, wrote);
+        // Another tab signed out, or took another player's game, meanwhile:
+        // what is here now is not this player's to join or replace.
+        const holder = ownerHere(game.slug);
+        if (
+          currentAccount().session?.uid !== session.uid ||
+          (holder !== null && holder !== session.uid)
+        )
+          return true;
+        // Played on while it went up: that is joined in too, and goes up next.
+        const late = readDevice(game);
+        const joined =
+          late && !isSameGame(game, late, mine)
+            ? (game.merge?.(late, next.merged) ?? null)
+            : null;
+        return take(
+          engine,
+          session.uid,
+          joined ?? next.merged,
+          next.rev,
+          wrote,
+          session.uid,
+          joined && next.merged
+        );
       }
       case "put": {
         if (next.backUp && theirs && !backUp(game, session.uid, theirs, nowMs))

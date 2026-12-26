@@ -15475,7 +15475,8 @@ button:focus-visible {
   }
 }
 .bs-pop {
-  animation: bs-pop 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  /* Not `both`: a held transform would pin the account sheet inside a card. */
+  animation: bs-pop 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
 }
 @keyframes bs-fall {
   0% {

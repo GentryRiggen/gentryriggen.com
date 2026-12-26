@@ -92,3 +92,14 @@ it("moves a 1.0 save over, its name to its own key", () => {
   expect(localStorage.getItem(OLD_SAVE_KEY)).toBeNull();
   expect(localStorage.getItem(SAVE_KEY)).not.toContain("Sam");
 });
+
+it("an old page never writes over a newer game's save", () => {
+  const newer = '{"schema":99,"met":{"snail":1},"wings":true}';
+  localStorage.setItem(SAVE_KEY, newer);
+  const p = saveProgress(
+    localStorage,
+    meet(loadProgress(localStorage), "cicada").progress
+  );
+  expect(p.met).toEqual({ snail: 1, cicada: 1 });
+  expect(localStorage.getItem(SAVE_KEY)).toBe(newer);
+});

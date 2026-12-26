@@ -82,6 +82,15 @@ export function decide(
   // The save went missing here (cleared, unreadable): bring the game back.
   if (base && !hasStartedOver && isEmptyHere && !isEmptyThere)
     return { to: "take" };
+  // Damaged here: the account's is the good one (this text is set aside).
+  if (base && !isReadable(game, mine)) return { to: "take", backUp: "mine" };
+  // Damaged here, then played on from nothing: this device's game lacks some
+  // of what it once shared with the account.
+  if (base && save.rev === rev && !hasStartedOver && game.onlyGrows) {
+    const merged = game.merge?.(mine, theirs) ?? null;
+    if (merged && !isSameGame(game, merged, mine))
+      return { to: "merge", rev: rev + 1, merged };
+  }
   // Only this device moved on.
   if (base && save.rev === rev) return { to: "put", rev: rev + 1 };
   if (isSameGame(game, mine, theirs)) return { to: "take" };

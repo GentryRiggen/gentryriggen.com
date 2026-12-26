@@ -38,6 +38,8 @@ const GAMES: Record<AccountGame, () => Promise<CloudGame>> = {
     ),
   "ever-onward": () =>
     import("@/lib/ever-onward/cloudSave").then((m) => m.EVER_ONWARD_CLOUD),
+  "bug-safari": () =>
+    import("@/lib/bug-safari/cloudSave").then((m) => m.BUG_SAFARI_CLOUD),
 };
 
 const listeners = new Set<() => void>();

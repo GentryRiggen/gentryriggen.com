@@ -68,6 +68,32 @@ export function parseSave(text: string): Progress | null {
   };
 }
 
+/** Written by a newer game than this one can keep whole. */
+export function isNewerSave(text: string): boolean {
+  try {
+    const raw: unknown = JSON.parse(text);
+    return (
+      isObject(raw) &&
+      typeof raw.schema === "number" &&
+      raw.schema > SAVE_SCHEMA
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Progress as the save holds it: everything but the name. */
+export function saveText(progress: Progress): string {
+  const { met, helped, raised, seenPlaces } = progress;
+  return JSON.stringify({
+    schema: SAVE_SCHEMA,
+    met,
+    helped,
+    raised,
+    seenPlaces,
+  });
+}
+
 function readName(store: Store): string {
   return cleanName(store.getItem(NAME_KEY) ?? "");
 }
@@ -100,10 +126,13 @@ export function saveProgress(store: Store, progress: Progress): Progress {
   let joined = progress;
   try {
     const text = store.getItem(SAVE_KEY);
+    // A newer game's save: this old page plays on, and leaves it be.
+    if (text !== null && isNewerSave(text)) return joined;
     const there = text === null ? null : parseSave(text);
-    if (there) joined = joinProgress(progress, there);
-    const { name, ...rest } = joined;
-    store.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA, ...rest }));
+    // Never a name from the save's text: the name has its own key.
+    if (there) joined = joinProgress(progress, { ...there, name: "" });
+    const { name } = joined;
+    store.setItem(SAVE_KEY, saveText(joined));
     if (name && name !== readName(store)) store.setItem(NAME_KEY, name);
   } catch {
     // Nothing to do; the game goes on.
