@@ -84,6 +84,15 @@ export const HIDEOUTS: Partial<Record<BugId, string>> = {
   cicada: "It sits on tree bark, high or low. There's more than one tree!",
   orbweaver: "Look for a big round web shining in the moonlight.",
   orchidmantis: "Look at every orchid. One of the flowers has eyes!",
+  inchworm:
+    "It holds on tight and sticks out like a little green shoot. Look along the thin stems!",
+  slug: "It loves wet wood. Look all over the fence, up high and down low!",
+  thornbug:
+    "It sits on a thorny stem. Look at every thorn. Which one has eyes?",
+  leafinsect:
+    "It hangs out with big green leaves just like it. Which leaf has legs?",
+  deadleafbutterfly:
+    "Look up! It hangs with its wings shut, among the crinkly brown leaves.",
 };
 
 /** A place on the body to tap. `at` names an anchor on the 3D model. */

@@ -102,17 +102,35 @@ const captionMs = (text: string) => 3500 + text.length * 70;
 const INVITE_AT = 5;
 
 const LEG_WORDS: Record<number, string> = {
-  0: "No legs at all! A snail slides along on one big, sticky foot.",
+  0: "No legs at all! It uses strong muscles to slide and squeeze along.",
   6: "Six legs! Every insect has six legs.",
   8: "Eight legs! So it isn't an insect. It's a spider!",
   10: "Ten legs, if you count the claws! It isn't an insect. It's a crab!",
   14: "Fourteen legs! It isn't an insect. It's a cousin of crabs and shrimp.",
+  30: "Thirty legs, fifteen on each side! It isn't an insect. It's a centipede!",
+  200: "We counted twenty, and there are lots more! A millipede like this has about two hundred.",
 };
 
 /** Where counting them needs another word. */
 const LEG_WORDS_OF: Partial<Record<BugId, string>> = {
   hermitcrab:
     "You can see six, with the claws. Four tiny ones hide in the shell and hold on. That makes ten!",
+  snail: "No legs at all! A snail slides along on one big, sticky foot.",
+  slug: "No legs at all! A slug slides along on one big, slimy foot.",
+  earthworm:
+    "No legs at all! It grips the dirt with tiny bristles, then stretches and squeezes along.",
+  inchworm:
+    "Six real legs in front, and four soft, squishy ones at the back to hold on. That makes ten!",
+  springtail:
+    "Six legs! But it isn't quite an insect. It's an insect's little cousin.",
+  scorpion:
+    "Eight legs! The big pincers aren't legs. It isn't an insect. It's a spider's cousin!",
+  velvetmite:
+    "Eight legs! So it isn't an insect. It's a mite, and mites are cousins of spiders.",
+  waterscorpion:
+    "Six legs, so it's an insect! A real scorpion has eight. The front two are for grabbing.",
+  glowworm: "Six legs! So it isn't a worm at all. It's a beetle!",
+  railroadworm: "Six legs! So it isn't a worm at all. It's a beetle!",
 };
 
 const withA = (name: string) =>
@@ -873,7 +891,7 @@ export default function BugSafari() {
     hideCounter();
     mode.focus(null);
     if (tool === "legs") {
-      if (bug.legs === 0) tellLook(LEG_WORDS[0], "legs");
+      if (bug.legs === 0) tellLook(LEG_WORDS_OF[bug.id] ?? LEG_WORDS[0], "legs");
       else {
         tellLook("Let's count the legs together!", "legs");
         mode.countLegs();

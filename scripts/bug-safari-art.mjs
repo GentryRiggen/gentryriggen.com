@@ -6,6 +6,7 @@
  *   npx next dev -p 3462
  *   node scripts/bug-safari-art.mjs            (everything)
  *   node scripts/bug-safari-art.mjs icons      (bugs, places, extras, cover or icons)
+ *   node scripts/bug-safari-art.mjs bugs slug  (only these bugs, or places)
  *
  * Pictures are cached for a year: raise ART_VERSION in lib/bug-safari/art.ts
  * (and VERSION here) when one that shipped changes. Icons carry their own
@@ -80,20 +81,28 @@ const view = async (scene, seconds) => {
 };
 
 if (wants("places")) {
-  for (const id of [
+  // More words after "places": only these ones.
+  const some = process.argv.slice(3);
+  const all = [
     "meadow",
     "beach",
+    "backyard",
     "pond",
     "log",
     "night",
     "jungle",
+    "desert",
     "garden",
-  ]) {
+  ];
+  for (const id of some.length ? some : all) {
     await sharp(await view(id, 6))
       .resize(640, 400, { fit: "cover" })
       .webp({ quality: 80 })
       .toFile(path.join(ART, `place-${id}.webp`));
   }
+}
+
+if (wants("places") && process.argv.length < 4) {
   await page.evaluate(() => window.__bugSafari.raise());
   await page.waitForTimeout(900);
   await page.evaluate(() => {

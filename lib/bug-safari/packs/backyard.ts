@@ -200,7 +200,7 @@ export const BACKYARD_BUGS: Readonly<
     id: "slug",
     name: "Leopard Slug",
     place: "backyard",
-    way: "crawl",
+    way: "perch",
     clue: "I have spots like a leopard, but I'm slow and slimy. Where's my shell? It's a secret!",
     secrets: [
       "A slug is like a snail with no house. But this one has a little flat shell hidden under its skin!",

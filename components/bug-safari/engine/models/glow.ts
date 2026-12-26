@@ -1579,6 +1579,51 @@ function leafPainter(seed: number, isNibbled: boolean): Painter {
   };
 }
 
+/** The leaf on its back, tail (or tip) to shoulders. */
+const LEAF_BACK = {
+  length: 0.8,
+  half: (v: number) =>
+    0.32 *
+      Math.sin(Math.PI * Math.min(1, 0.004 + v * 0.93)) ** 0.72 *
+      (1 - 0.09 * Math.max(0, Math.sin(v * 24)) ** 6) *
+      (1 - 0.12 * v) +
+    0.012,
+  lift: (u: number, v: number) =>
+    (0.05 * (1 - u * u) - 0.035 * u ** 4) * Math.min(1, v * 3) +
+    0.05 * Math.sin(v * Math.PI),
+};
+
+/**
+ * Real leaves for the leaf insect to hide among: its own shape and greens,
+ * from the stalk at the middle out along +z.
+ */
+export function livingLeaves(): (seed: number) => THREE.Mesh {
+  const looks = [11, 12, 13].map((seed) =>
+    matte("#ffffff", {
+      side: THREE.DoubleSide,
+      roughness: 0.62,
+      map: paint(256, leafPainter(seed, seed === 12)),
+    })
+  );
+  return (seed) => {
+    const mesh = new THREE.Mesh(
+      sheet({
+        length: LEAF_BACK.length,
+        // Its widest part is toward the tip, like the bug's.
+        half: (v) => LEAF_BACK.half(1 - v),
+        lift: (u, v) =>
+          LEAF_BACK.lift(u, 1 - v) - 0.07 * v * v * (0.4 + (seed % 3) * 0.4),
+        rows: 18,
+        cols: 8,
+      }),
+      looks[seed % looks.length]
+    );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  };
+}
+
 export function leafinsect(): BugModel {
   const both2 = { side: THREE.DoubleSide, roughness: 0.62 };
   const leaf = matte("#ffffff", {
@@ -1601,23 +1646,7 @@ export function leafinsect(): BugModel {
     whole.add(mesh);
   };
   // The broad leaf of its back, tail first, with a wavy, nibbled edge.
-  add(
-    sheet({
-      length: 0.8,
-      half: (v) =>
-        0.32 *
-          Math.sin(Math.PI * Math.min(1, 0.004 + v * 0.93)) ** 0.72 *
-          (1 - 0.09 * Math.max(0, Math.sin(v * 24)) ** 6) *
-          (1 - 0.12 * v) +
-        0.012,
-      lift: (u, v) =>
-        (0.05 * (1 - u * u) - 0.035 * u ** 4) * Math.min(1, v * 3) +
-        0.05 * Math.sin(v * Math.PI),
-      rows: 72,
-      cols: 16,
-    }),
-    [0, 0.19, -0.66]
-  );
+  add(sheet({ ...LEAF_BACK, rows: 72, cols: 16 }), [0, 0.19, -0.66]);
   // The shoulders, and the small leaf behind the head.
   add(
     sheet({
@@ -1743,6 +1772,12 @@ const RIB: readonly XY[] = [
   [0.88, 0.42],
 ];
 
+/** How far the rib leans up from the body when the wings are shut. */
+export const DEAD_LEAF_LEAN = Math.atan2(
+  RIB[3][1] - RIB[0][1],
+  RIB[3][0] - RIB[0][0]
+);
+
 /** A dry leaf, drawn straight across both wings. */
 function dryLeaf(outline: Outline, seed: number): Painter {
   return onWing(outline, (g, edge) => {
@@ -1838,6 +1873,70 @@ function twoFaced(
     wing.pivot.add(below);
     return wing;
   });
+}
+
+/**
+ * Real dead leaves for it to hang among, cut from its own shut wings: the
+ * stalk at the middle, the tip hanging down, one side facing +z.
+ */
+export function deadLeaves(): (seed: number) => THREE.Group {
+  const parts = ([oakFore, oakHind] as const).map((outline, i) => {
+    const shape = new THREE.Shape();
+    outline(shape);
+    const geometry = new THREE.ShapeGeometry(shape, 24);
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox as THREE.Box3;
+    const size = box.getSize(new THREE.Vector3());
+    const pos = geometry.attributes.position;
+    for (let k = 0; k < pos.count; k += 1)
+      geometry.attributes.uv.setXY(
+        k,
+        (pos.getX(k) - box.min.x) / size.x,
+        (pos.getY(k) - box.min.y) / size.y
+      );
+    // The tail is the stalk, and the rib hangs straight down from it.
+    geometry.translate(-RIB[0][0], -RIB[0][1], i * -0.004);
+    geometry.rotateZ(-Math.PI / 2 - DEAD_LEAF_LEAN);
+    return {
+      geometry,
+      looks: [21, 22].map((seed) =>
+        matte("#ffffff", {
+          side: THREE.DoubleSide,
+          roughness: 0.9,
+          alphaTest: 0.02,
+          map: paint(
+            256,
+            dryLeaf(outline, seed + i),
+            Math.round((256 * size.y) / size.x)
+          ),
+        })
+      ),
+    };
+  });
+  return (seed) => {
+    const group = new THREE.Group();
+    for (const { geometry, looks } of parts) {
+      const one = geometry.clone();
+      const pos = one.attributes.position;
+      // Each one has dried its own way.
+      for (let k = 0; k < pos.count; k += 1) {
+        const x = pos.getX(k);
+        const y = pos.getY(k);
+        pos.setZ(
+          k,
+          pos.getZ(k) +
+            x * x * (0.3 + (seed % 3) * 0.25) +
+            Math.sin(y * 2.4 + seed) * 0.05
+        );
+      }
+      one.computeVertexNormals();
+      const mesh = new THREE.Mesh(one, looks[seed % looks.length]);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    return group;
+  };
 }
 
 export function deadleafbutterfly(): BugModel {

@@ -2,6 +2,7 @@ import {
   ALL_BUGS,
   BUG_IDS,
   BUGS,
+  HIDEOUTS,
   PLACE_IDS,
   PLACES,
   bugsIn,
@@ -41,6 +42,15 @@ describe("the bugs", () => {
     for (const bug of trickBugs()) {
       expect(READY_TRICKS).toContain(bug.trick);
       expect(TRICKS[bug.trick!].bugs).toContain(bug.id);
+    }
+  });
+
+  it("has a second hint for everybody who sits still and hides", () => {
+    for (const bug of ALL_BUGS) {
+      if (bug.way !== "perch") continue;
+      const hint = HIDEOUTS[bug.id] ?? "";
+      expect(hint).not.toBe("");
+      expect(hint.length).toBeLessThanOrEqual(120);
     }
   });
 
