@@ -4,13 +4,20 @@
  * any small creature (snails and spiders too), and never make one scary.
  */
 
+import { BACKYARD_BUGS, BACKYARD_IDS } from "./packs/backyard";
+import { DESERT_BUGS, DESERT_IDS } from "./packs/desert";
+import { GLOW_BUGS, GLOW_IDS } from "./packs/glow";
+import { READY_TRICKS, type TrickId } from "./tricks";
+
 export const PLACE_IDS = [
   "meadow",
   "beach",
+  "backyard",
   "pond",
   "log",
   "night",
   "jungle",
+  "desert",
 ] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 
@@ -45,6 +52,9 @@ export const BUG_IDS = [
   "leafcutter",
   "orchidmantis",
   "giraffeweevil",
+  ...BACKYARD_IDS,
+  ...DESERT_IDS,
+  ...GLOW_IDS,
 ] as const;
 export type BugId = (typeof BUG_IDS)[number];
 
@@ -74,6 +84,15 @@ export const HIDEOUTS: Partial<Record<BugId, string>> = {
   cicada: "It sits on tree bark, high or low. There's more than one tree!",
   orbweaver: "Look for a big round web shining in the moonlight.",
   orchidmantis: "Look at every orchid. One of the flowers has eyes!",
+  inchworm:
+    "It holds on tight and sticks out like a little green shoot. Look along the thin stems!",
+  slug: "It loves wet wood. Look all over the fence, up high and down low!",
+  thornbug:
+    "It sits on a thorny stem. Look at every thorn. Which one has eyes?",
+  leafinsect:
+    "It hangs out with big green leaves just like it. Which leaf has legs?",
+  deadleafbutterfly:
+    "Look up! It hangs with its wings shut, among the crinkly brown leaves.",
 };
 
 /** A place on the body to tap. `at` names an anchor on the 3D model. */
@@ -88,6 +107,8 @@ export interface Bug {
   name: string;
   place: PlaceId;
   way: Way;
+  /** Only met by this trick, never just walking about (see tricks.ts). */
+  trick?: TrickId;
   /** Said for a bug not met yet. */
   clue: string;
   /** Three facts, opened by the first, second and third meeting. */
@@ -95,7 +116,7 @@ export interface Bug {
   spots: readonly Spot[];
   /** Where to look for a real one, kindly. */
   outside: string;
-  legs: 0 | 6 | 8 | 10 | 14;
+  legs: number;
   /** What it is, in a few words. */
   kind: string;
   /** Body length, or across the wings when `isSpan`, in millimetres. */
@@ -1152,12 +1173,24 @@ export const BUGS: Readonly<Record<BugId, Bug>> = {
     sizeMm: 25,
     sizeLike: "a peanut",
   },
+  ...BACKYARD_BUGS,
+  ...DESERT_BUGS,
+  ...GLOW_BUGS,
 };
 
-export const ALL_BUGS: readonly Bug[] = BUG_IDS.map((id) => BUGS[id]);
+/** Everybody there is to find. One whose trick isn't built yet waits. */
+export const ALL_BUGS: readonly Bug[] = BUG_IDS.map((id) => BUGS[id]).filter(
+  (bug) => !bug.trick || READY_TRICKS.includes(bug.trick)
+);
 
+/** Who walks about in a place. The ones only a trick finds aren't here. */
 export function bugsIn(place: PlaceId): Bug[] {
-  return ALL_BUGS.filter((bug) => bug.place === place);
+  return ALL_BUGS.filter((bug) => bug.place === place && !bug.trick);
+}
+
+/** The ones only a trick finds, for their own page in the Bug Book. */
+export function trickBugs(): Bug[] {
+  return ALL_BUGS.filter((bug) => bug.trick);
 }
 
 export interface Place {
@@ -1181,6 +1214,12 @@ export const PLACES: Readonly<Record<PlaceId, Place>> = {
     name: "Sandy Beach",
     hello: "Smell the sea! Somebody here carries a borrowed house.",
     opensAt: 1,
+  },
+  backyard: {
+    id: "backyard",
+    name: "Muddy Backyard",
+    hello: "It just stopped raining! Lots of bugs love a muddy backyard.",
+    opensAt: 5,
   },
   pond: {
     id: "pond",
@@ -1206,5 +1245,12 @@ export const PLACES: Readonly<Record<PlaceId, Place>> = {
     hello:
       "We've flown far away, to see some of the most amazing bugs on Earth!",
     opensAt: 15,
+  },
+  desert: {
+    id: "desert",
+    name: "Red Desert",
+    hello:
+      "Hot sand, and hardly any water. These bugs have clever ways to live here!",
+    opensAt: 20,
   },
 };

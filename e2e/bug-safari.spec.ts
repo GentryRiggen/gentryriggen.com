@@ -89,14 +89,14 @@ test("catch a bug, look close, let it go, and keep it", async ({ page }) => {
   await expect(page.getByTestId("cheer")).toContainText("Sandy Beach");
   await page.getByTestId("cheer-next").click();
   await page.getByTestId("back").click();
-  await expect(page.getByText("1 of 30")).toBeVisible();
+  await expect(page.getByText(/^1 of \d+$/)).toBeVisible();
 
   await page.reload();
   await ready(page);
   await expect(page.getByText("Hello again, Sam!")).toBeVisible();
   await page.getByTestId("play").click();
   await ready(page);
-  await expect(page.getByText("1 of 30")).toBeVisible();
+  await expect(page.getByText(/^1 of \d+$/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -230,4 +230,94 @@ test("bugs met on one device are there on the next", async ({ browser }) => {
   expect(all).not.toMatch(/Zebedee|Quincy/);
   await tablet.context.close();
   await phone.context.close();
+});
+
+test("a slow bug race ends with a ribbon for everybody", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "bug-safari:v2",
+      JSON.stringify({
+        schema: 3,
+        met: { snail: 1 },
+        seenPlaces: ["meadow", "beach"],
+      })
+    );
+    localStorage.setItem("gr:invited:bug-safari", "1");
+  });
+  await page.goto("/bug-safari");
+  await ready(page);
+  await page.getByTestId("play").click();
+  await ready(page);
+  await page.getByTestId("open-race").click();
+  await ready(page);
+  await page.getByTestId("racer-snail").click();
+  await ready(page);
+  await page.getByTestId("cheer-on").click();
+  await expect(page.getByTestId("ribbons").getByRole("listitem")).toHaveCount(
+    4,
+    { timeout: 180_000 }
+  );
+  await page.getByTestId("race-again").click();
+  await expect(page.getByTestId("racer-snail")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a trick catches somebody, and a hat fits them", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    if (localStorage.getItem("bug-safari:v2")) return;
+    // Met by an older version: every find and star must still be here.
+    localStorage.setItem(
+      "bug-safari:v2",
+      JSON.stringify({
+        schema: 2,
+        met: Object.fromEntries(
+          ["ladybug", "monarch", "bumblebee", "snail", "cicada"].map((id) => [
+            id,
+            3,
+          ])
+        ),
+        seenPlaces: ["meadow", "beach", "pond", "backyard"],
+      })
+    );
+    localStorage.setItem("gr:invited:bug-safari", "1");
+  });
+  await page.goto("/bug-safari");
+  await ready(page);
+  await page.getByTestId("play").click();
+  await ready(page);
+  await page.getByTestId("open-tricks").click();
+  await ready(page);
+  await page.getByTestId("trick-shake").click();
+  await expect(page.locator("main[data-screen]")).toHaveAttribute(
+    "data-screen",
+    "trick"
+  );
+  await ready(page);
+  await page.evaluate(() =>
+    (
+      window as unknown as { __bugSafari: { win: () => void } }
+    ).__bugSafari.win()
+  );
+  await expect(page.getByTestId("leave")).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("leave").click();
+  await expect(page.getByTestId("leave")).toBeHidden({ timeout: 15_000 });
+  await page.getByTestId("back").click();
+  await ready(page);
+  await page.getByTestId("back").click();
+  await ready(page);
+  await expect(page.getByText(/^[56] of \d+$/)).toBeVisible();
+
+  await page.getByTestId("open-dress").click();
+  await ready(page);
+  await page.getByTestId("model-snail").click();
+  await page.getByTestId("hat-crown").click();
+  await page.getByTestId("snap").click();
+  await expect(page.getByTestId("dress-photo")).toBeVisible();
+  expect(errors).toEqual([]);
 });

@@ -8,6 +8,8 @@ import {
   type PlaceId,
 } from "./bugs";
 import type { HelpId } from "./helps";
+import type { RareId } from "./rare";
+import { TRICK_IDS, TRICKS, type TrickId } from "./tricks";
 
 export interface Progress {
   /** The explorer's name, "" if they skipped it. Stays on this device. */
@@ -18,12 +20,24 @@ export interface Progress {
   helped: Partial<Record<HelpId, number>>;
   /** Babies raised, of any kind. */
   raised: number;
+  /** Bugs caught with each trick. */
+  tricked: Partial<Record<TrickId, number>>;
+  /** Times each rare colour was met. */
+  rare: Partial<Record<RareId, number>>;
   /** Places whose opening has been celebrated. */
   seenPlaces: PlaceId[];
 }
 
 export function newProgress(): Progress {
-  return { name: "", met: {}, helped: {}, raised: 0, seenPlaces: ["meadow"] };
+  return {
+    name: "",
+    met: {},
+    helped: {},
+    raised: 0,
+    tricked: {},
+    rare: {},
+    seenPlaces: ["meadow"],
+  };
 }
 
 /** Meetings that still teach something new. */
@@ -52,12 +66,21 @@ export function newPlace(p: Progress): PlaceId | null {
   );
 }
 
+export function isTrickOpen(p: Progress, trick: TrickId): boolean {
+  return kindsMet(p) >= TRICKS[trick].opensAt;
+}
+
+/** Tricks that are open and haven't caught anybody yet. */
+export function untriedTricks(p: Progress): TrickId[] {
+  return TRICK_IDS.filter((id) => isTrickOpen(p, id) && !p.tricked[id]);
+}
+
 export interface Rank {
   at: number;
   name: string;
 }
 
-export const RANKS: readonly Rank[] = [
+const EVERY_RANK: readonly Rank[] = [
   { at: 0, name: "New Explorer" },
   { at: 1, name: "Bug Spotter" },
   { at: 5, name: "Bug Scout" },
@@ -66,7 +89,15 @@ export const RANKS: readonly Rank[] = [
   { at: 20, name: "Bug Expert" },
   { at: 26, name: "Bug Professor" },
   { at: 30, name: "Bug Champion" },
+  { at: 38, name: "Bug Detective" },
+  { at: 46, name: "Bug Wizard" },
+  { at: 54, name: "Bug Legend" },
+  { at: 62, name: "Bug Superhero" },
+  { at: 68, name: "Ruler of All the Bugs" },
 ];
+
+/** Never one that needs more bugs than there are. */
+export const RANKS = EVERY_RANK.filter((rank) => rank.at <= ALL_BUGS.length);
 
 export function rankFor(kinds: number): Rank {
   let best = RANKS[0];
@@ -122,6 +153,8 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     met: most(a.met, b.met),
     helped: most(a.helped, b.helped),
     raised: Math.max(a.raised, b.raised),
+    tricked: most(a.tricked, b.tricked),
+    rare: most(a.rare, b.rare),
     seenPlaces: PLACE_IDS.filter(
       (id) => a.seenPlaces.includes(id) || b.seenPlaces.includes(id)
     ),

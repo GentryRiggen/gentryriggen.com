@@ -4,8 +4,11 @@ import {
   bugsIn,
   PLACE_IDS,
   PLACES,
+  trickBugs,
   type BugId,
 } from "@/lib/bug-safari/bugs";
+import { rareUrl } from "@/lib/bug-safari/art";
+import { RARE_IDS, RARES, type RareId } from "@/lib/bug-safari/rare";
 import {
   isOpen,
   kindsMet,
@@ -22,6 +25,18 @@ const TABS = [
   "bg-[#d99a5e]",
   "bg-[#a9a3d6]",
   "bg-[#ef8a6a]",
+  "bg-[#c9a06a]",
+  "bg-[#e0b0c8]",
+];
+
+/** A page for every place, and one for whoever only a trick finds. */
+const PAGES = [
+  ...PLACE_IDS.map((id) => ({
+    id: id as string,
+    name: PLACES[id].name,
+    bugs: bugsIn(id),
+  })),
+  { id: "tricks", name: "Found with Tricks", bugs: trickBugs() },
 ];
 
 interface BugBookProps {
@@ -29,6 +44,7 @@ interface BugBookProps {
   caption: string;
   onRepeat: () => void;
   onOpen: (id: BugId) => void;
+  onRare: (id: RareId) => void;
   onBack: () => void;
 }
 
@@ -38,6 +54,7 @@ export default function BugBook({
   caption,
   onRepeat,
   onOpen,
+  onRare,
   onBack,
 }: BugBookProps) {
   const shelf = useRef<HTMLDivElement>(null);
@@ -65,37 +82,37 @@ export default function BugBook({
         aria-label="Places"
         className={`flex shrink-0 touch-pan-x gap-1.5 overflow-x-auto pt-1 ${SAFE_SIDES}`}
       >
-        {PLACE_IDS.map((id, i) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() =>
-              shelf.current
-                ?.querySelector(`#book-${id}`)
-                ?.scrollIntoView({ block: "start" })
-            }
-            className={`bs-display min-h-12 shrink-0 cursor-pointer rounded-t-xl border-[3px] border-b-0 border-[#26331f] px-4 text-xl whitespace-nowrap focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none ${TABS[i % TABS.length]}`}
-          >
-            {PLACES[id].name}
-          </button>
-        ))}
+        {[...PAGES, { id: "rare", name: "Rare Colours" }].map(
+          ({ id, name }, i) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() =>
+                shelf.current
+                  ?.querySelector(`#book-${id}`)
+                  ?.scrollIntoView({ block: "start" })
+              }
+              className={`bs-display min-h-12 shrink-0 cursor-pointer rounded-t-xl border-[3px] border-b-0 border-[#26331f] px-4 text-xl whitespace-nowrap focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none ${TABS[i % TABS.length]}`}
+            >
+              {name}
+            </button>
+          )
+        )}
       </nav>
       <div
         ref={shelf}
         className={`bs-graph min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain border-t-[3px] border-[#26331f] ${SAFE_SIDES} ${SAFE_BOTTOM}`}
       >
-        {PLACE_IDS.map((id) => (
+        {PAGES.map(({ id, name, bugs }) => (
           <section
             key={id}
             id={`book-${id}`}
-            aria-label={PLACES[id].name}
+            aria-label={name}
             className="scroll-mt-1 pt-4"
           >
-            <h2 className="bs-display mb-3 text-3xl text-[#c24a18]">
-              {PLACES[id].name}
-            </h2>
+            <h2 className="bs-display mb-3 text-3xl text-[#c24a18]">{name}</h2>
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-5">
-              {bugsIn(id).map((bug) => {
+              {bugs.map((bug) => {
                 const stars = starsOf(progress, bug.id);
                 return (
                   <li key={bug.id}>
@@ -118,7 +135,11 @@ export default function BugBook({
                         className="aspect-square w-full max-w-36"
                       />
                       <span className="flex min-h-10 items-center text-center text-lg leading-none sm:text-2xl">
-                        {stars ? bug.name : isOpen(progress, id) ? "?" : ""}
+                        {stars
+                          ? bug.name
+                          : isOpen(progress, bug.place)
+                            ? "?"
+                            : ""}
                       </span>
                       <Stars count={stars} className="size-5 sm:size-7" />
                     </button>
@@ -128,6 +149,44 @@ export default function BugBook({
             </ul>
           </section>
         ))}
+        <section
+          id="book-rare"
+          aria-label="Rare Colours"
+          className="scroll-mt-1 pt-4"
+        >
+          <h2 className="bs-display mb-3 text-3xl text-[#c24a18]">
+            Rare Colours
+          </h2>
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-5">
+            {RARE_IDS.map((id) => {
+              const isMet = Boolean(progress.rare[id]);
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => onRare(id)}
+                    data-testid={`rare-${id}`}
+                    aria-label={
+                      isMet ? RARES[id].name : "A rare colour, not met yet"
+                    }
+                    className={`flex h-full w-full cursor-pointer flex-col items-center gap-1 p-2 pt-3 transition-transform active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-sky-500 focus-visible:outline-none sm:p-3 sm:pt-4 ${isMet ? "bg-[#fff3c4] shadow-[2px_4px_8px_rgba(60,40,10,0.35)] outline-[3px] -outline-offset-[6px] outline-[#e8962a]" : "border-[3px] border-dashed border-[#a99765]"}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={rareUrl(id)}
+                      alt=""
+                      draggable={false}
+                      className={`pointer-events-none aspect-square w-full max-w-36 object-contain ${isMet ? "" : "opacity-35 brightness-0"}`}
+                    />
+                    <span className="flex min-h-10 items-center text-center text-lg leading-none sm:text-2xl">
+                      {isMet ? RARES[id].name : "?"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
         <div className="h-28" />
       </div>
       <div

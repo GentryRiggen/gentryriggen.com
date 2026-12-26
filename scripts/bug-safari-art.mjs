@@ -6,6 +6,8 @@
  *   npx next dev -p 3462
  *   node scripts/bug-safari-art.mjs            (everything)
  *   node scripts/bug-safari-art.mjs icons      (bugs, places, extras, cover or icons)
+ *   node scripts/bug-safari-art.mjs bugs slug  (only these bugs, or places)
+ *   node scripts/bug-safari-art.mjs tricks dip (by name only: rare, hats, tricks)
  *
  * Pictures are cached for a year: raise ART_VERSION in lib/bug-safari/art.ts
  * (and VERSION here) when one that shipped changes. Icons carry their own
@@ -80,20 +82,28 @@ const view = async (scene, seconds) => {
 };
 
 if (wants("places")) {
-  for (const id of [
+  // More words after "places": only these ones.
+  const some = process.argv.slice(3);
+  const all = [
     "meadow",
     "beach",
+    "backyard",
     "pond",
     "log",
     "night",
     "jungle",
+    "desert",
     "garden",
-  ]) {
+  ];
+  for (const id of some.length ? some : all) {
     await sharp(await view(id, 6))
       .resize(640, 400, { fit: "cover" })
       .webp({ quality: 80 })
       .toFile(path.join(ART, `place-${id}.webp`));
   }
+}
+
+if (wants("places") && process.argv.length < 4) {
   await page.evaluate(() => window.__bugSafari.raise());
   await page.waitForTimeout(900);
   await page.evaluate(() => {
@@ -108,6 +118,48 @@ if (wants("places")) {
     .webp({ quality: 80 })
     .toFile(path.join(ART, "place-raise.webp"));
   console.log("places");
+}
+
+// Asked for by name, with their ids after it.
+if (["rare", "hats"].includes(only)) {
+  for (const id of process.argv.slice(3)) {
+    const url = await page.evaluate(
+      ([what, i]) =>
+        what === "rare"
+          ? window.__bugSafari.portrait(i, 640, undefined, undefined, true)
+          : window.__bugSafari.hatPicture(i, 400),
+      [only, id]
+    );
+    const side = only === "rare" ? 320 : 160;
+    await sharp(Buffer.from(url.split(",")[1], "base64"))
+      .trim()
+      .resize(side, side, { fit: "inside" })
+      .webp({ quality: 84 })
+      .toFile(path.join(ART, `${only === "rare" ? "rare" : "hat"}-${id}.webp`));
+  }
+}
+if (only === "tricks") {
+  await page.setViewportSize({ width: 1000, height: 640 });
+  await page.addStyleTag({
+    content:
+      "main[data-screen] > :not(canvas), nextjs-portal { display: none !important }",
+  });
+  for (const id of process.argv.slice(3)) {
+    await page.evaluate((i) => window.__bugSafari.trick(i), id);
+    await page.waitForTimeout(1500);
+    // Played until somebody turns up, then photographed.
+    for (let i = 0; i < 40; i += 1) {
+      const at = await page.evaluate(() => window.__bugSafari.targets());
+      if (at.some((t) => t.name === "bug")) break;
+      if (at[0]) await page.mouse.click(at[0].x, at[0].y, { delay: 60 });
+      await page.waitForTimeout(400);
+    }
+    await page.waitForTimeout(600);
+    await sharp(await page.screenshot())
+      .resize(640, 400, { fit: "cover" })
+      .webp({ quality: 80 })
+      .toFile(path.join(ART, `trick-${id}.webp`));
+  }
 }
 
 if (wants("extras")) {

@@ -24,7 +24,25 @@ export type SoundId =
   | "night"
   | "hatch"
   | "poke"
-  | "locked";
+  | "locked"
+  | "splash"
+  | "plip"
+  | "squeak"
+  | "suck"
+  | "fwoop"
+  | "pop"
+  | "click"
+  | "hoot"
+  | "flutter"
+  | "croak"
+  | "giggle"
+  | "sniff"
+  | "blink"
+  | "blinklong"
+  | "note1"
+  | "note2"
+  | "note3"
+  | "note4";
 
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
 
@@ -181,6 +199,218 @@ const SOUNDS: Record<SoundId, (e: VoiceEngine) => void> = {
       gain: 0.07,
     });
   },
+  splash: (e) => {
+    const t = e.ctx.currentTime;
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 0.42,
+      filter: "bandpass",
+      freq: 1500,
+      freqEnd: 420,
+      q: 0.8,
+      gain: 0.12,
+      attack: 0.02,
+    });
+    [620, 840, 730].forEach((freq, i) =>
+      tone(e, {
+        type: "sine",
+        start: t + 0.16 + i * 0.09,
+        duration: 0.08,
+        freq,
+        freqEnd: freq * 1.6,
+        gain: 0.035,
+      })
+    );
+  },
+  plip: (e) =>
+    tone(e, {
+      type: "sine",
+      start: e.ctx.currentTime,
+      duration: 0.11,
+      freq: 480 + Math.random() * 200,
+      freqEnd: 1250,
+      gain: 0.07,
+      attack: 0.005,
+    }),
+  squeak: (e) => {
+    const t = e.ctx.currentTime;
+    for (const [at, from, to] of [
+      [0, 620, 1150],
+      [0.17, 1050, 560],
+    ])
+      tone(e, {
+        type: "triangle",
+        start: t + at,
+        duration: 0.17,
+        freq: from,
+        freqEnd: to,
+        gain: 0.09,
+        attack: 0.02,
+      });
+  },
+  suck: (e) =>
+    noise(e, {
+      buffer: e.white,
+      start: e.ctx.currentTime,
+      duration: 0.5,
+      filter: "bandpass",
+      freq: 700,
+      freqEnd: 980,
+      q: 1.6,
+      gain: 0.05,
+      attack: 0.16,
+    }),
+  fwoop: (e) => {
+    // Up the tube, round the bend, and in with a pop.
+    const t = e.ctx.currentTime;
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 0.5,
+      filter: "bandpass",
+      freq: 350,
+      freqEnd: 3400,
+      q: 2.4,
+      gain: 0.17,
+      attack: 0.1,
+    });
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 0.46,
+      freq: 170,
+      freqEnd: 1050,
+      gain: 0.12,
+      attack: 0.05,
+    });
+    tone(e, {
+      type: "sine",
+      start: t + 0.48,
+      duration: 0.13,
+      freq: 900,
+      freqEnd: 300,
+      gain: 0.13,
+      attack: 0.004,
+    });
+  },
+  pop: (e) =>
+    tone(e, {
+      type: "sine",
+      start: e.ctx.currentTime,
+      duration: 0.12,
+      freq: 320,
+      freqEnd: 920,
+      gain: 0.15,
+      attack: 0.004,
+    }),
+  hoot: (e) => {
+    const t = e.ctx.currentTime;
+    for (const [at, seconds] of [
+      [0, 0.22],
+      [0.36, 0.5],
+    ])
+      tone(e, {
+        type: "sine",
+        start: t + at,
+        duration: seconds,
+        freq: 395,
+        freqEnd: 345,
+        gain: 0.11,
+        attack: 0.06,
+      });
+  },
+  flutter: (e) => {
+    const t = e.ctx.currentTime;
+    for (let i = 0; i < 7; i += 1)
+      noise(e, {
+        buffer: e.white,
+        start: t + i * 0.055,
+        duration: 0.045,
+        filter: "bandpass",
+        freq: 900 + i * 90,
+        q: 0.9,
+        gain: 0.055,
+        attack: 0.012,
+      });
+  },
+  click: (e) => {
+    const t = e.ctx.currentTime;
+    for (const at of [0, 0.05])
+      noise(e, {
+        buffer: e.white,
+        start: t + at,
+        duration: 0.03,
+        filter: "bandpass",
+        freq: 2200 - at * 14000,
+        q: 1.5,
+        gain: 0.12,
+      });
+    bar(e, 523, t + 0.08, 0.035);
+  },
+  croak: (e) => {
+    const t = e.ctx.currentTime;
+    for (const [at, from, to] of [
+      [0, 150, 210],
+      [0.2, 170, 300],
+    ])
+      tone(e, {
+        type: "sawtooth",
+        start: t + at,
+        duration: 0.2,
+        freq: from,
+        freqEnd: to,
+        gain: 0.07,
+        attack: 0.03,
+        filter: { type: "lowpass", freq: 900, q: 3 },
+      });
+  },
+  giggle: (e) => {
+    const t = e.ctx.currentTime;
+    [880, 1046, 932, 1108, 988].forEach((freq, i) =>
+      tone(e, {
+        type: "sine",
+        start: t + i * 0.09,
+        duration: 0.08,
+        freq,
+        freqEnd: freq * 1.18,
+        gain: 0.06,
+        attack: 0.01,
+      })
+    );
+  },
+  sniff: (e) => {
+    const t = e.ctx.currentTime;
+    for (let i = 0; i < 3; i += 1)
+      noise(e, {
+        buffer: e.white,
+        start: t + i * 0.24,
+        duration: 0.16,
+        filter: "bandpass",
+        freq: 900,
+        freqEnd: 1900,
+        q: 1.6,
+        gain: 0.09,
+        attack: 0.08,
+      });
+  },
+  blink: (e) => bar(e, 784, e.ctx.currentTime, 0.055),
+  blinklong: (e) => {
+    const t = e.ctx.currentTime;
+    bar(e, 523, t, 0.05);
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 0.8,
+      freq: 523,
+      gain: 0.05,
+      attack: 0.05,
+    });
+  },
+  note1: (e) => bar(e, 392, e.ctx.currentTime, 0.1),
+  note2: (e) => bar(e, 523.25, e.ctx.currentTime, 0.1),
+  note3: (e) => bar(e, 659.25, e.ctx.currentTime, 0.1),
+  note4: (e) => bar(e, 880, e.ctx.currentTime, 0.1),
 };
 
 export function playSound(e: VoiceEngine, id: SoundId) {

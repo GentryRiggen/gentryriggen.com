@@ -25,14 +25,25 @@ import {
 import { CHANGELOG } from "@/lib/bug-safari/changelog";
 import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
 import { RESCUE_WORDS, WATER_RESCUES, type Help } from "@/lib/bug-safari/helps";
-import { kindsMet, meet, starsOf } from "@/lib/bug-safari/progress";
+import { kindsMet, meet, newPlace, starsOf } from "@/lib/bug-safari/progress";
+import {
+  HAT_IDS,
+  HAT_NAMES,
+  HAT_WORDS,
+  type HatId,
+} from "@/lib/bug-safari/hats";
+import { RACE_WORDS, rivals } from "@/lib/bug-safari/race";
+import { isRareId, RARES, type RareId } from "@/lib/bug-safari/rare";
+import { TRICKS, type TrickId } from "@/lib/bug-safari/tricks";
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { useBugAudio } from "./audio/useBugAudio";
 import type { Explore } from "./engine/explore";
 import type { Inspect, SpotOnScreen } from "./engine/inspect";
+import type { Race } from "./engine/race";
 import type { Raise } from "./engine/raise";
 import type { Stage } from "./engine/stage";
+import type { TrickMode } from "./engine/tricks/base";
 import { bugDisplay, bugHand } from "./fonts";
 import {
   readProgress,
@@ -43,16 +54,21 @@ import {
 import Babies from "./ui/Babies";
 import BugBook from "./ui/BugBook";
 import Cheer, { cheerWords, type CheerNews } from "./ui/Cheer";
+import DressUp, { DressPhoto } from "./ui/DressUp";
 import ExploreHud, { HoldRing, RING_LENGTH } from "./ui/ExploreHud";
 import { Confetti } from "./ui/kit";
 import LookPanel, { type LookTool } from "./ui/LookPanel";
 import NameAsk from "./ui/NameAsk";
+import RaceHud, { RacePick } from "./ui/RaceHud";
 import RaiseHud from "./ui/RaiseHud";
 import RescueHud from "./ui/RescueHud";
 import SafariMap from "./ui/SafariMap";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
+import TrickHud from "./ui/TrickHud";
+import Tricks from "./ui/Tricks";
 import WhatsNew from "./ui/WhatsNew";
+import { keepPicture, polaroid } from "./snap";
 import { useNews } from "./useNews";
 
 type Engine = typeof import("./engine");
@@ -65,12 +81,18 @@ type Screen =
   | "book"
   | "babies"
   | "raise"
-  | "rescue";
+  | "rescue"
+  | "tricks"
+  | "trick"
+  | "dress"
+  | "racers"
+  | "race";
 
 interface Look {
   id: BugId;
   from: "catch" | "garden" | "book";
   isNew: boolean;
+  isRare?: boolean;
 }
 
 /** Long enough to hear, then out of the way of the bugs. */
@@ -80,18 +102,39 @@ const captionMs = (text: string) => 3500 + text.length * 70;
 const INVITE_AT = 5;
 
 const LEG_WORDS: Record<number, string> = {
-  0: "No legs at all! A snail slides along on one big, sticky foot.",
+  0: "No legs at all! It uses strong muscles to slide and squeeze along.",
   6: "Six legs! Every insect has six legs.",
   8: "Eight legs! So it isn't an insect. It's a spider!",
   10: "Ten legs, if you count the claws! It isn't an insect. It's a crab!",
   14: "Fourteen legs! It isn't an insect. It's a cousin of crabs and shrimp.",
+  30: "Thirty legs, fifteen on each side! It isn't an insect. It's a centipede!",
+  200: "We counted twenty, and there are lots more! A millipede like this has about two hundred.",
 };
 
 /** Where counting them needs another word. */
 const LEG_WORDS_OF: Partial<Record<BugId, string>> = {
   hermitcrab:
     "You can see six, with the claws. Four tiny ones hide in the shell and hold on. That makes ten!",
+  snail: "No legs at all! A snail slides along on one big, sticky foot.",
+  slug: "No legs at all! A slug slides along on one big, slimy foot.",
+  earthworm:
+    "No legs at all! It grips the dirt with tiny bristles, then stretches and squeezes along.",
+  inchworm:
+    "Six real legs in front, and four soft, squishy ones at the back to hold on. That makes ten!",
+  springtail:
+    "Six legs! But it isn't quite an insect. It's an insect's little cousin.",
+  scorpion:
+    "Eight legs! The big pincers aren't legs. It isn't an insect. It's a spider's cousin!",
+  velvetmite:
+    "Eight legs! So it isn't an insect. It's a mite, and mites are cousins of spiders.",
+  waterscorpion:
+    "Six legs, so it's an insect! A real scorpion has eight. The front two are for grabbing.",
+  glowworm: "Six legs! So it isn't a worm at all. It's a beetle!",
+  railroadworm: "Six legs! So it isn't a worm at all. It's a beetle!",
 };
+
+const withA = (name: string) =>
+  `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
 
 /**
  * Bug Safari's root. One canvas stays up the whole time and the engine swaps
@@ -123,6 +166,13 @@ export default function BugSafari() {
   const [isCurtain, setIsCurtain] = useState(true);
   const [hasNo3d, setHasNo3d] = useState(false);
   const [baby, setBaby] = useState<BabyId>("monarch");
+  const [trick, setTrick] = useState<TrickId>("shake");
+  const [model, setModel] = useState<BugId>("ladybug");
+  const [hat, setHat] = useState<HatId | null>(null);
+  const [order, setOrder] = useState<BugId[] | null>(null);
+  const [photo, setPhoto] = useState<{ url: string; title: string } | null>(
+    null
+  );
   const [raiseStep, setRaiseStep] = useState<RaiseStep>("egg");
   const [saved, setSaved] = useState(0);
   const [isAllSaved, setIsAllSaved] = useState(false);
@@ -141,6 +191,8 @@ export default function BugSafari() {
   const explore = useRef<Explore | null>(null);
   const inspect = useRef<Inspect | null>(null);
   const raise = useRef<Raise | null>(null);
+  const race = useRef<Race | null>(null);
+  const trickMode = useRef<TrickMode | null>(null);
   const ring = useRef<HTMLDivElement>(null);
   const arc = useRef<SVGCircleElement>(null);
   const spots = useRef<HTMLDivElement>(null);
@@ -208,6 +260,7 @@ export default function BugSafari() {
       (s) =>
         (inspect.current = e.createInspect({
           bug: next.id,
+          isRare: next.isRare,
           isReduced,
           events: {
             onSpots: showSpots,
@@ -236,8 +289,23 @@ export default function BugSafari() {
     tellLook(text, about);
   };
 
-  const onCatch = (id: BugId) => {
-    const before = readProgress();
+  const onCatch = (
+    id: BugId,
+    { by, isRare = false }: { by?: TrickId; isRare?: boolean } = {}
+  ) => {
+    const before = { ...readProgress() };
+    if (by)
+      before.tricked = {
+        ...before.tricked,
+        [by]: (before.tricked[by] ?? 0) + 1,
+      };
+    const rareId = isRare && isRareId(id) ? id : null;
+    const isFirstRare = rareId !== null && !before.rare[rareId];
+    if (rareId)
+      before.rare = {
+        ...before.rare,
+        [rareId]: (before.rare[rareId] ?? 0) + 1,
+      };
     const {
       progress: after,
       isNew,
@@ -257,17 +325,19 @@ export default function BugSafari() {
     waitingCheers.current = news;
     writeProgress(after);
     if (isNew) trackFound(id, kindsMet(after));
-    play(isNew ? "new" : "again");
+    play(isNew || rareId ? "new" : "again");
     const { name, secrets } = BUGS[id];
     const star = secret ?? Math.floor(Math.random() * secrets.length);
     startLook(
-      { id, from: "catch", isNew },
-      isNew
-        ? `You found a ${name}! ${secrets[star]}`
-        : secret === null
-          ? `Hello again, ${name}! ${secrets[star]}`
-          : `It's a ${name}! Here's a new secret. ${secrets[star]}`,
-      star
+      { id, from: "catch", isNew: isNew || isFirstRare, isRare },
+      rareId
+        ? `Wow! ${withA(RARES[rareId].name)}! ${RARES[rareId].text}`
+        : isNew
+          ? `You found ${withA(name)}! ${secrets[star]}`
+          : secret === null
+            ? `Hello again, ${name}! ${secrets[star]}`
+            : `It's ${withA(name)}! Here's a new secret. ${secrets[star]}`,
+      rareId ? null : star
     );
   };
 
@@ -290,7 +360,7 @@ export default function BugSafari() {
       const news = waitingCheers.current;
       waitingCheers.current = [];
       if (news.length) startCheers(news);
-      else if (kindsMet(readProgress()) < 4)
+      else if (screen === "place" && kindsMet(readProgress()) < 4)
         tell(
           "Bye bye! Now slide the ground with your finger to find more bugs."
         );
@@ -320,7 +390,9 @@ export default function BugSafari() {
         (explore.current = e.createExplore({
           scene,
           bugs: ALL_BUGS.filter((bug) =>
-            isGarden ? !isLive || met[bug.id] : bug.place === scene
+            isGarden
+              ? !isLive || met[bug.id]
+              : bug.place === scene && !bug.trick
           ).map((bug) => bug.id),
           isGarden,
           starsOf: (id) => starsOf(readProgress(), id),
@@ -328,7 +400,7 @@ export default function BugSafari() {
           isLive,
           rescues,
           events: {
-            onCatch: (id) => {
+            onCatch: (id, isRare) => {
               if (isGarden) {
                 const known = starsOf(readProgress(), id);
                 const star = Math.floor(Math.random() * Math.max(1, known));
@@ -337,7 +409,7 @@ export default function BugSafari() {
                   `Hello, ${BUGS[id].name}! ${BUGS[id].secrets[star]}`,
                   star
                 );
-              } else latest.current.onCatch(id);
+              } else latest.current.onCatch(id, { isRare });
             },
             onHelp: (help) => latest.current.onHelp(help),
             onTrouble: (help) => {
@@ -462,6 +534,176 @@ export default function BugSafari() {
     });
   };
 
+  const goTricks = () => {
+    trackOpen("tricks");
+    behindCurtain(() => {
+      setScreen("tricks");
+      setCaption("");
+      trickMode.current = null;
+      stage.current?.setMode(null);
+      say("Which trick shall we try?");
+    });
+  };
+
+  const goTrick = (id: TrickId) => {
+    const e = engine.current;
+    if (!e) return;
+    trackOpen(id);
+    behindCurtain(() => {
+      setTrick(id);
+      setScreen("trick");
+      stage.current?.setMode(
+        (s) =>
+          (trickMode.current = e.createTrick({
+            trick: id,
+            isReduced,
+            starsOf: (bug) => starsOf(readProgress(), bug),
+            times: readProgress().tricked[id] ?? 0,
+            events: {
+              onCatch: (bug) => latest.current.onCatch(bug, { by: id }),
+              onSay: (text) => tell(text),
+              onSound: play,
+            },
+          })(s))
+      );
+      tell(TRICKS[id].hello);
+    });
+  };
+
+  /** Onto the stand in its hat. */
+  const poseFor = (id: BugId, wear: HatId | null) => {
+    const e = engine.current;
+    if (!e) return;
+    setModel(id);
+    setHat(wear);
+    stage.current?.setMode(
+      (s) =>
+        (inspect.current = e.createInspect({
+          bug: id,
+          isReduced,
+          events: {
+            onSpots: () => {},
+            onCount: () => {},
+            onCounted: () => {},
+            onPoke: () => play("poke"),
+            onGone: () => {},
+          },
+        })(s))
+    );
+    inspect.current?.wear(wear);
+  };
+
+  const goDress = () => {
+    trackOpen("dress");
+    behindCurtain(() => {
+      const p = readProgress();
+      const known = ALL_BUGS.filter((bug) => p.met[bug.id]);
+      const { id } = known[Math.floor(Math.random() * known.length)];
+      setScreen("dress");
+      setCaption("");
+      setPhoto(null);
+      poseFor(id, HAT_IDS[Math.floor(Math.random() * HAT_IDS.length)]);
+      say("Pick a bug, and pick a hat. Then say cheese!");
+    });
+  };
+
+  const onHat = (id: HatId | null) => {
+    setHat(id);
+    inspect.current?.wear(id);
+    play(id ? "boing" : "tap");
+    if (id)
+      say(
+        `${HAT_NAMES[id]}! ${HAT_WORDS[HAT_IDS.indexOf(id) % HAT_WORDS.length]}`
+      );
+  };
+
+  const snap = () => {
+    const s = stage.current;
+    const root = canvas.current;
+    if (!s || !root) return;
+    const { width, height } = s.size();
+    const isWide = width > height * 1.1;
+    const { name } = BUGS[model];
+    const title = hat ? `${name}, looking fancy` : name;
+    const card = polaroid(
+      s.photo(),
+      isWide ? { x: 0.32, y: 0.5 } : { x: 0.5, y: 0.33 },
+      title,
+      getComputedStyle(root).fontFamily
+    );
+    play("swoop");
+    say("Say cheese! What a lovely photo.");
+    setPhoto({ url: card.toDataURL("image/jpeg", 0.88), title });
+  };
+
+  const goRacers = () => {
+    trackOpen("race");
+    behindCurtain(() => {
+      setScreen("racers");
+      setCaption("");
+      race.current = null;
+      stage.current?.setMode(null);
+      say(RACE_WORDS.pick);
+    });
+  };
+
+  const goRace = (id: BugId) => {
+    const e = engine.current;
+    if (!e) return;
+    const p = readProgress();
+    const met = ALL_BUGS.map((bug) => bug.id).filter((one) => p.met[one]);
+    // A first race still has somebody in every lane.
+    const from = met.length >= 4 ? met : bugsIn("meadow").map((bug) => bug.id);
+    const call = (line: string, one: BugId) =>
+      tell(line.replace("{name}", BUGS[one].name));
+    behindCurtain(() => {
+      setModel(id);
+      setOrder(null);
+      setScreen("race");
+      stage.current?.setMode(
+        (s) =>
+          (race.current = e.createRace({
+            racers: [id, ...rivals(id, from)],
+            isReduced,
+            events: {
+              onOff: () => {
+                play("cheer");
+                tell(RACE_WORDS.off);
+              },
+              onHalf: () => tell(RACE_WORDS.half),
+              onDawdle: (one, what) => {
+                const lines = RACE_WORDS.dawdle[what];
+                play(
+                  what === "snack"
+                    ? "munch"
+                    : what === "nap"
+                      ? "night"
+                      : "empty"
+                );
+                call(lines[Math.floor(Math.random() * lines.length)], one);
+              },
+              onSprint: (one) => {
+                play("boing");
+                call(RACE_WORDS.sprint, one);
+              },
+              onStep: () => {},
+              onDone: (all) => {
+                play("cheer");
+                setCaption("");
+                setOrder([...all]);
+                say(
+                  all[0] === id
+                    ? `Hooray for ${BUGS[id].name}! And a ribbon for everybody!`
+                    : `${BUGS[all[0]].name} is first, and there's a ribbon for everybody!`
+                );
+              },
+            },
+          })(s))
+      );
+      tell(RACE_WORDS.ready);
+    });
+  };
+
   const goMap = () => {
     window.clearTimeout(savedTimer.current);
     behindCurtain(() => {
@@ -469,8 +711,17 @@ export default function BugSafari() {
       setCaption("");
       explore.current = null;
       raise.current = null;
+      trickMode.current = null;
+      race.current = null;
+      inspect.current = null;
       stage.current?.setMode(null);
-      say("Where shall we go?");
+      // A new version may have brought places that are open already.
+      const p = readProgress();
+      const opened = newPlace(p);
+      if (opened) {
+        writeProgress({ ...p, seenPlaces: [...p.seenPlaces, opened] });
+        startCheers([{ kind: "place", place: opened }]);
+      } else say("Where shall we go?");
     });
   };
 
@@ -565,6 +816,23 @@ export default function BugSafari() {
     );
   };
 
+  const openRare = (id: RareId) => {
+    if (!readProgress().rare[id]) {
+      play("locked");
+      tell(
+        `A rare colour! Learn all three secrets of the ${BUGS[id].name}, and one day it may turn up.`
+      );
+      return;
+    }
+    play("tap");
+    stage.current?.setPaused(false);
+    startLook(
+      { id, from: "book", isNew: false, isRare: true },
+      `${RARES[id].name}. ${RARES[id].text}`,
+      null
+    );
+  };
+
   /**
    * A shadow in the tray: its clue first, then a look its way. One that hides
    * by matching tells where it likes to be before it gives itself away.
@@ -623,7 +891,8 @@ export default function BugSafari() {
     hideCounter();
     mode.focus(null);
     if (tool === "legs") {
-      if (bug.legs === 0) tellLook(LEG_WORDS[0], "legs");
+      if (bug.legs === 0)
+        tellLook(LEG_WORDS_OF[bug.id] ?? LEG_WORDS[0], "legs");
       else {
         tellLook("Let's count the legs together!", "legs");
         mode.countLegs();
@@ -634,7 +903,7 @@ export default function BugSafari() {
     } else if (tool === "song") {
       sing(bug.id);
       mode.show();
-      setLookText(`This is the sound a ${bug.name} makes. Shh, listen!`);
+      setLookText(`This is the sound ${withA(bug.name)} makes. Shh, listen!`);
       setActive("song");
     } else if (tool === "size") {
       tellLook(
@@ -672,6 +941,7 @@ export default function BugSafari() {
   // The engine outlives renders, so it always calls the latest of these.
   const latest = useRef({
     goRaise,
+    goTrick,
     goRescue,
     onCatch,
     onHelp,
@@ -683,6 +953,7 @@ export default function BugSafari() {
   useEffect(() => {
     latest.current = {
       goRaise,
+      goTrick,
       goRescue,
       onCatch,
       onHelp,
@@ -720,6 +991,7 @@ export default function BugSafari() {
       explore.current = null;
       inspect.current = null;
       raise.current = null;
+      trickMode.current = null;
     };
   }, []);
 
@@ -739,12 +1011,24 @@ export default function BugSafari() {
         legs: () => inspect.current?.legCount(),
         raiseStep: () => raise.current?.step(),
         act: () => raise.current?.act(),
-        portrait: (id: BugId, size: number, turn?: number, tilt?: number) => {
+        portrait: (
+          id: BugId,
+          size: number,
+          turn?: number,
+          tilt?: number,
+          isRare?: boolean
+        ) => {
           const e = engine.current;
           if (!e) return null;
           const shots = e.createPortraits(size);
-          const url = shots.take(id, turn, tilt);
+          const url = shots.take(id, turn, tilt, isRare);
           shots.dispose();
+          return url;
+        },
+        hatPicture: (id: HatId, size: number) => {
+          const shots = engine.current?.createPortraits(size);
+          const url = shots?.hat(id) ?? null;
+          shots?.dispose();
           return url;
         },
         progress: readProgress,
@@ -754,13 +1038,21 @@ export default function BugSafari() {
           latest.current.startLook({ id, from: "garden", isNew: false }, "", 0),
         raise: (id: BabyId = "monarch") => latest.current.goRaise(id),
         rescue: () => latest.current.goRescue(),
+        trick: (id: TrickId) => latest.current.goTrick(id),
+        targets: () => trickMode.current?.targets() ?? [],
+        win: () => trickMode.current?.win(),
       }),
     []
   );
 
   const isWorld = screen === "place" || screen === "garden";
   const isPaper =
-    (screen === "map" || screen === "book" || screen === "babies") && !look;
+    (screen === "map" ||
+      screen === "book" ||
+      screen === "babies" ||
+      screen === "racers" ||
+      screen === "tricks") &&
+    !look;
 
   return (
     <GameShell
@@ -831,6 +1123,18 @@ export default function BugSafari() {
                     play("tap");
                     goRescue();
                   }}
+                  onTricks={() => {
+                    play("tap");
+                    goTricks();
+                  }}
+                  onDress={() => {
+                    play("tap");
+                    goDress();
+                  }}
+                  onRace={() => {
+                    play("tap");
+                    goRacers();
+                  }}
                   onBook={() => openBook("map")}
                   onSettings={() => setIsSettingsOpen(true)}
                   onSay={(text) => {
@@ -861,6 +1165,7 @@ export default function BugSafari() {
                 caption={caption}
                 onRepeat={() => say(caption)}
                 onOpen={openPage}
+                onRare={openRare}
                 onBack={closeBook}
               />
             )}
@@ -873,6 +1178,98 @@ export default function BugSafari() {
                 onBack={() => {
                   play("tap");
                   goMap();
+                }}
+              />
+            )}
+            {screen === "dress" && (
+              <DressUp
+                progress={progress}
+                bug={model}
+                hat={hat}
+                onBug={(id) => {
+                  play("again");
+                  say(BUGS[id].name);
+                  poseFor(id, hat);
+                }}
+                onHat={onHat}
+                onSnap={snap}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {screen === "racers" && (
+              <RacePick
+                progress={progress}
+                onPick={(id) => {
+                  play("new");
+                  goRace(id);
+                }}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {screen === "race" && (
+              <RaceHud
+                mine={model}
+                order={order}
+                caption={caption}
+                onRepeat={() => say(caption)}
+                onCheer={() => {
+                  play("star");
+                  race.current?.cheer();
+                }}
+                onAgain={() => {
+                  play("tap");
+                  goRacers();
+                }}
+                onBack={() => {
+                  play("tap");
+                  goRacers();
+                }}
+              />
+            )}
+            {screen === "tricks" && (
+              <Tricks
+                progress={progress}
+                onPick={(id) => {
+                  play("tap");
+                  goTrick(id);
+                }}
+                onLocked={(text) => {
+                  play("locked");
+                  say(text);
+                }}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {screen === "trick" && (
+              <TrickHud
+                trick={trick}
+                progress={progress}
+                caption={caption}
+                onRepeat={() => say(caption)}
+                onReal={() => {
+                  play("tap");
+                  tell(TRICKS[trick].real);
+                }}
+                onAsk={(id) => {
+                  play("tap");
+                  tell(
+                    progress.met[id]
+                      ? `${BUGS[id].name}. It might turn up again!`
+                      : `Who am I? ${BUGS[id].clue}`
+                  );
+                }}
+                onBack={() => {
+                  play("tap");
+                  goTricks();
                 }}
               />
             )}
@@ -939,6 +1336,11 @@ export default function BugSafari() {
             <LookPanel
               bug={BUGS[look.id]}
               stars={starsOf(progress, look.id)}
+              rareName={
+                look.isRare && isRareId(look.id)
+                  ? RARES[look.id].name
+                  : undefined
+              }
               isNew={look.isNew}
               text={lookText}
               active={active}
@@ -955,6 +1357,21 @@ export default function BugSafari() {
               onLeave={onLeave}
             />
           </>
+        )}
+
+        {photo && screen === "dress" && (
+          <DressPhoto
+            picture={photo.url}
+            title={photo.title}
+            onKeep={() => {
+              play("tap");
+              void keepPicture(photo.url, "bug-safari");
+            }}
+            onClose={() => {
+              play("tap");
+              setPhoto(null);
+            }}
+          />
         )}
 
         {cheers.length > 0 && (

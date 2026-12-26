@@ -1,6 +1,7 @@
 import { trackGame } from "@/lib/analytics/trackGame";
 import type { BabyId } from "./babies";
 import type { BugId, PlaceId } from "./bugs";
+import type { TrickId } from "./tricks";
 
 /**
  * Anonymous counts for the dashboard, and the game's only caller of
@@ -8,7 +9,16 @@ import type { BugId, PlaceId } from "./bugs";
  * can say who played, and the explorer's name must never come near it.
  */
 
-export type OpenedId = PlaceId | "garden" | "book" | "rescue" | "raise";
+export type OpenedId =
+  | PlaceId
+  | TrickId
+  | "garden"
+  | "book"
+  | "rescue"
+  | "raise"
+  | "tricks"
+  | "dress"
+  | "race";
 
 const opened = new Set<OpenedId>();
 

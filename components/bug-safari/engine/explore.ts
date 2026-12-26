@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { BUGS, type BugId, type Way } from "@/lib/bug-safari/bugs";
+import { isRareId, RARE_CHANCE } from "@/lib/bug-safari/rare";
 import { helpsIn, type Help, type HelpId } from "@/lib/bug-safari/helps";
 import {
   buildHabitat,
@@ -22,7 +23,7 @@ import type { Mode, PointerInfo, Stage } from "./stage";
 import { createTool, type ToolId } from "./tools";
 
 /** How big each one is drawn: true sizes would hide an ant beside a moth. */
-const DRAWN: Record<BugId, number> = {
+export const DRAWN: Record<BugId, number> = {
   ladybug: 0.85,
   monarch: 1.0,
   bumblebee: 0.95,
@@ -53,6 +54,44 @@ const DRAWN: Record<BugId, number> = {
   leafcutter: 1.1,
   orchidmantis: 1.15,
   giraffeweevil: 1.1,
+  earthworm: 1.5,
+  gardenant: 0.9,
+  earwig: 1.05,
+  centipede: 1.4,
+  millipede: 1.4,
+  slug: 1.5,
+  housefly: 0.85,
+  molecricket: 1.35,
+  inchworm: 1.1,
+  shieldbug: 1,
+  thornbug: 0.7,
+  acornweevil: 1,
+  mosquito: 0.9,
+  scorpion: 1.6,
+  tarantula: 1.6,
+  fogbeetle: 1.1,
+  velvetmite: 0.8,
+  honeypotant: 1.1,
+  antlion: 1.05,
+  dungbeetle: 1.2,
+  jewelbeetle: 1.1,
+  whirligig: 0.8,
+  waterboatman: 0.95,
+  dragonflynymph: 1.2,
+  waterscorpion: 1.25,
+  springtail: 0.7,
+  rosymaplemoth: 1.05,
+  elephanthawkmoth: 1.15,
+  atlasmoth: 1.6,
+  cockchafer: 1.1,
+  lacewing: 1,
+  glowworm: 1.05,
+  headlightbeetle: 1.2,
+  railroadworm: 1.4,
+  leafinsect: 1.3,
+  deadleafbutterfly: 1.15,
+  tortoisebeetle: 0.8,
+  peacockspider: 1,
 };
 
 const FLY_SPEED: Partial<Record<BugId, number>> = {
@@ -90,7 +129,7 @@ export interface HoldInfo {
 }
 
 export interface ExploreEvents {
-  onCatch: (id: BugId) => void;
+  onCatch: (id: BugId, isRare: boolean) => void;
   onHelp: (help: Help) => void;
   /** A bug in trouble is here. */
   onTrouble: (help: Help) => void;
@@ -114,6 +153,8 @@ export interface ExploreOptions {
   isReduced: boolean;
   /** Off for the title's quiet view. */
   isLive?: boolean;
+  /** Always the rare colour where there is one (tests and pictures). */
+  isRareSure?: boolean;
   /** Water Rescue: only these, all waiting for a boat from the start. */
   rescues?: readonly Help[];
   events: ExploreEvents;
@@ -123,6 +164,8 @@ type Doing = "rest" | "go" | "air" | "hop" | "wait" | "caught" | "leave";
 
 interface Critter {
   id: BugId;
+  /** In its rare colour. */
+  isRare: boolean;
   way: Way;
   model: BugModel;
   holder: THREE.Group;
@@ -248,7 +291,15 @@ export function createExplore(options: ExploreOptions) {
       id: BugId,
       opts: { help?: Help; hide?: Hide; isNear?: boolean } = {}
     ): Critter => {
-      const model = buildBug(id);
+      // Never two at once, and only for somebody who knows it well.
+      const isRare =
+        !isGarden &&
+        !opts.help &&
+        isRareId(id) &&
+        (options.starsOf?.(id) ?? 0) >= 3 &&
+        !critters.some((other) => other.isRare) &&
+        (options.isRareSure || rand() < RARE_CHANCE);
+      const model = buildBug(id, isRare);
       const holder = new THREE.Group();
       holder.add(model.root);
       const scale = DRAWN[id];
@@ -257,6 +308,7 @@ export function createExplore(options: ExploreOptions) {
       const way = opts.hide ? "hide" : waysOf(id);
       const c: Critter = {
         id,
+        isRare,
         way,
         model,
         holder,
@@ -291,8 +343,12 @@ export function createExplore(options: ExploreOptions) {
         c.doing = "wait";
         c.heading = between(0.4, 1.4);
       } else if (way === "hide") {
-        const free =
-          opts.hide ?? habitat.hides[Math.floor(rand() * habitat.hides.length)];
+        // One each, while there are enough to go round.
+        const empty = habitat.hides.filter(
+          (hide) => !critters.some((one) => one.hide === hide)
+        );
+        const from = empty.length ? empty : habitat.hides;
+        const free = opts.hide ?? from[Math.floor(rand() * from.length)];
         c.hide = free;
         c.pos.copy(free.at);
         c.pos.y = 0.06;
@@ -883,12 +939,12 @@ export function createExplore(options: ExploreOptions) {
         }
         events.onHold(null);
         if (before < 1 && c.part >= 1) {
-          const { id } = c;
+          const { id, isRare } = c;
           const hide = c.way === "hide";
           remove(c);
           letGo();
           later.push({ at: clock + (hide ? 10 : 4), run: () => add(id) });
-          events.onCatch(id);
+          events.onCatch(id, isRare);
         }
       }
 

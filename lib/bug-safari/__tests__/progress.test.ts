@@ -1,4 +1,15 @@
-import { ALL_BUGS, BUG_IDS, PLACE_IDS, PLACES, bugsIn } from "../bugs";
+import {
+  ALL_BUGS,
+  BUG_IDS,
+  BUGS,
+  HIDEOUTS,
+  PLACE_IDS,
+  PLACES,
+  bugsIn,
+  trickBugs,
+} from "../bugs";
+import { RARES } from "../rare";
+import { READY_TRICKS, TRICKS } from "../tricks";
 import { BABIES } from "../babies";
 import { HELPS, RESCUE_WORDS, WATER_RESCUES } from "../helps";
 import {
@@ -7,6 +18,7 @@ import {
   kindsMet,
   meet,
   newProgress,
+  RANKS,
   rankFor,
   starsOf,
   type Progress,
@@ -20,11 +32,30 @@ const met = (count: number): Progress =>
 
 describe("the bugs", () => {
   it("puts somebody in every place", () => {
-    for (const place of PLACE_IDS) expect(bugsIn(place)).toHaveLength(5);
+    for (const place of PLACE_IDS)
+      expect(bugsIn(place).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("leaves nobody out who can be found, and nobody in who can't", () => {
+    const places = PLACE_IDS.flatMap(bugsIn);
+    expect(places.length + trickBugs().length).toBe(ALL_BUGS.length);
+    for (const bug of trickBugs()) {
+      expect(READY_TRICKS).toContain(bug.trick);
+      expect(TRICKS[bug.trick!].bugs).toContain(bug.id);
+    }
+  });
+
+  it("has a second hint for everybody who sits still and hides", () => {
+    for (const bug of ALL_BUGS) {
+      if (bug.way !== "perch") continue;
+      const hint = HIDEOUTS[bug.id] ?? "";
+      expect(hint).not.toBe("");
+      expect(hint.length).toBeLessThanOrEqual(120);
+    }
   });
 
   it("keeps what is read aloud short", () => {
-    for (const bug of ALL_BUGS) {
+    for (const bug of Object.values(BUGS)) {
       for (const text of [
         bug.clue,
         bug.outside,
@@ -36,6 +67,24 @@ describe("the bugs", () => {
       expect(bug.spots).toHaveLength(3);
     }
   });
+});
+
+it("keeps the tricks' words short, and opens them with bugs that are there", () => {
+  let last = 0;
+  for (const id of READY_TRICKS) {
+    const { hello, real, bugs, opensAt } = TRICKS[id];
+    expect(hello.length).toBeLessThanOrEqual(120);
+    expect(real.length).toBeLessThanOrEqual(120);
+    expect(bugs.length).toBeGreaterThan(0);
+    expect(opensAt).toBeGreaterThan(last);
+    expect(opensAt).toBeLessThanOrEqual(30);
+    last = opensAt;
+  }
+});
+
+it("keeps the rare colours' words short", () => {
+  for (const { text } of Object.values(RARES))
+    expect(text.length).toBeLessThanOrEqual(120);
 });
 
 it("keeps the babies' and the rescues' words short too", () => {
@@ -96,7 +145,9 @@ describe("meeting a bug", () => {
     expect(meet(met(1), BUG_IDS[1]).rank).toBeNull();
     expect(meet(met(4), BUG_IDS[4]).rank?.name).toBe("Bug Scout");
     expect(rankFor(26).name).toBe("Bug Professor");
-    expect(rankFor(BUG_IDS.length).name).toBe("Bug Champion");
+    expect(rankFor(30).name).toBe("Bug Champion");
+    expect(rankFor(BUG_IDS.length)).toBe(RANKS[RANKS.length - 1]);
+    expect(RANKS[RANKS.length - 1].at).toBeLessThanOrEqual(ALL_BUGS.length);
   });
 });
 

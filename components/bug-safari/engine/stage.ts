@@ -31,6 +31,8 @@ export interface Stage {
   setPaused: (isPaused: boolean) => void;
   info: () => { calls: number; triangles: number };
   size: () => { width: number; height: number };
+  /** What is on the canvas this very moment. */
+  photo: () => HTMLCanvasElement;
   /** Runs the world ahead without waiting (tests and pictures). */
   skip: (seconds: number) => void;
   dispose: () => void;
@@ -146,6 +148,15 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       triangles: renderer.info.render.triangles,
     }),
     size: () => ({ width, height }),
+    photo() {
+      // Read straight after drawing, before the browser clears it.
+      if (mode) renderer.render(mode.scene, mode.camera);
+      const copy = document.createElement("canvas");
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      copy.getContext("2d")?.drawImage(canvas, 0, 0);
+      return copy;
+    },
     skip(seconds) {
       for (let left = seconds; left > 0; left -= MAX_STEP) {
         t += MAX_STEP;

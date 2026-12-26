@@ -2,6 +2,7 @@ import { GAME_EVENTS, isValidGameProps } from "@/lib/analytics/gameEvents";
 import { trackDone, trackFound, trackOpen } from "../analytics";
 import { BABY_IDS } from "../babies";
 import { BUG_IDS, PLACE_IDS } from "../bugs";
+import { TRICK_IDS } from "../tricks";
 
 const trackGame = jest.fn();
 jest.mock("@/lib/analytics/trackGame", () => ({
@@ -12,13 +13,19 @@ beforeEach(() => trackGame.mockClear());
 it("lists the game's own bugs, places and babies", () => {
   expect(GAME_EVENTS.bs_found.props.bug.values).toEqual(BUG_IDS);
   expect(GAME_EVENTS.bs_found.props.kinds.max).toBe(BUG_IDS.length);
-  expect(GAME_EVENTS.bs_open.props.where.values).toEqual([
-    ...PLACE_IDS,
-    "garden",
-    "book",
-    "rescue",
-    "raise",
-  ]);
+  expect([...GAME_EVENTS.bs_open.props.where.values].sort()).toEqual(
+    [
+      ...PLACE_IDS,
+      ...TRICK_IDS,
+      "garden",
+      "book",
+      "rescue",
+      "raise",
+      "tricks",
+      "dress",
+      "race",
+    ].sort()
+  );
   expect(GAME_EVENTS.bs_done.props.what.values).toEqual([
     "rescue",
     ...BABY_IDS,
