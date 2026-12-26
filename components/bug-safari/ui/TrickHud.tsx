@@ -29,7 +29,7 @@ export default function TrickHud({
     <div
       className={`pointer-events-none absolute inset-0 flex flex-col justify-between ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 short:flex-nowrap">
         <Push
           label="Back to the tricks"
           icon="back"
@@ -37,7 +37,7 @@ export default function TrickHud({
           onClick={onBack}
           testId="back"
         />
-        <div className="order-3 flex w-full justify-center md:order-none md:w-auto md:flex-1">
+        <div className="order-3 flex w-full justify-center md:order-none md:w-auto md:flex-1 short:order-none short:w-auto short:flex-1">
           <Caption key={caption} text={caption} onRepeat={onRepeat} />
         </div>
         <Push label="For real?" onClick={onReal} testId="for-real" />

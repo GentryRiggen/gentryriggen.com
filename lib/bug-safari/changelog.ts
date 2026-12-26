@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-26",
+    title: "Fwoop!",
+    highlights: [
+      "New trick: Fwoop! Suck up the tiniest bugs with a real bug catcher's tube, and meet the springtail, the tortoise beetle and more",
+      "New trick: Magic Purple Light. Scorpions glow in it! Find them in the dark, and don't be fooled by the stones",
+      "On a phone held sideways, the words stay out of the way of the tricks",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-26",
     title: "Way more bugs!",

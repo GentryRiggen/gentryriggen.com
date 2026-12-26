@@ -181,6 +181,8 @@ export const READY_TRICKS: readonly TrickId[] = [
   "stomp",
   "dip",
   "lamp",
+  "fwoop",
   "flash",
   "seek",
+  "purple",
 ];
