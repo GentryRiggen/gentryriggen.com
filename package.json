@@ -70,7 +70,7 @@
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
     "eslint": "^9",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "^10.1.8",
     "fake-indexeddb": "^6.2.9",
     "firebase-tools": "15.34.1",
