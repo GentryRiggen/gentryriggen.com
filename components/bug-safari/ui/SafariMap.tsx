@@ -1,4 +1,7 @@
 import { placeUrl, trickUrl } from "@/lib/bug-safari/art";
+import { helperTitle, nextHelperTitle } from "@/lib/bug-safari/helps";
+import { mastered, SNEAKY } from "@/lib/bug-safari/hiding";
+import { MYSTERY_AT, suspects } from "@/lib/bug-safari/mystery";
 import {
   ALL_BUGS,
   bugsIn,
@@ -17,6 +20,7 @@ import {
 } from "@/lib/bug-safari/progress";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import Icon, { type IconId } from "./icons";
+import { hiders } from "./HideGame";
 import { Push } from "./kit";
 
 interface SafariMapProps {
@@ -28,6 +32,8 @@ interface SafariMapProps {
   onTricks: () => void;
   onDress: () => void;
   onRace: () => void;
+  onMystery: () => void;
+  onHide: () => void;
   onBook: () => void;
   onSettings: () => void;
   onSay: (text: string) => void;
@@ -48,6 +54,8 @@ export default function SafariMap({
   onTricks,
   onDress,
   onRace,
+  onMystery,
+  onHide,
   onBook,
   onSettings,
   onSay,
@@ -56,6 +64,11 @@ export default function SafariMap({
   const rank = rankFor(kinds);
   const next = nextRank(kinds);
   const helps = helpsDone(progress);
+  const kindness = helperTitle(helps);
+  const kinder = nextHelperTitle(helps);
+  const masters = mastered(progress);
+  const canHide = hiders(progress).length > 0;
+  const hasMystery = suspects(progress).length >= MYSTERY_AT;
   return (
     <div
       className={`bs-canvas absolute inset-0 flex flex-col gap-3 overflow-y-auto text-[#26331f] sm:gap-4 dark:text-[#26331f] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
@@ -67,7 +80,9 @@ export default function SafariMap({
             onSay(
               next
                 ? `You are a ${rank.name}! Find ${bugs(next.at - kinds)} to become a ${next.name}.`
-                : `You are a ${rank.name}! You found every single bug!`
+                : masters < SNEAKY.length
+                  ? `You are ${rank.name}! You are a Master Seeker of ${masters} of the ${SNEAKY.length} bugs that hide.`
+                  : `You are ${rank.name}, and Master Seeker of every bug that hides!`
             )
           }
           className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left text-[#f8efd6] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none"
@@ -97,9 +112,7 @@ export default function SafariMap({
             type="button"
             onClick={() =>
               onSay(
-                helps === 1
-                  ? "You helped one bug in trouble. That was kind!"
-                  : `You helped ${helps} bugs in trouble. That was kind!`
+                `You are a ${kindness?.name}! You helped ${helps === 1 ? "one bug" : `${helps} bugs`} in trouble.${kinder ? ` At ${kinder.at} you'll be a ${kinder.name}.` : ""}`
               )
             }
             aria-label={`${helps} bugs helped`}
@@ -148,7 +161,7 @@ export default function SafariMap({
       </div>
 
       {/* What's in the backpack. */}
-      <div className="grid grid-cols-2 gap-3 pb-1 landscape:grid-flow-col landscape:auto-cols-fr landscape:grid-cols-none">
+      <div className="grid grid-cols-2 gap-3 pb-1 landscape:grid-cols-5">
         <Ticket
           name="Bug Book"
           icon="book"
@@ -162,6 +175,34 @@ export default function SafariMap({
           badge={untriedTricks(progress).length > 0 ? "NEW!" : undefined}
           testId="open-tricks"
           onClick={onTricks}
+        />
+        <Ticket
+          name="Bug Mystery"
+          icon="look"
+          tone="bg-[#5b4a86] text-[#fff8e4]"
+          isLocked={!hasMystery}
+          testId="open-mystery"
+          className="col-span-2"
+          onClick={() =>
+            hasMystery
+              ? onMystery()
+              : onSay(
+                  `Find ${MYSTERY_AT} different bugs first. Then you can solve a mystery!`
+                )
+          }
+        />
+        <Ticket
+          name="Hide a Bug"
+          picture={trickUrl("seek")}
+          isLocked={!canHide}
+          testId="open-hide"
+          onClick={() =>
+            canHide
+              ? onHide()
+              : onSay(
+                  "Find a bug that hides first, like the praying mantis. Then you can hide it for somebody!"
+                )
+          }
         />
         <Ticket
           name="My Garden"
@@ -205,7 +246,7 @@ export default function SafariMap({
           onClick={onRaise}
         />
         <Ticket
-          name="Water Rescue"
+          name="Bug Rescue"
           picture={placeUrl("rescue")}
           testId="open-rescue"
           onClick={onRescue}
@@ -265,7 +306,7 @@ function Ticket({
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className={`bs-display relative flex h-20 cursor-pointer items-center gap-3 overflow-hidden rounded-[12px_18px_10px_16px] border-[3px] border-[#26331f] pr-3 text-left text-[1.3rem] leading-none shadow-[0_5px_0_#14200f] transition-[transform,box-shadow] duration-75 active:translate-y-1 active:shadow-[0_1px_0_#14200f] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.4rem] short:h-16 ${tone} ${className}`}
+      className={`bs-display relative flex h-20 cursor-pointer items-center landscape:h-17 gap-3 overflow-hidden rounded-[12px_18px_10px_16px] border-[3px] border-[#26331f] pr-3 text-left text-[1.3rem] leading-none short:text-lg shadow-[0_5px_0_#14200f] transition-[transform,box-shadow] duration-75 active:translate-y-1 active:shadow-[0_1px_0_#14200f] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.4rem] short:h-16 ${tone} ${className}`}
     >
       {picture ? (
         // eslint-disable-next-line @next/next/no-img-element

@@ -14,6 +14,8 @@ interface ExploreHudProps {
   onBook: () => void;
   onSettings: () => void;
   onAsk: (id: BugId) => void;
+  /** The clues again, while there is a mystery to solve. */
+  onClues?: () => void;
 }
 
 /** Over the world: the way back, what was said, and who to look for. */
@@ -26,6 +28,7 @@ export default function ExploreHud({
   onBook,
   onSettings,
   onAsk,
+  onClues,
 }: ExploreHudProps) {
   return (
     <div
@@ -43,6 +46,16 @@ export default function ExploreHud({
           <Caption key={caption} text={caption} onRepeat={onRepeat} />
         </div>
         <div className="flex gap-3">
+          {onClues && (
+            <Push
+              label="The mystery's clues"
+              icon="look"
+              tone="sun"
+              isIconOnly
+              onClick={onClues}
+              testId="clues"
+            />
+          )}
           <Push label="Bug Book" icon="book" isIconOnly onClick={onBook} />
           <Push
             label="Sound and settings"

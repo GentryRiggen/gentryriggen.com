@@ -24,8 +24,25 @@ import {
 } from "@/lib/bug-safari/bugs";
 import { CHANGELOG } from "@/lib/bug-safari/changelog";
 import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
-import { RESCUE_WORDS, WATER_RESCUES, type Help } from "@/lib/bug-safari/helps";
-import { kindsMet, meet, newPlace, starsOf } from "@/lib/bug-safari/progress";
+import {
+  callFor,
+  helperTitle,
+  RESCUE_COUNT,
+  RESCUE_PLACES,
+  RESCUE_WORDS,
+  type Help,
+  type RescuePlace,
+} from "@/lib/bug-safari/helps";
+import { hideLevel, isSneaky } from "@/lib/bug-safari/hiding";
+import { newMystery, whyNot, type Mystery } from "@/lib/bug-safari/mystery";
+import {
+  helpsDone,
+  kindsMet,
+  meet,
+  newPlace,
+  starsOf,
+} from "@/lib/bug-safari/progress";
+import { isReady } from "@/lib/bug-safari/rareTrail";
 import {
   HAT_IDS,
   HAT_NAMES,
@@ -38,7 +55,7 @@ import { TRICKS, type TrickId } from "@/lib/bug-safari/tricks";
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { useBugAudio } from "./audio/useBugAudio";
-import type { Explore } from "./engine/explore";
+import type { Explore, ExploreOptions } from "./engine/explore";
 import type { Inspect, SpotOnScreen } from "./engine/inspect";
 import type { Race } from "./engine/race";
 import type { Raise } from "./engine/raise";
@@ -57,6 +74,8 @@ import Cheer, { cheerWords, type CheerNews } from "./ui/Cheer";
 import DressUp, { DressPhoto } from "./ui/DressUp";
 import ExploreHud, { HoldRing, RING_LENGTH } from "./ui/ExploreHud";
 import { Confetti } from "./ui/kit";
+import { HandOver, HiderPick, HideHud } from "./ui/HideGame";
+import MysteryCard from "./ui/MysteryCard";
 import LookPanel, { type LookTool } from "./ui/LookPanel";
 import NameAsk from "./ui/NameAsk";
 import RaceHud, { RacePick } from "./ui/RaceHud";
@@ -86,7 +105,12 @@ type Screen =
   | "trick"
   | "dress"
   | "racers"
-  | "race";
+  | "race"
+  | "mystery"
+  | "hiders"
+  | "hiding"
+  | "handover"
+  | "seeking";
 
 interface Look {
   id: BugId;
@@ -176,6 +200,11 @@ export default function BugSafari() {
   const [raiseStep, setRaiseStep] = useState<RaiseStep>("egg");
   const [saved, setSaved] = useState(0);
   const [isAllSaved, setIsAllSaved] = useState(false);
+  const [rescueAt, setRescueAt] = useState<RescuePlace>("pond");
+  const [mystery, setMystery] = useState<Mystery | null>(null);
+  const [clues, setClues] = useState(1);
+  const [trail, setTrail] = useState<RareId | null>(null);
+  const [hidden, setHidden] = useState<{ id: BugId; at: number } | null>(null);
   const [isDry, setIsDry] = useState(false);
 
   const { play, sing, say } = useBugAudio(
@@ -202,6 +231,10 @@ export default function BugSafari() {
   const asked = useRef<{ id: BugId; times: number } | null>(null);
   const captionTimer = useRef(0);
   const savedTimer = useRef(0);
+  const lastCall = useRef<BugId[]>([]);
+  const lastMysteries = useRef<BugId[]>([]);
+  const hints = useRef(0);
+  const waitingTitle = useRef("");
 
   /** Says it and shows it, for a while or until something else is said. */
   const tell = useCallback(
@@ -318,6 +351,21 @@ export default function BugSafari() {
     if (isNew && bugsIn(home).every((bug) => after.met[bug.id]))
       news.push({ kind: "all", place: home });
     if (rank) news.push({ kind: "rank", name: rank.name });
+    const level = hideLevel(after.met[id] ?? 0);
+    if (
+      isSneaky(id) &&
+      (level === 3 || level === 4) &&
+      level > hideLevel(before.met[id] ?? 0)
+    )
+      news.push({ kind: "seeker", bug: id, level });
+    const isSolved = mystery?.id === id && screen !== "seeking";
+    if (isSolved) {
+      setMystery(null);
+      news.push({ kind: "solved", bug: id });
+    }
+    if (screen === "seeking") news.push({ kind: "found", bug: id });
+    // A guess at the mystery that wasn't it: what gives it away.
+    const isWrong = mystery !== null && !isSolved && screen === "place";
     if (opened) {
       after.seenPlaces = [...after.seenPlaces, opened];
       news.push({ kind: "place", place: opened });
@@ -332,12 +380,14 @@ export default function BugSafari() {
       { id, from: "catch", isNew: isNew || isFirstRare, isRare },
       rareId
         ? `Wow! ${withA(RARES[rareId].name)}! ${RARES[rareId].text}`
-        : isNew
-          ? `You found ${withA(name)}! ${secrets[star]}`
-          : secret === null
-            ? `Hello again, ${name}! ${secrets[star]}`
-            : `It's ${withA(name)}! Here's a new secret. ${secrets[star]}`,
-      rareId ? null : star
+        : isWrong && !isNew
+          ? `It's ${withA(name)}! ${whyNot(id, mystery.id)}`
+          : isNew
+            ? `You found ${withA(name)}! ${secrets[star]}`
+            : secret === null
+              ? `Hello again, ${name}! ${secrets[star]}`
+              : `It's ${withA(name)}! Here's a new secret. ${secrets[star]}`,
+      rareId || (isWrong && !isNew) ? null : star
     );
   };
 
@@ -377,7 +427,7 @@ export default function BugSafari() {
   const enter = (
     scene: PlaceId | "garden",
     isLive = true,
-    rescues?: readonly Help[]
+    extra: Pick<ExploreOptions, "rescues" | "trail" | "hiding"> = {}
   ) => {
     const e = engine.current;
     if (!e || !stage.current) return;
@@ -395,10 +445,10 @@ export default function BugSafari() {
               : bug.place === scene && !bug.trick
           ).map((bug) => bug.id),
           isGarden,
-          starsOf: (id) => starsOf(readProgress(), id),
+          timesOf: (id) => readProgress().met[id] ?? 0,
           isReduced,
           isLive,
-          rescues,
+          ...extra,
           events: {
             onCatch: (id, isRare) => {
               if (isGarden) {
@@ -450,16 +500,34 @@ export default function BugSafari() {
     });
     play("help");
     tell(help.thanks);
-    if (screen !== "rescue") return;
+    const helps = helpsDone(p) + 1;
+    const title = helperTitle(helps);
+    if (title && title !== helperTitle(helps - 1))
+      waitingTitle.current = title.name;
     const now = saved + 1;
-    setSaved(now);
-    if (now < WATER_RESCUES.length) return;
-    trackDone("rescue");
-    // The last one flies off first, and its own words are heard.
+    if (screen === "rescue") {
+      setSaved(now);
+      if (now < RESCUE_COUNT) return;
+      trackDone("rescue");
+    } else if (!waitingTitle.current) return;
+    // The last one goes home first, and its own words are heard.
+    window.clearTimeout(savedTimer.current);
     savedTimer.current = window.setTimeout(() => {
-      play("cheer");
-      setIsAllSaved(true);
-      tell(RESCUE_WORDS.done, true);
+      const name = waitingTitle.current;
+      // Looking closely at somebody: it is told after.
+      if (name && inspect.current) {
+        waitingCheers.current.push({ kind: "rank", name });
+        waitingTitle.current = "";
+        return;
+      }
+      if (screen === "rescue") {
+        play("cheer");
+        setIsAllSaved(true);
+        tell(RESCUE_WORDS[rescueAt].done, true);
+      }
+      if (!name) return;
+      waitingTitle.current = "";
+      startCheers([{ kind: "rank", name }]);
     }, captionMs(help.thanks));
   };
 
@@ -486,30 +554,131 @@ export default function BugSafari() {
     arc.current.style.stroke = info.isHelp ? "#ff8398" : "#ffc83a";
   };
 
-  const goPlace = (id: PlaceId) => {
+  const goPlace = (id: PlaceId, looking: RareId | null = null) => {
     trackOpen(id);
+    window.clearTimeout(savedTimer.current);
     behindCurtain(() => {
       setPlace(id);
       setScreen("place");
-      enter(id);
-      tell(PLACES[id].hello);
+      setTrail(null);
+      stage.current?.setPaused(false);
+      enter(id, true, { trail: looking });
+      tell(
+        looking
+          ? `Look at every ${BUGS[looking].name} you see. One day soon, one will be a different colour!`
+          : PLACES[id].hello
+      );
     });
   };
 
-  const goRescue = () => {
+  const sayClue = (text: string) => {
+    play("tap");
+    say(text);
+  };
+
+  /** The one being worked out, or a new one. */
+  const goMystery = (isNew = false) => {
+    const next =
+      isNew || !mystery
+        ? newMystery(readProgress(), lastMysteries.current)
+        : mystery;
+    if (!next) return;
+    behindCurtain(() => {
+      setScreen("mystery");
+      setCaption("");
+      explore.current = null;
+      stage.current?.setMode(null);
+      if (next === mystery) {
+        say(next.clues[clues - 1]);
+        return;
+      }
+      lastMysteries.current = [...lastMysteries.current, next.id].slice(-6);
+      setMystery(next);
+      setClues(1);
+      say(`Who am I? ${next.clues[0]}`);
+    });
+  };
+
+  const goHiders = () => {
+    behindCurtain(() => {
+      setScreen("hiders");
+      setCaption("");
+      setHidden(null);
+      explore.current = null;
+      stage.current?.setMode(null);
+      say("Which one will you hide?");
+    });
+  };
+
+  const goHiding = (id: BugId) => {
+    behindCurtain(() => {
+      setModel(id);
+      setScreen("hiding");
+      enter(BUGS[id].place, true, {
+        hiding: { id, at: null, onSpot: () => play("poke") },
+      });
+      explore.current?.lookAt(id);
+      tell(
+        "Tap a yellow dot to hide it there. Slide to see more places!",
+        true
+      );
+    });
+  };
+
+  const hideHere = () => {
+    const at = explore.current?.spot() ?? -1;
+    if (at < 0) return;
+    play("new");
+    behindCurtain(() => {
+      setHidden({ id: model, at });
+      setScreen("handover");
+      setCaption("");
+      explore.current = null;
+      stage.current?.setMode(null);
+      say("All hidden! Now give it to somebody else. No peeking!");
+    });
+  };
+
+  const goSeeking = () => {
+    if (!hidden) return;
+    const { id, at } = hidden;
+    hints.current = 0;
+    play("tap");
+    behindCurtain(() => {
+      setScreen("seeking");
+      enter(BUGS[id].place, true, { hiding: { id, at } });
+      tell(
+        `Somebody hid the ${BUGS[id].name}! Can you find it? Hold your finger on it.`,
+        true
+      );
+    });
+  };
+
+  const hintHidden = () => {
+    if (!hidden) return;
+    play("tap");
+    hints.current += 1;
+    if (hints.current === 1) {
+      tell(HIDEOUTS[hidden.id] ?? BUGS[hidden.id].clue, true);
+      return;
+    }
+    explore.current?.lookAt(hidden.id);
+    tell("You're getting warm! It's in front of you now. Look closely…", true);
+  };
+
+  const goRescue = (at: RescuePlace = "pond") => {
     trackOpen("rescue");
     window.clearTimeout(savedTimer.current);
     behindCurtain(() => {
       setScreen("rescue");
       setSaved(0);
       setIsAllSaved(false);
-      enter(
-        "pond",
-        true,
-        [...WATER_RESCUES].sort(() => Math.random() - 0.5)
-      );
+      setRescueAt(at);
+      const rescues = callFor(at, lastCall.current);
+      lastCall.current = rescues.map((help) => help.bug);
+      enter(at, true, { rescues });
       play("trouble");
-      tell(RESCUE_WORDS.hello, true);
+      tell(RESCUE_WORDS[at].hello, true);
     });
   };
 
@@ -785,6 +954,7 @@ export default function BugSafari() {
     play("tap");
     trackOpen("book");
     setBookFrom(from);
+    setTrail(null);
     setCaption("");
     setScreen("book");
     // The place waits under the book, asleep.
@@ -800,6 +970,7 @@ export default function BugSafari() {
   };
 
   const openPage = (id: BugId) => {
+    setTrail(null);
     const p = readProgress();
     if (!starsOf(p, id)) {
       play("locked");
@@ -817,10 +988,24 @@ export default function BugSafari() {
   };
 
   const openRare = (id: RareId) => {
-    if (!readProgress().rare[id]) {
-      play("locked");
+    const p = readProgress();
+    const home = PLACES[BUGS[id].place].name;
+    setTrail(null);
+    if (!p.rare[id]) {
+      if (!isReady(p, id)) {
+        play("locked");
+        tell(
+          p.met[id]
+            ? `A rare colour! Learn all three secrets of the ${BUGS[id].name} in the ${home} first.`
+            : `A rare colour! It belongs to somebody in the ${home} you haven't met yet.`
+        );
+        return;
+      }
+      play("new");
+      setTrail(id);
       tell(
-        `A rare colour! Learn all three secrets of the ${BUGS[id].name}, and one day it may turn up.`
+        `A ${BUGS[id].name} in a rare colour is out there in the ${home}! Shall we look for it?`,
+        true
       );
       return;
     }
@@ -934,6 +1119,11 @@ export default function BugSafari() {
   const nextCheer = () => {
     play("tap");
     const left = cheers.slice(1);
+    if (cheers[0]?.kind === "found") {
+      setCheers([]);
+      goMap();
+      return;
+    }
     if (left.length) startCheers(left);
     else setCheers([]);
   };
@@ -1037,7 +1227,8 @@ export default function BugSafari() {
         inspect: (id: BugId) =>
           latest.current.startLook({ id, from: "garden", isNew: false }, "", 0),
         raise: (id: BabyId = "monarch") => latest.current.goRaise(id),
-        rescue: () => latest.current.goRescue(),
+        rescue: (at?: RescuePlace) => latest.current.goRescue(at),
+        hiddenSpot: () => explore.current?.spot() ?? -1,
         trick: (id: TrickId) => latest.current.goTrick(id),
         targets: () => trickMode.current?.targets() ?? [],
         win: () => trickMode.current?.win(),
@@ -1051,6 +1242,8 @@ export default function BugSafari() {
       screen === "book" ||
       screen === "babies" ||
       screen === "racers" ||
+      screen === "mystery" ||
+      screen === "hiders" ||
       screen === "tricks") &&
     !look;
 
@@ -1135,6 +1328,14 @@ export default function BugSafari() {
                     play("tap");
                     goRacers();
                   }}
+                  onMystery={() => {
+                    play("tap");
+                    goMystery();
+                  }}
+                  onHide={() => {
+                    play("tap");
+                    goHiders();
+                  }}
                   onBook={() => openBook("map")}
                   onSettings={() => setIsSettingsOpen(true)}
                   onSay={(text) => {
@@ -1157,8 +1358,67 @@ export default function BugSafari() {
                 onBook={() => openBook(screen)}
                 onSettings={() => setIsSettingsOpen(true)}
                 onAsk={askAbout}
+                onClues={
+                  mystery && screen === "place"
+                    ? () => {
+                        play("tap");
+                        goMystery();
+                      }
+                    : undefined
+                }
               />
             )}
+            {screen === "mystery" && mystery && (
+              <MysteryCard
+                progress={progress}
+                mystery={mystery}
+                shown={clues}
+                onSay={sayClue}
+                onClue={() => {
+                  sayClue(mystery.clues[clues]);
+                  setClues(clues + 1);
+                }}
+                onPlace={(id) => {
+                  play("tap");
+                  goPlace(id);
+                }}
+                onOther={() => {
+                  play("tap");
+                  goMystery(true);
+                }}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {screen === "hiders" && (
+              <HiderPick
+                progress={progress}
+                onPick={(id) => {
+                  play("tap");
+                  goHiding(id);
+                }}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {(screen === "hiding" || screen === "seeking") && (
+              <HideHud
+                isPicking={screen === "hiding"}
+                caption={caption}
+                onRepeat={() => say(caption)}
+                onHide={hideHere}
+                onHint={hintHidden}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+            {screen === "handover" && <HandOver onReady={goSeeking} />}
             {screen === "book" && (
               <BugBook
                 progress={progress}
@@ -1166,6 +1426,11 @@ export default function BugSafari() {
                 onRepeat={() => say(caption)}
                 onOpen={openPage}
                 onRare={openRare}
+                trail={trail}
+                onTrail={(id) => {
+                  play("tap");
+                  goPlace(BUGS[id].place, id);
+                }}
                 onBack={closeBook}
               />
             )}
@@ -1276,11 +1541,19 @@ export default function BugSafari() {
             {screen === "rescue" && (
               <RescueHud
                 saved={saved}
-                total={WATER_RESCUES.length}
+                total={RESCUE_COUNT}
                 isDone={isAllSaved}
                 caption={caption}
                 onRepeat={() => say(caption)}
-                onAgain={goRescue}
+                onAgain={() =>
+                  // Somebody else is calling, somewhere else.
+                  goRescue(
+                    RESCUE_PLACES[
+                      (RESCUE_PLACES.indexOf(rescueAt) + 1) %
+                        RESCUE_PLACES.length
+                    ]
+                  )
+                }
                 onBack={() => {
                   play("tap");
                   goMap();
@@ -1383,6 +1656,16 @@ export default function BugSafari() {
               play("tap");
               setCheers([]);
               goPlace(id);
+            }}
+            onMystery={() => {
+              play("tap");
+              setCheers([]);
+              goMystery(true);
+            }}
+            onHide={() => {
+              play("tap");
+              setCheers([]);
+              goHiders();
             }}
           />
         )}

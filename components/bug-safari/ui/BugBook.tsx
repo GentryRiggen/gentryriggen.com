@@ -8,6 +8,8 @@ import {
   type BugId,
 } from "@/lib/bug-safari/bugs";
 import { rareUrl } from "@/lib/bug-safari/art";
+import { seekerMarks, SEEKER_NAMES } from "@/lib/bug-safari/hiding";
+import { waitingRares } from "@/lib/bug-safari/rareTrail";
 import { RARE_IDS, RARES, type RareId } from "@/lib/bug-safari/rare";
 import {
   isOpen,
@@ -16,6 +18,7 @@ import {
   type Progress,
 } from "@/lib/bug-safari/progress";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import Icon from "./icons";
 import { BugPicture, Caption, Push, Stars } from "./kit";
 
 const TABS = [
@@ -45,6 +48,9 @@ interface BugBookProps {
   onRepeat: () => void;
   onOpen: (id: BugId) => void;
   onRare: (id: RareId) => void;
+  /** The rare colour just asked about, when it can be gone looking for. */
+  trail: RareId | null;
+  onTrail: (id: RareId) => void;
   onBack: () => void;
 }
 
@@ -55,8 +61,11 @@ export default function BugBook({
   onRepeat,
   onOpen,
   onRare,
+  trail,
+  onTrail,
   onBack,
 }: BugBookProps) {
+  const waiting = waitingRares(progress);
   const shelf = useRef<HTMLDivElement>(null);
   return (
     <div className="bs-canvas absolute inset-0 flex flex-col text-[#26331f] dark:text-[#26331f]">
@@ -114,6 +123,7 @@ export default function BugBook({
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-5">
               {bugs.map((bug) => {
                 const stars = starsOf(progress, bug.id);
+                const marks = seekerMarks(progress, bug.id);
                 return (
                   <li key={bug.id}>
                     <button
@@ -142,6 +152,12 @@ export default function BugBook({
                             : ""}
                       </span>
                       <Stars count={stars} className="size-5 sm:size-7" />
+                      {marks > 0 && (
+                        <span className="flex items-center gap-1 text-base leading-none text-[#3f6b30] sm:text-lg">
+                          <Icon id="look" className="size-5" />
+                          {SEEKER_NAMES[marks === 2 ? 4 : 3]}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
@@ -179,7 +195,11 @@ export default function BugBook({
                       className={`pointer-events-none aspect-square w-full max-w-36 object-contain ${isMet ? "" : "opacity-35 brightness-0"}`}
                     />
                     <span className="flex min-h-10 items-center text-center text-lg leading-none sm:text-2xl">
-                      {isMet ? RARES[id].name : "?"}
+                      {isMet
+                        ? RARES[id].name
+                        : waiting.includes(id)
+                          ? "Ready to find!"
+                          : "?"}
                     </span>
                   </button>
                 </li>
@@ -190,9 +210,18 @@ export default function BugBook({
         <div className="h-28" />
       </div>
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 flex justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-3 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
         <Caption key={caption} text={caption} onRepeat={onRepeat} />
+        {trail && (
+          <Push
+            label="Let's look!"
+            icon="look"
+            tone="sun"
+            onClick={() => onTrail(trail)}
+            testId="rare-trail"
+          />
+        )}
       </div>
     </div>
   );

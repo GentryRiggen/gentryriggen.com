@@ -11,7 +11,16 @@ import {
 import { RARES } from "../rare";
 import { READY_TRICKS, TRICKS } from "../tricks";
 import { BABIES } from "../babies";
-import { HELPS, RESCUE_WORDS, WATER_RESCUES } from "../helps";
+import {
+  callFor,
+  helperTitle,
+  helpsIn,
+  LAND_RESCUES,
+  RESCUE_COUNT,
+  RESCUE_PLACES,
+  RESCUE_WORDS,
+  WATER_RESCUES,
+} from "../helps";
 import {
   isOpen,
   joinProgress,
@@ -95,8 +104,14 @@ it("keeps the babies' and the rescues' words short too", () => {
       ...baby.eating,
       ...baby.waiting,
     ]),
-    ...WATER_RESCUES.flatMap((help) => [help.ask, help.thanks]),
-    ...Object.values(RESCUE_WORDS),
+    ...[...LAND_RESCUES, ...WATER_RESCUES].flatMap((help) => [
+      help.ask,
+      help.thanks,
+    ]),
+    ...Object.values(RESCUE_WORDS).flatMap((words) => [
+      words.hello,
+      words.done,
+    ]),
   ])
     expect(text.length).toBeLessThanOrEqual(120);
 });
@@ -165,7 +180,33 @@ it("joins two saves without losing a bug", () => {
 });
 
 it("puts every rescue somewhere", () => {
-  for (const help of Object.values(HELPS)) {
+  for (const help of [...LAND_RESCUES, ...WATER_RESCUES]) {
     expect(help.places.length).toBeGreaterThan(0);
   }
+});
+
+describe("calls for help", () => {
+  it("has five in trouble everywhere a call comes from, each only once", () => {
+    for (const place of RESCUE_PLACES) {
+      const call = callFor(place).map((help) => help.bug);
+      expect(new Set(call).size).toBe(RESCUE_COUNT);
+    }
+  });
+
+  it("has somebody in trouble in every place", () => {
+    for (const place of PLACE_IDS)
+      expect(helpsIn(place).length).toBeGreaterThan(0);
+  });
+
+  it("sends others the next time, where there are others", () => {
+    const first = callFor("pond").map((help) => help.bug);
+    const second = callFor("pond", first).map((help) => help.bug);
+    expect(second.filter((bug) => first.includes(bug))).toEqual([]);
+  });
+
+  it("gives a title for being kind", () => {
+    expect(helperTitle(0)).toBeNull();
+    expect(helperTitle(9)?.name).toBe("Kind Helper");
+    expect(helperTitle(25)?.name).toBe("Rescue Ranger");
+  });
 });

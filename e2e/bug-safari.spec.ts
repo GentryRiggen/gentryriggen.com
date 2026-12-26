@@ -126,7 +126,10 @@ test("five bugs are lifted out of the pond", async ({ page }) => {
   await expect(page.getByTestId("rescue-again")).toBeVisible({
     timeout: 20_000,
   });
-  // Again puts five back in.
+  // The first ones ever helped earn a title.
+  await expect(page.getByTestId("cheer")).toContainText("Kind Helper");
+  await page.getByTestId("cheer-next").click();
+  // Again is a call from somewhere else, and five more.
   await page.getByTestId("rescue-again").click();
   await expect.poll(async () => (await wet()).length).toBe(5);
 });
@@ -320,4 +323,129 @@ test("a trick catches somebody, and a hat fits them", async ({ page }) => {
   await page.getByTestId("snap").click();
   await expect(page.getByTestId("dress-photo")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+/** Somebody who knows plenty of bugs, on the map with everything open. */
+async function known(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("gr:invited:bug-safari", "1");
+    if (localStorage.getItem("bug-safari:v2")) return;
+    localStorage.setItem(
+      "bug-safari:v2",
+      JSON.stringify({
+        schema: 3,
+        met: {
+          ...Object.fromEntries(
+            ["ladybug", "monarch", "bumblebee", "grasshopper", "snail"].map(
+              (id) => [id, 3]
+            )
+          ),
+          mantis: 10,
+        },
+        helped: { raft: 5 },
+        seenPlaces: ["meadow", "beach", "pond", "backyard"],
+      })
+    );
+  });
+  await page.goto("/bug-safari");
+  await ready(page);
+  await page.getByTestId("play").click();
+  await ready(page);
+}
+
+test("a bug is hidden for somebody, and found where it was put", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await known(page);
+  const spot = () =>
+    page.evaluate(() =>
+      (
+        window as unknown as { __bugSafari: { hiddenSpot: () => number } }
+      ).__bugSafari.hiddenSpot()
+    );
+  await page.getByTestId("open-hide").click();
+  await ready(page);
+  await page.getByTestId("hide-mantis").click();
+  await ready(page);
+  const at = await spot();
+  expect(at).toBeGreaterThanOrEqual(0);
+  await page.getByTestId("hide-here").click();
+  await expect(page.getByText("No peeking, and no telling!")).toBeVisible();
+  await ready(page);
+  await page.getByTestId("hide-ready").click();
+  await ready(page);
+  expect(await spot()).toBe(at);
+  await page.getByTestId("hide-hint").click();
+  await page.getByTestId("hide-hint").click();
+  await hold(page, "mantis");
+  await page.getByTestId("leave").click();
+  await expect(page.getByTestId("cheer")).toContainText("Praying Mantis", {
+    timeout: 15_000,
+  });
+  await page.getByTestId("cheer-more").click();
+  await ready(page);
+  await expect(page.getByTestId("hide-mantis")).toBeVisible();
+});
+
+test("a mystery is solved from its clues", async ({ page }) => {
+  test.setTimeout(180_000);
+  await known(page);
+  await page.getByTestId("open-mystery").click();
+  await ready(page);
+  for (let i = 0; i < 4; i += 1) await page.getByTestId("more-clue").click();
+  await expect(page.getByTestId("more-clue")).toBeHidden();
+  const clues = (await page.getByTestId("clue").allInnerTexts()).join(" ");
+  const [id, place] = clues.includes("Old Log")
+    ? ["snail", "log"]
+    : clues.includes("seven black spots")
+      ? ["ladybug", "meadow"]
+      : clues.includes("orange wings")
+        ? ["monarch", "meadow"]
+        : clues.includes("yellow stripes")
+          ? ["bumblebee", "meadow"]
+          : clues.includes("jumping legs")
+            ? ["grasshopper", "meadow"]
+            : ["mantis", "meadow"];
+  await page.getByTestId(`look-${place}`).click();
+  await ready(page);
+  await hold(page, id);
+  await page.getByTestId("leave").click();
+  await expect(page.getByTestId("cheer")).toContainText("Mystery solved!", {
+    timeout: 15_000,
+  });
+});
+
+test("a bug that is known well creeps off when nobody looks", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await known(page);
+  await page.getByTestId("place-meadow").click();
+  await ready(page);
+  const mantis = async () =>
+    (await critters(page)).find((c) => c.id === "mantis")!;
+  const skip = (seconds: number) =>
+    page.evaluate(
+      (s) => (window as unknown as { __bugSafari: Hooks }).__bugSafari.skip(s),
+      seconds
+    );
+  // Slide until it is well out of sight, then wait.
+  const first = await mantis();
+  const isRight = first.x > page.viewportSize()!.width / 2;
+  for (let i = 0; i < 4; i += 1) {
+    await page.mouse.move(isRight ? 300 : 900, 350);
+    await page.mouse.down();
+    await page.mouse.move(isRight ? 900 : 300, 350, { steps: 6 });
+    await page.mouse.up();
+  }
+  await skip(2);
+  const away = await mantis();
+  const wide = page.viewportSize()!.width;
+  test.skip(away.x > -60 && away.x < wide + 60, "it never went out of sight");
+  await expect(async () => {
+    await skip(5);
+    const now = await mantis();
+    expect(Math.hypot(now.x - away.x, now.y - away.y)).toBeGreaterThan(20);
+  }).toPass({ timeout: 30_000 });
 });
