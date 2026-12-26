@@ -42,7 +42,7 @@ export default function Tricks({
           Bug Tricks
         </h2>
       </header>
-      <div className="grid auto-rows-[minmax(12rem,1fr)] grid-cols-2 gap-x-4 gap-y-6 px-1 pb-3 sm:auto-rows-[minmax(14rem,1fr)] landscape:grid-cols-3 lg:landscape:grid-cols-4">
+      <div className="grid auto-rows-[minmax(12rem,1fr)] grid-cols-2 gap-x-4 gap-y-6 px-1 pb-3 sm:auto-rows-[minmax(14rem,1fr)] landscape:grid-cols-3 lg:landscape:grid-cols-5">
         {READY_TRICKS.map((id, i) => {
           const { name, bugs, opensAt } = TRICKS[id];
           const isOpen = isTrickOpen(progress, id);
@@ -81,12 +81,12 @@ export default function Tricks({
                 {name}
               </span>
               <span className="flex h-9 items-center gap-0.5 sm:h-11">
-                {bugs.slice(0, 6).map((bug) => (
+                {bugs.slice(0, 7).map((bug) => (
                   <BugPicture
                     key={bug}
                     id={bug}
                     isShadow={!progress.met[bug]}
-                    className="size-6 sm:size-9"
+                    className="h-full max-h-9 min-w-0 max-w-9 flex-1"
                   />
                 ))}
               </span>

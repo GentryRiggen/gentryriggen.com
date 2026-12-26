@@ -78,7 +78,7 @@ function acorn(): THREE.Group {
 }
 
 /** How did that get up there? */
-function sock(): THREE.Group {
+export function sock(): THREE.Group {
   const group = new THREE.Group();
   const wool = matte("#cf4257", { roughness: 1 });
   const stripe = matte("#fff3d6", { roughness: 1 });

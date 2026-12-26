@@ -82,7 +82,8 @@ export interface TrickWorld {
   starsOf: (id: BugId) => number;
   /** The next bug to turn up: somebody new if there is, never twice running. */
   nextBug: () => BugId;
-  addBug: (id: BugId, scale?: number) => Actor;
+  /** `build` is for one that looks different here (a glowing scorpion). */
+  addBug: (id: BugId, scale?: number, build?: () => BugModel) => Actor;
   removeBug: (actor: Actor) => void;
   /** Lifts it into the light, then the close look opens; `play.next` after. */
   catchBug: (actor: Actor) => void;
@@ -139,12 +140,18 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
     scene.add(sparkles.points);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
 
-    const lights: { light: THREE.Light; power: number }[] = [];
+    const lights: { light: THREE.Light; power: number; color: THREE.Color }[] =
+      [];
     const views: THREE.MeshBasicMaterial[] = [];
     for (const child of habitat.group.children) {
       const light = child as THREE.Light;
       const { material } = child as THREE.Mesh;
-      if (light.isLight) lights.push({ light, power: light.intensity });
+      if (light.isLight)
+        lights.push({
+          light,
+          power: light.intensity,
+          color: light.color.clone(),
+        });
       else if ((material as THREE.MeshBasicMaterial)?.isMeshBasicMaterial)
         views.push(material as THREE.MeshBasicMaterial);
     }
@@ -257,7 +264,11 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
       },
       dim(k, tint = "#ffffff") {
         const color = new THREE.Color(tint).multiplyScalar(k);
-        for (const { light, power } of lights) light.intensity = power * k;
+        const hue = new THREE.Color(tint);
+        for (const { light, power, color: own } of lights) {
+          light.intensity = power * k;
+          light.color.copy(own).multiply(hue);
+        }
         for (const material of views) material.color.copy(color);
         scene.environmentIntensity = sky * k;
         habitat.background.copy(air).multiply(color);
@@ -274,8 +285,8 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
         last = pool[Math.floor(Math.random() * pool.length)];
         return last;
       },
-      addBug(id, scale = DRAWN[id]) {
-        const model = buildBug(id);
+      addBug(id, scale = DRAWN[id], build = () => buildBug(id)) {
+        const model = build();
         const holder = new THREE.Group();
         holder.add(model.root);
         model.root.scale.setScalar(scale);

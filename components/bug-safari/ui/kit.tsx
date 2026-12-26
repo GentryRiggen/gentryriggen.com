@@ -127,7 +127,7 @@ export function Caption({
       type="button"
       onClick={onRepeat}
       data-testid="caption"
-      className={`bs-pop pointer-events-auto flex max-w-xl -rotate-[0.6deg] cursor-pointer items-center gap-3 rounded-[14px_20px_12px_22px] border-[3px] border-[#26331f] px-5 py-2.5 text-left text-[1.35rem] leading-tight shadow-[3px_5px_0_rgba(38,51,31,0.55)] sm:text-[1.6rem] ${PAPER} ${FOCUS} ${className}`}
+      className={`bs-pop pointer-events-auto flex max-w-xl -rotate-[0.6deg] cursor-pointer items-center gap-3 rounded-[14px_20px_12px_22px] border-[3px] border-[#26331f] px-5 py-2.5 text-left text-[1.35rem] leading-tight shadow-[3px_5px_0_rgba(38,51,31,0.55)] sm:text-[1.6rem] short:py-1.5 short:text-xl ${PAPER} ${FOCUS} ${className}`}
     >
       <Icon id="speaker" className="size-7 text-[#e8642c]" />
       <span aria-live="polite">{text}</span>
