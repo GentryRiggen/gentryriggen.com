@@ -15466,3 +15466,53 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* Bug Safari: words and cards pop in, confetti falls. */
+@keyframes bs-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+.bs-pop {
+  animation: bs-pop 0.34s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes bs-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(108vh) rotate(760deg);
+  }
+}
+.bs-fall {
+  animation: bs-fall 2.8s ease-in both;
+}
+.bs-bar {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2d8b8;
+}
+.bs-bar::-webkit-progress-bar {
+  background: #e2d8b8;
+}
+.bs-bar::-webkit-progress-value {
+  background: #5fae3a;
+  border-radius: 999px;
+}
+.bs-bar::-moz-progress-bar {
+  background: #5fae3a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs-pop,
+  .bs-fall {
+    animation: none;
+  }
+}

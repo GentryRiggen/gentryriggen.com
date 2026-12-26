@@ -11,6 +11,7 @@ describe("sitemap", () => {
       "https://gentryriggen.com/shipwreck",
       "https://gentryriggen.com/hardpoint",
       "https://gentryriggen.com/wingworks",
+      "https://gentryriggen.com/bug-safari",
       "https://gentryriggen.com/ever-onward",
     ]);
   });

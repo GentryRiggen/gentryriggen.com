@@ -26,6 +26,7 @@ export const GAME_DIRS = [
   "components/account",
   "components/planet-smasher",
   "components/wingworks",
+  "components/bug-safari",
 ];
 
 const ROOT = path.join(__dirname, "../../..");

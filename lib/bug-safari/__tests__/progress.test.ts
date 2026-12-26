@@ -1,0 +1,105 @@
+import { ALL_BUGS, BUG_IDS, PLACE_IDS, PLACES, bugsIn } from "../bugs";
+import { HELPS } from "../helps";
+import {
+  isOpen,
+  joinProgress,
+  kindsMet,
+  meet,
+  newProgress,
+  rankFor,
+  starsOf,
+  type Progress,
+} from "../progress";
+
+const met = (count: number): Progress =>
+  BUG_IDS.slice(0, count).reduce(
+    (p, id) => meet(p, id).progress,
+    newProgress()
+  );
+
+describe("the bugs", () => {
+  it("puts somebody in every place", () => {
+    for (const place of PLACE_IDS)
+      expect(bugsIn(place)).toHaveLength(place === "beach" ? 1 : 5);
+  });
+
+  it("keeps what is read aloud short", () => {
+    for (const bug of ALL_BUGS) {
+      for (const text of [
+        bug.clue,
+        bug.outside,
+        ...bug.secrets,
+        ...bug.spots.map((s) => s.text),
+      ]) {
+        expect(text.length).toBeLessThanOrEqual(120);
+      }
+      expect(bug.spots).toHaveLength(3);
+    }
+  });
+});
+
+describe("places", () => {
+  it("opens each one with bugs from the places before it", () => {
+    let there = 0;
+    for (const id of PLACE_IDS) {
+      expect(PLACES[id].opensAt).toBeLessThanOrEqual(there);
+      there += bugsIn(id).length;
+    }
+  });
+
+  it("says when one opens, once", () => {
+    expect(meet(newProgress(), "ladybug").place).toBe("beach");
+    const two: Progress = { ...met(2), seenPlaces: ["meadow", "beach"] };
+    expect(isOpen(two, "pond")).toBe(false);
+    const third = meet(two, BUG_IDS[2]);
+    expect(third.place).toBe("pond");
+    expect(isOpen(third.progress, "pond")).toBe(true);
+    const seen: Progress = {
+      ...third.progress,
+      seenPlaces: ["meadow", "beach", "pond"],
+    };
+    expect(meet(seen, BUG_IDS[3]).place).toBeNull();
+  });
+});
+
+describe("meeting a bug", () => {
+  it("teaches three secrets, then no more", () => {
+    let p = newProgress();
+    const secrets = [];
+    for (let i = 0; i < 4; i += 1) {
+      const m = meet(p, "snail");
+      secrets.push(m.secret);
+      expect(m.isNew).toBe(i === 0);
+      p = m.progress;
+    }
+    expect(secrets).toEqual([0, 1, 2, null]);
+    expect(starsOf(p, "snail")).toBe(3);
+    expect(kindsMet(p)).toBe(1);
+  });
+
+  it("gives a rank when it is reached, up to Professor", () => {
+    expect(meet(newProgress(), "snail").rank?.name).toBe("Bug Spotter");
+    expect(meet(met(1), BUG_IDS[1]).rank).toBeNull();
+    expect(meet(met(4), BUG_IDS[4]).rank?.name).toBe("Bug Scout");
+    expect(rankFor(BUG_IDS.length).name).toBe("Bug Professor");
+  });
+});
+
+it("joins two saves without losing a bug", () => {
+  const a: Progress = { ...met(2), name: "", raised: 1 };
+  const b: Progress = {
+    ...newProgress(),
+    name: "Sam",
+    met: { ladybug: 5, snail: 1 },
+    helped: { flip: 2 },
+  };
+  const joined = joinProgress(a, b);
+  expect(joined.met).toEqual({ ladybug: 5, monarch: 1, snail: 1 });
+  expect(joined).toMatchObject({ name: "Sam", raised: 1, helped: { flip: 2 } });
+});
+
+it("puts every rescue somewhere", () => {
+  for (const help of Object.values(HELPS)) {
+    expect(help.places.length).toBeGreaterThan(0);
+  }
+});

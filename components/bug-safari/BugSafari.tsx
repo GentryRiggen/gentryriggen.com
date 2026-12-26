@@ -1,0 +1,849 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import GameShell from "@/components/game-kit/GameShell";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
+import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
+import UpdatePill from "@/components/update/UpdatePill";
+import {
+  ALL_BUGS,
+  BUG_IDS,
+  BUGS,
+  bugsIn,
+  PLACES,
+  type BugId,
+  type PlaceId,
+} from "@/lib/bug-safari/bugs";
+import { HELPS, type HelpId } from "@/lib/bug-safari/helps";
+import { kindsMet, meet, starsOf } from "@/lib/bug-safari/progress";
+import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
+import { createTestHooks } from "@/lib/game-kit/testHooks";
+import { useBugAudio } from "./audio/useBugAudio";
+import type { Explore } from "./engine/explore";
+import type { Inspect, SpotOnScreen } from "./engine/inspect";
+import type { Raise, RaiseStep } from "./engine/raise";
+import type { Stage } from "./engine/stage";
+import { bugDisplay } from "./fonts";
+import { readProgress, useProgress, writeProgress } from "./progressStore";
+import BugBook from "./ui/BugBook";
+import Cheer, { cheerWords, type CheerNews } from "./ui/Cheer";
+import ExploreHud, { HoldRing, RING_LENGTH } from "./ui/ExploreHud";
+import { Confetti } from "./ui/kit";
+import LookPanel, { type LookTool } from "./ui/LookPanel";
+import NameAsk from "./ui/NameAsk";
+import RaiseHud, { EATING, RAISE_WORDS, WAITING } from "./ui/RaiseHud";
+import SafariMap from "./ui/SafariMap";
+import Settings from "./ui/Settings";
+import Title from "./ui/Title";
+
+type Engine = typeof import("./engine");
+type Screen = "title" | "name" | "map" | "place" | "garden" | "book" | "raise";
+
+interface Look {
+  id: BugId;
+  from: "catch" | "garden" | "book";
+  isNew: boolean;
+}
+
+/** Long enough to hear, then out of the way of the bugs. */
+const captionMs = (text: string) => 3500 + text.length * 70;
+
+const LEG_WORDS: Record<number, string> = {
+  0: "No legs at all! A snail slides along on one big, sticky foot.",
+  6: "Six legs! Every insect has six legs.",
+  8: "Eight legs! So it isn't an insect. It's a spider!",
+  10: "You can see six, with the claws. Four tiny ones hide in the shell and hold on. That makes ten!",
+  14: "Fourteen legs! It isn't an insect. It's a cousin of crabs and shrimp.",
+};
+
+/**
+ * Bug Safari's root. One canvas stays up the whole time and the engine swaps
+ * what is on it; everything to tap or read is ordinary HTML over the top.
+ */
+export default function BugSafari() {
+  const progress = useProgress();
+  const isReduced = usePrefersReducedMotion();
+  const { isUpdateReady, update } = useGameUpdate("bug-safari", {
+    // Every find is saved as it happens.
+    saveNow: () => writeProgress(readProgress()),
+    version: BUG_SAFARI_VERSION,
+  });
+
+  const [screen, setScreen] = useState<Screen>("title");
+  const [place, setPlace] = useState<PlaceId>("meadow");
+  const [bookFrom, setBookFrom] = useState<"map" | "place" | "garden">("map");
+  const [look, setLook] = useState<Look | null>(null);
+  const [lookText, setLookText] = useState("");
+  const [active, setActive] = useState<LookTool | number | null>(null);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [cheers, setCheers] = useState<CheerNews[]>([]);
+  const [caption, setCaption] = useState("");
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isCurtain, setIsCurtain] = useState(true);
+  const [hasNo3d, setHasNo3d] = useState(false);
+  const [raiseStep, setRaiseStep] = useState<RaiseStep>("egg");
+  const [isDry, setIsDry] = useState(false);
+
+  const { play, sing, say } = useBugAudio(
+    (screen === "place" && place === "night") ||
+      (look !== null && BUGS[look.id].place === "night")
+  );
+
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<Engine | null>(null);
+  const stage = useRef<Stage | null>(null);
+  const explore = useRef<Explore | null>(null);
+  const inspect = useRef<Inspect | null>(null);
+  const raise = useRef<Raise | null>(null);
+  const ring = useRef<HTMLDivElement>(null);
+  const arc = useRef<SVGCircleElement>(null);
+  const spots = useRef<HTMLDivElement>(null);
+  const counter = useRef<HTMLSpanElement>(null);
+  const waitingCheers = useRef<CheerNews[]>([]);
+  const heldAt = useRef(0);
+  const asked = useRef<BugId | null>(null);
+  const captionTimer = useRef(0);
+
+  /** Says it and shows it, for a while or until something else is said. */
+  const tell = useCallback(
+    (text: string, isLasting = false) => {
+      say(text);
+      setCaption(text);
+      window.clearTimeout(captionTimer.current);
+      if (!isLasting) {
+        captionTimer.current = window.setTimeout(
+          () => setCaption(""),
+          captionMs(text)
+        );
+      }
+    },
+    [say]
+  );
+
+  const tellLook = (text: string, about: LookTool | number | null) => {
+    setLookText(text);
+    setActive(about);
+    say(text);
+  };
+
+  /** Hides the swap: building a place takes a moment on an old iPad. */
+  const behindCurtain = (work: () => void) => {
+    setIsCurtain(true);
+    window.setTimeout(() => {
+      work();
+      window.setTimeout(() => setIsCurtain(false), 90);
+    }, 230);
+  };
+
+  const hideCounter = () => {
+    if (counter.current) counter.current.style.visibility = "hidden";
+  };
+
+  const showSpots = (at: SpotOnScreen[]) => {
+    const box = spots.current;
+    if (!box) return;
+    at.forEach((spot, i) => {
+      const dot = box.children[i] as HTMLElement | undefined;
+      if (!dot) return;
+      dot.style.transform = `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`;
+      dot.style.visibility = spot.isVisible ? "visible" : "hidden";
+    });
+  };
+
+  const startLook = (next: Look, text: string, about: number | null) => {
+    const e = engine.current;
+    if (!e || !stage.current) return;
+    setLook(next);
+    setIsLeaving(false);
+    setCaption("");
+    hideCounter();
+    stage.current.setMode(
+      (s) =>
+        (inspect.current = e.createInspect({
+          bug: next.id,
+          isReduced,
+          events: {
+            onSpots: showSpots,
+            onCount: (n, x, y) => {
+              say(String(n));
+              play("star");
+              const badge = counter.current;
+              if (!badge) return;
+              badge.textContent = String(n);
+              badge.style.visibility = "visible";
+              badge.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+            },
+            onCounted: () => {
+              hideCounter();
+              latest.current.tellLook(LEG_WORDS[BUGS[next.id].legs], "legs");
+            },
+            onPoke: () => play("poke"),
+            onGone: () => latest.current.endLook(),
+          },
+        })(s)),
+      true
+    );
+    tellLook(text, about);
+  };
+
+  const onCatch = (id: BugId) => {
+    const before = readProgress();
+    const {
+      progress: after,
+      isNew,
+      secret,
+      rank,
+      place: opened,
+    } = meet(before, id);
+    const news: CheerNews[] = [];
+    const home = BUGS[id].place;
+    if (isNew && bugsIn(home).every((bug) => after.met[bug.id]))
+      news.push({ kind: "all", place: home });
+    if (rank) news.push({ kind: "rank", name: rank.name });
+    if (opened) {
+      after.seenPlaces = [...after.seenPlaces, opened];
+      news.push({ kind: "place", place: opened });
+    }
+    waitingCheers.current = news;
+    writeProgress(after);
+    play(isNew ? "new" : "again");
+    const { name, secrets } = BUGS[id];
+    const star = secret ?? Math.floor(Math.random() * secrets.length);
+    startLook(
+      { id, from: "catch", isNew },
+      isNew
+        ? `You found a ${name}! ${secrets[star]}`
+        : secret === null
+          ? `Hello again, ${name}! ${secrets[star]}`
+          : `It's a ${name}! Here's a new secret. ${secrets[star]}`,
+      star
+    );
+  };
+
+  const endLook = () => {
+    const from = look?.from;
+    const id = look?.id;
+    inspect.current = null;
+    setLook(null);
+    setIsLeaving(false);
+    setActive(null);
+    hideCounter();
+    setCaption("");
+    // The place kept waiting comes back; the map's book has none.
+    if (!stage.current?.restore()) stage.current?.setMode(null);
+    if (from === "book") {
+      stage.current?.setPaused(true);
+      return;
+    }
+    if (from === "catch" && id) {
+      const news = waitingCheers.current;
+      waitingCheers.current = [];
+      if (news.length) startCheers(news);
+      else if (kindsMet(readProgress()) < 4)
+        tell(
+          "Bye bye! Now slide the ground with your finger to find more bugs."
+        );
+    }
+  };
+
+  const startCheers = (news: CheerNews[]) => {
+    setCheers(news);
+    if (news.length === 0) return;
+    play("cheer");
+    say(cheerWords(news[0]));
+  };
+
+  const enter = (scene: PlaceId | "garden", isLive = true) => {
+    const e = engine.current;
+    if (!e || !stage.current) return;
+    const isGarden = scene === "garden";
+    heldAt.current = 0;
+    asked.current = null;
+    const met = readProgress().met;
+    stage.current.setMode(
+      (s) =>
+        (explore.current = e.createExplore({
+          scene,
+          bugs: ALL_BUGS.filter((bug) =>
+            isGarden ? !isLive || met[bug.id] : bug.place === scene
+          ).map((bug) => bug.id),
+          isGarden,
+          isReduced,
+          isLive,
+          events: {
+            onCatch: (id) => {
+              if (isGarden) {
+                const known = starsOf(readProgress(), id);
+                const star = Math.floor(Math.random() * Math.max(1, known));
+                latest.current.startLook(
+                  { id, from: "garden", isNew: false },
+                  `Hello, ${BUGS[id].name}! ${BUGS[id].secrets[star]}`,
+                  star
+                );
+              } else latest.current.onCatch(id);
+            },
+            onHelp: (id) => latest.current.onHelp(id),
+            onTrouble: (help) => {
+              play("trouble");
+              tell(help.ask);
+            },
+            onHold: (info) => latest.current.onHold(info),
+            onPeek: (isFound) => {
+              play("lift");
+              if (!isFound) {
+                play("empty");
+                tell("Nobody home! Try another one.");
+              }
+            },
+            onDodge: (id) => {
+              heldAt.current = 0;
+              play("boing");
+              tell(
+                id === "dragonfly"
+                  ? "Whoosh! So fast! Try again."
+                  : "Boing! It jumped! Try again."
+              );
+            },
+            onGrab: () => play("grab"),
+            onSwoop: () => play("swoop"),
+          },
+        })(s))
+    );
+  };
+
+  const onHelp = (id: HelpId) => {
+    heldAt.current = 0;
+    const p = readProgress();
+    writeProgress({
+      ...p,
+      helped: { ...p.helped, [id]: (p.helped[id] ?? 0) + 1 },
+    });
+    play("help");
+    tell(HELPS[id].thanks);
+  };
+
+  const onHold = (
+    info: { x: number; y: number; progress: number; isHelp: boolean } | null
+  ) => {
+    const node = ring.current;
+    if (!node || !arc.current) return;
+    if (!info) {
+      node.style.visibility = "hidden";
+      const was = heldAt.current;
+      heldAt.current = 0;
+      // Let go too soon, and nobody caught yet: say how it's done.
+      if (was > 0 && was < 0.9 && kindsMet(readProgress()) === 0 && !look)
+        tell("Almost! Keep your finger there until the circle is full.");
+      return;
+    }
+    heldAt.current = info.progress;
+    node.style.visibility = "visible";
+    node.style.transform = `translate(${info.x}px, ${info.y}px) translate(-50%, -50%)`;
+    arc.current.style.strokeDashoffset = String(
+      RING_LENGTH * (1 - info.progress)
+    );
+    arc.current.style.stroke = info.isHelp ? "#ff8398" : "#ffc83a";
+  };
+
+  const goPlace = (id: PlaceId) => {
+    behindCurtain(() => {
+      setPlace(id);
+      setScreen("place");
+      enter(id);
+      tell(PLACES[id].hello);
+    });
+  };
+
+  const goGarden = () => {
+    behindCurtain(() => {
+      setScreen("garden");
+      enter("garden");
+      tell(
+        "This is your garden! Every bug you've met lives here. Tap one to say hello."
+      );
+    });
+  };
+
+  const goMap = () => {
+    behindCurtain(() => {
+      setScreen("map");
+      setCaption("");
+      explore.current = null;
+      raise.current = null;
+      stage.current?.setMode(null);
+      say("Where shall we go?");
+    });
+  };
+
+  const goRaise = () => {
+    const e = engine.current;
+    if (!e) return;
+    behindCurtain(() => {
+      setScreen("raise");
+      setRaiseStep("egg");
+      setIsDry(false);
+      stage.current?.setMode(
+        (s) =>
+          (raise.current = e.createRaise({
+            isReduced,
+            events: {
+              onStep: (step) => {
+                setRaiseStep(step);
+                play(
+                  step === "eat"
+                    ? "hatch"
+                    : step === "fly"
+                      ? "free"
+                      : step === "done"
+                        ? "cheer"
+                        : "again"
+                );
+                tell(RAISE_WORDS[step], true);
+                if (step !== "done") return;
+                const p = readProgress();
+                writeProgress({ ...p, raised: p.raised + 1 });
+              },
+              onTick: (step, n) => {
+                if (step === "open") {
+                  setIsDry(true);
+                  tell("Its wings are dry. It's ready to fly!", true);
+                } else if (step === "eat" && n < EATING.length) {
+                  tell(EATING[n - 1], true);
+                } else if (step === "wait" && n < WAITING.length) {
+                  tell(WAITING[n - 1], true);
+                }
+              },
+            },
+          })(s))
+      );
+      tell(RAISE_WORDS.egg, true);
+    });
+  };
+
+  const act = () => {
+    if (raiseStep === "eat") play("munch");
+    if (raiseStep === "wait") play("night");
+    raise.current?.act();
+  };
+
+  const openBook = (from: "map" | "place" | "garden") => {
+    play("tap");
+    setBookFrom(from);
+    setCaption("");
+    setScreen("book");
+    // The place waits under the book, asleep.
+    stage.current?.setPaused(true);
+    say("Your Bug Book!");
+  };
+
+  const closeBook = () => {
+    play("tap");
+    setCaption("");
+    setScreen(bookFrom);
+    stage.current?.setPaused(false);
+  };
+
+  const openPage = (id: BugId) => {
+    const p = readProgress();
+    if (!starsOf(p, id)) {
+      play("locked");
+      const clue = BUGS[id].clue;
+      tell(`Who am I? ${clue}`);
+      return;
+    }
+    play("tap");
+    stage.current?.setPaused(false);
+    startLook(
+      { id, from: "book", isNew: false },
+      `${BUGS[id].name}. ${BUGS[id].secrets[0]}`,
+      0
+    );
+  };
+
+  /** A shadow in the tray: a clue first, then a look its way. */
+  const askAbout = (id: BugId) => {
+    play("tap");
+    const { clue, name } = BUGS[id];
+    const isMet = Boolean(readProgress().met[id]);
+    if (asked.current === id) explore.current?.lookAt(id);
+    asked.current = id;
+    tell(isMet ? `${name}. Can you find it again?` : `Who am I? ${clue}`);
+  };
+
+  const onStar = (i: number) => {
+    if (!look) return;
+    inspect.current?.focus(null);
+    hideCounter();
+    if (i < starsOf(readProgress(), look.id)) {
+      play("tap");
+      tellLook(BUGS[look.id].secrets[i], i);
+    } else {
+      play("locked");
+      tellLook(
+        `Shh, it's a secret! Catch another ${BUGS[look.id].name} to learn it.`,
+        i
+      );
+    }
+  };
+
+  const onSpot = (i: number) => {
+    if (!look) return;
+    play("tap");
+    hideCounter();
+    inspect.current?.focus(i);
+    const spot = BUGS[look.id].spots[i];
+    tellLook(`${spot.label}. ${spot.text}`, null);
+  };
+
+  const onTool = (tool: LookTool) => {
+    const bug = look && BUGS[look.id];
+    const mode = inspect.current;
+    if (!bug || !mode) return;
+    play("tap");
+    hideCounter();
+    mode.focus(null);
+    if (tool === "legs") {
+      if (bug.legs === 0) tellLook(LEG_WORDS[0], "legs");
+      else {
+        tellLook("Let's count the legs together!", "legs");
+        mode.countLegs();
+      }
+    } else if (tool === "move") {
+      mode.show();
+      tellLook("Watch how it moves!", "move");
+    } else if (tool === "song") {
+      sing(bug.id);
+      mode.show();
+      setLookText(`This is the sound a ${bug.name} makes. Shh, listen!`);
+      setActive("song");
+    } else if (tool === "size") {
+      tellLook(
+        bug.isSpan
+          ? `With its wings open, a real one is as wide as ${bug.sizeLike}.`
+          : `A real one is about as big as ${bug.sizeLike}.`,
+        "size"
+      );
+    } else tellLook(bug.outside, "outside");
+  };
+
+  const onLeave = () => {
+    if (!look) return;
+    if (look.from !== "catch") {
+      play("tap");
+      say("");
+      endLook();
+      return;
+    }
+    play("free");
+    setIsLeaving(true);
+    setActive(null);
+    hideCounter();
+    say(`Bye bye, ${BUGS[look.id].name}!`);
+    inspect.current?.release();
+  };
+
+  const nextCheer = () => {
+    play("tap");
+    const left = cheers.slice(1);
+    if (left.length) startCheers(left);
+    else setCheers([]);
+  };
+
+  // The engine outlives renders, so it always calls the latest of these.
+  const latest = useRef({
+    goRaise,
+    onCatch,
+    onHelp,
+    onHold,
+    startLook,
+    tellLook,
+    endLook,
+  });
+  useEffect(() => {
+    latest.current = {
+      goRaise,
+      onCatch,
+      onHelp,
+      onHold,
+      startLook,
+      tellLook,
+      endLook,
+    };
+  });
+
+  // The 3D part arrives after the page; the title's meadow is its first job.
+  const start = useRef(enter);
+  useEffect(() => {
+    start.current = enter;
+  });
+  useEffect(() => {
+    let isGone = false;
+    let made: Stage | null = null;
+    import("./engine")
+      .then((loaded) => {
+        if (isGone || !canvas.current) return;
+        engine.current = loaded;
+        made = loaded.createStage(canvas.current);
+        stage.current = made;
+        start.current("meadow", false);
+        window.setTimeout(() => setIsCurtain(false), 120);
+      })
+      .catch(() => {
+        if (!isGone) setHasNo3d(true);
+      });
+    return () => {
+      isGone = true;
+      made?.dispose();
+      stage.current = null;
+      explore.current = null;
+      inspect.current = null;
+      raise.current = null;
+    };
+  }, []);
+
+  useVisibilityPause({
+    onHidden: () => stage.current?.setPaused(true),
+    onVisible: () => stage.current?.setPaused(screen === "book" && !look),
+  });
+
+  useEffect(
+    () =>
+      createTestHooks("__bugSafari", {
+        critters: () => explore.current?.critters() ?? [],
+        lookAt: (id: BugId) => explore.current?.lookAt(id),
+        openHides: () => explore.current?.openHides(),
+        skip: (seconds: number) => stage.current?.skip(seconds),
+        info: () => stage.current?.info(),
+        legs: () => inspect.current?.legCount(),
+        raiseStep: () => raise.current?.step(),
+        act: () => raise.current?.act(),
+        portrait: (id: BugId, size: number, turn?: number, tilt?: number) => {
+          const e = engine.current;
+          if (!e) return null;
+          const shots = e.createPortraits(size);
+          const url = shots.take(id, turn, tilt);
+          shots.dispose();
+          return url;
+        },
+        progress: readProgress,
+        bugIds: BUG_IDS,
+        visit: (scene: PlaceId | "garden") => start.current(scene, false),
+        raise: () => latest.current.goRaise(),
+      }),
+    []
+  );
+
+  const isWorld = screen === "place" || screen === "garden";
+  const isPaper = (screen === "map" || screen === "book") && !look;
+
+  return (
+    <GameShell
+      testId="bug-safari"
+      className={`${bugDisplay.variable} bg-[#7db254] font-[family-name:var(--font-bug-display),ui-rounded,system-ui,sans-serif] text-[#2f3d1c]`}
+    >
+      <main
+        className="relative h-full w-full"
+        data-screen={screen}
+        data-ready={!isCurtain && progress !== null}
+      >
+        <canvas
+          ref={canvas}
+          aria-label="The world of bugs"
+          className="absolute inset-0 h-full w-full touch-none"
+        />
+
+        {!look && progress && (
+          <>
+            {screen === "title" && (
+              <Title
+                name={progress.name}
+                onSettings={() => setIsSettingsOpen(true)}
+                onPlay={() => {
+                  play("cheer");
+                  if (!progress.name && kindsMet(progress) === 0) {
+                    setScreen("name");
+                    say("What's your name, explorer?");
+                  } else goMap();
+                }}
+              />
+            )}
+            {screen === "name" && (
+              <NameAsk
+                initial={progress.name}
+                onDone={(name) => {
+                  play("new");
+                  writeProgress({ ...readProgress(), name });
+                  // The very first time, straight out to the bugs.
+                  if (kindsMet(progress) === 0) goPlace("meadow");
+                  else goMap();
+                }}
+              />
+            )}
+            {screen === "map" && (
+              <>
+                <SafariMap
+                  progress={progress}
+                  onPlace={(id) => {
+                    play("tap");
+                    goPlace(id);
+                  }}
+                  onGarden={() => {
+                    play("tap");
+                    goGarden();
+                  }}
+                  onRaise={() => {
+                    play("tap");
+                    goRaise();
+                  }}
+                  onBook={() => openBook("map")}
+                  onSettings={() => setIsSettingsOpen(true)}
+                  onSay={(text) => {
+                    play("locked");
+                    say(text);
+                  }}
+                />
+              </>
+            )}
+            {isWorld && (
+              <ExploreHud
+                place={screen === "place" ? place : null}
+                progress={progress}
+                caption={caption}
+                onRepeat={() => say(caption)}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+                onBook={() => openBook(screen)}
+                onSettings={() => setIsSettingsOpen(true)}
+                onAsk={askAbout}
+              />
+            )}
+            {screen === "book" && (
+              <BugBook
+                progress={progress}
+                caption={caption}
+                onRepeat={() => say(caption)}
+                onOpen={openPage}
+                onBack={closeBook}
+              />
+            )}
+            {screen === "raise" && (
+              <RaiseHud
+                step={raiseStep}
+                isDry={isDry}
+                caption={caption}
+                onRepeat={() => say(caption)}
+                onAct={act}
+                onAgain={goRaise}
+                onBack={() => {
+                  play("tap");
+                  goMap();
+                }}
+              />
+            )}
+          </>
+        )}
+
+        <HoldRing ring={ring} arc={arc} />
+
+        {look && progress && (
+          <>
+            <div
+              ref={spots}
+              key={look.id}
+              className={isLeaving ? "hidden" : "contents"}
+            >
+              {BUGS[look.id].spots.map((spot, i) => (
+                <button
+                  key={spot.label}
+                  type="button"
+                  aria-label={spot.label}
+                  data-testid={`spot-${i}`}
+                  onClick={() => onSpot(i)}
+                  className="invisible absolute top-0 left-0 flex size-16 cursor-pointer items-center justify-center rounded-full focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none"
+                >
+                  <span className="size-8 rounded-full border-[5px] border-white bg-[#ffc83a] shadow-[0_2px_8px_rgba(0,0,0,0.45)]" />
+                </button>
+              ))}
+            </div>
+            <span
+              ref={counter}
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute top-0 left-0 flex size-20 items-center justify-center rounded-full border-4 border-white bg-[#ffc83a] text-5xl font-bold text-[#4a3200] shadow-lg"
+            />
+            {look.isNew && !isLeaving && <Confetti />}
+            <LookPanel
+              bug={BUGS[look.id]}
+              stars={starsOf(progress, look.id)}
+              isNew={look.isNew}
+              text={lookText}
+              active={active}
+              leaveLabel={look.from === "catch" ? "Let it go" : "Back"}
+              leaveIcon={look.from === "catch" ? "free" : "back"}
+              isLeaving={isLeaving}
+              onRepeat={() => say(lookText)}
+              onStar={onStar}
+              onTool={onTool}
+              onZoom={(k) => {
+                play("tap");
+                inspect.current?.zoomBy(k);
+              }}
+              onLeave={onLeave}
+            />
+          </>
+        )}
+
+        {cheers.length > 0 && (
+          <Cheer
+            key={cheerWords(cheers[0])}
+            news={cheers[0]}
+            onNext={nextCheer}
+            onGo={(id) => {
+              play("tap");
+              setCheers([]);
+              goPlace(id);
+            }}
+          />
+        )}
+
+        {isSettingsOpen && progress && (
+          <Settings
+            name={progress.name}
+            onClose={() => {
+              play("tap");
+              setIsSettingsOpen(false);
+            }}
+            onName={() => {
+              setIsSettingsOpen(false);
+              setScreen("name");
+            }}
+          />
+        )}
+
+        {hasNo3d && (
+          <p className="absolute inset-0 z-10 flex items-center justify-center bg-[#7db254] p-8 text-center text-2xl font-semibold text-white">
+            Bug Safari couldn&apos;t start. Check the internet and open it
+            again.
+          </p>
+        )}
+        <div
+          aria-hidden="true"
+          data-testid="curtain"
+          className={`absolute inset-0 bg-[#7db254] transition-opacity duration-200 motion-reduce:transition-none ${
+            isCurtain ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
+        />
+      </main>
+      {isUpdateReady && isPaper && (
+        <UpdatePill
+          onUpdate={update}
+          testId="bug-safari-update"
+          title="Update ready"
+          accentClassName="bg-[#5fae3a] text-white focus-visible:ring-lime-200"
+        />
+      )}
+    </GameShell>
+  );
+}

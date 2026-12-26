@@ -1,0 +1,32 @@
+{
+  "name": "Bug Safari",
+  "short_name": "Bug Safari",
+  "description": "Find real bugs, learn their secrets and let them go.",
+  "id": "/bug-safari",
+  "start_url": "/bug-safari",
+  "scope": "/bug-safari",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#7db254",
+  "background_color": "#7db254",
+  "icons": [
+    {
+      "src": "/bug-safari-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/bug-safari-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/bug-safari-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
