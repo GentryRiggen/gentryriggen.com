@@ -618,11 +618,11 @@ export default function BugSafari() {
         legs: () => inspect.current?.legCount(),
         raiseStep: () => raise.current?.step(),
         act: () => raise.current?.act(),
-        portrait: (id: BugId, size: number) => {
+        portrait: (id: BugId, size: number, turn?: number, tilt?: number) => {
           const e = engine.current;
           if (!e) return null;
           const shots = e.createPortraits(size);
-          const url = shots.take(id);
+          const url = shots.take(id, turn, tilt);
           shots.dispose();
           return url;
         },

@@ -685,7 +685,7 @@ export function pillbug(): BugModel {
   return model;
 }
 
-/** A sea or garden snail's shell; `spire` is how far the point sticks out. */
+/** A garden snail's flat coil; `spire` is how far the point sticks out. */
 function coiled(spire: number): THREE.BufferGeometry {
   // The shell is one tube, growing as it winds outwards.
   const TURNS = 3.1;
@@ -725,6 +725,76 @@ function coiled(spire: number): THREE.BufferGeometry {
   return geometry;
 }
 
+/**
+ * A sea snail's shell: a fat cone of coils ending in a wide mouth. It comes
+ * placed for a crab to wear: the mouth at the origin facing forward, the
+ * coils over the back, the point up, back and to one side.
+ */
+function seaShell(): THREE.BufferGeometry {
+  const TURNS = 4.6;
+  const RINGS = 230;
+  const SIDES = 28;
+  const forward = new THREE.Vector3(0, 0.32, 0.95).normalize();
+  const spire = new THREE.Vector3(-0.62, 0.78, -0.5);
+  spire.addScaledVector(forward, -spire.dot(forward)).normalize();
+  const out = new THREE.Vector3().crossVectors(forward, spire);
+  if (out.y > 0) out.negate();
+  const mouth = new THREE.Vector3();
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const at = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const p = new THREE.Vector3();
+  const place = (t: number) => {
+    const a = (t - 1) * TURNS * Math.PI * 2;
+    // Each coil is nearly twice the one before.
+    const g = 1.92 ** (TURNS * (t - 1));
+    side
+      .copy(out)
+      .multiplyScalar(Math.cos(a))
+      .addScaledVector(forward, Math.sin(a));
+    at.copy(side)
+      .multiplyScalar(0.165 * g)
+      .addScaledVector(spire, 0.62 * (1 - g));
+    return { a, g };
+  };
+  place(1);
+  mouth.copy(at);
+  for (let i = 0; i <= RINGS; i += 1) {
+    const t = i / RINGS;
+    const { a, g } = place(t);
+    // The lip flares a little where the crab comes out.
+    const lip = 1 + 0.16 * THREE.MathUtils.smoothstep(t, 0.965, 1);
+    const ridge = 1 + 0.018 * Math.sin(a * 13);
+    for (let j = 0; j <= SIDES; j += 1) {
+      const b = (j / SIDES) * Math.PI * 2;
+      // Blunt knobs along the shoulder of each coil.
+      const shoulder = Math.exp(-(((b - 0.9) / 0.34) ** 2));
+      const knob = 1 + shoulder * (0.07 + 0.09 * Math.max(0, Math.sin(a * 5)));
+      const r = 0.205 * g * lip * ridge * knob;
+      p.copy(at)
+        .addScaledVector(side, Math.cos(b) * r)
+        .addScaledVector(spire, Math.sin(b) * r * 1.12)
+        .sub(mouth);
+      pos.push(p.x, p.y, p.z);
+      uv.push(j / SIDES, t);
+    }
+  }
+  for (let i = 0; i < RINGS; i += 1)
+    for (let j = 0; j < SIDES; j += 1) {
+      const a = i * (SIDES + 1) + j;
+      const b = a + SIDES + 1;
+      index.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function hermitcrab(): BugModel {
   const skin = shell("#ffffff", {
     roughness: 0.45,
@@ -738,36 +808,55 @@ export function hermitcrab(): BugModel {
   });
   // The borrowed house: an empty sea snail's shell, carried behind.
   const house = new THREE.Mesh(
-    coiled(0.36),
+    seaShell(),
     shell("#ffffff", {
       side: THREE.DoubleSide,
-      roughness: 0.35,
-      clearcoat: 0.5,
+      roughness: 0.42,
+      clearcoat: 0.35,
       map: paint(
-        128,
+        256,
         (g, w, h) => {
-          const c = g.createLinearGradient(0, h, 0, 0);
-          c.addColorStop(0, "#c98a5c");
-          c.addColorStop(1, "#fbeede");
-          g.fillStyle = c;
+          g.fillStyle = "#efd9b4";
           g.fillRect(0, 0, w, h);
+          // Bands that wind with the coils, broken into flecks.
           const rand = rng(16);
-          for (let i = 0; i < 60; i += 1) {
-            g.fillStyle = `rgba(176,92,58,${0.12 + rand() * 0.3})`;
-            g.fillRect(rand() * w, rand() * h, 8 + rand() * 40, 4 + rand() * 9);
+          for (const [x, wide, color] of [
+            [0.04, 0.07, "164,84,44"],
+            [0.2, 0.05, "196,120,66"],
+            [0.34, 0.09, "150,74,40"],
+            [0.86, 0.06, "184,104,58"],
+          ] as const)
+            for (let y = 0; y < h; y += 7) {
+              g.fillStyle = `rgba(${color},${0.35 + rand() * 0.5})`;
+              g.fillRect(
+                w * (x + (rand() - 0.5) * 0.025),
+                y,
+                w * wide * (0.6 + rand() * 0.6),
+                3 + rand() * 6
+              );
+            }
+          for (let i = 0; i < 260; i += 1) {
+            g.fillStyle = `rgba(120,66,34,${0.05 + rand() * 0.12})`;
+            g.fillRect(0, rand() * h, w, 1 + rand() * 2.5);
           }
         },
-        1024
+        2048
       ),
     })
   );
   house.castShadow = true;
   house.receiveShadow = true;
   const carried = new THREE.Group();
-  house.rotation.set(-0.9, 0.55, 0.35);
-  house.scale.setScalar(1.12);
   carried.add(house);
-  carried.position.set(0, 0.42, -0.14);
+  carried.position.set(0, 0.27, 0.1);
+  // Its soft back end, going into the mouth of the shell.
+  const tail = matte("#dd7a55", { roughness: 0.5 });
+  const back = new THREE.Group();
+  back.add(
+    ball([0.1, 0.085, 0.17], [0, -0.045, 0.02], tail),
+    ball([0.13, 0.12, 0.14], [0.01, -0.02, -0.12], tail)
+  );
+  carried.add(back);
 
   const front = new THREE.Group();
   front.position.set(0, 0.2, 0.2);
@@ -867,19 +956,21 @@ export function hermitcrab(): BugModel {
     body: [carried, front],
     legs,
     anchors: {
-      shell: [0.2, 0.62, -0.2],
+      shell: [0.1, 0.6, -0.06],
       claw: [0.2, 0.2, 0.62],
       eye: [0.05, 0.42, 0.46],
     },
     tick: (t, motion) => {
       // Scared: everything slips back into the shell, big claw last.
       const k = motion.shy;
-      front.position.z = 0.2 - k * 0.3;
+      front.position.z = 0.2 - k * 0.2;
       front.position.y = 0.2 + k * 0.05;
       front.scale.setScalar(1 - k * 0.5);
+      back.scale.setScalar(1 - k * 0.45);
+      back.position.z = -0.1 * k;
       for (const leg of legs) leg.pivot.scale.setScalar(1 - k * 0.75);
       carried.position.y =
-        0.42 - k * 0.08 + Math.sin(t * 5) * 0.012 * motion.walk;
+        0.27 - k * 0.03 + Math.sin(t * 5) * 0.012 * motion.walk;
       carried.rotation.z = Math.sin(t * 2.6) * 0.05 * motion.walk;
       feelers.rotation.x = Math.sin(t * 3.1) * 0.1;
       claws.forEach((claw, i) => {
