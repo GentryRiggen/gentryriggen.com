@@ -53,6 +53,44 @@ const DRAWN: Record<BugId, number> = {
   leafcutter: 1.1,
   orchidmantis: 1.15,
   giraffeweevil: 1.1,
+  earthworm: 1.5,
+  gardenant: 0.9,
+  earwig: 1.05,
+  centipede: 1.4,
+  millipede: 1.4,
+  slug: 1.5,
+  housefly: 0.85,
+  molecricket: 1.35,
+  inchworm: 1.1,
+  shieldbug: 1,
+  thornbug: 0.9,
+  acornweevil: 1,
+  mosquito: 0.9,
+  scorpion: 1.6,
+  tarantula: 1.6,
+  fogbeetle: 1.1,
+  velvetmite: 0.8,
+  honeypotant: 1.1,
+  antlion: 1.05,
+  dungbeetle: 1.2,
+  jewelbeetle: 1.1,
+  whirligig: 0.8,
+  waterboatman: 0.95,
+  dragonflynymph: 1.2,
+  waterscorpion: 1.25,
+  springtail: 0.7,
+  rosymaplemoth: 1.05,
+  elephanthawkmoth: 1.15,
+  atlasmoth: 1.6,
+  cockchafer: 1.1,
+  lacewing: 1,
+  glowworm: 1.05,
+  headlightbeetle: 1.2,
+  railroadworm: 1.4,
+  leafinsect: 1.5,
+  deadleafbutterfly: 1.15,
+  tortoisebeetle: 0.8,
+  peacockspider: 1,
 };
 
 const FLY_SPEED: Partial<Record<BugId, number>> = {
@@ -74,6 +112,9 @@ const RESCUE_SPOTS: readonly (readonly [number, number])[] = [
   [1.75, -1.05],
   [3.35, 0.3],
 ];
+
+/** Where each hiding bug was last, kept between visits. */
+const lastPerch = new Map<BugId, number>();
 
 const HOLD_SECONDS = 1.15;
 const HELP_SECONDS = 1.7;
@@ -219,6 +260,16 @@ export function createExplore(options: ExploreOptions) {
       return way;
     };
 
+    /** Somewhere to hide, and never the same place twice running. */
+    const pickPerch = (id: BugId): Perch => {
+      const all = habitat.perches[id] ?? [];
+      const others = all.filter((_, i) => i !== lastPerch.get(id));
+      const from = others.length ? others : all;
+      const perch = from[Math.floor(rand() * from.length)];
+      lastPerch.set(id, all.indexOf(perch));
+      return perch;
+    };
+
     const facePerch = (c: Critter, perch: Perch) => {
       c.pos.copy(perch.at);
       c.holder.quaternion.copy(perch.facing);
@@ -278,7 +329,7 @@ export function createExplore(options: ExploreOptions) {
         c.pos.y = 0.06;
         c.doing = "wait";
       } else if (way === "perch") {
-        c.perch = habitat.perches[id] as Perch;
+        c.perch = pickPerch(id);
         facePerch(c, c.perch);
         c.doing = "wait";
       } else if (way === "fly") {

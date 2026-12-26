@@ -1,7 +1,10 @@
 import type { BugId } from "@/lib/bug-safari/bugs";
 import type { BugModel } from "../kit";
 import * as beetles from "./beetles";
+import * as backyard from "./backyard";
+import * as desert from "./desert";
 import * as fliers from "./fliers";
+import * as glow from "./glow";
 import * as shore from "./shore";
 import * as walkers from "./walkers";
 
@@ -36,6 +39,44 @@ export const BUILDERS: Readonly<Record<BugId, () => BugModel>> = {
   stickinsect: walkers.stickinsect,
   cicada: walkers.cicada,
   leafcutter: walkers.leafcutter,
+  earthworm: backyard.earthworm,
+  gardenant: backyard.gardenant,
+  earwig: backyard.earwig,
+  centipede: backyard.centipede,
+  millipede: backyard.millipede,
+  slug: backyard.slug,
+  housefly: backyard.housefly,
+  molecricket: backyard.molecricket,
+  inchworm: backyard.inchworm,
+  shieldbug: backyard.shieldbug,
+  thornbug: backyard.thornbug,
+  acornweevil: backyard.acornweevil,
+  mosquito: backyard.mosquito,
+  scorpion: desert.scorpion,
+  tarantula: desert.tarantula,
+  fogbeetle: desert.fogbeetle,
+  velvetmite: desert.velvetmite,
+  honeypotant: desert.honeypotant,
+  antlion: desert.antlion,
+  dungbeetle: desert.dungbeetle,
+  jewelbeetle: desert.jewelbeetle,
+  whirligig: desert.whirligig,
+  waterboatman: desert.waterboatman,
+  dragonflynymph: desert.dragonflynymph,
+  waterscorpion: desert.waterscorpion,
+  springtail: desert.springtail,
+  rosymaplemoth: glow.rosymaplemoth,
+  elephanthawkmoth: glow.elephanthawkmoth,
+  atlasmoth: glow.atlasmoth,
+  cockchafer: glow.cockchafer,
+  lacewing: glow.lacewing,
+  glowworm: glow.glowworm,
+  headlightbeetle: glow.headlightbeetle,
+  railroadworm: glow.railroadworm,
+  leafinsect: glow.leafinsect,
+  deadleafbutterfly: glow.deadleafbutterfly,
+  tortoisebeetle: glow.tortoisebeetle,
+  peacockspider: glow.peacockspider,
 };
 
 export function buildBug(id: BugId): BugModel {

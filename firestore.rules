@@ -604,11 +604,11 @@ service cloud.firestore {
     function validBugSafariEvent(name, p) {
       return (name == 'bs_open'
           && p.keys().hasOnly(['where']) && p.keys().hasAll(['where'])
-          && p.where in ['meadow', 'beach', 'pond', 'log', 'night', 'jungle', 'garden', 'book', 'rescue', 'raise'])
+          && p.where in ['backyard', 'desert', 'tricks', 'dress', 'race', 'shake', 'stomp', 'dip', 'lamp', 'fwoop', 'flash', 'seek', 'snack', 'dance', 'purple', 'meadow', 'beach', 'pond', 'log', 'night', 'jungle', 'garden', 'book', 'rescue', 'raise'])
         || (name == 'bs_found'
           && p.keys().hasOnly(['bug', 'kinds']) && p.keys().hasAll(['bug', 'kinds'])
-          && p.bug in ['ladybug', 'monarch', 'bumblebee', 'grasshopper', 'mantis', 'hermitcrab', 'fiddlercrab', 'sandhopper', 'tigerbeetle', 'globeskimmer', 'dragonfly', 'damselfly', 'strider', 'divingbeetle', 'caddisfly', 'pillbug', 'stagbeetle', 'snail', 'jumpingspider', 'stickinsect', 'firefly', 'lunamoth', 'cricket', 'orbweaver', 'cicada', 'morpho', 'hercules', 'leafcutter', 'orchidmantis', 'giraffeweevil']
-          && p.kinds is int && p.kinds >= 1 && p.kinds <= 30)
+          && p.bug in ['ladybug', 'monarch', 'bumblebee', 'grasshopper', 'mantis', 'hermitcrab', 'fiddlercrab', 'sandhopper', 'tigerbeetle', 'globeskimmer', 'dragonfly', 'damselfly', 'strider', 'divingbeetle', 'caddisfly', 'pillbug', 'stagbeetle', 'snail', 'jumpingspider', 'stickinsect', 'firefly', 'lunamoth', 'cricket', 'orbweaver', 'cicada', 'morpho', 'hercules', 'leafcutter', 'orchidmantis', 'giraffeweevil', 'earthworm', 'gardenant', 'earwig', 'centipede', 'millipede', 'slug', 'housefly', 'molecricket', 'inchworm', 'shieldbug', 'thornbug', 'acornweevil', 'mosquito', 'scorpion', 'tarantula', 'fogbeetle', 'velvetmite', 'honeypotant', 'antlion', 'dungbeetle', 'jewelbeetle', 'whirligig', 'waterboatman', 'dragonflynymph', 'waterscorpion', 'springtail', 'rosymaplemoth', 'elephanthawkmoth', 'atlasmoth', 'cockchafer', 'lacewing', 'glowworm', 'headlightbeetle', 'railroadworm', 'leafinsect', 'deadleafbutterfly', 'tortoisebeetle', 'peacockspider']
+          && p.kinds is int && p.kinds >= 1 && p.kinds <= 68)
         || (name == 'bs_done'
           && p.keys().hasOnly(['what']) && p.keys().hasAll(['what'])
           && p.what in ['rescue', 'monarch', 'luna', 'stick']);

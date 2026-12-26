@@ -53,7 +53,7 @@ export interface Habitat {
   hides: Hide[];
   flowers: Perch[];
   /** Named perches for the bugs that sit still. */
-  perches: Partial<Record<string, Perch>>;
+  perches: Partial<Record<string, Perch[]>>;
   update: (t: number, dt: number) => void;
   dispose: () => void;
 }
@@ -245,6 +245,109 @@ const PALETTES: Record<SceneId, Palette> = {
         g.stroke();
       }
       bokeh(g, w, h * 0.4, ["rgba(255,255,255,0.5)"], 34, 4, 1.3);
+    },
+  },
+  backyard: {
+    look: {
+      top: "#8fb4d6",
+      horizon: "#f3f0dc",
+      ground: "#5b4a30",
+      sun: "#fff0cc",
+      sunPower: 22,
+    },
+    background: "#cfe0dc",
+    fog: ["#cfdcc4", 17, 40],
+    sun: { color: "#ffe6b8", power: 3.2, at: [6, 9, 6] },
+    sky: { color: "#d4e4f2", ground: "#77613f", power: 0.95 },
+    soil: ["#6b5236", "#7d6344", "#4f3c26"],
+    grass: ["#5c962f", "#74ac3c", "#4c7f29", "#8dbf4d"],
+    grassCount: 1900,
+    grassHeight: 0.45,
+    exposure: 0.95,
+    backdrop: (g, w, h) => {
+      softHills(
+        g,
+        w,
+        h,
+        ["#a8c6dc", "#eef0e0"],
+        ["#b9cfa8", "#8fb672", "#6d9a4c"],
+        19
+      );
+      // Next door's fence, and a rainbow after the rain.
+      g.filter = "blur(4px)";
+      g.lineWidth = h * 0.022;
+      [
+        "#ef7a7a",
+        "#f4a95c",
+        "#f5dc6a",
+        "#8fd07a",
+        "#76b4e6",
+        "#a78bd8",
+      ].forEach((color, i) => {
+        g.strokeStyle = color;
+        g.globalAlpha = 0.5;
+        g.beginPath();
+        g.arc(w * 0.4, h * 0.95, h * (0.86 - i * 0.022), Math.PI, 0);
+        g.stroke();
+      });
+      g.globalAlpha = 1;
+      g.fillStyle = "rgba(196,160,118,0.95)";
+      for (let x = 0; x < w; x += 34) g.fillRect(x, h * 0.56, 27, h * 0.5);
+      g.fillRect(0, h * 0.62, w, 9);
+      g.filter = "none";
+      bokeh(g, w, h * 0.8, ["rgba(255,255,255,0.3)"], 50, 24);
+    },
+  },
+  desert: {
+    look: {
+      top: "#5da4dc",
+      horizon: "#ffe3bd",
+      ground: "#b0683c",
+      sun: "#fff0c8",
+      sunPower: 30,
+    },
+    background: "#f4dcb8",
+    fog: ["#f0cfa4", 19, 44],
+    sun: { color: "#ffe2ae", power: 3.6, at: [6, 10, 6] },
+    sky: { color: "#e4edf6", ground: "#c98a58", power: 0.9 },
+    soil: ["#cf8a55", "#dd9f6b", "#b87343"],
+    grass: ["#b8a45c", "#cdb974", "#998a48"],
+    grassCount: 420,
+    grassHeight: 0.5,
+    exposure: 0.92,
+    backdrop: (g, w, h) => {
+      const sky = g.createLinearGradient(0, 0, 0, h * 0.6);
+      sky.addColorStop(0, "#6db2e4");
+      sky.addColorStop(1, "#ffe9c8");
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, h);
+      // Flat-topped red rocks, then dunes.
+      const rand = rng(12);
+      g.filter = "blur(3px)";
+      for (let i = 0; i < 9; i += 1) {
+        const x = (i / 9) * w + rand() * 60;
+        const wide = 60 + rand() * 130;
+        const tall = h * (0.12 + rand() * 0.2);
+        const y = h * 0.62;
+        g.fillStyle = ["#c9785a", "#bd6a4c", "#d68b66"][i % 3];
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + 14, y - tall);
+        g.lineTo(x + wide - 14, y - tall);
+        g.lineTo(x + wide, y);
+        g.fill();
+      }
+      g.filter = "blur(5px)";
+      ["#e2a874", "#dc9b64", "#d08a54"].forEach((color, i) => {
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(-20, h + 20);
+        for (let x = -20; x <= w + 20; x += 30)
+          g.lineTo(x, h * (0.6 + i * 0.12) + Math.sin(x * 0.007 + i * 2) * 14);
+        g.lineTo(w + 20, h + 20);
+        g.fill();
+      });
+      g.filter = "none";
     },
   },
   pond: {
@@ -1661,12 +1764,14 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
       branch.add(leaf);
     }
     put(branch, 5.1, 0, -1.6, 0.12);
-    perches.stickinsect = {
-      at: new THREE.Vector3(6.35, 1.78, -1.25),
-      facing: new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(-0.28, Math.PI / 2 + 0.12, 0, "YXZ")
-      ),
-    };
+    perches.stickinsect = [
+      {
+        at: new THREE.Vector3(6.35, 1.78, -1.25),
+        facing: new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(-0.28, Math.PI / 2 + 0.12, 0, "YXZ")
+        ),
+      },
+    ];
   }
 
   if (id === "night") {
@@ -1678,13 +1783,15 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
     trunk.castShadow = true;
     trunk.receiveShadow = true;
     put(trunk, 6.9, 4.2, -2.9);
-    perches.cicada = {
-      at: new THREE.Vector3(6.62, 1.75, -1.72),
-      // Head up, tummy to the bark.
-      facing: new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(-Math.PI / 2, 0, -0.25, "YXZ")
-      ),
-    };
+    perches.cicada = [
+      {
+        at: new THREE.Vector3(6.62, 1.75, -1.72),
+        // Head up, tummy to the bark.
+        facing: new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(-Math.PI / 2, 0, -0.25, "YXZ")
+        ),
+      },
+    ];
     // The orb web, between two stalks.
     const web = new THREE.Group();
     const stalk = matte("#3c6a58");
@@ -1751,13 +1858,15 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
     web.rotation.x = -0.16;
     put(web, -4.7, 1.85, -1.6, 0.16);
     web.rotation.set(-0.16, 0.16, 0);
-    perches.orbweaver = {
-      at: new THREE.Vector3(-4.7, 1.85, -1.55),
-      // She hangs head down, facing us.
-      facing: new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(Math.PI / 2 - 0.16, 0.16, 0, "YXZ")
-      ),
-    };
+    perches.orbweaver = [
+      {
+        at: new THREE.Vector3(-4.7, 1.85, -1.55),
+        // She hangs head down, facing us.
+        facing: new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(Math.PI / 2 - 0.16, 0.16, 0, "YXZ")
+        ),
+      },
+    ];
     addHide(rock([0.8, 0.46, 0.66], "#6f7a94", 2, true), -1.4, 1.0, "#1c2c30");
     addHide(broadLeaf(1.7, 1.2, "#4d9a72", "#2c6a58"), 3.0, 1.3, "#1c2c30");
     put(fern(2, "#2f7a5c", 9), -9, 0, -3.6);
@@ -1862,10 +1971,14 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
       put(f.group, x, y, z, 0);
       f.group.rotation.x = 0.6;
     }
-    perches.orchidmantis = {
-      at: new THREE.Vector3(5.35, 1.72, -1.45),
-      facing: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.7, 0)),
-    };
+    perches.orchidmantis = [
+      {
+        at: new THREE.Vector3(5.35, 1.72, -1.45),
+        facing: new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(0, -0.7, 0)
+        ),
+      },
+    ];
   }
 
   const update = (t: number, dt: number) => {
