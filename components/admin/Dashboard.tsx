@@ -33,6 +33,7 @@ const SITE_LABELS: Record<Site, string> = {
   "ever-onward": "Ever Onward",
   flamelings: "Flamelings",
   shipwreck: "Shipwreck",
+  "bug-safari": "Bug Safari",
 };
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },

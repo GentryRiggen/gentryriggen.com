@@ -9,6 +9,7 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
+import { trackDone, trackFound, trackOpen } from "@/lib/bug-safari/analytics";
 import { ALL_PICTURES } from "@/lib/bug-safari/art";
 import { BABIES, type BabyId, type RaiseStep } from "@/lib/bug-safari/babies";
 import {
@@ -248,6 +249,7 @@ export default function BugSafari() {
     }
     waitingCheers.current = news;
     writeProgress(after);
+    if (isNew) trackFound(id, kindsMet(after));
     play(isNew ? "new" : "again");
     const { name, secrets } = BUGS[id];
     const star = secret ?? Math.floor(Math.random() * secrets.length);
@@ -372,6 +374,7 @@ export default function BugSafari() {
     const now = saved + 1;
     setSaved(now);
     if (now < WATER_RESCUES.length) return;
+    trackDone("rescue");
     // The last one flies off first, and its own words are heard.
     savedTimer.current = window.setTimeout(() => {
       play("cheer");
@@ -404,6 +407,7 @@ export default function BugSafari() {
   };
 
   const goPlace = (id: PlaceId) => {
+    trackOpen(id);
     behindCurtain(() => {
       setPlace(id);
       setScreen("place");
@@ -413,6 +417,7 @@ export default function BugSafari() {
   };
 
   const goRescue = () => {
+    trackOpen("rescue");
     window.clearTimeout(savedTimer.current);
     behindCurtain(() => {
       setScreen("rescue");
@@ -439,6 +444,7 @@ export default function BugSafari() {
   };
 
   const goGarden = () => {
+    trackOpen("garden");
     behindCurtain(() => {
       setScreen("garden");
       enter("garden");
@@ -464,6 +470,7 @@ export default function BugSafari() {
     const e = engine.current;
     if (!e) return;
     const { words, eating, waiting, ready } = BABIES[id];
+    trackOpen("raise");
     behindCurtain(() => {
       setScreen("raise");
       setBaby(id);
@@ -488,6 +495,7 @@ export default function BugSafari() {
                 );
                 tell(words[step] ?? "", true);
                 if (step !== "done") return;
+                trackDone(id);
                 const p = readProgress();
                 writeProgress({ ...p, raised: p.raised + 1 });
               },
@@ -516,6 +524,7 @@ export default function BugSafari() {
 
   const openBook = (from: "map" | "place" | "garden") => {
     play("tap");
+    trackOpen("book");
     setBookFrom(from);
     setCaption("");
     setScreen("book");

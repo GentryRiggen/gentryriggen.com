@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.4.0",
+    date: "2026-12-25",
+    title: "Which bugs are the favourites?",
+    highlights: [
+      "For grown-ups: the game now counts which places are visited and which bugs are met, so we know what to build next. The counts say nothing about who played",
+      "Visits are counted like on the rest of this site, with the kind of device and the time zone. The explorer's name never leaves the device",
+    ],
+  },
+  {
     version: "1.3.0",
     date: "2026-12-25",
     title: "Splash!",

@@ -20,7 +20,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['ts', 'site', 'path', 'ref', 'device', 'browser', 'os', 'screen', 'tz', 'vid'])
         && d.keys().hasAll(['ts', 'site', 'path', 'ref', 'device', 'browser', 'os', 'screen', 'tz', 'vid'])
         && d.ts == request.time
-        && d.site in ['home', 'ship-builder', 'plane-builder', 'planet-smasher', 'ever-onward', 'flamelings', 'shipwreck']
+        && d.site in ['home', 'ship-builder', 'plane-builder', 'planet-smasher', 'ever-onward', 'flamelings', 'shipwreck', 'bug-safari']
         && d.path is string
         && ((d.site == 'home' && d.path == '/')
           || (d.site == 'ship-builder' && d.path.matches('^/ship-builder(/.*)?$'))
@@ -28,7 +28,8 @@ service cloud.firestore {
           || (d.site == 'planet-smasher' && d.path.matches('^/planet-smasher(/.*)?$'))
           || (d.site == 'ever-onward' && d.path.matches('^/ever-onward(/.*)?$'))
           || (d.site == 'flamelings' && d.path.matches('^/flamelings(/.*)?$'))
-          || (d.site == 'shipwreck' && d.path.matches('^/shipwreck(/.*)?$')))
+          || (d.site == 'shipwreck' && d.path.matches('^/shipwreck(/.*)?$'))
+          || (d.site == 'bug-safari' && d.path.matches('^/bug-safari(/.*)?$')))
         && d.path is string && d.path.size() > 0 && d.path.size() <= 200
         && d.ref is string && d.ref.size() <= 100
         && d.device in ['mobile', 'tablet', 'desktop']
@@ -600,6 +601,19 @@ service cloud.firestore {
           && p.camera in ['orbit', 'bridge', 'stern', 'lifeboat', 'underwater', 'cinematic', 'walk', 'dive']);
     }
 
+    function validBugSafariEvent(name, p) {
+      return (name == 'bs_open'
+          && p.keys().hasOnly(['where']) && p.keys().hasAll(['where'])
+          && p.where in ['meadow', 'beach', 'pond', 'log', 'night', 'jungle', 'garden', 'book', 'rescue', 'raise'])
+        || (name == 'bs_found'
+          && p.keys().hasOnly(['bug', 'kinds']) && p.keys().hasAll(['bug', 'kinds'])
+          && p.bug in ['ladybug', 'monarch', 'bumblebee', 'grasshopper', 'mantis', 'hermitcrab', 'fiddlercrab', 'sandhopper', 'tigerbeetle', 'globeskimmer', 'dragonfly', 'damselfly', 'strider', 'divingbeetle', 'caddisfly', 'pillbug', 'stagbeetle', 'snail', 'jumpingspider', 'stickinsect', 'firefly', 'lunamoth', 'cricket', 'orbweaver', 'cicada', 'morpho', 'hercules', 'leafcutter', 'orchidmantis', 'giraffeweevil']
+          && p.kinds is int && p.kinds >= 1 && p.kinds <= 30)
+        || (name == 'bs_done'
+          && p.keys().hasOnly(['what']) && p.keys().hasAll(['what'])
+          && p.what in ['rescue', 'monarch', 'luna', 'stick']);
+    }
+
     // The client sends its UTC day, which must be the server's UTC day.
     function validGameDay(day) {
       return day is string && day == dayString(request.time);
@@ -622,7 +636,8 @@ service cloud.firestore {
         && ((d.site == 'plane-builder' && validPlaneEvent(d.name, d.props))
           || (d.site == 'ship-builder' && validShipEvent(d.name, d.props))
           || (d.site == 'flamelings' && validFlamelingsEvent(d.name, d.props))
-          || (d.site == 'shipwreck' && validShipwreckEvent(d.name, d.props)));
+          || (d.site == 'shipwreck' && validShipwreckEvent(d.name, d.props))
+          || (d.site == 'bug-safari' && validBugSafariEvent(d.name, d.props)));
     }
 
     match /gameEvents/{id} {

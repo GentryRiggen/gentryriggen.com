@@ -13,7 +13,7 @@ import { hasOwn } from "@/lib/game-kit/compat";
 import { CAMERA_IDS } from "@/lib/shipwreck/types";
 
 export type GameSite =
-  "plane-builder" | "ship-builder" | "flamelings" | "shipwreck";
+  "plane-builder" | "ship-builder" | "flamelings" | "shipwreck" | "bug-safari";
 
 export type PropSpec =
   /**
@@ -136,6 +136,57 @@ export const SHIPWRECK_MAX_OPENED = 25;
 
 /** The cameras a Shipwreck player can pick. */
 const SHIPWRECK_CAMERAS = CAMERA_IDS;
+
+/**
+ * Bug Safari's bugs, the places on its map, and the things to finish. Literal
+ * lists, so public pages don't pull in the bugs' words;
+ * lib/bug-safari/__tests__/analytics.test.ts keeps them equal to the game's.
+ */
+const BUG_SAFARI_BUGS = [
+  "ladybug",
+  "monarch",
+  "bumblebee",
+  "grasshopper",
+  "mantis",
+  "hermitcrab",
+  "fiddlercrab",
+  "sandhopper",
+  "tigerbeetle",
+  "globeskimmer",
+  "dragonfly",
+  "damselfly",
+  "strider",
+  "divingbeetle",
+  "caddisfly",
+  "pillbug",
+  "stagbeetle",
+  "snail",
+  "jumpingspider",
+  "stickinsect",
+  "firefly",
+  "lunamoth",
+  "cricket",
+  "orbweaver",
+  "cicada",
+  "morpho",
+  "hercules",
+  "leafcutter",
+  "orchidmantis",
+  "giraffeweevil",
+] as const;
+const BUG_SAFARI_PLACES = [
+  "meadow",
+  "beach",
+  "pond",
+  "log",
+  "night",
+  "jungle",
+  "garden",
+  "book",
+  "rescue",
+  "raise",
+] as const;
+const BUG_SAFARI_DONE = ["rescue", "monarch", "luna", "stick"] as const;
 
 /** The longest course is under 10 km; crash positions are 50 m buckets. */
 export const CRASH_BUCKET_METERS = 50;
@@ -423,6 +474,28 @@ export const GAME_EVENTS = {
     site: "shipwreck",
     sample: 0.25,
     props: { camera: { kind: "enum", values: SHIPWRECK_CAMERAS } },
+  },
+  // ---- Bug Safari (the youngest players: what is played, never who) -------
+  /** Somewhere on the map was opened, once per page load each. */
+  bs_open: {
+    site: "bug-safari",
+    sample: 1,
+    props: { where: { kind: "enum", values: BUG_SAFARI_PLACES } },
+  },
+  /** A bug was met for the first time; `kinds` is how many that makes. */
+  bs_found: {
+    site: "bug-safari",
+    sample: 1,
+    props: {
+      bug: { kind: "enum", values: BUG_SAFARI_BUGS },
+      kinds: { kind: "int", min: 1, max: 30 },
+    },
+  },
+  /** All five were saved from the water, or a baby grew up and went free. */
+  bs_done: {
+    site: "bug-safari",
+    sample: 1,
+    props: { what: { kind: "enum", values: BUG_SAFARI_DONE } },
   },
 } as const satisfies Record<
   string,

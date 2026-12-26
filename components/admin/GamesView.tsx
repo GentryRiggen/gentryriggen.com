@@ -1,4 +1,5 @@
 import {
+  summarizeBugSafari,
   summarizeFlamelings,
   summarizePlane,
   summarizeShip,
@@ -104,6 +105,7 @@ export default function GamesView({ events }: GamesViewProps) {
   const ship = useMemo(() => summarizeShip(events), [events]);
   const flame = useMemo(() => summarizeFlamelings(events), [events]);
   const wreck = useMemo(() => summarizeShipwreck(events), [events]);
+  const safari = useMemo(() => summarizeBugSafari(events), [events]);
   const playedWorlds = plane.worlds.filter(
     (world) => world.flights > 0 || world.quits > 0
   );
@@ -359,6 +361,52 @@ export default function GamesView({ events }: GamesViewProps) {
             title="Cameras (sampled)"
             rows={wreck.cameras}
             unit="picks"
+          />
+        </div>
+      </Section>
+
+      <Section title="Bug Safari">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            {
+              id: "found",
+              label: "New bugs met",
+              value: safari.found.reduce((sum, row) => sum + row.views, 0),
+            },
+            { id: "rescues", label: "Water rescues", value: safari.rescues },
+            { id: "full", label: "Bug Books filled", value: safari.fullBooks },
+          ].map((tile) => (
+            <div
+              key={tile.id}
+              className="rounded-lg border border-gray-200 p-4 dark:border-gray-800"
+            >
+              <div className="text-sm text-gray-600 dark:text-gray-400">
+                {tile.label}
+              </div>
+              <div
+                data-testid={`bug-safari-${tile.id}`}
+                className="mt-1 text-3xl font-semibold tabular-nums"
+              >
+                {tile.value.toLocaleString()}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <BreakdownList
+            title="Opened (once a visit)"
+            rows={safari.opens}
+            unit="visits"
+          />
+          <BreakdownList
+            title="Bugs met for the first time"
+            rows={safari.found}
+            unit="meetings"
+          />
+          <BreakdownList
+            title="Babies raised"
+            rows={safari.raised}
+            unit="babies"
           />
         </div>
       </Section>

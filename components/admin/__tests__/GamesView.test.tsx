@@ -211,3 +211,21 @@ it("shows the Shipwreck section", () => {
     "What if? openings: lusitania 4.0, britannic 2.0 · sank after 88 min on average"
   );
 });
+
+it("shows the Bug Safari section", () => {
+  const ev = (
+    name: GameEvent["name"],
+    props: GameEvent["props"]
+  ): GameEvent => ({ site: "bug-safari", name, props, day: "2026-12-25" });
+  render(
+    <GamesView
+      events={[
+        ev("bs_found", { bug: "snail", kinds: 1 }),
+        ev("bs_done", { what: "rescue" }),
+      ]}
+    />
+  );
+  expect(screen.getByTestId("bug-safari-found")).toHaveTextContent("1");
+  expect(screen.getByTestId("bug-safari-rescues")).toHaveTextContent("1");
+  expect(screen.getByText("snail")).toBeInTheDocument();
+});
