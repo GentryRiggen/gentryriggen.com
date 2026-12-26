@@ -75,19 +75,19 @@ export default function LookPanel({
       </div>
       <section
         aria-label={bug.name}
-        className={`bs-pop pointer-events-auto flex max-h-[54dvh] flex-col gap-3 rounded-[2rem] p-4 shadow-2xl sm:gap-4 sm:p-6 short:gap-2 short:p-3 landscape:max-h-none landscape:w-[36vw] landscape:min-w-80 short:w-[46vw] ${PAPER}`}
+        className={`bs-pop pointer-events-auto flex max-h-[54dvh] flex-col gap-3 rounded-[14px_24px_12px_26px] border-[3px] border-[#26331f] p-4 shadow-[5px_7px_0_rgba(20,32,15,0.55)] sm:gap-4 sm:p-6 short:gap-2 short:p-3 landscape:max-h-none landscape:w-[36vw] landscape:min-w-80 short:w-[46vw] ${PAPER}`}
       >
         <div className="flex shrink-0 items-start justify-between gap-2 landscape:flex-col short:flex-row short:items-center">
           <div className="min-w-0">
             {isNew && (
-              <span className="mb-1 inline-block rounded-full short:hidden bg-[#ef5b74] px-3 py-0.5 text-base font-semibold text-white">
+              <span className="mb-1 inline-block bs-display bs-stamp -rotate-3 rounded-lg short:hidden bg-[#cf4257] px-3 py-0.5 text-xl text-[#fff8e4]">
                 New friend!
               </span>
             )}
-            <h2 className="text-[1.75rem] leading-none font-bold sm:text-4xl short:text-2xl">
+            <h2 className="bs-display text-4xl leading-none sm:text-5xl short:text-3xl">
               {bug.name}
             </h2>
-            <p className="mt-1 text-base font-medium text-[#77734f] sm:text-lg short:mt-0.5 short:text-sm short:leading-tight">
+            <p className="mt-1 text-xl leading-tight text-[#6c6338] sm:text-2xl short:mt-0.5 short:text-base">
               {bug.kind}
             </p>
           </div>
@@ -101,9 +101,11 @@ export default function LookPanel({
                   i < stars ? `Secret ${i + 1}` : `Secret ${i + 1}, not learned`
                 }
                 data-testid={`star-${i}`}
-                className={`flex size-14 cursor-pointer items-center justify-center rounded-2xl active:scale-90 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:size-16 short:size-11 ${
-                  active === i ? "bg-[#ffe9ab]" : "bg-[#f3ead0]"
-                } ${i < stars ? "text-[#ffb01a]" : "text-[#d3c79f]"}`}
+                className={`flex size-14 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed active:scale-90 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:size-16 short:size-11 ${
+                  active === i
+                    ? "border-[#e8642c] bg-[#ffe7a8]"
+                    : "border-[#c9b679]"
+                } ${i < stars ? "text-[#e8962a]" : "text-[#d8c897]"}`}
               >
                 <Icon id="star" className="size-9 short:size-7" />
               </button>
@@ -116,10 +118,12 @@ export default function LookPanel({
           onClick={onRepeat}
           data-testid="look-text"
           aria-label={`${text} Hear it again`}
-          className="flex min-h-20 cursor-pointer items-start gap-3 overflow-y-auto overscroll-contain rounded-3xl bg-[#e9f4d8] p-4 text-left text-lg leading-snug font-medium focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.6rem] landscape:min-h-0 landscape:flex-1 short:rounded-2xl short:px-3 short:py-2 short:text-lg"
+          className="flex min-h-20 cursor-pointer items-start gap-3 overflow-y-auto overscroll-contain rounded-lg bg-[#fffdf3] p-4 text-left text-2xl leading-[1.375] shadow-[inset_0_0_0_2px_#d9c88f] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.9rem] landscape:min-h-0 landscape:flex-1 short:px-3 short:py-2 short:text-xl"
         >
-          <Icon id="speaker" className="size-8 text-[#5fae3a]" />
-          <span aria-live="polite">{text}</span>
+          <Icon id="speaker" className="mt-1 size-8 text-[#e8642c]" />
+          <span aria-live="polite" className="bs-ruled flex-1">
+            {text}
+          </span>
         </button>
 
         <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-2">
@@ -129,10 +133,10 @@ export default function LookPanel({
               type="button"
               onClick={() => onTool(tool.id)}
               data-testid={`tool-${tool.id}`}
-              className={`flex min-h-[4.5rem] cursor-pointer flex-col short:min-h-14 short:gap-0.5 items-center justify-center gap-1 rounded-2xl text-center text-sm leading-none font-semibold active:scale-95 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-base short:text-xs ${
+              className={`flex min-h-[4.5rem] cursor-pointer flex-col short:min-h-14 short:gap-0.5 items-center justify-center gap-1 rounded-xl border-2 border-[#26331f] text-center text-lg leading-none active:scale-95 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-xl short:text-base ${
                 active === tool.id
-                  ? "bg-[#ffc83a] text-[#4a3200]"
-                  : "bg-[#f3ead0] text-[#3c5a1e]"
+                  ? "bg-[#f2b632] text-[#26331f]"
+                  : "bg-[#fffdf3] text-[#26331f]"
               }`}
             >
               <Icon id={tool.icon} className="size-8 short:size-7" />
@@ -169,7 +173,7 @@ function ZoomButton({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="pointer-events-auto flex size-16 cursor-pointer items-center justify-center rounded-full bg-[#fffaec] text-5xl leading-none font-semibold text-[#3c5a1e] shadow-[0_5px_0_#d8cba2] active:translate-y-1 active:shadow-none focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none"
+      className="pointer-events-auto flex size-16 cursor-pointer items-center justify-center bs-display rounded-[46%_54%_50%_50%/52%_48%_54%_46%] border-[3px] border-[#26331f] bg-[#fbf3dc] text-5xl leading-none text-[#26331f] shadow-[0_5px_0_#26331f] active:translate-y-1 active:shadow-none focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none"
     >
       <span className="-mt-1.5">{sign}</span>
     </button>

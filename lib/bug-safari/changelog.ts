@@ -14,6 +14,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.5.0",
+    date: "2026-12-26",
+    title: "Masters of hide and seek",
+    highlights: [
+      "The sneaky bugs hide somewhere new every single time! Stick insects, cicadas, praying mantises, orchid mantises and garden spiders have lots of new hiding places",
+      "The better you know a sneaky bug, the harder it hides",
+      "Stuck? Tap its picture for a hint. Tap again for a better one",
+      "A whole new look: a trail map with photos, a ranger's patch, and a real field book with tabs",
+      "What's new is right here on the front page",
+      "Coming very soon: lots more bugs, and new ways to catch them",
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-25",
     title: "Which bugs are the favourites?",

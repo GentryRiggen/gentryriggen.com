@@ -12,7 +12,7 @@ interface BabiesProps {
 export default function Babies({ onPick, onBack }: BabiesProps) {
   return (
     <div
-      className={`absolute inset-0 flex flex-col gap-4 overflow-y-auto bg-[#dcebc3] text-[#2f3d1c] dark:bg-[#dcebc3] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`absolute inset-0 flex flex-col gap-4 overflow-y-auto bs-canvas text-[#26331f]  ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <header className="flex items-center gap-4">
         <Push
@@ -22,7 +22,7 @@ export default function Babies({ onPick, onBack }: BabiesProps) {
           onClick={onBack}
           testId="back"
         />
-        <h2 className="text-2xl leading-tight font-bold sm:text-4xl">
+        <h2 className="text-2xl leading-tight bs-display text-[#f8efd6] sm:text-4xl">
           Who shall we raise?
         </h2>
       </header>
@@ -33,7 +33,7 @@ export default function Babies({ onPick, onBack }: BabiesProps) {
             type="button"
             data-testid={`baby-${id}`}
             onClick={() => onPick(id)}
-            className="relative cursor-pointer overflow-hidden rounded-[2rem] border-4 border-[#fffaec] bg-[#9cc46f] text-left shadow-[0_5px_0_#b4c992] transition-transform active:scale-[0.98] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none"
+            className="relative cursor-pointer overflow-hidden rounded-[14px_22px_12px_24px] border-[3px] border-[#26331f] bg-[#9cc46f] text-left shadow-[0_5px_0_#14200f] transition-transform active:scale-[0.98] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -43,7 +43,7 @@ export default function Babies({ onPick, onBack }: BabiesProps) {
               className="absolute inset-0 h-full w-full object-cover object-[57%_50%]"
             />
             {/* safe-area-ok: pinned to its card, not to the screen. */}
-            <span className="absolute inset-x-0 bottom-0 bg-[#fffaec] px-4 py-3 text-center text-2xl font-semibold text-[#2f3d1c]">
+            <span className="absolute inset-x-0 bottom-0 bg-[#fbf3dc] px-4 py-3 text-center bs-display text-3xl text-[#26331f]">
               {BABIES[id].name}
             </span>
           </button>

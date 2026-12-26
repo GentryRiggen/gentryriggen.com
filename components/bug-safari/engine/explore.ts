@@ -75,6 +75,9 @@ const RESCUE_SPOTS: readonly (readonly [number, number])[] = [
   [3.35, 0.3],
 ];
 
+/** Where each hiding bug was last, kept between visits. */
+const lastPerch = new Map<BugId, number>();
+
 const HOLD_SECONDS = 1.15;
 const HELP_SECONDS = 1.7;
 
@@ -104,6 +107,8 @@ export interface ExploreEvents {
 export interface ExploreOptions {
   scene: SceneId;
   bugs: readonly BugId[];
+  /** How well a bug is known: the better, the harder it hides. */
+  starsOf?: (id: BugId) => number;
   /** In the garden a tap says hello; there's nothing to catch. */
   isGarden: boolean;
   isReduced: boolean;
@@ -219,6 +224,21 @@ export function createExplore(options: ExploreOptions) {
       return way;
     };
 
+    /** Somewhere to hide, and never the same place twice running. */
+    const pickPerch = (id: BugId): Perch => {
+      const all = habitat.perches[id] ?? [];
+      // The first time it is somewhere easy; once they know it, anywhere.
+      const isEasy = (options.starsOf?.(id) ?? 0) === 0;
+      const some = isEasy ? all.slice(0, Math.ceil(all.length / 2)) : all;
+      const others = some.filter(
+        (perch) => all.indexOf(perch) !== lastPerch.get(id)
+      );
+      const from = others.length ? others : some;
+      const perch = from[Math.floor(rand() * from.length)];
+      lastPerch.set(id, all.indexOf(perch));
+      return perch;
+    };
+
     const facePerch = (c: Critter, perch: Perch) => {
       c.pos.copy(perch.at);
       c.holder.quaternion.copy(perch.facing);
@@ -278,7 +298,7 @@ export function createExplore(options: ExploreOptions) {
         c.pos.y = 0.06;
         c.doing = "wait";
       } else if (way === "perch") {
-        c.perch = habitat.perches[id] as Perch;
+        c.perch = pickPerch(id);
         facePerch(c, c.perch);
         c.doing = "wait";
       } else if (way === "fly") {

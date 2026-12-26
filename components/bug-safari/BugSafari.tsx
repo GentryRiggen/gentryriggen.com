@@ -16,11 +16,13 @@ import {
   ALL_BUGS,
   BUG_IDS,
   BUGS,
+  HIDEOUTS,
   bugsIn,
   PLACES,
   type BugId,
   type PlaceId,
 } from "@/lib/bug-safari/bugs";
+import { CHANGELOG } from "@/lib/bug-safari/changelog";
 import { BUG_SAFARI_CLOUD } from "@/lib/bug-safari/cloudSave";
 import { RESCUE_WORDS, WATER_RESCUES, type Help } from "@/lib/bug-safari/helps";
 import { kindsMet, meet, starsOf } from "@/lib/bug-safari/progress";
@@ -31,7 +33,7 @@ import type { Explore } from "./engine/explore";
 import type { Inspect, SpotOnScreen } from "./engine/inspect";
 import type { Raise } from "./engine/raise";
 import type { Stage } from "./engine/stage";
-import { bugDisplay } from "./fonts";
+import { bugDisplay, bugHand } from "./fonts";
 import {
   readProgress,
   reloadProgress,
@@ -50,6 +52,8 @@ import RescueHud from "./ui/RescueHud";
 import SafariMap from "./ui/SafariMap";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
+import WhatsNew from "./ui/WhatsNew";
+import { useNews } from "./useNews";
 
 type Engine = typeof import("./engine");
 type Screen =
@@ -115,6 +119,7 @@ export default function BugSafari() {
   const [cheers, setCheers] = useState<CheerNews[]>([]);
   const [caption, setCaption] = useState("");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isNewsOpen, setIsNewsOpen] = useState(false);
   const [isCurtain, setIsCurtain] = useState(true);
   const [hasNo3d, setHasNo3d] = useState(false);
   const [baby, setBaby] = useState<BabyId>("monarch");
@@ -128,6 +133,8 @@ export default function BugSafari() {
       (look !== null && BUGS[look.id].place === "night")
   );
 
+  const news = useNews(progress !== null && kindsMet(progress) > 0);
+
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
   const stage = useRef<Stage | null>(null);
@@ -140,7 +147,7 @@ export default function BugSafari() {
   const counter = useRef<HTMLSpanElement>(null);
   const waitingCheers = useRef<CheerNews[]>([]);
   const heldAt = useRef(0);
-  const asked = useRef<BugId | null>(null);
+  const asked = useRef<{ id: BugId; times: number } | null>(null);
   const captionTimer = useRef(0);
   const savedTimer = useRef(0);
 
@@ -316,6 +323,7 @@ export default function BugSafari() {
             isGarden ? !isLive || met[bug.id] : bug.place === scene
           ).map((bug) => bug.id),
           isGarden,
+          starsOf: (id) => starsOf(readProgress(), id),
           isReduced,
           isLive,
           rescues,
@@ -557,14 +565,29 @@ export default function BugSafari() {
     );
   };
 
-  /** A shadow in the tray: a clue first, then a look its way. */
+  /**
+   * A shadow in the tray: its clue first, then a look its way. One that hides
+   * by matching tells where it likes to be before it gives itself away.
+   */
   const askAbout = (id: BugId) => {
     play("tap");
     const { clue, name } = BUGS[id];
     const isMet = Boolean(readProgress().met[id]);
-    if (asked.current === id) explore.current?.lookAt(id);
-    asked.current = id;
-    tell(isMet ? `${name}. Can you find it again?` : `Who am I? ${clue}`);
+    const times = asked.current?.id === id ? asked.current.times + 1 : 1;
+    asked.current = { id, times };
+    const hideout = HIDEOUTS[id];
+    if (hideout && times === 2) {
+      tell(hideout);
+      return;
+    }
+    if (times > (hideout ? 2 : 1)) explore.current?.lookAt(id);
+    tell(
+      hideout && times > 2
+        ? "You're getting warm! It's in front of you now. Look closely…"
+        : isMet
+          ? `${name}. Can you find it again?`
+          : `Who am I? ${clue}`
+    );
   };
 
   const onStar = (i: number) => {
@@ -742,7 +765,7 @@ export default function BugSafari() {
   return (
     <GameShell
       testId="bug-safari"
-      className={`${bugDisplay.variable} bg-[#7db254] font-[family-name:var(--font-bug-display),ui-rounded,system-ui,sans-serif] text-[#2f3d1c]`}
+      className={`${bugDisplay.variable} ${bugHand.variable} bg-[#2c4a33] font-[family-name:var(--font-bug-hand),ui-rounded,system-ui,sans-serif] text-[#26331f] [font-synthesis:none]`}
     >
       <main
         className="relative h-full w-full"
@@ -760,6 +783,12 @@ export default function BugSafari() {
             {screen === "title" && (
               <Title
                 name={progress.name}
+                hasNews={news.hasNews}
+                onNews={() => {
+                  play("tap");
+                  setIsNewsOpen(true);
+                  say(`What's new? ${CHANGELOG[0].title}`);
+                }}
                 onSettings={() => setIsSettingsOpen(true)}
                 onPlay={() => {
                   play("cheer");
@@ -955,6 +984,17 @@ export default function BugSafari() {
           />
         )}
 
+        {isNewsOpen && (
+          <WhatsNew
+            onClose={() => {
+              play("tap");
+              say("");
+              news.read();
+              setIsNewsOpen(false);
+            }}
+          />
+        )}
+
         {hasNo3d && (
           <p className="absolute inset-0 z-10 flex items-center justify-center bg-[#7db254] p-8 text-center text-2xl font-semibold text-white">
             Bug Safari couldn&apos;t start. Check the internet and open it
@@ -964,7 +1004,7 @@ export default function BugSafari() {
         <div
           aria-hidden="true"
           data-testid="curtain"
-          className={`absolute inset-0 bg-[#7db254] transition-opacity duration-200 motion-reduce:transition-none ${
+          className={`bs-canvas absolute inset-0 transition-opacity duration-200 motion-reduce:transition-none ${
             isCurtain ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         />

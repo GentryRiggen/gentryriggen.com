@@ -53,7 +53,7 @@ export default function ExploreHud({
         </div>
       </div>
       {place && (
-        <ul className="mx-auto flex gap-1.5 rounded-[2rem] bg-[#fffaec]/90 p-2 shadow-[0_6px_24px_rgba(30,40,10,0.3)] sm:gap-3 sm:p-3">
+        <ul className="bs-sheet mx-auto flex max-w-full flex-wrap justify-center gap-1.5 rounded-[14px_22px_12px_24px] border-[3px] border-[#26331f] p-1.5 shadow-[3px_5px_0_rgba(38,51,31,0.55)] sm:gap-2 sm:p-2">
           {bugsIn(place).map((bug) => {
             const isMet = Boolean(progress.met[bug.id]);
             return (
@@ -66,7 +66,7 @@ export default function ExploreHud({
                   }
                   data-testid={`ask-${bug.id}`}
                   data-met={isMet}
-                  className={`pointer-events-auto flex size-16 cursor-pointer items-center justify-center rounded-3xl p-1.5 active:scale-95 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:size-20 ${isMet ? "bg-[#d3ecb4]" : "bg-[#eadfbd]"}`}
+                  className={`pointer-events-auto flex size-16 cursor-pointer items-center justify-center rounded-xl border-2 p-1 active:scale-95 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:size-20 ${isMet ? "border-transparent bg-[#fffdf3]" : "border-dashed border-[#a99765] bg-[#eadcae]"}`}
                 >
                   <BugPicture
                     id={bug.id}
@@ -104,7 +104,7 @@ export function HoldRing({ ring, arc }: RingRefs) {
           cy="60"
           r="52"
           fill="none"
-          stroke="#fffaec"
+          stroke="#f8efd6"
           strokeOpacity="0.55"
           strokeWidth="11"
         />
@@ -114,7 +114,7 @@ export function HoldRing({ ring, arc }: RingRefs) {
           cy="60"
           r="52"
           fill="none"
-          stroke="#ffc83a"
+          stroke="#f2b632"
           strokeWidth="11"
           strokeLinecap="round"
           strokeDasharray={RING_LENGTH}

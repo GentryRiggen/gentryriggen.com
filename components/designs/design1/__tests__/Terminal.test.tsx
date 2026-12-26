@@ -75,7 +75,8 @@ describe("Terminal boot sequence", () => {
         "href",
         game.href
       );
-      expect(screen.getByText(`v${game.version}`)).toBeInTheDocument();
+      // Two games may be at the same version.
+      expect(screen.getAllByText(`v${game.version}`).length).toBeGreaterThan(0);
     }
     expect(queryPrompt()).toBeInTheDocument();
   });
