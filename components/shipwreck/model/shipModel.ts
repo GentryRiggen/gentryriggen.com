@@ -152,6 +152,17 @@ export interface BoatControls {
   hang(index: number, position: Vector3, quaternion: Quaternion): void;
   hide(index: number): void;
   /**
+   * Its lid (0 on, as stowed; 1 off, for the people in it: a wooden boat's
+   * canvas, a modern one's side screens).
+   */
+  open(index: number, amount: number): void;
+  /**
+   * Where the boat is right now, in world space (its keel's middle, bow
+   * +x, unscaled) into `out`, and whether it is on her or on the water;
+   * null while it is hidden. Its part's matrices must be current.
+   */
+  pose(index: number, out: Matrix4): "aboard" | "afloat" | null;
+  /**
    * The boat's middle in world space right now (aboard or afloat) into
    * `out`; false (and `out` untouched) while it is hidden.
    */
@@ -1034,11 +1045,17 @@ function buildModel(
           : recipe.boats[i].kind !== "collapsible"
       );
       if (list.length === 0) continue;
-      const mesh = new InstancedMesh(
-        kind === "lifeboat" ? shared.lifeboat : shared.collapsible,
-        mats.paint,
-        list.length
+      // Its own lids (`aOpen`) over the shared shape.
+      const shape = kind === "lifeboat" ? shared.lifeboat : shared.collapsible;
+      const g = own(new BufferGeometry());
+      g.setIndex(shape.index);
+      for (const [key, attribute] of Object.entries(shape.attributes))
+        g.setAttribute(key, attribute);
+      g.setAttribute(
+        "aOpen",
+        new InstancedBufferAttribute(new Float32Array(list.length), 1)
       );
+      const mesh = new InstancedMesh(g, mats.paint, list.length);
       mesh.name = `${name}-${kind}`;
       mesh.frustumCulled = false;
       instancedMeshes.push(mesh);
@@ -1418,6 +1435,29 @@ function buildModel(
     hide(i) {
       put(aboard, i, zero);
       put(afloat, i, zero);
+    },
+    open(i, amount) {
+      for (const map of [aboard, afloat]) {
+        const s = map.get(i);
+        const a = s?.mesh.geometry.getAttribute("aOpen");
+        if (!s || !a || a.getX(s.slot) === Math.fround(amount)) continue;
+        a.setX(s.slot, amount);
+        a.needsUpdate = true;
+      }
+    },
+    pose(i, out) {
+      for (const map of [afloat, aboard]) {
+        const s = map.get(i);
+        if (!s) continue;
+        s.mesh.getMatrixAt(s.slot, m4);
+        const e = m4.elements;
+        if (e[0] === 0 && e[1] === 0 && e[2] === 0) continue;
+        const b = recipe.boats[i];
+        m4.scale(v3b.set(1 / b.length, 1 / b.depth, 1 / b.beam));
+        out.multiplyMatrices(s.mesh.matrixWorld, m4);
+        return map === afloat ? "afloat" : "aboard";
+      }
+      return null;
     },
     worldPosition(i, out) {
       for (let k = 0; k < 2; k += 1) {

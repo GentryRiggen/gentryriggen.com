@@ -9,6 +9,7 @@ import {
   type Texture,
 } from "three";
 import { COLORS } from "./buildShip";
+import { BOAT_OPEN_GLSL } from "./partGeometry";
 import type { DazzleFrame, ShipTextures } from "./textures";
 import type { HullBand, HullSweep } from "./titanicRecipe";
 
@@ -713,6 +714,19 @@ export function createShipMaterials(
     roughness: 0.72,
     metalness: 0.0,
   });
+  // Her lifeboats' lids open for the people in them (`BoatControls.open`).
+  paint.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>${BOAT_OPEN_GLSL.pars}`)
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>${BOAT_OPEN_GLSL.position}`
+      )
+      .replace(
+        "#include <color_vertex>",
+        `#include <color_vertex>${BOAT_OPEN_GLSL.color}`
+      );
+  };
   const deck = new MeshStandardMaterial({
     vertexColors: true,
     map: tex.planks,

@@ -149,6 +149,17 @@ export interface ShipwreckSceneHooks {
     /** Shader programs the renderer holds (grows on each new compile). */
     programs: number;
   } | null;
+  /**
+   * Each lifeboat's place in her frame now (its keel's middle, so
+   * `flyToView` can look at it), and whether it is on her or afloat.
+   */
+  getBoats(): {
+    index: number;
+    at: [number, number, number];
+    where: "aboard" | "afloat";
+  }[];
+  /** How many people are drawn (the lifeboats'), and their triangles. */
+  getPeople(): { count: number; triangles: number };
   /** Whether a named scene object ("iceberg", "coast") is on screen. */
   isShown(name: string): boolean;
   /**

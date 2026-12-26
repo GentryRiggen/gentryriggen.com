@@ -793,7 +793,7 @@ export default function Effects({
       // Earth y is three −z.
       const view = runtime.rideView;
       view.pos[0] = tmp.v.x;
-      view.pos[1] = tmp.v.y + RIDE_EYE_M;
+      view.pos[1] = tmp.v.y + (runtime.rideEyeM ?? RIDE_EYE_M);
       view.pos[2] = tmp.v.z;
       view.yaw = Math.atan2(main.y + tmp.v.z, main.x - tmp.v.x) + r.yaw;
       view.pitch = r.pitch;

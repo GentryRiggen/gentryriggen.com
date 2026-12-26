@@ -345,6 +345,40 @@ function funnelEmblem(
 }
 
 /**
+ * What a boat's lid does as her people get in (`BOAT_OPEN_GLSL`): each
+ * vertex's `aLid` is 0 (not the lid), or its rise when open (a share of
+ * the boat's depth) over `LID_CANVAS` (the canvas, taken off: it lies in
+ * the boat as her boards) or `LID_ROOF` (a modern boat's side screens,
+ * rolled up under her roof).
+ */
+const LID_CANVAS = 10;
+const LID_ROOF = 20;
+/** An open boat's boards over her keel (a share of her depth). */
+export const BOAT_FLOOR = 0.42;
+/** Her thwarts, and a modern boat's floor, the same way. */
+const BOAT_THWART = 0.78;
+export const MODERN_BOAT_FLOOR = 0.5;
+const BOARDS = rgb(0x8d6a42);
+
+/**
+ * The lid's part of the painted steel's vertex shader: `aOpen` (per boat,
+ * `BoatControls.open`) 0 shut, 1 open. A mesh with neither attribute reads
+ * zeros, so everything else painted is untouched.
+ */
+export const BOAT_OPEN_GLSL = {
+  pars: `
+attribute float aLid;
+attribute float aOpen;
+`,
+  position: `
+if (aLid > 1.0) transformed.y += (aLid - (aLid > 15.0 ? ${LID_ROOF.toFixed(1)} : ${LID_CANVAS.toFixed(1)})) * aOpen;
+`,
+  color: `
+if (aLid > 1.0 && aLid < 15.0) vColor.rgb = mix(vColor.rgb, vec3(${BOARDS.map((c) => c.toFixed(4)).join(", ")}), aOpen);
+`,
+} as const;
+
+/**
  * A boat in its own frame: origin on the keel at its middle, bow +x. The
  * wooden lifeboats and cutters are white with a varnished gunwale and a
  * canvas cover; the collapsibles are low, wooden-bottomed with canvas sides.
@@ -354,7 +388,7 @@ export function boatGeometry(
   q: QualitySettings,
   paint?: { hull: number; bottom: number; cover?: number }
 ): BufferGeometry {
-  const buf = new GeoBuffer({ color: true });
+  const buf = new GeoBuffer({ color: true, extra: "aLid" });
   const isCollapsible = kind === "collapsible";
   // Unit boat 1 long, 1 wide, 1 deep; instances scale it.
   const stations = q.hullSub >= 3 ? 14 : 9;
@@ -439,11 +473,20 @@ export function boatGeometry(
         [-0.94, 0.55],
         [-1, 0],
       ]
-    : [
-        [1, 0],
-        [0, 1],
-        [-1, 0],
-      ];
+    : isCollapsible
+      ? [
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+        ]
+      : [
+          // (The canvas folds down here into the boat's sides and boards.)
+          [1, 0],
+          [0.88, 0.12],
+          [0, 1],
+          [-0.88, 0.12],
+          [-1, 0],
+        ];
   const top: number[][] = [];
   for (let i = 0; i <= stations; i += 1) {
     const t = -1 + (2 * i) / stations;
@@ -455,6 +498,11 @@ export function boatGeometry(
         ? 0.7 * (1 - Math.pow(Math.abs(t), 3) * 0.7)
         : 0.22 * (1 - t * t * 0.6);
     const zEdge = 1.08 + sheer;
+    const lid = (fz: number): number => {
+      if (isCollapsible) return 0;
+      if (canopy) return LID_ROOF + Math.max(0, 0.85 - fz) * ridge;
+      return LID_CANVAS + (fz === 0 ? 0 : BOAT_FLOOR - zEdge - fz * ridge);
+    };
     top.push(
       across.map(([fy, fz]) =>
         buf.vertex(
@@ -463,7 +511,10 @@ export function boatGeometry(
             fy * w * (canopy ? 0.97 : 1),
             zEdge + fz * ridge - (isCollapsible && fz > 0 ? 0.3 : 0),
           ],
-          cover
+          cover,
+          undefined,
+          undefined,
+          lid(fz)
         )
       )
     );
@@ -478,6 +529,100 @@ export function boatGeometry(
       buf.tri(a, d, c);
       buf.tri(a, c, b);
     }
+  // Inside her, under the lid until it opens: a modern boat's floor, sides
+  // and roof posts, or a wooden one's thwarts.
+  const halfAt = (t: number) =>
+    0.5 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.2)), 0.6);
+  const flat = (p: V3[], c: RGB, lids?: number[]) => {
+    const v = p.map((q3, i) =>
+      buf.vertex(q3, c, undefined, undefined, lids?.[i])
+    );
+    buf.tri(v[0], v[1], v[2]);
+    buf.tri(v[0], v[2], v[3]);
+  };
+  if (canopy) {
+    const inner = rgb(0xb9b6ad);
+    const deck = rgb(0x6f7276);
+    const z0 = MODERN_BOAT_FLOOR;
+    const rows3: [number, number][] = [
+      [0.98, 1.06],
+      [0.9, z0],
+      [-0.9, z0],
+      [-0.98, 1.06],
+    ];
+    for (let k = 0; k < 3; k += 1)
+      for (let i = 0; i < stations; i += 1) {
+        const at = (n: number, r: [number, number]): V3 => {
+          const t = -1 + (2 * n) / stations;
+          return [t * 0.5, r[0] * halfAt(t), r[1]];
+        };
+        flat(
+          [
+            at(i, rows3[k]),
+            at(i, rows3[k + 1]),
+            at(i + 1, rows3[k + 1]),
+            at(i + 1, rows3[k]),
+          ],
+          k === 1 ? deck : inner
+        );
+      }
+    // Under the roof (it is seen from the seats, and past the open sides).
+    const lining = rgb(0x8f8a80);
+    const under = top.map((r) =>
+      [2, 4, 6].map((k) => {
+        const i = r[k] * 3;
+        return buf.vertex(
+          [buf.pos[i], -buf.pos[i + 2], buf.pos[i + 1] - 0.012],
+          lining
+        );
+      })
+    );
+    for (let i = 0; i < stations; i += 1)
+      for (let k = 0; k < 2; k += 1) {
+        buf.tri(under[i][k], under[i + 1][k + 1], under[i][k + 1]);
+        buf.tri(under[i][k], under[i + 1][k], under[i + 1][k + 1]);
+      }
+    for (const t of [-0.62, -0.2, 0.2, 0.62])
+      for (const s of [-1, 1]) {
+        const y = s * 0.93 * halfAt(t);
+        // (Folded down while she is shut.)
+        const up = LID_ROOF + 0.12 * t * t + 0.56;
+        const w = 0.006;
+        const p: V3[] = [
+          [t * 0.5 - s * w, y, 1.02],
+          [t * 0.5 + s * w, y, 1.02],
+          [t * 0.5 + s * w, y, 1.02],
+          [t * 0.5 - s * w, y, 1.02],
+        ];
+        // Facing outboard.
+        flat([p[1], p[0], p[3], p[2]], inner, [0, 0, up, up]);
+      }
+  } else if (!isCollapsible) {
+    for (const t of [-0.66, -0.33, 0, 0.33, 0.66]) {
+      const y = 0.93 * halfAt(t);
+      const x = t * 0.5;
+      const z = BOAT_THWART;
+      const wood = rgb(0xa87c4c);
+      flat(
+        [
+          [x - 0.014, y, z],
+          [x - 0.014, -y, z],
+          [x + 0.014, -y, z],
+          [x + 0.014, y, z],
+        ],
+        wood
+      );
+      flat(
+        [
+          [x + 0.014, y, z],
+          [x + 0.014, -y, z],
+          [x + 0.014, -y, z - 0.05],
+          [x + 0.014, y, z - 0.05],
+        ],
+        wood
+      );
+    }
+  }
   return buf.toGeometry();
 }
 

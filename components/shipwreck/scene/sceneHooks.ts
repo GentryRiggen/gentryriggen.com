@@ -1,3 +1,4 @@
+import { Matrix4, Vector3 } from "three";
 import { diveInput, nearestUnfound, sightStop } from "@/lib/shipwreck/dive";
 import { placeFor, type PlaceId } from "@/lib/shipwreck/places";
 import {
@@ -13,6 +14,7 @@ import type { ShipwreckSceneHooks } from "@/lib/shipwreck/testHooks";
 import { CAMERA_IDS, type CameraId } from "@/lib/shipwreck/types";
 import { currentShipwreckSave } from "@/lib/shipwreck/useSave";
 import { WALK_TURN_PER_PX, walkInput } from "@/lib/shipwreck/walk";
+import { earthToShip } from "@/lib/shipwreck/walk/slope";
 import {
   requestDivePlace,
   requestWalkPlace,
@@ -89,6 +91,22 @@ export function sceneHooks(
           }
         : null;
     },
+    getBoats: () => {
+      const pose = runtime?.frame?.bodies[0];
+      const mdl = runtime?.broken ? runtime.split : runtime?.whole;
+      const out: ReturnType<ShipwreckSceneHooks["getBoats"]> = [];
+      if (!pose || !mdl) return out;
+      const m = new Matrix4();
+      const v = new Vector3();
+      for (let index = 0; index < mdl.boats.count; index += 1) {
+        const where = mdl.boats.pose(index, m);
+        if (!where) continue;
+        v.setFromMatrixPosition(m);
+        out.push({ index, at: earthToShip(pose, [v.x, -v.z, v.y]), where });
+      }
+      return out;
+    },
+    getPeople: () => runtime?.people ?? { count: 0, triangles: 0 },
     isShown: (name) =>
       typeof window !== "undefined" &&
       (window.__shipwreckRenderInfo?.isShown(name) ?? false),
