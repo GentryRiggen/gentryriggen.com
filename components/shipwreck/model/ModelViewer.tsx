@@ -78,7 +78,8 @@ import { THUMB_SEA, THUMB_SKY, fitThumbCamera, thumbSky } from "./thumbStage";
  * camera preset and the livery (repainted live, no rebuild).
  */
 
-type Required3 = Required<Omit<ModelViewOptions, "livery">>;
+type Required3 = Required<Omit<ModelViewOptions, "livery" | "look">> &
+  Pick<ModelViewOptions, "look">;
 
 const DEFAULT_VIEW: Required3 = {
   breakX: null,
@@ -709,12 +710,13 @@ function Stage({ view, spec, livery, onInfo }: StageProps) {
     // The presets frame the Titanic; some are reframed for other ships.
     // The Icon class shares one shape, so one set of frames.
     const own = isIconClass(spec.id) ? "icon" : spec.id;
-    const c = SHIP_CAMERAS[own]?.[view.camera] ?? CAMERAS[view.camera];
+    const c =
+      view.look ?? SHIP_CAMERAS[own]?.[view.camera] ?? CAMERAS[view.camera];
     camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
     controls.current?.target.set(c.target[0], c.target[1], c.target[2]);
     controls.current?.update();
     camera.lookAt(new Vector3(c.target[0], c.target[1], c.target[2]));
-  }, [get, view.camera, spec]);
+  }, [get, view.camera, view.look, spec]);
 
   const apply = useCallback(
     (h: TitanicHandles) => {

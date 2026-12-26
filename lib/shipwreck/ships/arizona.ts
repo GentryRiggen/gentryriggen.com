@@ -287,25 +287,32 @@ export const ARIZONA_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
   },
 ];
 
-/** Where her parts stand along her (R1 from her profile; the model and the
- *  scene read them). */
+/**
+ * Where her parts stand along her, from her Booklet of General Plans
+ * [NARA 75840422, outboard profile; 75840424, decks] (the model and the
+ * scene read them). Her upper deck runs from the stem back to frame 90
+ * (x −17), a deck over the main deck, and turrets 1 and 2 stand on it.
+ * Turrets 3 and 4 are drawn 7 to 10 m aft of the plans' places (ours), so
+ * each still stands over its magazine in the sim's spaces.
+ */
 export const ARIZONA_TURRETS = [
-  { id: 1, x: 56, deckZ: arizonaSheerZ(56), raised: false },
-  { id: 2, x: 40, deckZ: arizonaSheerZ(40), raised: true },
-  { id: 3, x: -48, deckZ: DEPTH, raised: true },
-  { id: 4, x: -64, deckZ: arizonaSheerZ(-64), raised: false },
+  { id: 1, x: 48.4, deckZ: SUPER_Z, raised: false },
+  { id: 2, x: 34.2, deckZ: SUPER_Z, raised: true },
+  { id: 3, x: -44.5, deckZ: DEPTH, raised: true },
+  { id: 4, x: -60.5, deckZ: arizonaSheerZ(-60.5), raised: false },
 ] as const;
+export const ARIZONA_BREAK_X = -17;
 /** Her tripod masts [WP-A]: the foremast over her bridge, the mainmast aft
- *  of the funnel, each with its fighting top (a three-tier fire-control
- *  top, ours: heights from her photographs). */
+ *  of the funnel, each with its three-tier fighting top (its foot's height
+ *  and the masthead's from the outboard profile). */
 export const ARIZONA_MASTS = {
-  fore: { x: 24, topZ: 44, fightingTopZ: 38 },
-  main: { x: -22, topZ: 38, fightingTopZ: 33 },
+  fore: { x: 16, topZ: 52, fightingTopZ: 39.4 },
+  main: { x: -23.5, topZ: 54, fightingTopZ: 39.2 },
 } as const;
 
-/** One funnel (R1 from her photographs after the rebuild). */
+/** One funnel (its place and height from the outboard profile). */
 const FUNNELS: ShipSpec["funnels"] = [
-  { x: 4, baseZ: SUPER_Z, topZ: 30.5, dummy: false },
+  { x: 5, baseZ: SUPER_Z, topZ: 33, dummy: false },
 ];
 
 // ---------------------------------------------------------------------------

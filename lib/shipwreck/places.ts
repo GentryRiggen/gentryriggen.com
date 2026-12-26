@@ -1219,7 +1219,9 @@ export const NORMANDIE_PLACES: Record<
  * Plain facts about the ship; nothing of the people lost (the parent line
  * and the help say that, R9).
  */
-const A_BRIDGE_X = 26;
+/** Her pilot house's middle, and its floor: the bridge's top level. */
+const A_BRIDGE_X = 19;
+const A_BRIDGE_Z = 27.9;
 const A_TURRET = ARIZONA_TURRETS[0];
 const A_FUNNEL = arizona.funnels[0];
 const aMid = (id: string) => {
@@ -1233,8 +1235,8 @@ export const ARIZONA_PLACES: Record<(typeof ARIZONA_PLACE_IDS)[number], Place> =
       id: "bridge",
       label: "Bridge",
       fact: "She was steered from up here. Below it stood a tower with walls of thick armour, for steering her in a battle.",
-      at: [A_BRIDGE_X, 0, deckZAt("Bridge", A_BRIDGE_X, arizona) + 1.6],
-      floorZ: deckZAt("Bridge", A_BRIDGE_X, arizona),
+      at: [A_BRIDGE_X, 0, A_BRIDGE_Z + 1.6],
+      floorZ: A_BRIDGE_Z,
       compartmentId: null,
       interior: false,
       view: [-16, -22, 8],

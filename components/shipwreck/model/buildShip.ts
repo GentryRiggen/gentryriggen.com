@@ -10,6 +10,7 @@ import {
   cylinder,
   dome,
   dot,
+  norm,
   polygon,
   quad,
   rgb,
@@ -27,12 +28,14 @@ import type {
   House,
   LightSpot,
   MastRecipe,
+  MastShapes,
   Placement,
   Prism,
   RigPart,
   Sail,
   ShipRecipe,
   Skin,
+  Solid,
   V3,
   Wire,
 } from "./titanicRecipe";
@@ -1056,11 +1059,16 @@ function platingBlock(
       extra: repeat(r.sheerLineZ?.(x) ?? sheer, p.length),
     };
   };
-  const port = grid(ctx, ctx.d.hull, b.x0, b.x1, (x) => wall(x, 1));
+  // Carried to the stem it closes on it (the sides meet only at the very
+  // end), or a slit is left up the stem, dark inside.
+  const x1 = r.hull.xMax - b.x1 < 0.5 ? r.hull.xMax : b.x1;
+  const port = grid(ctx, ctx.d.hull, b.x0, x1, (x) => wall(x, 1));
   if (!port) return;
-  const stbd = grid(ctx, ctx.d.hull, b.x0, b.x1, (x) => wall(x, -1));
+  const stbd = grid(ctx, ctx.d.hull, b.x0, x1, (x) => wall(x, -1));
   if (b.roof === "pine" || b.roof === "pitch") {
-    const color = rgb(b.roof === "pitch" ? COLORS.pitchPine : COLORS.pine);
+    const color = rgb(
+      b.roofColor ?? (b.roof === "pitch" ? COLORS.pitchPine : COLORS.pine)
+    );
     grid(ctx, ctx.d.deck, b.x0, b.x1, (x) => {
       const w = hw(x);
       const p: V3[] = [0, 1, 2, 3, 4].map((k) => [
@@ -1118,10 +1126,15 @@ function drawMast(
   paint: GeoBuffer,
   r: ShipRecipe,
   m: MastRecipe,
-  seg: number,
+  q: QualitySettings,
   pieces = 1
 ): void {
-  const white = rgb(COLORS.white);
+  const seg = q.cylSeg;
+  if (m.shapes) drawShapes(paint, m.shapes, q);
+  // A warship's collar is in her own grey.
+  const white = rgb(
+    m.shapes ? (r.paint?.fittings ?? COLORS.white) : COLORS.white
+  );
   const lean = Math.tan(m.rake);
   const at = (z: number): V3 => [m.x - lean * (z - m.baseZ), 0, z];
   const color = rgb(r.paint?.mast ?? COLORS.mast);
@@ -1167,6 +1180,60 @@ function drawMast(
   }
 }
 
+/** A plated shape (`Solid`): flat plates, turned to face out. */
+function drawSolid(buf: GeoBuffer, s: Solid): void {
+  const color = rgb(s.color);
+  const first = s.rings[0];
+  const last = s.rings[s.rings.length - 1];
+  const middle = (ring: V3[]): V3 =>
+    scale(ring.reduce(add, [0, 0, 0] as V3), 1 / ring.length);
+  // The first ring's area vector, against the way the rings go: which way
+  // round its corners run.
+  const c = middle(first);
+  let area: V3 = [0, 0, 0];
+  first.forEach((p, i) => {
+    area = add(area, cross(sub(p, c), sub(first[(i + 1) % first.length], c)));
+  });
+  const along = sub(middle(last), c);
+  const flip = dot(area, along) < 0;
+  for (let i = 0; i + 1 < s.rings.length; i += 1)
+    for (let j = 0; j < first.length; j += 1) {
+      const k = (j + 1) % first.length;
+      const pts = [
+        s.rings[i][j],
+        s.rings[i][k],
+        s.rings[i + 1][k],
+        s.rings[i + 1][j],
+      ].map((p) => buf.vertex(p, color));
+      const [a, b, d, e] = flip ? pts.reverse() : pts;
+      buf.tri(a, b, d);
+      buf.tri(a, d, e);
+    }
+  polygon(buf, first, scale(along, -1), color);
+  polygon(buf, last, along, s.top === undefined ? color : rgb(s.top));
+}
+
+/** Boxes, plated shapes, rounds and panels into `buf`. */
+function drawShapes(
+  buf: GeoBuffer,
+  shapes: Partial<MastShapes>,
+  q: QualitySettings,
+  isIn: (p: V3) => boolean = () => true
+): void {
+  const shown = (lod: number | undefined, p: V3) =>
+    (lod ?? 0) <= q.detail && isIn(p);
+  for (const b of shapes.boxes ?? [])
+    if (shown(b.lod, b.c))
+      box(buf, b.c, b.size, rgb(b.color), b.yaw ?? 0, b.pitch ?? 0);
+  for (const s of shapes.solids ?? [])
+    if (shown(s.lod, s.rings[0][0])) drawSolid(buf, s);
+  for (const p of shapes.rounds ?? [])
+    if (shown(p.lod, p.a))
+      cylinder(buf, p.a, p.b, p.r0, p.r1, p.seg ?? q.cylSeg, rgb(p.color));
+  for (const p of shapes.panels ?? [])
+    if (shown(p.lod, p.pts[0])) quad(buf, p.pts, p.n, rgb(p.color));
+}
+
 /** Pole lengths of a mast built apart (m): short, so it bends smoothly. */
 const APART_PIECE_M = 1.5;
 
@@ -1183,7 +1250,7 @@ export function mastGeometry(
   const m = r.masts[index];
   const buf = new GeoBuffer({ color: true });
   const pieces = Math.ceil((m.topZ - m.baseZ) / APART_PIECE_M);
-  drawMast(buf, r, m, QUALITY[quality].cylSeg, pieces);
+  drawMast(buf, r, m, QUALITY[quality], pieces);
   const g = buf.toGeometry();
   g.translate(-m.x, -m.baseZ, 0);
   g.computeBoundingSphere();
@@ -1252,7 +1319,7 @@ function buildFittings(ctx: Ctx): void {
   r.masts.forEach((m, i) => {
     if (m.rigged || !inPart(ctx, [m.x, 0, m.baseZ])) return;
     if (ctx.apart.includes(m.id)) ctx.d.masts.push(i);
-    else drawMast(paint, r, m, seg);
+    else drawMast(paint, r, m, q);
   });
 
   for (const d of r.davits) {
@@ -1371,6 +1438,9 @@ function buildFittings(ctx: Ctx): void {
     if ((b.lod ?? 0) > q.detail || !inPart(ctx, b.c)) continue;
     box(paint, b.c, b.size, rgb(b.color), b.yaw ?? 0, b.pitch ?? 0);
   }
+  drawShapes(paint, { solids: r.solids, rounds: r.rounds }, q, (p) =>
+    inPart(ctx, p)
+  );
   for (const b of r.variantBoxes ?? []) {
     if (!inPart(ctx, b.c)) continue;
     const c = rgb(b.color);
@@ -1382,8 +1452,10 @@ function buildFittings(ctx: Ctx): void {
   const L = r.layout;
   if (r.staffs) {
     for (const st of r.staffs)
-      if (inPart(ctx, st.foot))
-        cylinder(paint, st.foot, st.top, 0.1, 0.05, 6, wood);
+      if (inPart(ctx, st.foot)) {
+        const color = st.color === undefined ? wood : rgb(st.color);
+        cylinder(paint, st.foot, st.top, 0.1, 0.05, 6, color);
+      }
   } else {
     const jack: V3 = [L.stemX - 0.5, 0, r.deckZ("B", L.stemX - 0.5)];
     if (inPart(ctx, jack))
@@ -1463,75 +1535,84 @@ function stocklessAnchor(
   const paint = ctx.d.paint;
   const s = side === "port" ? 1 : -1;
   const [x, , z] = p;
-  const iron = rgb(0x26272a);
-  /** A point on the plating `out` m off it, (dx, dz) from the lip. */
-  const on = (dx: number, dz: number, out: number): V3 => [
+  const iron = 0x26272a;
+  /** The plating (dx, dz) from the lip. */
+  const on = (dx: number, dz: number): V3 => [
     x + dx,
-    s * (r.hull.halfBreadth(x + dx, z + dz) + out),
+    s * r.hull.halfBreadth(x + dx, z + dz),
     z + dz,
   ];
+  // The plating's own frame between the lip and the crown: up it, forward
+  // along it, and out of it. A flared bow leans well out, so an anchor hung
+  // plumb would go through it.
+  const lip = on(0, 0);
+  const up = norm(sub(lip, on(0, -size)));
+  const along = sub(on(0.6, -size / 2), on(-0.6, -size / 2));
+  const fore = norm(sub(along, scale(up, dot(along, up))));
+  const flat = cross(fore, up);
+  const out = scale(flat, flat[1] * s < 0 ? -1 : 1);
+  // Clear of the plating wherever it swells between the two.
+  let swell = 0;
+  for (const dx of [-0.3, 0, 0.3])
+    for (let k = 0; k <= 4; k += 1)
+      swell = Math.max(
+        swell,
+        dot(sub(on(dx * size, (-size * k) / 4), lip), out)
+      );
+  /** `f` m forward, `u` m up and `o` m out from the lip, on the plating. */
+  const at = (f: number, u: number, o: number): V3 =>
+    add(lip, add(add(scale(fore, f), scale(up, u)), scale(out, swell + o)));
+  /** A bar from (f, u) to (f, u): its width at each end, its depth out. */
+  const bar = (
+    [f0, u0]: [number, number],
+    [f1, u1]: [number, number],
+    w0: number,
+    w1: number,
+    o0: number,
+    o1: number
+  ): void => {
+    const l = Math.hypot(f1 - f0, u1 - u0);
+    const nf = -(u1 - u0) / l;
+    const nu = (f1 - f0) / l;
+    const ring = (f: number, u: number, w: number): V3[] =>
+      (
+        [
+          [-1, o0],
+          [1, o0],
+          [1, o1],
+          [-1, o1],
+        ] as const
+      ).map(([k, o]) => at(f + (nf * w * k) / 2, u + (nu * w * k) / 2, o));
+    drawSolid(paint, {
+      rings: [ring(f0, u0, w0), ring(f1, u1, w1)],
+      color: iron,
+    });
+  };
   // The hawse pipe's lip, a short thick ring standing off the side.
-  const lip = on(0, 0, 0);
+  const off = (o: number): V3 => add(lip, scale(out, o));
+  cylinder(paint, off(-0.3), off(0.22), 0.62, 0.58, q.cylSeg + 4, rgb(iron));
   cylinder(
     paint,
-    [lip[0], lip[1] - s * 0.05, lip[2]],
-    [lip[0], lip[1] + s * 0.22, lip[2]],
-    0.62,
-    0.58,
-    q.cylSeg + 4,
-    iron
-  );
-  cylinder(
-    paint,
-    [lip[0], lip[1] + s * 0.2, lip[2]],
-    [lip[0], lip[1] + s * 0.23, lip[2]],
+    off(0.2),
+    off(0.23),
     0.4,
     0.4,
     q.cylSeg + 4,
     rgb(COLORS.interior)
   );
-  const shankLen = size * 0.78;
-  const top = on(0, -0.25, 0.3);
-  const crown = on(0, -size, 0.3);
-  box(
-    paint,
-    scale(add(top, on(0, -shankLen, 0.3)), 0.5),
-    [0.36, 0.3, shankLen],
-    iron
-  );
-  // The crown: a broad block across the shank's foot.
-  box(paint, crown, [size * 0.42, 0.34, size * 0.16], iron);
-  // Two flukes rising from the crown, 40° off the shank, to their palms.
-  const fluke = size * 0.5;
+  // The shank from the pipe's mouth to the crown, a broad block across it.
+  bar([0, 0.1], [0, -size], 0.36, 0.44, 0.06, 0.4);
+  bar([-size * 0.23, -size], [size * 0.23, -size], 0.5, 0.5, 0.03, 0.46);
+  // Two flukes rising from the crown, 40° off the shank, to broad palms
+  // that come to a point.
   const tilt = 50 * (Math.PI / 180);
-  for (const dir of [1, -1] as const) {
-    const base = on(dir * size * 0.16, -size + size * 0.04, 0.3);
-    const tip: V3 = [
-      base[0] + dir * fluke * Math.cos(tilt),
-      base[1],
-      base[2] + fluke * Math.sin(tilt),
+  for (const dir of [1, -1]) {
+    const fluke = (d: number): [number, number] => [
+      dir * (size * 0.16 + d * size * Math.cos(tilt)),
+      -size * 0.96 + d * size * Math.sin(tilt),
     ];
-    box(
-      paint,
-      scale(add(base, tip), 0.5),
-      [fluke, 0.28, 0.3],
-      iron,
-      dir > 0 ? 0 : Math.PI,
-      tilt
-    );
-    // The palm: a broad blade near the fluke's tip, pointed by its tilt.
-    box(
-      paint,
-      [
-        base[0] + dir * fluke * 0.7 * Math.cos(tilt),
-        base[1],
-        base[2] + fluke * 0.7 * Math.sin(tilt),
-      ],
-      [fluke * 0.5, 0.3, size * 0.22],
-      iron,
-      dir > 0 ? 0 : Math.PI,
-      tilt
-    );
+    bar(fluke(0), fluke(0.22), size * 0.1, size * 0.2, 0.06, 0.4);
+    bar(fluke(0.22), fluke(0.54), size * 0.24, size * 0.04, 0.06, 0.34);
   }
 }
 

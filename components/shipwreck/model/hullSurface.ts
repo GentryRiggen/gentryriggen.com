@@ -17,6 +17,8 @@ export const HULL_FRACTIONS = [
   0, 0.01, 0.035, 0.07, 0.12, 0.19, 0.27, 0.36, 0.45, 0.53, 0.62, 0.72, 0.85, 1,
 ] as const;
 const NF = HULL_FRACTIONS.length;
+/** Half the thickness of a raked stem's plates (`stemBar`), m. */
+const STEM_HALF_M = 0.16;
 
 /**
  * Rounds the counter in plan (seen from above) to the real elliptical stern.
@@ -225,6 +227,8 @@ export function createHullSurface(
   const xMin = xs[0];
   const xMax = xs[xs.length - 1];
   const fractions = Float64Array.from(HULL_FRACTIONS);
+  // Thinner on a boat than on a liner.
+  const stemHalf = Math.min(STEM_HALF_M, (xMax - xMin) * 0.0008);
 
   // The counter's ellipse: as wide as the offsets' deck edge where it
   // starts, reaching zero at the after end.
@@ -379,8 +383,21 @@ export function createHullSurface(
     const zc = s.zCut !== undefined ? Math.max(z, s.zCut) : z;
     const ud = (zc - s.zb) / (s.zt - s.zb);
     const base = baseU(s, ud);
-    if (!analytic) return base;
-    return rounded(s.x, zc, ud, base);
+    if (!analytic) return Math.max(base, stemBar(s, zc));
+    return Math.max(rounded(s.x, zc, ud, base), stemBar(s, zc));
+  }
+
+  /**
+   * The least breadth over a raked stem (m): the offsets are zero for a
+   * metre or two above their own bottom there, and two sides drawn on the
+   * same plane flicker through each other. A plate stem's few centimetres,
+   * to nothing at the bottom edge and the very end.
+   */
+  function stemBar(s: HullSection, z: number): number {
+    const over = z - (s.zCut ?? s.zb);
+    const end = Math.min(xMax - s.x, s.x - xMin);
+    if (over <= 0 || end <= 0) return 0;
+    return Math.min(stemHalf, over * 0.35, end * 0.35);
   }
 
   /** The offsets' breadth `base` at (x, z) with the roundings worked in. */
@@ -419,7 +436,8 @@ export function createHullSurface(
 
   function halfBreadthU(s: HullSection, u: number): number {
     // The liners' sections: their own fractions, as sampled.
-    if (s.zRow === undefined && s.zCut === undefined) return baseU(s, u);
+    if (s.zRow === undefined && s.zCut === undefined)
+      return Math.max(baseU(s, u), stemBar(s, zAtU(s, u)));
     return breadthAtZ(s, zAtU(s, u));
   }
 
@@ -427,8 +445,6 @@ export function createHullSurface(
     if (x < xMin || x > xMax) return 0;
     const s = section(x);
     if (z < (s.zCut ?? s.zb) || z > s.zt) return 0;
-    if (s.zRow === undefined && s.zCut === undefined)
-      return baseU(s, (z - s.zb) / (s.zt - s.zb));
     return breadthAtZ(s, z);
   }
 

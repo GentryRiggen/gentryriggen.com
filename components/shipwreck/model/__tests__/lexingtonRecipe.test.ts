@@ -123,19 +123,21 @@ describe("the Lexington's model", () => {
     expect(2 * f.semiA).toBeGreaterThan(24);
     expect(f.semiA / f.semiB).toBeGreaterThan(2.5);
     expect(f.y! - f.semiB).toBeLessThan(-lexFlightHalfWidth(f.x));
-    // The island: the boxes standing on the flight deck between her data's
-    // island ends, every one to starboard.
-    const isl = (r.boxes ?? []).filter(
-      (b) =>
-        b.c[0] > island.fromX &&
-        b.c[0] < island.toX &&
-        b.c[2] > LEX_DECK.flight + 3 &&
-        b.size[2] > 2
-    );
-    expect(isl.length).toBeGreaterThanOrEqual(3);
-    for (const b of isl) expect(b.c[1]).toBeLessThan(-8);
+    // The island: the plated tiers standing on the flight deck between her
+    // data's island ends, every one to starboard.
+    const isl = (r.solids ?? []).filter((s) => {
+      const p = s.rings[0];
+      const x = p.reduce((n, q) => n + q[0], 0) / p.length;
+      return (
+        x > island.fromX && x < island.toX && p[0][2] > LEX_DECK.flight - 0.2
+      );
+    });
+    expect(isl.length).toBeGreaterThanOrEqual(5);
+    for (const s of isl)
+      for (const ring of s.rings)
+        for (const p of ring) expect(p[1]).toBeLessThan(-4);
     // Her tripod's truck about 35 m over the flight deck (ref 08).
-    const top = Math.max(...(r.boxes ?? []).map((b) => b.c[2] + b.size[0] / 2));
+    const top = Math.max(...(r.rounds ?? []).map((b) => b.b[2]));
     expect(top).toBeGreaterThan(LEX_DECK.flight + 33);
   });
 
@@ -259,9 +261,10 @@ describe("the Lexington's model", () => {
     expect(light.paint?.funnel).toBe(LEX_LOOKS["light-grey-1938"].hull);
     expect(light.funnels[0].blackTop).toBeGreaterThan(0);
     expect(light.funnels[0].stripes).toBeUndefined();
-    // A livery is paint only.
+    // A livery is paint only, but for the radar she was given in 1941.
+    expect(grey.boxes).toHaveLength(navy.boxes!.length);
+    expect(light.boxes!.length).toBeLessThan(navy.boxes!.length);
     for (const x of [grey, light]) {
-      expect(x.boxes).toHaveLength(navy.boxes!.length);
       expect(x.prisms).toHaveLength(navy.prisms!.length);
       expect(x.panels).toHaveLength(navy.panels!.length);
     }

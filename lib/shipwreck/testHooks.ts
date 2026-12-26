@@ -17,6 +17,8 @@ export type ShipwreckScreen =
 
 /** What the dev/e2e model viewer (`/shipwreck?model`) shows. */
 export interface ModelViewOptions {
+  /** Looks from `pos` at `target` (three.js axes) instead of a preset. */
+  look?: { pos: number[]; target: number[] };
   /** Null: whole; a ship-frame x: broken there, the halves drawn apart. */
   breakX?: number | null;
   /** 0..1, the lights. */

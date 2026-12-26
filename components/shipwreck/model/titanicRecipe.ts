@@ -236,6 +236,11 @@ export interface MastRecipe {
     /** In her mast paint (a warship's fighting top); default white. */
     mastPaint?: true;
   };
+  /**
+   * What stands on her mast and goes with it (the Arizona's fighting top,
+   * its platforms and the upper legs of the tripod), ship frame.
+   */
+  shapes?: MastShapes;
   /** The spreader across the top for a wireless aerial (default true). */
   yard?: boolean;
   /**
@@ -244,6 +249,14 @@ export interface MastRecipe {
    * (ram mode's stand-in).
    */
   rigged?: true;
+}
+
+/** Parts carried by a mast (`MastRecipe.shapes`). */
+export interface MastShapes {
+  boxes: BoxPart[];
+  solids: Solid[];
+  rounds: RoundPart[];
+  panels: Panel[];
 }
 
 export type BoatKind = "lifeboat" | "cutter" | "collapsible";
@@ -608,7 +621,7 @@ export interface Block {
   /** Walls in the dazzle paint (the recipe's `paint.dazzle`). */
   dazzle?: boolean;
   roof: "pine" | "pitch" | "paint" | "skylight" | "none";
-  /** A painted roof's colour (default the grey canvas). */
+  /** The roof's colour (default the grey canvas, or the deck's pine). */
   roofColor?: number;
   /** A painted roof rises this much higher on the centre line (camber). */
   camber?: number;
@@ -706,6 +719,33 @@ export interface BoxPart {
   lod?: DetailLevel;
 }
 
+/**
+ * A plated shape (a warship's gun houses, bridges and shielded platforms):
+ * rings of the same number of corners, one after another, flat plates
+ * between them and a flat plate closing each end (`warshipKit.ts`).
+ */
+export interface Solid {
+  rings: V3[][];
+  color: number;
+  /** The last ring's plate (a roof, a floor) in this colour. */
+  top?: number;
+  /** Left out below this level; default always drawn. */
+  lod?: DetailLevel;
+}
+
+/** A tapered round (a gun barrel, a post, a barbette), its ends closed. */
+export interface RoundPart {
+  a: V3;
+  b: V3;
+  r0: number;
+  r1: number;
+  color: number;
+  /** Sides; default the quality's own. */
+  seg?: number;
+  /** Left out below this level; default always drawn. */
+  lod?: DetailLevel;
+}
+
 export interface ShipRecipe {
   spec: ShipSpec;
   hull: HullSurface;
@@ -785,12 +825,19 @@ export interface ShipRecipe {
    * without them hides its mesh instead of rebuilding the paint list.
    */
   variantBoxes?: BoxPart[];
+  /** Plated shapes and rounds (`warshipKit.ts`). Missing: none. */
+  solids?: Solid[];
+  rounds?: RoundPart[];
   /** Drum ("oil-drum") ventilators, flat-topped. */
   drums?: Placement[];
   /** Decks torn open at a break (default the Titanic's C to Orlop). */
   ledgeDecks?: string[];
   /** Jack and ensign staffs (default on B deck at the stem and stern). */
-  staffs?: { foot: V3; top: V3 }[];
+  staffs?: {
+    foot: V3;
+    top: V3;
+    /** Default varnished wood. */ color?: number;
+  }[];
   /**
    * Height the line under the sheer is painted from at x (default the
    * sheer); far above the hull where the line stops.
