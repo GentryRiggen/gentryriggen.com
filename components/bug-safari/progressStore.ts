@@ -3,12 +3,20 @@
 /** The saved progress as one shared store, read after the page wakes up. */
 import { useSyncExternalStore } from "react";
 import { type Progress } from "@/lib/bug-safari/progress";
-import { loadProgress, SAVE_KEY, saveProgress } from "@/lib/bug-safari/save";
-
-type Store = Pick<Storage, "getItem" | "setItem">;
+import {
+  loadProgress,
+  NAME_KEY,
+  SAVE_KEY,
+  saveProgress,
+  type Store,
+} from "@/lib/bug-safari/save";
 
 /** Where storage is switched off, the game still plays, for this visit. */
-const NOWHERE: Store = { getItem: () => null, setItem: () => {} };
+const NOWHERE: Store = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
 
 function storage(): Store {
   try {
@@ -36,7 +44,8 @@ function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   // Another tab found something: join it in, and write nothing back.
   const onStorage = (e: StorageEvent) => {
-    if (e.key !== SAVE_KEY || e.newValue === null) return;
+    if (e.key !== SAVE_KEY && e.key !== NAME_KEY) return;
+    if (e.newValue === null) return;
     current = loadProgress(storage());
     tellAll();
   };

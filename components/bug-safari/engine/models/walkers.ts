@@ -340,7 +340,12 @@ function mantisLike(o: MantisLook): BugModel {
       leg.pivot.add(lobe);
     });
   }
-  const model = assemble({
+  return assemble({
+    // The folded arms are its front legs: six in all.
+    counted: [
+      ...arms.map((arm) => arm.children[0] as THREE.Mesh),
+      ...legs.map((leg) => leg.mesh),
+    ],
     body: [
       painted(
         [o.petals ? 0.11 : 0.085, 0.085, o.petals ? 0.2 : 0.3],
@@ -380,12 +385,6 @@ function mantisLike(o: MantisLook): BugModel {
       });
     },
   });
-  // The folded arms are its front legs: six in all.
-  model.counted = [
-    ...arms.map((arm) => arm.children[0] as THREE.Mesh),
-    ...legs.map((leg) => leg.mesh),
-  ];
-  return model;
 }
 
 export function mantis(): BugModel {
@@ -662,8 +661,9 @@ export function pillbug(): BugModel {
       });
     }
   }
-  const model = assemble({
+  return assemble({
     body: [chain],
+    ridingLegs: legs,
     anchors: {
       armor: [0.08, 0.26, 0.02],
       legs: [0.21, 0.03, 0.05],
@@ -680,9 +680,6 @@ export function pillbug(): BugModel {
       for (const leg of legs) leg.pivot.scale.setScalar(1 - k * 0.7);
     },
   });
-  // The legs ride on the plates, not on the root.
-  model.legs = legs;
-  return model;
 }
 
 /** A garden snail's flat coil; `spire` is how far the point sticks out. */
@@ -952,7 +949,11 @@ export function hermitcrab(): BugModel {
     })),
     skin
   );
-  const model = assemble({
+  return assemble({
+    counted: [
+      ...claws.map((claw) => claw.children[0].children[0] as THREE.Mesh),
+      ...legs.map((leg) => leg.mesh),
+    ],
     body: [carried, front],
     legs,
     anchors: {
@@ -979,11 +980,6 @@ export function hermitcrab(): BugModel {
       });
     },
   });
-  model.counted = [
-    ...claws.map((claw) => claw.children[0].children[0] as THREE.Mesh),
-    ...legs.map((leg) => leg.mesh),
-  ];
-  return model;
 }
 
 export function snail(): BugModel {

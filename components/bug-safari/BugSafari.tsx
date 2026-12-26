@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import GameShell from "@/components/game-kit/GameShell";
+import { useGameServiceWorker } from "@/components/game-kit/useGameServiceWorker";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
+import { ALL_PICTURES } from "@/lib/bug-safari/art";
 import {
   ALL_BUGS,
   BUG_IDS,
@@ -68,7 +70,9 @@ export default function BugSafari() {
     // Every find is saved as it happens.
     saveNow: () => writeProgress(readProgress()),
     version: BUG_SAFARI_VERSION,
+    serviceWorker: true,
   });
+  useGameServiceWorker("bug-safari", { extraUrls: ALL_PICTURES });
 
   const [screen, setScreen] = useState<Screen>("title");
   const [place, setPlace] = useState<PlaceId>("meadow");
@@ -629,6 +633,8 @@ export default function BugSafari() {
         progress: readProgress,
         bugIds: BUG_IDS,
         visit: (scene: PlaceId | "garden") => start.current(scene, false),
+        inspect: (id: BugId) =>
+          latest.current.startLook({ id, from: "garden", isNew: false }, "", 0),
         raise: () => latest.current.goRaise(),
       }),
     []

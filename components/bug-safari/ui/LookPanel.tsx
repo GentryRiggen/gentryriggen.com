@@ -26,7 +26,9 @@ interface LookPanelProps {
 
 /**
  * Beside the bug on a wide screen, under it on a tall one: its name, three
- * secrets, and things to do together. The bug itself stays uncovered.
+ * secrets, and things to do together. The bug itself stays uncovered. Only
+ * the words ever scroll, so the way out is always in view; on a sideways
+ * phone (`short:`) everything is packed tighter.
  */
 export default function LookPanel({
   bug,
@@ -73,19 +75,19 @@ export default function LookPanel({
       </div>
       <section
         aria-label={bug.name}
-        className={`bs-pop pointer-events-auto flex max-h-[54dvh] flex-col gap-3 overflow-y-auto rounded-[2rem] p-4 shadow-2xl sm:gap-4 sm:p-6 landscape:max-h-none landscape:w-[36vw] landscape:min-w-80 ${PAPER}`}
+        className={`bs-pop pointer-events-auto flex max-h-[54dvh] flex-col gap-3 rounded-[2rem] p-4 shadow-2xl sm:gap-4 sm:p-6 short:gap-2 short:p-3 landscape:max-h-none landscape:w-[36vw] landscape:min-w-80 short:w-[46vw] ${PAPER}`}
       >
-        <div className="flex items-start justify-between gap-2 landscape:flex-col">
+        <div className="flex shrink-0 items-start justify-between gap-2 landscape:flex-col short:flex-row short:items-center">
           <div className="min-w-0">
             {isNew && (
-              <span className="mb-1 inline-block rounded-full bg-[#ef5b74] px-3 py-0.5 text-base font-semibold text-white">
+              <span className="mb-1 inline-block rounded-full short:hidden bg-[#ef5b74] px-3 py-0.5 text-base font-semibold text-white">
                 New friend!
               </span>
             )}
-            <h2 className="text-[1.75rem] leading-none font-bold sm:text-4xl">
+            <h2 className="text-[1.75rem] leading-none font-bold sm:text-4xl short:text-2xl">
               {bug.name}
             </h2>
-            <p className="mt-1 text-base font-medium text-[#77734f] sm:text-lg">
+            <p className="mt-1 text-base font-medium text-[#77734f] sm:text-lg short:mt-0.5 short:text-sm short:leading-tight">
               {bug.kind}
             </p>
           </div>
@@ -99,11 +101,11 @@ export default function LookPanel({
                   i < stars ? `Secret ${i + 1}` : `Secret ${i + 1}, not learned`
                 }
                 data-testid={`star-${i}`}
-                className={`flex size-14 cursor-pointer items-center justify-center rounded-2xl active:scale-90 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:size-16 ${
+                className={`flex size-14 cursor-pointer items-center justify-center rounded-2xl active:scale-90 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:size-16 short:size-11 ${
                   active === i ? "bg-[#ffe9ab]" : "bg-[#f3ead0]"
                 } ${i < stars ? "text-[#ffb01a]" : "text-[#d3c79f]"}`}
               >
-                <Icon id="star" className="size-9" />
+                <Icon id="star" className="size-9 short:size-7" />
               </button>
             ))}
           </div>
@@ -114,7 +116,7 @@ export default function LookPanel({
           onClick={onRepeat}
           data-testid="look-text"
           aria-label={`${text} Hear it again`}
-          className="flex min-h-24 shrink-0 cursor-pointer items-start gap-3 rounded-3xl bg-[#e9f4d8] p-4 text-left text-lg leading-snug font-medium focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.6rem] landscape:flex-[1_0_auto]"
+          className="flex min-h-20 cursor-pointer items-start gap-3 overflow-y-auto overscroll-contain rounded-3xl bg-[#e9f4d8] p-4 text-left text-lg leading-snug font-medium focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.6rem] landscape:min-h-0 landscape:flex-1 short:rounded-2xl short:px-3 short:py-2 short:text-lg"
         >
           <Icon id="speaker" className="size-8 text-[#5fae3a]" />
           <span aria-live="polite">{text}</span>
@@ -127,13 +129,13 @@ export default function LookPanel({
               type="button"
               onClick={() => onTool(tool.id)}
               data-testid={`tool-${tool.id}`}
-              className={`flex min-h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl text-center text-sm leading-none font-semibold active:scale-95 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-base ${
+              className={`flex min-h-[4.5rem] cursor-pointer flex-col short:min-h-14 short:gap-0.5 items-center justify-center gap-1 rounded-2xl text-center text-sm leading-none font-semibold active:scale-95 focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-base short:text-xs ${
                 active === tool.id
                   ? "bg-[#ffc83a] text-[#4a3200]"
                   : "bg-[#f3ead0] text-[#3c5a1e]"
               }`}
             >
-              <Icon id={tool.icon} className="size-8" />
+              <Icon id={tool.icon} className="size-8 short:size-7" />
               {tool.label}
             </button>
           ))}
@@ -146,7 +148,7 @@ export default function LookPanel({
           size="lg"
           onClick={onLeave}
           testId="leave"
-          className="w-full"
+          className="w-full short:min-h-14 short:text-2xl"
         />
       </section>
     </div>

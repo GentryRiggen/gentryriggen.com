@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { ART_VERSION } from "../../bug-safari/art";
 
 export interface GameServiceWorkerConfig {
   /** URL slug: the page is `/<slug>`, the worker `public/<slug>-sw.js`. */
@@ -45,6 +46,13 @@ export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
       "/hardpoint-icons/",
     ],
     assetPaths: ["/hardpoint.webmanifest", "/hardpoint/offline.json"],
+  },
+  {
+    slug: "bug-safari",
+    title: "Bug Safari",
+    // Only this release's pictures ("/bug-safari/v" would take /versions too).
+    assetPrefixes: [`/bug-safari/v${ART_VERSION}/`, "/bug-safari-icons/"],
+    assetPaths: ["/bug-safari.webmanifest"],
   },
 ];
 

@@ -4,30 +4,56 @@
  * on the screen are enough.
  */
 
-/** The friendliest voices first; any English voice will do. */
+/** Friendly voices, the best first. */
 const FAVOURITES = [
-  /ava.*(premium|enhanced)/i,
-  /(zoe|evan|samantha|allison).*(premium|enhanced)/i,
-  /^samantha/i,
-  /google us english/i,
-  /(aria|jenny).*natural/i,
-  /^(ava|allison|karen)/i,
+  "ava",
+  "zoe",
+  "allison",
+  "samantha",
+  "evan",
+  "susan",
+  "joelle",
+  "aria",
+  "jenny",
+  "google us english",
+  "karen",
+  "serena",
 ];
-/** Voices made as jokes, which macOS lists beside the real ones. */
+/** Voices made as jokes, or robotic, which Apple lists beside the real ones. */
 const JOKES =
-  /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|eddy|flo|reed|sandy|shelley/i;
+  /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|eddy|flo\b|reed|sandy|shelley|eloquence/i;
+
+/**
+ * How pleasant a voice is to listen to, by what it says about itself. Apple
+ * puts the quality in the name on a Mac ("Ava (Premium)") but often only in
+ * the address on an iPad (com.apple.voice.premium.en-US.Ava). A better kind
+ * of voice always beats a favourite name.
+ */
+function score(voice: SpeechSynthesisVoice): number {
+  const all = `${voice.name} ${voice.voiceURI ?? ""}`.toLowerCase();
+  let points = 0;
+  if (all.includes("premium")) points += 300;
+  else if (all.includes("enhanced")) points += 200;
+  else if (/natural|neural/.test(all)) points += 200;
+  if (/^en[-_]us/i.test(voice.lang)) points += 60;
+  const name = voice.name.toLowerCase();
+  const place = FAVOURITES.findIndex((one) => name.startsWith(one));
+  if (place >= 0) points += 40 - place;
+  // One kept on the device also reads with no internet.
+  if (voice.localService) points += 5;
+  return points;
+}
 
 export function pickVoice(
   voices: readonly SpeechSynthesisVoice[]
 ): SpeechSynthesisVoice | null {
-  const english = voices.filter(
-    (v) => /^en[-_]/i.test(v.lang) && !JOKES.test(v.name)
-  );
-  for (const wanted of FAVOURITES) {
-    const found = english.find((v) => wanted.test(v.name));
-    if (found) return found;
+  let best: SpeechSynthesisVoice | null = null;
+  for (const voice of voices) {
+    if (!/^en([-_]|$)/i.test(voice.lang)) continue;
+    if (JOKES.test(`${voice.name} ${voice.voiceURI ?? ""}`)) continue;
+    if (!best || score(voice) > score(best)) best = voice;
   }
-  return english.find((v) => /^en[-_]us/i.test(v.lang)) ?? english[0] ?? null;
+  return best;
 }
 
 function synth(): SpeechSynthesis | null {
@@ -37,6 +63,8 @@ function synth(): SpeechSynthesis | null {
 }
 
 let current = 0;
+/** Held on to: some browsers drop a line nobody holds, half said. */
+let line: SpeechSynthesisUtterance | null = null;
 
 /** Says one thing, instead of whatever was being said. */
 export function speak(text: string, onEnd?: () => void): void {
@@ -45,8 +73,12 @@ export function speak(text: string, onEnd?: () => void): void {
   current += 1;
   const mine = current;
   try {
-    s.cancel();
-    const line = new SpeechSynthesisUtterance(text);
+    // Safari can lose a line spoken straight after stopping nothing.
+    if (s.speaking || s.pending) s.cancel();
+    // Left paused by a phone call or the app switcher, it would stay silent.
+    if (s.paused) s.resume();
+    if (!text) return;
+    line = new SpeechSynthesisUtterance(text);
     const voice = pickVoice(s.getVoices());
     if (voice) line.voice = voice;
     line.lang = voice?.lang ?? "en-US";
@@ -58,6 +90,15 @@ export function speak(text: string, onEnd?: () => void): void {
     s.speak(line);
   } catch {
     // The words are on the screen too.
+  }
+}
+
+/** Asks for the list early: an iPad only fills it in once it's asked. */
+export function warmVoices(): void {
+  try {
+    synth()?.getVoices();
+  } catch {
+    // It will be asked again before the first line.
   }
 }
 

@@ -10,6 +10,7 @@ import {
   ball,
   disposeTree,
   fuse,
+  joinStill,
   limb,
   limbGeometry,
   matte,
@@ -1879,6 +1880,15 @@ export function buildHabitat(id: SceneId, quality: number): Habitat {
     }
     for (const tick of tickers) tick(t, dt);
   };
+
+  joinStill(
+    group,
+    (moment) => {
+      for (const hide of hides) hide.open = moment % 2;
+      update(moment * 0.7, 0);
+    },
+    8
+  );
 
   return {
     id,

@@ -1,18 +1,24 @@
 /**
- * The save, `localStorage["bug-safari:v1"]`. Read with care and never thrown
+ * The save, `localStorage["bug-safari:v2"]`. Read with care and never thrown
  * away: anything unknown is dropped, an unreadable save is set aside under
  * its own key, and two tabs' saves are joined, so a found bug stays found.
+ *
+ * The explorer's typed name is never in it: it has a key of its own, so that
+ * whatever copies the save off this device can't take the name along. (1.0
+ * kept both in `bug-safari:v1`, which is moved over and removed.)
  */
 import { BUG_IDS, PLACE_IDS } from "./bugs";
 import { HELP_IDS } from "./helps";
 import { joinProgress, newProgress, type Progress } from "./progress";
 
-export const SAVE_KEY = "bug-safari:v1";
-export const DAMAGED_KEY = "bug-safari:v1:damaged";
-export const SAVE_SCHEMA = 1;
+export const SAVE_KEY = "bug-safari:v2";
+export const NAME_KEY = "bug-safari:name";
+export const OLD_SAVE_KEY = "bug-safari:v1";
+export const DAMAGED_KEY = "bug-safari:v2:damaged";
+export const SAVE_SCHEMA = 2;
 export const MAX_NAME = 14;
 
-type Store = Pick<Storage, "getItem" | "setItem">;
+export type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const isObject = (x: unknown): x is Record<string, unknown> =>
   typeof x === "object" && x !== null && !Array.isArray(x);
@@ -36,7 +42,10 @@ export function cleanName(raw: string): string {
   return raw.replace(/\s+/g, " ").trim().slice(0, MAX_NAME).trim();
 }
 
-/** A save's text as progress, or null when it can't be read at all. */
+/**
+ * A save's text as progress, or null when it can't be read at all. Only a
+ * 1.0 save has a name in it.
+ */
 export function parseSave(text: string): Progress | null {
   let raw: unknown;
   try {
@@ -59,13 +68,27 @@ export function parseSave(text: string): Progress | null {
   };
 }
 
+function readName(store: Store): string {
+  return cleanName(store.getItem(NAME_KEY) ?? "");
+}
+
 export function loadProgress(store: Store): Progress {
   try {
     const text = store.getItem(SAVE_KEY);
-    if (text === null) return newProgress();
-    const progress = parseSave(text);
-    if (progress) return progress;
-    store.setItem(DAMAGED_KEY, text);
+    if (text !== null) {
+      const progress = parseSave(text);
+      if (!progress) store.setItem(DAMAGED_KEY, text);
+      return { ...(progress ?? newProgress()), name: readName(store) };
+    }
+    const old = store.getItem(OLD_SAVE_KEY);
+    const moved = old === null ? null : parseSave(old);
+    if (moved) {
+      saveProgress(store, moved);
+      // Only once the new one is really there.
+      if (store.getItem(SAVE_KEY) !== null) store.removeItem(OLD_SAVE_KEY);
+      return moved;
+    }
+    return { ...newProgress(), name: readName(store) };
   } catch {
     // Storage is off or full: play on without a save.
   }
@@ -79,7 +102,9 @@ export function saveProgress(store: Store, progress: Progress): Progress {
     const text = store.getItem(SAVE_KEY);
     const there = text === null ? null : parseSave(text);
     if (there) joined = joinProgress(progress, there);
-    store.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA, ...joined }));
+    const { name, ...rest } = joined;
+    store.setItem(SAVE_KEY, JSON.stringify({ schema: SAVE_SCHEMA, ...rest }));
+    if (name && name !== readName(store)) store.setItem(NAME_KEY, name);
   } catch {
     // Nothing to do; the game goes on.
   }

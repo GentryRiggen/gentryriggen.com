@@ -97,6 +97,15 @@ export default function SafariMap({
             {helps}
           </button>
         )}
+        {/* On a sideways phone the wide button at the bottom has no room. */}
+        <Push
+          label="Bug Book"
+          icon="book"
+          tone="leaf"
+          isIconOnly
+          onClick={onBook}
+          className="hidden short:flex"
+        />
         <Push
           label="Sound and settings"
           icon="gear"
@@ -105,7 +114,7 @@ export default function SafariMap({
         />
       </header>
 
-      <div className="grid flex-[1_0_auto] auto-rows-[minmax(8.5rem,1fr)] grid-cols-2 gap-3 sm:gap-4 landscape:grid-cols-4">
+      <div className="grid flex-[1_0_auto] auto-rows-[minmax(8.5rem,1fr)] short:auto-rows-[minmax(8.2rem,1fr)] grid-cols-2 gap-3 sm:gap-4 landscape:grid-cols-4">
         {PLACE_IDS.map((id) => {
           const place = PLACES[id];
           const left = place.opensAt - kinds;
@@ -152,7 +161,7 @@ export default function SafariMap({
         />
       </div>
 
-      <div className="grid pb-1">
+      <div className="grid pb-1 short:hidden">
         <WideButton
           icon="book"
           label="Bug Book"

@@ -123,6 +123,8 @@ export function rng(seed: number): () => number {
 const SPHERE = new THREE.SphereGeometry(1, 32, 24);
 const SMALL_SPHERE = new THREE.SphereGeometry(1, 16, 12);
 
+const SHARED = new Set<THREE.BufferGeometry>([SPHERE, SMALL_SPHERE]);
+
 function shadowed(mesh: THREE.Mesh): THREE.Mesh {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -173,6 +175,124 @@ export function fuse(group: THREE.Group): THREE.Group {
   out.quaternion.copy(group.quaternion);
   out.scale.copy(group.scale);
   return out;
+}
+
+/** The same for two materials that look alike; a painted one is its own. */
+function lookKey(material: THREE.Material): string {
+  if ((material as THREE.MeshStandardMaterial).map) return material.uuid;
+  return JSON.stringify({ ...material.toJSON(), uuid: "" });
+}
+
+/** Turns a triangle's points round, for a mirrored part. */
+function turnOver(geometry: THREE.BufferGeometry) {
+  const index = geometry.index as THREE.BufferAttribute;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i);
+    index.setX(i, index.getX(i + 2));
+    index.setX(i + 2, a);
+  }
+}
+
+/**
+ * Joins everything that never moves on its own: the parts between two things
+ * that do are drawn as one per material, so an old iPad has far fewer things
+ * to draw. What moves is found by moving it (`shake` is called for
+ * each moment), so a new model needs nothing special; `apart` are meshes
+ * that must stay themselves (a leg lit up while counting).
+ */
+export function joinStill(
+  root: THREE.Object3D,
+  shake: (moment: number) => void,
+  moments: number,
+  apart: ReadonlySet<THREE.Object3D> = new Set()
+) {
+  const nodes: THREE.Object3D[] = [];
+  root.traverse((node) => {
+    if (node !== root) nodes.push(node);
+  });
+  const placeOf = (n: THREE.Object3D) => [
+    ...n.position.toArray(),
+    ...n.quaternion.toArray(),
+    ...n.scale.toArray(),
+    n.visible ? 1 : 0,
+  ];
+  shake(0);
+  const before = nodes.map(placeOf);
+  const movers = new Set<THREE.Object3D>([root]);
+  for (let moment = 1; moment < moments; moment += 1) {
+    shake(moment);
+    nodes.forEach((node, i) => {
+      if (movers.has(node)) return;
+      const now = placeOf(node);
+      if (now.some((v, j) => Math.abs(v - before[i][j]) > 1e-6))
+        movers.add(node);
+    });
+  }
+  shake(0);
+  root.updateMatrixWorld(true);
+  const groups = new Map<string, THREE.Mesh[]>();
+  for (const node of nodes) {
+    const mesh = node as THREE.Mesh;
+    if (
+      !mesh.isMesh ||
+      (mesh as THREE.InstancedMesh).isInstancedMesh ||
+      Array.isArray(mesh.material) ||
+      mesh.children.length > 0 ||
+      movers.has(mesh) ||
+      apart.has(mesh)
+    )
+      continue;
+    let home: THREE.Object3D = mesh;
+    let isShown = true;
+    while (!movers.has(home)) {
+      isShown = isShown && home.visible;
+      home = home.parent as THREE.Object3D;
+    }
+    if (!isShown) continue;
+    const key = [
+      home.uuid,
+      lookKey(mesh.material),
+      mesh.castShadow,
+      mesh.receiveShadow,
+      mesh.renderOrder,
+      Object.keys(mesh.geometry.attributes).sort().join(),
+    ].join("|");
+    groups.set(key, [...(groups.get(key) ?? []), mesh]);
+  }
+  for (const [key, meshes] of groups) {
+    if (meshes.length < 2) continue;
+    const homeId = key.slice(0, key.indexOf("|"));
+    const home =
+      root.uuid === homeId
+        ? root
+        : (nodes.find((node) => node.uuid === homeId) as THREE.Object3D);
+    const inverse = home.matrixWorld.clone().invert();
+    const parts = meshes.map((mesh) => {
+      const part = mesh.geometry.clone();
+      part.morphAttributes = {};
+      if (!part.index)
+        part.setIndex(
+          Array.from({ length: part.attributes.position.count }, (_, i) => i)
+        );
+      const matrix = inverse.clone().multiply(mesh.matrixWorld);
+      part.applyMatrix4(matrix);
+      if (matrix.determinant() < 0) turnOver(part);
+      return part;
+    });
+    const merged = mergeGeometries(parts);
+    parts.forEach((part) => part.dispose());
+    if (!merged) continue;
+    const [first] = meshes;
+    const joined = new THREE.Mesh(merged, first.material);
+    joined.castShadow = first.castShadow;
+    joined.receiveShadow = first.receiveShadow;
+    joined.renderOrder = first.renderOrder;
+    for (const mesh of meshes) {
+      mesh.removeFromParent();
+      if (!SHARED.has(mesh.geometry)) mesh.geometry.dispose();
+    }
+    home.add(joined);
+  }
 }
 
 /** Flat top-down UVs: u across the bug, v from tail (0) to head (1). */
@@ -249,7 +369,7 @@ export function wingCovers(
         z * r[2] - r[2]
       );
     }
-    if (side === -1) flip(geometry);
+    if (side === -1) turnOver(geometry);
     geometry.computeVertexNormals();
     material.side = THREE.DoubleSide;
     const pivot = new THREE.Group();
@@ -257,16 +377,6 @@ export function wingCovers(
     pivot.add(shadowed(new THREE.Mesh(geometry, material)));
     return { pivot, side };
   });
-}
-
-function flip(geometry: THREE.BufferGeometry) {
-  const index = geometry.index;
-  if (!index) return;
-  for (let i = 0; i < index.count; i += 3) {
-    const a = index.getX(i);
-    index.setX(i, index.getX(i + 2));
-    index.setX(i + 2, a);
-  }
 }
 
 /** A jointed tube through points, with a knob at each joint. */
@@ -561,19 +671,31 @@ export function both(make: (side: 1 | -1) => THREE.Object3D): THREE.Group {
 export interface BugParts {
   body: THREE.Object3D[];
   legs?: Leg[];
+  /** Legs already on the body (a pill bug's ride on its plates). */
+  ridingLegs?: Leg[];
+  counted?: BugModel["counted"];
   wings?: Wing[];
   covers?: Cover[];
   anchors: Record<string, Vec>;
   tick?: BugModel["tick"];
 }
 
+/** Still, walking, flying and startled: every way a part can move. */
+const SHAKES = [
+  [0, 0, 0],
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+] as const;
+
 export function assemble(parts: BugParts): BugModel {
   const root = new THREE.Group();
   root.add(...parts.body);
-  const legs = parts.legs ?? [];
+  const placed = parts.legs ?? [];
+  const legs = [...placed, ...(parts.ridingLegs ?? [])];
   const wings = parts.wings ?? [];
   const covers = parts.covers ?? [];
-  for (const { pivot } of [...legs, ...wings, ...covers]) root.add(pivot);
+  for (const { pivot } of [...placed, ...wings, ...covers]) root.add(pivot);
   const anchors: Record<string, THREE.Vector3> = {};
   for (const [name, at] of Object.entries(parts.anchors)) {
     anchors[name] = new THREE.Vector3(...at);
@@ -581,17 +703,25 @@ export function assemble(parts: BugParts): BugModel {
   const model: BugModel = {
     root,
     legs,
+    counted: parts.counted,
     wings,
     covers,
     anchors,
     tick: parts.tick,
     dispose: () => disposeTree(root),
   };
+  joinStill(
+    root,
+    (moment) => {
+      const [walk, fly, shy] = SHAKES[moment % SHAKES.length];
+      pose(model, moment * 0.13, { walk, fly, shy });
+    },
+    100,
+    new Set([...(parts.counted ?? []), ...legs.map((leg) => leg.mesh)])
+  );
   pose(model, 0, STILL);
   return model;
 }
-
-const SHARED = new Set<THREE.BufferGeometry>([SPHERE, SMALL_SPHERE]);
 
 export function disposeTree(root: THREE.Object3D) {
   root.traverse((node) => {
