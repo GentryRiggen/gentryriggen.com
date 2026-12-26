@@ -1,6 +1,7 @@
 /** Every trick that is ready to play, by its id. */
 import type { TrickId } from "@/lib/bug-safari/tricks";
 import { trickMode, type MakeTrick, type TrickOptions } from "./base";
+import { dance } from "./dance";
 import { flash } from "./flash";
 import { seek } from "./seek";
 import { shake } from "./shake";
@@ -13,6 +14,7 @@ const MAKE: Partial<Record<TrickId, MakeTrick>> = {
   flash,
   seek,
   snack,
+  dance,
 };
 
 export function createTrick(options: TrickOptions) {
