@@ -41,7 +41,7 @@ export interface Job {
   to: AirportId;
   cargo: CargoKind;
   units: number;
-  /** Total stars needed to open it. */
+  /** Total stars needed to open it (parts never need any). */
   opensAt: number;
   twists: [Twist, Twist];
 }

@@ -1,6 +1,5 @@
 // Every delivery flown by the robot pilot (sim/bot.ts, the `deliver` goal):
-// each job is delivered by a build made only of the parts open when it
-// opens, each twist is earned by some sensible build with 15 to 30% to
+// each job is delivered by a sensible build, each twist is earned by some sensible build with 15 to 30% to
 // spare (that is how the time and fuel numbers in jobs.ts were set), the
 // clock means something, and the ridge needs the climb. Slow: listed in
 // jest.sims.js.
@@ -15,7 +14,6 @@ import {
   twistState,
   type JobRun,
 } from "../jobs/run";
-import { unlockedParts } from "../progress/unlocks";
 import { botInput, type BotGoal } from "../sim/bot";
 import {
   STEP,
@@ -79,7 +77,7 @@ const EARNS: Record<JobId, [string, string]> = {
   glass: ["big wings", "big wings"],
   // time; intact
   "over-the-ridge": ["fast freighter", "hauler"],
-  // intact; without clever parts (the starting kit alone)
+  // intact; without clever parts
   heavy: ["heavy lifter", "heavy lifter"],
 };
 
@@ -157,14 +155,11 @@ function line(build: string, id: JobId, d: Delivery): string {
 
 describe("deliveries", () => {
   it.each(JOBS.map((j) => [j.id] as [JobId]))(
-    "%s: delivered by a build made only of parts open at its opensAt",
+    "%s: delivered by a sensible build",
     (id) => {
       const j = job(id);
       const build = DELIVERS[id];
       const design = BUILDS[build]();
-      const open = unlockedParts(j.opensAt, []);
-      for (const p of design.parts)
-        expect([p.part, open.has(p.part)]).toEqual([p.part, true]);
       expect(canCarry(j, design)).toBe(true);
       expect(analyse(design).verdict.good).toBe(true);
       const d = deliver(build, id);
@@ -185,10 +180,6 @@ describe("each twist is earnable", () => {
   it.each(cases)("%s twist %i (%s)", (id, i) => {
     const j = job(id);
     const build = EARNS[id][i];
-    const design = BUILDS[build]();
-    const open = unlockedParts(j.opensAt, []);
-    for (const p of design.parts)
-      expect([p.part, open.has(p.part)]).toEqual([p.part, true]);
     const d = deliver(build, id);
     summary.push(line(build, id, d));
     expect(d.run.done).toBe("delivered");
@@ -220,10 +211,6 @@ describe("a ready plane with a high stall lands", () => {
     // touchdown must still count, or it flies off the far end and ditches.
     const j = job("crate-next-door");
     const design = smallWingFreighterPlane();
-    // Every part is open at 1 star (the big tank is the first unlock).
-    const open = unlockedParts(1, []);
-    for (const p of design.parts)
-      expect([p.part, open.has(p.part)]).toEqual([p.part, true]);
     expect(canCarry(j, design)).toBe(true);
     expect(analyse(design).verdict.good).toBe(true);
     const d = deliver("small-wing freighter", "crate-next-door");

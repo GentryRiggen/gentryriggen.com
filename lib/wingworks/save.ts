@@ -4,9 +4,7 @@ import { ROOT_UID, type PlaneDesign } from "./build/design";
 import type { PlacedPart } from "./build/layout";
 import { JOB_IDS, type JobId } from "./jobs/jobs";
 import { PARTS } from "./parts/catalog";
-import type { PartId } from "./parts/types";
 import { DISCOVERY_IDS, type DiscoveryId } from "./progress/discovery";
-import { MAX_STARS, STARTING_KIT } from "./progress/unlocks";
 import { starterPlane } from "./starter";
 
 export const SAVE_KEY = "wingworks:v1";
@@ -33,26 +31,11 @@ export interface SaveData extends Omit<SaveDataV1, "schema"> {
   stars: Partial<Record<JobId, 1 | 2 | 3>>;
   /** Discoveries made, each once. */
   found: DiscoveryId[];
-  /** Parts that stay open whatever the stars (grandfathered from 0.3). */
-  extraParts: PartId[];
-  /** The star total last shown on the unlock card. */
-  shownStars: number;
 }
 
-/** A 0.3 save keeps every part its planes use: none is ever locked away. */
+/** A 0.3 save has no progress yet. */
 export function migrate1to2(v1: SaveDataV1): SaveData {
-  const kit = new Set<PartId>(STARTING_KIT);
-  const extra = new Set<PartId>();
-  for (const plane of v1.planes)
-    for (const p of plane.parts) if (!kit.has(p.part)) extra.add(p.part);
-  return {
-    ...v1,
-    schema: 2,
-    stars: {},
-    found: [],
-    extraParts: [...extra],
-    shownStars: 0,
-  };
+  return { ...v1, schema: 2, stars: {}, found: [] };
 }
 
 type Json = Record<string, unknown>;
@@ -68,8 +51,6 @@ export function emptySave(now: number): SaveData {
     current: starter.id,
     stars: {},
     found: [],
-    extraParts: [],
-    shownStars: 0,
   };
 }
 
@@ -133,9 +114,14 @@ function parseDesign(v: unknown, now: number): PlaneDesign | null {
   return { id: v.id, name: parseName(v.name), parts, updatedAt };
 }
 
-/** Progress fields of a schema 2 save; true in `ok` when nothing was cut. */
+/**
+ * Progress fields of a schema 2 save; true in `ok` when nothing was cut.
+ * 0.4 also saved `extraParts` and `shownStars`, for parts that opened with
+ * stars. Every part is open since 0.5, so both are left behind, whatever
+ * they hold.
+ */
 function parseProgress(json: Json): {
-  progress: Pick<SaveData, "stars" | "found" | "extraParts" | "shownStars">;
+  progress: Pick<SaveData, "stars" | "found">;
   ok: boolean;
 } {
   let ok = true;
@@ -164,20 +150,7 @@ function parseProgress(json: Json): {
       else ok = false;
     }
   } else if (json.found !== undefined) ok = false;
-  const extraParts: PartId[] = [];
-  if (Array.isArray(json.extraParts)) {
-    for (const v of json.extraParts) {
-      if (typeof v === "string" && hasOwn(PARTS, v)) {
-        if (!extraParts.includes(v as PartId)) extraParts.push(v as PartId);
-      } else ok = false;
-    }
-  } else if (json.extraParts !== undefined) ok = false;
-  let shownStars = 0;
-  if (typeof json.shownStars === "number" && Number.isFinite(json.shownStars)) {
-    shownStars = Math.max(0, Math.min(MAX_STARS, Math.floor(json.shownStars)));
-    if (shownStars !== json.shownStars) ok = false;
-  } else if (json.shownStars !== undefined) ok = false;
-  return { progress: { stars, found, extraParts, shownStars }, ok };
+  return { progress: { stars, found }, ok };
 }
 
 export function parseSave(

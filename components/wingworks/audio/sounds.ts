@@ -50,7 +50,7 @@ export interface WingworksSounds {
   balloon(on: boolean): void;
   /** Floats touching down on the sea: a soft wash. */
   splashSoft(): void;
-  /** New parts opened, or something found: one soft, rising two-note chime. */
+  /** Something found: one soft, rising two-note chime. */
   chime(): void;
   /** A delivery's star `n` (1 to 3) fills: one bright note, higher each star. */
   star(n: number): void;
