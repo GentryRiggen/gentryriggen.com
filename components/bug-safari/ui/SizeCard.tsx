@@ -12,7 +12,7 @@ export default function SizeCard({ bug }: { bug: Bug }) {
   const x = 122 + Math.max(0, (60 - bug.sizeMm) / 2);
   return (
     <figure
-      className={`bs-pop pointer-events-none w-[min(100%,34rem)] rounded-[2rem] p-4 text-center shadow-2xl ${PAPER}`}
+      className={`bs-pop pointer-events-none w-[min(100%,34rem)] rounded-[14px_22px_12px_24px] p-4 text-center shadow-2xl ${PAPER}`}
       data-testid="size-card"
     >
       <svg
@@ -51,7 +51,7 @@ export default function SizeCard({ bug }: { bug: Bug }) {
           preserveAspectRatio="xMidYMid meet"
         />
       </svg>
-      <figcaption className="mt-1 text-lg font-semibold sm:text-xl">
+      <figcaption className="mt-1 text-lg  sm:text-xl">
         Real size, next to a kid&apos;s hand
       </figcaption>
     </figure>

@@ -1,23 +1,20 @@
-/** The field-guide look: cream paper, leaf green, sunny yellow. */
+/** The field-kit look: notebook paper, ink outlines, a ranger's green. */
 import type { ReactNode } from "react";
 import type { BugId } from "@/lib/bug-safari/bugs";
 import { thumbUrl } from "@/lib/bug-safari/art";
 import Icon, { type IconId } from "./icons";
 
-export const PAPER =
-  "bg-[#fffaec] text-[#2f3d1c] dark:bg-[#fffaec] dark:text-[#2f3d1c]";
+export const PAPER = "bs-sheet text-[#26331f] dark:text-[#26331f]";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400";
 
 const TONES = {
-  sun: "bg-[#ffc83a] text-[#4a3200] shadow-[0_5px_0_#d9971a] active:shadow-[0_1px_0_#d9971a]",
-  leaf: "bg-[#5fae3a] text-white shadow-[0_5px_0_#3f8223] active:shadow-[0_1px_0_#3f8223]",
-  paper:
-    "bg-[#fffaec] text-[#3c5a1e] shadow-[0_5px_0_#d8cba2] active:shadow-[0_1px_0_#d8cba2]",
-  sand: "bg-[#efe2bb] text-[#3c5a1e] shadow-[0_5px_0_#cdbd8c] active:shadow-[0_1px_0_#cdbd8c]",
-  berry:
-    "bg-[#ef5b74] text-white shadow-[0_5px_0_#bb3a52] active:shadow-[0_1px_0_#bb3a52]",
+  sun: "bg-[#e8642c] text-[#fff8e4] [text-shadow:0_2px_0_rgba(90,30,5,0.45)]",
+  leaf: "bg-[#4c7d3a] text-[#fff8e4]",
+  paper: "bg-[#fbf3dc] text-[#26331f]",
+  sand: "bg-[#e6d29a] text-[#26331f]",
+  berry: "bg-[#cf4257] text-[#fff8e4]",
 } as const;
 export type Tone = keyof typeof TONES;
 
@@ -46,10 +43,10 @@ export function Push({
   testId,
 }: PushProps) {
   const shape = isIconOnly
-    ? "size-16 justify-center rounded-full"
+    ? "size-16 justify-center rounded-[46%_54%_50%_50%/52%_48%_54%_46%]"
     : size === "lg"
-      ? "min-h-[4.5rem] justify-center gap-3 rounded-[2rem] px-8 text-3xl"
-      : "min-h-16 justify-center gap-2 rounded-3xl px-5 text-xl";
+      ? "min-h-[4.5rem] justify-center gap-3 rounded-[22px_16px_24px_14px] px-9 text-[2.1rem] tracking-wide"
+      : "min-h-16 justify-center gap-2 rounded-[18px_13px_20px_12px] px-5 text-2xl";
   return (
     <button
       type="button"
@@ -57,8 +54,8 @@ export function Push({
       aria-label={isIconOnly ? label : undefined}
       aria-pressed={isOn}
       data-testid={testId}
-      className={`pointer-events-auto flex shrink-0 cursor-pointer items-center font-semibold transition-transform duration-75 active:translate-y-1 ${TONES[tone]} ${shape} ${FOCUS} ${
-        isOn ? "ring-4 ring-[#ffc83a]" : ""
+      className={`pointer-events-auto flex shrink-0 cursor-pointer items-center border-[3px] border-[#26331f] shadow-[0_5px_0_#26331f] transition-[transform,box-shadow] duration-75 active:translate-y-[4px] active:shadow-[0_1px_0_#26331f] ${isIconOnly ? "" : "bs-display"} ${TONES[tone]} ${shape} ${FOCUS} ${
+        isOn ? "ring-4 ring-[#f2b632]" : ""
       } ${className}`}
     >
       {icon && (
@@ -107,7 +104,7 @@ export function Stars({
         <Icon
           key={i}
           id="star"
-          className={`${className} ${i < count ? "text-[#ffb81f]" : "text-[#e2d8b8]"}`}
+          className={`${className} ${i < count ? "text-[#e8962a]" : "text-[#d8c897]"}`}
         />
       ))}
     </span>
@@ -130,9 +127,9 @@ export function Caption({
       type="button"
       onClick={onRepeat}
       data-testid="caption"
-      className={`bs-pop pointer-events-auto flex max-w-xl cursor-pointer items-center gap-3 rounded-3xl px-5 py-3 text-left text-lg leading-snug font-medium shadow-[0_6px_24px_rgba(30,40,10,0.28)] sm:text-xl ${PAPER} ${FOCUS} ${className}`}
+      className={`bs-pop pointer-events-auto flex max-w-xl -rotate-[0.6deg] cursor-pointer items-center gap-3 rounded-[14px_20px_12px_22px] border-[3px] border-[#26331f] px-5 py-2.5 text-left text-[1.35rem] leading-tight shadow-[3px_5px_0_rgba(38,51,31,0.55)] sm:text-[1.6rem] ${PAPER} ${FOCUS} ${className}`}
     >
-      <Icon id="speaker" className="size-7 text-[#5fae3a]" />
+      <Icon id="speaker" className="size-7 text-[#e8642c]" />
       <span aria-live="polite">{text}</span>
     </button>
   );

@@ -29,25 +29,25 @@ export default function Cheer({ news, onNext, onGo }: CheerProps) {
       aria-modal="true"
       aria-label={cheerWords(news)}
       data-testid="cheer"
-      className={`absolute inset-0 flex overflow-y-auto bg-[#1d3210]/60 ${SAFE_INSETS}`}
+      className={`absolute inset-0 flex overflow-y-auto bg-[#14200f]/70 ${SAFE_INSETS}`}
     >
       <Confetti />
       <div
-        className={`bs-pop relative m-auto flex w-[min(100%,32rem)] flex-col items-center gap-5 rounded-[2.5rem] p-7 text-center shadow-2xl ${PAPER}`}
+        className={`bs-pop relative m-auto flex w-[min(100%,32rem)] flex-col items-center gap-5 rounded-[16px_28px_14px_30px] border-[3px] border-[#26331f] p-7 text-center shadow-2xl ${PAPER}`}
       >
         {news.kind === "place" ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={placeUrl(news.place)}
             alt=""
-            className="aspect-[4/3] max-h-[38dvh] w-full rounded-3xl object-cover"
+            className="aspect-[4/3] max-h-[38dvh] w-full rounded-xl object-cover"
           />
         ) : (
-          <span className="flex size-36 items-center justify-center rounded-full bg-[#ffc83a] text-white shadow-[inset_0_0_0_10px_#ffdf80]">
+          <span className="flex size-36 items-center justify-center rounded-full bg-[#f2b632] text-white shadow-[inset_0_0_0_10px_#fbdc8c]">
             <Icon id="star" className="size-24" />
           </span>
         )}
-        <h2 className="text-3xl leading-tight font-bold sm:text-4xl">
+        <h2 className="text-3xl leading-tight bs-display sm:text-4xl">
           {cheerWords(news)}
         </h2>
         <div className="flex flex-wrap justify-center gap-4">
