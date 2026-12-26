@@ -29,6 +29,7 @@ import {
 } from "@/lib/shipwreck/playback";
 import { siteFor } from "@/lib/shipwreck/dive";
 import { storyIdOf, type ShipId } from "@/lib/shipwreck/ships/types";
+import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
 import { TEST_HOOKS_ENABLED } from "@/lib/shipwreck/testHooks";
 import CameraRig from "./CameraRig";
 import { SCENE_LENS } from "./cameraMath";
@@ -47,6 +48,8 @@ import Convoy from "./Convoy";
 import DamageFx from "./DamageFx";
 import DollarYachtScene from "./DollarYachtScene";
 import Effects from "./Effects";
+import BoatPeople from "./BoatPeople";
+import StoryPeople, { hasStoryPeople } from "./StoryPeople";
 import FloatingWreckage from "./FloatingWreckage";
 import Environment from "./Environment";
 import FireAtPier from "./FireAtPier";
@@ -145,6 +148,8 @@ interface NightSceneProps {
   /** This ship's own model has been drawn (the start screen's picture of
    *  her can go): once for each model built. */
   onShipDrawn?: (ship: ShipId) => void;
+  /** The people in her boats (a parent can turn them off). */
+  people?: boolean;
   /** The start screen's stage: the camera keeps her filling it. */
   isShowcase?: boolean;
   /** Drawn in the scene after its camera has moved (the side-by-side page
@@ -160,6 +165,7 @@ export default function NightScene({
   paused = false,
   onShipDrawn,
   isShowcase = false,
+  people = true,
   children,
 }: NightSceneProps) {
   const own = useMemo(() => createSceneRuntime(), []);
@@ -490,6 +496,32 @@ export default function NightScene({
           settings={real}
           dark={!day && isDaylit(real)}
         />
+        {/* The people getting away in her lifeboats (after the effects,
+            which move the boats): one draw. */}
+        {showsPeople(spec.id, story) && (
+          <BoatPeople
+            key={`people-${spec.id}-${story}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            isOn={people}
+            ice={real.ice === true}
+            day={day}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {/* And in the stories where everyone lived: the Endurance's crew on
+            the ice, Tent City, the Olympic's passengers at the rail. */}
+        {showsPeople(spec.id, story) && hasStoryPeople(spec) && (
+          <StoryPeople
+            key={`story-people-${spec.id}-${story}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            isOn={people}
+            reducedMotion={reducedMotion}
+          />
+        )}
         {/* The damage made visible (holes, hits, air, wake, the whirl):
             one draw of points, and the wreckage left floating: one more.
             A small boat has her own (sized for her): `LittleLeaks`. */}

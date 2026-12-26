@@ -33,6 +33,8 @@ interface SceneCheckProps {
  * default story as players see it; a ship in her own story is always
  * physics.
  *
+ * `&people=0` takes the people out of her boats (the parent's switch).
+ *
  * Ram mode: `&rammer=<id>` in the Hawke crash (`&wreck=olympic`, or the
  * Olympic herself) has that ship bump into her (`&side=port`, `&stopped=1`,
  * `&hit=<compartment id>` as the ram What if; `&livery=<id>` paints the
@@ -122,6 +124,7 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
         store={playback}
         autoQuality={pinned === null}
         runtime={runtime}
+        people={params?.get("people") !== "0"}
       />
     </div>
   );

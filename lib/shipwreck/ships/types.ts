@@ -824,6 +824,13 @@ export interface ShipSpec {
    */
   crossoverBoats?: readonly ScriptedEvent[];
   /**
+   * Boats the scene alone lowers in her own story, with no event (nothing
+   * for the sim, the words or the ride): the Felicity Ace's crew away in
+   * her lifeboat (1.77). `goneT`: picked up, the boat out of sight. Shown
+   * seconds. Never copied into another ship's story.
+   */
+  sceneBoats?: readonly { index: number; t: number; goneT: number }[];
+  /**
    * A sailing ship's masts as her flat pictures draw them (the What-if
    * diagram and the ship picture; the 3D model has its own rig): each
    * mast's x and the height of its truck over the keel (m), bow first.

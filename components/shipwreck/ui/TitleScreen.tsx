@@ -20,7 +20,8 @@ import {
   storyOf,
 } from "@/lib/shipwreck/story";
 import { isWaveOnly } from "@/lib/shipwreck/whatIf";
-import { PARENT_LINES } from "../parentLine";
+import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
+import { parentLineFor } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
 import LiveryButton from "./LiveryButton";
 import ModeTiles, { type ModeTilesProps } from "./ModeTiles";
@@ -91,6 +92,9 @@ interface TitleScreenProps {
   onStyle?: (style: ShipStyle | null) => void;
   styledSeen?: boolean;
   onStyledSeen?: () => void;
+  /** The "People" switch (1.77), in the grown-ups' text when it is open. */
+  isPeopleOn?: boolean;
+  onPeople?: (isOn: boolean) => void;
 }
 
 /** The What if? button's words and icon, by what sank her. */
@@ -259,6 +263,8 @@ export default function TitleScreen({
   onStyle,
   styledSeen = true,
   onStyledSeen,
+  isPeopleOn = true,
+  onPeople,
 }: TitleScreenProps) {
   const spec = specFor(ship, wreck);
   // Another ship's wreck (a crossover): the play button says so.
@@ -300,6 +306,8 @@ export default function TitleScreen({
   // the ship bumping into her, and goes back to the tile.
   const fromCrash = useRef(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const lineOf = (id: ShipId) =>
+    parentLineFor(id, ship, wreck, { isOn: isPeopleOn, isRam: !!ram });
   const areaRef = useRef<HTMLDivElement>(null);
   useStageBox(areaRef, stageRef);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -426,6 +434,29 @@ export default function TitleScreen({
               >
                 {fullName}
               </h2>
+              {/* Over the text: a long one can run off a small screen. */}
+              {aboutOpen && onPeople && showsPeople(ship, wreck) && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isPeopleOn}
+                  data-testid="shipwreck-people-switch"
+                  onClick={() => onPeople(!isPeopleOn)}
+                  className={`pointer-events-auto my-1 flex min-h-12 touch-manipulation items-center gap-3 rounded-full border border-white/25 bg-slate-950/70 px-4 text-sm font-semibold text-slate-50 active:scale-95 ${FOCUS}`}
+                >
+                  Show people
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
+                      isPeopleOn
+                        ? "justify-end bg-sky-500"
+                        : "justify-start bg-slate-600"
+                    }`}
+                  >
+                    <span className="size-5 rounded-full bg-white" />
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 aria-expanded={aboutOpen}
@@ -444,15 +475,15 @@ export default function TitleScreen({
                   {SAILING_TODAY.has(ship)
                     ? // A real ship sailing today (R6): her own line, whatever
                       // wreck she plays, says it is all pretend.
-                      PARENT_LINES[ship]
+                      lineOf(ship)
                     : swapped
-                      ? `${PARENT_LINES[ship]} Here the ${getShip(wreck).name} bumps into her instead: ${
+                      ? `${lineOf(ship)} Here the ${getShip(wreck).name} bumps into her instead: ${
                           likeStory && onLikeStory
                             ? goesLike(wreck)
                             : "what happens next is the game's physics, not history."
                         }`
                       : ram
-                        ? `${PARENT_LINES[wreck]
+                        ? `${lineOf(wreck)
                             .replace(
                               " You can walk her open decks and some of her rooms.",
                               ""
@@ -462,7 +493,7 @@ export default function TitleScreen({
                               ""
                             )} Here the ${ram.name} bumps into ${crossover ? `the ${spec.name}` : "her"} instead of HMS Hawke: what happens next is the game's physics, not history.`
                         : crossover
-                          ? `${PARENT_LINES[wreck]
+                          ? `${lineOf(wreck)
                               .replace(
                                 " You can walk her open decks and some of her rooms.",
                                 ""
@@ -478,7 +509,7 @@ export default function TitleScreen({
                                   : goesLike(wreck)
                                 : "what happens next is the game's physics, not history."
                             }`
-                          : PARENT_LINES[ship]}
+                          : lineOf(ship)}
                 </span>
               </button>
             </div>

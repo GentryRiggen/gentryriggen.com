@@ -120,6 +120,7 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
           )
         : realNight,
     scripted: scriptedFor(host, story),
+    sceneBoats: undefined,
     preRollS: story.preRollS,
     timelineTail: story.timelineTail,
     waterDensity: story.waterDensity,

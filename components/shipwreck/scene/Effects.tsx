@@ -606,6 +606,8 @@ export default function Effects({
     for (const e of events)
       if (e.kind === "boat-lowered" && e.index !== undefined)
         lowered.set(e.index, e.t);
+    // (And one the scene alone lowers, until it is picked up.)
+    for (const b of spec.sceneBoats ?? []) lowered.set(b.index, b.t);
     // Riding a lifeboat: that one is lowered when they got in.
     const ride = s.walk.phase === "boat" ? (s.walk.boat ?? null) : null;
     const seen = rideSeen.current;
@@ -778,6 +780,11 @@ export default function Effects({
       dn = afternoon.update(f);
     }
 
+    for (const b of spec.sceneBoats ?? [])
+      if (t >= b.goneT)
+        for (const mdl of models)
+          mdl.boats.float(b.index, tmp.m.makeTranslation(0, -400, 0));
+
     // --- Riding a lifeboat: the eyes sit in the boat (WalkRunner turns
     // the look); on her deck, the boat beside the walker they can get in.
     if (ride && visible && visible.boats.worldPosition(ride.index, tmp.v)) {
@@ -793,7 +800,7 @@ export default function Effects({
       // Earth y is three −z.
       const view = runtime.rideView;
       view.pos[0] = tmp.v.x;
-      view.pos[1] = tmp.v.y + RIDE_EYE_M;
+      view.pos[1] = tmp.v.y + (runtime.rideEyeM ?? RIDE_EYE_M);
       view.pos[2] = tmp.v.z;
       view.yaw = Math.atan2(main.y + tmp.v.z, main.x - tmp.v.x) + r.yaw;
       view.pitch = r.pitch;

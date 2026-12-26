@@ -4,7 +4,6 @@ import {
   CAMP,
   CAMP_TIMES,
   LOOKOUT,
-  PEOPLE,
   SLEDGE_H,
   TENTS,
   iceBoatPlace,
@@ -126,9 +125,6 @@ const CANVAS_DARK = 0xcfc3a6;
 const WOOD = 0x7a5a3a;
 const CRATE = 0x6e4f33;
 const SACK = 0xa89a7c;
-const COAT = [0x3b3833, 0x4a4136, 0x2f3a46, 0x463c34, 0x383a3d, 0x52463a];
-const FACE = 0xc99b7a;
-const DARK = 0x262626;
 
 /** A pole tent [S]: a bell tent on its pole, about 2.4 m high (ours). */
 function poleTent(L: Tris, x: number, z: number, size: number): void {
@@ -174,14 +170,6 @@ function hoopTent(
   }
 }
 
-/** A man standing on the floe (1.75 m), in a dark coat. */
-function man(L: Tris, x: number, z: number, yaw: number, k: number): void {
-  L.paint(DARK).box(x, 0, z, 0.26, 0.85, 0.4, yaw);
-  L.paint(COAT[k % COAT.length]).box(x, 0.8, z, 0.34, 0.68, 0.52, yaw);
-  L.paint(FACE).box(x, 1.48, z, 0.24, 0.24, 0.24, yaw);
-  L.paint(DARK).box(x, 1.7, z, 0.28, 0.1, 0.28, yaw);
-}
-
 /** A sledge under a boat: two runners and its cross-bars. */
 function sledge(L: Tris, x: number, z: number, yaw: number): void {
   const c = Math.cos(yaw);
@@ -214,7 +202,7 @@ function stores(L: Tris, x: number, z: number, seed: number): void {
 /**
  * The camp, one mesh: the sledges and stores by her boats from 21:00 on
  * 26 October; from 17:00 on 27 October at the camp the five tents, the
- * sledges under the boats, the stores and a few men standing; from Ocean
+ * sledges under the boats, the stores; from Ocean
  * Camp the look-out (planking on spars, a mast with a flag [S]).
  */
 export function campGeometry(): BufferGeometry {
@@ -239,11 +227,6 @@ export function campGeometry(): BufferGeometry {
     else hoopTent(L, t.x, t.z, t.yaw, t.size);
   stores(L, CAMP.x + 14, CAMP.z + 4, 1);
   stores(L, CAMP.x - 2, CAMP.z - 6, 2);
-  PEOPLE.forEach((p, k) => {
-    // Facing her.
-    const yaw = Math.atan2(p.z, -p.x);
-    man(L, p.x, p.z, yaw, k);
-  });
   // The look-out.
   L.when(CAMP_TIMES.lookout);
   const { x, z, deck, mast } = LOOKOUT;

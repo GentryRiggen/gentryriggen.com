@@ -2060,6 +2060,39 @@ the run's scripted `explosion`s; the fire is not in the sim.
 - **Not done**: her guns don't turn or recoil (the tracers start at
   their sites); checked in Chromium only.
 
+## The people
+
+People getting safely away (1.77; design
+`docs/superpowers/specs/2026-12-25-shipwreck-people-design.md`). The rules
+come first and are tested: nobody is shown hurt, falling, in the water or
+left aboard; nobody stands on a deck leaning over 8° or under 2 m from the
+sea; every boat's people are in it before it moves; faceless, no names, no
+counts. War graves and ships lost with people and no boats show nobody, as
+the ship or as the story (`NO_PEOPLE`): **a new ship has to be put on that
+list, or not, on purpose.**
+
+| File                                  | What                                                                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/shipwreck/people/boatPeople.ts`  | Pure: who shows people, when each boat's people come, step in and sit (`boatPeoplePlan`, `boatPersonAt`), and the seats (`boatSeats`). |
+| `lib/shipwreck/people/storyPeople.ts` | Pure: the people of stories where everyone lived (the ice camp, Tent City, the Olympic's rail).                                        |
+| `crewMesh.ts`                         | The figure (coat, lifejacket, oar), posed in the shader; `CrewDraw` is one instanced draw.                                             |
+| `BoatPeople.tsx`, `StoryPeople.tsx`   | Put them in the scene, after `Effects` has moved the boats.                                                                            |
+
+- **The boats open**: a wooden boat's cover folds away to its thwarts, a
+  modern boat's side screens roll up under its roof (`BOAT_OPEN_GLSL` in
+  `model/partGeometry.ts`, `boats.open(i, amount)`).
+- **The rider** sits among them: nobody within 1.15 m of their eyes, and
+  everyone who isn't rowing looks back at her.
+- **`sceneBoats`** (`ShipSpec`) is a boat only the scene lowers, with no
+  event: the Felicity Ace's crew.
+- **Cost**: one draw, two with the rounder figures inside 26 m; usually
+  under 30k triangles (about 40k right beside a Concordia boat), fewer people at the lower tiers and further off; none while
+  diving, in the reflection, or with the "Show people" switch off
+  (`settings.people`). `?scene&people=0` hides them.
+- **Not done**: the Empress, Storstad, Stockholm, American Heritage and
+  Atlantic Asphalt lower no boats in their runs, so nobody is shown there;
+  the Titanic's film has nobody either.
+
 ## The $1 Yacht's quarry
 
 The flooded granite quarry on a bright spring day (spec

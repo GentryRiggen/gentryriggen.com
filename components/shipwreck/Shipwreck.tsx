@@ -82,6 +82,8 @@ import {
   withProvenStickers,
   withStickers,
   withSunk,
+  showsPeopleIn,
+  withPeople,
   withSurprises,
   withStars,
   withLivery,
@@ -1199,6 +1201,15 @@ export default function Shipwreck() {
     update((v) => ({ ...v, settings: { ...v.settings, sound: !soundOn } }));
     persist();
   }, [update, persist, soundOn]);
+  // The grown-ups' "Show people" switch (1.77).
+  const isPeopleOn = showsPeopleIn(save);
+  const choosePeople = useCallback(
+    (isOn: boolean) => {
+      update((v) => withPeople(v, isOn));
+      persist();
+    },
+    [update, persist]
+  );
   // Bath time's plastic (1.70).
   const findSurprise = useCallback(
     (id: string) => {
@@ -1407,6 +1418,7 @@ export default function Shipwreck() {
               photo={photoPort}
               paused={scenePaused}
               onShipDrawn={setDrawn}
+              people={isPeopleOn}
               // Not the What if? editor's: it keeps her story's own shot.
               isShowcase={
                 screen === "title" ||
@@ -1534,6 +1546,8 @@ export default function Shipwreck() {
           onStyle={chooseStyle}
           styledSeen={styledSeen}
           onStyledSeen={onStyledSeen}
+          isPeopleOn={isPeopleOn}
+          onPeople={choosePeople}
         />
       )}
       {screen === "title" && albumOpen && (

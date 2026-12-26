@@ -39,7 +39,7 @@ describe("her step's words", () => {
   it("words the Britannic's morning, her mine, and tells the grown-ups", () => {
     title("britannic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows only the ship."
+      "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows people getting away in her lifeboats, never anyone hurt."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real morning"
@@ -65,7 +65,7 @@ describe("her step's words", () => {
   it("words the Lusitania's afternoon and tells the grown-ups", () => {
     title("lusitania");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows only the ship. You can walk her open decks."
+      "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows people getting away in her lifeboats, never anyone hurt. You can walk her open decks."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real afternoon"
@@ -240,7 +240,7 @@ describe("the Olympic (spec R13, R21)", () => {
     const collision = iconPath("collision");
     title("olympic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. This game shows only the ship. You can walk her open decks and some of her rooms."
+      "This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. This game shows some of her passengers at the rail, all safe. You can walk her open decks and some of her rooms."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real afternoon"
@@ -886,5 +886,42 @@ describe("one screen: the ship, Play and every ship (1.64)", () => {
     expect(chosen).toHaveClass("border-amber-300", "text-slate-950");
     expect(chosen).toHaveClass("focus-visible:ring-sky-300");
     expect(chosen).not.toHaveClass("text-white");
+  });
+});
+
+describe("the Show people switch (1.77)", () => {
+  const show = (ship: ShipId, isPeopleOn: boolean, onPeople = jest.fn()) => {
+    render(
+      <TitleScreen
+        ship={ship}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+        isPeopleOn={isPeopleOn}
+        onPeople={onPeople}
+      />
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-parent-line"));
+    return onPeople;
+  };
+
+  it("is in the grown-ups' text, and turns them off", () => {
+    const onPeople = show("titanic", true);
+    const toggle = screen.getByRole("switch", { name: "Show people" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(onPeople).toHaveBeenCalledWith(false);
+  });
+
+  it("says only the ship is shown once it is off", () => {
+    show("titanic", false);
+    expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
+      "This game shows only the ship."
+    );
+  });
+
+  it("is not offered for a ship that shows nobody", () => {
+    show("arizona", true);
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 });

@@ -41,7 +41,16 @@ export interface ShipwreckSave {
    * build's save and never overwrites it, so finds and stars are safe.
    */
   v: typeof SAVE_VERSION;
-  settings: { sound: boolean; camera: CameraId };
+  settings: {
+    sound: boolean;
+    camera: CameraId;
+    /**
+     * The "People" switch (1.77): false hides the people in the lifeboats,
+     * on the ice and on her decks. Missing: on (every older save), so no
+     * new save version; an older build that drops it only shows its own.
+     */
+    people?: false;
+  };
   seen: {
     realNight: boolean;
     endings: OutcomeId[];
@@ -165,6 +174,21 @@ export interface ShipwreckSave {
    * so no new save version; a union across tabs and devices.
    */
   surprises?: string[];
+}
+
+/** Whether people are shown (the "People" switch; on unless turned off). */
+export function showsPeopleIn(save: ShipwreckSave): boolean {
+  return save.settings.people !== false;
+}
+
+/** The save with the "People" switch turned on or off. */
+export function withPeople(save: ShipwreckSave, isOn: boolean): ShipwreckSave {
+  const settings = { ...save.settings };
+  delete settings.people;
+  return {
+    ...save,
+    settings: isOn ? settings : { ...settings, people: false },
+  };
 }
 
 /** Short plain ids only, each once; a newer build's are kept. */
@@ -401,6 +425,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     settings: {
       sound: typeof settings.sound === "boolean" ? settings.sound : true,
       camera: savedCamera(settings.camera),
+      ...(settings.people === false ? { people: false as const } : {}),
     },
     seen: {
       realNight: seen.realNight === true,

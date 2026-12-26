@@ -255,6 +255,13 @@ export interface SceneRuntime {
   ride: { yaw: number; pitch: number; aimed: boolean };
   rideView: WalkerView;
   /**
+   * The ridden boat's eyes over its keel (m) while people sit in it
+   * (`BoatPeople`: level with theirs); null: nobody does.
+   */
+  rideEyeM: number | null;
+  /** The lifeboats' people drawn this frame (the test hooks). */
+  people: { count: number; triangles: number };
+  /**
    * While on her deck: the lifeboat beside the walker they can get in
    * (its `boat-lowered` index), or −1. Effects writes it.
    */
@@ -480,6 +487,8 @@ export function createSceneRuntime(): SceneRuntime {
     walkSeaView: 0,
     ride: { yaw: 0, pitch: 0, aimed: false },
     rideView: { pos: [0, 0, 0], yaw: 0, pitch: 0 },
+    rideEyeM: null,
+    people: { count: 0, triangles: 0 },
     boardable: -1,
     sea: { storm: null, scale: 1, field: null, t: 0, atCamera: 0 },
     seaY(x, z) {
