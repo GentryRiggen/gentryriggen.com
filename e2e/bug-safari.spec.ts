@@ -89,14 +89,14 @@ test("catch a bug, look close, let it go, and keep it", async ({ page }) => {
   await expect(page.getByTestId("cheer")).toContainText("Sandy Beach");
   await page.getByTestId("cheer-next").click();
   await page.getByTestId("back").click();
-  await expect(page.getByText("1 of 30")).toBeVisible();
+  await expect(page.getByText(/^1 of \d+$/)).toBeVisible();
 
   await page.reload();
   await ready(page);
   await expect(page.getByText("Hello again, Sam!")).toBeVisible();
   await page.getByTestId("play").click();
   await ready(page);
-  await expect(page.getByText("1 of 30")).toBeVisible();
+  await expect(page.getByText(/^1 of \d+$/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

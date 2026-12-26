@@ -76,7 +76,7 @@ export interface Rank {
   name: string;
 }
 
-export const RANKS: readonly Rank[] = [
+const EVERY_RANK: readonly Rank[] = [
   { at: 0, name: "New Explorer" },
   { at: 1, name: "Bug Spotter" },
   { at: 5, name: "Bug Scout" },
@@ -91,6 +91,9 @@ export const RANKS: readonly Rank[] = [
   { at: 62, name: "Bug Superhero" },
   { at: 68, name: "Ruler of All the Bugs" },
 ];
+
+/** Never one that needs more bugs than there are. */
+export const RANKS = EVERY_RANK.filter((rank) => rank.at <= ALL_BUGS.length);
 
 export function rankFor(kinds: number): Rank {
   let best = RANKS[0];

@@ -106,7 +106,9 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
     const habitat = buildHabitat(trick.scene, stage.quality);
     const scene = new THREE.Scene();
     scene.background = habitat.background;
-    scene.fog = fogOf(trick.scene);
+    const fog = fogOf(trick.scene);
+    const clear = { near: fog.near, far: fog.far };
+    scene.fog = fog;
     scene.environment = skyEnvironment(stage.renderer, habitat.look);
     scene.environmentIntensity = trick.scene === "night" ? 0.7 : 0.6;
     scene.add(habitat.group);
@@ -134,6 +136,10 @@ export function trickMode(options: TrickOptions, make: MakeTrick) {
       if (need > back.length()) back.setLength(need);
       camera.position.copy(at).add(back);
       camera.lookAt(at);
+      // Stepping back on a tall phone shouldn't walk into the mist.
+      const further = Math.max(0, back.length() - 11);
+      fog.near = clear.near + further;
+      fog.far = clear.far + further;
       camera.updateMatrixWorld();
     };
 

@@ -7,7 +7,7 @@
 import { BACKYARD_BUGS, BACKYARD_IDS } from "./packs/backyard";
 import { DESERT_BUGS, DESERT_IDS } from "./packs/desert";
 import { GLOW_BUGS, GLOW_IDS } from "./packs/glow";
-import type { TrickId } from "./tricks";
+import { READY_TRICKS, type TrickId } from "./tricks";
 
 export const PLACE_IDS = [
   "meadow",
@@ -1169,15 +1169,19 @@ export const BUGS: Readonly<Record<BugId, Bug>> = {
   ...GLOW_BUGS,
 };
 
-export const ALL_BUGS: readonly Bug[] = BUG_IDS.map((id) => BUGS[id]);
+/** Everybody there is to find. One whose trick isn't built yet waits. */
+export const ALL_BUGS: readonly Bug[] = BUG_IDS.map((id) => BUGS[id]).filter(
+  (bug) => !bug.trick || READY_TRICKS.includes(bug.trick)
+);
 
 /** Who walks about in a place. The ones only a trick finds aren't here. */
 export function bugsIn(place: PlaceId): Bug[] {
   return ALL_BUGS.filter((bug) => bug.place === place && !bug.trick);
 }
 
-export function bugsByTrick(trick: TrickId): Bug[] {
-  return ALL_BUGS.filter((bug) => bug.trick === trick);
+/** The ones only a trick finds, for their own page in the Bug Book. */
+export function trickBugs(): Bug[] {
+  return ALL_BUGS.filter((bug) => bug.trick);
 }
 
 export interface Place {

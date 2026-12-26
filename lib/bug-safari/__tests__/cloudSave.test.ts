@@ -72,7 +72,7 @@ it("knows an untouched game, an unreadable one and a newer one", () => {
   expect(game.isUntouched!(bundle(met({}, { raised: 1 })))).toBe(false);
   expect(game.isUntouched!({ [SAVE_KEY]: "{oops" })).toBe(false);
   expect(game.normalize!({ [SAVE_KEY]: "{oops" })).toBeNull();
-  const newer = { [SAVE_KEY]: '{"schema":3,"met":{"snail":1}}' };
+  const newer = { [SAVE_KEY]: '{"schema":4,"met":{"snail":1}}' };
   expect(game.isNewer!(newer)).toBe(true);
   expect(game.merge!(newer, bundle(newProgress()))).toBeNull();
   expect(game.isNewer!(bundle(newProgress()))).toBe(false);

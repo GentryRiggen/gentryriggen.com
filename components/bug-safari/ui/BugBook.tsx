@@ -4,6 +4,7 @@ import {
   bugsIn,
   PLACE_IDS,
   PLACES,
+  trickBugs,
   type BugId,
 } from "@/lib/bug-safari/bugs";
 import {
@@ -22,6 +23,18 @@ const TABS = [
   "bg-[#d99a5e]",
   "bg-[#a9a3d6]",
   "bg-[#ef8a6a]",
+  "bg-[#c9a06a]",
+  "bg-[#e0b0c8]",
+];
+
+/** A page for every place, and one for whoever only a trick finds. */
+const PAGES = [
+  ...PLACE_IDS.map((id) => ({
+    id: id as string,
+    name: PLACES[id].name,
+    bugs: bugsIn(id),
+  })),
+  { id: "tricks", name: "Found with Tricks", bugs: trickBugs() },
 ];
 
 interface BugBookProps {
@@ -65,7 +78,7 @@ export default function BugBook({
         aria-label="Places"
         className={`flex shrink-0 touch-pan-x gap-1.5 overflow-x-auto pt-1 ${SAFE_SIDES}`}
       >
-        {PLACE_IDS.map((id, i) => (
+        {PAGES.map(({ id, name }, i) => (
           <button
             key={id}
             type="button"
@@ -76,7 +89,7 @@ export default function BugBook({
             }
             className={`bs-display min-h-12 shrink-0 cursor-pointer rounded-t-xl border-[3px] border-b-0 border-[#26331f] px-4 text-xl whitespace-nowrap focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none ${TABS[i % TABS.length]}`}
           >
-            {PLACES[id].name}
+            {name}
           </button>
         ))}
       </nav>
@@ -84,18 +97,16 @@ export default function BugBook({
         ref={shelf}
         className={`bs-graph min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain border-t-[3px] border-[#26331f] ${SAFE_SIDES} ${SAFE_BOTTOM}`}
       >
-        {PLACE_IDS.map((id) => (
+        {PAGES.map(({ id, name, bugs }) => (
           <section
             key={id}
             id={`book-${id}`}
-            aria-label={PLACES[id].name}
+            aria-label={name}
             className="scroll-mt-1 pt-4"
           >
-            <h2 className="bs-display mb-3 text-3xl text-[#c24a18]">
-              {PLACES[id].name}
-            </h2>
+            <h2 className="bs-display mb-3 text-3xl text-[#c24a18]">{name}</h2>
             <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-5">
-              {bugsIn(id).map((bug) => {
+              {bugs.map((bug) => {
                 const stars = starsOf(progress, bug.id);
                 return (
                   <li key={bug.id}>
@@ -118,7 +129,11 @@ export default function BugBook({
                         className="aspect-square w-full max-w-36"
                       />
                       <span className="flex min-h-10 items-center text-center text-lg leading-none sm:text-2xl">
-                        {stars ? bug.name : isOpen(progress, id) ? "?" : ""}
+                        {stars
+                          ? bug.name
+                          : isOpen(progress, bug.place)
+                            ? "?"
+                            : ""}
                       </span>
                       <Stars count={stars} className="size-5 sm:size-7" />
                     </button>

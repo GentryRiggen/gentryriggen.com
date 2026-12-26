@@ -149,6 +149,7 @@ export default function SafariMap({
           name="Bug Book"
           icon="book"
           tone="bg-[#e8642c] text-[#fff8e4]"
+          className="col-span-2 landscape:col-span-1"
           testId="open-book"
           onClick={onBook}
         />
@@ -218,6 +219,7 @@ interface TicketProps {
   tone?: string;
   isLocked?: boolean;
   badge?: string;
+  className?: string;
   testId: string;
   onClick: () => void;
 }
@@ -229,6 +231,7 @@ function Ticket({
   tone = "bs-sheet text-[#26331f]",
   isLocked = false,
   badge,
+  className = "",
   testId,
   onClick,
 }: TicketProps) {
@@ -237,7 +240,7 @@ function Ticket({
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className={`bs-display flex h-20 cursor-pointer items-center gap-3 overflow-hidden rounded-[12px_18px_10px_16px] border-[3px] border-[#26331f] pr-3 text-left text-[1.35rem] leading-none shadow-[0_5px_0_#14200f] transition-[transform,box-shadow] duration-75 active:translate-y-1 active:shadow-[0_1px_0_#14200f] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.6rem] short:h-16 ${tone}`}
+      className={`bs-display flex h-20 cursor-pointer items-center gap-3 overflow-hidden rounded-[12px_18px_10px_16px] border-[3px] border-[#26331f] pr-3 text-left text-[1.35rem] leading-none shadow-[0_5px_0_#14200f] transition-[transform,box-shadow] duration-75 active:translate-y-1 active:shadow-[0_1px_0_#14200f] focus-visible:ring-4 focus-visible:ring-sky-400 focus-visible:outline-none sm:text-[1.6rem] short:h-16 ${tone} ${className}`}
     >
       {picture ? (
         // eslint-disable-next-line @next/next/no-img-element

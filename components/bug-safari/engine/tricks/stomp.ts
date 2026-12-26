@@ -142,7 +142,7 @@ export const stomp: MakeTrick = (world) => {
 
   const popUp = () => {
     isWaiting = true;
-    const a = world.addBug(world.nextBug());
+    const a = world.addBug(world.nextBug(), 1.75);
     actor = a;
     up = 0;
     left = 4.6 - world.hard() * 2.3 + misses * 0.8;
