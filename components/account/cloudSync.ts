@@ -410,7 +410,9 @@ async function run(engine: Engine, reason: SyncReason): Promise<void> {
     !engine.isLookOwed &&
     record.base !== null &&
     !record.sent &&
-    now !== record.base
+    now !== record.base &&
+    // A damaged save goes nowhere: `decide` gets the good one back.
+    isReadable(game, mine)
   ) {
     if (await put(engine, auth, mine, record.rev + 1, record.wrote, reason))
       return;
@@ -635,6 +637,14 @@ async function settle(engine: Engine, session: AuthSession): Promise<boolean> {
         if (result === "refused") continue;
         if (result === "tooBig") setStatus(engine, "tooBig");
         if (result !== "ok") return false;
+        // Another tab signed out, or took another player's game, meanwhile:
+        // what is here now is not this player's to join or replace.
+        const holder = ownerHere(game.slug);
+        if (
+          currentAccount().session?.uid !== session.uid ||
+          (holder !== null && holder !== session.uid)
+        )
+          return true;
         // Played on while it went up: that is joined in too, and goes up next.
         const late = readDevice(game);
         const joined =

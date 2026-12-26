@@ -18,7 +18,7 @@ import {
 } from "@/components/account/cloudSync";
 import { pack, unpack } from "@/lib/account/cloudSave";
 import { readBackups } from "@/lib/account/deviceSave";
-import { backupKey } from "@/lib/account/keys";
+import { backupKey, ownerKey } from "@/lib/account/keys";
 import { FakeFirebase } from "@/lib/account/testing";
 import type { BugId } from "@/lib/bug-safari/bugs";
 import { BUG_SAFARI_CLOUD as game } from "@/lib/bug-safari/cloudSave";
@@ -160,6 +160,31 @@ it("keeps a bug met while two devices are being joined", async () => {
   expect(readProgress().met).toEqual(all);
   await look();
   expect(online(ADA)).toEqual(all);
+});
+
+it("never joins in a sibling's game taken in another tab meanwhile", async () => {
+  catchBug("snail");
+  await signIn(ADA);
+  localStorage.setItem(SAVE_KEY, saved({ snail: 2 }));
+  fromElsewhere(ADA, { snail: 1, cicada: 1 });
+  onCommit = () => {
+    localStorage.setItem(ownerKey("bug-safari"), "ben");
+    localStorage.setItem(SAVE_KEY, saved({ ladybug: 5 }));
+  };
+  await look();
+  expect(readProgress().met).toEqual({ ladybug: 5 });
+  expect(localStorage.getItem(ownerKey("bug-safari"))).toBe("ben");
+  await look();
+  expect(online(ADA)).toEqual({ snail: 2, cicada: 1 });
+});
+
+it("a save damaged while playing never goes up", async () => {
+  catchBug("snail");
+  await signIn(ADA);
+  localStorage.setItem(SAVE_KEY, "{oops");
+  await syncCloud("bug-safari", "leave");
+  expect(online(ADA)).toEqual({ snail: 1 });
+  expect(readProgress().met).toEqual({ snail: 1 });
 });
 
 it("a damaged save never goes over the good one online", async () => {
