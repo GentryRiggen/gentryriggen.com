@@ -15,7 +15,9 @@ jest.mock(
       return null;
     }
 );
-jest.mock("@/components/ThemeToggle", () => () => null);
+jest.mock("@/components/ThemeProvider", () => ({
+  useTheme: () => ({ theme: "light", toggleTheme: () => undefined }),
+}));
 jest.mock("../hooks/useWebGLSupport", () => () => true);
 jest.mock("../hooks/useShipPersistence", () => () => undefined);
 jest.mock("../hooks/useTestHook", () => () => undefined);
@@ -134,10 +136,11 @@ describe("ShipBuilder shell", () => {
 });
 
 describe("ShipBuilder version", () => {
-  it("shows the app version beside the title", () => {
+  it("shows the app version in the menu", async () => {
     render(<ShipBuilder />);
     expect(screen.getByRole("heading", { name: "Ship Builder" })).toBeVisible();
-    expect(screen.getByTestId("app-version")).toHaveTextContent(
+    await userEvent.click(screen.getByTestId("game-menu-open"));
+    expect(screen.getByTestId("menu-news")).toHaveTextContent(
       `v${SHIP_BUILDER_VERSION}`
     );
   });

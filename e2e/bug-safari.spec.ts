@@ -165,7 +165,7 @@ test("an iPad is told how to add it to the Home Screen", async ({ page }) => {
   });
   await page.goto("/bug-safari");
   await ready(page);
-  await page.getByLabel("Sound and settings").click();
+  await page.getByTestId("game-menu-open").click();
   await expect(page.getByTestId("home-screen-tip")).toBeVisible();
 });
 
@@ -198,7 +198,7 @@ test("bugs met on one device are there on the next", async ({ browser }) => {
     );
     await page.goto("/bug-safari");
     await ready(page);
-    await page.getByRole("button", { name: /settings/i }).click();
+    await page.getByTestId("game-menu-open").click();
     await page.getByTestId("account-button").click();
     // Over the whole screen, not caught inside the settings' card.
     await expect

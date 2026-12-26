@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.7.1",
+    date: "2026-12-26",
+    title: "A proper menu page",
+    highlights: [
+      "The menu is a page of the notebook now, with your sound switches, your name and What's new all in one place",
+      "Every other game is in there too: tap one to go and play it",
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-26",
     title: "Fwoop! And a dancing spider",

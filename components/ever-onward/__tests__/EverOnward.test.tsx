@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  act,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { newRun } from "@/lib/ever-onward/engine/engine";
 import { SAVE_KEY, newSave, writeSave } from "@/lib/ever-onward/engine/save";
@@ -63,6 +70,7 @@ describe("Ever Onward hub", () => {
     // behind Build It Higher.
     expect(screen.getByTestId("lm-locked-smile")).toBeInTheDocument();
     expect(screen.queryAllByText("Coming soon")).toHaveLength(0);
+    fireEvent.click(screen.getByTestId("game-menu-open"));
     expect(screen.getByRole("link", { name: /what's new/i })).toHaveAttribute(
       "href",
       "/ever-onward/versions"

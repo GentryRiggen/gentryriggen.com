@@ -13,7 +13,9 @@ import {
   useShipBuilderStore,
 } from "@/lib/ship-builder/state/store";
 
-jest.mock("@/components/ThemeToggle", () => () => null);
+jest.mock("@/components/ThemeProvider", () => ({
+  useTheme: () => ({ theme: "light", toggleTheme: () => undefined }),
+}));
 
 const store = () => useShipBuilderStore.getState();
 
@@ -113,9 +115,10 @@ describe("AppHeader", () => {
     expect(myShips).toHaveFocus();
   });
 
-  it("links to the versions page", () => {
+  it("links to the versions page from the menu", async () => {
     render(<AppHeader />);
-    expect(screen.getByTestId("app-version")).toHaveAttribute(
+    await userEvent.click(screen.getByTestId("game-menu-open"));
+    expect(screen.getByTestId("menu-news")).toHaveAttribute(
       "href",
       "/ship-builder/versions"
     );

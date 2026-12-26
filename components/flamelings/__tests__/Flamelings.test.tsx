@@ -73,6 +73,7 @@ describe("Flamelings", () => {
     render(<Flamelings />);
     expect(screen.getByTestId("hatch-new")).toBeInTheDocument();
     expect(screen.queryByTestId("pet-card")).toBeNull();
+    fireEvent.click(screen.getByTestId("game-menu-open"));
     expect(screen.getByRole("link", { name: /What's new/ })).toHaveAttribute(
       "href",
       "/flamelings/versions"

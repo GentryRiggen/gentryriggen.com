@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.5.0",
+    date: "2026-12-26",
+    title: "A cozy menu",
+    highlights: [
+      "The button with three lines on the shelf opens the menu: sound, signing in, what's new and all the other games",
+      "The shelf has more room for your Flamelings",
+    ],
+  },
+  {
     version: "2.4.1",
     date: "2026-12-19",
     title: "Letters packed in",

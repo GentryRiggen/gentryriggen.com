@@ -42,7 +42,7 @@ iconVersion: 1 })` from `@/lib/game-kit/metadata`; render one client
    `normalize` through the game's own load, `isUntouched`, `progressOf`),
    call `applyAdopted(GAME)` before the game first reads its save,
    `noteCloudStartedOver(slug)` where it starts over, mount
-   `useCloudSave(GAME, { isPlaying })` in the root, put `<AccountButton>` where
+   `useCloudSave(GAME, { isPlaying })` in the root, put the game's `<GameMenu>` ("Design language" in the foundation: its `menuLook.ts` and a clean cover) with `account` where
    settings or the title live and one `<CloudInvite>` at the first real
    milestone.
 6. **Hooks**: `useVisibilityPause` (pause loops, persist on hidden and

@@ -50,10 +50,12 @@ describe("Shipwreck title screen", () => {
     expect(
       screen.getByRole("heading", { name: "Shipwreck" })
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("game-menu-open"));
     expect(screen.getByRole("link", { name: /What's new/ })).toHaveAttribute(
       "href",
       "/shipwreck/versions"
     );
+    fireEvent.click(screen.getByTestId("game-menu-close"));
     // One screen (1.64): the ship, her grown-ups' line and every ship.
     expect(screen.getByRole("heading", { name: "Titanic" })).toBeVisible();
     expect(screen.getByText(/More than 1,500 people died/)).toBeInTheDocument();
