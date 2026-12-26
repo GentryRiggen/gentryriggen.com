@@ -2085,8 +2085,8 @@ list, or not, on purpose.**
   everyone who isn't rowing looks back at her.
 - **`sceneBoats`** (`ShipSpec`) is a boat only the scene lowers, with no
   event: the Felicity Ace's crew.
-- **Cost**: one draw, two with the rounder figures inside 26 m; at most about
-  30k triangles, fewer people at the lower tiers and further off; none while
+- **Cost**: one draw, two with the rounder figures inside 26 m; usually
+  under 30k triangles (about 40k right beside a Concordia boat), fewer people at the lower tiers and further off; none while
   diving, in the reflection, or with the "Show people" switch off
   (`settings.people`). `?scene&people=0` hides them.
 - **Not done**: the Empress, Storstad, Stockholm, American Heritage and

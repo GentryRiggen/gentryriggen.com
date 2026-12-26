@@ -51,12 +51,16 @@ interface BoatPeopleProps {
 
 /** The most in a boat, per tier. */
 const PER_BOAT = { high: 14, medium: 10, low: 6 } as const;
-const FAR_MAX = 150;
-const NEAR_MAX = 24;
+const FAR_MAX = 200;
+/** Shared out among her boats seen from afar, so none looks empty. */
+const FAR_SHARED = 100;
+/** Within the first a boat shows all its people, past the second its share. */
+const SHARE_M = [50, 95] as const;
+const NEAR_MAX = 20;
 /** Round figures within this of the camera (m), not at the low tier. */
 const NEAR_M = 26;
 /** How far off the last of a boat's people is drawn, and the first (m). */
-const SHOWN_M = { all: 170, some: 600 } as const;
+const SHOWN_M = { all: 90, some: 600 } as const;
 /** Strokes a second. */
 const ROW_HZ = 0.42;
 /** A rider's eyes over their seat (m). */
@@ -216,6 +220,9 @@ export default function BoatPeople({
     const orange = modern || ORANGE.has(spec.id) ? 1 : 0;
     const lantern = day ? 0 : 1;
     const seen = new Set<number>();
+    let out = 0;
+    for (const b of p.plan ?? []) if (t >= (b.gatherT ?? b.tb - 40)) out += 1;
+    const share = Math.max(4, FAR_SHARED / Math.max(1, out));
     for (const b of p.plan ?? []) {
       const boat = boats[b.index];
       const isRidden = ride?.index === b.index;
@@ -275,14 +282,20 @@ export default function BoatPeople({
         p.middle.z - cam.z
       );
       const side = boat.side === "port" ? 1 : -1;
+      const crowd =
+        share +
+        Math.max(0, seats.length - share) *
+          clamp01((SHARE_M[1] - far) / (SHARE_M[1] - SHARE_M[0]));
       // In the rider's boat everyone who isn't rowing looks back at her.
       p.e.set(boat.x * 0.6, 12, 0).applyMatrix4(holder.matrixWorld);
       const toShip = Math.atan2(p.middle.z - p.e.z, p.e.x - p.middle.x);
       for (let k = 0; k < seats.length; k += 1) {
         // Further off, fewer of them (each shrinks away, none pops).
         const u = k / Math.max(1, seats.length - 1);
-        const limit = SHOWN_M.some + (SHOWN_M.all - SHOWN_M.some) * u;
-        const size = isRidden ? 1 : clamp01((limit - far) / (limit * 0.12));
+        const limit = SHOWN_M.all + (SHOWN_M.some - SHOWN_M.all) * (1 - u) ** 2;
+        const size = isRidden
+          ? 1
+          : clamp01((limit - far) / (limit * 0.12)) * clamp01(crowd - k);
         if (size <= 0) continue;
         const st = boatPersonAt(b, k, seats.length, t, p.state);
         const q = p.person;
