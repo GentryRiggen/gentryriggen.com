@@ -176,4 +176,9 @@ export const TRICKS: Readonly<Record<TrickId, Trick>> = {
 };
 
 /** The ones that are built, in the order they open. */
-export const READY_TRICKS: readonly TrickId[] = ["shake", "stomp", "seek"];
+export const READY_TRICKS: readonly TrickId[] = [
+  "shake",
+  "stomp",
+  "flash",
+  "seek",
+];
