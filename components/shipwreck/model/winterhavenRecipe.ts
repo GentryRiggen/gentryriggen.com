@@ -566,7 +566,7 @@ export function winterhavenRecipe(spec: ShipSpec): ShipRecipe {
     sidePane(s, [1.78, 2.72, 1.72, 2.5], 0.04, 0.95, STEEL);
     sidePane(
       s,
-      [1.84, 2.67, 1.77, 2.45],
+      [1.83, 2.67, 1.77, 2.45],
       0.06,
       0.93,
       s < 0 ? DARK : SCREEN_GLASS,
