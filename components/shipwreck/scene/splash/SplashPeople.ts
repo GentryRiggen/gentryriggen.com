@@ -6,14 +6,22 @@ import {
   createSplashState,
   SPLASH_SEEN_S,
   splashPersonAt,
-  splashPlan,
+  splashPlanSteps,
   type CraftKind,
   type CraftState,
   type SplashPlan,
 } from "@/lib/shipwreck/people/splash";
+import {
+  rescueClockS,
+  rescuersFor,
+  type RescueTime,
+} from "@/lib/shipwreck/people/rescue";
 import type { PlaybackState } from "@/lib/shipwreck/playback";
+import { getShip } from "@/lib/shipwreck/ships";
+import { runEndT } from "@/lib/shipwreck/story";
 import { storyIdOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { SimTrack } from "@/lib/shipwreck/sim/track";
+import { recipeFor } from "../../model/shipModel";
 import type { ShipRecipe } from "../../model/titanicRecipe";
 import { createCrewPerson, type CrewDraw } from "../crewMesh";
 import { HIP } from "../figureMesh";
@@ -36,6 +44,10 @@ const CRAFTS = 9;
 /** Everybody jumps (1.80): a crowd, and boats enough for all of them. */
 const EVERYONE = 170;
 const EVERYONE_CRAFTS = 26;
+/** ... and with a big ship coming for them (1.83), per tier. */
+const CROWD = { high: 520, medium: 440, low: 300 } as const;
+/** Working it out takes this much of a frame (ms). */
+const PLAN_MS = 5;
 /** Those boats come with this many aboard, to leave room. */
 const EVERYONE_CREW = 2;
 /** Plain-sized this near, and this much bigger from far off, so the falls
@@ -88,6 +100,9 @@ export class SplashPeople {
   private planTrack: SimTrack | null = null;
   private planRecipe: ShipRecipe | null = null;
   private planEveryone = false;
+  private steps: ReturnType<typeof splashPlanSteps> | null = null;
+  /** The rescue, for the store: the same object while the plan is. */
+  rescue: RescueTime | null = null;
   private seating: Seating[] = [];
   private readonly person = createCrewPerson();
   private readonly state = createSplashState();
@@ -110,15 +125,58 @@ export class SplashPeople {
     this.planEveryone = isEveryone;
     this.planTrack = track;
     this.planRecipe = recipe;
-    this.plan = track
-      ? splashPlan(track, spec.id, storyIdOf(spec), splashShapeOf(recipe), {
+    this.plan = null;
+    this.rescue = null;
+    this.seating = [];
+    const story = storyIdOf(spec);
+    this.steps = track
+      ? splashPlanSteps(track, spec.id, story, splashShapeOf(recipe), {
           people: isEveryone ? EVERYONE : PEOPLE,
           crafts: (isEveryone ? EVERYONE_CRAFTS : CRAFTS) - 1,
           isEveryone,
           modern: recipe.paint?.boat?.cover !== undefined || isLater(spec.id),
           isBlocked: surroundingsOf(spec, track, s.openings),
+          ...(isEveryone
+            ? {
+                rescue: {
+                  people: CROWD[s.quality],
+                  endT: runEndT(track, s.rammerTrack, true) ?? undefined,
+                  by: rescuersFor(spec.id, story).map((id) => {
+                    const by = getShip(id);
+                    return {
+                      ship: id,
+                      shape: splashShapeOf(recipeFor(by)),
+                      draughtM: by.draught,
+                    };
+                  }),
+                },
+              }
+            : {}),
         })
       : null;
+  }
+
+  /** A little of the working out each frame. */
+  private work(s: PlaybackState, spec: ShipSpec): void {
+    if (!this.steps) return;
+    const until = performance.now() + PLAN_MS;
+    let step = this.steps.next();
+    while (!step.done && performance.now() < until) step = this.steps.next();
+    if (!step.done) return;
+    this.steps = null;
+    this.plan = step.value;
+    const r = this.plan?.rescue;
+    const end = runEndT(s.track, s.rammerTrack, true) ?? 0;
+    if (r)
+      this.rescue = {
+        ship: r.ship,
+        from: r.from,
+        to: r.to,
+        clockS:
+          r.from >= end - 1
+            ? rescueClockS(storyIdOf(spec), spec.clockLapse !== undefined)
+            : null,
+      };
     this.seating = (this.plan?.crafts ?? []).map((c, i) =>
       seatingOf(c.kind, i)
     );
@@ -155,6 +213,7 @@ export class SplashPeople {
     isEveryone: boolean
   ): void {
     this.ensure(s, spec, recipe, isEveryone);
+    this.work(s, spec);
     const { plan } = this;
     const { frame } = runtime;
     if (!plan || !frame) return;
@@ -218,10 +277,8 @@ export class SplashPeople {
       if (s.quality === "low" && i % 3 === 2) continue;
       splashPersonAt(p, t, frame.bodies, st);
       if (st.where === "none") continue;
-      const a = this.at[p.craft];
-      const kind = plan.crafts[p.craft].kind;
-      const { rest } = this.seating[p.craft];
-      const seat = rest[p.seat % rest.length];
+      // (Nobody who waits for the big ship has a boat.)
+      const a = p.net ? null : this.at[p.craft];
       const size = 0.95 + 0.1 * ((p.who * 0.618) % 1);
       q.who = p.who * 5 + 2;
       q.row = 0;
@@ -234,8 +291,10 @@ export class SplashPeople {
       q.wave = 0;
       q.lean = 0;
       const sea = runtime.seaY(st.x, -st.y);
-      if (st.where === "boat" || st.where === "climb") {
+      if (a && (st.where === "boat" || st.where === "climb")) {
         if (a.k <= 0) continue;
+        const { kind } = plan.crafts[p.craft];
+        const seat = this.seatOf(p);
         const hip = CRAFT_HIP_M[kind];
         this.seated(p.craft, seat, hip);
         q.scale *= size;
@@ -274,7 +333,8 @@ export class SplashPeople {
           st.where === "paddle" ||
           st.where === "swim";
         if (inWater) y = sea;
-        if (st.where === "swim" && a.k > 0) {
+        if (st.where === "swim" && a && a.k > 0) {
+          const seat = this.seatOf(p);
           // To the boat's side, wherever it has got to.
           const side = this.sideOf(p.craft, st.x, st.y);
           const [bx, bz] = this.alongside(p.craft, seat, side);
@@ -307,7 +367,12 @@ export class SplashPeople {
           }
           q.stride = 0;
         }
-        this.lit(lamp, 0.7, 2.2);
+        // (The big ship's floodlights down her side, and her deck lights.)
+        this.lit(
+          lamp,
+          st.where === "net" || st.where === "rail" ? 1 : 0.7,
+          2.2
+        );
         put();
       }
       const age = t - p.hitT;
@@ -319,6 +384,11 @@ export class SplashPeople {
         this.splashes.add(x, y, z, k, age, p.splash, (p.who * 0.377) % 1);
       }
     }
+  }
+
+  private seatOf(p: { craft: number; seat: number }): BoatSeat {
+    const { rest } = this.seating[p.craft];
+    return rest[p.seat % rest.length];
   }
 
   /** `q` in a seat of a boat (its feet, as the figure hangs from its hips). */

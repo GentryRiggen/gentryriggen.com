@@ -6,6 +6,14 @@ import type { SceneCue } from "./cues";
  * for a cannonball. Fills: at a fast speed only one of a crowd is heard.
  */
 export function peopleSplashCues(plan: SplashPlan | null): SceneCue[] {
+  const rescue = plan?.rescue;
+  const big: SceneCue[] = rescue
+    ? [
+        // The big ship's whistle as she comes in, and three cheers.
+        { t: rescue.from + 7, cue: "whistle", level: 1 },
+        { t: rescue.to - 8, cue: "cheer", level: 1 },
+      ]
+    : [];
   return (plan?.people ?? [])
     .map((p): SceneCue => ({
       t: p.hitT,
@@ -13,6 +21,7 @@ export function peopleSplashCues(plan: SplashPlan | null): SceneCue[] {
       level: Math.min(1.3, 0.75 * p.splash),
       isFill: true,
     }))
+    .concat(big)
     .sort((a, b) => a.t - b.t);
 }
 

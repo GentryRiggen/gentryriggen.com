@@ -161,11 +161,38 @@ function whenStill(track: SimTrack): readonly SplashBurst[] {
 }
 
 /**
- * Ships whose people stay as they are even when she goes: the Endurance's
- * crew are safe on the ice in her own story.
+ * Never anybody in the water, as the ship or as the story: war graves and
+ * the Fitzgerald, whose crew's families are living; and the $1 Yacht, who
+ * has her own people. (The liners with nobody at her boats, and the Vasa,
+ * have jumpers since 1.83: just for fun, and all picked up.)
  */
+export const NO_SPLASHES: readonly WreckId[] = [
+  "arizona",
+  "lexington",
+  "fitzgerald",
+  "winterhaven",
+];
+
+/** Nor in these stories: the Endurance's crew are safe on the ice, and
+ *  nobody is shown aboard a ship on fire at her pier or in harbour. */
+const NO_SPLASH_STORIES: readonly WreckId[] = [
+  "endurance",
+  "normandie",
+  "elizabeth",
+];
+
+/** Whether people come off her into the water. */
 export function showsSplashes(ship: ShipId, story: WreckId): boolean {
-  return showsPeople(ship, story) && story !== "endurance";
+  return (
+    !NO_SPLASHES.includes(ship as WreckId) &&
+    !NO_SPLASHES.includes(story) &&
+    !NO_SPLASH_STORIES.includes(story)
+  );
+}
+
+/** Whether there is anybody to choose about: in her boats or in the water. */
+export function offersPeople(ship: ShipId, story: WreckId): boolean {
+  return showsPeople(ship, story) || showsSplashes(ship, story);
 }
 
 /** ... and the grown-ups' choice lets them ("splash" and "everyone" do). */

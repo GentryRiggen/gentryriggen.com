@@ -20,7 +20,7 @@ import {
   storyOf,
 } from "@/lib/shipwreck/story";
 import { isWaveOnly } from "@/lib/shipwreck/whatIf";
-import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
+import { offersPeople } from "@/lib/shipwreck/people/splashWindow";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { parentLineFor } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
@@ -437,7 +437,7 @@ export default function TitleScreen({
                 {fullName}
               </h2>
               {/* Over the text: a long one can run off a small screen. */}
-              {aboutOpen && onPeople && showsPeople(ship, wreck) && (
+              {aboutOpen && onPeople && offersPeople(ship, wreck) && (
                 <div className="my-1">
                   <PeopleChoice mode={people} onMode={onPeople} />
                 </div>

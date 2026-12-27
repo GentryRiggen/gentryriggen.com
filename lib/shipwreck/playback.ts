@@ -1,3 +1,4 @@
+import { rescueRealS, type RescueTime } from "./people/rescue";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { boardableBoats, type BoatRide } from "./boatRide";
 import { canDive, resetDiveInput } from "./dive";
@@ -456,6 +457,9 @@ export interface PlaybackState {
    * player picks a speed in it. Empty: nobody does.
    */
   splashWindows: readonly { from: number; to: number }[];
+  /** The big ship that comes for everybody (1.83), once it is worked out:
+   *  the run goes on to its end. */
+  rescue: RescueTime | null;
   camera: CameraId;
   /**
    * Movie mode ("Watch the movie"): the cinematic camera with the HUD tucked
@@ -536,6 +540,7 @@ export interface PlaybackActions {
   setCamera(camera: CameraId): void;
   /** The people's splashes in this run (`splashWindows`). */
   setSplashWindows(windows: PlaybackState["splashWindows"]): void;
+  setRescue(rescue: RescueTime | null): void;
   /** Movie mode on (the cinematic camera) or off (the camera as it is). */
   setMovie(on: boolean): void;
   /** Switches to the free camera from the current view, without a snap. */
@@ -719,6 +724,7 @@ const INITIAL: PlaybackState = {
   placeWaterM: 0,
   computedT: 0,
   splashWindows: [],
+  rescue: null,
   done: false,
   progress: 0,
   t: 0,
@@ -1224,6 +1230,18 @@ function tailStart(
   return { minT, t: minT, realT: realTimeAt(track, minT), snapId: snapId + 1 };
 }
 
+/** The last moment there is to play to: a rescue goes on past the run. */
+export function lastShownT(
+  s: Pick<PlaybackState, "computedT" | "rescue">
+): number {
+  return Math.max(s.computedT, s.rescue?.to ?? 0);
+}
+
+/** The story's clock at a shown time, a rescue's own hours included. */
+function clockAt(s: Pick<PlaybackState, "track" | "rescue">, t: number) {
+  return realTimeAt(s.track, t) + rescueRealS(s.rescue, t);
+}
+
 function lastT(track: SimTrack | null): number {
   if (!track || track.frames.length === 0) return 0;
   return track.frames[track.frames.length - 1].t;
@@ -1471,6 +1489,7 @@ export function createPlaybackStore(
           computedT: 0,
           done: false,
           splashWindows: [],
+          rescue: null,
           progress: 0,
           t: minT,
           realT: minT,
@@ -1520,6 +1539,7 @@ export function createPlaybackStore(
           computedT: 0,
           done: false,
           splashWindows: [],
+          rescue: null,
           progress: 0,
           t: 0,
           realT: 0,
@@ -1575,13 +1595,13 @@ export function createPlaybackStore(
         // A tail run holds at its first moment until the tail is known.
         if (s.tail > 0 && !s.done) return;
         const speed = effectiveSpeed(s, nowS);
-        const end = s.computedT;
+        const end = lastShownT(s);
         const t = Math.min(end, s.t + dtReal * speed);
         const atEnd = s.done && t >= end;
         const slowMo = speed !== s.speed && !isAtRunEnd({ ...s, t });
         set({
           t,
-          realT: realTimeAt(s.track, t),
+          realT: clockAt(s, t),
           playing: !atEnd,
           ...(slowMo !== s.slowMo ? { slowMo } : {}),
         });
@@ -1594,7 +1614,7 @@ export function createPlaybackStore(
         // Playing from the end starts the night again (out of a lifeboat:
         // the ride had not happened yet). The end is the end card's, which
         // may stop her a moment before the last frame.
-        if (s.done && (s.t >= s.computedT || isAtRunEnd(s)))
+        if (s.done && (s.t >= lastShownT(s) || isAtRunEnd(s)))
           set({
             t: s.minT,
             realT: s.minT,
@@ -1640,7 +1660,7 @@ export function createPlaybackStore(
         const s = get();
         // Holding for the tail: nothing to scrub to yet.
         if (s.tail > 0 && !s.done) return;
-        const clamped = Math.max(s.minT, Math.min(s.computedT, t));
+        const clamped = Math.max(s.minT, Math.min(lastShownT(s), t));
         // Back to before they got in: the ride never happened.
         if (
           s.walk.phase === "boat" &&
@@ -1649,7 +1669,7 @@ export function createPlaybackStore(
         ) {
           set({
             t: clamped,
-            realT: realTimeAt(s.track, clamped),
+            realT: clockAt(s, clamped),
             speedTouchedT: null,
             slowMo: false,
             ...walkOff(),
@@ -1660,7 +1680,7 @@ export function createPlaybackStore(
         }
         set({
           t: clamped,
-          realT: realTimeAt(s.track, clamped),
+          realT: clockAt(s, clamped),
           speedTouchedT: null,
           slowMo: false,
           snapId: s.snapId + 1,
@@ -1671,6 +1691,12 @@ export function createPlaybackStore(
       },
       setSplashWindows(splashWindows) {
         set({ splashWindows });
+      },
+      setRescue(rescue) {
+        const s = get();
+        // Switched off in the middle of it: back to the run's own end.
+        const t = Math.min(s.t, lastShownT({ ...s, rescue }));
+        set({ rescue, t, realT: clockAt({ ...s, rescue }, t) });
       },
       setCamera(camera) {
         if (camera === "walk") {
@@ -1728,8 +1754,9 @@ export function createPlaybackStore(
           playing: false,
           // Her wreck as the run leaves her: the dive is built from the
           // last frame, so the scene shows that frame too.
-          t: s.computedT,
-          realT: realTimeAt(s.track, s.computedT),
+          // (Any later is the same frame: a rescue goes on past it.)
+          t: lastShownT(s),
+          realT: clockAt(s, lastShownT(s)),
           xray: false,
           place: null,
           flyView: null,

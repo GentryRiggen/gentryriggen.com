@@ -211,7 +211,7 @@ describe("the parent lines", () => {
     expect(PARENT_LINES.empress).toMatch(/1,012 people died/);
     for (const id of ["storstad", "empress"] as const)
       expect(PARENT_LINES[id]).toMatch(
-        /boats pick up every one of them, and nobody is ever shown hurt/
+        /a big ship comes and picks up every one of them.*nobody is ever shown hurt/
       );
   });
 });

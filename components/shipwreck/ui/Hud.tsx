@@ -20,7 +20,7 @@ import {
   type EntryIcon,
   type RoomEntry,
 } from "@/lib/shipwreck/interior";
-import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
+import { offersPeople } from "@/lib/shipwreck/people/splashWindow";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
 import {
@@ -167,6 +167,8 @@ interface HudProps {
   runId: number;
   /** The sound button (top of the right column); hidden when not given. */
   sound?: { isOn: boolean; onToggle: () => void };
+  /** The music's own switch, in Help (1.83). */
+  music?: { isOn: boolean; onToggle: () => void };
   /** Hidden under the end card (kept mounted so captions and panels stay). */
   hidden?: boolean;
   /** The paint button chose a livery (the game remembers it). */
@@ -216,6 +218,7 @@ export default function Hud({
   chips,
   runId,
   sound,
+  music,
   hidden = false,
   onLivery,
   savedLivery = null,
@@ -808,7 +811,26 @@ export default function Hud({
           icon="help"
           onClose={() => setHelp(false)}
         >
-          {onPeople && showsPeople(ship.id, storyIdOf(ship)) && (
+          {music && (
+            <button
+              type="button"
+              aria-pressed={music.isOn}
+              data-testid="shipwreck-music"
+              onClick={music.onToggle}
+              className={`flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-full px-5 text-base font-semibold active:scale-95 motion-reduce:active:scale-100 ${
+                music.isOn
+                  ? "bg-sky-500 text-white"
+                  : "bg-white/10 text-slate-200"
+              } ${FOCUS}`}
+            >
+              <Icon
+                name={music.isOn ? "music" : "music-off"}
+                className="size-6"
+              />
+              {music.isOn ? "Music on" : "Music off"}
+            </button>
+          )}
+          {onPeople && offersPeople(ship.id, storyIdOf(ship)) && (
             <div className="flex flex-col gap-2">
               <p className="px-1 text-sm text-slate-300">For grown-ups</p>
               <PeopleChoice mode={people} onMode={onPeople} />

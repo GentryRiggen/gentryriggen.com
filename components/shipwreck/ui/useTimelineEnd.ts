@@ -17,10 +17,11 @@ export function timelineEnd(
   s: SimTrack | null,
   done: boolean,
   computedT: number,
-  rammerTrack: SimTrack | null = null
+  rammerTrack: SimTrack | null = null,
+  rescueToT = 0
 ): number {
   const end = runEndT(s, rammerTrack, done);
-  if (end !== null) return Math.max(1, end);
+  if (end !== null) return Math.max(1, end, rescueToT);
   return Math.max(PROVISIONAL_END_S, computedT);
 }
 
@@ -64,7 +65,7 @@ export function useThrottledStore<T>(
 
 export function useTimelineEnd(store: PlaybackStore): number {
   return useThrottledStore(store, (s) =>
-    timelineEnd(s.track, s.done, s.computedT, s.rammerTrack)
+    timelineEnd(s.track, s.done, s.computedT, s.rammerTrack, s.rescue?.to)
   );
 }
 

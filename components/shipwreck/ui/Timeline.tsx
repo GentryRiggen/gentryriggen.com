@@ -9,7 +9,13 @@ import {
   type PointerEvent,
 } from "react";
 import { useStore } from "zustand";
-import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
+import {
+  lastShownT,
+  stageSpec,
+  type PlaybackStore,
+} from "@/lib/shipwreck/playback";
+import { barOf, RESCUE_BAR, timeOfBar } from "@/lib/shipwreck/people/rescue";
+import { getShip } from "@/lib/shipwreck/ships";
 import {
   storyClockText,
   MARK_PRIORITY,
@@ -72,7 +78,9 @@ export default function Timeline({
   // A torpedo's run-in starts before the hit (negative time): the bar runs
   // from there.
   const start = useStore(store, (s) => s.minT);
-  const span = Math.max(1, end - start);
+  const rescue = useStore(store, (s) => s.rescue);
+  // A rescue after the story has its own stretch at the bar's right end.
+  const isAfter = rescue !== null && rescue.clockS !== null;
   const ship = stageSpec({
     ship: useStore(store, (s) => s.ship),
     wreck: useStore(store, (s) => s.wreck),
@@ -91,10 +99,10 @@ export default function Timeline({
   const runStart = useStore(store, (s) => s.track?.frames[0] ?? null);
   // Re-render on about a pixel of movement, not every frame.
   const tPermille = useStore(store, (s) =>
-    Math.round(((s.t - s.minT) / Math.max(1, end - s.minT)) * 1000)
+    Math.round(barOf(s.t, s.minT, end, s.rescue) * 1000)
   );
   const computedPermille = useThrottledStore(store, (s) =>
-    Math.round(((s.computedT - s.minT) / Math.max(1, end - s.minT)) * 1000)
+    Math.round(barOf(lastShownT(s), s.minT, end, s.rescue) * 1000)
   );
   // The clock's time (s) for the slider's words: by the minute, or every
   // 10 s for a story on a time-lapse (the Carnival Triumph's days).
@@ -117,16 +125,27 @@ export default function Timeline({
   }, []);
 
   const marks = useMemo(
-    () => timelineMarks(store.getState().track, ship),
+    () => {
+      const list = timelineMarks(store.getState().track, ship);
+      if (!rescue) return list;
+      const label = `The ${getShip(rescue.ship).name} comes for everybody`;
+      return [
+        ...list,
+        { kind: "rescue" as const, t: rescue.from + 1, label },
+      ].sort((a, b) => a.t - b.t);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- marks change only when events are added or a new run starts
-    [store, events, runStart, ship]
+    [store, events, runStart, ship, rescue]
   );
   // Only what happens within the story (a ship that floats still has
   // boats and rockets after her story ends): none pile up at the right end.
   // A tail run's bar starts late: nothing from before it either.
   const shown = marks.filter((m) => m.t <= end + 1 && m.t >= start - 1);
   const fractions = shown.map((m) =>
-    Math.min(1, Math.max(0, (m.t - start) / span))
+    // The rescue's own part of the bar has its mark in the middle.
+    isAfter && m.t === rescue.from + 1
+      ? 1 - RESCUE_BAR / 2
+      : Math.min(1, Math.max(0, barOf(m.t, start, end, rescue)))
   );
   const rows = markRows(
     fractions,
@@ -141,7 +160,7 @@ export default function Timeline({
     if (!bar) return;
     const r = bar.getBoundingClientRect();
     const f = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-    store.getState().seek(start + f * span);
+    store.getState().seek(timeOfBar(f, start, end, rescue));
   };
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -201,7 +220,9 @@ export default function Timeline({
         aria-label={`Time in the ${storyOf(ship).period}`}
         aria-valuemin={Math.round(start)}
         aria-valuemax={Math.round(end)}
-        aria-valuenow={Math.round(start + (tPermille / 1000) * span)}
+        aria-valuenow={Math.round(
+          timeOfBar(tPermille / 1000, start, end, rescue)
+        )}
         aria-valuetext={storyClockText(ship, clockT)}
         data-testid="shipwreck-timeline"
         onPointerDown={onDown}
@@ -219,6 +240,14 @@ export default function Timeline({
             className="absolute inset-y-0 left-0 bg-sky-400"
             style={{ width: `${tPct}%` }}
           />
+          {isAfter && (
+            // Where the story ends and the rescue begins.
+            <div
+              data-testid="shipwreck-rescue-part"
+              className="absolute inset-y-0 right-0 border-l-2 border-amber-200/80 bg-amber-200/15"
+              style={{ width: `${RESCUE_BAR * 100}%` }}
+            />
+          )}
         </div>
         <div
           className="absolute top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-sky-500 shadow-lg"

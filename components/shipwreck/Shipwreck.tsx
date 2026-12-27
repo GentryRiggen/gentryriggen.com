@@ -126,6 +126,7 @@ import {
   ramSank,
   showsNewEnding,
   STORY_SURVIVED,
+  isAtRunEnd,
   storyEndT,
 } from "@/lib/shipwreck/story";
 import { sameIds } from "@/lib/shipwreck/whatIf";
@@ -167,6 +168,7 @@ import TitleScreen from "./ui/TitleScreen";
 import WalkHud from "./ui/WalkHud";
 import { useShipLivery } from "./useShipLivery";
 import { tidyStyle, type ShipStyle } from "@/lib/shipwreck/style";
+import { usePlayMusic } from "./audio/usePlayMusic";
 import { useAtStoryEnd } from "./ui/useTimelineEnd";
 import WhatIfEditor, {
   realWhatIfIds,
@@ -460,6 +462,10 @@ export default function Shipwreck() {
   );
   const recorded = useRef<number | null>(null);
   const atEnd = useAtStoryEnd(playback);
+  // Her own ending, to record: the big ship may still be coming (1.83).
+  const isStoryOver = useStore(playback, (s) =>
+    isAtRunEnd({ ...s, rescue: null })
+  );
   // Only whether there is a track: the runner stores a new track object
   // every frame while it computes, which would re-render everything.
   const hasTrack = useStore(playback, (s) => s.track !== null);
@@ -822,11 +828,10 @@ export default function Shipwreck() {
 
   // The end: record the ending once per run.
   useEffect(() => {
-    if (!run || !atEnd || recorded.current === run.id) return;
+    if (!run || !isStoryOver || recorded.current === run.id) return;
     const tr = playback.getState().track;
     if (!tr) return;
     recorded.current = run.id;
-    playback.getState().pause();
     // A ram run: a struck ship on the floor is sunk (her card and ending).
     const outcome = run.ram ? ramOutcomeOf(tr) : outcomeOf(tr);
     const end = storyEndT(tr, true) ?? tr.endT;
@@ -869,7 +874,15 @@ export default function Shipwreck() {
       return isWrecked(outcome) ? withSunk(next, run.ship) : next;
     });
     persist();
-  }, [atEnd, run, update, persist]);
+  }, [isStoryOver, run, update, persist]);
+
+  // The night stops at its end, the big ship's visit included.
+  const stopped = useRef<number | null>(null);
+  useEffect(() => {
+    if (!run || !atEnd || stopped.current === run.id) return;
+    stopped.current = run.id;
+    playback.getState().pause();
+  }, [atEnd, run]);
 
   // The end card ends the movie: its bars and touch layer would sit over
   // the card's buttons (Watch again plays it as a movie again).
@@ -1314,6 +1327,18 @@ export default function Shipwreck() {
     () => ({ isOn: soundOn, onToggle: toggleSound }),
     [soundOn, toggleSound]
   );
+  const music = useMemo(
+    () => ({
+      isOn: filmMusic,
+      onToggle: () => toggleFilm("filmMusic", !filmMusic),
+    }),
+    [filmMusic, toggleFilm]
+  );
+  usePlayMusic(
+    playback,
+    soundEngine,
+    isGame && screen === "night" && soundOn && filmMusic
+  );
   const panels = useMemo(
     () => <NightPanels store={playback} spec={spec} />,
     [spec]
@@ -1685,6 +1710,7 @@ export default function Shipwreck() {
           store={playback}
           onBack={goTitle}
           sound={sound}
+          music={music}
           side={panels}
           hidden={showEnd || diving || floating || movie}
           onLivery={saveLivery}

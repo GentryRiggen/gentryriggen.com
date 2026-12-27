@@ -16,6 +16,7 @@ import {
 } from "three";
 import { OrbitControls } from "three-stdlib";
 import { placeFor } from "@/lib/shipwreck/places";
+import { rescueShotAt, type Rescue } from "@/lib/shipwreck/people/rescue";
 import { splashShotAt } from "@/lib/shipwreck/people/splash";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { storyIdOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
@@ -250,6 +251,8 @@ export default function CameraRig({
     /** Wall time the movie spent paused (its shots' own drifts stop). */
     pausedWall: 0,
     down: { x: 0, y: 0, at: 0 },
+    /** Whether the last part of the run, the rescue, was on last frame. */
+    inRescue: false,
     walked: false,
     dir: [0, 0, 0] as V3,
     /** Whether the dive's lens is on (the scene's goes back when it ends). */
@@ -564,6 +567,14 @@ export default function CameraRig({
       return;
     }
 
+    // The big ship coming for everybody (1.83). After the run her wreck may be
+    // miles down: every camera comes up to watch, the free one to look round
+    // from there.
+    const rescue = runtime.rescue;
+    const isLast = rescue !== null && p.rescue?.clockS != null;
+    const surfaces = isLast && !s.inRescue;
+    s.inRescue = isLast;
+
     const walker =
       p.camera === "walk" || p.camera === "float" ? runtime.walker : null;
     if (walker) {
@@ -612,6 +623,13 @@ export default function CameraRig({
       p.camera === "float" ||
       !frame
     ) {
+      if (surfaces && p.camera === "orbit" && rescue) {
+        const v = rescueView(rescue, p.t, cam.aspect);
+        camera.position.set(v.pos[0], v.pos[1], v.pos[2]);
+        controls.target.set(v.target[0], v.target[1], v.target[2]);
+        s.fly = null;
+        s.anchor = null;
+      }
       // Ride with the anchored part.
       if (s.anchor && !runtime.part(s.anchor)) {
         // The break: hand the anchor to the half under the target.
@@ -741,7 +759,10 @@ export default function CameraRig({
           };
       let view: View;
       let cut = false;
-      if (p.camera === "lifeboat") view = lifeboatView(ctx);
+      if (isLast && rescue && p.camera !== "cinematic") {
+        view = rescueView(rescue, p.t, cam.aspect);
+        cut = surfaces;
+      } else if (p.camera === "lifeboat") view = lifeboatView(ctx);
       else if (p.camera === "underwater") view = underwaterView(ctx);
       else if (p.camera === "bridge") view = bridgeView(ctx);
       else if (p.camera === "stern") view = sternView(ctx);
@@ -798,15 +819,17 @@ export default function CameraRig({
         // darkest moment); reduced motion or a seek: a plain cut.
         // People splashing in: beside them for that minute (1.78).
         const splashing = splashShotAt(runtime.splash.plan, p.t, splashScratch);
-        const wanted = splashing ? PEOPLE_SHOT : shot;
+        const wanted = rescue ? RESCUE_SHOT : splashing ? PEOPLE_SHOT : shot;
         stepCut(s.cut, wanted, state.clock.elapsedTime, reducedMotion || snap);
         if (s.cut.cutNow) cut = true;
         runtime.movieDip = s.cut.dip;
         s.shot = s.cut.shown;
         view =
-          s.shot === PEOPLE_SHOT
-            ? splashView(cam.aspect)
-            : shotView(s.shot as ShotId, ctx);
+          s.shot === RESCUE_SHOT && rescue
+            ? rescueView(rescue, p.t, cam.aspect)
+            : s.shot === PEOPLE_SHOT || s.shot === RESCUE_SHOT
+              ? splashView(cam.aspect)
+              : shotView(s.shot as ShotId, ctx);
         if (s.cut.cutNow) {
           s.kind = shotKind(s.shot, view);
           s.moveAt = state.clock.elapsedTime;
@@ -1167,6 +1190,17 @@ export default function CameraRig({
 /** The movie camera's shot of the people splashing in (`splashShotAt`; its
  *  last place while it dips to black at the end). */
 const PEOPLE_SHOT = "people-splash";
+/** ... and of the big ship coming for them (`rescueShotAt`). */
+const RESCUE_SHOT = "people-rescue";
+function rescueView(r: Rescue, t: number, aspect: number): View {
+  const { at, look } = splashScratch;
+  rescueShotAt(r, t, aspect, splashScratch);
+  return {
+    pos: [at[0], at[2], -at[1]],
+    target: [look[0], look[2], -look[1]],
+    framed: true,
+  };
+}
 const splashScratch = {
   at: [0, 0, 0] as V3,
   look: [0, 0, 0] as V3,

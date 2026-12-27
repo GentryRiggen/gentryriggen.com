@@ -197,3 +197,13 @@ the jumping is made up.
 - `film.ts`: new shots (the run aft, the big jump, holding on at the stern) and a new last one, first light, when the boats row back. `quiet` is a shot's title with the crowd off.
 - `score.ts` is the music as notes placed by the shots, our own tune; `scorePlayer.ts` plays it. Never use a real film's or song's melody.
 - The film's people and music buttons save `settings.filmPeople` and `settings.filmMusic`; the grown-ups' Show people choice resets the first.
+
+## A big ship comes for everybody (1.83.0)
+
+Gentry: "Add the big crowd and music there too. Also my son wants whichever ships to come save the people eventually. Need a way to make the timeline work still"; all ships; and not everybody ending up in a lifeboat.
+
+- **Who comes** (`lib/shipwreck/people/rescue.ts`): `rescuersFor(ship, story)`, a ship of the game that fits the story, never herself. `berthFor` finds her a clear place beside the crowd; if there is none, the small boats of 1.80 still come. `splash.ts` (`withRescue`) sends everybody to rope nets on her side and up to her rail. Only with Everybody jumps.
+- **The timeline.** On a run that ends with a wreck the rescue is played after the run's last frame (tracks clamp there, so nothing is simulated). The store's `rescue` (`RescueTime`) moves the end of the story (`isAtRunEnd`), and has a fifth of the bar whatever the night's length (`barOf`, `timeOfBar`). The story's clock runs on for it (`rescueRealS`). For a ship that stays up it happens inside the run. The run's ending and stickers count at her own end, without waiting for the rescue; the end card waits.
+- **The crowd** is 300 to 520 by quality (`SplashPeople.ts`), planned a few ms a frame.
+- **Who shows nobody**: Arizona, Lexington, Edmund Fitzgerald and the $1 Yacht, as ship or story; and the stories of the Endurance (her crew are safe on the ice), the Normandie and the Queen Elizabeth (real fires). The Vasa and the Queen Mary now have jumpers, and the grown-ups' lines say it is made up.
+- **Music**: `audio/playMusic.ts` picks a stretch of the film's score by what is on the stage, going round by the wall clock at any speed. It shares the film's saved switch (`settings.filmMusic`), a button in Help.
