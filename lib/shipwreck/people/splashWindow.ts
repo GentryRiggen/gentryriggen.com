@@ -125,11 +125,13 @@ export function showsSplashes(ship: ShipId, story: WreckId): boolean {
   return showsPeople(ship, story) && story !== "endurance";
 }
 
-/** ... and the grown-ups' choice lets them (only "splash" does). */
+/** ... and the grown-ups' choice lets them ("splash" and "everyone" do). */
 export function showsInWater(
   mode: PeopleMode,
   ship: ShipId,
   story: WreckId
 ): boolean {
-  return mode === "splash" && showsSplashes(ship, story);
+  return (
+    (mode === "splash" || mode === "everyone") && showsSplashes(ship, story)
+  );
 }

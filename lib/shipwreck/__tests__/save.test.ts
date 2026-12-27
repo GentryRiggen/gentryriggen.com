@@ -138,21 +138,21 @@ describe("save", () => {
       parseSaveSalvaging(JSON.parse(JSON.stringify(save)))!.save;
     // Never chosen (every save before 1.77, and most since): everybody.
     const old = parseSaveSalvaging({ v: 4, settings: { sound: false } })!.save;
-    expect(peopleModeOf(old)).toBe("splash");
+    expect(peopleModeOf(old)).toBe("everyone");
     // Turned off in 1.77: still off.
     const off77 = again({ v: 4, settings: { people: false } });
     expect(peopleModeOf(off77)).toBe("off");
-    for (const mode of ["off", "boats", "splash"] as const) {
+    for (const mode of ["off", "boats", "splash", "everyone"] as const) {
       const chosen = withPeopleMode(old, mode);
       expect(chosen.settings.sound).toBe(false);
       const back = again(chosen);
       expect(peopleModeOf(back)).toBe(mode);
-      expect(withPeopleMode(back, "splash")).toEqual(old);
+      expect(withPeopleMode(back, "everyone")).toEqual(old);
     }
     expect(withPeopleMode(old, "off").settings.people).toBe(false);
     // Anything else is no choice.
     const odd = parseSaveSalvaging({ v: 4, settings: { people: 0 } })!.save;
-    expect(peopleModeOf(odd)).toBe("splash");
+    expect(peopleModeOf(odd)).toBe("everyone");
   });
 
   it("fills in missing sections", () => {
