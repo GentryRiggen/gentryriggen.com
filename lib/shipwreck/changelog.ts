@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.85.0",
+    date: "2026-12-26",
+    title: "The Carpathia in the film",
+    highlights: [
+      "No more little boats at the end of the Titanic film: the Carpathia steams in and blows her whistle",
+      "Everybody swims to her, climbs the nets all along her side, and waves from her deck as the sun comes up",
+    ],
+  },
+  {
     version: "1.84.0",
     date: "2026-12-26",
     title: "A big ship saves everybody",

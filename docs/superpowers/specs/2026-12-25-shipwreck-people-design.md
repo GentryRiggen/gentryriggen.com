@@ -194,7 +194,7 @@ the jumping is made up.
 "Watch her last night" (`components/shipwreck/next/`) is its own scene, so it had none of the jumpers. Now:
 
 - `leapers.ts`: some 900 people (fewer on touch devices) planned once from her track: along the rail and off, or down the poop as it tilts. Where each one is follows from the night's time alone, so the film scrubs. Everybody is fetched by a boat before the film ends (`film.test.ts`).
-- `film.ts`: new shots (the run aft, the big jump, holding on at the stern) and a new last one, first light, when the boats row back. `quiet` is a shot's title with the crowd off.
+- `film.ts`: new shots (the run aft, the big jump, holding on at the stern) and a new last one, first light, when the Carpathia comes and everybody climbs her nets (`carpathia.ts`, 1.85; in 1.82 the lifeboats rowed back, which "all end up on a lifeboat" was a complaint about). `quiet` is a shot's title with the crowd off.
 - `score.ts` is the music as notes placed by the shots, our own tune; `scorePlayer.ts` plays it. Never use a real film's or song's melody.
 - The film's people and music buttons save `settings.filmPeople` and `settings.filmMusic`; the grown-ups' Show people choice resets the first.
 

@@ -57,13 +57,18 @@ const HIDE_AFTER_MS = 3500;
 const MOST_PIXELS = 1.5;
 const TOUCH_PIXELS = 1.25;
 const LEAST_PIXELS = 0.6;
+/** The Carpathia's whistle as she comes in, and everybody safe (film s). */
+const HEARD = [
+  { at: shotStart(SHOTS.length - 1) + 2.5, cue: "whistle" },
+  { at: FILM_S - 5, cue: "cheer" },
+] as const;
 /** How much of the crowd a tablet or a phone draws. */
 const TOUCH_CROWD = 0.62;
 
 /**
  * The Titanic's last night as a film (1.72): her model and her real run,
  * drawn by the renderer in `Night`, with the game's own sounds. Since 1.82
- * a great crowd jumps from her and the boats fetch every one of them
+ * a great crowd jumps from her and the Carpathia takes every one of them aboard
  * (`leapers`), over music written for it (`score`); each has its switch. It takes the
  * stage's place, so there is one WebGL context at a time.
  */
@@ -187,7 +192,14 @@ export default function TitanicFilm({
       const dt = Math.min(0.1, real);
       last = now;
       if (c.isPlaying) {
+        const was = c.film;
         c.film += dt;
+        const w = wants.current;
+        for (const h of w.isSoundOn && w.isPeopleOn ? HEARD : [])
+          if (was < h.at && c.film >= h.at) {
+            const e = w.engine();
+            if (e) playCue(e, h.cue, 1);
+          }
         if (c.film >= FILM_S - 0.02) {
           c.film = FILM_S - 0.02;
           c.isPlaying = false;

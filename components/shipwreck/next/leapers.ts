@@ -14,6 +14,13 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { PartUniforms } from "./shipLight";
+import {
+  LIES_AT,
+  planClimbs,
+  waitsOut,
+  type Climb,
+  type Net,
+} from "./carpathia";
 import { lightByShip } from "./shipLight";
 import { clamp01, mix, seeded, sheerAt, smooth } from "./shared";
 import type { SharedUniforms } from "./shared";
@@ -21,7 +28,7 @@ import type { SharedUniforms } from "./shared";
 /**
  * The film's crowd (1.82): hundreds of people run aft, jump from her rails,
  * slide down her stern as it stands up, and bob about in their lifebelts
- * until the boats come back for every one of them. Who, where and when is
+ * until the Carpathia comes for every one of them. Who, where and when is
  * worked out once from her track; everyone's place follows from the night's
  * time alone, so the film can be scrubbed.
  *
@@ -51,9 +58,10 @@ const WAVES: readonly (readonly [from: number, to: number, n: number])[] = [
 /** Everybody runs aft in this one: from further off. */
 const RUSH_T0 = 9088;
 const JUMP_T0 = 9166;
-/** The boats come back for them (night s): the film's own ending. */
+/** The Carpathia comes for them (night s): the film's own ending. */
 export const RESCUE = { from: 9359, to: 9369 } as const;
-/** Of a boat's people, those in it before it comes back. */
+/** Of a boat's people, those in it before it comes back. (Boats fetch them
+ *  only where there is no big ship.) */
 export const RESCUE_CREW = 6;
 
 export type LeapKind = "star" | "tumble" | "ball" | "straight" | "dive";
@@ -76,9 +84,11 @@ export interface Leaper {
   turns: number;
   size: number;
   phase: number;
-  /** The boat that fetches them, and when (0..1 of the rescue). */
+  /** The small boat beside them (with no big ship: when it has them). */
   boat: number;
   reach: number;
+  /** With a big ship there: up her nets instead (1.85). */
+  climb: Climb | null;
 }
 
 export interface RescueBoat {
@@ -92,6 +102,9 @@ export interface RescueBoat {
 export interface LeapPlan {
   people: Leaper[];
   boats: RescueBoat[];
+  /** The big ship's nets, and where she lies (world x, z of her middle). */
+  nets: Net[];
+  berth: { x: number; z: number };
 }
 
 /** Half her breadth at a deck edge. */
@@ -116,7 +129,8 @@ export function planLeap(
   brokeAtT: number,
   breakX: number,
   boatCount: number,
-  share = 1
+  share = 1,
+  nets: Net[] = []
 ): LeapPlan {
   const rand = seeded(1912);
   const people: Leaper[] = [];
@@ -219,10 +233,25 @@ export function planLeap(
           phase: rand() * 10,
           boat: 0,
           reach: 0,
+          climb: null,
         });
         break;
       }
-  return { people, boats: fetch(people, boatCount) };
+  const boats = fetch(people, boatCount);
+  const mean = (of: (p: Leaper) => number) =>
+    people.reduce((a, p) => a + of(p), 0) / Math.max(1, people.length);
+  const berth = {
+    x: mean((p) => p.hold.x),
+    z: mean((p) => p.hold.z) - 30,
+  };
+  // Shuffled, so no net has all of one kind; always the same way.
+  const order = people.map((p) => ({ p, k: rand() }));
+  order.sort((a, b) => a.k - b.k);
+  const climbs = planClimbs(people.length, nets.length);
+  order.forEach(({ p }, i) => {
+    p.climb = climbs[i] ?? null;
+  });
+  return { people, boats, nets, berth };
 }
 
 /** A boat in the middle of each cluster of them, everyone fetched. */
@@ -301,7 +330,15 @@ export function rescueBoatAt(
 }
 
 export type LeapWhere =
-  "none" | "deck" | "lead" | "air" | "dunk" | "swim" | "float" | "aboard";
+  | "none"
+  | "deck"
+  | "lead"
+  | "air"
+  | "dunk"
+  | "swim"
+  | "float"
+  | "climb"
+  | "aboard";
 
 /** One of them now. */
 export interface LeapState {
@@ -426,6 +463,8 @@ export function leaperAt(
     s.arms = 1.8;
     return s;
   }
+  if (t >= RESCUE.from && o.climb)
+    return climbing(plan, o, o.climb, t, wall, bob, s);
   if (t >= RESCUE.from && plan.boats.length > 0) {
     const u = clamp01((t - RESCUE.from) / (RESCUE.to - RESCUE.from));
     if (u >= o.reach) {
@@ -465,6 +504,74 @@ export function leaperAt(
     1.75 + 0.2 * Math.sin(wall * 7),
     waves
   );
+  return s;
+}
+
+/** Waiting for the big ship, over to her nets, up, and waving at her rail. */
+function climbing(
+  plan: LeapPlan,
+  o: Leaper,
+  c: Climb,
+  t: number,
+  wall: number,
+  bob: number,
+  s: LeapState
+): LeapState {
+  const u = clamp01((t - RESCUE.from) / (RESCUE.to - RESCUE.from));
+  const net = plan.nets[c.net];
+  const x = plan.berth.x + net.x;
+  const side = plan.berth.z + net.z;
+  if (u < c.footAt) {
+    // Not in rows: a crowd.
+    const go = smooth(Math.min(LIES_AT, c.footAt - 0.12), c.footAt, u);
+    const wx = x + 1.6 * Math.sin(o.phase * 5) * (1 - go);
+    const out = waitsOut(c.row) + 1.1 * Math.sin(o.phase * 9);
+    s.p.set(wx, -FLOAT_M + bob, side + mix(out, 0.4, go));
+    s.yaw = Math.PI / 2;
+    if (go > 0.02) {
+      swimming(s, wall, o.phase);
+      return s;
+    }
+    s.where = "float";
+    s.arms = 1.55 + 0.45 * Math.sin(wall * 5 + o.phase);
+    return s;
+  }
+  if (u < c.topAt) {
+    const k = (u - c.footAt) / (c.topAt - c.footAt);
+    s.where = "climb";
+    // Not one straight over another.
+    s.p.set(
+      x + 0.45 * Math.sin(o.phase * 7) * smooth(0, 0.1, k),
+      mix(-FLOAT_M, net.y, k),
+      side + 0.35
+    );
+    s.yaw = Math.PI / 2;
+    s.pitch = -0.08;
+    s.arms = 1.75 + 0.22 * Math.sin(wall * 7 + o.phase);
+    s.legs = 0.12;
+    s.run = 0.45 * Math.sin(wall * 7 + o.phase);
+    return s;
+  }
+  const over = smooth(c.topAt, c.topAt + 0.035, u);
+  if (c.rail === null && over >= 1) {
+    s.where = "aboard";
+    return s;
+  }
+  const inTo = c.rail === null ? 2.2 : 0.75 + 0.7 * (1 - c.rail);
+  s.where = "deck";
+  s.p.set(
+    x + 0.45 * Math.sin(o.phase * 7),
+    net.y,
+    side + mix(0.35, -inTo, over)
+  );
+  if (c.rail === null || over < 1) {
+    s.yaw = Math.PI / 2;
+    s.run = 0.6 * Math.sin(wall * 9 + o.phase);
+    return s;
+  }
+  // Safe, and waving.
+  s.yaw = -Math.PI / 2 + 0.3 * Math.sin(o.phase * 3);
+  s.arms = 1.6 + 0.35 * Math.sin(wall * 6 + o.phase);
   return s;
 }
 
