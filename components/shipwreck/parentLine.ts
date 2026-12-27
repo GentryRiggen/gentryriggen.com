@@ -21,6 +21,9 @@ const EVERYONE =
 /** ... in a real story whose people had lifeboats. */
 const NOT_THE_BOATS =
   "Really, people got into her lifeboats; here those row off with just their crews.";
+/** ... off a ship whose people really all stayed safe aboard (1.81). */
+const FOR_FUN =
+  "Then everybody jumps into the water just for fun, which never really happened. Small boats pick up every one of them, and nobody is ever shown hurt.";
 /** ... when another ship bumps in, which may not sink her. */
 const WATER_IF =
   "If she tips over or sinks, this game shows people jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt.";
@@ -99,9 +102,12 @@ function peopleLine(
   if (mode === "off" || !showsPeople(cast, story)) return null;
   const isSplash = showsInWater(mode, cast, story);
   if (story === "endurance") return ON_ICE;
-  if (story === "triumph") return TENTS;
+  const isEveryone = mode === "everyone" && isSplash;
+  if (story === "triumph") return isEveryone ? `${TENTS} ${FOR_FUN}` : TENTS;
   if (story === "olympic") {
-    if (cast === "olympic" && !isRam) return RAIL;
+    if (cast === "olympic" && !isRam)
+      return isEveryone ? `${RAIL} ${FOR_FUN}` : RAIL;
+    if (isEveryone) return EVERYONE;
     return isSplash ? WATER_IF : null;
   }
   // (Her one boat is only ever her own.)
@@ -109,7 +115,7 @@ function peopleLine(
     if (cast === "felicity") return isSplash ? FELICITY.splash : FELICITY.boats;
     return isSplash ? WATER : null;
   }
-  if (mode === "everyone" && isSplash)
+  if (isEveryone)
     return cast === story && lowersBoats(story)
       ? `${EVERYONE} ${NOT_THE_BOATS}`
       : EVERYONE;

@@ -4,7 +4,12 @@ import { hullHalfBreadth, sectionAt } from "../sim/geometry";
 import { shipToEarth, earthToShip, type V3 } from "../walk/slope";
 import { tiltDeg } from "./boatPeople";
 import { isInShip, type SplashShape, type SplashSpot } from "./splashShape";
-import { showsSplashes, splashBursts, type SplashBurst } from "./splashWindow";
+import {
+  afloatBursts,
+  showsSplashes,
+  splashBursts,
+  type SplashBurst,
+} from "./splashWindow";
 
 /**
  * People in the water (design 2026-12-25, "People in the water"), pure: as
@@ -69,6 +74,11 @@ const CROWD_APART_M = 2.1;
 /** Kept clear of a boat's way in (m), and tries at one place at a rail. */
 const LANE_M = 3;
 const SPOT_TRIES = 3;
+/** A crowd's boats are gone this long after they came, if the run goes on. */
+const CROWD_GONE_S = 200;
+/** ... and the most a crowd's plan looks at the water, so it never stalls the
+ *  game: whoever has a place by then is the crowd. */
+const CROWD_LOOKS = 120_000;
 
 export type CraftKind = "row" | "motor" | "raft";
 export const CRAFT_SIZE: Record<
@@ -94,6 +104,8 @@ export interface SplashCraft {
   showT: number;
   arriveT: number;
   leaveT: number;
+  /** Everybody (1.81): it has taken them ashore by here, in a long run. */
+  goneT?: number;
   seats: number;
 }
 
@@ -259,7 +271,7 @@ function leadS(lead: LeadKind, m: number, slope: number): number {
 
 /**
  * Everyone who comes off her in a finished run, or null for a ship or a
- * story that shows nobody, or one that stays up.
+ * story that shows nobody, or one that stays up (unless everybody jumps).
  */
 export function splashPlan(
   track: SimTrack | null,
@@ -270,7 +282,8 @@ export function splashPlan(
 ): SplashPlan | null {
   if (!track || track.frames.length < 2 || !showsSplashes(ship, story))
     return null;
-  const bursts = splashBursts(track);
+  let bursts = splashBursts(track);
+  if (bursts.length === 0 && opts.isEveryone) bursts = afloatBursts(track);
   if (bursts.length === 0 || shape.spots.length === 0) return null;
   const lies = new Lies(track, shape, opts.isBlocked);
   const rnd = mulberry(seedOf(`${ship}/${story}`));
@@ -460,6 +473,7 @@ function fill(
     const jumpT =
       burst.from + ((burst.to - burst.from) * (i + 0.15 + 0.7 * rnd())) / steps;
     for (let tries = 0; tries < 40; tries += 1) {
+      if (opts.isEveryone && lies.looks > CROWD_LOOKS) return;
       const spot = open[Math.floor(rnd() * open.length)];
       if (!isHull && !spot) return;
       const way = isHull
@@ -914,6 +928,11 @@ function newCraft(
   const arriveT = opts.isEveryone
     ? Math.min(burst.to + CROWD_BOBS_S, endT - CROWD_FETCH_S) + rnd() * 5
     : burst.from - 4 + rnd() * 9;
+  const goneT =
+    opts.isEveryone && endT > arriveT + CROWD_GONE_S
+      ? arriveT + CROWD_GONE_S
+      : undefined;
+  const lastT = goneT ?? endT;
   const { at: from, tries } = opts.isEveryone
     ? { at: waitsAt(p), tries: CROWD_BOATS_M }
     : { at: p.up, tries: BOATS_M };
@@ -931,16 +950,16 @@ function newCraft(
     // (Every little while once it has long gone.)
     for (
       let t = arriveT - 8;
-      clear && t <= endT;
+      clear && t <= lastT;
       t += opts.isEveryone && t > arriveT + 60 ? 12 : 2
     )
-      clear = !lies.sea(x, y, Math.min(endT, t), CRAFT_CLEAR_M);
+      clear = !lies.sea(x, y, Math.min(lastT, t), CRAFT_CLEAR_M);
     // Its way in and out again.
     for (let d = 10; clear && d <= COMES_M; d += 10) {
       const t = arriveT - d / COMES_MS;
       clear =
         !lies.sea(x + ux * d, y + uy * d, t, 4) &&
-        !lies.sea(x + ux * d, y + uy * d, endT, 4);
+        !lies.sea(x + ux * d, y + uy * d, lastT, 4);
     }
     if (!clear) continue;
     return {
@@ -953,6 +972,7 @@ function newCraft(
       showT: burst.from - 38,
       arriveT: kind === "raft" ? -Infinity : arriveT,
       leaveT: Infinity,
+      ...(goneT === undefined ? {} : { goneT }),
       seats: CRAFT_SIZE[kind].seats,
     };
   }
@@ -1029,6 +1049,7 @@ export function craftAt(
   let yaw = c.yaw;
   const inward = Math.atan2(-c.uy, -c.ux);
   out.shown = smooth((t - c.showT) / 4);
+  if (c.goneT !== undefined) out.shown *= smooth((c.goneT - t) / 15);
   if (c.kind !== "raft") {
     const togo = c.arriveT - t;
     if (togo > 0) {
