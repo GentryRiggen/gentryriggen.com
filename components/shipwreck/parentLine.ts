@@ -15,6 +15,15 @@ const BOATS_AND_WATER =
 /** ... in a story that lowers no lifeboats. */
 const WATER =
   "This game shows people jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt.";
+/** Everybody jumps (1.80). */
+const EVERYONE =
+  "This game shows everybody jumping or sliding into the water and bobbing about in lifejackets. Small boats pick up every one of them, and nobody is ever shown hurt.";
+/** ... in a real story whose people had lifeboats. */
+const NOT_THE_BOATS =
+  "Really, people got into her lifeboats; here those row off with just their crews.";
+/** ... off a ship whose people really all stayed safe aboard (1.81). */
+const FOR_FUN =
+  "Then everybody jumps into the water just for fun, which never really happened. Small boats pick up every one of them, and nobody is ever shown hurt.";
 /** ... when another ship bumps in, which may not sink her. */
 const WATER_IF =
   "If she tips over or sinks, this game shows people jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt.";
@@ -39,7 +48,7 @@ const PEOPLE = "{people}";
 
 /** Her facts; `PEOPLE` is where what this game shows of people goes. */
 const FACTS: Record<ShipId, string> = {
-  titanic: `Based on the real sinking of the Titanic in 1912. More than 1,500 people died. ${PEOPLE} You can walk her open decks and some of her rooms.`,
+  titanic: `Based on the real sinking of the Titanic in 1912. More than 1,500 people died. ${PEOPLE} The rescue at the end of the film, with every person picked up, is made up too. You can walk her open decks and some of her rooms.`,
   olympic: `This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. ${PEOPLE} You can walk her open decks and some of her rooms.`,
   lusitania: `This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. ${PEOPLE} You can walk her open decks.`,
   empress: `This is the Empress of Ireland in 1914. In fog on the St. Lawrence River in Canada, the coal ship Storstad crashed into her side, and she sank in about 14 minutes. 1,012 people died. ${PEOPLE}`,
@@ -93,9 +102,12 @@ function peopleLine(
   if (mode === "off" || !showsPeople(cast, story)) return null;
   const isSplash = showsInWater(mode, cast, story);
   if (story === "endurance") return ON_ICE;
-  if (story === "triumph") return TENTS;
+  const isEveryone = mode === "everyone" && isSplash;
+  if (story === "triumph") return isEveryone ? `${TENTS} ${FOR_FUN}` : TENTS;
   if (story === "olympic") {
-    if (cast === "olympic" && !isRam) return RAIL;
+    if (cast === "olympic" && !isRam)
+      return isEveryone ? `${RAIL} ${FOR_FUN}` : RAIL;
+    if (isEveryone) return EVERYONE;
     return isSplash ? WATER_IF : null;
   }
   // (Her one boat is only ever her own.)
@@ -103,6 +115,10 @@ function peopleLine(
     if (cast === "felicity") return isSplash ? FELICITY.splash : FELICITY.boats;
     return isSplash ? WATER : null;
   }
+  if (isEveryone)
+    return cast === story && lowersBoats(story)
+      ? `${EVERYONE} ${NOT_THE_BOATS}`
+      : EVERYONE;
   if (lowersBoats(story)) return isSplash ? BOATS_AND_WATER : IN_BOATS;
   return isSplash ? WATER : null;
 }
@@ -113,7 +129,7 @@ export function parentLineFor(
   cast: ShipId,
   story: WreckId,
   {
-    mode = "splash",
+    mode = "everyone",
     isRam = false,
   }: { mode?: PeopleMode; isRam?: boolean } = {}
 ): string {

@@ -35,6 +35,8 @@ export type IconName =
   | "door-in"
   | "door-out"
   | "jump"
+  | "music"
+  | "music-off"
   | "look-under"
   | "drag-look"
   | "rocket"
@@ -205,6 +207,11 @@ const PATHS: Record<IconName, string> = {
   // A gull in the air over a swoosh rising up and away: fly.
   fly: "M3 7c2.5-2 5-2 9 2 4-4 6.5-4 9-2M3 21c6 0 11-3 14-8M13.5 12.5H17.5V16.5",
   // A figure leaping up over a line (the deck), an arrow overhead.
+  // Two notes under a beam; and struck out.
+  music:
+    "M9 18V5.5l11-2.500V15.500M9 9l11-2.500M6.500 15.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM17.500 13a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z",
+  "music-off":
+    "M9 18V9.500M9 5.500l11-2.500V13M6.500 15.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM3 3l18 18",
   jump: "M12 2.5l3 3M12 2.5l-3 3M12 2.5V8M13 10.5a1.5 1.5 0 1 0 0 .1M8 21l3-5-1-3 2-1 3 2 2 1M11 16l3 1 1 4M2 21h5M17 21h5",
   // A ship with an up arrow over her: back on her deck.
   "on-deck": "M3 15h18l-3 5H6zM7 15v-2.5h4V15M12 11V2.5M8.5 6L12 2.5 15.5 6",

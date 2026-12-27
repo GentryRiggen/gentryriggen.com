@@ -170,3 +170,30 @@ splashes (the default). A save that had people off keeps them off
 (`settings.people: false`); `"boats"` is the new value; no new save version.
 It is in the title's words for grown-ups and in Help during play, one control,
 and takes effect at once.
+
+## Everybody jumps (2026-12-26, 1.80.0)
+
+Gentry: "My kids want to be able to have all the people jump off in the water,
+regardless of lifeboats, just like Ship Builder." The careful version did not
+interest them.
+
+A fourth choice, **Everybody jumps**, and the default: a crowd jumps, swims
+clear and bobs about in lifejackets for a good while, then small boats fetch
+them all. Her lifeboats leave with only their rowers. Considered: more people
+with 1.78's quick pick-up (little to see in the water), and nobody fetched, as
+in Ship Builder (people left in the sea at the end). The rules for the water
+stand, and the ships that never show people are the same.
+
+1.81.0: Gentry then asked for jumpers off the ships that stay afloat too, so
+with Everybody jumps the water rule 5 (a ship that stays up has nobody falling
+off) no longer holds. The grown-ups' lines of the Olympic and the Triumph say
+the jumping is made up.
+
+## The Titanic's film (1.82)
+
+"Watch her last night" (`components/shipwreck/next/`) is its own scene, so it had none of the jumpers. Now:
+
+- `leapers.ts`: some 900 people (fewer on touch devices) planned once from her track: along the rail and off, or down the poop as it tilts. Where each one is follows from the night's time alone, so the film scrubs. Everybody is fetched by a boat before the film ends (`film.test.ts`).
+- `film.ts`: new shots (the run aft, the big jump, holding on at the stern) and a new last one, first light, when the boats row back. `quiet` is a shot's title with the crowd off.
+- `score.ts` is the music as notes placed by the shots, our own tune; `scorePlayer.ts` plays it. Never use a real film's or song's melody.
+- The film's people and music buttons save `settings.filmPeople` and `settings.filmMusic`; the grown-ups' Show people choice resets the first.

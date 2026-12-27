@@ -82,6 +82,7 @@ import {
   withProvenStickers,
   withStickers,
   withSunk,
+  filmPeopleOf,
   peopleModeOf,
   withPeopleMode,
   withSurprises,
@@ -1220,6 +1221,16 @@ export default function Shipwreck() {
     },
     [update, persist]
   );
+  // The film's own switches (1.82).
+  const filmPeople = filmPeopleOf(save);
+  const filmMusic = save.settings.filmMusic ?? true;
+  const toggleFilm = useCallback(
+    (what: "filmPeople" | "filmMusic", isOn: boolean) => {
+      update((v) => ({ ...v, settings: { ...v.settings, [what]: isOn } }));
+      persist();
+    },
+    [update, persist]
+  );
   // Bath time's plastic (1.70).
   const findSurprise = useCallback(
     (id: string) => {
@@ -1463,6 +1474,11 @@ export default function Shipwreck() {
         <TitanicFilm
           isSoundOn={soundOn}
           onSound={toggleSound}
+          isPeopleOn={filmPeople}
+          onPeople={() => toggleFilm("filmPeople", !filmPeople)}
+          isMusicOn={filmMusic}
+          onMusic={() => toggleFilm("filmMusic", !filmMusic)}
+          engine={soundEngine}
           onRun={setFilmRun}
           onBack={() => setScreen("title")}
         />

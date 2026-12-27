@@ -17,12 +17,50 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: "1.80.0",
+    version: "1.83.0",
     date: "2026-12-26",
     title: "Under the waterline",
     highlights: [
       "The new menu at the top right of the start screen lies under the water: sound, signing in, what's new and all the other games",
       "You can turn the sound on or off before you pick a ship",
+    ],
+  },
+  {
+    version: "1.82.0",
+    date: "2026-12-26",
+    title: "The big Titanic film",
+    highlights: [
+      "Pick the Titanic and tap Watch her last night: now hundreds of people run up the deck and jump off her, and slide down her stern as it stands on end",
+      "New shots: everybody running for the stern, everybody jumping, and holding on tight way up high",
+      "A new ending: the sun comes up, and the lifeboats row back and pick up every single person",
+      "Music! A whole orchestra plays along, with a new tune made just for this film",
+      "Two new buttons in the film turn the people and the music off and on",
+      "For grown-ups: the jumping crowd and the boats fetching everybody are made up. Turning Show people off or to lifeboats only takes them out of the film too",
+    ],
+  },
+  {
+    version: "1.81.0",
+    date: "2026-12-26",
+    title: "Jump off every ship",
+    highlights: [
+      "Now everybody jumps off the ships that don't sink too, just for fun: the Olympic, the Carnival Triumph, the Icon and the Wonder of the Seas, the Stockholm and the Atlantic Asphalt",
+      "They wait until she has nearly stopped, then over the rail they go",
+      "Win a What if by keeping her afloat, and they jump in anyway",
+      "Little boats pick up every single person, as always",
+      "For grown-ups: this is only with Show people on Everybody jumps",
+    ],
+  },
+  {
+    version: "1.80.0",
+    date: "2026-12-26",
+    title: "Everybody jumps!",
+    highlights: [
+      "Now everybody jumps! When a ship goes down, a great big crowd leaps off her into the water: three times as many people as before on most ships",
+      "They line up at the rail and take turns, with cannonballs, somersaults, star jumps and dives",
+      "Then they swim clear and bob about together in their lifejackets, waving, until the little boats come",
+      "The boats still pick up every single person, every time",
+      "Her own lifeboats row off with just their crews, because everyone else would rather jump",
+      "For grown-ups: this is how the game comes now. Show people, in the text for grown-ups and in Help, still has Lifeboats and splashes, In the lifeboats and Off. Your choice of Off or In the lifeboats is kept",
     ],
   },
   {

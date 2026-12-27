@@ -33,6 +33,11 @@ import { surroundingsOf } from "./surroundings";
 /** Everybody the plan is made for; the low tier leaves some out. */
 const PEOPLE = 54;
 const CRAFTS = 9;
+/** Everybody jumps (1.80): a crowd, and boats enough for all of them. */
+const EVERYONE = 170;
+const EVERYONE_CRAFTS = 26;
+/** Those boats come with this many aboard, to leave room. */
+const EVERYONE_CREW = 2;
 /** Plain-sized this near, and this much bigger from far off, so the falls
  *  can be seen from the usual view of a whole liner. */
 const EYE = { near: 55, most: 2.5 } as const;
@@ -72,31 +77,44 @@ function seatingOf(kind: CraftKind, index: number): Seating {
 }
 
 export class SplashPeople {
-  readonly splashes = new SplashDraw(20);
+  readonly splashes = new SplashDraw(48);
   private readonly lamp = { value: 0 };
   readonly crafts = new CraftDraw(
-    CRAFTS + 3,
+    EVERYONE_CRAFTS + 3,
     createCraftMaterial({ uLamp: this.lamp })
   );
   readonly meshes: Object3D[] = [this.splashes.mesh, this.crafts.mesh];
   plan: SplashPlan | null = null;
   private planTrack: SimTrack | null = null;
   private planRecipe: ShipRecipe | null = null;
+  private planEveryone = false;
   private seating: Seating[] = [];
   private readonly person = createCrewPerson();
   private readonly state = createSplashState();
   private readonly at: (CraftState & { k: number; sea: number })[] = [];
 
   /** Works out who, once the run is known to its end. */
-  private ensure(s: PlaybackState, spec: ShipSpec, recipe: ShipRecipe): void {
+  private ensure(
+    s: PlaybackState,
+    spec: ShipSpec,
+    recipe: ShipRecipe,
+    isEveryone: boolean
+  ): void {
     const track = s.done ? s.track : null;
-    if (this.planTrack === track && this.planRecipe === recipe) return;
+    if (
+      this.planTrack === track &&
+      this.planRecipe === recipe &&
+      this.planEveryone === isEveryone
+    )
+      return;
+    this.planEveryone = isEveryone;
     this.planTrack = track;
     this.planRecipe = recipe;
     this.plan = track
       ? splashPlan(track, spec.id, storyIdOf(spec), splashShapeOf(recipe), {
-          people: PEOPLE,
-          crafts: CRAFTS - 1,
+          people: isEveryone ? EVERYONE : PEOPLE,
+          crafts: (isEveryone ? EVERYONE_CRAFTS : CRAFTS) - 1,
+          isEveryone,
           modern: recipe.paint?.boat?.cover !== undefined || isLater(spec.id),
           isBlocked: surroundingsOf(spec, track, s.openings),
         })
@@ -133,9 +151,10 @@ export class SplashPeople {
     nearM: number,
     day: boolean,
     orange: number,
-    reducedMotion: boolean
+    reducedMotion: boolean,
+    isEveryone: boolean
   ): void {
-    this.ensure(s, spec, recipe);
+    this.ensure(s, spec, recipe, isEveryone);
     const { plan } = this;
     const { frame } = runtime;
     if (!plan || !frame) return;
@@ -175,7 +194,10 @@ export class SplashPeople {
       this.crafts.add(c.kind, x, a.sea, z, a.k, a.yaw, nod, roll);
       const seat = this.seating[i];
       const hip = CRAFT_HIP_M[c.kind];
-      for (let j = 0; j < seat.crew.length; j += 1) {
+      const crew = isEveryone
+        ? Math.min(EVERYONE_CREW, seat.crew.length)
+        : seat.crew.length;
+      for (let j = 0; j < crew; j += 1) {
         const w = seat.crew[j];
         this.seated(i, w, hip);
         q.who = 900 + i * 31 + j * 7;
@@ -247,7 +269,10 @@ export class SplashPeople {
         let z = -st.y;
         let y = st.z;
         const inWater =
-          st.where === "dunk" || st.where === "float" || st.where === "swim";
+          st.where === "dunk" ||
+          st.where === "float" ||
+          st.where === "paddle" ||
+          st.where === "swim";
         if (inWater) y = sea;
         if (st.where === "swim" && a.k > 0) {
           // To the boat's side, wherever it has got to.

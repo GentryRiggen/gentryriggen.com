@@ -117,6 +117,49 @@ function workOut(track: SimTrack): readonly SplashBurst[] {
   return out.map((b) => ({ ...b, share: b.share / sum }));
 }
 
+/** Jumping off a ship that stays up: not before this, all in this long, and
+ *  she must lie nearly still until they are fetched (s, s, s, m/s). */
+const AFLOAT_FROM_S = 60;
+const AFLOAT_S = 46;
+const AFLOAT_STILL_S = 120;
+const STILL_MS = 0.5;
+
+const AFLOAT = new WeakMap<SimTrack, readonly SplashBurst[]>();
+
+/**
+ * Everybody jumps (1.81) off a ship that stays up too, just for fun: once she
+ * lies still, or when she is slowest. None for one that has `splashBursts`.
+ */
+export function afloatBursts(track: SimTrack): readonly SplashBurst[] {
+  const known = AFLOAT.get(track);
+  if (known) return known;
+  const out = whenStill(track);
+  AFLOAT.set(track, out);
+  return out;
+}
+
+function whenStill(track: SimTrack): readonly SplashBurst[] {
+  const n = track.frames.length;
+  if (n < 2 || track.sankAtT !== null || splashBursts(track).length > 0)
+    return NONE;
+  const latest = track.frames[n - 1].t - AFLOAT_S - RESCUE_S;
+  let at = -1;
+  let least = WAY_MS;
+  for (let t = AFLOAT_FROM_S; t <= latest; t += 10) {
+    let most = 0;
+    for (let u = 0; u <= AFLOAT_STILL_S && most < least; u += 10) {
+      const l = lieAt(track, t + u);
+      most = Math.max(most, l.tilt < STEEP_DEG ? l.way : Infinity);
+    }
+    if (most >= least) continue;
+    least = most;
+    at = t;
+    if (most < STILL_MS) break;
+  }
+  if (at < 0) return NONE;
+  return [{ from: at, to: at + AFLOAT_S, share: 1, off: "decks" }];
+}
+
 /**
  * Ships whose people stay as they are even when she goes: the Endurance's
  * crew are safe on the ice in her own story.
@@ -125,11 +168,13 @@ export function showsSplashes(ship: ShipId, story: WreckId): boolean {
   return showsPeople(ship, story) && story !== "endurance";
 }
 
-/** ... and the grown-ups' choice lets them (only "splash" does). */
+/** ... and the grown-ups' choice lets them ("splash" and "everyone" do). */
 export function showsInWater(
   mode: PeopleMode,
   ship: ShipId,
   story: WreckId
 ): boolean {
-  return mode === "splash" && showsSplashes(ship, story);
+  return (
+    (mode === "splash" || mode === "everyone") && showsSplashes(ship, story)
+  );
 }

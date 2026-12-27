@@ -103,6 +103,8 @@ export interface SharedUniforms {
   /** Glow in the tear: its place, and strength in w. */
   uTear: { value: Vector4 };
   uNight: { value: Color };
+  /** First light, 0..1: the film's last shot. */
+  uDawn: { value: number };
   /** 1 while the mirror image is drawn: nothing under the sea shows. */
   uMirror: { value: number };
   /** The submersible's lamp (from the camera), only in the deep. */
@@ -120,6 +122,7 @@ export function createShared(): SharedUniforms {
     uFlash: { value: new Color(0, 0, 0) },
     uTear: { value: new Vector4(0, -9999, 0, 0) },
     uNight: { value: new Color(0.012, 0.02, 0.036) },
+    uDawn: { value: 0 },
     uMirror: { value: 0 },
     uSub: { value: 0 },
     uNoise: { value: noiseTexture() },
@@ -136,6 +139,7 @@ uniform vec3 uFlashPos;
 uniform vec3 uFlash;
 uniform vec4 uTear;
 uniform vec3 uNight;
+uniform float uDawn;
 uniform float uMirror;
 uniform float uSub;
 uniform sampler2D uNoise;

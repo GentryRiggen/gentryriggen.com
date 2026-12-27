@@ -228,7 +228,7 @@ export default function Hud({
   onDive,
   onFloat,
   onPhoto,
-  people = "splash",
+  people = "everyone",
   onPeople,
 }: HudProps) {
   const ship = stageSpec({
