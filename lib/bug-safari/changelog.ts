@@ -14,12 +14,25 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: "1.7.1",
+    version: "1.8.1",
     date: "2026-12-26",
     title: "A proper menu page",
     highlights: [
       "The menu is a page of the notebook now, with your sound switches, your name and What's new all in one place",
       "Every other game is in there too: tap one to go and play it",
+    ],
+  },
+  {
+    version: "1.8.0",
+    date: "2026-12-26",
+    title: "Sneakier than ever",
+    highlights: [
+      "Sneaky bugs keep getting sneakier! Find one six times, and it starts creeping away when you're not looking. Find it ten times to become its Master Seeker",
+      "Hide a Bug: pick a sneaky bug, tap the best hiding place, then give the game to somebody else. Can they find it?",
+      "Bug Mystery: who has eight legs, and loves to jump? Listen to the clues, work out who it is, then go and find it",
+      "Bug Rescue has grown! New bugs fall in the pond, and calls come in from the meadow, the backyard and the old log. Save lots to become a Rescue Ranger",
+      "Rare colours can be tracked down: tap one in the Bug Book when it's ready, and go looking. It will turn up!",
+      "The grasshopper stays still when you send it a boat, instead of jumping back in the pond",
     ],
   },
   {
