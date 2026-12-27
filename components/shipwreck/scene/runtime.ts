@@ -10,6 +10,7 @@ import type {
   WreckLie,
 } from "@/lib/shipwreck/dive";
 import { startHop, whistle, type FloatState } from "@/lib/shipwreck/float";
+import type { Rescue } from "@/lib/shipwreck/people/rescue";
 import type { SplashPlan } from "@/lib/shipwreck/people/splash";
 import type { PlaceId } from "@/lib/shipwreck/places";
 import type { StormSpec } from "@/lib/shipwreck/ships/types";
@@ -279,6 +280,8 @@ export interface SceneRuntime {
     plan: SplashPlan | null;
     scaleAt(x: number, y: number, z: number): number;
   };
+  /** The big ship come for them, while she is there (`RescueShip`). */
+  rescue: Rescue | null;
   /**
    * While on her deck: the lifeboat beside the walker they can get in
    * (its `boat-lowered` index), or −1. Effects writes it.
@@ -526,6 +529,7 @@ export function createSceneRuntime(): SceneRuntime {
     rideEyeM: null,
     people: { count: 0, triangles: 0 },
     splash: { plan: null, scaleAt: () => 1 },
+    rescue: null,
     boardable: -1,
     sea: { storm: null, scale: 1, field: null, t: 0, atCamera: 0 },
     seaY(x, z) {

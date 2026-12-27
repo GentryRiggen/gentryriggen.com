@@ -1,3 +1,4 @@
+import type { RescueTime } from "./people/rescue";
 import { leanFromUpright } from "./lean";
 import { ramFate, ramSank, type RamFate } from "./ram/fate";
 import { rammerHitXFor } from "./ram/hit";
@@ -4211,9 +4212,11 @@ export function isAtRunEnd(s: {
   rammerTrack: SimTrack | null;
   done: boolean;
   t: number;
+  /** The big ship that comes after it (1.84): the end is hers then. */
+  rescue?: RescueTime | null;
 }): boolean {
   const end = runEndT(s.track, s.rammerTrack, s.done);
-  return end !== null && s.t >= end - 0.05;
+  return end !== null && s.t >= Math.max(end, s.rescue?.to ?? 0) - 0.05;
 }
 
 /** The ending to record: sank in one piece, broke in two, floated or ran aground. */

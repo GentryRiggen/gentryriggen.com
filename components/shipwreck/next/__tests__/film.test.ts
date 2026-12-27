@@ -14,6 +14,7 @@ import {
   rescueBoatAt,
   type LeapPlan,
 } from "../leapers";
+import { netsOf } from "../carpathia";
 
 /** The film (1.82): its cut, its jumping crowd and its music. */
 
@@ -41,7 +42,7 @@ beforeAll(() => {
 }, 60_000);
 
 describe("the cut", () => {
-  it("shows every shot in turn, the boats' return last", () => {
+  it("shows every shot in turn, the rescue last", () => {
     SHOTS.forEach((s, i) => {
       expect(s.t1).toBeGreaterThan(s.t0);
       expect(filmAt(shotStart(i) + 0.01).index).toBe(i);
@@ -117,6 +118,55 @@ describe("the crowd", () => {
         was.copy(s.p);
       }
     }
+  });
+});
+
+describe("the Carpathia (1.85)", () => {
+  const nets = netsOf();
+  let big: LeapPlan;
+  beforeAll(() => {
+    big = planLeap(
+      (t, p) => p.applyMatrix4(matrixAt(t)),
+      track.brokeAtT!,
+      track.breakX!,
+      20,
+      1,
+      nets
+    );
+  });
+
+  it("has nets all along her side", () => {
+    expect(nets.length).toBeGreaterThan(55);
+    for (const n of nets) {
+      expect(n.y).toBeGreaterThan(5);
+      expect(n.y).toBeLessThan(20);
+    }
+  });
+
+  it("takes every one of them aboard, one step at a time", () => {
+    const s = createLeapState();
+    const was = new Vector3();
+    let waving = 0;
+    big.people.forEach((o, i) => {
+      leaperAt(big, o, RESCUE.to, 3, new Matrix4(), s);
+      expect(["aboard", "deck"]).toContain(s.where);
+      if (s.where === "deck") waving += 1;
+      if (i % 40) return;
+      let before = false;
+      for (let t = RESCUE.from; t < RESCUE.to; t += 0.05) {
+        leaperAt(big, o, t, t, new Matrix4(), s);
+        if (s.where === "aboard") break;
+        // Never into her side.
+        if (s.where !== "deck")
+          expect(s.p.z).toBeGreaterThan(
+            big.berth.z + nets[o.climb!.net].z + 0.3
+          );
+        if (before) expect(s.p.distanceTo(was)).toBeLessThan(3);
+        before = true;
+        was.copy(s.p);
+      }
+    });
+    expect(waving).toBeGreaterThan(100);
   });
 });
 

@@ -3,6 +3,14 @@ import { sampleTrack, type BodyPose, type SimTrack } from "../sim/track";
 import { hullHalfBreadth, sectionAt } from "../sim/geometry";
 import { shipToEarth, earthToShip, type V3 } from "../walk/slope";
 import { tiltDeg } from "./boatPeople";
+import {
+  berthFor,
+  boardAll,
+  STEP_OVER_S,
+  type NetWay,
+  type Rescue,
+  type Rescuer,
+} from "./rescue";
 import { isInShip, type SplashShape, type SplashSpot } from "./splashShape";
 import {
   afloatBursts,
@@ -42,6 +50,8 @@ export const SWIM_MS = 1.55;
 export const CLIMB_S = 1.5;
 /** The highest anybody drops from (m). */
 export const DROP_MAX_M = 34;
+/** ... and with everybody jumping: the biggest cruise ships' rails (m). */
+const CROWD_DROP_M = 62;
 const DROP_MIN_M = 1.2;
 /** Kept clear of her on the way down, and in the water (m). */
 export const FALL_CLEAR_M = 0.45;
@@ -70,6 +80,8 @@ const CROWD_BOBS_S = 36;
 const CROWD_FETCH_S = 27;
 /** How far out from her they gather, and how far apart (m). */
 const CROWD_OUT_M = [5, 34] as const;
+/** ... with a big ship coming, a bigger crowd further out. */
+const BIG_OUT_M = [5, 48] as const;
 const CROWD_APART_M = 2.1;
 /** Kept clear of a boat's way in (m), and tries at one place at a rail. */
 const LANE_M = 3;
@@ -78,7 +90,12 @@ const SPOT_TRIES = 3;
 const CROWD_GONE_S = 200;
 /** ... and the most a crowd's plan looks at the water, so it never stalls the
  *  game: whoever has a place by then is the crowd. */
-const CROWD_LOOKS = 120_000;
+const CROWD_LOOKS = 320_000;
+/** Everybody who jumps this long before the story ends, or less, waits in the
+ *  water for the big ship (s); small boats fetch the others. */
+const WAITS_S = 450;
+/** Off a ship that stays up, she comes this long after the last jump (s). */
+const COMES_AFTER_S = 34;
 
 export type CraftKind = "row" | "motor" | "raft";
 export const CRAFT_SIZE: Record<
@@ -145,6 +162,8 @@ export interface SplashPerson {
   safeT: number;
   craft: number;
   seat: number;
+  /** The big ship's (1.84): no boat (`craft` −1), up a net of hers. */
+  net?: NetWay;
   /** How big the splash is (1 a hop). */
   splash: number;
 }
@@ -157,6 +176,8 @@ export interface SplashPlan {
   windows: readonly { from: number; to: number }[];
   /** Where the movie camera watches each burst from. */
   shots: SplashShot[];
+  /** The big ship that comes for them (1.84). */
+  rescue?: Rescue;
 }
 
 /** A camera beside the splashes (earth, sim axes), sliding along with them. */
@@ -178,6 +199,11 @@ export interface SplashOptions {
    * together until the boats come for them, late.
    */
   isEveryone?: boolean;
+  /**
+   * The big ships that could come for a crowd of this many (1.84), best
+   * first; and when the run's story ends (its last frame if missing).
+   */
+  rescue?: { by: readonly Rescuer[]; people: number; endT?: number };
   /**
    * Whether something else is within `margin` of an earth point then: the
    * ship that struck her, the land, a wharf.
@@ -206,6 +232,8 @@ function seedOf(text: string): number {
 class Lies {
   private readonly known = new Map<number, BodyPose[]>();
   private readonly q: V3 = [0, 0, 0];
+  /** The highest anybody drops from (m). */
+  drop = DROP_MAX_M;
   /** Places on the water looked at so far (`CROWD_LOOKS`). */
   looks = 0;
   constructor(
@@ -280,12 +308,148 @@ export function splashPlan(
   shape: SplashShape,
   opts: SplashOptions
 ): SplashPlan | null {
+  const steps = splashPlanSteps(track, ship, story, shape, opts);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/** `splashPlan` a person at a time: a big crowd is worked out over many
+ *  frames, so the game never stops for it. */
+export function* splashPlanSteps(
+  track: SimTrack | null,
+  ship: ShipId,
+  story: WreckId,
+  shape: SplashShape,
+  opts: SplashOptions
+): Generator<void, SplashPlan | null> {
+  if (opts.isEveryone && opts.rescue && opts.rescue.by.length > 0) {
+    const plan = yield* withRescue(track, ship, story, shape, opts);
+    if (plan) return plan;
+  }
+  return yield* planSteps(track, ship, story, shape, opts, null);
+}
+
+/** Who waits for the big ship, and which way she must lie. */
+interface Waits {
+  /** She comes at (shown s). */
+  fromT: number;
+  /** Only off this side of a hull still in the way (unit, earth). */
+  way: readonly [number, number] | null;
+}
+
+function* withRescue(
+  track: SimTrack | null,
+  ship: ShipId,
+  story: WreckId,
+  shape: SplashShape,
+  opts: SplashOptions
+): Generator<void, SplashPlan | null> {
+  if (!track || track.frames.length < 2) return null;
+  const { by, people, endT } = opts.rescue!;
+  const last = track.frames[track.frames.length - 1].t;
+  const isAfloat = splashBursts(track).length === 0;
+  const bursts = isAfloat ? afloatBursts(track) : splashBursts(track);
+  if (bursts.length === 0) return null;
+  const after = bursts[bursts.length - 1].to + COMES_AFTER_S;
+  const fromT = isAfloat ? after : Math.max(after, endT ?? last);
+  const lies = new Lies(track, shape, opts.isBlocked);
+  const pose = lies.lie(fromT)[0];
+  const out: [number, number] = [-Math.sin(pose.yaw), Math.cos(pose.yaw)];
+  const back: [number, number] = [-out[0], -out[1]];
+  // (Her low side first.)
+  const ways = pose.roll > 0 ? [back, out] : [out, back];
+  const isGone = track.sankAtT !== null;
+  for (const way of isGone ? [null] : ways) {
+    const plan = yield* planSteps(
+      track,
+      ship,
+      story,
+      shape,
+      { ...opts, people },
+      { fromT, way }
+    );
+    if (!plan) continue;
+    const waiting = plan.people.filter((p) => p.craft < 0);
+    if (waiting.length < 25) continue;
+    const crowd = waiting.map((p) => ({
+      at: waitsAt(p),
+      swimT: 0,
+      reachT: 0,
+      climbT: 0,
+      safeT: 0,
+      net: undefined as NetWay | undefined,
+    }));
+    const isClear = (x: number, y: number, z: number, m: number) =>
+      !lies.hits(x, y, z, fromT, m) &&
+      !(opts.isBlocked?.(x, y, fromT, m) ?? false);
+    for (const who of by) {
+      const rescue = berthFor(who, crowd, way ? [way] : ways, isClear, fromT);
+      yield;
+      if (!rescue) continue;
+      const ok = boardAll(
+        rescue,
+        crowd,
+        (i) => waiting[i].holdT ?? waiting[i].swimT,
+        (a, b) => {
+          const m = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          for (let d = 0; d < m; d += 5)
+            if (
+              lies.sea(
+                a[0] + ((b[0] - a[0]) * d) / m,
+                a[1] + ((b[1] - a[1]) * d) / m,
+                fromT,
+                SWIM_CLEAR_M
+              )
+            )
+              return false;
+          return true;
+        }
+      );
+      if (ok.filter(Boolean).length < waiting.length * 0.6) continue;
+      waiting.forEach((p, i) => {
+        if (p.hold) p.offT = p.swimT;
+        const c = crowd[i];
+        p.swimT = c.swimT;
+        p.reachT = c.reachT;
+        p.climbT = c.climbT;
+        p.safeT = c.safeT;
+        p.net = c.net;
+      });
+      // Anybody with no way to her is never shown at all.
+      const lost = new Set(waiting.filter((_, i) => !ok[i]));
+      plan.people = plan.people.filter((p) => !lost.has(p));
+      plan.people.forEach((p, i) => (p.who = i));
+      plan.rescue = rescue;
+      plan.windows = [
+        ...plan.windows.map((w) => ({
+          from: w.from,
+          to: isAfloat ? rescue.to : w.to,
+        })),
+        ...(isAfloat ? [] : [{ from: rescue.from - 0.5, to: rescue.to }]),
+      ];
+      return plan;
+    }
+  }
+  return null;
+}
+
+function* planSteps(
+  track: SimTrack | null,
+  ship: ShipId,
+  story: WreckId,
+  shape: SplashShape,
+  opts: SplashOptions,
+  waits: Waits | null
+): Generator<void, SplashPlan | null> {
   if (!track || track.frames.length < 2 || !showsSplashes(ship, story))
     return null;
   let bursts = splashBursts(track);
   if (bursts.length === 0 && opts.isEveryone) bursts = afloatBursts(track);
   if (bursts.length === 0 || shape.spots.length === 0) return null;
   const lies = new Lies(track, shape, opts.isBlocked);
+  if (waits) lies.drop = CROWD_DROP_M;
   const rnd = mulberry(seedOf(`${ship}/${story}`));
   let plan: SplashPlan = {
     people: [],
@@ -297,6 +461,7 @@ export function splashPlan(
   const endT = track.frames[track.frames.length - 1].t;
   let before = 20;
   for (const b of bursts) {
+    const isWaiting = waits !== null && waits.fromT - b.to < WAITS_S;
     // Tried where it is, then (her rails are under already) a bit earlier.
     const want = Math.round(opts.people * b.share);
     let best: SplashPlan | null = null;
@@ -311,9 +476,22 @@ export function splashPlan(
         windows: [],
         shots: [],
       };
-      fill(one, burst, lies, rnd, opts, endT);
+      yield* fill(
+        one,
+        burst,
+        lies,
+        rnd,
+        opts,
+        endT,
+        isWaiting ? waits : null,
+        waits?.way ?? null
+      );
       if (!best || one.people.length > best.people.length) best = one;
-      if (best.people.length - plan.people.length >= want * 0.6) break;
+      if (
+        best.people.length - plan.people.length >=
+        Math.min(want * 0.6, isWaiting ? 90 : Infinity)
+      )
+        break;
     }
     if (!best || best.people.length - plan.people.length < 3) continue;
     plan = best;
@@ -449,17 +627,22 @@ export function splashShotAt(
   return false;
 }
 
-function fill(
+function* fill(
   plan: SplashPlan,
   burst: SplashBurst,
   lies: Lies,
   rnd: () => number,
   opts: SplashOptions,
-  endT: number
-): void {
+  endT: number,
+  /** The big ship they wait for; null: small boats fetch them. */
+  waits: Waits | null,
+  way: Waits["way"]
+): Generator<void, void> {
   const { shape } = lies;
-  const want = Math.round(opts.people * burst.share);
   const boats = Math.max(2, Math.round(opts.crafts * burst.share));
+  const all = Math.round(opts.people * burst.share);
+  // (No more than their boats hold.)
+  const want = waits ? all : Math.min(all, boats * 8);
   const first = plan.crafts.length;
   const spots = placesAt(shape, lies, burst.from, burst.to);
   const isHull = burst.off === "hull";
@@ -470,16 +653,17 @@ function fill(
   const failed = new Map<SplashSpot, number>();
   let open = spots;
   for (let i = 0; i < steps && made < want; i += 1) {
+    yield;
     const jumpT =
       burst.from + ((burst.to - burst.from) * (i + 0.15 + 0.7 * rnd())) / steps;
     for (let tries = 0; tries < 40; tries += 1) {
       if (opts.isEveryone && lies.looks > CROWD_LOOKS) return;
       const spot = open[Math.floor(rnd() * open.length)];
       if (!isHull && !spot) return;
-      const way = isHull
+      const over = isHull
         ? hullWay(jumpT, lies, rnd)
         : deckWay(spot, jumpT, lies, rnd, tries > 20);
-      const p = way && tryJump(way, jumpT, burst, lies, rnd);
+      const p = over && tryJump(over, jumpT, burst, lies, rnd);
       if (!p) {
         if (!opts.isEveryone || isHull) continue;
         const n = (failed.get(spot) ?? 0) + 1;
@@ -491,8 +675,15 @@ function fill(
         opts.isEveryone ? !takesTurn(plan.people, p) : isCrowded(plan.people, p)
       )
         continue;
-      if (opts.isEveryone && !gather(plan, p, burst, lies, rnd, endT)) continue;
-      if (!pickUp(plan, p, first, boats, burst, lies, rnd, opts, endT))
+      // Off the side she can come to, while the hull is in the way.
+      if (way && Math.cos(p.yaw) * way[0] + Math.sin(p.yaw) * way[1] < 0.3)
+        continue;
+      if (opts.isEveryone && !gather(plan, p, burst, lies, rnd, endT, waits))
+        continue;
+      if (
+        !waits &&
+        !pickUp(plan, p, first, boats, burst, lies, rnd, opts, endT)
+      )
         continue;
       p.who = plan.people.length;
       plan.people.push(p);
@@ -521,7 +712,7 @@ function placesAt(
       const pose = lies.pose(lies.partOf(s.x, t), t);
       if (!pose) continue;
       const z = shipToEarth(pose, [s.x, s.y, s.z], v)[2];
-      if (z < DROP_MIN_M || z > DROP_MAX_M) continue;
+      if (z < DROP_MIN_M || z > lies.drop) continue;
       out.push(s);
       if (s.y * low > 0) out.push(s, s, s);
     }
@@ -686,7 +877,7 @@ function tryJump(
   }
   const takes = leadS(lead, run, slope);
   const p0: V3 = [v2[0], v2[1], v2[2]];
-  if (p0[2] < DROP_MIN_M || p0[2] > DROP_MAX_M) return null;
+  if (p0[2] < DROP_MIN_M || p0[2] > lies.drop) return null;
   // Out over the side, level.
   shipToEarth(pose, [b[0] + way.nx, b[1] + way.ny, b[2] + way.nz], v1);
   let ox = v1[0] - p0[0];
@@ -831,9 +1022,10 @@ function gather(
   burst: SplashBurst,
   lies: Lies,
   rnd: () => number,
-  endT: number
+  endT: number,
+  waits: Waits | null
 ): boolean {
-  const [least, most] = CROWD_OUT_M;
+  const [least, most] = waits ? BIG_OUT_M : CROWD_OUT_M;
   for (let k = 0; k < 9; k += 1) {
     const m = least + (most - least) * rnd();
     const a = p.yaw + (rnd() - 0.5) * 2.2;
@@ -858,8 +1050,10 @@ function gather(
         SWIM_CLEAR_M
       );
     }
-    const fetched = Math.min(endT, burst.to + CROWD_BOBS_S + 30);
-    for (let t = holdT; clear && t < fetched; t += 5)
+    const fetched = waits
+      ? waits.fromT + 40
+      : Math.min(endT, burst.to + CROWD_BOBS_S + 30);
+    for (let t = holdT; clear && t < fetched; t += t < holdT + 60 ? 5 : 15)
       clear = !lies.sea(x, y, t, SWIM_CLEAR_M);
     if (!clear) continue;
     p.hold = [x, y, 0];
@@ -1095,7 +1289,10 @@ export type SplashWhere =
   | "paddle"
   | "swim"
   | "climb"
-  | "boat";
+  | "boat"
+  // Up the big ship's net, and on her deck.
+  | "net"
+  | "rail";
 
 /** One of them now: what the scene draws. */
 export interface SplashState {
@@ -1174,12 +1371,66 @@ export function splashPersonAt(
   const age = t - p.jumpT;
   if (t < p.hitT) return inAir(p, age, out);
   if (t < p.climbT) return inWater(p, t, out);
+  if (p.net) return onNet(p, p.net, t, out);
   const at = waitsAt(p);
   out.x = at[0];
   out.y = at[1];
   out.z = 0;
   out.where = t < p.safeT ? "climb" : "boat";
   out.u = clamp01((t - p.climbT) / CLIMB_S);
+  return out;
+}
+
+/** Up the net hand over hand, over the rail, and waving from her deck. */
+function onNet(
+  p: SplashPerson,
+  n: NetWay,
+  t: number,
+  out: SplashState
+): SplashState {
+  const upT = p.safeT - STEP_OVER_S;
+  const inward = Math.atan2(n.stand[1] - n.foot[1], n.stand[0] - n.foot[0]);
+  const face = Math.atan2(n.top[1] - n.stand[1], n.top[0] - n.stand[0]);
+  if (t < upT) {
+    const u = clamp01((t - p.climbT) / Math.max(0.1, upT - p.climbT));
+    out.where = "net";
+    // (Their feet: from under the water to the rail.)
+    const z = -FLOAT_M + (n.top[2] + FLOAT_M) * u;
+    out.x = n.foot[0] + (n.top[0] - n.foot[0]) * u;
+    out.y = n.foot[1] + (n.top[1] - n.foot[1]) * u;
+    out.z = z;
+    out.yaw = inward;
+    out.arms = 2.1 + 0.5 * Math.sin(z * 4.2 + p.who);
+    out.stride = 0.8;
+    out.lean = 0.08;
+    return out;
+  }
+  const u = clamp01((t - upT) / STEP_OVER_S);
+  out.where = "rail";
+  out.x = n.top[0] + (n.stand[0] - n.top[0]) * u;
+  out.y = n.top[1] + (n.stand[1] - n.top[1]) * u;
+  out.z = n.top[2] + 0.75 * Math.sin(Math.PI * Math.min(1, u * 1.3));
+  if (u < 1) {
+    out.yaw = inward;
+    out.stride = 0.8;
+    return out;
+  }
+  const since = t - p.safeT;
+  if (n.goesIn) {
+    // The rail is full: on in for something hot to drink.
+    out.x += Math.cos(inward) * since * 1.1;
+    out.y += Math.sin(inward) * since * 1.1;
+    out.yaw = inward;
+    out.stride = 0.8;
+    out.grow = smooth(1 - since / 1.6);
+    if (out.grow <= 0.01) out.where = "none";
+    return out;
+  }
+  // Round to the water, and waving to the rest.
+  out.yaw = turn(inward, face, smooth(since / 0.8));
+  const waves = Math.sin(t * 0.7 + p.who * 1.9);
+  out.wave = smooth(since) * smooth((waves + 0.35) * 2);
+  out.arms = 0.3 + (p.who % 4 === 0 ? 1.9 * smooth(since) : 0);
   return out;
 }
 
@@ -1384,6 +1635,19 @@ function inWater(p: SplashPerson, t: number, out: SplashState): SplashState {
   }
   out.where = "swim";
   out.u = c;
+  if (p.net) {
+    // To the foot of a net, and their turn at it.
+    const at = p.hold ?? p.up;
+    const { foot, stand } = p.net;
+    const m = Math.hypot(foot[0] - stand[0], foot[1] - stand[1]) || 1;
+    const wait =
+      (0.9 + 2.4 * ((p.who * 0.618) % 1)) * smooth((p.climbT - t) / 1.2);
+    const x = foot[0] + ((foot[0] - stand[0]) / m) * wait;
+    const y = foot[1] + ((foot[1] - stand[1]) / m) * wait;
+    out.x = at[0] + (x - at[0]) * c;
+    out.y = at[1] + (y - at[1]) * c;
+    out.yaw = Math.atan2(y - at[1], x - at[0]);
+  }
   const going = smooth((t - p.swimT) / 0.8) * (t < p.reachT ? 1 : 0.3);
   out.pitch = 0.95 * going;
   out.sink = FLOAT_M + bob * 0.6 - 0.1 * going;

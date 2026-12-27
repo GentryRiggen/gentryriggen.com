@@ -19,9 +19,16 @@ import {
   splashBursts,
 } from "@/lib/shipwreck/people/splashWindow";
 import {
+  rescueShipAt,
+  rescuersFor,
+  type RescueShipState,
+} from "@/lib/shipwreck/people/rescue";
+import { runEndT } from "@/lib/shipwreck/story";
+import {
   SHIP_IDS,
   WRECK_IDS,
   defaultWreckOf,
+  getShip,
   specFor,
 } from "@/lib/shipwreck/ships";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
@@ -281,17 +288,79 @@ describe("everybody jumps (1.80)", () => {
   });
 });
 
+/** The big ship that comes for everybody (1.84), as the scene asks for it. */
+const RESCUES = (
+  ["titanic", "lusitania", "concordia", "vasa", "mary", "icon"] as const
+).map((ship) => {
+  const story = defaultWreckOf(ship);
+  const spec = specFor(ship, story === ship ? null : story);
+  const track = simulate(spec, spec.realNight, {});
+  const shape = splashShapeOf(recipeFor(spec));
+  const opts = {
+    ...ALL,
+    isBlocked: surroundingsOf(spec, track, spec.realNight),
+    rescue: {
+      people: 300,
+      endT: runEndT(track, null, true) ?? undefined,
+      by: rescuersFor(ship, story).map((id) => ({
+        ship: id,
+        shape: splashShapeOf(recipeFor(getShip(id))),
+        draughtM: getShip(id).draught,
+      })),
+    },
+  };
+  const plan = splashPlan(track, ship, story, shape, opts);
+  if (!plan?.rescue) throw new Error(`nobody comes for the ${ship}`);
+  return { ship, track, shape, plan, rescue: plan.rescue };
+});
+
+describe.each(RESCUES.map((n) => [n.ship, n] as const))(
+  "a big ship comes for the %s's people",
+  (_id, { track, shape, plan, rescue }) => {
+    const end = track.frames[track.frames.length - 1].t;
+
+    it("and every one of them climbs her nets, none in a small boat", () => {
+      expect(plan.people.length).toBeGreaterThanOrEqual(100);
+      const last = plan.people.filter((p) => p.net);
+      // (An early few may go with small boats, long before she comes.)
+      expect(last.length).toBeGreaterThan(plan.people.length * 0.75);
+      const s = createSplashState();
+      const { bodies } = sampleTrack(track, Math.min(end, rescue.to));
+      for (const p of plan.people) {
+        splashPersonAt(p, rescue.to, bodies, s);
+        expect(p.net ? ["rail", "none"] : ["boat", "none"]).toContain(s.where);
+      }
+    });
+
+    it("clear of her all the way in", () => {
+      const q: V3 = [0, 0, 0];
+      const o: RescueShipState = { back: 0, way: 0, x: 0, y: 0 };
+      const { bodies } = sampleTrack(track, Math.min(end, rescue.to));
+      for (let t = rescue.from; t <= rescue.to; t += 3) {
+        rescueShipAt(rescue, t, o);
+        for (let u = -80; u <= 80; u += 10)
+          for (const b of bodies) {
+            earthToShip(
+              b,
+              [
+                o.x + Math.cos(rescue.yaw) * u,
+                o.y + Math.sin(rescue.yaw) * u,
+                0.5,
+              ],
+              q
+            );
+            expect(isInShip(shape, q[0], q[1], q[2], 1)).toBe(false);
+          }
+      }
+    });
+  }
+);
+
 describe("where nobody falls in", () => {
   /** The brief's list, on its own: never add a ship to the game's. */
-  const NEVER = [
-    "arizona",
-    "lexington",
-    "fitzgerald",
-    "vasa",
-    "normandie",
-    "elizabeth",
-    "mary",
-  ] as const;
+  const NEVER = ["arizona", "lexington", "fitzgerald"] as const;
+  /** Real fires: nobody shown in the story, whoever plays it (1.84). */
+  const NEVER_STORIES = ["normandie", "elizabeth", "endurance"] as const;
 
   it("is the excluded ships, as the ship or as the story", () => {
     const { track, shape } = NIGHTS[0];
@@ -304,6 +373,11 @@ describe("where nobody falls in", () => {
         expect(splashPlan(track, id, "lusitania", shape, OPTS)).toBeNull();
         expect(splashPlan(track, "lusitania", id, shape, OPTS)).toBeNull();
       }
+    for (const story of NEVER_STORIES)
+      for (const ship of SHIP_IDS)
+        expect(showsSplashes(ship, story)).toBe(false);
+    for (const id of ["vasa", "mary"] as const)
+      expect(showsSplashes(id, id)).toBe(true);
     expect(showsSplashes("winterhaven", "winterhaven")).toBe(false);
     expect(showsSplashes("endurance", "endurance")).toBe(false);
     expect(showsPeople("endurance", "endurance")).toBe(true);

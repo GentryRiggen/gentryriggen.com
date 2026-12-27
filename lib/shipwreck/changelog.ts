@@ -17,6 +17,29 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.85.0",
+    date: "2026-12-26",
+    title: "The Carpathia in the film",
+    highlights: [
+      "No more little boats at the end of the Titanic film: the Carpathia steams in and blows her whistle",
+      "Everybody swims to her, climbs the nets all along her side, and waves from her deck as the sun comes up",
+    ],
+  },
+  {
+    version: "1.84.0",
+    date: "2026-12-26",
+    title: "A big ship saves everybody",
+    highlights: [
+      "A big ship comes to save everybody! The Carpathia steams in for the Titanic's people, drops nets down her side, and up they all climb",
+      "Every ship gets one: the Carnival Triumph comes for the Costa Concordia, the Queen Mary for the Andrea Doria, and lots more",
+      "Way more people jump, off every ship in Play: hundreds of them. The Vasa and the Queen Mary have jumpers now too",
+      "The timeline has a new last part: tap the little ship near its end to jump straight to the rescue",
+      "Music in Play! It changes with the night: calm, scary, jumping, and happy when everybody is safe",
+      "Help has a Music button to turn it off, and Help now scrolls when it is long",
+      "For grown-ups: the big crowd and its rescue are made up. Nobody is shown on the Arizona, the Lexington or the Edmund Fitzgerald, or in the Normandie's and the Queen Elizabeth's own fires",
+    ],
+  },
+  {
     version: "1.83.0",
     date: "2026-12-26",
     title: "Under the waterline",

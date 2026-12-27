@@ -40,10 +40,10 @@ function hallImpulse(ctx: BaseAudioContext): AudioBuffer {
   return b;
 }
 
-export function createScorePlayer(engine: VoiceEngine) {
+export function createScorePlayer(engine: VoiceEngine, share = 1) {
   const ctx: BaseAudioContext = engine.ctx;
   const main = ctx.createGain();
-  main.gain.value = LEVEL;
+  main.gain.value = LEVEL * share;
   const press = ctx.createDynamicsCompressor();
   press.threshold.value = -16;
   press.ratio.value = 4;

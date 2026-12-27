@@ -303,7 +303,7 @@ describe("the stories where everyone lived", () => {
 
 describe("the grown-ups' line", () => {
   const WATER = /into the water/;
-  const SAFE = /pick up every one of them, and nobody is ever shown hurt/;
+  const SAFE = /picks? up every one of them.*nobody is ever shown hurt/;
 
   it("says what is shown for each choice, and only the ship when nobody is", () => {
     expect(PARENT_LINES.titanic).toMatch(/shows everybody jumping/);
@@ -321,7 +321,8 @@ describe("the grown-ups' line", () => {
       if (
         showsSplashes(id, story) &&
         story !== "olympic" &&
-        story !== "triumph"
+        story !== "triumph" &&
+        story !== "mary"
       )
         expect(line("splash")).toMatch(WATER);
       for (const mode of ["splash", "everyone"] as const)
@@ -363,8 +364,8 @@ describe("the grown-ups' line", () => {
       })
     ).toMatch(/shows only the ship\./);
     // Off the ships that stay up, everybody jumps for fun (1.81).
-    for (const id of ["olympic", "triumph"] as const) {
-      expect(PARENT_LINES[id]).toMatch(/just for fun, which never really/);
+    for (const id of ["olympic", "triumph", "mary"] as const) {
+      expect(PARENT_LINES[id]).toMatch(/just for fun, .*That never really/);
       expect(PARENT_LINES[id]).toMatch(SAFE);
       expect(parentLineFor(id, id, id, { mode: "splash" })).not.toMatch(WATER);
     }

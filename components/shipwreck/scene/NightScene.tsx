@@ -31,6 +31,7 @@ import { siteFor } from "@/lib/shipwreck/dive";
 import { storyIdOf, type ShipId } from "@/lib/shipwreck/ships/types";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
+import { offersPeople } from "@/lib/shipwreck/people/splashWindow";
 import { TEST_HOOKS_ENABLED } from "@/lib/shipwreck/testHooks";
 import CameraRig from "./CameraRig";
 import { SCENE_LENS } from "./cameraMath";
@@ -73,6 +74,7 @@ import EnduranceScene from "./EnduranceScene";
 import DoriaScene from "./DoriaScene";
 import PlacePins from "./PlacePins";
 import Rammer from "./Rammer";
+import RescueShip from "./RescueShip";
 import Sea from "./Sea";
 import { DAY_LIGHTS, ShipOnStage } from "./ShipRig";
 import HullDamage from "./HullDamage";
@@ -501,7 +503,7 @@ export default function NightScene({
         />
         {/* The people getting away in her lifeboats (after the effects,
             which move the boats): one draw. */}
-        {showsPeople(spec.id, story) && (
+        {offersPeople(spec.id, story) && (
           <BoatPeople
             key={`people-${spec.id}-${story}`}
             store={store}
@@ -513,6 +515,14 @@ export default function NightScene({
             reducedMotion={reducedMotion}
           />
         )}
+        {/* And the big ship that comes for them all (1.84). */}
+        <RescueShip
+          key={`rescue-${spec.id}-${story}`}
+          store={store}
+          runtime={runtime}
+          story={story}
+          lightShare={day ? DAY_LIGHTS : 1}
+        />
         {/* And in the stories where everyone lived: the Endurance's crew on
             the ice, Tent City, the Olympic's passengers at the rail. */}
         {showsPeople(spec.id, story) && hasStoryPeople(spec) && (

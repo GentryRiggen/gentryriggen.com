@@ -3,7 +3,7 @@ import { FILM_S, filmOf, SHOTS, shotStart } from "./film";
 /**
  * The film's music (1.82), written for it: a tune of our own, first alone in
  * the minor, then racing with the crowd, and at last in the major when the
- * boats come back for everybody. Plain notes, placed by the shots, so the
+ * Carpathia comes for everybody. Plain notes, placed by the shots, so the
  * score moves with the cut; `scorePlayer.ts` is the orchestra.
  */
 
@@ -387,7 +387,7 @@ function write(): Note[] {
     all.push(...s.notes);
   }
 
-  // X. The boats come back for everybody: the tune in the major at last.
+  // X. The Carpathia comes for everybody: the tune in the major at last.
   {
     const s = section(CUES.rescue, CUES.end - 1.2, 14, 3);
     const c =

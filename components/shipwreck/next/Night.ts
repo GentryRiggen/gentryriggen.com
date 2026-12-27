@@ -29,9 +29,16 @@ import {
   type SimFrame,
   type SimTrack,
 } from "@/lib/shipwreck/sim/track";
+import { createCarpathia, netsOf, type CarpathiaScene } from "./carpathia";
 import { createCrowd } from "./boatsAndPeople";
 import { filmAt, type FilmMoment, type ShotInput, type ShotView } from "./film";
-import { createLeap, planLeap, rescueBoatAt, type Leap } from "./leapers";
+import {
+  createLeap,
+  planLeap,
+  RESCUE,
+  rescueBoatAt,
+  type Leap,
+} from "./leapers";
 import { createParticles, type Puff } from "./particles";
 import { AIR_LAMPS, createPost } from "./post";
 import { createSea, MAX_SPLATS, type Splat } from "./sea";
@@ -90,6 +97,7 @@ export class Night {
   private insides: { group: Group; dispose(): void }[] = [];
   private crowd: ReturnType<typeof createCrowd>;
   private leap: Leap;
+  private carpathia: CarpathiaScene;
   private isPreRoll = false;
   private debris: ReturnType<typeof createDebris>;
   private berg: ReturnType<typeof createBerg>;
@@ -185,6 +193,7 @@ export class Night {
       track
     );
     const poses = new Map<number, Matrix4>();
+    const nets = netsOf();
     const leapPlan = planLeap(
       (t, p) => {
         let m = poses.get(t);
@@ -198,13 +207,23 @@ export class Night {
       track.brokeAtT ?? 9240,
       this.breakX,
       this.whole.handles.recipe.boats.length,
-      crowdShare
+      crowdShare,
+      nets
     );
+    this.carpathia = createCarpathia(this.shared, nets, crowdShare < 1);
     this.leap = createLeap(this.shared, this.frames.whole, leapPlan);
     this.crowd.comesBack = (i, t) => {
       const b = rescueBoatAt(leapPlan, i, t);
+      if (!b) return b;
       // Nobody to fetch: they wait there together, as full as they left.
-      return b && !this.leap.isOn ? { ...b, aboard: Infinity } : b;
+      if (!this.leap.isOn) return { ...b, aboard: Infinity };
+      // The Carpathia fetches everybody: the boats keep out of her way.
+      return {
+        ...b,
+        x: leapPlan.berth.x + (i - 10) * 17,
+        z: leapPlan.berth.z + 190 + (i % 3) * 9,
+        aboard: Infinity,
+      };
     };
     this.debris = createDebris(this.shared, this.frames.stern, this.launches());
     this.berg = createBerg(
@@ -227,6 +246,7 @@ export class Night {
     this.scene.add(
       this.crowd.group,
       this.leap.mesh,
+      this.carpathia.group,
       this.debris.mesh,
       this.berg.mesh,
       this.floor.mesh,
@@ -449,6 +469,15 @@ void main() {
 
     this.crowd.update(t, this.wall, main.matrixWorld, isWhole, f.power);
     this.leap.update(t, this.wall, main.matrixWorld);
+    const { berth } = this.leap.plan;
+    this.carpathia.update(
+      shot.isLater && this.leap.isOn
+        ? clamp01((t - RESCUE.from) / (RESCUE.to - RESCUE.from))
+        : null,
+      berth.x,
+      berth.z,
+      this.wall
+    );
     for (const model of [this.whole, this.split])
       this.crowd.boats.forEach((b, i) => {
         if (b.isOut) model.handles.boats.hide(i);
@@ -1212,6 +1241,7 @@ void main() {
       },
       boat: (i) => this.crowd.boats[i].position,
       fetch: (i) => this.leap.plan.boats[i],
+      berth: this.leap.isOn ? this.leap.plan.berth : null,
     };
     m.shot.view(input, view);
     if (this.orbit) {
@@ -1289,6 +1319,7 @@ void main() {
     for (const d of [
       this.crowd,
       this.leap,
+      this.carpathia,
       this.debris,
       this.berg,
       this.floor,

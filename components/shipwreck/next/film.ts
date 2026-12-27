@@ -26,6 +26,8 @@ export interface ShotInput {
   boat(i: number): Vector3;
   /** Where boat `i` stops for the people in the water (`leapers.ts`). */
   fetch(i: number): { x: number; z: number };
+  /** Where the Carpathia lies (her middle), when she comes. */
+  berth: { x: number; z: number } | null;
 }
 
 export interface Shot {
@@ -299,10 +301,30 @@ export const SHOTS: readonly Shot[] = [
     t1: 9369,
     dur: 26,
     clock: "Before dawn",
-    title: "The boats come back for everybody",
+    title: "The Carpathia comes for everybody",
     quiet: "The lifeboats wait together",
     isLater: true,
     view(s, out) {
+      out.fov = 46;
+      out.shake = 0.1;
+      if (s.berth) {
+        // Over the heads of the crowd as she comes in, close to the nets
+        // while they climb, then back for the whole of her, all waving.
+        const { x, z } = s.berth;
+        const close = smooth(0.24, 0.5, s.u);
+        const back = smooth(0.66, 0.98, s.u);
+        out.pos.set(
+          mix(mix(x + 62, x + 30, close), x + 58, back),
+          mix(mix(3.4, 6, close), 19, back),
+          mix(mix(z + 52, z + 34, close), z + 88, back)
+        );
+        out.look.set(
+          mix(mix(x - 40, x + 2, close), x - 8, back),
+          mix(mix(9, 6.5, close), 9, back),
+          mix(z, z + 8, close)
+        );
+        return;
+      }
       const b = s.fetch(3) ?? s.home;
       const near = ease(Math.min(1, s.u / 0.62));
       const lift = smooth(0.55, 1, s.u);
@@ -316,8 +338,6 @@ export const SHOTS: readonly Shot[] = [
         mix(0.9, 5, lift),
         mix(b.z - 3, b.z - 40, lift)
       );
-      out.fov = 46;
-      out.shake = 0.1;
     },
   },
 ];

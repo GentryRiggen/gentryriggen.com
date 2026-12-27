@@ -54,7 +54,7 @@ interface BoatPeopleProps {
 
 /** The most in a boat, per tier. */
 const PER_BOAT = { high: 14, medium: 10, low: 6 } as const;
-const FAR_MAX = 430;
+const FAR_MAX = 700;
 /** Of those, the most in her own lifeboats. */
 const FAR_BOATS = 160;
 /** Shared out among her boats seen from afar, so none looks empty. */
@@ -180,6 +180,7 @@ export default function BoatPeople({
       parts.splash.dispose();
       runtime.splash.plan = null;
       store.getState().setSplashWindows(NO_WINDOWS);
+      store.getState().setRescue(null);
       parts.material.dispose();
     };
   }, [parts, runtime, store]);
@@ -205,6 +206,8 @@ export default function BoatPeople({
     if (!mdl || !shown || !s.track || !runtime.frame) {
       if (mdl) for (let i = 0; i < boats.length; i += 1) mdl.boats.open(i, 0);
       if (s.splashWindows.length > 0) s.setSplashWindows(NO_WINDOWS);
+      // (A dive leaves the timeline as it is.)
+      if (s.rescue && !runtime.dive) s.setRescue(null);
       p.far.end();
       p.near.end();
       p.splash.end();
@@ -471,6 +474,8 @@ export default function BoatPeople({
       ? (p.splash.plan?.windows ?? NO_WINDOWS)
       : NO_WINDOWS;
     if (s.splashWindows !== windows) s.setSplashWindows(windows);
+    const rescue = isSplash ? p.splash.rescue : null;
+    if (s.rescue !== rescue) s.setRescue(rescue);
     p.far.end();
     p.near.end();
     p.splash.end();

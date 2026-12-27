@@ -38,7 +38,7 @@ export default function HelpCard({
 
   return (
     <div
-      className={`fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/40 p-4 ${SAFE_INSETS}`}
+      className={`pointer-events-auto fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/40 p-4 ${SAFE_INSETS}`}
       onClick={onClose}
     >
       <div
@@ -67,6 +67,7 @@ export default function HelpCard({
             )}
           </div>
         </div>
+        {children}
         <ul className="flex flex-col gap-2">
           {help.lines.map((line) => (
             <li
@@ -77,7 +78,6 @@ export default function HelpCard({
             </li>
           ))}
         </ul>
-        {children}
         <div className="flex justify-end">
           <button
             ref={closeRef}

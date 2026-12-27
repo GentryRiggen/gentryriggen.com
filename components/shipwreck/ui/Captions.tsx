@@ -6,6 +6,7 @@ import {
   type PlaybackState,
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
+import { getShip } from "@/lib/shipwreck/ships";
 import {
   captionContext,
   captionEventsBetween,
@@ -99,6 +100,22 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
       // show the latest event just before `s.t`, or none. Never a later one.
       const seek = s.t < prev.t || s.t - prev.t > CAPTION_RECENT_S;
       if (!(s.t > prev.t) && !seek) return;
+      // The big ship coming for everybody (1.84), and everybody aboard.
+      if (s.rescue) {
+        const { from, to, ship } = s.rescue;
+        const name = getShip(ship).name;
+        const safeT = to - 9;
+        const inIt = s.t >= from && s.t <= to;
+        if (inIt && s.t >= safeT && (prev.t < safeT || prev.t > to)) {
+          setText(`Everybody is safe aboard the ${name}!`);
+          return;
+        }
+        if (inIt && s.t < safeT && (prev.t < from || prev.t >= safeT)) {
+          setText(`The ${name} is here to save everybody!`);
+          return;
+        }
+        if (inIt) return;
+      }
       const from = seek ? s.t - CAPTION_RECENT_S : prev.t;
       const evs = captionEventsBetween(
         s.track,
