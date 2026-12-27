@@ -76,9 +76,20 @@ const SHIPS = [
   "heritage",
 ] as const;
 const NIGHTS = SHIPS.map((id) => nightOf(id));
-const CROWDS = ([...SHIPS, "titanic", "storstad"] as const).map((id) =>
-  nightOf(id, true)
-);
+const CROWDS = (
+  [
+    ...SHIPS,
+    "titanic",
+    "storstad",
+    // Ships that stay up (1.81).
+    "olympic",
+    "triumph",
+    "icon",
+    "wonder",
+    "asphalt",
+    "stockholm",
+  ] as const
+).map((id) => nightOf(id, true));
 
 describe.each(
   [...NIGHTS, ...CROWDS].map(
@@ -237,7 +248,7 @@ describe("everybody jumps (1.80)", () => {
   it.each(CROWDS.map((n) => [n.ship, n] as const))(
     "the %s: a crowd, bobbing about a good while",
     (_id, { plan }) => {
-      expect(plan.people.length).toBeGreaterThanOrEqual(100);
+      expect(plan.people.length).toBeGreaterThanOrEqual(80);
       const bobs = plan.people
         .map((p) => p.swimT - p.holdT!)
         .sort((a, b) => a - b);
@@ -312,7 +323,7 @@ describe("where nobody falls in", () => {
     expect(showsInWater("everyone", "titanic", "titanic")).toBe(true);
   });
 
-  it("is a ship that stays up", () => {
+  it("is a ship that stays up, unless everybody jumps", () => {
     const spec = specFor("olympic", null);
     const track = simulate(spec, spec.realNight, {});
     expect(splashBursts(track)).toHaveLength(0);

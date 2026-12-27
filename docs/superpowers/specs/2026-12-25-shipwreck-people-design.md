@@ -183,3 +183,8 @@ them all. Her lifeboats leave with only their rowers. Considered: more people
 with 1.78's quick pick-up (little to see in the water), and nobody fetched, as
 in Ship Builder (people left in the sea at the end). The rules for the water
 stand, and the ships that never show people are the same.
+
+1.81.0: Gentry then asked for jumpers off the ships that stay afloat too, so
+with Everybody jumps the water rule 5 (a ship that stays up has nobody falling
+off) no longer holds. The grown-ups' lines of the Olympic and the Triumph say
+the jumping is made up.

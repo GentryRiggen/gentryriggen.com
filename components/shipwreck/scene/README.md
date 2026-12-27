@@ -2134,6 +2134,10 @@ late, outside the crowd (`CROWD_*`). Her own lifeboats go with only their
 rowers. A rail spot that fails `SPOT_TRIES` times is dropped: without that a
 plan took seconds. `?scene&people=splash` shows 1.78's.
 
+A ship that stays up (1.81) has everybody jump too, just for fun: one burst
+once she lies still (`afloatBursts`). In a long run the boats are gone
+`CROWD_GONE_S` after they came, and `CROWD_LOOKS` caps the planner's work.
+
 ## The $1 Yacht's quarry
 
 The flooded granite quarry on a bright spring day (spec

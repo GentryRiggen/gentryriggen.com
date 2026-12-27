@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.81.0",
+    date: "2026-12-26",
+    title: "Jump off every ship",
+    highlights: [
+      "Now everybody jumps off the ships that don't sink too, just for fun: the Olympic, the Carnival Triumph, the Icon and the Wonder of the Seas, the Stockholm and the Atlantic Asphalt",
+      "They wait until she has nearly stopped, then over the rail they go",
+      "Win a What if by keeping her afloat, and they jump in anyway",
+      "Little boats pick up every single person, as always",
+      "For grown-ups: this is only with Show people on Everybody jumps",
+    ],
+  },
+  {
     version: "1.80.0",
     date: "2026-12-26",
     title: "Everybody jumps!",

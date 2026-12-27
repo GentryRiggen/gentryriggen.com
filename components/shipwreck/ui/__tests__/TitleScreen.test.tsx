@@ -241,7 +241,7 @@ describe("the Olympic (spec R13, R21)", () => {
     const collision = iconPath("collision");
     title("olympic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. This game shows some of her passengers at the rail, all safe. You can walk her open decks and some of her rooms."
+      "This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. This game shows some of her passengers at the rail, all safe. Then everybody jumps into the water just for fun, which never really happened. Small boats pick up every one of them, and nobody is ever shown hurt. You can walk her open decks and some of her rooms."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real afternoon"

@@ -351,7 +351,10 @@ describe("the grown-ups' line", () => {
       /shows only the ship\./
     );
     expect(
-      parentLineFor("olympic", "titanic", "olympic", { isRam: true })
+      parentLineFor("olympic", "titanic", "olympic", {
+        isRam: true,
+        mode: "splash",
+      })
     ).toMatch(/If she tips over or sinks/);
     expect(
       parentLineFor("olympic", "titanic", "olympic", {
@@ -359,6 +362,12 @@ describe("the grown-ups' line", () => {
         mode: "boats",
       })
     ).toMatch(/shows only the ship\./);
+    // Off the ships that stay up, everybody jumps for fun (1.81).
+    for (const id of ["olympic", "triumph"] as const) {
+      expect(PARENT_LINES[id]).toMatch(/just for fun, which never really/);
+      expect(PARENT_LINES[id]).toMatch(SAFE);
+      expect(parentLineFor(id, id, id, { mode: "splash" })).not.toMatch(WATER);
+    }
     // Real history first: the Felicity Ace's crew had all left.
     expect(PARENT_LINES.felicity).toMatch(/are made up/);
   });
