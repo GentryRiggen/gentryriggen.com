@@ -1682,6 +1682,12 @@ export default function BugSafari() {
               play("tap");
               setIsSettingsOpen(false);
             }}
+            onNews={() => {
+              play("tap");
+              setIsSettingsOpen(false);
+              setIsNewsOpen(true);
+              say(`What's new? ${CHANGELOG[0].title}`);
+            }}
             onName={() => {
               setIsSettingsOpen(false);
               setScreen("name");

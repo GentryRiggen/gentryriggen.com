@@ -1501,6 +1501,7 @@ export default function Shipwreck() {
       )}
       {screen === "title" && (
         <TitleScreen
+          sound={sound}
           ship={ship}
           onShip={browseShip}
           isShipDrawn={drawn === ship && !isStageWaiting}

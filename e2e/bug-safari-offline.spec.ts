@@ -20,12 +20,12 @@ test("plays with no network after one visit", async ({ page, context }) => {
 
   // The settings say when it is all on the device, pictures included, even
   // though only the title has been seen.
-  await page.getByLabel("Sound and settings").click();
+  await page.getByTestId("game-menu-open").click();
   await expect(page.getByTestId("offline-line")).toContainText(
     "plays with no internet",
     { timeout: 45_000 }
   );
-  await page.getByTestId("settings-done").click();
+  await page.getByTestId("game-menu-close").click();
 
   await context.setOffline(true);
   await page.reload();

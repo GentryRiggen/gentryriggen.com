@@ -1,2 +1,2 @@
 /** Bumped by hand with each release. */
-export const EVER_ONWARD_VERSION = "1.41.1";
+export const EVER_ONWARD_VERSION = "1.42.0";

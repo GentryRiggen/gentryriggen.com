@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import AccountButton from "@/components/account/AccountButton";
+import GameMenu from "@/components/game-kit/menu/GameMenu";
+import { soundSwitch } from "@/components/game-kit/menu/channelSwitches";
 import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { isRamMode } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
@@ -22,6 +22,7 @@ import {
 import { isWaveOnly } from "@/lib/shipwreck/whatIf";
 import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
+import { SHIPWRECK_MENU } from "../menuLook";
 import { parentLineFor } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
 import LiveryButton from "./LiveryButton";
@@ -32,7 +33,6 @@ import ShipPicker, { shipBeside } from "./ShipPicker";
 import ShipThumb from "./ShipThumb";
 import { FILM_PICTURE } from "@/lib/shipwreck/thumbs";
 import type { ShipStyle } from "@/lib/shipwreck/style";
-import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import { FOCUS, PANEL, PRIMARY, ROUND, SECONDARY } from "./styles";
 import { useStageBox } from "./useStageBox";
 import WreckPicker, {
@@ -43,6 +43,8 @@ import WreckPicker, {
 } from "./WreckPicker";
 
 interface TitleScreenProps {
+  /** The game's sound, switched in the menu. */
+  sound?: { isOn: boolean; onToggle: () => void };
   /** The chosen ship. */
   ship: ShipId;
   /** A ship picked: she is on the stage in place (1.64). */
@@ -239,6 +241,7 @@ const ARROW = `pointer-events-auto absolute top-1/2 z-[1] grid size-12 -translat
  * its side (`lg`, or `short`, a phone): the picker is on the right.
  */
 export default function TitleScreen({
+  sound,
   ship,
   onShip = ignore,
   isShipDrawn = true,
@@ -386,20 +389,11 @@ export default function TitleScreen({
             }
           />
         </div>
-        <div className="flex items-center gap-1">
-          <Link
-            href="/shipwreck/versions"
-            className={`inline-flex min-h-12 items-center gap-1 rounded-full px-1 text-sm font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200 ${FOCUS}`}
-          >
-            What&apos;s new
-            <span className="sr-only"> · v{SHIPWRECK_VERSION}</span>
-          </Link>
-          <AccountButton
-            game="shipwreck"
-            isCompact
-            className="border border-white/25 bg-slate-900 text-sky-200 hover:bg-slate-800 active:scale-95"
-          />
-        </div>
+        <GameMenu
+          look={SHIPWRECK_MENU}
+          account="shipwreck"
+          switches={sound ? [soundSwitch(sound.isOn, sound.onToggle)] : []}
+        />
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row short:flex-row">

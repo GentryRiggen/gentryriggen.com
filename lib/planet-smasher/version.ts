@@ -1,1 +1,1 @@
-export const PLANET_SMASHER_VERSION = "1.5.0";
+export const PLANET_SMASHER_VERSION = "1.6.0";

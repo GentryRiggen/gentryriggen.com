@@ -1,5 +1,5 @@
-import Link from "next/link";
-import AccountButton from "@/components/account/AccountButton";
+import GameMenu from "@/components/game-kit/menu/GameMenu";
+import { soundSwitch } from "@/components/game-kit/menu/channelSwitches";
 import { MAX_PETS } from "@/lib/flamelings/actions";
 import { stageFor } from "@/lib/flamelings/progress";
 import { hasHappeningWaiting } from "@/lib/flamelings/happenings";
@@ -11,12 +11,12 @@ import {
   stateGlyph,
 } from "@/lib/flamelings/status";
 import { useFlamelings } from "@/lib/flamelings/store";
-import { FLAMELINGS_VERSION } from "@/lib/flamelings/version";
 import type { Pet } from "@/lib/flamelings/types";
 import Blob from "./Blob";
 import EggArt from "./EggArt";
 import FlIcon from "./FlIcon";
-import SoundToggle from "./SoundToggle";
+import { flamelingsChannels } from "./audio/sound";
+import { FLAMELINGS_MENU } from "./menuLook";
 import {
   CHROME_BG,
   DISPLAY,
@@ -194,6 +194,7 @@ export default function Shelf() {
   const save = useFlamelings((s) => s.save);
   const clock = useFlamelings((s) => s.clock);
   const go = useFlamelings((s) => s.go);
+  const isSoundOn = flamelingsChannels.effects.useValue();
   const canHatch = save.pets.length < MAX_PETS;
   return (
     <div
@@ -221,12 +222,15 @@ export default function Shelf() {
               <span>Memory Grove</span>
             </button>
           )}
-          <AccountButton
-            game="flamelings"
-            isCompact
-            className={`${STICKER_PILL} size-16 shrink-0 text-[#3a2340]`}
+          <GameMenu
+            look={FLAMELINGS_MENU}
+            account="flamelings"
+            switches={[
+              soundSwitch(isSoundOn, () =>
+                flamelingsChannels.effects.set(!isSoundOn)
+              ),
+            ]}
           />
-          <SoundToggle />
         </div>
       </header>
       <main className="relative isolate mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 content-start gap-x-10 gap-y-8 px-6 py-5 sm:grid-cols-2 sm:gap-x-14 sm:px-8 lg:grid-cols-3">
@@ -252,15 +256,6 @@ export default function Shelf() {
           </div>
         )}
       </main>
-      <footer className="relative flex shrink-0 justify-center pb-4 pt-3">
-        <Link
-          href="/flamelings/versions"
-          className={`${DISPLAY} flex min-h-16 items-center gap-1.5 rounded-full bg-white/40 px-6 text-lg font-medium text-[#7a5a78] dark:bg-white/[.06] dark:text-[#c9a9d6] ${FOCUS_RING}`}
-        >
-          What&apos;s new ·{" "}
-          <b className="font-semibold">v{FLAMELINGS_VERSION}</b>
-        </Link>
-      </footer>
     </div>
   );
 }

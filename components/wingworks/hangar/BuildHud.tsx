@@ -6,6 +6,9 @@ import type { Job } from "@/lib/wingworks/jobs/jobs";
 import type { Analysis, Gauges } from "@/lib/wingworks/sim/verdict";
 import { CARGO_LOOK, ISLAND_LOOK } from "../board/names";
 import Icon, { VERDICT_LOOK, type IconName } from "../look/icons";
+import GameMenu from "@/components/game-kit/menu/GameMenu";
+import { soundSwitch } from "@/components/game-kit/menu/channelSwitches";
+import { WINGWORKS_MENU } from "../menuLook";
 import { GLASS, GLASS_BUTTON } from "../look/palette";
 
 export type BinState = "idle" | "ready" | "hot";
@@ -274,23 +277,15 @@ export default function BuildHud({
           >
             <Icon name="mirror" className="size-[22px]" />
           </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={sound}
-            aria-label="Sound"
-            title="Sound"
-            data-testid="sound-toggle"
-            onClick={onToggleSound}
-            className={`${GLASS_BUTTON} grid size-12 place-items-center rounded-full ${
-              sound ? "" : "text-slate-400"
-            }`}
-          >
-            <Icon
-              name={sound ? "sound" : "sound-off"}
-              className="size-[22px]"
-            />
-          </button>
+          <GameMenu
+            look={WINGWORKS_MENU}
+            switches={[
+              {
+                ...soundSwitch(sound, onToggleSound),
+                testId: "sound-toggle",
+              },
+            ]}
+          />
         </div>
       </div>
 

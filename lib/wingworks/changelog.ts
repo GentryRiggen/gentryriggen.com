@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.6.0",
+    date: "2026-12-26",
+    title: "One menu",
+    highlights: [
+      "The button with three lines at the top right opens the menu: sound, what's new, and all the other games",
+      "Every game on the site has the same menu now, each in its own colours",
+    ],
+  },
+  {
     version: "0.5.0",
     date: "2026-12-25",
     title: "Every part, right away",

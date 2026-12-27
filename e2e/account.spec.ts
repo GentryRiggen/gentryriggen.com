@@ -123,10 +123,12 @@ test("a pet made on one device is there on the next @smoke", async ({
   await tablet.page.getByLabel("Name your flameling").fill("Pip");
   await tablet.page.getByRole("button", { name: "Welcome home!" }).click();
   await openFlamelings(tablet.page);
+  await tablet.page.getByTestId("game-menu-open").click();
   await tablet.page.getByTestId("account-button").click();
   await signInFrom(tablet.page, server);
   // Back in the game it was asked from, signed in, and the pet goes up.
   await expect(tablet.page).toHaveURL(/\/flamelings$/);
+  await tablet.page.getByTestId("game-menu-open").click();
   await expect(tablet.page.getByTestId("account-button")).toHaveAttribute(
     "data-signed-in",
     "yes"
@@ -139,6 +141,7 @@ test("a pet made on one device is there on the next @smoke", async ({
   const phone = await device(browser, server);
   await openFlamelings(phone.page);
   await expect(phone.page.getByTestId("hatch-new")).toBeVisible();
+  await phone.page.getByTestId("game-menu-open").click();
   await phone.page.getByTestId("account-button").click();
   await signInFrom(phone.page, server);
   await expect(phone.page).toHaveURL(/\/flamelings$/);

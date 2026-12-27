@@ -12,7 +12,9 @@ import {
   useShipBuilderStore,
 } from "@/lib/ship-builder/state/store";
 
-jest.mock("@/components/ThemeToggle", () => () => null);
+jest.mock("@/components/ThemeProvider", () => ({
+  useTheme: () => ({ theme: "light", toggleTheme: () => undefined }),
+}));
 
 const store = () => useShipBuilderStore.getState();
 

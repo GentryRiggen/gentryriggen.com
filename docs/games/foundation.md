@@ -155,6 +155,31 @@ Commit references are `git show <sha>`.
       (`useVisibilityPause({ onPersist })`): iOS may not run a later handler.
 - [ ] Simple settings: `createStoredSetting` (cross-tab, throws-safe).
 
+## Design language: one menu, every game its own
+
+Every game keeps its world; what is around the game is the same everywhere,
+like a console's menu button. The code is `components/game-kit/menu/`.
+
+- [ ] **`<GameMenu look>` at the top right of the title screen** (or
+      `GameMenuButton` + `GameMenuPanel` when the game holds the open state):
+      always the three lines, never a gear, and the last thing in its row.
+      It replaces the game's own sound, account, What's new and home buttons
+      there. Controls used during play stay in play.
+- [ ] **Always the same order and words**: Sound (Sound, Music, Sound effects,
+      Voices), Options, the account, the game's own rows (How to play), What's
+      new, Start over (last, set apart, asks first), More games, and
+      gentryriggen.com. Icons are the menu's lucide ones.
+- [ ] **The game's look is `components/<slug>/menuLook.ts`** (`GameMenuLook`):
+      its ground, type, corners, switches, and one drawing of its own
+      (`ornament`). Two games must never look alike in a black-and-white
+      screenshot: change the shapes and the letters, not only the colour. It is
+      drawn on the page's body, so it names its own font variables.
+- [ ] **What's new is `<GameVersions look changelog>`**, in the same look.
+- [ ] **A clean picture** in `public/game-covers/` (`scripts/game-covers.mjs`:
+      no buttons, no words); the menu's test fails without one.
+- [ ] A dialog opened from the menu closes the menu first: the menu is drawn
+      over everything in the game but the account sheet.
+
 ## Accounts and cloud saves
 
 The site has one sign-in for every game (an emailed link, no password), and
@@ -186,8 +211,8 @@ it works and why.
       the game saves changes.
 - [ ] **`noteCloudStartedOver(slug)`** wherever the player starts over, or an
       empty game is taken for a lost one and the old one comes back.
-- [ ] **`<AccountButton game>`** where settings or the title screen live,
-      never over play, padded by the safe area if pinned; **one
+- [ ] **`account` on the game's menu** ("Design language"), or
+      `<AccountButton game>` elsewhere, never over play; **one
       `<CloudInvite game isDue>`** at the first real milestone ("Sign in to
       keep your … safe on any device"), shown once per device, never a nudge.
 - [ ] A save over 900,000 characters stays on the device ("too big"): keep

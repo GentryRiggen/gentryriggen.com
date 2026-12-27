@@ -1,4 +1,6 @@
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
+import { BUG_SAFARI_MENU } from "../menuLook";
 import { PAPER, Push } from "./kit";
 import Patch from "./Patch";
 
@@ -40,12 +42,7 @@ export default function Title({
             </span>
           )}
         </span>
-        <Push
-          label="Sound and settings"
-          icon="gear"
-          isIconOnly
-          onClick={onSettings}
-        />
+        <GameMenuButton look={BUG_SAFARI_MENU} onOpen={onSettings} />
       </div>
       <h1 className="bs-pop flex min-h-0 flex-1 items-center justify-center py-2">
         <Patch className="h-full max-h-[56vmin] w-auto drop-shadow-[0_12px_22px_rgba(15,30,8,0.5)]" />
