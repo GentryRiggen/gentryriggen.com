@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.82.0",
+    date: "2026-12-26",
+    title: "The big Titanic film",
+    highlights: [
+      "Pick the Titanic and tap Watch her last night: now hundreds of people run up the deck and jump off her, and slide down her stern as it stands on end",
+      "New shots: everybody running for the stern, everybody jumping, and holding on tight way up high",
+      "A new ending: the sun comes up, and the lifeboats row back and pick up every single person",
+      "Music! A whole orchestra plays along, with a new tune made just for this film",
+      "Two new buttons in the film turn the people and the music off and on",
+      "For grown-ups: the jumping crowd and the boats fetching everybody are made up. Turning Show people off or to lifeboats only takes them out of the film too",
+    ],
+  },
+  {
     version: "1.81.0",
     date: "2026-12-26",
     title: "Jump off every ship",

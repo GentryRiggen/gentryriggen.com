@@ -23,7 +23,20 @@ test("the Titanic's film plays, ends and goes back to her", async ({
     })
     .toBeGreaterThan(from);
 
-  await page.evaluate(() => window.__titanicFilm!.seek(191));
+  // The crowd and the music (1.82) are on, and each has its switch.
+  for (const id of ["shipwreck-film-people", "shipwreck-film-music"]) {
+    const button = page.getByTestId(id);
+    await page.keyboard.press("Shift");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+  }
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("shipwreck:v1")!).settings
+  );
+  expect(saved).toMatchObject({ filmPeople: false, filmMusic: false });
+
+  await page.evaluate(() => window.__titanicFilm!.seek(250));
   await page.getByTestId("shipwreck-film-done").click({ timeout: 60_000 });
   await expect(page.getByTestId("shipwreck-film-open")).toBeFocused();
   // Only the Titanic has one.

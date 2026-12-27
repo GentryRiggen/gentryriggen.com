@@ -7,17 +7,27 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import type { VoiceEngine } from "@/components/game-audio/primitives";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
+import { playCue } from "../audio/voices";
 import Icon from "../ui/Icon";
-import { PRIMARY, ROUND, SECONDARY } from "../ui/styles";
+import { PRIMARY, ROUND, ROUND_ON, SECONDARY } from "../ui/styles";
 import { FILM_S, SHOTS, shotStart } from "./film";
 import { createFilmStore, type FilmClock } from "./filmStore";
 import type { Night } from "./Night";
+import { createScorePlayer, type ScorePlayer } from "./scorePlayer";
 
 interface TitanicFilmProps {
   isSoundOn: boolean;
   onSound: () => void;
+  /** The crowd jumping from her rails (1.82). */
+  isPeopleOn: boolean;
+  onPeople: () => void;
+  isMusicOn: boolean;
+  onMusic: () => void;
+  /** The game's audio, for the score (null until it may sound). */
+  engine: () => VoiceEngine | null;
   /** Her run, for the game's sounds to follow (null: it has gone). */
   onRun: (run: PlaybackStore | null) => void;
   onBack: () => void;
@@ -47,15 +57,24 @@ const HIDE_AFTER_MS = 3500;
 const MOST_PIXELS = 1.5;
 const TOUCH_PIXELS = 1.25;
 const LEAST_PIXELS = 0.6;
+/** How much of the crowd a tablet or a phone draws. */
+const TOUCH_CROWD = 0.62;
 
 /**
  * The Titanic's last night as a film (1.72): her model and her real run,
- * drawn by the renderer in `Night`, with the game's own sounds. It takes the
+ * drawn by the renderer in `Night`, with the game's own sounds. Since 1.82
+ * a great crowd jumps from her and the boats fetch every one of them
+ * (`leapers`), over music written for it (`score`); each has its switch. It takes the
  * stage's place, so there is one WebGL context at a time.
  */
 export default function TitanicFilm({
   isSoundOn,
   onSound,
+  isPeopleOn,
+  onPeople,
+  isMusicOn,
+  onMusic,
+  engine,
   onRun,
   onBack,
 }: TitanicFilmProps) {
@@ -76,6 +95,13 @@ export default function TitanicFilm({
   const [shot, setShot] = useState(0);
   const [isShown, setShown] = useState(true);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // What the frame loop reads: it outlives every render.
+  const wants = useRef({ isSoundOn, isPeopleOn, isMusicOn, engine });
+  useEffect(() => {
+    wants.current = { isSoundOn, isPeopleOn, isMusicOn, engine };
+    night.current?.setPeople(isPeopleOn);
+  }, [isSoundOn, isPeopleOn, isMusicOn, engine]);
 
   /** Shows the controls, and puts them away again after a while. */
   const wake = useCallback(() => {
@@ -116,10 +142,9 @@ export default function TitanicFilm({
       c.film = 5;
     }
     const run = createFilmStore(c);
+    const isTouch = window.matchMedia("(pointer: coarse)").matches;
     pixels.current = Math.min(
-      window.matchMedia("(pointer: coarse)").matches
-        ? TOUCH_PIXELS
-        : MOST_PIXELS,
+      isTouch ? TOUCH_PIXELS : MOST_PIXELS,
       window.devicePixelRatio || 1
     );
     let raf = 0;
@@ -128,6 +153,18 @@ export default function TitanicFilm({
     let made: Night | null = null;
     let last = 0;
     let slow = 0;
+    let score: { player: ScorePlayer; on: VoiceEngine } | null = null;
+    const playScore = (isGoing: boolean) => {
+      const w = wants.current;
+      const e = w.isSoundOn ? w.engine() : null;
+      if (score && e && score.on !== e) {
+        score.player.dispose();
+        score = null;
+      }
+      if (e && w.isMusicOn && isGoing)
+        score = score ?? { player: createScorePlayer(e), on: e };
+      score?.player.update(c.film, isGoing && !!e && w.isMusicOn);
+    };
     let size = "";
     const element = canvas.current;
     const fail = () => {
@@ -167,6 +204,7 @@ export default function TitanicFilm({
         }
       }
       made.render(c.film, dt, c.isPlaying);
+      playScore(c.isPlaying);
       run.getState().tick(dt, now / 1000);
       // A gap (the app was away, a cut) says nothing about the speed.
       if (real < 0.25)
@@ -193,7 +231,12 @@ export default function TitanicFilm({
         .then(({ Night: N }) => {
           const track = run.getState().track;
           if (isStopped || !element || !track) return;
-          made = new N(element, track);
+          made = new N(element, track, isTouch ? TOUCH_CROWD : 1);
+          made.setPeople(wants.current.isPeopleOn);
+          made.onSplash = (far) => {
+            const e = wants.current.isSoundOn ? wants.current.engine() : null;
+            if (e && c.isPlaying) playCue(e, "plunk", 0.75 / (1 + far / 45));
+          };
           night.current = made;
           run.getState().play();
           onRun(run);
@@ -212,6 +255,7 @@ export default function TitanicFilm({
       if (timer !== null) clearTimeout(timer);
       element?.removeEventListener("webglcontextlost", onLost);
       night.current = null;
+      score?.player.dispose();
       onRun(null);
       made?.dispose(true);
       run.getState().reset();
@@ -369,18 +413,46 @@ export default function TitanicFilm({
         >
           <Icon name="back" className="size-8" />
         </button>
-        <button
-          type="button"
-          aria-label={isSoundOn ? "Turn sound off" : "Turn sound on"}
-          data-testid="shipwreck-film-sound"
-          onClick={() => {
-            onSound();
-            wake();
-          }}
-          className={ROUND}
-        >
-          <Icon name={isSoundOn ? "sound" : "mute"} className="size-8" />
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-label="People jumping in"
+            aria-pressed={isPeopleOn}
+            data-testid="shipwreck-film-people"
+            onClick={() => {
+              onPeople();
+              wake();
+            }}
+            className={isPeopleOn ? ROUND_ON : ROUND}
+          >
+            <Icon name="jump" className="size-8" />
+          </button>
+          <button
+            type="button"
+            aria-label="Music"
+            aria-pressed={isMusicOn}
+            data-testid="shipwreck-film-music"
+            onClick={() => {
+              onMusic();
+              wake();
+            }}
+            className={isMusicOn ? ROUND_ON : ROUND}
+          >
+            <Icon name={isMusicOn ? "music" : "music-off"} className="size-8" />
+          </button>
+          <button
+            type="button"
+            aria-label={isSoundOn ? "Turn sound off" : "Turn sound on"}
+            data-testid="shipwreck-film-sound"
+            onClick={() => {
+              onSound();
+              wake();
+            }}
+            className={ROUND}
+          >
+            <Icon name={isSoundOn ? "sound" : "mute"} className="size-8" />
+          </button>
+        </div>
       </div>
 
       {status === "ready" && isOver && (
@@ -430,7 +502,9 @@ export default function TitanicFilm({
                 <span className="shrink-0 text-amber-200 tabular-nums">
                   {now.clock}
                 </span>
-                <span className="leading-tight">{now.title}</span>
+                <span className="leading-tight">
+                  {isPeopleOn ? now.title : (now.quiet ?? now.title)}
+                </span>
               </p>
               <input
                 ref={bar}

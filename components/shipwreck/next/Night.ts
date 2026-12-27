@@ -31,6 +31,7 @@ import {
 } from "@/lib/shipwreck/sim/track";
 import { createCrowd } from "./boatsAndPeople";
 import { filmAt, type FilmMoment, type ShotInput, type ShotView } from "./film";
+import { createLeap, planLeap, rescueBoatAt, type Leap } from "./leapers";
 import { createParticles, type Puff } from "./particles";
 import { AIR_LAMPS, createPost } from "./post";
 import { createSea, MAX_SPLATS, type Splat } from "./sea";
@@ -68,6 +69,8 @@ export class Night {
   readonly camera = new PerspectiveCamera(42, 16 / 9, 0.8, 14000);
   moment: FilmMoment = filmAt(0);
   orbit: OrbitView | null = null;
+  /** Somebody hits the water, this far from the camera (m). */
+  onSplash: ((far: number) => void) | null = null;
 
   private gl: WebGLRenderer;
   private scene = new Scene();
@@ -86,6 +89,8 @@ export class Night {
   private copies: Material[] = [];
   private insides: { group: Group; dispose(): void }[] = [];
   private crowd: ReturnType<typeof createCrowd>;
+  private leap: Leap;
+  private isPreRoll = false;
   private debris: ReturnType<typeof createDebris>;
   private berg: ReturnType<typeof createBerg>;
   private floor: ReturnType<typeof createFloor>;
@@ -116,7 +121,9 @@ export class Night {
 
   constructor(
     canvas: HTMLCanvasElement,
-    private track: SimTrack
+    private track: SimTrack,
+    /** How much of the jumping crowd to draw (0..1). */
+    crowdShare = 1
   ) {
     this.gl = new WebGLRenderer({
       canvas,
@@ -177,6 +184,28 @@ export class Night {
         .map((e) => ({ index: e.index ?? 0, t: e.t })),
       track
     );
+    const poses = new Map<number, Matrix4>();
+    const leapPlan = planLeap(
+      (t, p) => {
+        let m = poses.get(t);
+        if (!m) {
+          poses.clear();
+          m = this.matrixOf(sampleTrack(track, t), "stern");
+          poses.set(t, m);
+        }
+        return p.applyMatrix4(m);
+      },
+      track.brokeAtT ?? 9240,
+      this.breakX,
+      this.whole.handles.recipe.boats.length,
+      crowdShare
+    );
+    this.leap = createLeap(this.shared, this.frames.whole, leapPlan);
+    this.crowd.comesBack = (i, t) => {
+      const b = rescueBoatAt(leapPlan, i, t);
+      // Nobody to fetch: they wait there together, as full as they left.
+      return b && !this.leap.isOn ? { ...b, aboard: Infinity } : b;
+    };
     this.debris = createDebris(this.shared, this.frames.stern, this.launches());
     this.berg = createBerg(
       this.shared,
@@ -197,6 +226,7 @@ export class Night {
     this.lamps = this.lanternPoints();
     this.scene.add(
       this.crowd.group,
+      this.leap.mesh,
       this.debris.mesh,
       this.berg.mesh,
       this.floor.mesh,
@@ -293,6 +323,11 @@ void main() {
     return g.matrix.clone();
   }
 
+  /** The jumping crowd, on or off. */
+  setPeople(isOn: boolean): void {
+    this.leap.isOn = isOn;
+  }
+
   resize(w: number, h: number, dpr: number): void {
     this.gl.setPixelRatio(dpr);
     this.gl.setSize(w, h, false);
@@ -319,12 +354,14 @@ void main() {
       // Run the water and steam in, on the last seconds before the cut.
       const pre = 5;
       this.owed = 0;
+      this.isPreRoll = true;
       for (let s = 0; s < pre; s += 0.05) {
         const t = Math.max(0, m.t - (pre - s) * this.rate);
         this.lastT = Math.max(0, t - 0.05 * this.rate);
         this.setNight(t);
         this.advance(0.05, true);
       }
+      this.isPreRoll = false;
       this.lastT = m.t;
       this.shake = 0;
     }
@@ -373,7 +410,13 @@ void main() {
       mix(0.02, 0.048, dark),
       mix(0.036, 0.08, dark)
     );
-    this.post.exposure.value = mix(1.15, 1.9, dark);
+    // First light in the last shot.
+    const { shot, u } = this.moment;
+    const dawn = shot.isLater ? mix(0.45, 1, u) : 0;
+    shared.uDawn.value = dawn;
+    if (dawn > 0) shared.uNight.value.setRGB(0.13, 0.115, 0.12);
+    this.leap.glow.value = dawn > 0 ? 0.05 : mix(0.09, 0.1, dark);
+    this.post.exposure.value = mix(1.15, 2.25, dark);
     const deep = t > 9370;
     shared.uSub.value = deep ? 2.6 : 0;
     this.floor.mesh.visible = deep;
@@ -405,6 +448,7 @@ void main() {
     this.berg.mesh.rotation.y = 0.4 + t * 0.00004;
 
     this.crowd.update(t, this.wall, main.matrixWorld, isWhole, f.power);
+    this.leap.update(t, this.wall, main.matrixWorld);
     for (const model of [this.whole, this.split])
       this.crowd.boats.forEach((b, i) => {
         if (b.isOut) model.handles.boats.hide(i);
@@ -744,6 +788,23 @@ void main() {
       }
     }
 
+    // ---- people going in, feet first and every other way
+    if (t > this.lastT && t < 9370) {
+      let heard = 0;
+      this.leap.hits(this.lastT, t, (o, x, z) => {
+        const hard = Math.min(1.6, 0.5 + o.p0.y / 22);
+        splats.push({ x, z, r: 1.5, push: -26 * hard, foam: 1.6, churn: 1.2 });
+        splats.push({ x, z, r: 2.6, push: 12 * hard, foam: 0.5, churn: 0.4 });
+        this.spray(x, z, 3 + 2.4 * hard, 7, Math.sign(o.v0.z) * 0.3);
+        if (!this.isPreRoll && heard < 2) {
+          heard += 1;
+          this.onSplash?.(
+            this.v2.set(x, 0, z).distanceTo(this.camera.position)
+          );
+        }
+      });
+    }
+
     // ---- where she meets the sea
     f.bodies.forEach((b, i) => {
       const m = mats[i];
@@ -836,7 +897,12 @@ void main() {
         lastY = y;
       }
       // All of this half under: her air comes boiling up over her.
-      if (shallow < 0 && shallow > -260 && t < 9370) {
+      if (
+        shallow < 0 &&
+        shallow > -260 &&
+        t < 9370 &&
+        !this.moment.shot.isLater
+      ) {
         const k = Math.exp(shallow / 70) * (rate > 0 ? 1 : 0.4);
         this.v2.set((from + to) / 2, 15, 0).applyMatrix4(m);
         for (let q = 0; q < 14; q += 1)
@@ -1145,6 +1211,7 @@ void main() {
         return new Vector3(x, y, z).applyMatrix4(g.matrixWorld);
       },
       boat: (i) => this.crowd.boats[i].position,
+      fetch: (i) => this.leap.plan.boats[i],
     };
     m.shot.view(input, view);
     if (this.orbit) {
@@ -1221,6 +1288,7 @@ void main() {
     for (const i of this.insides) i.dispose();
     for (const d of [
       this.crowd,
+      this.leap,
       this.debris,
       this.berg,
       this.floor,

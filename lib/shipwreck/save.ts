@@ -51,6 +51,13 @@ export interface ShipwreckSave {
      * new save version; an older build that drops it only shows its own.
      */
     people?: false | "boats" | "splash";
+    /**
+     * The Titanic's film (1.82): its jumping crowd and its music, each
+     * switched in the film. Missing: the crowd as `people` says, the music
+     * on. An older build that drops them only puts them back to that.
+     */
+    filmPeople?: boolean;
+    filmMusic?: boolean;
   };
   seen: {
     realNight: boolean;
@@ -183,6 +190,13 @@ export function peopleModeOf(save: ShipwreckSave): PeopleMode {
   return people === false ? "off" : (people ?? "everyone");
 }
 
+/** Whether the Titanic's film has its jumping crowd: its own switch, else
+ *  whether the game shows people in the water at all. */
+export function filmPeopleOf(save: ShipwreckSave): boolean {
+  const mode = peopleModeOf(save);
+  return save.settings.filmPeople ?? (mode === "everyone" || mode === "splash");
+}
+
 /** The save with another choice of the people shown. */
 export function withPeopleMode(
   save: ShipwreckSave,
@@ -190,6 +204,8 @@ export function withPeopleMode(
 ): ShipwreckSave {
   const settings = { ...save.settings };
   delete settings.people;
+  // The film follows the latest choice.
+  delete settings.filmPeople;
   if (mode === "off") settings.people = false;
   else if (mode !== "everyone") settings.people = mode;
   return { ...save, settings };
@@ -433,6 +449,12 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       settings.people === "boats" ||
       settings.people === "splash"
         ? { people: settings.people }
+        : {}),
+      ...(typeof settings.filmPeople === "boolean"
+        ? { filmPeople: settings.filmPeople }
+        : {}),
+      ...(typeof settings.filmMusic === "boolean"
+        ? { filmMusic: settings.filmMusic }
         : {}),
     },
     seen: {

@@ -140,8 +140,19 @@ export interface BoatState {
   quaternion: Quaternion;
 }
 
+/** A boat come back for those in the water (`leapers.ts`). */
+export interface BoatBack {
+  x: number;
+  z: number;
+  yaw: number;
+  aboard: number;
+  isRowing: boolean;
+}
+
 export interface Crowd {
   group: Group;
+  /** Where boat `i` is instead, when it goes back for people. */
+  comesBack: ((i: number, t: number) => BoatBack | null) | null;
   /** Lanterns' places, for the glow sprites (y −999: none). */
   lanterns: Vector3[];
   boats: BoatState[];
@@ -250,7 +261,7 @@ export function createCrowd(
     }
   };
   add(-78, 68, 7.6, 13.2, 28.19, 620, -78);
-  add(-135, -108, 0.5, 9.5, 25.15, 210, -136);
+  add(-135, -108, 0.5, 9.5, 22.4, 210, -136);
   add(-106, -92, 3, 11, 19.66, 90, -106);
   add(-79, -6, 11.4, 13.4, 25.15, 190, -80);
   const crowd = new InstancedMesh(standing, cloth, people.length);
@@ -323,8 +334,9 @@ export function createCrowd(
   const zero = new Matrix4().makeScale(0, 0, 0);
   const head = new Vector3();
 
-  return {
+  const crowdOut: Crowd = {
     group,
+    comesBack: null,
     lanterns,
     boats,
     update(t, wall, ship, isWhole, power) {
@@ -403,12 +415,22 @@ export function createCrowd(
           m2.makeRotationZ(Math.sin(wall * 0.9 + i * 2) * 0.012);
           q.multiply(new Quaternion().setFromRotationMatrix(m2));
         }
+        const back = crowdOut.comesBack?.(i, t) ?? null;
+        if (back) {
+          p.set(back.x, Math.sin(wall * 0.7 + i) * 0.05 - 0.52, back.z);
+          q.setFromAxisAngle(yAxis, back.yaw);
+        }
         st.position.copy(p);
         st.quaternion.copy(q);
         const k9 = b.length / 9.144;
         m.compose(p, q, s.set(k9, 1, k9));
         hulls.setMatrixAt(i, m);
         for (let k = 0; k < ABOARD; k += 1) {
+          // (Spread along it, however many are in.)
+          if (back && (k * 13) % ABOARD >= back.aboard) {
+            crew.setMatrixAt(i * ABOARD + k, zero);
+            continue;
+          }
           const seat = seats[i * ABOARD + k];
           const sway =
             st.isAfloat && k % 6 === 0 ? Math.sin(wall * 1.9 + i) * 0.16 : 0;
@@ -466,4 +488,5 @@ export function createCrowd(
       ropes.dispose();
     },
   };
+  return crowdOut;
 }
