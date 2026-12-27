@@ -457,7 +457,7 @@ export interface PlaybackState {
    * player picks a speed in it. Empty: nobody does.
    */
   splashWindows: readonly { from: number; to: number }[];
-  /** The big ship that comes for everybody (1.83), once it is worked out:
+  /** The big ship that comes for everybody (1.84), once it is worked out:
    *  the run goes on to its end. */
   rescue: RescueTime | null;
   camera: CameraId;

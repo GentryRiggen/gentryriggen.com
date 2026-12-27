@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { formatDuration } from "@/lib/ever-onward/engine/format";
 import {
@@ -8,7 +7,6 @@ import {
   isUniverseUnlocked,
 } from "@/lib/ever-onward/engine/progress";
 import type { SaveData, UniverseDef } from "@/lib/ever-onward/engine/types";
-import { EVER_ONWARD_VERSION } from "@/lib/ever-onward/version";
 import { prestigeLabel } from "@/lib/ever-onward/engine/prestige";
 import { PADLOCK_COLORS, PADLOCK_ROWS } from "@/lib/ever-onward/start/sprites";
 import {
@@ -20,8 +18,7 @@ import type { JumpPoint } from "@/lib/ever-onward/test/jump";
 import type { MapPreset } from "@/lib/ever-onward/test/mapJump";
 import { uiFor } from "./universes";
 import TestModePanel from "./game/TestModePanel";
-import AccountButton from "@/components/account/AccountButton";
-import MusicToggle from "./audio/MusicToggle";
+import EverOnwardMenu from "./EverOnwardMenu";
 import PixelSprite from "./start/PixelSprite";
 import RetroLabel from "./start/RetroLabel";
 import RetroPage from "./start/RetroPage";
@@ -29,7 +26,6 @@ import RetroText from "./start/RetroText";
 import {
   retroFocusClass,
   retroHeadingClass,
-  retroLinkClass,
   retroPanelClass,
 } from "./start/retroStyles";
 
@@ -330,22 +326,8 @@ export default function Hub({ save, isRecovered, onPlay, testMode }: HubProps) {
           More universes on the way. Your game saves on this device, and to your
           account when you sign in.
         </p>
-        <footer className="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 self-center bg-[#02030a]/75 px-3 py-1 font-mono text-xs text-slate-200">
-          <Link href="/ever-onward/versions" className={retroLinkClass}>
-            v{EVER_ONWARD_VERSION} · what&apos;s new
-          </Link>
-          <Link href="/" className={retroLinkClass}>
-            gentryriggen.com
-          </Link>
-        </footer>
       </main>
-      <AccountButton
-        game="ever-onward"
-        isCompact
-        isSquare
-        className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-30 touch-manipulation border-2 border-amber-500/70 bg-slate-950/70 text-amber-200 hover:border-amber-300"
-      />
-      <MusicToggle className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-30" />
+      <EverOnwardMenu className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-30" />
     </RetroPage>
   );
 }

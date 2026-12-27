@@ -17,6 +17,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.18.0",
+    date: "2026-12-26",
+    title: "A menu in the clouds",
+    highlights: [
+      "The button with three lines on the worlds list opens the menu: sound, music, the ghost plane, signing in, what's new and all the other games",
+    ],
+  },
+  {
     version: "1.17.0",
     date: "2026-12-18",
     title: "Your planes on any device",

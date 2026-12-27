@@ -1,33 +1,24 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import AccountButton from "@/components/account/AccountButton";
 import CloudInvite from "@/components/account/CloudInvite";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { canPrestige } from "@/lib/plane-builder/economy/progress";
 import { LEVEL_ORDER, LEVELS } from "@/lib/plane-builder/levels";
 import type { LevelId } from "@/lib/plane-builder/levels/types";
 import { usePlaneBuilderStore } from "@/lib/plane-builder/state/store";
-import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import ConfirmPrestige from "./ConfirmPrestige";
 import ConfirmRestart from "./ConfirmRestart";
 import DailyCard from "./DailyCard";
 import { percentOf } from "./format";
 import LeaderboardCard from "./LeaderboardCard";
-import GhostToggle from "./GhostToggle";
-import SoundToggle from "./SoundToggle";
+import PlaneMenu from "./PlaneMenu";
 import {
   cardClass,
   coinButtonClass,
-  focusRingClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from "./styles";
-
-/** The account's round button, in the menu's own colours. */
-const ACCOUNT_BUTTON_CLASS =
-  "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700";
 
 export default function LevelSelect() {
   const progress = usePlaneBuilderStore((s) => s.progress);
@@ -61,26 +52,12 @@ export default function LevelSelect() {
         className="mx-auto flex min-h-full max-w-2xl flex-col gap-4 p-4 sm:p-6"
       >
         <header className="flex items-center justify-between gap-3">
-          <div className="flex items-baseline gap-3 rounded-2xl bg-white/80 px-3 dark:bg-slate-900/80">
+          <div className="rounded-2xl bg-white/80 px-3 dark:bg-slate-900/80">
             <h1 className="text-3xl font-extrabold text-sky-900 dark:text-sky-100">
               Plane Builder
             </h1>
-            <Link
-              href="/plane-builder/versions"
-              className={`inline-flex min-h-11 items-center rounded text-sm font-medium text-sky-800 underline dark:text-sky-300 ${focusRingClass}`}
-            >
-              v{PLANE_BUILDER_VERSION}
-            </Link>
           </div>
-          <div className="flex items-center gap-2">
-            <GhostToggle />
-            <SoundToggle />
-            <AccountButton
-              game="plane-builder"
-              isCompact
-              className={ACCOUNT_BUTTON_CLASS}
-            />
-          </div>
+          <PlaneMenu />
         </header>
 
         {/* Renders nothing until leaderboards are reachable. */}

@@ -26,7 +26,7 @@ const NOT_THE_BOATS =
 /** ... off a ship whose people really all stayed safe aboard (1.81). */
 const FOR_FUN =
   "Then everybody jumps into the water just for fun, and a big ship comes and picks up every one of them. That never really happened, and nobody is ever shown hurt.";
-/** ... with nothing else of her people to tell (the Queen Mary, 1.83). */
+/** ... with nothing else of her people to tell (the Queen Mary, 1.84). */
 const JUST_FOR_FUN =
   "In this game everybody jumps into the water just for fun, and a big ship comes and picks up every one of them. That never really happened, and nobody is ever shown hurt.";
 /** ... when another ship bumps in, which may not sink her. */

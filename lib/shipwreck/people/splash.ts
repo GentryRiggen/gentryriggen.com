@@ -162,7 +162,7 @@ export interface SplashPerson {
   safeT: number;
   craft: number;
   seat: number;
-  /** The big ship's (1.83): no boat (`craft` −1), up a net of hers. */
+  /** The big ship's (1.84): no boat (`craft` −1), up a net of hers. */
   net?: NetWay;
   /** How big the splash is (1 a hop). */
   splash: number;
@@ -176,7 +176,7 @@ export interface SplashPlan {
   windows: readonly { from: number; to: number }[];
   /** Where the movie camera watches each burst from. */
   shots: SplashShot[];
-  /** The big ship that comes for them (1.83). */
+  /** The big ship that comes for them (1.84). */
   rescue?: Rescue;
 }
 
@@ -200,7 +200,7 @@ export interface SplashOptions {
    */
   isEveryone?: boolean;
   /**
-   * The big ships that could come for a crowd of this many (1.83), best
+   * The big ships that could come for a crowd of this many (1.84), best
    * first; and when the run's story ends (its last frame if missing).
    */
   rescue?: { by: readonly Rescuer[]; people: number; endT?: number };

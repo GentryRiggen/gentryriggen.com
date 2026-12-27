@@ -17,7 +17,7 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: "1.83.0",
+    version: "1.84.0",
     date: "2026-12-26",
     title: "A big ship saves everybody",
     highlights: [
@@ -28,6 +28,15 @@ export const CHANGELOG: readonly Release[] = [
       "Music in Play! It changes with the night: calm, scary, jumping, and happy when everybody is safe",
       "Help has a Music button to turn it off, and Help now scrolls when it is long",
       "For grown-ups: the big crowd and its rescue are made up. Nobody is shown on the Arizona, the Lexington or the Edmund Fitzgerald, or in the Normandie's and the Queen Elizabeth's own fires",
+    ],
+  },
+  {
+    version: "1.83.0",
+    date: "2026-12-26",
+    title: "Under the waterline",
+    highlights: [
+      "The new menu at the top right of the start screen lies under the water: sound, signing in, what's new and all the other games",
+      "You can turn the sound on or off before you pick a ship",
     ],
   },
   {

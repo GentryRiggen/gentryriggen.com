@@ -18,7 +18,7 @@ const AFTER: RescueTime = {
   clockS: 6000,
 };
 
-describe("the big ship's part of the timeline (1.83)", () => {
+describe("the big ship's part of the timeline (1.84)", () => {
   it("is a fifth of the bar, and the bar goes back and forth", () => {
     expect(barOf(-5, -5, 1020, AFTER)).toBe(0);
     expect(barOf(940, -5, 1020, AFTER)).toBeCloseTo(1 - RESCUE_BAR);

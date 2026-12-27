@@ -26,7 +26,7 @@ function PopOff() {
 interface HudProps {
   /** The top-left slot (the planet picker). */
   left?: ReactNode;
-  /** Under the points, top-right (the sound button). */
+  /** The top-right corner (the menu). */
   right?: ReactNode;
 }
 
@@ -36,19 +36,20 @@ export default function Hud({ left, right }: HudProps) {
   const points = useGameStore((s) => s.progress.points);
   const start = PLANETS[planetId].population;
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 grid grid-cols-[1fr_auto_1fr] items-start gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]">
-      <div className="pointer-events-auto justify-self-start">{left}</div>
-      <div className="relative flex w-[min(78vw,26rem)] flex-col items-center gap-2 sm:w-[28rem]">
+    <div className="pointer-events-none absolute inset-x-0 top-0 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="pointer-events-auto row-span-2">{left}</div>
+      <div className="relative z-10 flex w-full max-w-[28rem] flex-col items-center gap-2 justify-self-center">
         <div className="flex items-center gap-2">
           <Odometer key={planetId} value={start} />
-          <span className="text-3xl sm:text-5xl" aria-hidden="true">
+          <span className="hidden text-5xl sm:inline" aria-hidden="true">
             {PLANETS[planetId].peopleIcon}
           </span>
         </div>
         <HealthBar />
         <PopOff />
       </div>
-      <div className="flex flex-col items-end gap-2 justify-self-end">
+      <div className="pointer-events-auto">{right}</div>
+      <div className="col-span-2 col-start-2 flex flex-col items-end gap-2">
         <div className="rounded-full bg-black/55 px-3 py-1 font-mono text-xl font-black tabular-nums text-yellow-300 sm:text-3xl">
           <span aria-hidden="true">⭐ </span>
           <span aria-label={`${formatInt(points)} points`}>
@@ -56,7 +57,6 @@ export default function Hud({ left, right }: HudProps) {
           </span>
         </div>
         <NextUnlock />
-        {right && <div className="pointer-events-auto">{right}</div>}
       </div>
     </div>
   );

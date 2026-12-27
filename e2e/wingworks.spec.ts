@@ -20,7 +20,7 @@ test("the hangar fits the screen without scrolling sideways @smoke", async ({
     () => document.documentElement.scrollWidth - window.innerWidth
   );
   expect(overflow).toBeLessThanOrEqual(0);
-  await expect(page.getByTestId("sound-toggle")).toBeVisible();
+  await expect(page.getByTestId("game-menu-open")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -189,12 +189,14 @@ test("a crazy plane flies: balloons rise, the booster button fires and they drop
 
 test("the sound switch is remembered across a reload", async ({ page }) => {
   await open(page);
+  await page.getByTestId("game-menu-open").click();
   const toggle = page.getByTestId("sound-toggle");
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await page.reload();
   await page.waitForFunction(() => Boolean(window.__wingworks));
+  await page.getByTestId("game-menu-open").click();
   await expect(page.getByTestId("sound-toggle")).toHaveAttribute(
     "aria-checked",
     "false"

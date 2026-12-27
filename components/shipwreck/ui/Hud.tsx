@@ -167,7 +167,7 @@ interface HudProps {
   runId: number;
   /** The sound button (top of the right column); hidden when not given. */
   sound?: { isOn: boolean; onToggle: () => void };
-  /** The music's own switch, in Help (1.83). */
+  /** The music's own switch, in Help (1.84). */
   music?: { isOn: boolean; onToggle: () => void };
   /** Hidden under the end card (kept mounted so captions and panels stay). */
   hidden?: boolean;

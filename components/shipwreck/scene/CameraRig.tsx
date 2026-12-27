@@ -567,7 +567,7 @@ export default function CameraRig({
       return;
     }
 
-    // The big ship coming for everybody (1.83). After the run her wreck may be
+    // The big ship coming for everybody (1.84). After the run her wreck may be
     // miles down: every camera comes up to watch, the free one to look round
     // from there.
     const rescue = runtime.rescue;

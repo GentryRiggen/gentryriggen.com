@@ -198,7 +198,7 @@ the jumping is made up.
 - `score.ts` is the music as notes placed by the shots, our own tune; `scorePlayer.ts` plays it. Never use a real film's or song's melody.
 - The film's people and music buttons save `settings.filmPeople` and `settings.filmMusic`; the grown-ups' Show people choice resets the first.
 
-## A big ship comes for everybody (1.83.0)
+## A big ship comes for everybody (1.84.0)
 
 Gentry: "Add the big crowd and music there too. Also my son wants whichever ships to come save the people eventually. Need a way to make the timeline work still"; all ships; and not everybody ending up in a lifeboat.
 

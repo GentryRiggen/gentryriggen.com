@@ -515,7 +515,7 @@ export default function NightScene({
             reducedMotion={reducedMotion}
           />
         )}
-        {/* And the big ship that comes for them all (1.83). */}
+        {/* And the big ship that comes for them all (1.84). */}
         <RescueShip
           key={`rescue-${spec.id}-${story}`}
           store={store}

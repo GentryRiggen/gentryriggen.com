@@ -196,7 +196,7 @@ describe("camera bounds", () => {
 
   it("portrait screens stand further back, landscape not at all", () => {
     expect(portraitPullBack(1133 / 744)).toBe(1);
-    expect(portraitPullBack(744 / 1133)).toBeCloseTo(1.83, 2);
+    expect(portraitPullBack(744 / 1133)).toBeCloseTo(1.84, 2);
     expect(portraitPullBack(0.3)).toBe(1.9);
   });
 

@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.44.0",
+    date: "2026-12-26",
+    title: "The blueprint menu",
+    highlights: [
+      "The button with three lines at the top right opens the menu, drawn like a ship's plan: sound, voices, dark mode, signing in, what's new and all the other games",
+      "The bar at the top has more room for your ship's name",
+    ],
+  },
+  {
     version: "2.43.0",
     date: "2026-12-18",
     title: "Your ships on any device",

@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.100.0",
+    date: "2026-12-26",
+    title: "The menu",
+    highlights: [
+      "The gear is now the menu, in your faction's light: sound, options, your account, How to play, the opening and What's new, in the same order as every other game on the site.",
+      "The other games and the way back to gentryriggen.com are at the bottom.",
+      "What's new has been redrawn to match.",
+    ],
+  },
+  {
     version: "0.99.0",
     date: "2026-12-25",
     title: "You had it",

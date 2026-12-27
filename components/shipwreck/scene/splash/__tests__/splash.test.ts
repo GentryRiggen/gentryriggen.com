@@ -288,7 +288,7 @@ describe("everybody jumps (1.80)", () => {
   });
 });
 
-/** The big ship that comes for everybody (1.83), as the scene asks for it. */
+/** The big ship that comes for everybody (1.84), as the scene asks for it. */
 const RESCUES = (
   ["titanic", "lusitania", "concordia", "vasa", "mary", "icon"] as const
 ).map((ship) => {
@@ -359,7 +359,7 @@ describe.each(RESCUES.map((n) => [n.ship, n] as const))(
 describe("where nobody falls in", () => {
   /** The brief's list, on its own: never add a ship to the game's. */
   const NEVER = ["arizona", "lexington", "fitzgerald"] as const;
-  /** Real fires: nobody shown in the story, whoever plays it (1.83). */
+  /** Real fires: nobody shown in the story, whoever plays it (1.84). */
   const NEVER_STORIES = ["normandie", "elizabeth", "endurance"] as const;
 
   it("is the excluded ships, as the ship or as the story", () => {

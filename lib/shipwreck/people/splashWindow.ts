@@ -164,7 +164,7 @@ function whenStill(track: SimTrack): readonly SplashBurst[] {
  * Never anybody in the water, as the ship or as the story: war graves and
  * the Fitzgerald, whose crew's families are living; and the $1 Yacht, who
  * has her own people. (The liners with nobody at her boats, and the Vasa,
- * have jumpers since 1.83: just for fun, and all picked up.)
+ * have jumpers since 1.84: just for fun, and all picked up.)
  */
 export const NO_SPLASHES: readonly WreckId[] = [
   "arizona",

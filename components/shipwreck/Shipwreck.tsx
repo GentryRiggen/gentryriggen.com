@@ -462,7 +462,7 @@ export default function Shipwreck() {
   );
   const recorded = useRef<number | null>(null);
   const atEnd = useAtStoryEnd(playback);
-  // Her own ending, to record: the big ship may still be coming (1.83).
+  // Her own ending, to record: the big ship may still be coming (1.84).
   const isStoryOver = useStore(playback, (s) =>
     isAtRunEnd({ ...s, rescue: null })
   );
@@ -1526,6 +1526,7 @@ export default function Shipwreck() {
       )}
       {screen === "title" && (
         <TitleScreen
+          sound={sound}
           ship={ship}
           onShip={browseShip}
           isShipDrawn={drawn === ship && !isStageWaiting}

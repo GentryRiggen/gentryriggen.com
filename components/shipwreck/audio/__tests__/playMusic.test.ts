@@ -18,7 +18,7 @@ const BASE = {
   splashWindows: [],
 } as unknown as Parameters<typeof musicMood>[0];
 
-describe("the music in the game (1.83)", () => {
+describe("the music in the game (1.84)", () => {
   it("follows the night, from calm to the big ship", () => {
     const heard = new Set<string>();
     for (let t = -5; t < end; t += 2) {

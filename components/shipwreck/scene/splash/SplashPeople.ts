@@ -44,7 +44,7 @@ const CRAFTS = 9;
 /** Everybody jumps (1.80): a crowd, and boats enough for all of them. */
 const EVERYONE = 170;
 const EVERYONE_CRAFTS = 26;
-/** ... and with a big ship coming for them (1.83), per tier. */
+/** ... and with a big ship coming for them (1.84), per tier. */
 const CROWD = { high: 520, medium: 440, low: 300 } as const;
 /** Working it out takes this much of a frame (ms). */
 const PLAN_MS = 5;

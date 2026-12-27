@@ -2794,8 +2794,9 @@ export default function Hardpoint() {
       {isAccountOpen && !isLocked && !isConflictShown && (
         <AccountSheet onClose={() => setIsAccountOpen(false)} />
       )}
-      {isSettingsOpen && !isLocked && (
+      {isSettingsOpen && !isLocked && !isConfirmingStartOver && (
         <SettingsSheet
+          faction={activeFaction(save)}
           isQuickEnemy={save.settings.isQuickEnemy}
           isChatterOn={save.settings.isChatterOn}
           onToggleQuick={() => toggleSetting("isQuickEnemy")}

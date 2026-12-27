@@ -4212,7 +4212,7 @@ export function isAtRunEnd(s: {
   rammerTrack: SimTrack | null;
   done: boolean;
   t: number;
-  /** The big ship that comes after it (1.83): the end is hers then. */
+  /** The big ship that comes after it (1.84): the end is hers then. */
   rescue?: RescueTime | null;
 }): boolean {
   const end = runEndT(s.track, s.rammerTrack, s.done);

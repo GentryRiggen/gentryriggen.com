@@ -100,7 +100,7 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
       // show the latest event just before `s.t`, or none. Never a later one.
       const seek = s.t < prev.t || s.t - prev.t > CAPTION_RECENT_S;
       if (!(s.t > prev.t) && !seek) return;
-      // The big ship coming for everybody (1.83), and everybody aboard.
+      // The big ship coming for everybody (1.84), and everybody aboard.
       if (s.rescue) {
         const { from, to, ship } = s.rescue;
         const name = getShip(ship).name;

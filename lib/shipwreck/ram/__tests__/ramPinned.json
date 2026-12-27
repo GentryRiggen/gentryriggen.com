@@ -230,7 +230,7 @@
           "compartmentId": "hold3",
           "areaM2": 107.3097714340426,
           "zLow": 0,
-          "zHigh": 11.83,
+          "zHigh": 11.84,
           "x": 73.63765824278815,
           "side": "port"
         },
@@ -238,7 +238,7 @@
           "compartmentId": "hold3",
           "areaM2": 107.3097714340426,
           "zLow": 0,
-          "zHigh": 11.83,
+          "zHigh": 11.84,
           "x": 73.63765824278815,
           "side": "starboard"
         },
@@ -246,7 +246,7 @@
           "compartmentId": "hold2",
           "areaM2": 81.66352550258638,
           "zLow": 0,
-          "zHigh": 11.83,
+          "zHigh": 11.84,
           "x": 86.76,
           "side": "port"
         },
@@ -254,7 +254,7 @@
           "compartmentId": "hold2",
           "areaM2": 81.66352550258638,
           "zLow": 0,
-          "zHigh": 11.83,
+          "zHigh": 11.84,
           "x": 86.76,
           "side": "starboard"
         },
@@ -262,7 +262,7 @@
           "compartmentId": "hold1",
           "areaM2": 51.78309328184925,
           "zLow": 0,
-          "zHigh": 11.83,
+          "zHigh": 11.84,
           "x": 102.3,
           "side": "port"
         },
@@ -270,7 +270,7 @@
           "compartmentId": "hold1",
           "areaM2": 51.78309328184925,
           "zLow": 0,
-          "zHigh": 11.83,
+          "zHigh": 11.84,
           "x": 102.3,
           "side": "starboard"
         },
@@ -278,7 +278,7 @@
           "compartmentId": "fore-peak",
           "areaM2": 26.140782789877097,
           "zLow": 0,
-          "zHigh": 11.83,
+          "zHigh": 11.84,
           "x": 116.02,
           "side": "port"
         },
@@ -286,7 +286,7 @@
           "compartmentId": "fore-peak",
           "areaM2": 26.140782789877097,
           "zLow": 0,
-          "zHigh": 11.83,
+          "zHigh": 11.84,
           "x": 116.02,
           "side": "starboard"
         }

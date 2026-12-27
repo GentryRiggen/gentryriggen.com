@@ -4,7 +4,7 @@ import { sampleTrack } from "@/lib/shipwreck/sim/track";
 import { CUES } from "../next/score";
 
 /**
- * The film's own music in the game itself (1.83): which stretch of the score
+ * The film's own music in the game itself (1.84): which stretch of the score
  * goes with what is on the stage. The night runs at any speed and stops
  * anywhere, so each stretch simply goes round by the wall clock, and changes
  * when the story does.

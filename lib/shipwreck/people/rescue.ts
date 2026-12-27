@@ -4,7 +4,7 @@ import type { V3 } from "../walk/slope";
 import type { SplashShape } from "./splashShape";
 
 /**
- * The big ship that comes for everybody (1.83), pure: at the end of the
+ * The big ship that comes for everybody (1.84), pure: at the end of the
  * story (or, off a ship that stays up, once they have all jumped) she steams
  * in beside the crowd, lets her nets down, and every one of them swims over,
  * climbs up and waves from her deck. She lies still from `alongT`, so
@@ -106,7 +106,7 @@ export function rescueLivery(ship: ShipId, story: WreckId): string | null {
   return null;
 }
 
-/** The rescue as the timeline knows it: a last part of the run (1.83). */
+/** The rescue as the timeline knows it: a last part of the run (1.84). */
 export interface RescueTime {
   ship: ShipId;
   /** Shown seconds: she comes, and it is over. */

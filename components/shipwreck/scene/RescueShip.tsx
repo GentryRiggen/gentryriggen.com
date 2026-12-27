@@ -26,7 +26,7 @@ import { applyBodyPose } from "../model/pose";
 import type { SceneRuntime } from "./runtime";
 
 /**
- * The big ship that comes for everybody (1.83): one of the game's own ships
+ * The big ship that comes for everybody (1.84): one of the game's own ships
  * at a light tier, posed from `lib/shipwreck/people/rescue.ts`, with her nets
  * down her side. Built as soon as the run knows who she is, so nothing is
  * built in the middle of the rescue.

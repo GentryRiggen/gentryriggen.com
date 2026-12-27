@@ -13,7 +13,7 @@ const KEEP_S = 4;
 /** Under the sea, the horns and the splashes. */
 const LEVEL = 0.75;
 
-/** The film's music under the game itself (1.83), `playMusic.ts`. */
+/** The film's music under the game itself (1.84), `playMusic.ts`. */
 export function usePlayMusic(
   store: PlaybackStore,
   engine: () => VoiceEngine | null,

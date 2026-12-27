@@ -1,4 +1,6 @@
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
+import { HARDPOINT_MENU } from "../menuLook";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import type { MatchMode } from "@/lib/hardpoint/match";
@@ -329,15 +331,11 @@ export default function TitleScreen({
         }`}
       >
         <SoundToggles />
-        <button
-          type="button"
-          data-testid="hp-settings-open"
-          aria-label="Settings"
-          onClick={onSettings}
-          className={`${TEXT_BUTTON} flex size-11 items-center justify-center text-white hp-big:size-14`}
-        >
-          <CogIcon />
-        </button>
+        <GameMenuButton
+          look={HARDPOINT_MENU}
+          testId="hp-settings-open"
+          onOpen={onSettings}
+        />
       </div>
       <main
         data-testid="hp-title"
@@ -663,23 +661,5 @@ function TitlePicture({
       {/* safe-area-ok: light only, nothing touchable */}
       <div className="absolute inset-x-0 bottom-0 h-[55%] bg-[linear-gradient(to_top,rgba(6,10,15,.72)_20%,rgba(6,10,15,.35)_60%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[55%] landscape:bg-[linear-gradient(to_right,rgba(6,10,15,.7)_30%,rgba(6,10,15,.3)_70%,transparent)]" />
     </div>
-  );
-}
-
-/** A cog with eight square teeth, as blocky as the name beside it. */
-function CogIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinejoin="round"
-      className="size-6 hp-big:size-7"
-    >
-      <path d="M10.3 4.9L10.4 1.9L13.6 1.9L13.7 4.9L15.8 5.8L18.0 3.7L20.3 6.0L18.2 8.2L19.1 10.3L22.1 10.4L22.1 13.6L19.1 13.7L18.2 15.8L20.3 18.0L18.0 20.3L15.8 18.2L13.7 19.1L13.6 22.1L10.4 22.1L10.3 19.1L8.2 18.2L6.0 20.3L3.7 18.0L5.8 15.8L4.9 13.7L1.9 13.6L1.9 10.4L4.9 10.3L5.8 8.2L3.7 6.0L6.0 3.7L8.2 5.8z" />
-      <circle cx="12" cy="12" r="2.9" />
-    </svg>
   );
 }

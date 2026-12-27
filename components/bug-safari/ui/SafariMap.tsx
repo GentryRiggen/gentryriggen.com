@@ -1,4 +1,6 @@
 import { placeUrl, trickUrl } from "@/lib/bug-safari/art";
+import GameMenuButton from "@/components/game-kit/menu/GameMenuButton";
+import { BUG_SAFARI_MENU } from "../menuLook";
 import { helperTitle, nextHelperTitle } from "@/lib/bug-safari/helps";
 import { mastered, SNEAKY } from "@/lib/bug-safari/hiding";
 import { MYSTERY_AT, suspects } from "@/lib/bug-safari/mystery";
@@ -21,7 +23,6 @@ import {
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import Icon, { type IconId } from "./icons";
 import { hiders } from "./HideGame";
-import { Push } from "./kit";
 
 interface SafariMapProps {
   progress: Progress;
@@ -122,12 +123,7 @@ export default function SafariMap({
             {helps}
           </button>
         )}
-        <Push
-          label="Sound and settings"
-          icon="gear"
-          isIconOnly
-          onClick={onSettings}
-        />
+        <GameMenuButton look={BUG_SAFARI_MENU} onOpen={onSettings} />
       </header>
 
       {/* The trail map, unfolded, with a photo taped on for every place. */}

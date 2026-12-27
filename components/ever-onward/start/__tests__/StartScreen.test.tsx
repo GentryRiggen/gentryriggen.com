@@ -83,11 +83,13 @@ describe("StartScreen", () => {
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
-  it("starts when tapping the background but not the footer links", async () => {
+  it("starts when tapping the background but not in the menu", async () => {
     const user = userEvent.setup();
     const onStart = jest.fn();
     render(<StartScreen hasSave={false} startedIds={[]} onStart={onStart} />);
-    await user.click(screen.getByRole("link", { name: /what's new/ }));
+    await user.click(screen.getByTestId("game-menu-open"));
+    await user.click(screen.getByTestId("menu-music"));
+    await user.click(screen.getByTestId("game-menu-close"));
     expect(onStart).not.toHaveBeenCalled();
     await user.click(screen.getByTestId("eo-start"));
     expect(onStart).toHaveBeenCalledTimes(1);
