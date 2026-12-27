@@ -109,6 +109,19 @@ void main() {
   c = mix(c, vec3(0.0004, 0.0016, 0.0026), smoothstep(0.0, -0.004, d.y));
   // Eyes used to the dark see more of it.
   c *= 1.0 + 55.0 * max(0.0, uNight.r - 0.012);
+  if (uDawn > 0.0) {
+    // The sun not up yet: rose and gold low in the east (-z), blue above.
+    float up = max(d.y, 0.0);
+    float east = pow(0.5 - 0.5 * d.z / max(0.05, length(d.xz)), 2.2);
+    vec3 first = mix(vec3(0.075, 0.10, 0.17), vec3(0.018, 0.035, 0.085), smoothstep(0.0, 0.6, up));
+    first += vec3(0.62, 0.20, 0.10) * exp(-up * 7.5) * (0.12 + 0.88 * east);
+    first += vec3(0.75, 0.42, 0.12) * exp(-up * 22.0) * east;
+    // Thin bars of cloud, lit from under.
+    float bar = texture2D(uNoise, vec2(atan(d.x, -d.z) * 0.35, up * 3.2)).r;
+    first += vec3(0.42, 0.14, 0.10) * smoothstep(0.52, 0.75, bar) * exp(-pow((up - 0.16) * 9.0, 2.0)) * east;
+    first *= step(-0.004, d.y);
+    c = mix(c, first, uDawn);
+  }
   // A rocket lights the haze round it.
   c += uFlash * 0.0016 * pow(max(0.0, dot(d, normalize(uFlashPos - cameraPosition))), 6.0);
   gl_FragColor = vec4(c, 1.0);
@@ -155,13 +168,14 @@ void main() {
       uniforms: {
         uTime: shared.uTime,
         uMirror: shared.uMirror,
+        uDawn: shared.uDawn,
         uDpr: { value: gl.getPixelRatio() },
       },
-      vertexShader: `attribute vec3 aCol; attribute float aSize; uniform float uTime; uniform float uDpr; uniform float uMirror; varying vec3 vCol;
+      vertexShader: `attribute vec3 aCol; attribute float aSize; uniform float uTime; uniform float uDpr; uniform float uMirror; uniform float uDawn; varying vec3 vCol;
 void main() {
   float low = 1.0 - smoothstep(0.0, 2600.0, position.y);
   float tw = 1.0 + (0.15 + 0.45 * low) * sin(uTime * (3.0 + aSize) + position.x * 0.37);
-  vCol = aCol * tw * smoothstep(0.0, 260.0, position.y) * (uMirror > 0.5 ? 0.22 : 1.0);
+  vCol = aCol * tw * smoothstep(0.0, 260.0, position.y) * (uMirror > 0.5 ? 0.22 : 1.0) * (1.0 - 0.85 * uDawn);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = aSize * uDpr;
 }`,

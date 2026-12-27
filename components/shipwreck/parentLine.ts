@@ -48,7 +48,7 @@ const PEOPLE = "{people}";
 
 /** Her facts; `PEOPLE` is where what this game shows of people goes. */
 const FACTS: Record<ShipId, string> = {
-  titanic: `Based on the real sinking of the Titanic in 1912. More than 1,500 people died. ${PEOPLE} You can walk her open decks and some of her rooms.`,
+  titanic: `Based on the real sinking of the Titanic in 1912. More than 1,500 people died. ${PEOPLE} The rescue at the end of the film, with every person picked up, is made up too. You can walk her open decks and some of her rooms.`,
   olympic: `This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. ${PEOPLE} You can walk her open decks and some of her rooms.`,
   lusitania: `This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. ${PEOPLE} You can walk her open decks.`,
   empress: `This is the Empress of Ireland in 1914. In fog on the St. Lawrence River in Canada, the coal ship Storstad crashed into her side, and she sank in about 14 minutes. 1,012 people died. ${PEOPLE}`,

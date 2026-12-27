@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 import { mix, smooth } from "./shared";
 
 /**
- * The film: thirteen shots over three minutes. Each has its stretch of the
+ * The film: seventeen shots over four minutes. Each has its stretch of the
  * night (seconds after the collision), how long it runs, and where the
  * camera is. Places are from the ship: x toward her bow, y up from the sea,
  * z to starboard, measured from her middle at the surface.
@@ -24,6 +24,8 @@ export interface ShotInput {
   /** Her middle at the surface. */
   home: Vector3;
   boat(i: number): Vector3;
+  /** Where boat `i` stops for the people in the water (`leapers.ts`). */
+  fetch(i: number): { x: number; z: number };
 }
 
 export interface Shot {
@@ -32,6 +34,10 @@ export interface Shot {
   dur: number;
   clock: string;
   title: string;
+  /** The title with the jumping crowd turned off, where it differs. */
+  quiet?: string;
+  /** Hours after she has gone: the sea is still again. */
+  isLater?: boolean;
   view(s: ShotInput, out: ShotView): void;
 }
 
@@ -159,6 +165,38 @@ export const SHOTS: readonly Shot[] = [
     view: dolly([92, 15, 50], [80, 11, 44], [48, 8, 0], [40, 10, 0], 46, 0.06),
   },
   {
+    t0: 9090,
+    t1: 9112,
+    dur: 13,
+    clock: "2:12 AM",
+    title: "Everybody runs for the stern",
+    quiet: "Her stern comes up out of the sea",
+    view: dolly(
+      [-150, 17, 62],
+      [-104, 21, 58],
+      [-60, 27, 6],
+      [-84, 25, 6],
+      40,
+      0.14
+    ),
+  },
+  {
+    t0: 9172,
+    t1: 9191,
+    dur: 13,
+    clock: "2:13 AM",
+    title: "Everybody jumps!",
+    quiet: "Higher and higher",
+    view(s, out) {
+      const u = ease(s.u);
+      const rail = s.place(mix(-62, -70, u), 28, 14, "stern");
+      out.pos.set(rail.x + mix(26, 14, u), 5, rail.z + mix(52, 46, u));
+      out.look.set(rail.x, rail.y * 0.52, rail.z);
+      out.fov = 46;
+      out.shake = 0.14;
+    },
+  },
+  {
     t0: 9192,
     t1: 9224,
     dur: 17,
@@ -183,7 +221,7 @@ export const SHOTS: readonly Shot[] = [
     view(s, out) {
       sternTop(s, top);
       const u = ease(s.u);
-      out.pos.set(top.x + mix(88, 62, u), 7, top.z + mix(128, 112, u));
+      out.pos.set(top.x + mix(66, 40, u), 6, top.z + mix(100, 84, u));
       out.look.set(top.x + mix(16, 4, u), Math.max(10, top.y * 0.9), top.z);
       out.fov = 42;
       out.shake = 0.12;
@@ -191,16 +229,32 @@ export const SHOTS: readonly Shot[] = [
   },
   {
     t0: 9296,
-    t1: 9356,
-    dur: 30,
+    t1: 9317,
+    dur: 13,
     clock: "2:15 AM",
+    title: "Hold on tight!",
+    quiet: "Up she goes",
+    view(s, out) {
+      const u = ease(s.u);
+      const at = s.place(-118, 22, 0, "stern");
+      out.pos.set(at.x + mix(58, 44, u), at.y + mix(14, 6, u), at.z + 46);
+      out.look.set(at.x + 5, at.y - mix(12, 16, u), at.z + 3);
+      out.fov = 46;
+      out.shake = 0.2;
+    },
+  },
+  {
+    t0: 9317,
+    t1: 9356,
+    dur: 24,
+    clock: "2:18 AM",
     title: "She stands on end, and goes",
     view(s, out) {
       sternTop(s, top);
       const u = ease(s.u);
       const h = smooth(9343, 9354, s.t);
       const x = mix(top.x, s.place(0, 0, 0, "stern").x, h);
-      out.pos.set(x + mix(46, 20, u), 4.2, top.z + mix(104, 84, u));
+      out.pos.set(x + mix(46, 20, u), 4.2, top.z + mix(90, 72, u));
       out.look.set(x, mix(Math.max(11, top.y), 3, h), top.z);
       out.fov = mix(48, 40, u);
       out.shake = 0.12;
@@ -240,6 +294,32 @@ export const SHOTS: readonly Shot[] = [
       out.shake = 0.1;
     },
   },
+  {
+    t0: 9359.2,
+    t1: 9369,
+    dur: 26,
+    clock: "Before dawn",
+    title: "The boats come back for everybody",
+    quiet: "The lifeboats wait together",
+    isLater: true,
+    view(s, out) {
+      const b = s.fetch(3) ?? s.home;
+      const near = ease(Math.min(1, s.u / 0.62));
+      const lift = smooth(0.55, 1, s.u);
+      out.pos.set(
+        b.x + mix(mix(17, 11, near), 30, lift),
+        mix(mix(3.2, 2.6, near), 13, lift),
+        b.z + mix(mix(15, 10, near), 46, lift)
+      );
+      out.look.set(
+        mix(b.x - 2, b.x - 16, lift),
+        mix(0.9, 5, lift),
+        mix(b.z - 3, b.z - 40, lift)
+      );
+      out.fov = 46;
+      out.shake = 0.1;
+    },
+  },
 ];
 
 export const FILM_S = SHOTS.reduce((s, x) => s + x.dur, 0);
@@ -270,4 +350,13 @@ export function shotStart(index: number): number {
   let s = 0;
   for (let i = 0; i < index; i += 1) s += SHOTS[i].dur;
   return s;
+}
+
+/** Film seconds at the start of the shot that shows night time `t`, and the
+ *  film's own second for `t` itself. */
+export function filmOf(t: number): { start: number; at: number } {
+  const i = SHOTS.findIndex((x) => t >= x.t0 && t < x.t1);
+  const x = SHOTS[i];
+  const start = shotStart(i);
+  return { start, at: start + (x.dur * (t - x.t0)) / (x.t1 - x.t0) };
 }
