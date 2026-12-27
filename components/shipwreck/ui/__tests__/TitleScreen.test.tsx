@@ -40,7 +40,7 @@ describe("her step's words", () => {
   it("words the Britannic's morning, her mine, and tells the grown-ups", () => {
     title("britannic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows people getting away in her lifeboats, and others jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt."
+      "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows everybody jumping or sliding into the water and bobbing about in lifejackets. Small boats pick up every one of them, and nobody is ever shown hurt. Really, people got into her lifeboats; here those row off with just their crews."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real morning"
@@ -66,7 +66,7 @@ describe("her step's words", () => {
   it("words the Lusitania's afternoon and tells the grown-ups", () => {
     title("lusitania");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
-      "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows people getting away in her lifeboats, and others jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt. You can walk her open decks."
+      "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows everybody jumping or sliding into the water and bobbing about in lifejackets. Small boats pick up every one of them, and nobody is ever shown hurt. Really, people got into her lifeboats; here those row off with just their crews. You can walk her open decks."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real afternoon"
@@ -905,13 +905,14 @@ describe("the Show people choice (1.78)", () => {
     return onPeople;
   };
 
-  it("is in the grown-ups' text, with all three", () => {
+  it("is in the grown-ups' text, with all four", () => {
     const onPeople = show("titanic", "splash");
     const choice = within(screen.getByTestId("shipwreck-people-choice"));
     expect(choice.getAllByRole("radio").map((r) => r.textContent)).toEqual([
       "Off",
       "In the lifeboats",
       "Lifeboats and splashes",
+      "Everybody jumps",
     ]);
     expect(
       screen.getByRole("radio", { name: "Lifeboats and splashes" })
@@ -926,6 +927,7 @@ describe("the Show people choice (1.78)", () => {
     ["off", /This game shows only the ship\./],
     ["boats", /people getting away in her lifeboats, never anyone hurt/],
     ["splash", /Small boats pick up every one of them/],
+    ["everyone", /shows everybody jumping or sliding into the water/],
   ] as const)("says what %s shows", (mode, words) => {
     show("titanic", mode);
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(

@@ -54,7 +54,7 @@ interface BoatPeopleProps {
 
 /** The most in a boat, per tier. */
 const PER_BOAT = { high: 14, medium: 10, low: 6 } as const;
-const FAR_MAX = 230;
+const FAR_MAX = 430;
 /** Of those, the most in her own lifeboats. */
 const FAR_BOATS = 160;
 /** Shared out among her boats seen from afar, so none looks empty. */
@@ -242,6 +242,12 @@ export default function BoatPeople({
     const modern = isModern(mdl.recipe);
     // (A modern boat is a little bigger.)
     const most = PER_BOAT[s.quality] + (modern ? 2 : 0);
+    // Everybody jumps (1.80): her lifeboats go with only their rowers.
+    const isEveryone = mode === "everyone";
+    const isCrewOnly =
+      isEveryone &&
+      showsInWater(mode, spec.id, story) &&
+      p.splash.plan !== null;
     const orange = modern || ORANGE.has(spec.id) ? 1 : 0;
     const lantern = day ? 0 : 1;
     const seen = new Set<number>();
@@ -267,13 +273,15 @@ export default function BoatPeople({
       if (!at) continue;
       p.middle.setFromMatrixPosition(p.m);
       if (p.middle.y < -1.2) continue;
-      const seatKey = `${b.index}:${most}:${isRidden ? 1 : 0}`;
+      const seatKey = `${b.index}:${most}:${isRidden ? 1 : 0}:${isCrewOnly ? 1 : 0}`;
       let seats = p.seats.get(seatKey);
       if (!seats) {
         seats = boatSeats(boat, isRidden ? Math.min(most, WITH_RIDER) : most, {
           rows: !modern,
           ridden: isRidden,
         });
+        if (isCrewOnly && !isRidden)
+          seats = seats.filter((w) => w.oar !== 0 || w.helm);
         p.seats.set(seatKey, seats);
       }
       const hip = hipM(boat, modern);
@@ -452,7 +460,8 @@ export default function BoatPeople({
         NEAR_M,
         day,
         orange,
-        reducedMotion
+        reducedMotion,
+        isEveryone
       );
       runtime.splash.plan = p.splash.plan;
       runtime.splash.scaleAt = p.scaleAt;

@@ -168,7 +168,7 @@ export default function NightScene({
   paused = false,
   onShipDrawn,
   isShowcase = false,
-  people = "splash",
+  people = "everyone",
   children,
 }: NightSceneProps) {
   const own = useMemo(() => createSceneRuntime(), []);

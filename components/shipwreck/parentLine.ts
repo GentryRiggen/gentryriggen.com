@@ -15,6 +15,12 @@ const BOATS_AND_WATER =
 /** ... in a story that lowers no lifeboats. */
 const WATER =
   "This game shows people jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt.";
+/** Everybody jumps (1.80). */
+const EVERYONE =
+  "This game shows everybody jumping or sliding into the water and bobbing about in lifejackets. Small boats pick up every one of them, and nobody is ever shown hurt.";
+/** ... in a real story whose people had lifeboats. */
+const NOT_THE_BOATS =
+  "Really, people got into her lifeboats; here those row off with just their crews.";
 /** ... when another ship bumps in, which may not sink her. */
 const WATER_IF =
   "If she tips over or sinks, this game shows people jumping or sliding into the water. Small boats pick up every one of them, and nobody is ever shown hurt.";
@@ -103,6 +109,10 @@ function peopleLine(
     if (cast === "felicity") return isSplash ? FELICITY.splash : FELICITY.boats;
     return isSplash ? WATER : null;
   }
+  if (mode === "everyone" && isSplash)
+    return cast === story && lowersBoats(story)
+      ? `${EVERYONE} ${NOT_THE_BOATS}`
+      : EVERYONE;
   if (lowersBoats(story)) return isSplash ? BOATS_AND_WATER : IN_BOATS;
   return isSplash ? WATER : null;
 }
@@ -113,7 +123,7 @@ export function parentLineFor(
   cast: ShipId,
   story: WreckId,
   {
-    mode = "splash",
+    mode = "everyone",
     isRam = false,
   }: { mode?: PeopleMode; isRam?: boolean } = {}
 ): string {

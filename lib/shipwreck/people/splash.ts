@@ -57,6 +57,18 @@ const LEAVES_M = 60;
  *  last splash (s): long enough to see them bob up and be fetched. */
 const WATCH_BEFORE_S = 3;
 const WATCH_AFTER_S = 14;
+/** ... and with everybody in the water, long enough to see them all bob. */
+const WATCH_CROWD_S = 32;
+/** Everybody (1.80): the boats come this long after the last jump, or this
+ *  long before the run ends if that is sooner. */
+const CROWD_BOBS_S = 36;
+const CROWD_FETCH_S = 27;
+/** How far out from her they gather, and how far apart (m). */
+const CROWD_OUT_M = [5, 34] as const;
+const CROWD_APART_M = 2.1;
+/** Kept clear of a boat's way in (m), and tries at one place at a rail. */
+const LANE_M = 3;
+const SPOT_TRIES = 3;
 
 export type CraftKind = "row" | "motor" | "raft";
 export const CRAFT_SIZE: Record<
@@ -106,6 +118,11 @@ export interface SplashPerson {
   /** Where they splash in, and where they bob up. */
   hit: V3;
   up: V3;
+  /** Everybody (1.80): where they swim to and bob about, and from when. */
+  hold?: V3;
+  holdT?: number;
+  /** ... and when they set off for it (`swimT` is off for the boat). */
+  offT?: number;
   yaw: number;
   /** Turns of a tumble or a twirl. */
   turns: number;
@@ -145,6 +162,11 @@ export interface SplashOptions {
   /** Modern boats (orange, with an engine). */
   modern: boolean;
   /**
+   * Everybody jumps (1.80): a crowd, who swim clear of her and bob about
+   * together until the boats come for them, late.
+   */
+  isEveryone?: boolean;
+  /**
    * Whether something else is within `margin` of an earth point then: the
    * ship that struck her, the land, a wharf.
    */
@@ -172,6 +194,8 @@ function seedOf(text: string): number {
 class Lies {
   private readonly known = new Map<number, BodyPose[]>();
   private readonly q: V3 = [0, 0, 0];
+  /** Places on the water looked at so far (`CROWD_LOOKS`). */
+  looks = 0;
   constructor(
     readonly track: SimTrack,
     readonly shape: SplashShape,
@@ -212,6 +236,7 @@ class Lies {
 
   /** Whether a place on the water is within `margin` of anything then. */
   sea(x: number, y: number, t: number, margin: number): boolean {
+    this.looks += 1;
     return (
       this.hits(x, y, 0.5, t, margin) ||
       this.hits(x, y, -1.5, t, margin) ||
@@ -293,7 +318,9 @@ export function splashPlan(
     );
     return {
       from: Math.min(...mine.map((p) => p.leadT)) - WATCH_BEFORE_S,
-      to: Math.max(...mine.map((p) => p.hitT)) + WATCH_AFTER_S,
+      to:
+        Math.max(...mine.map((p) => p.hitT)) +
+        (opts.isEveryone ? WATCH_CROWD_S : WATCH_AFTER_S),
     };
   });
   plan.shots = plan.bursts.flatMap((b, i) => {
@@ -426,21 +453,31 @@ function fill(
   if (!isHull && spots.length === 0) return;
   let made = 0;
   const steps = want;
+  // A crowd tries many more places: one that never works is dropped.
+  const failed = new Map<SplashSpot, number>();
+  let open = spots;
   for (let i = 0; i < steps && made < want; i += 1) {
     const jumpT =
       burst.from + ((burst.to - burst.from) * (i + 0.15 + 0.7 * rnd())) / steps;
     for (let tries = 0; tries < 40; tries += 1) {
+      const spot = open[Math.floor(rnd() * open.length)];
+      if (!isHull && !spot) return;
       const way = isHull
         ? hullWay(jumpT, lies, rnd)
-        : deckWay(
-            spots[Math.floor(rnd() * spots.length)],
-            jumpT,
-            lies,
-            rnd,
-            tries > 20
-          );
+        : deckWay(spot, jumpT, lies, rnd, tries > 20);
       const p = way && tryJump(way, jumpT, burst, lies, rnd);
-      if (!p || isCrowded(plan.people, p)) continue;
+      if (!p) {
+        if (!opts.isEveryone || isHull) continue;
+        const n = (failed.get(spot) ?? 0) + 1;
+        failed.set(spot, n);
+        if (n >= SPOT_TRIES) open = open.filter((s) => s !== spot);
+        continue;
+      }
+      if (
+        opts.isEveryone ? !takesTurn(plan.people, p) : isCrowded(plan.people, p)
+      )
+        continue;
+      if (opts.isEveryone && !gather(plan, p, burst, lies, rnd, endT)) continue;
       if (!pickUp(plan, p, first, boats, burst, lies, rnd, opts, endT))
         continue;
       p.who = plan.people.length;
@@ -480,12 +517,10 @@ function placesAt(
 
 /** Two people never on the same spot, or splashing in on each other. */
 function isCrowded(people: readonly SplashPerson[], p: SplashPerson): boolean {
-  const near = (a: V3, b: V3, m: number) =>
-    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < m;
   const end = p.path[p.path.length - 1];
   for (const q of people) {
-    if (near(q.path[q.path.length - 1], end, 1.3)) return true;
-    if (near(q.path[0], p.path[0], 1)) return true;
+    if (dist(q.path[q.path.length - 1], end) < 1.3) return true;
+    if (dist(q.path[0], p.path[0]) < 1) return true;
     if (
       Math.abs(q.hitT - p.hitT) < 4 &&
       Math.hypot(q.hit[0] - p.hit[0], q.hit[1] - p.hit[1]) < 2.4
@@ -493,6 +528,37 @@ function isCrowded(people: readonly SplashPerson[], p: SplashPerson): boolean {
       return true;
   }
   return false;
+}
+
+/**
+ * Everybody (1.80): shoulder to shoulder, and a place at the rail is used
+ * again once whoever stood there has jumped: the next one comes out on deck
+ * then. False if there is no turn for `p` there.
+ */
+function takesTurn(people: readonly SplashPerson[], p: SplashPerson): boolean {
+  const start = p.path[0];
+  const end = p.path[p.path.length - 1];
+  let showT = p.showT;
+  for (const q of people) {
+    if (
+      Math.abs(q.hitT - p.hitT) < 3 &&
+      Math.hypot(q.hit[0] - p.hit[0], q.hit[1] - p.hit[1]) < 1.8
+    )
+      return false;
+    if (q.jumpT < p.showT) continue;
+    const from = q.path[0];
+    if (
+      Math.abs(q.jumpT - p.jumpT) < 1.4 &&
+      dist(q.path[q.path.length - 1], end) < 0.9
+    )
+      return false;
+    // Somebody still standing where they jump from.
+    if (q.leadT > p.jumpT && dist(from, end) < 0.8) return false;
+    if (dist(from, start) < 0.75) showT = Math.max(showT, q.jumpT + 0.4);
+  }
+  if (showT > p.leadT - (showT > p.showT ? 2.5 : 0)) return false;
+  p.showT = showT;
+  return true;
 }
 
 const v1: V3 = [0, 0, 0];
@@ -728,6 +794,67 @@ export function isFallClear(
   return true;
 }
 
+/** Where they wait in the water: their gathering place, or where they rose. */
+function waitsAt(p: SplashPerson): V3 {
+  return p.hold ?? p.up;
+}
+
+/** Whether a place is in a boat, or on its way in and out. */
+function isInLane(
+  c: Pick<SplashCraft, "x" | "y" | "ux" | "uy">,
+  at: V3
+): boolean {
+  const dx = at[0] - c.x;
+  const dy = at[1] - c.y;
+  if (Math.hypot(dx, dy) < CRAFT_CLEAR_M) return true;
+  return dx * c.ux + dy * c.uy > 0 && Math.abs(dx * c.uy - dy * c.ux) < LANE_M;
+}
+
+/** Everybody (1.80): out from her to a place of their own among the rest. */
+function gather(
+  plan: SplashPlan,
+  p: SplashPerson,
+  burst: SplashBurst,
+  lies: Lies,
+  rnd: () => number,
+  endT: number
+): boolean {
+  const [least, most] = CROWD_OUT_M;
+  for (let k = 0; k < 9; k += 1) {
+    const m = least + (most - least) * rnd();
+    const a = p.yaw + (rnd() - 0.5) * 2.2;
+    const x = p.up[0] + Math.cos(a) * m;
+    const y = p.up[1] + Math.sin(a) * m;
+    if (
+      plan.people.some(
+        (q) =>
+          q.hold && Math.hypot(q.hold[0] - x, q.hold[1] - y) < CROWD_APART_M
+      ) ||
+      plan.crafts.some((c) => isInLane(c, [x, y, 0]))
+    )
+      continue;
+    const holdT = p.swimT + m / SWIM_MS;
+    let clear = true;
+    for (let t = p.hitT + DUNK_S; clear && t < holdT + 1.5; t += 1.5) {
+      const u = clamp01((t - p.swimT) / (holdT - p.swimT));
+      clear = !lies.sea(
+        p.up[0] + (x - p.up[0]) * u,
+        p.up[1] + (y - p.up[1]) * u,
+        t,
+        SWIM_CLEAR_M
+      );
+    }
+    const fetched = Math.min(endT, burst.to + CROWD_BOBS_S + 30);
+    for (let t = holdT; clear && t < fetched; t += 5)
+      clear = !lies.sea(x, y, t, SWIM_CLEAR_M);
+    if (!clear) continue;
+    p.hold = [x, y, 0];
+    p.holdT = holdT;
+    return true;
+  }
+  return false;
+}
+
 /** Finds them a boat they can swim to in time, or a new one. */
 function pickUp(
   plan: SplashPlan,
@@ -742,11 +869,12 @@ function pickUp(
 ): boolean {
   let best = -1;
   let near = Infinity;
+  const at = waitsAt(p);
   for (let i = first; i < plan.crafts.length; i += 1) {
     const c = plan.crafts[i];
     const taken = plan.people.reduce((n, q) => n + (q.craft === i ? 1 : 0), 0);
     if (taken >= c.seats) continue;
-    const d = Math.hypot(c.x - p.up[0], c.y - p.up[1]);
+    const d = Math.hypot(c.x - at[0], c.y - at[1]);
     if (d < near && d < 42) {
       near = d;
       best = i;
@@ -762,6 +890,11 @@ function pickUp(
   return false;
 }
 
+/** How far out a boat waits: the first of these that is clear (m). */
+const BOATS_M = Array.from({ length: 15 }, (_, i) => 11 + i * 3.5);
+/** Outside the crowd if it can, then closer in, then further. */
+const CROWD_BOATS_M = [26, 30, 34, 38, 22, 18, 14, 10, 42, 46, 50, 54];
+
 function newCraft(
   plan: SplashPlan,
   p: SplashPerson,
@@ -775,14 +908,32 @@ function newCraft(
   const uy = Math.sin(p.yaw);
   // Now and then a raft of her own planks instead.
   const n = plan.crafts.length;
-  const kind: CraftKind = n % 4 === 2 ? "raft" : opts.modern ? "motor" : "row";
-  const arriveT = burst.from - 4 + rnd() * 9;
-  for (let r = 11; r <= 60; r += 3.5) {
-    const x = p.up[0] + ux * r;
-    const y = p.up[1] + uy * r;
+  const kind: CraftKind =
+    n % 4 === 2 && !opts.isEveryone ? "raft" : opts.modern ? "motor" : "row";
+  // Everybody's boats come late, and lie outside the crowd.
+  const arriveT = opts.isEveryone
+    ? Math.min(burst.to + CROWD_BOBS_S, endT - CROWD_FETCH_S) + rnd() * 5
+    : burst.from - 4 + rnd() * 9;
+  const { at: from, tries } = opts.isEveryone
+    ? { at: waitsAt(p), tries: CROWD_BOATS_M }
+    : { at: p.up, tries: BOATS_M };
+  for (const r of tries) {
+    const x = from[0] + ux * r;
+    const y = from[1] + uy * r;
     if (plan.crafts.some((c) => Math.hypot(c.x - x, c.y - y) < 17)) continue;
+    if (
+      [...plan.people, p].some(
+        (q) => q.hold && isInLane({ x, y, ux, uy }, q.hold)
+      )
+    )
+      continue;
     let clear = true;
-    for (let t = arriveT - 8; clear && t <= endT; t += 2)
+    // (Every little while once it has long gone.)
+    for (
+      let t = arriveT - 8;
+      clear && t <= endT;
+      t += opts.isEveryone && t > arriveT + 60 ? 12 : 2
+    )
       clear = !lies.sea(x, y, Math.min(endT, t), CRAFT_CLEAR_M);
     // Its way in and out again.
     for (let d = 10; clear && d <= COMES_M; d += 10) {
@@ -817,10 +968,11 @@ function swimTo(
 ): boolean {
   const c = plan.crafts[i];
   const mates = plan.people.filter((q) => q.craft === i);
-  const dx = c.x - p.up[0];
-  const dy = c.y - p.up[1];
+  const at = waitsAt(p);
+  const dx = c.x - at[0];
+  const dy = c.y - at[1];
   const d = Math.max(0.5, Math.hypot(dx, dy) - CRAFT_SIZE[c.kind].beam);
-  const swimT = Math.max(p.swimT, c.arriveT - (d / SWIM_MS) * 0.7);
+  const swimT = Math.max(p.holdT ?? p.swimT, c.arriveT - (d / SWIM_MS) * 0.7);
   const reachT = Math.max(swimT + d / SWIM_MS, c.arriveT + 1);
   // One after another over the side.
   let climbT = reachT + 0.3;
@@ -832,12 +984,12 @@ function swimTo(
   const safeT = climbT + CLIMB_S;
   if (safeT > endT - SAFE_BY_S) return false;
   // Clear of her all the way, and as long as they are in the water.
-  for (let t = p.hitT + DUNK_S; t < safeT; t += 1.5) {
+  for (let t = p.holdT ?? p.hitT + DUNK_S; t < safeT; t += 1.5) {
     const u = Math.max(0, Math.min(1, (t - swimT) / (reachT - swimT)));
     const m = (u * d) / Math.hypot(dx, dy);
-    if (lies.sea(p.up[0] + dx * m, p.up[1] + dy * m, t, SWIM_CLEAR_M))
-      return false;
+    if (lies.sea(at[0] + dx * m, at[1] + dy * m, t, SWIM_CLEAR_M)) return false;
   }
+  if (p.hold) p.offT = p.swimT;
   p.swimT = swimT;
   p.reachT = reachT;
   p.climbT = climbT;
@@ -919,6 +1071,7 @@ export type SplashWhere =
   | "air"
   | "dunk"
   | "float"
+  | "paddle"
   | "swim"
   | "climb"
   | "boat";
@@ -1000,8 +1153,9 @@ export function splashPersonAt(
   const age = t - p.jumpT;
   if (t < p.hitT) return inAir(p, age, out);
   if (t < p.climbT) return inWater(p, t, out);
-  out.x = p.up[0];
-  out.y = p.up[1];
+  const at = waitsAt(p);
+  out.x = at[0];
+  out.y = at[1];
   out.z = 0;
   out.where = t < p.safeT ? "climb" : "boat";
   out.u = clamp01((t - p.climbT) / CLIMB_S);
@@ -1165,6 +1319,38 @@ function inWater(p: SplashPerson, t: number, out: SplashState): SplashState {
   // (The scene brings the last of it to the boat's own side.)
   out.x = p.up[0];
   out.y = p.up[1];
+  if (p.hold && p.holdT !== undefined && p.offT !== undefined && t >= p.offT) {
+    const m = clamp01((t - p.offT) / (p.holdT - p.offT));
+    out.x += (p.hold[0] - p.up[0]) * m;
+    out.y += (p.hold[1] - p.up[1]) * m;
+    const over = smooth((t - p.offT) / 0.8) * smooth((p.holdT - t) / 0.8);
+    const out_ = Math.atan2(p.hold[1] - p.up[1], p.hold[0] - p.up[0]);
+    if (t < p.holdT) {
+      // Out to where everybody is, clear of her.
+      out.where = "paddle";
+      out.yaw = turn(p.yaw, out_, smooth((t - p.offT) / 0.8));
+      out.pitch = 0.95 * over;
+      out.sink = FLOAT_M + bob * 0.6 - 0.1 * over;
+      out.arms = 1.9;
+      out.stride = 1;
+      out.spread = 0.25;
+      return out;
+    }
+    if (t < p.swimT) {
+      // Bobbing about: round to look at her, and a wave now and then.
+      out.where = "float";
+      const here = smooth(Math.min(t - p.holdT, p.swimT - t) / 1.2);
+      out.yaw = turn(out_, out_ + Math.PI, smooth((t - p.holdT) / 2));
+      out.yaw += 0.35 * here * Math.sin(t * 0.31 + p.who * 1.7);
+      out.x += 0.45 * here * Math.sin(t * 0.37 + p.who);
+      out.y += 0.45 * here * Math.cos(t * 0.29 + p.who * 2.3);
+      out.wave = here * smooth((Math.sin(t * 0.5 + p.who * 2.1) - 0.6) * 5);
+      out.arms = 1.3;
+      out.spread = 0.6;
+      out.stride = 0.25;
+      return out;
+    }
+  }
   if (t < p.swimT) {
     out.where = "float";
     // Up with a wave, some of them, then paddling.

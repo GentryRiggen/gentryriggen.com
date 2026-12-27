@@ -33,8 +33,9 @@ interface SceneCheckProps {
  * default story as players see it; a ship in her own story is always
  * physics.
  *
- * `&people=0` shows nobody and `&people=boats` only those in the lifeboats
- * (the parents' choice); without it people come off her into the water too.
+ * `&people=0` shows nobody, `&people=boats` only those in the lifeboats
+ * and `&people=splash` some in the water too (the parents' choice); without
+ * it everybody jumps in.
  *
  * Ram mode: `&rammer=<id>` in the Hawke crash (`&wreck=olympic`, or the
  * Olympic herself) has that ship bump into her (`&side=port`, `&stopped=1`,
@@ -130,7 +131,9 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
             ? "off"
             : params?.get("people") === "boats"
               ? "boats"
-              : "splash"
+              : params?.get("people") === "splash"
+                ? "splash"
+                : "everyone"
         }
       />
     </div>

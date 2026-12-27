@@ -170,3 +170,16 @@ splashes (the default). A save that had people off keeps them off
 (`settings.people: false`); `"boats"` is the new value; no new save version.
 It is in the title's words for grown-ups and in Help during play, one control,
 and takes effect at once.
+
+## Everybody jumps (2026-12-26, 1.80.0)
+
+Gentry: "My kids want to be able to have all the people jump off in the water,
+regardless of lifeboats, just like Ship Builder." The careful version did not
+interest them.
+
+A fourth choice, **Everybody jumps**, and the default: a crowd jumps, swims
+clear and bobs about in lifejackets for a good while, then small boats fetch
+them all. Her lifeboats leave with only their rowers. Considered: more people
+with 1.78's quick pick-up (little to see in the water), and nobody fetched, as
+in Ship Builder (people left in the sea at the end). The rules for the water
+stand, and the ships that never show people are the same.

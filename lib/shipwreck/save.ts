@@ -50,7 +50,7 @@ export interface ShipwreckSave {
      * on the ice and on her decks. Missing: on (every older save), so no
      * new save version; an older build that drops it only shows its own.
      */
-    people?: false | "boats";
+    people?: false | "boats" | "splash";
   };
   seen: {
     realNight: boolean;
@@ -177,10 +177,10 @@ export interface ShipwreckSave {
   surprises?: string[];
 }
 
-/** The people shown: everybody unless a grown-up chose fewer. */
+/** The people shown: everybody jumping in unless a grown-up chose fewer. */
 export function peopleModeOf(save: ShipwreckSave): PeopleMode {
   const { people } = save.settings;
-  return people === false ? "off" : (people ?? "splash");
+  return people === false ? "off" : (people ?? "everyone");
 }
 
 /** The save with another choice of the people shown. */
@@ -191,7 +191,7 @@ export function withPeopleMode(
   const settings = { ...save.settings };
   delete settings.people;
   if (mode === "off") settings.people = false;
-  else if (mode === "boats") settings.people = "boats";
+  else if (mode !== "everyone") settings.people = mode;
   return { ...save, settings };
 }
 
@@ -429,7 +429,9 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     settings: {
       sound: typeof settings.sound === "boolean" ? settings.sound : true,
       camera: savedCamera(settings.camera),
-      ...(settings.people === false || settings.people === "boats"
+      ...(settings.people === false ||
+      settings.people === "boats" ||
+      settings.people === "splash"
         ? { people: settings.people }
         : {}),
     },

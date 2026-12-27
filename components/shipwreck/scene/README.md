@@ -2090,7 +2090,8 @@ list, or not, on purpose.**
   many boats close together share `CLOSE_SHARED` figures), fewer people at
   the lower tiers and further off; none while diving, in the reflection, or
   with "Show people" set to Off (`settings.people`: `false` off, `"boats"`
-  the lifeboats' only, missing everybody; `peopleModeOf`).
+  the lifeboats' only, `"splash"` some in the water, missing everybody jumping;
+  `peopleModeOf`).
   `?scene&people=0` hides them, `&people=boats` only the splashing ones.
 - **Not done**: the Empress, Storstad, Stockholm, American Heritage and
   Atlantic Asphalt lower no boats in their runs, so only the people in
@@ -2121,6 +2122,17 @@ on the way**: the planner keeps a fall only if it proves both
 - **Sound**: one `plunk` each (`audio/peopleCues.ts`).
 - **Cost**: two draws and about 17k triangles at the most; the low tier
   leaves out every third person. Reduced motion: no tumbling or twirling.
+
+### Everybody jumps (1.80)
+
+How the game comes (`PeopleMode` `"everyone"`, `isEveryone` in
+`SplashOptions`; `settings.people` missing, `"splash"` is 1.78's way). The
+same planner and the same rules, asked for 170 people: a place at the rail is
+used again once whoever stood there has jumped (`takesTurn`), each swims out
+to a place of their own (`gather`, `hold`) and bobs there, and the boats come
+late, outside the crowd (`CROWD_*`). Her own lifeboats go with only their
+rowers. A rail spot that fails `SPOT_TRIES` times is dropped: without that a
+plan took seconds. `?scene&people=splash` shows 1.78's.
 
 ## The $1 Yacht's quarry
 

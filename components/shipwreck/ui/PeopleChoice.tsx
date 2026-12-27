@@ -7,6 +7,7 @@ const WORDS: Record<PeopleMode, string> = {
   off: "Off",
   boats: "In the lifeboats",
   splash: "Lifeboats and splashes",
+  everyone: "Everybody jumps",
 };
 
 interface PeopleChoiceProps {

@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.80.0",
+    date: "2026-12-26",
+    title: "Everybody jumps!",
+    highlights: [
+      "Now everybody jumps! When a ship goes down, a great big crowd leaps off her into the water: three times as many people as before on most ships",
+      "They line up at the rail and take turns, with cannonballs, somersaults, star jumps and dives",
+      "Then they swim clear and bob about together in their lifejackets, waving, until the little boats come",
+      "The boats still pick up every single person, every time",
+      "Her own lifeboats row off with just their crews, because everyone else would rather jump",
+      "For grown-ups: this is how the game comes now. Show people, in the text for grown-ups and in Help, still has Lifeboats and splashes, In the lifeboats and Off. Your choice of Off or In the lifeboats is kept",
+    ],
+  },
+  {
     version: "1.79.0",
     date: "2026-12-26",
     title: "Float on the wreckage",

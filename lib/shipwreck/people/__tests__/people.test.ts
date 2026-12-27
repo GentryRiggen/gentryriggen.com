@@ -306,7 +306,10 @@ describe("the grown-ups' line", () => {
   const SAFE = /pick up every one of them, and nobody is ever shown hurt/;
 
   it("says what is shown for each choice, and only the ship when nobody is", () => {
-    expect(PARENT_LINES.titanic).toMatch(/getting away in her lifeboats/);
+    expect(PARENT_LINES.titanic).toMatch(/shows everybody jumping/);
+    expect(
+      parentLineFor("titanic", "titanic", "titanic", { mode: "splash" })
+    ).toMatch(/getting away in her lifeboats/);
     expect(PARENT_LINES.titanic).toMatch(SAFE);
     for (const id of SHIP_IDS) {
       const story = defaultWreckOf(id);
@@ -321,10 +324,11 @@ describe("the grown-ups' line", () => {
         story !== "triumph"
       )
         expect(line("splash")).toMatch(WATER);
-      if (WATER.test(line("splash"))) {
-        expect(line("splash")).toMatch(SAFE);
-        expect(showsSplashes(id, story)).toBe(true);
-      }
+      for (const mode of ["splash", "everyone"] as const)
+        if (WATER.test(line(mode))) {
+          expect(line(mode)).toMatch(SAFE);
+          expect(showsSplashes(id, story)).toBe(true);
+        }
     }
   });
 

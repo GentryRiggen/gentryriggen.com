@@ -265,7 +265,7 @@ export default function TitleScreen({
   onStyle,
   styledSeen = true,
   onStyledSeen,
-  people = "splash",
+  people = "everyone",
   onPeople,
 }: TitleScreenProps) {
   const spec = specFor(ship, wreck);
