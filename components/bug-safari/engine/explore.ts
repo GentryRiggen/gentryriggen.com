@@ -5,7 +5,14 @@
  */
 import * as THREE from "three";
 import { BUGS, type BugId, type Way } from "@/lib/bug-safari/bugs";
-import { isRareId, RARE_CHANCE } from "@/lib/bug-safari/rare";
+import { isRareId, type RareId } from "@/lib/bug-safari/rare";
+import { rareChance } from "@/lib/bug-safari/rareTrail";
+import {
+  CREEPS_AT,
+  hideLevel,
+  spotsFor,
+  type HideLevel,
+} from "@/lib/bug-safari/hiding";
 import { helpsIn, type Help, type HelpId } from "@/lib/bug-safari/helps";
 import {
   buildHabitat,
@@ -114,8 +121,10 @@ const RESCUE_SPOTS: readonly (readonly [number, number])[] = [
   [3.35, 0.3],
 ];
 
-/** Where each hiding bug was last, kept between visits. */
-const lastPerch = new Map<BugId, number>();
+/** Where each hiding bug was lately, kept between visits. */
+const lately = new Map<BugId, number[]>();
+/** Ordinary ones caught since the rare one last came, this visit to the game. */
+const misses = new Map<BugId, number>();
 
 const HOLD_SECONDS = 1.15;
 const HELP_SECONDS = 1.7;
@@ -146,8 +155,15 @@ export interface ExploreEvents {
 export interface ExploreOptions {
   scene: SceneId;
   bugs: readonly BugId[];
-  /** How well a bug is known: the better, the harder it hides. */
-  starsOf?: (id: BugId) => number;
+  /** How often a bug was met: the more, the harder it hides. */
+  timesOf?: (id: BugId) => number;
+  /** The rare colour being looked for here; no other one gets in its way. */
+  trail?: RareId | null;
+  /**
+   * Hide a bug for somebody: `at` is null while its spot is being picked,
+   * then the spot it was given, for the one who looks.
+   */
+  hiding?: { id: BugId; at: number | null; onSpot?: () => void };
   /** In the garden a tap says hello; there's nothing to catch. */
   isGarden: boolean;
   isReduced: boolean;
@@ -182,6 +198,8 @@ interface Critter {
   motion: Motion;
   want: Motion;
   held: number;
+  /** Seconds until it creeps off, once nobody is looking. */
+  creep: number;
   hasDodged: boolean;
   hide: Hide | null;
   perch: Perch | null;
@@ -196,6 +214,8 @@ export interface Explore extends Mode {
   /** Moves the view so this kind of bug is in the middle (tests). */
   lookAt: (id: BugId) => void;
   openHides: () => void;
+  /** The spot the hidden bug sits on now. */
+  spot: () => number;
 }
 
 export function createExplore(options: ExploreOptions) {
@@ -267,19 +287,22 @@ export function createExplore(options: ExploreOptions) {
       return way;
     };
 
-    /** Somewhere to hide, and never the same place twice running. */
-    const pickPerch = (id: BugId): Perch => {
+    const levelOf = (id: BugId): HideLevel =>
+      hideLevel(options.timesOf?.(id) ?? 0);
+
+    /** Somewhere to hide: harder each time, and not where it was lately. */
+    const pickPerch = (
+      id: BugId,
+      isUnseen?: (perch: Perch) => boolean
+    ): Perch | null => {
       const all = habitat.perches[id] ?? [];
-      // The first time it is somewhere easy; once they know it, anywhere.
-      const isEasy = (options.starsOf?.(id) ?? 0) === 0;
-      const some = isEasy ? all.slice(0, Math.ceil(all.length / 2)) : all;
-      const others = some.filter(
-        (perch) => all.indexOf(perch) !== lastPerch.get(id)
-      );
-      const from = others.length ? others : some;
-      const perch = from[Math.floor(rand() * from.length)];
-      lastPerch.set(id, all.indexOf(perch));
-      return perch;
+      const recent = lately.get(id) ?? [];
+      let from = spotsFor(all.length, levelOf(id), recent);
+      if (isUnseen) from = from.filter((i) => isUnseen(all[i]));
+      if (!from.length) return null;
+      const i = from[Math.floor(rand() * from.length)];
+      lately.set(id, [...recent, i].slice(-4));
+      return all[i];
     };
 
     const facePerch = (c: Critter, perch: Perch) => {
@@ -296,16 +319,20 @@ export function createExplore(options: ExploreOptions) {
         !isGarden &&
         !opts.help &&
         isRareId(id) &&
-        (options.starsOf?.(id) ?? 0) >= 3 &&
+        !options.hiding &&
+        (!options.trail || options.trail === id) &&
+        (options.timesOf?.(id) ?? 0) >= 3 &&
         !critters.some((other) => other.isRare) &&
-        (options.isRareSure || rand() < RARE_CHANCE);
+        (options.isRareSure ||
+          rand() < rareChance(misses.get(id) ?? 0, options.trail === id));
       const model = buildBug(id, isRare);
       const holder = new THREE.Group();
       holder.add(model.root);
       const scale = DRAWN[id];
       model.root.scale.setScalar(scale);
       scene.add(holder);
-      const way = opts.hide ? "hide" : waysOf(id);
+      // One in trouble stays put, whatever it does otherwise.
+      const way = opts.help ? "crawl" : opts.hide ? "hide" : waysOf(id);
       const c: Critter = {
         id,
         isRare,
@@ -324,6 +351,7 @@ export function createExplore(options: ExploreOptions) {
         motion: { walk: 0, fly: 0, shy: 0 },
         want: { walk: 0, fly: 0, shy: 0 },
         held: 0,
+        creep: 9,
         hasDodged: false,
         hide: null,
         perch: null,
@@ -354,8 +382,12 @@ export function createExplore(options: ExploreOptions) {
         c.pos.y = 0.06;
         c.doing = "wait";
       } else if (way === "perch") {
-        c.perch = pickPerch(id);
-        facePerch(c, c.perch);
+        const given = options.hiding?.at;
+        c.perch =
+          typeof given === "number"
+            ? (habitat.perches[id]?.[given] ?? pickPerch(id))
+            : pickPerch(id);
+        if (c.perch) facePerch(c, c.perch);
         c.doing = "wait";
       } else if (way === "fly") {
         c.pos.copy(airPoint());
@@ -388,6 +420,8 @@ export function createExplore(options: ExploreOptions) {
 
     if (options.rescues) {
       options.rescues.forEach((help) => add(help.bug, { help }));
+    } else if (options.hiding) {
+      add(options.hiding.id);
     } else if (isGarden) {
       [...options.bugs]
         .sort(() => rand() - 0.5)
@@ -412,7 +446,63 @@ export function createExplore(options: ExploreOptions) {
       }
     }
     let nextTrouble =
-      isGarden || !isLive || options.rescues ? Infinity : 14 + rand() * 8;
+      isGarden || !isLive || options.rescues || options.hiding
+        ? Infinity
+        : 14 + rand() * 8;
+
+    // Hiding one for somebody: a yellow dot on every spot it could sit.
+    const isPicking = options.hiding?.at === null;
+    const dots = new THREE.Group();
+    if (isPicking && options.hiding) {
+      const shape = new THREE.SphereGeometry(0.08, 12, 10);
+      const paint = new THREE.MeshBasicMaterial({
+        color: "#ffc83a",
+        depthTest: false,
+        transparent: true,
+        opacity: 0.9,
+        fog: false,
+      });
+      for (const perch of habitat.perches[options.hiding.id] ?? []) {
+        const dot = new THREE.Mesh(shape, paint);
+        dot.position.copy(perch.at);
+        dot.renderOrder = 10;
+        dots.add(dot);
+      }
+      scene.add(dots);
+    }
+    /** Its own spot has no dot: that's where the bug is, waving. */
+    const showDots = () => {
+      const c = critters[0];
+      const mine = c ? (habitat.perches[c.id] ?? []).indexOf(c.perch!) : -1;
+      dots.children.forEach((dot, i) => {
+        dot.visible = i !== mine;
+      });
+    };
+    showDots();
+    /** Puts it on the spot nearest the finger, if there is one close by. */
+    const pickSpot = (x: number, y: number) => {
+      const c = critters[0];
+      const all = habitat.perches[c?.id] ?? [];
+      let best = -1;
+      let bestD = 80;
+      all.forEach((perch, i) => {
+        const v = perch.at.clone().project(camera);
+        const d = Math.hypot(
+          ((v.x + 1) / 2) * width - x,
+          ((1 - v.y) / 2) * height - y
+        );
+        if (d < bestD) {
+          best = i;
+          bestD = d;
+        }
+      });
+      if (!c || best < 0) return;
+      c.perch = all[best];
+      facePerch(c, c.perch);
+      showDots();
+      sparkles.burst(c.pos, 24, 1.4);
+      options.hiding?.onSpot?.();
+    };
 
     const centre = new THREE.Vector3();
     /** Where the bug is on the screen, and how big. */
@@ -703,8 +793,30 @@ export function createExplore(options: ExploreOptions) {
           }
           break;
         }
-        case "wait":
+        case "wait": {
+          if (isPicking) c.want.walk = 0.8;
+          // A bug that is known well creeps off when it isn't watched, and
+          // gives itself away with a little step now and then.
+          if (c.way !== "perch" || !c.perch || !isLive || options.hiding) break;
+          if (levelOf(c.id) < CREEPS_AT) break;
+          if ((t + c.seed) % 7 < 0.5) c.want.walk = 0.5;
+          const edge =
+            Math.tan((camera.fov * Math.PI) / 360) *
+              12.5 *
+              reach *
+              camera.aspect +
+            0.8;
+          const isUnseen = (perch: Perch) => Math.abs(perch.at.x - panX) > edge;
+          if (c.held > 0 || !isUnseen(c.perch)) c.creep = Math.max(c.creep, 9);
+          else c.creep -= dt;
+          if (c.creep > 0) break;
+          c.creep = 9;
+          const next = pickPerch(c.id, isUnseen);
+          if (!next) break;
+          c.perch = next;
+          facePerch(c, next);
           break;
+        }
         case "caught":
           break;
         case "leave": {
@@ -718,11 +830,21 @@ export function createExplore(options: ExploreOptions) {
               ? Math.max(0, Math.sin(c.part * 40)) * 0.8
               : 1;
           if (c.raft && c.part < restFor) c.pos.copy(c.from);
-          if (c.raft)
+          if (c.raft && flies)
             c.raft.scale.setScalar(
               1 - THREE.MathUtils.smoothstep(c.part, 0.75, 1)
             );
-          c.want.walk = flies ? 0 : 1;
+          c.want.walk = flies || c.raft ? 0 : 1;
+          if (!flies && c.part > restFor) {
+            // No wings: it sails away on its boat, or walks off home.
+            const k = (c.part - restFor) / (1 - restFor);
+            c.pos.x = c.from.x + k * k * (c.raft ? 5 : 2.2);
+            c.heading += (Math.PI / 2 - c.heading) * Math.min(1, dt * 5);
+            if (c.raft) c.raft.position.x = c.pos.x;
+            const left = 1 - THREE.MathUtils.smoothstep(c.part, 0.8, 1);
+            c.holder.scale.setScalar(Math.max(0.01, left));
+            c.raft?.scale.setScalar(Math.max(0.01, left));
+          }
           if (flies && c.part > restFor) {
             const k = (c.part - restFor) / (1 - restFor);
             c.pos.set(
@@ -766,12 +888,8 @@ export function createExplore(options: ExploreOptions) {
       if (c.hide) c.holder.visible = c.hide.open > 0.06;
       root.rotation.z = 0;
       root.position.y = 0;
-      const wasHelp = c.doing === "leave" ? Math.min(1, c.part * 6) : c.held;
-      if (
-        c.help?.id === "flip" ||
-        (c.doing === "leave" && c.id === "stagbeetle")
-      ) {
-        const over = 1 - wasHelp;
+      if (c.help?.id === "flip") {
+        const over = 1 - c.held;
         root.rotation.z = Math.PI * over + Math.sin(t * 5) * 0.13 * over;
         root.position.y = 0.42 * c.scale * over;
         c.motion.walk = Math.max(c.motion.walk, over);
@@ -796,6 +914,10 @@ export function createExplore(options: ExploreOptions) {
       }
       habitat.update(t, dt);
       sparkles.update(dt);
+      if (isPicking && !isReduced)
+        dots.children.forEach((dot, i) =>
+          dot.scale.setScalar(1 + Math.sin(t * 3 + i) * 0.18)
+        );
 
       if (clock > nextTrouble && !grabbed) {
         nextTrouble = Infinity;
@@ -943,7 +1065,10 @@ export function createExplore(options: ExploreOptions) {
           const hide = c.way === "hide";
           remove(c);
           letGo();
-          later.push({ at: clock + (hide ? 10 : 4), run: () => add(id) });
+          if (!options.hiding)
+            later.push({ at: clock + (hide ? 10 : 4), run: () => add(id) });
+          if (isRareId(id) && (options.timesOf?.(id) ?? 0) >= 3)
+            misses.set(id, isRare ? 0 : (misses.get(id) ?? 0) + 1);
           events.onCatch(id, isRare);
         }
       }
@@ -991,7 +1116,22 @@ export function createExplore(options: ExploreOptions) {
           critters.forEach((c, i) => {
             if (!c.help) return;
             const [x, z] = RESCUE_SPOTS[i % RESCUE_SPOTS.length];
-            c.pos.set(x * wide, -0.07, z);
+            if (c.help.id === "raft") {
+              c.pos.set(x * wide, -0.07, z);
+              return;
+            }
+            // On dry land, beside the stones and leaves and not on them.
+            const room = (at: number) =>
+              Math.min(
+                9,
+                ...habitat.hides.map((h) =>
+                  Math.hypot(h.at.x - x * wide, h.at.z - at)
+                )
+              );
+            const best = [z, z - 0.8, z + 0.9, z - 1.4, z + 1.5]
+              .filter((at) => at > -1.6 && at < habitat.bounds.front)
+              .reduce((a, b) => (room(a) >= 1.5 || room(a) >= room(b) ? a : b));
+            c.pos.set(x * wide, 0.03, best);
           });
         }
         camera.position.set(panX, 0.9 + 3.5 * reach, -0.6 + 10.6 * reach);
@@ -1011,6 +1151,7 @@ export function createExplore(options: ExploreOptions) {
           lastX: p.x,
         };
         panSpeed = 0;
+        if (isPicking) return;
         const c = nearest(p.x, p.y);
         if (!c) return;
         if (isGarden) {
@@ -1050,7 +1191,9 @@ export function createExplore(options: ExploreOptions) {
         const wasTap = finger.moved < 12;
         finger = null;
         if (grabbed && grabbed.doing !== "caught") letGo();
-        else if (!grabbed && wasTap && !isGarden) tapGround(p.x, p.y);
+        else if (isPicking) {
+          if (wasTap) pickSpot(p.x, p.y);
+        } else if (!grabbed && wasTap && !isGarden) tapGround(p.x, p.y);
       },
       wheel(delta) {
         panSpeed = THREE.MathUtils.clamp(panSpeed + delta * 0.02, -9, 9);
@@ -1062,7 +1205,14 @@ export function createExplore(options: ExploreOptions) {
         }),
       lookAt(id) {
         const c = critters.find((one) => one.id === id);
-        if (c) panX = c.pos.x;
+        if (!c) return;
+        panX = c.pos.x;
+        // Shown to somebody: it stays there long enough to be found.
+        c.creep = 40;
+      },
+      spot() {
+        const c = critters[0];
+        return c?.perch ? (habitat.perches[c.id] ?? []).indexOf(c.perch) : -1;
       },
       openHides() {
         for (const hide of habitat.hides) hide.wantOpen = true;
@@ -1072,6 +1222,7 @@ export function createExplore(options: ExploreOptions) {
           c.model.dispose();
           if (c.raft) disposeTree(c.raft);
         }
+        disposeTree(dots);
         habitat.dispose();
         scene.environment?.dispose();
         sparkles.points.geometry.dispose();
