@@ -918,19 +918,26 @@ export const KRAKEN_LOOK: DayLook = {
   sunUnder: 0x7fa8a0,
 };
 
-const krakenCache = new WeakMap<SceneSettings, SceneSettings>();
+const krakenCache = new WeakMap<SceneSettings, Map<number, SceneSettings>>();
 
-/** Her evening as the kraken comes (cached: the same object each time). */
-export function krakenSettings(base: SceneSettings): SceneSettings {
-  let s = krakenCache.get(base);
+/** Her evening as the kraken comes (cached: the same object each time).
+ *  `k`: the kraken's size; the bigger, the farther off she is seen from,
+ *  and the thinner the haze. */
+export function krakenSettings(base: SceneSettings, k = 1): SceneSettings {
+  let all = krakenCache.get(base);
+  if (!all) krakenCache.set(base, (all = new Map()));
+  let s = all.get(k);
   if (!s) {
     s = {
       ...base,
       fog: "#5e6763",
       underwaterFog: "#1d4f4b",
-      dayLook: KRAKEN_LOOK,
+      dayLook: {
+        ...KRAKEN_LOOK,
+        fogDensity: KRAKEN_LOOK.fogDensity / k ** 0.85,
+      },
     };
-    krakenCache.set(base, s);
+    all.set(k, s);
   }
   return s;
 }

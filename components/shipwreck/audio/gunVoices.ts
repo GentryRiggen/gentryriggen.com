@@ -154,6 +154,82 @@ function playKraken(e: VoiceEngine, sound: KrakenSound, level: number): void {
         attack: 0.22,
       });
       return;
+    case "kraken-whistle":
+      // A steam whistle: three deep notes at once, and the steam in them.
+      for (const [f, g] of [
+        [196, 0.075],
+        [247, 0.06],
+        [294, 0.05],
+      ] as const) {
+        tone(e, {
+          type: "triangle",
+          start: t,
+          duration: 1.6,
+          freq: f * 0.97,
+          freqEnd: f,
+          gain: g * l,
+          attack: 0.12,
+        });
+        tone(e, {
+          type: "sawtooth",
+          start: t,
+          duration: 1.55,
+          freq: f * 1.003,
+          freqEnd: f,
+          gain: g * 0.14 * l,
+          attack: 0.16,
+        });
+      }
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 1.7,
+        filter: "bandpass",
+        freq: 1700,
+        freqEnd: 1300,
+        q: 0.7,
+        gain: 0.02 * l,
+        attack: 0.08,
+      });
+      return;
+    case "kraken-rocket":
+      // Whoosh: up and away (its bang is a gun's).
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 1.05,
+        filter: "bandpass",
+        freq: 700 * p,
+        freqEnd: 2900,
+        q: 0.9,
+        gain: 0.06 * l,
+        attack: 0.05,
+      });
+      return;
+    case "kraken-hose":
+      // Big water: a rush with a rumble under it, and it patters away.
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 3.1,
+        filter: "bandpass",
+        freq: 900 * p,
+        freqEnd: 1500,
+        q: 0.5,
+        gain: 0.06 * l,
+        attack: 0.3,
+      });
+      noise(e, {
+        buffer: e.brown,
+        start: t,
+        duration: 2.9,
+        filter: "lowpass",
+        freq: 520 * p,
+        freqEnd: 380,
+        gain: 0.08 * l,
+        attack: 0.35,
+      });
+      return;
   }
 }
 

@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.94.0",
+    date: "2026-12-28",
+    title: "The kraken comes for more ships",
+    highlights: [
+      "The Vasa, the Titanic and the Icon of the Seas can meet the kraken now. Pick one and tap Meet the kraken beside her. It's on Blackbeard's ship too",
+      "The bigger the ship, the bigger the kraken! Its arms wind around the Titanic's funnels and all the way over the Icon",
+      "Each ship fights back in her own way: the Vasa fires her cannons, the Titanic shoots white rockets and blows her whistle, and the Icon sprays it with fire hoses",
+      "It comes up differently every time. If it wins, everybody gets away in the boats. The kraken never gets hurt either",
+      "It's all make-believe: the kraken is a legend, and none of these ships ever met one. Giant squid are real, though",
+    ],
+  },
+  {
     version: "1.93.0",
     date: "2026-12-28",
     title: "The kraken",

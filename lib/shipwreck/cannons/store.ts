@@ -12,7 +12,10 @@ export type KrakenSound =
   | "kraken-rise"
   | "kraken-creak"
   | "kraken-thud"
-  | "kraken-slap";
+  | "kraken-slap"
+  | "kraken-whistle"
+  | "kraken-rocket"
+  | "kraken-hose";
 export type CannonSound = "boom" | "splash" | "burst" | "squawk" | KrakenSound;
 
 interface CannonState {

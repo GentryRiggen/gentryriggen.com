@@ -992,8 +992,8 @@ export interface ShipSpec {
    */
   iceLetsGo?: true;
   /**
-   * The Queen Anne's Revenge and the kraken (`krakenSpec`): set on those
-   * two runs' specs only, for the words and the scene.
+   * She and the kraken (`krakenSpec`): set on those two runs' specs only,
+   * for the words and the scene.
    */
   kraken?: "fight" | "lost";
   /**

@@ -17,6 +17,7 @@ import {
 import { OrbitControls } from "three-stdlib";
 import { placeFor } from "@/lib/shipwreck/places";
 import { rescueShotAt, type Rescue } from "@/lib/shipwreck/people/rescue";
+import { krakenShipOf } from "@/lib/shipwreck/kraken/ships";
 import { splashShotAt } from "@/lib/shipwreck/people/splash";
 import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
 import { storyIdOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
@@ -853,7 +854,10 @@ export default function CameraRig({
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
         // People splashing in: beside them for that minute (1.78).
-        const splashing = splashShotAt(runtime.splash.plan, p.t, splashScratch);
+        // (Not on a liner the kraken has: that close, its arms are walls.)
+        const splashing =
+          !(spec.kraken && krakenShipOf(spec.id)?.camera) &&
+          splashShotAt(runtime.splash.plan, p.t, splashScratch);
         const wanted = rescue ? RESCUE_SHOT : splashing ? PEOPLE_SHOT : shot;
         stepCut(s.cut, wanted, state.clock.elapsedTime, reducedMotion || snap);
         if (s.cut.cutNow) cut = true;

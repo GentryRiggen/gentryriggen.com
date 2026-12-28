@@ -4994,6 +4994,8 @@ export function endWords(
   ctx: EndContext = {}
 ): EndWords {
   const outcome = outcomeOf(track);
+  // (A tale, whichever ship: before any real story's words.)
+  if (ship.kraken) return { outcome, ...krakenEnd(ship) };
   // Another ship in her wreck: her own words, never the story ship's.
   if (ship.story && ship.story !== ship.id) {
     const crossed = crossoverEnd(track, ship, holes, ctx, outcome);
@@ -5059,7 +5061,6 @@ export function endWords(
     };
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
-  if (ship.kraken) return { outcome, ...krakenEnd(ship) };
   if (ship.cause === "sandbar") return { outcome, ...barEnd(track, ctx) };
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
   if (ship.cause === "airstrike")

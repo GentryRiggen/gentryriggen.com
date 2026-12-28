@@ -38,6 +38,7 @@ import {
 } from "./quarryShots";
 import { vasaShot, vasaView, type VasaShot } from "./vasaShots";
 import {
+  isKrakenShot,
   krakenShot,
   revengeShot,
   revengeView,
@@ -1248,7 +1249,7 @@ export function shotView(shot: ShotId, ctx: ShotContext): View {
       ? smallBoatUnderwater(ctx)
       : smallBoatView(storyShotView(shot, ctx), ctx);
   const v = storyShotView(shot, ctx);
-  if (ON_BOARD.has(shot) || v.pos[1] < 0) return v;
+  if (ON_BOARD.has(shot) || isKrakenShot(shot) || v.pos[1] < 0) return v;
   // (A giant's target can be under the sea from a camera over it: the
   // story's waterline is above hers, 9 m down.)
   if (ctx.lens && framesBySize(ctx.hull) && validLens(ctx.lens))

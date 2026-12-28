@@ -1,3 +1,4 @@
+import { krakenShipOf } from "./kraken/ships";
 import { KRAKEN_TRUTH } from "./kraken/words";
 import { interiorFor } from "./interior";
 import { PLACES_BY_SHIP } from "./places";
@@ -1135,7 +1136,7 @@ function gustHelp(
   }
 }
 
-/** The kraken's cards (the Queen Anne's Revenge's tale). */
+/** The kraken's cards. */
 function krakenHelp(
   topic: HelpTopic,
   frame: SimFrame | null,
@@ -1169,9 +1170,9 @@ function krakenHelp(
     title: "How to play",
     lines: [
       KRAKEN_TRUTH,
-      "Fire the cannons at its arms. When an arm has been hit a few times, it lets go and slaps back into the sea. When enough have let go, it gives up and swims away.",
+      krakenShipOf(ship.id)?.words.help ?? "",
       "Nobody gets hurt, and neither does the kraken. If it wins, everybody gets away in the boats.",
-      "Drag to look around the ship. Pinch to zoom in and out. The guns on the side you are looking at fire first.",
+      "Drag to look around the ship. Pinch to zoom in and out.",
       "The kraken comes up differently every time.",
     ],
   };

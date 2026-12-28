@@ -28,6 +28,7 @@ import {
   type QualityTier,
 } from "@/lib/shipwreck/playback";
 import { siteFor, treasureFor } from "@/lib/shipwreck/dive";
+import { krakenShipOf } from "@/lib/shipwreck/kraken/ships";
 import { storyIdOf, type ShipId } from "@/lib/shipwreck/ships/types";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
@@ -69,6 +70,7 @@ import CoralSea from "./CoralSea";
 import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
 import Kraken from "./kraken/Kraken";
+import KrakenDefence from "./kraken/KrakenDefence";
 import Pier88 from "./Pier88";
 import ThaliaWharf from "./ThaliaWharf";
 import TriumphScene from "./TriumphScene";
@@ -205,7 +207,10 @@ export default function NightScene({
   const time = useStore(store, (s) => s.time);
   const hour = sceneSettingsFor(story, time);
   // The kraken comes in a gloom of its own, unless an hour was picked.
-  const settings = spec.kraken && time === null ? krakenSettings(hour) : hour;
+  const settings =
+    spec.kraken && time === null
+      ? krakenSettings(hour, krakenShipOf(spec.id)?.scale)
+      : hour;
   const real = SCENE_SETTINGS[story];
   const day = isDaylit(settings);
   // Days and nights (the Carnival Triumph): the day sky and the stars,
@@ -450,11 +455,24 @@ export default function NightScene({
             reducedMotion={reducedMotion}
           />
         )}
-        {/* The kraken, out in deep water (her What if of ours). */}
+        {/* The kraken, out in deep water (a tale of ours), and what she has
+            against it. */}
         {spec.kraken && (
           <Kraken
+            key={`kraken-${spec.id}`}
             store={store}
             runtime={runtime}
+            spec={spec}
+            isLow={quality === "low"}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {spec.kraken && (
+          <KrakenDefence
+            key={`defence-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
             isLow={quality === "low"}
             reducedMotion={reducedMotion}
           />

@@ -24,9 +24,10 @@ import { lashedSpec } from "./ships/lashed";
 import { leaksPluggedSpec } from "./ships/leaksPlugged";
 import {
   canMeetKraken,
-  KRAKEN_OPENINGS,
   KRAKEN_TIMES,
+  krakenOpenings,
   krakenSpec,
+  offersDive,
   type KrakenRun,
 } from "./kraken/run";
 import { sandbarRun, type SandbarChoice } from "./ships/sandbar";
@@ -309,7 +310,7 @@ export interface StartOptions extends RunOptions {
    */
   leaksPlugged?: boolean;
   /**
-   * The kraken (the Queen Anne's Revenge, `lib/shipwreck/kraken/`): the
+   * The kraken (the ships in `lib/shipwreck/kraken/ships.ts`): the
    * fight, or the run it is lost to. The run gets `krakenSpec`, and the
    * scene, the words and the sounds follow it (`stageSpec`). Ignored for
    * any other ship or story, a ram run or a preview.
@@ -1518,7 +1519,9 @@ export function createPlaybackStore(
         const tail = preview ? 0 : (spec.timelineTail ?? 0);
         set({
           ship: spec.id,
-          wreck: spec.story ?? null,
+          // (The kraken's sea is the Revenge's, whoever is in it: she keeps
+          // her own story, to go back to.)
+          wreck: (kraken ? asked : spec).story ?? null,
           track: null,
           openings,
           hits,
@@ -1804,7 +1807,8 @@ export function createPlaybackStore(
       krakenTakes() {
         const s = get();
         if (s.kraken !== "fight" || s.krakenWon) return;
-        s.start(specFor(s.ship, s.wreck), KRAKEN_OPENINGS, { kraken: "lost" });
+        const hers = specFor(s.ship, s.wreck);
+        s.start(hers, krakenOpenings(hers), { kraken: "lost" });
         // The same evening, the same sea, seen from the same place.
         set({
           time: s.time,
@@ -1864,6 +1868,7 @@ export function createPlaybackStore(
         // at the top of the way down).
         if (s.dive.phase !== "off") return false;
         if (!canDive(s.track, s.done, s.ram !== null)) return false;
+        if (!offersDive(stageSpec(s))) return false;
         const ids: string[] = [];
         for (const id of found) if (!ids.includes(id)) ids.push(id);
         resetDiveInput();

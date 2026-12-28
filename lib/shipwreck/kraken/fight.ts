@@ -174,11 +174,12 @@ export function stepFight(f: Fight, dt: number): "on" | "won" | "lost" {
 /** What a ball did: nothing there, a flinch, an arm off her, or the end. */
 export type Strike = "miss" | "flinch" | "let-go" | "won";
 
-/** A ball has struck arm `i`. */
-export function strikeArm(f: Fight, i: number): Strike {
+/** Something has struck arm `i` (a ball, a rocket's bang, a jet of water),
+ *  worth this many balls. */
+export function strikeArm(f: Fight, i: number, balls = 1): Strike {
   const a = f.arms[i];
   if (!a || f.wonAt !== null || a.hitAt !== null) return "miss";
-  a.balls += 1;
+  a.balls += balls;
   a.ballAt = f.clock;
   if (a.balls < BALLS_EACH) return "flinch";
   a.hitAt = f.clock;

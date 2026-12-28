@@ -1,5 +1,7 @@
+import { krakenShipOf } from "@/lib/shipwreck/kraken/ships";
 import { getShip } from "@/lib/shipwreck/ships";
 import { REVENGE_TIMES } from "@/lib/shipwreck/ships/revenge";
+import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { BodyPose, SimTrack } from "@/lib/shipwreck/sim/track";
 import {
   levelToThree,
@@ -135,13 +137,17 @@ const AT: Record<RevengeShot, readonly [number, number, number]> = {
   "kraken-whirl": [0, 0, 4],
 };
 
+/** Is it one of the kraken's? They are set out for each ship already. */
+export function isKrakenShot(shot: string): boolean {
+  return shot.startsWith("kraken-");
+}
+
 /** The camera for one of her shots. */
 export function revengeView(shot: RevengeShot, ctx: ShotContext): View {
   const it = main(ctx);
-  const b = shot.startsWith("kraken")
-    ? { ...it, z: AFLOAT_Z, roll: 0, pitch: 0 }
-    : it;
-  const k = getShip(ctx.hull ?? "revenge").lbp / 26.5;
+  const ship = getShip(ctx.hull ?? "revenge");
+  const k = ship.lbp / 26.5;
+  if (isKrakenShot(shot)) return krakenView(shot, ctx, it, ship, k);
   const drift =
     shot === "bar-strike" || shot === "bar-mast"
       ? 0
@@ -149,9 +155,54 @@ export function revengeView(shot: RevengeShot, ctx: ShotContext): View {
   const [x, y, z] = FROM[shot];
   const [tx, ty, tz] = AT[shot];
   return {
-    pos: levelToThree(b, [(x + drift) * k, y * k, z * k]),
-    target: levelToThree(b, [tx * k, ty * k, tz * k]),
+    pos: levelToThree(it, [(x + drift) * k, y * k, z * k]),
+    target: levelToThree(it, [tx * k, ty * k, tz * k]),
   };
+}
+
+/** That much of the camera's distance to one side, on an upright screen. */
+const UPRIGHT_SHIFT = 0.045;
+
+/** Out by her length, up by the kraken's height too: a long low ship's
+ *  arms stand well over her. */
+function krakenView(
+  shot: RevengeShot,
+  ctx: ShotContext,
+  it: BodyPose,
+  ship: ShipSpec,
+  long: number
+): View {
+  const entry = krakenShipOf(ship.id);
+  const k = long * (entry?.camera ?? 1);
+  const up = (k + (entry?.scale ?? k)) / 2;
+  // (A liner is low for her length: look lower, or the button hides her.)
+  const look = entry?.camera ? entry.scale : up;
+  const b = {
+    ...it,
+    z: ship.id === "revenge" ? AFLOAT_Z : -ship.draught,
+    roll: 0,
+    pitch: 0,
+  };
+  const drift = Math.sin(ctx.wall * 0.05) * 5;
+  const [x, y, z] = FROM[shot];
+  const [tx, ty, tz] = AT[shot];
+  const pos = levelToThree(b, [(x + drift) * k, y * k, z * up]);
+  const target = levelToThree(b, [tx * k, ty * k, tz * look]);
+  // Upright, the buttons down the right-hand side would cover the arms at
+  // her stern: a little to the left with all of it, and farther off (a
+  // tall ship's shot is a close one, so more of that).
+  if (ctx.lens && ctx.lens.aspect < 1) {
+    const back = entry?.camera ? 1.06 : 1.3;
+    for (let i = 0; i < 3; i += 1)
+      pos[i] = target[i] + (pos[i] - target[i]) * back;
+    const dx = target[0] - pos[0];
+    const dz = target[2] - pos[2];
+    for (const p of [pos, target]) {
+      p[0] -= dz * UPRIGHT_SHIFT;
+      p[2] += dx * UPRIGHT_SHIFT;
+    }
+  }
+  return { pos, target };
 }
 
 /** On her quarterdeck, by the wheel, looking forward along her. */
