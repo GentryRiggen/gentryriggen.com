@@ -21,11 +21,11 @@ export default function CannonButton() {
       aria-label="Fire the cannons!"
       aria-disabled={isBusy}
       onClick={fireCannons}
-      className={`${BIG_BUTTON} border border-amber-200/70 bg-amber-600/90 px-6 text-white dark:bg-amber-600/90 ${
+      className={`${BIG_BUTTON} border border-amber-200/70 bg-amber-600/90 px-6 text-white short:min-h-12 short:px-4 short:text-base dark:bg-amber-600/90 ${
         isBusy ? "opacity-60" : ""
       }`}
     >
-      <Icon name="cannon" className="size-8 shrink-0" />
+      <Icon name="cannon" className="size-8 shrink-0 short:size-6" />
       <span className="whitespace-nowrap">Fire the cannons!</span>
     </button>
   );

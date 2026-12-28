@@ -760,12 +760,9 @@ export default function Hud({
           wide screen it lies over the view, so the rail keeps its room. */}
       {!hidden && !walking && ship.id === "revenge" && (
         <div className="relative flex justify-center">
-          {/* Another story's timeline may stack two rows of marks. */}
-          <div
-            className={`flex pt-2 sm:absolute ${
-              ship.story ? "sm:bottom-9" : "sm:bottom-1"
-            }`}
-          >
+          {/* Clear of two rows of timeline marks; on a sideways phone,
+              beside Water and under the caption. */}
+          <div className="flex pt-2 sm:absolute sm:bottom-12 short:-bottom-4 short:left-[calc(5.75rem+max(1rem,env(safe-area-inset-left)))] short:pt-0">
             <CannonButton />
           </div>
         </div>
