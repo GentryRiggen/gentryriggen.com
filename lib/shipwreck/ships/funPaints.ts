@@ -934,6 +934,82 @@ const MOTOR_YACHT_FUN: readonly FunDef[] = [
   },
 ];
 
+/** Container ships' (the Tokio Express's): hulls box ships really wear,
+ *  never hers. Nobody's logo. */
+const BOX_SHIP_FUN: readonly FunDef[] = [
+  {
+    id: "fun-box-sky",
+    label: "Sky blue hull",
+    year: 1996,
+    paint: {
+      topsides: 0x4c9ac4,
+      bottom: 0x8a2c24,
+      sheerLine: null,
+      funnel: 0x4c9ac4,
+      funnelTop: 0x18191b,
+      mast: 0xe6dcc0,
+    },
+  },
+  {
+    id: "fun-box-green",
+    label: "Deep green hull",
+    year: 1998,
+    paint: {
+      topsides: 0x1f5a42,
+      bottom: 0x7a2a22,
+      sheerLine: null,
+      funnel: 0x1f5a42,
+      funnelTop: 0x18191b,
+      mast: 0xf0f0ec,
+    },
+  },
+  {
+    id: "fun-box-red",
+    label: "Bright red hull",
+    year: 2005,
+    paint: {
+      topsides: 0xb02a26,
+      bottom: 0x2a2c30,
+      sheerLine: null,
+      funnel: 0xb02a26,
+      funnelTop: 0xf0f0ec,
+      mast: 0xf0f0ec,
+    },
+  },
+  {
+    id: "fun-box-navy",
+    label: "Navy hull",
+    year: 2002,
+    paint: {
+      topsides: 0x1c2f56,
+      bottom: 0x8a2c24,
+      sheerLine: null,
+      funnel: 0xe6dcc0,
+      funnelTop: 0x1c2f56,
+      mast: 0xe6dcc0,
+    },
+  },
+  {
+    id: "fun-box-toy",
+    label: "Toy box yellow",
+    year: 1997,
+    source: "Just for fun: painted like the box the toys came in",
+    paint: {
+      topsides: 0xdcb13c,
+      bottom: 0xc0392b,
+      sheerLine: null,
+      funnel: 0x2f7fd0,
+      funnelTop: 0xc0392b,
+      mast: 0x2f7fd0,
+    },
+  },
+];
+
+/** A container ship's fun paints (the Tokio Express's), over `from`. */
+export function boxShipFun(from?: string): readonly Livery[] {
+  return BOX_SHIP_FUN.map((d) => toLivery(d, from));
+}
+
 /** A motor yacht's fun paints (the $1 Yacht's). */
 export function motorYachtFun(): readonly Livery[] {
   return MOTOR_YACHT_FUN.map((d) => toLivery(d));

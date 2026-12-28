@@ -64,6 +64,17 @@ import {
 import type { SimEvent } from "./sim/events";
 import { eventsBetween, type SimFrame, type SimTrack } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
+import {
+  TOY_HISTORY,
+  isToyMoment,
+  isToyStorm,
+  toyEnd,
+  toyMomentCaption,
+  toyMoments,
+  toyRunIn,
+  toyWaveCaption,
+  type ToyMomentKind,
+} from "./toys/words";
 import type { OutcomeId } from "./types";
 
 /**
@@ -155,7 +166,12 @@ function storyIdFor(ship: StoryShip): ShipId | undefined {
  * Mary's giant wave. Another ship in one of them is told that the real
  * ship floated, never that she "did not".
  */
-export const STORY_SURVIVED: readonly ShipId[] = ["olympic", "triumph", "mary"];
+export const STORY_SURVIVED: readonly ShipId[] = [
+  "olympic",
+  "triumph",
+  "mary",
+  "tokio",
+];
 
 /**
  * The collision stories told at night (the Empress's Storstad crash, spec
@@ -264,11 +280,16 @@ export function isHarbourFire(
  * The Queen Mary's giant wave (her December 1942 afternoon, or a ship in
  * it): a wave story she survived, with its own words (the gale, the
  * troops, her lean and her roll back up); the Poseidon's are a night's.
+ * The Tokio Express's toy spill is one too (`toys/words.ts` has its own
+ * words where the two differ).
  */
 export function isGiantWave(
   ship: Partial<Pick<ShipSpec, "id" | "story" | "cause">>
 ): boolean {
-  return ship.cause === "wave" && (ship.story ?? ship.id) === "mary";
+  return (
+    ship.cause === "wave" &&
+    ((ship.story ?? ship.id) === "mary" || isToyStorm(ship))
+  );
 }
 
 /**
@@ -324,7 +345,10 @@ export function storyOf(
     };
   }
   // The Queen Mary's giant wave came on a December afternoon (her R6).
-  if (ship.cause === "wave" && storyIdFor(ship) === "mary")
+  if (
+    ship.cause === "wave" &&
+    (storyIdFor(ship) === "mary" || storyIdFor(ship) === "tokio")
+  )
     return {
       cause: "the giant wave",
       justHit: "Just hit by the giant wave",
@@ -513,6 +537,9 @@ export function runInCaption(
   /** A wave ship: which wave is coming (default the real one). */
   wave: WaveVariant = "real"
 ): string | null {
+  // The toy spill: the storm, then the wave.
+  if (ship.cause === "wave" && storyIdFor(ship) === "tokio")
+    return toyRunIn(ship, 1 + t / (ship.preRollS ?? 60), wave);
   // The Queen Mary's giant wave: the war, the gale, then the wave.
   if (ship.cause === "wave" && storyIdFor(ship) === "mary")
     return giantWaveRunIn(ship, t, wave);
@@ -679,6 +706,13 @@ function sailingTodayNote(
   if (ships.some((s) => s.id === "mary"))
     return "The real Queen Mary never sank: today she is a hotel at Long Beach, California. This was pretend.";
   return null;
+}
+
+/** The Tokio Express in another ship's story: what really happened to her. */
+function tokioNote(ship: Pick<ShipSpec, "id">): string | null {
+  return ship.id === "tokio"
+    ? "The real Tokio Express never sank: a giant wave knocked 62 containers off her, and she sailed on."
+    : null;
 }
 
 /** The Vasa in another ship's story (her R10): where she really went. */
@@ -2247,6 +2281,7 @@ export type WaveMomentKind =
   | (typeof WAVE_MOMENT_KINDS)[number]
   | FireMomentKind
   | GiantWaveMomentKind
+  | ToyMomentKind
   | BombMomentKind
   | CollisionMomentKind
   | AdriftMomentKind
@@ -2281,6 +2316,7 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     (WAVE_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (FIRE_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (GIANT_WAVE_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    isToyMoment(kind) ||
     (BOMB_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (COLLISION_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (ADRIFT_MOMENT_KINDS as readonly string[]).includes(kind) ||
@@ -2321,7 +2357,13 @@ export function waveMoments(
   const frames = track.frames;
   const mark = (kind: WaveMomentKind, f: { t: number; realT: number }) =>
     out.push({ kind, t: f.t, realT: f.realT });
-  if (isGiantWave(ship)) out.push(...giantWaveMoments(track));
+  if (isGiantWave(ship)) {
+    // The toy spill tells her rolls itself, in time with the boxes.
+    const toys = isToyStorm(ship) ? toyMoments(track, ship) : [];
+    const skip = toys.length > 0 ? ["leans-most", "rolls-back"] : [];
+    out.push(...toys);
+    out.push(...giantWaveMoments(track).filter((m) => !skip.includes(m.kind)));
+  }
   // She rolls on only when she goes past her side: a lean that she
   // recovers from is no "rolling over".
   const rollsOver = frames.some((f) => leanFromUpright(f.listDeg) >= 90);
@@ -3641,11 +3683,17 @@ function waveCaption(
  * words for that too.
  */
 function giantWaveCaption(
-  e: Pick<CaptionEvent, "kind">,
+  e: Pick<CaptionEvent, "kind" | "index">,
   ship: ShipSpec,
   ctx: CaptionContext
 ): string | null {
   const variant = ctx.wave?.variant ?? "real";
+  if (isToyMoment(e.kind)) return toyMomentCaption(e.kind, e.index);
+  if (isToyStorm(ship)) {
+    const spilled = ship.id === "tokio" && !ship.lashed && variant === "real";
+    const own = toyWaveCaption(e.kind, ship, spilled);
+    if (own) return own;
+  }
   const lean = Math.round(leanFromUpright(ctx.listDeg ?? 0));
   const side = (ctx.listDeg ?? -1) < 0 ? "left" : "right";
   switch (e.kind) {
@@ -4884,7 +4932,10 @@ export function endWords(
     // A real ship sailing today (R6): her note says this was pretend. The
     // Vasa (her R10) never left Stockholm harbour.
     const today =
-      sailingTodayNote(ship) ?? vasaNote(ship) ?? lexingtonNote(ship);
+      sailingTodayNote(ship) ??
+      tokioNote(ship) ??
+      vasaNote(ship) ??
+      lexingtonNote(ship);
     if (!today) return end;
     const last = end.lines.length - 1;
     return {
@@ -4892,6 +4943,8 @@ export function endWords(
       lines: end.lines.map((l, i) => (i === last ? `${l} ${today}` : l)),
     };
   }
+  if (isToyStorm(ship) && outcome === "floated")
+    return { outcome, ...toyEnd(track, ship, ctx.wave ?? "real") };
   if (ship.cause === "wave" && isGiantWave(ship) && outcome === "floated")
     return giantWaveEnd(track, ctx, outcome);
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
@@ -6392,6 +6445,7 @@ export function historyNote(
   // Her epilogue (R6): she never sank; she is a hotel at Long Beach.
   if (ship.id === "mary")
     return "What happened next: she never sank. She sailed on until 1967, and ever since she has been a hotel and museum at Long Beach, California. You can even sleep aboard her today!";
+  if (ship.id === "tokio") return TOY_HISTORY;
   if (ship.id === "poseidon")
     return "What really happened: nothing. The Poseidon is a made-up ship. Real ships have met waves nearly this big, and this shows what physics says could happen to a ship turned upside down.";
   if (ship.id === "carpathia")

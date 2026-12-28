@@ -12,6 +12,7 @@ const STORM_SHIPS: ReadonlySet<WreckId> = new Set([
   "fitzgerald",
   "poseidon",
   "mary",
+  "tokio",
 ]);
 
 /**
@@ -20,7 +21,7 @@ const STORM_SHIPS: ReadonlySet<WreckId> = new Set([
  * swell) and the Fitzgerald's runs into black night before she goes
  * down, so a night would only repeat their real hours.
  */
-const STORM_NIGHT_SHIPS: ReadonlySet<WreckId> = new Set(["mary"]);
+const STORM_NIGHT_SHIPS: ReadonlySet<WreckId> = new Set(["mary", "tokio"]);
 
 /** A time the button offers: "real" is her own (`SCENE_SETTINGS`). */
 export type TimeId =
@@ -126,6 +127,10 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: a winter gale, 2:30 in the afternoon",
     chip: CHIPS["storm-day"],
   },
+  tokio: {
+    label: "Real: a grey winter storm in the afternoon",
+    chip: CHIPS["storm-day"],
+  },
   // A sunny August afternoon in Stockholm harbour, 1628 (her R6, R9).
   vasa: {
     label: "Real: a quarter to four in the afternoon",
@@ -190,6 +195,7 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   // A storm ship: she keeps her gale, offered by day (STORM_SHIPS) and
   // at night (STORM_NIGHT_SHIPS).
   mary: null,
+  tokio: null,
   vasa: "afternoon",
   // Her day passes into the night (her clock): no one made-up hour is hers.
   lexington: null,

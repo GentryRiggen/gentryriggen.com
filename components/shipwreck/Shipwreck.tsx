@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { lashedSpec } from "@/lib/shipwreck/ships/lashed";
+import { spillOf } from "@/lib/shipwreck/toys/spill";
 import {
   useCallback,
   useEffect,
@@ -189,6 +191,7 @@ const LineUp = dynamic(() => import("./lineup/LineUp"), { ssr: false });
 const TitanicFilm = dynamic(() => import("./next/TitanicFilm"), {
   ssr: false,
 });
+const Beach = dynamic(() => import("./beach/Beach"), { ssr: false });
 const BathTime = dynamic(() => import("./bath/BathTime"), { ssr: false });
 
 const noSubscribe = () => () => {};
@@ -272,6 +275,8 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // off her starboard quarter and above, as the Carnival Triumph's,
   // farther back for her 311 m.
   mary: { target: [-20, 0, 12], cam: [-230, -185, 70] },
+  // Hers too (she sailed on): the Tokio Express from her port quarter.
+  tokio: { target: [-14, 0, 14], cam: [-215, -175, 72] },
   // Upright on the floor 32 m down (her wreck sat upright [WP]), her
   // masts' tops near the surface: from close over her port quarter (the
   // harbour's murk hides her from farther), along her carved quarter and
@@ -361,6 +366,7 @@ type Screen =
   | "night"
   | "lineup"
   | "bath"
+  | "beach"
   | "film"
   | "challenges"
   | "stickers";
@@ -522,6 +528,8 @@ export default function Shipwreck() {
   const challengeShip = challenge ? challengeOf(challenge.id)?.target : null;
   useEffect(() => {
     if (!isGame || screen === "night" || isStageWaiting) return;
+    // At the beach her run waits at its end, for the way back.
+    if (screen === "beach" && run) return;
     const s = playback.getState();
     const now = currentShipwreckSave();
     const onAim = screen === "editor" && challengeShip;
@@ -541,7 +549,7 @@ export default function Shipwreck() {
     }
     s.pause();
     s.setCamera("cinematic");
-  }, [isGame, screen, ship, wreck, challengeShip, isStageWaiting]);
+  }, [isGame, screen, ship, wreck, challengeShip, isStageWaiting, run]);
 
   const shipRef = useRef(ship);
   const wreckRef = useRef(wreck);
@@ -1100,7 +1108,10 @@ export default function Shipwreck() {
             ...(doorsClosed === true ? { doorsClosed } : {}),
             ...(enginesStopped === true ? { enginesStopped } : {}),
             ...(toSea === true ? { toSea } : {}),
-            ...(wave === "real" || wave === "smaller" || wave === "ahead"
+            ...(wave === "real" ||
+            wave === "smaller" ||
+            wave === "ahead" ||
+            wave === "lashed"
               ? { wave }
               : {}),
             ...(fireWater === "little" ||
@@ -1410,7 +1421,9 @@ export default function Shipwreck() {
             ? iceLetsGoSpec(specFor(run.ship, run.wreck))
             : plugged
               ? leaksPluggedSpec(specFor(run.ship, run.wreck))
-              : specFor(run.ship, run.wreck)
+              : run.mode === "whatif" && run.choice.wave === "lashed"
+                ? lashedSpec(specFor(run.ship, run.wreck))
+                : specFor(run.ship, run.wreck)
       : spec;
   const rammerTrack = endTrack ? playback.getState().rammerTrack : null;
   const words = !endTrack
@@ -1458,35 +1471,38 @@ export default function Shipwreck() {
     <GameShell className="bg-[#05080f] text-slate-100" testId="shipwreck-root">
       {/* One WebGL context at a time: the line-up, the bath and the film
           night scene (it mounts again on the way back). */}
-      {screen !== "lineup" && screen !== "bath" && screen !== "film" && (
-        // Full screen, or over the start screen's ship area (`useStageBox`).
-        // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
-        <div
-          ref={stageRef}
-          className="absolute inset-0"
-          data-testid="shipwreck-stage"
-        >
-          <ShipwreckErrorBoundary>
-            <NightScene
-              store={playback}
-              runtime={runtime}
-              photo={photoPort}
-              paused={scenePaused}
-              onShipDrawn={setDrawn}
-              people={people}
-              // Not the What if? editor's: it keeps her story's own shot.
-              isShowcase={
-                screen === "title" ||
-                screen === "stickers" ||
-                screen === "challenges"
-              }
-            />
-          </ShipwreckErrorBoundary>
-          {/* The movie camera's dip to black at a cut (title too), under
+      {screen !== "lineup" &&
+        screen !== "bath" &&
+        screen !== "beach" &&
+        screen !== "film" && (
+          // Full screen, or over the start screen's ship area (`useStageBox`).
+          // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
+          <div
+            ref={stageRef}
+            className="absolute inset-0"
+            data-testid="shipwreck-stage"
+          >
+            <ShipwreckErrorBoundary>
+              <NightScene
+                store={playback}
+                runtime={runtime}
+                photo={photoPort}
+                paused={scenePaused}
+                onShipDrawn={setDrawn}
+                people={people}
+                // Not the What if? editor's: it keeps her story's own shot.
+                isShowcase={
+                  screen === "title" ||
+                  screen === "stickers" ||
+                  screen === "challenges"
+                }
+              />
+            </ShipwreckErrorBoundary>
+            {/* The movie camera's dip to black at a cut (title too), under
               every bit of UI. */}
-          <CutDip runtime={runtime} />
-        </div>
-      )}
+            <CutDip runtime={runtime} />
+          </div>
+        )}
       {screen === "lineup" && (
         <LineUp
           onBack={() => setScreen("title")}
@@ -1506,6 +1522,18 @@ export default function Shipwreck() {
           engine={soundEngine}
           onRun={setFilmRun}
           onBack={() => setScreen("title")}
+        />
+      )}
+      {screen === "beach" && (
+        <Beach
+          isSoundOn={soundOn}
+          onSound={toggleSound}
+          engine={soundEngine}
+          onFound={(id) => {
+            update((v) => withFound(v, "tokio", id));
+            persist();
+          }}
+          onBack={() => setScreen(run ? "night" : "title")}
         />
       )}
       {screen === "bath" && (
@@ -1535,6 +1563,12 @@ export default function Shipwreck() {
           isAllOpen={isAllOpen}
           onAllOpen={setAllOpen}
           focusTestId={homeFocus}
+          onBeach={() => {
+            settleStage();
+            setHomeFocus("shipwreck-beach-title");
+            setDrawn(null);
+            setScreen("beach");
+          }}
           onFilm={() => {
             settleStage();
             setHomeFocus("shipwreck-film-open");
@@ -1777,6 +1811,18 @@ export default function Shipwreck() {
               : undefined
           }
           onFloat={floatFieldNow(playback.getState()) ? beginFloat : undefined}
+          toys={
+            spillOf(endTrack, runSpec) ||
+            (run?.wreck === "tokio" && run.ship === "tokio")
+              ? {
+                  onBeach: () => setScreen("beach"),
+                  onSendWave:
+                    runSpec.cause === "wave" && spillOf(endTrack, runSpec)
+                      ? () => playback.getState().sendToyWave()
+                      : undefined,
+                }
+              : undefined
+          }
           onWatchAgain={() => {
             // The same again, in the time of day and the water she sank in.
             const { time, underLight } = playback.getState();

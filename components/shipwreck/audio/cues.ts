@@ -98,7 +98,10 @@ export type Cue =
   | "bubble"
   | "gulp"
   | "burp"
-  | "cheer";
+  | "cheer"
+  | "boxClank"
+  | "toyRattle"
+  | "duckSqueak";
 
 /** A sound at its own moment in a run (the $1 Yacht's, `leakyCues.ts`; each
  *  person's splash, `peopleCues.ts`). */
@@ -576,7 +579,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "endurance") return ENDURANCE_EVENT_CUES;
   if (ship === "doria") return DORIA_EVENT_CUES;
   if (ship === "elizabeth") return ELIZABETH_EVENT_CUES;
-  if (ship === "mary") return MARY_EVENT_CUES;
+  if (ship === "mary" || ship === "tokio") return MARY_EVENT_CUES;
   if (ship === "vasa") return VASA_EVENT_CUES;
   if (ship === "lexington") return LEXINGTON_EVENT_CUES;
   if (ship === "winterhaven") return WINTERHAVEN_EVENT_CUES;
@@ -653,6 +656,10 @@ export const CUE_GAP_S: Record<Cue, number> = {
   gulp: 6,
   burp: 6,
   cheer: 4,
+  // The toy spill's, from her run (`toyCues.ts`).
+  boxClank: 0.3,
+  toyRattle: 2,
+  duckSqueak: 0.35,
 };
 
 /** The Endurance's timbers groan once the squeeze passes this (0..1)... */
@@ -686,6 +693,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "doria",
   "elizabeth",
   "mary",
+  "tokio",
   "vasa",
   "felicity",
 ];
@@ -895,6 +903,9 @@ export function createCueScheduler(
     gulp: -Infinity,
     burp: -Infinity,
     cheer: -Infinity,
+    boxClank: -Infinity,
+    toyRattle: -Infinity,
+    duckSqueak: -Infinity,
   };
   let events: readonly SimEvent[] | null = null;
   let next = 0;

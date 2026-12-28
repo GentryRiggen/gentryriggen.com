@@ -87,6 +87,7 @@ const FIRST: Partial<Record<WreckId, readonly ShipId[]>> = {
   felicity: ["concordia"],
   heritage: ["asphalt"],
   mary: ["elizabeth"],
+  tokio: ["concordia"],
 };
 const ANY: readonly ShipId[] = ["carpathia", "olympic", "concordia"];
 

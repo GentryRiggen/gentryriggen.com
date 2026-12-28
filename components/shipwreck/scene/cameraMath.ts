@@ -20,11 +20,13 @@ import { winterhaven } from "@/lib/shipwreck/ships/winterhaven";
 import { doria } from "@/lib/shipwreck/ships/doria";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { mary } from "@/lib/shipwreck/ships/mary";
+import { tokio } from "@/lib/shipwreck/ships/tokio";
 import { stockholm } from "@/lib/shipwreck/ships/stockholm";
 import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { doriaShot, doriaView, type DoriaShot } from "./doriaShots";
 import { harbourShot, harbourView, type HarbourShot } from "./harbourShots";
 import { galeShot, galeView, type GaleShot } from "./galeShots";
+import { toyShot, toyView, type ToyShot } from "./toyShots";
 import { quarryGround } from "./quarryLayout";
 import {
   quarryBoatView,
@@ -477,6 +479,10 @@ export const ELIZABETH_HULL_BOXES: readonly HullBox[] =
  */
 export const MARY_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(mary);
 
+/** The Tokio Express's (lib/shipwreck/ships/tokio.ts): her hull, her two
+ *  blocks of containers and her house. */
+export const TOKIO_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(tokio);
+
 /**
  * The $1 Yacht's (lib/shipwreck/ships/winterhaven.ts), made as the
  * Carpathia's: her hull to her flat deck, her saloon and her flybridge,
@@ -496,6 +502,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "stockholm") return STOCKHOLM_HULL_BOXES;
   if (ship === "elizabeth") return ELIZABETH_HULL_BOXES;
   if (ship === "mary") return MARY_HULL_BOXES;
+  if (ship === "tokio") return TOKIO_HULL_BOXES;
   if (isIconClass(ship)) return ICON_HULL_BOXES;
   if (ship === "wonder") return WONDER_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
@@ -776,6 +783,8 @@ export type ShotId =
   | HarbourShot
   // The Queen Mary's winter gale (galeShots.ts).
   | GaleShot
+  // The toy spill (toyShots.ts).
+  | ToyShot
   // The Vasa's afternoon in Stockholm harbour (vasaShots.ts).
   | VasaShot
   // The Arizona's morning at Pearl Harbor (pearlShots.ts).
@@ -1065,7 +1074,10 @@ export function cinematicShot(
   hit = true,
   /** The Carnival Triumph's What if with no fire (her R11), or the
    *  Endurance's with the ice letting go (her R8). */
-  calm = false
+  calm = false,
+  /** The ship herself, where the shots follow what she does (the toy
+   *  spill: whether her containers go). Missing: the story's own. */
+  hull?: Pick<ShipSpec, "id"> & Partial<Pick<ShipSpec, "lashed">>
 ): ShotId {
   if (ship === "lusitania") return hit ? lusitaniaShot(track, t) : "afternoon";
   if (ship === "carpathia") return hit ? carpathiaShot(track, t) : "afternoon";
@@ -1080,6 +1092,10 @@ export function cinematicShot(
   if (ship === "doria") return hit ? doriaShot(track, t) : "doria-night";
   if (ship === "elizabeth") return hit ? harbourShot(track, t) : "harbour-fire";
   if (ship === "mary") return hit ? galeShot(track, t) : "gale";
+  if (ship === "tokio")
+    return hit
+      ? toyShot(track as SimTrack, t, hull ?? { id: "tokio" })
+      : "toy-storm";
   if (ship === "arizona") return hit ? pearlShot(track, t) : "pearl-morning";
   if (ship === "vasa") return hit ? vasaShot(track, t) : "vasa-sail";
   if (ship === "winterhaven")
@@ -1857,6 +1873,14 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "gale-roll":
     case "gale-on":
       return galeView(shot, ctx);
+    case "toy-storm":
+    case "toy-wave":
+    case "toy-tumble":
+    case "toy-burst":
+    case "toy-roll":
+    case "toy-sea":
+    case "toy-wide":
+      return toyView(shot, ctx);
     case "pearl-morning":
     case "pearl-raid":
     case "pearl-blast":

@@ -1,3 +1,4 @@
+import { isToyStorm } from "./toys/words";
 import type { WhatIfFireWater, WhatIfStorm, WhatIfWave } from "./save";
 import { getShip } from "./ships";
 import type { Opening, ShipSpec } from "./ships/types";
@@ -161,12 +162,52 @@ export const GIANT_WAVE_CHOICES: readonly WaveChoice[] = [
 ];
 
 /**
+ * The Tokio Express's: her real wave, one under half as tall (no box moves),
+ * the real wave with chains that hold, and one from ahead. Another ship in
+ * her storm has no containers to chain down.
+ */
+export const TOY_WAVE_CHOICES: readonly WaveChoice[] = [
+  {
+    id: "real",
+    icon: "wave-big",
+    label: "Real wave",
+    aria: "Real wave: a giant wave hits her right side",
+    help: "On the real day a giant wave hit her side and tipped her far over.",
+  },
+  {
+    id: "lashed",
+    icon: "wave-big",
+    label: "Extra-strong chains",
+    aria: "Extra-strong chains: the same giant wave, but her containers are tied down hard",
+    help: "The same giant wave. Will the containers hold?",
+  },
+  {
+    id: "smaller",
+    icon: "wave-small",
+    label: "Smaller wave",
+    aria: "Smaller wave: less than half as tall, it hits her right side",
+    help: "A wave less than half as tall. Do the toys stay aboard?",
+  },
+  {
+    id: "ahead",
+    icon: "wave-ahead",
+    label: "Wave from ahead",
+    aria: "Wave from ahead: the giant wave comes at her bow instead of her side",
+    help: "From ahead: she climbs over it.",
+  },
+];
+
+/**
  * A wave ship's What-if waves: the Queen Mary's giant wave (her story, or
  * a ship in it) has its own words; the Poseidon's are the rest.
  */
 export function waveChoicesFor(
   spec: Pick<ShipSpec, "id" | "cause"> & Partial<Pick<ShipSpec, "story">>
 ): readonly WaveChoice[] {
+  if (isToyStorm(spec))
+    return TOY_WAVE_CHOICES.filter(
+      (c) => c.id !== "lashed" || spec.id === "tokio"
+    );
   return isGiantWave(spec) ? GIANT_WAVE_CHOICES : WAVE_CHOICES;
 }
 

@@ -53,6 +53,7 @@ const WITHOUT_PEOPLE: Partial<Record<ShipId, string>> = {
   lexington: "This game shows only the ship and the planes.",
   // (Her own five people are always there.)
   winterhaven: "Everyone gets off safely.",
+  tokio: "This game shows only the ship, the containers and the toys.",
 };
 const PEOPLE = "{people}";
 
@@ -82,6 +83,7 @@ const FACTS: Record<ShipId, string> = {
   mary: `This is the Queen Mary in December 1942, in the Second World War, carrying 10,389 American troops and 950 crew across the Atlantic to Scotland. In a winter gale about 700 miles from Scotland, a giant wave about 28 m (92 ft) high struck her side. Those aboard reported she leaned about 52 degrees; in this game, worked out from the wave and her shape, she leans about 41. She rolled back upright and reached Scotland safely. Her big rolls gave the writer Paul Gallico the idea for The Poseidon Adventure, and the 1972 film was partly made aboard her: the game's made-up Poseidon nods to it. She never sank: since 1967 she has been a hotel and museum at Long Beach, California. ${PEOPLE}`,
   vasa: `This is the Swedish warship Vasa on Sunday 10 August 1628, setting off on her first voyage from Stockholm harbour in front of crowds who came to watch. She was too tall and too light down low: after about 1,300 m, two gusts of wind on her sails leaned her over until the sea poured in through her open gunports, and she sank within minutes. Most of the people aboard got away; about 30 did not. Before she sailed, 30 men running back and forth across her deck had rocked her so hard that the test was stopped, yet she sailed anyway: a good lesson in listening to your tests. She lay in the Baltic for 333 years, was raised in 1961, and is now the Vasa Museum in Stockholm. In this game her lean is worked out from the wind and her shape. ${PEOPLE}`,
   lexington: `This is the aircraft carrier USS Lexington, "Lady Lex", on 8 May 1942 at the Battle of the Coral Sea, the first battle between aircraft carriers whose ships never saw each other. Planes from Japanese aircraft carriers hit her with two torpedoes and two bombs. Her crew pumped oil across her to bring her level again, and she was landing her planes, but at 12:47 PM fuel vapour leaking from tanks the torpedoes had cracked was set off by a spark, and the fires spread. At 5:07 PM her crew lined up their shoes on the flight deck and climbed down ropes into the warm sea, where the ships around her picked them up; her captain was the last to leave, and his dog Wags was saved too. 216 of the people aboard died, and 2,735 were rescued. That evening the destroyer Phelps sank her with torpedoes. Her wreck was found in 2018 by the research ship Petrel, 3,000 m down, with her planes on the sea floor beside her. ${PEOPLE}`,
+  tokio: `The ship that spilled nearly 5 million toy pieces! On 13 February 1997, about 20 miles off Land's End in England, a giant wave tipped the Tokio Express about 60 degrees one way, then 40 degrees back. 62 containers fell into the sea, and one was full of toys: 4,756,940 pieces of Lego, many of them sea toys such as octopuses, flippers and life rafts. She sailed on, and no account tells of anyone hurt. The toys still wash up on beaches in Cornwall, where volunteers collect them with the rest of the plastic. Nobody measured the wave: its height here is worked out backwards from how far she tipped. The toys are drawn as giants so you can see them, the extra waves are made up, and the rubber ducks are from another real spill, in the Pacific in 1992. ${PEOPLE} This game has no link with the makers of the toys or the ship's owners.`,
   felicity: `This is the Felicity Ace, a car carrier: a tall ship like a floating car park, carrying 3,965 new cars from Germany to Rhode Island. On 16 February 2022, off the Azores in the Atlantic, a fire started in her car decks. All 22 crew got away in a lifeboat and were picked up safely: nobody was hurt. She burned and drifted for about a week; electric cars' batteries were suspected of making the fire hard to put out, but nobody has proved what started it. Salvors cooled her with water and began towing her, but on 1 March, in rough seas, she leaned over and sank about 3,000 m down with every car aboard (worth about $400 million). In this game her lean is worked out from her shape and the water; how much water got in is our guess. ${PEOPLE}`,
   winterhaven:
     "This is the $1 Yacht, from a MrBeast video of June 2023. She was a worn-out motor yacht named Winter Haven, bought for one dollar, put in Fantasy Lake, a flooded quarry in North Carolina, and she started to sink right away. The people aboard jumped off, and nobody was hurt. Divers visit her today, 10.7 m (35 ft) down. Nobody has said where the water got in: in this game the crane, the leaks, how long she took, the counters and the jokes are ours. {people} This game has no link with the video or the people who made it.",
@@ -119,7 +121,12 @@ function peopleLine(
     if (isEveryone) return `${ON_ICE} ${by(FOR_FUN)}`;
     return isSplash ? `${ON_ICE} ${WATER_IF}` : ON_ICE;
   }
-  if (!showsPeople(cast, story) && story !== "mary" && story !== "vasa") {
+  if (
+    !showsPeople(cast, story) &&
+    story !== "mary" &&
+    story !== "tokio" &&
+    story !== "vasa"
+  ) {
     if (isEveryone) return by(PRETEND);
     return isSplash ? WATER_IF : null;
   }
@@ -130,9 +137,9 @@ function peopleLine(
     if (isEveryone) return EVERYONE;
     return isSplash ? WATER_IF : null;
   }
-  if (story === "mary") {
-    if (isEveryone) return cast === "mary" && !isRam ? JUST_FOR_FUN : EVERYONE;
-    return isSplash && (cast !== "mary" || isRam) ? WATER_IF : null;
+  if (story === "mary" || story === "tokio") {
+    if (isEveryone) return cast === story && !isRam ? JUST_FOR_FUN : EVERYONE;
+    return isSplash && (cast !== story || isRam) ? WATER_IF : null;
   }
   // (Her one boat is only ever her own.)
   if (story === "felicity") {

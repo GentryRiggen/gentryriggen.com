@@ -206,6 +206,8 @@ export interface Body {
   /** `spec.pivotDrag` (R22): landing on its bow, it swings down about the
    *  contact no faster than `pivotRate` (descent.ts). */
   pivotDrag: boolean;
+  /** `spec.rollZeta`: her own roll damping. Missing: `ROLL_ZETA`. */
+  rollZeta?: number;
   /** How deep its bow ploughs into the floor when it lands nose first (m:
    *  `spec.bowPloughM`, else `BOW_PLOUGH_M`). */
   ploughM: number;
@@ -888,7 +890,8 @@ export function stepFloat(
   const il = lean > 0.3 ? max(0, chxx - 2 * gx * chx + gx * gx * ch) / lean : 0;
   const cn0 = 2 * HEAVE_ZETA * sqrt(rho * GRAV * awp * mn);
   const cp0 = 2 * PITCH_ZETA * sqrt(rho * GRAV * il * ipe);
-  const cr0 = 2 * ROLL_ZETA * sqrt(rho * GRAV * max(0, cht) * ir);
+  const cr0 =
+    2 * (b.rollZeta ?? ROLL_ZETA) * sqrt(rho * GRAV * max(0, cht) * ir);
 
   // Quadratic drag normal to the axis, per station, linearised.
   const vn = b.vx * s + b.vz * c;

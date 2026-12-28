@@ -1644,6 +1644,87 @@ const WINTERHAVEN: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Tokio Express's finds: the toys out of her container, the same ones
+ * that wash up on her beach (`lib/shipwreck/toys/beach.ts`; found in either
+ * place, they count in both). She never sank, so where they lie by her is
+ * ours. Counts [WP]; the shark [UPI].
+ */
+const TOKIO: readonly DiveFind[] = [
+  {
+    id: "octopus",
+    name: "A toy octopus",
+    line: "Eight curly arms and a very round head.",
+    fact: "Only 4,200 of them fell in. Beachcombers call an octopus the holy grail: the best find of all!",
+    where: { on: "floor", x: 30, y: 34 },
+    look: "toyOctopus",
+    source: S.tokioW,
+  },
+  {
+    id: "dragon",
+    name: "A toy dragon",
+    line: "A dragon that has been on a very long swim.",
+    fact: "Dragons from the spill have washed up in England, Belgium and Ireland.",
+    where: { on: "floor", x: 52, y: 40 },
+    look: "toyDragon",
+    source: S.tokioW,
+  },
+  {
+    id: "flippers",
+    name: "Tiny swimming flippers",
+    line: "Just right for a diver as small as your thumb.",
+    fact: "418,000 toy flippers fell in. That's a lot of tiny feet!",
+    where: { on: "floor", x: 8, y: 44 },
+    look: "toyBrick",
+    source: S.tokioW,
+  },
+  {
+    id: "scuba-tank",
+    name: "A toy scuba tank",
+    line: "A little air tank for a little diver.",
+    fact: "97,500 toy scuba tanks fell into the sea. No real diver could squeeze one on!",
+    where: { on: "floor", x: -14, y: 36 },
+    look: "toyBrick",
+    source: S.tokioW,
+  },
+  {
+    id: "spear-gun",
+    name: "A toy spear gun",
+    line: "So small you could lose it in your pocket.",
+    fact: "There were 13,000 of these in the same container.",
+    where: { on: "floor", x: -34, y: 42 },
+    look: "toyBrick",
+    source: S.tokioW,
+  },
+  {
+    id: "life-preserver",
+    name: "A toy life preserver",
+    line: "It's meant to save people from the sea.",
+    fact: "26,600 toy life preservers fell in. For once, they were the ones that needed rescuing!",
+    where: { on: "floor", x: 74, y: 36 },
+    look: "toyBrick",
+    source: S.tokioW,
+  },
+  {
+    id: "sea-grass",
+    name: "Toy sea grass",
+    line: "Is it seaweed? Look closer. It's a toy!",
+    fact: "Toy sea grass fell in too. It hides in the real seaweed, so beachcombers look very closely.",
+    where: { on: "floor", x: -55, y: 34 },
+    look: "toyBrick",
+    source: S.tokioW,
+  },
+  {
+    id: "shark",
+    name: "A toy shark",
+    line: "It got caught by a fisherman, like a real one!",
+    fact: "A fisherman pulled a toy shark up in his net off Cornwall in 2024. That was 27 years after the spill!",
+    where: { on: "floor", x: 92, y: 44 },
+    look: "toyBrick",
+    source: S.tokioShark,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1669,6 +1750,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   lexington: LEXINGTON,
   felicity: FELICITY,
   winterhaven: WINTERHAVEN,
+  tokio: TOKIO,
 };
 
 const NONE: readonly DiveFind[] = [];

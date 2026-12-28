@@ -1371,6 +1371,20 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     overcast: 2.6,
     darkened: true,
   },
+  // The Tokio Express's afternoon off Land's End, 13 February 1997 (README
+  // "The Tokio Express's storm"): a grey winter gale by day, kept light
+  // enough to see the toys; it brightens a little as the storm passes.
+  tokio: {
+    timeOfDay: "storm-dusk",
+    sun: null,
+    fog: "#8b979c",
+    underwaterFog: "#1b4a5a",
+    coast: false,
+    iceberg: false,
+    storm: true,
+    stormDusk: { fromT: 0, toT: 120, from: 0.92, to: 1 },
+    overcast: 2.6,
+  },
   // 3:44 PM on Sunday 10 August 1628 in Stockholm harbour (her R6, R9;
   // README "The Vasa's afternoon"): a sunny, warm August afternoon, her
   // own sun about 28° up in the west-south-west (worked out above), a clear

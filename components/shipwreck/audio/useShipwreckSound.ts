@@ -15,6 +15,7 @@ import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
 import { createCueScheduler, type WalkCueInput } from "./cues";
 import { createLeakyCues } from "./leakyCues";
+import { createToyCues } from "./toyCues";
 import { createPeopleCues } from "./peopleCues";
 import {
   createDiveBeds,
@@ -157,6 +158,7 @@ export function useShipwreckSound(
     };
 
     const leakyCues = createLeakyCues();
+    const toyCues = createToyCues();
     const peopleCues = createPeopleCues();
     // (The scene clears its plan as each frame starts and sets it again:
     // asked between them it is whole.)
@@ -221,7 +223,16 @@ export function useShipwreckSound(
         sails: hasNoSteam(getShip(s.ship)),
         // The $1 Yacht's lake: her drips, jumps and cheer, from the run.
         // Anybody else's people splashing in, while the scene shows them.
-        scene: peopleCues(splashing(s), leakyCues(s.track, stageSpec(s))),
+        // (And the Tokio Express's boxes, toys and ducks.)
+        scene: peopleCues(
+          splashing(s),
+          toyCues(
+            leakyCues(s.track, stageSpec(s)),
+            s.track,
+            stageSpec(s),
+            s.toys.ducks
+          )
+        ),
       });
       onFloat(s);
       if (now - lastBedAt < BED_EVERY_S) return;

@@ -1,3 +1,4 @@
+import { toyGeometry } from "../toys/toyGeometry";
 import {
   BoxGeometry,
   BufferAttribute,
@@ -62,6 +63,10 @@ export const FIND_COLOR: Record<FindLook, number> = {
   plane: 0x56606a,
   diveBomber: 0x56606a,
   torpedoPlane: 0x56606a,
+  // Bright plastic, as good as new (the Tokio Express's toys).
+  toyBrick: 0xe3231b,
+  toyOctopus: 0xe0338f,
+  toyDragon: 0x27b34f,
 };
 
 /** The glow's colour: a soft warm gold. */
@@ -414,6 +419,13 @@ function torpedoPlane(): BufferGeometry {
   return planeMeshGeometry("TBD");
 }
 
+/** Her toys (the storm's shapes, `toys/toyGeometry.ts`), 1 to 2 m long. */
+function toy(kind: "brick" | "octopus" | "dragon"): BufferGeometry {
+  const g = toyGeometry(kind);
+  g.deleteAttribute("color");
+  return merge([put(g, [0, 0.1, 0], [0, 0, 0], [0.22, 0.22, 0.22])]);
+}
+
 const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   anchor,
   propeller,
@@ -443,6 +455,9 @@ const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   plane,
   diveBomber,
   torpedoPlane,
+  toyBrick: () => toy("brick"),
+  toyOctopus: () => toy("octopus"),
+  toyDragon: () => toy("dragon"),
 };
 
 /** Builds a look's shape (the caller owns and disposes it). */

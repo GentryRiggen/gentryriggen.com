@@ -317,7 +317,7 @@ describe("the grown-ups' line", () => {
         /game shows (people|her crew|some of her)|lifeboats, never/
       );
       expect(line("boats")).not.toMatch(WATER);
-      if (story !== "olympic" && story !== "triumph" && story !== "mary")
+      if (!["olympic", "triumph", "mary", "tokio"].includes(story))
         expect(line("splash")).toMatch(WATER);
       for (const mode of ["splash", "everyone"] as const)
         if (WATER.test(line(mode))) expect(line(mode)).toMatch(SAFE);

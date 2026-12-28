@@ -5,6 +5,7 @@ import { useStore } from "zustand";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { movieChapters, type MovieChapter } from "@/lib/shipwreck/movie";
 import CarsToasted from "./CarsToasted";
+import ToyCounter from "./ToyCounter";
 import MoneyLost, { MoneyFinish } from "./MoneyLost";
 import MovieControls, { runFrameClock, useIdleShown } from "./MovieControls";
 import {
@@ -277,6 +278,7 @@ function MovieOn({ store, onPhoto }: MovieOnProps) {
       <div className="pointer-events-none absolute left-[max(1rem,env(safe-area-inset-left))] top-[calc(8vh+env(safe-area-inset-top)+0.75rem)] portrait:top-[calc(2.25rem+env(safe-area-inset-top))]">
         <CarsToasted store={store} plain />
         <MoneyLost store={store} />
+        <ToyCounter store={store} />
       </div>
       <MoneyFinish store={store} />
       <div

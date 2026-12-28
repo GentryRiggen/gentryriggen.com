@@ -95,8 +95,50 @@ const OWN_ART: Partial<
 > = {
   "felicity:story": { from: "#fef08a", to: "#ea580c", art: ToastedCar },
   "winterhaven:story": { from: "#a7f3d0", to: "#0f766e", art: LastGlug },
+  "tokio:story": { from: "#7dd3fc", to: "#0369a1", art: SurfingOctopus },
   "winterhaven:whatif": { from: "#fef9c3", to: "#16a34a", art: GoldDollar },
 };
+
+/** A toy octopus riding a toy brick over a wave. */
+export function SurfingOctopus() {
+  return (
+    <svg viewBox="0 0 64 44" className="h-auto w-full overflow-visible">
+      <g stroke="#0f172a" strokeWidth="2" strokeLinejoin="round">
+        <g transform="rotate(-7 32 32)">
+          <path d="M14 28h7v-3h7v3h8v-3h7v3h7v9H14z" fill="#facc15" />
+          <path
+            d="M20 26c-7 1-9-4-7-8M24 27c-3 1-5 3-9 2M40 27c3 1 5 3 9 2M44 26c7 1 9-4 7-8"
+            fill="none"
+            stroke="#db2777"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M20 27c-1-6-2-9-1-14C20 4 26 1 32 1s12 3 13 12c1 5 0 8-1 14-4 2-20 2-24 0z"
+            fill="#ec4899"
+          />
+        </g>
+      </g>
+      <g transform="rotate(-7 32 32)">
+        <circle cx="27" cy="13" r="3.6" fill="#fff" />
+        <circle cx="37" cy="13" r="3.6" fill="#fff" />
+        <circle cx="28" cy="13.6" r="1.8" fill="#0f172a" />
+        <circle cx="38" cy="13.6" r="1.8" fill="#0f172a" />
+        <path
+          d="M28 20c2 2.4 6 2.4 8 0"
+          fill="none"
+          stroke="#0f172a"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </g>
+      <path
+        d="M2 40c5-5 9-5 14-1s10 4 15 0 10-4 15 0 10 4 16-1v6H2z"
+        fill="#e0f2fe"
+      />
+    </svg>
+  );
+}
 
 /** A little boat's bow going under, bubbles and one wet dollar. */
 function LastGlug() {

@@ -554,6 +554,7 @@ describe("her list creaks (the Concordia)", () => {
       "doria",
       "elizabeth",
       "mary",
+      "tokio",
       "vasa",
       "felicity",
     ]);

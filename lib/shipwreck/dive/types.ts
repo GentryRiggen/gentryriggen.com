@@ -205,7 +205,11 @@ export type FindLook =
    *  fighter, a Dauntless dive bomber or a Devastator torpedo plane. */
   | "plane"
   | "diveBomber"
-  | "torpedoPlane";
+  | "torpedoPlane"
+  /** Toys out of the Tokio Express's container, drawn giant. */
+  | "toyBrick"
+  | "toyOctopus"
+  | "toyDragon";
 
 /** A real thing on or by her wreck, with one sourced fact (R4, R21). */
 export interface DiveFind {

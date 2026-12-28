@@ -1204,6 +1204,95 @@ const VOICES: Record<Cue, Voice> = {
         filter: { type: "bandpass", freq: 700, q: 2 },
       });
   },
+  // A steel box crashing down on others: a clang of close, unmusical
+  // partials over a bang and a scrape. Kept over 200 Hz for small speakers.
+  boxClank(e, t, l) {
+    const f = 270 + 130 * Math.random();
+    for (const [k, g, d] of [
+      [1, 0.05, 0.9],
+      [1.47, 0.04, 0.7],
+      [2.09, 0.03, 0.5],
+      [3.56, 0.018, 0.3],
+    ] as const)
+      tone(e, {
+        type: "triangle",
+        start: t,
+        duration: d,
+        freq: f * k,
+        freqEnd: f * k * 0.97,
+        gain: g * l,
+        attack: 0.003,
+      });
+    noise(e, {
+      buffer: e.brown,
+      start: t,
+      duration: 0.35,
+      filter: "lowpass",
+      freq: 900,
+      freqEnd: 260,
+      gain: 0.09 * l,
+      attack: 0.004,
+    });
+    noise(e, {
+      buffer: e.white,
+      start: t + 0.08,
+      duration: 0.7,
+      filter: "bandpass",
+      freq: 1500,
+      freqEnd: 700,
+      q: 3,
+      gain: 0.022 * l,
+      attack: 0.05,
+      chop: 0.03,
+    });
+  },
+  // A million plastic bricks pouring out: bright chopped clatter in three
+  // bands that swells and trickles away, with single bricks on top.
+  toyRattle(e, t, l) {
+    for (const [f, chop, g, q] of [
+      [1900, 0.016, 0.07, 1.4],
+      [3300, 0.023, 0.055, 2],
+      [5200, 0.031, 0.03, 2.5],
+    ] as const)
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 6,
+        filter: "bandpass",
+        freq: f,
+        q,
+        gain: g * l,
+        attack: 0.35,
+        chop,
+      });
+    for (let i = 0; i < 16; i += 1)
+      tone(e, {
+        type: "triangle",
+        start: t + 0.2 + 5.4 * Math.random() ** 0.8,
+        duration: 0.05,
+        freq: 1300 + 1500 * Math.random(),
+        gain: 0.03 * l,
+        attack: 0.002,
+      });
+  },
+  // A bath duck, squeezed: up with a squeak, and a smaller one let go.
+  duckSqueak(e, t, l) {
+    const f = 820 + 380 * Math.random();
+    for (const [k, a, b, d, g] of [
+      [0, 1, 1.65, 0.13, 0.045],
+      [0.16, 1.45, 0.95, 0.11, 0.03],
+    ] as const)
+      tone(e, {
+        type: "sawtooth",
+        start: t + k,
+        duration: d,
+        freq: f * a,
+        freqEnd: f * b,
+        gain: g * l,
+        attack: 0.015,
+        filter: { type: "bandpass", freq: f * 1.9, q: 1.6 },
+      });
+  },
 };
 
 export function playCue(engine: VoiceEngine, cue: Cue, level: number) {

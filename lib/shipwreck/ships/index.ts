@@ -35,6 +35,14 @@ import { vasa } from "./vasa";
 import { lexington } from "./lexington";
 import { felicity } from "./felicity";
 import { winterhaven } from "./winterhaven";
+export {
+  tokio,
+  TOKIO_DECKS,
+  TOKIO_HOUSE,
+  TOKIO_LIVERIES,
+  TOKIO_SUPERSTRUCTURE,
+} from "./tokio";
+import { tokio } from "./tokio";
 import type { ShipId, ShipSpec, WreckId } from "./types";
 
 export type * from "./types";
@@ -282,6 +290,7 @@ export const SHIP_IDS = [
   "lexington",
   "felicity",
   "winterhaven",
+  "tokio",
 ] as const satisfies readonly ShipId[];
 /** Every ShipId is in SHIP_IDS: this fails to compile if one is missing. */
 const ALL_SHIP_IDS: [Exclude<ShipId, (typeof SHIP_IDS)[number]>] extends [never]
@@ -339,6 +348,7 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   lexington,
   felicity,
   winterhaven,
+  tokio,
 };
 
 /**
