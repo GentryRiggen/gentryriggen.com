@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.89.0",
+    date: "2026-12-28",
+    title: "Proper pirates",
+    highlights: [
+      "Blackbeard's crew are dressed like pirates now: striped shirts, waistcoats, sashes, headscarves and three-cornered hats. No two look quite the same",
+      "Meet Blackbeard! He's the tall one with the long black coat, the biggest hat and the enormous black beard. Look for him at the back of the ship",
+      "Some of the crew are on deck while she sails, with one at the wheel",
+      "They keep their hats on when they jump, swim and ride in the boats, and everybody still gets picked up",
+      "Blackbeard is always the last one to jump",
+    ],
+  },
+  {
     version: "1.88.0",
     date: "2026-12-28",
     title: "Blackbeard's pirate ship",

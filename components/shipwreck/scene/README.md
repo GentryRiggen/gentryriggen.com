@@ -2261,3 +2261,12 @@ sand and splinters of the crunch and the Adventure lying off.
   are dry, on a dive, and while floating.
 - **Shots**: `revengeShots.ts`.
 - **Not done**: checked in Chrome on a Mac only.
+
+Her crew (1.89) wear pirates' clothes wherever her people are drawn.
+`crewMesh.ts` takes a `Wardrobe` (`revenge/pirateMesh.ts`): one shape with
+every hat, waistcoat and beard on it, folded away in the shader when this
+person isn't wearing it, so it is still one draw; the joints and poses are the
+lifeboats' figure's. No lifejackets, no weapons. `RevengeCrew.tsx` stands
+Blackbeard on the poop and eleven hands aft of the mast that falls; they leave
+as the first boat goes, and he leaves when `runtime.captainT` says he is at the
+rail (the last to jump) or, with nobody jumping, steering the last boat.

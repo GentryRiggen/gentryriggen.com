@@ -26,6 +26,7 @@ import {
 } from "@/lib/shipwreck/walk";
 import { CrewDraw, createCrewMaterial, createCrewPerson } from "./crewMesh";
 import { HIP } from "./figureMesh";
+import { wardrobeOf } from "./revenge/pirateMesh";
 import { floatFieldOf } from "./float/field";
 import { createRideMaterial, rideGeometry } from "./float/rideMesh";
 import type { SceneRuntime } from "./runtime";
@@ -112,8 +113,9 @@ export default function FloatRunner({
     const uTime = { value: 0 };
     const uRow = { value: 0 };
     const uLamp = { value: 0 };
-    const crewMaterial = createCrewMaterial({ uTime, uRow });
-    const crew = new CrewDraw("near", 8, crewMaterial, "float-people");
+    const wear = wardrobeOf(spec.id);
+    const crewMaterial = createCrewMaterial({ uTime, uRow }, wear);
+    const crew = new CrewDraw("near", 8, crewMaterial, "float-people", wear);
     const craft = new CraftDraw(1, createCraftMaterial({ uLamp }));
     craft.mesh.name = "float-lifeboat";
     const splash = new SplashDraw(4);

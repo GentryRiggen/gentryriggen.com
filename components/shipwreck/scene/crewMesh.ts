@@ -17,10 +17,10 @@ import { HIP, KNEE_Y, SHOULDER } from "./figureMesh";
  * one with rounder parts for close by, both drawn instanced.
  */
 
-type RGB = readonly [number, number, number];
-type P3 = readonly [number, number, number];
+export type RGB = readonly [number, number, number];
+export type P3 = readonly [number, number, number];
 
-const TINT = {
+export const TINT = {
   own: 0,
   coat: 1,
   skin: 2,
@@ -30,11 +30,18 @@ const TINT = {
   strap: 6,
 } as const;
 /** As the figure's: arms 1, 2; legs 3, 4; shins 5, 6; the oar 7. */
-const LIMB = { none: 0, armL: 1, armR: 2, legL: 3, legR: 4, oar: 7 } as const;
+export const LIMB = {
+  none: 0,
+  armL: 1,
+  armR: 2,
+  legL: 3,
+  legR: 4,
+  oar: 7,
+} as const;
 const WHITE: RGB = [1, 1, 1];
 const WOOD: RGB = [0.42, 0.24, 0.1];
 
-interface Lists {
+export interface Lists {
   pos: number[];
   nor: number[];
   col: number[];
@@ -43,7 +50,7 @@ interface Lists {
 }
 
 /** One ring of a lathe: its middle, half-sizes in x and z. */
-interface Ring {
+export interface Ring {
   at: P3;
   rx: number;
   rz: number;
@@ -53,7 +60,7 @@ interface Ring {
  * Rings joined into a smooth skin (all nearly upright shapes: each ring lies
  * across y), the first and last closed when `cap`.
  */
-function skin(
+export function skin(
   l: Lists,
   rings: readonly Ring[],
   n: number,
@@ -116,7 +123,7 @@ function skin(
 }
 
 /** A ball from `from` (−1 bottom) to 1 (top), as rings. */
-function ball(mid: P3, r: P3, from: number, rows: number): Ring[] {
+export function ball(mid: P3, r: P3, from: number, rows: number): Ring[] {
   const out: Ring[] = [];
   const a0 = Math.asin(Math.max(-0.98, from));
   for (let j = 0; j <= rows; j += 1) {
@@ -285,6 +292,10 @@ export function buildCrewGeometry(detail: CrewDetail): InstancedBufferGeometry {
     );
   }
   oar(l, near ? 6 : 3);
+  return crewGeometry(l);
+}
+
+export function crewGeometry(l: Lists): InstancedBufferGeometry {
   const g = new InstancedBufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(l.pos), 3));
   g.setAttribute("normal", new BufferAttribute(new Float32Array(l.nor), 3));
@@ -298,7 +309,7 @@ export function buildCrewGeometry(detail: CrewDetail): InstancedBufferGeometry {
  * An oar in its own axes: z out over the side from the rowlock (0), x along
  * the boat, y up. The shader hangs it on the rower's side and swings it.
  */
-function oar(l: Lists, n: number): void {
+export function oar(l: Lists, n: number): void {
   const push = (p: P3, q: P3) => {
     l.pos.push(p[0], p[1], p[2]);
     l.nor.push(q[0], q[1], q[2]);
@@ -468,26 +479,63 @@ export interface CrewUniforms {
   uRow: { value: number };
 }
 
-export function createCrewMaterial(u: CrewUniforms): MeshLambertMaterial {
+/** Another way to dress them (the pirates, `pirateMesh.ts`): the figure's
+ *  shape, its colours in the shader, and what each person wears. */
+export interface Wardrobe {
+  key: string;
+  build: (detail: CrewDetail) => InstancedBufferGeometry;
+  /** More in the vertex shader: its own attributes, more after the pose, and its
+   *  colours. */
+  pars: string;
+  position: string;
+  color: string;
+  fragmentPars: string;
+  fragment: string;
+  /** Sizes of the attributes of its own. */
+  attributes: Readonly<Record<string, number>>;
+  dress: (
+    i: number,
+    p: CrewPerson,
+    set: Readonly<Record<string, InstancedBufferAttribute>>
+  ) => void;
+}
+
+export function createCrewMaterial(
+  u: CrewUniforms,
+  wear?: Wardrobe
+): MeshLambertMaterial {
   const mat = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>${GLSL_PARS}`)
+      .replace(
+        "#include <common>",
+        `#include <common>${GLSL_PARS}${wear?.pars ?? ""}`
+      )
       .replace("#include <beginnormal_vertex>", GLSL_NORMAL)
-      .replace("#include <begin_vertex>", GLSL_POSITION)
+      .replace(
+        "#include <begin_vertex>",
+        `${GLSL_POSITION}${wear?.position ?? ""}`
+      )
       .replace(
         "#include <color_vertex>",
-        `#include <color_vertex>${GLSL_COLOR}`
+        `#include <color_vertex>${wear?.color ?? GLSL_COLOR}`
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vLamp;")
+      .replace(
+        "#include <common>",
+        `#include <common>\nvarying vec3 vLamp;${wear?.fragmentPars ?? ""}`
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>${wear?.fragment ?? ""}`
+      )
       .replace(
         "#include <emissivemap_fragment>",
         "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vLamp * diffuseColor.rgb;"
       );
   };
-  mat.customProgramCacheKey = () => "shipwreck-crew";
+  mat.customProgramCacheKey = () => wear?.key ?? "shipwreck-crew";
   return mat;
 }
 
@@ -521,6 +569,8 @@ export interface CrewPerson {
   lampZ: number;
   /** Which person this is: their coat, skin and hair. */
   who: number;
+  /** Blackbeard himself (only a pirate's wardrobe knows him). */
+  captain: boolean;
 }
 
 export function createCrewPerson(): CrewPerson {
@@ -548,6 +598,7 @@ export function createCrewPerson(): CrewPerson {
     lampY: 1,
     lampZ: 0,
     who: 0,
+    captain: false,
   };
 }
 
@@ -575,7 +626,7 @@ const JACKETS: readonly RGB[] = [
   [0.1, 0.22, 0.3],
 ];
 
-function hash(a: number, b = 0): number {
+export function hash(a: number, b = 0): number {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return s - Math.floor(s);
 }
@@ -585,18 +636,23 @@ export class CrewDraw {
   readonly mesh: Mesh;
   count = 0;
   private readonly geometry: InstancedBufferGeometry;
-  private readonly data: Record<CrewAttribute, InstancedBufferAttribute>;
+  private readonly data: Record<CrewAttribute, InstancedBufferAttribute> &
+    Record<string, InstancedBufferAttribute>;
 
   constructor(
     detail: CrewDetail,
     readonly capacity: number,
     material: MeshLambertMaterial,
-    name: string
+    name: string,
+    private readonly wear?: Wardrobe
   ) {
-    this.geometry = buildCrewGeometry(detail);
-    const data = {} as Record<CrewAttribute, InstancedBufferAttribute>;
-    for (const key of Object.keys(CREW_ATTRIBUTES) as CrewAttribute[]) {
-      const size = CREW_ATTRIBUTES[key];
+    this.geometry = wear ? wear.build(detail) : buildCrewGeometry(detail);
+    const data = {} as CrewDraw["data"];
+    const sizes: Record<string, number> = {
+      ...CREW_ATTRIBUTES,
+      ...wear?.attributes,
+    };
+    for (const [key, size] of Object.entries(sizes)) {
       const a = new InstancedBufferAttribute(
         new Float32Array(capacity * size),
         size
@@ -637,6 +693,7 @@ export class CrewDraw {
       hat > 0.72 ? 1.2 : hat > 0.45 ? 2 : hash(p.who, 103)
     );
     d.iSpin.setXYZ(i, p.pitch, p.bank, p.spread);
+    this.wear?.dress(i, p, d);
     this.count = i + 1;
     return true;
   }

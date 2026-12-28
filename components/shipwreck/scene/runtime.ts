@@ -271,6 +271,9 @@ export interface SceneRuntime {
    * (`BoatPeople`: level with theirs); null: nobody does.
    */
   rideEyeM: number | null;
+  /** When Blackbeard leaves the Queen Anne's Revenge's poop (shown s): he is
+   *  at her rail or in a boat from then on; null while he stays. */
+  captainT: number | null;
   /** The lifeboats' people drawn this frame (the test hooks). */
   people: { count: number; triangles: number };
   /**
@@ -529,6 +532,7 @@ export function createSceneRuntime(): SceneRuntime {
     ride: { yaw: 0, pitch: 0, aimed: false },
     rideView: { pos: [0, 0, 0], yaw: 0, pitch: 0 },
     rideEyeM: null,
+    captainT: null,
     people: { count: 0, triangles: 0 },
     splash: { plan: null, scaleAt: () => 1 },
     rescue: null,

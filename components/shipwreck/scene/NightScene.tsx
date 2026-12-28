@@ -59,6 +59,7 @@ import FireAtPier from "./FireAtPier";
 import HongKongHarbour from "./HongKongHarbour";
 import StockholmHarbour from "./StockholmHarbour";
 import VasaWind from "./VasaWind";
+import RevengeCrew from "./revenge/RevengeCrew";
 import RevengeShip from "./revenge/RevengeShip";
 import SandbarScene from "./revenge/SandbarScene";
 import AirRaid from "./AirRaid";
@@ -559,6 +560,16 @@ export default function NightScene({
           story={story}
           lightShare={day ? DAY_LIGHTS : 1}
         />
+        {/* Blackbeard and his crew on her decks. */}
+        {spec.id === "revenge" && showsPeople(spec.id, story) && (
+          <RevengeCrew
+            key={`pirates-${story}`}
+            store={store}
+            runtime={runtime}
+            isOn={people !== "off"}
+            reducedMotion={reducedMotion}
+          />
+        )}
         {/* And in the stories where everyone lived: the Endurance's crew on
             the ice, Tent City, the Olympic's passengers at the rail. */}
         {showsPeople(spec.id, story) && hasStoryPeople(spec) && (
