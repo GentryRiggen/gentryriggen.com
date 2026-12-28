@@ -144,7 +144,8 @@ export default function DamageFx({
       new PeopleSplashFx(),
       new WakeFx(spec, hull),
       new HoleJets(spec, hull),
-      new AirBursts(spec, hull),
+      // An open wooden hull lets her air out through her gratings.
+      ...(spec.id === "revenge" ? [] : [new AirBursts(spec, hull)]),
       new HitBursts(spec, hull),
       new PlungeWhirl(spec, hull),
     ];

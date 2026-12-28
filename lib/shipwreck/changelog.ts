@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.88.0",
+    date: "2026-12-28",
+    title: "Blackbeard's pirate ship",
+    highlights: [
+      "A new ship: the Queen Anne's Revenge, Blackbeard's real pirate ship from 1718, with three masts, big sails and a black flag that waves",
+      "Fire the cannons! Tap the button and her guns go off one by one, with flashes, thick smoke and a big boom. Hit the floating barrels and they burst",
+      "Watch her crunch onto the sandbar: her planks break, a mast crashes down and she settles in the shallows. Everybody gets off",
+      "What if the tide is high, she comes in slowly, or she steers around the sandbar?",
+      "Dive to her and find real things divers found: her cannons, an anchor, a bell and tiny grains of gold",
+      "There is a glowing treasure chest to open too. That one is just pretend: Blackbeard took his treasure with him",
+      "For grown-ups: before she was a pirate ship she was a French slave ship, La Concorde, and the game says so in one plain sentence",
+    ],
+  },
+  {
     version: "1.87.0",
     date: "2026-12-28",
     title: "The great toy spill",

@@ -12,6 +12,7 @@ import {
   scaledLeak,
   strippedRooms,
 } from "./quarry";
+import { sandbarFloor, sandbarFor, sandbarPath } from "./sandbar";
 import { whatIfOpenings } from "../sim/run";
 import { sectionAt, buildHull } from "../sim/geometry";
 import {
@@ -81,7 +82,11 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
   // The $1 Yacht's lake: deeper for a longer guest, and her leaks grow
   // with the guest's skin (both stated rules: `quarry.ts`).
   const isLeaky = story.cause === "leaky";
-  const leakScale = isLeaky ? leakScaleFor(host, story) : 1;
+  // The sandbar (the Queen Anne's Revenge's): the same bar, as shallow for
+  // her as it was for the story's ship, and her seams by her skin.
+  const bar = story.sandbar ? sandbarFor(host, story.sandbar) : undefined;
+  const opensAll = isLeaky || bar !== undefined;
+  const leakScale = opensAll ? leakScaleFor(host, story) : 1;
   const gash = story.gash
     ? {
         ...scaledLeak(story.gash, leakScale),
@@ -97,7 +102,10 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
       : withBoxes.compartments,
     story: storyIdOf(story),
     // The story's sea, place and time.
-    seaDepthM: isLeaky ? lakeDepthFor(host, story) : story.seaDepthM,
+    seaDepthM: isLeaky
+      ? lakeDepthFor(host, story)
+      : (bar?.floorM ?? story.seaDepthM),
+    sandbar: bar,
     clockStartS: story.clockStartS,
     // The story's time-lapse (the Carnival Triumph's days adrift): hers
     // only in her own story.
@@ -112,7 +120,7 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // story's: hers in every story, nobody else's in hers.
     troops: host.troops,
     realNight:
-      isLeaky && gash
+      opensAll && gash
         ? leaksEverywhere(
             withBoxes,
             realNight.map((o) => scaledLeak(o, leakScale)),
@@ -127,12 +135,17 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     storm: story.storm,
     // Moored (the Thalia Street Wharf): the shore line is the wharf face,
     // moved out or in so it stays beside her side (`wharfFaceY`).
-    seabed: story.seabed ? seabedFor(host, story) : undefined,
+    seabed: bar
+      ? sandbarFloor(bar)
+      : story.seabed
+        ? seabedFor(host, story)
+        : undefined,
     shelter: story.shelter,
     descentTimeScale: story.descentTimeScale,
     pivotDrag: story.pivotDrag,
     scriptedFromFirstHit: story.scriptedFromFirstHit,
-    aground: story.aground,
+    // (The sandbar's lean is a rule fitted to its own ship.)
+    aground: bar ? undefined : story.aground,
     agroundTimeScale: story.agroundTimeScale,
     capsizeTimeScale: story.capsizeTimeScale,
     rideOut: story.rideOut,
@@ -146,7 +159,11 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // mooring stays with her own story.
     moored: story.moored,
     seaCocks: story.seaCocks ? story.seaCocks.map(moveOpening) : undefined,
-    slowOnFloor: story.slowOnFloor,
+    // So does a guest as small as the Queen Anne's Revenge at a wharf: she
+    // rocks a hair for hours on the floor, and small steps would take
+    // minutes to work out.
+    slowOnFloor:
+      story.slowOnFloor ?? (host.sandbar && story.moored ? true : undefined),
     boxWaterAtSide:
       host.boxWaterAtSide || story.boxWaterAtSide ? true : undefined,
     // Air caught in her (physics, stated leaks by kind): her own rules,
@@ -222,7 +239,11 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // leaves out the openings tagged "sea" (moved with `realNight`) and
     // keeps the tow on to the story's shelter; her own tow is hers.
     calmTow: story.calmTow,
-    headway: story.headway ? headwayFor(story.headway, map) : undefined,
+    headway: bar
+      ? { startMs: bar.speedMs, path: sandbarPath(bar), ploughs: true }
+      : story.headway
+        ? headwayFor(story.headway, map)
+        : undefined,
     heel: story.heel ? heelFor(host, story, map) : undefined,
     gash,
     blackout: story.blackout

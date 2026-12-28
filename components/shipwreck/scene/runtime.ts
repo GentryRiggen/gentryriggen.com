@@ -56,9 +56,11 @@ export interface SceneRuntime {
   /**
    * More objects the reflection leaves out (her story's small deck
    * pieces: the Carnival Triumph's tents, bags and signs), each hidden
-   * for that render only. Registered and removed by their owners.
+   * for that render only. Registered and removed by their owners, always in
+   * place: an owner that swapped the list for a new one would leave the
+   * others holding the old one, and hidden for good.
    */
-  noMirror: Object3D[];
+  readonly noMirror: Object3D[];
   /**
    * Days and nights (`timeOfDay: "days"`, the Carnival Triumph): this
    * frame's light from her story clock (`days.ts`), written by the

@@ -10,10 +10,12 @@ import {
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import type { VoiceEngine } from "@/components/game-audio/primitives";
-import { getShip, hasNoSteam } from "@/lib/shipwreck/ships";
+import { onCannonSound } from "@/lib/shipwreck/cannons/store";
+import { getShip, hasNoSteam, specFor } from "@/lib/shipwreck/ships";
+import { atSandbar } from "@/lib/shipwreck/ships/sandbar";
 import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
-import { createCueScheduler, type WalkCueInput } from "./cues";
+import { createCueScheduler, type BarCues, type WalkCueInput } from "./cues";
 import { createLeakyCues } from "./leakyCues";
 import { createToyCues } from "./toyCues";
 import { createPeopleCues } from "./peopleCues";
@@ -24,6 +26,7 @@ import {
   type DiveBeds,
   type DiveCue,
 } from "./dive";
+import { playGun } from "./gunVoices";
 import { playShutter } from "./shutter";
 import { playWhistle } from "./whistle";
 import { playStickerSlap } from "./sticker";
@@ -81,6 +84,15 @@ function disposeNightBuses(b: NightBuses) {
   } catch {
     /* the context is gone */
   }
+}
+
+/** What came of the sandbar in this run (the Queen Anne's Revenge's story). */
+function barCuesOf(
+  s: Pick<PlaybackState, "barRun" | "ship" | "wreck">
+): BarCues | undefined {
+  if (!s.barRun) return undefined;
+  const bar = specFor(s.ship, s.wreck ?? undefined).sandbar;
+  return bar ? atSandbar(bar, s.barRun) : undefined;
 }
 
 /**
@@ -218,6 +230,8 @@ export function useShipwreckSound(
         iceFree: s.iceLetsGo,
         // No gusts (the Vasa's What if): the breeze alone.
         noGusts: s.windRun?.gusts === false,
+        // What came of the sandbar (the Queen Anne's Revenge's evening).
+        bar: barCuesOf(s),
         // A ship with no steam (the Vasa, the $1 Yacht) in a steamship's
         // story: no steam, engines or whistle (her data's, never her id).
         sails: hasNoSteam(getShip(s.ship)),
@@ -328,6 +342,14 @@ export function useShipwreckSound(
         lastBedAt = -Infinity;
       }
     };
+    // "Fire the cannons!": the player's own, whatever the run is doing.
+    const unsubGuns = onCannonSound((sound, level) => {
+      if (!isOn()) return;
+      const b = current();
+      if (!b) return;
+      setOn(b, true);
+      playGun(b.cue, sound, level);
+    });
     const unsub = store.subscribe(() => {
       syncWalkTimer();
       onChange();
@@ -356,6 +378,7 @@ export function useShipwreckSound(
       refresh.current = null;
       shutterRef.current = null;
       unsub();
+      unsubGuns();
       if (walkTimer !== null) clearInterval(walkTimer);
       if (diveTimer !== null) clearInterval(diveTimer);
       unsubEngine();

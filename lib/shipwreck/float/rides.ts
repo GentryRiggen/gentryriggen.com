@@ -189,6 +189,7 @@ const WORKING_SHIPS: ReadonlySet<string> = new Set([
   "tokio",
   "endurance",
   "vasa",
+  "revenge",
   "lexington",
   "arizona",
   "storstad",

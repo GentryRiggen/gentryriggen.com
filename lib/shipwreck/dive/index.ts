@@ -6,7 +6,7 @@ export {
   realTripText,
   siteFor,
 } from "./sites";
-export { DIVE_FINDS, findsFor } from "./finds";
+export { DIVE_FINDS, TREASURE_ID, findsFor, treasureFor } from "./finds";
 export {
   ARRIVAL_CLEAR_M,
   ARRIVAL_DROP_M,

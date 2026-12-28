@@ -261,11 +261,13 @@ export default function VasaWind({ store, runtime, spec }: VasaWindProps) {
   // The sea's reflection leaves both out (the patch lies on the water; the
   // puff would only double).
   useEffect(() => {
-    runtime.noMirror.push(parts.sea, parts.puff);
+    const list = runtime.noMirror;
+    list.push(parts.sea, parts.puff);
     return () => {
-      runtime.noMirror = runtime.noMirror.filter(
-        (o) => o !== parts.sea && o !== parts.puff
-      );
+      for (const o of [parts.sea, parts.puff]) {
+        const i = list.indexOf(o);
+        if (i >= 0) list.splice(i, 1);
+      }
     };
   }, [runtime, parts]);
 

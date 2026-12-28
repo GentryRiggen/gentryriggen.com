@@ -81,6 +81,8 @@ function bottomWords(ship: Ship): string {
   if (ship.cause === "crushed") return "On the sea floor";
   // The Vasa's afternoon: Stockholm harbour.
   if (ship.cause === "gust") return "On the harbour floor";
+  // The sandbar's evening: the shallows beside it.
+  if (ship.cause === "sandbar") return "Down in the shallows";
   // The $1 Yacht's lake.
   if (ship.cause === "leaky") return "On the lake bottom";
   return "On the sea floor";
@@ -123,6 +125,10 @@ function hitWords(
       return "Stuck in the ice";
     case "gust":
       return "Setting sail";
+    case "sandbar":
+      return opts.openings?.length === 0
+        ? "A sandbar ahead!"
+        : "Crunch! A sandbar!";
     case "leaky":
       if (ship.leaksPlugged) return "Every leak plugged!";
       return opts.openings?.length === 0 ? "No leaks!" : "Drip. Drip. Drip.";
@@ -224,6 +230,8 @@ function chapterFor(
       return p("Down she goes", 9);
     case "bow-lands":
     case "stern-lands":
+      // On the bar: the crunch has said it; she settles later.
+      if (cause === "sandbar") return null;
       return p(bottomWords(ship), 7);
     case "capsized":
       return cause === "wave" ? p("Upside down!", 9) : p(ROLL_WORDS, 8);
@@ -246,6 +254,7 @@ function chapterFor(
       if (cause === "wave" && ship.wave?.blow) return p("She made it!", 9);
       if (cause === "wave") return p("She stands up!", 9);
       if (cause === "gust") return p("Sailing on!", 9);
+      if (cause === "sandbar") return p("Still floating!", 9);
       if (cause === "leaky") return p("Still floating!", 9);
       if (cause === "airstrike") return p("Back with the fleet!", 9);
       if (cause === "carfire")
@@ -262,6 +271,25 @@ function chapterFor(
     // the sea through her gunports, going over, her mast tops.
     case "gust":
       return (e.index ?? 0) === 0 ? p("A gust!", 7) : p("Another gust!", 7);
+    // The sandbar's evening (the Queen Anne's Revenge's).
+    case "bar-mast":
+      return p("Timber! Her mast falls", 8);
+    case "bar-planks":
+      return p("Water pours in", 5);
+    case "bar-leans":
+      return p("She leans over", 7);
+    case "bar-treasure":
+      return p("Off goes the treasure", 5);
+    case "bar-slides":
+      return p("Off the sandbar", 5);
+    case "bar-settles":
+      return p(bottomWords(ship), 9);
+    case "bar-past":
+      return p("Phew! Missed it", 8);
+    case "bar-bump":
+      return p("Just a bump!", 8);
+    case "bar-hauls":
+      return p("Heave!", 6);
     case "gust-back":
       return p("Back up!", 5);
     case "sea-in":

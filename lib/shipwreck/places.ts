@@ -56,6 +56,7 @@ import { STOCKHOLM_BH, stockholm } from "./ships/stockholm";
 import { elizabeth, elizabethComp } from "./ships/elizabeth";
 import { mary, maryComp } from "./ships/mary";
 import { VASA_HOLD, VASA_STEM_X, VASA_STERN_X, vasa } from "./ships/vasa";
+import { REVENGE_HOLD, REVENGE_STERN_X, revenge } from "./ships/revenge";
 import { lexington, lexingtonComp } from "./ships/lexington";
 import {
   FELICITY_CAR_DECKS,
@@ -321,6 +322,14 @@ export const WINTERHAVEN_PLACE_IDS = [
   "her-name",
 ] as const;
 
+/** The Queen Anne's Revenge's places. */
+export const REVENGE_PLACE_IDS = [
+  "black-flag",
+  "gun-deck",
+  "hold",
+  "great-cabin",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | (typeof TOKIO_PLACE_IDS)[number]
@@ -348,7 +357,8 @@ export type PlaceId =
   | (typeof VASA_PLACE_IDS)[number]
   | (typeof LEXINGTON_PLACE_IDS)[number]
   | (typeof FELICITY_PLACE_IDS)[number]
-  | (typeof WINTERHAVEN_PLACE_IDS)[number];
+  | (typeof WINTERHAVEN_PLACE_IDS)[number]
+  | (typeof REVENGE_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -2364,6 +2374,57 @@ export const TOKIO_PLACES: Record<(typeof TOKIO_PLACE_IDS)[number], Place> = {
   },
 };
 
+/**
+ * The Queen Anne's Revenge's places, from her data (ships/revenge.ts, its
+ * sources there): her flag (ours: the real one is not known), her gun deck
+ * (30 guns found), her hold and her cabin.
+ */
+const REVENGE_MAIN = revenge.sailMasts![1];
+
+export const REVENGE_PLACES: Record<(typeof REVENGE_PLACE_IDS)[number], Place> =
+  {
+    "black-flag": {
+      id: "black-flag",
+      label: "Black Flag",
+      fact: "Pirates flew black flags to scare other ships into giving up without a fight. A newspaper in 1718 said Blackbeard's had a skull on it. Nobody knows exactly how it looked, so we drew this one.",
+      at: [REVENGE_MAIN.x - 1.5, 0, REVENGE_MAIN.topZ - 1],
+      floorZ: revenge.depth,
+      compartmentId: null,
+      interior: false,
+      view: [-9, -12, 1],
+    },
+    "gun-deck": {
+      id: "gun-deck",
+      label: "Gun Deck",
+      fact: "Divers have found 30 cannons where she sank. They came from different countries, because pirates used whatever they could grab.",
+      at: [0, 0, deckZAt("Gun", 0, revenge) + 1.1],
+      floorZ: deckZAt("Gun", 0, revenge),
+      compartmentId: REVENGE_HOLD,
+      interior: true,
+      view: [-7, 8, 3],
+    },
+    hold: {
+      id: "hold",
+      label: "Hold",
+      fact: "Barrels, ropes, spare sails and food were kept down here, on top of heavy stones that helped her stand up.",
+      at: [-3, 0, 2],
+      floorZ: 0.5,
+      compartmentId: REVENGE_HOLD,
+      interior: true,
+      view: [-7, 8, 4],
+    },
+    "great-cabin": {
+      id: "great-cabin",
+      label: "Captain's Cabin",
+      fact: "The captain had the best room, behind the big windows at the back. Divers found pewter plates, and brass dividers for measuring how far to sail on a map.",
+      at: [REVENGE_STERN_X + 2, 0, 8.4],
+      floorZ: deckZAt("Upper", REVENGE_STERN_X + 2, revenge),
+      compartmentId: null,
+      interior: false,
+      view: [-13, 5, 2],
+    },
+  };
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -2396,6 +2457,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   felicity: FELICITY_PLACE_IDS.map((id) => FELICITY_PLACES[id]),
   winterhaven: WINTERHAVEN_PLACE_IDS.map((id) => WINTERHAVEN_PLACES[id]),
   tokio: TOKIO_PLACE_IDS.map((id) => TOKIO_PLACES[id]),
+  revenge: REVENGE_PLACE_IDS.map((id) => REVENGE_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

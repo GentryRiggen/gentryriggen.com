@@ -57,10 +57,11 @@ const EDGE = 6;
  *  it should. */
 const MIN_W = 27;
 const MIN_H = 45;
-/** A screen at least this wide (an iPad on its side, a laptop) has room
+/** A screen at least this wide (an iPad either way up, since the row of
+ *  29 ships put the Titanic under the pixel floor there, 1.88) has room
  *  for the row's names: there a thing is named when it is big beside the
  *  biggest thing on screen (`ROW_SHARE`), not by its pixels. */
-const ROOM_W = 1000;
+const ROOM_W = 700;
 /** On a wide screen, a thing at least this share of the biggest thing on
  *  screen (its longer side against the other's) is big enough for a name:
  *  the 90 m American Heritage beside the Empire State Building, lying or
@@ -77,8 +78,9 @@ const BY_SHARE_LAST = -1e9;
  *  ships at the row's end, 1.39, in the longer rows of 1.40 and of the
  *  Carnival Triumph, 1.43, where the Storstad's name climbs over the
  *  Carpathia's; eight from the Lexington, 1.61, whose row crowds the
- *  Storstad's name standing up on a wide screen). */
-const MAX_LIFTS = 8;
+ *  Storstad's name standing up on a wide screen; ten from the Queen Anne's
+ *  Revenge, 1.88, the third little ship at its end). */
+const MAX_LIFTS = 10;
 
 /** The oldest ship in the whole row (the Vasa, 1628, 1.55: three
  *  centuries older than the rest, so she is named wherever she is on
@@ -99,8 +101,9 @@ function oldestShip(placed: readonly Placed[]): string | null {
 }
 
 /** How many of the shortest ships are always named: the Endurance, and
- *  since the $1 Yacht (17 m) took her place at the row's end, both. */
-const SHORTEST_NAMED = 2;
+ *  since the $1 Yacht (17 m) and the Queen Anne's Revenge (27 m) took her
+ *  place at the row's end, all three. */
+const SHORTEST_NAMED = 3;
 
 /** The shortest ships in the whole row, on screen or not (a ship's length
  *  is the longer side of her boxes, lying or standing). */

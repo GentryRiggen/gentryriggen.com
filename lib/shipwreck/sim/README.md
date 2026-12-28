@@ -3488,6 +3488,24 @@ tired hull leaks by the square metre, so the leaks grow with the guest's
 skin under water (`leakScaleFor`: 124 times for the Titanic, 21 m² in all),
 at the same shares of her length.
 
+## The Queen Anne's Revenge's data and sources
+
+Blackbeard's ship at Topsail (now Beaufort) Inlet, June 1718; sources in
+`ships/revenge.ts`, design in
+`docs/superpowers/specs/2026-12-28-shipwreck-revenge-design.md`.
+
+**Known:** taken near Martinique on 28 November 1717; about 200 French tons;
+estimated by others at 25.6 to 29.4 m by 7.2 to 8.3 m; 30 guns found; she ran
+aground on the bar; everybody got off; found in 1996 in about 7 m of water;
+early charts show as little as 12 feet over the bar at low tide.
+
+**Estimated (ours, as nobody drew her or wrote it down):** her exact size
+inside those ranges, hull form, displacement, KG and GM, deck heights, her
+rooms, how her guns stood; the hour (6:45 PM), wind, speed (6 knots) and low
+tide; the bar's shape; the size of her open seams; her lean to port; the
+foremast's fall; the current that takes her off after five minutes (it must
+have taken far longer). High tide is 0.95 m over low, today's mean range.
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -4816,6 +4834,31 @@ thin fibreglass, so she breaks by her own line (`ramHull`; ram README, "A
 weak hull"): a big ship at full speed holes her under the water and she is
 gone in one to three minutes; a slow or small one cracks her over the water
 or just pushes her along. As the rammer she only ever bonks off.
+
+### The Queen Anne's Revenge's calibration
+
+`sandbar.ts` holds the rules; `__tests__/revenge.sim.test.ts` the results.
+The bar is a round rise of the real sea floor (`rocks`), 7 m deep all round
+it. `headway.ploughs` lets her keel touch it without ending her way: she
+stops 7 m up the sand in 4.5 s. Her seams' area goes with the energy above
+3 knots, which her timbers take whole.
+
+| Run          | Ends    | Why                                           |
+| ------------ | ------- | --------------------------------------------- |
+| Real evening | aground | fills, swings off, settles, about 10° to port |
+| High tide    | floated | the bar is deeper than she is                 |
+| Slower       | floated | touches at 3 knots, no seam opens, hauled off |
+| Steers clear | floated | goes through the channel beside it            |
+
+**Guests.** The bar is as shallow for a guest as it was for her
+(`sandbarFor`) and her seams grow with her skin: every ship ends aground.
+**She in the others' wrecks:** 440 t of wood with one hold, so any hole a
+liner's story brings sinks her in under two minutes; she floats where nothing
+opens her (the Triumph, the Felicity Ace, the Queen Mary, the Vasa) and
+through the two pier fires. At the American Heritage's wharf she rocks a hair
+on the floor for hours and never tests as steady, so a sandbar ship keeps the
+slow step at any wharf (`slowOnFloor`): five seconds to work out, not two
+minutes.
 
 ## Pass criteria (enforced by `__tests__/`)
 

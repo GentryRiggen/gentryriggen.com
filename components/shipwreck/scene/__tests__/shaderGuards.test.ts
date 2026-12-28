@@ -8,6 +8,8 @@ import { ILE_LIGHT_GLSL } from "../DoriaScene";
 import { FIRE_GLSL } from "../FireAtPier";
 import { SKYLINE_GLSL } from "../Pier88";
 import { VASA_WIND_GLSL } from "../VasaWind";
+import { PUFFS_GLSL } from "../revenge/puffs";
+import { SANDBAR_GLSL } from "../revenge/SandbarScene";
 import { FIGURE_GLSL } from "../figureMesh";
 import { BUBBLE_GLSL } from "../LittleLeaks";
 import { QUARRY_GLSL } from "../quarryMaterial";
@@ -77,6 +79,11 @@ const SHADERS: Record<string, string> = {
   "vasa gust water fragment": VASA_WIND_GLSL.waterFragment,
   "vasa salute vertex": VASA_WIND_GLSL.puffVertex,
   "vasa salute fragment": VASA_WIND_GLSL.puffFragment,
+  // The Queen Anne's Revenge's gun smoke and her sandbar.
+  "gun smoke vertex": PUFFS_GLSL.vertex,
+  "gun smoke fragment": PUFFS_GLSL.fragment,
+  "sandbar vertex": SANDBAR_GLSL.vertex,
+  "sandbar fragment": SANDBAR_GLSL.fragment,
   // The $1 Yacht's quarry, her people and her bubbles.
   "quarry fragment": QUARRY_GLSL.fragmentPars + QUARRY_GLSL.fragment,
   "figure vertex":

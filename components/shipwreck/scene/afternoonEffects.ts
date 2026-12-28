@@ -49,6 +49,10 @@ const EXPLOSION_S = 40;
  */
 export const MINE_BOAT_SWING_S = 15;
 export const MINE_BOAT_LOWER_S = 60;
+/** The Queen Anne's Revenge's two small boats, a few metres down on her
+ *  yards' tackles. */
+const YARD_BOAT_SWING_S = 6;
+const YARD_BOAT_LOWER_S = 20;
 
 /**
  * When each of `n` hits' columns goes up: a torpedo's at its hit (the
@@ -84,7 +88,8 @@ export function hasSecondExplosion(spec: Pick<ShipSpec, "cause">): boolean {
     spec.cause !== "bomb" &&
     spec.cause !== "airstrike" &&
     spec.cause !== "carfire" &&
-    spec.cause !== "leaky"
+    spec.cause !== "leaky" &&
+    spec.cause !== "sandbar"
   );
 }
 
@@ -516,8 +521,17 @@ export class AfternoonEffects {
     this.mine = spec.cause === "mine";
     this.collision = spec.cause === "collision";
     this.bomb = spec.cause === "bomb";
-    this.swingS = this.mine ? MINE_BOAT_SWING_S : SWING_S;
-    this.lowerS = this.mine ? MINE_BOAT_LOWER_S : LOWER_S;
+    const little = spec.id === "revenge";
+    this.swingS = this.mine
+      ? MINE_BOAT_SWING_S
+      : little
+        ? YARD_BOAT_SWING_S
+        : SWING_S;
+    this.lowerS = this.mine
+      ? MINE_BOAT_LOWER_S
+      : little
+        ? YARD_BOAT_LOWER_S
+        : LOWER_S;
     const bridge = placeFor(spec.id, "bridge");
     this.rocketAt = bridge
       ? [bridge.at[0], -(spec.beam / 2 + 0.5), bridge.at[2]]
@@ -583,7 +597,8 @@ export class AfternoonEffects {
       f.openings.length > 0 &&
       !this.collision &&
       !this.bomb &&
-      this.spec.cause !== "leaky"
+      this.spec.cause !== "leaky" &&
+      this.spec.cause !== "sandbar"
     )
       this.theHit(f);
     this.rockets(f);
@@ -821,7 +836,7 @@ export class AfternoonEffects {
       .set(Math.sin(fan) * 0.6 - 0.3, 0, sideZ * Math.cos(fan))
       .normalize();
     const far = 150 + hash(i, 7) * 250;
-    const d = Math.min(far, (age - SWING_S - LOWER_S) * ROW_MPS);
+    const d = Math.min(far, (age - this.swingS - this.lowerS) * ROW_MPS);
     const bob = Math.sin(f.wall * 0.9 + i) * 0.05;
     this.q.setFromAxisAngle(this.up, Math.atan2(-dir.z, dir.x));
     this.m.compose(

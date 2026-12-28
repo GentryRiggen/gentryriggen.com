@@ -1,6 +1,7 @@
 import { findsFor, halfBreadthAt } from "@/lib/shipwreck/dive";
 import type { DiveFind } from "@/lib/shipwreck/dive/types";
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
+import { REVENGE_GUNS } from "@/lib/shipwreck/ships/revenge";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { recipeFor } from "../shipModel";
 import type { ShipRecipe } from "../titanicRecipe";
@@ -125,6 +126,15 @@ function nearest(
         )
       );
     }
+    case "cannon":
+      // A gun run out through its port (the Queen Anne's Revenge's).
+      return spec.id === "revenge"
+        ? min(
+            REVENGE_GUNS.map((g) =>
+              Math.hypot(p[0] - g.x, Math.abs(p[1]) - g.y, p[2] - g.z)
+            )
+          )
+        : Infinity;
     case "winch":
       return min(
         (r.boxes ?? []).map((b) =>

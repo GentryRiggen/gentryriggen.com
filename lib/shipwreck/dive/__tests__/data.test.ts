@@ -218,6 +218,9 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
     "sea-grass",
     "shark",
   ],
+  // The Queen Anne's Revenge's spec, "The dive" (the pretend chest is not
+  // a find: `TREASURE_ID`).
+  revenge: ["cannon", "book", "anchor", "bell", "gold", "plate"],
 };
 
 /**
@@ -280,6 +283,9 @@ function specSources(): Set<string> {
     ),
     ...urls(
       block(read("2026-12-15-shipwreck-dollar-yacht-design.md"), "## Sources")
+    ),
+    ...urls(
+      block(read("2026-12-28-shipwreck-revenge-design.md"), "## Sources")
     ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")

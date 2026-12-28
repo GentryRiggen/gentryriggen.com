@@ -40,6 +40,7 @@ const HER_IN: Record<WreckId, Outcome> = {
   felicity: "floated",
   winterhaven: "sank",
   tokio: "floated",
+  revenge: "aground",
 };
 /** In her storm every ship floats but these. */
 const SINKS: readonly ShipId[] = ["fitzgerald", "vasa"];

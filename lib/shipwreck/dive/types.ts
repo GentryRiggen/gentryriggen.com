@@ -201,6 +201,10 @@ export type FindLook =
   | "cannon"
   /** A wooden sea chest (the Vasa's). */
   | "chest"
+  /** Gold dust in a dish of sand (the Queen Anne's Revenge's). */
+  | "gold"
+  /** The pretend treasure chest (`treasureFor`): its own scene piece. */
+  | "treasure"
   /** A 1942 navy plane on the sea floor (the Lexington's): a Wildcat
    *  fighter, a Dauntless dive bomber or a Devastator torpedo plane. */
   | "plane"

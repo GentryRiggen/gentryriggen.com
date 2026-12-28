@@ -2243,3 +2243,21 @@ The beach (`components/shipwreck/beach/`, words and layout in
 `lib/shipwreck/toys/beach.ts`) is its own screen with its own canvas. Its
 eight finds are her dive's (`dive/finds.ts`), so the sticker book and a
 dive to her share them. Her run waits at its end for the way back.
+
+## The Queen Anne's Revenge's evening (1.88)
+
+`revenge/` holds it. `RevengeShip.tsx` dresses her model wherever she is
+drawn in Play: the waving flag (`flag.ts`), the foremast that falls
+(`mastFall.ts`), the guns that run in as they fire. `SandbarScene.tsx` is the
+inlet: the bar under the water, the breakers over it, the barrier islands, the
+sand and splinters of the crunch and the Adventure lying off.
+
+- **The cannons** (`lib/shipwreck/cannons/`, `ui/CannonButton.tsx`,
+  `audio/gunVoices.ts`): a tap fires the side facing the camera, gun by gun.
+  `cannons.ts` is pure (which gun when, the ball's flight, which barrel it
+  hits). Blanks whenever anybody is in the water or boats, or in another
+  ship's story. Under three flashes a second, whatever is tapped. Reduced
+  motion: smoke and sound only. The button goes when fewer than five guns
+  are dry, on a dive, and while floating.
+- **Shots**: `revengeShots.ts`.
+- **Not done**: checked in Chrome on a Mac only.

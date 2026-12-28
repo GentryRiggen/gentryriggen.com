@@ -27,7 +27,7 @@ import {
   trackStart,
   type RunMode,
 } from "@/lib/shipwreck/analytics";
-import { canDive } from "@/lib/shipwreck/dive";
+import { TREASURE_ID, canDive } from "@/lib/shipwreck/dive";
 import { hasFireNeverStarts } from "@/lib/shipwreck/ships/fireNeverStarts";
 import {
   playback,
@@ -292,6 +292,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // Upright on the bottom of the lake, 10.7 m down: close off her port
   // quarter and above, her name across her stern and her long windows.
   winterhaven: { target: [0, 0, 2], cam: [-15, 11, 8] },
+  // In 7 m by the bar, her upper deck at the surface: from off her port
+  // quarter, over her lit stern windows, along her to the bar.
+  revenge: { target: [0, 0, 9], cam: [-34, 22, 17] },
 };
 
 /**
@@ -1097,7 +1100,10 @@ export default function Shipwreck() {
           aerialTorpedoes,
           scuttle,
           calmTow,
-          leaksPlugged
+          leaksPlugged,
+          highTide,
+          slowIn,
+          steerClear
         ) =>
           startRun("whatif", {
             ids,
@@ -1131,6 +1137,9 @@ export default function Shipwreck() {
             ...(scuttle === false ? { scuttle } : {}),
             ...(calmTow === true ? { calmTow } : {}),
             ...(leaksPlugged === true ? { leaksPlugged } : {}),
+            ...(highTide === true ? { highTide } : {}),
+            ...(slowIn === true ? { slowIn } : {}),
+            ...(steerClear === true ? { steerClear } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -1315,7 +1324,7 @@ export default function Shipwreck() {
     () =>
       playback.subscribe((s, prev) => {
         const f = s.dive.lastFound;
-        if (!f || f === prev.dive.lastFound) return;
+        if (!f || f === prev.dive.lastFound || f.id === TREASURE_ID) return;
         update((v) => withFound(v, s.ship, f.id));
         persist();
       }),
@@ -1453,6 +1462,10 @@ export default function Shipwreck() {
           // The tow's calm seas (the Felicity Ace's What if).
           calmTow:
             run!.mode === "whatif" && !noFire && run!.choice.calmTow === true,
+          // The sandbar's What ifs (the Queen Anne's Revenge's).
+          highTide: run!.mode === "whatif" && run!.choice.highTide === true,
+          slowIn: run!.mode === "whatif" && run!.choice.slowIn === true,
+          steerClear: run!.mode === "whatif" && run!.choice.steerClear === true,
           // The What-if wave (the Queen Mary's end words say what it did).
           wave: run!.mode === "real" ? "real" : (run!.choice.wave ?? "real"),
           bowStays: run!.mode === "whatif" && run!.choice.bowStays === true,

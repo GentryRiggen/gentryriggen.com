@@ -209,6 +209,18 @@ slide and towers lie out of the water (hidden): `lie.test.ts` breaks
 each by hand, and `lieSims.test.ts` plays the Legend upside down, the
 Wonder on her side and the Icon upright.
 
+## The Queen Anne's Revenge: shallow water and a pretend chest (1.88)
+
+- The real water there shows 2 to 10 feet; ours shows 24 m, so a child can
+  see her (stated in `sites.ts`).
+- A sandbar ship is met off her port side (`beamStop` in `lie.ts`), where the
+  broken planks are, not off her bow, which the bar hides.
+- `TREASURE_ID` is not a find. `treasureFor(ship)` gives its place and words;
+  it is badged "Just pretend!", left out of the count, `foundDive` never
+  keeps it, nothing saves it and no sticker needs it. It opens afresh each
+  dive (`components/shipwreck/scene/dive/Treasure.tsx`).
+- Seas under `SHALLOW_M` use the lake's narrow sun shafts.
+
 ## Adding a ship (data only)
 
 1. A site in `sites.ts` under her story id: place, real depth, water

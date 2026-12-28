@@ -27,7 +27,7 @@ import {
   type PlaybackStore,
   type QualityTier,
 } from "@/lib/shipwreck/playback";
-import { siteFor } from "@/lib/shipwreck/dive";
+import { siteFor, treasureFor } from "@/lib/shipwreck/dive";
 import { storyIdOf, type ShipId } from "@/lib/shipwreck/ships/types";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
@@ -45,6 +45,7 @@ import Nets from "./dive/Nets";
 import Rusticles from "./dive/Rusticles";
 import SeaLife from "./dive/SeaLife";
 import Sights from "./dive/Sights";
+import Treasure from "./dive/Treasure";
 import Convoy from "./Convoy";
 import DamageFx from "./DamageFx";
 import DollarYachtScene from "./DollarYachtScene";
@@ -58,6 +59,8 @@ import FireAtPier from "./FireAtPier";
 import HongKongHarbour from "./HongKongHarbour";
 import StockholmHarbour from "./StockholmHarbour";
 import VasaWind from "./VasaWind";
+import RevengeShip from "./revenge/RevengeShip";
+import SandbarScene from "./revenge/SandbarScene";
 import AirRaid from "./AirRaid";
 import CoralFleet from "./CoralFleet";
 import CoralSea from "./CoralSea";
@@ -428,6 +431,31 @@ export default function NightScene({
             />
           </>
         )}
+        {/* Topsail Inlet (the Queen Anne's Revenge's evening, or a ship in
+            it): the dunes, the breakers on the bar, the Adventure. */}
+        {story === "revenge" && (
+          <SandbarScene
+            key={`inlet-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            isLow={quality === "low"}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {/* Her flag, her guns and her falling mast, in any story. */}
+        {spec.id === "revenge" && (
+          <RevengeShip
+            key={`revenge-${story}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            story={story}
+            day={day}
+            isLow={quality === "low"}
+            reducedMotion={reducedMotion}
+          />
+        )}
         {/* The $1 Yacht's quarry (or another ship in it, the lake grown to
             fit her): the ledge, cliffs and woods, the crane that puts her
             in, her people and the motorboat. */}
@@ -634,6 +662,9 @@ export default function NightScene({
           spec={spec}
           reducedMotion={reducedMotion}
         />
+        {treasureFor(spec.id) && (
+          <Treasure runtime={runtime} reducedMotion={reducedMotion} />
+        )}
         <CameraRig
           store={store}
           runtime={runtime}

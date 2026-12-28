@@ -78,7 +78,8 @@ export function bedTargets(s: BedState, on: boolean) {
   const gale = s.ship === "mary" || s.ship === "tokio";
   // The Vasa's afternoon in Stockholm harbour: a day bed, a light breeze,
   // no engines (she sailed).
-  const sail = s.ship === "vasa";
+  // (And the Queen Anne's Revenge's evening at the inlet.)
+  const sail = s.ship === "vasa" || s.ship === "revenge";
   // The Lexington's Coral Sea: a day bed (the trade wind's breeze), her
   // engines following her way (stopped at 3:12 PM), her fire's roar.
   const carrier = s.ship === "lexington";
@@ -371,7 +372,7 @@ export function createBeds(engine: VoiceEngine): Beds {
           ? BREEZE
           : s.ship === "endurance"
             ? ICE_BREEZE
-            : s.ship === "vasa"
+            : s.ship === "vasa" || s.ship === "revenge"
               ? vasaBreeze(s.wind ?? 0)
               : (s.wind ?? 0);
       windFilter.frequency.setTargetAtTime(350 + 650 * blow, now, 0.8);

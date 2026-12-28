@@ -8,6 +8,7 @@ import {
 import { bowOf } from "../../ram/bow";
 import { hosesFor } from "../crossover";
 import { lakeDepthFor, strippedRooms } from "../quarry";
+import { sandbarFor } from "../sandbar";
 import { hullOpenings, isDeckOpening, storyIdOf } from "../types";
 import { endWords, historyNote } from "../../story";
 import type { SimTrack } from "../../sim/track";
@@ -52,9 +53,13 @@ describe("any ship in any wreck (crossover specs)", () => {
     expect(spec.cause).toBe(story.cause);
     expect(spec.clockStartS).toBe(story.clockStartS);
     // The $1 Yacht's lake grows with a longer guest (`quarry.ts`); every
-    // other sea is as deep as it was.
+    // other sea is as deep as it was, but for the sandbar's, as shallow
+    // for her as for the Queen Anne's Revenge (`sandbar.ts`).
+    const bar = story.sandbar && sandbarFor(host, story.sandbar);
     expect(spec.seaDepthM).toBe(
-      wreck === "winterhaven" ? lakeDepthFor(host, story) : story.seaDepthM
+      wreck === "winterhaven"
+        ? lakeDepthFor(host, story)
+        : (bar?.floorM ?? story.seaDepthM)
     );
     expect(spec.storm).toBe(story.storm);
     if (story.moored && story.seabed && host.beam !== story.beam) {
@@ -70,7 +75,7 @@ describe("any ship in any wreck (crossover specs)", () => {
           9
         );
       });
-    } else expect(spec.seabed).toBe(story.seabed);
+    } else if (!bar) expect(spec.seabed).toBe(story.seabed);
     expect(spec.waterDensity).toBe(story.waterDensity);
     // Every opening names one of her rooms or one of her deckhouses.
     const rooms = new Set(spec.compartments.map((c) => c.id));
@@ -112,7 +117,9 @@ describe("any ship in any wreck (crossover specs)", () => {
       spec.cause !== "crushed" &&
       spec.cause !== "airstrike" &&
       spec.cause !== "carfire" &&
-      !opensNothing
+      !opensNothing &&
+      // The sandbar's are the tide, her speed and her way round it.
+      spec.cause !== "sandbar"
     )
       expect(real.length).toBeGreaterThan(0);
     for (const id of real) expect(spots).toContain(id);

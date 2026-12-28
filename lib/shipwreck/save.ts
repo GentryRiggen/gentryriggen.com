@@ -333,6 +333,12 @@ export interface ShipWhatIf {
    *  real rough seas). Her other toggle, "The fire never starts", is
    *  `fireNeverStarts`. An optional field, so no new save version. */
   calmTow?: boolean;
+  /** The Queen Anne's Revenge's evening (1.88): in at high tide, in
+   *  slowly, or clear of the bar (each default false: the real evening).
+   *  Optional fields, so no new save version. */
+  highTide?: boolean;
+  slowIn?: boolean;
+  steerClear?: boolean;
 }
 
 /** A fire ship's What-if water (`SimOptions.fireWater`). */
@@ -533,6 +539,10 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
         entry.aerialTorpedoes = value.aerialTorpedoes;
       if (typeof value.scuttle === "boolean") entry.scuttle = value.scuttle;
       if (typeof value.calmTow === "boolean") entry.calmTow = value.calmTow;
+      if (typeof value.highTide === "boolean") entry.highTide = value.highTide;
+      if (typeof value.slowIn === "boolean") entry.slowIn = value.slowIn;
+      if (typeof value.steerClear === "boolean")
+        entry.steerClear = value.steerClear;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

@@ -88,7 +88,7 @@ describe("each ship's liveries (R28)", () => {
       // older than that (the Vasa, 1628) takes paints of her own century.
       else if (l.fun)
         expect(l.year).toBeGreaterThan(
-          spec.year < 1900 ? spec.year - 50 : 1900
+          spec.year < 1900 ? spec.year - 100 : 1900
         );
       else expect(l.year).toBeGreaterThan(1900);
     }

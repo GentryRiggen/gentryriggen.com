@@ -409,6 +409,27 @@ const FELICITY = [
   { id: "side-medium", view: { camera: "side", quality: "medium" } },
   { id: "bow-low", view: { camera: "bow", quality: "low" } },
 ];
+// The Queen Anne's Revenge: the concept picture's side, her guns, her lit
+// stern windows, her flag and rig, the three tiers and her night.
+const REVENGE = [
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "bow-day", view: { camera: "bow" } },
+  { id: "side-day", view: { camera: "side" } },
+  { id: "side-port-day", view: { camera: "side-port" } },
+  { id: "stern-day", view: { camera: "stern" } },
+  { id: "stern-close-day", view: { camera: "stern-close" } },
+  { id: "astern-day", view: { camera: "astern" } },
+  { id: "bow-close-day", view: { camera: "bow-close" } },
+  { id: "flag-day", view: { camera: "funnel" } },
+  { id: "guns-day", view: { camera: "decks" } },
+  { id: "windows-day", view: { camera: "boat-deck" } },
+  { id: "top-day", view: { camera: "top" } },
+  { id: "ahead-day", view: { camera: "ahead" } },
+  { id: "keel-day", view: { camera: "keel" } },
+  { id: "night", view: { camera: "stern", stage: "night", power: 1 } },
+  { id: "side-medium", view: { camera: "side", quality: "medium" } },
+  { id: "bow-low", view: { camera: "bow", quality: "low" } },
+];
 // The $1 Yacht: her two pictures' angles (ref-01, high off her starboard
 // quarter; ref-00, from above her port bow), her bow, side and stern, her
 // name, her flybridge, her bottom, the three tiers, her night, and all her
@@ -452,52 +473,55 @@ const WINTERHAVEN = [
 const SHOTS =
   ship === "winterhaven"
     ? WINTERHAVEN
-    : ship === "felicity"
-      ? FELICITY
-      : ship === "lexington"
-        ? LEXINGTON
-        : ship === "vasa"
-          ? VASA
-          : ship === "mary"
-            ? MARY
-            : ship === "elizabeth"
-              ? ELIZABETH
-              : ship === "doria"
-                ? DORIA
-                : ship === "stockholm"
-                  ? STOCKHOLM
-                  : ship === "endurance"
-                    ? ENDURANCE
-                    : ship === "triumph"
-                      ? TRIUMPH
-                      : ship === "asphalt"
-                        ? ASPHALT
-                        : ship === "heritage"
-                          ? HERITAGE
-                          : ship === "empress"
-                            ? EMPRESS
-                            : ship === "storstad"
-                              ? STORSTAD
-                              : ship === "olympic"
-                                ? OLYMPIC
-                                : ship === "britannic"
-                                  ? BRITANNIC
-                                  : ship === "poseidon"
-                                    ? POSEIDON
-                                    : ICON_CLASS.has(ship)
-                                      ? ICON
-                                      : ship === "wonder"
-                                        ? WONDER
-                                        : ship === "normandie"
-                                          ? NORMANDIE
-                                          : ship === "concordia"
-                                            ? CONCORDIA
-                                            : UNBROKEN.has(ship)
-                                              ? COMMON.filter(
-                                                  (s) =>
-                                                    s.view.breakX === undefined
-                                                )
-                                              : COMMON;
+    : ship === "revenge"
+      ? REVENGE
+      : ship === "felicity"
+        ? FELICITY
+        : ship === "lexington"
+          ? LEXINGTON
+          : ship === "vasa"
+            ? VASA
+            : ship === "mary"
+              ? MARY
+              : ship === "elizabeth"
+                ? ELIZABETH
+                : ship === "doria"
+                  ? DORIA
+                  : ship === "stockholm"
+                    ? STOCKHOLM
+                    : ship === "endurance"
+                      ? ENDURANCE
+                      : ship === "triumph"
+                        ? TRIUMPH
+                        : ship === "asphalt"
+                          ? ASPHALT
+                          : ship === "heritage"
+                            ? HERITAGE
+                            : ship === "empress"
+                              ? EMPRESS
+                              : ship === "storstad"
+                                ? STORSTAD
+                                : ship === "olympic"
+                                  ? OLYMPIC
+                                  : ship === "britannic"
+                                    ? BRITANNIC
+                                    : ship === "poseidon"
+                                      ? POSEIDON
+                                      : ICON_CLASS.has(ship)
+                                        ? ICON
+                                        : ship === "wonder"
+                                          ? WONDER
+                                          : ship === "normandie"
+                                            ? NORMANDIE
+                                            : ship === "concordia"
+                                              ? CONCORDIA
+                                              : UNBROKEN.has(ship)
+                                                ? COMMON.filter(
+                                                    (s) =>
+                                                      s.view.breakX ===
+                                                      undefined
+                                                  )
+                                                : COMMON;
 const BASE = {
   breakX: null,
   power: 0,
@@ -511,7 +535,13 @@ const BASE = {
 
 mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({
-  args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  // e.g. SHIPWRECK_BROWSER=chrome where the bundled Chromium won't start.
+  channel: process.env.SHIPWRECK_BROWSER || undefined,
+  args: [
+    "--mute-audio",
+    "--enable-unsafe-swiftshader",
+    "--use-angle=swiftshader",
+  ],
 });
 const results = {};
 try {

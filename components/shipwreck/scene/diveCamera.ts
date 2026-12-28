@@ -4,6 +4,7 @@ import {
   findPosition,
   findUp,
   findsFor,
+  treasureFor,
   placeSights,
   sightSolids,
   siteFor,
@@ -79,6 +80,11 @@ export function buildDive(
         ...(f.fromItsSide ? { faces: findUp(f, lie, spec) } : {}),
       });
   }
+  // Our pretend treasure (never one of her finds: `treasureFor`).
+  const treasure = treasureFor(spec.id);
+  const chestAt = treasure && findPosition(treasure, lie, spec);
+  if (treasure && chestAt)
+    targets.push({ id: treasure.id, pos: chestAt, look: treasure.look });
   const sights = placeSights(site.sights, lie, spec);
   const world = subWorld(lie, spec);
   if (sights.length > 0) world.solids = sightSolids(sights);

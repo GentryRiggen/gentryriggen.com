@@ -46,6 +46,7 @@ const STORY_LABEL: Partial<Record<ShipId, string>> = {
   felicity: "Toasted Lambo",
   winterhaven: "Glug!",
   tokio: "Toy spill!",
+  revenge: "Crunch!",
 };
 
 /** The same for a ship saved in What if? ("Saved her!" for the rest): the

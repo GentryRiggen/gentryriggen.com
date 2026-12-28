@@ -1,4 +1,5 @@
 import type { ShipId } from "../ships/types";
+import { REVENGE_GUNS } from "../ships/revenge";
 import { DIVE_SOURCES as S } from "./sites";
 import type { DiveFind } from "./types";
 
@@ -1725,6 +1726,97 @@ const TOKIO: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Queen Anne's Revenge's finds, placed in her frame (revenge.ts): her
+ * gun deck 4.7 m up, her bow's anchors under the catheads. All of these were
+ * brought up (the anchor in 2011, the bell in 1996): here they lie as they
+ * may have soon after she sank, as the site's intro says. Each checked: 30
+ * cannons found and 24 raised, the book's scraps in a cannon and the grains
+ * of gold ([QAR], qaronline.org, 2017-12-01 and 2018-08-15); the anchor,
+ * more than 11 feet from ring to crown, the spare from her hold (the
+ * project's spring 2011 summary, Archaeology.org); the bell, "IHS MARIA,
+ * ANO DE 1705" (the project's research bulletin).
+ */
+const REVENGE: readonly DiveFind[] = [
+  {
+    id: "cannon",
+    name: "A cannon",
+    line: "One of her iron cannons, still poking out of its gunport.",
+    fact: "Divers have found 30 of her cannons in the sand. Some were still loaded!",
+    where: { on: "hull", x: REVENGE_GUNS[4].x, y: 4.6, z: REVENGE_GUNS[4].z },
+    look: "cannon",
+    inModel: true,
+    source: S.qarSite,
+  },
+  {
+    id: "book",
+    name: "Scraps of a book",
+    line: "Tiny bits of paper, stuffed inside a cannon.",
+    fact: "Divers found 16 little scraps of a book about sailing round the world. Maybe the pirates liked a good adventure story!",
+    where: { on: "hull", x: REVENGE_GUNS[7].x, y: 4.6, z: REVENGE_GUNS[7].z },
+    look: "cannon",
+    inModel: true,
+    source: S.qarSite,
+  },
+  {
+    id: "anchor",
+    name: "Her giant anchor",
+    line: "A big iron anchor, stuck in the sand.",
+    fact: "Divers lifted one of her anchors in 2011. It is more than 3 m long, taller than a basketball hoop!",
+    where: { on: "floor", x: 11, y: 8 },
+    look: "anchor",
+    source: S.qarAnchor,
+  },
+  {
+    id: "bell",
+    name: "A bronze bell",
+    line: "A small bronze bell with writing on it.",
+    fact: 'It says "IHS MARIA" and "1705". It is one of the first things divers brought up, in 1996.',
+    where: { on: "floor", x: 3, y: -7 },
+    look: "bell",
+    source: S.qarBell,
+  },
+  {
+    id: "gold",
+    name: "Real gold dust",
+    line: "Tiny grains of gold, mixed into the sand.",
+    fact: "This is the real treasure divers found: grains so small they had to search the sand for them. Blackbeard took the rest with him.",
+    where: { on: "floor", x: -9, y: -6.5 },
+    look: "gold",
+    source: S.qarSite,
+  },
+  {
+    id: "plate",
+    name: "A pewter plate",
+    line: "A dinner plate made of grey metal.",
+    fact: "Pirates ate their dinner off plates like this. Divers have found lots of things from everyday life aboard her.",
+    where: { on: "floor", x: -4, y: 7.5 },
+    look: "plate",
+    source: S.qarW,
+  },
+];
+
+/**
+ * Our pretend treasure: not a find. No chest was ever found (Blackbeard
+ * took the treasure with him), but a child looks for one, so the game hides
+ * its own and says it is made up. Never counted, never saved, no sticker.
+ */
+export const TREASURE_ID = "pretend-treasure";
+const REVENGE_TREASURE: DiveFind = {
+  id: TREASURE_ID,
+  name: "Our pretend treasure",
+  line: "Gold! Jewels! We made this chest up, just for fun.",
+  fact: "Nobody has ever found a treasure chest here. Blackbeard sailed away with the real treasure, so divers only found tiny grains of gold.",
+  where: { on: "floor", x: -15.5, y: 5.5 },
+  look: "treasure",
+  source: S.qarSite,
+};
+
+/** Her ship's pretend treasure, kept apart from her finds (null: none). */
+export function treasureFor(ship: ShipId): DiveFind | null {
+  return ship === "revenge" ? REVENGE_TREASURE : null;
+}
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1747,6 +1839,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   elizabeth: ELIZABETH,
   mary: MARY,
   vasa: VASA,
+  revenge: REVENGE,
   lexington: LEXINGTON,
   felicity: FELICITY,
   winterhaven: WINTERHAVEN,

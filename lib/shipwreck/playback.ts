@@ -2,7 +2,7 @@ import { spillOf } from "./toys/spill";
 import { rescueRealS, type RescueTime } from "./people/rescue";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { boardableBoats, type BoatRide } from "./boatRide";
-import { canDive, resetDiveInput } from "./dive";
+import { TREASURE_ID, canDive, resetDiveInput } from "./dive";
 import { resetWalkInput, walkMapFor } from "./walk";
 import { placeFor, type PlaceId } from "./places";
 import {
@@ -22,6 +22,7 @@ import {
 import { iceLetsGoSpec } from "./ships/iceLetsGo";
 import { lashedSpec } from "./ships/lashed";
 import { leaksPluggedSpec } from "./ships/leaksPlugged";
+import { sandbarRun, type SandbarChoice } from "./ships/sandbar";
 import {
   isRamMode,
   ramRun,
@@ -215,6 +216,9 @@ export type RunOptions = Pick<
   | "aerialTorpedoes"
   | "scuttle"
   | "calmTow"
+  | "highTide"
+  | "slowIn"
+  | "steerClear"
 >;
 
 /** And what the scene needs to know of it (not the sim). */
@@ -420,6 +424,12 @@ export interface PlaybackState {
    * the words show what came. Null for the other stories.
    */
   towRun: { calmTow: boolean } | null;
+  /**
+   * A sandbar story's run (the Queen Anne's Revenge's): the tide, her
+   * speed and her course (`sandbarRun`), so the scene lays the bar where
+   * the sim has it. Null for the other stories.
+   */
+  barRun: SandbarChoice | null;
   /** Water over the selected place's floor (m), updated by the scene. */
   placeWaterM: number;
   /** The last computed frame's time (s); playback and seeks stop here. */
@@ -738,6 +748,7 @@ const INITIAL: PlaybackState = {
   windRun: null,
   strikeRun: null,
   towRun: null,
+  barRun: null,
   placeWaterM: 0,
   computedT: 0,
   splashWindows: [],
@@ -1218,7 +1229,10 @@ function torpedoesOf(
  */
 export function startSpeed(spec: ShipSpec): Speed {
   // A wave ship's roll lasts 25 s: at ×30 it would be gone in a blink.
-  return spec.cause === "storm" || spec.cause === "wave"
+  // The sandbar's evening is over in six minutes: ×10, to see it.
+  return spec.cause === "storm" ||
+    spec.cause === "wave" ||
+    spec.cause === "sandbar"
     ? STORM_START_SPEED
     : START_SPEED;
 }
@@ -1411,7 +1425,8 @@ export function createPlaybackStore(
         ).openings;
         const shownGiven = spec.airstrike
           ? airstrikeRun(spec, calmGiven, likeStory ? {} : run).openings
-          : calmGiven;
+          : // A sandbar's What ifs open her less, or not at all.
+            sandbarRun(spec, calmGiven, likeStory ? {} : run).openings;
         const openings = shownGiven.filter(
           (o): o is Opening => !isDeckOpening(o)
         );
@@ -1445,6 +1460,7 @@ export function createPlaybackStore(
           spec.cause === "wave" ||
           spec.cause === "gust" ||
           spec.cause === "airstrike" ||
+          spec.cause === "sandbar" ||
           spec.cause === "leaky" ||
           steeringWorks ||
           (openings.length > 0 && openings.some((o) => (o.t ?? 0) <= 0))
@@ -1506,6 +1522,14 @@ export function createPlaybackStore(
           towRun: spec.calmTow
             ? { calmTow: !likeStory && run.calmTow === true }
             : null,
+          barRun:
+            spec.cause === "sandbar"
+              ? {
+                  highTide: !likeStory && run.highTide === true,
+                  slowIn: !likeStory && run.slowIn === true,
+                  steerClear: !likeStory && run.steerClear === true,
+                }
+              : null,
           computedT: 0,
           done: false,
           splashWindows: [],
@@ -1557,6 +1581,7 @@ export function createPlaybackStore(
           windRun: null,
           strikeRun: null,
           towRun: null,
+          barRun: null,
           computedT: 0,
           done: false,
           splashWindows: [],
@@ -1799,7 +1824,8 @@ export function createPlaybackStore(
         set({
           dive: {
             ...d,
-            found: [...d.found, id],
+            // Our pretend treasure is not a find: its card, nothing kept.
+            found: id === TREASURE_ID ? d.found : [...d.found, id],
             lastFound: { id, n: (d.lastFound?.n ?? 0) + 1 },
           },
         });

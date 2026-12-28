@@ -52,6 +52,7 @@ import { isIconClass } from "@/lib/shipwreck/ships/icon";
 import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
 import { elizabethRecipe } from "./elizabethRecipe";
+import { revengeRecipe } from "./revengeRecipe";
 import { vasaRecipe } from "./vasaRecipe";
 import { winterhavenRecipe } from "./winterhavenRecipe";
 import { lexingtonRecipe } from "./lexingtonRecipe";
@@ -381,7 +382,14 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                                           ? winterhavenRecipe(
                                                               spec
                                                             )
-                                                          : titanicRecipe(spec);
+                                                          : spec.id ===
+                                                              "revenge"
+                                                            ? revengeRecipe(
+                                                                spec
+                                                              )
+                                                            : titanicRecipe(
+                                                                spec
+                                                              );
     byLivery.set(key, r);
   }
   return r;
@@ -1213,7 +1221,11 @@ function buildModel(
       group.add(rg);
       rig[part.id] = rg;
       const run = rigRun(rg, range, meshes.paint ?? null, lines);
-      if (run) rigRuns.push(run);
+      if (part.hidden) rg.visible = false;
+      if (run) {
+        rigRuns.push(run);
+        if (part.hidden) syncRigRun(run);
+      }
     }
     partLines[pi] = lines;
     for (const i of d.funnels) {

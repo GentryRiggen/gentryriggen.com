@@ -3780,5 +3780,228 @@
   "fitzgerald/tokio/broken/toy-sea/40": [
     199.675, 17, -181.834, 33.818, 14, -8.733
   ],
-  "fitzgerald/tokio/afloat/toy-wide/2400": [222.486, 92, -315.642, 30, 8, 12]
+  "fitzgerald/tokio/afloat/toy-wide/2400": [222.486, 92, -315.642, 30, 8, 12],
+  "revenge/revenge/listing/establishing/40": [
+    310.934, 52, 190.094, 42.218, 9.808, 16.335
+  ],
+  "revenge/revenge/broken/along-hull/2400": [
+    1.41, 4, 87.661, -49.426, 26.99, 24.431
+  ],
+  "revenge/revenge/afloat/lifeboat/40": [
+    -373.154, 2.2, -220.988, 20.097, 32.1, 13.392
+  ],
+  "revenge/revenge/listing/wide-starboard/2400": [
+    -57.926, 22, 337.005, 32.074, 9.009, 17.005
+  ],
+  "revenge/revenge/broken/night-bow/40": [
+    225.511, 15, -141.706, 78.472, 7, 6.174
+  ],
+  "revenge/revenge/afloat/night-boats/2400": [
+    74.963, 6, -171.039, 23.935, 16.1, 4.774
+  ],
+  "revenge/revenge/listing/night-stern/40": [
+    -184.62, 12, 173.441, -27.313, 13.437, 24.594
+  ],
+  "revenge/revenge/broken/break/2400": [
+    42.684, 24, 331.48, 27.684, 16.694, 11.48
+  ],
+  "revenge/revenge/afloat/plunge/40": [
+    -184.749, 2.2, -89.065, 20.097, 32.1, 13.392
+  ],
+  "revenge/revenge/listing/follow-bow/2400": [
+    183.221, 29.361, 123.339, 89.979, -4.639, 5.84
+  ],
+  "revenge/revenge/broken/wreck/40": [
+    165.039, 23, 124.047, 71.798, -91.454, 6.548
+  ],
+  "titanic/revenge/afloat/establishing/2400": [
+    -90.348, 52, 302.901, 39.903, 6.17, 10.608
+  ],
+  "titanic/revenge/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -5.357, 2.379
+  ],
+  "titanic/revenge/broken/lifeboat/2400": [
+    -368.969, 2.2, -225.739, 15.072, 28, 13.358
+  ],
+  "titanic/revenge/afloat/wide-starboard/40": [-60, 22, 332, 30, 6, 12],
+  "titanic/revenge/listing/night-bow/2400": [
+    225.511, 15, -141.706, 83.285, 7, 9.807
+  ],
+  "titanic/revenge/broken/night-boats/40": [
+    74.963, 6, -171.039, 38.345, 8, 4.177
+  ],
+  "titanic/revenge/afloat/night-stern/2400": [
+    -184.62, 12, 173.441, -29.416, 8, 20.35
+  ],
+  "titanic/revenge/listing/break/40": [45.4, 24, 337.996, 30.4, 5.133, 17.996],
+  "titanic/revenge/broken/plunge/2400": [
+    -180.528, 2.2, -93.791, 15.072, 28, 13.358
+  ],
+  "titanic/revenge/afloat/follow-bow/40": [
+    182.658, 30.17, 121.149, 89.416, -3.83, 3.65
+  ],
+  "titanic/revenge/listing/wreck/2400": [
+    183.221, 23.431, 123.339, 89.979, -10.569, 5.84
+  ],
+  "carpathia/revenge/broken/establishing/40": [
+    316.616, 52, 184.37, 47.901, -62.201, 10.611
+  ],
+  "carpathia/revenge/afloat/along-hull/2400": [
+    -19.674, 8, 89.669, -88.832, 10, 28.701
+  ],
+  "carpathia/revenge/listing/lifeboat/40": [
+    -371.347, 2.2, -217.459, 22.225, 28, 18.389
+  ],
+  "carpathia/revenge/broken/wide-starboard/2400": [
+    -50.974, 22, 331.718, 39.026, 6, 11.718
+  ],
+  "carpathia/revenge/afloat/night-bow/40": [
+    225.511, 15, -141.706, 81.494, 7, 4.763
+  ],
+  "carpathia/revenge/listing/night-boats/2400": [
+    74.963, 6, -171.039, 27.316, 13.945, 12.453
+  ],
+  "carpathia/revenge/broken/night-stern/40": [
+    -184.62, 12, 173.441, -28.952, 8, 19.651
+  ],
+  "carpathia/revenge/afloat/break/2400": [
+    43.019, 24, 332.278, 28.019, 8, 12.278
+  ],
+  "carpathia/revenge/listing/plunge/40": [
+    -182.942, 2.2, -85.536, 22.225, 28, 18.389
+  ],
+  "carpathia/revenge/broken/follow-bow/2400": [
+    165.039, 23, 124.047, 71.798, -95.554, 6.548
+  ],
+  "carpathia/revenge/afloat/wreck/40": [182.658, 32, 121.149, 89.416, -2, 3.65],
+  "concordia/revenge/listing/establishing/2400": [
+    -88.032, 52, 308.628, 42.218, 5.588, 16.335
+  ],
+  "concordia/revenge/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -128.928, -0.73
+  ],
+  "concordia/revenge/afloat/lifeboat/2400": [
+    -370.283, 2.2, -225.026, 20.097, 28, 13.392
+  ],
+  "concordia/revenge/listing/wide-starboard/40": [
+    -57.926, 22, 337.005, 32.074, 6, 17.005
+  ],
+  "concordia/revenge/broken/night-bow/2400": [
+    225.511, 15, -141.706, 78.472, 7, 6.174
+  ],
+  "concordia/revenge/afloat/night-boats/40": [
+    74.963, 6, -171.039, 23.935, 11.88, 4.774
+  ],
+  "concordia/revenge/listing/night-stern/2400": [
+    -184.62, 12, 173.441, -27.313, 9.217, 24.594
+  ],
+  "concordia/revenge/broken/break/40": [
+    42.684, 24, 331.48, 27.684, 12.474, 11.48
+  ],
+  "concordia/revenge/afloat/plunge/2400": [
+    -181.843, 2.2, -93.078, 20.097, 28, 13.392
+  ],
+  "concordia/revenge/listing/follow-bow/40": [
+    183.221, 25.141, 123.339, 89.979, -8.859, 5.84
+  ],
+  "concordia/revenge/broken/wreck/2400": [
+    165.039, 23, 124.047, 71.798, -95.674, 6.548
+  ],
+  "normandie/revenge/afloat/establishing/40": [
+    308.618, 52, 184.367, 39.903, 6, 10.608
+  ],
+  "normandie/revenge/listing/along-hull/2400": [
+    -20.402, 4, 90.677, -85.515, 19.141, 35.044
+  ],
+  "normandie/revenge/broken/lifeboat/40": [
+    -371.839, 2.2, -221.702, 15.072, 28, 13.358
+  ],
+  "normandie/revenge/afloat/wide-starboard/2400": [-60, 22, 332, 30, 6, 12],
+  "normandie/revenge/listing/night-bow/40": [
+    225.511, 15, -141.706, 83.285, 7, 9.807
+  ],
+  "normandie/revenge/broken/night-boats/2400": [
+    74.963, 6, -171.039, 38.345, 8, 4.177
+  ],
+  "normandie/revenge/afloat/night-stern/40": [
+    -184.62, 12, 173.441, -29.416, 8, 20.35
+  ],
+  "normandie/revenge/listing/break/2400": [
+    45.4, 24, 337.996, 30.4, 4.963, 17.996
+  ],
+  "normandie/revenge/broken/plunge/40": [
+    -183.434, 2.2, -89.779, 15.072, 28, 13.358
+  ],
+  "normandie/revenge/afloat/follow-bow/2400": [
+    182.658, 30, 121.149, 89.416, -4, 3.65
+  ],
+  "normandie/revenge/listing/wreck/40": [
+    183.221, 23.261, 123.339, 89.979, -10.739, 5.84
+  ],
+  "heritage/revenge/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -56.501, 10.611
+  ],
+  "heritage/revenge/afloat/along-hull/40": [
+    214.029, 13.7, 56.824, 144.871, 15.7, -4.144
+  ],
+  "heritage/revenge/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 33.655, 18.389
+  ],
+  "heritage/revenge/broken/wide-starboard/40": [
+    -50.974, 22, 331.718, 39.026, 6, 11.718
+  ],
+  "heritage/revenge/afloat/night-bow/2400": [
+    225.511, 15, -141.706, 81.494, 11.7, 4.763
+  ],
+  "heritage/revenge/listing/night-boats/40": [
+    74.963, 6, -171.039, 27.316, 19.645, 12.453
+  ],
+  "heritage/revenge/broken/night-stern/2400": [
+    -184.62, 12, 173.441, -28.952, 8, 19.651
+  ],
+  "heritage/revenge/afloat/break/40": [
+    43.019, 24, 332.278, 28.019, 13.7, 12.278
+  ],
+  "heritage/revenge/listing/plunge/2400": [
+    -180.037, 2.2, -89.549, 22.225, 33.655, 18.389
+  ],
+  "heritage/revenge/broken/follow-bow/40": [
+    165.039, 23, 124.047, 71.798, -89.854, 6.548
+  ],
+  "heritage/revenge/afloat/wreck/2400": [
+    182.658, 37.7, 121.149, 89.416, 3.7, 3.65
+  ],
+  "fitzgerald/revenge/listing/establishing/40": [
+    310.934, 52, 190.094, 42.218, 5.377, 16.335
+  ],
+  "fitzgerald/revenge/broken/along-hull/2400": [
+    1.41, 4, 87.661, -49.426, 22.559, 24.431
+  ],
+  "fitzgerald/revenge/afloat/lifeboat/40": [
+    -373.154, 2.2, -220.988, 20.097, 28, 13.392
+  ],
+  "fitzgerald/revenge/listing/wide-starboard/2400": [
+    -57.926, 22, 337.005, 32.074, 6, 17.005
+  ],
+  "fitzgerald/revenge/broken/night-bow/40": [
+    225.511, 15, -141.706, 78.472, 7, 6.174
+  ],
+  "fitzgerald/revenge/afloat/night-boats/2400": [
+    74.963, 6, -171.039, 23.935, 11.669, 4.774
+  ],
+  "fitzgerald/revenge/listing/night-stern/40": [
+    -184.62, 12, 173.441, -27.313, 9.006, 24.594
+  ],
+  "fitzgerald/revenge/broken/break/2400": [
+    42.684, 24, 331.48, 27.684, 12.263, 11.48
+  ],
+  "fitzgerald/revenge/afloat/plunge/40": [
+    -184.749, 2.2, -89.065, 20.097, 28, 13.392
+  ],
+  "fitzgerald/revenge/listing/follow-bow/2400": [
+    183.221, 24.93, 123.339, 89.979, -9.07, 5.84
+  ],
+  "fitzgerald/revenge/broken/wreck/40": [
+    165.039, 23, 124.047, 71.798, -95.885, 6.548
+  ]
 }

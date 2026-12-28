@@ -792,6 +792,73 @@ export function gustChoiceText(
 }
 
 /**
+ * The sandbar's What if (the Queen Anne's Revenge's evening, or a ship in
+ * it): three switches, each on as on the real evening. The low water over
+ * the bar (`SimOptions.highTide`), her speed (`slowIn`) and her course
+ * (`steerClear`). The bar, the tide and the speeds are her spec's
+ * (`sandbar`); the sim decides what each one does.
+ */
+export interface SandbarToggle {
+  id: "tide" | "speed" | "course";
+  icon: "tide" | "wind" | "sandbar";
+  /** The button's words, on (as on the real evening) or off. */
+  label: (real: boolean) => string;
+  /** Its spoken label, with what tapping it does. */
+  aria: (real: boolean) => string;
+  /** One short line under it. */
+  help: string;
+}
+
+export const SANDBAR_TOGGLES: readonly SandbarToggle[] = [
+  {
+    id: "tide",
+    icon: "tide",
+    label: (real) => (real ? "Low water" : "High tide"),
+    aria: (real) =>
+      real
+        ? "Low water over the sandbar: tap to come in at high tide"
+        : "High tide, with more water over the sandbar: tap for low water, as in the story",
+    help: "Twice a day the tide lifts the sea higher. Is there enough water to float over the sand?",
+  },
+  {
+    id: "speed",
+    icon: "wind",
+    label: (real) => (real ? "Sailing fast" : "Sailing slowly"),
+    aria: (real) =>
+      real
+        ? "Sailing in fast, as in the story: tap to come in slowly"
+        : "Sailing in slowly, with a softer bump: tap to come in fast, as in the story",
+    help: "Slow ships bump softly. What if she had crept in with only a little sail up?",
+  },
+  {
+    id: "course",
+    icon: "sandbar",
+    label: (real) => (real ? "Onto the sandbar" : "Around the sandbar"),
+    aria: (real) =>
+      real
+        ? "Straight onto the sandbar, as in the story: tap to steer around it"
+        : "Around the sandbar, through the deep channel: tap to steer straight at it, as in the story",
+    help: "The deep channel was only a little way to the side. What if she had steered down it?",
+  },
+];
+
+/** A sandbar What-if's choice in a few words: "High tide · slowly". */
+export function sandbarChoiceText(
+  highTide: boolean,
+  slowIn: boolean,
+  steerClear: boolean
+): string {
+  const changed = [
+    ...(highTide ? ["high tide"] : []),
+    ...(slowIn ? ["slowly"] : []),
+    ...(steerClear ? ["around the sandbar"] : []),
+  ];
+  if (changed.length === 0) return "The real evening";
+  const text = changed.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
  * The airstrike's What if (the Lexington's day, or a ship in it; her
  * R8): three switches, each on as on the real day. Her fuel lines as
  * they were (`SimOptions.fuelPurged` off: the navy emptied them and

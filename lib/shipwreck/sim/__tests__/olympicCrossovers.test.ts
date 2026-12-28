@@ -94,6 +94,7 @@ const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   felicity: "floated",
   winterhaven: "sank",
   tokio: "floated",
+  revenge: "sank",
 };
 
 const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
@@ -118,6 +119,7 @@ const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
   felicity: "floated",
   winterhaven: "floated",
   tokio: "floated",
+  revenge: "aground",
 };
 
 const ENDS = ["floated", "sank", "aground", "capsized"];

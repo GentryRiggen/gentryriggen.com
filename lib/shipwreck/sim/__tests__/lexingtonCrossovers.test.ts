@@ -54,6 +54,7 @@ const HER_IN: Record<Exclude<WreckId, "lexington">, Outcome> = {
   felicity: "floated",
   winterhaven: "floated",
   tokio: "floated",
+  revenge: "aground",
 };
 
 const IN_HER_DAY: Record<Exclude<ShipId, "lexington">, Outcome> = {
@@ -84,6 +85,7 @@ const IN_HER_DAY: Record<Exclude<ShipId, "lexington">, Outcome> = {
   felicity: "sank",
   winterhaven: "sank",
   tokio: "floated",
+  revenge: "sank",
 };
 
 function play(ship: ShipId, wreck: WreckId) {
