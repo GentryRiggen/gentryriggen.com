@@ -1557,6 +1557,8 @@ export default function Shipwreck() {
           isSoundOn={soundOn}
           onSound={toggleSound}
           engine={soundEngine}
+          found={foundOf(save, "tokio")}
+          hasDuck={playback.getState().toys.ducks}
           onFound={(id) => {
             update((v) => withFound(v, "tokio", id));
             persist();

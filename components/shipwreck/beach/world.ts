@@ -184,6 +184,13 @@ const SKY_FRAGMENT = /* glsl */ `
   }
 `;
 
+/** How far up the sand the water reaches at x, m (the shader's `runUp`,
+ *  without its small noise). */
+export function seaEdge(x: number, t: number): number {
+  const a = Math.sin(t * 0.55 + x * 0.05) * 0.5 + 0.5;
+  return -5.3 + 1.5 * a * a + 0.45 * Math.sin(x * 0.35 + 1.7);
+}
+
 function rand(n: number): number {
   const s = Math.sin(n * 127.1 + 3.3) * 43758.5453;
   return s - Math.floor(s);
@@ -315,6 +322,65 @@ function tideline(): BufferGeometry {
       );
     parts.push(painted(g, () => 0x7f716a));
   }
+  const out = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return out;
+}
+
+/** A mound of sand (about 1 m across), a heap of seaweed, and a rock pool's
+ *  ring of stones: what the toys hide in. */
+export function hideGeometry(kind: "sand" | "weed" | "pool"): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  if (kind === "sand") {
+    const g = new SphereGeometry(0.5, 26, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    const p = g.getAttribute("position");
+    for (let i = 0; i < p.count; i += 1) {
+      const r = Math.hypot(p.getX(i), p.getZ(i)) / 0.5;
+      p.setY(i, 0.24 * Math.max(0, 1 - r * r) ** 1.6 - 0.004);
+    }
+    const c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i += 1)
+      new Color(0xf0c78d)
+        .offsetHSL(0, 0, (rand(i) - 0.5) * 0.05)
+        .toArray(c, i * 3);
+    g.setAttribute("color", new BufferAttribute(c, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  if (kind === "weed")
+    for (let i = 0; i < 30; i += 1) {
+      const a = rand(i) * Math.PI * 2;
+      const r = 0.42 * Math.sqrt(rand(i * 3 + 1));
+      const c = [0x4a3b1e, 0x5d4a22, 0x37401f, 0x6b3a22][i % 4];
+      parts.push(
+        painted(
+          new SphereGeometry(1, 7, 4)
+            .scale(0.24 + 0.16 * rand(i * 7), 0.05, 0.07)
+            .rotateZ((rand(i * 5) - 0.5) * 0.7)
+            .rotateY(rand(i * 9) * Math.PI)
+            .translate(
+              Math.cos(a) * r,
+              0.06 + 0.24 * (1 - r / 0.46),
+              Math.sin(a) * r
+            ),
+          () => c
+        )
+      );
+    }
+  else
+    for (let i = 0; i < 13; i += 1) {
+      const a = (i / 13) * Math.PI * 2;
+      const s = 0.13 + 0.09 * rand(i * 5 + 2);
+      parts.push(
+        painted(
+          new IcosahedronGeometry(s, 1)
+            .scale(1.35, 0.85, 1)
+            .rotateY(rand(i) * 3)
+            .translate(Math.cos(a) * 0.72, s * 0.3, Math.sin(a) * 0.52),
+          () => (i % 3 ? 0x7f716a : 0x6a5f5c)
+        )
+      );
+    }
   const out = mergeGeometries(parts);
   for (const p of parts) p.dispose();
   return out;
