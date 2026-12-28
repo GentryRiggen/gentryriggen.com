@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.91.0",
+    date: "2026-12-28",
+    title: "A parrot, a treasure map and your own pirate flag",
+    highlights: [
+      "Pick the flag for Blackbeard's ship. There are five of our own: two skulls, one with an hourglass, one with an octopus on its head and one with a rubber duck",
+      "A parrot lives on her now! It sits on Blackbeard's shoulder, the masts and the bowsprit, and flies around the ship. Tap it and it squawks. The cannons make it jump, too",
+      "Diving to her? Open the treasure map. X marks our pretend treasure chest, and the blue arrow is you",
+      "Blackbeard's ship has her own jolly pirate tune. Turn it off with the music switch, like the rest of the music",
+    ],
+  },
+  {
     version: "1.90.0",
     date: "2026-12-28",
     title: "Tap the toys",

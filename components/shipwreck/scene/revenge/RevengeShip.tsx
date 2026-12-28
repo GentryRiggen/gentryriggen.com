@@ -35,6 +35,7 @@ import {
   cannonStore,
   setCannons,
 } from "@/lib/shipwreck/cannons/store";
+import { flagStore } from "@/lib/shipwreck/pirates/flags";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { REVENGE_GUNS, REVENGE_STEM_X } from "@/lib/shipwreck/ships/revenge";
 import { atSandbar } from "@/lib/shipwreck/ships/sandbar";
@@ -234,6 +235,7 @@ export default function RevengeShip({
       const still = whole.rig.flag;
       if (still) still.visible = false;
       flag.mesh.visible = !diving && !s.xray;
+      flag.hoist(flagStore.getState().flag);
       flag.wave(reducedMotion ? 0.8 : now, 1);
       // Her foremast, and her planks.
       const fore = whole.rig.fore;

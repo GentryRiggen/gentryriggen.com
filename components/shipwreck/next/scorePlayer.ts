@@ -40,7 +40,14 @@ function hallImpulse(ctx: BaseAudioContext): AudioBuffer {
   return b;
 }
 
-export function createScorePlayer(engine: VoiceEngine, share = 1) {
+/** Plays `notes` (in the order they start), the film's score by default. */
+export function createScorePlayer(
+  engine: VoiceEngine,
+  share = 1,
+  notes: readonly Note[] = SCORE
+) {
+  const longest =
+    notes === SCORE ? LONGEST_S : notes.reduce((m, n) => Math.max(m, n.len), 0);
   const ctx: BaseAudioContext = engine.ctx;
   const main = ctx.createGain();
   main.gain.value = LEVEL * share;
@@ -94,10 +101,10 @@ export function createScorePlayer(engine: VoiceEngine, share = 1) {
         hush();
         now = open();
         // Long notes already sounding come in part way.
-        next = SCORE.findIndex((n) => n.at > film - LONGEST_S);
-        if (next < 0) next = SCORE.length;
-        while (next < SCORE.length && SCORE[next].at < film) {
-          const n = SCORE[next];
+        next = notes.findIndex((n) => n.at > film - longest);
+        if (next < 0) next = notes.length;
+        while (next < notes.length && notes[next].at < film) {
+          const n = notes[next];
           const left = n.at + n.len - film;
           if (left > 0.7 && HOLDS.has(n.voice))
             play(ctx, engine, now, { ...n, len: left }, ctx.currentTime + 0.03);
@@ -105,8 +112,8 @@ export function createScorePlayer(engine: VoiceEngine, share = 1) {
         }
       }
       last = film;
-      while (next < SCORE.length && SCORE[next].at < film + AHEAD_S) {
-        const n = SCORE[next];
+      while (next < notes.length && notes[next].at < film + AHEAD_S) {
+        const n = notes[next];
         const at = ctx.currentTime + Math.max(0.005, n.at - film);
         play(ctx, engine, now, n, at);
         next += 1;

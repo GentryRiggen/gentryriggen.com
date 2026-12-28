@@ -170,6 +170,7 @@ import TitleScreen from "./ui/TitleScreen";
 import WalkHud from "./ui/WalkHud";
 import { useShipLivery } from "./useShipLivery";
 import { tidyStyle, type ShipStyle } from "@/lib/shipwreck/style";
+import { flagOf, flagStore, flyFlag } from "@/lib/shipwreck/pirates/flags";
 import { usePlayMusic } from "./audio/usePlayMusic";
 import { useAtStoryEnd } from "./ui/useTimelineEnd";
 import WhatIfEditor, {
@@ -1277,6 +1278,20 @@ export default function Shipwreck() {
       update((v) => ({ ...v, filament }));
       persist();
     },
+    [update, persist]
+  );
+  // Her flag (1.90): the save's when it is read, and the save's when picked.
+  const savedFlag = save.flag;
+  useEffect(() => {
+    if (savedFlag !== undefined) flyFlag(flagOf(savedFlag));
+  }, [savedFlag]);
+  useEffect(
+    () =>
+      flagStore.subscribe(({ flag }) => {
+        if (flagOf(currentShipwreckSave().flag) === flag) return;
+        update((v) => ({ ...v, flag }));
+        persist();
+      }),
     [update, persist]
   );
   // Walked once (1.16): the Walk button stops pulsing for good.

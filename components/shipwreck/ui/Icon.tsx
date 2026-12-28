@@ -16,6 +16,7 @@ export type IconName =
   | "leaky"
   | "sandbar"
   | "chest"
+  | "treasure-map"
   | "cannon"
   | "tide"
   | "hatch"
@@ -194,6 +195,9 @@ const PATHS: Record<IconName, string> = {
   // A treasure chest, its curved lid and its lock.
   chest:
     "M3 11.500V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2.500zM3 11.500h18V20H3zM10 10h4v4.500h-4z",
+  // A folded map with a trail to an X.
+  "treasure-map":
+    "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14M5.500 14l1-1M11.200 12.500l1.200-.8M17 9l2.500 2.500M19.500 9L17 11.500",
   // High water: an arrow up over the waves.
   tide: "M12 13V3M8 7l4-4 4 4M2 17c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0M2 21c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0",
   hatch:

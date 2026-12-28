@@ -47,6 +47,7 @@ import CarsToasted from "./CarsToasted";
 import ToyCounter, { ToyButtons } from "./ToyCounter";
 import MoneyLost, { MoneyFinish } from "./MoneyLost";
 import DiveButton from "./DiveButton";
+import FlagButton from "./FlagButton";
 import FloatButton, { useCanFloat } from "./FloatButton";
 import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
@@ -762,7 +763,8 @@ export default function Hud({
         <div className="relative flex justify-center">
           {/* Clear of two rows of timeline marks; on a sideways phone,
               beside Water and under the caption. */}
-          <div className="flex pt-2 sm:absolute sm:bottom-12 short:-bottom-4 short:left-[calc(5.75rem+max(1rem,env(safe-area-inset-left)))] short:pt-0">
+          <div className="flex gap-2 pt-2 sm:absolute sm:bottom-12 short:-bottom-4 short:left-[calc(5.75rem+max(1rem,env(safe-area-inset-left)))] short:pt-0">
+            <FlagButton />
             <CannonButton />
           </div>
         </div>
