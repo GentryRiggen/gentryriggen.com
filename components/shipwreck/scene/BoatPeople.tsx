@@ -27,6 +27,7 @@ import {
 } from "./crewMesh";
 import { useWarmProgram } from "./dive/useWarmProgram";
 import { HIP } from "./figureMesh";
+import { wardrobeOf } from "./revenge/pirateMesh";
 import type { SceneRuntime } from "./runtime";
 import { showsInWater } from "@/lib/shipwreck/people/splashWindow";
 import { eyeScale, SplashPeople } from "./splash/SplashPeople";
@@ -135,7 +136,8 @@ export default function BoatPeople({
     const uTime = { value: 0 };
     const uRow = { value: 0 };
     const eye = new Vector3();
-    const material = createCrewMaterial({ uTime, uRow });
+    const wear = wardrobeOf(spec.id);
+    const material = createCrewMaterial({ uTime, uRow }, wear);
     return {
       uTime,
       uRow,
@@ -143,8 +145,8 @@ export default function BoatPeople({
       scaleAt: (x: number, y: number, z: number) =>
         eyeScale(Math.hypot(x - eye.x, y - eye.y, z - eye.z)),
       material,
-      far: new CrewDraw("far", FAR_MAX, material, "boat-people"),
-      near: new CrewDraw("near", NEAR_MAX, material, "boat-people-near"),
+      far: new CrewDraw("far", FAR_MAX, material, "boat-people", wear),
+      near: new CrewDraw("near", NEAR_MAX, material, "boat-people-near", wear),
       splash: new SplashPeople(),
       person: createCrewPerson() as CrewPerson,
       state: { where: "none", u: 0 } as BoatPersonState,
@@ -164,7 +166,7 @@ export default function BoatPeople({
       planKey: "",
       planTrack: null as SimTrack | null,
     };
-  }, []);
+  }, [spec.id]);
   useEffect(() => {
     const meshes = [parts.far.mesh, parts.near.mesh, ...parts.splash.meshes];
     // (They would barely show in the sea's reflection.)
@@ -194,6 +196,7 @@ export default function BoatPeople({
     p.near.begin();
     p.splash.begin();
     runtime.splash.plan = null;
+    runtime.captainT = null;
     const s = store.getState();
     const mdl = runtime.shipGone
       ? null
@@ -252,6 +255,15 @@ export default function BoatPeople({
     for (const b of p.plan ?? []) if (t >= (b.gatherT ?? b.tb - 40)) out += 1;
     const spare = Math.min(1, CLOSE_SHARED / Math.max(1, p.wanted));
     p.wanted = 0;
+    // Blackbeard steers the last of her boats, when nobody jumps.
+    const captains =
+      spec.id === "revenge" && p.plan?.length && !p.splash.plan
+        ? p.plan[p.plan.length - 1]
+        : null;
+    const captainT = captains
+      ? (captains.gatherT ?? captains.tb - 2)
+      : p.splash.captainT;
+    runtime.captainT = captainT;
     const share = Math.max(3, FAR_SHARED / Math.max(1, out));
     for (const b of p.plan ?? []) {
       const boat = boats[b.index];
@@ -345,10 +357,14 @@ export default function BoatPeople({
         q.oar = 0;
         q.orange = orange;
         q.bright = orange > 0;
+        q.captain = b === captains && seat.helm;
         // Now and then a child, off with the grown-ups (no passengers on a
         // cargo ship).
         const isChild =
-          seat.oar === 0 && !seat.helm && k % 7 === 6 && spec.id !== "felicity";
+          seat.oar === 0 &&
+          !seat.helm &&
+          k % 7 === 6 &&
+          !NO_CHILDREN.has(spec.id);
         const tall = isChild ? 0.74 : 0.94;
         q.scale = size * (tall + 0.1 * ((q.who * 0.618) % 1));
         // Their seat, now.
@@ -491,6 +507,8 @@ export default function BoatPeople({
   );
 }
 
+/** Ships with only a crew aboard: a cargo ship, and pirates. */
+const NO_CHILDREN: ReadonlySet<string> = new Set(["felicity", "revenge"]);
 /** Orange lifejackets on ships whose boats are open ones (the 1950s on). */
 const ORANGE: ReadonlySet<string> = new Set(["doria", "stockholm"]);
 

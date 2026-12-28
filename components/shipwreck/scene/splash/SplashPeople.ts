@@ -103,6 +103,10 @@ export class SplashPeople {
   private planRecipe: ShipRecipe | null = null;
   private planEveryone = false;
   private steps: ReturnType<typeof splashPlanSteps> | null = null;
+  /** Which of them is Blackbeard (the last to jump off the Queen Anne's
+   *  Revenge), or −1, and when he is first at her rail. */
+  private captain = -1;
+  captainT: number | null = null;
   /** The rescue, for the store: the same object while the plan is. */
   rescue: RescueTime | null = null;
   private seating: Seating[] = [];
@@ -129,6 +133,8 @@ export class SplashPeople {
     this.planRecipe = recipe;
     this.plan = null;
     this.rescue = null;
+    this.captain = -1;
+    this.captainT = null;
     this.seating = [];
     const story = storyIdOf(spec);
     // (A little boat is not packed like a liner.)
@@ -169,6 +175,14 @@ export class SplashPeople {
     if (!step.done) return;
     this.steps = null;
     this.plan = step.value;
+    if (this.plan && spec.id === "revenge") {
+      const { people } = this.plan;
+      people.forEach((p, i) => {
+        if (p.jumpT > (people[this.captain]?.jumpT ?? -Infinity))
+          this.captain = i;
+      });
+      this.captainT = people[this.captain]?.showT ?? null;
+    }
     const r = this.plan?.rescue;
     const end = runEndT(s.track, s.rammerTrack, true) ?? 0;
     if (r)
@@ -229,6 +243,7 @@ export class SplashPeople {
     const q = this.person;
     q.orange = orange;
     q.bright = orange > 0;
+    q.captain = false;
     const put = () => {
       const d2 =
         (q.x - cam.x) ** 2 + (q.y + 1 - cam.y) ** 2 + (q.z - cam.z) ** 2;
@@ -278,13 +293,14 @@ export class SplashPeople {
       const p = plan.people[i];
       if (t < p.showT) continue;
       // (The low tier: two in three of them.)
-      if (s.quality === "low" && i % 3 === 2) continue;
+      if (s.quality === "low" && i % 3 === 2 && i !== this.captain) continue;
       splashPersonAt(p, t, frame.bodies, st);
       if (st.where === "none") continue;
       // (Nobody who waits for the big ship has a boat.)
       const a = p.net ? null : this.at[p.craft];
       const size = 0.95 + 0.1 * ((p.who * 0.618) % 1);
       q.who = p.who * 5 + 2;
+      q.captain = i === this.captain;
       q.row = 0;
       q.oar = 0;
       q.phase = p.who * 1.3;
