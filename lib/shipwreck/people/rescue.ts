@@ -90,8 +90,18 @@ const FIRST: Partial<Record<WreckId, readonly ShipId[]>> = {
 };
 const ANY: readonly ShipId[] = ["carpathia", "olympic", "concordia"];
 
+/** No big ship gets in here (1.86): a slip between two piers, a harbour's
+ *  moorings, a flooded quarry, the pack ice. Small boats fetch everybody. */
+const SMALL_BOATS: readonly WreckId[] = [
+  "normandie",
+  "arizona",
+  "winterhaven",
+  "endurance",
+];
+
 /** Who could come for a ship's people, best first (never herself). */
 export function rescuersFor(ship: ShipId, story: WreckId): ShipId[] {
+  if (SMALL_BOATS.includes(story)) return [];
   const all = [...(FIRST[story] ?? []), ...ANY];
   return all.filter((id, i) => id !== ship && all.indexOf(id) === i);
 }

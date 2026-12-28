@@ -1,6 +1,6 @@
-import type { ShipId, WreckId } from "../ships/types";
+import type { ShipId } from "../ships/types";
 import { sampleTrack, type SimTrack } from "../sim/track";
-import { showsPeople, tiltDeg } from "./boatPeople";
+import { tiltDeg } from "./boatPeople";
 import type { PeopleMode } from "./mode";
 
 /**
@@ -160,48 +160,94 @@ function whenStill(track: SimTrack): readonly SplashBurst[] {
   return [{ from: at, to: at + AFLOAT_S, share: 1, off: "decks" }];
 }
 
+/** The last resort (1.86): not before this, this long if there is time, over
+ *  this long before she is under, and this long at sea speed (s). */
+const ANYWAY_FROM_S = 1.5;
+const ANYWAY_S = 40;
+const ANYWAY_LEAST_S = 4.5;
+const ANYWAY_BEFORE_UNDER_S = 3;
+const ANYWAY_MOVING_S = 26;
+/** The end of a run that stays up is kept for fetching them (s). */
+const ANYWAY_FETCH_S = 100;
+
+const ANYWAY = new WeakMap<SimTrack, readonly SplashBurst[]>();
+
 /**
- * Never anybody in the water, as the ship or as the story: war graves and
- * the Fitzgerald, whose crew's families are living; and the $1 Yacht, who
- * has her own people. (The liners with nobody at her boats, and the Vasa,
- * have jumpers since 1.84: just for fun, and all picked up.)
+ * Everybody jumps, whatever happens to her (1.86): where neither of the
+ * others finds a time, or there is no room for a crowd in it. She may go
+ * down in a minute (they are off at once, and the big ship comes after the
+ * end), or never stop (they jump where she is slowest, and she sails on).
+ * Each is a time to try on its own, the best first.
  */
-export const NO_SPLASHES: readonly WreckId[] = [
+export function anywayBursts(track: SimTrack): readonly SplashBurst[] {
+  const known = ANYWAY.get(track);
+  if (known) return known;
+  const out = whenever(track);
+  ANYWAY.set(track, out);
+  return out;
+}
+
+function whenever(track: SimTrack): readonly SplashBurst[] {
+  const n = track.frames.length;
+  if (n < 2) return NONE;
+  const last = track.frames[n - 1].t;
+  const latest =
+    track.sankAtT !== null
+      ? Math.min(last, track.sankAtT) - ANYWAY_BEFORE_UNDER_S
+      : last - ANYWAY_FETCH_S;
+  // Every stretch with her decks still to stand on: the slowest, and of
+  // those alike the last if she sinks, the first if she stays up.
+  const step = Math.max(1, latest / 600);
+  let best: SplashBurst | null = null;
+  let least = Infinity;
+  for (const long of [ANYWAY_S, ANYWAY_MOVING_S, 14, 8, ANYWAY_LEAST_S]) {
+    for (let from = ANYWAY_FROM_S; from + long <= latest; from += step) {
+      let most = 0;
+      for (let u = 0; u <= 1 && most < Infinity; u += 0.25) {
+        const l = lieAt(track, from + long * u);
+        most = Math.max(most, l.tilt < STEEP_DEG ? l.way : Infinity);
+      }
+      if (most === Infinity) continue;
+      if (
+        most < least - 0.25 ||
+        (track.sankAtT !== null && most < least + 0.25)
+      ) {
+        least = Math.min(least, most);
+        best = { from, to: from + long, share: 1, off: "decks" };
+      }
+    }
+    // (At sea speed a long burst would leave them all along her wake.)
+    if (best && (least < WAY_MS || long <= ANYWAY_MOVING_S)) break;
+    if (best && long === ANYWAY_S) best = null;
+    least = Infinity;
+  }
+  if (!best) return NONE;
+  // And earlier and earlier, for one whose rails are under by then (a little
+  // ship in a liner's sinking).
+  const long = best.to - best.from;
+  const out = [best];
+  for (const u of [0.8, 0.6, 0.4, 0.2, 0]) {
+    const from = Math.max(ANYWAY_FROM_S, u * (latest - long));
+    if (from > best.from - long / 2) continue;
+    if ([0, 0.5, 1].some((k) => lieAt(track, from + long * k).tilt > STEEP_DEG))
+      continue;
+    out.push({ ...best, from, to: from + long });
+  }
+  return out;
+}
+
+/**
+ * War graves, and the Fitzgerald, whose crew's families are living: nobody
+ * is shown until somebody asks for it there (1.86). Every ship has the
+ * choice, and it is remembered (`peopleModeOf`).
+ */
+export const ASKED_ONLY: readonly ShipId[] = [
   "arizona",
   "lexington",
   "fitzgerald",
-  "winterhaven",
 ];
 
-/** Nor in these stories: the Endurance's crew are safe on the ice, and
- *  nobody is shown aboard a ship on fire at her pier or in harbour. */
-const NO_SPLASH_STORIES: readonly WreckId[] = [
-  "endurance",
-  "normandie",
-  "elizabeth",
-];
-
-/** Whether people come off her into the water. */
-export function showsSplashes(ship: ShipId, story: WreckId): boolean {
-  return (
-    !NO_SPLASHES.includes(ship as WreckId) &&
-    !NO_SPLASHES.includes(story) &&
-    !NO_SPLASH_STORIES.includes(story)
-  );
-}
-
-/** Whether there is anybody to choose about: in her boats or in the water. */
-export function offersPeople(ship: ShipId, story: WreckId): boolean {
-  return showsPeople(ship, story) || showsSplashes(ship, story);
-}
-
-/** ... and the grown-ups' choice lets them ("splash" and "everyone" do). */
-export function showsInWater(
-  mode: PeopleMode,
-  ship: ShipId,
-  story: WreckId
-): boolean {
-  return (
-    (mode === "splash" || mode === "everyone") && showsSplashes(ship, story)
-  );
+/** Whether the choice lets people into the water. */
+export function showsInWater(mode: PeopleMode): boolean {
+  return mode === "splash" || mode === "everyone";
 }

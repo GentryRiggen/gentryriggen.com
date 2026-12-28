@@ -1,4 +1,5 @@
 import type { PeopleMode } from "./people/mode";
+import { ASKED_ONLY } from "./people/splashWindow";
 import { hasOwn } from "@/lib/game-kit/compat";
 import {
   RAM_ANGLE_DEG,
@@ -51,6 +52,12 @@ export interface ShipwreckSave {
      * new save version; an older build that drops it only shows its own.
      */
     people?: false | "boats" | "splash";
+    /**
+     * The same on the ships that show nobody until asked (1.86,
+     * `ASKED_ONLY`: the war graves and the Fitzgerald). Missing: nobody. An
+     * older build that drops it only goes back to that.
+     */
+    askedPeople?: "boats" | "splash" | "everyone";
     /**
      * The Titanic's film (1.82): its jumping crowd and its music, each
      * switched in the film. Missing: the crowd as `people` says, the music
@@ -184,9 +191,11 @@ export interface ShipwreckSave {
   surprises?: string[];
 }
 
-/** The people shown: everybody jumping in unless a grown-up chose fewer. */
-export function peopleModeOf(save: ShipwreckSave): PeopleMode {
-  const { people } = save.settings;
+/** The people shown: everybody jumping in unless somebody chose fewer; on
+ *  a ship that waits to be asked (`ASKED_ONLY`), nobody until then. */
+export function peopleModeOf(save: ShipwreckSave, ship?: ShipId): PeopleMode {
+  const { people, askedPeople } = save.settings;
+  if (ship && ASKED_ONLY.includes(ship)) return askedPeople ?? "off";
   return people === false ? "off" : (people ?? "everyone");
 }
 
@@ -197,12 +206,18 @@ export function filmPeopleOf(save: ShipwreckSave): boolean {
   return save.settings.filmPeople ?? (mode === "everyone" || mode === "splash");
 }
 
-/** The save with another choice of the people shown. */
+/** The save with another choice of the people shown, made on `ship`. */
 export function withPeopleMode(
   save: ShipwreckSave,
-  mode: PeopleMode
+  mode: PeopleMode,
+  ship?: ShipId
 ): ShipwreckSave {
   const settings = { ...save.settings };
+  if (ship && ASKED_ONLY.includes(ship)) {
+    delete settings.askedPeople;
+    if (mode !== "off") settings.askedPeople = mode;
+    return { ...save, settings };
+  }
   delete settings.people;
   // The film follows the latest choice.
   delete settings.filmPeople;
@@ -449,6 +464,11 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       settings.people === "boats" ||
       settings.people === "splash"
         ? { people: settings.people }
+        : {}),
+      ...(settings.askedPeople === "boats" ||
+      settings.askedPeople === "splash" ||
+      settings.askedPeople === "everyone"
+        ? { askedPeople: settings.askedPeople }
         : {}),
       ...(typeof settings.filmPeople === "boolean"
         ? { filmPeople: settings.filmPeople }

@@ -202,7 +202,7 @@ export default function BoatPeople({
         : runtime.whole;
     runtime.rideEyeM = null;
     const boats = mdl?.recipe.boats ?? [];
-    const shown = mode !== "off" && !runtime.dive && !ice && !s.preview;
+    const shown = mode !== "off" && !runtime.dive && !s.preview;
     if (!mdl || !shown || !s.track || !runtime.frame) {
       if (mdl) for (let i = 0; i < boats.length; i += 1) mdl.boats.open(i, 0);
       if (s.splashWindows.length > 0) s.setSplashWindows(NO_WINDOWS);
@@ -229,14 +229,10 @@ export default function BoatPeople({
       if (p.planTrack !== s.track) p.was.clear();
       p.planTrack = s.track;
       p.planKey = key;
-      p.plan = boatPeoplePlan(
-        s.track,
-        spec.id,
-        story,
-        boats,
-        ride,
-        spec.sceneBoats
-      );
+      // (On the ice her boats only lie on the floe.)
+      p.plan = ice
+        ? null
+        : boatPeoplePlan(s.track, spec.id, story, boats, ride, spec.sceneBoats);
     }
     const t = s.t;
     const cam = frameState.camera.position;
@@ -248,9 +244,7 @@ export default function BoatPeople({
     // Everybody jumps (1.80): her lifeboats go with only their rowers.
     const isEveryone = mode === "everyone";
     const isCrewOnly =
-      isEveryone &&
-      showsInWater(mode, spec.id, story) &&
-      p.splash.plan !== null;
+      isEveryone && showsInWater(mode) && p.splash.plan !== null;
     const orange = modern || ORANGE.has(spec.id) ? 1 : 0;
     const lantern = day ? 0 : 1;
     const seen = new Set<number>();
@@ -448,7 +442,7 @@ export default function BoatPeople({
     for (let i = 0; i < boats.length; i += 1)
       if (!seen.has(i)) mdl.boats.open(i, 0);
     // Those who come off her into the water, and the boats that fetch them.
-    const isSplash = showsInWater(mode, spec.id, story);
+    const isSplash = showsInWater(mode);
     const inTheWater = isSplash && !s.xray && !runtime.walkInside;
     if (inTheWater) {
       p.splash.draw(

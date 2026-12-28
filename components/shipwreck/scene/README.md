@@ -2123,6 +2123,18 @@ on the way**: the planner keeps a fall only if it proves both
 - **Cost**: two draws and about 17k triangles at the most; the low tier
   leaves out every third person. Reduced motion: no tumbling or twirling.
 
+### Everybody jumps, always (1.86)
+
+Every ship has the choice in every story: `ui/JumpSwitch.tsx` in plain sight
+on the start screen, the four choices in Help and the grown-ups' text. The war
+graves and the Fitzgerald (`ASKED_ONLY`) show nobody until it is turned on
+there; that is kept apart (`settings.askedPeople`). Where `splashBursts` and
+`afloatBursts` give no crowd (`CROWD_LEAST`), `anywayBursts` gives other
+times to try, at any speed and however soon she goes. Small boats, not a big
+ship, fetch them at Pier 88, Pearl Harbor, the quarry and in the pack ice
+(`rescuersFor`); a raft lies ready where no boat can get in. In the ice a pool
+opens off her port side for them (`jumpPoolOf`, drawn by `PackIce`).
+
 ### Everybody jumps (1.80)
 
 How the game comes (`PeopleMode` `"everyone"`, `isEveryone` in

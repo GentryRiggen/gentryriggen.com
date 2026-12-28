@@ -6,6 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
+import { SHIP_IDS } from "@/lib/shipwreck/ships";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import Icon from "../Icon";
@@ -935,10 +936,17 @@ describe("the Show people choice (1.78)", () => {
     );
   });
 
-  it("is not offered for a ship that shows nobody", () => {
-    show("arizona", "splash");
-    expect(
-      screen.queryByRole("radiogroup", { name: "Show people" })
-    ).toBeNull();
+  it.each(SHIP_IDS)("has Everybody jumps in plain sight on the %s", (ship) => {
+    const onPeople = jest.fn();
+    const props = { ship, onRealNight: () => {}, onWhatIf: () => {}, onPeople };
+    const { rerender } = render(<TitleScreen {...props} people="off" />);
+    const jumps = screen.getByRole("switch", { name: /Everybody jumps/ });
+    expect(jumps).not.toBeChecked();
+    fireEvent.click(jumps);
+    expect(onPeople).toHaveBeenLastCalledWith("everyone");
+    rerender(<TitleScreen {...props} people="everyone" />);
+    expect(jumps).toBeChecked();
+    fireEvent.click(jumps);
+    expect(onPeople).toHaveBeenLastCalledWith("boats");
   });
 });

@@ -20,13 +20,13 @@ import {
   storyOf,
 } from "@/lib/shipwreck/story";
 import { isWaveOnly } from "@/lib/shipwreck/whatIf";
-import { offersPeople } from "@/lib/shipwreck/people/splashWindow";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { SHIPWRECK_MENU } from "../menuLook";
 import { parentLineFor } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
 import LiveryButton from "./LiveryButton";
 import ModeTiles, { type ModeTilesProps } from "./ModeTiles";
+import JumpSwitch from "./JumpSwitch";
 import PeopleChoice from "./PeopleChoice";
 import RammerPicker from "./RammerPicker";
 import ShipPicker, { shipBeside } from "./ShipPicker";
@@ -431,7 +431,7 @@ export default function TitleScreen({
                 {fullName}
               </h2>
               {/* Over the text: a long one can run off a small screen. */}
-              {aboutOpen && onPeople && offersPeople(ship, wreck) && (
+              {aboutOpen && onPeople && (
                 <div className="my-1">
                   <PeopleChoice mode={people} onMode={onPeople} />
                 </div>
@@ -491,6 +491,9 @@ export default function TitleScreen({
                           : lineOf(ship)}
                 </span>
               </button>
+              {!aboutOpen && onPeople && (
+                <JumpSwitch mode={people} onMode={onPeople} />
+              )}
             </div>
             <button
               type="button"

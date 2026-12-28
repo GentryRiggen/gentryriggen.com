@@ -31,7 +31,6 @@ import { siteFor } from "@/lib/shipwreck/dive";
 import { storyIdOf, type ShipId } from "@/lib/shipwreck/ships/types";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
-import { offersPeople } from "@/lib/shipwreck/people/splashWindow";
 import { TEST_HOOKS_ENABLED } from "@/lib/shipwreck/testHooks";
 import CameraRig from "./CameraRig";
 import { SCENE_LENS } from "./cameraMath";
@@ -503,18 +502,16 @@ export default function NightScene({
         />
         {/* The people getting away in her lifeboats (after the effects,
             which move the boats): one draw. */}
-        {offersPeople(spec.id, story) && (
-          <BoatPeople
-            key={`people-${spec.id}-${story}`}
-            store={store}
-            runtime={runtime}
-            spec={spec}
-            mode={people}
-            ice={real.ice === true}
-            day={day}
-            reducedMotion={reducedMotion}
-          />
-        )}
+        <BoatPeople
+          key={`people-${spec.id}-${story}`}
+          store={store}
+          runtime={runtime}
+          spec={spec}
+          mode={people}
+          ice={real.ice === true}
+          day={day}
+          reducedMotion={reducedMotion}
+        />
         {/* And the big ship that comes for them all (1.84). */}
         <RescueShip
           key={`rescue-${spec.id}-${story}`}

@@ -22,6 +22,8 @@ import {
   FREE_LEAD,
   footprintOf,
   freeLeadOpenAt,
+  jumpPoolOf,
+  jumpPoolOpenAt,
   hash01,
   iceBlocks,
   leadOpenAt,
@@ -150,12 +152,17 @@ export default function PackIce({ store, runtime, spec }: PackIceProps) {
     () => (free ? FREE_LEAD : leadSizeOf(fp)),
     [fp, free]
   );
+  const pool = useMemo(() => jumpPoolOf(fp, free), [fp, free]);
   useFrame(() => {
     const t = store.getState().t;
     blocks.uT.value = t;
     const open = free ? freeLeadOpenAt(t) : leadOpenAt(t, sankAtT);
-    ice.lead[2] = la * open;
-    ice.lead[3] = lb * open;
+    // Everybody jumps: it opens wider still, off her port side.
+    const wide = jumpPoolOpenAt(t, runtime.splash.plan?.bursts ?? []);
+    ice.lead[0] = pool.x * wide;
+    ice.lead[1] = pool.z * wide;
+    ice.lead[2] = la * open + (pool.a - la * open) * wide;
+    ice.lead[3] = lb * open + (pool.b - lb * open) * wide;
     blocks.mesh.visible = !runtime.dive;
   }, -0.6);
 

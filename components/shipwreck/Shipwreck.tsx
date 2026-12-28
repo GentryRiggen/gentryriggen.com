@@ -1226,10 +1226,10 @@ export default function Shipwreck() {
     persist();
   }, [update, persist, soundOn]);
   // The grown-ups' "Show people" choice (1.77; three ways since 1.78).
-  const people = peopleModeOf(save);
+  const people = peopleModeOf(save, ship);
   const choosePeople = useCallback(
     (mode: PeopleMode) => {
-      update((v) => withPeopleMode(v, mode));
+      update((v) => withPeopleMode(v, mode, shipOf(v)));
       persist();
     },
     [update, persist]

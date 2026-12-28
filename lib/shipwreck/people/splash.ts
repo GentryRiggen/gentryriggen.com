@@ -14,8 +14,9 @@ import {
 import { isInShip, type SplashShape, type SplashSpot } from "./splashShape";
 import {
   afloatBursts,
-  showsSplashes,
+  anywayBursts,
   splashBursts,
+  WAY_MS,
   type SplashBurst,
 } from "./splashWindow";
 
@@ -94,6 +95,8 @@ const CROWD_LOOKS = 320_000;
 /** Everybody who jumps this long before the story ends, or less, waits in the
  *  water for the big ship (s); small boats fetch the others. */
 const WAITS_S = 450;
+/** Fewer than this is no crowd: another time is tried (1.86). */
+const CROWD_LEAST = 40;
 /** Off a ship that stays up, she comes this long after the last jump (s). */
 const COMES_AFTER_S = 34;
 
@@ -298,8 +301,8 @@ function leadS(lead: LeadKind, m: number, slope: number): number {
 }
 
 /**
- * Everyone who comes off her in a finished run, or null for a ship or a
- * story that shows nobody, or one that stays up (unless everybody jumps).
+ * Everyone who comes off her in a finished run, or null for one that stays
+ * up (unless everybody jumps).
  */
 export function splashPlan(
   track: SimTrack | null,
@@ -324,11 +327,34 @@ export function* splashPlanSteps(
   shape: SplashShape,
   opts: SplashOptions
 ): Generator<void, SplashPlan | null> {
-  if (opts.isEveryone && opts.rescue && opts.rescue.by.length > 0) {
-    const plan = yield* withRescue(track, ship, story, shape, opts);
-    if (plan) return plan;
+  if (!track || track.frames.length < 2) return null;
+  const own = splashBursts(track);
+  if (!opts.isEveryone)
+    return yield* planSteps(track, ship, story, shape, opts, own, null);
+  const usual = own.length > 0 ? own : afloatBursts(track);
+  // Her own best times first; then any time at all (1.86).
+  let best: SplashPlan | null = null;
+  const anyway = anywayBursts(track).map((b) => [b]);
+  for (const bursts of [usual, ...anyway]) {
+    if (bursts.length === 0) continue;
+    if (opts.rescue && opts.rescue.by.length > 0) {
+      const plan = yield* withRescue(track, ship, story, shape, opts, bursts);
+      if (plan) return plan;
+    }
+    const plan = yield* planSteps(
+      track,
+      ship,
+      story,
+      shape,
+      opts,
+      bursts,
+      null
+    );
+    if (plan && plan.people.length > (best?.people.length ?? 0)) best = plan;
+    if (best && best.people.length >= Math.min(CROWD_LEAST, opts.people))
+      return best;
   }
-  return yield* planSteps(track, ship, story, shape, opts, null);
+  return best;
 }
 
 /** Who waits for the big ship, and which way she must lie. */
@@ -340,18 +366,16 @@ interface Waits {
 }
 
 function* withRescue(
-  track: SimTrack | null,
+  track: SimTrack,
   ship: ShipId,
   story: WreckId,
   shape: SplashShape,
-  opts: SplashOptions
+  opts: SplashOptions,
+  bursts: readonly SplashBurst[]
 ): Generator<void, SplashPlan | null> {
-  if (!track || track.frames.length < 2) return null;
   const { by, people, endT } = opts.rescue!;
   const last = track.frames[track.frames.length - 1].t;
-  const isAfloat = splashBursts(track).length === 0;
-  const bursts = isAfloat ? afloatBursts(track) : splashBursts(track);
-  if (bursts.length === 0) return null;
+  const isAfloat = track.sankAtT === null && splashBursts(track).length === 0;
   const after = bursts[bursts.length - 1].to + COMES_AFTER_S;
   const fromT = isAfloat ? after : Math.max(after, endT ?? last);
   const lies = new Lies(track, shape, opts.isBlocked);
@@ -368,6 +392,7 @@ function* withRescue(
       story,
       shape,
       { ...opts, people },
+      bursts,
       { fromT, way }
     );
     if (!plan) continue;
@@ -436,20 +461,17 @@ function* withRescue(
 }
 
 function* planSteps(
-  track: SimTrack | null,
+  track: SimTrack,
   ship: ShipId,
   story: WreckId,
   shape: SplashShape,
   opts: SplashOptions,
+  bursts: readonly SplashBurst[],
   waits: Waits | null
 ): Generator<void, SplashPlan | null> {
-  if (!track || track.frames.length < 2 || !showsSplashes(ship, story))
-    return null;
-  let bursts = splashBursts(track);
-  if (bursts.length === 0 && opts.isEveryone) bursts = afloatBursts(track);
   if (bursts.length === 0 || shape.spots.length === 0) return null;
   const lies = new Lies(track, shape, opts.isBlocked);
-  if (waits) lies.drop = CROWD_DROP_M;
+  if (opts.isEveryone) lies.drop = CROWD_DROP_M;
   const rnd = mulberry(seedOf(`${ship}/${story}`));
   let plan: SplashPlan = {
     people: [],
@@ -459,7 +481,7 @@ function* planSteps(
     shots: [],
   };
   const endT = track.frames[track.frames.length - 1].t;
-  let before = 20;
+  let before = Math.min(20, bursts[0].from);
   for (const b of bursts) {
     const isWaiting = waits !== null && waits.fromT - b.to < WAITS_S;
     // Tried where it is, then (her rails are under already) a bit earlier.
@@ -891,12 +913,21 @@ function tryJump(
   const later = lies.pose(part, jumpT + 0.5);
   if (!later) return null;
   shipToEarth(later, b, v1);
-  const sway = Math.min(1.5, Math.hypot(v1[0] - p0[0], v1[1] - p0[1]) / 0.5);
+  const railX = (v1[0] - p0[0]) / 0.5;
+  const railY = (v1[1] - p0[1]) / 0.5;
+  const railMs = Math.hypot(railX, railY);
+  const sway = Math.min(1.5, railMs);
+  // Off a ship under way they go on with her through the air (1.86).
+  const carry = railMs > WAY_MS ? 1 : 0;
   // (No rail to clear off her hull.)
   const hop = burst.off === "hull" ? 1.6 + rnd() : 4 + rnd() * 0.9;
   const pace = 1.9 + rnd() * 1.6 + (lead === "stand" ? 0 : 1);
   for (const push of [pace, pace + 1.6, pace + 3]) {
-    const v0: V3 = [ox * (push + sway), oy * (push + sway), hop];
+    const v0: V3 = [
+      ox * (push + sway) + railX * carry,
+      oy * (push + sway) + railY * carry,
+      hop,
+    ];
     const flight = (hop + Math.sqrt(hop * hop + 2 * G * p0[2])) / G;
     if (!isFallClear(p0, v0, jumpT, flight, lies)) continue;
     const hitT = jumpT + flight;
@@ -1116,7 +1147,7 @@ function newCraft(
   const uy = Math.sin(p.yaw);
   // Now and then a raft of her own planks instead.
   const n = plan.crafts.length;
-  const kind: CraftKind =
+  const usual: CraftKind =
     n % 4 === 2 && !opts.isEveryone ? "raft" : opts.modern ? "motor" : "row";
   // Everybody's boats come late, and lie outside the crowd.
   const arriveT = opts.isEveryone
@@ -1148,6 +1179,7 @@ function newCraft(
       t += opts.isEveryone && t > arriveT + 60 ? 12 : 2
     )
       clear = !lies.sea(x, y, Math.min(lastT, t), CRAFT_CLEAR_M);
+    if (!clear) continue;
     // Its way in and out again.
     for (let d = 10; clear && d <= COMES_M; d += 10) {
       const t = arriveT - d / COMES_MS;
@@ -1155,7 +1187,10 @@ function newCraft(
         !lies.sea(x + ux * d, y + uy * d, t, 4) &&
         !lies.sea(x + ux * d, y + uy * d, lastT, 4);
     }
-    if (!clear) continue;
+    // No way in (a berth between a quay and another ship): a raft already
+    // lying there will do for a crowd (1.86).
+    if (!clear && !opts.isEveryone) continue;
+    const kind: CraftKind = clear ? usual : "raft";
     return {
       kind,
       x,

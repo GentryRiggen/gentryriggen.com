@@ -377,6 +377,47 @@ export function poolSizeOf(fp: Footprint): [number, number] {
   return [(fp.bow - fp.stern) / 2 + 22, fp.half + 16];
 }
 
+/**
+ * Everybody jumps (1.86, just for fun): the ice opens into a wide pool off
+ * her port side, away from the camp, for them and the boats that fetch them
+ * (its middle, its half-length and half-width, m; `free`: beside the What
+ * if's lead).
+ */
+export function jumpPoolOf(
+  fp: Footprint,
+  free = false
+): { x: number; z: number; a: number; b: number } {
+  const b = 135;
+  const near = free ? FREE_LEAD[1] : fp.half + 16;
+  const a = free ? FREE_LEAD[0] : Math.max(230, (fp.bow - fp.stern) / 2 + 120);
+  return { x: (fp.bow + fp.stern) / 2, z: near - b, a, b };
+}
+
+/** The pool opens this long before the first of them jumps, over this long,
+ *  and closes this long after the last, once their boats have gone. */
+const JUMP_POOL_BEFORE_S = 40;
+const JUMP_POOL_S = 18;
+const JUMP_POOL_AFTER_S = 260;
+
+/** How open that pool is at `t` (0 to 1), for these bursts of jumps. */
+export function jumpPoolOpenAt(
+  t: number,
+  bursts: readonly { from: number; to: number }[]
+): number {
+  const ease = (x: number) => {
+    const u = Math.min(1, Math.max(0, x / JUMP_POOL_S));
+    return u * u * (3 - 2 * u);
+  };
+  let open = 0;
+  for (const b of bursts)
+    open = Math.max(
+      open,
+      ease(t - b.from + JUMP_POOL_BEFORE_S) *
+        ease(b.to + JUMP_POOL_AFTER_S + JUMP_POOL_S - t)
+    );
+  return open;
+}
+
 // ---------------------------------------------------------------------------
 // The penguins (26 October, 19:05 [S]).
 
