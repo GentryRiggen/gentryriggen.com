@@ -154,6 +154,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
       lines.push(
         "In 1997 a giant wave knocked 62 containers off her. One was full of toys: 4,756,940 pieces!"
       );
+    // The Queen Anne's Revenge: the game's pirate ship.
+    else if (spec.id === "revenge")
+      lines.push(
+        `The game's pirate ship: Blackbeard ran her onto a sandbar in North Carolina in ${spec.year}. Divers found her in 1996.`
+      );
     // The $1 Yacht: by far the littlest.
     else if (spec.id === "winterhaven")
       lines.push("The littlest boat in the game, bought for one dollar.");

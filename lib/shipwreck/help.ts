@@ -62,6 +62,8 @@ const TIME_LINE =
 const LIVERY_WORDS: Readonly<Record<string, string>> = {
   "tokio-1997":
     "Her real colours: a black hull with a red bottom, a white house, and a bright orange funnel and mast. A photograph from 1988 shows her like this.",
+  "pirate-1718":
+    "Dark oiled wood with a little gold, as ships had then. Nobody painted a picture of her, so these colours are our best guess.",
   "white-star-1912":
     "Her real White Star colours: a black hull with a thin gold line, white decks and buff funnels with black tops.",
   "white-star-1911":
@@ -1132,6 +1134,86 @@ function gustHelp(
   }
 }
 
+/** The sandbar's cards (the Queen Anne's Revenge's evening, or a ship in it). */
+function sandbarHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "revenge";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame, ship) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
+          own
+            ? "She was made of wooden planks. When she hit the sand hard, the gaps between them opened and the sea poured in."
+            : "When she hits the sand hard, her bottom opens and the sea pours in.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "Her front hit the sandbar first, so the water comes in at the front first.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "A ship floats upright because the water holds her up all around. Sitting on a pile of sand, she can tip over.",
+        ],
+      };
+    case "power":
+      return own
+        ? {
+            title: "Power",
+            lines: [
+              "She had no engines and no electricity: it was 1718. The wind in her sails moved her.",
+            ],
+          }
+        : {
+            title: "Power",
+            now: frame ? powerText(frame) : undefined,
+            lines: ["How much of her lights and machinery still have power."],
+          };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "In 1718 the pirate Blackbeard's biggest ship, the Queen Anne's Revenge, ran onto a sandbar in North Carolina. Everybody got off."
+            : `In 1718 Blackbeard's ship, the Queen Anne's Revenge, ran onto a sandbar in North Carolina. Here the ${ship.name} is in her place.`,
+          ...(own
+            ? [
+                "Fire the cannons with the cannon button, as often as you like! They shoot at the sea and at old barrels, never at people.",
+                "Nobody knows for certain what Blackbeard's flag looked like. The skull on this one is our own drawing.",
+              ]
+            : []),
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast time goes: ×1 is real time.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the deck, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
 function crushedHelp(
   topic: HelpTopic,
   frame: SimFrame | null,
@@ -1799,6 +1881,7 @@ export function helpFor(
   if (ship.cause === "adrift") return adriftHelp(topic, frame, ship);
   if (ship.cause === "crushed") return crushedHelp(topic, frame, ship);
   if (ship.cause === "gust") return gustHelp(topic, frame, ship);
+  if (ship.cause === "sandbar") return sandbarHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "airstrike") return airstrikeHelp(topic, frame, ship);
   if (ship.cause === "carfire") return carFireHelp(topic, frame, ship);

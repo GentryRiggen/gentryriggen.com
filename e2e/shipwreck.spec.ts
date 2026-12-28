@@ -3063,3 +3063,74 @@ test("the Endurance's paint tray has her 1915 colours, her Polaris colours and a
     "night"
   );
 });
+
+test("the Queen Anne's Revenge's real evening: the cannons fire, she strands, the pretend chest is only pretend; at high tide she floats (1.88)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-revenge").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+
+  // The cannons: one tap, a rolling broadside, and the button comes back.
+  const cannons = page.getByTestId("shipwreck-cannons");
+  await cannons.click();
+  await expect(cannons).toHaveAttribute("aria-disabled", "true");
+  await expect(cannons).toHaveAttribute("aria-disabled", "false", {
+    timeout: 60_000,
+  });
+
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "aground");
+  await expect(end).toContainText("Everybody got off");
+
+  // The dive: the chest opens, says it is pretend, and is never saved.
+  await page.evaluate(() => {
+    window.__shipwreck!.startDive!();
+    window.__shipwreck!.skipDiveDown!();
+  });
+  await expect(page.getByTestId("shipwreck-dive-hud")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__shipwreck!.getDive!()?.targets.length ?? 0)
+    )
+    .toBeGreaterThan(6);
+  await page.evaluate(() => {
+    const w = window.__shipwreck!;
+    const t = w.getDive!()!.targets.find((x) => x.id === "pretend-treasure")!;
+    w.placeDive!(
+      t.x + 2.6,
+      t.y + 2.2,
+      t.z + 1.7,
+      Math.atan2(-2.2, -2.6),
+      -0.36
+    );
+  });
+  await expect(page.getByTestId("shipwreck-find-card")).toContainText(
+    "Just pretend!",
+    { timeout: 30_000 }
+  );
+  expect(
+    await page.evaluate(() => localStorage.getItem("shipwreck:v1") ?? "")
+  ).not.toContain("pretend-treasure");
+
+  // What if the tide is high: she sails over the bar.
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-revenge").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await page.getByTestId("whatif-bar-tide").click();
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  expect(errors).toEqual([]);
+});

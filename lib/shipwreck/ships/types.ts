@@ -37,7 +37,8 @@ export type ShipId =
   | "lexington"
   | "felicity"
   | "winterhaven"
-  | "tokio";
+  | "tokio"
+  | "revenge";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -152,6 +153,24 @@ export interface CalmTowSpec {
   /** [shown s, earth x, earth y, heading deg], as `headway.path`. */
   path: readonly (readonly [number, number, number, number])[];
   shelter: { t: number; name: string };
+}
+
+/** A bar of sand across an inlet (`ShipSpec.sandbar`, `sandbar.ts`). */
+export interface SandbarSpec {
+  /** The ship it is laid out for. */
+  lbpM: number;
+  beamM: number;
+  draughtM: number;
+  /** The sea over the bar's crest, and in the channel, at low tide (m). */
+  topM: number;
+  floorM: number;
+  /** How much deeper it all is at high tide (m). */
+  tideM: number;
+  /** The mound of sand, from its crest to its foot (m). */
+  radiusM: number;
+  /** Her speed as she comes in, and the What if's slower one (m/s). */
+  speedMs: number;
+  slowMs: number;
 }
 
 /**
@@ -924,7 +943,17 @@ export interface ShipSpec {
     | "carfire"
     /** Nothing hit her: an old, worn-out boat whose own leaks let the
      *  lake in from the moment she was lowered into it (the $1 Yacht). */
-    | "leaky";
+    | "leaky"
+    /** She ran up on a sandbar at an inlet's mouth: her planks opened, and
+     *  she settled in the shallows (the Queen Anne's Revenge, `sandbar`). */
+    | "sandbar";
+  /**
+   * A sandbar story's bar, tide and speed (`sandbar.ts`: the floor, her way
+   * and her seams are worked out from these, so a What if can change them).
+   * A crossover takes it scaled to its own ship (`sandbarFor`). Missing:
+   * no sandbar.
+   */
+  sandbar?: SandbarSpec;
   /**
    * The $1 Yacht's What if "Plug the leaks" (her R7), on a `"leaky"`
    * story's spec only (`leaksPluggedSpec`): no openings; her motors start
@@ -1033,6 +1062,12 @@ export interface ShipSpec {
      * keeps her way (`startMs`, straight on). Missing: every run drifts.
      */
     pathWhenOpen?: readonly string[];
+    /**
+     * She ploughs on: touching the floor does not end her drift path (the
+     * floor lifts and leans her as she goes); her way is lost at the
+     * path's end. Missing: the first touch stops her dead.
+     */
+    ploughs?: true;
   };
   /** Watertight doors and torn bulkheads between neighbouring compartments. */
   doors?: readonly BulkheadDoor[];

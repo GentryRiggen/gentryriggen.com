@@ -430,9 +430,9 @@ describe("the Vasa in another ship's story", () => {
 });
 
 describe("a sailing ship, from her data", () => {
-  it("is the Vasa alone (no funnels), in her own story or another's", () => {
+  it("is a ship with no funnels (the Vasa, the Queen Anne's Revenge), in her own story or another's", () => {
     const sailing = SHIP_IDS.filter((id) => isSailingShip(getShip(id)));
-    expect(sailing).toEqual(["vasa"]);
+    expect(sailing).toEqual(["vasa", "revenge"]);
     for (const wreck of WRECK_IDS)
       expect(isSailingShip(specFor("vasa", wreck))).toBe(true);
   });

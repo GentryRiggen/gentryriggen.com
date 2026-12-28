@@ -14,6 +14,10 @@ export type IconName =
   | "sea-cocks"
   | "wind"
   | "leaky"
+  | "sandbar"
+  | "chest"
+  | "cannon"
+  | "tide"
   | "hatch"
   | "porthole"
   | "door"
@@ -181,6 +185,17 @@ const PATHS: Record<IconName, string> = {
   // Leaky: a big drip falling, a little one beside it, into a puddle.
   leaky:
     "M11 3c3 4.2 4.5 6.6 4.5 9a4.5 4.5 0 0 1-9 0c0-2.4 1.5-4.8 4.5-9zM19 8.5c1 1.4 1.5 2.2 1.5 3a1.5 1.5 0 0 1-3 0c0-.8.5-1.6 1.5-3zM3 20.5c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
+  // A little sailing ship nose-up on a mound of sand.
+  sandbar:
+    "M4 13l14-3-2.500 5.500H7zM10.500 11.500V3l5 6M2 20c4 0 5-2.500 9-2.500S17 20 22 20",
+  // A cannon on its carriage, a puff at its mouth.
+  cannon:
+    "M3 11l12-4 1.500 4.500-12 3.500zM5 14.500l-1 3h9l1-6M6.500 21a1.800 1.800 0 1 0 0-3.500 1.800 1.800 0 0 0 0 3.500zM19 6l2-1.500M19.500 9H22M18.500 11.500l2 1.500",
+  // A treasure chest, its curved lid and its lock.
+  chest:
+    "M3 11.500V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2.500zM3 11.500h18V20H3zM10 10h4v4.500h-4z",
+  // High water: an arrow up over the waves.
+  tide: "M12 13V3M8 7l4-4 4 4M2 17c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0M2 21c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0",
   hatch:
     "M3 11h18v4H3zM6 11V8h12v3M7 15v2M17 15v2M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   // A watertight door: a frame in a wall, the door half down in it.

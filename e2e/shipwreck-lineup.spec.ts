@@ -14,8 +14,10 @@ import { SHIP_IDS } from "@/lib/shipwreck/ships";
  * it to 258 lying down (22 more): the budget rises to 266.
  * The Vasa, the Lexington, the Felicity Ace and the $1 yacht since took it
  * to 278, and 1.76's Arizona adds one: the budget rises to 287.
+ * The Tokio Express and the Queen Anne's Revenge take it to 294 lying
+ * down: the budget rises to 302.
  */
-const CALL_BUDGET = 287;
+const CALL_BUDGET = 302;
 
 async function openLineUp(page: Page) {
   await page.goto("/shipwreck");

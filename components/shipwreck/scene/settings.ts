@@ -870,6 +870,41 @@ export const SUNSET_LOOK: DayLook = {
   caustic: [0.95, 0.75, 0.6],
 };
 
+/**
+ * Blackbeard's evening (the Queen Anne's Revenge's): the golden hour, the
+ * sun a hand over the island; lighter and yellower than `SUNSET_LOOK`, the
+ * inlet's water green over sand.
+ */
+export const GOLDEN_LOOK: DayLook = {
+  ...DAY_LOOKS.morning,
+  fogDensity: 0.00006,
+  sunColor: 0xffb870,
+  warm: 0xffc890,
+  sunIntensity: 4.6,
+  sunUnder: 0xe0d0a0,
+  skyColor: 0xd9c6c4,
+  skyGround: 0x9a7a58,
+  skyIntensity: 1.9,
+  skySun: [1.25, 0.66, 0.28],
+  zenith: [0.09, 0.15, 0.36],
+  dawnGlow: [0.85, 0.32, 0.06],
+  seaDeep: [0.006, 0.03, 0.042],
+  seaScatter: [0.014, 0.045, 0.042],
+  seaUnder: [0.2, 0.42, 0.36],
+  shaft: [0.9, 0.75, 0.5],
+  caustic: [1, 0.86, 0.6],
+};
+
+/** 6:45 PM local time at Topsail (Beaufort) Inlet, 34.69° N, 76.67° W, on
+ *  21 June 1718 (10 June in England's calendar then): 23:51:40 UTC. */
+const TOPSAIL_SUN = sunPosition(
+  34.69,
+  -76.67,
+  Date.UTC(1718, 5, 21, 23, 51, 40)
+);
+/** In through the inlet: a little west of north (ours). */
+export const TOPSAIL_HEADING_DEG = 350;
+
 const round2 = (v: number) => Math.round(v * 100) / 100;
 const HIT_SUN = sunPosition(
   LUSITANIA_HIT.latDeg,
@@ -1476,6 +1511,24 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     iceberg: false,
     headingDeg: QUARRY_HEADING_DEG,
     daylight: QUARRY_DAYLIGHT,
+  },
+  // A golden June evening off Topsail Inlet (hers; README "Blackbeard's
+  // evening"): 6:45 PM, the sun low in the west-north-west over the island
+  // to port, a clean warm sky, a breeze on the water, the sea green over
+  // pale sand 7 m down. Her islands and her breakers are her scene's
+  // (`SandbarScene.tsx`).
+  revenge: {
+    timeOfDay: "morning",
+    sun: {
+      elevationDeg: round2(TOPSAIL_SUN.elevationDeg),
+      azimuthDeg: round2(TOPSAIL_SUN.azimuthDeg),
+    },
+    fog: "#eeb27a",
+    underwaterFog: "#3f8478",
+    coast: false,
+    iceberg: false,
+    headingDeg: TOPSAIL_HEADING_DEG,
+    dayLook: GOLDEN_LOOK,
   },
 };
 

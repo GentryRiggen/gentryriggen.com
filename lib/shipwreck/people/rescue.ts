@@ -98,6 +98,8 @@ const SMALL_BOATS: readonly WreckId[] = [
   "arizona",
   "winterhaven",
   "endurance",
+  // Shallow water off a sandy shore: her own boats and little ones.
+  "revenge",
 ];
 
 /** Who could come for a ship's people, best first (never herself). */

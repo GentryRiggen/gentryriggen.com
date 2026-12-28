@@ -140,6 +140,8 @@ import {
   withWave,
 } from "./wave";
 
+import { sandbarRun } from "../ships/sandbar";
+
 // Local bindings: global lookups are slow inside test sandboxes (vm).
 const { abs, cos, floor, max, min, sin } = Math;
 
@@ -231,6 +233,12 @@ export interface SimOptions {
    *  "Calm seas on the tow"): no openings from the seas, the tow kept on,
    *  and the run ends at its shelter (`calmTowRun`). Default false. */
   calmTow?: boolean;
+  /** A sandbar story's What ifs (`spec.sandbar`, the Queen Anne's
+   *  Revenge's; `sandbarRun`, ships/sandbar.ts): in at high tide, in
+   *  slowly, or round the bar by the channel. Default false. */
+  highTide?: boolean;
+  slowIn?: boolean;
+  steerClear?: boolean;
 }
 
 /**
@@ -411,13 +419,15 @@ export function whatIfSpots(spec: ShipSpec): string[] {
   // The wind (the Vasa): her What if is her gunports, ballast and gusts.
   // An airstrike (the Lexington): her fuel lines, torpedoes and scuttling.
   // A car fire (the Felicity Ace): the fire, and the seas on the tow.
+  // A sandbar (the Queen Anne's Revenge): the tide, her speed, her course.
   if (
     spec.cause === "fire" ||
     spec.cause === "adrift" ||
     spec.cause === "crushed" ||
     spec.cause === "gust" ||
     spec.cause === "airstrike" ||
-    spec.cause === "carfire"
+    spec.cause === "carfire" ||
+    spec.cause === "sandbar"
   )
     return [];
   if (spec.cause === "storm") {
@@ -462,7 +472,8 @@ export function whatIfOpenings(
     spec.cause === "fire" ||
     spec.cause === "crushed" ||
     spec.cause === "airstrike" ||
-    spec.cause === "carfire"
+    spec.cause === "carfire" ||
+    spec.cause === "sandbar"
   )
     return [...spec.realNight];
   // Adrift (the Carnival Triumph): nothing opens her hull, whatever is
@@ -594,7 +605,8 @@ export function whatIfRealIds(spec: ShipSpec): string[] {
     spec.cause === "crushed" ||
     spec.cause === "gust" ||
     spec.cause === "airstrike" ||
-    spec.cause === "carfire"
+    spec.cause === "carfire" ||
+    spec.cause === "sandbar"
   )
     return [];
   // An air raid's real spot: where the big bomb struck.
@@ -2862,7 +2874,9 @@ function touched(w: World, b: Body): void {
   if (!b.grounded) return;
   // A story of hours on the mud keeps the slow step (`slowOnFloor`).
   if (!w.spec.slowOnFloor) w.fast = true;
-  w.wayLost = true;
+  // Ploughing on over a sandbar (`headway.ploughs`), her way lasts to the
+  // end of her path.
+  if (!w.headway?.ploughs || !onTheWay(w)) w.wayLost = true;
   const bow = b.part === "bow" || (b.part === "whole" && b.touchBow);
   const stern = b.part === "stern" || (b.part === "whole" && b.touchStern);
   if (bow) once(w, "bow-lands", "bow-lands");
@@ -3548,6 +3562,7 @@ function step(w: World): void {
             w.spec.cause === "crushed" ||
             w.spec.cause === "gust" ||
             w.spec.cause === "airstrike" ||
+            w.spec.cause === "sandbar" ||
             w.spec.cause === "leaky") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
@@ -3637,6 +3652,7 @@ function step(w: World): void {
           // Wharf's 7.6 m floor) sitting on the river bed.
           (spec.cause === "fire" ||
               spec.cause === "bomb" ||
+              spec.cause === "sandbar" ||
               spec.moored !== undefined) &&
             afloat.some((b) => b.grounded)
           ? "aground"
@@ -3968,7 +3984,9 @@ export function createSimRunner(
   // `scuttle`) take out what they choose first (`airstrikeRun`).
   // A tow story's calm seas (`SimOptions.calmTow`) likewise
   // (`calmTowRun`).
-  const calmed = calmTowRun(shownSpec, shownOpenings, shownOpts);
+  // A sandbar story's tide, speed and course (`sandbarRun`) likewise.
+  const bar = sandbarRun(shownSpec, shownOpenings, shownOpts);
+  const calmed = calmTowRun(bar.spec, bar.openings, shownOpts);
   const struck = airstrikeRun(calmed.spec, calmed.openings, shownOpts);
   const loaded =
     shownOpts.ballast === true ? withBallast(struck.spec) : struck.spec;

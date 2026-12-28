@@ -38,6 +38,9 @@ export type RunChoice = Pick<
   | "aerialTorpedoes"
   | "scuttle"
   | "calmTow"
+  | "highTide"
+  | "slowIn"
+  | "steerClear"
 >;
 
 /** What `PlaybackActions.start` is given for a run. */
@@ -192,6 +195,16 @@ export function runStart(
           mode === "whatif" && !fireNeverStarts && choice.calmTow === true,
       }
     : {};
+  // A sandbar's What ifs (the Queen Anne's Revenge's; her real evening:
+  // low water, her usual speed, straight at the bar).
+  const bar =
+    runSpec.cause === "sandbar"
+      ? {
+          highTide: mode === "whatif" && choice.highTide === true,
+          slowIn: mode === "whatif" && choice.slowIn === true,
+          steerClear: mode === "whatif" && choice.steerClear === true,
+        }
+      : {};
   return {
     spec: tanksFull ? tanksFullSpec(runSpec) : runSpec,
     openings,
@@ -206,6 +219,7 @@ export function runStart(
       ...gust,
       ...strike,
       ...tow,
+      ...bar,
       ...(bowStays ? { bowStays: true } : {}),
       ...(steeringWorks ? { steeringWorks: true } : {}),
       ...(fireNeverStarts ? { fireNeverStarts: true } : {}),

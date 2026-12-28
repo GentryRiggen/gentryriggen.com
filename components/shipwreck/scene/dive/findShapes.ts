@@ -59,6 +59,9 @@ export const FIND_COLOR: Record<FindLook, number> = {
   // Bronze gone dark, and dark oak (the Vasa's).
   cannon: 0x6b5a32,
   chest: 0x4e3826,
+  gold: 0xffc53a,
+  // (Drawn by `Treasure.tsx`.)
+  treasure: 0xffc53a,
   // A 1942 navy plane's blue-grey under the silt (the Lexington's).
   plane: 0x56606a,
   diveBomber: 0x56606a,
@@ -403,6 +406,25 @@ function chest(): BufferGeometry {
   ]);
 }
 
+function goldDust(): BufferGeometry {
+  // A handful of grains on the sand, drawn far bigger than they were (the
+  // real ones are like sugar), or nobody could see them.
+  const parts: BufferGeometry[] = [];
+  for (let i = 0; i < 34; i += 1) {
+    const a = i * 2.4;
+    const r = 0.055 * Math.sqrt(i);
+    const size = 0.018 + 0.02 * ((i * 7) % 5) * 0.25;
+    parts.push(
+      put(
+        new BoxGeometry(size, size, size),
+        [Math.cos(a) * r, 0.02 + size * 0.4, Math.sin(a) * r],
+        [a, a * 1.7, 0]
+      )
+    );
+  }
+  return merge(parts);
+}
+
 /**
  * Her planes on the sea floor (the Lexington's), each its type's shape
  * from `planeShapes.ts` (the same as on her deck): a Wildcat, a Dauntless
@@ -452,6 +474,8 @@ const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   lily,
   cannon,
   chest,
+  gold: goldDust,
+  treasure: chest,
   plane,
   diveBomber,
   torpedoPlane,

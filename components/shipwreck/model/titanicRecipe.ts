@@ -707,6 +707,12 @@ export interface RigPart {
   boxes?: RigBox[];
   wires?: Wire[];
   fixed?: true;
+  /** Canvas and flat shapes that move with it (the Queen Anne's Revenge's
+   *  foremast falls with its sails set; her flag and its skull). */
+  sails?: Sail[];
+  prisms?: Prism[];
+  /** Not there until the scene shows it (her broken planks). */
+  hidden?: true;
 }
 
 /** A painted box: stanchions, the bridge wings, a breakwater, derricks. */

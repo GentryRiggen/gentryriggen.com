@@ -7,7 +7,9 @@ import {
   SUB_SPEED_MS,
   arrival,
   diveInput,
+  TREASURE_ID,
   findsFor,
+  treasureFor,
   nearestUnfound,
   partArrivals,
   resetDiveInput,
@@ -262,13 +264,18 @@ export default function DiveHud({
 
   if (!on) return null;
 
-  const targets = feel.dive?.targets ?? [];
+  const targets = (feel.dive?.targets ?? []).filter(
+    (t) => t.id !== TREASURE_ID
+  );
   const total = targets.length;
   const foundHere = targets.filter((t) => found.includes(t.id)).length;
   const finds = findsFor(ship);
+  const treasure = treasureFor(ship);
   const card =
     lastFound && cardKey !== dismissed
-      ? (finds.find((f) => f.id === lastFound.id) ?? null)
+      ? ((lastFound.id === TREASURE_ID
+          ? treasure
+          : finds.find((f) => f.id === lastFound.id)) ?? null)
       : null;
   const site = feel.dive?.site ?? null;
 
@@ -530,6 +537,20 @@ export default function DiveHud({
                       );
                     })}
                   </ul>
+                  {treasure && (
+                    <p
+                      data-testid="shipwreck-dive-treasure"
+                      className="flex min-h-10 items-center gap-2 rounded-lg bg-fuchsia-400/15 px-2 text-base text-fuchsia-100 landscape:min-h-7"
+                    >
+                      <Icon
+                        name="chest"
+                        className="size-5 shrink-0 text-fuchsia-200"
+                      />
+                      {lastFound?.id === TREASURE_ID
+                        ? treasure.name
+                        : "And one pretend surprise…"}
+                    </p>
+                  )}
                 </>
               )}
               {parts.length > 0 && (

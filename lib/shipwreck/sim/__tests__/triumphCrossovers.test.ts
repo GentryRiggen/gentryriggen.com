@@ -113,6 +113,7 @@ const IN_HER_STORY: Record<Exclude<ShipId, "triumph" | "vasa">, number> = {
   felicity: 4.5,
   winterhaven: 3,
   tokio: 10.1,
+  revenge: 3,
 };
 
 const SHE_IN: Record<Exclude<WreckId, "triumph">, Outcome> = {
@@ -137,6 +138,7 @@ const SHE_IN: Record<Exclude<WreckId, "triumph">, Outcome> = {
   felicity: "floated",
   winterhaven: "floated",
   tokio: "floated",
+  revenge: "aground",
 };
 
 const deg = (r: number) => (r * 180) / Math.PI;

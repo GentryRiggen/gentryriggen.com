@@ -333,23 +333,21 @@ describe("the Seas ships' whole names (1.41)", () => {
     }
   );
 
-  it.each(SIZES)(
-    "leaves every other ship's name as it was at $w x $h",
-    (size) => {
-      const ls = fullRow(placed, size);
-      const before = fullRow(oneLine, size);
-      const seas = new Set<string>(SEAS.map(([id]) => id));
-      // The same names, one line each (a name may lift a row to clear a
-      // taller Seas name: the Normandie's beside the Wonder's).
-      const others = (xs: readonly Label[]) =>
-        xs
-          .filter((l) => !seas.has(l.id))
-          .map((l) => ({ id: l.id, text: l.text, sub: l.sub }))
-          .sort((a, b) => a.id.localeCompare(b.id));
-      expect(others(ls)).toEqual(others(before));
-      for (const l of ls) if (!seas.has(l.id)) expect(l.sub).toBeUndefined();
-    }
-  );
+  it.each(SIZES)("takes no other ship's name away at $w x $h", (size) => {
+    const ls = fullRow(placed, size);
+    const before = fullRow(oneLine, size);
+    const seas = new Set<string>(SEAS.map(([id]) => id));
+    // The same names, one line each (a name may lift a row to clear a
+    // taller Seas name: the Normandie's beside the Wonder's). Lifting can
+    // also make room for one more name, on a phone on its side (1.88).
+    const others = (xs: readonly Label[]) =>
+      xs
+        .filter((l) => !seas.has(l.id))
+        .map((l) => ({ id: l.id, text: l.text, sub: l.sub }))
+        .sort((a, b) => a.id.localeCompare(b.id));
+    expect(others(ls)).toEqual(expect.arrayContaining(others(before)));
+    for (const l of ls) if (!seas.has(l.id)) expect(l.sub).toBeUndefined();
+  });
 
   it("steps the three up the row in its order on a phone held upright", () => {
     const ls = fullRow(placed, { w: 390, h: 844 });

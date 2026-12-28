@@ -182,6 +182,11 @@ const WHAT_IF: Record<
     label: "What if? Plug the leaks, or choose where they are",
     icon: "leaky",
   },
+  // The sandbar (the Queen Anne's Revenge): the tide, her speed, her way.
+  sandbar: {
+    label: "What if? Come in at high tide, slow down, or miss the sandbar",
+    icon: "sandbar",
+  },
 };
 
 /**
@@ -214,6 +219,9 @@ function goesLike(wreck: WreckId): string {
   // Leaky: she fills up through her leaks on a sunny lake.
   if (getShip(wreck).cause === "leaky")
     return `she fills up and goes to the bottom of the lake just as the ${name} did, at the same pace.`;
+  // The sandbar: she grounds, leans, and settles in the shallows.
+  if (getShip(wreck).cause === "sandbar")
+    return `she crunches into the sandbar, leans over and settles in the shallows just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;

@@ -50,6 +50,7 @@ import { lexington } from "@/lib/shipwreck/ships/lexington";
 import { felicity } from "@/lib/shipwreck/ships/felicity";
 import { tokio } from "@/lib/shipwreck/ships/tokio";
 import { winterhaven } from "@/lib/shipwreck/ships/winterhaven";
+import { revenge } from "@/lib/shipwreck/ships/revenge";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
@@ -455,6 +456,25 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     "boat-deck": { pos: [-1.9, 7.6, -1.6], target: [1.5, 4.7, 0.1] },
     decks: { pos: [-3, 4, 11], target: [-2, 2.2, 0] },
   },
+  // Blackbeard's ship: 29 m, her masts 33 m over her keel. "funnel" is her
+  // black flag, "boat-deck" her stern windows, "decks" her waist and guns.
+  revenge: {
+    bow: { pos: [38, 14, 30], target: [2, 13, 0] },
+    "bow-port": { pos: [38, 14, -30], target: [2, 13, 0] },
+    stern: { pos: [-34, 14, 28], target: [-1, 13, 0] },
+    side: { pos: [1, 14, 56], target: [1, 14.5, 0] },
+    "side-port": { pos: [1, 14, -56], target: [1, 14.5, 0] },
+    top: { pos: [0, 74, 4], target: [0, 0, 0] },
+    ahead: { pos: [46, 9, 0], target: [6, 13, 0] },
+    bridge: { pos: [-20, 17, 11], target: [-3, 9, 0] },
+    funnel: { pos: [-6, 34, 13], target: [1, 31, 1] },
+    decks: { pos: [6, 12, 15], target: [-1, 6.5, 2] },
+    "boat-deck": { pos: [-24, 10, 8], target: [-14, 8, 0] },
+    "bow-close": { pos: [23, 8, 13], target: [12, 7, 0] },
+    "stern-close": { pos: [-24, 11, 11], target: [-13, 7.5, 0] },
+    astern: { pos: [-29, 9, 0], target: [-14, 9, 0] },
+    keel: { pos: [-30, -6, 22], target: [-1, 3, 0] },
+  },
   // A 160 m motor liner of 1948: white, a raked ice bow, one squat funnel,
   // kingposts fore and aft ("ahead": her bow, the part the crash crushes).
   stockholm: {
@@ -622,7 +642,9 @@ function shipFromUrl(): ShipSpec {
                                                       ? tokio
                                                       : id === "winterhaven"
                                                         ? winterhaven
-                                                        : titanic;
+                                                        : id === "revenge"
+                                                          ? revenge
+                                                          : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

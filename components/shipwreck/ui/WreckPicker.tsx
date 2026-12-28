@@ -322,6 +322,14 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-sky-300 via-sky-400 to-teal-600",
     light: "sun",
   },
+  // A golden June evening at the inlet, 1718.
+  revenge: {
+    icon: "sandbar",
+    word: "Sandbar",
+    says: "a sandbar by a beach in North Carolina, on a golden evening in 1718",
+    sky: "from-amber-200 via-orange-400 to-teal-700",
+    light: "sun",
+  },
 };
 
 /**
@@ -363,6 +371,10 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
     words: "rolls far over one way, then the other, and sails on",
   },
   winterhaven: { icon: "sinks", words: "fills up and sinks in minutes" },
+  revenge: {
+    icon: "sandbar",
+    words: "crunches into the sandbar and settles in the shallows",
+  },
 };
 
 /** Spoken: "the Titanic's iceberg". */

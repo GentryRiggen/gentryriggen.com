@@ -156,6 +156,14 @@ const S = {
     "https://www.vasamuseet.se/en/explore/history-of-the-ship-vasa/the-excavation",
   vasaHour:
     "https://www.vasamuseet.se/en/visit/always-at-the-vasa-museum/the-vasa-museum-in-a-hour",
+  qarAnchor: "https://qaronline.org/spring-2011-expedition-summary/open",
+  qarBell:
+    "https://qaronline.org/bronze-bell-recovered-upon-discovery-shipwreck-31cr314-queen-annes-revenge-site/open",
+  qarLife:
+    "https://qaronline.org/biological-data-files-shipwreck-beaufort-inlet-north-carolina/open",
+  qarSite: "https://www.qaronline.org/",
+  qarW: "https://en.wikipedia.org/wiki/Queen_Anne%27s_Revenge",
+  qarDive: "https://www.scubadiving.com/travel/south/queen-annes-revenge",
   lexW: "https://en.wikipedia.org/wiki/USS_Lexington_(CV-2)",
   lexPr:
     "https://prnewswire.com/news-releases/wreckage-from-the-uss-lexington-cv-2-located-in-the-coral-sea-76-years-after-the-aircraft-carrier-was-sunk-during-world-war-ii-300608295.html",
@@ -463,6 +471,39 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "Stockholm harbour, 32 m down, in cold, murky water that is part salty and part fresh. No shipworms live here to eat wood, so she lay mostly in one piece for 333 years, until she was raised in 1961.",
     sources: [S.vasaW, S.vasaFacts, S.vasaAccident],
+  },
+
+  // Beaufort Inlet, North Carolina, about 7 m (23 feet) down, a mile or so
+  // off the beach. Murky: divers there see 2 to 10 feet [scubadiving.com];
+  // ours is far clearer, so a child can see her whole and find the
+  // way (24 m).
+  // The fish: "Black Sea Bass, the most common fish on the site", white
+  // grunt, spadefish, sheepshead and pinfish (the project's biological data
+  // files, [qarLife]). She lies as she did soon after the story, whole:
+  // nothing of her hull but some of her bottom is left today, and the intro
+  // says so.
+  revenge: {
+    story: "revenge",
+    place: "Beaufort Inlet, in North Carolina",
+    realDepthM: 7,
+    water: {
+      surface: 0x5f9a86,
+      deep: 0x1d4a44,
+      visibilityM: 24,
+      lightGoneM: 40,
+    },
+    age: 0.15,
+    rusticles: false,
+    woodGone: false,
+    canvasGone: true,
+    growth: "none",
+    sediment: 0xa89468,
+    life: [{ kind: "small-fish", count: 34, where: "school" }],
+    nets: [],
+    realTripDown: realTripText(7),
+    intro:
+      "Beaufort Inlet, North Carolina, only 7 m down. This is how she may have looked soon after. Shipworms ate most of her long ago: today divers find cannons and anchors in the sand.",
+    sources: [S.qarW, S.qarLife, S.qarDive],
   },
 
   // The Coral Sea, about 3,000 m down, more than 800 km off Queensland

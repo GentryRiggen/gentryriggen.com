@@ -70,6 +70,10 @@ export function createStoryReplayRunner(
       : {}),
     // The car fire's real tow: the rough seas of her last morning.
     ...(story.calmTow ? { calmTow: false } : {}),
+    // The sandbar's real evening: low water, her speed, onto the bar.
+    ...(story.cause === "sandbar"
+      ? { highTide: false, slowIn: false, steerClear: false }
+      : {}),
   });
   const map = replayMap(spec, story);
   const frames: SimFrame[] = [];

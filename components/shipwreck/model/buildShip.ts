@@ -1307,6 +1307,10 @@ function drawRig(
     if ((b.lod ?? 0) > detail) continue;
     box(buf, b.c, b.size, rigColor(r, b.paint), b.yaw ?? 0, b.pitch ?? 0);
   }
+  for (const s of part.sails ?? [])
+    if ((s.lod ?? 0) <= detail) drawSail(buf, s, detail);
+  for (const p of part.prisms ?? [])
+    if ((p.lod ?? 0) <= detail) drawPrism(buf, p);
 }
 
 function buildFittings(ctx: Ctx): void {

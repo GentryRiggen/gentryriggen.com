@@ -94,6 +94,7 @@ const OWN_ART: Partial<
   Record<string, { from: string; to: string; art: () => ReactNode }>
 > = {
   "felicity:story": { from: "#fef08a", to: "#ea580c", art: ToastedCar },
+  "revenge:story": { from: "#fde68a", to: "#c2410c", art: BlackFlag },
   "winterhaven:story": { from: "#a7f3d0", to: "#0f766e", art: LastGlug },
   "tokio:story": { from: "#7dd3fc", to: "#0369a1", art: SurfingOctopus },
   "winterhaven:whatif": { from: "#fef9c3", to: "#16a34a", art: GoldDollar },
@@ -236,6 +237,37 @@ function GoldDollar() {
             PENNY
           </textPath>
         </text>
+      </g>
+    </svg>
+  );
+}
+
+/** A plain skull on a black flag (ours: nobody drew her real one). */
+function BlackFlag() {
+  return (
+    <svg viewBox="0 0 64 44" className="h-auto w-full overflow-visible">
+      <path
+        d="M8 2v42"
+        stroke="#78350f"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 4c9-5 16 4 26 1s14-3 22 0v27c-8-3-12-3-22 0s-17-6-26-1z"
+        fill="#111827"
+        stroke="#030712"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M34 9c7 0 11 4 11 9 0 3-1 5-4 6v4H27v-4c-3-1-4-3-4-6 0-5 4-9 11-9z"
+        fill="#f8fafc"
+      />
+      <g fill="#111827">
+        <circle cx="29.5" cy="18.5" r="2.7" />
+        <circle cx="38.5" cy="18.5" r="2.7" />
+        <path d="M34 21l1.6 3h-3.2z" />
+        <path d="M31 25.5h1v2.5h-1zM35.9 25.5h1v2.5h-1zM33.5 25.5h1v2.5h-1z" />
       </g>
     </svg>
   );

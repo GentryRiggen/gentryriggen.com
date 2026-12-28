@@ -50,6 +50,8 @@ import {
   LEAK_CHOICES,
   yachtLeakSpots,
   gustChoiceText,
+  SANDBAR_TOGGLES,
+  sandbarChoiceText,
   gustTogglesFor,
   STRIKE_TOGGLES,
   strikeChoiceText,
@@ -147,6 +149,11 @@ export interface WhatIfChoice {
   /** The Felicity Ace's story only: calm seas on her last morning under
    *  tow ("Calm seas on the tow"; her fire is `fireNeverStarts`). */
   calmTow?: boolean;
+  /** The Queen Anne's Revenge's evening only: in at high tide, in slowly,
+   *  or around the sandbar (each default false). */
+  highTide?: boolean;
+  slowIn?: boolean;
+  steerClear?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -416,6 +423,24 @@ function wordsOf(spec: ShipSpec) {
         icon: "wind" as const,
         go: "Go: start the afternoon with these choices",
       };
+    case "sandbar":
+      // The sandbar (the Queen Anne's Revenge's evening, or a ship in it):
+      // three switches (the tide, her speed, her course).
+      return {
+        lead:
+          spec.id === "revenge"
+            ? "She sailed onto a hidden bank of sand at low water. What would have saved her?"
+            : `The Queen Anne's Revenge sailed onto a hidden sandbar here. What if the ${spec.name} came in instead?`,
+        group: "Her hull",
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. The sand under her opens her planks if she hits it hard enough.`,
+        note: "Stern ← · → Bow.",
+        real: "Like the real evening",
+        realAria:
+          "Like the real evening: low water, sailing fast, straight onto the sandbar",
+        clear: "",
+        icon: "sandbar" as const,
+        go: "Go: start the evening with these choices",
+      };
     case "airstrike":
       // The airstrike (the Lexington's day, or a ship in it; her R8):
       // nothing to tap on her hull; her What if is three switches (her
@@ -656,6 +681,9 @@ export default function WhatIfEditor({
   // The wind (the Vasa's story): no spots either; her switches are her
   // gunports, her ballast and the gusts.
   const gust = spec.cause === "gust";
+  // The sandbar (the Queen Anne's Revenge's story): no spots either; her
+  // switches are the tide, her speed and her course.
+  const bar = spec.cause === "sandbar";
   // The airstrike (the Lexington's story): no spots either; her switches
   // are her fuel lines, the torpedoes and her escort's torpedoes.
   const strike = spec.cause === "airstrike";
@@ -671,7 +699,7 @@ export default function WhatIfEditor({
   const waveOnly = isWaveOnly(spec);
   const waves = waveChoicesFor(spec);
   const noSpots =
-    fire || adrift || crushed || gust || strike || carFire || waveOnly;
+    fire || adrift || crushed || gust || bar || strike || carFire || waveOnly;
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
   const bomb = spec.cause === "bomb";
   // Portholes to open or shut: only a torpedo ship that has them (the
@@ -753,6 +781,21 @@ export default function WhatIfEditor({
     gunports: () => setPortholesOpen((v) => !v),
     ballast: () => setRealBallast((v) => !v),
     gusts: () => setGustsBlow((v) => !v),
+  };
+  // The sandbar (the Queen Anne's Revenge's evening): each switch on as on
+  // the real one.
+  const [lowWater, setLowWater] = useState(initial.highTide !== true);
+  const [fastIn, setFastIn] = useState(initial.slowIn !== true);
+  const [ontoBar, setOntoBar] = useState(initial.steerClear !== true);
+  const barOn: Record<(typeof SANDBAR_TOGGLES)[number]["id"], boolean> = {
+    tide: lowWater,
+    speed: fastIn,
+    course: ontoBar,
+  };
+  const barFlip: Record<(typeof SANDBAR_TOGGLES)[number]["id"], () => void> = {
+    tide: () => setLowWater((v) => !v),
+    speed: () => setFastIn((v) => !v),
+    course: () => setOntoBar((v) => !v),
   };
   // The airstrike (the Lexington's day): each switch on as on the real one.
   const [fuelFull, setFuelFull] = useState(initial.fuelPurged !== true);
@@ -899,6 +942,7 @@ export default function WhatIfEditor({
     (!crushed || iceHolds) &&
     !isPlugged &&
     (!gust || (portholesOpen && realBallast && gustsBlow)) &&
+    (!bar || (lowWater && fastIn && ontoBar)) &&
     (!strike || (fuelFull && torpedoesHit && scuttled)) &&
     (!carFire || (fireStarts && roughTow)) &&
     (!storstad ||
@@ -960,6 +1004,7 @@ export default function WhatIfEditor({
   else if (crushed)
     count = iceHolds ? "The real days in the ice" : "The ice lets go";
   else if (gust) count = gustChoiceText(portholesOpen, !realBallast, gustsBlow);
+  else if (bar) count = sandbarChoiceText(!lowWater, !fastIn, !ontoBar);
   else if (strike) count = strikeChoiceText(!fuelFull, torpedoesHit, scuttled);
   else if (carFire) count = carFireChoiceText(!fireStarts, !roughTow);
   else if (leaky) count = leaksChoiceText(spec, ids, isPlugged);
@@ -1462,6 +1507,40 @@ export default function WhatIfEditor({
           </div>
         )}
 
+        {bar && (
+          <div
+            role="group"
+            aria-label="The tide, her speed and her course"
+            className="flex flex-wrap items-start justify-center gap-3"
+          >
+            {SANDBAR_TOGGLES.map((t) => (
+              <div
+                key={t.id}
+                className="flex max-w-56 flex-col items-center gap-1"
+              >
+                <button
+                  type="button"
+                  data-testid={`whatif-bar-${t.id}`}
+                  aria-pressed={barOn[t.id]}
+                  aria-label={t.aria(barOn[t.id])}
+                  aria-describedby={`${helpId}-bar-${t.id}`}
+                  onClick={barFlip[t.id]}
+                  className={`${barOn[t.id] ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
+                >
+                  <Icon name={t.icon} className="size-7 shrink-0" />
+                  {t.label(barOn[t.id])}
+                </button>
+                <p
+                  id={`${helpId}-bar-${t.id}`}
+                  className="text-center text-xs leading-snug text-slate-300"
+                >
+                  {t.help}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
         {strike && (
           <div
             role="group"
@@ -1851,6 +1930,9 @@ export default function WhatIfEditor({
                   setFuelFull(true);
                   setTorpedoesHit(true);
                   setScuttled(true);
+                  setLowWater(true);
+                  setFastIn(true);
+                  setOntoBar(true);
                 }}
                 className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
               >
@@ -1986,7 +2068,14 @@ export default function WhatIfEditor({
                                                   ids: isPlugged ? [] : ids,
                                                   leaksPlugged: isPlugged,
                                                 }
-                                              : { ids }
+                                              : bar
+                                                ? {
+                                                    ids: [],
+                                                    highTide: !lowWater,
+                                                    slowIn: !fastIn,
+                                                    steerClear: !ontoBar,
+                                                  }
+                                                : { ids }
                 )
               }
               className={`${PRIMARY} shrink-0 disabled:cursor-not-allowed disabled:opacity-40 ${

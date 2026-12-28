@@ -837,7 +837,7 @@ float causticAt(vec2 p) {
         seaDepthM={SEA_DEPTH}
         look={look}
         tint={own?.shafts}
-        size={own?.lake ? LAKE_SHAFTS : 1}
+        size={own?.lake || SEA_DEPTH < SHALLOW_M ? LAKE_SHAFTS : 1}
       />
     </>
   );
@@ -847,6 +847,8 @@ const SHAFTS = 22;
 const SHAFT_SPAN = 150;
 /** A lake 10 m deep: shafts this share as wide and as far apart. */
 const LAKE_SHAFTS = 0.2;
+/** A sea this shallow gets the lake's shafts (the sandbar's 7 m). */
+const SHALLOW_M = 9;
 
 const shaftVertex = /* glsl */ `
   attribute vec2 aBase;

@@ -37,6 +37,11 @@ import {
   SALUTE_T,
 } from "@/components/shipwreck/scene/vasaMoments";
 import {
+  MAST_CRACK_T,
+  MAST_SPLASH_T,
+} from "@/components/shipwreck/scene/revenge/mastFall";
+import { REVENGE_TIMES } from "@/lib/shipwreck/ships/revenge";
+import {
   anyHoseOn,
   fireOutT,
   flameIntensity,
@@ -562,6 +567,40 @@ export function lexingtonFireBed(
   return fireAt(blastTimes(ex), t).k;
 }
 
+/**
+ * The Queen Anne's Revenge's evening: the sand grinding under her (its own
+ * scrape), no rockets, no electric lights in 1718. Her timbers, her mast
+ * and the sea's rush come at her story's times (`revengeSceneCues`); her
+ * guns are the player's (`gunVoices.ts`).
+ */
+export const REVENGE_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  collision: undefined,
+  rocket: undefined,
+  "lights-out": undefined,
+};
+
+/** What came of the sandbar in this run (`atSandbar`). */
+export interface BarCues {
+  strikes: boolean;
+  holed: boolean;
+}
+
+/** Her crunch, her mast and her planks, at shown times; none she misses. */
+export function revengeSceneCues(bar: BarCues): { t: number; cue: Cue }[] {
+  if (!bar.strikes) return [];
+  if (!bar.holed) return [{ t: 0, cue: "scrape" }];
+  return [
+    { t: 0, cue: "hardHit" },
+    { t: 0.1, cue: "scrape" },
+    { t: 1.6, cue: "timbers" },
+    { t: MAST_CRACK_T, cue: "crack" },
+    { t: MAST_SPLASH_T - 0.4, cue: "mastCrash" },
+    { t: MAST_SPLASH_T + 7, cue: "rush" },
+    { t: REVENGE_TIMES.slides, cue: "timbers" },
+  ];
+}
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "normandie") return NORMANDIE_EVENT_CUES;
@@ -581,6 +620,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "elizabeth") return ELIZABETH_EVENT_CUES;
   if (ship === "mary" || ship === "tokio") return MARY_EVENT_CUES;
   if (ship === "vasa") return VASA_EVENT_CUES;
+  if (ship === "revenge") return REVENGE_EVENT_CUES;
   if (ship === "lexington") return LEXINGTON_EVENT_CUES;
   if (ship === "winterhaven") return WINTERHAVEN_EVENT_CUES;
   return EVENT_CUES;
@@ -696,6 +736,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "tokio",
   "vasa",
   "felicity",
+  "revenge",
 ];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;
@@ -750,6 +791,8 @@ export interface CueInput {
   iceFree?: boolean;
   /** The Vasa's What if with no gusts (the breeze alone): no gust's wind. */
   noGusts?: boolean;
+  /** What came of the sandbar (the Queen Anne's Revenge's evening). */
+  bar?: BarCues;
   /**
    * The ship on the stage has no steam (`hasNoSteam`: the Vasa or the $1
    * Yacht in a steamship's story): no steam, engines or machinery hum, and no
@@ -1068,6 +1111,11 @@ export function createCueScheduler(
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.4 : 1, i, true);
         }
+        // The Queen Anne's Revenge: the sandbar, her mast, her planks.
+        if (ship === "revenge" && i.bar)
+          for (const c of revengeSceneCues(i.bar))
+            if (c.t > lastT && c.t <= i.t)
+              fire(c.cue, i.underwater ? 0.5 : 1, i, true);
         // The Andrea Doria's night: the Île de France's whistle, the plane.
         if (ship === "doria" && !i.noBlow)
           for (const c of DORIA_CUES)
@@ -1186,6 +1234,7 @@ export function createCueScheduler(
         (ship === "lusitania" ||
           ship === "britannic" ||
           ship === "vasa" ||
+          ship === "revenge" ||
           offshore) &&
         i.playing &&
         !i.underwater &&

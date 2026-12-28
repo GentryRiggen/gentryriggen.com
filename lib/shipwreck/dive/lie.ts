@@ -506,9 +506,36 @@ function sideStop(
 }
 
 /**
+ * By a sandbar, the bar is where she was heading: it would stand between the
+ * sub and her stem. The sub arrives off her port side in the channel, a
+ * little forward, looking at her middle.
+ */
+function beamStop(
+  part: LiePart,
+  offM: number,
+  lie: WreckLie,
+  spec: ShipSpec
+): DiveStop {
+  const at = shipToEarth(part.pose, [0, 0, spec.draught * 0.8]);
+  const [fx, fy] = headingOf(part.pose, 1);
+  const c = Math.cos(1.25);
+  const s = Math.sin(1.25);
+  const out: [number, number] = [fx * c - fy * s, fx * s + fy * c];
+  const m = offM + spec.beam / 2;
+  const to = settle(
+    [at[0] + out[0] * m, at[1] + out[1] * m, at[2]],
+    out,
+    offM,
+    lie,
+    spec
+  );
+  return { to, ...lookAt(to, at) };
+}
+
+/**
  * `offM` off one end of a part, level with her deck edge there (or as
  * `endTip` finds it), facing it; off her side nearest that end where the
- * end is out of the water.
+ * end is out of the water, or a sandbar lies in front of it.
  */
 function endStop(
   part: LiePart,
@@ -520,6 +547,7 @@ function endStop(
   const st = spec.stations;
   const x = end === "stem" ? st[st.length - 1].x : st[0].x;
   const tip = endTip(part, x, spec);
+  if (end === "stem" && spec.sandbar) return beamStop(part, offM, lie, spec);
   if (!tip) {
     const side = sideStop(part, x, offM, lie, spec);
     if (side) return side;

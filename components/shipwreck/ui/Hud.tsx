@@ -42,6 +42,7 @@ import {
 } from "@/components/shipwreck/scene/runtime";
 import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Captions from "./Captions";
+import CannonButton from "./CannonButton";
 import CarsToasted from "./CarsToasted";
 import ToyCounter, { ToyButtons } from "./ToyCounter";
 import MoneyLost, { MoneyFinish } from "./MoneyLost";
@@ -78,7 +79,9 @@ export const CAMERA_LABEL: Record<CameraId, string> = {
 /** A camera's name for her: a sailing ship (the Vasa) has no bridge, so
  *  that view stands on her poop deck, where her captain stood. */
 export function cameraLabel(id: CameraId, shipId: string): string {
-  return id === "bridge" && shipId === "vasa" ? "Poop deck" : CAMERA_LABEL[id];
+  if (id !== "bridge") return CAMERA_LABEL[id];
+  if (shipId === "vasa") return "Poop deck";
+  return shipId === "revenge" ? "Quarterdeck" : CAMERA_LABEL[id];
 }
 
 const CAMERA_ICON: Record<CameraId, IconName> = {
@@ -752,6 +755,18 @@ export default function Hud({
           </div>
         )}
       </div>
+
+      {/* Her guns, over the bottom bar (the Queen Anne's Revenge). On a
+          wide screen it lies over the view, so the rail keeps its room. */}
+      {!hidden && !walking && ship.id === "revenge" && (
+        <div className="relative flex justify-center">
+          {/* Clear of two rows of timeline marks; on a sideways phone,
+              beside Water and under the caption. */}
+          <div className="flex pt-2 sm:absolute sm:bottom-12 short:-bottom-4 short:left-[calc(5.75rem+max(1rem,env(safe-area-inset-left)))] short:pt-0">
+            <CannonButton />
+          </div>
+        </div>
+      )}
 
       {/* Bottom bar: play, speeds, the timeline. */}
       <div
