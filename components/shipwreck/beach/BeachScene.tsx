@@ -4,6 +4,8 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  OrthographicCamera,
+  type WebGLRenderer,
   BufferAttribute,
   BufferGeometry,
   DirectionalLight,
@@ -19,6 +21,10 @@ import {
   Vector2,
   Vector3,
   Euler,
+  CircleGeometry,
+  MeshLambertMaterial,
+  Scene,
+  WebGLRenderTarget,
   AdditiveBlending,
   CanvasTexture,
   Sprite,
@@ -26,24 +32,31 @@ import {
 } from "three";
 import {
   BEACH_HALF_M,
-  beachLayout,
+  STROKES,
   type BeachThing,
 } from "@/lib/shipwreck/toys/beach";
 import {
   beachGeometry,
+  duckGeometry,
   toyGeometry,
   type BeachShape,
 } from "../scene/toys/toyGeometry";
 import type { ToyKind } from "../scene/toys/avalanche";
-import { createBeachWorld } from "./world";
+import { createBeachWorld, hideGeometry, seaEdge } from "./world";
 
 /** Each thing's shape, colour (sRGB) and size (m to its geometry's 1). */
 const LOOKS: Record<
   string,
-  { shape: ToyKind | BeachShape; color: number; size: number }
+  { shape: ToyKind | BeachShape | "duck"; color: number; size: number }
 > = {
   octopus: { shape: "octopus", color: 0xe0338f, size: 0.085 },
-  dragon: { shape: "dragon", color: 0x27b34f, size: 0.082 },
+  // (Black or green in the real box: the green one is the rare find.)
+  dragon: { shape: "dragon", color: 0x34383f, size: 0.082 },
+  "green-dragon": { shape: "dragon", color: 0x27b34f, size: 0.082 },
+  daisy: { shape: "flower", color: 0xffffff, size: 0.11 },
+  "rigging-net": { shape: "net", color: 0x7a4c26, size: 0.1 },
+  cutlass: { shape: "cutlass", color: 0xc9d2da, size: 0.09 },
+  duck: { shape: "duck", color: 0xffd60a, size: 0.09 },
   flippers: { shape: "flipper", color: 0x1b8df0, size: 0.09 },
   "scuba-tank": { shape: "tank", color: 0xffce12, size: 0.12 },
   "spear-gun": { shape: "speargun", color: 0xe3231b, size: 0.1 },
@@ -78,9 +91,13 @@ export interface BeachInfo {
   /** Where a thing is on the screen (px), or null once it is picked up. */
   spotOf(id: string): [number, number] | null;
 }
+/** A picture of a toy (a data URL), for the bucket. */
+export type ToyPicture = (id: string) => string | null;
 
 interface BeachSceneProps {
-  tide: number;
+  things: readonly BeachThing[];
+  /** Strokes each hidden thing has had: sand brushed, seaweed lifted. */
+  brushed: Readonly<Record<string, number>>;
   /** What has been picked up on this tide. */
   taken: readonly string[];
   /** The one in our hand, turning, or null. */
@@ -90,6 +107,7 @@ interface BeachSceneProps {
   /** Set to ask what is under a point of the screen (0..1, 0..1). */
   pickRef: { current: ((u: number, v: number) => string | null) | null };
   infoRef: { current: (() => BeachInfo) | null };
+  pictureRef: { current: ToyPicture | null };
   onReady: () => void;
 }
 
@@ -149,14 +167,73 @@ function gullGeometry(): BufferGeometry {
   return g;
 }
 
+/** Nobody can see the toy itself until this has gone. */
+export const isCovered = (thing: BeachThing, strokes: number) =>
+  (thing.hide === "sand" && strokes < STROKES) ||
+  (thing.hide === "weed" && strokes < 1);
+
+const PICTURE_PX = 224;
+
+/** Draws one toy alone, on nothing, and reads it back as a picture. */
+function pictureOf(gl: WebGLRenderer, mesh: Mesh): string | null {
+  const g = mesh.geometry;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  const ball = g.boundingSphere!;
+  const one = new Mesh(g, mesh.material);
+  const turn = new Group();
+  one.position.copy(ball.center).negate();
+  turn.add(one);
+  turn.rotation.set(0.5, 0.65, 0);
+  const alone = new Scene();
+  const key = new DirectionalLight(0xffffff, 1.7);
+  key.position.set(2, 4, 5);
+  alone.add(turn, key, new HemisphereLight(0xffffff, 0xc9b89a, 1.3));
+  const r = ball.radius * 1.04;
+  const cam = new OrthographicCamera(-r, r, r, -r, 0.1, r * 8);
+  cam.position.set(0, 0, r * 4);
+  const target = new WebGLRenderTarget(PICTURE_PX, PICTURE_PX, { samples: 4 });
+  const before = gl.getRenderTarget();
+  const alpha = gl.getClearAlpha();
+  const px = new Uint8Array(PICTURE_PX * PICTURE_PX * 4);
+  gl.setClearAlpha(0);
+  gl.setRenderTarget(target);
+  gl.clear();
+  gl.render(alone, cam);
+  gl.readRenderTargetPixels(target, 0, 0, PICTURE_PX, PICTURE_PX, px);
+  gl.setRenderTarget(before);
+  gl.setClearAlpha(alpha);
+  target.dispose();
+  const c = document.createElement("canvas");
+  c.width = c.height = PICTURE_PX;
+  const g2 = c.getContext("2d");
+  if (!g2) return null;
+  const image = g2.createImageData(PICTURE_PX, PICTURE_PX);
+  // (Linear light in a render target, bottom row first.)
+  for (let y = 0; y < PICTURE_PX; y += 1)
+    for (let x = 0; x < PICTURE_PX; x += 1) {
+      const from = ((PICTURE_PX - 1 - y) * PICTURE_PX + x) * 4;
+      const to = (y * PICTURE_PX + x) * 4;
+      for (let k = 0; k < 3; k += 1) {
+        const v = px[from + k] / 255;
+        image.data[to + k] =
+          255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+      }
+      image.data[to + 3] = px[from + 3];
+    }
+  g2.putImageData(image, 0, 0);
+  return c.toDataURL();
+}
+
 function Stage({
-  tide,
+  things: layout,
+  brushed,
   taken,
   held,
   view,
   isReducedMotion,
   pickRef,
   infoRef,
+  pictureRef,
   onReady,
   onLost,
 }: BeachSceneProps & { onLost: () => void }) {
@@ -166,9 +243,12 @@ function Stage({
     const things = new Group();
     const meshes = new Map<string, Mesh>();
     for (const [id, look] of Object.entries(LOOKS)) {
-      const g = TOYS.includes(look.shape)
-        ? toyGeometry(look.shape as ToyKind, "fine")
-        : beachGeometry(look.shape as BeachShape);
+      const g =
+        look.shape === "duck"
+          ? duckGeometry("fine")
+          : TOYS.includes(look.shape)
+            ? toyGeometry(look.shape as ToyKind, "fine")
+            : beachGeometry(look.shape as BeachShape);
       const m = new MeshStandardMaterial({
         vertexColors: true,
         color: look.color,
@@ -182,6 +262,22 @@ function Stage({
       meshes.set(id, mesh);
       things.add(mesh);
     }
+    // What they hide in, one for each hidden thing on the beach.
+    const hideG = {
+      sand: hideGeometry("sand"),
+      weed: hideGeometry("weed"),
+      pool: hideGeometry("pool"),
+      water: new CircleGeometry(0.74, 30).rotateX(-Math.PI / 2),
+    };
+    const hideM = new MeshLambertMaterial({ vertexColors: true });
+    const waterM = new MeshStandardMaterial({
+      color: 0x2f7f86,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    });
+    const hides = new Group();
     const sun = new DirectionalLight(0xffd9a0, 2.9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -214,28 +310,74 @@ function Stage({
       emissive: 0x6b5a4c,
     });
     const gulls = [0, 1, 2].map(() => new Mesh(gullG, gullM));
-    return { things, meshes, sun, sky, fill, star, glint, gulls, gullG, gullM };
+    return {
+      things,
+      meshes,
+      hides,
+      hideG,
+      hideM,
+      waterM,
+      covers: new Map<string, Mesh>(),
+      sun,
+      sky,
+      fill,
+      star,
+      glint,
+      gulls,
+      gullG,
+      gullM,
+    };
   }, []);
-  const layout = useMemo(() => beachLayout(tide), [tide]);
+  // This visit's mounds, seaweed and rock pool.
+  useEffect(() => {
+    const p = parts;
+    for (const thing of layout) {
+      if (thing.hide === "open" || thing.hide === "wave") continue;
+      const mesh = new Mesh(p.hideG[thing.hide], p.hideM);
+      mesh.name = thing.id;
+      mesh.position.set(thing.x, 0, thing.z);
+      mesh.rotation.y = thing.hide === "pool" ? 0 : thing.yaw * 2;
+      mesh.castShadow = thing.hide !== "sand";
+      mesh.receiveShadow = true;
+      p.hides.add(mesh);
+      if (thing.hide === "pool") {
+        const water = new Mesh(p.hideG.water, p.waterM);
+        water.scale.set(1, 1, 0.72);
+        water.position.y = 0.1;
+        water.renderOrder = 2;
+        mesh.add(water);
+      } else p.covers.set(thing.id, mesh);
+    }
+    return () => {
+      p.hides.clear();
+      p.covers.clear();
+    };
+  }, [layout, parts]);
   const state = useRef({
     t: 0,
     sinceFind: 0,
     pop: new Map<string, number>(),
     ready: false,
+    /** How far each cover has gone (0 to 1), eased toward its strokes. */
+    gone: new Map<string, number>(),
     held: null as string | null,
     heldAt: 0,
   });
-  const live = useRef({ layout, taken, held });
+  const live = useRef({ layout, taken, held, brushed });
   useEffect(() => {
-    live.current = { layout, taken, held };
+    live.current = { layout, taken, held, brushed };
     state.current.sinceFind = 0;
-  }, [layout, taken, held]);
+  }, [layout, taken, held, brushed]);
+  useEffect(() => {
+    state.current.gone.clear();
+  }, [layout]);
 
   useEffect(() => {
     const p = parts;
     const added = [
       world.group,
       p.things,
+      p.hides,
       p.sun,
       p.sun.target,
       p.sky,
@@ -252,6 +394,9 @@ function Stage({
         m.geometry.dispose();
         (m.material as MeshStandardMaterial).dispose();
       }
+      for (const g of Object.values(p.hideG)) g.dispose();
+      p.hideM.dispose();
+      p.waterM.dispose();
       p.star.material.dispose();
       p.glint.dispose();
       p.gullG.dispose();
@@ -274,9 +419,20 @@ function Stage({
     const ray = new Raycaster();
     const at = new Vector2();
     const v = new Vector3();
-    const toScreen = (id: string): [number, number] | null => {
+    /** What a finger can touch of a thing now: its cover, or itself. */
+    const touchable = (id: string): Mesh | null => {
+      const l = live.current;
+      if (l.taken.includes(id)) return null;
+      const thing = l.layout.find((t) => t.id === id);
+      if (!thing) return null;
+      if (isCovered(thing, l.brushed[id] ?? 0))
+        return parts.covers.get(id) ?? null;
       const m = parts.meshes.get(id);
-      if (!m || !m.visible || live.current.taken.includes(id)) return null;
+      return m?.visible ? m : null;
+    };
+    const toScreen = (id: string): [number, number] | null => {
+      const m = touchable(id);
+      if (!m) return null;
       m.getWorldPosition(v);
       v.y += 0.1;
       v.project(camera);
@@ -285,9 +441,9 @@ function Stage({
     pickRef.current = (u, w) => {
       at.set(u * 2 - 1, 1 - w * 2);
       ray.setFromCamera(at, camera);
-      const open = [...parts.meshes.values()].filter(
-        (m) => m.visible && !live.current.taken.includes(m.name)
-      );
+      const open = live.current.layout
+        .map((t) => touchable(t.id))
+        .filter((m) => m !== null);
       const hit = ray.intersectObjects(open, false)[0];
       if (hit) return hit.object.name;
       // A small finger's near miss counts.
@@ -310,18 +466,23 @@ function Stage({
       triangles: gl.info.render.triangles,
       spotOf: toScreen,
     });
+    pictureRef.current = (id) => {
+      const m = parts.meshes.get(id);
+      return m ? pictureOf(gl, m) : null;
+    };
     return () => {
       pickRef.current = null;
       infoRef.current = null;
+      pictureRef.current = null;
     };
-  }, [parts, camera, size, gl, pickRef, infoRef]);
+  }, [parts, camera, size, gl, pickRef, infoRef, pictureRef]);
 
   useFrame((_, delta) => {
     const dt = Math.min(0.05, delta);
     const s = state.current;
     s.t += dt;
     s.sinceFind += dt;
-    const { layout: lay, taken: got, held: now } = live.current;
+    const { layout: lay, taken: got, held: now, brushed: done } = live.current;
     // (Reduced motion: a much slower sea, no swaying.)
     world.update(isReducedMotion ? s.t * 0.35 : s.t);
     const cam = camera as PerspectiveCamera;
@@ -342,7 +503,30 @@ function Stage({
       s.held = now;
       s.heldAt = s.t;
     }
+    for (const mesh of parts.meshes.values()) mesh.visible = false;
     for (const thing of lay) place(thing, got, now);
+    // The sand brushed flat a stroke at a time, the seaweed thrown aside.
+    for (const thing of lay) {
+      const cover = parts.covers.get(thing.id);
+      if (!cover) continue;
+      const strokes = done[thing.id] ?? 0;
+      const to = Math.min(1, strokes / (thing.hide === "sand" ? STROKES : 1));
+      const was = s.gone.get(thing.id) ?? 0;
+      const u = was + (to - was) * (1 - Math.exp(-dt * 9));
+      s.gone.set(thing.id, u);
+      if (thing.hide === "sand") {
+        cover.scale.set(1 + 0.5 * u, Math.max(0.02, 1 - u), 1 + 0.5 * u);
+        cover.position.y = -0.02 * u;
+        cover.visible = u < 0.97;
+      } else {
+        cover.position.set(
+          thing.x + 0.8 * u,
+          0.5 * Math.sin(Math.PI * u),
+          thing.z + 0.25 * u
+        );
+        cover.rotation.z = -0.5 * Math.sin(Math.PI * u);
+      }
+    }
 
     function place(
       thing: BeachThing,
@@ -352,6 +536,7 @@ function Stage({
       const mesh = parts.meshes.get(thing.id);
       if (!mesh) return;
       const { size: k } = LOOKS[thing.id];
+      const under = isCovered(thing, done[thing.id] ?? 0);
       const isHeld = thing.id === holding;
       const isTaken = all.includes(thing.id);
       if (isHeld) {
@@ -360,7 +545,7 @@ function Stage({
         AIM.set(0, cam.aspect < 1 ? 0.24 : 0.17, -1.75).applyMatrix4(
           cam.matrixWorld
         );
-        FROM.set(thing.x, 0.05, thing.z);
+        if (s.heldAt === s.t) FROM.copy(mesh.position);
         // Every toy as big in the hand as the next, about its own middle.
         if (!mesh.geometry.boundingSphere)
           mesh.geometry.computeBoundingSphere();
@@ -381,15 +566,31 @@ function Stage({
         return;
       }
       mesh.castShadow = true;
-      mesh.visible = !isTaken;
-      mesh.position.set(thing.x, -0.03, thing.z);
-      mesh.quaternion.setFromEuler(TURN.set(thing.tip, thing.yaw, thing.tip));
+      mesh.visible = !isTaken && !(under && thing.hide === "weed");
+      TURN.set(thing.tip, thing.yaw, thing.tip);
+      if (thing.hide === "wave") {
+        // In and out with the sea's edge, rolling as it goes.
+        const edge = seaEdge(thing.x, isReducedMotion ? s.t * 0.35 : s.t);
+        mesh.position.set(thing.x, 0.02, edge - 0.12);
+        if (!isReducedMotion) TURN.x += (edge + 4.5) * 2.2;
+      } else if (thing.hide === "sand") {
+        // Deep at first: a bright corner is all there is to see.
+        const u = s.gone.get(thing.id) ?? 0;
+        mesh.position.set(thing.x, -0.03 - 0.16 * (1 - u), thing.z);
+        TURN.z += 0.7 * (1 - u);
+      } else
+        mesh.position.set(
+          thing.x,
+          thing.hide === "pool" ? -0.06 : -0.03,
+          thing.z
+        );
+      mesh.quaternion.setFromEuler(TURN);
       mesh.scale.setScalar(k);
     }
 
     // After a while with no find, one near us catches the sun.
     const next = lay
-      .filter((l) => !got.includes(l.id))
+      .filter((l) => l.hide === "open" && !got.includes(l.id))
       .sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x))[0];
     const wink = next && !now ? Math.max(0, Math.sin(s.sinceFind * 1.5)) : 0;
     parts.star.visible = wink > 0 && s.sinceFind > 5;

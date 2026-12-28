@@ -17,7 +17,19 @@ import {
   TOYS_PER_BOX,
   boxesOfWave,
 } from "../cargo";
-import { BEACH_HALF_M, LITTER, beachFinds, beachLayout } from "../beach";
+import {
+  BEACH_DUCK,
+  BEACH_HALF_M,
+  beachFind,
+  beachFinds,
+  beachVisit,
+  bucketOf,
+  LITTER,
+  RARE,
+  SAME_SPOT_M,
+  TOYS_A_VISIT,
+  type BeachVisit,
+} from "../beach";
 import { rollPeaks, spillOf } from "../spill";
 import { toyEnd, toyMoments } from "../words";
 
@@ -88,16 +100,75 @@ describe("the toy spill", () => {
 });
 
 describe("the beach", () => {
-  it("lays all eight toys and the litter apart, on the sand, every tide", () => {
-    expect(beachFinds()).toHaveLength(8);
-    for (let tide = 0; tide < 30; tide += 1) {
-      const things = beachLayout(tide);
-      expect(new Set(things.map((t) => t.id)).size).toBe(8 + LITTER.length);
+  const seeds = Array.from({ length: 200 }, (_, i) => (i + 0.5) / 200);
+
+  it("lays everything out apart, with some toys hidden each way", () => {
+    for (const seed of seeds) {
+      const { things, toys } = beachVisit(seed);
+      expect(new Set(things.map((t) => t.id)).size).toBe(things.length);
+      expect(toys).toHaveLength(TOYS_A_VISIT);
+      expect(things.map((t) => t.id)).toEqual(
+        expect.arrayContaining([...toys, ...LITTER.map((l) => l.id)])
+      );
+      const hides = things
+        .filter((t) => toys.includes(t.id))
+        .map((t) => t.hide);
+      for (const hide of ["open", "sand", "weed", "pool", "wave"])
+        expect(hides).toContain(hide);
       const xs = things.map((t) => t.x).sort((a, b) => a - b);
       expect(xs[0]).toBeGreaterThan(-BEACH_HALF_M);
       expect(xs[xs.length - 1]).toBeLessThan(BEACH_HALF_M);
       for (let i = 1; i < xs.length; i += 1)
         expect(xs[i] - xs[i - 1]).toBeGreaterThan(1);
+    }
+  });
+
+  it("never puts a toy where it was on the visit before", () => {
+    let last: BeachVisit | null = null;
+    for (const seed of seeds) {
+      const visit: BeachVisit = beachVisit(seed, [], last);
+      for (const t of last ? visit.things : []) {
+        const was = last!.things.find((l) => l.id === t.id);
+        if (was && beachFind(t.id))
+          expect(Math.abs(was.x - t.x)).toBeGreaterThanOrEqual(SAME_SPOT_M);
+      }
+      last = visit;
+    }
+  });
+
+  it("brings what is not in the bucket yet, so the set can be finished", () => {
+    const saved = beachFinds()
+      .map((f) => f.id)
+      .slice(0, 9);
+    const { toys } = beachVisit(0.3, saved);
+    for (const f of beachFinds())
+      if (!saved.includes(f.id)) expect(toys).toContain(f.id);
+  });
+
+  it("brings the rare one now and then, and never counts it or the duck", () => {
+    const visits = seeds.map((s) => beachVisit(s, [], null, true));
+    const rare = visits.filter((v) => v.things.some((t) => t.id === RARE.id));
+    expect(rare.length).toBeGreaterThan(15);
+    expect(rare.length).toBeLessThan(70);
+    for (const v of visits) {
+      expect(v.toys).not.toContain(RARE.id);
+      expect(v.toys).not.toContain(BEACH_DUCK.id);
+      expect(v.things.map((t) => t.id)).toContain(BEACH_DUCK.id);
+    }
+    expect(beachVisit(0.5).things.map((t) => t.id)).not.toContain(
+      BEACH_DUCK.id
+    );
+  });
+
+  it("keeps an old save's finds in the bucket, and no id it doesn't know", () => {
+    expect(bucketOf(["octopus", "shark", "gone"]).map((f) => f.id)).toEqual([
+      "octopus",
+      "shark",
+    ]);
+    expect(bucketOf([RARE.id])).toEqual([RARE]);
+    for (const f of [...beachFinds(), RARE]) {
+      expect(f.source).toMatch(/^https:/);
+      expect(f.id).toMatch(/^[a-z0-9-]{1,48}$/);
     }
   });
 });

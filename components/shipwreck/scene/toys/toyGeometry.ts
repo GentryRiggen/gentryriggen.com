@@ -321,7 +321,9 @@ export type BeachShape =
   | "cup"
   | "rope"
   | "top"
-  | "can";
+  | "can"
+  | "net"
+  | "cutlass";
 
 export function beachGeometry(shape: BeachShape): BufferGeometry {
   switch (shape) {
@@ -476,6 +478,47 @@ export function beachGeometry(shape: BeachShape): BufferGeometry {
     case "top":
       return build([
         { g: new CylinderGeometry(1.1, 1.15, 0.8, 18), at: [0, 0.4, 0] },
+      ]);
+    case "net":
+      // A square of rigging: ropes both ways, a little slack in them.
+      return build(
+        [0, 1].flatMap((way) =>
+          [-2, -1, 0, 1, 2].map((i): Part => {
+            const at = (u: number): [number, number, number] => {
+              const y = 0.35 + 0.5 * (1 - (u / 2.6) ** 2) + 0.1 * way;
+              return way ? [u, y, i * 1.1] : [i * 1.1, y, u];
+            };
+            return {
+              g: limb([at(-2.6), at(-1), at(1), at(2.6)], 0.17, 0.17, 6, 6),
+            };
+          })
+        )
+      );
+    case "cutlass":
+      return build([
+        {
+          g: limb(
+            [
+              [-0.6, 0.7, 0],
+              [1.2, 0.7, 0.1],
+              [2.8, 0.7, 0.5],
+              [4.1, 0.7, 1.3],
+            ],
+            0.52,
+            0.2,
+            10,
+            8
+          ),
+          scale: [1, 1, 1],
+        },
+        { g: box(0.4, 0.5, 2), at: [-0.7, 0.7, 0] },
+        {
+          g: new CylinderGeometry(0.3, 0.3, 1.7, 10),
+          c: 0x5a4030,
+          at: [-1.6, 0.7, 0],
+          rot: [0, 0, Math.PI / 2],
+        },
+        { g: ball(0.42, 10, 8), at: [-2.5, 0.7, 0] },
       ]);
     case "can":
       return build([

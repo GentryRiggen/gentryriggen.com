@@ -509,6 +509,8 @@ export interface ShipwreckBeachHooks {
     found: number;
     bagged: number;
     held: string | null;
+    /** What the sea brought this visit, and how each thing hides. */
+    things: { id: string; hide: string; x: number }[];
   };
   /** Where a thing lies on the screen (px), or null. */
   spot(id: string): [number, number] | null;

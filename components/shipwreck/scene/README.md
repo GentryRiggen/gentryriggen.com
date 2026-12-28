@@ -2253,8 +2253,13 @@ pour out (10 s), 310,000 and 240,000 with the ducks out (40 s).
 
 The beach (`components/shipwreck/beach/`, words and layout in
 `lib/shipwreck/toys/beach.ts`) is its own screen with its own canvas. Its
-eight finds are her dive's (`dive/finds.ts`), so the sticker book and a
-dive to her share them. Her run waits at its end for the way back.
+eight first finds are her dive's (`dive/finds.ts`), so the sticker book and
+a dive to her share them. Since 1.92 three more and a rare one are the
+beach's own (`EXTRAS`, `RARE`: saved in the same `found` list, in no
+sticker), `beachVisit` lays out a new hunt every visit (never a toy where it
+last lay; sand to brush, seaweed to lift, a rock pool, a wave, and decoys),
+and `Bucket.tsx` shows everything found, its pictures taken from the models.
+The pretend duck is never counted or saved. Her run waits at its end for the way back.
 
 ## The Queen Anne's Revenge's evening (1.88)
 

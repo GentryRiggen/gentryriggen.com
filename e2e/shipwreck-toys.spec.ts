@@ -88,18 +88,40 @@ test("spills the toys, sends another wave and goes to the beach", async ({
   await page.waitForFunction(
     () => window.__shipwreckBeach?.info().isReady === true
   );
-  await page.evaluate(() => window.__shipwreckBeach!.pick("octopus"));
+  // The pretend duck came too, as the ducks were out: it is never kept.
+  const pick = (id: string) =>
+    page.evaluate((i) => window.__shipwreckBeach!.pick(i), id);
+  await pick("duck");
   await expect(page.getByTestId("shipwreck-beach-find")).toContainText(
-    "octopus"
+    "pretend"
   );
   await page.getByTestId("shipwreck-beach-next").click();
+  // A buried toy: three strokes of sand, then it can be picked up.
+  const buried = await page.evaluate(
+    () =>
+      window
+        .__shipwreckBeach!.info()
+        .things.find((t) => t.hide === "sand" && !t.id.startsWith("decoy"))!.id
+  );
+  for (let i = 0; i < 3; i += 1) {
+    await pick(buried);
+    await expect(page.getByTestId("shipwreck-beach-find")).toHaveCount(0);
+  }
+  await pick(buried);
+  await expect(page.getByTestId("shipwreck-beach-find")).toBeVisible();
+  await page.getByTestId("shipwreck-beach-next").click();
+  await page.getByTestId("shipwreck-beach-bucket").click();
+  await page.getByTestId(`shipwreck-beach-shelf-${buried}`).click();
+  await expect(page.getByTestId("shipwreck-beach-shelf-words")).toBeVisible();
+  await expect(page.getByTestId("shipwreck-beach-shelf-duck")).toHaveCount(0);
+  await page.getByTestId("shipwreck-beach-shelf-close").click();
   await page.getByTestId("shipwreck-beach-back").click();
   await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
 
   // Kept: a found toy counts on the next visit.
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("shipwreck:v1")))
-    .toContain("octopus");
+    .toContain(`"${buried}"`);
 });
 
 test("no toy gets out past the extra-strong chains", async ({ page }) => {

@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.92.0",
+    date: "2026-12-28",
+    title: "More to find on the beach",
+    highlights: [
+      "The toys on the Tokio Express's beach hide in new spots every visit, never where they were last time",
+      "Some are tricky now: rub the sand away, lift the seaweed, look in the rock pool, or catch one rolling in with a wave. Watch out for heaps with nothing in them!",
+      "New toys to find, all from the real spill: a daisy, a little ship's net and a cutlass",
+      "One very rare toy only turns up now and then. Which one? You'll know it when you see it",
+      "My bucket: look at everything you have found so far, and read about each one again. Toys you found before are already in it",
+      "Send the ducks out first and a pretend duck comes to the beach too, just for fun",
+      "The dragon is black now. The real ones were black or green",
+    ],
+  },
+  {
     version: "1.91.0",
     date: "2026-12-28",
     title: "A parrot, a treasure map and your own pirate flag",
