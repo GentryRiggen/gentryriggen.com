@@ -141,6 +141,8 @@ export interface ShipwreckSceneHooks {
   getEvents(): { kind: string; t: number; realT: number; index?: number }[];
   getState(): ScenePlaybackInfo;
   /** Last frame's draw calls and triangles (every pass) and the camera. */
+  /** The toys (and the giant duck) on screen, CSS px (the toy spill). */
+  toySpots(): { kind: string; x: number; y: number }[];
   getRenderInfo(): {
     calls: number;
     triangles: number;

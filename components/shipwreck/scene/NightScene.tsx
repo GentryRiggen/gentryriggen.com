@@ -477,6 +477,7 @@ export default function NightScene({
             store={store}
             runtime={runtime}
             spec={spec}
+            reducedMotion={reducedMotion}
           />
         )}
         {spec.hoses && story !== "felicity" && (

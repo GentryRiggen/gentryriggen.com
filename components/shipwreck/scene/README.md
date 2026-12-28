@@ -2236,8 +2236,20 @@ it is a pure function of the shown time, so it scrubs both ways:
   are eight loads, then they come round again.
 - The ducks are pretend and always say so: they fell off another ship.
 
-High tier: about 430,000 triangles with the ducks out, 43 calls; medium
-about 270,000 as the toys pour out.
+- Tapping a toy (1.90, `lib/shipwreck/toys/taps.ts`): three turns a kind,
+  dealt so none comes twice running; `toyPlay.ts` moves it by the wall
+  clock (a paused storm too), `puffs.ts` is its smoke and splashes,
+  `audio/toyVoices.ts` its sounds. Only a short press that hardly moves is a
+  tap: `runtime.toyTouch` keeps the camera on its shot until a drag, and a
+  tapped toy is no half of a double-tap. Reduced motion: it only swells.
+- The giant duck (1.90, `giantAt`): pretend, with "Ducks too!", drifting
+  past her port side; what floats is nudged round it, and it ducks under
+  while a rescue ship is there.
+- Each kind is two meshes, near and plainer (`NEAR_PX`), and only the toys
+  on screen are drawn.
+
+Medium tier, before and after 1.90: 269,000 and 227,000 triangles as the toys
+pour out (10 s), 310,000 and 240,000 with the ducks out (40 s).
 
 The beach (`components/shipwreck/beach/`, words and layout in
 `lib/shipwreck/toys/beach.ts`) is its own screen with its own canvas. Its
