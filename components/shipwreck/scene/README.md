@@ -2288,9 +2288,18 @@ Blackbeard on the poop and eleven hands aft of the mast that falls; they leave
 as the first boat goes, and he leaves when `runtime.captainT` says he is at the
 rail (the last to jump) or, with nobody jumping, steering the last boat.
 
-### The kraken (1.93)
+### The kraken (1.93; more ships 1.94)
 
-The Kraken button (her own story only) starts another run of the same ship:
+It comes for every ship with an entry in `KRAKEN_SHIPS` (how to add one:
+`lib/shipwreck/kraken/README.md`), from "Meet the kraken" on the start
+screen; the Queen Anne's Revenge has a Kraken button in her own evening too.
+All of it (arms, foam, shadow, haze, camera) grows with the entry's `scale`.
+What a ship without `RevengeShip`'s guns fights with is
+`kraken/KrakenDefence.tsx`: a broadside, rockets or fire hoses, ordered by the
+same one button (`cannonStore`). No lights: a rocket's bang goes through
+`runtime.flash`, the jets are one draw (`arcRibbon`).
+
+It is another run of the same ship:
 `krakenSpec` (`lib/shipwreck/kraken/run.ts`), out in deep, still water. Two
 runs, one after the other in the same spot:
 

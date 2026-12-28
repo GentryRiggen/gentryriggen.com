@@ -421,9 +421,10 @@ export interface KrakenRuntime {
   /** Where to aim at each arm (earth: x, y level, z up), by its index, and
    *  which side of her it is on (+1 port). */
   aims: { x: number; y: number; z: number; side: 1 | -1 }[];
-  /** A cannonball has struck arm `i` at this place (earth). */
-  struck(i: number, x: number, y: number, z: number): void;
-  /** Somebody has fired her guns in this fight. */
+  /** A cannonball has struck arm `i` at this place (earth), or something
+   *  worth `balls` of them. */
+  struck(i: number, x: number, y: number, z: number, balls?: number): void;
+  /** Somebody has fought back in this fight. */
   hasFired: boolean;
 }
 

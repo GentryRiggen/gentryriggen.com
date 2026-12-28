@@ -32,6 +32,8 @@ export const KIND = {
   drops: 6,
   /** And the fine white mist it leaves in the air. */
   mist: 7,
+  /** A distress rocket's white star, burning as it falls. */
+  star: 8,
 } as const;
 export type PuffKind = (typeof KIND)[keyof typeof KIND];
 
@@ -68,6 +70,11 @@ const VERTEX = /* glsl */ `
       p += aVel * a;
       size = 2.1 + 1.7 * seed;
       alpha = 1.0 - u;
+    } else if (kind > 7.5) {
+      p += aVel * (1.0 - exp(-a * 1.7)) / 1.7 - vec3(0.0, 2.6 * a * a, 0.0);
+      size = (0.3 + 0.42 * seed) * (1.0 - 0.45 * u);
+      alpha = (0.72 + 0.28 * sin(a * 13.0 + seed * 60.0))
+        * (1.0 - smoothstep(0.5, 1.0, u));
     } else {
       p += aVel * a - vec3(0.0, 4.905 * a * a, 0.0);
       if (kind < 2.5) {
@@ -133,6 +140,9 @@ const FRAGMENT = /* glsl */ `
       if (abs(p.x * cos(vSeed * 6.0) + p.y * sin(vSeed * 6.0)) > 0.17) discard;
     } else if (vKind < 4.5) {
       c = vec3(0.012);
+    } else if (vKind > 7.5) {
+      c = mix(vec3(1.5, 1.45, 1.3), vec3(3.6, 3.6, 3.5), 1.0 - r);
+      a *= (1.0 - r) * (1.0 - r);
     } else if (vKind > 6.5) {
       // Mist: soft right out to its edge.
       c = uLight;

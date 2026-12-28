@@ -18,6 +18,7 @@ export type IconName =
   | "chest"
   | "treasure-map"
   | "cannon"
+  | "hose"
   | "kraken"
   | "tide"
   | "hatch"
@@ -196,6 +197,8 @@ const PATHS: Record<IconName, string> = {
   // A cannon on its carriage, a puff at its mouth.
   cannon:
     "M3 11l12-4 1.500 4.500-12 3.500zM5 14.500l-1 3h9l1-6M6.500 21a1.800 1.800 0 1 0 0-3.500 1.800 1.800 0 0 0 0 3.500zM19 6l2-1.500M19.500 9H22M18.500 11.500l2 1.500",
+  // A fire hose's nozzle, its jet arching away into drops.
+  hose: "M3 20l5.5-5.5M2 15.500l6.500 6.500M8 12.500l3.500 3.500 2-2-3.500-3.500zM13 11.500c2-3.500 4.500-5 8-5M15 14c1.500-2 3.200-3 6-3M20.500 15h.01M18.500 18h.01M21 19h.01",
   // A treasure chest, its curved lid and its lock.
   chest:
     "M3 11.500V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2.500zM3 11.500h18V20H3zM10 10h4v4.500h-4z",

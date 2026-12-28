@@ -66,7 +66,7 @@ export function buildDive(
   livery: string | null = null
 ): BuiltDive {
   const lie = wreckLie(track, spec);
-  const site = siteFor(storyIdOf(spec), lie.depthM);
+  const site = siteFor(storyIdOf(spec), lie.depthM, spec.id);
   const targets: DiveRuntime["targets"] = [];
   for (const f of findsFor(spec.id)) {
     // Not in the paint she wears (the Olympic's dazzle has no names).

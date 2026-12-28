@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import GameMenu from "@/components/game-kit/menu/GameMenu";
 import { soundSwitch } from "@/components/game-kit/menu/channelSwitches";
 import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { canMeetKraken } from "@/lib/shipwreck/kraken/run";
 import { isRamMode } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import { defaultWreckOf, getShip, specFor } from "@/lib/shipwreck/ships";
@@ -89,6 +90,8 @@ interface TitleScreenProps {
   onMovie?: () => void;
   /** The Titanic's last night, the film (1.72): offered on her own story. */
   onFilm?: () => void;
+  /** The kraken comes for her (1.94): offered on the ships it knows. */
+  onKraken?: () => void;
   /** The Tokio Express's beach, with no need to play her storm first. */
   onBeach?: () => void;
   onWhatIf: () => void;
@@ -273,6 +276,7 @@ export default function TitleScreen({
   onRealNight,
   onMovie,
   onFilm,
+  onKraken,
   onBeach,
   onWhatIf,
   livery = null,
@@ -542,46 +546,64 @@ export default function TitleScreen({
                 Last time
               </button>
             )}
-            {onBeach && ship === "tokio" && !crossover && !ram && (
-              <button
-                type="button"
-                data-testid="shipwreck-beach-title"
-                onClick={onBeach}
-                className={`pointer-events-auto absolute bottom-2 right-3 z-[1] flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-amber-100 bg-amber-200 p-1 pl-2 pr-3 text-left text-sm font-semibold leading-tight text-slate-950 hover:bg-amber-100 active:scale-95 ${FOCUS}`}
-              >
-                <span aria-hidden="true" className="block w-14 sm:w-16">
-                  <SurfingOctopus />
-                </span>
-                <span>
-                  Find toys
-                  <br />
-                  on the beach
-                </span>
-              </button>
-            )}
-            {onFilm && ship === "titanic" && !crossover && !ram && (
-              <button
-                type="button"
-                data-testid="shipwreck-film-open"
-                aria-label="Watch the film: the Titanic's last night"
-                onClick={onFilm}
-                className={`pointer-events-auto absolute bottom-2 right-3 z-[1] flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-amber-100 bg-amber-200 p-1 pr-3 text-left text-sm font-semibold leading-tight text-slate-950 hover:bg-amber-100 active:scale-95 ${FOCUS}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={FILM_PICTURE}
-                  alt=""
-                  width={160}
-                  height={100}
-                  className="h-12 w-auto rounded-lg sm:h-16 short:h-10"
-                />
-                <span>
-                  Watch
-                  <br />
-                  her last night
-                </span>
-              </button>
-            )}
+            <div className="absolute bottom-2 right-3 z-[1] flex flex-col items-end gap-2 short:flex-row-reverse short:items-end">
+              {onBeach && ship === "tokio" && !crossover && !ram && (
+                <button
+                  type="button"
+                  data-testid="shipwreck-beach-title"
+                  onClick={onBeach}
+                  className={`pointer-events-auto flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-amber-100 bg-amber-200 p-1 pl-2 pr-3 text-left text-sm font-semibold leading-tight text-slate-950 hover:bg-amber-100 active:scale-95 ${FOCUS}`}
+                >
+                  <span aria-hidden="true" className="block w-14 sm:w-16">
+                    <SurfingOctopus />
+                  </span>
+                  <span>
+                    Find toys
+                    <br />
+                    on the beach
+                  </span>
+                </button>
+              )}
+              {onFilm && ship === "titanic" && !crossover && !ram && (
+                <button
+                  type="button"
+                  data-testid="shipwreck-film-open"
+                  aria-label="Watch the film: the Titanic's last night"
+                  onClick={onFilm}
+                  className={`pointer-events-auto flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-amber-100 bg-amber-200 p-1 pr-3 text-left text-sm font-semibold leading-tight text-slate-950 hover:bg-amber-100 active:scale-95 ${FOCUS}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={FILM_PICTURE}
+                    alt=""
+                    width={160}
+                    height={100}
+                    className="h-12 w-auto rounded-lg sm:h-16 short:h-10"
+                  />
+                  <span>
+                    Watch
+                    <br />
+                    her last night
+                  </span>
+                </button>
+              )}
+              {onKraken && !ram && canMeetKraken(specFor(ship, wreck)) && (
+                <button
+                  type="button"
+                  data-testid="shipwreck-kraken-title"
+                  aria-label="Meet the kraken"
+                  onClick={onKraken}
+                  className={`pointer-events-auto flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-teal-200/60 bg-teal-950/90 py-1 pl-2 pr-3 text-left text-sm font-semibold leading-tight text-teal-50 hover:bg-teal-900 active:scale-95 ${FOCUS}`}
+                >
+                  <Icon name="kraken" className="size-9 shrink-0" />
+                  <span>
+                    Meet
+                    <br />
+                    the kraken
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Under her: what to do. */}

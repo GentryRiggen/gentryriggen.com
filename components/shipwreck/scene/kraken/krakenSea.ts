@@ -5,17 +5,19 @@ import { ARM_COUNT } from "@/lib/shipwreck/kraken/fight";
  * What the kraken does to the sea, on one sheet of water just over it: its
  * huge shadow sliding in under her, the bubbles boiling up, foam where each
  * arm breaks the surface, and the whirl it leaves as it drags her down.
+ * It grows with the kraken: everything in it is measured at size 1.
  */
 export const KRAKEN_SEA_SIZE_M = 420;
 
 const VERTEX = /* glsl */ `
+  uniform float uK;
   varying vec2 vAt;
   varying float vDist;
   void main() {
     vec4 w = modelMatrix * vec4(position, 1.0);
-    vAt = vec2(w.x, -w.z);
+    vAt = vec2(w.x, -w.z) / max(uK, 0.01);
     vec4 mv = viewMatrix * w;
-    vDist = -mv.z;
+    vDist = -mv.z / max(uK, 0.01);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -120,10 +122,11 @@ export const KRAKEN_SEA_GLSL = { vertex: VERTEX, fragment: FRAGMENT } as const;
 
 export class KrakenSea {
   readonly mesh: Mesh<PlaneGeometry, ShaderMaterial>;
-  /** Each arm at the surface: x, y (earth), how much of it, how rough. */
+  /** Each arm at the surface: x, y (earth, at size 1), how much of it, how
+   *  rough. */
   readonly arms = Array.from({ length: ARM_COUNT }, () => new Vector4());
 
-  constructor() {
+  constructor(private readonly k: number) {
     const material = new ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
@@ -131,8 +134,9 @@ export class KrakenSea {
       depthWrite: false,
       uniforms: {
         uT: { value: 0 },
+        uK: { value: k },
         uArms: { value: this.arms },
-        /** x, y (earth), its heading, how dark. */
+        /** x, y (earth, at size 1), its heading, how dark. */
         uShadow: { value: new Vector4() },
         uBoil: { value: 0 },
         uWhirl: { value: 0 },
@@ -144,8 +148,14 @@ export class KrakenSea {
     this.mesh = new Mesh(plane, material);
     this.mesh.name = "kraken-sea";
     this.mesh.position.y = 0.06;
+    this.mesh.scale.set(k, 1, k);
     this.mesh.renderOrder = 1;
     this.mesh.frustumCulled = false;
+  }
+
+  /** Arm `i` breaks the surface at x, y (earth, m). */
+  place(i: number, x: number, y: number, much: number, rough: number): void {
+    this.arms[i].set(x / this.k, y / this.k, much, rough);
   }
 
   dispose(): void {

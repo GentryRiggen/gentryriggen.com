@@ -40,7 +40,7 @@ import {
   steeringWorksSpec,
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
-import { krakenSpec } from "@/lib/shipwreck/kraken/run";
+import { krakenSpec, offersDive } from "@/lib/shipwreck/kraken/run";
 import {
   RAM_ANGLE_DEG,
   type RamChoice,
@@ -1316,7 +1316,7 @@ export default function Shipwreck() {
     if (!s.startDive(from, foundOf(currentShipwreckSave(), s.ship))) return;
     trackCamera("dive");
   }, []);
-  /** The kraken comes for her (the Queen Anne's Revenge, 1.93). */
+  /** The kraken comes for her (`KRAKEN_SHIPS`). */
   const meetKraken = useCallback(
     () => startRun("whatif", { ids: [], kraken: true }),
     [startRun]
@@ -1619,6 +1619,7 @@ export default function Shipwreck() {
             setDrawn(null);
             setScreen("film");
           }}
+          onKraken={meetKraken}
           modes={{
             onShipCrash: () => {
               // Ram mode for her, as the wreck tray's Ship crash card: the
@@ -1850,7 +1851,7 @@ export default function Shipwreck() {
               playback.getState().track,
               playback.getState().done,
               playback.getState().ram !== null
-            )
+            ) && offersDive(runSpec)
               ? () => beginDive("end")
               : undefined
           }

@@ -30,9 +30,16 @@ import {
   type Fight,
 } from "@/lib/shipwreck/kraken/fight";
 import { KRAKEN_TIMES } from "@/lib/shipwreck/kraken/run";
+import {
+  heldOf,
+  krakenShipOf,
+  type Grip,
+  type Held,
+} from "@/lib/shipwreck/kraken/ships";
 import { sayKraken } from "@/lib/shipwreck/kraken/store";
 import { fightLine, lostLine } from "@/lib/shipwreck/kraken/words";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
+import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { KIND, Puffs } from "../revenge/puffs";
 import type { KrakenRuntime, SceneRuntime } from "../runtime";
 import { KrakenArms } from "./armMesh";
@@ -40,8 +47,9 @@ import { krakenBody } from "./krakenBody";
 import { KrakenSea } from "./krakenSea";
 
 /**
- * The kraken round the Queen Anne's Revenge (README, "The kraken"): its
- * shadow, its arms and the sea about them. The rules and the arms' curves
+ * The kraken round a ship (README, "The kraken"; which ships, and how big
+ * it is for each: `lib/shipwreck/kraken/ships.ts`): its shadow, its arms
+ * and the sea about them. The rules and the arms' curves
  * are `lib/shipwreck/kraken/`; this plays the fight on the run's own time
  * (a pause freezes it), draws it, and says how it rocks her
  * (`runtime.kraken.sway`, read by the ship's rig in the next frame).
@@ -52,6 +60,7 @@ import { KrakenSea } from "./krakenSea";
 interface KrakenProps {
   store: PlaybackStore;
   runtime: SceneRuntime;
+  spec: ShipSpec;
   isLow: boolean;
   reducedMotion: boolean;
 }
@@ -79,12 +88,15 @@ interface Live {
   groans: number;
 }
 
-function fresh(): Pick<Live, "fight" | "shapes" | "sides" | "from" | "held"> {
+function fresh(
+  grips: readonly Grip[],
+  her: Held
+): Pick<Live, "fight" | "shapes" | "sides" | "from" | "held"> {
   const fight = newFight(1 + Math.floor(Math.random() * 9000));
   return {
     fight,
-    shapes: fight.arms.map((_, i) => armShapes(i, fight.mirror)),
-    sides: fight.arms.map((_, i) => armSide(i, fight.mirror)),
+    shapes: fight.arms.map((_, i) => armShapes(grips, her, i, fight.mirror)),
+    sides: fight.arms.map((_, i) => armSide(grips, i, fight.mirror)),
     from: [],
     held: fight.arms.map(() => false),
   };
@@ -93,20 +105,28 @@ function fresh(): Pick<Live, "fight" | "shapes" | "sides" | "from" | "held"> {
 export default function Kraken({
   store,
   runtime,
+  spec,
   isLow,
   reducedMotion,
 }: KrakenProps) {
+  const it = krakenShipOf(spec.id);
+  if (!it) throw new Error(`No kraken for ${spec.id}`);
+  const her = useMemo(() => heldOf(spec), [spec]);
+  /** How big it all is, and how much slower things that size move. */
+  const size = her.k;
+  const pace = Math.sqrt(size);
   const parts = useMemo(
     () => ({
       arms: new KrakenArms(),
-      sea: new KrakenSea(),
+      sea: new KrakenSea(size),
       body: krakenBody(),
       puffs: new Puffs(isLow ? 700 : 1500),
     }),
-    [isLow]
+    [isLow, size]
   );
   useEffect(() => {
     const { arms, sea, body, puffs } = parts;
+    body.group.scale.setScalar(size);
     puffs.points.name = "kraken-puffs";
     (puffs.material.uniforms.uLight.value as Color).setRGB(0.62, 0.64, 0.62);
     (puffs.material.uniforms.uShade.value as Color).setRGB(0.3, 0.33, 0.35);
@@ -123,7 +143,7 @@ export default function Kraken({
       body.dispose();
       puffs.dispose();
     };
-  }, [parts, runtime]);
+  }, [parts, runtime, size]);
 
   const live = useRef<Live | null>(null);
   const shared = useMemo<KrakenRuntime>(
@@ -161,11 +181,12 @@ export default function Kraken({
       one: new Vector3(1, 1, 1),
       a: new Vector3(),
       b: new Vector3(),
-      radius: Float32Array.from({ length: KNOTS }, (_, i) =>
-        armRadius(alongArm(i))
+      radius: Float32Array.from(
+        { length: KNOTS },
+        (_, i) => size * armRadius(alongArm(i))
       ),
     }),
-    []
+    [size]
   );
 
   useFrame((state, delta) => {
@@ -175,7 +196,7 @@ export default function Kraken({
     const { arms, sea, puffs, body: beast } = parts;
     const h = state.size.height * state.viewport.dpr;
     const fov = "fov" in state.camera ? (state.camera.fov as number) : 42;
-    puffs.frame(now, h / (2 * Math.tan((fov * Math.PI) / 360)));
+    puffs.frame(now, (size * h) / (2 * Math.tan((fov * Math.PI) / 360)));
     const diving = runtime.dive !== null;
     const run = s.kraken;
     const shown = !!body && !!run && !diving;
@@ -191,7 +212,7 @@ export default function Kraken({
       !l || (run === "fight" && (l.run !== "fight" || s.t < l.t - 0.05));
     if (!l || isNew) {
       l = {
-        ...fresh(),
+        ...fresh(it.grips, her),
         t: s.t,
         run,
         sway: { roll: 0, pitch: 0, heave: 0 },
@@ -223,13 +244,13 @@ export default function Kraken({
         puffs.add(
           isMist ? KIND.mist : KIND.drops,
           now + Math.random() * 0.15,
-          isMist ? 1.2 + Math.random() * 1.2 : 0.35 + up * 0.17,
-          x + Math.cos(a) * r * wide * 0.4,
+          pace * (isMist ? 1.2 + Math.random() * 1.2 : 0.35 + up * 0.17),
+          x + size * Math.cos(a) * r * wide * 0.4,
           0.1,
-          -y + Math.sin(a) * r * wide * 0.4,
-          Math.cos(a) * r * wide * (isMist ? 0.5 : 1),
-          up * (0.3 + 0.7 * Math.random()) * (isMist ? 0.55 : 1),
-          Math.sin(a) * r * wide * (isMist ? 0.5 : 1)
+          -y + size * Math.sin(a) * r * wide * 0.4,
+          pace * Math.cos(a) * r * wide * (isMist ? 0.5 : 1),
+          pace * up * (0.3 + 0.7 * Math.random()) * (isMist ? 0.55 : 1),
+          pace * Math.sin(a) * r * wide * (isMist ? 0.5 : 1)
         );
       }
     };
@@ -252,11 +273,11 @@ export default function Kraken({
       if (crossed(2.6)) cannonSound("kraken-bubbles", 1);
       if (crossed(5.4) || crossed(FIRST_ARM_S + 7))
         cannonSound("kraken-groan", 0.8);
-      sayKraken(fightLine(f, shared.hasFired));
+      sayKraken(fightLine(f, shared.hasFired, it.words.hint));
     } else {
       clock = 1000 + s.t;
       shared.fight = null;
-      sayKraken(lostLine(s.t, s.track?.sankAtT ?? null));
+      sayKraken(lostLine(s.t, s.track?.sankAtT ?? null, it.words.gone));
     }
     const sank = s.track?.sankAtT ?? null;
     /** 0 round her, 1 gone (the lost run, once she is well under). */
@@ -310,6 +331,7 @@ export default function Kraken({
         reducedMotion ? clock * 0.5 : clock,
         arm.seed,
         swayAmount,
+        size,
         k.p,
         k.ins
       );
@@ -347,10 +369,13 @@ export default function Kraken({
             pose.flinch +
             4 * pose.rise * (1 - pose.rise) +
             (pose.slap > 0 && pose.slap < 1 ? 1 : 0);
-          sea.arms[i].set(
+          sea.place(
+            i,
             k.b.x,
             -k.b.z,
-            Math.min(1, pose.rise * 3) * (1 - gone) * (body.z > -8 ? 1 : 0),
+            Math.min(1, pose.rise * 3) *
+              (1 - gone) *
+              (body.z > -her.wl - 4.2 * size ? 1 : 0),
             Math.min(1, busy)
           );
         }
@@ -370,8 +395,9 @@ export default function Kraken({
       if (!arm.hasRisen && clock > arm.upAt + 0.5) {
         arm.hasRisen = true;
         if (clock - arm.upAt < 2) {
-          const p = sea.arms[i];
-          splash(p.x, p.y, 130, 10, 4.5);
+          const g = l.shapes[i].grip.p[DEEP];
+          k.a.set(g[0], 0, -g[1]).applyMatrix4(k.level);
+          splash(k.a.x, -k.a.z, 130, 10, 4.5);
           cannonSound("kraken-rise", 0.7);
         }
       }
@@ -385,13 +411,13 @@ export default function Kraken({
           puffs.add(
             KIND.wood,
             now + Math.random() * 0.2,
-            1.4 + Math.random(),
+            pace * (1.4 + Math.random()),
             k.a.x,
             k.a.y,
             k.a.z,
-            (Math.random() - 0.5) * 6,
-            2 + Math.random() * 4,
-            (Math.random() - 0.5) * 6
+            pace * (Math.random() - 0.5) * 6,
+            pace * (2 + Math.random() * 4),
+            pace * (Math.random() - 0.5) * 6
           );
       } else if (pose.hold < 0.5) l.held[i] = false;
       if (
@@ -414,11 +440,11 @@ export default function Kraken({
         const n = DEEP + 6 + Math.floor(Math.random() * (KNOTS - DEEP - 10));
         const j = n * 3;
         k.a.set(k.p[j], k.p[j + 2], -k.p[j + 1]).applyMatrix4(k.level);
-        if (k.a.y > 1)
+        if (k.a.y > size)
           puffs.add(
             KIND.drops,
             now,
-            Math.min(1.5, Math.sqrt(k.a.y / 4.9)),
+            Math.min(1.5 * pace, Math.sqrt(k.a.y / 4.9)),
             k.a.x,
             k.a.y - k.radius[n],
             k.a.z,
@@ -453,7 +479,10 @@ export default function Kraken({
         if (since >= 0 && since < 4)
           roll -= 0.03 * calm * Math.exp(-since * 3) * Math.sin(since * 9);
       }
-      roll = Math.max(-0.2, Math.min(0.2, roll));
+      // (The bigger she is, the less.)
+      roll = it.rock * Math.max(-0.2, Math.min(0.2, roll));
+      pitch *= it.rock;
+      heave *= pace;
     }
     const ease = 1 - Math.exp(-(run === "lost" ? delta : dt) * 1.7);
     const w = shared.sway;
@@ -465,7 +494,7 @@ export default function Kraken({
     const u = sea.mesh.material.uniforms;
     const wall = reducedMotion ? clock * 0.4 : now;
     u.uT.value = wall % 600;
-    u.uHer.value.set(body.x, body.y);
+    u.uHer.value.set(body.x / size, body.y / size);
     sea.mesh.position.set(body.x, 0.06, -body.y);
     const mirror = f.mirror;
     if (run === "fight") {
@@ -476,8 +505,8 @@ export default function Kraken({
       const y = mirror * (30 * (1 - come) - 18 * leaves);
       const heading = -mirror * 0.42 * (1 - come * 0.6);
       u.uShadow.value.set(
-        body.x + x,
-        body.y + y,
+        body.x / size + x,
+        body.y / size + y,
         heading,
         smooth((clock - 0.6) / 2.5) * (1 - 0.35 * come) * (1 - leaves)
       );
@@ -486,20 +515,24 @@ export default function Kraken({
         (1 - 0.6 * smooth((clock - 10) / 6)) *
         (1 - leaves);
       u.uWhirl.value = 0;
-      beast.group.position.set(body.x + x, -31 - 30 * leaves, -(body.y + y));
+      beast.group.position.set(
+        body.x + size * x,
+        size * (-31 - 30 * leaves),
+        -(body.y + size * y)
+      );
       beast.group.visible = leaves < 1;
     } else {
-      const down = smooth((-body.z - 4) / 9);
+      const down = smooth((-body.z - her.wl) / (9 * size));
       const after = sank === null ? 0 : smooth((s.t - sank - 3) / 14);
-      u.uShadow.value.set(body.x, body.y, 0, 0.65 * (1 - down));
+      u.uShadow.value.set(body.x / size, body.y / size, 0, 0.65 * (1 - down));
       u.uBoil.value = Math.max(0.5, down) * (1 - after);
       u.uWhirl.value = down * (1 - after) * (reducedMotion ? 0.6 : 1);
-      beast.group.position.set(body.x, -31 - s.t * 1.1, -body.y);
+      beast.group.position.set(body.x, size * (-31 - s.t * 1.1), -body.y);
       beast.group.visible = s.t < 14;
       // Bubbles over her as she goes.
       if (s.playing && down > 0.05 && after < 0.6 && Math.random() < 0.5) {
         const a = Math.random() * Math.PI * 2;
-        const r = 12 * Math.sqrt(Math.random());
+        const r = 12 * size * Math.sqrt(Math.random());
         splash(
           body.x + Math.cos(a) * r,
           body.y + Math.sin(a) * r * 0.5,
@@ -517,7 +550,7 @@ export default function Kraken({
       const n = Math.random() < (isLow ? 0.35 : 0.8) ? 1 : 0;
       for (let j = 0; j < n; j += 1) {
         const a = Math.random() * Math.PI * 2;
-        const r = 7 + 11 * Math.random();
+        const r = size * (7 + 11 * Math.random());
         splash(
           body.x + Math.cos(a) * r * 1.5,
           body.y + Math.sin(a) * r,
@@ -529,12 +562,13 @@ export default function Kraken({
     }
   }, -1.7);
 
-  // A ball has struck it (`RevengeShip`).
+  // A ball has struck it (`RevengeShip`), or what else she has
+  // (`KrakenDefence`).
   useEffect(() => {
-    shared.struck = (i, x, y, z) => {
+    shared.struck = (i, x, y, z, balls = 1) => {
       const l = live.current;
       if (!l) return;
-      const how = strikeArm(l.fight, i);
+      const how = strikeArm(l.fight, i, balls);
       if (how === "miss") return;
       cannonSound(how === "flinch" ? "kraken-thud" : "kraken-groan", 1);
       const { puffs } = parts;
@@ -543,17 +577,17 @@ export default function Kraken({
         puffs.add(
           j % 5 === 0 ? KIND.mist : KIND.drops,
           now + Math.random() * 0.05,
-          0.7 + Math.random() * 0.7,
+          pace * (0.7 + Math.random() * 0.7),
           x,
           z,
           -y,
-          (Math.random() - 0.5) * 11,
-          (Math.random() - 0.2) * 8,
-          (Math.random() - 0.5) * 11
+          pace * (Math.random() - 0.5) * 11,
+          pace * (Math.random() - 0.2) * 8,
+          pace * (Math.random() - 0.5) * 11
         );
       if (how === "won") store.getState().krakenLetsGo();
     };
-  }, [shared, parts, isLow, store]);
+  }, [shared, parts, isLow, store, pace]);
 
   return (
     <>

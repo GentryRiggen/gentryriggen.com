@@ -2,9 +2,9 @@ import { canDive } from "../../dive/lie";
 import { helpFor } from "../../help";
 import { createPlaybackStore } from "../../playback";
 import { specFor } from "../../ships";
-import { revengeHB, revengeSheerZ } from "../../ships/revenge";
+import type { ShipId } from "../../ships/types";
 import { createSimRunner } from "../../sim/run";
-import { historyNote, runEndT } from "../../story";
+import { endWords, historyNote, runEndT } from "../../story";
 import { armsOn, shootAtKraken, sideToFire, type Aim } from "../aim";
 import { armShapes, armSide, bendArm, DEEP, KNOTS } from "../arms";
 import {
@@ -21,10 +21,14 @@ import {
   strikeArm,
   type Fight,
 } from "../fight";
-import { canMeetKraken, KRAKEN_TIMES, krakenSpec } from "../run";
+import { armFor, bangLight, ROCKET_WORTH, ROCKETS } from "../defence";
+import { canMeetKraken, KRAKEN_TIMES, krakenSpec, offersDive } from "../run";
+import { heldOf, KRAKEN_SHIPS, krakenShipOf } from "../ships";
 import { fightLine, KRAKEN_TRUTH, krakenEnd, lostLine } from "../words";
 
 const revenge = specFor("revenge", null);
+const SHIPS = Object.keys(KRAKEN_SHIPS) as ShipId[];
+const { grips } = krakenShipOf("revenge")!;
 const SEEDS = Array.from({ length: 30 }, (_, i) => i * 7 + 1);
 
 function at(seed: number, clock: number): Fight {
@@ -41,34 +45,52 @@ function takeOff(f: Fight, i: number) {
 }
 
 describe("the kraken's two runs", () => {
-  const play = (run: "fight" | "lost") => {
-    const spec = krakenSpec(revenge, run);
+  const play = (run: "fight" | "lost", ship: ShipId) => {
+    const spec = krakenSpec(specFor(ship), run);
     const r = createSimRunner(spec, spec.realNight, {});
     while (!r.advance(1000));
     return r.track();
   };
 
-  it("is hers alone, in her own story", () => {
-    expect(canMeetKraken(revenge)).toBe(true);
+  it("is for the ships with an entry, in their own story", () => {
+    for (const id of SHIPS) expect(canMeetKraken(specFor(id))).toBe(true);
+    expect(canMeetKraken(specFor("olympic"))).toBe(false);
     expect(canMeetKraken(specFor("revenge", "titanic"))).toBe(false);
     expect(canMeetKraken(specFor("titanic", "revenge"))).toBe(false);
     expect(krakenSpec(revenge, "fight")).toBe(krakenSpec(revenge, "fight"));
     expect(revenge.kraken).toBeUndefined();
   });
 
-  it("won: she floats, and the card comes at the end", () => {
-    const track = play("fight");
+  it.each(SHIPS)("won: the %s floats, and the card comes at the end", (id) => {
+    const track = play("fight", id);
     expect(track.outcome).toBe("floated");
     expect(runEndT(track, null, true)).toBe(KRAKEN_TIMES.end);
     expect(canDive(track, true)).toBe(false);
   });
 
-  it("lost: an ordinary sinking she can be dived to", () => {
-    const track = play("lost");
+  it.each(SHIPS)("lost: it drags the %s under in about a minute", (id) => {
+    const track = play("lost", id);
     expect(track.outcome).toBe("sank");
     expect(track.sankAtT).toBeGreaterThan(20);
-    expect(track.sankAtT).toBeLessThan(60);
-    expect(canDive(track, true)).toBe(true);
+    expect(track.sankAtT).toBeLessThan(75);
+    // Every boat is away long before she goes.
+    const boats = track.events.filter((e) => e.kind === "boat-lowered");
+    expect(boats.length).toBeGreaterThan(0);
+    for (const b of boats) expect(b.t).toBeLessThan(track.sankAtT! - 15);
+  });
+
+  it("she can be dived to, unless her real wreck is a real place", () => {
+    const dives = (id: ShipId) => offersDive(krakenSpec(specFor(id), "lost"));
+    expect(dives("revenge")).toBe(true);
+    expect(dives("icon")).toBe(true);
+    expect(dives("titanic")).toBe(false);
+    expect(offersDive(specFor("titanic"))).toBe(true);
+  });
+
+  it("none of a ship's own story comes along", () => {
+    const spec = krakenSpec(specFor("titanic"), "lost");
+    expect(spec.cause).not.toBe("iceberg");
+    expect(spec.scripted.every((e) => e.kind === "boat-lowered")).toBe(true);
   });
 });
 
@@ -138,41 +160,97 @@ describe("the fight", () => {
   });
 });
 
-describe("the arms", () => {
+describe.each(SHIPS)("the arms round the %s", (id) => {
+  const it8 = krakenShipOf(id)!;
+  const spec = specFor(id);
+  const her = heldOf(spec);
+
   it.each([1, -1] as const)("hold her without going into her (%i)", (m) => {
+    expect(it8.grips).toHaveLength(ARM_COUNT);
     for (let i = 0; i < ARM_COUNT; i += 1) {
-      const { grip } = armShapes(i, m);
+      const { grip } = armShapes(it8.grips, her, i, m);
       expect(grip.p).toHaveLength(KNOTS);
       let deepest = 0;
       for (const [x, y, z] of grip.p.slice(DEEP)) {
         // Beside her planking (under her deck's edge), not inside it.
-        if (z > revengeSheerZ(x) || z < 0) continue;
-        deepest = Math.max(deepest, revengeHB(x, z) - Math.abs(y));
+        if (z > spec.sheerZ(x) || z < 0) continue;
+        deepest = Math.max(deepest, her.edge(x, z) - Math.abs(y));
       }
-      expect(deepest).toBeLessThan(0.15);
+      expect(deepest).toBeLessThan(0.15 * her.k);
     }
   });
 
   it("come up on both sides of her, and are always real numbers", () => {
     const p = new Float32Array(KNOTS * 3);
     const ins = new Float32Array(KNOTS * 3);
-    const sides = Array.from({ length: ARM_COUNT }, (_, i) => armSide(i, 1));
+    const sides = it8.grips.map((_, i) => armSide(it8.grips, i, 1));
     expect(sides.filter((s) => s === 1)).toHaveLength(ARM_COUNT / 2);
     const f = at(9, KRAKEN_TIMES.hold);
     takeOff(f, 2);
-    for (let t = 0; t < 12; t += 1)
-      for (let i = 0; i < ARM_COUNT; i += 1) {
+    for (let i = 0; i < ARM_COUNT; i += 1) {
+      const shapes = armShapes(it8.grips, her, i, 1);
+      for (let t = 0; t < 12; t += 1) {
         const pose = armPose(f.arms[i], f.clock + t);
-        bendArm(armShapes(i, 1), pose, t, 0.4, 1, p, ins);
+        bendArm(shapes, pose, t, 0.4, 1, her.k, p, ins);
         expect([...p, ...ins].every(Number.isFinite)).toBe(true);
       }
+    }
+  });
+
+  it("she has something to fight it with", () => {
+    if (it8.defence === "cannons")
+      expect(it8.guns?.length ?? 99).toBeGreaterThan(5);
+    else expect(it8.from?.length).toBeGreaterThan(0);
+  });
+});
+
+describe("her rockets and hoses", () => {
+  const f = at(11, KRAKEN_TIMES.hold);
+  const aims: Aim[] = f.arms.map((_, i) => {
+    const side = armSide(grips, i, 1);
+    return { x: 40 - i * 12, y: side * 20, z: 15, side };
+  });
+
+  it("go for an arm on the side looked at, each its own", () => {
+    const taken: number[] = [];
+    for (let i = 0; i < ARM_COUNT; i += 1) {
+      const arm = armFor(f, aims, "port", 0, 0, taken);
+      expect(arm).not.toBeNull();
+      expect(taken).not.toContain(arm);
+      expect(aims[arm!].side).toBe(i < ARM_COUNT / 2 ? 1 : -1);
+      taken.push(arm!);
+    }
+    expect(armFor(f, aims, "port", 0, 0, taken)).toBeNull();
+  });
+
+  it("three lots of rockets win it", () => {
+    const g = at(11, KRAKEN_TIMES.hold);
+    let taps = 0;
+    while (g.wonAt === null && taps < 9) {
+      taps += 1;
+      const taken: number[] = [];
+      for (let i = 0; i < ROCKETS; i += 1) {
+        const arm = armFor(g, aims, "port", 0, 0, taken);
+        if (arm !== null) taken.push(arm);
+      }
+      for (const arm of taken) strikeArm(g, arm, ROCKET_WORTH);
+      for (let t = 0; t < 50; t += 1) stepFight(g, 0.1);
+    }
+    expect(taps).toBeLessThanOrEqual(4);
+  });
+
+  it("the bang is one soft swell of light", () => {
+    expect(bangLight(-1)).toBe(0);
+    expect(bangLight(0.08)).toBeCloseTo(1);
+    for (let s = 0.1; s < 2; s += 0.05)
+      expect(bangLight(s)).toBeLessThanOrEqual(bangLight(s - 0.02));
   });
 });
 
 describe("her guns at it", () => {
   const f = at(11, KRAKEN_TIMES.hold);
   const aims: Aim[] = f.arms.map((_, i) => {
-    const side = armSide(i, 1);
+    const side = armSide(grips, i, 1);
     return { x: 10 - i * 3, y: side * 9, z: 5, side };
   });
   const gun = {
@@ -287,7 +365,7 @@ describe("the playback of it", () => {
     const store = fighting();
     store.getState().start(revenge, revenge.realNight);
     expect(store.getState().kraken).toBeNull();
-    store.getState().start(specFor("titanic", null), [], { kraken: "fight" });
+    store.getState().start(specFor("olympic", null), [], { kraken: "fight" });
     expect(store.getState().kraken).toBeNull();
     store.getState().start(revenge, [], { kraken: "fight" });
     store.getState().setShip("titanic");
@@ -295,9 +373,26 @@ describe("the playback of it", () => {
   });
 });
 
+describe("another ship in it", () => {
+  it.each(SHIPS)("the %s loses in the same tale, not in a real one", (id) => {
+    const store = createPlaybackStore();
+    store.getState().start(specFor(id), [], { kraken: "fight" });
+    while (!store.getState().done) store.getState().pump();
+    store.getState().krakenTakes();
+    expect(store.getState().kraken).toBe("lost");
+    while (!store.getState().done) store.getState().pump();
+    const { track } = store.getState();
+    const words = endWords(track!, krakenSpec(specFor(id), "lost"), 1);
+    expect(words.title).toBe("The kraken got her!");
+    expect(words.lines.join(" ")).toMatch(/It never really happened/);
+    if (id !== "revenge")
+      expect(words.lines.join(" ")).not.toMatch(/Revenge|sandbar/);
+  });
+});
+
 describe("its words", () => {
   it("the end card and the help say it is a legend", () => {
-    const won = krakenEnd({ kraken: "fight" });
+    const won = krakenEnd({ id: "revenge", kraken: "fight" });
     expect(won.lines).toContain(KRAKEN_TRUTH);
     // (Her sinking's card has "What really happened" for it.)
     expect(historyNote(krakenSpec(revenge, "lost"))).toBe(KRAKEN_TRUTH);
