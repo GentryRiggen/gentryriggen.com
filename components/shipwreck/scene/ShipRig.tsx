@@ -267,7 +267,7 @@ interface ShipRigProps {
    * is built from `spec` alone, so a ram choice never rebuilds her.
    * Missing: `spec.headway`.
    */
-  way?: ShipSpec["headway"];
+  way?: ShipSpec["headway"] | null;
 }
 
 export default function ShipRig({
@@ -276,7 +276,7 @@ export default function ShipRig({
   spec,
   way: runWay,
 }: ShipRigProps) {
-  const way = runWay ?? spec.headway;
+  const way = runWay === undefined ? spec.headway : (runWay ?? undefined);
   /** The $1 Yacht in her own story: the crane puts her in (her R4). */
   const launched = spec.id === "winterhaven" && storyIdOf(spec) === spec.id;
   const breakX = useStore(store, (s) => s.track?.breakX ?? null);
@@ -332,6 +332,7 @@ export default function ShipRig({
       // Her ride on the storm's waves (`stormRide.ts`).
       ride: new Float64Array(3),
       rode: null as SimFrame | null,
+      held: null as SimFrame | null,
       rodeBodies: [] as BodyPose[],
       sampled: createFrame(),
       lamp: [0, 0, 0] as V3,
@@ -530,6 +531,19 @@ export default function ShipRig({
       rode.bodies = bodies;
       scratch.rode = rode;
       frame = rode;
+    }
+    // The kraken's arms rock her: on top of the sim's pose, a copy.
+    const pull = runtime.kraken?.sway;
+    if (pull && (pull.roll || pull.pitch || pull.heave)) {
+      const held = Object.assign(scratch.held ?? { ...frame }, frame);
+      held.bodies = frame.bodies.map((b) => ({
+        ...b,
+        roll: b.roll + pull.roll,
+        pitch: b.pitch + pull.pitch,
+        z: b.z + pull.heave,
+      }));
+      scratch.held = held;
+      frame = held;
     }
     runtime.frame = frame;
     const two = frame.bodies.some((b) => b.part !== "whole");
@@ -807,6 +821,7 @@ export function ShipOnStage({
   const fireNeverStarts = useStore(store, (s) => s.fireNeverStarts);
   const iceLetsGo = useStore(store, (s) => s.iceLetsGo);
   const leaksPlugged = useStore(store, (s) => s.leaksPlugged);
+  const kraken = useStore(store, (s) => s.kraken);
   // Her model from her ship in her wreck; her way from the run (a ram
   // run's own: the struck ship steaming or stopped; the Carnival
   // Triumph's with no fire: straight home; the Endurance's with the ice
@@ -819,6 +834,7 @@ export function ShipOnStage({
     fireNeverStarts,
     iceLetsGo,
     leaksPlugged,
+    kraken,
   }).headway;
   return (
     <ShipRig
@@ -832,7 +848,8 @@ export function ShipOnStage({
         iceLetsGo,
         leaksPlugged,
       })}
-      way={way}
+      // (No way on her while the kraken has her; her model is the same.)
+      way={way ?? null}
     />
   );
 }

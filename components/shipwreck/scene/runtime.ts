@@ -10,6 +10,7 @@ import type {
   WreckLie,
 } from "@/lib/shipwreck/dive";
 import { startHop, whistle, type FloatState } from "@/lib/shipwreck/float";
+import type { Fight } from "@/lib/shipwreck/kraken/fight";
 import type { Rescue } from "@/lib/shipwreck/people/rescue";
 import type { SplashPlan } from "@/lib/shipwreck/people/splash";
 import type { PlaceId } from "@/lib/shipwreck/places";
@@ -157,6 +158,8 @@ export interface SceneRuntime {
     yaw: number;
     pitch: number;
   } | null;
+  /** The kraken's run (`scene/kraken/`), null in every other. */
+  kraken: KrakenRuntime | null;
   /** On the wreckage (FloatRunner, priority −1.5), null when not. */
   float: FloatRuntime | null;
   /**
@@ -409,6 +412,21 @@ export interface DiveRuntime {
   sub: SubState;
 }
 
+/** The kraken as the scene's parts share it (`scene/kraken/Kraken.tsx`). */
+export interface KrakenRuntime {
+  /** The fight (`lib/shipwreck/kraken/fight.ts`), or null once it is lost. */
+  fight: Fight | null;
+  /** How its arms move her, over the sim's own pose (rad, m). */
+  sway: { roll: number; pitch: number; heave: number };
+  /** Where to aim at each arm (earth: x, y level, z up), by its index, and
+   *  which side of her it is on (+1 port). */
+  aims: { x: number; y: number; z: number; side: 1 | -1 }[];
+  /** A cannonball has struck arm `i` at this place (earth). */
+  struck(i: number, x: number, y: number, z: number): void;
+  /** Somebody has fired her guns in this fight. */
+  hasFired: boolean;
+}
+
 /** The float as the scene and its HUD see it (`SceneRuntime.float`). */
 export interface FloatRuntime {
   state: FloatState;
@@ -519,6 +537,7 @@ export function createSceneRuntime(): SceneRuntime {
     walker: null,
     dive: null,
     divePlace: null,
+    kraken: null,
     float: null,
     floatLight: { uEye: { value: new Vector3() }, uGlow: { value: 0 } },
     walkLookUnder: false,

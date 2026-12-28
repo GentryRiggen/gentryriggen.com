@@ -895,6 +895,46 @@ export const GOLDEN_LOOK: DayLook = {
   caustic: [1, 0.86, 0.6],
 };
 
+/**
+ * The kraken's evening (hers, ours): the sun gone into a bank of haze, the
+ * light green and low, the sea near black and flat.
+ */
+export const KRAKEN_LOOK: DayLook = {
+  ...GOLDEN_LOOK,
+  fogDensity: 0.0022,
+  sunColor: 0xd8a878,
+  warm: 0xcaa884,
+  sunIntensity: 2.1,
+  skyColor: 0x8fa0a2,
+  skyGround: 0x3c4a4a,
+  skyIntensity: 1.35,
+  skySun: [0.5, 0.33, 0.2],
+  zenith: [0.035, 0.06, 0.075],
+  dawnGlow: [0.11, 0.065, 0.035],
+  seaDeep: [0.002, 0.009, 0.012],
+  seaScatter: [0.004, 0.016, 0.017],
+  seaUnder: [0.07, 0.17, 0.16],
+  deepWater: 0x03110f,
+  sunUnder: 0x7fa8a0,
+};
+
+const krakenCache = new WeakMap<SceneSettings, SceneSettings>();
+
+/** Her evening as the kraken comes (cached: the same object each time). */
+export function krakenSettings(base: SceneSettings): SceneSettings {
+  let s = krakenCache.get(base);
+  if (!s) {
+    s = {
+      ...base,
+      fog: "#5e6763",
+      underwaterFog: "#1d4f4b",
+      dayLook: KRAKEN_LOOK,
+    };
+    krakenCache.set(base, s);
+  }
+  return s;
+}
+
 /** 6:45 PM local time at Topsail (Beaufort) Inlet, 34.69° N, 76.67° W, on
  *  21 June 1718 (10 June in England's calendar then): 23:51:40 UTC. */
 const TOPSAIL_SUN = sunPosition(

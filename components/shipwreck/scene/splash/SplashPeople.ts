@@ -121,7 +121,8 @@ export class SplashPeople {
     recipe: ShipRecipe,
     isEveryone: boolean
   ): void {
-    const track = s.done ? s.track : null;
+    // (Nobody leaves her while the kraken is still to be beaten.)
+    const track = s.done && s.kraken !== "fight" ? s.track : null;
     if (
       this.planTrack === track &&
       this.planRecipe === recipe &&

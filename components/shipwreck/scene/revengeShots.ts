@@ -27,7 +27,12 @@ export type RevengeShot =
   | "bar-boats"
   | "bar-slide"
   | "bar-shallows"
-  | "bar-rest";
+  | "bar-rest"
+  | "kraken-calm"
+  | "kraken-fight"
+  | "kraken-away"
+  | "kraken-under"
+  | "kraken-whirl";
 
 export const REVENGE_SHOTS: readonly RevengeShot[] = [
   "bar-sail",
@@ -39,6 +44,11 @@ export const REVENGE_SHOTS: readonly RevengeShot[] = [
   "bar-slide",
   "bar-shallows",
   "bar-rest",
+  "kraken-calm",
+  "kraken-fight",
+  "kraken-away",
+  "kraken-under",
+  "kraken-whirl",
 ];
 
 /** Shown seconds each shot starts. */
@@ -72,6 +82,17 @@ export function revengeShot(
   return "bar-rest";
 }
 
+/** The kraken's run (`lib/shipwreck/kraken/`): high over the shadow, down
+ *  among the arms, then out as she sails free or goes under. */
+export function krakenShot(run: "fight" | "lost", t: number): RevengeShot {
+  if (run === "fight")
+    return t < 7 ? "kraken-calm" : t < 27 ? "kraken-fight" : "kraken-away";
+  return t < 26 ? "kraken-under" : "kraken-whirl";
+}
+
+/** The sea's own shots stay up here as she goes down (her keel's z). */
+const AFLOAT_Z = -4;
+
 function main(ctx: ShotContext): BodyPose {
   return (
     ctx.bodies.find((b) => b.part === "whole") ??
@@ -91,6 +112,11 @@ const FROM: Record<RevengeShot, readonly [number, number, number]> = {
   "bar-slide": [62, 44, 22],
   "bar-shallows": [30, 44, 13],
   "bar-rest": [-54, -42, 9],
+  "kraken-calm": [40, 45, 36],
+  "kraken-fight": [31, 42, 13],
+  "kraken-away": [48, 46, 15],
+  "kraken-under": [31, 41, 13],
+  "kraken-whirl": [38, 42, 30],
 };
 const AT: Record<RevengeShot, readonly [number, number, number]> = {
   "bar-sail": [-3, 0, 10.3],
@@ -102,11 +128,19 @@ const AT: Record<RevengeShot, readonly [number, number, number]> = {
   "bar-slide": [-4, 0, 5.8],
   "bar-shallows": [0, 0, 4.8],
   "bar-rest": [0, 0, 7.3],
+  "kraken-calm": [-3, 0, 9],
+  "kraken-fight": [1, 0, 8.6],
+  "kraken-away": [0, 0, 9],
+  "kraken-under": [1, 0, 9],
+  "kraken-whirl": [0, 0, 4],
 };
 
 /** The camera for one of her shots. */
 export function revengeView(shot: RevengeShot, ctx: ShotContext): View {
-  const b = main(ctx);
+  const it = main(ctx);
+  const b = shot.startsWith("kraken")
+    ? { ...it, z: AFLOAT_Z, roll: 0, pitch: 0 }
+    : it;
   const k = getShip(ctx.hull ?? "revenge").lbp / 26.5;
   const drift =
     shot === "bar-strike" || shot === "bar-mast"

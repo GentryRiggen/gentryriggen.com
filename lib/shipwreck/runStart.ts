@@ -1,4 +1,5 @@
 import type { RunMode } from "./analytics";
+import { canMeetKraken } from "./kraken/run";
 import type { StartOptions } from "./playback";
 import { ramRunOpenings } from "./ram/ramSpec";
 import type { ShipWhatIf } from "./save";
@@ -41,7 +42,10 @@ export type RunChoice = Pick<
   | "highTide"
   | "slowIn"
   | "steerClear"
->;
+> & {
+  /** The kraken's fight (`lib/shipwreck/kraken/`): never saved. */
+  kraken?: true;
+};
 
 /** What `PlaybackActions.start` is given for a run. */
 export interface RunStart {
@@ -64,6 +68,10 @@ export function runStart(
   choice: RunChoice,
   ram: boolean
 ): RunStart {
+  // The kraken comes for her: her ship whole, and what follows is the
+  // player's cannons' doing.
+  if (choice.kraken && !ram && canMeetKraken(runSpec))
+    return { spec: runSpec, openings: [], options: { kraken: "fight" } };
   // The Storstad crash's What if (spec R10): her doors, and the
   // rammer keeping her bow in the hole (only what opens while it is
   // in). Her portholes are the run's `portholesOpen`, as every ship's.

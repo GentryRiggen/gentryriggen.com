@@ -37,7 +37,12 @@ import {
   type QuarryShot,
 } from "./quarryShots";
 import { vasaShot, vasaView, type VasaShot } from "./vasaShots";
-import { revengeShot, revengeView, type RevengeShot } from "./revengeShots";
+import {
+  krakenShot,
+  revengeShot,
+  revengeView,
+  type RevengeShot,
+} from "./revengeShots";
 import { coralShot, coralView, type CoralShot } from "./coralShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
@@ -1085,8 +1090,9 @@ export function cinematicShot(
   calm = false,
   /** The ship herself, where the shots follow what she does (the toy
    *  spill: whether her containers go). Missing: the story's own. */
-  hull?: Pick<ShipSpec, "id"> & Partial<Pick<ShipSpec, "lashed">>
+  hull?: Pick<ShipSpec, "id"> & Partial<Pick<ShipSpec, "lashed" | "kraken">>
 ): ShotId {
+  if (hull?.kraken) return krakenShot(hull.kraken, t);
   if (ship === "lusitania") return hit ? lusitaniaShot(track, t) : "afternoon";
   if (ship === "carpathia") return hit ? carpathiaShot(track, t) : "afternoon";
   if (ship === "britannic") return hit ? britannicShot(track, t) : "morning";
@@ -1914,6 +1920,11 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "bar-slide":
     case "bar-shallows":
     case "bar-rest":
+    case "kraken-calm":
+    case "kraken-fight":
+    case "kraken-away":
+    case "kraken-under":
+    case "kraken-whirl":
       return revengeView(shot, ctx);
     case "quarry-float":
     case "quarry-launch":

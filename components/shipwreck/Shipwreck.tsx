@@ -40,6 +40,7 @@ import {
   steeringWorksSpec,
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
+import { krakenSpec } from "@/lib/shipwreck/kraken/run";
 import {
   RAM_ANGLE_DEG,
   type RamChoice,
@@ -345,6 +346,9 @@ function round2(v: number): number {
   return Math.round(v * 100) / 100;
 }
 
+/** A What if, or the kraken (which is never saved as one). */
+type NightChoice = WhatIfChoice & { kraken?: true };
+
 interface Run {
   id: number;
   ship: ShipId;
@@ -354,7 +358,7 @@ interface Run {
   /** Compartments opened. */
   holes: number;
   /** The What if's choice (the real run's for a real one). */
-  choice: WhatIfChoice;
+  choice: NightChoice;
   /** A ram run's rammer and where her bow hit (R19), or null. */
   ram: { kind: ShipId; choice: RamChoice } | null;
   /** A ship crash challenge's try (1.56): which, and its aim. */
@@ -659,7 +663,7 @@ export default function Shipwreck() {
   );
 
   const startRun = useCallback(
-    (mode: RunMode, choice: WhatIfChoice, asMovie = false) => {
+    (mode: RunMode, choice: NightChoice, asMovie = false) => {
       settleStage();
       const s = playback.getState();
       // A challenge (1.56): its two ships in the Hawke crash's waters,
@@ -714,7 +718,7 @@ export default function Shipwreck() {
       s.flyToPlace(null, false);
       s.setXray(false);
       s.setCamera("cinematic");
-      s.setSpeed(startSpeed(runSpec), -Infinity);
+      s.setSpeed(startSpeed(stageSpec(playback.getState())), -Infinity);
       s.play();
       // "Watch the movie": the cinematic camera (set just above) with the
       // HUD tucked away, bars and chapter cards; a touch hands control back.
@@ -743,7 +747,7 @@ export default function Shipwreck() {
             mode === "real"
             ? { ...v, seen: { ...v.seen, realNight: true } }
             : // A crossover's What if is not kept (her own spots differ).
-              story !== id
+              story !== id || choice.kraken
               ? v
               : withWhatIf(v, id, choice)
       );
@@ -1312,6 +1316,11 @@ export default function Shipwreck() {
     if (!s.startDive(from, foundOf(currentShipwreckSave(), s.ship))) return;
     trackCamera("dive");
   }, []);
+  /** The kraken comes for her (the Queen Anne's Revenge, 1.93). */
+  const meetKraken = useCallback(
+    () => startRun("whatif", { ids: [], kraken: true }),
+    [startRun]
+  );
   /** Onto the wreckage, from the end card, the rail or the water. */
   const beginFloat = useCallback(() => {
     const s = playback.getState();
@@ -1434,21 +1443,25 @@ export default function Shipwreck() {
     run.mode === "whatif" &&
     run.choice.leaksPlugged === true &&
     specFor(run.ship, run.wreck).cause === "leaky";
+  // The kraken's: the fight, or the run it was lost to.
+  const kraken = endTrack ? playback.getState().kraken : null;
   const runSpec = ramSpecs
     ? ramSpecs.target
-    : run
-      ? steeredPast
-        ? steeringWorksSpec(specFor(run.ship, run.wreck))
-        : noFire
-          ? fireNeverStartsSpec(specFor(run.ship, run.wreck))
-          : iceFree
-            ? iceLetsGoSpec(specFor(run.ship, run.wreck))
-            : plugged
-              ? leaksPluggedSpec(specFor(run.ship, run.wreck))
-              : run.mode === "whatif" && run.choice.wave === "lashed"
-                ? lashedSpec(specFor(run.ship, run.wreck))
-                : specFor(run.ship, run.wreck)
-      : spec;
+    : run && kraken
+      ? krakenSpec(specFor(run.ship, run.wreck), kraken)
+      : run
+        ? steeredPast
+          ? steeringWorksSpec(specFor(run.ship, run.wreck))
+          : noFire
+            ? fireNeverStartsSpec(specFor(run.ship, run.wreck))
+            : iceFree
+              ? iceLetsGoSpec(specFor(run.ship, run.wreck))
+              : plugged
+                ? leaksPluggedSpec(specFor(run.ship, run.wreck))
+                : run.mode === "whatif" && run.choice.wave === "lashed"
+                  ? lashedSpec(specFor(run.ship, run.wreck))
+                  : specFor(run.ship, run.wreck)
+        : spec;
   const rammerTrack = endTrack ? playback.getState().rammerTrack : null;
   const words = !endTrack
     ? null
@@ -1787,6 +1800,7 @@ export default function Shipwreck() {
           walked={walked}
           onWalked={onWalked}
           onDive={diveFromRail}
+          onKraken={meetKraken}
           onFloat={beginFloat}
           onPhoto={photo.take}
           people={people}

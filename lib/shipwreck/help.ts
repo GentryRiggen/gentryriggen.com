@@ -1,3 +1,4 @@
+import { KRAKEN_TRUTH } from "./kraken/words";
 import { interiorFor } from "./interior";
 import { PLACES_BY_SHIP } from "./places";
 import { ramSeaOf } from "./ram/ramSpec";
@@ -1134,6 +1135,48 @@ function gustHelp(
   }
 }
 
+/** The kraken's cards (the Queen Anne's Revenge's tale). */
+function krakenHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  if (topic === "water")
+    return {
+      title: "Water aboard",
+      now: frame ? waterText(frame, ship) : undefined,
+      lines: [
+        "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
+        "If the kraken drags her under, the sea pours in.",
+      ],
+    };
+  if (topic === "bow" || topic === "lean")
+    return {
+      title: topic === "bow" ? "Bow down" : "Lean",
+      now: frame
+        ? topic === "bow"
+          ? bowDownText(frame)
+          : leanText(frame)
+        : undefined,
+      lines: [
+        topic === "bow"
+          ? "How far the front of the ship tips down."
+          : "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+      ],
+    };
+  if (topic === "power") return sandbarHelp(topic, frame, ship);
+  return {
+    title: "How to play",
+    lines: [
+      KRAKEN_TRUTH,
+      "Fire the cannons at its arms. When an arm has been hit a few times, it lets go and slaps back into the sea. When enough have let go, it gives up and swims away.",
+      "Nobody gets hurt, and neither does the kraken. If it wins, everybody gets away in the boats.",
+      "Drag to look around the ship. Pinch to zoom in and out. The guns on the side you are looking at fire first.",
+      "The kraken comes up differently every time.",
+    ],
+  };
+}
+
 /** The sandbar's cards (the Queen Anne's Revenge's evening, or a ship in it). */
 function sandbarHelp(
   topic: HelpTopic,
@@ -1195,6 +1238,7 @@ function sandbarHelp(
           ...(own
             ? [
                 "Fire the cannons with the cannon button, as often as you like! They shoot at the sea and at old barrels, never at people.",
+                "Tap Kraken to meet the monster from the old sailors' tales.",
                 "Nobody knows for certain what Blackbeard's flag looked like. The skull on this one is our own drawing.",
               ]
             : []),
@@ -1881,6 +1925,7 @@ export function helpFor(
   if (ship.cause === "adrift") return adriftHelp(topic, frame, ship);
   if (ship.cause === "crushed") return crushedHelp(topic, frame, ship);
   if (ship.cause === "gust") return gustHelp(topic, frame, ship);
+  if (ship.kraken) return krakenHelp(topic, frame, ship);
   if (ship.cause === "sandbar") return sandbarHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "airstrike") return airstrikeHelp(topic, frame, ship);

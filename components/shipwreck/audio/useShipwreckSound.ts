@@ -90,9 +90,9 @@ function disposeNightBuses(b: NightBuses) {
 
 /** What came of the sandbar in this run (the Queen Anne's Revenge's story). */
 function barCuesOf(
-  s: Pick<PlaybackState, "barRun" | "ship" | "wreck">
+  s: Pick<PlaybackState, "barRun" | "kraken" | "ship" | "wreck">
 ): BarCues | undefined {
-  if (!s.barRun) return undefined;
+  if (!s.barRun || s.kraken) return undefined;
   const bar = specFor(s.ship, s.wreck ?? undefined).sandbar;
   return bar ? atSandbar(bar, s.barRun) : undefined;
 }

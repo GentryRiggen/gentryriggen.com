@@ -35,6 +35,11 @@ import {
   cannonStore,
   setCannons,
 } from "@/lib/shipwreck/cannons/store";
+import {
+  krakenBroadside,
+  shootAtKraken,
+  sideToFire,
+} from "@/lib/shipwreck/kraken/aim";
 import { flagStore } from "@/lib/shipwreck/pirates/flags";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { REVENGE_GUNS, REVENGE_STEM_X } from "@/lib/shipwreck/ships/revenge";
@@ -123,7 +128,10 @@ export default function RevengeShip({
   const choice = useStore(store, (s) => s.barRun);
   const holed = useMemo(
     () =>
-      isHome && !!spec.sandbar && atSandbar(spec.sandbar, choice ?? {}).holed,
+      isHome &&
+      !spec.kraken &&
+      !!spec.sandbar &&
+      atSandbar(spec.sandbar, choice ?? {}).holed,
     [isHome, spec, choice]
   );
   const parts = useMemo(() => {
@@ -162,18 +170,18 @@ export default function RevengeShip({
     // Golden light on the smoke by day; a dim blue by night.
     const u = parts.puffs.material.uniforms;
     (u.uLight.value as Color).setRGB(
-      ...((day ? [1.02, 0.9, 0.74] : [0.2, 0.22, 0.27]) as [
-        number,
-        number,
-        number,
-      ])
+      ...((spec.kraken
+        ? [0.6, 0.6, 0.57]
+        : day
+          ? [1.02, 0.9, 0.74]
+          : [0.2, 0.22, 0.27]) as [number, number, number])
     );
     (u.uShade.value as Color).setRGB(
-      ...((day ? [0.46, 0.42, 0.46] : [0.07, 0.08, 0.11]) as [
-        number,
-        number,
-        number,
-      ])
+      ...((spec.kraken
+        ? [0.26, 0.28, 0.29]
+        : day
+          ? [0.46, 0.42, 0.46]
+          : [0.07, 0.08, 0.11]) as [number, number, number])
     );
     const w = spec.heel?.wind;
     const a = ((w?.fromDeg ?? 215) * Math.PI) / 180;
@@ -193,7 +201,15 @@ export default function RevengeShip({
     done: 0,
     until: -Infinity,
     /** Balls in the air: when and where they come down. */
-    falls: [] as { at: number; x: number; y: number; barrel: number | null }[],
+    falls: [] as {
+      at: number;
+      x: number;
+      y: number;
+      z: number;
+      barrel: number | null;
+      /** The kraken's arm it strikes. */
+      arm: number | null;
+    }[],
     /** When each gun last fired (port, then starboard). */
     fired: new Float64Array(REVENGE_GUNS.length * 2).fill(-Infinity),
     t: NaN,
@@ -345,6 +361,7 @@ export default function RevengeShip({
       !runtime.broken &&
       !diving &&
       !s.float.on &&
+      s.kraken !== "lost" &&
       s.t >= -(spec.preRollS ?? 0) - 1;
     const guns: Record<GunSide, GunNow[]> = { port: [], starboard: [] };
     let camSide: GunSide = "port";
@@ -374,6 +391,10 @@ export default function RevengeShip({
         guns[side] = dryGuns(guns[side]);
       }
     }
+    // The kraken: at its arms, on the side that has them.
+    const kraken = runtime.kraken;
+    const fight = s.kraken === "fight" ? (kraken?.fight ?? null) : null;
+    if (fight && kraken) camSide = sideToFire(fight, kraken.aims, camSide);
     const other = camSide === "port" ? "starboard" : "port";
     const side =
       guns[camSide].length >= LEAST_GUNS
@@ -397,7 +418,19 @@ export default function RevengeShip({
         l.seed += 1;
         l.from = now;
         l.done = 0;
-        l.shots = broadside(guns[side], side, row, now, isLive, l.seed);
+        l.shots =
+          fight && kraken
+            ? krakenBroadside(guns[side], side, l.seed)
+            : broadside(
+                guns[side],
+                side,
+                // (Out on the kraken's sea there are no barrels.)
+                s.kraken ? [] : row,
+                now,
+                isLive,
+                l.seed
+              );
+        if (kraken) kraken.hasFired = true;
         const last = l.shots[l.shots.length - 1];
         l.until = now + (last?.delay ?? 0) + RELOAD_S;
       }
@@ -409,14 +442,16 @@ export default function RevengeShip({
       if (!g) continue;
       const i = shot.side === "port" ? g.index : REVENGE_GUNS.length + g.index;
       l.fired[i] = now;
-      const n = isLow ? 12 : 26;
+      // (Among the kraken's arms it blows clear, or it would hide them.)
+      const thin = s.kraken ? 0.42 : 1;
+      const n = Math.round((isLow ? 12 : 26) * thin);
       for (let j = 0; j < n; j += 1) {
         const out = 5 + 19 * Math.random() ** 1.5;
         const wide = out * 0.2;
         puffs.add(
           KIND.smoke,
           now + Math.random() * 0.08,
-          6 + Math.random() * 5,
+          (6 + Math.random() * 5) * thin,
           g.x + g.ux * 0.3,
           g.z,
           -(g.y + g.uy * 0.3),
@@ -438,7 +473,34 @@ export default function RevengeShip({
             0,
             -g.uy * 9
           );
-      if (shot.v) {
+      if (fight && kraken) {
+        const a = shootAtKraken(
+          g,
+          fight,
+          kraken.aims,
+          shot.side,
+          Math.random()
+        );
+        puffs.add(
+          KIND.ball,
+          now,
+          a.flight,
+          g.x,
+          g.z,
+          -g.y,
+          a.v[0],
+          a.v[2],
+          -a.v[1]
+        );
+        l.falls.push({
+          at: now + a.flight,
+          x: a.at[0],
+          y: a.at[1],
+          z: a.at[2],
+          barrel: null,
+          arm: a.arm,
+        });
+      } else if (shot.v) {
         puffs.add(
           KIND.ball,
           now,
@@ -454,7 +516,9 @@ export default function RevengeShip({
           at: now + shot.flight,
           x: shot.at[0],
           y: shot.at[1],
+          z: 0,
           barrel: shot.barrel,
+          arm: null,
         });
       }
       cannonSound("boom", 0.85 + 0.15 * Math.random());
@@ -464,6 +528,10 @@ export default function RevengeShip({
       const f = l.falls[i];
       if (now < f.at) continue;
       l.falls.splice(i, 1);
+      if (f.arm !== null) {
+        kraken?.struck(f.arm, f.x, f.y, f.z);
+        continue;
+      }
       const hit = f.barrel !== null;
       const n = isLow ? 14 : 30;
       for (let j = 0; j < n; j += 1) {
@@ -506,7 +574,7 @@ export default function RevengeShip({
 
     // The barrels, bobbing; none in the dive, or once boats are about.
     if (barrels) {
-      barrels.visible = !diving && !s.float.on && !s.xray;
+      barrels.visible = !diving && !s.float.on && !s.xray && !s.kraken;
       const bob = reducedMotion ? 0 : now;
       row.forEach((b, i) => {
         const up = Math.min(1, Math.max(0, (now - b.burstAt - 10) / 2));

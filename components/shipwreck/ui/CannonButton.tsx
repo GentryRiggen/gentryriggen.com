@@ -26,7 +26,9 @@ export default function CannonButton() {
       }`}
     >
       <Icon name="cannon" className="size-8 shrink-0 short:size-6" />
-      <span className="whitespace-nowrap">Fire the cannons!</span>
+      {/* (A phone held upright has three buttons to fit here.) */}
+      <span className="whitespace-nowrap max-sm:hidden">Fire the cannons!</span>
+      <span className="whitespace-nowrap sm:hidden">Fire!</span>
     </button>
   );
 }

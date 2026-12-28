@@ -20,6 +20,7 @@ import {
   type EntryIcon,
   type RoomEntry,
 } from "@/lib/shipwreck/interior";
+import { canMeetKraken } from "@/lib/shipwreck/kraken/run";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
 import {
@@ -48,6 +49,7 @@ import ToyCounter, { ToyButtons } from "./ToyCounter";
 import MoneyLost, { MoneyFinish } from "./MoneyLost";
 import DiveButton from "./DiveButton";
 import FlagButton from "./FlagButton";
+import KrakenButton, { KrakenLine } from "./KrakenButton";
 import FloatButton, { useCanFloat } from "./FloatButton";
 import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
@@ -204,6 +206,8 @@ interface HudProps {
    * button's place.
    */
   onDive?: () => void;
+  /** The kraken comes (1.93): with it, her button for it. */
+  onKraken?: () => void;
   /** Onto the wreckage (1.79): with it, the rail's Float button. */
   onFloat?: () => void;
   /** "Snap a photo" (1.59): with it, the camera joins the rail. */
@@ -232,6 +236,7 @@ export default function Hud({
   walked = false,
   onWalked,
   onDive,
+  onKraken,
   onFloat,
   onPhoto,
   people = "everyone",
@@ -248,6 +253,7 @@ export default function Hud({
     // The Endurance's "The ice lets go": out into open water.
     iceLetsGo: useStore(store, (s) => s.iceLetsGo),
     leaksPlugged: useStore(store, (s) => s.leaksPlugged),
+    kraken: useStore(store, (s) => s.kraken),
   });
   // The clock's time (s): by the minute, or by the second for a story
   // whose clock runs on a time-lapse (the Carnival Triumph's days, where a
@@ -609,6 +615,8 @@ export default function Hud({
       {/* Under an open picker the caption would cover its top row. */}
       <Captions key={runId} store={store} hidden={panel !== null && !walking} />
 
+      {!hidden && ship.kraken && panel === null && <KrakenLine />}
+
       {!hidden && panel === null && !walking && <MoneyFinish store={store} />}
 
       {/* Middle: the right rail with X-ray, places and cameras. */}
@@ -765,6 +773,9 @@ export default function Hud({
               beside Water and under the caption. */}
           <div className="flex gap-2 pt-2 sm:absolute sm:bottom-12 short:-bottom-4 short:left-[calc(5.75rem+max(1rem,env(safe-area-inset-left)))] short:pt-0">
             <FlagButton />
+            {onKraken && !ship.kraken && canMeetKraken(ship) && (
+              <KrakenButton onKraken={onKraken} />
+            )}
             <CannonButton />
           </div>
         </div>
