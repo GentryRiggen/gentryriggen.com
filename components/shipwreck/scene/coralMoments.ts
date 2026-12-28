@@ -767,6 +767,8 @@ const ALONGSIDE_STAY_S = 80;
 /** And steam off to this far (m) over this long (shown s). */
 const STANDBY_M = 700;
 const STANDBY_S = 200;
+/** All of them are well off this long after her captain (shown s). */
+export const ALONGSIDE_GONE_S = ALONGSIDE_STAY_S + STANDBY_S;
 /** The Phelps stands off her side this far (m) as she fires. */
 export const PHELPS_OFF_M = DROP_RANGE_M + 60;
 /** And closes in from her station this long before her first torpedo. */

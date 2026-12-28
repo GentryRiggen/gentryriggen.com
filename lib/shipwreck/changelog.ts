@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.86.0",
+    date: "2026-12-27",
+    title: "Everybody jumps, always",
+    highlights: [
+      "A new Everybody jumps button on the start screen of every ship: tap it on or off",
+      "Every ship has jumpers now, in every wreck: off the Endurance (the ice opens into a big pool), into the $1 Yacht's lake, off the burning Normandie and Queen Elizabeth",
+      "Ships that go down in a minute, and ships that never stop in the storm, have them too",
+      "Everybody is still picked up, by a big ship or by small boats",
+      "For grown-ups: the Arizona, the Lexington and the Edmund Fitzgerald show nobody until you turn Everybody jumps on there. It is made up, everybody is picked up, and on the Arizona they are all safe long before the explosion",
+    ],
+  },
+  {
     version: "1.85.0",
     date: "2026-12-26",
     title: "The Carpathia in the film",

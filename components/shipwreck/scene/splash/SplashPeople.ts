@@ -46,6 +46,8 @@ const EVERYONE = 170;
 const EVERYONE_CRAFTS = 26;
 /** ... and with a big ship coming for them (1.84), per tier. */
 const CROWD = { high: 520, medium: 440, low: 300 } as const;
+/** The most who jump off a small ship, for each metre of her (1.86). */
+const MOST_PER_M = 3;
 /** Working it out takes this much of a frame (ms). */
 const PLAN_MS = 5;
 /** Those boats come with this many aboard, to leave room. */
@@ -129,9 +131,11 @@ export class SplashPeople {
     this.rescue = null;
     this.seating = [];
     const story = storyIdOf(spec);
+    // (A little boat is not packed like a liner.)
+    const aboard = Math.round(spec.loa * MOST_PER_M);
     this.steps = track
       ? splashPlanSteps(track, spec.id, story, splashShapeOf(recipe), {
-          people: isEveryone ? EVERYONE : PEOPLE,
+          people: Math.min(isEveryone ? EVERYONE : PEOPLE, aboard),
           crafts: (isEveryone ? EVERYONE_CRAFTS : CRAFTS) - 1,
           isEveryone,
           modern: recipe.paint?.boat?.cover !== undefined || isLater(spec.id),
@@ -139,7 +143,7 @@ export class SplashPeople {
           ...(isEveryone
             ? {
                 rescue: {
-                  people: CROWD[s.quality],
+                  people: Math.min(CROWD[s.quality], aboard),
                   endT: runEndT(track, s.rammerTrack, true) ?? undefined,
                   by: rescuersFor(spec.id, story).map((id) => {
                     const by = getShip(id);

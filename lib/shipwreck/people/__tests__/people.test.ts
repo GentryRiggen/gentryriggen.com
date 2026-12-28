@@ -12,7 +12,6 @@ import {
 } from "../../ships";
 import type { ShipId, ShipSpec, WreckId } from "../../ships/types";
 import type { PeopleMode } from "../mode";
-import { showsSplashes } from "../splashWindow";
 import type { BodyPose, SimFrame, SimTrack } from "../../sim/track";
 import { shipToEarth } from "../../walk/slope";
 import {
@@ -318,18 +317,12 @@ describe("the grown-ups' line", () => {
         /game shows (people|her crew|some of her)|lifeboats, never/
       );
       expect(line("boats")).not.toMatch(WATER);
-      if (
-        showsSplashes(id, story) &&
-        story !== "olympic" &&
-        story !== "triumph" &&
-        story !== "mary"
-      )
+      if (story !== "olympic" && story !== "triumph" && story !== "mary")
         expect(line("splash")).toMatch(WATER);
       for (const mode of ["splash", "everyone"] as const)
-        if (WATER.test(line(mode))) {
-          expect(line(mode)).toMatch(SAFE);
-          expect(showsSplashes(id, story)).toBe(true);
-        }
+        if (WATER.test(line(mode))) expect(line(mode)).toMatch(SAFE);
+      // Every ship has the choice, and says so (1.86).
+      expect(line("everyone")).toMatch(WATER);
     }
   });
 
@@ -348,9 +341,12 @@ describe("the grown-ups' line", () => {
   });
 
   it("holds for a ship in another's story", () => {
-    expect(parentLineFor("titanic", "arizona", "titanic")).toMatch(
-      /shows only the ship\./
-    );
+    expect(
+      parentLineFor("titanic", "arizona", "titanic", { mode: "off" })
+    ).toMatch(/shows only the ship\./);
+    expect(
+      parentLineFor("titanic", "arizona", "titanic", { mode: "everyone" })
+    ).toMatch(/That part is made up/);
     expect(
       parentLineFor("olympic", "titanic", "olympic", {
         isRam: true,

@@ -32,8 +32,9 @@ describe("Show people, in Help", () => {
     expect(onPeople).toHaveBeenCalledWith("off");
   });
 
-  it("is not there for a ship that shows nobody", () => {
-    openHelp("arizona", "splash");
-    expect(screen.queryByTestId("shipwreck-people-choice")).toBeNull();
+  it("is there for every ship (1.86)", () => {
+    const onPeople = openHelp("arizona", "off");
+    fireEvent.click(screen.getByRole("radio", { name: "Everybody jumps" }));
+    expect(onPeople).toHaveBeenCalledWith("everyone");
   });
 });

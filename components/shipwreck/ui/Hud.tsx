@@ -20,7 +20,6 @@ import {
   type EntryIcon,
   type RoomEntry,
 } from "@/lib/shipwreck/interior";
-import { offersPeople } from "@/lib/shipwreck/people/splashWindow";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
 import {
@@ -34,7 +33,6 @@ import {
   sinceText,
   storyClockS,
 } from "@/lib/shipwreck/story";
-import { storyIdOf } from "@/lib/shipwreck/ships/types";
 import { storyDayText } from "@/lib/shipwreck/ships/clockLapse";
 import { walkMapFor } from "@/lib/shipwreck/walk";
 import { CAMERA_IDS, SPEEDS, type CameraId } from "@/lib/shipwreck/types";
@@ -830,7 +828,7 @@ export default function Hud({
               {music.isOn ? "Music on" : "Music off"}
             </button>
           )}
-          {onPeople && offersPeople(ship.id, storyIdOf(ship)) && (
+          {onPeople && (
             <div className="flex flex-col gap-2">
               <p className="px-1 text-sm text-slate-300">For grown-ups</p>
               <PeopleChoice mode={people} onMode={onPeople} />

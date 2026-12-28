@@ -57,11 +57,13 @@ describe("the big ship's part of the timeline (1.84)", () => {
     expect(isAtRunEnd({ ...s, t: 1020, rescue: AFTER })).toBe(true);
   });
 
-  it("has a ship for every ship in every story, never herself", () => {
+  it("has a ship for every ship where one can get in, never herself", () => {
+    // Small boats fetch them in a slip, a harbour berth, a lake, the ice.
+    const small = ["normandie", "arizona", "winterhaven", "endurance"];
     for (const ship of SHIP_IDS)
       for (const story of WRECK_IDS) {
         const by = rescuersFor(ship, story);
-        expect(by.length).toBeGreaterThan(0);
+        expect(by.length > 0).toBe(!small.includes(story));
         expect(by).not.toContain(ship);
       }
     expect(rescuersFor("titanic", "titanic")[0]).toBe("carpathia");

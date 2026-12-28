@@ -155,6 +155,24 @@ describe("save", () => {
     expect(peopleModeOf(odd)).toBe("everyone");
   });
 
+  it("shows nobody on a war grave until asked, and remembers", () => {
+    const again = (save: object) =>
+      parseSaveSalvaging(JSON.parse(JSON.stringify(save)))!.save;
+    const save = emptySave();
+    for (const id of ["arizona", "lexington", "fitzgerald"] as const)
+      expect(peopleModeOf(save, id)).toBe("off");
+    expect(peopleModeOf(save, "titanic")).toBe("everyone");
+    const asked = again(withPeopleMode(save, "everyone", "arizona"));
+    expect(peopleModeOf(asked, "arizona")).toBe("everyone");
+    // The others' choice is their own, both ways.
+    const off = withPeopleMode(asked, "off", "titanic");
+    expect(peopleModeOf(off, "titanic")).toBe("off");
+    expect(peopleModeOf(off, "arizona")).toBe("everyone");
+    const back = withPeopleMode(off, "off", "arizona");
+    expect(peopleModeOf(back, "arizona")).toBe("off");
+    expect(peopleModeOf(back, "titanic")).toBe("off");
+  });
+
   it("fills in missing sections", () => {
     expect(parseSaveSalvaging({ v: 1 })?.save).toEqual(emptySave());
   });

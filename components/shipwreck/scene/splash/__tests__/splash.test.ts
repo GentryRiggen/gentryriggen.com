@@ -1,6 +1,5 @@
 import { peopleSplashCues } from "@/components/shipwreck/audio/peopleCues";
 import { recipeFor } from "@/components/shipwreck/model/shipModel";
-import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
 import { PEOPLE_MODES } from "@/lib/shipwreck/people/mode";
 import {
   CRAFT_SIZE,
@@ -15,7 +14,6 @@ import {
 import { isInShip } from "@/lib/shipwreck/people/splashShape";
 import {
   showsInWater,
-  showsSplashes,
   splashBursts,
 } from "@/lib/shipwreck/people/splashWindow";
 import {
@@ -24,13 +22,7 @@ import {
   type RescueShipState,
 } from "@/lib/shipwreck/people/rescue";
 import { runEndT } from "@/lib/shipwreck/story";
-import {
-  SHIP_IDS,
-  WRECK_IDS,
-  defaultWreckOf,
-  getShip,
-  specFor,
-} from "@/lib/shipwreck/ships";
+import { defaultWreckOf, getShip, specFor } from "@/lib/shipwreck/ships";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import { simulate } from "@/lib/shipwreck/sim/run";
 import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
@@ -356,45 +348,39 @@ describe.each(RESCUES.map((n) => [n.ship, n] as const))(
   }
 );
 
-describe("where nobody falls in", () => {
-  /** The brief's list, on its own: never add a ship to the game's. */
-  const NEVER = ["arizona", "lexington", "fitzgerald"] as const;
-  /** Real fires: nobody shown in the story, whoever plays it (1.84). */
-  const NEVER_STORIES = ["normandie", "elizabeth", "endurance"] as const;
-
-  it("is the excluded ships, as the ship or as the story", () => {
-    const { track, shape } = NIGHTS[0];
-    for (const id of NEVER)
-      for (const other of SHIP_IDS) {
-        expect(showsSplashes(id, other as WreckId)).toBe(false);
-        if (WRECK_IDS.includes(id as WreckId))
-          expect(showsSplashes(other, id)).toBe(false);
-        // Even handed a run that sinks.
-        expect(splashPlan(track, id, "lusitania", shape, OPTS)).toBeNull();
-        expect(splashPlan(track, "lusitania", id, shape, OPTS)).toBeNull();
-      }
-    for (const story of NEVER_STORIES)
-      for (const ship of SHIP_IDS)
-        expect(showsSplashes(ship, story)).toBe(false);
-    for (const id of ["vasa", "mary"] as const)
-      expect(showsSplashes(id, id)).toBe(true);
-    expect(showsSplashes("winterhaven", "winterhaven")).toBe(false);
-    expect(showsSplashes("endurance", "endurance")).toBe(false);
-    expect(showsPeople("endurance", "endurance")).toBe(true);
+describe("everybody jumps, whatever happens (1.86)", () => {
+  /** Who had nobody before: on a list, gone in a minute, never still, on
+   *  the ice, in a lake, between a quay and another ship. */
+  it.each([
+    ["arizona", "arizona"],
+    ["normandie", "normandie"],
+    ["endurance", "endurance"],
+    ["winterhaven", "winterhaven"],
+    ["titanic", "fitzgerald"],
+    ["carpathia", "poseidon"],
+    ["vasa", "empress"],
+    ["vasa", "arizona"],
+  ] as const)("off the %s in the %s's story", (ship, story) => {
+    const n = nightOf(ship, true, story);
+    expect(n.plan.people.length).toBeGreaterThanOrEqual(20);
+    const end = n.track.frames[n.track.frames.length - 1].t;
+    for (const p of n.plan.people) {
+      expect(p.craft).toBeGreaterThanOrEqual(0);
+      expect(p.safeT).toBeLessThan(end - 1);
+    }
   });
 
+  it("long before the blast in the Arizona's morning", () => {
+    const { plan, track } = nightOf("arizona", true);
+    const blast = track.events.find((e) => e.kind === "explosion")!.t;
+    for (const c of plan.crafts) expect(c.goneT).toBeLessThan(blast);
+    for (const p of plan.people) expect(p.safeT).toBeLessThan(blast);
+  });
+});
+
+describe("where nobody falls in", () => {
   it("is every ship when the choice is Off or In the lifeboats", () => {
-    for (const mode of PEOPLE_MODES)
-      for (const ship of SHIP_IDS)
-        for (const story of WRECK_IDS)
-          expect(showsInWater(mode, ship, story)).toBe(
-            (mode === "splash" || mode === "everyone") &&
-              showsSplashes(ship, story)
-          );
-    expect(showsInWater("off", "titanic", "titanic")).toBe(false);
-    expect(showsInWater("boats", "titanic", "titanic")).toBe(false);
-    expect(showsInWater("splash", "titanic", "titanic")).toBe(true);
-    expect(showsInWater("everyone", "titanic", "titanic")).toBe(true);
+    expect(PEOPLE_MODES.filter(showsInWater)).toEqual(["splash", "everyone"]);
   });
 
   it("is a ship that stays up, unless everybody jumps", () => {
