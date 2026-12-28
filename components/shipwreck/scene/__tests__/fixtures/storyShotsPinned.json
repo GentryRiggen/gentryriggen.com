@@ -3661,5 +3661,124 @@
   ],
   "fitzgerald/winterhaven/broken/quarry-under/40": [
     136.191, 28.512, 154.853, 21.663, 13.414, 12.135
-  ]
+  ],
+  "tokio/tokio/afloat/toy-storm/2400": [354.833, 52, 70.167, 30, 20, 12],
+  "tokio/tokio/listing/toy-wave/40": [327.295, 48, 187.331, 4.467, 14, 45.883],
+  "tokio/tokio/broken/toy-tumble/2400": [
+    157.664, 66, -157.416, 33.993, 10, -2.699
+  ],
+  "tokio/tokio/afloat/toy-burst/40": [
+    125.976, 26, -152.963, 33.19, 16, -22.782
+  ],
+  "tokio/tokio/listing/toy-roll/2400": [
+    -236.355, 46, -86.893, 28.33, 18, 0.117
+  ],
+  "tokio/tokio/broken/toy-sea/40": [199.675, 17, -181.834, 33.818, 14, -8.733],
+  "tokio/tokio/afloat/toy-wide/2400": [222.486, 92, -315.642, 30, 8, 12],
+  "titanic/tokio/listing/toy-storm/40": [316.549, 52.804, 191.801, 30, 20, 12],
+  "titanic/tokio/broken/toy-wave/2400": [
+    335.403, 48.854, 190.884, 4.467, 14, 45.883
+  ],
+  "titanic/tokio/afloat/toy-tumble/40": [
+    160.77, 67.407, -161.302, 33.993, 10, -2.699
+  ],
+  "titanic/tokio/listing/toy-burst/2400": [
+    128.306, 26.251, -156.232, 33.19, 16, -22.782
+  ],
+  "titanic/tokio/broken/toy-roll/40": [
+    -243.003, 46.703, -89.078, 28.33, 18, 0.117
+  ],
+  "titanic/tokio/afloat/toy-sea/2400": [
+    100.363, 17.075, -188.892, 17.314, 14, -6.414
+  ],
+  "titanic/tokio/listing/toy-wide/40": [227.321, 94.11, -323.871, 30, 8, 12],
+  "carpathia/tokio/broken/toy-storm/2400": [354.833, 52, 70.167, 30, 20, 12],
+  "carpathia/tokio/afloat/toy-wave/40": [
+    327.295, 48, 187.331, 4.467, 14, 45.883
+  ],
+  "carpathia/tokio/listing/toy-tumble/2400": [
+    157.664, 66, -157.416, 33.993, 10, -2.699
+  ],
+  "carpathia/tokio/broken/toy-burst/40": [
+    125.976, 26, -152.963, 33.19, 16, -22.782
+  ],
+  "carpathia/tokio/afloat/toy-roll/2400": [
+    -236.355, 46, -86.893, 28.33, 18, 0.117
+  ],
+  "carpathia/tokio/listing/toy-sea/40": [
+    199.675, 17, -181.834, 33.818, 14, -8.733
+  ],
+  "carpathia/tokio/broken/toy-wide/2400": [222.486, 92, -315.642, 30, 8, 12],
+  "concordia/tokio/afloat/toy-storm/40": [409.509, 63.446, 250.131, 30, 20, 12],
+  "concordia/tokio/listing/toy-wave/2400": [
+    442.762, 60.161, 237.923, 4.467, 14, 45.883
+  ],
+  "concordia/tokio/broken/toy-tumble/40": [
+    201.898, 86.03, -212.755, 33.993, 10, -2.699
+  ],
+  "concordia/tokio/afloat/toy-burst/2400": [
+    159.163, 29.577, -199.525, 33.19, 16, -22.782
+  ],
+  "concordia/tokio/listing/toy-roll/40": [
+    -331.027, 56.015, -118.014, 28.33, 18, 0.117
+  ],
+  "concordia/tokio/broken/toy-sea/2400": [
+    127.305, 18.073, -248.09, 17.314, 14, -6.414
+  ],
+  "concordia/tokio/afloat/toy-wide/40": [291.334, 122.045, -432.831, 30, 8, 12],
+  "normandie/tokio/listing/toy-storm/2400": [
+    384.199, 54.893, 75.425, 30, 20, 12
+  ],
+  "normandie/tokio/broken/toy-wave/40": [
+    356.479, 51.074, 200.118, 4.467, 14, 45.883
+  ],
+  "normandie/tokio/afloat/toy-tumble/2400": [
+    168.845, 71.063, -171.403, 33.993, 10, -2.699
+  ],
+  "normandie/tokio/listing/toy-burst/40": [
+    134.364, 26.904, -164.731, 33.19, 16, -22.782
+  ],
+  "normandie/tokio/broken/toy-roll/2400": [
+    -260.284, 48.531, -94.759, 28.33, 18, 0.117
+  ],
+  "normandie/tokio/afloat/toy-sea/40": [
+    214.669, 17.271, -197.483, 33.818, 14, -8.733
+  ],
+  "normandie/tokio/listing/toy-wide/2400": [
+    239.888, 99.594, -345.262, 30, 8, 12
+  ],
+  "heritage/tokio/broken/toy-storm/40": [309.529, 52, 187.396, 30, 20, 12],
+  "heritage/tokio/afloat/toy-wave/2400": [
+    327.295, 48, 187.331, 4.467, 14, 45.883
+  ],
+  "heritage/tokio/listing/toy-tumble/40": [
+    157.664, 66, -157.416, 33.993, 10, -2.699
+  ],
+  "heritage/tokio/broken/toy-burst/2400": [
+    125.976, 26, -152.963, 33.19, 16, -22.782
+  ],
+  "heritage/tokio/afloat/toy-roll/40": [
+    -236.355, 46, -86.893, 28.33, 18, 0.117
+  ],
+  "heritage/tokio/listing/toy-sea/2400": [
+    98.328, 17, -184.421, 17.314, 14, -6.414
+  ],
+  "heritage/tokio/broken/toy-wide/40": [222.486, 92, -315.642, 30, 8, 12],
+  "fitzgerald/tokio/afloat/toy-storm/2400": [354.833, 52, 70.167, 30, 20, 12],
+  "fitzgerald/tokio/listing/toy-wave/40": [
+    327.295, 48, 187.331, 4.467, 14, 45.883
+  ],
+  "fitzgerald/tokio/broken/toy-tumble/2400": [
+    157.664, 66, -157.416, 33.993, 10, -2.699
+  ],
+  "fitzgerald/tokio/afloat/toy-burst/40": [
+    125.976, 26, -152.963, 33.19, 16, -22.782
+  ],
+  "fitzgerald/tokio/listing/toy-roll/2400": [
+    -236.355, 46, -86.893, 28.33, 18, 0.117
+  ],
+  "fitzgerald/tokio/broken/toy-sea/40": [
+    199.675, 17, -181.834, 33.818, 14, -8.733
+  ],
+  "fitzgerald/tokio/afloat/toy-wide/2400": [222.486, 92, -315.642, 30, 8, 12]
 }

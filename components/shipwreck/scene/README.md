@@ -2208,3 +2208,38 @@ never a likeness, a name or a logo.
   side, so `icebergPlace` stands it clear of her; every other ship keeps the
   Titanic's place by size (tested).
 - **Not done**: checked in Chromium only.
+
+## The Tokio Express's storm
+
+Grey daylight in the open Atlantic (`settings.ts`), the Queen Mary's gale
+bed and wave. Her wave's spray is fine drops and a few thin veils
+(`isFineSpray` in `poseidonEffects.ts`), so the containers show through it.
+Everybody jumps only once she is upright again (about 60 s), never among
+the falling boxes.
+
+## The Tokio Express's toys
+
+`scene/toys/`, drawn for her in any story that leans her past 38°. All of
+it is a pure function of the shown time, so it scrubs both ways:
+
+- `avalanche.ts` (pure): each lost box slides down her tilted deck, falls,
+  splashes, bobs, and half of them sink. The toys fly out of the burst box
+  and land spread along her drift, then ride the drawn sea (`runtime.seaY`).
+- `ToySpill.tsx`: one InstancedMesh a kind (boxes, seven toys, ducks) and
+  one Points for the splashes (`spray.ts`). `TOY_SHARE` is the count at the
+  top tier; medium draws 65%, low 40%.
+- `toyGeometry.ts`: generic toys, no maker's design, name or figure. Drawn
+  as giants (a brick is 5 m long), and the counter says so. `fine` ones are
+  for the beach.
+- "Send another wave!" (`playback.toys.sent`) goes back to just before the
+  roll with the next 62 boxes; the sea keeps the toys already in it. There
+  are eight loads, then they come round again.
+- The ducks are pretend and always say so: they fell off another ship.
+
+High tier: about 430,000 triangles with the ducks out, 43 calls; medium
+about 270,000 as the toys pour out.
+
+The beach (`components/shipwreck/beach/`, words and layout in
+`lib/shipwreck/toys/beach.ts`) is its own screen with its own canvas. Its
+eight finds are her dive's (`dive/finds.ts`), so the sticker book and a
+dive to her share them. Her run waits at its end for the way back.

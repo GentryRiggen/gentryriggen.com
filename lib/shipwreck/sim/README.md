@@ -5131,3 +5131,32 @@ or just pushes her along. As the rammer she only ever bonks off.
   3%: below about 5.8 GN·m she breaks just before her bow lands.
 - Her capsize takes about 2 minutes (9:02–9:04); she "gradually
   capsized" from 9:00 to 9:07 [WP].
+
+## The Tokio Express's data and sources
+
+`ships/tokio.ts`, the toy spill of 13 February 1997. Sourced (the ids are
+in that file's header): the date, about 20 miles off Land's End, Rotterdam
+to New York, "60 degrees one way, then 40 degrees back", 62 containers
+lost, one with 4,756,940 toy pieces, her length, beam, tonnage, speed.
+Nothing says which side the wave struck, the hour, or how high it was.
+
+Ours, and why:
+
+- **The wave** (26 m over a 13 s group, on her starboard beam) is
+  FITTED: its height and the blow's length were swept until her first roll
+  came to 60° (61° here) and her roll back to 40° (42°). Nothing rolls her
+  by rule; it is the Queen Mary's blow ("The blow").
+- **Her draught, weight and `kg`**: a part-loaded box ship with a deck
+  load, GM about 1.2 m. **`rollZeta` 0.07**: roll damping as a share of
+  critical, since the default is a liner's with bilge keels; 3–8% is usual
+  for a big box ship.
+- **Her holds**: nine, with bulkheads to the upper deck (no plan was
+  found). Nothing opens her hull in her own story.
+- **Her boxes** (`lib/shipwreck/toys/`) are the scene's: their weight stays
+  aboard in the sim (62 are about 1% of hers). They break loose once she
+  leans past 38° (`LOOSE_DEG`), in any story, never on a timer.
+- **"Extra-strong chains"** (`lashedSpec`) is the same run with the boxes
+  held; **the smaller wave** is 11 m and does not reach 38°.
+
+In the other stories she mostly floats; the Poseidon's wave turns her over
+(`__tests__/tokio.test.ts`, sims lane, has every pairing).

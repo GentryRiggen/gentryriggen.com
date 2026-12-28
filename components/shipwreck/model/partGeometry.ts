@@ -694,6 +694,90 @@ export function drumVentGeometry(
   return buf.toGeometry();
 }
 
+/**
+ * A shipping container 1 m each way (scaled to its size), white, for its own
+ * paint to tint: corrugated long sides (stripes of shade, `stripes` of
+ * them), darker frame edges, and doors with their locking bars at one end.
+ * No line's name or mark on it.
+ */
+export function cargoGeometry(stripes: number): BufferGeometry {
+  const buf = new GeoBuffer({ color: true });
+  const face = (pts: [V3, V3, V3, V3], shade: number) => {
+    const c: RGB = [shade, shade, shade];
+    const i = pts.map((p) => buf.vertex(p, c));
+    buf.tri(i[0], i[1], i[2]);
+    buf.tri(i[0], i[2], i[3]);
+  };
+  const h = 0.5;
+  const side = (s: 1 | -1, x0: number, x1: number, z0: number, z1: number) => {
+    const a: V3 = [s > 0 ? x1 : x0, s * h, z0];
+    const b: V3 = [s > 0 ? x0 : x1, s * h, z0];
+    return [a, b, [b[0], b[1], z1], [a[0], a[1], z1]] as [V3, V3, V3, V3];
+  };
+  for (const s of [1, -1] as const) {
+    if (stripes === 0) {
+      face(side(s, -h, h, -h, h), 0.92);
+      continue;
+    }
+    // The top and bottom rails and the corner posts, then the corrugation.
+    face(side(s, -h, h, -h, -0.42), 0.62);
+    face(side(s, -h, h, 0.43, h), 0.72);
+    face(side(s, -h, -0.485, -0.42, 0.43), 0.66);
+    face(side(s, 0.485, h, -0.42, 0.43), 0.66);
+    for (let i = 0; i < stripes; i += 1) {
+      const x0 = -0.485 + (0.97 * i) / stripes;
+      face(
+        side(s, x0, x0 + 0.97 / stripes, -0.42, 0.43),
+        i % 2 === 0 ? 1 : 0.76
+      );
+    }
+  }
+  // Roof, floor, the plain end and the doors.
+  face(
+    [
+      [-h, -h, h],
+      [h, -h, h],
+      [h, h, h],
+      [-h, h, h],
+    ],
+    0.94
+  );
+  face(
+    [
+      [-h, h, -h],
+      [h, h, -h],
+      [h, -h, -h],
+      [-h, -h, -h],
+    ],
+    0.4
+  );
+  const end = (s: 1 | -1, y0: number, y1: number, z0: number, z1: number) =>
+    (s > 0
+      ? [
+          [h, y0, z0],
+          [h, y1, z0],
+          [h, y1, z1],
+          [h, y0, z1],
+        ]
+      : [
+          [-h, y1, z0],
+          [-h, y0, z0],
+          [-h, y0, z1],
+          [-h, y1, z1],
+        ]) as [V3, V3, V3, V3];
+  face(end(1, -h, h, -h, h), 0.84);
+  if (stripes === 0) face(end(-1, -h, h, -h, h), 0.8);
+  else {
+    const bars = [-h, -0.36, -0.32, -0.14, -0.1, 0, 0.1, 0.14, 0.32, 0.36, h];
+    for (let i = 0; i < bars.length - 1; i += 1)
+      face(
+        end(-1, bars[i], bars[i + 1], -h, h),
+        i === 1 || i === 3 || i === 6 || i === 8 ? 0.5 : i === 4 ? 0.7 : 0.88
+      );
+  }
+  return buf.toGeometry();
+}
+
 /** A teak bench with iron ends, seat facing +y. */
 export function benchGeometry(): BufferGeometry {
   const buf = new GeoBuffer({ color: true });

@@ -75,7 +75,7 @@ export function bedTargets(s: BedState, on: boolean) {
   const ice = s.ship === "endurance";
   // The Queen Mary's winter gale: a day bed, the storm's wind and breaking
   // seas, her engines turning (she steamed on through it).
-  const gale = s.ship === "mary";
+  const gale = s.ship === "mary" || s.ship === "tokio";
   // The Vasa's afternoon in Stockholm harbour: a day bed, a light breeze,
   // no engines (she sailed).
   const sail = s.ship === "vasa";

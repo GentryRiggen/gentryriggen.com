@@ -199,6 +199,10 @@ function chapterFor(
       return p(cause === "mine" ? "The funnels fall" : "A funnel falls", 6);
     case "breakup":
       return p("She breaks in two", 8);
+    case "toys-burst":
+      return p("It's full of toys!", 9);
+    case "toys-count":
+      return p("Millions of toys", 7);
     case "bow-under":
       if (cause === "storm") return p("She dives!", 9);
       if (cause === "wave") return p("She's sinking", 6);

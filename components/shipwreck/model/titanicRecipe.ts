@@ -1,4 +1,5 @@
 import { TITANIC_BOATS } from "@/lib/shipwreck/ships/titanic";
+import type { CargoBox } from "@/lib/shipwreck/toys/cargo";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { createHullSurface, type HullSurface } from "./hullSurface";
 
@@ -747,6 +748,12 @@ export interface RoundPart {
 }
 
 export interface ShipRecipe {
+  /**
+   * Containers on her deck (the Tokio Express's, `toys/cargo.ts`), drawn as
+   * one instanced mesh the scene can take boxes out of
+   * (`TitanicHandles.cargo`). Missing: none.
+   */
+  cargo?: readonly CargoBox[];
   spec: ShipSpec;
   hull: HullSurface;
   layout: ShipLayout;

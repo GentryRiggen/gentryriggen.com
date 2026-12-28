@@ -31,6 +31,9 @@ interface EndCardProps {
   onDive?: () => void;
   /** Onto the wreckage she left (1.79): given only when there is some. */
   onFloat?: () => void;
+  /** The toy spill (the Tokio Express's): the wave once more, and the
+   *  beach where her toys wash up. */
+  toys?: { onSendWave?: () => void; onBeach: () => void };
   /**
    * A ship crash challenge's try (1.56): the stars it won (0 to 3), each
    * star's goal, and a hint when it won none. Then the card leads with the
@@ -65,6 +68,7 @@ export default function EndCard({
   onLook,
   onDive,
   onFloat,
+  toys,
   challenge,
 }: EndCardProps) {
   const firstRef = useRef<HTMLButtonElement>(null);
@@ -222,13 +226,37 @@ export default function EndCard({
               Float on the wreckage
             </button>
           )}
+          {toys && !challenge && (
+            <>
+              <button
+                ref={dive ? undefined : firstRef}
+                type="button"
+                data-testid="shipwreck-beach-open"
+                onClick={toys.onBeach}
+                className={`${BIG_BUTTON} border border-amber-100 bg-amber-300 text-slate-950 hover:bg-amber-200`}
+              >
+                Go to the beach!
+              </button>
+              {toys.onSendWave && (
+                <button
+                  type="button"
+                  data-testid="shipwreck-end-wave"
+                  onClick={toys.onSendWave}
+                  className={PRIMARY}
+                >
+                  <Icon name="wave" className="size-7" />
+                  Send another wave!
+                </button>
+              )}
+            </>
+          )}
           <button
-            ref={dive || challenge ? undefined : firstRef}
+            ref={dive || challenge || toys ? undefined : firstRef}
             type="button"
             data-testid="shipwreck-look"
             aria-label={floated ? "Look around the ship" : "Look at the wreck"}
             onClick={onLook}
-            className={dive || challenge ? SECONDARY : PRIMARY}
+            className={dive || challenge || toys ? SECONDARY : PRIMARY}
           >
             <Icon name={floated ? "orbit" : "wreck"} className="size-7" />
             {floated ? "Look around" : "Look at the wreck"}

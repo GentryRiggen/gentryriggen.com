@@ -43,6 +43,7 @@ import {
 import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Captions from "./Captions";
 import CarsToasted from "./CarsToasted";
+import ToyCounter, { ToyButtons } from "./ToyCounter";
 import MoneyLost, { MoneyFinish } from "./MoneyLost";
 import DiveButton from "./DiveButton";
 import FloatButton, { useCanFloat } from "./FloatButton";
@@ -575,6 +576,7 @@ export default function Hud({
               <div className="mt-2 empty:hidden sm:absolute sm:left-full sm:top-0 sm:ml-3 sm:mt-0">
                 <CarsToasted store={store} />
                 <MoneyLost store={store} />
+                <ToyCounter store={store} />
               </div>
             )}
           </div>
@@ -744,7 +746,8 @@ export default function Hud({
           </div>
         </div>
         {side && !walking && (
-          <div className="pointer-events-none absolute bottom-2 left-[max(1rem,env(safe-area-inset-left))] flex flex-col items-start gap-2">
+          <div className="pointer-events-none absolute bottom-2 left-[max(1rem,env(safe-area-inset-left))] flex flex-col items-start gap-2 short:flex-row-reverse short:items-end">
+            {!hidden && <ToyButtons store={store} />}
             {side}
           </div>
         )}

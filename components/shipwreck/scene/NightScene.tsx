@@ -89,6 +89,7 @@ import { wakeHalfMFor } from "./wakeWidth";
 import CapsizedRoom from "../interior/CapsizedRoom";
 import Interior from "../interior/Interior";
 import { stepQuality } from "./quality";
+import ToySpill from "./toys/ToySpill";
 import { createSceneRuntime, type SceneRuntime } from "./runtime";
 import {
   SCENE_SETTINGS,
@@ -437,6 +438,16 @@ export default function NightScene({
             runtime={runtime}
             spec={spec}
             reducedMotion={reducedMotion}
+          />
+        )}
+        {/* The Tokio Express's containers breaking loose and her sea of
+            toys, in any story she leans far enough in. */}
+        {spec.id === "tokio" && (
+          <ToySpill
+            key={`toys-${story}-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
           />
         )}
         {spec.hoses && story !== "felicity" && (

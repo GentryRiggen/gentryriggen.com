@@ -17,6 +17,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.87.0",
+    date: "2026-12-28",
+    title: "The great toy spill",
+    highlights: [
+      "A new ship: the Tokio Express. In 1997 a giant wave tipped her right over on one side, then back on the other, and 62 containers fell into the sea",
+      "One was full of toys: 4,756,940 pieces! Watch it burst open, and watch the counter race",
+      "The sea fills up with toy bricks, octopuses, dragons, flippers and flowers, all bobbing on the waves",
+      "Send another wave! She has plenty more containers to lose",
+      "Ducks too! Rubber ducks join in, just pretend: they fell off a different ship, in 1992",
+      "Find toys on the beach, any time you like: walk along the sand in Cornwall and find eight toys that really washed up there. Put the litter in your bag, too",
+      "What if the wave was smaller, or her chains were extra strong? Then not one toy gets out",
+      "She can go in every other wreck, get bumped, and go in the bath",
+    ],
+  },
+  {
     version: "1.86.0",
     date: "2026-12-27",
     title: "Everybody jumps, always",

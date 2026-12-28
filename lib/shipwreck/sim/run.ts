@@ -1445,6 +1445,7 @@ function makeBody(
     seated: false,
     sternFirst: false,
     pivotDrag: w.spec.pivotDrag === true,
+    rollZeta: w.spec.rollZeta,
     ploughM: w.spec.bowPloughM ?? BOW_PLOUGH_M,
     crushM: w.spec.smallCraft?.sternCrushM ?? STERN_CRUSH_M,
     floorPts: floorPoints(w.hull, xFrom, xTo),

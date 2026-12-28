@@ -207,6 +207,17 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   felicity: ["name", "propeller", "porsche", "bentley", "lamborghini"],
   // The $1 Yacht's spec (R11): things seen in pictures of her.
   winterhaven: ["name", "wheel", "sink", "camera-mount", "windows"],
+  // The Tokio Express's spec: her container's toys, as on her beach.
+  tokio: [
+    "octopus",
+    "dragon",
+    "flippers",
+    "scuba-tank",
+    "spear-gun",
+    "life-preserver",
+    "sea-grass",
+    "shark",
+  ],
 };
 
 /**
@@ -256,6 +267,9 @@ function specSources(): Set<string> {
     ),
     ...urls(
       block(read("2026-12-12-shipwreck-queen-mary-design.md"), "## Sources")
+    ),
+    ...urls(
+      block(read("2026-12-28-shipwreck-tokio-express-design.md"), "## Sources")
     ),
     ...urls(block(read("2026-12-13-shipwreck-vasa-design.md"), "## Sources")),
     ...urls(

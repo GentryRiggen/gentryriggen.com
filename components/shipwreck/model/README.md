@@ -3129,3 +3129,12 @@ Hull, paint, windows and the name.
   deck rails, 0.86 m on the platform).
 - Her underside (two screws, two rudders, no red bottom), the swimming
   step, the engine vents and the foredeck hatch are ours.
+
+## The Tokio Express
+
+`tokioRecipe.ts`. After photographs of her in the late 1980s: black hull,
+red bottom, white house aft of midships with Hapag-Lloyd's orange funnel
+(no logo), fourteen bays of containers two to four high from
+`lib/shipwreck/toys/cargo.ts` (one InstancedMesh, so the scene can take
+lost ones away: `cargo.show`). The boxes' colours and plan are ours; no
+line's name is on any, and only the toy boxes are yellow.

@@ -11,6 +11,7 @@ export type ShipwreckScreen =
   | "scene"
   | "lineup"
   | "bath"
+  | "beach"
   | "film"
   | "challenges"
   | "stickers";
@@ -492,6 +493,23 @@ export interface ShipwreckBathHooks {
   spot(id: string): [number, number] | null;
 }
 
+/** The beach's hooks (`window.__shipwreckBeach`, dev and e2e builds). */
+export interface ShipwreckBeachHooks {
+  info(): {
+    isReady: boolean;
+    calls: number;
+    triangles: number;
+    found: number;
+    bagged: number;
+    held: string | null;
+  };
+  /** Where a thing lies on the screen (px), or null. */
+  spot(id: string): [number, number] | null;
+  /** Walks to this far along (m). */
+  walkTo(x: number): void;
+  pick(id: string): void;
+}
+
 /** The line-up's hooks (`window.__shipwreckLineup`, dev and e2e builds). */
 export interface ShipwreckLineupHooks {
   info(): {
@@ -519,6 +537,7 @@ declare global {
   interface Window {
     __shipwreckLineup?: ShipwreckLineupHooks;
     __shipwreckBath?: ShipwreckBathHooks;
+    __shipwreckBeach?: ShipwreckBeachHooks;
     __shipwreck?: {
       /** The screen the game is showing. Later tasks add more. */
       getScreen(): ShipwreckScreen;

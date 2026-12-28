@@ -173,6 +173,8 @@ export class PoseidonEffects {
   n = 0;
   /** This frame's points by kind (for the tests and the report). */
   readonly counts = { spray: 0, bubbles: 0 };
+  /** The Tokio Express's: what the wave does to her boxes must show. */
+  private readonly isFineSpray: boolean;
   private keyTrack: SimTrack | null = null;
   private hitPose: BodyPose | null = null;
   private hitT = 0;
@@ -194,6 +196,7 @@ export class PoseidonEffects {
     const xs = spec.stations.map((s) => s.x);
     this.sternX = Math.min(...xs);
     this.stemX = Math.max(...xs);
+    this.isFineSpray = spec.id === "tokio";
   }
 
   private emit(
@@ -319,7 +322,14 @@ export class PoseidonEffects {
       const pz = this.p[2] + az * across * tau + ax * along * tau;
       const life = Math.max(0, 1 - tau / (WAVE_SPRAY_S - born));
       const b = (f.white + 0.7 * f.lamps) * (0.9 + 0.3 * hash(k, 6));
-      const size = 0.6 + tau * 1.1 + 0.9 * hash(k, 7);
+      let size = 0.6 + tau * 1.1 + 0.9 * hash(k, 7);
+      let thick = 0.45;
+      if (this.isFineSpray) {
+        // Fine drops and a few wide, thin veils: her boxes show through.
+        const isVeil = k % 5 === 0;
+        size *= isVeil ? 3.6 : 0.42;
+        thick = isVeil ? 0.1 : 0.5;
+      }
       this.emit(
         px,
         y,
@@ -327,7 +337,7 @@ export class PoseidonEffects {
         b,
         b * 1.02,
         b * 1.05,
-        0.45 * amount * life * this.near(f, px, y, pz, size),
+        thick * amount * life * this.near(f, px, y, pz, size),
         size
       );
     }

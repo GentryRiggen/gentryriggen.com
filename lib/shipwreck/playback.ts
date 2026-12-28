@@ -1,3 +1,4 @@
+import { spillOf } from "./toys/spill";
 import { rescueRealS, type RescueTime } from "./people/rescue";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { boardableBoats, type BoatRide } from "./boatRide";
@@ -19,6 +20,7 @@ import {
   hasFireNeverStarts,
 } from "./ships/fireNeverStarts";
 import { iceLetsGoSpec } from "./ships/iceLetsGo";
+import { lashedSpec } from "./ships/lashed";
 import { leaksPluggedSpec } from "./ships/leaksPlugged";
 import {
   isRamMode,
@@ -91,6 +93,8 @@ export const SLOWMO_WAVE = { before: 6, after: 8 } as const;
  * to this long after it, her lean and her rolls back upright.
  */
 export const SLOWMO_RIDE_OUT_S = 40;
+/** "Send another wave!" goes back to this long before the boxes go (s). */
+export const TOY_WAVE_LEAD_S = 9;
 /**
  * Any keel up (a `capsized` event): from this long before it to
  * SLOWMO_WAVE.after after, at ×1. One that comes this soon after the
@@ -507,6 +511,12 @@ export interface PlaybackState {
    * clearer and brighter (`UNDER_LIGHT`). Kept across ships.
    */
   underLight: 0 | 1 | 2;
+  /**
+   * The toy spill (the Tokio Express): how many more waves the player has
+   * sent her this run (each throws the next boxes off; the toys stay), and
+   * whether the pretend bath ducks are out too.
+   */
+  toys: { sent: number; ducks: boolean };
 }
 
 export interface PlaybackActions {
@@ -604,6 +614,11 @@ export interface PlaybackActions {
   setTime(id: string | null): void;
   /** How light the water is under the surface (0 her real water). */
   setUnderLight(level: 0 | 1 | 2): void;
+  /** Sends the toy spill's giant wave again: back to just before it, with
+   *  the boxes already lost and the toys already out left as they are. */
+  sendToyWave(): void;
+  /** The pretend ducks, out or in. */
+  setToyDucks(on: boolean): void;
   /** Flies the free camera to a place (X-ray on for the interior places). */
   flyToPlace(place: PlaceId | null, xray?: boolean): void;
   /** The scene reports the water at the selected place (m). */
@@ -629,6 +644,7 @@ export function stageSpec(
         | "fireNeverStarts"
         | "iceLetsGo"
         | "leaksPlugged"
+        | "waveRun"
       >
     >
 ): ShipSpec {
@@ -637,6 +653,7 @@ export function stageSpec(
   if (s.fireNeverStarts) return fireNeverStartsSpec(spec);
   if (s.iceLetsGo) return iceLetsGoSpec(spec);
   if (s.leaksPlugged) return leaksPluggedSpec(spec);
+  if (s.waveRun?.variant === "lashed") return lashedSpec(spec);
   if (s.steeringWorks) return steeringWorksSpec(spec);
   return s.bowStays ? bowStaysSpec(spec) : spec;
 }
@@ -752,6 +769,7 @@ const INITIAL: PlaybackState = {
   style: null,
   time: null,
   underLight: 0,
+  toys: { sent: 0, ducks: false },
 };
 
 /**
@@ -1355,7 +1373,9 @@ export function createPlaybackStore(
                 ? iceLetsGoSpec(asked)
                 : leaksPlugged
                   ? leaksPluggedSpec(asked)
-                  : asked;
+                  : asked.cause === "wave" && run.wave === "lashed"
+                    ? lashedSpec(asked)
+                    : asked;
         const likeStory =
           !ram && askedLikeStory && !!spec.story && spec.story !== spec.id;
         ramRunner =
@@ -1489,6 +1509,7 @@ export function createPlaybackStore(
           computedT: 0,
           done: false,
           splashWindows: [],
+          toys: { sent: 0, ducks: get().toys.ducks },
           rescue: null,
           progress: 0,
           t: minT,
@@ -1539,6 +1560,7 @@ export function createPlaybackStore(
           computedT: 0,
           done: false,
           splashWindows: [],
+          toys: { sent: 0, ducks: get().toys.ducks },
           rescue: null,
           progress: 0,
           t: 0,
@@ -1877,6 +1899,18 @@ export function createPlaybackStore(
       },
       setTime(time) {
         if (time !== get().time) set({ time });
+      },
+      sendToyWave() {
+        const s = get();
+        const spill = spillOf(s.track, stageSpec(s));
+        if (!spill) return;
+        set({ toys: { ...s.toys, sent: s.toys.sent + 1 } });
+        s.setCamera("cinematic");
+        s.seek(spill.t - TOY_WAVE_LEAD_S);
+        set({ playing: true });
+      },
+      setToyDucks(ducks) {
+        set({ toys: { ...get().toys, ducks } });
       },
       setUnderLight(underLight) {
         if (underLight !== get().underLight) set({ underLight });

@@ -344,11 +344,12 @@ export const WHAT_IF_FIRE_WATERS: readonly WhatIfFireWater[] = [
 ];
 
 /** A wave ship's What-if wave. */
-export type WhatIfWave = "real" | "smaller" | "ahead";
+export type WhatIfWave = "real" | "smaller" | "ahead" | "lashed";
 export const WHAT_IF_WAVES: readonly WhatIfWave[] = [
   "real",
   "smaller",
   "ahead",
+  "lashed",
 ];
 
 /** A storm ship's What-if storm. */

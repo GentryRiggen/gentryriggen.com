@@ -107,8 +107,9 @@ function workOut(track: SimTrack): readonly SplashBurst[] {
     if (slowAt(from)) out.push({ from, to: end, share: 1, off: "decks" });
   }
   // Rolled right over and still afloat: people sitting on her hull slide
-  // down it.
-  if (steepT < latest - 45) {
+  // down it. (One a wave threw over and who came back up is on her feet
+  // again: nobody slides, `afloatBursts` has them.)
+  if (steepT < latest - 45 && lieAt(track, latest).tilt >= LEAN_DEG) {
     const to = latest;
     if (slowAt(to - HULL_S))
       out.push({ from: to - HULL_S, to, share: 0.5, off: "hull" });

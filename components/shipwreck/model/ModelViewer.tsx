@@ -48,6 +48,7 @@ import { mary } from "@/lib/shipwreck/ships/mary";
 import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { lexington } from "@/lib/shipwreck/ships/lexington";
 import { felicity } from "@/lib/shipwreck/ships/felicity";
+import { tokio } from "@/lib/shipwreck/ships/tokio";
 import { winterhaven } from "@/lib/shipwreck/ships/winterhaven";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
@@ -414,6 +415,25 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     astern: { pos: [-190, 24, 0], target: [-98, 20, 0] },
     keel: { pos: [-190, 70, 130], target: [-40, 16, 0] },
   },
+  // The Tokio Express: 288 m of container ship. "decks" is her stacks to
+  // starboard, "bridge" her house and funnel.
+  tokio: {
+    bow: { pos: [285, 62, 175], target: [6, 20, 0] },
+    "bow-port": { pos: [285, 62, -175], target: [6, 20, 0] },
+    stern: { pos: [-280, 60, 160], target: [-14, 20, 0] },
+    side: { pos: [0, 30, 520], target: [0, 24, 0] },
+    "side-port": { pos: [0, 30, -520], target: [0, 24, 0] },
+    top: { pos: [0, 480, 12], target: [0, 0, 0] },
+    ahead: { pos: [300, 30, 0], target: [90, 22, 0] },
+    bridge: { pos: [30, 58, 66], target: [-50, 38, 0] },
+    funnel: { pos: [-110, 64, 56], target: [-56, 44, 0] },
+    decks: { pos: [70, 44, 84], target: [14, 29, 0] },
+    "boat-deck": { pos: [-40, 48, 56], target: [-58, 32, 12] },
+    "bow-close": { pos: [186, 34, 64], target: [116, 22, 0] },
+    "stern-close": { pos: [-196, 30, 62], target: [-126, 16, 0] },
+    astern: { pos: [-250, 28, 0], target: [-136, 20, 0] },
+    keel: { pos: [-260, 90, 170], target: [-60, 16, 0] },
+  },
   // The $1 Yacht: a 17 m motor yacht, her keel at 0, her flybridge 5.3 m up.
   // "stern-aerial" and "aerial" are her two pictures' angles (ref-01, high
   // off her starboard quarter; ref-00, from above her port bow).
@@ -598,9 +618,11 @@ function shipFromUrl(): ShipSpec {
                                                   ? lexington
                                                   : id === "felicity"
                                                     ? felicity
-                                                    : id === "winterhaven"
-                                                      ? winterhaven
-                                                      : titanic;
+                                                    : id === "tokio"
+                                                      ? tokio
+                                                      : id === "winterhaven"
+                                                        ? winterhaven
+                                                        : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

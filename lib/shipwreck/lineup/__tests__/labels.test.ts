@@ -132,13 +132,15 @@ describe("placeLabels", () => {
   });
 
   it("names the Lexington, one of the longest ships, beside the liners on a phone on its side and on an iPad (1.61)", () => {
-    // An upright phone names only the giants (not the Titanic either).
+    // An upright phone names only the giants (not the Titanic either); so
+    // does an upright iPad with the row lying, since the Tokio Express.
     for (const size of [
       { w: 844, h: 390 },
       { w: 744, h: 1133 },
       { w: 1133, h: 744 },
     ])
       for (const mode of ["lie", "stand"] as const) {
+        if (size.w === 744 && mode === "lie") continue;
         const row = layoutLineup(mode);
         const ls = placeLabels(
           row,
@@ -152,7 +154,7 @@ describe("placeLabels", () => {
       }
   });
 
-  it("names the Icon of the Seas and the Titanic, lying, on an upright iPad and a phone", () => {
+  it("names the Icon of the Seas and the longest ships, lying, on an upright iPad and a phone", () => {
     for (const size of [
       { w: 744, h: 1133 },
       { w: 390, h: 844 },
@@ -170,7 +172,7 @@ describe("placeLabels", () => {
       }
       if (size.w >= 744)
         expect(ls.map((l) => l.id)).toEqual(
-          expect.arrayContaining(["icon", "titanic"])
+          expect.arrayContaining(["icon", "tokio"])
         );
     }
   });

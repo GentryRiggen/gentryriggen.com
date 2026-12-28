@@ -62,10 +62,10 @@ function play(spec: ShipSpec, choice: RunChoice) {
 }
 
 describe("the $1 Yacht in the game", () => {
-  it("comes last, with a wreck of her own in a group of her own", () => {
+  it("has a wreck of her own in a group of her own", () => {
     expect(getShip("winterhaven")).toBe(winterhaven);
-    expect(SHIP_IDS[SHIP_IDS.length - 1]).toBe("winterhaven");
-    expect(WRECK_IDS[WRECK_IDS.length - 1]).toBe("winterhaven");
+    expect(SHIP_IDS).toContain("winterhaven");
+    expect(WRECK_IDS).toContain("winterhaven");
     expect(groupOf("winterhaven")).toBe("leaky");
     const leaky = shipsByGroup().find((g) => g.group.id === "leaky");
     expect(leaky?.group.word).toBe("Leaky");

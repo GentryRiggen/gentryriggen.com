@@ -1,3 +1,4 @@
+import { BOX_H, BOX_W } from "@/lib/shipwreck/toys/cargo";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -54,6 +55,7 @@ import { elizabethRecipe } from "./elizabethRecipe";
 import { vasaRecipe } from "./vasaRecipe";
 import { winterhavenRecipe } from "./winterhavenRecipe";
 import { lexingtonRecipe } from "./lexingtonRecipe";
+import { tokioRecipe } from "./tokioRecipe";
 import { felicityRecipe } from "./felicityRecipe";
 import { maryRecipe } from "./maryRecipe";
 import { enduranceRecipe } from "./enduranceRecipe";
@@ -89,6 +91,7 @@ import {
   bollardGeometry,
   FRET_BAY_L,
   FRET_POST_H,
+  cargoGeometry,
   drumVentGeometry,
   fretBayGeometry,
   fretPostGeometry,
@@ -169,6 +172,13 @@ export interface BoatControls {
   worldPosition(index: number, out: Vector3): boolean;
 }
 
+/** The containers on her deck, by index into `ShipRecipe.cargo`. */
+export interface CargoControls {
+  readonly count: number;
+  /** Shows only the boxes `isAboard` says are still there. */
+  show(isAboard: (index: number) => boolean): void;
+}
+
 export interface TitanicHandles {
   /** Parent of everything; leave it at the scene origin. */
   root: Group;
@@ -228,6 +238,8 @@ export interface TitanicHandles {
   /** Seconds, for the flicker pattern (the component sets it each frame). */
   setTime(seconds: number): void;
   boats: BoatControls;
+  /** Her deck containers (`ShipRecipe.cargo`), or null without any. */
+  cargo: CargoControls | null;
   recipe: ShipRecipe;
   quality: ModelQuality;
   /**
@@ -362,12 +374,14 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                                     ? lexingtonRecipe(spec, id)
                                                     : spec.id === "felicity"
                                                       ? felicityRecipe(spec)
-                                                      : spec.id ===
-                                                          "winterhaven"
-                                                        ? winterhavenRecipe(
-                                                            spec
-                                                          )
-                                                        : titanicRecipe(spec);
+                                                      : spec.id === "tokio"
+                                                        ? tokioRecipe(spec)
+                                                        : spec.id ===
+                                                            "winterhaven"
+                                                          ? winterhavenRecipe(
+                                                              spec
+                                                            )
+                                                          : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
@@ -1228,6 +1242,51 @@ function buildModel(
     for (const i of d.boats) boatHolder[i] = group;
     boatMeshes(group, d.boats, aboard, true, "boats");
   });
+  // Her containers: one instanced mesh to each part that carries any.
+  const cargoMeshes: { mesh: InstancedMesh; index: number[] }[] = [];
+  const cargoAt: Matrix4[] = [];
+  if (recipe.cargo) {
+    const g = own(
+      cargoGeometry(quality === "low" ? 0 : quality === "medium" ? 12 : 22)
+    );
+    const tint = new Color();
+    recipe.cargo.forEach((b, i) => {
+      cargoAt[i] = new Matrix4()
+        .makeScale(b.length, BOX_H - 0.06, BOX_W)
+        .setPosition(b.x, b.z, -b.y);
+    });
+    for (const { d, group } of partData) {
+      const index = recipe.cargo.flatMap((b, i) =>
+        breakX === null || (d.part === "bow") === b.x > breakX ? [i] : []
+      );
+      const mesh = instanced(
+        g,
+        mats.paint,
+        index.map((i) => cargoAt[i])
+      );
+      if (!mesh) continue;
+      index.forEach((i, slot) =>
+        mesh.setColorAt(slot, tint.setHex(recipe.cargo![i].colour))
+      );
+      mesh.castShadow = true;
+      addInstanced(group, mesh, "cargo");
+      cargoMeshes.push({ mesh, index });
+    }
+  }
+  const cargo: CargoControls | null = recipe.cargo
+    ? {
+        count: recipe.cargo.length,
+        show(isAboard) {
+          for (const { mesh, index } of cargoMeshes) {
+            index.forEach((i, slot) =>
+              mesh.setMatrixAt(slot, isAboard(i) ? cargoAt[i] : zero)
+            );
+            mesh.instanceMatrix.needsUpdate = true;
+          }
+        },
+      }
+    : null;
+
   const free = new Group();
   free.name = "boats-afloat";
   root.add(free);
@@ -1742,6 +1801,7 @@ function buildModel(
       light.uTime.value = t;
     },
     boats,
+    cargo,
     recipe: britLivery ? recipeFor(spec, britLivery.wearing) : recipe,
     quality,
     setLivery: wear,

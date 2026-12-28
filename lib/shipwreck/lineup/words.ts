@@ -149,6 +149,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
       lines.push(
         "The game's first aircraft carrier: planes took off and landed on her long, flat flight deck. She sank in the Coral Sea in 1942."
       );
+    // The Tokio Express: the toy spill.
+    else if (spec.id === "tokio")
+      lines.push(
+        "In 1997 a giant wave knocked 62 containers off her. One was full of toys: 4,756,940 pieces!"
+      );
     // The $1 Yacht: by far the littlest.
     else if (spec.id === "winterhaven")
       lines.push("The littlest boat in the game, bought for one dollar.");

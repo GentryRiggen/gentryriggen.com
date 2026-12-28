@@ -1,3 +1,4 @@
+import { tokio } from "./ships/tokio";
 import { BRITANNIC_GANTRY_SETS, britannic } from "./ships/britannic";
 import {
   CARPATHIA_BOAT_DECK,
@@ -299,6 +300,13 @@ export const LEXINGTON_PLACE_IDS = [
 ] as const;
 
 /** The Felicity Ace's places. */
+export const TOKIO_PLACE_IDS = [
+  "bridge",
+  "containers",
+  "engine-room",
+  "funnel",
+] as const;
+
 export const FELICITY_PLACE_IDS = [
   "bridge",
   "car-decks",
@@ -315,6 +323,7 @@ export const WINTERHAVEN_PLACE_IDS = [
 
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
+  | (typeof TOKIO_PLACE_IDS)[number]
   | TitanicPlaceId
   | (typeof LUSITANIA_PLACE_IDS)[number]
   | (typeof FITZGERALD_PLACE_IDS)[number]
@@ -2308,6 +2317,53 @@ export const WINTERHAVEN_PLACES: Record<
   },
 };
 
+/**
+ * The Tokio Express's places, from her data (ships/tokio.ts). Facts: what a
+ * container is and her build year [WP]; the rest what the room does.
+ */
+export const TOKIO_PLACES: Record<(typeof TOKIO_PLACE_IDS)[number], Place> = {
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "Where she is steered from, high up so the captain can see over all the containers. He called the wave a once in 100 years one.",
+    at: [-46, 0, tokio.decks[0].z + 1.6],
+    floorZ: tokio.decks[0].z,
+    compartmentId: null,
+    interior: true,
+    view: [30, -26, 12],
+  },
+  containers: {
+    id: "containers",
+    label: "Containers",
+    fact: "Big metal boxes, stacked like blocks. A long one is as long as a school bus. You can't tell from outside which one has the toys in it!",
+    at: [12, 6, 34],
+    floorZ: tokio.depth,
+    compartmentId: null,
+    interior: false,
+    view: [30, 44, 18],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "Her engines are down here, under the white house where the crew live. When she was new in 1973 she was one of the biggest container ships in the world.",
+    at: [-58, 0, 8],
+    floorZ: 2,
+    compartmentId: "engine",
+    interior: true,
+    view: [24, -26, 8],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Funnel",
+    fact: "Her tall orange funnel stands right on top of the house. The smoke from her engines goes up it.",
+    at: [-56, 0, 50],
+    floorZ: 43.4,
+    compartmentId: null,
+    interior: false,
+    view: [-28, -32, 8],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -2339,6 +2395,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   lexington: LEXINGTON_PLACE_IDS.map((id) => LEXINGTON_PLACES[id]),
   felicity: FELICITY_PLACE_IDS.map((id) => FELICITY_PLACES[id]),
   winterhaven: WINTERHAVEN_PLACE_IDS.map((id) => WINTERHAVEN_PLACES[id]),
+  tokio: TOKIO_PLACE_IDS.map((id) => TOKIO_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

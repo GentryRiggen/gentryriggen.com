@@ -18,7 +18,7 @@ import { OrbitControls } from "three-stdlib";
 import { placeFor } from "@/lib/shipwreck/places";
 import { rescueShotAt, type Rescue } from "@/lib/shipwreck/people/rescue";
 import { splashShotAt } from "@/lib/shipwreck/people/splash";
-import type { PlaybackStore } from "@/lib/shipwreck/playback";
+import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
 import { storyIdOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
   createFrame,
@@ -69,6 +69,7 @@ import {
 import { normandieBridgeView, normandieSternView } from "./normandieShots";
 import { elizabethBridgeView, elizabethSternView } from "./harbourShots";
 import { maryBridgeView, marySternView } from "./galeShots";
+import { tokioBridgeView, tokioSternView } from "./toyShots";
 import { vasaBridgeView, vasaSternView } from "./vasaShots";
 import { lexingtonBridgeView, lexingtonSternView } from "./coralShots";
 import {
@@ -778,7 +779,8 @@ export default function CameraRig({
                 p.preview,
                 spec.wave?.blow !== undefined
               ),
-              p.fireNeverStarts || p.iceLetsGo || p.leaksPlugged
+              p.fireNeverStarts || p.iceLetsGo || p.leaksPlugged,
+              stageSpec(p)
             )
           : story === "lusitania" || story === "carpathia"
             ? "afternoon"
@@ -804,17 +806,19 @@ export default function CameraRig({
                                 ? "doria-night"
                                 : story === "mary"
                                   ? "gale"
-                                  : story === "vasa"
-                                    ? "vasa-sail"
-                                    : story === "arizona"
-                                      ? "pearl-morning"
-                                      : story === "lexington"
-                                        ? "coral-fleet"
-                                        : story === "felicity"
-                                          ? "cars-calm"
-                                          : story === "winterhaven"
-                                            ? "quarry-float"
-                                            : "establishing";
+                                  : story === "tokio"
+                                    ? "toy-storm"
+                                    : story === "vasa"
+                                      ? "vasa-sail"
+                                      : story === "arizona"
+                                        ? "pearl-morning"
+                                        : story === "lexington"
+                                          ? "coral-fleet"
+                                          : story === "felicity"
+                                            ? "cars-calm"
+                                            : story === "winterhaven"
+                                              ? "quarry-float"
+                                              : "establishing";
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
         // People splashing in: beside them for that minute (1.78).
@@ -1228,6 +1232,7 @@ function bridgeView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "elizabeth") return elizabethBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "mary") return maryBridgeView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "tokio") return tokioBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "vasa") return vasaBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "lexington") return lexingtonBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageBridgeView(ctx);
@@ -1299,6 +1304,7 @@ function sternView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "elizabeth") return elizabethSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "mary") return marySternView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "tokio") return tokioSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "vasa") return vasaSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "lexington") return lexingtonSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageSternView(ctx);

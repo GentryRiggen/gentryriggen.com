@@ -21,7 +21,8 @@ const { abs, max, min, sin, sqrt } = Math;
  * (`blowTerms`, `blowAim`, `blowStep`; sim README, "The blow").
  */
 
-export type WaveVariant = "real" | "smaller" | "ahead";
+/** "lashed" is the real wave (the Tokio Express's boxes hold: `lashed.ts`). */
+export type WaveVariant = "real" | "smaller" | "ahead" | "lashed";
 
 const TWO_PI = 2 * Math.PI;
 const FWHM_SIGMAS = 2 * sqrt(2 * Math.LN2);

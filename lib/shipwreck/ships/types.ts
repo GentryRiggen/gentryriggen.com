@@ -36,7 +36,8 @@ export type ShipId =
   | "vasa"
   | "lexington"
   | "felicity"
-  | "winterhaven";
+  | "winterhaven"
+  | "tokio";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -696,6 +697,12 @@ export interface ShipSpec {
   serviceSpeedKn: number;
   kg: number;
   lcg: number; // mass and its centre (ship frame)
+  /**
+   * Her roll damping as a fraction of critical (physics, a stated input):
+   * a fine container hull with small bilge keels rolls on far longer than
+   * a liner. Hers in every story. Missing: `ROLL_ZETA` (0.15).
+   */
+  rollZeta?: number;
   /** Transverse centre of mass, + to port (m); default 0. */
   tcg?: number;
   /**
@@ -925,6 +932,11 @@ export interface ShipSpec {
    * words, the scene and the sounds read it. Missing: the real morning.
    */
   leaksPlugged?: true;
+  /**
+   * The Tokio Express's What if "Extra-strong chains" (`lashedSpec`): her
+   * containers hold in any roll. Missing: they break loose.
+   */
+  lashed?: true;
   /**
    * A boat of a few tonnes (the $1 Yacht, 22 t): numbers for the sim's
    * numerics and its floor that were sized for ships of thousands of

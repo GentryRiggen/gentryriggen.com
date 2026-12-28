@@ -308,6 +308,13 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
   },
   // A bright spring morning on a quarry lake, 2023: blue sky over clear
   // blue-green water.
+  tokio: {
+    icon: "wave",
+    word: "Toy spill",
+    says: "a giant wave in a grey winter storm in 1997, and a sea full of toys",
+    sky: "from-slate-300 via-sky-600 to-slate-700",
+    light: "sun",
+  },
   winterhaven: {
     icon: "leaky",
     word: "Leaks",
@@ -350,6 +357,10 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   felicity: {
     icon: "sinks",
     words: "burns for days, then leans over and sinks under tow",
+  },
+  tokio: {
+    icon: "afloat",
+    words: "rolls far over one way, then the other, and sails on",
   },
   winterhaven: { icon: "sinks", words: "fills up and sinks in minutes" },
 };

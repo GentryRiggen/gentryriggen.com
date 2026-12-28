@@ -166,6 +166,9 @@ const S = {
     "https://www.marinelink.com/news/burnt-car-carrier-felicity-ace-sinks-494679",
   lexF4f:
     "https://usnhistory.navylive.dodlive.mil/Recent/Article-View/Article/2686864/newly-discovered-wreck-of-uss-lexington-reveals-rare-f4f-wildcat",
+  tokioW: "https://en.wikipedia.org/wiki/Tokio_Express",
+  tokioShark:
+    "https://www.upi.com/Odd_News/2024/12/30/Lego-Lost-at-Sea-shark/1771735583736/",
   yachtFt: "https://fasttube.cc/en/v/48h57PspBec",
   yachtScb: "https://supercarblondie.com/mrbeasts-sunken-yacht/",
   yachtMap: "https://www.gofantasylake.com/diver-resources",
@@ -540,6 +543,32 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "Fantasy Lake, an old quarry, only 10.7 m down, in green water with sunshine all the way to the bottom. The real lake has a bus, a car and a helicopter down here too. We guessed where to park them.",
     sources: [S.yachtMap, S.yachtHist, S.yachtScb],
+  },
+
+  // About 20 miles off Land's End, on the shelf (some 90 m there, ours).
+  // She sailed on and was scrapped in 2000 [WP]: only ever a What if.
+  tokio: {
+    story: "tokio",
+    place: "the Atlantic, about 20 miles off Land's End",
+    realDepthM: 90,
+    water: {
+      surface: 0x4a8a78,
+      deep: 0x173a40,
+      visibilityM: 18,
+      lightGoneM: 130,
+      lampScale: 0.85,
+    },
+    age: 0.1,
+    rusticles: false,
+    woodGone: false,
+    growth: "sparse",
+    sediment: 0x8d8468,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(90),
+    intro:
+      "The sea off Land's End, about 90 m down. The real Tokio Express never sank, so she isn't here for real. But some of her toys may be!",
+    sources: [S.tokioW],
   },
 
   mary: {

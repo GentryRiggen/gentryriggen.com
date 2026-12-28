@@ -32,6 +32,7 @@ import PeopleChoice from "./PeopleChoice";
 import RammerPicker from "./RammerPicker";
 import ShipPicker, { shipBeside } from "./ShipPicker";
 import ShipThumb from "./ShipThumb";
+import { SurfingOctopus } from "./StickerBadge";
 import { FILM_PICTURE } from "@/lib/shipwreck/thumbs";
 import type { ShipStyle } from "@/lib/shipwreck/style";
 import { FOCUS, PANEL, PRIMARY, ROUND, SECONDARY } from "./styles";
@@ -88,6 +89,8 @@ interface TitleScreenProps {
   onMovie?: () => void;
   /** The Titanic's last night, the film (1.72): offered on her own story. */
   onFilm?: () => void;
+  /** The Tokio Express's beach, with no need to play her storm first. */
+  onBeach?: () => void;
   onWhatIf: () => void;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
   livery?: string | null;
@@ -197,7 +200,7 @@ function goesLike(wreck: WreckId): string {
   if (wreck === "elizabeth")
     return `she burns and leans over through the night and rolls onto her side just as the ${name} did, at the same pace.`;
   // The Queen Mary's wave heels her far over, and she rolls back upright.
-  if (wreck === "mary")
+  if (wreck === "mary" || wreck === "tokio")
     return `she leans far over and rolls back upright just as the ${name} did.`;
   // The wind: gusts heel her until the sea pours in at her gunports.
   if (getShip(wreck).cause === "gust")
@@ -262,6 +265,7 @@ export default function TitleScreen({
   onRealNight,
   onMovie,
   onFilm,
+  onBeach,
   onWhatIf,
   livery = null,
   onLivery,
@@ -528,6 +532,23 @@ export default function TitleScreen({
                   className="h-10 w-auto rounded-lg"
                 />
                 Last time
+              </button>
+            )}
+            {onBeach && ship === "tokio" && !crossover && !ram && (
+              <button
+                type="button"
+                data-testid="shipwreck-beach-title"
+                onClick={onBeach}
+                className={`pointer-events-auto absolute bottom-2 right-3 z-[1] flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-amber-100 bg-amber-200 p-1 pl-2 pr-3 text-left text-sm font-semibold leading-tight text-slate-950 hover:bg-amber-100 active:scale-95 ${FOCUS}`}
+              >
+                <span aria-hidden="true" className="block w-14 sm:w-16">
+                  <SurfingOctopus />
+                </span>
+                <span>
+                  Find toys
+                  <br />
+                  on the beach
+                </span>
               </button>
             )}
             {onFilm && ship === "titanic" && !crossover && !ram && (

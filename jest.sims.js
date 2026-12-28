@@ -94,6 +94,7 @@ module.exports = [
   "lib/shipwreck/sim/__tests__/felicityCrossovers.test.ts",
   "lib/shipwreck/sim/__tests__/winterhaven.test.ts",
   "lib/shipwreck/sim/__tests__/winterhavenCrossovers.test.ts",
+  "lib/shipwreck/sim/__tests__/tokio.test.ts",
   "lib/shipwreck/sim/__tests__/heritage.test.ts",
   "lib/shipwreck/sim/__tests__/asphalt.test.ts",
   "lib/shipwreck/sim/__tests__/heritageCrossovers.test.ts",

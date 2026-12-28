@@ -5,6 +5,7 @@ import { titanic } from "./ships/titanic";
 import { resolveLivery, storyIdOf, type ShipSpec } from "./ships/types";
 import type { SimFrame } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
+import { isToyStorm } from "./toys/words";
 import {
   STORY_SURVIVED,
   isDoriaStory,
@@ -59,6 +60,8 @@ const TIME_LINE =
 
 /** What each livery was, in a young player's words. */
 const LIVERY_WORDS: Readonly<Record<string, string>> = {
+  "tokio-1997":
+    "Her real colours: a black hull with a red bottom, a white house, and a bright orange funnel and mast. A photograph from 1988 shows her like this.",
   "white-star-1912":
     "Her real White Star colours: a black hull with a thin gold line, white decks and buff funnels with black tops.",
   "white-star-1911":
@@ -1448,6 +1451,11 @@ function leakyHelp(
           ...(own && !dry
             ? ["The real boat leaned a little to the right as she sank."]
             : []),
+          ...(ship.id === "tokio" && isToyStorm(ship)
+            ? [
+                "Her crew said she tipped 60° one way, then 40° back. The game works her lean out from her shape and a wave that fits, because nobody measured the real one.",
+              ]
+            : []),
         ],
       };
     case "power":
@@ -1556,7 +1564,7 @@ function bombHelp(
 }
 
 /** The lean card's second line, by the wave the run has. */
-const LEAN_WAVE: Record<WaveVariant, string> = {
+const LEAN_WAVE: Record<Exclude<WaveVariant, "lashed">, string> = {
   real: "The wave hit her port side and rolled her all the way over, until she floated upside down. Air caught inside her, like a cup pushed upside down into the bath, kept her up.",
   smaller:
     "A smaller wave hit her port side and leaned her far over, but not all the way. Air and her own weight swung her back upright.",
@@ -1600,7 +1608,7 @@ function waveHelp(
         now: frame ? leanText(frame) : undefined,
         lines: [
           "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
-          LEAN_WAVE[variant],
+          LEAN_WAVE[variant === "lashed" ? "real" : variant],
         ],
       };
     case "power":
@@ -1672,7 +1680,9 @@ function giantWaveHelp(
           variant === "ahead"
             ? "The wave comes at her bow, not her side, so it lifts her and hardly leans her at all."
             : variant === "smaller"
-              ? "A wave half as tall slams into her right side and pushes her a little way over to the left."
+              ? isToyStorm(ship)
+                ? "A much smaller wave slams into her right side and pushes her a little way over to the left."
+                : "A wave half as tall slams into her right side and pushes her a little way over to the left."
               : own
                 ? "The giant wave slams into her right side and pushes her far over to the left. Her weight, low down in her hull, swings her back upright."
                 : "The giant wave slams into her right side and pushes her over to the left. How far depends on her size, her weight and her shape.",
@@ -1779,7 +1789,7 @@ export function helpFor(
   wave?: WaveVariant
 ): Help {
   if (ship.cause === "wave")
-    return storyIdOf(ship) === "mary"
+    return storyIdOf(ship) === "mary" || isToyStorm(ship)
       ? giantWaveHelp(topic, frame, ship, wave)
       : waveHelp(topic, frame, ship, wave);
   if (ship.cause === "fire")

@@ -29,6 +29,7 @@ import { PEARL_SHOTS } from "../pearlShots";
 import { VASA_SHOTS } from "../vasaShots";
 import { CORAL_SHOTS } from "../coralShots";
 import { FELICITY_SHOTS } from "../felicityShots";
+import { TOY_SHOTS } from "../toyShots";
 import { POSEIDON_SHOTS } from "../poseidonShots";
 
 /**
@@ -129,6 +130,8 @@ function shotsOf(story: WreckId): readonly ShotId[] {
       return CORAL_SHOTS;
     case "felicity":
       return FELICITY_SHOTS;
+    case "tokio":
+      return TOY_SHOTS;
     default:
       return TITANIC_SHOTS;
   }
@@ -222,7 +225,7 @@ function views(lens?: (typeof LENSES)[number], dense = false): Pinned {
           for (const t of times) {
             const ctx = ctxOf(hull, story, bodies, t);
             const v = shotView(shot, lens ? { ...ctx, lens } : ctx);
-            out[`${hull}/${story}/${poseName}/${shot}/${t}`] = [
+            out[[hull, story, poseName, shot, t].join("/")] = [
               ...v.pos,
               ...v.target,
             ].map(round);

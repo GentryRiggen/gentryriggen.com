@@ -45,6 +45,7 @@ export function storySurvives(ship: ShipId): boolean {
 const STORY_LABEL: Partial<Record<ShipId, string>> = {
   felicity: "Toasted Lambo",
   winterhaven: "Glug!",
+  tokio: "Toy spill!",
 };
 
 /** The same for a ship saved in What if? ("Saved her!" for the rest): the

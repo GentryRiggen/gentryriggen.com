@@ -186,6 +186,7 @@ const MODERN_SHIPS: ReadonlySet<string> = new Set([
 const WORKING_SHIPS: ReadonlySet<string> = new Set([
   "fitzgerald",
   "felicity",
+  "tokio",
   "endurance",
   "vasa",
   "lexington",
