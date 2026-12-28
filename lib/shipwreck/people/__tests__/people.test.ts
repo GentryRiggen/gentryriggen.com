@@ -344,9 +344,9 @@ describe("the grown-ups' line", () => {
     expect(
       parentLineFor("titanic", "arizona", "titanic", { mode: "off" })
     ).toMatch(/shows only the ship\./);
-    expect(parentLineFor("titanic", "arizona", "titanic")).toMatch(
-      /That part is made up/
-    );
+    expect(
+      parentLineFor("titanic", "arizona", "titanic", { mode: "everyone" })
+    ).toMatch(/That part is made up/);
     expect(
       parentLineFor("olympic", "titanic", "olympic", {
         isRam: true,

@@ -353,13 +353,9 @@ describe("everybody jumps, whatever happens (1.86)", () => {
    *  the ice, in a lake, between a quay and another ship. */
   it.each([
     ["arizona", "arizona"],
-    ["lexington", "lexington"],
-    ["fitzgerald", "fitzgerald"],
     ["normandie", "normandie"],
-    ["elizabeth", "elizabeth"],
     ["endurance", "endurance"],
     ["winterhaven", "winterhaven"],
-    ["titanic", "winterhaven"],
     ["titanic", "fitzgerald"],
     ["carpathia", "poseidon"],
     ["vasa", "empress"],

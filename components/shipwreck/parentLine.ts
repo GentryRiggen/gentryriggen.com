@@ -1,7 +1,7 @@
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { showsPeople } from "@/lib/shipwreck/people/boatPeople";
 import { rescuersFor } from "@/lib/shipwreck/people/rescue";
-import { showsInWater } from "@/lib/shipwreck/people/splashWindow";
+import { ASKED_ONLY, showsInWater } from "@/lib/shipwreck/people/splashWindow";
 import { defaultWreckOf, getShip, SHIP_IDS } from "@/lib/shipwreck/ships";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 
@@ -159,7 +159,7 @@ export function parentLineFor(
   cast: ShipId,
   story: WreckId,
   {
-    mode = "everyone",
+    mode = ASKED_ONLY.includes(cast) ? "off" : "everyone",
     isRam = false,
   }: { mode?: PeopleMode; isRam?: boolean } = {}
 ): string {

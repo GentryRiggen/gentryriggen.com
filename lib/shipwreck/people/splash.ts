@@ -471,7 +471,8 @@ function* planSteps(
 ): Generator<void, SplashPlan | null> {
   if (bursts.length === 0 || shape.spots.length === 0) return null;
   const lies = new Lies(track, shape, opts.isBlocked);
-  if (opts.isEveryone) lies.drop = CROWD_DROP_M;
+  // (The game's own crowd, a big ship coming or not.)
+  if (waits || opts.rescue) lies.drop = CROWD_DROP_M;
   const rnd = mulberry(seedOf(`${ship}/${story}`));
   let plan: SplashPlan = {
     people: [],

@@ -21,6 +21,7 @@ import {
 } from "@/lib/shipwreck/story";
 import { isWaveOnly } from "@/lib/shipwreck/whatIf";
 import type { PeopleMode } from "@/lib/shipwreck/people/mode";
+import { ASKED_ONLY } from "@/lib/shipwreck/people/splashWindow";
 import { SHIPWRECK_MENU } from "../menuLook";
 import { parentLineFor } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
@@ -268,7 +269,7 @@ export default function TitleScreen({
   onStyle,
   styledSeen = true,
   onStyledSeen,
-  people = "everyone",
+  people = ASKED_ONLY.includes(ship) ? "off" : "everyone",
   onPeople,
 }: TitleScreenProps) {
   const spec = specFor(ship, wreck);
