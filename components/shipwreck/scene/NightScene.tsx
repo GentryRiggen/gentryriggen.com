@@ -59,6 +59,7 @@ import FireAtPier from "./FireAtPier";
 import HongKongHarbour from "./HongKongHarbour";
 import StockholmHarbour from "./StockholmHarbour";
 import VasaWind from "./VasaWind";
+import Parrot from "./revenge/Parrot";
 import RevengeCrew from "./revenge/RevengeCrew";
 import RevengeShip from "./revenge/RevengeShip";
 import SandbarScene from "./revenge/SandbarScene";
@@ -561,6 +562,15 @@ export default function NightScene({
           story={story}
           lightShare={day ? DAY_LIGHTS : 1}
         />
+        {spec.id === "revenge" && showsPeople(spec.id, story) && (
+          <Parrot
+            key={`parrot-${story}`}
+            store={store}
+            runtime={runtime}
+            hasCaptain={people !== "off"}
+            reducedMotion={reducedMotion}
+          />
+        )}
         {/* Blackbeard and his crew on her decks. */}
         {spec.id === "revenge" && showsPeople(spec.id, story) && (
           <RevengeCrew

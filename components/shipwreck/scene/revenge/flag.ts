@@ -6,30 +6,27 @@ import {
   PlaneGeometry,
   SRGBColorSpace,
 } from "three";
-import {
-  REVENGE_FLAG,
-  SKULL,
-  SKULL_HOLES,
-} from "@/components/shipwreck/model/revengeRecipe";
+import { REVENGE_FLAG } from "@/components/shipwreck/model/revengeRecipe";
+import { DEFAULT_FLAG, type FlagId } from "@/lib/shipwreck/pirates/flags";
+import { drawFlag } from "./flagArt";
 
 /**
- * Her black flag, waving: a plain skull (ours; nobody knows what
- * Blackbeard's looked like). In place of her model's still one while she is
+ * Her black flag, waving: the one picked (`flags.ts`: ours,
+ * nobody knows what Blackbeard's looked like). In place of her model's still one while she is
  * on the stage: a child of her model, so it leans with her.
  */
 
 const NX = 22;
 const NY = 8;
 
-function flagPicture(): CanvasTexture | null {
+function flagPicture(id: FlagId): CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 338;
   const g = c.getContext("2d");
   if (!g) return null;
-  g.fillStyle = "#0d0d10";
-  g.fillRect(0, 0, c.width, c.height);
+  drawFlag(g, c.width, c.height, id);
   // Worn weave.
   for (let i = 0; i < 1500; i += 1) {
     const s = Math.sin(i * 127.1) * 43758.5453;
@@ -42,22 +39,6 @@ function flagPicture(): CanvasTexture | null {
       1
     );
   }
-  const k = c.height * 0.64;
-  const draw = (pts: readonly (readonly [number, number])[]) => {
-    g.beginPath();
-    pts.forEach(([x, y], i) => {
-      const px = c.width / 2 + x * k;
-      const py = c.height / 2 - y * k;
-      if (i === 0) g.moveTo(px, py);
-      else g.lineTo(px, py);
-    });
-    g.closePath();
-    g.fill();
-  };
-  g.fillStyle = "#ece6d6";
-  draw(SKULL);
-  g.fillStyle = "#0d0d10";
-  for (const h of SKULL_HOLES) draw(h);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 4;
@@ -68,6 +49,8 @@ export interface WavingFlag {
   mesh: Mesh;
   /** Its shape at a wall second; `amount` 0 hangs it out still. */
   wave(now: number, amount: number): void;
+  /** Hoists another design. */
+  hoist(id: FlagId): void;
   dispose(): void;
 }
 
@@ -75,7 +58,8 @@ export function wavingFlag(): WavingFlag {
   const { fly, hoist, at, dir } = REVENGE_FLAG;
   const geometry = new PlaneGeometry(fly, hoist, NX, NY);
   geometry.translate(fly / 2, -hoist / 2, 0);
-  const map = flagPicture();
+  let shown: FlagId = DEFAULT_FLAG;
+  let map = flagPicture(shown);
   const material = new MeshStandardMaterial({
     map,
     color: map ? 0xffffff : 0x0d0d10,
@@ -91,6 +75,15 @@ export function wavingFlag(): WavingFlag {
   const rest = (pos.array as Float32Array).slice();
   return {
     mesh,
+    hoist(id) {
+      if (id === shown || !map) return;
+      const next = flagPicture(id);
+      if (!next) return;
+      map.dispose();
+      shown = id;
+      map = next;
+      material.map = next;
+    },
     wave(now, amount) {
       for (let i = 0; i < pos.count; i += 1) {
         const x = rest[i * 3];

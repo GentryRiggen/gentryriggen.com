@@ -75,6 +75,45 @@ export function playGun(
     });
     return;
   }
+  if (sound === "squawk") {
+    // "Raaawk! Rak!": a hoarse voice breaking downward, with breath in it.
+    for (const [dt, len, f, g] of [
+      [0, 0.34, 1150, 0.07],
+      [0.42, 0.13, 1350, 0.055],
+      [0.6, 0.16, 1250, 0.05],
+    ] as const) {
+      tone(e, {
+        type: "sawtooth",
+        start: t + dt,
+        duration: len,
+        freq: f * p,
+        freqEnd: f * 0.62 * p,
+        gain: g * 0.55 * l,
+        attack: 0.02,
+      });
+      tone(e, {
+        type: "square",
+        start: t + dt,
+        duration: len,
+        freq: f * 1.06 * p,
+        freqEnd: f * 0.7 * p,
+        gain: g * 0.3 * l,
+        attack: 0.02,
+      });
+      noise(e, {
+        buffer: e.white,
+        start: t + dt,
+        duration: len,
+        filter: "bandpass",
+        freq: 2700 * p,
+        freqEnd: 1700,
+        q: 2.2,
+        gain: g * l,
+        attack: 0.015,
+      });
+    }
+    return;
+  }
   // The ball in the sea: a slap and the water falling back.
   noise(e, {
     buffer: e.white,

@@ -32,6 +32,7 @@ import DiveRim from "./DiveRim";
 import FindCard from "./FindCard";
 import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Icon from "./Icon";
+import TreasureMap from "./TreasureMap";
 import WalkJoystick from "./WalkJoystick";
 import WalkLookLayer from "./WalkLookLayer";
 import { FOCUS, PANEL, ROUND, ROUND_ON } from "./styles";
@@ -140,6 +141,7 @@ export default function DiveHud({
   const [feel, setFeel] = useState<Feel>(() => readFeel(runtime));
   const [listOpen, setListOpen] = useState(false);
   const [parts, setParts] = useState<ReturnType<typeof partArrivals>>([]);
+  const [isMapOpen, setIsMapOpen] = useState(false);
   const [sonar, setSonar] = useState<Sonar | null>(null);
   const [trip, setTrip] = useState<{ n: number; text: string } | null>(null);
   const [goN, setGoN] = useState(0);
@@ -271,6 +273,7 @@ export default function DiveHud({
   const foundHere = targets.filter((t) => found.includes(t.id)).length;
   const finds = findsFor(ship);
   const treasure = treasureFor(ship);
+  const mapTarget = feel.dive?.targets.find((t) => t.id === TREASURE_ID);
   const card =
     lastFound && cardKey !== dismissed
       ? ((lastFound.id === TREASURE_ID
@@ -643,6 +646,10 @@ export default function DiveHud({
         </div>
       )}
 
+      {phase === "on" && isMapOpen && !card && mapTarget && (
+        <TreasureMap runtime={runtime} spec={spec} target={mapTarget} />
+      )}
+
       {phase === "on" && (
         <>
           {/* The stick, bottom left. */}
@@ -668,6 +675,18 @@ export default function DiveHud({
               </button>
             </div>
             <div className="flex flex-col gap-3">
+              {treasure && mapTarget && (
+                <button
+                  type="button"
+                  aria-label="Our pretend treasure map"
+                  aria-expanded={isMapOpen}
+                  data-testid="shipwreck-dive-map"
+                  onClick={() => setIsMapOpen((v) => !v)}
+                  className={isMapOpen ? ROUND_ON : ROUND}
+                >
+                  <Icon name="treasure-map" className="size-8" />
+                </button>
+              )}
               <RiseButton dir={1} />
               <RiseButton dir={-1} />
             </div>

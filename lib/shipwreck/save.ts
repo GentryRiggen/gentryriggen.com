@@ -185,6 +185,12 @@ export interface ShipwreckSave {
    */
   filament?: string;
   /**
+   * The flag the Queen Anne's Revenge flies (1.90, `pirates/flags.ts`). An
+   * optional field, so no new save version; an id this build does not have
+   * flies the plain skull.
+   */
+  flag?: string;
+  /**
    * The bathroom's surprises found (1.71, `bath/surprises.ts`). Optional,
    * so no new save version; a union across tabs and devices.
    */
@@ -575,6 +581,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (sunk.length > 0) save.sunk = sunk;
   if (typeof raw.filament === "string" && LIVERY_ID.test(raw.filament))
     save.filament = raw.filament;
+  if (typeof raw.flag === "string" && LIVERY_ID.test(raw.flag))
+    save.flag = raw.flag;
   const surprises = parseSurprises(raw.surprises);
   if (surprises.length > 0) save.surprises = surprises;
   return { save, newer: raw.v > SAVE_VERSION };
