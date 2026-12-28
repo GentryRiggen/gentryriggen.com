@@ -3,6 +3,7 @@ import type { TrickId } from "@/lib/bug-safari/tricks";
 import { trickMode, type MakeTrick, type TrickOptions } from "./base";
 import { dance } from "./dance";
 import { dip } from "./dip";
+import { eyes } from "./eyes";
 import { flash } from "./flash";
 import { fwoop } from "./fwoop";
 import { lamp } from "./lamp";
@@ -15,6 +16,7 @@ import { stomp } from "./stomp";
 const MAKE: Record<TrickId, MakeTrick> = {
   dance,
   dip,
+  eyes,
   flash,
   fwoop,
   lamp,

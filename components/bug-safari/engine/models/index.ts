@@ -79,6 +79,7 @@ export const BUILDERS: Readonly<Record<BugId, () => BugModel>> = {
   deadleafbutterfly: glow.deadleafbutterfly,
   tortoisebeetle: glow.tortoisebeetle,
   peacockspider: glow.peacockspider,
+  wolfspider: glow.wolfspider,
 };
 
 export function buildBug(id: BugId, isRare = false): BugModel {

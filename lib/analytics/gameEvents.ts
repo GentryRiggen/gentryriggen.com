@@ -213,6 +213,7 @@ const BUG_SAFARI_BUGS = [
   "deadleafbutterfly",
   "tortoisebeetle",
   "peacockspider",
+  "wolfspider",
 ] as const;
 const BUG_SAFARI_PLACES = [
   "backyard",
@@ -222,6 +223,7 @@ const BUG_SAFARI_PLACES = [
   "race",
   "shake",
   "stomp",
+  "eyes",
   "dip",
   "lamp",
   "fwoop",
@@ -543,7 +545,7 @@ export const GAME_EVENTS = {
     sample: 1,
     props: {
       bug: { kind: "enum", values: BUG_SAFARI_BUGS },
-      kinds: { kind: "int", min: 1, max: 68 },
+      kinds: { kind: "int", min: 1, max: 69 },
     },
   },
   /** All five were saved from the water, or a baby grew up and went free. */

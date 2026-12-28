@@ -2406,3 +2406,165 @@ export function peacockspider(): BugModel {
     },
   });
 }
+
+// ------------------------------------------------------------ wolf spider
+
+/**
+ * A mother wolf spider with her babies on her back. Her eyes are in the real
+ * order: four small in a row, two big ones above, two more behind them.
+ */
+export function wolfspider(): BugModel {
+  const skin = matte("#6d4f36", { roughness: 1 });
+  const legSkin = matte("#86644a", { roughness: 0.95 });
+  const REACH = [
+    { a: 1.02, r: 0.66, z: 0.27 },
+    { a: 0.36, r: 0.56, z: 0.2 },
+    { a: -0.4, r: 0.56, z: 0.12 },
+    { a: -1.02, r: 0.76, z: 0.05 },
+  ];
+  const legs = legPairs(
+    REACH.map(({ a, r, z }) => {
+      const c = Math.cos(a) * r;
+      const s = Math.sin(a) * r;
+      return {
+        hip: V(0.11, 0.19, z),
+        joints: [
+          V(c * 0.38, 0.17, s * 0.38),
+          V(c * 0.72, 0.0, s * 0.72),
+          V(c, -0.175, s),
+        ],
+        radii: [0.036, 0.036, 0.025, 0.012],
+      };
+    }),
+    legSkin
+  );
+  // Dark bands, as on her own legs.
+  const band = matte("#3f2c1f", { roughness: 1 });
+  legs.forEach((leg, i) => {
+    const { a, r } = REACH[Math.floor(i / 2)];
+    const c = Math.cos(a) * r * leg.side;
+    const s = Math.sin(a) * r;
+    for (const k of [0.3, 0.62]) {
+      const from = [V(0, 0, 0), V(c * 0.38, 0.17, s * 0.38)];
+      const to = V(c * 0.72, 0, s * 0.72);
+      const [p, q] = k < 0.4 ? from : [from[1], to];
+      const at = (u: number) =>
+        V(
+          p[0] + (q[0] - p[0]) * u,
+          p[1] + (q[1] - p[1]) * u,
+          p[2] + (q[2] - p[2]) * u
+        );
+      leg.pivot.add(limb([at(0.55), at(0.78)], [0.039, 0.037], band));
+    }
+  });
+
+  const front = new THREE.Group();
+  const eyeMat = new THREE.MeshPhysicalMaterial(EYE_BLACK);
+  front.add(
+    ball([0.17, 0.13, 0.25], [0, 0.235, 0.2], skin),
+    ball([0.115, 0.115, 0.1], [0, 0.265, 0.385], skin),
+    fuzz(
+      [0.168, 0.128, 0.247],
+      [0, 0.235, 0.2],
+      2200,
+      0.032,
+      (x, y) =>
+        y > 0 && Math.abs(x) < 0.24
+          ? "#d9b98a"
+          : Math.abs(x) > 0.82
+            ? "#c4a078"
+            : "#4c3524",
+      61,
+      0.0034
+    ),
+    eyes(0.05, [0.052, 0.292, 0.462], eyeMat),
+    eyes(0.034, [0.082, 0.362, 0.385], eyeMat),
+    eyes(0.017, [0.022, 0.232, 0.48], eyeMat),
+    eyes(0.016, [0.062, 0.23, 0.468], eyeMat),
+    both((s) => ball([0.04, 0.07, 0.042], [0.043 * s, 0.155, 0.44], band, true))
+  );
+  const palps = both((s) =>
+    limb(
+      [
+        V(0.09 * s, 0.17, 0.4),
+        V(0.12 * s, 0.16, 0.54),
+        V(0.075 * s, 0.06, 0.6),
+      ],
+      [0.022, 0.024, 0.016],
+      legSkin
+    )
+  );
+
+  const abdomen = new THREE.Group();
+  abdomen.add(
+    ball([0.22, 0.18, 0.3], [0, 0.25, -0.31], skin),
+    fuzz(
+      [0.217, 0.177, 0.297],
+      [0, 0.25, -0.31],
+      2000,
+      0.034,
+      (x, y) => (y > 0.2 && Math.abs(x) < 0.3 ? "#c9a578" : "#5b412d"),
+      62,
+      0.0034
+    )
+  );
+  // The babies: tiny round spiders, holding on all over her back.
+  const baby = [
+    matte("#c9a06a", { roughness: 0.9 }),
+    matte("#a97d4e", { roughness: 0.9 }),
+  ];
+  const tinyLeg = matte("#8d6a45", { roughness: 1 });
+  const crowd = [new THREE.Group(), new THREE.Group()];
+  const rand = rng(63);
+  const up = V(0, 1, 0);
+  for (let i = 0; i < 40; i += 1) {
+    const y = 1 - 0.86 * ((i + 0.5) / 40);
+    const a = i * 2.399963;
+    const ring = Math.sqrt(1 - y * y);
+    const out = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring);
+    const one = new THREE.Group();
+    const coat = baby[i % 2];
+    one.add(
+      ball([0.036, 0.032, 0.042], [0, 0.034, -0.022], coat, true),
+      ball([0.026, 0.024, 0.028], [0, 0.034, 0.034], coat, true),
+      eyes(0.0105, [0.013, 0.046, 0.055], eyeMat)
+    );
+    for (const s of [1, -1])
+      for (const z of [0.045, 0.02, -0.005, -0.03])
+        one.add(
+          limb(
+            [
+              V(0.018 * s, 0.03, z * 0.5),
+              V(0.052 * s, 0.05, z * 1.2),
+              V(0.074 * s, 0.004, z * 1.7),
+            ],
+            [0.006, 0.006, 0.004],
+            tinyLeg
+          )
+        );
+    one.position.set(out.x * 0.235, 0.25 + out.y * 0.195, -0.31 + out.z * 0.31);
+    one.quaternion.setFromUnitVectors(new THREE.Vector3(...up), out);
+    one.rotateY(rand() * 6.3);
+    one.scale.setScalar(0.95 + rand() * 0.3);
+    crowd[i % 2].add(one);
+  }
+  abdomen.add(...crowd);
+
+  return assemble({
+    body: [abdomen, front, palps],
+    legs,
+    anchors: {
+      eye: [0.052, 0.31, 0.5],
+      babies: [0.08, 0.47, -0.3],
+      legs: [0.32, 0.38, 0.42],
+    },
+    tick: (t, motion) => {
+      abdomen.rotation.x = Math.sin(t * 1.4) * 0.02;
+      // They shuffle about; nobody ever falls off.
+      crowd.forEach((some, i) => {
+        some.rotation.z = Math.sin(t * 1.9 + i * 2.6) * 0.022;
+      });
+      palps.rotation.x = Math.sin(t * 3.1) * 0.05 * (1 - motion.walk);
+    },
+  });
+}

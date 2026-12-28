@@ -1,5 +1,5 @@
 /**
- * Ten ways to catch a bug that aren't a net or a jar. Every one is real:
+ * Eleven ways to catch a bug that aren't a net or a jar. Every one is real:
  * people who study bugs do these (a dance-off is the spider's own idea).
  * Texts are read aloud: at most 120 characters, and true.
  */
@@ -8,6 +8,7 @@ import type { BugId, PlaceId } from "./bugs";
 export const TRICK_IDS = [
   "shake",
   "stomp",
+  "eyes",
   "dip",
   "lamp",
   "fwoop",
@@ -62,6 +63,16 @@ export const TRICKS: Readonly<Record<TrickId, Trick>> = {
     real: "People really do this. It's called worm charming, and there's even a world championship!",
     bugs: ["earthworm", "molecricket", "millipede", "centipede"],
     opensAt: 5,
+  },
+  eyes: {
+    id: "eyes",
+    name: "Eyes in the Dark",
+    scene: "night",
+    hello:
+      "Shh, it's dark! Slide your flashlight slowly. Is somebody looking back at you?",
+    real: "Really try it! Hold a flashlight beside your eyes and look over the grass. Green sparkles may be spiders!",
+    bugs: ["wolfspider", "elephanthawkmoth", "firefly"],
+    opensAt: 6,
   },
   dip: {
     id: "dip",
@@ -179,6 +190,7 @@ export const TRICKS: Readonly<Record<TrickId, Trick>> = {
 export const READY_TRICKS: readonly TrickId[] = [
   "shake",
   "stomp",
+  "eyes",
   "dip",
   "lamp",
   "fwoop",
