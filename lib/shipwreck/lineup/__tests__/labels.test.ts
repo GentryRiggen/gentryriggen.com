@@ -132,15 +132,13 @@ describe("placeLabels", () => {
   });
 
   it("names the Lexington, one of the longest ships, beside the liners on a phone on its side and on an iPad (1.61)", () => {
-    // An upright phone names only the giants (not the Titanic either); so
-    // does an upright iPad with the row lying, since the Tokio Express.
+    // An upright phone names only the giants (not the Titanic either).
     for (const size of [
       { w: 844, h: 390 },
       { w: 744, h: 1133 },
       { w: 1133, h: 744 },
     ])
       for (const mode of ["lie", "stand"] as const) {
-        if (size.w === 744 && mode === "lie") continue;
         const row = layoutLineup(mode);
         const ls = placeLabels(
           row,
@@ -148,6 +146,7 @@ describe("placeLabels", () => {
           size,
           null
         );
+        if (size.w >= 744) expect(ls.map((l) => l.id)).toContain("titanic");
         const lex = ls.find((l) => l.id === "lexington");
         expect([mode, size.w, lex?.text]).toEqual([mode, size.w, "Lexington"]);
         expect(overlap(ls)).toBeNull();

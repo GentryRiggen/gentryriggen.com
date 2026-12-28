@@ -49,6 +49,36 @@ test("spills the toys, sends another wave and goes to the beach", async ({
   await expect(page.getByTestId("shipwreck-duck-note")).toContainText(
     "different ship"
   );
+  // Tapped, a toy plays and the camera stays; dragged, the camera is taken.
+  const spot = async (kind?: string) => {
+    let found: { x: number; y: number } | null = null;
+    await expect
+      .poll(async () => {
+        found = await page.evaluate(
+          (k) =>
+            window.__shipwreck!.toySpots!().find(
+              (s) =>
+                (!k || s.kind === k) &&
+                document.elementFromPoint(s.x, s.y)?.tagName === "CANVAS"
+            ) ?? null,
+          kind
+        );
+        return found !== null;
+      })
+      .toBe(true);
+    return found! as { x: number; y: number };
+  };
+  const camera = () =>
+    page.evaluate(() => window.__shipwreck!.getState!().camera);
+  const giant = await spot("giant");
+  await page.mouse.click(giant.x, giant.y);
+  expect(await camera()).toBe("cinematic");
+  const toy = await spot();
+  await page.mouse.move(toy.x, toy.y);
+  await page.mouse.down();
+  await page.mouse.move(toy.x + 60, toy.y + 6, { steps: 5 });
+  await page.mouse.up();
+  expect(await camera()).toBe("orbit");
   await page.getByTestId("shipwreck-send-wave").click();
   await at(40);
   await expect(counter).toHaveAttribute("data-toys", "9513880");

@@ -167,7 +167,7 @@ function Stage({
     const meshes = new Map<string, Mesh>();
     for (const [id, look] of Object.entries(LOOKS)) {
       const g = TOYS.includes(look.shape)
-        ? toyGeometry(look.shape as ToyKind, true)
+        ? toyGeometry(look.shape as ToyKind, "fine")
         : beachGeometry(look.shape as BeachShape);
       const m = new MeshStandardMaterial({
         vertexColors: true,

@@ -288,6 +288,18 @@ export interface SceneRuntime {
   /** The big ship come for them, while she is there (`RescueShip`). */
   rescue: Rescue | null;
   /**
+   * A finger on a floating toy (`toys/ToySpill` writes it, the camera reads
+   * it): `held` while the press began on one, so the camera waits for a
+   * drag before it takes over; `tookAt` is the event time of the last tap a
+   * toy took, so it is no half of a double-tap. `spots` lists the toys on
+   * screen, for the tests.
+   */
+  toyTouch: {
+    held: boolean;
+    tookAt: number;
+    spots: (() => { kind: string; x: number; y: number }[]) | null;
+  };
+  /**
    * While on her deck: the lifeboat beside the walker they can get in
    * (its `boat-lowered` index), or −1. Effects writes it.
    */
@@ -536,6 +548,7 @@ export function createSceneRuntime(): SceneRuntime {
     people: { count: 0, triangles: 0 },
     splash: { plan: null, scaleAt: () => 1 },
     rescue: null,
+    toyTouch: { held: false, tookAt: -1, spots: null },
     boardable: -1,
     sea: { storm: null, scale: 1, field: null, t: 0, atCamera: 0 },
     seaY(x, z) {

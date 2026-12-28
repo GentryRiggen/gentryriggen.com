@@ -80,6 +80,7 @@ export function sceneHooks(
         listDeg: s.track ? sampleTrack(s.track, s.t).listDeg : 0,
       };
     },
+    toySpots: () => runtime?.toyTouch.spots?.() ?? [],
     getRenderInfo: () => {
       const r =
         typeof window === "undefined"

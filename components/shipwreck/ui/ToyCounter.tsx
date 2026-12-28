@@ -92,6 +92,7 @@ export function ToyButtons({ store }: ToyProps) {
           className={`${PANEL} max-w-60 px-3 py-2 text-sm leading-snug`}
         >
           Pretend! The ducks fell off a different ship, in the Pacific, in 1992.
+          And no real duck is as big as a house!
         </p>
       )}
       <button

@@ -63,13 +63,28 @@ function build(parts: Part[]): BufferGeometry {
 
 const box = (x: number, y: number, z: number) => new BoxGeometry(x, y, z);
 /**
- * Smooth for the beach, where a toy is held up close; the thousand in the
- * storm are plainer (an iPad mini draws them all). Set while one is built.
+ * `fine` for the beach, where a toy is held up close; the thousand in the
+ * storm are plainer (an iPad mini draws them all), and those too far off to
+ * show it plainer still; `giant` is the one duck as big as a house. Set
+ * while one is built.
  */
-let isFine = true;
-const sides = (n: number) => (isFine ? n : Math.max(5, Math.round(n * 0.62)));
+export type ToyDetail = "giant" | "fine" | "near" | "far";
+let detail: ToyDetail = "fine";
+const FINER: Record<ToyDetail, number> = {
+  giant: 1.6,
+  fine: 1,
+  near: 0.62,
+  far: 0.42,
+};
+const LEAST: Record<ToyDetail, number> = { giant: 5, fine: 1, near: 5, far: 4 };
+const sides = (n: number) =>
+  Math.max(LEAST[detail], Math.round(n * FINER[detail]));
 const ball = (r: number, w = 12, h = 8) =>
-  new SphereGeometry(r, sides(w), Math.max(4, sides(h)));
+  new SphereGeometry(
+    r,
+    Math.max(detail === "far" ? 5 : 3, sides(w)),
+    Math.max(detail === "far" ? 3 : 4, sides(h) - (detail === "far" ? 1 : 0))
+  );
 
 /** A soft arm or blade through `points`, `from` thick tapering to `to`. */
 function limb(
@@ -108,15 +123,18 @@ function brick(nx: number, nz: number): BufferGeometry {
   for (let i = 0; i < nx; i += 1)
     for (let k = 0; k < nz; k += 1)
       parts.push({
-        g: isFine ? new CylinderGeometry(0.4, 0.4, 0.34, 14, 1) : openStud(),
+        g:
+          detail === "fine"
+            ? new CylinderGeometry(0.4, 0.4, 0.34, 14, 1)
+            : openStud(detail === "far" ? 4 : 7),
         at: [(i - (nx - 1) / 2) * s, 1.28, (k - (nz - 1) / 2) * s],
       });
   return build(parts);
 }
 
 /** A stud with no underside: nobody sees it, and there are thousands. */
-function openStud(): BufferGeometry {
-  const g = new CylinderGeometry(0.4, 0.4, 0.34, 7, 1).toNonIndexed();
+function openStud(round: number): BufferGeometry {
+  const g = new CylinderGeometry(0.4, 0.4, 0.34, round, 1).toNonIndexed();
   // Side faces, then the top cap, then the bottom's (left out).
   const kept = (g.getAttribute("position").count / 4) * 3;
   for (const name of ["position", "normal", "uv"]) {
@@ -265,8 +283,8 @@ function raft(): BufferGeometry {
 }
 
 /** A bath duck (the other spill's: `DUCKS_SPILLED`). */
-export function duckGeometry(): BufferGeometry {
-  isFine = false;
+export function duckGeometry(as: ToyDetail = "near"): BufferGeometry {
+  detail = as;
   const beak = 0xff7a1a;
   const parts: Part[] = [
     { g: ball(2.2, 16, 10), at: [0, 1, 0], scale: [1.35, 0.85, 1.05] },
@@ -288,7 +306,7 @@ export function duckGeometry(): BufferGeometry {
       scale: [1.3, 0.75, 0.4],
     });
   }
-  isFine = true;
+  detail = "fine";
   return build(parts);
 }
 
@@ -476,11 +494,14 @@ export function beachGeometry(shape: BeachShape): BufferGeometry {
   }
 }
 
-/** A toy: plain for the storm, `fine` for one in the hand. */
-export function toyGeometry(kind: ToyKind, fine = false): BufferGeometry {
-  isFine = fine;
+/** A toy, as plain as where it is seen from allows. */
+export function toyGeometry(
+  kind: ToyKind,
+  as: ToyDetail = "near"
+): BufferGeometry {
+  detail = as;
   const g = shapeOf(kind);
-  isFine = true;
+  detail = "fine";
   return g;
 }
 

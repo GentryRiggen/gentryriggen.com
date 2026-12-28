@@ -17,7 +17,9 @@ import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
 import { createCueScheduler, type BarCues, type WalkCueInput } from "./cues";
 import { createLeakyCues } from "./leakyCues";
+import { onToyTap } from "@/lib/shipwreck/toys/taps";
 import { createToyCues } from "./toyCues";
+import { playToyTap } from "./toyVoices";
 import { createPeopleCues } from "./peopleCues";
 import {
   createDiveBeds,
@@ -350,6 +352,14 @@ export function useShipwreckSound(
       setOn(b, true);
       playGun(b.cue, sound, level);
     });
+    // A tapped toy, the player's own too (a paused storm as well).
+    const unsubToys = onToyTap((kind, turn) => {
+      if (!isOn()) return;
+      const b = current();
+      if (!b) return;
+      setOn(b, true);
+      playToyTap(b.cue, kind, turn);
+    });
     const unsub = store.subscribe(() => {
       syncWalkTimer();
       onChange();
@@ -379,6 +389,7 @@ export function useShipwreckSound(
       shutterRef.current = null;
       unsub();
       unsubGuns();
+      unsubToys();
       if (walkTimer !== null) clearInterval(walkTimer);
       if (diveTimer !== null) clearInterval(diveTimer);
       unsubEngine();

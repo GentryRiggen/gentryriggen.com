@@ -43,6 +43,12 @@ const SUB_H = 18;
 const SUB_CHAR_W = 6.2;
 /** Added to a two-line name's rank: before anything not picked. */
 const SUB_FIRST = 1e9;
+/** The ships children look for by name: on a wide screen (an upright iPad
+ *  too) each is named however long the row grows, before any but the picked
+ *  and the two-line names (1.90: the Tokio Express's row had crowded the
+ *  Titanic's name out). The first is the surest of a place. */
+const FAMOUS: readonly string[] = ["titanic", "lexington"];
+const FAMOUS_FIRST = 1e8;
 const GAP = 4;
 /** Kept clear of the screen's sides, px: `labelWidth` is an estimate, and
  *  a name of wide letters (the Endurance's, at the row's end, 1.44) draws
@@ -198,8 +204,10 @@ export function placeLabels(
     // everything else, the shortest ship too, so only where there is room.
     const byShare = tiny && wide && Math.max(w, h) >= ROW_SHARE * biggest;
     const small = tiny && !byShare;
+    const fame = wide ? FAMOUS.indexOf(p.item.id) : -1;
     const named =
       on ||
+      fame >= 0 ||
       p.item.id === longest ||
       shortest.includes(p.item.id) ||
       p.item.id === oldest;
@@ -223,6 +231,7 @@ export function placeLabels(
       rank: on
         ? Infinity
         : (sub ? SUB_FIRST : 0) +
+          (fame >= 0 ? FAMOUS_FIRST / (fame + 1) : 0) +
           (byShare && !named ? BY_SHARE_LAST : 0) +
           Math.round(Math.max(w, h) * 1000) / 1000,
     });

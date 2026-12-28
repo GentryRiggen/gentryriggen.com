@@ -25,6 +25,7 @@ import {
   sampleTrackInto,
   type BodyPose,
 } from "@/lib/shipwreck/sim/track";
+import { isTap, TAP_MOVE_PX } from "@/lib/shipwreck/toys/taps";
 import { partAt } from "@/lib/shipwreck/xray";
 import {
   FITZGERALD_WIDE_SHOTS,
@@ -334,19 +335,41 @@ export default function CameraRig({
 
   // Touching the scene on a preset hands the view to the free camera.
   useEffect(() => {
-    const onStart = () => {
+    let waiting = false;
+    const take = () => {
       const s = st.current;
+      waiting = false;
       s.fly = null;
       if (store.getState().camera !== "orbit") {
         store.getState().takeControl();
         reanchor();
       }
     };
+    const onStart = () => {
+      // A press on a floating toy may be a tap: only a drag is the camera's.
+      if (runtime.toyTouch.held) waiting = true;
+      else take();
+    };
+    const el = gl.domElement;
+    const onMove = (e: PointerEvent) => {
+      const { x, y } = st.current.down;
+      if (waiting && Math.hypot(e.clientX - x, e.clientY - y) > TAP_MOVE_PX)
+        take();
+    };
+    const onEnd = () => {
+      waiting = false;
+    };
     controls.addEventListener("start", onStart);
-    return () => controls.removeEventListener("start", onStart);
+    controls.addEventListener("end", onEnd);
+    el.addEventListener("pointermove", onMove);
+    return () => {
+      controls.removeEventListener("start", onStart);
+      controls.removeEventListener("end", onEnd);
+      el.removeEventListener("pointermove", onMove);
+    };
     // reanchor reads refs only
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controls, store]);
+  }, [controls, store, gl, runtime]);
 
   function partGroup(name: PartName | null): Group | null {
     return name ? runtime.part(name) : null;
@@ -387,7 +410,12 @@ export default function CameraRig({
     const onUp = (e: PointerEvent) => {
       const s = st.current;
       const moved = Math.hypot(e.clientX - s.down.x, e.clientY - s.down.y);
-      if (moved > 10 || e.timeStamp - s.down.at > 350) return;
+      if (!isTap(moved, e.timeStamp - s.down.at)) return;
+      // A toy took it.
+      if (runtime.toyTouch.tookAt === e.timeStamp) {
+        s.lastTap = { at: -1e9, x: 0, y: 0 };
+        return;
+      }
       const last = s.lastTap;
       const isDouble =
         e.timeStamp - last.at < DOUBLE_TAP_MS &&

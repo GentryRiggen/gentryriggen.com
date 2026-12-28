@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.90.0",
+    date: "2026-12-28",
+    title: "Tap the toys",
+    highlights: [
+      "Tap any toy floating round the Tokio Express! Bricks clack and hop, octopuses wiggle and squirt, dragons puff smoke, life rings go boing and ducks squeak. They don't do the same trick twice in a row",
+      "Press Ducks too! and a GIANT rubber duck, as big as a house, floats past the ship. Tap it to hear it honk. It's just pretend: no real duck is that big",
+      "In Line them up, the Titanic and the Lexington always show their names on an iPad held upright",
+      "The sea of toys is lighter work for an iPad: toys far away are drawn more simply",
+    ],
+  },
+  {
     version: "1.89.0",
     date: "2026-12-28",
     title: "Proper pirates",
