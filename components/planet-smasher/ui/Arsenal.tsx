@@ -19,6 +19,7 @@ import { playCue } from "../audio/sfx";
 import { clearFresh, freshKey, useFreshItems } from "./freshItems";
 import { formatStars } from "./format";
 import { useShownUnlock } from "./shownUnlock";
+import ToolIcon from "./ToolIcon";
 
 const costOf = (id: ToolId): number | null =>
   UNLOCK_PATH.find((e) => e.item.kind === "tool" && e.item.id === id)?.at ??
@@ -140,7 +141,10 @@ export default function Arsenal() {
           );
         })}
       </div>
-      <div role="tabpanel" className="flex gap-2">
+      <div
+        role="tabpanel"
+        className="flex max-w-full flex-wrap justify-center gap-2"
+      >
         {category.tools.map((id) => {
           const tool = TOOLS[id];
           const locked = !isUnlocked({ kind: "tool", id }, points, owned);
@@ -183,7 +187,7 @@ export default function Arsenal() {
                 </span>
               ) : (
                 <span aria-hidden="true" className={locked ? "grayscale" : ""}>
-                  {tool.icon}
+                  <ToolIcon id={id} />
                 </span>
               )}
               {locked && cost !== null && (

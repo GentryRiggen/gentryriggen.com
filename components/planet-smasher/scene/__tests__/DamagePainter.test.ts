@@ -113,6 +113,18 @@ describe("DamagePainter", () => {
     expect(dirty.has("height")).toBe(false);
   });
 
+  it("the duck digs a hole on every layer", () => {
+    const p = new DamagePainter(null);
+    p.takeDirty();
+    p.stamp("duck", 0.3, 0.6, 0.3, { angle: 0.2, isFlipped: true });
+    expect([...p.takeDirty()].sort()).toEqual([
+      "damage",
+      "glow",
+      "height",
+      "lights",
+    ]);
+  });
+
   it("goo bumps the version and touches damage, glow and lights", () => {
     const p = new DamagePainter(null);
     p.takeDirty();

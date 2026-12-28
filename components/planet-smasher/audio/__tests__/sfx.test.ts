@@ -184,6 +184,17 @@ describe("playCue", () => {
     stopMothershipCharge();
   });
 
+  it("squeaks the duck, but not when the sound is off", () => {
+    enableSfx();
+    playCue("duckSqueak");
+    const squeaked = made.sources;
+    expect(squeaked).toBeGreaterThan(0);
+    clock += 5;
+    window.localStorage.setItem("planet-smasher:ui:sound", "off");
+    playCue("duckSqueak");
+    expect(made.sources).toBe(squeaked);
+  });
+
   it("plays the 1.1 cues", () => {
     enableSfx();
     for (const cue of ["gooPlop", "mothershipCharge", "endConsumed"] as const) {

@@ -37,6 +37,8 @@ export const UNLOCK_PATH: readonly { at: number; item: Unlockable }[] = [
   { at: 25, item: { kind: "tool", id: "meteorShower" } },
   { at: 80, item: { kind: "tool", id: "megaBomb" } },
   { at: 160, item: { kind: "tool", id: "nuke" } },
+  // Low on purpose: one finished planet pays more than this.
+  { at: 240, item: { kind: "tool", id: "rubberDuck" } },
   { at: 3300, item: { kind: "tool", id: "nukeTwin" } },
   { at: 5600, item: { kind: "tool", id: "alienLaser" } },
   { at: 8000, item: { kind: "tool", id: "nukeRain" } },

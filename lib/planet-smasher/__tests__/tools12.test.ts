@@ -6,9 +6,9 @@ import { UNLOCK_PATH, nextUnlock } from "../unlocks";
 const grid = gridFromLuminance(new Array(POP_W * POP_H).fill(1), POP_W, POP_H);
 
 describe("1.2 tools", () => {
-  it("has 20 unique tools", () => {
-    expect(TOOL_ORDER).toHaveLength(20);
-    expect(new Set(TOOL_ORDER).size).toBe(20);
+  it("has 21 unique tools", () => {
+    expect(TOOL_ORDER).toHaveLength(21);
+    expect(new Set(TOOL_ORDER).size).toBe(21);
     expect(TOOL_ORDER.slice(-4)).toEqual([
       "monster",
       "tsunami",

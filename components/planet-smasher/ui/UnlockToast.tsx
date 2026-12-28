@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PLANETS } from "@/lib/planet-smasher/planets";
 import { useGameStore } from "@/lib/planet-smasher/store";
 import { TOOLS } from "@/lib/planet-smasher/tools";
@@ -8,6 +8,7 @@ import type { Unlockable } from "@/lib/planet-smasher/unlocks";
 import { playCue } from "../audio/sfx";
 import { markFresh } from "./freshItems";
 import { setShownUnlock } from "./shownUnlock";
+import ToolIcon from "./ToolIcon";
 
 const SHOW_MS = 2500;
 const SPARKLES = [
@@ -21,9 +22,9 @@ const SPARKLES = [
   "[--ps-a:315deg]",
 ];
 
-function describe(u: Unlockable): { icon: string; name: string } {
+function describe(u: Unlockable): { icon: ReactNode; name: string } {
   return u.kind === "tool"
-    ? { icon: TOOLS[u.id].icon, name: TOOLS[u.id].name }
+    ? { icon: <ToolIcon id={u.id} />, name: TOOLS[u.id].name }
     : { icon: PLANETS[u.id].icon, name: PLANETS[u.id].name };
 }
 

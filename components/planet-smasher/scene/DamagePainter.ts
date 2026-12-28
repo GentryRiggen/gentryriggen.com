@@ -1,3 +1,10 @@
+import {
+  DUCK_STAMP_REACH,
+  DUCK_STAMP_SIZE,
+  duckStampPixels,
+  type DuckStampPixels,
+} from "@/lib/planet-smasher/duck";
+
 export type StampKind =
   | "crater"
   | "scorch"
@@ -7,7 +14,8 @@ export type StampKind =
   | "trench"
   | "goo"
   | "abduct"
-  | "flood";
+  | "flood"
+  | "duck";
 
 export interface StampEllipse {
   cx: number;
@@ -81,6 +89,35 @@ function rng(seed: number): () => number {
 }
 
 type Ctx = CanvasRenderingContext2D;
+
+let duckLayers: Record<keyof DuckStampPixels, HTMLCanvasElement> | null = null;
+
+/**
+ * The duck-shaped hole's pictures, drawn once and kept (five 256 px canvases).
+ * The duck asks for them as it sets off, so its first landing does not stall.
+ */
+export function getDuckLayers() {
+  if (duckLayers) return duckLayers;
+  const pixels = duckStampPixels();
+  const picture = (data: Uint8ClampedArray) => {
+    const c = makeCanvas(DUCK_STAMP_SIZE, DUCK_STAMP_SIZE);
+    const ctx = c.getContext("2d");
+    const img = ctx?.createImageData(DUCK_STAMP_SIZE, DUCK_STAMP_SIZE);
+    if (ctx && img) {
+      img.data.set(data);
+      ctx.putImageData(img, 0, 0);
+    }
+    return c;
+  };
+  duckLayers = {
+    damage: picture(pixels.damage),
+    dig: picture(pixels.dig),
+    rim: picture(pixels.rim),
+    dark: picture(pixels.dark),
+    glow: picture(pixels.glow),
+  };
+  return duckLayers;
+}
 
 /** Radial blob in unit-circle space (the ellipse transform is applied). */
 function blob(
@@ -238,7 +275,7 @@ export class DamagePainter {
     u: number,
     v: number,
     radius: number,
-    opts: { angle?: number; length?: number } = {}
+    opts: { angle?: number; length?: number; isFlipped?: boolean } = {}
   ): void {
     this.count++;
     const rand = rng(
@@ -248,6 +285,9 @@ export class DamagePainter {
     switch (kind) {
       case "crater":
         this.crater(ellipses, rand);
+        break;
+      case "duck":
+        this.duck(ellipses, opts.angle ?? 0, opts.isFlipped ?? false);
         break;
       case "abduct":
         this.abduct(ellipses);
@@ -322,6 +362,31 @@ export class DamagePainter {
         [1, `rgba(${rim},0)`],
       ]);
     });
+  }
+
+  /**
+   * The hole a giant rubber duck leaves, lying on its side: its outline, sharp
+   * edged, with a flat floor. `tilt` lifts the beak; `isFlipped` turns it west.
+   */
+  private duck(ellipses: StampEllipse[], tilt: number, isFlipped: boolean) {
+    const art = getDuckLayers();
+    const lay = (
+      layer: LayerKey,
+      picture: HTMLCanvasElement,
+      composite: GlobalCompositeOperation
+    ) =>
+      this.each(layer, ellipses, (ctx) => {
+        ctx.globalCompositeOperation = composite;
+        if (isFlipped) ctx.scale(-1, 1);
+        ctx.rotate(-tilt);
+        const r = DUCK_STAMP_REACH;
+        ctx.drawImage(picture, -r, -r, r * 2, r * 2);
+      });
+    lay("lights", art.dark, "source-over");
+    lay("damage", art.damage, "source-over");
+    lay("glow", art.glow, "lighter");
+    lay("height", art.dig, "multiply");
+    lay("height", art.rim, "lighten");
   }
 
   private scorch(ellipses: StampEllipse[], rand: () => number) {

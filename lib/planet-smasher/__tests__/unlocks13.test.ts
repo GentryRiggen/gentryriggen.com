@@ -33,11 +33,11 @@ describe("1.3 star path", () => {
     }
   });
 
-  it("has the 19 tools but the asteroid, and 5 planets besides Earth", () => {
+  it("has the 20 tools but the asteroid, and 5 planets besides Earth", () => {
     const tools = UNLOCK_PATH.filter((e) => e.item.kind === "tool").map(
       (e) => e.item.id
     );
-    expect(tools).toHaveLength(19);
+    expect(tools).toHaveLength(20);
     expect(new Set(tools)).toEqual(
       new Set(TOOL_ORDER.filter((id) => id !== "asteroid"))
     );
@@ -47,7 +47,7 @@ describe("1.3 star path", () => {
     expect(new Set(planets)).toEqual(
       new Set(["lava", "mars", "candy", "ice", "ocean"])
     );
-    expect(UNLOCK_PATH).toHaveLength(24);
+    expect(UNLOCK_PATH).toHaveLength(25);
   });
 
   it("starts with the meteor shower and puts nukes and aliens early", () => {
@@ -55,7 +55,7 @@ describe("1.3 star path", () => {
     const index = (id: string) =>
       UNLOCK_PATH.findIndex((e) => e.item.id === id);
     expect(index("nuke")).toBeLessThan(5);
-    expect(index("alienLaser")).toBeLessThan(5);
+    expect(index("alienLaser")).toBeLessThan(6);
   });
 
   it("knows the new planets", () => {
@@ -142,7 +142,7 @@ describe("keeping owned unlocks", () => {
     expect(owned).toContain("tool:nuke");
   });
 
-  it("a 1.2 save with 500 points keeps exactly what it had at 500", () => {
+  it("a 1.2 save with 500 points keeps what it had at 500, plus the duck", () => {
     saveOld({ points: 500, planetId: "earth", toolId: "nuke" });
     useGameStore.getState().init(grid);
     const s = useGameStore.getState();
@@ -150,6 +150,7 @@ describe("keeping owned unlocks", () => {
       "tool:meteorShower",
       "tool:megaBomb",
       "tool:nuke",
+      "tool:rubberDuck",
     ]);
     expect(s.progress.toolId).toBe("nuke");
   });
