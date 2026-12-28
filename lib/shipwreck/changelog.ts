@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.93.0",
+    date: "2026-12-28",
+    title: "The kraken",
+    highlights: [
+      "Blackbeard's ship has a Kraken button. Tap it and the sea goes very still, bubbles come up, and something huge slides under her",
+      "Then the arms come up, wet and full of suckers, and wrap around her masts and her sides. Fire the cannons to make them let go! Each one slaps back into the sea",
+      "Make enough arms let go and the kraken gives up and swims away. Wait too long and it drags her under, and then you can dive to her",
+      "It comes up differently every time, and nobody gets hurt, not even the kraken. It's only a legend, but giant squid are real",
+    ],
+  },
+  {
     version: "1.92.0",
     date: "2026-12-28",
     title: "More to find on the beach",

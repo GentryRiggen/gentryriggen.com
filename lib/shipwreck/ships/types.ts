@@ -992,6 +992,11 @@ export interface ShipSpec {
    */
   iceLetsGo?: true;
   /**
+   * The Queen Anne's Revenge and the kraken (`krakenSpec`): set on those
+   * two runs' specs only, for the words and the scene.
+   */
+  kraken?: "fight" | "lost";
+  /**
    * The ship that struck her (a `"collision"` story: the Olympic's HMS
    * Hawke): what struck her, where (`hitX`, ship frame), from which side,
    * at what angle and speed, and how long her run-in shows. Data only: the

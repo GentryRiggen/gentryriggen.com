@@ -5,8 +5,15 @@ import { createStore } from "zustand/vanilla";
  * says whether she can fire, the button asks, the sound listens. Outside
  * the playback store: a broadside is no part of a run.
  */
-/** (And the parrot's squawk, 1.90: the same toy's sounds.) */
-export type CannonSound = "boom" | "splash" | "burst" | "squawk";
+/** (And the parrot's squawk, 1.90: the same toy's sounds. The kraken's.) */
+export type KrakenSound =
+  | "kraken-bubbles"
+  | "kraken-groan"
+  | "kraken-rise"
+  | "kraken-creak"
+  | "kraken-thud"
+  | "kraken-slap";
+export type CannonSound = "boom" | "splash" | "burst" | "squawk" | KrakenSound;
 
 interface CannonState {
   /** Her guns are over the water, and nothing else is on the stage. */

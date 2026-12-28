@@ -68,6 +68,7 @@ import CoralFleet from "./CoralFleet";
 import CoralSea from "./CoralSea";
 import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
+import Kraken from "./kraken/Kraken";
 import Pier88 from "./Pier88";
 import ThaliaWharf from "./ThaliaWharf";
 import TriumphScene from "./TriumphScene";
@@ -101,6 +102,7 @@ import {
   dayLookOf,
   isDaylit,
   isDays,
+  krakenSettings,
   sceneSettingsFor,
   sunDirection,
   type SceneSettings,
@@ -193,6 +195,7 @@ export default function NightScene({
     // The Endurance's "The ice lets go": out into open water.
     iceLetsGo: useStore(store, (s) => s.iceLetsGo),
     leaksPlugged: useStore(store, (s) => s.leaksPlugged),
+    kraken: useStore(store, (s) => s.kraken),
   });
   // Her wreck's story: the sky, sea, coast and weather are its own.
   const story = storyIdOf(spec);
@@ -200,7 +203,9 @@ export default function NightScene({
   // light and water follow it; what happens (her boats, smoke, rockets)
   // stays her real day's (`real`).
   const time = useStore(store, (s) => s.time);
-  const settings = sceneSettingsFor(story, time);
+  const hour = sceneSettingsFor(story, time);
+  // The kraken comes in a gloom of its own, unless an hour was picked.
+  const settings = spec.kraken && time === null ? krakenSettings(hour) : hour;
   const real = SCENE_SETTINGS[story];
   const day = isDaylit(settings);
   // Days and nights (the Carnival Triumph): the day sky and the stars,
@@ -435,12 +440,21 @@ export default function NightScene({
         )}
         {/* Topsail Inlet (the Queen Anne's Revenge's evening, or a ship in
             it): the dunes, the breakers on the bar, the Adventure. */}
-        {story === "revenge" && (
+        {story === "revenge" && !spec.kraken && (
           <SandbarScene
             key={`inlet-${spec.id}`}
             store={store}
             runtime={runtime}
             spec={spec}
+            isLow={quality === "low"}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {/* The kraken, out in deep water (her What if of ours). */}
+        {spec.kraken && (
+          <Kraken
+            store={store}
+            runtime={runtime}
             isLow={quality === "low"}
             reducedMotion={reducedMotion}
           />

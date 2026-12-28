@@ -18,6 +18,7 @@ export type IconName =
   | "chest"
   | "treasure-map"
   | "cannon"
+  | "kraken"
   | "tide"
   | "hatch"
   | "porthole"
@@ -189,6 +190,9 @@ const PATHS: Record<IconName, string> = {
   // A little sailing ship nose-up on a mound of sand.
   sandbar:
     "M4 13l14-3-2.500 5.500H7zM10.500 11.500V3l5 6M2 20c4 0 5-2.500 9-2.500S17 20 22 20",
+  // An arm curling up out of the sea, its suckers down the inside.
+  kraken:
+    "M9 19.500c-1.500-4-1.500-8 .5-11.500C11.300 4.900 15 3 17.500 4.600c2.200 1.400 1.800 4.600-.4 5.100-1.700.4-2.700-1.400-1.700-2.600M13.500 19.500c-.8-3-.8-5.500.4-7.700M12.300 9.500h.01M11.300 12.600h.01M11 16h.01M2 20.500c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0",
   // A cannon on its carriage, a puff at its mouth.
   cannon:
     "M3 11l12-4 1.500 4.500-12 3.500zM5 14.500l-1 3h9l1-6M6.500 21a1.800 1.800 0 1 0 0-3.500 1.800 1.800 0 0 0 0 3.500zM19 6l2-1.500M19.500 9H22M18.500 11.500l2 1.500",

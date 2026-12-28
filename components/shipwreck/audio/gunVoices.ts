@@ -3,7 +3,159 @@ import {
   tone,
   type VoiceEngine,
 } from "@/components/game-audio/primitives";
-import type { CannonSound } from "@/lib/shipwreck/cannons/store";
+import type { CannonSound, KrakenSound } from "@/lib/shipwreck/cannons/store";
+
+function isKraken(sound: CannonSound): sound is KrakenSound {
+  return sound.startsWith("kraken-");
+}
+
+/**
+ * The kraken: a groan too low for any animal you know, water heaving, her
+ * timbers creaking in its grip, a ball thudding into wet flesh, an arm
+ * slapping down. Weight at 150 to 600 Hz for an iPad's speakers, as the
+ * guns'; spooky, never a scream.
+ */
+function playKraken(e: VoiceEngine, sound: KrakenSound, level: number): void {
+  const t = e.ctx.currentTime + 0.01;
+  const l = Math.min(1, Math.max(0, level));
+  const p = 0.92 + 0.16 * Math.random();
+  switch (sound) {
+    case "kraken-groan":
+      // Two voices a hair apart, rising and sinking away.
+      for (const [f, to, g] of [
+        [108, 74, 0.075],
+        [111.5, 75.5, 0.06],
+        [217, 146, 0.04],
+      ] as const)
+        tone(e, {
+          type: "sawtooth",
+          start: t,
+          duration: 2.6,
+          freq: f * p,
+          freqEnd: to * p,
+          gain: g * 0.55 * l,
+          attack: 0.55,
+        });
+      noise(e, {
+        buffer: e.brown,
+        start: t + 0.1,
+        duration: 2.8,
+        filter: "bandpass",
+        freq: 330 * p,
+        freqEnd: 170,
+        q: 1.6,
+        gain: 0.09 * l,
+        attack: 0.7,
+      });
+      return;
+    case "kraken-bubbles":
+      for (let i = 0; i < 16; i += 1) {
+        const at = t + i * 0.24 + Math.random() * 0.18;
+        const f = 190 + 260 * Math.random();
+        tone(e, {
+          type: "sine",
+          start: at,
+          duration: 0.09 + 0.09 * Math.random(),
+          freq: f,
+          freqEnd: f * 1.9,
+          gain: 0.045 * l,
+          attack: 0.012,
+        });
+      }
+      return;
+    case "kraken-rise":
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 1.7,
+        filter: "bandpass",
+        freq: 480 * p,
+        freqEnd: 1500,
+        q: 0.6,
+        gain: 0.05 * l,
+        attack: 0.25,
+      });
+      noise(e, {
+        buffer: e.brown,
+        start: t,
+        duration: 1.1,
+        filter: "lowpass",
+        freq: 620 * p,
+        freqEnd: 200,
+        gain: 0.08 * l,
+        attack: 0.12,
+      });
+      return;
+    case "kraken-creak":
+      // Old oak under a strain: a ratchet of small dry knocks.
+      for (let i = 0; i < 9; i += 1)
+        tone(e, {
+          type: "sawtooth",
+          start: t + i * (0.075 + 0.012 * i),
+          duration: 0.05,
+          freq: (300 + 16 * i) * p,
+          freqEnd: 210 * p,
+          gain: 0.032 * l,
+          attack: 0.004,
+        });
+      return;
+    case "kraken-thud":
+      tone(e, {
+        type: "triangle",
+        start: t,
+        duration: 0.22,
+        freq: 260 * p,
+        freqEnd: 120,
+        gain: 0.1 * l,
+        attack: 0.003,
+      });
+      noise(e, {
+        buffer: e.brown,
+        start: t,
+        duration: 0.3,
+        filter: "lowpass",
+        freq: 800 * p,
+        freqEnd: 240,
+        gain: 0.09 * l,
+        attack: 0.004,
+      });
+      return;
+    case "kraken-slap":
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 0.14,
+        filter: "bandpass",
+        freq: 900 * p,
+        freqEnd: 420,
+        q: 0.5,
+        gain: 0.1 * l,
+        attack: 0.002,
+      });
+      noise(e, {
+        buffer: e.brown,
+        start: t,
+        duration: 0.7,
+        filter: "lowpass",
+        freq: 700 * p,
+        freqEnd: 180,
+        gain: 0.1 * l,
+        attack: 0.004,
+      });
+      noise(e, {
+        buffer: e.white,
+        start: t + 0.12,
+        duration: 1.9,
+        filter: "bandpass",
+        freq: 1300 * p,
+        freqEnd: 2600,
+        q: 0.5,
+        gain: 0.045 * l,
+        attack: 0.22,
+      });
+      return;
+  }
+}
 
 /**
  * "Fire the cannons!" (the Queen Anne's Revenge): one of her guns, the ball
@@ -18,6 +170,10 @@ export function playGun(
   sound: CannonSound,
   level: number
 ): void {
+  if (isKraken(sound)) {
+    playKraken(e, sound, level);
+    return;
+  }
   const t = e.ctx.currentTime + 0.01;
   const l = Math.min(1, Math.max(0, level));
   // No two guns quite alike.

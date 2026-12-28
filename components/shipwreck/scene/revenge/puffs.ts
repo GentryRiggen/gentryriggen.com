@@ -28,6 +28,10 @@ export const KIND = {
   ball: 4,
   /** Sand and sea churned up where she strikes. */
   sand: 5,
+  /** Sea water as drops, stretched as they fall (the kraken's). */
+  drops: 6,
+  /** And the fine white mist it leaves in the air. */
+  mist: 7,
 } as const;
 export type PuffKind = (typeof KIND)[keyof typeof KIND];
 
@@ -75,9 +79,17 @@ const VERTEX = /* glsl */ `
         p.y = max(p.y, 0.05);
       } else if (kind < 4.5) {
         size = 0.44;
-      } else {
+      } else if (kind < 5.5) {
         size = 0.9 + 3.2 * u + 0.8 * seed;
         alpha = 0.6 * (1.0 - u);
+      } else if (kind < 6.5) {
+        size = 0.3 + 0.5 * seed * seed;
+        alpha = 0.8 * (1.0 - smoothstep(0.6, 1.0, u));
+        p.y = max(p.y, 0.02);
+      } else {
+        p.y += 3.6 * a * a;
+        size = 1.6 + 3.4 * u + 1.6 * seed;
+        alpha = 0.34 * smoothstep(0.0, 0.12, u) * (1.0 - u);
       }
     }
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -121,6 +133,18 @@ const FRAGMENT = /* glsl */ `
       if (abs(p.x * cos(vSeed * 6.0) + p.y * sin(vSeed * 6.0)) > 0.17) discard;
     } else if (vKind < 4.5) {
       c = vec3(0.012);
+    } else if (vKind > 6.5) {
+      // Mist: soft right out to its edge.
+      c = uLight;
+      a *= (1.0 - r) * (1.0 - r) * 0.8;
+    } else if (vKind > 5.5) {
+      // A few drops to a sprite.
+      vec2 q = vec2(p.x, p.y * 0.62);
+      float d = (1.0 - smoothstep(0.05, 0.13, length(q - 0.2 * vec2(sin(vSeed * 60.0), cos(vSeed * 47.0)))));
+      d = max(d, (1.0 - smoothstep(0.04, 0.1, length(q + 0.24 * vec2(cos(vSeed * 33.0), sin(vSeed * 71.0))))));
+      d = max(d, (1.0 - smoothstep(0.03, 0.08, length(q - 0.28 * vec2(cos(vSeed * 91.0), -sin(vSeed * 21.0))))));
+      c = uLight * 1.1;
+      a *= d;
     } else {
       c = mix(vec3(0.5, 0.4, 0.26), vec3(0.8, 0.78, 0.7), vSeed) * uLight;
       a *= (1.0 - r);

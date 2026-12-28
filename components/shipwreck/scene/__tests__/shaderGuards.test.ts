@@ -9,6 +9,8 @@ import { FIRE_GLSL } from "../FireAtPier";
 import { SKYLINE_GLSL } from "../Pier88";
 import { VASA_WIND_GLSL } from "../VasaWind";
 import { PUFFS_GLSL } from "../revenge/puffs";
+import { KRAKEN_ARM_GLSL } from "../kraken/armMesh";
+import { KRAKEN_SEA_GLSL } from "../kraken/krakenSea";
 import { SANDBAR_GLSL } from "../revenge/SandbarScene";
 import { FIGURE_GLSL } from "../figureMesh";
 import { BUBBLE_GLSL } from "../LittleLeaks";
@@ -84,6 +86,13 @@ const SHADERS: Record<string, string> = {
   "gun smoke fragment": PUFFS_GLSL.fragment,
   "sandbar vertex": SANDBAR_GLSL.vertex,
   "sandbar fragment": SANDBAR_GLSL.fragment,
+  // The kraken: its arms, and the foam and the shape under the sea.
+  ...Object.fromEntries(
+    Object.entries({ arm: KRAKEN_ARM_GLSL, sea: KRAKEN_SEA_GLSL }).flatMap(
+      ([part, glsl]) =>
+        Object.entries(glsl).map(([k, v]) => [`kraken ${part} ${k}`, v])
+    )
+  ),
   // The $1 Yacht's quarry, her people and her bubbles.
   "quarry fragment": QUARRY_GLSL.fragmentPars + QUARRY_GLSL.fragment,
   "figure vertex":

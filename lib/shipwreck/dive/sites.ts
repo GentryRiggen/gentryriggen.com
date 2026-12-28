@@ -1048,6 +1048,25 @@ function grownLake(lake: DiveSite, depthM: number): DiveSite {
   };
 }
 
+/** The Queen Anne's Revenge where the kraken left her (`lib/shipwreck/
+ *  kraken/`): dark, deep water of ours, her own finds. */
+function krakenDeep(known: DiveSite, depthM: number): DiveSite {
+  return {
+    ...known,
+    place: "the open sea, in our kraken story",
+    realDepthM: depthM,
+    water: {
+      surface: 0x2b6470,
+      deep: 0x05161c,
+      visibilityM: 17,
+      lightGoneM: 90,
+    },
+    sediment: 0x6f6a58,
+    realTripDown: realTripText(depthM),
+    intro: `The bottom of the sea, ${Math.round(depthM)} m down, where the kraken dropped her. It's only a story: the real Queen Anne's Revenge lies in shallow water off North Carolina.`,
+  };
+}
+
 /**
  * Her story's site, or plain dark water at `depthM` for a story without
  * data (no life, no nets, age 0.5), so a new ship never breaks the dive.
@@ -1055,6 +1074,8 @@ function grownLake(lake: DiveSite, depthM: number): DiveSite {
 export function siteFor(story: ShipId, depthM: number): DiveSite {
   const known = DIVE_SITES[story];
   const d = Number.isFinite(depthM) ? Math.max(0, depthM) : 0;
+  if (known && story === "revenge" && d > known.realDepthM * 2)
+    return krakenDeep(known, d);
   if (known)
     return story === "winterhaven" && d > known.realDepthM + 0.5
       ? grownLake(known, d)

@@ -22,6 +22,13 @@ import {
 import { iceLetsGoSpec } from "./ships/iceLetsGo";
 import { lashedSpec } from "./ships/lashed";
 import { leaksPluggedSpec } from "./ships/leaksPlugged";
+import {
+  canMeetKraken,
+  KRAKEN_OPENINGS,
+  KRAKEN_TIMES,
+  krakenSpec,
+  type KrakenRun,
+} from "./kraken/run";
 import { sandbarRun, type SandbarChoice } from "./ships/sandbar";
 import {
   isRamMode,
@@ -301,6 +308,13 @@ export interface StartOptions extends RunOptions {
    * `"leaky"`), a ram run or a preview. Default false.
    */
   leaksPlugged?: boolean;
+  /**
+   * The kraken (the Queen Anne's Revenge, `lib/shipwreck/kraken/`): the
+   * fight, or the run it is lost to. The run gets `krakenSpec`, and the
+   * scene, the words and the sounds follow it (`stageSpec`). Ignored for
+   * any other ship or story, a ram run or a preview.
+   */
+  kraken?: KrakenRun;
 }
 
 /** A ram run's rammer and choice (`PlaybackState.ram`). */
@@ -375,6 +389,11 @@ export interface PlaybackState {
   /** Her leaks are plugged: she drives off across the lake
    *  (`StartOptions.leaksPlugged`). */
   leaksPlugged: boolean;
+  /** The kraken's run (`StartOptions.kraken`), or null. */
+  kraken: KrakenRun | null;
+  /** It has given up: the fight's time, held at `KRAKEN_TIMES.hold` until
+   *  then, plays on to its end. */
+  krakenWon: boolean;
   /**
    * A ram run's rammer and choice (`StartOptions.ram`), or null. The same
    * object for the whole run: `stageSpec` gives the run's spec from it
@@ -558,6 +577,10 @@ export interface PlaybackActions {
   /** Jumps to `t`, clamped to [minT, computedT] (not while a tail run holds). */
   seek(t: number): void;
   setCamera(camera: CameraId): void;
+  /** The kraken has given up: the fight's time runs on to its end. */
+  krakenLetsGo(): void;
+  /** It drags her under: the fight's run gives way to the sinking's. */
+  krakenTakes(): void;
   /** The people's splashes in this run (`splashWindows`). */
   setSplashWindows(windows: PlaybackState["splashWindows"]): void;
   setRescue(rescue: RescueTime | null): void;
@@ -654,6 +677,7 @@ export function stageSpec(
         | "fireNeverStarts"
         | "iceLetsGo"
         | "leaksPlugged"
+        | "kraken"
         | "waveRun"
       >
     >
@@ -663,6 +687,7 @@ export function stageSpec(
   if (s.fireNeverStarts) return fireNeverStartsSpec(spec);
   if (s.iceLetsGo) return iceLetsGoSpec(spec);
   if (s.leaksPlugged) return leaksPluggedSpec(spec);
+  if (s.kraken) return krakenSpec(spec, s.kraken);
   if (s.waveRun?.variant === "lashed") return lashedSpec(spec);
   if (s.steeringWorks) return steeringWorksSpec(spec);
   return s.bowStays ? bowStaysSpec(spec) : spec;
@@ -741,6 +766,8 @@ const INITIAL: PlaybackState = {
   fireNeverStarts: false,
   iceLetsGo: false,
   leaksPlugged: false,
+  kraken: null,
+  krakenWon: false,
   ram: null,
   rammerTrack: null,
   waveRun: null,
@@ -1157,12 +1184,14 @@ export function effectiveSpeed(
     Partial<
       Pick<
         PlaybackState,
-        "movie" | "slowMo" | "speedTouchedT" | "splashWindows"
+        "movie" | "slowMo" | "speedTouchedT" | "splashWindows" | "kraken"
       >
     > &
     SlowMoRun,
   nowS: number
 ): number {
+  // The fight is as long as it is: no button hurries it.
+  if (s.kraken === "fight") return Math.min(1, s.speed);
   if (isSplashing(s.splashWindows, s.t, s.speedTouchedT ?? null))
     return Math.min(1, s.speed);
   if (s.camera !== "cinematic" && !s.slowMo) return s.speed;
@@ -1228,6 +1257,7 @@ function torpedoesOf(
  * plays as a time-lapse).
  */
 export function startSpeed(spec: ShipSpec): Speed {
+  if (spec.kraken) return 1;
   // A wave ship's roll lasts 25 s: at ×30 it would be gone in a blink.
   // The sandbar's evening is over in six minutes: ×10, to see it.
   return spec.cause === "storm" ||
@@ -1272,6 +1302,17 @@ export function lastShownT(
 /** The story's clock at a shown time, a rescue's own hours included. */
 function clockAt(s: Pick<PlaybackState, "track" | "rescue">, t: number) {
   return realTimeAt(s.track, t) + rescueRealS(s.rescue, t);
+}
+
+/** The last moment that can be shown now: the kraken's fight holds the time
+ *  until it is won. */
+function heldT(
+  s: Pick<PlaybackState, "computedT" | "rescue" | "kraken" | "krakenWon">
+): number {
+  const end = lastShownT(s);
+  return s.kraken === "fight" && !s.krakenWon
+    ? Math.min(end, KRAKEN_TIMES.hold)
+    : end;
 }
 
 function lastT(track: SimTrack | null): number {
@@ -1350,6 +1391,7 @@ export function createPlaybackStore(
           fireNeverStarts: askedNoFire = false,
           iceLetsGo: askedIceFree = false,
           leaksPlugged: askedPlugged = false,
+          kraken: askedKraken,
           ...run
         } = options;
         // A ram run (R19): only in the collision story, never in a preview.
@@ -1377,19 +1419,25 @@ export function createPlaybackStore(
         // The leaks plugged (R7 of the $1 Yacht): off across the lake.
         const leaksPlugged =
           askedPlugged && !ram && !preview && asked.cause === "leaky";
-        const spec = ramSpecs
-          ? ramSpecs.target
-          : steeringWorks
-            ? steeringWorksSpec(asked)
-            : fireNeverStarts
-              ? fireNeverStartsSpec(asked)
-              : iceLetsGo
-                ? iceLetsGoSpec(asked)
-                : leaksPlugged
-                  ? leaksPluggedSpec(asked)
-                  : asked.cause === "wave" && run.wave === "lashed"
-                    ? lashedSpec(asked)
-                    : asked;
+        const kraken =
+          askedKraken && !ram && !preview && canMeetKraken(asked)
+            ? askedKraken
+            : null;
+        const spec = kraken
+          ? krakenSpec(asked, kraken)
+          : ramSpecs
+            ? ramSpecs.target
+            : steeringWorks
+              ? steeringWorksSpec(asked)
+              : fireNeverStarts
+                ? fireNeverStartsSpec(asked)
+                : iceLetsGo
+                  ? iceLetsGoSpec(asked)
+                  : leaksPlugged
+                    ? leaksPluggedSpec(asked)
+                    : asked.cause === "wave" && run.wave === "lashed"
+                      ? lashedSpec(asked)
+                      : asked;
         const likeStory =
           !ram && askedLikeStory && !!spec.story && spec.story !== spec.id;
         ramRunner =
@@ -1494,6 +1542,8 @@ export function createPlaybackStore(
           fireNeverStarts,
           iceLetsGo,
           leaksPlugged,
+          kraken,
+          krakenWon: false,
           ram,
           rammerTrack: null,
           waveRun:
@@ -1574,6 +1624,8 @@ export function createPlaybackStore(
           fireNeverStarts: false,
           iceLetsGo: false,
           leaksPlugged: false,
+          kraken: null,
+          krakenWon: false,
           ram: null,
           rammerTrack: null,
           waveRun: null,
@@ -1643,7 +1695,7 @@ export function createPlaybackStore(
         if (s.tail > 0 && !s.done) return;
         const speed = effectiveSpeed(s, nowS);
         const end = lastShownT(s);
-        const t = Math.min(end, s.t + dtReal * speed);
+        const t = Math.min(heldT(s), s.t + dtReal * speed);
         const atEnd = s.done && t >= end;
         const slowMo = speed !== s.speed && !isAtRunEnd({ ...s, t });
         set({
@@ -1661,8 +1713,14 @@ export function createPlaybackStore(
         // Playing from the end starts the night again (out of a lifeboat:
         // the ride had not happened yet). The end is the end card's, which
         // may stop her a moment before the last frame.
-        if (s.done && (s.t >= lastShownT(s) || isAtRunEnd(s)))
+        if (s.done && (s.t >= lastShownT(s) || isAtRunEnd(s))) {
+          // The kraken's run starts again with the fight.
+          if (s.kraken === "lost") {
+            get().start(specFor(s.ship, s.wreck), [], { kraken: "fight" });
+            get().setCamera("cinematic");
+          }
           set({
+            krakenWon: false,
             t: s.minT,
             realT: s.minT,
             // A fresh start, as from the title: its own speed, and the
@@ -1684,6 +1742,7 @@ export function createPlaybackStore(
                 }
               : {}),
           });
+        }
         set({ playing: true });
       },
       pause() {
@@ -1707,7 +1766,10 @@ export function createPlaybackStore(
         const s = get();
         // Holding for the tail: nothing to scrub to yet.
         if (s.tail > 0 && !s.done) return;
-        const clamped = Math.max(s.minT, Math.min(lastShownT(s), t));
+        const clamped = Math.max(s.minT, Math.min(heldT(s), t));
+        // Back into the fight: it is to be won again.
+        if (s.krakenWon && clamped < KRAKEN_TIMES.hold)
+          set({ krakenWon: false });
         // Back to before they got in: the ride never happened.
         if (
           s.walk.phase === "boat" &&
@@ -1734,6 +1796,23 @@ export function createPlaybackStore(
           ...(s.walk.phase !== "off"
             ? { walk: { ...s.walk, seq: s.walk.seq + 1 } }
             : {}),
+        });
+      },
+      krakenLetsGo() {
+        if (get().kraken === "fight") set({ krakenWon: true });
+      },
+      krakenTakes() {
+        const s = get();
+        if (s.kraken !== "fight" || s.krakenWon) return;
+        s.start(specFor(s.ship, s.wreck), KRAKEN_OPENINGS, { kraken: "lost" });
+        // The same evening, the same sea, seen from the same place.
+        set({
+          time: s.time,
+          underLight: s.underLight,
+          movie: s.movie,
+          speed: 1,
+          playing: s.playing,
+          snapId: s.snapId,
         });
       },
       setSplashWindows(splashWindows) {

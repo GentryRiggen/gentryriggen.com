@@ -2287,3 +2287,29 @@ lifeboats' figure's. No lifejackets, no weapons. `RevengeCrew.tsx` stands
 Blackbeard on the poop and eleven hands aft of the mast that falls; they leave
 as the first boat goes, and he leaves when `runtime.captainT` says he is at the
 rail (the last to jump) or, with nobody jumping, steering the last boat.
+
+### The kraken (1.93)
+
+The Kraken button (her own story only) starts another run of the same ship:
+`krakenSpec` (`lib/shipwreck/kraken/run.ts`), out in deep, still water. Two
+runs, one after the other in the same spot:
+
+- **`fight`**: she floats whole. The playback holds the time at
+  `KRAKEN_TIMES.hold` until the fight is won (`krakenLetsGo`), then plays to
+  the end card. No speed button hurries it, a pause freezes it.
+- **`lost`** (`krakenTakes`): an ordinary sinking from its first moment, so
+  the end card, the boats and the dive are every run's.
+
+The rules are pure and tested (`lib/shipwreck/kraken/`): `fight.ts` (which arm
+is up, struck, gone; when it drags her under), `arms.ts` (the shape of each
+arm: free, gripping, slapped on the sea; `GRIPS` says what each holds),
+`aim.ts` (her guns pick an arm as they fire, three in four hit), `words.ts`.
+Every fight has its own seed: the order, the times and the side.
+
+`kraken/` draws it. `Kraken.tsx` (frame priority -1.7, before the guns) steps
+the fight and moves her (`runtime.ts`, `KrakenRuntime`); `armMesh.ts` is all
+eight arms in one instanced draw, bent on the GPU along the knots `bendArm`
+writes; `krakenSea.ts` the foam and the dark shape, `krakenBody.ts` the body
+seen from under the water. Reduced motion: she hardly rocks. The gun smoke is
+thinner here, or it would hide the arms. No blood, and nobody is hurt: people
+follow the rescue every run has.

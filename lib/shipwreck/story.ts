@@ -64,6 +64,7 @@ import {
   isBarMoment,
   type BarMomentKind,
 } from "./sandbarWords";
+import { KRAKEN_STORY, KRAKEN_TRUTH, krakenEnd } from "./kraken/words";
 import { VASA_MAST_TRUCK_Z } from "./ships/vasa";
 import { LEXINGTON_TIMES, LEX_EXPLOSION } from "./ships/lexington";
 import {
@@ -154,6 +155,7 @@ type StoryShip = Pick<ShipSpec, "cause"> &
       | "fireNeverStarts"
       | "iceLetsGo"
       | "leaksPlugged"
+      | "kraken"
       | "heel"
     >
   >;
@@ -463,6 +465,7 @@ export function storyOf(
       period: "morning",
       realLabel: "The real morning",
     };
+  if (ship.kraken) return KRAKEN_STORY;
   // The sandbar (the Queen Anne's Revenge's evening).
   if (ship.cause === "sandbar")
     return {
@@ -1129,6 +1132,8 @@ export function captionText(
   if (ship.cause === "adrift") return adriftCaption(event, ship);
   if (ship.cause === "crushed") return crushedCaption(event, ship);
   if (ship.cause === "gust") return gustCaption(event, ship, ctx);
+  // (The kraken's own lines are the fight's: `kraken/words.ts`.)
+  if (ship.kraken) return null;
   if (ship.cause === "sandbar")
     return barCaption(event, ship, {
       ...ctx,
@@ -2574,7 +2579,7 @@ export function gustMoments(
 export function captionEventsBetween(
   track: SimTrack,
   ship: Pick<ShipSpec, "id" | "cause" | "superstructure"> &
-    Partial<Pick<ShipSpec, "story" | "rammer">>,
+    Partial<Pick<ShipSpec, "story" | "rammer" | "kraken">>,
   from: number,
   to: number,
   /** The run's holes (the Storstad crash: a rammer backs out of one). */
@@ -2603,7 +2608,7 @@ export function captionEventsBetween(
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of leakyMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
-  for (const m of barMoments(track, ship))
+  for (const m of ship.kraken ? [] : barMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
 }
@@ -3959,6 +3964,13 @@ const BAR_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
   sheltered: ["shelter", "Safe"],
 };
 
+/** The kraken's run (`kraken/`): the boats, and how it ends. */
+const KRAKEN_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  "boat-lowered": ["boat", "Everybody gets off"],
+  "stern-under": ["sinks", "Sinks"],
+  sheltered: ["shelter", "The kraken is gone"],
+};
+
 /** "First gust", "Second gust", … */
 const GUST_ORDINALS = ["First", "Second", "Third", "Fourth"];
 
@@ -4141,6 +4153,7 @@ export function timelineMarks(
         | "rammer"
         | "clockLapse"
         | "clockDate"
+        | "kraken"
       >
     > = titanic
 ): TimelineMark[] {
@@ -4167,7 +4180,7 @@ export function timelineMarks(
             : ship.cause === "crushed"
               ? CRUSHED_MARK_OF[e.kind]
               : ship.cause === "sandbar"
-                ? BAR_MARK_OF[e.kind]
+                ? (ship.kraken ? KRAKEN_MARK_OF : BAR_MARK_OF)[e.kind]
                 : ship.cause === "bomb"
                   ? BOMB_MARK_OF[e.kind]
                   : ship.cause === "airstrike"
@@ -4199,7 +4212,7 @@ export function timelineMarks(
     });
   }
   // The sandbar: her mast coming down, and where she sits down.
-  if (ship.cause === "sandbar") {
+  if (ship.cause === "sandbar" && !ship.kraken) {
     const bar = barMoments(track, {
       id: ship.id ?? "revenge",
       cause: "sandbar",
@@ -5046,6 +5059,7 @@ export function endWords(
     };
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
+  if (ship.kraken) return { outcome, ...krakenEnd(ship) };
   if (ship.cause === "sandbar") return { outcome, ...barEnd(track, ctx) };
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
   if (ship.cause === "airstrike")
@@ -6494,8 +6508,10 @@ export const HISTORY_NOTE =
 
 /** Each ship's "What really happened" note. */
 export function historyNote(
-  ship: Pick<ShipSpec, "id" | "name"> & Partial<Pick<ShipSpec, "story">>
+  ship: Pick<ShipSpec, "id" | "name"> &
+    Partial<Pick<ShipSpec, "story" | "kraken">>
 ): string {
+  if (ship.kraken) return KRAKEN_TRUTH;
   // Another ship in her wreck: whose story it was, then its history.
   if (ship.story && ship.story !== ship.id) {
     const real = getShip(ship.story);

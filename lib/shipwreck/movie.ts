@@ -82,7 +82,7 @@ function bottomWords(ship: Ship): string {
   // The Vasa's afternoon: Stockholm harbour.
   if (ship.cause === "gust") return "On the harbour floor";
   // The sandbar's evening: the shallows beside it.
-  if (ship.cause === "sandbar") return "Down in the shallows";
+  if (ship.cause === "sandbar" && !ship.kraken) return "Down in the shallows";
   // The $1 Yacht's lake.
   if (ship.cause === "leaky") return "On the lake bottom";
   return "On the sea floor";
@@ -126,6 +126,7 @@ function hitWords(
     case "gust":
       return "Setting sail";
     case "sandbar":
+      if (ship.kraken) return "The kraken!";
       return opts.openings?.length === 0
         ? "A sandbar ahead!"
         : "Crunch! A sandbar!";
@@ -231,7 +232,7 @@ function chapterFor(
     case "bow-lands":
     case "stern-lands":
       // On the bar: the crunch has said it; she settles later.
-      if (cause === "sandbar") return null;
+      if (cause === "sandbar" && !ship.kraken) return null;
       return p(bottomWords(ship), 7);
     case "capsized":
       return cause === "wave" ? p("Upside down!", 9) : p(ROLL_WORDS, 8);
@@ -254,6 +255,7 @@ function chapterFor(
       if (cause === "wave" && ship.wave?.blow) return p("She made it!", 9);
       if (cause === "wave") return p("She stands up!", 9);
       if (cause === "gust") return p("Sailing on!", 9);
+      if (ship.kraken) return p("She got away!", 9);
       if (cause === "sandbar") return p("Still floating!", 9);
       if (cause === "leaky") return p("Still floating!", 9);
       if (cause === "airstrike") return p("Back with the fleet!", 9);
