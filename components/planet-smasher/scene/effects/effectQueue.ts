@@ -17,6 +17,8 @@ export const MAX_EFFECTS = 12;
 export interface ImpactOpts {
   angle?: number;
   length?: number;
+  /** Mirrors the stamp (the rubber duck looking west). */
+  isFlipped?: boolean;
   /** Paints this stamp instead of the tool's own (the monster's laser). */
   stamp?: StampKind;
 }

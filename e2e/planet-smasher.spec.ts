@@ -168,6 +168,7 @@ test.describe("planet smasher", () => {
       ],
     ],
     ["1.2", ["monster", "tsunami", "sunDive", "planetCollision"]],
+    ["1.7", ["rubberDuck"]],
   ] as const) {
     test(`each ${label} tool runs without page errors`, async ({ page }) => {
       await runTools(page, tools);

@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-28",
+    title: "The giant rubber duck",
+    highlights: [
+      "New weapon: a rubber duck as big as a moon falls out of space, squeaks, squashes flat and bounces across the planet before it tumbles away",
+      "Everywhere it lands it leaves a hole shaped like a duck",
+      "It never bounces the same way twice",
+      "It's in the Space tab, next to the asteroid. Finish one planet and it's yours; if you've played before, it's already open",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-26",
     title: "Mission control",

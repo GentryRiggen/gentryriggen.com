@@ -47,7 +47,8 @@ describe("Arsenal tabs", () => {
     setPoints(0);
     render(<Arsenal />);
     expect(tileNames()[0]).toBe("Asteroid");
-    expect(tileNames()).toHaveLength(6);
+    expect(tileNames()[1]).toBe("Giant rubber duck");
+    expect(tileNames()).toHaveLength(7);
     expect(
       screen.getByRole("button", { name: "Asteroid" })
     ).not.toHaveAttribute("aria-disabled", "true");

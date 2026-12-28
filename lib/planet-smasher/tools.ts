@@ -18,7 +18,8 @@ export type ToolId =
   | "monster"
   | "tsunami"
   | "sunDive"
-  | "planetCollision";
+  | "planetCollision"
+  | "rubberDuck";
 export type EndingFamily = "shatter" | "molten" | "frozen" | "consumed";
 export type EndingKind = EndingFamily | "swallowed" | "vaporized" | "collided";
 
@@ -52,6 +53,7 @@ export interface ToolSpec {
     | "goo"
     | "abduct"
     | "flood"
+    | "duck"
     | "none";
 }
 
@@ -321,6 +323,20 @@ export const TOOLS: Record<ToolId, ToolSpec> = {
     finisher: "collided",
     stamp: "crater",
   },
+  rubberDuck: {
+    id: "rubberDuck",
+    name: "Giant rubber duck",
+    // Where a drawn duck can go, ToolIcon shows a yellow one instead.
+    icon: "🦆",
+    category: "space",
+    family: "shatter",
+    power: 5, // per landing; it bounces 3 or 4 times
+    radius: 0.3,
+    lethality: 0.85,
+    cooldownMs: 4500,
+    mode: "tap",
+    stamp: "duck",
+  },
 };
 
 export const TOOL_ORDER: readonly ToolId[] = [
@@ -328,6 +344,7 @@ export const TOOL_ORDER: readonly ToolId[] = [
   "meteorShower",
   "megaBomb",
   "nuke",
+  "rubberDuck",
   "nukeTwin",
   "nukeRain",
   "supervolcano",
@@ -359,6 +376,7 @@ export const CATEGORIES: readonly {
     name: "Space",
     tools: [
       "asteroid",
+      "rubberDuck",
       "meteorShower",
       "moonRam",
       "blackHole",

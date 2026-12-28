@@ -6,11 +6,11 @@ import { UNLOCK_PATH, nextUnlock } from "../unlocks";
 const grid = gridFromLuminance(new Array(POP_W * POP_H).fill(1), POP_W, POP_H);
 
 describe("1.1 tools", () => {
-  it("has a spec for each of 20 unique tools in the order", () => {
-    expect(TOOL_ORDER).toHaveLength(20);
-    expect(new Set(TOOL_ORDER).size).toBe(20);
+  it("has a spec for each of 21 unique tools in the order", () => {
+    expect(TOOL_ORDER).toHaveLength(21);
+    expect(new Set(TOOL_ORDER).size).toBe(21);
     for (const id of TOOL_ORDER) expect(TOOLS[id].id).toBe(id);
-    expect(Object.keys(TOOLS)).toHaveLength(20);
+    expect(Object.keys(TOOLS)).toHaveLength(21);
   });
 
   it("unlocks every non-free tool exactly once, ascending", () => {

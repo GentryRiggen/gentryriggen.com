@@ -32,6 +32,7 @@ export type Cue =
   | "monsterStomp"
   | "tsunamiRush"
   | "sunRoar"
+  | "duckSqueak"
   | "incomingWhoosh"
   | "endShatter"
   | "endMolten"
@@ -79,6 +80,8 @@ export const TOOL_CUES: Record<ToolId, { launch: Cue | null; impact: Cue }> = {
   sunDive: { launch: "sunRoar", impact: "impactSmall" },
   // The body whooshes in; the double boom is the ending's.
   planetCollision: { launch: "incomingWhoosh", impact: "impactBig" },
+  // It whistles down; the effect squeaks it on every landing.
+  rubberDuck: { launch: "whistle", impact: "impactBig" },
 };
 
 /** The most voices sounding at once; cues past it are dropped. */
@@ -121,6 +124,7 @@ const SPEC: Record<
   monsterStomp: { seconds: 0.5, gap: 0.12, play: playMonsterStomp },
   tsunamiRush: { seconds: 3.4, gap: 0.5, play: playTsunamiRush },
   sunRoar: { seconds: 2.8, gap: 0.5, play: playSunRoar, priority: true },
+  duckSqueak: { seconds: 0.45, gap: 0.1, play: playDuckSqueak, priority: true },
   incomingWhoosh: {
     seconds: 2.6,
     gap: 0.5,
@@ -322,6 +326,61 @@ function playWhistle(e: VoiceEngine, t: number, k: number) {
     q: 3,
     gain: 0.08 * k,
     attack: 0.1,
+  });
+}
+
+const SQUEAK_PITCHES = [0.78, 0.9, 1.04, 1.2, 1.4];
+let lastSqueak = -1;
+
+/**
+ * A rubber duck squeezed flat: the air chirps out, then wheezes back in a
+ * little lower. A different pitch from the last one, every time.
+ */
+function playDuckSqueak(e: VoiceEngine, t: number, k: number) {
+  let i = Math.floor(Math.random() * (SQUEAK_PITCHES.length - 1));
+  if (i >= lastSqueak && lastSqueak >= 0) i++;
+  lastSqueak = i;
+  const p = SQUEAK_PITCHES[i] * rand(0.97, 1.03);
+  const out = rand(0.13, 0.18);
+  const chirp = (
+    start: number,
+    duration: number,
+    freq: number,
+    freqEnd: number,
+    gain: number
+  ) => {
+    tone(e, {
+      type: "sawtooth",
+      start,
+      duration,
+      freq: freq * p,
+      freqEnd: freqEnd * p,
+      gain,
+      attack: 0.012,
+      filter: { type: "bandpass", freq: 1900 * p, q: 2.2 },
+    });
+    tone(e, {
+      type: "triangle",
+      start,
+      duration,
+      freq: freq * p,
+      freqEnd: freqEnd * p,
+      gain: gain * 0.6,
+      attack: 0.012,
+    });
+  };
+  chirp(t, out, 820, 1500, 0.19 * k);
+  chirp(t + out + 0.04, 0.2, 1180, 700, 0.14 * k);
+  noise(e, {
+    buffer: e.white,
+    start: t,
+    duration: 0.3,
+    filter: "bandpass",
+    freq: 3200 * p,
+    freqEnd: 1800 * p,
+    q: 1.5,
+    gain: 0.05 * k,
+    attack: 0.01,
   });
 }
 

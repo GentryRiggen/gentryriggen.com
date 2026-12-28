@@ -1,21 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { prefersReducedMotion } from "@/components/game-audio/channels";
 import { PLANETS } from "@/lib/planet-smasher/planets";
 import { useGameStore } from "@/lib/planet-smasher/store";
-import { TOOLS } from "@/lib/planet-smasher/tools";
 import {
   UNLOCK_PATH,
   nextUnlock,
   type Unlockable,
 } from "@/lib/planet-smasher/unlocks";
 import { formatStars } from "./format";
+import ToolIcon from "./ToolIcon";
 
 const FILL_MS = 1200;
 
-const iconOf = (u: Unlockable): string =>
-  u.kind === "tool" ? TOOLS[u.id].icon : PLANETS[u.id].icon;
+const iconOf = (u: Unlockable): ReactNode =>
+  u.kind === "tool" ? <ToolIcon id={u.id} /> : PLANETS[u.id].icon;
 
 /** Where the bar starts: the threshold just behind `points`. */
 function previousAt(points: number): number {

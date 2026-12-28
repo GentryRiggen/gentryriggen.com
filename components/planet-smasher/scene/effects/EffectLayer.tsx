@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { useEffect, type ComponentType } from "react";
 import type { Vec3 } from "@/lib/planet-smasher/sphere";
 import type { ToolId } from "@/lib/planet-smasher/tools";
 import BlackHoleDrop from "./BlackHoleDrop";
@@ -18,11 +18,15 @@ import NukeVolley from "./NukeVolley";
 import Projectile from "./Projectile";
 import PlanetCollision from "./PlanetCollision";
 import Quake from "./Quake";
+import RubberDuck from "./RubberDuck";
 import SunDive from "./SunDive";
 import Tsunami from "./Tsunami";
 import UfoSwarm from "./UfoSwarm";
 import ParticleLayer from "./ParticleLayer";
 import { ShakeDriver } from "./particles";
+import { duckGeometry } from "./duckModel";
+import { getDuckLayers } from "../DamagePainter";
+import { useGameStore } from "@/lib/planet-smasher/store";
 import type { ActiveEffect, EffectProps, ImpactOpts } from "./effectQueue";
 
 const COMPONENTS: Record<ToolId, ComponentType<EffectProps>> = {
@@ -46,6 +50,7 @@ const COMPONENTS: Record<ToolId, ComponentType<EffectProps>> = {
   tsunami: Tsunami,
   sunDive: SunDive,
   planetCollision: PlanetCollision,
+  rubberDuck: RubberDuck,
 };
 
 interface EffectLayerProps {
@@ -63,6 +68,19 @@ interface EffectLayerProps {
   onEffectDone(id: number): void;
 }
 
+/** Builds the duck and its hole once it is picked, so the first drop is smooth. */
+function useDuckWarmup() {
+  const isPicked = useGameStore((s) => s.progress.toolId === "rubberDuck");
+  useEffect(() => {
+    if (!isPicked) return;
+    const t = setTimeout(() => {
+      duckGeometry();
+      getDuckLayers();
+    }, 60);
+    return () => clearTimeout(t);
+  }, [isPicked]);
+}
+
 /** Mounts one component per live weapon effect, plus the camera shake. */
 export default function EffectLayer({
   effects,
@@ -71,6 +89,7 @@ export default function EffectLayer({
   onImpact,
   onEffectDone,
 }: EffectLayerProps) {
+  useDuckWarmup();
   return (
     <>
       <ShakeDriver />

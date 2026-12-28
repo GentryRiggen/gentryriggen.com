@@ -58,6 +58,7 @@ export const FLIGHT_SEC: Record<ToolId, number> = {
   tsunami: 1.0,
   sunDive: 3.0,
   planetCollision: 3.0,
+  rubberDuck: 1.35,
 };
 
 /** Impacts per fire and the seconds they spread over (the effect duration). */
@@ -70,6 +71,7 @@ export const IMPACTS: Partial<Record<ToolId, { count: number; span: number }>> =
     nanobots: { count: 40, span: 10 },
     monster: { count: 6, span: 5 },
     tsunami: { count: 16, span: 5 },
+    rubberDuck: { count: 4, span: 3.4 },
     alienLaser: { count: 8 * LASER_HOLD_SEC, span: LASER_HOLD_SEC },
   };
 
