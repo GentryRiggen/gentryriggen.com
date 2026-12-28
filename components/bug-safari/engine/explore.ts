@@ -99,6 +99,7 @@ export const DRAWN: Record<BugId, number> = {
   deadleafbutterfly: 1.15,
   tortoisebeetle: 0.8,
   peacockspider: 1,
+  wolfspider: 1.3,
 };
 
 const FLY_SPEED: Partial<Record<BugId, number>> = {

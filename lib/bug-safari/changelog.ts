@@ -14,6 +14,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-28",
+    title: "Eyes in the Dark",
+    highlights: [
+      "A new Bug Trick: it's night, and all you have is a flashlight. Slide it slowly over the grass, the bark and the leaves. Is something shining back at you?",
+      "Real eyes keep on shining. Dewdrops only twinkle. Hold your light still on the eyes to see who it is, but move too fast and it runs off to hide somewhere else!",
+      "Everybody hides somewhere new every time, and the more you find, the sneakier they get",
+      "A new bug: the wolf spider, with shiny green eyes and all her babies riding on her back",
+      "A little firefly is lost. Lead it slowly home with your light, then turn the light off and see what its friends do",
+      "It opens when you have met 6 bugs",
+    ],
+  },
+  {
     version: "1.8.1",
     date: "2026-12-26",
     title: "A proper menu page",

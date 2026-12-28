@@ -64,6 +64,7 @@ const POSES: Partial<Record<BugId, [number, number]>> = {
   leafinsect: [0.5, 0.85],
   deadleafbutterfly: [1.25, 0.15],
   peacockspider: [0.6, 0.55],
+  wolfspider: [0.5, 0.5],
 };
 
 export function createPortraits(size: number) {

@@ -147,6 +147,25 @@ if (only === "tricks") {
   for (const id of process.argv.slice(3)) {
     await page.evaluate((i) => window.__bugSafari.trick(i), id);
     await page.waitForTimeout(1500);
+    if (id === "eyes") {
+      // While the light is still on somebody, before they are lifted up.
+      const at = (await page.evaluate(() => window.__bugSafari.targets()))[0];
+      await page.mouse.click(at.x, at.y);
+      await page.waitForFunction(() =>
+        window.__bugSafari.targets().some((t) => t.name === "bug")
+      );
+      const clip = {
+        x: Math.min(440, Math.max(0, at.x - 280)),
+        y: Math.min(290, Math.max(0, at.y - 260)),
+        width: 560,
+        height: 350,
+      };
+      await sharp(await page.screenshot({ clip }))
+        .resize(640, 400, { fit: "cover" })
+        .webp({ quality: 80 })
+        .toFile(path.join(ART, `trick-${id}.webp`));
+      continue;
+    }
     // Played until somebody turns up, then photographed.
     for (let i = 0; i < 40; i += 1) {
       const at = await page.evaluate(() => window.__bugSafari.targets());

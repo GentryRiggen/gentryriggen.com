@@ -14,6 +14,7 @@ export const GLOW_IDS = [
   "deadleafbutterfly",
   "tortoisebeetle",
   "peacockspider",
+  "wolfspider",
 ] as const;
 
 export const GLOW_BUGS: Readonly<Record<(typeof GLOW_IDS)[number], Bug>> = {
@@ -451,5 +452,41 @@ export const GLOW_BUGS: Readonly<Record<(typeof GLOW_IDS)[number], Bug>> = {
     kind: "Not an insect, a spider",
     sizeMm: 4,
     sizeLike: "a peppercorn",
+  },
+  wolfspider: {
+    id: "wolfspider",
+    name: "Wolf Spider",
+    place: "night",
+    way: "crawl",
+    trick: "eyes",
+    clue: "My eyes shine in your flashlight, and I carry my babies on my back.",
+    secrets: [
+      "Its eyes shine in a flashlight, just like a cat's! There are tiny mirrors inside them.",
+      "A mother wolf spider gives all her babies a ride on her back, for a week or even longer.",
+      "It doesn't wait in a web for its dinner. It goes hunting on foot, and it runs very fast!",
+    ],
+    spots: [
+      {
+        at: "eye",
+        label: "Shiny eyes",
+        text: "Eight eyes! There are four little ones in a row, two big ones, and two more on top.",
+      },
+      {
+        at: "babies",
+        label: "Babies on board",
+        text: "These are her babies! They climb up as soon as they hatch, and hold on tight to her hairs.",
+      },
+      {
+        at: "legs",
+        label: "Running legs",
+        text: "Hairs on its legs feel tiny shakes, so it knows when somebody is walking by.",
+      },
+    ],
+    outside:
+      "At night, hold a flashlight beside your eyes and look for green sparkles in the grass. Look, don't touch!",
+    legs: 8,
+    kind: "Not an insect, a spider",
+    sizeMm: 20,
+    sizeLike: "a grape",
   },
 };
