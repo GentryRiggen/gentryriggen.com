@@ -54,7 +54,8 @@ test("pulls the plug, looks about the sea bed and fills it up", async ({
     await page.getByTestId("shipwreck-unplug-shove").click();
   await skip(2);
   await expect(root).toHaveAttribute("data-phase", "ride");
-  // Down the drain: a hand on the button, and on to the tap.
+  // Down the drain: a hand on the button, and out at the Moon.
+  await page.evaluate(() => window.__shipwreckUnplug!.end("moon"));
   const right = (await page
     .getByTestId("shipwreck-unplug-steer-right")
     .boundingBox())!;
@@ -64,13 +65,26 @@ test("pulls the plug, looks about the sea bed and fills it up", async ({
   await page.mouse.up();
   await skip(50);
   await expect(page.getByTestId("shipwreck-unplug-rode")).toContainText(
-    "BONK!"
+    "Place 1 of 4"
   );
-  const best = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("shipwreck:v1")!).drainBest
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("shipwreck:v1")!)
   );
-  expect(best).toBeGreaterThan(0);
+  expect(saved.drainBest).toBeGreaterThan(0);
+  expect(saved.drainEnds).toEqual(["moon"]);
+  // Every thing there is poked where it is, and then the UFO comes.
+  await page.waitForTimeout(600);
+  for (const id of ["diver", "floaty", "tan", "earth"]) {
+    const at = (await info()).stay!.spots[id]!;
+    await page.mouse.click(at[0], at[1]);
+    await expect.poll(async () => (await info()).stay!.poked).toContain(id);
+  }
+  await expect(page.getByTestId("shipwreck-unplug-words")).toContainText(
+    "UFO",
+    { timeout: 15_000 }
+  );
   await page.getByTestId("shipwreck-unplug-ride-on").click();
+  await expect(root).toHaveAttribute("data-phase", "gulp", { timeout: 15_000 });
   await skip(12);
   await expect(root).toHaveAttribute("data-phase", "dry");
 

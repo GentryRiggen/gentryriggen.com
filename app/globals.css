@@ -261,6 +261,17 @@ button:focus-visible {
 }
 
 /* Shipwreck: the dive's find card fades in (reduced motion: no slide). */
+/* Out of the end of the drain (Unplug!): white, then the place. */
+@keyframes shipwreck-unplug-out {
+  0%,
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes shipwreck-fade-in {
   from {
     opacity: 0;

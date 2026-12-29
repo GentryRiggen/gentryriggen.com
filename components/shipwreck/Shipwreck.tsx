@@ -89,6 +89,7 @@ import {
   peopleModeOf,
   withPeopleMode,
   withDrainBest,
+  withDrainEnds,
   withSeabed,
   withSurprises,
   withStars,
@@ -1290,8 +1291,8 @@ export default function Shipwreck() {
     [update, persist]
   );
   const rodeDrain = useCallback(
-    (ducks: number) => {
-      update((v) => withDrainBest(v, ducks));
+    (ducks: number, end: string) => {
+      update((v) => withDrainEnds(withDrainBest(v, ducks), [end]));
       persist();
     },
     [update, persist]
@@ -1607,6 +1608,7 @@ export default function Shipwreck() {
           found={save.seabed}
           onFound={findOnSeabed}
           drainBest={save.drainBest}
+          drainEnds={save.drainEnds}
           onRode={rodeDrain}
           isSoundOn={soundOn}
           onSound={toggleSound}

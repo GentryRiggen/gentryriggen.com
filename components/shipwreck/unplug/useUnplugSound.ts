@@ -24,7 +24,13 @@ export type UnplugSound =
   | "gold"
   | "splat"
   | "zoom"
-  | "bonk"
+  | "out"
+  | "giggle"
+  | "giant"
+  | "schloop"
+  | "blip"
+  | "ufo"
+  | "party"
   | "honk"
   | "belch"
   | "chord"
@@ -199,13 +205,62 @@ function playUnplug(e: VoiceEngine, sound: UnplugSound, n = 0): void {
       wet(0, 1.3, 400, 3600, 0.2);
       note(0, 0.7, 220, 1250, 0.1, "triangle");
       break;
-    case "bonk":
-      note(0, 0.9, 330, 300, 0.24, "triangle");
-      note(0, 1.4, 787, 780, 0.09);
-      note(0, 1.1, 1343, 1330, 0.05);
-      low(0, 0.7, 380, 0.4);
-      note(0.5, 0.4, 700, 1500, 0.06, "triangle");
+    case "out":
+      // Out like a cork, and a long whistle down.
+      note(0, 0.16, 170, 1000, 0.28);
+      low(0, 0.8, 420, 0.36);
+      wet(0, 0.9, 600, 2600, 0.14);
+      note(0.2, 1.4, 1500, 380, 0.07);
       break;
+    case "giggle":
+      for (let i = 0; i < 9; i += 1)
+        note(
+          i * 0.15,
+          0.1,
+          (i % 2 ? 250 : 300) + 8 * i,
+          (i % 2 ? 205 : 235) + 8 * i,
+          0.13,
+          "triangle"
+        );
+      break;
+    case "giant":
+      // Big slow words, from a very long way up.
+      [98, 124, 110, 92, 138, 82].forEach((f, i) => {
+        note(i * 0.24, 0.22, f, f * 0.88, 0.17, "sawtooth");
+        wet(i * 0.24, 0.2, 520 + 140 * (i % 3), 420, 0.14, undefined, 2.2);
+      });
+      low(0, 1.6, 300, 0.24);
+      break;
+    case "schloop":
+      for (let i = 0; i < 3; i += 1) {
+        const at = 0.42 + i * 0.48;
+        wet(at, 0.3, 280, 1400, 0.2, undefined, 2.6);
+        note(at + 0.24, 0.12, 190, 760, 0.2);
+      }
+      break;
+    case "blip":
+      for (let i = 0; i < 8; i += 1) {
+        const f = 420 + 640 * Math.random();
+        note(i * 0.09, 0.08, f, f * (0.7 + 0.7 * Math.random()), 0.08);
+      }
+      break;
+    case "ufo":
+      for (let i = 0; i < 9; i += 1) {
+        note(i * 0.4, 0.21, 330, 620, 0.09, "triangle");
+        note(i * 0.4 + 0.2, 0.21, 620, 330, 0.09, "triangle");
+      }
+      break;
+    case "party": {
+      // A silly tune with an oompah under it.
+      const tune = [0, 4, 7, 4, 9, 7, 4, 2, 0, 4, 7, 12, 11, 9, 7, 7];
+      tune.forEach((k, i) => {
+        const at = i * 0.253;
+        note(at, 0.2, 523 * 2 ** (k / 12), 523 * 2 ** (k / 12), 0.08, "square");
+        if (i % 2 === 0) note(at, 0.18, 131, 125, 0.2, "triangle");
+        else wet(at, 0.07, 3200, 2600, 0.08);
+      });
+      break;
+    }
     case "honk": {
       // Never quite the same horn.
       const f = [392, 330, 440, 523][n % 4];

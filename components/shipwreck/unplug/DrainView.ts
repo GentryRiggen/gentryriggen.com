@@ -33,7 +33,7 @@ import { Painter } from "../bath/paint";
 /**
  * The inside of the drain (1.97): one long pipe in four stretches (bathroom
  * tiles, gunk with things looking out of it, glass through the middle of the
- * Earth, and the tap's own chrome) and what is in it.
+ * Earth, and chrome with a light at the end) and what is in it.
  */
 
 const f1 = (n: number) => n.toFixed(1);
@@ -164,12 +164,6 @@ void main() {
 };
 
 const AROUND = 44;
-/** The pipe is this wide at `s`: it closes in on the tap. */
-const wideAt = (s: number, length: number) => {
-  const u = Math.min(1, Math.max(0, (s - (length - 45)) / 60));
-  return PIPE_R * (1 - 0.62 * u * u);
-};
-
 function pipeGeometry(course: Course): BufferGeometry {
   const n = course.at.length;
   const row = AROUND + 1;
@@ -181,11 +175,10 @@ function pipeGeometry(course: Course): BufferGeometry {
     const f = course.ahead[i];
     const u = course.up[i];
     const r = across(f, u);
-    const wide = wideAt(i * STEP, course.length);
     for (let k = 0; k < row; k += 1) {
       const a = -Math.PI + (k / AROUND) * Math.PI * 2;
-      const sin = Math.sin(a) * wide;
-      const cos = -Math.cos(a) * wide;
+      const sin = Math.sin(a) * PIPE_R;
+      const cos = -Math.cos(a) * PIPE_R;
       const at = (i * row + k) * 3;
       for (let j = 0; j < 3; j += 1) p[at + j] = c[j] + r[j] * sin + u[j] * cos;
       wall[(i * row + k) * 2] = i * STEP;
@@ -340,10 +333,10 @@ export class DrainView {
     rings.frustumCulled = false;
     this.group.add(rings);
 
-    // Daylight, down the end of the tap.
-    this.poseAt(course.length + 44, pose);
+    // A light at the end: somewhere is out there.
+    this.poseAt(course.length + 60, pose);
     const light = new Mesh(
-      keep(new CircleGeometry(9, 36)),
+      keep(new CircleGeometry(PIPE_R, 36)),
       keep(
         new MeshBasicMaterial({ color: 0xf4fdff, side: DoubleSide, fog: false })
       )
@@ -405,7 +398,7 @@ export class DrainView {
     IN.copy(HERE.up)
       .multiplyScalar(Math.cos(a))
       .addScaledVector(RIGHT, -Math.sin(a));
-    const wide = wideAt(s, this.course.length) - off;
+    const wide = PIPE_R - off;
     at.copy(HERE.at).addScaledVector(IN, -wide);
     OUT.crossVectors(HERE.ahead, IN);
     M.makeBasis(HERE.ahead, IN, OUT);

@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.100.0",
+    date: "2026-12-29",
+    title: "What's at the end of the drain?",
+    highlights: [
+      "Ride the drain in Unplug! and you don't go bonk any more. You shoot right out of the end of the pipe, into somewhere else!",
+      "Oh no. It might be a TOILET. A cat is looking in, and there's a plunger",
+      "It might be a giant's bath, with the giant's toes sticking out. Go on, tickle them",
+      "It might be the Moon! So that's where the water went. The aliens are having a pool party in it",
+      "Or it might be the Land of Lost Things, where King Sock lives with everything that ever went down a drain",
+      "Tap everything you can see. When you've tapped all four things, something big happens",
+      "It's a new place every ride until you've found them all. Then FLUSH yourself home",
+    ],
+  },
+  {
     version: "1.99.0",
     date: "2026-12-29",
     title: "Throw a toilet down the plug hole!",

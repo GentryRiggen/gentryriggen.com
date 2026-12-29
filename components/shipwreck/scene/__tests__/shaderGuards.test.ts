@@ -12,6 +12,8 @@ import { PUFFS_GLSL } from "../revenge/puffs";
 import { KRAKEN_ARM_GLSL } from "../kraken/armMesh";
 import { KRAKEN_SEA_GLSL } from "../kraken/krakenSea";
 import { SANDBAR_GLSL } from "../revenge/SandbarScene";
+import { END_GLSL } from "../../unplug/ends/kit";
+import { EARTH_GLSL } from "../../unplug/ends/moon";
 import { DRAIN_GLSL } from "../../unplug/DrainView";
 import { UNPLUG_WATER_GLSL } from "../../unplug/world";
 import { FIGURE_GLSL } from "../figureMesh";
@@ -48,6 +50,12 @@ const SHADERS: Record<string, string> = {
   "unplug sea fragment": UNPLUG_WATER_GLSL.fragment,
   "drain vertex": DRAIN_GLSL.vertex,
   "drain fragment": DRAIN_GLSL.fragment,
+  "drain end pool vertex": END_GLSL.vertex,
+  "drain end pool fragment": END_GLSL.fragment,
+  "drain end fall vertex": END_GLSL.fallVertex,
+  "drain end fall fragment": END_GLSL.fallFragment,
+  "drain end earth vertex": EARTH_GLSL.vertex,
+  "drain end earth fragment": EARTH_GLSL.fragment,
   "unplug sky": UNPLUG_WATER_GLSL.sky,
   "unplug sea bed": UNPLUG_WATER_GLSL.bed,
   "StormSea vertex": STORM_SEA_GLSL.vertex,

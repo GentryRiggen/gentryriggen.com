@@ -50,6 +50,11 @@ import {
   type UnplugEvent,
   type UnplugRun,
 } from "@/lib/shipwreck/unplug/run";
+import {
+  stepStay,
+  type Stay,
+  type StayEvent,
+} from "@/lib/shipwreck/unplug/ends";
 import { isHeap, type SeabedVisit } from "@/lib/shipwreck/unplug/finds";
 import {
   CRUISE,
@@ -77,6 +82,7 @@ import { duckGeometry } from "../scene/toys/toyGeometry";
 import { weedHeap, Zoo, type Creature } from "./creatures";
 import { BuggyView } from "./BuggyView";
 import { DrainView, newPose } from "./DrainView";
+import { EndView } from "./ends/EndView";
 import { pictureOf, thrownGeometry } from "./throwables";
 import { createWorld, groundAt, smooth, SUN } from "./world";
 
@@ -102,6 +108,8 @@ export interface UnplugStage {
   /** The ride down the drain, and how far she is steered (-1 to 1). */
   ride: Ride | null;
   steer: number;
+  /** Where the pipe came out, till the flush home. */
+  stay: Stay | null;
   /** The buggy on the sea bed (null: we stand and look), where the thumb
    *  pushes (screen ways, -1 to 1), and its turbo. */
   drive: Drive | null;
@@ -116,6 +124,8 @@ export interface UnplugInfo {
   triangles: number;
   /** Where a thing on the sea bed is on the screen (px), or null. */
   spotOf(id: string): [number, number] | null;
+  /** The same for a thing at the end of the drain. */
+  endSpotOf(id: string): [number, number] | null;
 }
 
 interface UnplugSceneProps {
@@ -134,6 +144,7 @@ interface UnplugSceneProps {
   isReducedMotion: boolean;
   onEvents: (events: UnplugEvent[]) => void;
   onRide: (events: RideEvent[]) => void;
+  onStay: (events: StayEvent[]) => void;
   onDrive: (events: DriveEvent[]) => void;
   /** The buggy is right up against a thing. */
   onReach: (id: string) => void;
@@ -473,6 +484,9 @@ function sparkTexture(): CanvasTexture {
   return new CanvasTexture(c);
 }
 
+const SUN_COLOR = 0xfff0d6;
+const SKY_COLOR = 0xc3dcf2;
+const GROUND_COLOR = 0x6b573f;
 const BUBBLES = 260;
 const TAP_Y = 92;
 /** Where she lies by the chain, and where she comes back to. */
@@ -495,6 +509,7 @@ function Stage({
   isReducedMotion,
   onEvents,
   onRide,
+  onStay,
   onDrive,
   onReach,
   onDuckGone,
@@ -558,7 +573,7 @@ function Stage({
     const bubbles = new InstancedMesh(bubbleG, bubbleM, BUBBLES);
     bubbles.frustumCulled = false;
     bubbles.renderOrder = 4;
-    const sun = new DirectionalLight(0xfff0d6, 3.1);
+    const sun = new DirectionalLight(SUN_COLOR, 3.1);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0006;
@@ -568,7 +583,7 @@ function Stage({
     box.right = box.top = 190;
     box.near = 20;
     box.far = 900;
-    const sky = new HemisphereLight(0xc3dcf2, 0x6b573f, 1.15);
+    const sky = new HemisphereLight(SKY_COLOR, GROUND_COLOR, 1.15);
     const glint = sparkTexture();
     const spark = new Sprite(
       new SpriteMaterial({
@@ -624,7 +639,7 @@ function Stage({
     splashed: false,
     drain: null as DrainView | null,
     roll: 0,
-    bonkT: 0,
+    end: null as EndView | null,
     buggy: null as BuggyView | null,
     solids: [] as Solid[],
     shake: 0,
@@ -639,6 +654,7 @@ function Stage({
   const calls = useRef({
     onEvents,
     onRide,
+    onStay,
     onDrive,
     onReach,
     onDuckGone,
@@ -651,6 +667,7 @@ function Stage({
     calls.current = {
       onEvents,
       onRide,
+      onStay,
       onDrive,
       onReach,
       onDuckGone,
@@ -691,6 +708,7 @@ function Stage({
       pmrem.dispose();
       world.dispose();
       drained.drain?.dispose();
+      drained.end?.dispose();
       drained.buggy?.dispose();
       for (const x of p.bin) x.dispose();
     };
@@ -818,6 +836,8 @@ function Stage({
       return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height];
     };
     pickRef.current = (u, w) => {
+      const { end } = s.current;
+      if (end) return end.pick(u, w, camera as PerspectiveCamera);
       at.set(u * 2 - 1, 1 - w * 2);
       ray.setFromCamera(at, camera);
       const open = [...bed.current.values()].filter(
@@ -849,6 +869,10 @@ function Stage({
       calls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
       spotOf: toScreen,
+      endSpotOf: (id) => {
+        const at = s.current.end?.spotOf(id, camera as PerspectiveCamera);
+        return at ? [at[0] * size.width, at[1] * size.height] : null;
+      },
     });
     return () => {
       pickRef.current = null;
@@ -895,20 +919,20 @@ function Stage({
     const calm = isReducedMotion ? 0.35 : 1;
 
     const isRiding = run.phase === "ride" && st.ride !== null;
-    if (isRiding !== (me.drain?.group.visible ?? false)) {
+    if (isRiding !== (me.drain !== null || me.end !== null)) {
       world.group.visible = !isRiding;
-      if (!isRiding && me.drain) {
-        scene.remove(me.drain.group);
-        me.drain.dispose();
-        me.drain = null;
+      if (!isRiding) {
+        leaveDrain();
+        leaveEnd();
         cam.up.set(0, 1, 0);
         me.cut = true;
-        parts.sun.intensity = 3.1;
         built.star?.root.scale.setScalar(1);
+        built.star?.root.rotation.set(0, 0, 0);
       }
     }
     if (isRiding && st.ride && built.star) {
-      goDown(st.ride, built.star);
+      if (st.stay) visitEnd(st.stay, built.star);
+      else goDown(st.ride, built.star);
       return;
     }
 
@@ -956,38 +980,73 @@ function Stage({
       calls.current.onPictures(pictures);
     }
 
+    function leaveDrain() {
+      if (!me.drain) return;
+      scene.remove(me.drain.group);
+      me.drain.dispose();
+      me.drain = null;
+    }
+    function leaveEnd() {
+      if (!me.end) return;
+      scene.remove(me.end.place.group);
+      me.end.dispose();
+      me.end = null;
+      scene.background = null;
+      parts.sun.color.setHex(SUN_COLOR);
+      parts.sun.intensity = 3.1;
+      parts.sky.color.setHex(SKY_COLOR);
+      parts.sky.groundColor.setHex(GROUND_COLOR);
+    }
+    function hideTheSea() {
+      for (const o of [parts.plug.group, parts.tap.root, parts.spark])
+        o.visible = false;
+      for (const m of Object.values(parts.things)) m.count = 0;
+      for (const f of built.fleet) f.root.visible = false;
+    }
+
+    /** Out of the end of the pipe. */
+    function visitEnd(stay: Stay, ship: Afloat) {
+      if (me.end?.id !== stay.id || stay.t === 0) {
+        leaveDrain();
+        leaveEnd();
+        me.end = new EndView(
+          stay.id,
+          { duckG: parts.duckG, duckM: parts.duckM },
+          splash
+        );
+        scene.add(me.end.place.group);
+        me.end.light(scene, parts.sun, parts.sky);
+        for (const b of DROPS) b.life = 0;
+      }
+      const events = stepStay(stay, dt);
+      hideTheSea();
+      me.end.update(stay, dt, ship.root, cam, isReducedMotion);
+      drawDrops();
+      if (events.length > 0) calls.current.onStay(events);
+    }
+
     /** Down the drain, right behind her. */
     function goDown(ride: Ride, ship: Afloat) {
       if (me.drain?.course !== ride.course) {
-        if (me.drain) {
-          scene.remove(me.drain.group);
-          me.drain.dispose();
-        }
+        leaveDrain();
+        leaveEnd();
         me.drain = new DrainView(ride.course, parts.duckG, parts.duckM);
         scene.add(me.drain.group);
         me.cut = true;
         me.roll = 0;
-        me.bonkT = 0;
         parts.sun.intensity = 2.2;
       }
       const drain = me.drain;
       const events = stepRide(ride, dt * (isReducedMotion ? 0.6 : 1), st.steer);
       if (events.length > 0) calls.current.onRide(events);
-      for (const o of [parts.plug.group, parts.tap.root, parts.spark])
-        o.visible = false;
-      for (const m of Object.values(parts.things)) m.count = 0;
-      for (const f of built.fleet) f.root.visible = false;
+      hideTheSea();
       drain.update(ride, t, dt);
 
       // Riding the wall: nose to where she is steered, a shiver when hit.
       const root = ship.root;
       const size = Math.min(0.25, 13 / Math.max(1, ship.tall));
       const hit = Math.exp(-ride.sinceSplat * 3.5);
-      if (ride.isDone) me.bonkT += dt;
-      const bonk = Math.exp(-me.bonkT * 2.4);
-      const s =
-        ride.s -
-        (ride.isDone ? 7 * Math.sin(Math.min(1, me.bonkT * 3) * Math.PI) : 0);
+      const { s } = ride;
       drain.wallAt(
         s,
         ride.a,
@@ -999,17 +1058,12 @@ function Stage({
       root.position.copy(V);
       Q2.setFromAxisAngle(Y, -0.17 * ride.w);
       root.quaternion.copy(Q).multiply(Q2);
-      Q2.setFromAxisAngle(
-        X,
-        0.13 * ride.w +
-          0.5 * hit * Math.sin(t * 25) +
-          (ride.isDone ? 0.3 * bonk * Math.sin(t * 40) : 0)
-      );
+      Q2.setFromAxisAngle(X, 0.13 * ride.w + 0.5 * hit * Math.sin(t * 25));
       root.quaternion.multiply(Q2);
       root.scale.setScalar(size);
 
       // Spray behind her and off her bow.
-      const n = ride.isDone ? (me.bonkT < 0.5 ? 8 : 0) : ride.zoom > 0 ? 5 : 3;
+      const n = ride.zoom > 0 ? 5 : 3;
       for (let i = 0; i < n; i += 1) {
         const b = DROPS[(dropAt = (dropAt + 1) % BUBBLES)];
         const off = (Math.random() - 0.5) * 100 * size;
@@ -1054,8 +1108,8 @@ function Stage({
         .multiplyScalar(Math.cos(me.roll))
         .addScaledVector(SIDE, -Math.sin(me.roll));
       cam.up.copy(UPWARD);
-      // She rides over the buttons, and over the words at the end.
-      const low = 6 + 7 * smooth(0.6, 1.8, me.bonkT) + tallView * 2;
+      // She rides over the buttons.
+      const low = 6 + tallView * 2;
       cam.lookAt(V.copy(to.at).addScaledVector(UPWARD, -low));
       const fov =
         66 +
