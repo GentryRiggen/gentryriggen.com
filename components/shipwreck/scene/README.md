@@ -2341,10 +2341,13 @@ The Arabia's end card and rail say "Dig her up!" where other ships dive
 (`isDigSite`), and the Games tab has "The big dig". Its own screen and its own
 canvas, as the beach's.
 
-- `lib/shipwreck/dig/` is the pure part: `years.ts` (the river moving away),
+- `lib/shipwreck/dig/` is the pure part: `years.ts` (how the tree caught
+  her, her sinking into the mud and the river moving away: one story, a function
+  of the time alone, dragged either way by the slider),
   `dig.ts` (where she lies and what hides where this visit, every word said),
   `earth.ts` (ground that can be scooped).
 - `components/shipwreck/dig/` draws it: `DigScene.tsx` runs the stages,
+  `snagged.ts` her cut-open bow, the trunk and what the current takes,
   `farm.ts` the land and corn, `pit.ts` the hole, crane and pumps, `hold.ts`
   the mud, barrel and crate, `treasures.ts` the things, `earthMesh.ts` the
   earth's look, `Dig.tsx` the words and buttons.

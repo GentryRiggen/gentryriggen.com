@@ -38,7 +38,12 @@ import {
   WHEEL_WORDS,
   type DigVisit,
 } from "@/lib/shipwreck/dig/dig";
-import { yearsAt, YEARS_S, yearsWords } from "@/lib/shipwreck/dig/years";
+import {
+  STRIKE_S,
+  yearsAt,
+  YEARS_S,
+  yearsWords,
+} from "@/lib/shipwreck/dig/years";
 import type { ShipwreckDigHooks } from "@/lib/shipwreck/testHooks";
 import FindShelf from "../ui/FindShelf";
 import Icon from "../ui/Icon";
@@ -103,9 +108,16 @@ export default function Dig({
     lastVisit = visit;
   }, [visit]);
   const [stage, setStage] = useState<DigStage>(() =>
-    hasSeenYears || found.length > 0 ? "search" : "years"
+    hasSeenYears ? "search" : "years"
   );
   const [yearsT, setYearsT] = useState(0);
+  const [isPaused, setPaused] = useState(false);
+  const clock = useRef<{ to: number | null; isHeld: boolean }>({
+    to: null,
+    isHeld: false,
+  });
+  /** Somebody is playing with time: the end waits for them. */
+  const hasDragged = useRef(false);
   const [isFoundHer, setFoundHer] = useState(false);
   const [share, setShare] = useState(0);
   const [isFlooding, setFlooding] = useState(false);
@@ -191,6 +203,9 @@ export default function Dig({
     hits.current = { wheel: false, deck: false };
     if (withYears) {
       setYearsT(0);
+      setPaused(false);
+      clock.current = { to: 0, isHeld: false };
+      hasDragged.current = false;
       setStage("years");
     } else {
       setStage("search");
@@ -284,7 +299,15 @@ export default function Dig({
     if (e.kind === "years") {
       setYearsT(e.t);
       if (yearsAt(e.t).year !== yearsAt(yearsT).year) play("tick");
-      if (e.t >= YEARS_S && stage === "years") goSearch();
+      const isAt = (s: number) =>
+        yearsT < s && e.t >= s && e.t < s + 1 && !clock.current.isHeld;
+      if (isAt(STRIKE_S)) {
+        play("thunk");
+        play("crack");
+      }
+      if (isAt(STRIKE_S + 1.6)) play("water");
+      if (e.t >= YEARS_S && stage === "years" && !hasDragged.current)
+        goSearch();
     }
     if (e.kind === "beep") beep(e.heat);
     if (e.kind === "warmth") {
@@ -530,6 +553,7 @@ export default function Dig({
             isReducedMotion={isReducedMotion}
             pointer={pointer}
             keys={keys}
+            clock={clock}
             infoRef={infoRef}
             pictureRef={pictureRef}
             onEvent={onEvent}
@@ -632,15 +656,73 @@ export default function Dig({
         className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-center gap-3 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
         {isReady && stage === "years" && (
-          <button
-            type="button"
-            data-testid="shipwreck-dig-skip"
-            onClick={goSearch}
-            className={MAIN}
-          >
-            Skip to the digging
-            <Icon name="go" className="size-6" />
-          </button>
+          <div className="flex w-full max-w-3xl flex-col items-center gap-3 short:flex-row">
+            <div
+              className={`${CARD} pointer-events-auto flex w-full items-center gap-3 px-3 py-1`}
+            >
+              <button
+                type="button"
+                aria-label={isPaused ? "Play" : "Pause"}
+                data-testid="shipwreck-dig-pause"
+                onClick={() => {
+                  if (isPaused && yearsT >= YEARS_S) clock.current.to = 0;
+                  clock.current.isHeld = !isPaused;
+                  setPaused(!isPaused);
+                }}
+                className={`grid size-12 shrink-0 touch-manipulation place-items-center rounded-full bg-slate-200 text-slate-900 active:scale-95 dark:bg-slate-700 dark:text-slate-50 ${FOCUS}`}
+              >
+                <Icon name={isPaused ? "play" : "pause"} className="size-6" />
+              </button>
+              <div className="min-w-0 flex-1">
+                <input
+                  type="range"
+                  min={0}
+                  max={YEARS_S}
+                  step={0.05}
+                  value={yearsT}
+                  aria-label="Drag the years back and forth"
+                  aria-valuetext={String(now.year)}
+                  data-testid="shipwreck-dig-time"
+                  className="block h-12 w-full touch-none accent-sky-600 short:h-10 dark:accent-sky-400"
+                  onPointerDown={() => {
+                    clock.current.isHeld = true;
+                    hasDragged.current = true;
+                  }}
+                  onPointerUp={() => {
+                    clock.current.isHeld = isPaused;
+                  }}
+                  onPointerCancel={() => {
+                    clock.current.isHeld = isPaused;
+                  }}
+                  onKeyDown={(e) => {
+                    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+                    if (!by) return;
+                    e.preventDefault();
+                    hasDragged.current = true;
+                    clock.current.to = yearsT + by;
+                  }}
+                  onChange={(e) => {
+                    hasDragged.current = true;
+                    clock.current.to = Number(e.target.value);
+                  }}
+                />
+                <p className="-mt-2 pb-1 text-center text-sm font-semibold text-slate-700 dark:text-slate-300">
+                  Nobody knows just how fast the years did it. We guessed!
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="shipwreck-dig-skip"
+              onClick={goSearch}
+              className={`${MAIN} shrink-0 whitespace-nowrap`}
+            >
+              {yearsT >= YEARS_S - 0.1
+                ? "Go and find her"
+                : "Skip to the digging"}
+              <Icon name="go" className="size-6" />
+            </button>
+          </div>
         )}
         {isReady && stage === "search" && isFoundHer && (
           <button
@@ -662,7 +744,7 @@ export default function Dig({
               onClick={() => again(true)}
               className={OTHER}
             >
-              Watch the river move
+              Watch what happened
             </button>
             <button
               ref={shelfRef}
