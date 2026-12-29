@@ -88,6 +88,7 @@ import {
   filmPeopleOf,
   peopleModeOf,
   withPeopleMode,
+  withSeabed,
   withSurprises,
   withStars,
   withLivery,
@@ -194,6 +195,7 @@ const TitanicFilm = dynamic(() => import("./next/TitanicFilm"), {
   ssr: false,
 });
 const Beach = dynamic(() => import("./beach/Beach"), { ssr: false });
+const Unplug = dynamic(() => import("./unplug/Unplug"), { ssr: false });
 const BathTime = dynamic(() => import("./bath/BathTime"), { ssr: false });
 
 const noSubscribe = () => () => {};
@@ -375,6 +377,7 @@ type Screen =
   | "lineup"
   | "bath"
   | "beach"
+  | "unplug"
   | "film"
   | "challenges"
   | "stickers";
@@ -1277,6 +1280,14 @@ export default function Shipwreck() {
     },
     [update, persist]
   );
+  // The sea bed's finds with the plug out (1.96).
+  const findOnSeabed = useCallback(
+    (id: string) => {
+      update((v) => withSeabed(v, [id]));
+      persist();
+    },
+    [update, persist]
+  );
   const chooseFilament = useCallback(
     (filament: string) => {
       update((v) => ({ ...v, filament }));
@@ -1515,6 +1526,7 @@ export default function Shipwreck() {
       {screen !== "lineup" &&
         screen !== "bath" &&
         screen !== "beach" &&
+        screen !== "unplug" &&
         screen !== "film" && (
           // Full screen, or over the start screen's ship area (`useStageBox`).
           // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
@@ -1577,6 +1589,19 @@ export default function Shipwreck() {
             persist();
           }}
           onBack={() => setScreen(run ? "night" : "title")}
+        />
+      )}
+      {screen === "unplug" && (
+        <Unplug
+          ship={ship}
+          liveries={save.liveryByShip}
+          styles={save.styleByShip}
+          found={save.seabed}
+          onFound={findOnSeabed}
+          isSoundOn={soundOn}
+          onSound={toggleSound}
+          engine={soundEngine}
+          onBack={() => setScreen("title")}
         />
       )}
       {screen === "bath" && (
@@ -1649,6 +1674,13 @@ export default function Shipwreck() {
               // The bath takes the stage's place, as the line-up does.
               setDrawn(null);
               setScreen("bath");
+            },
+            onUnplug: () => {
+              settleStage();
+              setHomeFocus("shipwreck-unplug-open");
+              // It takes the stage's place, as the bath does.
+              setDrawn(null);
+              setScreen("unplug");
             },
             onLineUp: () => {
               settleStage();

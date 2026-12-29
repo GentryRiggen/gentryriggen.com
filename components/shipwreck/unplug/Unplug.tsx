@@ -1,0 +1,696 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import type { VoiceEngine } from "@/components/game-audio/primitives";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { createTestHooks } from "@/lib/game-kit/testHooks";
+import { getShip } from "@/lib/shipwreck/ships";
+import { shortNameOf } from "@/lib/shipwreck/ships/names";
+import type { ShipId } from "@/lib/shipwreck/ships/types";
+import type { ShipStyle } from "@/lib/shipwreck/style";
+import type { ShipwreckUnplugHooks } from "@/lib/shipwreck/testHooks";
+import {
+  ALL_FINDS,
+  ESCAPES,
+  findOf,
+  isHeap,
+  seabedVisit,
+  type SeabedVisit,
+} from "@/lib/shipwreck/unplug/finds";
+import {
+  fleetOf,
+  heave,
+  HEAVES,
+  newRun,
+  refill,
+  shove,
+  SHOVES,
+  starOf,
+  step,
+  type UnplugEvent,
+  type UnplugPhase,
+} from "@/lib/shipwreck/unplug/run";
+import * as say from "@/lib/shipwreck/unplug/words";
+import Icon from "../ui/Icon";
+import ShipwreckErrorBoundary from "../ui/ShipwreckErrorBoundary";
+import type { UnplugInfo, UnplugStage } from "./UnplugScene";
+import { useUnplugSound } from "./useUnplugSound";
+
+const UnplugScene = dynamic(() => import("./UnplugScene"), { ssr: false });
+
+interface UnplugProps {
+  /** The ship on the start screen: the one that gets stuck. */
+  ship: ShipId;
+  liveries?: Partial<Record<ShipId, string>>;
+  styles?: Partial<Record<ShipId, ShipStyle>>;
+  /** Everything ever found on the sea bed (the save's). */
+  found?: readonly string[];
+  onFound: (id: string) => void;
+  isSoundOn: boolean;
+  onSound: () => void;
+  engine: () => VoiceEngine | null;
+  onBack: () => void;
+}
+
+const NONE: readonly string[] = [];
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300";
+const CARD =
+  "rounded-3xl border border-white/70 bg-white/90 text-slate-900 shadow-xl shadow-slate-950/30 dark:border-slate-600 dark:bg-slate-900/90 dark:text-slate-50";
+const ROUND = `pointer-events-auto grid size-14 shrink-0 touch-manipulation place-items-center rounded-full border border-white/70 bg-white/90 text-slate-900 shadow-lg shadow-slate-950/30 active:scale-95 sm:size-16 short:size-12 dark:border-slate-600 dark:bg-slate-900/90 dark:text-slate-50 ${FOCUS}`;
+const PILL = `pointer-events-auto inline-flex min-h-14 touch-manipulation items-center justify-center rounded-full px-7 text-lg font-bold active:scale-95 sm:text-xl short:min-h-12 ${FOCUS}`;
+const MAIN = `${PILL} bg-sky-600 text-white hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400`;
+const OTHER = `${PILL} bg-slate-200 text-slate-900 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-50 dark:hover:bg-slate-600`;
+/** The one big thing to do now. */
+const BIG = `pointer-events-auto inline-flex min-h-20 touch-manipulation items-center justify-center rounded-full border-4 border-white bg-orange-500 px-12 text-3xl font-black tracking-wide text-slate-950 shadow-2xl shadow-slate-950/40 hover:bg-orange-400 active:scale-90 sm:min-h-24 sm:text-4xl short:min-h-14 short:px-8 short:text-2xl dark:border-white dark:bg-orange-500 dark:hover:bg-orange-400 ${FOCUS}`;
+
+const TAP_PX = 12;
+/** The last visit since the page loaded, so the next is never the same. */
+let lastVisit: SeabedVisit | null = null;
+
+const newStage = (): UnplugStage => ({
+  run: newRun(),
+  yaw: 0,
+  yawTo: 0,
+  pitch: -0.12,
+  pitchTo: -0.12,
+  throws: [],
+  thrown: 0,
+  gone: 0,
+});
+
+/**
+ * Pull the plug (1.96): heave the plug out of the bottom of the ocean, watch
+ * the sea and every ship go round and down, shove the one that gets stuck,
+ * look for what was hiding on the sea bed, and turn on the tap. Its own
+ * screen and its own 3D (one WebGL context at a time).
+ */
+export default function Unplug({
+  ship,
+  liveries,
+  styles,
+  found = NONE,
+  onFound,
+  isSoundOn,
+  onSound,
+  engine,
+  onBack,
+}: UnplugProps) {
+  const star = starOf(ship);
+  const fleet = useMemo(() => fleetOf(star), [star]);
+  const name = useMemo(() => theName(star), [star]);
+  const isReducedMotion = usePrefersReducedMotion();
+  const { play, bath, roar } = useUnplugSound(engine, isSoundOn);
+
+  const stage = useRef<UnplugStage>(newStage());
+  const [phase, setPhase] = useState<UnplugPhase>("ready");
+  const [pulls, setPulls] = useState(0);
+  const [visit, setVisit] = useState(() =>
+    seabedVisit(Math.random(), found, lastVisit)
+  );
+  useEffect(() => {
+    lastVisit = visit;
+  }, [visit]);
+  const [opened, setOpened] = useState<readonly string[]>([]);
+  const [taken, setTaken] = useState<readonly string[]>([]);
+  const [held, setHeld] = useState<string | null>(null);
+  const [escaped, setEscaped] = useState(0);
+  const [said, setSaid] = useState<string>(say.HELLO);
+  const [ducks, setDucks] = useState(0);
+  const [isReady, setReady] = useState(false);
+  const pickRef = useRef<((u: number, v: number) => string | null) | null>(
+    null
+  );
+  const infoRef = useRef<(() => UnplugInfo) | null>(null);
+  const mainRef = useRef<HTMLButtonElement>(null);
+
+  const got = visit.finds.filter((id) => taken.includes(id)).length;
+  const find = findOf(held);
+  const ever = ALL_FINDS.filter(
+    (f) => found.includes(f.id) || taken.includes(f.id)
+  ).length;
+
+  const hear = useCallback(
+    (events: readonly UnplugEvent[]) => {
+      for (const e of events) {
+        switch (e) {
+          case "heave":
+            play("heave");
+            setSaid(say.heaveWords(stage.current.run.heaves));
+            break;
+          case "pop":
+            // As the plug comes out, not as the chain is pulled.
+            window.setTimeout(() => play("pop"), 1150);
+            break;
+          case "whirl":
+            setSaid(say.WHIRL_WORDS);
+            break;
+          case "stuck":
+            play("stuck");
+            setSaid(capital(say.stuckWords(name)));
+            break;
+          case "shove":
+            play("shove");
+            setSaid(say.shoveWords(stage.current.run.shoves));
+            break;
+          case "gulp":
+            play("gulp");
+            break;
+          case "slurp":
+            play("burp");
+            setSaid(say.SLURP_WORDS);
+            break;
+          case "dry":
+            setSaid(say.DRY_WORDS);
+            break;
+          case "plug":
+            bath("clunk");
+            setSaid(say.PLUG_WORDS);
+            break;
+          case "tap":
+            bath("ding");
+            setSaid(say.TAP_WORDS);
+            break;
+          case "splutter":
+            play("splutter");
+            setSaid(say.SPLUTTER_WORDS);
+            break;
+          case "ship":
+            bath("pop");
+            bath("toot");
+            setSaid(say.shipOutWords(name));
+            break;
+          case "full":
+            bath("fanfare");
+            break;
+        }
+      }
+      setPhase(stage.current.run.phase);
+      setPulls(
+        stage.current.run.phase === "stuck"
+          ? stage.current.run.shoves
+          : stage.current.run.heaves
+      );
+    },
+    [play, bath, name]
+  );
+
+  // The water's roar follows the whirlpool and the tap.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const { run } = stage.current;
+      if (document.hidden) return roar(0);
+      const isTap =
+        run.phase === "fill" && run.t > 2.3 && (run.t < 7.5 || run.t > 9.5);
+      roar(isTap ? 0.7 : run.phase === "stuck" ? 0.15 : run.whirl);
+    }, 150);
+    return () => window.clearInterval(timer);
+  }, [roar]);
+  // Words said on the sea bed get out of the way of the view.
+  useEffect(() => {
+    if (phase !== "dry" || !said) return;
+    const timer = window.setTimeout(() => setSaid(""), 6500);
+    return () => window.clearTimeout(timer);
+  }, [phase, said]);
+  // There she goes.
+  useEffect(() => {
+    if (phase !== "drain") return;
+    const timer = window.setTimeout(() => setSaid(say.goingWords(name)), 13500);
+    return () => window.clearTimeout(timer);
+  }, [phase, name]);
+
+  const pull = useCallback(() => hear(heave(stage.current.run)), [hear]);
+  const push = useCallback(() => hear(shove(stage.current.run)), [hear]);
+  const throwDuck = (u: number, v: number) => {
+    stage.current.throws.push([u, v]);
+    bath("squeak", 0.8);
+  };
+
+  const pick = (id: string) => {
+    if (held || taken.includes(id) || stage.current.run.phase !== "dry") return;
+    const thing = visit.things.find((t) => t.id === id);
+    if (!thing) return;
+    if (id === "octopus" && escaped < ESCAPES) {
+      play("scuttle");
+      setSaid(say.escapeWords(escaped + 1));
+      const to = visit.escapes[escaped];
+      setEscaped(escaped + 1);
+      // Turn after it, so it is a chase and not a guess.
+      lookTo(to.angle + (escaped ? 0.5 : -0.35));
+      return;
+    }
+    const isCovered =
+      (thing.cover === "weed" || thing.cover === "mud") && !opened.includes(id);
+    if (isCovered) {
+      setOpened([...opened, id]);
+      bath("squirt");
+      if (isHeap(id)) {
+        setTaken([...taken, id]);
+        const n = Number(id.slice(5)) % say.HEAP_WORDS.length;
+        setSaid(say.HEAP_WORDS[n]);
+        return;
+      }
+    }
+    setTaken([...taken, id]);
+    setHeld(id);
+    setSaid("");
+    if (id === "whale") play("song");
+    else bath(FIND_SOUNDS[id] ?? "treasure");
+    onFound(id);
+  };
+  const putBack = () => {
+    // Facing the way we were, at what we found.
+    setHeld(null);
+    if (got >= visit.finds.length) {
+      bath("fanfare");
+      setSaid("You found everything! Now, about all that missing water…");
+    }
+  };
+  const lookTo = (angle: number) => {
+    const s = stage.current;
+    const d = (angle - s.yawTo) % (Math.PI * 2);
+    s.yawTo +=
+      d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d;
+  };
+  const fill = () => {
+    setHeld(null);
+    hear(refill(stage.current.run));
+  };
+  const again = () => {
+    const s = stage.current;
+    s.run = newRun();
+    s.thrown = 0;
+    s.gone = 0;
+    setDucks(0);
+    setVisit(seabedVisit(Math.random(), [...found, ...taken], visit));
+    setOpened([]);
+    setTaken([]);
+    setEscaped(0);
+    setSaid(say.HELLO);
+    setPulls(0);
+    setPhase("ready");
+  };
+
+  useEffect(() => {
+    if (
+      isReady &&
+      (held || phase === "full" || phase === "stuck" || phase === "ready")
+    )
+      mainRef.current?.focus({ preventScroll: true });
+  }, [held, phase, isReady]);
+
+  useEffect(() =>
+    createTestHooks<ShipwreckUnplugHooks>("__shipwreckUnplug", {
+      info: () => {
+        const i = infoRef.current?.();
+        const { run } = stage.current;
+        return {
+          isReady: i?.ready ?? false,
+          calls: i?.calls ?? 0,
+          triangles: i?.triangles ?? 0,
+          phase: run.phase,
+          level: run.level,
+          found: got,
+          held,
+          thrown: stage.current.thrown,
+          gone: stage.current.gone,
+          things: visit.things.map((t) => ({
+            id: t.id,
+            cover: t.cover,
+            angle: t.angle,
+          })),
+          finds: visit.finds,
+        };
+      },
+      spot: (id) => infoRef.current?.().spotOf(id) ?? null,
+      skip: (seconds) => {
+        for (let s = 0; s < seconds; s += 1 / 30)
+          hear(step(stage.current.run, 1 / 30));
+      },
+      look: (angle, pitch) => {
+        lookTo(angle);
+        stage.current.yaw = stage.current.yawTo;
+        if (pitch !== undefined)
+          stage.current.pitch = stage.current.pitchTo = pitch;
+      },
+      pick,
+    })
+  );
+
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    yaw: number;
+    pitch: number;
+    px: number;
+  } | null>(null);
+  const placeOf = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return [
+      (e.clientX - box.left) / box.width,
+      (e.clientY - box.top) / box.height,
+    ] as const;
+  };
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag.current || !isReady) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      yaw: stage.current.yawTo,
+      pitch: stage.current.pitchTo,
+      px: 0,
+    };
+  };
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    d.px = Math.max(d.px, Math.hypot(dx, dy));
+    if (d.px <= TAP_PX || phase !== "dry" || held) return;
+    const k = 1.25 / Math.max(420, e.currentTarget.clientHeight);
+    stage.current.yawTo = d.yaw - dx * k;
+    stage.current.pitchTo = Math.max(-1.15, Math.min(0.45, d.pitch + dy * k));
+  };
+  const up = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    // A pull on the chain, or a tap: either way, heave.
+    if (phase === "ready") pull();
+    else if (phase === "stuck") push();
+    else if (d.px > TAP_PX || held) return;
+    else if (phase === "drain") throwDuck(...placeOf(e));
+    else if (phase === "dry") {
+      const id = pickRef.current?.(...placeOf(e));
+      if (id) pick(id);
+    }
+  };
+
+  return (
+    <div
+      data-testid="shipwreck-unplug"
+      data-phase={phase}
+      className="absolute inset-0 select-none overflow-hidden bg-[#8fc0d6] dark:bg-[#8fc0d6]"
+    >
+      <div
+        className="absolute inset-0 touch-none"
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+      >
+        <ShipwreckErrorBoundary>
+          <UnplugScene
+            stage={stage}
+            star={star}
+            fleet={fleet}
+            liveries={liveries}
+            styles={styles}
+            visit={visit}
+            opened={opened}
+            taken={taken}
+            held={held}
+            escaped={escaped}
+            isReducedMotion={isReducedMotion}
+            onEvents={hear}
+            onDuckGone={() => {
+              setDucks(stage.current.gone);
+              bath("glug", 1.3);
+            }}
+            onSplash={() => play("bigsplash")}
+            pickRef={pickRef}
+            infoRef={infoRef}
+            onReady={() => setReady(true)}
+          />
+        </ShipwreckErrorBoundary>
+      </div>
+      {!isReady && (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-0 grid place-items-center"
+        >
+          <p className={`${CARD} px-7 py-4 text-2xl font-bold`}>
+            Looking for the plug…
+          </p>
+        </div>
+      )}
+
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 ${SAFE_TOP} ${SAFE_SIDES}`}
+      >
+        <button
+          type="button"
+          aria-label="Back to the ships"
+          data-testid="shipwreck-unplug-back"
+          onClick={onBack}
+          className={ROUND}
+        >
+          <Icon name="back" className="size-7" />
+        </button>
+        <div className="flex min-w-0 flex-col items-center gap-2">
+          {phase === "dry" && (
+            <p
+              data-testid="shipwreck-unplug-count"
+              className={`${CARD} px-5 py-2 text-center text-lg font-extrabold tabular-nums leading-tight sm:text-2xl`}
+            >
+              {got} of {visit.finds.length} found
+            </p>
+          )}
+          {(phase === "drain" || phase === "stuck" || phase === "gulp") &&
+            ducks > 0 && (
+              <p
+                data-testid="shipwreck-unplug-ducks"
+                className={`${CARD} px-5 py-2 text-center text-base font-extrabold tabular-nums leading-tight sm:text-xl`}
+              >
+                {ducks} {ducks === 1 ? "duck" : "ducks"} down the hole
+              </p>
+            )}
+          <p
+            aria-live="polite"
+            data-testid="shipwreck-unplug-words"
+            className={`max-w-xl text-balance text-center text-lg font-bold leading-snug sm:text-2xl short:text-base ${
+              said && isReady && phase !== "full" ? `${CARD} px-5 py-2.5` : ""
+            }`}
+          >
+            {isReady && phase !== "full" ? said : ""}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label={isSoundOn ? "Turn sound off" : "Turn sound on"}
+          data-testid="shipwreck-unplug-sound"
+          onClick={onSound}
+          className={ROUND}
+        >
+          <Icon name={isSoundOn ? "sound" : "mute"} className="size-7" />
+        </button>
+      </div>
+
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-center gap-3 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      >
+        {isReady && (phase === "ready" || phase === "stuck") && (
+          <div className="flex flex-col items-center gap-3 short:gap-1.5">
+            <Pips
+              n={pulls}
+              of={phase === "ready" ? HEAVES : SHOVES}
+              label={phase === "ready" ? "Pulls" : "Shoves"}
+            />
+            <button
+              ref={mainRef}
+              type="button"
+              data-testid={
+                phase === "ready"
+                  ? "shipwreck-unplug-heave"
+                  : "shipwreck-unplug-shove"
+              }
+              onClick={phase === "ready" ? pull : push}
+              className={BIG}
+            >
+              {phase === "ready" ? "HEAVE!" : "SHOVE!"}
+            </button>
+            {phase === "ready" && (
+              <p
+                className={`${CARD} px-4 py-1.5 text-center text-sm font-semibold sm:text-base`}
+              >
+                {star !== ship &&
+                  `${capital(say.restingWords(theName(ship), name))} `}
+                {say.SAFE_WORDS}
+              </p>
+            )}
+          </div>
+        )}
+        {phase === "drain" && (
+          <button
+            type="button"
+            data-testid="shipwreck-unplug-duck"
+            onClick={() =>
+              throwDuck(0.18 + 0.64 * Math.random(), 0.45 + 0.4 * Math.random())
+            }
+            className={`${PILL} border-2 border-white bg-yellow-300 text-slate-950 shadow-xl hover:bg-yellow-200 dark:bg-yellow-300 dark:hover:bg-yellow-200`}
+          >
+            <Icon name="duck" className="mr-2 size-7" />
+            Throw in a duck!
+          </button>
+        )}
+        {phase === "dry" && !held && (
+          <>
+            <button
+              type="button"
+              aria-label="Look left"
+              data-testid="shipwreck-unplug-left"
+              onClick={() => {
+                stage.current.yawTo -= 0.7;
+              }}
+              className={`${ROUND} mr-auto`}
+            >
+              <Icon name="back" className="size-7" />
+            </button>
+            <button
+              type="button"
+              data-testid="shipwreck-unplug-fill"
+              onClick={fill}
+              className={`${got >= visit.finds.length ? MAIN : OTHER} mr-auto shadow-lg`}
+            >
+              Put the plug back
+            </button>
+            <button
+              type="button"
+              aria-label="Look right"
+              data-testid="shipwreck-unplug-right"
+              onClick={() => {
+                stage.current.yawTo += 0.7;
+              }}
+              className={ROUND}
+            >
+              <Icon name="back" className="size-7 rotate-180" />
+            </button>
+          </>
+        )}
+        {find && (
+          <div
+            role="dialog"
+            aria-label={find.name}
+            data-testid="shipwreck-unplug-find"
+            className={`${CARD} pointer-events-auto flex w-full max-w-xl flex-col items-center gap-2 p-4 text-center sm:p-5 short:max-w-3xl short:gap-1 short:p-2.5`}
+          >
+            <h2 className="text-2xl font-extrabold sm:text-3xl short:text-xl">
+              {find.name}
+            </h2>
+            <p className="text-lg font-semibold sm:text-xl short:text-base">
+              {find.line}
+            </p>
+            <p className="text-base leading-snug sm:text-lg short:text-sm">
+              {find.isPretend && (
+                <span className="mr-1.5 rounded-full bg-amber-300 px-2 py-0.5 text-sm font-bold text-slate-950">
+                  Just pretend
+                </span>
+              )}
+              {find.fact}
+            </p>
+            <button
+              ref={mainRef}
+              type="button"
+              data-testid="shipwreck-unplug-next"
+              onClick={putBack}
+              className={`${MAIN} mt-1`}
+            >
+              {got >= visit.finds.length ? "Found them all!" : "Keep looking!"}
+            </button>
+          </div>
+        )}
+        {phase === "full" && (
+          <div
+            role="dialog"
+            aria-label={say.DONE_TITLE}
+            data-testid="shipwreck-unplug-done"
+            className={`${CARD} pointer-events-auto flex w-full max-w-xl flex-col items-center gap-2 p-5 text-center short:max-w-3xl short:gap-1 short:p-3`}
+          >
+            <h2 className="text-2xl font-extrabold sm:text-3xl short:text-xl">
+              {say.DONE_TITLE}
+            </h2>
+            <p className="text-lg font-semibold leading-snug short:text-base">
+              {say.doneWords(name)}
+            </p>
+            <p className="text-base font-bold text-sky-700 dark:text-sky-300">
+              You&apos;ve found {ever} of {ALL_FINDS.length} things on the
+              bottom of the sea.
+            </p>
+            <p className="text-base leading-snug short:text-sm">
+              {say.TRUE_WORDS}
+            </p>
+            <div className="mt-1 flex flex-wrap justify-center gap-3">
+              <button
+                ref={mainRef}
+                type="button"
+                data-testid="shipwreck-unplug-again"
+                onClick={again}
+                className={MAIN}
+              >
+                Pull it again!
+              </button>
+              <button type="button" onClick={onBack} className={OTHER}>
+                Back to the ships
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Pips({ n, of, label }: { n: number; of: number; label: string }) {
+  return (
+    <div
+      role="img"
+      aria-label={`${label}: ${n} of ${of}`}
+      className="flex gap-2"
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <span
+          key={i}
+          className={`size-4 rounded-full border-2 border-white shadow sm:size-5 short:size-3 ${
+            i < n
+              ? "bg-orange-500 dark:bg-orange-500"
+              : "bg-slate-900/40 dark:bg-slate-900/40"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+const theName = (id: ShipId) => {
+  const short = shortNameOf(getShip(id));
+  return /^(the|a) /i.test(short) ? short : `the ${short}`;
+};
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** What a thing says when it is found (missing: a chime). */
+const FIND_SOUNDS: Readonly<
+  Record<string, Parameters<ReturnType<typeof useUnplugSound>["bath"]>[0]>
+> = {
+  "golden-duck": "fanfare",
+  submarine: "ding",
+  soap: "squeak",
+  sock: "squirt",
+  clam: "pop",
+  smoker: "hiss",
+  crab: "tock",
+  anchor: "clunk",
+};

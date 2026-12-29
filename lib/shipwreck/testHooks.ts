@@ -12,6 +12,7 @@ export type ShipwreckScreen =
   | "lineup"
   | "bath"
   | "beach"
+  | "unplug"
   | "film"
   | "challenges"
   | "stickers";
@@ -522,6 +523,32 @@ export interface ShipwreckBeachHooks {
   pick(id: string): void;
 }
 
+/** Pull the plug's hooks (`window.__shipwreckUnplug`, dev and e2e builds). */
+export interface ShipwreckUnplugHooks {
+  info(): {
+    isReady: boolean;
+    calls: number;
+    triangles: number;
+    phase: string;
+    level: number;
+    /** Things found this visit, and the one on show. */
+    found: number;
+    held: string | null;
+    /** Rubber ducks thrown in, and gone down the hole. */
+    thrown: number;
+    gone: number;
+    /** What is on the sea bed, and round from the hole where (radians). */
+    things: { id: string; cover: string; angle: number }[];
+    finds: string[];
+  };
+  /** Where a thing is on the screen (px), or null. */
+  spot(id: string): [number, number] | null;
+  /** Plays `seconds` on at once. */
+  skip(seconds: number): void;
+  look(angle: number, pitch?: number): void;
+  pick(id: string): void;
+}
+
 /** The line-up's hooks (`window.__shipwreckLineup`, dev and e2e builds). */
 export interface ShipwreckLineupHooks {
   info(): {
@@ -550,6 +577,7 @@ declare global {
     __shipwreckLineup?: ShipwreckLineupHooks;
     __shipwreckBath?: ShipwreckBathHooks;
     __shipwreckBeach?: ShipwreckBeachHooks;
+    __shipwreckUnplug?: ShipwreckUnplugHooks;
     __shipwreck?: {
       /** The screen the game is showing. Later tasks add more. */
       getScreen(): ShipwreckScreen;
