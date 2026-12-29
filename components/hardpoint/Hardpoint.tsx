@@ -88,6 +88,7 @@ import { inviteLine, milestoneOf } from "@/lib/hardpoint/account/invite";
 import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
 import type { DuelDeps } from "@/lib/hardpoint/duel/client";
 import { type DuelFoe, isSharedLighter } from "@/lib/hardpoint/duel/deck";
+import { fileOf } from "@/lib/hardpoint/file/file";
 import { giveUpCopy } from "@/lib/hardpoint/giveUp";
 import { duelFoeOf, duelMatch, finishDuel } from "@/lib/hardpoint/duel/match";
 import { type Path, pathOf } from "@/lib/hardpoint/path/path";
@@ -256,7 +257,9 @@ import PrestigeColours from "./seasons/PrestigeColours";
 import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
 import { NEON_VAR } from "./faction/factionStyle";
+import FileScreen from "./file/FileScreen";
 import Hangar from "./hangar/Hangar";
+import type { HangarSubject } from "./hangar/HangarStage";
 import { cleanWalkerName, walkerNameOf } from "@/lib/hardpoint/walker/names";
 import { ORIGIN_REV, shouldRetellOrigin } from "@/lib/hardpoint/walker/origin";
 import PauseMenu from "./menu/PauseMenu";
@@ -305,6 +308,7 @@ type Screen =
   | "puzzle"
   | "scrapyard"
   | "hangar"
+  | "file"
   | "battle";
 
 /** The training fight a path follows. */
@@ -485,6 +489,8 @@ export default function Hardpoint() {
   /** The gear's sheet (0.24.0). */
   /** The first Play's story (0.29.0; the salt since 0.69.0). */
   const [isFieldOn, setIsFieldOn] = useState(false);
+  /** Which of the Hangar's two it opens on: you, back from your file. */
+  const [hangarOn, setHangarOn] = useState<HangarSubject>("walker");
   /** The salt told again from the Hangar (0.69.0). */
   const [isOriginReplay, setIsOriginReplay] = useState(false);
   /** Choosing your first faction, right after the field (0.44.0). */
@@ -1787,6 +1793,8 @@ export default function Hardpoint() {
           setDrills((d) => ({ ...d, ...patch })),
         openDrills: () => setScreen("drills"),
         openHangar: () => setScreen("hangar"),
+        /** Your service file (0.101.0). */
+        openFile: () => setScreen("file"),
         /** What you call your Walker. */
         nameWalker: (name: string) => handleRename(name),
         /** The card of a trophy just won, over the title. */
@@ -2504,9 +2512,32 @@ export default function Hardpoint() {
             onRename={handleRename}
             onPilot={handleChangePilot}
             onOrigin={() => setIsOriginReplay(true)}
+            onFile={() => setScreen("file")}
+            opensOn={hangarOn}
             onBack={() => setScreen("title")}
           />
         );
+      case "file": {
+        const own = activeFaction(save);
+        return (
+          <FileScreen
+            title="Service file"
+            owner={{
+              name: walkerNameOf(save),
+              faction: own,
+              rank: save.career.ladders[own].rank,
+              stage: walkerStage(save),
+              who: `you-${own}`,
+            }}
+            file={fileOf(save, duels.record.won)}
+            onBack={() => {
+              // Back to the tab it was opened from.
+              setHangarOn("you");
+              setScreen("hangar");
+            }}
+          />
+        );
+      }
       case "scrapyard":
         return (
           <Scrapyard
@@ -2648,7 +2679,10 @@ export default function Hardpoint() {
                 : null
             }
             walkerName={walkerNameOf(save)}
-            onHangar={() => setScreen("hangar")}
+            onHangar={() => {
+              setHangarOn("walker");
+              setScreen("hangar");
+            }}
             onContinue={() => {
               setIsEntranceOn(false);
               setScreen("battle");

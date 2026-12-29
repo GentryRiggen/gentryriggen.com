@@ -18,12 +18,19 @@ import {
   walkerStage,
 } from "@/lib/hardpoint/walker/stages";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
+import Chevron from "../menu/Chevron";
 import { FOCUS, HEADING, MUTED } from "../menu/look";
 import ScreenHeader from "../menu/ScreenHeader";
 import RankBadge from "../ranked/RankBadge";
 import StarRow from "../ranked/StarRow";
 import PrestigeMark from "../seasons/PrestigeMark";
-import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
+import {
+  DISPLAY,
+  GHOST_BUTTON,
+  SAFE_BOTTOM,
+  SAFE_SIDES,
+  SAFE_TOP,
+} from "../styles";
 import HangarStage from "./HangarStage";
 import KillBoard from "./KillBoard";
 import RenameDialog from "./RenameDialog";
@@ -37,6 +44,10 @@ interface HangarProps {
   onPilot: (body: PilotBody) => void;
   /** Tells where your Walker came from again (0.66.0). */
   onOrigin: () => void;
+  /** Opens your service file (0.101.0). */
+  onFile: () => void;
+  /** Which of the two shows first. */
+  opensOn?: HangarSubject;
   onBack: () => void;
 }
 
@@ -56,9 +67,11 @@ export default function Hangar({
   onRename,
   onPilot,
   onOrigin,
+  onFile,
+  opensOn = "walker",
   onBack,
 }: HangarProps) {
-  const [subject, setSubject] = useState<HangarSubject>("walker");
+  const [subject, setSubject] = useState<HangarSubject>(opensOn);
   const [isRenaming, setIsRenaming] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
@@ -167,7 +180,12 @@ export default function Hangar({
               onOrigin={onOrigin}
             />
           ) : (
-            <YouPanel save={save} faction={faction} onPilot={onPilot} />
+            <YouPanel
+              save={save}
+              faction={faction}
+              onPilot={onPilot}
+              onFile={onFile}
+            />
           )}
         </div>
       </div>
@@ -274,10 +292,11 @@ interface YouPanelProps {
   save: SaveData;
   faction: FactionId;
   onPilot: (body: PilotBody) => void;
+  onFile: () => void;
 }
 
 /** Your rank, your record, and the commanders you know best. */
-function YouPanel({ save, faction, onPilot }: YouPanelProps) {
+function YouPanel({ save, faction, onPilot, onFile }: YouPanelProps) {
   const isRanked = isTrainingOver(save.drills);
   const ladder = save.career.ladders[faction];
   const marks = save.seasons.marks[faction];
@@ -316,7 +335,20 @@ function YouPanel({ save, faction, onPilot }: YouPanelProps) {
           )}
         </div>
       </div>
-      <PilotSwitch body={save.pilot ?? "him"} onPick={onPilot} />
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <PilotSwitch body={save.pilot ?? "him"} onPick={onPilot} />
+        {isRanked && (
+          <button
+            type="button"
+            data-testid="hp-file-open"
+            onClick={onFile}
+            className={`${GHOST_BUTTON} ${DISPLAY} flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-lg hp-big:min-h-14 hp-big:px-4 hp-big:text-2xl`}
+          >
+            Service file
+            <Chevron className="size-3.5 shrink-0" />
+          </button>
+        )}
+      </div>
       <dl className="mt-4 grid grid-cols-[1fr_1fr_1.7fr] border-y border-white/15">
         {[
           { label: "Won", value: `${wins}` },
@@ -399,7 +431,7 @@ function PilotSwitch({ body, onPick }: PilotSwitchProps) {
     <div
       role="radiogroup"
       aria-label="Fly as"
-      className="mt-4 flex items-center gap-3"
+      className="flex min-w-0 items-center gap-2 hp-big:gap-3"
     >
       <span className={`text-sm hp-big:text-lg ${MUTED}`}>Fly as</span>
       <div className="flex gap-1.5">
@@ -411,7 +443,7 @@ function PilotSwitch({ body, onPick }: PilotSwitchProps) {
             aria-checked={body === id}
             data-testid={`hp-pilot-${id}`}
             onClick={() => body !== id && onPick(id)}
-            className={`min-h-11 min-w-16 touch-manipulation rounded-[4px] border px-4 text-sm font-semibold hp-big:text-lg ${FOCUS} ${
+            className={`min-h-11 min-w-12 touch-manipulation rounded-[4px] border px-3 text-sm font-semibold hp-big:text-lg ${FOCUS} ${
               body === id
                 ? "border-[var(--hp-neon,#f2c14e)] text-white"
                 : "border-white/15 text-[#a9b4c2]"
