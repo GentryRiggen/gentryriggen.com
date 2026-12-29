@@ -40,7 +40,14 @@ test("pulls the plug, looks about the sea bed and fills it up", async ({
   await expect(root).toHaveAttribute("data-phase", "drain");
   await page.mouse.click(box.width / 2, box.height * 0.6);
   await page.getByTestId("shipwreck-unplug-duck").click();
-  await expect.poll(async () => (await info()).thrown).toBe(2);
+  // A piano too, and another where the sea is tapped.
+  await page.getByTestId("shipwreck-unplug-piano").click();
+  await expect(page.getByTestId("shipwreck-unplug-piano")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await page.mouse.click(box.width / 2, box.height * 0.6);
+  await expect.poll(async () => (await info()).thrown).toBe(4);
   await skip(25);
   await expect(root).toHaveAttribute("data-phase", "stuck");
   for (let i = 0; i < 6; i += 1)

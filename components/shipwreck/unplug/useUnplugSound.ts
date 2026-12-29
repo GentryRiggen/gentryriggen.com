@@ -27,6 +27,11 @@ export type UnplugSound =
   | "bonk"
   | "honk"
   | "belch"
+  | "chord"
+  | "moo"
+  | "roar"
+  | "boing"
+  | "fwump"
   | "crunch"
   | "pearl";
 
@@ -210,6 +215,38 @@ function playUnplug(e: VoiceEngine, sound: UnplugSound, n = 0): void {
           note(at, 0.2, f * k * 0.96, f * k, 0.05, "square");
       break;
     }
+    case "chord":
+      // A piano, dropped.
+      [131, 139, 165, 185, 220, 262, 277, 349, 415].forEach((f, i) =>
+        note(i * 0.012, 1.5, f, f * 0.995, 0.05, "triangle")
+      );
+      low(0, 0.5, 300, 0.3);
+      break;
+    case "moo":
+      note(0, 0.35, 150, 205, 0.12, "sawtooth");
+      note(0.33, 0.8, 205, 128, 0.12, "sawtooth");
+      low(0, 1, 260, 0.1);
+      break;
+    case "roar":
+      for (let i = 0; i < 16; i += 1)
+        note(
+          i * 0.055,
+          0.07,
+          190 + 90 * Math.sin((i / 15) * Math.PI),
+          120,
+          0.12,
+          "sawtooth"
+        );
+      wet(0, 1, 900, 380, 0.24, 0.035);
+      break;
+    case "boing":
+      for (let i = 0; i < 4; i += 1)
+        note(i * 0.17, 0.16, 210 + i * 30, 430 + i * 50, 0.16 / (i + 1));
+      break;
+    case "fwump":
+      low(0, 0.5, 300, 0.42);
+      wet(0.04, 0.5, 700, 260, 0.1);
+      break;
     case "belch":
       for (let i = 0; i < 20; i += 1)
         note(
