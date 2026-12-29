@@ -24,18 +24,20 @@ export default function JumpSwitch({ mode, onMode }: JumpSwitchProps) {
       aria-label="Everybody jumps in the water"
       data-testid="shipwreck-jump-switch"
       onClick={() => onMode(isOn ? "boats" : "everyone")}
-      className={`pointer-events-auto mt-1 flex min-h-12 touch-manipulation items-center gap-2 rounded-full border px-4 text-sm font-semibold active:scale-95 motion-reduce:active:scale-100 short:-mt-5 [@media(max-height:46rem)]:-mt-8 ${
+      className={`pointer-events-auto flex min-h-12 whitespace-nowrap touch-manipulation items-center gap-2 rounded-full border px-4 text-sm font-semibold active:scale-95 motion-reduce:active:scale-100 ${
         isOn
           ? "border-sky-300 bg-sky-600 text-white"
           : "border-white/40 bg-slate-950/80 text-slate-50 hover:bg-slate-800"
       } ${FOCUS}`}
     >
       <Icon name="jump" className="size-6" />
-      {/* (Fewer words on a low screen: it lies over the ship.) */}
-      <span className="[@media(max-height:46rem)]:hidden">
+      {/* (Fewer words on a narrow or low screen: Paint her is beside it.) */}
+      <span className="max-sm:hidden [@media(max-height:46rem)]:hidden">
         Everybody jumps:
       </span>
-      <span className="hidden [@media(max-height:46rem)]:inline">Jumping:</span>
+      <span className="sm:hidden [@media(max-height:46rem)]:inline">
+        Jumping:
+      </span>
       {isOn ? "on" : "off"}
     </button>
   );

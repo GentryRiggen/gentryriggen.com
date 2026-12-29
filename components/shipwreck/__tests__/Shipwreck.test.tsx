@@ -225,6 +225,7 @@ describe("Shipwreck: choosing the Lusitania", () => {
     );
     resetSaveStore();
     render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-tab-things"));
     expect(
       screen.getByTestId("shipwreck-stickers-title-count")
     ).toHaveTextContent(/^3 \/ \d+$/);
@@ -323,7 +324,7 @@ describe("Shipwreck: choosing the Edmund Fitzgerald (1.3)", () => {
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /all 29 of her crew died/
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real storm"
     );
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
@@ -429,7 +430,7 @@ describe("Shipwreck: choosing the Carpathia (1.4)", () => {
     render(<Shipwreck />);
     pick("carpathia");
     expect(playback.getState().ship).toBe("carpathia");
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real morning"
     );
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
@@ -597,7 +598,7 @@ describe("Shipwreck: choosing the Britannic (1.4)", () => {
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /A mine sank her in 55 minutes/
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real morning"
     );
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));

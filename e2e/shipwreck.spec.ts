@@ -16,6 +16,9 @@ test("the title screen loads with no console errors", async ({ page }) => {
   await expect(link).toHaveAttribute("href", "/shipwreck/versions");
   await page.getByTestId("game-menu-close").click();
   await page.getByTestId("shipwreck-ship-titanic").click();
+  // The facts for grown-ups wait behind the "i".
+  await expect(page.getByText(/More than 1,500 people died/)).toBeHidden();
+  await page.getByTestId("shipwreck-about").click();
   await expect(page.getByText(/More than 1,500 people died/)).toBeVisible();
   expect(await page.evaluate(() => window.__shipwreck!.getScreen())).toBe(
     "title"
@@ -467,7 +470,7 @@ test("the Lusitania's real afternoon reaches the end card at ×100, then the Tit
   expect(await page.evaluate(() => window.__shipwreck!.ship!())).toBe(
     "lusitania"
   );
-  await expect(page.getByTestId("shipwreck-real-night")).toHaveText(
+  await expect(page.getByTestId("shipwreck-story-card")).toContainText(
     /The real afternoon/
   );
   await page.getByTestId("shipwreck-real-night").click();
@@ -503,7 +506,7 @@ test("the Lusitania's real afternoon reaches the end card at ×100, then the Tit
   await page.getByTestId("shipwreck-back").click();
   await expect(page.getByTestId("shipwreck-title")).toBeVisible();
   await page.getByTestId("shipwreck-ship-titanic").click();
-  await expect(page.getByTestId("shipwreck-real-night")).toHaveText(
+  await expect(page.getByTestId("shipwreck-story-card")).toContainText(
     /The real night/
   );
   await page.getByTestId("shipwreck-real-night").click();
@@ -595,7 +598,7 @@ test("the Edmund Fitzgerald's real storm reaches the end card at ×100, then the
   expect(await page.evaluate(() => window.__shipwreck!.ship!())).toBe(
     "fitzgerald"
   );
-  await expect(page.getByTestId("shipwreck-real-night")).toHaveText(
+  await expect(page.getByTestId("shipwreck-story-card")).toContainText(
     /The real storm/
   );
   await page.getByTestId("shipwreck-real-night").click();
@@ -645,7 +648,7 @@ test("the Edmund Fitzgerald's real storm reaches the end card at ×100, then the
     await page.getByTestId("shipwreck-back").click();
     await expect(page.getByTestId("shipwreck-title")).toBeVisible();
     await page.getByTestId(`shipwreck-ship-${ship.id}`).click();
-    await expect(page.getByTestId("shipwreck-real-night")).toHaveText(
+    await expect(page.getByTestId("shipwreck-story-card")).toContainText(
       ship.label
     );
     await page.getByTestId("shipwreck-real-night").click();
@@ -758,7 +761,7 @@ test("the HMHS Britannic's real morning reaches the end card at ×100, then the 
   expect(await page.evaluate(() => window.__shipwreck!.ship!())).toBe(
     "britannic"
   );
-  await expect(page.getByTestId("shipwreck-real-night")).toHaveText(
+  await expect(page.getByTestId("shipwreck-story-card")).toContainText(
     /The real morning/
   );
   await page.getByTestId("shipwreck-real-night").click();
@@ -892,33 +895,37 @@ for (const [width, height] of [
         "shipwreck-movie",
         "shipwreck-ship-prev",
         "shipwreck-ship-next",
-        "shipwreck-bath-open",
+        "shipwreck-story-card",
         "shipwreck-crash-open",
-        "shipwreck-challenges-open",
-        "shipwreck-stickers-open-book",
-        "shipwreck-lineup-open",
-        "shipwreck-group-ice",
+        "shipwreck-tab-ships",
+        "shipwreck-tab-games",
+        "shipwreck-tab-things",
+        "shipwreck-all-open",
         `shipwreck-ship-${id}`,
       ])
         await inView(t);
     }
-    // A jump shows that group and leaves the ship alone.
-    await page.getByTestId("shipwreck-group-storm").click();
-    await expect(page.getByTestId("shipwreck-ship-fitzgerald")).toBeInViewport({
-      ratio: 0.9,
-    });
-    await expect(page.getByTestId("shipwreck-ship-name")).toHaveText(
-      "Wonder of the Seas"
-    );
     // The stage is drawn over the ship's area, no bigger.
     const stage = (await page.getByTestId("shipwreck-stage").boundingBox())!;
     const box = (await area.boundingBox())!;
     expect(Math.abs(stage.width - box.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(stage.height - box.height)).toBeLessThanOrEqual(1);
+    // Every other game, and what the player has, one tap away; the ship
+    // chosen is still chosen on the way back.
+    await page.getByTestId("shipwreck-tab-games").click();
+    for (const t of ["unplug", "bath", "challenges", "film", "lineup"])
+      await expect(page.getByTestId(`shipwreck-${t}-open`)).toBeVisible();
+    await page.getByTestId("shipwreck-tab-things").click();
+    await inView("shipwreck-stickers-open-book");
+    await inView("shipwreck-photos-open");
+    await page.getByTestId("shipwreck-tab-ships").click();
+    await expect(page.getByTestId("shipwreck-ship-name")).toHaveText(
+      "Wonder of the Seas"
+    );
   });
 }
 
-test("a phone's All ships opens every ship, and picking one shows her (1.64)", async ({
+test("See all opens every ship, and picking one shows her (1.64)", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -937,7 +944,7 @@ test("a phone's All ships opens every ship, and picking one shows her (1.64)", a
   await expect(page.getByTestId("shipwreck-ship-lexington")).toBeInViewport();
 });
 
-test("Ship crash's tray takes focus and Play still plays with it open (1.64)", async ({
+test("Ship crash's page takes focus, and Play plays it (1.101)", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -963,9 +970,15 @@ test("Ship crash's tray takes focus and Play still plays with it open (1.64)", a
   await page.keyboard.press("Escape");
   await expect(tray).toBeHidden();
   await expect(page.getByTestId("shipwreck-crash-open")).toBeFocused();
-  // Open again: Play is clear of it and plays at once.
+  // Closing keeps the crash, and Play plays it.
   await page.keyboard.press("Enter");
   await expect(tray).toBeVisible();
+  await page.getByTestId("shipwreck-wreck-close").click();
+  await expect(tray).toBeHidden();
+  await expect(page.getByTestId("shipwreck-crash-open")).toHaveAttribute(
+    "data-chosen",
+    "true"
+  );
   await page.getByTestId("shipwreck-real-night").click();
   await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
 });

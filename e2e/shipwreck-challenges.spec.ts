@@ -56,6 +56,7 @@ test("a challenge played to three stars keeps them after a reload", async ({
   await openGame(page);
 
   // The title's big Challenges button opens the grid, nothing won yet.
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-challenges-open").click();
   const grid = page.getByTestId("shipwreck-challenges");
   await expect(grid).toBeVisible();
@@ -113,6 +114,7 @@ test("a challenge played to three stars keeps them after a reload", async ({
   // Kept after a reload.
   await page.reload();
   await page.waitForFunction(() => Boolean(window.__shipwreck?.openChallenge));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-challenges-open").click();
   await expect(
     page.getByTestId("shipwreck-challenge-stars-lusitania-slow")

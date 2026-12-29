@@ -25,23 +25,29 @@ import type { PeopleMode } from "@/lib/shipwreck/people/mode";
 import { ASKED_ONLY } from "@/lib/shipwreck/people/splashWindow";
 import { SHIPWRECK_MENU } from "../menuLook";
 import { parentLineFor } from "../parentLine";
-import Icon, { type IconName } from "./Icon";
+import Icon from "./Icon";
 import LiveryButton from "./LiveryButton";
-import ModeTiles, { type ModeTilesProps } from "./ModeTiles";
 import JumpSwitch from "./JumpSwitch";
 import PeopleChoice from "./PeopleChoice";
 import RammerPicker from "./RammerPicker";
 import ShipPicker, { shipBeside } from "./ShipPicker";
 import ShipThumb from "./ShipThumb";
-import { SurfingOctopus } from "./StickerBadge";
-import { FILM_PICTURE } from "@/lib/shipwreck/thumbs";
+import TitleTabs, { type TitleTab } from "./TitleTabs";
+import {
+  GamesTab,
+  ThingsTab,
+  type GamesProps,
+  type ThingsProps,
+} from "./TitleTiles";
+import WhatHappens, { type Happening } from "./WhatHappens";
 import type { ShipStyle } from "@/lib/shipwreck/style";
-import { FOCUS, PANEL, PRIMARY, ROUND, SECONDARY } from "./styles";
+import WreckPage from "./WreckPage";
+import { FOCUS, PANEL, PRIMARY, SECONDARY } from "./styles";
 import { useStageBox } from "./useStageBox";
 import WreckPicker, {
   SinkChoice,
+  WRECK_CARDS,
   WRECK_FATE,
-  WreckButton,
   wreckWords,
 } from "./WreckPicker";
 
@@ -61,8 +67,12 @@ interface TitleScreenProps {
   /** The phone's "All ships" page: it covers the stage. */
   isAllOpen?: boolean;
   onAllOpen?: (open: boolean) => void;
-  /** The game's other ways to play. */
-  modes?: ModeTilesProps;
+  /** Which of its three places is open. */
+  tab?: TitleTab;
+  onTab?: (tab: TitleTab) => void;
+  /** The other games, and what the player has collected. */
+  games?: GamesProps;
+  things?: ThingsProps;
   /** A control to give focus to on opening (the way back from a mode). */
   focusTestId?: string | null;
   /** The chosen wreck (her own, or another ship's story) and its picker. */
@@ -88,12 +98,13 @@ interface TitleScreenProps {
    * with the HUD tucked away until a touch.
    */
   onMovie?: () => void;
-  /** The Titanic's last night, the film (1.72): offered on her own story. */
-  onFilm?: () => void;
   /** The kraken comes for her (1.94): offered on the ships it knows. */
   onKraken?: () => void;
-  /** The Tokio Express's beach, with no need to play her storm first. */
-  onBeach?: () => void;
+  /** The ship the kraken is chosen for, if it is. Kept by the game, not
+   *  here, so it is still chosen on the way back from the fight and gone
+   *  once anything else is picked. */
+  krakenShip?: ShipId | null;
+  onKrakenShip?: (ship: ShipId | null) => void;
   onWhatIf: () => void;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
   livery?: string | null;
@@ -108,88 +119,35 @@ interface TitleScreenProps {
   onPeople?: (mode: PeopleMode) => void;
 }
 
-/** The What if? button's words and icon, by what sank her. */
-const WHAT_IF: Record<
-  ShipSpec["cause"],
-  {
-    label: string;
-    icon: IconName;
-  }
-> = {
-  iceberg: {
-    label: "What if? Choose where the iceberg opens the hull",
-    icon: "iceberg",
-  },
-  torpedo: { label: "What if? Choose where torpedoes hit", icon: "torpedo" },
-  mine: {
-    label:
-      "What if? Choose where mines hit, and her portholes, doors and engines",
-    icon: "mine",
-  },
-  storm: {
-    label: "What if? Choose what lets the lake in, and the storm",
-    icon: "storm",
-  },
-  rocks: {
-    label:
-      "What if? Choose where the rocks open the hull, and which way the wind blows",
-    icon: "rocks",
-  },
-  wave: {
-    label: "What if? Choose what the wave smashes, and how big the wave is",
-    icon: "wave",
-  },
-  collision: {
-    label: "What if? Choose where HMS Hawke's bow hits",
-    icon: "collision",
-  },
-  fire: {
-    label:
-      "What if? Choose how much water the firefighters pour, and her sea cocks",
-    icon: "fire",
-  },
-  bomb: {
-    label: "What if? Choose where the big bomb lands, or let it miss",
-    icon: "plane",
-  },
+/** The What if? card's spoken words, by what sank her. */
+const WHAT_IF: Record<ShipSpec["cause"], string> = {
+  iceberg: "What if? Choose where the iceberg opens the hull",
+  torpedo: "What if? Choose where torpedoes hit",
+  mine: "What if? Choose where mines hit, and her portholes, doors and engines",
+  storm: "What if? Choose what lets the lake in, and the storm",
+  rocks:
+    "What if? Choose where the rocks open the hull, and which way the wind blows",
+  wave: "What if? Choose what the wave smashes, and how big the wave is",
+  collision: "What if? Choose where HMS Hawke's bow hits",
+  fire: "What if? Choose how much water the firefighters pour, and her sea cocks",
+  bomb: "What if? Choose where the big bomb lands, or let it miss",
   // Adrift (the Carnival Triumph): her What if is the fire (R11).
-  adrift: {
-    label: "What if? Choose whether the fire starts",
-    icon: "fire",
-  },
+  adrift: "What if? Choose whether the fire starts",
   // Crushed (the Endurance): her What if is the ice letting go (R8).
-  crushed: {
-    label: "What if? Choose whether the ice lets her go",
-    icon: "crushed",
-  },
+  crushed: "What if? Choose whether the ice lets her go",
   // The wind (the Vasa): her gunports, more ballast, or no gusts (R7).
-  gust: {
-    label: "What if? Shut her gunports, add more ballast, or calm the gusts",
-    icon: "wind",
-  },
+  gust: "What if? Shut her gunports, add more ballast, or calm the gusts",
   // The airstrike (the Lexington): her fuel lines, the torpedoes, the
   // scuttling (her R8).
-  airstrike: {
-    label:
-      "What if? Empty her fuel lines, leave out the torpedoes, or don't sink her",
-    icon: "plane",
-  },
+  airstrike:
+    "What if? Empty her fuel lines, leave out the torpedoes, or don't sink her",
   // The car fire (the Felicity Ace): the fire, or calm seas on the tow
   // (her R10).
-  carfire: {
-    label: "What if? Choose whether the fire starts, or calm the seas",
-    icon: "fire",
-  },
+  carfire: "What if? Choose whether the fire starts, or calm the seas",
   // Leaky (the $1 Yacht): plug the leaks, or move them (her R7).
-  leaky: {
-    label: "What if? Plug the leaks, or choose where they are",
-    icon: "leaky",
-  },
+  leaky: "What if? Plug the leaks, or choose where they are",
   // The sandbar (the Queen Anne's Revenge): the tide, her speed, her way.
-  sandbar: {
-    label: "What if? Come in at high tide, slow down, or miss the sandbar",
-    icon: "sandbar",
-  },
+  sandbar: "What if? Come in at high tide, slow down, or miss the sandbar",
 };
 
 /**
@@ -234,26 +192,28 @@ function goesLike(wreck: WreckId): string {
   return `she goes down just as the ${name} did, at the same pace.`;
 }
 
-const NO_MODES: ModeTilesProps = {};
 const ignore = () => {};
 
 /** The round arrows beside the ship. */
-const ARROW = `pointer-events-auto absolute top-1/2 z-[1] grid size-12 -translate-y-1/2 touch-manipulation place-items-center rounded-full border border-white/25 bg-slate-950/65 text-white active:scale-95 sm:size-14 short:size-12 ${FOCUS}`;
+const ARROW = `pointer-events-auto absolute top-1/2 z-[1] grid size-12 -translate-y-1/2 touch-manipulation place-items-center rounded-full border border-white/25 bg-slate-950/65 text-white active:scale-95 sm:size-14 short:size-12 [@media(max-height:46rem)_and_(orientation:portrait)]:top-1 [@media(max-height:46rem)_and_(orientation:portrait)]:translate-y-0 ${FOCUS}`;
 
 /**
- * The start screen (1.64): one screen, no steps. The live 3D ship is always
- * there, big, with her name, Play and her options under her; the picker
- * (`ShipPicker`) is always beside or below her, and a tap there swaps her
- * in place. The other ways to play are a slim row at the top (`ModeTiles`).
+ * The start screen (docs/superpowers/specs/2026-12-29-shipwreck-find-everything-design.md):
+ * three places (`TitleTabs`). Ships reads as one sentence: the live 3D ship,
+ * what happens to her (`WhatHappens`), Play; and the picker (`ShipPicker`)
+ * always beside or below her, where a tap swaps her in place. Games and My
+ * things (`TitleTiles`) lie over the ships, which stay as they were. A new
+ * feature joins one of these; nothing gets a button of its own on the ship.
  *
  * The 3D stage is the same full-screen canvas the game plays on, shrunk to
  * this screen's ship area (`useStageBox`), so it is never mounted twice and
  * costs less to draw here. Until a ship's model is drawn her picture
- * stands in her place. The wreck cards and the paints open only when asked
+ * stands in her place. The disasters and the paints open only when asked
  * for.
  *
- * Upright (an iPad, a phone): ship, options, picker from top to bottom. On
- * its side (`lg`, or `short`, a phone): the picker is on the right.
+ * Upright (an iPad, a phone): ship, what happens, picker, tabs from top to
+ * bottom. On its side (`lg`, or `short`, a phone): the picker is on the
+ * right and the tabs are in the top bar.
  */
 export default function TitleScreen({
   sound,
@@ -264,7 +224,10 @@ export default function TitleScreen({
   lastShip = null,
   isAllOpen = false,
   onAllOpen = ignore,
-  modes = NO_MODES,
+  tab = "ships",
+  onTab = ignore,
+  games,
+  things,
   focusTestId = null,
   wreck = defaultWreckOf(ship),
   onWreck,
@@ -275,9 +238,9 @@ export default function TitleScreen({
   rammedOnce = true,
   onRealNight,
   onMovie,
-  onFilm,
   onKraken,
-  onBeach,
+  krakenShip = null,
+  onKrakenShip,
   onWhatIf,
   livery = null,
   onLivery,
@@ -306,33 +269,62 @@ export default function TitleScreen({
   const whatIf =
     // The Queen Mary's giant wave (her R8): the wave alone, no spots.
     isWaveOnly(spec)
-      ? {
-          label: "What if? Choose the wave: how big, and where it comes from",
-          icon: "wave" as const,
-        }
+      ? "What if? Choose the wave: how big, and where it comes from"
       : spec.cause === "collision"
-        ? {
-            ...WHAT_IF.collision,
-            label: `What if? Choose where ${rammerName(spec)}'s bow hits${extra}`,
-          }
+        ? `What if? Choose where ${rammerName(spec)}'s bow hits${extra}`
         : // A ship in the Vasa's afternoon has no gunports or stone to
           // add: only the gusts (`gustTogglesFor`).
           spec.cause === "gust" && spec.id !== "vasa"
-          ? { ...WHAT_IF.gust, label: "What if? Calm the gusts" }
+          ? "What if? Calm the gusts"
           : WHAT_IF[spec.cause];
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9 of the Empress): her own line, then the swap.
   const swapped = crossover && getShip(wreck).rammer?.kind === ship;
-  const [wrecksOpen, setWrecksOpen] = useState(false);
-  // The tray was opened by the Ship crash tile (1.63.1): focus starts on
-  // the ship bumping into her, and goes back to the tile.
-  const fromCrash = useRef(false);
+  // What Play plays: whatever is lit. The kraken counts only while nothing
+  // else is chosen, and every other card lets go of it.
+  const own = defaultWreckOf(ship);
+  const forgetKraken = () => krakenShip && onKrakenShip?.(null);
+  const canKraken = !!onKraken && canMeetKraken(specFor(ship, own));
+  const chosen: Happening = ram
+    ? "crash"
+    : wreck !== own
+      ? "other"
+      : canKraken && krakenShip === ship
+        ? "kraken"
+        : "story";
+  /** Back to her usual story (HMS Hawke, not another ship, for the Olympic). */
+  const pickOwn = () => {
+    if (ram && wreck === own) onRammer?.("hawke");
+    if (wreck !== own) onWreck?.(own);
+  };
+  // The page of every disaster, or of the ships to bump into her.
+  const [page, setPage] = useState<"wrecks" | "crash" | null>(null);
+  const openCrash = () => {
+    forgetKraken();
+    // The Hawke crash's waters with a ship of the game bumping in (the
+    // last one, or the Fitzgerald: the boys' first ask).
+    if (wreck !== "olympic") onWreck?.("olympic");
+    if (!isRamMode(ship, rammer))
+      onRammer?.(ship === "fitzgerald" ? "titanic" : "fitzgerald");
+    setPage("crash");
+  };
+  const wasPage = useRef(page);
+  useEffect(() => {
+    const was = wasPage.current;
+    wasPage.current = page;
+    if (!was || page) return;
+    // Back on the card that opened it.
+    document
+      .querySelector<HTMLElement>(
+        `[data-testid="${was === "crash" ? "shipwreck-crash-open" : "shipwreck-wreck-button"}"]`
+      )
+      ?.focus();
+  }, [page]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const lineOf = (id: ShipId) =>
     parentLineFor(id, ship, wreck, { mode: people, isRam: !!ram });
   const areaRef = useRef<HTMLDivElement>(null);
   useStageBox(areaRef, stageRef);
-  const trayRef = useRef<HTMLDivElement>(null);
   // The way back from a mode: focus the tile it left from.
   useEffect(() => {
     if (!focusTestId) return;
@@ -340,52 +332,28 @@ export default function TitleScreen({
       .querySelector<HTMLElement>(`[data-testid="${focusTestId}"]`)
       ?.focus();
   }, [focusTestId]);
-  // The tray closing with focus inside it (or a tap on the backdrop)
-  // leaves focus nowhere: back on what opened it. A choice that moved focus
-  // elsewhere (the paint brush) keeps it there.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (!wasOpen.current && wrecksOpen && fromCrash.current) {
-      const tray = trayRef.current;
-      (
-        tray?.querySelector<HTMLElement>(
-          '[data-testid="shipwreck-rammers"] [role="radio"][aria-checked="true"]'
-        ) ?? tray
-      )?.focus();
-    }
-    if (wasOpen.current && !wrecksOpen) {
-      const at = document.activeElement;
-      if (!at || at === document.body)
-        document
-          .querySelector<HTMLElement>(
-            `[data-testid="${fromCrash.current ? "shipwreck-crash-open" : "shipwreck-wreck-button"}"]`
-          )
-          ?.focus();
-      fromCrash.current = false;
-    }
-    wasOpen.current = wrecksOpen;
-  }, [wrecksOpen]);
-
   // Another ship: said politely, however she was picked (not on opening).
   const [shownFirst] = useState(ship);
   const [hasChanged, setChanged] = useState(false);
   if (!hasChanged && ship !== shownFirst) setChanged(true);
   const name = getShip(ship).name;
   const fullName = fullNameOf(getShip(ship));
+  const isShips = tab === "ships";
+  // Another ship's story: just like its ship, or a surprise. Ram mode is
+  // always physics.
+  const asksHow = crossover && !!onLikeStory && !ram;
 
   return (
     <main
       data-testid="shipwreck-screen"
-      // The phone's "All ships" page covers all of it: out of reach too.
-      className={`pointer-events-none absolute inset-0 flex flex-col ${isAllOpen ? "invisible" : ""}`}
+      // A full page covers all of it: out of reach too.
+      className={`pointer-events-none absolute inset-0 flex flex-col ${isAllOpen || page ? "invisible" : ""}`}
     >
       <p role="status" className="sr-only">
         {hasChanged ? `Now showing: ${fullName}` : ""}
       </p>
-      {/* The name, the ways to play and What's new: one row on a wide or
-          short screen, two on an upright one. */}
       <header
-        className={`pointer-events-auto relative grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 bg-slate-950 pb-2 lg:grid-cols-[auto_1fr_auto] short:grid-cols-[auto_1fr_auto] short:pb-1.5 ${SAFE_TOP} ${SAFE_SIDES} short:pt-[max(0.375rem,env(safe-area-inset-top))]`}
+        className={`pointer-events-auto flex shrink-0 items-center justify-between gap-3 bg-slate-950 pb-2 lg:pb-3 short:pb-1.5 ${SAFE_TOP} ${SAFE_SIDES} short:pt-[max(0.375rem,env(safe-area-inset-top))]`}
       >
         <h1
           data-testid="shipwreck-title"
@@ -393,19 +361,6 @@ export default function TitleScreen({
         >
           Shipwreck
         </h1>
-        <div className="order-last col-span-2 min-w-0 lg:order-none lg:col-span-1 short:order-none short:col-span-1">
-          <ModeTiles
-            {...modes}
-            onShipCrash={
-              modes.onShipCrash &&
-              (() => {
-                modes.onShipCrash?.();
-                fromCrash.current = true;
-                setWrecksOpen(true);
-              })
-            }
-          />
-        </div>
         <GameMenu
           look={SHIPWRECK_MENU}
           account="shipwreck"
@@ -413,61 +368,67 @@ export default function TitleScreen({
         />
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row short:flex-row">
-        <section
-          aria-label={fullName}
-          className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-[7_1_0%] lg:flex-1 short:flex-1"
+      <div className="relative flex min-h-0 flex-1">
+        {tab === "games" && <GamesTab {...games} />}
+        {tab === "things" && <ThingsTab {...things} />}
+        <div
+          inert={!isShips}
+          className={`flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row short:flex-row ${isShips ? "" : "invisible"}`}
         >
-          {/* The ship: the 3D stage is behind this box, and drags on it
-              turn her as ever. */}
-          <div
-            ref={areaRef}
-            data-testid="shipwreck-ship-area"
-            data-drawn={isShipDrawn}
-            className="relative min-h-0 flex-1 overflow-hidden"
+          <section
+            aria-label={fullName}
+            className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-[8_1_0%] lg:flex-1 short:flex-1"
           >
-            {/* Her picture until her model is drawn: the sky above it and
+            {/* The ship: the 3D stage is behind this box, and drags on it
+              turn her as ever. */}
+            <div
+              ref={areaRef}
+              data-testid="shipwreck-ship-area"
+              data-drawn={isShipDrawn}
+              className="relative min-h-0 flex-1 overflow-hidden"
+            >
+              {/* Her picture until her model is drawn: the sky above it and
                 the sea below go on in its own colours. */}
-            <div
-              aria-hidden="true"
-              data-testid="shipwreck-poster"
-              className={`absolute inset-0 flex items-center bg-[linear-gradient(to_bottom,#67b7ea_50%,#3688b8_50%)] transition-opacity duration-200 motion-reduce:transition-none ${
-                isShipDrawn ? "opacity-0" : "opacity-100"
-              }`}
-            >
-              <ShipThumb ship={ship} eager className="max-h-full w-full" />
-            </div>
-            <div
-              // safe-area-ok: pinned to the ship's area, under the padded header
-              className="absolute inset-x-0 top-0 flex flex-col items-center bg-gradient-to-b from-slate-950/85 via-slate-950/45 to-transparent px-4 pb-6 pt-2 text-center short:pb-3 short:pt-1 short:pl-[max(1rem,env(safe-area-inset-left))]"
-            >
-              <h2
-                data-testid="shipwreck-ship-name"
-                className="text-3xl font-semibold tracking-wide text-slate-50 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-4xl short:text-xl"
+              <div
+                aria-hidden="true"
+                data-testid="shipwreck-poster"
+                className={`absolute inset-0 flex items-center bg-[linear-gradient(to_bottom,#67b7ea_50%,#3688b8_50%)] transition-opacity duration-200 motion-reduce:transition-none ${
+                  isShipDrawn ? "opacity-0" : "opacity-100"
+                }`}
               >
-                {fullName}
-              </h2>
-              {/* Over the text: a long one can run off a small screen. */}
-              {aboutOpen && onPeople && (
-                <div className="my-1">
-                  <PeopleChoice mode={people} onMode={onPeople} />
-                </div>
-              )}
-              <button
-                type="button"
-                aria-expanded={aboutOpen}
-                aria-label={aboutOpen ? "For grown-ups: show less" : undefined}
-                onClick={() => setAboutOpen((o) => !o)}
-                className={`pointer-events-auto flex min-h-12 max-w-xl touch-manipulation items-start justify-center rounded-lg px-2 pb-1 text-xs leading-snug text-slate-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] sm:text-sm short:max-w-3xl short:text-xs ${FOCUS}`}
+                <ShipThumb ship={ship} eager className="max-h-full w-full" />
+              </div>
+              <div
+                // safe-area-ok: pinned to the ship's area, under the padded header
+                className="absolute inset-x-0 top-0 flex items-center justify-center gap-1 bg-gradient-to-b from-slate-950/85 via-slate-950/45 to-transparent px-4 pb-6 pt-1 text-center short:pb-3 short:pt-0 short:pl-[max(1rem,env(safe-area-inset-left))]"
               >
-                <span
-                  data-testid="shipwreck-parent-line"
-                  className={
-                    aboutOpen
-                      ? "block"
-                      : "line-clamp-2 short:line-clamp-1 [@media(max-height:46rem)]:line-clamp-1"
-                  }
+                <h2
+                  data-testid="shipwreck-ship-name"
+                  className="text-3xl font-semibold leading-tight tracking-wide text-slate-50 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-4xl short:text-xl"
                 >
+                  {fullName}
+                </h2>
+                <button
+                  type="button"
+                  aria-expanded={aboutOpen}
+                  aria-label="About her, for grown-ups"
+                  data-testid="shipwreck-about"
+                  onClick={() => setAboutOpen((o) => !o)}
+                  className={`pointer-events-auto grid size-12 shrink-0 touch-manipulation place-items-center rounded-full text-slate-50 active:scale-95 ${FOCUS}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid size-7 place-items-center rounded-full border-2 border-current bg-slate-950/60 font-serif text-base font-bold leading-none"
+                  >
+                    {aboutOpen ? <Icon name="close" className="size-4" /> : "i"}
+                  </span>
+                </button>
+              </div>
+              <div
+                hidden={!aboutOpen}
+                className={`${PANEL} !bg-slate-950/95 pointer-events-auto absolute inset-x-3 top-16 z-10 mx-auto max-h-[calc(100%-4.5rem)] max-w-xl overflow-y-auto p-3 text-sm leading-snug text-slate-100 short:top-12 short:max-h-[calc(100%-3.25rem)] [@media(max-height:46rem)_and_(orientation:portrait)]:fixed [@media(max-height:46rem)_and_(orientation:portrait)]:top-32 [@media(max-height:46rem)_and_(orientation:portrait)]:max-h-[60dvh]`}
+              >
+                <p data-testid="shipwreck-parent-line">
                   {SAILING_TODAY.has(ship)
                     ? // A real ship sailing today (R6): her own line, whatever
                       // wreck she plays, says it is all pretend.
@@ -506,296 +467,205 @@ export default function TitleScreen({
                                 : "what happens next is the game's physics, not history."
                             }`
                           : lineOf(ship)}
-                </span>
-              </button>
-              {!aboutOpen && onPeople && (
-                <JumpSwitch mode={people} onMode={onPeople} />
-              )}
-            </div>
-            <button
-              type="button"
-              aria-label="Ship before"
-              data-testid="shipwreck-ship-prev"
-              onClick={() => onShip(shipBeside(ship, -1))}
-              className={`${ARROW} left-3 short:left-[max(0.75rem,env(safe-area-inset-left))]`}
-            >
-              <Icon name="back" className="size-7" />
-            </button>
-            <button
-              type="button"
-              aria-label="Next ship"
-              data-testid="shipwreck-ship-next"
-              onClick={() => onShip(shipBeside(ship, 1))}
-              className={`${ARROW} right-3`}
-            >
-              <Icon name="back" className="size-7 rotate-180" />
-            </button>
-            {lastShip && lastShip !== ship && (
-              <button
-                type="button"
-                data-testid="shipwreck-last-ship"
-                aria-label={`Last time: the ${getShip(lastShip).name}`}
-                onClick={() => onShip(lastShip)}
-                className={`pointer-events-auto absolute bottom-2 left-3 z-[1] flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-white/30 bg-slate-950/80 p-1 pr-3 text-sm font-semibold text-slate-50 active:scale-95 short:left-[max(0.75rem,env(safe-area-inset-left))] ${FOCUS}`}
-              >
-                <ShipThumb
-                  ship={lastShip}
-                  eager
-                  className="h-10 w-auto rounded-lg"
-                />
-                Last time
-              </button>
-            )}
-            <div className="absolute bottom-2 right-3 z-[1] flex flex-col items-end gap-2 short:flex-row-reverse short:items-end">
-              {onBeach && ship === "tokio" && !crossover && !ram && (
-                <button
-                  type="button"
-                  data-testid="shipwreck-beach-title"
-                  onClick={onBeach}
-                  className={`pointer-events-auto flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-amber-100 bg-amber-200 p-1 pl-2 pr-3 text-left text-sm font-semibold leading-tight text-slate-950 hover:bg-amber-100 active:scale-95 ${FOCUS}`}
-                >
-                  <span aria-hidden="true" className="block w-14 sm:w-16">
-                    <SurfingOctopus />
-                  </span>
-                  <span>
-                    Find toys
-                    <br />
-                    on the beach
-                  </span>
-                </button>
-              )}
-              {onFilm && ship === "titanic" && !crossover && !ram && (
-                <button
-                  type="button"
-                  data-testid="shipwreck-film-open"
-                  aria-label="Watch the film: the Titanic's last night"
-                  onClick={onFilm}
-                  className={`pointer-events-auto flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-amber-100 bg-amber-200 p-1 pr-3 text-left text-sm font-semibold leading-tight text-slate-950 hover:bg-amber-100 active:scale-95 ${FOCUS}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={FILM_PICTURE}
-                    alt=""
-                    width={160}
-                    height={100}
-                    className="h-12 w-auto rounded-lg sm:h-16 short:h-10"
-                  />
-                  <span>
-                    Watch
-                    <br />
-                    her last night
-                  </span>
-                </button>
-              )}
-              {onKraken && !ram && canMeetKraken(specFor(ship, wreck)) && (
-                <button
-                  type="button"
-                  data-testid="shipwreck-kraken-title"
-                  aria-label="Meet the kraken"
-                  onClick={onKraken}
-                  className={`pointer-events-auto flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-teal-200/60 bg-teal-950/90 py-1 pl-2 pr-3 text-left text-sm font-semibold leading-tight text-teal-50 hover:bg-teal-900 active:scale-95 ${FOCUS}`}
-                >
-                  <Icon name="kraken" className="size-9 shrink-0" />
-                  <span>
-                    Meet
-                    <br />
-                    the kraken
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Under her: what to do. */}
-          <div
-            className={`pointer-events-auto relative flex w-full shrink-0 flex-col items-center bg-slate-950 px-3 pt-2 sm:px-4 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))] short:pr-2 short:pt-1.5`}
-          >
-            {onWreck && wrecksOpen && (
-              // A tap anywhere else closes the wreck cards.
-              <button
-                type="button"
-                aria-hidden="true"
-                tabIndex={-1}
-                onClick={() => setWrecksOpen(false)}
-                // safe-area-ok: an invisible tap-to-close backdrop, nothing on it
-                className="pointer-events-auto fixed inset-0 z-10 cursor-default"
-              />
-            )}
-            {onWreck && wrecksOpen && (
-              <div
-                ref={trayRef}
-                role="dialog"
-                tabIndex={-1}
-                aria-label={
-                  ram
-                    ? `Ship crash: pick a ship to bump into the ${name}`
-                    : `What happens to the ${name}`
-                }
-                data-testid="shipwreck-wreck-tray"
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") setWrecksOpen(false);
-                }}
-                className={`${PANEL} !bg-slate-950/95 pointer-events-auto absolute inset-x-0 bottom-full z-20 mx-auto mb-1 max-h-[42vh] w-[24rem] max-w-[calc(100%-1rem)] overflow-y-auto p-2 lg:max-h-[70vh] short:max-h-[70vh] ${
-                  ram ? "sm:w-[36rem] lg:w-[40rem]" : ""
-                }`}
-              >
-                <WreckPicker
-                  ship={ship}
-                  wreck={wreck}
-                  ram={!!ram}
-                  crashNew={!rammedOnce}
-                  onCrash={
-                    onRammer
-                      ? () => {
-                          // The Ship crash card: the Hawke crash's waters with a
-                          // ship of the game bumping in (the last one, or the
-                          // Fitzgerald: the boys' first ask). The row stays open.
-                          if (wreck !== "olympic") onWreck("olympic");
-                          if (!ram)
-                            onRammer(
-                              ship === "fitzgerald" ? "titanic" : "fitzgerald"
-                            );
-                        }
-                      : undefined
-                  }
-                  onWreck={(w) => {
-                    // HMS Hawke's card is the real story: no other ship bumps in.
-                    if (w === "olympic" && ram && onRammer) onRammer("hawke");
-                    onWreck(w);
-                    // Another ship's wreck stays open on how she sinks.
-                    if (w === ship || !onLikeStory) setWrecksOpen(false);
-                  }}
-                />
-                {ram && onRammer && (
-                  <div className="mt-2 border-t border-white/10 pt-2">
-                    <RammerPicker
-                      ship={ship}
-                      rammer={rammer}
-                      onRammer={(r, how) => {
-                        onRammer(r);
-                        // The arrow keys move the choice: the tray stays open.
-                        if (how === "arrow") return;
-                        // HMS Hawke in another ship's story: how she sinks next.
-                        if (r !== "hawke" || !crossover || !onLikeStory)
-                          setWrecksOpen(false);
-                      }}
-                    />
-                  </div>
-                )}
-                {/* Ram mode is always physics: no Just like / Surprise. */}
-                {crossover && onLikeStory && !ram && (
-                  <div className="mt-2 border-t border-white/10 pt-2">
-                    <SinkChoice
-                      wreck={wreck}
-                      giant={isGiant(getShip(ship))}
-                      likeStory={likeStory}
-                      onLikeStory={(v) => {
-                        onLikeStory(v);
-                        setWrecksOpen(false);
-                      }}
-                    />
+                </p>
+                {onPeople && (
+                  <div className="mt-3">
+                    <PeopleChoice mode={people} onMode={onPeople} />
                   </div>
                 )}
               </div>
-            )}
-            {/* One row, and a second on an upright phone. Play takes what is
-            left and her longer words go on two lines, so the row (and the
-            ship over it) keeps its size from ship to ship. Over the tap-away
-            backdrop: with the tray open, Play still plays. */}
-            <div className="relative z-20 flex w-full max-w-3xl flex-wrap items-center justify-center gap-2 sm:flex-nowrap sm:gap-3 short:flex-nowrap short:gap-2">
               <button
                 type="button"
-                data-testid="shipwreck-real-night"
-                aria-label={
-                  ram
-                    ? `Play: the ${ram.name} bumps into the ${spec.name} near Cowes, in the afternoon`
-                    : crossover
-                      ? `Play: the ${spec.name} meets ${wreckWords(wreck)}${
-                          likeStory && onLikeStory
-                            ? `, and ${WRECK_FATE[wreck].words} like the ${getShip(wreck).name}`
-                            : ""
-                        }`
-                      : `${story.realLabel}: watch what happened`
-                }
-                onClick={onRealNight}
-                className={`${PRIMARY} w-full min-w-0 px-4 py-1 sm:w-auto sm:flex-1 short:w-auto short:flex-1 short:gap-2 short:px-3`}
+                aria-label="Ship before"
+                data-testid="shipwreck-ship-prev"
+                onClick={() => onShip(shipBeside(ship, -1))}
+                className={`${ARROW} left-3 short:left-[max(0.75rem,env(safe-area-inset-left))]`}
               >
-                <Icon
-                  name={crossover || ram ? "play" : "clock"}
-                  className="size-7 shrink-0 sm:size-8"
-                />
-                <span className="min-w-0 text-left text-xl leading-tight lg:text-lg short:text-base short:leading-tight">
-                  {crossover || ram ? "Play" : story.realLabel}
-                </span>
+                <Icon name="back" className="size-7" />
               </button>
               <button
                 type="button"
-                data-testid="shipwreck-what-if"
-                aria-label={whatIf.label}
-                onClick={onWhatIf}
-                className={`${SECONDARY} min-w-0 flex-1 whitespace-nowrap px-3 sm:flex-none sm:px-6 lg:px-5 short:flex-none short:flex-col short:gap-0 short:px-4 short:text-xs`}
+                aria-label="Next ship"
+                data-testid="shipwreck-ship-next"
+                onClick={() => onShip(shipBeside(ship, 1))}
+                className={`${ARROW} right-3`}
               >
-                <Icon
-                  name={whatIf.icon}
-                  className="size-7 shrink-0 sm:size-8 short:size-7"
-                />
-                What if?
+                <Icon name="back" className="size-7 rotate-180" />
               </button>
-              {onWreck && (
-                <WreckButton
-                  ship={ship}
-                  wreck={wreck}
-                  open={wrecksOpen}
-                  onToggle={() => setWrecksOpen((o) => !o)}
-                  likeStory={!ram && (likeStory || !onLikeStory)}
-                  rammer={ram ? ram.name : undefined}
-                />
-              )}
-              {onLivery && (
-                <div className="shrink-0">
+            </div>
+
+            {/* Under her: what to do. */}
+            <div
+              className={`pointer-events-auto relative flex w-full shrink-0 flex-col items-center bg-slate-950 px-3 pt-2 sm:px-4 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pl-[max(0.5rem,env(safe-area-inset-left))] short:pr-2 short:pt-1.5`}
+            >
+              {/* Hers, over the foot of the picture. */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-full mb-2 flex items-end justify-between gap-2 px-3 short:pl-[max(0.75rem,env(safe-area-inset-left))] *:pointer-events-auto">
+                {onPeople ? (
+                  <JumpSwitch mode={people} onMode={onPeople} />
+                ) : (
+                  <span />
+                )}
+                {onLivery && (
                   <LiveryButton
                     spec={spec}
                     livery={livery}
-                    onChange={(id) => {
-                      setWrecksOpen(false);
-                      onLivery(id);
-                    }}
+                    onChange={onLivery}
                     bubble="above"
+                    pill="Paint her"
                     style={style}
-                    onStyle={
-                      onStyle &&
-                      ((next) => {
-                        setWrecksOpen(false);
-                        onStyle(next);
-                      })
-                    }
+                    onStyle={onStyle}
                     styledSeen={styledSeen}
                     onStyledSeen={onStyledSeen}
                   />
-                </div>
-              )}
-              {onMovie && (
+                )}
+              </div>
+              <WhatHappens
+                chosen={chosen}
+                story={{
+                  word:
+                    own === ship
+                      ? storyOf(specFor(ship, own)).realLabel
+                      : WRECK_CARDS[own].word,
+                  icon: WRECK_CARDS[own].icon,
+                  isReal: own === ship,
+                }}
+                onStory={() => {
+                  forgetKraken();
+                  pickOwn();
+                }}
+                onKraken={
+                  canKraken
+                    ? () => {
+                        onKrakenShip?.(ship);
+                        pickOwn();
+                      }
+                    : undefined
+                }
+                crash={
+                  onWreck && onRammer
+                    ? {
+                        onOpen: openCrash,
+                        by: ram ? ram.name : null,
+                        isNew: !rammedOnce,
+                      }
+                    : undefined
+                }
+                whatIf={{ label: whatIf, onOpen: onWhatIf }}
+                more={
+                  onWreck && {
+                    ship,
+                    wreck,
+                    likeStory,
+                    isOpen: page === "wrecks",
+                    onOpen: () => setPage("wrecks"),
+                  }
+                }
+              />
+              <div className="mt-2.5 flex w-full max-w-3xl items-center gap-2 sm:mt-3 sm:gap-3 short:mt-1.5">
                 <button
                   type="button"
-                  data-testid="shipwreck-movie"
-                  aria-label="Watch the movie"
-                  onClick={onMovie}
-                  className={ROUND}
+                  data-testid="shipwreck-real-night"
+                  aria-label={
+                    chosen === "kraken"
+                      ? `Play: the kraken comes for the ${name}`
+                      : ram
+                        ? `Play: the ${ram.name} bumps into the ${spec.name} near Cowes, in the afternoon`
+                        : crossover
+                          ? `Play: the ${spec.name} meets ${wreckWords(wreck)}${
+                              likeStory && onLikeStory
+                                ? `, and ${WRECK_FATE[wreck].words} like the ${getShip(wreck).name}`
+                                : ""
+                            }`
+                          : `Play ${story.realLabel}: watch what happened`
+                  }
+                  onClick={chosen === "kraken" ? onKraken : onRealNight}
+                  className={`${PRIMARY} min-w-0 flex-1 !text-2xl short:min-h-12 short:!text-lg`}
                 >
-                  <Icon name="cinematic" className="size-8" />
+                  <Icon name="play" className="size-8 shrink-0 short:size-6" />
+                  Play
                 </button>
-              )}
+                {onMovie && chosen !== "kraken" && (
+                  <button
+                    type="button"
+                    data-testid="shipwreck-movie"
+                    aria-label="Movie: watch it like a film"
+                    onClick={onMovie}
+                    className={`${SECONDARY} !gap-2 !px-5 !text-lg short:min-h-12 short:!text-base`}
+                  >
+                    <Icon name="cinematic" className="size-7 short:size-6" />
+                    Movie
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <ShipPicker
-          ship={ship}
-          onShip={onShip}
-          isAllOpen={isAllOpen}
-          onAllOpen={onAllOpen}
-        />
+          <ShipPicker
+            ship={ship}
+            onShip={onShip}
+            isAllOpen={isAllOpen}
+            onAllOpen={onAllOpen}
+            lastShip={lastShip}
+          />
+        </div>
       </div>
+      <TitleTabs tab={tab} onTab={onTab} />
+      {page && onWreck && (
+        <WreckPage
+          title={
+            page === "crash"
+              ? `Ship crash: the ${name}`
+              : `What happens to the ${name}?`
+          }
+          label={
+            page === "crash"
+              ? `Ship crash: pick a ship to bump into the ${name}`
+              : undefined
+          }
+          onClose={() => setPage(null)}
+          footer={
+            asksHow && (
+              <SinkChoice
+                wreck={wreck}
+                giant={isGiant(getShip(ship))}
+                likeStory={likeStory}
+                onLikeStory={(v) => {
+                  onLikeStory(v);
+                  setPage(null);
+                }}
+              />
+            )
+          }
+        >
+          {page === "crash" && hasRammers ? (
+            <RammerPicker
+              ship={ship}
+              rammer={rammer}
+              onRammer={(r, how) => {
+                onRammer(r);
+                // The arrow keys move the choice: the page stays open. HMS
+                // Hawke in another ship's story asks how she sinks next.
+                if (how !== "arrow" && (r !== "hawke" || !crossover))
+                  setPage(null);
+              }}
+            />
+          ) : (
+            <WreckPicker
+              ship={ship}
+              wreck={wreck}
+              ram={!!ram}
+              onWreck={(w) => {
+                forgetKraken();
+                // HMS Hawke's card is the real story: no other ship bumps in.
+                if (w === "olympic" && ram && onRammer) onRammer("hawke");
+                onWreck(w);
+                // Another ship's story stays open on how she goes.
+                if (w === ship || !onLikeStory) setPage(null);
+              }}
+            />
+          )}
+        </WreckPage>
+      )}
     </main>
   );
 }

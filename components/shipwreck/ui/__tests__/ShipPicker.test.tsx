@@ -50,7 +50,7 @@ describe("the ship picker (1.64)", () => {
       ).toBeInTheDocument();
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
-    ).toEqual(shipsByGroup().map((g) => g.group.word));
+    ).toEqual(["Pick a ship", ...shipsByGroup().map((g) => g.group.word)]);
     const ice = screen.getByRole("group", { name: "Ice" });
     expect(
       within(ice)
@@ -106,6 +106,7 @@ describe("the ship picker (1.64)", () => {
 
   it("jumps to a group without changing the ship", () => {
     const onShip = picker();
+    fireEvent.click(screen.getByTestId("shipwreck-all-open"));
     fireEvent.click(screen.getByTestId("shipwreck-group-fire"));
     const first = shipsByGroup().find((g) => g.group.id === "fire")!.ships[0];
     expect(card(first)).toHaveFocus();
@@ -115,7 +116,7 @@ describe("the ship picker (1.64)", () => {
   it("opens All ships as a page, and picking one shuts it and shows her", () => {
     const onShip = picker();
     const open = screen.getByTestId("shipwreck-all-open");
-    expect(open).toHaveAccessibleName(`All ships: see all ${SHIP_IDS.length}`);
+    expect(open).toHaveAccessibleName(`See all ${SHIP_IDS.length} ships`);
     fireEvent.click(open);
     expect(
       screen.getByRole("dialog", { name: "All ships" })

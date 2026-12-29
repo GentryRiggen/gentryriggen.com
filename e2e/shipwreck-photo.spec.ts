@@ -161,8 +161,12 @@ test("snap a photo in her story: a postcard without the HUD, kept in the album",
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1133, height: 744 });
   await open(page);
-  // No photos yet: no album button.
-  await expect(page.getByTestId("shipwreck-photos-open")).toHaveCount(0);
+  // No photos yet: the album says how to take one.
+  await page.getByTestId("shipwreck-tab-things").click();
+  await expect(page.getByTestId("shipwreck-photos-open")).toContainText(
+    "None yet"
+  );
+  await page.getByTestId("shipwreck-tab-ships").click();
 
   await page.getByTestId("shipwreck-ship-titanic").click();
   await page.getByTestId("shipwreck-real-night").click();
@@ -219,7 +223,10 @@ test("snap a photo in her story: a postcard without the HUD, kept in the album",
 
   // The album, from the title: the photo is there, and can be deleted.
   await page.getByTestId("shipwreck-back").click();
-  await expect(page.getByTestId("shipwreck-photos-open")).toBeVisible();
+  await page.getByTestId("shipwreck-tab-things").click();
+  await expect(page.getByTestId("shipwreck-photos-open")).not.toContainText(
+    "None yet"
+  );
   await shot(page, "title-my-photos");
   await page.getByTestId("shipwreck-photos-open").click();
   await expect(page.getByTestId("shipwreck-album-item")).toHaveCount(1);
@@ -233,7 +240,9 @@ test("snap a photo in her story: a postcard without the HUD, kept in the album",
   await page.getByTestId("shipwreck-album-delete").click();
   await expect(page.getByTestId("shipwreck-album-empty")).toBeVisible();
   await page.getByTestId("shipwreck-album-back").click();
-  await expect(page.getByTestId("shipwreck-photos-open")).toHaveCount(0);
+  await expect(page.getByTestId("shipwreck-photos-open")).toContainText(
+    "None yet"
+  );
   expect(errors).toEqual([]);
 });
 

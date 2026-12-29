@@ -27,5 +27,18 @@ export const THUMB_URLS: readonly string[] = SHIP_IDS.map(thumbUrl);
  *  name: it is cached for a year too. */
 export const FILM_PICTURE = "/shipwreck-thumbs/film/titanic-1.webp";
 
+/** The Games tab's pictures (a changed one needs a new name too). */
+export const GAME_PICTURES = {
+  unplug: "/shipwreck-thumbs/games/unplug-1.webp",
+  bath: "/shipwreck-thumbs/games/bath-1.webp",
+  challenges: "/shipwreck-thumbs/games/challenges-1.webp",
+  beach: "/shipwreck-thumbs/games/beach-1.webp",
+  lineup: "/shipwreck-thumbs/games/lineup-1.webp",
+} as const;
+
 /** What the offline worker keeps from the first visit. */
-export const PICTURE_URLS: readonly string[] = [...THUMB_URLS, FILM_PICTURE];
+export const PICTURE_URLS: readonly string[] = [
+  ...THUMB_URLS,
+  FILM_PICTURE,
+  ...Object.values(GAME_PICTURES),
+];

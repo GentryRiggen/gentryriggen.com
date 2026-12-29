@@ -48,6 +48,7 @@ test("an ice cube, the plug, another toy, holes, and out again", async ({
   await page.setViewportSize({ width: 1133, height: 744 });
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-bath-open").click();
   await afloat(page, "titanic");
   // One WebGL context: the night scene is gone while the bath is up.
@@ -88,6 +89,7 @@ test("an ice cube, the plug, another toy, holes, and out again", async ({
   await expect(page.getByTestId("shipwreck-bath-open")).toBeVisible();
   await page.reload();
   await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-bath-open").click();
   await afloat(page, "fitzgerald");
   expect((await info(page)).filament).toBe("red");
@@ -98,6 +100,7 @@ test("everything fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-bath-open").click();
   await afloat(page, "titanic");
   for (const id of [
@@ -125,6 +128,7 @@ test("the bathroom's twelve surprises, kept", async ({ page }) => {
   await page.setViewportSize({ width: 1133, height: 744 });
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-bath-open").click();
   await afloat(page, "titanic");
   await page.getByTestId("shipwreck-bath-look").click();
@@ -150,6 +154,7 @@ test("the bathroom's twelve surprises, kept", async ({ page }) => {
 
   await page.reload();
   await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-bath-open").click();
   await afloat(page, "titanic");
   expect((await info(page)).surprises).toBe(12);
@@ -165,6 +170,7 @@ test.describe("on an iPad's screen", () => {
     await page.setViewportSize({ width: 900, height: 600 });
     await page.goto("/shipwreck");
     await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+    await page.getByTestId("shipwreck-tab-games").click();
     await page.getByTestId("shipwreck-bath-open").click();
     await afloat(page, "titanic");
     // Every frame costs far too long, as on an old iPad.
@@ -208,6 +214,7 @@ test("Bath time in 2D: slime, a throw, holes, the end, and kept", async ({
   await page.setViewportSize({ width: 1133, height: 744 });
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-bath-open").click();
   await afloat(page, "titanic");
   await page.getByTestId("shipwreck-bath-flip").click();
@@ -249,6 +256,7 @@ test("Bath time in 2D: slime, a throw, holes, the end, and kept", async ({
 
   await page.reload();
   await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-bath-open").click();
   await afloat(page, "titanic");
   expect((await info(page)).isFlat).toBe(true);

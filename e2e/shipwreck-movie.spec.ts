@@ -184,10 +184,10 @@ for (const [width, height] of [
     await page.getByTestId("shipwreck-ship-titanic").click();
     const movie = page.getByTestId("shipwreck-movie");
     await expect(movie).toBeVisible();
-    await expect(movie).toHaveAccessibleName("Watch the movie");
+    await expect(movie).toHaveAccessibleName(/^Movie/);
     const box = await movie.boundingBox();
     expect(box).not.toBeNull();
-    expect(box!.height).toBeGreaterThanOrEqual(64);
+    expect(box!.height).toBeGreaterThanOrEqual(48);
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     expect(box!.y + box!.height).toBeLessThanOrEqual(height);

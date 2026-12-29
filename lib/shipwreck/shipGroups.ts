@@ -1,6 +1,6 @@
-import { SHIP_IDS, defaultWreckOf, getShip } from "./ships";
+import { SHIP_IDS, WRECK_IDS, defaultWreckOf, getShip } from "./ships";
 import { SAILING_TODAY } from "./ships/names";
-import type { ShipId, ShipSpec } from "./ships/types";
+import type { ShipId, ShipSpec, WreckId } from "./ships/types";
 
 /**
  * The title's groups of ships (1.63): what happens in her story, so a
@@ -100,6 +100,16 @@ const GROUP_OF_CAUSE: Record<ShipSpec["cause"], ShipGroupId> = {
 export function groupOf(id: ShipId): ShipGroupId {
   if (SAILING_TODAY.has(id)) return "today";
   return GROUP_OF_CAUSE[getShip(defaultWreckOf(id)).cause];
+}
+
+/** Every ship's story by what happens in it, for the page of disasters. */
+export function wrecksByGroup(): { group: ShipGroup; wrecks: WreckId[] }[] {
+  return SHIP_GROUPS.map((group) => ({
+    group,
+    wrecks: WRECK_IDS.filter(
+      (id) => GROUP_OF_CAUSE[getShip(id).cause] === group.id
+    ),
+  })).filter((g) => g.wrecks.length > 0);
 }
 
 /** The groups with their ships (SHIP_IDS order), empty groups left out. */

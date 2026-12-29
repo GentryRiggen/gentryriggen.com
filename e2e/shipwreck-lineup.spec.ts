@@ -22,6 +22,7 @@ const CALL_BUDGET = 302;
 async function openLineUp(page: Page) {
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-lineup-open").click();
   await expect(page.getByTestId("shipwreck-lineup")).toBeVisible();
   // Every ship in the registry joins the row (one a frame).
@@ -275,6 +276,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/shipwreck");
+    await page.getByTestId("shipwreck-tab-games").click();
     await page.getByTestId("shipwreck-lineup-open").click();
     await expect(page.getByTestId("shipwreck-lineup")).toBeVisible();
     const overflow = await page.evaluate(

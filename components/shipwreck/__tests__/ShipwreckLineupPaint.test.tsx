@@ -53,6 +53,7 @@ describe("Shipwreck: paints in the line-up (1.31)", () => {
     );
     playback.getState().reset();
     render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-tab-games"));
     fireEvent.click(screen.getByTestId("shipwreck-lineup-open"));
     expect(seenRef.current?.liveries).toEqual({ carpathia: "cunard-1912" });
     act(() => seenRef.current!.onLivery!("titanic", "fun-cunard"));

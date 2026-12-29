@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-/** The Titanic's film (1.72): in from her start screen, and back out. */
+/** The Titanic's film (1.72): in from the Games tab, and back out. */
 test("the Titanic's film plays, ends and goes back to her", async ({
   page,
 }) => {
@@ -9,6 +9,7 @@ test("the Titanic's film plays, ends and goes back to her", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 744, height: 1133 });
   await page.goto("/shipwreck");
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-film-open").click();
   await expect(page.getByTestId("shipwreck-film")).toBeVisible();
   // One WebGL context: the night scene is gone while the film is up.
@@ -39,8 +40,8 @@ test("the Titanic's film plays, ends and goes back to her", async ({
   await page.evaluate(() => window.__titanicFilm!.seek(250));
   await page.getByTestId("shipwreck-film-done").click({ timeout: 60_000 });
   await expect(page.getByTestId("shipwreck-film-open")).toBeFocused();
-  // Only the Titanic has one.
-  await page.getByTestId("shipwreck-ship-next").click();
-  await expect(page.getByTestId("shipwreck-film-open")).toHaveCount(0);
+  // Back to her on the Ships tab.
+  await page.getByTestId("shipwreck-tab-ships").click();
+  await expect(page.getByTestId("shipwreck-ship-name")).toHaveText("Titanic");
   expect(errors).toEqual([]);
 });
