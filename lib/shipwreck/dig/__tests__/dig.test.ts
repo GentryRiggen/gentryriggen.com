@@ -23,12 +23,18 @@ import {
 } from "../earth";
 import {
   BURIED_M,
+  FROM_YEAR,
   landAt,
   TO_YEAR,
+  STOPS_S,
+  STRIKE_S,
+  TREE_FOOT,
+  whenTale,
   yearsAt,
   YEARS_S,
   YEARS_WORDS,
 } from "../years";
+import { ARABIA_STEM_X } from "@/lib/shipwreck/ships/arabia";
 
 /** The Arabia's dig, the pure part (README, "The dig"). */
 const SEEDS = Array.from({ length: 40 }, (_, i) => (i + 0.5) / 40);
@@ -126,6 +132,42 @@ describe("earth that can be dug", () => {
   });
 });
 
+describe("the tree catches her", () => {
+  it("hides under the water, pointing at her as she comes", () => {
+    const now = yearsAt(1);
+    expect(now.tip[1]).toBeLessThan(now.water);
+    expect(TREE_FOOT[1]).toBeLessThan(now.tip[1]);
+    expect(now.shipX + ARABIA_STEM_X).toBeLessThan(now.tip[0]);
+    expect(now.fill).toBe(0);
+  });
+
+  it("meets her bow, stops her, and only then does she fill and sink", () => {
+    const hit = yearsAt(STRIKE_S);
+    // Her stem rakes: at the tree's own height it is a little further aft.
+    expect(hit.shipX + ARABIA_STEM_X - hit.tip[0]).toBeGreaterThan(-0.5);
+    expect(hit.shipX + ARABIA_STEM_X - hit.tip[0]).toBeLessThan(3);
+    const held = yearsAt(STOPS_S);
+    expect(held.shipX).toBe(0);
+    // Up through her deck.
+    expect(
+      yearsAt(STOPS_S + 1).tip[1] - yearsAt(STOPS_S + 1).shipY
+    ).toBeCloseTo(5.5);
+    expect(hit.shipY).toBe(yearsAt(0).shipY);
+    expect(yearsAt(11.6).fill).toBe(1);
+    expect(yearsAt(11.6).shipY).toBeLessThan(hit.shipY - 3);
+  });
+
+  it("sinks in the mud before the river takes her top decks", () => {
+    let went = 0;
+    while (yearsAt(went).worn === 0) went += 0.05;
+    const morning = yearsAt(went);
+    expect(morning.year).toBe(FROM_YEAR);
+    // The river is over her roof (10 m up), and under her pilothouse's.
+    expect(morning.water - morning.shipY).toBeGreaterThan(9.5);
+    expect(morning.water - morning.shipY).toBeLessThan(12);
+  });
+});
+
 describe("the river moves away", () => {
   it("ends on a farm in 1987 with her deep under it and no river near", () => {
     const end = yearsAt(YEARS_S);
@@ -148,7 +190,7 @@ describe("the river moves away", () => {
   });
 
   it("shows open water while it wanders off", () => {
-    const now = yearsAt(12.5);
+    const now = yearsAt(whenTale(12.5));
     let wet = 0;
     for (let z = 0; z > -420; z -= 2) if (landAt(now, z) < now.water) wet += 2;
     expect(wet).toBeGreaterThan(20);

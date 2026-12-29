@@ -43,10 +43,16 @@ leave her afloat: slow ahead, round the snag, walls across her hold.
 
 ## The river moves
 
-`lib/shipwreck/dig/years.ts`: 25 seconds from 1856 to 1987, seen through a cut
-in the earth. It plays by itself only on the first visit of a child who has
-no find of hers yet, can be skipped at any moment, and is on a button after
-that. Reduced motion shows it as still pictures.
+`lib/shipwreck/dig/years.ts`: from 1856 to 1987, seen through a cut in the
+earth. Since 1.103 it starts with how she got stuck (one of the boys' own asks):
+the hidden tree, her bow cut open as it goes through her, the river filling her
+hold, the bottom. Then the sourced part of the mud (the next morning only her
+chimneys and pilothouse showed, and the river took those in days), and then the
+years, whose pace is ours: the screen says "We guessed!". A slider drags time
+either way; once it has been touched the end waits for the button. It plays by
+itself the first time after the page loads, can be skipped at any moment, and is
+on a button ("Watch what happened") after that. Reduced motion shows it as still
+pictures.
 
 ## The big dig
 

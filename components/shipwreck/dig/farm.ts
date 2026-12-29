@@ -113,8 +113,8 @@ export const FIELD_GLSL = {
     void main() {
       vec2 p = vW.xz;
       float t = uTime;
-      float a = waterNoise(vec2(p.x * 0.16 - t * 1.1, p.y * 0.55 + 0.3 * t));
-      float b = waterNoise(vec2(p.x * 0.5 - t * 1.9, p.y * 1.4 - 0.2 * t));
+      float a = waterNoise(vec2(p.x * 0.16 + t * 1.1, p.y * 0.55 + 0.3 * t));
+      float b = waterNoise(vec2(p.x * 0.5 + t * 1.9, p.y * 1.4 - 0.2 * t));
       float r = a * 0.65 + b * 0.35;
       vec3 view = normalize(cameraPosition - vW);
       float graze = 1.0 - clamp(view.y, 0.0, 1.0);
@@ -678,15 +678,13 @@ export function createFarm(isLow: boolean): Farm {
     waterM
   );
   water.frustumCulled = false;
-  const pane = new Mesh(
-    new PlaneGeometry(2 * HALF_X, 1),
-    new MeshBasicMaterial({
-      color: 0x7a5c37,
-      transparent: true,
-      opacity: 0.5,
-      depthWrite: false,
-    })
-  );
+  const paneM = new MeshBasicMaterial({
+    color: 0x7a5c37,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+  });
+  const pane = new Mesh(new PlaneGeometry(2 * HALF_X, 1), paneM);
   pane.renderOrder = 3;
   cut.add(pane);
   group.add(water);
@@ -847,6 +845,8 @@ export function createFarm(isLow: boolean): Farm {
     waterM.uniforms.uTime.value = t;
     corn.uTime.value = t;
     corn.uGrow.value = now.corn;
+    // Clearer while we look in at her bow.
+    paneM.opacity = 0.5 - 0.36 * now.close;
     const key = [now.bed, now.near, now.far, now.green, now.farm]
       .map((k) => k.toFixed(3))
       .join();
@@ -894,7 +894,7 @@ export function createFarm(isLow: boolean): Farm {
     const old = smooth((-205 - now.near) / 40);
     skyline.scale.y = Math.max(0.001, old);
     skyline.visible = old > 0.01;
-    const age = now.green < 1 || now.farm < 1 ? t : 99;
+    const age = now.green < 1 || now.farm < 1 ? now.tale : 99;
     const done = trees.map(() => 0);
     for (const p of places) {
       const k = smooth((age - p.from) / 2.4) * (now.green > 0 ? 1 : 0);

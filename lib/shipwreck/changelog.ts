@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.103.0",
+    date: "2026-12-29",
+    title: "How the Arabia got stuck in the mud",
+    highlights: [
+      "See how she got stuck! Look under the muddy water: a big tree is hiding there, pointing right at her. CRUNCH! It goes through her side and up through her deck, and holds her tight",
+      "Her front is cut open so you can peek inside, and see the river pour in",
+      "Then watch her sink into the soft mud. The river carries her top decks away, and mud and sand pile up on her, layer after layer, until corn grows on top",
+      "Drag the slider to make the years go forward and backward, as often as you like. Pause it to have a good look",
+      "It plays before the big dig. To see it again, tap Watch what happened",
+      "For grown-ups: her sinking, the next morning and the corn are true. Nobody wrote down how fast the mud came, so that part is our guess",
+    ],
+  },
+  {
     version: "1.102.0",
     date: "2026-12-29",
     title: "The ship under the cornfield",

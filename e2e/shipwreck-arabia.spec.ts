@@ -50,8 +50,30 @@ test("a snag sinks her, and her end card digs her up", async ({ page }) => {
   await page.getByTestId("shipwreck-dig").click();
   await page.waitForFunction(() => window.__shipwreckDig?.info().isReady);
 
-  // The years play the first time, and can be skipped.
+  // How she got stuck plays the first time. Time drags either way, and waits
+  // for a hand on it, even at the end.
   expect((await info(page)).stage).toBe("years");
+  const time = page.getByTestId("shipwreck-dig-time");
+  const year = page.getByTestId("shipwreck-dig-year");
+  const box = (await time.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 10, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 1, y, { steps: 6 });
+  await expect(year).toHaveText("1987");
+  await page.mouse.move(box.x + box.width * 0.2, y, { steps: 6 });
+  await expect(year).toHaveText("1856");
+  await page.mouse.move(box.x + box.width - 1, y, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  expect((await info(page)).stage).toBe("years");
+  // Watched again and left alone, it goes on to the field by itself.
+  await page.getByTestId("shipwreck-dig-skip").click();
+  await page.getByTestId("shipwreck-dig-years").click();
+  await expect
+    .poll(async () => (await info(page)).stage, { timeout: 120_000 })
+    .toBe("search");
+  await page.getByTestId("shipwreck-dig-years").click();
   await page.getByTestId("shipwreck-dig-skip").click();
   expect((await info(page)).stage).toBe("search");
 

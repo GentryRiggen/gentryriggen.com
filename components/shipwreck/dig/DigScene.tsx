@@ -35,13 +35,14 @@ import {
   type Warmth,
 } from "@/lib/shipwreck/dig/dig";
 import { heightAt, rayToEarth } from "@/lib/shipwreck/dig/earth";
-import { yearsAt, YEARS_S } from "@/lib/shipwreck/dig/years";
+import { STRIKE_S, yearsAt, YEARS_S } from "@/lib/shipwreck/dig/years";
 import { specFor } from "@/lib/shipwreck/ships";
 import { pictureOf } from "../beach/pictureOf";
 import { smooth } from "../scene/arabia/noise";
 import { createClods } from "./clods";
 import { createFarm } from "./farm";
 import { createHold, isFind } from "./hold";
+import { createSnagged, CUT_X } from "./snagged";
 import {
   clodColour,
   createPit,
@@ -105,7 +106,8 @@ interface DigSceneProps {
   isClearing: boolean;
   isFound: boolean;
   isReducedMotion: boolean;
-  /** Set while the time-lapse waits (hidden tab). */
+  /** The time-lapse's slider: where to go to, and whether it is held. */
+  clock: RefObject<{ to: number | null; isHeld: boolean }>;
   pointer: RefObject<DigPointer>;
   /** Arrow keys: which way to walk or dig (-1 to 1). */
   keys: RefObject<{ x: number; z: number }>;
@@ -139,10 +141,17 @@ export default function DigScene(props: DigSceneProps) {
 const isLowDevice = () =>
   typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 4) <= 4;
 
+const DOWN = new Vector3(0, -1, 0);
+const UP = new Vector3(0, 1, 0);
+const AWAY = new Vector3(0, 0, -1);
+const AFT = new Vector3(-1, 0, 0);
+
 /** Her own model for 1856, its cabins cut away as the river takes them. */
 function buildShip(): {
   ship: TitanicModel;
-  plane: Plane;
+  /** Shows her up to a height only, or with her bow cut open aft to x. */
+  cutTop(y: number): void;
+  cutBow(x: number, y: number): void;
   tint(k: number): void;
 } {
   const ship = createTitanicModel(specFor("arabia"), {
@@ -151,7 +160,9 @@ function buildShip(): {
     livery: undefined,
   });
   ship.handles.setPower(0);
-  const plane = new Plane(new Vector3(0, -1, 0), 999);
+  // Three planes, gone only where all three say so: a corner cut out of
+  // her, or, all alike, everything over one height. One shader for both.
+  const planes = [0, 1, 2].map(() => new Plane(new Vector3(0, -1, 0), 999));
   const paints: { m: MeshStandardMaterial; c: Color }[] = [];
   const seen = new Set<Material>();
   ship.handles.root.traverse((o) => {
@@ -160,7 +171,8 @@ function buildShip(): {
     for (const one of Array.isArray(m) ? m : m ? [m] : []) {
       if (seen.has(one)) continue;
       seen.add(one);
-      one.clippingPlanes = [plane];
+      one.clippingPlanes = planes;
+      one.clipIntersection = true;
       const c = (one as MeshStandardMaterial).color;
       if (c instanceof Color)
         paints.push({ m: one as MeshStandardMaterial, c: c.clone() });
@@ -169,7 +181,14 @@ function buildShip(): {
   const MUD = new Color(0x6d5236);
   return {
     ship,
-    plane,
+    cutTop: (y) => {
+      for (const p of planes) p.set(DOWN, y);
+    },
+    cutBow: (x, y) => {
+      planes[0].set(AWAY, 0);
+      planes[1].set(AFT, x);
+      planes[2].set(UP, -y);
+    },
     tint: (k) => {
       for (const p of paints) p.m.color.copy(p.c).lerp(MUD, k);
     },
@@ -178,7 +197,7 @@ function buildShip(): {
 
 function Stage(props: DigSceneProps & { onLost: () => void }) {
   const { scene, camera, gl, size } = useThree();
-  const { onLost, pointer, keys, infoRef, pictureRef } = props;
+  const { onLost, pointer, keys, clock, infoRef, pictureRef } = props;
   const live = useRef(props);
   useEffect(() => {
     live.current = props;
@@ -190,6 +209,7 @@ function Stage(props: DigSceneProps & { onLost: () => void }) {
     const pit = createPit();
     const hold = createHold();
     const old = buildShip();
+    const snagged = createSnagged();
     const wreckM = new MeshLambertMaterial({ vertexColors: true });
     const wreck = new Mesh(wreckGeometry(), wreckM);
     wreck.castShadow = true;
@@ -206,6 +226,7 @@ function Stage(props: DigSceneProps & { onLost: () => void }) {
       pit,
       hold,
       old,
+      snagged,
       wreck,
       wreckM,
       clods,
@@ -223,6 +244,7 @@ function Stage(props: DigSceneProps & { onLost: () => void }) {
       w.pit.group,
       w.hold.group,
       w.old.ship.handles.root,
+      w.snagged.group,
       w.wreck,
       w.clods.mesh,
       w.drops.mesh,
@@ -240,6 +262,7 @@ function Stage(props: DigSceneProps & { onLost: () => void }) {
       w.pit.dispose();
       w.hold.dispose();
       w.old.ship.dispose();
+      w.snagged.dispose();
       w.wreck.geometry.dispose();
       w.wreckM.dispose();
       w.clods.dispose();
@@ -265,6 +288,7 @@ function Stage(props: DigSceneProps & { onLost: () => void }) {
     ready: false,
     frames: 0,
     lastYear: 0,
+    lastT: 0,
     me: { x: 0, z: -11, to: { x: 0, z: -11 }, yaw: 0 },
     warmth: "cold" as Warmth,
     nextBeep: 0,
@@ -388,6 +412,7 @@ function Stage(props: DigSceneProps & { onLost: () => void }) {
       w.pit.group.visible = isPit;
       w.hold.group.visible = isHold;
       w.old.ship.handles.root.visible = p.stage === "years";
+      w.snagged.group.visible = p.stage === "years";
       w.wreck.visible = false;
       cam.fov = p.stage === "years" ? 40 : 46;
       cam.updateProjectionMatrix();
@@ -409,31 +434,74 @@ function Stage(props: DigSceneProps & { onLost: () => void }) {
     const wantP = v;
 
     if (p.stage === "years") {
+      const c = clock.current;
+      if (c) {
+        if (c.to !== null) s.since = c.to;
+        else if (c.isHeld) s.since -= dt;
+        c.to = null;
+      }
+      s.since = Math.min(YEARS_S, Math.max(0, s.since));
       // Reduced motion: pictures, one after another, not a moving film.
-      const t = isStill ? Math.floor(s.since / 2.6) * 2.6 + 0.01 : s.since;
+      const t =
+        isStill && !c?.isHeld && s.since < YEARS_S
+          ? Math.floor(s.since / 2.6) * 2.6 + 0.01
+          : s.since;
       const now = yearsAt(t);
+      const { tale } = now;
       w.farm.update(now, isStill ? 0 : s.t);
-      const root = w.old.ship.handles.root;
-      root.position.set(0, now.shipY, 0);
-      root.rotation.z = -0.02 * smooth(t / 8);
-      const deckY = now.shipY + 2.3;
-      w.old.plane.constant = deckY + 17 * (1 - now.worn);
-      w.old.tint(smooth((t - 3.4) / 3));
+      const { root, rig } = w.old.ship.handles;
+      root.position.set(now.shipX, now.shipY, 0);
+      const lean =
+        -0.02 * smooth(tale / 8) -
+        0.022 * smooth((t - 7.4) / 2.4) * (1 - smooth(tale / 3));
+      root.rotation.z = lean;
+      // Her wheels turn with the way she makes, and stop when she does.
+      for (const id of ["wheel-port", "wheel-starboard"])
+        if (rig[id]) rig[id].rotation.z = -now.shipX / 2.6;
+      w.old.ship.handles.syncRig();
+      if (now.worn > 0) w.old.cutTop(now.shipY + 2.3 + 14 * (1 - now.worn));
+      else if (now.cut > 0)
+        w.old.cutBow(now.shipX + 27 - (27 - CUT_X) * now.cut, now.shipY + 2.62);
+      else w.old.cutTop(999);
+      w.old.tint(smooth((tale - 5) / 3));
       const isBare = now.worn >= 0.995;
       root.visible = !isBare;
       w.wreck.visible = isBare;
       w.wreck.position.copy(root.position);
-      w.wreck.rotation.z = root.rotation.z;
+      w.wreck.rotation.z = lean;
+      w.snagged.update(now, root.position, lean);
+      // Splinters and mud, once, as the tree goes in.
+      if (
+        !isStill &&
+        s.lastT < STRIKE_S + 0.1 &&
+        t >= STRIKE_S + 0.1 &&
+        t < STRIKE_S + 0.6
+      ) {
+        w.clods.throw_(26, [15.4, -2.9, 1], 0.24, 2.6, 3.2, 0xc99d63);
+        w.clods.throw_(22, [16.5, -3.2, 1], 0.3, 1.2, 2.6, 0x4c3925);
+      }
+      s.lastT = t;
+      // Silt coming down on her out of the brown water.
+      if (!isStill && !c?.isHeld && tale > 6.4 && tale < 10 && s.frames % 2)
+        w.clods.throw_(
+          2,
+          [-30 + 64 * Math.random(), now.water - 0.6, 1 + 5 * Math.random()],
+          0.13,
+          0,
+          1,
+          0x8a6a42
+        );
+      w.clods.update(dt, () => now.bed, 2.4);
       const back = Math.max(1, 1.18 / cam.aspect);
       const far = 66 * Math.min(2.1, back);
-      const drift = isStill ? 0 : Math.sin(t * 0.13) * 5;
+      const drift = isStill ? 0 : Math.sin(tale * 0.13) * 5;
       const r = now.rise;
       // Up out of the cut, over the corn, and down into the field.
       wantP.set(
         (6 + drift) * (1 - r),
         3 +
-          1.5 * smooth(t / 6) +
-          5 * smooth((t - 6.5) / 4) +
+          1.5 * smooth(tale / 6) +
+          5 * smooth((tale - 6.5) / 4) +
           24 * Math.sin(Math.PI * Math.min(1, r * 0.72)) * r,
         far * (1 - r) + 4 * r
       );
@@ -441,12 +509,22 @@ function Stage(props: DigSceneProps & { onLost: () => void }) {
       wantP.y = wantP.y * (1 - smooth(r * 2 - 1)) + up * smooth(r * 2 - 1);
       pos.copy(wantP);
       look.set(0, -6 + 6.5 * smooth(r * 1.4), -26 * r);
-      sunAt(-34, 58, 46, 0, -6, 0);
-      if (s.since - s.lastYear > 0.08 || isNew) {
-        s.lastYear = s.since;
-        p.onEvent({ kind: "years", t: Math.min(t, YEARS_S) });
+      if (now.close > 0) {
+        // First, close by the tree: her bow comes to us.
+        const near = 25 * Math.min(2.1, back);
+        ease(pos, wantP.set(18.6, -2.1, near), now.close);
+        ease(look, wantP.set(17.6, -3.7, 0), now.close);
       }
-      if (isNew) s.lastYear = 0;
+      sunAt(-30, 34, 60, 0, -6, 0);
+      if (
+        s.since - s.lastYear > 0.08 ||
+        s.since < s.lastYear ||
+        (s.since >= YEARS_S && s.lastYear < YEARS_S) ||
+        isNew
+      ) {
+        s.lastYear = s.since;
+        p.onEvent({ kind: "years", t });
+      }
     }
 
     if (p.stage === "search") {
