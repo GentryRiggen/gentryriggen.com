@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   cleanup,
   fireEvent,
@@ -43,7 +44,7 @@ describe("her step's words", () => {
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       "This is the Britannic in 1916, a hospital ship in the First World War. A mine sank her in 55 minutes, and 30 people died. This game shows everybody jumping or sliding into the water and bobbing about in lifejackets. Then a big ship comes and picks up every one of them, which is made up, and nobody is ever shown hurt. Really, people got into her lifeboats; here those row off with just their crews."
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real morning"
     );
     expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
@@ -56,7 +57,7 @@ describe("her step's words", () => {
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       "This is the Edmund Fitzgerald, an ore carrier on Lake Superior. She sank in a storm on 10 November 1975, and all 29 of her crew died. This game shows only the ship."
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real storm"
     );
     expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
@@ -69,7 +70,7 @@ describe("her step's words", () => {
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows everybody jumping or sliding into the water and bobbing about in lifejackets. Then a big ship comes and picks up every one of them, which is made up, and nobody is ever shown hurt. Really, people got into her lifeboats; here those row off with just their crews. You can walk her open decks."
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real afternoon"
     );
     expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
@@ -82,7 +83,7 @@ describe("her step's words", () => {
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       "This is the Carpathia, the ship that rescued the Titanic's survivors in 1912."
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real morning"
     );
   });
@@ -94,7 +95,7 @@ describe("the Costa Concordia (1.9)", () => {
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /^This is the Costa Concordia, a cruise ship, in January 2012\./
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real night"
     );
     expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
@@ -109,16 +110,12 @@ describe("the Poseidon (1.11)", () => {
     expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
       "What if? Choose what the wave smashes, and how big the wave is"
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The big wave"
     );
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /^The Poseidon is not a real ship/
     );
-    const icon = screen
-      .getByTestId("shipwreck-what-if")
-      .querySelector("svg path")!;
-    expect(icon.getAttribute("d")).toMatch(/^M2 20c3\.5/);
   });
 });
 
@@ -244,14 +241,19 @@ describe("the Olympic (spec R13, R21)", () => {
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       "This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. This game shows some of her passengers at the rail, all safe. Then everybody jumps into the water just for fun, and a big ship comes and picks up every one of them. That never really happened, and nobody is ever shown hurt. You can walk her open decks and some of her rooms."
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real afternoon"
     );
     const whatIf = screen.getByTestId("shipwreck-what-if");
     expect(whatIf).toHaveAccessibleName(
       "What if? Choose where HMS Hawke's bow hits"
     );
-    expect(whatIf.querySelector("path")!.getAttribute("d")).toBe(collision);
+    expect(
+      screen
+        .getByTestId("shipwreck-story-card")
+        .querySelector("path")!
+        .getAttribute("d")
+    ).toBe(collision);
     expect(collision).not.toBe(iconPath("iceberg"));
   });
 
@@ -268,9 +270,7 @@ describe("the Olympic (spec R13, R21)", () => {
     );
     const button = screen.getByTestId("shipwreck-wreck-button");
     expect(button).toHaveAttribute("data-wreck", "olympic");
-    expect(button).toHaveAccessibleName(
-      "What happens: her real story, the navy ship HMS Hawke near Cowes, in the afternoon. Tap to choose another"
-    );
+    expect(button).toHaveAccessibleName("More things that can happen to her");
     fireEvent.click(button);
     const card = screen.getByTestId("shipwreck-wreck-olympic");
     expect(card).toHaveAttribute("aria-checked", "true");
@@ -338,6 +338,8 @@ describe("the Olympic (spec R13, R21)", () => {
 
 describe("who bumps into her (ram mode, R1–R3)", () => {
   function hawkeCrash(ship: ShipId, rammer: RammerKind = "hawke") {
+    const from =
+      rammer === "hawke" ? "shipwreck-wreck-button" : "shipwreck-crash-open";
     const onRammer = jest.fn();
     render(
       <TitleScreen
@@ -352,7 +354,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
         onWhatIf={() => {}}
       />
     );
-    fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
+    fireEvent.click(screen.getByTestId(from));
     return onRammer;
   }
 
@@ -363,8 +365,8 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
       "aria-checked",
       "true"
     );
-    expect(screen.getByTestId("shipwreck-wreck-crash")).toHaveAttribute(
-      "aria-checked",
+    expect(screen.getByTestId("shipwreck-crash-open")).toHaveAttribute(
+      "data-chosen",
       "false"
     );
     // HMS Hawke keeps the story's Just like / Surprise choice.
@@ -373,13 +375,9 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
 
   it("a ship crash offers HMS Hawke first, then every ship", () => {
     hawkeCrash("titanic", "fitzgerald");
-    expect(screen.getByTestId("shipwreck-wreck-crash")).toHaveAttribute(
-      "aria-checked",
+    expect(screen.getByTestId("shipwreck-crash-open")).toHaveAttribute(
+      "data-chosen",
       "true"
-    );
-    expect(screen.getByTestId("shipwreck-wreck-olympic")).toHaveAttribute(
-      "aria-checked",
-      "false"
     );
     const group = screen.getByRole("radiogroup", {
       name: "Who bumps into her?",
@@ -503,65 +501,221 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
   });
 });
 
-describe("the Ship crash card (1.34.1)", () => {
-  function tray(
+describe("what happens to her (docs/superpowers/specs/2026-12-29-shipwreck-find-everything-design.md)", () => {
+  const spies = () => ({
+    onWreck: jest.fn(),
+    onRammer: jest.fn(),
+    onKraken: jest.fn(),
+    onRealNight: jest.fn(),
+    onWhatIf: jest.fn(),
+    onMovie: jest.fn(),
+  });
+  const show = (
     ship: ShipId,
     wreck: WreckId,
-    rammer: RammerKind = "hawke",
-    rammedOnce = false
-  ) {
-    const onRammer = jest.fn();
-    const onWreck = jest.fn();
-    render(
-      <TitleScreen
-        ship={ship}
-        wreck={wreck}
-        onWreck={onWreck}
-        likeStory
-        onLikeStory={() => {}}
-        rammer={rammer}
-        onRammer={onRammer}
-        rammedOnce={rammedOnce}
-        onRealNight={() => {}}
-        onWhatIf={() => {}}
-      />
-    );
-    fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
-    return { onRammer, onWreck };
-  }
+    more: Partial<Parameters<typeof TitleScreen>[0]> = {}
+  ) => {
+    const calls = spies();
+    const props = { ship, wreck, likeStory: true, onLikeStory: () => {} };
+    // The game keeps the kraken's ship, as Shipwreck.tsx does.
+    function Game(next: Partial<Parameters<typeof TitleScreen>[0]>) {
+      const [kraken, setKraken] = useState(more.krakenShip ?? null);
+      const [isHome, setHome] = useState(true);
+      return (
+        <>
+          <button data-testid="away" onClick={() => setHome((h) => !h)} />
+          {isHome && (
+            <TitleScreen
+              {...props}
+              {...calls}
+              {...more}
+              {...next}
+              krakenShip={kraken}
+              onKrakenShip={setKraken}
+            />
+          )}
+        </>
+      );
+    }
+    const view = render(<Game />);
+    return {
+      ...calls,
+      show: (next: Partial<Parameters<typeof TitleScreen>[0]>) =>
+        view.rerender(<Game {...next} />),
+    };
+  };
+  const at = (id: string) => screen.getByTestId(`shipwreck-${id}`);
 
-  it("is in the tray for every wreck, with New! until one is played", () => {
-    tray("titanic", "titanic");
-    expect(screen.getByTestId("shipwreck-wreck-crash")).toHaveTextContent(
-      "Ship crash!"
-    );
-    expect(screen.getByTestId("shipwreck-wreck-crash-new")).toBeInTheDocument();
+  it("Play plays the kraken once chosen, and her story again after", () => {
+    const { onKraken, onRealNight } = show("titanic", "titanic");
+    expect(at("story-card")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(at("kraken-title"));
+    expect(onKraken).not.toHaveBeenCalled();
+    expect(at("kraken-title")).toHaveAttribute("aria-pressed", "true");
+    // A fight, not a film.
+    expect(screen.queryByTestId("shipwreck-movie")).toBeNull();
+    fireEvent.click(at("real-night"));
+    expect(onKraken).toHaveBeenCalledTimes(1);
+    expect(onRealNight).not.toHaveBeenCalled();
+    fireEvent.click(at("story-card"));
+    fireEvent.click(at("real-night"));
+    expect(onRealNight).toHaveBeenCalledTimes(1);
+    expect(onKraken).toHaveBeenCalledTimes(1);
   });
 
-  it("drops New! once a ship crash has been played", () => {
-    tray("titanic", "titanic", "hawke", true);
-    expect(screen.queryByTestId("shipwreck-wreck-crash-new")).toBeNull();
+  it("plays what is lit after another ship or another disaster", () => {
+    const { onKraken, onRealNight, show: next } = show("titanic", "titanic");
+    fireEvent.click(at("kraken-title"));
+    next({ wreck: "lusitania" });
+    expect(at("wreck-button")).toHaveTextContent("Torpedo");
+    expect(at("kraken-title")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(at("real-night"));
+    next({ ship: "olympic", wreck: "olympic" });
+    expect(at("story-card")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(at("real-night"));
+    expect(onRealNight).toHaveBeenCalledTimes(2);
+    expect(onKraken).not.toHaveBeenCalled();
   });
 
-  it("picks the Hawke crash's waters and the Fitzgerald, and stays open", () => {
-    const { onRammer, onWreck } = tray("titanic", "titanic");
-    fireEvent.click(screen.getByTestId("shipwreck-wreck-crash"));
+  it("the kraken comes to her own waters, not another ship's story", () => {
+    const { onWreck } = show("titanic", "fitzgerald");
+    fireEvent.click(at("kraken-title"));
+    expect(onWreck).toHaveBeenCalledWith("titanic");
+  });
+
+  it("has no kraken for a ship it doesn't know", () => {
+    show("arizona", "arizona");
+    expect(screen.queryByTestId("shipwreck-kraken-title")).toBeNull();
+  });
+
+  it("keeps the kraken chosen on the way back from it", () => {
+    show("titanic", "titanic", { krakenShip: "titanic" });
+    expect(at("kraken-title")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("doesn't bring the kraken back once something else is picked", () => {
+    show("titanic", "titanic", { krakenShip: "titanic" });
+    const awayAndBack = () => {
+      fireEvent.click(screen.getByTestId("away"));
+      fireEvent.click(screen.getByTestId("away"));
+    };
+    awayAndBack();
+    expect(at("kraken-title")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(at("story-card"));
+    awayAndBack();
+    expect(at("story-card")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(at("kraken-title"));
+    fireEvent.click(at("crash-open"));
+    fireEvent.click(at("wreck-close"));
+    awayAndBack();
+    expect(at("kraken-title")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("What if? opens the editor in one tap", () => {
+    const { onWhatIf } = show("titanic", "titanic");
+    fireEvent.click(at("what-if"));
+    expect(onWhatIf).toHaveBeenCalledTimes(1);
+  });
+
+  it("Ship crash picks the Hawke crash's waters and the Fitzgerald", () => {
+    const { onRammer, onWreck } = show("titanic", "titanic");
+    fireEvent.click(at("crash-open"));
     expect(onWreck).toHaveBeenCalledWith("olympic");
     expect(onRammer).toHaveBeenCalledWith("fitzgerald");
-    expect(screen.getByTestId("shipwreck-wreck-tray")).toBeInTheDocument();
+    expect(at("wreck-tray")).toBeInTheDocument();
   });
 
   it("the Fitzgerald gets the Titanic bumping into her", () => {
-    const { onRammer } = tray("fitzgerald", "fitzgerald");
-    fireEvent.click(screen.getByTestId("shipwreck-wreck-crash"));
+    const { onRammer } = show("fitzgerald", "fitzgerald");
+    fireEvent.click(at("crash-open"));
     expect(onRammer).toHaveBeenCalledWith("titanic");
   });
 
-  it("the HMS Hawke card in a ship crash goes back to the story", () => {
-    const { onRammer, onWreck } = tray("titanic", "olympic", "fitzgerald");
-    fireEvent.click(screen.getByTestId("shipwreck-wreck-olympic"));
+  it("Ship crash wears New! until one is played", () => {
+    const { show: next } = show("titanic", "titanic", { rammedOnce: false });
+    expect(at("crash-new")).toHaveTextContent("New!");
+    next({ rammedOnce: true });
+    expect(screen.queryByTestId("shipwreck-crash-new")).toBeNull();
+  });
+
+  it("the HMS Hawke card after a ship crash goes back to the story", () => {
+    const { onRammer, onWreck } = show("titanic", "olympic", {
+      rammer: "fitzgerald",
+    });
+    fireEvent.click(at("wreck-button"));
+    fireEvent.click(at("wreck-olympic"));
     expect(onRammer).toHaveBeenCalledWith("hawke");
     expect(onWreck).toHaveBeenCalledWith("olympic");
+  });
+
+  it("the Olympic's own story after a ship crash is HMS Hawke's again", () => {
+    const { onRammer, onWreck } = show("olympic", "olympic", {
+      rammer: "poseidon",
+    });
+    expect(at("crash-open")).toHaveAttribute("data-chosen", "true");
+    fireEvent.click(at("story-card"));
+    expect(onRammer).toHaveBeenCalledWith("hawke");
+    expect(onWreck).not.toHaveBeenCalled();
+  });
+
+  it("a ship with no wreck of her own has no star", () => {
+    show("icon", "titanic");
+    expect(at("story-card")).toHaveTextContent(/^Iceberg$/);
+  });
+});
+
+describe("the three places", () => {
+  const props = {
+    ship: "titanic" as const,
+    onRealNight: () => {},
+    onWhatIf: () => {},
+  };
+
+  it("Games has every other game, each a tap away", () => {
+    const games = {
+      onUnplug: jest.fn(),
+      onBath: jest.fn(),
+      onChallenges: jest.fn(),
+      onBeach: jest.fn(),
+      onFilm: jest.fn(),
+      onLineUp: jest.fn(),
+    };
+    render(<TitleScreen {...props} tab="games" games={games} />);
+    const page = within(screen.getByRole("region", { name: "Games" }));
+    for (const b of page.getAllByRole("button")) fireEvent.click(b);
+    for (const f of Object.values(games)) expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("My things has the stickers and photos, also with none yet", () => {
+    const things = { onStickers: jest.fn(), onPhotos: jest.fn() };
+    const { rerender } = render(
+      <TitleScreen {...props} tab="things" things={things} />
+    );
+    const photos = () => screen.getByTestId("shipwreck-photos-open");
+    expect(photos()).toHaveTextContent("None yet");
+    fireEvent.click(photos());
+    expect(things.onPhotos).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("shipwreck-stickers-open-book"));
+    expect(things.onStickers).toHaveBeenCalledTimes(1);
+    rerender(
+      <TitleScreen
+        {...props}
+        tab="things"
+        things={{ ...things, photoCount: "failed" }}
+      />
+    );
+    expect(photos()).toHaveTextContent("Can't open them");
+  });
+
+  it("says which place is open and asks for another", () => {
+    const onTab = jest.fn();
+    render(<TitleScreen {...props} onTab={onTab} />);
+    expect(screen.getByRole("button", { name: "Ships" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Games" }));
+    expect(onTab).toHaveBeenCalledWith("games");
   });
 });
 
@@ -713,7 +867,7 @@ describe("the Normandie on the title screen (the fire at Pier 88)", () => {
         onWhatIf={() => {}}
       />
     );
-    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+    expect(screen.getByTestId("shipwreck-story-card")).toHaveTextContent(
       "The real fire"
     );
     expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
@@ -760,7 +914,7 @@ describe("Watch the movie", () => {
         onWhatIf={() => {}}
       />
     );
-    const button = screen.getByRole("button", { name: "Watch the movie" });
+    const button = screen.getByRole("button", { name: /^Movie/ });
     expect(button).toHaveAttribute("data-testid", "shipwreck-movie");
     expect(button.querySelector("svg")).not.toBeNull();
     fireEvent.click(button);
@@ -854,7 +1008,6 @@ describe("one screen: the ship, Play and every ship (1.64)", () => {
         onWreck: () => {},
         rammer: "fitzgerald",
         onRammer: () => {},
-        modes: { onShipCrash: () => {} },
       })
     );
     const tile = screen.getByTestId("shipwreck-crash-open");
@@ -878,7 +1031,6 @@ describe("one screen: the ship, Play and every ship (1.64)", () => {
         onWreck: () => {},
         rammer: "fitzgerald",
         onRammer: () => {},
-        modes: { onShipCrash: () => {} },
       })
     );
     fireEvent.click(screen.getByTestId("shipwreck-crash-open"));
@@ -902,7 +1054,7 @@ describe("the Show people choice (1.78)", () => {
         onPeople={onPeople}
       />
     );
-    fireEvent.click(screen.getByTestId("shipwreck-parent-line"));
+    fireEvent.click(screen.getByTestId("shipwreck-about"));
     return onPeople;
   };
 

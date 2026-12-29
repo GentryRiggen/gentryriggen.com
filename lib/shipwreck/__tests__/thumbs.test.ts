@@ -5,6 +5,9 @@ import {
   THUMB_DIR,
   THUMB_HEIGHT,
   THUMB_URLS,
+  FILM_PICTURE,
+  GAME_PICTURES,
+  PICTURE_URLS,
   THUMB_WIDTH,
   thumbUrl,
 } from "../thumbs";
@@ -42,6 +45,13 @@ describe("every ship's picture (1.64)", () => {
       const file = fileOf(thumbUrl(id));
       expect([id, ...webpSize(file)]).toEqual([id, THUMB_WIDTH, THUMB_HEIGHT]);
       expect([id, statSync(file).size < 30_000]).toEqual([id, true]);
+    }
+  });
+
+  it("is there for every game on the Games tab, and kept offline", () => {
+    for (const url of [FILM_PICTURE, ...Object.values(GAME_PICTURES)]) {
+      expect([url, existsSync(fileOf(url))]).toEqual([url, true]);
+      expect(PICTURE_URLS).toContain(url);
     }
   });
 

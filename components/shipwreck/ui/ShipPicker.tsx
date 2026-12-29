@@ -32,6 +32,8 @@ interface ShipPickerProps {
   /** The phone's full page of ships is open. */
   isAllOpen: boolean;
   onAllOpen: (open: boolean) => void;
+  /** The ship played last, when another is on the stage. */
+  lastShip?: ShipId | null;
 }
 
 export function shipLabel(id: ShipId): string {
@@ -93,6 +95,7 @@ export default function ShipPicker({
   onShip,
   isAllOpen,
   onAllOpen,
+  lastShip = null,
 }: ShipPickerProps) {
   const box = useRef<HTMLDivElement>(null);
   const cards = useRef(new Map<ShipId, HTMLButtonElement>());
@@ -158,7 +161,7 @@ export default function ShipPicker({
       className={
         grid
           ? `visible pointer-events-auto fixed inset-0 z-30 flex flex-col bg-slate-950 ${SAFE_TOP}`
-          : "pointer-events-auto flex min-h-0 shrink-0 flex-col bg-slate-950 sm:flex-[6_1_0%] lg:w-[29rem] lg:flex-none short:w-[calc(19.5rem+max(1rem,env(safe-area-inset-right)))] max-md:short:w-[calc(10.5rem+max(1rem,env(safe-area-inset-right)))] short:flex-none"
+          : "pointer-events-auto flex min-h-0 shrink-0 flex-col bg-slate-950 sm:flex-[5_1_0%] lg:w-[29rem] lg:flex-none short:w-[calc(19.5rem+max(1rem,env(safe-area-inset-right)))] max-md:short:w-[calc(10.5rem+max(1rem,env(safe-area-inset-right)))] short:flex-none"
       }
     >
       {isAllOpen && (
@@ -176,31 +179,69 @@ export default function ShipPicker({
           </button>
         </div>
       )}
-      {/* Jump to a group: always over the ships. */}
-      <nav
-        aria-label="Jump to a group of ships"
-        data-testid="shipwreck-groups"
-        className={`grid shrink-0 grid-cols-7 gap-1 pb-2 pt-2.5 sm:gap-1.5 sm:pb-1.5 sm:pt-1.5 short:gap-0.5 short:pt-1 max-md:short:grid-cols-4 ${SAFE_SIDES} lg:pl-2 short:pl-2`}
-      >
-        {GROUPS.map(({ group }) => (
+      {!isAllOpen && (
+        <div
+          className={`flex flex-wrap items-center gap-2 pb-1 pt-2 ${SAFE_SIDES} lg:pl-2 lg:pt-0 short:pl-2 short:pt-0`}
+        >
+          <h3 className="flex-1 text-base font-bold text-slate-50 sm:text-lg short:sr-only">
+            Pick a ship
+          </h3>
+          {lastShip && lastShip !== ship && (
+            <button
+              type="button"
+              data-testid="shipwreck-last-ship"
+              aria-label={`Last time: the ${getShip(lastShip).name}`}
+              onClick={() => onShip(lastShip)}
+              className={`flex min-h-12 touch-manipulation items-center gap-2 rounded-xl border border-white/25 bg-slate-800 p-1 pr-3 text-sm font-semibold text-slate-50 active:scale-95 max-md:short:flex-1 ${FOCUS}`}
+            >
+              <ShipThumb
+                ship={lastShip}
+                eager
+                className="h-9 w-auto rounded-lg"
+              />
+              Last time
+            </button>
+          )}
           <button
-            key={group.id}
+            ref={allRef}
             type="button"
-            data-testid={`shipwreck-group-${group.id}`}
-            aria-label={`Go to ${group.says}`}
-            onClick={() => jump(group.id)}
-            className={`flex min-h-12 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border border-white/15 bg-slate-800 px-0.5 text-[0.7rem] font-semibold leading-none text-slate-50 hover:bg-slate-700 active:scale-95 sm:text-xs short:text-[0.65rem] ${FOCUS}`}
+            data-testid="shipwreck-all-open"
+            aria-label={`See all ${PICKER_ORDER.length} ships`}
+            onClick={() => onAllOpen(true)}
+            className={`flex min-h-12 touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-xl border border-sky-300/60 bg-sky-950 px-3 text-sm font-bold text-sky-100 active:scale-95 max-md:short:flex-1 max-md:short:justify-center ${FOCUS}`}
           >
-            <Icon
-              name={group.icon}
-              className="size-5 shrink-0 sm:size-6 short:size-5"
-            />
-            <span className="text-center">
-              {group.id === "today" ? "Today" : group.word}
-            </span>
+            <Icon name="places" className="size-5" />
+            See all {PICKER_ORDER.length}
           </button>
-        ))}
-      </nav>
+        </div>
+      )}
+      {/* Jump to a group: on the page of every ship. */}
+      {isAllOpen && (
+        <nav
+          aria-label="Jump to a group of ships"
+          data-testid="shipwreck-groups"
+          className={`mx-auto grid w-full max-w-5xl shrink-0 grid-cols-7 gap-1 pb-2 pt-1 sm:gap-2 ${SAFE_SIDES}`}
+        >
+          {GROUPS.map(({ group }) => (
+            <button
+              key={group.id}
+              type="button"
+              data-testid={`shipwreck-group-${group.id}`}
+              aria-label={`Go to ${group.says}`}
+              onClick={() => jump(group.id)}
+              className={`flex min-h-12 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border border-white/15 bg-slate-800 px-0.5 text-[0.7rem] font-semibold leading-none text-slate-50 hover:bg-slate-700 active:scale-95 sm:text-xs short:text-[0.65rem] ${FOCUS}`}
+            >
+              <Icon
+                name={group.icon}
+                className="size-5 shrink-0 sm:size-6 short:size-5"
+              />
+              <span className="text-center">
+                {group.id === "today" ? "Today" : group.word}
+              </span>
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="flex min-h-0 flex-1">
         <div
           ref={box}
@@ -211,7 +252,7 @@ export default function ShipPicker({
           className={
             grid
               ? `min-h-0 flex-1 overflow-y-auto overscroll-contain ${SAFE_BOTTOM} ${SAFE_SIDES}`
-              : `flex min-w-0 flex-1 gap-4 overflow-x-auto overscroll-contain pl-4 pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:block sm:overflow-x-hidden sm:overflow-y-auto sm:pr-4 lg:pl-2 short:block short:overflow-x-hidden short:overflow-y-auto short:pl-2 short:pr-[max(1rem,env(safe-area-inset-right))] ${SAFE_BOTTOM}`
+              : `flex min-w-0 flex-1 gap-4 overflow-x-auto overscroll-contain pl-4 pr-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:block sm:overflow-x-hidden sm:overflow-y-auto sm:pr-4 lg:pl-2 short:block short:overflow-x-hidden short:overflow-y-auto short:pl-2 short:pr-[max(1rem,env(safe-area-inset-right))] pb-2 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.75rem,env(safe-area-inset-bottom))]`
           }
         >
           {GROUPS.map(({ group, ships }) => (
@@ -230,7 +271,7 @@ export default function ShipPicker({
                 id={`shipwreck-group-heading-${group.id}`}
                 className={`flex items-center gap-1.5 font-bold text-slate-50 ${
                   grid
-                    ? "py-2 text-xl"
+                    ? "mx-auto max-w-5xl py-2 text-xl"
                     : "sticky left-0 w-max pb-1 text-sm sm:static sm:w-auto sm:py-1.5 sm:text-lg short:static short:w-auto short:py-1 short:text-sm"
                 }`}
               >
@@ -243,7 +284,7 @@ export default function ShipPicker({
               <div
                 className={
                   grid
-                    ? "grid grid-cols-2 gap-2"
+                    ? "mx-auto grid max-w-5xl grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6 short:grid-cols-5"
                     : "flex flex-1 gap-2 sm:grid sm:grid-cols-4 lg:grid-cols-3 short:grid short:grid-cols-2 max-md:short:grid-cols-1"
                 }
               >
@@ -267,27 +308,6 @@ export default function ShipPicker({
             </div>
           ))}
         </div>
-        {!isAllOpen && (
-          <div
-            className={`pl-2 pt-6 sm:hidden short:hidden ${SAFE_BOTTOM} pr-[max(0.75rem,env(safe-area-inset-right))]`}
-          >
-            <button
-              ref={allRef}
-              type="button"
-              data-testid="shipwreck-all-open"
-              aria-label={`All ships: see all ${PICKER_ORDER.length}`}
-              onClick={() => onAllOpen(true)}
-              className={`flex h-full w-16 touch-manipulation flex-col items-center justify-center gap-1 rounded-xl border border-sky-300/60 bg-sky-950 text-sm font-bold leading-tight text-sky-100 active:scale-95 ${FOCUS}`}
-            >
-              <Icon name="places" className="size-7" />
-              <span>
-                All
-                <br />
-                ships
-              </span>
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );

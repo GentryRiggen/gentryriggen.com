@@ -44,6 +44,8 @@ interface LiveryButtonProps {
   onStyledSeen?: () => void;
   /** The word under its picture (then no little ship in the corner). */
   word?: string;
+  /** The start screen's: a pill with these words, not a round button. */
+  pill?: string;
 }
 
 /**
@@ -187,6 +189,7 @@ export default function LiveryButton({
   styledSeen = true,
   onStyledSeen,
   word,
+  pill,
 }: LiveryButtonProps) {
   const [open, setOpen] = useState(false);
   const [studio, setStudio] = useState(false);
@@ -214,8 +217,10 @@ export default function LiveryButton({
           open || studio
             ? "Close the paints"
             : now === null
-              ? "Make her yours: her name and funnels"
-              : "Paint: change her colours"
+              ? `${pill ? `${pill}. ` : ""}Make her yours: her name and funnels`
+              : pill
+                ? `${pill}: change her colours`
+                : "Paint: change her colours"
         }
         aria-expanded={open || studio}
         data-testid="shipwreck-livery"
@@ -225,10 +230,25 @@ export default function LiveryButton({
           else if (now === null) openStudio();
           else setOpen((o) => !o);
         }}
-        className={`${open || studio ? ROUND_ON : ROUND} relative`}
+        className={
+          pill
+            ? `pointer-events-auto relative flex min-h-12 touch-manipulation items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold active:scale-95 motion-reduce:active:scale-100 ${
+                open || studio
+                  ? "border-sky-300 bg-sky-600 text-white"
+                  : "border-white/40 bg-slate-950/80 text-slate-50 hover:bg-slate-800"
+              } ${FOCUS}`
+            : `${open || studio ? ROUND_ON : ROUND} relative`
+        }
       >
-        <RoundFace icon="brush" word={word} />
-        {current && !word && (
+        {pill ? (
+          <>
+            <Icon name="brush" className="size-6" />
+            {pill}
+          </>
+        ) : (
+          <RoundFace icon="brush" word={word} />
+        )}
+        {current && !word && !pill && (
           <PaintChip
             look={current.look}
             className="absolute bottom-0.5 right-0 h-4 w-6"
@@ -258,11 +278,12 @@ export default function LiveryButton({
           role="dialog"
           aria-label="Her paints"
           data-testid="shipwreck-paint-tray"
-          className={`${PANEL} pointer-events-auto absolute z-20 flex w-[19rem] max-w-[calc(100vw-6rem)] flex-col gap-3 p-3 text-left ${
+          className={`${PANEL} pointer-events-auto absolute z-30 flex w-[19rem] max-w-[calc(100vw-6rem)] flex-col gap-3 p-3 text-left ${
             bubble === "left"
               ? // From "More" on an upright phone: across the screen.
                 "right-full top-0 mr-3 max-sm:fixed max-sm:left-[max(1rem,env(safe-area-inset-left))] max-sm:right-[max(1rem,env(safe-area-inset-right))] max-sm:top-[calc(env(safe-area-inset-top)+10rem)] max-sm:mr-0 max-sm:w-auto max-sm:max-w-none"
-              : "bottom-full right-0 mb-3"
+              : // On a low screen (a small phone): pinned, so none is off the top.
+                "bottom-full right-0 mb-3 [@media(max-height:46rem)]:fixed [@media(max-height:46rem)]:bottom-auto [@media(max-height:46rem)]:right-[max(0.75rem,env(safe-area-inset-right))] [@media(max-height:46rem)]:top-[max(0.75rem,env(safe-area-inset-top))] [@media(max-height:46rem)]:mb-0 [@media(max-height:46rem)]:max-h-[calc(100dvh-1.5rem-env(safe-area-inset-bottom))] [@media(max-height:46rem)]:overflow-y-auto short:w-[30rem]"
           }`}
         >
           <button

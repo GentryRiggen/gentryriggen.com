@@ -19,6 +19,7 @@ test("pulls the plug, looks about the sea bed and fills it up", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-tab-games").click();
   await page.getByTestId("shipwreck-unplug-open").click();
   await page.waitForFunction(
     () => window.__shipwreckUnplug?.info().isReady === true,

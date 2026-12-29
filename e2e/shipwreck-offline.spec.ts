@@ -88,6 +88,9 @@ test("shows the title screen with no network after one visit", async ({
   await page.waitForFunction(() => Boolean(window.__shipwreck));
   await expect(page.getByTestId("shipwreck-title")).toBeVisible();
   await page.getByTestId("shipwreck-ship-titanic").click();
+  // The facts for grown-ups wait behind the "i".
+  await expect(page.getByText(/More than 1,500 people died/)).toBeHidden();
+  await page.getByTestId("shipwreck-about").click();
   await expect(page.getByText(/More than 1,500 people died/)).toBeVisible();
 
   // Every ship's picture comes from the worker.

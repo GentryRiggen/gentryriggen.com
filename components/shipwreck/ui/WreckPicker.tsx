@@ -1,14 +1,16 @@
 "use client";
 
-import { WRECK_IDS, getShip } from "@/lib/shipwreck/ships";
+import { wrecksByGroup } from "@/lib/shipwreck/shipGroups";
+import { getShip } from "@/lib/shipwreck/ships";
+import { shortNameOf } from "@/lib/shipwreck/ships/names";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import { STORY_SURVIVED } from "@/lib/shipwreck/story";
 import Icon, { type IconName } from "./Icon";
 import { FOCUS } from "./styles";
 
 /**
- * Any ship in any wreck (1.14): a row of picture cards, one per ship's
- * story, so a child who cannot read yet can choose what happens by its
+ * Any ship in any wreck (1.14): picture cards, one per ship's story, in
+ * groups (ice, crash, storm...), so a child who cannot read yet can choose what happens by its
  * picture (an iceberg, a navy ship's bump, a torpedo, a snow storm, three
  * torpedoes, a mine, rocks, a giant wave, a fire) on the sky of its time
  * of day.
@@ -22,21 +24,17 @@ interface WreckPickerProps {
   wreck: WreckId;
   onWreck: (wreck: WreckId) => void;
   /**
-   * Ram mode is on (1.34.1): the Ship crash card is chosen, not HMS Hawke
-   * (both play in the Hawke crash's waters).
+   * Ram mode is on (1.34.1): HMS Hawke is not chosen (a ship crash plays in
+   * the Hawke crash's waters too).
    */
   ram?: boolean;
-  /** The Ship crash card (ram mode): shown only when given. */
-  onCrash?: () => void;
-  /** The Ship crash card wears "New!" until one has been played. */
-  crashNew?: boolean;
 }
 
 /**
  * "wreck", or "story" for a story whose ship stayed afloat (the Olympic's
  * Hawke crash): she was never wrecked.
  */
-function wreckOrStory(id: WreckId): "wreck" | "story" {
+export function wreckOrStory(id: WreckId): "wreck" | "story" {
   return STORY_SURVIVED.includes(id) ? "story" : "wreck";
 }
 
@@ -382,87 +380,11 @@ export function wreckWords(wreck: WreckId): string {
   return WRECK_CARDS[wreck].says;
 }
 
-/**
- * The round button that opens the wreck cards (1.24): the chosen wreck's
- * picture on its sky, starred when it is her real one, so the title shows
- * what will happen without a row of cards over the ship.
- */
-export function WreckButton({
-  ship,
-  wreck,
-  open,
-  onToggle,
-  likeStory = true,
-  rammer,
-}: {
-  ship: ShipId;
-  wreck: WreckId;
-  open: boolean;
-  onToggle: () => void;
-  /** Another ship's wreck: just like its ship (a little ★), or a surprise (?). */
-  likeStory?: boolean;
-  /** Ram mode: the name of the ship that bumps into her (a little ?). */
-  rammer?: string;
-}) {
-  const card = WRECK_CARDS[wreck];
-  const own = wreck === ship && !rammer;
-  const says = rammer
-    ? `the ${rammer} bumping into her near Cowes, in the afternoon`
-    : card.says;
-  const fate = own
-    ? ""
-    : likeStory
-      ? `just like the ${getShip(wreck).name}, `
-      : "a surprise, ";
-  return (
-    <button
-      type="button"
-      aria-label={
-        open
-          ? "Close the wrecks"
-          : `What happens: ${own ? `her real ${wreckOrStory(wreck)}, ` : fate}${says}. Tap to choose another`
-      }
-      aria-expanded={open}
-      data-testid="shipwreck-wreck-button"
-      data-wreck={wreck}
-      data-like-story={own ? undefined : String(likeStory)}
-      data-rammer={rammer ? "ram" : undefined}
-      onClick={onToggle}
-      className={`pointer-events-auto relative grid size-16 shrink-0 touch-manipulation place-items-center overflow-hidden rounded-full border bg-gradient-to-b ${card.sky} text-white shadow-lg shadow-black/40 active:scale-95 ${
-        open ? "border-sky-200 ring-4 ring-sky-400/80" : "border-white/25"
-      } ${FOCUS}`}
-    >
-      <Icon
-        name={card.icon}
-        className="size-9 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
-      />
-      {own && (
-        <span
-          aria-hidden="true"
-          className="absolute left-2.5 top-1.5 text-sm leading-none text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
-        >
-          ★
-        </span>
-      )}
-      {!own && !likeStory && (
-        <span
-          aria-hidden="true"
-          className="absolute right-2 top-1 text-sm font-bold leading-none text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
-        >
-          ?
-        </span>
-      )}
-    </button>
-  );
-}
-
 export default function WreckPicker({
   ship,
   wreck,
   onWreck,
   ram = false,
-  onCrash,
-  crashNew = false,
 }: WreckPickerProps) {
   const shipName = getShip(ship).name;
 
@@ -471,102 +393,81 @@ export default function WreckPicker({
       role="radiogroup"
       aria-label={`Choose what happens to the ${shipName}`}
       data-testid="shipwreck-wrecks"
-      className="pointer-events-auto grid grid-cols-4 gap-2"
+      className="pointer-events-auto flex flex-col gap-3"
     >
-      {WRECK_IDS.map((id) => {
-        const card = WRECK_CARDS[id];
-        const on = id === wreck && !(ram && id === "olympic");
-        const own = id === ship;
-        const from = getShip(id).name;
-        return (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={
-              own
-                ? `What happens: her real ${wreckOrStory(id)}, ${card.says}`
-                : `What happens: the ${from}'s ${wreckOrStory(id)}, ${card.says}`
-            }
-            data-testid={`shipwreck-wreck-${id}`}
-            onClick={() => onWreck(id)}
-            className={`relative flex h-[4.5rem] w-full touch-manipulation flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border bg-gradient-to-b ${card.sky} shadow-lg shadow-black/40 active:scale-95 sm:h-20 short:h-16 ${
-              on
-                ? "border-sky-200 ring-4 ring-sky-400/80"
-                : "border-white/15 opacity-75 hover:opacity-100"
-            } ${FOCUS}`}
-          >
-            <Light kind={card.light} />
-            <span className="flex items-center text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
-              {Array.from({ length: card.count ?? 1 }, (_, k) => (
-                <Icon
-                  key={k}
-                  name={card.icon}
-                  className={
-                    (card.count ?? 1) > 1
-                      ? "-mx-1 size-6 sm:size-7"
-                      : "size-8 sm:size-10 short:size-8"
+      {GROUPS.map(({ group, wrecks }) => (
+        <div key={group.id} role="group" aria-label={group.word}>
+          <h3 className="flex items-center gap-1.5 pb-1.5 text-lg font-bold text-slate-50">
+            <Icon name={group.icon} className="size-6" />
+            {group.word}
+          </h3>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7 short:grid-cols-6">
+            {wrecks.map((id) => {
+              const card = WRECK_CARDS[id];
+              const on = id === wreck && !(ram && id === "olympic");
+              const own = id === ship;
+              const from = getShip(id).name;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={
+                    own
+                      ? `What happens: her real ${wreckOrStory(id)}, ${card.says}`
+                      : `What happens: the ${from}'s ${wreckOrStory(id)}, ${card.says}`
                   }
-                />
-              ))}
-            </span>
-            <span className="whitespace-nowrap rounded-full bg-slate-950/50 px-2 text-[0.7rem] font-semibold leading-4 text-white">
-              {card.word}
-            </span>
-            {own && (
-              <span
-                role="img"
-                aria-label={`Her real ${wreckOrStory(id)}`}
-                data-testid={`shipwreck-wreck-real-${id}`}
-                className="absolute left-1 top-1 text-base leading-none text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
-              >
-                ★
-              </span>
-            )}
-          </button>
-        );
-      })}
-      {onCrash && (
-        // Ram mode's own way in (1.34.1): a wide card, so it is easy to
-        // find, then the row of ships to bump into her.
-        <button
-          type="button"
-          role="radio"
-          aria-checked={ram}
-          aria-label={`What happens: a ship crash. Pick a ship to bump into the ${shipName}`}
-          data-testid="shipwreck-wreck-crash"
-          onClick={onCrash}
-          className={`relative col-span-4 flex h-16 w-full touch-manipulation items-center justify-center gap-3 overflow-hidden rounded-2xl border bg-gradient-to-r from-orange-300 via-sky-500 to-blue-800 shadow-lg shadow-black/40 active:scale-95 sm:h-[4.5rem] short:h-14 ${
-            ram
-              ? "border-sky-200 ring-4 ring-sky-400/80"
-              : "border-white/15 hover:brightness-110"
-          } ${FOCUS}`}
-        >
-          <span className="flex items-center gap-0.5 text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
-            <Icon name="boat" className="size-9 sm:size-10" />
-            <Icon name="collision" className="size-6 sm:size-7" />
-            <Icon name="boat" className="size-9 -scale-x-100 sm:size-10" />
-          </span>
-          <span className="flex flex-col items-start text-left leading-tight text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
-            <span className="text-base font-bold sm:text-lg">Ship crash!</span>
-            <span className="text-xs font-semibold text-white/90">
-              Pick a ship to bump into her
-            </span>
-          </span>
-          {crashNew && !ram && (
-            <span
-              data-testid="shipwreck-wreck-crash-new"
-              className="absolute right-2 top-1.5 rounded-full bg-amber-400 px-2 text-xs font-bold leading-5 text-slate-950 shadow"
-            >
-              New!
-            </span>
-          )}
-        </button>
-      )}
+                  data-testid={`shipwreck-wreck-${id}`}
+                  onClick={() => onWreck(id)}
+                  className={`relative flex min-h-24 w-full touch-manipulation flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border bg-gradient-to-b ${card.sky} shadow-lg shadow-black/40 active:scale-95 ${
+                    on
+                      ? "border-sky-200 ring-4 ring-sky-400/80"
+                      : "border-white/15 hover:brightness-110"
+                  } ${FOCUS}`}
+                >
+                  <Light kind={card.light} />
+                  <span className="flex items-center text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+                    {Array.from({ length: card.count ?? 1 }, (_, k) => (
+                      <Icon
+                        key={k}
+                        name={card.icon}
+                        className={
+                          (card.count ?? 1) > 1
+                            ? "-mx-1 size-6 sm:size-7"
+                            : "size-8 sm:size-10 short:size-8"
+                        }
+                      />
+                    ))}
+                  </span>
+                  <span className="whitespace-nowrap rounded-full bg-slate-950/50 px-2 text-xs font-bold leading-5 text-white">
+                    {card.word}
+                  </span>
+                  <span className="rounded-full bg-slate-950/50 px-2 text-xs leading-5 text-slate-100">
+                    {shortNameOf(getShip(id))}
+                  </span>
+                  {own && (
+                    <span
+                      role="img"
+                      aria-label={`Her real ${wreckOrStory(id)}`}
+                      data-testid={`shipwreck-wreck-real-${id}`}
+                      className="absolute left-1 top-1 text-base leading-none text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
+                    >
+                      ★
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
+
+/** The disasters never change while the game runs. */
+const GROUPS = wrecksByGroup();
 
 /** The card's moon, sun or falling snow, small in its top-right corner. */
 function Light({ kind }: { kind: WreckCard["light"] }) {

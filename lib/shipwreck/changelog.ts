@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.101.0",
+    date: "2026-12-29",
+    title: "Everything is easy to find",
+    highlights: [
+      "The start screen is all tidied up. There are three places now: Ships, Games and My things",
+      "On Ships, pick a ship, pick what happens to her, and press Play. Her real story, a kraken, a ship crash, making holes or another ship's story: they're all pictures in one row",
+      "Unplug!, bath time, challenges, the toy beach, the Titanic film and the line-up all live in Games",
+      "Your sticker book and your photos live in My things",
+      "Lots more room to look at other ships' stories, sorted into ice, storms, war and more",
+      "The big button always says Play, and it plays whatever is lit up",
+      "For grown-ups: the true facts about each ship are behind the little i",
+    ],
+  },
+  {
     version: "1.100.1",
     date: "2026-12-29",
     title: "The giant fits in his bath",

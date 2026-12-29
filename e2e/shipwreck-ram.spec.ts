@@ -21,9 +21,8 @@ async function openGame(page: Page) {
 /** Picks `ship` and taps the Ship crash card in the wreck tray (1.34.1). */
 async function openHawkeCrash(page: Page, ship: string) {
   await page.getByTestId(`shipwreck-ship-${ship}`).click();
-  await page.getByTestId("shipwreck-wreck-button").click();
-  await expect(page.getByTestId("shipwreck-wreck-crash-new")).toBeVisible();
-  await page.getByTestId("shipwreck-wreck-crash").click();
+  await expect(page.getByTestId("shipwreck-crash-new")).toBeVisible();
+  await page.getByTestId("shipwreck-crash-open").click();
   await expect(page.getByTestId("shipwreck-rammers")).toBeVisible();
 }
 
@@ -453,7 +452,8 @@ test('HMS Hawke stays the default: the Olympic\'s own afternoon still ends "She 
   );
   await expect(page.getByTestId("shipwreck-rammers")).toBeHidden();
   // A ship crash, then the HMS Hawke card again, is the story as it was.
-  await page.getByTestId("shipwreck-wreck-crash").click();
+  await page.getByTestId("shipwreck-wreck-close").click();
+  await page.getByTestId("shipwreck-crash-open").click();
   await page.getByTestId("shipwreck-rammer-carpathia").click();
   await page.getByTestId("shipwreck-wreck-button").click();
   await page.getByTestId("shipwreck-wreck-olympic").click();

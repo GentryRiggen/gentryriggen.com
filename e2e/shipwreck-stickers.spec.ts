@@ -56,6 +56,7 @@ test("an older save opens the book with the stickers it earned", async ({
 
   // Back-filled: the crash, the Vasa's treasures, and three stars for both
   // the Carpathia and the Queen Mary.
+  await page.getByTestId("shipwreck-tab-things").click();
   const button = page.getByTestId("shipwreck-stickers-open-book");
   await expect(page.getByTestId("shipwreck-stickers-title-count")).toHaveText(
     `4 / ${ALL_STICKERS.length}`
@@ -119,6 +120,7 @@ test("an older save opens the book with the stickers it earned", async ({
 
   // Her own name in "Make her yours": the sticker slaps on at once.
   await page.setViewportSize(IPAD_MINI_PORTRAIT);
+  await page.getByTestId("shipwreck-tab-ships").click();
   await page.getByTestId("shipwreck-livery").click();
   await page.getByTestId("shipwreck-studio-open").click();
   await page.getByTestId("shipwreck-studio-name").fill("SEA DOG");
@@ -128,6 +130,7 @@ test("an older save opens the book with the stickers it earned", async ({
   await page.waitForTimeout(650);
   await shot(page, "06-slap-on");
   await page.getByTestId("shipwreck-studio-done").click();
+  await page.getByTestId("shipwreck-tab-things").click();
   await expect(page.getByTestId("shipwreck-stickers-title-count")).toHaveText(
     `5 / ${ALL_STICKERS.length}`
   );
@@ -145,9 +148,11 @@ test("walking her decks slaps a sticker on, and a reload keeps it", async ({
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
   await page.evaluate(() => window.__shipwreck!.setShip!("titanic"));
+  await page.getByTestId("shipwreck-tab-things").click();
   await expect(page.getByTestId("shipwreck-stickers-title-count")).toHaveText(
     `0 / ${ALL_STICKERS.length}`
   );
+  await page.getByTestId("shipwreck-tab-ships").click();
   await page.getByTestId("shipwreck-ship-titanic").click();
   await page.getByTestId("shipwreck-real-night").click();
   await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
@@ -165,10 +170,12 @@ test("walking her decks slaps a sticker on, and a reload keeps it", async ({
 
   // Saved: back to the title (the save is written) and reload.
   await page.getByTestId("shipwreck-back").click();
+  await page.getByTestId("shipwreck-tab-things").click();
   await expect(page.getByTestId("shipwreck-stickers-title-count")).toHaveText(
     `1 / ${ALL_STICKERS.length}`
   );
   await page.reload();
+  await page.getByTestId("shipwreck-tab-things").click();
   await expect(page.getByTestId("shipwreck-stickers-title-count")).toHaveText(
     `1 / ${ALL_STICKERS.length}`
   );
@@ -181,6 +188,7 @@ test("the book on a phone", async ({ page, browserName }) => {
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
   await shot(page, "07-phone-title");
+  await page.getByTestId("shipwreck-tab-things").click();
   await page.getByTestId("shipwreck-stickers-open-book").click();
   await page.getByTestId("shipwreck-stickers-open").click();
   const pageEl = page.getByTestId("shipwreck-stickers-page");

@@ -171,6 +171,7 @@ import ShipwreckErrorBoundary from "./ui/ShipwreckErrorBoundary";
 import StickerBook from "./ui/StickerBook";
 import StickerToast from "./ui/StickerToast";
 import TitleScreen from "./ui/TitleScreen";
+import type { TitleTab } from "./ui/TitleTabs";
 import WalkHud from "./ui/WalkHud";
 import { useShipLivery } from "./useShipLivery";
 import { tidyStyle, type ShipStyle } from "@/lib/shipwreck/style";
@@ -447,6 +448,10 @@ export default function Shipwreck() {
   // focus on the way back from a mode, and the ship played last (offered
   // once another is on the stage).
   const [isAllOpen, setAllOpen] = useState(false);
+  // The start screen's place (kept, so a game goes back to Games).
+  const [tab, setTab] = useState<TitleTab>("ships");
+  // The ship the kraken is chosen for (still, on the way back from it).
+  const [krakenShip, setKrakenShip] = useState<ShipId | null>(null);
   const [homeFocus, setHomeFocus] = useState<string | null>(null);
   const [lastPlayed, setLastPlayed] = useState<ShipId | null>(null);
   const hasBrowsed = useRef(false);
@@ -501,7 +506,7 @@ export default function Shipwreck() {
   const previewDone = useStore(playback, (s) => s.done);
   const [albumOpen, setAlbumOpen] = useState(false);
   const isCovered =
-    (screen === "title" && (isAllOpen || albumOpen)) ||
+    (screen === "title" && (isAllOpen || albumOpen || tab !== "ships")) ||
     screen === "stickers" ||
     screen === "challenges";
   const scenePaused = isGame && isCovered && previewDone;
@@ -970,6 +975,14 @@ export default function Shipwreck() {
     },
     [leaveNight]
   );
+  /** A game that takes the stage's place: her model is built again on the
+   *  way back, which is to the tile that opened it. */
+  const openGame = (to: Screen, tile: string) => {
+    settleStage();
+    setHomeFocus(tile);
+    setDrawn(null);
+    setScreen(to);
+  };
   const goEditor = useCallback(() => {
     leaveNight();
     setScreen("editor");
@@ -1003,6 +1016,7 @@ export default function Shipwreck() {
           if (!(SHIP_IDS as readonly string[]).includes(id)) return;
           leaveRef.current();
           pickShip(id as ShipId);
+          setTab("ships");
           setScreen("title");
         },
         setWreck: (id) => {
@@ -1645,34 +1659,26 @@ export default function Shipwreck() {
           isAllOpen={isAllOpen}
           onAllOpen={setAllOpen}
           focusTestId={homeFocus}
-          onBeach={() => {
-            settleStage();
-            setHomeFocus("shipwreck-beach-title");
-            setDrawn(null);
-            setScreen("beach");
-          }}
-          onFilm={() => {
-            settleStage();
-            setHomeFocus("shipwreck-film-open");
-            // The film takes the stage's place, as the bath does.
-            setDrawn(null);
-            setScreen("film");
+          tab={tab}
+          onTab={(to) => {
+            setHomeFocus(null);
+            setTab(to);
           }}
           onKraken={meetKraken}
-          modes={{
-            onShipCrash: () => {
-              // Ram mode for her, as the wreck tray's Ship crash card: the
-              // Hawke crash's waters with the last rammer, or the
-              // Fitzgerald (the Titanic for the Fitzgerald herself).
-              if (wreck !== "olympic") pickWreck("olympic");
-              if (!isRamMode(ship, rammer))
-                chooseRammer(ship === "fitzgerald" ? "titanic" : "fitzgerald");
-            },
-            crashNew: !hasRammed(save),
+          krakenShip={krakenShip}
+          onKrakenShip={setKrakenShip}
+          games={{
+            onUnplug: () => openGame("unplug", "shipwreck-unplug-open"),
+            onBath: () => openGame("bath", "shipwreck-bath-open"),
             onChallenges: () => {
               setHomeFocus("shipwreck-challenges-open");
               setScreen("challenges");
             },
+            onBeach: () => openGame("beach", "shipwreck-beach-title"),
+            onFilm: () => openGame("film", "shipwreck-film-open"),
+            onLineUp: () => openGame("lineup", "shipwreck-lineup-open"),
+          }}
+          things={{
             onStickers: () => {
               setHomeFocus("shipwreck-stickers-open-book");
               setScreen("stickers");
@@ -1680,28 +1686,6 @@ export default function Shipwreck() {
             stickerCount: earnedCount(stickersOf(save)),
             photoCount,
             onPhotos: () => setAlbumOpen(true),
-            onBath: () => {
-              settleStage();
-              setHomeFocus("shipwreck-bath-open");
-              // The bath takes the stage's place, as the line-up does.
-              setDrawn(null);
-              setScreen("bath");
-            },
-            onUnplug: () => {
-              settleStage();
-              setHomeFocus("shipwreck-unplug-open");
-              // It takes the stage's place, as the bath does.
-              setDrawn(null);
-              setScreen("unplug");
-            },
-            onLineUp: () => {
-              settleStage();
-              setHomeFocus("shipwreck-lineup-open");
-              // The line-up takes the stage's place: her model is built
-              // again on the way back.
-              setDrawn(null);
-              setScreen("lineup");
-            },
           }}
           wreck={wreck}
           onWreck={pickWreck}
@@ -1721,6 +1705,7 @@ export default function Shipwreck() {
             )
           }
           onWhatIf={() => {
+            setKrakenShip(null);
             settleStage();
             setHomeFocus(null);
             setScreen("editor");
