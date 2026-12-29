@@ -30,17 +30,52 @@ import {
 
 const SKIN = 0x7db648;
 const SHADE = 0x5f9636;
+const SOLE = 0xa6d072;
 const NAIL = 0xf0e3b0;
+/** He lies facing us, his feet at our end and the ship between them. */
+const GIANT_X = -20;
 const FOAM = 240;
 const BUBBLES = 40;
 
-/** A foot out of the water, its toes left off. */
+/** A foot out of the water, its sole to us and its toes left off. */
 function foot(): Painter {
+  return (
+    new Painter()
+      .add(
+        new CylinderGeometry(9, 13, 60, 24),
+        SKIN,
+        [0, -14, -16],
+        [1, 1, 1],
+        [-0.7, 0, 0]
+      )
+      .add(ball(30, 20), SKIN, [0, 20, 0], [17, 25, 9.5])
+      .add(ball(24, 16), SKIN, [0, 34, 1], [19, 11, 8.5])
+      // The pads: the heel, and under the toes.
+      .add(ball(24, 16), SOLE, [0, 7, 4.5], [11, 9, 7])
+      .add(ball(24, 16), SOLE, [-7, 32, 5], [9.5, 8, 6.5])
+      .add(ball(24, 16), SOLE, [6, 31, 4.6], [10, 7, 6.2])
+  );
+}
+
+/** A knee, bent up out of the water. */
+function knee(): Painter {
   return new Painter()
-    .add(new CylinderGeometry(10, 13, 40, 24), SKIN, [0, -6, -5])
-    .add(ball(30, 20), SKIN, [0, 20, 0], [17, 24, 9.5], [0.14, 0, 0])
-    .add(ball(24, 16), SKIN, [0, 34, 1], [19, 11, 8.5])
-    .add(ball(), SHADE, [6, 6, 6], [3.4, 2.4, 2]);
+    .add(ball(30, 20), SKIN, [0, 6, 0], [16, 19, 16])
+    .add(
+      new CylinderGeometry(13, 15, 70, 24),
+      SKIN,
+      [0, -16, 22],
+      [1, 1, 1],
+      [-0.95, 0, 0]
+    )
+    .add(
+      new CylinderGeometry(15, 19, 70, 24),
+      SKIN,
+      [0, -16, -22],
+      [1, 1, 1],
+      [0.95, 0, 0]
+    )
+    .add(ball(20, 14), SOLE, [0, 13, 9], [8, 7, 6]);
 }
 
 function head(): Painter {
@@ -49,7 +84,10 @@ function head(): Painter {
     .add(ball(30, 20), SKIN, [0, -20, 8], [33, 20, 28])
     .add(ball(24, 16), SHADE, [0, -3, 35], [9.5, 8, 9])
     .add(new CylinderGeometry(17, 22, 44, 28), SKIN, [0, -44, -4])
-    .add(ball(36, 18), SKIN, [0, -72, -6], [62, 22, 26])
+    .add(ball(36, 18), SKIN, [0, -58, -6], [64, 22, 24])
+    // His tummy, an island.
+    .add(ball(36, 20), SKIN, [0, -54, 36], [35, 23, 27])
+    .add(ball(14, 10), SHADE, [0, -36, 50], [4, 3, 3.4])
     // A big grin with a gap in it.
     .add(ball(30, 14), 0x55202a, [0, -20, 29], [19, 7.5, 8]);
   for (const x of [-9, -3, 9])
@@ -61,9 +99,9 @@ function head(): Painter {
       .add(
         new CylinderGeometry(1.9, 1.9, 19, 10),
         0x2f4c1c,
-        [s * 14, 23, 29],
+        [s * 14, 21, 32],
         [1, 1, 1],
-        [0.2, 0, Math.PI / 2 + s * 0.24]
+        [0.2, 0, Math.PI / 2 - s * 0.12]
       )
       .add(ball(20, 14), SKIN, [s * 38, 0, -2], [8, 13, 5], [0, s * -0.5, 0])
       .add(
@@ -75,10 +113,10 @@ function head(): Painter {
       );
   }
   // A shower cap, spotted.
-  p.add(ball(44, 26), 0xf27fb0, [0, 25, -5], [40, 27, 37]).add(
+  p.add(ball(44, 26), 0xf27fb0, [0, 30, -5], [40, 27, 37]).add(
     new TorusGeometry(35, 4.4, 12, 48),
     0xffa9cd,
-    [0, 19, -3],
+    [0, 27, -3],
     [1.08, 1, 1.2],
     [Math.PI / 2 - 0.16, 0, 0]
   );
@@ -89,7 +127,7 @@ function head(): Painter {
     p.add(
       ball(12, 8),
       0xffffff,
-      [Math.cos(a) * r * 39.4, 25 + up * 26.6, -5 + Math.sin(a) * r * 36.4],
+      [Math.cos(a) * r * 39.4, 30 + up * 26.6, -5 + Math.sin(a) * r * 36.4],
       [4.2, 4.2, 4.2]
     );
   }
@@ -216,12 +254,12 @@ export function createBath({ duckM }: Tools): Place {
 
   const skin = bin.paint(0.55);
   const feet = new Group();
-  feet.position.set(-92, 0, -72);
+  feet.position.set(GIANT_X, -5, 34);
   const footG = bin.keep(foot().geometry());
   const pair = [-1, 1].map((s) => {
     const f = new Group();
-    f.position.x = s * 25;
-    f.rotation.set(-0.12, 0.28, s * -0.12);
+    f.position.x = s * 67;
+    f.rotation.set(-0.16, s * -0.24, s * -0.12);
     const m = bin.mesh(footG, skin);
     m.scale.x = s;
     f.add(m);
@@ -231,7 +269,9 @@ export function createBath({ duckM }: Tools): Place {
   const toeG = bin.keep(
     new Painter()
       .add(ball(20, 14), SKIN, [0, 3, 0], [4.8, 7.4, 5])
-      .add(ball(14, 10), NAIL, [0, 6.4, 3.6], [3, 3.2, 1.7], [-0.3, 0, 0])
+      .add(ball(16, 12), SOLE, [0, 4, 2.4], [3.6, 5, 3.4])
+      // The nails are round the back, where he can see them.
+      .add(ball(14, 10), NAIL, [0, 6.4, -3.6], [3, 3.2, 1.7], [0.3, 0, 0])
       .geometry()
   );
   const toes = pair.map((f) => {
@@ -240,6 +280,14 @@ export function createBath({ duckM }: Tools): Place {
     return m;
   });
   group.add(feet);
+  const kneeG = bin.keep(knee().geometry());
+  const knees = [-1, 1].map((s) => {
+    const m = bin.mesh(kneeG, skin);
+    m.position.set(GIANT_X + s * 56, 0, -34);
+    m.rotation.y = s * 0.1;
+    group.add(m);
+    return m;
+  });
 
   const duck = new Group();
   const big = bin.mesh(duckGeometry("giant"), duckM);
@@ -272,7 +320,7 @@ export function createBath({ duckM }: Tools): Place {
       : pseudo(i) * Math.PI * 2;
     const r = isEdge ? 118 + 24 * pseudo(i, 1) : 0;
     // Two rafts of it, adrift.
-    const raft = i % 2 ? [66, 44] : [-34, -72];
+    const raft = i % 2 ? [104, 6] : [-118, -26];
     const off = 26 * Math.sqrt(pseudo(i, 2));
     return {
       x: isEdge ? Math.cos(a) * r * 1.32 : raft[0] + Math.cos(a) * off * 1.3,
@@ -296,8 +344,9 @@ export function createBath({ duckM }: Tools): Place {
     haze: 0.0004,
     sun: { from: [-0.45, 0.8, 0.55], power: 2.9, color: 0xfff0d4 },
     light: { sky: 0xfff6e6, ground: 0x86b3b5, power: 1.1 },
-    ship: { size: 0.78, from: [40, 72, -114], at: [-4, 0, 14], yaw: 0.2 },
+    ship: { size: 0.78, from: [40, 72, -114], at: [GIANT_X, 0, 22], yaw: 0.2 },
     eye: [0, 96, 214],
+    rise: 170,
     look: [0, 34, -34],
     update(show: Show) {
       const { t, all } = show;
@@ -322,6 +371,9 @@ export function createBath({ duckM }: Tools): Place {
           2 * Math.sin(t * 0.9 + k) +
           14 * wag * Math.abs(Math.sin(t * 13 + k * 1.6));
         f.rotation.z = (k ? -0.12 : 0.12) + 0.34 * wag * Math.sin(t * 17 + k);
+        knees[k].position.y =
+          1.5 * Math.sin(t * 0.9 + k) +
+          5 * wag * Math.abs(Math.sin(t * 13 + k * 1.6));
         const m = toes[k];
         for (let i = 0; i < 5; i += 1) {
           // The big one is on the inside.
@@ -341,7 +393,7 @@ export function createBath({ duckM }: Tools): Place {
         m.instanceMatrix.needsUpdate = true;
       });
       if (wag > 0.2 && Math.random() < 0.5)
-        show.splash(-92 + 30 * Math.sin(t * 9), 3, -66, 3, 1.3);
+        show.splash(GIANT_X + (Math.random() < 0.5 ? -67 : 67), 3, 40, 3, 1.3);
 
       const q = show.since("duck");
       const press = hump(q, 0.34) - 0.5 * hump(q - 0.34, 0.24);
@@ -361,7 +413,7 @@ export function createBath({ duckM }: Tools): Place {
       // Off it shoots, up the side and back down.
       const z = show.since("soap");
       const go = z < 2.6 ? z / 2.6 : 0;
-      const a = 2.55 + go * Math.PI * 2;
+      const a = 0.72 + go * Math.PI * 2;
       const wide = 1 + 0.12 * Math.sin(go * Math.PI);
       soap.position.set(
         Math.cos(a) * 118 * wide,
@@ -377,7 +429,7 @@ export function createBath({ duckM }: Tools): Place {
 
       // Up he comes.
       const up = all < 0 ? 0 : ease(all / 1.5);
-      giant.position.set(26, -84 + 130 * up + 2 * Math.sin(t * 1.3), -84);
+      giant.position.set(GIANT_X, -84 + 130 * up + 2 * Math.sin(t * 1.3), -84);
       giant.rotation.set(
         0.12 + 0.05 * Math.sin(t * 2.1),
         -0.12 + 0.18 * Math.sin(t * 0.9),
@@ -385,15 +437,15 @@ export function createBath({ duckM }: Tools): Place {
       );
       giant.visible = all >= 0;
       if (all >= 0 && all < 1.6)
-        show.splash(26 + 40 * Math.sin(t * 31), 4, -70, 6, 2.6);
+        show.splash(GIANT_X + 40 * Math.sin(t * 31), 4, -70, 6, 2.6);
 
       puffs.forEach((f, i) => {
         // Pushed aside where he comes up.
-        const near = Math.hypot(f.x - 26, f.z + 84) < 58 ? up : 0;
+        const near = Math.hypot(f.x - GIANT_X, f.z + 84) < 58 ? up : 0;
         put(
           foam,
           i,
-          f.x + near * (f.x > 26 ? 26 : -26),
+          f.x + near * (f.x > GIANT_X ? 26 : -26),
           f.y + 1.2 * Math.sin(t * 1.1 + i),
           f.z + near * 14,
           f.size

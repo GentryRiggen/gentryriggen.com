@@ -53,6 +53,8 @@ export interface Place {
   /** Lifted off the water by something, and turned. */
   lift?: (show: Show) => { up: number; roll: number };
   eye: Three;
+  /** How much higher to look from on an upright phone, to see over a rim. */
+  rise?: number;
   look: Three;
   dispose(): void;
 }
