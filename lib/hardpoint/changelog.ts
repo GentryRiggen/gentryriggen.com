@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.101.0",
+    date: "2026-12-29",
+    title: "Your service file",
+    highlights: [
+      "Everything you've done, on one page: the highest rank you've reached with each faction, your ranked wins and win rate, duels won, your longest serving cards and every commander you've beaten.",
+      "It counts what you've collected too: special cards, looks, puzzles, decorated cards and your best Scrapyard run, each against all there is to have.",
+      "Open it from the Hangar, on the You tab. For now it's only for you. Other pilots get theirs soon, and then you can read each other's.",
+    ],
+  },
+  {
     version: "0.100.0",
     date: "2026-12-26",
     title: "The menu",
