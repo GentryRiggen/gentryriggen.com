@@ -19,11 +19,18 @@ export type UnplugSound =
   | "song"
   | "scuttle"
   | "splutter"
-  | "bigsplash";
+  | "bigsplash"
+  | "grab"
+  | "gold"
+  | "splat"
+  | "zoom"
+  | "bonk";
 
 const LEVEL = 0.8;
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
-function playUnplug(e: VoiceEngine, sound: UnplugSound): void {
+/** `n`: how many ducks in a row, so the squeaks climb. */
+function playUnplug(e: VoiceEngine, sound: UnplugSound, n = 0): void {
   const t = e.ctx.currentTime + 0.02;
   const wet = (
     at: number,
@@ -161,6 +168,35 @@ function playUnplug(e: VoiceEngine, sound: UnplugSound): void {
         note(at + 0.05, 0.05, 1200, 700, 0.05, "square");
       }
       break;
+    case "grab": {
+      // A squeaky duck, one note up a happy scale for each in a row.
+      const f = 520 * 2 ** (SCALE[n % SCALE.length] / 12);
+      note(0, 0.09, f, f * 1.45, 0.13, "triangle");
+      note(0.06, 0.12, f * 1.5, f * 1.1, 0.09);
+      break;
+    }
+    case "gold":
+      [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => {
+        const f = 523 * 2 ** (k / 12);
+        note(i * 0.06, 0.35, f, f, 0.1, "triangle");
+      });
+      break;
+    case "splat":
+      wet(0, 0.4, 900, 220, 0.3, undefined, 0.7);
+      note(0, 0.35, 260, 70, 0.2, "sawtooth");
+      wet(0.1, 0.5, 400, 900, 0.14, 0.05);
+      break;
+    case "zoom":
+      wet(0, 1.3, 400, 3600, 0.2);
+      note(0, 0.7, 220, 1250, 0.1, "triangle");
+      break;
+    case "bonk":
+      note(0, 0.9, 330, 300, 0.24, "triangle");
+      note(0, 1.4, 787, 780, 0.09);
+      note(0, 1.1, 1343, 1330, 0.05);
+      low(0, 0.7, 380, 0.4);
+      note(0.5, 0.4, 700, 1500, 0.06, "triangle");
+      break;
     case "bigsplash":
       low(0, 2.4, 520, 0.42);
       wet(0, 2.6, 700, 2600, 0.2);
@@ -219,9 +255,9 @@ export function useUnplugSound(
     return bus.current;
   }, [engine, isOn, quiet]);
   const play = useCallback(
-    (sound: UnplugSound) => {
+    (sound: UnplugSound, n?: number) => {
       const b = own();
-      if (b) playUnplug({ ...b.of, bus: b.gain }, sound);
+      if (b) playUnplug({ ...b.of, bus: b.gain }, sound, n);
     },
     [own]
   );

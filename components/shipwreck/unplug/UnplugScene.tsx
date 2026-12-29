@@ -4,6 +4,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Box3,
   CylinderGeometry,
   DirectionalLight,
   FogExp2,
@@ -50,9 +51,17 @@ import {
   type UnplugRun,
 } from "@/lib/shipwreck/unplug/run";
 import { isHeap, type SeabedVisit } from "@/lib/shipwreck/unplug/finds";
+import {
+  CRUISE,
+  PIPE_R,
+  stepRide,
+  type Ride,
+  type RideEvent,
+} from "@/lib/shipwreck/unplug/ride";
 import { hideGeometry } from "../beach/world";
 import { duckGeometry } from "../scene/toys/toyGeometry";
 import { weedHeap, Zoo, type Creature } from "./creatures";
+import { DrainView, newPose } from "./DrainView";
 import { createWorld, groundAt, smooth, SUN } from "./world";
 
 export const MAX_DUCKS = 60;
@@ -70,6 +79,9 @@ export interface UnplugStage {
   /** Rubber ducks thrown in, and gone down the hole. */
   thrown: number;
   gone: number;
+  /** The ride down the drain, and how far she is steered (-1 to 1). */
+  ride: Ride | null;
+  steer: number;
 }
 
 export interface UnplugInfo {
@@ -95,6 +107,7 @@ interface UnplugSceneProps {
   escaped: number;
   isReducedMotion: boolean;
   onEvents: (events: UnplugEvent[]) => void;
+  onRide: (events: RideEvent[]) => void;
   onDuckGone: () => void;
   onSplash: () => void;
   pickRef: { current: ((u: number, v: number) => string | null) | null };
@@ -132,6 +145,8 @@ interface Afloat {
   lean: number;
   /** 0 afloat, 1 sitting on the bottom. */
   aground: number;
+  /** How high she stands over the water, drawn `length` long. */
+  tall: number;
 }
 
 function buildShip(
@@ -165,7 +180,9 @@ function buildShip(
       o.receiveShadow = true;
     }
   });
-  return { root, model, draught: spec.draught * k };
+  root.updateMatrixWorld(true);
+  const tall = new Box3().setFromObject(root).max.y;
+  return { root, model, draught: spec.draught * k, tall };
 }
 
 const DUCK_L = 1.5;
@@ -420,6 +437,7 @@ function Stage({
   escaped,
   isReducedMotion,
   onEvents,
+  onRide,
   onDuckGone,
   onSplash,
   pickRef,
@@ -493,7 +511,7 @@ function Stage({
       spark.material,
       sun
     );
-    return { bin, plug, tap, ducks, bubbles, sun, sky, spark };
+    return { bin, plug, tap, duckG, duckM, ducks, bubbles, sun, sky, spark };
   }, []);
 
   /** The ships: built here, a frame apart, and posed in the frame loop. */
@@ -523,19 +541,23 @@ function Stage({
     openAt: new Map<string, number>(),
     octopus: { from: null as Vector3 | null, at: 0, n: 0 },
     splashed: false,
+    drain: null as DrainView | null,
+    roll: 0,
+    bonkT: 0,
   });
   const live = useRef({ visit, opened, taken, held, escaped });
   useEffect(() => {
     live.current = { visit, opened, taken, held, escaped };
     s.current.sparkT = 0;
   }, [visit, opened, taken, held, escaped]);
-  const calls = useRef({ onEvents, onDuckGone, onSplash, onReady });
+  const calls = useRef({ onEvents, onRide, onDuckGone, onSplash, onReady });
   useEffect(() => {
-    calls.current = { onEvents, onDuckGone, onSplash, onReady };
+    calls.current = { onEvents, onRide, onDuckGone, onSplash, onReady };
   });
 
   useEffect(() => {
     const p = parts;
+    const drained = s.current;
     const added = [
       world.group,
       p.plug.group,
@@ -562,6 +584,7 @@ function Stage({
       env.dispose();
       pmrem.dispose();
       world.dispose();
+      drained.drain?.dispose();
       for (const x of p.bin) x.dispose();
     };
   }, [parts, scene, world, gl]);
@@ -763,6 +786,24 @@ function Stage({
     const t = me.t;
     const calm = isReducedMotion ? 0.35 : 1;
 
+    const isRiding = run.phase === "ride" && st.ride !== null;
+    if (isRiding !== (me.drain?.group.visible ?? false)) {
+      world.group.visible = !isRiding;
+      if (!isRiding && me.drain) {
+        scene.remove(me.drain.group);
+        me.drain.dispose();
+        me.drain = null;
+        cam.up.set(0, 1, 0);
+        me.cut = true;
+        parts.sun.intensity = 3.1;
+        built.star?.root.scale.setScalar(1);
+      }
+    }
+    if (isRiding && st.ride && built.star) {
+      goDown(st.ride, built.star);
+      return;
+    }
+
     if (run.heaves > me.heaves) me.kick = 1;
     me.heaves = run.heaves;
     if (run.shoves > me.shoves) {
@@ -796,6 +837,127 @@ function Stage({
     if (!me.ready && isBuilt && t > 0.15) {
       me.ready = true;
       calls.current.onReady();
+    }
+
+    /** Down the drain, right behind her. */
+    function goDown(ride: Ride, ship: Afloat) {
+      if (me.drain?.course !== ride.course) {
+        if (me.drain) {
+          scene.remove(me.drain.group);
+          me.drain.dispose();
+        }
+        me.drain = new DrainView(ride.course, parts.duckG, parts.duckM);
+        scene.add(me.drain.group);
+        me.cut = true;
+        me.roll = 0;
+        me.bonkT = 0;
+        parts.sun.intensity = 2.2;
+      }
+      const drain = me.drain;
+      const events = stepRide(ride, dt * (isReducedMotion ? 0.6 : 1), st.steer);
+      if (events.length > 0) calls.current.onRide(events);
+      for (const o of [parts.plug.group, parts.tap.root, parts.spark])
+        o.visible = false;
+      parts.ducks.count = 0;
+      for (const f of built.fleet) f.root.visible = false;
+      drain.update(ride, t, dt);
+
+      // Riding the wall: nose to where she is steered, a shiver when hit.
+      const root = ship.root;
+      const size = Math.min(0.25, 13 / Math.max(1, ship.tall));
+      const hit = Math.exp(-ride.sinceSplat * 3.5);
+      if (ride.isDone) me.bonkT += dt;
+      const bonk = Math.exp(-me.bonkT * 2.4);
+      const s =
+        ride.s -
+        (ride.isDone ? 7 * Math.sin(Math.min(1, me.bonkT * 3) * Math.PI) : 0);
+      drain.wallAt(
+        s,
+        ride.a,
+        1 + 0.4 * Math.sin(t * 9) + 2.4 * hit * Math.abs(Math.sin(t * 22)),
+        V,
+        Q
+      );
+      root.visible = true;
+      root.position.copy(V);
+      Q2.setFromAxisAngle(Y, -0.17 * ride.w);
+      root.quaternion.copy(Q).multiply(Q2);
+      Q2.setFromAxisAngle(
+        X,
+        0.13 * ride.w +
+          0.5 * hit * Math.sin(t * 25) +
+          (ride.isDone ? 0.3 * bonk * Math.sin(t * 40) : 0)
+      );
+      root.quaternion.multiply(Q2);
+      root.scale.setScalar(size);
+
+      // Spray behind her and off her bow.
+      const n = ride.isDone ? (me.bonkT < 0.5 ? 8 : 0) : ride.zoom > 0 ? 5 : 3;
+      for (let i = 0; i < n; i += 1) {
+        const b = DROPS[(dropAt = (dropAt + 1) % BUBBLES)];
+        const off = (Math.random() - 0.5) * 100 * size;
+        drain.wallAt(
+          s + off,
+          ride.a + (Math.random() - 0.5) * 0.5,
+          0.6,
+          b.p,
+          Q2
+        );
+        b.v
+          .set(
+            ride.v * (0.55 + 0.4 * Math.random()),
+            5 + 13 * Math.random(),
+            (Math.random() - 0.5) * 22
+          )
+          .applyQuaternion(Q2);
+        b.up = 0;
+        b.life = 0.7;
+        b.size = 0.16 + 0.42 * Math.random();
+      }
+      drawDrops();
+
+      // The camera leans with her, less at the bottom than up the wall.
+      const lean = ride.a - (isReducedMotion ? 0.9 : 0.5) * Math.sin(ride.a);
+      me.roll = me.cut
+        ? lean
+        : me.roll + (lean - me.roll) * (1 - Math.exp(-dt * 5));
+      const tallView = Math.max(0, 1.2 - cam.aspect);
+      const back = 45 + tallView * 14 - 5 * Math.min(1, ride.zoom);
+      const eye = drain.poseAt(Math.max(1, ride.s - back), POSE);
+      SIDE.crossVectors(eye.ahead, eye.up);
+      UPWARD.copy(eye.up)
+        .multiplyScalar(Math.cos(me.roll))
+        .addScaledVector(SIDE, -Math.sin(me.roll));
+      cam.position.copy(eye.at).addScaledVector(UPWARD, PIPE_R * 0.42);
+      if (!isReducedMotion)
+        cam.position.addScaledVector(SIDE, hit * 1.6 * Math.sin(t * 45));
+      const to = drain.poseAt(ride.s + 34, POSE);
+      SIDE.crossVectors(to.ahead, to.up);
+      UPWARD.copy(to.up)
+        .multiplyScalar(Math.cos(me.roll))
+        .addScaledVector(SIDE, -Math.sin(me.roll));
+      cam.up.copy(UPWARD);
+      // She rides over the buttons, and over the words at the end.
+      const low = 6 + 7 * smooth(0.6, 1.8, me.bonkT) + tallView * 2;
+      cam.lookAt(V.copy(to.at).addScaledVector(UPWARD, -low));
+      const fov =
+        66 +
+        tallView * 14 +
+        (isReducedMotion ? 0 : (22 * (ride.v - CRUISE)) / 70);
+      cam.fov = me.cut
+        ? fov
+        : cam.fov + (fov - cam.fov) * (1 - Math.exp(-dt * 4));
+      cam.updateProjectionMatrix();
+      me.cut = false;
+
+      const fog = scene.fog as FogExp2;
+      fog.color.setHex(0x0a1c20);
+      fog.density = 0.0024;
+      parts.sun.target.position.copy(root.position);
+      parts.sun.position
+        .copy(root.position)
+        .addScaledVector(UPWARD, 150)
+        .addScaledVector(to.ahead, -110);
     }
 
     function movePlug() {
@@ -1122,6 +1284,9 @@ function Stage({
         );
       if (run.phase === "fill" && me.splashed && run.t - SHIP_OUT_AT_S < 2)
         splash(Math.sin(t * 50) * 26, run.level, Math.cos(t * 50) * 26, 7, 2.1);
+      drawDrops();
+    }
+    function drawDrops() {
       DROPS.forEach((b, i) => {
         b.life -= dt;
         if (b.life > 0) {
@@ -1396,6 +1561,7 @@ const DROPS = Array.from({ length: BUBBLES }, () => ({
   up: 0,
 }));
 let dropAt = 0;
+const POSE = newPose();
 const FORE = new Vector3();
 const SIDE = new Vector3();
 const UPWARD = new Vector3();

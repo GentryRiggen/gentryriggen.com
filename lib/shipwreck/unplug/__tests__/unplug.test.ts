@@ -17,6 +17,8 @@ import {
   HEAVES,
   newRun,
   refill,
+  ride,
+  rideOver,
   shove,
   SHOVES,
   starOf,
@@ -52,17 +54,28 @@ describe("pulling the plug", () => {
     expect(run.level).toBe(STUCK_Y);
     for (let i = 0; i < SHOVES; i += 1) seen.push(...shove(run));
     play(20);
+    // After her, down the drain; the sea waits, and goes on after.
+    expect(run.phase).toBe("ride");
+    rideOver(run);
+    expect(run.phase).toBe("gulp");
+    play(20);
     expect(run.phase).toBe("dry");
     expect(run.level).toBe(DRY_Y);
     seen.push(...refill(run));
     play(30);
     expect(run.phase).toBe("full");
     expect(run.level).toBe(0);
+    // Again, for fun: it ends where it began.
+    expect(ride(run)).toEqual(["ride"]);
+    expect(ride(run)).toEqual([]);
+    rideOver(run);
+    expect(run.phase).toBe("full");
     expect(seen.filter((e) => e !== "heave" && e !== "shove")).toEqual([
       "pop",
       "whirl",
       "stuck",
       "gulp",
+      "ride",
       "slurp",
       "dry",
       "plug",

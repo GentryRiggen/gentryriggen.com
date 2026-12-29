@@ -201,6 +201,8 @@ export interface ShipwreckSave {
   /** Found on the sea bed with the plug out (1.96, `unplug/finds.ts`).
    *  Optional, so no new save version. */
   seabed?: string[];
+  /** The most rubber ducks grabbed riding the drain (1.97). Optional too. */
+  drainBest?: number;
 }
 
 /** The people shown: everybody jumping in unless somebody chose fewer; on
@@ -265,6 +267,14 @@ export function withSeabed(
   const had = save.seabed ?? [];
   const more = found.filter((id) => !had.includes(id));
   return more.length > 0 ? { ...save, seabed: [...had, ...more] } : save;
+}
+
+/** The save with this many ducks from a ride down the drain, if it's more. */
+export function withDrainBest(
+  save: ShipwreckSave,
+  ducks: number
+): ShipwreckSave {
+  return ducks > (save.drainBest ?? 0) ? { ...save, drainBest: ducks } : save;
 }
 
 /** A challenge's stars as the save keeps them (none won: no entry). */
@@ -604,6 +614,9 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (surprises.length > 0) save.surprises = surprises;
   const seabed = parseSurprises(raw.seabed);
   if (seabed.length > 0) save.seabed = seabed;
+  const best = raw.drainBest;
+  if (typeof best === "number" && Number.isInteger(best))
+    if (best > 0 && best < 1000) save.drainBest = best;
   return { save, newer: raw.v > SAVE_VERSION };
 }
 
@@ -1325,18 +1338,21 @@ export function persistSave(
     }
     if (parsed?.newer) return { ok: false, save, newer: true };
     if (parsed)
-      merged = withSurprises(
-        withSeabed(
-          withStoredStickers(
-            withStoredStars(
-              withStoredFound(save, parsed.save.found),
-              parsed.save.stars
+      merged = withDrainBest(
+        withSurprises(
+          withSeabed(
+            withStoredStickers(
+              withStoredStars(
+                withStoredFound(save, parsed.save.found),
+                parsed.save.stars
+              ),
+              parsed.save
             ),
-            parsed.save
+            parsed.save.seabed ?? []
           ),
-          parsed.save.seabed ?? []
+          parsed.save.surprises ?? []
         ),
-        parsed.save.surprises ?? []
+        parsed.save.drainBest ?? 0
       );
     else if (!backUp(text, storage, nowMs))
       return { ok: false, save, newer: false };

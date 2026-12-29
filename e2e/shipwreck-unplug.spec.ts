@@ -45,6 +45,25 @@ test("pulls the plug, looks about the sea bed and fills it up", async ({
   await expect(root).toHaveAttribute("data-phase", "stuck");
   for (let i = 0; i < 6; i += 1)
     await page.getByTestId("shipwreck-unplug-shove").click();
+  await skip(2);
+  await expect(root).toHaveAttribute("data-phase", "ride");
+  // Down the drain: a hand on the button, and on to the tap.
+  const right = (await page
+    .getByTestId("shipwreck-unplug-steer-right")
+    .boundingBox())!;
+  await page.mouse.move(right.x + 20, right.y + 20);
+  await page.mouse.down();
+  await skip(3);
+  await page.mouse.up();
+  await skip(50);
+  await expect(page.getByTestId("shipwreck-unplug-rode")).toContainText(
+    "BONK!"
+  );
+  const best = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("shipwreck:v1")!).drainBest
+  );
+  expect(best).toBeGreaterThan(0);
+  await page.getByTestId("shipwreck-unplug-ride-on").click();
   await skip(12);
   await expect(root).toHaveAttribute("data-phase", "dry");
 

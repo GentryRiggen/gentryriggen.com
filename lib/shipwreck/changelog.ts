@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.97.0",
+    date: "2026-12-29",
+    title: "Ride the drain!",
+    highlights: [
+      "In Unplug!, when your ship goes GULP down the plug hole, you go with her. It's a giant twisting water slide!",
+      "Touch the left or right to steer up the walls. Go fast enough and you can ride right round the ceiling",
+      "Whizz past the bathroom tiles, through the gunky bit where things look out at you, round the loop the loop, and through the middle of the Earth",
+      "Grab the rubber ducks. Mind the hairballs, slide on the soap, and look on the ceiling for the golden duck: it counts for ten",
+      "The pipe is different every time, and the game remembers your best ride. Once you've been down, you can ride it whenever you like",
+    ],
+  },
+  {
     version: "1.96.0",
     date: "2026-12-29",
     title: "Unplug the ocean!",

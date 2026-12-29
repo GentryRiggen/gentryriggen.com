@@ -32,6 +32,8 @@ import {
   HEAVES,
   newRun,
   refill,
+  ride,
+  rideOver,
   shove,
   SHOVES,
   starOf,
@@ -39,6 +41,12 @@ import {
   type UnplugEvent,
   type UnplugPhase,
 } from "@/lib/shipwreck/unplug/run";
+import {
+  GOLD_WORTH,
+  newRide,
+  stepRide,
+  type RideEvent,
+} from "@/lib/shipwreck/unplug/ride";
 import * as say from "@/lib/shipwreck/unplug/words";
 import Icon from "../ui/Icon";
 import ShipwreckErrorBoundary from "../ui/ShipwreckErrorBoundary";
@@ -55,6 +63,9 @@ interface UnplugProps {
   /** Everything ever found on the sea bed (the save's). */
   found?: readonly string[];
   onFound: (id: string) => void;
+  /** The most ducks grabbed riding the drain, and a ride's own. */
+  drainBest?: number;
+  onRode: (ducks: number) => void;
   isSoundOn: boolean;
   onSound: () => void;
   engine: () => VoiceEngine | null;
@@ -86,6 +97,8 @@ const newStage = (): UnplugStage => ({
   throws: [],
   thrown: 0,
   gone: 0,
+  ride: null,
+  steer: 0,
 });
 
 /**
@@ -100,6 +113,8 @@ export default function Unplug({
   styles,
   found = NONE,
   onFound,
+  drainBest = 0,
+  onRode,
   isSoundOn,
   onSound,
   engine,
@@ -126,6 +141,13 @@ export default function Unplug({
   const [escaped, setEscaped] = useState(0);
   const [said, setSaid] = useState<string>(say.HELLO);
   const [ducks, setDucks] = useState(0);
+  /** Ducks grabbed on this ride, and how it ended. */
+  const [grabbed, setGrabbed] = useState(0);
+  const [rode, setRode] = useState<{
+    ducks: number;
+    isBest: boolean;
+    isBetween: boolean;
+  } | null>(null);
   const [isReady, setReady] = useState(false);
   const pickRef = useRef<((u: number, v: number) => string | null) | null>(
     null
@@ -164,6 +186,14 @@ export default function Unplug({
             break;
           case "gulp":
             play("gulp");
+            break;
+          case "ride":
+            stage.current.ride = newRide(Math.random());
+            stage.current.steer = 0;
+            setGrabbed(0);
+            setRode(null);
+            play("zoom");
+            setSaid(say.RIDE_WORDS);
             break;
           case "slurp":
             play("burp");
@@ -204,6 +234,74 @@ export default function Unplug({
     [play, bath, name]
   );
 
+  const hearRide = useCallback(
+    (events: readonly RideEvent[]) => {
+      const r = stage.current.ride;
+      if (!r) return;
+      for (const e of events) {
+        if (e === "duck") play("grab", r.row - 1);
+        else if (e === "gold") play("gold");
+        else if (e === "splat") play("splat");
+        else if (e === "soap" || e === "loop") play("zoom");
+        else if (e === "bonk") {
+          play("bonk");
+          onRode(r.ducks);
+          setRode({
+            ducks: r.ducks,
+            isBest: r.ducks > drainBest,
+            isBetween: stage.current.run.rideFrom === "gulp",
+          });
+          setSaid("");
+        }
+        if (say.RIDE_SAID[e] && !(e === "spin" && r.spins > 1))
+          setSaid(say.RIDE_SAID[e]);
+      }
+      setGrabbed(r.ducks);
+    },
+    [play, onRode, drainBest]
+  );
+  const goRiding = useCallback(() => hear(ride(stage.current.run)), [hear]);
+  const getOff = () => {
+    const s = stage.current;
+    // What she grabbed comes out of the tap with her.
+    if (s.run.rideFrom === "gulp") s.thrown += s.ride?.ducks ?? 0;
+    rideOver(s.run);
+    s.ride = null;
+    s.steer = 0;
+    setRode(null);
+    setSaid(s.run.phase === "ready" ? say.HELLO : "");
+    setPhase(s.run.phase);
+  };
+  const steerBy = useCallback((to: number) => {
+    stage.current.steer = to;
+  }, []);
+  // Left and right on a keyboard.
+  useEffect(() => {
+    if (phase !== "ride") return;
+    const held = new Set<string>();
+    const way = (e: KeyboardEvent) =>
+      e.key === "ArrowLeft" || e.key === "a"
+        ? "left"
+        : e.key === "ArrowRight" || e.key === "d"
+          ? "right"
+          : null;
+    const turn = (e: KeyboardEvent) => {
+      const w = way(e);
+      if (!w) return;
+      e.preventDefault();
+      if (e.type === "keydown") held.add(w);
+      else held.delete(w);
+      stage.current.steer =
+        (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
+    };
+    window.addEventListener("keydown", turn);
+    window.addEventListener("keyup", turn);
+    return () => {
+      window.removeEventListener("keydown", turn);
+      window.removeEventListener("keyup", turn);
+    };
+  }, [phase]);
+
   // The water's roar follows the whirlpool and the tap.
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -211,14 +309,21 @@ export default function Unplug({
       if (document.hidden) return roar(0);
       const isTap =
         run.phase === "fill" && run.t > 2.3 && (run.t < 7.5 || run.t > 9.5);
+      if (run.phase === "ride") {
+        const v = stage.current.ride?.v ?? 0;
+        return roar(Math.min(1, v / 150));
+      }
       roar(isTap ? 0.7 : run.phase === "stuck" ? 0.15 : run.whirl);
     }, 150);
     return () => window.clearInterval(timer);
   }, [roar]);
   // Words said on the sea bed get out of the way of the view.
   useEffect(() => {
-    if (phase !== "dry" || !said) return;
-    const timer = window.setTimeout(() => setSaid(""), 6500);
+    if ((phase !== "dry" && phase !== "ride") || !said) return;
+    const timer = window.setTimeout(
+      () => setSaid(""),
+      phase === "ride" ? 2600 : 6500
+    );
     return () => window.clearTimeout(timer);
   }, [phase, said]);
   // There she goes.
@@ -227,6 +332,11 @@ export default function Unplug({
     const timer = window.setTimeout(() => setSaid(say.goingWords(name)), 13500);
     return () => window.clearTimeout(timer);
   }, [phase, name]);
+
+  useEffect(() => {
+    // Less motion: the ride is there to choose, never a surprise.
+    if (isReducedMotion) stage.current.run.hasRidden = true;
+  }, [isReducedMotion]);
 
   const pull = useCallback(() => hear(heave(stage.current.run)), [hear]);
   const push = useCallback(() => hear(shove(stage.current.run)), [hear]);
@@ -287,7 +397,7 @@ export default function Unplug({
   };
   const again = () => {
     const s = stage.current;
-    s.run = newRun();
+    s.run = { ...newRun(), hasRidden: isReducedMotion };
     s.thrown = 0;
     s.gone = 0;
     setDucks(0);
@@ -303,10 +413,14 @@ export default function Unplug({
   useEffect(() => {
     if (
       isReady &&
-      (held || phase === "full" || phase === "stuck" || phase === "ready")
+      (held ||
+        rode ||
+        phase === "full" ||
+        phase === "stuck" ||
+        phase === "ready")
     )
       mainRef.current?.focus({ preventScroll: true });
-  }, [held, phase, isReady]);
+  }, [held, rode, phase, isReady]);
 
   useEffect(() =>
     createTestHooks<ShipwreckUnplugHooks>("__shipwreckUnplug", {
@@ -329,12 +443,21 @@ export default function Unplug({
             angle: t.angle,
           })),
           finds: visit.finds,
+          ride: stage.current.ride && {
+            s: stage.current.ride.s,
+            ducks: stage.current.ride.ducks,
+            isDone: stage.current.ride.isDone,
+          },
         };
       },
       spot: (id) => infoRef.current?.().spotOf(id) ?? null,
       skip: (seconds) => {
-        for (let s = 0; s < seconds; s += 1 / 30)
-          hear(step(stage.current.run, 1 / 30));
+        for (let s = 0; s < seconds; s += 1 / 30) {
+          const r = stage.current.ride;
+          if (r && stage.current.run.phase === "ride")
+            hearRide(stepRide(r, 1 / 30, stage.current.steer));
+          else hear(step(stage.current.run, 1 / 30));
+        }
       },
       look: (angle, pitch) => {
         lookTo(angle);
@@ -361,9 +484,15 @@ export default function Unplug({
       (e.clientY - box.top) / box.height,
     ] as const;
   };
+  /** She goes towards the finger. */
+  const steerTo = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const x = (placeOf(e)[0] - 0.5) / 0.3;
+    stage.current.steer = Math.max(-1, Math.min(1, x));
+  };
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drag.current || !isReady) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (phase === "ride") steerTo(e);
     drag.current = {
       id: e.pointerId,
       x: e.clientX,
@@ -376,6 +505,7 @@ export default function Unplug({
   const move = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
+    if (phase === "ride") return steerTo(e);
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     d.px = Math.max(d.px, Math.hypot(dx, dy));
@@ -388,6 +518,7 @@ export default function Unplug({
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
+    stage.current.steer = 0;
     // A pull on the chain, or a tap: either way, heave.
     if (phase === "ready") pull();
     else if (phase === "stuck") push();
@@ -412,6 +543,7 @@ export default function Unplug({
         onPointerUp={up}
         onPointerCancel={() => {
           drag.current = null;
+          stage.current.steer = 0;
         }}
       >
         <ShipwreckErrorBoundary>
@@ -428,6 +560,7 @@ export default function Unplug({
             escaped={escaped}
             isReducedMotion={isReducedMotion}
             onEvents={hear}
+            onRide={hearRide}
             onDuckGone={() => {
               setDucks(stage.current.gone);
               bath("glug", 1.3);
@@ -480,6 +613,16 @@ export default function Unplug({
                 {ducks} {ducks === 1 ? "duck" : "ducks"} down the hole
               </p>
             )}
+          {phase === "ride" && !rode && (
+            <p
+              data-testid="shipwreck-unplug-grabbed"
+              className={`${CARD} flex items-center gap-2 px-5 py-2 text-2xl font-extrabold tabular-nums leading-tight sm:text-3xl`}
+            >
+              <Icon name="duck" className="size-7 sm:size-8" />
+              {grabbed}
+              <span className="sr-only">ducks</span>
+            </p>
+          )}
           <p
             aria-live="polite"
             data-testid="shipwreck-unplug-words"
@@ -533,6 +676,16 @@ export default function Unplug({
                 {say.SAFE_WORDS}
               </p>
             )}
+            {phase === "ready" && drainBest > 0 && (
+              <button
+                type="button"
+                data-testid="shipwreck-unplug-ride"
+                onClick={goRiding}
+                className={`${OTHER} shadow-lg short:min-h-11`}
+              >
+                Just ride the drain!
+              </button>
+            )}
           </div>
         )}
         {phase === "drain" && (
@@ -547,6 +700,67 @@ export default function Unplug({
             <Icon name="duck" className="mr-2 size-7" />
             Throw in a duck!
           </button>
+        )}
+        {phase === "ride" && !rode && (
+          <>
+            <Hold label="Steer left" way={-1} onSteer={steerBy} />
+            <button
+              type="button"
+              data-testid="shipwreck-unplug-skip"
+              onClick={getOff}
+              className={`${OTHER} mx-auto shadow-lg`}
+            >
+              Skip the ride
+            </button>
+            <Hold label="Steer right" way={1} onSteer={steerBy} />
+          </>
+        )}
+        {phase === "ride" && rode && (
+          <div
+            role="dialog"
+            aria-label={say.BONK_TITLE}
+            data-testid="shipwreck-unplug-rode"
+            className={`${CARD} pointer-events-auto flex w-full max-w-xl flex-col items-center gap-2 p-5 text-center short:max-w-3xl short:gap-1 short:p-3`}
+          >
+            <h2 className="text-4xl font-black sm:text-5xl short:text-2xl">
+              {say.BONK_TITLE}
+            </h2>
+            <p className="text-lg font-semibold leading-snug sm:text-xl short:text-base">
+              {capital(say.bonkWords(name))}
+            </p>
+            <p className="flex items-center gap-2 text-2xl font-extrabold tabular-nums sm:text-3xl short:text-xl">
+              <Icon name="duck" className="size-8" />
+              {rode.ducks} {rode.ducks === 1 ? "duck" : "ducks"}!
+            </p>
+            <p className="text-base font-bold text-sky-700 dark:text-sky-300">
+              {rode.isBest
+                ? "That's your best ride ever!"
+                : `Your best is ${drainBest}. Golden ducks count for ${GOLD_WORTH}.`}
+            </p>
+            <div className="mt-1 flex flex-wrap justify-center gap-3">
+              <button
+                ref={mainRef}
+                type="button"
+                data-testid="shipwreck-unplug-ride-on"
+                onClick={getOff}
+                className={MAIN}
+              >
+                {rode.isBetween ? "What's left up there?" : "Back to the sea"}
+              </button>
+              <button
+                type="button"
+                data-testid="shipwreck-unplug-ride-again"
+                onClick={() => {
+                  // Back to the top, and down a new pipe.
+                  rideOver(stage.current.run);
+                  goRiding();
+                }}
+                className={OTHER}
+              >
+                Ride again!
+              </button>
+            </div>
+          </div>
         )}
         {phase === "dry" && !held && (
           <>
@@ -644,6 +858,14 @@ export default function Unplug({
               >
                 Pull it again!
               </button>
+              <button
+                type="button"
+                data-testid="shipwreck-unplug-ride"
+                onClick={goRiding}
+                className={OTHER}
+              >
+                Ride the drain!
+              </button>
               <button type="button" onClick={onBack} className={OTHER}>
                 Back to the ships
               </button>
@@ -652,6 +874,36 @@ export default function Unplug({
         )}
       </div>
     </div>
+  );
+}
+
+/** Held down, she turns that way. */
+function Hold({
+  label,
+  way,
+  onSteer,
+}: {
+  label: string;
+  way: 1 | -1;
+  onSteer: (to: number) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-testid={`shipwreck-unplug-steer-${way > 0 ? "right" : "left"}`}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        onSteer(way);
+      }}
+      onPointerUp={() => onSteer(0)}
+      onPointerCancel={() => onSteer(0)}
+      onLostPointerCapture={() => onSteer(0)}
+      onContextMenu={(e) => e.preventDefault()}
+      className={`${ROUND} size-20 touch-none sm:size-24 short:size-16`}
+    >
+      <Icon name="back" className={`size-10 ${way > 0 ? "rotate-180" : ""}`} />
+    </button>
   );
 }
 
