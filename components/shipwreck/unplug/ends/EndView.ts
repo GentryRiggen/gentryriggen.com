@@ -158,6 +158,7 @@ export class EndView {
     this.eye.y += drift * 4 * Math.sin(t * 0.17);
     const near = 1 + tall * 1.15 - (isCalm ? 0 : 0.22 * (1 - ease(t / 3)));
     this.eye.sub(this.look).multiplyScalar(near).add(this.look);
+    this.eye.y += tall * (place.rise ?? 0);
     // Shaken by the landing.
     if (!isCalm) this.eye.y += 3 * wobble(since, 30, 5);
     cam.up.set(0, 1, 0);

@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.100.1",
+    date: "2026-12-29",
+    title: "The giant fits in his bath",
+    highlights: [
+      "The giant in Unplug! is all joined up now: his feet are at your end of the bath, with the ship floating between them, and his knees and tummy stick out of the water",
+      "Tickle the bottoms of his feet! They are much bigger and easier to reach",
+    ],
+  },
+  {
     version: "1.100.0",
     date: "2026-12-29",
     title: "What's at the end of the drain?",
