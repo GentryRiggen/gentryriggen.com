@@ -90,6 +90,7 @@ import {
   parseDraft,
 } from "./draft/state";
 import { NO_TALLY, type BattleTally } from "./service/tally";
+import { type Deeds, NO_DEEDS, parseDeeds } from "./file/deeds";
 import {
   PRESTIGE,
   PRESTIGE_KINDS,
@@ -240,8 +241,12 @@ export const SAVE_KEY = "hardpoint:v1";
  *   runs ended and the last result, ./draft/state.ts), and a battle may be
  *   a draft one (`match.mode` "draft"). An older save reads none. No
  *   notice: nothing is lost.
+ * - 27: 0.102.0, medals: `deeds` (wins on one hull, wins at full hull and
+ *   the longest chain, ./file/deeds.ts). An older save reads none; every
+ *   other medal comes from what the save already had. No notice: nothing
+ *   is lost.
  */
-export const SAVE_SCHEMA = 26;
+export const SAVE_SCHEMA = 27;
 /** The first schema with one `scrap` for every faction. */
 const WALLET_SCHEMA = 22;
 /** The first schema with lessons in `drills`. */
@@ -383,6 +388,8 @@ export interface SaveData {
   service: ServiceRecords;
   /** The Scrapyard (0.90.0): the run in progress, the best and the last. */
   draft: DraftState;
+  /** What happened in single battles, for medals (0.102.0). */
+  deeds: Deeds;
   /** The battle in progress, if any. */
   match: Match | null;
 }
@@ -432,6 +439,7 @@ export function emptySave(): SaveData {
     contracts: NO_CONTRACTS,
     service: {},
     draft: NO_DRAFT,
+    deeds: NO_DEEDS,
     match: null,
   };
 }
@@ -1546,6 +1554,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     service: parseService(raw.service),
     // Missing before schema 26: no run yet.
     draft: parseDraft(raw.draft),
+    deeds: parseDeeds(raw.deeds),
     match: ladderedMatch,
   };
   return {
@@ -1812,6 +1821,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     contracts: parseContracts(fields.contracts),
     service: parseService(fields.service),
     draft: parseDraft(fields.draft),
+    deeds: parseDeeds(fields.deeds),
   };
   // Text whose schema can't be picked out reads as a save from before
   // 0.24.0 (a fresh start is offered only if it has played).

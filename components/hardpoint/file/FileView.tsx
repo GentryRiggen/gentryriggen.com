@@ -18,6 +18,7 @@ import RankBadge from "../ranked/RankBadge";
 import PrestigeMark from "../seasons/PrestigeMark";
 import ServiceMark from "../service/ServiceMark";
 import { DISPLAY, PANEL } from "../styles";
+import MedalShelf from "./MedalShelf";
 
 /** Whose file it is, for the top of it. */
 export interface FileOwner {
@@ -34,15 +35,21 @@ export interface FileOwner {
 interface FileViewProps {
   owner: FileOwner;
   file: ServiceFile;
+  /** Yours: medals you don't have yet show as blanks. */
+  isYours?: boolean;
 }
 
 const TITLE = `${HEADING} text-2xl md:text-3xl`;
 
 /**
  * A service file (0.101.0), yours or anybody's: the same page for everyone,
- * so two can be held up against each other. Facts only, nothing to tap.
+ * so two can be held up against each other. Facts only.
  */
-export default function FileView({ owner, file }: FileViewProps) {
+export default function FileView({
+  owner,
+  file,
+  isYours = false,
+}: FileViewProps) {
   return (
     <div
       data-testid="hp-file"
@@ -53,6 +60,7 @@ export default function FileView({ owner, file }: FileViewProps) {
         <Ladders file={file} />
         <Numbers file={file} />
       </div>
+      <MedalShelf file={file} isYours={isYours} />
       <Cards file={file} faction={owner.faction} />
       <Collection file={file} />
       <Beaten file={file} />

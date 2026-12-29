@@ -168,6 +168,7 @@ describe("two battles' rewards as one", () => {
         contracts: [tick("a", 2, 5)],
         chevrons: [{ card: "lancer", tier: 1 }],
         contractScrap: 0,
+        medals: [],
       },
       {
         contracts: [tick("a", 5, 10), tick("b", 0, 1)],
@@ -176,6 +177,7 @@ describe("two battles' rewards as one", () => {
           { card: "scan", tier: 1 },
         ],
         contractScrap: 20,
+        medals: [],
       }
     );
     expect(merged).toEqual({
@@ -185,6 +187,7 @@ describe("two battles' rewards as one", () => {
         { card: "scan", tier: 1 },
       ],
       contractScrap: 20,
+      medals: [],
     });
   });
 });

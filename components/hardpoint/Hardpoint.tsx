@@ -2530,6 +2530,7 @@ export default function Hardpoint() {
               who: `you-${own}`,
             }}
             file={fileOf(save, duels.record.won)}
+            isYours
             onBack={() => {
               // Back to the tab it was opened from.
               setHangarOn("you");

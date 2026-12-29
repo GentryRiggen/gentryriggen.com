@@ -42,6 +42,7 @@ describe("the debrief", () => {
             { card: "scout", tier: 4 },
           ],
           contractScrap: 25,
+          medals: [],
         }}
       />
     );

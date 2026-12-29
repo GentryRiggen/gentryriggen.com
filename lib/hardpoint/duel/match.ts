@@ -10,6 +10,8 @@ import { newBattle } from "../battle/engine";
 import type { CardId, FactionId } from "../battle/types";
 
 import type { DeckRef } from "../deck/choices";
+import { fileOf } from "../file/file";
+import { medalsWon } from "../file/medals";
 import type { Match } from "../match";
 import { finishMatch } from "../ranked/finish";
 import { LIEUTENANTS, sharpnessAt } from "../ranked/ranks";
@@ -128,6 +130,12 @@ export function finishDuel(
     foe,
     isWin,
     scrap: done.scrap,
-    rewards: paid.rewards,
+    rewards: {
+      ...paid.rewards,
+      medals: medalsWon(
+        fileOf(save, duels.record.won),
+        fileOf(paid.save, done.duels.record.won)
+      ),
+    },
   };
 }
