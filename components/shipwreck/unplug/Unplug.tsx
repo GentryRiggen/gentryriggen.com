@@ -47,6 +47,7 @@ import {
   stepRide,
   type RideEvent,
 } from "@/lib/shipwreck/unplug/ride";
+import { PEARLS, TOP, type DriveEvent } from "@/lib/shipwreck/unplug/drive";
 import * as say from "@/lib/shipwreck/unplug/words";
 import Icon from "../ui/Icon";
 import ShipwreckErrorBoundary from "../ui/ShipwreckErrorBoundary";
@@ -84,7 +85,11 @@ const OTHER = `${PILL} bg-slate-200 text-slate-900 hover:bg-slate-300 dark:bg-sl
 /** The one big thing to do now. */
 const BIG = `pointer-events-auto inline-flex min-h-20 touch-manipulation items-center justify-center rounded-full border-4 border-white bg-orange-500 px-12 text-3xl font-black tracking-wide text-slate-950 shadow-2xl shadow-slate-950/40 hover:bg-orange-400 active:scale-90 sm:min-h-24 sm:text-4xl short:min-h-14 short:px-8 short:text-2xl dark:border-white dark:bg-orange-500 dark:hover:bg-orange-400 ${FOCUS}`;
 
+const GO = `pointer-events-auto grid shrink-0 place-items-center rounded-full border-4 border-white bg-orange-500 text-base font-black text-slate-950 shadow-lg shadow-slate-950/30 active:scale-95 sm:text-lg dark:border-white dark:bg-orange-500 dark:text-slate-950 ${FOCUS}`;
+
 const TAP_PX = 12;
+/** How far the thumb goes for full gas. */
+const STICK_PX = 58;
 /** The last visit since the page loaded, so the next is never the same. */
 let lastVisit: SeabedVisit | null = null;
 
@@ -99,6 +104,10 @@ const newStage = (): UnplugStage => ({
   gone: 0,
   ride: null,
   steer: 0,
+  drive: null,
+  wantsDrive: false,
+  stick: { x: 0, y: 0 },
+  isTurbo: false,
 });
 
 /**
@@ -124,7 +133,7 @@ export default function Unplug({
   const fleet = useMemo(() => fleetOf(star), [star]);
   const name = useMemo(() => theName(star), [star]);
   const isReducedMotion = usePrefersReducedMotion();
-  const { play, bath, roar } = useUnplugSound(engine, isSoundOn);
+  const { play, bath, roar, motor } = useUnplugSound(engine, isSoundOn);
 
   const stage = useRef<UnplugStage>(newStage());
   const [phase, setPhase] = useState<UnplugPhase>("ready");
@@ -148,6 +157,16 @@ export default function Unplug({
     isBest: boolean;
     isBetween: boolean;
   } | null>(null);
+  const [isDriving, setDriving] = useState(false);
+  const [pearls, setPearls] = useState(0);
+  /** The thumb stick: where the thumb went down, and where it is (px). */
+  const [stick, setStick] = useState<{
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+  } | null>(null);
+  const honks = useRef(0);
   const [isReady, setReady] = useState(false);
   const pickRef = useRef<((u: number, v: number) => string | null) | null>(
     null
@@ -260,6 +279,47 @@ export default function Unplug({
     },
     [play, onRode, drainBest]
   );
+  const hearDrive = useCallback(
+    (events: readonly DriveEvent[]) => {
+      const d = stage.current.drive;
+      if (!d) return;
+      for (const e of events) {
+        if (e === "pearl") {
+          play("pearl", d.got.size - 1);
+          setPearls(d.got.size);
+        } else if (e === "jump") play("zoom");
+        else if (e === "land") bath("clunk", 0.6);
+        else if (e === "big" || e === "bump") play("crunch");
+        else if (e === "hole") play("gulp");
+        else if (e === "spat") {
+          play("belch");
+          play("zoom");
+        } else if (e === "all" || e === "island") bath("fanfare");
+        if (say.DRIVE_SAID[e]) setSaid(say.DRIVE_SAID[e]);
+      }
+    },
+    [play, bath]
+  );
+  const drive = () => {
+    stage.current.wantsDrive = true;
+    stage.current.stick = { x: 0, y: 0 };
+    stage.current.isTurbo = false;
+    setPearls(0);
+    setDriving(true);
+    setSaid(say.DRIVE_WORDS);
+    play("honk", 1);
+  };
+  const honk = () => {
+    honks.current += 1 + Math.floor(Math.random() * 3);
+    play("honk", honks.current);
+  };
+  const turboBy = useCallback(
+    (isOn: number) => {
+      if (isOn && !stage.current.isTurbo) play("zoom");
+      stage.current.isTurbo = isOn !== 0;
+    },
+    [play]
+  );
   const goRiding = useCallback(() => hear(ride(stage.current.run)), [hear]);
   const getOff = () => {
     const s = stage.current;
@@ -275,6 +335,51 @@ export default function Unplug({
   const steerBy = useCallback((to: number) => {
     stage.current.steer = to;
   }, []);
+  // Her engine, and the arrow keys to drive her with.
+  useEffect(() => {
+    if (!isDriving || phase !== "dry") return;
+    const timer = window.setInterval(() => {
+      const d = stage.current.drive;
+      motor(
+        !d || document.hidden || d.downT >= 0
+          ? null
+          : (Math.hypot(d.vx, d.vz) / TOP) * (d.isAir ? 1.25 : 1)
+      );
+    }, 90);
+    const held = new Set<string>();
+    const KEYS: Readonly<Record<string, string>> = {
+      ArrowLeft: "left",
+      a: "left",
+      ArrowRight: "right",
+      d: "right",
+      ArrowUp: "up",
+      w: "up",
+      ArrowDown: "down",
+      s: "down",
+      Shift: "turbo",
+    };
+    const turn = (e: KeyboardEvent) => {
+      const way = KEYS[e.key];
+      if (!way) return;
+      if (way !== "turbo") e.preventDefault();
+      if (e.type === "keydown") held.add(way);
+      else held.delete(way);
+      const on = (w: string) => (held.has(w) ? 1 : 0);
+      stage.current.stick = {
+        x: on("right") - on("left"),
+        y: on("down") - on("up"),
+      };
+      if (way === "turbo") turboBy(on("turbo"));
+    };
+    window.addEventListener("keydown", turn);
+    window.addEventListener("keyup", turn);
+    return () => {
+      window.clearInterval(timer);
+      motor(null);
+      window.removeEventListener("keydown", turn);
+      window.removeEventListener("keyup", turn);
+    };
+  }, [isDriving, phase, motor, turboBy]);
   // Left and right on a keyboard.
   useEffect(() => {
     if (phase !== "ride") return;
@@ -347,6 +452,11 @@ export default function Unplug({
 
   const pick = (id: string) => {
     if (held || taken.includes(id) || stage.current.run.phase !== "dry") return;
+    const isStop = !isHeap(id) && (id !== "octopus" || escaped >= ESCAPES);
+    if (isDriving && isStop) {
+      // Hands off, to look at it.
+      stage.current.stick = { x: 0, y: 0 };
+    }
     const thing = visit.things.find((t) => t.id === id);
     if (!thing) return;
     if (id === "octopus" && escaped < ESCAPES) {
@@ -393,6 +503,8 @@ export default function Unplug({
   };
   const fill = () => {
     setHeld(null);
+    setDriving(false);
+    setStick(null);
     hear(refill(stage.current.run));
   };
   const again = () => {
@@ -448,6 +560,12 @@ export default function Unplug({
             ducks: stage.current.ride.ducks,
             isDone: stage.current.ride.isDone,
           },
+          drive: stage.current.drive && {
+            x: stage.current.drive.x,
+            y: stage.current.drive.y,
+            z: stage.current.drive.z,
+            pearls: stage.current.drive.got.size,
+          },
         };
       },
       spot: (id) => infoRef.current?.().spotOf(id) ?? null,
@@ -466,6 +584,15 @@ export default function Unplug({
           stage.current.pitch = stage.current.pitchTo = pitch;
       },
       pick,
+      drive: (x, y, isTurbo) => {
+        stage.current.stick = { x, y };
+        stage.current.isTurbo = !!isTurbo;
+      },
+      put: (x, z, yaw) => {
+        const d = stage.current.drive;
+        if (d) Object.assign(d, { x, z, yaw, vx: 0, vz: 0 });
+        stage.current.yaw = stage.current.yawTo = yaw;
+      },
     })
   );
 
@@ -489,10 +616,24 @@ export default function Unplug({
     const x = (placeOf(e)[0] - 0.5) / 0.3;
     stage.current.steer = Math.max(-1, Math.min(1, x));
   };
+  const letGo = () => {
+    stage.current.steer = 0;
+    stage.current.stick = { x: 0, y: 0 };
+    setStick(null);
+  };
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drag.current || !isReady) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (phase === "ride") steerTo(e);
+    if (isDriving && phase === "dry" && !held) {
+      const box = e.currentTarget.getBoundingClientRect();
+      setStick({
+        x: e.clientX - box.left,
+        y: e.clientY - box.top,
+        dx: 0,
+        dy: 0,
+      });
+    }
     drag.current = {
       id: e.pointerId,
       x: e.clientX,
@@ -509,6 +650,16 @@ export default function Unplug({
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     d.px = Math.max(d.px, Math.hypot(dx, dy));
+    if (isDriving && phase === "dry") {
+      // The stick follows a thumb that wanders off.
+      const far = Math.max(STICK_PX, Math.hypot(dx, dy));
+      const k = held ? 0 : 1 / far;
+      stage.current.stick = { x: dx * k, y: dy * k };
+      setStick(
+        (s) => s && { ...s, dx: dx * k * STICK_PX, dy: dy * k * STICK_PX }
+      );
+      return;
+    }
     if (d.px <= TAP_PX || phase !== "dry" || held) return;
     const k = 1.25 / Math.max(420, e.currentTarget.clientHeight);
     stage.current.yawTo = d.yaw - dx * k;
@@ -518,7 +669,7 @@ export default function Unplug({
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    stage.current.steer = 0;
+    letGo();
     // A pull on the chain, or a tap: either way, heave.
     if (phase === "ready") pull();
     else if (phase === "stuck") push();
@@ -543,7 +694,7 @@ export default function Unplug({
         onPointerUp={up}
         onPointerCancel={() => {
           drag.current = null;
-          stage.current.steer = 0;
+          letGo();
         }}
       >
         <ShipwreckErrorBoundary>
@@ -561,6 +712,8 @@ export default function Unplug({
             isReducedMotion={isReducedMotion}
             onEvents={hear}
             onRide={hearRide}
+            onDrive={hearDrive}
+            onReach={pick}
             onDuckGone={() => {
               setDucks(stage.current.gone);
               bath("glug", 1.3);
@@ -583,6 +736,30 @@ export default function Unplug({
         </div>
       )}
 
+      {stick && !held && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 size-0"
+          ref={(el) => {
+            el?.style.setProperty(
+              "transform",
+              `translate(${stick.x}px, ${stick.y}px)`
+            );
+          }}
+        >
+          <span className="absolute -left-16 -top-16 size-32 rounded-full border-4 border-white/70 bg-slate-900/20 dark:border-white/70 dark:bg-slate-900/20" />
+          <span
+            className="absolute -left-8 -top-8 size-16 rounded-full bg-white/90 shadow-lg dark:bg-white/90"
+            ref={(el) => {
+              el?.style.setProperty(
+                "transform",
+                `translate(${stick.dx}px, ${stick.dy}px)`
+              );
+            }}
+          />
+        </div>
+      )}
+
       <div
         className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 ${SAFE_TOP} ${SAFE_SIDES}`}
       >
@@ -602,6 +779,11 @@ export default function Unplug({
               className={`${CARD} px-5 py-2 text-center text-lg font-extrabold tabular-nums leading-tight sm:text-2xl`}
             >
               {got} of {visit.finds.length} found
+              {isDriving && (
+                <span className="ml-3 whitespace-nowrap text-rose-700 dark:text-rose-300">
+                  {pearls} of {PEARLS} pearls
+                </span>
+              )}
             </p>
           )}
           {(phase === "drain" || phase === "stuck" || phase === "gulp") &&
@@ -762,7 +944,32 @@ export default function Unplug({
             </div>
           </div>
         )}
-        {phase === "dry" && !held && (
+        {phase === "dry" && !held && isDriving && (
+          <>
+            <button
+              type="button"
+              data-testid="shipwreck-unplug-honk"
+              onPointerDown={honk}
+              onClick={(e) => {
+                // A keyboard's press: a finger honked on the way down.
+                if (e.detail === 0) honk();
+              }}
+              className={`${ROUND} size-20 text-base font-black sm:size-24 sm:text-lg short:size-16`}
+            >
+              HONK
+            </button>
+            <button
+              type="button"
+              data-testid="shipwreck-unplug-fill"
+              onClick={fill}
+              className={`${got >= visit.finds.length ? MAIN : OTHER} mx-auto shadow-lg`}
+            >
+              Put the plug back
+            </button>
+            <Hold label="Turbo" way={1} onSteer={turboBy} word="TURBO" />
+          </>
+        )}
+        {phase === "dry" && !held && !isDriving && (
           <>
             <button
               type="button"
@@ -775,14 +982,24 @@ export default function Unplug({
             >
               <Icon name="back" className="size-7" />
             </button>
-            <button
-              type="button"
-              data-testid="shipwreck-unplug-fill"
-              onClick={fill}
-              className={`${got >= visit.finds.length ? MAIN : OTHER} mr-auto shadow-lg`}
-            >
-              Put the plug back
-            </button>
+            <div className="mr-auto flex flex-col items-center gap-3 short:flex-row">
+              <button
+                type="button"
+                data-testid="shipwreck-unplug-drive"
+                onClick={drive}
+                className={BIG}
+              >
+                DRIVE!
+              </button>
+              <button
+                type="button"
+                data-testid="shipwreck-unplug-fill"
+                onClick={fill}
+                className={`${got >= visit.finds.length ? MAIN : OTHER} shadow-lg`}
+              >
+                Put the plug back
+              </button>
+            </div>
             <button
               type="button"
               aria-label="Look right"
@@ -882,16 +1099,23 @@ function Hold({
   label,
   way,
   onSteer,
+  word,
 }: {
   label: string;
   way: 1 | -1;
   onSteer: (to: number) => void;
+  /** Written on it, in place of the arrow. */
+  word?: string;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
-      data-testid={`shipwreck-unplug-steer-${way > 0 ? "right" : "left"}`}
+      data-testid={
+        word
+          ? "shipwreck-unplug-turbo"
+          : `shipwreck-unplug-steer-${way > 0 ? "right" : "left"}`
+      }
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         onSteer(way);
@@ -900,9 +1124,14 @@ function Hold({
       onPointerCancel={() => onSteer(0)}
       onLostPointerCapture={() => onSteer(0)}
       onContextMenu={(e) => e.preventDefault()}
-      className={`${ROUND} size-20 touch-none sm:size-24 short:size-16`}
+      className={`${word ? GO : ROUND} size-20 touch-none sm:size-24 short:size-16`}
     >
-      <Icon name="back" className={`size-10 ${way > 0 ? "rotate-180" : ""}`} />
+      {word ?? (
+        <Icon
+          name="back"
+          className={`size-10 ${way > 0 ? "rotate-180" : ""}`}
+        />
+      )}
     </button>
   );
 }

@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.98.0",
+    date: "2026-12-29",
+    title: "Drive on the bottom of the sea!",
+    highlights: [
+      "When you've unplugged the ocean, tap DRIVE! and a beach buggy drops out of the sky. A rubber duck drives it",
+      "Put your thumb anywhere and push the way you want to go. Hold it to one side to spin doughnuts in the sand",
+      "Hold TURBO and hit a ramp: the buggy flips right over in the air",
+      "Drive up to things to find them, and smash through the seaweed. The octopus still runs away, but now you can chase it",
+      "There are 30 pearls, and some are up in the air. Get them all and your buggy turns to gold",
+      "Whatever you do, don't drive down the plug hole. (Do.)",
+    ],
+  },
+  {
     version: "1.97.0",
     date: "2026-12-29",
     title: "Ride the drain!",

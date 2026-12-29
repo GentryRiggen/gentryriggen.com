@@ -51,6 +51,15 @@ export const bonkWords = (name: string) =>
 export const SLURP_WORDS = "Sluuuuurp… BURP!";
 export const DRY_WORDS =
   "You're standing on the bottom of the sea! Look all around. What's been hiding down here?";
+export const DRIVE_WORDS = "Push the way you want to go!";
+/** Said on the drive: `DriveEvent`s that have words. */
+export const DRIVE_SAID: Readonly<Record<string, string>> = {
+  big: "BIG AIR!",
+  hole: "You drove down the PLUG HOLE!",
+  spat: "BUUURP! It spat you out!",
+  all: "Every pearl! Your buggy is GOLD!",
+  island: "You drove up on to an island!",
+};
 export const HEAP_WORDS = [
   "Squelch. Only seaweed.",
   "Just more seaweed. Yuck!",

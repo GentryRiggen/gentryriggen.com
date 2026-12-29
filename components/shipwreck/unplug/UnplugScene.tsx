@@ -58,9 +58,19 @@ import {
   type Ride,
   type RideEvent,
 } from "@/lib/shipwreck/unplug/ride";
+import {
+  newDrive,
+  rampAt,
+  stepDrive,
+  driveMap,
+  type Drive,
+  type DriveEvent,
+  type Solid,
+} from "@/lib/shipwreck/unplug/drive";
 import { hideGeometry } from "../beach/world";
 import { duckGeometry } from "../scene/toys/toyGeometry";
 import { weedHeap, Zoo, type Creature } from "./creatures";
+import { BuggyView } from "./BuggyView";
 import { DrainView, newPose } from "./DrainView";
 import { createWorld, groundAt, smooth, SUN } from "./world";
 
@@ -82,6 +92,12 @@ export interface UnplugStage {
   /** The ride down the drain, and how far she is steered (-1 to 1). */
   ride: Ride | null;
   steer: number;
+  /** The buggy on the sea bed (null: we stand and look), where the thumb
+   *  pushes (screen ways, -1 to 1), and its turbo. */
+  drive: Drive | null;
+  wantsDrive: boolean;
+  stick: { x: number; y: number };
+  isTurbo: boolean;
 }
 
 export interface UnplugInfo {
@@ -108,6 +124,9 @@ interface UnplugSceneProps {
   isReducedMotion: boolean;
   onEvents: (events: UnplugEvent[]) => void;
   onRide: (events: RideEvent[]) => void;
+  onDrive: (events: DriveEvent[]) => void;
+  /** The buggy is right up against a thing. */
+  onReach: (id: string) => void;
   onDuckGone: () => void;
   onSplash: () => void;
   pickRef: { current: ((u: number, v: number) => string | null) | null };
@@ -438,6 +457,8 @@ function Stage({
   isReducedMotion,
   onEvents,
   onRide,
+  onDrive,
+  onReach,
   onDuckGone,
   onSplash,
   pickRef,
@@ -544,15 +565,36 @@ function Stage({
     drain: null as DrainView | null,
     roll: 0,
     bonkT: 0,
+    buggy: null as BuggyView | null,
+    solids: [] as Solid[],
+    shake: 0,
+    reached: new Map<string, number>(),
+    park: { on: false, x: 0, z: 0, yaw: 0 },
   });
   const live = useRef({ visit, opened, taken, held, escaped });
   useEffect(() => {
     live.current = { visit, opened, taken, held, escaped };
     s.current.sparkT = 0;
   }, [visit, opened, taken, held, escaped]);
-  const calls = useRef({ onEvents, onRide, onDuckGone, onSplash, onReady });
+  const calls = useRef({
+    onEvents,
+    onRide,
+    onDrive,
+    onReach,
+    onDuckGone,
+    onSplash,
+    onReady,
+  });
   useEffect(() => {
-    calls.current = { onEvents, onRide, onDuckGone, onSplash, onReady };
+    calls.current = {
+      onEvents,
+      onRide,
+      onDrive,
+      onReach,
+      onDuckGone,
+      onSplash,
+      onReady,
+    };
   });
 
   useEffect(() => {
@@ -585,6 +627,7 @@ function Stage({
       pmrem.dispose();
       world.dispose();
       drained.drain?.dispose();
+      drained.buggy?.dispose();
       for (const x of p.bin) x.dispose();
     };
   }, [parts, scene, world, gl]);
@@ -827,6 +870,7 @@ function Stage({
     moveBubbles();
     moveTap();
     moveBed();
+    moveBuggy();
     moveCamera();
     parts.sun.target.position.set(0, FLOOR_Y + 10, 0);
     if (run.phase !== "dry") parts.sun.target.position.y = run.level;
@@ -958,6 +1002,128 @@ function Stage({
         .copy(root.position)
         .addScaledVector(UPWARD, 150)
         .addScaledVector(to.ahead, -110);
+    }
+
+    function road(x: number, z: number) {
+      const g = world.roadAt(x, z);
+      return st.drive ? g + rampAt(st.drive.map.ramps, x, z) : g;
+    }
+    function moveBuggy() {
+      if (run.phase !== "dry") {
+        if (me.buggy) {
+          scene.remove(me.buggy.group);
+          me.buggy.dispose();
+          me.buggy = null;
+          st.drive = null;
+        }
+        return;
+      }
+      if (st.wantsDrive && !st.drive) {
+        st.wantsDrive = false;
+        const map = driveMap(
+          now.visit,
+          world.rocks.filter((r) => r.r > 3.6)
+        );
+        st.drive = newDrive(map, st.yaw);
+        me.buggy = new BuggyView(map, world.roadAt, parts.duckG, parts.duckM);
+        scene.add(me.buggy.group);
+        // Rocks, ships and the big things stop her.
+        me.solids = world.rocks.filter((r) => r.r > 3.6);
+        for (const b of bed.current.values())
+          if (b.isBig)
+            me.solids.push({
+              x: b.holder.position.x,
+              z: b.holder.position.z,
+              r: 12,
+            });
+        for (const f of built.fleet) {
+          const p = f.root.position;
+          V.set(1, 0, 0).applyQuaternion(f.root.quaternion);
+          for (let i = -3; i <= 3; i += 1)
+            me.solids.push({
+              x: p.x + V.x * i * 10,
+              z: p.z + V.z * i * 10,
+              r: 6,
+            });
+        }
+      }
+      const d = st.drive;
+      const view = me.buggy;
+      if (!d || !view) return;
+      const near = now.held ? bed.current.get(now.held) : null;
+      if (near) {
+        // Parked beside what she found, for the picture.
+        if (!me.park.on) {
+          me.park.on = true;
+          const p = near.holder.position;
+          const r = Math.max(1, Math.hypot(p.x, p.z));
+          // Close in, on a screen that is tall and thin.
+          const far = (near.isBig ? 25 : 14) * (cam.aspect < 1 ? 0.62 : 1);
+          const side = (d.x - p.x) * -p.z + (d.z - p.z) * p.x > 0 ? 1 : -1;
+          me.park.x = p.x + ((-p.z * side) / r) * far - (p.x / r) * 3;
+          me.park.z = p.z + ((p.x * side) / r) * far - (p.z / r) * 3;
+          me.park.yaw = Math.atan2(-p.z, -p.x) + side * 0.5;
+        }
+        const k = 1 - Math.exp(-dt * 6);
+        d.x += (me.park.x - d.x) * k;
+        d.z += (me.park.z - d.z) * k;
+        d.y = road(d.x, d.z);
+        d.yaw += turnTo(d.yaw, me.park.yaw) * k;
+        d.vx = d.vy = d.vz = 0;
+        d.isAir = false;
+        d.flip = 0;
+      } else {
+        me.park.on = false;
+        const gas = Math.min(1, Math.hypot(st.stick.x, st.stick.y));
+        const yaw =
+          gas > 0.05 ? st.yaw + Math.atan2(st.stick.x, -st.stick.y) : d.yaw;
+        const events = stepDrive(
+          d,
+          dt,
+          { yaw, gas, isTurbo: st.isTurbo, isCalm: isReducedMotion },
+          world.roadAt,
+          me.solids
+        );
+        for (const e of events) {
+          if (e === "land") view.thump(d, 9);
+          if (e === "big" || e === "bump") {
+            view.thump(d);
+            me.shake = 1;
+          }
+          if (e === "spat") {
+            splash(0, FLOOR_Y + 3, 0, 40, 2.4);
+            me.shake = 1;
+          }
+        }
+        if (events.length > 0) calls.current.onDrive(events);
+        // Through a puddle, or right up to something.
+        for (const [id, b] of bed.current) {
+          const p = b.holder.position;
+          const far = Math.hypot(p.x - d.x, p.z - d.z);
+          const wet = WET[id];
+          if (wet && far < wet + 1 && !d.isAir && Math.hypot(d.vx, d.vz) > 12)
+            splash(d.x, d.y + 0.4, d.z, 3, 0.9);
+          if (now.taken.includes(id) || d.isAir) continue;
+          if (far > (b.isBig ? 21 : 9.5)) continue;
+          if (t - (me.reached.get(id) ?? -9) < 2.2) continue;
+          me.reached.set(id, t);
+          if (b.cover)
+            for (let i = 0; i < 6; i += 1) view.puff(p.x, p.y + 3, p.z, 1.6);
+          calls.current.onReach(id);
+        }
+      }
+      view.gild(d.got.size >= d.map.pearls.length);
+      view.update(d, dt, st.isTurbo, near !== null, road);
+      me.shake *= Math.exp(-dt * 5);
+      // The way she goes, not the way she points: slides look like slides.
+      const speed = Math.hypot(d.vx, d.vz);
+      const to = speed > 8 ? Math.atan2(d.vz, d.vx) : d.yaw;
+      const back = speed > 8 ? 2.1 : gasOn() ? 1.6 : 0;
+      st.yaw += turnTo(st.yaw, to) * (1 - Math.exp(-dt * back));
+      st.yawTo = st.yaw;
+    }
+    function gasOn() {
+      return Math.hypot(st.stick.x, st.stick.y) > 0.05;
     }
 
     function movePlug() {
@@ -1395,8 +1561,11 @@ function Stage({
       for (const id of now.visit.finds) {
         const b = bed.current.get(id);
         if (!b || now.taken.includes(id)) continue;
-        const a = Math.atan2(b.holder.position.z, b.holder.position.x);
-        const off = Math.abs(turnTo(st.yaw, a));
+        const p = b.holder.position;
+        // Nearest the way we look, or nearest the buggy.
+        const off = st.drive
+          ? Math.hypot(p.x - st.drive.x, p.z - st.drive.z) / 60
+          : Math.abs(turnTo(st.yaw, Math.atan2(p.z, p.x)));
         if (off < least) {
           least = off;
           best = b;
@@ -1465,6 +1634,23 @@ function Stage({
             .add(EYE);
           fov = 54 + tall * 16;
           ease = run.t < 3.2 ? 2.2 : 14;
+          const d = st.drive;
+          if (d && !near) {
+            // Behind the buggy, and over the sand.
+            const far = (27 + tall * 13) * (1 + 0.16 * BuggyView.pace(d));
+            const c = Math.cos(st.yaw);
+            const s = Math.sin(st.yaw);
+            // Down the hole she goes; we wait at the top.
+            const y = d.downT >= 0 ? FLOOR_Y : d.y;
+            EYE.set(d.x - c * far, y + 12.5 + tall * 5, d.z - s * far);
+            EYE.y = Math.max(EYE.y, world.roadAt(EYE.x, EYE.z) + 5);
+            AT.set(d.x + c * 11, y + 3.2, d.z + s * 11);
+            if (!isReducedMotion) {
+              AT.y += me.shake * Math.sin(t * 38) * 1.6;
+              fov += 13 * Math.min(1.5, BuggyView.pace(d)) ** 2;
+            }
+            ease = 9;
+          }
           if (near) {
             // Up close to what we found.
             const p = near.holder.position;

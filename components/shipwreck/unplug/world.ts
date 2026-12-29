@@ -349,6 +349,10 @@ export interface UnplugWorld {
   update(run: UnplugRun, dt: number, isUnder: boolean, t: number): void;
   /** This visit's rocks, coral and weed, kept clear of what is hidden. */
   lay(visit: SeabedVisit): void;
+  /** The sea bed as it is drawn (its triangles, not the sums), to drive on. */
+  roadAt(x: number, z: number): number;
+  /** This visit's rocks: where, and how big. */
+  rocks: { x: number; z: number; r: number }[];
   dispose(): void;
 }
 
@@ -480,19 +484,16 @@ void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * 
   sky.renderOrder = -2;
   sky.frustumCulled = false;
 
-  const bedG = keep(
-    rings(
-      [
-        4,
-        10,
-        HOLE_R - 0.5,
-        ...spread(HOLE_R, 230, 1.022, 1.6),
-        ...spread(236, 1800, 1.055, 7),
-      ],
-      200,
-      groundAt
-    )
-  );
+  const radii = [
+    4,
+    10,
+    HOLE_R - 0.5,
+    ...spread(HOLE_R, 230, 1.022, 1.6),
+    ...spread(236, 1800, 1.055, 7),
+  ];
+  const AROUND = 200;
+  const bedG = keep(rings(radii, AROUND, groundAt));
+  const bedAt = bedG.getAttribute("position");
   bedG.computeVertexNormals();
   const bedM = keep(new MeshStandardMaterial({ roughness: 0.95 }));
   bedM.onBeforeCompile = (s) => {
@@ -609,6 +610,29 @@ ${NOISE_GLSL}`
 
   const world: UnplugWorld = {
     group,
+    rocks: [],
+    roadAt(x, z) {
+      const r = Math.hypot(x, z);
+      if (r < HOLE_R || r > 1700) return groundAt(x, z);
+      let i = 1;
+      let j = radii.length - 1;
+      while (j - i > 1) {
+        const mid = (i + j) >> 1;
+        if (radii[mid] <= r) i = mid;
+        else j = mid;
+      }
+      const u = (r - radii[i]) / (radii[i + 1] - radii[i]);
+      const turn = ((Math.atan2(z, x) / (Math.PI * 2) + 1) % 1) * AROUND;
+      const k = Math.floor(turn);
+      const w = turn - k;
+      const y = (ring: number, a: number) =>
+        bedAt.getY(1 + ring * AROUND + (a % AROUND));
+      return lerp(
+        lerp(y(i, k), y(i, k + 1), w),
+        lerp(y(i + 1, k), y(i + 1, k + 1), w),
+        u
+      );
+    },
     time: 0,
     haze: HAZE,
     deep: DEEP,
@@ -677,11 +701,14 @@ ${NOISE_GLSL}`
         mesh.setMatrixAt(i, m);
       };
       const c = new Color();
+      world.rocks = [];
       for (let i = 0; i < COUNT.rock; i += 1) {
         // Little ones near the hole: the octopus looks just like them.
         const isNear = i < 26;
         const size = isNear ? 3.4 + 1.6 * roll() : 5 + 17 * roll() ** 3;
-        put(rocks, i, isNear ? spot(42, 92) : spot(120, 520), size, size * 0.2);
+        const at = isNear ? spot(42, 92) : spot(120, 520);
+        put(rocks, i, at, size, size * 0.2);
+        world.rocks.push({ x: at[0], z: at[1], r: size * 0.85 });
         rocks.setColorAt(
           i,
           c.setHex(ROCK).offsetHSL(0, 0, (roll() - 0.5) * 0.1)

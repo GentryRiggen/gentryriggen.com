@@ -24,7 +24,11 @@ export type UnplugSound =
   | "gold"
   | "splat"
   | "zoom"
-  | "bonk";
+  | "bonk"
+  | "honk"
+  | "belch"
+  | "crunch"
+  | "pearl";
 
 const LEVEL = 0.8;
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
@@ -197,6 +201,38 @@ function playUnplug(e: VoiceEngine, sound: UnplugSound, n = 0): void {
       low(0, 0.7, 380, 0.4);
       note(0.5, 0.4, 700, 1500, 0.06, "triangle");
       break;
+    case "honk": {
+      // Never quite the same horn.
+      const f = [392, 330, 440, 523][n % 4];
+      const tune = [[0], [0, 0.22], [0, 0.16, 0.32], [0, 0.3]][n % 4];
+      for (const at of tune)
+        for (const k of [1, 1.26, 1.5])
+          note(at, 0.2, f * k * 0.96, f * k, 0.05, "square");
+      break;
+    }
+    case "belch":
+      for (let i = 0; i < 20; i += 1)
+        note(
+          i * 0.05,
+          0.055,
+          88 + 34 * Math.sin((i / 19) * Math.PI),
+          70,
+          0.2,
+          "sawtooth"
+        );
+      low(0, 1.1, 380, 0.24);
+      break;
+    case "crunch":
+      low(0, 0.4, 420, 0.36);
+      wet(0, 0.25, 1200, 500, 0.12);
+      note(0, 0.18, 150, 60, 0.18, "triangle");
+      break;
+    case "pearl": {
+      const f = 660 * 2 ** (SCALE[n % SCALE.length] / 12);
+      note(0, 0.3, f, f, 0.09, "triangle");
+      note(0.05, 0.35, f * 2, f * 2, 0.05);
+      break;
+    }
     case "bigsplash":
       low(0, 2.4, 520, 0.42);
       wet(0, 2.6, 700, 2600, 0.2);
@@ -219,20 +255,30 @@ export function useUnplugSound(
     filter: BiquadFilterNode;
     source: AudioScheduledSourceNode;
   } | null>(null);
+  const engineOn = useRef<{
+    gain: GainNode;
+    source: OscillatorNode;
+    filter: BiquadFilterNode;
+  } | null>(null);
   const quiet = useCallback(() => {
     const b = bus.current;
     const w = water.current;
     bus.current = null;
     water.current = null;
+    const m = engineOn.current;
+    engineOn.current = null;
     if (!b) return;
     try {
       const at = b.of.ctx.currentTime;
       b.gain.gain.setTargetAtTime(0, at, 0.05);
       w?.source.stop(at + 0.4);
+      m?.source.stop(at + 0.4);
       setTimeout(() => {
         b.gain.disconnect();
         w?.gain.disconnect();
         w?.filter.disconnect();
+        m?.gain.disconnect();
+        m?.filter.disconnect();
       }, 500);
     } catch {
       // Its context is gone, and its sounds with it.
@@ -294,5 +340,34 @@ export function useUnplugSound(
     },
     [own]
   );
-  return { play, bath, roar };
+  /** The buggy's engine: `pace` 0 (ticking over) and up; null: off. */
+  const motor = useCallback(
+    (pace: number | null) => {
+      const b = pace === null ? bus.current : own();
+      if (!b) return;
+      if (!engineOn.current) {
+        if (pace === null) return;
+        const { ctx } = b.of;
+        const source = ctx.createOscillator();
+        source.type = "sawtooth";
+        source.frequency.value = 40;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 300;
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        source.connect(filter).connect(gain).connect(b.gain);
+        source.start();
+        engineOn.current = { gain, source, filter };
+      }
+      const m = engineOn.current;
+      const at = b.of.ctx.currentTime;
+      const p = pace ?? 0;
+      m.gain.gain.setTargetAtTime(pace === null ? 0 : 0.05 + 0.04 * p, at, 0.1);
+      m.source.frequency.setTargetAtTime(52 + 95 * p, at, 0.09);
+      m.filter.frequency.setTargetAtTime(320 + 900 * p, at, 0.1);
+    },
+    [own]
+  );
+  return { play, bath, roar, motor };
 }
