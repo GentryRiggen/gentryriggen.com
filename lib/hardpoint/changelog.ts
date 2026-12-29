@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.102.1",
+    date: "2026-12-29",
+    title: "Medals say so",
+    highlights: [
+      "A medal earned away from a ranked battle or a duel is shown when you earn it now: from puzzles, the Scrapyard, Practice, the last thing you buy for a set, or a season's end. Before, it went into your file without a word.",
+    ],
+  },
+  {
     version: "0.102.0",
     date: "2026-12-29",
     title: "Medals",

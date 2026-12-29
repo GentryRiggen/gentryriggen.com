@@ -20,36 +20,27 @@ import ServiceMark from "../service/ServiceMark";
 import { DISPLAY, PANEL } from "../styles";
 import MedalShelf from "./MedalShelf";
 
-/** Whose file it is, for the top of it. */
+/** Your Walker's name, its rank and its picture, for the top of the file. */
 export interface FileOwner {
   name: string;
-  /** Over the name: "Another player", "House pilot"; nothing on yours. */
-  kind?: string;
   faction: FactionId;
   rank: number;
   stage: WalkerStageId;
-  /** Whose Walker to show. */
   who: WalkerWho;
 }
 
 interface FileViewProps {
   owner: FileOwner;
   file: ServiceFile;
-  /** Yours: medals you don't have yet show as blanks. */
-  isYours?: boolean;
 }
 
 const TITLE = `${HEADING} text-2xl md:text-3xl`;
 
 /**
- * A service file (0.101.0), yours or anybody's: the same page for everyone,
- * so two can be held up against each other. Facts only.
+ * Your service file (0.101.0): everything your save proves about you, on one
+ * page. Facts only.
  */
-export default function FileView({
-  owner,
-  file,
-  isYours = false,
-}: FileViewProps) {
+export default function FileView({ owner, file }: FileViewProps) {
   return (
     <div
       data-testid="hp-file"
@@ -60,7 +51,7 @@ export default function FileView({
         <Ladders file={file} />
         <Numbers file={file} />
       </div>
-      <MedalShelf file={file} isYours={isYours} />
+      <MedalShelf file={file} />
       <Cards file={file} faction={owner.faction} />
       <Collection file={file} />
       <Beaten file={file} />
@@ -80,7 +71,6 @@ function Owner({ owner }: { owner: FileOwner }) {
         className="flex min-h-60 flex-1 md:min-h-80"
       >
         <div className="flex max-w-[62%] flex-1 flex-col items-start gap-1.5 p-4 md:p-5">
-          {owner.kind && <p className={`text-sm ${MUTED}`}>{owner.kind}</p>}
           <h2
             data-testid="hp-file-name"
             className={`${HEADING} text-4xl break-words md:text-5xl`}
@@ -310,7 +300,7 @@ function Collection({ file }: { file: ServiceFile }) {
   );
 }
 
-/** Everyone they have brought down, by face. */
+/** Everyone you have brought down, by face. */
 function Beaten({ file }: { file: ServiceFile }) {
   return (
     <section aria-labelledby="hp-file-beaten" className="pb-2 md:col-span-2">
