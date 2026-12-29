@@ -108,6 +108,22 @@ describe("save", () => {
     }
   });
 
+  it("keeps Bath time's 2D switch (1.95), and drops a broken one", () => {
+    const storage = new MemoryStorage();
+    const save = emptySave();
+    save.settings.bathFlat = true;
+    writeSave(save, storage);
+    expect(loadSave(NOW, storage).settings.bathFlat).toBe(true);
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        ...emptySave(),
+        settings: { ...emptySave().settings, bathFlat: "yes" },
+      })
+    );
+    expect(loadSave(NOW, storage)).toEqual(emptySave());
+  });
+
   it("starts fresh when nothing is saved or storage is missing", () => {
     expect(loadSaveResult(NOW, new MemoryStorage())).toEqual({
       save: emptySave(),

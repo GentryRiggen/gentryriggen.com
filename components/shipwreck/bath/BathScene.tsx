@@ -26,10 +26,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { applyBodyPose } from "@/components/shipwreck/model/pose";
-import {
-  createTitanicModel,
-  type TitanicModel,
-} from "@/components/shipwreck/model/shipModel";
+import type { TitanicModel } from "@/components/shipwreck/model/shipModel";
 import { filamentOf } from "@/lib/shipwreck/bath/filaments";
 import {
   COMING_S,
@@ -42,7 +39,7 @@ import { POKE_RADIUS_SHARE } from "@/lib/shipwreck/bath/run";
 import { isInTub, printScale, TUB, tubHalf } from "@/lib/shipwreck/bath/tub";
 import type { SurpriseId } from "@/lib/shipwreck/bath/surprises";
 import { getShip } from "@/lib/shipwreck/ships";
-import { resolveLivery, type ShipSpec } from "@/lib/shipwreck/ships/types";
+import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
   createFrame,
   sampleTrackInto,
@@ -51,12 +48,12 @@ import {
 import type { ShipStyle } from "@/lib/shipwreck/style";
 import { Bathroom, type BathroomLink, type BathroomNow } from "./bathroom";
 import type { BathSound } from "./bathSounds";
+import { buildPrinted } from "./printed";
 import { createCaptainHat } from "./bathToys";
 import {
   addWaterLook,
   createPrintUniforms,
   createWaterUniforms,
-  printShip,
   setFilament,
   type PrintUniforms,
 } from "./look";
@@ -84,7 +81,7 @@ export interface BathRenderInfo {
   spotOf: (id: string) => [number, number] | null;
 }
 
-interface BathSceneProps {
+export interface BathSceneProps {
   game: BathStore;
   livery?: string;
   style?: ShipStyle;
@@ -103,11 +100,23 @@ interface BathSceneProps {
   infoRef?: { current: (() => BathRenderInfo) | null };
 }
 
+/** The most pixels per point this device has kept up with. Kept while the
+ *  game is open: a slow iPad would be slow again next time. */
+let easedDpr = 2;
+
 export default function BathScene(props: BathSceneProps) {
   const { game } = props;
   // The browser took the 3D away (an iPad does, to a game left in the
   // background): a new bath, with a fresh toy in it.
   const [round, setRound] = useState(0);
+  // Handed to the canvas, never set behind its back: every time it draws
+  // again (each tap, each new caption) it goes back to the `dpr` it was
+  // given, which on a slow iPad was a flash and a stutter every time.
+  const [maxDpr, setMaxDpr] = useState(easedDpr);
+  const easeOff = useCallback((dpr: number) => {
+    easedDpr = Math.max(1, Math.min(easedDpr, dpr - 0.5));
+    setMaxDpr(easedDpr);
+  }, []);
   const startOver = useCallback(() => {
     game.getState().setShip(game.getState().ship);
     setRound((n) => n + 1);
@@ -116,7 +125,7 @@ export default function BathScene(props: BathSceneProps) {
     <Canvas
       key={round}
       shadows="percentage"
-      dpr={[1, 2]}
+      dpr={[1, maxDpr]}
       camera={{ fov: 34, near: 2, far: 900, position: [20, 28, 60] }}
       gl={{
         antialias: true,
@@ -126,7 +135,7 @@ export default function BathScene(props: BathSceneProps) {
       className="touch-none"
       data-testid="shipwreck-bath-canvas"
     >
-      <Stage {...props} onLost={startOver} />
+      <Stage {...props} onLost={startOver} onSlow={easeOff} />
     </Canvas>
   );
 }
@@ -199,7 +208,12 @@ function Stage({
   onReady,
   infoRef,
   onLost,
-}: BathSceneProps & { onLost: () => void }) {
+  onSlow,
+}: BathSceneProps & {
+  onLost: () => void;
+  /** Frames come too slowly at `dpr` pixels per point. */
+  onSlow: (dpr: number) => void;
+}) {
   const get = useThree((s) => s.get);
   const soundRef = useRef(onSound);
   const surpriseRef = useRef(onSurprise);
@@ -283,7 +297,7 @@ function Stage({
       );
       const print = createPrintUniforms(spec.loa, top * 1.25);
       setFilament(print, filamentOf(game.getState().filament));
-      const whole = buildPrinted(spec, null, livery, style, print, w);
+      const whole = buildPrinted(spec, null, livery, style, print, w.uniforms);
       const box = new Box3().setFromObject(whole.handles.root);
       w.ship.add(whole.handles.root);
       const k = printScale(spec.loa);
@@ -334,7 +348,7 @@ function Stage({
           w.toy.split.dispose();
         }
         const { spec, print } = w.toy;
-        const split = buildPrinted(spec, at, livery, style, print, w);
+        const split = buildPrinted(spec, at, livery, style, print, w.uniforms);
         w.toy.split = split;
         w.ship.add(split.handles.root);
         const { gl, scene, camera } = get();
@@ -448,7 +462,7 @@ function Stage({
       p.slowS = p.frame > 1 / 40 ? p.slowS + dt : 0;
       if (p.slowS > 1.5 && state.viewport.dpr > 1) {
         p.slowS = 0;
-        state.setDpr(Math.max(1, state.viewport.dpr - 0.5));
+        onSlow(state.viewport.dpr);
       }
     }
     const was = game.getState();
@@ -648,24 +662,6 @@ function foamClumps(): { x: number; z: number; y: number; r: number }[] {
     out.push({ x, z, r, y: (1 - d / hr) * hr * 0.32 * random() });
   }
   return out;
-}
-
-function buildPrinted(
-  spec: ShipSpec,
-  breakX: number | null,
-  livery: string | undefined,
-  style: ShipStyle | undefined,
-  print: PrintUniforms,
-  w: World
-): TitanicModel {
-  // The middle tier: her fine rails and wires would never print anyway.
-  const model = createTitanicModel(spec, { quality: "medium", breakX });
-  const paint = resolveLivery(spec, livery ?? null);
-  if (paint !== null) model.handles.setLivery(paint);
-  if (style) model.handles.setStyle(style);
-  model.handles.setPower(0);
-  printShip(model.handles.root, print, w.uniforms);
-  return model;
 }
 
 const HOLE = {

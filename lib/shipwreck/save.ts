@@ -65,6 +65,9 @@ export interface ShipwreckSave {
      */
     filmPeople?: boolean;
     filmMusic?: boolean;
+    /** Bath time in 2D (1.95). Optional, so no new save version. Missing:
+     *  3D. */
+    bathFlat?: boolean;
   };
   seen: {
     realNight: boolean;
@@ -489,6 +492,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       ...(typeof settings.filmMusic === "boolean"
         ? { filmMusic: settings.filmMusic }
         : {}),
+      ...(settings.bathFlat === true ? { bathFlat: true } : {}),
     },
     seen: {
       realNight: seen.realNight === true,

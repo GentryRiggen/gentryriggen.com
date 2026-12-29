@@ -1263,7 +1263,7 @@ export default function Shipwreck() {
   const filmPeople = filmPeopleOf(save);
   const filmMusic = save.settings.filmMusic ?? true;
   const toggleFilm = useCallback(
-    (what: "filmPeople" | "filmMusic", isOn: boolean) => {
+    (what: "filmPeople" | "filmMusic" | "bathFlat", isOn: boolean) => {
       update((v) => ({ ...v, settings: { ...v.settings, [what]: isOn } }));
       persist();
     },
@@ -1589,6 +1589,8 @@ export default function Shipwreck() {
           onSurprise={findSurprise}
           liveries={save.liveryByShip}
           styles={save.styleByShip}
+          isFlat={save.settings.bathFlat === true}
+          onFlat={(isFlat) => toggleFilm("bathFlat", isFlat)}
           isSoundOn={soundOn}
           onSound={toggleSound}
           engine={soundEngine}
