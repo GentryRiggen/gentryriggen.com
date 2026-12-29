@@ -10,7 +10,7 @@ import type { Opening, SeabedSpec, ShipSpec, SnagSpec } from "./types";
  * - The tree: its roots on the bed ahead of her, its broken end `UNDER_M`
  *   under the water, leaning towards her (down the current).
  * - Struck at speed the trunk goes in through her planks and, the river
- *   still pushing her, on up through her foredeck (`trunkPitch`): what the
+ *   still pushing her, on up through her foredeck (`trunkAt`): what the
  *   scene draws.
  * - Her planks: an oak hull takes a gentle bump (`HOLDS_MS`); over that the
  *   hole grows with v².
@@ -27,15 +27,19 @@ export interface SnagChoice {
   doorsClosed?: boolean;
 }
 
-/** How hard the tree stops her (m/s²). */
-const STOP_MS2 = 0.75;
+/** How hard the tree stops her (m/s²): at her 5 mph, 8 m in 7 s. */
+const STOP_MS2 = 0.3;
 /** What her planks can take without breaking (m/s, about 2 mph). */
 const HOLDS_MS = 0.95;
 /** The trunk's broken end, under the water (m, on the story's own ship). */
 const UNDER_M = 0.35;
-/** The trunk's lean before she strikes it, and thrown up through her. */
+/** The trunk's lean before she strikes it, thrown up through her, and how
+ *  much steeper it stands once she has settled on the bed (rad). */
 const LEAN = 0.27;
-const LEAN_UP = 0.52;
+const LEAN_UP = 0.5;
+const LEAN_DOWN = 0.3;
+/** How far it stands out of her foredeck at last (m). */
+const OUT_M = 5.5;
 
 /** Shown seconds of the story after she strikes. */
 export const SNAG_TIMES = {
@@ -90,29 +94,77 @@ export function atSnag(s: SnagSpec, choice: SnagChoice = {}): SnagRun {
   };
 }
 
-/** The trunk at t: its foot in the bed, its lean (rad) and its length. */
+/** The trunk at t, as two ends (m). */
+export interface TrunkPose {
+  /** `earth`: her middle at the first event is the origin, z = 0 the
+   *  water. `ship`: her own frame, z = 0 her keel; it is stuck in her. */
+  frame: "earth" | "ship";
+  foot: [number, number, number];
+  tip: [number, number, number];
+  /** How far the trunk is through her (0 to 1). */
+  through: number;
+}
+
+/**
+ * The trunk at t. It lies in the river until she strikes it; then it is in
+ * her, and slides up through her as she runs on (`burst`: where it breaks
+ * out of her foredeck, her own data; another ship, bigger than her tree,
+ * keeps it inside her). As she settles, her weight stands it up steeper.
+ */
 export function trunkAt(
   s: SnagSpec,
   choice: SnagChoice,
-  t: number
-): { foot: [number, number, number]; pitch: number; length: number } {
+  t: number,
+  burst: readonly [number, number, number] | null = null
+): TrunkPose {
   const run = atSnag(s, choice);
   const k = treeScale(s);
+  const { x, y, z } = run.tip;
   // Its foot a little into the mud, straight ahead of its broken end.
-  const rise = s.floorM + 0.6 * k + run.tip.z;
-  const length = rise / Math.sin(LEAN);
-  const foot: [number, number, number] = [
-    run.tip.x + rise / Math.tan(LEAN),
-    run.tip.y,
-    run.tip.z - rise,
+  const rise = s.floorM + 0.6 * k + z;
+  if (!run.holed || t <= 0) {
+    // Only bumped, it bobs under her and comes up again.
+    const bob =
+      run.strikes && t > 0 ? -0.03 * Math.exp(-t / 9) * Math.sin(t * 1.4) : 0;
+    const len = rise / Math.sin(LEAN);
+    return {
+      frame: "earth",
+      foot: [x + rise / Math.tan(LEAN), y, z - rise],
+      tip: [
+        x + rise / Math.tan(LEAN) - Math.cos(LEAN + bob) * len,
+        y,
+        z - rise + Math.sin(LEAN + bob) * len,
+      ],
+      through: 0,
+    };
+  }
+  // As far through her as she has run on.
+  const stopS = run.speedMs / STOP_MS2;
+  const u = 1 - (1 - Math.min(1, t / stopS)) ** 2;
+  const inZ = z + s.draughtM;
+  const to: readonly [number, number, number] = burst ?? [
+    x - 2.4 * k,
+    y,
+    inZ + 0.5 * k,
   ];
-  const u = run.holed ? smooth(t / SNAG_TIMES.through) : 0;
-  // Only bumped, it bobs under her and comes up again.
-  const bob =
-    run.strikes && !run.holed && t > 0
-      ? -0.03 * Math.exp(-t / 9) * Math.sin(t * 1.4)
-      : 0;
-  return { foot, pitch: LEAN + (LEAN_UP - LEAN) * u + bob, length };
+  const settled = smooth((t - 25) / 170);
+  const pitch = burst
+    ? LEAN + (LEAN_UP - LEAN) * smooth(u * 1.6) + LEAN_DOWN * settled
+    : LEAN;
+  const past = (burst ? OUT_M : 1.5 * k) * u;
+  const at = [
+    x + (to[0] - x) * u,
+    y + (to[1] - y) * u,
+    inZ + (to[2] - inZ) * u,
+  ];
+  const dir = [-Math.cos(pitch), Math.sin(pitch)];
+  const back = 13 * k;
+  return {
+    frame: "ship",
+    foot: [at[0] - dir[0] * back, at[1], at[2] - dir[1] * back],
+    tip: [at[0] + dir[0] * past, at[1], at[2] + dir[1] * past],
+    through: u,
+  };
 }
 
 /** The river: its bed, and its two wooded banks. */

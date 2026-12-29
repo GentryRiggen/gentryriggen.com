@@ -64,6 +64,17 @@ import {
   isBarMoment,
   type BarMomentKind,
 } from "./sandbarWords";
+import {
+  ARABIA_HISTORY,
+  ARABIA_NOTE,
+  isSnagMoment,
+  snagCaption,
+  snagCrossoverEnd,
+  snagEnd,
+  snagMoments,
+  snagRunIn,
+  type SnagMomentKind,
+} from "./snagWords";
 import { KRAKEN_STORY, KRAKEN_TRUTH, krakenEnd } from "./kraken/words";
 import { VASA_MAST_TRUCK_Z } from "./ships/vasa";
 import { LEXINGTON_TIMES, LEX_EXPLOSION } from "./ships/lexington";
@@ -466,6 +477,15 @@ export function storyOf(
       realLabel: "The real morning",
     };
   if (ship.kraken) return KRAKEN_STORY;
+  // The snag (the Arabia's evening).
+  if (ship.cause === "snag")
+    return {
+      cause: "the tree",
+      justHit: "At the hidden tree",
+      justBefore: "Paddling up the river",
+      period: "evening",
+      realLabel: "The real evening",
+    };
   // The sandbar (the Queen Anne's Revenge's evening).
   if (ship.cause === "sandbar")
     return {
@@ -585,6 +605,13 @@ export function runInCaption(
   // The wind (the Vasa's afternoon, R6): out across the harbour under
   // sail, crowds on the shore.
   if (ship.cause === "gust") return gustRunIn(ship, t);
+  // The snag (the Arabia's evening): up the river under steam.
+  if (ship.cause === "snag")
+    return snagRunIn(
+      { id: ship.id ?? "arabia", name: ship.name ?? "ship" },
+      t,
+      ship.preRollS
+    );
   // The sandbar (the Queen Anne's Revenge's evening): in under sail.
   if (ship.cause === "sandbar")
     return barRunIn(
@@ -1134,6 +1161,11 @@ export function captionText(
   if (ship.cause === "gust") return gustCaption(event, ship, ctx);
   // (The kraken's own lines are the fight's: `kraken/words.ts`.)
   if (ship.kraken) return null;
+  if (ship.cause === "snag")
+    return snagCaption(event, ship, {
+      ...ctx,
+      dry: ctx.openings?.length === 0,
+    });
   if (ship.cause === "sandbar")
     return barCaption(event, ship, {
       ...ctx,
@@ -2328,7 +2360,8 @@ export type WaveMomentKind =
   | StrikeMomentKind
   | CarFireMomentKind
   | LeakyMomentKind
-  | BarMomentKind;
+  | BarMomentKind
+  | SnagMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -2366,7 +2399,8 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     (STRIKE_MOMENT_KINDS as readonly string[]).includes(kind) ||
     isCarFireMoment(kind) ||
     isLeakyMoment(kind) ||
-    isBarMoment(kind)
+    isBarMoment(kind) ||
+    isSnagMoment(kind)
   );
 }
 
@@ -2607,6 +2641,8 @@ export function captionEventsBetween(
   for (const m of carFireMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of leakyMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of snagMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of ship.kraken ? [] : barMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
@@ -3854,6 +3890,7 @@ export type MarkKind =
   | "wave"
   | "gust"
   | "sandbar"
+  | "snag"
   | "ports"
   | "fire";
 
@@ -3959,6 +3996,15 @@ const GUST_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
 const BAR_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
   collision: ["sandbar", "At the sandbar"],
   "boat-lowered": ["boat", "Everybody gets off"],
+  "lights-out": ["lights", "Lights out"],
+  "stern-under": ["sinks", "Sinks"],
+  sheltered: ["shelter", "Safe"],
+};
+
+/** The snag's marks (the Arabia's evening): the tree, the boats, her end. */
+const SNAG_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  collision: ["snag", "At the hidden tree"],
+  "boat-lowered": ["boat", "Boats to the shore"],
   "lights-out": ["lights", "Lights out"],
   "stern-under": ["sinks", "Sinks"],
   sheltered: ["shelter", "Safe"],
@@ -4181,13 +4227,15 @@ export function timelineMarks(
               ? CRUSHED_MARK_OF[e.kind]
               : ship.cause === "sandbar"
                 ? (ship.kraken ? KRAKEN_MARK_OF : BAR_MARK_OF)[e.kind]
-                : ship.cause === "bomb"
-                  ? BOMB_MARK_OF[e.kind]
-                  : ship.cause === "airstrike"
-                    ? strikeMarkOf(e)
-                    : river
-                      ? riverMarkOf(e.kind, track)
-                      : MARK_OF[e.kind];
+                : ship.cause === "snag"
+                  ? SNAG_MARK_OF[e.kind]
+                  : ship.cause === "bomb"
+                    ? BOMB_MARK_OF[e.kind]
+                    : ship.cause === "airstrike"
+                      ? strikeMarkOf(e)
+                      : river
+                        ? riverMarkOf(e.kind, track)
+                        : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (
       e.kind === "torpedo-hit" &&
@@ -4210,6 +4258,21 @@ export function timelineMarks(
       realT: e.realT,
       label: `${name}, ${storyClockText(ship, e.realT)}`,
     });
+  }
+  // The snag: where she sits down on the river's bed.
+  if (ship.cause === "snag") {
+    const m = snagMoments(track, {
+      id: ship.id ?? "arabia",
+      cause: "snag",
+    }).find((e) => e.kind === "snag-settles");
+    if (m)
+      out.push({
+        kind: "aground",
+        t: m.t,
+        realT: m.realT,
+        label: `On the river bed, ${storyClockText(ship, m.realT)}`,
+      });
+    out.sort((a, b) => a.t - b.t);
   }
   // The sandbar: her mast coming down, and where she sits down.
   if (ship.cause === "sandbar" && !ship.kraken) {
@@ -4297,6 +4360,7 @@ export const MARK_PRIORITY: Record<MarkKind, number> = {
   wave: 2,
   gust: 2,
   sandbar: 2,
+  snag: 2,
   ports: 2,
   fire: 2,
   iceberg: 1,
@@ -5016,7 +5080,8 @@ export function endWords(
       ship.cause !== "carfire" &&
       ship.cause !== "crushed" &&
       ship.cause !== "leaky" &&
-      ship.cause !== "sandbar"
+      ship.cause !== "sandbar" &&
+      ship.cause !== "snag"
         ? {
             ...crossed,
             lines: [
@@ -5032,7 +5097,11 @@ export function endWords(
       tokioNote(ship) ??
       vasaNote(ship) ??
       lexingtonNote(ship) ??
-      (ship.id === "revenge" ? REVENGE_NOTE : null);
+      (ship.id === "revenge"
+        ? REVENGE_NOTE
+        : ship.id === "arabia"
+          ? ARABIA_NOTE
+          : null);
     if (!today) return end;
     const last = end.lines.length - 1;
     return {
@@ -5061,6 +5130,7 @@ export function endWords(
     };
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
+  if (ship.cause === "snag") return { outcome, ...snagEnd(track, ctx) };
   if (ship.cause === "sandbar") return { outcome, ...barEnd(track, ctx) };
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
   if (ship.cause === "airstrike")
@@ -5995,6 +6065,15 @@ function crossoverEnd(
           ],
         };
   }
+  // The snag (the Arabia's evening).
+  if (ship.cause === "snag") {
+    const end = snagCrossoverEnd(track, name, ctx);
+    return {
+      outcome,
+      title: end.title,
+      lines: [end.line, `${end.real} ${different}`],
+    };
+  }
   // The sandbar (the Queen Anne's Revenge's evening).
   if (ship.cause === "sandbar") {
     const end = barCrossoverEnd(track, name, ctx);
@@ -6530,6 +6609,7 @@ export function historyNote(
     return "What really happened: she sank on 21 November 1915, and everyone survived. In 2022 the Endurance22 explorers found her 3,008\u00a0m down, upright, her name still gold. She is a protected monument.";
   if (ship.id === "winterhaven") return LEAKY_HISTORY;
   if (ship.id === "revenge") return REVENGE_HISTORY;
+  if (ship.id === "arabia") return ARABIA_HISTORY;
   if (ship.id === "felicity")
     return "What really happened: the fire began on 16 February 2022, and the crew were flown to the island of Faial. Tugs sprayed the ship and took her in tow, but on 1 March she leaned over in rough seas and sank. Nobody has ever visited her wreck.";
   if (ship.id === "triumph")

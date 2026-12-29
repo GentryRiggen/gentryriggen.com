@@ -495,54 +495,54 @@ const SHOTS =
     : ship === "arabia"
       ? ARABIA
       : ship === "revenge"
-      ? REVENGE
-      : ship === "felicity"
-        ? FELICITY
-        : ship === "lexington"
-          ? LEXINGTON
-          : ship === "vasa"
-            ? VASA
-            : ship === "mary"
-              ? MARY
-              : ship === "elizabeth"
-                ? ELIZABETH
-                : ship === "doria"
-                  ? DORIA
-                  : ship === "stockholm"
-                    ? STOCKHOLM
-                    : ship === "endurance"
-                      ? ENDURANCE
-                      : ship === "triumph"
-                        ? TRIUMPH
-                        : ship === "asphalt"
-                          ? ASPHALT
-                          : ship === "heritage"
-                            ? HERITAGE
-                            : ship === "empress"
-                              ? EMPRESS
-                              : ship === "storstad"
-                                ? STORSTAD
-                                : ship === "olympic"
-                                  ? OLYMPIC
-                                  : ship === "britannic"
-                                    ? BRITANNIC
-                                    : ship === "poseidon"
-                                      ? POSEIDON
-                                      : ICON_CLASS.has(ship)
-                                        ? ICON
-                                        : ship === "wonder"
-                                          ? WONDER
-                                          : ship === "normandie"
-                                            ? NORMANDIE
-                                            : ship === "concordia"
-                                              ? CONCORDIA
-                                              : UNBROKEN.has(ship)
-                                                ? COMMON.filter(
-                                                    (s) =>
-                                                      s.view.breakX ===
-                                                      undefined
-                                                  )
-                                                : COMMON;
+        ? REVENGE
+        : ship === "felicity"
+          ? FELICITY
+          : ship === "lexington"
+            ? LEXINGTON
+            : ship === "vasa"
+              ? VASA
+              : ship === "mary"
+                ? MARY
+                : ship === "elizabeth"
+                  ? ELIZABETH
+                  : ship === "doria"
+                    ? DORIA
+                    : ship === "stockholm"
+                      ? STOCKHOLM
+                      : ship === "endurance"
+                        ? ENDURANCE
+                        : ship === "triumph"
+                          ? TRIUMPH
+                          : ship === "asphalt"
+                            ? ASPHALT
+                            : ship === "heritage"
+                              ? HERITAGE
+                              : ship === "empress"
+                                ? EMPRESS
+                                : ship === "storstad"
+                                  ? STORSTAD
+                                  : ship === "olympic"
+                                    ? OLYMPIC
+                                    : ship === "britannic"
+                                      ? BRITANNIC
+                                      : ship === "poseidon"
+                                        ? POSEIDON
+                                        : ICON_CLASS.has(ship)
+                                          ? ICON
+                                          : ship === "wonder"
+                                            ? WONDER
+                                            : ship === "normandie"
+                                              ? NORMANDIE
+                                              : ship === "concordia"
+                                                ? CONCORDIA
+                                                : UNBROKEN.has(ship)
+                                                  ? COMMON.filter(
+                                                      (s) =>
+                                                        s.view.breakX ===
+                                                        undefined
+                                                    )
+                                                  : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

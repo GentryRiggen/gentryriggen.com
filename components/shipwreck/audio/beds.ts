@@ -37,6 +37,8 @@ export const ICE_SEA = 0.25;
 
 /** The $1 Yacht's still lake: only a little lapping, no sea. */
 export const LAKE_LAP = 0.2;
+/** The Missouri slides by: more than a lake, less than a sea. */
+export const RIVER_LAP = 0.55;
 
 /** How much louder than the storm's deck wash the water inside her is at a metre (1 = the same). */
 export const WET_WASH = 1.5;
@@ -66,7 +68,8 @@ export function bedTargets(s: BedState, on: boolean) {
   const ocean = s.ship === "carpathia";
   // The Olympic's afternoon in the Solent: a day bed, her engines stopped
   // after the Hawke's blow (they follow her way, as the Britannic's).
-  const solent = s.ship === "olympic";
+  // (The Arabia's river too: her fires out and her wheels still at once.)
+  const solent = s.ship === "olympic" || s.ship === "arabia";
   // The Carnival Triumph's days adrift: a day bed, her engines following
   // her power (gone after the fire), never the Titanic's cold night tone.
   // (The Felicity Ace's two weeks: the same.)
@@ -118,7 +121,7 @@ export function bedTargets(s: BedState, on: boolean) {
       BED_LEVEL.sea *
       above *
       (1 + 0.2 * wind + (ocean ? 0.2 : 0)) *
-      (ice ? ICE_SEA : lake ? LAKE_LAP : 1),
+      (ice ? ICE_SEA : lake ? LAKE_LAP : s.ship === "arabia" ? RIVER_LAP : 1),
     // (A ship with no engines, `sails`: no machinery under the story.)
     hum: day || s.sails ? 0 : BED_LEVEL.hum * above * p2,
     night: day ? 0 : BED_LEVEL.night,

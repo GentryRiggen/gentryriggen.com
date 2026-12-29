@@ -14,6 +14,7 @@ export interface GamesProps {
   onChallenges?: () => void;
   onFilm?: () => void;
   onBeach?: () => void;
+  onDig?: () => void;
   onLineUp?: () => void;
 }
 
@@ -102,6 +103,7 @@ export function GamesTab({
   onChallenges,
   onFilm,
   onBeach,
+  onDig,
   onLineUp,
 }: GamesProps) {
   return (
@@ -140,6 +142,15 @@ export function GamesTab({
           line="Find the toys that washed up"
           picture={GAME_PICTURES.beach}
           onClick={onBeach}
+        />
+      )}
+      {onDig && (
+        <Tile
+          testId="shipwreck-dig-title"
+          title="The big dig"
+          line="Dig up a ship from under a farm"
+          picture={GAME_PICTURES.dig}
+          onClick={onDig}
         />
       )}
       {onFilm && (

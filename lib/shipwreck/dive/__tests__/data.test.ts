@@ -116,7 +116,15 @@ describe("dive finds", () => {
 
   it("never says anything grim", () => {
     for (const [, finds] of entries)
-      for (const f of finds) expect(grim(cardText(f))).toBe(false);
+      for (const f of finds)
+        // The Arabia's shoes were new, to sell: nobody ever wore them.
+        expect(
+          grim(
+            f.id === "shoe" || f.id === "boots"
+              ? cardText(f).replace(/shoes?/gi, "")
+              : cardText(f)
+          )
+        ).toBe(false);
     for (const site of Object.values(DIVE_SITES))
       if (site) expect(grim(`${site.place} ${site.intro}`)).toBe(false);
   });
@@ -221,6 +229,21 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   // The Queen Anne's Revenge's spec, "The dive" (the pretend chest is not
   // a find: `TREASURE_ID`).
   revenge: ["cannon", "book", "anchor", "bell", "gold", "plate"],
+  // The Arabia's: dug up, not dived to (`lib/shipwreck/dig`).
+  arabia: [
+    "shoe",
+    "boots",
+    "china",
+    "pickles",
+    "buttons",
+    "beads",
+    "doorknob",
+    "knife",
+    "perfume",
+    "hat",
+    "axe",
+    "doll",
+  ],
 };
 
 /**
@@ -287,6 +310,7 @@ function specSources(): Set<string> {
     ...urls(
       block(read("2026-12-28-shipwreck-revenge-design.md"), "## Sources")
     ),
+    ...urls(block(read("2026-12-29-shipwreck-arabia-design.md"), "## Sources")),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
     ),

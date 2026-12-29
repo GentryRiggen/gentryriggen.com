@@ -25,7 +25,8 @@ describe("serviceSpeedKn (R5)", () => {
       // and motor ship at 10 or more. The Lexington, built on a
       // battlecruiser's hull, was designed for 33.
       expect(kn).toBeGreaterThanOrEqual(
-        id === "vasa" || id === "revenge" ? 6 : 10
+        // The Arabia's 5 mph, up the river.
+        id === "arabia" ? 4 : id === "vasa" || id === "revenge" ? 6 : 10
       );
       expect(kn).toBeLessThanOrEqual(id === "lexington" ? 34 : 30);
     }

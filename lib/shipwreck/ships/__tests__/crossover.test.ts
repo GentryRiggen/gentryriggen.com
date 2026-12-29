@@ -9,6 +9,7 @@ import { bowOf } from "../../ram/bow";
 import { hosesFor } from "../crossover";
 import { lakeDepthFor, strippedRooms } from "../quarry";
 import { sandbarFor } from "../sandbar";
+import { snagFor } from "../snag";
 import { hullOpenings, isDeckOpening, storyIdOf } from "../types";
 import { endWords, historyNote } from "../../story";
 import type { SimTrack } from "../../sim/track";
@@ -56,10 +57,12 @@ describe("any ship in any wreck (crossover specs)", () => {
     // other sea is as deep as it was, but for the sandbar's, as shallow
     // for her as for the Queen Anne's Revenge (`sandbar.ts`).
     const bar = story.sandbar && sandbarFor(host, story.sandbar);
+    // The Arabia's river is as deep for a guest's draught as for hers.
+    const snag = story.snag && snagFor(host, story.snag);
     expect(spec.seaDepthM).toBe(
       wreck === "winterhaven"
         ? lakeDepthFor(host, story)
-        : (bar?.floorM ?? story.seaDepthM)
+        : (bar?.floorM ?? snag?.floorM ?? story.seaDepthM)
     );
     expect(spec.storm).toBe(story.storm);
     if (story.moored && story.seabed && host.beam !== story.beam) {
@@ -75,7 +78,7 @@ describe("any ship in any wreck (crossover specs)", () => {
           9
         );
       });
-    } else if (!bar) expect(spec.seabed).toBe(story.seabed);
+    } else if (!bar && !snag) expect(spec.seabed).toBe(story.seabed);
     expect(spec.waterDensity).toBe(story.waterDensity);
     // Every opening names one of her rooms or one of her deckhouses.
     const rooms = new Set(spec.compartments.map((c) => c.id));
@@ -119,7 +122,9 @@ describe("any ship in any wreck (crossover specs)", () => {
       spec.cause !== "carfire" &&
       !opensNothing &&
       // The sandbar's are the tide, her speed and her way round it.
-      spec.cause !== "sandbar"
+      spec.cause !== "sandbar" &&
+      // The snag's are her speed, her way round it and her walls.
+      spec.cause !== "snag"
     )
       expect(real.length).toBeGreaterThan(0);
     for (const id of real) expect(spots).toContain(id);

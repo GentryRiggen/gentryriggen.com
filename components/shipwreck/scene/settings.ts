@@ -1029,6 +1029,41 @@ export const THALIA_DAYLIGHT: DaylightLook = {
 };
 
 /**
+ * A late summer evening on the Missouri (the Arabia's): low warm sun, a
+ * little cloud, and the brown water the river is known for ("the Big
+ * Muddy"), sliding by. The wooded banks are her scene's.
+ */
+export const MISSOURI_DAYLIGHT: DaylightLook = {
+  ...THALIA_DAYLIGHT,
+  zenith: [0.045, 0.16, 0.5],
+  hazeDensity: 0.00035,
+  seaDeep: [0.105, 0.074, 0.036],
+  seaScatter: [0.13, 0.092, 0.044],
+  deepWater: "#2a2012",
+  sunUnder: "#d0b078",
+  floor: "#6a5638",
+  sunColor: 0xffd9a0,
+  sunIntensity: 4.2,
+  skyColor: 0xb8c8de,
+  skyGround: 0x8a744c,
+  skyIntensity: 1.7,
+  ripple: 0.24,
+  mirror: 0.35,
+  clouds: 0.1,
+  flowMs: 0.8,
+};
+
+/** 5:15 PM by the sun near Parkville, Missouri (39.19° N, 94.68° W) on
+ *  5 September 1856: 23:33:43 UTC. */
+const PARKVILLE_SUN = sunPosition(
+  39.19,
+  -94.68,
+  Date.UTC(1856, 8, 5, 23, 33, 43)
+);
+/** Up the river, a little north of west (ours). */
+export const PARKVILLE_HEADING_DEG = 295;
+
+/**
  * The Vasa's afternoon: 3:44:30 PM local time on 10 August 1628 (Julian,
  * Sweden's calendar then; 20 August Gregorian), read as local mean time at
  * Stockholm (18.07° E, 1 h 12 min ahead of Greenwich): 14:32:15 UTC. The
@@ -1576,6 +1611,22 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     iceberg: false,
     headingDeg: TOPSAIL_HEADING_DEG,
     dayLook: GOLDEN_LOOK,
+  },
+  // A warm September evening on the Missouri (hers; README "The Arabia's
+  // evening"): the sun low over her port bow, brown water, wooded banks
+  // (`SnagScene.tsx`).
+  arabia: {
+    timeOfDay: "afternoon",
+    sun: {
+      elevationDeg: round2(PARKVILLE_SUN.elevationDeg),
+      azimuthDeg: round2(PARKVILLE_SUN.azimuthDeg),
+    },
+    fog: "#ead8b4",
+    underwaterFog: "#6a5230",
+    coast: false,
+    iceberg: false,
+    headingDeg: PARKVILLE_HEADING_DEG,
+    daylight: MISSOURI_DAYLIGHT,
   },
 };
 

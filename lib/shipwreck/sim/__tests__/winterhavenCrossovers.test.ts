@@ -45,6 +45,7 @@ const HER_IN: Record<Exclude<WreckId, "winterhaven">, Outcome> = {
   felicity: "floated",
   tokio: "floated",
   revenge: "aground",
+  arabia: "aground",
 };
 
 const her = SHIPS.winterhaven;

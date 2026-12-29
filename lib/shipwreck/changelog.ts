@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.102.0",
+    date: "2026-12-29",
+    title: "The ship under the cornfield",
+    highlights: [
+      "A new ship: the steamboat Arabia, with two giant paddle wheels. In 1856 a sunken tree poked right through her on the Missouri River. Everybody got to the shore!",
+      "Then watch the river move away. The years fly by, mud covers her up, and a farm grows on top. Nobody can see her any more!",
+      "The big dig: hunt for her under the corn with a metal detector. It beeps faster when you get close.",
+      "Dig her out with a giant crane. THUNK! That's her paddle wheel. Watch out, water comes in: switch on the pumps!",
+      "Climb in, scoop the mud and break open barrels. Boots, beads, buttons, a doll and the oldest pickles in the world are hiding, somewhere new every time.",
+      "Find the dig in Games, or tap Dig her up! after she sinks. What you find goes in your museum and your sticker book.",
+      "Can you save her? Go slowly, steer round the tree, or build walls inside her.",
+    ],
+  },
+  {
     version: "1.101.0",
     date: "2026-12-29",
     title: "Everything is easy to find",

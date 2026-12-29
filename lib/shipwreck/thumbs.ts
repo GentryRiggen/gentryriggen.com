@@ -33,6 +33,7 @@ export const GAME_PICTURES = {
   bath: "/shipwreck-thumbs/games/bath-1.webp",
   challenges: "/shipwreck-thumbs/games/challenges-1.webp",
   beach: "/shipwreck-thumbs/games/beach-1.webp",
+  dig: "/shipwreck-thumbs/games/dig-1.webp",
   lineup: "/shipwreck-thumbs/games/lineup-1.webp",
 } as const;
 

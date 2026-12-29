@@ -13,6 +13,7 @@ import type { VoiceEngine } from "@/components/game-audio/primitives";
 import { onCannonSound } from "@/lib/shipwreck/cannons/store";
 import { getShip, hasNoSteam, specFor } from "@/lib/shipwreck/ships";
 import { atSandbar } from "@/lib/shipwreck/ships/sandbar";
+import { atSnag } from "@/lib/shipwreck/ships/snag";
 import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
 import { createCueScheduler, type BarCues, type WalkCueInput } from "./cues";
@@ -95,6 +96,15 @@ function barCuesOf(
   if (!s.barRun || s.kraken) return undefined;
   const bar = specFor(s.ship, s.wreck ?? undefined).sandbar;
   return bar ? atSandbar(bar, s.barRun) : undefined;
+}
+
+/** What came of the snag in this run (the steamboat Arabia's story). */
+function snagCuesOf(
+  s: Pick<PlaybackState, "snagRun" | "ship" | "wreck">
+): BarCues | undefined {
+  if (!s.snagRun) return undefined;
+  const snag = specFor(s.ship, s.wreck ?? undefined).snag;
+  return snag ? atSnag(snag, s.snagRun) : undefined;
 }
 
 /**
@@ -234,6 +244,7 @@ export function useShipwreckSound(
         noGusts: s.windRun?.gusts === false,
         // What came of the sandbar (the Queen Anne's Revenge's evening).
         bar: barCuesOf(s),
+        snag: snagCuesOf(s),
         // A ship with no steam (the Vasa, the $1 Yacht) in a steamship's
         // story: no steam, engines or whistle (her data's, never her id).
         sails: hasNoSteam(getShip(s.ship)),

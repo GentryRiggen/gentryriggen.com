@@ -35,7 +35,8 @@ import type {
  * - Her hull's depth (2.1 m, "six feet in the hold" for boats of her size),
  *   her draught loaded (1.35 m), her deck heights, her hull's lines, weight
  *   (`ARABIA_DISPLACEMENT_T`, her hull's at that draught in fresh water) and
- *   stability (`ARABIA_GM`: a shallow, wide boat is stiff).
+ *   stability (`ARABIA_GM`: a shallow, wide boat with her cargo low in her
+ *   hold is stiff).
  * - Two chimneys, a texas and a pilothouse, as side-wheelers of the 1850s
  *   had; a cabin of 1850s river boats, not a drawing of hers.
  * - 5:15 PM (no source gives the minute); the river 4.7 m (15 ft) deep, so
@@ -304,7 +305,7 @@ export const ARABIA_LIVERIES: readonly Livery[] = [
 /** Her weight: her hull's at 1.35 m in fresh water (her test). */
 export const ARABIA_DISPLACEMENT_T = 466;
 export const ARABIA_KM = 5.24;
-export const ARABIA_GM = 1.8;
+export const ARABIA_GM = 2.7;
 const LCG = -0.354;
 
 export const arabia: ShipSpec = {

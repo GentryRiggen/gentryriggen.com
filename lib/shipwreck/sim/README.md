@@ -4860,6 +4860,40 @@ on the floor for hours and never tests as steady, so a sandbar ship keeps the
 slow step at any wharf (`slowOnFloor`): five seconds to work out, not two
 minutes.
 
+## The Arabia's data and sources
+
+The steamboat on the Missouri, 5 September 1856; sources in
+`ships/arabia.ts`, design in
+`docs/superpowers/specs/2026-12-29-shipwreck-arabia-design.md`.
+
+**Known:** 171 by 29 feet, 54 over her wheels; wheels of 28 feet; about 5 mph
+up the river; "two minutes" from the tree to the bottom; the water stopped
+below her upper deck.
+
+**Estimated (ours):** hull form, weight, KG and GM, deck heights, her rooms,
+the river's 4.7 m, where the trunk went in and the size of the hole.
+
+### The Arabia's calibration
+
+`snag.ts` holds the rules; `__tests__/arabia.sim.test.ts` the results. The
+tree stops her at 0.3 m/s². Her planks take a bump of up to 0.95 m/s whole;
+over that the hole grows with v². She leans about 30° as the water runs to
+her low side, then the bed sets her nearly upright.
+
+| Run                   | Ends    | Why                                    |
+| --------------------- | ------- | -------------------------------------- |
+| Real evening          | aground | fills in minutes, sits on the bed      |
+| Slow ahead            | floated | only bumps the tree and backs off      |
+| Round the snag        | floated | never touches it                       |
+| Walls across her hold | floated | one room fills, the others hold her up |
+
+**Guests.** Iron and steel hulls ride over the tree and float. The little
+wooden or plastic ones are holed: the Vasa and the $1 Yacht end on the bed,
+the Queen Anne's Revenge goes under. **She in the others' wrecks:** a light,
+open hull, so most holes sink her within five minutes; days adrift, a gust or
+a car fire open nothing and she floats. In the Hawke's crash and the Queen
+Elizabeth's fire she ends keel up on the floor.
+
 ## Pass criteria (enforced by `__tests__/`)
 
 | Criterion                                           | Result                                                                                   |

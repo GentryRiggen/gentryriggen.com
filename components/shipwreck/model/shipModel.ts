@@ -388,9 +388,14 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                                             ? revengeRecipe(
                                                                 spec
                                                               )
-                                                            : spec.id === "arabia" ? arabiaRecipe(spec) : titanicRecipe(
-                                                                spec
-                                                              );
+                                                            : spec.id ===
+                                                                "arabia"
+                                                              ? arabiaRecipe(
+                                                                  spec
+                                                                )
+                                                              : titanicRecipe(
+                                                                  spec
+                                                                );
     byLivery.set(key, r);
   }
   return r;

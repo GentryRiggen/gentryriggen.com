@@ -56,6 +56,7 @@ import { STOCKHOLM_BH, stockholm } from "./ships/stockholm";
 import { elizabeth, elizabethComp } from "./ships/elizabeth";
 import { mary, maryComp } from "./ships/mary";
 import { VASA_HOLD, VASA_STEM_X, VASA_STERN_X, vasa } from "./ships/vasa";
+import { ARABIA_CHIMNEY, ARABIA_WHEEL, arabia } from "./ships/arabia";
 import { REVENGE_HOLD, REVENGE_STERN_X, revenge } from "./ships/revenge";
 import { lexington, lexingtonComp } from "./ships/lexington";
 import {
@@ -330,6 +331,15 @@ export const REVENGE_PLACE_IDS = [
   "great-cabin",
 ] as const;
 
+/** The Arabia's places. */
+export const ARABIA_PLACE_IDS = [
+  "pilothouse",
+  "paddlewheel",
+  "boilers",
+  "hold",
+  "long-cabin",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | (typeof TOKIO_PLACE_IDS)[number]
@@ -358,7 +368,8 @@ export type PlaceId =
   | (typeof LEXINGTON_PLACE_IDS)[number]
   | (typeof FELICITY_PLACE_IDS)[number]
   | (typeof WINTERHAVEN_PLACE_IDS)[number]
-  | (typeof REVENGE_PLACE_IDS)[number];
+  | (typeof REVENGE_PLACE_IDS)[number]
+  | (typeof ARABIA_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -2425,6 +2436,60 @@ export const REVENGE_PLACES: Record<(typeof REVENGE_PLACE_IDS)[number], Place> =
     },
   };
 
+/** The Arabia's places, from her data (ships/arabia.ts, its sources there). */
+export const ARABIA_PLACES: Record<(typeof ARABIA_PLACE_IDS)[number], Place> = {
+  pilothouse: {
+    id: "pilothouse",
+    label: "Pilothouse",
+    fact: "The pilot steered from this little glass room, high up so he could look for ripples on the water. A ripple could mean a hidden tree.",
+    at: [3, 0, 12.6],
+    floorZ: 11.3,
+    compartmentId: null,
+    interior: false,
+    view: [10, 14, 3],
+  },
+  paddlewheel: {
+    id: "paddlewheel",
+    label: "Paddle Wheel",
+    fact: "She had one of these on each side, 28 feet across: taller than a two-storey house. Going up the river she did about 5 miles an hour, as fast as a person jogging.",
+    at: [ARABIA_WHEEL.x, ARABIA_WHEEL.y1, ARABIA_WHEEL.z],
+    floorZ: 2.1,
+    compartmentId: null,
+    interior: false,
+    view: [9, 14, 2],
+  },
+  boilers: {
+    id: "boilers",
+    label: "Boilers",
+    fact: "Fires under three big boilers made the steam that turned her wheels. She burned a huge pile of wood every day, and half-burned logs were still in the fire when she was dug up.",
+    at: [ARABIA_CHIMNEY.x - 2, 0, 3.2],
+    floorZ: 2.1,
+    compartmentId: null,
+    interior: false,
+    view: [13, 9, 3],
+  },
+  hold: {
+    id: "hold",
+    label: "Hold",
+    fact: "This was full of things for new shops up the river: boots, dishes, buttons, tools, hats, and jars of pickles. About 200 tons of it!",
+    at: [6, 0, 1],
+    floorZ: 0.2,
+    compartmentId: arabia.compartments[1].id,
+    interior: true,
+    view: [6, 9, 5],
+  },
+  "long-cabin": {
+    id: "long-cabin",
+    label: "Long Cabin",
+    fact: "One long room where everybody ate together, with little bedrooms down both sides. When she hit the tree, people were just sitting down to supper.",
+    at: [-6, 3, 7],
+    floorZ: 5.7,
+    compartmentId: null,
+    interior: false,
+    view: [-12, 13, 3],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -2458,6 +2523,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   winterhaven: WINTERHAVEN_PLACE_IDS.map((id) => WINTERHAVEN_PLACES[id]),
   tokio: TOKIO_PLACE_IDS.map((id) => TOKIO_PLACES[id]),
   revenge: REVENGE_PLACE_IDS.map((id) => REVENGE_PLACES[id]),
+  arabia: ARABIA_PLACE_IDS.map((id) => ARABIA_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

@@ -208,6 +208,8 @@ interface HudProps {
    * button's place.
    */
   onDive?: () => void;
+  /** `onDive` digs her up instead (`isDigSite`). */
+  isDig?: boolean;
   /** The kraken comes (1.93): with it, her button for it. */
   onKraken?: () => void;
   /** Onto the wreckage (1.79): with it, the rail's Float button. */
@@ -238,6 +240,7 @@ export default function Hud({
   walked = false,
   onWalked,
   onDive,
+  isDig,
   onKraken,
   onFloat,
   onPhoto,
@@ -428,7 +431,9 @@ export default function Hud({
   );
   // The rail, the most used first (a phone shows those before "More").
   const rail: ReactNode[] = [
-    !hidden && showDive && onDive && <DiveButton key="dive" onDive={onDive} />,
+    !hidden && showDive && onDive && (
+      <DiveButton key="dive" onDive={onDive} isDig={isDig} />
+    ),
     !hidden && !showDive && (
       <WalkButton
         key="walk"

@@ -73,7 +73,7 @@ export function snagMoments(
   if (!holed) {
     // She stops for a moment on a tree she only bumped.
     const f = from(12);
-    const bumped = f ? Math.abs(f.bodies[0].x) < 6 : false;
+    const bumped = Math.abs(f?.bodies?.[0]?.x ?? 99) < 6;
     at(bumped ? "snag-bump" : "snag-past", f);
     if (bumped) at("snag-backs", from(SNAG_TIMES.backs + 6));
     return out;

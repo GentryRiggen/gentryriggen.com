@@ -147,9 +147,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
       ? sandbarFloor(bar)
       : snag
         ? snagRiver(snag)
-      : story.seabed
-        ? seabedFor(host, story)
-        : undefined,
+        : story.seabed
+          ? seabedFor(host, story)
+          : undefined,
     shelter: story.shelter,
     descentTimeScale: story.descentTimeScale,
     pivotDrag: story.pivotDrag,
@@ -253,9 +253,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
       ? { startMs: bar.speedMs, path: sandbarPath(bar), ploughs: true }
       : snag
         ? { startMs: snag.speedMs, path: snagPath(snag) }
-      : story.headway
-        ? headwayFor(story.headway, map)
-        : undefined,
+        : story.headway
+          ? headwayFor(story.headway, map)
+          : undefined,
     heel: story.heel ? heelFor(host, story, map) : undefined,
     gash,
     blackout: story.blackout

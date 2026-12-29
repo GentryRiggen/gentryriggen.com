@@ -12,6 +12,7 @@ export type ShipwreckScreen =
   | "lineup"
   | "bath"
   | "beach"
+  | "dig"
   | "unplug"
   | "film"
   | "challenges"
@@ -523,6 +524,30 @@ export interface ShipwreckBeachHooks {
   pick(id: string): void;
 }
 
+/** The dig's hooks (`window.__shipwreckDig`, dev and e2e builds). */
+export interface ShipwreckDigHooks {
+  info(): {
+    isReady: boolean;
+    calls: number;
+    triangles: number;
+    /** years, search, pit, hold or done. */
+    stage: string;
+    /** How much of her is dug out (0 to 1). */
+    share: number;
+    pumps: number;
+    held: string | null;
+    /** Treasures out so far, and what each hold has this visit. */
+    got: number;
+    finds: string[][];
+  };
+  /** Where a thing (or "her", "pump-0", "barrel") is on the screen (px). */
+  spot(id: string): [number, number] | null;
+  go(to: "search" | "pit" | "hold"): void;
+  pull(id: string): void;
+  /** The held treasure, clean at once. */
+  wash(): void;
+}
+
 /** Pull the plug's hooks (`window.__shipwreckUnplug`, dev and e2e builds). */
 export interface ShipwreckUnplugHooks {
   info(): {
@@ -594,6 +619,7 @@ declare global {
     __shipwreckLineup?: ShipwreckLineupHooks;
     __shipwreckBath?: ShipwreckBathHooks;
     __shipwreckBeach?: ShipwreckBeachHooks;
+    __shipwreckDig?: ShipwreckDigHooks;
     __shipwreckUnplug?: ShipwreckUnplugHooks;
     __shipwreck?: {
       /** The screen the game is showing. Later tasks add more. */

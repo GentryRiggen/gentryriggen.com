@@ -52,6 +52,8 @@ import {
   gustChoiceText,
   SANDBAR_TOGGLES,
   sandbarChoiceText,
+  SNAG_TOGGLES,
+  snagChoiceText,
   gustTogglesFor,
   STRIKE_TOGGLES,
   strikeChoiceText,
@@ -423,6 +425,24 @@ function wordsOf(spec: ShipSpec) {
         icon: "wind" as const,
         go: "Go: start the afternoon with these choices",
       };
+    case "snag":
+      // The snag (the Arabia's evening, or a ship in it): three switches
+      // (her speed, her way, walls across her hold).
+      return {
+        lead:
+          spec.id === "arabia"
+            ? "A whole tree was hiding under the river, and she ran onto it. What would have saved her?"
+            : `The steamboat Arabia ran onto a hidden tree here. What if the ${spec.name} came along instead?`,
+        group: "Her hull",
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. The tree breaks through the front of her if she hits it hard enough.`,
+        note: "Stern ← · → Bow.",
+        real: "Like the real evening",
+        realAria:
+          "Like the real evening: full speed, straight onto the tree, no walls inside",
+        clear: "",
+        icon: "snag" as const,
+        go: "Go: start the evening with these choices",
+      };
     case "sandbar":
       // The sandbar (the Queen Anne's Revenge's evening, or a ship in it):
       // three switches (the tide, her speed, her course).
@@ -684,6 +704,8 @@ export default function WhatIfEditor({
   // The sandbar (the Queen Anne's Revenge's story): no spots either; her
   // switches are the tide, her speed and her course.
   const bar = spec.cause === "sandbar";
+  // The snag (the Arabia's story): the same, with her walls for the tide.
+  const snag = spec.cause === "snag";
   // The airstrike (the Lexington's story): no spots either; her switches
   // are her fuel lines, the torpedoes and her escort's torpedoes.
   const strike = spec.cause === "airstrike";
@@ -699,7 +721,15 @@ export default function WhatIfEditor({
   const waveOnly = isWaveOnly(spec);
   const waves = waveChoicesFor(spec);
   const noSpots =
-    fire || adrift || crushed || gust || bar || strike || carFire || waveOnly;
+    fire ||
+    adrift ||
+    crushed ||
+    gust ||
+    bar ||
+    snag ||
+    strike ||
+    carFire ||
+    waveOnly;
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
   const bomb = spec.cause === "bomb";
   // Portholes to open or shut: only a torpedo ship that has them (the
@@ -796,6 +826,18 @@ export default function WhatIfEditor({
     tide: () => setLowWater((v) => !v),
     speed: () => setFastIn((v) => !v),
     course: () => setOntoBar((v) => !v),
+  };
+  // The snag (the Arabia's evening): her speed and her way are the
+  // sandbar's switches, her walls the doors'.
+  const snagOn: Record<(typeof SNAG_TOGGLES)[number]["id"], boolean> = {
+    speed: fastIn,
+    course: ontoBar,
+    walls: doorsStuck,
+  };
+  const snagFlip: Record<(typeof SNAG_TOGGLES)[number]["id"], () => void> = {
+    speed: () => setFastIn((v) => !v),
+    course: () => setOntoBar((v) => !v),
+    walls: () => setDoorsStuck((v) => !v),
   };
   // The airstrike (the Lexington's day): each switch on as on the real one.
   const [fuelFull, setFuelFull] = useState(initial.fuelPurged !== true);
@@ -943,6 +985,7 @@ export default function WhatIfEditor({
     !isPlugged &&
     (!gust || (portholesOpen && realBallast && gustsBlow)) &&
     (!bar || (lowWater && fastIn && ontoBar)) &&
+    (!snag || (fastIn && ontoBar && doorsStuck)) &&
     (!strike || (fuelFull && torpedoesHit && scuttled)) &&
     (!carFire || (fireStarts && roughTow)) &&
     (!storstad ||
@@ -1005,6 +1048,7 @@ export default function WhatIfEditor({
     count = iceHolds ? "The real days in the ice" : "The ice lets go";
   else if (gust) count = gustChoiceText(portholesOpen, !realBallast, gustsBlow);
   else if (bar) count = sandbarChoiceText(!lowWater, !fastIn, !ontoBar);
+  else if (snag) count = snagChoiceText(!fastIn, !ontoBar, !doorsStuck);
   else if (strike) count = strikeChoiceText(!fuelFull, torpedoesHit, scuttled);
   else if (carFire) count = carFireChoiceText(!fireStarts, !roughTow);
   else if (leaky) count = leaksChoiceText(spec, ids, isPlugged);
@@ -1532,6 +1576,40 @@ export default function WhatIfEditor({
                 </button>
                 <p
                   id={`${helpId}-bar-${t.id}`}
+                  className="text-center text-xs leading-snug text-slate-300"
+                >
+                  {t.help}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {snag && (
+          <div
+            role="group"
+            aria-label="Her speed, her way and her walls"
+            className="flex flex-wrap items-start justify-center gap-3"
+          >
+            {SNAG_TOGGLES.map((t) => (
+              <div
+                key={t.id}
+                className="flex max-w-56 flex-col items-center gap-1"
+              >
+                <button
+                  type="button"
+                  data-testid={`whatif-snag-${t.id}`}
+                  aria-pressed={snagOn[t.id]}
+                  aria-label={t.aria(snagOn[t.id])}
+                  aria-describedby={`${helpId}-snag-${t.id}`}
+                  onClick={snagFlip[t.id]}
+                  className={`${snagOn[t.id] ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
+                >
+                  <Icon name={t.icon} className="size-7 shrink-0" />
+                  {t.label(snagOn[t.id])}
+                </button>
+                <p
+                  id={`${helpId}-snag-${t.id}`}
                   className="text-center text-xs leading-snug text-slate-300"
                 >
                   {t.help}
@@ -2075,7 +2153,14 @@ export default function WhatIfEditor({
                                                     slowIn: !fastIn,
                                                     steerClear: !ontoBar,
                                                   }
-                                                : { ids }
+                                                : snag
+                                                  ? {
+                                                      ids: [],
+                                                      slowIn: !fastIn,
+                                                      steerClear: !ontoBar,
+                                                      doorsClosed: !doorsStuck,
+                                                    }
+                                                  : { ids }
                 )
               }
               className={`${PRIMARY} shrink-0 disabled:cursor-not-allowed disabled:opacity-40 ${

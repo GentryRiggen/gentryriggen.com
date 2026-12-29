@@ -27,6 +27,7 @@ import {
   trackStart,
   type RunMode,
 } from "@/lib/shipwreck/analytics";
+import { isDigSite } from "@/lib/shipwreck/dig/dig";
 import { TREASURE_ID, canDive } from "@/lib/shipwreck/dive";
 import { hasFireNeverStarts } from "@/lib/shipwreck/ships/fireNeverStarts";
 import {
@@ -198,6 +199,7 @@ const TitanicFilm = dynamic(() => import("./next/TitanicFilm"), {
   ssr: false,
 });
 const Beach = dynamic(() => import("./beach/Beach"), { ssr: false });
+const Dig = dynamic(() => import("./dig/Dig"), { ssr: false });
 const Unplug = dynamic(() => import("./unplug/Unplug"), { ssr: false });
 const BathTime = dynamic(() => import("./bath/BathTime"), { ssr: false });
 
@@ -383,6 +385,7 @@ type Screen =
   | "lineup"
   | "bath"
   | "beach"
+  | "dig"
   | "unplug"
   | "film"
   | "challenges"
@@ -549,8 +552,9 @@ export default function Shipwreck() {
   const challengeShip = challenge ? challengeOf(challenge.id)?.target : null;
   useEffect(() => {
     if (!isGame || screen === "night" || isStageWaiting) return;
-    // At the beach her run waits at its end, for the way back.
-    if (screen === "beach" && run) return;
+    // At the beach (and at the dig) her run waits at its end, for the way
+    // back.
+    if ((screen === "beach" || screen === "dig") && run) return;
     const s = playback.getState();
     const now = currentShipwreckSave();
     const onAim = screen === "editor" && challengeShip;
@@ -1367,7 +1371,12 @@ export default function Shipwreck() {
   }, []);
   /** Off it: the end card if she is gone for good, else the free camera. */
   const leaveFloat = useCallback(() => playback.getState().leaveFloat(), []);
-  const diveFromRail = useCallback(() => beginDive("wreck"), [beginDive]);
+  /** Her wreck is under a field now (the Arabia): dug up, not dived to. */
+  const isDig = !!run && !run.ram && isDigSite(run.ship, run.wreck);
+  const diveFromRail = useCallback(
+    () => (isDig ? setScreen("dig") : beginDive("wreck")),
+    [beginDive, isDig]
+  );
   /**
    * Back up (R25): to where the dive began. From the end card, the end
    * card again (it shows once the dive is off); from the rail, the free
@@ -1552,6 +1561,7 @@ export default function Shipwreck() {
       {screen !== "lineup" &&
         screen !== "bath" &&
         screen !== "beach" &&
+        screen !== "dig" &&
         screen !== "unplug" &&
         screen !== "film" && (
           // Full screen, or over the start screen's ship area (`useStageBox`).
@@ -1612,6 +1622,19 @@ export default function Shipwreck() {
           hasDuck={playback.getState().toys.ducks}
           onFound={(id) => {
             update((v) => withFound(v, "tokio", id));
+            persist();
+          }}
+          onBack={() => setScreen(run ? "night" : "title")}
+        />
+      )}
+      {screen === "dig" && (
+        <Dig
+          isSoundOn={soundOn}
+          onSound={toggleSound}
+          engine={soundEngine}
+          found={foundOf(save, "arabia")}
+          onFound={(id) => {
+            update((v) => withFound(v, "arabia", id));
             persist();
           }}
           onBack={() => setScreen(run ? "night" : "title")}
@@ -1678,6 +1701,7 @@ export default function Shipwreck() {
               setScreen("challenges");
             },
             onBeach: () => openGame("beach", "shipwreck-beach-title"),
+            onDig: () => openGame("dig", "shipwreck-dig-title"),
             onFilm: () => openGame("film", "shipwreck-film-open"),
             onLineUp: () => openGame("lineup", "shipwreck-lineup-open"),
           }}
@@ -1835,6 +1859,7 @@ export default function Shipwreck() {
           walked={walked}
           onWalked={onWalked}
           onDive={diveFromRail}
+          isDig={isDig}
           onKraken={meetKraken}
           onFloat={beginFloat}
           onPhoto={photo.take}
@@ -1886,9 +1911,10 @@ export default function Shipwreck() {
               playback.getState().done,
               playback.getState().ram !== null
             ) && offersDive(runSpec)
-              ? () => beginDive("end")
+              ? () => (isDig ? setScreen("dig") : beginDive("end"))
               : undefined
           }
+          isDig={isDig}
           onFloat={floatFieldNow(playback.getState()) ? beginFloat : undefined}
           toys={
             spillOf(endTrack, runSpec) ||

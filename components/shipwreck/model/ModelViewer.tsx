@@ -662,8 +662,10 @@ function shipFromUrl(): ShipSpec {
                                                       : id === "winterhaven"
                                                         ? winterhaven
                                                         : id === "revenge"
-                                                          ? revenge : id === "arabia" ? arabia
-                                                          : titanic;
+                                                          ? revenge
+                                                          : id === "arabia"
+                                                            ? arabia
+                                                            : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

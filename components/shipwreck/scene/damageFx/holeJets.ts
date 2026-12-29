@@ -79,6 +79,12 @@ export const NIGHT_LIT = 0.7;
 /** Ship-frame heights (1 m apart, from a hole's bottom) of her side table. */
 const SIDE_ROWS = 40;
 
+/** How much of a snag's flow still shows: down on a shallow river's bed
+ *  the water goes still (the sim's frames have a flow to the last). */
+function stillLeft(t: number): number {
+  return clamp((200 - t) / 70, 0, 1);
+}
+
 /** How one hole's white water looks now (`jetOf`). */
 export interface HoleJet {
   /** 0..1: how strongly it pours (the points' alpha and count). */
@@ -276,7 +282,9 @@ export class HoleJets implements DamageEffect {
       const h = holes[i];
       if (f.t < h.t || !(q[i] > 0)) continue;
       const pose = bodyAt(f.frame, f.track, h.x);
-      if (!pose || !this.measure(f, i, h, pose, q[i])) continue;
+      // On the bed of a shallow river, full: the water is still.
+      const flow = f.spec.cause === "snag" ? q[i] * stillLeft(f.t) : q[i];
+      if (!pose || !this.measure(f, i, h, pose, flow)) continue;
       this.state[i] = 1;
       const jet = L[i * STRIDE + JET];
       if (jet > 0) this.jetCounts[i] = Math.ceil(jetPer * (0.3 + 0.7 * jet));

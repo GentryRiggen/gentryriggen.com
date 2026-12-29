@@ -31,6 +31,7 @@ import {
   type KrakenRun,
 } from "./kraken/run";
 import { sandbarRun, type SandbarChoice } from "./ships/sandbar";
+import { snagRun, type SnagChoice } from "./ships/snag";
 import {
   isRamMode,
   ramRun,
@@ -450,6 +451,12 @@ export interface PlaybackState {
    * the sim has it. Null for the other stories.
    */
   barRun: SandbarChoice | null;
+  /**
+   * A snag story's run (the Arabia's): her speed, her way and her walls
+   * (`snagRun`), so the scene lays the tree where the sim has it. Null for
+   * the other stories.
+   */
+  snagRun: SnagChoice | null;
   /** Water over the selected place's floor (m), updated by the scene. */
   placeWaterM: number;
   /** The last computed frame's time (s); playback and seeks stop here. */
@@ -777,6 +784,7 @@ const INITIAL: PlaybackState = {
   strikeRun: null,
   towRun: null,
   barRun: null,
+  snagRun: null,
   placeWaterM: 0,
   computedT: 0,
   splashWindows: [],
@@ -1263,7 +1271,8 @@ export function startSpeed(spec: ShipSpec): Speed {
   // The sandbar's evening is over in six minutes: ×10, to see it.
   return spec.cause === "storm" ||
     spec.cause === "wave" ||
-    spec.cause === "sandbar"
+    spec.cause === "sandbar" ||
+    spec.cause === "snag"
     ? STORM_START_SPEED
     : START_SPEED;
 }
@@ -1474,8 +1483,10 @@ export function createPlaybackStore(
         ).openings;
         const shownGiven = spec.airstrike
           ? airstrikeRun(spec, calmGiven, likeStory ? {} : run).openings
-          : // A sandbar's What ifs open her less, or not at all.
-            sandbarRun(spec, calmGiven, likeStory ? {} : run).openings;
+          : spec.snag
+            ? snagRun(spec, calmGiven, likeStory ? {} : run).openings
+            : // A sandbar's What ifs open her less, or not at all.
+              sandbarRun(spec, calmGiven, likeStory ? {} : run).openings;
         const openings = shownGiven.filter(
           (o): o is Opening => !isDeckOpening(o)
         );
@@ -1510,6 +1521,7 @@ export function createPlaybackStore(
           spec.cause === "gust" ||
           spec.cause === "airstrike" ||
           spec.cause === "sandbar" ||
+          spec.cause === "snag" ||
           spec.cause === "leaky" ||
           steeringWorks ||
           (openings.length > 0 && openings.some((o) => (o.t ?? 0) <= 0))
@@ -1575,6 +1587,14 @@ export function createPlaybackStore(
           towRun: spec.calmTow
             ? { calmTow: !likeStory && run.calmTow === true }
             : null,
+          snagRun:
+            spec.cause === "snag"
+              ? {
+                  slowIn: !likeStory && run.slowIn === true,
+                  steerClear: !likeStory && run.steerClear === true,
+                  doorsClosed: !likeStory && run.doorsClosed === true,
+                }
+              : null,
           barRun:
             spec.cause === "sandbar"
               ? {
@@ -1637,6 +1657,7 @@ export function createPlaybackStore(
           strikeRun: null,
           towRun: null,
           barRun: null,
+          snagRun: null,
           computedT: 0,
           done: false,
           splashWindows: [],

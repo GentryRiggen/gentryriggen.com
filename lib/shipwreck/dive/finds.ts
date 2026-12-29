@@ -1817,6 +1817,123 @@ export function treasureFor(ship: ShipId): DiveFind | null {
   return ship === "revenge" ? REVENGE_TREASURE : null;
 }
 
+/**
+ * The steamboat Arabia's: her cargo, as dug up in 1988 and 1989 and shown
+ * in Kansas City. In her own story she is under a field, so these are found
+ * at her dig (`lib/shipwreck/dig/`); `where` is for the seas she is only
+ * taken to.
+ */
+const ARABIA: readonly DiveFind[] = [
+  {
+    id: "shoe",
+    name: "A rubber shoe",
+    line: "Shiny, stretchy, and only a bit muddy.",
+    fact: 'This was the very first thing the real diggers found. "Look, a shoe!" they shouted. It says Goodyear, 1849.',
+    where: { on: "hull", x: 17.5, y: 2.6, z: 2.6 },
+    look: "chest",
+    source: S.arabiaAh,
+  },
+  {
+    id: "boots",
+    name: "A pair of boots",
+    line: "Brand new! No smelly feet yet.",
+    fact: "She carried more than 4,000 boots and shoes to sell in new little towns. That's a LOT of feet!",
+    where: { on: "floor", x: 15, y: 8 },
+    look: "chest",
+    source: S.arabiaM,
+  },
+  {
+    id: "china",
+    name: "A china plate",
+    line: "Smooth and white, packed in straw.",
+    fact: "One barrel had 178 dishes in it! The diggers lifted them out of the mud and the wet straw, one by one.",
+    where: { on: "hull", x: 15.6, y: -3, z: 2.5 },
+    look: "plate",
+    source: S.arabiaAh,
+  },
+  {
+    id: "pickles",
+    name: "A jar of PICKLES",
+    line: "Sweet pickles. Still bright green!",
+    fact: "The museum called them the oldest pickles in the world! One digger took a bite and said it was great.",
+    where: { on: "floor", x: 4, y: -11 },
+    look: "chest",
+    source: S.arabiaAh,
+  },
+  {
+    id: "buttons",
+    name: "Lots of buttons",
+    line: "Red, blue, white, gold… a whole handful.",
+    fact: "She had about 35,000 buttons on board. If you counted one every second, it would take you nearly ten hours!",
+    where: { on: "hull", x: -24.4, y: -1.6, z: 2.6 },
+    look: "chest",
+    source: S.arabiaAh,
+  },
+  {
+    id: "beads",
+    name: "Glass beads",
+    line: "Tiny shiny beads, in every colour.",
+    fact: "Beads like these were on their way to little shops, hundreds of miles up the river. You could sew them on your best clothes.",
+    where: { on: "floor", x: -8, y: 11 },
+    look: "chest",
+    source: S.arabiaS,
+  },
+  {
+    id: "doorknob",
+    name: "A doorknob",
+    line: "Turn it! Oh. No door.",
+    fact: "She was carrying two whole houses in pieces, ready to be put together. Even the doorknobs were packed!",
+    where: { on: "floor", x: -16, y: -10 },
+    look: "chest",
+    source: S.arabiaAh,
+  },
+  {
+    id: "knife",
+    name: "A pocket knife",
+    line: "Folded shut, with a smooth handle.",
+    fact: "The diggers found 328 pocket knives. People on farms used them every single day.",
+    where: { on: "hull", x: 16.4, y: 3, z: 2.5 },
+    look: "chest",
+    source: S.arabiaM,
+  },
+  {
+    id: "perfume",
+    name: "A bottle of perfume",
+    line: "Sniff! It still smells of flowers.",
+    fact: "When the diggers opened a bottle of it, it still smelled nice after 132 years. All they could smell before was mud!",
+    where: { on: "floor", x: 9, y: 10 },
+    look: "chest",
+    source: S.arabiaAh,
+  },
+  {
+    id: "hat",
+    name: "A hat",
+    line: "A bit squashed. You would be, too.",
+    fact: "She had 247 hats on board. Deep in the mud there was no light and no air, so they never rotted away.",
+    where: { on: "floor", x: -21, y: 8 },
+    look: "chest",
+    source: S.arabiaA,
+  },
+  {
+    id: "axe",
+    name: "An axe head",
+    line: "Heavy! Its wooden handle comes extra.",
+    fact: "There were 235 axe heads on board. Settlers used axes to build their houses out of trees.",
+    where: { on: "floor", x: 12, y: -10 },
+    look: "chest",
+    source: S.arabiaM,
+  },
+  {
+    id: "doll",
+    name: "A little doll",
+    line: "The only one on the whole ship!",
+    fact: "Someone had wrapped this china doll in a warm sock and hidden it in a toolbox. A surprise present, maybe?",
+    where: { on: "floor", x: -3, y: -12 },
+    look: "chest",
+    source: S.arabiaAh,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1840,6 +1957,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   mary: MARY,
   vasa: VASA,
   revenge: REVENGE,
+  arabia: ARABIA,
   lexington: LEXINGTON,
   felicity: FELICITY,
   winterhaven: WINTERHAVEN,

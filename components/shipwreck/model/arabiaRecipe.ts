@@ -195,7 +195,7 @@ export function arabiaRecipe(spec: ShipSpec): ShipRecipe {
       }
     );
   };
-  slab("guards", MAIN, stern - 0.25, stem - 0.6, mainHB, DECK);
+  slab("guards", MAIN, stern - 0.25, stem + 0.12, mainHB, DECK);
   slab("boiler-deck", BOILER, BOILER_X[0], BOILER_X[1], boilerHB, 0xb3ab9a);
   slab(
     "hurricane-deck",

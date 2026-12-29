@@ -170,6 +170,11 @@ const S = {
     "https://prnewswire.com/news-releases/wreckage-from-the-uss-lexington-cv-2-located-in-the-coral-sea-76-years-after-the-aircraft-carrier-was-sunk-during-world-war-ii-300608295.html",
   lexNg:
     "https://www.nationalgeographic.com/adventure/article/paul-allen-lexington-underwater-discovery-spd",
+  arabiaS: "https://www.1856.com/arabia-story",
+  arabiaW: "https://en.wikipedia.org/wiki/Arabia_(steamboat)",
+  arabiaA: "https://www.1856.com/about-the-museum",
+  arabiaM: "https://en.wikipedia.org/wiki/Arabia_Steamboat_Museum",
+  arabiaAh: "https://www.americanheritage.com/treasure-ship",
   felicityW: "https://en.wikipedia.org/wiki/Felicity_Ace",
   felicityMl:
     "https://www.marinelink.com/news/burnt-car-carrier-felicity-ace-sinks-494679",
@@ -505,6 +510,34 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "Beaufort Inlet, North Carolina, only 7 m down. This is how she may have looked soon after. Shipworms ate most of her long ago: today divers find cannons and anchors in the sand.",
     sources: [S.qarW, S.qarLife, S.qarDive],
+  },
+
+  // The Missouri River near Parkville, in the evening she sank: another
+  // ship sunk in her story (she herself is dug up from under a field:
+  // `lib/shipwreck/dig/`). The river is about as deep as she was tall
+  // below her deck, and thick with mud; the water is drawn far clearer
+  // than it is, or there would be nothing to see (ours).
+  arabia: {
+    story: "arabia",
+    place: "the Missouri River, near Parkville",
+    realDepthM: 5,
+    water: {
+      surface: 0x9a7f52,
+      deep: 0x4c3a22,
+      visibilityM: 18,
+      lightGoneM: 30,
+    },
+    age: 0.05,
+    rusticles: false,
+    woodGone: false,
+    growth: "none",
+    sediment: 0x7d6440,
+    life: [{ kind: "small-fish", count: 18, where: "school" }],
+    nets: [],
+    realTripDown: realTripText(5),
+    intro:
+      "The Missouri River is only 5 m deep here, and so muddy that a real diver could hardly see a hand. We made it a lot clearer.",
+    sources: [S.arabiaS, S.arabiaW],
   },
 
   // The Coral Sea, about 3,000 m down, more than 800 km off Queensland

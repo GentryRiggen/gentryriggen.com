@@ -22,6 +22,7 @@ import {
   ESCORT_LENGTH_M,
   ESCORTS,
 } from "../coralMoments";
+import { bankY } from "../arabia/riverMesh";
 import { footprintOf, jumpPoolOf } from "../enduranceIce";
 import { groundZ } from "../giglio";
 import { SHORE_Z, VESTAL } from "../pearlMesh";
@@ -106,6 +107,15 @@ export function surroundingsOf(
     });
   }
   const story = storyIdOf(spec);
+  // The Missouri's banks.
+  if (story === "arabia") {
+    const k = spec.lbp / getShip("arabia").lbp;
+    checks.push(
+      (x, y, _t, margin) =>
+        y > (bankY(1, x / k) - 3) * k - margin ||
+        y < (bankY(-1, x / k) + 3) * k + margin
+    );
+  }
   if (story === "winterhaven") checks.push(quarryShore(spec));
   if (story === "arizona") {
     // Ford Island's quay to starboard, her two mooring quays, and the

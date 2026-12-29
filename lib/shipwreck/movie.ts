@@ -238,7 +238,8 @@ function chapterFor(
     case "bow-lands":
     case "stern-lands":
       // On the bar: the crunch has said it; she settles later.
-      if ((cause === "sandbar" || cause === "snag") && !ship.kraken) return null;
+      if ((cause === "sandbar" || cause === "snag") && !ship.kraken)
+        return null;
       return p(bottomWords(ship), 7);
     case "capsized":
       return cause === "wave" ? p("Upside down!", 9) : p(ROLL_WORDS, 8);

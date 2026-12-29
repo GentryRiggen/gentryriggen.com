@@ -2322,3 +2322,35 @@ writes; `krakenSea.ts` the foam and the dark shape, `krakenBody.ts` the body
 seen from under the water. Reduced motion: she hardly rocks. The gun smoke is
 thinner here, or it would hide the arms. No blood, and nobody is hurt: people
 follow the rescue every run has.
+
+## The Arabia's evening (1.102)
+
+`arabia/` holds it. `ArabiaShip.tsx` dresses her model wherever she is drawn in
+Play: the wheels turning, the smoke, the trunk through her foredeck.
+`SnagScene.tsx` is the Missouri: brown water with its own current, wooded
+banks painted on cards (`foliage.ts`, one draw each), the tree with its roots
+in the bed, splinters and floating cargo.
+
+- **Shots**: `arabiaShots.ts`.
+- Her river is as deep for a guest's draught as for hers (`snagFor`).
+- **Not done**: checked in Chrome on a Mac only.
+
+## The dig (1.102)
+
+The Arabia's end card and rail say "Dig her up!" where other ships dive
+(`isDigSite`), and the Games tab has "The big dig". Its own screen and its own
+canvas, as the beach's.
+
+- `lib/shipwreck/dig/` is the pure part: `years.ts` (the river moving away),
+  `dig.ts` (where she lies and what hides where this visit, every word said),
+  `earth.ts` (ground that can be scooped).
+- `components/shipwreck/dig/` draws it: `DigScene.tsx` runs the stages,
+  `farm.ts` the land and corn, `pit.ts` the hole, crane and pumps, `hold.ts`
+  the mud, barrel and crate, `treasures.ts` the things, `earthMesh.ts` the
+  earth's look, `Dig.tsx` the words and buttons.
+- Her finds are her dive's (`lib/shipwreck/dive/finds.ts`), so the save and the
+  stickers know them; a new one needs its shape in `treasures.ts`.
+- Nothing can be lost, nothing counts down. Reduced motion: the years are
+  still pictures, one after another.
+- About 125,000 triangles and 50 draws at the hole, half that elsewhere.
+- Tests drive it through `window.__shipwreckDig`.
