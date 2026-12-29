@@ -50,6 +50,7 @@ import { lexington } from "@/lib/shipwreck/ships/lexington";
 import { felicity } from "@/lib/shipwreck/ships/felicity";
 import { tokio } from "@/lib/shipwreck/ships/tokio";
 import { winterhaven } from "@/lib/shipwreck/ships/winterhaven";
+import { arabia } from "@/lib/shipwreck/ships/arabia";
 import { revenge } from "@/lib/shipwreck/ships/revenge";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
@@ -456,6 +457,24 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     "boat-deck": { pos: [-1.9, 7.6, -1.6], target: [1.5, 4.7, 0.1] },
     decks: { pos: [-3, 4, 11], target: [-2, 2.2, 0] },
   },
+  // The steamboat Arabia: 52 m, her chimneys 18 m over her keel. "funnel" is
+  // a wheel box, "decks" her foredeck and boilers.
+  arabia: {
+    bow: { pos: [50, 16, 38], target: [3, 7, 0] },
+    "bow-port": { pos: [50, 16, -38], target: [3, 7, 0] },
+    stern: { pos: [-48, 15, 34], target: [-4, 7, 0] },
+    side: { pos: [0, 9, 66], target: [0, 8.5, 0] },
+    "side-port": { pos: [0, 9, -66], target: [0, 8.5, 0] },
+    top: { pos: [0, 82, 4], target: [0, 0, 0] },
+    bridge: { pos: [18, 19, 13], target: [2, 11, 0] },
+    funnel: { pos: [4, 8, 25], target: [-3.2, 6, 0] },
+    decks: { pos: [31, 7, 9], target: [14, 4, 0] },
+    "boat-deck": { pos: [-30, 14, 16], target: [-14, 7, 0] },
+    "bow-close": { pos: [38, 9, 17], target: [18, 5, 0] },
+    "stern-close": { pos: [-40, 9, 17], target: [-20, 5, 0] },
+    astern: { pos: [-52, 9, 0], target: [-18, 7, 0] },
+    keel: { pos: [-46, -9, 32], target: [0, 3, 0] },
+  },
   // Blackbeard's ship: 29 m, her masts 33 m over her keel. "funnel" is her
   // black flag, "boat-deck" her stern windows, "decks" her waist and guns.
   revenge: {
@@ -643,7 +662,7 @@ function shipFromUrl(): ShipSpec {
                                                       : id === "winterhaven"
                                                         ? winterhaven
                                                         : id === "revenge"
-                                                          ? revenge
+                                                          ? revenge : id === "arabia" ? arabia
                                                           : titanic;
 }
 

@@ -470,10 +470,31 @@ const WINTERHAVEN = [
     ];
   }),
 ];
+// The steamboat Arabia: her white upper works, wheel boxes, chimneys, the
+// foredeck the tree comes up through, three tiers and her night.
+const ARABIA = [
+  { id: "bow-day", view: { camera: "bow" } },
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "side-day", view: { camera: "side" } },
+  { id: "stern-day", view: { camera: "stern" } },
+  { id: "bow-close-day", view: { camera: "bow-close" } },
+  { id: "stern-close-day", view: { camera: "stern-close" } },
+  { id: "wheel-day", view: { camera: "funnel" } },
+  { id: "decks-day", view: { camera: "decks" } },
+  { id: "bridge-day", view: { camera: "bridge" } },
+  { id: "top-day", view: { camera: "top" } },
+  { id: "keel-day", view: { camera: "keel" } },
+  { id: "night", view: { camera: "bow", stage: "night", power: 1 } },
+  { id: "side-medium", view: { camera: "side", quality: "medium" } },
+  { id: "bow-low", view: { camera: "bow", quality: "low" } },
+  { id: "fun-river-green", view: { camera: "bow", livery: "fun-river-green" } },
+];
 const SHOTS =
   ship === "winterhaven"
     ? WINTERHAVEN
-    : ship === "revenge"
+    : ship === "arabia"
+      ? ARABIA
+      : ship === "revenge"
       ? REVENGE
       : ship === "felicity"
         ? FELICITY

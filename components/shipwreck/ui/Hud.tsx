@@ -85,6 +85,7 @@ export const CAMERA_LABEL: Record<CameraId, string> = {
 export function cameraLabel(id: CameraId, shipId: string): string {
   if (id !== "bridge") return CAMERA_LABEL[id];
   if (shipId === "vasa") return "Poop deck";
+  if (shipId === "arabia") return "Pilothouse";
   return shipId === "revenge" ? "Quarterdeck" : CAMERA_LABEL[id];
 }
 

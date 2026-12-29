@@ -83,6 +83,8 @@ function bottomWords(ship: Ship): string {
   if (ship.cause === "gust") return "On the harbour floor";
   // The sandbar's evening: the shallows beside it.
   if (ship.cause === "sandbar" && !ship.kraken) return "Down in the shallows";
+  // The Arabia's river.
+  if (ship.cause === "snag") return "On the river bed";
   // The $1 Yacht's lake.
   if (ship.cause === "leaky") return "On the lake bottom";
   return "On the sea floor";
@@ -130,6 +132,10 @@ function hitWords(
       return opts.openings?.length === 0
         ? "A sandbar ahead!"
         : "Crunch! A sandbar!";
+    case "snag":
+      return opts.openings?.length === 0
+        ? "A hidden tree ahead!"
+        : "Crash! A hidden tree!";
     case "leaky":
       if (ship.leaksPlugged) return "Every leak plugged!";
       return opts.openings?.length === 0 ? "No leaks!" : "Drip. Drip. Drip.";
@@ -232,7 +238,7 @@ function chapterFor(
     case "bow-lands":
     case "stern-lands":
       // On the bar: the crunch has said it; she settles later.
-      if (cause === "sandbar" && !ship.kraken) return null;
+      if ((cause === "sandbar" || cause === "snag") && !ship.kraken) return null;
       return p(bottomWords(ship), 7);
     case "capsized":
       return cause === "wave" ? p("Upside down!", 9) : p(ROLL_WORDS, 8);
@@ -256,7 +262,8 @@ function chapterFor(
       if (cause === "wave") return p("She stands up!", 9);
       if (cause === "gust") return p("Sailing on!", 9);
       if (ship.kraken) return p("She got away!", 9);
-      if (cause === "sandbar") return p("Still floating!", 9);
+      if (cause === "sandbar" || cause === "snag")
+        return p("Still floating!", 9);
       if (cause === "leaky") return p("Still floating!", 9);
       if (cause === "airstrike") return p("Back with the fleet!", 9);
       if (cause === "carfire")
@@ -273,6 +280,25 @@ function chapterFor(
     // the sea through her gunports, going over, her mast tops.
     case "gust":
       return (e.index ?? 0) === 0 ? p("A gust!", 7) : p("Another gust!", 7);
+    // The snag's evening (the Arabia's).
+    case "snag-through":
+      return p("Right through her!", 8);
+    case "snag-fills":
+      return p("The river pours in", 5);
+    case "snag-leans":
+      return p("She leans over", 7);
+    case "snag-ashore":
+      return p("Everybody's safe", 7);
+    case "snag-settles":
+      return p(bottomWords(ship), 9);
+    case "snag-walls":
+      return p("The wall holds!", 8);
+    case "snag-past":
+      return p("Phew! Missed it", 8);
+    case "snag-bump":
+      return p("Just a bump!", 8);
+    case "snag-backs":
+      return p("Paddles backwards!", 6);
     // The sandbar's evening (the Queen Anne's Revenge's).
     case "bar-mast":
       return p("Timber! Her mast falls", 8);

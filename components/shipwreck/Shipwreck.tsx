@@ -302,6 +302,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // In 7 m by the bar, her upper deck at the surface: from off her port
   // quarter, over her lit stern windows, along her to the bar.
   revenge: { target: [0, 0, 9], cam: [-34, 22, 17] },
+  // On the river bed, her upper decks dry: off her port bow, the tree up
+  // through her foredeck, her wheel box and chimneys behind it.
+  arabia: { target: [4, 0, 6], cam: [44, 32, 12] },
 };
 
 /**

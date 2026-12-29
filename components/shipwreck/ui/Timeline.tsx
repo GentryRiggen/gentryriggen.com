@@ -53,6 +53,7 @@ const MARK_ICON: Record<MarkKind, IconName> = {
   // The Vasa's gusts, and the sea through her gunports.
   gust: "wind",
   sandbar: "sandbar",
+  snag: "snag",
   ports: "porthole",
   // The Lexington's first big blast, and the fire.
   fire: "fire",

@@ -89,7 +89,8 @@ export function hasSecondExplosion(spec: Pick<ShipSpec, "cause">): boolean {
     spec.cause !== "airstrike" &&
     spec.cause !== "carfire" &&
     spec.cause !== "leaky" &&
-    spec.cause !== "sandbar"
+    spec.cause !== "sandbar" &&
+    spec.cause !== "snag"
   );
 }
 
@@ -521,7 +522,7 @@ export class AfternoonEffects {
     this.mine = spec.cause === "mine";
     this.collision = spec.cause === "collision";
     this.bomb = spec.cause === "bomb";
-    const little = spec.id === "revenge";
+    const little = spec.id === "revenge" || spec.id === "arabia";
     this.swingS = this.mine
       ? MINE_BOAT_SWING_S
       : little
@@ -598,7 +599,8 @@ export class AfternoonEffects {
       !this.collision &&
       !this.bomb &&
       this.spec.cause !== "leaky" &&
-      this.spec.cause !== "sandbar"
+      this.spec.cause !== "sandbar" &&
+      this.spec.cause !== "snag"
     )
       this.theHit(f);
     this.rockets(f);

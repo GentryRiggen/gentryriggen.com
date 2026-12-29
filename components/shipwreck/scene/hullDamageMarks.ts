@@ -106,6 +106,8 @@ export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
     case "gust":
     // The sandbar: her seams open under the water, on her own model.
     case "sandbar":
+    // The snag: the tree and her torn planks are her own (`arabia/`).
+    case "snag":
     // The car fire (the Felicity Ace): her plating gave way under the
     // water, fire-weakened, not torn by anything.
     case "carfire":

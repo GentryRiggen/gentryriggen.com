@@ -159,6 +159,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
       lines.push(
         `The game's pirate ship: Blackbeard ran her onto a sandbar in North Carolina in ${spec.year}. Divers found her in 1996.`
       );
+    // The Arabia: the one who was dug up.
+    else if (spec.id === "arabia")
+      lines.push(
+        "A steamboat with two giant paddle wheels. She was found under a cornfield in 1987, and dug up with a digger!"
+      );
     // The $1 Yacht: by far the littlest.
     else if (spec.id === "winterhaven")
       lines.push("The littlest boat in the game, bought for one dollar.");

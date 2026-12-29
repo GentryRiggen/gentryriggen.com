@@ -162,6 +162,11 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: a golden evening",
     chip: { top: "#4a78b8", low: "#ffc67a", sea: "#2a7a78", sun: 0.25 },
   },
+  // A warm September evening on the Missouri, 1856.
+  arabia: {
+    label: "Real: a warm evening",
+    chip: { top: "#6ba3d6", low: "#ffdca0", sea: "#8a6a42", sun: 0.4 },
+  },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -210,6 +215,7 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   winterhaven: "morning",
   // Her own golden evening is not the red sunset: both are offered.
   revenge: null,
+  arabia: null,
 };
 
 /** Her real time first, then the others to try (by story: a ship plays

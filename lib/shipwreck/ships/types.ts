@@ -38,7 +38,8 @@ export type ShipId =
   | "felicity"
   | "winterhaven"
   | "tokio"
-  | "revenge";
+  | "revenge"
+  | "arabia";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -153,6 +154,21 @@ export interface CalmTowSpec {
   /** [shown s, earth x, earth y, heading deg], as `headway.path`. */
   path: readonly (readonly [number, number, number, number])[];
   shelter: { t: number; name: string };
+}
+
+/** A sunken tree in a river (`ShipSpec.snag`, `snag.ts`). */
+export interface SnagSpec {
+  /** The ship it is laid out for. */
+  lbpM: number;
+  beamM: number;
+  draughtM: number;
+  /** How deep the river is there (m). */
+  floorM: number;
+  /** Her speed as she comes, and the What if's slower one (m/s). */
+  speedMs: number;
+  slowMs: number;
+  /** Where along her the tree's broken end is as she strikes (ship x). */
+  hitXM: number;
 }
 
 /** A bar of sand across an inlet (`ShipSpec.sandbar`, `sandbar.ts`). */
@@ -946,7 +962,16 @@ export interface ShipSpec {
     | "leaky"
     /** She ran up on a sandbar at an inlet's mouth: her planks opened, and
      *  she settled in the shallows (the Queen Anne's Revenge, `sandbar`). */
-    | "sandbar";
+    | "sandbar"
+    /** She ran on to a sunken tree in a river: its trunk went through her
+     *  planks, and she was on the bed in minutes (the Arabia, `snag`). */
+    | "snag";
+  /**
+   * A snag story's river, tree and speed (`snag.ts`: her way, the tree and
+   * what a What if changes are worked out from these). A crossover takes it
+   * scaled to its own ship (`snagFor`). Missing: no snag.
+   */
+  snag?: SnagSpec;
   /**
    * A sandbar story's bar, tide and speed (`sandbar.ts`: the floor, her way
    * and her seams are worked out from these, so a What if can change them).

@@ -312,6 +312,7 @@ const SHIPWRECK_SHIP_ORDER = [
   "winterhaven",
   "tokio",
   "revenge",
+  "arabia",
 ];
 
 function averageByShip(
