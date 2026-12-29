@@ -14,6 +14,7 @@ import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { revenge } from "@/lib/shipwreck/ships/revenge";
+import { arabia } from "@/lib/shipwreck/ships/arabia";
 import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { lexington } from "@/lib/shipwreck/ships/lexington";
 import { felicity } from "@/lib/shipwreck/ships/felicity";
@@ -45,6 +46,7 @@ import {
   type RevengeShot,
 } from "./revengeShots";
 import { coralShot, coralView, type CoralShot } from "./coralShots";
+import { arabiaShot, arabiaView, type ArabiaShot } from "./arabiaShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
 import { felicityShot, felicityView, type FelicityShot } from "./felicityShots";
@@ -341,6 +343,8 @@ export const ENDURANCE_HULL_BOXES: readonly HullBox[] =
 export const VASA_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(vasa);
 /** The Queen Anne's Revenge's, made the same way. */
 export const REVENGE_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(revenge);
+/** The Arabia's, made the same way. */
+export const ARABIA_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(arabia);
 
 /**
  * The Lexington's hull boxes: her hull to the hangar deck, then the
@@ -521,6 +525,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "endurance") return ENDURANCE_HULL_BOXES;
   if (ship === "vasa") return VASA_HULL_BOXES;
   if (ship === "revenge") return REVENGE_HULL_BOXES;
+  if (ship === "arabia") return ARABIA_HULL_BOXES;
   if (ship === "lexington") return LEXINGTON_HULL_BOXES;
   if (ship === "felicity") return FELICITY_HULL_BOXES;
   if (ship === "winterhaven") return WINTERHAVEN_HULL_BOXES;
@@ -800,6 +805,8 @@ export type ShotId =
   | VasaShot
   // The Queen Anne's Revenge's evening at Topsail Inlet (revengeShots.ts).
   | RevengeShot
+  // The Arabia's evening on the Missouri (arabiaShots.ts).
+  | ArabiaShot
   // The Arizona's morning at Pearl Harbor (pearlShots.ts).
   | PearlShot
   // The $1 Yacht's morning in the quarry (quarryShots.ts).
@@ -1059,6 +1066,7 @@ export function cinematicHit(
       cause === "gust" ||
       cause === "airstrike" ||
       cause === "sandbar" ||
+      cause === "snag" ||
       cause === "carfire" ||
       cause === "leaky" ||
       blow) &&
@@ -1114,6 +1122,8 @@ export function cinematicShot(
   if (ship === "arizona") return hit ? pearlShot(track, t) : "pearl-morning";
   if (ship === "vasa") return hit ? vasaShot(track, t) : "vasa-sail";
   if (ship === "revenge") return hit ? revengeShot(track, t) : "bar-sail";
+  if (ship === "arabia")
+    return hit || t > -5 ? arabiaShot(track, t) : "snag-steam";
   if (ship === "winterhaven")
     return hit || calm ? quarryShot(track, t, calm) : "quarry-float";
   if (ship === "lexington") return hit ? coralShot(track, t) : "coral-fleet";
@@ -1224,7 +1234,13 @@ export function crossoverScale(
   ship: ShipId = "titanic"
 ): number {
   // (The quarry's shots grow with the lake: `quarryShots.ts`.)
-  if (!hull || hull === ship || ship === "winterhaven" || ship === "revenge")
+  if (
+    !hull ||
+    hull === ship ||
+    ship === "winterhaven" ||
+    ship === "revenge" ||
+    ship === "arabia"
+  )
     return 1;
   const a = sizeOf(hull);
   const b = sizeOf(ship);
@@ -1927,6 +1943,14 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "kraken-under":
     case "kraken-whirl":
       return revengeView(shot, ctx);
+    case "snag-steam":
+    case "snag-strike":
+    case "snag-deck":
+    case "snag-lean":
+    case "snag-boats":
+    case "snag-settle":
+    case "snag-rest":
+      return arabiaView(shot, ctx);
     case "quarry-float":
     case "quarry-launch":
     case "quarry-ledge":

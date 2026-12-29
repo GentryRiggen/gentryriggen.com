@@ -146,6 +146,8 @@ const WHAT_IF: Record<ShipSpec["cause"], string> = {
   carfire: "What if? Choose whether the fire starts, or calm the seas",
   // Leaky (the $1 Yacht): plug the leaks, or move them (her R7).
   leaky: "What if? Plug the leaks, or choose where they are",
+  // The snag (the Arabia): her speed, her way, her walls.
+  snag: "What if? Go slowly, steer round the tree, or give her strong walls",
   // The sandbar (the Queen Anne's Revenge): the tide, her speed, her way.
   sandbar: "What if? Come in at high tide, slow down, or miss the sandbar",
 };
@@ -183,6 +185,9 @@ function goesLike(wreck: WreckId): string {
   // The sandbar: she grounds, leans, and settles in the shallows.
   if (getShip(wreck).cause === "sandbar")
     return `she crunches into the sandbar, leans over and settles in the shallows just as the ${name} did, at the same pace.`;
+  // The snag: a tree through her, and down on the river bed.
+  if (getShip(wreck).cause === "snag")
+    return `she runs onto a hidden tree just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;

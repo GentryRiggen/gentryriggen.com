@@ -29,6 +29,8 @@ interface EndCardProps {
    * run is done; then "Dive to her" comes first. Never on a floated run.
    */
   onDive?: () => void;
+  /** `onDive` digs her up from under a field instead (the Arabia). */
+  isDig?: boolean;
   /** Onto the wreckage she left (1.79): given only when there is some. */
   onFloat?: () => void;
   /** The toy spill (the Tokio Express's): the wave once more, and the
@@ -67,6 +69,7 @@ export default function EndCard({
   onWhatIf,
   onLook,
   onDive,
+  isDig = false,
   onFloat,
   toys,
   challenge,
@@ -205,13 +208,17 @@ export default function EndCard({
             <button
               ref={challenge ? undefined : firstRef}
               type="button"
-              data-testid="shipwreck-dive"
-              aria-label="Dive to her wreck"
+              data-testid={isDig ? "shipwreck-dig" : "shipwreck-dive"}
+              aria-label={isDig ? "Dig her up" : "Dive to her wreck"}
               onClick={dive}
-              className={`${BIG_BUTTON} border border-cyan-200 bg-cyan-400 text-slate-950 hover:bg-cyan-300`}
+              className={`${BIG_BUTTON} border text-slate-950 ${
+                isDig
+                  ? "border-amber-100 bg-amber-400 hover:bg-amber-300"
+                  : "border-cyan-200 bg-cyan-400 hover:bg-cyan-300"
+              }`}
             >
-              <Icon name="dive" className="size-7" />
-              Dive to her
+              <Icon name={isDig ? "dig" : "dive"} className="size-7" />
+              {isDig ? "Dig her up!" : "Dive to her"}
             </button>
           )}
           {onFloat && (

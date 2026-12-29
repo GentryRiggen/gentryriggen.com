@@ -1416,6 +1416,7 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   // The Tokio Express: her places are pins alone, with no blockouts.
   tokio: {},
   revenge: {},
+  arabia: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

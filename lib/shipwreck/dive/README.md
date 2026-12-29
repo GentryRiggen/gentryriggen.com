@@ -294,3 +294,11 @@ and no finds.
 - https://en.wikipedia.org/wiki/Wonder_of_the_Seas
 - https://royalcaribbeanblog.com/wonder-of-the-seas
 - https://cruiseindustrynews.com/cruise-news/2021/02/sneak-peek-at-aquatheater-on-wonder-of-the-seas/
+
+## The Arabia: dug up, not dived to (1.102)
+
+- In her own story she lies under a cornfield, so `isDigSite` sends the dive's
+  buttons to the dig (`components/shipwreck/scene/README.md`, "The dig"). Her
+  site in `sites.ts` is for the river she sank in, for guests.
+- Her twelve finds are real things from the museum's collection; how each one
+  looked (its colour, its shape) is ours.

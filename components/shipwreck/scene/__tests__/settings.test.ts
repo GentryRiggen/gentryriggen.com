@@ -626,9 +626,9 @@ describe("the American Heritage's midday on the Mississippi (R12)", () => {
     expect(d.whitecaps).toBeUndefined();
     expect(d.flowMs!).toBeGreaterThan(0);
     expect(d.flowMs!).toBeLessThan(1);
-    // Only her river flows.
+    // Only her river and the Arabia's flow.
     for (const id of WRECK_IDS)
-      if (id !== "heritage")
+      if (id !== "heritage" && id !== "arabia")
         expect(SCENE_SETTINGS[id].daylight?.flowMs).toBeUndefined();
   });
 });

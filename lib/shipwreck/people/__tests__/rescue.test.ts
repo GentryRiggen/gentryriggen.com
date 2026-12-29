@@ -66,6 +66,7 @@ describe("the big ship's part of the timeline (1.84)", () => {
       "winterhaven",
       "endurance",
       "revenge",
+      "arabia",
     ];
     for (const ship of SHIP_IDS)
       for (const story of WRECK_IDS) {

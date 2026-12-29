@@ -842,6 +842,68 @@ export const SANDBAR_TOGGLES: readonly SandbarToggle[] = [
   },
 ];
 
+/**
+ * The snag's What if (the Arabia's evening, or a ship in it): three
+ * switches, each on as on the real evening: her speed (`slowIn`), her way
+ * (`steerClear`), and no walls across her hold (`doorsClosed`).
+ */
+export interface SnagToggle {
+  id: "speed" | "course" | "walls";
+  icon: "clock" | "snag" | "walls";
+  label: (real: boolean) => string;
+  aria: (real: boolean) => string;
+  help: string;
+}
+
+export const SNAG_TOGGLES: readonly SnagToggle[] = [
+  {
+    id: "speed",
+    icon: "clock",
+    label: (real) => (real ? "Full speed" : "Going slowly"),
+    aria: (real) =>
+      real
+        ? "Full speed up the river, as in the story: tap to go slowly"
+        : "Going slowly, with a softer bump: tap for full speed, as in the story",
+    help: "A slow ship bumps softly. What if she had crept along?",
+  },
+  {
+    id: "course",
+    icon: "snag",
+    label: (real) => (real ? "Onto the tree" : "Around the tree"),
+    aria: (real) =>
+      real
+        ? "Straight onto the hidden tree, as in the story: tap to steer around it"
+        : "Around the hidden tree: tap to steer straight at it, as in the story",
+    help: "A hidden tree makes a little ripple on the water. What if the pilot had spotted it?",
+  },
+  {
+    id: "walls",
+    icon: "walls",
+    label: (real) => (real ? "No walls inside" : "Strong walls inside"),
+    aria: (real) =>
+      real
+        ? "No walls inside her hold, as in the story: tap to build strong ones"
+        : "Strong walls inside her that keep water in one room: tap to take them out, as in the story",
+    help: "A wall across the inside keeps the water in one room. Would she still float?",
+  },
+];
+
+/** A snag What-if's choice in a few words: "Slowly · strong walls". */
+export function snagChoiceText(
+  slowIn: boolean,
+  steerClear: boolean,
+  walls: boolean
+): string {
+  const changed = [
+    ...(slowIn ? ["slowly"] : []),
+    ...(steerClear ? ["around the tree"] : []),
+    ...(walls ? ["strong walls"] : []),
+  ];
+  if (changed.length === 0) return "The real evening";
+  const text = changed.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** A sandbar What-if's choice in a few words: "High tide · slowly". */
 export function sandbarChoiceText(
   highTide: boolean,

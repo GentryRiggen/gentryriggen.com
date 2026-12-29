@@ -4003,5 +4003,144 @@
   ],
   "fitzgerald/revenge/broken/wreck/40": [
     165.039, 23, 124.047, 71.798, -95.885, 6.548
+  ],
+  "arabia/arabia/afloat/snag-steam/2400": [67.587, 8, -36.705, 30, 8, 12],
+  "arabia/arabia/listing/snag-strike/40": [
+    66.255, 6.4, -10.262, 44.854, 5.4, 9.912
+  ],
+  "arabia/arabia/broken/snag-deck/2400": [58.332, 11, -9.149, 45.349, 5, 9.843],
+  "arabia/arabia/afloat/snag-lean/40": [64.044, 13, -33.178, 31.981, 7, 11.722],
+  "arabia/arabia/listing/snag-boats/2400": [
+    11.576, 11, -32.873, 29.443, 7, 8.039
+  ],
+  "arabia/arabia/broken/snag-settle/40": [71.95, 15, -27.22, 31.981, 7, 11.722],
+  "arabia/arabia/afloat/snag-rest/2400": [
+    -13.336, 14, -23.312, 31.981, 8, 11.722
+  ],
+  "titanic/arabia/listing/snag-steam/40": [
+    222.834, 41.042, -237.872, 30, 41.042, 12
+  ],
+  "titanic/arabia/broken/snag-strike/2400": [
+    215.996, 32.834, -102.212, 106.206, 27.704, 1.29
+  ],
+  "titanic/arabia/afloat/snag-deck/40": [
+    175.353, 56.433, -96.5, 108.746, 25.651, 0.933
+  ],
+  "titanic/arabia/listing/snag-lean/2400": [
+    204.655, 66.694, -219.775, 40.161, 35.912, 10.572
+  ],
+  "titanic/arabia/broken/snag-boats/40": [
+    -64.522, 56.433, -218.209, 27.144, 35.912, -8.321
+  ],
+  "titanic/arabia/afloat/snag-settle/2400": [
+    245.215, 76.954, -189.21, 40.161, 35.912, 10.572
+  ],
+  "titanic/arabia/listing/snag-rest/40": [
+    -192.328, 71.824, -169.163, 40.161, 41.042, 10.572
+  ],
+  "carpathia/arabia/broken/snag-steam/2400": [
+    152.505, 26.074, -146.74, 30, 26.074, 12
+  ],
+  "carpathia/arabia/afloat/snag-strike/40": [
+    148.161, 20.859, -60.557, 78.412, 17.6, 5.196
+  ],
+  "carpathia/arabia/listing/snag-deck/2400": [
+    122.341, 35.851, -56.929, 80.026, 16.296, 4.969
+  ],
+  "carpathia/arabia/broken/snag-lean/40": [
+    140.956, 42.37, -135.243, 36.455, 22.814, 11.093
+  ],
+  "carpathia/arabia/afloat/snag-boats/2400": [
+    -30.049, 35.851, -134.249, 28.186, 22.814, -0.91
+  ],
+  "carpathia/arabia/listing/snag-settle/40": [
+    166.723, 48.888, -115.826, 36.455, 22.814, 11.093
+  ],
+  "carpathia/arabia/broken/snag-rest/2400": [
+    -111.242, 45.629, -103.09, 36.455, 26.074, 11.093
+  ],
+  "concordia/arabia/afloat/snag-steam/40": [
+    214.141, 39.192, -226.607, 30, 39.192, 12
+  ],
+  "concordia/arabia/listing/snag-strike/2400": [
+    207.611, 31.354, -97.063, 102.77, 26.455, 1.773
+  ],
+  "concordia/arabia/broken/snag-deck/40": [
+    168.801, 53.889, -91.609, 105.196, 24.495, 1.432
+  ],
+  "concordia/arabia/afloat/snag-lean/2400": [
+    196.781, 63.687, -209.326, 39.703, 34.293, 10.636
+  ],
+  "concordia/arabia/listing/snag-boats/40": [
+    -60.261, 53.889, -207.831, 27.273, 34.293, -7.405
+  ],
+  "concordia/arabia/broken/snag-settle/2400": [
+    235.513, 73.485, -180.139, 39.703, 34.293, 10.636
+  ],
+  "concordia/arabia/afloat/snag-rest/40": [
+    -182.305, 68.586, -160.996, 39.703, 39.192, 10.636
+  ],
+  "normandie/arabia/listing/snag-steam/2400": [
+    248.23, 46.448, -270.779, 30, 46.448, 12
+  ],
+  "normandie/arabia/broken/snag-strike/40": [
+    240.492, 37.158, -117.254, 116.242, 31.352, -0.12
+  ],
+  "normandie/arabia/afloat/snag-deck/2400": [
+    194.496, 63.865, -110.789, 119.116, 29.03, -0.524
+  ],
+  "normandie/arabia/listing/snag-lean/40": [
+    227.656, 75.477, -250.299, 41.499, 40.642, 10.384
+  ],
+  "normandie/arabia/broken/snag-boats/2400": [
+    -76.971, 63.865, -248.527, 26.768, 40.642, -10.998
+  ],
+  "normandie/arabia/afloat/snag-settle/40": [
+    273.559, 87.089, -215.709, 41.499, 40.642, 10.384
+  ],
+  "normandie/arabia/listing/snag-rest/2400": [
+    -221.608, 81.283, -193.022, 41.499, 46.448, 10.384
+  ],
+  "heritage/arabia/broken/snag-steam/40": [
+    94.01, 13.624, -70.943, 30, 13.624, 12
+  ],
+  "heritage/arabia/afloat/snag-strike/2400": [
+    91.74, 10.899, -25.912, 55.296, 9.196, 8.445
+  ],
+  "heritage/arabia/listing/snag-deck/40": [
+    78.249, 18.733, -24.016, 56.139, 8.515, 8.326
+  ],
+  "heritage/arabia/broken/snag-lean/2400": [
+    87.976, 22.139, -64.936, 33.373, 11.921, 11.526
+  ],
+  "heritage/arabia/afloat/snag-boats/40": [
+    -1.376, 18.733, -64.417, 29.052, 11.921, 5.254
+  ],
+  "heritage/arabia/listing/snag-settle/2400": [
+    101.439, 25.545, -54.79, 33.373, 11.921, 11.526
+  ],
+  "heritage/arabia/broken/snag-rest/40": [
+    -43.8, 23.842, -48.136, 33.373, 13.624, 11.526
+  ],
+  "fitzgerald/arabia/afloat/snag-steam/2400": [
+    191.298, 34.33, -197.008, 30, 34.33, 12
+  ],
+  "fitzgerald/arabia/listing/snag-strike/40": [
+    185.579, 27.464, -83.534, 93.743, 23.173, 3.042
+  ],
+  "fitzgerald/arabia/broken/snag-deck/2400": [
+    151.582, 47.204, -78.756, 95.868, 21.456, 2.743
+  ],
+  "fitzgerald/arabia/afloat/snag-lean/40": [
+    176.092, 55.787, -181.87, 38.499, 30.039, 10.806
+  ],
+  "fitzgerald/arabia/listing/snag-boats/2400": [
+    -49.064, 47.204, -180.561, 27.611, 30.039, -4.998
+  ],
+  "fitzgerald/arabia/broken/snag-settle/40": [
+    210.019, 64.369, -156.304, 38.499, 30.039, 10.806
+  ],
+  "fitzgerald/arabia/afloat/snag-rest/2400": [
+    -155.968, 60.078, -139.536, 38.499, 34.33, 10.806
   ]
 }

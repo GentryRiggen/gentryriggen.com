@@ -558,6 +558,7 @@ describe("her list creaks (the Concordia)", () => {
       "vasa",
       "felicity",
       "revenge",
+      "arabia",
     ]);
     expect(LIST_CREAK_FROM_DEG).toBe(5);
     expect(LIST_CREAK_FULL_DEG).toBe(40);

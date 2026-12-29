@@ -213,6 +213,16 @@ export function runStart(
           steerClear: mode === "whatif" && choice.steerClear === true,
         }
       : {};
+  // A snag's What ifs (the Arabia's; her real evening: full ahead, straight
+  // at the tree, no walls across her hold).
+  const snag =
+    runSpec.cause === "snag"
+      ? {
+          slowIn: mode === "whatif" && choice.slowIn === true,
+          steerClear: mode === "whatif" && choice.steerClear === true,
+          doorsClosed: mode === "whatif" && choice.doorsClosed === true,
+        }
+      : {};
   return {
     spec: tanksFull ? tanksFullSpec(runSpec) : runSpec,
     openings,
@@ -228,6 +238,7 @@ export function runStart(
       ...strike,
       ...tow,
       ...bar,
+      ...snag,
       ...(bowStays ? { bowStays: true } : {}),
       ...(steeringWorks ? { steeringWorks: true } : {}),
       ...(fireNeverStarts ? { fireNeverStarts: true } : {}),

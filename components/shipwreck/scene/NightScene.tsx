@@ -64,6 +64,8 @@ import Parrot from "./revenge/Parrot";
 import RevengeCrew from "./revenge/RevengeCrew";
 import RevengeShip from "./revenge/RevengeShip";
 import SandbarScene from "./revenge/SandbarScene";
+import ArabiaShip from "./arabia/ArabiaShip";
+import SnagScene from "./arabia/SnagScene";
 import AirRaid from "./AirRaid";
 import CoralFleet from "./CoralFleet";
 import CoralSea from "./CoralSea";
@@ -451,6 +453,31 @@ export default function NightScene({
             store={store}
             runtime={runtime}
             spec={spec}
+            isLow={quality === "low"}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {/* The Missouri (the Arabia's evening, or a ship in it): the woods,
+            and the hidden tree. */}
+        {story === "arabia" && (
+          <SnagScene
+            key={`missouri-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            isLow={quality === "low"}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {/* Her paddle wheels and what the tree does to her, in any story. */}
+        {spec.id === "arabia" && (
+          <ArabiaShip
+            key={`arabia-${story}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            story={story}
+            day={day}
             isLow={quality === "low"}
             reducedMotion={reducedMotion}
           />

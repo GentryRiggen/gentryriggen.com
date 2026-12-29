@@ -41,6 +41,7 @@ import {
   MAST_SPLASH_T,
 } from "@/components/shipwreck/scene/revenge/mastFall";
 import { REVENGE_TIMES } from "@/lib/shipwreck/ships/revenge";
+import { SNAG_TIMES } from "@/lib/shipwreck/ships/snag";
 import {
   anyHoseOn,
   fireOutT,
@@ -601,6 +602,32 @@ export function revengeSceneCues(bar: BarCues): { t: number; cue: Cue }[] {
   ];
 }
 
+/**
+ * The steamboat Arabia's evening: the crack of the tree and the river
+ * rushing in come at her story's times (`arabiaSceneCues`); oil lamps, so
+ * no lights to fail, and nothing was fired.
+ */
+export const ARABIA_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  collision: undefined,
+  rocket: undefined,
+  "lights-out": undefined,
+};
+
+/** The snag through her, and the river after it; none she steers round. */
+export function arabiaSceneCues(snag: BarCues): { t: number; cue: Cue }[] {
+  if (!snag.strikes) return [];
+  if (!snag.holed) return [{ t: 0, cue: "thud" }];
+  return [
+    { t: 0, cue: "hardHit" },
+    { t: SNAG_TIMES.through * 0.6, cue: "crack" },
+    { t: SNAG_TIMES.through, cue: "timbers" },
+    { t: 5, cue: "rush" },
+    { t: 34, cue: "timbers" },
+    { t: 70, cue: "glug" },
+  ];
+}
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "normandie") return NORMANDIE_EVENT_CUES;
@@ -621,6 +648,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "mary" || ship === "tokio") return MARY_EVENT_CUES;
   if (ship === "vasa") return VASA_EVENT_CUES;
   if (ship === "revenge") return REVENGE_EVENT_CUES;
+  if (ship === "arabia") return ARABIA_EVENT_CUES;
   if (ship === "lexington") return LEXINGTON_EVENT_CUES;
   if (ship === "winterhaven") return WINTERHAVEN_EVENT_CUES;
   return EVENT_CUES;
@@ -737,6 +765,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "vasa",
   "felicity",
   "revenge",
+  "arabia",
 ];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;
@@ -793,6 +822,8 @@ export interface CueInput {
   noGusts?: boolean;
   /** What came of the sandbar (the Queen Anne's Revenge's evening). */
   bar?: BarCues;
+  /** What came of the snag (the steamboat Arabia's evening). */
+  snag?: BarCues;
   /**
    * The ship on the stage has no steam (`hasNoSteam`: the Vasa or the $1
    * Yacht in a steamship's story): no steam, engines or machinery hum, and no
@@ -1114,6 +1145,11 @@ export function createCueScheduler(
         // The Queen Anne's Revenge: the sandbar, her mast, her planks.
         if (ship === "revenge" && i.bar)
           for (const c of revengeSceneCues(i.bar))
+            if (c.t > lastT && c.t <= i.t)
+              fire(c.cue, i.underwater ? 0.5 : 1, i, true);
+        // The steamboat Arabia: the tree, her planks, the river coming in.
+        if (ship === "arabia" && i.snag)
+          for (const c of arabiaSceneCues(i.snag))
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.5 : 1, i, true);
         // The Andrea Doria's night: the Île de France's whistle, the plane.

@@ -15,6 +15,9 @@ export type IconName =
   | "wind"
   | "leaky"
   | "sandbar"
+  | "snag"
+  | "dig"
+  | "walls"
   | "chest"
   | "treasure-map"
   | "cannon"
@@ -194,6 +197,12 @@ const PATHS: Record<IconName, string> = {
   // An arm curling up out of the sea, its suckers down the inside.
   kraken:
     "M9 19.500c-1.500-4-1.500-8 .5-11.500C11.300 4.900 15 3 17.500 4.600c2.200 1.400 1.800 4.600-.4 5.100-1.700.4-2.700-1.400-1.700-2.600M13.500 19.500c-.8-3-.8-5.500.4-7.700M12.300 9.500h.01M11.300 12.600h.01M11 16h.01M2 20.500c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0",
+  // A broken tree leaning up out of the river.
+  snag: "M4 18L17 5l3 3L9 18M12.500 9.500L10 4M15 12l5 2M17 5l1-2M2 20.500c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0",
+  // A spade in the earth.
+  dig: "M14 3l7 7M17.500 6.500L10 14M7 11l6 6-2 2c-2 2-6 2.500-8 2 -.500-2 0-6 2-8z",
+  // Two strong walls across a hull, water kept in front of one.
+  walls: "M2 9h20l-2.500 9h-15zM9 9v9M15 9v9M17 13c1-.800 2-.800 3.500 0",
   // A cannon on its carriage, a puff at its mouth.
   cannon:
     "M3 11l12-4 1.500 4.500-12 3.500zM5 14.500l-1 3h9l1-6M6.500 21a1.800 1.800 0 1 0 0-3.500 1.800 1.800 0 0 0 0 3.500zM19 6l2-1.500M19.500 9H22M18.500 11.500l2 1.500",

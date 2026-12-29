@@ -12,6 +12,10 @@ import { PUFFS_GLSL } from "../revenge/puffs";
 import { KRAKEN_ARM_GLSL } from "../kraken/armMesh";
 import { KRAKEN_SEA_GLSL } from "../kraken/krakenSea";
 import { SANDBAR_GLSL } from "../revenge/SandbarScene";
+import { SNAG_GLSL } from "../arabia/SnagScene";
+import { DIRT_GLSL } from "../../dig/earthMesh";
+import { FIELD_GLSL } from "../../dig/farm";
+import { MUDDY_GLSL } from "../../dig/hold";
 import { END_GLSL } from "../../unplug/ends/kit";
 import { EARTH_GLSL } from "../../unplug/ends/moon";
 import { DRAIN_GLSL } from "../../unplug/DrainView";
@@ -102,6 +106,11 @@ const SHADERS: Record<string, string> = {
   "gun smoke fragment": PUFFS_GLSL.fragment,
   "sandbar vertex": SANDBAR_GLSL.vertex,
   "sandbar fragment": SANDBAR_GLSL.fragment,
+  // The Arabia's river, and her dig: earth, field, river, corn and mud.
+  "arabia snag": Object.values(SNAG_GLSL).join("\n"),
+  "arabia dirt": Object.values(DIRT_GLSL).join("\n"),
+  "arabia field": Object.values(FIELD_GLSL).join("\n"),
+  "arabia muddy": Object.values(MUDDY_GLSL).join("\n"),
   // The kraken: its arms, and the foam and the shape under the sea.
   ...Object.fromEntries(
     Object.entries({ arm: KRAKEN_ARM_GLSL, sea: KRAKEN_SEA_GLSL }).flatMap(

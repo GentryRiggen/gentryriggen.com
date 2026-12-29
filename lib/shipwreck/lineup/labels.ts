@@ -108,8 +108,9 @@ function oldestShip(placed: readonly Placed[]): string | null {
 
 /** How many of the shortest ships are always named: the Endurance, and
  *  since the $1 Yacht (17 m) and the Queen Anne's Revenge (27 m) took her
- *  place at the row's end, all three. */
-const SHORTEST_NAMED = 3;
+ *  place at the row's end, all three; the Endurance still, with the Arabia
+ *  (52 m) in line before her, 1.102. */
+const SHORTEST_NAMED = 4;
 
 /** The shortest ships in the whole row, on screen or not (a ship's length
  *  is the longer side of her boxes, lying or standing). */

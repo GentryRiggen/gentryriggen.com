@@ -661,6 +661,7 @@ describe("shipwreck specifics", () => {
       "winterhaven",
       "tokio",
       "revenge",
+      "arabia",
     ]) {
       await assertSucceeds(
         create(

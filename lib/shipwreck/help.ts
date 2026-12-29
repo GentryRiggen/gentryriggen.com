@@ -64,6 +64,8 @@ const TIME_LINE =
 const LIVERY_WORDS: Readonly<Record<string, string>> = {
   "tokio-1997":
     "Her real colours: a black hull with a red bottom, a white house, and a bright orange funnel and mast. A photograph from 1988 shows her like this.",
+  "steamboat-1856":
+    "White paint, two tall black chimneys and big red paddle wheels, as river steamboats had then. Nobody took a photograph of the Arabia, so her trim is our best guess.",
   "pirate-1718":
     "Dark oiled wood with a little gold, as ships had then. Nobody painted a picture of her, so these colours are our best guess.",
   "white-star-1912":
@@ -1259,6 +1261,83 @@ function sandbarHelp(
   }
 }
 
+/** The snag's cards (the Arabia's evening, or a ship in it). */
+function snagHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "arabia";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame, ship) : undefined,
+        lines: [
+          "How much river water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
+          "The tree makes a hole right through her, and the river pours in.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "The tree went through her front, so the water comes in at the front first.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "The water inside runs down to the low side, and that makes her lean more.",
+        ],
+      };
+    case "power":
+      return own
+        ? {
+            title: "Power",
+            lines: [
+              "She had no electricity: it was 1856. Fires boiled water in three big boilers, and the steam turned her paddle wheels.",
+            ],
+          }
+        : {
+            title: "Power",
+            now: frame ? powerText(frame) : undefined,
+            lines: ["How much of her lights and machinery still have power."],
+          };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "In 1856 the steamboat Arabia hit a tree hidden under the Missouri River. Everybody got ashore."
+            : `In 1856 the steamboat Arabia hit a tree hidden under the Missouri River. Here the ${ship.name} is in her place.`,
+          ...(own
+            ? [
+                "Then the river moved away, and she was lost under a field of corn. When she's on the bottom, tap Dig her up! to go and find her.",
+              ]
+            : []),
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast time goes: ×1 is real time.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the deck, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
 function crushedHelp(
   topic: HelpTopic,
   frame: SimFrame | null,
@@ -1928,6 +2007,7 @@ export function helpFor(
   if (ship.cause === "gust") return gustHelp(topic, frame, ship);
   if (ship.kraken) return krakenHelp(topic, frame, ship);
   if (ship.cause === "sandbar") return sandbarHelp(topic, frame, ship);
+  if (ship.cause === "snag") return snagHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "airstrike") return airstrikeHelp(topic, frame, ship);
   if (ship.cause === "carfire") return carFireHelp(topic, frame, ship);

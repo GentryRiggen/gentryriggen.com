@@ -89,7 +89,8 @@ export function hasSecondExplosion(spec: Pick<ShipSpec, "cause">): boolean {
     spec.cause !== "airstrike" &&
     spec.cause !== "carfire" &&
     spec.cause !== "leaky" &&
-    spec.cause !== "sandbar"
+    spec.cause !== "sandbar" &&
+    spec.cause !== "snag"
   );
 }
 
@@ -521,7 +522,7 @@ export class AfternoonEffects {
     this.mine = spec.cause === "mine";
     this.collision = spec.cause === "collision";
     this.bomb = spec.cause === "bomb";
-    const little = spec.id === "revenge";
+    const little = spec.id === "revenge" || spec.id === "arabia";
     this.swingS = this.mine
       ? MINE_BOAT_SWING_S
       : little
@@ -598,7 +599,8 @@ export class AfternoonEffects {
       !this.collision &&
       !this.bomb &&
       this.spec.cause !== "leaky" &&
-      this.spec.cause !== "sandbar"
+      this.spec.cause !== "sandbar" &&
+      this.spec.cause !== "snag"
     )
       this.theHit(f);
     this.rockets(f);
@@ -879,9 +881,15 @@ export class AfternoonEffects {
     // speed (her track's, the sim's `speedAt`), the fires still lit.
     const steamFails = this.spec.headway?.profile
       ? 0.25 + 0.75 * f.wakeAmount
-      : hit && t > 0
-        ? 0.18 + 0.82 * Math.exp((-t * Math.LN2) / half)
-        : 1;
+      : // The river puts her fires out (the Arabia's boilers are on deck).
+        this.spec.cause === "snag" &&
+          hit &&
+          t > 60 &&
+          f.frame.waterAboardT > 250
+        ? Math.exp(-(t - 60) / 25)
+        : hit && t > 0
+          ? 0.18 + 0.82 * Math.exp((-t * Math.LN2) / half)
+          : 1;
     const rel = 1.5 + 9.3 * f.wakeAmount;
     const ease = f.snapped ? 1 : 1 - Math.exp(-f.dt * SMOKE_RATE);
     let ex: number | undefined;

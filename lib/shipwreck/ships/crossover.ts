@@ -12,6 +12,7 @@ import {
   scaledLeak,
   strippedRooms,
 } from "./quarry";
+import { snagFor, snagPath, snagRiver, treeScale } from "./snag";
 import { sandbarFloor, sandbarFor, sandbarPath } from "./sandbar";
 import { whatIfOpenings } from "../sim/run";
 import { sectionAt, buildHull } from "../sim/geometry";
@@ -85,11 +86,15 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
   // The sandbar (the Queen Anne's Revenge's): the same bar, as shallow for
   // her as it was for the story's ship, and her seams by her skin.
   const bar = story.sandbar ? sandbarFor(host, story.sandbar) : undefined;
+  // The snag (the Arabia's): the river as deep for her and the tree as big,
+  // so its hole grows with the trunk; her own watertight walls count.
+  const snag = story.snag ? snagFor(host, story.snag) : undefined;
+  const trunk = snag ? (treeScale(snag) / treeScale(story.snag!)) ** 2 : 1;
   const opensAll = isLeaky || bar !== undefined;
   const leakScale = opensAll ? leakScaleFor(host, story) : 1;
   const gash = story.gash
     ? {
-        ...scaledLeak(story.gash, leakScale),
+        ...scaledLeak(story.gash, snag ? trunk : leakScale),
         zLow: map.z(story.gash.zLow),
         zHigh: map.z(story.gash.zHigh),
       }
@@ -104,8 +109,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // The story's sea, place and time.
     seaDepthM: isLeaky
       ? lakeDepthFor(host, story)
-      : (bar?.floorM ?? story.seaDepthM),
+      : (bar?.floorM ?? snag?.floorM ?? story.seaDepthM),
     sandbar: bar,
+    snag,
     clockStartS: story.clockStartS,
     // The story's time-lapse (the Carnival Triumph's days adrift): hers
     // only in her own story.
@@ -126,7 +132,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
             realNight.map((o) => scaledLeak(o, leakScale)),
             gash
           )
-        : realNight,
+        : snag
+          ? realNight.map((o) => scaledLeak(o, trunk))
+          : realNight,
     scripted: scriptedFor(host, story),
     sceneBoats: undefined,
     preRollS: story.preRollS,
@@ -137,9 +145,11 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // moved out or in so it stays beside her side (`wharfFaceY`).
     seabed: bar
       ? sandbarFloor(bar)
-      : story.seabed
-        ? seabedFor(host, story)
-        : undefined,
+      : snag
+        ? snagRiver(snag)
+        : story.seabed
+          ? seabedFor(host, story)
+          : undefined,
     shelter: story.shelter,
     descentTimeScale: story.descentTimeScale,
     pivotDrag: story.pivotDrag,
@@ -241,9 +251,11 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     calmTow: story.calmTow,
     headway: bar
       ? { startMs: bar.speedMs, path: sandbarPath(bar), ploughs: true }
-      : story.headway
-        ? headwayFor(story.headway, map)
-        : undefined,
+      : snag
+        ? { startMs: snag.speedMs, path: snagPath(snag) }
+        : story.headway
+          ? headwayFor(story.headway, map)
+          : undefined,
     heel: story.heel ? heelFor(host, story, map) : undefined,
     gash,
     blackout: story.blackout

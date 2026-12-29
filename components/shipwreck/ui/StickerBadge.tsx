@@ -95,6 +95,7 @@ const OWN_ART: Partial<
 > = {
   "felicity:story": { from: "#fef08a", to: "#ea580c", art: ToastedCar },
   "revenge:story": { from: "#fde68a", to: "#c2410c", art: BlackFlag },
+  "arabia:story": { from: "#bae6fd", to: "#92400e", art: TreeThrough },
   "winterhaven:story": { from: "#a7f3d0", to: "#0f766e", art: LastGlug },
   "tokio:story": { from: "#7dd3fc", to: "#0369a1", art: SurfingOctopus },
   "winterhaven:whatif": { from: "#fef9c3", to: "#16a34a", art: GoldDollar },
@@ -238,6 +239,39 @@ function GoldDollar() {
           </textPath>
         </text>
       </g>
+    </svg>
+  );
+}
+
+/** A white steamboat with a tree right through her. */
+function TreeThrough() {
+  return (
+    <svg viewBox="0 0 64 44" className="h-auto w-full overflow-visible">
+      <g stroke="#451a03" strokeWidth="1.2" strokeLinejoin="round">
+        <path d="M22 4h4v14h-4zM31 4h4v14h-4z" fill="#1f2937" />
+        <path d="M12 17h34v8H12z" fill="#fffbeb" />
+        <path d="M8 25h42v7H8z" fill="#fef3c7" />
+        <path d="M4 32h54l-5 8H9z" fill="#fff7ed" />
+        <circle cx="20" cy="31" r="8.500" fill="#b91c1c" />
+        <circle cx="20" cy="31" r="5.500" fill="#fde68a" />
+      </g>
+      <path
+        d="M12.500 31h15M20 23.500v15M14.700 25.700l10.600 10.600M25.300 25.700L14.700 36.300"
+        stroke="#7f1d1d"
+        strokeWidth="1.500"
+      />
+      <path
+        d="M62 43L45 12M50 21l-8-1M52 24l6-8"
+        stroke="#451a03"
+        strokeWidth="6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M62 43L45 12M50 21l-8-1M52 24l6-8"
+        stroke="#92400e"
+        strokeWidth="3.500"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

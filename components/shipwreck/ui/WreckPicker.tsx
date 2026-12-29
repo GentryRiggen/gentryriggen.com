@@ -328,6 +328,14 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-amber-200 via-orange-400 to-teal-700",
     light: "sun",
   },
+  // A warm September evening on a brown river, 1856.
+  arabia: {
+    icon: "snag",
+    word: "Hidden tree",
+    says: "a sunken tree in the Missouri River, on a warm evening in 1856",
+    sky: "from-sky-300 via-amber-200 to-amber-800",
+    light: "sun",
+  },
 };
 
 /**
@@ -372,6 +380,10 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   revenge: {
     icon: "sandbar",
     words: "crunches into the sandbar and settles in the shallows",
+  },
+  arabia: {
+    icon: "snag",
+    words: "hits a hidden tree and sinks in minutes",
   },
 };
 

@@ -4,6 +4,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import {
+  Color,
   BufferAttribute,
   BufferGeometry,
   NormalBlending,
@@ -71,6 +72,7 @@ const fragment = /* glsl */ `
   varying vec4 vColor;
   varying float vFlat;
   uniform float uLight;
+  uniform vec3 uTint;
   void main() {
     vec2 p = gl_PointCoord - 0.5;
     p.y *= mix(1.0, ${FLAT_SQUASH.toFixed(1)}, vFlat);
@@ -81,7 +83,7 @@ const fragment = /* glsl */ `
     // Colour over 1: lit by her own lamps, so it holds up in the dark.
     vec3 c = min(vColor.rgb, vec3(1.0)) * uLight
       + max(vColor.rgb - 1.0, vec3(0.0)) * (1.0 - uLight);
-    gl_FragColor = vec4(c, a);
+    gl_FragColor = vec4(c * uTint, a);
   }
 `;
 
@@ -121,6 +123,13 @@ export default function DamageFx({
         uScale: { value: 600 },
         uMaxPx: { value: MAX_PX.high },
         uLight: { value: 1 },
+        // A muddy river's foam is tan, not white.
+        uTint: {
+          value:
+            spec.cause === "snag"
+              ? new Color(0.72, 0.6, 0.45)
+              : new Color(1, 1, 1),
+        },
       },
     });
     const points = new Points(g, mat);
@@ -128,7 +137,7 @@ export default function DamageFx({
     points.renderOrder = 32;
     points.name = "damage-fx";
     return { buf, g, pos, col, size, mat, points };
-  }, []);
+  }, [spec.cause]);
   useEffect(
     () => () => {
       pts.g.dispose();
@@ -145,7 +154,9 @@ export default function DamageFx({
       new WakeFx(spec, hull),
       new HoleJets(spec, hull),
       // An open wooden hull lets her air out through her gratings.
-      ...(spec.id === "revenge" ? [] : [new AirBursts(spec, hull)]),
+      ...(spec.id === "revenge" || spec.id === "arabia"
+        ? []
+        : [new AirBursts(spec, hull)]),
       new HitBursts(spec, hull),
       new PlungeWhirl(spec, hull),
     ];

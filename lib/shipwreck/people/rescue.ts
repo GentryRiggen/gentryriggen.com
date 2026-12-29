@@ -100,6 +100,8 @@ const SMALL_BOATS: readonly WreckId[] = [
   "endurance",
   // Shallow water off a sandy shore: her own boats and little ones.
   "revenge",
+  // A river 4.7 m deep, the bank close by.
+  "arabia",
 ];
 
 /** Who could come for a ship's people, best first (never herself). */

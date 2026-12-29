@@ -141,6 +141,7 @@ import {
 } from "./wave";
 
 import { sandbarRun } from "../ships/sandbar";
+import { snagRun } from "../ships/snag";
 
 // Local bindings: global lookups are slow inside test sandboxes (vm).
 const { abs, cos, floor, max, min, sin } = Math;
@@ -427,7 +428,8 @@ export function whatIfSpots(spec: ShipSpec): string[] {
     spec.cause === "gust" ||
     spec.cause === "airstrike" ||
     spec.cause === "carfire" ||
-    spec.cause === "sandbar"
+    spec.cause === "sandbar" ||
+    spec.cause === "snag"
   )
     return [];
   if (spec.cause === "storm") {
@@ -473,7 +475,8 @@ export function whatIfOpenings(
     spec.cause === "crushed" ||
     spec.cause === "airstrike" ||
     spec.cause === "carfire" ||
-    spec.cause === "sandbar"
+    spec.cause === "sandbar" ||
+    spec.cause === "snag"
   )
     return [...spec.realNight];
   // Adrift (the Carnival Triumph): nothing opens her hull, whatever is
@@ -606,7 +609,8 @@ export function whatIfRealIds(spec: ShipSpec): string[] {
     spec.cause === "gust" ||
     spec.cause === "airstrike" ||
     spec.cause === "carfire" ||
-    spec.cause === "sandbar"
+    spec.cause === "sandbar" ||
+    spec.cause === "snag"
   )
     return [];
   // An air raid's real spot: where the big bomb struck.
@@ -3563,6 +3567,7 @@ function step(w: World): void {
             w.spec.cause === "gust" ||
             w.spec.cause === "airstrike" ||
             w.spec.cause === "sandbar" ||
+            w.spec.cause === "snag" ||
             w.spec.cause === "leaky") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
@@ -3653,6 +3658,7 @@ function step(w: World): void {
           (spec.cause === "fire" ||
               spec.cause === "bomb" ||
               spec.cause === "sandbar" ||
+              spec.cause === "snag" ||
               spec.moored !== undefined) &&
             afloat.some((b) => b.grounded)
           ? "aground"
@@ -3985,8 +3991,10 @@ export function createSimRunner(
   // A tow story's calm seas (`SimOptions.calmTow`) likewise
   // (`calmTowRun`).
   // A sandbar story's tide, speed and course (`sandbarRun`) likewise.
+  // A snag story's speed, course and walls (`snagRun`) likewise.
   const bar = sandbarRun(shownSpec, shownOpenings, shownOpts);
-  const calmed = calmTowRun(bar.spec, bar.openings, shownOpts);
+  const tree = snagRun(bar.spec, bar.openings, shownOpts);
+  const calmed = calmTowRun(tree.spec, tree.openings, shownOpts);
   const struck = airstrikeRun(calmed.spec, calmed.openings, shownOpts);
   const loaded =
     shownOpts.ballast === true ? withBallast(struck.spec) : struck.spec;
