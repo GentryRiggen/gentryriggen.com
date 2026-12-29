@@ -92,10 +92,34 @@ test("pulls the plug, looks about the sea bed and fills it up", async ({
     "1 of"
   );
 
+  // The buggy: a thumb pushed up, off she goes, and down the plug hole.
+  await page.getByTestId("shipwreck-unplug-drive").click();
+  await expect.poll(async () => (await info()).drive).not.toBeNull();
+  await page.waitForTimeout(1500);
+  const from = (await info()).drive!;
+  await page.mouse.move(box.width * 0.4, box.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(box.width * 0.4, box.height * 0.6 - 90, { steps: 4 });
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const to = (await info()).drive!;
+  expect(Math.hypot(to.x - from.x, to.z - from.z)).toBeGreaterThan(4);
+  const next = page.getByTestId("shipwreck-unplug-next");
+  await page.waitForTimeout(400);
+  if (await next.isVisible()) await next.click();
+  await page.evaluate(() => window.__shipwreckUnplug!.put(24, 0, Math.PI));
+  await page.evaluate(() => window.__shipwreckUnplug!.drive(0, -1));
+  await expect(page.getByTestId("shipwreck-unplug-words")).toContainText(
+    "PLUG HOLE",
+    { timeout: 15_000 }
+  );
+  await page.evaluate(() => window.__shipwreckUnplug!.drive(0, 0));
+  await page.waitForTimeout(400);
+
   await page.getByTestId("shipwreck-unplug-fill").click();
   await skip(20);
   await expect(page.getByTestId("shipwreck-unplug-done")).toContainText(
-    "found 1 of"
+    /found \d+ of/
   );
   await page.getByTestId("shipwreck-unplug-again").click();
   await expect(root).toHaveAttribute("data-phase", "ready");
@@ -104,6 +128,6 @@ test("pulls the plug, looks about the sea bed and fills it up", async ({
   const kept = await page.evaluate(
     () => JSON.parse(localStorage.getItem("shipwreck:v1")!).seabed
   );
-  expect(kept).toEqual(["octopus"]);
+  expect(kept).toContain("octopus");
   expect(errors).toEqual([]);
 });

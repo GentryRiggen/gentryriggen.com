@@ -542,6 +542,8 @@ export interface ShipwreckUnplugHooks {
     finds: string[];
     /** The ride down the drain, while there is one. */
     ride: { s: number; ducks: number; isDone: boolean } | null;
+    /** The beach buggy, once it is out. */
+    drive: { x: number; y: number; z: number; pearls: number } | null;
   };
   /** Where a thing is on the screen (px), or null. */
   spot(id: string): [number, number] | null;
@@ -549,6 +551,9 @@ export interface ShipwreckUnplugHooks {
   skip(seconds: number): void;
   look(angle: number, pitch?: number): void;
   pick(id: string): void;
+  /** Pushes the buggy's stick (screen ways), and puts her somewhere. */
+  drive(x: number, y: number, isTurbo?: boolean): void;
+  put(x: number, z: number, yaw: number): void;
 }
 
 /** The line-up's hooks (`window.__shipwreckLineup`, dev and e2e builds). */
