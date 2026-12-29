@@ -12,6 +12,7 @@ import { PUFFS_GLSL } from "../revenge/puffs";
 import { KRAKEN_ARM_GLSL } from "../kraken/armMesh";
 import { KRAKEN_SEA_GLSL } from "../kraken/krakenSea";
 import { SANDBAR_GLSL } from "../revenge/SandbarScene";
+import { UNPLUG_WATER_GLSL } from "../../unplug/world";
 import { FIGURE_GLSL } from "../figureMesh";
 import { BUBBLE_GLSL } from "../LittleLeaks";
 import { QUARRY_GLSL } from "../quarryMaterial";
@@ -42,6 +43,10 @@ import { HULL_SWEEP_GLSL, WRECK_GLSL } from "../../model/materials";
 
 const SHADERS: Record<string, string> = {
   SEA_WAVES_GLSL,
+  "unplug sea vertex": UNPLUG_WATER_GLSL.vertex,
+  "unplug sea fragment": UNPLUG_WATER_GLSL.fragment,
+  "unplug sky": UNPLUG_WATER_GLSL.sky,
+  "unplug sea bed": UNPLUG_WATER_GLSL.bed,
   "StormSea vertex": STORM_SEA_GLSL.vertex,
   "StormSea fragment": STORM_SEA_GLSL.fragment,
   "interior water surface vertex": waterShaders(26).surfaceVertex,

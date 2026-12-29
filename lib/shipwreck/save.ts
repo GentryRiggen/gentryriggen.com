@@ -198,6 +198,9 @@ export interface ShipwreckSave {
    * so no new save version; a union across tabs and devices.
    */
   surprises?: string[];
+  /** Found on the sea bed with the plug out (1.96, `unplug/finds.ts`).
+   *  Optional, so no new save version. */
+  seabed?: string[];
 }
 
 /** The people shown: everybody jumping in unless somebody chose fewer; on
@@ -252,6 +255,16 @@ export function withSurprises(
   const had = save.surprises ?? [];
   const more = found.filter((id) => !had.includes(id));
   return more.length > 0 ? { ...save, surprises: [...had, ...more] } : save;
+}
+
+/** The save with these found on the sea bed too. */
+export function withSeabed(
+  save: ShipwreckSave,
+  found: readonly string[]
+): ShipwreckSave {
+  const had = save.seabed ?? [];
+  const more = found.filter((id) => !had.includes(id));
+  return more.length > 0 ? { ...save, seabed: [...had, ...more] } : save;
 }
 
 /** A challenge's stars as the save keeps them (none won: no entry). */
@@ -589,6 +602,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     save.flag = raw.flag;
   const surprises = parseSurprises(raw.surprises);
   if (surprises.length > 0) save.surprises = surprises;
+  const seabed = parseSurprises(raw.seabed);
+  if (seabed.length > 0) save.seabed = seabed;
   return { save, newer: raw.v > SAVE_VERSION };
 }
 
@@ -1311,12 +1326,15 @@ export function persistSave(
     if (parsed?.newer) return { ok: false, save, newer: true };
     if (parsed)
       merged = withSurprises(
-        withStoredStickers(
-          withStoredStars(
-            withStoredFound(save, parsed.save.found),
-            parsed.save.stars
+        withSeabed(
+          withStoredStickers(
+            withStoredStars(
+              withStoredFound(save, parsed.save.found),
+              parsed.save.stars
+            ),
+            parsed.save
           ),
-          parsed.save
+          parsed.save.seabed ?? []
         ),
         parsed.save.surprises ?? []
       );

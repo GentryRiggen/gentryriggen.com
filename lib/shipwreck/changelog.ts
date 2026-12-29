@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.96.0",
+    date: "2026-12-29",
+    title: "Unplug the ocean!",
+    highlights: [
+      "The ocean has a plug! Pick a ship, tap Unplug! and heave on the giant chain until it goes POP",
+      "Watch the whole sea spin down the hole with the ships going round and round. Tap the water to throw in rubber ducks",
+      "Uh-oh: your ship gets stuck in the plug hole with her bottom in the air. Give her a shove! It works with nearly every ship in the game",
+      "Then stand on the bottom of the sea and look all around for what was hiding: a whale in a puddle, a giant squid, a lost yellow submarine and lots more. It's different every time",
+      "One rock has eyes. That's an octopus, and it runs away when you find it. See if you can catch it",
+      "When you're done, put the plug back and turn on the biggest tap in the world. Something is stuck in it…",
+    ],
+  },
+  {
     version: "1.95.0",
     date: "2026-12-28",
     title: "Bath time in 2D, and Bath time fixed",

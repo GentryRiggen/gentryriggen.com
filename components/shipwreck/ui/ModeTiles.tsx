@@ -24,12 +24,14 @@ export interface ModeTilesProps {
   onLineUp?: () => void;
   /** Bath time (1.70): her 3D-printed toy in the tub. */
   onBath?: () => void;
+  /** Pull the plug (1.96): the whole ocean goes down the hole. */
+  onUnplug?: () => void;
 }
 
 /** Icon over word on a phone, icon beside word from `sm` and on a phone on
  *  its side (a small one: words only, or they push the account button off);
  *  never under 48 px tall. */
-const TILE = `pointer-events-auto relative flex min-h-14 flex-auto touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 text-center text-xs font-bold leading-tight active:scale-95 sm:min-h-12 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm short:min-h-12 short:flex-initial short:flex-row short:gap-1.5 short:px-2.5 short:max-[899px]:min-w-12 short:max-[899px]:px-1.5 short:text-xs ${FOCUS} focus-visible:ring-4 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950`;
+const TILE = `pointer-events-auto relative flex min-h-14 flex-auto touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 text-center text-xs font-bold leading-tight active:scale-95 sm:min-h-12 sm:flex-none sm:flex-row sm:gap-1 sm:px-2 lg:gap-1.5 md:px-3 md:text-sm short:min-h-12 short:flex-initial short:flex-row short:gap-1.5 short:px-2.5 short:max-[899px]:min-w-12 short:max-[899px]:px-1.5 short:text-xs ${FOCUS} focus-visible:ring-4 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950`;
 
 function Tile({
   testId,
@@ -80,6 +82,7 @@ export default function ModeTiles({
   onPhotos,
   onLineUp,
   onBath,
+  onUnplug,
 }: ModeTilesProps) {
   const showPhotos = !!onPhotos && (photoCount === "failed" || photoCount > 0);
   return (
@@ -96,6 +99,16 @@ export default function ModeTiles({
           className="border-teal-50 bg-teal-300 text-slate-950 hover:bg-teal-200"
           icon={<Icon name="duck" className={ICON} />}
           word="Bath time"
+        />
+      )}
+      {onUnplug && (
+        <Tile
+          testId="shipwreck-unplug-open"
+          label="Pull the plug: let all the water out of the ocean"
+          onClick={onUnplug}
+          className="border-cyan-50 bg-cyan-300 text-slate-950 hover:bg-cyan-200"
+          icon={<Icon name="plug" className={ICON} />}
+          word="Unplug!"
         />
       )}
       {onShipCrash && (
@@ -138,7 +151,7 @@ export default function ModeTiles({
         >
           <span
             data-testid="shipwreck-stickers-title-count"
-            className="hidden rounded-full bg-slate-950 px-2 text-xs font-bold leading-5 text-pink-100 sm:inline short:hidden"
+            className="hidden rounded-full bg-slate-950 px-2 text-xs font-bold leading-5 text-pink-100 lg:inline short:hidden"
           >
             {stickerCount} / {ALL_STICKERS.length}
           </span>
