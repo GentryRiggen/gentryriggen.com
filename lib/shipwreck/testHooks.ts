@@ -540,6 +540,8 @@ export interface ShipwreckUnplugHooks {
     /** What is on the sea bed, and round from the hole where (radians). */
     things: { id: string; cover: string; angle: number }[];
     finds: string[];
+    /** The ride down the drain, while there is one. */
+    ride: { s: number; ducks: number; isDone: boolean } | null;
   };
   /** Where a thing is on the screen (px), or null. */
   spot(id: string): [number, number] | null;

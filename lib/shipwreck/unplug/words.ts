@@ -32,6 +32,22 @@ export const shoveWords = (n: number) =>
     ? "GULP!"
     : SHOVE_WORDS[Math.max(0, Math.min(SHOVE_WORDS.length, n) - 1)];
 
+export const RIDE_WORDS = "After her! Down the plug hole!";
+/** Said as she goes: `RideEvent`s that have words. */
+export const RIDE_SAID: Readonly<Record<string, string>> = {
+  gunk: "Eww, the gunky bit. Mind the hair!",
+  glass: "Whoa! That's the MIDDLE OF THE EARTH!",
+  loop: "Hold on… LOOP THE LOOP!",
+  tap: "Shiny! Is that… a tap?",
+  gold: "The GOLDEN one! Ten ducks!",
+  splat: "SPLAT! Somebody's hair. Yuck!",
+  soap: "Soap! WHEEEEE!",
+  spin: "All the way round! You're UPSIDE DOWN!",
+};
+export const BONK_TITLE = "BONK!";
+export const bonkWords = (name: string) =>
+  `${name} is stuck again! In the tap, this time.`;
+
 export const SLURP_WORDS = "Sluuuuurp… BURP!";
 export const DRY_WORDS =
   "You're standing on the bottom of the sea! Look all around. What's been hiding down here?";

@@ -88,6 +88,7 @@ import {
   filmPeopleOf,
   peopleModeOf,
   withPeopleMode,
+  withDrainBest,
   withSeabed,
   withSurprises,
   withStars,
@@ -1288,6 +1289,13 @@ export default function Shipwreck() {
     },
     [update, persist]
   );
+  const rodeDrain = useCallback(
+    (ducks: number) => {
+      update((v) => withDrainBest(v, ducks));
+      persist();
+    },
+    [update, persist]
+  );
   const chooseFilament = useCallback(
     (filament: string) => {
       update((v) => ({ ...v, filament }));
@@ -1598,6 +1606,8 @@ export default function Shipwreck() {
           styles={save.styleByShip}
           found={save.seabed}
           onFound={findOnSeabed}
+          drainBest={save.drainBest}
+          onRode={rodeDrain}
           isSoundOn={soundOn}
           onSound={toggleSound}
           engine={soundEngine}

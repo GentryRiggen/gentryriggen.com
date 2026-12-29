@@ -8,7 +8,15 @@ import type { ShipId } from "../ships/types";
  * when it is full, and its bottom at the plug hole is `FLOOR_Y`.
  */
 export type UnplugPhase =
-  "ready" | "pop" | "drain" | "stuck" | "gulp" | "dry" | "fill" | "full";
+  | "ready"
+  | "pop"
+  | "drain"
+  | "stuck"
+  | "gulp"
+  | "ride"
+  | "dry"
+  | "fill"
+  | "full";
 
 export type UnplugEvent =
   | "heave"
@@ -17,6 +25,7 @@ export type UnplugEvent =
   | "stuck"
   | "shove"
   | "gulp"
+  | "ride"
   | "slurp"
   | "dry"
   | "plug"
@@ -39,6 +48,8 @@ export const DRAIN_S = 21;
 /** When she leaves the ring of ships and heads for the middle. */
 export const DIVE_AT_S = 13;
 export const GULP_S = 9;
+/** When she is through the hole, and we go after her (`ride.ts`). */
+export const RIDE_AT_S = 1.7;
 export const FILL_S = 17;
 /** When the tap splutters, and when she comes out of it. */
 export const SPLUTTER_AT_S = 7.5;
@@ -56,10 +67,25 @@ export interface UnplugRun {
   whirl: number;
   heaves: number;
   shoves: number;
+  /** Down the drain and back since the plug came out. */
+  hasRidden: boolean;
+  /** Where the ride started from: it ends there too. */
+  rideFrom: UnplugPhase;
+  rideT: number;
 }
 
 export function newRun(): UnplugRun {
-  return { phase: "ready", t: 0, level: 0, whirl: 0, heaves: 0, shoves: 0 };
+  return {
+    phase: "ready",
+    t: 0,
+    level: 0,
+    whirl: 0,
+    heaves: 0,
+    shoves: 0,
+    hasRidden: false,
+    rideFrom: "gulp",
+    rideT: 0,
+  };
 }
 
 const ease = (u: number) => {
@@ -85,6 +111,25 @@ export function shove(run: UnplugRun): UnplugEvent[] {
   run.phase = "gulp";
   run.t = 0;
   return ["shove", "gulp"];
+}
+
+/** Down the drain: after her, or for fun before or after. */
+export function ride(run: UnplugRun): UnplugEvent[] {
+  if (run.phase !== "gulp" && run.phase !== "ready" && run.phase !== "full")
+    return [];
+  run.rideFrom = run.phase;
+  run.rideT = run.t;
+  if (run.phase === "gulp") run.hasRidden = true;
+  run.phase = "ride";
+  run.t = 0;
+  return ["ride"];
+}
+
+/** Out of the pipe, and back to where we were. */
+export function rideOver(run: UnplugRun): void {
+  if (run.phase !== "ride") return;
+  run.phase = run.rideFrom;
+  run.t = run.rideT;
 }
 
 /** The plug back in, and the tap on. */
@@ -125,6 +170,7 @@ export function step(run: UnplugRun, dt: number): UnplugEvent[] {
       run.whirl += (0.06 - run.whirl) * (1 - Math.exp(-dt * 1.6));
       return [];
     case "gulp": {
+      if (!run.hasRidden && t >= RIDE_AT_S) return ride(run);
       run.whirl = Math.max(run.whirl, ease(t / 1.5)) * (t > 7 ? 0.95 : 1);
       run.level = STUCK_Y + (DRY_Y - STUCK_Y) * ease((t - 0.8) / (GULP_S - 1));
       const events: UnplugEvent[] = at(5.6) ? ["slurp"] : [];
