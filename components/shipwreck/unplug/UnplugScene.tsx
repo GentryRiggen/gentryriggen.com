@@ -67,14 +67,22 @@ import {
   type DriveEvent,
   type Solid,
 } from "@/lib/shipwreck/unplug/drive";
+import {
+  isBurped,
+  THROWN_KINDS,
+  type ThrownKind,
+} from "@/lib/shipwreck/unplug/throwing";
 import { hideGeometry } from "../beach/world";
 import { duckGeometry } from "../scene/toys/toyGeometry";
 import { weedHeap, Zoo, type Creature } from "./creatures";
 import { BuggyView } from "./BuggyView";
 import { DrainView, newPose } from "./DrainView";
+import { pictureOf, thrownGeometry } from "./throwables";
 import { createWorld, groundAt, smooth, SUN } from "./world";
 
 export const MAX_DUCKS = 60;
+/** And of each other thing. */
+const MAX_ODD = 24;
 
 /** What the screen and the scene share, outside React. */
 export interface UnplugStage {
@@ -84,9 +92,11 @@ export interface UnplugStage {
   yawTo: number;
   pitch: number;
   pitchTo: number;
-  /** Ducks waiting to be thrown: a place on the screen (0 to 1). */
-  throws: [number, number][];
-  /** Rubber ducks thrown in, and gone down the hole. */
+  /** Things waiting to be thrown: a place on the screen (0 to 1). */
+  throws: [number, number, ThrownKind][];
+  /** Everything thrown in this time: the tap gives it all back. */
+  kinds: ThrownKind[];
+  /** Things thrown in, and gone down the hole. */
   thrown: number;
   gone: number;
   /** The ride down the drain, and how far she is steered (-1 to 1). */
@@ -128,6 +138,10 @@ interface UnplugSceneProps {
   /** The buggy is right up against a thing. */
   onReach: (id: string) => void;
   onDuckGone: () => void;
+  /** The hole did not like that one. */
+  onBurp: (kind: ThrownKind) => void;
+  /** Pictures of what can be thrown, for the buttons. */
+  onPictures: (pictures: Record<ThrownKind, string>) => void;
   onSplash: () => void;
   pickRef: { current: ((u: number, v: number) => string | null) | null };
   infoRef: { current: (() => UnplugInfo) | null };
@@ -205,6 +219,24 @@ function buildShip(
 }
 
 const DUCK_L = 1.5;
+const ODD_L = 1.9;
+/** Where the big things float at the end, clear of her and each other. */
+const PLACES: readonly (readonly [number, number])[] = [
+  [-48, 26],
+  [46, 30],
+  [-66, 0],
+  [68, 6],
+  [-26, 44],
+  [22, 48],
+  [-44, -38],
+  [48, -34],
+  [-86, 24],
+  [88, 30],
+  [-14, -46],
+  [18, -44],
+  [-84, -36],
+  [84, -30],
+];
 interface Duck {
   isOn: boolean;
   x: number;
@@ -213,6 +245,12 @@ interface Duck {
   vy: number;
   isDown: boolean;
   spin: number;
+  kind: ThrownKind;
+  /** Come back up once already: once is enough. */
+  isBurped: boolean;
+  /** Burped up, and which way it flies. */
+  vx: number;
+  vz: number;
 }
 
 /** Balls of a bath chain, `n` of them going up from 0. */
@@ -460,6 +498,8 @@ function Stage({
   onDrive,
   onReach,
   onDuckGone,
+  onBurp,
+  onPictures,
   onSplash,
   pickRef,
   infoRef,
@@ -481,6 +521,25 @@ function Stage({
     const ducks = new InstancedMesh(duckG, duckM, MAX_DUCKS);
     ducks.frustumCulled = false;
     ducks.castShadow = true;
+    const oddM = new MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.32,
+    });
+    const things = {} as Record<ThrownKind, InstancedMesh>;
+    for (const kind of THROWN_KINDS) {
+      if (kind === "duck") {
+        things.duck = ducks;
+        continue;
+      }
+      const g = thrownGeometry[kind]();
+      const mesh = new InstancedMesh(g, oddM, MAX_ODD);
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      mesh.count = 0;
+      things[kind] = mesh;
+      bin.push(g, mesh);
+    }
+    bin.push(oddM);
     const bubbleG = new SphereGeometry(1, 10, 7);
     const bubbleM = new MeshStandardMaterial({
       color: 0xe4fbff,
@@ -532,7 +591,7 @@ function Stage({
       spark.material,
       sun
     );
-    return { bin, plug, tap, duckG, duckM, ducks, bubbles, sun, sky, spark };
+    return { bin, plug, tap, duckG, duckM, things, bubbles, sun, sky, spark };
   }, []);
 
   /** The ships: built here, a frame apart, and posed in the frame loop. */
@@ -557,6 +616,7 @@ function Stage({
     cut: true,
     ducks: [] as Duck[],
     rained: 0,
+    burpedAt: 0,
     sparkT: 0,
     foundAt: new Map<string, number>(),
     openAt: new Map<string, number>(),
@@ -582,6 +642,8 @@ function Stage({
     onDrive,
     onReach,
     onDuckGone,
+    onBurp,
+    onPictures,
     onSplash,
     onReady,
   });
@@ -592,6 +654,8 @@ function Stage({
       onDrive,
       onReach,
       onDuckGone,
+      onBurp,
+      onPictures,
       onSplash,
       onReady,
     };
@@ -604,7 +668,7 @@ function Stage({
       world.group,
       p.plug.group,
       p.tap.root,
-      p.ducks,
+      ...Object.values(p.things),
       p.bubbles,
       p.sun,
       p.sun.target,
@@ -818,6 +882,7 @@ function Stage({
       if (run.phase === "ready") {
         me.heaves = 0;
         me.shoves = 0;
+        me.burpedAt = 0;
         me.into = 0;
       }
       if (run.phase === "fill") {
@@ -881,6 +946,14 @@ function Stage({
     if (!me.ready && isBuilt && t > 0.15) {
       me.ready = true;
       calls.current.onReady();
+      const pictures = {} as Record<ThrownKind, string>;
+      for (const kind of THROWN_KINDS)
+        pictures[kind] = pictureOf(
+          gl,
+          parts.things[kind].geometry,
+          parts.things[kind].material as MeshStandardMaterial
+        );
+      calls.current.onPictures(pictures);
     }
 
     /** Down the drain, right behind her. */
@@ -902,7 +975,7 @@ function Stage({
       if (events.length > 0) calls.current.onRide(events);
       for (const o of [parts.plug.group, parts.tap.root, parts.spark])
         o.visible = false;
-      parts.ducks.count = 0;
+      for (const m of Object.values(parts.things)) m.count = 0;
       for (const f of built.fleet) f.root.visible = false;
       drain.update(ride, t, dt);
 
@@ -1309,14 +1382,15 @@ function Stage({
 
     function moveDucks() {
       // Thrown at a place on the water, from about where we stand.
-      for (const [u, v] of st.throws.splice(0)) {
+      for (const [u, v, kind] of st.throws.splice(0)) {
         RAY.setFromCamera(V2.set(u * 2 - 1, 1 - v * 2), cam);
         const o = RAY.ray.origin;
         const d = RAY.ray.direction;
         const far = d.y < -0.05 ? (run.level - o.y) / d.y : 160;
         V.copy(o).addScaledVector(d, Math.min(300, Math.max(20, far)));
-        addDuck(V.x, run.level + 46, V.z);
+        addDuck(V.x, run.level + 46, V.z, kind);
         st.thrown += 1;
+        st.kinds.push(kind);
       }
       if (run.phase === "fill") {
         // They all come back, out of the tap.
@@ -1328,25 +1402,33 @@ function Stage({
           addDuck(
             Math.sin(me.rained * 2.4) * 7,
             TAP_Y - 4,
-            Math.cos(me.rained * 2.4) * 7
+            Math.cos(me.rained * 2.4) * 7,
+            st.kinds[me.rained - 1] ?? "duck"
           );
         }
       }
+      for (const m of Object.values(parts.things)) m.count = 0;
       me.ducks.forEach((d, i) => {
-        if (!d.isOn) {
-          M.makeScale(0, 0, 0);
-          parts.ducks.setMatrixAt(i, M);
-          return;
-        }
+        if (!d.isOn) return;
+        const isDuck = d.kind === "duck";
         const r = Math.max(0.01, Math.hypot(d.x, d.z));
         const top = world.heightAt(d.x, d.z);
         const ground = r > HOLE_R ? groundAt(d.x, d.z) + 0.4 : -1e4;
         if (!d.isDown) {
           d.vy -= 60 * dt;
           d.y += d.vy * dt;
-          if (d.y <= Math.max(top, ground)) {
+          d.x += d.vx * dt;
+          d.z += d.vz * dt;
+          if (d.vy < 0 && d.y <= Math.max(top, ground)) {
             d.isDown = true;
-            splash(d.x, Math.max(top, ground), d.z, 7);
+            d.vx = d.vz = 0;
+            splash(
+              d.x,
+              Math.max(top, ground),
+              d.z,
+              isDuck ? 7 : 16,
+              isDuck ? 1 : 1.7
+            );
           }
         }
         if (d.isDown) {
@@ -1363,16 +1445,42 @@ function Stage({
             if (nr < 5 && w > 0.2) {
               d.isOn = false;
               st.gone += 1;
-              calls.current.onDuckGone();
+              if (
+                !d.isBurped &&
+                isBurped(st.gone, me.burpedAt, Math.random())
+              ) {
+                // Up it comes again.
+                me.burpedAt = st.gone;
+                const way = Math.random() * Math.PI * 2;
+                Object.assign(d, {
+                  isOn: true,
+                  isDown: false,
+                  isBurped: true,
+                  y: world.heightAt(4, 0),
+                  vy: 118,
+                  vx: Math.cos(way) * 17,
+                  vz: Math.sin(way) * 17,
+                });
+                splash(0, d.y + 6, 0, 60, 4);
+                calls.current.onBurp(d.kind);
+              } else calls.current.onDuckGone();
             }
           } else if (isWet) {
             // Spreading out over the new sea.
+            // Ducks go anywhere; a big one has a place of its own round her.
             const a = i * 2.4;
             const far = 20 + (i % 9) * 8;
-            d.x += (Math.cos(a) * far - d.x) * dt * 0.35;
-            d.z += (Math.sin(a) * far - d.z) * dt * 0.35;
+            const lap = Math.floor(i / PLACES.length);
+            const [px, pz] = PLACES[i % PLACES.length];
+            const x = isDuck ? Math.cos(a) * far : px + lap * 9;
+            const z = isDuck ? Math.sin(a) * far : pz - lap * 60;
+            const k = dt * (isDuck ? 0.35 : 0.6);
+            d.x += (x - d.x) * k;
+            d.z += (z - d.z) * k;
           }
-          d.y = Math.max(world.heightAt(d.x, d.z), ground) - (isWet ? 0.7 : 0);
+          d.y =
+            Math.max(world.heightAt(d.x, d.z), ground) -
+            (isWet && isDuck ? 0.7 : 0);
         }
         d.spin += dt * (d.isDown ? 0.6 + run.whirl * 1.6 : 6);
         Q.setFromAxisAngle(Y, d.spin);
@@ -1380,14 +1488,33 @@ function Stage({
           X,
           d.isDown ? 0.16 * Math.sin(t * 2.4 + i) : d.spin * 0.7
         );
-        M.compose(V.set(d.x, d.y, d.z), Q.multiply(Q2), ONE.setScalar(DUCK_L));
-        parts.ducks.setMatrixAt(i, M);
+        M.compose(
+          V.set(d.x, d.y, d.z),
+          Q.multiply(Q2),
+          ONE.setScalar(isDuck ? DUCK_L : ODD_L)
+        );
+        const mesh = parts.things[d.kind];
+        if (mesh.count >= (isDuck ? MAX_DUCKS : MAX_ODD)) return;
+        mesh.setMatrixAt(mesh.count, M);
+        mesh.count += 1;
       });
-      parts.ducks.count = me.ducks.length;
-      parts.ducks.instanceMatrix.needsUpdate = true;
+      for (const m of Object.values(parts.things))
+        m.instanceMatrix.needsUpdate = true;
     }
-    function addDuck(x: number, y: number, z: number) {
-      const d = { isOn: true, x, y, z, vy: -10, isDown: false, spin: x };
+    function addDuck(x: number, y: number, z: number, kind: ThrownKind) {
+      const d: Duck = {
+        kind,
+        isBurped: false,
+        vx: 0,
+        vz: 0,
+        isOn: true,
+        x,
+        y,
+        z,
+        vy: -10,
+        isDown: false,
+        spin: x,
+      };
       const free = me.ducks.findIndex((k) => !k.isOn);
       if (free >= 0) me.ducks[free] = d;
       else if (me.ducks.length < MAX_DUCKS) me.ducks.push(d);

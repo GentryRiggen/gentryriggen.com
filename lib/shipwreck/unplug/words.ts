@@ -15,7 +15,7 @@ export const heaveWords = (n: number) =>
     ? "POP!"
     : HEAVE_WORDS[Math.max(0, Math.min(HEAVE_WORDS.length, n) - 1)];
 
-export const WHIRL_WORDS = "Whoa! Tap the sea to throw in rubber ducks!";
+export const WHIRL_WORDS = "Whoa! What shall we throw in?";
 export const goingWords = (name: string) => `Uh-oh. There goes ${name}…`;
 export const stuckWords = (name: string) =>
   `${name} is STUCK! Give her a shove!`;

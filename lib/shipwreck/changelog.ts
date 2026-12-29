@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.99.0",
+    date: "2026-12-29",
+    title: "Throw a toilet down the plug hole!",
+    highlights: [
+      "When you unplug the ocean, it isn't only ducks any more: throw in a piano, a toilet, a dinosaur, a floaty cow, a pizza, a sofa or a beach ball",
+      "Pick one and it flies in, or tap the sea to throw another right there. Each one makes its own noise",
+      "Sometimes the hole doesn't like what you gave it. BURP! Back it comes",
+      "Everything you threw in comes back out of the giant tap",
+    ],
+  },
+  {
     version: "1.98.0",
     date: "2026-12-29",
     title: "Drive on the bottom of the sea!",

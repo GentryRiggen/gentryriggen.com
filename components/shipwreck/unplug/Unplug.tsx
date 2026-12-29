@@ -48,6 +48,13 @@ import {
   type RideEvent,
 } from "@/lib/shipwreck/unplug/ride";
 import { PEARLS, TOP, type DriveEvent } from "@/lib/shipwreck/unplug/drive";
+import {
+  BURPED,
+  leftWords,
+  THROWN_KINDS,
+  THROWN_NAMES,
+  type ThrownKind,
+} from "@/lib/shipwreck/unplug/throwing";
 import * as say from "@/lib/shipwreck/unplug/words";
 import Icon from "../ui/Icon";
 import ShipwreckErrorBoundary from "../ui/ShipwreckErrorBoundary";
@@ -100,6 +107,7 @@ const newStage = (): UnplugStage => ({
   pitch: -0.12,
   pitchTo: -0.12,
   throws: [],
+  kinds: [],
   thrown: 0,
   gone: 0,
   ride: null,
@@ -149,7 +157,13 @@ export default function Unplug({
   const [held, setHeld] = useState<string | null>(null);
   const [escaped, setEscaped] = useState(0);
   const [said, setSaid] = useState<string>(say.HELLO);
+  /** Things gone down the hole, what is in our hand, and its picture. */
   const [ducks, setDucks] = useState(0);
+  const [kind, setKind] = useState<ThrownKind>("duck");
+  const [pictures, setPictures] = useState<Record<ThrownKind, string> | null>(
+    null
+  );
+  const [left, setLeft] = useState<string | null>(null);
   /** Ducks grabbed on this ride, and how it ended. */
   const [grabbed, setGrabbed] = useState(0);
   const [rode, setRode] = useState<{
@@ -240,6 +254,7 @@ export default function Unplug({
             break;
           case "full":
             bath("fanfare");
+            setLeft(leftWords(stage.current.kinds));
             break;
         }
       }
@@ -445,9 +460,13 @@ export default function Unplug({
 
   const pull = useCallback(() => hear(heave(stage.current.run)), [hear]);
   const push = useCallback(() => hear(shove(stage.current.run)), [hear]);
-  const throwDuck = (u: number, v: number) => {
-    stage.current.throws.push([u, v]);
-    bath("squeak", 0.8);
+  const throwIn = (u: number, v: number, what = kind) => {
+    stage.current.throws.push([u, v, what]);
+    THROW_SOUNDS[what]({ play, bath });
+  };
+  const throwOne = (what: ThrownKind) => {
+    setKind(what);
+    throwIn(...somewhere(), what);
   };
 
   const pick = (id: string) => {
@@ -511,6 +530,7 @@ export default function Unplug({
     const s = stage.current;
     s.run = { ...newRun(), hasRidden: isReducedMotion };
     s.thrown = 0;
+    s.kinds = [];
     s.gone = 0;
     setDucks(0);
     setVisit(seabedVisit(Math.random(), [...found, ...taken], visit));
@@ -674,7 +694,7 @@ export default function Unplug({
     if (phase === "ready") pull();
     else if (phase === "stuck") push();
     else if (d.px > TAP_PX || held) return;
-    else if (phase === "drain") throwDuck(...placeOf(e));
+    else if (phase === "drain") throwIn(...placeOf(e));
     else if (phase === "dry") {
       const id = pickRef.current?.(...placeOf(e));
       if (id) pick(id);
@@ -718,6 +738,11 @@ export default function Unplug({
               setDucks(stage.current.gone);
               bath("glug", 1.3);
             }}
+            onBurp={(what) => {
+              play("belch");
+              setSaid(BURPED[what]);
+            }}
+            onPictures={setPictures}
             onSplash={() => play("bigsplash")}
             pickRef={pickRef}
             infoRef={infoRef}
@@ -792,7 +817,7 @@ export default function Unplug({
                 data-testid="shipwreck-unplug-ducks"
                 className={`${CARD} px-5 py-2 text-center text-base font-extrabold tabular-nums leading-tight sm:text-xl`}
               >
-                {ducks} {ducks === 1 ? "duck" : "ducks"} down the hole
+                {ducks} {ducks === 1 ? "thing" : "things"} down the hole
               </p>
             )}
           {phase === "ride" && !rode && (
@@ -870,18 +895,40 @@ export default function Unplug({
             )}
           </div>
         )}
-        {phase === "drain" && (
-          <button
-            type="button"
-            data-testid="shipwreck-unplug-duck"
-            onClick={() =>
-              throwDuck(0.18 + 0.64 * Math.random(), 0.45 + 0.4 * Math.random())
-            }
-            className={`${PILL} border-2 border-white bg-yellow-300 text-slate-950 shadow-xl hover:bg-yellow-200 dark:bg-yellow-300 dark:hover:bg-yellow-200`}
+        {phase === "drain" && isReady && (
+          <div
+            role="group"
+            aria-label="Throw something in"
+            className={`${CARD} pointer-events-auto grid grid-cols-4 gap-1.5 p-2 sm:grid-cols-8 sm:gap-2 short:grid-cols-8 short:gap-1 short:p-1.5`}
           >
-            <Icon name="duck" className="mr-2 size-7" />
-            Throw in a duck!
-          </button>
+            {THROWN_KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-label={`Throw in a ${THROWN_NAMES[k]}`}
+                aria-pressed={kind === k}
+                data-testid={`shipwreck-unplug-${k}`}
+                onClick={() => throwOne(k)}
+                className={`grid size-16 touch-manipulation place-items-center rounded-2xl border-4 active:scale-90 sm:size-18 short:size-13 ${
+                  kind === k
+                    ? "border-orange-500 bg-sky-200 dark:border-orange-400 dark:bg-sky-800"
+                    : "border-transparent bg-sky-100 dark:bg-slate-700"
+                } ${FOCUS}`}
+              >
+                {pictures?.[k] ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- drawn here, a data URL
+                  <img
+                    src={pictures[k]}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none size-full object-contain"
+                  />
+                ) : (
+                  <span className="text-xs font-bold">{THROWN_NAMES[k]}</span>
+                )}
+              </button>
+            ))}
+          </div>
         )}
         {phase === "ride" && !rode && (
           <>
@@ -1056,7 +1103,7 @@ export default function Unplug({
               {say.DONE_TITLE}
             </h2>
             <p className="text-lg font-semibold leading-snug short:text-base">
-              {say.doneWords(name)}
+              {say.doneWords(name)} {left}
             </p>
             <p className="text-base font-bold text-sky-700 dark:text-sky-300">
               You&apos;ve found {ever} of {ALL_FINDS.length} things on the
@@ -1175,3 +1222,22 @@ const FIND_SOUNDS: Readonly<
   crab: "tock",
   anchor: "clunk",
 };
+
+type Sounds = Pick<ReturnType<typeof useUnplugSound>, "play" | "bath">;
+/** What a thing says as it is thrown. */
+const THROW_SOUNDS: Readonly<Record<ThrownKind, (s: Sounds) => void>> = {
+  duck: ({ bath }) => bath("squeak", 0.8),
+  piano: ({ play }) => play("chord"),
+  toilet: ({ bath }) => bath("flush", 0.8),
+  dino: ({ play }) => play("roar"),
+  cow: ({ play }) => play("moo"),
+  pizza: ({ play }) => play("splat"),
+  sofa: ({ play }) => play("fwump"),
+  ball: ({ play }) => play("boing"),
+};
+
+/** Somewhere on the sea, for a thing picked with its button. */
+const somewhere = (): [number, number] => [
+  0.18 + 0.64 * Math.random(),
+  0.4 + 0.3 * Math.random(),
+];
