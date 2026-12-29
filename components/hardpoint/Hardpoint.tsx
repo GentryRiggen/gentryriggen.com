@@ -89,6 +89,11 @@ import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
 import type { DuelDeps } from "@/lib/hardpoint/duel/client";
 import { type DuelFoe, isSharedLighter } from "@/lib/hardpoint/duel/deck";
 import { fileOf } from "@/lib/hardpoint/file/file";
+import {
+  type MedalId,
+  beforeMarks,
+  medalsWon,
+} from "@/lib/hardpoint/file/medals";
 import { giveUpCopy } from "@/lib/hardpoint/giveUp";
 import { duelFoeOf, duelMatch, finishDuel } from "@/lib/hardpoint/duel/match";
 import { type Path, pathOf } from "@/lib/hardpoint/path/path";
@@ -258,6 +263,7 @@ import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
 import { NEON_VAR } from "./faction/factionStyle";
 import FileScreen from "./file/FileScreen";
+import MedalCard from "./file/MedalCard";
 import Hangar from "./hangar/Hangar";
 import type { HangarSubject } from "./hangar/HangarStage";
 import { cleanWalkerName, walkerNameOf } from "@/lib/hardpoint/walker/names";
@@ -501,6 +507,17 @@ export default function Hardpoint() {
   const [rebuilt, setRebuilt] = useState<WalkerStageId | null>(null);
   /** The trophy a battle just won you (0.43.0): its card is still to show. */
   const [trophyCard, setTrophyCard] = useState<CommanderId | null>(null);
+  /**
+   * Medals earned away from a debrief (0.102.1: Practice, puzzles, the
+   * Scrapyard, a purchase, a season's end), each still to show once.
+   */
+  const [newMedals, setNewMedals] = useState<readonly MedalId[]>([]);
+  const noteMedals = useCallback((before: SaveData, after: SaveData) => {
+    const { won } = currentDuels().record;
+    const earned = medalsWon(fileOf(before, won), fileOf(after, won));
+    if (earned.length > 0)
+      setNewMedals((was) => [...new Set([...was, ...earned])]);
+  }, []);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   /** Signing in, or your account (0.54.0). */
   const [isAccountOpen, setIsAccountOpen] = useState(false);
@@ -596,6 +613,7 @@ export default function Hardpoint() {
     setPathView(null);
     setRebuilt(null);
     setTrophyCard(null);
+    setNewMedals([]);
     setIsEntranceOn(false);
     setIsPauseOpen(false);
     setIsFieldOn(false);
@@ -655,6 +673,18 @@ export default function Hardpoint() {
     !isRecruitShown &&
     !isRebuiltShown &&
     trophyCard !== null;
+  const isMedalShown =
+    isLoaded &&
+    !isLocked &&
+    isOffBattle &&
+    isResultSeen &&
+    !isSeasonEndShown &&
+    !isRecruitShown &&
+    !isRebuiltShown &&
+    !isTrophyShown &&
+    !isConflictAsked &&
+    !isConfirmingStartOver &&
+    newMedals.length > 0;
   /** One of them waits for the path to settle. */
   const isSceneDue =
     save.career.recruits.length > 0 || rebuilt !== null || trophyCard !== null;
@@ -667,6 +697,7 @@ export default function Hardpoint() {
     !isRecruitShown &&
     !isRebuiltShown &&
     !isTrophyShown &&
+    !isMedalShown &&
     !isFieldOn &&
     !isPickOn &&
     !isPilotPickOn &&
@@ -692,6 +723,7 @@ export default function Hardpoint() {
     !isRecruitShown &&
     !isRebuiltShown &&
     !isTrophyShown &&
+    !isMedalShown &&
     !isSettingsOpen &&
     !isHowToOpen;
   const unlockShown =
@@ -862,9 +894,11 @@ export default function Hardpoint() {
     (faction: FactionId, id: OwnedId) => {
       const current = currentHardpointSave();
       const bought = buyItem(current, faction, id);
-      if (bought) commit({ ...current, ...bought });
+      if (!bought) return;
+      const next = { ...current, ...bought };
+      if (commit(next)) noteMedals(current, next);
     },
-    [commit]
+    [commit, noteMedals]
   );
 
   const handleEquip = useCallback(
@@ -896,9 +930,11 @@ export default function Hardpoint() {
         faction,
         id
       );
-      if (bought) commit({ ...current, ...bought });
+      if (!bought) return;
+      const next = { ...current, ...bought };
+      if (commit(next)) noteMedals(current, next);
     },
-    [commit]
+    [commit, noteMedals]
   );
 
   /** Wears a prestige Colour over the tree's (or takes it off). */
@@ -922,16 +958,19 @@ export default function Hardpoint() {
   /** The season-end scene is done: it never shows again. */
   const handleSeasonSeen = useCallback(() => {
     const current = currentHardpointSave();
+    const record = unseenSeason(current.seasons);
     commit({ ...current, seasons: markSeen(current.seasons) });
-  }, [commit]);
+    if (record) noteMedals(beforeMarks(current, record), current);
+  }, [commit, noteMedals]);
 
   // Before seasons open, a season that ended is marked seen quietly, so
   // its scene never shows later for a season you weren't shown.
   useEffect(() => {
     if (isLoaded && !isLocked && isOffBattle && unseen && !hasSeasons) {
-      handleSeasonSeen();
+      const current = currentHardpointSave();
+      commit({ ...current, seasons: markSeen(current.seasons) });
     }
-  }, [handleSeasonSeen, hasSeasons, isLoaded, isLocked, isOffBattle, unseen]);
+  }, [commit, hasSeasons, isLoaded, isLocked, isOffBattle, unseen]);
 
   /** An unlock card's "Got it": it never shows again. */
   const handleUnlockSeen = useCallback(
@@ -961,6 +1000,7 @@ export default function Hardpoint() {
     setPathView(null);
     setRebuilt(null);
     setTrophyCard(null);
+    setNewMedals([]);
     setLastOpponent(null);
     noteStartedOver();
     commit(emptySave());
@@ -1400,9 +1440,10 @@ export default function Hardpoint() {
       const current = currentHardpointSave();
       if (current.puzzles.includes(id)) return;
       setJustSolved(id);
-      commit({ ...current, puzzles: [...current.puzzles, id] });
+      const next = { ...current, puzzles: [...current.puzzles, id] };
+      if (commit(next)) noteMedals(current, next);
     },
-    [commit]
+    [commit, noteMedals]
   );
 
   const handlePuzzleState = useCallback((state: BattleState) => {
@@ -1464,11 +1505,12 @@ export default function Hardpoint() {
     (isWin: boolean): Screen => {
       const current = currentHardpointSave();
       reportBattle(current, null);
-      commit(finishDraftMatch(current, isWin));
+      const next = finishDraftMatch(current, isWin);
+      if (commit(next)) noteMedals(current, next);
       setIsEntranceOn(false);
       return "scrapyard";
     },
-    [commit]
+    [commit, noteMedals]
   );
 
   const handleSkipTraining = useCallback(() => {
@@ -1500,10 +1542,13 @@ export default function Hardpoint() {
           // Rewards for the debrief: on `pathView.rewards`.
           rewards: finished.rewards,
         });
+      } else {
+        // Practice has no debrief, but it can finish the set of commanders.
+        noteMedals(current, finished.save);
       }
       return finished.outcome;
     },
-    [commit, showPath]
+    [commit, noteMedals, showPath]
   );
 
   /**
@@ -2521,7 +2566,6 @@ export default function Hardpoint() {
         const own = activeFaction(save);
         return (
           <FileScreen
-            title="Service file"
             owner={{
               name: walkerNameOf(save),
               faction: own,
@@ -2530,7 +2574,6 @@ export default function Hardpoint() {
               who: `you-${own}`,
             }}
             file={fileOf(save, duels.record.won)}
-            isYours
             onBack={() => {
               // Back to the tab it was opened from.
               setHangarOn("you");
@@ -2771,6 +2814,14 @@ export default function Hardpoint() {
           faction={activeFaction(save)}
           stage={walkerStage(save)}
           onDone={() => setTrophyCard(null)}
+        />
+      )}
+      {isMedalShown && (
+        <MedalCard
+          key={newMedals[0]}
+          id={newMedals[0]}
+          isNew
+          onClose={() => setNewMedals((was) => was.slice(1))}
         />
       )}
       {isPilotPickOn && !isLocked && (

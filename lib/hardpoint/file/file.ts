@@ -1,10 +1,8 @@
 /**
- * A pilot's service file (0.101.0): what somebody else would want to know
- * about them. How high they have climbed with each faction, who they have
- * beaten, the cards that have been through the most with them and how much
- * they have collected. Pure, and read off the save: nothing is stored for
- * it. Closed ids and small numbers only, never anything typed, so the same
- * shape can be shown to another player.
+ * Your service file (0.101.0): how high you have climbed with each faction,
+ * who you have beaten, the cards that have been through the most with you
+ * and how much you have collected. Pure, and read off the save: nothing is
+ * stored for it. Closed ids and small numbers only, never anything typed.
  */
 
 import { ARSENAL_IDS, COLOUR_IDS } from "../tree/catalog";

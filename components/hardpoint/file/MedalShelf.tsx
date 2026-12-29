@@ -1,49 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { ServiceFile } from "@/lib/hardpoint/file/file";
 import {
-  GRADE_NAMES,
   MEDALS,
   MEDAL_IDS,
   type MedalId,
   hasMedal,
   medalsOf,
 } from "@/lib/hardpoint/file/medals";
-import {
-  BACKDROP,
-  FOCUS,
-  HEADING,
-  MUTED,
-  SHEET,
-  TEXT_BUTTON,
-} from "../menu/look";
-import { useFocusTrap } from "../menu/useFocusTrap";
-import {
-  DISPLAY,
-  GHOST_BUTTON,
-  SAFE_BOTTOM,
-  SAFE_SIDES,
-  SAFE_TOP,
-} from "../styles";
+import { FOCUS, HEADING, MUTED, TEXT_BUTTON } from "../menu/look";
+import { DISPLAY } from "../styles";
 import Medal from "./Medal";
+import MedalCard from "./MedalCard";
 
 interface MedalShelfProps {
   file: ServiceFile;
-  /** Yours: the ones you don't have yet are a tap away, as blanks. */
-  isYours?: boolean;
 }
 
 /**
- * The medals on a file (0.102.0), hardest first. A tap turns one over: what
- * it is for and, on your own file, how far along you are.
+ * The medals on your file (0.102.0), hardest first; the ones you don't have
+ * are a tap away, as blanks. A tap turns one over: what it is for, and how
+ * far along you are.
  */
-export default function MedalShelf({ file, isYours = false }: MedalShelfProps) {
+export default function MedalShelf({ file }: MedalShelfProps) {
   const [open, setOpen] = useState<MedalId | null>(null);
   const [isAll, setIsAll] = useState(false);
   const earned = medalsOf(file);
   const missing = MEDAL_IDS.filter((id) => !hasMedal(file, id));
-  const shown = isYours && isAll ? [...earned, ...missing] : earned;
+  const shown = isAll ? [...earned, ...missing] : earned;
   return (
     <section aria-labelledby="hp-file-medals" className="md:col-span-2">
       <h3
@@ -91,7 +76,7 @@ export default function MedalShelf({ file, isYours = false }: MedalShelfProps) {
           })}
         </ul>
       )}
-      {isYours && missing.length > 0 && (
+      {missing.length > 0 && (
         <button
           type="button"
           data-testid="hp-medals-all"
@@ -107,92 +92,16 @@ export default function MedalShelf({ file, isYours = false }: MedalShelfProps) {
       {open && (
         <MedalCard
           id={open}
-          file={file}
-          isYours={isYours}
+          isBlank={!hasMedal(file, open)}
+          note={
+            !hasMedal(file, open) && MEDALS[open].of > 1
+              ? `You have ${MEDALS[open].have(file)} of ${MEDALS[open].of}.`
+              : undefined
+          }
+          returnTo={`hp-medal-open-${open}`}
           onClose={() => setOpen(null)}
         />
       )}
     </section>
-  );
-}
-
-interface MedalCardProps {
-  id: MedalId;
-  file: ServiceFile;
-  isYours: boolean;
-  onClose: () => void;
-}
-
-/** One medal, big, and what it takes. */
-function MedalCard({ id, file, isYours, onClose }: MedalCardProps) {
-  const sheet = useRef<HTMLDivElement>(null);
-  const opener = useCallback(
-    () =>
-      document.querySelector<HTMLElement>(`[data-testid=hp-medal-open-${id}]`),
-    [id]
-  );
-  useFocusTrap(sheet, opener);
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
-  const { name, grade, line, of, have } = MEDALS[id];
-  const isEarned = hasMedal(file, id);
-  return (
-    <div
-      ref={sheet}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="hp-medal-title"
-      aria-describedby="hp-medal-line"
-      data-testid="hp-medal-card"
-      onClick={onClose}
-      className={`${BACKDROP} items-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
-    >
-      <div
-        onClick={(event) => event.stopPropagation()}
-        className={`${SHEET} hp-rise flex max-h-full w-full max-w-sm flex-col items-center overflow-y-auto text-center! md:max-w-md md:p-8 [@media(max-height:480px)]:max-w-xl [@media(max-height:480px)]:p-4`}
-      >
-        <Medal
-          id={id}
-          isBlank={!isEarned}
-          className="w-44 md:w-56 [@media(max-height:480px)]:w-24"
-        />
-        <p
-          className={`mt-4 text-sm md:text-base [@media(max-height:480px)]:mt-2 ${MUTED}`}
-        >
-          {GRADE_NAMES[grade]}
-        </p>
-        <h2 id="hp-medal-title" className={`${HEADING} text-4xl md:text-5xl`}>
-          {name}
-        </h2>
-        <p
-          id="hp-medal-line"
-          className="mt-2 text-base leading-snug md:text-lg"
-        >
-          {line}
-        </p>
-        {isYours && !isEarned && of > 1 && (
-          <p
-            data-testid="hp-medal-progress"
-            className={`mt-1 text-base tabular-nums md:text-lg ${MUTED}`}
-          >
-            You have {have(file)} of {of}.
-          </p>
-        )}
-        <button
-          type="button"
-          data-testid="hp-medal-close"
-          autoFocus
-          onClick={onClose}
-          className={`${GHOST_BUTTON} ${DISPLAY} mt-5 min-h-12 w-full text-2xl [@media(max-height:480px)]:mt-3`}
-        >
-          Close
-        </button>
-      </div>
-    </div>
   );
 }

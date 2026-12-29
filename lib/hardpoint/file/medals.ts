@@ -1,13 +1,14 @@
 /**
  * Medals (0.102.0): what a service file proves. Every one is worked out
- * from the file alone, so what you did before they existed counts, and
- * another pilot's medals can always be checked against their file. Looks
+ * from the file alone, so what you did before they existed counts. Looks
  * only, never power. Pure.
  */
 
 import { FACTION_IDS } from "../battle/factions";
 import { LEADERS } from "../commander/commanders";
 import { RANK } from "../ranked/ranks";
+import type { SaveData } from "../save";
+import type { SeasonRecord } from "../seasons/seasons";
 import { FILE_TOTALS, type ServiceFile } from "./file";
 
 /** How hard one is to get, easiest first. */
@@ -303,6 +304,14 @@ export function hasMedal(file: ServiceFile, id: MedalId): boolean {
 /** Every medal `file` has, the hardest first. */
 export function medalsOf(file: ServiceFile): MedalId[] {
   return MEDAL_IDS.filter((id) => hasMedal(file, id));
+}
+
+/** `save` as it was before the season in `record` left its marks. */
+export function beforeMarks(save: SaveData, record: SeasonRecord): SaveData {
+  const marks = { ...save.seasons.marks };
+  for (const row of record.rows)
+    if (row.isMarked) marks[row.faction] = Math.max(0, marks[row.faction] - 1);
+  return { ...save, seasons: { ...save.seasons, marks } };
 }
 
 /** The ones `after` has and `before` didn't. */

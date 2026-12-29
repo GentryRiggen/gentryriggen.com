@@ -3,7 +3,7 @@ import type { BattleFacts } from "../../service/facts";
 import { veteranSave } from "../../testing/saves";
 import { NO_DEEDS, parseDeeds, withDeeds } from "../deeds";
 import { type ServiceFile, FILE_TOTALS, fileOf } from "../file";
-import { MEDALS, MEDAL_IDS, medalsOf, medalsWon } from "../medals";
+import { MEDALS, MEDAL_IDS, beforeMarks, medalsOf, medalsWon } from "../medals";
 
 const facts = (patch: Partial<BattleFacts>): BattleFacts => ({
   isWin: true,
@@ -98,4 +98,28 @@ describe("deeds", () => {
       chain: 9999,
     });
   });
+});
+
+it("knows which medals a season's marks won", () => {
+  const save = veteranSave();
+  save.seasons = {
+    ...save.seasons,
+    marks: { brass: 1, rattlers: 2, quiet: 0, overwatch: 0 },
+  };
+  const row = (faction: "brass" | "rattlers" | "quiet", isMarked: boolean) => ({
+    faction,
+    final: 9,
+    next: 6,
+    peak: 9,
+    warlordWins: 0,
+    marks: 1,
+    isMarked,
+  });
+  const won = (rows: ReturnType<typeof row>[]) =>
+    medalsWon(
+      fileOf(beforeMarks(save, { season: 3, rows }), 0),
+      fileOf(save, 0)
+    );
+  expect(won([row("brass", true), row("quiet", false)])).toEqual(["marks3"]);
+  expect(won([row("quiet", false)])).toEqual([]);
 });

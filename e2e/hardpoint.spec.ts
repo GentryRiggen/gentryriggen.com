@@ -74,6 +74,7 @@ interface HardpointHooks {
   gloatScene: () => void;
   openTree: (faction?: string) => void;
   openRanked: () => void;
+  openFile: () => void;
   editDeck: (slot?: number) => void;
   startRanked: (seed?: number) => boolean;
   grantContracts: () => Contracts;
@@ -1043,4 +1044,55 @@ test.describe("contracts", () => {
       expect(await scrollsSideways(page)).toBe(false);
     });
   });
+});
+
+/**
+ * The service file and its medals (0.101, 0.102): read from the Hangar, and
+ * a medal earned away from a debrief is shown once.
+ */
+test("a service file from the Hangar, and a medal from Practice", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await newPlayer(page, "brass");
+  await page.evaluate(() => {
+    const h = (window as unknown as Win).__hardpoint;
+    h.setRanked({ rank: 4, stars: 0, bestRank: 6 });
+    h.setUnlocksSeen();
+  });
+  // Three leaders in Practice, then the fourth.
+  for (const leader of ["vane", "rattle", "wren", "pell"]) {
+    await page.evaluate((id) => {
+      const h = (window as unknown as Win).__hardpoint;
+      h.startBattle(1, id);
+      h.winBattle();
+    }, leader);
+    const trophy = page.getByTestId("hp-trophy-card");
+    await expect(trophy).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press("Escape");
+    await page.getByTestId("hp-trophy-done").click();
+    await expect(trophy).toBeHidden();
+  }
+  const earned = page.getByTestId("hp-medal-earned");
+  await expect(earned).toContainText("Chain of Command");
+  await earned.getByTestId("hp-medal-close").click();
+  await expect(earned).toBeHidden();
+
+  await page.evaluate(() => {
+    const h = (window as unknown as Win).__hardpoint;
+    h.openFile();
+  });
+  await expect(page.getByTestId("hp-file-beaten-count")).toHaveText("4/16");
+  await page.getByTestId("hp-medal-open-leaders").click();
+  await expect(page.getByTestId("hp-medal-card")).toContainText(
+    "Beat all four faction leaders."
+  );
+  await page.keyboard.press("Escape");
+  await page.getByTestId("hp-medals-all").click();
+  await page.getByTestId("hp-medal-open-sweep").click();
+  await expect(page.getByTestId("hp-medal-progress")).toHaveText(
+    "You have 4 of 16."
+  );
+  expect(errors).toEqual([]);
 });
