@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.95.0",
+    date: "2026-12-28",
+    title: "Bath time in 2D, and Bath time fixed",
+    highlights: [
+      "Tap 2D in the bath and it turns into an old video game! Every ship is there in chunky pixels, in every colour of plastic",
+      "Pick the ship up and drop her, throw her, or hold her under and let go. The duck too. Drag your finger through the water to make waves",
+      "In 2D you can see inside her: watch the water fill her rooms one by one, and see bits fly when she snaps",
+      "Tired of water? Fill the tub with slime, lava or chocolate milk",
+      "Fixed: the 3D bath could flash and stutter on a slow iPad every time you tapped something or new words came up",
+      "Fixed: some big ships, like the Normandie and the Queen Elizabeth, never sank, however many holes you poked high up in their sides. Now eight holes always do it",
+    ],
+  },
+  {
     version: "1.94.0",
     date: "2026-12-28",
     title: "The kraken comes for more ships",

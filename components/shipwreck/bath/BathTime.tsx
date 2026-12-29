@@ -19,6 +19,7 @@ import {
   isFilament,
   type FilamentId,
 } from "@/lib/shipwreck/bath/filaments";
+import { gooOf, GOOS, nextGoo, type GooId } from "@/lib/shipwreck/bath/goo";
 import { createBathGame } from "@/lib/shipwreck/bath/game";
 import { MAX_POKES } from "@/lib/shipwreck/bath/run";
 import {
@@ -43,6 +44,7 @@ import Swatch from "./Swatch";
 import { useBathSound } from "./useBathSound";
 
 const BathScene = dynamic(() => import("./BathScene"), { ssr: false });
+const FlatScene = dynamic(() => import("./flat/FlatScene"), { ssr: false });
 
 interface BathTimeProps {
   /** The ship on the start screen: the first toy in the bath. */
@@ -57,6 +59,9 @@ interface BathTimeProps {
   onSurprise: (id: SurpriseId) => void;
   liveries?: Partial<Record<ShipId, string>>;
   styles?: Partial<Record<ShipId, ShipStyle>>;
+  /** Played side on, in chunky pixels (1.95). */
+  isFlat: boolean;
+  onFlat: (isFlat: boolean) => void;
   isSoundOn: boolean;
   onSound: () => void;
   /** The game's audio, null while it can't play. */
@@ -104,6 +109,8 @@ export default function BathTime({
   onSurprise,
   liveries,
   styles,
+  isFlat,
+  onFlat,
   isSoundOn,
   onSound,
   engine,
@@ -131,6 +138,9 @@ export default function BathTime({
   const [isPicking, setPicking] = useState(false);
   const [isLooking, setLooking] = useState(false);
   const [toast, setToast] = useState("");
+  /** What the 2D tub is full of. */
+  const [gooId, setGooId] = useState<GooId>(GOOS[0].id);
+  const goo = gooOf(gooId);
   const isReducedMotion = usePrefersReducedMotion();
   const play = useBathSound(engine, isSoundOn);
 
@@ -141,6 +151,11 @@ export default function BathTime({
   }, [found]);
   const toastTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+  const say = useCallback((words: string, ms = TOAST_MS) => {
+    setToast(words);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), ms);
+  }, []);
   const surprise = useCallback(
     (id: SurpriseId) => {
       const isNew = !foundRef.current.includes(id);
@@ -150,18 +165,14 @@ export default function BathTime({
       }
       const isAll = isNew && hasAllSurprises(foundRef.current);
       if (isAll) play("fanfare");
-      setToast(
+      say(
         isNew
           ? foundWords(id, surprisesFound(foundRef.current))
-          : (SURPRISES.find((s) => s.id === id)?.words ?? "")
-      );
-      window.clearTimeout(toastTimer.current);
-      toastTimer.current = window.setTimeout(
-        () => setToast(""),
+          : (SURPRISES.find((s) => s.id === id)?.words ?? ""),
         isAll ? TOAST_MS * 2 : TOAST_MS
       );
     },
-    [onSurprise, play]
+    [onSurprise, play, say]
   );
   const infoRef = useRef<(() => BathRenderInfo) | null>(null);
 
@@ -194,6 +205,22 @@ export default function BathTime({
     [game, onShip]
   );
 
+  /** The same toy in the other bath: a fresh one, as nothing drawn in one
+   *  is in the other. */
+  const swap = () => {
+    setLooking(false);
+    setToast("");
+    setDrawn(null);
+    act().setShip(ship);
+    onFlat(!isFlat);
+  };
+  const pour = () => {
+    const next = nextGoo(gooId);
+    setGooId(next);
+    play("gulp");
+    say(gooOf(next).words);
+  };
+
   useEffect(
     () =>
       createTestHooks<ShipwreckBathHooks>("__shipwreckBath", {
@@ -213,6 +240,8 @@ export default function BathTime({
             pokes: s.pokes.length,
             level: s.level,
             isReady: scene?.isReady ?? false,
+            isFlat,
+            goo: gooId,
             calls: scene?.calls ?? 0,
             triangles: scene?.triangles ?? 0,
             shipAt: scene?.shipAt ?? null,
@@ -224,7 +253,7 @@ export default function BathTime({
         },
         spot: (id) => infoRef.current?.().spotOf(id) ?? null,
       }),
-    [game]
+    [game, isFlat, gooId]
   );
 
   const end =
@@ -235,6 +264,18 @@ export default function BathTime({
   const isPoking = phase === "poke";
   const said = toast || (isMoving ? words : "");
   const count = surprisesFound(found);
+  const scene = {
+    game,
+    livery: liveries?.[ship],
+    style: styles?.[ship],
+    isReducedMotion,
+    panelPx,
+    hasHat: hasAllSurprises(found),
+    onSurprise: surprise,
+    onSound: play,
+    onReady: setDrawn,
+    infoRef,
+  };
 
   return (
     <div
@@ -243,19 +284,11 @@ export default function BathTime({
     >
       <div className="absolute inset-0">
         <ShipwreckErrorBoundary>
-          <BathScene
-            game={game}
-            livery={liveries?.[ship]}
-            style={styles?.[ship]}
-            isReducedMotion={isReducedMotion}
-            panelPx={panelPx}
-            isLooking={isLooking}
-            hasHat={hasAllSurprises(found)}
-            onSurprise={surprise}
-            onSound={play}
-            onReady={setDrawn}
-            infoRef={infoRef}
-          />
+          {isFlat ? (
+            <FlatScene {...scene} goo={goo} />
+          ) : (
+            <BathScene {...scene} isLooking={isLooking} />
+          )}
         </ShipwreckErrorBoundary>
       </div>
 
@@ -303,7 +336,32 @@ export default function BathTime({
           >
             <Icon name={isSoundOn ? "sound" : "mute"} className="size-7" />
           </button>
-          {!isPoking && (
+          {/* 2D or 3D: says where it goes. */}
+          <button
+            type="button"
+            aria-label={
+              isFlat ? "Play in 3D" : "Play in 2D, like an old video game"
+            }
+            data-testid="shipwreck-bath-flip"
+            onClick={swap}
+            className={`${ROUND_BUTTON} font-mono text-xl font-black sm:text-2xl`}
+          >
+            <span aria-hidden="true">{isFlat ? "3D" : "2D"}</span>
+          </button>
+          {isFlat && (
+            <button
+              type="button"
+              aria-label={`The tub is full of: ${goo.name}. Change it`}
+              data-testid="shipwreck-bath-goo"
+              onClick={pour}
+              className={ROUND_BUTTON}
+            >
+              <span aria-hidden="true" className="text-3xl leading-none">
+                {gooOf(nextGoo(gooId)).picture}
+              </span>
+            </button>
+          )}
+          {!isPoking && !isFlat && (
             <button
               type="button"
               aria-label={

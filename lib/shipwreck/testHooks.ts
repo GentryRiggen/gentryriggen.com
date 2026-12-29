@@ -489,6 +489,9 @@ export interface ShipwreckBathHooks {
     level: number;
     /** Her model is built and drawn. */
     isReady: boolean;
+    /** Played in 2D, and what the 2D tub is full of. */
+    isFlat: boolean;
+    goo: string;
     calls: number;
     triangles: number;
     /** Her middle on the screen (px), or null before the scene is up. */

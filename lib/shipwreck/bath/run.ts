@@ -121,9 +121,12 @@ function printedWindows(spec: ShipSpec, holes: readonly Opening[]): Opening[] {
   // until she is a sieve: a big liner's dry wing rooms on the side away from
   // the player would hold her up however many holes she had.
   const isSieve = holes.length >= SIEVE_POKES;
+  // A sieve leaks low in the holed rooms too: holes poked over the water
+  // are dry, and rooms with nothing else would keep her up for good.
   const LOW = { areaM2, zLow: 0, zHigh: isSieve ? 1 : 0 };
-  return leaksEverywhere(spec, holes, LOW)
-    .slice(holes.length)
+  const wet = isSieve ? [] : holes;
+  return leaksEverywhere(spec, wet, LOW)
+    .slice(wet.length)
     .filter((o) => o.zHigh > 0);
 }
 

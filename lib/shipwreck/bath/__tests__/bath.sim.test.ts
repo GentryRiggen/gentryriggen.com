@@ -2,6 +2,7 @@ import { createPace, keepInTub, onTheFloor } from "../pace";
 import {
   bathSpec,
   createBathRunner,
+  MAX_POKES,
   pokeOpenings,
   SIEVE_POKES,
   type Poke,
@@ -20,14 +21,14 @@ function run(...args: Parameters<typeof createBathRunner>): SimTrack {
 }
 
 /** Holes all along her near side, as a child would poke them. */
-function pokes(ship: ShipId, n: number): Poke[] {
+function pokes(ship: ShipId, n: number, draughts = 0.6): Poke[] {
   const spec = getShip(ship);
   const from = spec.compartments[0].fromX;
   const to = spec.compartments[spec.compartments.length - 1].toX;
   return Array.from({ length: n }, (_, i) => ({
     x: from + ((i + 0.5) / n) * (to - from),
     y: -spec.beam / 2,
-    z: spec.draught * 0.6,
+    z: spec.draught * draughts,
   }));
 }
 
@@ -91,5 +92,12 @@ describe.each(SHIP_IDS)("%s in the bath", (ship) => {
     const all = run(ship, "holes", pokes(ship, SIEVE_POKES));
     expect(all.outcome).toBe("sank");
     check(ship, all);
+  });
+  it("sinks as a sieve with every hole over the water", () => {
+    for (const n of [SIEVE_POKES, MAX_POKES]) {
+      const all = run(ship, "holes", pokes(ship, n, 1.35));
+      expect(all.outcome).toBe("sank");
+      check(ship, all);
+    }
   });
 });

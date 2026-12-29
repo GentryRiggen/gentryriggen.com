@@ -155,3 +155,105 @@ test("the bathroom's twelve surprises, kept", async ({ page }) => {
   expect((await info(page)).surprises).toBe(12);
   expect(errors).toEqual([]);
 });
+
+test.describe("on an iPad's screen", () => {
+  test.use({ deviceScaleFactor: 2 });
+  test("the 3D bath eases off on a slow device, and stays there", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 900, height: 600 });
+    await page.goto("/shipwreck");
+    await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+    await page.getByTestId("shipwreck-bath-open").click();
+    await afloat(page, "titanic");
+    // Every frame costs far too long, as on an old iPad.
+    await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>(
+        '[data-testid="shipwreck-bath-canvas"] canvas'
+      )!;
+      const sizes: number[] = [];
+      Object.assign(window, { __sizes: sizes });
+      new MutationObserver(() => sizes.push(canvas.width)).observe(canvas, {
+        attributes: true,
+        attributeFilter: ["width"],
+      });
+      const slow = () => {
+        const until = performance.now() + 40;
+        while (performance.now() < until);
+        requestAnimationFrame(slow);
+      };
+      requestAnimationFrame(slow);
+    });
+    await page.waitForTimeout(6000);
+    for (const id of ["red", "blue", "gold", "red"]) {
+      await page.getByTestId(`shipwreck-bath-filament-${id}`).click();
+      await page.waitForTimeout(700);
+    }
+    const sizes = await page.evaluate(
+      () => (window as unknown as { __sizes: number[] }).__sizes
+    );
+    // Only ever smaller, and only when the screen had pixels to give up.
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+  });
+});
+
+test("Bath time in 2D: slime, a throw, holes, the end, and kept", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-bath-open").click();
+  await afloat(page, "titanic");
+  await page.getByTestId("shipwreck-bath-flip").click();
+  await expect(page.getByTestId("shipwreck-bath-flat")).toBeVisible();
+  await expect(page.getByTestId("shipwreck-bath-canvas")).toHaveCount(0);
+  await afloat(page, "titanic");
+  expect((await info(page)).isFlat).toBe(true);
+  await page.getByTestId("shipwreck-bath-goo").click();
+  await expect(page.getByTestId("shipwreck-bath-words")).toContainText("Slime");
+  expect((await info(page)).goo).toBe("slime");
+
+  // Picked up, she comes along; let go, she falls back in.
+  await page.waitForTimeout(3000);
+  const at = (await info(page)).shipAt!;
+  await page.mouse.move(at[0], at[1]);
+  await page.mouse.down();
+  await page.mouse.move(at[0], at[1] - 200, { steps: 12 });
+  expect((await info(page)).shipAt![1]).toBeLessThan(at[1] - 60);
+  await page.mouse.up();
+  await page.waitForTimeout(4000);
+  expect(Math.abs((await info(page)).shipAt![1] - at[1])).toBeLessThan(40);
+
+  await page.getByTestId("shipwreck-bath-holes").click();
+  await page.waitForTimeout(1000);
+  const her = (await info(page)).shipAt!;
+  for (let i = 0; i < 9; i += 1) {
+    await page.mouse.click(her[0] - 200 + i * 48, her[1]);
+    await page.waitForTimeout(80);
+  }
+  expect((await info(page)).pokes).toBeGreaterThanOrEqual(8);
+  await page.getByTestId("shipwreck-bath-water").click();
+  await toTheEnd(page);
+  expect((await info(page)).sank).toBe(true);
+  await page.getByTestId("shipwreck-bath-again").click();
+  await page.getByTestId("shipwreck-bath-ice").click();
+  await toTheEnd(page);
+  await page.getByTestId("shipwreck-bath-plug").click();
+  await until(page, "empty");
+
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.getScreen));
+  await page.getByTestId("shipwreck-bath-open").click();
+  await afloat(page, "titanic");
+  expect((await info(page)).isFlat).toBe(true);
+  await page.getByTestId("shipwreck-bath-flip").click();
+  await expect(page.getByTestId("shipwreck-bath-canvas")).toBeVisible();
+  await afloat(page, "titanic");
+  expect(errors).toEqual([]);
+});
