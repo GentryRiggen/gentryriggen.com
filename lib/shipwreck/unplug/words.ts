@@ -38,15 +38,13 @@ export const RIDE_SAID: Readonly<Record<string, string>> = {
   gunk: "Eww, the gunky bit. Mind the hair!",
   glass: "Whoa! That's the MIDDLE OF THE EARTH!",
   loop: "Hold on… LOOP THE LOOP!",
-  tap: "Shiny! Is that… a tap?",
+  tap: "There's a light! Where does this pipe come OUT?",
   gold: "The GOLDEN one! Ten ducks!",
   splat: "SPLAT! Somebody's hair. Yuck!",
   soap: "Soap! WHEEEEE!",
   spin: "All the way round! You're UPSIDE DOWN!",
 };
-export const BONK_TITLE = "BONK!";
-export const bonkWords = (name: string) =>
-  `${name} is stuck again! In the tap, this time.`;
+export const FLUSH_WORDS = "FLUUUUSH! Going home!";
 
 export const SLURP_WORDS = "Sluuuuurp… BURP!";
 export const DRY_WORDS =

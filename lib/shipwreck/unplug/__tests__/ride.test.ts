@@ -56,12 +56,12 @@ describe("riding the drain", () => {
       expect(a.isDone).toBe(true);
       expect(a.t).toBeGreaterThan(24);
       expect(a.t).toBeLessThan(45);
-      expect(seen.filter((e) => /gunk|glass|loop|tap|bonk/.test(e))).toEqual([
+      expect(seen.filter((e) => /gunk|glass|loop|tap|out/.test(e))).toEqual([
         "gunk",
         "glass",
         "loop",
         "tap",
-        "bonk",
+        "out",
       ]);
       idle += a.ducks;
       const b = newRide(seed);

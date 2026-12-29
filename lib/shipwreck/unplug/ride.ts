@@ -2,7 +2,7 @@ import { dice } from "./finds";
 
 /**
  * Ride the drain (1.97): down the plug hole with the ship, round every bend
- * and one whole loop, to the tap at the other end. Pure: a course from a
+ * and one whole loop, out at the other end (`ends.ts`). Pure: a course from a
  * seed, and a run along it by seconds. Lengths are the pipe's own.
  *
  * A place on the pipe's wall is `s` along it and `a` round it: 0 is the
@@ -208,7 +208,7 @@ export type RideEvent =
   | "glass"
   | "loop"
   | "tap"
-  | "bonk";
+  | "out";
 
 export interface Ride {
   course: Course;
@@ -345,10 +345,8 @@ export function stepRide(ride: Ride, dt: number, steer: number): RideEvent[] {
   }
   if (ride.s >= course.length) {
     ride.s = course.length;
-    ride.v = 0;
-    ride.w = 0;
     ride.isDone = true;
-    events.push("bonk");
+    events.push("out");
   }
   return events;
 }

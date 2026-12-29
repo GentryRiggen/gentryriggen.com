@@ -41,12 +41,18 @@ import {
   type UnplugEvent,
   type UnplugPhase,
 } from "@/lib/shipwreck/unplug/run";
+import { newRide, stepRide, type RideEvent } from "@/lib/shipwreck/unplug/ride";
 import {
-  GOLD_WORTH,
-  newRide,
-  stepRide,
-  type RideEvent,
-} from "@/lib/shipwreck/unplug/ride";
+  END_IDS,
+  ENDS,
+  flush,
+  newStay,
+  nextEnd,
+  poke,
+  stepStay,
+  type EndId,
+  type StayEvent,
+} from "@/lib/shipwreck/unplug/ends";
 import { PEARLS, TOP, type DriveEvent } from "@/lib/shipwreck/unplug/drive";
 import {
   BURPED,
@@ -73,7 +79,9 @@ interface UnplugProps {
   onFound: (id: string) => void;
   /** The most ducks grabbed riding the drain, and a ride's own. */
   drainBest?: number;
-  onRode: (ducks: number) => void;
+  /** Places seen at the end of it. */
+  drainEnds?: readonly string[];
+  onRode: (ducks: number, end: EndId) => void;
   isSoundOn: boolean;
   onSound: () => void;
   engine: () => VoiceEngine | null;
@@ -99,6 +107,9 @@ const TAP_PX = 12;
 const STICK_PX = 58;
 /** The last visit since the page loaded, so the next is never the same. */
 let lastVisit: SeabedVisit | null = null;
+/** Where the last ride came out, and (tests) where the next one must. */
+let lastEnd: EndId | null = null;
+let wantedEnd: EndId | null = null;
 
 const newStage = (): UnplugStage => ({
   run: newRun(),
@@ -112,6 +123,7 @@ const newStage = (): UnplugStage => ({
   gone: 0,
   ride: null,
   steer: 0,
+  stay: null,
   drive: null,
   wantsDrive: false,
   stick: { x: 0, y: 0 },
@@ -131,6 +143,7 @@ export default function Unplug({
   found = NONE,
   onFound,
   drainBest = 0,
+  drainEnds = NONE,
   onRode,
   isSoundOn,
   onSound,
@@ -169,8 +182,15 @@ export default function Unplug({
   const [rode, setRode] = useState<{
     ducks: number;
     isBest: boolean;
-    isBetween: boolean;
+    end: EndId;
+    /** Places seen so far, this one too. */
+    seen: number;
   } | null>(null);
+  /** What has been poked there, and if we are on the way home. */
+  const [poked, setPoked] = useState<readonly string[]>([]);
+  const [isFlushing, setFlushing] = useState(false);
+  /** White, as we shoot out into the light: one more each time. */
+  const [flash, setFlash] = useState(0);
   const [isDriving, setDriving] = useState(false);
   const [pearls, setPearls] = useState(0);
   /** The thumb stick: where the thumb went down, and where it is (px). */
@@ -223,7 +243,10 @@ export default function Unplug({
           case "ride":
             stage.current.ride = newRide(Math.random());
             stage.current.steer = 0;
+            stage.current.stay = null;
             setGrabbed(0);
+            setPoked([]);
+            setFlushing(false);
             setRode(null);
             play("zoom");
             setSaid(say.RIDE_WORDS);
@@ -277,22 +300,30 @@ export default function Unplug({
         else if (e === "gold") play("gold");
         else if (e === "splat") play("splat");
         else if (e === "soap" || e === "loop") play("zoom");
-        else if (e === "bonk") {
-          play("bonk");
-          onRode(r.ducks);
+        else if (e === "out") {
+          const end = wantedEnd ?? nextEnd(drainEnds, lastEnd, Math.random());
+          wantedEnd = null;
+          lastEnd = end;
+          stage.current.stay = newStay(end);
+          stage.current.steer = 0;
+          play("out");
+          onRode(r.ducks, end);
+          setFlash((n) => n + 1);
           setRode({
             ducks: r.ducks,
             isBest: r.ducks > drainBest,
-            isBetween: stage.current.run.rideFrom === "gulp",
+            end,
+            seen: END_IDS.filter((id) => id === end || drainEnds.includes(id))
+              .length,
           });
-          setSaid("");
+          setSaid(ENDS[end].hello);
         }
         if (say.RIDE_SAID[e] && !(e === "spin" && r.spins > 1))
           setSaid(say.RIDE_SAID[e]);
       }
       setGrabbed(r.ducks);
     },
-    [play, onRode, drainBest]
+    [play, onRode, drainBest, drainEnds]
   );
   const hearDrive = useCallback(
     (events: readonly DriveEvent[]) => {
@@ -336,16 +367,54 @@ export default function Unplug({
     [play]
   );
   const goRiding = useCallback(() => hear(ride(stage.current.run)), [hear]);
-  const getOff = () => {
+  const getOff = useCallback(() => {
     const s = stage.current;
     // What she grabbed comes out of the tap with her.
     if (s.run.rideFrom === "gulp") s.thrown += s.ride?.ducks ?? 0;
     rideOver(s.run);
     s.ride = null;
+    s.stay = null;
     s.steer = 0;
     setRode(null);
     setSaid(s.run.phase === "ready" ? say.HELLO : "");
     setPhase(s.run.phase);
+  }, []);
+  /** To the light at the end of it, at once. */
+  const skipRide = () => {
+    const r = stage.current.ride;
+    if (r && !r.isDone) r.s = Math.max(r.s, r.course.length - 30);
+  };
+  const hearStay = useCallback(
+    (events: readonly StayEvent[]) => {
+      const { stay } = stage.current;
+      for (const e of events) {
+        if (e === "land") play("bigsplash");
+        else if (e === "home") {
+          setFlash((n) => n + 1);
+          getOff();
+        } else if (stay) {
+          END_SOUNDS[stay.id]({ play, bath });
+          setSaid(ENDS[stay.id].all);
+        }
+      }
+    },
+    [play, bath, getOff]
+  );
+  const pokeAt = (id: string) => {
+    const { stay } = stage.current;
+    const line = stay && poke(stay, id);
+    if (!line) return;
+    setSaid(line);
+    setPoked([...stay.poked.keys()]);
+    POKE_SOUNDS[id]?.({ play, bath });
+  };
+  const isPoked = rode !== null && poked.length === ENDS[rode.end].pokes.length;
+  const goHome = () => {
+    const { stay } = stage.current;
+    if (!stay || !flush(stay)) return;
+    bath("flush");
+    setFlushing(true);
+    setSaid(say.FLUSH_WORDS);
   };
   const steerBy = useCallback((to: number) => {
     stage.current.steer = to;
@@ -430,6 +499,8 @@ export default function Unplug({
       const isTap =
         run.phase === "fill" && run.t > 2.3 && (run.t < 7.5 || run.t > 9.5);
       if (run.phase === "ride") {
+        const { stay } = stage.current;
+        if (stay) return roar(stay.flushAt === null ? 0.05 : 0.6);
         const v = stage.current.ride?.v ?? 0;
         return roar(Math.min(1, v / 150));
       }
@@ -442,10 +513,10 @@ export default function Unplug({
     if ((phase !== "dry" && phase !== "ride") || !said) return;
     const timer = window.setTimeout(
       () => setSaid(""),
-      phase === "ride" ? 2600 : 6500
+      phase === "ride" ? (rode ? 5200 : 2600) : 6500
     );
     return () => window.clearTimeout(timer);
-  }, [phase, said]);
+  }, [phase, said, rode]);
   // There she goes.
   useEffect(() => {
     if (phase !== "drain") return;
@@ -545,14 +616,10 @@ export default function Unplug({
   useEffect(() => {
     if (
       isReady &&
-      (held ||
-        rode ||
-        phase === "full" ||
-        phase === "stuck" ||
-        phase === "ready")
+      (held || phase === "full" || phase === "stuck" || phase === "ready")
     )
       mainRef.current?.focus({ preventScroll: true });
-  }, [held, rode, phase, isReady]);
+  }, [held, phase, isReady]);
 
   useEffect(() =>
     createTestHooks<ShipwreckUnplugHooks>("__shipwreckUnplug", {
@@ -580,6 +647,18 @@ export default function Unplug({
             ducks: stage.current.ride.ducks,
             isDone: stage.current.ride.isDone,
           },
+          stay: stage.current.stay && {
+            id: stage.current.stay.id,
+            t: stage.current.stay.t,
+            poked: [...stage.current.stay.poked.keys()],
+            isAll: stage.current.stay.allAt !== null,
+            spots: Object.fromEntries(
+              ENDS[stage.current.stay.id].pokes.map((p) => [
+                p.id,
+                infoRef.current?.().endSpotOf(p.id) ?? null,
+              ])
+            ),
+          },
           drive: stage.current.drive && {
             x: stage.current.drive.x,
             y: stage.current.drive.y,
@@ -592,7 +671,9 @@ export default function Unplug({
       skip: (seconds) => {
         for (let s = 0; s < seconds; s += 1 / 30) {
           const r = stage.current.ride;
-          if (r && stage.current.run.phase === "ride")
+          const { stay } = stage.current;
+          if (stay) hearStay(stepStay(stay, 1 / 30));
+          else if (r && stage.current.run.phase === "ride")
             hearRide(stepRide(r, 1 / 30, stage.current.steer));
           else hear(step(stage.current.run, 1 / 30));
         }
@@ -604,6 +685,9 @@ export default function Unplug({
           stage.current.pitch = stage.current.pitchTo = pitch;
       },
       pick,
+      end: (id) => {
+        wantedEnd = END_IDS.find((e) => e === id) ?? null;
+      },
       drive: (x, y, isTurbo) => {
         stage.current.stick = { x, y };
         stage.current.isTurbo = !!isTurbo;
@@ -644,7 +728,7 @@ export default function Unplug({
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drag.current || !isReady) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    if (phase === "ride") steerTo(e);
+    if (phase === "ride" && !rode) steerTo(e);
     if (isDriving && phase === "dry" && !held) {
       const box = e.currentTarget.getBoundingClientRect();
       setStick({
@@ -666,7 +750,7 @@ export default function Unplug({
   const move = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    if (phase === "ride") return steerTo(e);
+    if (phase === "ride") return rode ? undefined : steerTo(e);
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     d.px = Math.max(d.px, Math.hypot(dx, dy));
@@ -695,7 +779,10 @@ export default function Unplug({
     else if (phase === "stuck") push();
     else if (d.px > TAP_PX || held) return;
     else if (phase === "drain") throwIn(...placeOf(e));
-    else if (phase === "dry") {
+    else if (phase === "ride") {
+      const id = rode && pickRef.current?.(...placeOf(e));
+      if (id) pokeAt(id);
+    } else if (phase === "dry") {
       const id = pickRef.current?.(...placeOf(e));
       if (id) pick(id);
     }
@@ -732,6 +819,7 @@ export default function Unplug({
             isReducedMotion={isReducedMotion}
             onEvents={hear}
             onRide={hearRide}
+            onStay={hearStay}
             onDrive={hearDrive}
             onReach={pick}
             onDuckGone={() => {
@@ -750,6 +838,13 @@ export default function Unplug({
           />
         </ShipwreckErrorBoundary>
       </div>
+      {flash > 0 && (
+        <div
+          key={flash}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 animate-[shipwreck-unplug-out_900ms_ease-out_both] bg-white dark:bg-white"
+        />
+      )}
       {!isReady && (
         <div
           role="status"
@@ -820,6 +915,26 @@ export default function Unplug({
                 {ducks} {ducks === 1 ? "thing" : "things"} down the hole
               </p>
             )}
+          {phase === "ride" && rode && (
+            <p
+              data-testid="shipwreck-unplug-rode"
+              className={`${CARD} flex items-center gap-2 px-5 py-1.5 text-base font-extrabold tabular-nums leading-tight sm:text-xl`}
+            >
+              <Icon name="duck" className="size-6 sm:size-7" />
+              {rode.ducks}
+              <span className="sr-only">ducks</span>
+              {rode.isBest && (
+                <span className="text-rose-700 dark:text-rose-300">
+                  Best ever!
+                </span>
+              )}
+              <span className="border-l-2 border-slate-300 pl-2 text-sky-700 dark:border-slate-600 dark:text-sky-300">
+                {rode.seen === END_IDS.length
+                  ? "All 4 found!"
+                  : `Place ${rode.seen} of ${END_IDS.length}`}
+              </span>
+            </p>
+          )}
           {phase === "ride" && !rode && (
             <p
               data-testid="shipwreck-unplug-grabbed"
@@ -936,45 +1051,47 @@ export default function Unplug({
             <button
               type="button"
               data-testid="shipwreck-unplug-skip"
-              onClick={getOff}
+              onClick={skipRide}
               className={`${OTHER} mx-auto shadow-lg`}
             >
-              Skip the ride
+              Skip to the end
             </button>
             <Hold label="Steer right" way={1} onSteer={steerBy} />
           </>
         )}
-        {phase === "ride" && rode && (
-          <div
-            role="dialog"
-            aria-label={say.BONK_TITLE}
-            data-testid="shipwreck-unplug-rode"
-            className={`${CARD} pointer-events-auto flex w-full max-w-xl flex-col items-center gap-2 p-5 text-center short:max-w-3xl short:gap-1 short:p-3`}
-          >
-            <h2 className="text-4xl font-black sm:text-5xl short:text-2xl">
-              {say.BONK_TITLE}
-            </h2>
-            <p className="text-lg font-semibold leading-snug sm:text-xl short:text-base">
-              {capital(say.bonkWords(name))}
-            </p>
-            <p className="flex items-center gap-2 text-2xl font-extrabold tabular-nums sm:text-3xl short:text-xl">
-              <Icon name="duck" className="size-8" />
-              {rode.ducks} {rode.ducks === 1 ? "duck" : "ducks"}!
-            </p>
-            <p className="text-base font-bold text-sky-700 dark:text-sky-300">
-              {rode.isBest
-                ? "That's your best ride ever!"
-                : `Your best is ${drainBest}. Golden ducks count for ${GOLD_WORTH}.`}
-            </p>
-            <div className="mt-1 flex flex-wrap justify-center gap-3">
+        {phase === "ride" && rode && !isFlushing && (
+          <div className="flex flex-col items-center gap-3 short:flex-row">
+            <div
+              className={`${CARD} flex items-center gap-3 px-4 py-1.5 text-base font-bold sm:text-lg`}
+            >
+              {isPoked ? "You tapped everything!" : "Tap everything!"}
+              <Pips
+                n={poked.length}
+                of={ENDS[rode.end].pokes.length}
+                label="Things tapped"
+              />
+            </div>
+            {/* For a keyboard: a finger pokes the things themselves. */}
+            <div className="sr-only">
+              {ENDS[rode.end].pokes.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-testid={`shipwreck-unplug-poke-${p.id}`}
+                  onClick={() => pokeAt(p.id)}
+                >
+                  Poke the {p.name}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <button
-                ref={mainRef}
                 type="button"
                 data-testid="shipwreck-unplug-ride-on"
-                onClick={getOff}
-                className={MAIN}
+                onClick={goHome}
+                className={isPoked ? BIG : `${MAIN} shadow-lg`}
               >
-                {rode.isBetween ? "What's left up there?" : "Back to the sea"}
+                FLUSH!
               </button>
               <button
                 type="button"
@@ -984,7 +1101,7 @@ export default function Unplug({
                   rideOver(stage.current.run);
                   goRiding();
                 }}
-                className={OTHER}
+                className={`${OTHER} shadow-lg`}
               >
                 Ride again!
               </button>
@@ -1241,3 +1358,33 @@ const somewhere = (): [number, number] => [
   0.18 + 0.64 * Math.random(),
   0.4 + 0.3 * Math.random(),
 ];
+
+/** What a thing at the end of the drain says when it is poked. */
+const POKE_SOUNDS: Readonly<Record<string, (s: Sounds) => void>> = {
+  cat: ({ bath }) => bath("meow"),
+  roll: ({ bath }) => bath("whirr"),
+  lid: ({ bath }) => window.setTimeout(() => bath("crash"), 480),
+  plunger: ({ play }) => play("schloop"),
+  toes: ({ play }) => play("giggle"),
+  duck: ({ bath }) => bath("squeak"),
+  soap: ({ play }) => play("zoom"),
+  tap: ({ play }) => play("bigsplash"),
+  diver: ({ play }) => {
+    play("boing");
+    window.setTimeout(() => play("bigsplash"), 1550);
+  },
+  floaty: ({ play }) => play("moo"),
+  tan: ({ play }) => play("blip"),
+  earth: ({ play }) => play("splutter"),
+  king: ({ play }) => play("giant"),
+  socks: ({ play }) => play("boing"),
+  dino: ({ play }) => play("chord"),
+  pile: ({ bath }) => bath("crash"),
+};
+/** The big moment, once everything has been poked. */
+const END_SOUNDS: Readonly<Record<EndId, (s: Sounds) => void>> = {
+  loo: ({ play }) => play("belch"),
+  bath: ({ play }) => play("giant"),
+  moon: ({ play }) => play("ufo"),
+  lost: ({ play }) => play("party"),
+};
