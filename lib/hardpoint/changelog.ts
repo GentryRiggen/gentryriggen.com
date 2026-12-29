@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.102.0",
+    date: "2026-12-29",
+    title: "Medals",
+    highlights: [
+      "Twenty-six medals for your service file, in three grades: steel for service, gold for an honour and a handful of legends that most pilots will never hold.",
+      "What you've already done counts. Ranks, wins, commanders, puzzles, special cards, decorated cards and your longest chain against a commander are all read from your record.",
+      "Two start counting from today, because nothing kept them before: winning with 1 hull left, and winning with your Walker at full hull. Ranked battles and duels count.",
+      "Tap a medal to see what it's for and how far along you are. Earn one in a ranked battle or a duel and the result says so.",
+      "Medals are for show. None of them changes a battle.",
+    ],
+  },
+  {
     version: "0.101.0",
     date: "2026-12-29",
     title: "Your service file",

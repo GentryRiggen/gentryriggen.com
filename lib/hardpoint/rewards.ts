@@ -8,6 +8,8 @@
  */
 
 import { type ContractTick, applyFacts } from "./contracts/contracts";
+import { withDeeds } from "./file/deeds";
+import type { MedalId } from "./file/medals";
 import type { Match } from "./match";
 import type { SaveData } from "./save";
 import { type BattleFacts, type FactsMode, battleFacts } from "./service/facts";
@@ -22,17 +24,24 @@ export interface Rewards {
   chevrons: Chevron[];
   /** Scrap the finished contracts paid, on top of the battle's own. */
   contractScrap: number;
+  /** Medals it earned (0.102.0). */
+  medals: MedalId[];
 }
 
 export const NO_REWARDS: Rewards = {
   contracts: [],
   chevrons: [],
   contractScrap: 0,
+  medals: [],
 };
 
 /** Did the battle pay anything to show? */
 export function hasRewards(rewards: Rewards): boolean {
-  return rewards.contracts.length > 0 || rewards.chevrons.length > 0;
+  return (
+    rewards.contracts.length > 0 ||
+    rewards.chevrons.length > 0 ||
+    rewards.medals.length > 0
+  );
 }
 
 /**
@@ -55,6 +64,7 @@ export function mergeRewards(first: Rewards, then: Rewards): Rewards {
     contracts,
     chevrons: [...chevrons, ...then.chevrons],
     contractScrap: first.contractScrap + then.contractScrap,
+    medals: [...new Set([...first.medals, ...then.medals])],
   };
 }
 
@@ -92,11 +102,15 @@ export function withRewards(
       service,
       contracts: paid.contracts,
       scrap: save.scrap + paid.scrap,
+      // A battle given up is over early: its hull says nothing.
+      deeds: isGivenUp ? save.deeds : withDeeds(save.deeds, facts),
     },
     rewards: {
       contracts: paid.ticks,
       chevrons,
       contractScrap: paid.scrap,
+      // Whoever finishes the battle knows what was held before it.
+      medals: [],
     },
     facts,
   };

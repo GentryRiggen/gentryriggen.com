@@ -1,7 +1,9 @@
 import { cardDef } from "@/lib/hardpoint/battle/cards";
 import { hasRewards, type Rewards } from "@/lib/hardpoint/rewards";
+import { MEDALS } from "@/lib/hardpoint/file/medals";
 import { tierName } from "@/lib/hardpoint/service/records";
 import CountUp from "../battle/CountUp";
+import Medal from "../file/Medal";
 import { MUTED } from "../menu/look";
 import ServiceMark from "../service/ServiceMark";
 import ScrapIcon from "../tree/ScrapIcon";
@@ -37,6 +39,24 @@ export default function Debrief({
       data-testid="hp-debrief"
       className={`flex w-full min-w-0 flex-col divide-y divide-white/10 ${className}`}
     >
+      {rewards.medals.length > 0 && (
+        <ul aria-label="Medals earned" className="py-1">
+          {rewards.medals.map((id) => (
+            <li key={id} data-testid={`hp-debrief-medal-${id}`} className={ROW}>
+              <Medal id={id} className="h-16 shrink-0 hp-big:h-20" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className={`text-xs ${MUTED}`}>Medal earned</span>
+                <span className={NAME}>{MEDALS[id].name}</span>
+                <span
+                  className={`text-xs leading-snug hp-big:text-sm ${MUTED}`}
+                >
+                  {MEDALS[id].line}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {done.length > 0 && (
         <ul aria-label="Contracts finished" className="py-1">
           {done.map((tick) => (

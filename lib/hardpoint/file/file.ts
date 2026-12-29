@@ -21,6 +21,7 @@ import type { SaveData } from "../save";
 import { PRESTIGE_IDS } from "../seasons/prestige";
 import { TOP_TIER, servicePoints, serviceTier } from "../service/records";
 import { hasTrophy } from "../walker/trophies";
+import type { Deeds } from "./deeds";
 
 /** A card and the plays and kills it has behind it. */
 export interface FiledCard {
@@ -51,6 +52,8 @@ export interface ServiceFile {
   puzzles: number;
   /** The best Scrapyard run, in wins. */
   yard: number;
+  /** What happened in single battles (0.102.0). */
+  deeds: Deeds;
 }
 
 /** Cards a file names. */
@@ -106,5 +109,13 @@ export function fileOf(save: SaveData, duelsWon: number): ServiceFile {
     ),
     puzzles: save.puzzles.length,
     yard: Math.min(FILE_TOTALS.yard, save.draft.best),
+    deeds: {
+      ...save.deeds,
+      // Commanders have remembered your longest chain since 0.60.0.
+      chain: Math.max(
+        save.deeds.chain,
+        ...OPPONENTS.map((c) => save.rivals[c.id]?.bestChain ?? 0)
+      ),
+    },
   };
 }

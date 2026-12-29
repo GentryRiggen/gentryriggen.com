@@ -13,6 +13,8 @@
 import { mixSeed, mulberry32 } from "../battle/rng";
 import { remember } from "../commander/rivals";
 import { isStarterRef } from "../deck/choices";
+import { fileOf } from "../file/file";
+import { medalsWon } from "../file/medals";
 import { withResult } from "../match";
 import type { FactionId } from "../battle/types";
 import {
@@ -130,5 +132,8 @@ export function finishMatch(
     isGivenUp,
     hasContracts: areContractsOpen(save),
   });
-  return { save: served.save, outcome, scrap, rewards: served.rewards };
+  // Duels don't move in a ranked battle, so any count of them will do.
+  const medals = medalsWon(fileOf(save, 0), fileOf(served.save, 0));
+  const rewards = { ...served.rewards, medals };
+  return { save: served.save, outcome, scrap, rewards };
 }
