@@ -140,7 +140,9 @@ describe("trying it out", () => {
   });
 
   it("ends as a round does", async () => {
-    const { body } = await send(tried(fresh(NUMBER)), { typed: "3" });
+    const only = tried(fresh(NUMBER));
+    const finale = { questionId: NUMBER, at: "done" } as const;
+    const { body } = await send({ ...only, finale }, { typed: "3" });
     expect(body.round).toMatchObject({ ask: null, status: "waiting" });
     const late = await send(body.state, { typed: "3" });
     expect([late.status, late.body.error]).toEqual([409, "turn_taken"]);

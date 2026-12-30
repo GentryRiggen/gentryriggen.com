@@ -11,6 +11,7 @@ import { FLOOR } from "./look";
 import Asking from "./round/Asking";
 import GotIt from "./round/GotIt";
 import Lead from "./round/Lead";
+import PutRight from "./round/PutRight";
 import ReadFirst from "./round/ReadFirst";
 
 interface RoundScreenProps {
@@ -22,7 +23,7 @@ interface RoundScreenProps {
 export default function RoundScreen({ round, onLeave }: RoundScreenProps) {
   const state = useSyncExternalStore(round.subscribe, round.get, round.get);
   const { view, phase, reading } = state;
-  const { ask, feedback } = view;
+  const { ask, feedback, check } = view;
   const [prefersTyping, setPrefersTyping] = useState(false);
   useVisibilityPause({ onHidden: round.hidden, onVisible: round.visible });
   useEffect(() => {
@@ -36,15 +37,22 @@ export default function RoundScreen({ round, onLeave }: RoundScreenProps) {
     };
   }, [round]);
   const isRight = feedback === "yes" || feedback === "prove";
+  const end = check?.end;
+  /** His own work has the last place on the line, after all the questions. */
+  const total = view.total + (end ? 1 : 0);
+  const isHisTurn = check !== undefined && (phase !== "lead" || !!end);
 
   return (
     <div
-      className={`relative isolate flex h-full flex-col ${FLOOR} ${SAFE_TOP}`}
+      className={`relative isolate flex h-full flex-col ${FLOOR} ${SAFE_TOP} ${
+        isHisTurn ? "dunno-his bg-dunno-paper" : ""
+      }`}
     >
       <header className="relative h-20 shrink-0 sm:h-26 dunno-low:sm:h-22">
         {/* Until its sheet is up there, it is still the one before. */}
         <Line
-          total={view.total}
+          total={total}
+          hisOwn={check && total - 1}
           index={state.finished ?? view.index}
           line={view.line}
         />
@@ -58,7 +66,9 @@ export default function RoundScreen({ round, onLeave }: RoundScreenProps) {
       </header>
       <main className="flex min-h-0 flex-1 flex-col">
         {phase === "lead" &&
-          (isRight ? (
+          (check && end ? (
+            <PutRight check={{ ...check, end }} state={state} round={round} />
+          ) : isRight ? (
             <GotIt state={state} round={round} />
           ) : (
             <Lead state={state} round={round} />

@@ -169,6 +169,7 @@ export default function Answering({
                   mic={mic}
                   isReading={reading !== null}
                   isReadAloud={ask.isReadAloud}
+                  isTeaching={view.check !== undefined}
                   level={round.level}
                   isLow={(ask.passage?.length ?? 0) > LONG_PASSAGE}
                   onPress={() => {

@@ -867,6 +867,108 @@ describe("a right answer", () => {
   });
 });
 
+describe("Dunno's own work", () => {
+  const claim = "I did 5 and 3. I got 8.";
+  const check = view({
+    total: 2,
+    index: 1,
+    turn: 1,
+    ask: { ...TAP, say: `${claim} Am I right?` },
+    lead: "Yes! Ten.",
+    feedback: "yes",
+    check: { claim, says: "Now you check me." },
+  });
+  const then = view({
+    ...check,
+    turn: 2,
+    ask: { say: "Where did I go wrong?", isReadAloud: false, isTap: false },
+    lead: "Oh no. Show me.",
+    check: { claim, says: "Oh no. Show me." },
+  });
+  const says = (t: ReturnType<typeof setUp>) =>
+    t.log.filter((l) => l.startsWith("say")).map((l) => l.slice(5));
+
+  it("comes after what is said about the last question", async () => {
+    const t = setUp(view({ total: 1, ask: TAP }), { introduces: true });
+    await t.settle();
+    t.log.length = 0;
+    t.replies.push({ ok: true, value: { round: check } });
+    t.round.dontKnow();
+    await t.settle();
+    expect(t.at().phase).toBe("lead");
+    t.round.goOn();
+    await t.settle();
+    await t.spoken();
+    await t.wait(700);
+    // "A new question!" would be one too many.
+    expect(says(t)).toEqual([
+      "Yes! Ten.",
+      "Now you check me.",
+      `${claim} Am I right?`,
+    ]);
+  });
+
+  it("goes from yes or no to the question about it with no screen between", async () => {
+    const t = setUp(check);
+    await t.settle();
+    t.log.length = 0;
+    t.replies.push({ ok: true, value: { round: then } });
+    t.round.pick("1");
+    t.round.confirm();
+    await t.settle();
+    expect(t.at().phase).toBe("asking");
+    await t.spoken();
+    await t.wait(700);
+    await t.spoken();
+    expect(t.at().mic.at).toBe("ready");
+    expect(says(t).slice(-2)).toEqual([
+      "Oh no. Show me.",
+      "Where did I go wrong?",
+    ]);
+  });
+
+  it("says his work again too when they want the question again", async () => {
+    const t = setUp(then);
+    await t.settle();
+    await t.spoken();
+    await t.wait(700);
+    await t.spoken();
+    t.log.length = 0;
+    t.round.listen();
+    await t.settle();
+    await t.spoken();
+    await t.wait(700);
+    expect(says(t)).toEqual([claim, "Where did I go wrong?"]);
+  });
+
+  it.each(["yes", "answer"] as const)(
+    "ends by itself, with or without a voice (%s)",
+    async (feedback) => {
+      const t = setUp(then, { voiceWorks: false });
+      await t.settle();
+      const over = view({
+        ...then,
+        status: "waiting",
+        turn: 3,
+        ask: null,
+        feedback,
+        lead: "Oh! 15. 5 rows of 3 is 15.",
+        check: {
+          claim,
+          says: "Oh! 15.",
+          end: { look: "5 rows of 3 is 15.", wasRight: false },
+        },
+      });
+      t.replies.push({ ok: true, value: { round: over } });
+      t.round.dontKnow();
+      await t.wait(2_000);
+      expect(t.at().phase).toBe("lead");
+      await t.wait(3_000);
+      expect(t.at().phase).toBe("over");
+    }
+  );
+});
+
 describe("the wait for what came of it", () => {
   async function told() {
     const t = setUp(view());

@@ -592,6 +592,96 @@ describe("a right answer", () => {
   });
 });
 
+describe("Dunno's own work", () => {
+  const claim = "A robot has 5 rows of 3. I got 8.";
+  const check = view({
+    total: 6,
+    index: 5,
+    ask: {
+      say: `${claim} Am I right?`,
+      isReadAloud: false,
+      isTap: true,
+      choices: ["Yes", "No"].map((label, i) => ({ id: String(i), label })),
+    },
+    check: { claim, says: "Now you check me." },
+  });
+  const then = view({
+    ...check,
+    turn: 5,
+    ask: { say: "Where did I go wrong?", isReadAloud: false, isTap: false },
+    lead: "Oh no. Show me.",
+    check: { claim, says: "Oh no. Show me." },
+  });
+  const end = (wasRight: boolean, feedback: RoundView["feedback"]) =>
+    view({
+      ...then,
+      status: "waiting",
+      total: 5,
+      turn: 6,
+      ask: null,
+      feedback,
+      lead: "Oh! 15. 5 rows of 3 is 15.",
+      check: {
+        claim,
+        says: "Oh! 15.",
+        end: { look: "5 rows of 3 is 15.", wasRight },
+      },
+    });
+  const paper = () => screen.getByTestId("working");
+
+  it("stays up from yes or no until he has put it right", async () => {
+    const { api } = await play(check);
+    expect(screen.getByRole("img", { name: "Question 6 of 6" })).toBeVisible();
+    // Each step of it on a line of its own.
+    expect(
+      Array.from(paper().children, ({ textContent }) => textContent)
+    ).toEqual(["A robot has 5 rows of 3.", "I got 8."]);
+    expect(screen.getByRole("heading")).toHaveTextContent("Am I right?");
+    expect(screen.getByText("Now you check me.")).toBeInTheDocument();
+    api.answer.mockResolvedValueOnce({ ok: true, value: { round: then } });
+    tap(button("No"));
+    tap(button("That’s my answer"));
+    await seen();
+    expect(screen.getByRole("heading")).toHaveTextContent(
+      "Where did I go wrong?"
+    );
+    expect(paper()).toHaveTextContent("I got 8.");
+    await wait(1_000);
+    expect(screen.getByText("Teach me!")).toBeInTheDocument();
+    api.answer.mockResolvedValueOnce({
+      ok: true,
+      value: { round: end(false, "yes") },
+    });
+    tap(button(/I don’t know/));
+    await seen();
+    expect(screen.getByRole("heading")).toHaveTextContent("Oh! 15.");
+    expect(screen.getByText("5 rows of 3 is 15.")).toBeInTheDocument();
+    expect(paper()).toHaveClass("line-through");
+    // It is still the last on the line.
+    expect(screen.getByRole("img", { name: "Question 6 of 6" })).toBeVisible();
+  });
+
+  it.each([
+    [true, "yes"],
+    [true, "answer"],
+    [false, "answer"],
+  ] as const)(
+    "never tells a child they were wrong (he was right: %s, %s)",
+    async (wasRight, feedback) => {
+      const { api } = await play(then);
+      api.answer.mockResolvedValueOnce({
+        ok: true,
+        value: { round: end(wasRight, feedback) },
+      });
+      tap(button(/I don’t know/));
+      await seen();
+      expect(document.body).not.toHaveTextContent(/wrong|the answer/i);
+      expect(screen.getByText("5 rows of 3 is 15.")).toBeInTheDocument();
+      expect(screen.queryByTestId("working") === null).toBe(wasRight);
+    }
+  );
+});
+
 describe("a spoken question", () => {
   it("answers a press at once, and says it is listening only when it is", async () => {
     const { recorder } = await play(view());

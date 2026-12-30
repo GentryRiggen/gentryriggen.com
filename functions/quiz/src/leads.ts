@@ -55,8 +55,36 @@ const UNCLEAR_TYPED: Phrases = [
   "I wasn't sure what that said.",
 ];
 
+/** Before the last thing in a round, when Dunno has worked something out. */
+const CHECK_ME: Phrases = [
+  "Last one, and it's my turn. Check my work.",
+  "Now you check me. I worked one out by myself.",
+  "One more, and now you are the teacher.",
+];
+
+/** What Dunno says while his own work is checked. Never that they were wrong. */
+const CHECKING: Record<"agreed" | "missed" | "really" | "looked", Phrases> = {
+  agreed: ["Phew, thank you!", "Hooray, I got one!", "Oh good, I wasn't sure."],
+  missed: [
+    "Hmm, let me look at it again.",
+    "Wait, I want to check that once more.",
+    "Let's look at it together.",
+  ],
+  really: ["Oh! Tell me more.", "Really? Help me out.", "Oh no. Show me."],
+  looked: [
+    "You are right, something is off. I see it now.",
+    "Thank you. Now I see it.",
+    "You caught me. Let me fix it.",
+  ],
+};
+
 /** The same turn always gets the same words, so a reload doesn't change them. */
 const pick = (phrases: Phrases, turn: number) => phrases[turn % phrases.length];
+
+export const checkLead = (
+  said: keyof typeof CHECKING | "check_me",
+  turn: number
+): string => pick(said === "check_me" ? CHECK_ME : CHECKING[said], turn);
 
 /** `text` is the question's own: a hint, an answer or an explanation. */
 export function leadFor(
@@ -107,4 +135,6 @@ export const ALL_PHRASES: readonly string[] = [
   ...MISREAD,
   ...UNCLEAR_TYPED,
   ...Object.values(OPENERS).flat(),
+  ...CHECK_ME,
+  ...Object.values(CHECKING).flat(),
 ];

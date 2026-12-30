@@ -181,7 +181,10 @@ export class Bench {
   ipad = (method: string, path: string, json?: unknown) =>
     this.call(method, path, { token: this.key, json });
 
-  /** A round with just these questions, ready to play. */
+  /**
+   * A round with just these questions, ready to play. It ends with them, unless
+   * `finale: undefined` lets Dunno show his own work after.
+   */
   async openRound(
     ids: string[],
     change: Partial<RoundDoc> = {}
@@ -206,6 +209,7 @@ export class Bench {
       createdAt: this.time,
       sentAt: null,
       approvedAt: null,
+      finale: { questionId: "", at: "done" },
       ...change,
     });
     await home.kids.doc(KID).update({ roundId: ref.id });

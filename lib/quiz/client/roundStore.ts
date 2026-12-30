@@ -273,8 +273,9 @@ export function createRound(options: Options): RoundStore {
     if (said !== "off" && thenWarm && !state.view.ask?.isTap) mic.warm();
   }
 
-  async function readAsk() {
-    const { ask, readPassageToThem } = state.view;
+  /** `isAgain`: they asked for it. */
+  async function readAsk(isAgain = false) {
+    const { ask, readPassageToThem, check } = state.view;
     if (!ask) return;
     const mine = quiet();
     // Closed before a word is said: an open one makes iOS play voices thinly.
@@ -288,7 +289,14 @@ export function createRound(options: Options): RoundStore {
       if (ask.isReadAloud) parts.push(passage);
       else parts.unshift(passage, ["say", QUESTION_NEXT]);
     }
+    if (check && !isAgain && check.says) {
+      parts.unshift(["lead", check.says]);
+    } else if (check && isAgain && !say.startsWith(check.claim)) {
+      // It is about his work, so that comes with it.
+      parts.unshift(["passage", check.claim]);
+    }
     const intro =
+      !check &&
       introduced !== ask.say &&
       state.isNewAsk &&
       // They were told so, or have just come from reading for it.
@@ -349,7 +357,10 @@ export function createRound(options: Options): RoundStore {
     const mine = quiet();
     mic.close();
     const { lead: words = "", feedback } = state.view;
-    const isRight = feedback === "yes" || feedback === "prove";
+    const isRight =
+      feedback === "yes" ||
+      feedback === "prove" ||
+      state.view.check?.end !== undefined;
     const began = now();
     const said = await read(mine, "lead", words);
     // With no voice it is there to be read, until they go on.
@@ -403,7 +414,9 @@ export function createRound(options: Options): RoundStore {
       notice,
       micFailures: view.turn === state.view.turn ? state.micFailures : 0,
     });
-    if (isFresh && view.lead) {
+    // What he says about his own work comes with the next question about it.
+    const isSaidThere = view.check?.says === view.lead && !view.check?.end;
+    if (isFresh && view.lead && !isSaidThere) {
       set({ phase: "lead" });
       if (isHidden) wasCutOff = true;
       else void lead();
@@ -577,7 +590,7 @@ export function createRound(options: Options): RoundStore {
     },
     listen() {
       if (isBusy()) return;
-      void readAsk();
+      void readAsk(true);
     },
     anotherWay() {
       if (isBusy() || !state.view.ask?.otherWay) return;
