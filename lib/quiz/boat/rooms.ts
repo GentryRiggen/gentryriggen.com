@@ -270,11 +270,12 @@ function marksOf({
 }
 
 export function grownBoat(input: BoatInput): GrownBoat {
-  const { levels, pageOf } = input;
+  const { levels, pageOf, hasAny } = input;
   const past = bySkill(input);
   const skills = Object.fromEntries(
     SKILL_IDS.map((id): [SkillId, GrownSkill] => {
       const { went } = past[id];
+      const level = levels[id];
       const stumps = newestOfEach(went)
         .filter((one) => !isRight(one))
         .flatMap(({ questionId }) => pageOf(questionId)?.about ?? [])
@@ -282,10 +283,11 @@ export function grownBoat(input: BoatInput): GrownBoat {
       return [
         id,
         {
-          level: levels[id],
+          level,
           ...marksOf(past[id]),
           lately: went.slice(-LATELY).map(({ result }) => result),
           stumps: stumps.slice(0, MOST_NAMED),
+          isEmpty: level !== null && !hasAny(id, level),
         },
       ];
     })

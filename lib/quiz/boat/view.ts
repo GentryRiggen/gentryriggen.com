@@ -61,6 +61,11 @@ export interface GrownSkill {
   lately: ("knew" | "learned" | "not_yet")[];
   /** What still stumps them, the newest first. */
   stumps: string[];
+  /**
+   * There is no question about it at their level. An older function says
+   * nothing, and then there may be some.
+   */
+  isEmpty?: boolean;
 }
 
 /** What GET /parent/kids/:id/boat answers. */

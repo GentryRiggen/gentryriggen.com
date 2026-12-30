@@ -159,7 +159,7 @@ export const monthGrown = (now = new Date()): GrownBoat => {
       }),
       inference: skill({ got: { is: "not_yet" }, lately: ["not_yet"] }),
       fractions: skill({ level: null }),
-      "places-people": skill({ told: { is: "not_yet" } }),
+      "places-people": skill({ told: { is: "not_yet" }, isEmpty: true }),
     },
   };
 };

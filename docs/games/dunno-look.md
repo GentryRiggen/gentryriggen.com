@@ -33,4 +33,6 @@ A child's progress is a boat with a room for each of the 14 skills
 - The child's reply has no level in it, nothing of another child's, and no answer to a
   question that may still be asked again. The grown-up's boat is the same one, with the
   levels put on its doors by their own page.
+- A room is never "next", and "Work on this" is never offered, where there is no question
+  at the child's grade (`isEmpty`).
 - What they did on the ledges is read from the iPad itself, so it is only there.

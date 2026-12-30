@@ -102,6 +102,7 @@ it("never says that a room is next when nothing about it can be asked", async ()
     await home.kids.doc(KID).update({ levels: levelsAt(1), focus: [focus] });
     const { next } = await theirs();
     expect(next === focus).toBe(has.has(focus));
+    expect((await grown()).skills[focus].isEmpty).toBe(!has.has(focus));
   }
 });
 

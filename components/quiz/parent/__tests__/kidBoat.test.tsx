@@ -97,6 +97,28 @@ describe("a child's boat, for their grown-up", () => {
     expect(calls(BOAT)).toHaveLength(2);
   });
 
+  it("offers nothing to work on where there is nothing to ask", async () => {
+    const boat = monthGrown();
+    boat.skills["main-idea"].isEmpty = true;
+    world.more = (call) => (call === BOAT ? boat : undefined);
+    world.kids = world.kids.map((kid) => ({ ...kid, focus: ["main-idea"] }));
+    await children();
+    const card = () => screen.getByRole("article");
+    // Pressed before there was nothing: it can be let go of, and that is all.
+    expect(card()).toHaveTextContent("No questions yet at this level");
+    await press("Work on this: Main idea");
+    expect(
+      screen.queryByRole("button", { name: "Work on this: Main idea" })
+    ).toBeNull();
+    expect(card()).toHaveTextContent("No questions yet at this level");
+    await press("Every skill");
+    const row = screen
+      .getAllByRole("listitem")
+      .find(({ textContent }) => textContent?.startsWith("Places and people"))!;
+    expect(row).toHaveTextContent("No questions yet at this level");
+    expect(within(row).queryByRole("button")).toBeNull();
+  });
+
   it("has every skill in a table, and says when a day isn't known", async () => {
     await children();
     await press("Every skill");

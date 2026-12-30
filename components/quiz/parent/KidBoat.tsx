@@ -39,15 +39,30 @@ interface KidBoatProps {
 export default function KidBoat({ api, kid, boat, onChanged }: KidBoatProps) {
   const { focus, trouble, save } = useFocus(api, kid, onChanged);
   const { sees, skills, help, flying } = boat;
-  const work = (skill: SkillId) =>
-    kid.levels[skill] === null ? null : (
-      <WorkOn
-        skill={skill}
-        isOn={focus.includes(skill)}
-        isFull={focus.length >= MAX_FOCUS}
-        onToggle={() => void save(toggled(focus, skill))}
-      />
+  const work = (skill: SkillId) => {
+    if (kid.levels[skill] === null) return null;
+    const isOn = focus.includes(skill);
+    const none = skills[skill].isEmpty && (
+      <span
+        className={`block max-w-36 text-right text-sm leading-tight ${SOFT}`}
+      >
+        No questions yet at this level
+      </span>
     );
+    // Pressed before, it can still be let go of.
+    if (none && !isOn) return none;
+    return (
+      <span className="flex flex-col items-end gap-1">
+        <WorkOn
+          skill={skill}
+          isOn={isOn}
+          isFull={focus.length >= MAX_FOCUS}
+          onToggle={() => void save(toggled(focus, skill))}
+        />
+        {none}
+      </span>
+    );
+  };
   return (
     <div className="space-y-5">
       <div className="grid gap-x-8 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
