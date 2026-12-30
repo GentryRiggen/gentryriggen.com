@@ -14,6 +14,7 @@ import type {
   RoundStatus,
   Services,
 } from "@/lib/quiz/api";
+import type { Past } from "@/lib/quiz/boat/rooms";
 import type { Feedback, Item, Result } from "@/lib/quiz/round/machine";
 import type { Seen } from "@/lib/quiz/round/plan";
 import type { Ask, Choice, Levels, SkillId } from "@/lib/quiz/types";
@@ -52,7 +53,12 @@ export interface FamilyDoc {
   answers?: number;
   /** The one pairing code that works. */
   pairCode?: string | null;
+  /** Where home is, "Europe/Paris": what makes a day a day on the boat. */
+  zone?: string;
 }
+
+/** What stays of a deleted round: how its questions went, and no words. */
+export type PastDoc = Pick<Past, "went" | "checked">;
 
 export interface KidDoc {
   name: string;
@@ -215,6 +221,7 @@ export function family(db: Firestore, familyId: string) {
     devices: typed<DeviceDoc>(doc.collection("devices")),
     notes: typed<Omit<Note, "id">>(doc.collection("notes")),
     seen: (kidId: string) => typed<Seen>(kids.doc(kidId).collection("seen")),
+    past: (kidId: string) => typed<PastDoc>(kids.doc(kidId).collection("past")),
   };
 }
 export type Family = ReturnType<typeof family>;

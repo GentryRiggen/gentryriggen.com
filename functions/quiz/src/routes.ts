@@ -11,6 +11,7 @@ import {
 import { QUESTIONS } from "@/lib/quiz/curriculum";
 import { levelSchema, skillIdSchema, type Levels } from "@/lib/quiz/types";
 import { answer } from "./answers";
+import { boatQuery, readBoat, readGrownBoat } from "./boat";
 import type { App, Family } from "./db";
 import {
   jsonBody,
@@ -243,6 +244,13 @@ export const ROUTES: Route[] = [
       return { round };
     },
   },
+  {
+    method: "GET",
+    path: "/kids/:id/boat",
+    who: "ipad",
+    run: ({ app, home, ids, request }) =>
+      readBoat(app, home, ids[0], parse(boatQuery, request.query).zone),
+  },
 
   // ---- The parent ----
   {
@@ -332,6 +340,13 @@ export const ROUTES: Route[] = [
     path: "/parent/kids/:id",
     who: "parent",
     run: ({ app, home, ids }) => deleteKid(app, home, ids[0]),
+  },
+  {
+    method: "GET",
+    path: "/parent/kids/:id/boat",
+    who: "parent",
+    run: ({ app, home, ids, request }) =>
+      readGrownBoat(app, home, ids[0], parse(boatQuery, request.query).zone),
   },
   // Trying it out. None of these writes anything down, anywhere.
   {
