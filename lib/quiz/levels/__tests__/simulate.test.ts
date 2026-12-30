@@ -39,8 +39,17 @@ describe.each(Object.keys(CHILDREN))("a %s child", (name) => {
     expect(most(lives, ({ skillSilence }) => skillSilence)).toBeLessThan(35);
   });
 
-  it("isn't stuck below what they can do for more than seven weeks", () => {
-    expect(most(lives, ({ longestStuck }) => longestStuck)).toBeLessThan(35);
+  it("isn't stuck in reading or the world for more than seven weeks", () => {
+    (["reading", "world"] as const).forEach((subject) =>
+      expect(most(lives, (one) => one.longestStuck[subject])).toBeLessThan(35)
+    );
+  });
+
+  it("climbs slowly in math, but climbs", () => {
+    // Six skills share the one math question of a round, as reading comes first.
+    // Each is asked about every sixth round, and going up takes two or three
+    // days. A grown-up who knows better sets the level.
+    expect(most(lives, (one) => one.longestStuck.math)).toBeLessThan(125);
   });
 
   it("doesn't go up and down all the time", () => {

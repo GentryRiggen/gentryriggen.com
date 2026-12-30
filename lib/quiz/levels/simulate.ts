@@ -95,7 +95,7 @@ export interface Life {
   /** How many rounds had fewer than five questions. */
   shortRounds: number;
   /** Could do it, was let, and still sat below it for so many rounds. */
-  longestStuck: number;
+  longestStuck: Record<Subject, number>;
 }
 
 export function live(
@@ -255,6 +255,15 @@ export function live(
     repeats: repeats / asked,
     firstUp: moved.find(({ by }) => by > 0)?.round ?? null,
     shortRounds,
-    longestStuck: most("stuck"),
+    longestStuck: Object.fromEntries(
+      SUBJECTS.map((subject) => [
+        subject,
+        Math.max(
+          ...SKILL_IDS.filter((id) => SKILLS[id].subject === subject).map(
+            (id) => longest.get(`stuck ${id}`) ?? 0
+          )
+        ),
+      ])
+    ) as Life["longestStuck"],
   };
 }
