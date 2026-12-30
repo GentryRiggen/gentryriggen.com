@@ -48,15 +48,29 @@ export function useHeard(
   return heard;
 }
 
+/** One piece of the scribble: up, and down again, about its middle. */
+const PIECE = 16;
+const HALF = 40;
+const pieceAt = (i: number) => {
+  const x = 6 + i * PIECE;
+  return `M${x} ${HALF} C${x + 2} ${HALF - 46} ${x + 6} ${HALF - 46} ${x + 8} ${HALF} C${x + 10} ${HALF + 46} ${x + 14} ${HALF + 46} ${x + PIECE} ${HALF}`;
+};
+
 /**
- * Their own voice, bouncing along. The bars are the real microphone: talking
- * moves them and nothing else does. It moves even with less motion asked for,
- * as it is the answer to "can you hear me?".
+ * Their own voice, scribbled by his pen. It is the real microphone: talking
+ * moves it and nothing else does. It moves even with less motion asked for, as
+ * it is the answer to "can you hear me?".
  */
-export default function Wave({ level }: { level: () => number | null }) {
-  const box = useRef<HTMLSpanElement>(null);
+export default function Wave({
+  level,
+  className = "",
+}: {
+  level: () => number | null;
+  className?: string;
+}) {
+  const box = useRef<SVGSVGElement>(null);
   useLayoutEffect(() => {
-    const bars = Array.from(box.current?.children ?? []) as HTMLElement[];
+    const bars = Array.from(box.current?.children ?? []) as SVGElement[];
     const past = bars.map(() => LOWEST);
     const draw = () =>
       bars.forEach((bar, i) => {
@@ -71,18 +85,23 @@ export default function Wave({ level }: { level: () => number | null }) {
     return () => clearInterval(timer);
   }, [level]);
   return (
-    <span
+    <svg
       ref={box}
       data-wave
+      viewBox={`0 0 ${BARS * PIECE + 12} ${HALF * 2}`}
       aria-hidden="true"
-      className="flex h-16 min-w-0 flex-1 items-center gap-1 sm:h-20 sm:gap-1.5"
+      className={`overflow-visible ${className}`}
     >
       {Array.from({ length: BARS }, (_, i) => (
-        <span
+        <path
           key={i}
-          className="h-full flex-1 rounded-full bg-dunno-ink transition-transform duration-75"
+          d={pieceAt(i)}
+          vectorEffect="non-scaling-stroke"
+          className="origin-[0_40px] fill-none stroke-dunno-ink transition-transform duration-75"
+          strokeWidth="7"
+          strokeLinecap="round"
         />
       ))}
-    </span>
+    </svg>
   );
 }

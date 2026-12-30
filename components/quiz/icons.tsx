@@ -12,6 +12,44 @@ const line = {
   "aria-hidden": true,
 } as const;
 
+export function EyeIcon({ className }: IconProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M2.5 13C7 6.6 17 6.6 21.5 13C17 19 7 19 2.5 13z" />
+      <circle cx="12" cy="12.8" r="3" fill="currentColor" />
+      <path d="M12 5.2V2.8M5.6 7L4.2 4.8M18.4 7l1.4-2.2" />
+    </svg>
+  );
+}
+
+export function MouthIcon({ className }: IconProps) {
+  return (
+    <svg {...line} strokeWidth={2.1} className={className}>
+      <path d="M2.4 11.4C6 6 9.6 6 12 8.4C14.4 6 18 6 21.6 11.4C18.8 17.8 15 20 12 20C9 20 5.2 17.8 2.4 11.4z" />
+      <path d="M2.4 11.4C8.6 10.4 15.4 10.4 21.6 11.4M6.2 13.8C9.8 16.4 14.2 16.4 17.8 13.8" />
+    </svg>
+  );
+}
+
+/** A finger on something. */
+export function TapIcon({ className }: IconProps) {
+  return (
+    <svg {...line} strokeWidth={2.1} className={className}>
+      <path d="M9 13.4V5.8a1.8 1.8 0 0 1 3.6 0v5l4.7 1.1c1.4.4 2.1 1.4 1.9 2.8l-.7 4c-.3 1.6-1.3 2.4-2.9 2.4h-3.4c-1.2 0-2-.4-2.7-1.3l-4-5.3c-1-1.5 1-3 2.2-1.9z" />
+      <path d="M5.4 7.6a5.6 5.6 0 0 1 10.7-2.6" />
+    </svg>
+  );
+}
+
+/** The way on. */
+export function GoIcon({ className }: IconProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M4 12.4C9 11.6 14 12.4 19.4 12M13.4 5.8L19.6 12L13.6 18.4" />
+    </svg>
+  );
+}
+
 export function EarIcon({ className }: IconProps) {
   return (
     <svg {...line} className={className}>

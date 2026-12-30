@@ -3,6 +3,9 @@ import type { KidColor } from "@/lib/quiz/api";
 export const DISPLAY = "font-[family-name:var(--font-dunno-display)]";
 export const READING = "font-[family-name:var(--font-dunno-reading)]";
 
+/** What Dunno wrote himself. Never anything to be read alone. */
+export const HAND = "font-[family-name:var(--font-dunno-hand)]";
+
 /**
  * Words from the function, with the one kind of apostrophe there is on the
  * screen. Only for showing: what is sent, said and compared stays as it came.
@@ -17,11 +20,11 @@ export const resting = (isResting: boolean) =>
 const PRESS =
   "touch-manipulation transition-transform duration-100 active:translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-dunno-ink";
 
-export const BIG_BUTTON = `${DISPLAY} ${PRESS} min-h-20 rounded-3xl bg-dunno-ink px-10 text-3xl font-bold text-white`;
-
-export const QUIET_BUTTON = `${DISPLAY} ${PRESS} inline-flex min-h-12 items-center gap-2 rounded-full bg-dunno-shade px-4 text-lg sm:min-h-14 sm:gap-2.5 sm:px-5 sm:text-xl font-semibold text-dunno-ink`;
-
 export const SLAB = `${DISPLAY} ${PRESS}`;
+
+/** From the edges of the screen, and out of the way of a notch. */
+export const EDGES =
+  "px-[max(1.25rem,env(safe-area-inset-left))] sm:px-[max(2.25rem,env(safe-area-inset-left))]";
 
 /** Dark ink is easy to read on every one of them. */
 export const KID_FILL: Record<KidColor, string> = {
@@ -33,4 +36,16 @@ export const KID_FILL: Record<KidColor, string> = {
   blue: "bg-[#8abdf3]",
   purple: "bg-[#bfa5f3]",
   pink: "bg-[#f7a6cb]",
+};
+
+/** The same colours for something drawn. */
+export const KID_PEN: Record<KidColor, string> = {
+  red: "fill-[#f58a7c]",
+  orange: "fill-[#f9ab66]",
+  yellow: "fill-[#ffd75e]",
+  green: "fill-[#93cf74]",
+  teal: "fill-[#5fc9be]",
+  blue: "fill-[#8abdf3]",
+  purple: "fill-[#bfa5f3]",
+  pink: "fill-[#f7a6cb]",
 };

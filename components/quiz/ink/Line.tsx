@@ -1,0 +1,125 @@
+"use client";
+
+import type { Pinned } from "@/lib/quiz/api";
+import { Strokes } from "./Drawing";
+import Peg from "./Peg";
+import { useSize } from "./useSize";
+
+interface LineProps {
+  total: number;
+  /** The question being asked. */
+  index: number;
+  /** What became of each. Not there from an older function. */
+  line?: Pinned[];
+  /** A `fill-…` class: the pegs are the child's colour. */
+  peg: string;
+}
+
+/** Until it is measured: about an iPad. */
+const USUAL_WIDTH = 744;
+/** For the close button, over the end of the line. */
+const ROOM = 92;
+const TILTS = [-3, 2, -2, 3, -2, 2, -3, 3];
+
+/**
+ * Where the round has got to: a sheet for each question, on a line to dry. The
+ * one being asked has his question mark on it. After that it has what he drew;
+ * or it is dotted, as it comes back another day; or it is kept for the grown-up.
+ */
+export default function Line({ total, index, line, peg }: LineProps) {
+  const [watch, box] = useSize();
+  const width = box?.width ?? USUAL_WIDTH;
+  const gap = Math.min(88, (width - ROOM) / Math.max(1, total));
+  const small = Math.min(58, gap * 0.76);
+  const big = Math.min(78, gap * 1.02);
+  const sag = Math.min(26, width / 40);
+  const hangsAt = (x: number) => 20 + sag * (1 - (x / (width / 2) - 1) ** 2);
+  return (
+    <div
+      ref={watch}
+      role="img"
+      aria-label={`Question ${Math.min(index + 1, total)} of ${total}`}
+      className="pointer-events-none absolute inset-0"
+    >
+      <svg className="absolute size-full overflow-visible" aria-hidden="true">
+        <path
+          d={`M-6 20 Q${width / 2} ${20 + sag * 2} ${width + 6} 20`}
+          className="fill-none stroke-dunno-ink"
+          strokeWidth="4"
+        />
+        {Array.from({ length: total }, (_, i) => {
+          const isNow = i === index;
+          const x = 12 + gap * (i + 0.5);
+          return (
+            <g
+              key={i}
+              data-sheet={i}
+              transform={`translate(${x} ${hangsAt(x) + 5}) rotate(${TILTS[i % TILTS.length]})`}
+            >
+              <Sheet
+                size={isNow ? big : small}
+                is={isNow ? "now" : i < index ? (line?.[i] ?? "gone") : "blank"}
+              />
+              <Peg fill={peg} />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function Sheet({
+  size: s,
+  is,
+}: {
+  size: number;
+  /** "gone": it was asked, and nobody said how it went. */
+  is: "now" | "blank" | "gone" | NonNullable<Pinned>;
+}) {
+  const [what, doodle] =
+    typeof is === "string"
+      ? [is, null]
+      : [is.is, is.is === "known" ? is.doodle : null];
+  const isDrying = what === "later";
+  return (
+    <>
+      <path
+        d={`M${-s / 2} 0 L${s / 2} 1 L${s / 2 - 1} ${s} L${1 - s / 2} ${s - 1} Z`}
+        className={`stroke-dunno-ink ${
+          what === "now"
+            ? "fill-dunno-sun"
+            : what === "blank" || isDrying
+              ? "fill-dunno-paper"
+              : "fill-dunno-page"
+        }`}
+        strokeWidth="4"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        strokeDasharray={isDrying ? "7 8" : undefined}
+      />
+      <g transform={`translate(${-s * 0.34} ${s * 0.27}) scale(${s * 0.0068})`}>
+        {what === "now" && <Strokes of="ask" pen={9} />}
+        {doodle && <Strokes of={doodle} pen={7} />}
+        {isDrying && <Strokes of="ask" as="drying" pen={9} />}
+        {what === "gone" && (
+          <path
+            d="M12 34 C26 24 34 44 48 34 C62 24 72 44 88 34 M12 64 C26 54 34 74 48 64 C56 58 62 66 70 66"
+            className="fill-none stroke-dunno-ink"
+            strokeWidth="8"
+            strokeLinecap="round"
+          />
+        )}
+        {what === "sent" && (
+          // Their own voice, kept for the grown-up.
+          <path
+            d="M22 16 C40 8 66 8 80 18 C94 30 92 52 80 62 C78 72 82 80 90 88 C78 88 66 82 60 72 C44 74 28 72 18 62 C6 50 8 26 22 16 Z"
+            className="fill-dunno-ear stroke-dunno-ink"
+            strokeWidth="8"
+            strokeLinejoin="round"
+          />
+        )}
+      </g>
+    </>
+  );
+}

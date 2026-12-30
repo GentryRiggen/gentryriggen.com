@@ -17,7 +17,7 @@ export default function ReadWords({ text, word }: ReadWordsProps) {
       {before && `${before} `}
       <span
         data-lit
-        className="rounded-lg bg-dunno-sun shadow-[0_0_0_0.08em_var(--color-dunno-sun)]"
+        className="rounded-lg bg-dunno-sun text-dunno-ink shadow-[0_0_0_0.08em_var(--color-dunno-sun)]"
       >
         {words[word]}
       </span>

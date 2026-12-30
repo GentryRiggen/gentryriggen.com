@@ -15660,8 +15660,9 @@ button:focus-visible {
   }
 }
 
-/* Dunno (components/quiz): mint paper, one dark ink, marigold for "I don't
-   know", pink while it listens. Being wrong has no colour. */
+/* Dunno (components/quiz): mint paper and one dark ink, his. Marigold is now, and
+   "I don't know". Pink is the child's own voice. The three felt pens are for
+   what he has learned. Being wrong has no colour. */
 @theme {
   --color-dunno-paper: #d5ebe3;
   --color-dunno-shade: #b9d9ce;
@@ -15670,6 +15671,20 @@ button:focus-visible {
   --color-dunno-page: #fdfefb;
   --color-dunno-sun: #ffc93c;
   --color-dunno-ear: #ff9dc0;
+  --color-dunno-story: #ffa983;
+  --color-dunno-number: #8fc4f2;
+  --color-dunno-world: #93cf74;
+}
+/* Lines to read on. The words over them take their leading from --lead. */
+.dunno-ruled {
+  line-height: var(--lead);
+  background-image: linear-gradient(
+    to top,
+    var(--color-dunno-shade) 2px,
+    transparent 2px
+  );
+  background-size: 100% var(--lead);
+  background-position: 0 calc(var(--lead) * -0.14);
 }
 /* The curl on its head sways while it thinks. */
 @keyframes dunno-sway {
@@ -15725,6 +15740,123 @@ button:focus-visible {
     transform: translateY(14px);
   }
 }
+/* He reads along: two lines, and back. */
+@keyframes dunno-eyes {
+  0%,
+  8%,
+  46%,
+  92%,
+  100% {
+    transform: translateX(-9px);
+  }
+  40%,
+  86% {
+    transform: translateX(3px);
+  }
+}
+@keyframes dunno-lean {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes dunno-hang {
+  0%,
+  100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+@keyframes dunno-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  15% {
+    opacity: 0.75;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+/* What he says grows out of him. */
+@keyframes dunno-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+@keyframes dunno-next {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+/* He gets it: down goes the question, he jumps, and out pops the answer. */
+@keyframes dunno-gulp {
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(8px) scale(1.06, 0.9);
+  }
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(46px) scale(0.5, 0.05);
+  }
+}
+@keyframes dunno-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  5% {
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.22) rotate(-7deg);
+  }
+  70% {
+    transform: scale(0.93) rotate(4deg);
+  }
+}
+@keyframes dunno-jump {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: scale(1.08, 0.9);
+  }
+  45% {
+    transform: translateY(-17%) scale(0.97, 1.04);
+  }
+  78% {
+    transform: scale(1.06, 0.94);
+  }
+}
+@keyframes dunno-note {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.8);
+  }
+}
+/* Up to its place on the line: components/quiz/GotIt.tsx says where that is. */
+@keyframes dunno-pin {
+  to {
+    transform: translate(var(--pin-x), var(--pin-y)) scale(var(--pin-size));
+  }
+}
 .dunno-sway {
   animation: dunno-sway 2.4s ease-in-out infinite;
   transform-origin: 100px 104px;
@@ -15748,13 +15880,68 @@ button:focus-visible {
 .dunno-rise {
   animation: dunno-rise 0.32s ease-out;
 }
+.dunno-eyes {
+  animation: dunno-eyes 4s ease-in-out infinite;
+}
+.dunno-lean {
+  animation: dunno-lean 2.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.dunno-hang {
+  animation: dunno-hang 5s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+.dunno-ring {
+  opacity: 0;
+  animation: dunno-ring 2.4s ease-out 3;
+}
+.dunno-grow {
+  animation: dunno-grow 0.28s ease-out;
+}
+.dunno-next {
+  animation: dunno-next 0.35s ease-out;
+}
+.dunno-gulp {
+  animation: dunno-gulp 0.35s ease-in both;
+  transform-origin: 100px 108px;
+}
+.dunno-pop {
+  animation: dunno-pop 0.45s 0.35s ease-out backwards;
+  transform-origin: 100px 100px;
+}
+.dunno-jump {
+  animation: dunno-jump 0.6s 0.35s ease-out;
+  transform-origin: 50% 100%;
+}
+.dunno-note {
+  animation: dunno-note 0.25s 0.5s ease-out backwards;
+}
+.dunno-pin {
+  animation: dunno-pin 0.4s ease-in forwards;
+  transform-origin: 0 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .dunno-sway,
   .dunno-chat,
   .dunno-blink,
   .dunno-shrug,
   .dunno-hear,
-  .dunno-rise {
+  .dunno-rise,
+  .dunno-eyes,
+  .dunno-lean,
+  .dunno-hang,
+  .dunno-ring,
+  .dunno-grow,
+  .dunno-next,
+  .dunno-gulp,
+  .dunno-pop,
+  .dunno-jump,
+  .dunno-note,
+  .dunno-pin {
     animation: none;
+  }
+  /* It is swallowed already. */
+  .dunno-gulp {
+    opacity: 0;
   }
 }
