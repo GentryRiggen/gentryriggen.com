@@ -207,6 +207,8 @@ export const FOOTPRINTS: Readonly<Record<LandmarkId, Footprint>> = {
       ...wall(-22, -21, 14, -21, 3, 28),
       ...wall(-22, -3, 14, -3, 3, 28),
       ...wall(-22, -12, 20, -12, 5, 28),
+      solid(17, 8, 1.4, 10),
+      solid(17, 20, 1.4, 10),
     ],
     ramps: [{ x: 0, z: 14, yaw: 0, long: 40, wide: 17, high: 14 }],
   },
@@ -221,6 +223,7 @@ export const FOOTPRINTS: Readonly<Record<LandmarkId, Footprint>> = {
       ...wall(22, 0, 22, 30, 4, 10),
       ...wall(1, 11, 1, 21, 3, 7),
       solid(-4, -35, 7, 30),
+      solid(17, -36, 6, 7),
     ],
     ramps: [
       { x: -12, z: 16, yaw: 0, long: 38, wide: 19, high: 13.4 },
