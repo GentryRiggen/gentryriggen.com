@@ -33,6 +33,9 @@ const TAPPED_MOST = 2;
 /** A tapped question finished this lately isn't brought in to reach the least. */
 const TAPPED_REST = 7 * DAY;
 
+/** Nothing about a skill for so long, and it comes before the reviews. */
+const NEGLECTED_AFTER = 21 * DAY;
+
 /** Due for review, new at the skill's level, new in its grade, then the rest. */
 const DUE = 0;
 const NEW = 1;
@@ -125,6 +128,10 @@ function take(
   }
 }
 
+function remove(pool: Candidate[], picked: readonly Candidate[]): void {
+  for (const c of picked) if (pool.includes(c)) pool.splice(pool.indexOf(c), 1);
+}
+
 const isTapped = (c: Candidate) => c.question.expected.kind === "tap";
 const subjectOf = (c: Candidate) => SKILLS[c.question.skill].subject;
 
@@ -208,6 +215,26 @@ function sharesLeft(picked: readonly Candidate[]): [Subject, number][] {
     subject,
     Math.max(0, subject === "reading" ? n - over : n),
   ]);
+}
+
+/**
+ * Skills that nothing was asked about for a while, or never. Reviews that fall
+ * due could fill a subject's one place for months, and leave them out.
+ */
+function neglected(
+  questions: readonly Question[],
+  seen: Seen[],
+  now: number
+): (c: Candidate) => boolean {
+  const skills = new Map(questions.map((q) => [q.id, q.skill]));
+  const lately = new Set(
+    seen
+      .filter(({ at }) => now - at < NEGLECTED_AFTER)
+      .map(({ questionId }) => skills.get(questionId))
+  );
+  // Before their first rounds are behind them, that is every skill.
+  const isNew = seen.every(({ at }) => now - at < NEGLECTED_AFTER);
+  return (c) => !isNew && !lately.has(c.question.skill);
 }
 
 /** The share of each skill's answers that were known outright. */
@@ -295,33 +322,55 @@ export function planRound(
     seen: Seen[];
     /** The skills they are working on. */
     focus?: readonly SkillId[];
+    /** The ones that rest: only what is due, or one after three quiet weeks. */
+    resting?: readonly SkillId[];
+    /** They asked for one about this. */
+    ask?: SkillId | null;
     now: number;
     random: () => number;
   },
   questions: readonly Question[] = QUESTIONS
 ): Item[] {
-  const { levels, seen, focus = [], now, random } = input;
+  const { levels, seen, focus = [], resting = [], ask, now, random } = input;
   const latest = new Map(
     seen
       .slice()
       .sort((a, b) => a.at - b.at)
       .map((one) => [one.questionId, one])
   );
-  const pool = shuffled(candidatesFor(questions, levels, latest, now), random);
+  const all = shuffled(candidatesFor(questions, levels, latest, now), random);
+  const isAsleep = (c: Candidate) =>
+    c.tier !== DUE && resting.includes(c.question.skill);
+  const pool = all.filter((c) => !isAsleep(c));
   const picked: Candidate[] = [];
+  // Whatever there is about it, as they are waiting for it.
+  const asked = all.filter((c) => c.question.skill === ask);
+  take(asked, picked, 1, () => true);
+  remove(pool, picked);
   // Not one they had lately: that would only be the same again.
   take(
     pool,
     picked,
-    FROM_FOCUS,
+    FROM_FOCUS - picked.length,
     (c) => c.tier !== AGAIN && focus.includes(c.question.skill)
   );
   const kept = picked.slice();
+  const isNeglected = neglected(questions, seen, now);
   for (const [subject, count] of sharesLeft(picked)) {
-    take(pool, picked, count, (c) => subjectOf(c) === subject);
+    const before = picked.length;
+    const isOwn = (c: Candidate) => subjectOf(c) === subject;
+    // One that rests as well: it isn't asked often then, but it is asked.
+    const waiting = all.filter((c) => !picked.includes(c) && isNeglected(c));
+    take(waiting, picked, Math.min(1, count), isOwn);
+    remove(pool, picked);
+    kept.push(...picked.slice(before));
+    take(pool, picked, count - (picked.length - before), isOwn);
   }
   // A thin subject's places go to the others.
   take(pool, picked, ROUND_SIZE - picked.length, () => true);
+  // Sooner one from a skill that rests than a round that is too short.
+  const asleep = all.filter((c) => isAsleep(c) && !picked.includes(c));
+  take(asleep, picked, ROUND_SIZE - picked.length, () => true);
   balanceTapped(pool, picked, kept);
 
   return inOrder(picked, knownShares(questions, seen), random).map((c) => ({
