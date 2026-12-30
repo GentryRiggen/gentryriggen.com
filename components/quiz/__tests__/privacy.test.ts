@@ -89,7 +89,7 @@ it("counts nothing and loads no Firebase", () => {
   }
 });
 
-it("keeps only the iPad's key, and which ink each of them picked", () => {
+it("keeps only the iPad's key, which ink each picked and how they climb", () => {
   const writers = files.filter(
     (file) =>
       /^(components\/quiz|lib\/quiz)/.test(file) &&
@@ -100,6 +100,7 @@ it("keeps only the iPad's key, and which ink each of them picked", () => {
   expect(writers).toEqual([
     "lib/quiz/client/deviceKey.ts",
     "lib/quiz/client/kidInks.ts",
+    "lib/quiz/games/ledges/saved.ts",
   ]);
 });
 

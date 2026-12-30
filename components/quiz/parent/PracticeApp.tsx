@@ -8,6 +8,7 @@ import type { Practice } from "@/lib/quiz/client/parentTry";
 import { createRecorder } from "@/lib/quiz/client/recorder";
 import type { RoundStore } from "@/lib/quiz/client/roundStore";
 import type { Voice } from "@/lib/quiz/client/speech";
+import { climbsInMemory } from "@/lib/quiz/games/ledges/saved";
 import type { Question } from "@/lib/quiz/types";
 import Quiz, { type Masquerade, type Shown } from "../Quiz";
 import PracticeTools from "./PracticeTools";
@@ -34,6 +35,7 @@ interface PracticeAppProps {
 
 /** What was picked while practising: never the child's own, and soon forgotten. */
 const INKS = inMemory();
+const CLIMBS = climbsInMemory();
 
 /**
  * The children's app itself, on the whole screen, with the function behind it
@@ -60,6 +62,7 @@ export default function PracticeApp({
   const [services] = useState(() => ({
     api: practice.quiz,
     inks: createKidInks(practice.quiz, INKS),
+    climbs: CLIMBS,
     voice,
     createRecorder,
   }));

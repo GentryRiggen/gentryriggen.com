@@ -21,9 +21,15 @@ import {
 import { createRecorder, type Recorder } from "@/lib/quiz/client/recorder";
 import type { RoundStore } from "@/lib/quiz/client/roundStore";
 import { createVoice, type Voice } from "@/lib/quiz/client/speech";
+import {
+  climbsInMemory,
+  climbsOnThisIPad,
+  type ClimbKeep,
+} from "@/lib/quiz/games/ledges/saved";
 import { INK_NAMES, inkOf } from "@/lib/quiz/inks";
 import { QUIZ_VERSION } from "@/lib/quiz/version";
 import { dunnoDisplay, dunnoHand, dunnoReading } from "./fonts";
+import Ledges from "./games/ledges/Ledges";
 import InkPicker from "./InkPicker";
 import KidHome from "./KidHome";
 import KidPicker from "./KidPicker";
@@ -41,6 +47,8 @@ export interface QuizServices {
   createRecorder: () => Recorder;
   /** Which ink each child is in. Left out, it is forgotten with the page. */
   inks?: KidInks;
+  /** How each of them climbs. Left out, that goes with the page too. */
+  climbs?: ClimbKeep;
 }
 
 /**
@@ -91,6 +99,7 @@ function liveServices(): QuizServices {
   return {
     api,
     inks: createKidInks(api, onThisIPad()),
+    climbs: climbsOnThisIPad(),
     voice: createVoice(),
     createRecorder,
   };
@@ -137,6 +146,8 @@ interface Home {
   kid: Kid;
   named: Promise<unknown>;
   finished: RoundView | null;
+  /** They left a round half done, so they aren't put straight back in it. */
+  hasStopped?: boolean;
 }
 type Place =
   | { at: "pair"; wasPaired: boolean }
@@ -144,6 +155,8 @@ type Place =
   | Home
   /** In front of the bottles, on the way home or from there. */
   | { at: "ink"; kid: Kid; home: Home }
+  /** In a game, and home again after it. */
+  | { at: "play"; kid: Kid; home: Home }
   | { at: "round"; kid: Kid; view: RoundView; isNew: boolean };
 
 function Screens({
@@ -158,11 +171,13 @@ function Screens({
   const [inks] = useState(
     () => services.inks ?? createKidInks(api, inMemory())
   );
+  const [climbs] = useState(() => services.climbs ?? climbsInMemory());
   const [place, setPlace] = useState<Place>(() => firstPlace(masquerade, inks));
   const [as] = useState(masquerade);
   const shownKid = "kid" in place ? place.kid : null;
   useEffect(() => {
-    as?.onShown({ at: place.at === "ink" ? "home" : place.at, kid: shownKid });
+    const at = place.at === "ink" || place.at === "play" ? "home" : place.at;
+    as?.onShown({ at, kid: shownKid });
   }, [as, place.at, shownKid]);
   const { isUpdateReady, update } = useGameUpdate("dunno", {
     saveNow: saveNothing,
@@ -247,6 +262,16 @@ function Screens({
       );
       break;
     }
+    case "play":
+      screen = (
+        <Ledges
+          kidId={place.kid.id}
+          climbs={climbs}
+          voice={voice}
+          onLeave={() => setPlace(place.home)}
+        />
+      );
+      break;
     case "home":
       screen = (
         <KidHome
@@ -255,6 +280,7 @@ function Screens({
           api={api}
           voice={voice}
           finished={place.finished}
+          hasStopped={place.hasStopped}
           named={place.named}
           onRound={(view, isNew) =>
             setPlace({ at: "round", kid: place.kid, view, isNew })
@@ -263,6 +289,10 @@ function Screens({
           onInk={() => {
             void voice.say("Pick my ink.");
             setPlace({ at: "ink", kid: place.kid, home: place });
+          }}
+          onPlay={() => {
+            voice.hush();
+            setPlace({ at: "play", kid: place.kid, home: place });
           }}
           onRefused={refused}
         />
@@ -284,6 +314,16 @@ function Screens({
               finished,
             })
           }
+          onStop={() => {
+            voice.hush();
+            setPlace({
+              at: "home",
+              kid: place.kid,
+              named: Promise.resolve(),
+              finished: null,
+              hasStopped: true,
+            });
+          }}
           onLeave={toKids}
           onSignedOut={signedOut}
           onRound={as?.onRound}
@@ -299,7 +339,7 @@ function Screens({
     >
       <RootSize />
       {screen}
-      {isUpdateReady && !as && place.at !== "round" && (
+      {isUpdateReady && !as && place.at !== "round" && place.at !== "play" && (
         <UpdatePill
           onUpdate={update}
           detail="It only takes a moment."
@@ -335,6 +375,8 @@ interface RoundProps {
   view: RoundView;
   isNew: boolean;
   onOver: (view: RoundView) => void;
+  /** Home, where there are games too, and this round to come back to. */
+  onStop: () => void;
   onLeave: () => void;
   onSignedOut: () => void;
   onRound?: (round: RoundStore | null) => void;
@@ -346,6 +388,7 @@ function Round({
   view,
   isNew,
   onOver,
+  onStop,
   onLeave,
   onSignedOut,
   onRound,
@@ -366,5 +409,5 @@ function Round({
     return () => onRound?.(null);
   }, [onRound, round]);
   if (!round) return null;
-  return <RoundScreen round={round} onLeave={onLeave} />;
+  return <RoundScreen round={round} onLeave={onStop} />;
 }
