@@ -15,7 +15,7 @@ export function Ground({ className = "" }: { className?: string }) {
       aria-hidden="true"
       className={`pointer-events-none absolute inset-0 -z-10 ${className}`}
     >
-      <span className="absolute inset-x-0 top-1 bottom-0 bg-dunno-shade" />
+      <span className="pointer-events-none absolute inset-x-0 top-1 bottom-0 bg-dunno-shade" />
       <svg
         viewBox="0 0 1000 16"
         preserveAspectRatio="none"

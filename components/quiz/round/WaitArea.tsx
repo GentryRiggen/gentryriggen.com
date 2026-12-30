@@ -177,6 +177,7 @@ export default function WaitArea({
     <div
       role="status"
       data-testid="wait"
+      // safe-area-ok: its bottom row pads by --floor, which clears the home bar
       className="dunno-rise absolute inset-x-0 bottom-0 flex h-[calc(var(--band)+10rem)] flex-col sm:h-[calc(var(--band)+13rem)] dunno-wide:h-full"
     >
       <div

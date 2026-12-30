@@ -38,7 +38,7 @@ export default function Asking({
     >
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 -z-10 hidden h-(--band) dunno-wide:block"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 hidden h-(--band) dunno-wide:block"
       >
         <span className="relative isolate block h-full">
           <Ground />

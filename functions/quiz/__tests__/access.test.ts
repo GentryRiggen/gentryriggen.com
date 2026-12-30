@@ -62,6 +62,7 @@ describe("who may call what", () => {
     expect(status).toBeLessThan(300);
     expect((await home.kids.doc(KID).get()).data()).toEqual({
       ...before,
+      focus: [],
       color: "midnight",
     });
     const { body } = await t.bench.parent("GET", "/parent/kids");
