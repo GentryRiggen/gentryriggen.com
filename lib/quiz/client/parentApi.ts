@@ -4,6 +4,8 @@ import type {
   Device,
   KidColor,
   LookedAt,
+  NewNote,
+  Note,
   ParentKid,
   ParentRound,
   Pretended,
@@ -64,6 +66,11 @@ export interface ParentApi {
   pairCode(): Promise<ParentReply<{ code: string; expiresAt: number }>>;
   devices(): Promise<ParentReply<{ devices: Device[] }>>;
   unpair(id: string): Promise<ParentReply<object>>;
+  // What the grown-up has to say about the game.
+  notes(): Promise<ParentReply<{ notes: Note[] }>>;
+  addNote(note: NewNote): Promise<ParentReply<{ id: string }>>;
+  addNoteClip(id: string, wav: Blob): Promise<ParentReply<object>>;
+  deleteNote(id: string): Promise<ParentReply<object>>;
   // Trying it out. Nothing of it is kept, here or there.
   /** Wakes the function's ears. Nobody waits for it. */
   tryWarm(): void;
@@ -184,6 +191,11 @@ export function createParentApi(base: string, session: Session): ParentApi {
     pairCode: () => call("POST", "/parent/pair-code"),
     devices: () => call("GET", "/parent/devices"),
     unpair: (deviceId) => call("DELETE", `/parent/devices/${id(deviceId)}`),
+    notes: () => call("GET", "/parent/notes"),
+    addNote: (note) => call("POST", "/parent/notes", note),
+    addNoteClip: (noteId, wav) =>
+      call("POST", `/parent/notes/${id(noteId)}/clip`, wav),
+    deleteNote: (noteId) => call("DELETE", `/parent/notes/${id(noteId)}`),
     tryWarm: () => {
       void call("GET", "/parent/try/warm");
     },

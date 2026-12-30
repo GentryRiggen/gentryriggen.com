@@ -6,7 +6,7 @@ export const TABS = [
   // Links to it are older than its name.
   ["rounds", "Today"],
   ["children", "Children"],
-  ["try", "Try it"],
+  ["try", "Practice"],
   ["setup", "Set up"],
 ] as const;
 

@@ -56,8 +56,8 @@ The parent's side
 - A round sent back from another phone can be reported as yours (`useSend.ts`).
 - Leaving the app while an approval is on its way can say "changed" instead of "approved".
 
-- "Try it" isn't in the day's limit of 300, since it must not use up the children's. Only OpenRouter's monthly limit holds it.
-- "Try it" can't be played on the children's iPad, as no grown-up signs in there. On a phone the tools take a line of the screen.
+- Practice isn't in the day's limit of 300, since it must not use up the children's. Only OpenRouter's monthly limit holds it.
+- Practice can't be played on the children's iPad, as no grown-up signs in there. An iPad of the grown-up's shows just what theirs does.
 
 Privacy and safety
 

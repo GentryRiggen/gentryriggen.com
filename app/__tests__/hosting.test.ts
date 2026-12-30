@@ -10,6 +10,7 @@ interface Hosting {
   target: string;
   public: string;
   headers: { source: string; headers: Header[] }[];
+  redirects?: { source: string; destination: string; type: number }[];
 }
 
 const firebaseJson = JSON.parse(
@@ -82,30 +83,23 @@ describe("Hardpoint caching", () => {
   });
 });
 
-describe("Flamelings caching", () => {
-  it.each([
-    "/flamelings",
-    "/flamelings.html",
-    "/flamelings/versions",
-    "/flamelings/versions.html",
-    "/flamelings-sw.js",
-    "/flamelings.webmanifest",
-    "/flamelings/version.json",
-    "/flamelings-icons/**",
-  ])("%s is revalidated, so deploys land", (source) => {
-    expect(headersFor(target("main"), source)).toContainEqual({
+describe("retired games", () => {
+  it.each(["/flamelings", "/ever-onward", "/little-machines"])(
+    "%s goes to the home page",
+    (source) => {
+      expect(target("main").redirects).toContainEqual({
+        source,
+        destination: "/",
+        type: 302,
+      });
+    }
+  );
+
+  it("revalidates the worker that cleans up after Flamelings", () => {
+    expect(headersFor(target("main"), "/flamelings-sw.js")).toContainEqual({
       key: "Cache-Control",
       value: "no-cache",
     });
-  });
-});
-
-describe("Flamelings icon caching order", () => {
-  it("lists the icons rule after the year-long image rule so it wins", () => {
-    const sources = target("main").headers.map((h) => h.source);
-    expect(sources.indexOf("/flamelings-icons/**")).toBeGreaterThan(
-      sources.findIndex((s) => s.startsWith("**/*.@("))
-    );
   });
 });
 

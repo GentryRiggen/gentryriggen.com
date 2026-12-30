@@ -9,6 +9,7 @@ import type {
   AnswerRecord,
   EarlierGo,
   KidColor,
+  Note,
   RoundStatus,
   Services,
 } from "@/lib/quiz/api";
@@ -207,6 +208,7 @@ export function family(db: Firestore, familyId: string) {
     rounds: typed<RoundDoc>(doc.collection("rounds")),
     answers: typed<AnswerDoc>(doc.collection("answers")),
     devices: typed<DeviceDoc>(doc.collection("devices")),
+    notes: typed<Omit<Note, "id">>(doc.collection("notes")),
     seen: (kidId: string) => typed<Seen>(kids.doc(kidId).collection("seen")),
   };
 }

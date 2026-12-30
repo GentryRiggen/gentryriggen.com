@@ -20,14 +20,12 @@ service cloud.firestore {
       return d.keys().hasOnly(['ts', 'site', 'path', 'ref', 'device', 'browser', 'os', 'screen', 'tz', 'vid'])
         && d.keys().hasAll(['ts', 'site', 'path', 'ref', 'device', 'browser', 'os', 'screen', 'tz', 'vid'])
         && d.ts == request.time
-        && d.site in ['home', 'ship-builder', 'plane-builder', 'planet-smasher', 'ever-onward', 'flamelings', 'shipwreck', 'bug-safari']
+        && d.site in ['home', 'ship-builder', 'plane-builder', 'planet-smasher', 'shipwreck', 'bug-safari']
         && d.path is string
         && ((d.site == 'home' && d.path == '/')
           || (d.site == 'ship-builder' && d.path.matches('^/ship-builder(/.*)?$'))
           || (d.site == 'plane-builder' && d.path.matches('^/plane-builder(/.*)?$'))
           || (d.site == 'planet-smasher' && d.path.matches('^/planet-smasher(/.*)?$'))
-          || (d.site == 'ever-onward' && d.path.matches('^/ever-onward(/.*)?$'))
-          || (d.site == 'flamelings' && d.path.matches('^/flamelings(/.*)?$'))
           || (d.site == 'shipwreck' && d.path.matches('^/shipwreck(/.*)?$'))
           || (d.site == 'bug-safari' && d.path.matches('^/bug-safari(/.*)?$')))
         && d.path is string && d.path.size() > 0 && d.path.size() <= 200
@@ -540,49 +538,6 @@ service cloud.firestore {
         || (name == 'ship_shared' && p.keys().size() == 0);
     }
 
-    function validFlamelingsEvent(name, p) {
-      return (name == 'fl_visit'
-          && p.keys().hasOnly(['window', 'pets']) && p.keys().hasAll(['window', 'pets'])
-          && p.window in ['morning', 'evening', 'night']
-          && p.pets is int && p.pets >= 0 && p.pets <= 8)
-        || (name == 'fl_hatch' && p.keys().size() == 0)
-        || (name == 'fl_care'
-          && p.keys().hasOnly(['action']) && p.keys().hasAll(['action'])
-          && p.action in ['feed', 'play', 'clean', 'pet', 'gift', 'relight'])
-        || (name == 'fl_play_end'
-          && p.keys().hasOnly(['game', 'score']) && p.keys().hasAll(['game', 'score'])
-          && p.game in ['fireflies', 'marshmallow', 'logs']
-          && p.score is int && p.score >= 0 && p.score <= 99)
-        || (name == 'fl_form'
-          && p.keys().hasOnly(['form']) && p.keys().hasAll(['form'])
-          && p.form in ['cozy', 'wild', 'sparkly'])
-        || (name == 'fl_level'
-          && p.keys().hasOnly(['level', 'stage']) && p.keys().hasAll(['level', 'stage'])
-          && p.level is int && p.level >= 2 && p.level <= 99
-          && p.stage in ['spark', 'flicker', 'flame', 'blaze', 'bonfire'])
-        || (name == 'fl_state'
-          && p.keys().hasOnly(['to']) && p.keys().hasAll(['to'])
-          && p.to in ['ember', 'relit', 'out'])
-        || (name == 'fl_unlock'
-          && p.keys().hasOnly(['kind', 'via']) && p.keys().hasAll(['kind', 'via'])
-          && p.kind in ['colour', 'shape', 'eyes', 'hat', 'face', 'neck', 'emote', 'food']
-          && p.via in ['level', 'gift'])
-        || (name == 'fl_buy'
-          && p.keys().hasOnly(['kind', 'price']) && p.keys().hasAll(['kind', 'price'])
-          && p.kind in ['hat', 'face', 'neck', 'decor']
-          && p.price is int && p.price >= 0 && p.price <= 1000 && p.price % 10 == 0)
-        || (name == 'fl_happening'
-          && p.keys().hasOnly(['kind', 'done']) && p.keys().hasAll(['kind', 'done'])
-          && p.kind in ['visitor', 'rain', 'treasure', 'star', 'mushrooms', 'hatchday', 'season']
-          && p.done is int && p.done >= 0 && p.done <= 1)
-        || (name == 'fl_friend'
-          && p.keys().hasOnly(['action']) && p.keys().hasAll(['action'])
-          && p.action in ['add', 'playdate', 'visited'])
-        || (name == 'fl_share'
-          && p.keys().hasOnly(['via']) && p.keys().hasAll(['via'])
-          && p.via in ['share', 'download']);
-    }
-
     // `ship` is optional: a cached 1.0 client sends events without it.
     function validShipwreckEvent(name, p) {
       return (name == 'shipwreck_start'
@@ -635,7 +590,6 @@ service cloud.firestore {
         && d.props is map && d.props.size() <= 8
         && ((d.site == 'plane-builder' && validPlaneEvent(d.name, d.props))
           || (d.site == 'ship-builder' && validShipEvent(d.name, d.props))
-          || (d.site == 'flamelings' && validFlamelingsEvent(d.name, d.props))
           || (d.site == 'shipwreck' && validShipwreckEvent(d.name, d.props))
           || (d.site == 'bug-safari' && validBugSafariEvent(d.name, d.props)));
     }
@@ -644,90 +598,6 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create: if validGameEventId(id) && validGameEvent();
       allow update, delete: if false;
-    }
-
-    // ---- Flamelings friends --------------------------------------------
-    // flPets/{code}: a pet's public card, so friends can see its look. The
-    // code is 6 characters from a 31-letter alphabet (no 0 O 1 I L). A card
-    // holds only closed enums, small numbers and an index into the name list
-    // (nameId, never a typed name); `createdAt` is set once at create; `uid` is the owner's anonymous uid, who
-    // alone may change or delete it. Cards can be read one at a time by a
-    // signed-in player (so a code is the only way to see one) but never
-    // listed. flPets/{code}/visits/{from_day} is the playdate inbox: anyone
-    // who owns the visiting pet's card may leave one visit per pair per day,
-    // and only the card's owner can read or delete them. The enum lists mirror
-    // lib/flamelings/catalog.ts, and 150 is ONLINE_NAMES.length in
-    // lib/flamelings/online/names.ts (lib/flamelings/online/__tests__/
-    // rulesSync.test.ts checks both).
-
-    function flCode(code) {
-      return code is string && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$');
-    }
-
-    function validFlLook(l) {
-      return l is map
-        && l.keys().hasOnly(['colour', 'shape', 'eyes', 'hat', 'face', 'neck'])
-        && l.keys().hasAll(['colour', 'shape', 'eyes', 'hat', 'face', 'neck'])
-        && l.colour in ['ember', 'sky', 'lime', 'rose', 'gold', 'aqua', 'violet', 'ash']
-        && l.shape in ['flame', 'drop', 'puff', 'spark']
-        && l.eyes in ['round', 'wide', 'sharp', 'sleepy', 'dots']
-        && l.hat in ['none', 'party', 'crown', 'wizard', 'tophat', 'beanie', 'cowboy', 'propeller', 'viking', 'flower', 'pirate', 'chef', 'bunny', 'headphones', 'astronaut', 'flowerCrown', 'partyCrown', 'witch']
-        && l.face in ['none', 'sunglasses', 'glasses', 'monocle', 'mustache', 'starCheeks', 'heartGlasses', 'eyepatch', 'clownNose', 'freckles']
-        && l.neck in ['none', 'bowtie', 'scarf', 'medal', 'necklace', 'cape', 'lei', 'bandana'];
-    }
-
-    function validFlCard() {
-      let d = request.resource.data;
-      return d.keys().hasOnly(['uid', 'look', 'level', 'stage', 'form', 'nameId', 'updatedAt', 'createdAt'])
-        && d.keys().hasAll(['uid', 'look', 'level', 'stage', 'form', 'nameId', 'updatedAt', 'createdAt'])
-        && d.uid is string
-        && validFlLook(d.look)
-        && d.level is int && d.level >= 1 && d.level <= 99
-        && d.stage in ['spark', 'flicker', 'flame', 'blaze', 'bonfire']
-        && d.stage == (d.level >= 15 ? 'bonfire' : d.level >= 10 ? 'blaze' : d.level >= 6 ? 'flame' : d.level >= 3 ? 'flicker' : 'spark')
-        && d.form in ['none', 'cozy', 'wild', 'sparkly']
-        && d.nameId is int && d.nameId >= 0 && d.nameId < 150
-        && d.updatedAt == request.time;
-    }
-
-    function flCardOwner(code) {
-      return get(/databases/$(database)/documents/flPets/$(code)).data.uid;
-    }
-
-    match /flPets/{code} {
-      allow get: if request.auth != null && flCode(code);
-      allow list: if false;
-      allow create: if flCode(code)
-        && isPlayer(request.resource.data.uid)
-        && validFlCard()
-        && request.resource.data.createdAt == request.time;
-      allow update: if flCode(code)
-        && isPlayer(resource.data.uid)
-        && request.resource.data.uid == resource.data.uid
-        && validFlCard()
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.time > resource.data.updatedAt + duration.value(10, 's');
-      allow delete: if isPlayer(resource.data.uid);
-
-      match /visits/{visitId} {
-        allow create: if flCode(code)
-          && request.resource.data.keys().hasOnly(['from', 'day', 'createdAt'])
-          && request.resource.data.keys().hasAll(['from', 'day', 'createdAt'])
-          && flCode(request.resource.data.from)
-          && request.resource.data.from != code
-          && request.resource.data.day is string
-          && request.resource.data.day == dayString(request.time)
-          && visitId == request.resource.data.from + '_' + request.resource.data.day
-          && request.resource.data.createdAt == request.time
-          && isPlayer(flCardOwner(request.resource.data.from))
-          && exists(/databases/$(database)/documents/flPets/$(code));
-        // Only visits left since the card was created: a re-created card's
-        // owner cannot read what a previous owner left. A list must filter
-        // `createdAt >= <the card's createdAt>` to be allowed.
-        allow get, list, delete: if isPlayer(flCardOwner(code))
-          && resource.data.createdAt >= get(/databases/$(database)/documents/flPets/$(code)).data.createdAt;
-        allow update: if false;
-      }
     }
 
     // ---- Hardpoint duels -----------------------------------------------
@@ -954,7 +824,7 @@ service cloud.firestore {
     // (lib/account/__tests__/rulesSync.test.ts checks).
 
     function cloudSlug(slug) {
-      return slug in ['shipwreck', 'flamelings', 'ship-builder', 'plane-builder', 'planet-smasher', 'ever-onward', 'bug-safari'];
+      return slug in ['shipwreck', 'ship-builder', 'plane-builder', 'planet-smasher', 'bug-safari'];
     }
 
     function isOwnPlayer(uid) {

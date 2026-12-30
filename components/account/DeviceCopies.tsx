@@ -26,8 +26,6 @@ const GAMES: Record<AccountGame, () => Promise<CloudGame>> = {
     ),
   shipwreck: () =>
     import("@/lib/shipwreck/cloudSave").then((m) => m.SHIPWRECK_CLOUD),
-  flamelings: () =>
-    import("@/lib/flamelings/cloudSave").then((m) => m.FLAMELINGS_CLOUD),
   "ship-builder": () =>
     import("@/lib/ship-builder/cloudSave").then((m) => m.SHIP_BUILDER_CLOUD),
   "plane-builder": () =>
@@ -36,8 +34,6 @@ const GAMES: Record<AccountGame, () => Promise<CloudGame>> = {
     import("@/lib/planet-smasher/cloudSave").then(
       (m) => m.PLANET_SMASHER_CLOUD
     ),
-  "ever-onward": () =>
-    import("@/lib/ever-onward/cloudSave").then((m) => m.EVER_ONWARD_CLOUD),
   "bug-safari": () =>
     import("@/lib/bug-safari/cloudSave").then((m) => m.BUG_SAFARI_CLOUD),
 };

@@ -1,16 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  MAX_TRY_ITEMS,
-  type AnswerRecord,
-  type ParentKid,
-  type TryState,
-  type TryView,
-} from "@/lib/quiz/api";
-import { newClientId } from "@/lib/quiz/client/api";
+import { MAX_TRY_ITEMS, type ParentKid } from "@/lib/quiz/api";
 import type { ParentApi, ParentFailure } from "@/lib/quiz/client/parentApi";
-import { newTry, rollOne } from "@/lib/quiz/client/parentTry";
+import {
+  createPractice,
+  rollOne,
+  type Played,
+} from "@/lib/quiz/client/parentTry";
 import {
   failureWords,
   HEARD_WORDS,
@@ -34,11 +31,15 @@ import {
   TEXT_BUTTON,
 } from "./look";
 import Mark from "./Mark";
-import TryRound from "./TryRound";
+import Notes from "./Notes";
+import PracticeApp, { type Masked } from "./PracticeApp";
 import { Fold, Heading, KidDot, Pending, Trouble } from "./ui";
 import { useAct } from "./useAct";
 import { useLoad } from "./useLoad";
 import { useQuestionFilter } from "./useQuestionFilter";
+
+/** As long as the children's app waits for a name. */
+const NAME_MS = 2_000;
 
 interface TryOutProps {
   api: ParentApi;
@@ -58,7 +59,7 @@ export default function TryOut(props: TryOutProps) {
   if (kids.length === 0) {
     return (
       <section className="space-y-3">
-        <Heading>Try it yourself</Heading>
+        <Heading>Practice</Heading>
         <p>Add a child first. Then you can play as them.</p>
         <button type="button" onClick={onChildren} className={MAIN_BUTTON}>
           Add a child
@@ -71,11 +72,6 @@ export default function TryOut(props: TryOutProps) {
   ) : (
     <Pending failure={questions.failure} onAgain={questions.again} />
   );
-}
-
-interface Played {
-  state: TryState;
-  heard: AnswerRecord[];
 }
 
 function Setting({
@@ -94,12 +90,19 @@ function Setting({
   /** Chosen by hand, so being somebody else doesn't deal others. */
   const [isChosen, setIsChosen] = useState(ids.length > 0);
   const [failure, setFailure] = useState<ParentFailure | null>(null);
-  const [playing, setPlaying] = useState<TryView | null>(null);
+  const [playing, setPlaying] = useState<Masked | null>(null);
   const [played, setPlayed] = useState<Played | null>(null);
   const [voice] = useState(createVoice);
   const { act, isBusy } = useAct();
   /** Seen already, so that rolling brings others. */
   const seen = useRef<string[]>(ids);
+
+  const remember = useCallback((dealt: string[]) => {
+    // Any again means that they have all been round.
+    seen.current = dealt.some((id) => seen.current.includes(id))
+      ? dealt
+      : [...seen.current, ...dealt];
+  }, []);
 
   const deal = useCallback(
     async (kidId: string) => {
@@ -108,13 +111,11 @@ function Setting({
       setFailure(reply.ok ? null : reply);
       if (!reply.ok) return;
       const { questionIds } = reply.value;
-      seen.current = questionIds.some((id) => seen.current.includes(id))
-        ? questionIds
-        : [...seen.current, ...questionIds];
+      remember(questionIds);
       setIds(questionIds);
       setIsChosen(false);
     },
-    [act, api]
+    [act, api, remember]
   );
 
   const [first] = useState({ kidId: kid.id, isChosen });
@@ -136,14 +137,29 @@ function Setting({
     return next?.id ?? null;
   }
 
-  async function play(which: string[]) {
-    // Said inside the tap: iOS only lets a voice start from one.
-    void voice.say(kid.name);
-    const state = newTry(newClientId(), which);
-    const reply = await act(() => api.tryShow(state));
-    if (!reply) return;
-    setFailure(reply.ok ? null : reply);
-    if (reply.ok) setPlaying(reply.value);
+  function play(which: string[]) {
+    // These are for the first round of the child they were chosen for.
+    let first: string[] | null = which;
+    const idsFor = async (kidId: string) => {
+      if (first && kidId === kid.id) {
+        const questionIds = first;
+        first = null;
+        return { ok: true as const, value: { questionIds } };
+      }
+      const reply = await api.tryDeal(kidId, seen.current);
+      if (reply.ok) remember(reply.value.questionIds);
+      return reply;
+    };
+    setPlayed(null);
+    setPlaying({
+      practice: createPractice(api, kids, idsFor),
+      kid,
+      // Said inside the tap: iOS only lets a voice start from one.
+      named: Promise.race([
+        voice.say(kid.name),
+        new Promise((done) => setTimeout(done, NAME_MS)),
+      ]),
+    });
   }
 
   const count = ids.length;
@@ -151,10 +167,11 @@ function Setting({
     <>
       <div hidden={playing !== null} className="max-w-2xl space-y-7">
         <section className="space-y-3">
-          <Heading>Try it yourself</Heading>
+          <Heading>Practice</Heading>
           <p>
-            Play as one of your children. Nothing you do here is saved, and
-            their rounds and marks stay as they are.
+            Dunno just as your children have it. None of it counts, and their
+            rounds and marks stay as they are. The tab at the edge has your
+            tools, and is where you say what should be better.
           </p>
           <div
             role="group"
@@ -244,7 +261,7 @@ function Setting({
           <button
             type="button"
             disabled={isBusy || count === 0}
-            onClick={() => void play(ids)}
+            onClick={() => play(ids)}
             className={`${MAIN_BUTTON} ${NAME} max-w-full`}
           >
             Play as {kid.name}
@@ -260,7 +277,7 @@ function Setting({
               questions={questions}
               ids={ids}
               isBusy={isBusy}
-              onPlay={(id) => void play([id])}
+              onPlay={(id) => play([id])}
               onAdd={(id) => {
                 setIds([...ids, id]);
                 setIsChosen(true);
@@ -268,20 +285,22 @@ function Setting({
             />
           </Fold>
         </section>
+        {/* Afresh after each time, with what was written then. */}
+        {!playing && <Notes api={api} questions={questions} />}
       </div>
 
       {playing && (
-        <TryRound
+        <PracticeApp
           api={api}
           voice={voice}
-          kid={kid}
+          kids={kids}
           questions={questions}
-          start={playing}
+          masked={playing}
           onRoll={roll}
-          onDone={(state, heard) => {
+          onLeave={(kidId) => {
             voice.hush();
+            setPlayed((kidId && playing.practice.get()[kidId]) || null);
             setPlaying(null);
-            setPlayed({ state, heard });
             window.scrollTo?.({ top: 0 });
           }}
         />
@@ -363,7 +382,7 @@ function Chooser({
 
 /** What it would have come to, had it been a child's. Only here, and only now. */
 function HowItWent({
-  played: { state, heard },
+  played: { view, heard },
   named,
 }: {
   played: Played;
@@ -373,7 +392,7 @@ function HowItWent({
     <section className="space-y-3">
       <Heading>How that went</Heading>
       <ul className={CARD}>
-        {state.items.map(({ questionId, stage, isSkipped }, i) => {
+        {view.state.items.map(({ questionId, stage, isSkipped }, i) => {
           const result = stage.at === "done" ? stage.result : null;
           return (
             <li

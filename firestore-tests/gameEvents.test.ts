@@ -246,13 +246,7 @@ describe("every event in the schema", () => {
   });
 
   it("rejects every event on any other game's site", async () => {
-    const sites = [
-      "plane-builder",
-      "ship-builder",
-      "flamelings",
-      "shipwreck",
-      "bug-safari",
-    ];
+    const sites = ["plane-builder", "ship-builder", "shipwreck", "bug-safari"];
     for (const name of GAME_EVENT_NAMES) {
       for (const other of sites.filter((s) => s !== GAME_EVENTS[name].site)) {
         await assertFails(create(anon(), docFor(name, { site: other })));
@@ -324,9 +318,7 @@ describe("the event envelope", () => {
 
   it("accepts an empty props map for the prop-less events only", async () => {
     await assertSucceeds(create(anon(), docFor("ship_shared", { props: {} })));
-    await assertSucceeds(create(anon(), docFor("fl_hatch", { props: {} })));
     await assertFails(create(anon(), docFor("flight_end", { props: {} })));
-    await assertFails(create(anon(), docFor("fl_visit", { props: {} })));
   });
 
   it("accepts only UUIDv4-shaped document ids", async () => {
@@ -368,140 +360,6 @@ describe("the event envelope", () => {
     await assertFails(create(anon(), flightEnd({ world: { a: 1 } })));
     await assertFails(create(anon(), flightEnd({ world: ["meadow"] })));
     await assertFails(create(anon(), flightEnd({ dist: [1] })));
-  });
-});
-
-describe("flamelings specifics", () => {
-  it("takes the pet count of a full shelf and no more", async () => {
-    const visit = (pets: number) =>
-      docFor("fl_visit", { props: { window: "night", pets } });
-    await assertSucceeds(create(anon(), visit(0)));
-    await assertSucceeds(create(anon(), visit(8)));
-    await assertFails(create(anon(), visit(9)));
-  });
-
-  it("only takes levels from 2 to 99 and a stage name", async () => {
-    const level = (n: number, stage = "spark") =>
-      docFor("fl_level", { props: { level: n, stage } });
-    await assertSucceeds(create(anon(), level(2)));
-    await assertSucceeds(create(anon(), level(99, "bonfire")));
-    await assertFails(create(anon(), level(1)));
-    await assertFails(create(anon(), level(100)));
-    await assertFails(create(anon(), level(5, "Rex the Flame")));
-  });
-
-  it("takes a shop purchase as a kind and a price in tens up to 1000", async () => {
-    const buy = (kind: string, price: number) =>
-      docFor("fl_buy", { props: { kind, price } });
-    await assertSucceeds(create(anon(), buy("hat", 30)));
-    await assertSucceeds(create(anon(), buy("decor", 400)));
-    await assertSucceeds(create(anon(), buy("neck", 1000)));
-    await assertFails(create(anon(), buy("hat", 35)));
-    await assertFails(create(anon(), buy("hat", 1010)));
-    await assertFails(create(anon(), buy("hat", -10)));
-    await assertFails(create(anon(), buy("emote", 30)));
-    await assertFails(create(anon(), buy("pirate", 30)));
-    await assertFails(
-      create(anon(), docFor("fl_buy", { props: { kind: "hat" } }))
-    );
-    await assertFails(
-      create(
-        anon(),
-        docFor("fl_buy", { props: { kind: "hat", price: 30, item: "pirate" } })
-      )
-    );
-  });
-
-  it("takes a happening as one of seven kinds and a started or done flag", async () => {
-    const happening = (kind: string, done: number) =>
-      docFor("fl_happening", { props: { kind, done } });
-    for (const kind of [
-      "visitor",
-      "rain",
-      "treasure",
-      "star",
-      "mushrooms",
-      "hatchday",
-      "season",
-    ]) {
-      await assertSucceeds(create(anon(), happening(kind, 0)));
-      await assertSucceeds(create(anon(), happening(kind, 1)));
-    }
-    await assertFails(create(anon(), happening("owl", 1)));
-    await assertFails(create(anon(), happening("visitor", 2)));
-    await assertFails(create(anon(), happening("visitor", -1)));
-    await assertFails(
-      create(anon(), docFor("fl_happening", { props: { kind: "visitor" } }))
-    );
-    await assertFails(
-      create(
-        anon(),
-        docFor("fl_happening", {
-          props: { kind: "visitor", done: 1, who: "owl" },
-        })
-      )
-    );
-  });
-
-  it("takes a mini-game round as one of three games and a score up to 99", async () => {
-    const round = (game: string, score: number) =>
-      docFor("fl_play_end", { props: { game, score } });
-    for (const game of ["fireflies", "marshmallow", "logs"]) {
-      await assertSucceeds(create(anon(), round(game, 0)));
-      await assertSucceeds(create(anon(), round(game, 99)));
-    }
-    await assertFails(create(anon(), round("chess", 5)));
-    await assertFails(create(anon(), round("logs", 100)));
-    await assertFails(create(anon(), round("logs", -1)));
-    // The old shape (a score alone) is no longer valid.
-    await assertFails(
-      create(anon(), docFor("fl_play_end", { props: { score: 5 } }))
-    );
-  });
-
-  it("takes a grown-up form as one of three names and nothing else", async () => {
-    for (const form of ["cozy", "wild", "sparkly"]) {
-      await assertSucceeds(
-        create(anon(), docFor("fl_form", { props: { form } }))
-      );
-    }
-    await assertFails(
-      create(anon(), docFor("fl_form", { props: { form: "Rex" } }))
-    );
-    await assertFails(create(anon(), docFor("fl_form", { props: {} })));
-    await assertFails(
-      create(
-        anon(),
-        docFor("fl_form", { props: { form: "cozy", name: "Sparky" } })
-      )
-    );
-  });
-
-  it("takes only the two ways a picture leaves, never a name or a file", async () => {
-    for (const via of ["share", "download"]) {
-      await assertSucceeds(
-        create(anon(), docFor("fl_share", { props: { via } }))
-      );
-    }
-    await assertFails(
-      create(anon(), docFor("fl_share", { props: { via: "x" } }))
-    );
-    await assertFails(create(anon(), docFor("fl_share", { props: {} })));
-    await assertFails(
-      create(
-        anon(),
-        docFor("fl_share", { props: { via: "share", name: "Sparky" } })
-      )
-    );
-  });
-
-  it("never lets a typed name ride along", async () => {
-    await assertFails(
-      create(anon(), docFor("fl_hatch", { props: { name: "Sparky" } }))
-    );
-    await assertFails(
-      create(anon(), docFor("fl_care", { props: { action: "Sparky" } }))
-    );
   });
 });
 

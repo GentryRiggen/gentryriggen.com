@@ -176,6 +176,23 @@ describe("getting in", () => {
     expect(screen.getByText(ASK.say)).toBeInTheDocument();
   });
 
+  it("shows the grown-up's note, and reads it out", async () => {
+    const { api, say } = await open(null);
+    const text = "I heard you. Great explaining!";
+    api.round.mockResolvedValue({
+      ok: true,
+      value: {
+        round: view({ status: "approved", ask: null }),
+        cheer: { text },
+      },
+    });
+    tap(button("Robin"));
+    await settle();
+    expect(screen.getByText("A note from your grown-up")).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(lastOf(say)).toMatch(/^Approved! Your grown-up says: I heard you/);
+  });
+
   it("never puts the next child in the last one's round", async () => {
     const { api, say } = await open(null);
     for (const reply of [
@@ -274,10 +291,7 @@ describe("getting in", () => {
 
 describe("before and after a round", () => {
   it.each([
-    [
-      view({ status: "waiting", ask: null, lead: "Yes!" }),
-      "Sent to your grown-up",
-    ],
+    [view({ status: "waiting", ask: null, lead: "Yes!" }), "That’s a round!"],
     [view({ status: "approved", ask: null, lead: "Yes!" }), "Approved!"],
     [view({ status: "redo", index: 0 }), "Have another go at these"],
   ])("%#: %s", async (round, title) => {
@@ -301,6 +315,31 @@ describe("before and after a round", () => {
       expect(button("Okay")).toBeInTheDocument();
     }
   );
+
+  it("goes on to another round while the last one waits", async () => {
+    const { api } = await play(view({ status: "waiting", ask: null }));
+    tap(button("Another round"));
+    await settle();
+    expect(api.start).toHaveBeenCalledWith("robin");
+    expect(screen.getByText(ASK.say)).toBeInTheDocument();
+  });
+
+  it("has had enough, warmly, when three of them wait", async () => {
+    const waiting = view({ status: "waiting", ask: null });
+    const { api, say } = await play(waiting);
+    api.start.mockResolvedValueOnce({
+      ok: false,
+      why: "waiting",
+      round: waiting,
+    });
+    tap(button("Another round"));
+    await settle();
+    const name = "That’s plenty for now";
+    expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    expect(lastOf(say)).toMatch(/^That’s plenty for now/);
+    expect(screen.queryByRole("button", { name: "Another round" })).toBeNull();
+    expect(button("Okay")).toBeInTheDocument();
+  });
 
   it("finds out about the approval by itself", async () => {
     const { api } = await play(view({ status: "waiting", ask: null }));

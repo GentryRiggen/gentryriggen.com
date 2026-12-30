@@ -36,12 +36,7 @@ describe("GameGallery", () => {
       expect.stringContaining("Ship Builder"),
       expect.stringContaining("Hardpoint"),
     ]);
-    for (const name of [
-      "Flamelings",
-      "Planet Smasher",
-      "Plane Builder",
-      "Ever Onward",
-    ]) {
+    for (const name of ["Planet Smasher", "Plane Builder"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
   });

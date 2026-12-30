@@ -27,6 +27,14 @@ import {
   listForParent,
   listKids,
 } from "./kids";
+import {
+  addNote,
+  addNoteClip,
+  deleteNote,
+  listNotes,
+  noteBody,
+  readNoteClip,
+} from "./notes";
 import { createPairCode, listDevices, pair } from "./pairing";
 import { listRounds, readClip, readRound } from "./parentRounds";
 import { type Given } from "./reserve";
@@ -363,6 +371,39 @@ export const ROUTES: Route[] = [
         given: given(request),
       });
     },
+  },
+  // What the parent has to say about the game.
+  {
+    method: "GET",
+    path: "/parent/notes",
+    who: "parent",
+    run: async ({ home }) => ({ notes: await listNotes(home) }),
+  },
+  {
+    method: "POST",
+    path: "/parent/notes",
+    who: "parent",
+    run: ({ app, home, request }) =>
+      addNote(app, home, jsonBody(request, noteBody)),
+  },
+  {
+    method: "POST",
+    path: "/parent/notes/:id/clip",
+    who: "parent",
+    run: ({ app, home, ids, request }) =>
+      addNoteClip(app, home, ids[0], request.body),
+  },
+  {
+    method: "GET",
+    path: "/parent/notes/:id/clip",
+    who: "parent",
+    run: ({ app, home, ids }) => readNoteClip(app, home, ids[0]),
+  },
+  {
+    method: "DELETE",
+    path: "/parent/notes/:id",
+    who: "parent",
+    run: ({ app, home, ids }) => deleteNote(app, home, ids[0]),
   },
   {
     method: "POST",

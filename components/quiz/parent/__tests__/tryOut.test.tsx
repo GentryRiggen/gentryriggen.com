@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import type { TryState, TryView } from "@/lib/quiz/api";
+import userEvent from "@testing-library/user-event";
+import type { Note, TryState, TryView } from "@/lib/quiz/api";
 import type { LessonStep, Question } from "@/lib/quiz/types";
 import { button, calls, open, press, setUp, world } from "./parentHarness";
 
@@ -31,6 +32,8 @@ const made = (n: number): Question => ({
 });
 const ALL = [1, 2, 3, 4].map(made);
 
+let notes: Note[] = [];
+
 /** The function's part, as far as the page can tell. */
 function view(state: TryState): TryView {
   const index = state.items.findIndex(
@@ -57,6 +60,7 @@ function view(state: TryState): TryView {
 
 beforeEach(() => {
   setUp();
+  notes = [];
   world.questions = ALL;
   world.more = (call, body) => {
     switch (call) {
@@ -64,6 +68,10 @@ beforeEach(() => {
         return { questionIds: [ALL[0].id, ALL[1].id] };
       case "POST /parent/try/show":
         return view(body as TryState);
+      case "GET /parent/notes":
+        return { notes };
+      case "POST /parent/notes":
+        return { id: "n9" };
       case "POST /parent/try/pretend": {
         const { state } = body as { state: TryState };
         const items = state.items.map((item, i) =>
@@ -82,18 +90,18 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 const lines = () =>
-  within(screen.getByRole("list"))
+  within(screen.getAllByRole("list")[0])
     .getAllByRole("listitem")
     .map((one) => one.textContent);
 
 async function openTry() {
   await open();
-  await press("Try it");
+  await press("Practice");
   await screen.findByRole("button", { name: "Play as Robin" });
   await waitFor(() => expect(button("Play as Robin")).toBeEnabled());
 }
 
-describe("trying it out", () => {
+describe("practice", () => {
   it("deals a round, rolls one, takes one out, and adds another", async () => {
     await openTry();
     expect(lines()).toHaveLength(2);
@@ -109,42 +117,107 @@ describe("trying it out", () => {
     expect(add).toBeEnabled();
   });
 
-  it("plays as them, pretends, goes about, and says how that went", async () => {
+  it("is the children's own app, from their first screen to the last", async () => {
     await openTry();
     await press("Play as Robin");
-    const tools = await screen.findByRole("complementary", {
+    const app = within(screen.getByTestId("dunno-practice"));
+    expect(await app.findByText("Hi, Robin!")).toBeVisible();
+    await press("Let’s go");
+    expect(await app.findByText("What is 1 and 1?")).toBeVisible();
+
+    await press("Your tools and notes");
+    const tools = screen.getByRole("complementary", {
       name: "For the grown-up",
     });
-    expect(
-      within(screen.getByTestId("dunno-try")).getByText("What is 1 and 1?")
-    ).toBeVisible();
     expect(tools).toHaveTextContent("Right answer: 2");
-    await waitFor(() => expect(within(tools).getByText("Right")).toBeEnabled());
+    await waitFor(() => expect(button("Right")).toBeEnabled());
     await press("Right");
     expect(calls("POST /parent/try/pretend")[0].body).toMatchObject({
       as: "right",
     });
+    await press("Your tools and notes");
     await waitFor(() => expect(tools).toHaveTextContent("Question 2 of 2"));
     await press("Lesson, part 2");
-    // The screen begins afresh there.
     expect(calls("POST /parent/try/show").at(-1)!.body).toMatchObject({
       items: [
         { stage: { at: "done" } },
         { stage: { at: "lesson", step: 1, tries: 0 } },
       ],
     });
-    await screen.findByRole("button", { name: "Stop for now" });
-    await press("Stop for now");
+    await press("Your tools and notes");
+    await waitFor(() => expect(button("Skip it")).toBeEnabled());
+    await press("Skip it");
+    expect(await app.findByText("That’s a round!")).toBeVisible();
+    await press("Your tools and notes");
+    await press("Approve it");
+    expect(await app.findByText("Approved!")).toBeVisible();
+
+    await press("Your tools and notes");
+    await press("Leave practice");
     expect(
       await screen.findByRole("heading", { name: "How that went" })
     ).toBeVisible();
     expect(screen.getByText("Knew it")).toBeVisible();
-    expect(screen.getByText("Not finished")).toBeVisible();
     // Nothing of a child's was touched.
     const changed = world.sent.filter(
       ({ call }) => !/^GET |\/parent\/try\//.test(call)
     );
     expect(changed).toEqual([]);
+  });
+
+  it("takes a note of where they are", async () => {
+    await openTry();
+    await press("Play as Robin");
+    await press("Let’s go").catch(() => undefined);
+    await screen.findByText("What is 1 and 1?");
+    await press("Your tools and notes");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "What should be better?" }),
+      "Too easy"
+    );
+    await press("This question");
+    await press("Save note");
+    expect(await screen.findByText("Saved. Thank you.")).toBeVisible();
+    expect(calls("POST /parent/notes")[0].body).toMatchObject({
+      text: "Too easy",
+      kind: "question",
+      about: {
+        screen: "round asking",
+        kidId: "robin",
+        questionId: ALL[0].id,
+        stage: "ask",
+        say: "What is 1 and 1?",
+        last: null,
+      },
+    });
+  });
+
+  it("lists the notes, and lets one go", async () => {
+    notes = [
+      {
+        id: "n1",
+        at: Date.now(),
+        hasClip: false,
+        text: "The letters are small",
+        kind: "screen",
+        about: {
+          screen: "kids",
+          kidId: null,
+          questionId: null,
+          stage: null,
+          say: null,
+          last: null,
+          version: "1",
+          width: 1,
+          height: 1,
+          browser: "",
+        },
+      },
+    ];
+    await openTry();
+    expect(await screen.findByText("The letters are small")).toBeVisible();
+    await press("Delete");
+    expect(calls("DELETE /parent/notes/n1")).toHaveLength(1);
   });
 
   it("opens at one question, from the list of all of them", async () => {

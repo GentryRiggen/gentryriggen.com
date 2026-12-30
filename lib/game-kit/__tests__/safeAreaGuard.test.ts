@@ -20,8 +20,6 @@ import path from "path";
  */
 export const GAME_DIRS = [
   "components/hardpoint",
-  "components/ever-onward",
-  "components/flamelings",
   "components/shipwreck",
   "components/account",
   "components/planet-smasher",

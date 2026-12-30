@@ -46,7 +46,7 @@ describe("sendLink", () => {
         ({ ok: true, status: 200, json: async () => ({}) }) as Response
     );
     const result = await sendLink(
-      { ...request, from: "flamelings" },
+      { ...request, from: "planet-smasher" },
       {
         fetchImpl: fetchImpl as unknown as typeof fetch,
         getAppCheckHeaders: async () => ({ "X-Firebase-AppCheck": "t" }),
@@ -62,7 +62,7 @@ describe("sendLink", () => {
     });
     expect(new URL(body.continueUrl).host).toBe("gentryriggen.com");
     expect(new URL(body.continueUrl).searchParams.get("from")).toBe(
-      "flamelings"
+      "planet-smasher"
     );
     expect(init?.headers).toMatchObject({ "X-Firebase-AppCheck": "t" });
   });

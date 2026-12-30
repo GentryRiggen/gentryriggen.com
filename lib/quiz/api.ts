@@ -340,6 +340,53 @@ export interface TryAnswer extends TryView {
   heard: AnswerRecord | null;
 }
 
+/** What a note is about, if they say. */
+export const NOTE_KINDS = [
+  "question",
+  "hearing",
+  "judging",
+  "screen",
+  "idea",
+] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+
+/** Something the parent wrote about the game while playing as a child. */
+export interface NewNote {
+  text: string;
+  kind: NoteKind | null;
+  /** Where they were, so that it can be found again. */
+  about: {
+    screen: string;
+    kidId: string | null;
+    questionId: string | null;
+    stage: string | null;
+    say: string | null;
+    /** The last thing they answered, and what was made of it. */
+    last:
+      | (Pick<
+          AnswerRecord,
+          "questionId" | "stage" | "words" | "tapped" | "reason"
+        > & {
+          say: string;
+          answeredBy: string;
+          verdict: string;
+          decidedBy: string;
+          hearMs: number | null;
+        })
+      | null;
+    version: string;
+    width: number;
+    height: number;
+    browser: string;
+  };
+}
+
+export interface Note extends NewNote {
+  id: string;
+  at: number;
+  hasClip: boolean;
+}
+
 export interface Device {
   id: string;
   pairedAt: number;

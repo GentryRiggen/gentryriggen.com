@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useUpdateCheck } from "../useUpdateCheck";
 
-const URL = "/ever-onward/version.json";
+const URL = "/shipwreck/version.json";
 
 /** The deployed file: `version` as given, and a build id new every deploy. */
 function mockVersionFile(version: string, build = `build-${Math.random()}`) {
@@ -33,7 +33,7 @@ describe("useUpdateCheck", () => {
       useUpdateCheck({ versionUrl: URL, current: "1.1.0", enabled: true })
     );
     await waitFor(() => expect(result.current.isUpdateReady).toBe(true));
-    expect(fetchMock).toHaveBeenCalledWith("/ever-onward/version.json", {
+    expect(fetchMock).toHaveBeenCalledWith("/shipwreck/version.json", {
       cache: "no-store",
     });
   });

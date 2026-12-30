@@ -16,14 +16,34 @@
           "type": 301
         },
         {
+          "source": "/flamelings",
+          "destination": "/",
+          "type": 302
+        },
+        {
+          "source": "/flamelings/**",
+          "destination": "/",
+          "type": 302
+        },
+        {
+          "source": "/ever-onward",
+          "destination": "/",
+          "type": 302
+        },
+        {
+          "source": "/ever-onward/**",
+          "destination": "/",
+          "type": 302
+        },
+        {
           "source": "/little-machines",
-          "destination": "/ever-onward",
-          "type": 301
+          "destination": "/",
+          "type": 302
         },
         {
           "source": "/little-machines/**",
-          "destination": "/ever-onward",
-          "type": 301
+          "destination": "/",
+          "type": 302
         }
       ],
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
@@ -48,69 +68,6 @@
         },
         {
           "source": "/ship-builder-sw.js",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/ever-onward",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/ever-onward.html",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/ever-onward/versions.html",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/ever-onward/versions",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/ever-onward.webmanifest",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/ever-onward/version.json",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/ever-onward-icons/**",
           "headers": [
             {
               "key": "Cache-Control",
@@ -407,70 +364,7 @@
           ]
         },
         {
-          "source": "/flamelings",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/flamelings.html",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
           "source": "/flamelings-sw.js",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/flamelings/versions",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/flamelings/versions.html",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/flamelings.webmanifest",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/flamelings/version.json",
-          "headers": [
-            {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            }
-          ]
-        },
-        {
-          "source": "/flamelings-icons/**",
           "headers": [
             {
               "key": "Cache-Control",

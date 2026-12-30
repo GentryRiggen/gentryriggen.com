@@ -1,4 +1,4 @@
-import type { AnswerRecord, Concern, KidColor } from "../api";
+import type { AnswerRecord, Concern, KidColor, NoteKind } from "../api";
 import type { Result } from "../round/machine";
 import type { Level, Levels, SkillId, Subject } from "../types";
 import type { ParentFailure } from "./parentApi";
@@ -147,6 +147,14 @@ export const CONCERN_WORDS: Record<Concern, { title: string; text: string }> = {
     title: "Somebody may have been upset",
     text: "It sounded like crying or shouting. Please listen to it, if you can.",
   },
+};
+
+export const NOTE_KIND_WORDS: Record<NoteKind, string> = {
+  question: "This question",
+  hearing: "Hearing me",
+  judging: "Right or wrong",
+  screen: "The screen",
+  idea: "An idea",
 };
 
 /** For an answer that is only hard to hear. */

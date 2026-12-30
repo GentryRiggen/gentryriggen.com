@@ -15,13 +15,11 @@ points that apply.
 | Bug Safari     | 3      | 1        | 3       | 2          | –       | 2      | 2         | 3         | 76%   |
 | Shipwreck      | 2      | 2        | 2       | 2          | 1       | 3      | 3         | 2         | 71%   |
 | Plane Builder  | 3      | 2        | 1       | 3          | 1       | 2      | 3         | 1         | 67%   |
-| Ever Onward    | 2      | 2        | 2       | 2          | 2       | 2      | 3         | 1         | 67%   |
 | Ship Builder   | 2      | 2        | 2       | 2          | 1       | 3      | 3         | 0         | 63%   |
 | Planet Smasher | 2      | –        | 3       | 2          | –       | 2      | 1         | 1         | 61%   |
 | Wingworks      | 2      | 1        | 3       | 1          | 1       | 2      | 3         | 1         | 58%   |
 | Dunno          | 2      | –        | 2       | 1          | –       | 2      | –         | –         | 58%   |
-| Flamelings     | 2      | 3        | 1       | 1          | 1       | 2      | 2         | 1         | 54%   |
-| **All games**  | 77%    | 63%      | 70%     | 63%        | 43%     | 77%    | 85%       | 44%       |       |
+| **All games**  | 79%    | 56%      | 75%     | 67%        | 40%     | 79%    | 86%       | 48%       |       |
 
 Left out on purpose: danger in Planet Smasher (the player is the danger) and in
 Dunno; brave choices in Bug Safari, Planet Smasher and Dunno; combining and
@@ -31,9 +29,6 @@ secrets in Dunno, which is a quiz.
 
 One change each, small enough for one release, for the gap that matters most.
 
-- **Flamelings** (3, 4): the mini-games' shared result card
-  (`components/flamelings/GameResult.tsx`) has only Done. Add Play again and a
-  saved best ("You stacked 7. Best 9."), banking the round first.
 - **Dunno** (4): the "Sent to your grown-up" screen says nothing about the
   round. Say two true things: how many they knew and how many they learned.
   Waiting for a grown-up before the next round is by design.
@@ -45,8 +40,6 @@ One change each, small enough for one release, for the gap that matters most.
   ground dug to the core could set off a lava geyser: the glow is the clue.
 - **Ship Builder** (5): add a few gold buoys close to the rocks in Smooth
   sailing, counted apart from today's stars. A hidden cove could follow (8).
-- **Ever Onward** (1): the goal meter is an icon and a count; what it means takes
-  a tap. Say it in words where the player is looking. Its warnings lean on text.
 - **Plane Builder** (3): after a flight it is Stop!, Continue, Launch, then the
   drag, with about 2.4 s of waiting. Add Fly again, straight to the slingshot.
 - **Shipwreck** (1, 5): the aim of saving a ship sits only in the sticker book.
@@ -59,14 +52,18 @@ One change each, small enough for one release, for the gap that matters most.
 
 ## Red lines to decide on
 
-- **Flamelings, gifts:** a present belongs to a morning or evening window, and a
-  missed one is gone (`lib/flamelings/progress.ts`). Letting them wait would end
-  the pressure to check in.
-- **Flamelings, embers:** an ember nobody relights goes out after five days.
-  Bring back keeps its name, look and level but not its sparks, XP or decor, and
-  the Memory Grove does not say so.
 - **Plane Builder, daily challenge:** a countdown, and coins once a day. Mild, and
   there is no streak.
+
+## Retired
+
+Scored with the rest on 2026-12-29 and taken off the site the same day. What they
+taught is in `learnings.md`.
+
+| Game        | 1 Goal | 2 Danger | 3 Again | 4 Progress | 5 Brave | 6 Rest | 7 Combine | 8 Secrets | Score |
+| ----------- | ------ | -------- | ------- | ---------- | ------- | ------ | --------- | --------- | ----- |
+| Ever Onward | 2      | 2        | 2       | 2          | 2       | 2      | 3         | 1         | 67%   |
+| Flamelings  | 2      | 3        | 1       | 1          | 1       | 2      | 2         | 1         | 54%   |
 
 ## Not judged
 

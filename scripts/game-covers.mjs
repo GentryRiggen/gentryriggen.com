@@ -103,31 +103,6 @@ const shots = {
       await page.waitForTimeout(3000);
     },
   },
-  "ever-onward": {
-    clip: { x: 160, y: 215, width: 560, height: 350 },
-    css: '[data-testid="eo-start"] main{visibility:hidden}[data-testid="eo-start"] main svg{visibility:visible}[data-testid="eo-start"] ul svg{visibility:hidden}[data-testid="game-menu-open"],nextjs-portal{display:none}',
-    async stage(page) {
-      await page.goto(`${BASE}/ever-onward`);
-      await page.waitForTimeout(4000);
-    },
-  },
-  flamelings: {
-    clip: { x: 0, y: 190, width: 840, height: 525 },
-    css: "nextjs-portal{display:none}",
-    async stage(page) {
-      await page.goto(`${BASE}/flamelings`);
-      await page.waitForFunction(() => Boolean(window.__flamelings));
-      const evening = new Date(2026, 10, 17, 19).getTime();
-      await page.evaluate((t) => window.__flamelings.setNow(t), evening);
-      await page.getByTestId("hatch-new").click();
-      for (let i = 0; i < 5; i++) await page.getByTestId("egg").click();
-      await page.getByRole("button", { name: "Hello, little flame!" }).click();
-      await page.getByLabel("Name your flameling").fill("Pip");
-      await page.getByRole("button", { name: "Welcome home!" }).click();
-      await page.evaluate(() => window.__flamelings.quietHappenings());
-      await page.waitForTimeout(3500);
-    },
-  },
 };
 
 fs.mkdirSync(OUT, { recursive: true });

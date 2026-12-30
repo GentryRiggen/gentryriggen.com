@@ -25,11 +25,6 @@ export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
     description:
       "A realistic sinking-ship simulator. Watch the Titanic's last night unfold, or open the hull yourself and see if she stays afloat.",
   },
-  flamelings: {
-    image: "/home/games/flamelings.jpg",
-    description:
-      "Hatch a little flame pet, feed it, play with it and dress it up. Friend codes let pets visit each other.",
-  },
   "planet-smasher": {
     image: "/home/games/planet-smasher.jpg",
     description:
@@ -44,11 +39,6 @@ export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
     image: "/home/games/plane-builder.jpg",
     description:
       "Launch a plane from a slingshot, earn coins, upgrade it and fly all the way to the finish line.",
-  },
-  "ever-onward": {
-    image: "/home/games/ever-onward.jpg",
-    description:
-      "Little machines, one simple goal each. An incremental game where a lighthouse robot keeps the light on.",
   },
 };
 

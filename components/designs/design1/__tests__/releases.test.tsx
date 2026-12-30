@@ -11,7 +11,7 @@ const CHANGELOGS = {
     { version: "1.14.0", date: "2026-11-27", title: "Any ship in any wreck" },
     { version: "1.13.0", date: "2026-11-20", title: "Older" },
   ],
-  flamelings: [
+  "bug-safari": [
     { version: "2.1.1", date: "2026-11-21", title: "Patch" },
     { version: "2.1.0", date: "2026-11-27", title: "Tap to explain" },
   ],
@@ -39,8 +39,8 @@ describe("summarizeReleases", () => {
     expect(
       summary.latest.map((r) => [r.gameId, r.version, r.date, r.href])
     ).toEqual([
+      ["bug-safari", "2.1.0", "Nov 27", "/bug-safari/versions"],
       ["shipwreck", "1.14.0", "Nov 27", "/shipwreck/versions"],
-      ["flamelings", "2.1.0", "Nov 27", "/flamelings/versions"],
       ["planet-smasher", "1.0.1", "Nov 16", "/planet-smasher/versions"],
     ]);
   });
