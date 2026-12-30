@@ -26,10 +26,10 @@ import {
   SOFT,
   TEXT_BUTTON,
 } from "./look";
-import KidSkills from "./KidSkills";
+import KidProgress from "./KidProgress";
 import SetProgress from "./SetProgress";
 import SureToDelete from "./SureToDelete";
-import { ErrorLine, Heading, KidDot, Pending, Told } from "./ui";
+import { ErrorLine, Heading, KidDot, Told } from "./ui";
 import { useAct } from "./useAct";
 import { useLoad } from "./useLoad";
 
@@ -131,7 +131,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
       <Heading>Children</Heading>
       {told && <Told>{told}</Told>}
       <div
-        className={`grid grid-cols-1 items-start gap-3 ${open ? "max-w-2xl" : "lg:grid-cols-2"}`}
+        className={`grid grid-cols-1 items-start gap-3 ${open ? "max-w-2xl" : ""}`}
       >
         {listed.map((kid) => {
           const to = open !== "new" && open?.id === kid.id ? open.to : null;
@@ -162,21 +162,15 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
               </div>
               {!to && !kid.isDeleting && (
                 <div className={`mt-4 border-t pt-4 ${LINE}`}>
-                  {past.value ? (
-                    <>
-                      <KidSkills
-                        api={api}
-                        kid={kid}
-                        history={historyOf(kid.id)}
-                        onChanged={onChanged}
-                      />
-                      <SetProgress
-                        sets={setHistory(past.value.rounds, kid.id)}
-                      />
-                    </>
-                  ) : (
-                    <Pending failure={past.failure} onAgain={past.again} />
-                  )}
+                  <KidProgress
+                    api={api}
+                    kid={kid}
+                    past={past}
+                    onChanged={onChanged}
+                  />
+                  <SetProgress
+                    sets={setHistory(past.value?.rounds ?? [], kid.id)}
+                  />
                 </div>
               )}
               {kid.isDeleting && (

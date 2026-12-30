@@ -19,6 +19,7 @@ import {
 } from "@/lib/quiz/sets";
 import { levelSchema, skillIdSchema, type Levels } from "@/lib/quiz/types";
 import { answer } from "./answers";
+import { boatQuery, readBoat, readGrownBoat } from "./boat";
 import type { App, Family } from "./db";
 import { anotherQuestion, checkSet, draftSet } from "./draftSet";
 import {
@@ -300,6 +301,13 @@ export const ROUTES: Route[] = [
       return { round };
     },
   },
+  {
+    method: "GET",
+    path: "/kids/:id/boat",
+    who: "ipad",
+    run: ({ app, home, ids, request }) =>
+      readBoat(app, home, ids[0], parse(boatQuery, request.query).zone),
+  },
 
   // ---- The parent ----
   {
@@ -389,6 +397,13 @@ export const ROUTES: Route[] = [
     path: "/parent/kids/:id",
     who: "parent",
     run: ({ app, home, ids }) => deleteKid(app, home, ids[0]),
+  },
+  {
+    method: "GET",
+    path: "/parent/kids/:id/boat",
+    who: "parent",
+    run: ({ app, home, ids, request }) =>
+      readGrownBoat(app, home, ids[0], parse(boatQuery, request.query).zone),
   },
   // Sets. Drafting and looking over take most of a minute each.
   {

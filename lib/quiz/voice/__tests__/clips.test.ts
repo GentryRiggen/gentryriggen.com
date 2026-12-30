@@ -2,13 +2,24 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { recapAloud } from "@/components/quiz/EndScreen";
 import { noteAloud } from "@/components/quiz/KidHome";
+import { keyAloud } from "@/components/quiz/boat/BoatKey";
+import { roomAloud } from "@/components/quiz/boat/RoomCard";
+import { ALL_ROOMS } from "@/components/quiz/boat/rooms";
+import {
+  aloud as lineAloud,
+  boatSays,
+  todayHere,
+} from "@/components/quiz/boat/words";
+import { monthBoat, newBoat } from "@/e2e/support/boats";
 import { askAbout, checked } from "@/functions/quiz/src/checkDunno";
 import { leadFor } from "@/functions/quiz/src/leads";
 import { CHEERS } from "@/lib/quiz/client/parentToday";
+import type { Sheet } from "@/lib/quiz/boat/view";
 import { ALL_PAGES, MUDDLES, QUESTIONS } from "@/lib/quiz/curriculum";
 import type { Feedback } from "@/lib/quiz/round/machine";
 import { aloud } from "@/scripts/quiz/voice/aloud";
-import { spokenLines } from "@/scripts/quiz/voice/lines";
+import { boatTexts } from "@/scripts/quiz/voice/boat";
+import { HIGHEST, spokenLines } from "@/scripts/quiz/voice/lines";
 import { folderOf, VOICE_IDS, type VoiceId } from "../cast";
 import { clipsFor, fileName, unpack, type ClipList } from "../clips";
 import { clipKey, sentencesOf, wordsOf } from "../sentences";
@@ -81,7 +92,30 @@ function putTogether(): string[] {
       }
     }
   }
-  return texts;
+  return [...texts, ...boatTexts(HIGHEST), ...onBoard()];
+}
+
+/** Two boats as the page really gets them, today and in every month. */
+function onBoard(): string[] {
+  // Theirs is made up. What is on a sheet comes from a real question.
+  const [{ page, about }] = Object.values(ALL_PAGES);
+  const real = (sheet?: Sheet) =>
+    sheet && { ...sheet, about, ...(sheet.page && { page }) };
+  const days = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 25, 12));
+  return [new Date(), ...days].flatMap((now) =>
+    [newBoat(), monthBoat(now)].flatMap((boat) => {
+      const today = todayHere(now);
+      return [
+        lineAloud(boatSays(boat, today)),
+        keyAloud(boat),
+        ...ALL_ROOMS.map((info) => {
+          const room = boat.rooms[info.id];
+          const [then, now] = [real(room.then), real(room.now)];
+          return roomAloud(info, { ...room, then, now }, today, null);
+        }),
+      ];
+    })
+  );
 }
 
 describe.each(VOICE_IDS)("the %s's clips", (id) => {

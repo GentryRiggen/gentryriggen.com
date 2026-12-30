@@ -20,6 +20,35 @@ interface KidSkillsProps {
   onChanged: () => Promise<void>;
 }
 
+/** What rounds lean towards, or how to pick that. */
+export function WorkingOn({ focus }: { focus: readonly SkillId[] }) {
+  return (
+    <div role="status">
+      {focus.length > 0 ? (
+        <>
+          <p>
+            <span className="font-semibold">Working on: </span>
+            {workingOnWords(focus)}
+          </p>
+          <p className={`text-sm ${SOFT}`}>
+            Up to two of every five questions come from here.
+          </p>
+        </>
+      ) : (
+        <p className={`text-[0.95rem] ${SOFT}`}>
+          Pick up to three skills to work on, and rounds lean towards them.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** What is worked on with this one put on it, or taken off. */
+export const toggled = (focus: readonly SkillId[], skill: SkillId) =>
+  focus.includes(skill)
+    ? focus.filter((one) => one !== skill)
+    : [...focus, skill];
+
 /** What a child is working on, and how every skill is going. */
 export default function KidSkills({
   api,
@@ -32,23 +61,7 @@ export default function KidSkills({
   if (!kid.focus) return <SkillProgress history={history} />;
   return (
     <div className="space-y-4">
-      <div role="status">
-        {focus.length > 0 ? (
-          <>
-            <p>
-              <span className="font-semibold">Working on: </span>
-              {workingOnWords(focus)}
-            </p>
-            <p className={`text-sm ${SOFT}`}>
-              Up to two of every five questions come from here.
-            </p>
-          </>
-        ) : (
-          <p className={`text-[0.95rem] ${SOFT}`}>
-            Pick up to three skills to work on, and rounds lean towards them.
-          </p>
-        )}
-      </div>
+      <WorkingOn focus={focus} />
       {trouble && <ErrorLine>{trouble}</ErrorLine>}
       <SkillProgress
         history={history}
@@ -60,13 +73,7 @@ export default function KidSkills({
               skill={skill}
               isOn={focus.includes(skill)}
               isFull={focus.length >= MAX_FOCUS}
-              onToggle={() =>
-                void save(
-                  focus.includes(skill)
-                    ? focus.filter((one) => one !== skill)
-                    : [...focus, skill]
-                )
-              }
+              onToggle={() => void save(toggled(focus, skill))}
             />
           )
         }
@@ -75,7 +82,7 @@ export default function KidSkills({
   );
 }
 
-function WorkOn({
+export function WorkOn({
   skill,
   isOn,
   isFull,

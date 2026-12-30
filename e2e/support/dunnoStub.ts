@@ -1,5 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import type { AskView, RoundView } from "../../lib/quiz/api";
+import type { KidBoat } from "../../lib/quiz/boat/view";
 import { LOCAL_PORT } from "../../lib/quiz/localPort";
 import type { SetInvite } from "../../lib/quiz/sets";
 
@@ -145,6 +146,8 @@ export interface Stub {
   round: RoundView | null;
   /** What their grown-up wrote. Gone when a new round is started. */
   cheer: string | null;
+  /** null: the function is an older one, and knows of no boat. */
+  boat: KidBoat | null;
   /** What a grown-up has made. null: an older function, which has none. */
   sets: SetInvite[] | null;
   /** Each round begun, by its set. null: an ordinary one. */
@@ -182,12 +185,14 @@ export async function stubDunno(
   {
     round = null,
     cheer = null,
+    boat = null,
     sets = null,
     isPaired = true,
     ...outside
   }: {
     round?: RoundView | null;
     cheer?: string | null;
+    boat?: KidBoat | null;
     sets?: SetInvite[] | null;
     isPaired?: boolean;
   } & Outside = {}
@@ -195,6 +200,7 @@ export async function stubDunno(
   const stub: Stub = {
     round,
     cheer,
+    boat,
     sets,
     begun: [],
     next: [],
@@ -343,6 +349,9 @@ export async function stubDunno(
         const cheer = stub.cheer === null ? null : { text: stub.cheer };
         const sets = stub.sets ?? undefined;
         return reply({ round: stub.round, cheer, sets });
+      }
+      if (/^GET \/kids\/\w+\/boat$/.test(call) && stub.boat) {
+        return reply(stub.boat);
       }
       const [, inked] = /^POST \/kids\/(\w+)\/color$/.exec(call) ?? [];
       if (inked) {

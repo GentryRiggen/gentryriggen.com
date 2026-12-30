@@ -50,7 +50,8 @@ export default function DeleteRound({
       <p ref={question} tabIndex={-1} className={`${NAME} outline-none`}>
         <span className="font-semibold">Delete this round for good?</span> Every
         answer in it goes, with what {name} said and the recordings. It
-        can&rsquo;t be undone.
+        can&rsquo;t be undone. Only how each question went, and when, stays on
+        their boat.
       </p>
       {trouble && <ErrorLine>{trouble}</ErrorLine>}
       <div className="flex flex-wrap gap-3">

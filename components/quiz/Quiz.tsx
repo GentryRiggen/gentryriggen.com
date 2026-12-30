@@ -302,6 +302,7 @@ function Screens({
             setPlace({ at: "play", kid: place.kid, home: place });
           }}
           onRefused={refused}
+          climber={() => climbs.read(place.kid.id)}
         />
       );
       break;
