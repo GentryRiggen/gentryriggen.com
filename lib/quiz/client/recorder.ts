@@ -1,3 +1,4 @@
+import { openMeter, type Meter } from "./level";
 import type { MicRefusal } from "./mic";
 import { toWav } from "./wav";
 
@@ -22,6 +23,8 @@ export interface Recorder {
   start(): Promise<void>;
   /** The recording as a WAV. Rejects with a MicError. */
   stop(): Promise<Clip>;
+  /** How loud it is now, 0 to 1. null when it isn't running or can't tell. */
+  level(): number | null;
   /** Lets go of everything, an opening that hasn't finished included. */
   release(): void;
   /** Called when the device takes the microphone away. */
@@ -67,11 +70,18 @@ interface Take {
 export function createRecorder(): Recorder {
   let stream: MediaStream | null = null;
   let take: Take | null = null;
+  let meter: Meter | null = null;
   /** Goes up whenever what came before no longer counts. */
   let turn = 0;
 
+  function closeMeter() {
+    meter?.close();
+    meter = null;
+  }
+
   function release() {
     turn += 1;
+    closeMeter();
     const old = take;
     take = null;
     try {
@@ -150,6 +160,9 @@ export function createRecorder(): Recorder {
           if (take?.recorder === recorder) self.onLost?.();
         };
         recorder.start();
+        // After it, so that nothing of the first word is lost.
+        closeMeter();
+        meter = stream && openMeter(stream);
         // Some never say "start", but know that they are recording.
         setTimeout(() => {
           if (recorder.state === "recording") running();
@@ -161,6 +174,7 @@ export function createRecorder(): Recorder {
       const mine = take;
       const used = stream;
       take = null;
+      closeMeter();
       if (!mine) throw new MicError("broken");
       const { recorder, parts, stopped } = mine;
       // Children let go on the last word, not after it.
@@ -178,6 +192,8 @@ export function createRecorder(): Recorder {
       if (peak < SILENT_PEAK) throw new MicError("silent");
       return { wav, ms };
     },
+
+    level: () => meter?.level() ?? null,
 
     release,
   };

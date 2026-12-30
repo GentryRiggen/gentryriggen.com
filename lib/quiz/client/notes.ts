@@ -28,4 +28,4 @@ export const QUESTION_NEXT = "Here’s the question.";
 
 /** Said before the first question that is answered by talking. */
 export const HOW_TO_TALK =
-  "When you want to tell me, hold the big button down and talk. Or tap it once, talk, and tap it again.";
+  "When it’s your turn, hold the big button down and talk. The bars jump when I can hear you.";

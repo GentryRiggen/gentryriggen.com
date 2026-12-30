@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { MAX_TYPED } from "@/lib/quiz/api";
 import { READING, SLAB } from "./look";
 
 interface TypeBoxProps {
+  /** They asked for it just now: straight to the keyboard. */
+  isFocused?: boolean;
   onStart: () => void;
   onSend: (words: string) => void;
 }
 
-/** For when talking isn't working. */
-export default function TypeBox({ onStart, onSend }: TypeBoxProps) {
+/** For anybody who would sooner type, or can't be heard. */
+export default function TypeBox({ isFocused, onStart, onSend }: TypeBoxProps) {
+  const box = useRef<HTMLInputElement>(null);
+  // In the same breath as the tap, or iOS opens no keyboard.
+  useLayoutEffect(() => {
+    if (isFocused) box.current?.focus();
+  }, [isFocused]);
   const [words, setWords] = useState("");
   const isEmpty = words.trim() === "";
   return (
@@ -22,13 +29,14 @@ export default function TypeBox({ onStart, onSend }: TypeBoxProps) {
       }}
     >
       <input
+        ref={box}
         type="text"
         value={words}
         maxLength={MAX_TYPED}
         autoComplete="off"
         autoCapitalize="none"
         aria-label="Type your answer"
-        placeholder="Or type it here"
+        placeholder="Type it here"
         onChange={(event) => {
           if (words === "") onStart();
           setWords(event.target.value);

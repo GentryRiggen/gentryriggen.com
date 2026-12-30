@@ -14,7 +14,14 @@ import {
 import Choices from "./Choices";
 import Dunno, { type Pose } from "./Dunno";
 import Heading from "./Heading";
-import { CloseIcon, EarIcon, SpeakerIcon, SwapIcon } from "./icons";
+import {
+  CloseIcon,
+  EarIcon,
+  KeyboardIcon,
+  MicIcon,
+  SpeakerIcon,
+  SwapIcon,
+} from "./icons";
 import {
   BIG_BUTTON,
   DISPLAY,
@@ -327,10 +334,15 @@ function Answering({
   ask,
   state,
   round,
+  prefersTyping,
+  onPrefer,
 }: {
   ask: AskView;
   state: RoundState;
   round: RoundStore;
+  /** Kept from question to question, once they have asked for it. */
+  prefersTyping: boolean;
+  onPrefer: (typing: boolean) => void;
 }) {
   const { view, mic, picked, notice, micFailures } = state;
   const touchedAt = useRef(0);
@@ -338,8 +350,12 @@ function Answering({
   const needsAnotherWay =
     !ask.isTap &&
     (isRefused || view.offerTyping || micFailures >= MIC_FAILURES);
+  const mayChoose = !ask.isTap && view.canType && !needsAnotherWay;
+  const isTyping = mayChoose && prefersTyping;
+  // Not on the next question: a keyboard would cover it while it is read.
+  const [hasJustAsked, setHasJustAsked] = useState(false);
   // The buttons at the bottom move when another one joins them.
-  const isStray = useStray(`${isRefused} ${needsAnotherWay}`);
+  const isStray = useStray(`${isRefused} ${needsAnotherWay} ${isTyping}`);
   const isStrayPress = useStray();
   const unlessStray = (go: () => void) => () => {
     if (!isStray()) go();
@@ -376,9 +392,20 @@ function Answering({
       <div
         className={`sticky bottom-0 flex flex-col gap-3 bg-dunno-paper pt-3 pb-1 ${EDGES}`}
       >
-        {!ask.isTap && !isRefused && (
+        {isTyping && (
+          <TypeBox
+            key={view.turn}
+            isFocused={hasJustAsked}
+            onStart={round.startTyping}
+            onSend={round.type}
+          />
+        )}
+        {!ask.isTap && !isRefused && !isTyping && (
           <TalkButton
             mic={mic}
+            isReading={state.reading !== null}
+            isReadAloud={ask.isReadAloud}
+            level={round.level}
             onPress={() => {
               // Shorter: a real press must never seem to do nothing.
               if (!isStrayPress(DOUBLE_TAP_MS)) round.press();
@@ -399,6 +426,25 @@ function Answering({
                 : isLabelled && !ask.quietChoices
                   ? "Tap one to hear it"
                   : "Pick one"}
+            </button>
+          )}
+          {mayChoose && (
+            <button
+              type="button"
+              disabled={mic.at === "listening" || mic.at === "finishing"}
+              onClick={unlessStray(() => {
+                if (!isTyping) round.startTyping();
+                setHasJustAsked(true);
+                onPrefer(!isTyping);
+              })}
+              className={`${SLAB} flex min-h-20 flex-1 items-center justify-center gap-3 rounded-[1.7rem] bg-dunno-shade px-3 text-2xl sm:min-h-24 sm:gap-4 sm:rounded-[2rem] sm:px-5 sm:text-[1.7rem] leading-tight font-bold text-dunno-ink disabled:opacity-40`}
+            >
+              {isTyping ? (
+                <MicIcon className="size-9 shrink-0 sm:size-11" />
+              ) : (
+                <KeyboardIcon className="size-9 shrink-0 sm:size-11" />
+              )}
+              {isTyping ? "Talk instead" : "Type it"}
             </button>
           )}
           <button
@@ -440,6 +486,7 @@ export default function RoundScreen({
 }: RoundScreenProps) {
   const state = useSyncExternalStore(round.subscribe, round.get, round.get);
   const { view, phase } = state;
+  const [prefersTyping, setPrefersTyping] = useState(false);
   useVisibilityPause({ onHidden: round.hidden, onVisible: round.visible });
   useEffect(() => {
     // iOS may freeze the page here without ever saying it was hidden.
@@ -477,7 +524,13 @@ export default function RoundScreen({
               <Asked ask={view.ask} state={state} round={round} />
             </div>
             <div className="contents lg:block lg:py-3">
-              <Answering ask={view.ask} state={state} round={round} />
+              <Answering
+                ask={view.ask}
+                state={state}
+                round={round}
+                prefersTyping={prefersTyping}
+                onPrefer={setPrefersTyping}
+              />
             </div>
           </div>
         )}
