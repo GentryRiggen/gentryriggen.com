@@ -1,6 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import Children from "../Children";
 import { allAt } from "../KidForm";
+import type { ParentKid } from "@/lib/quiz/api";
+import type { KidChange, ParentApi } from "@/lib/quiz/client/parentApi";
 import type { LessonStep, Question } from "@/lib/quiz/types";
 import { item, round } from "@/lib/quiz/client/__tests__/parentFixtures";
 import { button, calls, open, press, setUp, tap, world } from "./parentHarness";
@@ -126,6 +129,36 @@ describe("children and iPads", () => {
     expect(calls("PATCH /parent/kids/robin")[0].body).toEqual({
       levels: { fractions: 5 },
     });
+  });
+
+  it("never takes back what moved while they were changing something else", async () => {
+    const changeKid = jest.fn<Promise<object>, [string, KidChange]>();
+    changeKid.mockResolvedValue({ ok: true, value: {} });
+    const never = () => new Promise(() => undefined);
+    const api = {
+      questions: never,
+      rounds: never,
+      boat: never,
+      changeKid,
+    } as unknown as ParentApi;
+    const robin = world.kids[0] as ParentKid;
+    const page = (kid: ParentKid) => (
+      <Children api={api} kids={[kid]} onChanged={async () => undefined} />
+    );
+    const { rerender } = render(page(robin));
+    await press("Change Robin");
+    await press(/^Math/);
+    await userEvent.selectOptions(
+      screen.getByLabelText(/^Fractions/),
+      "Grade 3"
+    );
+    // A round is approved meanwhile, and another phone picks a color.
+    const levels = { ...robin.levels, science: 2 as const };
+    rerender(page({ ...robin, color: "pink", levels }));
+    await press("Save");
+    expect(changeKid.mock.calls).toEqual([
+      ["robin", { levels: { fractions: 5 } }],
+    ]);
   });
 
   it("deletes a child only when their name is typed", async () => {

@@ -46,7 +46,8 @@ interface KidFormProps {
   history: SkillHistory;
   isBusy: boolean;
   trouble: string | null;
-  onSave: (fields: KidFields) => void;
+  /** `opened`: as it was when they began, to tell what they changed. */
+  onSave: (fields: KidFields, opened: KidFields) => void;
   onCancel: () => void;
 }
 
@@ -79,13 +80,17 @@ export default function KidForm({
   onSave,
   onCancel,
 }: KidFormProps) {
+  // It may be loaded again under their hands, and none of that is theirs.
+  const [opened] = useState(start);
   const [name, setName] = useState(start.name);
   const [color, setColor] = useState(start.color);
   const [levels, setLevels] = useState(start.levels);
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (name.trim()) onSave({ name: name.trim(), color, levels });
+    if (name.trim()) {
+      onSave({ name: name.trim(), color, levels }, opened);
+    }
   };
   const total =
     questions &&
