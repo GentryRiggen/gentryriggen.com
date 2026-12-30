@@ -25,6 +25,8 @@ export interface App {
   services: Services;
   /** The claims of an ID token Google signed for this project. Else throws. */
   verifyToken: (token: string) => Promise<Claims>;
+  /** SHA-256 of the key that may read what the parent may. */
+  readerKeySha: string;
   now: () => number;
   random: () => number;
   log: Log;

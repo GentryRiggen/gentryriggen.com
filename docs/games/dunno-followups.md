@@ -69,6 +69,7 @@ Papers
 
 ## Running it
 
+- **Reading the results from a script**: `node scripts/quiz/read.mjs` saves every round and answer to `~/.config/dunno/results.json`, never in the repository. `--clip <answerId>` saves one recording there. Its key is `~/.config/dunno/reader-key` and can only read (`READER_KEY_SHA`, `functions/quiz/src/auth.ts`).
 - **It goes live by hand**, from Cloud Shell: `scripts/quiz/cloud-setup.sh --check`, then `scripts/quiz/deploy.sh <commit>`. Again after every change to `functions/quiz` or `lib/quiz`, and before pages that need it. GitHub only tests it.
 - **The OpenRouter key** is its own, with a monthly limit. At the limit, answers are kept and wait for the parent to judge. Prompt logging and every plugin stay off there.
 - **Recordings** go after 30 days, by Google's rule on the bucket. The words stay until the round or the child is deleted.
