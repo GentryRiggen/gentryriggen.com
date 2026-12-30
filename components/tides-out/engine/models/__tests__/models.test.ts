@@ -18,11 +18,11 @@ const all: [string, () => Model, number][] = [
   ...Object.entries(buildItem).map(row(9000)),
 ];
 function row(most: number) {
-  return ([id, build]: [string, () => Model]): [string, () => Model, number] => [
-    id,
-    build,
-    most,
-  ];
+  return ([id, build]: [string, () => Model]): [
+    string,
+    () => Model,
+    number,
+  ] => [id, build, most];
 }
 
 describe("the models", () => {
@@ -64,7 +64,11 @@ describe.each(LANDMARK_IDS)("%s as it is drawn", (id) => {
           const u = (k - 0.5) * r.long;
           const v = w * r.wide;
           const y = (r.base ?? 0) + r.high * rise(k);
-          const from = new Vector3(r.x + u * c - v * s, y + 5, r.z + u * s + v * c);
+          const from = new Vector3(
+            r.x + u * c - v * s,
+            y + 5,
+            r.z + u * s + v * c
+          );
           const top = hits(from, new Vector3(0, -1, 0), 30)[0];
           const d = top ? top.point.y - y : -99;
           if (d < -0.8 || d > 0.6)
