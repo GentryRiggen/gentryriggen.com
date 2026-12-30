@@ -5,6 +5,11 @@
 /.pnp
 .pnp.*
 
+# the quiz's function (its own packages, and what it is built into)
+/functions/quiz/node_modules
+/functions/quiz/dist/
+/functions/quiz/model/
+
 # testing
 /coverage
 /playwright-report

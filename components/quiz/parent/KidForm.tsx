@@ -1,0 +1,222 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { KID_COLORS } from "@/lib/quiz/api";
+import type { KidFields } from "@/lib/quiz/client/parentApi";
+import {
+  COLOR_NAMES,
+  gradeOf,
+  LEVELS,
+  levelWords,
+  SKILL_IDS,
+  SKILL_NAMES,
+  SUBJECTS,
+} from "@/lib/quiz/client/parentWords";
+import type {
+  Level,
+  Levels,
+  Question,
+  SkillId,
+  Subject,
+} from "@/lib/quiz/types";
+import { TickIcon } from "../icons";
+import { KID_FILL } from "../look";
+import {
+  FIELD,
+  LINE,
+  MAIN_BUTTON,
+  NEEDS,
+  SIDE_BUTTON,
+  SOFT,
+  TEXT_BUTTON,
+} from "./look";
+import { ErrorLine } from "./ui";
+
+interface KidFormProps {
+  start: KidFields;
+  isNew: boolean;
+  /** null until they are here: then nothing is said about them. */
+  questions: Question[] | null;
+  isBusy: boolean;
+  trouble: string | null;
+  onSave: (fields: KidFields) => void;
+  onCancel: () => void;
+}
+
+export const allAt = (level: Level): Levels =>
+  Object.fromEntries(SKILL_IDS.map((skill) => [skill, level])) as Levels;
+
+/** A round takes a skill's questions from the whole grade. */
+const countFor = (
+  questions: Question[],
+  skill: SkillId,
+  level: Level | null
+): number =>
+  level === null
+    ? 0
+    : questions.filter(
+        (one) => one.skill === skill && gradeOf(one.level) === gradeOf(level)
+      ).length;
+
+const ROUND_SIZE = 8;
+
+export default function KidForm({
+  start,
+  isNew,
+  questions,
+  isBusy,
+  trouble,
+  onSave,
+  onCancel,
+}: KidFormProps) {
+  const [name, setName] = useState(start.name);
+  const [color, setColor] = useState(start.color);
+  const [levels, setLevels] = useState(start.levels);
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (name.trim()) onSave({ name: name.trim(), color, levels });
+  };
+  const total =
+    questions &&
+    SKILL_IDS.reduce(
+      (n, skill) => n + countFor(questions, skill, levels[skill]),
+      0
+    );
+
+  return (
+    <form onSubmit={save} className="space-y-5">
+      <label className="block space-y-1">
+        <span className="font-semibold">Name</span>
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={30}
+          required
+          autoComplete="off"
+          className={FIELD}
+        />
+        <span className={`block text-sm ${SOFT}`}>
+          The iPad says it out loud. It is never sent to Claude.
+        </span>
+      </label>
+
+      <fieldset>
+        <legend className="font-semibold">Color</legend>
+        <div className="mt-2 flex flex-wrap gap-2.5">
+          {KID_COLORS.map((one) => (
+            <label
+              key={one}
+              className="rounded-full has-focus-visible:outline-3 has-focus-visible:outline-offset-2"
+            >
+              <input
+                type="radio"
+                name="color"
+                className="peer sr-only"
+                checked={color === one}
+                onChange={() => setColor(one)}
+                aria-label={COLOR_NAMES[one]}
+              />
+              <span
+                className={`${KID_FILL[one]} flex size-11 items-center justify-center rounded-full text-transparent peer-checked:text-dunno-ink`}
+              >
+                <TickIcon className="size-6" />
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="font-semibold">What to ask them</legend>
+        <p className={`text-[0.95rem] ${SOFT}`}>
+          Each skill has its own level, so they can be ahead in one and behind
+          in another.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-full text-[0.95rem] sm:w-auto">
+            Set them all to
+          </span>
+          {([1, 3, 5] as const).map((level) => (
+            <button
+              key={level}
+              type="button"
+              onClick={() => setLevels(allAt(level))}
+              className={`${SIDE_BUTTON} px-4!`}
+            >
+              Grade {gradeOf(level)}
+            </button>
+          ))}
+        </div>
+        {total !== null && total < ROUND_SIZE && (
+          <p role="status" className={`rounded-xl px-3.5 py-2.5 ${NEEDS}`}>
+            {total === 0
+              ? "Dunno has no questions for this yet, so no round can start."
+              : `Dunno only has ${total} questions for this so far. A round is ${ROUND_SIZE}.`}
+          </p>
+        )}
+        {(Object.keys(SUBJECTS) as Subject[]).map((subject) => (
+          <div key={subject} className={`border-t pt-3 ${LINE}`}>
+            <p className="mb-1.5 font-semibold">{SUBJECTS[subject]}</p>
+            <div className="grid gap-2">
+              {SKILL_IDS.filter(
+                (skill) => SKILL_NAMES[skill].subject === subject
+              ).map((skill) => (
+                <label
+                  key={skill}
+                  className="flex items-center justify-between gap-3 text-[0.95rem]"
+                >
+                  <span>
+                    {SKILL_NAMES[skill].name}
+                    {questions &&
+                      total !== 0 &&
+                      levels[skill] !== null &&
+                      countFor(questions, skill, levels[skill]) === 0 && (
+                        <span className={`block text-sm ${SOFT}`}>
+                          Nothing yet
+                        </span>
+                      )}
+                  </span>
+                  <select
+                    value={levels[skill] ?? ""}
+                    onChange={({ target }) =>
+                      setLevels({
+                        ...levels,
+                        [skill]: target.value
+                          ? (Number(target.value) as Level)
+                          : null,
+                      })
+                    }
+                    className={`${FIELD} w-44! shrink-0`}
+                  >
+                    {LEVELS.map((level) => (
+                      <option key={level} value={level}>
+                        {levelWords(level)}
+                      </option>
+                    ))}
+                    <option value="">Leave it out</option>
+                  </select>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+      </fieldset>
+
+      {trouble && <ErrorLine>{trouble}</ErrorLine>}
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={isBusy} className={MAIN_BUTTON}>
+          {isBusy ? "Saving…" : isNew ? "Add them" : "Save"}
+        </button>
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={onCancel}
+          className={TEXT_BUTTON}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}

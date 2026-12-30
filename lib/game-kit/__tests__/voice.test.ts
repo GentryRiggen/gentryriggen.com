@@ -1,4 +1,4 @@
-import { pickVoice } from "../speech";
+import { pickVoice } from "../voice";
 
 const voice = (name: string, lang = "en-US", voiceURI = name) =>
   ({
@@ -35,6 +35,14 @@ describe("the reading voice", () => {
       voice("Samantha", "en-US"),
     ];
     expect(pickVoice(voices)?.name).toBe("Samantha");
+  });
+
+  it("leaves out online voices only for a game that asks", () => {
+    const online = { ...voice("Ava (Premium)"), localService: false };
+    const voices = [online, voice("Samantha")];
+    expect(pickVoice(voices)?.name).toBe("Ava (Premium)");
+    expect(pickVoice(voices, { isOnDevice: true })?.name).toBe("Samantha");
+    expect(pickVoice([online], { isOnDevice: true })).toBeNull();
   });
 
   it("has nothing to say without an English voice", () => {

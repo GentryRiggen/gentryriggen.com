@@ -36,7 +36,10 @@ const customJestConfig = {
     "/out/",
     "<rootDir>/.claude/",
     "<rootDir>/firestore-tests/",
+    // The quiz's function has its own packages: npm run test:quiz.
+    "<rootDir>/functions/",
     "/__tests__/fixtures\\.ts$",
+    "/__tests__/parent(Fixtures|Harness)\\.tsx?$",
     "/__tests__/drawnBounds\\.ts$",
     "/__tests__/nightSim\\.ts$",
     "/__tests__/skySim\\.ts$",
@@ -51,7 +54,7 @@ const customJestConfig = {
       ? SIMS.map((path) => `<rootDir>/${escapeRegex(path)}$`)
       : []),
   ],
-  modulePathIgnorePatterns: ["<rootDir>/.claude/"],
+  modulePathIgnorePatterns: ["<rootDir>/.claude/", "<rootDir>/functions/"],
   collectCoverageFrom: [
     "app/**/*.{js,jsx,ts,tsx}",
     "components/**/*.{js,jsx,ts,tsx}",

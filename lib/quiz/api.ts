@@ -1,0 +1,265 @@
+import type { Verdict } from "./judge/codeJudge";
+import type { Feedback, Result } from "./round/machine";
+import type { Ask, Choice, Expected, Levels, Picture, SkillId } from "./types";
+
+// What the function and the two pages say to each other: types and a few
+// limits, so a page may import it.
+
+/** The longest recording, and the most one may weigh. */
+export const MAX_CLIP_MS = 45_000;
+export const MAX_CLIP_BYTES = 3_000_000;
+export const CLIP_SAMPLE_RATE = 16_000;
+export const MAX_TYPED = 500;
+/**
+ * How long the children's page waits for an answer, sending it included:
+ * hearing and judging may take 40 s, and a retry may wait for the first.
+ */
+export const PATIENCE_MS = 90_000;
+
+export const KID_COLORS = [
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "teal",
+  "blue",
+  "purple",
+  "pink",
+] as const;
+export type KidColor = (typeof KID_COLORS)[number];
+
+export type RoundStatus = "open" | "waiting" | "redo" | "approved";
+
+/** A choice as the iPad gets it. A picture comes without what it shows. */
+export type ChoiceView =
+  { id: string; label: string } | { id: string; picture: Picture };
+
+export interface AskView {
+  say: string;
+  /** The same question in other words, for "Another way". */
+  otherWay?: string;
+  passage?: string;
+  picture?: Picture;
+  choices?: ChoiceView[];
+  quietChoices?: boolean;
+  isReadAloud: boolean;
+  isTap: boolean;
+}
+
+/** All an iPad ever gets about a round. */
+export interface RoundView {
+  id: string;
+  status: RoundStatus;
+  /** The questions of this go: eight, or the ones picked to have again. */
+  total: number;
+  index: number;
+  /** Goes up with every answer, and is sent back with it. */
+  turn: number;
+  /** null once the round is sent. */
+  ask: AskView | null;
+  feedback?: Feedback;
+  /** Said after the feedback's sound, before the ask. */
+  lead?: string;
+  readPassageToThem: boolean;
+  /** Typing is accepted: always, but for a tap or reading aloud. */
+  canType: boolean;
+  /** Time to show the typing box without being asked. */
+  offerTyping: boolean;
+}
+
+/** One of these, or a WAV, is the body of an answer. */
+export type AnswerBody =
+  { typed: string } | { tapped: string } | { dontKnow: true } | { noMic: true };
+
+export interface Kid {
+  id: string;
+  name: string;
+  color: KidColor;
+}
+
+export type ApiErrorCode =
+  | "bad_request"
+  | "bad_audio"
+  | "too_big"
+  | "too_long"
+  | "wrong_kind"
+  | "sign_in"
+  | "sign_in_again"
+  | "not_allowed"
+  | "not_found"
+  | "no_kid"
+  | "no_round"
+  | "waiting"
+  | "enough_for_today"
+  | "no_questions"
+  | "turn_taken"
+  | "wrong_code"
+  | "too_many_tries"
+  | "unsettled"
+  | "not_waiting"
+  | "round_changed"
+  | "gone"
+  | "busy"
+  | "broken";
+
+/** `round` comes along whenever there is one to catch up with. */
+export interface ApiError {
+  error: ApiErrorCode;
+  round?: RoundView;
+  /** With "unsettled": the questions the parent still has to decide. */
+  questions?: string[];
+  /** With "unsettled": the answers still to be looked at. */
+  answers?: string[];
+}
+
+// ---- The parent's side ----
+
+export interface ParentKid extends Kid {
+  levels: Levels;
+  createdAt: number;
+  /** Deleting it was cut short: ask again. */
+  isDeleting: boolean;
+}
+
+export type AnsweredBy = "said" | "typed" | "tapped" | "dont_know" | "no_mic";
+
+/** An ask as it was put to the child, answers and all. Never for an iPad. */
+export interface ShownAsk {
+  say: string;
+  passage?: string;
+  picture?: Picture;
+  choices?: (Choice & { id: string })[];
+  isReadAloud: boolean;
+  wasPassageRead: boolean;
+}
+
+/**
+ * Why a grown-up should look at what a child said, whatever the question comes
+ * to: Claude says so; nothing could judge it, so nobody has read it; it was
+ * meant to be reading aloud, and something else was said as well or instead; or
+ * the transcriber wrote that it heard crying or screaming.
+ */
+export type Concern =
+  "grown_up" | "not_judged" | "not_the_passage" | "sounds_upset";
+
+/** One try, as it was. Changing a question later doesn't change it. */
+export interface AnswerRecord {
+  id: string;
+  questionId: string;
+  turn: number;
+  /** 0 the first go, 1 after "Have another go", and so on. */
+  go: number;
+  at: number;
+  /** ask, prove, lesson-0 to lesson-2, check-0 to check-2. */
+  stage: string;
+  shown: ShownAsk;
+  skill?: SkillId;
+  /** What it was judged by: the accepted answers, or the right choice. */
+  expected?: Expected;
+  /** That answer explained. null for a proof or a check, which have none. */
+  answer?: string | null;
+  answeredBy: AnsweredBy;
+  /** Exactly as the transcriber or the child wrote it. */
+  words: string | null;
+  /** The label of the choice tapped. */
+  tapped: string | null;
+  verdict: Verdict | "failed" | "no_mic";
+  decidedBy: "code" | "claude" | "nobody";
+  reason: string | null;
+  tellGrownUp: boolean;
+  /** null: nothing to worry about. Deciding the question doesn't settle it. */
+  concern?: Concern | null;
+  /** To be looked at before Approve. */
+  isFlagged: boolean;
+  /** Estimates, for reading aloud. */
+  reading: { matched: number; total: number } | null;
+  /** null: they left the app, so it doesn't count. */
+  thinkMs: number | null;
+  clipMs: number | null;
+  clip: "here" | "gone" | "none";
+}
+
+export interface RoundItem {
+  questionId: string;
+  skill: SkillId | null;
+  /** The answer explained, as it was when the question was last played. */
+  answer: string | null;
+  /** From the rules. null: never put to the child, so nothing to settle. */
+  result: Result | null;
+  /** The parent's, beside the original. */
+  changedTo: Result | null;
+  listen: boolean;
+  isRedo: boolean;
+  /** The question is no longer in the curriculum. */
+  isGone: boolean;
+  /** Begun, and then the day's answers ran out, so it was never finished. */
+  isCutOff: boolean;
+  /** How it stood each time it was picked for "Have another go". */
+  earlier?: EarlierGo[];
+}
+
+export interface EarlierGo {
+  result: Result | null;
+  changedTo: Result | null;
+}
+
+export interface RoundSummary {
+  id: string;
+  kidId: string;
+  status: RoundStatus;
+  createdAt: number;
+  sentAt: number | null;
+  approvedAt: number | null;
+  /** Deleting it was cut short: ask again. */
+  isDeleting: boolean;
+  items: RoundItem[];
+  /** Answers with a `concern` that nobody has looked at, in any status. */
+  concerns: number;
+  /** Questions that need no deciding, but have an answer to listen to. */
+  toListen: number;
+}
+
+/** What GET /parent/rounds may be asked for. "needs_look": any with concerns. */
+export type RoundFilter = RoundStatus | "needs_look";
+
+export interface ParentRound extends RoundSummary {
+  /** Goes up with every answer and every "Have another go". */
+  turn: number;
+  seenFlags: string[];
+  answers: AnswerRecord[];
+}
+
+export interface Review {
+  /** The `turn` of the round they were looking at. Another is refused. */
+  turn: number;
+  /** Only the ones the parent changed, by question id. */
+  results: Record<string, Exclude<Result, "needs_parent">>;
+  /** Answer ids looked at. */
+  seenFlags: string[];
+  then: { approve: true } | { redo: string[] };
+}
+
+/** The body of POST /parent/rounds/:id/seen: looked at, and nothing decided. */
+export interface LookedAt {
+  /** Answer ids of that round. */
+  seenFlags: string[];
+}
+
+export interface Device {
+  id: string;
+  pairedAt: number;
+}
+
+/** What the function needs from outside. Faked in tests. */
+export interface Services {
+  /** Exactly what the transcriber wrote: "" when there was nothing to hear. */
+  transcribe(wav: Buffer): Promise<string>;
+  /** Done when `transcribe` can start at once. */
+  warm(): Promise<void>;
+  /** `names` are the children's, to be taken out before anything is sent. */
+  judge(
+    ask: Ask,
+    said: string,
+    names: string[]
+  ): Promise<{ verdict: Verdict; reason: string; tellGrownUp: boolean }>;
+}

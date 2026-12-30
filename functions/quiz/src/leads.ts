@@ -1,0 +1,109 @@
+import type { Answered, Feedback } from "@/lib/quiz/round/machine";
+
+// The little phrases the iPad says after an answer. They are never about how
+// long anything took, what a round earns, or how somebody else did.
+
+type Phrases = readonly [string, ...string[]];
+
+const YES: Phrases = ["Yes!", "That's right!", "You got it!", "Yes, exactly!"];
+
+const PROVE: Phrases = [
+  "Yes! Now try one like it.",
+  "That's right! Here is another one like it.",
+  "You got it! Let's see one more of those.",
+];
+
+/** Nearly read, so never a word about it being wrong. */
+const ONCE_MORE: Phrases = [
+  "I heard most of that. Read it to me once more.",
+  "Nice reading. Let me hear it once more.",
+  "I want to be sure I heard every word. Read it once more for me.",
+];
+
+/** Said to a voice, to typing, and when it was our machine that failed. */
+const SAY_AGAIN: Phrases = [
+  "I didn't quite get that. Can you tell me again?",
+  "Oops, I missed that. Tell me once more.",
+  "Sorry, that didn't reach me. Can you try it again?",
+];
+
+/** Also for the last question, so nothing about a next one. */
+const MOVE_ON: Phrases = [
+  "Thank you! That one is done.",
+  "Got it, thank you. On we go.",
+  "Thanks for trying that. On we go.",
+];
+
+/** How a hint or an explanation begins, by what the child had just said. */
+const OPENERS: Record<"wrong" | "close" | "dont_know" | "unclear", Phrases> = {
+  wrong: ["Not quite.", "Good try, but not that one.", "Hmm, not quite."],
+  close: ["Almost!", "So close!", "Nearly!"],
+  dont_know: ["That's okay.", "Thanks for telling me.", "We can work it out."],
+  unclear: ["That was hard to hear.", "I had trouble hearing that."],
+};
+
+/** After reading aloud there is no "that one" to have picked. */
+const MISREAD: Phrases = [
+  "Good try.",
+  "Thanks for reading that to me.",
+  "That was a tricky one.",
+];
+
+/** Nothing was heard, so it can't have been hard to hear. */
+const UNCLEAR_TYPED: Phrases = [
+  "I didn't quite get that.",
+  "I wasn't sure what that said.",
+];
+
+/** The same turn always gets the same words, so a reload doesn't change them. */
+const pick = (phrases: Phrases, turn: number) => phrases[turn % phrases.length];
+
+/** `text` is the question's own: a hint, an answer or an explanation. */
+export function leadFor(
+  feedback: Feedback,
+  verdict: Answered,
+  turn: number,
+  text: string,
+  { isTyped, isReading }: { isTyped: boolean; isReading: boolean }
+): string {
+  switch (feedback) {
+    case "yes":
+      return pick(YES, turn);
+    case "prove":
+      return pick(PROVE, turn);
+    case "once_more":
+      return pick(ONCE_MORE, turn);
+    case "say_again":
+      return pick(SAY_AGAIN, turn);
+    case "move_on":
+      return pick(MOVE_ON, turn);
+    case "hint":
+    case "lesson":
+    case "step_answer":
+    case "explain_again":
+    case "answer": {
+      const said =
+        verdict === "close" || verdict === "dont_know" || verdict === "unclear"
+          ? verdict
+          : "wrong";
+      const phrases =
+        said === "unclear" && isTyped
+          ? UNCLEAR_TYPED
+          : said === "wrong" && isReading
+            ? MISREAD
+            : OPENERS[said];
+      return `${pick(phrases, turn)} ${text}`;
+    }
+  }
+}
+
+export const ALL_PHRASES: readonly string[] = [
+  ...YES,
+  ...PROVE,
+  ...ONCE_MORE,
+  ...SAY_AGAIN,
+  ...MOVE_ON,
+  ...MISREAD,
+  ...UNCLEAR_TYPED,
+  ...Object.values(OPENERS).flat(),
+];

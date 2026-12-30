@@ -12,7 +12,7 @@ import { signInWithCode, type SignInResult } from "./mfa";
 export type { SignInResult } from "./mfa";
 
 /**
- * Only used by /admin; public pages talk to Firestore over REST instead.
+ * Only used by /admin and /dunno/parent; public pages talk to Firestore over REST instead.
  */
 
 export interface AuthUser {
@@ -94,6 +94,21 @@ export async function getIdToken(force = false): Promise<string | null> {
   await auth.authStateReady();
   const user = auth.currentUser;
   return user ? user.getIdToken(force) : null;
+}
+
+/**
+ * The same token with the moment the password was last typed, for a server that
+ * wants it fresh. null when nobody is signed in.
+ */
+export async function getSignedIn(): Promise<{
+  token: string;
+  signedInAt: number;
+} | null> {
+  const { auth } = await authModule();
+  await auth.authStateReady();
+  const result = await auth.currentUser?.getIdTokenResult();
+  if (!result) return null;
+  return { token: result.token, signedInAt: Date.parse(result.authTime) };
 }
 
 export interface PageviewsResult {

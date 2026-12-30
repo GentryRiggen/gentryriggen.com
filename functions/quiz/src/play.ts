@@ -1,0 +1,287 @@
+import type { AskView, RoundView } from "@/lib/quiz/api";
+import { questionById } from "@/lib/quiz/curriculum";
+import {
+  advance,
+  currentAsk,
+  type Answered,
+  type Feedback,
+  type Item,
+} from "@/lib/quiz/round/machine";
+import type { Ask, Choice, Question } from "@/lib/quiz/types";
+import {
+  sha256,
+  type Asked,
+  type RoundDoc,
+  type ShownChoice,
+  type StoredItem,
+} from "./db";
+import { leadFor } from "./leads";
+
+// What happens to a round, with no database: the rules in lib/quiz decide each
+// question, and this keeps the eight of them together.
+
+const isOver = (item: StoredItem) =>
+  item.stage.at === "done" || item.isUnasked === true;
+
+const isUntouched = ({ stage, unclear, failures }: Item) =>
+  stage.at === "ask" && stage.tries === 0 && unclear === 0 && failures === 0;
+
+/** The place in `items` of the question being asked, or undefined at the end. */
+const currentPlace = (round: RoundDoc) =>
+  round.playing.find((place) => !isOver(round.items[place]));
+
+export interface Current extends Asked {
+  item: StoredItem;
+  question: Question;
+}
+
+/** ask, prove, lesson-1, check-0 */
+export function stageName({ stage }: Item): string {
+  if (stage.at === "lesson") return `lesson-${stage.step}`;
+  return stage.at === "check" ? `check-${stage.pass}` : stage.at;
+}
+
+/**
+ * The choices in the order this child sees them. It comes from the round, the
+ * question and the stage, so opening the page again doesn't move them.
+ */
+function shownChoices(
+  roundId: string,
+  item: Item,
+  choices: readonly Choice[]
+): ShownChoice[] {
+  const seed = [roundId, item.questionId, stageName(item), item.isRedo];
+  const rank = (place: number) => sha256([...seed, place].join("|"));
+  return choices
+    .map((choice, place) => ({ choice, rank: rank(place) }))
+    .sort((a, b) => (a.rank < b.rank ? -1 : 1))
+    .map(({ choice }, place) => ({ ...choice, id: String(place) }));
+}
+
+/** What the curriculum has to ask now. */
+function asked(id: string, turn: number, q: Question, item: Item): Asked {
+  const { choices, ...rest } = currentAsk(q, item);
+  const { stage } = item;
+  const step = stage.at === "lesson" ? q.lesson.steps[stage.step] : null;
+  return {
+    turn,
+    ask: {
+      ...rest,
+      ...(choices && { choices: shownChoices(id, item, choices) }),
+    },
+    // "Another way" is only offered on the question itself.
+    otherWay:
+      stage.at === "ask" ? (item.wording === 1 ? q.say : q.otherWay) : null,
+    answer: step ? step.answer : stage.at === "ask" ? q.answer : null,
+  };
+}
+
+/** null when the round is over, or its question is no longer there to ask. */
+export function current(id: string, round: RoundDoc): Current | null {
+  const place = currentPlace(round);
+  if (place === undefined) return null;
+  const item = round.items[place];
+  const question = questionById(item.questionId);
+  if (!question) return null;
+  try {
+    const fresh = asked(id, round.turn, question, item);
+    // What was put to the child counts, whatever a deploy has changed since.
+    const kept = round.asked?.turn === round.turn ? round.asked : fresh;
+    return { item, question, ...kept };
+  } catch {
+    // The question was rewritten and has no such step any more.
+    return null;
+  }
+}
+
+/** The round with a copy of what it now asks. Every new turn needs one. */
+export function served(id: string, round: RoundDoc): RoundDoc {
+  const now = current(id, { ...round, asked: null });
+  if (!now) return { ...round, asked: null };
+  const { turn, ask, otherWay, answer } = now;
+  return { ...round, asked: { turn, ask, otherWay, answer } };
+}
+
+/** Named one by one, so nothing new in a question can slip out to an iPad. */
+function askView({ ask, otherWay }: Current): AskView {
+  return {
+    say: ask.say,
+    ...(otherWay !== null && { otherWay }),
+    ...(ask.passage !== undefined && { passage: ask.passage }),
+    ...(ask.picture && { picture: ask.picture }),
+    ...(ask.choices && {
+      choices: ask.choices.map(({ id, label, picture }) =>
+        picture ? { id, picture } : { id, label }
+      ),
+    }),
+    ...(ask.quietChoices && { quietChoices: true }),
+    isReadAloud: ask.expected.kind === "readAloud",
+    isTap: ask.expected.kind === "tap",
+  };
+}
+
+export const heardSay = ({ ask, otherWay }: Asked, wording: 0 | 1) =>
+  (wording === 1 ? otherWay : null) ?? ask.say;
+
+export const canType = ({ expected }: Ask) =>
+  expected.kind !== "tap" && expected.kind !== "readAloud";
+
+export function viewOf(id: string, round: RoundDoc): RoundView {
+  const isPlaying = round.status === "open" || round.status === "redo";
+  const now = isPlaying ? current(id, round) : null;
+  const mayType = now !== null && canType(now.ask);
+  return {
+    id,
+    status: round.status,
+    total: round.playing.length,
+    index: round.playing.filter((place) => isOver(round.items[place])).length,
+    turn: round.turn,
+    ask: now && askView(now),
+    ...(round.feedback && { feedback: round.feedback }),
+    ...(round.lead && { lead: round.lead }),
+    readPassageToThem: now?.ask.hearFirst === true,
+    canType: mayType,
+    offerTyping: mayType && (now.item.unclear >= 2 || now.item.failures >= 1),
+  };
+}
+
+function withItem(round: RoundDoc, place: number, item: StoredItem): RoundDoc {
+  return {
+    ...round,
+    items: round.items.map((old, i) => (i === place ? item : old)),
+  };
+}
+
+/**
+ * Ends a question the child can't finish. One they had begun is the parent's
+ * to settle. One they never got to stays unasked, or goes back to how it was
+ * before "Have another go", with what the parent had decided.
+ */
+function giveUp(
+  round: RoundDoc,
+  place: number,
+  more: Partial<StoredItem> = {}
+): RoundDoc {
+  const item = round.items[place];
+  const { questionId, before } = item;
+  if (!isUntouched(item)) {
+    const stage = { at: "done", result: "needs_parent" } as const;
+    return withItem(round, place, { ...item, stage, ...more });
+  }
+  if (!before) {
+    return withItem(round, place, { ...item, isUnasked: true, ...more });
+  }
+  const back = withItem(round, place, { ...before.item, ...more });
+  if (!before.changedTo) return back;
+  const changed = { ...round.changed, [questionId]: before.changedTo };
+  return { ...back, changed };
+}
+
+/** Sends the round to the parent if every question of this go is over. */
+function sendIfOver(round: RoundDoc, now: number): RoundDoc {
+  return currentPlace(round) === undefined
+    ? { ...round, status: "waiting", sentAt: now }
+    : round;
+}
+
+/**
+ * Passes over questions that can't be asked any more. The turn goes up, so an
+ * answer to what was on the screen is told to catch up. The same round comes
+ * back when there is nothing to do.
+ */
+export function repaired(id: string, round: RoundDoc, now: number): RoundDoc {
+  if (round.status !== "open" && round.status !== "redo") return round;
+  let next = round;
+  for (;;) {
+    const place = currentPlace(next);
+    if (place === undefined || current(id, next)) break;
+    next = {
+      ...giveUp(next, place, { isGone: true }),
+      turn: next.turn + 1,
+      // Whoever had the old turn is too late, and mustn't hold up the new one.
+      pending: null,
+    };
+  }
+  next = sendIfOver(next, now);
+  return next === round ? round : served(id, next);
+}
+
+/** The day's answers are used up: the round goes to the parent as it is. */
+export function endedEarly(round: RoundDoc, now: number): RoundDoc {
+  let next = round;
+  for (const place of round.playing) {
+    const item = next.items[place];
+    if (isOver(item)) continue;
+    next = giveUp(next, place, isUntouched(item) ? {} : { isCutOff: true });
+  }
+  return {
+    ...next,
+    status: "waiting",
+    sentAt: now,
+    turn: round.turn + 1,
+    pending: null,
+    asked: null,
+    feedback: null,
+    lead: null,
+  };
+}
+
+/** What the question itself says after this feedback. */
+function textFor(feedback: Feedback, { question, item }: Current): string {
+  const { stage } = item;
+  const step = stage.at === "lesson" ? question.lesson.steps[stage.step] : null;
+  switch (feedback) {
+    case "hint":
+      return step ? step.hint : question.hint;
+    case "lesson":
+      return question.lesson.open;
+    case "step_answer":
+      return step ? step.answer : question.answer;
+    case "explain_again":
+      return question.lesson.openAgain;
+    case "answer":
+      return question.answer;
+    default:
+      return "";
+  }
+}
+
+/** The round after an answer to `was`, which is what it was asking. */
+export function played(
+  id: string,
+  round: RoundDoc,
+  was: Current,
+  answer: {
+    verdict: Answered;
+    /** Which way of asking they heard last: 0 `say`, 1 `otherWay`. */
+    wording: 0 | 1;
+    isTyped: boolean;
+  },
+  now: number
+): { round: RoundDoc; item: StoredItem } {
+  const place = currentPlace(round);
+  if (place === undefined) throw new Error("That round is over");
+  const { question, ask } = was;
+  const { verdict, isTyped } = answer;
+  const start: StoredItem = { ...was.item };
+  // They heard it "another way", so that is the one it was asked in, and the
+  // one a review doesn't use.
+  if (answer.wording === 1 && start.stage.at === "ask") {
+    start.wording = start.wording === 1 ? 0 : 1;
+  }
+  const { item, feedback } = advance(start, ask, verdict, round.lessons);
+  const isReading = ask.expected.kind === "readAloud";
+  const next: RoundDoc = {
+    ...withItem(round, place, { ...start, ...item, answer: question.answer }),
+    turn: round.turn + 1,
+    lessons: round.lessons + (feedback === "lesson" ? 1 : 0),
+    pending: null,
+    feedback,
+    lead: leadFor(feedback, verdict, round.turn, textFor(feedback, was), {
+      isTyped,
+      isReading,
+    }),
+  };
+  const sent = served(id, sendIfOver(next, now));
+  return { round: repaired(id, sent, now), item: next.items[place] };
+}
