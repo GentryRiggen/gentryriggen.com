@@ -1,0 +1,59 @@
+import type { TrickKind } from "./drive";
+import type { JobId } from "./ids";
+import { jobOf, kindOf } from "./jobs";
+
+const PLACES = ["1st", "2nd", "3rd", "4th"] as const;
+export const placeWord = (n: number) => PLACES[Math.max(0, Math.min(3, n - 1))];
+
+/** What a star asks for, short enough to sit beside it. */
+export function goalWord(id: JobId, star: 0 | 1 | 2): string {
+  const n = jobOf(id).goals[star];
+  switch (kindOf(id)) {
+    case "treasure":
+      return `${n} home`;
+    case "race":
+      return placeWord(n);
+    case "rescue":
+      return `${n} fish`;
+    case "hunt":
+    case "chase":
+      return star === 0 ? "Do it" : `${n} s`;
+    case "air":
+      return n.toLocaleString("en");
+    case "wave":
+      return n <= 100 ? "Get home" : `Bring ${n - 100}`;
+  }
+}
+
+/** A result, in the job's own measure. */
+export function scoreWord(id: JobId, score: number): string {
+  switch (kindOf(id)) {
+    case "treasure":
+      return String(score);
+    case "race":
+    case "hunt":
+    case "chase":
+      return `${score.toFixed(1)} s`;
+    case "rescue":
+      return `${score} fish`;
+    case "air":
+      return score.toLocaleString("en");
+    case "wave":
+      return score >= 100 ? `Home with ${score - 100}` : `${score}% there`;
+  }
+}
+
+const TIMES = ["", "", "Double ", "Triple ", "Quadruple "] as const;
+export const trickWord = (kind: TrickKind, turns: number): string => {
+  const what =
+    kind === "flip" ? "flip" : kind === "backflip" ? "backflip" : "barrel roll";
+  const word = turns > 4 ? `${turns}x ${what}` : `${TIMES[turns]}${what}`;
+  return `${word[0].toUpperCase()}${word.slice(1)}!`;
+};
+
+/** A new line in the free drive, one at a time, until it has been done. */
+export const LESSONS = [
+  "Slide your thumb to drive.",
+  "Drive up a ramp. In the air, hold TURBO to flip!",
+  "Now drive up to a number to do a job.",
+] as const;

@@ -192,6 +192,7 @@ describe("create", () => {
     ["a home event", { site: "home", path: "/" }],
     ["a ship-builder subpath", { path: "/ship-builder/versions" }],
     ["a bug-safari event", { site: "bug-safari", path: "/bug-safari" }],
+    ["a tides-out event", { site: "tides-out", path: "/tides-out" }],
     [
       "a plane-builder event",
       { site: "plane-builder", path: "/plane-builder" },
@@ -269,6 +270,10 @@ describe("create", () => {
     [
       "bug-safari with another game's path",
       { site: "bug-safari", path: "/bug-safaris" },
+    ],
+    [
+      "tides-out with a lookalike path",
+      { site: "tides-out", path: "/tides-outs" },
     ],
     [
       "plane-builder with a ship-builder path",

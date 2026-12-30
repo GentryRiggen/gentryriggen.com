@@ -152,6 +152,31 @@ describe("Bug Safari caching", () => {
   });
 });
 
+describe("Tide's Out caching", () => {
+  it.each([
+    "/tides-out",
+    "/tides-out.html",
+    "/tides-out/versions",
+    "/tides-out/versions.html",
+    "/tides-out-sw.js",
+    "/tides-out.webmanifest",
+    "/tides-out/version.json",
+    "/tides-out-icons/**",
+  ])("%s is revalidated, so deploys land", (source) => {
+    expect(headersFor(target("main"), source)).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache",
+    });
+  });
+
+  it("lists the icons rule after the year-long image rule so it wins", () => {
+    const sources = target("main").headers.map((h) => h.source);
+    expect(sources.indexOf("/tides-out-icons/**")).toBeGreaterThan(
+      sources.findIndex((s) => s.startsWith("**/*.@("))
+    );
+  });
+});
+
 describe("Shipwreck caching", () => {
   it.each([
     "/shipwreck",

@@ -1,0 +1,546 @@
+import { clamp, ease, smooth, turnTo, TURN } from "./math";
+import type { Ramp, Solid } from "./shapes";
+
+/**
+ * How the buggy drives: Shipwreck's (lib/shipwreck/unplug/drive.ts), which the
+ * boys love, with slopes, slippery ground, water, a turbo tank and tricks.
+ * Pure, and always stepped by `STEP`.
+ */
+export const STEP = 1 / 60;
+export const G = 52;
+/** How near her middle a solid thing can come. */
+export const CAR_R = 3.4;
+/** Deeper than this and she floats. */
+export const FLOAT_DEPTH = 3.4;
+
+/** What the garage makes of her. */
+export interface Stats {
+  top: number;
+  /** Times `top`, on turbo. */
+  turbo: number;
+  /** Seconds a full tank lasts. */
+  tank: number;
+  grip: number;
+  /** How much of a slip slippery ground is, 1 all of it. */
+  slip: number;
+  /** Uphill, how much she minds. */
+  drag: number;
+  /** Off a ramp, times as high. */
+  spring: number;
+  /** How far pearls come to her from. */
+  reach: number;
+}
+
+export interface Pad {
+  x: number;
+  z: number;
+  yaw: number;
+}
+export const PAD = { long: 12, wide: 10 } as const;
+export interface Spout {
+  x: number;
+  z: number;
+  r: number;
+  /** How hard it blows. */
+  up: number;
+}
+
+/** What she drives on. */
+export interface Track {
+  /** The sand, and no ramps. */
+  ground(x: number, z: number): number;
+  slope(x: number, z: number, cx: number, cz: number): number;
+  /** 0 good ground, 1 ice. */
+  ice(x: number, z: number): number;
+  ramps: readonly (Ramp & { foot: number })[];
+  solidsNear(x: number, z: number): readonly (Solid & { foot: number })[];
+  pads: readonly Pad[];
+  spouts: readonly Spout[];
+  /** The plug hole, in the seas that have one. */
+  hole: { x: number; z: number; r: number } | null;
+  /** Keeps her in: pushes a place back inside, or returns null. */
+  edge(x: number, z: number): { x: number; z: number } | null;
+}
+
+export type TrickKind = "flip" | "backflip" | "roll";
+
+export interface Drive {
+  x: number;
+  y: number;
+  z: number;
+  /** Which way she points; `vx`, `vz`: which way she goes. */
+  yaw: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  isAir: boolean;
+  /** Seconds in the air. */
+  air: number;
+  /** A trick: how far round (radians), how fast, and which kind. */
+  turn: number;
+  turnV: number;
+  trick: TrickKind;
+  /** 0 to 1. */
+  tank: number;
+  isTurbo: boolean;
+  /** Seconds of push left from a boost pad. */
+  push: number;
+  /** Down the plug hole for this long, or -1. */
+  downT: number;
+  /** Tricks linked without a bad landing, and the time left to link. */
+  chain: number;
+  chainT: number;
+  sinceBump: number;
+  sinceSpout: number;
+  /** Still dizzy from a bad landing. */
+  dizzy: number;
+  /** Sideways, how fast: the tyres sing. */
+  slide: number;
+  /** Water over the ground here. */
+  depth: number;
+  t: number;
+}
+
+export type DriveEvent =
+  | { kind: "jump" }
+  | { kind: "land"; hard: number; air: number }
+  /** Tricks landed: how many turns, what they were, what they are worth. */
+  | {
+      kind: "trick";
+      trick: TrickKind;
+      turns: number;
+      points: number;
+      chain: number;
+    }
+  | { kind: "botch" }
+  | { kind: "bump"; x: number; z: number; hard: number }
+  | { kind: "pad" }
+  | { kind: "spout"; x: number; z: number }
+  | { kind: "hole" }
+  | { kind: "spat" }
+  | { kind: "float" };
+
+export interface DriveInput {
+  /** The way to go (radians), and how much gas: 0 to 1. */
+  yaw: number;
+  gas: number;
+  isTurbo: boolean;
+}
+
+export function newDrive(x: number, y: number, z: number, yaw: number): Drive {
+  return {
+    x,
+    y,
+    z,
+    yaw,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    isAir: false,
+    air: 0,
+    turn: 0,
+    turnV: 0,
+    trick: "flip",
+    tank: 1,
+    isTurbo: false,
+    push: 0,
+    downT: -1,
+    chain: 0,
+    chainT: 0,
+    sinceBump: 9,
+    sinceSpout: 9,
+    dizzy: 0,
+    slide: 0,
+    depth: 0,
+    t: 0,
+  };
+}
+
+export const paceOf = (d: Drive) => Math.hypot(d.vx, d.vz);
+
+/** How high a ramp is `k` of the way up it (0 to 1), as it is drawn. */
+export const rampRise = (high: number, k: number) =>
+  high * (0.55 * k * k + 0.45 * k);
+
+/** The ramp's top at a place, or null off it. */
+function rampTop(
+  r: Ramp & { foot: number },
+  x: number,
+  z: number
+): number | null {
+  const c = Math.cos(r.yaw);
+  const s = Math.sin(r.yaw);
+  const u = (x - r.x) * c + (z - r.z) * s;
+  const w = -(x - r.x) * s + (z - r.z) * c;
+  if (Math.abs(w) > r.wide / 2 || Math.abs(u) > r.long / 2) return null;
+  return r.foot + (r.base ?? 0) + rampRise(r.high, u / r.long + 0.5);
+}
+
+/** Room to drive under something. */
+const HEADROOM = 9;
+
+/** The ground, or a ramp on it, for wheels at `y`; `wall`: too tall a step. */
+export function roadAt(
+  track: Track,
+  x: number,
+  z: number,
+  y: number
+): { y: number; wall: boolean; isRamp: boolean } {
+  const floor = track.ground(x, z);
+  let top = floor;
+  let wall = false;
+  let isRamp = false;
+  for (const r of track.ramps) {
+    if (Math.abs(x - r.x) > r.long || Math.abs(z - r.z) > r.long) continue;
+    const at = rampTop(r, x, z);
+    if (at === null || at <= top) continue;
+    if (at - y > 3.2) {
+      if (at - floor < HEADROOM) wall = true;
+      continue;
+    }
+    top = at;
+    isRamp = true;
+  }
+  return { y: top, wall, isRamp };
+}
+
+export const CHAIN_S = 4.5;
+export const CHAIN_TOP = 5;
+const DOWN_S = 1.5;
+const TRICK_V = 7.6;
+
+/** One trick's points: more turns in one jump are worth much more. */
+const trickPoints = (kind: TrickKind, turns: number, air: number) =>
+  Math.round(
+    ((kind === "flip" ? 100 : 130) * turns * (0.7 + 0.3 * turns) +
+      Math.min(3, air) * 30) /
+      10
+  ) * 10;
+
+export function stepDrive(
+  d: Drive,
+  input: DriveInput,
+  stats: Stats,
+  track: Track,
+  /** The sea's top. */
+  level = -1e3
+): DriveEvent[] {
+  const dt = STEP;
+  const events: DriveEvent[] = [];
+  d.t += dt;
+  d.sinceBump += dt;
+  d.sinceSpout += dt;
+  d.dizzy = Math.max(0, d.dizzy - dt);
+  d.push = Math.max(0, d.push - dt);
+  if (d.chainT > 0 && !d.isAir) {
+    d.chainT -= dt;
+    if (d.chainT <= 0) d.chain = 0;
+  }
+
+  if (d.downT >= 0 && track.hole) {
+    // Down the plug hole, and back up it.
+    d.downT += dt;
+    d.vy -= G * dt;
+    d.y += d.vy * dt;
+    d.x += (track.hole.x - d.x) * dt * 4;
+    d.z += (track.hole.z - d.z) * dt * 4;
+    if (d.downT < DOWN_S) return events;
+    d.downT = -1;
+    d.x = track.hole.x;
+    d.z = track.hole.z;
+    d.y = track.ground(d.x + track.hole.r + 6, d.z) + 3;
+    d.vy = 74;
+    d.vx = Math.cos(d.yaw) * 19;
+    d.vz = Math.sin(d.yaw) * 19;
+    d.isAir = true;
+    d.air = 0;
+    d.turn = 0;
+    d.turnV = 0;
+    d.sinceSpout = 0;
+    events.push({ kind: "spat" });
+    return events;
+  }
+
+  let speed = paceOf(d);
+  const gas = d.dizzy > 0 ? Math.min(0.3, input.gas) : input.gas;
+  const wantsTurbo = input.isTurbo && d.dizzy <= 0;
+  d.isTurbo = !d.isAir && wantsTurbo && d.tank > 0;
+  if (d.isTurbo) d.tank = Math.max(0, d.tank - dt / stats.tank);
+  else if (!wantsTurbo || d.isAir) d.tank = Math.min(1, d.tank + dt / 8);
+
+  // Steering: quicker with some speed on, slow in the air.
+  if (input.gas > 0.05) {
+    const most = d.isAir ? 1.3 : 1.5 + 1.8 * Math.min(1, speed / 24);
+    d.yaw += clamp(turnTo(d.yaw, input.yaw) * 5, -most, most) * dt;
+  }
+  const cos = Math.cos(d.yaw);
+  const sin = Math.sin(d.yaw);
+
+  if (!d.isAir) {
+    const ice = track.ice(d.x, d.z) * stats.slip;
+    const wet = clamp(d.depth, 0, 4);
+    const isPushed = d.isTurbo || d.push > 0;
+    const top = stats.top * (isPushed ? stats.turbo : 1) * (1 - 0.16 * wet);
+    let cx = speed > 0.5 ? d.vx / speed : cos;
+    let cz = speed > 0.5 ? d.vz / speed : sin;
+    // Thrown back off a rock, the wheels first have to stop her.
+    const isBack = cx * cos + cz * sin < -0.1;
+    // A sharp turn takes the speed off by itself: flat out, she would go
+    // round and round what she is pointed at.
+    const off =
+      gas > 0.05
+        ? Math.max(
+            Math.abs(turnTo(d.yaw, input.yaw)),
+            // Sliding past it counts as well.
+            0.8 * Math.abs(turnTo(Math.atan2(cz, cx), input.yaw))
+          )
+        : 0;
+    const tight = 1 - 0.75 * smooth(0.7, 1.5, off);
+    const want = isBack ? 0 : (isPushed ? top : top * gas) * tight;
+    const quick = isBack
+      ? 6
+      : want > speed
+        ? isPushed
+          ? 2.6
+          : 1.9
+        : tight < 0.9
+          ? 3.4
+          : 1.5;
+    let v = speed + (want - speed) * ease(quick * (1 - 0.55 * ice), dt);
+    if (isBack && v < 8 && gas > 0.05) {
+      cx = cos;
+      cz = sin;
+    }
+    v -= track.slope(d.x, d.z, cx, cz) * G * 0.42 * stats.drag * dt;
+    v = Math.max(0, v);
+    // The wheels slide: she goes where she was going, for a bit.
+    const grip = ease(stats.grip * (1 - 0.82 * ice), dt);
+    let nx = cx + (cos - cx) * grip;
+    let nz = cz + (sin - cz) * grip;
+    const l = Math.max(0.2, Math.hypot(nx, nz));
+    nx /= l;
+    nz /= l;
+    d.vx = nx * v;
+    d.vz = nz * v;
+    d.slide = Math.abs(-d.vx * sin + d.vz * cos);
+    // A good long slide fills the tank.
+    if (d.slide > 13) d.tank = Math.min(1, d.tank + dt * 0.22);
+  } else d.slide = 0;
+
+  const x0 = d.x;
+  const z0 = d.z;
+  d.x += d.vx * dt;
+  d.z += d.vz * dt;
+
+  const bump = (nx: number, nz: number, x: number, z: number) => {
+    // Off she bounces, no harm done.
+    const into = d.vx * nx + d.vz * nz;
+    if (into >= 0) return;
+    d.vx -= 1.45 * into * nx;
+    d.vz -= 1.45 * into * nz;
+    if (d.sinceBump > 0.5 && into < -11)
+      events.push({ kind: "bump", x, z, hard: Math.min(1, -into / 70) });
+    d.sinceBump = 0;
+  };
+  for (const s of track.solidsNear(d.x, d.z)) {
+    const dx = d.x - s.x;
+    const dz = d.z - s.z;
+    const far = Math.max(0.01, Math.hypot(dx, dz));
+    if (far > s.r + CAR_R || d.y > s.foot + s.h) continue;
+    const nx = dx / far;
+    const nz = dz / far;
+    d.x = s.x + nx * (s.r + CAR_R);
+    d.z = s.z + nz * (s.r + CAR_R);
+    bump(nx, nz, s.x + nx * s.r, s.z + nz * s.r);
+  }
+  const inside = track.edge(d.x, d.z);
+  if (inside) {
+    const nx = inside.x - d.x;
+    const nz = inside.z - d.z;
+    const l = Math.max(0.001, Math.hypot(nx, nz));
+    d.x = inside.x;
+    d.z = inside.z;
+    bump(nx / l, nz / l, d.x, d.z);
+  }
+
+  const { hole } = track;
+  const isOverHole =
+    hole !== null && Math.hypot(d.x - hole.x, d.z - hole.z) < hole.r - 1.5;
+  if (isOverHole && d.y < track.ground(hole.x + hole.r + 6, hole.z) + 1.5) {
+    d.downT = 0;
+    d.vy = Math.min(d.vy, -8);
+    d.isAir = true;
+    d.turn = 0;
+    d.turnV = 0;
+    events.push({ kind: "hole" });
+    return events;
+  }
+
+  let road = isOverHole
+    ? { y: -1e3, wall: false, isRamp: false }
+    : roadAt(track, d.x, d.z, d.y);
+  if (road.wall) {
+    // The tall end of a ramp is a wall.
+    d.x = x0;
+    d.z = z0;
+    speed = Math.max(0.01, paceOf(d));
+    road = roadAt(track, x0, z0, d.y);
+    if (speed > 26 && d.sinceBump > 0.5)
+      bump(-d.vx / speed, -d.vz / speed, d.x, d.z);
+    else {
+      // Nose to it, she slides along until she is round it.
+      const way = Math.atan2(d.vz, d.vx);
+      for (const by of [0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
+        const go = Math.max(9, speed * Math.cos(by));
+        const c = Math.cos(way + by) * go;
+        const s = Math.sin(way + by) * go;
+        const next = roadAt(track, x0 + c * dt, z0 + s * dt, d.y);
+        if (next.wall) continue;
+        d.x = x0 + c * dt;
+        d.z = z0 + s * dt;
+        road = next;
+        break;
+      }
+      d.vx *= 0.9;
+      d.vz *= 0.9;
+    }
+  }
+
+  if (!d.isAir) {
+    for (const p of track.pads) {
+      const c = Math.cos(p.yaw);
+      const s = Math.sin(p.yaw);
+      const u = (d.x - p.x) * c + (d.z - p.z) * s;
+      const w = -(d.x - p.x) * s + (d.z - p.z) * c;
+      if (Math.abs(u) > PAD.long / 2 || Math.abs(w) > PAD.wide / 2 + 1)
+        continue;
+      if (d.push <= 0) events.push({ kind: "pad" });
+      d.push = 0.9;
+      const fast = Math.max(paceOf(d), stats.top * 1.2);
+      d.vx = c * fast;
+      d.vz = s * fast;
+      d.yaw += turnTo(d.yaw, p.yaw) * 0.5;
+    }
+  }
+  if (d.sinceSpout > 1.4)
+    for (const s of track.spouts) {
+      if (Math.hypot(d.x - s.x, d.z - s.z) > s.r) continue;
+      if (d.y > track.ground(s.x, s.z) + 7) continue;
+      d.sinceSpout = 0;
+      d.isAir = true;
+      d.air = 0;
+      d.vy = s.up * (0.94 + 0.06 * stats.spring);
+      // Up more than along, but never quite standing still.
+      d.vx = d.vx * 0.75 + cos * 6;
+      d.vz = d.vz * 0.75 + sin * 6;
+      events.push({ kind: "spout", x: s.x, z: s.z });
+    }
+
+  if (d.isAir) {
+    d.air += dt;
+    d.vy -= G * dt;
+    d.y += d.vy * dt;
+    stepTrick(d, input, wantsTurbo, road.y, dt);
+    if (d.y <= road.y) land(d, road.y, events);
+  } else {
+    const next = d.y + (d.vy - G * dt) * dt;
+    if (d.vy <= 5 && road.y < d.y - 1.6) {
+      // Over an edge.
+      d.isAir = true;
+      d.air = 0;
+      d.vy = 0;
+    } else if (next > road.y + 0.12 && d.vy > 5) {
+      d.isAir = true;
+      d.air = 0;
+      if (d.vy > 11) {
+        d.vy *= stats.spring;
+        events.push({ kind: "jump" });
+      }
+      d.y = Math.max(road.y, d.y + d.vy * dt);
+    } else {
+      d.vy = clamp((road.y - d.y) / dt, -40, 33);
+      d.y = road.y;
+    }
+  }
+
+  d.depth = Math.max(0, level - d.y);
+  if (d.depth > FLOAT_DEPTH && !d.isAir) events.push({ kind: "float" });
+  return events;
+}
+
+/** Turbo held in the air turns her over; let go, and she comes upright. */
+function stepTrick(
+  d: Drive,
+  input: DriveInput,
+  isHeld: boolean,
+  floor: number,
+  dt: number
+): void {
+  const high = Math.max(0, d.y - floor);
+  const left = (d.vy + Math.sqrt(Math.max(0, d.vy * d.vy + 2 * G * high))) / G;
+  if (isHeld && d.air > 0.08 && left > 0.32) {
+    if (d.turn === 0 && Math.abs(d.turnV) < 0.1) {
+      // Which trick: the way the thumb points when it starts.
+      const e = input.gas > 0.3 ? turnTo(d.yaw, input.yaw) : 0;
+      d.trick =
+        Math.abs(e) > 2.1 ? "backflip" : Math.abs(e) > 0.75 ? "roll" : "flip";
+      d.turnV =
+        d.trick === "backflip" || (d.trick === "roll" && e < 0) ? -3 : 3;
+    }
+    const way = Math.sign(d.turnV) || 1;
+    d.turnV += (way * TRICK_V - d.turnV) * ease(9, dt);
+  } else if (d.turn !== 0 || d.turnV !== 0) {
+    const to = Math.round((d.turn + d.turnV * 0.16) / TURN) * TURN;
+    const want = clamp((to - d.turn) * 9, -TRICK_V * 1.15, TRICK_V * 1.15);
+    d.turnV += (want - d.turnV) * ease(16, dt);
+  }
+  d.turn += d.turnV * dt;
+}
+
+/** Near enough upright counts as upright. */
+const UPRIGHT = 1.25;
+
+function land(d: Drive, floor: number, events: DriveEvent[]): void {
+  d.y = floor;
+  const fell = -d.vy;
+  const { air } = d;
+  d.isAir = false;
+  d.vy = 0;
+  const turns = Math.round(Math.abs(d.turn) / TURN);
+  const off = Math.abs(Math.abs(d.turn) - turns * TURN);
+  d.turn = 0;
+  d.turnV = 0;
+  events.push({ kind: "land", hard: clamp(fell / 60, 0, 1), air });
+  if (off > UPRIGHT) {
+    d.dizzy = 0.9;
+    d.vx *= 0.35;
+    d.vz *= 0.35;
+    d.chain = 0;
+    d.chainT = 0;
+    d.vy = 15;
+    d.isAir = true;
+    d.air = 0;
+    events.push({ kind: "botch" });
+    return;
+  }
+  if (turns > 0) {
+    d.chain = Math.min(CHAIN_TOP, d.chain + 1);
+    d.chainT = CHAIN_S;
+    d.tank = Math.min(1, d.tank + 0.35 * turns);
+    // A clean landing drives off quicker than it came.
+    d.push = Math.max(d.push, 0.45);
+    events.push({
+      kind: "trick",
+      trick: d.trick,
+      turns,
+      points: trickPoints(d.trick, turns, air) * d.chain,
+      chain: d.chain,
+    });
+  }
+  // A bounce, if it was a long way down.
+  if (fell > 36) {
+    d.vy = 0.2 * fell;
+    d.isAir = true;
+    d.air = 0;
+  }
+}

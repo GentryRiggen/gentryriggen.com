@@ -5,6 +5,11 @@ export interface GameCard {
 }
 
 export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
+  "tides-out": {
+    image: "/home/games/tides-out.jpg",
+    description:
+      "Pull the ocean's plug, watch the sea drain away, then drive a beach buggy across the bottom of it: races, rescues, treasure and twenty secrets.",
+  },
   "bug-safari": {
     image: "/home/games/bug-safari.jpg",
     description:

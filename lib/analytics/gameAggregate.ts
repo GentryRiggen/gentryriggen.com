@@ -278,6 +278,28 @@ export function summarizeShipwreck(events: GameEvent[]): ShipwreckSummary {
   };
 }
 
+export interface TidesOutSummary {
+  /** Seas, the garage and the secrets, once a visit. */
+  opens: Count[];
+  /** Jobs ended, by job. */
+  jobs: Count[];
+  jobsEnded: number;
+  /** Jobs ended with all three stars. */
+  threeStars: number;
+  secrets: Count[];
+}
+
+export function summarizeTidesOut(events: GameEvent[]): TidesOutSummary {
+  const jobs = ofName(events, "to_job");
+  return {
+    opens: tally(ofName(events, "to_open").map((e) => str(e, "what"))),
+    jobs: tally(jobs.map((e) => str(e, "job"))),
+    jobsEnded: jobs.length,
+    threeStars: jobs.filter((e) => num(e, "stars") === 3).length,
+    secrets: tally(ofName(events, "to_secret").map((e) => str(e, "secret"))),
+  };
+}
+
 export interface BugSafariSummary {
   /** What was opened from the map. */
   opens: Count[];

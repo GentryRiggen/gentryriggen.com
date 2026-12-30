@@ -13,7 +13,7 @@ import { hasOwn } from "@/lib/game-kit/compat";
 import { CAMERA_IDS } from "@/lib/shipwreck/types";
 
 export type GameSite =
-  "plane-builder" | "ship-builder" | "shipwreck" | "bug-safari";
+  "plane-builder" | "ship-builder" | "shipwreck" | "bug-safari" | "tides-out";
 
 export type PropSpec =
   /**
@@ -247,6 +247,75 @@ const BUG_SAFARI_PLACES = [
 ] as const;
 const BUG_SAFARI_DONE = ["rescue", "monarch", "luna", "stick"] as const;
 
+/**
+ * Tide's Out's jobs, secrets and things to open. Literal lists, so public
+ * pages don't pull in the game; lib/tides-out/__tests__/analytics.test.ts
+ * keeps them equal to ids.ts.
+ */
+const TIDES_OUT_OPENS = [
+  "coral",
+  "wrecks",
+  "smokers",
+  "ice",
+  "trench",
+  "garage",
+  "secrets",
+] as const;
+const TIDES_OUT_JOBS = [
+  "coral-treasure",
+  "coral-race",
+  "coral-air",
+  "coral-rescue",
+  "coral-hunt",
+  "coral-wave",
+  "wrecks-race",
+  "wrecks-treasure",
+  "wrecks-chase",
+  "wrecks-air",
+  "wrecks-hunt",
+  "wrecks-wave",
+  "smokers-air",
+  "smokers-treasure",
+  "smokers-race",
+  "smokers-rescue",
+  "smokers-chase",
+  "smokers-wave",
+  "ice-race",
+  "ice-treasure",
+  "ice-hunt",
+  "ice-rescue",
+  "ice-chase",
+  "ice-wave",
+  "trench-hunt",
+  "trench-treasure",
+  "trench-race",
+  "trench-chase",
+  "trench-air",
+  "trench-wave",
+] as const;
+const TIDES_OUT_SECRETS = [
+  "bottle",
+  "sock",
+  "tooth",
+  "goldduck",
+  "bell",
+  "wheel",
+  "cannon",
+  "cat",
+  "obsidian",
+  "trident",
+  "boot",
+  "dragon",
+  "mammoth",
+  "snowglobe",
+  "penguin",
+  "crown",
+  "lamp",
+  "telephone",
+  "ufo",
+  "skull",
+] as const;
+
 /** The longest course is under 10 km; crash positions are 50 m buckets. */
 export const CRASH_BUCKET_METERS = 50;
 const MAX_CRASH_X = 12_000;
@@ -437,6 +506,27 @@ export const GAME_EVENTS = {
     site: "bug-safari",
     sample: 1,
     props: { what: { kind: "enum", values: BUG_SAFARI_DONE } },
+  },
+  // ---- Tide's Out (children again: what is played, never who) -----------
+  /** A sea, the garage or the secrets were opened, once per page load each. */
+  to_open: {
+    site: "tides-out",
+    sample: 1,
+    props: { what: { kind: "enum", values: TIDES_OUT_OPENS } },
+  },
+  /** A job ended, with the stars that go earned. */
+  to_job: {
+    site: "tides-out",
+    sample: 1,
+    props: {
+      job: { kind: "enum", values: TIDES_OUT_JOBS },
+      stars: { kind: "int", min: 0, max: 3 },
+    },
+  },
+  to_secret: {
+    site: "tides-out",
+    sample: 1,
+    props: { secret: { kind: "enum", values: TIDES_OUT_SECRETS } },
   },
 } as const satisfies Record<
   string,

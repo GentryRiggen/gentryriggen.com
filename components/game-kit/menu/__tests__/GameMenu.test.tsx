@@ -8,6 +8,7 @@ import { PLANE_BUILDER_MENU } from "@/components/plane-builder/menuLook";
 import { PLANET_SMASHER_MENU } from "@/components/planet-smasher/menuLook";
 import { SHIP_BUILDER_MENU } from "@/components/ship-builder/menuLook";
 import { SHIPWRECK_MENU } from "@/components/shipwreck/menuLook";
+import { TIDES_OUT_MENU } from "@/components/tides-out/menuLook";
 import { WINGWORKS_MENU } from "@/components/wingworks/menuLook";
 import { coverUrl } from "@/lib/game-kit/covers";
 import { soundSwitch } from "../channelSwitches";
@@ -15,6 +16,7 @@ import GameMenu from "../GameMenu";
 import GameVersions from "../GameVersions";
 
 const LOOKS = [
+  TIDES_OUT_MENU,
   BUG_SAFARI_MENU,
   WINGWORKS_MENU,
   HARDPOINT_MENU,

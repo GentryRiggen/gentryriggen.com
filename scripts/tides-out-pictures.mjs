@@ -1,0 +1,213 @@
+/**
+ * Every picture of Tide's Out, taken in the game itself: the home-screen
+ * icons, the seas and the lost things on its own screens, the shared menu's
+ * cover and the home page's card.
+ *
+ *   npx next dev -p 3491        (in another terminal)
+ *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards ...]
+ *
+ * They are cached for a year: a changed one that already shipped needs a new
+ * name (iconVersion in app/tides-out/page.tsx, DIR in
+ * components/tides-out/pictures.ts, COVER_VERSION in lib/game-kit/covers.ts).
+ */
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { chromium } from "@playwright/test";
+import sharp from "sharp";
+
+const BASE = process.env.GAMES_URL ?? "http://localhost:3491";
+const ART = "public/tides-out-art/v1";
+const ICONS = "public/tides-out-icons";
+const which = process.argv.slice(2);
+const isOn = (what) => which.length === 0 || which.includes(what);
+fs.mkdirSync(ART, { recursive: true });
+
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: ["--mute-audio", "--use-angle=metal"],
+});
+
+/** The game's engine at one size, with tools for posing her. */
+async function stage(width, height) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.on("pageerror", (e) => console.error("page:", e.message));
+  await page.goto(`${BASE}/tides-out`);
+  await page.waitForSelector('main[data-ready="true"]', { state: "attached" });
+  await page.evaluate(() => {
+    const e = window.__tidesOut.engine();
+    e.stop();
+    e.ratio = 1;
+    const plain = { engine: 0, tyres: 1, springs: 1, turbo: 0, magnet: 0 };
+    window.pose = (o, look = {}, parts = plain) => {
+      const d = e.session.drive;
+      Object.assign(d, { vy: 20, isAir: true, air: 0.6, turnV: 0 }, o);
+      d.vx = Math.cos(d.yaw) * 40;
+      d.vz = Math.sin(d.yaw) * 40;
+      e.buggy.dress({ ...e.progress.look, topper: "none", ...look }, parts);
+      const road = o.isAir === false ? e.view.world.ground : () => 0;
+      for (let i = 0; i < 90; i += 1) e.buggy.update(d, road, 1 / 60);
+      e.arrow.visible = false;
+    };
+    window.take = (eye, at, fov) => {
+      e.shot(eye, at, fov);
+      return document.querySelector("canvas").toDataURL("image/png");
+    };
+  });
+  const shoot = async (f, arg) =>
+    Buffer.from((await page.evaluate(f, arg)).split(",")[1], "base64");
+  return { page, shoot };
+}
+
+/** Over the whirlpool she goes. */
+const leap = ({ eye, over, far, pose, fov, level, t }) => {
+  const e = window.__tidesOut.engine();
+  e.open("coral", "drive");
+  for (let i = 0; i < 20; i += 1) e.tick(1 / 60);
+  e.view.whirl = 1;
+  e.session.level = level;
+  e.t = t;
+  e.tracks.mesh.visible = false;
+  const way = over.map((x, i) => x - eye[i]);
+  const long = Math.hypot(...way);
+  const at = way.map((x, i) => eye[i] + (x / long) * far);
+  window.pose({ x: at[0], y: at[1] - 2, z: at[2], ...pose });
+  return window.take(eye, [at[0], at[1] + 0.4, at[2]], fov);
+};
+const LEAP = {
+  eye: [-30, 96, 48],
+  over: [0, 38, 4],
+  far: 22,
+  pose: { yaw: 1.85, turn: 0.55 },
+  fov: 38,
+  level: 41,
+  t: 3,
+};
+
+if (isOn("icon")) {
+  const { page, shoot } = await stage(1024, 1024);
+  const near = await shoot(leap, LEAP);
+  // Android cuts a circle or worse out of this one.
+  const back = await shoot(leap, { ...LEAP, far: 27 });
+  const file = (from, size, name) =>
+    sharp(from)
+      .resize(size, size)
+      .modulate({ saturation: 1.12, brightness: 1.04 })
+      .sharpen({ sigma: 0.6 })
+      .png({ compressionLevel: 9, palette: size > 200, quality: 95 })
+      .toFile(`${ICONS}/${name}-v1.png`);
+  await file(near, 180, "apple-touch-icon");
+  await file(near, 192, "icon-192");
+  await file(near, 512, "icon-512");
+  await file(back, 512, "icon-512-maskable");
+  await page.close();
+}
+
+if (isOn("seas")) {
+  const { page, shoot } = await stage(960, 600);
+  for (const sea of ["coral", "wrecks", "smokers", "ice", "trench"]) {
+    const png = await shoot((sea) => {
+      const e = window.__tidesOut.engine();
+      e.open(sea, "drive");
+      for (let i = 0; i < 30; i += 1) e.tick(1 / 60);
+      for (const p of e.view.posts.values()) {
+        p.beam.mesh.visible = false;
+        p.sign.visible = false;
+      }
+      const w = e.session.world;
+      const star = {
+        coral: "galleonribs",
+        wrecks: "linerbow",
+        smokers: "squid",
+        ice: "frozenship",
+        trench: "jellygarden",
+      }[sea];
+      const m = w.marks.find((o) => o.id === star);
+      const out = {
+        coral: [62, 0.6, 0.3],
+        wrecks: [96, 0.9, 0.16],
+        smokers: [62, 0.4, 0.3],
+        ice: [80, 0.6, -0.2],
+        trench: [66, 0.5, 0.3],
+      }[sea];
+      const a = Math.atan2(-m.z, -m.x) + out[1];
+      const x = m.x + Math.cos(a) * out[0];
+      const z = m.z + Math.sin(a) * out[0];
+      const y = w.ground(x, z);
+      const eye = [x, y + 11, z];
+      // Between us and it, up in the air, on the way there.
+      const b = a + out[2];
+      const cx = m.x + Math.cos(b) * (out[0] - 26);
+      const cz = m.z + Math.sin(b) * (out[0] - 26);
+      window.pose(
+        {
+          x: cx,
+          y: w.ground(cx, cz) + 7,
+          z: cz,
+          yaw: a + 0.8 * Math.sign(out[2]) + 0.1,
+          vy: 24,
+        },
+        { topper: "surfboard" }
+      );
+      e.tracks.mesh.visible = false;
+      return window.take(eye, [m.x, m.foot + 13, m.z], 52);
+    }, sea);
+    await sharp(png)
+      .resize(720, 450)
+      .webp({ quality: 80 })
+      .toFile(`${ART}/sea-${sea}.webp`);
+  }
+  await page.close();
+}
+
+if (isOn("lost")) {
+  const src = fs.readFileSync("lib/tides-out/ids.ts", "utf8");
+  const ids = src
+    .match(/SECRET_IDS = \[([^\]]*)\]/)[1]
+    .match(/"(\w+)"/g)
+    .map((s) => s.slice(1, -1));
+  const sheet = path.join(os.tmpdir(), "tides-out-lost.png");
+  execFileSync(process.execPath, [
+    "scripts/tides-out-model-shots.mjs",
+    sheet,
+    ...ids.map((id) => `topper:${id}`),
+    ..."--plain --views 1 --cols 5 --size 360".split(" "),
+  ]);
+  const { width, height } = await sharp(sheet).metadata();
+  const w = width / 5;
+  const h = height / Math.ceil(ids.length / 5);
+  for (const [i, id] of ids.entries())
+    await sharp(sheet)
+      .extract({
+        left: Math.round((i % 5) * w + (w - h) / 2),
+        top: Math.round(Math.floor(i / 5) * h),
+        width: Math.floor(h),
+        height: Math.floor(h),
+      })
+      .resize(240, 240)
+      .webp({ quality: 82 })
+      .toFile(`${ART}/lost-${id}.webp`);
+}
+
+if (isOn("cards")) {
+  const { page, shoot } = await stage(1228, 768);
+  const png = await shoot(leap, {
+    ...LEAP,
+    eye: [-20, 92, 58],
+    over: [-4, 36, 6],
+    far: 21,
+    pose: { yaw: 1.3, turn: 0.55 },
+    fov: 42,
+  });
+  await sharp(png)
+    .jpeg({ quality: 84, mozjpeg: true })
+    .toFile("public/home/games/tides-out.jpg");
+  await sharp(png)
+    .resize(960, 600)
+    .webp({ quality: 82 })
+    .toFile("public/game-covers/v1/tides-out.webp");
+  await page.close();
+}
+
+await browser.close();
