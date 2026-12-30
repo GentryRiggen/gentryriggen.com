@@ -168,6 +168,7 @@ describe("the runner", () => {
       open: jest.fn().mockResolvedValue(undefined),
       start: jest.fn().mockResolvedValue(undefined),
       stop: jest.fn().mockResolvedValue({ wav: new Blob(["a"]), ms: 900 }),
+      level: () => null,
       release: jest.fn(),
     }) satisfies Recorder;
 

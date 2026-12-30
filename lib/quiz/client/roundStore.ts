@@ -65,6 +65,8 @@ export interface RoundStore {
   /** After a refusal: opens the microphone, and records nothing yet. */
   retryMic(): void;
   lift(isCancel?: boolean): void;
+  /** How loud the microphone is now, 0 to 1. null when nobody can tell. */
+  level(): number | null;
   pick(choiceId: string): void;
   confirm(): void;
   startTyping(): void;
@@ -454,6 +456,7 @@ export function createRound(options: Options): RoundStore {
       mic.retry();
     },
     lift: (isCancel) => mic.lift(isCancel),
+    level: () => (state.mic.at === "listening" ? recorder.level() : null),
     pick(choiceId) {
       const { ask } = state.view;
       if (isBusy() || !ask?.isTap) return;

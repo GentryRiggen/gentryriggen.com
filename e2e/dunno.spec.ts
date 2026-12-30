@@ -71,8 +71,13 @@ test("pairs, plays a round, learns something, and carries on after a reload", as
   ];
   await talk(page).hover();
   await page.mouse.down();
-  await expect(page.getByText("I’m listening!")).toBeVisible();
-  await page.waitForTimeout(1_000);
+  // The beeps are heard, and the bars move with them.
+  await expect(page.getByText("I can hear you!")).toBeVisible();
+  const lastBar = page.locator("[data-wave] > *").last();
+  await expect
+    .poll(async () => (await lastBar.boundingBox())?.height ?? 0)
+    .toBeGreaterThan(20);
+  await page.waitForTimeout(600);
   await page.mouse.up();
   await expect(question(page, ASKS.knight.say)).toBeVisible();
   const [clip] = stub.sent;
@@ -151,6 +156,27 @@ test("a tap starts and a tap stops, and the microphone is let go", async ({
   stub.isSlow = false;
 });
 
+test("typing is always there, and stays from question to question", async ({
+  page,
+}) => {
+  const stub = await stubDunno(page, { round: view() });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await look(page);
+  await page.getByRole("button", { name: "Type it" }).click();
+  const box = page.getByRole("textbox", { name: "Type your answer" });
+  await expect(box).toBeFocused();
+  await box.fill("he hid the bone");
+  stub.next = [view({ index: 1, turn: 1, ask: ASKS.knight })];
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(question(page, ASKS.knight.say)).toBeVisible();
+  expect(stub.sent[0].body?.toString()).toBe('{"typed":"he hid the bone"}');
+  await expect(box).toBeVisible();
+  await look(page);
+  await page.getByRole("button", { name: "Talk instead" }).click();
+  await expect(talk(page)).toBeVisible();
+});
+
 test("a press stops the voice and answers at once", async ({ page }) => {
   await stubDunno(page, { round: view(), micOpensIn: 2_500 });
   await page.goto("/dunno");
@@ -161,7 +187,7 @@ test("a press stops the voice and answers at once", async ({ page }) => {
   await talk(page).click();
   await expect(page.getByText("Getting ready…")).toBeVisible();
   await expect(page.getByText("Nearly there…")).toBeVisible();
-  await expect(page.getByText("I’m listening!")).toBeVisible();
+  await expect(page.getByText(/I’m listening!|I can hear you!/)).toBeVisible();
 });
 
 test("a microphone that never opens gives the button back", async ({
