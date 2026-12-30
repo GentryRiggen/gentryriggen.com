@@ -1,6 +1,7 @@
 import type { AnswerRecord, RoundView, TryState } from "@/lib/quiz/api";
 import { ownCard, type ParentSet, type SetCard } from "@/lib/quiz/sets";
 import type { StoredItem } from "../src/db";
+import { nameOutOf } from "../src/nameOut";
 import { home, KID, levelsAt, NAME, newBench } from "./support";
 
 const t = newBench();
@@ -161,6 +162,33 @@ describe("a set in a round", () => {
     expect(await known()).toEqual([]);
   });
 
+  it("writes nothing down about a question that was dropped since", async () => {
+    const { questions } = await saved();
+    let round: RoundView = (await start()).body.round;
+    round = await t.bench.play(round, "right");
+    round = await t.bench.ok(t.bench.answer(round, "6"));
+    // One is left out, and the other asks something else now.
+    const legs = { ...questions[1], answer: "8", say: "And four gulls?" };
+    await saved({ version: 1, questions: [legs, WHO] });
+    expect((await approve(round.id)).status).toBe(200);
+    expect(await known()).toEqual([]);
+  });
+
+  it("doesn't make them know it by asking twice in one evening", async () => {
+    await saved({ questions: [LEGS] });
+    let round: RoundView = (await start()).body.round;
+    round = await t.bench.play(round, { dontKnow: true });
+    round = await t.bench.play(round, "wrong");
+    expect((await itemsOf(round))[0].stage).toMatchObject({
+      result: "not_yet",
+    });
+    const again: RoundView = (await start()).body.round;
+    await t.bench.ok(t.bench.answer(again, "6"));
+    expect((await itemsOf(again))[0].stage).toMatchObject({
+      result: "learned",
+    });
+  });
+
   it("can be sent back for another go", async () => {
     await saved();
     let round: RoundView = (await start()).body.round;
@@ -254,6 +282,12 @@ describe("saving a set", () => {
     expect(last.questions[0].id).toBe(nth(8));
   });
 
+  it("never brings back a draft that was deleted", async () => {
+    const questions = [{ ...WHY, id: nth(1) }, WHO];
+    expect((await save({ questions })).body).toEqual({ error: "not_found" });
+    expect((await home.sets.get()).size).toBe(0);
+  });
+
   it("refuses what no child should hear, or that isn't a question", async () => {
     for (const more of [
       { title: "" },
@@ -318,6 +352,86 @@ describe("deleting", () => {
     expect(docs.map((doc) => [doc.id, doc.data().kidIds])).toEqual([
       [ID, [OTHER]],
     ]);
+  });
+});
+
+describe("a child who is deleted", () => {
+  const gone = () => t.bench.parent("DELETE", `/parent/kids/${KID}`);
+  const setNow = async (id = ID): Promise<ParentSet> =>
+    (await t.bench.parent("GET", `/parent/sets/${id}`)).body.set;
+  const GULL = ownCard(
+    `What did ${NAME} see? ${NAME}'s gull was white.`,
+    `${NAME} saw a gull.`
+  );
+
+  it("leaves no name in the sets of the others, whoever they were for", async () => {
+    await addSky();
+    await saved({
+      title: `${NAME}'s trip`,
+      topic: `What ${NAME.toLowerCase()} saw`,
+      kidIds: [KID, OTHER],
+      questions: [GULL, WHO],
+    });
+    await saved({ kidIds: [OTHER], questions: [GULL] }, "lighthouse000002");
+    await saved({ kidIds: [OTHER], questions: [WHO] }, "lighthouse000003");
+    expect((await gone()).status).toBe(200);
+
+    const { docs } = await home.sets.get();
+    expect(JSON.stringify(docs.map((doc) => doc.data()))).not.toMatch(
+      new RegExp(NAME, "i")
+    );
+    const set = await setNow();
+    expect(set).toMatchObject({
+      title: "Someone's trip",
+      topic: "What [name] saw",
+      kidIds: [OTHER],
+      // So that a phone with the old words can't save them again.
+      version: 2,
+    });
+    expect(set.questions[0]).toMatchObject({
+      id: nth(1),
+      say: "What did someone see? Someone's gull was white.",
+      answer: "Someone saw a gull.",
+      doubt: expect.stringMatching(/a child who was deleted/),
+    });
+    expect(set.questions[1].doubt).toBeUndefined();
+    expect((await setNow("lighthouse000003")).version).toBe(1);
+
+    // Nobody is asked what no grown-up has read as it is now.
+    expect(await invites(OTHER)).toMatchObject([{ left: 1 }, { left: 1 }]);
+    expect((await start("lighthouse000002", OTHER)).status).toBe(409);
+    const { round } = (await start(ID, OTHER)).body;
+    expect((await itemsOf(round)).map(({ questionId }) => questionId)).toEqual([
+      nth(2),
+    ]);
+    const read = set.questions.map((one) => ({ ...one, doubt: undefined }));
+    await saved({ version: 2, kidIds: [OTHER], questions: read });
+    expect(await invites(OTHER)).toContainEqual({
+      id: ID,
+      title: "Someone's trip",
+      left: 2,
+    });
+  });
+
+  it("leaves it in no round that is still to be judged", async () => {
+    await addSky();
+    await saved({ kidIds: [OTHER], questions: [GULL] });
+    const { round } = (await start(ID, OTHER)).body;
+    await gone();
+    const now = (await t.bench.ipad("GET", `/kids/${OTHER}/round`)).body.round;
+    expect(now).toMatchObject({ id: round.id, turn: round.turn });
+    expect(now.ask.say).toBe("What did someone see? Someone's gull was white.");
+    const stored = (await home.rounds.doc(round.id).get()).data();
+    expect(JSON.stringify(stored)).not.toContain(NAME);
+  });
+
+  it("takes out names, and not the words they are spelled like", () => {
+    const out = (text: string) => nameOutOf(text, "Sky");
+    expect(out("Why is the sky blue?")).toBe("Why is the sky blue?");
+    expect(out("What did Sky say? “Sky was there.”")).toBe(
+      "What did someone say? “Someone was there.”"
+    );
+    expect(out("Skyler and Sky’s hat")).toBe("Skyler and someone’s hat");
   });
 });
 

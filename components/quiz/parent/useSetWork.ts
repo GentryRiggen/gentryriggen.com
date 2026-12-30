@@ -10,7 +10,12 @@ import {
   type SetEdit,
 } from "@/lib/quiz/client/parentSets";
 import { failureWords } from "@/lib/quiz/client/parentWords";
-import type { Declined, DraftRequest, ParentSet } from "@/lib/quiz/sets";
+import {
+  SET_PATIENCE_MS,
+  type Declined,
+  type DraftRequest,
+  type ParentSet,
+} from "@/lib/quiz/sets";
 
 /** What is asked for, and how that stands. */
 export interface Making {
@@ -62,6 +67,19 @@ async function draftIt(
     : { ok: false, why: "no_draft" };
 }
 
+/** The second look, waited for when another phone has asked for it already. */
+async function lookOver(
+  api: ParentApi,
+  id: string
+): Promise<ParentReply<{ set: ParentSet }>> {
+  const until = Date.now() + SET_PATIENCE_MS;
+  for (;;) {
+    const reply = await api.checkSet(id);
+    if (reply.ok || reply.why !== "busy" || Date.now() > until) return reply;
+    await pause(LOOK_EVERY_MS);
+  }
+}
+
 export interface SetWork {
   making: Making | null;
   /** Has Claude write one. `onMade` hears of it when it is there. */
@@ -109,7 +127,7 @@ export function useSetWork(api: ParentApi): SetWork {
       if (isChecking.current.has(id)) return;
       isChecking.current.add(id);
       setChecks((all) => ({ ...all, [id]: "on" }));
-      const reply = await api.checkSet(id);
+      const reply = await lookOver(api, id);
       isChecking.current.delete(id);
       if (reply.ok) change(id, (edit) => withDoubts(edit, reply.value.set));
       setChecks((all) => ({ ...all, [id]: reply.ok ? undefined : "failed" }));

@@ -80,7 +80,8 @@ export interface KidDoc {
 
 /**
  * A grown-up's set. "drafting": Claude is at it, and it holds the place. Only
- * "given" is ever for a child.
+ * "given" is ever for a child, and of that only what has no `doubt`: that is
+ * put on one that was changed by code, until a grown-up has looked at it.
  */
 export interface SetDoc {
   title: string;
@@ -94,6 +95,8 @@ export interface SetDoc {
   /** The number of the next new question: none is used twice. */
   next: number;
   isChecked: boolean;
+  /** Claude is looking it over until then, so nobody else has to ask. */
+  checkingUntil?: number;
   isDeleting?: boolean;
 }
 

@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import type { ParentKid } from "@/lib/quiz/api";
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
-import { namesFor } from "@/lib/quiz/client/parentSets";
+import { heldBack, namesFor } from "@/lib/quiz/client/parentSets";
 import { failureWords, plural } from "@/lib/quiz/client/parentWords";
 import type { ParentSet } from "@/lib/quiz/sets";
 import { NextIcon } from "../icons";
@@ -121,6 +121,7 @@ function SetRow({
   onOpen: () => void;
 }) {
   const { title, status, questions, kidIds } = set;
+  const held = heldBack(set).length;
   return (
     <button
       type="button"
@@ -138,6 +139,11 @@ function SetRow({
         {status === "draft" && (
           <span className={`mt-2 ${PILL} ${NEEDS}`}>
             For you to check. Nobody has it yet
+          </span>
+        )}
+        {held > 0 && (
+          <span className={`mt-2 ${PILL} ${NEEDS}`}>
+            {plural(held, "question")} to check. Not asked until then
           </span>
         )}
       </span>

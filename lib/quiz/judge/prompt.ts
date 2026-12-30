@@ -94,7 +94,15 @@ function nameRegex(name: string): string {
  * their accents, dashes and apostrophes. What is left of "Name's" stays. A
  * name of two words goes whole or in parts.
  */
-export function withoutNames(said: string, names: readonly string[]): string {
+export const withoutNames = (said: string, names: readonly string[]): string =>
+  replaceNames(said, names, () => HIDDEN_NAME);
+
+/** `put`: what goes there, for a name as it was found in `said`. */
+export function replaceNames(
+  said: string,
+  names: readonly string[],
+  put: (found: string, before: string) => string
+): string {
   const parts = names.flatMap((name) => {
     const words = name.trim().split(/\s+/).filter(Boolean);
     // An initial alone would take out "a" and "I".
@@ -106,11 +114,15 @@ export function withoutNames(said: string, names: readonly string[]): string {
     .map(nameRegex);
   if (wanted.length === 0) return said;
   // Safari 15 has no lookbehind, so what comes before is put back.
-  const pattern = new RegExp(`(^|[^${LETTER}])(?:${wanted.join("|")})`, "giu");
+  const pattern = new RegExp(`(^|[^${LETTER}])(${wanted.join("|")})`, "giu");
   return said
     .replace(/\p{Cf}/gu, "")
     .normalize("NFD")
-    .replace(pattern, `$1${HIDDEN_NAME}`)
+    .replace(
+      pattern,
+      (_, gap: string, found: string, at: number, whole: string) =>
+        gap + put(found, whole.slice(0, at) + gap)
+    )
     .normalize("NFC");
 }
 

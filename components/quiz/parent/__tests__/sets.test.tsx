@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { item, round } from "@/lib/quiz/client/__tests__/parentFixtures";
 import {
@@ -270,6 +270,52 @@ describe("going through a set", () => {
     });
   });
 
+  it("says that the hint is still the old one", async () => {
+    const legs: SetCard = {
+      ...card(1, "How many legs do two spiders have?", "16"),
+      hint: "One spider has eight.",
+    };
+    await openSet(made({ questions: [legs] }));
+    await press("Change question 1");
+    await typeIn("Question", "How many legs do three spiders have?");
+    expect(
+      screen.getByText(/^The hint and the other wording haven’t changed/)
+    ).toBeVisible();
+    await typeIn("What Dunno says is the answer", "24");
+    expect(
+      screen.getByText(
+        /^The other wording and what counts as right now follow.* The hint hasn’t changed/
+      )
+    ).toBeVisible();
+    await press("Done");
+    await press("Give it to Robin");
+    await screen.findByText(/Robin has/);
+    expect(lastSaved().questions[0]).toMatchObject({
+      otherWay: "How many legs do three spiders have?",
+      expected: { value: 24 },
+    });
+  });
+
+  it("waits for a check that another phone began", async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    try {
+      let isBusy = true;
+      const real = globalThis.fetch;
+      globalThis.fetch = jest.fn(async (url: string, init: RequestInit) => {
+        if (!url.endsWith("/check") || !isBusy) return real(url, init);
+        const json = async () => ({ error: "busy" });
+        return { ok: false, status: 409, json };
+      }) as never;
+      await openSet(made({ isChecked: false }));
+      expect(await screen.findByText(/answering them itself/)).toBeVisible();
+      isBusy = false;
+      await act(() => jest.advanceTimersByTimeAsync(6_000));
+      expect(await screen.findByText(/nothing to say against/)).toBeVisible();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("changes the hint and what counts, and the choices", async () => {
     const pick: SetCard = {
       ...card(3, "Who lived there?", "A keeper."),
@@ -376,6 +422,7 @@ describe("a set they have", () => {
     ];
     await openSet(given);
     expect(screen.getByText("Robin has this set")).toBeVisible();
+    expect(screen.getByText(/in the iPad’s own voice for now/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     await press("Sky");
     await press("Save changes");
@@ -412,6 +459,46 @@ describe("a set they have", () => {
       }
       return reply;
     }) as never;
+    await press("Save changes");
+    expect(await screen.findByText(/is saved/)).toBeVisible();
+  });
+
+  it("isn't said to be saved when somebody else's was", async () => {
+    await openSet(given);
+    await typeIn(/The set’s name/, "Our light");
+    world.refuse["POST /parent/sets/a"] = {
+      status: 409,
+      body: { error: "set_changed" },
+    };
+    // The same questions, one version on, and another name.
+    sets = [{ ...given, version: 4, title: "The light" }];
+    await press("Save changes");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/somewhere/);
+  });
+
+  it("is saved without a child who is gone", async () => {
+    world.kids = [
+      ...world.kids,
+      { ...(world.kids[0] as object), id: "sky", name: "Sky" },
+    ];
+    await openSet({ ...given, kidIds: ["robin", "wren"] });
+    // Nothing they changed, so there is nothing to save.
+    expect(screen.getByText("Robin has this set")).toBeVisible();
+    await press("Sky");
+    await press("Save changes");
+    await screen.findByText(/is saved/);
+    expect(lastSaved().kidIds).toEqual(["robin", "sky"]);
+  });
+
+  it("asks nobody what a name was taken out of, until it is read", async () => {
+    const [first, second] = given.questions;
+    const doubt = "This had the name of a child who was deleted.";
+    sets = [{ ...given, questions: [{ ...first, doubt }, second] }];
+    await openSets();
+    expect(screen.getByText(/1 question to check. Not asked/)).toBeVisible();
+    await press(/Lighthouses/);
+    expect(await screen.findByText(doubt)).toBeVisible();
+    await press("It’s right as it is");
     await press("Save changes");
     expect(await screen.findByText(/is saved/)).toBeVisible();
   });

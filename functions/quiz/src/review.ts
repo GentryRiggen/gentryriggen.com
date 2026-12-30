@@ -85,21 +85,23 @@ export async function review(
     }
     // Rounds may be gone through in any order: the newest result is the one kept.
     const { docs: old } = await tx.get(home.seen(round.kidId));
-    // A set may have gone since, and what was known of it with it.
+    // A set or a question of it may have gone since, or asks something else
+    // now, and what was known of it went with it.
     const setIds = new Set(
       looked.items.flatMap(({ own }) => (own ? [own.set.id] : []))
     );
-    const gone = new Set<string>();
+    const there = new Set<string>();
     for (const id of Array.from(setIds)) {
       const set = (await tx.get(home.sets.doc(id))).data();
-      if (!set || set.isDeleting) gone.add(id);
+      if (!set || set.isDeleting) continue;
+      for (const question of set.questions) there.add(question.id);
     }
     const lastSeen = new Map(old.map((doc) => [doc.id, doc.data().at]));
     tx.set(ref, { ...looked, status: "approved", approvedAt: now });
     cheerThem();
     for (const item of looked.items) {
       const result = changed[item.questionId] ?? resultOf(item);
-      if (!result || (item.own && gone.has(item.own.set.id))) continue;
+      if (!result || (item.own && !there.has(item.questionId))) continue;
       // Counted from the day they did it, however late it is approved.
       const at = round.sentAt ?? now;
       if ((lastSeen.get(item.questionId) ?? 0) > at) continue;

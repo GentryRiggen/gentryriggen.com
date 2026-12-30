@@ -9,6 +9,7 @@ import {
   changeOf,
   editCard,
   isChanged,
+  isSaved,
   namesFor,
   setTrouble,
   toCheck,
@@ -21,7 +22,6 @@ import {
   MAX_TITLE,
   ownCard,
   type ParentSet,
-  type SetChange,
 } from "@/lib/quiz/sets";
 import { NextIcon } from "../icons";
 import { DISPLAY } from "../look";
@@ -99,22 +99,21 @@ function Loading({ api, setId, work }: SetPageProps) {
   return <Pending failure={failure} onAgain={again} />;
 }
 
-/** The same questions in the same order: ours got there after all. */
-const isSaved = (set: ParentSet, change: SetChange) =>
-  set.version === change.version + 1 &&
-  JSON.stringify(set.questions.map(({ say, answer }) => [say, answer])) ===
-    JSON.stringify(change.questions.map(({ say, answer }) => [say, answer]));
-
 function Editor({
   api,
   setId,
   kids: all,
   work,
-  edit,
+  edit: begun,
   onDone,
   onTry,
 }: SetPageProps & { edit: SetEdit }) {
   const kids = all.filter(({ isDeleting }) => !isDeleting);
+  // One who was deleted since is no longer anybody it can be for.
+  const edit = {
+    ...begun,
+    kidIds: begun.kidIds.filter((id) => kids.some((kid) => kid.id === id)),
+  };
   const { base, title, kidIds, cards } = edit;
   const [changing, setChanging] = useState<string | null>(null);
   const [adding, setAdding] = useState<EditCard | null>(null);
@@ -131,7 +130,7 @@ function Editor({
   useEffect(moved, [trouble, changing, adding]);
 
   const isGiven = base.status === "given";
-  const isDirty = isChanged(edit);
+  const isDirty = isChanged(begun);
   const checking = isGiven ? undefined : work.checks[setId];
   const listed = cardsIn(edit);
   const marked = toCheck(edit);
@@ -277,6 +276,10 @@ function Editor({
               />
             </div>
           )}
+          {/* What we wrote is recorded. This can't be, ahead of time. */}
+          <p className={`text-[0.95rem] ${SOFT}`}>
+            Dunno reads these in the iPad&rsquo;s own voice for now.
+          </p>
           {!isGiven && listed.length > 0 && (
             <div role="status" className={`${CARD} space-y-1 px-4 py-3`}>
               <p>

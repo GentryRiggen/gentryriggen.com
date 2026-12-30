@@ -6,10 +6,12 @@ import {
   changeOf,
   editCard,
   editOf,
+  heldBack,
   invitesFor,
   isChanged,
   isNearly,
   isOurs,
+  isSaved,
   lineTrouble,
   namesFor,
   questionsOf,
@@ -19,6 +21,7 @@ import {
   titleOf,
   toCheck,
   tryingAll,
+  whatFollowed,
   wholeSet,
   withDoubts,
 } from "../parentSets";
@@ -139,6 +142,87 @@ describe("changing a set", () => {
     next.cards[0].isOut = true;
     expect(toCheck(next)).toEqual([]);
     expect(cardsIn(next)).toHaveLength(2);
+  });
+
+  it("leaves alone what another phone has saved since", () => {
+    const edit = editOf(set({ version: 1 }));
+    const theirs = set({ version: 2, status: "given", isChecked: true });
+    // So the version that is sent is refused, and theirs isn't lost.
+    expect(withDoubts(edit, theirs)).toBe(edit);
+    expect(changeOf(withDoubts(edit, theirs)).version).toBe(1);
+  });
+
+  it("knows its own save by all of it", () => {
+    const change = changeOf(editOf(set({ version: 1 })));
+    const [why, ...rest] = change.questions;
+    const { hint, ...others } = { ...why, id: "set-a-9" };
+    const there = set({
+      version: 2,
+      questions: [{ hint, ...others }, ...rest] as SetCard[],
+    });
+    expect(isSaved(there, change)).toBe(true);
+    const other: Partial<ParentSet>[] = [
+      { version: 3 },
+      { title: "The light" },
+      { kidIds: ["robin", "sky"] },
+      { questions: [{ ...WHY, hint: "Think." }, COUNT, PICK] },
+      { questions: [WHY, COUNT] },
+    ];
+    for (const one of other) {
+      expect(isSaved({ ...there, ...one }, change)).toBe(false);
+    }
+  });
+
+  it("has what was held back looked at, and saved", () => {
+    const held = { ...WHY, doubt: "A name was in it." };
+    const given = set({ status: "given", questions: [held, COUNT] });
+    expect(heldBack(given)).toEqual([held]);
+    expect(heldBack(set({ questions: [held] }))).toEqual([]);
+    const edit = editOf(given);
+    expect(isChanged(edit)).toBe(false);
+    edit.cards[0] = { ...edit.cards[0], doubt: null };
+    expect(isChanged(edit)).toBe(true);
+    expect(invitesFor([given], "robin")[0].left).toBe(1);
+    expect(invitesFor([{ ...given, questions: [held] }], "robin")).toEqual([]);
+  });
+
+  it("asks something else when the answer is another, however alike", () => {
+    const legs = editCard({
+      ...ownCard("How many legs do two spiders have?", "16"),
+      otherWay: "Two spiders walk by. How many legs is that?",
+      hint: "One spider has eight.",
+      about: "the legs of two spiders",
+    });
+    const say = "How many legs do three spiders have?";
+    const now = rewritten(legs, { say, answer: "24. Eight each." });
+    expect(now).toMatchObject({
+      otherWay: say,
+      about: `“${say}”`,
+      hint: legs.hint,
+      expected: { kind: "number", value: 24 },
+    });
+    // An answer that doesn't start with a number says nothing about it.
+    const words = rewritten(legs, { answer: "Eight and eight." });
+    expect(words.expected).toEqual(legs.expected);
+    expect(rewritten(legs, { answer: "1,600" }).expected).toEqual(
+      legs.expected
+    );
+    expect(whatFollowed(legs, now, {})).toBe(
+      "The other wording and what counts as right now follow what you wrote. The hint hasn’t changed: see if it still fits."
+    );
+    expect(whatFollowed(legs, now, { hint: "Count again." })).toBe(
+      "The other wording and what counts as right now follow what you wrote."
+    );
+    // Only a word put right: nothing followed, and it says so.
+    const typo = rewritten(legs, { say: "How many legs do two spiders got?" });
+    expect(whatFollowed(legs, typo, {})).toBe(
+      "The hint and the other wording haven’t changed: see if they still fit."
+    );
+    expect(whatFollowed(legs, legs, {})).toBeNull();
+    const own = editCard(ownCard("Who?", "A keeper."));
+    expect(whatFollowed(own, rewritten(own, { answer: "He." }), {})).toBe(
+      "What counts as right now follows what you wrote."
+    );
   });
 
   it("takes along what went with the old question and answer", () => {

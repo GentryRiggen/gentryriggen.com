@@ -35,6 +35,21 @@ it("asks what is due, then what is new, then the rest", () => {
   ]);
 });
 
+it("takes no more than learned from what comes again too soon", () => {
+  const seen = [
+    nextSeen("a", "not_yet", 0, NOW - 60_000),
+    nextSeen("b", "learned", 0, NOW - 60_000),
+    nextSeen("c", "knew", 0, NOW - 60_000),
+    nextSeen("d", "not_yet", 0, NOW - 4 * DAY),
+  ];
+  const items = planSet(["a", "b", "c", "d", "e"], seen, NOW);
+  const isRedo = Object.fromEntries(
+    items.map((item) => [item.questionId, item.isRedo])
+  );
+  // What was known at once can only be known still.
+  expect(isRedo).toEqual({ a: true, b: true, c: false, d: false, e: false });
+});
+
 it("counts what is new or due, by the newest there is to go by", () => {
   expect(leftOf(IDS, [], NOW)).toBe(7);
   const old = nextSeen("a", "not_yet", 0, NOW - 9 * DAY);

@@ -216,6 +216,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
               )}
               {to === "delete" && !kid.isDeleting && (
                 <SureToDelete
+                  api={api}
                   kid={kid}
                   isBusy={isBusy}
                   trouble={trouble}

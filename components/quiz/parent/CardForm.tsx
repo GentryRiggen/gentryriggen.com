@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   cardTroubles,
   rewritten,
+  whatFollowed,
   type EditCard,
 } from "@/lib/quiz/client/parentSets";
 import { LONGEST, oneLine } from "@/lib/quiz/sets";
@@ -67,11 +68,7 @@ export default function CardForm({
   };
   const { expected } = now;
   const troubles = isTried ? cardTroubles(tidy(now)) : {};
-  const followed =
-    !isNew &&
-    (now.otherWay !== card.otherWay ||
-      JSON.stringify(expected) !== JSON.stringify(card.expected)) &&
-    Object.keys(own).length === 0;
+  const followed = isNew ? null : whatFollowed(card, now, own);
   const hasTroubleInside = Object.keys(troubles).some(
     (field) => field !== "say" && field !== "answer"
   );
@@ -171,8 +168,7 @@ export default function CardForm({
       )}
       {followed && (
         <p role="status" className={`text-[0.95rem] ${SOFT}`}>
-          The other wording and what counts as right follow what you wrote. Have
-          a look below if you like.
+          {followed}
         </p>
       )}
       <div>

@@ -71,15 +71,15 @@ export async function changeKid(
  */
 export async function deleteKid(app: App, home: Family, kidId: string) {
   const ref = home.kids.doc(kidId);
-  const isThere = await app.db.runTransaction(async (tx) => {
-    if (!(await tx.get(ref)).exists) return false;
-    tx.update(ref, { isDeleting: true });
-    return true;
+  const kid = await app.db.runTransaction(async (tx) => {
+    const kid = (await tx.get(ref)).data();
+    if (kid) tx.update(ref, { isDeleting: true });
+    return kid;
   });
-  if (!isThere) return;
+  if (!kid) return;
   await deleteAll(app.db, home.rounds.where("kidId", "==", kidId));
   await deleteAll(app.db, home.answers.where("kidId", "==", kidId));
-  await leaveSets(app, home, kidId);
+  await leaveSets(app, home, kidId, kid.name);
   await deleteAll(app.db, home.seen(kidId));
   await removeAll(app.clips, `${home.id}/${kidId}/`);
   await ref.delete();

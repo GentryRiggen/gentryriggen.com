@@ -1,3 +1,4 @@
+import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
 import type { Levels, Level } from "@/lib/quiz/types";
 import { codeJudge } from "@/lib/quiz/judge/codeJudge";
 import { normalize } from "@/lib/quiz/judge/normalize";
@@ -13,7 +14,7 @@ import {
   type SetCard,
 } from "@/lib/quiz/sets";
 import { ANOTHER_LOOK_MS, ANOTHER_MS, DRAFT_MS, LOOK_OVER_MS } from "./budget";
-import type { App, Family, FamilyDoc } from "./db";
+import type { App, Family, FamilyDoc, SetDoc } from "./db";
 import { Refusal } from "./http";
 import { codeOf } from "./log";
 import { dayOf } from "./rounds";
@@ -73,10 +74,18 @@ const PRIVATE: Declined = {
   declined:
     "That looks like it has a phone number or an email address in it. Things like that stay between you two: practice them together, out loud. Take it out and try again.",
 };
-const PHONE = /(\(\d{3}\)\s?|\b\d{3}[-. ])\d{3}[-. ]\d{4}\b|\b\d{3}-\d{4}\b/;
+const PHONES = [
+  /(\(\d{3}\)\s?|\b\d{3}[-. ])\d{3}[-. ]\d{4}\b/,
+  /\b\d{3}[- ]\d{4}\b/,
+  // Unless it is a round number: four and a half billion years.
+  /\b1?(?!\d+0000\b)\d{10}\b/,
+  // From abroad, however it is spaced. "1+2" is a sum.
+  /(^|[^\d\s])\s*\+\d([\s().-]*\d){7,}/,
+];
 const EMAIL = /\S@\S+\.\S/;
 /** Found by code, so that it isn't even sent. */
-const isPrivate = (topic: string) => PHONE.test(topic) || EMAIL.test(topic);
+const isPrivate = (topic: string) =>
+  [...PHONES, EMAIL].some((one) => one.test(topic));
 
 const LONGEST_DECLINE = 400;
 const NOT_THAT = "Dunno can’t make questions about that one.";
@@ -262,43 +271,71 @@ export async function lookOver(
   });
 }
 
-/** The second look at a draft, once. One that is given is past that. */
+/** Past it, whoever was at it is gone. Two calls, and room to write it down. */
+const CHECKING_MS = 2 * LOOK_OVER_MS + 10_000;
+
+/**
+ * The second look at a draft, once. One that is given is past that. Asked for
+ * while another phone's is under way, it is "busy", and costs nothing.
+ */
 export async function checkSet(
   app: App,
   home: Family,
   id: string
 ): Promise<{ set: ParentSet }> {
   const ref = home.sets.doc(id);
-  const set = await readSet(app, home, id);
-  if (set.isChecked || set.status === "given" || set.isDeleting) return { set };
-  await app.db.runTransaction(async (tx) => {
+  const first = await readSet(app, home, id);
+  const isPast = (set: Pick<ParentSet, "isChecked" | "status">) =>
+    set.isChecked || set.status === "given";
+  if (isPast(first) || first.isDeleting) return { set: first };
+  const until = app.now() + CHECKING_MS;
+  const set = await app.db.runTransaction(async (tx) => {
+    const now = (await tx.get(ref)).data();
+    if (!now || now.isDeleting) throw new Refusal(404, "not_found");
+    const set = forParent(id, now);
+    if (isPast(set)) return set;
+    if ((now.checkingUntil ?? 0) > app.now()) throw new Refusal(409, "busy");
     const family = (await tx.get(home.doc)).data();
     spend(tx, app, home, family, "checks", CHECKS_A_DAY);
+    tx.update(ref, { checkingUntil: until });
+    return set;
   });
-  const names = await namesOf(home);
-  const doubts = await lookOver(app, set.questions, names, LOOK_OVER_MS).catch(
-    (error: unknown) => {
-      throw failed(app, "check-failed", error);
-    }
-  );
+  if (isPast(set)) return { set };
+  let doubts: (string | null)[];
+  try {
+    const names = await namesOf(home);
+    doubts = await lookOver(app, set.questions, names, LOOK_OVER_MS);
+  } catch (error) {
+    await letGo(app, ref, until).catch(() => undefined);
+    throw failed(app, "check-failed", error);
+  }
   const doubtOf = new Map(set.questions.map(({ id }, i) => [id, doubts[i]]));
   const checked = await app.db.runTransaction(async (tx) => {
     const now = (await tx.get(ref)).data();
     if (!now || now.isDeleting) throw new Refusal(404, "not_found");
     if (now.status !== "draft") return now;
-    const next = {
+    const next: SetDoc = {
       ...now,
       isChecked: true,
       questions: now.questions.map((card) => ({
         ...card,
-        doubt: doubtOf.get(card.id) ?? null,
+        doubt: card.doubt ?? doubtOf.get(card.id) ?? null,
       })),
     };
+    delete next.checkingUntil;
     tx.set(ref, next);
     return next;
   });
   return { set: forParent(id, checked) };
 }
+
+/** So that it can be asked for again at once, unless somebody has. */
+const letGo = (app: App, ref: DocumentReference<SetDoc>, until: number) =>
+  app.db.runTransaction(async (tx) => {
+    const now = (await tx.get(ref)).data();
+    if (now?.checkingUntil !== until) return;
+    tx.update(ref, { checkingUntil: FieldValue.delete() });
+  });
 
 /**
  * Another question for a set, looked over. It is only on the grown-up's page

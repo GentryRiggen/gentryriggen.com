@@ -81,6 +81,15 @@ const another = (more: object = {}) =>
   });
 const stored = async () => (await home.sets.doc(ID).get()).data();
 
+/** Until it is so, in the emulator's own time. */
+async function waitFor(isSo: () => Promise<boolean>) {
+  for (let i = 0; i < 200; i += 1) {
+    if (await isSo()) return;
+    await new Promise((done) => setTimeout(done, 25));
+  }
+  throw new Error("It never was");
+}
+
 describe("drafting", () => {
   it("writes what a grown-up is to look at, and gives it to nobody", async () => {
     says({ draft: { questions: [OPEN, COUNT, PICK] } });
@@ -192,6 +201,12 @@ describe("drafting", () => {
   it.each([
     "Our number is 555-0100, and 212 555 0100",
     "(212) 555-0100",
+    "Our number is 5550100123",
+    "Call 1 5550100123, please",
+    "Call 15550100123",
+    "Gran is at 555 0100",
+    "Gran is at +44 20 7946 0958",
+    "Gran:+442079460958",
     "Write to robin@home.test",
   ])("doesn't even send %s", async (topic) => {
     for (const reply of [await draft({ topic }), await another({ topic })]) {
@@ -200,9 +215,14 @@ describe("drafting", () => {
     expect(t.bench.claude).not.toHaveBeenCalled();
   });
 
-  it("does send years and sums", async () => {
+  it.each([
+    "From 1914-1918, and 300-200, 1,000,000",
+    "1914 1918 and the year 2024",
+    "Sums like 2+2, 12 + 30 and 100+2000",
+    "Why 1000000 is a million, and 4500000000 years",
+    "Pi is 3.1415, and 100.2500",
+  ])("does send years and sums: %s", async (topic) => {
     says({ draft: { questions: [OPEN] } });
-    const topic = "From 1914-1918, and 300-200, 1,000,000";
     expect((await draft({ topic })).body.set).toBeDefined();
   });
 
@@ -408,6 +428,43 @@ describe("looking it over", () => {
     expect((await stored())!.isChecked).toBe(false);
     await home.doc.set({ checks: 40 }, { merge: true });
     expect((await check()).body).toEqual({ error: "enough_for_today" });
+  });
+
+  it("is paid for once, though two phones ask", async () => {
+    start();
+    await draft();
+    t.bench.claude.mockClear();
+    let finish = () => {};
+    const held = new Promise<void>((done) => (finish = done));
+    const answers = [1, 2, 3, 4].map((n) => ({ n, answer: "", doubt: "Hm." }));
+    t.bench.claude.mockImplementation(async () => {
+      await held;
+      return { answers };
+    });
+    const first = check();
+    await waitFor(async () => (await stored())!.checkingUntil !== undefined);
+    expect(await check()).toMatchObject({
+      status: 409,
+      body: { error: "busy" },
+    });
+    finish();
+    const { body } = await first;
+    expect(body.set.isChecked).toBe(true);
+    expect((await stored())!.checkingUntil).toBeUndefined();
+    expect((await check()).body).toEqual(body);
+    expect(t.bench.claude).toHaveBeenCalledTimes(1);
+    expect((await home.doc.get()).data()!.checks).toBe(1);
+  });
+
+  it("isn't waited for once whoever asked is gone", async () => {
+    start();
+    await draft();
+    const now = t.bench.time;
+    await home.sets.doc(ID).update({ checkingUntil: now + 60_000 });
+    says({ blind: [] });
+    expect((await check()).status).toBe(409);
+    t.bench.pass(61_000);
+    expect((await check()).body.set.isChecked).toBe(true);
   });
 });
 

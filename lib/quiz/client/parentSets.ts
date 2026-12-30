@@ -1,6 +1,7 @@
 import type { ParentKid, RoundItem, RoundSummary } from "../api";
 import {
   countsAs,
+  FIRST_HINT,
   lineProblem,
   LONGEST,
   MAX_ACCEPT,
@@ -105,13 +106,60 @@ export function changeOf(edit: SetEdit): SetChange {
   };
 }
 
-/** Whether saving it would change anything. */
-export const isChanged = (edit: SetEdit): boolean =>
-  JSON.stringify(changeOf(edit)) !==
-  JSON.stringify(changeOf(editOf(edit.base)));
+/** Marked in a set they have: nobody is asked it until it is looked at. */
+export const heldBack = ({ status, questions }: ParentSet) =>
+  status === "given"
+    ? questions.filter(({ doubt }) => typeof doubt === "string")
+    : [];
 
-/** The function's marks, on the cards that still are what it looked at. */
+/** Whether saving it would change anything. */
+export function isChanged(edit: SetEdit): boolean {
+  const held = new Set(heldBack(edit.base).map(({ id }) => id));
+  const isLetGo = edit.cards.some(
+    ({ id, doubt }) => held.has(id) && typeof doubt !== "string"
+  );
+  return (
+    isLetGo ||
+    JSON.stringify(changeOf(edit)) !==
+      JSON.stringify(changeOf(editOf(edit.base)))
+  );
+}
+
+/** The same whatever order its fields come in. */
+const inOrder = (value: unknown): string =>
+  JSON.stringify(value, (_, one: unknown) =>
+    one && typeof one === "object" && !Array.isArray(one)
+      ? Object.fromEntries(
+          Object.entries(one).sort(([a], [b]) => (a < b ? -1 : 1))
+        )
+      : one
+  );
+
+/**
+ * Whether what they sent got there after all: every word of it, and nobody
+ * else's. Only the ids are the function's to give.
+ */
+export function isSaved(set: ParentSet, change: SetChange): boolean {
+  const all = ({
+    title,
+    kidIds,
+    questions,
+  }: Pick<SetChange, "title" | "kidIds"> & { questions: SetCard[] }) =>
+    inOrder([
+      title,
+      kidIds,
+      questions.map((card) => ({ ...card, id: null, doubt: undefined })),
+    ]);
+  return set.version === change.version + 1 && all(set) === all(change);
+}
+
+/**
+ * The function's marks, on the cards that still are what it looked at. It may
+ * come back with a newer version, saved on another phone. What is on this
+ * screen didn't begin from that one, so saving still says that it changed.
+ */
 export function withDoubts(edit: SetEdit, checked: ParentSet): SetEdit {
+  if (checked.version !== edit.base.version) return edit;
   const looked = new Map(checked.questions.map((one) => [one.id, one]));
   const was = new Map(edit.base.questions.map((one) => [one.id, one]));
   return {
@@ -147,9 +195,16 @@ export function isNearly(was: string, now: string): boolean {
   return both >= 0.75 * Math.max(a.length, b.length);
 }
 
+/** "24", or "24. Eight each.": the number that an answer starts with. */
+const numberIn = (answer: string): number | null => {
+  const found = /^(\d{1,9})(?![\d,]|\.\d)/.exec(answer);
+  return found && Number(found[1]);
+};
+
 /**
  * A card with a new question or answer. What went with the old one goes too:
  * the other wording asked the old question, and the key was the old answer's.
+ * With another answer it is another question, however alike the words are.
  */
 export function rewritten(
   card: EditCard,
@@ -157,20 +212,65 @@ export function rewritten(
 ): EditCard {
   const next: EditCard = { ...card, ...change };
   const { say, answer } = next;
-  if (say !== card.say) {
-    if (card.otherWay === card.say || !isNearly(card.say, say)) {
-      next.otherWay = say;
-      next.about = `“${say}”`.slice(0, LONGEST.about);
-    }
+  const isTypo = answer === card.answer && isNearly(card.say, say);
+  if (say !== card.say && (card.otherWay === card.say || !isTypo)) {
+    next.otherWay = say;
+    next.about = `“${say}”`.slice(0, LONGEST.about);
   }
   if (answer !== card.answer) {
     next.page = answer;
-    // A number and a choice have fields of their own for what is right.
-    if (card.expected.kind === "open" || card.expected.kind === "phrase") {
+    const { expected } = card;
+    if (expected.kind === "open" || expected.kind === "phrase") {
       next.expected = countsAs(answer);
+    }
+    // A choice has a field of its own for what is right, and so has a number
+    // when the answer doesn't start with it.
+    if (expected.kind === "number") {
+      next.expected = {
+        ...expected,
+        value: numberIn(answer) ?? expected.value,
+      };
     }
   }
   return next;
+}
+
+const listOf = (all: string[]) => {
+  const text = all.join(" and ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+/**
+ * What came of the rest when they changed a question or its answer, in plain
+ * words. `own`: what they have seen to themselves. null: there is nothing to
+ * say.
+ */
+export function whatFollowed(
+  card: EditCard,
+  now: EditCard,
+  own: Partial<EditCard>
+): string | null {
+  const isAsked = now.say !== card.say;
+  if (!isAsked && now.answer === card.answer) return null;
+  const isKept = <K extends "hint" | "otherWay" | "expected">(field: K) =>
+    inOrder(now[field]) === inOrder(card[field]);
+  const followed: string[] = [];
+  const old: string[] = [];
+  if (!own.hint && card.hint !== FIRST_HINT) old.push("the hint");
+  if (!own.otherWay && isAsked) {
+    (isKept("otherWay") ? old : followed).push("the other wording");
+  }
+  if (!own.expected) {
+    if (!isKept("expected")) followed.push("what counts as right");
+    else if (now.answer !== card.answer) old.push("what counts as right");
+  }
+  const said = [
+    followed.length > 0 &&
+      `${listOf(followed)} now ${followed.length > 1 ? "follow" : "follows"} what you wrote.`,
+    old.length > 0 &&
+      `${listOf(old)} ${old.length > 1 ? "haven’t" : "hasn’t"} changed: see if ${old.length > 1 ? "they still fit" : "it still fits"}.`,
+  ].filter(Boolean);
+  return said.length > 0 ? said.join(" ") : null;
 }
 
 const PROBLEM: Record<LineProblem, string> = {
@@ -285,4 +385,9 @@ export const invitesFor = (
       ({ status, isDeleting, kidIds }) =>
         status === "given" && !isDeleting && kidIds.includes(kidId)
     )
-    .map(({ id, title, questions }) => ({ id, title, left: questions.length }));
+    .map((set) => ({
+      id: set.id,
+      title: set.title,
+      left: set.questions.length - heldBack(set).length,
+    }))
+    .filter(({ left }) => left > 0);

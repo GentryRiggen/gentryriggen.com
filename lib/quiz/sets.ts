@@ -142,7 +142,8 @@ export function lineProblem(text: string, longest: number): LineProblem | null {
 export const oneLine = (text: string) =>
   text.normalize().replace(/\s+/g, " ").trim();
 
-const FIRST_HINT = "Have another think. What do you remember about it?";
+/** For a question they write themselves. It fits any. */
+export const FIRST_HINT = "Have another think. What do you remember about it?";
 
 /** What counts, when all there is to go by is the answer. */
 export const countsAs = (answer: string): SetExpected => {

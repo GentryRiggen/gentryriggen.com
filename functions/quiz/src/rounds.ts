@@ -5,7 +5,7 @@ import { planSet } from "@/lib/quiz/round/planSet";
 import { forget } from "./clips";
 import type { App, Family, FamilyDoc, Hold, RoundDoc } from "./db";
 import { Refusal } from "./http";
-import { isFor, ownQuestions, setsFor } from "./sets";
+import { ownQuestions, setFor, setsFor } from "./sets";
 import { repaired, served, viewOf } from "./play";
 import { storedItem } from "./questions";
 import { resultOf } from "./review";
@@ -154,8 +154,10 @@ export async function startRound(
     if (today.answers >= ANSWERS_A_DAY) {
       return only(new Refusal(409, "enough_for_today"));
     }
-    const set = setId ? (await tx.get(home.sets.doc(setId))).data() : undefined;
-    if (setId && !(set && isFor(set, kidId))) {
+    const set = setId
+      ? setFor((await tx.get(home.sets.doc(setId))).data(), kidId)
+      : null;
+    if (setId && !set) {
       return only(new Refusal(409, "no_questions"));
     }
     const own = set ? ownQuestions(setId!, set) : null;

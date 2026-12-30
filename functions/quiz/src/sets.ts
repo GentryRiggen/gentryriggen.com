@@ -3,6 +3,7 @@ import type { SetChange, ParentSet, SetInvite } from "@/lib/quiz/sets";
 import { MAX_SETS, setIdOf } from "@/lib/quiz/sets";
 import { leftOf } from "@/lib/quiz/round/planSet";
 import type { Seen } from "@/lib/quiz/round/plan";
+import { withoutNames } from "@/lib/quiz/judge/prompt";
 import {
   deleteAll,
   type App,
@@ -11,7 +12,9 @@ import {
   type SetDoc,
 } from "./db";
 import { Refusal } from "./http";
+import { currentPlace } from "./play";
 import { isSameQuestion } from "./setRules";
+import { hasName, nameOutOf, nameOutOfAll } from "./nameOut";
 
 type Tx = FirebaseFirestore.Transaction;
 
@@ -86,6 +89,10 @@ export async function saveSet(
     const set = (await tx.get(ref)).data();
     const isNew = !set && change.version === 0;
     if (!set && !isNew) throw new Refusal(404, "not_found");
+    // A draft that was deleted on another phone: only that one had ids.
+    if (isNew && change.questions.some(({ id }) => id !== null)) {
+      throw new Refusal(404, "not_found");
+    }
     if (set?.isDeleting) throw new Refusal(404, "not_found");
     if (set && (set.status === "drafting" || set.version !== change.version)) {
       throw new Refusal(409, "set_changed");
@@ -156,31 +163,90 @@ export async function deleteSet(app: App, home: Family, id: string) {
   await ref.delete();
 }
 
-/** A child is going: their sets are for the others, or go too. */
-export async function leaveSets(app: App, home: Family, kidId: string) {
-  const { docs } = await home.sets
-    .where("kidIds", "array-contains", kidId)
-    .get();
+const NAME_WAS_IN =
+  "This had the name of a child who was deleted. It says “someone” there now. Nobody is asked it until you have read it through.";
+
+/** With a child's name out of it. The questions that had it are marked. */
+function withoutKid(set: SetDoc, name: string): SetDoc {
+  const questions = set.questions.map((question) =>
+    hasName(question, name)
+      ? { ...nameOutOfAll(question, name), doubt: NAME_WAS_IN }
+      : question
+  );
+  const isMarked = questions.some((one, i) => one !== set.questions[i]);
+  const title = nameOutOf(set.title, name);
+  return {
+    ...set,
+    title,
+    // Only for Claude and the grown-up, so a name too many does no harm.
+    topic: withoutNames(set.topic, [name]),
+    questions,
+    // A phone that has the old words can't put them back.
+    version: set.version + (isMarked || title !== set.title ? 1 : 0),
+  };
+}
+
+/**
+ * A child is going. Their own sets go too, and their name comes out of the
+ * others, and out of the rounds with those that aren't over yet: all of that is
+ * still sent to Claude, who is never told a name.
+ */
+export async function leaveSets(
+  app: App,
+  home: Family,
+  kidId: string,
+  name: string
+) {
+  const { docs } = await home.sets.get();
   for (const { ref } of docs) {
     const isOver = await app.db.runTransaction(async (tx) => {
       const set = (await tx.get(ref)).data();
       if (!set) return false;
       const kidIds = set.kidIds.filter((id) => id !== kidId);
       if (kidIds.length === 0) return true;
-      tx.update(ref, { kidIds });
+      const next = { ...withoutKid(set, name), kidIds };
+      if (JSON.stringify(next) !== JSON.stringify(set)) tx.set(ref, next);
       return false;
     });
     if (isOver) await deleteSet(app, home, ref.id);
   }
+  const rounds = await home.rounds
+    .where("status", "in", ["open", "waiting", "redo"])
+    .get();
+  for (const { ref } of rounds.docs) {
+    await app.db.runTransaction(async (tx) => {
+      const round = (await tx.get(ref)).data();
+      if (!round?.items.some(({ own }) => own && hasName(own, name))) return;
+      const items = round.items.map((item) =>
+        item.own ? nameOutOfAll(item, name) : item
+      );
+      const { asked, lead } = round;
+      const place = currentPlace(round);
+      // Ours stay as they are, whoever has the name of somebody in a story.
+      const isOwn = place !== undefined && round.items[place].own;
+      tx.set(ref, {
+        ...round,
+        items,
+        asked: asked && isOwn ? nameOutOfAll(asked, name) : asked,
+        lead: lead && nameOutOf(lead, name),
+      });
+    });
+  }
 }
 
-/** Whether a child may play it: given to them, and with something to ask. */
-export const isFor = (set: SetDoc | undefined, kidId: string): set is SetDoc =>
-  set !== undefined &&
-  set.status === "given" &&
-  !set.isDeleting &&
-  set.kidIds.includes(kidId) &&
-  set.questions.length > 0;
+/** What a child may be asked. The rest a grown-up has yet to look at. */
+const toAsk = (set: SetDoc): SetDoc => ({
+  ...set,
+  questions: set.questions.filter(({ doubt }) => typeof doubt !== "string"),
+});
+
+/** A set as one child may play it. null: it isn't for them, or is empty. */
+export function setFor(set: SetDoc | undefined, kidId: string): SetDoc | null {
+  if (set?.status !== "given" || set.isDeleting) return null;
+  if (!set.kidIds.includes(kidId)) return null;
+  const theirs = toAsk(set);
+  return theirs.questions.length > 0 ? theirs : null;
+}
 
 /** For a round, or a try: the questions as they are now. */
 export function ownQuestions(id: string, set: SetDoc) {
@@ -205,22 +271,24 @@ export async function setsFor(
     .where("kidIds", "array-contains", kidId)
     .get();
   const theirs = docs
-    .filter((doc) => isFor(doc.data(), kidId))
-    .sort((a, b) => b.data().createdAt - a.data().createdAt);
+    .flatMap((doc) => {
+      const set = setFor(doc.data(), kidId);
+      return set ? [{ id: doc.id, set }] : [];
+    })
+    .sort((a, b) => b.set.createdAt - a.set.createdAt);
   if (theirs.length === 0) return [];
   // One by one: the iPad asks often, and what they know is a long list.
-  const known = theirs.flatMap((doc) =>
-    doc.data().questions.map(({ id }) => home.seen(kidId).doc(id))
+  const known = theirs.flatMap(({ set }) =>
+    set.questions.map(({ id }) => home.seen(kidId).doc(id))
   );
   const [seen, more] = await Promise.all([app.db.getAll(...known), waiting()]);
   const all = [
     ...seen.flatMap((doc) => (doc.exists ? [doc.data() as Seen] : [])),
     ...more,
   ];
-  return theirs.map((doc) => {
-    const { title, questions } = doc.data();
-    const ids = questions.map(({ id }) => id);
-    return { id: doc.id, title, left: leftOf(ids, all, app.now()) };
+  return theirs.map(({ id, set: { title, questions } }) => {
+    const ids = questions.map((question) => question.id);
+    return { id, title, left: leftOf(ids, all, app.now()) };
   });
 }
 

@@ -43,7 +43,7 @@ const isUntouched = ({ stage, unclear, failures }: Item) =>
   stage.at === "ask" && stage.tries === 0 && unclear === 0 && failures === 0;
 
 /** The place in `items` of the question being asked, or undefined at the end. */
-const currentPlace = (round: RoundDoc) =>
+export const currentPlace = (round: RoundDoc) =>
   round.playing.find((place) => !isOver(round.items[place]));
 
 export interface Current extends Asked {

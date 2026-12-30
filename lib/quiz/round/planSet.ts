@@ -9,17 +9,20 @@ interface Known {
   /** Smaller goes first. */
   since: number;
   wording: 0 | 1;
+  /** Knew it outright, the last time. */
+  isKnown: boolean;
 }
 
 function knownOf(seen: readonly Seen[], now: number): Map<string, Known> {
   const known = new Map<string, Known & { at: number }>();
-  for (const { questionId, dueAt, at, wording } of seen) {
+  for (const { questionId, dueAt, at, wording, result } of seen) {
     if ((known.get(questionId)?.at ?? -Infinity) > at) continue;
     const isDue = dueAt <= now;
     known.set(questionId, {
       isDue,
       since: isDue ? dueAt : at,
       wording: wording === 0 ? 1 : 0,
+      isKnown: result === "knew",
       at,
     });
   }
@@ -38,7 +41,8 @@ export function leftOf(
 
 /**
  * A round of a grown-up's set: what is due, then what is new, in the order it
- * was written, then the ones longest ago.
+ * was written, then the ones longest ago. Those come too soon to tell
+ * whether what they missed has stuck, so "learned" is the most it can be.
  */
 export function planSet(
   ids: readonly string[],
@@ -65,6 +69,6 @@ export function planSet(
       unclear: 0,
       failures: 0,
       listen: false,
-      isRedo: false,
+      isRedo: tier(questionId) === 2 && !known.get(questionId)?.isKnown,
     }));
 }

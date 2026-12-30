@@ -129,12 +129,22 @@ describe("children and iPads", () => {
   });
 
   it("deletes a child only when their name is typed", async () => {
+    const theirs = { id: "a", title: "Lighthouses", kidIds: ["robin"] };
+    const both = { id: "b", title: "Sharks", kidIds: ["robin", "sky"] };
+    world.more = (call) =>
+      call === "GET /parent/sets" ? { sets: [theirs, both] } : undefined;
     await open();
     await press("Children");
     await press("Change Robin");
     await press("Delete Robin");
     expect(screen.getByText(/every recording/)).toBeVisible();
     expect(button("Delete everything")).toBeDisabled();
+    // What goes with them, by name, and what doesn't.
+    expect(
+      await screen.findByText("the set only they have: “Lighthouses”")
+    ).toBeVisible();
+    expect(screen.getByText(/Your other sets stay/)).toBeVisible();
+    expect(screen.queryByText(/“Sharks”/)).toBeNull();
     await userEvent.type(screen.getByLabelText(/To be sure/), "robin");
     await press("Delete everything");
     expect(await screen.findByText("Deleted.")).toBeVisible();
