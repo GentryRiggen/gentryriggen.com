@@ -89,7 +89,7 @@ export function boatSays(boat: KidBoat, today: Day): Line {
     return {
       words: isAll
         ? "All of it is inked in. What a boat!"
-        : "I’ve run out of rooms to ink in. What a boat!",
+        : "Nothing new to ink in right now. What a boat!",
     };
   }
   const { rightOn } = boat.rooms[next];

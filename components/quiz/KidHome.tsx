@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
-import { changed, withoutAsking, type Wish } from "@/lib/quiz/boat/changed";
+import { changed, type Wish } from "@/lib/quiz/boat/changed";
 import type { KidBoat } from "@/lib/quiz/boat/view";
 import type { Voice } from "@/lib/quiz/client/speech";
 import type { Climber } from "@/lib/quiz/games/ledges/climber";
@@ -334,7 +334,9 @@ export default function KidHome({
       return WISHES[wish].done;
     }
     if (reply.why === "no_questions") {
-      setBoat((now) => now && withoutAsking(now, skill));
+      // Their boat is an older one, then.
+      const fresh = await api.boat(kid.id);
+      if (fresh.ok) setBoat(fresh.value);
       return NONE_NEW;
     }
     return reply.why === "offline" ? OFFLINE : TRIPPED;

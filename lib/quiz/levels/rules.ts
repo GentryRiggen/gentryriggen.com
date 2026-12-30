@@ -60,6 +60,8 @@ export interface Pace {
   isSettling: boolean;
   /** Questions answered in all, moves or not. */
   answers: number;
+  /** The grades they have had a question from, so that one can fall due. */
+  grades: number[];
   /** When a grown-up last chose the level. null: nobody knows. */
   setAt: number | null;
   /** Somebody woke it up. It isn't put to rest again before that. */
@@ -82,7 +84,7 @@ export interface PlayedRound {
   createdAt: number;
   /** Which day it was at home when it was played. */
   day: Day;
-  results: { skill: SkillId; result: Decided }[];
+  results: { skill: SkillId; grade: number; result: Decided }[];
 }
 
 export const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
@@ -98,6 +100,7 @@ const newPace = (since: number, setAt: number | null): Pace => ({
   went: [],
   isSettling: false,
   answers: 0,
+  grades: [],
   setAt,
   awakeUntil: null,
 });
@@ -169,7 +172,8 @@ function downDays(
 
 /**
  * The skills that rest: what is due from before is asked about them, and nothing
- * new, so that the lowest in the subject can catch up.
+ * new, so that the lowest in the subject can catch up. Not before they have had
+ * one of its grade: until then nothing falls due, and it would be silent.
  */
 export function restingOf(
   { levels, paces, focus }: Omit<LevelState, "moves">,
@@ -195,6 +199,7 @@ export function restingOf(
       .filter(
         ({ id, level }) =>
           level - lowest >= AHEAD &&
+          paces[id]?.grades.includes(gradeOf(level)) &&
           !focus.includes(id) &&
           (paces[id]?.awakeUntil ?? 0) <= now
       )
@@ -259,15 +264,21 @@ export function afterRound(
     const isCounted =
       round.createdAt <= pace.since ||
       pace.went.some(({ roundId }) => roundId === round.id);
+    const own = round.results.filter((one) => one.skill === skill);
     const went = isCounted
       ? []
-      : round.results
-          .filter((one) => one.skill === skill)
-          .map(({ result }) => ({ roundId: round.id, day: round.day, result }));
+      : own.map(({ result }) => ({
+          roundId: round.id,
+          day: round.day,
+          result,
+        }));
+    // Counted or not, they have had these.
+    const grades = [...pace.grades, ...own.map(({ grade }) => grade)];
     paces[skill] = {
       ...pace,
       went: [...pace.went, ...went].slice(-KEPT),
       answers: pace.answers + went.length,
+      grades: Array.from(new Set(grades)).sort(),
     };
   }
 
@@ -348,8 +359,8 @@ export function setByHand(
     const from = state.levels[skill];
     const to = changes[skill];
     if (to === undefined || to === from) continue;
-    const answers = paces[skill]?.answers ?? 0;
-    paces[skill] = { ...newPace(now, now), answers };
+    const { answers = 0, grades = [] } = paces[skill] ?? {};
+    paces[skill] = { ...newPace(now, now), answers, grades };
     moves.push({ skill, from, to, at: now, by: "grown_up" });
   }
   return {

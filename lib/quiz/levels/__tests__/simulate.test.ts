@@ -1,5 +1,12 @@
 import { SKILL_IDS } from "../rules";
-import { CHILDREN, live, randomFrom, SUBJECTS, type Life } from "../simulate";
+import {
+  CHILDREN,
+  fullBank,
+  live,
+  randomFrom,
+  SUBJECTS,
+  type Life,
+} from "../simulate";
 
 // Forty weeks of five rounds, for eight of each kind of child. The numbers are
 // a little wider than what came out, so that they fail when a rule goes wrong
@@ -28,7 +35,7 @@ describe.each(Object.keys(CHILDREN))("a %s child", (name) => {
     );
   });
 
-  it("never waits more than seven weeks for a skill that is awake", () => {
+  it("never waits more than seven weeks for a skill, resting or not", () => {
     expect(most(lives, ({ skillSilence }) => skillSilence)).toBeLessThan(35);
   });
 
@@ -47,6 +54,21 @@ describe.each(Object.keys(CHILDREN))("a %s child", (name) => {
   it("isn't asked what is mostly too hard", () => {
     expect(mean(lives, ({ knew }) => knew)).toBeGreaterThan(0.42);
     expect(mean(lives, ({ notYet }) => notYet)).toBeLessThan(0.27);
+  });
+});
+
+it("is as good with the questions there will be, resting or not", () => {
+  const all = fullBank(12);
+  Object.entries(CHILDREN).forEach(([name, child]) => {
+    const { shortRounds, skillSilence } = live(
+      child,
+      200,
+      randomFrom(1),
+      all,
+      name === "lopsided"
+    );
+    expect([name, shortRounds]).toEqual([name, 0]);
+    expect(skillSilence).toBeLessThan(35);
   });
 });
 

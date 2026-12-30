@@ -39,7 +39,11 @@ const stateOf = (
   paces: Object.fromEntries(
     SKILL_IDS.map((id) => [
       id,
-      { ...firstPaces(levelsOf(1), START - 90 * DAY)[id]!, answers: 9 },
+      {
+        ...firstPaces(levelsOf(1), START - 90 * DAY)[id]!,
+        answers: 9,
+        grades: [1, 2, 3],
+      },
     ])
   ),
   moves: [],
@@ -54,9 +58,11 @@ const roundOn = (n: number, went: Went) => ({
   createdAt: START + n * DAY,
   day: new Date(START + n * DAY).toISOString().slice(0, 10),
   results: Object.entries(went).flatMap(([skill, results]) =>
-    [results]
-      .flat()
-      .map((result) => ({ skill: skill as SkillId, result: result as Decided }))
+    [results].flat().map((result) => ({
+      skill: skill as SkillId,
+      grade: 1,
+      result: result as Decided,
+    }))
   ),
 });
 
@@ -329,6 +335,28 @@ describe("resting", () => {
     const pace = { ...state.paces["main-idea"]!, answers: 2 };
     const paces = { ...state.paces, "main-idea": pace };
     expect(restingOf({ ...state, paces }, START, plenty)).toEqual([]);
+  });
+
+  it("waits for a question of its own grade, so that one can fall due", () => {
+    const state = stateOf(ahead);
+    const pace = { ...state.paces["main-idea"]!, grades: [1] };
+    const early = { ...state, paces: { ...state.paces, "main-idea": pace } };
+    expect(restingOf(early, START, plenty)).toEqual([]);
+    const ask = (grade: number, now = early) =>
+      afterRound(
+        now,
+        {
+          ...roundOn(0, {}),
+          results: [{ skill: "main-idea", grade, result: "learned" }],
+        },
+        START + DAY / 24,
+        plenty
+      );
+    expect(restingOf(ask(1), START + DAY, plenty)).toEqual([]);
+    expect(restingOf(ask(2), START + DAY, plenty)).toEqual(["main-idea"]);
+    // What they have had stays so, whatever level it goes to.
+    const { paces } = setByHand(ask(2), { "main-idea": 5 }, START + DAY);
+    expect(paces["main-idea"]!.grades).toEqual([1, 2]);
   });
 
   it("doesn't wait for one that has nothing to go up to", () => {

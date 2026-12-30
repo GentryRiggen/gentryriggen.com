@@ -48,7 +48,7 @@ export interface KidRoom {
 /** What GET /kids/:id/boat answers. Nothing in it is anybody else's. */
 export interface KidBoat {
   rooms: Record<SkillId, KidRoom>;
-  /** The room to ink in next. null: all that he can ask about are. */
+  /** The room to ink in next. null: there is nothing new to ask today in any. */
   next: SkillId | null;
   /** Harder ones come from now on. Only until their next round is begun. */
   up?: SkillId;

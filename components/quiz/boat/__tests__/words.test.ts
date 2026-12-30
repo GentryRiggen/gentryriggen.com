@@ -68,7 +68,7 @@ describe("the boat", () => {
     );
     // The rest has no questions at their level, so it isn't all of it.
     expect(aloud(boatSays({ ...boat, next: null }, TODAY))).toMatch(
-      /run out of rooms/
+      /^Nothing new to ink in right now\./
     );
     const rooms = Object.fromEntries(
       Object.entries(boat.rooms).map(([id, room]) => [

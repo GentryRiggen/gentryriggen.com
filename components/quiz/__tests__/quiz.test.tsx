@@ -1332,6 +1332,12 @@ describe("my boat", () => {
     it("says so when there is no new one to ask, and promises nothing", async () => {
       const { api, say } = await board(levelsBoat());
       api.ask.mockResolvedValueOnce({ ok: false, why: "no_questions" });
+      const { rooms, ...rest } = levelsBoat();
+      const inference = { ...rooms.inference, mayAsk: undefined };
+      api.boat.mockResolvedValueOnce({
+        ok: true,
+        value: { ...rest, rooms: { ...rooms, inference } },
+      });
       tap(button(/^Working it out/));
       tap(button("Ask me one next time"));
       await settle();

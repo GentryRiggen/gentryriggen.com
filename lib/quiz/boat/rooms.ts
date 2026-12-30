@@ -224,7 +224,8 @@ function roomOf(
 /** What they asked for first, then what they work on, then what needs one more day, then what is begun. */
 function nextOf(
   rooms: Record<SkillId, KidRoom>,
-  { levels, focus, hasAny, naps }: BoatInput,
+  { focus, naps }: BoatInput,
+  mayCome: (id: SkillId) => boolean,
   /** What they asked for, when there is one. */
   wanted: SkillId | null
 ): SkillId | null {
@@ -235,12 +236,12 @@ function nextOf(
     return ink === "none" ? 3 : rightOn ? 1 : 2;
   };
   // Never one that wouldn't come: he says that it is next.
-  const open = SKILL_IDS.filter((id) => {
-    const level = levels[id];
-    if (level === null || !hasAny(id, level)) return false;
-    if (id === wanted) return true;
-    return rooms[id].ink !== "full" && naps[id]?.is !== "resting";
-  });
+  const open = SKILL_IDS.filter(
+    (id) =>
+      mayCome(id) &&
+      (id === wanted ||
+        (rooms[id].ink !== "full" && naps[id]?.is !== "resting"))
+  );
   // The sort keeps the order of the rooms, and a day longer ago goes first.
   const [next] = open.sort(
     (a, b) =>
@@ -277,7 +278,11 @@ export function kidBoat(input: BoatInput): KidBoat {
       ];
     })
   ) as Record<SkillId, KidRoom>;
-  return { rooms, next: nextOf(rooms, input, wanted), ...(up && { up }) };
+  return {
+    rooms,
+    next: nextOf(rooms, input, mayCome, wanted),
+    ...(up && { up }),
+  };
 }
 
 const yes = (day: Day | null | undefined): Mark =>

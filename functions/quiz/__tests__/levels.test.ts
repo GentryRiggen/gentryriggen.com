@@ -428,7 +428,13 @@ describe("a level a grown-up sets", () => {
 });
 
 describe("a skill that rests", () => {
-  const answered = { answers: 9, since: 0, went: [], isSettling: false };
+  const answered = {
+    answers: 9,
+    grades: [1, 2],
+    since: 0,
+    went: [],
+    isSettling: false,
+  };
   const pace = { ...answered, setAt: null, awakeUntil: null };
   /** Main idea is two levels ahead of the rest of reading. */
   async function ahead() {
@@ -462,6 +468,20 @@ describe("a skill that rests", () => {
       const { questionIds } = deal.body as { questionIds: string[] };
       expect(questionIds.some((id) => ids.has(id))).toBe(false);
     }
+  });
+
+  it("doesn't rest before one of its new grade was approved", async () => {
+    await home.doc.set({ zone: ZONE }, { merge: true });
+    await ahead();
+    const { paces } = await kid();
+    paces!["main-idea"]!.grades = [1];
+    await change({ paces });
+    expect((await boat()).rooms["main-idea"].isResting).toBeUndefined();
+    t.bench.pass(DAY);
+    const id = await waiting([[idsOf("main-idea", 2)[0], "learned"]]);
+    expect((await boat()).rooms["main-idea"].isResting).toBeUndefined();
+    await approve(id);
+    expect((await boat()).rooms["main-idea"].isResting).toBe(true);
   });
 
   it("is woken by the child for two weeks, and put to rest by the grown-up", async () => {
@@ -546,7 +566,9 @@ describe("asking for one", () => {
     const id = await waiting(all.map((one) => [one, "learned"]));
     const boat = async () =>
       (await t.bench.ipad("GET", `/kids/${KID}/boat`)).body as KidBoat;
-    expect((await boat()).rooms.science.isAsked).toBeUndefined();
+    const { rooms, next } = await boat();
+    expect(rooms.science.isAsked).toBeUndefined();
+    expect(next).not.toBe("science");
     const no = await ask("science");
     expect([no.status, no.body]).toEqual([409, { error: "no_questions" }]);
     // The same once it is approved.

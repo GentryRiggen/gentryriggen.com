@@ -228,6 +228,15 @@ describe("which room is next", () => {
     expect(next({ focus: ["fractions"], hasAny })).toBe("word-reading");
     expect(next({ hasAny: () => false })).toBeNull();
   });
+
+  it("is never one with nothing new or due today, whatever they work on", () => {
+    const past = [went("science-1-001", "knew", 1)];
+    const hasFresh = (id: SkillId) => id !== "science" && id !== "fractions";
+    const now = { went: past, focus: ["fractions" as const] };
+    expect(next(now)).toBe("fractions");
+    expect(next({ ...now, hasFresh })).toBe("word-reading");
+    expect(next({ ...now, hasFresh: () => false })).toBeNull();
+  });
 });
 
 describe("what a grown-up sees", () => {

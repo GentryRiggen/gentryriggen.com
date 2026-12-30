@@ -1,3 +1,4 @@
+import { placeOf } from "@/lib/quiz/boat/rooms";
 import type { Result } from "@/lib/quiz/round/machine";
 import { countIn } from "@/lib/quiz/levels/questions";
 import {
@@ -54,12 +55,13 @@ export function levelsAfter(
 ): Pick<KidDoc, "levels" | "paces" | "moves"> | null {
   if (!zone) return null;
   const results = round.items.flatMap((item) => {
-    const { skill } = item;
+    const { skill, questionId } = item;
+    const place = placeOf(questionId);
     const result = resultOf(item);
     // A grown-up's own question is no skill's.
-    if (item.own || !skill) return [];
+    if (item.own || !skill || !place) return [];
     if (!result || result === "needs_parent") return [];
-    return [{ skill, result }];
+    return [{ skill, grade: gradeOf(place.level), result }];
   });
   const { createdAt, sentAt } = round;
   const day = dayIn(zone)(sentAt ?? now);

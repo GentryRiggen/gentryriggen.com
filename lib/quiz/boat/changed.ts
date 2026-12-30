@@ -6,12 +6,6 @@ import type { KidBoat, KidRoom } from "./view";
 
 export type Wish = "wake" | "ask";
 
-/** There is none to ask for now, whatever it looked like. */
-export const withoutAsking = (boat: KidBoat, id: SkillId): KidBoat => ({
-  ...boat,
-  rooms: { ...boat.rooms, [id]: { ...boat.rooms[id], mayAsk: false } },
-});
-
 export function changed(boat: KidBoat, wish: Wish, id: SkillId): KidBoat {
   const { rooms } = boat;
   if (wish === "wake") {

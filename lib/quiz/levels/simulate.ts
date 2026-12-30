@@ -17,8 +17,6 @@ import {
 // them. Only the tests use it.
 
 const DAY = 24 * 60 * 60 * 1000;
-/** In rounds, at five a week. */
-const EIGHT_WEEKS = 40;
 const START = Date.UTC(2030, 0, 7, 18);
 export const SUBJECTS: Subject[] = ["reading", "math", "world"];
 
@@ -85,15 +83,10 @@ export interface Life {
   /** Of the answers in the second half, by when the levels have settled. */
   knew: number;
   notYet: number;
-  /** The most rounds in a row with nothing about a skill that is awake. */
+  /** The most rounds in a row with nothing about a skill, resting or not. */
   skillSilence: number;
   /** The most rounds in a row that a skill rested. */
   longestNap: number;
-  /** The most rounds in a row, all in one nap, with nothing about it. */
-  napSilence: number;
-  /** Naps with nothing asked for over eight weeks, and naps in all. */
-  silentNaps: number;
-  naps: number;
   /** Of all skills in all rounds. */
   restingShare: number;
   /** Of all questions, those they had had before. */
@@ -155,7 +148,6 @@ export function live(
   }[] = [];
   const late: Decided[] = [];
   let [naps, repeats, asked, shortRounds] = [0, 0, 0, 0];
-  let [napCount, silentNaps] = [0, 0];
 
   for (let n = 0; n < rounds; n += 1) {
     // Five evenings a week, and approved an hour later.
@@ -188,7 +180,7 @@ export function live(
       ability[skill] = Math.min(8, ability[skill] + child.learns);
       if (n >= rounds / 2) late.push(result);
       seen.set(questionId, nextSeen(questionId, result, wording, now));
-      return { skill, result };
+      return { skill, grade: gradeOf(level), result };
     });
     const subjects = new Set(results.map(({ skill }) => SKILLS[skill].subject));
     SUBJECTS.forEach((one) => hush(one, !subjects.has(one)));
@@ -197,11 +189,8 @@ export function live(
       const level = state.levels[id]!;
       const isAsked = count(id, gradeOf(level)) > 0;
       const isResting = resting.includes(id);
-      hush(`awake ${id}`, isAsked && !isResting && !skills.has(id));
+      hush(`quiet ${id}`, isAsked && !skills.has(id));
       hush(`nap ${id}`, isResting);
-      hush(`quiet nap ${id}`, isResting && !skills.has(id));
-      if (quiet.get(`nap ${id}`) === 1) napCount += 1;
-      if (quiet.get(`quiet nap ${id}`) === EIGHT_WEEKS + 1) silentNaps += 1;
       // Two levels under what they can do, with somewhere to go.
       const next = Math.min(6, level + 1) as Level;
       const isOpen =
@@ -260,11 +249,8 @@ export function live(
     silence: Object.fromEntries(
       SUBJECTS.map((one) => [one, longest.get(one) ?? 0])
     ) as Life["silence"],
-    skillSilence: most("awake"),
+    skillSilence: most("quiet"),
     longestNap: most("nap"),
-    napSilence: most("quiet nap"),
-    silentNaps,
-    naps: napCount,
     restingShare: naps / rounds / SKILL_IDS.length,
     repeats: repeats / asked,
     firstUp: moved.find(({ by }) => by > 0)?.round ?? null,
