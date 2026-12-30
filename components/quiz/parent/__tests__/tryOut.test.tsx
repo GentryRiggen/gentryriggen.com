@@ -147,7 +147,7 @@ describe("practice", () => {
     await press("Your tools and notes");
     await waitFor(() => expect(button("Skip it")).toBeEnabled());
     await press("Skip it");
-    expect(await app.findByText("Sent to your grown-up")).toBeVisible();
+    expect(await app.findByText("That’s a round!")).toBeVisible();
     await press("Your tools and notes");
     await press("Approve it");
     expect(await app.findByText("Approved!")).toBeVisible();

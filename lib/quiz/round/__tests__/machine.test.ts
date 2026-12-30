@@ -60,590 +60,300 @@ type Answer = Answered;
 
 const MISSES: Verdict[] = ["close", "wrong", "dont_know"];
 const TAP_MISSES: Verdict[] = ["wrong", "dont_know"];
+const NOT_MADE_OUT: Answer[] = ["unclear", "unheard"];
 
-interface Row {
-  from: Stage;
-  verdicts: Answer[];
-  to: Stage;
-  feedback: Feedback;
-  asked?: Ask;
+interface More {
   before?: Partial<Item>;
   after?: Partial<Item>;
   lessons?: number;
 }
 
-const ROWS: [string, Row][] = [
+/** What is asked, where, how it is answered, and what comes of it. */
+type Row = [string, Ask, Stage, Answer[], Stage, Feedback, More?];
+
+const toParent = done("needs_parent");
+const listen: More = { after: { listen: true } };
+const isRedo: More = { before: { isRedo: true } };
+
+const ROWS: Row[] = [
+  // The question itself.
+  ["knows it", PHRASE, ask(0), ["right"], done("knew"), "yes"],
+  ["knows a redo", PHRASE, ask(0), ["right"], done("learned"), "yes", isRedo],
+  ["first miss", PHRASE, ask(0), ["close", "wrong"], ask(1), "hint"],
+  ["after the hint", PHRASE, ask(1), ["right"], done("learned"), "yes"],
   [
-    "knows it",
-    { from: ask(0), verdicts: ["right"], to: done("knew"), feedback: "yes" },
+    "missed after the hint",
+    PHRASE,
+    ask(1),
+    ["close", "wrong"],
+    step(2, 0),
+    "lesson",
+  ],
+  ["I don't know", PHRASE, ask(0), ["dont_know"], step(0, 0), "lesson"],
+  [
+    "a second lesson",
+    PHRASE,
+    ask(1),
+    ["wrong"],
+    step(2, 0),
+    "lesson",
+    { lessons: 1 },
   ],
   [
-    "a redo is only ever learned",
-    {
-      from: ask(0),
-      verdicts: ["right"],
-      to: done("learned"),
-      feedback: "yes",
-      before: { isRedo: true },
-    },
+    "no third lesson",
+    PHRASE,
+    ask(1),
+    MISSES,
+    done("not_yet"),
+    "answer",
+    { lessons: 2 },
   ],
   [
-    "a first miss gets the hint",
-    {
-      from: ask(0),
-      verdicts: ["close", "wrong"],
-      to: ask(1),
-      feedback: "hint",
-    },
+    "no third lesson for I don't know",
+    PHRASE,
+    ask(0),
+    ["dont_know"],
+    done("not_yet"),
+    "answer",
+    { lessons: 2 },
   ],
-  [
-    "right after the hint",
-    { from: ask(1), verdicts: ["right"], to: done("learned"), feedback: "yes" },
-  ],
-  [
-    "nearly read is asked for once more",
-    {
-      from: ask(0),
-      asked: READING,
-      verdicts: ["close"],
-      to: ask(1, true),
-      feedback: "once_more",
-    },
-  ],
-  [
-    "nearly read after the hint is asked for once more too",
-    {
-      from: ask(1),
-      asked: READING,
-      verdicts: ["close"],
-      to: ask(1, true),
-      feedback: "once_more",
-      after: { unclear: 1 },
-    },
-  ],
-  [
-    "nearly read twice goes to the parent",
-    {
-      from: ask(1, true),
-      asked: READING,
-      verdicts: ["close"],
-      to: done("needs_parent"),
-      feedback: "move_on",
-      after: { listen: true },
-    },
-  ],
-  [
-    "nearly read with no extra goes left goes to the parent",
-    {
-      from: ask(1),
-      asked: READING,
-      verdicts: ["close"],
-      to: done("needs_parent"),
-      feedback: "move_on",
-      before: { unclear: 2 },
-      after: { listen: true },
-    },
-  ],
-  [
-    "read well once more is learned",
-    {
-      from: ask(1, true),
-      asked: READING,
-      verdicts: ["right"],
-      to: done("learned"),
-      feedback: "yes",
-    },
-  ],
-  [
-    "read wrong after once more is a lesson",
-    {
-      from: ask(1, true),
-      asked: READING,
-      verdicts: ["wrong", "dont_know"],
-      to: step(0, 0),
-      feedback: "lesson",
-    },
-  ],
-  [
-    "a check nearly read is asked for once more",
-    {
-      from: check(1),
-      asked: READING,
-      verdicts: ["close"],
-      to: check(1, { again: true }),
-      feedback: "once_more",
-      after: { unclear: 1 },
-    },
-  ],
-  [
-    "a check nearly read twice goes to the parent",
-    {
-      from: check(0, { again: true }),
-      asked: READING,
-      verdicts: ["close"],
-      to: done("needs_parent"),
-      feedback: "move_on",
-      after: { listen: true },
-    },
-  ],
-  [
-    "a check read wrong after once more is a miss",
-    {
-      from: check(0, { again: true }),
-      asked: READING,
-      verdicts: ["wrong", "dont_know"],
-      to: check(1),
-      feedback: "explain_again",
-    },
-  ],
-  [
-    "a check read well once more is learned",
-    {
-      from: check(0, { again: true }),
-      asked: READING,
-      verdicts: ["right"],
-      to: done("learned"),
-      feedback: "yes",
-    },
-  ],
-  [
-    "a step nearly read gets its hint",
-    {
-      from: step(0, 0),
-      asked: READING,
-      verdicts: ["close"],
-      to: step(0, 1),
-      feedback: "hint",
-    },
-  ],
-  [
-    "a right first tap has to be proved",
-    {
-      from: ask(0),
-      asked: TAP,
-      verdicts: ["right"],
-      to: prove,
-      feedback: "prove",
-    },
-  ],
-  [
-    "a proved tap is known",
-    {
-      from: prove,
-      asked: TAP,
-      verdicts: ["right"],
-      to: done("knew"),
-      feedback: "yes",
-    },
-  ],
-  [
-    "a proved redo is learned",
-    {
-      from: prove,
-      asked: TAP,
-      verdicts: ["right"],
-      to: done("learned"),
-      feedback: "yes",
-      before: { isRedo: true },
-    },
-  ],
-  ...[ask(0), prove].flatMap((from): [string, Row][] => [
+
+  // A tapped one: right has to be proved, and there is no second try.
+  ["right tap", TAP, ask(0), ["right"], prove, "prove"],
+  ["proved", TAP, prove, ["right"], done("knew"), "yes"],
+  ["proved redo", TAP, prove, ["right"], done("learned"), "yes", isRedo],
+  ...[ask(0), prove].flatMap((from): Row[] => [
+    [`wrong tap, ${from.at}`, TAP, from, ["wrong"], step(2, 0), "lesson"],
     [
-      `a missed tap at the ${from.at} is a lesson`,
-      {
-        from,
-        asked: TAP,
-        verdicts: TAP_MISSES,
-        to: step(0, 0),
-        feedback: "lesson",
-        lessons: 1,
-      },
+      `I don't know, tapped, ${from.at}`,
+      TAP,
+      from,
+      ["dont_know"],
+      step(0, 0),
+      "lesson",
     ],
     [
-      `a missed tap at the ${from.at} can't start a third lesson`,
-      {
-        from,
-        asked: TAP,
-        verdicts: TAP_MISSES,
-        to: done("not_yet"),
-        feedback: "answer",
-        lessons: 2,
-      },
+      `no third lesson, ${from.at}`,
+      TAP,
+      from,
+      TAP_MISSES,
+      done("not_yet"),
+      "answer",
+      { lessons: 2 },
     ],
   ]),
+
+  // A lesson step has one try, whatever it is. The last leads to the check.
+  ...[PHRASE, READING, TAP].flatMap((asked) =>
+    ([0, 1, 2] as const).flatMap((n): Row[] => {
+      const next = n === 2 ? check(0) : step(n === 0 ? 1 : 2, 0);
+      const misses = asked === TAP ? TAP_MISSES : MISSES;
+      const name = `step ${n}, ${asked.expected.kind}`;
+      return [
+        [name, asked, step(n, 0), ["right"], next, "yes"],
+        [name, asked, step(n, 0), misses, next, "step_answer"],
+      ];
+    })
+  ),
   [
-    "a wrong tap on a step is never tried again",
-    {
-      from: step(0, 0),
-      asked: TAP,
-      verdicts: ["wrong"],
-      to: step(1, 0),
-      feedback: "step_answer",
-    },
+    "the other wording's check",
+    PHRASE,
+    step(2, 0),
+    ["right"],
+    check(1),
+    "yes",
+    { before: { wording: 1 } },
+  ],
+
+  // One check, whichever it is.
+  ...[PHRASE, TAP].flatMap((asked) =>
+    ([0, 1] as const).flatMap((pass): Row[] => {
+      const misses = asked === TAP ? TAP_MISSES : MISSES;
+      const name = `check ${pass}, ${asked.expected.kind}`;
+      return [
+        [name, asked, check(pass), ["right"], done("learned"), "yes"],
+        [name, asked, check(pass), misses, done("not_yet"), "answer"],
+      ];
+    })
+  ),
+
+  // Nearly read is never wrong: once more, and then the parent listens.
+  ["nearly read", READING, ask(0), ["close"], ask(1, true), "once_more"],
+  [
+    "nearly read after the hint",
+    READING,
+    ask(1),
+    ["close"],
+    ask(1, true),
+    "once_more",
+    { after: { unclear: 1 } },
   ],
   [
-    "I don't know on a tapped step gets the hint",
-    {
-      from: step(2, 0),
-      asked: TAP,
-      verdicts: ["dont_know"],
-      to: step(2, 1),
-      feedback: "hint",
-    },
+    "nearly read twice",
+    READING,
+    ask(1, true),
+    ["close"],
+    toParent,
+    "move_on",
+    listen,
   ],
   [
-    "a miss after a tapped step's hint",
-    {
-      from: step(2, 1),
-      asked: TAP,
-      verdicts: TAP_MISSES,
-      to: check(0),
-      feedback: "step_answer",
-    },
+    "well read once more",
+    READING,
+    ask(1, true),
+    ["right"],
+    done("learned"),
+    "yes",
+  ],
+  ["misread once more", READING, ask(1, true), ["wrong"], step(2, 0), "lesson"],
+  [
+    "a check nearly read",
+    READING,
+    check(1),
+    ["close"],
+    check(1, { again: true }),
+    "once_more",
+    { after: { unclear: 1 } },
   ],
   [
-    "the first right check of a tapped question",
-    {
-      from: check(0),
-      asked: TAP,
-      verdicts: ["right"],
-      to: check(1, { right: 1 }),
-      feedback: "yes",
-    },
+    "a check nearly read twice",
+    READING,
+    check(0, { again: true }),
+    ["close"],
+    toParent,
+    "move_on",
+    listen,
   ],
   [
-    "right, then right",
-    {
-      from: check(1, { right: 1 }),
-      asked: TAP,
-      verdicts: ["right"],
-      to: done("learned"),
-      feedback: "yes",
-    },
+    "a check misread once more",
+    READING,
+    check(0, { again: true }),
+    ["wrong", "dont_know"],
+    done("not_yet"),
+    "answer",
   ],
   [
-    "the first missed check of a tapped question",
-    {
-      from: check(0),
-      asked: TAP,
-      verdicts: TAP_MISSES,
-      to: check(1),
-      feedback: "explain_again",
-    },
+    "a check well read once more",
+    READING,
+    check(0, { again: true }),
+    ["right"],
+    done("learned"),
+    "yes",
   ],
-  [
-    "right, then a miss",
-    {
-      from: check(1, { right: 1 }),
-      asked: TAP,
-      verdicts: TAP_MISSES,
-      to: check(2, { right: 1 }),
-      feedback: "explain_again",
-    },
-  ],
-  [
-    "a miss, then right",
-    {
-      from: check(1),
-      asked: TAP,
-      verdicts: ["right"],
-      to: check(2, { right: 1 }),
-      feedback: "yes",
-    },
-  ],
-  [
-    "a miss, then a miss",
-    {
-      from: check(1),
-      asked: TAP,
-      verdicts: TAP_MISSES,
-      to: done("not_yet"),
-      feedback: "answer",
-    },
-  ],
-  [
-    "one of each, then right",
-    {
-      from: check(2, { right: 1 }),
-      asked: TAP,
-      verdicts: ["right"],
-      to: done("learned"),
-      feedback: "yes",
-    },
-  ],
-  [
-    "one of each, then a miss",
-    {
-      from: check(2, { right: 1 }),
-      asked: TAP,
-      verdicts: TAP_MISSES,
-      to: done("not_yet"),
-      feedback: "answer",
-    },
-  ],
-  ...[ask(0), ask(1), step(1, 0), check(1)].map((from): [string, Row] => [
-    `no microphone at ${JSON.stringify(from)}`,
-    {
-      from,
-      asked: READING,
-      verdicts: ["no_mic"],
-      to: done("needs_parent"),
-      feedback: "move_on",
-    },
+  ...[ask(1), check(0)].map((from): Row => [
+    `nearly read, no extra go left, ${from.at}`,
+    READING,
+    from,
+    ["close"],
+    toParent,
+    "move_on",
+    { before: { unclear: 1 }, ...listen },
   ]),
-  [
-    "wrong twice at reading aloud is a lesson",
-    {
-      from: ask(1),
-      asked: READING,
-      verdicts: ["wrong", "dont_know"],
-      to: step(0, 0),
-      feedback: "lesson",
-    },
-  ],
-  [
-    "any other second miss is a lesson",
-    { from: ask(1), verdicts: MISSES, to: step(0, 0), feedback: "lesson" },
-  ],
-  [
-    "I don't know goes straight to the lesson",
-    {
-      from: ask(0),
-      verdicts: ["dont_know"],
-      to: step(0, 0),
-      feedback: "lesson",
-    },
-  ],
-  [
-    "no third lesson after I don't know",
-    {
-      from: ask(0),
-      verdicts: ["dont_know"],
-      to: done("not_yet"),
-      feedback: "answer",
-      lessons: 2,
-    },
-  ],
-  [
-    "no third lesson after two misses",
-    {
-      from: ask(1),
-      verdicts: MISSES,
-      to: done("not_yet"),
-      feedback: "answer",
-      lessons: 3,
-    },
-  ],
-  [
-    "a second lesson is fine",
-    {
-      from: ask(1),
-      verdicts: ["wrong"],
-      to: step(0, 0),
-      feedback: "lesson",
-      lessons: 1,
-    },
-  ],
-  [
-    "a right step goes on",
-    { from: step(0, 0), verdicts: ["right"], to: step(1, 0), feedback: "yes" },
-  ],
-  [
-    "a right step after its hint goes on",
-    { from: step(1, 1), verdicts: ["right"], to: step(2, 0), feedback: "yes" },
-  ],
-  [
-    "the last step leads to the check",
-    { from: step(2, 0), verdicts: ["right"], to: check(0), feedback: "yes" },
-  ],
-  [
-    "a first miss on a step",
-    { from: step(1, 0), verdicts: MISSES, to: step(1, 1), feedback: "hint" },
-  ],
-  [
-    "a second miss on a step",
-    {
-      from: step(1, 1),
-      verdicts: MISSES,
-      to: step(2, 0),
-      feedback: "step_answer",
-    },
-  ],
-  [
-    "a second miss on the last step",
-    {
-      from: step(2, 1),
-      verdicts: MISSES,
-      to: check(0),
-      feedback: "step_answer",
-    },
-  ],
-  [
-    "a missed first check",
-    {
-      from: check(0),
-      verdicts: MISSES,
-      to: check(1),
-      feedback: "explain_again",
-    },
-  ],
-  [
-    "a missed second check",
-    {
-      from: check(1),
-      verdicts: MISSES,
-      to: done("not_yet"),
-      feedback: "answer",
-    },
-  ],
-  [
-    "a passed first check",
-    {
-      from: check(0),
-      verdicts: ["right"],
-      to: done("learned"),
-      feedback: "yes",
-    },
-  ],
-  [
-    "a passed second check",
-    {
-      from: check(1),
-      verdicts: ["right"],
-      to: done("learned"),
-      feedback: "yes",
-    },
-  ],
-  [
-    "the first unclear",
-    {
-      from: step(1, 0),
-      verdicts: ["unclear"],
-      to: step(1, 0),
-      feedback: "say_again",
-      after: { unclear: 1 },
-    },
-  ],
-  [
-    "the second unclear",
-    {
-      from: check(1),
-      verdicts: ["unclear"],
-      to: check(1),
-      feedback: "say_again",
-      before: { unclear: 1 },
-      after: { unclear: 2 },
-    },
-  ],
-  [
-    "a third unclear is a miss where it stands",
-    {
-      from: ask(0),
-      verdicts: ["unclear"],
-      to: ask(1),
-      feedback: "hint",
-      before: { unclear: 2 },
-      after: { unclear: 3, listen: true },
-    },
-  ],
-  [
-    "a third unclear at reading aloud opens the lesson",
-    {
-      from: ask(1),
-      asked: READING,
-      verdicts: ["unclear"],
-      to: step(0, 0),
-      feedback: "lesson",
-      before: { unclear: 2 },
-      after: { unclear: 3, listen: true },
-    },
-  ],
-  [
-    "a third unclear on the last check",
-    {
-      from: check(1),
-      verdicts: ["unclear"],
-      to: done("not_yet"),
-      feedback: "answer",
-      before: { unclear: 4 },
-      after: { unclear: 5, listen: true },
-    },
-  ],
-  [
-    "a third unclear can't start a third lesson",
-    {
-      from: ask(1),
-      verdicts: ["unclear"],
-      to: done("not_yet"),
-      feedback: "answer",
-      lessons: 2,
-      before: { unclear: 2 },
-      after: { unclear: 3, listen: true },
-    },
-  ],
-  [
-    "silence is asked for again, like any unclear",
-    {
-      from: step(1, 0),
-      verdicts: ["unheard"],
-      to: step(1, 0),
-      feedback: "say_again",
-      before: { unclear: 1 },
-      after: { unclear: 2 },
-    },
-  ],
-  ...[ask(0), ask(1), step(1, 0), check(1)].map((from): [string, Row] => [
-    `silence a third time is never wrong, at ${JSON.stringify(from)}`,
-    {
-      from,
-      verdicts: ["unheard"],
-      to: done("needs_parent"),
-      feedback: "move_on",
-      before: { unclear: 2 },
-      after: { unclear: 3, listen: true },
-    },
+
+  // Not made out: asked for again, once. Then the parent's, and never a miss.
+  ...[ask(0), ask(1), step(1, 0), check(1)].map((from): Row => [
+    `not made out, ${JSON.stringify(from)}`,
+    PHRASE,
+    from,
+    NOT_MADE_OUT,
+    from,
+    "say_again",
+    { after: { unclear: 1 } },
   ]),
+  // With 2, it is from a round begun before 1.3.0, which gave two extra goes.
+  ...[ask(0), ask(1), check(1)].flatMap((from) =>
+    [1, 2].map((unclear): Row => [
+      `not made out again, after ${unclear}, ${JSON.stringify(from)}`,
+      READING,
+      from,
+      NOT_MADE_OUT,
+      toParent,
+      "move_on",
+      { before: { unclear }, after: { unclear: unclear + 1, listen: true } },
+    ])
+  ),
   [
-    "the first failure",
-    {
-      from: step(2, 1),
-      verdicts: ["failed"],
-      to: step(2, 1),
-      feedback: "say_again",
-      after: { failures: 1 },
-    },
+    "not made out again in a lesson",
+    PHRASE,
+    step(1, 0),
+    NOT_MADE_OUT,
+    step(2, 0),
+    "step_answer",
+    { before: { unclear: 1 }, after: { unclear: 2 } },
   ],
   [
-    "a second failure anywhere in the item",
-    {
-      from: check(0),
-      verdicts: ["failed"],
-      to: done("needs_parent"),
-      feedback: "move_on",
-      before: { failures: 1 },
-      after: { failures: 2 },
-    },
+    "not made out at all in a lesson",
+    PHRASE,
+    step(2, 0),
+    NOT_MADE_OUT,
+    check(0),
+    "step_answer",
+    { before: { unclear: 3 }, after: { unclear: 4 } },
   ],
+
+  // Not the child's doing.
+  ...[ask(0), ask(1), step(1, 0), check(1)].map((from): Row => [
+    `no microphone, ${JSON.stringify(from)}`,
+    READING,
+    from,
+    ["no_mic"],
+    toParent,
+    "move_on",
+  ]),
+  ...[PHRASE, TAP].flatMap((asked): Row[] => [
+    [
+      `a machine failed, ${asked.expected.kind}`,
+      asked,
+      step(2, 0),
+      ["failed"],
+      step(2, 0),
+      "say_again",
+      { after: { failures: 1 } },
+    ],
+    [
+      `a machine failed again, ${asked.expected.kind}`,
+      asked,
+      check(0),
+      ["failed"],
+      toParent,
+      "move_on",
+      { before: { failures: 1 }, after: { failures: 2 } },
+    ],
+  ]),
+
+  // Where a round begun before 1.3.0 may still be: it ends the same way.
+  ["an old second try", PHRASE, step(0, 1), MISSES, step(1, 0), "step_answer"],
+  ...[
+    check(1),
+    check(1, { right: 1 }),
+    check(2),
+    check(2, { right: 1 }),
+  ].flatMap((from): Row[] => {
+    const name = `an old ${JSON.stringify(from)}`;
+    return [
+      [name, TAP, from, ["right"], done("learned"), "yes"],
+      [name, TAP, from, TAP_MISSES, done("not_yet"), "answer"],
+    ];
+  }),
 ];
 
 describe("advance", () => {
-  describe.each(ROWS)("%s", (_, row) => {
-    it.each(row.verdicts)("on %s", (verdict) => {
-      const from = item(row.from, row.before);
-      const copy = JSON.parse(JSON.stringify(from));
-      const result = advance(
-        from,
-        row.asked ?? PHRASE,
-        verdict,
-        row.lessons ?? 0
-      );
-      expect(result.feedback).toBe(row.feedback);
-      expect(result.item).toEqual(
-        item(row.to, { ...row.before, ...row.after })
-      );
-      expect(from).toEqual(copy);
-    });
-  });
+  const CASES = ROWS.flatMap(([name, asked, from, answers, to, said, more]) =>
+    answers.map((answer) => ({ name, asked, from, answer, to, said, more }))
+  );
+
+  it.each(CASES)(
+    "$name: $answer",
+    ({ asked, from, answer, to, said, more = {} }) => {
+      const start = item(from, more.before);
+      const copy = JSON.parse(JSON.stringify(start));
+      expect(advance(start, asked, answer, more.lessons ?? 0)).toEqual({
+        item: item(to, { ...more.before, ...more.after }),
+        feedback: said,
+      });
+      expect(start).toEqual(copy);
+    }
+  );
 
   it("refuses a finished item", () => {
     expect(() => advance(item(done("knew")), PHRASE, "right", 0)).toThrow();
@@ -656,13 +366,6 @@ describe("advance", () => {
     }
   );
 
-  it("takes a failure on a tapped ask like any other", () => {
-    expect(advance(item(prove), TAP, "failed", 0)).toEqual({
-      item: item(prove, { failures: 1 }),
-      feedback: "say_again",
-    });
-  });
-
   /** What each kind of question asks at a stage. */
   const KINDS: [string, (stage: Stage) => Ask][] = [
     ["spoken", () => PHRASE],
@@ -671,94 +374,77 @@ describe("advance", () => {
     ["spoken, with tapped steps", (s) => (s.at === "lesson" ? TAP : PHRASE)],
     ["read aloud, tapped steps", (s) => (s.at === "lesson" ? TAP : READING)],
   ];
-  const SPOKEN: Answer[] = [
-    "right",
-    "close",
-    "wrong",
-    "unclear",
-    "unheard",
-    "dont_know",
-    "no_mic",
-  ];
-  const TAPPED: Answer[] = ["right", "wrong", "dont_know"];
-  const answersTo = (asked: Ask, mayFail: boolean): Answer[] => [
-    ...(asked.expected.kind === "tap" ? TAPPED : SPOKEN),
-    ...(mayFail ? ["failed" as const] : []),
-  ];
+  const SPOKEN: Answer[] = ["right", ...MISSES, ...NOT_MADE_OUT, "no_mic"];
+  const TAPPED: Answer[] = ["right", ...TAP_MISSES];
 
-  /** A small repeatable random, so a failure can be run again. */
-  function seeded(seed: number): () => number {
-    let state = seed;
-    return () => {
-      state = (state * 48271) % 2147483647;
-      return state / 2147483647;
+  /** The answers of the longest way through, whatever is answered. */
+  function longestWay(
+    from: Item,
+    askAt: (stage: Stage) => Ask,
+    mayFail: boolean
+  ): Answer[] {
+    const known = new Map<string, Answer[]>();
+    const walk = (at: Item, depth: number): Answer[] => {
+      if (at.stage.at === "done") return [];
+      if (depth > 40) throw new Error("It never finishes");
+      const key = JSON.stringify(at);
+      const before = known.get(key);
+      if (before) return before;
+      const asked = askAt(at.stage);
+      const answers: Answer[] = [
+        ...(asked.expected.kind === "tap" ? TAPPED : SPOKEN),
+        ...(mayFail ? ["failed" as const] : []),
+      ];
+      let longest: Answer[] = [];
+      for (const answer of answers) {
+        const rest = walk(advance(at, asked, answer, 0).item, depth + 1);
+        if (rest.length + 1 > longest.length) longest = [answer, ...rest];
+      }
+      known.set(key, longest);
+      return longest;
     };
+    return walk(from, 0);
   }
 
   describe.each(KINDS)("always finishes: %s", (_, askAt) => {
     it.each([
-      ["nothing fails", false, 12],
-      ["a machine can fail", true, 13],
+      ["nothing fails", false, 6],
+      ["a machine can fail", true, 7],
     ])("%s", (__, mayFail, most) => {
-      let longest = 0;
-      for (let seed = 1; seed <= 4000; seed += 1) {
-        const random = seeded(seed * 7919);
-        const pick = <T>(from: T[]) => from[Math.floor(random() * from.length)];
-        let current = item(ask(0), { isRedo: random() < 0.2 });
-        const lessons = pick([0, 1, 2]);
-        // Half the time, hard going: what keeps an item open longest.
-        const isHard = random() < 0.5;
-        let answers = 0;
-        while (current.stage.at !== "done" && answers < 40) {
-          const asked = askAt(current.stage);
-          const all = answersTo(asked, mayFail);
-          const slow = all.filter(
-            (a) => a !== "right" && a !== "no_mic" && a !== "unheard"
-          );
-          const answer = pick(isHard ? slow : all);
-          current = advance(current, asked, answer, lessons).item;
-          answers += 1;
-        }
-        longest = Math.max(longest, answers);
-      }
-      expect(longest).toBeLessThanOrEqual(most);
-      expect(longest).toBeGreaterThan(8);
+      const way = longestWay(item(ask(0)), askAt, mayFail);
+      // A failure says which way it got so long.
+      expect(way.length > most ? way : []).toEqual([]);
+      expect(way.length).toBeGreaterThan(most - 1);
     });
 
-    it.each([
-      ["nothing fails", false, 12],
-      ["a machine can fail", true, 13],
-    ])("whatever is answered: %s", (__, mayFail, most) => {
-      const known = new Map<string, number>();
-      const longestFrom = (from: Item): number => {
-        if (from.stage.at === "done") return 0;
-        const key = JSON.stringify(from);
-        const before = known.get(key);
-        if (before !== undefined) return before;
-        const asked = askAt(from.stage);
-        const longest = Math.max(
-          ...answersTo(asked, mayFail).map(
-            (answer) => 1 + longestFrom(advance(from, asked, answer, 0).item)
-          )
-        );
-        known.set(key, longest);
-        return longest;
-      };
-      expect(longestFrom(item(ask(0)))).toBeLessThanOrEqual(most);
+    it("from anywhere an old round may be", () => {
+      const old = [
+        ...([0, 1, 2] as const).map((n) => step(n, 1)),
+        ...([0, 1, 2] as const).flatMap((n) => [
+          check(n),
+          check(n, { right: 1 }),
+        ]),
+      ];
+      for (const stage of old) {
+        for (const unclear of [0, 2, 5]) {
+          const way = longestWay(item(stage, { unclear }), askAt, true);
+          expect(way.length).toBeLessThanOrEqual(6);
+        }
+      }
     });
   });
 
-  it("can take 12 answers, and 13 with one failure", () => {
-    const longest = (verdicts: Answer[]) =>
-      verdicts.reduce(
-        (current, verdict) => advance(current, PHRASE, verdict, 0).item,
+  it("can take 6 answers, and 7 with one failure", () => {
+    const after = (answers: Answer[]) =>
+      answers.reduce(
+        (current, answer) => advance(current, PHRASE, answer, 0).item,
         item(ask(0))
       );
-    const worst: Verdict[] = ["unclear", "unclear"];
-    worst.push(...Array<Verdict>(10).fill("wrong"));
-    expect(longest(worst.slice(0, -1)).stage.at).toBe("check");
-    expect(longest(worst).stage).toEqual(done("not_yet"));
-    expect(longest(["failed", ...worst]).stage).toEqual(done("not_yet"));
+    const worst: Answer[] = ["unclear", "dont_know"];
+    worst.push("wrong", "wrong", "wrong", "wrong");
+    expect(after(worst.slice(0, -1)).stage).toEqual(check(0));
+    expect(after(worst).stage).toEqual(done("not_yet"));
+    expect(after(["failed", ...worst]).stage).toEqual(done("not_yet"));
   });
 });
 
@@ -795,6 +481,14 @@ describe("currentAsk", () => {
       q.lesson.steps[2].ask
     );
     expect(currentAsk(q, item(check(1)))).toBe(q.checks[1]);
+  });
+
+  it("has a check for either wording of every question", () => {
+    for (const one of QUESTIONS) {
+      for (const pass of [0, 1] as const) {
+        expect(currentAsk(one, item(check(pass)))).toBe(one.checks[pass]);
+      }
+    }
   });
 
   it("asks a tapped question with its choices, its proof and three checks", () => {

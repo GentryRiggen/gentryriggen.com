@@ -1,14 +1,13 @@
-import { QUESTIONS } from "../index";
-import { PAGES } from "../pages";
+import { ALL_PAGES, QUESTIONS } from "../index";
 
 describe("Dunno's notebook", () => {
   it("has a page for every question, and no other", () => {
-    expect(Object.keys(PAGES).sort()).toEqual(
+    expect(Object.keys(ALL_PAGES).sort()).toEqual(
       QUESTIONS.map((q) => q.id).sort()
     );
   });
 
-  it.each(Object.entries(PAGES))("%s can be said aloud", (_, one) => {
+  it.each(Object.entries(ALL_PAGES))("%s can be said aloud", (_, one) => {
     expect(one.page).toMatch(/^[A-Z0-9].*[.!]$/);
     expect(one.page.split(" ").length).toBeLessThanOrEqual(12);
     // It goes after "we'll come back to".

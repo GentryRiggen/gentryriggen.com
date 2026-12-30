@@ -268,12 +268,9 @@ export function createPractice(
     },
     async start(kidId) {
       const now = byKid[kidId];
-      if (now && !now.isApproved) {
-        const round = roundOf(now);
-        return round.ask
-          ? { ok: true, value: { round } }
-          : { ok: false, why: "waiting", round };
-      }
+      const open = now && !now.isApproved ? roundOf(now) : null;
+      // One that is over never stops them playing another.
+      if (open?.ask) return { ok: true, value: { round: open } };
       const ids = await idsFor(kidId);
       if (!ids.ok) return fail(ids);
       const made = await go(

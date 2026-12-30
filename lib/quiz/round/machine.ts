@@ -91,9 +91,9 @@ function nearMiss(
  * What one answer does to an item. An item is done within 6 answers, or 7 when
  * the machine failed once: with up to 12, one hard question took ten minutes.
  *
- * "I don't know" asks to be taught, so it gets all three steps of the lesson. A
- * child who tried and missed gets the last one, which is the nearest to the
- * answer. Then one check, and what is missed comes back another day.
+ * "I don't know" straight away asks to be taught, so it gets all three steps of
+ * the lesson. A child who tried first gets the last one, which is the nearest to
+ * the answer. Then one check, and what is missed comes back another day.
  *
  * What nobody could make out is never a miss: it may well have been right.
  */
@@ -137,12 +137,17 @@ export function advance(
   const heard: Verdict = verdict === "unheard" ? "unclear" : verdict;
   const isRight = heard === "right";
   const isNearMiss = heard === "close" && kind === "readAloud";
+  const hasTried = stage.at === "ask" && stage.tries === 1;
   const teach = () =>
     lessonsSoFar >= LESSONS_A_ROUND
       ? finish(next, "not_yet", "answer")
       : to(
           next,
-          { at: "lesson", step: heard === "dont_know" ? 0 : 2, tries: 0 },
+          {
+            at: "lesson",
+            step: heard === "dont_know" && !hasTried ? 0 : 2,
+            tries: 0,
+          },
           "lesson"
         );
 

@@ -119,7 +119,7 @@ describe("trying it out", () => {
     expect(body.heard).toBeNull();
     expect(body.round.feedback).toBe("hint");
     ({ body } = await pretend(body.state, "wrong"));
-    expect(body.state.items[0].stage).toMatchObject({ at: "lesson", step: 0 });
+    expect(body.state.items[0].stage).toMatchObject({ at: "lesson", step: 2 });
     expect(t.bench.judge).not.toHaveBeenCalled();
     expect((await pretend(tried(fresh(TAP)), "close")).status).toBe(400);
     expect(
