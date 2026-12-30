@@ -32,8 +32,9 @@ another way.
 - **Read, listen, talk** are three steps that look different. No microphone while
   they read.
 - **Never show a child what the machine heard.** The transcripts can hold nonsense.
-- Never: streaks, countdowns, points, comparing children, open chat, or anything
-  that makes "I don't know" feel bad.
+- Never, anywhere: streaks, comparing children, open chat, or anything that makes
+  "I don't know" feel bad. Never in a round: a countdown or a score. A game may have
+  both (see "Games"), as long as the only score to beat is the child's own.
 - Few ideas for the grown-up to hold: **Today** and **Children**. The rest is set up.
 
 ## Three things a grown-up can know about a skill
@@ -75,6 +76,54 @@ Later, in order: comebacks that say so ("You showed me this on Tuesday"); his wh
 notebook to look through; a first round that finds a child's level; a Dunno voice
 that isn't the iPad's; then other families (accounts, consent under COPPA, a privacy
 page, a legal read), and only then sharing sets, each looked at before others see it.
+
+## After these: more than quizzes
+
+It began as quizzes that earn screen time. That stays one use of it, decided by the
+grown-up when they approve, and is never what the children's screens are about. What
+should pull a child back is getting better than they were.
+
+**6. The ledge game** (below). Needs no new questions: code makes the sums.
+
+**7. My map** (the child's own page). Every skill as a place on one sheet of paper,
+inked in as it is learned: _new_, _working on it_, _got it_, _explained it_. It says
+what is next and shows what they couldn't do before and now can ("In December this one
+stumped you"). No grade level, no percent, no red, and nothing about a brother or
+sister. The grown-up's Children page shows the same map with the level of each skill,
+where help is needed and where the child is flying.
+
+**8. Keeping it even.** Levels move by themselves, up after several right answers on
+different days, down quietly. A skill two levels ahead of the child's lowest in that
+subject rests: it isn't dealt until the lowest has moved up. The child sees "Resting.
+Main idea is next", never a lock or a scolding. Rounds always open and close on
+something they do well. The grown-up can wake a resting skill. This needs the grade 2
+questions first: only levels 1, 2, 5 and 6 have any, so nobody can move honestly yet.
+
+**9. More games**, one at a time, each for a skill the map shows needs it.
+
+## Games
+
+Rules for all of them:
+
+- The mechanic is the maths. Doing it well is the way to play well, not a toll
+  between bits of a game.
+- Speed is only for facts the child already gets right. New ones come untimed first.
+- The pace follows the child, aiming at about 85% right, so a run is a stretch at any
+  level and two children of different ages both have a good game.
+- One score: your own best. Never a board, never someone else's.
+- A miss shows the answer at once and the fact comes back later in the run.
+- Answers are tapped. Speech takes seconds to work out, too slow for a game.
+- What was missed goes to the map and into later rounds. A game alone never makes a
+  skill "got it": that still takes an answer in the child's own words.
+
+| Game                | What you do                                                                                                                                                                                          | Skill                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **Ledges** (first)  | Dunno stands on a ledge whose ink is running dry. Three ledges above carry answers; jump to the right one. A wrong one crumbles and drops him a ledge. Your best height is a line drawn on the wall. | Adding, subtracting, multiplying, dividing |
+| **Bridge**          | A gap is 14 wide. Lay planks that add up to it. Many answers work; fewer planks go further. No clock.                                                                                                | Adding, making tens                        |
+| **Leap**            | A number line with only its ends marked. Jump to where 37, or three quarters, should be. Closer is better.                                                                                           | Place value, fractions                     |
+| **Ink the wall**    | Drag out a 6 by 7 patch; fit patches to fill a wall.                                                                                                                                                 | Multiplying as area                        |
+| **Dunno's shop**    | Hand over the right coins and give change as the queue grows.                                                                                                                                        | Money                                      |
+| **Stepping stones** | A sentence with a gap over a river: step on the word that fits.                                                                                                                                      | Word meaning                               |
 
 ## Approaches considered
 
