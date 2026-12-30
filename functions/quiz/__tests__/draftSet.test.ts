@@ -1,5 +1,6 @@
 import type { ParentSet, SetCard } from "@/lib/quiz/sets";
 import { ownCard } from "@/lib/quiz/sets";
+import { ClaudeError } from "@/lib/quiz/judge/openRouter";
 import { blindSchema, draftSchema, sameSchema } from "../src/setPrompts";
 import type { RawQuestion } from "../src/setPrompts";
 import { claudeWriter } from "../src/claude";
@@ -187,12 +188,13 @@ describe("drafting", () => {
     expect(await stored()).toBeUndefined();
   });
 
-  it("passes on Claude's no, and keeps nothing", async () => {
+  it("passes on Claude's no, and keeps nothing that was typed", async () => {
     says({ draft: { declined: "That is best practised together." } });
     expect((await draft()).body).toEqual({
       declined: "That is best practised together.",
     });
-    expect(await stored()).toBeUndefined();
+    expect(await stored()).toMatchObject({ failed: "refused", topic: "" });
+    expect((await t.bench.parent("GET", "/parent/sets")).body.sets).toEqual([]);
     // Never a link or a picture, in that either.
     says({ draft: { declined: "See www.help.test 🎉" } });
     expect((await draft()).body.declined).toMatch(/^Dunno can’t/);
@@ -233,12 +235,77 @@ describe("drafting", () => {
       body: { error: "no_draft" },
     });
     says({ draft: { questions: [raw({ say: "Look 🎉" })] } });
-    expect((await draft()).body).toEqual({ error: "no_draft" });
-    expect(await stored()).toBeUndefined();
+    expect((await draft()).body).toEqual({
+      error: "no_draft",
+      reason: "unusable",
+    });
+    expect(t.logged()).toContain('"wrote":1,"kept":0,"dropped":"say"');
     says({ draft: { questions: [OPEN] } });
     expect((await draft()).status).toBe(200);
+    expect(await stored()).toMatchObject({ status: "draft" });
+    expect((await stored())!.failed).toBeUndefined();
     expect(t.logged()).toContain("draft-failed");
     expect(t.logged()).not.toMatch(/lighthouse|light up/i);
+  });
+
+  it.each([
+    ["late", "late"],
+    ["http_408", "late"],
+    ["network", "down"],
+    ["http_429", "down"],
+    ["http_529", "down"],
+    ["no_key", "no_key"],
+    ["http_401", "no_key"],
+    ["http_403", "no_key"],
+    ["http_402", "no_credit"],
+    ["key_limit", "no_credit"],
+    ["cut_short", "unusable"],
+    ["bad_answer", "unusable"],
+    ["refused", "refused"],
+    ["http_400", "setup"],
+    ["http_404", "setup"],
+    ["wrong_model", "setup"],
+  ])("tells the page and the log about %s", async (code, reason) => {
+    const no = { status: 503, body: { error: "no_draft", reason } };
+    t.bench.claude.mockRejectedValue(new ClaudeError(code));
+    expect(await draft()).toMatchObject(no);
+    expect(t.logged()).toContain(
+      `"event":"draft-failed","code":"ClaudeError:${code}"`
+    );
+    // The page may have lost the reply, and looks for the set then.
+    const looked = await t.bench.parent("GET", `/parent/sets/${ID}`);
+    expect(looked).toMatchObject(no);
+    expect(await another()).toMatchObject(no);
+    expect(t.logged()).not.toMatch(/lighthouse|light up/i);
+  });
+
+  it("takes no place when it failed", async () => {
+    says({});
+    await draft();
+    const failed = (await stored())!;
+    expect(failed.failed).toBe("broken");
+    for (let i = 0; i < 29; i += 1) {
+      await home.sets.doc(`other${i}`).set({ ...failed, topic: "" });
+    }
+    says({ draft: { questions: [OPEN] } });
+    expect((await draft({ id: "lighthouse000002" })).status).toBe(200);
+    expect((await home.sets.get()).size).toBe(1);
+  });
+
+  it("logs how much of it was any good, and what was wrong", async () => {
+    const [long, link] = ["word ".repeat(33), "See www.help.test"];
+    says({
+      draft: {
+        questions: [OPEN, OPEN, raw({ say: long }), raw({ hint: link })],
+      },
+    });
+    expect((await draft()).status).toBe(200);
+    expect(t.logged()).toContain(
+      '"asked":5,"wrote":4,"kept":1,"dropped":"twice long hint"'
+    );
+    await draft({ topic: "Call 212 555 0100", id: "lighthouse000002" });
+    expect(t.logged()).toContain("draft-private");
+    expect(t.logged()).not.toMatch(/light up|www|555/);
   });
 
   it("refuses what it can't draft", async () => {
@@ -423,8 +490,14 @@ describe("looking it over", () => {
   it("can be asked again when it fails", async () => {
     start();
     await draft();
-    says({});
-    expect((await check()).body).toEqual({ error: "no_draft" });
+    t.bench.claude.mockRejectedValue(new ClaudeError("http_402"));
+    expect((await check()).body).toEqual({
+      error: "no_draft",
+      reason: "no_credit",
+    });
+    expect(t.logged()).toContain(
+      '"check-failed","code":"ClaudeError:http_402"'
+    );
     expect((await stored())!.isChecked).toBe(false);
     await home.doc.set({ checks: 40 }, { merge: true });
     expect((await check()).body).toEqual({ error: "enough_for_today" });
@@ -491,7 +564,10 @@ describe("another one instead", () => {
     says({ draft: { declined: "Not that." } });
     expect((await another()).body).toEqual({ declined: "Not that." });
     says({ draft: { questions: [OPEN] } });
-    expect((await another()).body).toEqual({ error: "no_draft" });
+    expect((await another()).body).toEqual({
+      error: "no_draft",
+      reason: "unusable",
+    });
     expect((await another({ kidId: "nobody" })).status).toBe(404);
   });
 });

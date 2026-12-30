@@ -4,6 +4,7 @@ import { removeAll } from "./clips";
 import type { App, Family, KidDoc } from "./db";
 import { deleteAll } from "./db";
 import { Refusal } from "./http";
+import { namesOf } from "./nameOut";
 import { leaveSets } from "./sets";
 
 export type KidFields = Pick<KidDoc, "name" | "color" | "levels">;
@@ -60,8 +61,21 @@ export async function changeKid(
     }
     // One that is left out from now on is no longer worked on either.
     const focus = (fields.focus ?? kid.focus ?? []).filter(isAsked);
-    tx.set(ref, { ...kid, ...fields, levels, focus });
+    const next: KidDoc = { ...kid, ...fields, levels, focus };
+    if (next.name !== kid.name) next.formerNames = namesOf(kid);
+    tx.set(ref, next);
   });
+}
+
+/** One they had once may be a brother's now, and then it is about him. */
+async function namesToTakeOut(home: Family, kidId: string, kid: KidDoc) {
+  const { docs } = await home.kids.get();
+  const others = docs
+    .filter((doc) => doc.id !== kidId)
+    .map((doc) => doc.data().name);
+  return namesOf(kid).filter(
+    (name) => name === kid.name || !others.includes(name)
+  );
 }
 
 /**
@@ -79,7 +93,7 @@ export async function deleteKid(app: App, home: Family, kidId: string) {
   if (!kid) return;
   await deleteAll(app.db, home.rounds.where("kidId", "==", kidId));
   await deleteAll(app.db, home.answers.where("kidId", "==", kidId));
-  await leaveSets(app, home, kidId, kid.name);
+  await leaveSets(app, home, kidId, await namesToTakeOut(home, kidId, kid));
   await deleteAll(app.db, home.seen(kidId));
   await removeAll(app.clips, `${home.id}/${kidId}/`);
   await ref.delete();

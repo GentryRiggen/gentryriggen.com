@@ -8,13 +8,15 @@ interface Known {
   isDue: boolean;
   /** Smaller goes first. */
   since: number;
+  /** When it was asked last. */
+  at: number;
   wording: 0 | 1;
   /** Knew it outright, the last time. */
   isKnown: boolean;
 }
 
 function knownOf(seen: readonly Seen[], now: number): Map<string, Known> {
-  const known = new Map<string, Known & { at: number }>();
+  const known = new Map<string, Known>();
   for (const { questionId, dueAt, at, wording, result } of seen) {
     if ((known.get(questionId)?.at ?? -Infinity) > at) continue;
     const isDue = dueAt <= now;
@@ -29,14 +31,22 @@ function knownOf(seen: readonly Seen[], now: number): Map<string, Known> {
   return known;
 }
 
-/** How many of a set's questions are new to this child, or due again. */
+/**
+ * How many of a set's questions are new to this child, or due again. `again`:
+ * when a grown-up gave it again, and then what they did before that is left
+ * too. planSet needn't know: what was asked longest ago comes first there.
+ */
 export function leftOf(
   ids: readonly string[],
   seen: readonly Seen[],
-  now: number
+  now: number,
+  again = -Infinity
 ): number {
   const known = knownOf(seen, now);
-  return ids.filter((id) => known.get(id)?.isDue ?? true).length;
+  return ids.filter((id) => {
+    const one = known.get(id);
+    return !one || one.isDue || one.at <= again;
+  }).length;
 }
 
 /**

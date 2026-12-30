@@ -53,7 +53,10 @@ export interface Reply<T> {
   usage: { input: number; output: number; dollars: number | null };
 }
 
-const errorSchema = z.object({ code: z.unknown().optional() });
+const errorSchema = z.object({
+  code: z.unknown().optional(),
+  message: z.unknown().optional(),
+});
 const replySchema = z.object({
   provider: z.string(),
   model: z.string(),
@@ -83,7 +86,12 @@ const failureSchema = z.object({
 const isPassing = (status: number) =>
   status === 408 || status === 429 || status >= 500;
 
-function failure(status: number): ClaudeError {
+/** `message` is only looked at: what it says is never kept. */
+function failure(status: number, message?: unknown): ClaudeError {
+  // The same number as for a key that may not do this at all.
+  if (status === 403 && /limit/i.test(String(message))) {
+    return new ClaudeError("key_limit");
+  }
   return new ClaudeError(`http_${status}`, isPassing(status));
 }
 
@@ -140,15 +148,17 @@ export async function askClaude<T>(question: Question<T>): Promise<Reply<T>> {
     const isLate = (error as { name?: unknown }).name === "TimeoutError";
     throw new ClaudeError(isLate ? "late" : "network", true);
   }
-  if (status !== 200) throw failure(status);
-
   const body = jsonOf(text);
+  if (status !== 200) {
+    const said = failureSchema.safeParse(body).data?.error?.message;
+    throw failure(status, said);
+  }
   const failed = failureSchema.safeParse(body).data;
   const error = failed?.error ?? failed?.choices?.find((c) => c.error)?.error;
   if (error) {
     const code = Number(error.code);
     throw Number.isInteger(code)
-      ? failure(code)
+      ? failure(code, error.message)
       : new ClaudeError("error_body");
   }
   const reply = replySchema.safeParse(body).data;
@@ -161,6 +171,8 @@ export async function askClaude<T>(question: Question<T>): Promise<Reply<T>> {
     throw new ClaudeError("wrong_model");
   }
   const [{ finish_reason: finish, message }] = reply.choices;
+  if (finish === "length") throw new ClaudeError("cut_short");
+  if (finish === "content_filter") throw new ClaudeError("refused");
   if (finish !== "stop") throw new ClaudeError("not_finished");
   const value = schema.safeParse(jsonOf(message.content ?? ""));
   if (!value.success) throw new ClaudeError("bad_answer");

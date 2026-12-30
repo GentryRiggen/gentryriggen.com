@@ -82,26 +82,37 @@ const MOST_WORDS = 32;
 export function readDraft(
   raw: readonly RawQuestion[],
   most: number,
-  asked: readonly string[] = []
+  asked: readonly string[] = [],
+  /** Hears why, as a field's name. For the log, so never what is in it. */
+  onDropped: (why: string) => void = () => undefined
 ): SetCard[] {
   const known = new Set(asked.map(normalize));
   const cards: SetCard[] = [];
   for (const one of raw) {
     const { say, otherWay, hint, answer, about, page, doodle } = one;
-    const card = setQuestionSchema.safeParse({
+    const { data: card, error } = setQuestionSchema.safeParse({
       id: null,
       ...{ say, otherWay, hint, answer, about, page, doodle },
       expected: keyOf(one),
       ...(one.kind === "tap" && {
         choices: one.choices.map((label) => ({ label })),
       }),
-    }).data;
-    const isGood =
-      card &&
-      !JSON.stringify(card).includes(HIDDEN_NAME) &&
-      card.say.split(" ").length <= MOST_WORDS &&
-      !known.has(normalize(card.say));
-    if (!isGood) continue;
+    });
+    if (!card) {
+      onDropped(error.issues[0].path.join(".") || "tap");
+      continue;
+    }
+    const why = JSON.stringify(card).includes(HIDDEN_NAME)
+      ? "name"
+      : card.say.split(" ").length > MOST_WORDS
+        ? "long"
+        : known.has(normalize(card.say))
+          ? "twice"
+          : null;
+    if (why) {
+      onDropped(why);
+      continue;
+    }
     known.add(normalize(card.say));
     cards.push(card);
     if (cards.length === most) break;

@@ -206,6 +206,10 @@ function recapOf(round: RoundDoc): Recap {
   return recap;
 }
 
+/** The grown-up's set it is of, if any. */
+export const setOf = ({ items }: RoundDoc): string | undefined =>
+  items.find(({ own }) => own)?.own?.set.id;
+
 export function viewOf(id: string, round: RoundDoc): RoundView {
   const isPlaying = round.status === "open" || round.status === "redo";
   const now = isPlaying ? current(id, round) : null;
@@ -227,6 +231,7 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
       step: (now.item.stage.step + 1) as 1 | 2 | 3,
     }),
     ...(!isPlaying && { recap: recapOf(round) }),
+    ...(setOf(round) && { setId: setOf(round) }),
     ...((now?.muddle || !isPlaying) && checkView(round)),
   };
 }

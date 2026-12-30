@@ -3,7 +3,11 @@ import type { Levels, Level } from "@/lib/quiz/types";
 import { codeJudge } from "@/lib/quiz/judge/codeJudge";
 import { normalize } from "@/lib/quiz/judge/normalize";
 import { canonical } from "@/lib/quiz/judge/numbers";
-import { CHECKER_MODEL, JUDGE_MODEL } from "@/lib/quiz/judge/openRouter";
+import {
+  CHECKER_MODEL,
+  ClaudeError,
+  JUDGE_MODEL,
+} from "@/lib/quiz/judge/openRouter";
 import {
   DRAFTS_A_DAY,
   lineProblem,
@@ -15,8 +19,10 @@ import {
 } from "@/lib/quiz/sets";
 import { ANOTHER_LOOK_MS, ANOTHER_MS, DRAFT_MS, LOOK_OVER_MS } from "./budget";
 import type { App, Family, FamilyDoc, SetDoc } from "./db";
+import { noDraftFor } from "./failure";
 import { Refusal } from "./http";
 import { codeOf } from "./log";
+import { allNames } from "./nameOut";
 import { dayOf } from "./rounds";
 import {
   anotherPrompt,
@@ -29,10 +35,11 @@ import {
   type RawDraft,
 } from "./setPrompts";
 import { readDraft } from "./setRules";
-import { forParent, makeRoom, questionId, readSet } from "./sets";
+import { forParent, makeRoom, noDraft, questionId, readSet } from "./sets";
 
 // Claude writes a set and looks it over. Nothing of what was typed or written is
-// ever logged, and nothing of it reaches a child: that takes saveSet.
+// ever logged, only how it went, and nothing of it reaches a child: that takes
+// saveSet.
 
 /** Looking over is asked for once a draft, or again when it failed. */
 const CHECKS_A_DAY = 40;
@@ -87,6 +94,11 @@ const EMAIL = /\S@\S+\.\S/;
 const isPrivate = (topic: string) =>
   [...PHONES, EMAIL].some((one) => one.test(topic));
 
+function keptHere(app: App): Declined {
+  app.log("INFO", { event: "draft-private" });
+  return PRIVATE;
+}
+
 const LONGEST_DECLINE = 400;
 const NOT_THAT = "Dunno can’t make questions about that one.";
 
@@ -98,13 +110,42 @@ function declinedIn({ declined }: RawDraft): Declined | null {
   return { declined: isPlain ? text : NOT_THAT };
 }
 
-const namesOf = async (home: Family) =>
-  (await home.kids.get()).docs.map((doc) => doc.data().name);
+/**
+ * There is no draft. The log says exactly which way it failed, and the page
+ * hears what kind of thing that was, so it can say what helps.
+ */
+function failed(app: App, event: string, error: unknown, ms: number): Refusal {
+  app.log("ERROR", { event, code: codeOf(error), ms });
+  return noDraft(noDraftFor(error) ?? "broken");
+}
 
-/** Whatever it was, the page is told that there is no draft, and to try again. */
-function failed(app: App, event: string, error: unknown): Refusal {
-  app.log("ERROR", { event, code: codeOf(error) });
-  return new Refusal(503, "no_draft");
+const stopwatch = () => {
+  const began = Date.now();
+  return () => Date.now() - began;
+};
+
+/** What of it may be asked. Throws when there is nothing. */
+function usable(
+  app: App,
+  raw: RawDraft,
+  count: number,
+  ms: number,
+  asked?: readonly string[]
+): SetCard[] {
+  const dropped: string[] = [];
+  const cards = readDraft(raw.questions, count, asked, (why) =>
+    dropped.push(why)
+  );
+  app.log("INFO", {
+    event: "draft-read",
+    ms,
+    asked: count,
+    wrote: raw.questions.length,
+    kept: cards.length,
+    ...(dropped.length > 0 && { dropped: dropped.join(" ") }),
+  });
+  if (cards.length === 0) throw new ClaudeError("none_usable");
+  return cards;
 }
 
 export async function draftSet(
@@ -112,11 +153,12 @@ export async function draftSet(
   home: Family,
   { id, topic, kidId, count }: DraftRequest
 ): Promise<{ set: ParentSet } | Declined> {
-  if (isPrivate(topic)) return PRIVATE;
+  if (isPrivate(topic)) return keptHere(app);
   const ref = home.sets.doc(id);
   const grade = await app.db.runTransaction(async (tx) => {
     // Sent twice: the first one is at it, or done.
-    if ((await tx.get(ref)).exists) return null;
+    const held = (await tx.get(ref)).data();
+    if (held && !held.failed) return null;
     const kid = (await tx.get(home.kids.doc(kidId))).data();
     if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
     const family = (await tx.get(home.doc)).data();
@@ -138,21 +180,30 @@ export async function draftSet(
   });
   if (grade === null) return { set: await readSet(app, home, id) };
 
+  /** For a page that never got the reply, and looks for the set. */
+  const putAway = (why: NonNullable<SetDoc["failed"]>) =>
+    app.db.runTransaction(async (tx) => {
+      const held = (await tx.get(ref)).data();
+      if (held?.status !== "drafting") return;
+      // What they typed is on their screen, and is of no more use here.
+      tx.update(ref, { failed: why, topic: "" });
+    });
+  const took = stopwatch();
   try {
     const raw = await app.claude({
       model: JUDGE_MODEL,
-      prompt: draftPrompt(topic, grade, count, await namesOf(home)),
+      prompt: draftPrompt(topic, grade, count, await allNames(home)),
       schema: draftSchema,
       timeoutMs: DRAFT_MS,
       maxTokens: DRAFT_TOKENS,
     });
     const declined = declinedIn(raw);
     if (declined) {
-      await ref.delete();
+      app.log("INFO", { event: "draft-declined", ms: took() });
+      await putAway("refused");
       return declined;
     }
-    const cards = readDraft(raw.questions, count);
-    if (cards.length === 0) throw new Error("Nothing in it was any good");
+    const cards = usable(app, raw, count, took());
     const title = raw.title.toWellFormed().trim();
     const questions = cards.map((card, i) => ({
       ...card,
@@ -175,8 +226,9 @@ export async function draftSet(
     return { set: forParent(id, set) };
   } catch (error) {
     if (error instanceof Refusal) throw error;
-    await ref.delete().catch(() => undefined);
-    throw failed(app, "draft-failed", error);
+    const refusal = failed(app, "draft-failed", error, took());
+    await putAway(refusal.extra.reason ?? "broken").catch(() => undefined);
+    throw refusal;
   }
 }
 
@@ -302,12 +354,19 @@ export async function checkSet(
   });
   if (isPast(set)) return { set };
   let doubts: (string | null)[];
+  const took = stopwatch();
   try {
-    const names = await namesOf(home);
+    const names = await allNames(home);
     doubts = await lookOver(app, set.questions, names, LOOK_OVER_MS);
+    app.log("INFO", {
+      event: "check-read",
+      ms: took(),
+      asked: doubts.length,
+      kept: doubts.filter((doubt) => doubt === null).length,
+    });
   } catch (error) {
     await letGo(app, ref, until).catch(() => undefined);
-    throw failed(app, "check-failed", error);
+    throw failed(app, "check-failed", error, took());
   }
   const doubtOf = new Map(set.questions.map(({ id }, i) => [id, doubts[i]]));
   const checked = await app.db.runTransaction(async (tx) => {
@@ -346,14 +405,15 @@ export async function anotherQuestion(
   home: Family,
   { topic, kidId, asked }: { topic: string; kidId: string; asked: string[] }
 ): Promise<{ question: SetCard } | Declined> {
-  if (isPrivate(topic)) return PRIVATE;
+  if (isPrivate(topic)) return keptHere(app);
   const kid = (await home.kids.doc(kidId).get()).data();
   if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
   await app.db.runTransaction(async (tx) => {
     const family = (await tx.get(home.doc)).data();
     spend(tx, app, home, family, "drafts", DRAFTS_A_DAY);
   });
-  const names = await namesOf(home);
+  const names = await allNames(home);
+  const took = stopwatch();
   let card: SetCard;
   try {
     const raw = await app.claude({
@@ -364,19 +424,20 @@ export async function anotherQuestion(
       maxTokens: ANOTHER_TOKENS,
     });
     const declined = declinedIn(raw);
-    if (declined) return declined;
-    const [first] = readDraft(raw.questions, 1, asked);
-    if (!first) throw new Error("Nothing in it was any good");
-    card = first;
+    if (declined) {
+      app.log("INFO", { event: "draft-declined", ms: took() });
+      return declined;
+    }
+    [card] = usable(app, raw, 1, took(), asked);
   } catch (error) {
-    throw failed(app, "draft-failed", error);
+    throw failed(app, "draft-failed", error, took());
   }
   try {
     const [doubt] = await lookOver(app, [card], names, ANOTHER_LOOK_MS);
     return { question: { ...card, doubt } };
   } catch (error) {
     // It is still a question: the page says that nobody has looked it over.
-    failed(app, "check-failed", error);
+    failed(app, "check-failed", error, took());
     return { question: card };
   }
 }

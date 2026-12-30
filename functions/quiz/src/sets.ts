@@ -24,8 +24,15 @@ const DRAFTING_MS = 3 * 60 * 1000;
 export const questionId = (setId: string, n: number) => `set-${setId}-${n}`;
 
 /** A place held for a draft that never came. */
-const isLeftOver = ({ status, createdAt }: SetDoc, now: number) =>
-  status === "drafting" && now - createdAt > DRAFTING_MS;
+const isLeftOver = ({ status, createdAt, failed }: SetDoc, now: number) =>
+  status === "drafting" &&
+  (failed !== undefined || now - createdAt > DRAFTING_MS);
+
+/** When it was given again, for the children it is still for. */
+const only = (again: Record<string, number>, kidIds: readonly string[]) =>
+  Object.fromEntries(
+    Object.entries(again).filter(([kidId]) => kidIds.includes(kidId))
+  );
 
 export function forParent(id: string, set: SetDoc): ParentSet {
   const { title, topic, kidIds, version, createdAt, questions } = set;
@@ -58,10 +65,15 @@ export async function readSet(
   id: string
 ): Promise<ParentSet> {
   const set = (await home.sets.doc(id).get()).data();
+  if (set?.failed) throw noDraft(set.failed);
   if (!set || isLeftOver(set, app.now())) throw new Refusal(404, "not_found");
   if (set.status === "drafting") throw new Refusal(409, "busy");
   return forParent(id, set);
 }
+
+/** That there is no draft, and why, where it is known. */
+export const noDraft = (failed: NonNullable<SetDoc["failed"]>) =>
+  new Refusal(503, "no_draft", failed === "broken" ? {} : { reason: failed });
 
 /** Refuses when there are as many as may be. Clears what was left over. */
 export async function makeRoom(tx: Tx, app: App, home: Family) {
@@ -127,6 +139,7 @@ export async function saveSet(
       questions,
       next,
       isChecked: set?.isChecked ?? false,
+      ...(set?.again && { again: only(set.again, change.kidIds) }),
     };
     clear();
     tx.set(ref, saved);
@@ -167,19 +180,19 @@ const NAME_WAS_IN =
   "This had the name of a child who was deleted. It says “someone” there now. Nobody is asked it until you have read it through.";
 
 /** With a child's name out of it. The questions that had it are marked. */
-function withoutKid(set: SetDoc, name: string): SetDoc {
+function withoutKid(set: SetDoc, names: readonly string[]): SetDoc {
   const questions = set.questions.map((question) =>
-    hasName(question, name)
-      ? { ...nameOutOfAll(question, name), doubt: NAME_WAS_IN }
+    hasName(question, names)
+      ? { ...nameOutOfAll(question, names), doubt: NAME_WAS_IN }
       : question
   );
   const isMarked = questions.some((one, i) => one !== set.questions[i]);
-  const title = nameOutOf(set.title, name);
+  const title = nameOutOf(set.title, names);
   return {
     ...set,
     title,
     // Only for Claude and the grown-up, so a name too many does no harm.
-    topic: withoutNames(set.topic, [name]),
+    topic: withoutNames(set.topic, names),
     questions,
     // A phone that has the old words can't put them back.
     version: set.version + (isMarked || title !== set.title ? 1 : 0),
@@ -195,7 +208,7 @@ export async function leaveSets(
   app: App,
   home: Family,
   kidId: string,
-  name: string
+  names: readonly string[]
 ) {
   const { docs } = await home.sets.get();
   for (const { ref } of docs) {
@@ -204,7 +217,8 @@ export async function leaveSets(
       if (!set) return false;
       const kidIds = set.kidIds.filter((id) => id !== kidId);
       if (kidIds.length === 0) return true;
-      const next = { ...withoutKid(set, name), kidIds };
+      const next = { ...withoutKid(set, names), kidIds };
+      if (next.again) next.again = only(next.again, kidIds);
       if (JSON.stringify(next) !== JSON.stringify(set)) tx.set(ref, next);
       return false;
     });
@@ -216,9 +230,9 @@ export async function leaveSets(
   for (const { ref } of rounds.docs) {
     await app.db.runTransaction(async (tx) => {
       const round = (await tx.get(ref)).data();
-      if (!round?.items.some(({ own }) => own && hasName(own, name))) return;
+      if (!round?.items.some(({ own }) => own && hasName(own, names))) return;
       const items = round.items.map((item) =>
-        item.own ? nameOutOfAll(item, name) : item
+        item.own ? nameOutOfAll(item, names) : item
       );
       const { asked, lead } = round;
       const place = currentPlace(round);
@@ -227,8 +241,8 @@ export async function leaveSets(
       tx.set(ref, {
         ...round,
         items,
-        asked: asked && isOwn ? nameOutOfAll(asked, name) : asked,
-        lead: lead && nameOutOf(lead, name),
+        asked: asked && isOwn ? nameOutOfAll(asked, names) : asked,
+        lead: lead && nameOutOf(lead, names),
       });
     });
   }
@@ -259,6 +273,20 @@ export function ownQuestions(id: string, set: SetDoc) {
   );
 }
 
+/** How much of it is new to them, due, or to be done again. */
+const leftIn = (
+  { questions, again = {} }: SetDoc,
+  kidId: string,
+  seen: readonly Seen[],
+  now: number
+) =>
+  leftOf(
+    questions.map(({ id }) => id),
+    seen,
+    now,
+    again[kidId]
+  );
+
 /** What the grown-up has made for this child, the newest first. */
 export async function setsFor(
   app: App,
@@ -286,9 +314,31 @@ export async function setsFor(
     ...seen.flatMap((doc) => (doc.exists ? [doc.data() as Seen] : [])),
     ...more,
   ];
-  return theirs.map(({ id, set: { title, questions } }) => {
-    const ids = questions.map((question) => question.id);
-    return { id, title, left: leftOf(ids, all, app.now()) };
+  return theirs.map(({ id, set }) => ({
+    id,
+    title: set.title,
+    left: leftIn(set, kidId, all, app.now()),
+  }));
+}
+
+/** From now on, all of it is there for them again, as if none were done. */
+export async function giveAgain(
+  app: App,
+  home: Family,
+  id: string,
+  kidIds: readonly string[]
+) {
+  const ref = home.sets.doc(id);
+  await app.db.runTransaction(async (tx) => {
+    const set = (await tx.get(ref)).data();
+    if (set?.status !== "given" || set.isDeleting) {
+      throw new Refusal(404, "not_found");
+    }
+    if (kidIds.some((kidId) => !set.kidIds.includes(kidId))) {
+      throw new Refusal(404, "no_kid");
+    }
+    const now = kidIds.map((kidId) => [kidId, app.now()]);
+    tx.update(ref, { again: { ...set.again, ...Object.fromEntries(now) } });
   });
 }
 

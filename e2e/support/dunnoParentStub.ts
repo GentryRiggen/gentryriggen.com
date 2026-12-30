@@ -299,7 +299,7 @@ export async function stubParent(
       pathname,
       isJson ? request.postDataJSON() : null
     );
-    if (ofSets) return reply(ofSets);
+    if (ofSets) return reply(ofSets, "error" in ofSets ? 503 : 200);
     switch (call) {
       case "GET /parent/kids":
         return reply({ kids });

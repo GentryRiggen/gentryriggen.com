@@ -58,6 +58,9 @@ interface SetPageProps {
   onBack: () => void;
 }
 
+const hasIt = (who: string, count: number, title: string, when: string) =>
+  `${who} ${count > 1 ? "have" : "has"} “${title}” ${when}. It’s there the next time they open Dunno.`;
+
 /** One set, to go through and give, or to change. */
 export default function SetPage(props: SetPageProps) {
   const { work, setId, onBack } = props;
@@ -126,6 +129,7 @@ function Editor({
   const saving = useAct();
   const asking = useAct();
   const deleting = useAct();
+  const giving = useAct();
   // It has only just come under the finger, or an error has pushed it down.
   useEffect(moved, [trouble, changing, adding]);
 
@@ -137,6 +141,8 @@ function Editor({
   const isFull = listed.length >= MAX_SET_QUESTIONS;
   const isStored = base.version > 0 || base.questions.length > 0;
   const who = namesFor(kids, kidIds);
+  /** Those who have been through all of it, so it is off their line. */
+  const through = kidIds.filter((id) => base.left?.[id] === 0);
 
   const change = (next: Partial<SetEdit> | ((now: SetEdit) => SetEdit)) => {
     setTroubleWords(null);
@@ -222,8 +228,19 @@ function Editor({
     onDone(
       isGiven
         ? `“${sent.title}” is saved. ${who} will have it like this from the next round.`
-        : `${who} ${kidIds.length > 1 ? "have" : "has"} “${sent.title}” now. It’s there the next time they open Dunno.`
+        : hasIt(who, kidIds.length, sent.title, "now")
     );
+  }
+
+  async function giveAgain() {
+    if (isStray()) return;
+    const reply = await giving.act(() =>
+      api.giveAgain(setId, { kidIds: through })
+    );
+    if (!reply) return;
+    if (!reply.ok) return setTroubleWords(failureWords(reply));
+    work.drop(setId);
+    onDone(hasIt(namesFor(kids, through), through.length, title, "again"));
   }
 
   async function remove() {
@@ -238,7 +255,7 @@ function Editor({
 
   const nthOf = (key: string) =>
     listed.findIndex((card) => card.key === key) + 1;
-  const isOff = saving.isBusy || deleting.isBusy;
+  const isOff = saving.isBusy || deleting.isBusy || giving.isBusy;
   const isEditing = changing !== null || adding !== null;
 
   return (
@@ -292,9 +309,10 @@ function Editor({
                   find any that are wrong. It takes about half a minute.
                 </p>
               )}
-              {checking === "failed" && (
+              {typeof checking === "object" && (
                 <p className="text-[0.95rem]">
                   The second check didn&rsquo;t work, so mind the answers.{" "}
+                  {checking.failed}{" "}
                   <button
                     type="button"
                     onClick={() => work.check(setId)}
@@ -439,11 +457,29 @@ function Editor({
             )}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {isGiven && !isDirty ? (
-                <p
-                  className={`${NAME} flex min-h-11 items-center font-semibold`}
-                >
-                  {who} {kidIds.length > 1 ? "have" : "has"} this set
-                </p>
+                <>
+                  <p
+                    className={`${NAME} flex min-h-11 items-center font-semibold`}
+                  >
+                    {through.length > 0
+                      ? `${namesFor(kids, through)} ${through.length > 1 ? "have" : "has"} done all of it`
+                      : `${who} ${kidIds.length > 1 ? "have" : "has"} this set`}
+                  </p>
+                  {through.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={isOff}
+                      onClick={() => void giveAgain()}
+                      className={`${SIDE_BUTTON} ${NAME} max-w-full`}
+                    >
+                      {giving.isBusy
+                        ? "Giving…"
+                        : through.length < kidIds.length
+                          ? `Give it to ${namesFor(kids, through)} again`
+                          : "Give it again"}
+                    </button>
+                  )}
+                </>
               ) : (
                 <button
                   type="button"

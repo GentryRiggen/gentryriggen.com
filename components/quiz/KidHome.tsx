@@ -8,7 +8,7 @@ import type { Voice } from "@/lib/quiz/client/speech";
 import type { SetInvite } from "@/lib/quiz/sets";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
-import EndScreen, { recapAloud } from "./EndScreen";
+import EndScreen, { recapAloud, restWords } from "./EndScreen";
 import PlayButton from "./games/PlayButton";
 import HomeScene from "./HomeScene";
 import { drawingsOf } from "./HungLine";
@@ -229,20 +229,37 @@ export default function KidHome({
         value?.sets,
         note || WORDY.includes(kind) ? "crowded" : "usual"
       );
+  // Of the set they have just done some of. There may be more in it.
+  const rest = value?.sets?.find(
+    ({ id, left }) => recap && id === view?.setId && left > 0
+  );
+  const restAloud = rest && `${restWords(rest.title)}?`;
   const aloud = recap
     ? recapAloud(recap)
     : spoken(SCREENS[kind], note, sets.length > 0 ? setsWhen : undefined);
-  // Said by themselves: only these are in the iPad's voice.
-  const titles = recap ? "" : titlesAloud(sets);
-  const readOut = useCallback(async () => {
-    const how = await voice.say(aloud);
-    if (how === "finished" && titles) await voice.say(titles);
-  }, [voice, aloud, titles]);
+  // Said by itself, as only a title is in the iPad's voice. The rest of a set
+  // is known a little later than what they did of it, so that is last too.
+  const last = recap ? (restAloud ?? "") : titlesAloud(sets);
+  const [wasRead, setWasRead] = useState<string | null>(null);
+  const readOut = useCallback(
+    () =>
+      voice.say(aloud).then((how) => {
+        if (how === "finished") setWasRead(aloud);
+      }),
+    [voice, aloud]
+  );
   useEffect(() => {
     if (!isShown) return;
     void readOut();
-    return () => voice.hush();
+    return () => {
+      setWasRead(null);
+      voice.hush();
+    };
   }, [isShown, readOut, voice]);
+  const lastNow = isShown && wasRead === aloud && last;
+  useEffect(() => {
+    if (lastNow) void voice.say(lastNow);
+  }, [lastNow, voice]);
 
   // "Approved!" turns up by itself.
   useVisibilityPause({ onVisible: again, onHidden: voice.hush });
@@ -308,13 +325,18 @@ export default function KidHome({
       {shown(problem.words)}
     </p>
   );
-  const hear = () => void (problem ? voice.say(problem.aloud) : readOut());
+  function hear() {
+    if (problem) return void voice.say(problem.aloud);
+    setWasRead(null);
+    void readOut();
+  }
   if (recap) {
     return (
       <EndScreen
         recap={recap}
         isBusy={isStarting}
         onAnother={() => void start()}
+        rest={rest && { title: rest.title, onPick: () => void start(rest) }}
         onHear={hear}
         onLeave={onLeave}
       >

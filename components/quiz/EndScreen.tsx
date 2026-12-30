@@ -9,7 +9,7 @@ import { GoButton, QuietButton } from "./ink/Buttons";
 import Drawing from "./ink/Drawing";
 import Drawn from "./ink/Drawn";
 import { Floor } from "./ink/Scenery";
-import { DISPLAY, EDGES, FLOOR, HAND, READING, shown } from "./look";
+import { DISPLAY, EDGES, FLOOR, HAND, READING, shown, SLAB } from "./look";
 import { useStray } from "./useStray";
 
 const NONE_YET = {
@@ -38,10 +38,14 @@ export function recapAloud({ known, later }: Recap): string {
   ].join(" ");
 }
 
+export const restWords = (title: string) => `More of ${title}`;
+
 interface EndScreenProps {
   recap: Recap;
   isBusy: boolean;
   onAnother: () => void;
+  /** A grown-up's set that this was the first part of, and the rest of it. */
+  rest?: { title: string; onPick: () => void };
   onHear: () => void;
   /** Enough for now. */
   onLeave: () => void;
@@ -54,11 +58,13 @@ export default function EndScreen({
   recap: { known, later },
   isBusy,
   onAnother,
+  rest,
   onHear,
   onLeave,
   children,
 }: EndScreenProps) {
-  const isStray = useStray();
+  // The rest of a set turns up a little later, and moves what is there.
+  const isStray = useStray(rest?.title);
   const unlessStray = (go: () => void) => () => {
     if (!isStray()) go();
   };
@@ -148,6 +154,20 @@ export default function EndScreen({
         </section>
       </div>
       <Floor className={`pt-4 ${EDGES}`}>
+        {rest && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={unlessStray(rest.onPick)}
+            className={`${SLAB} relative isolate mx-auto mb-3 flex min-h-15 w-full max-w-4xl items-center justify-between gap-3 px-5 py-1.5 text-left text-xl leading-tight font-bold text-dunno-ink disabled:opacity-60 sm:mb-4 sm:min-h-18 sm:w-auto sm:min-w-96 sm:gap-6 sm:px-7 sm:text-[1.6rem] dunno-low:sm:mb-3 dunno-low:sm:min-h-15`}
+          >
+            <Drawn fill="fill-dunno-sun" pen={3.5} corner={18} />
+            <span className="min-w-0 break-words">
+              {restWords(shown(rest.title))}
+            </span>
+            <GoIcon className="size-7 shrink-0 sm:size-9" />
+          </button>
+        )}
         <div className="mx-auto flex max-w-4xl items-stretch justify-center gap-3 pb-1 sm:gap-5">
           <GoButton
             disabled={isBusy}
