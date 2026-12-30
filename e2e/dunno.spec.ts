@@ -198,12 +198,16 @@ test("speaks with its own voice, word by word, and leaves the iPad's alone", asy
   await pickRobin(page);
   const lit = page.locator("[data-lit]");
   const words = new Set<string>();
+  // First it says hello and how to answer, at the pace it really speaks.
   await expect
-    .poll(async () => {
-      const [word] = await lit.allTextContents();
-      if (word) words.add(word);
-      return words.size;
-    })
+    .poll(
+      async () => {
+        const [word] = await lit.allTextContents();
+        if (word) words.add(word);
+        return words.size;
+      },
+      { timeout: 30_000, intervals: [60] }
+    )
     .toBeGreaterThan(3);
   await expect(talk(page)).toHaveAttribute("data-mic", "ready", {
     timeout: 30_000,
