@@ -10,7 +10,9 @@ import {
   WISHES,
 } from "@/components/quiz/boat/words";
 import type { Day, KidBoat, KidRoom, Sheet } from "@/lib/quiz/boat/view";
+import { freshAloud } from "@/components/quiz/KidHome";
 import { ALL_PAGES } from "@/lib/quiz/curriculum";
+import { STEPS } from "@/lib/quiz/curriculum/steps";
 import { newClimber } from "@/lib/quiz/games/ledges/climber";
 import { LADDER, TOP_RUNG } from "@/lib/quiz/games/ledges/facts";
 import type { SkillId } from "@/lib/quiz/types";
@@ -132,11 +134,29 @@ function news(): string[] {
   );
 }
 
+/** What there is to learn in every room, and as news at home. */
+function paths(): string[] {
+  const [first] = ALL_ROOMS;
+  const kinds = ["got", "next", "later", "far"] as const;
+  return Object.values(STEPS)
+    .flat()
+    .flatMap(({ can }) => [
+      roomAloud(
+        first,
+        { ...EMPTY, path: kinds.map((is) => ({ can, is })) },
+        TODAY,
+        null
+      ),
+      freshAloud([can]),
+    ]);
+}
+
 /** `highest`: how high the mast is told of. */
 export const boatTexts = (highest: number): string[] => [
   ...boats(),
   ...rooms(),
   ...news(),
+  ...paths(),
   ...Object.values(WISHES).map(({ done }) => done),
   NONE_NEW,
   ...Array.from({ length: highest }, (_, i) => aloud(mastSays(i + 1))),

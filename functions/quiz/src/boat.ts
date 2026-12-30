@@ -8,6 +8,7 @@ import {
 } from "@/lib/quiz/boat/rooms";
 import type { GrownBoat, KidBoat } from "@/lib/quiz/boat/view";
 import { pageOf } from "@/lib/quiz/curriculum";
+import { STEPS } from "@/lib/quiz/curriculum/steps";
 import { countIn } from "@/lib/quiz/levels/questions";
 import { napOf, newsOf, SKILL_IDS } from "@/lib/quiz/levels/rules";
 import type { Result } from "@/lib/quiz/round/machine";
@@ -241,6 +242,14 @@ async function readPast(
         })
       ),
       wanted: kid.askNext ?? null,
+      steps: STEPS,
+      approvedLast: rounds.reduce<number | null>(
+        (last, { round: { status, sentAt } }) =>
+          status === "approved" && sentAt !== null
+            ? Math.max(last ?? 0, sentAt)
+            : last,
+        null
+      ),
       up: newsOf(state, lastBegun),
       hasAny,
       hasFresh: (skill, level) => hasFresh(skill, level, before, now),

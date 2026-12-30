@@ -1,3 +1,4 @@
+import type { Comeback } from "./comeback";
 import type { Doodle } from "./doodles";
 import type { Verdict } from "./judge/codeJudge";
 import type { LevelMove } from "./levels/view";
@@ -66,7 +67,12 @@ export type Pinned =
 /** What a finished round comes to, in words a child may keep. */
 export interface Recap {
   /** Known or worked out: what Dunno writes in his notebook. */
-  known: { page: string; doodle: Doodle }[];
+  known: {
+    page: string;
+    doodle: Doodle;
+    /** It went less well the last time. Not there from an older function. */
+    back?: Comeback;
+  }[];
   /** "why the dog barked" */
   later: { about: string; doodle: Doodle }[];
 }
@@ -92,6 +98,11 @@ export interface RoundView {
   feedback?: Feedback;
   /** Said after the feedback's sound, before the ask. */
   lead?: string;
+  /**
+   * It went less well the last time they were asked. What is said about that is
+   * the end of `lead`. Not there from an older function.
+   */
+  back?: Comeback;
   readPassageToThem: boolean;
   /** Typing is accepted: always, but for a tap or reading aloud. */
   canType: boolean;

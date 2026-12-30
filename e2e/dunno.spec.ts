@@ -353,7 +353,7 @@ test("a round ends with what they taught him, and a note waits for them", async 
     index: 8,
     turn: 1,
     recap: {
-      known: [{ page: "7 and 3 more make 10.", doodle: "frame" }],
+      known: [{ page: "7 and 3 more make 10.", doodle: "frame", back: "got" }],
       later: [{ about: "why seeds need water", doodle: "drop" }],
     },
   });
@@ -363,11 +363,13 @@ test("a round ends with what they taught him, and a note waits for them", async 
   await expect(question(page, "Today you taught me")).toBeVisible();
   await expect(page.getByText("7 and 3 more make 10.")).toBeVisible();
   await expect(page.getByText("Why seeds need water")).toBeVisible();
+  await expect(page.getByText(/Last time, this one got away/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Another round" })
   ).toBeInViewport({ ratio: 1 });
   stub.round = view({ ...over, status: "approved" });
   stub.cheer = "I loved your ten.";
+  stub.boat = { ...monthBoat(), fresh: ["Tell how many more make 10"] };
   await look(page);
   await page.getByRole("button", { name: /s enough/ }).click();
   await pickRobin(page);
@@ -375,6 +377,10 @@ test("a round ends with what they taught him, and a note waits for them", async 
   await expect
     .poll(async () => (await said(page)).join(" "))
     .toContain("Your grown-up says: I loved your ten. Approved!");
+  await expect(page.getByText("Tell how many more make 10")).toBeVisible();
+  await expect
+    .poll(async () => (await said(page)).join(" "))
+    .toContain("Look what you can do now. Tell how many more make 10.");
 });
 
 test("Dunno's own work comes last, and they put him right", async ({
@@ -794,6 +800,12 @@ test("their boat has a room for everything, and starts a round", async ({
   await page.getByRole("button", { name: /^Multiplying/ }).click();
   const card = page.getByRole("dialog");
   await expect(card).toContainText("3 rows of 4 is 12. Count every row!");
+  await expect(card.locator('[data-step="done"]')).toContainText(
+    "Count groups of 2"
+  );
+  await expect(card.locator('[data-step="next"]')).toContainText(
+    "Tell if groups are equal"
+  );
   await look(page);
   await card.getByRole("button", { name: "Back to my boat" }).click();
   await expect(card).toHaveCount(0);

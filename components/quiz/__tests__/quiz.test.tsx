@@ -1281,7 +1281,7 @@ describe("my boat", () => {
     expect(card.getByText("How many seeds in 3 rows of 4.")).toBeVisible();
     expect(card.getByText("3 rows of 4 is 12. Count every row!")).toBeVisible();
     expect(lastOf(say)).toMatch(
-      /^Multiplying and dividing\. How many seeds .* Now you’ve got it! .* Count every row!$/
+      /^Multiplying and dividing\. .*Next\. Tell if groups are equal\. .*How many seeds .* Now you’ve got it! .* Count every row!$/
     );
     tap(card.getByRole("button", { name: "Hear it again" }));
     expect(say.mock.calls.slice(-2)[0]).toEqual(say.mock.lastCall);

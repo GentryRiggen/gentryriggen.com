@@ -34,6 +34,9 @@ const went = (
   at: day === null ? null : on(day),
   sentAt: on(sentOn),
 });
+const NO_STEPS = Object.fromEntries(
+  SKILL_IDS.map((id) => [id, []])
+) as unknown as BoatInput["steps"];
 const input = (change: Partial<BoatInput> = {}): BoatInput => ({
   went: [],
   checked: [],
@@ -43,6 +46,8 @@ const input = (change: Partial<BoatInput> = {}): BoatInput => ({
   focus: [],
   naps: {},
   wanted: null,
+  steps: NO_STEPS,
+  approvedLast: null,
   up: null,
   hasAny: () => true,
   hasFresh: () => true,
@@ -77,6 +82,7 @@ describe("the ink in a room", () => {
       ink: "line",
       isTold: false,
       more: 0,
+      mayAsk: true,
     });
     expect(room({ went: [went(A, "not_yet", 1)] }).ink).toBe("line");
   });
@@ -347,8 +353,8 @@ describe("naps, and what they ask for", () => {
     );
   });
 
-  it("may be asked for only when it is pale and there is something to ask", () => {
-    expect(room({ asked: [A] }).mayAsk).toBeUndefined();
+  it("may be asked for whenever there is something to ask", () => {
+    expect(room({ asked: [A] }).mayAsk).toBe(true);
     expect(room({ naps: resting }).mayAsk).toBeUndefined();
     expect(room({ hasAny: () => false }).mayAsk).toBeUndefined();
     expect(room({ hasFresh: () => false }).mayAsk).toBeUndefined();

@@ -100,6 +100,40 @@ describe("another round while some wait", () => {
     expect(next.filter((id) => first.includes(id)).length).toBeGreaterThan(0);
   });
 
+  it("says so when it goes better than the last time", async () => {
+    roll(5);
+    const first = await another("wrong");
+    const missed = await questionsOf(first.id);
+    await review(first.id, { approve: true });
+    t.bench.pass(3 * DAY);
+    let next = await t.bench.ok(start());
+    const again = await questionsOf(next.id);
+    const isBack = (index: number) => missed.includes(again[index]);
+    expect(again.some((_, i) => isBack(i))).toBe(true);
+    while (next.ask) {
+      const { index } = next;
+      next = await t.bench.play(next, "right");
+      // One is shown by another like it, and nothing is said till that is done.
+      const isOver = next.index > index;
+      expect({ index, back: next.back }).toEqual({
+        index,
+        back: isOver && isBack(index) ? "got" : undefined,
+      });
+      if (next.back) expect(next.lead).toMatch(/Now you've got it!$/);
+    }
+    expect(next.recap!.known.map(({ back }) => back)).toEqual(
+      again.map((_, i) => (isBack(i) ? "got" : undefined))
+    );
+  });
+
+  it("says nothing of it when it goes no better", async () => {
+    roll(5);
+    await another("wrong");
+    t.bench.pass(3 * DAY);
+    const { recap } = await another("wrong");
+    expect(JSON.stringify(recap)).not.toContain("back");
+  });
+
   it("is what the child is on from then", async () => {
     await another("right");
     const next = await t.bench.ok(start());

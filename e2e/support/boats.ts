@@ -63,6 +63,17 @@ export const monthBoat = (now = new Date()): KidBoat => ({
     "main-idea": {
       ...LINE,
       rightOn: daysAgo(3, now),
+      mayAsk: true,
+      path: [
+        {
+          can: "Say what a little story is about",
+          is: "got",
+          day: daysAgo(3, now),
+        },
+        { can: "Pick what a whole story is about", is: "next" },
+        { can: "Pick what a page is about", is: "later" },
+        { can: "Spot a sentence that doesn't belong", is: "far" },
+      ],
       then: {
         about: "what the story of the bats and owls was mostly about",
         doodle: "bat",
@@ -85,6 +96,14 @@ export const monthBoat = (now = new Date()): KidBoat => ({
     "multiply-divide": {
       ...FULL,
       isTold: true,
+      mayAsk: true,
+      path: [
+        { can: "Count groups of 2", is: "done", day: daysAgo(12, now) },
+        { can: "Share things fairly", is: "got", day: daysAgo(1, now) },
+        { can: "Tell if groups are equal", is: "next" },
+        { can: "Count groups of 5", is: "later" },
+        { can: "Tell how many are in each row", is: "far" },
+      ],
       then: {
         about: "how many seeds in 3 rows of 4",
         doodle: "rows",

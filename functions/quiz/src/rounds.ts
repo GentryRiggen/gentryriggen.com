@@ -8,6 +8,7 @@ import {
   type Seen,
 } from "@/lib/quiz/round/plan";
 import type { SkillId } from "@/lib/quiz/types";
+import type { LastTime } from "@/lib/quiz/comeback";
 import { planSet } from "@/lib/quiz/round/planSet";
 import { forget } from "./clips";
 import type { App, Family, FamilyDoc, Hold, RoundDoc } from "./db";
@@ -140,6 +141,16 @@ const seenInAll = (
     .filter((round) => !round.isDeleting)
     .flatMap((round) => seenIn(round, now));
 
+/** How a question went the last time it was asked, if that is settled. */
+function lastTime(id: string, seen: readonly Seen[]): LastTime | null {
+  const [newest] = seen
+    .filter(({ questionId }) => questionId === id)
+    .sort((a, b) => b.at - a.at);
+  return newest && newest.result !== "needs_parent"
+    ? { result: newest.result, at: newest.at }
+    : null;
+}
+
 /** What rounds nobody has gone through yet say about their questions. */
 function seenIn(
   round: Pick<RoundDoc, "items" | "changed" | "sentAt">,
@@ -264,7 +275,13 @@ export async function startRound(
     const round = served(ref.id, {
       kidId,
       status: "open",
-      items: items.map((item) => storedItem(item, own?.get(item.questionId))),
+      items: items.map((item) => {
+        const last = lastTime(item.questionId, seen);
+        return {
+          ...storedItem(item, own?.get(item.questionId)),
+          ...(last && { last }),
+        };
+      }),
       playing: items.map((_, place) => place),
       go: 0,
       turn: 0,

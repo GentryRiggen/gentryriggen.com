@@ -28,7 +28,7 @@ export default function PutRight({
   round,
 }: PutRightProps) {
   const isStray = useStray();
-  const [first, then] = wordsOf(wordOf(reading, "lead"), says);
+  const [first, then] = wordsOf(wordOf(reading, "lead"), says, end.look);
   const isFound = view.feedback === "yes";
   return (
     <Page

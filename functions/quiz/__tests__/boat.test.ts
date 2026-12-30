@@ -158,6 +158,8 @@ describe("the rounds they played before there was a boat", () => {
     await round([done(A, "knew")], on(2), { status: "redo" });
     const { rooms } = await theirs();
     expect(rooms["main-idea"]).toEqual({
+      mayAsk: true,
+      path: expect.any(Array),
       ink: "line",
       isTold: false,
       more: 0,
@@ -226,6 +228,8 @@ describe("a round that took more than a day, or was sent back", () => {
       now: { day: "2030-01-04" },
     });
     expect(rooms["add-subtract"]).toEqual({
+      mayAsk: true,
+      path: expect.any(Array),
       ink: "line",
       isTold: false,
       more: 0,
@@ -357,6 +361,42 @@ it("knows of a round deleted before there was a boat, but not the day", async ()
   expect((await grown()).skills["main-idea"].got).not.toHaveProperty("day");
 });
 
+describe("the way through a room", () => {
+  it("has what they can do, what is next and where it goes", async () => {
+    await round([done(A, "knew")], on(1));
+    await round([done(B, "learned"), done(SUM, "not_yet")], on(2));
+    const { rooms, fresh } = await theirs();
+    expect(rooms["main-idea"].path).toEqual([
+      {
+        can: "Say what a little story is about",
+        is: "done",
+        day: "2030-01-02",
+      },
+      { can: "Pick what a whole story is about", is: "next" },
+      { can: "Spot a sentence that doesn't belong", is: "far" },
+    ]);
+    expect(rooms["add-subtract"].path![0]).toEqual({
+      can: "Tell how many more make 10",
+      is: "next",
+    });
+    // The newest round had nothing in it that they couldn't do before.
+    expect(fresh).toBeUndefined();
+  });
+
+  it("tells of what is new once a grown-up has approved it, and not before", async () => {
+    await round([done(A, "knew")], on(1));
+    await round([done(SUM, "knew")], on(2), {
+      status: "waiting",
+      approvedAt: null,
+    });
+    expect((await theirs()).fresh).toEqual([
+      "Say what a little story is about",
+    ]);
+    await round([done("science-1-002", "knew")], on(3));
+    expect((await theirs()).fresh).toEqual(["Explain how a shadow is made"]);
+  });
+});
+
 describe("what an iPad is told", () => {
   it("is only this child's, with no level and no result", async () => {
     const other = "kid-two-00000002";
@@ -370,7 +410,8 @@ describe("what an iPad is told", () => {
     expect(Object.keys(boat).sort()).toEqual(["next", "rooms"]);
     const sheets = ["then", "now", "told"];
     const may = ["mayAsk", "isAsked", "isResting"];
-    const known = ["ink", "isTold", "more", "rightOn", ...sheets, ...may];
+    const known = ["ink", "isTold", "more", "rightOn", "path"];
+    known.push(...sheets, ...may);
     const inSheet = ["about", "doodle", "day", "page"];
     for (const room of Object.values(boat.rooms)) {
       expect(known).toEqual(expect.arrayContaining(Object.keys(room)));

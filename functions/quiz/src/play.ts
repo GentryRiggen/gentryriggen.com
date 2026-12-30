@@ -1,4 +1,5 @@
 import type { AskView, Pinned, Recap, RoundView } from "@/lib/quiz/api";
+import { COMEBACKS, comebackOf } from "@/lib/quiz/comeback";
 import type { Muddle } from "@/lib/quiz/curriculum/muddles";
 import { questionById } from "@/lib/quiz/curriculum";
 import {
@@ -202,7 +203,10 @@ function recapOf(round: RoundDoc): Recap {
     const pin = pinned(round, item);
     if (!page || !pin) continue;
     const { doodle } = page;
-    if (pin.is === "known") recap.known.push({ page: page.page, doodle });
+    if (pin.is === "known") {
+      const { back } = item;
+      recap.known.push({ page: page.page, doodle, ...(back && { back }) });
+    }
     if (pin.is === "later") recap.later.push({ about: page.about, doodle });
   }
   return recap;
@@ -225,6 +229,7 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
     ask: now && askView(now),
     ...(round.feedback && { feedback: round.feedback }),
     ...(round.lead && { lead: round.lead }),
+    ...(round.back && { back: round.back }),
     readPassageToThem: now?.ask.hearFirst === true,
     canType: mayType,
     offerTyping: mayType && (now.item.unclear >= 1 || now.item.failures >= 1),
@@ -323,6 +328,7 @@ export function endedEarly(round: RoundDoc, now: number): RoundDoc {
     asked: null,
     feedback: null,
     lead: null,
+    back: null,
   };
 }
 
@@ -382,7 +388,13 @@ export function played(
   if (was.muddle && round.finale) {
     const { verdict } = answer;
     const next = checked(round.finale, was.muddle, verdict, round.turn);
-    const moved = { ...round, ...next, turn: round.turn + 1, pending: null };
+    const moved = {
+      ...round,
+      ...next,
+      back: null,
+      turn: round.turn + 1,
+      pending: null,
+    };
     return { round: served(id, sendIfOver(moved, now)), item: was.item };
   }
   const place = currentPlace(round);
@@ -399,10 +411,23 @@ export function played(
     ? advance(start, ask, verdict, round.lessons)
     : advancePlain(start, ask, verdict);
   const item = withStep(start.stage, after);
-  const text = textFor(feedback, was);
+  // Only with a yes: after that there is something to be glad about.
+  const back =
+    item.stage.at === "done" && feedback === "yes"
+      ? comebackOf(start.last, item.stage.result, now)
+      : null;
+  const text = [textFor(feedback, was), back && COMEBACKS[back]]
+    .filter(Boolean)
+    .join(" ");
   const isReading = ask.expected.kind === "readAloud";
   const next: RoundDoc = {
-    ...withItem(round, place, { ...start, ...item, answer: question.answer }),
+    ...withItem(round, place, {
+      ...start,
+      ...item,
+      answer: question.answer,
+      ...(back && { back }),
+    }),
+    back,
     turn: round.turn + 1,
     lessons: round.lessons + (feedback === "lesson" ? 1 : 0),
     pending: null,

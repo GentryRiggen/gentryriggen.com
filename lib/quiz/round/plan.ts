@@ -2,6 +2,7 @@
 // which never imports the curriculum.
 import { QUESTIONS } from "../curriculum";
 import { SKILLS } from "../curriculum/skills";
+import { placeOfStep } from "../curriculum/steps";
 import type { Level, Levels, Question, SkillId, Subject } from "../types";
 import type { Item, Result } from "./machine";
 
@@ -45,7 +46,10 @@ const AGAIN = 3;
 interface Candidate {
   question: Question;
   tier: typeof DUE | typeof NEW | typeof NEW_IN_BAND | typeof AGAIN;
-  /** Smaller goes first within a tier: when it fell due, or was last seen. */
+  /**
+   * Smaller goes first within a tier: when it fell due, or was last seen. One
+   * that is new has the number of steps in its skill that come before it.
+   */
   since: number;
   wording: 0 | 1;
   isRecent: boolean;
@@ -70,7 +74,7 @@ function candidatesFor(
   latest: Map<string, Seen>,
   now: number
 ): Candidate[] {
-  return questions
+  const all = questions
     .filter((q) => {
       const level = levels[q.skill];
       return level !== null && band(q.level) === band(level);
@@ -91,6 +95,18 @@ function candidatesFor(
         isRecent: now - last.at < TAPPED_REST,
       };
     });
+  return all.map((one) => {
+    if (one.tier !== NEW && one.tier !== NEW_IN_BAND) return one;
+    const { id, skill } = one.question;
+    const place = placeOfStep(id);
+    const before = all.filter(
+      (c) =>
+        c.tier === one.tier &&
+        c.question.skill === skill &&
+        placeOfStep(c.question.id) < place
+    );
+    return { ...one, since: before.length };
+  });
 }
 
 /**
