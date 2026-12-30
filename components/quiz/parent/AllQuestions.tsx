@@ -39,7 +39,7 @@ export default function AllQuestions({
   return (
     <section className="max-w-2xl space-y-5">
       <button type="button" onClick={onBack} className={TEXT_BUTTON}>
-        Back to Set up
+        Back to More
       </button>
       <div className="space-y-2.5">
         <Heading>All questions</Heading>

@@ -7,9 +7,11 @@ import {
 import { hasWorry, isAnotherStory } from "@/lib/quiz/judge/anotherStory";
 import { scoreReading } from "@/lib/quiz/judge/readAloud";
 import { hasUpsetSounds, withoutSoundTags } from "@/lib/quiz/judge/soundTags";
+import { askWithoutNames } from "@/lib/quiz/judge/prompt";
 import type { Ask } from "@/lib/quiz/types";
 import type { App, Family } from "./db";
 import { codeOf } from "./log";
+import { allNames } from "./nameOut";
 import { isLooped } from "./loops";
 import { heardSay, type Current } from "./play";
 import type { Sent } from "./reserve";
@@ -53,7 +55,7 @@ async function judgeWords(
   home: Family,
   ask: Ask,
   words: string,
-  wasHeard: boolean
+  { wasHeard, isOwn }: { wasHeard: boolean; isOwn: boolean }
 ): Promise<Pick<Decision, "verdict" | "decidedBy" | "reason" | "tellGrownUp">> {
   let verdict = codeJudge(ask, words);
   // The transcriber got stuck, so this may not be what the child said, and only
@@ -71,10 +73,14 @@ async function judgeWords(
       tellGrownUp: false,
     };
   }
-  const kids = await home.kids.get();
-  const names = kids.docs.map((doc) => doc.data().name);
+  const names = await allNames(home);
   // Stuck or not, somebody has to see "he hits me, he hits me, he hits me".
-  const judged = await app.services.judge(ask, words, names);
+  const judged = await app.services.judge(
+    // A grown-up may have written a name in their own question.
+    isOwn ? askWithoutNames(ask, names) : ask,
+    words,
+    names
+  );
   if (isStuck && judged.verdict !== "right") {
     return {
       verdict: "unclear",
@@ -156,7 +162,10 @@ export async function decide(
       ? null
       : await within(
           left(),
-          judgeWords(app, home, ask, words, given.by === "said")
+          judgeWords(app, home, ask, words, {
+            wasHeard: given.by === "said",
+            isOwn: was.item.own !== undefined,
+          })
         ).catch(failed("judge-failed"));
   const isClipKept = (await keeping) === true;
 

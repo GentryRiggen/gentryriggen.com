@@ -8,6 +8,7 @@ import type {
   ParentApi,
 } from "@/lib/quiz/client/parentApi";
 import { skillHistory } from "@/lib/quiz/client/parentReview";
+import { setHistory } from "@/lib/quiz/client/parentSets";
 import {
   failureWords,
   levelLine,
@@ -26,6 +27,7 @@ import {
   TEXT_BUTTON,
 } from "./look";
 import KidProgress from "./KidProgress";
+import SetProgress from "./SetProgress";
 import SureToDelete from "./SureToDelete";
 import { ErrorLine, Heading, KidDot, Told } from "./ui";
 import { useAct } from "./useAct";
@@ -166,6 +168,9 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
                     past={past}
                     onChanged={onChanged}
                   />
+                  <SetProgress
+                    sets={setHistory(past.value?.rounds ?? [], kid.id)}
+                  />
                 </div>
               )}
               {kid.isDeleting && (
@@ -205,6 +210,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
               )}
               {to === "delete" && !kid.isDeleting && (
                 <SureToDelete
+                  api={api}
                   kid={kid}
                   isBusy={isBusy}
                   trouble={trouble}

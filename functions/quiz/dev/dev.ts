@@ -79,6 +79,37 @@ async function rightAnswer(roundId: string) {
   }
 }
 
+/** Whatever the topic: five questions, and nothing against any of them. */
+const written = [
+  ["Why do ships need a lighthouse at night?", "The rocks are hard to see."],
+  ["What could happen if the light went out?", "A ship could hit the rocks."],
+  ["Why is the light up so high?", "Then ships far away can see it."],
+  ["Why does each light blink its own way?", "Sailors can tell which it is."],
+  ["Who kept the light going long ago?", "A keeper who lived there."],
+].map(([say, answer]) => ({
+  kind: "open",
+  say,
+  otherWay: `Tell me this. ${say}`,
+  hint: "Think of a ship in the dark, close to the rocks.",
+  answer,
+  about: "lighthouses",
+  page: answer,
+  doodle: "boat",
+  accept: [answer],
+  mustInclude: `Means the same as: ${answer}`,
+  commonMistakes: ["to look nice"],
+  number: 0,
+  choices: [],
+  rightChoice: "",
+}));
+const byN = (one: object) => written.map((_, i) => ({ n: i + 1, ...one }));
+/** One for each thing Claude is asked for. The schema says which it is. */
+const CLAUDE: unknown[] = [
+  { declined: "", title: "Lighthouses", questions: written },
+  { answers: byN({ answer: "By quiz:dev", doubt: "" }) },
+  { same: byN({ isSame: true }) },
+];
+
 const app: App = {
   db,
   clips: inTime(memoryClips()),
@@ -98,6 +129,13 @@ const app: App = {
         next ?? { verdict: "wrong", reason: "By quiz:dev", tellGrownUp: false }
       );
     },
+  },
+  async claude({ schema }) {
+    for (const reply of CLAUDE) {
+      const { success, data } = schema.safeParse(reply);
+      if (success) return data;
+    }
+    throw new Error("Scripted");
   },
   async verifyToken(token) {
     if (token !== ADMIN_TOKEN) throw new Error("no");

@@ -239,6 +239,25 @@ describe("a round that took more than a day, or was sent back", () => {
   });
 });
 
+it("inks in nothing from a set, which is no skill's", async () => {
+  const own = {
+    set: { id: "lighthouse000001", title: "Lighthouses" },
+  } as StoredItem["own"];
+  const before = { boat: await theirs(), grown: await grown() };
+  const ofSet = (result: Done) =>
+    done("set-lighthouse000001-1", result, { skill: null, own });
+  const first = await round([ofSet("knew")], on(1));
+  await round([ofSet("knew")], on(3));
+  await round([ofSet("not_yet")], on(4), { go: 1 });
+  await seen("set-lighthouse000001-1", "not_yet", on(4), on(5));
+  expect(await theirs()).toEqual(before.boat);
+  expect(await grown()).toEqual(before.grown);
+  // Nor is anything kept of one that is deleted.
+  await t.bench.parent("DELETE", `/parent/rounds/${first}`);
+  expect((await home.past(KID).get()).size).toBe(0);
+  expect(await theirs()).toEqual(before.boat);
+});
+
 describe("checking Dunno's work", () => {
   it("brings the bubble at once, and nothing else does", async () => {
     const finale = { questionId: A, at: "done" as const };

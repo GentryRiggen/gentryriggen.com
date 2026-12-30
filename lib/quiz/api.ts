@@ -1,6 +1,7 @@
 import type { Doodle } from "./doodles";
 import type { Verdict } from "./judge/codeJudge";
 import type { Feedback, Item, Result } from "./round/machine";
+import type { SetInvite } from "./sets";
 import type { Ask, Choice, Expected, Levels, Picture, SkillId } from "./types";
 
 // What the function and the two pages say to each other: types and a few
@@ -94,6 +95,8 @@ export interface RoundView {
   step?: 1 | 2 | 3;
   /** Once the round is sent. Not there from an older function. */
   recap?: Recap;
+  /** The grown-up's set it is of. Not there for one of ours. */
+  setId?: string;
   /**
    * Dunno's own work is what is asked about: "Am I right?" and after. Still
    * there when they have just been through it, with the end of the story.
@@ -118,6 +121,16 @@ export interface CurrentRound {
    * is started. Not there from an older function.
    */
   cheer?: { text: string } | null;
+  /**
+   * What a grown-up has made for them. POST the same address with
+   * `{ set: id }` for a round of one. Not there from an older function.
+   */
+  sets?: SetInvite[];
+}
+
+/** The body of POST /kids/:id/round. None is an ordinary round. */
+export interface StartBody {
+  set?: string;
 }
 
 /**
@@ -158,8 +171,19 @@ export type ApiErrorCode =
   | "not_waiting"
   | "round_changed"
   | "gone"
+  | "too_many_sets"
+  | "set_changed"
+  | "no_draft"
   | "busy"
   | "broken";
+
+/**
+ * What came between Claude and a grown-up's set. down: can't be reached, or has
+ * too much to do. unusable: it wrote something that can't be asked. setup: the
+ * two don't understand each other, and trying again won't help.
+ */
+export type NoDraft =
+  "late" | "down" | "no_key" | "no_credit" | "unusable" | "refused" | "setup";
 
 /** `round` comes along whenever there is one to catch up with. */
 export interface ApiError {
@@ -169,6 +193,8 @@ export interface ApiError {
   questions?: string[];
   /** With "unsettled": the answers still to be looked at. */
   answers?: string[];
+  /** With "no_draft". Not there from an older function, nor when we broke. */
+  reason?: NoDraft;
 }
 
 // ---- The parent's side ----
@@ -211,7 +237,7 @@ export interface AnswerRecord {
   /** 0 the first go, 1 after "Have another go", and so on. */
   go: number;
   at: number;
-  /** ask, prove, lesson-0 to lesson-2, check-0 to check-2. */
+  /** ask, prove, lesson-0 to lesson-2, check-0 to check-2, recall. */
   stage: string;
   shown: ShownAsk;
   skill?: SkillId;
@@ -242,9 +268,17 @@ export interface AnswerRecord {
   clip: "here" | "gone" | "none";
 }
 
+/** Which of a grown-up's sets a question was from, by its name then. */
+export interface FromSet {
+  id: string;
+  title: string;
+}
+
 export interface RoundItem {
   questionId: string;
+  /** null for a question of a set, which has `set` instead. */
   skill: SkillId | null;
+  set?: FromSet;
   /** The answer explained, as it was when the question was last played. */
   answer: string | null;
   /** From the rules. null: never put to the child, so nothing to settle. */

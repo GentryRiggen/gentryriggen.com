@@ -1,6 +1,7 @@
-import type { AnswerRecord, Concern, NoteKind } from "../api";
+import type { AnswerRecord, Concern, NoDraft, NoteKind } from "../api";
 import type { Result } from "../round/machine";
 import type { Level, Levels, SkillId, Subject } from "../types";
+import { DRAFTS_A_DAY, MAX_SETS } from "../sets";
 import type { ParentFailure } from "./parentApi";
 
 // Everything the grown-up's pages call things, in plain words.
@@ -204,8 +205,51 @@ export const NOTE_TOO = " Dunno will read them your note.";
 export const approvedWords = (name: string, hasNote: boolean) =>
   `${name}'s round is approved.${hasNote ? NOTE_TOO : ""}`;
 
+/** Why there is nothing from Claude, and what to do about it. */
+const NO_DRAFT: Record<NoDraft, [what: string, todo: string]> = {
+  late: [
+    "Claude took too long, so Dunno stopped waiting.",
+    "Try again. Five questions are quicker than ten.",
+  ],
+  down: [
+    "Claude can't be reached, or has too much to do right now.",
+    "Try again in a few minutes.",
+  ],
+  no_key: [
+    "Claude won't let Dunno in: Dunno's key from OpenRouter is missing or doesn't work.",
+    "Trying again won't help until it has a new one. You can write your own meanwhile.",
+  ],
+  no_credit: [
+    "The money for Claude has run out, or Dunno's key has reached its limit.",
+    "Add credit or raise the limit at openrouter.ai, then try again. You can write your own meanwhile.",
+  ],
+  unusable: [
+    "Claude answered, but with nothing that Dunno can ask.",
+    "Try again, or say a little more about what they should learn.",
+  ],
+  refused: [
+    "Claude won't write about that.",
+    "Say it another way, or write your own.",
+  ],
+  setup: [
+    "Dunno and Claude don't understand each other just now. Something in Dunno has to be fixed.",
+    "Trying again won't help. You can write your own meanwhile.",
+  ],
+};
+
+/** The same about the second look, where they have the questions already. */
+export function checkFailedWords(failure: ParentFailure): string {
+  const { why, reason } = failure;
+  if (why === "enough_for_today") {
+    return "Claude has checked as many sets as it may in one day. There's more tomorrow.";
+  }
+  if (why === "not_found") return "That set isn't there any more.";
+  if (why === "busy") return NO_DRAFT.late[0];
+  return reason ? NO_DRAFT[reason][0] : failureWords(failure);
+}
+
 /** What to say when something didn't work. */
-export function failureWords({ why }: ParentFailure): string {
+export function failureWords({ why, reason }: ParentFailure): string {
   switch (why) {
     case "offline":
       return "No answer. Check your internet, then try again.";
@@ -218,6 +262,16 @@ export function failureWords({ why }: ParentFailure): string {
     case "sign_in":
     case "sign_in_again":
       return "Please sign in again.";
+    case "too_many_sets":
+      return `You have ${MAX_SETS} sets, and that's as many as Dunno keeps. Delete one first.`;
+    case "set_changed":
+      return "This set was changed somewhere else meanwhile.";
+    case "no_draft":
+      return reason
+        ? NO_DRAFT[reason].join(" ")
+        : "Claude couldn't do that just now. Try again in a minute.";
+    case "enough_for_today":
+      return `Claude has written ${DRAFTS_A_DAY} times today, and that's all for one day. There's more tomorrow, and you can always write your own.`;
     case "not_allowed":
       return "Dunno won't open here.";
     default:

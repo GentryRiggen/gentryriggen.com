@@ -109,6 +109,8 @@ function pastOf(round: Read, answered: Answered | null): PastDoc {
   const went: Went[] = [];
   const items = round.status === "approved" ? round.items : [];
   for (const item of items) {
+    // One of a grown-up's set. It is no skill's, so it inks in no room.
+    if (item.own) continue;
     const { questionId, earlier = [] } = item;
     const decided: Result | undefined = round.changed[questionId];
     const result = (decided as Result | undefined) ?? resultOf(item);
