@@ -148,7 +148,7 @@ fi
 behind=$(git rev-list --count "$COMMIT..refs/remotes/origin/main")
 if [ "$behind" = 0 ]; then newest="the newest on main"; else newest="NOT the newest: main is $behind commits further on"; fi
 
-# The speech model runs in the function: it is measured to need about 1.4 GB and
+# The speech model runs in the function: it is measured to need about 4.2 GB and
 # all the processor it can get. functions/quiz/src/budget.ts has the same numbers.
 # No --min-instances: one kept waiting day and night costs real money.
 #
@@ -160,7 +160,7 @@ deploy=(gcloud functions deploy "$FUNCTION" --gen2 --region="$REGION" --project=
   --runtime=nodejs24 --entry-point=quiz --trigger-http --source="$SOURCE" --max-instances=2
   --run-service-account="quiz-api@$SA_DOMAIN"
   --build-service-account="projects/$PROJECT/serviceAccounts/quiz-build@$SA_DOMAIN"
-  --cpu=4 --memory=4Gi --concurrency=8 --timeout=120s
+  --cpu=8 --memory=8Gi --concurrency=8 --timeout=120s
   --set-secrets="$SECRET=$SECRET:latest"
   --update-labels="commit=$COMMIT" --format=none)
 

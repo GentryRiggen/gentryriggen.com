@@ -26,6 +26,13 @@ export const NOTICES: Record<Notice, string> = {
 /** Said between a passage that was read to them and its question. */
 export const QUESTION_NEXT = "Here’s the question.";
 
+/** Said when it asks something else now, or they go on answering the last one. */
+export const NEW_ONE = "Here’s a new one.";
+
+/** Said before a question about something only they can read. */
+export const READ_FIRST =
+  "Read this one in your head. Don’t read it to me. Then answer this question.";
+
 /** Said before the first question that is answered by talking. */
 export const HOW_TO_TALK =
   "When it’s your turn, hold the big button down and talk. The bars jump when I can hear you.";

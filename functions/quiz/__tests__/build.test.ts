@@ -29,7 +29,7 @@ import { clearDb, close, home, tone } from "./support";
 // functions/quiz at the top with lib/quiz as lib/quiz, npm ci, gcp-build, then
 // without the development packages. Then it is started and asked something.
 //
-// The speech model (250 MB) is fetched once and kept in ~/.cache/quiz-model.
+// The speech model (1.1 GB) is fetched once and kept in ~/.cache/quiz-model.
 
 const ROOT = join(__dirname, "../../..");
 const NPM =
@@ -420,7 +420,7 @@ describe("Whisper, as it is uploaded", () => {
     npm("run", "fetch-model");
     expect(readFileSync(file)).toEqual(right);
     // One that never matches stops the build.
-    writeFileSync(files, list.replace(/"a6a7/, '"b6a7'));
+    writeFileSync(files, list.replace(/"7ccc/, '"8ccc'));
     expect(() => npm("run", "fetch-model")).toThrow(/isn't the right file/);
     writeFileSync(files, list);
   }, 60_000);

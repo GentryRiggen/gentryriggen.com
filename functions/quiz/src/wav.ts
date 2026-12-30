@@ -1,7 +1,7 @@
 import { CLIP_SAMPLE_RATE, MAX_CLIP_BYTES, MAX_CLIP_MS } from "@/lib/quiz/api";
 import { Refusal } from "./http";
 
-/** The iPad stops at 45 seconds by itself, give or take. */
+/** The iPad stops at a minute by itself, give or take. */
 const GRACE_MS = 1000;
 const BYTES_A_SECOND = CLIP_SAMPLE_RATE * 2;
 

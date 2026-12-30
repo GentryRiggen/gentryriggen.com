@@ -4,9 +4,11 @@ import { MicError, type Clip, type Recorder } from "../recorder";
 import {
   HOW_TO_TALK,
   MIC_NOTES,
+  NEW_ONE,
   NO_MIC,
   NOTICES,
   QUESTION_NEXT,
+  READ_FIRST,
 } from "../notes";
 import { createRound } from "../roundStore";
 import type { Said } from "../speech";
@@ -46,7 +48,7 @@ type Answered = Reply<{ round: RoundView }>;
 /** A round with everything outside it faked, and a clock moved by hand. */
 function setUp(
   start: RoundView,
-  { voiceWorks = true, isNew = true, explains = false } = {}
+  { voiceWorks = true, isNew = true, explains = false, introduces = false } = {}
 ) {
   const log: string[] = [];
   let line: ((how: Said) => void) | null = null;
@@ -56,7 +58,8 @@ function setUp(
       line?.("stopped");
       followed = onWord;
       // Said before the first question. Only its own tests wait for it.
-      if (text === HOW_TO_TALK && !explains) {
+      const isIntro = text === NEW_ONE || text === READ_FIRST;
+      if ((text === HOW_TO_TALK && !explains) || (isIntro && !introduces)) {
         return Promise.resolve<Said>("finished");
       }
       log.push(`say: ${text}`);
@@ -177,6 +180,39 @@ describe("reading out", () => {
     ]);
   });
 
+  it("tells them to read it themselves, and only once", async () => {
+    const t = setUp(view(), { introduces: true });
+    await t.settle();
+    await t.spoken();
+    await t.spoken();
+    t.round.listen();
+    await t.settle();
+    expect(t.log.filter((l) => l.startsWith("say"))).toEqual([
+      `say: ${READ_FIRST}`,
+      `say: ${ASK.say}`,
+      `say: ${ASK.say}`,
+    ]);
+  });
+
+  it("says when it asks something else, and not when it asks again", async () => {
+    const other = { ...ASK, say: "Who hid it?" };
+    const t = setUp(view({ readPassageToThem: true }), { introduces: true });
+    await t.settle();
+    expect(t.at().isNewAsk).toBe(false);
+    for (const [turn, ask, isNew] of [
+      [1, ASK, false],
+      [2, other, true],
+      [3, other, false],
+    ] as const) {
+      t.log.length = 0;
+      t.replies.push(next({ turn, ask, readPassageToThem: true }));
+      t.round.dontKnow();
+      await t.settle();
+      expect(t.at().isNewAsk).toBe(isNew);
+      expect(t.log.includes(`say: ${NEW_ONE}`)).toBe(isNew);
+    }
+  });
+
   it("reads nothing more when they answer in the breath between", async () => {
     const t = setUp(view({ readPassageToThem: true }));
     await t.settle();
@@ -222,6 +258,7 @@ describe("reading out", () => {
 
   it("carries on without a voice", async () => {
     const t = setUp(view(), { voiceWorks: false });
+    await t.wait(1);
     await t.settle();
     expect(t.at().mic.at).toBe("ready");
     t.replies.push(next({ lead: "Not quite.", feedback: "hint" }));
@@ -528,7 +565,7 @@ describe("with the talk button", () => {
     await t.wait(1_000);
     const touched = Date.now();
     t.recorder.stop.mockReturnValueOnce(new Promise(() => {}));
-    await t.wait(45_000);
+    await t.wait(60_000);
     expect(t.at().mic.at).toBe("finishing");
     t.round.dontKnow(touched);
     await t.settle();

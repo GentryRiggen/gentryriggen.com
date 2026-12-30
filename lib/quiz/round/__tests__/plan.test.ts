@@ -95,14 +95,14 @@ const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
 
 describe("planRound", () => {
   it.each(SEEDS)(
-    "splits 5, 2 and 1 with no question twice (seed %i)",
+    "splits 3, 1 and 1 with no question twice (seed %i)",
     (seed) => {
       const items = plan({ seed });
-      expect(items).toHaveLength(8);
-      expect(subjects(items)).toEqual({ reading: 5, math: 2, world: 1 });
-      expect(new Set(ids(items)).size).toBe(8);
-      // Five of the six reading skills, both math ones different.
-      expect(new Set(skillsOf(items)).size).toBe(8);
+      expect(items).toHaveLength(5);
+      expect(subjects(items)).toEqual({ reading: 3, math: 1, world: 1 });
+      expect(new Set(ids(items)).size).toBe(5);
+      // Three different reading skills.
+      expect(new Set(skillsOf(items)).size).toBe(5);
       for (const item of items) {
         expect(item).toEqual({
           questionId: item.questionId,
@@ -124,14 +124,14 @@ describe("planRound", () => {
     for (const level of band) {
       for (const seed of SEEDS) {
         const items = plan({ levels: levelsAt(level), seed }, QUESTIONS);
-        expect(items).toHaveLength(8);
-        expect(new Set(ids(items)).size).toBe(8);
+        expect(items).toHaveLength(5);
+        expect(new Set(ids(items)).size).toBe(5);
         expect(subjects(items, QUESTIONS)).toEqual({
-          reading: 5,
-          math: 2,
+          reading: 3,
+          math: 1,
           world: 1,
         });
-        expect([2, 3]).toContain(taps(items, QUESTIONS));
+        expect([1, 2]).toContain(taps(items, QUESTIONS));
         for (const item of items) {
           expect(band).toContain(find(item, QUESTIONS).level);
         }
@@ -140,44 +140,44 @@ describe("planRound", () => {
   });
 
   describe("tapped questions", () => {
-    const SPLIT = { reading: 5, math: 2, world: 1 };
+    const SPLIT = { reading: 3, math: 1, world: 1 };
     const READING: SkillId[] = ["word-reading", "main-idea", "vocabulary"];
 
-    it("are at most three, however many there are", () => {
+    it("are at most two, however many there are", () => {
       const bank = SKILL_IDS.flatMap((skill) => [
         made(skill, 1, 0),
         ...[0, 1, 2, 3].map((n) => tapped(skill, 1, n)),
       ]);
       for (const seed of SEEDS) {
         const items = plan({ seed }, bank);
-        expect(items).toHaveLength(8);
-        expect(taps(items, bank)).toBe(3);
+        expect(items).toHaveLength(5);
+        expect(taps(items, bank)).toBe(2);
         expect(subjects(items, bank)).toEqual(SPLIT);
       }
     });
 
-    it("are at least two, though spoken ones are fresher", () => {
+    it("are at least one, though spoken ones are fresher", () => {
       const two = [tapped("main-idea", 1, 0), tapped("time-money", 1, 0)];
       const bank = [...BANK, ...two];
       const history = two.map((q) => seen(q.id, { at: NOW - 8 * DAY }));
       for (const seed of SEEDS) {
         for (const before of [[], history]) {
           const items = plan({ seed, seen: before }, bank);
-          expect(taps(items, bank)).toBe(2);
+          expect(taps(items, bank)).toBe(1);
           expect(subjects(items, bank)).toEqual(SPLIT);
-          expect(new Set(ids(items)).size).toBe(8);
+          expect(new Set(ids(items)).size).toBe(5);
         }
       }
     });
 
-    it("don't come back within a week just to make up the two", () => {
+    it("don't come back within a week just to make up the one", () => {
       const two = [tapped("main-idea", 1, 0), tapped("time-money", 1, 0)];
       const bank = [...BANK, ...two];
       const ago = (days: number, more: Partial<Seen> = {}) =>
         two.map((q) => seen(q.id, { at: NOW - days * DAY, ...more }));
       for (const seed of SEEDS) {
         expect(taps(plan({ seed, seen: ago(6) }, bank), bank)).toBe(0);
-        expect(taps(plan({ seed, seen: ago(7) }, bank), bank)).toBe(2);
+        expect(taps(plan({ seed, seen: ago(7) }, bank), bank)).toBe(1);
         // Due for review, they still go first.
         const due = ago(3, { result: "learned", dueAt: NOW - DAY });
         expect(taps(plan({ seed, seen: due }, bank), bank)).toBe(2);
@@ -189,7 +189,9 @@ describe("planRound", () => {
       const bank = [...many(SKILL_IDS, 1, 1), ...two];
       const history = bank.map((q) => seen(q.id));
       for (const seed of SEEDS) {
-        expect(taps(plan({ seed, seen: history }, bank), bank)).toBe(2);
+        expect(
+          taps(plan({ seed, seen: history }, bank), bank)
+        ).toBeGreaterThanOrEqual(1);
       }
     });
 
@@ -203,7 +205,7 @@ describe("planRound", () => {
       const levels = levelsAt(1, { science: null });
       for (const seed of SEEDS) {
         const items = plan({ seed, levels }, bank);
-        expect(items).toHaveLength(8);
+        expect(items).toHaveLength(5);
         expect(taps(items, bank)).toBe(1);
       }
     });
@@ -212,13 +214,13 @@ describe("planRound", () => {
       const only = Array.from({ length: 9 }, (_, n) =>
         tapped("main-idea", 1, n)
       );
-      expect(plan({}, only)).toHaveLength(8);
-      // Reading has nothing spoken, so its five places stay tapped.
+      expect(plan({}, only)).toHaveLength(5);
+      // Reading has nothing spoken, so its three places stay tapped.
       const bank = [...only, ...many(["add-subtract", "science"], 1, 9)];
       for (const seed of SEEDS) {
         const items = plan({ seed }, bank);
         expect(subjects(items, bank)).toEqual(SPLIT);
-        expect(taps(items, bank)).toBe(5);
+        expect(taps(items, bank)).toBe(3);
       }
     });
 
@@ -229,8 +231,8 @@ describe("planRound", () => {
       ];
       for (const seed of SEEDS) {
         const items = plan({ seed }, bank);
-        expect(items).toHaveLength(8);
-        expect(taps(items, bank)).toBeLessThanOrEqual(3);
+        expect(items).toHaveLength(5);
+        expect(taps(items, bank)).toBeLessThanOrEqual(2);
       }
     });
 
@@ -247,7 +249,7 @@ describe("planRound", () => {
         expect(ids(items)).toEqual(
           expect.arrayContaining(due.map((q) => q.id))
         );
-        expect(taps(items, bank)).toBeLessThanOrEqual(3);
+        expect(taps(items, bank)).toBeLessThanOrEqual(2);
       }
     });
 
@@ -257,12 +259,12 @@ describe("planRound", () => {
         tapped("main-idea", 1, 0),
         tapped("main-idea", 1, 1),
       ];
-      const due = ["word-reading-1-0", "vocabulary-1-0", "inference-1-0"];
+      const due = ["word-reading-1-0", "vocabulary-1-0"];
       const history = due.map((id) => seen(id, { dueAt: NOW - DAY }));
       for (const seed of SEEDS) {
         const items = plan({ seed, seen: history }, bank);
         expect(ids(items)).toEqual(expect.arrayContaining(due));
-        expect(taps(items, bank)).toBe(2);
+        expect(taps(items, bank)).toBe(1);
       }
     });
   });
@@ -306,7 +308,7 @@ describe("planRound", () => {
     const bank = [...many(skills, 1, 1), ...many(skills, 2, 2)];
     for (const seed of SEEDS) {
       const items = plan({ seed }, bank);
-      expect(items).toHaveLength(8);
+      expect(items).toHaveLength(5);
       // Each skill's own level goes first, as far as its subject has places.
       const own = items.filter((i) => find(i, bank).level === 1);
       expect(own).toHaveLength(5);
@@ -318,7 +320,7 @@ describe("planRound", () => {
     const history = [seen("science-1-0")];
     for (const seed of SEEDS) {
       const items = plan({ seen: history, seed }, bank);
-      expect(items).toHaveLength(8);
+      expect(items).toHaveLength(5);
       expect(ids(items)).not.toContain("science-1-0");
     }
   });
@@ -416,8 +418,8 @@ describe("planRound", () => {
       seen(q.id, { dueAt: NOW - DAY })
     );
     expect(subjects(plan({ seen: history }))).toEqual({
-      reading: 5,
-      math: 2,
+      reading: 3,
+      math: 1,
       world: 1,
     });
   });
@@ -432,7 +434,7 @@ describe("planRound", () => {
       const skills = skillsOf(items, questions);
       const count = (id: SkillId) => skills.filter((s) => s === id).length;
       // No world questions, so reading or math takes its place.
-      expect(items).toHaveLength(8);
+      expect(items).toHaveLength(5);
       expect(count("add-subtract")).toBeGreaterThanOrEqual(1);
       expect(count("fractions")).toBeGreaterThanOrEqual(1);
       expect(
@@ -447,20 +449,19 @@ describe("planRound", () => {
       ...many(["science"], 1, 20),
     ];
     const items = plan({}, questions);
-    expect(items).toHaveLength(8);
+    expect(items).toHaveLength(5);
     expect(subjects(items, questions)).toEqual({
       reading: 2,
       math: 0,
-      world: 6,
+      world: 3,
     });
     expect(plan({}, many(["science"], 1, 3))).toHaveLength(3);
   });
 
-  it("opens and closes with math when there is no history", () => {
+  it("opens with math when there is no history", () => {
     for (const seed of SEEDS) {
       const skills = skillsOf(plan({ seed }));
       expect(SKILLS[skills[0]].subject).toBe("math");
-      expect(SKILLS[skills[7]].subject).toBe("math");
     }
   });
 
@@ -480,10 +481,12 @@ describe("planRound", () => {
       "time-money": null,
       "places-people": null,
       "word-reading": null,
+      "main-idea": null,
+      inference: null,
     });
     for (const seed of SEEDS) {
       const skills = skillsOf(plan({ levels, seen: history, seed }));
-      expect([skills[0], skills[7]].sort()).toEqual(["science", "vocabulary"]);
+      expect([skills[0], skills[4]].sort()).toEqual(["science", "vocabulary"]);
     }
   });
 
@@ -500,7 +503,7 @@ describe("planRound", () => {
     });
     for (const seed of SEEDS) {
       const skills = skillsOf(plan({ levels, seen: history, seed }));
-      for (const skill of [skills[0], skills[7]]) {
+      for (const skill of [skills[0], skills[4]]) {
         expect(SKILLS[skill].subject).not.toBe("math");
       }
     }
@@ -517,7 +520,7 @@ describe("planRound", () => {
         expect([seed, i, skill === skills[i]]).toEqual([seed, i, false]);
       });
     }
-    expect(plan({}, many(["science"], 1, 8))).toHaveLength(8);
+    expect(plan({}, many(["science"], 1, 8))).toHaveLength(5);
   });
 
   it("shuffles with the random it is given", () => {
@@ -535,9 +538,9 @@ describe("planRound", () => {
         now: NOW + day * DAY,
         random: seeded(day),
       });
-      expect(items).toHaveLength(8);
-      expect(new Set(ids(items)).size).toBe(8);
-      expect([2, 3]).toContain(taps(items, QUESTIONS));
+      expect(items).toHaveLength(5);
+      expect(new Set(ids(items)).size).toBe(5);
+      expect([1, 2]).toContain(taps(items, QUESTIONS));
       history = history.concat(
         items.map((i) =>
           nextSeen(i.questionId, "learned", i.wording, NOW + day * DAY)

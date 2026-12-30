@@ -122,7 +122,7 @@ describe("holding and tapping", () => {
     });
   });
 
-  it("stops by itself at 45 seconds", () => {
+  it("stops by itself after a minute", () => {
     const now = 200 + MAX_CLIP_MS;
     expect(play([{ type: "TICK", now: now - 1 }], listening).mic.at).toBe(
       "listening"

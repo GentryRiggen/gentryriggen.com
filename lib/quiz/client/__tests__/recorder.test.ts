@@ -6,14 +6,16 @@ jest.mock("../wav", () => ({ toWav: jest.fn() }));
 const converted = toWav as jest.MockedFunction<typeof toWav>;
 
 interface FakeTrack {
+  label: string;
   muted: boolean;
   stop: jest.Mock;
   onended: (() => void) | null;
   onmute: (() => void) | null;
 }
 
-function fakeStream() {
+function fakeStream(label = "iPad Microphone") {
   const track: FakeTrack = {
+    label,
     muted: false,
     stop: jest.fn(),
     onended: null,
@@ -30,6 +32,10 @@ function fakeStream() {
 class FakeMediaRecorder {
   static isTypeSupported = () => true;
   static saysStart = true;
+  static made: FakeMediaRecorder[] = [];
+  constructor() {
+    FakeMediaRecorder.made.push(this);
+  }
   state = "inactive";
   mimeType = "audio/mp4";
   onstart: (() => void) | null = null;
@@ -49,6 +55,7 @@ class FakeMediaRecorder {
 }
 
 let opening: {
+  asked: MediaStreamConstraints;
   resolve: (stream: MediaStream) => void;
   reject: (error: Error) => void;
 }[];
@@ -57,14 +64,21 @@ beforeEach(() => {
   jest.useFakeTimers();
   opening = [];
   FakeMediaRecorder.saysStart = true;
+  FakeMediaRecorder.made = [];
+  converted.mockReset();
   Object.assign(window, { MediaRecorder: FakeMediaRecorder });
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,
     value: {
-      getUserMedia: () =>
+      getUserMedia: (asked: MediaStreamConstraints) =>
         new Promise<MediaStream>((resolve, reject) => {
-          opening.push({ resolve, reject });
+          opening.push({ asked, resolve, reject });
         }),
+      enumerateDevices: async () => [
+        { kind: "audiooutput", deviceId: "loud", label: "iPad Speaker" },
+        { kind: "audioinput", deviceId: "buds", label: "Kid’s Headphones" },
+        { kind: "audioinput", deviceId: "own", label: "iPad Microphone" },
+      ],
     },
   });
   converted.mockResolvedValue({ wav: new Blob(["wav"]), ms: 900, peak: 0.4 });
@@ -129,6 +143,7 @@ describe("the real microphone", () => {
       wasStopped = track.stop.mock.calls.length > 0;
       return { wav: new Blob(["wav"]), ms: 900, peak: 0.4 };
     });
+    await jest.advanceTimersByTimeAsync(1_000);
     const clip = recorder.stop();
     await jest.advanceTimersByTimeAsync(500);
     expect((await clip).ms).toBe(900);
@@ -136,14 +151,79 @@ describe("the real microphone", () => {
   });
 
   it.each([
-    [{ ms: 200, peak: 0.4 }, "too_short"],
-    [{ ms: 2_000, peak: 0 }, "silent"],
-  ])("%j is %s", async (made, why) => {
+    [100, 0.4, "too_short"],
+    [2_000, 0, "silent"],
+  ])("held for %i ms and as loud as %f is %s", async (heldMs, peak, why) => {
     const { recorder } = await started();
-    converted.mockResolvedValue({ wav: new Blob(["wav"]), ...made });
+    converted.mockResolvedValue({ wav: new Blob(["wav"]), ms: 2_000, peak });
+    await jest.advanceTimersByTimeAsync(heldMs);
     const clip = expect(recorder.stop()).rejects.toMatchObject({ why });
     await jest.advanceTimersByTimeAsync(500);
     await clip;
+  });
+
+  it("asks for the voice as it is, not as a telephone would have it", async () => {
+    await started();
+    expect(opening[0].asked.audio).toMatchObject({ echoCancellation: false });
+  });
+
+  it("keeps a little from before the press, and no more", async () => {
+    const recorder = createRecorder();
+    const open = recorder.open();
+    opening[0].resolve(fakeStream().stream);
+    await open;
+    expect(FakeMediaRecorder.made).toHaveLength(1);
+    // Nobody presses for a while: what it has so far is thrown away.
+    await jest.advanceTimersByTimeAsync(25_000);
+    expect(FakeMediaRecorder.made).toHaveLength(2);
+    expect(FakeMediaRecorder.made[0].state).toBe("inactive");
+    await recorder.start();
+    expect(FakeMediaRecorder.made).toHaveLength(2);
+    // Not begun afresh while they talk, however long it takes.
+    await jest.advanceTimersByTimeAsync(30_000);
+    const clip = recorder.stop();
+    await jest.advanceTimersByTimeAsync(500);
+    await clip;
+    expect(FakeMediaRecorder.made).toHaveLength(2);
+    expect(converted).toHaveBeenCalledWith(expect.any(Blob), 30_800);
+  });
+
+  describe("with headphones on", () => {
+    async function openedWith(last: string) {
+      const recorder = createRecorder();
+      const open = recorder.open();
+      const buds = fakeStream("Kid’s Headphones");
+      opening[0].resolve(buds.stream);
+      await settle();
+      expect(buds.track.stop).toHaveBeenCalled();
+      expect(opening[1].asked.audio).toMatchObject({
+        deviceId: { exact: "own" },
+      });
+      if (last === "opens") {
+        opening[1].resolve(fakeStream().stream);
+      } else {
+        opening[1].reject(named("OverconstrainedError"));
+        await settle();
+        opening[2].resolve(fakeStream("Kid’s Headphones").stream);
+      }
+      await open;
+      return recorder;
+    }
+
+    it("uses the iPad's own microphone, and remembers it", async () => {
+      const recorder = await openedWith("opens");
+      const again = recorder.open();
+      expect(opening[2].asked.audio).toMatchObject({
+        deviceId: { exact: "own" },
+      });
+      opening[2].resolve(fakeStream().stream);
+      await again;
+      expect(opening).toHaveLength(3);
+    });
+
+    it("makes do with theirs when that one won't open", async () => {
+      await expect(openedWith("won't")).resolves.toBeDefined();
+    });
   });
 
   it("tells of a call, but not of a moment's mute", async () => {
@@ -219,7 +299,7 @@ describe("the runner", () => {
     expect(mic.get().at).toBe("listening");
   });
 
-  it("stops by itself at 45 seconds", async () => {
+  it("stops by itself after a minute", async () => {
     const real = recorder();
     const mic = runMic({
       recorder: real,
@@ -228,7 +308,7 @@ describe("the runner", () => {
     });
     mic.press();
     await settle();
-    await jest.advanceTimersByTimeAsync(45_000);
+    await jest.advanceTimersByTimeAsync(60_000);
     expect(real.stop).toHaveBeenCalledTimes(1);
   });
 });

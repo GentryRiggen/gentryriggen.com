@@ -47,6 +47,9 @@ async function load() {
       const seconds = samples.length / RATE;
       // Greedy, and told nothing about what may have been said.
       const heard = await listen(samples, {
+        // Or it may take a mumble for another language.
+        language: "en",
+        task: "transcribe",
         do_sample: false,
         num_beams: 1,
         max_new_tokens: mostTokens(seconds),

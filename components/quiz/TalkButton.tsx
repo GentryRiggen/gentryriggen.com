@@ -60,7 +60,7 @@ function wordsFor(
     };
   }
   return {
-    title: isReadAloud ? "Your turn to read!" : "Your turn to talk!",
+    title: isReadAloud ? "Read it to me!" : "Tell me your answer!",
     detail: "Hold this down. Or tap it, and tap again when you’re done.",
   };
 }

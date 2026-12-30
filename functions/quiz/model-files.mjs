@@ -1,23 +1,24 @@
-// The speech model: OpenAI's Whisper small, English only, in 8 bits. Named by
+// The speech model: OpenAI's Whisper large v3 turbo, in 8 bits. (Small
+// misheard too many of a child's short answers.) Named by
 // its commit and each file by its hash, so it can't change under us.
 export const MODEL = {
   host: "https://huggingface.co",
-  repo: "onnx-community/whisper-small.en",
-  commit: "482fb8ba081b6e906f92efe103622316b2a0cc69",
+  repo: "onnx-community/whisper-large-v3-turbo",
+  commit: "20ccdf3fb3c2a33b7f66a4da0ce50b4b1c2db0c0",
   files: {
     "config.json":
-      "8825c4174cb86f94d9fa67614942f8aa17bfbbdf2fae5426d4adfd0bc5893c43",
+      "35cd83669f75bc2867f3b3a4461850392d5e308cd6ea951c3700539883c28df1",
     "generation_config.json":
-      "5490747ca976d6b3765280a0697d66489020c2afa6e754244d9cd093e1639331",
+      "16f95291d2f47c944d3c2b19390bba7965666555c1ea2a0bdc850d1fab45612f",
     "preprocessor_config.json":
-      "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d",
+      "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
     "tokenizer.json":
-      "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0",
+      "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca",
     "tokenizer_config.json":
-      "93879c3dccdd4b976f709acd85b44778873f30c275e67026f30ca1e4c975230c",
+      "844b642c73a91359722f47b35705f7174686df33d252695d8572cf9ac03a6389",
     "onnx/encoder_model_quantized.onnx":
-      "dae677b93ca77f911d858238e277026fa8f95a94cb899ea443ec78ee62726edf",
+      "d2f853dc3254fdc0079f55dd4433ea716ac98ec5574d3b475f288f2a77cebba9",
     "onnx/decoder_model_merged_quantized.onnx":
-      "29132c41903c252d0f2b9e59ee1e7d75f7d0b64d37f3e36d1ecc4a1a1af62953",
+      "61481bd3be3a445d5a4b9070e8f8b2c6cc4fbbbbdc9f0e7ed048a132b8b84e0d",
   },
 };

@@ -1,7 +1,7 @@
-import { encodeWav, resample } from "../wav";
+import { encodeWav, louder, resample } from "../wav";
 
 it("writes a plain 16 kHz mono WAV", () => {
-  const { bytes, peak } = encodeWav(new Float32Array([0, 0.5, -1, 2]));
+  const bytes = encodeWav(new Float32Array([0, 0.5, -1, 2]));
   const view = new DataView(bytes);
   const text = (at: number) =>
     String.fromCharCode(...new Uint8Array(bytes, at, 4));
@@ -22,7 +22,6 @@ it("writes a plain 16 kHz mono WAV", () => {
   expect(view.getInt16(48, true)).toBe(-32_767);
   // Too loud is cut off, never wrapped round.
   expect(view.getInt16(50, true)).toBe(32_767);
-  expect(peak).toBe(1);
 });
 
 it("keeps a tone's length and loudness when it resamples", () => {
@@ -40,4 +39,31 @@ it("keeps a tone's length and loudness when it resamples", () => {
   expect(out).toHaveLength(8_000);
   const middle = out.slice(1_000, 7_000);
   expect(Math.max(...middle)).toBeCloseTo(0.5, 1);
+});
+
+describe("a quiet voice", () => {
+  const second = 16_000;
+  const tone = (loud: number) =>
+    Float32Array.from(
+      { length: second },
+      (_, i) => loud * Math.sin((2 * Math.PI * 300 * i) / second)
+    );
+  const peak = (samples: Float32Array) =>
+    samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+
+  it("is made louder", () => {
+    expect(peak(louder(tone(0.02)))).toBeCloseTo(0.14, 1);
+  });
+
+  it("never gets so loud that it breaks", () => {
+    const knock = tone(0.02);
+    knock[10] = 0.5;
+    expect(peak(louder(knock))).toBeCloseTo(0.95, 2);
+  });
+
+  it("is left alone when it is loud already, or isn't there", () => {
+    for (const sound of [tone(0.9), tone(0.0005), new Float32Array(0)]) {
+      expect(louder(sound)).toBe(sound);
+    }
+  });
 });

@@ -10,14 +10,18 @@ import { PATIENCE_MS } from "@/lib/quiz/api";
  * Google goes by. __tests__/budget.test.ts holds them all together.
  */
 
-/** Speech to words: waiting for its turn, and loading the model, included. */
-export const HEAR_MS = 17_000;
+/**
+ * Speech to words: waiting for its turn, and loading the model, included. A
+ * short answer took 8 s on four processors of a kind like Google's, a minute of
+ * reading 20 s, and there are eight here.
+ */
+export const HEAR_MS = 30_000;
 
 /**
  * Loading the model. One that takes longer is stuck, and gets replaced. Well
  * past the slowest load measured, or a slow machine would never finish one.
  */
-export const LOAD_MS = 30_000;
+export const LOAD_MS = 45_000;
 
 /** Claude, once, and once more after a failure that may pass. */
 export const JUDGE_TRY_MS = 8_000;
@@ -25,10 +29,10 @@ export const JUDGE_PAUSE_MS = 500;
 export const JUDGE_MS = 2 * JUDGE_TRY_MS + JUDGE_PAUSE_MS;
 
 /** Hearing and judging together. Past it the child is asked to say it again. */
-export const DEADLINE_MS = 35_000;
+export const DEADLINE_MS = 48_000;
 
 /** How long one attempt keeps the turn. A crash costs the child this much. */
-export const HOLD_MS = 40_000;
+export const HOLD_MS = 53_000;
 
 /** How long the same answer, sent again, waits for the first one to finish. */
 export const RETRY_WAIT_MS = HOLD_MS + 5_000;
@@ -44,8 +48,8 @@ export const BODY_MS = PATIENCE_MS + 10_000;
 
 /** The machine it runs on, and how long one request may take. */
 export const MACHINE = {
-  cpu: 4,
-  memory: "4GiB",
+  cpu: 8,
+  memory: "8GiB",
   concurrency: 8,
   maxInstances: 2,
   timeoutSeconds: 120,

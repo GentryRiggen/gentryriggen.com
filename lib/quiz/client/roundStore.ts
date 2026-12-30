@@ -5,9 +5,11 @@ import { runMic } from "./micRunner";
 import {
   HOW_TO_TALK,
   MIC_NOTES,
+  NEW_ONE,
   NO_MIC,
   NOTICES,
   QUESTION_NEXT,
+  READ_FIRST,
   type Notice,
 } from "./notes";
 import type { Clip, Recorder } from "./recorder";
@@ -39,6 +41,8 @@ export interface RoundState {
   phase: Phase;
   /** Whether `view.lead` is about an answer given here, just now. */
   isFresh: boolean;
+  /** It asks something else than it did before that answer. */
+  isNewAsk: boolean;
   reading: Reading | null;
   /** 1 once they have asked for it another way. */
   wording: 0 | 1;
@@ -112,6 +116,7 @@ export function createRound(options: Options): RoundStore {
     view: options.view,
     phase: "asking",
     isFresh: false,
+    isNewAsk: false,
     reading: null,
     wording: 0,
     mic: CLOSED,
@@ -137,6 +142,9 @@ export function createRound(options: Options): RoundStore {
 
   /** They have been told how to talk, or have shown that they know. */
   let knowsHow = false;
+
+  /** The question they have been told how to go about. */
+  let introduced: string | null = null;
 
   /** Still to be said aloud, before the question. */
   let unsaid: Notice | null = null;
@@ -225,6 +233,16 @@ export function createRound(options: Options): RoundStore {
       if (ask.isReadAloud) parts.push(passage);
       else parts.unshift(passage, ["say", QUESTION_NEXT]);
     }
+    const isTheirs = ask.passage && !readPassageToThem && !ask.isReadAloud;
+    const intro =
+      introduced === ask.say
+        ? null
+        : isTheirs
+          ? READ_FIRST
+          : state.isNewAsk && state.view.feedback !== "prove"
+            ? NEW_ONE
+            : null;
+    if (intro) parts.unshift(["note", intro]);
     if (mustExplain) parts.unshift(["note", HOW_TO_TALK]);
     if (unsaid) parts.unshift(["note", NOTICES[unsaid]]);
     let last: Reading["what"] = "note";
@@ -239,6 +257,7 @@ export function createRound(options: Options): RoundStore {
       if (said === "off") return;
       last = said === "on" ? what : "note";
       if (text === HOW_TO_TALK) knowsHow = true;
+      if (text === intro) introduced = ask.say;
       if (what === "note") unsaid = null;
     }
     askedAt ??= now();
@@ -282,6 +301,7 @@ export function createRound(options: Options): RoundStore {
     set({
       view,
       isFresh,
+      isNewAsk: isFresh && view.ask?.say !== state.view.ask?.say,
       waitingFor: null,
       wording: isSameTurn ? state.wording : 0,
       picked: isSameTurn ? state.picked : null,
@@ -448,6 +468,7 @@ export function createRound(options: Options): RoundStore {
       // "I know it already!": the voice stops, then the microphone opens.
       quiet();
       knowsHow = true;
+      introduced = state.view.ask?.say ?? null;
       mic.press();
     },
     retryMic() {

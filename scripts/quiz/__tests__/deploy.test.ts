@@ -258,7 +258,7 @@ exec /usr/bin/git update-ref refs/remotes/origin/main "$QUIZ_FAKE_MAIN"
       `--trigger-http --source=${source} --max-instances=2`,
       `--run-service-account=quiz-api@${SA}`,
       `--build-service-account=projects/gentryriggen/serviceAccounts/quiz-build@${SA}`,
-      "--cpu=4 --memory=4Gi --concurrency=8 --timeout=120s",
+      "--cpu=8 --memory=8Gi --concurrency=8 --timeout=120s",
       "--set-secrets=QUIZ_OPENROUTER_KEY=QUIZ_OPENROUTER_KEY:latest",
       `--update-labels=commit=${git(repo, "rev-parse", "HEAD")} --format=none`,
     ].join(" ");

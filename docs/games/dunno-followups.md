@@ -9,11 +9,12 @@ nothing about any child goes in it.
 
 - **Try the judge live**, before anyone plays: `node scripts/quiz/run.mjs judge-eval`. It says the price and asks first (about $1.50, never more than $13.37), then says GOOD ENOUGH or lists the misses. Claude has never been called for real.
 - **Make up a worry** and say it, once on a question and once on a reading. Both must show under "Please look at this first".
-- **Whisper on children's voices.** It has only heard made-up adult ones. If it does badly, Google's `short` is behind the same switch (`TRANSCRIBER`, `functions/quiz/src/transcribe.ts`).
+- **Whisper on children's voices.** The small model misheard short answers and got stuck on long, slow readings, so since 1.2.0 it is large v3 turbo. Check with `scripts/quiz/report.mjs --hear` after more rounds.
+- **The microphone without the echo canceller** (1.2.0), and the iPad's own microphone when headphones are on: not yet heard from a real iPad.
 - **How strict a reading is.** The marks were set without real readers (`lib/quiz/judge/readAloud.ts`).
 - **What counts as silence** (-70 dB). The log line `clip-silent` gives the level of each silent clip.
 - **A real iPad**: the microphone, the voice's loudness after recording, the typing box above the keyboard, playing a recording on a phone.
-- **Speed and memory at Google**: the first answer after a quiet spell, and staying under 4 GB (`functions/quiz/src/budget.ts`).
+- **Speed and memory at Google**: the first answer after a quiet spell, and staying under 8 GB (`functions/quiz/src/budget.ts`). Each spoken answer keeps how long it took (`hearMs`).
 - **A second look at the answer keys** by another model: `node scripts/quiz/run.mjs blind-check` (about $2.60, never more than $27.96).
 
 ## Later features
@@ -75,7 +76,7 @@ Papers
 - **Strangers' pull requests** can't sign in, but one could perhaps cancel a running deploy (run it again). Settings > Actions > General > "Require approval for all external contributors" stops that.
 - **To go back** to an older version, deploy it by hand from Cloud Shell: `scripts/quiz/deploy.sh <commit>`. The next change on main puts main live again, so undo the change there too.
 - **Is GitHub's way in still exactly right?** `scripts/quiz/cloud-setup.sh --check`, from Cloud Shell, ends with "All OK.".
-- **Reading the results from a script**: `node scripts/quiz/read.mjs` saves every round and answer to `~/.config/dunno/results.json`, never in the repository. `--clip <answerId>` saves one recording there. Its key is `~/.config/dunno/reader-key` and can only read (`READER_KEY_SHA`, `functions/quiz/src/auth.ts`).
+- **Reading the results from a script**: `node scripts/quiz/read.mjs` saves every round and answer to `~/.config/dunno/results.json`, never in the repository. `--clip <answerId>` saves one recording there, `--clips` all of them. `node scripts/quiz/report.mjs` makes it readable, in `~/.config/dunno/report.txt`. The skill `dunno-fix-round` uses both. Its key is `~/.config/dunno/reader-key` and can only read (`READER_KEY_SHA`, `functions/quiz/src/auth.ts`).
 - **The OpenRouter key** is its own, with a monthly limit. At the limit, answers are kept and wait for the parent to judge. Prompt logging and every plugin stay off there.
 - **Recordings** go after 30 days, by Google's rule on the bucket. The words stay until the round or the child is deleted.
 - **What it costs**: about a cent an answer that Claude judges, and nothing for a voice. No machine is kept waiting, so the first answer is slow. Keeping one ready is about $50 a month.
