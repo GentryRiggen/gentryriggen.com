@@ -7,6 +7,7 @@ class Line {
   onboundary: ((event: { name: string; charIndex: number }) => void) | null =
     null;
   voice: unknown = null;
+  rate = 1;
   constructor(readonly text: string) {}
 }
 
@@ -95,6 +96,16 @@ it("follows the words by the voice's own marks, or by the clock", () => {
   begin(spoken[1]);
   jest.advanceTimersByTime(900);
   expect(unmarked.mock.lastCall?.[0]).toBeGreaterThan(0);
+});
+
+it("is slowest where they follow the words, and never hurries", () => {
+  const voice = createVoice();
+  void voice.say("My pet bug", jest.fn());
+  begin(spoken[0]);
+  void voice.say("Hi, Robin!");
+  const [followed, said] = spoken.map(({ rate }) => rate);
+  expect(followed).toBeLessThan(said);
+  expect(said).toBeLessThan(0.9);
 });
 
 it("counts words by the letter they are at", () => {

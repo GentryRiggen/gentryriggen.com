@@ -23,7 +23,12 @@ const LOOK_MS = 100;
 const QUIET_MS = 900;
 /** With no word marks by now, the words are followed by the clock. */
 const NO_MARKS_MS = 700;
-const LETTER_MS = 72;
+/** For words they follow with a finger or an eye: slow, for new readers. */
+const FOLLOWED_RATE = 0.7;
+/** For everything else that is said. */
+const SAID_RATE = 0.82;
+/** How long a letter takes at `FOLLOWED_RATE`. */
+const LETTER_MS = 84;
 
 /** Which word of `text` the letter at `at` belongs to. */
 export function wordAt(text: string, at: number): number {
@@ -81,7 +86,7 @@ export function createVoice(): Voice {
       let lastHeard = asked;
       let hasMarks = false;
       let isOver = false;
-      const longest = 6_000 + text.length * 160;
+      const longest = 6_000 + text.length * 190;
 
       const end = (how: Said) => {
         if (isOver) return;
@@ -141,7 +146,7 @@ export function createVoice(): Voice {
           asked = Date.now();
           line.voice = chosen;
           line.lang = chosen.lang;
-          line.rate = onWord ? 0.82 : 0.94;
+          line.rate = onWord ? FOLLOWED_RATE : SAID_RATE;
           // Left paused by a call or the app switcher, it would stay silent.
           if (voice!.paused) voice!.resume();
           voice!.speak(line);

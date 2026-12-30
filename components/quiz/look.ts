@@ -9,6 +9,10 @@ export const READING = "font-[family-name:var(--font-dunno-reading)]";
  */
 export const shown = (text: string) => text.replace(/'/g, "’");
 
+/** What isn't being read steps back, so that the eye goes to what is. */
+export const resting = (isResting: boolean) =>
+  `transition-opacity duration-300 ${isResting ? "opacity-40" : ""}`;
+
 /** Every button gives a little under a finger. */
 const PRESS =
   "touch-manipulation transition-transform duration-100 active:translate-y-0.5 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-dunno-ink";

@@ -1,7 +1,13 @@
 import type { AskView, RoundView } from "../../api";
 import type { Answer, QuizApi, Reply } from "../api";
 import { MicError, type Clip, type Recorder } from "../recorder";
-import { HOW_TO_TALK, MIC_NOTES, NO_MIC, NOTICES } from "../notes";
+import {
+  HOW_TO_TALK,
+  MIC_NOTES,
+  NO_MIC,
+  NOTICES,
+  QUESTION_NEXT,
+} from "../notes";
 import { createRound } from "../roundStore";
 import type { Said } from "../speech";
 
@@ -44,9 +50,11 @@ function setUp(
 ) {
   const log: string[] = [];
   let line: ((how: Said) => void) | null = null;
+  let followed: ((index: number) => void) | undefined;
   const voice = {
-    say: (text: string) => {
+    say: (text: string, onWord?: (index: number) => void) => {
       line?.("stopped");
+      followed = onWord;
       // Said before the first question. Only its own tests wait for it.
       if (text === HOW_TO_TALK && !explains) {
         return Promise.resolve<Said>("finished");
@@ -115,6 +123,8 @@ function setUp(
     ...ended,
     settle,
     wait: (ms: number) => jest.advanceTimersByTimeAsync(ms),
+    /** The voice gets to this word, if anybody is following. */
+    word: (index: number) => followed?.(index),
     /** The voice gets to the end of what it is saying. */
     async spoken() {
       line?.("finished");
@@ -143,15 +153,37 @@ describe("reading out", () => {
     expect(t.at().mic.at).toBe("ready");
   });
 
-  it("reads a lesson's passage before the question", async () => {
+  it("turns from the passage to the question before it reads that", async () => {
+    const t = setUp(view({ readPassageToThem: true }));
+    const lines = () => t.log.filter((l) => l.startsWith("say"));
+    await t.settle();
+    t.word(2);
+    expect(t.at().reading).toEqual({ what: "passage", word: 2 });
+    await t.spoken();
+    // A breath first, with the screen already at the question.
+    expect(t.at().reading).toEqual({ what: "say", word: -1 });
+    expect(lines()).toHaveLength(1);
+    await t.wait(700);
+    t.word(0);
+    expect(t.at().reading).toEqual({ what: "say", word: -1 });
+    await t.spoken();
+    t.word(1);
+    expect(t.at().reading).toEqual({ what: "say", word: 1 });
+    expect(lines()).toEqual([
+      `say: ${ASK.passage}`,
+      `say: ${QUESTION_NEXT}`,
+      `say: ${ASK.say}`,
+    ]);
+  });
+
+  it("reads nothing more when they answer in the breath between", async () => {
     const t = setUp(view({ readPassageToThem: true }));
     await t.settle();
     await t.spoken();
-    await t.spoken();
-    expect(t.log.filter((l) => l.startsWith("say"))).toEqual([
-      `say: ${ASK.passage}`,
-      `say: ${ASK.say}`,
-    ]);
+    t.round.press();
+    await t.wait(2_000);
+    expect(t.log.filter((l) => l.startsWith("say"))).toHaveLength(1);
+    expect(t.at().reading).toBeNull();
   });
 
   it("reads it after, when it is to be read back", async () => {

@@ -2,7 +2,14 @@ import type { AnswerBody, RoundView } from "../api";
 import { newClientId, type Answer, type QuizApi } from "./api";
 import { CLOSED, type Mic } from "./mic";
 import { runMic } from "./micRunner";
-import { HOW_TO_TALK, MIC_NOTES, NO_MIC, NOTICES, type Notice } from "./notes";
+import {
+  HOW_TO_TALK,
+  MIC_NOTES,
+  NO_MIC,
+  NOTICES,
+  QUESTION_NEXT,
+  type Notice,
+} from "./notes";
 import type { Clip, Recorder } from "./recorder";
 import type { Voice } from "./speech";
 
@@ -23,6 +30,7 @@ export type Phase =
 /** What is being read out, and how far it has got. */
 export interface Reading {
   what: "lead" | "say" | "passage" | "choice" | "note";
+  /** The word it is at, or -1 before the first. */
   word: number;
 }
 
@@ -87,6 +95,8 @@ interface Options {
 }
 
 const AFTER_LEAD_MS = 350;
+/** From a passage to its question, or back: time to look at the other one. */
+const HANDOVER_MS = 700;
 const RETRY_MS = [1_500, 3_000, 6_000, 10_000];
 /** After this many, typing or moving on is offered without being asked for. */
 export const MIC_FAILURES = 2;
@@ -170,8 +180,9 @@ export function createRound(options: Options): RoundStore {
     text: string
   ): Promise<"on" | "off" | "silent"> {
     set({ reading: { what, word: -1 } });
+    const isOnScreen = what === "passage" || what === "say" || what === "lead";
     const follow =
-      what === "passage"
+      isOnScreen && text !== QUESTION_NEXT
         ? (word: number) => {
             if (mine === run) set({ reading: { what, word } });
           }
@@ -210,12 +221,21 @@ export function createRound(options: Options): RoundStore {
       const passage: [Reading["what"], string] = ["passage", ask.passage];
       // "Listen, then read it back" comes before; a question comes after.
       if (ask.isReadAloud) parts.push(passage);
-      else parts.unshift(passage);
+      else parts.unshift(passage, ["say", QUESTION_NEXT]);
     }
     if (mustExplain) parts.unshift(["note", HOW_TO_TALK]);
     if (unsaid) parts.unshift(["note", NOTICES[unsaid]]);
+    let last: Reading["what"] = "note";
     for (const [what, text] of parts) {
-      if ((await read(mine, what, text)) === "off") return;
+      if (last !== "note" && last !== what) {
+        // The screen turns to it first, and then the voice does.
+        set({ reading: { what, word: -1 } });
+        await new Promise((done) => setTimeout(done, HANDOVER_MS));
+        if (mine !== run || isDisposed) return;
+      }
+      const said = await read(mine, what, text);
+      if (said === "off") return;
+      last = said === "on" ? what : "note";
       if (text === HOW_TO_TALK) knowsHow = true;
       if (what === "note") unsaid = null;
     }
