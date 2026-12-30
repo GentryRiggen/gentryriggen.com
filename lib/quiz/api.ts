@@ -94,6 +94,8 @@ export interface RoundView {
   step?: 1 | 2 | 3;
   /** Once the round is sent. Not there from an older function. */
   recap?: Recap;
+  /** Dunno's own working is what is asked about: "Am I right?" and after. */
+  check?: { claim: string };
 }
 
 /** What GET /kids/:id/round answers. */
@@ -105,6 +107,12 @@ export interface CurrentRound {
    */
   cheer?: { text: string } | null;
 }
+
+/**
+ * How checking Dunno's work went. explained: said what went wrong. spotted:
+ * knew whether he was right. missed: didn't, which counts against nobody.
+ */
+export type CheckResult = "explained" | "spotted" | "missed";
 
 /** One of these, or a WAV, is the body of an answer. */
 export type AnswerBody =
@@ -275,6 +283,8 @@ export interface RoundSummary {
   tookMs?: number | null;
   /** The note that went with it. */
   cheer?: string | null;
+  /** Not there when the round had none, or they never got to it. */
+  check?: { questionId: string; about: string; result: CheckResult };
 }
 
 export interface BestAnswer {
@@ -311,6 +321,14 @@ export interface LookedAt {
   seenFlags: string[];
 }
 
+/** Where checking Dunno's work has got to, about one question of the round. */
+export interface Finale {
+  questionId: string;
+  at: "claim" | "then" | "done";
+  /** Not there when they never got to the end of it. */
+  result?: CheckResult;
+}
+
 // ---- Trying it out: a round the parent plays, that is kept nowhere ----
 
 export interface TryItem extends Item {
@@ -324,6 +342,8 @@ export interface TryState {
   turn: number;
   /** Lessons begun so far, as a round only has room for two. */
   lessons: number;
+  /** Dunno's own work, once it is there to be checked. */
+  finale?: Finale;
   items: TryItem[];
 }
 

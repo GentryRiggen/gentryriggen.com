@@ -152,6 +152,11 @@ export function stepsOf(answers: readonly AnswerRecord[]): Step[] {
 
 export function stepTitle(stage: string): string {
   const [kind, n] = stage.split("-");
+  if (kind === "teach") {
+    return n === "0"
+      ? "Dunno showed his own work: is he right?"
+      : "What they told Dunno about his work";
+  }
   if (kind === "prove") return "A second question, in case it was a guess";
   if (kind === "lesson") return `The lesson, part ${Number(n) + 1} of 3`;
   if (kind === "check") {
@@ -167,9 +172,11 @@ export function stepTitle(stage: string): string {
  * out. null: one try, which says it itself, or one that isn't over.
  */
 export function storyOf(answers: readonly AnswerRecord[]): string | null {
-  const last = answers[answers.length - 1];
+  // Checking Dunno's work says nothing about the question.
+  const own = answers.filter(({ stage }) => !stage.startsWith("teach"));
+  const last = own[own.length - 1];
   if (!last) return null;
-  const go = answers.filter((answer) => answer.go === last.go);
+  const go = own.filter((answer) => answer.go === last.go);
   if (go.length < 2) return null;
   const at = (stage: string) =>
     go.filter((answer) => answer.stage.split("-")[0] === stage);
@@ -208,7 +215,7 @@ export function helpBefore(
   previous: AnswerRecord | undefined,
   unclearBefore: number
 ): string | null {
-  if (!previous) return null;
+  if (!previous || previous.stage.startsWith("teach")) return null;
   switch (previous.verdict) {
     case "failed":
       return "Asked to say it again: the checking wasn't working";
