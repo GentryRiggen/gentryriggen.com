@@ -74,12 +74,16 @@ export async function review(
     if (questions.length > 0 || answers.length > 0) {
       throw new Refusal(409, "unsettled", { questions, answers });
     }
+    // Rounds may be gone through in any order: the newest result is the one kept.
+    const { docs: old } = await tx.get(home.seen(round.kidId));
+    const lastSeen = new Map(old.map((doc) => [doc.id, doc.data().at]));
     tx.set(ref, { ...looked, status: "approved", approvedAt: now });
     for (const item of looked.items) {
       const result = changed[item.questionId] ?? resultOf(item);
       if (!result) continue;
       // Counted from the day they did it, however late it is approved.
       const at = round.sentAt ?? now;
+      if ((lastSeen.get(item.questionId) ?? 0) > at) continue;
       const seen = nextSeen(item.questionId, result, item.wording, at);
       tx.set(home.seen(round.kidId).doc(item.questionId), seen);
     }

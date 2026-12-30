@@ -70,8 +70,8 @@ export async function listRounds(
           .orderBy("approvedAt", "desc")
           .limit(PAST_ROUNDS)
       : status === "needs_look"
-        ? // None is approved before all are looked at, and a child has only
-          // one round that isn't approved, so these are few.
+        ? // None is approved before all are looked at, and only a few of a
+          // child's rounds may wait, so these are few.
           home.rounds.where("status", "in", ["open", "waiting", "redo"])
         : home.rounds.where("status", "==", status);
   const { docs } = await query.get();

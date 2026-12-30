@@ -1,4 +1,5 @@
 import type { RoundView } from "@/lib/quiz/api";
+import type { Result } from "@/lib/quiz/round/machine";
 import { nextSeen, planRound, type Seen } from "@/lib/quiz/round/plan";
 import { questionById } from "@/lib/quiz/curriculum";
 import { forget } from "./clips";
@@ -35,7 +36,7 @@ export function dropHold(tx: Tx, home: Family, hold: Hold | null) {
   return hold?.clipPath ?? null;
 }
 
-const isPlaying = (round: RoundDoc | undefined) =>
+const isPlaying = (round: RoundDoc | null | undefined) =>
   round?.status === "open" || round?.status === "redo";
 
 /**
@@ -84,12 +85,16 @@ export async function currentRound(
 /** What rounds nobody has gone through yet say about their questions. */
 function seenIn(round: RoundDoc, now: number): Seen[] {
   return round.items.flatMap((item) => {
-    const result = round.changed[item.questionId] ?? resultOf(item);
+    const { questionId, wording } = item;
+    const decided: Result | undefined = round.changed[questionId];
+    const result = (decided as Result | undefined) ?? resultOf(item);
     if (!result) return [];
-    // Until somebody listens to it, asking the same again helps nobody.
-    const known = result === "needs_parent" ? "learned" : result;
     const at = round.sentAt ?? now;
-    return [nextSeen(item.questionId, known, item.wording, at)];
+    if (result === "needs_parent") {
+      // Until somebody listens to it, asking the same again helps nobody.
+      return [{ questionId, result, wording, at, dueAt: Infinity }];
+    }
+    return [nextSeen(questionId, result, wording, at)];
   });
 }
 
@@ -115,7 +120,7 @@ export async function startRound(
     // The last question of it may only just have gone, and ended it.
     const isJustSent =
       newest.round?.status === "waiting" &&
-      !sent.some((doc) => doc.id === newest.view.id);
+      !sent.some((doc) => doc.id === newest.view?.id);
     if (newest.round && (isJustSent || waiting.length >= MOST_WAITING)) {
       const refusal = new Refusal(409, "waiting", { round: newest.view });
       return { outcome: refusal, orphan: newest.save() };

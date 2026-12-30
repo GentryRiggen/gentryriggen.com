@@ -393,9 +393,9 @@ describe("a question changed while it was on the screen", () => {
       { stage: "ask", skill: "science", expected, answer },
       { stage: "ask" },
       {
-        stage: "lesson-0",
-        expected: lesson.steps[0].ask.expected,
-        answer: lesson.steps[0].answer,
+        stage: "lesson-2",
+        expected: lesson.steps[2].ask.expected,
+        answer: lesson.steps[2].answer,
       },
     ]);
   });
@@ -585,13 +585,14 @@ it("answers typing and reading in words that fit them", async () => {
     reason: "",
     tellGrownUp: false,
   });
-  const extra = { unclear: 2, stage: { at: "ask", tries: 0 } } as const;
+  const stage = { at: "lesson", step: 1, tries: 0 } as const;
+  const extra = { unclear: 1, stage };
   const items = [newItem(OPEN, extra), newItem(READ)];
   let round = await t.bench.openRound([OPEN, READ], { items });
   round = await t.bench.ok(t.bench.answer(round, "blah"));
-  expect(round.feedback).toBe("hint");
+  expect(round.feedback).toBe("step_answer");
   expect(round.lead).toMatch(/^I (didn't quite get|wasn't sure)/);
-  while (round.canType) round = await t.bench.play(round, "right");
+  while (!round.ask!.isReadAloud) round = await t.bench.play(round, "right");
   round = await t.bench.play(round, "wrong");
   expect(round.lead).toMatch(/^(Good try\.|Thanks for reading|That was a)/);
 });

@@ -82,9 +82,10 @@ export function leadFor(
     case "step_answer":
     case "explain_again":
     case "answer": {
+      const heard = verdict === "unheard" ? "unclear" : verdict;
       const said =
-        verdict === "close" || verdict === "dont_know" || verdict === "unclear"
-          ? verdict
+        heard === "close" || heard === "dont_know" || heard === "unclear"
+          ? heard
           : "wrong";
       const phrases =
         said === "unclear" && isTyped
