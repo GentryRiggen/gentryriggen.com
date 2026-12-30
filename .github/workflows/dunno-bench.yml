@@ -1,0 +1,18 @@
+name: Speech model speed (temporary)
+on:
+  push:
+    branches: [dunno-bench]
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: lscpu | grep -E "Model name|^CPU\(s\)"; free -g | head -2; node -v
+      - run: npm ci --ignore-scripts --prefix functions/quiz && (cd functions/quiz && npm rebuild onnxruntime-node || true)
+      - run: curl -sSL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav && ls -l /tmp/jfk.wav
+      - run: cp bench/bench.cjs functions/quiz/ && cd functions/quiz && node bench.cjs onnx-community/whisper-small.en q8 4; node bench.cjs onnx-community/whisper-large-v3-turbo q8 4; node bench.cjs onnx-community/whisper-medium.en_timestamped q8 4; node bench.cjs onnx-community/distil-large-v3.5-ONNX q8 4
