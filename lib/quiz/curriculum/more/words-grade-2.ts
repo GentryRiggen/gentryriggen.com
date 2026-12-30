@@ -538,17 +538,17 @@ export const WORDS_GRADE_2: Question[] = [
 
 export const WORDS_GRADE_2_PAGES: Record<string, Page> = {
   "word-reading-3-003": {
-    about: "words with ou, ow, oi and oy",
+    about: "words like house and coin",
     page: "O and U in cloud sound like the start of ouch.",
     doodle: "snow",
   },
   "word-reading-3-004": {
-    about: "words with oo, ew and ue",
+    about: "words like moon and new",
     page: "Moon, chew and glue all have the same sound inside.",
     doodle: "moon",
   },
   "word-reading-3-005": {
-    about: "words with igh, ie and y",
+    about: "words like night and pie",
     page: "In light, the G and the H don't make a sound.",
     doodle: "kite",
   },

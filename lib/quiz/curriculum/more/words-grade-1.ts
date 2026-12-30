@@ -1020,8 +1020,8 @@ export const WORDS_GRADE_1: Question[] = [
 
 export const WORDS_GRADE_1_PAGES: Record<string, Page> = {
   "word-reading-1-003": {
-    about: "words with ch and th",
-    page: "C and H together say ch, like in chin.",
+    about: "words like chop and bath",
+    page: "C and H together start the word chin.",
     doodle: "blocks",
   },
   "word-reading-1-004": {
@@ -1055,27 +1055,27 @@ export const WORDS_GRADE_1_PAGES: Record<string, Page> = {
     doodle: "kite",
   },
   "word-reading-2-003": {
-    about: "words with ai and ay",
+    about: "words like rain and play",
     page: "A and I can say the name of A, like in snail.",
     doodle: "house",
   },
   "word-reading-2-004": {
-    about: "words with ee and ea",
+    about: "words like tree and leaf",
     page: "E and A can sound like E and E, as in leaf.",
     doodle: "moon",
   },
   "word-reading-2-005": {
-    about: "words with oa and ow",
+    about: "words like boat and snow",
     page: "O and W can say the name of O, like in snow.",
     doodle: "snow",
   },
   "word-reading-2-006": {
-    about: "words with ar and or",
+    about: "words like car and fork",
     page: "A and R together sound like the letter R, as in shark.",
     doodle: "star",
   },
   "word-reading-2-007": {
-    about: "words with er, ir and ur",
+    about: "words like her and girl",
     page: "Her, bird and burn all have the same sound inside.",
     doodle: "bee",
   },
