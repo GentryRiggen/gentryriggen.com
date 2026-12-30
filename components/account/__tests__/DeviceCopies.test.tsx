@@ -12,20 +12,22 @@ jest.mock("../cloudSync", () => ({
 beforeEach(() => {
   window.localStorage.clear();
   claimDeviceGame.mockClear();
-  window.localStorage.setItem(ownerKey("flamelings"), "brother");
+  window.localStorage.setItem(ownerKey("planet-smasher"), "brother");
 });
 
 it("asks before bringing another account's game over, saying what comes with it", () => {
-  render(<DeviceCopies slug="flamelings" uid="sister" hasCloudSave={false} />);
-  fireEvent.click(screen.getByTestId("account-claim-flamelings"));
+  render(
+    <DeviceCopies slug="planet-smasher" uid="sister" hasCloudSave={false} />
+  );
+  fireEvent.click(screen.getByTestId("account-claim-planet-smasher"));
   expect(claimDeviceGame).not.toHaveBeenCalled();
   expect(screen.getByText(/leaderboard or a friend card/)).toBeInTheDocument();
   fireEvent.click(screen.getByText("Cancel"));
   expect(claimDeviceGame).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByTestId("account-claim-flamelings"));
-  fireEvent.click(screen.getByTestId("account-claim-confirm-flamelings"));
-  expect(claimDeviceGame).toHaveBeenCalledWith("flamelings");
+  fireEvent.click(screen.getByTestId("account-claim-planet-smasher"));
+  fireEvent.click(screen.getByTestId("account-claim-confirm-planet-smasher"));
+  expect(claimDeviceGame).toHaveBeenCalledWith("planet-smasher");
   expect(
-    screen.getByTestId("account-copy-done-flamelings")
+    screen.getByTestId("account-copy-done-planet-smasher")
   ).toBeInTheDocument();
 });

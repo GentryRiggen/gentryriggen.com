@@ -1,5 +1,5 @@
 /**
- * One tab plays at a time (the pattern of lib/flamelings/tabLock.ts). The
+ * One tab plays at a time. The
  * tab that is playing writes a heartbeat to localStorage every couple of
  * seconds; another tab that finds a fresh heartbeat shows "open in another
  * tab" instead of saving over it.

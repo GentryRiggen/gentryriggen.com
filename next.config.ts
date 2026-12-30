@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
 
 /**
- * Identifies this build, so an open Ever Onward tab can tell when a newer
+ * Identifies this build, so an open game's tab can tell when a newer
  * one has been deployed. CI provides the commit; otherwise ask git.
  */
 function readBuildId(): string {

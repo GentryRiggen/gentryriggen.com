@@ -11,8 +11,6 @@ Chrome:
 | File                                              | Family                                    | Weights            | Used by           |
 | ------------------------------------------------- | ----------------------------------------- | ------------------ | ----------------- |
 | `inter-latin.woff2`                               | Inter                                     | 100–900 (variable) | `app/layout.tsx`  |
-| `press-start-2p-latin.woff2`                      | Press Start 2P                            | 400                | Ever Onward       |
-| `fredoka-latin.woff2`                             | Fredoka                                   | 500–700 (variable) | Flamelings        |
 | `londrina-solid-900-latin.woff2`                  | Londrina Solid                            | 900                | Bug Safari        |
 | `patrick-hand-latin.woff2`                        | Patrick Hand                              | 400                | Bug Safari, Dunno |
 | `saira-latin.woff2`                               | Saira                                     | 300–600 (variable) | Hardpoint body    |

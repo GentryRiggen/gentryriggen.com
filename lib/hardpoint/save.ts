@@ -2,7 +2,7 @@
  * Hardpoint's save: settings, your three deck slots, your records, your
  * place on the ranked ladder and any battle in progress (both decks included), so an update reload or iOS
  * killing the tab resumes exactly where it was. Versioned, validated and
- * salvaging (the shape of lib/flamelings/save.ts): a damaged part is
+ * salvaging: a damaged part is
  * rebuilt rather than losing the rest, and anything that had to be dropped
  * is backed up first.
  */

@@ -69,7 +69,7 @@ it("shows a Plane Builder tab scoped to its views", async () => {
   ).toBeInTheDocument();
 });
 
-it("shows Planet Smasher and Ever Onward tabs scoped to their views", async () => {
+it("shows Planet Smasher and Shipwreck tabs scoped to their views", async () => {
   mockClient.fetchPageviews.mockResolvedValue({
     docs: [
       view({ vid: "a", path: "/planet-smasher", site: "planet-smasher" }),
@@ -78,7 +78,7 @@ it("shows Planet Smasher and Ever Onward tabs scoped to their views", async () =
         path: "/planet-smasher/versions",
         site: "planet-smasher",
       }),
-      view({ vid: "c", path: "/ever-onward", site: "ever-onward" }),
+      view({ vid: "c", path: "/shipwreck", site: "shipwreck" }),
     ],
     truncated: false,
   });
@@ -88,7 +88,7 @@ it("shows Planet Smasher and Ever Onward tabs scoped to their views", async () =
   expect(
     within(screen.getByTestId("stat-views")).getByText("2")
   ).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("tab", { name: "Ever Onward" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Shipwreck" }));
   expect(
     within(screen.getByTestId("stat-views")).getByText("1")
   ).toBeInTheDocument();

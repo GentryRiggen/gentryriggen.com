@@ -1,7 +1,6 @@
 /**
- * Hardpoint duels against Firestore, over REST (no SDK in the game; the
- * pattern of lib/flamelings/online/client.ts). Nothing here throws, and
- * nothing read is trusted: decks go through `parseSharedDeck`.
+ * Hardpoint duels against Firestore, over REST (no SDK in the game).
+ * Nothing here throws, and nothing read is trusted: decks go through `parseSharedDeck`.
  *
  * Reading opponents needs no account, so a player who doesn't share leaves
  * nothing behind. Writing uses an anonymous account of Hardpoint's own.

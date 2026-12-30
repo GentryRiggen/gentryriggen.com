@@ -3,8 +3,6 @@ import path from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { BUG_SAFARI_MENU } from "@/components/bug-safari/menuLook";
 import { GAMES } from "@/components/designs/design1/games";
-import { EVER_ONWARD_MENU } from "@/components/ever-onward/menuLook";
-import { FLAMELINGS_MENU } from "@/components/flamelings/menuLook";
 import { HARDPOINT_MENU } from "@/components/hardpoint/menuLook";
 import { PLANE_BUILDER_MENU } from "@/components/plane-builder/menuLook";
 import { PLANET_SMASHER_MENU } from "@/components/planet-smasher/menuLook";
@@ -21,9 +19,7 @@ const LOOKS = [
   WINGWORKS_MENU,
   HARDPOINT_MENU,
   SHIPWRECK_MENU,
-  FLAMELINGS_MENU,
   PLANET_SMASHER_MENU,
-  EVER_ONWARD_MENU,
   PLANE_BUILDER_MENU,
   SHIP_BUILDER_MENU,
 ];

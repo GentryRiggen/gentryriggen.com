@@ -31,21 +31,21 @@ describe("generated game service workers", () => {
   });
 
   it("keeps a game's constants and nothing else game-specific", () => {
-    const flamelings = renderGameServiceWorker(GENERATED_GAME_WORKERS[0]);
+    const shipwreck = renderGameServiceWorker(GENERATED_GAME_WORKERS[0]);
     const other = renderGameServiceWorker({
       slug: "pip",
       title: "Pip",
       assetPrefixes: ["/pip/art/"],
       assetPaths: [],
     });
-    expect(other).not.toContain("flamelings");
+    expect(other).not.toContain("shipwreck");
     expect(other).toContain('const CACHE_PREFIX = "pip-";');
     expect(other).toContain('const ASSET_PREFIXES = ["/pip/art/"];');
     // Same code once the constants are swapped.
     expect(
-      flamelings
-        .replaceAll("flamelings", "pip")
-        .replaceAll("Flamelings", "Pip")
+      shipwreck
+        .replaceAll("shipwreck", "pip")
+        .replaceAll("Shipwreck", "Pip")
         .split("\n")
         .filter((line) => !/ASSET_(PREFIXES|PATHS) =/.test(line))
     ).toEqual(

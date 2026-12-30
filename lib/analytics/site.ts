@@ -18,12 +18,6 @@ export function siteForPath(pathname: string): Site | null {
   if (path === "/planet-smasher" || path.startsWith("/planet-smasher/")) {
     return "planet-smasher";
   }
-  if (path === "/ever-onward" || path.startsWith("/ever-onward/")) {
-    return "ever-onward";
-  }
-  if (path === "/flamelings" || path.startsWith("/flamelings/")) {
-    return "flamelings";
-  }
   if (path === "/shipwreck" || path.startsWith("/shipwreck/")) {
     return "shipwreck";
   }

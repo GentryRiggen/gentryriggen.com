@@ -1,6 +1,5 @@
 import {
   summarizeBugSafari,
-  summarizeFlamelings,
   summarizePlane,
   summarizeShip,
   summarizeShipwreck,
@@ -103,7 +102,6 @@ function WorldCard({ summary }: { summary: WorldSummary }) {
 export default function GamesView({ events }: GamesViewProps) {
   const plane = useMemo(() => summarizePlane(events), [events]);
   const ship = useMemo(() => summarizeShip(events), [events]);
-  const flame = useMemo(() => summarizeFlamelings(events), [events]);
   const wreck = useMemo(() => summarizeShipwreck(events), [events]);
   const safari = useMemo(() => summarizeBugSafari(events), [events]);
   const playedWorlds = plane.worlds.filter(
@@ -217,99 +215,6 @@ export default function GamesView({ events }: GamesViewProps) {
             ]}
             unit="times"
           />
-        </div>
-      </Section>
-
-      <Section title="Flamelings">
-        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-7">
-          {[
-            { id: "visits", label: "Visits", value: flame.visits },
-            { id: "hatches", label: "Hatched", value: flame.hatches },
-            { id: "plays", label: "Mini-game rounds", value: flame.playRuns },
-            { id: "levels", label: "Level-ups", value: flame.levelUps },
-            {
-              id: "purchases",
-              label: "Shop purchases",
-              value: flame.purchases,
-            },
-            { id: "spent", label: "Sparks spent", value: flame.sparksSpent },
-            {
-              id: "happenings",
-              label: "Happenings done",
-              value: flame.happeningsDone,
-            },
-          ].map((tile) => (
-            <div
-              key={tile.id}
-              className="rounded-lg border border-gray-200 p-4 dark:border-gray-800"
-            >
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                {tile.label}
-              </div>
-              <div
-                data-testid={`flamelings-${tile.id}`}
-                className="mt-1 text-3xl font-semibold tabular-nums"
-              >
-                {tile.value.toLocaleString()}
-              </div>
-            </div>
-          ))}
-        </div>
-        <p
-          data-testid="flamelings-averages"
-          className="text-sm text-gray-600 dark:text-gray-400"
-        >
-          {flame.averagePets === null
-            ? "No visits yet"
-            : `${flame.averagePets.toFixed(1)} pets per visit`}
-          {flame.averageScore !== null &&
-            ` · ${flame.averageScore.toFixed(1)} points per round`}
-          {flame.highestLevel > 0 && ` · highest level ${flame.highestLevel}`}
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <BreakdownList
-            title="When they visit"
-            rows={flame.visitWindows}
-            unit="visits"
-          />
-          <BreakdownList
-            title="Care (sampled)"
-            rows={flame.care}
-            unit="actions"
-          />
-          <BreakdownList
-            title="Mini-games"
-            rows={flame.playGames}
-            unit="rounds"
-          />
-          <BreakdownList
-            title="Grown-up forms"
-            rows={flame.forms}
-            unit="flamelings"
-          />
-          <BreakdownList
-            title="Stages reached"
-            rows={flame.stages}
-            unit="level-ups"
-          />
-          <BreakdownList
-            title="Embers and relights"
-            rows={flame.states}
-            unit="changes"
-          />
-          <BreakdownList title="Unlocks" rows={flame.unlocks} unit="unlocks" />
-          <BreakdownList
-            title="Shop purchases"
-            rows={flame.buys}
-            unit="purchases"
-          />
-          <BreakdownList
-            title="Happenings"
-            rows={flame.happenings}
-            unit="events"
-          />
-          <BreakdownList title="Friends" rows={flame.friends} unit="actions" />
-          <BreakdownList title="Pictures" rows={flame.shares} unit="shares" />
         </div>
       </Section>
 

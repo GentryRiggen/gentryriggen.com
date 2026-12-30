@@ -208,16 +208,6 @@ describe("create", () => {
       "a planet-smasher subpath",
       { site: "planet-smasher", path: "/planet-smasher/versions" },
     ],
-    ["an ever-onward event", { site: "ever-onward", path: "/ever-onward" }],
-    [
-      "an ever-onward subpath",
-      { site: "ever-onward", path: "/ever-onward/versions" },
-    ],
-    ["a flamelings event", { site: "flamelings", path: "/flamelings" }],
-    [
-      "a flamelings subpath",
-      { site: "flamelings", path: "/flamelings/versions" },
-    ],
     ["a shipwreck event", { site: "shipwreck", path: "/shipwreck" }],
     ["a shipwreck subpath", { site: "shipwreck", path: "/shipwreck/versions" }],
   ])("allows %s", async (_label, patch) => {
@@ -301,14 +291,8 @@ describe("create", () => {
       "planet-smasher with a ship-builder path",
       { site: "planet-smasher", path: "/ship-builder" },
     ],
-    [
-      "ever-onward with a lookalike path",
-      { site: "ever-onward", path: "/ever-onwardx" },
-    ],
-    [
-      "flamelings with a lookalike path",
-      { site: "flamelings", path: "/flamelingsx" },
-    ],
+    ["a retired game", { site: "flamelings", path: "/flamelings" }],
+    ["another retired game", { site: "ever-onward", path: "/ever-onward" }],
     [
       "shipwreck with a lookalike path",
       { site: "shipwreck", path: "/shipwreckx" },

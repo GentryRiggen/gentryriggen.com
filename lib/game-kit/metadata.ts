@@ -12,7 +12,7 @@ export interface GameMetadataOptions {
   themeColor: string;
   /**
    * "black" is opaque. "black-translucent" lets the page run under the status
-   * bar, but iOS then blurs the top of it, which smeared Ever Onward's pinned
+   * bar, but iOS then blurs the top of it, which smeared one game's pinned
    * HUD (59beb3fc, 0034ee4c): use it only for a game with no pinned top bar.
    */
   statusBar: StatusBarStyle;

@@ -13,6 +13,7 @@ import {
 } from "@/lib/quiz/client/api";
 import { readDeviceKey, saveDeviceKey } from "@/lib/quiz/client/deviceKey";
 import { createRecorder, type Recorder } from "@/lib/quiz/client/recorder";
+import type { RoundStore } from "@/lib/quiz/client/roundStore";
 import { createVoice, type Voice } from "@/lib/quiz/client/speech";
 import { QUIZ_VERSION } from "@/lib/quiz/version";
 import { dunnoDisplay, dunnoReading } from "./fonts";
@@ -29,6 +30,32 @@ export interface QuizServices {
   api: QuizApi;
   voice: Voice;
   createRecorder: () => Recorder;
+}
+
+/**
+ * For the grown-up, who plays as a child in this very app (parent/PracticeApp.tsx).
+ * It only says where to begin and what is on the screen: never add a way for
+ * practice to look or go differently, or it stops being a test of this.
+ */
+export interface Masquerade {
+  start: { kid: Kid; named: Promise<unknown> } | { kid: Kid; view: RoundView };
+  onShown: (shown: Shown) => void;
+  onRound: (round: RoundStore | null) => void;
+  onSignedOut: () => void;
+}
+
+export interface Shown {
+  at: "pair" | "kids" | "home" | "round";
+  kid: Kid | null;
+}
+
+function firstPlace(as: Masquerade | undefined): Place {
+  if (!as) {
+    return readDeviceKey() ? { at: "kids" } : { at: "pair", wasPaired: false };
+  }
+  return "view" in as.start
+    ? { at: "round", ...as.start, isNew: true }
+    : { at: "home", ...as.start, finished: null };
 }
 
 function liveServices(): QuizServices {
@@ -53,7 +80,13 @@ const wait = (ms: number) =>
     setTimeout(done, ms);
   });
 
-export default function Quiz({ services }: { services?: QuizServices }) {
+export default function Quiz({
+  services,
+  masquerade,
+}: {
+  services?: QuizServices;
+  masquerade?: Masquerade;
+}) {
   // The page is made ahead of time, where there is no iPad to ask.
   const isHere = useSyncExternalStore(
     never,
@@ -66,7 +99,7 @@ export default function Quiz({ services }: { services?: QuizServices }) {
       className={`${dunnoDisplay.variable} ${dunnoReading.variable} bg-dunno-paper text-dunno-ink`}
     >
       {isHere ? (
-        <Screens given={services} />
+        <Screens given={services} masquerade={masquerade} />
       ) : (
         <Waiting trouble={null} onTryNow={saveNothing} />
       )}
@@ -85,12 +118,21 @@ type Place =
     }
   | { at: "round"; kid: Kid; view: RoundView; isNew: boolean };
 
-function Screens({ given }: { given?: QuizServices }) {
+function Screens({
+  given,
+  masquerade,
+}: {
+  given?: QuizServices;
+  masquerade?: Masquerade;
+}) {
   const [services] = useState(() => given ?? liveServices());
   const { api, voice } = services;
-  const [place, setPlace] = useState<Place>(() =>
-    readDeviceKey() ? { at: "kids" } : { at: "pair", wasPaired: false }
-  );
+  const [place, setPlace] = useState<Place>(() => firstPlace(masquerade));
+  const [as] = useState(masquerade);
+  const shownKid = "kid" in place ? place.kid : null;
+  useEffect(() => {
+    as?.onShown({ at: place.at, kid: shownKid });
+  }, [as, place.at, shownKid]);
   const { isUpdateReady, update } = useGameUpdate("dunno", {
     saveNow: saveNothing,
     version: QUIZ_VERSION,
@@ -103,9 +145,10 @@ function Screens({ given }: { given?: QuizServices }) {
   }, [api, isPaired]);
 
   const signedOut = useCallback(() => {
+    if (as) return as.onSignedOut();
     saveDeviceKey(null);
     setPlace({ at: "pair", wasPaired: true });
-  }, []);
+  }, [as]);
   const toKids = useCallback(() => {
     voice.hush();
     setPlace({ at: "kids" });
@@ -181,6 +224,7 @@ function Screens({ given }: { given?: QuizServices }) {
           }
           onLeave={toKids}
           onSignedOut={signedOut}
+          onRound={as?.onRound}
         />
       );
   }
@@ -188,7 +232,7 @@ function Screens({ given }: { given?: QuizServices }) {
   return (
     <>
       {screen}
-      {isUpdateReady && place.at !== "round" && (
+      {isUpdateReady && !as && place.at !== "round" && (
         <UpdatePill
           onUpdate={update}
           detail="It only takes a moment."
@@ -224,6 +268,7 @@ interface RoundProps {
   onOver: (view: RoundView) => void;
   onLeave: () => void;
   onSignedOut: () => void;
+  onRound?: (round: RoundStore | null) => void;
 }
 
 function Round({
@@ -234,6 +279,7 @@ function Round({
   onOver,
   onLeave,
   onSignedOut,
+  onRound,
 }: RoundProps) {
   const round = useRound({
     api: services.api,
@@ -246,6 +292,10 @@ function Round({
     onSignedOut,
     onGone: onLeave,
   });
+  useEffect(() => {
+    onRound?.(round);
+    return () => onRound?.(null);
+  }, [onRound, round]);
   if (!round) return null;
   return <RoundScreen round={round} color={kid.color} onLeave={onLeave} />;
 }

@@ -56,42 +56,6 @@ export interface ShipSummary {
   shares: number;
 }
 
-export interface FlamelingsSummary {
-  visits: number;
-  /** Opening the shelf in the morning, evening or at night. */
-  visitWindows: Count[];
-  /** Average pets on the shelf at a visit, or null with no visits. */
-  averagePets: number | null;
-  hatches: number;
-  /** Sampled (about 1 in 4), so only the proportions mean anything. */
-  care: Count[];
-  playRuns: number;
-  /** Rounds per mini-game (fireflies, marshmallow, logs). */
-  playGames: Count[];
-  /** Grown-up forms picked at level 10. */
-  forms: Count[];
-  averageScore: number | null;
-  levelUps: number;
-  highestLevel: number;
-  /** Level-ups by the stage reached. */
-  stages: Count[];
-  /** Embers, relights and flamelings that went out. */
-  states: Count[];
-  /** Unlocks as "kind · via", e.g. "hat · gift". */
-  unlocks: Count[];
-  /** Shop purchases and the sparks spent on them. */
-  purchases: number;
-  sparksSpent: number;
-  /** Purchases by kind (hat, face, neck, decor). */
-  buys: Count[];
-  /** Happenings finished, and each kind as "kind · started" or "kind · done". */
-  happeningsDone: number;
-  happenings: Count[];
-  friends: Count[];
-  /** Pictures shared or saved, by how. */
-  shares: Count[];
-}
-
 export interface ShipwreckSummary {
   /** Runs started, and how many were each mode. */
   starts: number;
@@ -238,46 +202,6 @@ export function summarizeShip(events: GameEvent[]): ShipSummary {
     walks: ofName(events, "walk_started").length,
     drives: ofName(events, "drive_started").length,
     shares: ofName(events, "ship_shared").length,
-  };
-}
-
-export function summarizeFlamelings(events: GameEvent[]): FlamelingsSummary {
-  const visits = ofName(events, "fl_visit");
-  const plays = ofName(events, "fl_play_end");
-  const levels = ofName(events, "fl_level");
-  const buys = ofName(events, "fl_buy");
-  const happenings = ofName(events, "fl_happening");
-  return {
-    visits: visits.length,
-    visitWindows: tally(visits.map((e) => str(e, "window"))),
-    averagePets: average(visits.map((e) => num(e, "pets"))),
-    hatches: ofName(events, "fl_hatch").length,
-    care: tally(ofName(events, "fl_care").map((e) => str(e, "action"))),
-    playRuns: plays.length,
-    playGames: tally(plays.map((e) => str(e, "game"))),
-    forms: tally(ofName(events, "fl_form").map((e) => str(e, "form"))),
-    averageScore: average(plays.map((e) => num(e, "score"))),
-    levelUps: levels.length,
-    highestLevel: Math.max(0, ...levels.map((e) => num(e, "level"))),
-    stages: tally(levels.map((e) => str(e, "stage"))),
-    states: tally(ofName(events, "fl_state").map((e) => str(e, "to"))),
-    unlocks: tally(
-      ofName(events, "fl_unlock").map(
-        (e) => `${str(e, "kind")} · ${str(e, "via")}`
-      )
-    ),
-    purchases: buys.length,
-    sparksSpent: buys.reduce((sum, e) => sum + num(e, "price"), 0),
-    buys: tally(buys.map((e) => str(e, "kind"))),
-    friends: tally(ofName(events, "fl_friend").map((e) => str(e, "action"))),
-    shares: tally(ofName(events, "fl_share").map((e) => str(e, "via"))),
-    happeningsDone: happenings.filter((e) => num(e, "done") === 1).length,
-    happenings: tally(
-      happenings.map(
-        (e) =>
-          `${str(e, "kind")} · ${num(e, "done") === 1 ? "done" : "started"}`
-      )
-    ),
   };
 }
 

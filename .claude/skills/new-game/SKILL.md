@@ -7,13 +7,14 @@ description: Use when starting a new game (or a new home-screen app) on this sit
 
 A new game **must** be built on the game kit. Read `docs/games/foundation.md`
 first: it is the checklist (with the why) this skill scaffolds. Use
-`<slug>` for the URL slug (`flamelings`), `<Name>` for the title.
+`<slug>` for the URL slug (`bug-safari`), `<Name>` for the title.
 
 Work in a worktree off `origin/main`, one conventional commit per step.
 
 Before building, write one line for each of the foundation's "Play rules": how
 this game meets it, or why it doesn't fit. Add the game to
-`docs/games/play-scorecard.md` when it ships.
+`docs/games/play-scorecard.md` when it ships. Read `docs/games/learnings.md` too:
+why two games were retired.
 
 ## Scaffold, in this order
 
@@ -29,15 +30,15 @@ iconVersion: 1 })` from `@/lib/game-kit/metadata`; render one client
    `public/<slug>-icons/` with the versioned names from `gameIconPaths()`
    (`apple-touch-icon-v1.png`, `icon-192-v1.png`, `icon-512-v1.png`,
    `icon-512-maskable-v1.png`). Add a test like
-   `lib/game-kit/__tests__/flamelingsHomeScreen.test.ts`.
+   `lib/game-kit/__tests__/shipwreckHomeScreen.test.ts`.
 4. **Shell**: root component wrapped in `<GameShell>`. Every overlay, top bar
    and bottom bar pads with `SAFE_INSETS` / `SAFE_TOP` / `SAFE_BOTTOM` /
    `SAFE_SIDES` (`@/lib/game-kit/safeArea`). Add `components/<slug>` to
    `GAME_DIRS` in `lib/game-kit/__tests__/safeAreaGuard.test.ts`.
 5. **Model** in `lib/<slug>/`: pure and tested; an injectable clock if time
    matters; a versioned, validated, salvaging save (copy
-   `lib/flamelings/save.ts`) and, if it must not be overwritten, the tab lock
-   (`lib/flamelings/tabLock.ts`).
+   `lib/hardpoint/save.ts`) and, if it must not be overwritten, the tab lock
+   (`lib/hardpoint/tabLock.ts`).
    5b. **Account** (the site's one sign-in; see "Accounts" in `CLAUDE.md` and
    "Accounts and cloud saves" in `docs/games/foundation.md`): add the slug to
    `ACCOUNT_GAMES` in `lib/account/games.ts` and to `cloudSlug()` in
@@ -64,12 +65,12 @@ iconVersion: 1 })` from `@/lib/game-kit/metadata`; render one client
    `GENERATED_GAME_WORKERS` in `lib/game-kit/serviceWorker/generate.ts`, run
    `npx tsx scripts/generate-game-sw.ts`, call `useGameServiceWorker("<slug>")`
    and pass `serviceWorker: true` to `useGameUpdate`; add
-   `e2e/<slug>-offline.spec.ts` (copy `e2e/flamelings-offline.spec.ts`). Never
+   `e2e/<slug>-offline.spec.ts` (copy `e2e/shipwreck-offline.spec.ts`). Never
    hand-write a worker.
 9. **`firebase.json` headers**: `no-cache` for `/<slug>`, `/<slug>.html`,
    `/<slug>/versions(.html)`, `/<slug>.webmanifest`, `/<slug>/version.json`,
    `/<slug>-icons/**` (and `/<slug>-sw.js` with offline play), after the generic year-long image rule. Add a test in
-   `app/__tests__/hosting.test.ts` like the Flamelings ones.
+   `app/__tests__/hosting.test.ts` like the Shipwreck ones.
 10. **Release plumbing**: `lib/<slug>/version.ts` (`1.0.0`), `changelog.ts`, a
     changelog test, a "`<Name>` releases" section in `CLAUDE.md`, a "What's
     new" link in the game.
