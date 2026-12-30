@@ -48,9 +48,9 @@ import { createPairCode, listDevices, pair } from "./pairing";
 import { listRounds, readClip, readRound } from "./parentRounds";
 import { type Given } from "./reserve";
 import { markSeen, review } from "./review";
-import { currentRound, startRound } from "./rounds";
+import { currentRound, readSetWithLeft, startRound } from "./rounds";
 import { line, setQuestionSchema } from "./setRules";
-import { deleteSet, listSets, readSet, saveSet } from "./sets";
+import { deleteSet, giveAgain, listSets, saveSet } from "./sets";
 import {
   answerTry,
   dealTry,
@@ -218,6 +218,7 @@ const setBody = z.strictObject({
   kidIds,
   questions: z.array(setQuestionSchema).min(1).max(MAX_SET_QUESTIONS),
 });
+const againBody = z.strictObject({ kidIds });
 const setId = (id: string) => parse(z.string().regex(SET_ID), id);
 
 function given(request: ApiRequest): Given {
@@ -401,7 +402,7 @@ export const ROUTES: Route[] = [
     path: "/parent/sets/:id",
     who: "parent",
     run: async ({ app, home, ids }) => ({
-      set: await readSet(app, home, setId(ids[0])),
+      set: await readSetWithLeft(app, home, setId(ids[0])),
     }),
   },
   {
@@ -423,6 +424,15 @@ export const ROUTES: Route[] = [
     path: "/parent/sets/:id/check",
     who: "parent",
     run: ({ app, home, ids }) => checkSet(app, home, setId(ids[0])),
+  },
+  {
+    method: "POST",
+    path: "/parent/sets/:id/again",
+    who: "parent",
+    run: ({ app, home, ids, request }) => {
+      const body = jsonBody(request, againBody);
+      return giveAgain(app, home, setId(ids[0]), body.kidIds);
+    },
   },
   {
     method: "POST",

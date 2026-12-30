@@ -1,12 +1,13 @@
 import type { CurrentRound, RoundView } from "@/lib/quiz/api";
+import type { ParentSet } from "@/lib/quiz/sets";
 import type { Result } from "@/lib/quiz/round/machine";
 import { nextSeen, planRound, type Seen } from "@/lib/quiz/round/plan";
 import { planSet } from "@/lib/quiz/round/planSet";
 import { forget } from "./clips";
 import type { App, Family, FamilyDoc, Hold, RoundDoc } from "./db";
 import { Refusal } from "./http";
-import { ownQuestions, setFor, setsFor } from "./sets";
-import { repaired, served, viewOf } from "./play";
+import { ownQuestions, readSet, setFor, setsFor } from "./sets";
+import { repaired, served, setOf, viewOf } from "./play";
 import { storedItem } from "./questions";
 import { resultOf } from "./review";
 
@@ -79,28 +80,46 @@ export async function currentRound(
     async (tx) => {
       const newest = await newestRound(app, home, tx, kidId);
       const { cheer } = newest.kid;
-      const playing = setsIn(newest.round);
+      // Not one to begin while they are in the middle of it.
+      const playing = isPlaying(newest.round) && setOf(newest.round!);
       if (!newest.round) return { view: null, cheer, orphan: null, playing };
       return { view: newest.view, cheer, orphan: newest.save(), playing };
     }
   );
   forget(app, orphan);
-  const sets = await setsFor(app, home, kidId, async () => {
-    const { docs } = await waitingRounds(home, kidId).get();
-    return seenInAll(docs, app.now());
-  });
+  const sets = await setsFor(app, home, kidId, () =>
+    seenWaiting(app, home, kidId)
+  );
   return {
     round: view,
     ...(cheer && { cheer: { text: cheer.text } }),
-    sets: sets.filter(({ id }) => !playing.includes(id)),
+    sets: sets.filter(({ id }) => id !== playing),
   };
 }
 
-/** The set they are in the middle of. It isn't one to begin. */
-const setsIn = (round: RoundDoc | null | undefined): string[] =>
-  round && isPlaying(round)
-    ? round.items.flatMap(({ own }) => (own ? [own.set.id] : []))
-    : [];
+/** A set as a grown-up sees it, with how much each child still has to do. */
+export async function readSetWithLeft(
+  app: App,
+  home: Family,
+  id: string
+): Promise<ParentSet> {
+  const set = await readSet(app, home, id);
+  if (set.status !== "given") return set;
+  const left = await Promise.all(
+    set.kidIds.map(async (kidId) => {
+      const theirs = await setsFor(app, home, kidId, () =>
+        seenWaiting(app, home, kidId)
+      );
+      return theirs
+        .filter((one) => one.id === id)
+        .map((one): [string, number] => [kidId, one.left]);
+    })
+  );
+  return { ...set, left: Object.fromEntries(left.flat()) };
+}
+
+const seenWaiting = async (app: App, home: Family, kidId: string) =>
+  seenInAll((await waitingRounds(home, kidId).get()).docs, app.now());
 
 const waitingRounds = (home: Family, kidId: string) =>
   home.rounds.where("kidId", "==", kidId).where("status", "==", "waiting");

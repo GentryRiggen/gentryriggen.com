@@ -534,6 +534,56 @@ describe("sets from their grown-up", () => {
     expect(button("Bones")).toBeEnabled();
   });
 
+  describe("at the end of the first part of one", () => {
+    const recap = {
+      known: [{ page: "It is high.", doodle: "boat" }],
+      later: [],
+    };
+    const done = view({
+      status: "waiting",
+      ask: null,
+      setId: "set0",
+      recap,
+    } as never);
+    const finish = async (left: number) => {
+      const played = await play(view({ setId: "set0" }), {
+        sets: [],
+      });
+      const { api } = played;
+      await haveRead();
+      api.answer.mockResolvedValueOnce({ ok: true, value: { round: done } });
+      api.round.mockResolvedValue({
+        ok: true,
+        value: { round: done, sets: [{ ...sets[0], left }, sets[2]] },
+      });
+      tap(button("I don’t know"));
+      await seen();
+      await wait(5_000);
+      return played;
+    };
+
+    it("offers the rest of it, and an ordinary round", async () => {
+      const { api, say } = await finish(3);
+      expect(screen.getByText("Today you taught me")).toBeInTheDocument();
+      expect(button("Another round")).toBeEnabled();
+      expect(screen.queryByText("Bones")).toBeNull();
+      expect(lastOf(say)).toBe("More of Lighthouses?");
+      say.mockClear();
+      tap(button("Hear it again"));
+      expect(lastOf(say)).toMatch(/^Today.*More of Lighthouses\?$/);
+      tap(button("More of Lighthouses"));
+      await settle();
+      expect(api.start).toHaveBeenCalledWith("robin", "set0");
+    });
+
+    it("doesn't when that was all", async () => {
+      const { say } = await finish(0);
+      expect(button("Another round")).toBeEnabled();
+      expect(screen.queryByText(/More of/)).toBeNull();
+      expect(lastOf(say)).toMatch(/^Today/);
+    });
+  });
+
   it("wait for the round there is to finish, and say so", async () => {
     const { api, say } = await play(view(), { sets });
     await haveRead();

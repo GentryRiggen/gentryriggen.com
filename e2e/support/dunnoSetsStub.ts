@@ -1,6 +1,8 @@
+import type { NoDraft } from "../../lib/quiz/api";
 import {
   ownCard,
   type DraftRequest,
+  type GiveAgain,
   type ParentSet,
   type SetCard,
   type SetChange,
@@ -12,6 +14,8 @@ export interface SetsStub {
   saved: SetChange[];
   /** How long Claude takes. */
   draftMs: number;
+  /** Why Claude writes and checks nothing. */
+  noDraft?: NoDraft;
 }
 
 const card = (
@@ -127,6 +131,14 @@ export async function answerSets(
     return { set };
   };
   if (id === undefined) return { sets: stub.sets };
+  if (stub.noDraft && (id === "draft" || more === "check")) {
+    return { error: "no_draft", reason: stub.noDraft };
+  }
+  if (more === "again" && found) {
+    const { kidIds } = body as GiveAgain;
+    const again = Object.fromEntries(kidIds.map((kidId) => [kidId, 5]));
+    return put({ ...found, left: { ...found.left, ...again } });
+  }
   if (id === "another") {
     await wait(stub.draftMs);
     return {

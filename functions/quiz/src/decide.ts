@@ -11,6 +11,7 @@ import { askWithoutNames } from "@/lib/quiz/judge/prompt";
 import type { Ask } from "@/lib/quiz/types";
 import type { App, Family } from "./db";
 import { codeOf } from "./log";
+import { allNames } from "./nameOut";
 import { isLooped } from "./loops";
 import { heardSay, type Current } from "./play";
 import type { Sent } from "./reserve";
@@ -72,8 +73,7 @@ async function judgeWords(
       tellGrownUp: false,
     };
   }
-  const kids = await home.kids.get();
-  const names = kids.docs.map((doc) => doc.data().name);
+  const names = await allNames(home);
   // Stuck or not, somebody has to see "he hits me, he hits me, he hits me".
   const judged = await app.services.judge(
     // A grown-up may have written a name in their own question.

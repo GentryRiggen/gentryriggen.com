@@ -25,15 +25,21 @@ Not tried yet, as there is no key where it was built:
 - **The second look** (`draftSet.ts`): whether it marks what is wrong, and not half of what is right.
 - **A long wait on a real iPhone.** Safari may cut a request off after a minute, and a locked phone does. The page then looks for the draft instead (`useSetWork.ts`). That is only tested with a made-up function.
 
+When it fails, the page says what kind of thing it was and what helps (`NO_DRAFT`, `lib/quiz/client/parentWords.ts`), and the function's log says exactly which way, never with a word of the topic:
+
+- `draft-failed` or `check-failed`, with a `code`: `ClaudeError:late` (too slow), `network`, `no_key`, `http_401` or `http_403` (the key), `http_402` or `key_limit` (the money), `http_404` (no such model, or the account's privacy settings leave nobody to ask), `cut_short` (more words than `DRAFT_TOKENS`), `refused`, `bad_answer`, `none_usable`. Any other `code` than a `ClaudeError` is ours. All of them, and what the page makes of them: `functions/quiz/src/failure.ts`.
+- `draft-read`, when something came: how many were `asked` for, `wrote` and `kept`, how long it took, and as `dropped` the field each of the others was dropped for (or `name`, `long`, `twice`, `tap`).
+- `check-read`: how many were `asked` and how many `kept` without a mark. `draft-declined`: Claude said no, kindly. `draft-private`: it had a phone number or an email address in it, and wasn't sent.
+
 Known limits:
 
-- A set is one round at a time, five questions of it. A set of ten takes two. After the first of them the end screen only offers an ordinary round; the rest of the set is on the home.
-- The home shows three sets at most, and two beside a note or the first time. One goes off the line when nothing in it is new or due. It comes back when something is due again, or was changed: there is no "Give it again".
+- A set is one round at a time, five questions of it. A set of ten takes two: the end screen offers the rest of it, beside an ordinary round.
+- The home shows three sets at most, and two beside a note or the first time. One goes off the line when nothing in it is new or due. It comes back when something is due again, was changed, or was given again on the set's page. That button is only there once a child has done all of it.
 - A set's questions have no recorded voice. The device reads them, and the set's page says so.
 - A day has 20 drafts, and "Another one instead" is one of them.
 - What Claude refuses is up to Claude. By code only a phone number or an email address is stopped.
 - A set in a child's round stays as it was until the round is over, also when it is deleted.
-- When a child is deleted, their name becomes "someone" in the sets that stay and in the rounds with them that aren't approved yet, and such a question isn't asked until a grown-up has read it. Only a name with a capital counts, so that "the sky is blue" isn't about Sky. Approved rounds of the others keep the words that were asked. A child who is only given another name keeps the old one in the sets, and Claude would be sent it.
+- When a child is deleted, their name becomes "someone" in the sets that stay and in the rounds with them that aren't approved yet, and such a question isn't asked until a grown-up has read it. Only a name with a capital counts, so that "the sky is blue" isn't about Sky. Approved rounds of the others keep the words that were asked. A child who is only given another name keeps the old one in the sets, for the grown-up to change. It is remembered (`formerNames`) and taken out of what goes to Claude like the new one. Names changed before that was built aren't.
 - Changes that aren't saved are lost when the page is closed. A draft from Claude isn't: it waits under Sets.
 - Families can't share sets yet.
 

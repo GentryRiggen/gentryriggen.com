@@ -60,3 +60,16 @@ it("counts what is new or due, by the newest there is to go by", () => {
   const waits: Seen = { ...newer, result: "needs_parent", dueAt: Infinity };
   expect(leftOf(["a", "b"], [waits], NOW)).toBe(1);
 });
+
+it("counts what was done before a grown-up gave it again", () => {
+  const seen = [
+    nextSeen("a", "knew", 0, NOW - DAY),
+    nextSeen("b", "knew", 0, NOW - 60_000),
+  ];
+  expect(leftOf(["a", "b"], seen, NOW)).toBe(0);
+  expect(leftOf(["a", "b"], seen, NOW, NOW - 2 * DAY)).toBe(0);
+  // b is done again since.
+  expect(leftOf(["a", "b"], seen, NOW, NOW - 120_000)).toBe(1);
+  expect(leftOf(["a", "b"], seen, NOW, NOW)).toBe(2);
+  expect(asked(seen, ["b", "a"])).toEqual(["a", "b"]);
+});

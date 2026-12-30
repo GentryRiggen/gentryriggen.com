@@ -8,6 +8,7 @@ import {
   typePassword,
   WORRY,
 } from "./support/dunnoParentStub";
+import { madeUpSet } from "./support/dunnoSetsStub";
 
 // The grown-up's pages, against a stand-in for their function and for Google.
 
@@ -457,4 +458,37 @@ test("a set is asked for, checked, changed and given, and only then", async ({
   await expect(page.getByText("Why is it so tall?")).toBeVisible();
   expect(errors).toEqual([]);
   expect(stub.others).toEqual([]);
+});
+
+test("a set that is done is given again, and a failure says what helps", async ({
+  page,
+}) => {
+  const stub = await stubParent(page, {
+    round: goodRound(),
+    sets: [madeUpSet({ left: { robin: 0 } })],
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dunno/parent");
+  await typePassword(page);
+  await button(page, "Sets").click();
+  await button(page, /^Lighthouses/).click();
+  await expect(page.getByText("Robin has done all of it")).toBeInViewport();
+  await look(page);
+  await button(page, "Give it again").click();
+  await expect(page.getByText(/Robin has “Lighthouses” again/)).toBeVisible();
+  await look(page);
+  await button(page, /^Lighthouses/).click();
+  await expect(page.getByText("Robin has this set")).toBeVisible();
+  await expect(button(page, "Give it again")).toHaveCount(0);
+  await look(page);
+  await button(page, "All sets").click();
+
+  stub.noDraft = "no_credit";
+  const topic = page.getByLabel("What should they learn?");
+  await topic.fill("Tides");
+  await button(page, "Write 5 questions").click();
+  await expect(
+    page.getByText(/raise the limit at openrouter/)
+  ).toBeInViewport();
+  await expect(topic).toHaveValue("Tides");
 });

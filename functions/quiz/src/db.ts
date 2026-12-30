@@ -11,6 +11,7 @@ import type {
   Finale,
   FromSet,
   KidColor,
+  NoDraft,
   Note,
   RoundStatus,
   Services,
@@ -66,6 +67,11 @@ export interface FamilyDoc {
 
 export interface KidDoc {
   name: string;
+  /**
+   * What they were called before. Never shown: a grown-up's sets may still say
+   * it, and it is taken out of what goes to Claude like the name they have.
+   */
+  formerNames?: string[];
   color: KidColor;
   levels: Levels;
   createdAt: number;
@@ -95,6 +101,10 @@ export interface SetDoc {
   /** The number of the next new question: none is used twice. */
   next: number;
   isChecked: boolean;
+  /** By child: given again then, so what they did before doesn't count. */
+  again?: Record<string, number>;
+  /** With "drafting": it never will be there, for a page that lost the reply. */
+  failed?: NoDraft | "broken";
   /** Claude is looking it over until then, so nobody else has to ask. */
   checkingUntil?: number;
   isDeleting?: boolean;

@@ -499,6 +499,59 @@ test("a grown-up's set hangs on the line, and is played from there", async ({
   expect(errors).toEqual([]);
 });
 
+test("the rest of a set is there when the first of it is done", async ({
+  page,
+}) => {
+  const set = { id: "lighthouse000001", title: "Lighthouses", left: 5 };
+  const setId = set.id;
+  const sheet = (n: number) => ({
+    page: `Ships can see light number ${n} from far away.`,
+    doodle: "boat" as const,
+  });
+  const recap = {
+    known: [1, 2, 3].map(sheet),
+    later: ["what ships do in thick fog", "who painted the stripes"].map(
+      (about) => ({ about, doodle: "bang" as const })
+    ),
+  };
+  const stub = await stubDunno(page, {
+    round: view({ setId, ask: ASKS.keeper }),
+    sets: [],
+  });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  stub.next = [
+    view({ setId, status: "waiting", ask: null, index: 5, turn: 9, recap }),
+  ];
+  stub.sets = [set];
+  await expect(page.getByRole("button", { name: "a keeper" })).toBeVisible();
+  await look(page);
+  await dontKnow(page).click();
+  const rest = page.getByRole("button", { name: "More of Lighthouses" });
+  await expect(rest).toBeVisible();
+  for (const [width, height] of [
+    [390, 664],
+    [375, 667],
+    [744, 1063],
+    [1024, 698],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ["More of Lighthouses", "Another round"]) {
+      await expect(page.getByRole("button", { name })).toBeInViewport({
+        ratio: 1,
+      });
+    }
+  }
+  await expect
+    .poll(async () => (await said(page)).join(" "))
+    .toContain("More of Lighthouses?");
+  stub.next = [view({ setId, ask: ASKS.light })];
+  await look(page);
+  await rest.click();
+  await expect(question(page, ASKS.light.say)).toBeVisible();
+  expect(stub.begun).toEqual([setId]);
+});
+
 const TITLES = ["Lighthouses", "Hammerhead sharks at night", "The planets"];
 const HANGING = TITLES.map((title, i) => ({ id: `set${i}`, title, left: 5 }));
 

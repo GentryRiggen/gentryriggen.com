@@ -192,6 +192,30 @@ describe("asking for a set", () => {
     }
   });
 
+  it("says what happened to Claude, and what helps", async () => {
+    await openSets();
+    for (const [reason, words] of [
+      ["late", /took too long.*Five questions are quicker/],
+      ["down", /can't be reached.*few minutes/],
+      ["no_key", /key from OpenRouter.*until it has a new one/],
+      ["no_credit", /money for Claude.*openrouter\.ai/],
+      ["unusable", /nothing that Dunno can ask.*say a little more/],
+      ["refused", /won't write about that.*another way/],
+      ["setup", /has to be fixed.*won't help/],
+    ] as const) {
+      world.refuse["POST /parent/sets/draft"] = {
+        status: 503,
+        body: { error: "no_draft", reason },
+      };
+      await typeIn("What should they learn?", "Planets");
+      await press("Write 5 questions");
+      expect(await screen.findByText(words)).toBeVisible();
+      expect(
+        screen.getByRole("textbox", { name: "What should they learn?" })
+      ).toHaveValue("Planets");
+    }
+  });
+
   it("isn't there yet while the function is an older one", async () => {
     world.refuse["GET /parent/sets"] = {
       status: 404,
@@ -245,6 +269,19 @@ describe("going through a set", () => {
     });
     await press("Check again");
     expect(await screen.findAllByText("Check this one")).toHaveLength(2);
+  });
+
+  it("says why nobody could look it over", async () => {
+    for (const [body, words] of [
+      [{ error: "no_draft", reason: "no_credit" }, /money for Claude/],
+      [{ error: "enough_for_today" }, /as many sets as it may in one day/],
+    ] as const) {
+      world.refuse["POST /parent/sets/a/check"] = { status: 503, body };
+      if (!screen.queryByText(/check didn’t work/)) {
+        await openSet(made({ isChecked: false }));
+      } else await press("Check again");
+      expect(await screen.findByText(words)).toBeVisible();
+    }
   });
 
   it("changes one in place, and what hangs on it", async () => {
@@ -429,6 +466,32 @@ describe("a set they have", () => {
     expect(await screen.findByText(/Robin and Sky will have it/)).toBeVisible();
     expect(lastSaved()).toMatchObject({ version: 3, kidIds: ["robin", "sky"] });
   });
+
+  it("is given again, to whoever has done all of it", async () => {
+    world.kids = [
+      ...world.kids,
+      { ...(world.kids[0] as object), id: "sky", name: "Sky" },
+    ];
+    const kidIds = ["robin", "sky"];
+    await openSet({ ...given, kidIds, left: { robin: 0, sky: 2 } });
+    expect(screen.getByText("Robin has done all of it")).toBeVisible();
+    await press("Give it to Robin again");
+    expect(
+      await screen.findByText(/Robin has “Lighthouses” again/)
+    ).toBeVisible();
+    expect(calls("POST /parent/sets/a/again")[0].body).toEqual({
+      kidIds: ["robin"],
+    });
+  });
+
+  it.each([{ robin: 1 }, undefined])(
+    "isn't given again while there is some left, or nobody knows: %j",
+    async (left) => {
+      await openSet({ ...given, left });
+      expect(screen.getByText("Robin has this set")).toBeVisible();
+      expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
+    }
+  );
 
   it("isn't written over when it changed somewhere else", async () => {
     await openSet(given);

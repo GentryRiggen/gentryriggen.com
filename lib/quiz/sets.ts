@@ -78,6 +78,11 @@ export interface ParentSet {
   isChecked: boolean;
   /** Deleting it was cut short: ask again. */
   isDeleting: boolean;
+  /**
+   * Of one that is given, by child: how many are new to them, due, or given
+   * again. Only when it is asked for by itself, and not from an older function.
+   */
+  left?: Record<string, number>;
 }
 
 /** What the page sends to have a set drafted. */
@@ -97,6 +102,11 @@ export interface SetChange {
   topic: string;
   kidIds: string[];
   questions: Omit<SetCard, "doubt">[];
+}
+
+/** To have all of it again, for these children. */
+export interface GiveAgain {
+  kidIds: string[];
 }
 
 /** In Claude's words, kindly, why it won't write that. */

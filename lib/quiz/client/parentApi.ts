@@ -5,6 +5,7 @@ import type {
   KidColor,
   LookedAt,
   NewNote,
+  NoDraft,
   Note,
   ParentKid,
   ParentRound,
@@ -21,6 +22,7 @@ import {
   SET_PATIENCE_MS,
   type Declined,
   type DraftRequest,
+  type GiveAgain,
   type ParentSet,
   type SetCard,
   type SetChange,
@@ -35,6 +37,8 @@ export interface ParentFailure {
   /** With "unsettled": what the parent still has to decide, and to look at. */
   questions?: string[];
   answers?: string[];
+  /** With "no_draft": what came between, if the function said. */
+  reason?: NoDraft;
 }
 
 export type ParentReply<T> =
@@ -99,6 +103,8 @@ export interface ParentApi {
     id: string,
     change: SetChange
   ): Promise<ParentReply<{ set: ParentSet }>>;
+  /** All of it once more, for some of the children who have it. */
+  giveAgain(id: string, again: GiveAgain): Promise<ParentReply<object>>;
   deleteSet(id: string): Promise<ParentReply<object>>;
   // Trying it out. Nothing of it is kept, here or there.
   /** Wakes the function's ears. Nobody waits for it. */
@@ -179,7 +185,7 @@ export function createParentApi(base: string, session: Session): ParentApi {
         });
         if (ok) return { ok: true, value: said as T };
         const refusal = (said ?? {}) as Partial<ApiError>;
-        const { error = "broken", questions, answers } = refusal;
+        const { error = "broken", questions, answers, reason } = refusal;
         const isSignIn = error === "sign_in" || error === "sign_in_again";
         // The password, then the very same thing again, so nothing is lost.
         if (isSignIn && !isRetry && (await session.askAgain())) continue;
@@ -188,6 +194,7 @@ export function createParentApi(base: string, session: Session): ParentApi {
           why: error,
           ...(questions && { questions }),
           ...(answers && { answers }),
+          ...(reason && { reason }),
         };
       }
     } catch {
@@ -246,6 +253,8 @@ export function createParentApi(base: string, session: Session): ParentApi {
       }),
     saveSet: (setId, change) =>
       call("POST", `/parent/sets/${id(setId)}`, change),
+    giveAgain: (setId, again) =>
+      call("POST", `/parent/sets/${id(setId)}/again`, again),
     deleteSet: (setId) => call("DELETE", `/parent/sets/${id(setId)}`),
     tryDeal: (kidId, not, set) =>
       call("POST", "/parent/try/deal", { kidId, not, ...(set && { set }) }),

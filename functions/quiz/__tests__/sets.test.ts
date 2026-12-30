@@ -448,13 +448,150 @@ describe("a child who is deleted", () => {
   });
 
   it("takes out names, and not the words they are spelled like", () => {
-    const out = (text: string) => nameOutOf(text, "Sky");
+    const out = (text: string) => nameOutOf(text, ["Sky"]);
     expect(out("Why is the sky blue?")).toBe("Why is the sky blue?");
     expect(out("What did Sky say? “Sky was there.”")).toBe(
       "What did someone say? “Someone was there.”"
     );
     expect(out("Skyler and Sky’s hat")).toBe("Skyler and someone’s hat");
   });
+});
+
+describe("a child with another name", () => {
+  const rename = (name: string, kidId = KID) =>
+    t.bench.parent("PATCH", `/parent/kids/${kidId}`, { name });
+  const ASKED = ownCard(`What did ${NAME} see?`, "She saw a gull by the sea.");
+
+  it("has none of their names sent to Claude", async () => {
+    await saved({ questions: [ASKED] });
+    await rename("Robin");
+    await rename("Wren");
+    const { round } = (await start()).body;
+    t.bench.transcribe.mockResolvedValue(`${NAME} and Robin saw Wren`);
+    await t.bench.ok(
+      t.bench.answer(round, { typed: `${NAME} and Robin saw Wren` })
+    );
+    const sent = JSON.stringify(t.bench.judge.mock.calls);
+    expect(t.bench.judge).toHaveBeenCalled();
+    expect(sent).toContain("What did [name] see?");
+    expect(t.bench.judge.mock.calls[0][2]).toEqual(["Wren", "Robin", NAME]);
+
+    await t.bench.parent("POST", "/parent/sets/another", {
+      topic: `${NAME}'s trip with Robin and Wren`,
+      kidId: KID,
+      asked: [ASKED.say],
+    });
+    const { prompt } = t.bench.claude.mock.calls[0][0];
+    expect(prompt.user).toContain("[name]'s trip with [name] and [name]");
+    expect(prompt.user).not.toMatch(new RegExp(NAME, "i"));
+    // The set says what the grown-up wrote, and nobody is told the old names.
+    const list = await t.bench.parent("GET", "/parent/kids");
+    expect(list.body.kids[0]).toMatchObject({ name: "Wren" });
+    expect(JSON.stringify(list.body)).not.toContain(NAME);
+  });
+
+  it("takes all of them along when they are deleted", async () => {
+    await addSky();
+    await rename("Robin");
+    await rename("Wren");
+    // Robin is what Sky is called now.
+    await rename("Robin", OTHER);
+    const questions = [
+      ASKED,
+      ownCard("Who found the gull?", "Robin found the gull."),
+      ownCard("Who fed the gull?", "Wren fed the gull."),
+    ];
+    await saved({ kidIds: [OTHER], questions });
+    await t.bench.parent("DELETE", `/parent/kids/${KID}`);
+    const { set } = (await t.bench.parent("GET", `/parent/sets/${ID}`)).body;
+    expect(set.questions.map(({ say }: SetCard) => say)[0]).toBe(
+      "What did someone see?"
+    );
+    expect(set.questions.map(({ answer }: SetCard) => answer).slice(1)).toEqual(
+      ["Robin found the gull.", "Someone fed the gull."]
+    );
+  });
+});
+
+describe("giving a set again", () => {
+  const again = (kidIds = [KID], id = ID) =>
+    t.bench.parent("POST", `/parent/sets/${id}/again`, { kidIds });
+  const left = async () =>
+    (await t.bench.parent("GET", `/parent/sets/${ID}`)).body.set.left;
+  const playAll = async () => {
+    let round: RoundView = (await start()).body.round;
+    for (const words of ["6", "6"]) {
+      round = await t.bench.ok(t.bench.answer(round, words));
+    }
+    return round;
+  };
+  const SUMS = [
+    LEGS,
+    ownCard("How many legs do two dogs less a cat have?", "6"),
+  ];
+
+  it("puts all of it back on the line, for whoever has done it", async () => {
+    await addSky();
+    await saved({ kidIds: [KID, OTHER], questions: SUMS });
+    expect(await left()).toEqual({ [KID]: 2, [OTHER]: 2 });
+    const { id } = await playAll();
+    expect(await left()).toEqual({ [KID]: 0, [OTHER]: 2 });
+    expect(await invites()).toMatchObject([{ left: 0 }]);
+
+    t.bench.pass(60_000);
+    expect((await again()).status).toBe(200);
+    expect(await left()).toEqual({ [KID]: 2, [OTHER]: 2 });
+    // Going through the round they did before changes nothing about that.
+    t.bench.pass(60_000);
+    expect((await approve(id)).status).toBe(200);
+    expect(await invites()).toMatchObject([{ left: 2 }]);
+    t.bench.pass(60_000);
+    await playAll();
+    expect(await invites()).toMatchObject([{ left: 0 }]);
+  });
+
+  it("stays given again when it is saved, for those it is still for", async () => {
+    await addSky();
+    await saved({ kidIds: [KID, OTHER], questions: SUMS });
+    await again([KID, OTHER]);
+    const { questions } = (await t.bench.parent("GET", `/parent/sets/${ID}`))
+      .body.set as ParentSet;
+    await saved({ version: 1, kidIds: [OTHER], questions });
+    expect(Object.keys((await home.sets.doc(ID).get()).data()!.again!)).toEqual(
+      [OTHER]
+    );
+  });
+
+  it("is only for a set they have", async () => {
+    expect((await again()).status).toBe(404);
+    await saved();
+    expect((await again(["nobody"])).body).toEqual({ error: "no_kid" });
+    expect((await again([])).status).toBe(400);
+    await home.sets.doc(ID).update({ status: "draft" });
+    expect((await again()).status).toBe(404);
+  });
+});
+
+it("says which set a round is of, and what is left of it", async () => {
+  const six = [1, 2, 3, 4, 5, 6].map((n) =>
+    ownCard(`Which number comes after ${n - 1}?`, String(n))
+  );
+  await saved({ questions: six });
+  let round: RoundView = (await start()).body.round;
+  expect(round.setId).toBe(ID);
+  for (const n of [1, 2, 3, 4, 5]) {
+    round = await t.bench.ok(t.bench.answer(round, String(n)));
+  }
+  expect(round).toMatchObject({ status: "waiting", setId: ID });
+  expect(await invites()).toMatchObject([{ id: ID, left: 1 }]);
+  const rest: RoundView = (await start()).body.round;
+  expect(rest.ask!.say).toBe(six[5].say);
+  // One of ours is of no set.
+  for (const { id } of [rest, round]) {
+    await t.bench.parent("DELETE", `/parent/rounds/${id}`);
+  }
+  const ours = (await t.bench.ipad("POST", `/kids/${KID}/round`)).body.round;
+  expect(ours).not.toHaveProperty("setId");
 });
 
 describe("trying a set out", () => {

@@ -8,7 +8,7 @@ import type { Voice } from "@/lib/quiz/client/speech";
 import type { SetInvite } from "@/lib/quiz/sets";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
-import EndScreen, { recapAloud } from "./EndScreen";
+import EndScreen, { recapAloud, restWords } from "./EndScreen";
 import PlayButton from "./games/PlayButton";
 import HomeScene from "./HomeScene";
 import { drawingsOf } from "./HungLine";
@@ -188,6 +188,11 @@ export default function KidHome({
         value?.sets,
         note || WORDY.includes(kind) ? "crowded" : "usual"
       );
+  // Of the set they have just done some of. There may be more in it.
+  const rest = value?.sets?.find(
+    ({ id, left }) => recap && id === view?.setId && left > 0
+  );
+  const restAloud = rest && `${restWords(rest.title)}?`;
   const aloud = recap
     ? recapAloud(recap)
     : [
@@ -198,11 +203,23 @@ export default function KidHome({
       ]
         .filter(Boolean)
         .join(" ");
+  const [wasRead, setWasRead] = useState<string | null>(null);
   useEffect(() => {
     if (!isShown) return;
-    void voice.say(aloud);
-    return () => voice.hush();
+    let isOver = false;
+    void voice.say(aloud).then((how) => {
+      if (how === "finished" && !isOver) setWasRead(aloud);
+    });
+    return () => {
+      isOver = true;
+      voice.hush();
+    };
   }, [isShown, aloud, voice]);
+  // It is known a little later than the rest, so it is said at the end.
+  const isRestNext = isShown && wasRead === aloud && restAloud;
+  useEffect(() => {
+    if (isRestNext) void voice.say(isRestNext);
+  }, [isRestNext, voice]);
 
   // "Approved!" turns up by itself.
   useVisibilityPause({ onVisible: again, onHidden: voice.hush });
@@ -268,13 +285,15 @@ export default function KidHome({
       {shown(problem)}
     </p>
   );
-  const hear = () => void voice.say(problem ?? aloud);
+  const hear = () =>
+    void voice.say(problem ?? [aloud, restAloud].filter(Boolean).join(" "));
   if (recap) {
     return (
       <EndScreen
         recap={recap}
         isBusy={isStarting}
         onAnother={() => void start()}
+        rest={rest && { title: rest.title, onPick: () => void start(rest) }}
         onHear={hear}
         onLeave={onLeave}
       >

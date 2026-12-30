@@ -95,6 +95,8 @@ export interface RoundView {
   step?: 1 | 2 | 3;
   /** Once the round is sent. Not there from an older function. */
   recap?: Recap;
+  /** The grown-up's set it is of. Not there for one of ours. */
+  setId?: string;
   /**
    * Dunno's own work is what is asked about: "Am I right?" and after. Still
    * there when they have just been through it, with the end of the story.
@@ -175,6 +177,14 @@ export type ApiErrorCode =
   | "busy"
   | "broken";
 
+/**
+ * What came between Claude and a grown-up's set. down: can't be reached, or has
+ * too much to do. unusable: it wrote something that can't be asked. setup: the
+ * two don't understand each other, and trying again won't help.
+ */
+export type NoDraft =
+  "late" | "down" | "no_key" | "no_credit" | "unusable" | "refused" | "setup";
+
 /** `round` comes along whenever there is one to catch up with. */
 export interface ApiError {
   error: ApiErrorCode;
@@ -183,6 +193,8 @@ export interface ApiError {
   questions?: string[];
   /** With "unsettled": the answers still to be looked at. */
   answers?: string[];
+  /** With "no_draft". Not there from an older function, nor when we broke. */
+  reason?: NoDraft;
 }
 
 // ---- The parent's side ----

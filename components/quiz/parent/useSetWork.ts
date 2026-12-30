@@ -9,7 +9,7 @@ import {
   withDoubts,
   type SetEdit,
 } from "@/lib/quiz/client/parentSets";
-import { failureWords } from "@/lib/quiz/client/parentWords";
+import { checkFailedWords, failureWords } from "@/lib/quiz/client/parentWords";
 import {
   SET_PATIENCE_MS,
   type Declined,
@@ -61,10 +61,13 @@ async function draftIt(
   if (reply.ok || Date.now() - began < NEVER_LEFT_MS) return reply;
   if (reply.why !== "offline" && reply.why !== "busy") return reply;
   const found = await lookFor(api, draft.id, began + GIVEN_UP_MS);
-  // It is put away again when it fails, so there is none.
-  return found.ok || found.why !== "not_found"
-    ? found
-    : { ok: false, why: "no_draft" };
+  if (found.ok) return found;
+  // An older function puts it away when it fails, so there is none.
+  if (found.why === "not_found") return { ok: false, why: "no_draft" };
+  // Still at it, long after it must have given up.
+  return found.why === "busy"
+    ? { ok: false, why: "no_draft", reason: "late" }
+    : found;
 }
 
 /** The second look, waited for when another phone has asked for it already. */
@@ -91,8 +94,8 @@ export interface SetWork {
   /** Begins with a set as the function has it, unless it is begun already. */
   begin: (set: ParentSet) => void;
   drop: (id: string) => void;
-  /** Drafts being looked over, and those that couldn't be. */
-  checks: Readonly<Record<string, "on" | "failed" | undefined>>;
+  /** Drafts being looked over, and those that couldn't be, with why. */
+  checks: Readonly<Record<string, "on" | { failed: string } | undefined>>;
   check: (id: string) => void;
   hasUnsaved: boolean;
 }
@@ -130,7 +133,8 @@ export function useSetWork(api: ParentApi): SetWork {
       const reply = await lookOver(api, id);
       isChecking.current.delete(id);
       if (reply.ok) change(id, (edit) => withDoubts(edit, reply.value.set));
-      setChecks((all) => ({ ...all, [id]: reply.ok ? undefined : "failed" }));
+      const how = reply.ok ? undefined : { failed: checkFailedWords(reply) };
+      setChecks((all) => ({ ...all, [id]: how }));
     },
     [api, change]
   );
