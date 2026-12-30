@@ -779,6 +779,15 @@
           ]
         },
         {
+          "source": "/dunno-parent.webmanifest",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
           "source": "/dunno/version.json",
           "headers": [
             {
@@ -788,7 +797,25 @@
           ]
         },
         {
+          "source": "/dunno/parent/version.json",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
           "source": "/dunno-icons/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/dunno-parent-icons/**",
           "headers": [
             {
               "key": "Cache-Control",

@@ -5,7 +5,14 @@ import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import type { ParentRound, Review } from "@/lib/quiz/api";
 import type { Choices } from "@/lib/quiz/client/parentReview";
 import { plural } from "@/lib/quiz/client/parentWords";
-import { LINE, MAIN_BUTTON, NAME, SIDE_BUTTON, TEXT_BUTTON } from "./look";
+import {
+  BLEED,
+  LINE,
+  MAIN_BUTTON,
+  NAME,
+  SIDE_BUTTON,
+  TEXT_BUTTON,
+} from "./look";
 import { MarkWords } from "./Mark";
 import { isStray, swap } from "./stray";
 import { ErrorLine } from "./ui";
@@ -142,7 +149,7 @@ export default function ReviewBar({
 
   return (
     <div
-      className={`sticky bottom-0 -mx-4 border-t bg-[#eef6f2] pt-3 dark:bg-[#0d1b21] ${LINE} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`sticky bottom-0 ${BLEED} border-t bg-[#eef6f2] pt-3 dark:bg-[#0d1b21] ${LINE} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="space-y-2.5">
         {trouble && <ErrorLine>{trouble}</ErrorLine>}

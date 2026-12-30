@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -37,6 +36,7 @@ import ReviewBar from "./ReviewBar";
 import { isStray, LOOK_MS, moved } from "./stray";
 import { KidDot, Pending, Trouble } from "./ui";
 import { useAct } from "./useAct";
+import { useBack } from "./useBack";
 import { useLoad } from "./useLoad";
 import { useSend } from "./useSend";
 import { useWide } from "./useWide";
@@ -97,14 +97,8 @@ export default function RoundReview(props: RoundReviewProps) {
     useCallback(() => api.round(roundId), [api, roundId]),
     ({ round }) => compare(round, false)
   );
-  useEffect(() => {
-    // Left open on the phone: it may have been played on, or decided elsewhere.
-    const back = () => {
-      if (document.visibilityState === "visible") void again();
-    };
-    document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
-  }, [again]);
+  // Left open on the phone: it may have been played on, or decided elsewhere.
+  useBack(again);
   return value ? (
     <Review
       // Sent again since: other questions need looking at now.
@@ -356,7 +350,7 @@ function Review({
       {!isAlone && !picked && <BackTo onClick={onBack}>All rounds</BackTo>}
       {!isWaiting && trouble && (
         // With no bar at the bottom to say it in. Always in sight.
-        <div className="sticky top-2 z-10">
+        <div className="sticky top-[max(0.5rem,env(safe-area-inset-top))] z-10">
           <Trouble>{trouble}</Trouble>
         </div>
       )}

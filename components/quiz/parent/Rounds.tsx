@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import type { ParentKid, RoundSummary } from "@/lib/quiz/api";
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
 import { finalResult, wentWords } from "@/lib/quiz/client/parentReview";
@@ -21,6 +21,7 @@ import {
 import { MarkRow, MarkWords } from "./Mark";
 import { ErrorLine, Heading, KidDot, Pending, Trouble } from "./ui";
 import { useAct } from "./useAct";
+import { useBack } from "./useBack";
 import { useLoad, type Loaded } from "./useLoad";
 import WorryCard from "./WorryCard";
 
@@ -56,14 +57,8 @@ export default function Rounds({ api, kids, onOpen, onChildren }: RoundsProps) {
     void pastAgain();
   }, [waitingAgain, worriesAgain, playingAgain, sentBackAgain, pastAgain]);
 
-  useEffect(() => {
-    // Opened again later in the evening: there may be another.
-    const back = () => {
-      if (document.visibilityState === "visible") again();
-    };
-    document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
-  }, [again]);
+  // Opened again later in the evening: there may be another.
+  useBack(again);
 
   const failure =
     waiting.failure ?? worries.failure ?? playing.failure ?? sentBack.failure;

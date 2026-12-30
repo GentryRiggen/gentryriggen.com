@@ -134,10 +134,11 @@ export const calls = (call: string) =>
 export const REVIEW = "POST /parent/rounds/r1/review";
 
 export async function open() {
-  render(<ParentApp />);
+  const view = render(<ParentApp />);
   await waitFor(() => expect(firebase.watchAuth).toHaveBeenCalled());
   act(() => world.emit({ uid: ADMIN_UID, email: "grown.up@example.test" }));
   await screen.findByRole("navigation", { name: "Pages" });
+  return view;
 }
 /** Robin's round in a list. A worry begins with "Robin," instead. */
 export const ROW = /^Robin(?!,)/;

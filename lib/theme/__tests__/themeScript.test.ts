@@ -5,12 +5,14 @@ import {
   SHIPWRECK_THEME_COLOR,
   BUG_SAFARI_THEME_COLOR,
   WINGWORKS_THEME_COLOR,
+  DUNNO_PARENT_THEME_COLORS,
   DUNNO_THEME_COLOR,
   TERM_THEME_KEY,
   THEME_SCRIPT,
   fixedThemeColor,
   isEverOnwardPath,
 } from "../themeScript";
+import { TERMINAL_THEMES } from "../terminalThemes";
 
 interface Run {
   themeColor: string | null;
@@ -23,7 +25,8 @@ interface Run {
 function run(
   path: string,
   saved: string | null = "dark",
-  savedTermTheme: string | null = null
+  savedTermTheme: string | null = null,
+  isPhoneDark = false
 ): Run {
   const attributes: Record<string, string> = {};
   const removed: string[] = [];
@@ -60,7 +63,7 @@ function run(
         if (key === TERM_THEME_KEY) removed.push(key);
       },
     },
-    { matchMedia: () => ({ matches: false }) },
+    { matchMedia: () => ({ matches: isPhoneDark }) },
     document,
     { pathname: path }
   );
@@ -204,6 +207,25 @@ it("keeps the children's Dunno page its own mint, and not the parent's", () => {
     expect(run(path).themeColor).toBe(DUNNO_THEME_COLOR);
     expect(run(path, "light").themeColor).toBe(DUNNO_THEME_COLOR);
   }
-  expect(run("/dunno/parent", "light").themeColor).toBe("#ffffff");
+  expect(run("/dunno/parent", "light").themeColor).not.toBe(DUNNO_THEME_COLOR);
   expect(fixedThemeColor("/dunno/parent")).toBeNull();
+});
+
+it("has the grown-up's Dunno page light or dark as the phone is", () => {
+  const { light, dark } = DUNNO_PARENT_THEME_COLORS;
+  for (const path of ["/dunno/parent", "/dunno/parent.html"]) {
+    // Whatever the site's own switch was left at.
+    for (const saved of ["light", "dark", null]) {
+      expect(run(path, saved)).toEqual({ themeColor: light, dark: false });
+      expect(run(path, saved, null, true)).toEqual({
+        themeColor: dark,
+        dark: true,
+      });
+    }
+  }
+  // And it leaves the home page's colours alone.
+  const other = TERMINAL_THEMES.find(({ mode }) => mode === "dark")!;
+  expect(run("/dunno/parent", "dark", other.id).droppedTermTheme).toBe(
+    undefined
+  );
 });
