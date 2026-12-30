@@ -51,5 +51,9 @@ jobs:
         run: npm ci --ignore-scripts --prefix functions/quiz
       - name: 🔎 Types
         run: npm run type-check --prefix functions/quiz
+      # They build Dunno's sentences with the function's own code, so the site's type
+      # check, which has none of the function's packages, leaves them out.
+      - name: 🔎 Types of the lines he records
+        run: npx --no-install tsc -p scripts/quiz/voice
       - name: 🎙️ Tests, and the build from the layout that is uploaded
         run: npm run test:quiz
