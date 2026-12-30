@@ -17,7 +17,7 @@ export const GRADE_1_NUMBERS: Question[] = [
     otherWay:
       "Nell has 3 red beads and 3 blue beads. Which of these is the same number of beads?",
     hint: "First, work out 3 and 3. Then try the others, one at a time.",
-    answer: "4 and 2. 3 and 3 make 6, and 4 and 2 make 6, too.",
+    answer: "4 and 2. 3 and 3 make 6, and 4 and 2 also make 6.",
     lesson: {
       open: "Different numbers can make the same amount. Let's find some of them.",
       openAgain:
@@ -29,7 +29,7 @@ export const GRADE_1_NUMBERS: Question[] = [
           answer: "4. 2 and 2 make 4.",
         },
         {
-          ask: tapAsk("Which of these makes 4, too?", [
+          ask: tapAsk("Which of these also makes 4?", [
             "2 and 1",
             "3 and 2",
             "*3 and 1",
@@ -101,7 +101,7 @@ export const GRADE_1_NUMBERS: Question[] = [
     },
     hint: "Put up 5 fingers, and then fold some of them down. How many are up, and how many are down?",
     answer:
-      "It could be 3 and 2. It could be 4 and 1, too. Both hands have to make 5 together.",
+      "It could be 3 and 2. It could also be 4 and 1. Both hands have to make 5 together.",
     lesson: {
       open: "You can take a number apart in more than one way. Let's try out a few.",
       openAgain:
@@ -129,7 +129,7 @@ export const GRADE_1_NUMBERS: Question[] = [
             expected: { kind: "number", value: 5 },
           },
           hint: "Hold up 6 fingers, and fold down 1.",
-          answer: "5. 1 and 5 make 6, too. So there is more than one way.",
+          answer: "5. 1 and 5 also make 6. So there is more than one way.",
         },
       ],
     },
@@ -1743,7 +1743,7 @@ export const GRADE_1_NUMBERS_MUDDLES: Muddle[] = [
       expected: { kind: "number", value: 4 },
     },
     oh: "Oh! 4. When I give nuts away, I have fewer of them, too.",
-    look: "10 take away 4 is 6, and 2 and 4 more is 6, too.",
+    look: "10 take away 4 is 6, and 2 and 4 more is also 6.",
   },
   {
     questionId: "multiply-divide-2-003",
