@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { monthBoat } from "./support/boats";
+import { levelsBoat, monthBoat } from "./support/boats";
 import {
   ASKS,
   CODE,
@@ -770,6 +770,40 @@ test("their boat has a room for everything, and starts a round", async ({
   await look(page);
   await go.click();
   await expect(page.getByTestId("passage")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a napping room is woken, and one is asked for", async ({ page }) => {
+  const errors = watch(page);
+  const stub = await stubDunno(page, { boat: levelsBoat() });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await look(page);
+  await page.getByRole("button", { name: "My boat" }).click();
+  await expect(question(page, "My boat")).toBeVisible();
+  const heard = async () => (await said(page)).join(" ");
+  await expect
+    .poll(heard)
+    .toContain("You’re ready for harder ones: Word meaning!");
+  const card = page.getByRole("dialog");
+  for (const [room, wish, answer] of [
+    ["Place value", "Wake it up", "It’s awake! I’ll ask you about it again."],
+    ["Working it out", "Ask me one next time", "I’ll ask you one next time."],
+  ]) {
+    await look(page);
+    await page.getByRole("button", { name: new RegExp(`^${room}`) }).click();
+    await look(page);
+    await card.getByRole("button", { name: wish }).click();
+    await expect(card).toContainText(answer);
+    await expect.poll(heard).toContain(answer);
+    await look(page);
+    await card.getByRole("button", { name: "Back to my boat" }).click();
+    await expect(card).toHaveCount(0);
+  }
+  expect(stub.wishes).toEqual([
+    "robin wake place-value",
+    "robin ask inference",
+  ]);
   expect(errors).toEqual([]);
 });
 

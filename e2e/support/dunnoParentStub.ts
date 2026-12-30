@@ -1,15 +1,23 @@
 import type { Page } from "@playwright/test";
 import { ADMIN_UID } from "../../lib/analytics/admin";
-import type { ParentRound, Review, RoundItem } from "../../lib/quiz/api";
+import type {
+  ParentKid,
+  ParentRound,
+  Review,
+  RoundItem,
+} from "../../lib/quiz/api";
 import type { GrownBoat } from "../../lib/quiz/boat/view";
 import {
   answer,
   item,
   round,
 } from "../../lib/quiz/client/__tests__/parentFixtures";
+import type { KidChange } from "../../lib/quiz/client/parentApi";
 import { SKILL_IDS } from "../../lib/quiz/client/parentWords";
+import { AWAKE_DAYS, type Nap } from "../../lib/quiz/levels/view";
 import { LOCAL_PORT } from "../../lib/quiz/localPort";
 import type { ParentSet } from "../../lib/quiz/sets";
+import type { SkillId } from "../../lib/quiz/types";
 import { answerSets, type SetsStub } from "./dunnoSetsStub";
 
 /**
@@ -231,13 +239,44 @@ export const twoWorries = (): ParentRound => {
   });
 };
 
+/** As the function does it: only some of the levels may be in it. */
+function changedKid(kid: ParentKid, change: KidChange): ParentKid {
+  const { levels = {}, ...rest } = change;
+  const by = "grown_up" as const;
+  const moves = (Object.keys(levels) as SkillId[]).map((skill) => ({
+    skill,
+    from: kid.levels[skill],
+    to: levels[skill] ?? null,
+    at: Date.now(),
+    by,
+  }));
+  return {
+    ...kid,
+    ...rest,
+    levels: { ...kid.levels, ...levels },
+    ...(kid.moves && { moves: [...kid.moves, ...moves] }),
+  };
+}
+
+function withNap(boat: GrownBoat, skill: SkillId, isAwake: boolean): GrownBoat {
+  const until = Date.now() + AWAKE_DAYS * 24 * 60 * 60 * 1000;
+  const nap: Nap = isAwake ? { is: "awake", until } : { is: "resting" };
+  const { skills, sees } = boat;
+  const room = { ...sees.rooms[skill], isResting: !isAwake };
+  return {
+    ...boat,
+    skills: { ...skills, [skill]: { ...skills[skill], nap } },
+    sees: { ...sees, rooms: { ...sees.rooms, [skill]: room } },
+  };
+}
+
 export async function stubParent(
   page: Page,
   {
     round: start = madeUpRound(),
     kids: startKids = KIDS,
     past = [],
-    boat = null,
+    boat: startBoat = null,
     sets = [],
   }: {
     round?: ParentRound;
@@ -250,6 +289,7 @@ export async function stubParent(
   } = {}
 ): Promise<ParentStub> {
   let kids = startKids;
+  let boat = startBoat;
   const stub: ParentStub = {
     round: start,
     looks: [],
@@ -333,11 +373,20 @@ export async function stubParent(
       case "GET /parent/rounds/r1":
         return reply({ round: now });
       case "PATCH /parent/kids/robin": {
-        const change = request.postDataJSON() as object;
+        const change = request.postDataJSON() as KidChange;
         stub.changes.push(change);
         kids = kids.map((kid) =>
-          kid.id === "robin" ? { ...kid, ...change } : kid
+          kid.id === "robin" ? changedKid(kid as ParentKid, change) : kid
         );
+        return reply({});
+      }
+      case "POST /parent/kids/robin/wake": {
+        const { skill, isAwake } = request.postDataJSON() as {
+          skill: SkillId;
+          isAwake: boolean;
+        };
+        stub.changes.push({ wake: skill, isAwake });
+        if (boat) boat = withNap(boat, skill, isAwake);
         return reply({});
       }
       case "GET /parent/audio/best-bark":

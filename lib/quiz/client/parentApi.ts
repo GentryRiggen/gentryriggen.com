@@ -78,6 +78,12 @@ export interface ParentApi {
   deleteKid(id: string): Promise<ParentReply<object>>;
   /** Their boat, and what it says to a grown-up. */
   boat(kidId: string): Promise<ParentReply<GrownBoat>>;
+  /** Wakes a skill that rests, or lets it rest again. */
+  wake(
+    kidId: string,
+    skill: SkillId,
+    isAwake: boolean
+  ): Promise<ParentReply<object>>;
   pairCode(): Promise<ParentReply<{ code: string; expiresAt: number }>>;
   devices(): Promise<ParentReply<{ devices: Device[] }>>;
   unpair(id: string): Promise<ParentReply<object>>;
@@ -233,6 +239,8 @@ export function createParentApi(base: string, session: Session): ParentApi {
       const zone = encodeURIComponent(zoneHere());
       return call("GET", `/parent/kids/${id(kidId)}/boat?zone=${zone}`);
     },
+    wake: (kidId, skill, isAwake) =>
+      call("POST", `/parent/kids/${id(kidId)}/wake`, { skill, isAwake }),
     pairCode: () => call("POST", "/parent/pair-code"),
     devices: () => call("GET", "/parent/devices"),
     unpair: (deviceId) => call("DELETE", `/parent/devices/${id(deviceId)}`),

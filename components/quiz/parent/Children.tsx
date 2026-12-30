@@ -191,6 +191,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
                   <KidForm
                     start={kid}
                     isNew={false}
+                    isMoving={kid.moves !== undefined}
                     questions={questions}
                     history={historyOf(kid.id)}
                     isBusy={isBusy}

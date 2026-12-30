@@ -38,6 +38,8 @@ import { ErrorLine, Fold } from "./ui";
 interface KidFormProps {
   start: KidFields;
   isNew: boolean;
+  /** The function moves levels by itself. An older one doesn't. */
+  isMoving?: boolean;
   /** null until they are here: then nothing is said about them. */
   questions: Question[] | null;
   /** How each skill has gone, to choose its level by. */
@@ -69,6 +71,7 @@ const ENOUGH = 5;
 export default function KidForm({
   start,
   isNew,
+  isMoving = false,
   questions,
   history,
   isBusy,
@@ -143,6 +146,8 @@ export default function KidForm({
         <p className={`text-[0.95rem] ${SOFT}`}>
           Each skill has its own level, so they can be ahead in one and behind
           in another.
+          {isMoving &&
+            " Levels move a step at a time as you approve rounds. What you set here always wins, and won’t go down for two weeks."}
         </p>
         <div className="flex flex-wrap items-center gap-2 pb-1">
           <span className="w-full text-[0.95rem] sm:w-auto">
