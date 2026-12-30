@@ -118,7 +118,8 @@ export class SeaScene {
     private readonly stock: Stock,
     private readonly specks: Specks,
     noise: Texture,
-    renderer: WebGLRenderer
+    renderer: WebGLRenderer,
+    font: string
   ) {
     const { scene } = this;
     const look = LOOKS[world.sea.id];
@@ -280,7 +281,7 @@ export class SeaScene {
       this.stand(postM, 0, 0, 0, 0, sign);
       sign.position.set(p.x, world.ground(p.x, p.z), p.z);
       const n = kinds.indexOf(p.kind) + 1;
-      const disc = roundel(n);
+      const disc = roundel(n, font);
       this.keep(disc.map);
       const face = new Mesh(
         this.keep(new CircleGeometry(2.4, 36)),
@@ -778,7 +779,7 @@ export class SeaScene {
 }
 
 /** A race-number roundel, with the stars won under it. */
-function roundel(n: number) {
+function roundel(n: number, font: string) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const c = canvas.getContext("2d")!;
@@ -798,7 +799,7 @@ function roundel(n: number) {
     c.fillStyle = "#12343b";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = '130px "Shrikhand", "Arial Black", sans-serif';
+    c.font = `130px ${font}`;
     c.fillText(String(n), 122, 112);
     for (let i = 0; i < 3; i += 1) {
       c.fillStyle = i < stars ? "#ffb52e" : "#cfc3a8";

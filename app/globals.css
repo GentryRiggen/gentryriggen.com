@@ -4816,3 +4816,78 @@ button:focus-visible {
     opacity: 0;
   }
 }
+
+/* Tide's Out */
+@keyframes to-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+.to-rise {
+  /* Not `both`: a held transform would pin what is fixed inside it. */
+  animation: to-rise 0.26s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+}
+@keyframes to-shout {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-9deg);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.12) rotate(-4deg);
+  }
+  28%,
+  72% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) rotate(-4deg);
+  }
+}
+.to-shout {
+  animation: to-shout 1.3s ease-out both;
+}
+@keyframes to-away {
+  to {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+}
+.to-away {
+  animation: to-away 0.5s ease-in forwards;
+}
+@keyframes to-star {
+  from {
+    opacity: 0;
+    transform: scale(2.6) rotate(-50deg);
+  }
+}
+.to-star1,
+.to-star2,
+.to-star3 {
+  animation: to-star 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) 0.18s backwards;
+}
+.to-star2 {
+  animation-delay: 0.44s;
+}
+.to-star3 {
+  animation-delay: 0.7s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .to-rise,
+  .to-star1,
+  .to-star2,
+  .to-star3 {
+    animation: none;
+  }
+  .to-shout {
+    animation: none;
+    transform: rotate(-4deg);
+  }
+  .to-away {
+    animation-duration: 0.01s;
+  }
+}

@@ -87,6 +87,8 @@ export class Engine {
   /** Set for one step by the horn. */
   private isPing = false;
   isCalm = false;
+  /** For the numbers on the posts. */
+  font = "sans-serif";
   isPaused = false;
   /** Where the mirror goes on the page (px), in a run from the wave. */
   mirror: { x: number; y: number; w: number; h: number } | null = null;
@@ -201,7 +203,8 @@ export class Engine {
       this.stock,
       this.specks,
       this.noise,
-      this.renderer
+      this.renderer,
+      this.font
     );
     this.renderer.toneMappingExposure = this.view.look.exposure;
     this.view.scene.add(
