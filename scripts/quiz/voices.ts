@@ -44,6 +44,20 @@ const PACE: Record<VoiceId, { said: number; passage: number }> = {
   woman: { said: 0.8, passage: 0.7 },
   man: { said: 1.03, passage: 0.9 },
 };
+/**
+ * Sentences that came out as other words, and at another pace didn't: "Pip hit
+ * his bone". --check finds them.
+ */
+const RETAKES: Record<VoiceId, Record<string, number>> = {
+  woman: {
+    "Pip hid his bone in a sock.": 0.74,
+    "Wood is good at floating.": 0.74,
+    "Clocks are odd.": 0.7,
+    "Act it out.": 0.9,
+    "sing to its pups": 0.9,
+  },
+  man: {},
+};
 const BITS_A_SECOND = 20_000;
 /** Raise it when audio.ts makes something else of the same voice. */
 const MIX = 1;
@@ -84,7 +98,8 @@ async function record(id: VoiceId, lines: Line[]) {
     }
     const { sounds, starts } = reading;
     for (const word of reading.unsure) unsure.set(word, line.text);
-    const pace = PACE[id][line.isPassage ? "passage" : "said"];
+    const pace =
+      RETAKES[id][line.text] ?? PACE[id][line.isPassage ? "passage" : "said"];
     const take = createHash("sha256")
       .update([voice, sounds, pace, BITS_A_SECOND, MIX].join("|"))
       .digest("hex")

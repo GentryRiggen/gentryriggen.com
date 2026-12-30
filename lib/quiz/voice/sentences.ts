@@ -32,6 +32,8 @@ export function sentencesOf(text: string): Sentence[] {
     const next = words[i + 1];
     const isEnd =
       next === undefined ||
+      // "You've got this one now: 7 plus 8 is 15." Any sum may follow.
+      /[a-z]:$/.test(word) ||
       (ENDS.test(word) &&
         !SHORT.test(word) &&
         // "Stop!" said Max.

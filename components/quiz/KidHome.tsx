@@ -8,6 +8,7 @@ import type { Voice } from "@/lib/quiz/client/speech";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
 import EndScreen, { recapAloud } from "./EndScreen";
+import PlayButton from "./games/PlayButton";
 import HomeScene from "./HomeScene";
 import { drawingsOf } from "./HungLine";
 import { usePatient } from "./usePatient";
@@ -19,6 +20,8 @@ interface KidHomeProps {
   voice: Voice;
   /** The round just finished here, so it needn't be asked for. */
   finished: RoundView | null;
+  /** They have just come out of one that isn't done: they are asked first. */
+  hasStopped?: boolean;
   /** Settles when their name has been said. */
   named: Promise<unknown>;
   /** `isNew`: started just now, not come back to. */
@@ -26,13 +29,23 @@ interface KidHomeProps {
   onLeave: () => void;
   /** To the bottles, for another ink. */
   onInk: () => void;
+  /** To the games. */
+  onPlay: () => void;
   onRefused: (failure: Failure) => void;
 }
 
 const CHECK_AGAIN_MS = 20_000;
 
 type Kind =
-  "start" | "back" | "redo" | "sent" | "full" | "approved" | "rest" | "nothing";
+  | "start"
+  | "open"
+  | "back"
+  | "redo"
+  | "sent"
+  | "full"
+  | "approved"
+  | "rest"
+  | "nothing";
 
 const HONEST =
   "A computer checks your answers. Sometimes it gets it wrong, and that’s okay.";
@@ -47,6 +60,13 @@ const SCREENS: Record<
     title: (name) => `Hi, ${name}!`,
     words: ["Don’t know? Just say so. That’s the good part.", HONEST],
     go: "Let’s go",
+  },
+  // Half done, and kept as it is.
+  open: {
+    pose: "idle",
+    title: (name) => `Hi, ${name}!`,
+    words: ["Your questions are right where you left them."],
+    go: "Carry on",
   },
   back: {
     pose: "up",
@@ -129,10 +149,12 @@ export default function KidHome({
   api,
   voice,
   finished,
+  hasStopped = false,
   named,
   onRound,
   onLeave,
   onInk,
+  onPlay,
   onRefused,
 }: KidHomeProps) {
   const [isStarting, setIsStarting] = useState(false);
@@ -156,11 +178,12 @@ export default function KidHome({
   const isLoaded = value !== null || finished !== null;
 
   // Straight back to where they were. Only a new "another go" is announced.
-  const isResumed =
+  const isBegun =
     view !== null &&
     isPlaying(view) &&
     (view.status === "open" || view.index > 0 || view.feedback !== undefined);
-  const kind = instead ?? kindOf(view, finished !== null);
+  const isResumed = isBegun && !hasStopped;
+  const kind = instead ?? (isBegun ? "open" : kindOf(view, finished !== null));
   const isShown = isLoaded && !isResumed;
 
   useEffect(() => {
@@ -198,6 +221,7 @@ export default function KidHome({
 
   async function start() {
     voice.hush();
+    if (kind === "open" && view) return onRound(view, false);
     if (kind === "redo" && view) return onRound(view, true);
     setIsStarting(true);
     setProblem(null);
@@ -253,6 +277,7 @@ export default function KidHome({
       onLeave={onLeave}
       onInk={onInk}
       onHear={hear}
+      play={<PlayButton onPlay={onPlay} />}
       action={
         go ? { words: go, isBusy: isStarting, onPress: start } : undefined
       }

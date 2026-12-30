@@ -5,8 +5,10 @@ import { THIS_IS_ME } from "@/lib/quiz/client/notes";
 import type { Voice } from "@/lib/quiz/client/speech";
 import { saveVoiceFor, voiceFor } from "@/lib/quiz/client/voiceChoice";
 import { CAST, VOICE_IDS, type VoiceId } from "@/lib/quiz/voice/cast";
-import { SpeakerIcon } from "./icons";
+import { SpeakerIcon, TickIcon } from "./icons";
+import Drawn from "./ink/Drawn";
 import { SLAB } from "./look";
+import { useStray } from "./useStray";
 
 interface VoicePickProps {
   kidId: string;
@@ -15,6 +17,7 @@ interface VoicePickProps {
 
 /** Whose voice Dunno has for this child. A tap picks it and lets it speak. */
 export default function VoicePick({ kidId, voice }: VoicePickProps) {
+  const isStray = useStray();
   const [picked, setPicked] = useState(() => voiceFor(kidId));
 
   function pick(id: VoiceId) {
@@ -26,21 +29,29 @@ export default function VoicePick({ kidId, voice }: VoicePickProps) {
   }
 
   return (
-    <div role="group" aria-label="Pick my voice" className="flex gap-3">
+    <div
+      role="group"
+      aria-label="My voice"
+      className="flex justify-center gap-3"
+    >
       {VOICE_IDS.map((id) => (
         <button
           key={id}
           type="button"
           aria-pressed={id === picked}
-          onClick={() => pick(id)}
-          className={`${SLAB} inline-flex min-h-14 items-center gap-2.5 rounded-full border-[3px] border-dunno-ink px-5 text-xl font-semibold ${
-            id === picked
-              ? "bg-dunno-ink text-white"
-              : "bg-dunno-page text-dunno-ink"
+          onClick={() => {
+            if (!isStray()) pick(id);
+          }}
+          className={`${SLAB} relative isolate flex min-h-15 items-center gap-2.5 px-4 text-lg font-bold sm:px-6 sm:text-2xl dunno-low:sm:text-lg ${
+            id === picked ? "text-dunno-ink" : "text-dunno-line"
           }`}
         >
-          <SpeakerIcon className="size-7" />
+          {id === picked && (
+            <Drawn fill="fill-dunno-page" pen={5} corner={20} />
+          )}
+          <SpeakerIcon className="size-7 shrink-0" />
           {CAST[id].label}
+          {id === picked && <TickIcon className="size-5 shrink-0" />}
         </button>
       ))}
     </div>

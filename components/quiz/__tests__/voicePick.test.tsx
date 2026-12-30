@@ -5,6 +5,7 @@ import { CAST, DEFAULT_VOICE } from "@/lib/quiz/voice/cast";
 import VoicePick from "../VoicePick";
 
 beforeEach(() => localStorage.clear());
+afterEach(() => jest.restoreAllMocks());
 
 it("lets a child hear a voice, and keeps the one they tapped last", () => {
   const voice = {
@@ -17,6 +18,11 @@ it("lets a child hear a voice, and keeps the one they tapped last", () => {
     screen.getByRole("button", { name })
   );
   expect(high).toHaveAttribute("aria-pressed", "true");
+  // A tap that was meant for the screen before does nothing.
+  fireEvent.click(low);
+  expect(voice.say).not.toHaveBeenCalled();
+  const later = Date.now() + 1_000;
+  jest.spyOn(Date, "now").mockReturnValue(later);
   fireEvent.click(low);
   expect(low).toHaveAttribute("aria-pressed", "true");
   expect(high).toHaveAttribute("aria-pressed", "false");

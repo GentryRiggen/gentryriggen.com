@@ -340,6 +340,6 @@ export async function readingOf(
     sounds = sounds.trimEnd() + after;
   }
   // A choice is seldom a whole sentence, and is said as one.
-  if (!/[.!?…][”]*$/.test(sounds)) sounds = `${sounds.replace(/[,;:—]$/, "")}.`;
+  if (!/[.!?…:][”]*$/.test(sounds)) sounds = `${sounds.replace(/[,;—]$/, "")}.`;
   return { sounds, starts, unsure };
 }

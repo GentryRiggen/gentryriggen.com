@@ -4726,7 +4726,50 @@ button:focus-visible {
   transform-box: fill-box;
   transform-origin: center;
 }
+/* Ledges (components/quiz/games/ledges): ink flies up where he lands, */
+@keyframes dunno-fleck {
+  0% {
+    transform: translateX(0);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(52px) scale(0.4);
+  }
+}
+/* a wrong ledge comes apart, */
+@keyframes dunno-crumb {
+  to {
+    opacity: 0;
+    transform: translateY(260px) rotate(70deg);
+  }
+}
+/* the answer he stands on is let go, and the next ones are hung up. */
+@keyframes dunno-letgo {
+  to {
+    opacity: 0;
+    transform: translateY(70px) rotate(9deg);
+  }
+}
+.dunno-fleck {
+  animation: dunno-fleck 0.5s cubic-bezier(0.1, 0.7, 0.4, 1) forwards;
+}
+.dunno-crumb {
+  animation: dunno-crumb 0.65s 0.35s cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dunno-letgo {
+  animation: dunno-letgo 0.45s 0.3s ease-in forwards;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
 @media (prefers-reduced-motion: reduce) {
+  .dunno-fleck,
+  .dunno-crumb,
+  .dunno-letgo,
   .dunno-fill,
   .dunno-soak,
   .dunno-sip,
@@ -4755,8 +4798,11 @@ button:focus-visible {
   .dunno-pin {
     animation: none;
   }
-  /* It is swallowed already. */
-  .dunno-gulp {
+  /* It is swallowed already, or gone. */
+  .dunno-gulp,
+  .dunno-fleck,
+  .dunno-crumb,
+  .dunno-letgo {
     opacity: 0;
   }
 }

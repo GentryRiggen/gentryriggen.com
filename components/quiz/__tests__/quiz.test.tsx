@@ -244,7 +244,7 @@ describe("getting in", () => {
       await settle();
       expect(screen.getByText("Hi, Sky!")).toBeInTheDocument();
       expect(screen.queryByText(ASK.say)).toBeNull();
-      expect(lastOf(say)).toMatch(/^I ask, you tell me/);
+      expect(lastOf(say)).toMatch(/^Don’t know\? Just say so\./);
       tap(button("Not Sky?"));
       await settle();
     }
@@ -275,7 +275,7 @@ describe("getting in", () => {
     say.mockClear();
     tap(button("Hear it again"));
     // All but the name: it has no clip, and never gets one.
-    expect(lastOf(say)).toMatch(/^I ask, you tell me.*that’s okay\.$/);
+    expect(lastOf(say)).toMatch(/^Don’t know\? Just say so\..*that’s okay\.$/);
     api.start.mockResolvedValueOnce({ ok: false, why: "offline" });
     tap(button("Let’s go"));
     await settle();
@@ -357,7 +357,7 @@ describe("before and after a round", () => {
 
   it("goes on to another round while the last one waits", async () => {
     const { api, say } = await play(view({ status: "waiting", ask: null }));
-    expect(lastOf(say)).toBe("Hi, Robin! Teach me some more?");
+    expect(lastOf(say)).toBe("Teach me some more?");
     tap(button("Let’s go"));
     await settle();
     expect(api.start).toHaveBeenCalledWith("robin");
@@ -425,7 +425,7 @@ describe("a round's end", () => {
     expect(screen.getByText("Why seeds need water")).toBeInTheDocument();
     // All of it is for those who can't read it, too.
     expect(lastOf(say)).toMatch(
-      /^Today you taught me\. 7 and 3 .*come back to these\. why seeds.*grown-up can hear all of it\.$/
+      /^Today you taught me\. 7 and 3 .*come back to these\. Why seeds.*grown-up can hear all of it\.$/
     );
     tap(button("Another round"));
     await settle();
