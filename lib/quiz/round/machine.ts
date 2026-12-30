@@ -9,7 +9,7 @@ export type Stage =
   /** A right first tap may be luck, so a second question has to agree. */
   | { at: "prove" }
   | { at: "lesson"; step: 0 | 1 | 2; tries: 0 | 1 }
-  /** `right`: one check of a tapped question is right already. */
+  /** Which check. `right` is only in rounds begun before 1.3.0. */
   | { at: "check"; pass: 0 | 1 | 2; right?: 1; again?: true }
   | { at: "done"; result: Result };
 
@@ -53,8 +53,8 @@ interface Advance {
   feedback: Feedback;
 }
 
-/** How many extra goes one item gives. They keep it to 12 answers. */
-const EXTRA_GOES = 2;
+/** How many extra goes one item gives, before the parent listens instead. */
+const EXTRA_GOES = 1;
 /** After this many lessons in a round, later misses get the answer instead. */
 const LESSONS_A_ROUND = 2;
 
@@ -87,29 +87,15 @@ function nearMiss(
   return to(next, again, "once_more");
 }
 
-/** Two of a tapped question's three checks must be right. */
-function afterTappedCheck(
-  item: Item,
-  stage: Extract<Stage, { at: "check" }>,
-  isRight: boolean
-): Advance {
-  const { pass, right = 0 } = stage;
-  const missed = pass - right;
-  if (isRight && right === 1) return finish(item, "learned", "yes");
-  if (!isRight && missed === 1) return finish(item, "not_yet", "answer");
-  const next: Stage = {
-    at: "check",
-    pass: pass === 0 ? 1 : 2,
-    ...((isRight || right === 1) && { right: 1 }),
-  };
-  return to(item, next, isRight ? "yes" : "explain_again");
-}
-
 /**
- * What one answer does to an item. An item is done within 12 answers, or 13
- * when the machine failed once. The first two extra goes are the same for
- * "unheard" as for "unclear"; after them an "unclear" is a miss, and an
- * "unheard" goes to the parent at once, so it can only make an item shorter.
+ * What one answer does to an item. An item is done within 6 answers, or 7 when
+ * the machine failed once: with up to 12, one hard question took ten minutes.
+ *
+ * "I don't know" asks to be taught, so it gets all three steps of the lesson. A
+ * child who tried and missed gets the last one, which is the nearest to the
+ * answer. Then one check, and what is missed comes back another day.
+ *
+ * What nobody could make out is never a miss: it may well have been right.
  */
 export function advance(
   item: Item,
@@ -140,23 +126,25 @@ export function advance(
   }
 
   let next = item;
-  let heard: Verdict;
-  if (verdict !== "unclear" && verdict !== "unheard") {
-    heard = verdict;
-  } else {
+  if (verdict === "unclear" || verdict === "unheard") {
     next = { ...item, unclear: item.unclear + 1 };
     if (next.unclear <= EXTRA_GOES) return to(next, stage, "say_again");
-    next.listen = true;
-    // Silence is never a wrong answer.
-    if (verdict === "unheard") return finish(next, "needs_parent", "move_on");
-    heard = "wrong";
+    if (stage.at !== "lesson") {
+      return finish({ ...next, listen: true }, "needs_parent", "move_on");
+    }
   }
+  // In a lesson it is explained like a miss, and the lesson goes on.
+  const heard: Verdict = verdict === "unheard" ? "unclear" : verdict;
   const isRight = heard === "right";
   const isNearMiss = heard === "close" && kind === "readAloud";
   const teach = () =>
     lessonsSoFar >= LESSONS_A_ROUND
       ? finish(next, "not_yet", "answer")
-      : to(next, { at: "lesson", step: 0, tries: 0 }, "lesson");
+      : to(
+          next,
+          { at: "lesson", step: heard === "dont_know" ? 0 : 2, tries: 0 },
+          "lesson"
+        );
 
   switch (stage.at) {
     case "ask": {
@@ -175,24 +163,17 @@ export function advance(
         ? finish(next, next.isRedo ? "learned" : "knew", "yes")
         : teach();
     case "lesson": {
-      // A wrong tap is never followed by the same choices with one gone.
-      const mayTryAgain = stage.tries === 0 && !(isTapped && heard === "wrong");
-      if (!isRight && mayTryAgain) {
-        return to(next, { ...stage, tries: 1 }, "hint");
-      }
+      // The one that a review in the other wording didn't use last time.
       const after: Stage =
         stage.step === 2
-          ? { at: "check", pass: 0 }
+          ? { at: "check", pass: next.wording }
           : { at: "lesson", step: stage.step === 0 ? 1 : 2, tries: 0 };
       return to(next, after, isRight ? "yes" : "step_answer");
     }
     case "check": {
-      if (isTapped) return afterTappedCheck(next, stage, isRight);
       if (isRight) return finish(next, "learned", "yes");
       if (isNearMiss) return nearMiss(next, stage);
-      return stage.pass === 0
-        ? to(next, { at: "check", pass: 1 }, "explain_again")
-        : finish(next, "not_yet", "answer");
+      return finish(next, "not_yet", "answer");
     }
   }
 }

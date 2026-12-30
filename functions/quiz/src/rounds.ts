@@ -1,13 +1,20 @@
 import type { RoundView } from "@/lib/quiz/api";
-import { planRound } from "@/lib/quiz/round/plan";
+import { nextSeen, planRound, type Seen } from "@/lib/quiz/round/plan";
 import { questionById } from "@/lib/quiz/curriculum";
 import { forget } from "./clips";
-import type { App, Family, FamilyDoc, Hold } from "./db";
+import type { App, Family, FamilyDoc, Hold, RoundDoc } from "./db";
 import { Refusal } from "./http";
 import { repaired, served, viewOf } from "./play";
+import { resultOf } from "./review";
 
 /** For the whole family, so a stuck iPad can't run up a bill. */
 export const ANSWERS_A_DAY = 300;
+
+/**
+ * Rounds of one child's that may wait for the grown-up. Playing on never waits
+ * for them, but nobody goes through ten rounds in one evening.
+ */
+export const MOST_WAITING = 3;
 
 const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
 
@@ -28,13 +35,26 @@ export function dropHold(tx: Tx, home: Family, hold: Hold | null) {
   return hold?.clipPath ?? null;
 }
 
-/** The child's newest round, put right if its questions have changed. */
+const isPlaying = (round: RoundDoc | undefined) =>
+  round?.status === "open" || round?.status === "redo";
+
+/**
+ * The round a child is on, put right if its questions have changed: the one
+ * they are in the middle of, else one that was sent back, else the newest.
+ */
 async function newestRound(app: App, home: Family, tx: Tx, kidId: string) {
   const kidRef = home.kids.doc(kidId);
   const kid = (await tx.get(kidRef)).data();
   if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
-  const ref = kid.roundId ? home.rounds.doc(kid.roundId) : null;
-  const stored = ref && (await tx.get(ref)).data();
+  let ref = kid.roundId ? home.rounds.doc(kid.roundId) : null;
+  let stored = ref && (await tx.get(ref)).data();
+  if (ref && !isPlaying(stored)) {
+    const back = await tx.get(
+      home.rounds.where("kidId", "==", kidId).where("status", "==", "redo")
+    );
+    const again = back.docs.find((doc) => !doc.data().isDeleting);
+    if (again) [ref, stored] = [again.ref, again.data()];
+  }
   if (!ref || !stored || stored.isDeleting) return { kidRef, kid, round: null };
   const round = repaired(ref.id, stored, app.now());
   /** Returns the recording that is left over, if any. */
@@ -61,7 +81,19 @@ export async function currentRound(
   return view;
 }
 
-/** The round being played, or a new one once the last is approved. */
+/** What rounds nobody has gone through yet say about their questions. */
+function seenIn(round: RoundDoc, now: number): Seen[] {
+  return round.items.flatMap((item) => {
+    const result = round.changed[item.questionId] ?? resultOf(item);
+    if (!result) return [];
+    // Until somebody listens to it, asking the same again helps nobody.
+    const known = result === "needs_parent" ? "learned" : result;
+    const at = round.sentAt ?? now;
+    return [nextSeen(item.questionId, known, item.wording, at)];
+  });
+}
+
+/** The round being played, or a new one, unless too many are waiting. */
 export async function startRound(
   app: App,
   home: Family,
@@ -70,17 +102,24 @@ export async function startRound(
   const { outcome, orphan } = await app.db.runTransaction(async (tx) => {
     const only = (outcome: RoundView | Refusal) => ({ outcome, orphan: null });
     const newest = await newestRound(app, home, tx, kidId);
-    if (newest.round && newest.round.status !== "approved") {
-      const orphan = newest.save();
-      const isWaiting = newest.round.status === "waiting";
-      return {
-        outcome: isWaiting
-          ? new Refusal(409, "waiting", { round: newest.view })
-          : newest.view,
-        orphan,
-      };
+    if (newest.round && isPlaying(newest.round)) {
+      return { outcome: newest.view, orphan: newest.save() };
     }
     const now = app.now();
+    const { docs: sent } = await tx.get(
+      home.rounds.where("kidId", "==", kidId).where("status", "==", "waiting")
+    );
+    const waiting = sent
+      .map((doc) => doc.data())
+      .filter((round) => !round.isDeleting);
+    // The last question of it may only just have gone, and ended it.
+    const isJustSent =
+      newest.round?.status === "waiting" &&
+      !sent.some((doc) => doc.id === newest.view.id);
+    if (newest.round && (isJustSent || waiting.length >= MOST_WAITING)) {
+      const refusal = new Refusal(409, "waiting", { round: newest.view });
+      return { outcome: refusal, orphan: newest.save() };
+    }
     const today = answersToday((await tx.get(home.doc)).data(), now);
     if (today.answers >= ANSWERS_A_DAY) {
       return only(new Refusal(409, "enough_for_today"));
@@ -88,7 +127,10 @@ export async function startRound(
     const { docs } = await tx.get(home.seen(kidId));
     const items = planRound({
       levels: newest.kid.levels,
-      seen: docs.map((doc) => doc.data()),
+      seen: [
+        ...docs.map((doc) => doc.data()),
+        ...waiting.flatMap((round) => seenIn(round, now)),
+      ],
       now,
       random: app.random,
     });
