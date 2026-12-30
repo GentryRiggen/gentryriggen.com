@@ -5,4 +5,4 @@ import { QUIZ_VERSION } from "../version";
  * offer it. The children's comes along: practice is their app, so a new one of
  * theirs is a new one of this.
  */
-export const PARENT_VERSION = `1.2.0+${QUIZ_VERSION}`;
+export const PARENT_VERSION = `1.2.1+${QUIZ_VERSION}`;
