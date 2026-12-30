@@ -20,6 +20,11 @@ import {
   GRADE_3_QUESTIONS,
 } from "./more/grade-3";
 import { MORE_MATH, MORE_MATH_MUDDLES, MORE_MATH_PAGES } from "./more/math";
+import {
+  MORE_READING,
+  MORE_READING_MUDDLES,
+  MORE_READING_PAGES,
+} from "./more/reading";
 import type { Muddle } from "./muddles";
 import { MULTIPLY_DIVIDE } from "./multiply-divide";
 import { PAGES, type Page } from "./pages";
@@ -57,6 +62,7 @@ export const QUESTIONS: readonly Question[] = [
   ...GRADE_2_QUESTIONS,
   ...GRADE_3_QUESTIONS,
   ...MORE_MATH,
+  ...MORE_READING,
 ];
 
 const BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
@@ -69,6 +75,7 @@ export const ALL_PAGES: Record<string, Page> = {
   ...GRADE_2_PAGES,
   ...GRADE_3_PAGES,
   ...MORE_MATH_PAGES,
+  ...MORE_READING_PAGES,
 };
 
 const PAGE_OF = new Map(Object.entries(ALL_PAGES));
@@ -82,6 +89,7 @@ export const MUDDLES: readonly Muddle[] = [
   ...GRADE_2_MUDDLES,
   ...GRADE_3_MUDDLES,
   ...MORE_MATH_MUDDLES,
+  ...MORE_READING_MUDDLES,
 ];
 
 const MUDDLE_OF = new Map(MUDDLES.map((one) => [one.questionId, one]));

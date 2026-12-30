@@ -265,10 +265,19 @@ export const wentWords = (round: RoundSummary, choices?: Choices): string =>
     )
     .join(", ");
 
+/** A harder one that got away says nothing about how it goes. */
+const gotAway = (item: RoundItem, result: Result | null) =>
+  item.isTricky === true && result === "not_yet";
+
 /** What "Have another go" starts with. */
 export const notYet = (round: ParentRound, choices: Choices): string[] =>
   round.items
-    .filter((item) => !item.isGone && finalResult(item, choices) === "not_yet")
+    .filter(
+      (item) =>
+        !item.isGone &&
+        !item.isTricky &&
+        finalResult(item, choices) === "not_yet"
+    )
     .map((item) => item.questionId);
 
 /**
@@ -328,6 +337,7 @@ export function skillHistory(
     for (const item of items) {
       const result = finalResult(item);
       if (!item.skill || !result || result === "needs_parent") continue;
+      if (gotAway(item, result)) continue;
       (history[item.skill] ??= []).push(result);
     }
   }

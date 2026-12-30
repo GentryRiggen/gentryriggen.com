@@ -128,14 +128,17 @@ export function Question({
     />
   );
   const tag =
-    isNewAsk && !(steps && view.feedback !== "prove") ? (
+    view.tricky === "offer" ? null : isNewAsk &&
+      !(steps && view.feedback !== "prove") ? (
       <StepTag
         is={isSaying ? "now" : "done"}
         hasTick={false}
         icon={<SpeakerIcon className={ICON} />}
       >
         {!view.part?.done
-          ? "New question"
+          ? view.tricky
+            ? "A tricky one"
+            : "New question"
           : view.feedback === "prove"
             ? "One more like it"
             : "Nearly there"}

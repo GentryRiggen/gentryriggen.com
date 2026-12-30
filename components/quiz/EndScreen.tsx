@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SAFE_TOP } from "@/lib/game-kit/safeArea";
 import type { Recap } from "@/lib/quiz/api";
-import { COMEBACKS } from "@/lib/quiz/comeback";
+import { COMEBACKS, TRICKY_GOT } from "@/lib/quiz/comeback";
 import type { Doodle } from "@/lib/quiz/doodles";
 import Dunno from "./Dunno";
 import Heading from "./Heading";
@@ -25,10 +25,11 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 /** As many of those are said. The others only have it written under them. */
 const MOST_BACK = 2;
 
-/** What went better than the last time comes first: there is most to see in it. */
+/** The harder one first, then what went better than the last time. */
 const backFirst = (known: Recap["known"]) => [
-  ...known.filter(({ back }) => back),
-  ...known.filter(({ back }) => !back),
+  ...known.filter(({ isTricky }) => isTricky),
+  ...known.filter(({ back, isTricky }) => back && !isTricky),
+  ...known.filter(({ back, isTricky }) => !back && !isTricky),
 ];
 
 /** All that is on the screen, for those who can't read it. */
@@ -114,7 +115,7 @@ export default function EndScreen({
             </p>
           )}
           <ul className="mt-3 flex flex-col gap-3 sm:mt-5 sm:gap-4 dunno-wide:gap-2.5">
-            {backFirst(known).map(({ page, doodle, back }, i) => (
+            {backFirst(known).map(({ page, doodle, back, isTricky }, i) => (
               <li key={i} className="flex items-center gap-4 sm:gap-7">
                 {back && back !== "still" && (
                   <span className="-mr-3 hidden shrink-0 items-center gap-1 sm:flex">
@@ -136,11 +137,11 @@ export default function EndScreen({
                   className={`${HAND} text-[1.45rem] leading-tight sm:text-[2rem] dunno-wide:text-[1.75rem] dunno-low:dunno-wide:text-[1.5rem]`}
                 >
                   {shown(page)}
-                  {back && (
+                  {(back || isTricky) && (
                     <span
                       className={`${READING} mt-1 block text-base leading-snug text-dunno-soft sm:text-lg`}
                     >
-                      {shown(COMEBACKS[back])}
+                      {shown(back ? COMEBACKS[back] : TRICKY_GOT)}
                     </span>
                   )}
                 </span>

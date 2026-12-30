@@ -179,7 +179,7 @@ export function live(
         dice < p ? "knew" : dice < p + (1 - p) * 0.55 ? "learned" : "not_yet";
       ability[skill] = Math.min(8, ability[skill] + child.learns);
       if (n >= rounds / 2) late.push(result);
-      seen.set(questionId, nextSeen(questionId, result, wording, now));
+      seen.set(questionId, nextSeen(questionId, result, wording, now, before));
       return { skill, grade: gradeOf(level), result };
     });
     const subjects = new Set(results.map(({ skill }) => SKILLS[skill].subject));

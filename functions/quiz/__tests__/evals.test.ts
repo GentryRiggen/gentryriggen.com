@@ -35,8 +35,10 @@ const saidIn = (asked: Asked) =>
 /** A judge that knows the answers. */
 function perfect(asked: Asked) {
   const said = saidIn(asked);
-  const isAbout = (ask: Ask) =>
-    userOf(asked).startsWith(`Question: ${ask.say}\n`);
+  // Two may ask the same about another passage.
+  const isAbout = ({ say, passage = "" }: Ask) =>
+    userOf(asked).startsWith(`Question: ${say}\n`) &&
+    userOf(asked).includes(passage);
   const question = QUESTIONS.find(isAbout)!;
   const hard = HARD_CASES.find(
     (c) =>

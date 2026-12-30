@@ -383,6 +383,66 @@ test("a round ends with what they taught him, and a note waits for them", async 
     .toContain("Look what you can do now. Tell how many more make 10.");
 });
 
+test("a harder one is there for who wants it, and is praised", async ({
+  page,
+}) => {
+  const line = Array.from({ length: 5 }, () => ({
+    is: "known" as const,
+    doodle: "drop" as const,
+  }));
+  const six = { total: 6, index: 5, line: [...line, null] };
+  const choices = ["Yes, a tricky one", "Not today"].map((label, id) => ({
+    id: String(id),
+    label,
+  }));
+  const stub = await stubDunno(page, {
+    round: view({
+      ...six,
+      tricky: "offer",
+      ask: { ...ASKS.huge, say: "Want a tricky one?", choices },
+    }),
+  });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(question(page, "Want a tricky one?")).toBeVisible();
+  stub.next = [
+    view({
+      ...six,
+      tricky: "on",
+      ask: ASKS.huge,
+      turn: 1,
+      lead: "Okay! Here comes a tricky one.",
+    }),
+    view({
+      total: 6,
+      index: 6,
+      turn: 2,
+      status: "waiting",
+      ask: null,
+      feedback: "yes",
+      lead: "Yes! That was a tricky one, and you got it!",
+      recap: {
+        known: [
+          { page: "It says ship.", doodle: "boat" },
+          { page: "Enormous is very big.", doodle: "drop", isTricky: true },
+        ],
+        later: [],
+      },
+    }),
+  ];
+  await look(page);
+  await page.getByRole("button", { name: "Yes, a tricky one" }).click();
+  await page.getByRole("button", { name: /my answer/ }).click();
+  await expect(page.getByText("A tricky one", { exact: true })).toBeVisible();
+  await look(page);
+  await page.getByRole("button", { name: "very big" }).click();
+  await page.getByRole("button", { name: /my answer/ }).click();
+  await expect(question(page, "Today you taught me")).toBeVisible();
+  // First of all of them.
+  await expect(page.getByText(/That was a tricky one/)).toBeVisible();
+  await expect(page.getByText("Enormous is very big.")).toBeVisible();
+});
+
 test("Dunno's own work comes last, and they put him right", async ({
   page,
 }) => {

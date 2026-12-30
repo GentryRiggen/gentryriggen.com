@@ -31,18 +31,19 @@ const storedOf = async (id: string) =>
 const questionsOf = async (id: string) =>
   (await storedOf(id)).items.map(({ questionId }) => questionId);
 
-/** The parent's word on it, with everything still open settled as learned. */
+/** The parent's word on it: all of it heard, and what is open is learned. */
 async function review(id: string, then: object) {
   const { turn, items } = await storedOf(id);
   const open = items.filter(
     ({ stage }) => stage.at === "done" && stage.result === "needs_parent"
   );
+  const { docs } = await home.answers.where("roundId", "==", id).get();
   const reply = await t.bench.parent("POST", `/parent/rounds/${id}/review`, {
     turn,
     results: Object.fromEntries(
       open.map(({ questionId }) => [questionId, "learned"])
     ),
-    seenFlags: [],
+    seenFlags: docs.map((doc) => doc.id),
     then,
   });
   expect(reply.status).toBe(200);
