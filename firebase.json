@@ -718,6 +718,15 @@
           ]
         },
         {
+          "source": "/dunno-voice/v1/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "max-age=31536000, immutable"
+            }
+          ]
+        },
+        {
           "source": "/admin",
           "headers": [
             {

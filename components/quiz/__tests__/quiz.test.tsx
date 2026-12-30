@@ -118,6 +118,7 @@ async function open(
     warm: jest.fn(),
   } satisfies QuizApi;
   const say = jest.fn(async () => "finished" as const);
+  const forKid = jest.fn();
   const recorder = {
     onLost: null,
     open: jest.fn(async () => {}),
@@ -131,13 +132,13 @@ async function open(
       services={{
         api,
         inks: createKidInks(api, onThisIPad()),
-        voice: { say, hush: jest.fn() },
+        voice: { say, hush: jest.fn(), forKid },
         createRecorder: () => recorder,
       }}
     />
   );
   await settle();
-  return { api, say, recorder, ...drawn };
+  return { api, say, forKid, recorder, ...drawn };
 }
 
 /** A passage comes before its question. */
@@ -205,10 +206,12 @@ describe("getting in", () => {
     expect(localStorage.getItem(DEVICE_KEY)).toBeNull();
   });
 
-  it("says the name, and is honest about the computer before a round", async () => {
-    const { api, say } = await open(null);
+  it("says hello, and is honest about the computer before a round", async () => {
+    const { api, say, forKid } = await open(null);
     tap(button("Robin"));
-    expect(say).toHaveBeenCalledWith("Robin");
+    // In the voice this child picked, and from the tap itself.
+    expect(forKid).toHaveBeenLastCalledWith("robin");
+    expect(say).toHaveBeenCalledWith("Hi there!");
     await settle();
     expect(
       screen.getByText(/A computer checks your answers. Sometimes/)
@@ -244,7 +247,7 @@ describe("getting in", () => {
       await settle();
       expect(screen.getByText("Hi, Sky!")).toBeInTheDocument();
       expect(screen.queryByText(ASK.say)).toBeNull();
-      expect(lastOf(say)).toMatch(/^Hi, Sky/);
+      expect(lastOf(say)).toMatch(/^Don’t know\? Just say so\./);
       tap(button("Not Sky?"));
       await settle();
     }
@@ -274,11 +277,21 @@ describe("getting in", () => {
     await settle();
     say.mockClear();
     tap(button("Hear it again"));
-    expect(lastOf(say)).toMatch(/^Hi, Robin!.*that’s okay\.$/);
+    // All but the name: it has no clip, and never gets one.
+    expect(lastOf(say)).toMatch(/^Don’t know\? Just say so\..*that’s okay\.$/);
     api.start.mockResolvedValueOnce({ ok: false, why: "offline" });
     tap(button("Let’s go"));
     await settle();
     expect(lastOf(say)).toMatch(/can’t find the internet/);
+  });
+
+  it("never says a child's name aloud", async () => {
+    const { say } = await play(view());
+    tap(button("Hear it again"));
+    await settle();
+    const calls = say.mock.calls as unknown as [string][];
+    expect(calls.length).toBeGreaterThan(1);
+    for (const [text] of calls) expect(text).not.toMatch(/Robin|Sky/);
   });
 
   it("moves the focus to each new heading", async () => {
@@ -347,7 +360,7 @@ describe("before and after a round", () => {
 
   it("goes on to another round while the last one waits", async () => {
     const { api, say } = await play(view({ status: "waiting", ask: null }));
-    expect(lastOf(say)).toBe("Hi, Robin! Teach me some more?");
+    expect(lastOf(say)).toBe("Teach me some more?");
     tap(button("Let’s go"));
     await settle();
     expect(api.start).toHaveBeenCalledWith("robin");
@@ -415,7 +428,7 @@ describe("a round's end", () => {
     expect(screen.getByText("Why seeds need water")).toBeInTheDocument();
     // All of it is for those who can't read it, too.
     expect(lastOf(say)).toMatch(
-      /^Today you taught me\. 7 and 3 .*come back to these\. why seeds.*grown-up can hear all of it\.$/
+      /^Today you taught me\. 7 and 3 .*come back to these\. Why seeds.*grown-up can hear all of it\.$/
     );
     tap(button("Another round"));
     await settle();
@@ -481,11 +494,16 @@ describe("sets from their grown-up", () => {
       "Bones",
       "Planets",
     ]);
-    const all = /nice thinking\. From your grown-up: Lighthouses\. Bones\. Pl/i;
-    expect(lastOf(say)).toMatch(all);
+    // His own voice as far as it goes, and then the titles, which have no clip.
+    const all = [
+      [expect.stringMatching(/Nice thinking\. From your grown-up:$/)],
+      ["Lighthouses. Bones. Planets."],
+    ];
+    expect(say.mock.calls.slice(-2)).toEqual(all);
     say.mockClear();
     tap(button("Hear it again"));
-    expect(lastOf(say)).toMatch(all);
+    await settle();
+    expect(say.mock.calls).toEqual(all);
     // And an ordinary round is still the way on.
     expect(button("New questions")).toBeEnabled();
   });
@@ -570,7 +588,11 @@ describe("sets from their grown-up", () => {
       expect(lastOf(say)).toBe("More of Lighthouses?");
       say.mockClear();
       tap(button("Hear it again"));
-      expect(lastOf(say)).toMatch(/^Today.*More of Lighthouses\?$/);
+      await settle();
+      expect(say.mock.calls).toEqual([
+        [expect.stringMatching(/^Today/)],
+        ["More of Lighthouses?"],
+      ]);
       tap(button("More of Lighthouses"));
       await settle();
       expect(api.start).toHaveBeenCalledWith("robin", "set0");
@@ -593,11 +615,15 @@ describe("sets from their grown-up", () => {
     const next = screen.getByLabelText("Next, from your grown-up");
     // Two of them: there are more words on this one.
     expect(next.querySelectorAll("button")).toHaveLength(2);
-    expect(lastOf(say)).toMatch(/left them\. Next, from your grown-up: Light/);
+    expect(say.mock.calls.flat().at(-2)).toMatch(
+      /left them\. Next, from your grown-up:$/
+    );
+    expect(lastOf(say)).toBe("Lighthouses. Bones.");
     tap(button("Lighthouses"));
-    const first = "First your questions. Then Lighthouses.";
-    expect(lastOf(say)).toBe(first);
-    expect(screen.getByRole("alert")).toHaveTextContent(first);
+    expect(lastOf(say)).toBe("First your questions. Then this one.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "First your questions. Then Lighthouses."
+    );
     expect(api.start).not.toHaveBeenCalled();
     tap(button("Carry on"));
     expect(screen.getByText(ASK.say)).toBeInTheDocument();
@@ -607,7 +633,9 @@ describe("sets from their grown-up", () => {
     const { say } = await play(over, { sets, cheer: { text: "Well done." } });
     expect(screen.getByText("Well done.")).toBeInTheDocument();
     expect(cards()).not.toBeNull();
-    expect(lastOf(say)).toMatch(/^Your grown-up says: Well done\. Approved!/);
+    expect(say.mock.calls.flat().at(-2)).toMatch(
+      /^Your grown-up says: Well done\. Approved!/
+    );
   });
 
   it("aren't there while something else comes first, or an older function answers", async () => {

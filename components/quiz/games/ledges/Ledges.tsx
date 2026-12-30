@@ -15,7 +15,7 @@ import ClimbEnd from "./ClimbEnd";
 import { playSound } from "./sounds";
 import { createStage } from "./stage";
 
-const TIPS = {
+export const TIPS = {
   hop: "Tap the right answer, and up I jump!",
   ink: "You know this one. Hop before my ink runs out!",
 };

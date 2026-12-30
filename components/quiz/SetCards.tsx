@@ -19,14 +19,13 @@ export const setsToShow = (
 
 const FROM = { now: "From your grown-up", next: "Next, from your grown-up" };
 
-/** For those who can't read them. "" when there are none. */
-export const setsAloud = (
-  sets: readonly SetInvite[],
-  when: keyof typeof FROM
-): string =>
-  sets.length > 0
-    ? `${FROM[when]}: ${sets.map(({ title }) => title).join(". ")}.`
-    : "";
+export type When = keyof typeof FROM;
+
+export const setsAloud = (when: When) => `${FROM[when]}:`;
+
+/** Then these, for those who can't read them. "" when there are none. */
+export const titlesAloud = (sets: readonly SetInvite[]): string =>
+  sets.map(({ title }) => `${title}.`).join(" ");
 
 /**
  * What a grown-up has made for them, pinned to his line. They may, and need
@@ -40,7 +39,7 @@ export default function SetCards({
   onPick,
 }: {
   sets: SetInvite[];
-  when: keyof typeof FROM;
+  when: When;
   isOff: boolean;
   onPick: (set: SetInvite) => void;
 }) {

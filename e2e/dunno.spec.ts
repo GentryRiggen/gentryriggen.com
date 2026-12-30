@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { QUESTIONS } from "@/lib/quiz/curriculum";
 import {
   ASKS,
   CODE,
@@ -221,6 +222,41 @@ test("typing is always there, and stays from question to question", async ({
   await look(page);
   await page.getByRole("button", { name: "Talk instead" }).click();
   await expect(talk(page)).toBeVisible();
+});
+
+test("speaks with its own voice, word by word, and leaves the iPad's alone", async ({
+  page,
+}) => {
+  const { say } = QUESTIONS.find((q) => !q.passage && !q.choices)!;
+  await stubDunno(page, {
+    hasClips: true,
+    round: view({ ask: { ...ASKS.dog, say, passage: undefined } }),
+  });
+  await page.goto("/dunno");
+  // The browser that comes with Playwright may have no AAC at all.
+  const canPlay = await page.evaluate(() =>
+    new Audio().canPlayType('audio/mp4; codecs="mp4a.40.5"')
+  );
+  test.skip(!canPlay, "no AAC in this browser");
+  await pickRobin(page);
+  const lit = page.locator("[data-lit]");
+  const words = new Set<string>();
+  // First it says hello and how to answer, at the pace it really speaks.
+  await expect
+    .poll(
+      async () => {
+        const [word] = await lit.allTextContents();
+        if (word) words.add(word);
+        return words.size;
+      },
+      { timeout: 30_000, intervals: [60] }
+    )
+    .toBeGreaterThan(3);
+  await expect(talk(page)).toHaveAttribute("data-mic", "ready", {
+    timeout: 30_000,
+  });
+  // Woken by the first tap with a line of nothing, in case it is needed.
+  expect((await said(page)).join("").trim()).toBe("");
 });
 
 test("a press stops the voice and answers at once", async ({ page }) => {

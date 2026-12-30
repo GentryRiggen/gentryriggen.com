@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
@@ -12,7 +12,12 @@ import EndScreen, { recapAloud, restWords } from "./EndScreen";
 import PlayButton from "./games/PlayButton";
 import HomeScene from "./HomeScene";
 import { drawingsOf } from "./HungLine";
-import SetCards, { setsAloud, setsToShow } from "./SetCards";
+import SetCards, {
+  setsAloud,
+  setsToShow,
+  titlesAloud,
+  type When,
+} from "./SetCards";
 import { usePatient } from "./usePatient";
 import Waiting from "./Waiting";
 
@@ -121,6 +126,42 @@ const WORDY: readonly Kind[] = ["start", ...SETS_LATER];
 /** No round at all just now, of a set or not. */
 const NO_SETS: readonly Kind[] = ["full", "rest"];
 
+/**
+ * What is said of a screen: all of it but a title with their name in it. A
+ * name has no clip, and never gets one. They were greeted as they tapped it.
+ */
+function spoken(
+  { title, words }: (typeof SCREENS)[Kind],
+  note?: string,
+  sets?: When
+): string {
+  const hasName = title("a") !== title("b");
+  const first = title("").replace(/\w$/, "$&.");
+  return [
+    ...(note ? [noteAloud(note)] : []),
+    ...(hasName ? [] : [first]),
+    ...words,
+    ...(sets ? [setsAloud(sets)] : []),
+  ].join(" ");
+}
+
+/** Their grown-up's note. Typed by themselves, it is read by the iPad's voice. */
+export const noteAloud = (note: string) => `Your grown-up says: ${note}`;
+
+/** Everything said here that is known ahead, for scripts/quiz/voices.ts. */
+export const homeLines = () =>
+  Object.values(SCREENS).flatMap((screen) => [
+    spoken(screen),
+    spoken(screen, undefined, "now"),
+    spoken(screen, undefined, "next"),
+  ]);
+
+/** `aloud` has no title in it, as a title has no clip. */
+interface Problem {
+  aloud: string;
+  words: string;
+}
+
 const isPlaying = (view: RoundView) => view.ask !== null;
 
 function kindOf(view: RoundView | null, isJustDone: boolean): Kind {
@@ -146,7 +187,7 @@ export default function KidHome({
 }: KidHomeProps) {
   const [isStarting, setIsStarting] = useState(false);
   const [instead, setInstead] = useState<Kind | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
 
   // A reply may come once somebody else is playing: it isn't theirs.
   const isHere = useRef(false);
@@ -195,31 +236,30 @@ export default function KidHome({
   const restAloud = rest && `${restWords(rest.title)}?`;
   const aloud = recap
     ? recapAloud(recap)
-    : [
-        ...(note ? [`Your grown-up says: ${note}`] : []),
-        title(kid.name),
-        ...words,
-        setsAloud(sets, setsWhen),
-      ]
-        .filter(Boolean)
-        .join(" ");
+    : spoken(SCREENS[kind], note, sets.length > 0 ? setsWhen : undefined);
+  // Said by itself, as only a title is in the iPad's voice. The rest of a set
+  // is known a little later than what they did of it, so that is last too.
+  const last = recap ? (restAloud ?? "") : titlesAloud(sets);
   const [wasRead, setWasRead] = useState<string | null>(null);
+  const readOut = useCallback(
+    () =>
+      voice.say(aloud).then((how) => {
+        if (how === "finished") setWasRead(aloud);
+      }),
+    [voice, aloud]
+  );
   useEffect(() => {
     if (!isShown) return;
-    let isOver = false;
-    void voice.say(aloud).then((how) => {
-      if (how === "finished" && !isOver) setWasRead(aloud);
-    });
+    void readOut();
     return () => {
-      isOver = true;
+      setWasRead(null);
       voice.hush();
     };
-  }, [isShown, aloud, voice]);
-  // It is known a little later than the rest, so it is said at the end.
-  const isRestNext = isShown && wasRead === aloud && restAloud;
+  }, [isShown, readOut, voice]);
+  const lastNow = isShown && wasRead === aloud && last;
   useEffect(() => {
-    if (isRestNext) void voice.say(isRestNext);
-  }, [isRestNext, voice]);
+    if (lastNow) void voice.say(lastNow);
+  }, [lastNow, voice]);
 
   // "Approved!" turns up by itself.
   useVisibilityPause({ onVisible: again, onHidden: voice.hush });
@@ -234,9 +274,9 @@ export default function KidHome({
 
   if (!isShown) return <Waiting trouble={trouble} onTryNow={again} />;
 
-  function tell(what: string) {
-    setProblem(what);
-    return voice.say(what);
+  function tell(aloud: string, words = aloud) {
+    setProblem({ aloud, words });
+    return voice.say(aloud);
   }
 
   async function start(set?: SetInvite) {
@@ -282,11 +322,14 @@ export default function KidHome({
 
   const wrong = problem && (
     <p role="alert" className="font-bold">
-      {shown(problem)}
+      {shown(problem.words)}
     </p>
   );
-  const hear = () =>
-    void voice.say(problem ?? [aloud, restAloud].filter(Boolean).join(" "));
+  function hear() {
+    if (problem) return void voice.say(problem.aloud);
+    setWasRead(null);
+    void readOut();
+  }
   if (recap) {
     return (
       <EndScreen
@@ -318,7 +361,10 @@ export default function KidHome({
             onPick={(set) =>
               void (setsWhen === "now"
                 ? start(set)
-                : tell(`First your questions. Then ${set.title}.`))
+                : tell(
+                    "First your questions. Then this one.",
+                    `First your questions. Then ${set.title}.`
+                  ))
             }
           />
         ) : undefined

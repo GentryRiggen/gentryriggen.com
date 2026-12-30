@@ -18,9 +18,11 @@ import {
   onThisIPad,
   type KidInks,
 } from "@/lib/quiz/client/kidInks";
+import { HELLO } from "@/lib/quiz/client/notes";
 import { createRecorder, type Recorder } from "@/lib/quiz/client/recorder";
 import type { RoundStore } from "@/lib/quiz/client/roundStore";
-import { createVoice, type Voice } from "@/lib/quiz/client/speech";
+import type { Voice } from "@/lib/quiz/client/speech";
+import { createVoice } from "@/lib/quiz/client/voice";
 import {
   climbsInMemory,
   climbsOnThisIPad,
@@ -38,6 +40,7 @@ import RootSize from "./RootSize";
 import RoundScreen from "./RoundScreen";
 import { usePatient } from "./usePatient";
 import { useRound } from "./useRound";
+import VoicePick from "./VoicePick";
 import Waiting from "./Waiting";
 
 /** What the screens need from outside. Faked in tests. */
@@ -107,7 +110,7 @@ function liveServices(): QuizServices {
 
 const never = () => () => {};
 const saveNothing = () => {};
-/** Long enough for a name, and no wait at all worth noticing without a voice. */
+/** Long enough for a hello, and no wait at all worth noticing without a voice. */
 const NAME_MS = 2_000;
 const wait = (ms: number) =>
   new Promise<void>((done) => {
@@ -176,9 +179,10 @@ function Screens({
   const [as] = useState(masquerade);
   const shownKid = "kid" in place ? place.kid : null;
   useEffect(() => {
+    if (shownKid) voice.forKid?.(shownKid.id);
     const at = place.at === "ink" || place.at === "play" ? "home" : place.at;
     as?.onShown({ at, kid: shownKid });
-  }, [as, place.at, shownKid]);
+  }, [as, place.at, shownKid, voice]);
   const { isUpdateReady, update } = useGameUpdate("dunno", {
     saveNow: saveNothing,
     version: QUIZ_VERSION,
@@ -227,20 +231,21 @@ function Screens({
           api={api}
           inks={inks}
           onRefused={signedOut}
-          onPick={(kid) =>
+          onPick={(kid) => {
+            voice.forKid?.(kid.id);
             // Said inside the tap: iOS only lets a voice start from one.
             setPlace(
               homeOrInk(
                 {
                   at: "home",
                   kid,
-                  named: Promise.race([voice.say(kid.name), wait(NAME_MS)]),
+                  named: Promise.race([voice.say(HELLO), wait(NAME_MS)]),
                   finished: null,
                 },
                 inks
               )
-            )
-          }
+            );
+          }}
         />
       );
       break;
@@ -258,7 +263,9 @@ function Screens({
             inks.pick(kid.id, kid.color);
             setPlace({ ...home, kid });
           }}
-        />
+        >
+          <VoicePick kidId={kid.id} voice={voice} />
+        </InkPicker>
       );
       break;
     }

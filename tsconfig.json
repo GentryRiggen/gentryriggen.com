@@ -30,5 +30,13 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", ".claude/worktrees", "functions"]
+  "exclude": [
+    "node_modules",
+    ".claude/worktrees",
+    "functions",
+    "scripts/quiz/voices.ts",
+    "scripts/quiz/voice/check.ts",
+    "scripts/quiz/voice/lines.ts",
+    "lib/quiz/voice/__tests__/clips.test.ts"
+  ]
 }

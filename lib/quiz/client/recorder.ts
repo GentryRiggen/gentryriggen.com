@@ -1,6 +1,7 @@
 import { MAX_CLIP_MS } from "../api";
 import { openMeter, type Meter } from "./level";
 import type { MicRefusal } from "./mic";
+import { micGives, micTakes } from "./session";
 import { toWav } from "./wav";
 
 // The real microphone. It keeps no opinion about buttons or time: mic.ts
@@ -206,6 +207,7 @@ export function createRecorder(): Recorder {
     drop();
     if (stream) stopTracks(stream);
     stream = null;
+    micGives();
   }
 
   function watch(opened: MediaStream) {
@@ -232,9 +234,11 @@ export function createRecorder(): Recorder {
         throw new MicError("none");
       }
       let opened: MediaStream;
+      micTakes();
       try {
         opened = await openBest(() => mine === turn);
       } catch (error) {
+        if (mine === turn) micGives();
         const name = (error as { name?: string } | null)?.name ?? "";
         throw new MicError(refusals[name] ?? "broken");
       }
@@ -283,7 +287,10 @@ export function createRecorder(): Recorder {
       // Off at once: the light goes out while the file is made. Only this one:
       // if we were given up on, another may be open by now.
       if (used) stopTracks(used);
-      if (stream === used) stream = null;
+      if (stream === used) {
+        stream = null;
+        micGives();
+      }
       if (heldMs < MIN_HELD_MS) throw new MicError("too_short");
       const { wav, ms, peak } = await toWav(
         new Blob(parts, { type: recorder.mimeType }),

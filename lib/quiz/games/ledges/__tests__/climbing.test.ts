@@ -215,6 +215,12 @@ describe("the end", () => {
       "One got away from you, and then you got it: 7 + 8 = 15."
     );
     expect(got.aloud).toContain("7 plus 8 is 15");
+    // Too many of these to have them all recorded.
+    const big = end({ top: 6 }, { quickNow: { ...sum, id: "p7,8", a: 47 } });
+    expect(big.words).toContain("47 + 8");
+    expect(big.aloud).toBe(
+      "6 ledges up. This one used to take you a while. Not today!"
+    );
     expect(got.isBest).toBe(false);
     expect(end({ top: 1, line: 0 }).title).toBe("1 ledge up");
     expect(end({ top: 0, line: 0 }).words).toContain("They’ll come back");

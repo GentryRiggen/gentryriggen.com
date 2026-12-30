@@ -36,3 +36,9 @@ export const READ_FIRST =
 /** Said before the first question that is answered by talking. */
 export const HOW_TO_TALK =
   "When it’s your turn, hold the pink bubble down and talk. My pen jumps when I can hear you.";
+
+/** Said as they tap who they are. Never their name: see KidHome's `spoken`. */
+export const HELLO = "Hi there!";
+
+/** Said by each voice, for a child who is choosing one. */
+export const THIS_IS_ME = "Hi! I'm Dunno.";

@@ -19,6 +19,8 @@ const NONE_YET = {
 };
 const GROWN_UP = "Your grown-up can hear all of it.";
 
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** All that is on the screen, for those who can't read it. */
 export function recapAloud({ known, later }: Recap): string {
   const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
@@ -29,7 +31,7 @@ export function recapAloud({ known, later }: Recap): string {
     ...(later.length > 0
       ? [
           "We’ll come back to these.",
-          ...later.map(({ about }) => sentence(about)),
+          ...later.map(({ about }) => sentence(capital(about))),
         ]
       : []),
     GROWN_UP,
@@ -37,8 +39,6 @@ export function recapAloud({ known, later }: Recap): string {
 }
 
 export const restWords = (title: string) => `More of ${title}`;
-
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 interface EndScreenProps {
   recap: Recap;

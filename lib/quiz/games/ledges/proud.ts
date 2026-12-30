@@ -1,4 +1,4 @@
-import { LADDER, spoken, written, type Sum } from "./facts";
+import { isBig, LADDER, spoken, written, type Sum } from "./facts";
 import type { Run } from "./run";
 
 // The end of a climb: how high, and one true thing about it to be proud of.
@@ -12,15 +12,23 @@ export interface Ending {
   isBest: boolean;
 }
 
+/** There are too many big ones to have them all recorded, so he only shows them. */
+const heard = (words: string, sum: Sum) =>
+  isBig(sum) ? words.replace(": *", "") : words.replace("*", spoken(sum));
+
 const ledges = (n: number) => (n === 1 ? "1 ledge" : `${n} ledges`);
 
-export function endingOf({ top, line, story }: Run): Ending {
+export function endingOf({
+  top,
+  line,
+  story,
+}: Pick<Run, "top" | "line" | "story">): Ending {
   const title = top === 0 ? "Splat!" : `${ledges(top)} up`;
   const isBest = line > 0 && top > line;
   const say = (words: string, sum?: Sum): Ending => ({
     title,
     words: sum ? words.replace("*", written(sum)) : words,
-    aloud: `${title}. ${sum ? words.replace("*", spoken(sum)) : words}`,
+    aloud: `${title.replace(/\w$/, "$&.")} ${sum ? heard(words, sum) : words}`,
     isBest,
   });
   if (isBest) return say(`Past your line! It was at ${line}.`);
@@ -46,7 +54,7 @@ export function endingOf({ top, line, story }: Run): Ending {
     return say("That’s your very first line on the wall.");
   }
   if (story.hardest) {
-    return say("The trickiest one you got was *.", story.hardest);
+    return say("This was the trickiest one you got: *.", story.hardest);
   }
   return say("Those were tricky, and you had a go at them. They’ll come back.");
 }

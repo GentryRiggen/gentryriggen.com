@@ -89,7 +89,7 @@ it("counts nothing and loads no Firebase", () => {
   }
 });
 
-it("keeps only the iPad's key, which ink each picked and how they climb", () => {
+it("keeps only the iPad's key, how they climb, and the ink and voice each picked", () => {
   const writers = files.filter(
     (file) =>
       /^(components\/quiz|lib\/quiz)/.test(file) &&
@@ -97,9 +97,10 @@ it("keeps only the iPad's key, which ink each picked and how they climb", () => 
         fs.readFileSync(path.join(ROOT, file), "utf8")
       )
   );
-  expect(writers).toEqual([
+  expect(writers.sort()).toEqual([
     "lib/quiz/client/deviceKey.ts",
     "lib/quiz/client/kidInks.ts",
+    "lib/quiz/client/voiceChoice.ts",
     "lib/quiz/games/ledges/saved.ts",
   ]);
 });

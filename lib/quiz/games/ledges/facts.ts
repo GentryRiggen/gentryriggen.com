@@ -182,6 +182,9 @@ export function sumOf(id: string, random: Random): Sum {
   }
 }
 
+/** 47 + 38, and not 7 + 8: other numbers every time. */
+export const isBig = ({ id }: Sum) => /^[pt]/.test(id);
+
 const SPOKEN: Record<Op, string> = {
   "+": "plus",
   "−": "take away",

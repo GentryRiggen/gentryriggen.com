@@ -127,6 +127,21 @@ const LEVEL_MS = 80;
 /** From a passage to its question, or back: time to look at the other one. */
 const HANDOVER_MS = 700;
 const RETRY_MS = [1_500, 3_000, 6_000, 10_000];
+/** All that this turn may have read out, the likeliest first. */
+function saidIn({ ask, lead, readPassageToThem }: RoundView): string[] {
+  const { say, otherWay, passage, choices = [], quietChoices } = ask ?? {};
+  const labels = choices.map((one) =>
+    "label" in one && !quietChoices ? one.label : undefined
+  );
+  return [
+    lead,
+    say,
+    readPassageToThem ? passage : undefined,
+    otherWay,
+    ...labels,
+  ].filter((text): text is string => text !== undefined);
+}
+
 /** After this many, typing or moving on is offered without being asked for. */
 export const MIC_FAILURES = 2;
 
@@ -395,6 +410,7 @@ export function createRound(options: Options): RoundStore {
     isFresh: boolean,
     notice: Notice | null = null
   ) {
+    voice.ready?.(saidIn(view));
     unsaid = notice;
     askedAt = null;
     beganAt = null;
@@ -566,6 +582,7 @@ export function createRound(options: Options): RoundStore {
   /** Making or sending something: no other answer may start. */
   const isBusy = () => !isAsking() || state.mic.at === "finishing" || isHeld();
 
+  voice.ready?.(saidIn(options.view));
   // Begins where the round is. A lead in it is from last time.
   queueMicrotask(() => {
     if (!isDisposed) afterLead();

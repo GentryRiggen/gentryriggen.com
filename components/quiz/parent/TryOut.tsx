@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MAX_TRY_ITEMS, type ParentKid } from "@/lib/quiz/api";
+import { HELLO } from "@/lib/quiz/client/notes";
 import type { ParentApi, ParentFailure } from "@/lib/quiz/client/parentApi";
 import {
   createPractice,
@@ -16,7 +17,7 @@ import {
   saidWords,
   SKILL_NAMES,
 } from "@/lib/quiz/client/parentWords";
-import { createVoice } from "@/lib/quiz/client/speech";
+import { createVoice } from "@/lib/quiz/client/voice";
 import {
   invitesFor,
   isOurs,
@@ -181,6 +182,7 @@ function Setting({
       return reply;
     };
     setPlayed(null);
+    voice.forKid?.(kid.id);
     setPlaying({
       practice: createPractice(api, kids, idsFor, (kidId) =>
         invitesFor(sets, kidId)
@@ -188,7 +190,7 @@ function Setting({
       kid,
       // Said inside the tap: iOS only lets a voice start from one.
       named: Promise.race([
-        voice.say(kid.name),
+        voice.say(HELLO),
         new Promise((done) => setTimeout(done, NAME_MS)),
       ]),
     });
