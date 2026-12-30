@@ -12,7 +12,7 @@ interface RightAnswerProps {
   isBig?: boolean;
 }
 
-function short(expected: Expected): string | null {
+export function shortAnswer(expected: Expected): string | null {
   switch (expected.kind) {
     case "number":
       return String(expected.value);
@@ -33,7 +33,7 @@ export default function RightAnswer({
   isWhole = false,
   isBig = false,
 }: RightAnswerProps) {
-  const words = expected && short(expected);
+  const words = expected && shortAnswer(expected);
   const needs =
     isWhole &&
     expected &&

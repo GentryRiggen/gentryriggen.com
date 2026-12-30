@@ -1,28 +1,15 @@
-import type { RoundSummary } from "@/lib/quiz/api";
-import { skillHistory } from "@/lib/quiz/client/parentReview";
+import type { SkillHistory } from "@/lib/quiz/client/parentReview";
 import {
-  DECIDED,
-  RESULT_WORDS,
   SKILL_IDS,
   SKILL_NAMES,
   SUBJECTS,
 } from "@/lib/quiz/client/parentWords";
 import type { Subject } from "@/lib/quiz/types";
 import { LINE, SOFT } from "./look";
-import Mark from "./Mark";
-
-/** As many as fit beside the longest name on the smallest phone. */
-const LATEST = 5;
+import { LatelyMarks, MarkKey } from "./Mark";
 
 /** How each skill has gone, round after round, the newest last. */
-export default function SkillProgress({
-  rounds,
-  kidId,
-}: {
-  rounds: readonly RoundSummary[];
-  kidId: string;
-}) {
-  const history = skillHistory(rounds, kidId);
+export default function SkillProgress({ history }: { history: SkillHistory }) {
   const met = SKILL_IDS.filter((id) => history[id]);
   if (met.length === 0) {
     return (
@@ -43,17 +30,7 @@ export default function SkillProgress({
           {toPractice.map((id) => SKILL_NAMES[id].name).join(", ")}
         </p>
       )}
-      <p
-        className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-sm ${SOFT}`}
-      >
-        {DECIDED.map((result) => (
-          <span key={result} className="inline-flex items-center gap-1.5">
-            <Mark result={result} className="size-4" />
-            {RESULT_WORDS[result]}
-          </span>
-        ))}
-        <span>Newest last</span>
-      </p>
+      <MarkKey />
       {(Object.keys(SUBJECTS) as Subject[]).map((subject) => {
         const skills = met.filter((id) => SKILL_NAMES[id].subject === subject);
         return skills.length === 0 ? null : (
@@ -61,7 +38,6 @@ export default function SkillProgress({
             <h4 className="font-bold">{SUBJECTS[subject]}</h4>
             <ul>
               {skills.map((id) => {
-                const latest = history[id]!.slice(-LATEST);
                 return (
                   <li
                     key={id}
@@ -70,14 +46,7 @@ export default function SkillProgress({
                     <span className="leading-tight">
                       {SKILL_NAMES[id].name}
                     </span>
-                    <span className="flex shrink-0 gap-1.5">
-                      {latest.map((result, i) => (
-                        <Mark key={i} result={result} />
-                      ))}
-                      <span className="sr-only">
-                        {latest.map((one) => RESULT_WORDS[one]).join(", then ")}
-                      </span>
-                    </span>
+                    <LatelyMarks results={history[id]!} />
                   </li>
                 );
               })}

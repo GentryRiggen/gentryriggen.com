@@ -40,17 +40,33 @@ export const gradeOf = (level: Level): number => Math.ceil(level / 2);
 export const levelWords = (level: Level): string =>
   `Grade ${gradeOf(level)}${level % 2 === 0 ? ", harder" : ""}`;
 
+/** The grades a subject's skills are at, low to high. null: none is asked. */
+function gradesIn(levels: Levels, subject: Subject): [number, number] | null {
+  const grades = SKILL_IDS.flatMap((skill) => {
+    const level = levels[skill];
+    return SKILL_NAMES[skill].subject !== subject || level === null
+      ? []
+      : [gradeOf(level)];
+  });
+  return grades.length === 0
+    ? null
+    : [Math.min(...grades), Math.max(...grades)];
+}
+
+/** "Grade 1", "Grades 1 to 2", or "Nothing asked" */
+export function subjectWords(levels: Levels, subject: Subject): string {
+  const grades = gradesIn(levels, subject);
+  if (!grades) return "Nothing asked";
+  const [low, high] = grades;
+  return low === high ? `Grade ${low}` : `Grades ${low} to ${high}`;
+}
+
 /** "Reading: grades 1 to 2 · Math: grade 3", or "Grade 1 in everything" */
 export function levelLine(levels: Levels): string {
   const asked = (Object.keys(SUBJECTS) as Subject[]).flatMap((subject) => {
-    const grades = SKILL_IDS.filter(
-      (skill) => SKILL_NAMES[skill].subject === subject
-    ).flatMap((skill) => {
-      const level = levels[skill];
-      return level === null ? [] : [gradeOf(level)];
-    });
-    if (grades.length === 0) return [];
-    const [low, high] = [Math.min(...grades), Math.max(...grades)];
+    const grades = gradesIn(levels, subject);
+    if (!grades) return [];
+    const [low, high] = grades;
     const grade = low === high ? `grade ${low}` : `grades ${low} to ${high}`;
     return [{ subject, grade, isOne: low === high }];
   });

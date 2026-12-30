@@ -104,7 +104,7 @@ export default function Devices({ api }: { api: ParentApi }) {
           </p>
           <p
             aria-label={code.digits.split("").join(" ")}
-            className={`${DISPLAY} my-3 flex justify-center gap-[0.35em] text-[clamp(3.4rem,18vw,8rem)] leading-none font-extrabold tabular-nums`}
+            className={`${DISPLAY} my-3 flex justify-center gap-[0.35em] text-[clamp(3.4rem,18vw,6rem)] leading-none font-extrabold tabular-nums`}
           >
             <span>{code.digits.slice(0, 3)}</span>
             <span>{code.digits.slice(3)}</span>

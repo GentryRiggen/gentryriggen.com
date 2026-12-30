@@ -1,8 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { allAt } from "../KidForm";
+import type { LessonStep, Question } from "@/lib/quiz/types";
 import { item, round } from "@/lib/quiz/client/__tests__/parentFixtures";
-import { button, calls, open, press, setUp, world } from "./parentHarness";
+import { button, calls, open, press, setUp, tap, world } from "./parentHarness";
 
 jest.mock("@/lib/firebase/client");
 jest.mock("@/lib/firebase/config", () => ({
@@ -12,6 +13,28 @@ jest.mock("next/font/local", () => ({
   __esModule: true,
   default: () => ({ variable: "font" }),
 }));
+
+const step: LessonStep = {
+  ask: { say: "What is 3 and 1?", expected: { kind: "number", value: 4 } },
+  hint: "Count one more.",
+  answer: "3 and 1 is 4.",
+};
+const HENS: Question = {
+  id: "add-subtract-1-900",
+  skill: "add-subtract",
+  level: 1,
+  say: "3 hens and 4 more. How many hens?",
+  expected: { kind: "number", value: 7 },
+  otherWay: "What is 3 and 4?",
+  hint: "Start at 4 and count on 3.",
+  answer: "3 and 4 is 7.",
+  lesson: {
+    open: "Let's count.",
+    openAgain: "Again.",
+    steps: [step, step, step],
+  },
+  checks: [step.ask, step.ask],
+};
 
 beforeEach(setUp);
 afterEach(() => jest.restoreAllMocks());
@@ -48,12 +71,39 @@ describe("children and iPads", () => {
     expect(button("See all questions")).toBeVisible();
   });
 
+  it("lists each question with its right answer, and the rest inside", async () => {
+    world.questions = [HENS];
+    await open();
+    await press("Set up");
+    await press("See all questions");
+    const row = await screen.findByRole("button", { name: /How many hens/ });
+    expect(row).toHaveTextContent("Right answer: 7");
+    expect(screen.queryByText(HENS.hint)).toBeNull();
+    await tap(row);
+    await press("Hint, lesson and new questions");
+    expect(screen.getByText(HENS.hint)).toBeVisible();
+  });
+
+  it("shows how a skill has gone where its level is chosen", async () => {
+    world.stored = round({
+      status: "approved",
+      items: [item({ skill: "fractions", result: "not_yet" })],
+    });
+    await open();
+    await press("Children");
+    await screen.findByText(/Needs practice/);
+    await press("Change Robin");
+    await press(/^Math/);
+    expect(screen.getByLabelText(/^Fractions.*Not yet/)).toHaveValue("1");
+  });
+
   it("adds one child however often it is tapped", async () => {
     await open();
     await press("Children");
     await press("Add a child");
     await userEvent.type(screen.getByLabelText(/^Name/), " Sky ");
     await userEvent.click(screen.getByRole("radio", { name: "Purple" }));
+    await press(/^The world/);
     await userEvent.selectOptions(screen.getByLabelText(/^Science/), "");
     await userEvent.dblClick(button("Add them"));
     expect(await screen.findByText(/Sky is added/)).toBeVisible();
@@ -66,6 +116,7 @@ describe("children and iPads", () => {
     await open();
     await press("Children");
     await press("Change Robin");
+    await press(/^Math/);
     await userEvent.selectOptions(
       screen.getByLabelText(/^Fractions/),
       "Grade 3"

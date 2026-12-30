@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { RoundSummary } from "@/lib/quiz/api";
 import {
   finalResult,
@@ -5,7 +6,8 @@ import {
   wentWords,
   type Choices,
 } from "@/lib/quiz/client/parentReview";
-import { RESULT_WORDS } from "@/lib/quiz/client/parentWords";
+import { DECIDED, RESULT_WORDS } from "@/lib/quiz/client/parentWords";
+import { SOFT } from "./look";
 
 type Result = keyof typeof RESULT_WORDS;
 
@@ -77,6 +79,48 @@ export default function Mark({ result, className = "size-5" }: MarkProps) {
         />
       )}
     </svg>
+  );
+}
+
+/** As many as fit beside the longest name on the smallest phone. */
+const LATEST = 5;
+
+/** How one skill has gone lately, the newest last. */
+export function LatelyMarks({
+  results,
+  className,
+}: {
+  results: readonly Result[];
+  className?: string;
+}) {
+  const latest = results.slice(-LATEST);
+  return (
+    <span className="flex shrink-0 gap-1.5">
+      {latest.map((result, i) => (
+        <Mark key={i} result={result} className={className} />
+      ))}
+      <span className="sr-only">
+        {latest.map((one) => RESULT_WORDS[one]).join(", then ")}
+      </span>
+    </span>
+  );
+}
+
+/** What the marks mean, wherever a row of them stands without words. */
+export function MarkKey({ children }: { children?: ReactNode }) {
+  return (
+    <p
+      className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-sm ${SOFT}`}
+    >
+      {children && <span className="w-full">{children}</span>}
+      {DECIDED.map((result) => (
+        <span key={result} className="inline-flex items-center gap-1.5">
+          <Mark result={result} className="size-4" />
+          {RESULT_WORDS[result]}
+        </span>
+      ))}
+      <span>Newest last</span>
+    </p>
   );
 }
 
