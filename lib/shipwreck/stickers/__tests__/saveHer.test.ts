@@ -47,6 +47,9 @@ function goesWithNoSpots(spec: ShipSpec, choice: RunChoice): boolean {
     c === "airstrike" ||
     c === "carfire" ||
     c === "leaky" ||
+    c === "sandbar" ||
+    c === "snag" ||
+    c === "melt" ||
     isWaveOnly(spec)
   )
     return true;
@@ -84,6 +87,13 @@ function kindToggles(spec: ShipSpec): RunChoice[] {
     add({ fireNeverStarts: true });
   }
   if (spec.cause === "leaky") add({ leaksPlugged: true });
+  // Round the sandbar or the tree; under the giant umbrella, or dipped in chocolate.
+  if (spec.cause === "sandbar" || spec.cause === "snag")
+    add({ steerClear: true });
+  if (spec.cause === "melt") {
+    add({ steerClear: true });
+    add({ doorsClosed: true });
+  }
   if (crash.includes("steering")) add({ steeringWorks: true });
   return out;
 }
@@ -155,6 +165,9 @@ describe("every ship her story sinks can be saved in What if", () => {
       outcome: saved.outcome,
     });
     expect(earned).toHaveLength(1);
-    expect(stickerOf(earned[0])?.label).toBe("Saved her!");
+    expect(stickerOf(earned[0])?.label).toBe(
+      // The $1 Yacht's own gold dollar.
+      ship === "winterhaven" ? "Worth it!" : "Saved her!"
+    );
   });
 });
