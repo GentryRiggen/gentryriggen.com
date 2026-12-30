@@ -786,14 +786,15 @@ export function landing(sea: SeaId): Note[] {
   const { tonic, isMinor, guitar } = THEMES[sea];
   const root = nearest(tonic, 52);
   return [
-    drum("crash", 0, 1),
-    drum("kick", 0, 1),
-    drum("tom", 0, 1, TOMS.floor),
+    drum("crash", 0, 2),
+    drum("kick", 0, 1.3),
+    drum("snare", 0, 1.2),
+    drum("tom", 0, 1.3, TOMS.floor),
     ...strum(
       [root, root + 7, root + 12, root + (isMinor ? 15 : 16)],
       0,
       16,
-      0.8,
+      1.1,
       0.06,
       "lead",
       guitar
