@@ -2,13 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HEARD_LEVEL } from "@/lib/quiz/client/level";
+import { BARS } from "@/lib/quiz/client/wait";
 
 /** What it has heard since it began to listen. */
 export type Heard =
   /** This browser can't tell. */
   "unknown" | "nothing_yet" | "quiet" | "voice";
 
-const BARS = 16;
 const STEP_MS = 55;
 /** This many steps of talking are a voice, and not a knock on the table. */
 const VOICE_STEPS = 3;
@@ -48,15 +48,65 @@ export function useHeard(
   return heard;
 }
 
+/** One piece of the scribble: up, and down again, about its middle. */
+const PIECE = 25;
+const HALF = 40;
+const pieceAt = (i: number) => {
+  const x = 6 + i * PIECE;
+  const [a, b, c] = [1, 3, 4].map((part) => (part * PIECE) / 8);
+  const up = `C${x + a} ${HALF - 46} ${x + b} ${HALF - 46} ${x + c} ${HALF}`;
+  const down = `C${x + c + a} ${HALF + 46} ${x + c + b} ${HALF + 46} ${x + PIECE} ${HALF}`;
+  return `M${x} ${HALF} ${up} ${down}`;
+};
+
+const VIEW = `0 0 ${BARS * PIECE + 12} ${HALF * 2}`;
+const PEN = {
+  vectorEffect: "non-scaling-stroke",
+  strokeLinecap: "round",
+} as const;
+
+/** Thinner where the waves are smaller. */
+const NIB = "[stroke-width:3] sm:[stroke-width:5]";
+
+/** What they said, as it went up and down, running into him on its left. */
+export function StillWave({ voice }: { voice: readonly number[] | null }) {
+  return (
+    <span aria-hidden="true" className="block w-full overflow-hidden py-2">
+      <svg
+        data-voice
+        viewBox={VIEW}
+        preserveAspectRatio="none"
+        className="dunno-soak block h-20 w-full overflow-visible sm:h-32"
+      >
+        {Array.from({ length: BARS }, (_, i) => (
+          <path
+            key={i}
+            {...PEN}
+            d={pieceAt(i)}
+            transform={`translate(0 ${HALF}) scale(1 ${voice?.[i] ?? 0.4}) translate(0 ${-HALF})`}
+            className="fill-none stroke-dunno-line [stroke-width:4]"
+          />
+        ))}
+      </svg>
+    </span>
+  );
+}
+
 /**
- * Their own voice, bouncing along. The bars are the real microphone: talking
- * moves them and nothing else does. It moves even with less motion asked for,
- * as it is the answer to "can you hear me?".
+ * Their own voice, scribbled by his pen. It is the real microphone: talking
+ * moves it and nothing else does. It moves even with less motion asked for, as
+ * it is the answer to "can you hear me?".
  */
-export default function Wave({ level }: { level: () => number | null }) {
-  const box = useRef<HTMLSpanElement>(null);
+export default function Wave({
+  level,
+  className = "",
+}: {
+  level: () => number | null;
+  className?: string;
+}) {
+  const box = useRef<SVGSVGElement>(null);
   useLayoutEffect(() => {
-    const bars = Array.from(box.current?.children ?? []) as HTMLElement[];
+    const bars = Array.from(box.current?.children ?? []) as SVGElement[];
     const past = bars.map(() => LOWEST);
     const draw = () =>
       bars.forEach((bar, i) => {
@@ -71,18 +121,21 @@ export default function Wave({ level }: { level: () => number | null }) {
     return () => clearInterval(timer);
   }, [level]);
   return (
-    <span
+    <svg
       ref={box}
       data-wave
+      viewBox={VIEW}
       aria-hidden="true"
-      className="flex h-16 min-w-0 flex-1 items-center gap-1 sm:h-20 sm:gap-1.5"
+      className={`overflow-visible ${className}`}
     >
       {Array.from({ length: BARS }, (_, i) => (
-        <span
+        <path
           key={i}
-          className="h-full flex-1 rounded-full bg-dunno-ink transition-transform duration-75"
+          {...PEN}
+          d={pieceAt(i)}
+          className={`${NIB} origin-[0_40px] fill-none stroke-dunno-soft transition-transform duration-75`}
         />
       ))}
-    </span>
+    </svg>
   );
 }

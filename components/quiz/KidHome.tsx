@@ -5,9 +5,11 @@ import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
 import type { Voice } from "@/lib/quiz/client/speech";
-import DoneScreen from "./DoneScreen";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
+import EndScreen, { recapAloud } from "./EndScreen";
+import HomeScene from "./HomeScene";
+import { drawingsOf } from "./HungLine";
 import { usePatient } from "./usePatient";
 import Waiting from "./Waiting";
 
@@ -22,13 +24,15 @@ interface KidHomeProps {
   /** `isNew`: started just now, not come back to. */
   onRound: (view: RoundView, isNew: boolean) => void;
   onLeave: () => void;
+  /** To the bottles, for another ink. */
+  onInk: () => void;
   onRefused: (failure: Failure) => void;
 }
 
 const CHECK_AGAIN_MS = 20_000;
 
 type Kind =
-  "start" | "redo" | "sent" | "full" | "approved" | "rest" | "nothing";
+  "start" | "back" | "redo" | "sent" | "full" | "approved" | "rest" | "nothing";
 
 const HONEST =
   "A computer checks your answers. Sometimes it gets it wrong, and that’s okay.";
@@ -37,13 +41,17 @@ const SCREENS: Record<
   Kind,
   { pose: Pose; title: (name: string) => string; words: string[]; go?: string }
 > = {
+  // The very first time.
   start: {
     pose: "shrug",
     title: (name) => `Hi, ${name}!`,
-    words: [
-      "I ask, you tell me. If you don’t know, say so. That’s where the good stuff starts.",
-      HONEST,
-    ],
+    words: ["Don’t know? Just say so. That’s the good part.", HONEST],
+    go: "Let’s go",
+  },
+  back: {
+    pose: "up",
+    title: (name) => `Hi, ${name}!`,
+    words: ["Teach me some more?"],
     go: "Let’s go",
   },
   redo: {
@@ -84,10 +92,11 @@ const SCREENS: Record<
 
 const isPlaying = (view: RoundView) => view.ask !== null;
 
-function kindOf(view: RoundView | null): Kind {
+function kindOf(view: RoundView | null, isJustDone: boolean): Kind {
   if (!view) return "start";
   if (view.status === "approved") return "approved";
-  return view.status === "redo" ? "redo" : "sent";
+  if (view.status === "redo") return "redo";
+  return isJustDone ? "sent" : "back";
 }
 
 /** Where a child lands: the next round, or what became of the last one. */
@@ -99,6 +108,7 @@ export default function KidHome({
   named,
   onRound,
   onLeave,
+  onInk,
   onRefused,
 }: KidHomeProps) {
   const [isStarting, setIsStarting] = useState(false);
@@ -126,7 +136,7 @@ export default function KidHome({
     view !== null &&
     isPlaying(view) &&
     (view.status === "open" || view.index > 0 || view.feedback !== undefined);
-  const kind = instead ?? kindOf(view);
+  const kind = instead ?? kindOf(view, finished !== null);
   const isShown = isLoaded && !isResumed;
 
   useEffect(() => {
@@ -134,12 +144,16 @@ export default function KidHome({
   }, [isResumed, view, onRound]);
 
   const { pose, title, words, go } = SCREENS[kind];
-  const cheer = value?.cheer?.text;
-  const aloud = [
-    title(kid.name),
-    ...(cheer ? [`Your grown-up says: ${cheer}`] : []),
-    ...words,
-  ].join(" ");
+  // Not there from an older function: then only that it was a round.
+  const note = value?.cheer?.text;
+  const recap = kind === "sent" && !note ? view?.recap : undefined;
+  const aloud = recap
+    ? recapAloud(recap)
+    : [
+        ...(note ? [`Your grown-up says: ${note}`] : []),
+        title(kid.name),
+        ...words,
+      ].join(" ");
   useEffect(() => {
     if (!isShown) return;
     void voice.say(aloud);
@@ -148,7 +162,7 @@ export default function KidHome({
 
   // "Approved!" turns up by itself.
   useVisibilityPause({ onVisible: again, onHidden: voice.hush });
-  const isWaiting = isShown && kind === "sent";
+  const isWaiting = isShown && (kind === "sent" || kind === "back");
   useEffect(() => {
     if (!isWaiting) return;
     const timer = setInterval(() => {
@@ -191,36 +205,46 @@ export default function KidHome({
     }
   }
 
+  const wrong = problem && (
+    <p role="alert" className="font-bold">
+      {problem}
+    </p>
+  );
+  const hear = () => void voice.say(problem ?? aloud);
+  if (recap) {
+    return (
+      <EndScreen
+        recap={recap}
+        isBusy={isStarting}
+        onAnother={start}
+        onHear={hear}
+        onLeave={onLeave}
+      >
+        {wrong}
+      </EndScreen>
+    );
+  }
   return (
-    <DoneScreen
+    <HomeScene
       key={kind}
       kid={kid}
       pose={pose}
       title={title(shown(kid.name))}
+      drawings={drawingsOf(view)}
+      note={note}
       onLeave={onLeave}
-      onHear={() => void voice.say(problem ?? aloud)}
+      onInk={onInk}
+      onHear={hear}
       action={
         go ? { words: go, isBusy: isStarting, onPress: start } : undefined
       }
     >
-      {cheer && (
-        <figure className="w-full rounded-3xl bg-white px-6 py-4">
-          <figcaption className="text-lg font-bold">
-            A note from your grown-up
-          </figcaption>
-          <blockquote className="mt-1 break-words">{shown(cheer)}</blockquote>
-        </figure>
-      )}
       {words.map((line) => (
-        <p key={line} className={line === HONEST ? "text-xl opacity-80" : ""}>
+        <p key={line} className={line === HONEST ? "text-[0.8em]" : ""}>
           {line}
         </p>
       ))}
-      {problem && (
-        <p role="alert" className="font-bold">
-          {problem}
-        </p>
-      )}
-    </DoneScreen>
+      {wrong}
+    </HomeScene>
   );
 }

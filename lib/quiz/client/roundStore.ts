@@ -14,6 +14,7 @@ import {
 } from "./notes";
 import type { Clip, Recorder } from "./recorder";
 import type { Voice } from "./speech";
+import { shapeOf, startWait, type Wait } from "./wait";
 
 // One round on the iPad: what is read out and when, when the microphone may be
 // open, and getting an answer to the function. No React here, so the order of
@@ -23,6 +24,8 @@ import type { Voice } from "./speech";
 export type Phase =
   /** What the function said about the last answer is being read out. */
   | "lead"
+  /** Only something to read is on the screen, until they say they have. */
+  | "passage"
   | "asking"
   /** An answer is on its way, or waiting for the internet. */
   | "checking"
@@ -50,6 +53,12 @@ export interface RoundState {
   /** Goes at this question that gave no recording anybody could use. */
   micFailures: number;
   picked: string | null;
+  /** How far the answer has got. Only while checking. */
+  wait: Wait | null;
+  /** The place on the line of the question that was finished just now. */
+  finished: number | null;
+  /** What he drew of it is on its way up there. */
+  isHangingUp: boolean;
   /** Why the answer is still here. It is sent again by itself. */
   waitingFor: "internet" | "server" | null;
   notice: Notice | null;
@@ -58,6 +67,10 @@ export interface RoundState {
 export interface RoundStore {
   get(): RoundState;
   subscribe(notify: () => void): () => void;
+  /** Reads the passage to them, if they would rather. */
+  readToMe(): void;
+  /** They have read it: on to the question. */
+  haveRead(): void;
   /** Reads the question out again. */
   listen(): void;
   anotherWay(): void;
@@ -101,6 +114,16 @@ interface Options {
 }
 
 const AFTER_LEAD_MS = 350;
+/** A right answer is never over before he has jumped for it. */
+const RIGHT_MS = 1_400;
+/** With no voice, long enough to read why: a tap goes on sooner. */
+const RIGHT_UNSAID_MS = 2_500;
+const RIGHT_UNSAID_LETTER_MS = 60;
+/** From his hands to the line. */
+const HANG_UP_MS = 400;
+/** A try that fails sooner than this changes nothing on the screen. */
+const TRYING_MS = 500;
+const LEVEL_MS = 80;
 /** From a passage to its question, or back: time to look at the other one. */
 const HANDOVER_MS = 700;
 const RETRY_MS = [1_500, 3_000, 6_000, 10_000];
@@ -122,6 +145,9 @@ export function createRound(options: Options): RoundStore {
     mic: CLOSED,
     micFailures: 0,
     picked: null,
+    wait: null,
+    finished: null,
+    isHangingUp: false,
     waitingFor: null,
     notice: null,
   };
@@ -146,6 +172,21 @@ export function createRound(options: Options): RoundStore {
   /** The question they have been told how to go about. */
   let introduced: string | null = null;
 
+  /**
+   * The passage they have read, or had their chance to. With a hint they come
+   * back to a question they had already begun.
+   */
+  let hasRead =
+    options.view.feedback === "hint" ||
+    options.view.feedback === "say_again" ||
+    options.view.feedback === "once_more"
+      ? options.view.ask?.passage
+      : undefined;
+
+  /** How loud they were, all through what is being recorded. */
+  let levels: number[] = [];
+  let sampler: ReturnType<typeof setInterval> | undefined;
+
   /** Still to be said aloud, before the question. */
   let unsaid: Notice | null = null;
 
@@ -166,6 +207,7 @@ export function createRound(options: Options): RoundStore {
       const note = next.at === "closed" ? next.note : null;
       const failed = note !== null && note !== "too_short" ? 1 : 0;
       if (next.at === "listening") beganAt ??= now();
+      sample(next.at === "listening");
       set({
         mic: next,
         micFailures: state.micFailures + failed,
@@ -178,10 +220,23 @@ export function createRound(options: Options): RoundStore {
         queueMicrotask(() => void tell(`${NO_MIC.title}. ${NO_MIC.detail}`));
       }
     },
-    onClip: ({ wav }: Clip) => {
-      if (!isDisposed && state.phase === "asking") void send({ wav });
+    onClip: ({ wav, ms }: Clip) => {
+      if (!isDisposed && state.phase === "asking") void send({ wav }, ms);
     },
   });
+
+  function sample(isListening: boolean) {
+    if (!isListening) {
+      clearInterval(sampler);
+      sampler = undefined;
+    } else if (!sampler) {
+      levels = [];
+      sampler = setInterval(() => {
+        const level = recorder.level();
+        if (level !== null) levels.push(level);
+      }, LEVEL_MS);
+    }
+  }
 
   /** Reads one thing. False when it was cut short and nothing should follow. */
   async function read(
@@ -233,15 +288,14 @@ export function createRound(options: Options): RoundStore {
       if (ask.isReadAloud) parts.push(passage);
       else parts.unshift(passage, ["say", QUESTION_NEXT]);
     }
-    const isTheirs = ask.passage && !readPassageToThem && !ask.isReadAloud;
     const intro =
-      introduced === ask.say
-        ? null
-        : isTheirs
-          ? READ_FIRST
-          : state.isNewAsk && state.view.feedback !== "prove"
-            ? NEW_ONE
-            : null;
+      introduced !== ask.say &&
+      state.isNewAsk &&
+      // They were told so, or have just come from reading for it.
+      state.view.feedback !== "prove" &&
+      !isTheirsToRead()
+        ? NEW_ONE
+        : null;
     if (intro) parts.unshift(["note", intro]);
     if (mustExplain) parts.unshift(["note", HOW_TO_TALK]);
     if (unsaid) parts.unshift(["note", NOTICES[unsaid]]);
@@ -264,7 +318,28 @@ export function createRound(options: Options): RoundStore {
     if (!ask.isTap && !isHidden) mic.warm();
   }
 
+  /** There is something to read that nobody reads to them. */
+  function isTheirsToRead(): boolean {
+    const { ask, readPassageToThem } = state.view;
+    return !!ask?.passage && !readPassageToThem && !ask.isReadAloud;
+  }
+
+  /** What to do with it, which is in his bubble too. */
+  async function tellToRead() {
+    const mine = quiet();
+    mic.close();
+    if (unsaid && (await read(mine, "note", NOTICES[unsaid])) === "off") return;
+    unsaid = null;
+    await read(mine, "note", READ_FIRST);
+  }
+
   function ask() {
+    if (isTheirsToRead() && hasRead !== state.view.ask?.passage) {
+      set({ phase: "passage" });
+      if (isHidden) wasCutOff = true;
+      else void tellToRead();
+      return;
+    }
     set({ phase: "asking" });
     if (isHidden) wasCutOff = true;
     else void readAsk();
@@ -273,14 +348,31 @@ export function createRound(options: Options): RoundStore {
   async function lead() {
     const mine = quiet();
     mic.close();
-    const said = await read(mine, "lead", state.view.lead ?? "");
+    const { lead: words = "", feedback } = state.view;
+    const isRight = feedback === "yes" || feedback === "prove";
+    const began = now();
+    const said = await read(mine, "lead", words);
     // With no voice it is there to be read, until they go on.
-    if (said !== "on") return;
-    await new Promise((done) => setTimeout(done, AFTER_LEAD_MS));
-    if (mine === run && !isDisposed) afterLead();
+    if (said === "off" || (said === "silent" && !isRight)) return;
+    const least =
+      said === "silent"
+        ? RIGHT_UNSAID_MS + words.length * RIGHT_UNSAID_LETTER_MS
+        : RIGHT_MS;
+    const left = isRight ? least - (now() - began) : 0;
+    await new Promise((done) =>
+      setTimeout(done, Math.max(AFTER_LEAD_MS, left))
+    );
+    if (mine !== run || isDisposed) return;
+    if (isRight && state.finished !== null) {
+      set({ isHangingUp: true });
+      await new Promise((done) => setTimeout(done, HANG_UP_MS));
+      if (mine !== run || isDisposed) return;
+    }
+    afterLead();
   }
 
   function afterLead() {
+    set({ finished: null, isHangingUp: false });
     if (state.view.ask) return ask();
     quiet();
     set({ phase: "over" });
@@ -302,6 +394,9 @@ export function createRound(options: Options): RoundStore {
       view,
       isFresh,
       isNewAsk: isFresh && view.ask?.say !== state.view.ask?.say,
+      wait: null,
+      finished:
+        isFresh && view.index > state.view.index ? state.view.index : null,
       waitingFor: null,
       wording: isSameTurn ? state.wording : 0,
       picked: isSameTurn ? state.picked : null,
@@ -335,7 +430,7 @@ export function createRound(options: Options): RoundStore {
   }
 
   /** Until the function has it, the same answer with the same id. */
-  async function send(given: AnswerBody | { wav: Blob }) {
+  async function send(given: AnswerBody | { wav: Blob }, ms = 0) {
     beganAt ??= now();
     const mine = quiet();
     mic.close();
@@ -346,11 +441,37 @@ export function createRound(options: Options): RoundStore {
       thinkMs: thinkMs(),
       given,
     };
-    set({ phase: "checking", waitingFor: null, notice: null });
+    const isVoice = "wav" in given;
+    const voice = isVoice ? shapeOf(levels) : null;
+    set({ phase: "checking", notice: null });
     for (let tries = 0; ; tries += 1) {
-      const reply = await api.answer(state.view.id, answer);
+      const stages = startWait({
+        clipMs: isVoice ? ms : null,
+        voice,
+        now,
+        onChange: (change) => {
+          if (mine !== run || isDisposed || !state.wait) return;
+          set({ wait: { ...state.wait, ...change } });
+        },
+      });
+      const begin = () => set({ wait: stages.first, waitingFor: null });
+      let trying: ReturnType<typeof setTimeout> | undefined;
+      if (tries === 0) begin();
+      else {
+        // One that fails at once again doesn't flicker.
+        trying = setTimeout(() => {
+          if (mine === run && !isDisposed) begin();
+        }, TRYING_MS);
+      }
+      const reply = await api.answer(state.view.id, answer, stages.onSent);
+      clearTimeout(trying);
+      const left = stages.stop();
       if (mine !== run || isDisposed) return;
-      if (reply.ok) return show(reply.value.round, true);
+      if (reply.ok) {
+        if (left > 0) await new Promise((done) => setTimeout(done, left));
+        if (mine !== run || isDisposed) return;
+        return show(reply.value.round, true);
+      }
       switch (reply.why) {
         case "offline":
         case "busy":
@@ -374,6 +495,7 @@ export function createRound(options: Options): RoundStore {
           // two, they can type it or move on: it may never be any use.
           set({
             phase: "asking",
+            wait: null,
             waitingFor: null,
             notice: "say_it_again",
             micFailures: state.micFailures + ("wav" in given ? 1 : 0),
@@ -441,6 +563,17 @@ export function createRound(options: Options): RoundStore {
     subscribe(notify) {
       listeners.add(notify);
       return () => listeners.delete(notify);
+    },
+    readToMe() {
+      const { ask } = state.view;
+      if (state.phase !== "passage" || !ask?.passage) return;
+      void read(quiet(), "passage", ask.passage);
+    },
+    haveRead() {
+      if (state.phase !== "passage") return;
+      hasRead = state.view.ask?.passage;
+      quiet();
+      ask();
     },
     listen() {
       if (isBusy()) return;
@@ -521,6 +654,7 @@ export function createRound(options: Options): RoundStore {
       isTimed = false;
       wasCutOff =
         state.phase === "lead" ||
+        (state.phase === "passage" && state.reading !== null) ||
         (isAsking() &&
           state.reading !== null &&
           state.reading.what !== "choice");
@@ -533,6 +667,8 @@ export function createRound(options: Options): RoundStore {
       wake?.();
       if (state.phase === "lead") {
         if (wasCutOff) void lead();
+      } else if (state.phase === "passage") {
+        if (wasCutOff) void tellToRead();
       } else if (isAsking()) {
         // Off the ready microphone too: iOS may have taken it.
         if (wasCutOff) void readAsk();
@@ -549,6 +685,7 @@ export function createRound(options: Options): RoundStore {
       isDisposed = true;
       quiet();
       wake?.();
+      sample(false);
       mic.close();
       recorder.release();
       listeners.clear();

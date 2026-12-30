@@ -260,6 +260,8 @@ export function createPractice(
       ok: true,
       value: { kids: kids.map(({ id, name, color }) => ({ id, name, color })) },
     }),
+    // Not theirs to change for the child: it stays on this screen.
+    color: async () => ({ ok: false, why: "not_allowed" }),
     async round(kidId) {
       const played = byKid[kidId];
       return { ok: true, value: { round: played ? roundOf(played) : null } };

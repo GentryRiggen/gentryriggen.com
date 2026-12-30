@@ -101,6 +101,15 @@ async function openTry() {
   await waitFor(() => expect(button("Play as Robin")).toBeEnabled());
 }
 
+/** As they do the first time: he is dressed, and then he is at home. */
+async function playAsRobin() {
+  await press("Play as Robin");
+  const ink = await screen.findByRole("button", {
+    name: /That’s the one|Let’s go/,
+  });
+  if (ink.textContent?.includes("the one")) await press("That’s the one");
+}
+
 describe("practice", () => {
   it("deals a round, rolls one, takes one out, and adds another", async () => {
     await openTry();
@@ -119,7 +128,7 @@ describe("practice", () => {
 
   it("is the children's own app, from their first screen to the last", async () => {
     await openTry();
-    await press("Play as Robin");
+    await playAsRobin();
     const app = within(screen.getByTestId("dunno-practice"));
     expect(await app.findByText("Hi, Robin!")).toBeVisible();
     await press("Let’s go");
@@ -185,7 +194,7 @@ describe("practice", () => {
 
   it("takes a note of where they are", async () => {
     await openTry();
-    await press("Play as Robin");
+    await playAsRobin();
     await press("Let’s go").catch(() => undefined);
     await screen.findByText("What is 1 and 1?");
     await press("Your tools and notes");

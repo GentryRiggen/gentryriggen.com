@@ -66,6 +66,42 @@ describe("a call", () => {
     expect(request.headers["Content-Type"]).toBe("audio/wav");
   });
 
+  it("says how much of a recording has gone", async () => {
+    const gone: number[] = [];
+    const headers: Record<string, string> = {};
+    const real = globalThis.XMLHttpRequest;
+    class Sending {
+      status = 200;
+      responseText = '{"round":{"id":"r1"}}';
+      upload: Record<string, (event?: object) => void> = {};
+      onload = () => {};
+      open = jest.fn();
+      setRequestHeader = (name: string, value: string) => {
+        headers[name] = value;
+      };
+      send = () => {
+        this.upload.onprogress({ loaded: 1, total: 4 });
+        this.upload.onload();
+        this.onload();
+      };
+    }
+    globalThis.XMLHttpRequest = Sending as never;
+    const wav = new Blob(["RIFF"], { type: "audio/wav" });
+    const reply = await api.answer(
+      "r1",
+      { ...answer, given: { wav } },
+      (part) => gone.push(part)
+    );
+    globalThis.XMLHttpRequest = real;
+    expect(reply).toEqual({ ok: true, value: { round: { id: "r1" } } });
+    expect(gone).toEqual([0.25, 1]);
+    expect(headers).toEqual({
+      Authorization: "Bearer key",
+      "Content-Type": "audio/wav",
+    });
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
   it("tells a refusal from no internet", async () => {
     const round = { id: "r1" };
     answers(409, { error: "turn_taken", round });

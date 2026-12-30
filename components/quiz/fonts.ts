@@ -17,3 +17,11 @@ export const dunnoReading = localFont({
   variable: "--font-dunno-reading",
   display: "swap",
 });
+
+/** What Dunno writes. */
+export const dunnoHand = localFont({
+  src: "../../fonts/patrick-hand-latin.woff2",
+  weight: "400",
+  variable: "--font-dunno-hand",
+  display: "swap",
+});

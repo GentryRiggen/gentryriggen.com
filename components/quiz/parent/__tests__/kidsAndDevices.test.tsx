@@ -102,7 +102,7 @@ describe("children and iPads", () => {
     await press("Children");
     await press("Add a child");
     await userEvent.type(screen.getByLabelText(/^Name/), " Sky ");
-    await userEvent.click(screen.getByRole("radio", { name: "Purple" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Grape" }));
     await press(/^The world/);
     await userEvent.selectOptions(screen.getByLabelText(/^Science/), "");
     await userEvent.dblClick(button("Add them"));

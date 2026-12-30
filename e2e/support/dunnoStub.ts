@@ -126,6 +126,8 @@ export interface Sent {
 
 export interface Stub {
   round: RoundView | null;
+  /** What their grown-up wrote. Gone when a new round is started. */
+  cheer: string | null;
   /** What each answer brings next, in order. */
   next: RoundView[];
   sent: Sent[];
@@ -135,12 +137,16 @@ export interface Stub {
   /** Every recording is turned down, with this. */
   refusesClips: string | null;
   others: string[];
+  /** Which ink each child has picked, as "robin purple". */
+  inks: string[];
 }
 
 interface Outside {
   /** Milliseconds, or null: refused. Infinity: never opens. */
   micOpensIn?: number | null;
   speechMs?: number;
+  /** They have picked their ink before. */
+  hasInk?: boolean;
 }
 
 const CORS = {
@@ -152,26 +158,33 @@ export async function stubDunno(
   page: Page,
   {
     round = null,
+    cheer = null,
     isPaired = true,
     ...outside
   }: {
     round?: RoundView | null;
+    cheer?: string | null;
     isPaired?: boolean;
   } & Outside = {}
 ): Promise<Stub> {
   const stub: Stub = {
     round,
+    cheer,
     next: [],
     sent: [],
     isOffline: false,
     isSlow: false,
     refusesClips: null,
     others: [],
+    inks: [],
   };
 
   await page.addInitScript(
-    ({ key, micOpensIn, speechMs }) => {
+    ({ key, inks, micOpensIn, speechMs }) => {
       if (key) localStorage.setItem("quiz:device:v1", key);
+      if (inks && !localStorage.getItem("quiz:inks:v1")) {
+        localStorage.setItem("quiz:inks:v1", inks);
+      }
 
       // The microphone: beeps over a hiss. Everything after it is real.
       // (Chrome's own pretend microphone hangs on some Macs.)
@@ -197,7 +210,14 @@ export async function stubDunno(
         const out = context.createMediaStreamDestination();
         const tone = context.createOscillator();
         const gain = context.createGain();
-        gain.gain.value = 0.3;
+        // Up and down, as somebody talking is.
+        const talk = [0.3, 0.1, 0.2, 0.03, 0.26, 0.012, 0.16, 0.05];
+        let at = 0;
+        gain.gain.value = talk[0];
+        setInterval(() => {
+          at += 1;
+          gain.gain.value = talk[at % talk.length];
+        }, 110);
         tone.connect(gain).connect(out);
         tone.start();
         tracks.push(...out.stream.getTracks());
@@ -242,6 +262,14 @@ export async function stubDunno(
     },
     {
       key: isPaired ? "family.device-key" : null,
+      inks:
+        (outside.hasInk ?? true)
+          ? JSON.stringify(
+              Object.fromEntries(
+                KIDS.map(({ id, color }) => [id, { color, isSent: true }])
+              )
+            )
+          : null,
       micOpensIn: outside.micOpensIn === undefined ? 40 : outside.micOpensIn,
       speechMs: outside.speechMs ?? 60,
     }
@@ -280,10 +308,18 @@ export async function stubDunno(
       if (call === "GET /warm") return reply({});
       if (call === "GET /kids") return reply({ kids: KIDS });
       if (/^GET \/kids\/\w+\/round$/.test(call)) {
-        return reply({ round: stub.round });
+        const cheer = stub.cheer === null ? null : { text: stub.cheer };
+        return reply({ round: stub.round, cheer });
+      }
+      const [, inked] = /^POST \/kids\/(\w+)\/color$/.exec(call) ?? [];
+      if (inked) {
+        const { color } = request.postDataJSON() as { color: string };
+        stub.inks.push(`${inked} ${color}`);
+        return reply({});
       }
       if (/^POST \/kids\/\w+\/round$/.test(call)) {
         stub.round = stub.next.shift() ?? view();
+        stub.cheer = null;
         return reply({ round: stub.round });
       }
       if (/^POST \/rounds\/[\w-]+\/answers$/.test(call)) {
