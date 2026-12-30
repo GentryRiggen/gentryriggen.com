@@ -107,6 +107,8 @@ const app: App = {
       firebase: { sign_in_provider: "password" },
     };
   },
+  // Nobody: no key has an empty fingerprint.
+  readerKeySha: "",
   now: Date.now,
   random: Math.random,
   log: consoleLog,

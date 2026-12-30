@@ -3,6 +3,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { onRequest } from "firebase-functions/v2/https";
+import { READER_KEY_SHA } from "./auth";
 import { DEADLINE_MS, MACHINE } from "./budget";
 import { claudeJudge } from "./claude";
 import { bucketClips, inTime, memoryClips } from "./clips";
@@ -64,6 +65,7 @@ function connect(): App {
     // Without the check for a revoked sign-in: that asks Firebase Auth about
     // the user, and quiz-api has no role there. The 12 hours stand in for it.
     verifyToken: (token) => getAuth(admin).verifyIdToken(token),
+    readerKeySha: READER_KEY_SHA,
     now: Date.now,
     random: Math.random,
     log: consoleLog,

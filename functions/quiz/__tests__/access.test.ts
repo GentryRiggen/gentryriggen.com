@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ADMIN_UID } from "../src/auth";
 import { family, sha256 } from "../src/db";
 import { ROUTES } from "../src/routes";
-import { ADMIN_TOKEN, db, home, KID, NAME, newBench } from "./support";
+import { ADMIN_TOKEN, db, home, KID, NAME, newBench, READER } from "./support";
 
 const t = newBench();
 
@@ -71,6 +71,25 @@ describe("who may call what", () => {
     expect((await t.bench.call("GET", "/kids", { token: mixed })).status).toBe(
       401
     );
+  });
+});
+
+describe("the key for reading results", () => {
+  const call = (method: string, path: string) =>
+    t.bench.call(method, path, { token: READER });
+
+  it("reads what the parent reads", async () => {
+    const round = await t.bench.openRound(["add-subtract-1-001"]);
+    const { status, body } = await call("GET", `/parent/rounds/${round.id}`);
+    expect([status, body.round.id]).toEqual([200, round.id]);
+    expect((await call("GET", "/parent/kids")).body.kids[0].name).toBe(NAME);
+  });
+
+  it.each([
+    ...paths("parent").filter(([method]) => method !== "GET"),
+    ...paths("ipad"),
+  ])("%s %s: never", async (method, path) => {
+    expect((await call(method, path)).status).toBe(401);
   });
 });
 

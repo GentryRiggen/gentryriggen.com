@@ -8,6 +8,14 @@ export const ADMIN_UID = "nmt3n9sdfCX2NfzVlTdyXsWzHqm2";
 /** The only family there is. An iPad's key says which one it belongs to. */
 export const HOME = "home";
 
+/**
+ * The fingerprint of the owner's key for reading results from a script
+ * (scripts/quiz/read.mjs). It may read all the parent may, and change nothing.
+ * A new key: make one, put its SHA-256 here and deploy. The old one is dead.
+ */
+export const READER_KEY_SHA =
+  "f7bff43bb86c590008adda68d5c3a8f20e2ca7ced5d019bbc298e43074f782f9";
+
 const SIGN_IN_HOURS = 12;
 
 /** The family, then 32 random bytes. No token from Google looks like this. */
@@ -43,6 +51,9 @@ export async function ipad(app: App, request: ApiRequest): Promise<Family> {
  */
 export async function parent(app: App, request: ApiRequest): Promise<Family> {
   const token = bearer(request);
+  if (request.method === "GET" && sha256(token) === app.readerKeySha) {
+    return family(app.db, HOME);
+  }
   if (DEVICE_KEY.test(token)) {
     const isPaired = (await deviceFamily(app, token)) !== null;
     throw isPaired
