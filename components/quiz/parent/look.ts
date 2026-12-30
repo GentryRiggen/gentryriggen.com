@@ -3,6 +3,14 @@
 
 export const PAGE =
   "bg-[#eef6f2] text-dunno-ink dark:bg-[#0d1b21] dark:text-[#e3eeea]";
+/**
+ * The same, on what is behind the page: iOS shows it when the page is pulled
+ * past its end, and round the edges. "!" because globals.css paints it too.
+ */
+export const BEHIND = ["bg-[#eef6f2]!", "dark:bg-[#0d1b21]!"];
+/** Out to both edges of the screen, from inside SAFE_SIDES. */
+export const BLEED =
+  "ml-[calc(-1*max(1rem,env(safe-area-inset-left)))] mr-[calc(-1*max(1rem,env(safe-area-inset-right)))]";
 export const CARD = "rounded-2xl bg-dunno-page dark:bg-[#162a32]";
 export const SOFT = "text-dunno-soft dark:text-[#a6bcba]";
 /** For a child's name: 30 letters, and there may be no space to break at. */

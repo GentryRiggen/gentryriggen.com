@@ -1,8 +1,9 @@
 "use client";
 
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
+import { PARENT_VERSION } from "@/lib/quiz/client/parentVersion";
 import Devices from "./Devices";
-import { CARD, SIDE_BUTTON } from "./look";
+import { CARD, SIDE_BUTTON, SOFT } from "./look";
 import { Heading } from "./ui";
 
 /** What is seldom needed: the iPads, and everything Dunno can ask. */
@@ -27,6 +28,7 @@ export default function SetUp({
             See all questions
           </button>
         </div>
+        <p className={`text-sm ${SOFT}`}>Version {PARENT_VERSION}</p>
       </section>
     </div>
   );

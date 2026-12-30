@@ -1,0 +1,31 @@
+{
+  "name": "Dunno for grown-ups",
+  "short_name": "Dunno parent",
+  "id": "/dunno/parent",
+  "start_url": "/dunno/parent",
+  "scope": "/dunno/parent",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#eef6f2",
+  "background_color": "#eef6f2",
+  "icons": [
+    {
+      "src": "/dunno-parent-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/dunno-parent-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/dunno-parent-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

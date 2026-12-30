@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import AdminGate from "@/components/admin/AdminGate";
 import SignInForm from "@/components/admin/SignInForm";
+import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import UpdatePill from "@/components/update/UpdatePill";
 import { getSignedIn } from "@/lib/firebase/client";
+import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import { apiBase } from "@/lib/quiz/client/api";
 import { isInFrame } from "@/lib/quiz/client/frame";
 import { readDeviceKey } from "@/lib/quiz/client/deviceKey";
@@ -13,12 +16,13 @@ import {
   createParentSession,
   type ParentSession,
 } from "@/lib/quiz/client/parentSession";
+import { PARENT_VERSION } from "@/lib/quiz/client/parentVersion";
 import { QUIZ_NAME } from "@/lib/quiz/name";
 import { dunnoDisplay, dunnoReading } from "../fonts";
 import { DISPLAY } from "../look";
 import AllQuestions from "./AllQuestions";
 import Children from "./Children";
-import { DANGER, FIELD, LINE, MAIN_BUTTON, PAGE, SOFT } from "./look";
+import { BEHIND, DANGER, FIELD, LINE, MAIN_BUTTON, PAGE, SOFT } from "./look";
 import OpenOnPhone from "./OpenOnPhone";
 import { ClipsContext } from "./PlayButton";
 import RoundReview, { type Draft } from "./RoundReview";
@@ -26,6 +30,7 @@ import Rounds from "./Rounds";
 import SetUp from "./SetUp";
 import { Heading, Pending, Told } from "./ui";
 import { useLoad } from "./useLoad";
+import { useBack } from "./useBack";
 import { TABS, usePlace, type Place } from "./usePlace";
 
 const SIGN_IN_LOOK = {
@@ -45,6 +50,8 @@ const onStorage = (listener: () => void) => {
 };
 
 const never = () => () => undefined;
+/** What was chosen is only ever in memory, so there is nowhere to save it. */
+const saveNothing = () => undefined;
 
 export default function ParentApp() {
   // null while the page is only its HTML, when nobody can say.
@@ -55,6 +62,13 @@ export default function ParentApp() {
   );
   // Another site may have put this page in its own, to have it tapped blind.
   const isFramed = useSyncExternalStore(never, isInFrame, () => false);
+  // The children's own screen has their mint, and paints itself.
+  const isOurs = isPaired !== true;
+  useEffect(() => {
+    if (!isOurs) return;
+    document.body.classList.add(...BEHIND);
+    return () => document.body.classList.remove(...BEHIND);
+  }, [isOurs]);
   if (isFramed) {
     return (
       <a href="/dunno/parent" target="_top">
@@ -63,9 +77,11 @@ export default function ParentApp() {
     );
   }
   return (
-    <div className={`${dunnoDisplay.variable} ${dunnoReading.variable}`}>
+    <div
+      className={`${dunnoDisplay.variable} ${dunnoReading.variable} touch-manipulation [-webkit-tap-highlight-color:transparent]`}
+    >
       {isPaired === null ? (
-        <div className={`min-h-screen ${PAGE}`} />
+        <div className={`min-h-dvh ${PAGE}`} />
       ) : isPaired ? (
         <OpenOnPhone />
       ) : (
@@ -110,20 +126,19 @@ function SignedIn() {
     session.isAsking
   );
 
+  const check = useCallback(() => {
+    if (document.visibilityState === "visible") void session.check();
+  }, [session]);
+  useBack(check);
   useEffect(() => {
-    const check = () => {
-      if (document.visibilityState === "visible") void session.check();
-    };
     check();
     const timer = setInterval(check, 60_000);
-    document.addEventListener("visibilitychange", check);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
       session.close();
       clips.dispose();
     };
-  }, [clips, session]);
+  }, [check, clips, session]);
   useEffect(() => {
     if (isAsking) clips.stop();
   }, [clips, isAsking]);
@@ -131,7 +146,9 @@ function SignedIn() {
   return (
     <ClipsContext.Provider value={clips}>
       {isAsking && (
-        <main className="mx-auto max-w-sm space-y-4 px-4 py-10">
+        <main
+          className={`mx-auto max-w-sm space-y-4 pt-10 ${SAFE_SIDES} ${SAFE_BOTTOM}`}
+        >
           <Heading>Your password again, please</Heading>
           <p className={SOFT}>
             It has been half a day since you typed it. You&rsquo;ll be right
@@ -154,6 +171,13 @@ function Pages({ api }: { api: ParentApi }) {
   const [told, setTold] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const kids = useLoad(useCallback(() => api.kids(), [api]));
+  const { isUpdateReady, update } = useGameUpdate("dunno/parent", {
+    saveNow: saveNothing,
+    version: PARENT_VERSION,
+  });
+  const hasChosen = Object.values(drafts).some(
+    ({ choices, picked }) => picked || Object.keys(choices).length > 0
+  );
 
   const to = (next: Place, isInstead?: boolean) => {
     setTold(null);
@@ -207,6 +231,14 @@ function Pages({ api }: { api: ParentApi }) {
             }
             onDone={(said) => {
               setTold(said);
+              // Sent, so there is nothing of it left to lose.
+              setDrafts((all) =>
+                Object.fromEntries(
+                  Object.entries(all).filter(
+                    ([key]) => !key.startsWith(`${place.id}-`)
+                  )
+                )
+              );
               go({ at: "rounds" });
             }}
             onBack={() => to({ at: "rounds" })}
@@ -216,7 +248,27 @@ function Pages({ api }: { api: ParentApi }) {
   }
 
   return (
-    <div className={`mx-auto max-w-6xl px-4 ${isInRound ? "" : "pb-10"}`}>
+    <div
+      className={`mx-auto max-w-6xl ${SAFE_SIDES} ${isInRound ? "" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"}`}
+    >
+      {isUpdateReady && (
+        // At the top, where it is over no button that saves or approves, and
+        // out of sight while they are in the middle of a round.
+        <UpdatePill
+          onUpdate={update}
+          className={
+            isInRound
+              ? "hidden"
+              : "sticky top-[max(0.5rem,env(safe-area-inset-top))] z-20 mb-5 flex"
+          }
+          accentClassName="bg-dunno-sun text-dunno-ink focus-visible:ring-dunno-sun"
+          detail={
+            hasChosen
+              ? "You have choices in a round you haven't approved yet. Updating clears them."
+              : "It only takes a moment."
+          }
+        />
+      )}
       {!isInRound && (
         <nav aria-label="Pages" className={`mb-6 flex gap-7 border-b ${LINE}`}>
           {TABS.map(([id, label]) => (

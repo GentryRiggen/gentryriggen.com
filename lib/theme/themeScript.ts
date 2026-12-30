@@ -22,6 +22,9 @@ export const BUG_SAFARI_THEME_COLOR = "#7db254";
 /** Dunno's status bar: the pale mint its pages are printed on. */
 export const DUNNO_THEME_COLOR = "#d5ebe3";
 
+/** The grown-up's page of Dunno: its own ground, in light and in dark. */
+export const DUNNO_PARENT_THEME_COLORS = { light: "#eef6f2", dark: "#0d1b21" };
+
 /** Hardpoint's status bar: the gunmetal black of its icon. */
 export const HARDPOINT_THEME_COLOR = "#000000";
 
@@ -71,10 +74,19 @@ export function isBugSafariPath(p: string): boolean {
 
 /**
  * True on /dunno, the children's page (always its own mint). The parent's page
- * under it follows the site's light and dark.
+ * under it is light or dark: isDunnoParentPath.
  */
 export function isDunnoPath(p: string): boolean {
   return p === "/dunno" || p === "/dunno.html";
+}
+
+/**
+ * True on the grown-up's page of Dunno. It goes light and dark with the phone,
+ * whatever the site's own switch says: pinned to a home screen it has no
+ * switch, and would stay for good as it was on the evening it was pinned.
+ */
+export function isDunnoParentPath(p: string): boolean {
+  return p === "/dunno/parent" || p === "/dunno/parent.html";
 }
 
 /** True on /shipwreck and its pages (always its own night blue). */
@@ -120,6 +132,9 @@ export const THEME_SCRIPT = `
 (function() {
   var savedTheme = localStorage.getItem('theme');
   var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var p = location.pathname;
+  var dp = p === '/dunno/parent' || p === '/dunno/parent.html';
+  if (dp) savedTheme = null;
   var theme = savedTheme || (prefersDark ? 'dark' : 'light');
   if (theme === 'dark') {
     document.documentElement.classList.add('dark');
@@ -133,11 +148,10 @@ export const THEME_SCRIPT = `
   var termTheme = termId && termThemes.hasOwnProperty(termId) ? termThemes[termId] : null;
   if (termTheme && termTheme[0] === theme) {
     document.documentElement.setAttribute('data-term-theme', termId);
-  } else if (termId) {
+  } else if (termId && !dp) {
     localStorage.removeItem('${TERM_THEME_KEY}');
     termTheme = null;
   }
-  var p = location.pathname;
   var home = p === '/' || p === '/index.html';
   var eo = p === '/ever-onward' || p === '/ever-onward.html' || p.indexOf('/ever-onward/') === 0;
   var fl = p === '/flamelings' || p === '/flamelings.html' || p.indexOf('/flamelings/') === 0;
@@ -150,7 +164,7 @@ export const THEME_SCRIPT = `
   // The root layout's theme-color can come before a page's own (the order is
   // up to the build), and Safari uses the first one, so set it either way.
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', eo ? '${EVER_ONWARD_THEME_COLOR}' : fl ? '${FLAMELINGS_THEME_COLOR}' : sw ? '${SHIPWRECK_THEME_COLOR}' : hp ? '${HARDPOINT_THEME_COLOR}' : ww ? '${WINGWORKS_THEME_COLOR}' : bs ? '${BUG_SAFARI_THEME_COLOR}' : du ? '${DUNNO_THEME_COLOR}' : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
+    themeColorMeta.setAttribute('content', eo ? '${EVER_ONWARD_THEME_COLOR}' : fl ? '${FLAMELINGS_THEME_COLOR}' : sw ? '${SHIPWRECK_THEME_COLOR}' : hp ? '${HARDPOINT_THEME_COLOR}' : ww ? '${WINGWORKS_THEME_COLOR}' : bs ? '${BUG_SAFARI_THEME_COLOR}' : du ? '${DUNNO_THEME_COLOR}' : dp ? (theme === 'dark' ? '${DUNNO_PARENT_THEME_COLORS.dark}' : '${DUNNO_PARENT_THEME_COLORS.light}') : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
   }
 })();
 `;

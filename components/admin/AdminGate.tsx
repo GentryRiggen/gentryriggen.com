@@ -5,6 +5,7 @@ import SignInForm, {
   ADMIN_LOOK,
   type SignInLook,
 } from "@/components/admin/SignInForm";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { isAdminUser } from "@/lib/analytics/admin";
 import { setExcluded } from "@/lib/analytics/exclude";
 import { safeLocalStorage } from "@/lib/analytics/storage";
@@ -74,9 +75,9 @@ export default function AdminGate({
 
   if (state.kind === "admin") {
     return (
-      <div className={`min-h-screen ${page}`}>
+      <div className={`min-h-dvh ${page}`}>
         <header
-          className={`mx-auto flex items-center justify-between gap-4 px-4 py-4 ${look?.width ?? "max-w-5xl"}`}
+          className={`mx-auto flex items-center justify-between gap-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 ${SAFE_SIDES} ${look?.width ?? "max-w-5xl"}`}
         >
           <h1 className={`text-xl ${look?.title ?? "font-semibold"}`}>
             {title}
@@ -86,7 +87,7 @@ export default function AdminGate({
             <button
               type="button"
               onClick={() => void signOutUser()}
-              className="rounded-md border border-gray-300 px-3 py-1.5 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+              className="min-h-11 rounded-md border border-gray-300 px-3 hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
             >
               Sign out
             </button>
@@ -99,7 +100,7 @@ export default function AdminGate({
 
   return (
     <main
-      className={`flex min-h-screen items-center justify-center px-4 ${page}`}
+      className={`flex min-h-dvh items-center justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES} ${page}`}
     >
       <div className="w-full max-w-sm space-y-4 text-center">
         <h1 className={`text-2xl ${look?.title ?? "font-semibold"}`}>

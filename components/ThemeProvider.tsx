@@ -7,7 +7,11 @@ import {
   useState,
   useCallback,
 } from "react";
-import { fixedThemeColor } from "@/lib/theme/themeScript";
+import {
+  DUNNO_PARENT_THEME_COLORS,
+  fixedThemeColor,
+  isDunnoParentPath,
+} from "@/lib/theme/themeScript";
 import { terminalThemeColor } from "@/lib/theme/terminalThemes";
 
 export type Theme = "light" | "dark";
@@ -28,10 +32,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Note: setState calls in this effect are required for Next.js hydration.
   // This is a standard pattern and the linter warning can be safely ignored.
   useEffect(() => {
-    const savedTheme = localStorage.getItem("theme") as Theme | null;
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
+    const followsPhone = isDunnoParentPath(window.location.pathname);
+    const savedTheme = followsPhone
+      ? null
+      : (localStorage.getItem("theme") as Theme | null);
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const prefersDark = system.matches;
     const initialTheme = savedTheme || (prefersDark ? "dark" : "light");
 
     // Required for Next.js hydration - sync with localStorage
@@ -47,6 +53,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.remove("dark");
     }
+
+    if (!followsPhone) return;
+    // It gets dark outside while the page is open.
+    const follow = () => setTheme(system.matches ? "dark" : "light");
+    system.addEventListener?.("change", follow);
+    return () => system.removeEventListener?.("change", follow);
   }, []);
 
   // Apply theme changes to the DOM and localStorage when theme state changes
@@ -63,7 +75,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.classList.remove("dark");
     }
 
-    localStorage.setItem("theme", theme);
+    const { pathname } = window.location;
+    const followsPhone = isDunnoParentPath(pathname);
+    if (!followsPhone) localStorage.setItem("theme", theme);
 
     // Update theme-color meta tag for iOS Safari browser chrome (Ever Onward
     // and the games keep their own fixed color).
@@ -71,9 +85,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (themeColorMeta) {
       themeColorMeta.setAttribute(
         "content",
-        fixedThemeColor(window.location.pathname) ??
-          terminalThemeColor(window.location.pathname) ??
-          (theme === "dark" ? "#030712" : "#ffffff")
+        followsPhone
+          ? DUNNO_PARENT_THEME_COLORS[theme]
+          : (fixedThemeColor(pathname) ??
+              terminalThemeColor(pathname) ??
+              (theme === "dark" ? "#030712" : "#ffffff"))
       );
     }
   }, [theme, mounted]);
