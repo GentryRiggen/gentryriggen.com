@@ -19,7 +19,7 @@ import {
 import { NextIcon } from "../icons";
 import { READING } from "../look";
 import Decide from "./Decide";
-import { CARD, LINE, NAME, ROUND_BUTTON, SOFT } from "./look";
+import { CARD, LINE, NAME, ROUND_BUTTON, SOFT, TEXT_BUTTON } from "./look";
 import Mark from "./Mark";
 import RightAnswer from "./RightAnswer";
 import Said, { LookAtThis } from "./Said";
@@ -47,6 +47,8 @@ interface QuestionDetailProps {
   onSeen: (answerId: string) => void;
   /** To the one before or after. */
   onStep: (by: 1 | -1) => void;
+  /** To play it themselves, which changes nothing here. */
+  onTry: () => void;
 }
 
 /**
@@ -67,6 +69,7 @@ export default function QuestionDetail({
   onChoose,
   onSeen,
   onStep,
+  onTry,
 }: QuestionDetailProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const isAlone = Boolean(back);
@@ -241,6 +244,12 @@ export default function QuestionDetail({
       )}
 
       <Steps round={round} item={item} asked={asked} />
+
+      {!item.isGone && (
+        <button type="button" onClick={onTry} className={TEXT_BUTTON}>
+          Try this question yourself
+        </button>
+      )}
     </article>
   );
 }

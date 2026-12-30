@@ -5,13 +5,16 @@ import { useCallback, useSyncExternalStore } from "react";
 export const TABS = [
   ["rounds", "Rounds"],
   ["children", "Children"],
+  ["try", "Try it"],
   ["setup", "Set up"],
 ] as const;
 
 export type Tab = (typeof TABS)[number][0];
 
 export type Place =
-  | { at: Tab | "questions" }
+  | { at: Exclude<Tab, "try"> | "questions" }
+  /** null: a round as it would be dealt, or the first child. */
+  | { at: "try"; question: string | null; kid: string | null }
   | { at: "round"; id: string; question: string | null };
 
 const isId = (id: string | undefined) => /^[\w-]+$/.test(id ?? "");
@@ -21,15 +24,33 @@ export function placeOf(hash: string): Place {
   if (at === "round" && isId(id)) {
     return { at, id, question: isId(question) ? question : null };
   }
+  if (at === "try") {
+    return {
+      at,
+      question: isId(id) ? id : null,
+      kid: isId(question) ? question : null,
+    };
+  }
   if (at === "questions") return { at };
   const tab = TABS.find(([name]) => name === at);
-  return { at: tab ? tab[0] : "rounds" };
+  return tabPlace(tab ? tab[0] : "rounds");
 }
 
-const hashOf = (place: Place) =>
-  place.at === "round"
-    ? ["round", place.id, ...(place.question ? [place.question] : [])].join("/")
-    : place.at;
+export const tabPlace = (tab: Tab): Place =>
+  tab === "try" ? { at: tab, question: null, kid: null } : { at: tab };
+
+function hashOf(place: Place): string {
+  switch (place.at) {
+    case "round":
+      return [place.at, place.id, place.question].filter(Boolean).join("/");
+    case "try":
+      return [place.at, place.question, place.question && place.kid]
+        .filter(Boolean)
+        .join("/");
+    default:
+      return place.at;
+  }
+}
 
 const subscribe = (listener: () => void) => {
   window.addEventListener("hashchange", listener);

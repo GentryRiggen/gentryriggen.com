@@ -23,6 +23,8 @@ export const world = {} as {
   /** Says no instead, by "METHOD /path". */
   refuse: Record<string, { status: number; body: object }>;
   sent: { call: string; body: unknown }[];
+  /** Answers what nothing below does. */
+  more: (path: string, body: unknown) => object | undefined;
 };
 
 const robin = {
@@ -76,7 +78,7 @@ function reply(call: string, body: unknown): object {
     case "POST /parent/pair-code":
       return { code: "246810", expiresAt: Date.now() + 600_000 };
     default:
-      return {};
+      return world.more(call, body) ?? {};
   }
 }
 
@@ -90,6 +92,7 @@ export function setUp() {
   world.questions = [];
   world.refuse = {};
   world.sent = [];
+  world.more = () => undefined;
   firebase.watchAuth.mockImplementation(async (listener) => {
     world.emit = listener;
     return () => {};

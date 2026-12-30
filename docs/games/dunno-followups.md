@@ -56,6 +56,9 @@ The parent's side
 - A round sent back from another phone can be reported as yours (`useSend.ts`).
 - Leaving the app while an approval is on its way can say "changed" instead of "approved".
 
+- "Try it" isn't in the day's limit of 300, since it must not use up the children's. Only OpenRouter's monthly limit holds it.
+- "Try it" can't be played on the children's iPad, as no grown-up signs in there. On a phone the tools take a line of the screen.
+
 Privacy and safety
 
 - **Accepted: whoever can change main can reach everything here.** A change to main goes live by itself after its tests, and those tests are in the same change. So someone with the owner's GitHub account, or a bad change merged, could read the recordings and the quiz's database and take the OpenRouter key. Google can't narrow the deploy account to one function, so they could also replace any function in the project with code that runs as the quiz's, read every function's source, and perhaps be handed what players save or a new sign-in's email. What holds is who can change main: keep two-step sign-in on, and read what is merged. Package updates for the function wait two weeks and for a person (`renovate.json`): read those too. Nothing else on GitHub, no other branch and no pull request can do it (`scripts/quiz/cloud-setup.sh` lists all that the account can reach).

@@ -65,6 +65,8 @@ interface RoundReviewProps {
   onQuestion: (questionId: string | null, isNext?: boolean) => void;
   /** Done with it, and what to say about that. */
   onDone: (said: string) => void;
+  /** To play that question themselves, as this child. */
+  onTry: (questionId: string, kidId: string) => void;
   onBack: () => void;
 }
 
@@ -154,6 +156,7 @@ function Review({
   onDraft,
   onQuestion,
   onDone,
+  onTry,
   onBack,
   trouble,
   onTrouble,
@@ -280,6 +283,7 @@ function Review({
       onChoose={pick}
       onSeen={markSeen}
       onStep={(by) => goTo(asked[open.nth - 1 + by].item.questionId)}
+      onTry={() => onTry(open.item.questionId, round.kidId)}
     />
   );
   const isAlone = open !== null && !isWide && !picked;

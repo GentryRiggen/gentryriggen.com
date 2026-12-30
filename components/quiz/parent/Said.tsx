@@ -81,7 +81,14 @@ function WhatTheySaid({ answer }: { answer: AnswerRecord }) {
 }
 
 /** One try: their words, the recording, and what was made of it. */
-export default function Said({ answer }: { answer: AnswerRecord }) {
+export default function Said({
+  answer,
+  hasClip = true,
+}: {
+  answer: AnswerRecord;
+  /** false: it was only a try, so nothing was meant to be kept. */
+  hasClip?: boolean;
+}) {
   const { answeredBy, verdict, reading, reason, decidedBy } = answer;
   const facts = [
     // Pressing the button says it already.
@@ -100,7 +107,7 @@ export default function Said({ answer }: { answer: AnswerRecord }) {
   return (
     <div className="space-y-2">
       <WhatTheySaid answer={answer} />
-      <PlayButton answer={answer} />
+      {hasClip && <PlayButton answer={answer} />}
       {facts.length > 0 && (
         <p className="text-[0.95rem]">
           {facts.map((fact, i) => (
