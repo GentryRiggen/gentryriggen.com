@@ -11,9 +11,9 @@ import type { MotorState } from "./types";
  */
 
 /** Bangs a second in the three loops, and the ends of the range. */
-const LOOPS = [27, 58, 102] as const;
+const LOOPS = [27, 52, 92] as const;
 export const IDLE = 26;
-export const REDLINE = 124;
+export const REDLINE = 118;
 const TURNS = 14;
 
 /** Where each gear runs out of breath, in pace. */
@@ -36,10 +36,10 @@ export function bangsFor(
 ): number {
   if (pace < 0.03 && !isAir) return IDLE;
   const top = gear === GEARS.length - 1 ? 1.25 : GEARS[gear];
-  let bangs = 36 + 62 * Math.min(1.12, pace / top);
+  let bangs = 33 + 50 * Math.min(1.12, pace / top);
   if (isTurbo) bangs *= 1.09;
   // Nothing to push against: up she goes.
-  if (isAir) bangs = bangs * 1.28 + 10;
+  if (isAir) bangs = bangs * 1.25 + 14;
   return Math.min(REDLINE, bangs);
 }
 
@@ -50,10 +50,10 @@ export function renderExhaust(perSecond: number): Float32Array {
   const length = gap * 4 * TURNS;
   const random = noiseFrom(perSecond * 101);
   const hits = new Float32Array(length);
-  const strength = [1, 0.72, 0.9, 0.64];
-  const early = [0, 0.05, -0.03, 0.07];
+  const strength = [1, 0.52, 0.84, 0.42];
+  const early = [0, 0.1, -0.05, 0.12];
   for (let bang = 0; bang < 4 * TURNS; bang += 1) {
-    const size = strength[bang % 4] * (1 + 0.14 * random());
+    const size = strength[bang % 4] * (1 + 0.2 * random());
     const at = Math.round(
       gap * (bang + early[bang % 4] + 0.025 * random()) + length
     );
@@ -67,11 +67,11 @@ export function renderExhaust(perSecond: number): Float32Array {
   }
   // A short, fat pipe with a tin can on the end.
   const pipes = [
-    [biquad("band", 88, 1.7, rate), 1.5],
-    [biquad("band", 176, 2.2, rate), 1.5],
-    [biquad("band", 318, 2.4, rate), 1.15],
-    [biquad("band", 560, 2, rate), 0.7],
-    [biquad("band", 1050, 1.6, rate), 0.34],
+    [biquad("band", 88, 1.2, rate), 0.7],
+    [biquad("band", 176, 1.8, rate), 1.3],
+    [biquad("band", 318, 2.4, rate), 2],
+    [biquad("band", 560, 2, rate), 1.7],
+    [biquad("band", 1050, 1.6, rate), 0.6],
   ] as const;
   const out = new Float32Array(length);
   for (let n = 0; n < length * 2; n += 1) {
@@ -154,7 +154,7 @@ export function createMotor(engine: VoiceEngine, out: AudioNode): Motor {
   const all = gain(0, out);
   const throat = filter("lowpass", 700, 0.6);
   throat.connect(all);
-  const thin = filter("highpass", 55, 0.7);
+  const thin = filter("highpass", 90, 0.6);
   thin.connect(throat);
   const exhaust = LOOPS.map((perSecond) => {
     const level = gain(0, thin);
@@ -211,7 +211,13 @@ export function createMotor(engine: VoiceEngine, out: AudioNode): Motor {
       lastPace = pace;
       const push = state.isTurbo ? 1 : gained > 0.004 ? 0.85 : pace * 0.42;
       load += ((isChanging ? 0.1 : push) - load) * 0.4;
-      const bangs = bangsFor(pace, gear, state.isAir, state.isTurbo);
+      // No engine holds one note: sand drags, a foot shifts.
+      const wander =
+        1 +
+        0.022 * Math.sin(now * 1.7) +
+        0.016 * Math.sin(now * 4.3 + 1) +
+        0.012 * Math.sin(now * 0.61);
+      const bangs = bangsFor(pace, gear, state.isAir, state.isTurbo) * wander;
       const tau = state.isAir ? 0.11 : 0.075;
       const x = Math.log(bangs);
       exhaust.forEach(({ perSecond, level, source }, i) => {
@@ -228,7 +234,7 @@ export function createMotor(engine: VoiceEngine, out: AudioNode): Motor {
       to(tinLevel.gain, 0.09 * (1 - part), 0.2);
       to(
         throat.frequency,
-        360 + 420 * pace + 900 * load + (state.isAir ? 500 : 0),
+        520 + 480 * pace + 950 * load + (state.isAir ? 500 : 0),
         0.09
       );
       // Ticking over for a while, she settles down and lets you listen.

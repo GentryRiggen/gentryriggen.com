@@ -82,7 +82,7 @@ interface Kit {
   ) => void;
 }
 
-function kitOf(e: VoiceEngine): Kit {
+function kitOf(e: VoiceEngine, size: number): Kit {
   const { ctx, bus } = e;
   const t = ctx.currentTime + 0.01;
   const kit: Kit = {
@@ -93,7 +93,7 @@ function kitOf(e: VoiceEngine): Kit {
       level.gain.value = 0;
       osc.frequency.setValueCurveAtTime(curve(seconds, pitch), t + at, seconds);
       level.gain.setValueCurveAtTime(
-        curve(seconds, (x) => gain * env(x)),
+        curve(seconds, (x) => size * gain * env(x)),
         t + at,
         seconds
       );
@@ -109,7 +109,7 @@ function kitOf(e: VoiceEngine): Kit {
         duration,
         freq,
         freqEnd,
-        gain,
+        gain: size * gain,
         attack: 0.006,
       }),
     wet: (at, duration, freq, freqEnd, gain, chop, q = 0.9) =>
@@ -121,7 +121,7 @@ function kitOf(e: VoiceEngine): Kit {
         freq,
         freqEnd,
         q,
-        gain,
+        gain: size * gain,
         attack: 0.01,
         ...(chop ? { chop } : {}),
       }),
@@ -132,7 +132,7 @@ function kitOf(e: VoiceEngine): Kit {
         duration,
         filter: "lowpass",
         freq,
-        gain,
+        gain: size * gain,
         attack: 0.006,
       }),
     mouth(at, seconds, pitch, shape, gain, rough = 0.03) {
@@ -149,7 +149,10 @@ function kitOf(e: VoiceEngine): Kit {
       const level = ctx.createGain();
       level.gain.value = 0;
       level.gain.setValueCurveAtTime(
-        curve(seconds, (x) => gain * hold(x) * (1 - 2 * rough * Math.random())),
+        curve(
+          seconds,
+          (x) => size * gain * hold(x) * (1 - 2 * rough * Math.random())
+        ),
         t + at,
         seconds
       );
@@ -195,7 +198,7 @@ function kitOf(e: VoiceEngine): Kit {
       const level = ctx.createGain();
       level.gain.value = 0;
       level.gain.setValueCurveAtTime(
-        curve(seconds, (x) => gain * Math.min(1, x * 7, (1 - x) * 1.6)),
+        curve(seconds, (x) => size * gain * Math.min(1, x * 7, (1 - x) * 1.6)),
         t + at,
         seconds
       );
@@ -250,8 +253,8 @@ const HONK: readonly ((k: Kit) => void)[] = [
     const pitch = (x: number) =>
       along([190, 210, 455, 470, 440, 230, 180], x) *
       (1 + 0.025 * Math.sin(x * 170));
-    k.bend(0, 0.95, pitch, 0.13, "sawtooth");
-    k.bend(0, 0.95, (x) => pitch(x) * 1.5, 0.05, "square");
+    k.bend(0, 0.95, pitch, 0.2, "sawtooth");
+    k.bend(0, 0.95, (x) => pitch(x) * 1.5, 0.08, "square");
   },
   // A rubber bulb: honk, honk, and the wheeze as it fills up again.
   (k) => {
@@ -296,9 +299,9 @@ const HONK: readonly ((k: Kit) => void)[] = [
   // An ocean liner, and then its true size.
   (k) => {
     for (const f of [98, 147, 196, 294])
-      k.bend(0, 1.15, (x) => f * (1 - 0.03 * x), 0.06, "sawtooth");
+      k.bend(0, 1.15, (x) => f * (1 - 0.03 * x), 0.11, "sawtooth");
     k.low(0, 1.1, 300, 0.16);
-    k.bend(1.35, 0.13, () => 1320, 0.1, "square");
+    k.bend(1.35, 0.13, () => 1320, 0.14, "square");
   },
   // Shave and a haircut... two bits.
   (k) =>
@@ -311,8 +314,8 @@ const HONK: readonly ((k: Kit) => void)[] = [
       [1.1, 494],
       [1.32, 523],
     ].forEach(([at, f]) => {
-      k.bend(at, 0.15, (x) => f * (0.97 + 0.03 * x), 0.07, "square");
-      k.bend(at, 0.15, (x) => f * 1.26 * (0.97 + 0.03 * x), 0.05, "square");
+      k.bend(at, 0.15, (x) => f * (0.97 + 0.03 * x), 0.12, "square");
+      k.bend(at, 0.15, (x) => f * 1.26 * (0.97 + 0.03 * x), 0.08, "square");
     }),
   // Somebody had beans.
   (k) => {
@@ -379,7 +382,7 @@ const EFFECTS: Record<SoundId, Effect> = {
     k.bend(0, 0.17, (x) => 120 + 900 * x ** 1.6, 0.42, "sine", fall);
     k.bend(0.015, 0.12, (x) => 380 + 1500 * x, 0.18, "triangle", fall);
     k.low(0.03, 1.9, 420, 0.5);
-    k.wet(0.14, 1.9, 380, 1500, 0.16);
+    k.wet(0.14, 1.9, 380, 1500, 0.3);
     k.bend(
       0.2,
       0.9,
@@ -432,7 +435,8 @@ const EFFECTS: Record<SoundId, Effect> = {
   },
   bigsplash: (k) => {
     k.low(0, 1.7, 520, 0.5);
-    k.wet(0, 1.9, 620, 2700, 0.3);
+    k.wet(0, 1.9, 620, 2700, 0.6);
+    k.wet(0, 0.12, 1500, 900, 0.4);
     k.bend(0, 0.32, (x) => 210 - 150 * x, 0.3, "sine", fall);
     for (let i = 0; i < 9; i += 1)
       k.wet(
@@ -577,7 +581,7 @@ const EFFECTS: Record<SoundId, Effect> = {
         late + i * 0.11,
         0.22,
         (p) => f * (1 + 0.12 * p),
-        0.07 + 0.13 * x,
+        0.11 + 0.09 * x,
         "sine",
         fall
       );
@@ -700,11 +704,11 @@ const EFFECTS: Record<SoundId, Effect> = {
     k.crowd(0, 3.2, 260, 1100, 0.75);
     k.bend(
       0,
-      2.6,
+      3,
       (x) => 62 + 60 * x,
-      0.2,
+      0.14,
       "triangle",
-      (x) => x
+      (x) => x * (1 - x ** 8)
     );
     k.wet(1.9, 1.5, 900, 3200, 0.3, 0.06);
   },
@@ -844,6 +848,53 @@ export const GAP: Partial<Record<SoundId, number>> = {
 };
 export const GAP_S = 0.04;
 
+/**
+ * How loud each one is, set by measuring them (`render.mjs`) as a phone
+ * plays them: big moments over the band, small ones among it.
+ */
+const LEVEL: Partial<Record<SoundId, number>> = {
+  heave: 1.45,
+  pop: 1.8,
+  gulp: 2.2,
+  burp: 1.15,
+  splash: 4,
+  bigsplash: 2.1,
+  pearl: 2.8,
+  gold: 2,
+  chest: 2,
+  jump: 1.2,
+  land: 2.2,
+  bigland: 1.9,
+  bump: 1.9,
+  flip: 0.8,
+  trick: 2.8,
+  combo: 2.6,
+  turbo: 2.2,
+  empty: 2.6,
+  honk: 1.1,
+  ping: 0.85,
+  echo: 0.85,
+  dig: 3,
+  found: 2.9,
+  fish: 2.2,
+  tip: 1.7,
+  gate: 2.8,
+  wronggate: 0.9,
+  caught: 0.85,
+  horn: 1.7,
+  wave: 1.4,
+  float: 1.2,
+  geyser: 2.2,
+  ice: 1.3,
+  tick: 3,
+  win: 1.5,
+  nearly: 0.88,
+  star: 1.9,
+  buy: 1.8,
+  tap: 3,
+  open: 2.4,
+};
+
 export function playEffect(e: VoiceEngine, id: SoundId, n: number, key: Key) {
-  EFFECTS[id](kitOf(e), n, key);
+  EFFECTS[id](kitOf(e, LEVEL[id] ?? 1), n, key);
 }

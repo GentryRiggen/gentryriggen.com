@@ -461,10 +461,10 @@ export function renderDrum(name: DrumName): Float32Array {
     case "crash": {
       const top = f("high", 2400);
       return make(
-        1.9,
+        2.4,
         (t, n) =>
           top(metal(t) * 0.8 + 0.9 * n()) *
-          (Math.exp(-t / 0.42) + 0.5 * Math.exp(-t / 0.05)),
+          (Math.exp(-t / 0.65) + 0.5 * Math.exp(-t / 0.05)),
         0.75
       );
     }
