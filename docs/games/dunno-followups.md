@@ -27,11 +27,13 @@ Not tried yet, as there is no key where it was built:
 
 Known limits:
 
-- The children's first screen has to offer them: it gets `sets`, and `start(kidId, set)` plays one.
-- A set is one round at a time, five questions of it. A set of ten takes two.
+- A set is one round at a time, five questions of it. A set of ten takes two. After the first of them the end screen only offers an ordinary round; the rest of the set is on the home.
+- The home shows three sets at most, and two beside a note or the first time. One goes off the line when nothing in it is new or due. It comes back when something is due again, or was changed: there is no "Give it again".
+- A set's questions have no recorded voice. The device reads them, and the set's page says so.
 - A day has 20 drafts, and "Another one instead" is one of them.
 - What Claude refuses is up to Claude. By code only a phone number or an email address is stopped.
 - A set in a child's round stays as it was until the round is over, also when it is deleted.
+- When a child is deleted, their name becomes "someone" in the sets that stay and in the rounds with them that aren't approved yet, and such a question isn't asked until a grown-up has read it. Only a name with a capital counts, so that "the sky is blue" isn't about Sky. Approved rounds of the others keep the words that were asked. A child who is only given another name keeps the old one in the sets, and Claude would be sent it.
 - Changes that aren't saved are lost when the page is closed. A draft from Claude isn't: it waits under Sets.
 - Families can't share sets yet.
 

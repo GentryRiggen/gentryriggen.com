@@ -162,6 +162,23 @@ describe("a set in a round", () => {
     expect(await known()).toEqual([]);
   });
 
+  it("never ends with Dunno's own work, however much they knew", async () => {
+    await saved({ questions: [LEGS, PICK] });
+    let round: RoundView = (await start()).body.round;
+    expect(round).toMatchObject({ total: 2, index: 0 });
+    round = await t.bench.ok(t.bench.answer(round, "6"));
+    expect(round).toMatchObject({ total: 2, index: 1 });
+    round = await t.bench.play(round, "right");
+    // Over, with nothing after the last of the two.
+    expect(round).toMatchObject({ status: "waiting", total: 2, index: 2 });
+    expect(round.ask).toBeNull();
+    expect(round.check).toBeUndefined();
+    expect((await home.rounds.doc(round.id).get()).data()!.finale).toBe(
+      undefined
+    );
+    expect((await read(round.id)).check).toBeUndefined();
+  });
+
   it("writes nothing down about a question that was dropped since", async () => {
     const { questions } = await saved();
     let round: RoundView = (await start()).body.round;
@@ -405,12 +422,9 @@ describe("a child who is deleted", () => {
       nth(2),
     ]);
     const read = set.questions.map((one) => ({ ...one, doubt: undefined }));
-    await saved({ version: 2, kidIds: [OTHER], questions: read });
-    expect(await invites(OTHER)).toContainEqual({
-      id: ID,
-      title: "Someone's trip",
-      left: 2,
-    });
+    const { title } = set;
+    await saved({ version: 2, title, kidIds: [OTHER], questions: read });
+    expect(await invites(OTHER)).toContainEqual({ id: ID, title, left: 2 });
   });
 
   it("leaves it in no round that is still to be judged", async () => {

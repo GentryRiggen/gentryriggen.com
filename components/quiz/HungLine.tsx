@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Recap, RoundView } from "@/lib/quiz/api";
 import type { Doodle } from "@/lib/quiz/doodles";
 import Drawing from "./ink/Drawing";
@@ -26,9 +27,22 @@ const HANGS = [
 ];
 
 /** What their grown-up wrote, pinned up for them. He reads it out. */
-function Note({ children }: { children: string }) {
+function Note({
+  children,
+  isShort,
+}: {
+  children: string;
+  /** Something else hangs under it. */
+  isShort: boolean;
+}) {
   return (
-    <div className="dunno-hang relative isolate mx-auto w-[calc(100%-4rem)] max-w-xl origin-top px-6 pt-7 pb-6 text-dunno-ink sm:px-10 sm:pt-9 sm:pb-8 dunno-low:dunno-wide:pt-6 dunno-low:dunno-wide:pb-4">
+    <div
+      className={`dunno-hang relative isolate mx-auto max-w-xl origin-top text-dunno-ink ${
+        isShort
+          ? "w-[calc(100%-3.5rem)] px-5 pt-5 pb-3 sm:px-8 sm:pt-7 sm:pb-5 dunno-low:sm:pt-5 dunno-low:sm:pb-3"
+          : "w-[calc(100%-4rem)] px-6 pt-7 pb-6 sm:px-10 sm:pt-9 sm:pb-8 dunno-low:dunno-wide:pt-6 dunno-low:dunno-wide:pb-4"
+      }`}
+    >
       <LoosePeg fill="fill-dunno-body" className="-top-4 left-[14%]!" />
       <LoosePeg fill="fill-dunno-body" className="-top-4 left-[86%]!" />
       <Drawn fill="fill-dunno-sun" corner={12} wobble={3} />
@@ -38,10 +52,12 @@ function Note({ children }: { children: string }) {
         A note for you
       </h2>
       <p
-        className={`${HAND} mt-2 leading-tight break-words ${
-          children.length > 70
-            ? "text-2xl sm:text-[2.1rem]"
-            : "text-[1.75rem] sm:text-[2.6rem]"
+        className={`${HAND} leading-tight break-words ${
+          isShort
+            ? "mt-1 text-[1.4rem] sm:text-[1.85rem]"
+            : children.length > 70
+              ? "mt-2 text-2xl sm:text-[2.1rem]"
+              : "mt-2 text-[1.75rem] sm:text-[2.6rem]"
         }`}
       >
         {shown(children)}
@@ -52,15 +68,18 @@ function Note({ children }: { children: string }) {
 
 /**
  * His line at home, between two pencils, with what they taught him on it, or
- * with a note from their grown-up. What isn't there yet is only dotted.
+ * with what their grown-up has for them. What isn't there yet is only dotted.
  */
 export default function HungLine({
   drawings,
   note,
+  cards,
   className = "",
 }: {
   drawings: Doodle[];
   note?: string;
+  /** Under the note, when there are both. */
+  cards?: ReactNode;
   className?: string;
 }) {
   return (
@@ -80,12 +99,13 @@ export default function HungLine({
           className="fill-none stroke-dunno-line"
         />
       </svg>
-      {note && (
-        <div className="pt-12">
-          <Note>{note}</Note>
+      {(note || cards) && (
+        <div className="flex flex-col gap-6 pt-12">
+          {note && <Note isShort={Boolean(cards)}>{note}</Note>}
+          {cards}
         </div>
       )}
-      {!note && (
+      {!note && !cards && (
         <div
           aria-hidden="true"
           className="absolute inset-x-9 top-8 flex justify-around gap-3 sm:gap-6"

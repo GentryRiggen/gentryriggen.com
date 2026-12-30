@@ -1,6 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import type { AskView, RoundView } from "../../lib/quiz/api";
 import { LOCAL_PORT } from "../../lib/quiz/localPort";
+import type { SetInvite } from "../../lib/quiz/sets";
 
 /**
  * A stand-in for the quiz's function, voice and microphone, so /dunno can be
@@ -91,6 +92,22 @@ export const ASKS = {
       picture: { kind: "clock", hour, minute },
     })),
   },
+  /** A grown-up's own: nothing to read, and no lesson. */
+  light: {
+    ...SPOKEN,
+    say: "Why does a lighthouse have to be so tall?",
+    otherWay: "What good is it to put the light up so high?",
+  },
+  keeper: {
+    ...SPOKEN,
+    isTap: true,
+    say: "Who kept the light burning all night long?",
+    otherWay: "Whose job was it to look after the light?",
+    choices: ["a keeper", "a baker", "a pilot"].map((label, i) => ({
+      id: String(i),
+      label,
+    })),
+  },
   readBack: {
     ...SPOKEN,
     isReadAloud: true,
@@ -128,6 +145,10 @@ export interface Stub {
   round: RoundView | null;
   /** What their grown-up wrote. Gone when a new round is started. */
   cheer: string | null;
+  /** What a grown-up has made. null: an older function, which has none. */
+  sets: SetInvite[] | null;
+  /** Each round begun, by its set. null: an ordinary one. */
+  begun: (string | null)[];
   /** What each answer brings next, in order. */
   next: RoundView[];
   sent: Sent[];
@@ -159,17 +180,21 @@ export async function stubDunno(
   {
     round = null,
     cheer = null,
+    sets = null,
     isPaired = true,
     ...outside
   }: {
     round?: RoundView | null;
     cheer?: string | null;
+    sets?: SetInvite[] | null;
     isPaired?: boolean;
   } & Outside = {}
 ): Promise<Stub> {
   const stub: Stub = {
     round,
     cheer,
+    sets,
+    begun: [],
     next: [],
     sent: [],
     isOffline: false,
@@ -309,7 +334,8 @@ export async function stubDunno(
       if (call === "GET /kids") return reply({ kids: KIDS });
       if (/^GET \/kids\/\w+\/round$/.test(call)) {
         const cheer = stub.cheer === null ? null : { text: stub.cheer };
-        return reply({ round: stub.round, cheer });
+        const sets = stub.sets ?? undefined;
+        return reply({ round: stub.round, cheer, sets });
       }
       const [, inked] = /^POST \/kids\/(\w+)\/color$/.exec(call) ?? [];
       if (inked) {
@@ -318,6 +344,10 @@ export async function stubDunno(
         return reply({});
       }
       if (/^POST \/kids\/\w+\/round$/.test(call)) {
+        const { set = null } = (request.postDataJSON() ?? {}) as {
+          set?: string;
+        };
+        stub.begun.push(set);
         stub.round = stub.next.shift() ?? view();
         stub.cheer = null;
         return reply({ round: stub.round });

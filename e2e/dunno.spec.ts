@@ -408,6 +408,124 @@ test("Dunno's own work comes last, and they put him right", async ({
   expect((await said(page)).join(" ")).toContain("Oh! 15. 5 rows of 3 is 15.");
 });
 
+test("a grown-up's set hangs on the line, and is played from there", async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const own = { id: "round-2", total: 2 };
+  const stub = await stubDunno(page, {
+    round: view({ status: "approved", ask: null, index: 8 }),
+    sets: [
+      { id: "lighthouse000001", title: "Lighthouses", left: 2 },
+      { id: "sharks0000000001", title: "Hammerhead sharks", left: 0 },
+    ],
+  });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  const set = page.getByRole("button", { name: "Lighthouses" });
+  await expect(set).toBeVisible();
+  // The other one is done with, and an ordinary round is still the way on.
+  await expect(page.getByText("Hammerhead sharks")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "New questions" })
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await said(page)).join(" "))
+    .toContain("From your grown-up: Lighthouses.");
+
+  stub.next = [view({ ...own, ask: ASKS.light })];
+  await look(page);
+  await set.click();
+  // Nothing to read first, and no lesson: straight to the question.
+  await expect(question(page, ASKS.light.say)).toBeVisible();
+  expect(stub.begun).toEqual(["lighthouse000001"]);
+  expect(await said(page)).toContain("Lighthouses");
+  await expect(talk(page)).toHaveAttribute("data-mic", "ready");
+
+  // The answer, and the same once more in other words.
+  const lead = "That's okay. So ships can see it. Now you tell me.";
+  const { otherWay } = ASKS.light;
+  const more = { ...ASKS.light, say: otherWay, otherWay: undefined };
+  stub.next = [view({ ...own, turn: 1, ask: more, feedback: "answer", lead })];
+  await look(page);
+  await dontKnow(page).click();
+  await expect(question(page, otherWay)).toBeVisible();
+  expect(await said(page)).toContain(lead);
+
+  // Right: he says why, and hangs up a plain drawing.
+  const reason = "Ships can see a tall light from far away.";
+  stub.next = [
+    view({
+      ...own,
+      index: 1,
+      turn: 2,
+      ask: ASKS.keeper,
+      feedback: "yes",
+      lead: `Yes! ${reason}`,
+      line: [{ is: "known", doodle: "bang" }, null],
+    }),
+  ];
+  await look(page);
+  await page.getByRole("button", { name: "Type it" }).click();
+  await page.getByRole("textbox").fill("so ships see it");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(question(page, ASKS.keeper.say)).toBeVisible();
+  expect(await said(page)).toContain(`Yes! ${reason}`);
+  const drawn = page.locator('[data-sheet="0"] > g').first().locator("path");
+  await expect(drawn.first()).toBeAttached();
+
+  const recap = {
+    known: [{ page: reason, doodle: "bang" as const }],
+    later: [{ about: "who kept the light", doodle: "bang" as const }],
+  };
+  stub.next = [
+    view({ ...own, status: "waiting", ask: null, index: 2, turn: 3, recap }),
+  ];
+  stub.sets = [{ id: "lighthouse000001", title: "Lighthouses", left: 0 }];
+  await look(page);
+  await page.getByRole("button", { name: "a keeper" }).click();
+  await page.getByRole("button", { name: "That’s my answer" }).click();
+  await expect(question(page, "Today you taught me")).toBeVisible();
+  await expect(page.getByText(reason)).toBeVisible();
+  await expect(page.getByText("Who kept the light")).toBeVisible();
+  // It is off the line now.
+  await look(page);
+  await page.getByRole("button", { name: /s enough/ }).click();
+  await pickRobin(page);
+  await expect(question(page, "Hi, Robin!")).toBeVisible();
+  await expect(set).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("three sets are there without scrolling, on a phone too", async ({
+  page,
+}) => {
+  const titles = ["Lighthouses", "Hammerhead sharks at night", "The planets"];
+  await stubDunno(page, {
+    round: view({ status: "waiting", ask: null }),
+    sets: titles.map((title, i) => ({ id: `set${i}`, title, left: 5 })),
+  });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  for (const [width, height] of [
+    [390, 664],
+    [375, 667],
+    [744, 1063],
+    [1024, 698],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const floor = await page
+      .getByRole("button", { name: "Let’s go" })
+      .boundingBox();
+    for (const name of titles) {
+      const card = await page.getByRole("button", { name }).boundingBox();
+      // Above the ground, and not under it.
+      expect(card!.y + card!.height).toBeLessThan(floor!.y);
+    }
+  }
+});
+
 test("tapping picks, then sends, and never opens the microphone", async ({
   page,
 }) => {

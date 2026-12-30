@@ -65,11 +65,12 @@ interface Before {
   /** They have picked an ink on this iPad. */
   hasInk?: boolean;
   cheer?: CurrentRound["cheer"];
+  sets?: CurrentRound["sets"];
 }
 
 async function open(
   round: RoundView | null,
-  { isPaired = true, hasInk = isPaired, cheer }: Before = {}
+  { isPaired = true, hasInk = isPaired, cheer, sets }: Before = {}
 ) {
   if (isPaired) saveDeviceKey("key");
   if (hasInk) {
@@ -99,15 +100,17 @@ async function open(
     })),
     round: jest.fn<ReturnType<QuizApi["round"]>, [string]>(async () => ({
       ok: true,
-      value: { round, cheer },
+      value: { round, cheer, sets },
     })),
     color: jest.fn<ReturnType<QuizApi["color"]>, Parameters<QuizApi["color"]>>(
       async () => ({ ok: true, value: {} })
     ),
-    start: jest.fn<ReturnType<QuizApi["start"]>, [string]>(async () => ({
-      ok: true,
-      value: { round: view({ index: 0, turn: 0 }) },
-    })),
+    start: jest.fn<ReturnType<QuizApi["start"]>, [string, string?]>(
+      async () => ({
+        ok: true,
+        value: { round: view({ index: 0, turn: 0 }) },
+      })
+    ),
     answer: jest.fn<
       ReturnType<QuizApi["answer"]>,
       Parameters<QuizApi["answer"]>
@@ -459,6 +462,104 @@ describe("a note from their grown-up", () => {
     });
     expect(screen.queryByText("A note for you")).toBeNull();
     expect(lastOf(say)).toMatch(/^Approved!/);
+  });
+});
+
+describe("sets from their grown-up", () => {
+  const over = view({ status: "approved", ask: null });
+  const sets = ["Lighthouses", "Sharks", "Bones", "Planets", "Fog"].map(
+    (title, i) => ({ id: `set${i}`, title, left: i === 1 ? 0 : 3 })
+  );
+  const cards = () => screen.queryByLabelText("From your grown-up");
+
+  it("hang there, three at most, and are read out", async () => {
+    const { say } = await play(over, { sets });
+    const shown = Array.from(cards()!.querySelectorAll("button"));
+    // The one with nothing left to ask is off the line.
+    expect(shown.map(({ textContent }) => textContent)).toEqual([
+      "Lighthouses",
+      "Bones",
+      "Planets",
+    ]);
+    const all = /nice thinking\. From your grown-up: Lighthouses\. Bones\. Pl/i;
+    expect(lastOf(say)).toMatch(all);
+    say.mockClear();
+    tap(button("Hear it again"));
+    expect(lastOf(say)).toMatch(all);
+    // And an ordinary round is still the way on.
+    expect(button("New questions")).toBeEnabled();
+  });
+
+  it("start with a tap, once their title has been said", async () => {
+    const { api, say } = await play(over, { sets });
+    let said = () => {};
+    say.mockReturnValueOnce(
+      new Promise((done) => (said = () => done("finished")))
+    );
+    tap(button("Bones"));
+    expect(lastOf(say)).toBe("Bones");
+    expect(api.start).toHaveBeenCalledWith("robin", "set2");
+    // Not twice, and not another one.
+    expect(button("Planets")).toBeDisabled();
+    await settle();
+    expect(screen.queryByText("I’ve read it")).toBeNull();
+    said();
+    await settle();
+    await haveRead();
+    expect(screen.getByText(ASK.say)).toBeInTheDocument();
+    expect(api.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("start without a voice, too", async () => {
+    const { say } = await play(over, { sets });
+    say.mockReturnValueOnce(new Promise(() => {}));
+    tap(button("Bones"));
+    await wait(3_100);
+    await haveRead();
+    expect(screen.getByText(ASK.say)).toBeInTheDocument();
+  });
+
+  it("say so when one was taken back, and show what there is", async () => {
+    const { api, say } = await play(over, { sets });
+    api.start.mockResolvedValueOnce({ ok: false, why: "no_questions" });
+    api.round.mockResolvedValue({
+      ok: true,
+      value: { round: over, sets: [sets[2]] },
+    });
+    tap(button("Lighthouses"));
+    await settle();
+    await settle();
+    expect(say.mock.calls.flat()).toContain("That one isn’t here any more.");
+    expect(screen.queryByRole("button", { name: "Lighthouses" })).toBeNull();
+    expect(button("Bones")).toBeEnabled();
+  });
+
+  it("hang under a note, when there is one", async () => {
+    const { say } = await play(over, { sets, cheer: { text: "Well done." } });
+    expect(screen.getByText("Well done.")).toBeInTheDocument();
+    expect(cards()).not.toBeNull();
+    expect(lastOf(say)).toMatch(/^Your grown-up says: Well done\. Approved!/);
+  });
+
+  it("aren't there while something else comes first, or an older function answers", async () => {
+    const back = view({ status: "redo", index: 0 });
+    const all: [RoundView, Before][] = [
+      [back, { sets }],
+      [over, {}],
+      [over, { sets: [] }],
+      [over, { sets: [sets[1]] }],
+    ];
+    for (const [round, before] of all) {
+      const { unmount } = await play(round, before);
+      expect(cards()).toBeNull();
+      unmount();
+    }
+    const { api } = await play(over, { sets });
+    api.start.mockResolvedValueOnce({ ok: false, why: "enough_for_today" });
+    tap(button("Bones"));
+    await settle();
+    expect(screen.getByText("That’s all from me for now")).toBeInTheDocument();
+    expect(cards()).toBeNull();
   });
 });
 

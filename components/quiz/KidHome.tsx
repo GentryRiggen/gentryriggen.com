@@ -5,12 +5,14 @@ import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
 import type { Voice } from "@/lib/quiz/client/speech";
+import type { SetInvite } from "@/lib/quiz/sets";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
 import EndScreen, { recapAloud } from "./EndScreen";
 import PlayButton from "./games/PlayButton";
 import HomeScene from "./HomeScene";
 import { drawingsOf } from "./HungLine";
+import SetCards, { setsAloud, setsToShow } from "./SetCards";
 import { usePatient } from "./usePatient";
 import Waiting from "./Waiting";
 
@@ -35,6 +37,8 @@ interface KidHomeProps {
 }
 
 const CHECK_AGAIN_MS = 20_000;
+/** Long enough for a title. Without a voice there is nothing to wait for. */
+const TITLE_MS = 3_000;
 
 type Kind =
   | "start"
@@ -110,6 +114,9 @@ const SCREENS: Record<
   },
 };
 
+/** One round first, or none at all just now: then no set would start either. */
+const NO_SETS: readonly Kind[] = ["redo", "full", "rest"];
+
 const isPlaying = (view: RoundView) => view.ask !== null;
 
 function kindOf(view: RoundView | null, isJustDone: boolean): Kind {
@@ -170,13 +177,19 @@ export default function KidHome({
   // Not there from an older function: then only that it was a round.
   const note = value?.cheer?.text;
   const recap = kind === "sent" && !note ? view?.recap : undefined;
+  const sets = NO_SETS.includes(kind)
+    ? []
+    : setsToShow(value?.sets, note || kind === "start" ? "crowded" : "usual");
   const aloud = recap
     ? recapAloud(recap)
     : [
         ...(note ? [`Your grown-up says: ${note}`] : []),
         title(kid.name),
         ...words,
-      ].join(" ");
+        setsAloud(sets),
+      ]
+        .filter(Boolean)
+        .join(" ");
   useEffect(() => {
     if (!isShown) return;
     void voice.say(aloud);
@@ -198,30 +211,43 @@ export default function KidHome({
 
   function tell(what: string) {
     setProblem(what);
-    void voice.say(what);
+    return voice.say(what);
   }
 
-  async function start() {
+  async function start(set?: SetInvite) {
     voice.hush();
     if (kind === "open" && view) return onRound(view, false);
     if (kind === "redo" && view) return onRound(view, true);
     setIsStarting(true);
     setProblem(null);
-    const reply = await api.start(kid.id);
+    // Said in the tap, so that they hear which one it is.
+    const isSaid =
+      set &&
+      Promise.race([
+        voice.say(set.title),
+        new Promise((done) => setTimeout(done, TITLE_MS)),
+      ]);
+    const [reply] = await Promise.all([
+      set ? api.start(kid.id, set.id) : api.start(kid.id),
+      isSaid,
+    ]);
     if (!isHere.current) return;
     setIsStarting(false);
     if (reply.ok) return onRound(reply.value.round, true);
     switch (reply.why) {
       case "offline":
-        return tell("I can’t find the internet. Try again in a moment.");
+        return void tell("I can’t find the internet. Try again in a moment.");
       case "busy":
       case "broken":
       case "not_allowed":
-        return tell("I tripped over something. Try me again.");
+        return void tell("I tripped over something. Try me again.");
       case "enough_for_today":
         return setInstead("rest");
       case "no_questions":
-        return setInstead("nothing");
+        if (!set) return setInstead("nothing");
+        // Taken back since. What there is now is read out after that.
+        await tell("That one isn’t here any more.");
+        return isHere.current ? again() : undefined;
       case "waiting":
         return setInstead("full");
       default:
@@ -240,7 +266,7 @@ export default function KidHome({
       <EndScreen
         recap={recap}
         isBusy={isStarting}
-        onAnother={start}
+        onAnother={() => void start()}
         onHear={hear}
         onLeave={onLeave}
       >
@@ -256,12 +282,23 @@ export default function KidHome({
       title={title(shown(kid.name))}
       drawings={drawingsOf(view)}
       note={note}
+      cards={
+        sets.length > 0 ? (
+          <SetCards
+            sets={sets}
+            isOff={isStarting}
+            onPick={(set) => void start(set)}
+          />
+        ) : undefined
+      }
       onLeave={onLeave}
       onInk={onInk}
       onHear={hear}
       play={<PlayButton onPlay={onPlay} />}
       action={
-        go ? { words: go, isBusy: isStarting, onPress: start } : undefined
+        go
+          ? { words: go, isBusy: isStarting, onPress: () => void start() }
+          : undefined
       }
     >
       {words.map((line) => (
