@@ -1,0 +1,176 @@
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import {
+  CAST,
+  folderOf,
+  isVoiceId,
+  VOICE_IDS,
+  type VoiceId,
+} from "@/lib/quiz/voice/cast";
+import {
+  fileName,
+  pack,
+  unpack,
+  type ClipList,
+} from "@/lib/quiz/voice/clips";
+import { finished, writeM4a } from "./voice/audio";
+import { check } from "./voice/check";
+import { fetchModel } from "./voice/fetch";
+import { kokoro, RATE } from "./voice/kokoro";
+import { spokenLines, type Line } from "./voice/lines";
+import { readingOf, type Reading } from "./voice/sounds";
+
+// Records Dunno's voices, on this computer and for nothing:
+//   node scripts/quiz/run.mjs voices                what is missing or changed
+//   node scripts/quiz/run.mjs voices --check        and listens to every new clip
+//   node scripts/quiz/run.mjs voices --only man     one of them
+//   node scripts/quiz/run.mjs voices --first 200    a few, to try something out
+//
+// Run it whenever something Dunno says has changed (the test in
+// lib/quiz/voice/__tests__ says so), and commit public/dunno-voice and
+// lib/quiz/voice/*.json. It needs a Mac, for afconvert, and `npm ci` in
+// functions/quiz. The model is fetched the first time: voice/fetch.ts.
+// Nothing it makes is ever played out loud.
+
+/**
+ * How fast, as Kokoro counts it, slower for what a child reads back. George
+ * takes his time by himself, so these come to the same.
+ */
+const PACE: Record<VoiceId, { said: number; passage: number }> = {
+  woman: { said: 0.97, passage: 0.85 },
+  man: { said: 0.97, passage: 0.85 },
+};
+const BITS_A_SECOND = 32_000;
+/** Raise it when audio.ts makes something else of the same voice. */
+const MIX = 1;
+
+const root = process.cwd();
+const listOf = (id: VoiceId) => join(root, `lib/quiz/voice/${id}.json`);
+
+function readList(id: VoiceId): ClipList {
+  try {
+    return JSON.parse(readFileSync(listOf(id), "utf8")) as ClipList;
+  } catch {
+    return { often: [], clips: {} };
+  }
+}
+
+function writeList(id: VoiceId, clips: Record<string, string>, lines: Line[]) {
+  const often = lines.filter((line) => line.isOften).map(({ key }) => key);
+  const sorted = Object.entries(clips).sort(([a], [b]) => (a < b ? -1 : 1));
+  const list: ClipList = { often, clips: Object.fromEntries(sorted) };
+  writeFileSync(listOf(id), `${JSON.stringify(list, null, 2)}\n`);
+}
+
+/** The first and the last sound that is really a sound, in seconds. */
+function saidWhen(sounds: string, starts: number[]): [number, number] {
+  const end = sounds.search(/[^\p{L}ˈˌː]*$/u);
+  return [starts[0], starts[end]];
+}
+
+async function record(id: VoiceId, lines: Line[]) {
+  const voice = CAST[id].kokoro;
+  const folder = join(root, "public", folderOf(id));
+  mkdirSync(folder, { recursive: true });
+  const { reader, say } = await kokoro(voice);
+  const old = readList(id).clips;
+  const clips: Record<string, string> = {};
+  const unsure = new Map<string, string>();
+  let made = 0;
+  for (const line of lines) {
+    let reading: Reading;
+    try {
+      reading = await readingOf(line.text, reader);
+    } catch (error) {
+      throw new Error(`"${line.text}" (${line.from})`, { cause: error });
+    }
+    const { sounds, starts } = reading;
+    for (const word of reading.unsure) unsure.set(word, line.text);
+    const pace = PACE[id][line.isPassage ? "passage" : "said"];
+    const take = createHash("sha256")
+      .update([voice, sounds, pace, BITS_A_SECOND, MIX].join("|"))
+      .digest("hex")
+      .slice(0, 5);
+    const file = join(folder, fileName(line.key, take));
+    const known = old[line.key];
+    if (known && unpack(known).take === take && existsSync(file)) {
+      clips[line.key] = known;
+      continue;
+    }
+    const spoken = await say(sounds, pace);
+    // A sound is one letter here, but some are two to a computer.
+    const at = starts.map((start) => Array.from(sounds.slice(0, start)).length);
+    const clip = finished(
+      spoken.samples,
+      RATE,
+      saidWhen(sounds, spoken.starts)
+    );
+    writeM4a(clip.samples, RATE, file, BITS_A_SECOND);
+    clips[line.key] = pack(
+      take,
+      clip.samples.length / RATE,
+      at.map((sound) => Math.max(0, spoken.starts[sound] - clip.from))
+    );
+    made += 1;
+    if (made % 100 === 0) {
+      // Kept as it goes, so that one that is stopped carries on.
+      writeList(id, { ...old, ...clips }, lines);
+      console.log(`${id}: ${made} recorded`);
+    }
+  }
+  writeList(id, clips, lines);
+  const wanted = new Set(
+    Object.entries(clips).map(([key, clip]) =>
+      fileName(key, unpack(clip).take)
+    )
+  );
+  const all = readdirSync(folder);
+  const extra = all.filter((name) => !wanted.has(name));
+  for (const name of extra) rmSync(join(folder, name));
+  const bytes = Array.from(wanted).reduce(
+    (sum, name) => sum + statSync(join(folder, name)).size,
+    0
+  );
+  const seconds = Object.values(clips).reduce(
+    (sum, clip) => sum + unpack(clip).seconds,
+    0
+  );
+  console.log(
+    `${id} (${voice}): ${wanted.size} clips, ${(bytes / 1e6).toFixed(1)} MB, ${Math.round(seconds / 60)} minutes. ${made} new, ${extra.length} gone.`
+  );
+  if (made > 0 && unsure.size > 0) {
+    console.log("Worth a listen, as they are guessed or have two ways:");
+    for (const [word, text] of unsure) console.log(`  ${word}: ${text}`);
+  }
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const only = args[args.indexOf("--only") + 1];
+  const ids = args.includes("--only") ? [only] : VOICE_IDS;
+  if (!ids.every(isVoiceId)) throw new Error(`Which? ${VOICE_IDS.join(", ")}`);
+  const most = Number(args[args.indexOf("--first") + 1]);
+  const lines = spokenLines().slice(
+    0,
+    args.includes("--first") ? most : undefined
+  );
+  await fetchModel(ids.map((id) => CAST[id].kokoro));
+  for (const id of ids) await record(id, lines);
+  if (args.includes("--check")) {
+    for (const id of ids) await check(id, lines, readList(id).clips);
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

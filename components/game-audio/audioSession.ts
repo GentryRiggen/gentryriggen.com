@@ -3,7 +3,8 @@ import {
   type StoredSetting,
 } from "@/components/ship-builder/hooks/createStoredSetting";
 
-export type SessionType = "ambient" | "playback";
+/** "auto" is the browser's own choice, and the one that a microphone needs. */
+export type SessionType = "ambient" | "playback" | "auto";
 
 /**
  * "Play sound on silent", remembered per device (default off). Off keeps the

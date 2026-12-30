@@ -2,6 +2,7 @@ import { pickVoice } from "@/lib/game-kit/voice";
 
 // Reads aloud with the iPad's own voice, and only a voice that is on it: an
 // online one would send what is read, a child's name included, to a company.
+// Dunno's real voices are clips (voice.ts). This is for when there is none.
 
 /**
  * finished: read to the end. stopped: cut short by us. silent: the voice never
@@ -13,6 +14,10 @@ export interface Voice {
   /** Always settles, even if iOS never says it is done. */
   say(text: string, onWord?: (index: number) => void): Promise<Said>;
   hush(): void;
+  /** Whose ears it is for: every child picks a voice of their own. */
+  forKid?(kidId: string): void;
+  /** These are likely to be said soon. */
+  ready?(texts: readonly string[]): void;
 }
 
 const NEVER_STARTED_MS = 4_000;
@@ -47,7 +52,22 @@ function synth(): SpeechSynthesis | null {
     : null;
 }
 
-export function createVoice(): Voice {
+/**
+ * iOS only lets this voice start later if it has once started in a tap. So the
+ * first tap has it say nothing at all.
+ */
+export function primeDeviceVoice(): void {
+  try {
+    if (typeof SpeechSynthesisUtterance === "undefined") return;
+    const nothing = new SpeechSynthesisUtterance(" ");
+    nothing.volume = 0;
+    synth()?.speak(nothing);
+  } catch {
+    // Then it stays quiet, and the words are there to be read.
+  }
+}
+
+export function createDeviceVoice(): Voice {
   // Held on to: Safari drops a line nobody holds, half said.
   let current: {
     line: SpeechSynthesisUtterance;

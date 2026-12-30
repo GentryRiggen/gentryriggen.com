@@ -18,7 +18,7 @@ const source = [here, join(functionDir, "dev")]
   .map((folder) => join(folder, `${name}.ts`))
   .find((file) => /^[a-z-]+$/.test(name ?? "") && existsSync(file));
 if (!source) {
-  console.error("Which one? judge-eval, blind-check or dev");
+  console.error("Which one? judge-eval, blind-check, voices or dev");
   process.exit(1);
 }
 

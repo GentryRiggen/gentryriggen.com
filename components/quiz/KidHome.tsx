@@ -74,6 +74,19 @@ const SCREENS: Record<
   },
 };
 
+/**
+ * What is said of a screen: all of it but a title with their name in it. A
+ * name has no clip, and never gets one. They were greeted as they tapped it.
+ */
+function spoken({ title, words }: (typeof SCREENS)[Kind]): string {
+  const hasName = title("a") !== title("b");
+  const first = title("").replace(/\w$/, "$&.");
+  return [...(hasName ? [] : [first]), ...words].join(" ");
+}
+
+/** Everything said here that is known ahead, for scripts/quiz/voices.ts. */
+export const homeLines = () => Object.values(SCREENS).map(spoken);
+
 const isPlaying = (view: RoundView) => view.ask !== null;
 
 function kindOf(view: RoundView | null): Kind {
@@ -126,7 +139,7 @@ export default function KidHome({
   }, [isResumed, view, onRound]);
 
   const { pose, title, words, go } = SCREENS[kind];
-  const aloud = [title(kid.name), ...words].join(" ");
+  const aloud = spoken(SCREENS[kind]);
   useEffect(() => {
     if (!isShown) return;
     void voice.say(aloud);
