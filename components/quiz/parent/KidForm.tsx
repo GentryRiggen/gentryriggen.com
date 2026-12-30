@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { KID_COLORS } from "@/lib/quiz/api";
+import { SAFE_BOTTOM } from "@/lib/game-kit/safeArea";
 import type { KidFields } from "@/lib/quiz/client/parentApi";
+import type { SkillHistory } from "@/lib/quiz/client/parentReview";
 import {
   COLOR_NAMES,
   gradeOf,
@@ -11,6 +13,7 @@ import {
   SKILL_IDS,
   SKILL_NAMES,
   SUBJECTS,
+  subjectWords,
 } from "@/lib/quiz/client/parentWords";
 import type {
   Level,
@@ -30,13 +33,16 @@ import {
   SOFT,
   TEXT_BUTTON,
 } from "./look";
-import { ErrorLine } from "./ui";
+import { LatelyMarks, MarkKey } from "./Mark";
+import { ErrorLine, Fold } from "./ui";
 
 interface KidFormProps {
   start: KidFields;
   isNew: boolean;
   /** null until they are here: then nothing is said about them. */
   questions: Question[] | null;
+  /** How each skill has gone, to choose its level by. */
+  history: SkillHistory;
   isBusy: boolean;
   trouble: string | null;
   onSave: (fields: KidFields) => void;
@@ -58,12 +64,14 @@ const countFor = (
         (one) => one.skill === skill && gradeOf(one.level) === gradeOf(level)
       ).length;
 
-const ROUND_SIZE = 8;
+/** Fewer than this can't fill a round, and the grown-up is told. */
+const ENOUGH = 5;
 
 export default function KidForm({
   start,
   isNew,
   questions,
+  history,
   isBusy,
   trouble,
   onSave,
@@ -133,7 +141,7 @@ export default function KidForm({
           Each skill has its own level, so they can be ahead in one and behind
           in another.
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pb-1">
           <span className="w-full text-[0.95rem] sm:w-auto">
             Set them all to
           </span>
@@ -148,74 +156,100 @@ export default function KidForm({
             </button>
           ))}
         </div>
-        {total !== null && total < ROUND_SIZE && (
+        {total !== null && total < ENOUGH && (
           <p role="status" className={`rounded-xl px-3.5 py-2.5 ${NEEDS}`}>
             {total === 0
               ? "Dunno has no questions for this yet, so no round can start."
-              : `Dunno only has ${total} questions for this so far. A round is ${ROUND_SIZE}.`}
+              : `Dunno only has ${total === 1 ? "1 question" : `${total} questions`} for this so far, so rounds will be short.`}
           </p>
+        )}
+        {Object.keys(history).length > 0 && (
+          <MarkKey>Their latest answers are under each skill:</MarkKey>
         )}
         {(Object.keys(SUBJECTS) as Subject[]).map((subject) => (
           <div key={subject} className={`border-t pt-3 ${LINE}`}>
-            <p className="mb-1.5 font-semibold">{SUBJECTS[subject]}</p>
-            <div className="grid gap-2">
-              {SKILL_IDS.filter(
-                (skill) => SKILL_NAMES[skill].subject === subject
-              ).map((skill) => (
-                <label
-                  key={skill}
-                  className="flex items-center justify-between gap-3 text-[0.95rem]"
-                >
-                  <span>
-                    {SKILL_NAMES[skill].name}
-                    {questions &&
-                      total !== 0 &&
-                      levels[skill] !== null &&
-                      countFor(questions, skill, levels[skill]) === 0 && (
-                        <span className={`block text-sm ${SOFT}`}>
-                          Nothing yet
+            <Fold
+              head={
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="font-semibold">{SUBJECTS[subject]}</span>
+                  <span className={`text-[0.95rem] ${SOFT}`}>
+                    {subjectWords(levels, subject)}
+                  </span>
+                </span>
+              }
+            >
+              <div className="grid gap-3 pt-2 pb-1">
+                {SKILL_IDS.filter(
+                  (skill) => SKILL_NAMES[skill].subject === subject
+                ).map((skill) => (
+                  <label
+                    key={skill}
+                    className="flex items-center justify-between gap-3 text-[0.95rem]"
+                  >
+                    <span>
+                      {SKILL_NAMES[skill].name}
+                      {questions &&
+                        total !== 0 &&
+                        levels[skill] !== null &&
+                        countFor(questions, skill, levels[skill]) === 0 && (
+                          <span className={`block text-sm ${SOFT}`}>
+                            No questions yet
+                          </span>
+                        )}
+                      {history[skill] && (
+                        <span className="mt-1 block">
+                          <LatelyMarks
+                            results={history[skill]}
+                            className="size-4"
+                          />
                         </span>
                       )}
-                  </span>
-                  <select
-                    value={levels[skill] ?? ""}
-                    onChange={({ target }) =>
-                      setLevels({
-                        ...levels,
-                        [skill]: target.value
-                          ? (Number(target.value) as Level)
-                          : null,
-                      })
-                    }
-                    className={`${FIELD} w-44! shrink-0`}
-                  >
-                    {LEVELS.map((level) => (
-                      <option key={level} value={level}>
-                        {levelWords(level)}
-                      </option>
-                    ))}
-                    <option value="">Leave it out</option>
-                  </select>
-                </label>
-              ))}
-            </div>
+                    </span>
+                    <select
+                      value={levels[skill] ?? ""}
+                      onChange={({ target }) =>
+                        setLevels({
+                          ...levels,
+                          [skill]: target.value
+                            ? (Number(target.value) as Level)
+                            : null,
+                        })
+                      }
+                      className={`${FIELD} w-44! shrink-0`}
+                    >
+                      {LEVELS.map((level) => (
+                        <option key={level} value={level}>
+                          {levelWords(level)}
+                        </option>
+                      ))}
+                      <option value="">Leave it out</option>
+                    </select>
+                  </label>
+                ))}
+              </div>
+            </Fold>
           </div>
         ))}
       </fieldset>
 
-      {trouble && <ErrorLine>{trouble}</ErrorLine>}
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={isBusy} className={MAIN_BUTTON}>
-          {isBusy ? "Saving…" : isNew ? "Add them" : "Save"}
-        </button>
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={onCancel}
-          className={TEXT_BUTTON}
-        >
-          Cancel
-        </button>
+      {/* Always in reach, however many skills are open above it. */}
+      <div
+        className={`sticky bottom-0 -mx-4 space-y-2 border-t bg-dunno-page px-4 pt-3 sm:-mx-5 sm:px-5 dark:bg-[#162a32] ${LINE} ${SAFE_BOTTOM}`}
+      >
+        {trouble && <ErrorLine>{trouble}</ErrorLine>}
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" disabled={isBusy} className={MAIN_BUTTON}>
+            {isBusy ? "Saving…" : isNew ? "Add them" : "Save"}
+          </button>
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={onCancel}
+            className={TEXT_BUTTON}
+          >
+            Cancel
+          </button>
+        </div>
       </div>
     </form>
   );

@@ -7,6 +7,7 @@ import type {
   KidFields,
   ParentApi,
 } from "@/lib/quiz/client/parentApi";
+import { skillHistory } from "@/lib/quiz/client/parentReview";
 import {
   failureWords,
   levelLine,
@@ -63,7 +64,16 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
   const questions: Question[] | null = all.value?.questions ?? null;
   const past = useLoad(useCallback(() => api.rounds("approved"), [api]));
 
+  const historyOf = (kidId: string) =>
+    skillHistory(past.value?.rounds ?? [], kidId);
+  // Changing one is the whole page, with nobody else's beside it.
+  const listed =
+    open === null
+      ? kids
+      : kids.filter(({ id }) => open !== "new" && id === open.id);
+
   const show = (next: Open) => {
+    window.scrollTo?.({ top: 0 });
     setTrouble(null);
     setTold(null);
     setOpen(next);
@@ -85,7 +95,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
         await onChanged();
         setTrouble(
           reply.why === "offline"
-            ? `No answer came. If ${fields.name} is in the list above, it worked.`
+            ? `No answer came. Cancel and look for ${fields.name} in the list: if they're there, it worked.`
             : failureWords(reply)
         );
       }
@@ -118,8 +128,10 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
     <section className="space-y-3">
       <Heading>Children</Heading>
       {told && <Told>{told}</Told>}
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-        {kids.map((kid) => {
+      <div
+        className={`grid grid-cols-1 items-start gap-3 ${open ? "max-w-2xl" : "lg:grid-cols-2"}`}
+      >
+        {listed.map((kid) => {
           const to = open !== "new" && open?.id === kid.id ? open.to : null;
           return (
             <article key={kid.id} className={`${CARD} p-4 sm:p-5`}>
@@ -149,7 +161,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
               {!to && !kid.isDeleting && (
                 <div className={`mt-4 border-t pt-4 ${LINE}`}>
                   {past.value ? (
-                    <SkillProgress rounds={past.value.rounds} kidId={kid.id} />
+                    <SkillProgress history={historyOf(kid.id)} />
                   ) : (
                     <Pending failure={past.failure} onAgain={past.again} />
                   )}
@@ -174,6 +186,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
                     start={kid}
                     isNew={false}
                     questions={questions}
+                    history={historyOf(kid.id)}
                     isBusy={isBusy}
                     trouble={trouble}
                     onSave={(fields) => void save(kid, fields)}
@@ -203,19 +216,20 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
         })}
       </div>
       {open === "new" ? (
-        <article className={`${CARD} p-4`}>
+        <article className={`${CARD} max-w-2xl p-4 sm:p-5`}>
           <h3 className="mb-3 text-lg font-bold">A new child</h3>
           <KidForm
             start={NEW_KID}
             isNew
             questions={questions}
+            history={{}}
             isBusy={isBusy}
             trouble={trouble}
             onSave={(fields) => void add(fields)}
             onCancel={() => show(null)}
           />
         </article>
-      ) : (
+      ) : open ? null : (
         <button
           type="button"
           onClick={() => show("new")}
