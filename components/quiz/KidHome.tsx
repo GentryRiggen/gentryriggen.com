@@ -11,6 +11,7 @@ import type { Climber } from "@/lib/quiz/games/ledges/climber";
 import BoatButton from "./boat/BoatButton";
 import BoatScreen from "./boat/BoatScreen";
 import { NONE_NEW, WISHES } from "./boat/words";
+import Fresh from "./boat/Fresh";
 import type { SetInvite } from "@/lib/quiz/sets";
 import type { SkillId } from "@/lib/quiz/types";
 import { shown } from "./look";
@@ -154,6 +155,13 @@ function spoken(
   ].join(" ");
 }
 
+/** What the last round has shown: as many as there is room for. */
+const MOST_FRESH = 3;
+export const freshAloud = (fresh: readonly string[]) =>
+  fresh.length > 0
+    ? ["Look what you can do now.", ...fresh.map((can) => `${can}.`)].join(" ")
+    : "";
+
 /** Their grown-up's note. Typed by themselves, it is read by the iPad's voice. */
 export const noteAloud = (note: string) => `Your grown-up says: ${note}`;
 
@@ -275,12 +283,18 @@ export default function KidHome({
     : spoken(SCREENS[kind], note, sets.length > 0 ? setsWhen : undefined);
   // Said by itself, as only a title is in the iPad's voice. The rest of a set
   // is known a little later than what they did of it, so that is last too.
-  const last = recap ? (restAloud ?? "") : titlesAloud(sets);
   const [boat, setBoat] = useBoat(
     api,
     kid.id,
     isShown ? `${view?.id} ${view?.status}` : null
   );
+  const fresh =
+    kind === "approved"
+      ? (boat?.fresh ?? []).slice(0, note ? MOST_FRESH - 1 : MOST_FRESH)
+      : [];
+  const last = recap
+    ? (restAloud ?? "")
+    : [freshAloud(fresh), titlesAloud(sets)].filter(Boolean).join(" ");
   const isAboard = aboard !== null && boat !== null;
   const isHome = isShown && !isAboard;
   const [wasRead, setWasRead] = useState<string | null>(null);
@@ -473,6 +487,7 @@ export default function KidHome({
           {line}
         </p>
       ))}
+      {fresh.length > 0 && <Fresh fresh={fresh} />}
       {wrong}
     </HomeScene>
   );

@@ -17,6 +17,7 @@ import type {
   Services,
 } from "@/lib/quiz/api";
 import type { Past } from "@/lib/quiz/boat/rooms";
+import type { Comeback, LastTime } from "@/lib/quiz/comeback";
 import type { LevelState } from "@/lib/quiz/levels/rules";
 import type { LevelMove } from "@/lib/quiz/levels/view";
 import type { SetCard, SetQuestion } from "@/lib/quiz/sets";
@@ -152,6 +153,10 @@ export interface StoredItem extends Item {
   isCutOff?: boolean;
   /** How it stood before "Have another go", in case they never get to it. */
   before?: { item: StoredItem; changedTo: Decided | null };
+  /** How it went on a day before this round, if it has been asked before. */
+  last?: LastTime;
+  /** They got it, and it went less well that time. */
+  back?: Comeback;
   /** For the parent: every time it was picked for another go. */
   earlier?: EarlierGo[];
 }
@@ -191,6 +196,8 @@ export interface RoundDoc {
   lessons: number;
   feedback: Feedback | null;
   lead: string | null;
+  /** What the end of the lead is about. */
+  back?: Comeback | null;
   asked: Asked | null;
   /** Dunno's own work, for the child to check when the questions are over. */
   finale?: Finale;

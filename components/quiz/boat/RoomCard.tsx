@@ -14,6 +14,7 @@ import { DISPLAY, HAND, READING } from "../look";
 import BoatCard from "./BoatCard";
 import type { LedgeNews } from "./ledges";
 import { ToldBubble } from "./parts";
+import Path, { pathAloud } from "./Path";
 import type { RoomInfo } from "./rooms";
 import { dayWords, roomSays, sentence, wishFor, WISHES } from "./words";
 
@@ -41,14 +42,15 @@ export function roomAloud(
   today: Day,
   news: LedgeNews | null
 ): string {
-  const { then, now } = room;
+  const { then, now, path } = room;
   const only = then ?? now;
   return [
     `${info.name}.`,
+    ...(path ? pathAloud(path) : []),
     ...(only ? [textOf(only)] : []),
     ...roomSays(room, today),
     ...(then && now?.page ? [sentence(now.page)] : []),
-    ...(news && !wishFor(room) ? [news.aloud] : []),
+    ...(news && (path || !wishFor(room)) ? [news.aloud] : []),
   ].join(" ");
 }
 
@@ -71,7 +73,9 @@ export default function RoomCard({
   onClose,
 }: RoomCardProps) {
   const wish = wishFor(room);
-  const { then, now, isTold, ink } = room;
+  const { then, now, isTold, ink, path } = room;
+  // Older ones have only the sheets to show.
+  const hasPath = path !== undefined;
   const title = (sheet: Sheet) =>
     sheet.day ? dayWords(sheet.day, today).title : undefined;
   return (
@@ -87,78 +91,111 @@ export default function RoomCard({
           className="w-14 shrink-0 sm:w-17"
         />
       }
+      isBig={hasPath}
       onHear={onHear}
       onClose={onClose}
     >
-      <div className="relative mt-6 flex items-start justify-center gap-1.5 sm:mt-8 sm:gap-5 dunno-low:sm:mt-6">
-        <Line />
-        {then && (
-          <Pinned
-            when="Then"
-            day={title(then)}
-            doodle={then.doodle}
-            look="wet"
-            foot="It stumped you."
-          >
-            {textOf({ about: then.about })}
-          </Pinned>
-        )}
-        {then && (
-          <GoIcon className="mt-20 size-8 shrink-0 sm:mt-24 sm:size-11" />
-        )}
-        {now && (
-          <Pinned
-            when={then ? "Now" : "You got it"}
-            day={title(now)}
-            doodle={now.doodle}
-            look="dry"
-            isTold={isTold}
-          >
-            {textOf(now)}
-          </Pinned>
-        )}
-        {!now && (
-          <Pinned
-            when={then ? "Soon" : undefined}
-            doodle="ask"
-            look={then ? "next" : "wet"}
-            isTold={isTold}
-          >
-            {then ? "Next time?" : "What will it be?"}
-          </Pinned>
-        )}
-      </div>
       <div
-        className={`mt-6 flex items-center gap-5 sm:gap-6 dunno-low:sm:mt-4 ${
-          wish
-            ? "flex-col dunno-low:sm:flex-row dunno-low:sm:items-end"
-            : "flex-col-reverse sm:flex-row sm:items-end sm:justify-center"
-        }`}
+        className={
+          hasPath
+            ? "mt-5 grid gap-x-10 gap-y-7 sm:mt-6 dunno-wide:grid-cols-[1.08fr_1fr] dunno-low:mt-4"
+            : ""
+        }
       >
-        <div className="flex items-end gap-7 sm:gap-10">
-          <Dunno pose={poseOf(room)} className="w-18 shrink-0 sm:w-28" />
-          <Says
-            dunnoIs="left"
-            className={`max-w-md px-5 py-3.5 sm:px-7 sm:py-5 ${news || wish ? "" : "dunno-wide:max-w-xl"}`}
+        {path && <Path path={path} today={today} />}
+        <div
+          className={
+            hasPath
+              ? "flex flex-col gap-6 dunno-low:gap-4"
+              : "mt-6 sm:mt-8 dunno-low:sm:mt-6"
+          }
+        >
+          <div className="relative flex items-start justify-center gap-1.5 sm:gap-5">
+            <Line />
+            {then && (
+              <Pinned
+                when="Then"
+                day={title(then)}
+                doodle={then.doodle}
+                look="wet"
+                isSmall={hasPath}
+                foot="It stumped you."
+              >
+                {textOf({ about: then.about })}
+              </Pinned>
+            )}
+            {then && (
+              <GoIcon className="mt-20 size-8 shrink-0 sm:mt-24 sm:size-11" />
+            )}
+            {now && (
+              <Pinned
+                when={then ? "Now" : "You got it"}
+                day={title(now)}
+                doodle={now.doodle}
+                look="dry"
+                isSmall={hasPath}
+                isTold={isTold}
+              >
+                {textOf(now)}
+              </Pinned>
+            )}
+            {!now && (
+              <Pinned
+                when={then ? "Soon" : undefined}
+                doodle="ask"
+                look={then ? "next" : "wet"}
+                isSmall={hasPath}
+                isTold={isTold}
+              >
+                {then ? "Next time?" : "What will it be?"}
+              </Pinned>
+            )}
+          </div>
+          <div
+            className={
+              hasPath
+                ? "mt-auto flex flex-col gap-4"
+                : `mt-6 flex items-center gap-5 sm:gap-6 dunno-low:sm:mt-4 ${
+                    wish
+                      ? "flex-col dunno-low:sm:flex-row dunno-low:sm:items-end"
+                      : "flex-col-reverse sm:flex-row sm:items-end sm:justify-center"
+                  }`
+            }
           >
-            <p
-              className={`${DISPLAY} text-lg leading-snug font-bold sm:text-[1.45rem]`}
-            >
-              {reply ?? roomSays(room, today).join(" ")}
-            </p>
-          </Says>
+            <div className="flex items-end gap-7 sm:gap-10">
+              <Dunno
+                pose={poseOf(room)}
+                className={`w-18 shrink-0 ${hasPath ? "sm:w-20" : "sm:w-28"}`}
+              />
+              <Says
+                dunnoIs="left"
+                className={`max-w-md px-5 py-3.5 sm:px-7 sm:py-5 ${news || wish ? "" : "dunno-wide:max-w-xl"}`}
+              >
+                <p
+                  className={`${DISPLAY} text-lg leading-snug font-bold ${hasPath ? "sm:text-xl" : "sm:text-[1.45rem]"}`}
+                >
+                  {reply ?? roomSays(room, today).join(" ")}
+                </p>
+              </Says>
+            </div>
+            {news && hasPath && <LedgeNote>{news.words}</LedgeNote>}
+            {wish ? (
+              <GoButton
+                disabled={isBusy}
+                onClick={() => onWish(wish)}
+                className={
+                  hasPath
+                    ? "w-full sm:min-h-16! sm:text-2xl!"
+                    : "w-full sm:w-auto sm:min-h-18! sm:text-3xl! dunno-low:sm:max-w-64 dunno-low:sm:shrink-0"
+                }
+              >
+                {isBusy ? "One moment…" : WISHES[wish].button}
+              </GoButton>
+            ) : (
+              news && !hasPath && <LedgeNote>{news.words}</LedgeNote>
+            )}
+          </div>
         </div>
-        {wish ? (
-          <GoButton
-            disabled={isBusy}
-            onClick={() => onWish(wish)}
-            className="w-full sm:w-auto sm:min-h-18! sm:text-3xl! dunno-low:sm:max-w-64 dunno-low:sm:shrink-0"
-          >
-            {isBusy ? "One moment…" : WISHES[wish].button}
-          </GoButton>
-        ) : (
-          news && <LedgeNote>{news.words}</LedgeNote>
-        )}
       </div>
     </BoatCard>
   );
@@ -230,6 +267,8 @@ interface PinnedProps {
   look: keyof typeof SHEETS;
   foot?: string;
   isTold?: boolean;
+  /** Beside the way through the room. */
+  isSmall?: boolean;
   children: ReactNode;
 }
 
@@ -240,13 +279,14 @@ function Pinned({
   look,
   foot,
   isTold,
+  isSmall = false,
   children,
 }: PinnedProps) {
   const { fill, line, tilt, text } = SHEETS[look];
   return (
     <figure className="flex w-full max-w-60 min-w-0 flex-1 flex-col items-center pt-3">
       <div
-        className={`relative isolate flex min-h-44 w-full flex-col items-center justify-center gap-2 px-3 pt-6 pb-4 text-center sm:min-h-52 sm:px-5 ${text} ${tilt}`}
+        className={`relative isolate flex w-full flex-col items-center justify-center gap-2 px-3 pt-6 pb-4 text-center ${isSmall ? "min-h-36" : "min-h-44 sm:min-h-52 sm:px-5"} ${text} ${tilt}`}
       >
         <LoosePeg fill="fill-dunno-body" className="-top-4" />
         <Drawn fill={fill} line={line} corner={10} />
@@ -254,10 +294,10 @@ function Pinned({
           of={doodle}
           as={look === "wet" ? "drying" : look === "dry" ? "known" : "plain"}
           pen={6}
-          className="w-14 shrink-0 sm:w-20"
+          className={`w-14 shrink-0 ${isSmall ? "" : "sm:w-20"}`}
         />
         <span
-          className={`${HAND} max-w-full text-[1.3rem] leading-[1.1] break-words sm:text-[1.6rem]`}
+          className={`${HAND} max-w-full text-[1.3rem] leading-[1.1] break-words ${isSmall ? "" : "sm:text-[1.6rem]"}`}
         >
           {children}
         </span>

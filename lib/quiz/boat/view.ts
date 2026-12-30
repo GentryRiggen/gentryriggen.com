@@ -20,6 +20,18 @@ export interface Sheet {
   page?: string;
 }
 
+/**
+ * One thing they can do, or could. got: right once, and still drying. done:
+ * right on two different days. next: the one to go for. far: a good way on.
+ */
+export interface PathStep {
+  /** "Read words with ch" */
+  can: string;
+  is: "done" | "got" | "next" | "later" | "far";
+  /** The last day they got it. */
+  day?: Day;
+}
+
 export interface KidRoom {
   /**
    * How much ink there is in it. none: never asked. line: asked, and still
@@ -39,8 +51,10 @@ export interface KidRoom {
   told?: Omit<Sheet, "page">;
   /** It is ahead of the others, and has a nap while they catch up. */
   isResting?: boolean;
-  /** Never asked, and they may ask for one. */
+  /** There is one that is new or due, and they may ask for it. */
   mayAsk?: boolean;
+  /** Where they were, are and could be. Not there from an older function. */
+  path?: PathStep[];
   /** They did, and it comes in their next round. */
   isAsked?: boolean;
 }
@@ -52,6 +66,11 @@ export interface KidBoat {
   next: SkillId | null;
   /** Harder ones come from now on. Only until their next round is begun. */
   up?: SkillId;
+  /**
+   * What the last approved round showed they can do, that they couldn't before.
+   * Not there from an older function.
+   */
+  fresh?: string[];
 }
 
 export type Mark =
