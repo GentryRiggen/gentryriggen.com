@@ -5,6 +5,7 @@ import { INFERENCE } from "./inference";
 import { KEY_DETAILS } from "./key-details";
 import { MAIN_IDEA } from "./main-idea";
 import { MULTIPLY_DIVIDE } from "./multiply-divide";
+import { PAGES, type Page } from "./pages";
 import { PLACES_PEOPLE } from "./places-people";
 import { PLACE_VALUE } from "./place-value";
 import { READ_ALOUD } from "./read-aloud";
@@ -40,3 +41,9 @@ export const QUESTIONS: readonly Question[] = [
 const BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
 
 export const questionById = (id: string): Question | undefined => BY_ID.get(id);
+
+const PAGE_OF = new Map(Object.entries(PAGES));
+
+/** undefined for a question that has left the curriculum. */
+export const pageOf = (questionId: string): Page | undefined =>
+  PAGE_OF.get(questionId);

@@ -1,3 +1,4 @@
+import type { Doodle } from "./doodles";
 import type { Verdict } from "./judge/codeJudge";
 import type { Feedback, Item, Result } from "./round/machine";
 import type { Ask, Choice, Expected, Levels, Picture, SkillId } from "./types";
@@ -46,6 +47,22 @@ export interface AskView {
   isTap: boolean;
 }
 
+/**
+ * A question of this go on the line across the top: what it drew once it is
+ * known, "later" when it comes back another day, "sent" when the grown-up has
+ * to hear it, null when it is still to come.
+ */
+export type Pinned =
+  { is: "known"; doodle: Doodle } | { is: "later" } | { is: "sent" } | null;
+
+/** What a finished round comes to, in words a child may keep. */
+export interface Recap {
+  /** Known or worked out: what Dunno writes in his notebook. */
+  known: { page: string; doodle: Doodle }[];
+  /** "why the dog barked" */
+  later: { about: string; doodle: Doodle }[];
+}
+
 /** All an iPad ever gets about a round. */
 export interface RoundView {
   id: string;
@@ -65,6 +82,12 @@ export interface RoundView {
   canType: boolean;
   /** Time to show the typing box without being asked. */
   offerTyping: boolean;
+  /** One for each of `total`. Not there from an older function. */
+  line?: Pinned[];
+  /** The step of a lesson being asked, of three. */
+  step?: 1 | 2 | 3;
+  /** Once the round is sent. Not there from an older function. */
+  recap?: Recap;
 }
 
 /** One of these, or a WAV, is the body of an answer. */
