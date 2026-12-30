@@ -3,6 +3,7 @@ import {
   summarizePlane,
   summarizeShip,
   summarizeShipwreck,
+  summarizeTidesOut,
   type WorldSummary,
 } from "@/lib/analytics/gameAggregate";
 import type { GameEvent } from "@/lib/analytics/gameEvents";
@@ -104,6 +105,7 @@ export default function GamesView({ events }: GamesViewProps) {
   const ship = useMemo(() => summarizeShip(events), [events]);
   const wreck = useMemo(() => summarizeShipwreck(events), [events]);
   const safari = useMemo(() => summarizeBugSafari(events), [events]);
+  const tides = useMemo(() => summarizeTidesOut(events), [events]);
   const playedWorlds = plane.worlds.filter(
     (world) => world.flights > 0 || world.quits > 0
   );
@@ -266,6 +268,48 @@ export default function GamesView({ events }: GamesViewProps) {
             title="Cameras (sampled)"
             rows={wreck.cameras}
             unit="picks"
+          />
+        </div>
+      </Section>
+
+      <Section title="Tide's Out">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {[
+            { id: "jobs", label: "Jobs ended", value: tides.jobsEnded },
+            { id: "three", label: "Three-star goes", value: tides.threeStars },
+            {
+              id: "secrets",
+              label: "Secrets found",
+              value: tides.secrets.reduce((sum, row) => sum + row.views, 0),
+            },
+          ].map((tile) => (
+            <div
+              key={tile.id}
+              className="rounded-lg border border-gray-200 p-4 dark:border-gray-800"
+            >
+              <div className="text-sm text-gray-600 dark:text-gray-400">
+                {tile.label}
+              </div>
+              <div
+                data-testid={`tides-out-${tile.id}`}
+                className="mt-1 text-3xl font-semibold tabular-nums"
+              >
+                {tile.value.toLocaleString()}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <BreakdownList
+            title="Opened (once a visit)"
+            rows={tides.opens}
+            unit="visits"
+          />
+          <BreakdownList title="Jobs" rows={tides.jobs} unit="goes" />
+          <BreakdownList
+            title="Secrets found"
+            rows={tides.secrets}
+            unit="finds"
           />
         </div>
       </Section>

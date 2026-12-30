@@ -191,3 +191,21 @@ it("shows the Bug Safari section", () => {
   expect(screen.getByTestId("bug-safari-rescues")).toHaveTextContent("1");
   expect(screen.getByText("snail")).toBeInTheDocument();
 });
+
+it("shows the Tide's Out section", () => {
+  const ev = (
+    name: GameEvent["name"],
+    props: GameEvent["props"]
+  ): GameEvent => ({ site: "tides-out", name, props, day: "2026-12-30" });
+  render(
+    <GamesView
+      events={[
+        ev("to_job", { job: "coral-race", stars: 3 }),
+        ev("to_secret", { secret: "sock" }),
+      ]}
+    />
+  );
+  expect(screen.getByTestId("tides-out-three")).toHaveTextContent("1");
+  expect(screen.getByTestId("tides-out-secrets")).toHaveTextContent("1");
+  expect(screen.getByText("coral-race")).toBeInTheDocument();
+});

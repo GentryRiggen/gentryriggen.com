@@ -34,6 +34,8 @@ const GAMES: Record<AccountGame, () => Promise<CloudGame>> = {
     import("@/lib/planet-smasher/cloudSave").then(
       (m) => m.PLANET_SMASHER_CLOUD
     ),
+  "tides-out": () =>
+    import("@/lib/tides-out/cloudSave").then((m) => m.TIDES_OUT_CLOUD),
   "bug-safari": () =>
     import("@/lib/bug-safari/cloudSave").then((m) => m.BUG_SAFARI_CLOUD),
 };

@@ -25,6 +25,7 @@ export const GAME_DIRS = [
   "components/planet-smasher",
   "components/wingworks",
   "components/bug-safari",
+  "components/tides-out",
   "components/quiz",
   "components/game-kit/menu",
 ];

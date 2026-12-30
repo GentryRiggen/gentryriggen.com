@@ -2,6 +2,7 @@ import {
   HARDPOINT_THEME_COLOR,
   SHIPWRECK_THEME_COLOR,
   BUG_SAFARI_THEME_COLOR,
+  TIDES_OUT_THEME_COLOR,
   WINGWORKS_THEME_COLOR,
   DUNNO_PARENT_THEME_COLORS,
   DUNNO_THEME_COLOR,
@@ -167,6 +168,20 @@ it("keeps Bug Safari its own leaf green, light or dark", () => {
   }
   expect(run("/bug-safarix", "light").themeColor).toBe("#ffffff");
   expect(fixedThemeColor("/bug-safari/versions")).toBe(BUG_SAFARI_THEME_COLOR);
+});
+
+it("keeps Tide's Out its own sea teal, light or dark", () => {
+  for (const path of [
+    "/tides-out",
+    "/tides-out/",
+    "/tides-out.html",
+    "/tides-out/versions",
+  ]) {
+    expect(run(path).themeColor).toBe(TIDES_OUT_THEME_COLOR);
+    expect(run(path, "light").themeColor).toBe(TIDES_OUT_THEME_COLOR);
+  }
+  expect(run("/tides-outx", "light").themeColor).toBe("#ffffff");
+  expect(fixedThemeColor("/tides-out/versions")).toBe(TIDES_OUT_THEME_COLOR);
 });
 
 it("keeps the children's Dunno page its own mint, and not the parent's", () => {
