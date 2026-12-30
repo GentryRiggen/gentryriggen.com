@@ -94,3 +94,23 @@ it("brings a recording as sound, never as a link", async () => {
   expect(fetched.mock.calls[0][0]).toBe("http://quiz/parent/audio/a%2Fb");
   expect(reply.ok && reply.value.type).toBe("audio/wav");
 });
+
+it("sends a try's recording as sound, with where the try has got to", async () => {
+  answers(200, {});
+  const state = { id: "t", turn: 2, lessons: 0, items: [] };
+  const wav = new Blob(["sound"]);
+  await api.tryAnswer(state, {
+    clientId: "abc",
+    turn: 2,
+    wording: 1,
+    thinkMs: null,
+    given: { wav },
+  });
+  const [url, request] = fetched.mock.calls[0];
+  const { pathname, searchParams } = new URL(url);
+  expect(pathname).toBe("/parent/try/answers");
+  expect(JSON.parse(searchParams.get("state")!)).toEqual(state);
+  expect(searchParams.has("thinkMs")).toBe(false);
+  expect(request.headers["Content-Type"]).toBe("audio/wav");
+  expect(request.body).toBe(wav);
+});

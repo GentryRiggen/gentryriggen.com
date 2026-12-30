@@ -30,6 +30,13 @@ import { listRounds, readClip, readRound } from "./parentRounds";
 import { type Given } from "./reserve";
 import { markSeen, review } from "./review";
 import { currentRound, startRound } from "./rounds";
+import {
+  answerTry,
+  dealTry,
+  pretendTry,
+  showTry,
+  tryStateSchema,
+} from "./tryOut";
 import { clipLength } from "./wav";
 
 interface Call {
@@ -92,6 +99,29 @@ const kidChange = z.strictObject({
   color: color.optional(),
   levels: (someLevels as z.ZodType<Partial<Levels>>).optional(),
 });
+
+const dealBody = z.strictObject({
+  kidId: z.string().regex(PLAIN_ID),
+  not: z.array(z.string().max(60)).max(500),
+});
+const pretendBody = z.strictObject({
+  state: tryStateSchema,
+  as: z.enum(["right", "close", "wrong", "unclear"]),
+});
+
+/** It comes in the address, as the body may be a recording. */
+const tryState = z
+  .string()
+  .max(6_000)
+  .transform((text, context) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      context.addIssue({ code: "custom", message: "not JSON" });
+      return z.NEVER;
+    }
+  })
+  .pipe(tryStateSchema);
 
 const seenFlags = z.array(z.string().max(64).regex(PLAIN_ID)).max(200);
 const seenBody: z.ZodType<LookedAt> = z.strictObject({ seenFlags });
@@ -266,6 +296,55 @@ export const ROUTES: Route[] = [
     path: "/parent/kids/:id",
     who: "parent",
     run: ({ app, home, ids }) => deleteKid(app, home, ids[0]),
+  },
+  // Trying it out. None of these writes anything down, anywhere.
+  {
+    method: "GET",
+    path: "/parent/try/warm",
+    who: "parent",
+    run: ({ app }) => app.services.warm(),
+  },
+  {
+    method: "POST",
+    path: "/parent/try/deal",
+    who: "parent",
+    run: ({ app, home, request }) => {
+      const { kidId, not } = jsonBody(request, dealBody);
+      return dealTry(app, home, kidId, not);
+    },
+  },
+  {
+    method: "POST",
+    path: "/parent/try/show",
+    who: "parent",
+    run: async ({ app, request }) =>
+      showTry(app, jsonBody(request, tryStateSchema)),
+  },
+  {
+    method: "POST",
+    path: "/parent/try/pretend",
+    who: "parent",
+    run: async ({ app, request }) => {
+      const { state, as } = jsonBody(request, pretendBody);
+      return pretendTry(app, state, as);
+    },
+  },
+  {
+    method: "POST",
+    path: "/parent/try/answers",
+    who: "parent",
+    run: ({ app, home, request }) => {
+      const query = parse(answerQuery, request.query);
+      const state = parse(tryState, request.query.state);
+      return answerTry(app, home, state, {
+        roundId: state.id,
+        answerId: query.clientId,
+        turn: query.turn,
+        wording: query.wording === "1" ? 1 : 0,
+        thinkMs: query.thinkMs,
+        given: given(request),
+      });
+    },
   },
   {
     method: "POST",

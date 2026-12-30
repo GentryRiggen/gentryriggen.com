@@ -28,10 +28,11 @@ import { ClipsContext } from "./PlayButton";
 import RoundReview, { type Draft } from "./RoundReview";
 import Rounds from "./Rounds";
 import SetUp from "./SetUp";
+import TryOut from "./TryOut";
 import { Heading, Pending, Told } from "./ui";
 import { useLoad } from "./useLoad";
 import { useBack } from "./useBack";
-import { TABS, usePlace, type Place } from "./usePlace";
+import { TABS, tabPlace, usePlace, type Place } from "./usePlace";
 
 const SIGN_IN_LOOK = {
   page: PAGE,
@@ -212,7 +213,25 @@ function Pages({ api }: { api: ParentApi }) {
         page = <SetUp api={api} onQuestions={() => to({ at: "questions" })} />;
         break;
       case "questions":
-        page = <AllQuestions api={api} onBack={() => to({ at: "setup" })} />;
+        page = (
+          <AllQuestions
+            api={api}
+            onBack={() => to({ at: "setup" })}
+            onTry={(question) => to({ at: "try", question, kid: null })}
+          />
+        );
+        break;
+      case "try":
+        page = (
+          <TryOut
+            key={`${place.question} ${place.kid}`}
+            api={api}
+            kids={list}
+            kidId={place.kid}
+            questionId={place.question}
+            onChildren={() => to({ at: "children" })}
+          />
+        );
         break;
       case "round":
         page = (
@@ -241,6 +260,7 @@ function Pages({ api }: { api: ParentApi }) {
               );
               go({ at: "rounds" });
             }}
+            onTry={(question, kid) => to({ at: "try", question, kid })}
             onBack={() => to({ at: "rounds" })}
           />
         );
@@ -270,13 +290,16 @@ function Pages({ api }: { api: ParentApi }) {
         />
       )}
       {!isInRound && (
-        <nav aria-label="Pages" className={`mb-6 flex gap-7 border-b ${LINE}`}>
+        <nav
+          aria-label="Pages"
+          className={`mb-6 flex gap-5 border-b sm:gap-7 ${LINE}`}
+        >
           {TABS.map(([id, label]) => (
             <button
               key={id}
               type="button"
               aria-current={tab === id ? "page" : undefined}
-              onClick={() => to({ at: id })}
+              onClick={() => to(tabPlace(id))}
               className={`-mb-px min-h-11 touch-manipulation border-b-3 text-lg focus-visible:outline-3 ${
                 tab === id
                   ? "border-current font-bold"

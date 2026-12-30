@@ -1,5 +1,5 @@
 import type { Verdict } from "./judge/codeJudge";
-import type { Feedback, Result } from "./round/machine";
+import type { Feedback, Item, Result } from "./round/machine";
 import type { Ask, Choice, Expected, Levels, Picture, SkillId } from "./types";
 
 // What the function and the two pages say to each other: types and a few
@@ -245,6 +245,37 @@ export interface Review {
 export interface LookedAt {
   /** Answer ids of that round. */
   seenFlags: string[];
+}
+
+// ---- Trying it out: a round the parent plays, that is kept nowhere ----
+
+export interface TryItem extends Item {
+  /** Passed over on the way to another. */
+  isSkipped?: boolean;
+}
+
+/** All there is of a try. The parent's page has it, and sends it each time. */
+export interface TryState {
+  id: string;
+  turn: number;
+  /** Lessons begun so far, as a round only has room for two. */
+  lessons: number;
+  items: TryItem[];
+}
+
+export const MAX_TRY_ITEMS = 8;
+
+/** Goes as if that had been said, with nothing heard or judged. */
+export type Pretended = "right" | "close" | "wrong" | "unclear";
+
+export interface TryView {
+  state: TryState;
+  round: RoundView;
+}
+
+export interface TryAnswer extends TryView {
+  /** What was made of it. null: it was only pretended. */
+  heard: AnswerRecord | null;
 }
 
 export interface Device {

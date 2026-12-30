@@ -61,6 +61,12 @@ const FITS: Record<AnsweredBy, (now: Current) => boolean> = {
   dont_know: () => true,
 };
 
+/** Whether what is asked can be answered like that. */
+export const isFitting = (given: Given, was: Current) =>
+  FITS[given.by](was) &&
+  (given.by !== "tapped" ||
+    was.ask.choices?.some(({ id }) => id === given.choiceId) === true);
+
 /** Takes the turn for this answer, before anything slow or paid for starts. */
 export function reserve(app: App, home: Family, sent: Sent): Promise<Reserved> {
   const { given, roundId, answerId } = sent;
@@ -112,10 +118,7 @@ export function reserve(app: App, home: Family, sent: Sent): Promise<Reserved> {
     }
     if (isHeld) return { is: "wait" };
 
-    const isAChoice =
-      given.by !== "tapped" ||
-      was.ask.choices?.some(({ id }) => id === given.choiceId);
-    if (!FITS[given.by](was) || !isAChoice) {
+    if (!isFitting(given, was)) {
       return refused(400, "wrong_kind", catchUp());
     }
 

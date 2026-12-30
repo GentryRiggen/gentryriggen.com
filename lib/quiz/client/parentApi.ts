@@ -6,11 +6,17 @@ import type {
   LookedAt,
   ParentKid,
   ParentRound,
+  Pretended,
   Review,
   RoundFilter,
   RoundSummary,
+  TryAnswer,
+  TryState,
+  TryView,
 } from "../api";
+import { PATIENCE_MS as JUDGING_MS } from "../api";
 import type { Levels, Question } from "../types";
+import type { Answer } from "./api";
 import type { ParentSession } from "./parentSession";
 
 /** offline: no answer came. Otherwise it is the function's own word for it. */
@@ -57,6 +63,17 @@ export interface ParentApi {
   pairCode(): Promise<ParentReply<{ code: string; expiresAt: number }>>;
   devices(): Promise<ParentReply<{ devices: Device[] }>>;
   unpair(id: string): Promise<ParentReply<object>>;
+  // Trying it out. Nothing of it is kept, here or there.
+  /** Wakes the function's ears. Nobody waits for it. */
+  tryWarm(): void;
+  /** What this child would be asked now, without the ones in `not`. */
+  tryDeal(
+    kidId: string,
+    not: string[]
+  ): Promise<ParentReply<{ questionIds: string[] }>>;
+  tryShow(state: TryState): Promise<ParentReply<TryView>>;
+  tryPretend(state: TryState, as: Pretended): Promise<ParentReply<TryAnswer>>;
+  tryAnswer(state: TryState, answer: Answer): Promise<ParentReply<TryAnswer>>;
 }
 
 /** The function may have to wake up first. */
@@ -65,8 +82,9 @@ const PATIENCE_MS = 40_000;
 interface Call {
   method: string;
   path: string;
-  body?: object;
+  body?: object | Blob;
   read?: (response: Response) => Promise<unknown>;
+  patienceMs?: number;
 }
 
 const json = (response: Response): Promise<unknown> =>
@@ -77,18 +95,21 @@ type Session = Pick<ParentSession, "token" | "askAgain">;
 export function createParentApi(base: string, session: Session): ParentApi {
   async function send(
     token: string,
-    { method, path, body, read = json }: Call
+    { method, path, body, read = json, patienceMs = PATIENCE_MS }: Call
   ): Promise<{ ok: boolean; said: unknown }> {
     const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), PATIENCE_MS);
+    const timer = setTimeout(() => stop.abort(), patienceMs);
+    const isSound = body instanceof Blob;
     try {
       const response = await fetch(base + path, {
         method,
         headers: {
           Authorization: `Bearer ${token}`,
-          ...(body && { "Content-Type": "application/json" }),
+          ...(body && {
+            "Content-Type": isSound ? "audio/wav" : "application/json",
+          }),
         },
-        body: body && JSON.stringify(body),
+        body: isSound ? body : body && JSON.stringify(body),
         cache: "no-store",
         credentials: "omit",
         signal: stop.signal,
@@ -104,14 +125,19 @@ export function createParentApi(base: string, session: Session): ParentApi {
   async function call<T>(
     method: string,
     path: string,
-    body?: object,
-    read?: Call["read"]
+    body?: Call["body"],
+    more: Pick<Call, "read" | "patienceMs"> = {}
   ): Promise<ParentReply<T>> {
     try {
       for (let isRetry = false; ; isRetry = true) {
         const token = await session.token();
         if (token === null) return { ok: false, why: "sign_in" };
-        const { ok, said } = await send(token, { method, path, body, read });
+        const { ok, said } = await send(token, {
+          method,
+          path,
+          body,
+          ...more,
+        });
         if (ok) return { ok: true, value: said as T };
         const refusal = (said ?? {}) as Partial<ApiError>;
         const { error = "broken", questions, answers } = refusal;
@@ -142,9 +168,11 @@ export function createParentApi(base: string, session: Session): ParentApi {
       return call("POST", `/parent/rounds/${id(roundId)}/seen`, body);
     },
     clip: (answerId) =>
-      call("GET", `/parent/audio/${id(answerId)}`, undefined, async (r) => {
-        const sound = await r.arrayBuffer();
-        return new Blob([sound], { type: "audio/wav" });
+      call("GET", `/parent/audio/${id(answerId)}`, undefined, {
+        read: async (r) => {
+          const sound = await r.arrayBuffer();
+          return new Blob([sound], { type: "audio/wav" });
+        },
       }),
     questions: () => call("GET", "/parent/questions"),
     kids: () => call("GET", "/parent/kids"),
@@ -155,5 +183,25 @@ export function createParentApi(base: string, session: Session): ParentApi {
     pairCode: () => call("POST", "/parent/pair-code"),
     devices: () => call("GET", "/parent/devices"),
     unpair: (deviceId) => call("DELETE", `/parent/devices/${id(deviceId)}`),
+    tryWarm: () => {
+      void call("GET", "/parent/try/warm");
+    },
+    tryDeal: (kidId, not) => call("POST", "/parent/try/deal", { kidId, not }),
+    tryShow: (state) => call("POST", "/parent/try/show", state),
+    tryPretend: (state, as) =>
+      call("POST", "/parent/try/pretend", { state, as }),
+    tryAnswer: (state, { clientId, turn, wording, thinkMs, given }) => {
+      const query = new URLSearchParams({
+        turn: String(turn),
+        clientId,
+        wording: String(wording),
+        ...(thinkMs !== null && { thinkMs: String(thinkMs) }),
+        state: JSON.stringify(state),
+      });
+      const body = "wav" in given ? given.wav : given;
+      return call("POST", `/parent/try/answers?${query}`, body, {
+        patienceMs: JUDGING_MS,
+      });
+    },
   };
 }

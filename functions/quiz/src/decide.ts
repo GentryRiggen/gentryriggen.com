@@ -98,6 +98,7 @@ export async function decide(
   home: Family,
   sent: Sent,
   was: Current,
+  /** null: a recording that mustn't be kept. */
   clipPath: string | null
 ): Promise<Decision> {
   const { given } = sent;
@@ -124,10 +125,12 @@ export async function decide(
   let words: string | null;
   let hearMs: number | null = null;
   if (given.by === "said") {
-    keeping = app.clips
-      .save(clipPath!, given.wav)
-      .then(() => true as const)
-      .catch(failed("clip-not-saved"));
+    if (clipPath !== null) {
+      keeping = app.clips
+        .save(clipPath, given.wav)
+        .then(() => true as const)
+        .catch(failed("clip-not-saved"));
+    }
     const began = Date.now();
     words = await within(left(), app.services.transcribe(given.wav)).catch(
       failed("transcribe-failed")

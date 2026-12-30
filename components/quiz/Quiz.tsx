@@ -13,7 +13,6 @@ import {
 } from "@/lib/quiz/client/api";
 import { readDeviceKey, saveDeviceKey } from "@/lib/quiz/client/deviceKey";
 import { createRecorder, type Recorder } from "@/lib/quiz/client/recorder";
-import { createRound, type RoundStore } from "@/lib/quiz/client/roundStore";
 import { createVoice, type Voice } from "@/lib/quiz/client/speech";
 import { QUIZ_VERSION } from "@/lib/quiz/version";
 import { dunnoDisplay, dunnoReading } from "./fonts";
@@ -22,6 +21,7 @@ import KidPicker from "./KidPicker";
 import PairScreen from "./PairScreen";
 import RoundScreen from "./RoundScreen";
 import { usePatient } from "./usePatient";
+import { useRound } from "./useRound";
 import Waiting from "./Waiting";
 
 /** What the screens need from outside. Faked in tests. */
@@ -226,30 +226,26 @@ interface RoundProps {
   onSignedOut: () => void;
 }
 
-/** Owns the round while it is on the screen, microphone and all. */
-function Round(props: RoundProps) {
-  const { kid, onLeave } = props;
-  const [round, setRound] = useState<RoundStore | null>(null);
-  const [first] = useState(props);
-
-  useEffect(() => {
-    const { services, view, isNew, onOver, onSignedOut } = first;
-    const made = createRound({
-      api: services.api,
-      voice: services.voice,
-      recorder: services.createRecorder(),
-      kidId: first.kid.id,
-      view,
-      isNew,
-      onOver,
-      onSignedOut,
-      onGone: first.onLeave,
-    });
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- it holds a microphone, so it can only be made once the screen is really there
-    setRound(made);
-    return () => made.dispose();
-  }, [first]);
-
+function Round({
+  services,
+  kid,
+  view,
+  isNew,
+  onOver,
+  onLeave,
+  onSignedOut,
+}: RoundProps) {
+  const round = useRound({
+    api: services.api,
+    voice: services.voice,
+    createRecorder: services.createRecorder,
+    kidId: kid.id,
+    view,
+    isNew,
+    onOver,
+    onSignedOut,
+    onGone: onLeave,
+  });
   if (!round) return null;
   return <RoundScreen round={round} color={kid.color} onLeave={onLeave} />;
 }
