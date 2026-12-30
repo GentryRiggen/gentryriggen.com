@@ -167,7 +167,7 @@ export function makeSea(id: SeaId, seed: number): World {
   const ramps: Based<Ramp>[] = [];
   const solids: Based<Solid>[] = [];
   const placed: PlacedMark[] = marks.map((m) => {
-    const foot = land.at(m.x, m.z);
+    const foot = land.height(m.x, m.z);
     const f = stand(m, foot);
     ramps.push(...f.ramps);
     solids.push(...f.solids);
@@ -179,7 +179,7 @@ export function makeSea(id: SeaId, seed: number): World {
       z,
       yaw,
       ...(isSteep ? KICKER : DRIFT),
-      foot: land.at(x, z),
+      foot: land.height(x, z),
     });
     return { x, z, yaw, isSteep: !!isSteep };
   });
@@ -223,7 +223,7 @@ export function makeSea(id: SeaId, seed: number): World {
             z,
             r: wide,
             h: wide * 1.3,
-            foot: land.at(x, z),
+            foot: land.height(x, z),
           });
         break;
       }
@@ -257,7 +257,7 @@ export function makeSea(id: SeaId, seed: number): World {
     sea,
     isCanyon: false,
     land,
-    ground: land.at,
+    ground: land.height,
     slope: land.slope,
     ice: sea.ice,
     ramps,
@@ -361,7 +361,7 @@ export function makeCanyon(id: SeaId, seed: number): World {
     x: CANYON_L + 45,
     z: 0,
     yaw: Math.PI,
-    foot: land.at(CANYON_L + 45, 0),
+    foot: land.height(CANYON_L + 45, 0),
     r: FOOTPRINTS.lighthouse.r,
   };
   const at = stand(house, house.foot);
@@ -373,7 +373,7 @@ export function makeCanyon(id: SeaId, seed: number): World {
       z: k.z,
       yaw: k.yaw,
       ...(k.isSteep ? KICKER : DRIFT),
-      foot: land.at(k.x, k.z),
+      foot: land.height(k.x, k.z),
     })),
   ];
   const isFree = (x: number, z: number, d: number) =>
@@ -401,7 +401,7 @@ export function makeCanyon(id: SeaId, seed: number): World {
       if (solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + wide + 13))
         continue;
       props.push({ id: lot.id, x, z, yaw: roll() * TURN, size });
-      solids.push({ x, z, r: wide, h: wide * 1.3, foot: land.at(x, z) });
+      solids.push({ x, z, r: wide, h: wide * 1.3, foot: land.height(x, z) });
       break;
     }
   }
@@ -411,7 +411,7 @@ export function makeCanyon(id: SeaId, seed: number): World {
     sea,
     isCanyon: true,
     land,
-    ground: land.at,
+    ground: land.height,
     slope: land.slope,
     ice: id === "ice" ? (x, z) => sea.ice(x % 160, z + 60) * 0.8 : sea.ice,
     ramps,

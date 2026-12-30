@@ -1,6 +1,6 @@
 /**
  * The bottom of the sea as a grid of heights. What is driven on is exactly
- * what is drawn: `at` reads the same triangles the scene makes from `h`.
+ * what is drawn: `height` reads the same triangles the scene makes from `h`.
  */
 export interface Ground {
   /** Points along x and z, and how far apart. */
@@ -11,7 +11,7 @@ export interface Ground {
   x0: number;
   z0: number;
   h: Float32Array;
-  at(x: number, z: number): number;
+  height(x: number, z: number): number;
   /** How steep it is there, the way (cx, cz) goes: up is positive. */
   slope(x: number, z: number, cx: number, cz: number): number;
 }
@@ -25,7 +25,7 @@ export function makeGround(
   for (let j = 0; j < nz; j += 1)
     for (let i = 0; i < nx; i += 1)
       h[j * nx + i] = height(x0 + i * cell, z0 + j * cell);
-  const at = (x: number, z: number) => {
+  const heightAt = (x: number, z: number) => {
     const u = Math.max(0, Math.min(nx - 1.001, (x - x0) / cell));
     const v = Math.max(0, Math.min(nz - 1.001, (z - z0) / cell));
     const i = Math.floor(u);
@@ -42,8 +42,8 @@ export function makeGround(
   return {
     ...size,
     h,
-    at,
+    height: heightAt,
     slope: (x, z, cx, cz) =>
-      (at(x + cx * 3, z + cz * 3) - at(x - cx * 3, z - cz * 3)) / 6,
+      (heightAt(x + cx * 3, z + cz * 3) - heightAt(x - cx * 3, z - cz * 3)) / 6,
   };
 }

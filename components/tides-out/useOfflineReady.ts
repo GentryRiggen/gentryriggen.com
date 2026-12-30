@@ -9,7 +9,7 @@ export type OfflineState = "off" | "saving" | "ready";
 
 async function isAllKept(): Promise<boolean> {
   const names = await caches.keys();
-  const name = names.find((one) => one.startsWith("bug-safari-"));
+  const name = names.find((one) => one.startsWith("tides-out-"));
   if (!name) return false;
   const cache = await caches.open(name);
   const kept = new Set(
