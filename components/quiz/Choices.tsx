@@ -63,7 +63,7 @@ export default function Choices({ choices, picked, onPick }: ChoicesProps) {
               <QuizPicture
                 picture={choice.picture}
                 label={`Picture ${LETTERS[place] ?? place + 1}`}
-                className="mx-auto max-h-[17vh] w-full max-w-52 sm:max-h-[21vh]"
+                className="mx-auto max-h-[17vh] w-full max-w-52 sm:max-h-[21vh] dunno-short:max-h-[18vh]"
               />
             ) : (
               <span

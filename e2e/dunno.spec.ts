@@ -492,3 +492,42 @@ test(
     }
   }
 );
+
+test("with no microphone, typing is there without looking for it", async ({
+  page,
+}) => {
+  const stub = await stubDunno(page, { round: view(), micOpensIn: null });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await haveRead(page, ASKS.dog.passage);
+  const help = page.getByRole("heading", { name: "I can’t hear you yet" });
+  // The first press finds out: one as quick as a double tap isn't taken.
+  await expect(async () => {
+    if (!(await help.isVisible())) await talk(page).click({ timeout: 500 });
+    await expect(help).toBeVisible({ timeout: 500 });
+  }).toPass();
+  const box = page.getByRole("textbox", { name: "Type your answer" });
+  const sheet = page.locator("[data-sheet='1']");
+  for (const [width, height] of [
+    [1133, 744],
+    [1133, 640],
+    [744, 1133],
+    [390, 844],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(box).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Send" })).toBeInViewport({
+      ratio: 1,
+    });
+    // Nothing is over the sheets on the line.
+    const [hung, below] = await Promise.all([
+      sheet.boundingBox(),
+      page.locator("main").boundingBox(),
+    ]);
+    expect(hung!.y + hung!.height).toBeLessThan(below!.y + 14);
+  }
+  await box.fill("he smelled the bone");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect.poll(() => stub.sent.length).toBe(1);
+});

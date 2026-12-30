@@ -26,6 +26,7 @@ import {
 } from "@/lib/quiz/client/parentWords";
 import { NextIcon } from "../icons";
 import { DISPLAY } from "../look";
+import CheckedWork from "./CheckedWork";
 import DeleteRound from "./DeleteRound";
 import { NAME, SOFT, TEXT_BUTTON } from "./look";
 import { MarkRow, MarkWords } from "./Mark";
@@ -327,6 +328,9 @@ function Review({
         openId={isWide ? openId : null}
         onOpen={goTo}
       />
+      {round.check && (
+        <CheckedWork check={round.check} name={name} onOpen={goTo} />
+      )}
       <DeleteRound api={api} round={round} name={name} onDone={onDone} />
     </div>
   );

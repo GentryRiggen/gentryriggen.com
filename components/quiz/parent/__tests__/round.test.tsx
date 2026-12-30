@@ -49,6 +49,25 @@ describe("one round", () => {
     expect(within(card).getByRole("button", { name: /^Play/ })).toBeVisible();
   });
 
+  it("says how checking Dunno's work went, and opens what was said", async () => {
+    world.stored = round({
+      check: {
+        questionId: "q1",
+        about: "why the dog barked",
+        result: "missed",
+      },
+    });
+    await openRound();
+    expect(
+      screen.getByRole("heading", { name: "Checking Dunno’s work" })
+    ).toBeVisible();
+    expect(screen.getByText(/nothing to worry about/)).toBeVisible();
+    await press("See what was said");
+    expect(
+      await screen.findByRole("article", { name: "Question 1 of 1" })
+    ).toBeVisible();
+  });
+
   it("draws what a child says as text", async () => {
     const words = '<img src=x onerror="alert(1)"><b>hi</b>';
     world.stored = round({

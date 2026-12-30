@@ -16,7 +16,7 @@ interface LineProps {
 }
 
 /** Until it is measured: about an iPad. */
-const USUAL_WIDTH = 744;
+const USUAL = { width: 744, height: 104 };
 /** For the close button, over the end of the line. */
 const ROOM = 92;
 const TILTS = [-3, 2, -2, 3, -2, 2, -3, 3];
@@ -28,12 +28,16 @@ const TILTS = [-3, 2, -2, 3, -2, 2, -3, 3];
  */
 export default function Line({ total, index, line, hisOwn }: LineProps) {
   const [watch, box] = useSize();
-  const width = box?.width ?? USUAL_WIDTH;
+  const { width, height } = box ?? USUAL;
   const gap = Math.min(88, (width - ROOM) / Math.max(1, total));
-  const small = Math.min(54, gap * 0.76);
-  const big = Math.min(70, gap * 1);
-  const sag = Math.min(26, width / 40);
-  const hangsAt = (x: number) => 20 + sag * (1 - (x / (width / 2) - 1) ** 2);
+  // A phone on its side has little room for it: higher up, and smaller sheets.
+  const top = Math.min(20, height / 5);
+  const sag = Math.min(18, width / 60);
+  const hangsAt = (x: number) => top + sag * (1 - (x / (width / 2) - 1) ** 2);
+  // All of a sheet shows: what is under the line would cover the end of it.
+  const room = height + (width < 640 ? 0 : 8) - top - sag - 5;
+  const big = Math.min(70, gap, room);
+  const small = Math.min(54, big * 0.77);
   return (
     <div
       ref={watch}
@@ -43,7 +47,7 @@ export default function Line({ total, index, line, hisOwn }: LineProps) {
     >
       <svg className="absolute size-full overflow-visible" aria-hidden="true">
         <path
-          d={`M-6 20 Q${width / 2} ${20 + sag * 2} ${width + 6} 20`}
+          d={`M-6 ${top} Q${width / 2} ${top + sag * 2} ${width + 6} ${top}`}
           className="fill-none stroke-dunno-line"
           strokeWidth="4"
         />
@@ -68,7 +72,9 @@ export default function Line({ total, index, line, hisOwn }: LineProps) {
                       : "blank"
                 }
               />
-              <Peg fill="fill-dunno-body" />
+              <g transform={`scale(${Math.min(1, big / 62)})`}>
+                <Peg fill="fill-dunno-body" />
+              </g>
             </g>
           );
         })}

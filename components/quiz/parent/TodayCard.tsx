@@ -8,8 +8,10 @@ import {
   canCheer,
   checkWords,
   cleanCheer,
+  putRightWords,
 } from "@/lib/quiz/client/parentToday";
 import { approvedWords, failureWords } from "@/lib/quiz/client/parentWords";
+import { TickIcon } from "../icons";
 import { READING, shown } from "../look";
 import CheerFields from "./CheerFields";
 import HearBest from "./HearBest";
@@ -56,6 +58,7 @@ export default function TodayCard({
 
   const ask = askTonight(round);
   const { best, turn } = round;
+  const putRight = putRightWords(round);
   const toCheck = checkWords(round);
   const cheer = cleanCheer(note);
 
@@ -155,6 +158,14 @@ export default function TodayCard({
   return (
     <div className={`mx-4 space-y-4 border-t pt-4 pb-4 ${LINE}`}>
       {best && <HearBest best={best} name={name} />}
+      {putRight && (
+        <p className="flex items-center gap-3 leading-snug font-semibold">
+          <span className="flex size-11 shrink-0 items-center justify-center">
+            <TickIcon className="size-6" />
+          </span>
+          <span className={NAME}>{shown(putRight)}</span>
+        </p>
+      )}
       {ask && (
         <div>
           <p className={`text-sm font-semibold ${SOFT}`}>Ask tonight about</p>
