@@ -363,7 +363,8 @@ export default function KidHome({
         onHear={hear}
         onLeave={onLeave}
       >
-        {toBoat}
+        {/* A set inks nothing in, so there is nothing new to see there. */}
+        {!view?.setId && toBoat}
         {wrong}
       </EndScreen>
     );
