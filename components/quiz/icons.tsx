@@ -46,6 +46,15 @@ export function MicIcon({ className }: IconProps) {
   );
 }
 
+export function KeyboardIcon({ className }: IconProps) {
+  return (
+    <svg {...line} className={className}>
+      <rect x="2.5" y="6" width="19" height="12.5" rx="2.5" />
+      <path d="M6.5 10h.01M10.2 10h.01M13.8 10h.01M17.5 10h.01M8 14.5h8" />
+    </svg>
+  );
+}
+
 export function SwapIcon({ className }: IconProps) {
   return (
     <svg {...line} className={className}>

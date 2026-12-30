@@ -3,16 +3,27 @@
 import { useEffect, useRef, type PointerEvent } from "react";
 import type { Mic } from "@/lib/quiz/client/mic";
 import { MIC_NOTES } from "@/lib/quiz/client/notes";
-import { AgainIcon, MicIcon } from "./icons";
+import { AgainIcon, EarIcon, MicIcon } from "./icons";
 import { SLAB } from "./look";
+import Wave, { useHeard, type Heard } from "./Wave";
 
 interface TalkButtonProps {
   mic: Mic;
+  /** Something is being read out: it isn't their turn yet. */
+  isReading: boolean;
+  /** They are to read something out, not to answer. */
+  isReadAloud: boolean;
+  level: () => number | null;
   onPress: () => void;
   onLift: (isCancel?: boolean) => void;
 }
 
-function wordsFor(mic: Mic): { title: string; detail: string } {
+function wordsFor(
+  mic: Mic,
+  heard: Heard,
+  isReading: boolean,
+  isReadAloud: boolean
+): { title: string; detail: string } {
   switch (mic.at) {
     case "warming":
       if (!mic.isRetry) break;
@@ -25,8 +36,14 @@ function wordsFor(mic: Mic): { title: string; detail: string } {
           }
         : { title: "Getting ready…", detail: "Hang on to that thought." };
     case "listening":
+      if (heard === "quiet") {
+        return {
+          title: "I can’t hear you yet",
+          detail: "Come closer, and talk a bit louder.",
+        };
+      }
       return {
-        title: "I’m listening!",
+        title: heard === "voice" ? "I can hear you!" : "I’m listening!",
         detail: mic.isHeld
           ? "Let go when you’re done."
           : "Tap here when you’re done.",
@@ -36,9 +53,15 @@ function wordsFor(mic: Mic): { title: string; detail: string } {
     case "closed":
       if (mic.note) return { title: "Try again", detail: MIC_NOTES[mic.note] };
   }
+  if (isReading) {
+    return {
+      title: "Listen first",
+      detail: "Then it’s your turn.",
+    };
+  }
   return {
-    title: "Hold to talk",
-    detail: "Or tap once, and again when you’re done.",
+    title: isReadAloud ? "Your turn to read!" : "Your turn to talk!",
+    detail: "Hold this down. Or tap it, and tap again when you’re done.",
   };
 }
 
@@ -64,14 +87,24 @@ function Bars() {
  * Hold it and talk, or tap to start and tap to stop. It only passes on what
  * the finger does; lib/quiz/client/mic.ts decides what that means.
  */
-export default function TalkButton({ mic, onPress, onLift }: TalkButtonProps) {
+export default function TalkButton({
+  mic,
+  isReading,
+  isReadAloud,
+  level,
+  onPress,
+  onLift,
+}: TalkButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   const finger = useRef<number | null>(null);
-  const { title, detail } = wordsFor(mic);
   const isListening = mic.at === "listening";
+  const heard = useHeard(level, isListening);
+  const { title, detail } = wordsFor(mic, heard, isReading, isReadAloud);
+  const hasWave = isListening && heard !== "unknown";
   /** The last go came to nothing: it looks like another go, not like new. */
   const isAgain = mic.at === "closed" && mic.note !== null;
-  const isWaiting = mic.at === "opening" || mic.at === "finishing";
+  const isWaitingForMic = mic.at === "opening" || mic.at === "finishing";
+  const isWaiting = isWaitingForMic || (isReading && !isAgain && !isListening);
 
   useEffect(() => {
     // Stops iOS selecting text, showing its menu or scrolling. React listens
@@ -134,16 +167,23 @@ export default function TalkButton({ mic, onPress, onLift }: TalkButtonProps) {
         onLift(true);
       }}
     >
-      <span className="flex w-14 shrink-0 justify-center">
-        {isListening ? (
-          <Bars />
-        ) : isAgain ? (
-          <AgainIcon className="size-14" />
-        ) : (
-          <MicIcon className="size-14" />
-        )}
-      </span>
-      <span aria-live="polite" className="min-w-0">
+      {!hasWave && (
+        <span className="flex w-14 shrink-0 justify-center">
+          {isListening ? (
+            <Bars />
+          ) : isAgain ? (
+            <AgainIcon className="size-14" />
+          ) : isReading && !isWaitingForMic ? (
+            <EarIcon className="size-14" />
+          ) : (
+            <MicIcon className="size-14" />
+          )}
+        </span>
+      )}
+      <span
+        aria-live="polite"
+        className={hasWave ? "w-[57%] shrink-0" : "min-w-0"}
+      >
         <span className="block text-2xl leading-tight font-bold sm:text-3xl">
           {title}
         </span>
@@ -151,6 +191,7 @@ export default function TalkButton({ mic, onPress, onLift }: TalkButtonProps) {
           {detail}
         </span>
       </span>
+      {hasWave && <Wave level={level} />}
     </button>
   );
 }

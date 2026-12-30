@@ -92,6 +92,7 @@ async function open(round: RoundView | null, isPaired = true) {
     open: jest.fn(async () => {}),
     start: jest.fn(async () => {}),
     stop: jest.fn(async () => ({ wav: new Blob(["wav"]), ms: 900 })),
+    level: jest.fn((): number | null => null),
     release: jest.fn(),
   };
   const drawn = render(
@@ -329,6 +330,59 @@ describe("a spoken question", () => {
     isRunning();
     await settle();
     expect(screen.getByText("I’m listening!")).toBeInTheDocument();
+  });
+
+  it("shows that it hears them, and says so when it doesn't", async () => {
+    const { recorder } = await play(view());
+    recorder.level.mockReturnValue(0.05);
+    finger("pointerDown");
+    await settle();
+    await wait(200);
+    expect(screen.getByText("I’m listening!")).toBeInTheDocument();
+    await wait(3_200);
+    expect(screen.getByText("I can’t hear you yet")).toBeInTheDocument();
+    recorder.level.mockReturnValue(0.7);
+    await wait(300);
+    expect(screen.getByText("I can hear you!")).toBeInTheDocument();
+    const bars = document.querySelectorAll<HTMLElement>("[data-wave] > *");
+    expect(bars[bars.length - 1].style.transform).toBe("scaleY(0.700)");
+    expect(bars[0].style.transform).toBe("scaleY(0.080)");
+  });
+
+  it("never says it can't hear them when it can't tell", async () => {
+    await play(view());
+    finger("pointerDown");
+    await settle();
+    await wait(6_000);
+    expect(screen.getByText("I’m listening!")).toBeInTheDocument();
+    expect(document.querySelector("[data-wave]")).toBeNull();
+  });
+
+  it("lets them type instead, from question to question", async () => {
+    const { api } = await play(view());
+    expect(screen.queryByRole("textbox")).toBeNull();
+    tap(button("Type it"));
+    expect(screen.getByRole("textbox")).toHaveFocus();
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "the bone" },
+    });
+    api.answer.mockResolvedValueOnce({
+      ok: true,
+      value: { round: view({ turn: 5 }) },
+    });
+    tap(button("Send"));
+    await settle();
+    expect(api.answer.mock.calls[0][1].given).toEqual({ typed: "the bone" });
+    // Still typing, but no keyboard comes up over the next question.
+    expect(screen.getByRole("textbox")).not.toHaveFocus();
+    tap(button("Talk instead"));
+    expect(document.querySelector("[data-mic]")).not.toBeNull();
+  });
+
+  it("offers no typing for a reading", async () => {
+    await play(view({ ask: { ...ASK, isReadAloud: true }, canType: false }));
+    expect(screen.queryByRole("button", { name: "Type it" })).toBeNull();
+    expect(button(/Your turn to read/)).toBeInTheDocument();
   });
 
   it("gives the button back after five seconds", async () => {

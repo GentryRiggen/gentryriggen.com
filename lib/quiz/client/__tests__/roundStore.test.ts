@@ -80,6 +80,7 @@ function setUp(
       wav: new Blob(["wav"]),
       ms: 900,
     })),
+    level: () => 0.5,
     release: jest.fn(() => {
       if (log[log.length - 1] !== "mic off") log.push("mic off");
     }),
