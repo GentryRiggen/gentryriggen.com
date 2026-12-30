@@ -36,3 +36,18 @@ A child's progress is a boat with a room for each of the 14 skills
 - A room is never "next", and "Work on this" is never offered, where there is no question
   at the child's grade (`isEmpty`).
 - What they did on the ledges is read from the iPad itself, so it is only there.
+
+## Levels that move
+
+A level moves when a grown-up approves a round, and only then: the rules are pure, in
+`lib/quiz/levels/rules.ts`, with their numbers at the top.
+
+- Change a number, then run `lib/quiz/levels/__tests__/`: `simulate.test.ts` plays made-up
+  children for 200 rounds and fails if one gets stuck, goes up and down, or has a subject
+  go silent. A skill only moves into a grade that has 3 questions for it.
+- To the child, up is one happy line and down is never shown or said. A room far ahead has a
+  nap ("zz"), and Dunno dozes on its card: never a lock, a punishment or a level.
+- Waking a room, or asking for one from it, is the child's choice (`WISHES` in
+  `components/quiz/boat/words.ts`). A grown-up wakes one on Children.
+- To the grown-up, Today says up and down in the same words, with the days it was counted
+  on and an Undo. What a grown-up set always wins, and starts the counting again.
