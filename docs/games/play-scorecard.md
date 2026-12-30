@@ -29,6 +29,9 @@ secrets in Dunno, which is a quiz.
 
 One change each, small enough for one release, for the gap that matters most.
 
+- **Tide's Out**: built to these rules and not scored yet (1.0.0, 2026-12-30).
+  Score it once it has been played. Its likely weak spot is 7: parts help every
+  job a little, but no two of them do something new together.
 - **Dunno** (3): rescored on 2026-12-30 at 2.9.0, after "My boat" and levels that
   move. A best climb on the ledges stays on one iPad: keep it with the child, so
   it is still there on another. Then a second game, once the first one is liked.

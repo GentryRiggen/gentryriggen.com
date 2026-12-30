@@ -59,6 +59,19 @@ import Title from "./ui/Title";
 
 type Page = "jobs" | "seas" | "lost" | "menu";
 
+declare global {
+  interface Window {
+    /** For the browser tests; never in a build that ships. */
+    __tidesOut?: {
+      engine: () => Engine | null;
+      progress: () => Progress;
+      setProgress: (p: Partial<Progress>) => void;
+      job: (id: JobId) => void;
+      skip: () => void;
+    };
+  }
+}
+
 const canBuyAny = (p: Progress) =>
   PART_IDS.some((id) => {
     const cost = costOf(p, id);
@@ -516,7 +529,12 @@ export default function TidesOut() {
     <GameShell
       className={`${tideDisplay.variable} ${tideText.variable} bg-[#0b3c46] font-[family-name:var(--font-tide-text),system-ui,sans-serif] text-[#12343b]`}
     >
-      <main data-ready={isReady} data-stage={stage} data-testid="tides-out">
+      <main
+        data-ready={isReady}
+        data-stage={stage}
+        data-testid="tides-out"
+        className="absolute inset-0"
+      >
         <h1 className="sr-only">Tide&apos;s Out</h1>
         <canvas
           ref={canvas}

@@ -34,6 +34,7 @@ import {
 } from "@/lib/tides-out/progress";
 import { FULL } from "@/lib/tides-out/seas";
 import {
+  driveAt,
   newSession,
   startRun,
   stepSession,
@@ -129,6 +130,8 @@ export class Engine {
   private t = 0;
   /** Seconds in this stage; heaves so far, and since the last one. */
   private stageT = 0;
+  private leftAt: { x: number; z: number; yaw: number } | null = null;
+  private overAt: { run: object; yaw: number } | null = null;
   private heaves = 0;
   private heaveT = 9;
   private drainS = DRAIN_S;
@@ -340,11 +343,16 @@ export class Engine {
   garage(isOn: boolean): void {
     if (isOn && this.stage !== "garage") {
       if (this.view.world.isCanyon) this.free();
+      // The garage is at home, clear of rocks; she is put back afterwards.
+      const { x, z, yaw } = this.session.drive;
+      this.leftAt = { x, z, yaw };
+      this.session.drive = driveAt(this.view.world, this.view.world.start);
       this.go("garage");
       this.spin = 0.7;
     } else if (!isOn && this.stage === "garage") {
-      const { x, y, z, yaw } = this.session.drive;
-      this.session.drive = newDrive(x, y, z, yaw);
+      if (this.leftAt)
+        this.session.drive = driveAt(this.view.world, this.leftAt);
+      this.leftAt = null;
       this.go("drive");
     }
   }
@@ -843,6 +851,35 @@ export class Engine {
     this.arrow.position.set(d.x, d.y + 10.5 + 0.4 * Math.sin(this.t * 5), d.z);
   }
 
+  /** The side to look at her from with the fewest rocks in the way. */
+  private clearYaw(d: Drive, far: number): number {
+    const { world } = this.view;
+    let best = d.yaw + 0.7;
+    let least = Infinity;
+    for (const off of [0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1]) {
+      let blocked = 0;
+      for (let u = 0.25; u <= 1; u += 0.25) {
+        // It drifts round, so a little further on has to be clear too.
+        const yaw = d.yaw + off + 0.15;
+        const x = d.x + Math.cos(yaw) * far * u;
+        const z = d.z + Math.sin(yaw) * far * u;
+        const eye = d.y + 3 + 10 * u;
+        if (world.ground(x, z) > eye - 2) blocked += 1;
+        for (const one of world.solidsNear(x, z))
+          if (
+            one.foot + one.h > eye - 2 &&
+            Math.hypot(one.x - x, one.z - z) < one.r + 2
+          )
+            blocked += 1;
+      }
+      if (blocked < least) {
+        least = blocked;
+        best = d.yaw + off;
+      }
+    }
+    return best;
+  }
+
   private aim(dt: number): void {
     const { camera: cam, view } = this;
     const { world } = view;
@@ -891,10 +928,12 @@ export class Engine {
       fov = 42 + tall * 10;
       quick = 6;
     } else if (run?.phase === "over") {
-      const a =
-        (view.isAfloat && run.kind === "wave" ? 0.5 : d.yaw + 0.7) +
-        (this.isCalm ? 0 : 0.12 * this.stageT);
       const far = 30 + tall * 14;
+      if (this.overAt?.run !== run)
+        this.overAt = { run, yaw: this.clearYaw(d, far) };
+      const a =
+        (view.isAfloat && run.kind === "wave" ? 0.5 : this.overAt.yaw) +
+        (this.isCalm ? 0 : 0.12 * this.stageT);
       EYE.set(d.x + Math.cos(a) * far, d.y + 13, d.z + Math.sin(a) * far);
       AT.set(d.x, d.y + 1 - 5 * tall, d.z);
       quick = view.isAfloat && run.kind === "wave" ? 7 : 2.2;

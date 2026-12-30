@@ -1,6 +1,6 @@
 import { JOB_IDS, SEA_IDS } from "../ids";
 import { kindOf, seaOf } from "../jobs";
-import { play } from "./bot";
+import { play } from "../testing/bot";
 
 /** Parts a player has bought by each sea, more or less. */
 const LEVEL = { coral: 0, wrecks: 1, smokers: 2, ice: 2, trench: 3 } as const;
