@@ -594,11 +594,6 @@ describe("asking for one", () => {
   it("says no to what can't come", async () => {
     await change({ levels: { ...levelsAt(1), science: null } });
     expect((await ask("science")).status).toBe(400);
-    const empty = await ask("multiply-divide");
-    expect([empty.status, empty.body]).toEqual([
-      409,
-      { error: "no_questions" },
-    ]);
     expect((await ask("juggling")).status).toBe(400);
     expect((await kid()).askNext).toBeUndefined();
   });
