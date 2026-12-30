@@ -6,7 +6,7 @@ import type { QuizApi } from "@/lib/quiz/client/api";
 import { DEVICE_KEY, saveDeviceKey } from "@/lib/quiz/client/deviceKey";
 import { createKidInks, onThisIPad } from "@/lib/quiz/client/kidInks";
 import { MicError } from "@/lib/quiz/client/recorder";
-import { monthBoat, newBoat } from "@/e2e/support/boats";
+import { levelsBoat, monthBoat, newBoat } from "@/e2e/support/boats";
 import type { KidBoat } from "@/lib/quiz/boat/view";
 import { climbsOnThisIPad } from "@/lib/quiz/games/ledges/saved";
 import Quiz from "../Quiz";
@@ -111,6 +111,12 @@ async function open(
       boat ? { ok: true, value: boat } : { ok: false, why: "not_found" }
     ),
     color: jest.fn<ReturnType<QuizApi["color"]>, Parameters<QuizApi["color"]>>(
+      async () => ({ ok: true, value: {} })
+    ),
+    wake: jest.fn<ReturnType<QuizApi["wake"]>, Parameters<QuizApi["wake"]>>(
+      async () => ({ ok: true, value: {} })
+    ),
+    ask: jest.fn<ReturnType<QuizApi["ask"]>, Parameters<QuizApi["ask"]>>(
       async () => ({ ok: true, value: {} })
     ),
     start: jest.fn<ReturnType<QuizApi["start"]>, [string, string?]>(
@@ -1262,6 +1268,81 @@ describe("my boat", () => {
     }
     // Nobody has any harder ones yet.
     expect(card).not.toHaveTextContent("Harder");
+  });
+
+  describe("with a room that naps, and one to ask for", () => {
+    const text = () => screen.getByRole("dialog").textContent;
+
+    it("says which one got harder, and only that", async () => {
+      const { say } = await board(levelsBoat());
+      const line = "You’re ready for harder ones: Word meaning!";
+      expect(screen.getByText(line)).toBeInTheDocument();
+      expect(lastOf(say)).toBe(`${line} Next up: Main idea.`);
+    });
+
+    it("wakes it when they want it to, and never says it is locked", async () => {
+      const { api, say } = await board(levelsBoat());
+      tap(button(/^Place value\. You got it, Having a nap$/));
+      expect(text()).toContain(
+        "This room is having a nap while the others catch up."
+      );
+      tap(button("Wake it up"));
+      await settle();
+      expect(api.wake).toHaveBeenCalledWith("robin", "place-value");
+      expect(text()).toContain("It’s awake! I’ll ask you about it again.");
+      expect(lastOf(say)).toBe("It’s awake! I’ll ask you about it again.");
+      expect(screen.queryByRole("button", { name: "Wake it up" })).toBeNull();
+      tap(button("Back to my boat"));
+      expect(button(/^Place value\. You got it$/)).toBeInTheDocument();
+      // The games are where they were.
+      tap(button("Back"));
+      await settle();
+      expect(button("Play")).toBeEnabled();
+    });
+
+    it("asks for one next time, and says so on the boat", async () => {
+      const { api, say } = await board(levelsBoat());
+      tap(button(/^Working it out/));
+      tap(button("Ask me one next time"));
+      await settle();
+      expect(api.ask).toHaveBeenCalledWith("robin", "inference");
+      expect(lastOf(say)).toBe("I’ll ask you one next time.");
+      tap(button("Back to my boat"));
+      expect(screen.getByText(/Next up: Working it out\./)).toBeVisible();
+      tap(button(/^Working it out\. Not yet, Next$/));
+      expect(text()).toContain("I’ll ask you one next time.");
+      expect(
+        screen.queryByRole("button", { name: "Ask me one next time" })
+      ).toBeNull();
+    });
+
+    it("says why it didn't work, and may be pressed again", async () => {
+      const { api, say } = await board(levelsBoat());
+      api.wake.mockResolvedValueOnce({ ok: false, why: "offline" });
+      tap(button(/^Place value/));
+      tap(button("Wake it up"));
+      await settle();
+      expect(text()).toContain("I can’t find the internet.");
+      expect(lastOf(say)).toContain("internet");
+      tap(button("Wake it up"));
+      await settle();
+      expect(text()).toContain("It’s awake!");
+    });
+
+    it("offers nothing on a boat from an older function", async () => {
+      await board(monthBoat());
+      tap(button(/^Fractions/));
+      expect(
+        within(screen.getByRole("dialog")).getAllByRole("button")
+      ).toHaveLength(2);
+    });
+
+    it("tells what a nap looks like, once there is one", async () => {
+      await board(levelsBoat());
+      tap(button("What do the rooms mean?"));
+      expect(text()).toContain("Having a nap");
+      expect(text()).toContain("You can wake it up.");
+    });
   });
 
   it("knows of the ledges what this iPad knows", async () => {

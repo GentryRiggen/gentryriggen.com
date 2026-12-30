@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import type { Wish } from "@/lib/quiz/boat/changed";
 import type { Day, KidRoom, Sheet } from "@/lib/quiz/boat/view";
 import type { Doodle } from "@/lib/quiz/doodles";
 import Dunno, { type Pose } from "../Dunno";
 import { GoIcon } from "../icons";
+import { GoButton } from "../ink/Buttons";
 import Drawing, { FELT } from "../ink/Drawing";
 import Drawn from "../ink/Drawn";
 import Says from "../ink/Says";
@@ -13,7 +15,7 @@ import BoatCard from "./BoatCard";
 import type { LedgeNews } from "./ledges";
 import { ToldBubble } from "./parts";
 import type { RoomInfo } from "./rooms";
-import { dayWords, roomSays, sentence } from "./words";
+import { dayWords, roomSays, sentence, wishFor, WISHES } from "./words";
 
 interface RoomCardProps {
   info: RoomInfo;
@@ -21,6 +23,11 @@ interface RoomCardProps {
   today: Day;
   /** From the ledges, where there is something to say. */
   news: LedgeNews | null;
+  /** What he said to what they asked of it, in place of the rest. */
+  reply: string | null;
+  isBusy: boolean;
+  /** Left out where there is nobody to ask. */
+  onWish?: (wish: Wish) => void;
   onHear: () => void;
   onClose: () => void;
 }
@@ -57,9 +64,13 @@ export default function RoomCard({
   room,
   today,
   news,
+  reply,
+  isBusy,
+  onWish,
   onHear,
   onClose,
 }: RoomCardProps) {
+  const wish = wishFor(room);
   const { then, now, isTold, ink } = room;
   const title = (sheet: Sheet) =>
     sheet.day ? dayWords(sheet.day, today).title : undefined;
@@ -127,12 +138,23 @@ export default function RoomCard({
             <p
               className={`${DISPLAY} text-lg leading-snug font-bold sm:text-[1.45rem]`}
             >
-              {roomSays(room, today).join(" ")}
+              {reply ?? roomSays(room, today).join(" ")}
             </p>
           </Says>
         </div>
         {news && <LedgeNote>{news.words}</LedgeNote>}
       </div>
+      {wish && onWish && (
+        <div className="mt-6 flex justify-center dunno-low:sm:mt-4">
+          <GoButton
+            disabled={isBusy}
+            onClick={() => onWish(wish)}
+            className="w-full sm:w-auto sm:min-h-18! sm:text-3xl!"
+          >
+            {isBusy ? "One moment…" : WISHES[wish].button}
+          </GoButton>
+        </div>
+      )}
     </BoatCard>
   );
 }

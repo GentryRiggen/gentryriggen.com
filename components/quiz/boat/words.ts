@@ -1,3 +1,4 @@
+import type { Wish } from "@/lib/quiz/boat/changed";
 import type { Day, KidBoat, KidRoom } from "@/lib/quiz/boat/view";
 import { shown } from "../look";
 import { roomInfo } from "./rooms";
@@ -80,7 +81,9 @@ export function boatSays(boat: KidBoat, today: Day): Line {
   if (isNewBoat(boat)) {
     return { words: "This is our boat! Teach me, and we ink it in." };
   }
-  const { next } = boat;
+  const { next, up } = boat;
+  const news = up && `You’re ready for harder ones: ${roomInfo(up).name}!`;
+  if (!next && news) return { words: news };
   if (!next) {
     const isAll = Object.values(boat.rooms).every(({ ink }) => ink === "full");
     return {
@@ -90,8 +93,10 @@ export function boatSays(boat: KidBoat, today: Day): Line {
     };
   }
   const { rightOn } = boat.rooms[next];
+  const first =
+    news ?? (rightOn && `You got one ${dayWords(rightOn, today).in}.`);
   return {
-    ...(rightOn && { first: `You got one ${dayWords(rightOn, today).in}.` }),
+    ...(first && { first }),
     words: `Next up: ${roomInfo(next).name}.`,
   };
 }
@@ -102,9 +107,24 @@ export function mastSays(best: number): Line {
   };
 }
 
+const NAPPING = "This room is having a nap while the others catch up.";
+
+/** What they may ask of a room, and what he says to that. */
+export const WISHES: Record<Wish, { button: string; done: string }> = {
+  wake: {
+    button: "Wake it up",
+    done: "It’s awake! I’ll ask you about it again.",
+  },
+  ask: { button: "Ask me one next time", done: "I’ll ask you one next time." },
+};
+
+/** null: there is nothing to ask of it. */
+export const wishFor = ({ isResting, mayAsk }: KidRoom): Wish | null =>
+  isResting ? "wake" : mayAsk ? "ask" : null;
+
 /** About one room, a sentence at a time. */
 export function roomSays(room: KidRoom, today: Day): string[] {
-  const { ink, then, now, rightOn, isTold, more } = room;
+  const { ink, then, now, rightOn, isTold, more, isResting } = room;
   const says: string[] = [];
   if (then) {
     says.push(
@@ -119,20 +139,25 @@ export function roomSays(room: KidRoom, today: Day): string[] {
     // Said already, when it is the very one they are looking at.
     if (!(then && now))
       says.push(`You got one ${dayWords(rightOn, today).in}.`);
-    says.push("Get one on another day, and we ink it in.");
+    if (!isResting) says.push("Get one on another day, and we ink it in.");
   } else if (now) {
-    says.push("You got one!", "Get two more on different days to ink it in.");
+    says.push("You got one!");
+    if (!isResting) says.push("Get two more on different days to ink it in.");
   } else if (ink === "line") {
     if (!then) says.push("We’ve made a start, and the ink is still wet.");
-    says.push("Get one on two different days, and we ink it in.");
+    if (!isResting) {
+      says.push("Get one on two different days, and we ink it in.");
+    }
   } else {
     says.push("I haven’t asked you about this yet.");
   }
   if (isTold) says.push("I got in a muddle, and you told me why!");
+  if (isResting) says.push(NAPPING);
+  if (room.isAsked) says.push(WISHES.ask.done);
   return says;
 }
 
-export type Look = "none" | "line" | "full" | "told" | "more";
+export type Look = "none" | "line" | "full" | "told" | "more" | "nap";
 
 /** What each look of a room means. */
 export const LOOKS: Record<Look, string> = {
@@ -141,14 +166,19 @@ export const LOOKS: Record<Look, string> = {
   full: "You got it",
   told: "You told me why",
   more: "Harder ones too",
+  nap: "Having a nap",
 };
 
 /** How a room looks, for whoever can't see it. */
-export function lookOf({ ink, isTold, more }: KidRoom, isNext: boolean) {
+export function lookOf(
+  { ink, isTold, more, isResting }: KidRoom,
+  isNext: boolean
+) {
   return [
     LOOKS[ink],
     ...(more > 0 ? [LOOKS.more] : []),
     ...(isTold ? [LOOKS.told] : []),
+    ...(isResting ? [LOOKS.nap] : []),
     ...(isNext ? ["Next"] : []),
   ].join(", ");
 }

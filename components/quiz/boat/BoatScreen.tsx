@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SAFE_TOP } from "@/lib/game-kit/safeArea";
+import type { Wish } from "@/lib/quiz/boat/changed";
 import type { KidBoat } from "@/lib/quiz/boat/view";
 import type { Voice } from "@/lib/quiz/client/speech";
 import type { Climber } from "@/lib/quiz/games/ledges/climber";
@@ -30,6 +31,8 @@ interface BoatScreenProps {
   action?: { words: string; isBusy: boolean; onPress: () => void };
   /** Why it didn't start. */
   problem: string | null;
+  /** Asks something of a room. What he says to it. */
+  onWish: (wish: Wish, id: SkillId) => Promise<string>;
   onBack: () => void;
 }
 
@@ -42,6 +45,7 @@ export default function BoatScreen({
   voice,
   action,
   problem,
+  onWish,
   onBack,
 }: BoatScreenProps) {
   const isWide = useIsWide();
@@ -49,6 +53,8 @@ export default function BoatScreen({
   const [today] = useState(() => todayHere());
   const [open, setOpen] = useState<Open>(null);
   const [isAtMast, setIsAtMast] = useState(false);
+  const [reply, setReply] = useState<string | null>(null);
+  const [isAsking, setIsAsking] = useState(false);
   const { best } = climber;
 
   const line: Line = problem
@@ -61,12 +67,17 @@ export default function BoatScreen({
       ? aloud(line)
       : open === "key"
         ? keyAloud(boat)
-        : roomAloud(
+        : (reply ??
+          roomAloud(
             roomInfo(open),
             boat.rooms[open],
             today,
             ledgeNews(climber, open)
-          );
+          ));
+  const openNow = useRef(open);
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
   useEffect(() => {
     void voice.say(all);
     return () => voice.hush();
@@ -79,9 +90,23 @@ export default function BoatScreen({
     if (open === what && isAtMast === isMast) return hear();
     setOpen(what);
     setIsAtMast(isMast);
+    setReply(null);
   };
   // Left as it was found: what was open says nothing twice.
-  const close = () => setOpen(null);
+  const close = () => {
+    setOpen(null);
+    setReply(null);
+  };
+
+  async function ask(wish: Wish, id: SkillId) {
+    if (isStray()) return;
+    voice.hush();
+    setIsAsking(true);
+    const said = await onWish(wish, id);
+    setIsAsking(false);
+    // They may have gone back, and are looking at something else by now.
+    if (openNow.current === id) setReply(said);
+  }
 
   return (
     <div className="relative h-full">
@@ -176,6 +201,9 @@ export default function BoatScreen({
           room={boat.rooms[open]}
           today={today}
           news={ledgeNews(climber, open)}
+          reply={reply}
+          isBusy={isAsking}
+          onWish={(wish) => void ask(wish, open)}
           onHear={hear}
           onClose={close}
         />
