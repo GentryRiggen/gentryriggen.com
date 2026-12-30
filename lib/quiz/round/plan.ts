@@ -16,16 +16,17 @@ export interface Seen {
 const DAY = 24 * 60 * 60 * 1000;
 const DAYS_UNTIL_REVIEW = { knew: 21, learned: 2, not_yet: 1 };
 
-const ROUND_SIZE = 8;
+/** Ten minutes or so. With eight they were tired, and guessing, by the end. */
+const ROUND_SIZE = 5;
 const SHARES: [Subject, number][] = [
-  ["reading", 5],
-  ["math", 2],
+  ["reading", 3],
+  ["math", 1],
   ["world", 1],
 ];
 
 /** How many of a round's questions are tapped, when the skills have them. */
-const TAPPED_LEAST = 2;
-const TAPPED_MOST = 3;
+const TAPPED_LEAST = 1;
+const TAPPED_MOST = 2;
 /** A tapped question finished this lately isn't brought in to reach the least. */
 const TAPPED_REST = 7 * DAY;
 
@@ -169,7 +170,7 @@ function swap(
 }
 
 /**
- * Brings the tapped questions to 2 or 3, as far as the others allow. One that
+ * Brings the tapped questions to 1 or 2, as far as the others allow. One that
  * was finished lately only comes in for a spoken one just as fresh in mind.
  */
 function balanceTapped(pool: Candidate[], picked: Candidate[]): void {
@@ -259,8 +260,8 @@ function inOrder(
 }
 
 /**
- * The eight questions of a new round, or fewer when there aren't eight this
- * child may be asked.
+ * The questions of a new round, or fewer when there aren't enough this child
+ * may be asked.
  */
 export function planRound(
   input: {

@@ -59,7 +59,7 @@ listed. So the checker is **Claude**, whose maker, Anthropic, allows products fo
 
 ## A round
 
-Eight questions: 5 reading, 2 math, 1 about the world (science, places,
+Five questions (eight before 1.2.0): 3 reading, 1 math, 1 about the world (science, places,
 people), aimed at 5 to 10 minutes. Review questions that are due come first in
 the picking. It opens and closes with a skill they have done well at.
 
@@ -93,8 +93,8 @@ the picking. It opens and closes with a skill they have done well at.
   numbers. The child picks one and then says "That's my answer", so a slip of the
   finger costs nothing. Used where it teaches as well as talking does: which word says
   something, comparing numbers, choosing the main idea. Reading aloud, retelling and
-  explaining stay spoken, as that practice is the point. Two or three of a round's
-  eight are tapped.
+  explaining stay spoken, as that practice is the point. One or two of a round's
+  five are tapped.
 - **After an answer**, one of:
   - _Right_: a short "yes", next question.
   - _Close or wrong_: the question's hint, one more try, then the lesson.

@@ -25,6 +25,7 @@ export type Decision = Pick<
   | "reason"
   | "tellGrownUp"
   | "reading"
+  | "hearMs"
 > & {
   concern: Concern | null;
   isClipKept: boolean;
@@ -41,6 +42,7 @@ export const NOBODY: Decision = {
   tellGrownUp: false,
   concern: null,
   reading: null,
+  hearMs: null,
   isClipKept: false,
   isUnheard: false,
 };
@@ -120,14 +122,17 @@ export async function decide(
 
   let keeping: Promise<true | null> = Promise.resolve(null);
   let words: string | null;
+  let hearMs: number | null = null;
   if (given.by === "said") {
     keeping = app.clips
       .save(clipPath!, given.wav)
       .then(() => true as const)
       .catch(failed("clip-not-saved"));
+    const began = Date.now();
     words = await within(left(), app.services.transcribe(given.wav)).catch(
       failed("transcribe-failed")
     );
+    hearMs = Date.now() - began;
     const sound = samplesOf(given.wav);
     if (words === "" && isSilent(sound)) {
       // To see from real rounds whether the level is right.
@@ -179,6 +184,7 @@ export async function decide(
     ...judged,
     words,
     concern,
+    hearMs,
     reading: reading && { matched: reading.matched, total: reading.total },
     isClipKept,
     isUnheard:

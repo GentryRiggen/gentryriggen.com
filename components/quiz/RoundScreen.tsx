@@ -199,12 +199,14 @@ function poseFor({ reading, mic }: RoundState): Pose {
   return reading ? "talk" : "idle";
 }
 
-/** Whose turn it is to read. */
+/** Whose turn it is to read, and how. */
 function captionFor({ view, reading }: RoundState, ask: AskView): string {
-  if (!view.readPassageToThem) return "This part is yours to read.";
-  return ask.isReadAloud && !reading
-    ? "Now you read it."
-    : "Listen, and follow along.";
+  if (view.readPassageToThem && (reading || !ask.isReadAloud)) {
+    return "Listen, and follow along.";
+  }
+  return ask.isReadAloud
+    ? "Read this out loud to me."
+    : "Read this in your head. Then answer the question.";
 }
 
 function Asked({
@@ -258,6 +260,11 @@ function Asked({
       >
         <Dunno pose={pose} className="hidden w-24 sm:block" />
         <div className="min-w-0 flex-1">
+          {(state.isNewAsk || (ask.passage && !ask.isReadAloud)) && (
+            <p className="mb-2 w-fit rounded-full bg-dunno-ink px-4 py-1 text-lg font-bold text-white sm:text-xl">
+              {state.isNewAsk ? "New question" : "The question"}
+            </p>
+          )}
           {ask.quietChoices ? (
             <div className="flex min-h-20 items-center gap-3 text-dunno-ink">
               <EarIcon

@@ -63,6 +63,7 @@ function finish(
       concern,
       isFlagged: concern !== null || isNewlyListen,
       reading: decision.reading,
+      hearMs: decision.hearMs,
       clipPath: decision.isClipKept ? hold.clipPath : null,
     });
     return viewOf(sent.roundId, next.round);

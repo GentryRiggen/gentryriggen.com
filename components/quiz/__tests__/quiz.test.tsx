@@ -382,7 +382,7 @@ describe("a spoken question", () => {
   it("offers no typing for a reading", async () => {
     await play(view({ ask: { ...ASK, isReadAloud: true }, canType: false }));
     expect(screen.queryByRole("button", { name: "Type it" })).toBeNull();
-    expect(button(/Your turn to read/)).toBeInTheDocument();
+    expect(button(/Read it to me/)).toBeInTheDocument();
   });
 
   it("gives the button back after five seconds", async () => {

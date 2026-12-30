@@ -18,7 +18,7 @@ import {
 import { leadFor } from "./leads";
 
 // What happens to a round, with no database: the rules in lib/quiz decide each
-// question, and this keeps the eight of them together.
+// question, and this keeps them together.
 
 const isOver = (item: StoredItem) =>
   item.stage.at === "done" || item.isUnasked === true;

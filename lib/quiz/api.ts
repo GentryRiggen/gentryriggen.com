@@ -6,13 +6,13 @@ import type { Ask, Choice, Expected, Levels, Picture, SkillId } from "./types";
 // limits, so a page may import it.
 
 /** The longest recording, and the most one may weigh. */
-export const MAX_CLIP_MS = 45_000;
+export const MAX_CLIP_MS = 60_000;
 export const MAX_CLIP_BYTES = 3_000_000;
 export const CLIP_SAMPLE_RATE = 16_000;
 export const MAX_TYPED = 500;
 /**
  * How long the children's page waits for an answer, sending it included:
- * hearing and judging may take 40 s, and a retry may wait for the first.
+ * hearing and judging may take 50 s, and a retry may wait for the first.
  */
 export const PATIENCE_MS = 90_000;
 
@@ -50,7 +50,7 @@ export interface AskView {
 export interface RoundView {
   id: string;
   status: RoundStatus;
-  /** The questions of this go: eight, or the ones picked to have again. */
+  /** The questions of this go: five, or the ones picked to have again. */
   total: number;
   index: number;
   /** Goes up with every answer, and is sent back with it. */
@@ -176,6 +176,8 @@ export interface AnswerRecord {
   /** null: they left the app, so it doesn't count. */
   thinkMs: number | null;
   clipMs: number | null;
+  /** How long it took to turn into words. Not there on old ones. */
+  hearMs?: number | null;
   clip: "here" | "gone" | "none";
 }
 

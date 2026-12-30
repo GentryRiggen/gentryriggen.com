@@ -31,7 +31,7 @@ describe("a round", () => {
     let round: RoundView = start.body.round;
     expect(round).toMatchObject({
       status: "open",
-      total: 8,
+      total: 5,
       index: 0,
       turn: 0,
     });
@@ -47,7 +47,7 @@ describe("a round", () => {
       round = next;
       turns += 1;
     }
-    expect(round).toMatchObject({ status: "waiting", index: 8, ask: null });
+    expect(round).toMatchObject({ status: "waiting", index: 5, ask: null });
     expect(await dbCounts()).toMatchObject({ answers: turns, seen: 0 });
     const more = await t.bench.ipad("POST", `/kids/${KID}/round`);
     expect([more.status, more.body.error]).toEqual([409, "waiting"]);
@@ -183,6 +183,7 @@ describe("spoken questions", () => {
     const [record] = await records(next);
     expect(record.words).toBe(" Um, THREE seats. ");
     expect(record).toMatchObject({ clipMs: 2000, clip: "here", go: 0 });
+    expect(record.hearMs).toEqual(expect.any(Number));
     expect(t.bench.clips.files.size).toBe(1);
   });
 
@@ -357,7 +358,7 @@ describe("nothing leaves a child stuck", () => {
     const round = await t.bench.openRound([NUMBER, OPEN]);
     const clientId = "the-same-client-id";
     const { lost, wake } = await crash(round, clientId);
-    t.bench.time += 41_000;
+    t.bench.time += 54_000;
     const next = await t.bench.ok(t.bench.answer(round, wav(1), { clientId }));
     expect(next.index).toBe(1);
     // The dead one comes back after all. It changes nothing.
@@ -372,7 +373,7 @@ describe("nothing leaves a child stuck", () => {
   it("when the function died: a new answer takes over too", async () => {
     const round = await t.bench.openRound([NUMBER, OPEN]);
     const { lost, wake } = await crash(round, "the-first-client-id");
-    t.bench.time += 41_000;
+    t.bench.time += 54_000;
     const next = await t.bench.ok(t.bench.answer(round, "3"));
     expect(next.index).toBe(1);
     wake("seventeen");
@@ -710,7 +711,7 @@ describe("what is refused", () => {
     ["with another byte rate", header(28, 16_000), "bad_audio"],
     ["with another block size", header(32, 4 + (16 << 16)), "bad_audio"],
     ["with no sound", wav(0), "bad_audio"],
-    ["over 45 seconds", wav(47), "too_long"],
+    ["over a minute", wav(62), "too_long"],
     ["over 3 MB", wav(95), "too_big"],
     ["only words", Buffer.from("hello there"), "bad_audio"],
   ])("a recording %s", async (_, clip, code) => {
@@ -730,7 +731,7 @@ describe("what is refused", () => {
 
   it("but not one that ran a moment over", async () => {
     const round = await t.bench.openRound([NUMBER]);
-    expect((await t.bench.answer(round, wav(45.4))).status).toBe(200);
+    expect((await t.bench.answer(round, wav(60.4))).status).toBe(200);
   });
 
   it.each([

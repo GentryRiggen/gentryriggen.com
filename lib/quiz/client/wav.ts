@@ -52,11 +52,38 @@ export function resample(decoded: Decoded): Float32Array {
   return out;
 }
 
+/** A tenth of a second: about one sound of a word. */
+const FRAME = CLIP_SAMPLE_RATE / 10;
+/** How loud ordinary talking close by comes out, and what a word is brought to. */
+const WANTED = 0.1;
+/** Below this it is the room, and a louder room is no help. */
+const FAINTEST = 0.001;
+const MOST_GAIN = 12;
+const HIGHEST_PEAK = 0.95;
+
+/** A quiet voice made louder: never quieter, and never so loud that it breaks. */
+export function louder(samples: Float32Array): Float32Array {
+  const frames: number[] = [];
+  let peak = 0;
+  for (let at = 0; at < samples.length; at += FRAME) {
+    const frame = samples.subarray(at, at + FRAME);
+    let sum = 0;
+    for (let i = 0; i < frame.length; i += 1) {
+      sum += frame[i] * frame[i];
+      peak = Math.max(peak, Math.abs(frame[i]));
+    }
+    frames.push(Math.sqrt(sum / frame.length));
+  }
+  frames.sort((a, b) => b - a);
+  // The third loudest: one knock on the table isn't the voice.
+  const voice = frames[Math.min(2, frames.length - 1)] ?? 0;
+  if (voice < FAINTEST) return samples;
+  const gain = Math.min(WANTED / voice, HIGHEST_PEAK / peak, MOST_GAIN);
+  return gain <= 1 ? samples : samples.map((sample) => sample * gain);
+}
+
 /** Plain 16-bit mono WAV: a 44-byte header and the samples. */
-export function encodeWav(samples: Float32Array): {
-  bytes: ArrayBuffer;
-  peak: number;
-} {
+export function encodeWav(samples: Float32Array): ArrayBuffer {
   const size = samples.length * 2;
   const bytes = new ArrayBuffer(44 + size);
   const view = new DataView(bytes);
@@ -77,16 +104,21 @@ export function encodeWav(samples: Float32Array): {
   view.setUint16(34, 16, true);
   text(36, "data");
   view.setUint32(40, size, true);
-  let peak = 0;
   for (let i = 0; i < samples.length; i += 1) {
     const s = Math.max(-1, Math.min(1, samples[i]));
-    peak = Math.max(peak, Math.abs(s));
     view.setInt16(44 + i * 2, Math.round(s * 32_767), true);
   }
-  return { bytes, peak };
+  return bytes;
 }
 
-export async function toWav(recorded: Blob): Promise<{
+/**
+ * The last `keepMs` of a recording: what came before was never meant for us.
+ * `peak` is as it was recorded.
+ */
+export async function toWav(
+  recorded: Blob,
+  keepMs = Infinity
+): Promise<{
   wav: Blob;
   ms: number;
   peak: number;
@@ -109,7 +141,13 @@ export async function toWav(recorded: Blob): Promise<{
   } catch {
     samples = resample(decoded);
   }
-  const { bytes, peak } = encodeWav(samples);
+  const kept = Math.ceil((keepMs / 1000) * CLIP_SAMPLE_RATE);
+  if (samples.length > kept) samples = samples.slice(samples.length - kept);
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    peak = Math.max(peak, Math.abs(samples[i]));
+  }
+  const bytes = encodeWav(louder(samples));
   return {
     wav: new Blob([bytes], { type: "audio/wav" }),
     ms: (samples.length / CLIP_SAMPLE_RATE) * 1000,
