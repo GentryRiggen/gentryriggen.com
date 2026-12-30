@@ -10,6 +10,11 @@ import {
   GRADE_1_QUESTIONS,
 } from "./more/grade-1";
 import {
+  GRADE_2_MUDDLES,
+  GRADE_2_PAGES,
+  GRADE_2_QUESTIONS,
+} from "./more/grade-2";
+import {
   GRADE_3_MUDDLES,
   GRADE_3_PAGES,
   GRADE_3_QUESTIONS,
@@ -48,6 +53,7 @@ export const QUESTIONS: readonly Question[] = [
   ...SCIENCE,
   ...PLACES_PEOPLE,
   ...GRADE_1_QUESTIONS,
+  ...GRADE_2_QUESTIONS,
   ...GRADE_3_QUESTIONS,
 ];
 
@@ -58,6 +64,7 @@ export const questionById = (id: string): Question | undefined => BY_ID.get(id);
 export const ALL_PAGES: Record<string, Page> = {
   ...PAGES,
   ...GRADE_1_PAGES,
+  ...GRADE_2_PAGES,
   ...GRADE_3_PAGES,
 };
 
@@ -69,6 +76,7 @@ export const pageOf = (questionId: string): Page | undefined =>
 
 export const MUDDLES: readonly Muddle[] = [
   ...GRADE_1_MUDDLES,
+  ...GRADE_2_MUDDLES,
   ...GRADE_3_MUDDLES,
 ];
 
