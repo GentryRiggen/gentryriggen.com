@@ -1,4 +1,5 @@
 import type { RoundView } from "@/lib/quiz/api";
+import { bestOf } from "./best";
 import { RETRY_WAIT_MS } from "./budget";
 import { forget } from "./clips";
 import type { App, Family, Hold } from "./db";
@@ -40,6 +41,16 @@ function finish(
     tx.set(roundRef, {
       ...next.round,
       concerns: concern ? [...round.concerns, sent.answerId] : round.concerns,
+      concernsAt: {
+        ...round.concernsAt,
+        ...(concern && { [sent.answerId]: was.question.id }),
+      },
+      best: bestOf(round.best ?? null, sent, was, decision, now),
+      // Not there: it began before anybody kept the time.
+      ...(round.firstAt !== undefined && {
+        firstAt: round.firstAt ?? now,
+        lastAt: now,
+      }),
       listens:
         isNewlyListen && !concern
           ? [

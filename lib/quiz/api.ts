@@ -11,6 +11,10 @@ export const MAX_CLIP_MS = 60_000;
 export const MAX_CLIP_BYTES = 3_000_000;
 export const CLIP_SAMPLE_RATE = 16_000;
 export const MAX_TYPED = 500;
+/** The longest note a grown-up may have Dunno read out. */
+export const MAX_CHEER = 140;
+/** How many skills a child may be working on at once. */
+export const MAX_FOCUS = 3;
 /**
  * How long the children's page waits for an answer, sending it included:
  * hearing and judging may take 50 s, and a retry may wait for the first.
@@ -151,6 +155,8 @@ export interface ApiError {
 
 export interface ParentKid extends Kid {
   levels: Levels;
+  /** The skills rounds lean towards. Not there from an older function. */
+  focus?: SkillId[];
   createdAt: number;
   /** Deleting it was cut short: ask again. */
   isDeleting: boolean;
@@ -233,6 +239,10 @@ export interface RoundItem {
   isCutOff: boolean;
   /** How it stood each time it was picked for "Have another go". */
   earlier?: EarlierGo[];
+  /** "why the dog barked". Not there from an older function, or when gone. */
+  about?: string;
+  /** The answer to that in one sentence. */
+  page?: string;
 }
 
 export interface EarlierGo {
@@ -254,13 +264,29 @@ export interface RoundSummary {
   concerns: number;
   /** Questions that need no deciding, but have an answer to listen to. */
   toListen: number;
+  // The rest isn't there from an older function.
+  /** Goes up with every answer and every "Have another go". */
+  turn?: number;
+  /** Questions with anything at all to settle. null: from before it counted. */
+  toCheck?: number | null;
+  /** Their best explaining, to be heard. null: there is none. */
+  best?: BestAnswer | null;
+  /** From the first answer to the last. null: nobody knows. */
+  tookMs?: number | null;
+  /** The note that went with it. */
+  cheer?: string | null;
+}
+
+export interface BestAnswer {
+  answerId: string;
+  /** "why the dog barked" */
+  about: string;
 }
 
 /** What GET /parent/rounds may be asked for. "needs_look": any with concerns. */
 export type RoundFilter = RoundStatus | "needs_look";
 
 export interface ParentRound extends RoundSummary {
-  /** Goes up with every answer and every "Have another go". */
   turn: number;
   seenFlags: string[];
   answers: AnswerRecord[];
@@ -273,7 +299,10 @@ export interface Review {
   results: Record<string, Exclude<Result, "needs_parent">>;
   /** Answer ids looked at. */
   seenFlags: string[];
-  then: { approve: true } | { redo: string[] };
+  then: ({ approve: true } | { redo: string[] }) & {
+    /** A note for the child, that Dunno reads out. */
+    cheer?: string;
+  };
 }
 
 /** The body of POST /parent/rounds/:id/seen: looked at, and nothing decided. */

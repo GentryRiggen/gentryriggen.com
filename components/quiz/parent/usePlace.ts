@@ -3,7 +3,8 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 export const TABS = [
-  ["rounds", "Rounds"],
+  // Links to it are older than its name.
+  ["rounds", "Today"],
   ["children", "Children"],
   ["try", "Practice"],
   ["setup", "Set up"],

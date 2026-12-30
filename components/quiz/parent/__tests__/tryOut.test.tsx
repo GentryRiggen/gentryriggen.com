@@ -174,6 +174,24 @@ describe("practice", () => {
     expect(changed).toEqual([]);
   });
 
+  it.each(["Stop for now", "Not Robin?"])(
+    "goes back to the grown-up's page from the app's own %s",
+    async (name) => {
+      await openTry();
+      await press("Play as Robin");
+      const app = within(screen.getByTestId("dunno-practice"));
+      await app.findByText("Hi, Robin!");
+      if (name === "Stop for now") {
+        await press("Let’s go");
+        await app.findByText("What is 1 and 1?");
+      }
+      await press(name);
+      expect(screen.queryByTestId("dunno-practice")).toBeNull();
+      expect(button("Play as Robin")).toBeVisible();
+      expect(screen.queryByText("Who’s this?")).toBeNull();
+    }
+  );
+
   it("takes a note of where they are", async () => {
     await openTry();
     await playAsRobin();

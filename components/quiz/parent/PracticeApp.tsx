@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Kid, ParentKid, RoundView } from "@/lib/quiz/api";
 import { createKidInks, inMemory } from "@/lib/quiz/client/kidInks";
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
@@ -64,6 +64,12 @@ export default function PracticeApp({
     createRecorder,
   }));
   const kidId = shown.kid?.id ?? null;
+  // Who they were is kept for what the page says about it afterwards.
+  const kidNow = useRef(kidId);
+  useEffect(() => {
+    kidNow.current = kidId;
+  }, [kidId]);
+  const leave = useCallback(() => onLeave(kidNow.current), [onLeave]);
   const signedOut = useCallback(() => onLeave(null), [onLeave]);
   const masquerade = useMemo<Masquerade>(
     () => ({
@@ -71,8 +77,9 @@ export default function PracticeApp({
       onShown: setShown,
       onRound: setRound,
       onSignedOut: signedOut,
+      onLeave: leave,
     }),
-    [run, signedOut]
+    [run, signedOut, leave]
   );
   const begin = (kid: Kid, view: RoundView | null) => {
     voice.hush();
@@ -93,7 +100,7 @@ export default function PracticeApp({
         questions={questions}
         onRoll={onRoll}
         onBegin={begin}
-        onLeave={() => onLeave(kidId)}
+        onLeave={leave}
       />
     </div>
   );

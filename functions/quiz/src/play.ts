@@ -6,6 +6,7 @@ import {
   type Answered,
   type Feedback,
   type Item,
+  type Result,
 } from "@/lib/quiz/round/machine";
 import type { Ask, Choice, Question } from "@/lib/quiz/types";
 import {
@@ -129,7 +130,8 @@ export const canType = ({ expected }: Ask) =>
 /** What became of a question, as the child sees it. */
 function pinned(round: RoundDoc, { questionId, stage }: StoredItem): Pinned {
   if (stage.at !== "done") return null;
-  const result = round.changed[questionId] ?? stage.result;
+  const decided: Result | undefined = round.changed[questionId];
+  const result = (decided as Result | undefined) ?? stage.result;
   if (result === "needs_parent") return { is: "sent" };
   if (result === "not_yet") return { is: "later" };
   return { is: "known", doodle: pageOf(questionId)?.doodle ?? "bang" };

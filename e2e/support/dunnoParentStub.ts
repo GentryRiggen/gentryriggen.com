@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ADMIN_UID } from "../../lib/analytics/admin";
-import type { ParentRound, Review } from "../../lib/quiz/api";
+import type { ParentRound, Review, RoundItem } from "../../lib/quiz/api";
 import {
   answer,
   item,
@@ -60,7 +60,13 @@ const allAt = Object.fromEntries(SKILL_IDS.map((skill) => [skill, 1]));
 export const KIDS = [
   { id: "robin", name: "Robin", color: "teal" },
   { id: "sky", name: "Sky", color: "purple" },
-].map((kid) => ({ ...kid, levels: allAt, createdAt: 1, isDeleting: false }));
+].map((kid) => ({
+  ...kid,
+  levels: allAt,
+  focus: [],
+  createdAt: 1,
+  isDeleting: false,
+}));
 
 export const WORRY = 'my tummy hurts <img src=x onerror="window.__hit=1">';
 
@@ -68,6 +74,9 @@ export const WORRY = 'my tummy hurts <img src=x onerror="window.__hit=1">';
 export const madeUpRound = (): ParentRound =>
   round({
     concerns: 1,
+    toCheck: 2,
+    best: null,
+    tookMs: null,
     items: [
       item({ questionId: "well" }),
       item({ questionId: "missed", result: "not_yet" }),
@@ -109,9 +118,81 @@ export const madeUpRound = (): ParentRound =>
     ],
   });
 
+/** Nothing to decide, so it can be approved on the front page. */
+export const goodRound = (change: Partial<ParentRound> = {}): ParentRound => {
+  const one = (
+    questionId: string,
+    skill: RoundItem["skill"],
+    result: RoundItem["result"],
+    about: string,
+    pageOf: string,
+    say: string
+  ) => ({
+    item: item({ questionId, skill, result, about, page: pageOf }),
+    answer: answer({
+      id: `best-${questionId}`,
+      questionId,
+      shown: { ...answer().shown, say },
+      verdict: result === "not_yet" ? "wrong" : "right",
+    }),
+  });
+  const all = [
+    one(
+      "bark",
+      "inference",
+      "knew",
+      "why the dog barked",
+      "The dog barked because he smelled his bone.",
+      "Why did the dog bark?"
+    ),
+    one(
+      "stars",
+      "science",
+      "learned",
+      "why you can't see stars in the day",
+      "The sun is so bright that it hides the stars.",
+      "Where do the stars go in the day?"
+    ),
+    one(
+      "huge",
+      "vocabulary",
+      "knew",
+      "what enormous means",
+      "Enormous means very, very big.",
+      "What does enormous mean?"
+    ),
+    one(
+      "clock",
+      "time-money",
+      "not_yet",
+      "telling half past seven",
+      "When the long hand is halfway round, it's thirty.",
+      "What time is it?"
+    ),
+    one(
+      "bats",
+      "main-idea",
+      "knew",
+      "what the bats, owls and foxes have in common",
+      "Bats, owls and foxes are up at night.",
+      "What is it all about?"
+    ),
+  ];
+  return round({
+    toCheck: 0,
+    best: { answerId: "best-bark", about: "why the dog barked" },
+    tookMs: 9 * 60_000,
+    items: all.map((each) => each.item),
+    answers: all.map((each) => each.answer),
+    ...change,
+  });
+};
+
 export interface ParentStub {
   round: ParentRound;
   reviews: Review[];
+  /** What was changed about a child, one call at a time. */
+  changes: object[];
   /** Answers marked as looked at, one call at a time. */
   looks: string[][];
   /** Authorization headers a recording was asked for with. */
@@ -151,13 +232,21 @@ export async function stubParent(
   page: Page,
   {
     round: start = madeUpRound(),
-    kids = KIDS,
-  }: { round?: ParentRound; kids?: object[] } = {}
+    kids: startKids = KIDS,
+    past = [],
+  }: {
+    round?: ParentRound;
+    kids?: { id: string }[];
+    /** Rounds approved before. */
+    past?: ParentRound[];
+  } = {}
 ): Promise<ParentStub> {
+  let kids = startKids;
   const stub: ParentStub = {
     round: start,
     looks: [],
     reviews: [],
+    changes: [],
     clips: [],
     isTooOld: false,
     others: [],
@@ -207,9 +296,20 @@ export async function stubParent(
       case "GET /parent/rounds?status=needs_look":
         return reply({ rounds: now.concerns > 0 ? [now] : [] });
       case "GET /parent/rounds?status=approved":
-        return reply({ rounds: now.status === "approved" ? [now] : [] });
+        return reply({
+          rounds: [...(now.status === "approved" ? [now] : []), ...past],
+        });
       case "GET /parent/rounds/r1":
         return reply({ round: now });
+      case "PATCH /parent/kids/robin": {
+        const change = request.postDataJSON() as object;
+        stub.changes.push(change);
+        kids = kids.map((kid) =>
+          kid.id === "robin" ? { ...kid, ...change } : kid
+        );
+        return reply({});
+      }
+      case "GET /parent/audio/best-bark":
       case "GET /parent/audio/a3":
         stub.clips.push(authorization);
         return route.fulfill({
@@ -233,6 +333,7 @@ export async function stubParent(
           ...now,
           status: "approve" in review.then ? "approved" : "redo",
           approvedAt: Date.now(),
+          cheer: review.then.cheer ?? null,
           items: now.items.map((one) => ({
             ...one,
             changedTo: review.results[one.questionId] ?? one.changedTo,

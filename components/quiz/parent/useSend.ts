@@ -8,7 +8,12 @@ import {
   reviewOf,
   type Choices,
 } from "@/lib/quiz/client/parentReview";
-import { failureWords, plural } from "@/lib/quiz/client/parentWords";
+import {
+  approvedWords,
+  failureWords,
+  NOTE_TOO,
+  plural,
+} from "@/lib/quiz/client/parentWords";
 import { useAct } from "./useAct";
 
 interface SendProps {
@@ -60,18 +65,20 @@ export function useSend({
   }
 
   /** Most likely it got there the first time, and only the answer was lost. */
-  async function seeWhereItIs(isApproving: boolean, done: string) {
+  async function seeWhereItIs(then: Review["then"], done: string) {
+    const isApproving = "approve" in then;
     const reply = await api.round(round.id);
     if (!reply.ok) return onTrouble(failureWords(reply));
     const fresh = reply.value.round;
     // Approved with other results, on another phone say, isn't what they sent.
     const isTheirs =
       !isApproving ||
-      Object.entries(choices).every(([id, result]) =>
-        fresh.items.some(
-          (item) => item.questionId === id && finalResult(item) === result
-        )
-      );
+      ((then.cheer ?? null) === (fresh.cheer ?? null) &&
+        Object.entries(choices).every(([id, result]) =>
+          fresh.items.some(
+            (item) => item.questionId === id && finalResult(item) === result
+          )
+        ));
     if (isTheirs && fresh.status === (isApproving ? "approved" : "redo")) {
       return onDone(done);
     }
@@ -111,14 +118,14 @@ export function useSend({
       onTrouble(null);
       const isApproving = "approve" in then;
       const done = isApproving
-        ? `${name}'s round is approved.`
-        : `Sent back. ${name} has ${plural(then.redo.length, "question")} to try again.`;
+        ? approvedWords(name, then.cheer !== undefined)
+        : `Sent back. ${name} has ${plural(then.redo.length, "question")} to try again.${then.cheer ? NOTE_TOO : ""}`;
       const reply = await api.review(round.id, reviewOf(round, choices, then));
       if (reply.ok) onDone(done);
       else if (reply.why === "unsettled") {
         await takeToUnsettled(reply.questions ?? [], reply.answers ?? []);
       } else if (reply.why === "not_waiting") {
-        await seeWhereItIs(isApproving, done);
+        await seeWhereItIs(then, done);
       } else if (reply.why === "round_changed") {
         await takeToNewer();
       } else if (reply.why === "gone" && picked) await dropTheGone(picked);

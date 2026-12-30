@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import type { ParentRound, Review } from "@/lib/quiz/api";
+import { canCheer, cleanCheer } from "@/lib/quiz/client/parentToday";
 import type { Choices } from "@/lib/quiz/client/parentReview";
 import { plural } from "@/lib/quiz/client/parentWords";
 import {
@@ -13,6 +14,7 @@ import {
   SIDE_BUTTON,
   TEXT_BUTTON,
 } from "./look";
+import CheerFields from "./CheerFields";
 import { MarkWords } from "./Mark";
 import { isStray, swap } from "./stray";
 import { ErrorLine } from "./ui";
@@ -53,9 +55,13 @@ export default function ReviewBar({
   onSend,
 }: ReviewBarProps) {
   const [isSure, setIsSure] = useState(false);
+  const [note, setNote] = useState("");
+  /** With something to have again it is offered, and not asked. */
+  const [isNoting, setIsNoting] = useState(false);
+  const cheer = cleanCheer(note);
   const send = (then: Review["then"]) => {
     if (isStray()) return;
-    onSend(then);
+    onSend({ ...then, ...(cheer && { cheer }) });
     // Refused, it is back to the round, where what is wrong can be seen.
     if ("approve" in then) setIsSure(false);
   };
@@ -84,6 +90,16 @@ export default function ReviewBar({
         >
           Cancel
         </button>
+        {canCheer(round) && !isNoting && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => swap(() => setIsNoting(true))}
+            className={TEXT_BUTTON}
+          >
+            Add a note
+          </button>
+        )}
       </>
     );
   } else if (isBusy) {
@@ -108,7 +124,11 @@ export default function ReviewBar({
           onClick={() => send({ approve: true })}
           className={MAIN_BUTTON}
         >
-          Yes, approve
+          {!canCheer(round)
+            ? "Yes, approve"
+            : cheer
+              ? "Approve and send it"
+              : "Just approve"}
         </button>
       </>
     );
@@ -164,6 +184,15 @@ export default function ReviewBar({
             </p>
           </div>
         )}
+        {canCheer(round) &&
+          (picked ? isNoting : isSure && left === 0 && !isBusy) && (
+            <CheerFields
+              name={name}
+              value={note}
+              isBusy={isBusy}
+              onChange={setNote}
+            />
+          )}
         <div className="flex flex-wrap items-center gap-3">{buttons}</div>
       </div>
     </div>

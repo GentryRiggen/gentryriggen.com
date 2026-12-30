@@ -24,6 +24,9 @@ const SHARES: [Subject, number][] = [
   ["world", 1],
 ];
 
+/** How many of them come from what a child is working on. */
+const FROM_FOCUS = 2;
+
 /** How many of a round's questions are tapped, when the skills have them. */
 const TAPPED_LEAST = 1;
 const TAPPED_MOST = 2;
@@ -134,11 +137,13 @@ function compareCosts(a: number[], b: number[]): number {
 /**
  * Trades one picked candidate for one in the pool, the pair that costs least:
  * a due review is the last to go and the first to come. Subjects keep their
- * shares. Only a place that was being filled may change subject.
+ * shares. Only a place that was being filled may change subject, and what is in
+ * `kept` stays.
  */
 function swap(
   pool: Candidate[],
   picked: Candidate[],
+  kept: readonly Candidate[],
   mayGo: (c: Candidate) => boolean,
   fits: (from: Candidate, to: Candidate) => boolean = () => true
 ): boolean {
@@ -149,7 +154,7 @@ function swap(
     return picked.filter((p) => subjectOf(p) === subjectOf(c)).length > share;
   };
   let best: { from: Candidate; to: Candidate; costs: number[] } | undefined;
-  for (const from of picked.filter(mayGo)) {
+  for (const from of picked.filter((c) => mayGo(c) && !kept.includes(c))) {
     for (const to of pool) {
       if (mayGo(to) || !fits(from, to)) continue;
       if (subjectOf(from) !== subjectOf(to) && !isFilling(from)) continue;
@@ -173,15 +178,36 @@ function swap(
  * Brings the tapped questions to 1 or 2, as far as the others allow. One that
  * was finished lately only comes in for a spoken one just as fresh in mind.
  */
-function balanceTapped(pool: Candidate[], picked: Candidate[]): void {
+function balanceTapped(
+  pool: Candidate[],
+  picked: Candidate[],
+  kept: readonly Candidate[]
+): void {
   const count = () => picked.filter(isTapped).length;
-  while (count() > TAPPED_MOST && swap(pool, picked, isTapped));
+  while (count() > TAPPED_MOST && swap(pool, picked, kept, isTapped));
   const isRested = (from: Candidate, to: Candidate) =>
     !to.isRecent || from.isRecent;
   while (
     count() < TAPPED_LEAST &&
-    swap(pool, picked, (c) => !isTapped(c), isRested)
+    swap(pool, picked, kept, (c) => !isTapped(c), isRested)
   );
+}
+
+/**
+ * How many each subject still needs. What they work on counts, and a place too
+ * many for one of the others is reading's: never more than one, so reading
+ * keeps two.
+ */
+function sharesLeft(picked: readonly Candidate[]): [Subject, number][] {
+  const left = SHARES.map(([subject, share]): [Subject, number] => [
+    subject,
+    share - picked.filter((c) => subjectOf(c) === subject).length,
+  ]);
+  const over = left.reduce((sum, [, n]) => sum + Math.max(0, -n), 0);
+  return left.map(([subject, n]) => [
+    subject,
+    Math.max(0, subject === "reading" ? n - over : n),
+  ]);
 }
 
 /** The share of each skill's answers that were known outright. */
@@ -267,12 +293,14 @@ export function planRound(
   input: {
     levels: Levels;
     seen: Seen[];
+    /** The skills they are working on. */
+    focus?: readonly SkillId[];
     now: number;
     random: () => number;
   },
   questions: readonly Question[] = QUESTIONS
 ): Item[] {
-  const { levels, seen, now, random } = input;
+  const { levels, seen, focus = [], now, random } = input;
   const latest = new Map(
     seen
       .slice()
@@ -281,12 +309,20 @@ export function planRound(
   );
   const pool = shuffled(candidatesFor(questions, levels, latest, now), random);
   const picked: Candidate[] = [];
-  for (const [subject, count] of SHARES) {
+  // Not one they had lately: that would only be the same again.
+  take(
+    pool,
+    picked,
+    FROM_FOCUS,
+    (c) => c.tier !== AGAIN && focus.includes(c.question.skill)
+  );
+  const kept = picked.slice();
+  for (const [subject, count] of sharesLeft(picked)) {
     take(pool, picked, count, (c) => subjectOf(c) === subject);
   }
   // A thin subject's places go to the others.
   take(pool, picked, ROUND_SIZE - picked.length, () => true);
-  balanceTapped(pool, picked);
+  balanceTapped(pool, picked, kept);
 
   return inOrder(picked, knownShares(questions, seen), random).map((c) => ({
     questionId: c.question.id,

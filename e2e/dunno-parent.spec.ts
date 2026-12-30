@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   DEVICE_KEY,
+  goodRound,
   KIDS,
   stubParent,
   twoWorries,
@@ -65,10 +66,10 @@ test("looks, listens, decides and approves, and nothing is left behind", async (
   await look(page);
 
   await button(page, "Approve").dblclick();
-  await expect(button(page, "Yes, approve")).toBeVisible();
+  await expect(button(page, "Just approve")).toBeVisible();
   expect(stub.reviews).toHaveLength(0);
   await page.waitForTimeout(600);
-  await button(page, "Yes, approve").dblclick();
+  await button(page, "Just approve").dblclick();
   await expect(page.getByText("Robin's round is approved.")).toBeVisible();
   expect(stub.reviews).toEqual([
     {
@@ -92,6 +93,86 @@ test("looks, listens, decides and approves, and nothing is left behind", async (
   await expect(page.getByText("Robin")).toHaveCount(0);
   expect(errors).toEqual([]);
   expect(stub.others).toEqual([]);
+});
+
+test("a good round is heard, approved and answered without opening it", async ({
+  page,
+}) => {
+  const stub = await stubParent(page, { round: goodRound() });
+  await page.goto("/dunno/parent");
+  await typePassword(page);
+  await button(page, "Hear Robin explain why the dog barked").click();
+  await expect.poll(() => stub.clips.length).toBe(1);
+  await expect(
+    page.getByText("why you can’t see stars in the day")
+  ).toBeVisible();
+
+  // The second half lands on what came up there, and picks nothing.
+  await button(page, "Approve").dblclick();
+  await expect(button(page, "Just approve")).toBeInViewport({ ratio: 1 });
+  expect(stub.reviews).toHaveLength(0);
+  await look(page);
+  await button(page, /Great explaining/).click();
+  await page.getByLabel("Or your own words").fill("You told me about stars!");
+  await expect(button(page, /Great explaining/)).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+  await button(page, "Approve and send it").dblclick();
+  await expect(page.getByText(/will read them your note/)).toBeVisible();
+  expect(stub.reviews).toEqual([
+    {
+      turn: 9,
+      results: {},
+      seenFlags: [],
+      then: { approve: true, cheer: "You told me about stars!" },
+    },
+  ]);
+  await expect(page.getByText("You’re all caught up")).toBeVisible();
+  const kept = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(kept).not.toMatch(/stars/i);
+});
+
+test("the note fits the smallest phone, in a card and in a round", async ({
+  page,
+}) => {
+  await stubParent(page, { round: goodRound() });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/dunno/parent");
+  await typePassword(page);
+  const fits = async (words: string) => {
+    await button(page, "Approve").click();
+    await expect(button(page, "Just approve")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(words)).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth
+      )
+    ).toBeLessThanOrEqual(0);
+  };
+  await fits("A note for Robin?");
+  await button(page, ROW).click();
+  await look(page);
+  await fits("Approve Robin’s round? You can’t change it after that.");
+});
+
+test("picks what a child works on, and it is still there after", async ({
+  page,
+}) => {
+  const stub = await stubParent(page);
+  await page.goto("/dunno/parent");
+  await typePassword(page);
+  await button(page, "Children").click();
+  await button(page, "Not asked yet").first().click();
+  await button(page, "Work on this: Time and money").click();
+  await button(page, "Work on this: Main idea").click();
+  await expect(page.getByText("time and money, main idea")).toBeVisible();
+  await expect
+    .poll(() => stub.changes[stub.changes.length - 1])
+    .toEqual({ focus: ["time-money", "main-idea"] });
+  await button(page, "Today").click();
+  await button(page, "Children").click();
+  await expect(page.getByText("time and money, main idea")).toBeVisible();
 });
 
 test("the password again, in the middle of it, loses nothing", async ({
@@ -226,7 +307,7 @@ test("the longest name with no space in it never scrolls the page sideways", asy
   await fits();
   await look(page);
   await button(page, "Cancel").click();
-  await button(page, "All rounds").click();
+  await button(page, "Back to Today").click();
   await button(page, "Children").click();
   await button(page, /^Change/).click();
   await fits();
