@@ -26,7 +26,7 @@ const until = async (isTrue: () => boolean | Promise<boolean>) => {
 };
 
 describe("a round", () => {
-  it("is played to the end, and then waits", async () => {
+  it("is played to the end, and then waits while they play on", async () => {
     const start = await t.bench.ipad("POST", `/kids/${KID}/round`);
     let round: RoundView = start.body.round;
     expect(round).toMatchObject({
@@ -50,8 +50,8 @@ describe("a round", () => {
     expect(round).toMatchObject({ status: "waiting", index: 5, ask: null });
     expect(await dbCounts()).toMatchObject({ answers: turns, seen: 0 });
     const more = await t.bench.ipad("POST", `/kids/${KID}/round`);
-    expect([more.status, more.body.error]).toEqual([409, "waiting"]);
-    expect(more.body.round).toEqual(round);
+    expect(more.body.round).toMatchObject({ status: "open", turn: 0 });
+    expect(more.body.round.id).not.toBe(round.id);
   });
 
   it("is one round when two iPads ask at the same moment", async () => {
@@ -228,7 +228,7 @@ describe("spoken questions", () => {
     });
   });
 
-  it("offer typing after two that couldn't be made out", async () => {
+  it("offer typing after one that couldn't be made out, then go to the parent", async () => {
     t.bench.transcribe.mockResolvedValue("mumble");
     t.bench.judge.mockResolvedValue({
       verdict: "unclear",
@@ -237,13 +237,10 @@ describe("spoken questions", () => {
     });
     let round = await t.bench.openRound([NUMBER]);
     round = await t.bench.ok(t.bench.answer(round, wav(1)));
-    expect(round).toMatchObject({ feedback: "say_again", offerTyping: false });
-    round = await t.bench.ok(t.bench.answer(round, wav(1)));
     expect(round).toMatchObject({ feedback: "say_again", offerTyping: true });
     round = await t.bench.ok(t.bench.answer(round, wav(1)));
-    expect(round.feedback).toBe("hint");
+    expect(round).toMatchObject({ feedback: "move_on", status: "waiting" });
     expect((await records(round)).map((r) => r.isFlagged)).toEqual([
-      false,
       false,
       true,
     ]);
@@ -279,6 +276,78 @@ describe("spoken questions", () => {
     const after = await t.bench.play(lesson, "right");
     const read = (await records(after)).map((r) => r.shown.wasPassageRead);
     expect(read).toEqual([false, true]);
+  });
+});
+
+describe("a right answer", () => {
+  const LONG = "places-people-6-001";
+  const first = (id: string) =>
+    questionById(id)!.answer.match(/^.*?\.(?= |$)/)![0];
+
+  it("hears why, in a sentence, on the question itself", async () => {
+    const round = await t.bench.openRound([NUMBER, OPEN]);
+    const next = await t.bench.ok(t.bench.answer(round, "3"));
+    expect(next.lead).toMatch(/^(Yes|That's right|You got it)/);
+    expect(next.lead).toContain(` ${first(NUMBER)}`);
+    // After its hint too.
+    const hint = await t.bench.play(next, "wrong");
+    const last = await t.bench.play(hint, "right");
+    expect(last.lead).toContain(` ${first(OPEN)}`);
+  });
+
+  it("hears only a short one", async () => {
+    expect(first(LONG).split(" ").length).toBeGreaterThan(16);
+    const next = await t.bench.play(await t.bench.openRound([LONG]), "right");
+    expect(next).toMatchObject({ feedback: "yes" });
+    expect(next.lead).toMatch(/^[^.]{1,20}$/);
+  });
+
+  it.each([
+    ["a reading", READ, { at: "ask", tries: 0 }],
+    ["a proof", TAP, { at: "prove" }],
+    ["a lesson's step", NUMBER, { at: "lesson", step: 0, tries: 0 }],
+    ["a check", NUMBER, { at: "check", pass: 0 }],
+  ] as const)("hears no reason for %s", async (_, id, stage) => {
+    const items = [newItem(id, { stage })];
+    const round = await t.bench.openRound([id], { items });
+    const next = await t.bench.play(round, "right");
+    expect(next.feedback).toBe("yes");
+    expect(next.lead).toMatch(/^[^.]{1,20}$/);
+  });
+});
+
+describe("a lesson", () => {
+  it("is all of it for I don't know, and one check", async () => {
+    let round = await t.bench.openRound([NUMBER, OPEN]);
+    const { lesson, checks, answer } = questionById(NUMBER)!;
+    round = await t.bench.play(round, { dontKnow: true });
+    for (const { ask, answer: why } of lesson.steps) {
+      expect(round.ask!.say).toBe(ask.say);
+      round = await t.bench.play(round, "wrong");
+      expect(round).toMatchObject({ feedback: "step_answer", index: 0 });
+      expect(round.lead).toContain(why);
+    }
+    expect(round.ask!.say).toBe(checks[0].say);
+    round = await t.bench.play(round, "wrong");
+    expect(round).toMatchObject({ feedback: "answer", index: 1 });
+    expect(round.lead).toContain(answer);
+  });
+
+  it("is the last step for a miss, and the check of their wording", async () => {
+    let round = await t.bench.openRound([NUMBER], {
+      items: [newItem(NUMBER, { wording: 1 })],
+    });
+    const { lesson, checks } = questionById(NUMBER)!;
+    round = await t.bench.play(round, "wrong");
+    round = await t.bench.play(round, "wrong");
+    expect(round).toMatchObject({ feedback: "lesson" });
+    expect(round.ask!.say).toBe(lesson.steps[2].ask.say);
+    round = await t.bench.play(round, "right");
+    expect(round.ask!.say).toBe(checks[1].say);
+    round = await t.bench.play(round, "right");
+    expect(round.status).toBe("waiting");
+    const { body } = await t.bench.parent("GET", `/parent/rounds/${round.id}`);
+    expect(body.round.items).toMatchObject([{ result: "learned" }]);
   });
 });
 
@@ -420,18 +489,16 @@ describe("nothing leaves a child stuck", () => {
     for (const words of ["", " you", " Thank you.", "[BLANK_AUDIO]"]) {
       t.bench.transcribe.mockResolvedValue(words);
       let round = await t.bench.openRound([OPEN, NUMBER]);
-      for (const offerTyping of [false, true]) {
-        round = await t.bench.ok(t.bench.answer(round, wav(1)));
-        expect(round).toMatchObject({ feedback: "say_again", offerTyping });
-      }
+      round = await t.bench.ok(t.bench.answer(round, wav(1)));
+      expect(round).toMatchObject({ feedback: "say_again", offerTyping: true });
       round = await t.bench.ok(t.bench.answer(round, wav(1)));
       expect(round).toMatchObject({ feedback: "move_on", index: 1 });
       const all = await records(round);
       expect(all.map(({ verdict }) => verdict)).toEqual(
-        Array(3).fill("unclear")
+        Array(2).fill("unclear")
       );
       // And there is the recording to listen to.
-      expect(all[2]).toMatchObject({ isFlagged: true, clip: "here" });
+      expect(all[1]).toMatchObject({ isFlagged: true, clip: "here" });
       const { body } = await t.bench.parent(
         "GET",
         `/parent/rounds/${round.id}`
@@ -444,10 +511,27 @@ describe("nothing leaves a child stuck", () => {
     expect(t.bench.judge).not.toHaveBeenCalled();
   });
 
+  it("explains a step nobody could hear, and never says it was wrong", async () => {
+    t.bench.transcribe.mockResolvedValue("");
+    let round = await t.bench.openRound([NUMBER]);
+    const { steps } = questionById(NUMBER)!.lesson;
+    round = await t.bench.play(round, { dontKnow: true });
+    round = await t.bench.ok(t.bench.answer(round, wav(1)));
+    expect(round).toMatchObject({ feedback: "say_again" });
+    for (const { answer } of steps) {
+      round = await t.bench.ok(t.bench.answer(round, wav(1)));
+      expect(round).toMatchObject({ feedback: "step_answer" });
+      expect(round.lead).toContain(answer);
+      expect(round.lead).not.toMatch(/not quite|not that one/i);
+    }
+    // The check still is the parent's.
+    round = await t.bench.ok(t.bench.answer(round, wav(1)));
+    expect(round).toMatchObject({ feedback: "move_on", status: "waiting" });
+  });
+
   it("isn't stuck in silence: the typing it offers still counts", async () => {
     t.bench.transcribe.mockResolvedValue("");
     let round = await t.bench.openRound([NUMBER, OPEN]);
-    round = await t.bench.ok(t.bench.answer(round, wav(1)));
     round = await t.bench.ok(t.bench.answer(round, wav(1)));
     round = await t.bench.ok(t.bench.answer(round, "3"));
     expect(round).toMatchObject({ feedback: "yes", index: 1 });

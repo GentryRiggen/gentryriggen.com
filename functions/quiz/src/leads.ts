@@ -29,9 +29,9 @@ const SAY_AGAIN: Phrases = [
 
 /** Also for the last question, so nothing about a next one. */
 const MOVE_ON: Phrases = [
-  "Thank you! That one is done.",
-  "Got it, thank you. On we go.",
-  "Thanks for trying that. On we go.",
+  "Thank you! I'll keep that one for your grown-up to hear.",
+  "I'll save that one, so your grown-up can hear it.",
+  "Thanks! Your grown-up will listen to that one.",
 ];
 
 /** How a hint or an explanation begins, by what the child had just said. */
@@ -68,7 +68,7 @@ export function leadFor(
 ): string {
   switch (feedback) {
     case "yes":
-      return pick(YES, turn);
+      return [pick(YES, turn), text].filter(Boolean).join(" ");
     case "prove":
       return pick(PROVE, turn);
     case "once_more":
@@ -82,9 +82,10 @@ export function leadFor(
     case "step_answer":
     case "explain_again":
     case "answer": {
+      const heard = verdict === "unheard" ? "unclear" : verdict;
       const said =
-        verdict === "close" || verdict === "dont_know" || verdict === "unclear"
-          ? verdict
+        heard === "close" || heard === "dont_know" || heard === "unclear"
+          ? heard
           : "wrong";
       const phrases =
         said === "unclear" && isTyped

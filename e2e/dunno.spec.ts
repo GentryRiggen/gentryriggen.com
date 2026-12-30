@@ -125,7 +125,10 @@ test("pairs, plays a round, learns something, and carries on after a reload", as
   ];
   await look(page);
   await dontKnow(page).click();
-  await expect(page.getByText("Sent to your grown-up")).toBeVisible();
+  await expect(page.getByText("That’s a round!")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Another round" })
+  ).toBeVisible();
   expect(await micsOpen(page)).toBe(0);
   stub.round = view({ status: "approved", ask: null, index: 8, turn: 3 });
   await page.reload();

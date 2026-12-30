@@ -199,14 +199,19 @@ describe("what the children's app talks to", () => {
     await practice.quiz.answer(id, answer("one"));
     await practice.quiz.answer(id, answer("two"));
     expect(await round()).toMatchObject({ status: "waiting", ask: null });
-    expect(await practice.quiz.start("robin")).toMatchObject({
-      ok: false,
-      why: "waiting",
-    });
     await practice.sendBack("robin");
     expect(await round()).toMatchObject({ status: "redo", index: 0 });
     practice.approve("robin");
     expect(await round()).toMatchObject({ status: "approved" });
+    expect(await practice.quiz.start("robin")).toMatchObject({ ok: true });
+    expect(await round()).toMatchObject({ status: "open" });
+  });
+
+  it("doesn't keep them from another round", async () => {
+    const { practice, begin, round } = setUp();
+    const id = await begin();
+    await practice.quiz.answer(id, answer("one"));
+    await practice.quiz.answer(id, answer("two"));
     expect(await practice.quiz.start("robin")).toMatchObject({ ok: true });
     expect(await round()).toMatchObject({ status: "open" });
   });

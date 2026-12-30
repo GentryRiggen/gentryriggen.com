@@ -141,7 +141,7 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
     ...(round.lead && { lead: round.lead }),
     readPassageToThem: now?.ask.hearFirst === true,
     canType: mayType,
-    offerTyping: mayType && (now.item.unclear >= 2 || now.item.failures >= 1),
+    offerTyping: mayType && (now.item.unclear >= 1 || now.item.failures >= 1),
   };
 }
 
@@ -226,11 +226,28 @@ export function endedEarly(round: RoundDoc, now: number): RoundDoc {
   };
 }
 
+/** As much as is said on the way to the next question. */
+const SHORT_REASON = 16;
+
+/**
+ * Why it is right, in a sentence, when the question itself was just answered.
+ * Not after a check or a proof, whose answer is another one, and not after
+ * reading aloud, whose answer is what they have just read.
+ */
+function reasonFor({ question, item, ask }: Current): string {
+  if (item.stage.at !== "ask" || ask.expected.kind === "readAloud") return "";
+  const [first] = question.answer.match(/^.+?[.!?](?=\s|$)/) ?? [""];
+  return first.split(/\s+/).length <= SHORT_REASON ? first : "";
+}
+
 /** What the question itself says after this feedback. */
-function textFor(feedback: Feedback, { question, item }: Current): string {
+function textFor(feedback: Feedback, was: Current): string {
+  const { question, item } = was;
   const { stage } = item;
   const step = stage.at === "lesson" ? question.lesson.steps[stage.step] : null;
   switch (feedback) {
+    case "yes":
+      return reasonFor(was);
     case "hint":
       return step ? step.hint : question.hint;
     case "lesson":
