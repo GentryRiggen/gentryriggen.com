@@ -42,6 +42,28 @@ const LESSON_SUMS: Record<
     checks: ["3*7", "4*8"],
   },
   "fractions-6-001": { steps: ["8", "8-3", null], checks: [null, null] },
+  "add-subtract-1-002": {
+    steps: ["1+1", "2+2", "5+5"],
+    checks: ["4+4", "6+6"],
+  },
+  "add-subtract-2-001": {
+    steps: ["6-2", "4+3", "5+4-6"],
+    checks: ["6+2-5", "5+5-6"],
+  },
+  "word-problems-2-001": {
+    steps: ["5-4", "10-6", "9-7"],
+    checks: ["12-8", "10-3"],
+  },
+  "add-subtract-5-001": {
+    steps: ["500-498", "503-500", "304-296"],
+    checks: ["605-596", "401-389"],
+  },
+  // The last 2 sailors need a boat too; the last 2 wheels make no car.
+  "word-problems-6-001": {
+    steps: ["3*8", "26-24", "3+1"],
+    checks: ["(17-2)/3+1", "(30-2)/4"],
+  },
+  "time-money-6-001": { steps: ["60-40", "45-20", null], checks: [null, null] },
 };
 
 const fraction = (top: number, bottom: number): SpokenValue => ({
@@ -65,6 +87,10 @@ const VALUES: Record<string, SpokenValue> = {
   "fractions-6-001 step 3": fraction(3, 4),
   "fractions-6-001 check 1": fraction(5, 6),
   "fractions-6-001 check 2": fraction(2, 3),
+  "time-money-6-001": time(4, 25),
+  "time-money-6-001 step 3": time(4, 25),
+  "time-money-6-001 check 1": time(3, 20),
+  "time-money-6-001 check 2": time(6, 10),
 };
 
 /** Whether a choice is the right one, worked out from what it says. */
@@ -90,6 +116,11 @@ const least: Proof = (choice, ask) =>
   ask.choices!.every(
     (other) => other === choice || worth(other) > worth(choice)
   );
+/** "8 more" is what the sum says is added. */
+const adds =
+  (sum: string): Proof =>
+  ({ label }) =>
+    Number(/^(\d+) more$/.exec(label)?.[1]) === evaluateSum(sum);
 const nearestHundred =
   (n: number): Proof =>
   (choice) =>
@@ -120,6 +151,19 @@ const barShows =
     picture?.kind === "fractionBar" &&
     picture.shaded === top &&
     picture.parts === bottom;
+
+/** What a choice of coins is worth: 20 for "2 dimes", 10 for "a dime". */
+const centsOf = ({ label }: Choice): number => {
+  const [, count, coin] = /^(\d+|a) (penn|nickel|dime|quarter)/.exec(label)!;
+  const kind = coin === "penn" ? "penny" : coin;
+  return (
+    (count === "a" ? 1 : Number(count)) * CENTS[kind as keyof typeof CENTS]
+  );
+};
+const mostMoney: Proof = (choice, ask) =>
+  ask.choices!.every((c) => c === choice || centsOf(c) < centsOf(choice));
+const leastMoney: Proof = (choice, ask) =>
+  ask.choices!.every((c) => c === choice || centsOf(c) > centsOf(choice));
 
 /** The arithmetic behind every tapped math answer. */
 const TAPPED_MATH: Record<string, Proof> = {
@@ -177,10 +221,41 @@ const TAPPED_MATH: Record<string, Proof> = {
   "fractions-5-001 check 1": most,
   "fractions-5-001 check 2": least,
   "fractions-5-001 check 3": most,
+  "place-value-2-002": equals("46+10"),
+  "place-value-2-002 prove": equals("71+10"),
+  "place-value-2-002 step 1": equals("2+1"),
+  "place-value-2-002 step 3": equals("32+10"),
+  "place-value-2-002 check 1": equals("28+10"),
+  "place-value-2-002 check 2": equals("63+10"),
+  "place-value-2-002 check 3": equals("54-10"),
+  "time-money-2-002": mostMoney,
+  "time-money-2-002 prove": leastMoney,
+  "time-money-2-002 step 1": equals("10/1"),
+  "time-money-2-002 step 2": mostMoney,
+  "time-money-2-002 step 3": mostMoney,
+  "time-money-2-002 check 1": mostMoney,
+  "time-money-2-002 check 2": mostMoney,
+  "time-money-2-002 check 3": leastMoney,
+  "multiply-divide-5-002": adds("6*8-5*8"),
+  "multiply-divide-5-002 prove": adds("6*9-5*9"),
+  "multiply-divide-5-002 step 1": equals("3*6"),
+  "multiply-divide-5-002 step 2": equals("9*4"),
+  "multiply-divide-5-002 step 3": equals("6*7"),
+  "multiply-divide-5-002 check 1": equals("9*6"),
+  "multiply-divide-5-002 check 2": equals("3*8"),
+  "multiply-divide-5-002 check 3": equals("7*4"),
+  "fractions-5-002": equals("1/2"),
+  "fractions-5-002 prove": equals("1/2"),
+  "fractions-5-002 step 1": barShows(2, 4),
+  "fractions-5-002 step 2": equals("8/2"),
+  "fractions-5-002 step 3": equals("1/2"),
+  "fractions-5-002 check 1": equals("1/3"),
+  "fractions-5-002 check 2": equals("3/4"),
+  "fractions-5-002 check 3": equals("1"),
 };
 
 /** Tapped math asks about an idea, with no number to work out. */
-const NOT_SUMS = ["fractions-5-001 step 3"];
+const NOT_SUMS = ["fractions-5-001 step 3", "place-value-2-002 step 2"];
 
 type Side = "shaded" | "unshaded" | "all";
 
