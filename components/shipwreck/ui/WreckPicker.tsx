@@ -336,6 +336,13 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-sky-300 via-amber-200 to-amber-800",
     light: "sun",
   },
+  icecream: {
+    icon: "icecream",
+    word: "Hot, hot sun",
+    says: "the hottest day ever, and a ship that melts",
+    sky: "from-sky-400 via-pink-200 to-teal-500",
+    light: "sun",
+  },
 };
 
 /**
@@ -384,6 +391,10 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   arabia: {
     icon: "snag",
     words: "hits a hidden tree and sinks in minutes",
+  },
+  icecream: {
+    icon: "icecream",
+    words: "melts in the hot sun and turns into soup",
   },
 };
 

@@ -18,6 +18,7 @@ import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
 import { createCueScheduler, type BarCues, type WalkCueInput } from "./cues";
 import { createLeakyCues } from "./leakyCues";
+import { createMeltCues } from "./meltCues";
 import { onToyTap } from "@/lib/shipwreck/toys/taps";
 import { createToyCues } from "./toyCues";
 import { playToyTap } from "./toyVoices";
@@ -182,6 +183,7 @@ export function useShipwreckSound(
     };
 
     const leakyCues = createLeakyCues();
+    const meltCues = createMeltCues();
     const toyCues = createToyCues();
     const peopleCues = createPeopleCues();
     // (The scene clears its plan as each frame starts and sets it again:
@@ -254,7 +256,12 @@ export function useShipwreckSound(
         scene: peopleCues(
           splashing(s),
           toyCues(
-            leakyCues(s.track, stageSpec(s)),
+            meltCues(
+              leakyCues(s.track, stageSpec(s)),
+              s.track,
+              stageSpec(s),
+              s.snagRun
+            ),
             s.track,
             stageSpec(s),
             s.toys.ducks

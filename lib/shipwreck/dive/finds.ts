@@ -1651,6 +1651,56 @@ const WINTERHAVEN: readonly DiveFind[] = [
  * place, they count in both). She never sank, so where they lie by her is
  * ours. Counts [WP]; the shark [UPI].
  */
+/** The Ice Cream Ship's: made-up things, real facts. */
+const ICECREAM: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "ICE CREAM, in big white letters on soggy waffle.",
+    fact: "The US Navy's real ice cream barges cost about a million dollars each!",
+    where: { on: "hull", x: 13.6, y: 4.6, z: 4.7 },
+    look: "name",
+    inModel: true,
+    source: S.iceBarge,
+  },
+  {
+    id: "cone",
+    name: "A dropped cone",
+    line: "Oh no! Someone must have been very sad.",
+    fact: "No one is sure who made the first ice cream cone. But lots of people ate one at a big fair in St. Louis in 1904.",
+    where: { on: "floor", x: 12, y: 19 },
+    look: "cone",
+    source: S.iceCone,
+  },
+  {
+    id: "chocolate-cone",
+    name: "A chocolate cone",
+    line: "Still crunchy, even down here!",
+    fact: "In 1959 an ice cream maker in Italy worked out how to line a cone with chocolate, so the ice cream can't make it soggy.",
+    where: { on: "floor", x: -16, y: 21 },
+    look: "cone",
+    source: S.iceCone,
+  },
+  {
+    id: "spoon",
+    name: "A very big spoon",
+    line: "Who was going to eat with THIS?",
+    fact: "In 1942 the aircraft carrier Lexington was sinking. Before they left, her sailors scooped up the ice cream and carried it off in their helmets!",
+    where: { on: "floor", x: 26, y: -16 },
+    look: "spoon",
+    source: S.iceBarge,
+  },
+  {
+    id: "sprinkles",
+    name: "A box of sprinkles",
+    line: "The spare ones, for the cannons.",
+    fact: "In Britain sprinkles are called hundreds and thousands. In Boston they're jimmies!",
+    where: { on: "floor", x: -4, y: -20 },
+    look: "chest",
+    source: S.iceSprinkles,
+  },
+];
+
 const TOKIO: readonly DiveFind[] = [
   {
     id: "octopus",
@@ -1958,6 +2008,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   vasa: VASA,
   revenge: REVENGE,
   arabia: ARABIA,
+  icecream: ICECREAM,
   lexington: LEXINGTON,
   felicity: FELICITY,
   winterhaven: WINTERHAVEN,

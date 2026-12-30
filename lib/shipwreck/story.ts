@@ -15,6 +15,7 @@ import {
   fullNameOf,
   isGiant,
   MADE_UP,
+  madeUpWords,
   SAILING_TODAY,
   shortNameOf,
 } from "./ships/names";
@@ -75,6 +76,17 @@ import {
   snagRunIn,
   type SnagMomentKind,
 } from "./snagWords";
+import {
+  ICECREAM_HISTORY,
+  ICECREAM_NOTE,
+  isMeltMoment,
+  meltCaption,
+  meltCrossoverEnd,
+  meltEnd,
+  meltMoments,
+  meltRunIn,
+  type MeltMomentKind,
+} from "./meltWords";
 import { KRAKEN_STORY, KRAKEN_TRUTH, krakenEnd } from "./kraken/words";
 import { VASA_MAST_TRUCK_Z } from "./ships/vasa";
 import { LEXINGTON_TIMES, LEX_EXPLOSION } from "./ships/lexington";
@@ -477,6 +489,15 @@ export function storyOf(
       realLabel: "The real morning",
     };
   if (ship.kraken) return KRAKEN_STORY;
+  // The hot day (the Ice Cream Ship's).
+  if (ship.cause === "melt")
+    return {
+      cause: "the first drip",
+      justHit: "Drip, drip, drip",
+      justBefore: "Out in the sunshine",
+      period: "afternoon",
+      realLabel: "The hot day",
+    };
   // The snag (the Arabia's evening).
   if (ship.cause === "snag")
     return {
@@ -605,6 +626,12 @@ export function runInCaption(
   // The wind (the Vasa's afternoon, R6): out across the harbour under
   // sail, crowds on the shore.
   if (ship.cause === "gust") return gustRunIn(ship, t);
+  if (ship.cause === "melt")
+    return meltRunIn(
+      { id: ship.id ?? "icecream", name: ship.name ?? "ship" },
+      t,
+      ship.preRollS
+    );
   // The snag (the Arabia's evening): up the river under steam.
   if (ship.cause === "snag")
     return snagRunIn(
@@ -742,7 +769,7 @@ function sideWord(side: "port" | "starboard"): string {
  */
 function madeUpNote(...ships: Pick<ShipSpec, "id" | "name">[]): string | null {
   const made = ships.find((s) => MADE_UP.has(s.id));
-  return made ? `${TheShip(made)} is a made-up ship from a film.` : null;
+  return made ? `${TheShip(made)} is ${madeUpWords(made.id)}.` : null;
 }
 
 /**
@@ -1161,6 +1188,11 @@ export function captionText(
   if (ship.cause === "gust") return gustCaption(event, ship, ctx);
   // (The kraken's own lines are the fight's: `kraken/words.ts`.)
   if (ship.kraken) return null;
+  if (ship.cause === "melt")
+    return meltCaption(event, ship, {
+      ...ctx,
+      dry: ctx.openings?.length === 0,
+    });
   if (ship.cause === "snag")
     return snagCaption(event, ship, {
       ...ctx,
@@ -2361,7 +2393,8 @@ export type WaveMomentKind =
   | CarFireMomentKind
   | LeakyMomentKind
   | BarMomentKind
-  | SnagMomentKind;
+  | SnagMomentKind
+  | MeltMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -2400,7 +2433,8 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     isCarFireMoment(kind) ||
     isLeakyMoment(kind) ||
     isBarMoment(kind) ||
-    isSnagMoment(kind)
+    isSnagMoment(kind) ||
+    isMeltMoment(kind)
   );
 }
 
@@ -2643,6 +2677,8 @@ export function captionEventsBetween(
   for (const m of leakyMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of snagMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of meltMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of ship.kraken ? [] : barMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
@@ -3891,6 +3927,7 @@ export type MarkKind =
   | "gust"
   | "sandbar"
   | "snag"
+  | "icecream"
   | "ports"
   | "fire";
 
@@ -4006,6 +4043,14 @@ const SNAG_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
   collision: ["snag", "At the hidden tree"],
   "boat-lowered": ["boat", "Boats to the shore"],
   "lights-out": ["lights", "Lights out"],
+  "stern-under": ["sinks", "Sinks"],
+  sheltered: ["shelter", "Safe"],
+};
+
+/** The hot day's marks (the Ice Cream Ship's). */
+const MELT_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  collision: ["icecream", "The first drip"],
+  "boat-lowered": ["boat", "Everybody gets off"],
   "stern-under": ["sinks", "Sinks"],
   sheltered: ["shelter", "Safe"],
 };
@@ -4229,13 +4274,15 @@ export function timelineMarks(
                 ? (ship.kraken ? KRAKEN_MARK_OF : BAR_MARK_OF)[e.kind]
                 : ship.cause === "snag"
                   ? SNAG_MARK_OF[e.kind]
-                  : ship.cause === "bomb"
-                    ? BOMB_MARK_OF[e.kind]
-                    : ship.cause === "airstrike"
-                      ? strikeMarkOf(e)
-                      : river
-                        ? riverMarkOf(e.kind, track)
-                        : MARK_OF[e.kind];
+                  : ship.cause === "melt"
+                    ? MELT_MARK_OF[e.kind]
+                    : ship.cause === "bomb"
+                      ? BOMB_MARK_OF[e.kind]
+                      : ship.cause === "airstrike"
+                        ? strikeMarkOf(e)
+                        : river
+                          ? riverMarkOf(e.kind, track)
+                          : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (
       e.kind === "torpedo-hit" &&
@@ -4361,6 +4408,7 @@ export const MARK_PRIORITY: Record<MarkKind, number> = {
   gust: 2,
   sandbar: 2,
   snag: 2,
+  icecream: 2,
   ports: 2,
   fire: 2,
   iceberg: 1,
@@ -5081,7 +5129,8 @@ export function endWords(
       ship.cause !== "crushed" &&
       ship.cause !== "leaky" &&
       ship.cause !== "sandbar" &&
-      ship.cause !== "snag"
+      ship.cause !== "snag" &&
+      ship.cause !== "melt"
         ? {
             ...crossed,
             lines: [
@@ -5101,7 +5150,9 @@ export function endWords(
         ? REVENGE_NOTE
         : ship.id === "arabia"
           ? ARABIA_NOTE
-          : null);
+          : ship.id === "icecream"
+            ? ICECREAM_NOTE
+            : null);
     if (!today) return end;
     const last = end.lines.length - 1;
     return {
@@ -5130,6 +5181,7 @@ export function endWords(
     };
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
+  if (ship.cause === "melt") return { outcome, ...meltEnd(track, ctx) };
   if (ship.cause === "snag") return { outcome, ...snagEnd(track, ctx) };
   if (ship.cause === "sandbar") return { outcome, ...barEnd(track, ctx) };
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
@@ -6065,6 +6117,15 @@ function crossoverEnd(
           ],
         };
   }
+  // The hot day (the Ice Cream Ship's).
+  if (ship.cause === "melt") {
+    const end = meltCrossoverEnd(track, name, ctx);
+    return {
+      outcome,
+      title: end.title,
+      lines: [end.line, `${end.real} ${different}`],
+    };
+  }
   // The snag (the Arabia's evening).
   if (ship.cause === "snag") {
     const end = snagCrossoverEnd(track, name, ctx);
@@ -6610,6 +6671,7 @@ export function historyNote(
   if (ship.id === "winterhaven") return LEAKY_HISTORY;
   if (ship.id === "revenge") return REVENGE_HISTORY;
   if (ship.id === "arabia") return ARABIA_HISTORY;
+  if (ship.id === "icecream") return ICECREAM_HISTORY;
   if (ship.id === "felicity")
     return "What really happened: the fire began on 16 February 2022, and the crew were flown to the island of Faial. Tugs sprayed the ship and took her in tow, but on 1 March she leaned over in rough seas and sank. Nobody has ever visited her wreck.";
   if (ship.id === "triumph")

@@ -87,7 +87,8 @@ export function bedTargets(s: BedState, on: boolean) {
   // engines following her way (stopped at 3:12 PM), her fire's roar.
   const carrier = s.ship === "lexington";
   // The $1 Yacht's quarry lake: a day bed, still water, no engines.
-  const lake = s.ship === "winterhaven";
+  // (The Ice Cream Ship's hot afternoon: as quiet.)
+  const lake = s.ship === "winterhaven" || s.ship === "icecream";
   const day =
     s.ship === "lusitania" ||
     storm ||

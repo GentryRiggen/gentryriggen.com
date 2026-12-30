@@ -123,7 +123,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
     const spec = getShip(item.shipId);
     const madeUp = MADE_UP.has(spec.id);
     const lines: string[] = [];
-    if (madeUp)
+    if (spec.id === "icecream")
+      lines.push(
+        "A made-up ship of waffle cone. The US Navy really had a floating ice cream factory, though!"
+      );
+    else if (madeUp)
       lines.push(
         "A made-up ship from a film: this is the game's size for her."
       );

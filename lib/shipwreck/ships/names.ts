@@ -16,6 +16,7 @@ const SHORT_NAME: Partial<Record<ShipId, string>> = {
   // she was called by, as the Triumph's.
   doria: "Doria",
   revenge: "Revenge",
+  icecream: "Ice Cream",
 };
 
 export function shortNameOf(spec: Pick<ShipSpec, "id" | "name">): string {
@@ -51,7 +52,13 @@ export function subNameOf(spec: Pick<ShipSpec, "id">): string | undefined {
 }
 
 /** Ships that never sailed: they say so, with no year (R1). */
-export const MADE_UP: ReadonlySet<ShipId> = new Set(["poseidon"]);
+export const MADE_UP: ReadonlySet<ShipId> = new Set(["poseidon", "icecream"]);
+
+/** What a made-up ship is, in a few words (the Poseidon is from a film; the
+ *  Ice Cream Ship is this game's own). */
+export function madeUpWords(id: ShipId): string {
+  return id === "poseidon" ? "a made-up ship from a film" : "a made-up ship";
+}
 
 /** Real ships sailing today: they have never sunk, and say so (R6). */
 export const SAILING_TODAY: ReadonlySet<ShipId> = new Set([

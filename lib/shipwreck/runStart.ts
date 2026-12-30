@@ -216,7 +216,8 @@ export function runStart(
   // A snag's What ifs (the Arabia's; her real evening: full ahead, straight
   // at the tree, no walls across her hold).
   const snag =
-    runSpec.cause === "snag"
+    // (And a melt's: the sun, the umbrella, the chocolate.)
+    runSpec.cause === "snag" || runSpec.cause === "melt"
       ? {
           slowIn: mode === "whatif" && choice.slowIn === true,
           steerClear: mode === "whatif" && choice.steerClear === true,

@@ -70,6 +70,8 @@ export const FIND_COLOR: Record<FindLook, number> = {
   toyBrick: 0xe3231b,
   toyOctopus: 0xe0338f,
   toyDragon: 0x27b34f,
+  cone: 0xe0a050,
+  spoon: 0xc9d2da,
 };
 
 /** The glow's colour: a soft warm gold. */
@@ -448,6 +450,36 @@ function toy(kind: "brick" | "octopus" | "dragon"): BufferGeometry {
   return merge([put(g, [0, 0.1, 0], [0, 0, 0], [0.22, 0.22, 0.22])]);
 }
 
+/** A dropped cone, lying in the sand, its scoop beside its rim. */
+function iceCreamCone(): BufferGeometry {
+  return merge([
+    put(
+      new CylinderGeometry(0.42, 0.05, 1.3, 14),
+      [0, 0.38, 0],
+      [0, 0, Math.PI / 2 - 0.25]
+    ),
+    put(new IcosahedronGeometry(0.5, 2), [-0.78, 0.4, 0]),
+    put(
+      new TorusGeometry(0.44, 0.09, 6, 16),
+      [-0.6, 0.52, 0],
+      [0, Math.PI / 2, -0.25]
+    ),
+  ]);
+}
+
+/** A spoon as long as a bed, stuck in the sand by its handle. */
+function spoon(): BufferGeometry {
+  return merge([
+    put(new CylinderGeometry(0.05, 0.08, 1.5, 8), [0, 0.7, 0], [0, 0, 0.3]),
+    put(
+      new IcosahedronGeometry(0.36, 2),
+      [-0.33, 1.72, 0],
+      [0, 0, 0.3],
+      [0.8, 1.25, 0.28]
+    ),
+  ]);
+}
+
 const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   anchor,
   propeller,
@@ -482,6 +514,8 @@ const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   toyBrick: () => toy("brick"),
   toyOctopus: () => toy("octopus"),
   toyDragon: () => toy("dragon"),
+  cone: iceCreamCone,
+  spoon,
 };
 
 /** Builds a look's shape (the caller owns and disposes it). */

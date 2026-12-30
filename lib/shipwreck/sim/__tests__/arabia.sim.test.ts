@@ -99,6 +99,7 @@ describe("the steamboat Arabia", () => {
     winterhaven: "sank",
     tokio: "floated",
     revenge: "aground",
+    icecream: "sank",
   };
   it("plays to an end in every other wreck", () => {
     for (const w of WRECK_IDS.filter(

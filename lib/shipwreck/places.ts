@@ -57,6 +57,7 @@ import { elizabeth, elizabethComp } from "./ships/elizabeth";
 import { mary, maryComp } from "./ships/mary";
 import { VASA_HOLD, VASA_STEM_X, VASA_STERN_X, vasa } from "./ships/vasa";
 import { ARABIA_CHIMNEY, ARABIA_WHEEL, arabia } from "./ships/arabia";
+import { icecream } from "./ships/icecream";
 import { REVENGE_HOLD, REVENGE_STERN_X, revenge } from "./ships/revenge";
 import { lexington, lexingtonComp } from "./ships/lexington";
 import {
@@ -332,6 +333,12 @@ export const REVENGE_PLACE_IDS = [
 ] as const;
 
 /** The Arabia's places. */
+export const ICECREAM_PLACE_IDS = [
+  "cherry",
+  "shake",
+  "scoop-room",
+  "freezer",
+] as const;
 export const ARABIA_PLACE_IDS = [
   "pilothouse",
   "paddlewheel",
@@ -369,7 +376,8 @@ export type PlaceId =
   | (typeof FELICITY_PLACE_IDS)[number]
   | (typeof WINTERHAVEN_PLACE_IDS)[number]
   | (typeof REVENGE_PLACE_IDS)[number]
-  | (typeof ARABIA_PLACE_IDS)[number];
+  | (typeof ARABIA_PLACE_IDS)[number]
+  | (typeof ICECREAM_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -2490,6 +2498,53 @@ export const ARABIA_PLACES: Record<(typeof ARABIA_PLACE_IDS)[number], Place> = {
   },
 };
 
+/** The Ice Cream Ship's places (made up; the facts are real). */
+export const ICECREAM_PLACES: Record<
+  (typeof ICECREAM_PLACE_IDS)[number],
+  Place
+> = {
+  cherry: {
+    id: "cherry",
+    label: "The Cherry",
+    fact: "The cherry on top! Cherries grow on trees, and each one has a hard stone inside. Don't bite it!",
+    at: [0.4, 0, 17],
+    floorZ: 15.6,
+    compartmentId: null,
+    interior: false,
+    view: [9, 12, 5],
+  },
+  shake: {
+    id: "shake",
+    label: "Milkshake",
+    fact: "A milkshake is just ice cream and milk, whizzed round very fast. This one is as tall as a giraffe!",
+    at: [17.2, 0, 11],
+    floorZ: 8,
+    compartmentId: null,
+    interior: false,
+    view: [10, 11, 3],
+  },
+  "scoop-room": {
+    id: "scoop-room",
+    label: "Scoop Room",
+    fact: "In World War II the US Navy had a real floating ice cream factory. It made about 10 gallons every seven minutes!",
+    at: [-5, 0, 2],
+    floorZ: 0.4,
+    compartmentId: icecream.compartments[1].id,
+    interior: true,
+    view: [-7, 14, 5],
+  },
+  freezer: {
+    id: "freezer",
+    label: "Freezer",
+    fact: "Ice cream has to stay colder than water's freezing point, or it goes soft. That's why it melts so fast in the sun.",
+    at: [-14, 0, 2],
+    floorZ: 0.4,
+    compartmentId: icecream.compartments[0].id,
+    interior: true,
+    view: [-10, 13, 5],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -2524,6 +2579,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   tokio: TOKIO_PLACE_IDS.map((id) => TOKIO_PLACES[id]),
   revenge: REVENGE_PLACE_IDS.map((id) => REVENGE_PLACES[id]),
   arabia: ARABIA_PLACE_IDS.map((id) => ARABIA_PLACES[id]),
+  icecream: ICECREAM_PLACE_IDS.map((id) => ICECREAM_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

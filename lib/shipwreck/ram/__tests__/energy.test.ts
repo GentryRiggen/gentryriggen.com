@@ -389,12 +389,12 @@ describe("the calibration (R11)", () => {
   });
 });
 
-describe("a weak hull (the $1 Yacht's, `ShipSpec.ramHull`)", () => {
-  it("is hers alone: every other ship keeps Minorsky's line", () => {
+describe("a weak hull (the $1 Yacht's and the Ice Cream Ship's, `ShipSpec.ramHull`)", () => {
+  it("is theirs alone: every other ship keeps Minorsky's line", () => {
     for (const id of SHIP_IDS)
       expect([id, SHIPS[id].ramHull !== undefined]).toEqual([
         id,
-        id === "winterhaven",
+        id === "winterhaven" || id === "icecream",
       ]);
     expect(ramTargetAt(olympic, 0, 0).weakHull).toBeUndefined();
     expect(damagedSteelM3(MINORSKY_MJ0)).toBe(0);

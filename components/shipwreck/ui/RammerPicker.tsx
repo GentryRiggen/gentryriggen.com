@@ -3,7 +3,7 @@
 import { useId, useRef, type KeyboardEvent } from "react";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
-import { MADE_UP, shortNameOf } from "@/lib/shipwreck/ships/names";
+import { MADE_UP, madeUpWords, shortNameOf } from "@/lib/shipwreck/ships/names";
 import type { ShipId } from "@/lib/shipwreck/ships/types";
 import Icon from "./Icon";
 import ShipThumb from "./ShipThumb";
@@ -30,6 +30,8 @@ interface RammerPickerProps {
 
 const OPTIONS: readonly RammerKind[] = ["hawke", ...SHIP_IDS];
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** Spoken, for each choice. */
 function sayOf(id: RammerKind, self: boolean): string {
   if (id === "hawke")
@@ -37,7 +39,7 @@ function sayOf(id: RammerKind, self: boolean): string {
   const s = getShip(id);
   if (self) return `The ${s.name}: she can't bump into herself!`;
   return MADE_UP.has(id)
-    ? `The ${s.name}, a made-up ship from a film, bumps into her`
+    ? `The ${s.name}, ${madeUpWords(id)}, bumps into her`
     : `The ${s.name} bumps into her`;
 }
 
@@ -47,7 +49,7 @@ export function rammerHelp(rammer: RammerKind): string {
     return "HMS Hawke bumps into her, just like the real afternoon.";
   const s = getShip(rammer);
   const made = MADE_UP.has(rammer)
-    ? ` The ${shortNameOf(s)} is a made-up ship from a film.`
+    ? ` The ${shortNameOf(s)} is ${madeUpWords(rammer)}.`
     : "";
   return `The ${shortNameOf(s)} bumps into her. The game's physics decides what happens!${made}`;
 }
@@ -150,11 +152,14 @@ export default function RammerPicker({
                 {madeUp && (
                   <span
                     role="img"
-                    aria-label="A made-up ship from a film"
+                    aria-label={capital(madeUpWords(id))}
                     data-testid={`shipwreck-rammer-made-up-${id}`}
                     className="inline-flex"
                   >
-                    <Icon name="film-strip" className="size-3.5" />
+                    <Icon
+                      name={id === "icecream" ? "icecream" : "film-strip"}
+                      className="size-3.5"
+                    />
                   </span>
                 )}
                 {id === "hawke" ? "HMS Hawke" : shortNameOf(getShip(id))}

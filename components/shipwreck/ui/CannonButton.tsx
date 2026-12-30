@@ -6,16 +6,22 @@ import type { KrakenDefence } from "@/lib/shipwreck/kraken/ships";
 import Icon, { type IconName } from "./Icon";
 import { BIG_BUTTON } from "./styles";
 
+/** (The Ice Cream Ship's cannons are only for fun.) */
+type Defence = KrakenDefence | "sprinkles";
+
 /** What she fights with: the button's picture, its words, and the few that
  *  fit on a phone held upright. */
-const WORDS: Record<
-  KrakenDefence,
-  { icon: IconName; label: string; short: string }
-> = {
-  cannons: { icon: "cannon", label: "Fire the cannons!", short: "Fire!" },
-  rockets: { icon: "rocket", label: "Fire the rockets!", short: "Rockets!" },
-  hoses: { icon: "hose", label: "Spray the hoses!", short: "Spray!" },
-};
+const WORDS: Record<Defence, { icon: IconName; label: string; short: string }> =
+  {
+    cannons: { icon: "cannon", label: "Fire the cannons!", short: "Fire!" },
+    rockets: { icon: "rocket", label: "Fire the rockets!", short: "Rockets!" },
+    sprinkles: {
+      icon: "sparkle",
+      label: "Fire the sprinkles!",
+      short: "Sprinkles!",
+    },
+    hoses: { icon: "hose", label: "Spray the hoses!", short: "Spray!" },
+  };
 
 /**
  * "Fire the cannons!" (the Queen Anne's Revenge), or what a ship has
@@ -25,7 +31,7 @@ const WORDS: Record<
 export default function CannonButton({
   defence = "cannons",
 }: {
-  defence?: KrakenDefence;
+  defence?: Defence;
 }) {
   const isReady = useStore(cannonStore, (s) => s.isReady);
   const isBusy = useStore(cannonStore, (s) => s.isBusy);

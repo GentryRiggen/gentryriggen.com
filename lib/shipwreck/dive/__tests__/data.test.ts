@@ -244,6 +244,7 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
     "axe",
     "doll",
   ],
+  icecream: ["name", "cone", "chocolate-cone", "spoon", "sprinkles"],
 };
 
 /**
@@ -311,6 +312,9 @@ function specSources(): Set<string> {
       block(read("2026-12-28-shipwreck-revenge-design.md"), "## Sources")
     ),
     ...urls(block(read("2026-12-29-shipwreck-arabia-design.md"), "## Sources")),
+    ...urls(
+      block(read("2026-12-30-shipwreck-icecream-design.md"), "## Sources")
+    ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
     ),

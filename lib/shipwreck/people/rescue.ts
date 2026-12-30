@@ -102,6 +102,8 @@ const SMALL_BOATS: readonly WreckId[] = [
   "revenge",
   // A river 4.7 m deep, the bank close by.
   "arabia",
+  // Only banana boats out here.
+  "icecream",
 ];
 
 /** Who could come for a ship's people, best first (never herself). */

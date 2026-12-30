@@ -51,6 +51,7 @@ import { felicity } from "@/lib/shipwreck/ships/felicity";
 import { tokio } from "@/lib/shipwreck/ships/tokio";
 import { winterhaven } from "@/lib/shipwreck/ships/winterhaven";
 import { arabia } from "@/lib/shipwreck/ships/arabia";
+import { icecream } from "@/lib/shipwreck/ships/icecream";
 import { revenge } from "@/lib/shipwreck/ships/revenge";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
@@ -457,6 +458,19 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     "boat-deck": { pos: [-1.9, 7.6, -1.6], target: [1.5, 4.7, 0.1] },
     decks: { pos: [-3, 4, 11], target: [-2, 2.2, 0] },
   },
+  // The Ice Cream Ship: 45 m, her cherry 17 m over her keel.
+  icecream: {
+    bow: { pos: [38, 15, 40], target: [1, 7.5, 0] },
+    "bow-port": { pos: [38, 15, -40], target: [1, 7.5, 0] },
+    stern: { pos: [-42, 15, 32], target: [-2, 7.5, 0] },
+    side: { pos: [0, 9, 60], target: [0, 8.5, 0] },
+    "side-port": { pos: [0, 9, -60], target: [0, 8.5, 0] },
+    top: { pos: [0, 75, 4], target: [0, 0, 0] },
+    decks: { pos: [22, 15, 20], target: [3, 9, 0] },
+    "bow-close": { pos: [34, 9, 18], target: [16, 7, 0] },
+    "stern-close": { pos: [-32, 12, 13], target: [-16, 8, 0] },
+    astern: { pos: [-46, 11, 0], target: [-10, 8, 0] },
+  },
   // The steamboat Arabia: 52 m, her chimneys 18 m over her keel. "funnel" is
   // a wheel box, "decks" her foredeck and boilers.
   arabia: {
@@ -665,7 +679,9 @@ function shipFromUrl(): ShipSpec {
                                                           ? revenge
                                                           : id === "arabia"
                                                             ? arabia
-                                                            : titanic;
+                                                            : id === "icecream"
+                                                              ? icecream
+                                                              : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

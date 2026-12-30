@@ -113,6 +113,8 @@ export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
     case "carfire":
     // The $1 Yacht: her leaks are far under the water, and small.
     case "leaky":
+    // The hot day: soggy, not torn.
+    case "melt":
       return null;
   }
 }

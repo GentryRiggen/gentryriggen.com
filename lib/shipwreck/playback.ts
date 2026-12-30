@@ -31,6 +31,7 @@ import {
   type KrakenRun,
 } from "./kraken/run";
 import { sandbarRun, type SandbarChoice } from "./ships/sandbar";
+import { meltRun } from "./ships/melt";
 import { snagRun, type SnagChoice } from "./ships/snag";
 import {
   isRamMode,
@@ -452,6 +453,8 @@ export interface PlaybackState {
    */
   barRun: SandbarChoice | null;
   /**
+   * (A melt's too, the Ice Cream Ship's: the same three switches,
+   * `meltRun`.)
    * A snag story's run (the Arabia's): her speed, her way and her walls
    * (`snagRun`), so the scene lays the tree where the sim has it. Null for
    * the other stories.
@@ -1272,7 +1275,8 @@ export function startSpeed(spec: ShipSpec): Speed {
   return spec.cause === "storm" ||
     spec.cause === "wave" ||
     spec.cause === "sandbar" ||
-    spec.cause === "snag"
+    spec.cause === "snag" ||
+    spec.cause === "melt"
     ? STORM_START_SPEED
     : START_SPEED;
 }
@@ -1485,8 +1489,10 @@ export function createPlaybackStore(
           ? airstrikeRun(spec, calmGiven, likeStory ? {} : run).openings
           : spec.snag
             ? snagRun(spec, calmGiven, likeStory ? {} : run).openings
-            : // A sandbar's What ifs open her less, or not at all.
-              sandbarRun(spec, calmGiven, likeStory ? {} : run).openings;
+            : spec.cause === "melt"
+              ? meltRun(spec, calmGiven, likeStory ? {} : run).openings
+              : // A sandbar's What ifs open her less, or not at all.
+                sandbarRun(spec, calmGiven, likeStory ? {} : run).openings;
         const openings = shownGiven.filter(
           (o): o is Opening => !isDeckOpening(o)
         );
@@ -1522,6 +1528,7 @@ export function createPlaybackStore(
           spec.cause === "airstrike" ||
           spec.cause === "sandbar" ||
           spec.cause === "snag" ||
+          spec.cause === "melt" ||
           spec.cause === "leaky" ||
           steeringWorks ||
           (openings.length > 0 && openings.some((o) => (o.t ?? 0) <= 0))
@@ -1588,7 +1595,7 @@ export function createPlaybackStore(
             ? { calmTow: !likeStory && run.calmTow === true }
             : null,
           snagRun:
-            spec.cause === "snag"
+            spec.cause === "snag" || spec.cause === "melt"
               ? {
                   slowIn: !likeStory && run.slowIn === true,
                   steerClear: !likeStory && run.steerClear === true,

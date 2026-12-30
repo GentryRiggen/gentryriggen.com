@@ -85,8 +85,9 @@ const BY_SHARE_LAST = -1e9;
  *  Carnival Triumph, 1.43, where the Storstad's name climbs over the
  *  Carpathia's; eight from the Lexington, 1.61, whose row crowds the
  *  Storstad's name standing up on a wide screen; ten from the Queen Anne's
- *  Revenge, 1.88, the third little ship at its end). */
-const MAX_LIFTS = 10;
+ *  Revenge, 1.88, the third little ship at its end; twelve from the Ice
+ *  Cream Ship, 1.104, the fifth). */
+const MAX_LIFTS = 12;
 
 /** The oldest ship in the whole row (the Vasa, 1628, 1.55: three
  *  centuries older than the rest, so she is named wherever she is on
@@ -109,8 +110,8 @@ function oldestShip(placed: readonly Placed[]): string | null {
 /** How many of the shortest ships are always named: the Endurance, and
  *  since the $1 Yacht (17 m) and the Queen Anne's Revenge (27 m) took her
  *  place at the row's end, all three; the Endurance still, with the Arabia
- *  (52 m) in line before her, 1.102. */
-const SHORTEST_NAMED = 4;
+ *  (52 m) in line before her, 1.102; the Ice Cream Ship (40 m), 1.104. */
+const SHORTEST_NAMED = 5;
 
 /** The shortest ships in the whole row, on screen or not (a ship's length
  *  is the longer side of her boxes, lying or standing). */

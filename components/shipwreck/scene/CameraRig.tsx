@@ -75,6 +75,7 @@ import { tokioBridgeView, tokioSternView } from "./toyShots";
 import { vasaBridgeView, vasaSternView } from "./vasaShots";
 import { revengeBridgeView, revengeSternView } from "./revengeShots";
 import { arabiaBridgeView, arabiaSternView } from "./arabiaShots";
+import { icecreamBridgeView, icecreamSternView } from "./icecreamShots";
 import { lexingtonBridgeView, lexingtonSternView } from "./coralShots";
 import {
   asphaltBridgeView,
@@ -843,17 +844,19 @@ export default function CameraRig({
                                       ? "vasa-sail"
                                       : story === "arabia"
                                         ? "snag-steam"
-                                        : story === "revenge"
-                                          ? "bar-sail"
-                                          : story === "arizona"
-                                            ? "pearl-morning"
-                                            : story === "lexington"
-                                              ? "coral-fleet"
-                                              : story === "felicity"
-                                                ? "cars-calm"
-                                                : story === "winterhaven"
-                                                  ? "quarry-float"
-                                                  : "establishing";
+                                        : story === "icecream"
+                                          ? "melt-sail"
+                                          : story === "revenge"
+                                            ? "bar-sail"
+                                            : story === "arizona"
+                                              ? "pearl-morning"
+                                              : story === "lexington"
+                                                ? "coral-fleet"
+                                                : story === "felicity"
+                                                  ? "cars-calm"
+                                                  : story === "winterhaven"
+                                                    ? "quarry-float"
+                                                    : "establishing";
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
         // People splashing in: beside them for that minute (1.78).
@@ -1274,6 +1277,7 @@ function bridgeView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "vasa") return vasaBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "revenge") return revengeBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "arabia") return arabiaBridgeView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "icecream") return icecreamBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "lexington") return lexingtonBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltBridgeView(ctx);
@@ -1348,6 +1352,7 @@ function sternView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "vasa") return vasaSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "revenge") return revengeSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "arabia") return arabiaSternView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "icecream") return icecreamSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "lexington") return lexingtonSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltSternView(ctx);

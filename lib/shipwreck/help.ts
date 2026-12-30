@@ -62,6 +62,8 @@ const TIME_LINE =
 
 /** What each livery was, in a young player's words. */
 const LIVERY_WORDS: Readonly<Record<string, string>> = {
+  waffle:
+    "Crispy waffle cone with pink strawberry icing. She's made up, so nobody can say she's the wrong flavour.",
   "tokio-1997":
     "Her real colours: a black hull with a red bottom, a white house, and a bright orange funnel and mast. A photograph from 1988 shows her like this.",
   "steamboat-1856":
@@ -173,6 +175,10 @@ const FUN_WORDS =
 const YACHT_FUN_WORDS =
   "Just for fun: the real boat was plain white, and a bit scuffed. A fancy paint job would have cost a lot more than one dollar.";
 
+/** The Ice Cream Ship's: they are flavours. */
+const FLAVOUR_WORDS =
+  "Just for fun: the same ship in another flavour. This one melts too.";
+
 /** What the paint brush says when tapped: the livery she is in now. */
 export function liveryHelp(ship: ShipSpec, id: string | null): Help | null {
   const now = resolveLivery(ship, id);
@@ -183,7 +189,11 @@ export function liveryHelp(ship: ShipSpec, id: string | null): Help | null {
     lines: [
       livery.fun
         ? ((ship.id === "lexington" ? CARRIER_FUN_WORDS[livery.id] : null) ??
-          (ship.id === "winterhaven" ? YACHT_FUN_WORDS : FUN_WORDS))
+          (ship.id === "winterhaven"
+            ? YACHT_FUN_WORDS
+            : ship.id === "icecream"
+              ? FLAVOUR_WORDS
+              : FUN_WORDS))
         : (LIVERY_WORDS[livery.id] ??
           `${ship.name} as she was in ${livery.year}.`),
       "Tap another paint to compare.",
@@ -1261,6 +1271,76 @@ function sandbarHelp(
   }
 }
 
+/** The hot day's cards (the Ice Cream Ship's, or a ship in it). */
+function meltHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "icecream";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame, ship) : undefined,
+        lines: [
+          "How much sea has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
+          "Soggy waffle lets water through, just like a cone you eat too slowly.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "The front fills up faster when the soggy places there are bigger.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "The water inside runs down to the low side, and that makes her lean more.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          own
+            ? "How much power is left for her motor and her freezer. She could really use that freezer."
+            : "How much of her lights and machinery still have power.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "The Ice Cream Ship is made of waffle cone. It's a very hot day, and she starts to melt. Nobody gets hurt."
+            : `The Ice Cream Ship melted on a very hot day. Here the ${ship.name} is in her place.`,
+          ...(own ? ["Fire the sprinkle cannons as often as you like!"] : []),
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast time goes: ×1 is real time.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the deck, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
 /** The snag's cards (the Arabia's evening, or a ship in it). */
 function snagHelp(
   topic: HelpTopic,
@@ -2007,6 +2087,7 @@ export function helpFor(
   if (ship.cause === "gust") return gustHelp(topic, frame, ship);
   if (ship.kraken) return krakenHelp(topic, frame, ship);
   if (ship.cause === "sandbar") return sandbarHelp(topic, frame, ship);
+  if (ship.cause === "melt") return meltHelp(topic, frame, ship);
   if (ship.cause === "snag") return snagHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "airstrike") return airstrikeHelp(topic, frame, ship);

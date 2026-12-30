@@ -1417,6 +1417,7 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   tokio: {},
   revenge: {},
   arabia: {},
+  icecream: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

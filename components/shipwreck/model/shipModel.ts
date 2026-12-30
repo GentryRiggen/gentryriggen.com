@@ -46,6 +46,7 @@ import { olympicRecipe, type OlympicPaint } from "./olympicRecipe";
 import { poseidonRecipe } from "./poseidonRecipe";
 import { heritageRecipe } from "./heritageRecipe";
 import { asphaltRecipe } from "./asphaltRecipe";
+import { icecreamRecipe } from "./icecreamRecipe";
 import { iconRecipe } from "./iconRecipe";
 import { triumphRecipe } from "./triumphRecipe";
 import { isIconClass } from "@/lib/shipwreck/ships/icon";
@@ -393,9 +394,14 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                                               ? arabiaRecipe(
                                                                   spec
                                                                 )
-                                                              : titanicRecipe(
-                                                                  spec
-                                                                );
+                                                              : spec.id ===
+                                                                  "icecream"
+                                                                ? icecreamRecipe(
+                                                                    spec
+                                                                  )
+                                                                : titanicRecipe(
+                                                                    spec
+                                                                  );
     byLivery.set(key, r);
   }
   return r;
@@ -595,6 +601,7 @@ function rigRun(
 export const RIG_WIRES_LET_GO = "wiresLetGo";
 
 const rigM = new Matrix4();
+const rigN = new Matrix4();
 const rigNone = new Matrix4().makeScale(0, 0, 0);
 const rigPivot = new Matrix4();
 const rigV = new Vector3();
@@ -640,8 +647,15 @@ function syncRigRun(run: RigRun): void {
   run.letGo = letGo;
   if (run.paint && run.rest.length > 0) {
     moveRun(run.rest, run.paint, run.from, rigM, false);
-    if (run.normal && g.visible)
-      moveRun(run.restNormal, run.normal, run.from, rigM, true);
+    if (run.normal && g.visible) {
+      // Squashed out of shape (a melting scoop): the light turns the other
+      // way to the surface (the inverse transpose).
+      const { x, y, z } = g.scale;
+      rigN.copy(rigM);
+      if (x !== y || y !== z)
+        rigN.scale(rigV.set(1 / (x * x), 1 / (y * y), 1 / (z * z)));
+      moveRun(run.restNormal, run.normal, run.from, rigN, true);
+    }
   }
   if (run.lines && run.restLines.length > 0)
     moveRun(

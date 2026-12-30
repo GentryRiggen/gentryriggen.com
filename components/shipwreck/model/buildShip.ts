@@ -1311,6 +1311,8 @@ function drawRig(
     if ((s.lod ?? 0) <= detail) drawSail(buf, s, detail);
   for (const p of part.prisms ?? [])
     if ((p.lod ?? 0) <= detail) drawPrism(buf, p);
+  for (const s of part.skins ?? [])
+    if ((s.lod ?? 0) <= detail) drawSkin(buf, s, rigColor(r, s.paint));
 }
 
 function buildFittings(ctx: Ctx): void {
@@ -2607,8 +2609,7 @@ function drawPrism(buf: GeoBuffer, p: Prism): void {
 }
 
 /** A curved painted surface (`ShipRecipe.skins`) into `buf`. */
-function drawSkin(buf: GeoBuffer, s: Skin): void {
-  const clean = rgb(s.color);
+function drawSkin(buf: GeoBuffer, s: Omit<Skin, "color">, clean: RGB): void {
   const dirt = rgb(COLORS.grime);
   const colourAt = (i: number, j: number): RGB => {
     const g = s.grime?.[i]?.[j] ?? 0;
@@ -2650,7 +2651,7 @@ function buildSailingParts(ctx: Ctx): void {
   }
   for (const s of r.skins ?? []) {
     if ((s.lod ?? 0) > q.detail || !inPart(ctx, s.rows[0][0])) continue;
-    drawSkin(ctx.d.paint, s);
+    drawSkin(ctx.d.paint, s, rgb(s.color));
   }
   for (const pn of r.panels ?? []) {
     if ((pn.lod ?? 0) > q.detail || !inPart(ctx, pn.pts[0])) continue;

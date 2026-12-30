@@ -16,6 +16,9 @@ export type IconName =
   | "leaky"
   | "sandbar"
   | "snag"
+  | "icecream"
+  | "umbrella"
+  | "sun"
   | "dig"
   | "walls"
   | "chest"
@@ -199,6 +202,11 @@ const PATHS: Record<IconName, string> = {
     "M9 19.500c-1.500-4-1.500-8 .5-11.500C11.300 4.900 15 3 17.500 4.600c2.200 1.400 1.800 4.600-.4 5.100-1.700.4-2.700-1.400-1.700-2.600M13.500 19.500c-.8-3-.8-5.500.4-7.700M12.300 9.500h.01M11.300 12.600h.01M11 16h.01M2 20.500c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0",
   // A broken tree leaning up out of the river.
   snag: "M4 18L17 5l3 3L9 18M12.500 9.500L10 4M15 12l5 2M17 5l1-2M2 20.500c2 1.500 4 1.500 6 0s4-1.500 6 0 4 1.500 6 0",
+  // A cone with a scoop on it, and one drip.
+  icecream:
+    "M6.500 11l5.500 11 5.500-11M5 11h14M6.500 11a5.500 5.500 0 1 1 11 0M9 16l5-5M15 16l-5-5M12 5.500V3",
+  umbrella: "M12 3v1M3 13a9 9 0 0 1 18 0zM12 13v6a2 2 0 0 1-4 0",
+  sun: "M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
   // A spade in the earth.
   dig: "M14 3l7 7M17.500 6.500L10 14M7 11l6 6-2 2c-2 2-6 2.500-8 2 -.500-2 0-6 2-8z",
   // Two strong walls across a hull, water kept in front of one.

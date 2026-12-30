@@ -836,6 +836,79 @@ export function riverFun(): readonly Livery[] {
   return RIVER_FUN.map((d) => toLivery(d));
 }
 
+/** Other flavours of the Ice Cream Ship. */
+const ICE_CREAM_FUN: readonly FunDef[] = [
+  {
+    id: "fun-choc-cone",
+    label: "Chocolate cone, mint icing",
+    year: 2026,
+    paint: {
+      topsides: 0x6b3d22,
+      bottom: 0x5a3119,
+      sheerLine: null,
+      funnel: 0x9fe3c0,
+      funnelTop: 0xc42a41,
+    },
+    source: "Just for fun: another flavour",
+  },
+  {
+    id: "fun-blueberry",
+    label: "Blueberry cone, vanilla icing",
+    year: 2026,
+    paint: {
+      topsides: 0x7d86d8,
+      bottom: 0x5f68b8,
+      sheerLine: null,
+      funnel: 0xfff3d6,
+      funnelTop: 0xc42a41,
+    },
+    source: "Just for fun: another flavour",
+  },
+  {
+    id: "fun-strawberry-cone",
+    label: "Strawberry cone, lemon icing",
+    year: 2026,
+    paint: {
+      topsides: 0xf08fae,
+      bottom: 0xd87495,
+      sheerLine: null,
+      funnel: 0xffe680,
+      funnelTop: 0xc42a41,
+    },
+    source: "Just for fun: another flavour",
+  },
+  {
+    id: "fun-mint-cone",
+    label: "Mint cone, chocolate icing",
+    year: 2026,
+    paint: {
+      topsides: 0x8fd6b4,
+      bottom: 0x6fb898,
+      sheerLine: null,
+      funnel: 0x5b3420,
+      funnelTop: 0xc42a41,
+    },
+    source: "Just for fun: another flavour",
+  },
+  {
+    id: "fun-cookies-and-cream",
+    label: "Cookies and cream",
+    year: 2026,
+    paint: {
+      topsides: 0x3a2f2c,
+      bottom: 0x2b2220,
+      sheerLine: null,
+      funnel: 0xfaf6ec,
+      funnelTop: 0xc42a41,
+    },
+    source: "Just for fun: another flavour",
+  },
+];
+
+export function iceCreamFun(): readonly Livery[] {
+  return ICE_CREAM_FUN.map((d) => toLivery(d));
+}
+
 /** A tanker's fun paints (the Atlantic Asphalt's), over livery `from`. */
 export function tankerFun(from?: string): readonly Livery[] {
   return TANKER_FUN.map((d) => toLivery(d, from));

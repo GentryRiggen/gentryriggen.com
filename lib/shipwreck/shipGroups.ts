@@ -59,7 +59,7 @@ export const SHIP_GROUPS: readonly ShipGroup[] = [
     id: "leaky",
     word: "Leaky",
     icon: "leaky",
-    says: "Leaky: nothing hit her, she just leaked",
+    says: "Leaky: nothing hit her, she just leaked, or melted",
   },
   {
     id: "today",
@@ -80,6 +80,8 @@ const GROUP_OF_CAUSE: Record<ShipSpec["cause"], ShipGroupId> = {
   rocks: "crash",
   sandbar: "crash",
   snag: "crash",
+  // Silly, and soggy.
+  melt: "leaky",
   storm: "storm",
   wave: "storm",
   gust: "storm",
