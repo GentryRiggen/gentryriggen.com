@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
+import type { KidBoat } from "@/lib/quiz/boat/view";
 import type { Voice } from "@/lib/quiz/client/speech";
+import type { Climber } from "@/lib/quiz/games/ledges/climber";
+import BoatButton from "./boat/BoatButton";
+import BoatScreen from "./boat/BoatScreen";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
 import EndScreen, { recapAloud } from "./EndScreen";
@@ -32,6 +36,8 @@ interface KidHomeProps {
   /** To the games. */
   onPlay: () => void;
   onRefused: (failure: Failure) => void;
+  /** How they do on the ledges, as this iPad has it. */
+  climber: () => Climber;
 }
 
 const CHECK_AGAIN_MS = 20_000;
@@ -119,6 +125,25 @@ function kindOf(view: RoundView | null, isJustDone: boolean): Kind {
   return isJustDone ? "sent" : "back";
 }
 
+/**
+ * Their boat, fetched again whenever a round has come further. null: not yet,
+ * or not at all, and then there is no way on board.
+ */
+function useBoat(api: QuizApi, kidId: string, since: string | null) {
+  const [boat, setBoat] = useState<KidBoat | null>(null);
+  useEffect(() => {
+    if (since === null) return;
+    let isGone = false;
+    void api.boat(kidId).then((reply) => {
+      if (!isGone && reply.ok) setBoat(reply.value);
+    });
+    return () => {
+      isGone = true;
+    };
+  }, [api, kidId, since]);
+  return boat;
+}
+
 /** Where a child lands: the next round, or what became of the last one. */
 export default function KidHome({
   kid,
@@ -132,10 +157,12 @@ export default function KidHome({
   onInk,
   onPlay,
   onRefused,
+  climber,
 }: KidHomeProps) {
   const [isStarting, setIsStarting] = useState(false);
   const [instead, setInstead] = useState<Kind | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [aboard, setAboard] = useState<Climber | null>(null);
 
   // A reply may come once somebody else is playing: it isn't theirs.
   const isHere = useRef(false);
@@ -177,11 +204,17 @@ export default function KidHome({
         title(kid.name),
         ...words,
       ].join(" ");
+  const boat = useBoat(
+    api,
+    kid.id,
+    isShown ? `${view?.id} ${view?.status}` : null
+  );
+  const isAboard = aboard !== null && boat !== null;
   useEffect(() => {
-    if (!isShown) return;
+    if (!isShown || isAboard) return;
     void voice.say(aloud);
     return () => voice.hush();
-  }, [isShown, aloud, voice]);
+  }, [isShown, isAboard, aloud, voice]);
 
   // "Approved!" turns up by itself.
   useVisibilityPause({ onVisible: again, onHidden: voice.hush });
@@ -199,6 +232,12 @@ export default function KidHome({
   function tell(what: string) {
     setProblem(what);
     void voice.say(what);
+  }
+
+  /** Home says why, so that is where they are. */
+  function nothingMore(why: Kind) {
+    setAboard(null);
+    setInstead(why);
   }
 
   async function start() {
@@ -219,16 +258,40 @@ export default function KidHome({
       case "not_allowed":
         return tell("I tripped over something. Try me again.");
       case "enough_for_today":
-        return setInstead("rest");
+        return nothingMore("rest");
       case "no_questions":
-        return setInstead("nothing");
+        return nothingMore("nothing");
       case "waiting":
-        return setInstead("full");
+        return nothingMore("full");
       default:
         return onRefused(reply);
     }
   }
 
+  const action = go
+    ? { words: go, isBusy: isStarting, onPress: start }
+    : undefined;
+  if (isAboard) {
+    return (
+      <BoatScreen
+        boat={boat}
+        climber={aboard}
+        voice={voice}
+        action={action}
+        problem={problem}
+        onBack={() => setAboard(null)}
+      />
+    );
+  }
+  const toBoat = boat && (
+    <BoatButton
+      className={recap ? "mb-3 self-start" : ""}
+      onOpen={() => {
+        setProblem(null);
+        setAboard(climber());
+      }}
+    />
+  );
   const wrong = problem && (
     <p role="alert" className="font-bold">
       {problem}
@@ -244,6 +307,7 @@ export default function KidHome({
         onHear={hear}
         onLeave={onLeave}
       >
+        {toBoat}
         {wrong}
       </EndScreen>
     );
@@ -260,9 +324,8 @@ export default function KidHome({
       onInk={onInk}
       onHear={hear}
       play={<PlayButton onPlay={onPlay} />}
-      action={
-        go ? { words: go, isBusy: isStarting, onPress: start } : undefined
-      }
+      boat={toBoat}
+      action={action}
     >
       {words.map((line) => (
         <p key={line} className={line === HONEST ? "text-[0.8em]" : ""}>

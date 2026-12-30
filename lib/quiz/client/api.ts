@@ -8,6 +8,7 @@ import type {
   RoundView,
 } from "../api";
 import { PATIENCE_MS } from "../api";
+import type { KidBoat } from "../boat/view";
 import { LOCAL_PORT } from "../localPort";
 
 const LIVE = "https://us-central1-gentryriggen.cloudfunctions.net/quiz";
@@ -60,11 +61,17 @@ export interface QuizApi {
     answer: Answer,
     onSent?: (part: number) => void
   ): Promise<Reply<{ round: RoundView }>>;
+  /** All they have learned. An older function has never heard of it. */
+  boat(kidId: string): Promise<Reply<KidBoat>>;
   /** The ink they picked. An older function has never heard of it. */
   color(kidId: string, color: KidColor): Promise<Reply<unknown>>;
   /** Wakes the function's ears. Nobody waits for it. */
   warm(): void;
 }
+
+/** "America/Denver": where a day begins and ends. */
+export const zoneHere = (): string =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
 
 function query(params: Record<string, string | number | null>): string {
   return Object.entries(params)
@@ -171,6 +178,8 @@ export function createQuizApi(
         onSent
       );
     },
+    boat: (kidId) =>
+      call("GET", `/kids/${id(kidId)}/boat?${query({ zone: zoneHere() })}`),
     color: (kidId, color) =>
       call("POST", `/kids/${id(kidId)}/color`, { color }),
     warm: () => {

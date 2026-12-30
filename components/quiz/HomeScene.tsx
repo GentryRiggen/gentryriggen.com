@@ -26,6 +26,8 @@ interface HomeSceneProps {
   action?: { words: string; isBusy: boolean; onPress: () => void };
   /** Something else to do here, beside the round: a game, always open. */
   play?: ReactNode;
+  /** On board their boat, where the function knows of one. */
+  boat?: ReactNode;
   /** Reads it all out again. */
   onHear: () => void;
   onLeave: () => void;
@@ -62,6 +64,7 @@ export default function HomeScene({
   note,
   action,
   play,
+  boat,
   onHear,
   onLeave,
   onInk,
@@ -77,7 +80,8 @@ export default function HomeScene({
       <div
         className={`flex flex-1 flex-col gap-4 sm:gap-8 dunno-wide:grid dunno-wide:grid-cols-[1fr_1.25fr] dunno-wide:grid-rows-[auto_1fr] dunno-wide:gap-x-14 dunno-wide:gap-y-4 ${EDGES}`}
       >
-        <div className="flex justify-end dunno-wide:col-start-2 dunno-wide:row-start-1">
+        <div className="flex justify-end gap-3 dunno-wide:col-start-2 dunno-wide:row-start-1">
+          {boat}
           <NotMe kid={kid} onLeave={unlessStray(onLeave)} />
         </div>
         <Says

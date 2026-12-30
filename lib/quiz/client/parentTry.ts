@@ -208,7 +208,7 @@ export interface Practice {
 
 type TryCalls = Pick<
   ParentApi,
-  "tryShow" | "tryAnswer" | "tryPretend" | "tryWarm"
+  "boat" | "tryShow" | "tryAnswer" | "tryPretend" | "tryWarm"
 >;
 
 /** As the function would say it, had it kept the round. */
@@ -266,6 +266,11 @@ export function createPractice(
     }),
     // Not theirs to change for the child: it stays on this screen.
     color: async () => ({ ok: false, why: "not_allowed" }),
+    // The child's own, to look at: a round played here adds nothing to it.
+    async boat(kidId) {
+      const reply = await api.boat(kidId);
+      return reply.ok ? { ok: true, value: reply.value.sees } : fail(reply);
+    },
     async round(kidId) {
       const played = byKid[kidId];
       return { ok: true, value: { round: played ? roundOf(played) : null } };

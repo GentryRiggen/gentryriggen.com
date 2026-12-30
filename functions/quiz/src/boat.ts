@@ -138,9 +138,7 @@ function pastOf(round: Read, answered: Answered | null): PastDoc {
           questionId: finale.questionId,
           isExplained: finale.result === "explained",
           at:
-            answered === null
-              ? sentAt
-              : (answered.get(FINALE)?.get(0) ?? null),
+            answered === null ? sentAt : (answered.get(FINALE)?.get(0) ?? null),
         },
       ]
     : [];

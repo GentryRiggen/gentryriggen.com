@@ -1,5 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import type { AskView, RoundView } from "../../lib/quiz/api";
+import type { KidBoat } from "../../lib/quiz/boat/view";
 import { LOCAL_PORT } from "../../lib/quiz/localPort";
 
 /**
@@ -128,6 +129,8 @@ export interface Stub {
   round: RoundView | null;
   /** What their grown-up wrote. Gone when a new round is started. */
   cheer: string | null;
+  /** null: the function is an older one, and knows of no boat. */
+  boat: KidBoat | null;
   /** What each answer brings next, in order. */
   next: RoundView[];
   sent: Sent[];
@@ -159,17 +162,20 @@ export async function stubDunno(
   {
     round = null,
     cheer = null,
+    boat = null,
     isPaired = true,
     ...outside
   }: {
     round?: RoundView | null;
     cheer?: string | null;
+    boat?: KidBoat | null;
     isPaired?: boolean;
   } & Outside = {}
 ): Promise<Stub> {
   const stub: Stub = {
     round,
     cheer,
+    boat,
     next: [],
     sent: [],
     isOffline: false,
@@ -310,6 +316,9 @@ export async function stubDunno(
       if (/^GET \/kids\/\w+\/round$/.test(call)) {
         const cheer = stub.cheer === null ? null : { text: stub.cheer };
         return reply({ round: stub.round, cheer });
+      }
+      if (/^GET \/kids\/\w+\/boat$/.test(call) && stub.boat) {
+        return reply(stub.boat);
       }
       const [, inked] = /^POST \/kids\/(\w+)\/color$/.exec(call) ?? [];
       if (inked) {

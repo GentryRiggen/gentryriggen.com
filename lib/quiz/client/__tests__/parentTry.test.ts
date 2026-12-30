@@ -1,3 +1,6 @@
+import { monthGrown } from "@/e2e/support/boats";
+import type { GrownBoat } from "../../boat/view";
+import type { ParentReply } from "../parentApi";
 import type { AnswerRecord, Pretended, TryState, TryView } from "../../api";
 import type { Ask, Levels, Question } from "../../types";
 import type { Answer } from "../api";
@@ -155,6 +158,9 @@ describe("what the children's app talks to", () => {
   const yes = <T>(value: T) => ({ ok: true as const, value });
   const setUp = () => {
     const api = {
+      boat: jest.fn(async (_kidId: string): Promise<ParentReply<GrownBoat>> =>
+        yes(monthGrown())
+      ),
       tryWarm: jest.fn(),
       tryShow: jest.fn(async (state: TryState) => yes(over(state))),
       tryAnswer: jest.fn(async (state: TryState, ..._sent: [Answer]) =>
@@ -191,6 +197,18 @@ describe("what the children's app talks to", () => {
     expect(await round("wren")).toBeNull();
     await practice.quiz.start("robin");
     expect(idsFor).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the child's own boat, and nothing for the grown-up", async () => {
+    const { api, practice } = setUp();
+    expect(await practice.quiz.boat("robin")).toEqual(yes(monthGrown().sees));
+    expect(api.boat).toHaveBeenCalledWith("robin");
+    // The function may be an older one.
+    api.boat.mockResolvedValueOnce({ ok: false, why: "not_found" });
+    expect(await practice.quiz.boat("robin")).toEqual({
+      ok: false,
+      why: "not_found",
+    });
   });
 
   it("goes to the grown-up, who sends some back or approves it", async () => {
