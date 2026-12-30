@@ -12,14 +12,14 @@ points that apply.
 | Game           | 1 Goal | 2 Danger | 3 Again | 4 Progress | 5 Brave | 6 Rest | 7 Combine | 8 Secrets | Score |
 | -------------- | ------ | -------- | ------- | ---------- | ------- | ------ | --------- | --------- | ----- |
 | Hardpoint      | 3      | 2        | 2       | 3          | 2       | 3      | 3         | 2         | 83%   |
+| Dunno          | 3      | –        | 2       | 3          | –       | 2      | –         | –         | 83%   |
 | Bug Safari     | 3      | 1        | 3       | 2          | –       | 2      | 2         | 3         | 76%   |
 | Shipwreck      | 2      | 2        | 2       | 2          | 1       | 3      | 3         | 2         | 71%   |
 | Plane Builder  | 3      | 2        | 1       | 3          | 1       | 2      | 3         | 1         | 67%   |
 | Ship Builder   | 2      | 2        | 2       | 2          | 1       | 3      | 3         | 0         | 63%   |
 | Planet Smasher | 2      | –        | 3       | 2          | –       | 2      | 1         | 1         | 61%   |
 | Wingworks      | 2      | 1        | 3       | 1          | 1       | 2      | 3         | 1         | 58%   |
-| Dunno          | 2      | –        | 2       | 1          | –       | 2      | –         | –         | 58%   |
-| **All games**  | 79%    | 56%      | 75%     | 67%        | 40%     | 79%    | 86%       | 48%       |       |
+| **All games**  | 83%    | 56%      | 75%     | 75%        | 40%     | 79%    | 86%       | 48%       |       |
 
 Left out on purpose: danger in Planet Smasher (the player is the danger) and in
 Dunno; brave choices in Bug Safari, Planet Smasher and Dunno; combining and
@@ -29,9 +29,9 @@ secrets in Dunno, which is a quiz.
 
 One change each, small enough for one release, for the gap that matters most.
 
-- **Dunno** (4): the "Sent to your grown-up" screen says nothing about the
-  round. Say two true things: how many they knew and how many they learned.
-  Waiting for a grown-up before the next round is by design.
+- **Dunno** (3): rescored on 2026-12-30 at 2.9.0, after "My boat" and levels that
+  move. A best climb on the ledges stays on one iPad: keep it with the child, so
+  it is still there on another. Then a second game, once the first one is liked.
 - **Wingworks** (4, then 5): a crash on a delivery says only "Crashed". Show the
   way from pickup to destination with the closest point reached and the best so
   far. Then put the twists for stars 2 and 3 on the job card.

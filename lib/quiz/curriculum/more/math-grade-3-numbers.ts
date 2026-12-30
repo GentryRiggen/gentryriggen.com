@@ -311,7 +311,7 @@ export const GRADE_3_NUMBERS: Question[] = [
     expected: { kind: "number", value: 100 },
     sum: "260+140-300",
     hint: "Work out the full side first. Then look at how far the other side has to go.",
-    answer: "100 pounds. 260 and 140 make 400, and 300 and 100 make 400, too.",
+    answer: "100 pounds. 260 and 140 make 400, and 300 and 100 also make 400.",
     lesson: {
       open: "Both ends have to weigh the same. Let's start with a very small seesaw.",
       openAgain:
@@ -411,7 +411,7 @@ export const GRADE_3_NUMBERS: Question[] = [
     },
     hint: "Pick the small number first. Then find out how much is missing.",
     answer:
-      "It could be 150 and 350. It could be 120 and 380, too. As long as they make 500, you can pick.",
+      "It could be 150 and 350. It could also be 120 and 380. As long as they make 500, you can pick.",
     lesson: {
       open: "There are lots of right answers here. Let's pick one number, and let it tell us the other one.",
       openAgain:
@@ -1736,7 +1736,7 @@ export const GRADE_3_NUMBERS_MUDDLES: Muddle[] = [
   {
     questionId: "multiply-divide-6-004",
     claim:
-      "7 times 1 is 7. That's 7 bags with 1 nut in each. And 7 and 0 is 7, too, because nothing new comes in.",
+      "7 times 1 is 7. That's 7 bags with 1 nut in each. And 7 and 0 is also 7, because nothing new comes in.",
     isRight: true,
     then: { say: "What is 7 times 1?", expected: { kind: "number", value: 7 } },
     oh: "Oh, good! 7. We got the same.",

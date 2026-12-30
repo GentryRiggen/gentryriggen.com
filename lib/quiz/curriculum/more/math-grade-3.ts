@@ -367,7 +367,7 @@ export const MORE_GRADE_3_MATH: Question[] = [
             expected: { kind: "number", value: 7 },
           },
           hint: "Count by sixes until you say 42, and put up a finger each time.",
-          answer: "7. And so 42 divided by 6 is 7, too.",
+          answer: "7. And so 42 divided by 6 is also 7.",
         },
       ],
     },

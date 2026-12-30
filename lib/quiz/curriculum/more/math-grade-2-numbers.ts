@@ -16,7 +16,7 @@ export const GRADE_2_NUMBERS: Question[] = [
     hint: "100 is 10 tens, and 70 is 7 tens. How many tens are missing?",
     answer: "30 pieces. 7 tens and 3 more tens make 10 tens, and that's 100.",
     lesson: {
-      open: "If you know what makes 10, then you know what makes 100, too. Watch!",
+      open: "If you know what makes 10, then you also know what makes 100. Watch!",
       openAgain:
         "Here is another way. Think of ten egg boxes in a row, and each one holds ten eggs. Some of the boxes are full. How many are empty? And is there a box that is only partly full?",
       steps: [

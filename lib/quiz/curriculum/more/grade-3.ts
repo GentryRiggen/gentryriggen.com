@@ -3745,7 +3745,7 @@ export const GRADE_3_MUDDLES: Muddle[] = [
       },
     },
     oh: "Oh! They need 4. I left 2 robots standing in the street.",
-    look: "14 robots need 4 cars, because the last 2 have to go in one too.",
+    look: "14 robots need 4 cars, because the last 2 also have to go in one.",
   },
   {
     questionId: "main-idea-5-001",

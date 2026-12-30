@@ -1,7 +1,8 @@
 # Dunno: what is left
 
-Release 1 is built and reviewed: rounds, lessons, 48 questions (24 a grade) and the
-parent's page. This is what it doesn't do yet. The design is
+Live up to 2.9.0: rounds, sets, Check Dunno, two recorded voices, the ledges, My
+boat, levels that move, and 8 math questions a skill and grade. This is what it
+doesn't do yet. The design is
 [the spec](../superpowers/specs/2026-12-28-quiz-design.md). This file is public:
 nothing about any child goes in it.
 
@@ -45,12 +46,13 @@ Known limits:
 
 ## Later features
 
-- More on progress. Children shows each skill's last five results; it doesn't show levels over time, or which questions were missed.
+- **Levels, on real rounds.** The rules were tuned on made-up children (`lib/quiz/levels/simulate.ts`). Look at the first real moves, and at what was undone.
+- Math climbs slowly: six skills share one question a round. A sixth question, a second math one, about halves the wait in the simulation, and makes rounds longer.
+- Reading and the world have 2 to 5 questions a skill and grade. Math has 8.
+- The recordings are 179 MB in the repository. Near 300 MB they should move to a bucket.
 - In a reading, mark the words of the passage that weren't heard.
-- From 48 questions to 160 (spec, "Order").
 - More kinds of tapping, such as putting things in order or matching.
 - A first round that finds a child's level, instead of the parent choosing it.
-- Children moving up and down by themselves (spec, "Levels and review").
 - Words per minute in readings. The spec speaks of it and it isn't built.
 - Other families. Read OpenRouter's terms again first (users must be 18, spec "Approaches considered"), and Anthropic's for children.
 
