@@ -1,7 +1,8 @@
 # Game foundation
 
 What every game on this site must get right, learned the hard way by Ship
-Builder, Plane Builder, Planet Smasher, Ever Onward and Flamelings. The code is
+Builder, Plane Builder, Planet Smasher and two retired games, Ever Onward and
+Flamelings (`learnings.md`). The code is
 in `lib/game-kit/`, `components/game-kit/` and `components/game-audio/`. **New
 games start from the game kit** (see `.claude/skills/new-game`), and every game
 change is reviewed against this list (`.claude/skills/game-release-review`).
@@ -45,7 +46,7 @@ Commit references are `git show <sha>`.
       responses cached; `version.json` never cached; old caches pruned;
       `CACHE_URLS` and `SKIP_WAITING` messages. The hook registers in production
       only and skips the e2e build unless the page has `?offline`.
-- [ ] Offline e2e like `e2e/flamelings-offline.spec.ts`: load online, go offline,
+- [ ] Offline e2e like `e2e/shipwreck-offline.spec.ts`: load online, go offline,
       reload, play, and check the save persists. Network-only features show a
       calm offline state and recover on retry.
 - [ ] `firebase.json` also needs `no-cache` for `/<slug>-sw.js`.
@@ -136,7 +137,7 @@ Commit references are `git show <sha>`.
 - [ ] `matchMedia().addEventListener` is missing before Safari 14: use
       `usePrefersReducedMotion`, which falls back to `addListener`.
 - [ ] `crypto.randomUUID` needs a fallback (Safari 15.4 on insecure contexts, none
-      before): see `newId` in `lib/flamelings/store.ts`.
+      before): see `lib/ship-builder/model/ids.ts`.
 - [ ] Do not trust a feature check you have not run on an old iPad or an old
       WebKit: say so in the PR if you could not.
 
@@ -146,10 +147,10 @@ Commit references are `git show <sha>`.
 - [ ] **Salvage, do not wipe**: an unknown id from a newer build is dropped or
       defaulted, only an unreadable entry is skipped, and the original is backed
       up first (timestamped slots, keep three). If a read or a backup fails, never
-      overwrite the main key (`lib/flamelings/save.ts`).
+      overwrite the main key (`lib/hardpoint/save.ts`).
 - [ ] **One writing tab**: a localStorage heartbeat lock, re-read before every
       write, adopt other tabs' saves on the `storage` event, "open in another
-      tab" screen with "Play here" (`lib/flamelings/tabLock.ts`). Without it two
+      tab" screen with "Play here" (`lib/hardpoint/tabLock.ts`). Without it two
       tabs overwrite each other. Copy that pattern for any save that matters.
 - [ ] Persist on `visibilitychange` hidden **and** `pagehide`
       (`useVisibilityPause({ onPersist })`): iOS may not run a later handler.
@@ -161,7 +162,8 @@ What makes these games good to play, for every game where it fits. A rule that
 does not fit a game (danger in a quiz) is skipped, not forced. How each game does
 today: `play-scorecard.md`. They are design judgement, drawn from our own
 playtests and [20 mechanic cards by @gognaa](https://x.com/gognaa/status/2137959034422776174),
-not proven numbers: tune by watching somebody play.
+not proven numbers: tune by watching somebody play. What the retired games taught,
+and how the cards held up: `learnings.md`.
 
 - [ ] **1. The goal is clear.** At any moment a new player can tell what they are
       trying to do and what it leads to, without reading a paragraph.
@@ -195,6 +197,31 @@ Other mechanics worth reaching for when they suit a game, never as rules:
 combos, a bonus for perfect timing (a generous window for children), pick one of
 three, pairs that multiply, counters, one resource with two uses, a short burst
 of power, help for whoever is behind, racing your own ghost.
+
+## Feel rules
+
+How a hit, a tap or a crash feels, for any game with impacts (Planet Smasher,
+Shipwreck's cannons and ramming, crashes in the plane games, Hardpoint's
+battles). Not scored. They come from our own games and
+[20 combat cards by @Jessica74087045](https://x.com/Jessica74087045/status/2138085409858994182);
+what we left out, and why, is in `learnings.md`.
+
+- [ ] **1. The effect is at the point of contact**, goes the way the blow went, and
+      starts when it lands, never on a miss.
+- [ ] **2. Size follows force.** Small hits get small effects. Shake, slow motion and
+      full-screen effects are kept for the rare big ones.
+- [ ] **3. Things move before and after.** A short wind-up, then a settle, but the
+      player's own tap always answers at once.
+- [ ] **4. Near enough counts.** Touch targets and hits are a little bigger than
+      drawn, and a tap a moment early is kept, not dropped.
+- [ ] **5. A big sound has layers**: the swing, the contact, a low thud. On a phone
+      speaker the thud is hardly heard, so the contact must carry it.
+- [ ] **6. It is safe to look at.** Shake, slow motion and flashes are off or gentler
+      with reduced motion, and nothing big flashes more than three times a second
+      ([WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)),
+      however fast somebody taps.
+
+Write timings in milliseconds, not frames: newer iPads draw 120 a second.
 
 ## Design language: one menu, every game its own
 
@@ -297,15 +324,10 @@ it works and why.
 
 ## Follow-ups (not done: the games have not moved onto the kit yet)
 
-- Migrate Ship Builder, Plane Builder, Planet Smasher and Ever Onward to
+- Migrate Ship Builder, Plane Builder and Planet Smasher to
   `gameMetadata()` (their `page.tsx` files repeat it), `GameShell`, and
   `useVisibilityPause`.
-- Replace the four copies of `useSoundUnlock` / `useEverOnwardAudio` unlock code
-  with `useResilientAudio`, and move Ever Onward's synth onto
-  `createResilientAudioContext` (its logic was extracted from there; its tests
-  must stay green).
-- Move Ever Onward onto `useGameUpdate` (it uses `useUpdateCheck` directly) and
-  its `version.json` route onto `versionRoute`.
+- Replace the copies of `useSoundUnlock` with `useResilientAudio`.
 - Add Ship Builder, Plane Builder and Planet Smasher to `GAME_DIRS` in the
   safe-area guard and fix what it finds.
 - Replace the per-game test-hook gates (`TEST_HOOKS_ENABLED`) with

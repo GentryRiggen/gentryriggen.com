@@ -34,7 +34,7 @@ test("signs in on the account page and lists every game", async ({
   await signInFrom(page, server);
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByTestId("account-email-shown")).toHaveText(EMAIL);
-  await expect(page.getByTestId("account-game-flamelings")).toContainText(
+  await expect(page.getByTestId("account-game-planet-smasher")).toContainText(
     "Not saved yet"
   );
   await page.getByTestId("account-sign-out").click();
@@ -100,53 +100,49 @@ test("a link opened elsewhere asks for the game's number, and the game picks it 
   await safari.context.close();
 });
 
-/** Flamelings with its clock on a fixed day (as e2e/flamelings.spec.ts). */
-async function openFlamelings(page: Page) {
-  await page.clock.setSystemTime(new Date(2026, 10, 17, 12));
-  await page.goto("/flamelings");
-  await page.waitForFunction(() => Boolean(window.__flamelings));
+const SMASHER_KEY = "planet-smasher:progress:v1";
+
+async function openSmasher(page: Page) {
+  await page.goto("/planet-smasher");
+  await page.waitForFunction(() => Boolean(window.__planetSmasher));
 }
 
-test("a pet made on one device is there on the next @smoke", async ({
+test("stars earned on one device are there on the next @smoke", async ({
   browser,
 }) => {
   const server = new AccountServer();
 
-  // The tablet: hatch Pip, then sign in from the shelf.
+  // The tablet has been played on; then sign in from the game.
   const tablet = await device(browser, server);
-  await openFlamelings(tablet.page);
-  await tablet.page.getByTestId("hatch-new").click();
-  for (let i = 0; i < 5; i++) await tablet.page.getByTestId("egg").click();
-  await tablet.page
-    .getByRole("button", { name: "Hello, little flame!" })
-    .click();
-  await tablet.page.getByLabel("Name your flameling").fill("Pip");
-  await tablet.page.getByRole("button", { name: "Welcome home!" }).click();
-  await openFlamelings(tablet.page);
+  await openSmasher(tablet.page);
+  await tablet.page.evaluate(
+    (key) => localStorage.setItem(key, JSON.stringify({ points: 4321 })),
+    SMASHER_KEY
+  );
+  await openSmasher(tablet.page);
   await tablet.page.getByTestId("game-menu-open").click();
   await tablet.page.getByTestId("account-button").click();
   await signInFrom(tablet.page, server);
-  // Back in the game it was asked from, signed in, and the pet goes up.
-  await expect(tablet.page).toHaveURL(/\/flamelings$/);
+  // Back in the game it was asked from, signed in, and the stars go up.
+  await expect(tablet.page).toHaveURL(/\/planet-smasher$/);
   await tablet.page.getByTestId("game-menu-open").click();
   await expect(tablet.page.getByTestId("account-button")).toHaveAttribute(
     "data-signed-in",
     "yes"
   );
   await expect
-    .poll(() => server.keysOf(EMAIL, "flamelings")?.["flamelings:v1"] ?? "")
-    .toContain('"Pip"');
+    .poll(() => server.keysOf(EMAIL, "planet-smasher")?.[SMASHER_KEY] ?? "")
+    .toContain("4321");
 
-  // A new phone: nothing here, sign in, and Pip arrives.
+  // A new phone: nothing here, sign in, and the stars arrive.
   const phone = await device(browser, server);
-  await openFlamelings(phone.page);
-  await expect(phone.page.getByTestId("hatch-new")).toBeVisible();
+  await openSmasher(phone.page);
   await phone.page.getByTestId("game-menu-open").click();
   await phone.page.getByTestId("account-button").click();
   await signInFrom(phone.page, server);
-  await expect(phone.page).toHaveURL(/\/flamelings$/);
+  await expect(phone.page).toHaveURL(/\/planet-smasher$/);
   await phone.page.waitForFunction(
-    () => window.__flamelings?.state().save.pets[0]?.name === "Pip",
+    () => window.__planetSmasher?.state().progress.points === 4321,
     undefined,
     { timeout: 15_000 }
   );

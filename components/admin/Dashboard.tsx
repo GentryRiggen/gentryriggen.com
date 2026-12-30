@@ -30,8 +30,6 @@ const SITE_LABELS: Record<Site, string> = {
   "ship-builder": "Ship Builder",
   "plane-builder": "Plane Builder",
   "planet-smasher": "Planet Smasher",
-  "ever-onward": "Ever Onward",
-  flamelings: "Flamelings",
   shipwreck: "Shipwreck",
   "bug-safari": "Bug Safari",
 };

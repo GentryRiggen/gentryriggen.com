@@ -13,7 +13,7 @@ import { hasOwn } from "@/lib/game-kit/compat";
 import { CAMERA_IDS } from "@/lib/shipwreck/types";
 
 export type GameSite =
-  "plane-builder" | "ship-builder" | "flamelings" | "shipwreck" | "bug-safari";
+  "plane-builder" | "ship-builder" | "shipwreck" | "bug-safari";
 
 export type PropSpec =
   /**
@@ -378,124 +378,6 @@ export const GAME_EVENTS = {
     props: { density: { kind: "enum", values: ["few", "some", "many"] } },
   },
   ship_shared: { site: "ship-builder", sample: 1, props: {} },
-  // ---- Flamelings (a pet game: never a name, never typed text) ------------
-  /** Opening the shelf, once per page load. */
-  fl_visit: {
-    site: "flamelings",
-    sample: 1,
-    props: {
-      window: { kind: "enum", values: ["morning", "evening", "night"] },
-      pets: { kind: "int", min: 0, max: 8 },
-    },
-  },
-  fl_hatch: { site: "flamelings", sample: 1, props: {} },
-  /** Fires on every feed, tap and clean, so only one in four is sent. */
-  fl_care: {
-    site: "flamelings",
-    sample: 0.25,
-    props: {
-      action: {
-        kind: "enum",
-        values: ["feed", "play", "clean", "pet", "gift", "relight"],
-      },
-    },
-  },
-  /** A mini-game round ended: which game and its score (0 to 99). */
-  fl_play_end: {
-    site: "flamelings",
-    sample: 1,
-    props: {
-      game: { kind: "enum", values: ["fireflies", "marshmallow", "logs"] },
-      score: { kind: "int", min: 0, max: 99 },
-    },
-  },
-  /** A pet grew up into its form at level 10. */
-  fl_form: {
-    site: "flamelings",
-    sample: 1,
-    props: { form: { kind: "enum", values: ["cozy", "wild", "sparkly"] } },
-  },
-  fl_level: {
-    site: "flamelings",
-    sample: 1,
-    props: {
-      level: { kind: "int", min: 2, max: 99 },
-      stage: {
-        kind: "enum",
-        values: ["spark", "flicker", "flame", "blaze", "bonfire"],
-      },
-    },
-  },
-  fl_state: {
-    site: "flamelings",
-    sample: 1,
-    props: { to: { kind: "enum", values: ["ember", "relit", "out"] } },
-  },
-  fl_unlock: {
-    site: "flamelings",
-    sample: 1,
-    props: {
-      kind: {
-        kind: "enum",
-        values: [
-          "colour",
-          "shape",
-          "eyes",
-          "hat",
-          "face",
-          "neck",
-          "emote",
-          "food",
-        ],
-      },
-      via: { kind: "enum", values: ["level", "gift"] },
-    },
-  },
-  /** A shop purchase: what kind of item and its price (a multiple of 10). */
-  fl_buy: {
-    site: "flamelings",
-    sample: 1,
-    props: {
-      kind: { kind: "enum", values: ["hat", "face", "neck", "decor"] },
-      price: { kind: "int", min: 0, max: 1000, step: 10 },
-    },
-  },
-  /** A happening's intro was shown (done 0) or it was finished (done 1). */
-  fl_happening: {
-    site: "flamelings",
-    sample: 1,
-    props: {
-      kind: {
-        kind: "enum",
-        values: [
-          "visitor",
-          "rain",
-          "treasure",
-          "star",
-          "mushrooms",
-          "hatchday",
-          "season",
-        ],
-      },
-      done: { kind: "int", min: 0, max: 1 },
-    },
-  },
-  /** A friend added, a playdate played, or a friend's visit received. */
-  fl_friend: {
-    site: "flamelings",
-    sample: 1,
-    props: {
-      action: { kind: "enum", values: ["add", "playdate", "visited"] },
-    },
-  },
-  /** A pet's picture was shared, or saved to the device. */
-  fl_share: {
-    site: "flamelings",
-    sample: 1,
-    props: {
-      via: { kind: "enum", values: ["share", "download"] },
-    },
-  },
   // ---- Shipwreck (a simulator: only modes, outcomes and whole numbers) ----
   /** A run began: the real night, or What if? with `opened` openings made. */
   shipwreck_start: {

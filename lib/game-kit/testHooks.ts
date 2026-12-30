@@ -10,7 +10,7 @@ export const TEST_HOOKS_ENABLED =
  * Puts `hooks` on `window[name]` when enabled and returns the cleanup. Call
  * it from an effect; the gate means shipped builds never expose anything.
  *
- *   useEffect(() => createTestHooks("__flamelings", { setNow, state }), []);
+ *   useEffect(() => createTestHooks("__shipwreck", { setNow, state }), []);
  */
 export function createTestHooks<T extends object>(
   name: string,
