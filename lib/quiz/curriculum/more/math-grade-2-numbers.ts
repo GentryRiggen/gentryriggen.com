@@ -39,7 +39,7 @@ export const GRADE_2_NUMBERS: Question[] = [
         },
         {
           ask: {
-            say: "Now you have only 20. 20 and how many more make 100?",
+            say: "Now you have only 20. How many more do you need to make 100?",
             picture: { kind: "numberLine", from: 0, to: 100, marks: [20, 100] },
             expected: { kind: "number", value: 80 },
           },

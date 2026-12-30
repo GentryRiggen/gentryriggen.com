@@ -32,7 +32,7 @@ export const MORE_GRADE_1_MATH: Question[] = [
         },
         {
           ask: {
-            say: "Now there are 4 pancakes. She puts 2 more on the third plate. How many are there now?",
+            say: "Now there are 4 pancakes on 2 plates. She puts 2 on the third plate, too. How many are there now?",
             picture: { kind: "array", rows: 3, columns: 2 },
             expected: { kind: "number", value: 6 },
           },
