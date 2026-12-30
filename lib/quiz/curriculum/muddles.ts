@@ -16,8 +16,8 @@ export interface Muddle {
   isRight: boolean;
   /**
    * Asked once they say he is wrong. Spoken, never tapped or read aloud. Grade 1:
-   * "What is it, then?" Grade 3: "Where did I go wrong?" When he is right, it is
-   * asked of a child who says he isn't, and any answer ends kindly in `look`.
+   * "What is it, then?" Grade 3: "Where did I go wrong?" Grade 2: either one.
+   * When he is right, it is asked of a child who says he isn't, and any answer ends kindly in `look`.
    */
   then: Ask;
   /** When they put him right. His slip, owned: "Oh! 4. I counted the 10 too." */

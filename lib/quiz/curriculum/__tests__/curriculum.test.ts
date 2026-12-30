@@ -64,6 +64,37 @@ const LESSON_SUMS: Record<
     checks: ["(17-2)/3+1", "(30-2)/4"],
   },
   "time-money-6-001": { steps: ["60-40", "45-20", null], checks: [null, null] },
+  "add-subtract-3-001": {
+    steps: ["40-38", "7-2", "40+5"],
+    checks: ["47+6", "56+9"],
+  },
+  "add-subtract-4-001": {
+    steps: ["52-10", null, "42-8"],
+    checks: [null, null],
+  },
+  "place-value-4-001": {
+    steps: ["(398-98)/100", "(402-2)/100", "399+1"],
+    checks: [null, null],
+  },
+  "multiply-divide-3-001": {
+    steps: ["3+3", "6+3", "9+3"],
+    checks: ["2+2+2+2+2", "5+5+5"],
+  },
+  "word-problems-3-001": {
+    steps: ["2+3", "8+2", "9+6"],
+    checks: ["8+5", "10+14"],
+  },
+  "word-problems-4-001": {
+    steps: ["45-20", "40+20", "60+5+5"],
+    checks: ["20+(20+5)", "60-20+8"],
+  },
+  "time-money-3-002": {
+    steps: ["25", "25+10", "25+10+1+1"],
+    checks: ["1+25+5", "25+10+25"],
+  },
+  // The hour the short hand has passed; then counting by fives to the 8.
+  "time-money-4-001": { steps: ["9", "8*5", null], checks: [null, null] },
+  "fractions-4-001": { steps: [null, "4", null], checks: [null, null] },
 };
 
 const fraction = (top: number, bottom: number): SpokenValue => ({
@@ -91,7 +122,28 @@ const VALUES: Record<string, SpokenValue> = {
   "time-money-6-001 step 3": time(4, 25),
   "time-money-6-001 check 1": time(3, 20),
   "time-money-6-001 check 2": time(6, 10),
+  "time-money-4-001": time(9, 40),
+  "time-money-4-001 step 3": time(5, 50),
+  "time-money-4-001 check 1": time(3, 20),
+  "time-money-4-001 check 2": time(7, 55),
+  "fractions-4-001 step 1": fraction(1, 2),
 };
+
+/**
+ * Spoken math that asks why, or what went wrong. Its answer is a reason, not
+ * an amount, so there is nothing to work out.
+ */
+const REASONS = [
+  "add-subtract-4-001",
+  "add-subtract-4-001 check 1",
+  "add-subtract-4-001 check 2",
+  "place-value-4-001",
+  "place-value-4-001 check 1",
+  "place-value-4-001 check 2",
+  "fractions-4-001",
+  "fractions-4-001 check 1",
+  "fractions-4-001 check 2",
+];
 
 /** Whether a choice is the right one, worked out from what it says. */
 type Proof = (choice: Choice, ask: Ask) => boolean;
@@ -164,6 +216,26 @@ const mostMoney: Proof = (choice, ask) =>
   ask.choices!.every((c) => c === choice || centsOf(c) < centsOf(choice));
 const leastMoney: Proof = (choice, ask) =>
   ask.choices!.every((c) => c === choice || centsOf(c) > centsOf(choice));
+
+const cents =
+  (sum: string): Proof =>
+  ({ label }) =>
+    (/ cents$/.test(label) ? parseInt(label, 10) : centsOf({ label })) ===
+    evaluateSum(sum);
+/** "3 ponds with 5 frogs each" is that many groups of that size. */
+const groups =
+  (count: number, size: number): Proof =>
+  ({ label }) => {
+    const said = /^(\d+) \w+ with (\d+) \w+ each$/.exec(label);
+    return Number(said?.[1]) === count && Number(said?.[2]) === size;
+  };
+/** "4 and 4 and 4" adds the same number, once for each group. */
+const repeats =
+  (count: number, size: number): Proof =>
+  ({ label }) => {
+    const added = label.split(" and ").map(Number);
+    return added.length === count && added.every((n) => n === size);
+  };
 
 /** The arithmetic behind every tapped math answer. */
 const TAPPED_MATH: Record<string, Proof> = {
@@ -252,10 +324,52 @@ const TAPPED_MATH: Record<string, Proof> = {
   "fractions-5-002 check 1": equals("1/3"),
   "fractions-5-002 check 2": equals("3/4"),
   "fractions-5-002 check 3": equals("1"),
+  "place-value-3-001": equals("4*100+7"),
+  "place-value-3-001 prove": equals("6*100+3*10"),
+  "place-value-3-001 step 1": equals("3*100"),
+  "place-value-3-001 step 2": equals("3*100+2*10"),
+  "place-value-3-001 check 1": equals("2*100+9"),
+  "place-value-3-001 check 2": equals("8*100+5*10"),
+  "place-value-3-001 check 3": equals("5+7*100"),
+  "multiply-divide-4-001": groups(3, 5),
+  "multiply-divide-4-001 prove": groups(2, 4),
+  "multiply-divide-4-001 step 1": (choice, ask) =>
+    ask.picture?.kind === "array" &&
+    repeats(ask.picture.rows, ask.picture.columns)(choice, ask),
+  "multiply-divide-4-001 step 2": repeats(2, 6),
+  // 2 and 2 and 2 and 2 is one 2 for each of 4 bikes.
+  "multiply-divide-4-001 step 3": ({ label }) =>
+    Number(/^the wheels on (\d+) bikes$/.exec(label)?.[1]) === 8 / 2,
+  "multiply-divide-4-001 check 1": groups(4, 10),
+  "multiply-divide-4-001 check 2": groups(3, 2),
+  "multiply-divide-4-001 check 3": groups(3, 7),
+  "time-money-3-001": cents("10+10+5"),
+  "time-money-3-001 prove": cents("4*5"),
+  "time-money-3-001 step 1": cents("3*10"),
+  "time-money-3-001 step 2": cents("10+5"),
+  "time-money-3-001 step 3": cents("20/1"),
+  "time-money-3-001 check 1": cents("10/1"),
+  "time-money-3-001 check 2": cents("2*25"),
+  "time-money-3-001 check 3": cents("3*5"),
+  "fractions-3-001 step 1": barShows(1, 2),
+  "fractions-3-001 step 3": equals("1/3"),
+  "fractions-3-001 check 2": equals("1/4"),
+  "fractions-3-001 check 3": equals("1/2"),
 };
 
 /** Tapped math asks about an idea, with no number to work out. */
-const NOT_SUMS = ["fractions-5-001 step 3", "place-value-2-002 step 2"];
+const NOT_SUMS = [
+  "fractions-5-001 step 3",
+  "place-value-2-002 step 2",
+  "add-subtract-4-001 step 2",
+  "place-value-3-001 step 3",
+  // What makes a part a half, a third or a fourth.
+  "fractions-3-001",
+  "fractions-3-001 prove",
+  "fractions-3-001 step 2",
+  "fractions-3-001 check 1",
+  "fractions-4-001 step 3",
+];
 
 type Side = "shaded" | "unshaded" | "all";
 
@@ -267,20 +381,22 @@ const BAR_SIDES: Record<string, Side> = {
   "fractions-6-001 step 3": "unshaded",
   "fractions-6-001 check 1": "unshaded",
   "fractions-6-001 check 2": "unshaded",
+  "fractions-4-001 step 1": "shaded",
+  "fractions-4-001 step 2": "all",
 };
 
 /**
- * The levels each skill has questions at for now: grades 1 and 3, and
- * multiplying and fractions start in grade 3.
+ * The levels each skill has questions at: grades 1 to 3, and multiplying and
+ * fractions start in grade 2, as equal groups and as parts of a shape.
  */
-const GRADES_1_AND_3: Level[] = [1, 2, 5, 6];
+const EVERY_LEVEL: Level[] = [1, 2, 3, 4, 5, 6];
 const SKILL_LEVELS: Partial<Record<SkillId, Level[]>> = {
-  "multiply-divide": [5, 6],
-  fractions: [5, 6],
+  "multiply-divide": [3, 4, 5, 6],
+  fractions: [3, 4, 5, 6],
 };
 
 const isPlanned = (skill: SkillId, level: Level) =>
-  (SKILL_LEVELS[skill] ?? GRADES_1_AND_3).includes(level);
+  (SKILL_LEVELS[skill] ?? EVERY_LEVEL).includes(level);
 
 const CENTS = { penny: 1, nickel: 5, dime: 10, quarter: 25 };
 
@@ -526,7 +642,7 @@ describe("the curriculum's shape", () => {
     }
     expect(isPlanned("multiply-divide", 2)).toBe(false);
     expect(isPlanned("fractions", 1)).toBe(false);
-    expect(isPlanned("science", 3)).toBe(false);
+    expect(isPlanned("science", 3)).toBe(true);
     expect(isPlanned("science", 1)).toBe(true);
   });
 
@@ -538,6 +654,7 @@ describe("the curriculum's shape", () => {
 
   it.each([
     ["grade 1", [1, 2]],
+    ["grade 2", [3, 4]],
     ["grade 3", [5, 6]],
   ])("has 24 questions for %s, and a full round", (_, levels) => {
     const grade = QUESTIONS.filter((q) => levels.includes(q.level));
@@ -869,6 +986,7 @@ describe("the wording", () => {
 describe("the choices", () => {
   it.each([
     ["grade 1", [1, 2]],
+    ["grade 2", [3, 4]],
     ["grade 3", [5, 6]],
   ])("has at least eight tapped questions for %s", (_, levels) => {
     const tapped = QUESTIONS.filter(
@@ -1038,10 +1156,14 @@ describe("the math", () => {
         SKILLS[questionById(where.split(" ")[0])!.skill].subject === "math"
     );
     for (const { where, ask } of math) {
+      if (REASONS.includes(where)) {
+        expect([where, ask.expected.kind]).toEqual([where, "open"]);
+        continue;
+      }
       expect([where, valueProblems(ask, VALUES[where])]).toEqual([where, []]);
     }
     expect(math.map((p) => p.where)).toEqual(
-      expect.arrayContaining(Object.keys(VALUES))
+      expect.arrayContaining([...Object.keys(VALUES), ...REASONS])
     );
   });
 
@@ -1135,7 +1257,7 @@ describe("reading", () => {
     for (const q of QUESTIONS) {
       for (const { where, ask } of partsOf(q)) {
         if (ask.expected.kind !== "readAloud") continue;
-        const most = q.level <= 2 ? 20 : 60;
+        const most = q.level <= 2 ? 20 : q.level <= 4 ? 45 : 60;
         expect([where, words(ask.passage!).length <= most]).toEqual([
           where,
           true,
