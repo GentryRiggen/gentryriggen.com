@@ -119,6 +119,7 @@ describe("planRound", () => {
 
   it.each([
     ["grade 1", [1, 2] as Level[]],
+    ["grade 2", [3, 4] as Level[]],
     ["grade 3", [5, 6] as Level[]],
   ])("makes a full round from the real questions for %s", (_, band) => {
     for (const level of band) {
@@ -270,7 +271,9 @@ describe("planRound", () => {
   });
 
   it("has nothing for a band with no questions", () => {
-    expect(plan({ levels: levelsAt(3) }, QUESTIONS)).toEqual([]);
+    // Grade 2 taken out of the real ones.
+    const bank = QUESTIONS.filter((q) => q.level < 3 || q.level > 4);
+    expect(plan({ levels: levelsAt(3) }, bank)).toEqual([]);
     expect(plan({ levels: levelsAt(null) })).toEqual([]);
   });
 

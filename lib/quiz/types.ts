@@ -22,7 +22,7 @@ export type SkillId =
   | "science"
   | "places-people";
 
-/** About two per grade: 1 and 2 are grade 1, 5 and 6 are grade 3. */
+/** Two per grade: 1 and 2 are grade 1, 3 and 4 grade 2, 5 and 6 grade 3. */
 export type Level = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** A child's level in each skill. null: skip this skill. */
