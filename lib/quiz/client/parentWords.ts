@@ -202,6 +202,11 @@ export function whenWords(at: number, now: number): string {
   return `${date} at ${clockWords(at)}`;
 }
 
+export const NOTE_TOO = " Dunno will read them your note.";
+
+export const approvedWords = (name: string, hasNote: boolean) =>
+  `${name}'s round is approved.${hasNote ? NOTE_TOO : ""}`;
+
 /** What to say when something didn't work. */
 export function failureWords({ why }: ParentFailure): string {
   switch (why) {

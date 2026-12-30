@@ -4,6 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import type { ParentKid, RoundSummary } from "@/lib/quiz/api";
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
 import { finalResult, wentWords } from "@/lib/quiz/client/parentReview";
+import { lengthWords } from "@/lib/quiz/client/parentToday";
 import { failureWords, plural, whenWords } from "@/lib/quiz/client/parentWords";
 import Dunno from "../Dunno";
 import { NextIcon } from "../icons";
@@ -11,7 +12,6 @@ import {
   CARD,
   LINE,
   NAME,
-  NEEDS,
   PILL,
   SETTLED,
   SIDE_BUTTON,
@@ -19,6 +19,7 @@ import {
   TEXT_BUTTON,
 } from "./look";
 import { MarkRow, MarkWords } from "./Mark";
+import TodayCard from "./TodayCard";
 import { ErrorLine, Heading, KidDot, Pending, Trouble } from "./ui";
 import { useAct } from "./useAct";
 import { useBack } from "./useBack";
@@ -32,13 +33,24 @@ interface RoundsProps {
   kids: ParentKid[];
   onOpen: OnOpen;
   onChildren: () => void;
+  /** Whether something was chosen in it that isn't sent. */
+  isBegun: (round: RoundSummary) => boolean;
+  /** Something is done, and what to say about it. */
+  onTold: (said: string) => void;
 }
 
 /**
  * The front page: what a grown-up should see, what waits for a yes, what is
  * still being played, and beside or below it every round before.
  */
-export default function Rounds({ api, kids, onOpen, onChildren }: RoundsProps) {
+export default function Rounds({
+  api,
+  kids,
+  onOpen,
+  onChildren,
+  isBegun,
+  onTold,
+}: RoundsProps) {
   const waiting = useLoad(useCallback(() => api.rounds("waiting"), [api]));
   const worries = useLoad(useCallback(() => api.rounds("needs_look"), [api]));
   const playing = useLoad(useCallback(() => api.rounds("open"), [api]));
@@ -100,6 +112,24 @@ export default function Rounds({ api, kids, onOpen, onChildren }: RoundsProps) {
               {rounds.map((round) => (
                 <li key={round.id} className={CARD}>
                   <RoundRow {...shared} round={round} />
+                  {!round.isDeleting && (
+                    <TodayCard
+                      // Played again since: nothing chosen here was about it.
+                      key={round.turn}
+                      api={api}
+                      round={round}
+                      name={
+                        kids.find(({ id }) => id === round.kidId)?.name ??
+                        "This child"
+                      }
+                      isBegun={isBegun(round)}
+                      onOpen={() => onOpen(round.id)}
+                      onDone={(said) => {
+                        onTold(said);
+                        again();
+                      }}
+                    />
+                  )}
                 </li>
               ))}
             </ul>
@@ -166,22 +196,15 @@ function RoundRow({
     );
   }
   const kid = kids.find(({ id }) => id === round.kidId);
-  const { status, concerns, toListen, items } = round;
+  const { status, items } = round;
   const results = items.map((item) => finalResult(item));
-  // Not how many: one question may be all three.
-  const needsThem =
-    concerns > 0 || toListen > 0 || results.includes("needs_parent");
   const done = results.filter((result) => result !== null).length;
   const note =
-    status === "waiting"
-      ? needsThem
-        ? { words: "Needs you", look: NEEDS }
-        : { words: "Ready to approve", look: SETTLED }
-      : status === "open"
-        ? { words: `${done} of ${items.length} done`, look: SETTLED }
-        : status === "redo"
-          ? { words: "Sent back, trying again", look: SETTLED }
-          : null;
+    status === "open"
+      ? `${done} of ${items.length} done`
+      : status === "redo"
+        ? "Sent back, trying again"
+        : null;
   return (
     <button
       type="button"
@@ -198,6 +221,9 @@ function RoundRow({
             {whenWords(round.sentAt ?? round.createdAt, now)}
           </span>
         </span>
+        {status === "waiting" && (
+          <span className={`block text-sm ${SOFT}`}>{lengthWords(round)}</span>
+        )}
         <span className="mt-2 block">
           <MarkRow round={round} className="size-5" />
         </span>
@@ -208,9 +234,7 @@ function RoundRow({
             <MarkWords round={round} />
           </span>
         )}
-        {note && (
-          <span className={`mt-2.5 ${PILL} ${note.look}`}>{note.words}</span>
-        )}
+        {note && <span className={`mt-2.5 ${PILL} ${SETTLED}`}>{note}</span>}
       </span>
       <NextIcon className={`size-5 shrink-0 ${SOFT}`} />
     </button>

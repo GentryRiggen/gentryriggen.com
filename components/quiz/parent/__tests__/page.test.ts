@@ -16,7 +16,7 @@ describe("the page", () => {
       .readdirSync(path.join(ROOT, "components/quiz/parent"))
       .filter((name) => /\.tsx?$/.test(name))
       .map((name) => `components/quiz/parent/${name}`),
-    ...["Api", "Clips", "Review", "Session", "Try", "Words"].map(
+    ...["Api", "Clips", "Review", "Session", "Today", "Try", "Words"].map(
       (name) => `lib/quiz/client/parent${name}.ts`
     ),
   ];

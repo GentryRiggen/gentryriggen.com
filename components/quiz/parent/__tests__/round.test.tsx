@@ -308,7 +308,7 @@ it("shows a worry from a round that isn't finished, and lets it be marked", asyn
   expect(screen.getByText("Nobody has checked this one")).toBeVisible();
   expect(calls("POST /parent/rounds/r1/seen")).toHaveLength(1);
   await press("Robin’s round");
-  await press("All rounds");
+  await press("Back to Today");
   expect(await screen.findByText("Still playing")).toBeVisible();
   expect(screen.queryByText("Nobody has checked this one")).toBeNull();
 });
@@ -358,7 +358,7 @@ it("says on its card what a round holds", async () => {
   await open();
   const card = await screen.findByRole("button", { name: ROW });
   expect(card).toHaveTextContent("1 knew it");
-  expect(card).toHaveTextContent("Needs you");
+  expect(button("Some for you to check")).toBeVisible();
 });
 
 it("says when the day's limit cut a question off, and when an answer was lost", async () => {
