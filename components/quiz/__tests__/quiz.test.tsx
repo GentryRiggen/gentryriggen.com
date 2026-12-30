@@ -778,6 +778,21 @@ describe("while an answer is worked on", () => {
   });
 });
 
+describe("a question that takes a few steps", () => {
+  const drops = () => screen.queryByRole("img", { name: /^Step/ });
+
+  it("shows how far they are through it, once they have done one", async () => {
+    await play(view({ part: { done: 2, left: 3 } }));
+    expect(drops()).toHaveAccessibleName("Step 3 of 5 of this question");
+    expect(screen.getByText("3 to go")).toBeInTheDocument();
+  });
+
+  it("has nothing to count at the first ask", async () => {
+    await play(view({ part: { done: 0, left: 1 } }));
+    expect(drops()).toBeNull();
+  });
+});
+
 describe("a right answer", () => {
   it("goes on by itself, or with a tap", async () => {
     const { api, say } = await play(view({ ask: CLOCKS, canType: false }));

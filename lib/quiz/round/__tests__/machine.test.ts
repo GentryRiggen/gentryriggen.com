@@ -1,7 +1,7 @@
 import { QUESTIONS } from "../../curriculum";
 import type { Verdict } from "../../judge/codeJudge";
 import type { Ask, Question } from "../../types";
-import { advance, currentAsk } from "../machine";
+import { advance, currentAsk, stepsLeft, withStep } from "../machine";
 import type { Answered, Feedback, Item, Stage } from "../machine";
 
 const PHRASE: Ask = {
@@ -513,5 +513,46 @@ describe("currentAsk", () => {
 
   it("has nothing to ask when done", () => {
     expect(() => currentAsk(q, item(done("knew")))).toThrow();
+  });
+});
+
+describe("the steps of one question", () => {
+  it("only ever fill up, whatever they answer, and end with none to come", () => {
+    const answers: Answer[] = ["right", "wrong", "dont_know", "unclear"];
+    const walk = (at: Item, depth: number, path: string) => {
+      if (at.stage.at === "done") {
+        expect([path, stepsLeft(at.stage)]).toEqual([path, 0]);
+        return;
+      }
+      expect(stepsLeft(at.stage)).toBeGreaterThan(0);
+      if (depth === 0) return;
+      for (const answer of answers) {
+        const after = withStep(at.stage, advance(at, PHRASE, answer, 0).item);
+        const gained = (after.steps ?? 0) - (at.steps ?? 0);
+        expect([path, answer, gained >= 0 && gained <= 1]).toEqual([
+          path,
+          answer,
+          true,
+        ]);
+        walk(after, depth - 1, `${path} ${answer}`);
+      }
+    };
+    walk(item(ask(0)), 6, "");
+  });
+
+  it("are one each, all the way through a lesson", () => {
+    const gone: string[] = [];
+    let at = item(step(0, 0), { steps: 2 });
+    while (at.stage.at !== "done") {
+      gone.push(`${at.steps} and ${stepsLeft(at.stage)}`);
+      at = withStep(at.stage, advance(at, PHRASE, "right", 1).item);
+    }
+    expect(gone).toEqual(["2 and 4", "3 and 3", "4 and 2", "5 and 1"]);
+  });
+
+  it("aren't taken by the same question said again", () => {
+    expect(withStep(ask(0), item(ask(0, true))).steps).toBeUndefined();
+    expect(withStep(step(1, 0), item(step(1, 1))).steps).toBeUndefined();
+    expect(withStep(ask(0), item(prove)).steps).toBe(1);
   });
 });

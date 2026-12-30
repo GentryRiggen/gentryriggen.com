@@ -71,7 +71,7 @@ describe("a round", () => {
   it("never shows an iPad what it mustn't have", async () => {
     // Everything a view may hold. Anything new has to be thought about here.
     const VIEW =
-      "id status total index turn ask feedback lead readPassageToThem canType offerTyping line step recap check";
+      "id status total index turn ask feedback lead readPassageToThem canType offerTyping line step part recap check";
     const ASK =
       "say otherWay passage picture choices quietChoices isReadAloud isTap";
     for (const id of [NUMBER, OPEN, READ, TAP, CLOCKS]) {

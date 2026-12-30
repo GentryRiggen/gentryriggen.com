@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import UpdatePill from "@/components/update/UpdatePill";
@@ -38,6 +44,7 @@ import KidPicker from "./KidPicker";
 import PairScreen from "./PairScreen";
 import RootSize from "./RootSize";
 import RoundScreen from "./RoundScreen";
+import { usePageColor } from "./usePageColor";
 import { usePatient } from "./usePatient";
 import { useRound } from "./useRound";
 import VoicePick from "./VoicePick";
@@ -178,6 +185,9 @@ function Screens({
   const [place, setPlace] = useState<Place>(() => firstPlace(masquerade, inks));
   const [as] = useState(masquerade);
   const shownKid = "kid" in place ? place.kid : null;
+  const page = useRef<HTMLDivElement>(null);
+  const ink = inkOf(shownKid?.color);
+  usePageColor(page, ink);
   useEffect(() => {
     if (shownKid) voice.forKid?.(shownKid.id);
     const at = place.at === "ink" || place.at === "play" ? "home" : place.at;
@@ -344,7 +354,8 @@ function Screens({
   return (
     // All of it is in the child's ink: app/globals.css has what each one is.
     <div
-      data-ink={inkOf(shownKid?.color)}
+      ref={page}
+      data-ink={ink}
       className="h-full bg-dunno-paper text-dunno-line"
     >
       <RootSize />

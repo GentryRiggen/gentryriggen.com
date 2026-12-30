@@ -6,7 +6,6 @@ import { EarIcon, EyeIcon, MouthIcon, SpeakerIcon, SwapIcon } from "../icons";
 import { QuietButton } from "../ink/Buttons";
 import Drawn from "../ink/Drawn";
 import Says from "../ink/Says";
-import { Stairs } from "../ink/Scenery";
 import StepTag from "../ink/StepTag";
 import { DISPLAY, FOLLOWED, READING, resting } from "../look";
 import Passage from "../Passage";
@@ -135,7 +134,11 @@ export function Question({
         hasTick={false}
         icon={<SpeakerIcon className={ICON} />}
       >
-        New question
+        {!view.part?.done
+          ? "New question"
+          : view.feedback === "prove"
+            ? "One more like it"
+            : "Nearly there"}
       </StepTag>
     ) : steps ? (
       <StepTag
@@ -164,18 +167,11 @@ export function Question({
         {dunno("write", "hidden w-28 sm:block dunno-wide:w-32")}
         <div className="relative isolate mb-1 min-w-0 flex-1 px-5 py-5 text-dunno-ink sm:px-8 sm:py-6">
           <Drawn fill="fill-dunno-page" corner={18} />
-          <div className="mb-2 flex items-end justify-between gap-4">
-            <p
-              className={`${DISPLAY} text-lg leading-tight font-extrabold text-dunno-soft sm:text-2xl`}
-            >
-              Let&rsquo;s work it out
-            </p>
-            <Stairs
-              isOnPage
-              step={view.step!}
-              className="w-24 shrink-0 sm:w-36"
-            />
-          </div>
+          <p
+            className={`${DISPLAY} mb-2 text-lg leading-tight font-extrabold text-dunno-soft sm:text-2xl`}
+          >
+            Let&rsquo;s work it out
+          </p>
           <div className="flex flex-col gap-4 sm:gap-5 dunno-short:flex-row dunno-short:items-center">
             <div className="flex-1">{words}</div>
             {picture && <div className="flex-1">{picture}</div>}
@@ -218,9 +214,6 @@ export function Question({
           {words}
         </Says>
       </div>
-      {ask.passage && view.step !== undefined && (
-        <Stairs step={view.step} className="mx-auto w-28 sm:w-36" />
-      )}
       <Hint ask={ask} state={state} round={round} />
     </>
   );

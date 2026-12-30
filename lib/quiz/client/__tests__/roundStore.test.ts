@@ -4,7 +4,9 @@ import { MicError, type Clip, type Recorder } from "../recorder";
 import {
   HOW_TO_TALK,
   MIC_NOTES,
+  NEARLY_THERE,
   NEW_ONE,
+  NEXT_STEP,
   NO_MIC,
   NOTICES,
   QUESTION_NEXT,
@@ -85,7 +87,9 @@ function setUp(
       line?.("stopped");
       followed = onWord;
       // Said before the first question. Only its own tests wait for it.
-      const isIntro = text === NEW_ONE || text === READ_FIRST;
+      const isIntro = [NEW_ONE, NEXT_STEP, NEARLY_THERE, READ_FIRST].includes(
+        text
+      );
       if ((text === HOW_TO_TALK && !explains) || (isIntro && !introduces)) {
         return Promise.resolve<Said>("finished");
       }
@@ -252,6 +256,23 @@ describe("reading out", () => {
       await t.settle();
       expect(t.at().isNewAsk).toBe(isNew);
       expect(t.log.includes(`say: ${NEW_ONE}`)).toBe(isNew);
+    }
+  });
+
+  it("counts the steps of a question, and calls none of them a new one", async () => {
+    const t = setUp(view({ readPassageToThem: true }), { introduces: true });
+    await t.settle();
+    for (const [turn, part, says] of [
+      [1, { done: 1, left: 4 }, NEXT_STEP],
+      [2, { done: 2, left: 1 }, NEARLY_THERE],
+      [3, { done: 0, left: 1 }, NEW_ONE],
+    ] as const) {
+      t.log.length = 0;
+      const ask = { ...ASK, say: `Question ${turn}?` };
+      t.replies.push(next({ turn, ask, part, readPassageToThem: true }));
+      t.round.dontKnow();
+      await t.settle();
+      expect(t.log.filter((l) => l.startsWith("say"))[0]).toBe(`say: ${says}`);
     }
   });
 

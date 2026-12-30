@@ -29,6 +29,8 @@ export interface Item {
   /** Ask the parent to listen. */
   listen: boolean;
   isRedo: boolean;
+  /** Steps of it behind them. Not there in what was begun before 2.10.0. */
+  steps?: number;
 }
 
 /**
@@ -225,6 +227,28 @@ export function advancePlain(
   return stage.tries === 0 && verdict !== "dont_know"
     ? to(item, { at: "ask", tries: 1 }, "hint")
     : to(item, { at: "recall" }, "answer");
+}
+
+/**
+ * One step further, if it is another thing that is asked now. The same again,
+ * because nobody could make it out or it was nearly read, is no step.
+ */
+export function withStep<T extends Item>(was: Stage, item: T): T {
+  const now = item.stage;
+  const isSame =
+    now.at === was.at &&
+    (now.at === "lesson" && was.at === "lesson"
+      ? now.step === was.step
+      : now.at !== "ask" || was.at !== "ask" || now.tries === was.tries);
+  const isAgain = "again" in now && now.again === true;
+  return isSame || isAgain ? item : { ...item, steps: (item.steps ?? 0) + 1 };
+}
+
+/** Steps to come, with this one, if nothing more goes wrong. */
+export function stepsLeft(stage: Stage): number {
+  if (stage.at === "done") return 0;
+  // The lesson's own, and the one that shows they have it.
+  return stage.at === "lesson" ? 4 - stage.step : 1;
 }
 
 /**

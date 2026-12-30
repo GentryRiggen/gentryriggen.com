@@ -6,8 +6,9 @@ import { SAFE_TOP } from "@/lib/game-kit/safeArea";
 import type { RoundStore } from "@/lib/quiz/client/roundStore";
 import { CloseIcon } from "./icons";
 import { QuietButton } from "./ink/Buttons";
+import Drops from "./ink/Drops";
 import Line from "./ink/Line";
-import { FLOOR } from "./look";
+import { EDGES, FLOOR } from "./look";
 import Asking from "./round/Asking";
 import GotIt from "./round/GotIt";
 import Lead from "./round/Lead";
@@ -64,6 +65,18 @@ export default function RoundScreen({ round, onLeave }: RoundScreenProps) {
           <CloseIcon className="size-8" />
         </QuietButton>
       </header>
+      {view.part && view.part.done > 0 && state.finished === null && (
+        // Up beside the sheets where the screen is wide, as it is short of height.
+        <div
+          className={`flex shrink-0 pt-3 ${EDGES} ${
+            total > 5
+              ? ""
+              : "dunno-wide:h-0 dunno-wide:items-end dunno-wide:justify-end dunno-wide:pt-0 dunno-wide:pb-3 dunno-short:pb-4"
+          }`}
+        >
+          <Drops {...view.part} />
+        </div>
+      )}
       <main className="flex min-h-0 flex-1 flex-col">
         {phase === "lead" &&
           (check && end ? (

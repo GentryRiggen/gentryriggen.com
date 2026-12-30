@@ -127,6 +127,24 @@ describe("trying it out", () => {
     ).toBe("prove");
   });
 
+  it("counts the steps of a question, from one answer to the next", async () => {
+    let { body } = await show(tried(fresh(NUMBER), fresh(OPEN)));
+    const parts = [body.round.part];
+    for (const verdict of ["close", "wrong", "right"]) {
+      ({ body } = await pretend(body.state, verdict));
+      parts.push(body.round.part);
+    }
+    expect(parts).toEqual([
+      { done: 0, left: 1 },
+      { done: 1, left: 1 },
+      { done: 2, left: 2 },
+      { done: 3, left: 1 },
+    ]);
+    // The next one starts with none.
+    ({ body } = await pretend(body.state, "right"));
+    expect(body.round).toMatchObject({ index: 1, part: { done: 0, left: 1 } });
+  });
+
   it("starts wherever it is told to, past the ones skipped", async () => {
     const state = tried(
       fresh(NUMBER, { isSkipped: true }),

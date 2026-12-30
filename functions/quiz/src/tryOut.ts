@@ -79,6 +79,7 @@ export const tryStateSchema: z.ZodType<TryState> = z.strictObject({
         failures: count,
         listen: z.boolean(),
         isRedo: z.boolean(),
+        steps: count.optional(),
         isSkipped: z.boolean().optional(),
       })
     )
@@ -146,6 +147,7 @@ function shown(id: string, round: RoundDoc): TryView {
         failures: item.failures,
         listen: item.listen,
         isRedo: item.isRedo,
+        ...(item.steps !== undefined && { steps: item.steps }),
         ...(item.isUnasked && { isSkipped: true }),
       })),
     },
