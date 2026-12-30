@@ -72,6 +72,8 @@ export interface Recap {
     doodle: Doodle;
     /** It went less well the last time. Not there from an older function. */
     back?: Comeback;
+    /** The harder one that they wanted. Nor is this. */
+    isTricky?: boolean;
   }[];
   /** "why the dog barked" */
   later: { about: string; doodle: Doodle }[];
@@ -121,6 +123,11 @@ export interface RoundView {
   recap?: Recap;
   /** The grown-up's set it is of. Not there for one of ours. */
   setId?: string;
+  /**
+   * offer: they are asked whether they want a harder one, which is no question.
+   * on: this is it. Not there from an older function.
+   */
+  tricky?: "offer" | "on";
   /**
    * Dunno's own work is what is asked about: "Am I right?" and after. Still
    * there when they have just been through it, with the end of the story.
@@ -316,6 +323,8 @@ export interface RoundItem {
   isRedo: boolean;
   /** The question is no longer in the curriculum. */
   isGone: boolean;
+  /** The harder one, that they said yes to. Not there from an older function. */
+  isTricky?: boolean;
   /** Begun, and then the day's answers ran out, so it was never finished. */
   isCutOff: boolean;
   /** How it stood each time it was picked for "Have another go". */

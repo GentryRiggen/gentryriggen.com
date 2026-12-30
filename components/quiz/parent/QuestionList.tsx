@@ -137,6 +137,7 @@ function Row({
         >
           <span>
             {nth}. {titleOf(item) ?? "Question"}
+            {item.isTricky && " · a harder one, their pick"}
           </span>
           {result && result !== "needs_parent" && (
             <span className="font-semibold">{RESULT_WORDS[result]}</span>

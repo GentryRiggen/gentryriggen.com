@@ -34,6 +34,14 @@ import {
   pickFinale,
 } from "./checkDunno";
 import { leadFor, thenAskedAgain } from "./leads";
+import {
+  answered,
+  askOffer,
+  openOffer,
+  TRICKY_LEADS,
+  withOffer,
+  withoutOffer,
+} from "./tricky";
 import { leftBehind, questionOf } from "./questions";
 
 // What happens to a round, with no database: the rules in lib/quiz decide each
@@ -49,16 +57,27 @@ const isUntouched = ({ stage, unclear, failures }: Item) =>
 export const currentPlace = (round: RoundDoc) =>
   round.playing.find((place) => !isOver(round.items[place]));
 
+/** The stage of an answer to "Want a tricky one?". It is no question's. */
+export const OFFER_STAGE = "offer";
+
 export interface Current extends Asked {
   item: StoredItem;
   question: PlainQuestion;
   /** Dunno's own work is what is asked about, and not the question. */
   muddle?: Muddle;
+  /** Whether they want a harder one is what is asked. */
+  isOffer?: true;
 }
 
 /** ask, prove, lesson-1, check-0, recall. teach-0 and teach-1 are Dunno's own work. */
-export const stageOf = ({ item, muddle, ask }: Current): string =>
-  muddle ? (ask.choices ? "teach-0" : "teach-1") : stageName(item);
+export const stageOf = ({ item, muddle, ask, isOffer }: Current): string =>
+  isOffer
+    ? OFFER_STAGE
+    : muddle
+      ? ask.choices
+        ? "teach-0"
+        : "teach-1"
+      : stageName(item);
 
 /** ask, prove, lesson-1, check-0, recall */
 export function stageName({ stage }: Item): string {
@@ -109,6 +128,26 @@ function asked(id: string, turn: number, q: PlainQuestion, item: Item): Asked {
   };
 }
 
+/** Whether they want a harder one, once every question is over. */
+function currentOffer(round: RoundDoc): Current | null {
+  const item = openOffer(round);
+  const question = item && questionOf(item);
+  if (!item || !question) return null;
+  const { choices, ...rest } = askOffer();
+  const fresh: Asked = {
+    turn: round.turn,
+    ask: {
+      ...rest,
+      // Yes always comes before No.
+      choices: choices!.map((choice, i) => ({ ...choice, id: String(i) })),
+    },
+    otherWay: null,
+    answer: null,
+  };
+  const kept = round.asked?.turn === round.turn ? round.asked : fresh;
+  return { item, question, isOffer: true, ...kept };
+}
+
 /** Dunno's own work, once every question is over. */
 function currentMuddle(round: RoundDoc): Current | null {
   const muddle = openMuddle(round);
@@ -137,7 +176,7 @@ function currentMuddle(round: RoundDoc): Current | null {
 /** null when the round is over, or its question is no longer there to ask. */
 export function current(id: string, round: RoundDoc): Current | null {
   const place = currentPlace(round);
-  if (place === undefined) return currentMuddle(round);
+  if (place === undefined) return currentOffer(round) ?? currentMuddle(round);
   const item = round.items[place];
   const question = questionOf(item);
   if (!question) return null;
@@ -204,10 +243,17 @@ function recapOf(round: RoundDoc): Recap {
     if (!page || !pin) continue;
     const { doodle } = page;
     if (pin.is === "known") {
-      const { back } = item;
-      recap.known.push({ page: page.page, doodle, ...(back && { back }) });
+      const { back, isTricky } = item;
+      recap.known.push({
+        page: page.page,
+        doodle,
+        ...(back && { back }),
+        ...(isTricky && { isTricky }),
+      });
     }
-    if (pin.is === "later") recap.later.push({ about: page.about, doodle });
+    // A harder one that got away is nothing to come back to.
+    if (pin.is === "later" && !item.isTricky)
+      recap.later.push({ about: page.about, doodle });
   }
   return recap;
 }
@@ -223,7 +269,7 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
   return {
     id,
     status: round.status,
-    total: round.playing.length + (now?.muddle ? 1 : 0),
+    total: round.playing.length + (now?.muddle || now?.isOffer ? 1 : 0),
     index: round.playing.filter((place) => isOver(round.items[place])).length,
     turn: round.turn,
     ask: now && askView(now),
@@ -238,7 +284,8 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
       step: (now.item.stage.step + 1) as 1 | 2 | 3,
     }),
     ...(now &&
-      !now.muddle && {
+      !now.muddle &&
+      !now.isOffer && {
         part: {
           done: now.item.steps ?? 0,
           left: stepsLeft(now.item.stage),
@@ -246,6 +293,8 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
       }),
     ...(!isPlaying && { recap: recapOf(round) }),
     ...(setOf(round) && { setId: setOf(round) }),
+    ...(now?.isOffer && { tricky: "offer" as const }),
+    ...(now?.item.isTricky && !now.isOffer && { tricky: "on" as const }),
     ...((now?.muddle || !isPlaying) && checkView(round)),
   };
 }
@@ -284,7 +333,9 @@ function giveUp(
 
 /** Sends the round to the parent if every question of this go is over. */
 function sendIfOver(round: RoundDoc, now: number): RoundDoc {
-  return currentPlace(round) === undefined && !openMuddle(round)
+  return currentPlace(round) === undefined &&
+    !openOffer(round) &&
+    !openMuddle(round)
     ? { ...round, status: "waiting", sentAt: now }
     : round;
 }
@@ -321,6 +372,7 @@ export function endedEarly(round: RoundDoc, now: number): RoundDoc {
   }
   return {
     ...next,
+    ...withoutOffer(round),
     status: "waiting",
     sentAt: now,
     turn: round.turn + 1,
@@ -368,8 +420,11 @@ function textFor(feedback: Feedback, was: Current): string {
 /** With Dunno's own work to check, if the questions are over and he has some. */
 function withFinale(id: string, round: RoundDoc): RoundDoc {
   if (currentPlace(round) !== undefined) return round;
-  const finale = pickFinale(id, round);
-  return finale ? { ...round, finale } : round;
+  // One thing more at the end, and never two.
+  const next = withOffer(round);
+  if (next.tricky && next.tricky.at !== "left") return next;
+  const finale = pickFinale(id, next);
+  return finale ? { ...next, finale } : next;
 }
 
 /** The round after an answer to `was`, which is what it was asking. */
@@ -385,6 +440,17 @@ export function played(
   },
   now: number
 ): { round: RoundDoc; item: StoredItem } {
+  if (was.isOffer) {
+    const next = answered(round, was.item, answer.verdict);
+    const moved = {
+      ...next,
+      feedback: null,
+      back: null,
+      turn: round.turn + 1,
+      pending: null,
+    };
+    return { round: served(id, sendIfOver(moved, now)), item: was.item };
+  }
   if (was.muddle && round.finale) {
     const { verdict } = answer;
     const next = checked(round.finale, was.muddle, verdict, round.turn);
@@ -407,16 +473,31 @@ export function played(
   if (answer.wording === 1 && start.stage.at === "ask") {
     start.wording = start.wording === 1 ? 0 : 1;
   }
-  const { item: after, feedback } = hasLesson(question)
-    ? advance(start, ask, verdict, round.lessons)
-    : advancePlain(start, ask, verdict);
+  // No lesson at the very end: a hint, the answer, and that is that.
+  const { item: after, feedback } =
+    hasLesson(question) && !start.isTricky
+      ? advance(start, ask, verdict, round.lessons)
+      : advancePlain(start, ask, verdict);
+  // Saying it after him would prove nothing, and a hard one may just be hard.
+  if (start.isTricky && after.stage.at === "recall") {
+    after.stage = { at: "done", result: "not_yet" };
+  }
   const item = withStep(start.stage, after);
   // Only with a yes: after that there is something to be glad about.
   const back =
     item.stage.at === "done" && feedback === "yes"
       ? comebackOf(start.last, item.stage.result, now)
       : null;
-  const text = [textFor(feedback, was), back && COMEBACKS[back]]
+  const isOverNow = item.stage.at === "done";
+  const text = [
+    textFor(feedback, was),
+    back && COMEBACKS[back],
+    start.isTricky &&
+      isOverNow &&
+      (feedback === "yes"
+        ? TRICKY_LEADS.got
+        : feedback === "answer" && TRICKY_LEADS.missed),
+  ]
     .filter(Boolean)
     .join(" ");
   const isReading = ask.expected.kind === "readAloud";

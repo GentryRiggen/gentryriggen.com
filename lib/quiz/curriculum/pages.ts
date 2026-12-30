@@ -19,7 +19,7 @@ export interface Page {
 export const PAGES: Record<string, Page> = {
   "word-reading-1-001": {
     about: "reading words with sh",
-    page: "S and H together say sh, like in fish.",
+    page: "S and H together are at the end of fish.",
     doodle: "fish",
   },
   "word-reading-1-002": {

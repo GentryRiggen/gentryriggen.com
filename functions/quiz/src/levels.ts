@@ -14,6 +14,7 @@ import type { Level, SkillId } from "@/lib/quiz/types";
 import { dayIn } from "./days";
 import type { App, Family, KidDoc, RoundDoc, StoredItem } from "./db";
 import { Refusal } from "./http";
+import { gotAway } from "./tricky";
 
 // Levels that move by themselves, and skills that rest. What the rules are is
 // in lib/quiz/levels: this is where they are read and written.
@@ -61,6 +62,8 @@ export function levelsAfter(
     // A grown-up's own question is no skill's.
     if (item.own || !skill || !place) return [];
     if (!result || result === "needs_parent") return [];
+    // It was from the level above, and nobody has to know that yet.
+    if (gotAway(item, result)) return [];
     return [{ skill, grade: gradeOf(place.level), result }];
   });
   const { createdAt, sentAt } = round;

@@ -317,6 +317,8 @@ export function createRound(options: Options): RoundStore {
     }
     const intro =
       !check &&
+      // That it is one more, and a hard one, has just been said.
+      !(state.view.tricky && !state.view.part?.done) &&
       introduced !== ask.say &&
       state.isNewAsk &&
       // They were told so, or have just come from reading for it.

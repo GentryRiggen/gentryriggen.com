@@ -1,5 +1,5 @@
-import { COMEBACKS } from "@/lib/quiz/comeback";
-import { splitLead, withoutBack, wordsOf } from "../wordOf";
+import { COMEBACKS, TRICKY_GOT } from "@/lib/quiz/comeback";
+import { splitLead, splitReason, wordsOf } from "../wordOf";
 
 it("finds the word in each of what is read, one after the other", () => {
   const all = ["Yes!", "It says ship.", "", "It stuck!"];
@@ -11,7 +11,15 @@ it("finds the word in each of what is read, one after the other", () => {
 
 it("takes what is said about the last time off the reason", () => {
   const { reason } = splitLead(`Yes! It says ship. ${COMEBACKS.got}`);
-  expect(withoutBack(reason, "got")).toBe("It says ship.");
-  expect(withoutBack(COMEBACKS.still, "still")).toBe("");
-  expect(withoutBack("It says ship.")).toBe("It says ship.");
+  const praise = COMEBACKS.got;
+  expect(splitReason(reason, "got")).toEqual({
+    reason: "It says ship.",
+    praise,
+  });
+  expect(splitReason(COMEBACKS.still, "still").reason).toBe("");
+  expect(splitReason("It says ship.").reason).toBe("It says ship.");
+  expect(splitReason(`It says ship. ${TRICKY_GOT}`)).toEqual({
+    reason: "It says ship.",
+    praise: TRICKY_GOT,
+  });
 });

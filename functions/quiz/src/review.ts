@@ -6,6 +6,10 @@ import { Refusal } from "./http";
 import { levelsAfter, zoneOf } from "./levels";
 import { served } from "./play";
 import { questionOf } from "./questions";
+import { gotAway, withoutOffer } from "./tricky";
+
+/** The harder ones that got away, so that they aren't offered again soon. */
+const MOST_MISSED = 8;
 
 /** What the rules made of it. null: they never got to it. */
 export const resultOf = ({ stage, isUnasked }: StoredItem): Result | null =>
@@ -102,7 +106,7 @@ export async function review(
       if (!set || set.isDeleting) continue;
       for (const question of set.questions) there.add(question.id);
     }
-    const lastSeen = new Map(old.map((doc) => [doc.id, doc.data().at]));
+    const lastSeen = new Map(old.map((doc) => [doc.id, doc.data()]));
     tx.set(ref, { ...looked, status: "approved", approvedAt: now });
     cheerThem();
     const final = (item: StoredItem) =>
@@ -110,14 +114,25 @@ export async function review(
     // Only here, where a round can come but once, do levels move.
     const next = levelsAfter(kid, roundId, looked, final, zone, now);
     if (next) tx.update(kidRef, next);
+    const isMissed = (item: StoredItem) => gotAway(item, final(item));
+    const missed = looked.items.find(isMissed);
+    if (missed) {
+      const { at = now, missed: before = [] } = kid.tricky ?? {};
+      const ids = [...before, missed.questionId].slice(-MOST_MISSED);
+      tx.update(kidRef, { tricky: { at, missed: ids } });
+    }
     for (const item of looked.items) {
       const result = final(item);
+      // As if it was never asked: it comes in its own time.
+      if (isMissed(item)) continue;
       if (!result || (item.own && !there.has(item.questionId))) continue;
       // Counted from the day they did it, however late it is approved.
       const at = round.sentAt ?? now;
-      if ((lastSeen.get(item.questionId) ?? 0) > at) continue;
-      const seen = nextSeen(item.questionId, result, item.wording, at);
-      tx.set(home.seen(round.kidId).doc(item.questionId), seen);
+      const { questionId, wording } = item;
+      const before = lastSeen.get(questionId);
+      if (before && before.at > at) continue;
+      const seen = nextSeen(questionId, result, wording, at, before);
+      tx.set(home.seen(round.kidId).doc(questionId), seen);
     }
   });
 }
@@ -146,7 +161,8 @@ function haveAnotherGo(round: RoundDoc, picked: string[]): RoundDoc {
   const playing: number[] = [];
   const changed = { ...round.changed };
   const items = round.items.map((item, place): StoredItem => {
-    const { questionId, wording, isUnasked, skill, answer, own } = item;
+    const { questionId, wording, isUnasked, skill, answer, own, isTricky } =
+      item;
     if (!picked.includes(questionId)) return item;
     if (!questionOf(item)) throw new Refusal(409, "gone");
     playing.push(place);
@@ -167,6 +183,7 @@ function haveAnotherGo(round: RoundDoc, picked: string[]): RoundDoc {
       skill,
       answer,
       ...(own && { own }),
+      ...(isTricky && { isTricky }),
       before: { item: old, changedTo },
       earlier:
         result || changedTo
@@ -185,6 +202,7 @@ function haveAnotherGo(round: RoundDoc, picked: string[]): RoundDoc {
   const isBestAgain = round.best && picked.includes(round.best.questionId);
   return {
     ...rest,
+    ...withoutOffer(round),
     best: isBestAgain ? null : (round.best ?? null),
     status: "redo",
     items,

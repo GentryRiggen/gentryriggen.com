@@ -23,6 +23,7 @@ import type { LevelMove } from "@/lib/quiz/levels/view";
 import type { SetCard, SetQuestion } from "@/lib/quiz/sets";
 import type { Feedback, Item, Result } from "@/lib/quiz/round/machine";
 import type { Seen } from "@/lib/quiz/round/plan";
+import type { TrickyPast } from "@/lib/quiz/round/tricky";
 import type { Ask, Choice, Levels, SkillId } from "@/lib/quiz/types";
 import type { AskIt } from "./claude";
 import type { Clips } from "./clips";
@@ -99,6 +100,8 @@ export interface KidDoc {
   moves?: LevelMove[];
   /** They asked for one about this in their next round. */
   askNext?: SkillId | null;
+  /** What there was of harder ones. */
+  tricky?: TrickyPast;
   isDeleting?: boolean;
 }
 
@@ -153,6 +156,8 @@ export interface StoredItem extends Item {
   isCutOff?: boolean;
   /** How it stood before "Have another go", in case they never get to it. */
   before?: { item: StoredItem; changedTo: Decided | null };
+  /** One more than the others, and harder. They wanted it. */
+  isTricky?: boolean;
   /** How it went on a day before this round, if it has been asked before. */
   last?: LastTime;
   /** They got it, and it went less well that time. */
@@ -201,6 +206,10 @@ export interface RoundDoc {
   asked: Asked | null;
   /** Dunno's own work, for the child to check when the questions are over. */
   finale?: Finale;
+  /**
+   * One harder question, for after the others. kept: they don't know of it yet.
+   */
+  tricky?: { questionId: string; at: "kept" | "offer" | "taken" | "left" };
   /** Who has this turn, until it is judged or the time is up. */
   pending: Hold | null;
   /** What the parent decided, by question id. */
