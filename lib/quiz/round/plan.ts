@@ -15,7 +15,9 @@ export interface Seen {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
-const DAYS_UNTIL_REVIEW = { knew: 21, learned: 2, not_yet: 1 };
+/** Knowing it once is no proof for long: a week, three weeks, five. */
+const DAYS_UNTIL_CHECK = [7, 21, 35];
+const DAYS_UNTIL_REVIEW = { learned: 2, not_yet: 1 };
 
 /** Ten minutes or so. With eight they were tired, and guessing, by the end. */
 const ROUND_SIZE = 5;
@@ -37,15 +39,30 @@ const TAPPED_REST = 7 * DAY;
 /** Nothing about a skill for so long, and one comes before the reviews. */
 const NEGLECTED_AFTER = 21 * DAY;
 
-/** Due for review, new at the skill's level, new in its grade, then the rest. */
+/** Reading the words is what all the rest needs: some of it every round. */
+const EVERY_ROUND: SkillId = "word-reading";
+
+/**
+ * In the order they go: what they missed and is due, to check what they knew,
+ * new at the skill's level, new in its grade, to check it when the new ones
+ * go first, then the rest.
+ */
 const DUE = 0;
-const NEW = 1;
-const NEW_IN_BAND = 2;
-const AGAIN = 3;
+const CHECK = 1;
+const NEW = 2;
+const NEW_IN_BAND = 3;
+const CHECK_LATER = 4;
+const AGAIN = 5;
 
 interface Candidate {
   question: Question;
-  tier: typeof DUE | typeof NEW | typeof NEW_IN_BAND | typeof AGAIN;
+  tier:
+    | typeof DUE
+    | typeof CHECK
+    | typeof NEW
+    | typeof NEW_IN_BAND
+    | typeof CHECK_LATER
+    | typeof AGAIN;
   /**
    * Smaller goes first within a tier: when it fell due, or was last seen. One
    * that is new has the number of steps in its skill that come before it.
@@ -54,6 +71,11 @@ interface Candidate {
   wording: 0 | 1;
   isRecent: boolean;
 }
+
+const isNew = ({ tier }: Pick<Candidate, "tier">) =>
+  tier === NEW || tier === NEW_IN_BAND;
+const isDueBack = ({ tier }: Pick<Candidate, "tier">) =>
+  tier !== AGAIN && !isNew({ tier });
 
 /** 1-2, 3-4 and 5-6 are a grade each. */
 const band = (level: Level) => Math.ceil(level / 2);
@@ -72,7 +94,8 @@ function candidatesFor(
   questions: readonly Question[],
   levels: Levels,
   latest: Map<string, Seen>,
-  now: number
+  now: number,
+  check: typeof CHECK | typeof CHECK_LATER
 ): Candidate[] {
   const all = questions
     .filter((q) => {
@@ -89,14 +112,14 @@ function candidatesFor(
       const isDue = last.dueAt <= now;
       return {
         question,
-        tier: isDue ? DUE : AGAIN,
+        tier: !isDue ? AGAIN : last.result === "knew" ? check : DUE,
         since: isDue ? last.dueAt : last.at,
         wording: last.wording === 0 ? 1 : 0,
         isRecent: now - last.at < TAPPED_REST,
       };
     });
   return all.map((one) => {
-    if (one.tier !== NEW && one.tier !== NEW_IN_BAND) return one;
+    if (!isNew(one)) return one;
     const { id, skill } = one.question;
     const place = placeOfStep(id);
     const before = all.filter(
@@ -121,7 +144,7 @@ function compare(
   if (a.tier !== b.tier) return a.tier - b.tier;
   const spread = uses(a) - uses(b);
   const age = a.since - b.since;
-  return a.tier === DUE ? age || spread : spread || age;
+  return isDueBack(a) ? age || spread : spread || age;
 }
 
 /** Moves up to `count` of the best candidates that fit from `pool` to `picked`. */
@@ -150,6 +173,11 @@ function remove(pool: Candidate[], picked: readonly Candidate[]): void {
 
 const isTapped = (c: Candidate) => c.question.expected.kind === "tap";
 const subjectOf = (c: Candidate) => SKILLS[c.question.skill].subject;
+const isNewStory = (c: Candidate) =>
+  subjectOf(c) === "reading" && c.question.skill !== EVERY_ROUND && isNew(c);
+
+/** What stays in the round, for its skill or for being new to read. */
+type Kept = Map<Candidate, "skill" | "new">;
 
 /** Below zero when swap `a` costs the round less than swap `b`. */
 function compareCosts(a: number[], b: number[]): number {
@@ -161,14 +189,15 @@ function compareCosts(a: number[], b: number[]): number {
  * Trades one picked candidate for one in the pool, the pair that costs least:
  * a due review is the last to go and the first to come. Subjects keep their
  * shares. Only a place that was being filled may change subject, and what is in
- * `kept` stays.
+ * `kept` only makes way for more of the same.
  */
 function swap(
   pool: Candidate[],
   picked: Candidate[],
-  kept: readonly Candidate[],
+  kept: Kept,
   mayGo: (c: Candidate) => boolean,
-  fits: (from: Candidate, to: Candidate) => boolean = () => true
+  fits: (from: Candidate, to: Candidate) => boolean = () => true,
+  isStrict = true
 ): boolean {
   const uses = (skill: SkillId) =>
     picked.filter((c) => c.question.skill === skill).length;
@@ -177,9 +206,17 @@ function swap(
     return picked.filter((p) => subjectOf(p) === subjectOf(c)).length > share;
   };
   let best: { from: Candidate; to: Candidate; costs: number[] } | undefined;
-  for (const from of picked.filter((c) => mayGo(c) && !kept.includes(c))) {
+  /** Strictly, what is kept for being new, or due, only goes for another. */
+  const isAsGood = (from: Candidate, to: Candidate) => {
+    const why = kept.get(from);
+    if (!why || (why === "new" && isNewStory(to))) return true;
+    const isSameSkill = from.question.skill === to.question.skill;
+    return isSameSkill && (!isStrict || (why === "skill" && to.tier !== AGAIN));
+  };
+  for (const from of picked.filter(mayGo)) {
     for (const to of pool) {
       if (mayGo(to) || !fits(from, to)) continue;
+      if (!isAsGood(from, to)) continue;
       if (subjectOf(from) !== subjectOf(to) && !isFilling(from)) continue;
       const isSameSkill = from.question.skill === to.question.skill;
       const spread = isSameSkill
@@ -191,7 +228,7 @@ function swap(
       }
     }
   }
-  if (!best) return false;
+  if (!best) return isStrict && swap(pool, picked, kept, mayGo, fits, false);
   pool.splice(pool.indexOf(best.to), 1, best.from);
   picked.splice(picked.indexOf(best.from), 1, best.to);
   return true;
@@ -204,7 +241,7 @@ function swap(
 function balanceTapped(
   pool: Candidate[],
   picked: Candidate[],
-  kept: readonly Candidate[]
+  kept: Kept
 ): void {
   const count = () => picked.filter(isTapped).length;
   while (count() > TAPPED_MOST && swap(pool, picked, kept, isTapped));
@@ -234,24 +271,30 @@ function sharesLeft(picked: readonly Candidate[]): [Subject, number][] {
 }
 
 /**
- * Skills that nothing was asked about for three weeks. Reviews that fall due
- * could fill a subject's one place for months, and leave them out. In a child's
- * first three weeks there are none: until then they have never been asked about
- * most skills, and the reviews matter more.
+ * What a skill has waiting that nothing was asked about for three weeks, the
+ * one that waits longest first. Reviews that fall due could fill a subject's
+ * one place for months, and leave it out. In a child's first three weeks there
+ * are none: until then they have never been asked about most skills, and the
+ * reviews matter more.
  */
-function neglected(
+function longestWaiting(
   questions: readonly Question[],
   seen: Seen[],
   now: number
-): (c: Candidate) => boolean {
+): (pool: readonly Candidate[]) => Candidate[] {
   const skills = new Map(questions.map((q) => [q.id, q.skill]));
-  const lately = new Set(
-    seen
-      .filter(({ at }) => now - at < NEGLECTED_AFTER)
-      .map(({ questionId }) => skills.get(questionId))
-  );
-  const isNew = seen.every(({ at }) => now - at < NEGLECTED_AFTER);
-  return (c) => !isNew && !lately.has(c.question.skill);
+  const newest = new Map<SkillId | undefined, number>();
+  for (const { questionId, at } of seen) {
+    const skill = skills.get(questionId);
+    newest.set(skill, Math.max(newest.get(skill) ?? 0, at));
+  }
+  const isNewHere = seen.every(({ at }) => now - at < NEGLECTED_AFTER);
+  const since = (c: Candidate) => newest.get(c.question.skill) ?? 0;
+  return (pool) => {
+    const oldest = Math.min(...pool.map(since));
+    if (isNewHere || now - oldest < NEGLECTED_AFTER) return [];
+    return pool.filter((c) => since(c) === oldest);
+  };
 }
 
 /** The share of each skill's answers that were known outright. */
@@ -355,9 +398,15 @@ export function planRound(
       .sort((a, b) => a.at - b.at)
       .map((one) => [one.questionId, one])
   );
-  const all = shuffled(candidatesFor(questions, levels, latest, now), random);
+  // What they knew would otherwise fill every place once it starts coming back,
+  // and they would hardly get to anything new.
+  const check = random() < 0.5 ? CHECK : CHECK_LATER;
+  const all = shuffled(
+    candidatesFor(questions, levels, latest, now, check),
+    random
+  );
   const isAsleep = (c: Candidate) =>
-    c.tier !== DUE && resting.includes(c.question.skill);
+    !isDueBack(c) && resting.includes(c.question.skill);
   const pool = all.filter((c) => !isAsleep(c));
   const picked: Candidate[] = [];
   // Ahead of the reviews, as they are waiting for it, and whether it rests or not.
@@ -371,18 +420,31 @@ export function planRound(
     FROM_FOCUS - picked.length,
     (c) => c.tier !== AGAIN && focus.includes(c.question.skill)
   );
-  const kept = picked.slice();
-  const isNeglected = neglected(questions, seen, now);
+  const kept: Kept = new Map(picked.map((c) => [c, "skill"]));
+  const waitingIn = longestWaiting(questions, seen, now);
   for (const [subject, count] of sharesLeft(picked)) {
     const before = picked.length;
     const isOwn = (c: Candidate) => subjectOf(c) === subject;
-    const waiting = pool.filter(
-      (c) => isNeglected(c) && !resting.includes(c.question.skill)
-    );
+    const waiting = waitingIn(pool.filter((c) => isOwn(c) && c.tier !== AGAIN));
+    const left = () => count - (picked.length - before);
     take(waiting, picked, Math.min(1, count), isOwn);
     remove(pool, picked);
-    kept.push(...picked.slice(before));
-    take(pool, picked, count - (picked.length - before), isOwn);
+    if (subject === "reading") {
+      const isWords = (c: Candidate) =>
+        c.question.skill === EVERY_ROUND && c.tier !== AGAIN;
+      if (!picked.some(isWords)) {
+        take(pool, picked, Math.min(1, left()), isWords);
+      }
+    }
+    for (const c of picked.slice(before)) kept.set(c, "skill");
+    // None is left when what they work on, or what waited for weeks, and the
+    // words take all three. Those are worth as much, and it isn't every day.
+    if (subject === "reading" && !picked.some(isNewStory)) {
+      take(pool, picked, Math.min(1, left()), isNewStory);
+      const story = picked.find(isNewStory);
+      if (story) kept.set(story, "new");
+    }
+    take(pool, picked, left(), isOwn);
   }
   // A thin subject's places go to the others.
   take(pool, picked, ROUND_SIZE - picked.length, () => true);
@@ -426,16 +488,33 @@ export function hasFresh(
   );
 }
 
-/** When a finished question comes back. */
+function daysUntilCheck(
+  now: number,
+  before?: Pick<Seen, "result" | "at" | "dueAt">
+): number {
+  const [first, ...longer] = DAYS_UNTIL_CHECK;
+  if (before?.result !== "knew") return first;
+  const last = Math.round((before.dueAt - before.at) / DAY);
+  // Asked again before it was due: that proves no more than the last time.
+  if (now < before.dueAt) return Math.max(first, last);
+  return longer.find((days) => days > last) ?? longer[longer.length - 1];
+}
+
+/**
+ * When a finished question comes back. `before`: how it was the last time. Each
+ * time they still know it when it is due, it stays away for longer.
+ */
 export function nextSeen(
   questionId: string,
   result: Result,
   wording: 0 | 1,
-  now: number
+  now: number,
+  before?: Pick<Seen, "result" | "at" | "dueAt">
 ): Seen {
   if (result === "needs_parent") {
     throw new Error("The parent decides before this one is remembered");
   }
-  const dueAt = now + DAYS_UNTIL_REVIEW[result] * DAY;
-  return { questionId, result, wording, at: now, dueAt };
+  const days =
+    result === "knew" ? daysUntilCheck(now, before) : DAYS_UNTIL_REVIEW[result];
+  return { questionId, result, wording, at: now, dueAt: now + days * DAY };
 }

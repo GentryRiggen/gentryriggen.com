@@ -53,7 +53,7 @@ describe("approving", () => {
       result: "knew",
       wording: 0,
       at: sentAt,
-      dueAt: sentAt + 21 * DAY,
+      dueAt: sentAt + 7 * DAY,
     });
     expect(await seen(TAP)).toMatchObject({
       result: "not_yet",

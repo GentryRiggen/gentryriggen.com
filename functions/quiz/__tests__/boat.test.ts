@@ -372,7 +372,8 @@ describe("the way through a room", () => {
         is: "done",
         day: "2030-01-02",
       },
-      { can: "Pick what a whole story is about", is: "next" },
+      { can: "Pick a good name for a story", is: "next" },
+      { can: "Pick what a whole story is about", is: "later" },
       { can: "Spot a sentence that doesn't belong", is: "far" },
     ]);
     expect(rooms["add-subtract"].path![0]).toEqual({

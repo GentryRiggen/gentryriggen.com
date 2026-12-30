@@ -27,6 +27,9 @@ export const COMEBACKS: Record<Comeback, string> = {
   still: "You knew this one before, and you still know it. It stuck!",
 };
 
+/** The harder one at the end of a round, that they wanted and got. */
+export const TRICKY_GOT = "That was a tricky one, and you got it!";
+
 export function comebackOf(
   last: LastTime | null | undefined,
   result: Went,

@@ -152,6 +152,14 @@ it("puts a child's skills in the order they were asked, once settled", () => {
   });
 });
 
+it("makes nothing of a harder one that got away", () => {
+  const away = item({ result: "not_yet", isTricky: true });
+  const got = item({ questionId: "q2", isTricky: true });
+  const rounds = [round({ items: [away, got] })];
+  expect(skillHistory(rounds, "robin")).toEqual({ inference: ["knew"] });
+  expect(notYet(rounds[0], {})).toEqual([]);
+});
+
 it("a choice that changes nothing is no choice", () => {
   const one = item({ result: "not_yet" });
   const chosen = choose(round(), {}, one, "learned");

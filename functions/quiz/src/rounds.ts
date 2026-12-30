@@ -7,6 +7,7 @@ import {
   planRound,
   type Seen,
 } from "@/lib/quiz/round/plan";
+import { pickTricky } from "@/lib/quiz/round/tricky";
 import type { SkillId } from "@/lib/quiz/types";
 import type { LastTime } from "@/lib/quiz/comeback";
 import { planSet } from "@/lib/quiz/round/planSet";
@@ -18,6 +19,7 @@ import { ownQuestions, readSet, setFor, setsFor } from "./sets";
 import { repaired, served, setOf, viewOf } from "./play";
 import { storedItem } from "./questions";
 import { resultOf } from "./review";
+import { gotAway } from "./tricky";
 
 /** For the whole family, so a stuck iPad can't run up a bill. */
 export const ANSWERS_A_DAY = 300;
@@ -154,19 +156,22 @@ function lastTime(id: string, seen: readonly Seen[]): LastTime | null {
 /** What rounds nobody has gone through yet say about their questions. */
 function seenIn(
   round: Pick<RoundDoc, "items" | "changed" | "sentAt">,
-  now: number
+  now: number,
+  /** What was known of them before that round. */
+  kept: readonly Seen[] = []
 ): Seen[] {
   return round.items.flatMap((item) => {
     const { questionId, wording } = item;
     const decided: Result | undefined = round.changed[questionId];
     const result = (decided as Result | undefined) ?? resultOf(item);
-    if (!result) return [];
+    if (!result || gotAway(item, result)) return [];
     const at = round.sentAt ?? now;
     if (result === "needs_parent") {
       // Until somebody listens to it, asking the same again helps nobody.
       return [{ questionId, result, wording, at, dueAt: Infinity }];
     }
-    return [nextSeen(questionId, result, wording, at)];
+    const before = kept.find((one) => one.questionId === questionId);
+    return [nextSeen(questionId, result, wording, at, before)];
   });
 }
 
@@ -258,9 +263,10 @@ export async function startRound(
     }
     const own = set ? ownQuestions(setId!, set) : null;
     const { docs } = await tx.get(home.seen(kidId));
+    const kept = docs.map((doc) => doc.data());
     const seen = [
-      ...docs.map((doc) => doc.data()),
-      ...waiting.flatMap((round) => seenIn(round, now)),
+      ...kept,
+      ...waiting.flatMap((round) => seenIn(round, now, kept)),
     ];
     const items = own
       ? planSet(Array.from(own.keys()), seen, now)
@@ -271,6 +277,24 @@ export async function startRound(
           random: app.random,
         });
     if (items.length === 0) return only(new Refusal(409, "no_questions"));
+    const { at: lastTricky = 0, missed = [] } = newest.kid.tricky ?? {};
+    const missedSince = waiting.flatMap(({ items, changed }) =>
+      items
+        .filter((item) =>
+          gotAway(item, changed[item.questionId] ?? resultOf(item))
+        )
+        .map(({ questionId }) => questionId)
+    );
+    const tricky = !own
+      ? pickTricky({
+          levels: newest.kid.levels,
+          seen,
+          planned: items.map(({ questionId }) => questionId),
+          past: { at: lastTricky, missed: [...missed, ...missedSince] },
+          now,
+          random: app.random,
+        })
+      : null;
     const ref = home.rounds.doc();
     const round = served(ref.id, {
       kidId,
@@ -284,6 +308,7 @@ export async function startRound(
       }),
       playing: items.map((_, place) => place),
       go: 0,
+      ...(tricky && { tricky: { questionId: tricky, at: "kept" as const } }),
       turn: 0,
       lessons: 0,
       feedback: null,
@@ -305,6 +330,9 @@ export async function startRound(
       cheer: null,
       // Asked for, and there it is. In a set there was no place for it.
       ...(!own && { askNext: null }),
+      ...(tricky && {
+        tricky: { at: now, missed },
+      }),
     });
     return only(viewOf(ref.id, round));
   });

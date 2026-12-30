@@ -1,7 +1,9 @@
 # Dunno: what is left
 
-Live up to 2.9.0: rounds, sets, Check Dunno, two recorded voices, the ledges, My
-boat, levels that move, and 8 math questions a skill and grade. This is what it
+Live up to 2.12.0: rounds, sets, Check Dunno, two recorded voices, the ledges, My
+boat with the steps in each room, levels that move, a tricky one for who wants
+it, a path of words from "shop" to "island", and 8 math questions a skill and
+grade. This is what it
 doesn't do yet. The design is
 [the spec](../superpowers/specs/2026-12-28-quiz-design.md). This file is public:
 nothing about any child goes in it.
@@ -17,6 +19,14 @@ nothing about any child goes in it.
 - **A real iPad**: the microphone, the voice's loudness after recording, the typing box above the keyboard, playing a recording on a phone.
 - **Speed and memory at Google**: the first answer after a quiet spell, and staying under 8 GB (`functions/quiz/src/budget.ts`). Each spoken answer keeps how long it took (`hearMs`).
 - **A second look at the answer keys** by another model: `node scripts/quiz/run.mjs blind-check` (about $2.60, never more than $27.96).
+
+## What there is to learn (2.12.0)
+
+- **More reading for grade 2.** A child who has a new reading question in every round gets through grade 1's and grade 3's in about seven weeks, and grade 2's stories in three. It is the thinnest, and where a grade 1 reader goes next.
+- **Reading the same text again.** Three goes at one short text, days apart, is the best-proven way to read smoothly. Never with a time or a count shown.
+- **Building a word** from letter tiles: spelling teaches reading, and nothing here has them make a word.
+- **Listen to the words Dunno says in word questions** ("of", "were", "though"): one said oddly teaches the wrong thing.
+- **Does he offer the tricky one often enough?** It wants three answers in a skill, the newest of them known.
 
 ## Sets a grown-up makes (release 5)
 

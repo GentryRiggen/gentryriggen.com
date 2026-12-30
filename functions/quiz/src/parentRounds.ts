@@ -9,6 +9,7 @@ import { pageOf } from "@/lib/quiz/curriculum";
 import { CLIP_DAYS } from "./clips";
 import type { AnswerDoc, App, Family, RoundDoc, StoredItem } from "./db";
 import { Refusal } from "./http";
+import { OFFER_STAGE } from "./play";
 import { leftBehind } from "./questions";
 import { lostOne } from "./record";
 import { resultOf } from "./review";
@@ -104,6 +105,7 @@ function summary(id: string, round: RoundDoc, now: number): RoundSummary {
       listen: item.listen,
       isRedo: item.isRedo,
       isGone: item.isGone === true,
+      ...(item.isTricky && { isTricky: true }),
       isCutOff: item.isCutOff === true,
       earlier: item.earlier ?? [],
       ...(item.own && { set: item.own.set }),
@@ -170,6 +172,8 @@ export async function readRound(
     answers: answers.docs
       .flatMap((doc) => {
         const answer = doc.data();
+        // Yes or no to a harder one is no answer of theirs to look at.
+        if (answer.stage === OFFER_STAGE) return [];
         if (answer.status === "done") return [record(app, doc.id, answer)];
         // The round went on without it. This turn's may still be sent again.
         return answer.turn < data.turn

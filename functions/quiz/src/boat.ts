@@ -16,9 +16,11 @@ import { hasFresh } from "@/lib/quiz/round/plan";
 import { dayIn } from "./days";
 import type { App, Family, PastDoc, RoundDoc } from "./db";
 import { Refusal } from "./http";
+import { OFFER_STAGE } from "./play";
 import { hasAny, stateOf } from "./levels";
 import { resultOf } from "./review";
 import { seenBefore } from "./rounds";
+import { gotAway } from "./tricky";
 
 // What is known of a child's past, for the boat. All of it is read from the
 // rounds there are, so older ones count as well. Nothing here changes a round.
@@ -82,6 +84,8 @@ async function answersOf(home: Family, roundIds: string[]) {
   );
   for (const doc of pages.flatMap(({ docs }) => docs)) {
     const { roundId, questionId, stage, go = 0, at } = doc.data() as AnswerRead;
+    // That was only whether they wanted it.
+    if (stage === OFFER_STAGE) continue;
     const key = stage.startsWith("teach-") ? FINALE : questionId;
     const answered: Answered = byRound.get(roundId) ?? new Map();
     const gos = answered.get(key) ?? new Map<number, number>();
@@ -117,11 +121,14 @@ function pastOf(round: Read, answered: Answered | null): PastDoc {
     const at = (place: number) =>
       answered === null ? sentAt : isKnown ? times[place] : null;
     earlier.forEach((one, place) => {
+      if (item.isTricky) return;
       // Sent back, so nobody took it for right. That it stumped them is so.
       if ((one.changedTo ?? one.result) !== "not_yet") return;
       went.push({ questionId, result: "not_yet", at: at(place), sentAt });
     });
     if (isDecided) {
+      // A harder one is only ever something they got.
+      if (gotAway(item, result)) continue;
       went.push({ questionId, result, at: at(all - 1), sentAt });
     }
   }
@@ -223,7 +230,7 @@ async function readPast(
       went,
       checked: pasts.flatMap((past) => past.checked),
       asked: waiting
-        .filter((item) => resultOf(item) !== null)
+        .filter((item) => resultOf(item) !== null && !item.isTricky)
         .map(({ questionId }) => questionId),
       mayShow: new Set(
         seen

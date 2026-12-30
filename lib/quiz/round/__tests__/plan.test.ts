@@ -58,6 +58,10 @@ const seen = (
   ...more,
 });
 
+/** One that didn't go well, or not at the first go. */
+const missed: typeof seen = (questionId, more) =>
+  seen(questionId, { result: "learned", ...more });
+
 function plan(
   input: {
     levels?: Levels;
@@ -244,7 +248,7 @@ describe("planRound", () => {
         ...due,
         ...READING.flatMap((s) => [0, 1, 2].map((n) => tapped(s, 1, n))),
       ];
-      const history = due.map((q) => seen(q.id, { dueAt: NOW - DAY }));
+      const history = due.map((q) => missed(q.id, { dueAt: NOW - DAY }));
       for (const seed of SEEDS) {
         const items = plan({ seed, seen: history }, bank);
         expect(ids(items)).toEqual(
@@ -261,7 +265,7 @@ describe("planRound", () => {
         tapped("main-idea", 1, 1),
       ];
       const due = ["word-reading-1-0", "vocabulary-1-0"];
-      const history = due.map((id) => seen(id, { dueAt: NOW - DAY }));
+      const history = due.map((id) => missed(id, { dueAt: NOW - DAY }));
       for (const seed of SEEDS) {
         const items = plan({ seed, seen: history }, bank);
         expect(ids(items)).toEqual(expect.arrayContaining(due));
@@ -359,12 +363,12 @@ describe("planRound", () => {
     ]);
   });
 
-  it("brings due reviews back first, oldest first, worded the other way", () => {
+  it("brings what they missed back first, oldest first, worded the other way", () => {
     const bank = many(["science"], 1, 4);
     const history = [
-      seen("science-1-0", { dueAt: NOW - DAY, wording: 0 }),
-      seen("science-1-1", { dueAt: NOW - 3 * DAY, wording: 1 }),
-      seen("science-1-2", { dueAt: NOW, wording: 0 }),
+      missed("science-1-0", { dueAt: NOW - DAY, wording: 0 }),
+      missed("science-1-1", { dueAt: NOW - 3 * DAY, wording: 1 }),
+      missed("science-1-2", { dueAt: NOW, wording: 0 }),
     ];
     // World's one place goes to the oldest due; the rest fill the round.
     const two = [
@@ -726,9 +730,126 @@ describe("planRound", () => {
   });
 });
 
+describe("what is in every round", () => {
+  const READING = SKILL_IDS.filter((id) => SKILLS[id].subject === "reading");
+  const long = { at: NOW - 9 * DAY, dueAt: NOW - 2 * DAY };
+
+  it("is some reading of words, as long as any is new or due", () => {
+    for (const seed of SEEDS) {
+      expect(skillsOf(plan({ seed }))).toContain("word-reading");
+    }
+    const words = BANK.filter(({ skill }) => skill === "word-reading");
+    const had = words.map(({ id }) => seen(id));
+    for (const seed of SEEDS) {
+      const skills = skillsOf(plan({ seed, seen: had }));
+      expect(skills).not.toContain("word-reading");
+    }
+  });
+
+  it("is something new to read, however much is due", () => {
+    const due = BANK.filter(({ id }) => !id.endsWith("3")).map(({ id }, n) =>
+      n % 2 ? seen(id, long) : missed(id, long)
+    );
+    for (const seed of SEEDS) {
+      const items = plan({ seed, seen: due });
+      expect(subjects(items)).toEqual({ reading: 3, math: 1, world: 1 });
+      const isNew = ({ questionId }: Item) =>
+        questionId.endsWith("3") &&
+        READING.some((id) => questionId.startsWith(id));
+      expect(items.filter(isNew)).toHaveLength(1);
+    }
+  });
+
+  it("is both day after day, with the real questions and one or two to tap", () => {
+    const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
+    for (const level of [1, 3, 5] as const) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const random = seeded(seed * 31 + level);
+        const known = new Map<string, Seen>();
+        for (let day = 0; day < 40; day += 1) {
+          const now = NOW + day * DAY;
+          const items = planRound({
+            levels: levelsAt(level),
+            seen: Array.from(known.values()),
+            now,
+            random,
+          });
+          const isIn = ({ level: at }: Question) =>
+            Math.ceil(at / 2) === Math.ceil(level / 2);
+          const isStory = ({ skill }: Question) =>
+            READING.includes(skill) && skill !== "word-reading";
+          const stories = QUESTIONS.filter(
+            (q) => isIn(q) && isStory(q) && !known.has(q.id)
+          );
+          const words = QUESTIONS.filter(
+            (q) =>
+              isIn(q) &&
+              q.skill === "word-reading" &&
+              (known.get(q.id)?.dueAt ?? 0) <= now
+          );
+          const asked = ids(items);
+          const has = (some: Question[]) =>
+            some.length === 0 || some.some(({ id }) => asked.includes(id));
+          expect([level, seed, day, has(stories), has(words)]).toEqual([
+            level,
+            seed,
+            day,
+            true,
+            true,
+          ]);
+          expect([1, 2]).toContain(taps(items, QUESTIONS));
+          for (const { questionId, wording } of items) {
+            expect(byId.has(questionId)).toBe(true);
+            const result = random() < 0.75 ? "knew" : "learned";
+            const last = known.get(questionId);
+            known.set(
+              questionId,
+              nextSeen(questionId, result, wording, now, last)
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it("has what they knew take turns with what is new", () => {
+    const known = BANK.filter(
+      ({ id, skill }) => SKILLS[skill].subject === "math" && !id.endsWith("3")
+    ).map(({ id }) => seen(id, long));
+    const news = SEEDS.filter((seed) =>
+      plan({ seed, seen: known }).some(
+        (item) =>
+          SKILLS[find(item, BANK).skill].subject === "math" &&
+          item.questionId.endsWith("3")
+      )
+    ).length;
+    expect(news).toBeGreaterThan(15);
+    expect(news).toBeLessThan(45);
+  });
+});
+
 describe("nextSeen", () => {
+  it("leaves longer and longer before it checks what they know", () => {
+    let last = nextSeen("q", "knew", 0, NOW);
+    const days = [7];
+    for (let n = 0; n < 4; n += 1) {
+      last = nextSeen("q", "knew", 0, last.dueAt + DAY / 2, last);
+      days.push((last.dueAt - last.at) / DAY);
+    }
+    expect(days).toEqual([7, 21, 35, 35, 35]);
+    const slipped = nextSeen("q", "learned", 0, last.dueAt, last);
+    const again = nextSeen("q", "knew", 0, slipped.dueAt, slipped);
+    expect(again.dueAt - again.at).toBe(7 * DAY);
+  });
+
+  it("doesn't take asking it again too early for a check", () => {
+    const first = nextSeen("q", "knew", 0, NOW);
+    const early = nextSeen("q", "knew", 0, NOW + DAY, first);
+    expect(early.dueAt - early.at).toBe(7 * DAY);
+  });
+
   it.each([
-    ["knew", 21],
+    ["knew", 7],
     ["learned", 2],
     ["not_yet", 1],
   ] as const)("brings %s back after %i days", (result, days) => {
