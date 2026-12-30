@@ -4,6 +4,7 @@ import {
   summarizePlane,
   summarizeShip,
   summarizeShipwreck,
+  summarizeTidesOut,
 } from "../gameAggregate";
 
 function plane(name: GameEvent["name"], props: GameEvent["props"]): GameEvent {
@@ -295,4 +296,22 @@ it("sums up Bug Safari", () => {
   expect(summary.fullBooks).toBe(1);
   expect(summary.rescues).toBe(1);
   expect(summary.raised).toEqual([{ key: "luna", views: 1 }]);
+});
+
+it("sums up Tide's Out", () => {
+  const ev = (
+    name: GameEvent["name"],
+    props: GameEvent["props"]
+  ): GameEvent => ({ site: "tides-out", name, props, day: "2026-12-30" });
+  const summary = summarizeTidesOut([
+    ev("to_open", { what: "coral" }),
+    ev("to_job", { job: "coral-race", stars: 3 }),
+    ev("to_job", { job: "coral-race", stars: 1 }),
+    ev("to_secret", { secret: "sock" }),
+  ]);
+  expect(summary.opens).toEqual([{ key: "coral", views: 1 }]);
+  expect(summary.jobs).toEqual([{ key: "coral-race", views: 2 }]);
+  expect(summary.jobsEnded).toBe(2);
+  expect(summary.threeStars).toBe(1);
+  expect(summary.secrets).toEqual([{ key: "sock", views: 1 }]);
 });
