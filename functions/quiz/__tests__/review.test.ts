@@ -506,6 +506,15 @@ describe("reading and deleting", () => {
       color: "blue",
       levels: { ...levelsAt(5), fractions: null },
       focus: [],
+      moves: [
+        {
+          skill: "fractions",
+          from: 5,
+          to: null,
+          at: t.bench.time,
+          by: "grown_up",
+        },
+      ],
       createdAt: t.bench.time,
       isDeleting: false,
     });

@@ -1,5 +1,6 @@
 import type { Page } from "../curriculum/pages";
 import { SKILLS } from "../curriculum/skills";
+import type { Nap } from "../levels/view";
 import type { Result } from "../round/machine";
 import type { Level, Levels, SkillId } from "../types";
 import type {
@@ -50,8 +51,16 @@ export interface Past {
 export interface BoatInput extends Past {
   levels: Levels;
   focus: readonly SkillId[];
+  /** The ones that rest, or would. */
+  naps: Partial<Record<SkillId, Nap>>;
+  /** They asked for one about this. */
+  wanted: SkillId | null;
+  /** The newest one to go up, while that is news. */
+  up: SkillId | null;
   /** Whether there is anything to ask about it, at that level. */
   hasAny: (skill: SkillId, level: Level) => boolean;
+  /** Whether one of those is new to them, or due to come back. */
+  hasFresh: (skill: SkillId, level: Level) => boolean;
   /** Which day that was where they are. */
   dayOf: (at: number) => Day;
   pageOf: (questionId: string) => Page | undefined;
@@ -212,21 +221,27 @@ function roomOf(
   };
 }
 
-/** What they work on first, then what needs one more day, then what is begun. */
+/** What they asked for first, then what they work on, then what needs one more day, then what is begun. */
 function nextOf(
   rooms: Record<SkillId, KidRoom>,
-  { levels, focus, hasAny }: BoatInput
+  { focus, naps }: BoatInput,
+  mayCome: (id: SkillId) => boolean,
+  /** What they asked for, when there is one. */
+  wanted: SkillId | null
 ): SkillId | null {
   const rank = (id: SkillId) => {
     const { ink, rightOn } = rooms[id];
+    if (id === wanted) return -1;
     if (focus.includes(id)) return 0;
     return ink === "none" ? 3 : rightOn ? 1 : 2;
   };
   // Never one that wouldn't come: he says that it is next.
-  const open = SKILL_IDS.filter((id) => {
-    const level = levels[id];
-    return level !== null && rooms[id].ink !== "full" && hasAny(id, level);
-  });
+  const open = SKILL_IDS.filter(
+    (id) =>
+      mayCome(id) &&
+      (id === wanted ||
+        (rooms[id].ink !== "full" && naps[id]?.is !== "resting"))
+  );
   // The sort keeps the order of the rooms, and a day longer ago goes first.
   const [next] = open.sort(
     (a, b) =>
@@ -238,10 +253,36 @@ function nextOf(
 
 export function kidBoat(input: BoatInput): KidBoat {
   const past = bySkill(input);
+  const { levels, naps, up, hasAny, hasFresh } = input;
+  // Only what will come, or he would promise the same one again.
+  const mayCome = (id: SkillId) => {
+    const level = levels[id];
+    return level !== null && hasAny(id, level) && hasFresh(id, level);
+  };
+  const wanted = input.wanted && mayCome(input.wanted) ? input.wanted : null;
   const rooms = Object.fromEntries(
-    SKILL_IDS.map((id) => [id, roomOf(past[id], input)])
+    SKILL_IDS.map((id): [SkillId, KidRoom] => {
+      const room = roomOf(past[id], input);
+      const isResting = naps[id]?.is === "resting";
+      const isAsked = id === wanted;
+      const mayAsk =
+        room.ink === "none" && !isResting && !isAsked && mayCome(id);
+      return [
+        id,
+        {
+          ...room,
+          ...(isResting && { isResting }),
+          ...(mayAsk && { mayAsk }),
+          ...(isAsked && { isAsked }),
+        },
+      ];
+    })
   ) as Record<SkillId, KidRoom>;
-  return { rooms, next: nextOf(rooms, input) };
+  return {
+    rooms,
+    next: nextOf(rooms, input, mayCome, wanted),
+    ...(up && { up }),
+  };
 }
 
 const yes = (day: Day | null | undefined): Mark =>
@@ -270,7 +311,7 @@ function marksOf({
 }
 
 export function grownBoat(input: BoatInput): GrownBoat {
-  const { levels, pageOf, hasAny } = input;
+  const { levels, pageOf, hasAny, naps } = input;
   const past = bySkill(input);
   const skills = Object.fromEntries(
     SKILL_IDS.map((id): [SkillId, GrownSkill] => {
@@ -288,6 +329,7 @@ export function grownBoat(input: BoatInput): GrownBoat {
           lately: went.slice(-LATELY).map(({ result }) => result),
           stumps: stumps.slice(0, MOST_NAMED),
           isEmpty: level !== null && !hasAny(id, level),
+          ...(naps[id] && { nap: naps[id] }),
         },
       ];
     })

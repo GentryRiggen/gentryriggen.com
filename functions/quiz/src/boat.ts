@@ -6,23 +6,21 @@ import {
   type Checked,
   type Went,
 } from "@/lib/quiz/boat/rooms";
-import type { Day, GrownBoat, KidBoat } from "@/lib/quiz/boat/view";
-import { pageOf, QUESTIONS } from "@/lib/quiz/curriculum";
+import type { GrownBoat, KidBoat } from "@/lib/quiz/boat/view";
+import { pageOf } from "@/lib/quiz/curriculum";
+import { countIn } from "@/lib/quiz/levels/questions";
+import { napOf, newsOf, SKILL_IDS } from "@/lib/quiz/levels/rules";
 import type { Result } from "@/lib/quiz/round/machine";
-import type { Level, SkillId } from "@/lib/quiz/types";
+import { hasFresh } from "@/lib/quiz/round/plan";
+import { dayIn } from "./days";
 import type { App, Family, PastDoc, RoundDoc } from "./db";
 import { Refusal } from "./http";
+import { hasAny, stateOf } from "./levels";
 import { resultOf } from "./review";
+import { seenBefore } from "./rounds";
 
 // What is known of a child's past, for the boat. All of it is read from the
 // rounds there are, so older ones count as well. Nothing here changes a round.
-
-/** As a round picks them: any of the skill's grade. */
-const gradeOf = (level: Level) => Math.ceil(level / 2);
-const hasAny = (skill: SkillId, level: Level) =>
-  QUESTIONS.some(
-    (one) => one.skill === skill && gradeOf(one.level) === gradeOf(level)
-  );
 
 /** What is read of a round: not its questions, which are most of it. */
 const OF_ROUND = [
@@ -50,21 +48,6 @@ export const boatQuery = z.object({
   /** Where they are, as a day is only a day somewhere. */
   zone: z.string().max(60).refine(isZone).nullable().catch(null).default(null),
 });
-
-/** "2026-12-04" there. */
-export function dayIn(zone: string): (at: number) => Day {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: zone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  return (at) => {
-    const all = parts.formatToParts(at);
-    const of = (type: string) => all.find((one) => one.type === type)!.value;
-    return `${of("year")}-${of("month")}-${of("day")}`;
-  };
-}
 
 /** When each question was last answered, each time it was played. */
 type Answered = Map<string, Map<number, number>>;
@@ -223,11 +206,16 @@ async function readPast(
     }
   }
 
-  const waiting = rounds
-    .filter(({ round }) => round.status !== "approved")
-    .flatMap(({ round }) => round.items);
+  const unapproved = rounds.filter(({ round }) => round.status !== "approved");
+  const waiting = unapproved.flatMap(({ round }) => round.items);
   const isWaiting = new Set(waiting.map(({ questionId }) => questionId));
   const now = app.now();
+  const state = stateOf(kid);
+  const before = [
+    ...seen,
+    ...unapproved.flatMap(({ round }) => seenBefore(round, now)),
+  ];
+  const lastBegun = Math.max(0, ...rounds.map(({ round }) => round.createdAt));
   return {
     hasZone: kept !== undefined,
     input: {
@@ -245,8 +233,17 @@ async function readPast(
           .map(({ questionId }) => questionId)
       ),
       levels: kid.levels,
-      focus: kid.focus ?? [],
+      focus: state.focus,
+      naps: Object.fromEntries(
+        SKILL_IDS.flatMap((id) => {
+          const nap = napOf(state, id, now, countIn);
+          return nap ? [[id, nap]] : [];
+        })
+      ),
+      wanted: kid.askNext ?? null,
+      up: newsOf(state, lastBegun),
       hasAny,
+      hasFresh: (skill, level) => hasFresh(skill, level, before, now),
       dayOf,
       pageOf,
     },

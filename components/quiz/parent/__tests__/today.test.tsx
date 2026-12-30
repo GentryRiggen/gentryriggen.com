@@ -9,6 +9,7 @@ import {
 import {
   button,
   calls,
+  HOUR,
   later,
   open,
   openQuestion,
@@ -443,5 +444,110 @@ describe("working on", () => {
     await press("Children");
     await screen.findByText(/shows here after the first round/);
     expect(screen.queryByText(/Pick up to three|Work on this/)).toBeNull();
+  });
+});
+
+describe("levels that moved", () => {
+  const move = (change: object) => ({
+    skill: "main-idea",
+    from: 2,
+    to: 3,
+    at: Date.now() - HOUR,
+    by: "rule",
+    days: ["2026-11-20", "2026-11-27"],
+    ...change,
+  });
+  const down = move({ skill: "science", from: 2, to: 1, at: 0 });
+  const UNDO = "POST /parent/kids/robin/undo";
+  const heading = () =>
+    screen.queryByRole("heading", { name: "Levels that moved" });
+  const lines = () =>
+    within(heading()!.parentElement!)
+      .getAllByRole("listitem")
+      .map(({ textContent }) => textContent);
+  const give = (...moves: ReturnType<typeof move>[]) => {
+    world.kids = world.kids.map((kid) => ({
+      ...kid,
+      levels: {
+        ...(kid as { levels: object }).levels,
+        ...Object.fromEntries(moves.map(({ skill, to }) => [skill, to])),
+      },
+      moves,
+    }));
+  };
+
+  it("say what moved and why, up and down alike", async () => {
+    give({ ...down, at: Date.now() - 2 * HOUR }, move({}));
+    await open();
+    await screen.findByRole("heading", { name: "Levels that moved" });
+    expect(lines()).toEqual([
+      expect.stringMatching(
+        /^RobinMain idea: up to grade 2Was grade 1, harder. “Knew it” on the last 2 days it came up: Nov 20/
+      ),
+      expect.stringMatching(
+        /^RobinScience: down to grade 1Was grade 1, harder. “Not yet” on the last 2 days it came up: Nov 20/
+      ),
+    ]);
+  });
+
+  it("go back with one press, naming the very move", async () => {
+    const at = Date.now() - HOUR;
+    give(move({ at }));
+    await open();
+    await screen.findByRole("heading", { name: "Levels that moved" });
+    give({
+      ...move({ from: 3, to: 2, at: Date.now(), by: "grown_up" }),
+    });
+    await press("Undo Main idea for Robin");
+    expect(calls(UNDO).map(({ body }) => body)).toEqual([
+      { skill: "main-idea", at, from: 2, to: 3 },
+    ]);
+    await waitFor(() => expect(heading()).toBeNull());
+    expect(
+      screen.getByText("Main idea is back at grade 1, harder for Robin.")
+    ).toBeVisible();
+  });
+
+  it("stay, and say so, when going back failed", async () => {
+    give(move({}));
+    world.refuse[UNDO] = { status: 500, body: { error: "broken" } };
+    await open();
+    await screen.findByRole("heading", { name: "Levels that moved" });
+    await press("Undo Main idea for Robin");
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(lines()).toHaveLength(1);
+  });
+
+  it("say what happened when it was changed since, and look again", async () => {
+    give(move({}));
+    world.refuse[UNDO] = { status: 409, body: { error: "level_changed" } };
+    await open();
+    await screen.findByRole("heading", { name: "Levels that moved" });
+    give(move({ from: 3, to: 5, by: "grown_up", at: Date.now() }));
+    await press("Undo Main idea for Robin");
+    expect(
+      await screen.findByText(
+        "Main idea was changed again for Robin since you opened this, so nothing was undone. It’s at grade 3 now."
+      )
+    ).toBeVisible();
+    expect(heading()).toBeNull();
+  });
+
+  it("are asked for again once a round is approved", async () => {
+    await open();
+    const it = await card();
+    expect(heading()).toBeNull();
+    give(move({}));
+    await tap(within(it).getByRole("button", { name: "Approve" }));
+    await press("Just approve");
+    expect(
+      await screen.findByRole("heading", { name: "Levels that moved" })
+    ).toBeVisible();
+  });
+
+  it("are not there with a function that knows none", async () => {
+    await open();
+    await card();
+    expect(heading()).toBeNull();
   });
 });

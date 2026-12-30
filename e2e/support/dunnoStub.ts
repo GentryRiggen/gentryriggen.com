@@ -1,6 +1,8 @@
 import type { Page, Route } from "@playwright/test";
 import type { AskView, RoundView } from "../../lib/quiz/api";
+import { changed, type Wish } from "../../lib/quiz/boat/changed";
 import type { KidBoat } from "../../lib/quiz/boat/view";
+import type { SkillId } from "../../lib/quiz/types";
 import { LOCAL_PORT } from "../../lib/quiz/localPort";
 import type { SetInvite } from "../../lib/quiz/sets";
 
@@ -163,6 +165,8 @@ export interface Stub {
   others: string[];
   /** Which ink each child has picked, as "robin purple". */
   inks: string[];
+  /** What each child has asked of a room, as "robin wake science". */
+  wishes: string[];
 }
 
 interface Outside {
@@ -210,6 +214,7 @@ export async function stubDunno(
     refusesClips: null,
     others: [],
     inks: [],
+    wishes: [],
   };
 
   await page.addInitScript(
@@ -357,6 +362,14 @@ export async function stubDunno(
       if (inked) {
         const { color } = request.postDataJSON() as { color: string };
         stub.inks.push(`${inked} ${color}`);
+        return reply({});
+      }
+      const wished = /^POST \/kids\/(\w+)\/(wake|ask)$/.exec(call);
+      if (wished && stub.boat) {
+        const { skill } = request.postDataJSON() as { skill: SkillId };
+        const [, kid, wish] = wished;
+        stub.wishes.push(`${kid} ${wish} ${skill}`);
+        stub.boat = changed(stub.boat, wish as Wish, skill);
         return reply({});
       }
       if (/^POST \/kids\/\w+\/round$/.test(call)) {

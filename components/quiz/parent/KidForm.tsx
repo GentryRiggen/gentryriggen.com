@@ -38,13 +38,16 @@ import { ErrorLine, Fold } from "./ui";
 interface KidFormProps {
   start: KidFields;
   isNew: boolean;
+  /** The function moves levels by itself. An older one doesn't. */
+  isMoving?: boolean;
   /** null until they are here: then nothing is said about them. */
   questions: Question[] | null;
   /** How each skill has gone, to choose its level by. */
   history: SkillHistory;
   isBusy: boolean;
   trouble: string | null;
-  onSave: (fields: KidFields) => void;
+  /** `opened`: as it was when they began, to tell what they changed. */
+  onSave: (fields: KidFields, opened: KidFields) => void;
   onCancel: () => void;
 }
 
@@ -69,6 +72,7 @@ const ENOUGH = 5;
 export default function KidForm({
   start,
   isNew,
+  isMoving = false,
   questions,
   history,
   isBusy,
@@ -76,13 +80,17 @@ export default function KidForm({
   onSave,
   onCancel,
 }: KidFormProps) {
+  // It may be loaded again under their hands, and none of that is theirs.
+  const [opened] = useState(start);
   const [name, setName] = useState(start.name);
   const [color, setColor] = useState(start.color);
   const [levels, setLevels] = useState(start.levels);
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (name.trim()) onSave({ name: name.trim(), color, levels });
+    if (name.trim()) {
+      onSave({ name: name.trim(), color, levels }, opened);
+    }
   };
   const total =
     questions &&
@@ -143,6 +151,8 @@ export default function KidForm({
         <p className={`text-[0.95rem] ${SOFT}`}>
           Each skill has its own level, so they can be ahead in one and behind
           in another.
+          {isMoving &&
+            " Levels move a step at a time as you approve rounds. What you set here always wins, and won’t go down for two weeks."}
         </p>
         <div className="flex flex-wrap items-center gap-2 pb-1">
           <span className="w-full text-[0.95rem] sm:w-auto">

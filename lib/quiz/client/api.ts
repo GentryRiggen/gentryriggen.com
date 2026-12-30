@@ -11,6 +11,7 @@ import type {
 import { PATIENCE_MS } from "../api";
 import type { KidBoat } from "../boat/view";
 import { LOCAL_PORT } from "../localPort";
+import type { SkillId } from "../types";
 
 const LIVE = "https://us-central1-gentryriggen.cloudfunctions.net/quiz";
 /** Nothing answers here unless somebody starts npm run quiz:dev. */
@@ -65,6 +66,10 @@ export interface QuizApi {
   ): Promise<Reply<{ round: RoundView }>>;
   /** All they have learned. An older function has never heard of it. */
   boat(kidId: string): Promise<Reply<KidBoat>>;
+  /** Wakes one that rests. Only ever for a room that says it does. */
+  wake(kidId: string, skill: SkillId): Promise<Reply<unknown>>;
+  /** One about it in the next round. Only for a room that says they may. */
+  ask(kidId: string, skill: SkillId): Promise<Reply<unknown>>;
   /** The ink they picked. An older function has never heard of it. */
   color(kidId: string, color: KidColor): Promise<Reply<unknown>>;
   /** Wakes the function's ears. Nobody waits for it. */
@@ -185,6 +190,8 @@ export function createQuizApi(
     },
     boat: (kidId) =>
       call("GET", `/kids/${id(kidId)}/boat?${query({ zone: zoneHere() })}`),
+    wake: (kidId, skill) => call("POST", `/kids/${id(kidId)}/wake`, { skill }),
+    ask: (kidId, skill) => call("POST", `/kids/${id(kidId)}/ask`, { skill }),
     color: (kidId, color) =>
       call("POST", `/kids/${id(kidId)}/color`, { color }),
     warm: () => {

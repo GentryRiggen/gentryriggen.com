@@ -1,4 +1,5 @@
 import type { Doodle } from "../doodles";
+import type { Nap } from "../levels/view";
 import type { Level, SkillId } from "../types";
 
 // What the function and the two pages say to each other about a child's boat:
@@ -36,13 +37,21 @@ export interface KidRoom {
   /** The very same one after `then`, or else the last one they got. */
   now?: Sheet;
   told?: Omit<Sheet, "page">;
+  /** It is ahead of the others, and has a nap while they catch up. */
+  isResting?: boolean;
+  /** Never asked, and they may ask for one. */
+  mayAsk?: boolean;
+  /** They did, and it comes in their next round. */
+  isAsked?: boolean;
 }
 
 /** What GET /kids/:id/boat answers. Nothing in it is anybody else's. */
 export interface KidBoat {
   rooms: Record<SkillId, KidRoom>;
-  /** The room to ink in next. null: all that he can ask about are. */
+  /** The room to ink in next. null: there is nothing new to ask today in any. */
   next: SkillId | null;
+  /** Harder ones come from now on. Only until their next round is begun. */
+  up?: SkillId;
 }
 
 export type Mark =
@@ -66,6 +75,8 @@ export interface GrownSkill {
    * nothing, and then there may be some.
    */
   isEmpty?: boolean;
+  /** It rests, or would if nobody had woken it. */
+  nap?: Nap;
 }
 
 /** What GET /parent/kids/:id/boat answers. */

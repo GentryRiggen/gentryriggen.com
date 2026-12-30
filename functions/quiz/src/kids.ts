@@ -1,10 +1,12 @@
 import type { Kid, ParentKid } from "@/lib/quiz/api";
+import { firstPaces, setByHand } from "@/lib/quiz/levels/rules";
 import type { SkillId } from "@/lib/quiz/types";
 import { keepPast } from "./boat";
 import { removeAll } from "./clips";
 import type { App, Family, KidDoc } from "./db";
 import { deleteAll } from "./db";
 import { Refusal } from "./http";
+import { stateOf } from "./levels";
 import { namesOf } from "./nameOut";
 import { leaveSets } from "./sets";
 
@@ -22,13 +24,15 @@ export async function listForParent(home: Family): Promise<ParentKid[]> {
   const { docs } = await home.kids.get();
   return docs
     .map((doc) => {
-      const { name, color, levels, focus, createdAt, isDeleting } = doc.data();
+      const { name, color, levels, focus, moves, createdAt, isDeleting } =
+        doc.data();
       return {
         id: doc.id,
         name,
         color,
         levels,
         focus: focus ?? [],
+        moves: moves ?? [],
         createdAt,
         isDeleting: isDeleting === true,
       };
@@ -38,7 +42,9 @@ export async function listForParent(home: Family): Promise<ParentKid[]> {
 
 export async function addKid(app: App, home: Family, fields: KidFields) {
   const ref = home.kids.doc();
-  await ref.set({ ...fields, createdAt: app.now(), roundId: null });
+  const now = app.now();
+  const paces = firstPaces(fields.levels, now);
+  await ref.set({ ...fields, paces, createdAt: now, roundId: null });
   return { id: ref.id };
 }
 
@@ -55,7 +61,12 @@ export async function changeKid(
   await app.db.runTransaction(async (tx) => {
     const kid = (await tx.get(ref)).data();
     if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
-    const levels = { ...kid.levels, ...fields.levels };
+    // Their word goes, and what was counted until now is over.
+    const { levels, paces, moves } = setByHand(
+      stateOf(kid),
+      fields.levels ?? {},
+      app.now()
+    );
     const isAsked = (skill: SkillId) => levels[skill] !== null;
     if (fields.focus && !fields.focus.every(isAsked)) {
       throw new Refusal(400, "bad_request");
@@ -63,6 +74,8 @@ export async function changeKid(
     // One that is left out from now on is no longer worked on either.
     const focus = (fields.focus ?? kid.focus ?? []).filter(isAsked);
     const next: KidDoc = { ...kid, ...fields, levels, focus };
+    if (fields.levels) Object.assign(next, { paces, moves });
+    if (next.askNext && !isAsked(next.askNext)) next.askNext = null;
     if (next.name !== kid.name) next.formerNames = namesOf(kid);
     tx.set(ref, next);
   });

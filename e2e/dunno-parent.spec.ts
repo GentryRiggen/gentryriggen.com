@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { monthGrown } from "./support/boats";
+import { levelsGrown, monthGrown } from "./support/boats";
 import {
   DEVICE_KEY,
   goodRound,
@@ -428,6 +428,41 @@ test("a child's boat says where help is needed, and fits every width", async ({
       )
     ).toBeLessThanOrEqual(0);
   }
+});
+
+test("levels that moved are said, and go back; a resting skill wakes", async ({
+  page,
+}) => {
+  const days = ["2026-12-20", "2026-12-27"];
+  const at = Date.now() - 60_000;
+  const by = "rule";
+  const kids = KIDS.map((kid) => ({
+    ...kid,
+    levels: { ...kid.levels, "main-idea": 3, science: 2 },
+    moves: [
+      { skill: "science", from: 3, to: 2, at, by, days },
+      { skill: "main-idea", from: 2, to: 3, at, by, days },
+    ],
+  }));
+  const stub = await stubParent(page, { boat: levelsGrown(), kids });
+  await page.goto("/dunno/parent");
+  await typePassword(page);
+  const news = page.getByRole("region", { name: "Levels that moved" });
+  await expect(news.getByRole("listitem")).toHaveCount(4);
+  await expect(news).toContainText("Science: down to grade 1, harder");
+  await look(page);
+  await button(page, "Undo Science for Robin").click();
+  await expect(news.getByRole("listitem")).toHaveCount(3);
+  expect(stub.changes).toEqual([{ undo: "science", to: 3 }]);
+  await expect(page.getByText("Science is back at grade 2")).toBeVisible();
+
+  await button(page, "Children").click();
+  const card = page.getByRole("article").filter({ hasText: "Robin" });
+  await card.getByRole("button", { name: "Wake: Place value" }).click();
+  await expect(
+    card.getByRole("button", { name: "Let rest: Place value" })
+  ).toBeVisible();
+  expect(stub.changes[1]).toEqual({ wake: "place-value", isAwake: true });
 });
 
 test("a set is asked for, checked, changed and given, and only then", async ({

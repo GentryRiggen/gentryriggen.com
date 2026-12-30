@@ -4,12 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
+import { changed, type Wish } from "@/lib/quiz/boat/changed";
 import type { KidBoat } from "@/lib/quiz/boat/view";
 import type { Voice } from "@/lib/quiz/client/speech";
 import type { Climber } from "@/lib/quiz/games/ledges/climber";
 import BoatButton from "./boat/BoatButton";
 import BoatScreen from "./boat/BoatScreen";
+import { NONE_NEW, WISHES } from "./boat/words";
 import type { SetInvite } from "@/lib/quiz/sets";
+import type { SkillId } from "@/lib/quiz/types";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
 import EndScreen, { recapAloud, restWords } from "./EndScreen";
@@ -154,13 +157,19 @@ function spoken(
 /** Their grown-up's note. Typed by themselves, it is read by the iPad's voice. */
 export const noteAloud = (note: string) => `Your grown-up says: ${note}`;
 
+const OFFLINE = "I can’t find the internet. Try again in a moment.";
+const TRIPPED = "I tripped over something. Try me again.";
+
 /** Everything said here that is known ahead, for scripts/quiz/voices.ts. */
-export const homeLines = () =>
-  Object.values(SCREENS).flatMap((screen) => [
+export const homeLines = () => [
+  OFFLINE,
+  TRIPPED,
+  ...Object.values(SCREENS).flatMap((screen) => [
     spoken(screen),
     spoken(screen, undefined, "now"),
     spoken(screen, undefined, "next"),
-  ]);
+  ]),
+];
 
 /** `aloud` has no title in it, as a title has no clip. */
 interface Problem {
@@ -193,7 +202,7 @@ function useBoat(api: QuizApi, kidId: string, since: string | null) {
       isGone = true;
     };
   }, [api, kidId, since]);
-  return boat;
+  return [boat, setBoat] as const;
 }
 
 /** Where a child lands: the next round, or what became of the last one. */
@@ -267,7 +276,7 @@ export default function KidHome({
   // Said by itself, as only a title is in the iPad's voice. The rest of a set
   // is known a little later than what they did of it, so that is last too.
   const last = recap ? (restAloud ?? "") : titlesAloud(sets);
-  const boat = useBoat(
+  const [boat, setBoat] = useBoat(
     api,
     kid.id,
     isShown ? `${view?.id} ${view?.status}` : null
@@ -341,11 +350,11 @@ export default function KidHome({
     if (reply.ok) return onRound(reply.value.round, true);
     switch (reply.why) {
       case "offline":
-        return void tell("I can’t find the internet. Try again in a moment.");
+        return void tell(OFFLINE);
       case "busy":
       case "broken":
       case "not_allowed":
-        return void tell("I tripped over something. Try me again.");
+        return void tell(TRIPPED);
       case "enough_for_today":
         return nothingMore("rest");
       case "no_questions":
@@ -360,6 +369,22 @@ export default function KidHome({
     }
   }
 
+  /** Asks something of a room, and gives back what to say to it. */
+  async function wishFor(wish: Wish, skill: SkillId): Promise<string> {
+    const reply = await api[wish](kid.id, skill);
+    if (reply.ok) {
+      setBoat((now) => now && changed(now, wish, skill));
+      return WISHES[wish].done;
+    }
+    if (reply.why === "no_questions") {
+      // Their boat is an older one, then.
+      const fresh = await api.boat(kid.id);
+      if (fresh.ok) setBoat(fresh.value);
+      return NONE_NEW;
+    }
+    return reply.why === "offline" ? OFFLINE : TRIPPED;
+  }
+
   const action = go
     ? { words: go, isBusy: isStarting, onPress: () => void start() }
     : undefined;
@@ -371,6 +396,7 @@ export default function KidHome({
         voice={voice}
         action={action}
         problem={problem && problem.words}
+        onWish={wishFor}
         onBack={() => setAboard(null)}
       />
     );

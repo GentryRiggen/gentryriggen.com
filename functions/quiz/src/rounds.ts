@@ -1,11 +1,18 @@
 import type { CurrentRound, RoundView } from "@/lib/quiz/api";
 import type { ParentSet } from "@/lib/quiz/sets";
 import type { Result } from "@/lib/quiz/round/machine";
-import { nextSeen, planRound, type Seen } from "@/lib/quiz/round/plan";
+import {
+  hasFresh,
+  nextSeen,
+  planRound,
+  type Seen,
+} from "@/lib/quiz/round/plan";
+import type { SkillId } from "@/lib/quiz/types";
 import { planSet } from "@/lib/quiz/round/planSet";
 import { forget } from "./clips";
 import type { App, Family, FamilyDoc, Hold, RoundDoc } from "./db";
 import { Refusal } from "./http";
+import { changeSkill, planFor } from "./levels";
 import { ownQuestions, readSet, setFor, setsFor } from "./sets";
 import { repaired, served, setOf, viewOf } from "./play";
 import { storedItem } from "./questions";
@@ -39,7 +46,7 @@ export function dropHold(tx: Tx, home: Family, hold: Hold | null) {
   return hold?.clipPath ?? null;
 }
 
-const isPlaying = (round: RoundDoc | null | undefined) =>
+const isPlaying = (round: Pick<RoundDoc, "status"> | null | undefined) =>
   round?.status === "open" || round?.status === "redo";
 
 /**
@@ -134,7 +141,10 @@ const seenInAll = (
     .flatMap((round) => seenIn(round, now));
 
 /** What rounds nobody has gone through yet say about their questions. */
-function seenIn(round: RoundDoc, now: number): Seen[] {
+function seenIn(
+  round: Pick<RoundDoc, "items" | "changed" | "sentAt">,
+  now: number
+): Seen[] {
   return round.items.flatMap((item) => {
     const { questionId, wording } = item;
     const decided: Result | undefined = round.changed[questionId];
@@ -148,6 +158,53 @@ function seenIn(round: RoundDoc, now: number): Seen[] {
     return [nextSeen(questionId, result, wording, at)];
   });
 }
+
+/**
+ * The same, for what may come in the round after all of those: one they are
+ * playing brings its questions first.
+ */
+export const seenBefore = (
+  round: Pick<RoundDoc, "status" | "items" | "changed" | "sentAt">,
+  now: number
+): Seen[] =>
+  isPlaying(round)
+    ? round.items.map(({ questionId, wording }) => ({
+        questionId,
+        result: "needs_parent",
+        wording,
+        at: now,
+        dueAt: Infinity,
+      }))
+    : seenIn(round, now);
+
+/** One about this in the next round. Another one takes its place. */
+export const askNext = (
+  app: App,
+  home: Family,
+  kidId: string,
+  skill: SkillId
+) =>
+  changeSkill(app, home, kidId, skill, async (kid, tx) => {
+    const now = app.now();
+    const { docs } = await tx.get(home.seen(kidId));
+    const { docs: rounds } = await tx.get(
+      home.rounds
+        .where("kidId", "==", kidId)
+        .where("status", "in", ["open", "redo", "waiting"])
+    );
+    const seen = [
+      ...docs.map((doc) => doc.data()),
+      ...rounds
+        .map((doc) => doc.data())
+        .filter((round) => !round.isDeleting)
+        .flatMap((round) => seenBefore(round, now)),
+    ];
+    // Better said now than promised and not kept.
+    if (!hasFresh(skill, kid.levels[skill]!, seen, now)) {
+      throw new Refusal(409, "no_questions");
+    }
+    return { askNext: skill };
+  });
 
 /**
  * The round being played, or a new one, unless too many are waiting. `setId`:
@@ -194,10 +251,14 @@ export async function startRound(
       ...docs.map((doc) => doc.data()),
       ...waiting.flatMap((round) => seenIn(round, now)),
     ];
-    const { levels, focus } = newest.kid;
     const items = own
       ? planSet(Array.from(own.keys()), seen, now)
-      : planRound({ levels, focus, seen, now, random: app.random });
+      : planRound({
+          ...planFor(newest.kid, now),
+          seen,
+          now,
+          random: app.random,
+        });
     if (items.length === 0) return only(new Refusal(409, "no_questions"));
     const ref = home.rounds.doc();
     const round = served(ref.id, {
@@ -222,7 +283,12 @@ export async function startRound(
       approvedAt: null,
     });
     tx.set(ref, round);
-    tx.update(newest.kidRef, { roundId: ref.id, cheer: null });
+    tx.update(newest.kidRef, {
+      roundId: ref.id,
+      cheer: null,
+      // Asked for, and there it is. In a set there was no place for it.
+      ...(!own && { askNext: null }),
+    });
     return only(viewOf(ref.id, round));
   });
   forget(app, orphan);

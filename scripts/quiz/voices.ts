@@ -50,6 +50,7 @@ const PACE: Record<VoiceId, { said: number; passage: number }> = {
  */
 const RETAKES: Record<VoiceId, Record<string, number>> = {
   woman: {
+    "Nothing new to ink in right now.": 0.74,
     "Pip hid his bone in a sock.": 0.74,
     "Wood is good at floating.": 0.74,
     "Clocks are odd.": 0.7,

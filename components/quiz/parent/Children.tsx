@@ -42,15 +42,15 @@ interface ChildrenProps {
 const NEW_KID: KidFields = { name: "", color: "teal", levels: allAt(1) };
 
 /** Only what is different, so another phone's change isn't undone. */
-export function changesOf(kid: ParentKid, fields: KidFields): KidChange {
+export function changesOf(opened: KidFields, fields: KidFields): KidChange {
   const levels = Object.fromEntries(
-    SKILL_IDS.filter((skill) => kid.levels[skill] !== fields.levels[skill]).map(
-      (skill) => [skill, fields.levels[skill]]
-    )
+    SKILL_IDS.filter(
+      (skill) => opened.levels[skill] !== fields.levels[skill]
+    ).map((skill) => [skill, fields.levels[skill]])
   );
   return {
-    ...(kid.name !== fields.name && { name: fields.name }),
-    ...(kid.color !== fields.color && { color: fields.color }),
+    ...(opened.name !== fields.name && { name: fields.name }),
+    ...(opened.color !== fields.color && { color: fields.color }),
     ...(Object.keys(levels).length > 0 && { levels }),
   };
 }
@@ -103,9 +103,9 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
       }
       return reply;
     });
-  const save = (kid: ParentKid, fields: KidFields) =>
+  const save = (kid: ParentKid, fields: KidFields, opened: KidFields) =>
     act(async () => {
-      const change = changesOf(kid, fields);
+      const change = changesOf(opened, fields);
       if (Object.keys(change).length === 0) {
         setOpen(null);
         return { ok: true, value: {} };
@@ -191,11 +191,12 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
                   <KidForm
                     start={kid}
                     isNew={false}
+                    isMoving={kid.moves !== undefined}
                     questions={questions}
                     history={historyOf(kid.id)}
                     isBusy={isBusy}
                     trouble={trouble}
-                    onSave={(fields) => void save(kid, fields)}
+                    onSave={(fields, opened) => void save(kid, fields, opened)}
                     onCancel={() => show(null)}
                   />
                   <button
