@@ -1,0 +1,978 @@
+import {
+  ACESFilmicToneMapping,
+  Color,
+  Mesh,
+  MeshStandardMaterial,
+  PCFSoftShadowMap,
+  PerspectiveCamera,
+  Vector3,
+  WebGLRenderer,
+  type Texture,
+} from "three";
+import {
+  newDrive,
+  paceOf,
+  roadAt,
+  STEP,
+  type Drive,
+} from "@/lib/tides-out/drive";
+import { statsOf } from "@/lib/tides-out/garage";
+import {
+  PART_IDS,
+  SEA_JOBS,
+  type JobId,
+  type PartId,
+  type SeaId,
+} from "@/lib/tides-out/ids";
+import { kindOf, seaOf } from "@/lib/tides-out/jobs";
+import { clamp, ease, lerp, smooth, turnTo } from "@/lib/tides-out/math";
+import {
+  newProgress,
+  partLevel,
+  type Progress,
+} from "@/lib/tides-out/progress";
+import { FULL } from "@/lib/tides-out/seas";
+import {
+  newSession,
+  startRun,
+  stepSession,
+  type Session,
+  type SessionEvent,
+} from "@/lib/tides-out/session";
+import { canyonMid, makeCanyon, makeSea } from "@/lib/tides-out/world";
+import { Buggy } from "./buggy";
+import { Shoal } from "./crowd";
+import { Specks, Tracks } from "./fx";
+import { noiseTexture } from "./noise";
+import { arrowGeometry, SeaScene } from "./SeaScene";
+import { Stock } from "./stock";
+import { chainLink } from "./chain";
+import { WAVE_H } from "./water";
+
+export type Stage = "title" | "drain" | "drive" | "garage";
+
+export interface Stick {
+  x: number;
+  y: number;
+}
+
+export interface Host {
+  onEvents(events: readonly SessionEvent[], s: Session): void;
+  /** About ten times a second. */
+  onBeat(s: Session, stage: Stage): void;
+  onPulled(n: number): void;
+  onDrained(): void;
+}
+
+const DRAIN_S = 7.5;
+const QUICK_S = 3.4;
+/** Where she waits, on the slipway, with the chain behind her. */
+const PARK = { x: 306, z: 0 };
+
+const EYE = new Vector3();
+const AT = new Vector3();
+const WAY = new Vector3();
+const DUSTY = new Color();
+const GOLD = new Color(0xffd05a);
+const PEARL = new Color(0xfff6ec);
+const WHITE = new Color(0xf7fbfa);
+const PARTY = [0xf2571a, 0xffb52e, 0x12a5a0, 0xfff3dc, 0xef4c8b].map(
+  (c) => new Color(c)
+);
+
+/** The picture and the time in it. React only says what to do. */
+export class Engine {
+  readonly stick: Stick = { x: 0, y: 0 };
+  isTurbo = false;
+  /** Set for one step by the horn. */
+  private isPing = false;
+  isCalm = false;
+  isPaused = false;
+  /** Where the mirror goes on the page (px), in a run from the wave. */
+  mirror: { x: number; y: number; w: number; h: number } | null = null;
+  stage: Stage = "title";
+  session!: Session;
+  private view!: SeaScene;
+  private readonly renderer: WebGLRenderer;
+  private readonly camera = new PerspectiveCamera(52, 1, 0.5, 6000);
+  private readonly rear = new PerspectiveCamera(62, 2.6, 0.5, 6000);
+  private readonly stock = new Stock();
+  private readonly specks = new Specks();
+  private readonly buggy = new Buggy();
+  private readonly noise: Texture;
+  private readonly tracks = new Tracks(0x2a1c10);
+  private readonly arrow: Mesh;
+  private readonly chain: Shoal;
+  private progress: Progress = newProgress();
+  private camYaw = Math.PI;
+  private readonly look = new Vector3();
+  private isCut = true;
+  private shake = 0;
+  private hold = 0;
+  private left = 0;
+  private beat = 0;
+  private t = 0;
+  /** Seconds in this stage; heaves so far, and since the last one. */
+  private stageT = 0;
+  private heaves = 0;
+  private heaveT = 9;
+  private drainS = DRAIN_S;
+  private awake = -1;
+  private raf = 0;
+  private last = 0;
+  private slow = 0;
+  private quick = 0;
+  private ratio = 1;
+  private size = { w: 1, h: 1 };
+  /** What the garage is showing off. */
+  spin = 0;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly host: Host
+  ) {
+    const r = new WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+    this.renderer = r;
+    r.toneMapping = ACESFilmicToneMapping;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = PCFSoftShadowMap;
+    r.info.autoReset = false;
+    this.ratio = Math.min(window.devicePixelRatio || 1, 2);
+    this.noise = noiseTexture();
+    this.arrow = new Mesh(
+      arrowGeometry(),
+      new MeshStandardMaterial({
+        color: 0xf2571a,
+        emissive: 0xf2571a,
+        emissiveIntensity: 0.45,
+        roughness: 0.4,
+      })
+    );
+    this.arrow.visible = false;
+    this.chain = new Shoal(
+      chainLink(),
+      new MeshStandardMaterial({
+        color: 0xb9b3a8,
+        metalness: 0.8,
+        roughness: 0.35,
+      }),
+      40
+    );
+    this.resize();
+  }
+
+  // ---- What React asks for
+
+  setProgress(p: Progress): void {
+    this.progress = p;
+    const level = Object.fromEntries(
+      PART_IDS.map((id) => [id, partLevel(p, id)])
+    ) as Record<PartId, number>;
+    this.buggy.dress(p.look, level);
+    if (!this.view) return;
+    this.session.stats = statsOf(p);
+    this.view.setStars((k) => p.stars[`${this.view.world.sea.id}-${k}`] ?? 0);
+  }
+
+  /** Lays out a sea. "title": full to the brim, and she waits on the chain. */
+  open(sea: SeaId, stage: "title" | "drive"): void {
+    this.load(sea, false);
+    this.go(stage);
+    if (stage === "title") this.park();
+  }
+
+  private load(sea: SeaId, isCanyon: boolean): void {
+    this.view?.scene.remove(
+      this.buggy.root,
+      this.specks.points,
+      this.tracks.mesh,
+      this.arrow,
+      this.chain.mesh
+    );
+    this.view?.dispose();
+    const seed = Math.random();
+    const world = isCanyon ? makeCanyon(sea, seed) : makeSea(sea, seed);
+    this.view = new SeaScene(
+      world,
+      this.stock,
+      this.specks,
+      this.noise,
+      this.renderer
+    );
+    this.renderer.toneMappingExposure = this.view.look.exposure;
+    this.view.scene.add(
+      this.buggy.root,
+      this.specks.points,
+      this.tracks.mesh,
+      this.arrow,
+      this.chain.mesh
+    );
+    this.specks.clear();
+    this.tracks.clear();
+    this.fresh();
+    this.setProgress(this.progress);
+    this.renderer.compile(this.view.scene, this.camera);
+  }
+
+  private fresh(): void {
+    this.session = newSession(
+      this.view.world,
+      statsOf(this.progress),
+      Math.random(),
+      this.progress.secrets
+    );
+  }
+
+  private go(stage: Stage): void {
+    this.stage = stage;
+    this.stageT = 0;
+    this.isCut = true;
+    this.left = 0;
+    this.camYaw = this.session.drive.yaw;
+    this.view.isAfloat = false;
+    this.view.whirl = stage === "title" ? 0 : 0;
+    this.awake = -1;
+  }
+
+  /** On the slipway, facing away from the sea, the chain made fast. */
+  private park(): void {
+    const y = this.view.world.ground(PARK.x, PARK.z);
+    this.session.drive = newDrive(PARK.x, y, PARK.z, 0);
+    this.session.level = FULL;
+    this.heaves = 0;
+    this.heaveT = 9;
+  }
+
+  /** One heave on the chain; the last one has it. */
+  pull(isAll = false): void {
+    if (this.stage !== "title" || this.heaveT < 0.45) return;
+    this.heaves = isAll ? 3 : this.heaves + 1;
+    this.heaveT = 0;
+    this.buggy.thump(0.6);
+    const { x, z } = PARK;
+    this.specks.burst(
+      18,
+      {
+        kind: "drop",
+        x: x - 36,
+        y: FULL + 1,
+        z,
+        size: 1.6,
+        life: 0.9,
+        fall: 40,
+        color: WHITE,
+      },
+      16,
+      26
+    );
+    this.dust(x - 3, z, 12, 10);
+    this.shake = Math.max(this.shake, 0.4 + 0.2 * this.heaves);
+    this.host.onPulled(this.heaves);
+    if (this.heaves < 3) return;
+    this.drainS = isAll ? QUICK_S : DRAIN_S;
+    this.stage = "drain";
+    this.stageT = 0;
+  }
+
+  /** Straight to the bottom. */
+  skipDrain(): void {
+    if (this.stage === "drain")
+      this.stageT = Math.max(this.stageT, this.drainS);
+  }
+
+  free(): void {
+    const { world } = this.view;
+    const was = this.session.drive;
+    const isOut =
+      world.isCanyon || this.view.isAfloat || this.session.run === null;
+    if (world.isCanyon) this.load(world.sea.id, false);
+    else this.fresh();
+    if (!isOut) {
+      // She drives on from where the job left her.
+      this.session.drive = newDrive(
+        was.x,
+        world.ground(was.x, was.z),
+        was.z,
+        was.yaw
+      );
+      const at = world.posts.find(
+        (p) => Math.hypot(p.x - was.x, p.z - was.z) < 18
+      );
+      this.session.atPost = at?.kind ?? null;
+    }
+    this.go("drive");
+    this.isCut = isOut;
+  }
+
+  job(id: JobId): void {
+    const isWave = kindOf(id) === "wave";
+    const sea = seaOf(id);
+    const { world } = this.view;
+    if (world.isCanyon !== isWave || world.sea.id !== sea)
+      this.load(sea, isWave);
+    else this.fresh();
+    startRun(this.session, id);
+    this.tracks.clear();
+    this.specks.clear();
+    this.go("drive");
+  }
+
+  garage(isOn: boolean): void {
+    if (isOn && this.stage !== "garage") {
+      if (this.view.world.isCanyon) this.free();
+      this.go("garage");
+      this.spin = 0.7;
+    } else if (!isOn && this.stage === "garage") {
+      const { x, y, z, yaw } = this.session.drive;
+      this.session.drive = newDrive(x, y, z, yaw);
+      this.go("drive");
+    }
+  }
+
+  honk(): void {
+    this.isPing = true;
+  }
+
+  // ---- Time
+
+  start(): void {
+    if (this.raf) return;
+    this.last = 0;
+    const frame = (now: number) => {
+      this.raf = requestAnimationFrame(frame);
+      const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : STEP;
+      this.last = now;
+      if (this.isPaused) return;
+      this.watch(dt);
+      this.tick(dt);
+      this.render();
+    };
+    this.raf = requestAnimationFrame(frame);
+  }
+  stop(): void {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  /** Fewer dots when the device can't keep up. */
+  private watch(dt: number): void {
+    this.quick = this.quick * 0.95 + dt * 0.05;
+    this.slow = this.quick > 0.023 && dt < 0.09 ? this.slow + dt : 0;
+    if (this.slow < 1.6 || this.ratio <= 0.8) return;
+    this.slow = 0;
+    this.ratio = Math.max(0.8, this.ratio * 0.82);
+    this.resize();
+  }
+
+  resize(): void {
+    const w = Math.max(1, this.canvas.clientWidth);
+    const h = Math.max(1, this.canvas.clientHeight);
+    this.size = { w, h };
+    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.isCut = true;
+  }
+
+  /** Moves everything on by `dt`; tests call it straight. */
+  tick(dt: number): void {
+    this.t += dt;
+    this.stageT += dt;
+    this.heaveT += dt;
+    this.shake *= Math.exp(-dt * 6);
+    if (this.stage === "title" || this.stage === "drain") this.haul(dt);
+    else if (this.stage === "drive") this.drive(dt);
+    this.beat -= dt;
+    if (this.beat <= 0) {
+      this.beat = 0.1;
+      this.host.onBeat(this.session, this.stage);
+    }
+    const { view, session: s } = this;
+    const { drive: d } = s;
+    const { world } = view;
+    this.aim(dt);
+    this.camera.getWorldDirection(WAY);
+    this.stock.car.value.set(d.x, d.z, Math.min(1.4, paceOf(d) / 40 + 0.3));
+    this.stock.time.value = this.t;
+    if (this.awake >= 0) this.awake += dt;
+    view.update(
+      dt,
+      this.t,
+      s,
+      this.camera.position,
+      WAY,
+      this.awake,
+      this.stage === "drive"
+    );
+    const road = (x: number, z: number, y: number) =>
+      view.isAfloat ? d.y : roadAt(world, x, z, y).y;
+    this.buggy.update(d, road, dt);
+    if (this.stage === "drive" && !view.isAfloat) {
+      this.tracks.update(d, paceOf(d), world.ground, dt);
+      this.kick(d, dt);
+    }
+    this.point(d, dt);
+    this.specks.update(dt, (this.size.h * this.renderer.getPixelRatio()) / 2);
+  }
+
+  private drive(dt: number): void {
+    const { session: s, view } = this;
+    if (this.hold > 0) {
+      // A hit is felt: time stops for a blink.
+      this.hold -= dt;
+      return;
+    }
+    const gas = Math.min(1, Math.hypot(this.stick.x, this.stick.y));
+    const input = {
+      yaw:
+        gas > 0.05
+          ? this.camYaw + Math.atan2(this.stick.x, -this.stick.y)
+          : s.drive.yaw,
+      gas: gas > 0.05 ? gas : 0,
+      isTurbo: this.isTurbo,
+      isPing: false,
+    };
+    this.left = Math.min(0.1, this.left + dt);
+    const events: SessionEvent[] = [];
+    while (this.left >= STEP) {
+      this.left -= STEP;
+      input.isPing = this.isPing;
+      this.isPing = false;
+      if (this.isAdrift()) this.adrift();
+      else events.push(...stepSession(s, input));
+    }
+    if (events.length > 0) {
+      for (const e of events) this.show(e);
+      this.host.onEvents(events, s);
+    }
+    const isAfloat = this.isAdrift();
+    if (isAfloat && !view.isAfloat) this.awake = 0;
+    view.isAfloat = isAfloat;
+  }
+
+  /** The sea has her: she lost to the tide, or to the wave. */
+  private isAdrift(): boolean {
+    const { run, drive: d, level } = this.session;
+    if (!run?.end || run.end.isWin) return false;
+    return run.kind === "wave" || (run.kind === "treasure" && level > d.y - 9);
+  }
+  private adrift(): void {
+    const { session: s, view, t } = this;
+    const { drive: d } = s;
+    const run = s.run!;
+    d.isAir = false;
+    d.turn = d.turnV = 0;
+    d.t += STEP;
+    const k = ease(3, STEP);
+    if (run.kind === "wave") {
+      // Up on top of it, all the way home.
+      const { sea } = view.world;
+      run.waveX = Math.min(run.waveX + 34 * STEP, 2440);
+      const x = run.waveX + 3;
+      const y = view.world.ground(x, canyonMid(sea, x)) + WAVE_H * 0.93;
+      d.x += (x - d.x) * k;
+      d.z += (canyonMid(sea, x) + 10 * Math.sin(t * 0.7) - d.z) * k;
+      d.y += (y + 1.5 * Math.sin(t * 2.1) - d.y) * k;
+      d.yaw += 0.5 * Math.sin(t * 0.6) * STEP;
+      d.vx = 34;
+      d.vz = 0;
+      return;
+    }
+    s.level = Math.min(FULL - 5, s.level + 2.4 * STEP);
+    d.vx *= 0.97;
+    d.vz *= 0.97;
+    d.x += d.vx * STEP;
+    d.z += d.vz * STEP;
+    d.y += (s.level - 1.5 + 0.5 * Math.sin(t * 1.9) - d.y) * k;
+    d.yaw += 0.22 * STEP;
+  }
+
+  /** The chain, the heaves, and the sea going down the hole. */
+  private haul(dt: number): void {
+    const { session: s, view } = this;
+    const { drive: d } = s;
+    const { world } = view;
+    const isOut = this.stage === "drain";
+    const jerk =
+      this.heaveT < 1
+        ? Math.sin(Math.min(1, this.heaveT / 0.16) * 1.5708) *
+          (isOut ? 1 : 1 - smooth(0.2, 0.9, this.heaveT))
+        : isOut
+          ? 1
+          : 0;
+    const k = isOut ? smooth(0, this.drainS, this.stageT) : 0;
+    const x = PARK.x + jerk * (isOut ? 12 : 5);
+    d.vx = this.heaveT < 0.9 ? 26 : 0;
+    d.x += (x - d.x) * ease(22, dt);
+    d.y = world.ground(d.x, d.z);
+    if (this.heaveT < 0.7) this.dust(d.x - 3, d.z, 1, 9);
+    // Round she comes, to see.
+    const turn = smooth(0.35, 0.85, this.stageT / this.drainS);
+    d.yaw = isOut ? -Math.PI * turn : 0;
+    s.level = isOut
+      ? FULL - (FULL + 42) * smooth(0.12, 1, this.stageT / this.drainS) ** 1.25
+      : FULL;
+    view.whirl = isOut ? smooth(0, 0.2, k) * (1 - 0.3 * smooth(0.8, 1, k)) : 0;
+
+    // Links from her tail down into the sea.
+    this.chain.start();
+    if (!isOut || this.stageT < 0.7) {
+      const sag = 2.2 * (1 - jerk) + 0.2;
+      const shiver = this.heaveT < 0.8 ? 0.25 * Math.sin(this.t * 60) : 0;
+      let px = d.x - 5.5;
+      let py = d.y + 1.6;
+      for (let i = 0; i < 34; i += 1) {
+        const u = (i + 1) / 34;
+        const qx = d.x - 5.5 - u * 62;
+        const line = lerp(
+          d.y + 1.6,
+          world.ground(qx, 0) + 0.4,
+          Math.min(1, u * 2.2)
+        );
+        const qy = Math.max(
+          world.ground(qx, 0) + 0.45,
+          line -
+            Math.sin(Math.min(1, u * 2.4) * Math.PI) * sag +
+            shiver * (1 - u)
+        );
+        this.chain.put(
+          (px + qx) / 2,
+          (py + qy) / 2,
+          0,
+          0,
+          1,
+          Math.atan2(qy - py, qx - px),
+          i % 2 ? Math.PI / 2 : 0
+        );
+        px = qx;
+        py = qy;
+      }
+    }
+    this.chain.done();
+    if (isOut && this.stageT < this.drainS && Math.random() < dt * 30)
+      this.specks.burst(
+        1,
+        {
+          kind: "dust",
+          x: 0,
+          y: Math.max(2, s.level * 0.3),
+          z: 0,
+          size: 9,
+          life: 1.4,
+          grow: 1,
+          color: WHITE,
+        },
+        22,
+        18
+      );
+    if (isOut && this.stageT >= this.drainS + 0.25) {
+      s.level = -40;
+      view.whirl = 0;
+      const at = { ...d };
+      this.fresh();
+      this.session.drive = newDrive(at.x, at.y, at.z, Math.PI);
+      this.stage = "drive";
+      this.stageT = 0;
+      this.left = 0;
+      this.camYaw = Math.PI;
+      this.host.onDrained();
+    }
+  }
+
+  // ---- What is seen of it
+
+  private dust(x: number, z: number, n: number, out: number): void {
+    const { look, world } = this.view;
+    this.specks.burst(
+      n,
+      {
+        kind: "dust",
+        x,
+        y: world.ground(x, z) + 0.6,
+        z,
+        size: 3.4,
+        life: 0.9,
+        grow: 0.9,
+        color: DUSTY.set(look.sandHigh),
+      },
+      out,
+      6
+    );
+  }
+
+  /** Sand off the wheels; spray where it is wet. */
+  private kick(d: Drive, dt: number): void {
+    const pace = paceOf(d);
+    if (d.isAir || pace < 9) return;
+    const isWet = d.depth > 0.1;
+    const ice = this.view.world.ice(d.x, d.z);
+    const many = isWet ? 60 : d.slide > 9 ? 70 : pace > 30 ? 26 : 9;
+    if (Math.random() > many * dt) return;
+    const c = Math.cos(d.yaw);
+    const s = Math.sin(d.yaw);
+    const side = Math.random() < 0.5 ? -2.4 : 2.4;
+    this.specks.add({
+      kind: isWet || (ice > 0.5 && Math.random() < 0.6) ? "drop" : "dust",
+      x: d.x - c * 3.2 - s * side,
+      y: d.y + 0.6 + (isWet ? d.depth : 0),
+      z: d.z - s * 3.2 + c * side,
+      vx: -d.vx * 0.12 + (Math.random() - 0.5) * 8,
+      vy: isWet ? 14 + 8 * Math.random() : 3 + 3 * Math.random(),
+      vz: -d.vz * 0.12 + (Math.random() - 0.5) * 8,
+      size: isWet ? 1.3 : 2.4 + 1.6 * Math.random(),
+      life: isWet ? 0.7 : 0.8,
+      fall: isWet ? 40 : 2,
+      grow: isWet ? 0 : 1.3,
+      color: isWet || ice > 0.5 ? WHITE : DUSTY.set(this.view.look.sandHigh),
+    });
+  }
+
+  private show(e: SessionEvent): void {
+    const { specks, session: s } = this;
+    const { drive: d } = s;
+    const at = { x: d.x, y: d.y + 2.5, z: d.z };
+    switch (e.kind) {
+      case "land":
+        this.buggy.thump(e.hard);
+        if (e.hard > 0.2) this.dust(d.x, d.z, 6 + 16 * e.hard, 8 + 16 * e.hard);
+        if (e.hard > 0.45) this.shake = Math.max(this.shake, e.hard * 0.8);
+        break;
+      case "trick":
+        specks.burst(
+          10 + 10 * e.turns,
+          {
+            kind: "star",
+            ...at,
+            size: 3.6,
+            life: 0.8,
+            fall: 20,
+            color: GOLD,
+          },
+          26,
+          24
+        );
+        break;
+      case "botch":
+        this.hold = 0.05;
+        this.shake = 1;
+        specks.burst(
+          8,
+          { kind: "star", ...at, y: d.y + 7, size: 2.6, life: 1, color: PEARL },
+          8,
+          5
+        );
+        break;
+      case "bump":
+        this.shake = Math.max(this.shake, e.hard);
+        specks.burst(
+          8,
+          {
+            kind: "dust",
+            x: e.x,
+            y: d.y + 2,
+            z: e.z,
+            size: 2.4,
+            life: 0.5,
+            grow: 1,
+            color: PEARL,
+          },
+          14,
+          8
+        );
+        break;
+      case "pad":
+      case "spout":
+        specks.burst(
+          16,
+          {
+            kind: e.kind === "pad" ? "star" : "drop",
+            ...at,
+            size: e.kind === "pad" ? 2.8 : 1.8,
+            life: 0.7,
+            fall: 30,
+            color: e.kind === "pad" ? GOLD : WHITE,
+          },
+          20,
+          20
+        );
+        break;
+      case "spat":
+        specks.burst(
+          34,
+          {
+            kind: "drop",
+            x: 0,
+            y: 4,
+            z: 0,
+            size: 2.2,
+            life: 1.2,
+            fall: 45,
+            color: WHITE,
+          },
+          22,
+          48
+        );
+        break;
+      case "pearl":
+        specks.burst(
+          e.item === "chest" ? 16 : 4,
+          {
+            kind: "star",
+            x: e.x,
+            y: e.y,
+            z: e.z,
+            size: 2.4,
+            life: 0.5,
+            color: e.item === "pearl" ? PEARL : GOLD,
+          },
+          10,
+          9
+        );
+        break;
+      case "dig":
+      case "secret":
+        this.hold = 0.05;
+        this.dust(e.x, e.z, 18, 20);
+        this.party(e.x, d.y + 3, e.z, 26);
+        break;
+      case "tip":
+      case "bank":
+        this.party(d.x, d.y + 5, d.z, 14 + 6 * (e.kind === "tip" ? e.n : 3));
+        break;
+      case "gate":
+        specks.burst(
+          8,
+          { kind: "star", ...at, size: 2.6, life: 0.5, color: GOLD },
+          16,
+          12
+        );
+        break;
+      case "fish":
+      case "slop":
+        specks.burst(
+          14,
+          {
+            kind: "drop",
+            ...at,
+            size: 1.4,
+            life: 0.7,
+            fall: 45,
+            color: WHITE,
+          },
+          14,
+          18
+        );
+        break;
+      case "hit":
+        this.hold = 0.09;
+        this.shake = 1;
+        this.party(e.x, d.y + 3, e.z, 20);
+        break;
+      case "over":
+        if (e.end.isWin) this.party(d.x, d.y + 6, d.z, 70);
+        else if (this.isAdrift())
+          specks.burst(
+            40,
+            {
+              kind: "drop",
+              ...at,
+              size: 2.4,
+              life: 1.2,
+              fall: 40,
+              color: WHITE,
+            },
+            26,
+            34
+          );
+        break;
+      default:
+    }
+  }
+  private party(x: number, y: number, z: number, n: number): void {
+    for (const color of PARTY)
+      this.specks.burst(
+        Math.ceil(n / PARTY.length),
+        { kind: "paper", x, y, z, size: 1.5, life: 2, fall: 22, color },
+        20,
+        30
+      );
+  }
+
+  private point(d: Drive, dt: number): void {
+    const { goal } = this.view;
+    const far = goal ? Math.hypot(goal.x - d.x, goal.z - d.z) : 0;
+    const isOn = this.stage === "drive" && goal !== null && far > 16;
+    this.arrow.visible = isOn;
+    if (!isOn || !goal) return;
+    const yaw = Math.atan2(goal.z - d.z, goal.x - d.x);
+    const was = -this.arrow.rotation.y;
+    this.arrow.rotation.y = -(was + turnTo(was, yaw) * ease(12, dt));
+    this.arrow.position.set(d.x, d.y + 10.5 + 0.4 * Math.sin(this.t * 5), d.z);
+  }
+
+  private aim(dt: number): void {
+    const { camera: cam, view } = this;
+    const { world } = view;
+    const s = this.session;
+    const { drive: d, run } = s;
+    // A tall screen stands further back.
+    const tall = clamp((1.15 - cam.aspect) / 0.7, 0, 1);
+    const pace = paceOf(d);
+    let fov = 50 + tall * 16;
+    let quick = 9;
+    if (
+      this.stage === "title" ||
+      (this.stage === "drain" && this.stageT < 0.9)
+    ) {
+      const sway = this.isCalm ? 0 : Math.sin(this.t * 0.16);
+      EYE.set(337 + tall * 12, 57 + tall * 5, -19 - tall * 2 + 3 * sway);
+      AT.set(292, 46.5 - tall * 5, 4);
+      quick = 2.5;
+      if (this.isCut) quick = 99;
+    } else if (this.stage === "drain") {
+      const u = this.stageT / this.drainS;
+      const over = smooth(0, 0.3, u) * (1 - smooth(0.62, 0.98, u));
+      const back = 30 * (1 + tall * 0.45);
+      EYE.set(
+        d.x + back - 118 * over,
+        d.y + 14 + tall * 6 + 62 * over,
+        -46 * over
+      );
+      AT.set(lerp(d.x - 14, 10, over), lerp(d.y + 3, 4, over), 0);
+      quick = this.isCalm ? 6 : 3.2;
+    } else if (this.stage === "garage") {
+      const far = 19 + tall * 8;
+      const a = this.spin + (this.isCalm ? 0 : 0.25 * Math.sin(this.t * 0.22));
+      EYE.set(
+        d.x + Math.cos(d.yaw + a) * far,
+        d.y + 7.5,
+        d.z + Math.sin(d.yaw + a) * far
+      );
+      // She stands clear of the panel: beside it, or over it.
+      const side = 6 * (1 - tall);
+      AT.set(
+        d.x + Math.sin(d.yaw + a) * side,
+        d.y + 2.8 - tall * 5.5,
+        d.z - Math.cos(d.yaw + a) * side
+      );
+      fov = 42 + tall * 10;
+      quick = 6;
+    } else if (run?.phase === "over") {
+      const a =
+        (view.isAfloat && run.kind === "wave" ? 0.5 : d.yaw + 0.7) +
+        (this.isCalm ? 0 : 0.12 * this.stageT);
+      const far = 30 + tall * 14;
+      EYE.set(d.x + Math.cos(a) * far, d.y + 13, d.z + Math.sin(a) * far);
+      AT.set(d.x, d.y + 1 - 5 * tall, d.z);
+      quick = 2.2;
+    } else {
+      this.camYaw +=
+        turnTo(this.camYaw, d.yaw) *
+        ease(d.isAir ? 1.2 : 1.6 + 1.4 * Math.min(1, pace / 40), dt);
+      let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55));
+      let up = 11.5 + tall * 5;
+      if (run?.kind === "wave") {
+        // Not inside the wave: nearer and higher as it comes.
+        const room = clamp(d.x - run.waveX - 12, 6, far);
+        up += (far - room) * 0.75;
+        far = room;
+      }
+      const c = Math.cos(this.camYaw);
+      const si = Math.sin(this.camYaw);
+      const down = d.downT >= 0 && world.hole;
+      const y = down ? world.ground(22, 0) : d.y;
+      EYE.set(d.x - c * far, y + up, d.z - si * far);
+      EYE.y = Math.max(EYE.y, world.ground(EYE.x, EYE.z) + 4.5, s.level + 4);
+      AT.set(d.x + c * 12, y + 3.4, d.z + si * 12);
+      if (!this.isCalm) fov += 11 * Math.min(1.6, pace / 60) ** 2;
+      quick = d.isAir ? 6 : 10;
+    }
+    const k = this.isCut ? 1 : ease(quick, dt);
+    this.isCut = false;
+    cam.position.lerp(EYE, k);
+    this.look.lerp(AT, k);
+    AT.copy(this.look);
+    if (!this.isCalm && this.shake > 0.02)
+      AT.y += this.shake * 1.3 * Math.sin(this.t * 41);
+    cam.lookAt(AT);
+    if (Math.abs(cam.fov - fov) > 0.03) {
+      cam.fov += (fov - cam.fov) * Math.max(ease(5, dt), k === 1 ? 1 : 0);
+      cam.updateProjectionMatrix();
+    }
+  }
+
+  render(): void {
+    const { renderer: r, view, mirror } = this;
+    r.info.reset();
+    r.render(view.scene, this.camera);
+    if (!mirror || !view.world.isCanyon || this.stage !== "drive") return;
+    // What is behind her, in the mirror.
+    const { drive: d } = this.session;
+    const { x, y, w, h } = mirror;
+    this.rear.aspect = w / h;
+    this.rear.updateProjectionMatrix();
+    const c = Math.cos(this.camYaw);
+    const s = Math.sin(this.camYaw);
+    this.rear.position.set(d.x + c * 13, d.y + 9.5, d.z + s * 13);
+    this.rear.lookAt(d.x - c * 30, d.y + 7, d.z - s * 30);
+    const isAuto = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;
+    r.setScissorTest(true);
+    r.setViewport(x, this.size.h - y - h, w, h);
+    r.setScissor(x, this.size.h - y - h, w, h);
+    r.render(view.scene, this.rear);
+    r.setScissorTest(false);
+    r.setViewport(0, 0, this.size.w, this.size.h);
+    r.shadowMap.autoUpdate = isAuto;
+  }
+
+  /** For tests and pictures. */
+  get info() {
+    const { calls, triangles } = this.renderer.info.render;
+    return { calls, triangles, ratio: this.ratio };
+  }
+  /** Which post is number `n` here. */
+  jobAt = (n: number): JobId | null => {
+    const { id } = this.view.world.sea;
+    const kind = SEA_JOBS[id][n - 1];
+    return kind ? (`${id}-${kind}` as JobId) : null;
+  };
+  /** Puts the camera anywhere, for a picture. */
+  shot(eye: readonly number[], at: readonly number[], fov = 50): void {
+    this.camera.position.set(eye[0], eye[1], eye[2]);
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
+    this.camera.lookAt(at[0], at[1], at[2]);
+    this.camera.getWorldDirection(WAY);
+    this.view.update(
+      0.2,
+      this.t,
+      this.session,
+      this.camera.position,
+      WAY,
+      this.awake,
+      false
+    );
+    this.render();
+  }
+
+  dispose(): void {
+    this.stop();
+    this.view?.dispose();
+    this.buggy.dispose();
+    this.stock.dispose();
+    this.specks.dispose();
+    this.tracks.dispose();
+    this.noise.dispose();
+    this.arrow.geometry.dispose();
+    (this.arrow.material as MeshStandardMaterial).dispose();
+    this.chain.mesh.geometry.dispose();
+    (this.chain.mesh.material as MeshStandardMaterial).dispose();
+    this.renderer.dispose();
+  }
+}

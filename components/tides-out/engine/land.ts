@@ -13,6 +13,7 @@ import {
   Sphere,
   Vector3,
   type Texture,
+  type Vector4,
 } from "three";
 import type { World } from "@/lib/tides-out/world";
 import type { SeaLook } from "./look";
@@ -24,6 +25,8 @@ export interface LandUniforms {
   uTime: { value: number };
   /** The sea's top. */
   uLevel: { value: number };
+  /** A ping going out over the sand: x, z, how far, how strong. */
+  uPing: { value: Vector4 };
 }
 
 export interface Land {
@@ -168,6 +171,7 @@ function landMaterial(
 uniform sampler2D uNoise;
 uniform float uTime;
 uniform float uLevel;
+uniform vec4 uPing;
 uniform vec3 uSandLow;
 uniform vec3 uSandHigh;
 uniform vec3 uStone;
@@ -209,8 +213,11 @@ vec3 gBump;`
   gBump = mix(gBump, vec3(mid.g - 0.5, 0.0, fine.r - 0.5) * 1.3, rock);
 
   // What grows on it, in patches with ragged edges.
-  float grow = smoothstep(0.55, 0.66, mid.g * 0.62 + big.r * 0.38 + (fine.r - 0.5) * 0.2) * uGrowth * (1.0 - 0.5 * rock);
-  col = mix(col, mix(uLife, uLifeTop, smoothstep(0.42, 0.62, big.g + (fine.g - 0.5) * 0.25)) * (0.72 + 0.5 * fine.b), grow);
+  float tuft = texture2D(uNoise, p * 0.031 + 0.6).r;
+  float grow = smoothstep(0.5, 0.62, tuft * 0.55 + mid.g * 0.3 + big.r * 0.2 + (fine.r - 0.5) * 0.35) * uGrowth * (1.0 - 0.4 * rock);
+  vec3 life = mix(uLife, uLifeTop, smoothstep(0.52, 0.7, texture2D(uNoise, p * 0.024 + 0.17).g + (fine.g - 0.5) * 0.3) * 0.75);
+  col = mix(col, life * (0.55 + 0.8 * fine.b), grow);
+  gBump += vec3(fine.g - 0.5, 0.0, fine.b - 0.5) * grow * near * 1.4;
 
   // Left wet: dark, and it holds the sky.
   float low = 1.0 - smoothstep(4.0, 34.0, vLand.y);
@@ -225,13 +232,18 @@ vec3 gBump;`
   col = mix(col, sheet, ice);
   gBump *= 1.0 - 0.9 * ice;
   gWet = max(gWet, ice * 0.93);
-  col *= 1.0 - 0.42 * gWet * (1.0 - ice);
+  col *= 1.0 - 0.6 * gWet * (1.0 - ice);
   gBump *= 1.0 - 0.94 * gWet;
 
   // Fire down in the cracks.
   float seam = smoothstep(0.8, 0.97, texture2D(uNoise, p * 0.0067 + 0.11).a + 0.1 * (fine.r - 0.5)) * smoothstep(0.5, 0.62, big.r);
   gGlow = uEmbers * seam * mix(vec3(1.0, 0.12, 0.01), vec3(1.0, 0.62, 0.12), smoothstep(0.9, 1.0, seam)) * (1.5 + 0.5 * sin(uTime * 1.4 + mid.r * 20.0));
   col *= 1.0 - 0.6 * uEmbers * seam;
+
+  if (uPing.w > 0.0) {
+    float off = distance(p, uPing.xy) - uPing.z;
+    gGlow += vec3(0.25, 1.0, 0.9) * uPing.w * (smoothstep(3.0, 0.0, abs(off)) + 0.35 * smoothstep(-34.0, 0.0, off) * step(off, 0.0));
+  }
 
   // Under the sea, and along its edge.
   float under = uLevel - vLand.y;
@@ -250,7 +262,7 @@ vec3 gBump;`
       )
       .replace(
         "#include <roughnessmap_fragment>",
-        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.07, gWet);"
+        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, gWet);"
       )
       .replace(
         "#include <normal_fragment_maps>",
