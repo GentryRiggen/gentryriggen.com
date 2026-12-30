@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
@@ -74,6 +75,8 @@ export default function Climb({
   const drips = useRef<SVGGElement>(null);
   const geometry = useRef<Geometry>(g);
 
+  /** Hardly any ink left, and he has seen it. */
+  const [isLow, setIsLow] = useState(false);
   const draw = useCallback((frame: Frame) => {
     const { current: now } = geometry;
     const { x, y, camera, wide, tall, tilt, isSeen, ink: left } = frame;
@@ -97,7 +100,7 @@ export default function Climb({
         `translate(${i ? end : -end} ${now.slab.height + 2})`
       )
     );
-    him.current?.toggleAttribute("data-low", left < LOW);
+    setIsLow(left > 0 && left < LOW);
   }, []);
 
   useLayoutEffect(() => {
@@ -159,7 +162,7 @@ export default function Climb({
           className="pointer-events-none absolute top-0 left-0 origin-bottom will-change-transform"
         >
           <div ref={body} className="origin-bottom">
-            <Dunno pose={poseOf(state, false)} className="block w-full" />
+            <Dunno pose={poseOf(state, isLow)} className="block w-full" />
           </div>
         </div>
 

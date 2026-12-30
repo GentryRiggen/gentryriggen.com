@@ -27,8 +27,8 @@ export default function ClimbMap({
   const pen = Math.max(4, Math.min(10, rise * 0.34));
   const label = Math.min(28, Math.max(17, width * 0.13));
   // Three columns, clear of the numbers.
-  const from = 30 + label * 0.8;
-  const column = (width - 8 - from) / 3;
+  const from = 28 + label * 0.8;
+  const column = (width - 13 - from) / 3;
   const x = (slot: number) => from + column * (slot + 0.5);
   const long = Math.min(column - 4, 46);
   return (
