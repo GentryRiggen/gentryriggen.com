@@ -3,6 +3,7 @@ import { SKILLS } from "../curriculum/skills";
 import type { Nap } from "../levels/view";
 import type { Result } from "../round/machine";
 import type { Level, Levels, SkillId } from "../types";
+import { freshIn, pathOf, type Step } from "./path";
 import type {
   Day,
   GrownBoat,
@@ -55,6 +56,10 @@ export interface BoatInput extends Past {
   naps: Partial<Record<SkillId, Nap>>;
   /** They asked for one about this. */
   wanted: SkillId | null;
+  /** What there is to learn in each, the easiest first. */
+  steps: Record<SkillId, readonly Step[]>;
+  /** When the newest round that a grown-up has approved was sent. */
+  approvedLast: number | null;
   /** The newest one to go up, while that is news. */
   up: SkillId | null;
   /** Whether there is anything to ask about it, at that level. */
@@ -104,8 +109,8 @@ function rightDays(went: readonly OfDay[]): Day[] {
 
 const isInkedIn = (went: readonly OfDay[]) => rightDays(went).length >= 2;
 
-const gradeOf = (questionId: string) =>
-  Math.ceil(placeOf(questionId)!.level / 2);
+const levelOf = (questionId: string): number => placeOf(questionId)!.level;
+const gradeOf = (questionId: string) => Math.ceil(levelOf(questionId) / 2);
 
 function moreIn(went: readonly OfDay[]): 0 | 1 | 2 {
   const grades = [1, 2, 3].filter((grade) =>
@@ -221,7 +226,13 @@ function roomOf(
   };
 }
 
-/** What they asked for first, then what they work on, then what needs one more day, then what is begun. */
+const hasNext = ({ path }: KidRoom) =>
+  path?.some(({ is }) => is === "next") ?? false;
+
+/**
+ * What they asked for first, then what they work on, then what needs one more
+ * day, then what is begun, and at last what is inked in but goes further.
+ */
 function nextOf(
   rooms: Record<SkillId, KidRoom>,
   { focus, naps }: BoatInput,
@@ -233,6 +244,7 @@ function nextOf(
     const { ink, rightOn } = rooms[id];
     if (id === wanted) return -1;
     if (focus.includes(id)) return 0;
+    if (ink === "full") return 4;
     return ink === "none" ? 3 : rightOn ? 1 : 2;
   };
   // Never one that wouldn't come: he says that it is next.
@@ -240,7 +252,8 @@ function nextOf(
     (id) =>
       mayCome(id) &&
       (id === wanted ||
-        (rooms[id].ink !== "full" && naps[id]?.is !== "resting"))
+        ((rooms[id].ink !== "full" || hasNext(rooms[id])) &&
+          naps[id]?.is !== "resting"))
   );
   // The sort keeps the order of the rooms, and a day longer ago goes first.
   const [next] = open.sort(
@@ -253,7 +266,7 @@ function nextOf(
 
 export function kidBoat(input: BoatInput): KidBoat {
   const past = bySkill(input);
-  const { levels, naps, up, hasAny, hasFresh } = input;
+  const { levels, naps, up, steps, approvedLast, hasAny, hasFresh } = input;
   // Only what will come, or he would promise the same one again.
   const mayCome = (id: SkillId) => {
     const level = levels[id];
@@ -265,12 +278,13 @@ export function kidBoat(input: BoatInput): KidBoat {
       const room = roomOf(past[id], input);
       const isResting = naps[id]?.is === "resting";
       const isAsked = id === wanted;
-      const mayAsk =
-        room.ink === "none" && !isResting && !isAsked && mayCome(id);
+      const mayAsk = !isResting && !isAsked && mayCome(id);
+      const path = pathOf(steps[id], past[id].went, levels[id], levelOf);
       return [
         id,
         {
           ...room,
+          ...(path.length > 0 && { path }),
           ...(isResting && { isResting }),
           ...(mayAsk && { mayAsk }),
           ...(isAsked && { isAsked }),
@@ -278,9 +292,14 @@ export function kidBoat(input: BoatInput): KidBoat {
       ];
     })
   ) as Record<SkillId, KidRoom>;
+  const fresh =
+    approvedLast === null
+      ? []
+      : SKILL_IDS.flatMap((id) => freshIn(steps[id], input.went, approvedLast));
   return {
     rooms,
     next: nextOf(rooms, input, mayCome, wanted),
+    ...(fresh.length > 0 && { fresh }),
     ...(up && { up }),
   };
 }

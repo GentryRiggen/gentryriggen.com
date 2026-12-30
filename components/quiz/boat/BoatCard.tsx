@@ -13,6 +13,8 @@ interface BoatCardProps {
   about?: string;
   /** Beside it. */
   drawing?: ReactNode;
+  /** There is a lot on it. */
+  isBig?: boolean;
   onHear: () => void;
   onClose: () => void;
   children: ReactNode;
@@ -23,6 +25,7 @@ export default function BoatCard({
   title,
   about,
   drawing,
+  isBig = false,
   onHear,
   onClose,
   children,
@@ -42,7 +45,9 @@ export default function BoatCard({
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-20 bg-dunno-ink opacity-50"
       />
-      <section className="dunno-grow relative isolate m-auto w-full max-w-3xl p-5 dunno-wide:max-w-4xl text-dunno-line sm:p-9 dunno-low:sm:p-6">
+      <section
+        className={`dunno-grow relative isolate m-auto w-full max-w-3xl p-5 ${isBig ? "dunno-wide:max-w-6xl" : "dunno-wide:max-w-4xl"} text-dunno-line sm:p-9 dunno-low:sm:p-6`}
+      >
         <Drawn fill="fill-dunno-paper" pen={5} />
         <header className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:flex-nowrap sm:gap-x-6">
           {drawing}

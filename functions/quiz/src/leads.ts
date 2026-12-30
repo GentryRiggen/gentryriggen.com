@@ -1,3 +1,4 @@
+import { COMEBACKS } from "@/lib/quiz/comeback";
 import type { Answered, Feedback } from "@/lib/quiz/round/machine";
 
 // The little phrases the iPad says after an answer. They are never about how
@@ -145,6 +146,7 @@ export const ALL_PHRASES: readonly string[] = [
   ...MISREAD,
   ...UNCLEAR_TYPED,
   ...NOW_YOU,
+  ...Object.values(COMEBACKS),
   ...Object.values(OPENERS).flat(),
   ...CHECK_ME,
   ...Object.values(CHECKING).flat(),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { COMEBACKS } from "@/lib/quiz/comeback";
 import type { RoundState, RoundStore } from "@/lib/quiz/client/roundStore";
 import Dunno from "../Dunno";
 import Heading from "../Heading";
@@ -10,7 +11,7 @@ import { Grass, Ground, LoosePeg } from "../ink/Scenery";
 import { DISPLAY, EDGES, HAND } from "../look";
 import ReadWords from "../ReadWords";
 import { useStray } from "../useStray";
-import { splitLead, wordOf, wordsOf } from "./wordOf";
+import { splitLead, withoutBack, wordOf, wordsOf } from "./wordOf";
 
 interface GotItProps {
   state: RoundState;
@@ -28,8 +29,15 @@ export default function GotIt({ state, round }: GotItProps) {
   const sheet = useRef<HTMLDivElement>(null);
   const place = finished === null ? null : (view.line?.[finished] ?? null);
   const doodle = place?.is === "known" ? place.doodle : null;
-  const { opener, reason } = splitLead(view.lead ?? "");
-  const [first, then] = wordsOf(wordOf(reading, "lead"), opener);
+  const { opener, reason: rest } = splitLead(view.lead ?? "");
+  const reason = withoutBack(rest, view.back);
+  const back = view.back ? COMEBACKS[view.back] : "";
+  const [first, then, last] = wordsOf(
+    wordOf(reading, "lead"),
+    opener,
+    reason,
+    back
+  );
 
   useLayoutEffect(() => {
     const box = sheet.current;
@@ -88,6 +96,14 @@ export default function GotIt({ state, round }: GotItProps) {
           >
             <ReadWords text={opener} word={first} />
           </Heading>
+          {back && (
+            <p
+              className={`${DISPLAY} relative isolate max-w-lg px-6 py-3 text-xl leading-tight font-bold text-dunno-ink sm:px-8 sm:py-4 sm:text-[1.8rem]`}
+            >
+              <Drawn fill="fill-dunno-sun" corner={20} />
+              <ReadWords text={back} word={last} />
+            </p>
+          )}
           {finished === null && reason && (
             <p
               className={`${DISPLAY} text-2xl leading-tight font-bold text-dunno-line sm:text-4xl`}
