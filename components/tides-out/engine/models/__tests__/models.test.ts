@@ -28,6 +28,7 @@ function row(most: number) {
 describe("the models", () => {
   it.each(all)("%s is sound and not too heavy", (_id, build, most) => {
     const m = build();
+    let all = 0;
     for (const g of [m.body, m.glow]) {
       if (!g) continue;
       for (const name of ["position", "normal", "color"])
@@ -38,8 +39,11 @@ describe("the models", () => {
         expect(g.boundingBox!.min.y).toBeLessThan(0.6);
         expect(g.index!.count / 3).toBeLessThanOrEqual(most);
       }
+      all += g.index!.count / 3;
       g.dispose();
     }
+    // What glows is drawn as well.
+    expect(all).toBeLessThanOrEqual(most * 1.2);
   });
 });
 

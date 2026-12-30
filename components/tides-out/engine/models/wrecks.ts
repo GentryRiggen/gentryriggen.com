@@ -149,6 +149,8 @@ const bowYaw = (u: number, y: number, side: number) => {
   return Math.atan2(-(b[2] - a[2]), b[0] - a[0]) + (side < 0 ? Math.PI : 0);
 };
 
+/** Drives through across her, along z at x = −5: 20 clear and 13 high. The
+ *  torn end at −x is open too, as wide as she is. */
 export function linerbow(): Model {
   const s = new Sculpt();
   const glow = new Sculpt();
@@ -184,7 +186,7 @@ export function linerbow(): Model {
             const [x, y] = [xAt(t), -1.6 + v * (BOW_HIGH(t) + 1.6)];
             const jag = noise(x * 0.9, y * 0.55, side * 3);
             // The way through.
-            if (Math.abs(x + 5) < 12.6 + 1.6 * jag && y < 14 + 2.6 * jag)
+            if (Math.abs(x + 5) < 14.6 + 1.1 * jag && y < 14 + 2.6 * jag)
               return false;
             return !(
               y > 14 &&
@@ -604,6 +606,7 @@ function propeller(s: Sculpt, at: At, r: number, spin: number): void {
   });
 }
 
+/** Her deck is the ramp; nothing to drive through. */
 export function linerstern(): Model {
   const s = new Sculpt();
   const glow = new Sculpt();
@@ -1121,6 +1124,7 @@ function rubberDuck(s: Sculpt, at: At, size: number, turn: At): void {
   );
 }
 
+/** Drives through the red one along x at z = −17: 19 clear and 12 high. */
 export function containers(): Model {
   const s = new Sculpt();
   const [slope, deck] = FOOTPRINTS.containers.ramps;
