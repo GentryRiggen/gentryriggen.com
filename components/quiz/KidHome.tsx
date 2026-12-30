@@ -27,7 +27,8 @@ interface KidHomeProps {
 
 const CHECK_AGAIN_MS = 20_000;
 
-type Kind = "start" | "redo" | "sent" | "approved" | "rest" | "nothing";
+type Kind =
+  "start" | "redo" | "sent" | "full" | "approved" | "rest" | "nothing";
 
 const HONEST =
   "A computer checks your answers. Sometimes it gets it wrong, and that’s okay.";
@@ -53,8 +54,15 @@ const SCREENS: Record<
   },
   sent: {
     pose: "cheer",
-    title: () => "Sent to your grown-up",
-    words: ["You did your part. Now it’s their turn."],
+    title: () => "That’s a round!",
+    words: ["Your grown-up can hear all of it now. Want to do another?"],
+    go: "Another round",
+  },
+  // They have a few to go through first.
+  full: {
+    pose: "doze",
+    title: () => "That’s plenty for now",
+    words: ["Your grown-up has some listening to do first."],
   },
   approved: {
     pose: "cheer",
@@ -172,7 +180,7 @@ export default function KidHome({
       case "no_questions":
         return setInstead("nothing");
       case "waiting":
-        return again();
+        return setInstead("full");
       default:
         return onRefused(reply);
     }

@@ -125,14 +125,24 @@ describe("approving", () => {
       tellGrownUp: false,
     });
     let round = await t.bench.openRound([NUMBER]);
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 2; i += 1) {
       round = await t.bench.ok(t.bench.answer(round, wav(1)));
     }
-    round = await t.bench.ok(t.bench.answer(round, "3"));
     expect(round.status).toBe("waiting");
     const refused = await approve(round.id);
+    expect(refused.body).toMatchObject({ questions: [NUMBER] });
     expect(refused.body.answers).toHaveLength(1);
+    const [item] = (await home.rounds.doc(round.id).get()).data()!.items;
+    expect(item).toMatchObject({
+      stage: { at: "done", result: "needs_parent" },
+      listen: true,
+    });
+
+    // Before 1.3.0 a mumble could still be learned, with the parent to listen.
     // The list says so too, until it is listened to or decided.
+    const stage = { at: "done", result: "learned" } as const;
+    const items = [{ ...item, stage }];
+    await home.rounds.doc(round.id).update({ items });
     const { result, listen } = (await read(round.id)).items[0];
     expect([result, listen]).toEqual(["learned", true]);
     const waiting = async () =>
