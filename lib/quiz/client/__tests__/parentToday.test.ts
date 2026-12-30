@@ -4,7 +4,9 @@ import {
   canCheer,
   checkWords,
   cleanCheer,
+  checkedWords,
   lengthWords,
+  putRightWords,
   workingOnWords,
 } from "../parentToday";
 import { item, round } from "./parentFixtures";
@@ -116,6 +118,33 @@ describe("the words of a card", () => {
     expect(checkWords(round({ concerns: 1, toCheck: null }))).toBe(
       "Some for you to check"
     );
+  });
+});
+
+describe("checking Dunno's work", () => {
+  const check = { questionId: "q1", about: "why the dog barked" };
+  it("is on the front page when they told him what went wrong", () => {
+    const told = { ...check, result: "explained" } as const;
+    expect(putRightWords(round({ check: told }))).toBe(
+      "Put Dunno right about why the dog barked"
+    );
+    const best = { answerId: "a1", about: check.about };
+    expect(putRightWords(round({ check: told, best }))).toBe(
+      "Put Dunno right about it, too"
+    );
+  });
+
+  it("isn't there otherwise", () => {
+    expect(putRightWords(round())).toBeNull();
+    for (const result of ["spotted", "missed"] as const) {
+      expect(putRightWords(round({ check: { ...check, result } }))).toBeNull();
+    }
+  });
+
+  it("is nothing to worry about when they went along with him", () => {
+    const words = checkedWords("Robin", "missed");
+    expect(words).toMatch(/nothing to worry about/);
+    expect(words).not.toMatch(/wrong|miss|fail/i);
   });
 });
 

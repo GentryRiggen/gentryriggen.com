@@ -78,6 +78,23 @@ describe("a round on the front page", () => {
     expect(within(it).getByRole("button", { name: "Approve" })).toBeVisible();
   });
 
+  it("says when they put Dunno right, and nothing when they didn't", async () => {
+    const check = {
+      questionId: "q2",
+      about: "why you can't see stars in the day",
+      result: "explained",
+    } as const;
+    world.stored = fresh({ check });
+    const { unmount } = await open();
+    expect(await card()).toHaveTextContent(
+      "Put Dunno right about why you can’t see stars in the day"
+    );
+    unmount();
+    world.stored = fresh({ check: { ...check, result: "missed" } });
+    await open();
+    expect(await card()).not.toHaveTextContent(/Dunno/);
+  });
+
   it("plays their voice right there", async () => {
     const audio = {
       play: jest.fn(async () => {}),
