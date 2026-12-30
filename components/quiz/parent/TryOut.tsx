@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MAX_TRY_ITEMS, type ParentKid } from "@/lib/quiz/api";
 import { HELLO } from "@/lib/quiz/client/notes";
 import type { ParentApi, ParentFailure } from "@/lib/quiz/client/parentApi";
@@ -18,6 +18,14 @@ import {
   SKILL_NAMES,
 } from "@/lib/quiz/client/parentWords";
 import { createVoice } from "@/lib/quiz/client/voice";
+import {
+  invitesFor,
+  isOurs,
+  questionsOf,
+  wholeSet,
+  type TryQuestion,
+} from "@/lib/quiz/client/parentSets";
+import type { ParentSet } from "@/lib/quiz/sets";
 import type { Question } from "@/lib/quiz/types";
 import { CloseIcon, SwapIcon } from "../icons";
 import { READING, shown } from "../look";
@@ -47,7 +55,7 @@ interface TryOutProps {
   kids: ParentKid[];
   /** Who to be at first. null: the first of them. */
   kidId: string | null;
-  /** Only this one, to begin with. null: what they would be dealt. */
+  /** Only this one, or a whole set. null: what they would be dealt. */
   questionId: string | null;
   onChildren: () => void;
 }
@@ -57,6 +65,7 @@ export default function TryOut(props: TryOutProps) {
   const { api, onChildren } = props;
   const kids = props.kids.filter(({ isDeleting }) => !isDeleting);
   const questions = useLoad(useCallback(() => api.questions(), [api]));
+  const sets = useLoad(useCallback(() => api.sets(), [api]));
   if (kids.length === 0) {
     return (
       <section className="space-y-3">
@@ -68,8 +77,15 @@ export default function TryOut(props: TryOutProps) {
       </section>
     );
   }
-  return questions.value ? (
-    <Setting {...props} kids={kids} questions={questions.value.questions} />
+  // An older function has no sets, and that takes nothing from the rest.
+  const hasSets = sets.value !== null || sets.failure !== null;
+  return questions.value && hasSets ? (
+    <Setting
+      {...props}
+      kids={kids}
+      ours={questions.value.questions}
+      sets={(sets.value?.sets ?? []).filter(({ isDeleting }) => !isDeleting)}
+    />
   ) : (
     <Pending failure={questions.failure} onAgain={questions.again} />
   );
@@ -80,8 +96,20 @@ function Setting({
   kids,
   kidId,
   questionId,
-  questions,
-}: Omit<TryOutProps, "onChildren"> & { questions: Question[] }) {
+  ours,
+  sets,
+}: Omit<TryOutProps, "onChildren"> & {
+  ours: Question[];
+  sets: ParentSet[];
+}) {
+  const questions = useMemo<TryQuestion[]>(
+    () => [...ours, ...questionsOf(sets)],
+    [ours, sets]
+  );
+  /** What they are dealt from. null: an ordinary round. */
+  const [setId, setSetId] = useState(
+    () => sets.find(({ id }) => id === wholeSet(questionId))?.id ?? null
+  );
   const [kid, setKid] = useState(
     () => kids.find(({ id }) => id === kidId) ?? kids[0]
   );
@@ -106,8 +134,10 @@ function Setting({
   }, []);
 
   const deal = useCallback(
-    async (kidId: string) => {
-      const reply = await act(() => api.tryDeal(kidId, seen.current));
+    async (kidId: string, from: string | null) => {
+      const reply = await act(() =>
+        api.tryDeal(kidId, seen.current, from ?? undefined)
+      );
       if (!reply) return;
       setFailure(reply.ok ? null : reply);
       if (!reply.ok) return;
@@ -119,11 +149,11 @@ function Setting({
     [act, api, remember]
   );
 
-  const [first] = useState({ kidId: kid.id, isChosen });
+  const [first] = useState({ kidId: kid.id, isChosen, setId });
   useEffect(() => {
     api.tryWarm();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- it only says that it is loading
-    if (!first.isChosen) void deal(first.kidId);
+    if (!first.isChosen) void deal(first.kidId, first.setId);
   }, [api, deal, first]);
   useEffect(() => () => voice.hush(), [voice]);
 
@@ -141,20 +171,22 @@ function Setting({
   function play(which: string[]) {
     // These are for the first round of the child they were chosen for.
     let first: string[] | null = which;
-    const idsFor = async (kidId: string) => {
-      if (first && kidId === kid.id) {
+    const idsFor = async (kidId: string, set?: string) => {
+      if (first && kidId === kid.id && !set) {
         const questionIds = first;
         first = null;
         return { ok: true as const, value: { questionIds } };
       }
-      const reply = await api.tryDeal(kidId, seen.current);
+      const reply = await api.tryDeal(kidId, seen.current, set);
       if (reply.ok) remember(reply.value.questionIds);
       return reply;
     };
     setPlayed(null);
     voice.forKid?.(kid.id);
     setPlaying({
-      practice: createPractice(api, kids, idsFor),
+      practice: createPractice(api, kids, idsFor, (kidId) =>
+        invitesFor(sets, kidId)
+      ),
       kid,
       // Said inside the tap: iOS only lets a voice start from one.
       named: Promise.race([
@@ -189,7 +221,7 @@ function Setting({
                 onClick={() => {
                   if (one.id === kid.id) return;
                   setKid(one);
-                  if (!isChosen) void deal(one.id);
+                  if (!isChosen) void deal(one.id, setId);
                 }}
                 className={`${SIDE_BUTTON} pl-1.5! aria-pressed:outline-2 aria-pressed:outline-current`}
               >
@@ -210,17 +242,46 @@ function Setting({
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-x-4">
             <Heading>
-              {isChosen ? "Your questions" : "What they’d get next"}
+              {isChosen
+                ? "Your questions"
+                : setId
+                  ? "From your set"
+                  : "What they’d get next"}
             </Heading>
             <button
               type="button"
               disabled={isBusy}
-              onClick={() => void deal(kid.id)}
+              onClick={() => void deal(kid.id, setId)}
               className={TEXT_BUTTON}
             >
               {isChosen ? "Roll a whole round" : "Roll new ones"}
             </button>
           </div>
+          {sets.length > 0 && (
+            <div
+              role="group"
+              aria-label="Questions from"
+              className="flex flex-wrap gap-2"
+            >
+              {[{ id: null, title: "An ordinary round" }, ...sets].map(
+                ({ id, title }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={!isChosen && setId === id}
+                    disabled={isBusy}
+                    onClick={() => {
+                      setSetId(id);
+                      void deal(kid.id, id);
+                    }}
+                    className={`${SIDE_BUTTON} ${NAME} px-4! text-left aria-pressed:outline-2 aria-pressed:outline-current`}
+                  >
+                    {title}
+                  </button>
+                )
+              )}
+            </div>
+          )}
           {count > 0 ? (
             <ol className={CARD}>
               {ids.map((id, i) => (
@@ -276,7 +337,7 @@ function Setting({
             head={<span className="font-semibold">Choose questions</span>}
           >
             <Chooser
-              questions={questions}
+              questions={ours}
               ids={ids}
               isBusy={isBusy}
               onPlay={(id) => play([id])}
@@ -312,7 +373,7 @@ function Setting({
 }
 
 /** Its words, and what it practises. */
-function QuestionLine({ question }: { question: Question | undefined }) {
+function QuestionLine({ question }: { question: TryQuestion | undefined }) {
   if (!question) return <span className="flex-1">A new question</span>;
   return (
     <span className="min-w-0 flex-1">
@@ -320,7 +381,9 @@ function QuestionLine({ question }: { question: Question | undefined }) {
         {shown(question.say)}
       </span>
       <span className={`block text-sm ${SOFT}`}>
-        {SKILL_NAMES[question.skill].name}, {levelWords(question.level)}
+        {isOurs(question)
+          ? `${SKILL_NAMES[question.skill].name}, ${levelWords(question.level)}`
+          : question.setTitle}
       </span>
     </span>
   );
@@ -388,7 +451,7 @@ function HowItWent({
   named,
 }: {
   played: Played;
-  named: (id: string) => Question | undefined;
+  named: (id: string) => TryQuestion | undefined;
 }) {
   return (
     <section className="space-y-3">

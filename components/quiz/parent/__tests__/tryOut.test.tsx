@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Note, TryState, TryView } from "@/lib/quiz/api";
+import { ownCard } from "@/lib/quiz/sets";
 import type { LessonStep, Question } from "@/lib/quiz/types";
 import { button, calls, open, press, setUp, world } from "./parentHarness";
 
@@ -32,6 +33,13 @@ const made = (n: number): Question => ({
 });
 const ALL = [1, 2, 3, 4].map(made);
 
+/** One a grown-up made, in a set. */
+const OWN = {
+  ...ownCard("Why is the light up high?", "So ships can see it."),
+  id: "set-a-1",
+  otherWay: "What good is a tall tower?",
+};
+
 let notes: Note[] = [];
 
 /** The function's part, as far as the page can tell. */
@@ -39,7 +47,9 @@ function view(state: TryState): TryView {
   const index = state.items.findIndex(
     ({ stage, isSkipped }) => stage.at !== "done" && !isSkipped
   );
-  const question = ALL.find(({ id }) => id === state.items[index]?.questionId);
+  const question = [...ALL, OWN].find(
+    ({ id }) => id === state.items[index]?.questionId
+  );
   return {
     state,
     round: {
@@ -206,6 +216,35 @@ describe("practice", () => {
     }
   );
 
+  it("plays a set of theirs, which has no lesson", async () => {
+    const more = world.more;
+    const set = { id: "a", title: "Lighthouses", kidIds: [], questions: [OWN] };
+    world.more = (call, body) =>
+      call === "GET /parent/sets"
+        ? { sets: [set] }
+        : call === "POST /parent/try/deal" && (body as { set?: string }).set
+          ? { questionIds: [OWN.id] }
+          : more(call, body);
+    await openTry();
+    await press("Lighthouses");
+    await waitFor(() => expect(lines()).toHaveLength(1));
+    expect(lines()[0]).toBe("Why is the light up high?Lighthouses");
+    await press("Play as Robin");
+    await press("Let’s go");
+    const app = within(screen.getByTestId("dunno-practice"));
+    expect(await app.findByText(OWN.say)).toBeVisible();
+    await press("Your tools and notes");
+    const tools = screen.getByRole("complementary", {
+      name: "For the grown-up",
+    });
+    expect(tools).toHaveTextContent("Right answer: So ships can see it");
+    expect(within(tools).queryByText(/Lesson/)).toBeNull();
+    await press("Once more");
+    expect(calls("POST /parent/try/show").at(-1)!.body).toMatchObject({
+      items: [{ questionId: OWN.id, stage: { at: "recall" } }],
+    });
+  });
+
   it("takes a note of where they are", async () => {
     await openTry();
     await playAsRobin();
@@ -263,7 +302,7 @@ describe("practice", () => {
 
   it("opens at one question, from the list of all of them", async () => {
     await open();
-    await press("Set up");
+    await press("More");
     await press("See all questions");
     await press(/What is 3 and 1/);
     await press("Try this question");

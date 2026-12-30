@@ -5,7 +5,7 @@ import { getStorage } from "firebase-admin/storage";
 import { onRequest } from "firebase-functions/v2/https";
 import { READER_KEY_SHA } from "./auth";
 import { DEADLINE_MS, MACHINE } from "./budget";
-import { claudeJudge } from "./claude";
+import { claudeJudge, claudeWriter } from "./claude";
 import { bucketClips, inTime, memoryClips } from "./clips";
 import type { App } from "./db";
 import { installGate } from "./gate";
@@ -62,6 +62,7 @@ function connect(): App {
       ...ears,
       judge: claudeJudge(process.env.QUIZ_OPENROUTER_KEY),
     },
+    claude: claudeWriter(process.env.QUIZ_OPENROUTER_KEY),
     // Without the check for a revoked sign-in: that asks Firebase Auth about
     // the user, and quiz-api has no role there. The 12 hours stand in for it.
     verifyToken: (token) => getAuth(admin).verifyIdToken(token),

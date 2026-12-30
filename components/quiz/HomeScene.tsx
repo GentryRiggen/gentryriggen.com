@@ -23,6 +23,8 @@ interface HomeSceneProps {
   drawings: Doodle[];
   /** From their grown-up: it hangs there instead. */
   note?: string;
+  /** Sets from their grown-up, on the line as well. */
+  cards?: ReactNode;
   action?: { words: string; isBusy: boolean; onPress: () => void };
   /** Something else to do here, beside the round: a game, always open. */
   play?: ReactNode;
@@ -60,6 +62,7 @@ export default function HomeScene({
   children,
   drawings,
   note,
+  cards,
   action,
   play,
   onHear,
@@ -100,8 +103,9 @@ export default function HomeScene({
           <HungLine
             drawings={drawings}
             note={note}
+            cards={cards}
             className={`col-start-1 row-start-1 mt-3 dunno-wide:col-start-2 dunno-wide:row-start-2 dunno-wide:mt-2 dunno-wide:min-h-52 dunno-wide:pb-0 ${
-              note ? "pb-36 sm:pb-64" : "min-h-72 sm:min-h-[30rem]"
+              note || cards ? "pb-36 sm:pb-64" : "min-h-72 sm:min-h-[30rem]"
             }`}
           />
           <div className="col-start-1 row-start-1 flex items-end justify-center gap-3 self-end sm:gap-6 dunno-wide:col-start-1 dunno-wide:row-start-2 dunno-wide:justify-start">

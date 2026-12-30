@@ -112,6 +112,36 @@ it("knows every part of a question, and which one it is at", () => {
   expect(tapped[7].stage).toEqual({ at: "check", pass: 2, right: 1 });
 });
 
+it("asks one without a lesson once more, in the other wording", () => {
+  const plain = {
+    ...ask("q"),
+    id: "set-a-1",
+    otherWay: "o",
+    hint: "",
+    answer: "One.",
+  };
+  const parts = partsOf(plain);
+  expect(parts.map(({ ask }) => ask.say)).toEqual(["q", "o"]);
+  expect(isAtPart({ at: "recall" }, parts[1])).toBe(true);
+  expect(isAtPart({ at: "ask", tries: 1 }, parts[1])).toBe(false);
+  // Another of its set, or none.
+  const own = (id: string, setId: string) => ({
+    ...plain,
+    id,
+    setId,
+    setTitle: "A",
+  });
+  const all = [
+    question("ours", "science"),
+    own("a1", "a"),
+    own("a2", "a"),
+    own("b1", "b"),
+  ];
+  expect(rollOne(all, levels, all[1], ["a1"])?.id).toBe("a2");
+  expect(rollOne(all, levels, all[1], ["a1", "a2"])).toBeNull();
+  expect(rollOne(all, levels, all[0], [])?.id).toBe("ours");
+});
+
 it("rolls one of the same subject and their grade, while there are any", () => {
   const all = [
     question("old", "vocabulary"),
@@ -164,7 +194,9 @@ describe("what the children's app talks to", () => {
         yes({ ...over(skipNow(state)), heard: null })
       ),
     };
-    const idsFor = jest.fn(async () => yes({ questionIds: ["a", "b"] }));
+    const idsFor = jest.fn(async (..._for: [string, string?]) =>
+      yes({ questionIds: ["a", "b"] })
+    );
     const kids = [
       { id: "robin", name: "Robin", color: "teal" as const },
       { id: "wren", name: "Wren", color: "red" as const },
@@ -191,6 +223,17 @@ describe("what the children's app talks to", () => {
     expect(await round("wren")).toBeNull();
     await practice.quiz.start("robin");
     expect(idsFor).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers their sets, and plays the one they choose", async () => {
+    const { api, idsFor } = setUp();
+    const sets = [{ id: "a", title: "Sharks", left: 5 }];
+    const { quiz } = createPractice(api, [], idsFor, (kidId) =>
+      kidId === "robin" ? sets : []
+    );
+    expect(await quiz.round("robin")).toEqual(yes({ round: null, sets }));
+    await quiz.start("robin", "a");
+    expect(idsFor).toHaveBeenCalledWith("robin", "a");
   });
 
   it("goes to the grown-up, who sends some back or approves it", async () => {

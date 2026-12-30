@@ -1,6 +1,7 @@
 import type { Doodle } from "./doodles";
 import type { Verdict } from "./judge/codeJudge";
 import type { Feedback, Item, Result } from "./round/machine";
+import type { SetInvite } from "./sets";
 import type { Ask, Choice, Expected, Levels, Picture, SkillId } from "./types";
 
 // What the function and the two pages say to each other: types and a few
@@ -118,6 +119,16 @@ export interface CurrentRound {
    * is started. Not there from an older function.
    */
   cheer?: { text: string } | null;
+  /**
+   * What a grown-up has made for them. POST the same address with
+   * `{ set: id }` for a round of one. Not there from an older function.
+   */
+  sets?: SetInvite[];
+}
+
+/** The body of POST /kids/:id/round. None is an ordinary round. */
+export interface StartBody {
+  set?: string;
 }
 
 /**
@@ -158,6 +169,9 @@ export type ApiErrorCode =
   | "not_waiting"
   | "round_changed"
   | "gone"
+  | "too_many_sets"
+  | "set_changed"
+  | "no_draft"
   | "busy"
   | "broken";
 
@@ -211,7 +225,7 @@ export interface AnswerRecord {
   /** 0 the first go, 1 after "Have another go", and so on. */
   go: number;
   at: number;
-  /** ask, prove, lesson-0 to lesson-2, check-0 to check-2. */
+  /** ask, prove, lesson-0 to lesson-2, check-0 to check-2, recall. */
   stage: string;
   shown: ShownAsk;
   skill?: SkillId;
@@ -242,9 +256,17 @@ export interface AnswerRecord {
   clip: "here" | "gone" | "none";
 }
 
+/** Which of a grown-up's sets a question was from, by its name then. */
+export interface FromSet {
+  id: string;
+  title: string;
+}
+
 export interface RoundItem {
   questionId: string;
+  /** null for a question of a set, which has `set` instead. */
   skill: SkillId | null;
+  set?: FromSet;
   /** The answer explained, as it was when the question was last played. */
   answer: string | null;
   /** From the rules. null: never put to the child, so nothing to settle. */

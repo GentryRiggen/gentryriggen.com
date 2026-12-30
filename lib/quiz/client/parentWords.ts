@@ -1,6 +1,7 @@
 import type { AnswerRecord, Concern, NoteKind } from "../api";
 import type { Result } from "../round/machine";
 import type { Level, Levels, SkillId, Subject } from "../types";
+import { DRAFTS_A_DAY, MAX_SETS } from "../sets";
 import type { ParentFailure } from "./parentApi";
 
 // Everything the grown-up's pages call things, in plain words.
@@ -218,6 +219,14 @@ export function failureWords({ why }: ParentFailure): string {
     case "sign_in":
     case "sign_in_again":
       return "Please sign in again.";
+    case "too_many_sets":
+      return `You have ${MAX_SETS} sets, and that's as many as Dunno keeps. Delete one first.`;
+    case "set_changed":
+      return "This set was changed somewhere else meanwhile.";
+    case "no_draft":
+      return "Claude couldn't do that just now. Try again in a minute.";
+    case "enough_for_today":
+      return `Claude has written ${DRAFTS_A_DAY} times today, and that's all for one day. There's more tomorrow, and you can always write your own.`;
     case "not_allowed":
       return "Dunno won't open here.";
     default:

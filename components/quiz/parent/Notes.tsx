@@ -9,7 +9,7 @@ import {
   whenWords,
 } from "@/lib/quiz/client/parentWords";
 import HANDLED from "@/lib/quiz/handledNotes.json";
-import type { Question } from "@/lib/quiz/types";
+import type { TryQuestion } from "@/lib/quiz/client/parentSets";
 import { shown } from "../look";
 import { CARD, LINE, SETTLED, SOFT, TEXT_BUTTON } from "./look";
 import { ErrorLine, Fold, Heading, Pending } from "./ui";
@@ -28,7 +28,7 @@ export default function Notes({
   questions,
 }: {
   api: ParentApi;
-  questions: Question[];
+  questions: TryQuestion[];
 }) {
   const { value, failure, again } = useLoad(
     useCallback(() => api.notes(), [api])

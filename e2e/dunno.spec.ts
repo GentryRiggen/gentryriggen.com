@@ -177,6 +177,8 @@ test("a tap starts and a tap stops, and the microphone is let go", async ({
   await pickRobin(page);
   await haveRead(page);
   await expect(talk(page)).toHaveAttribute("data-mic", "ready");
+  // A press as quick as a double tap isn't taken.
+  await look(page);
   await talk(page).click();
   await expect(page.getByText("Tap here when you’re done.")).toBeVisible();
   await page.waitForTimeout(800);
@@ -442,6 +444,171 @@ test("Dunno's own work comes last, and they put him right", async ({
   // The last thing said, and then on to the end by itself.
   await expect(question(page, "Today you taught me")).toBeVisible();
   expect((await said(page)).join(" ")).toContain("Oh! 15. 5 rows of 3 is 15.");
+});
+
+test("a grown-up's set hangs on the line, and is played from there", async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const own = { id: "round-2", total: 2 };
+  const stub = await stubDunno(page, {
+    round: view({ status: "approved", ask: null, index: 8 }),
+    sets: [
+      { id: "lighthouse000001", title: "Lighthouses", left: 2 },
+      { id: "sharks0000000001", title: "Hammerhead sharks", left: 0 },
+    ],
+  });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  const set = page.getByRole("button", { name: "Lighthouses" });
+  await expect(set).toBeVisible();
+  // The other one is done with, and an ordinary round is still the way on.
+  await expect(page.getByText("Hammerhead sharks")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "New questions" })
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await said(page)).join(" "))
+    .toContain("From your grown-up: Lighthouses.");
+
+  stub.next = [view({ ...own, ask: ASKS.light })];
+  await look(page);
+  await set.click();
+  // Nothing to read first, and no lesson: straight to the question.
+  await expect(question(page, ASKS.light.say)).toBeVisible();
+  expect(stub.begun).toEqual(["lighthouse000001"]);
+  expect(await said(page)).toContain("Lighthouses");
+  await expect(talk(page)).toHaveAttribute("data-mic", "ready");
+
+  // The answer, and the same once more in other words.
+  const lead = "That's okay. So ships can see it. Now you tell me.";
+  const { otherWay } = ASKS.light;
+  const more = { ...ASKS.light, say: otherWay, otherWay: undefined };
+  stub.next = [view({ ...own, turn: 1, ask: more, feedback: "answer", lead })];
+  await look(page);
+  await dontKnow(page).click();
+  await expect(question(page, otherWay)).toBeVisible();
+  expect(await said(page)).toContain(lead);
+
+  // Right: he says why, and hangs up a plain drawing.
+  const reason = "Ships can see a tall light from far away.";
+  stub.next = [
+    view({
+      ...own,
+      index: 1,
+      turn: 2,
+      ask: ASKS.keeper,
+      feedback: "yes",
+      lead: `Yes! ${reason}`,
+      line: [{ is: "known", doodle: "bang" }, null],
+    }),
+  ];
+  await look(page);
+  await page.getByRole("button", { name: "Type it" }).click();
+  await page.getByRole("textbox").fill("so ships see it");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(question(page, ASKS.keeper.say)).toBeVisible();
+  expect(await said(page)).toContain(`Yes! ${reason}`);
+  const drawn = page.locator('[data-sheet="0"] > g').first().locator("path");
+  await expect(drawn.first()).toBeAttached();
+
+  const recap = {
+    known: [{ page: reason, doodle: "bang" as const }],
+    later: [{ about: "who kept the light", doodle: "bang" as const }],
+  };
+  stub.next = [
+    view({ ...own, status: "waiting", ask: null, index: 2, turn: 3, recap }),
+  ];
+  stub.sets = [{ id: "lighthouse000001", title: "Lighthouses", left: 0 }];
+  await look(page);
+  await page.getByRole("button", { name: "a keeper" }).click();
+  await page.getByRole("button", { name: "That’s my answer" }).click();
+  await expect(question(page, "Today you taught me")).toBeVisible();
+  await expect(page.getByText(reason)).toBeVisible();
+  await expect(page.getByText("Who kept the light")).toBeVisible();
+  // It is off the line now.
+  await look(page);
+  await page.getByRole("button", { name: /s enough/ }).click();
+  await pickRobin(page);
+  await expect(question(page, "Hi, Robin!")).toBeVisible();
+  await expect(set).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+const TITLES = ["Lighthouses", "Hammerhead sharks at night", "The planets"];
+const HANGING = TITLES.map((title, i) => ({ id: `set${i}`, title, left: 5 }));
+
+/** Every card above the ground, with the way on and the games side by side. */
+async function allFits(page: Page, titles: string[], goOn: string) {
+  for (const [width, height] of [
+    [390, 664],
+    [375, 667],
+    [744, 1063],
+    [1024, 698],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const boxOf = async (name: string) =>
+      (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+    const [go, games] = [await boxOf(goOn), await boxOf("Play")];
+    for (const { x, y, ...box } of [go, games]) {
+      expect(x + box.width).toBeLessThanOrEqual(width);
+      expect(y + box.height).toBeLessThanOrEqual(height);
+    }
+    expect(go.x + go.width).toBeLessThan(games.x);
+    for (const title of titles) {
+      const card = await boxOf(title);
+      expect(card.y + card.height).toBeLessThan(go.y);
+    }
+  }
+}
+
+test("three sets, the round and the games are there without scrolling", async ({
+  page,
+}) => {
+  await stubDunno(page, {
+    round: view({ status: "waiting", ask: null }),
+    sets: HANGING,
+  });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await allFits(page, TITLES, "Let’s go");
+});
+
+test("sets wait for another go at some, with everything in sight", async ({
+  page,
+}) => {
+  await stubDunno(page, { round: view({ status: "redo" }), sets: HANGING });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(page.getByText("Next, from your grown-up")).toBeVisible();
+  await allFits(page, TITLES.slice(0, 2), "Let’s go");
+});
+
+test("a set waits for the round there is, with Carry on and Play", async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const stub = await stubDunno(page, {
+    round: view({ index: 2 }),
+    sets: HANGING,
+  });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(page.getByTestId("passage")).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: "Stop for now" }).click();
+  await expect(page.getByText("Next, from your grown-up")).toBeVisible();
+  await allFits(page, TITLES.slice(0, 2), "Carry on");
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: "Lighthouses" }).click();
+  await expect(page.getByText(/First your questions\./)).toBeVisible();
+  expect(stub.begun).toEqual([]);
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await expect(page.getByTestId("passage")).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("tapping picks, then sends, and never opens the microphone", async ({

@@ -5,6 +5,7 @@ import { questionById, SKILLS } from "@/lib/quiz/curriculum";
 import type { Level, Levels, SkillId } from "@/lib/quiz/types";
 import { handle } from "../src/app";
 import { ADMIN_UID, HOME } from "../src/auth";
+import type { AskIt } from "../src/claude";
 import { inTime, type Clips } from "../src/clips";
 import {
   family,
@@ -101,6 +102,10 @@ export class Bench {
     async () => ({ verdict: "right", reason: "Fine", tellGrownUp: false })
   );
   warm = jest.fn(async () => {});
+  /** Claude, writing and checking sets. It fails until a test says what. */
+  claude = jest.fn<Promise<unknown>, [Parameters<AskIt>[0]]>(async () => {
+    throw new Error("no Claude here");
+  });
   claims: Claims = {
     uid: ADMIN_UID,
     auth_time: this.time / 1000 - 60,
@@ -114,6 +119,7 @@ export class Bench {
       judge: this.judge,
       warm: this.warm,
     },
+    claude: this.claude as AskIt,
     verifyToken: async (token) => {
       if (token !== ADMIN_TOKEN) throw new Error("no");
       return this.claims;

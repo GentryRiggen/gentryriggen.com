@@ -74,6 +74,18 @@ describe("what to ask about tonight", () => {
     );
   });
 
+  it("may be from a set of their own", () => {
+    const set = { id: "a", title: "Sharks" };
+    const own = about("own", null, "learned", { set });
+    expect(asked(about("a", "science", "knew"), own)).toBe("about own");
+    expect(asked(about("story", "inference", "learned"), own)).toBe(
+      "about own"
+    );
+    expect(lengthWords(round({ items: [own], tookMs: undefined }))).toBe(
+      "Sharks · 1 question"
+    );
+  });
+
   it("is never how a word was read, nor what isn't settled or known", () => {
     expect(
       asked(

@@ -164,6 +164,7 @@ export function stepTitle(stage: string): string {
       ? "A new question, after the lesson"
       : "Another new question";
   }
+  if (kind === "recall") return "Once more, after hearing the answer";
   return "The question";
 }
 
@@ -190,6 +191,12 @@ export function storyOf(answers: readonly AnswerRecord[]): string | null {
       : isRight(proofs)
         ? "Right, and right again on a second question, so it wasn’t a guess."
         : "Right, but missed a second question, so it may have been a guess.";
+  const recalls = at("recall");
+  if (recalls.length > 0) {
+    return isRight(recalls)
+      ? `${start} Then heard the answer, and could say it.`
+      : `${start} Then heard the answer, and still missed it when asked once more.`;
+  }
   if (at("lesson").length === 0) {
     if (isRight(asks)) return start;
     const isOver = last.verdict === "wrong" || last.verdict === "dont_know";

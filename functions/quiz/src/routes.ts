@@ -9,9 +9,18 @@ import {
   type Review,
 } from "@/lib/quiz/api";
 import { QUESTIONS } from "@/lib/quiz/curriculum";
+import {
+  DRAFT_COUNTS,
+  MAX_SET_QUESTIONS,
+  MAX_TITLE,
+  MAX_TOPIC,
+  LONGEST,
+  type DraftCount,
+} from "@/lib/quiz/sets";
 import { levelSchema, skillIdSchema, type Levels } from "@/lib/quiz/types";
 import { answer } from "./answers";
 import type { App, Family } from "./db";
+import { anotherQuestion, checkSet, draftSet } from "./draftSet";
 import {
   jsonBody,
   parse,
@@ -40,6 +49,8 @@ import { listRounds, readClip, readRound } from "./parentRounds";
 import { type Given } from "./reserve";
 import { markSeen, review } from "./review";
 import { currentRound, startRound } from "./rounds";
+import { line, setQuestionSchema } from "./setRules";
+import { deleteSet, listSets, readSet, saveSet } from "./sets";
 import {
   answerTry,
   dealTry,
@@ -119,6 +130,7 @@ const kidChange = z.strictObject({
 const dealBody = z.strictObject({
   kidId: z.string().regex(PLAIN_ID),
   not: z.array(z.string().max(60)).max(500),
+  set: z.string().regex(PLAIN_ID).optional(),
 });
 const pretendBody = z.strictObject({
   state: tryStateSchema,
@@ -165,6 +177,48 @@ const reviewBody: z.ZodType<Review> = z.strictObject({
     }),
   ]),
 });
+
+const startBody = z.strictObject({
+  set: z.string().regex(PLAIN_ID).optional(),
+});
+
+// ---- Sets ----
+
+/** Made by the page. No "-", which is what ends it in a question's id. */
+const SET_ID = /^[a-z0-9]{16,40}$/i;
+/** Bigger than any other: a whole set, with all that counts as right. */
+const MAX_SET_BYTES = 100_000;
+
+/** Kept as it was typed, line ends and all. Only Claude ever reads it. */
+const topic = z
+  .string()
+  .max(MAX_TOPIC)
+  .transform((text) => text.toWellFormed().trim());
+const newTopic = topic.refine((text) => text !== "");
+const kidIds = z
+  .array(z.string().regex(PLAIN_ID))
+  .min(1)
+  .max(20)
+  .refine((ids) => new Set(ids).size === ids.length);
+const draftBody = z.strictObject({
+  id: z.string().regex(SET_ID),
+  topic: newTopic,
+  kidId: z.string().regex(PLAIN_ID),
+  count: z.literal([...DRAFT_COUNTS] as DraftCount[]),
+});
+const anotherBody = z.strictObject({
+  topic: newTopic,
+  kidId: z.string().regex(PLAIN_ID),
+  asked: z.array(line(LONGEST.say)).max(3 * MAX_SET_QUESTIONS),
+});
+const setBody = z.strictObject({
+  version: z.number().int().min(0),
+  title: line(MAX_TITLE),
+  topic,
+  kidIds,
+  questions: z.array(setQuestionSchema).min(1).max(MAX_SET_QUESTIONS),
+});
+const setId = (id: string) => parse(z.string().regex(SET_ID), id);
 
 function given(request: ApiRequest): Given {
   if (/^audio\/(x-|vnd\.)?wave?\b/i.test(request.contentType ?? "")) {
@@ -222,9 +276,11 @@ export const ROUTES: Route[] = [
     method: "POST",
     path: "/kids/:id/round",
     who: "ipad",
-    run: async ({ app, home, ids }) => ({
-      round: await startRound(app, home, ids[0]),
-    }),
+    run: async ({ app, home, ids, request }) => {
+      const { set } =
+        request.body.length === 0 ? {} : jsonBody(request, startBody);
+      return { round: await startRound(app, home, ids[0], set) };
+    },
   },
   {
     method: "POST",
@@ -333,6 +389,56 @@ export const ROUTES: Route[] = [
     who: "parent",
     run: ({ app, home, ids }) => deleteKid(app, home, ids[0]),
   },
+  // Sets. Drafting and looking over take most of a minute each.
+  {
+    method: "GET",
+    path: "/parent/sets",
+    who: "parent",
+    run: async ({ home }) => ({ sets: await listSets(home) }),
+  },
+  {
+    method: "GET",
+    path: "/parent/sets/:id",
+    who: "parent",
+    run: async ({ app, home, ids }) => ({
+      set: await readSet(app, home, setId(ids[0])),
+    }),
+  },
+  {
+    method: "POST",
+    path: "/parent/sets/draft",
+    who: "parent",
+    run: ({ app, home, request }) =>
+      draftSet(app, home, jsonBody(request, draftBody)),
+  },
+  {
+    method: "POST",
+    path: "/parent/sets/another",
+    who: "parent",
+    run: ({ app, home, request }) =>
+      anotherQuestion(app, home, jsonBody(request, anotherBody)),
+  },
+  {
+    method: "POST",
+    path: "/parent/sets/:id/check",
+    who: "parent",
+    run: ({ app, home, ids }) => checkSet(app, home, setId(ids[0])),
+  },
+  {
+    method: "POST",
+    path: "/parent/sets/:id",
+    who: "parent",
+    run: async ({ app, home, ids, request }) => {
+      const body = jsonBody(request, setBody, MAX_SET_BYTES);
+      return { set: await saveSet(app, home, setId(ids[0]), body) };
+    },
+  },
+  {
+    method: "DELETE",
+    path: "/parent/sets/:id",
+    who: "parent",
+    run: ({ app, home, ids }) => deleteSet(app, home, setId(ids[0])),
+  },
   // Trying it out. None of these writes anything down, anywhere.
   {
     method: "GET",
@@ -345,24 +451,24 @@ export const ROUTES: Route[] = [
     path: "/parent/try/deal",
     who: "parent",
     run: ({ app, home, request }) => {
-      const { kidId, not } = jsonBody(request, dealBody);
-      return dealTry(app, home, kidId, not);
+      const { kidId, not, set } = jsonBody(request, dealBody);
+      return dealTry(app, home, kidId, not, set);
     },
   },
   {
     method: "POST",
     path: "/parent/try/show",
     who: "parent",
-    run: async ({ app, request }) =>
-      showTry(app, jsonBody(request, tryStateSchema)),
+    run: ({ app, home, request }) =>
+      showTry(app, home, jsonBody(request, tryStateSchema)),
   },
   {
     method: "POST",
     path: "/parent/try/pretend",
     who: "parent",
-    run: async ({ app, request }) => {
+    run: ({ app, home, request }) => {
       const { state, as } = jsonBody(request, pretendBody);
-      return pretendTry(app, state, as);
+      return pretendTry(app, home, state, as);
     },
   },
   {

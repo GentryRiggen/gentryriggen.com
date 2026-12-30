@@ -7,10 +7,11 @@ import {
   type TryState,
   type TryView,
 } from "@/lib/quiz/api";
-import { QUESTIONS, questionById } from "@/lib/quiz/curriculum";
+import { QUESTIONS } from "@/lib/quiz/curriculum";
 import type { Stage } from "@/lib/quiz/round/machine";
 import { planRound } from "@/lib/quiz/round/plan";
-import type { App, Family, RoundDoc } from "./db";
+import { planSet } from "@/lib/quiz/round/planSet";
+import type { App, Family, OwnQuestion, RoundDoc } from "./db";
 import { decide } from "./decide";
 import { PLAIN_ID, Refusal } from "./http";
 import {
@@ -21,8 +22,10 @@ import {
   viewOf,
   type Current,
 } from "./play";
+import { questionOf, storedItem } from "./questions";
 import { putTo } from "./record";
 import { isFitting, type Sent } from "./reserve";
+import { findOwn, ownQuestions } from "./sets";
 
 // A round for the parent to try, asked and judged exactly as a child's is. It
 // is never written down: where it has got to comes with every request and goes
@@ -49,6 +52,7 @@ const stage: z.ZodType<Stage> = z.discriminatedUnion("at", [
     at: z.literal("done"),
     result: z.enum(["knew", "learned", "not_yet", "needs_parent"]),
   }),
+  z.strictObject({ at: z.literal("recall") }),
 ]);
 
 const finale: z.ZodType<Finale> = z.strictObject({
@@ -81,17 +85,28 @@ export const tryStateSchema: z.ZodType<TryState> = z.strictObject({
     .max(MAX_TRY_ITEMS),
 });
 
+type OwnOnes = Map<string, OwnQuestion>;
+
 /** The round it would be, if it were one. */
-function roundOf({ id, turn, lessons, items, finale }: TryState, now: number) {
+function roundOf(
+  { id, turn, lessons, items, finale }: TryState,
+  now: number,
+  own: OwnOnes
+) {
   const round: RoundDoc = {
     kidId: "",
     status: "open",
     items: items.map(({ isSkipped, ...item }) => {
-      const question = questionById(item.questionId);
+      const { questionId } = item;
+      const mine = own.get(questionId);
       // The page is older than the questions, and has to get them again.
-      if (!question) throw new Refusal(404, "no_questions");
-      const { skill, answer } = question;
-      return { ...item, skill, answer, ...(isSkipped && { isUnasked: true }) };
+      if (!questionOf({ questionId, own: mine })) {
+        throw new Refusal(404, "no_questions");
+      }
+      return {
+        ...storedItem(item, mine),
+        ...(isSkipped && { isUnasked: true }),
+      };
     }),
     playing: items.map((_, place) => place),
     go: 0,
@@ -136,8 +151,14 @@ function shown(id: string, round: RoundDoc): TryView {
   };
 }
 
-function asking(state: TryState, now: number) {
-  const round = roundOf(state, now);
+const ownIn = (home: Family, { items }: TryState) =>
+  findOwn(
+    home,
+    items.map(({ questionId }) => questionId)
+  );
+
+function asking(state: TryState, now: number, own: OwnOnes) {
+  const round = roundOf(state, now, own);
   const was = current(state.id, round);
   if (!was) {
     throw new Refusal(409, "turn_taken", { round: viewOf(state.id, round) });
@@ -147,17 +168,29 @@ function asking(state: TryState, now: number) {
 
 /**
  * What this child would be given now. `not` leaves out the ones already dealt,
- * so that rolling again brings others, for as long as there are enough.
+ * so that rolling again brings others, for as long as there are enough. `setId`:
+ * from that set, given to them or not.
  */
 export async function dealTry(
   app: App,
   home: Family,
   kidId: string,
-  not: string[]
+  not: string[],
+  setId?: string
 ): Promise<{ questionIds: string[] }> {
   const kid = (await home.kids.doc(kidId).get()).data();
   if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
   const { docs } = await home.seen(kidId).get();
+  if (setId) {
+    const set = (await home.sets.doc(setId).get()).data();
+    const ids =
+      set && !set.isDeleting ? Array.from(ownQuestions(setId, set).keys()) : [];
+    const seen = docs.map((doc) => doc.data());
+    const fresh = ids.filter((id) => !not.includes(id));
+    const items = planSet(fresh.length > 0 ? fresh : ids, seen, app.now());
+    if (items.length === 0) throw new Refusal(409, "no_questions");
+    return { questionIds: items.map(({ questionId }) => questionId) };
+  }
   const input = {
     levels: kid.levels,
     focus: kid.focus,
@@ -175,18 +208,24 @@ export async function dealTry(
   return { questionIds: items.map(({ questionId }) => questionId) };
 }
 
-export function showTry(app: App, state: TryState): TryView {
-  return shown(state.id, roundOf(state, app.now()));
+export async function showTry(
+  app: App,
+  home: Family,
+  state: TryState
+): Promise<TryView> {
+  const own = await ownIn(home, state);
+  return shown(state.id, roundOf(state, app.now(), own));
 }
 
 /** On as if they had said something right, or wrong. */
-export function pretendTry(
+export async function pretendTry(
   app: App,
+  home: Family,
   state: TryState,
   verdict: Pretended
-): TryAnswer {
+): Promise<TryAnswer> {
   const now = app.now();
-  const { round, was } = asking(state, now);
+  const { round, was } = asking(state, now, await ownIn(home, state));
   const isTap = was.ask.expected.kind === "tap";
   if (isTap && (verdict === "close" || verdict === "unclear")) {
     throw new Refusal(400, "wrong_kind");
@@ -204,7 +243,11 @@ export async function answerTry(
   sent: Sent
 ): Promise<TryAnswer> {
   const now = app.now();
-  const { round, was }: { round: RoundDoc; was: Current } = asking(state, now);
+  const { round, was }: { round: RoundDoc; was: Current } = asking(
+    state,
+    now,
+    await ownIn(home, state)
+  );
   if (sent.turn !== round.turn) {
     throw new Refusal(409, "turn_taken", { round: viewOf(state.id, round) });
   }

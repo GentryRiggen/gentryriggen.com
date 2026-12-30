@@ -1,16 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
 import type { Voice } from "@/lib/quiz/client/speech";
+import type { SetInvite } from "@/lib/quiz/sets";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
 import EndScreen, { recapAloud } from "./EndScreen";
 import PlayButton from "./games/PlayButton";
 import HomeScene from "./HomeScene";
 import { drawingsOf } from "./HungLine";
+import SetCards, {
+  setsAloud,
+  setsToShow,
+  titlesAloud,
+  type When,
+} from "./SetCards";
 import { usePatient } from "./usePatient";
 import Waiting from "./Waiting";
 
@@ -35,6 +42,8 @@ interface KidHomeProps {
 }
 
 const CHECK_AGAIN_MS = 20_000;
+/** Long enough for a title. Without a voice there is nothing to wait for. */
+const TITLE_MS = 3_000;
 
 type Kind =
   | "start"
@@ -110,13 +119,21 @@ const SCREENS: Record<
   },
 };
 
+/** There is a round to finish first, and one at a time is all there is. */
+const SETS_LATER: readonly Kind[] = ["open", "redo"];
+/** More words than usual, so there is room for fewer of them. */
+const WORDY: readonly Kind[] = ["start", ...SETS_LATER];
+/** No round at all just now, of a set or not. */
+const NO_SETS: readonly Kind[] = ["full", "rest"];
+
 /**
  * What is said of a screen: all of it but a title with their name in it. A
  * name has no clip, and never gets one. They were greeted as they tapped it.
  */
 function spoken(
   { title, words }: (typeof SCREENS)[Kind],
-  note?: string
+  note?: string,
+  sets?: When
 ): string {
   const hasName = title("a") !== title("b");
   const first = title("").replace(/\w$/, "$&.");
@@ -124,6 +141,7 @@ function spoken(
     ...(note ? [noteAloud(note)] : []),
     ...(hasName ? [] : [first]),
     ...words,
+    ...(sets ? [setsAloud(sets)] : []),
   ].join(" ");
 }
 
@@ -132,7 +150,17 @@ export const noteAloud = (note: string) => `Your grown-up says: ${note}`;
 
 /** Everything said here that is known ahead, for scripts/quiz/voices.ts. */
 export const homeLines = () =>
-  Object.values(SCREENS).map((screen) => spoken(screen));
+  Object.values(SCREENS).flatMap((screen) => [
+    spoken(screen),
+    spoken(screen, undefined, "now"),
+    spoken(screen, undefined, "next"),
+  ]);
+
+/** `aloud` has no title in it, as a title has no clip. */
+interface Problem {
+  aloud: string;
+  words: string;
+}
 
 const isPlaying = (view: RoundView) => view.ask !== null;
 
@@ -159,7 +187,7 @@ export default function KidHome({
 }: KidHomeProps) {
   const [isStarting, setIsStarting] = useState(false);
   const [instead, setInstead] = useState<Kind | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
 
   // A reply may come once somebody else is playing: it isn't theirs.
   const isHere = useRef(false);
@@ -194,12 +222,27 @@ export default function KidHome({
   // Not there from an older function: then only that it was a round.
   const note = value?.cheer?.text;
   const recap = kind === "sent" && !note ? view?.recap : undefined;
-  const aloud = recap ? recapAloud(recap) : spoken(SCREENS[kind], note);
+  const setsWhen = SETS_LATER.includes(kind) ? "next" : "now";
+  const sets = NO_SETS.includes(kind)
+    ? []
+    : setsToShow(
+        value?.sets,
+        note || WORDY.includes(kind) ? "crowded" : "usual"
+      );
+  const aloud = recap
+    ? recapAloud(recap)
+    : spoken(SCREENS[kind], note, sets.length > 0 ? setsWhen : undefined);
+  // Said by themselves: only these are in the iPad's voice.
+  const titles = recap ? "" : titlesAloud(sets);
+  const readOut = useCallback(async () => {
+    const how = await voice.say(aloud);
+    if (how === "finished" && titles) await voice.say(titles);
+  }, [voice, aloud, titles]);
   useEffect(() => {
     if (!isShown) return;
-    void voice.say(aloud);
+    void readOut();
     return () => voice.hush();
-  }, [isShown, aloud, voice]);
+  }, [isShown, readOut, voice]);
 
   // "Approved!" turns up by itself.
   useVisibilityPause({ onVisible: again, onHidden: voice.hush });
@@ -214,32 +257,45 @@ export default function KidHome({
 
   if (!isShown) return <Waiting trouble={trouble} onTryNow={again} />;
 
-  function tell(what: string) {
-    setProblem(what);
-    void voice.say(what);
+  function tell(aloud: string, words = aloud) {
+    setProblem({ aloud, words });
+    return voice.say(aloud);
   }
 
-  async function start() {
+  async function start(set?: SetInvite) {
     voice.hush();
     if (kind === "open" && view) return onRound(view, false);
     if (kind === "redo" && view) return onRound(view, true);
     setIsStarting(true);
     setProblem(null);
-    const reply = await api.start(kid.id);
+    // Said in the tap, so that they hear which one it is.
+    const isSaid =
+      set &&
+      Promise.race([
+        voice.say(set.title),
+        new Promise((done) => setTimeout(done, TITLE_MS)),
+      ]);
+    const [reply] = await Promise.all([
+      set ? api.start(kid.id, set.id) : api.start(kid.id),
+      isSaid,
+    ]);
     if (!isHere.current) return;
     setIsStarting(false);
     if (reply.ok) return onRound(reply.value.round, true);
     switch (reply.why) {
       case "offline":
-        return tell("I can’t find the internet. Try again in a moment.");
+        return void tell("I can’t find the internet. Try again in a moment.");
       case "busy":
       case "broken":
       case "not_allowed":
-        return tell("I tripped over something. Try me again.");
+        return void tell("I tripped over something. Try me again.");
       case "enough_for_today":
         return setInstead("rest");
       case "no_questions":
-        return setInstead("nothing");
+        if (!set) return setInstead("nothing");
+        // Taken back since. What there is now is read out after that.
+        await tell("That one isn’t here any more.");
+        return isHere.current ? again() : undefined;
       case "waiting":
         return setInstead("full");
       default:
@@ -249,16 +305,16 @@ export default function KidHome({
 
   const wrong = problem && (
     <p role="alert" className="font-bold">
-      {problem}
+      {shown(problem.words)}
     </p>
   );
-  const hear = () => void voice.say(problem ?? aloud);
+  const hear = () => void (problem ? voice.say(problem.aloud) : readOut());
   if (recap) {
     return (
       <EndScreen
         recap={recap}
         isBusy={isStarting}
-        onAnother={start}
+        onAnother={() => void start()}
         onHear={hear}
         onLeave={onLeave}
       >
@@ -274,12 +330,31 @@ export default function KidHome({
       title={title(shown(kid.name))}
       drawings={drawingsOf(view)}
       note={note}
+      cards={
+        sets.length > 0 ? (
+          <SetCards
+            sets={sets}
+            when={setsWhen}
+            isOff={isStarting}
+            onPick={(set) =>
+              void (setsWhen === "now"
+                ? start(set)
+                : tell(
+                    "First your questions. Then this one.",
+                    `First your questions. Then ${set.title}.`
+                  ))
+            }
+          />
+        ) : undefined
+      }
       onLeave={onLeave}
       onInk={onInk}
       onHear={hear}
       play={<PlayButton onPlay={onPlay} />}
       action={
-        go ? { words: go, isBusy: isStarting, onPress: start } : undefined
+        go
+          ? { words: go, isBusy: isStarting, onPress: () => void start() }
+          : undefined
       }
     >
       {words.map((line) => (

@@ -8,6 +8,7 @@ import {
   notYet,
   skillHistory,
   stepsOf,
+  stepTitle,
   storyOf,
   tally,
   unsettled,
@@ -104,6 +105,13 @@ it("tells how a question went", () => {
   expect(story(["ask", "close"], ["ask", "wrong"])).toBe(
     "Didn’t get it in 2 tries."
   );
+  expect(story(["ask", "wrong"], ["ask", "wrong"], ["recall", "right"])).toBe(
+    "Didn’t get the question at first. Then heard the answer, and could say it."
+  );
+  expect(story(["ask", "dont_know"], ["recall", "wrong"])).toMatch(
+    /still missed it/
+  );
+  expect(stepTitle("recall")).toMatch(/after hearing the answer/);
   expect(story(["ask", "right"], ["prove", "right"])).toMatch(/wasn’t a guess/);
   expect(
     story(["ask", "right"], ["prove", "wrong"], ["lesson-0", "right"])
