@@ -7,6 +7,7 @@ import type {
   KidFields,
   ParentApi,
 } from "@/lib/quiz/client/parentApi";
+import { skillHistory } from "@/lib/quiz/client/parentReview";
 import {
   failureWords,
   levelLine,
@@ -24,8 +25,9 @@ import {
   SOFT,
   TEXT_BUTTON,
 } from "./look";
+import SkillProgress from "./SkillProgress";
 import SureToDelete from "./SureToDelete";
-import { ErrorLine, Heading, KidDot, Told } from "./ui";
+import { ErrorLine, Heading, KidDot, Pending, Told } from "./ui";
 import { useAct } from "./useAct";
 import { useLoad } from "./useLoad";
 
@@ -60,8 +62,18 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
   const { act, isBusy } = useAct();
   const all = useLoad(useCallback(() => api.questions(), [api]));
   const questions: Question[] | null = all.value?.questions ?? null;
+  const past = useLoad(useCallback(() => api.rounds("approved"), [api]));
+
+  const historyOf = (kidId: string) =>
+    skillHistory(past.value?.rounds ?? [], kidId);
+  // Changing one is the whole page, with nobody else's beside it.
+  const listed =
+    open === null
+      ? kids
+      : kids.filter(({ id }) => open !== "new" && id === open.id);
 
   const show = (next: Open) => {
+    window.scrollTo?.({ top: 0 });
     setTrouble(null);
     setTold(null);
     setOpen(next);
@@ -83,7 +95,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
         await onChanged();
         setTrouble(
           reply.why === "offline"
-            ? `No answer came. If ${fields.name} is in the list above, it worked.`
+            ? `No answer came. Cancel and look for ${fields.name} in the list: if they're there, it worked.`
             : failureWords(reply)
         );
       }
@@ -116,91 +128,108 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
     <section className="space-y-3">
       <Heading>Children</Heading>
       {told && <Told>{told}</Told>}
-      {kids.map((kid) => {
-        const to = open !== "new" && open?.id === kid.id ? open.to : null;
-        return (
-          <article key={kid.id} className={`${CARD} px-4 py-3.5`}>
-            <div className="flex items-center gap-3.5">
-              <KidDot name={kid.name} color={kid.color} />
-              <div className="min-w-0 flex-1">
-                <h3 className={`${NAME} text-lg leading-tight font-bold`}>
-                  {kid.name}
-                </h3>
-                <p className={`text-sm ${SOFT}`}>
-                  {kid.isDeleting ? "Only half deleted" : levelLine(kid.levels)}
-                </p>
+      <div
+        className={`grid grid-cols-1 items-start gap-3 ${open ? "max-w-2xl" : "lg:grid-cols-2"}`}
+      >
+        {listed.map((kid) => {
+          const to = open !== "new" && open?.id === kid.id ? open.to : null;
+          return (
+            <article key={kid.id} className={`${CARD} p-4 sm:p-5`}>
+              <div className="flex items-center gap-3.5">
+                <KidDot name={kid.name} color={kid.color} />
+                <div className="min-w-0 flex-1">
+                  <h3 className={`${NAME} text-lg leading-tight font-bold`}>
+                    {kid.name}
+                  </h3>
+                  <p className={`text-sm ${SOFT}`}>
+                    {kid.isDeleting
+                      ? "Only half deleted"
+                      : levelLine(kid.levels)}
+                  </p>
+                </div>
+                {!to && !kid.isDeleting && (
+                  <button
+                    type="button"
+                    aria-label={`Change ${kid.name}`}
+                    onClick={() => show({ id: kid.id, to: "change" })}
+                    className={TEXT_BUTTON}
+                  >
+                    Change
+                  </button>
+                )}
               </div>
               {!to && !kid.isDeleting && (
-                <button
-                  type="button"
-                  aria-label={`Change ${kid.name}`}
-                  onClick={() => show({ id: kid.id, to: "change" })}
-                  className={TEXT_BUTTON}
-                >
-                  Change
-                </button>
+                <div className={`mt-4 border-t pt-4 ${LINE}`}>
+                  {past.value ? (
+                    <SkillProgress history={historyOf(kid.id)} />
+                  ) : (
+                    <Pending failure={past.failure} onAgain={past.again} />
+                  )}
+                </div>
               )}
-            </div>
-            {kid.isDeleting && (
-              <div className="mt-3 space-y-2">
-                {trouble && <ErrorLine>{trouble}</ErrorLine>}
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void remove(kid)}
-                  className={SIDE_BUTTON}
-                >
-                  {isBusy ? "Deleting…" : "Delete the rest"}
-                </button>
-              </div>
-            )}
-            {to === "change" && (
-              <div className={`mt-4 border-t pt-4 ${LINE}`}>
-                <KidForm
-                  start={kid}
-                  isNew={false}
-                  questions={questions}
+              {kid.isDeleting && (
+                <div className="mt-3 space-y-2">
+                  {trouble && <ErrorLine>{trouble}</ErrorLine>}
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void remove(kid)}
+                    className={SIDE_BUTTON}
+                  >
+                    {isBusy ? "Deleting…" : "Delete the rest"}
+                  </button>
+                </div>
+              )}
+              {to === "change" && (
+                <div className={`mt-4 border-t pt-4 ${LINE}`}>
+                  <KidForm
+                    start={kid}
+                    isNew={false}
+                    questions={questions}
+                    history={historyOf(kid.id)}
+                    isBusy={isBusy}
+                    trouble={trouble}
+                    onSave={(fields) => void save(kid, fields)}
+                    onCancel={() => show(null)}
+                  />
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => show({ id: kid.id, to: "delete" })}
+                    className={`${TEXT_BUTTON} ${DANGER} ${NAME} mt-3 text-left`}
+                  >
+                    Delete {kid.name}
+                  </button>
+                </div>
+              )}
+              {to === "delete" && !kid.isDeleting && (
+                <SureToDelete
+                  kid={kid}
                   isBusy={isBusy}
                   trouble={trouble}
-                  onSave={(fields) => void save(kid, fields)}
-                  onCancel={() => show(null)}
+                  onDelete={() => void remove(kid)}
+                  onKeep={() => show(null)}
                 />
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => show({ id: kid.id, to: "delete" })}
-                  className={`${TEXT_BUTTON} ${DANGER} ${NAME} mt-3 text-left`}
-                >
-                  Delete {kid.name}
-                </button>
-              </div>
-            )}
-            {to === "delete" && !kid.isDeleting && (
-              <SureToDelete
-                kid={kid}
-                isBusy={isBusy}
-                trouble={trouble}
-                onDelete={() => void remove(kid)}
-                onKeep={() => show(null)}
-              />
-            )}
-          </article>
-        );
-      })}
+              )}
+            </article>
+          );
+        })}
+      </div>
       {open === "new" ? (
-        <article className={`${CARD} p-4`}>
+        <article className={`${CARD} max-w-2xl p-4 sm:p-5`}>
           <h3 className="mb-3 text-lg font-bold">A new child</h3>
           <KidForm
             start={NEW_KID}
             isNew
             questions={questions}
+            history={{}}
             isBusy={isBusy}
             trouble={trouble}
             onSave={(fields) => void add(fields)}
             onCancel={() => show(null)}
           />
         </article>
-      ) : (
+      ) : open ? null : (
         <button
           type="button"
           onClick={() => show("new")}

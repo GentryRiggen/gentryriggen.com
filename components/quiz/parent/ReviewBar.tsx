@@ -2,18 +2,26 @@
 
 import { useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
-import type { Review } from "@/lib/quiz/api";
+import type { ParentRound, Review } from "@/lib/quiz/api";
+import type { Choices } from "@/lib/quiz/client/parentReview";
 import { plural } from "@/lib/quiz/client/parentWords";
 import { LINE, MAIN_BUTTON, NAME, SIDE_BUTTON, TEXT_BUTTON } from "./look";
+import { MarkWords } from "./Mark";
 import { isStray, swap } from "./stray";
 import { ErrorLine } from "./ui";
 
 interface ReviewBarProps {
+  round: ParentRound;
+  choices: Choices;
   name: string;
-  /** For "Have another go". null: not picking. */
+  /** For "Send some back". null: not picking. */
   picked: readonly string[] | null;
   /** How many questions still need them. */
   left: number;
+  /** What the way to another of them is called. null: there is no other. */
+  next: string | null;
+  /** One question has the screen to itself. */
+  isAlone: boolean;
   trouble: string | null;
   isBusy: boolean;
   /** Goes to the next one that needs them. */
@@ -24,9 +32,13 @@ interface ReviewBarProps {
 
 /** What to do with the round, always in reach. */
 export default function ReviewBar({
+  round,
+  choices,
   name,
   picked,
   left,
+  next,
+  isAlone,
   trouble,
   isBusy,
   onNext,
@@ -97,9 +109,15 @@ export default function ReviewBar({
     buttons = (
       <>
         {left > 0 ? (
-          <button type="button" onClick={onNext} className={MAIN_BUTTON}>
-            {left === 1 ? "1 still needs you" : `${left} still need you`}
-          </button>
+          next ? (
+            <button type="button" onClick={onNext} className={MAIN_BUTTON}>
+              {next}
+            </button>
+          ) : (
+            <p className="flex min-h-11 items-center font-semibold">
+              Only this one still needs you
+            </p>
+          )
         ) : (
           <button
             type="button"
@@ -109,13 +127,15 @@ export default function ReviewBar({
             Approve
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => swap(() => onPicking(true))}
-          className={SIDE_BUTTON}
-        >
-          Have another go
-        </button>
+        {!isAlone && (
+          <button
+            type="button"
+            onClick={() => swap(() => onPicking(true))}
+            className={`${TEXT_BUTTON} px-2`}
+          >
+            Send some back
+          </button>
+        )}
       </>
     );
   }
@@ -124,12 +144,18 @@ export default function ReviewBar({
     <div
       className={`sticky bottom-0 -mx-4 border-t bg-[#eef6f2] pt-3 dark:bg-[#0d1b21] ${LINE} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="mx-auto max-w-2xl space-y-2.5">
+      <div className="space-y-2.5">
         {trouble && <ErrorLine>{trouble}</ErrorLine>}
         {isSure && left === 0 && !picked && !isBusy && (
-          <p className={`${NAME} font-semibold`}>
-            Approve {name}&rsquo;s round? You can&rsquo;t change it after that.
-          </p>
+          <div className="space-y-1">
+            <p className={`${NAME} font-semibold`}>
+              Approve {name}&rsquo;s round? You can&rsquo;t change it after
+              that.
+            </p>
+            <p className="text-[0.95rem]">
+              <MarkWords round={round} choices={choices} />
+            </p>
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-3">{buttons}</div>
       </div>

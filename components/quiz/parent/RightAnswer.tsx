@@ -1,4 +1,5 @@
 import type { Expected } from "@/lib/quiz/types";
+import { READING } from "../look";
 import { SOFT } from "./look";
 
 interface RightAnswerProps {
@@ -7,18 +8,20 @@ interface RightAnswerProps {
   answer?: string | null;
   /** What it has to say to count: only worth the room when skimming. */
   isWhole?: boolean;
+  /** On its own under a heading that says what it is. */
+  isBig?: boolean;
 }
 
-function short(expected: Expected): string | null {
+export function shortAnswer(expected: Expected): string | null {
   switch (expected.kind) {
     case "number":
       return String(expected.value);
     case "phrase":
     case "open":
       return expected.accept[0];
-    case "readAloud":
-    // It is the passage itself, or the choices show it.
     case "tap":
+      return expected.answer;
+    case "readAloud":
       return null;
   }
 }
@@ -28,10 +31,14 @@ export default function RightAnswer({
   expected,
   answer,
   isWhole = false,
+  isBig = false,
 }: RightAnswerProps) {
-  const words = expected && short(expected);
+  const words = expected && shortAnswer(expected);
   const needs =
-    isWhole && expected && "mustInclude" in expected
+    isWhole &&
+    expected &&
+    "mustInclude" in expected &&
+    expected.mustInclude !== words
       ? expected.mustInclude
       : null;
   const targets =
@@ -40,8 +47,13 @@ export default function RightAnswer({
   const more = targets ? null : answer;
   if (!words && !more && !targets?.length) return null;
   return (
-    <div className="text-[0.95rem] leading-snug">
-      {words && (
+    <div className={`text-[0.95rem] leading-snug ${isBig ? "space-y-2" : ""}`}>
+      {words && isBig && (
+        <p className={`${READING} text-xl leading-snug font-bold break-words`}>
+          {words}
+        </p>
+      )}
+      {words && !isBig && (
         <p>
           <span className={SOFT}>Right answer: </span>
           <span className="font-semibold">{words}</span>

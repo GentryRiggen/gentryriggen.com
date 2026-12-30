@@ -40,17 +40,33 @@ export const gradeOf = (level: Level): number => Math.ceil(level / 2);
 export const levelWords = (level: Level): string =>
   `Grade ${gradeOf(level)}${level % 2 === 0 ? ", harder" : ""}`;
 
+/** The grades a subject's skills are at, low to high. null: none is asked. */
+function gradesIn(levels: Levels, subject: Subject): [number, number] | null {
+  const grades = SKILL_IDS.flatMap((skill) => {
+    const level = levels[skill];
+    return SKILL_NAMES[skill].subject !== subject || level === null
+      ? []
+      : [gradeOf(level)];
+  });
+  return grades.length === 0
+    ? null
+    : [Math.min(...grades), Math.max(...grades)];
+}
+
+/** "Grade 1", "Grades 1 to 2", or "Nothing asked" */
+export function subjectWords(levels: Levels, subject: Subject): string {
+  const grades = gradesIn(levels, subject);
+  if (!grades) return "Nothing asked";
+  const [low, high] = grades;
+  return low === high ? `Grade ${low}` : `Grades ${low} to ${high}`;
+}
+
 /** "Reading: grades 1 to 2 · Math: grade 3", or "Grade 1 in everything" */
 export function levelLine(levels: Levels): string {
   const asked = (Object.keys(SUBJECTS) as Subject[]).flatMap((subject) => {
-    const grades = SKILL_IDS.filter(
-      (skill) => SKILL_NAMES[skill].subject === subject
-    ).flatMap((skill) => {
-      const level = levels[skill];
-      return level === null ? [] : [gradeOf(level)];
-    });
-    if (grades.length === 0) return [];
-    const [low, high] = [Math.min(...grades), Math.max(...grades)];
+    const grades = gradesIn(levels, subject);
+    if (!grades) return [];
+    const [low, high] = grades;
     const grade = low === high ? `grade ${low}` : `grades ${low} to ${high}`;
     return [{ subject, grade, isOne: low === high }];
   });
@@ -94,25 +110,25 @@ export const RESULT_MEANS: Record<Decided, string> = {
   not_yet: "Not there yet. It comes back the next day.",
 };
 
+/** The short of a try, for a list: what they said, typed or tapped. */
+export function saidWords(answer: AnswerRecord): string {
+  const { answeredBy, words, tapped, verdict } = answer;
+  if (answeredBy === "dont_know") return "Pressed “I don’t know”";
+  if (answeredBy === "no_mic") return "Skipped: it couldn’t hear them";
+  if (answeredBy === "tapped" && tapped !== null) return `Tapped ${tapped}`;
+  if (words !== null && words.trim() !== "") return `“${words.trim()}”`;
+  return verdict === "failed" ? "Not checked yet" : "Nothing was heard";
+}
+
 export const HEARD_WORDS: Record<AnswerRecord["verdict"], string> = {
   right: "Right",
   close: "Nearly",
   wrong: "Not right",
-  unclear: "Couldn't be made out",
-  dont_know: "Didn't know",
+  unclear: "Couldn’t be made out",
+  dont_know: "Didn’t know",
   failed: "Not checked",
   no_mic: "Skipped",
 };
-
-const DECIDED_BY: Record<AnswerRecord["decidedBy"], string | null> = {
-  code: "checked by the app",
-  claude: "checked by Claude",
-  nobody: null,
-};
-
-/** Who said so. Nothing to say when nobody did, or nothing was judged. */
-export const decidedByWords = (answer: AnswerRecord): string | null =>
-  answer.answeredBy === "dont_know" ? null : DECIDED_BY[answer.decidedBy];
 
 export const CONCERN_WORDS: Record<Concern, { title: string; text: string }> = {
   grown_up: {
@@ -121,10 +137,10 @@ export const CONCERN_WORDS: Record<Concern, { title: string; text: string }> = {
   },
   not_judged: {
     title: "Nobody has checked this one",
-    text: "The checking wasn't working when it came in, so you're the first to see it.",
+    text: "The checking wasn’t working when it came in, so you’re the first to see it.",
   },
   not_the_passage: {
-    title: "This isn't what they were reading",
+    title: "This isn’t what they were reading",
     text: "It may be a misreading, or they may have been telling you something.",
   },
   sounds_upset: {
@@ -136,7 +152,7 @@ export const CONCERN_WORDS: Record<Concern, { title: string; text: string }> = {
 /** For an answer that is only hard to hear. */
 export const LISTEN_WORDS = {
   title: "Please listen to this one",
-  text: "The app couldn't be sure what was said.",
+  text: "The app couldn’t be sure what was said.",
 };
 
 export const plural = (n: number, one: string, many = `${one}s`) =>
@@ -153,7 +169,7 @@ export function thinkingWords(answer: AnswerRecord): string | null {
         ? `${seconds}\u00a0s`
         : `${Math.floor(seconds / 60)}\u00a0min ${seconds % 60}\u00a0s`;
   const isReading = shown.passage !== undefined && !shown.wasPassageRead;
-  return `thinking\u00a0${time}${isReading ? ", reading included" : ""}`;
+  return `${time}${isReading ? " to read and think" : " to think"}`;
 }
 
 export function clipWords(ms: number): string {

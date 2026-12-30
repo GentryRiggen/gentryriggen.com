@@ -19,7 +19,8 @@ nothing about any child goes in it.
 
 ## Later features
 
-- A scorecard by skill, over weeks. Everything it needs is already kept.
+- More on progress. Children shows each skill's last five results; it doesn't show levels over time, or which questions were missed.
+- In a reading, mark the words of the passage that weren't heard.
 - From 48 questions to 160 (spec, "Order").
 - More kinds of tapping, such as putting things in order or matching.
 - A first round that finds a child's level, instead of the parent choosing it.
@@ -51,7 +52,6 @@ The parent's side
 - The page refuses to open where an iPad key is kept, but a home-screen app and Safari keep things apart. So never sign in on the children's iPad.
 - A sign-in lasts up to 12 hours here, even one taken away sooner.
 - Approving is final.
-- The "may be out of date" line moves the cards without the pause that ignores stray taps (`WaitingRounds.tsx`).
 - Looking at a worry in a round that has since changed says nothing was sent, though it was kept (`RoundReview.tsx`).
 - A round sent back from another phone can be reported as yours (`useSend.ts`).
 - Leaving the app while an approval is on its way can say "changed" instead of "approved".

@@ -3,11 +3,15 @@ import {
   choose,
   helpBefore,
   isUnseen,
+  mainAnswer,
+  needOf,
   notYet,
-  pileOf,
+  skillHistory,
   stepsOf,
+  storyOf,
   tally,
   unsettled,
+  wasAskedAgain,
 } from "../parentReview";
 import {
   levelWords,
@@ -41,28 +45,102 @@ describe("what still needs the grown-up", () => {
     expect(isUnseen({ ...one, seenFlags: ["a1"] }, worry, {})).toBe(false);
   });
 
-  it("puts worries before decisions, and both before the rest", () => {
+  it("says what a question wants, a worry before anything", () => {
     expect(
-      pileOf(round({ items: [undecided], answers: [worry] }), undecided)
+      needOf(round({ items: [undecided], answers: [worry] }), undecided)
     ).toBe("worry");
-    expect(pileOf(round({ items: [undecided] }), undecided)).toBe("decide");
-    expect(pileOf(round({ answers: [listen] }), item())).toBe("decide");
-    expect(pileOf(round(), item({ result: "not_yet" }))).toBe("not_yet");
-    expect(pileOf(round(), item({ result: "learned" }))).toBe("well");
-    expect(pileOf(round(), item({ result: null }))).toBe("unfinished");
-    const none = round({ answers: [] });
-    expect(pileOf(none, item({ result: null }))).toBe("unasked");
+    expect(needOf(round({ items: [undecided] }), undecided)).toBe("decide");
+    expect(
+      needOf(round({ items: [undecided], answers: [listen] }), undecided)
+    ).toBe("decide");
+    const hard = round({ answers: [listen] });
+    expect(needOf(hard, item())).toBe("listen");
+    expect(needOf(hard, item(), { q1: "knew" })).toBeNull();
+    expect(needOf(round(), item({ result: "not_yet" }))).toBeNull();
   });
 
-  it("sets apart what was just asked again, and only that", () => {
+  it("knows what was just asked again, and only that", () => {
     const back = round({
       items: [item(), item({ questionId: "q2" })],
       answers: [answer(), answer({ questionId: "q2" }), answer({ go: 1 })],
     });
-    expect(back.items.map((one) => pileOf(back, one))).toEqual([
-      "again",
-      "well",
+    expect(back.items.map((one) => wasAskedAgain(back, one))).toEqual([
+      true,
+      false,
     ]);
+    expect(wasAskedAgain(round(), item())).toBe(false);
+  });
+});
+
+describe("the one answer that stands for a question", () => {
+  const main = (...answers: Parameters<typeof answer>[0][]) =>
+    mainAnswer(answers.map((change, i) => answer({ id: `${i}`, ...change })))
+      ?.id;
+
+  it("is the last to the question itself that could be made out", () => {
+    expect(main({ verdict: "wrong" }, { verdict: "right" })).toBe("1");
+    expect(main({ verdict: "wrong" }, { verdict: "unclear" })).toBe("0");
+    expect(main({ verdict: "unclear" }, { verdict: "unclear" })).toBe("1");
+    expect(
+      main({ verdict: "wrong" }, { stage: "lesson-0" }, { stage: "check-0" })
+    ).toBe("0");
+  });
+
+  it("is from the latest go", () => {
+    expect(main({ verdict: "right" }, { go: 1, verdict: "wrong" })).toBe("1");
+    expect(mainAnswer([])).toBeNull();
+  });
+});
+
+it("tells how a question went", () => {
+  const story = (...tries: [string, string][]) =>
+    storyOf(
+      tries.map(([stage, verdict]) =>
+        answer({ stage, verdict: verdict as "right" })
+      )
+    );
+  expect(story(["ask", "right"])).toBeNull();
+  expect(story(["ask", "wrong"], ["ask", "right"])).toBe("Got it on try 2.");
+  expect(story(["ask", "close"], ["ask", "wrong"])).toBe(
+    "Didn’t get it in 2 tries."
+  );
+  expect(story(["ask", "right"], ["prove", "right"])).toMatch(/wasn’t a guess/);
+  expect(
+    story(["ask", "right"], ["prove", "wrong"], ["lesson-0", "right"])
+  ).toBe(
+    "Right, but missed a second question, so it may have been a guess. Then had a lesson."
+  );
+  expect(
+    story(["ask", "dont_know"], ["lesson-0", "right"], ["check-0", "right"])
+  ).toBe(
+    "Didn’t get the question at first. Then had a lesson, and got a new question right after it."
+  );
+  expect(
+    story(
+      ["ask", "wrong"],
+      ["lesson-0", "right"],
+      ["check-0", "right"],
+      ["check-1", "wrong"]
+    )
+  ).toMatch(/still missed/);
+});
+
+it("puts a child's skills in the order they were asked, once settled", () => {
+  const rounds = [
+    round({
+      id: "new",
+      createdAt: 2,
+      items: [
+        item({ result: "not_yet", changedTo: "learned" }),
+        item({ questionId: "q2", skill: "science", result: "needs_parent" }),
+        item({ questionId: "q3", skill: "fractions", result: null }),
+      ],
+    }),
+    round({ id: "old", createdAt: 1, items: [item({ result: "not_yet" })] }),
+    round({ id: "other", kidId: "sky" }),
+  ];
+  expect(skillHistory(rounds, "robin")).toEqual({
+    inference: ["not_yet", "learned"],
   });
 });
 
@@ -149,14 +227,14 @@ it("words a thinking time, and says when reading is in it", () => {
   const { shown } = answer();
   const words = (change: Parameters<typeof answer>[0]) =>
     thinkingWords(answer(change))?.replace(/\u00a0/g, " ");
-  expect(words({})).toBe("thinking 6 s");
-  expect(words({ thinkMs: 75_000 })).toBe("thinking 1 min 15 s");
+  expect(words({})).toBe("6 s to think");
+  expect(words({ thinkMs: 75_000 })).toBe("1 min 15 s to think");
   expect(words({ shown: { ...shown, passage: "A bone." } })).toBe(
-    "thinking 6 s, reading included"
+    "6 s to read and think"
   );
   expect(
     words({ shown: { ...shown, passage: "A bone.", wasPassageRead: true } })
-  ).toBe("thinking 6 s");
+  ).toBe("6 s to think");
   expect(thinkingWords(answer({ thinkMs: null }))).toBeNull();
 });
 

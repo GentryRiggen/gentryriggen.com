@@ -6,6 +6,7 @@ import { RESULT_WORDS, SKILL_NAMES } from "@/lib/quiz/client/parentWords";
 import { TickIcon } from "../icons";
 import { READING } from "../look";
 import { CARD, NAME, SOFT } from "./look";
+import Mark from "./Mark";
 import { Heading } from "./ui";
 
 interface PickAgainProps {
@@ -29,7 +30,7 @@ export default function PickAgain({
 }: PickAgainProps) {
   return (
     <section className="space-y-3">
-      <Heading>Which ones again?</Heading>
+      <Heading>Which ones should they try again?</Heading>
       <p className={`${NAME} ${SOFT}`}>
         {name} gets the ones you pick asked in other words, then the round comes
         back to you.
@@ -75,7 +76,10 @@ export default function PickAgain({
                       (item.skill && SKILL_NAMES[item.skill]?.name) ??
                       "A question"}
                   </span>
-                  <span className={`text-sm ${SOFT}`}>
+                  <span
+                    className={`mt-0.5 flex items-center gap-1.5 text-sm ${SOFT}`}
+                  >
+                    {!isGone && <Mark result={result} className="size-4" />}
                     {isGone
                       ? "Not in Dunno any more, so it can't be asked again"
                       : result
