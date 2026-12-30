@@ -534,6 +534,25 @@ describe("sets from their grown-up", () => {
     expect(button("Bones")).toBeEnabled();
   });
 
+  it("wait for the round there is to finish, and say so", async () => {
+    const { api, say } = await play(view(), { sets });
+    await haveRead();
+    tap(button("Stop for now"));
+    await settle();
+    expect(cards()).toBeNull();
+    const next = screen.getByLabelText("Next, from your grown-up");
+    // Two of them: there are more words on this one.
+    expect(next.querySelectorAll("button")).toHaveLength(2);
+    expect(lastOf(say)).toMatch(/left them\. Next, from your grown-up: Light/);
+    tap(button("Lighthouses"));
+    const first = "First your questions. Then Lighthouses.";
+    expect(lastOf(say)).toBe(first);
+    expect(screen.getByRole("alert")).toHaveTextContent(first);
+    expect(api.start).not.toHaveBeenCalled();
+    tap(button("Carry on"));
+    expect(screen.getByText(ASK.say)).toBeInTheDocument();
+  });
+
   it("hang under a note, when there is one", async () => {
     const { say } = await play(over, { sets, cheer: { text: "Well done." } });
     expect(screen.getByText("Well done.")).toBeInTheDocument();

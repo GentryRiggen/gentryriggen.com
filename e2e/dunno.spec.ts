@@ -497,17 +497,11 @@ test("a grown-up's set hangs on the line, and is played from there", async ({
   expect(errors).toEqual([]);
 });
 
-test("three sets are there without scrolling, on a phone too", async ({
-  page,
-}) => {
-  const titles = ["Lighthouses", "Hammerhead sharks at night", "The planets"];
-  await stubDunno(page, {
-    round: view({ status: "waiting", ask: null }),
-    sets: titles.map((title, i) => ({ id: `set${i}`, title, left: 5 })),
-  });
-  await page.setViewportSize({ width: 390, height: 664 });
-  await page.goto("/dunno");
-  await pickRobin(page);
+const TITLES = ["Lighthouses", "Hammerhead sharks at night", "The planets"];
+const HANGING = TITLES.map((title, i) => ({ id: `set${i}`, title, left: 5 }));
+
+/** Every card above the ground, with the way on and the games side by side. */
+async function allFits(page: Page, titles: string[], goOn: string) {
   for (const [width, height] of [
     [390, 664],
     [375, 667],
@@ -515,15 +509,68 @@ test("three sets are there without scrolling, on a phone too", async ({
     [1024, 698],
   ]) {
     await page.setViewportSize({ width, height });
-    const floor = await page
-      .getByRole("button", { name: "Let’s go" })
-      .boundingBox();
-    for (const name of titles) {
-      const card = await page.getByRole("button", { name }).boundingBox();
-      // Above the ground, and not under it.
-      expect(card!.y + card!.height).toBeLessThan(floor!.y);
+    const boxOf = async (name: string) =>
+      (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+    const [go, games] = [await boxOf(goOn), await boxOf("Play")];
+    for (const { x, y, ...box } of [go, games]) {
+      expect(x + box.width).toBeLessThanOrEqual(width);
+      expect(y + box.height).toBeLessThanOrEqual(height);
+    }
+    expect(go.x + go.width).toBeLessThan(games.x);
+    for (const title of titles) {
+      const card = await boxOf(title);
+      expect(card.y + card.height).toBeLessThan(go.y);
     }
   }
+}
+
+test("three sets, the round and the games are there without scrolling", async ({
+  page,
+}) => {
+  await stubDunno(page, {
+    round: view({ status: "waiting", ask: null }),
+    sets: HANGING,
+  });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await allFits(page, TITLES, "Let’s go");
+});
+
+test("sets wait for another go at some, with everything in sight", async ({
+  page,
+}) => {
+  await stubDunno(page, { round: view({ status: "redo" }), sets: HANGING });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(page.getByText("Next, from your grown-up")).toBeVisible();
+  await allFits(page, TITLES.slice(0, 2), "Let’s go");
+});
+
+test("a set waits for the round there is, with Carry on and Play", async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const stub = await stubDunno(page, {
+    round: view({ index: 2 }),
+    sets: HANGING,
+  });
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(page.getByTestId("passage")).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: "Stop for now" }).click();
+  await expect(page.getByText("Next, from your grown-up")).toBeVisible();
+  await allFits(page, TITLES.slice(0, 2), "Carry on");
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: "Lighthouses" }).click();
+  await expect(page.getByText(/First your questions\./)).toBeVisible();
+  expect(stub.begun).toEqual([]);
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await expect(page.getByTestId("passage")).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("tapping picks, then sends, and never opens the microphone", async ({

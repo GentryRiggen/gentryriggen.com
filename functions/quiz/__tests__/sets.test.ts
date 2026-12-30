@@ -73,6 +73,8 @@ describe("a set in a round", () => {
     expect(reply.status).toBe(200);
     let round: RoundView = reply.body.round;
     expect(round.ask!.say).toBe(WHY.say);
+    // They are in the middle of it, so there is nothing to begin.
+    expect(await invites()).toEqual([]);
     // An iPad never gets what counts, nor what is coming.
     expect(JSON.stringify(reply.body)).not.toContain("ships can see");
     const items = await itemsOf(round);
@@ -417,14 +419,20 @@ describe("a child who is deleted", () => {
     // Nobody is asked what no grown-up has read as it is now.
     expect(await invites(OTHER)).toMatchObject([{ left: 1 }, { left: 1 }]);
     expect((await start("lighthouse000002", OTHER)).status).toBe(409);
-    const { round } = (await start(ID, OTHER)).body;
-    expect((await itemsOf(round)).map(({ questionId }) => questionId)).toEqual([
-      nth(2),
-    ]);
     const read = set.questions.map((one) => ({ ...one, doubt: undefined }));
     const { title } = set;
     await saved({ version: 2, title, kidIds: [OTHER], questions: read });
     expect(await invites(OTHER)).toContainEqual({ id: ID, title, left: 2 });
+  });
+
+  it("asks the others only what a grown-up needn't read again", async () => {
+    await addSky();
+    await saved({ kidIds: [KID, OTHER], questions: [GULL, WHO] });
+    await gone();
+    const { round } = (await start(ID, OTHER)).body;
+    expect((await itemsOf(round)).map(({ questionId }) => questionId)).toEqual([
+      nth(2),
+    ]);
   });
 
   it("leaves it in no round that is still to be judged", async () => {

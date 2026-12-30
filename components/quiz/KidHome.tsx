@@ -114,8 +114,12 @@ const SCREENS: Record<
   },
 };
 
-/** One round first, or none at all just now: then no set would start either. */
-const NO_SETS: readonly Kind[] = ["redo", "full", "rest"];
+/** There is a round to finish first, and one at a time is all there is. */
+const SETS_LATER: readonly Kind[] = ["open", "redo"];
+/** More words than usual, so there is room for fewer of them. */
+const WORDY: readonly Kind[] = ["start", ...SETS_LATER];
+/** No round at all just now, of a set or not. */
+const NO_SETS: readonly Kind[] = ["full", "rest"];
 
 const isPlaying = (view: RoundView) => view.ask !== null;
 
@@ -177,16 +181,20 @@ export default function KidHome({
   // Not there from an older function: then only that it was a round.
   const note = value?.cheer?.text;
   const recap = kind === "sent" && !note ? view?.recap : undefined;
+  const setsWhen = SETS_LATER.includes(kind) ? "next" : "now";
   const sets = NO_SETS.includes(kind)
     ? []
-    : setsToShow(value?.sets, note || kind === "start" ? "crowded" : "usual");
+    : setsToShow(
+        value?.sets,
+        note || WORDY.includes(kind) ? "crowded" : "usual"
+      );
   const aloud = recap
     ? recapAloud(recap)
     : [
         ...(note ? [`Your grown-up says: ${note}`] : []),
         title(kid.name),
         ...words,
-        setsAloud(sets),
+        setsAloud(sets, setsWhen),
       ]
         .filter(Boolean)
         .join(" ");
@@ -257,7 +265,7 @@ export default function KidHome({
 
   const wrong = problem && (
     <p role="alert" className="font-bold">
-      {problem}
+      {shown(problem)}
     </p>
   );
   const hear = () => void voice.say(problem ?? aloud);
@@ -286,8 +294,13 @@ export default function KidHome({
         sets.length > 0 ? (
           <SetCards
             sets={sets}
+            when={setsWhen}
             isOff={isStarting}
-            onPick={(set) => void start(set)}
+            onPick={(set) =>
+              void (setsWhen === "now"
+                ? start(set)
+                : tell(`First your questions. Then ${set.title}.`))
+            }
           />
         ) : undefined
       }

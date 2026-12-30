@@ -75,12 +75,15 @@ export async function currentRound(
   home: Family,
   kidId: string
 ): Promise<CurrentRound> {
-  const { view, cheer, orphan } = await app.db.runTransaction(async (tx) => {
-    const newest = await newestRound(app, home, tx, kidId);
-    const { cheer } = newest.kid;
-    if (!newest.round) return { view: null, cheer, orphan: null };
-    return { view: newest.view, cheer, orphan: newest.save() };
-  });
+  const { view, cheer, orphan, playing } = await app.db.runTransaction(
+    async (tx) => {
+      const newest = await newestRound(app, home, tx, kidId);
+      const { cheer } = newest.kid;
+      const playing = setsIn(newest.round);
+      if (!newest.round) return { view: null, cheer, orphan: null, playing };
+      return { view: newest.view, cheer, orphan: newest.save(), playing };
+    }
+  );
   forget(app, orphan);
   const sets = await setsFor(app, home, kidId, async () => {
     const { docs } = await waitingRounds(home, kidId).get();
@@ -89,9 +92,15 @@ export async function currentRound(
   return {
     round: view,
     ...(cheer && { cheer: { text: cheer.text } }),
-    sets,
+    sets: sets.filter(({ id }) => !playing.includes(id)),
   };
 }
+
+/** The set they are in the middle of. It isn't one to begin. */
+const setsIn = (round: RoundDoc | null | undefined): string[] =>
+  round && isPlaying(round)
+    ? round.items.flatMap(({ own }) => (own ? [own.set.id] : []))
+    : [];
 
 const waitingRounds = (home: Family, kidId: string) =>
   home.rounds.where("kidId", "==", kidId).where("status", "==", "waiting");
