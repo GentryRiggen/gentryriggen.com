@@ -1,13 +1,15 @@
 import type {
   AnswerRecord,
+  Kid,
   Pretended,
+  RoundView,
   TryItem,
   TryState,
   TryView,
 } from "../api";
 import type { Stage } from "../round/machine";
 import type { Ask, Levels, Question } from "../types";
-import type { QuizApi } from "./api";
+import { newClientId, type QuizApi } from "./api";
 import type { ParentApi, ParentReply } from "./parentApi";
 import { gradeOf, SKILL_NAMES } from "./parentWords";
 
@@ -155,62 +157,185 @@ export function rollOne(
   return from ? from[Math.floor(random() * from.length)] : null;
 }
 
-export interface Moved {
-  view: TryView;
-  /** null: it was pretended. */
-  heard: AnswerRecord | null;
-  pretended: Pretended | null;
+/** The ones that weren't known outright, to have again. All, if there are none. */
+export function sentBack(state: TryState): TryState {
+  const missed = state.items.filter(
+    ({ stage }) => stage.at !== "done" || stage.result !== "knew"
+  );
+  const again = missed.length > 0 ? missed : state.items;
+  return {
+    ...state,
+    turn: state.turn + 1,
+    lessons: 0,
+    items: again.map(({ questionId }) => ({
+      ...fresh(questionId),
+      isRedo: true,
+    })),
+  };
 }
 
-export interface TryApi extends Pick<QuizApi, "answer" | "round"> {
+/** One child's round, as far as it goes: only in this page's memory. */
+export interface Played {
+  view: TryView;
+  isApproved: boolean;
+  /** What was made of the last answer. */
+  last: { heard: AnswerRecord | null; pretended: Pretended | null } | null;
+  /** Its sound, in case a note is to go with it. */
+  clip: Blob | null;
+  /** Everything really answered. */
+  heard: AnswerRecord[];
+}
+
+type ByKid = Readonly<Record<string, Played | undefined>>;
+
+export interface Practice {
+  /** What the children's app talks to, in place of the real thing. */
+  quiz: QuizApi;
+  get(): ByKid;
+  subscribe(notify: () => void): () => void;
+  /** The next answer sent counts as that instead. */
   pretend(as: Pretended): void;
-  /** Where it has got to. */
-  state(): TryState;
+  /** Somewhere else in the round. */
+  go(kidId: string, to: TryState): Promise<ParentReply<TryView>>;
+  /** The grown-up's part, once it is sent to them. */
+  approve(kidId: string): void;
+  sendBack(kidId: string): Promise<ParentReply<TryView>>;
+}
+
+type TryCalls = Pick<
+  ParentApi,
+  "tryShow" | "tryAnswer" | "tryPretend" | "tryWarm"
+>;
+
+/** As the function would say it, had it kept the round. */
+function roundOf({ view, isApproved }: Played): RoundView {
+  const { round, state } = view;
+  if (isApproved) return { ...round, status: "approved" };
+  const isRedo = round.ask !== null && state.items.some((one) => one.isRedo);
+  return isRedo ? { ...round, status: "redo" } : round;
 }
 
 /**
- * What the children's screen talks to, with the try behind it. `pretend` makes
- * the next answer sent count as that instead.
+ * Stands in for the function, so that the children's app runs just as it is
+ * with nothing of it kept. `idsFor`: the questions of a new round.
  */
-export function createTryApi(
-  api: Pick<ParentApi, "tryShow" | "tryAnswer" | "tryPretend">,
-  start: TryView,
-  onMoved: (moved: Moved) => void
-): TryApi {
-  let { state } = start;
+export function createPractice(
+  api: TryCalls,
+  kids: readonly Kid[],
+  idsFor: (kidId: string) => Promise<ParentReply<{ questionIds: string[] }>>
+): Practice {
+  let byKid: ByKid = {};
+  const listeners = new Set<() => void>();
   let next: Pretended | null = null;
   /** The answer it was meant for, which may be sent again. */
   let meantFor: { clientId: string; as: Pretended } | null = null;
 
-  function failed(reply: Exclude<ParentReply<unknown>, { ok: true }>) {
-    // The questions have changed under it, so there is no going on.
-    const why = reply.why === "no_questions" ? "no_round" : reply.why;
-    return { ok: false, why } as const;
+  function put(kidId: string, played: Played | undefined) {
+    byKid = { ...byKid, [kidId]: played };
+    Array.from(listeners).forEach((notify) => notify());
   }
 
-  return {
-    state: () => state,
-    pretend(as) {
-      next = as;
+  const fail = (reply: Exclude<ParentReply<unknown>, { ok: true }>) =>
+    ({ ok: false, why: reply.why }) as const;
+
+  async function go(kidId: string, to: TryState) {
+    const reply = await api.tryShow(to);
+    if (reply.ok) {
+      put(kidId, {
+        view: reply.value,
+        isApproved: false,
+        last: null,
+        clip: null,
+        heard: byKid[kidId]?.heard ?? [],
+      });
+    }
+    return reply;
+  }
+
+  const quiz: QuizApi = {
+    // They are the grown-up: there is nothing to pair.
+    pair: async () => ({ ok: false, why: "wrong_code" }),
+    warm: api.tryWarm,
+    kids: async () => ({
+      ok: true,
+      value: { kids: kids.map(({ id, name, color }) => ({ id, name, color })) },
+    }),
+    async round(kidId) {
+      const played = byKid[kidId];
+      return { ok: true, value: { round: played ? roundOf(played) : null } };
     },
-    async round() {
-      const reply = await api.tryShow(state);
-      if (!reply.ok) return failed(reply);
-      state = reply.value.state;
-      return { ok: true, value: { round: reply.value.round } };
+    async start(kidId) {
+      const now = byKid[kidId];
+      if (now && !now.isApproved) {
+        const round = roundOf(now);
+        return round.ask
+          ? { ok: true, value: { round } }
+          : { ok: false, why: "waiting", round };
+      }
+      const ids = await idsFor(kidId);
+      if (!ids.ok) return fail(ids);
+      const made = await go(
+        kidId,
+        newTry(newClientId(), ids.value.questionIds)
+      );
+      return made.ok
+        ? { ok: true, value: { round: made.value.round } }
+        : fail(made);
     },
-    async answer(_, answer) {
+    async answer(roundId, answer) {
       if (next) meantFor = { clientId: answer.clientId, as: next };
       next = null;
       const as = meantFor?.clientId === answer.clientId ? meantFor.as : null;
+      const kidId = Object.keys(byKid).find(
+        (id) => byKid[id]?.view.state.id === roundId
+      );
+      const was = kidId === undefined ? undefined : byKid[kidId];
+      if (kidId === undefined || !was) return { ok: false, why: "no_round" };
+      const { state } = was.view;
       const reply = as
         ? await api.tryPretend(state, as)
         : await api.tryAnswer(state, answer);
-      if (!reply.ok) return failed(reply);
+      // They have gone somewhere else in it since.
+      if (byKid[kidId] !== was) {
+        const now = byKid[kidId];
+        return now
+          ? { ok: false, why: "turn_taken", round: roundOf(now) }
+          : { ok: false, why: "no_round" };
+      }
+      if (!reply.ok) {
+        // The questions have changed under it, so there is no going on.
+        if (reply.why !== "no_questions") return fail(reply);
+        put(kidId, undefined);
+        return { ok: false, why: "no_round" };
+      }
       const { heard, ...view } = reply.value;
-      state = view.state;
-      onMoved({ view, heard, pretended: as });
-      return { ok: true, value: { round: view.round } };
+      const played: Played = {
+        view,
+        isApproved: false,
+        last: { heard, pretended: as },
+        clip: heard && "wav" in answer.given ? answer.given.wav : null,
+        heard: heard ? [...was.heard, heard] : was.heard,
+      };
+      put(kidId, played);
+      return { ok: true, value: { round: roundOf(played) } };
     },
+  };
+
+  return {
+    quiz,
+    get: () => byKid,
+    subscribe(notify) {
+      listeners.add(notify);
+      return () => listeners.delete(notify);
+    },
+    pretend(as) {
+      next = as;
+    },
+    go,
+    approve(kidId) {
+      const played = byKid[kidId];
+      if (played) put(kidId, { ...played, isApproved: true });
+    },
+    sendBack: (kidId) => go(kidId, sentBack(byKid[kidId]!.view.state)),
   };
 }

@@ -5,7 +5,7 @@ import { useCallback, useSyncExternalStore } from "react";
 export const TABS = [
   ["rounds", "Rounds"],
   ["children", "Children"],
-  ["try", "Try it"],
+  ["try", "Practice"],
   ["setup", "Set up"],
 ] as const;
 
