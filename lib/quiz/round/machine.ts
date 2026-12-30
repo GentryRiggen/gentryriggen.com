@@ -1,5 +1,5 @@
 import type { Verdict } from "../judge/codeJudge";
-import type { Ask, Question } from "../types";
+import { hasLesson, type Ask, type PlainQuestion } from "../types";
 
 export type Result = "knew" | "learned" | "not_yet" | "needs_parent";
 
@@ -11,6 +11,8 @@ export type Stage =
   | { at: "lesson"; step: 0 | 1 | 2; tries: 0 | 1 }
   /** Which check. `right` is only in rounds begun before 1.3.0. */
   | { at: "check"; pass: 0 | 1 | 2; right?: 1; again?: true }
+  /** Only without a lesson: once more, now that they have heard the answer. */
+  | { at: "recall" }
   | { at: "done"; result: Result };
 
 export interface Item {
@@ -180,29 +182,75 @@ export function advance(
       if (isNearMiss) return nearMiss(next, stage);
       return finish(next, "not_yet", "answer");
     }
+    case "recall":
+      throw new Error("Only a question without a lesson gets there");
   }
+}
+
+/**
+ * The same for a question with no lesson, a grown-up's own. A miss gets the
+ * hint. After a second, or "I don't know", Dunno says the answer and asks once
+ * more in the other wording. Tapped or spoken is no different, as there is
+ * nothing to prove it with. It is done within 4 answers, or 5 when the machine
+ * failed once.
+ */
+export function advancePlain(
+  item: Item,
+  ask: Ask,
+  verdict: Answered
+): { item: Item; feedback: Feedback } {
+  const { stage } = item;
+  if (stage.at !== "ask" && stage.at !== "recall") {
+    throw new Error("That question has no such step");
+  }
+  // Nobody could judge it, which is no different here.
+  if (
+    verdict === "no_mic" ||
+    verdict === "failed" ||
+    verdict === "unclear" ||
+    verdict === "unheard"
+  ) {
+    return advance(item, ask, verdict, 0);
+  }
+  const isRight = verdict === "right";
+  if (stage.at === "recall") {
+    return isRight
+      ? finish(item, "learned", "yes")
+      : finish(item, "not_yet", "answer");
+  }
+  if (isRight) {
+    const isKnown = stage.tries === 0 && !item.isRedo;
+    return finish(item, isKnown ? "knew" : "learned", "yes");
+  }
+  return stage.tries === 0 && verdict !== "dont_know"
+    ? to(item, { at: "ask", tries: 1 }, "hint")
+    : to(item, { at: "recall" }, "answer");
 }
 
 /**
  * What to put to the child now. `expected` comes with it for the judge, so the
  * server must take it off before anything goes to an iPad.
  */
-export function currentAsk(q: Question, item: Item): Ask {
+export function currentAsk(q: PlainQuestion, item: Item): Ask {
   const { stage } = item;
+  if (stage.at === "done") throw new Error("That question is finished");
+  if (stage.at === "ask" || stage.at === "recall") {
+    const { passage, picture, expected, hearFirst } = q;
+    const { choices, quietChoices } = q;
+    // The second time, not the way they have just missed it in.
+    const isOther = (item.wording === 1) !== (stage.at === "recall");
+    return {
+      say: isOther ? q.otherWay : q.say,
+      expected,
+      ...(passage !== undefined && { passage }),
+      ...(picture !== undefined && { picture }),
+      ...(hearFirst !== undefined && { hearFirst }),
+      ...(choices !== undefined && { choices }),
+      ...(quietChoices !== undefined && { quietChoices }),
+    };
+  }
+  if (!hasLesson(q)) throw new Error("That question has only itself to ask");
   switch (stage.at) {
-    case "ask": {
-      const { passage, picture, expected, hearFirst } = q;
-      const { choices, quietChoices } = q;
-      return {
-        say: item.wording === 1 ? q.otherWay : q.say,
-        expected,
-        ...(passage !== undefined && { passage }),
-        ...(picture !== undefined && { picture }),
-        ...(hearFirst !== undefined && { hearFirst }),
-        ...(choices !== undefined && { choices }),
-        ...(quietChoices !== undefined && { quietChoices }),
-      };
-    }
     case "prove":
       if (!q.prove) throw new Error("That question has nothing to prove");
       return q.prove;
@@ -213,7 +261,5 @@ export function currentAsk(q: Question, item: Item): Ask {
       if (!check) throw new Error("That question has no such check");
       return check;
     }
-    case "done":
-      throw new Error("That question is finished");
   }
 }

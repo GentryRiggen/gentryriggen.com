@@ -37,6 +37,17 @@ export const HOLD_MS = 53_000;
 /** How long the same answer, sent again, waits for the first one to finish. */
 export const RETRY_WAIT_MS = HOLD_MS + 5_000;
 
+/**
+ * Writing a set, and looking it over: requests of their own, with nobody
+ * waiting but a grown-up who is told that it takes a while. Another question
+ * in place of one is written and looked over in one go. Each fits in the
+ * function's time and in SET_PATIENCE_MS.
+ */
+export const DRAFT_MS = 95_000;
+export const LOOK_OVER_MS = 45_000;
+export const ANOTHER_MS = 35_000;
+export const ANOTHER_LOOK_MS = 25_000;
+
 /** Any one call to the bucket. It runs beside the hearing, not after it. */
 export const CLIP_MS = 5_000;
 

@@ -9,8 +9,8 @@ import type {
 } from "../api";
 import type { Stage } from "../round/machine";
 import type { Ask, Levels, Question } from "../types";
-import { newClientId, type QuizApi } from "./api";
-import type { ParentApi, ParentReply } from "./parentApi";
+import { newClientId, type Failure, type QuizApi } from "./api";
+import type { ParentApi, ParentFailure, ParentReply } from "./parentApi";
 import { gradeOf, SKILL_NAMES } from "./parentWords";
 
 // A round the grown-up plays to try things. Where it has got to is only ever
@@ -239,8 +239,8 @@ export function createPractice(
     Array.from(listeners).forEach((notify) => notify());
   }
 
-  const fail = (reply: Exclude<ParentReply<unknown>, { ok: true }>) =>
-    ({ ok: false, why: reply.why }) as const;
+  const fail = ({ why }: ParentFailure): { ok: false } & Failure =>
+    why === "offline" ? { ok: false, why } : { ok: false, why };
 
   async function go(kidId: string, to: TryState) {
     const reply = await api.tryShow(to);

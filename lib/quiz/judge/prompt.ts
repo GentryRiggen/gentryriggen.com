@@ -115,7 +115,7 @@ export function withoutNames(said: string, names: readonly string[]): string {
 }
 
 /** On one line, and with nothing that could close the block it goes in. */
-const contained = (said: string) =>
+export const contained = (said: string) =>
   said
     .replace(/</g, "‹")
     .replace(/>/g, "›")
@@ -133,11 +133,36 @@ function expectations({ expected }: Ask): string[] {
     return [
       `Accepted answers, for example: ${expected.accept.join(" | ")}`,
       `A right answer must: ${expected.mustInclude}`,
-      `Common mistakes: ${expected.commonMistakes.join(" | ")}`,
+      // A grown-up's own question may have none.
+      ...(expected.commonMistakes.length > 0
+        ? [`Common mistakes: ${expected.commonMistakes.join(" | ")}`]
+        : []),
     ];
   }
   // A tap is one of the choices, and reading aloud is counted word by word.
   throw new Error("Code judges that one");
+}
+
+/**
+ * The same ask with the children's names out of it. Only for a grown-up's own
+ * questions: in ours, a "Rose" or a "Bill" is somebody in a story.
+ */
+export function askWithoutNames(ask: Ask, names: readonly string[]): Ask {
+  const plain = (text: string) => withoutNames(text, names);
+  const { expected } = ask;
+  return {
+    ...ask,
+    say: plain(ask.say),
+    expected:
+      expected.kind === "phrase" || expected.kind === "open"
+        ? {
+            ...expected,
+            accept: expected.accept.map(plain),
+            mustInclude: plain(expected.mustInclude),
+            commonMistakes: expected.commonMistakes.map(plain),
+          }
+        : expected,
+  };
 }
 
 /**

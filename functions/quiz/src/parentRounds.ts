@@ -7,8 +7,9 @@ import type {
 } from "@/lib/quiz/api";
 import { pageOf } from "@/lib/quiz/curriculum";
 import { CLIP_DAYS } from "./clips";
-import type { AnswerDoc, App, Family, RoundDoc } from "./db";
+import type { AnswerDoc, App, Family, RoundDoc, StoredItem } from "./db";
 import { Refusal } from "./http";
+import { leftBehind } from "./questions";
 import { lostOne } from "./record";
 import { resultOf } from "./review";
 
@@ -49,15 +50,16 @@ function toCheck(round: RoundDoc): number | null {
 }
 
 /** null when there is none, or nothing left of it to hear. */
-function bestAnswer({ best }: RoundDoc, now: number): BestAnswer | null {
-  const about = best && pageOf(best.questionId)?.about;
+function bestAnswer({ best, items }: RoundDoc, now: number): BestAnswer | null {
+  const item = items.find(({ questionId }) => questionId === best?.questionId);
+  const about = item && leftBehind(item)?.about;
   if (!best || !about || now - best.at > CLIP_LIVES_MS) return null;
   return { answerId: best.answerId, about };
 }
 
 /** What it is about and the answer to that, without the drawing. */
-function aboutOf(questionId: string) {
-  const found = pageOf(questionId);
+function aboutOf(item: StoredItem) {
+  const found = leftBehind(item);
   return found && { about: found.about, page: found.page };
 }
 
@@ -104,7 +106,8 @@ function summary(id: string, round: RoundDoc, now: number): RoundSummary {
       isGone: item.isGone === true,
       isCutOff: item.isCutOff === true,
       earlier: item.earlier ?? [],
-      ...aboutOf(item.questionId),
+      ...(item.own && { set: item.own.set }),
+      ...aboutOf(item),
     })),
   };
 }

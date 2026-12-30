@@ -42,8 +42,12 @@ export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   return parsed.data;
 }
 
-export function jsonBody<T>(request: ApiRequest, schema: z.ZodType<T>): T {
-  if (request.body.length > MAX_JSON_BYTES) throw new Refusal(400, "too_big");
+export function jsonBody<T>(
+  request: ApiRequest,
+  schema: z.ZodType<T>,
+  most = MAX_JSON_BYTES
+): T {
+  if (request.body.length > most) throw new Refusal(400, "too_big");
   let value: unknown;
   try {
     value = JSON.parse(request.body.toString("utf8"));

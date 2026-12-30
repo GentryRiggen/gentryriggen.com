@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PATIENCE_MS } from "@/lib/quiz/api";
+import { SET_PATIENCE_MS } from "@/lib/quiz/sets";
 import * as budget from "../src/budget";
 
 /** Reading and writing the database, before and after. Generous. */
@@ -35,4 +36,17 @@ it("is what deploy.sh asks Google for", () => {
   );
   expect(script).toContain(` --max-instances=${maxInstances}\n`);
   expect(script).not.toContain("--min-instances=");
+});
+
+it("gives up on a set before the page does, and before Google does", () => {
+  const { DRAFT_MS, LOOK_OVER_MS, ANOTHER_MS, ANOTHER_LOOK_MS } = budget;
+  for (const all of [
+    DRAFT_MS,
+    // What Claude says without the key, and whether that is the same.
+    2 * LOOK_OVER_MS,
+    ANOTHER_MS + 2 * ANOTHER_LOOK_MS,
+  ]) {
+    expect(all + DATABASE_MS).toBeLessThan(SET_PATIENCE_MS);
+  }
+  expect(SET_PATIENCE_MS).toBeLessThan(budget.MACHINE.timeoutSeconds * 1000);
 });

@@ -42,6 +42,8 @@ export interface Question<T> {
   schema: z.ZodType<T>;
   key: string;
   timeoutMs: number;
+  /** MAX_TOKENS, unless there is more to write. */
+  maxTokens?: number;
   /** A stand-in for OpenRouter, in tests. */
   url?: string;
 }
@@ -123,7 +125,7 @@ export async function askClaude<T>(question: Question<T>): Promise<Reply<T>> {
           data_collection: "deny",
         },
         reasoning: { effort: "low", exclude: true },
-        max_tokens: MAX_TOKENS,
+        max_tokens: question.maxTokens ?? MAX_TOKENS,
         plugins: PLUGINS,
         response_format: {
           type: "json_schema",

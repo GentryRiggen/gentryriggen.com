@@ -4,6 +4,7 @@ import { removeAll } from "./clips";
 import type { App, Family, KidDoc } from "./db";
 import { deleteAll } from "./db";
 import { Refusal } from "./http";
+import { leaveSets } from "./sets";
 
 export type KidFields = Pick<KidDoc, "name" | "color" | "levels">;
 
@@ -78,6 +79,7 @@ export async function deleteKid(app: App, home: Family, kidId: string) {
   if (!isThere) return;
   await deleteAll(app.db, home.rounds.where("kidId", "==", kidId));
   await deleteAll(app.db, home.answers.where("kidId", "==", kidId));
+  await leaveSets(app, home, kidId);
   await deleteAll(app.db, home.seen(kidId));
   await removeAll(app.clips, `${home.id}/${kidId}/`);
   await ref.delete();
