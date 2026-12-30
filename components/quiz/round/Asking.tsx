@@ -14,7 +14,7 @@ interface AskingProps extends AskedProps {
 }
 
 const SIDE = "contents dunno-wide:flex dunno-wide:min-h-0 dunno-wide:flex-col";
-const PART = `flex shrink-0 flex-col gap-6 pt-7 dunno-wide:gap-4 ${EDGES}`;
+const PART = `flex shrink-0 flex-col gap-6 pt-7 dunno-wide:gap-4 dunno-short:pt-6 ${EDGES}`;
 const PUSHED_UP =
   "dunno-wide:min-h-0 dunno-wide:overflow-y-auto dunno-wide:overscroll-contain";
 
