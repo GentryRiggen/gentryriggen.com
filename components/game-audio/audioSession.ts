@@ -3,7 +3,11 @@ import {
   type StoredSetting,
 } from "@/components/ship-builder/hooks/createStoredSetting";
 
-export type SessionType = "ambient" | "playback";
+/**
+ * "auto" is the browser's own: it goes back to that on a page that needs the
+ * microphone next, which iOS refuses in either of the others.
+ */
+export type SessionType = "ambient" | "playback" | "auto";
 
 /**
  * "Play sound on silent", remembered per device (default off). Off keeps the
