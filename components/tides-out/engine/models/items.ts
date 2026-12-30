@@ -17,6 +17,7 @@ import {
   limb,
   noise,
   patchy,
+  rise,
   plain,
   rope,
   ROPE,
@@ -726,9 +727,6 @@ function jobpost(): Model {
   }
   return { body: s.done({ cell: 0.28, grain: 0.3 }), glow: glow.bare() };
 }
-
-/** How high a ramp is, `k` of the way up it: every ramp in the game. */
-export const rise = (k: number) => 0.55 * k * k + 0.45 * k;
 
 /** Planks on a frame of driftwood and barrels, bent as `rise` goes. */
 function rampOf(

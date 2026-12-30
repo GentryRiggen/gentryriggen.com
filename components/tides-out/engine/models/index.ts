@@ -1,14 +1,16 @@
-import type { DriverId, SecretId } from "@/lib/tides-out/ids";
-import { DRIVER_IDS, SECRET_IDS } from "@/lib/tides-out/ids";
 import { LANDMARK_IDS, type LandmarkId } from "@/lib/tides-out/landmarks";
+import { archreef, galleonribs, temple } from "./coral";
+import { deeppool, lighthouse, plugrim } from "./home";
 import { rock, Sculpt, type Model } from "./kit";
+import { buildDriver } from "./drivers";
 import { buildItem, ITEM_IDS, type ItemId } from "./items";
 import { buildProp } from "./props";
 import { THIEF_SEAT } from "./rivals";
+import { buildTopper } from "./toppers";
 
 /** Everything that stands, lies or rides on the sea bed. */
 export type { Model } from "./kit";
-export { buildItem, buildProp, ITEM_IDS, THIEF_SEAT };
+export { buildDriver, buildItem, buildProp, buildTopper, ITEM_IDS, THIEF_SEAT };
 export type { ItemId };
 
 const stub = (): Model => ({
@@ -16,7 +18,12 @@ const stub = (): Model => ({
 });
 const stubs = <T extends string>(ids: readonly T[]) =>
   Object.fromEntries(ids.map((id) => [id, stub])) as Record<T, () => Model>;
-export const buildLandmark: Record<LandmarkId, () => Model> =
-  stubs(LANDMARK_IDS);
-export const buildTopper: Record<SecretId, () => Model> = stubs(SECRET_IDS);
-export const buildDriver: Record<DriverId, () => Model> = stubs(DRIVER_IDS);
+export const buildLandmark: Record<LandmarkId, () => Model> = {
+  ...stubs(LANDMARK_IDS),
+  lighthouse,
+  plugrim,
+  deeppool,
+  temple,
+  archreef,
+  galleonribs,
+};

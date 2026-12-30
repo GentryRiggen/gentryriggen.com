@@ -218,7 +218,12 @@ function braincoral(): Model {
     bend(blob(2, 8, 0.12, 0.9), (v) => {
       v.multiplyScalar(0.95 + 0.07 * smooth(0.1, 0.7, groove(v.x, v.y, v.z)));
     }),
-    (c, x, y, z) => c.lerpColors(a, b, smooth(0.1, 0.65, groove(x, y, z))),
+    (c, x, y, z) =>
+      c.lerpColors(
+        a,
+        b,
+        smooth(0.1, 0.65, groove(x / 1.8, y / 1.45, z / 1.75))
+      ),
     [0, 0.45, 0],
     [1.8, 1.45, 1.75]
   );
