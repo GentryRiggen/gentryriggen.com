@@ -693,6 +693,11 @@ export interface RigBox extends Omit<BoxPart, "color"> {
   paint: "mast" | "bottom" | number;
 }
 
+/** A rig part's curved surface (`Skin`), painted as a spar is. */
+export interface RigSkin extends Omit<Skin, "color" | "grime"> {
+  paint: "mast" | "bottom" | number;
+}
+
 /**
  * A part of her that the scene moves on its own (the Endurance's masts,
  * yards, bowsprit, wheel and rudder): its own small mesh in a group whose
@@ -711,6 +716,8 @@ export interface RigPart {
    *  foremast falls with its sails set; her flag and its skull). */
   sails?: Sail[];
   prisms?: Prism[];
+  /** Curved surfaces (the Ice Cream Ship's scoops). */
+  skins?: RigSkin[];
   /** Not there until the scene shows it (her broken planks). */
   hidden?: true;
 }

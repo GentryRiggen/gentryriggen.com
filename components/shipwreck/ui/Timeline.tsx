@@ -54,6 +54,7 @@ const MARK_ICON: Record<MarkKind, IconName> = {
   gust: "wind",
   sandbar: "sandbar",
   snag: "snag",
+  icecream: "icecream",
   ports: "porthole",
   // The Lexington's first big blast, and the fire.
   fire: "fire",

@@ -614,6 +614,18 @@ export const ARABIA_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
   "lights-out": undefined,
 };
 
+/**
+ * The Ice Cream Ship's hot day: its drips and splats come at the melt's own
+ * times (`meltCues.ts`); a gulp as the sea closes over her.
+ */
+export const ICECREAM_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  "boat-lowered": "davit",
+  "bow-under": "bubble",
+  "stern-under": "gulp",
+  "bow-lands": "thud",
+  "stern-lands": "thud",
+};
+
 /** The snag through her, and the river after it; none she steers round. */
 export function arabiaSceneCues(snag: BarCues): { t: number; cue: Cue }[] {
   if (!snag.strikes) return [];
@@ -649,6 +661,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "vasa") return VASA_EVENT_CUES;
   if (ship === "revenge") return REVENGE_EVENT_CUES;
   if (ship === "arabia") return ARABIA_EVENT_CUES;
+  if (ship === "icecream") return ICECREAM_EVENT_CUES;
   if (ship === "lexington") return LEXINGTON_EVENT_CUES;
   if (ship === "winterhaven") return WINTERHAVEN_EVENT_CUES;
   return EVENT_CUES;

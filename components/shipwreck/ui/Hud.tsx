@@ -86,6 +86,7 @@ export function cameraLabel(id: CameraId, shipId: string): string {
   if (id !== "bridge") return CAMERA_LABEL[id];
   if (shipId === "vasa") return "Poop deck";
   if (shipId === "arabia") return "Pilothouse";
+  if (shipId === "icecream") return "Bow";
   return shipId === "revenge" ? "Quarterdeck" : CAMERA_LABEL[id];
 }
 
@@ -772,27 +773,36 @@ export default function Hud({
         )}
       </div>
 
-      {/* Her guns, over the bottom bar (the Queen Anne's Revenge), or what
+      {/* Her guns, over the bottom bar (the Queen Anne's Revenge; the Ice
+          Cream Ship's are full of sprinkles), or what
           another ship has against the kraken. On a wide screen it lies over
           the view, so the rail keeps its room. */}
-      {!hidden && !walking && (ship.id === "revenge" || ship.kraken) && (
-        <div className="relative flex justify-center">
-          {/* Clear of two rows of timeline marks; on a sideways phone,
+      {!hidden &&
+        !walking &&
+        (ship.id === "revenge" || ship.id === "icecream" || ship.kraken) && (
+          <div className="relative flex justify-center">
+            {/* Clear of two rows of timeline marks; on a sideways phone,
               beside Water and under the caption. */}
-          <div className="flex gap-2 pt-2 sm:absolute sm:bottom-12 short:-bottom-4 short:left-[calc(5.75rem+max(1rem,env(safe-area-inset-left)))] short:pt-0">
-            {ship.id === "revenge" && <FlagButton />}
-            {onKraken &&
-              !ship.kraken &&
-              canMeetKraken(ship) &&
-              krakenShipOf(ship.id)?.isInHerRun && (
-                <KrakenButton onKraken={onKraken} />
-              )}
-            <CannonButton
-              defence={ship.kraken ? krakenShipOf(ship.id)?.defence : undefined}
-            />
+            <div className="flex gap-2 pt-2 sm:absolute sm:bottom-12 short:-bottom-4 short:left-[calc(5.75rem+max(1rem,env(safe-area-inset-left)))] short:pt-0">
+              {ship.id === "revenge" && <FlagButton />}
+              {onKraken &&
+                !ship.kraken &&
+                canMeetKraken(ship) &&
+                krakenShipOf(ship.id)?.isInHerRun && (
+                  <KrakenButton onKraken={onKraken} />
+                )}
+              <CannonButton
+                defence={
+                  ship.kraken
+                    ? krakenShipOf(ship.id)?.defence
+                    : ship.id === "icecream"
+                      ? "sprinkles"
+                      : undefined
+                }
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Bottom bar: play, speeds, the timeline. */}
       <div

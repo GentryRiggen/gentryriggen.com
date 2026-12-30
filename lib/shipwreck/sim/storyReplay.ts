@@ -70,7 +70,7 @@ export function createStoryReplayRunner(
       : {}),
     // The car fire's real tow: the rough seas of her last morning.
     ...(story.calmTow ? { calmTow: false } : {}),
-    ...(story.cause === "snag"
+    ...(story.cause === "snag" || story.cause === "melt"
       ? { slowIn: false, steerClear: false, doorsClosed: false }
       : {}),
     // The sandbar's real evening: low water, her speed, onto the bar.

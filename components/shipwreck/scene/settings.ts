@@ -1149,6 +1149,33 @@ export const QUARRY_DAYLIGHT: DaylightLook = {
   clearToM: 10.7,
 };
 
+/**
+ * The hottest afternoon ever (the Ice Cream Ship's; ours): a deep blue
+ * sky, a high sun and a warm turquoise lagoon over pale sand.
+ */
+export const LAGOON_DAYLIGHT: DaylightLook = {
+  ...LUSITANIA_DAYLIGHT,
+  zenith: [0.05, 0.24, 0.7],
+  hazeDensity: 0.00002,
+  seaDeep: [0.006, 0.12, 0.14],
+  seaScatter: [0.012, 0.17, 0.165],
+  seaUnder: [0.24, 0.62, 0.58],
+  deepWater: "#0f6f74",
+  underDensity: [0.007, 0.011],
+  sunUnder: "#bdf5ea",
+  shafts: [0.6, 0.95, 0.85],
+  floor: "#e6d9b4",
+  caustics: 0.2,
+  sunColor: 0xfff1d6,
+  sunIntensity: 4.1,
+  skyColor: 0xbfdcff,
+  skyGround: 0x6aa6a4,
+  skyIntensity: 1.15,
+  ripple: 0.26,
+  clouds: 0.07,
+  mirror: 0.6,
+};
+
 export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
   titanic: {
     timeOfDay: "night",
@@ -1627,6 +1654,17 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     iceberg: false,
     headingDeg: PARKVILLE_HEADING_DEG,
     daylight: MISSOURI_DAYLIGHT,
+  },
+  // The hottest afternoon ever (ours): the sun high off her starboard bow.
+  icecream: {
+    timeOfDay: "afternoon",
+    sun: { elevationDeg: 52, azimuthDeg: 135 },
+    fog: "#cfeaf2",
+    underwaterFog: "#2aa0a0",
+    coast: false,
+    iceberg: false,
+    headingDeg: 90,
+    daylight: LAGOON_DAYLIGHT,
   },
 };
 

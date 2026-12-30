@@ -7,6 +7,7 @@ import { getShip } from "@/lib/shipwreck/ships";
 import {
   fullNameOf,
   MADE_UP,
+  madeUpWords,
   SAILING_TODAY,
   shortNameOf,
 } from "@/lib/shipwreck/ships/names";
@@ -40,7 +41,7 @@ export function shipLabel(id: ShipId): string {
   const s = getShip(id);
   const length = Math.round(s.loa);
   return MADE_UP.has(id)
-    ? `Ship: ${fullNameOf(s)}, a made-up ship from a film, ${length} metres long`
+    ? `Ship: ${fullNameOf(s)}, ${madeUpWords(id)}, ${length} metres long`
     : `Ship: ${fullNameOf(s)}, ${s.year}, ${length} metres long${SAILING_TODAY.has(id) ? ", sailing today" : ""}`;
 }
 
@@ -348,11 +349,14 @@ function ShipCard({ id, chosen, wide, onPick, register }: ShipCardProps) {
         {MADE_UP.has(id) && (
           <span
             role="img"
-            aria-label="A made-up ship from a film"
+            aria-label={`A${madeUpWords(id).slice(1)}`}
             data-testid={`shipwreck-made-up-${id}`}
             className="inline-flex shrink-0"
           >
-            <Icon name="film-strip" className="size-4" />
+            <Icon
+              name={id === "icecream" ? "icecream" : "film-strip"}
+              className="size-4"
+            />
           </span>
         )}
         {shortNameOf(getShip(id))}

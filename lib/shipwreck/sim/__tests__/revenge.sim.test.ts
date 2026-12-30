@@ -98,6 +98,7 @@ describe("the Queen Anne's Revenge", () => {
     winterhaven: "sank",
     tokio: "floated",
     arabia: "sank",
+    icecream: "sank",
   };
 
   it("plays to an end in every other wreck", () => {

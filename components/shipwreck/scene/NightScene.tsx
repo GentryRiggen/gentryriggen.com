@@ -66,6 +66,8 @@ import RevengeShip from "./revenge/RevengeShip";
 import SandbarScene from "./revenge/SandbarScene";
 import ArabiaShip from "./arabia/ArabiaShip";
 import SnagScene from "./arabia/SnagScene";
+import IceCreamShip from "./icecream/IceCreamShip";
+import MeltScene from "./icecream/MeltScene";
 import AirRaid from "./AirRaid";
 import CoralFleet from "./CoralFleet";
 import CoralSea from "./CoralSea";
@@ -478,6 +480,31 @@ export default function NightScene({
             spec={spec}
             story={story}
             day={day}
+            isLow={quality === "low"}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {/* The hot day (the Ice Cream Ship's, or a ship in it): puddles,
+            little cones, the umbrella, the chocolate. */}
+        {story === "icecream" && (
+          <MeltScene
+            key={`melt-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            isLow={quality === "low"}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {/* Her scoops, her cherry, her penguins and her sprinkles, in any
+            story. */}
+        {spec.id === "icecream" && (
+          <IceCreamShip
+            key={`icecream-${story}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            story={story}
             isLow={quality === "low"}
             reducedMotion={reducedMotion}
           />

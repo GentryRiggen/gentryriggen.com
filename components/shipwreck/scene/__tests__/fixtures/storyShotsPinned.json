@@ -4142,5 +4142,127 @@
   ],
   "fitzgerald/arabia/afloat/snag-rest/2400": [
     -155.968, 60.078, -139.536, 38.499, 34.33, 10.806
+  ],
+  "icecream/icecream/listing/melt-sail/40": [74.31, 15, 54.244, 30, 8, 12],
+  "icecream/icecream/broken/melt-drip/2400": [
+    63.45, 11, 41.633, 31.981, 8.4, 11.722
+  ],
+  "icecream/icecream/afloat/melt-cherry/40": [
+    50.576, 20, 43.442, 32.398, 10, 14.692
+  ],
+  "icecream/icecream/listing/melt-boats/2400": [
+    16.318, 13, 58.355, 30.278, 7, 13.981
+  ],
+  "icecream/icecream/broken/melt-slide/40": [
+    65.275, 14, 47.436, 37.349, 7, 13.997
+  ],
+  "icecream/icecream/afloat/melt-soup/2400": [71.773, 24, 50.562, 30, 4, 12],
+  "titanic/icecream/listing/melt-sail/40": [
+    316.999, 97.155, 285.616, 30, 51.816, 12
+  ],
+  "titanic/icecream/broken/melt-drip/2400": [
+    246.653, 71.247, 203.934, 42.828, 54.407, 10.197
+  ],
+  "titanic/icecream/afloat/melt-cherry/40": [
+    163.272, 129.54, 215.652, 45.532, 64.77, 29.439
+  ],
+  "titanic/icecream/listing/melt-boats/2400": [
+    -58.617, 84.201, 312.243, 31.803, 45.339, 24.828
+  ],
+  "titanic/icecream/broken/melt-slide/40": [
+    258.476, 90.678, 241.516, 77.602, 45.339, 24.932
+  ],
+  "titanic/icecream/afloat/melt-soup/2400": [
+    300.565, 155.448, 261.763, 30, 25.908, 12
+  ],
+  "carpathia/icecream/listing/melt-sail/40": [
+    212.327, 61.721, 185.825, 30, 32.918, 12
+  ],
+  "carpathia/icecream/broken/melt-drip/2400": [
+    167.637, 45.262, 133.933, 38.149, 34.564, 10.855
+  ],
+  "carpathia/icecream/afloat/melt-cherry/40": [
+    114.666, 82.295, 141.377, 39.867, 41.148, 23.079
+  ],
+  "carpathia/icecream/listing/melt-boats/2400": [
+    -26.297, 53.492, 202.74, 31.145, 28.803, 20.149
+  ],
+  "carpathia/icecream/broken/melt-slide/40": [
+    175.148, 57.607, 157.808, 60.241, 28.803, 20.215
+  ],
+  "carpathia/icecream/afloat/melt-soup/2400": [
+    201.887, 98.754, 170.671, 30, 16.459, 12
+  ],
+  "concordia/icecream/listing/melt-sail/40": [
+    304.06, 92.775, 273.281, 30, 49.48, 12
+  ],
+  "concordia/icecream/broken/melt-drip/2400": [
+    236.886, 68.035, 195.281, 42.25, 51.954, 10.278
+  ],
+  "concordia/icecream/afloat/melt-cherry/40": [
+    157.264, 123.7, 206.471, 44.832, 61.85, 28.653
+  ],
+  "concordia/icecream/listing/melt-boats/2400": [
+    -54.622, 80.405, 298.707, 31.722, 43.295, 24.25
+  ],
+  "concordia/icecream/broken/melt-slide/40": [
+    248.176, 86.59, 231.169, 75.456, 43.295, 24.349
+  ],
+  "concordia/icecream/afloat/melt-soup/2400": [
+    288.368, 148.44, 250.503, 30, 24.74, 12
+  ],
+  "normandie/icecream/listing/melt-sail/40": [
+    354.796, 109.95, 321.651, 30, 58.64, 12
+  ],
+  "normandie/icecream/broken/melt-drip/2400": [
+    275.186, 80.63, 229.211, 44.517, 61.572, 9.96
+  ],
+  "normandie/icecream/afloat/melt-cherry/40": [
+    180.823, 146.6, 242.472, 47.578, 73.3, 31.736
+  ],
+  "normandie/icecream/listing/melt-boats/2400": [
+    -70.287, 95.29, 351.784, 32.04, 51.31, 26.517
+  ],
+  "normandie/icecream/broken/melt-slide/40": [
+    288.566, 102.62, 271.742, 83.871, 51.31, 26.635
+  ],
+  "normandie/icecream/afloat/melt-soup/2400": [
+    336.198, 175.92, 294.656, 30, 29.32, 12
+  ],
+  "heritage/icecream/listing/melt-sail/40": [
+    125.268, 32.25, 102.825, 30, 17.2, 12
+  ],
+  "heritage/icecream/broken/melt-drip/2400": [
+    101.917, 23.65, 75.711, 34.258, 18.06, 11.402
+  ],
+  "heritage/icecream/afloat/melt-cherry/40": [
+    74.239, 43, 79.601, 35.156, 21.5, 17.789
+  ],
+  "heritage/icecream/listing/melt-boats/2400": [
+    0.584, 27.95, 111.664, 30.598, 15.05, 16.258
+  ],
+  "heritage/icecream/broken/melt-slide/40": [
+    105.841, 30.1, 88.186, 45.801, 15.05, 16.293
+  ],
+  "heritage/icecream/afloat/melt-soup/2400": [
+    119.813, 51.6, 94.907, 30, 8.6, 12
+  ],
+  "fitzgerald/icecream/listing/melt-sail/40": [
+    270.063, 81.266, 240.869, 30, 43.342, 12
+  ],
+  "fitzgerald/icecream/broken/melt-drip/2400": [
+    211.222, 59.595, 172.545, 40.73, 45.509, 10.492
+  ],
+  "fitzgerald/icecream/afloat/melt-cherry/40": [
+    141.477, 108.355, 182.347, 42.992, 54.177, 26.587
+  ],
+  "fitzgerald/icecream/listing/melt-boats/2400": [
+    -44.124, 70.431, 263.141, 31.508, 37.924, 22.73
+  ],
+  "fitzgerald/icecream/broken/melt-slide/40": [
+    221.111, 75.849, 203.981, 69.817, 37.924, 22.817
+  ],
+  "fitzgerald/icecream/afloat/melt-soup/2400": [
+    256.317, 130.026, 220.917, 30, 21.671, 12
   ]
 }

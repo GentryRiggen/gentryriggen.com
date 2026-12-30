@@ -213,7 +213,10 @@ export type FindLook =
   /** Toys out of the Tokio Express's container, drawn giant. */
   | "toyBrick"
   | "toyOctopus"
-  | "toyDragon";
+  | "toyDragon"
+  /** An ice cream cone and a spoon, both giant (the Ice Cream Ship's). */
+  | "cone"
+  | "spoon";
 
 /** A real thing on or by her wreck, with one sourced fact (R4, R21). */
 export interface DiveFind {

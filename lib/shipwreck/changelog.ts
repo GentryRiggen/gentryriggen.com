@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.104.0",
+    date: "2026-12-30",
+    title: "The Ice Cream Ship",
+    highlights: [
+      "A new ship made of waffle cone! She has three giant scoops, a cherry, a milkshake and a penguin for a captain",
+      "Uh-oh, it's the hottest day ever. Drip, drip, drip! Watch her melt: the cherry pops off, the penguins jump in, and the mint scoop goes SPLAT",
+      "Fire the sprinkles! She has sprinkle cannons, and you can fire them as often as you like",
+      "What if it was cloudy? What if she had a giant umbrella? What if she was dipped in chocolate? Find out what saves her",
+      "Any ship can have a hot day. Even the Titanic can go soggy",
+      "Dive down to find five ice cream things in the sand, and paint her as a new flavour",
+      "For grown-ups: she's made up, but the US Navy really did have floating ice cream factories in the Second World War. The facts on the dive are real",
+    ],
+  },
+  {
     version: "1.103.0",
     date: "2026-12-29",
     title: "How the Arabia got stuck in the mud",

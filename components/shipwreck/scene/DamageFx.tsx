@@ -154,7 +154,9 @@ export default function DamageFx({
       new WakeFx(spec, hull),
       new HoleJets(spec, hull),
       // An open wooden hull lets her air out through her gratings.
-      ...(spec.id === "revenge" || spec.id === "arabia"
+      ...(spec.id === "revenge" ||
+      spec.id === "arabia" ||
+      spec.id === "icecream"
         ? []
         : [new AirBursts(spec, hull)]),
       new HitBursts(spec, hull),

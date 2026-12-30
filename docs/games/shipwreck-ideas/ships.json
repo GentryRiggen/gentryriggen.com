@@ -86,7 +86,9 @@
     "kind": "Almost real",
     "text": "The US Navy really had a floating ice cream factory. It wasn’t made of waffle cone, but this one is.",
     "drawing": "icecream.webp",
-    "photos": []
+    "photos": [],
+    "built": "1.104.0",
+    "gameId": "icecream"
   },
   {
     "id": "nautilus",

@@ -40,8 +40,9 @@ describe("any ship in any wreck (crossover specs)", () => {
     // Her spaces as built (the Lexington's bulkheads to her hangar deck:
     // her own story's second-deck tops were her own wreck's).
     const asBuilt = host.compartmentsIntact ?? host.compartments;
-    if (wreck === "winterhaven")
-      // Stripped bare in the $1 Yacht's lake (`quarry.ts`), else the same.
+    if (wreck === "winterhaven" || wreck === "icecream")
+      // Stripped bare in the $1 Yacht's lake (`quarry.ts`), and in the hot
+      // sun as the Ice Cream Ship, else the same.
       expect(spec.compartments).toEqual(strippedRooms(asBuilt));
     else expect(spec.compartments).toBe(asBuilt);
     expect(spec.stations).toBe(host.stations);
@@ -60,7 +61,7 @@ describe("any ship in any wreck (crossover specs)", () => {
     // The Arabia's river is as deep for a guest's draught as for hers.
     const snag = story.snag && snagFor(host, story.snag);
     expect(spec.seaDepthM).toBe(
-      wreck === "winterhaven"
+      wreck === "winterhaven" || wreck === "icecream"
         ? lakeDepthFor(host, story)
         : (bar?.floorM ?? snag?.floorM ?? story.seaDepthM)
     );
@@ -124,7 +125,9 @@ describe("any ship in any wreck (crossover specs)", () => {
       // The sandbar's are the tide, her speed and her way round it.
       spec.cause !== "sandbar" &&
       // The snag's are her speed, her way round it and her walls.
-      spec.cause !== "snag"
+      spec.cause !== "snag" &&
+      // The hot day's are the clouds, the umbrella and the chocolate.
+      spec.cause !== "melt"
     )
       expect(real.length).toBeGreaterThan(0);
     for (const id of real) expect(spots).toContain(id);

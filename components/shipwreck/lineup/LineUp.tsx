@@ -509,7 +509,7 @@ export default function LineUp({
               <div className="pr-10 short:min-w-0 short:flex-1 short:pr-0">
                 <h3 className="flex items-center gap-2 text-xl font-semibold">
                   {words.madeUp && (
-                    <span role="img" aria-label="A made-up ship from a film">
+                    <span role="img" aria-label="A made-up ship">
                       <Icon name="film-strip" className="size-5" />
                     </span>
                   )}

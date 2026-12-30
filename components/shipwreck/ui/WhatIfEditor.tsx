@@ -53,6 +53,8 @@ import {
   SANDBAR_TOGGLES,
   sandbarChoiceText,
   SNAG_TOGGLES,
+  MELT_TOGGLES,
+  meltChoiceText,
   snagChoiceText,
   gustTogglesFor,
   STRIKE_TOGGLES,
@@ -425,6 +427,24 @@ function wordsOf(spec: ShipSpec) {
         icon: "wind" as const,
         go: "Go: start the afternoon with these choices",
       };
+    case "melt":
+      // The hot day (the Ice Cream Ship's, or a ship in it): three
+      // switches (the sun, the umbrella, the chocolate).
+      return {
+        lead:
+          spec.id === "icecream"
+            ? "The hot sun melted her into soup. What would have saved her?"
+            : `It was so hot that the Ice Cream Ship melted here. What if the ${spec.name} came along instead?`,
+        group: "Her hull",
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. When she melts, soggy holes open all along her.`,
+        note: "Stern ← · → Bow.",
+        real: "Like the hot day",
+        realAria:
+          "Like the hot day: blazing sun, no umbrella, and no chocolate",
+        clear: "",
+        icon: "icecream" as const,
+        go: "Go: start the hot day with these choices",
+      };
     case "snag":
       // The snag (the Arabia's evening, or a ship in it): three switches
       // (her speed, her way, walls across her hold).
@@ -706,6 +726,9 @@ export default function WhatIfEditor({
   const bar = spec.cause === "sandbar";
   // The snag (the Arabia's story): the same, with her walls for the tide.
   const snag = spec.cause === "snag";
+  // The hot day (the Ice Cream Ship's story): the snag's three switches
+  // with other words (`melt.ts`).
+  const melt = spec.cause === "melt";
   // The airstrike (the Lexington's story): no spots either; her switches
   // are her fuel lines, the torpedoes and her escort's torpedoes.
   const strike = spec.cause === "airstrike";
@@ -727,6 +750,7 @@ export default function WhatIfEditor({
     gust ||
     bar ||
     snag ||
+    melt ||
     strike ||
     carFire ||
     waveOnly;
@@ -985,7 +1009,7 @@ export default function WhatIfEditor({
     !isPlugged &&
     (!gust || (portholesOpen && realBallast && gustsBlow)) &&
     (!bar || (lowWater && fastIn && ontoBar)) &&
-    (!snag || (fastIn && ontoBar && doorsStuck)) &&
+    (!(snag || melt) || (fastIn && ontoBar && doorsStuck)) &&
     (!strike || (fuelFull && torpedoesHit && scuttled)) &&
     (!carFire || (fireStarts && roughTow)) &&
     (!storstad ||
@@ -1049,6 +1073,7 @@ export default function WhatIfEditor({
   else if (gust) count = gustChoiceText(portholesOpen, !realBallast, gustsBlow);
   else if (bar) count = sandbarChoiceText(!lowWater, !fastIn, !ontoBar);
   else if (snag) count = snagChoiceText(!fastIn, !ontoBar, !doorsStuck);
+  else if (melt) count = meltChoiceText(!fastIn, !ontoBar, !doorsStuck);
   else if (strike) count = strikeChoiceText(!fuelFull, torpedoesHit, scuttled);
   else if (carFire) count = carFireChoiceText(!fireStarts, !roughTow);
   else if (leaky) count = leaksChoiceText(spec, ids, isPlugged);
@@ -1585,13 +1610,17 @@ export default function WhatIfEditor({
           </div>
         )}
 
-        {snag && (
+        {(snag || melt) && (
           <div
             role="group"
-            aria-label="Her speed, her way and her walls"
+            aria-label={
+              melt
+                ? "The sun, the umbrella and the chocolate"
+                : "Her speed, her way and her walls"
+            }
             className="flex flex-wrap items-start justify-center gap-3"
           >
-            {SNAG_TOGGLES.map((t) => (
+            {(melt ? MELT_TOGGLES : SNAG_TOGGLES).map((t) => (
               <div
                 key={t.id}
                 className="flex max-w-56 flex-col items-center gap-1"
@@ -2153,7 +2182,7 @@ export default function WhatIfEditor({
                                                     slowIn: !fastIn,
                                                     steerClear: !ontoBar,
                                                   }
-                                                : snag
+                                                : snag || melt
                                                   ? {
                                                       ids: [],
                                                       slowIn: !fastIn,

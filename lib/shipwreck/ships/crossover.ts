@@ -82,7 +82,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
 
   // The $1 Yacht's lake: deeper for a longer guest, and her leaks grow
   // with the guest's skin (both stated rules: `quarry.ts`).
-  const isLeaky = story.cause === "leaky";
+  // (So is the Ice Cream Ship's hot day: any ship in it goes soggy all
+  // over, in a sea that fits her.)
+  const isLeaky = story.cause === "leaky" || story.cause === "melt";
   // The sandbar (the Queen Anne's Revenge's): the same bar, as shallow for
   // her as it was for the story's ship, and her seams by her skin.
   const bar = story.sandbar ? sandbarFor(host, story.sandbar) : undefined;

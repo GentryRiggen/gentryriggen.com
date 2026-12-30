@@ -141,6 +141,7 @@ import {
 } from "./wave";
 
 import { sandbarRun } from "../ships/sandbar";
+import { meltRun } from "../ships/melt";
 import { snagRun } from "../ships/snag";
 
 // Local bindings: global lookups are slow inside test sandboxes (vm).
@@ -429,7 +430,8 @@ export function whatIfSpots(spec: ShipSpec): string[] {
     spec.cause === "airstrike" ||
     spec.cause === "carfire" ||
     spec.cause === "sandbar" ||
-    spec.cause === "snag"
+    spec.cause === "snag" ||
+    spec.cause === "melt"
   )
     return [];
   if (spec.cause === "storm") {
@@ -476,7 +478,8 @@ export function whatIfOpenings(
     spec.cause === "airstrike" ||
     spec.cause === "carfire" ||
     spec.cause === "sandbar" ||
-    spec.cause === "snag"
+    spec.cause === "snag" ||
+    spec.cause === "melt"
   )
     return [...spec.realNight];
   // Adrift (the Carnival Triumph): nothing opens her hull, whatever is
@@ -610,7 +613,8 @@ export function whatIfRealIds(spec: ShipSpec): string[] {
     spec.cause === "airstrike" ||
     spec.cause === "carfire" ||
     spec.cause === "sandbar" ||
-    spec.cause === "snag"
+    spec.cause === "snag" ||
+    spec.cause === "melt"
   )
     return [];
   // An air raid's real spot: where the big bomb struck.
@@ -3568,6 +3572,7 @@ function step(w: World): void {
             w.spec.cause === "airstrike" ||
             w.spec.cause === "sandbar" ||
             w.spec.cause === "snag" ||
+            w.spec.cause === "melt" ||
             w.spec.cause === "leaky") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
@@ -3994,7 +3999,9 @@ export function createSimRunner(
   // A snag story's speed, course and walls (`snagRun`) likewise.
   const bar = sandbarRun(shownSpec, shownOpenings, shownOpts);
   const tree = snagRun(bar.spec, bar.openings, shownOpts);
-  const calmed = calmTowRun(tree.spec, tree.openings, shownOpts);
+  // A hot day's sun, umbrella and chocolate (`meltRun`) likewise.
+  const hot = meltRun(tree.spec, tree.openings, shownOpts);
+  const calmed = calmTowRun(hot.spec, hot.openings, shownOpts);
   const struck = airstrikeRun(calmed.spec, calmed.openings, shownOpts);
   const loaded =
     shownOpts.ballast === true ? withBallast(struck.spec) : struck.spec;

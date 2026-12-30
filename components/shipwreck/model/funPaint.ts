@@ -92,6 +92,11 @@ export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
         ...(part.prisms && {
           prisms: part.prisms.map((p) => ({ ...p, color: retrim(p.color) })),
         }),
+        ...(part.skins && {
+          skins: part.skins.map((s) =>
+            typeof s.paint === "number" ? { ...s, paint: retrim(s.paint) } : s
+          ),
+        }),
       })),
     }),
     // A warship's turrets and gun houses are painted her topsides' colour

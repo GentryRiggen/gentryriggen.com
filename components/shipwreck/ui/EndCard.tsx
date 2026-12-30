@@ -299,7 +299,9 @@ export default function EndCard({
                         : // The wind (the Vasa): her What if is the gusts.
                           cause === "gust"
                           ? "wind"
-                          : cause
+                          : cause === "melt"
+                            ? "icecream"
+                            : cause
                   }
                   className="size-7"
                 />

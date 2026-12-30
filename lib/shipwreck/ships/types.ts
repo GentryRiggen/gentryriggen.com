@@ -39,7 +39,8 @@ export type ShipId =
   | "winterhaven"
   | "tokio"
   | "revenge"
-  | "arabia";
+  | "arabia"
+  | "icecream";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -965,7 +966,10 @@ export interface ShipSpec {
     | "sandbar"
     /** She ran on to a sunken tree in a river: its trunk went through her
      *  planks, and she was on the bed in minutes (the Arabia, `snag`). */
-    | "snag";
+    | "snag"
+    /** Nothing hit her: the hot sun melted her, and her soggy waffle let the
+     *  sea in (the Ice Cream Ship, `melt.ts`). */
+    | "melt";
   /**
    * A snag story's river, tree and speed (`snag.ts`: her way, the tree and
    * what a What if changes are worked out from these). A crossover takes it

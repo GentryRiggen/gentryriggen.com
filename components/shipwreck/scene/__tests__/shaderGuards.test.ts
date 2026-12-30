@@ -13,6 +13,7 @@ import { KRAKEN_ARM_GLSL } from "../kraken/armMesh";
 import { KRAKEN_SEA_GLSL } from "../kraken/krakenSea";
 import { SANDBAR_GLSL } from "../revenge/SandbarScene";
 import { SNAG_GLSL } from "../arabia/SnagScene";
+import { MELT_GLSL } from "../icecream/MeltScene";
 import { DIRT_GLSL } from "../../dig/earthMesh";
 import { FIELD_GLSL } from "../../dig/farm";
 import { MUDDY_GLSL } from "../../dig/hold";
@@ -108,6 +109,7 @@ const SHADERS: Record<string, string> = {
   "sandbar fragment": SANDBAR_GLSL.fragment,
   // The Arabia's river, and her dig: earth, field, river, corn and mud.
   "arabia snag": Object.values(SNAG_GLSL).join("\n"),
+  "ice cream melt": Object.values(MELT_GLSL).join("\n"),
   "arabia dirt": Object.values(DIRT_GLSL).join("\n"),
   "arabia field": Object.values(FIELD_GLSL).join("\n"),
   "arabia muddy": Object.values(MUDDY_GLSL).join("\n"),

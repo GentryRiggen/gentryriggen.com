@@ -31,6 +31,7 @@ import { CORAL_SHOTS } from "../coralShots";
 import { FELICITY_SHOTS } from "../felicityShots";
 import { TOY_SHOTS } from "../toyShots";
 import { ARABIA_SHOTS } from "../arabiaShots";
+import { ICECREAM_SHOTS } from "../icecreamShots";
 import { POSEIDON_SHOTS } from "../poseidonShots";
 
 /**
@@ -135,6 +136,8 @@ function shotsOf(story: WreckId): readonly ShotId[] {
       return TOY_SHOTS;
     case "arabia":
       return ARABIA_SHOTS;
+    case "icecream":
+      return ICECREAM_SHOTS;
     default:
       return TITANIC_SHOTS;
   }

@@ -888,6 +888,63 @@ export const SNAG_TOGGLES: readonly SnagToggle[] = [
   },
 ];
 
+/**
+ * The hot day's What if (the Ice Cream Ship's, or a ship in it): the snag's
+ * three switches with other words: the sun (`slowIn`), the giant umbrella
+ * (`steerClear`) and the chocolate (`doorsClosed`).
+ */
+export interface MeltToggle extends Omit<SnagToggle, "icon"> {
+  icon: "icecream" | "umbrella" | "sun";
+}
+export const MELT_TOGGLES: readonly MeltToggle[] = [
+  {
+    id: "speed",
+    icon: "sun",
+    label: (real) => (real ? "Hot sun" : "Cloudy day"),
+    aria: (real) =>
+      real
+        ? "A blazing hot sun, as in the story: tap for a cloudy day"
+        : "A cloudy day, so she melts slowly: tap for a blazing hot sun, as in the story",
+    help: "Ice cream melts slower when it's cooler. Slow enough?",
+  },
+  {
+    id: "course",
+    icon: "umbrella",
+    label: (real) => (real ? "No umbrella" : "Giant umbrella"),
+    aria: (real) =>
+      real
+        ? "No umbrella, as in the story: tap to put up a giant one"
+        : "A giant umbrella over the whole ship: tap to take it down, as in the story",
+    help: "Everything is cooler in the shade. How about a REALLY big umbrella?",
+  },
+  {
+    id: "walls",
+    icon: "icecream",
+    label: (real) => (real ? "Plain waffle" : "Dipped in chocolate"),
+    aria: (real) =>
+      real
+        ? "Plain waffle, as in the story: tap to dip her in chocolate"
+        : "Her waffle dipped in chocolate: tap for plain waffle, as in the story",
+    help: "Real cones have chocolate inside. Can you guess what it's for?",
+  },
+];
+
+/** A hot day What-if's choice in a few words. */
+export function meltChoiceText(
+  cloudy: boolean,
+  umbrella: boolean,
+  chocolate: boolean
+): string {
+  const changed = [
+    ...(cloudy ? ["cloudy"] : []),
+    ...(umbrella ? ["giant umbrella"] : []),
+    ...(chocolate ? ["chocolate"] : []),
+  ];
+  if (changed.length === 0) return "The hot day";
+  const text = changed.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** A snag What-if's choice in a few words: "Slowly · strong walls". */
 export function snagChoiceText(
   slowIn: boolean,

@@ -26,7 +26,11 @@ describe("serviceSpeedKn (R5)", () => {
       // battlecruiser's hull, was designed for 33.
       expect(kn).toBeGreaterThanOrEqual(
         // The Arabia's 5 mph, up the river.
-        id === "arabia" ? 4 : id === "vasa" || id === "revenge" ? 6 : 10
+        id === "arabia"
+          ? 4
+          : id === "vasa" || id === "revenge" || id === "icecream"
+            ? 6
+            : 10
       );
       expect(kn).toBeLessThanOrEqual(id === "lexington" ? 34 : 30);
     }

@@ -175,6 +175,10 @@ const S = {
   arabiaA: "https://www.1856.com/about-the-museum",
   arabiaM: "https://en.wikipedia.org/wiki/Arabia_Steamboat_Museum",
   arabiaAh: "https://www.americanheritage.com/treasure-ship",
+  iceBarge: "https://en.wikipedia.org/wiki/Ice_cream_barge",
+  iceCone: "https://en.wikipedia.org/wiki/Ice_cream_cone",
+  iceSprinkles: "https://en.wikipedia.org/wiki/Sprinkles",
+  iceShake: "https://en.wikipedia.org/wiki/Milkshake",
   felicityW: "https://en.wikipedia.org/wiki/Felicity_Ace",
   felicityMl:
     "https://www.marinelink.com/news/burnt-car-carrier-felicity-ace-sinks-494679",
@@ -538,6 +542,31 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The Missouri River is only 5 m deep here, and so muddy that a real diver could hardly see a hand. We made it a lot clearer.",
     sources: [S.arabiaS, S.arabiaW],
+  },
+
+  // Nowhere real: a warm lagoon with white sand (the Ice Cream Ship's, ours).
+  icecream: {
+    story: "icecream",
+    place: "a warm, made-up lagoon",
+    realDepthM: 26,
+    water: {
+      surface: 0x46b8b4,
+      deep: 0x146a70,
+      visibilityM: 30,
+      lightGoneM: 160,
+      lampScale: 0.7,
+    },
+    age: 0,
+    rusticles: false,
+    woodGone: false,
+    growth: "none",
+    sediment: 0xd9cba4,
+    life: [{ kind: "small-fish", count: 60, where: "school" }],
+    nets: [],
+    realTripDown: realTripText(26),
+    intro:
+      "Down to the sand of a warm lagoon. She's made up, and so is this place, but the facts down here are real. The fish are having the best party ever.",
+    sources: [S.iceBarge],
   },
 
   // The Coral Sea, about 3,000 m down, more than 800 km off Queensland

@@ -45,10 +45,12 @@ export {
 import { tokio } from "./tokio";
 import { revenge } from "./revenge";
 import { arabia } from "./arabia";
+import { icecream } from "./icecream";
 import type { ShipId, ShipSpec, WreckId } from "./types";
 
 export type * from "./types";
 export { arabia, ARABIA_DECKS, ARABIA_LIVERIES } from "./arabia";
+export { icecream, ICECREAM_DECKS, ICECREAM_LIVERIES } from "./icecream";
 export {
   revenge,
   REVENGE_DECKS,
@@ -302,6 +304,7 @@ export const SHIP_IDS = [
   "tokio",
   "revenge",
   "arabia",
+  "icecream",
 ] as const satisfies readonly ShipId[];
 /** Every ShipId is in SHIP_IDS: this fails to compile if one is missing. */
 const ALL_SHIP_IDS: [Exclude<ShipId, (typeof SHIP_IDS)[number]>] extends [never]
@@ -362,6 +365,7 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   tokio,
   revenge,
   arabia,
+  icecream,
 };
 
 /**

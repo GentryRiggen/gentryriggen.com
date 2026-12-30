@@ -95,6 +95,7 @@ const OWN_ART: Partial<
 > = {
   "felicity:story": { from: "#fef08a", to: "#ea580c", art: ToastedCar },
   "revenge:story": { from: "#fde68a", to: "#c2410c", art: BlackFlag },
+  "icecream:story": { from: "#bae6fd", to: "#f472b6", art: MeltingCone },
   "arabia:story": { from: "#bae6fd", to: "#92400e", art: TreeThrough },
   "winterhaven:story": { from: "#a7f3d0", to: "#0f766e", art: LastGlug },
   "tokio:story": { from: "#7dd3fc", to: "#0369a1", art: SurfingOctopus },
@@ -239,6 +240,40 @@ function GoldDollar() {
           </textPath>
         </text>
       </g>
+    </svg>
+  );
+}
+
+/** A cone with three scoops, melting, and very cold teeth. */
+function MeltingCone() {
+  return (
+    <svg viewBox="0 0 64 44" className="h-auto w-full overflow-visible">
+      <g stroke="#451a03" strokeWidth="1.500" strokeLinejoin="round">
+        <path d="M8 27h48l-9 14H17z" fill="#d8984c" />
+        <path
+          d="M14 27l12 14M25 27l12 14M37 27l9 13M50 27L38 41M39 27L27 41M27 27l-10 12"
+          fill="none"
+          stroke="#a9662a"
+        />
+        <circle cx="17" cy="19" r="9" fill="#f77fa6" />
+        <circle cx="47" cy="19" r="9" fill="#7fdcb0" />
+        <circle cx="32" cy="15" r="12" fill="#5b3219" />
+        <path
+          d="M5 25c0-3 54-3 54 0 0 3-2 4-3 4s-2 5-4 5-2-5-4-5-3 1-5 1-2 7-4 7-2-7-4-7-4 0-6 0-2 4-4 4-2-4-4-4-3 6-5 6-2-6-4-6-7-1-7-5z"
+          fill="#ff9cc8"
+        />
+        <circle cx="32" cy="2" r="4" fill="#e0243f" />
+      </g>
+      <circle cx="27.500" cy="13" r="2.800" fill="#fff" />
+      <circle cx="36.500" cy="13" r="2.800" fill="#fff" />
+      <circle cx="28" cy="13.500" r="1.400" fill="#0f172a" />
+      <circle cx="36" cy="13.500" r="1.400" fill="#0f172a" />
+      <path
+        d="M27 19.500h10v3H27zM30.300 19.500v3M33.700 19.500v3"
+        fill="#fff"
+        stroke="#0f172a"
+        strokeWidth="0.800"
+      />
     </svg>
   );
 }

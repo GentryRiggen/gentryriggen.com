@@ -91,6 +91,7 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
           ship.cause === "gust" ||
           ship.cause === "sandbar" ||
           ship.cause === "snag" ||
+          ship.cause === "melt" ||
           ship.cause === "airstrike" ||
           ship.cause === "leaky";
         if (!(prev.t < 0) || (twoLines && run !== say(prev.t)))

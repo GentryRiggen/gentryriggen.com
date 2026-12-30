@@ -85,6 +85,7 @@ function bottomWords(ship: Ship): string {
   if (ship.cause === "sandbar" && !ship.kraken) return "Down in the shallows";
   // The Arabia's river.
   if (ship.cause === "snag") return "On the river bed";
+  if (ship.cause === "melt") return "Ice cream soup!";
   // The $1 Yacht's lake.
   if (ship.cause === "leaky") return "On the lake bottom";
   return "On the sea floor";
@@ -132,6 +133,8 @@ function hitWords(
       return opts.openings?.length === 0
         ? "A sandbar ahead!"
         : "Crunch! A sandbar!";
+    case "melt":
+      return opts.openings?.length === 0 ? "A very hot day" : "She's melting!";
     case "snag":
       return opts.openings?.length === 0
         ? "A hidden tree ahead!"
@@ -233,7 +236,7 @@ function chapterFor(
       if (cause === "crushed") return p("The ice closes over", 9);
       if (cause === "airstrike") return p("She sinks, still burning", 9);
       if (cause === "wave") return p("Under the waves", 9);
-      if (cause === "leaky") return p("Glug! She sinks", 9);
+      if (cause === "leaky" || cause === "melt") return p("Glug! She sinks", 9);
       return p("Down she goes", 9);
     case "bow-lands":
     case "stern-lands":
@@ -265,7 +268,7 @@ function chapterFor(
       if (ship.kraken) return p("She got away!", 9);
       if (cause === "sandbar" || cause === "snag")
         return p("Still floating!", 9);
-      if (cause === "leaky") return p("Still floating!", 9);
+      if (cause === "leaky" || cause === "melt") return p("Still floating!", 9);
       if (cause === "airstrike") return p("Back with the fleet!", 9);
       if (cause === "carfire")
         return p(
@@ -282,6 +285,20 @@ function chapterFor(
     case "gust":
       return (e.index ?? 0) === 0 ? p("A gust!", 7) : p("Another gust!", 7);
     // The snag's evening (the Arabia's).
+    // The hot day (the Ice Cream Ship's).
+    case "melt-soggy":
+      return p("Soggy waffle!", 7);
+    case "melt-cherry":
+      return p("Boing!", 6);
+    case "melt-boats":
+      return p("Spoons ready!", 6);
+    case "melt-slide":
+      return p("SPLAT!", 9);
+    case "melt-puddle":
+      return p("The best soup ever", 8);
+    case "melt-shade":
+    case "melt-choc":
+      return p("Still crunchy!", 8);
     case "snag-through":
       return p("Right through her!", 8);
     case "snag-fills":
