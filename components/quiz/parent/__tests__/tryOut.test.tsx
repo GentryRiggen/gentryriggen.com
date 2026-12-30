@@ -111,6 +111,20 @@ async function playAsRobin() {
 }
 
 describe("practice", () => {
+  it("has the game in it, and a climb there leaves nothing behind", async () => {
+    await openTry();
+    await playAsRobin();
+    const kept = JSON.stringify(localStorage);
+    await press("Play");
+    const ledges = within(await screen.findByRole("group", { name: "Ledges" }));
+    const [first] = ledges.getAllByRole("button");
+    await userEvent.click(first);
+    await press("Stop for now");
+    expect(await screen.findByText("Hi, Robin!")).toBeVisible();
+    expect(JSON.stringify(localStorage)).toBe(kept);
+    expect(localStorage.getItem("quiz:ledges:v1")).toBeNull();
+  });
+
   it("deals a round, rolls one, takes one out, and adds another", async () => {
     await openTry();
     expect(lines()).toHaveLength(2);
