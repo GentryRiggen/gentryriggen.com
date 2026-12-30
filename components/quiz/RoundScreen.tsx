@@ -7,6 +7,7 @@ import type { AskView, KidColor, RoundView } from "@/lib/quiz/api";
 import { NOTICES } from "@/lib/quiz/client/notes";
 import {
   MIC_FAILURES,
+  type Reading,
   type RoundState,
   type RoundStore,
 } from "@/lib/quiz/client/roundStore";
@@ -20,11 +21,12 @@ import {
   KID_FILL,
   QUIET_BUTTON,
   READING,
-  shown,
+  resting,
   SLAB,
 } from "./look";
 import MicHelp from "./MicHelp";
 import Passage from "./Passage";
+import ReadWords from "./ReadWords";
 import QuizPicture from "./pictures/QuizPicture";
 import TalkButton from "./TalkButton";
 import TypeBox from "./TypeBox";
@@ -72,6 +74,10 @@ const LEAD_TITLES: Partial<Record<string, string>> = {
   answer: "Here’s the answer",
 };
 
+/** The word being read, if it is one of these that are read. */
+const wordOf = (reading: Reading | null, what: Reading["what"]) =>
+  reading?.what === what ? reading.word : -1;
+
 function Lead({ state, round }: { state: RoundState; round: RoundStore }) {
   const { view, reading } = state;
   const isStray = useStray();
@@ -79,6 +85,9 @@ function Lead({ state, round }: { state: RoundState; round: RoundStore }) {
   // The words would show what the next question asks them to listen for.
   const isHeardOnly = title !== undefined && view.ask?.quietChoices === true;
   const isGood = view.feedback === "yes" || view.feedback === "prove";
+  const lead = (
+    <ReadWords text={view.lead ?? ""} word={wordOf(reading, "lead")} />
+  );
   return (
     <div
       className={`dunno-rise m-auto flex max-w-2xl flex-col items-center gap-7 py-8 text-center ${EDGES}`}
@@ -104,14 +113,14 @@ function Lead({ state, round }: { state: RoundState; round: RoundStore }) {
         </p>
       ) : title ? (
         <p className={`${READING} text-[1.7rem] leading-normal text-dunno-ink`}>
-          {shown(view.lead ?? "")}
+          {lead}
         </p>
       ) : (
         <Heading
           as="h2"
           className={`${DISPLAY} text-5xl leading-tight font-extrabold text-dunno-ink`}
         >
-          {shown(view.lead ?? "")}
+          {lead}
         </Heading>
       )}
       <button
@@ -233,10 +242,13 @@ function Asked({
         <Passage
           text={ask.passage}
           caption={captionFor(state, ask)}
-          word={reading?.what === "passage" ? reading.word : -1}
+          word={wordOf(reading, "passage")}
+          isResting={reading?.what === "say"}
         />
       )}
-      <div className={`flex items-start gap-4 sm:gap-5 ${EDGES}`}>
+      <div
+        className={`flex items-start gap-4 sm:gap-5 ${EDGES} ${resting(reading?.what === "passage")}`}
+      >
         <Dunno pose={pose} className="hidden w-24 sm:block" />
         <div className="min-w-0 flex-1">
           {ask.quietChoices ? (
@@ -256,7 +268,7 @@ function Asked({
                   : "text-[1.7rem] sm:text-[2.3rem]"
               }`}
             >
-              {shown(say)}
+              <ReadWords text={say} word={wordOf(reading, "say")} />
             </Heading>
           )}
           <div className="mt-3 flex flex-wrap gap-2 sm:mt-4 sm:gap-3">
@@ -294,7 +306,16 @@ function Asked({
             className={`${READING} flex w-full items-center gap-4 rounded-3xl border-[3px] border-dashed border-dunno-ink px-5 py-3 text-left text-xl leading-snug text-dunno-ink sm:text-[1.45rem]`}
           >
             <SpeakerIcon className="size-8 shrink-0" />
-            {ask.quietChoices ? "Hear the hint again" : shown(view.lead ?? "")}
+            <span>
+              {ask.quietChoices ? (
+                "Hear the hint again"
+              ) : (
+                <ReadWords
+                  text={view.lead ?? ""}
+                  word={wordOf(reading, "lead")}
+                />
+              )}
+            </span>
           </button>
         </div>
       )}

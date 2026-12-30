@@ -23,6 +23,9 @@ export const NOTICES: Record<Notice, string> = {
   other_ipad: "This one is being answered on another iPad too.",
 };
 
+/** Said between a passage that was read to them and its question. */
+export const QUESTION_NEXT = "Here’s the question.";
+
 /** Said before the first question that is answered by talking. */
 export const HOW_TO_TALK =
   "When you want to tell me, hold the big button down and talk. Or tap it once, talk, and tap it again.";

@@ -511,6 +511,24 @@ describe("a tapped question", () => {
 });
 
 describe("on the screen", () => {
+  it("lights each word of the question, and rests the passage meanwhile", async () => {
+    const { say } = await open(view());
+    // The voice stays at the second word of whatever it is given to follow.
+    say.mockImplementation(((_text: string, onWord?: (at: number) => void) => {
+      onWord?.(1);
+      return onWord ? new Promise(() => {}) : Promise.resolve("finished");
+    }) as never);
+    tap(button("Robin"));
+    await settle();
+    await settle();
+    const lit = document.querySelectorAll("[data-lit]");
+    expect([...lit].map((word) => word.textContent)).toEqual(["did"]);
+    expect(screen.getByRole("heading", { name: ASK.say })).toContainElement(
+      lit[0] as HTMLElement
+    );
+    expect(screen.getByRole("figure").className).toContain("opacity-40");
+  });
+
   it("has one kind of apostrophe, and sends what it was sent", async () => {
     const ask: AskView = {
       say: "What's the captain's plan?",
