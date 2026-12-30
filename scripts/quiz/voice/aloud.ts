@@ -70,6 +70,9 @@ const SIGNS: Record<string, string> = {
 
 const number = (digits: string) => Number(digits.replace(/,/g, ""));
 
+/** "a.m." and "p.m.", with the last full stop taken off already. */
+const NOON = /^[ap]\.m$/i;
+
 /** What is said for one written word, its marks taken off. */
 function spoken(word: string, before: string, after: string): string {
   let found: RegExpExecArray | null;
@@ -105,6 +108,7 @@ function spoken(word: string, before: string, after: string): string {
       .map((part) => SIGNS[part] ?? numberWords(number(part)))
       .join(" ");
   }
+  if (NOON.test(word)) return word.toUpperCase().replace(".", " ");
   // "It has two 9s."
   if ((found = /^(\d+)s$/.exec(word))) {
     const words = numberWords(Number(found[1]));
@@ -150,6 +154,12 @@ export function aloud(sentence: string): Said[] {
     );
     // A dash by itself is a pause.
     if (/^[–—-]+$/.test(said)) return { words: [], before: "", after: "—" };
+    // The full stop of "8 a.m." ends no sentence, unless it is the last word.
+    if (NOON.test(core)) {
+      const rest = after.replace(".", "");
+      const end = !rest && i === written.length - 1 ? "." : rest;
+      return { words: said.split(" "), before, after: end };
+    }
     return { words: said.split(" "), before, after };
   });
 }
