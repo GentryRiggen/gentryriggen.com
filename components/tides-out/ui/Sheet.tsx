@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useFocusTrap } from "@/components/game-kit/useFocusTrap";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import { Close, DISPLAY, PAPER, Stripes } from "./kit";
@@ -24,17 +24,19 @@ export default function Sheet({
 }: SheetProps) {
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box, () => null);
+  useEffect(() => box.current?.focus({ preventScroll: true }), []);
   return (
     <div
       ref={box}
       role="dialog"
+      tabIndex={-1}
       aria-modal="true"
       aria-label={title}
       data-testid={testId}
       onKeyDown={(e) => {
         if (e.key === "Escape") onClose();
       }}
-      className={`to-rise fixed inset-0 z-30 flex flex-col ${PAPER} ${SAFE_INSETS}`}
+      className={`to-rise fixed inset-0 z-30 flex flex-col outline-none ${PAPER} ${SAFE_INSETS}`}
     >
       <header className="flex items-center gap-3 px-4 pt-3 pb-2 sm:px-6">
         <h2

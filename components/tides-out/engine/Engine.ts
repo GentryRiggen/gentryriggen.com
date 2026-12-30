@@ -3,7 +3,7 @@ import {
   Color,
   Mesh,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   Vector3,
   WebGLRenderer,
@@ -141,7 +141,7 @@ export class Engine {
     this.renderer = r;
     r.toneMapping = ACESFilmicToneMapping;
     r.shadowMap.enabled = true;
-    r.shadowMap.type = PCFSoftShadowMap;
+    r.shadowMap.type = PCFShadowMap;
     r.info.autoReset = false;
     this.ratio = Math.min(window.devicePixelRatio || 1, 2);
     this.noise = noiseTexture();

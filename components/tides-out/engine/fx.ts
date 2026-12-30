@@ -1,6 +1,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   Color,
   DynamicDrawUsage,
   InstancedMesh,
@@ -202,11 +203,12 @@ export class Tracks {
 
   constructor(color: number) {
     this.mesh = new InstancedMesh(
-      new PlaneGeometry(1.5, 1).rotateX(-Math.PI / 2),
+      new PlaneGeometry(1.25, 1).rotateX(-Math.PI / 2),
       new MeshLambertMaterial({
         color,
         transparent: true,
-        opacity: 0.17,
+        map: tread(),
+        opacity: 0.34,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -4,
@@ -238,7 +240,7 @@ export class Tracks {
     }
     this.rolled += speed * dt;
     if (this.rolled < 1.6) return;
-    const long = Math.min(5, this.rolled) + 0.06;
+    const long = Math.min(5, this.rolled);
     this.rolled = 0;
     const c = Math.cos(d.yaw);
     const s = Math.sin(d.yaw);
@@ -269,9 +271,29 @@ export class Tracks {
 
   dispose(): void {
     this.mesh.geometry.dispose();
-    (this.mesh.material as MeshLambertMaterial).dispose();
+    const paint = this.mesh.material as MeshLambertMaterial;
+    paint.map?.dispose();
+    paint.dispose();
     this.mesh.dispose();
   }
+}
+
+/** Chevrons with soft sides, which meet end to end. */
+function tread(): CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 32;
+  c.height = 32;
+  const g = c.getContext("2d")!;
+  const image = g.createImageData(32, 32);
+  for (let y = 0; y < 32; y += 1)
+    for (let x = 0; x < 32; x += 1) {
+      const side = Math.abs(x - 15.5) / 16;
+      const soft = Math.min(1, (1 - side) * 3);
+      const bar = (y + side * 14) % 16 < 8 ? 1 : 0.45;
+      image.data.set([255, 255, 255, 255 * soft * bar], (y * 32 + x) * 4);
+    }
+  g.putImageData(image, 0, 0);
+  return new CanvasTexture(c);
 }
 
 const M = new Matrix4();
