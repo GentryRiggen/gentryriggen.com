@@ -4,7 +4,10 @@ import { FRACTIONS } from "./fractions";
 import { INFERENCE } from "./inference";
 import { KEY_DETAILS } from "./key-details";
 import { MAIN_IDEA } from "./main-idea";
+import { GRADE_1_PAGES, GRADE_1_QUESTIONS } from "./more/grade-1";
+import { GRADE_3_PAGES, GRADE_3_QUESTIONS } from "./more/grade-3";
 import { MULTIPLY_DIVIDE } from "./multiply-divide";
+import { PAGES, type Page } from "./pages";
 import { PLACES_PEOPLE } from "./places-people";
 import { PLACE_VALUE } from "./place-value";
 import { READ_ALOUD } from "./read-aloud";
@@ -35,8 +38,22 @@ export const QUESTIONS: readonly Question[] = [
   ...FRACTIONS,
   ...SCIENCE,
   ...PLACES_PEOPLE,
+  ...GRADE_1_QUESTIONS,
+  ...GRADE_3_QUESTIONS,
 ];
 
 const BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
 
 export const questionById = (id: string): Question | undefined => BY_ID.get(id);
+
+export const ALL_PAGES: Record<string, Page> = {
+  ...PAGES,
+  ...GRADE_1_PAGES,
+  ...GRADE_3_PAGES,
+};
+
+const PAGE_OF = new Map(Object.entries(ALL_PAGES));
+
+/** undefined for a question that has left the curriculum. */
+export const pageOf = (questionId: string): Page | undefined =>
+  PAGE_OF.get(questionId);
