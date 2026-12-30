@@ -103,6 +103,7 @@ const color = z.enum(KID_COLORS);
 const level = levelSchema.nullable();
 const levels: z.ZodType<Levels> = z.record(skillIdSchema, level) as never;
 const someLevels = z.partialRecord(skillIdSchema as never, level);
+const colorBody = z.strictObject({ color });
 const newKid = z.strictObject({ name, color, levels });
 const kidChange = z.strictObject({
   name: name.optional(),
@@ -193,6 +194,15 @@ export const ROUTES: Route[] = [
     path: "/kids",
     who: "ipad",
     run: async ({ home }) => ({ kids: await listKids(home) }),
+  },
+  {
+    // The ink they picked for Dunno. The only thing about a child that an iPad
+    // may change.
+    method: "POST",
+    path: "/kids/:id/color",
+    who: "ipad",
+    run: ({ app, home, ids, request }) =>
+      changeKid(app, home, ids[0], jsonBody(request, colorBody)),
   },
   {
     // Google stops an instance's processor when no request is open, so the

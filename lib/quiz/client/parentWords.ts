@@ -1,4 +1,4 @@
-import type { AnswerRecord, Concern, KidColor, NoteKind } from "../api";
+import type { AnswerRecord, Concern, NoteKind } from "../api";
 import type { Result } from "../round/machine";
 import type { Level, Levels, SkillId, Subject } from "../types";
 import type { ParentFailure } from "./parentApi";
@@ -81,17 +81,6 @@ export function levelLine(levels: Levels): string {
     .map(({ subject, grade }) => `${SUBJECTS[subject]}: ${grade}`)
     .join(" · ");
 }
-
-export const COLOR_NAMES: Record<KidColor, string> = {
-  red: "Red",
-  orange: "Orange",
-  yellow: "Yellow",
-  green: "Green",
-  teal: "Teal",
-  blue: "Blue",
-  purple: "Purple",
-  pink: "Pink",
-};
 
 export type Decided = Exclude<Result, "needs_parent">;
 

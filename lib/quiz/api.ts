@@ -21,6 +21,7 @@ export const MAX_FOCUS = 3;
  */
 export const PATIENCE_MS = 90_000;
 
+/** Each is an ink that Dunno can live in: lib/quiz/inks.ts. */
 export const KID_COLORS = [
   "red",
   "orange",
@@ -28,6 +29,7 @@ export const KID_COLORS = [
   "green",
   "teal",
   "blue",
+  "midnight",
   "purple",
   "pink",
 ] as const;
@@ -92,6 +94,20 @@ export interface RoundView {
   step?: 1 | 2 | 3;
   /** Once the round is sent. Not there from an older function. */
   recap?: Recap;
+  /**
+   * Dunno's own work is what is asked about: "Am I right?" and after. Still
+   * there when they have just been through it, with the end of the story.
+   */
+  check?: Check;
+}
+
+export interface Check {
+  /** What he thinks and how he got there. */
+  claim: string;
+  /** What he says first: that it is his turn, or about their last answer. */
+  says?: string;
+  /** Once it is over: the right sentence, and whether his was right too. */
+  end?: { look: string; wasRight: boolean };
 }
 
 /** What GET /kids/:id/round answers. */
@@ -103,6 +119,12 @@ export interface CurrentRound {
    */
   cheer?: { text: string } | null;
 }
+
+/**
+ * How checking Dunno's work went. explained: said what went wrong. spotted:
+ * knew whether he was right. missed: didn't, which counts against nobody.
+ */
+export type CheckResult = "explained" | "spotted" | "missed";
 
 /** One of these, or a WAV, is the body of an answer. */
 export type AnswerBody =
@@ -273,6 +295,8 @@ export interface RoundSummary {
   tookMs?: number | null;
   /** The note that went with it. */
   cheer?: string | null;
+  /** Not there when the round had none, or they never got to it. */
+  check?: { questionId: string; about: string; result: CheckResult };
 }
 
 export interface BestAnswer {
@@ -309,6 +333,14 @@ export interface LookedAt {
   seenFlags: string[];
 }
 
+/** Where checking Dunno's work has got to, about one question of the round. */
+export interface Finale {
+  questionId: string;
+  at: "claim" | "then" | "done";
+  /** Not there when they never got to the end of it. */
+  result?: CheckResult;
+}
+
 // ---- Trying it out: a round the parent plays, that is kept nowhere ----
 
 export interface TryItem extends Item {
@@ -322,6 +354,8 @@ export interface TryState {
   turn: number;
   /** Lessons begun so far, as a round only has room for two. */
   lessons: number;
+  /** Dunno's own work, once it is there to be checked. */
+  finale?: Finale;
   items: TryItem[];
 }
 

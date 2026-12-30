@@ -216,6 +216,8 @@ export async function readingOf(
         /^(letter|letters|an)$/.test(before) ||
         (word === "A" && !isFirst));
     if (isLetter) return strong(word);
+    // "Makes i say its name": nobody writes themselves that small.
+    if (word === "i") return strong("I");
     // Two Es
     if (/^[B-HJ-Z]s$|^Es$/.test(word)) return plural(strong(word[0]));
     const beforeVowel = isLast ? null : has(VOWELS, next);

@@ -4,8 +4,17 @@ import { FRACTIONS } from "./fractions";
 import { INFERENCE } from "./inference";
 import { KEY_DETAILS } from "./key-details";
 import { MAIN_IDEA } from "./main-idea";
-import { GRADE_1_PAGES, GRADE_1_QUESTIONS } from "./more/grade-1";
-import { GRADE_3_PAGES, GRADE_3_QUESTIONS } from "./more/grade-3";
+import {
+  GRADE_1_MUDDLES,
+  GRADE_1_PAGES,
+  GRADE_1_QUESTIONS,
+} from "./more/grade-1";
+import {
+  GRADE_3_MUDDLES,
+  GRADE_3_PAGES,
+  GRADE_3_QUESTIONS,
+} from "./more/grade-3";
+import type { Muddle } from "./muddles";
 import { MULTIPLY_DIVIDE } from "./multiply-divide";
 import { PAGES, type Page } from "./pages";
 import { PLACES_PEOPLE } from "./places-people";
@@ -57,3 +66,14 @@ const PAGE_OF = new Map(Object.entries(ALL_PAGES));
 /** undefined for a question that has left the curriculum. */
 export const pageOf = (questionId: string): Page | undefined =>
   PAGE_OF.get(questionId);
+
+export const MUDDLES: readonly Muddle[] = [
+  ...GRADE_1_MUDDLES,
+  ...GRADE_3_MUDDLES,
+];
+
+const MUDDLE_OF = new Map(MUDDLES.map((one) => [one.questionId, one]));
+
+/** What Dunno thinks about the same idea. Most questions have none. */
+export const muddleOf = (questionId: string): Muddle | undefined =>
+  MUDDLE_OF.get(questionId);

@@ -9,7 +9,7 @@ const page = gameMetadata({
   description: "A spoken learning game for one family.",
   themeColor: DUNNO_THEME_COLOR,
   statusBar: "black",
-  iconVersion: 1,
+  iconVersion: 2,
 });
 
 export const { viewport } = page;

@@ -186,7 +186,7 @@ export default function PracticeTools({
                 setFailure(reply.ok ? null : reply);
                 if (!reply.ok) return;
                 done();
-                onBegin(kid!, reply.value.round.ask && reply.value.round);
+                onBegin(kid!, reply.value.round);
               }}
             />
           )}

@@ -29,13 +29,13 @@ export const QUESTION_NEXT = "Here’s the question.";
 /** Said when it asks something else now, or they go on answering the last one. */
 export const NEW_ONE = "Here’s a new one.";
 
-/** Said before a question about something only they can read. */
+/** Said when there is only something to read on the screen, and shown there. */
 export const READ_FIRST =
-  "Read this one in your head. Don’t read it to me. Then answer this question.";
+  "Read this one in your head. Tell me when you’ve read it.";
 
 /** Said before the first question that is answered by talking. */
 export const HOW_TO_TALK =
-  "When it’s your turn, hold the big button down and talk. The bars jump when I can hear you.";
+  "When it’s your turn, hold the pink bubble down and talk. My pen jumps when I can hear you.";
 
 /** Said as they tap who they are. Never their name: see KidHome's `spoken`. */
 export const HELLO = "Hi there!";

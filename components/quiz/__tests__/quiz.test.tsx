@@ -1,9 +1,10 @@
 import fs from "fs";
 import path from "path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { AskView, RoundView } from "@/lib/quiz/api";
+import type { AskView, CurrentRound, RoundView } from "@/lib/quiz/api";
 import type { QuizApi } from "@/lib/quiz/client/api";
 import { DEVICE_KEY, saveDeviceKey } from "@/lib/quiz/client/deviceKey";
+import { createKidInks, onThisIPad } from "@/lib/quiz/client/kidInks";
 import { MicError } from "@/lib/quiz/client/recorder";
 import Quiz from "../Quiz";
 
@@ -46,6 +47,8 @@ const view = (change: Partial<RoundView> = {}): RoundView => ({
 });
 
 const settle = () => act(() => jest.advanceTimersByTimeAsync(0));
+/** Each stage of the wait for an answer is there for a moment, at least. */
+const seen = () => wait(450);
 const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
 /** As long as anybody takes to see a new screen. No timer runs meanwhile. */
@@ -55,8 +58,30 @@ const tap: typeof fireEvent.click = (...what) => {
   return fireEvent.click(...what);
 };
 
-async function open(round: RoundView | null, isPaired = true) {
+const INKS = "quiz:inks:v1";
+
+interface Before {
+  isPaired?: boolean;
+  /** They have picked an ink on this iPad. */
+  hasInk?: boolean;
+  cheer?: CurrentRound["cheer"];
+}
+
+async function open(
+  round: RoundView | null,
+  { isPaired = true, hasInk = isPaired, cheer }: Before = {}
+) {
   if (isPaired) saveDeviceKey("key");
+  if (hasInk) {
+    const [robin, sky] = ["orange", "blue"];
+    localStorage.setItem(
+      INKS,
+      JSON.stringify({
+        robin: { color: robin, isSent: true },
+        sky: { color: sky, isSent: true },
+      })
+    );
+  }
   const api = {
     pair: jest.fn<ReturnType<QuizApi["pair"]>, [string]>(async (code) =>
       code === "246810"
@@ -74,8 +99,11 @@ async function open(round: RoundView | null, isPaired = true) {
     })),
     round: jest.fn<ReturnType<QuizApi["round"]>, [string]>(async () => ({
       ok: true,
-      value: { round },
+      value: { round, cheer },
     })),
+    color: jest.fn<ReturnType<QuizApi["color"]>, Parameters<QuizApi["color"]>>(
+      async () => ({ ok: true, value: {} })
+    ),
     start: jest.fn<ReturnType<QuizApi["start"]>, [string]>(async () => ({
       ok: true,
       value: { round: view({ index: 0, turn: 0 }) },
@@ -100,6 +128,7 @@ async function open(round: RoundView | null, isPaired = true) {
     <Quiz
       services={{
         api,
+        inks: createKidInks(api, onThisIPad()),
         voice: { say, hush: jest.fn(), forKid },
         createRecorder: () => recorder,
       }}
@@ -109,11 +138,21 @@ async function open(round: RoundView | null, isPaired = true) {
   return { api, say, forKid, recorder, ...drawn };
 }
 
-async function play(round: RoundView) {
-  const opened = await open(round);
+/** A passage comes before its question. */
+async function haveRead() {
+  const done = screen.queryByRole("button", { name: "I’ve read it" });
+  if (!done) return;
+  tap(done);
+  await settle();
+  await settle();
+}
+
+async function play(round: RoundView, before: Before = {}) {
+  const opened = await open(round, before);
   tap(screen.getByRole("button", { name: "Robin" }));
   await settle();
   await settle();
+  await haveRead();
   return opened;
 }
 
@@ -133,13 +172,14 @@ const finger = (type: "pointerDown" | "pointerUp") => {
 
 beforeEach(() => {
   jest.useFakeTimers();
+  localStorage.clear();
   saveDeviceKey(null);
 });
 afterEach(() => jest.useRealTimers());
 
 describe("getting in", () => {
   it("pairs with six numbers, and keeps only the key", async () => {
-    const { api } = await open(null, false);
+    const { api } = await open(null, { isPaired: false });
     for (const digit of "111111") tap(button(digit));
     await settle();
     expect(screen.getByRole("status")).toHaveTextContent("That’s not it");
@@ -176,24 +216,8 @@ describe("getting in", () => {
     tap(button("Let’s go"));
     await settle();
     expect(api.start).toHaveBeenCalledWith("robin");
+    await haveRead();
     expect(screen.getByText(ASK.say)).toBeInTheDocument();
-  });
-
-  it("shows the grown-up's note, and reads it out", async () => {
-    const { api, say } = await open(null);
-    const text = "I heard you. Great explaining!";
-    api.round.mockResolvedValue({
-      ok: true,
-      value: {
-        round: view({ status: "approved", ask: null }),
-        cheer: { text },
-      },
-    });
-    tap(button("Robin"));
-    await settle();
-    expect(screen.getByText("A note from your grown-up")).toBeInTheDocument();
-    expect(screen.getByText(text)).toBeInTheDocument();
-    expect(lastOf(say)).toMatch(/^Approved! Your grown-up says: I heard you/);
   });
 
   it("never puts the next child in the last one's round", async () => {
@@ -277,6 +301,8 @@ describe("getting in", () => {
     tap(button("Let’s go"));
     await settle();
     await settle();
+    expect(at()).toBe("Read in your head");
+    await haveRead();
     expect(at()).toBe(ASK.say);
     api.answer.mockResolvedValueOnce({
       ok: true,
@@ -284,8 +310,8 @@ describe("getting in", () => {
     });
     say.mockReturnValue(new Promise(() => {}));
     tap(button(/I don.t know/));
-    expect(at()).toBe("Hmm…");
-    await settle();
+    expect(at()).toMatch(/^Dunno is .*…$/);
+    await seen();
     expect(at()).toBe("Let’s work it out");
     tap(button("Go on"));
     expect(at()).toBe(ASK.say);
@@ -304,7 +330,7 @@ describe("getting in", () => {
 
 describe("before and after a round", () => {
   it.each([
-    [view({ status: "waiting", ask: null, lead: "Yes!" }), "That’s a round!"],
+    [view({ status: "waiting", ask: null, lead: "Yes!" }), "Hi, Robin!"],
     [view({ status: "approved", ask: null, lead: "Yes!" }), "Approved!"],
     [view({ status: "redo", index: 0 }), "Have another go at these"],
   ])("%#: %s", async (round, title) => {
@@ -330,10 +356,12 @@ describe("before and after a round", () => {
   );
 
   it("goes on to another round while the last one waits", async () => {
-    const { api } = await play(view({ status: "waiting", ask: null }));
-    tap(button("Another round"));
+    const { api, say } = await play(view({ status: "waiting", ask: null }));
+    expect(lastOf(say)).toBe("Hi, Robin! Teach me some more?");
+    tap(button("Let’s go"));
     await settle();
     expect(api.start).toHaveBeenCalledWith("robin");
+    await haveRead();
     expect(screen.getByText(ASK.say)).toBeInTheDocument();
   });
 
@@ -345,12 +373,12 @@ describe("before and after a round", () => {
       why: "waiting",
       round: waiting,
     });
-    tap(button("Another round"));
+    tap(button("Let’s go"));
     await settle();
     const name = "That’s plenty for now";
     expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     expect(lastOf(say)).toMatch(/^That’s plenty for now/);
-    expect(screen.queryByRole("button", { name: "Another round" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Let’s go" })).toBeNull();
     expect(button("Okay")).toBeInTheDocument();
   });
 
@@ -363,6 +391,308 @@ describe("before and after a round", () => {
     await wait(20_100);
     expect(screen.getByText("Approved!")).toBeInTheDocument();
   });
+});
+
+describe("a round's end", () => {
+  const known = [{ page: "7 and 3 more make 10.", doodle: "frame" }] as const;
+  const later = [{ about: "why seeds need water", doodle: "drop" }] as const;
+  const over = (recap: RoundView["recap"]) =>
+    view({ status: "waiting", ask: null, turn: 5, lead: "Yes!", recap });
+  const end = async (recap: RoundView["recap"]) => {
+    const played = await play(view());
+    played.api.answer.mockResolvedValueOnce({
+      ok: true,
+      value: { round: over(recap) },
+    });
+    played.api.round.mockResolvedValue({
+      ok: true,
+      value: { round: over(recap) },
+    });
+    tap(button(/I don.t know/));
+    await seen();
+    tap(button("Go on"));
+    await settle();
+    await settle();
+    return played;
+  };
+
+  it("is what they taught him, and what is still to come", async () => {
+    const { say, api } = await end({ known: [...known], later: [...later] });
+    expect(
+      screen.getByRole("heading", { name: "Today you taught me" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("7 and 3 more make 10.")).toBeInTheDocument();
+    expect(screen.getByText("Why seeds need water")).toBeInTheDocument();
+    // All of it is for those who can't read it, too.
+    expect(lastOf(say)).toMatch(
+      /^Today you taught me\. 7 and 3 .*come back to these\. why seeds.*grown-up can hear all of it\.$/
+    );
+    tap(button("Another round"));
+    await settle();
+    expect(api.start).toHaveBeenCalledWith("robin");
+  });
+
+  it("has kind words when nothing is dry yet", async () => {
+    const { container } = await end({ known: [], later: [...later] });
+    expect(container).toHaveTextContent("You dug into some tricky ones");
+    expect(container).not.toHaveTextContent(/taught me|wrong|none|\b0\b/i);
+    tap(button("That’s enough"));
+    await settle();
+    expect(screen.getByText("Who’s this?")).toBeInTheDocument();
+  });
+
+  it("is only a round when nobody says what came of it", async () => {
+    await end(undefined);
+    expect(
+      screen.getByRole("heading", { name: "That’s a round!" })
+    ).toBeInTheDocument();
+    expect(button("Another round")).toBeInTheDocument();
+  });
+});
+
+describe("a note from their grown-up", () => {
+  const cheer = { text: "I loved your turtles." };
+
+  it("is read out before anything else, and hangs there", async () => {
+    const { say } = await play(view({ status: "approved", ask: null }), {
+      cheer,
+    });
+    expect(
+      screen.getByRole("heading", { name: "A note for you" })
+    ).toBeInTheDocument();
+    expect(screen.getByText(cheer.text)).toBeInTheDocument();
+    expect(lastOf(say)).toMatch(
+      /^Your grown-up says: I loved your turtles\. Approved!/
+    );
+  });
+
+  it.each([null, undefined])("isn't there for %s", async (none) => {
+    const { say } = await play(view({ status: "approved", ask: null }), {
+      cheer: none,
+    });
+    expect(screen.queryByText("A note for you")).toBeNull();
+    expect(lastOf(say)).toMatch(/^Approved!/);
+  });
+});
+
+describe("their ink", () => {
+  const ink = () =>
+    document
+      .querySelector("[data-testid=dunno] > div")
+      ?.getAttribute("data-ink");
+
+  it("is theirs to pick the first time, and one tap keeps the one he is in", async () => {
+    const { api } = await play(null as never, { hasInk: false });
+    expect(screen.getByRole("heading", { name: "Pick my ink" })).toHaveFocus();
+    expect(button("Tangerine")).toHaveAttribute("aria-pressed", "true");
+    tap(button("That’s the one"));
+    await settle();
+    expect(screen.getByText("Hi, Robin!")).toBeInTheDocument();
+    expect(api.color).toHaveBeenCalledWith("robin", "orange");
+    tap(button("Not Robin?"));
+    await settle();
+    tap(button("Robin"));
+    await settle();
+    expect(screen.getByText("Hi, Robin!")).toBeInTheDocument();
+  });
+
+  it("changes at once, all over the page, and is kept for that child", async () => {
+    const { api, say } = await play(null as never);
+    expect(ink()).toBe("orange");
+    tap(button("Change my ink"));
+    tap(button("Grape"));
+    expect(ink()).toBe("purple");
+    expect(lastOf(say)).toBe("Grape");
+    expect(api.color).not.toHaveBeenCalled();
+    tap(button("That’s the one"));
+    await settle();
+    expect(ink()).toBe("purple");
+    expect(api.color).toHaveBeenCalledWith("robin", "purple");
+    expect(JSON.parse(localStorage.getItem(INKS)!).robin.color).toBe("purple");
+    tap(button("Not Robin?"));
+    await settle();
+    tap(button("Sky"));
+    await settle();
+    expect(ink()).toBe("blue");
+  });
+});
+
+describe("something to read first", () => {
+  it("is alone on the screen, and the question comes after it", async () => {
+    const { say } = await open(view());
+    tap(button("Robin"));
+    await settle();
+    await settle();
+    expect(screen.getByTestId("passage")).toHaveTextContent(
+      "Sam hid the bone."
+    );
+    expect(screen.queryByText(ASK.say)).toBeNull();
+    expect(document.querySelector("[data-mic]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /I don.t know/ })).toBeNull();
+    tap(button("Read it to me"));
+    expect(lastOf(say)).toBe("Sam hid the bone.");
+    await settle();
+    await haveRead();
+    expect(screen.getByText(ASK.say)).toBeInTheDocument();
+    expect(screen.getByTestId("passage")).toBeInTheDocument();
+    expect(document.querySelector("[data-mic]")).not.toBeNull();
+  });
+});
+
+describe("while an answer is worked on", () => {
+  it("leaves the question where it is, and nothing else to press", async () => {
+    const { api } = await play(view());
+    api.answer.mockReturnValueOnce(new Promise(() => {}));
+    finger("pointerDown");
+    await wait(1_000);
+    finger("pointerUp");
+    await settle();
+    const area = screen.getByTestId("wait");
+    const stages = () =>
+      [...area.querySelectorAll("[data-stage]")].map((one) =>
+        one.getAttribute("data-stage")
+      );
+    expect(area).toHaveAttribute("role", "status");
+    expect(area).toHaveTextContent("Sending your words…");
+    expect(stages()).toEqual(["now", "next", "next"]);
+    // What they were asked about is all still there.
+    expect(screen.getByRole("heading", { name: ASK.say })).toBeInTheDocument();
+    expect(screen.getByTestId("passage")).toBeVisible();
+    // And where they answered is out of reach.
+    expect(screen.queryByRole("button", { name: /I don.t know/ })).toBeNull();
+    const talk = document.querySelector("[data-mic]");
+    expect(talk?.closest("[inert]")).not.toBeNull();
+    expect(button("Hear it again")).toBeDisabled();
+    await wait(1_700);
+    expect(area).toHaveTextContent("Dunno is listening…");
+    expect(stages()).toEqual(["done", "now", "next"]);
+    await wait(4_000);
+    expect(area).toHaveTextContent(/thinking it over…|writing it down…/);
+    expect(stages()).toEqual(["done", "done", "now"]);
+    await wait(7_500);
+    expect(area).toHaveTextContent(
+      /This one’s taking a bit longer\.\s*I’ve still got your words\./
+    );
+    expect(screen.getByRole("heading", { name: ASK.say })).toBeInTheDocument();
+    expect(api.answer).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a right answer", () => {
+  it("goes on by itself, or with a tap", async () => {
+    const { api, say } = await play(view({ ask: CLOCKS, canType: false }));
+    api.answer.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        round: view({
+          index: 3,
+          turn: 5,
+          feedback: "yes",
+          lead: "Yes! 7 and 3 make 10.",
+          line: [null, null, { is: "known", doodle: "frame" }],
+        }),
+      },
+    });
+    tap(button("Picture B"));
+    tap(button("That’s my answer"));
+    await seen();
+    expect(lastOf(say)).toBe("Yes! 7 and 3 make 10.");
+    expect(screen.getByRole("heading", { name: "Yes!" })).toBeInTheDocument();
+    expect(screen.getByText("7 and 3 make 10.")).toBeInTheDocument();
+    await wait(2_000);
+    expect(screen.queryByText("7 and 3 make 10.")).toBeNull();
+    expect(button("I’ve read it")).toBeInTheDocument();
+  });
+});
+
+describe("Dunno's own work", () => {
+  const claim = "A robot has 5 rows of 3. I got 8.";
+  const check = view({
+    total: 6,
+    index: 5,
+    ask: {
+      say: `${claim} Am I right?`,
+      isReadAloud: false,
+      isTap: true,
+      choices: ["Yes", "No"].map((label, i) => ({ id: String(i), label })),
+    },
+    check: { claim, says: "Now you check me." },
+  });
+  const then = view({
+    ...check,
+    turn: 5,
+    ask: { say: "Where did I go wrong?", isReadAloud: false, isTap: false },
+    lead: "Oh no. Show me.",
+    check: { claim, says: "Oh no. Show me." },
+  });
+  const end = (wasRight: boolean, feedback: RoundView["feedback"]) =>
+    view({
+      ...then,
+      status: "waiting",
+      total: 5,
+      turn: 6,
+      ask: null,
+      feedback,
+      lead: "Oh! 15. 5 rows of 3 is 15.",
+      check: {
+        claim,
+        says: "Oh! 15.",
+        end: { look: "5 rows of 3 is 15.", wasRight },
+      },
+    });
+  const paper = () => screen.getByTestId("working");
+
+  it("stays up from yes or no until he has put it right", async () => {
+    const { api } = await play(check);
+    expect(screen.getByRole("img", { name: "Question 6 of 6" })).toBeVisible();
+    // Each step of it on a line of its own.
+    expect(
+      Array.from(paper().children, ({ textContent }) => textContent)
+    ).toEqual(["A robot has 5 rows of 3.", "I got 8."]);
+    expect(screen.getByRole("heading")).toHaveTextContent("Am I right?");
+    expect(screen.getByText("Now you check me.")).toBeInTheDocument();
+    api.answer.mockResolvedValueOnce({ ok: true, value: { round: then } });
+    tap(button("No"));
+    tap(button("That’s my answer"));
+    await seen();
+    expect(screen.getByRole("heading")).toHaveTextContent(
+      "Where did I go wrong?"
+    );
+    expect(paper()).toHaveTextContent("I got 8.");
+    await wait(1_000);
+    expect(screen.getByText("Teach me!")).toBeInTheDocument();
+    api.answer.mockResolvedValueOnce({
+      ok: true,
+      value: { round: end(false, "yes") },
+    });
+    tap(button(/I don’t know/));
+    await seen();
+    expect(screen.getByRole("heading")).toHaveTextContent("Oh! 15.");
+    expect(screen.getByText("5 rows of 3 is 15.")).toBeInTheDocument();
+    expect(paper()).toHaveClass("line-through");
+    // It is still the last on the line.
+    expect(screen.getByRole("img", { name: "Question 6 of 6" })).toBeVisible();
+  });
+
+  it.each([
+    [true, "yes"],
+    [true, "answer"],
+    [false, "answer"],
+  ] as const)(
+    "never tells a child they were wrong (he was right: %s, %s)",
+    async (wasRight, feedback) => {
+      const { api } = await play(then);
+      api.answer.mockResolvedValueOnce({
+        ok: true,
+        value: { round: end(wasRight, feedback) },
+      });
+      tap(button(/I don’t know/));
+      await seen();
+      expect(document.body).not.toHaveTextContent(/wrong|the answer/i);
+      expect(screen.getByText("5 rows of 3 is 15.")).toBeInTheDocument();
+      expect(screen.queryByTestId("working") === null).toBe(wasRight);
+    }
+  );
 });
 
 describe("a spoken question", () => {
@@ -423,7 +753,8 @@ describe("a spoken question", () => {
       value: { round: view({ turn: 5 }) },
     });
     tap(button("Send"));
-    await settle();
+    await seen();
+    await haveRead();
     expect(api.answer.mock.calls[0][1].given).toEqual({ typed: "the bone" });
     // Still typing, but no keyboard comes up over the next question.
     expect(screen.getByRole("textbox")).not.toHaveFocus();
@@ -499,12 +830,13 @@ describe("a spoken question", () => {
     tap(button("Let’s go"));
     await settle();
     await settle();
+    await haveRead();
     fireEvent.click(button(/I don.t know/));
     finger("pointerUp");
     expect(api.answer).not.toHaveBeenCalled();
     say.mockReturnValue(new Promise(() => {}));
     tap(button(/I don.t know/));
-    await settle();
+    await seen();
     // The lesson is there now, and "Go on" where that button was.
     fireEvent.click(button("Go on"));
     expect(button("Go on")).toBeInTheDocument();
@@ -547,7 +879,7 @@ describe("a spoken question", () => {
   it("keeps an answer safe with no internet", async () => {
     await play(view());
     tap(button(/I don.t know/));
-    expect(screen.getByText("Hmm…")).toBeInTheDocument();
+    expect(screen.getByTestId("wait")).toHaveTextContent(/^Dunno is .*…$/);
     await settle();
     expect(
       screen.getByText(/I’ve still got your answer. Keep me open/)
@@ -610,7 +942,7 @@ describe("a tapped question", () => {
       },
     });
     tap(button("That’s my answer"));
-    await settle();
+    await seen();
     expect(lastOf(say)).toBe("The word is ship.");
     expect(container.innerHTML).not.toMatch(/\bship\b/);
   });
@@ -618,13 +950,13 @@ describe("a tapped question", () => {
 
 describe("on the screen", () => {
   it("lights each word of the question, and rests the passage meanwhile", async () => {
-    const { say } = await open(view());
+    const { say } = await play(view());
     // The voice stays at the second word of whatever it is given to follow.
     say.mockImplementation(((_text: string, onWord?: (at: number) => void) => {
       onWord?.(1);
       return onWord ? new Promise(() => {}) : Promise.resolve("finished");
     }) as never);
-    tap(button("Robin"));
+    tap(button("Hear it again"));
     await settle();
     await settle();
     const lit = document.querySelectorAll("[data-lit]");
@@ -632,7 +964,7 @@ describe("on the screen", () => {
     expect(screen.getByRole("heading", { name: ASK.say })).toContainElement(
       lit[0] as HTMLElement
     );
-    expect(screen.getByRole("figure").className).toContain("opacity-40");
+    expect(screen.getByRole("figure").className).toContain("opacity-60");
   });
 
   it("has one kind of apostrophe, and sends what it was sent", async () => {
@@ -663,9 +995,11 @@ describe("on the screen", () => {
     tap(button("He won’t."));
     expect(lastOf(say)).toBe("He won't.");
     // Picked is one colour, and "I don't know" another.
-    expect(button("He won’t.").className).toContain("bg-dunno-ear");
-    expect(button("He won’t.").className).not.toContain("bg-dunno-sun");
-    expect(button(/I don.t know/).className).toContain("bg-dunno-sun");
+    const has = (name: RegExp | string, fill: string) =>
+      button(name).querySelector(`.${fill}`) !== null;
+    expect(has("He won’t.", "fill-dunno-ear")).toBe(true);
+    expect(has("He won’t.", "fill-dunno-sun")).toBe(false);
+    expect(has(/I don.t know/, "fill-dunno-sun")).toBe(true);
     tap(button("That’s my answer"));
     await settle();
     expect(api.answer.mock.calls[0][1].given).toEqual({ tapped: "1" });
@@ -673,7 +1007,13 @@ describe("on the screen", () => {
 
   it("has none of the other kind in its own words", () => {
     const folder = path.join(__dirname, "..");
-    for (const file of fs.readdirSync(folder)) {
+    const files = ["", "ink", "round"].flatMap((part) =>
+      fs
+        .readdirSync(path.join(folder, part))
+        .map((file) => path.join(part, file))
+    );
+    expect(files).toContain("round/Asked.tsx");
+    for (const file of files) {
       if (!file.endsWith(".tsx")) continue;
       const source = fs
         .readFileSync(path.join(folder, file), "utf8")

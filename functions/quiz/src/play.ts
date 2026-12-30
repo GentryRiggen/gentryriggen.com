@@ -1,4 +1,5 @@
 import type { AskView, Pinned, Recap, RoundView } from "@/lib/quiz/api";
+import type { Muddle } from "@/lib/quiz/curriculum/muddles";
 import { pageOf, questionById } from "@/lib/quiz/curriculum";
 import {
   advance,
@@ -16,6 +17,13 @@ import {
   type ShownChoice,
   type StoredItem,
 } from "./db";
+import {
+  askAbout,
+  checked,
+  checkView,
+  openMuddle,
+  pickFinale,
+} from "./checkDunno";
 import { leadFor } from "./leads";
 
 // What happens to a round, with no database: the rules in lib/quiz decide each
@@ -34,7 +42,13 @@ const currentPlace = (round: RoundDoc) =>
 export interface Current extends Asked {
   item: StoredItem;
   question: Question;
+  /** Dunno's own work is what is asked about, and not the question. */
+  muddle?: Muddle;
 }
+
+/** ask, prove, lesson-1, check-0. teach-0 and teach-1 are Dunno's own work. */
+export const stageOf = ({ item, muddle, ask }: Current): string =>
+  muddle ? (ask.choices ? "teach-0" : "teach-1") : stageName(item);
 
 /** ask, prove, lesson-1, check-0 */
 export function stageName({ stage }: Item): string {
@@ -77,10 +91,35 @@ function asked(id: string, turn: number, q: Question, item: Item): Asked {
   };
 }
 
+/** Dunno's own work, once every question is over. */
+function currentMuddle(round: RoundDoc): Current | null {
+  const muddle = openMuddle(round);
+  const item = round.items.find(
+    ({ questionId }) => questionId === muddle?.questionId
+  );
+  const question = questionById(muddle?.questionId ?? "");
+  if (!muddle || !item || !question) return null;
+  const { choices, ...rest } = askAbout(muddle, round.finale!.at);
+  const fresh: Asked = {
+    turn: round.turn,
+    ask: {
+      ...rest,
+      // Yes always comes before No.
+      ...(choices && {
+        choices: choices.map((choice, i) => ({ ...choice, id: String(i) })),
+      }),
+    },
+    otherWay: null,
+    answer: muddle.look,
+  };
+  const kept = round.asked?.turn === round.turn ? round.asked : fresh;
+  return { item, question, muddle, ...kept };
+}
+
 /** null when the round is over, or its question is no longer there to ask. */
 export function current(id: string, round: RoundDoc): Current | null {
   const place = currentPlace(round);
-  if (place === undefined) return null;
+  if (place === undefined) return currentMuddle(round);
   const item = round.items[place];
   const question = questionById(item.questionId);
   if (!question) return null;
@@ -158,7 +197,7 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
   return {
     id,
     status: round.status,
-    total: round.playing.length,
+    total: round.playing.length + (now?.muddle ? 1 : 0),
     index: round.playing.filter((place) => isOver(round.items[place])).length,
     turn: round.turn,
     ask: now && askView(now),
@@ -172,6 +211,7 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
       step: (now.item.stage.step + 1) as 1 | 2 | 3,
     }),
     ...(!isPlaying && { recap: recapOf(round) }),
+    ...((now?.muddle || !isPlaying) && checkView(round)),
   };
 }
 
@@ -209,7 +249,7 @@ function giveUp(
 
 /** Sends the round to the parent if every question of this go is over. */
 function sendIfOver(round: RoundDoc, now: number): RoundDoc {
-  return currentPlace(round) === undefined
+  return currentPlace(round) === undefined && !openMuddle(round)
     ? { ...round, status: "waiting", sentAt: now }
     : round;
 }
@@ -289,6 +329,13 @@ function textFor(feedback: Feedback, was: Current): string {
   }
 }
 
+/** With Dunno's own work to check, if the questions are over and he has some. */
+function withFinale(id: string, round: RoundDoc): RoundDoc {
+  if (currentPlace(round) !== undefined) return round;
+  const finale = pickFinale(id, round);
+  return finale ? { ...round, finale } : round;
+}
+
 /** The round after an answer to `was`, which is what it was asking. */
 export function played(
   id: string,
@@ -302,6 +349,12 @@ export function played(
   },
   now: number
 ): { round: RoundDoc; item: StoredItem } {
+  if (was.muddle && round.finale) {
+    const { verdict } = answer;
+    const next = checked(round.finale, was.muddle, verdict, round.turn);
+    const moved = { ...round, ...next, turn: round.turn + 1, pending: null };
+    return { round: served(id, sendIfOver(moved, now)), item: was.item };
+  }
   const place = currentPlace(round);
   if (place === undefined) throw new Error("That round is over");
   const { question, ask } = was;
@@ -325,6 +378,6 @@ export function played(
       isReading,
     }),
   };
-  const sent = served(id, sendIfOver(next, now));
+  const sent = served(id, sendIfOver(withFinale(id, next), now));
   return { round: repaired(id, sent, now), item: next.items[place] };
 }

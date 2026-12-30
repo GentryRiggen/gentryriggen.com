@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cheered, homeLines } from "@/components/quiz/KidHome";
+import { recapAloud } from "@/components/quiz/EndScreen";
+import { homeLines, noteAloud } from "@/components/quiz/KidHome";
+import { askAbout } from "@/functions/quiz/src/checkDunno";
 import { ALL_PHRASES } from "@/functions/quiz/src/leads";
 import * as notes from "@/lib/quiz/client/notes";
 import { CHEERS } from "@/lib/quiz/client/parentToday";
 import * as curriculum from "@/lib/quiz/curriculum";
-import { GRADE_1_MUDDLES } from "@/lib/quiz/curriculum/more/grade-1";
-import { GRADE_3_MUDDLES } from "@/lib/quiz/curriculum/more/grade-3";
+import { INK_NAMES } from "@/lib/quiz/inks";
 import type { Ask, Question } from "@/lib/quiz/types";
 import { clipKey, sentencesOf } from "@/lib/quiz/voice/sentences";
 
@@ -57,32 +58,44 @@ function textsIn(value: unknown): string[] {
   return Object.values(value).flatMap(textsIn);
 }
 
-/** What a screen says in passing: tell("…") and voice.say("…"). */
-function inPassing(): string[] {
-  const folder = join(process.cwd(), "components/quiz");
-  return readdirSync(folder)
-    .filter((name) => name.endsWith(".tsx"))
-    .flatMap((name) => {
-      const source = readFileSync(join(folder, name), "utf8");
-      const calls = source.matchAll(
-        /\b(?:tell|voice\.say)\(\s*("(?:[^"\\]|\\.)*")/g
-      );
-      return Array.from(calls, ([, text]) => JSON.parse(text) as string);
-    });
+/** What a child's screen says in passing: tell("…") and voice.say("…"). */
+function inPassing(folder = "components/quiz"): string[] {
+  return readdirSync(join(process.cwd(), folder), {
+    withFileTypes: true,
+  }).flatMap((entry) => {
+    const path = `${folder}/${entry.name}`;
+    if (entry.isDirectory()) {
+      return /^(__tests__|parent)$/.test(entry.name) ? [] : inPassing(path);
+    }
+    if (!entry.name.endsWith(".tsx")) return [];
+    const source = readFileSync(join(process.cwd(), path), "utf8");
+    const calls = source.matchAll(
+      /\b(?:tell|voice\.say)\(\s*("(?:[^"\\]|\\.)*")/g
+    );
+    return Array.from(calls, ([, text]) => JSON.parse(text) as string);
+  });
 }
 
 /**
- * Every page of what a child has found out. Not `about`, which is only half a
- * sentence: whatever it is put into has to come from here, whole.
+ * Every page of what a child has found out: said when they answer, and again
+ * at the end of a round, with what they will come back to.
  */
 const ofPages = () =>
-  said(Object.values(curriculum.ALL_PAGES).map(({ page }) => page));
+  said([
+    recapAloud({ known: [], later: [] }),
+    ...Object.values(curriculum.ALL_PAGES).flatMap((page) => [
+      page.page,
+      recapAloud({ known: [page], later: [page] }),
+    ]),
+  ]);
 
-/** What Dunno got wrong himself, for a child to put right. */
+/** What Dunno worked out himself, for a child to check, and what comes of it. */
 const ofMuddles = () =>
-  [...GRADE_1_MUDDLES, ...GRADE_3_MUDDLES].flatMap(
-    ({ claim, then, oh, look }) => [...ofAsk(then), ...said([claim, oh, look])]
-  );
+  curriculum.MUDDLES.flatMap((muddle) => [
+    ...ofAsk(askAbout(muddle, "claim")),
+    ...ofAsk(askAbout(muddle, "then")),
+    ...said([muddle.claim, muddle.oh, muddle.look]),
+  ]);
 
 const said = (texts: readonly string[]) => texts.map((text): Found => [text]);
 
@@ -107,7 +120,8 @@ const SOURCES: Source[] = [
   { from: "leads.ts", found: () => said(ALL_PHRASES), isOften: true },
   { from: "KidHome.tsx", found: () => said(homeLines()) },
   { from: "components/quiz", found: () => said(inPassing()) },
-  { from: "the grown-up", found: () => said(CHEERS.map(cheered)) },
+  { from: "the inks", found: () => said(Object.values(INK_NAMES)) },
+  { from: "the grown-up", found: () => said(CHEERS.map(noteAloud)) },
   { from: "ALL_PAGES", found: ofPages },
   { from: "the muddles", found: ofMuddles },
   ...curriculum.QUESTIONS.map((q) => ({

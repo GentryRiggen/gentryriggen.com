@@ -4,7 +4,9 @@ import { useEffect, useRef, type PointerEvent } from "react";
 import type { Mic } from "@/lib/quiz/client/mic";
 import { MIC_NOTES } from "@/lib/quiz/client/notes";
 import { AgainIcon, EarIcon, MicIcon } from "./icons";
-import { SLAB } from "./look";
+import Drawn from "./ink/Drawn";
+import type { Tail } from "./ink/inkPath";
+import { DISPLAY, READING } from "./look";
 import Wave, { useHeard, type Heard } from "./Wave";
 
 interface TalkButtonProps {
@@ -13,7 +15,11 @@ interface TalkButtonProps {
   isReading: boolean;
   /** They are to read something out, not to answer. */
   isReadAloud: boolean;
+  /** They are to put him right. */
+  isTeaching?: boolean;
   level: () => number | null;
+  /** There is little room for it, even where there are two sides. */
+  isLow?: boolean;
   onPress: () => void;
   onLift: (isCancel?: boolean) => void;
 }
@@ -22,7 +28,8 @@ function wordsFor(
   mic: Mic,
   heard: Heard,
   isReading: boolean,
-  isReadAloud: boolean
+  isReadAloud: boolean,
+  isTeaching: boolean
 ): { title: string; detail: string } {
   switch (mic.at) {
     case "warming":
@@ -60,14 +67,22 @@ function wordsFor(
     };
   }
   return {
-    title: isReadAloud ? "Read it to me!" : "Tell me your answer!",
-    detail: "Hold this down. Or tap it, and tap again when you’re done.",
+    title: isTeaching
+      ? "Teach me!"
+      : isReadAloud
+        ? "Read it to me!"
+        : "Your turn!",
+    detail: isReadAloud
+      ? "Hold this down while you read."
+      : "Hold this down and tell me.",
   };
 }
 
+const ICON = "size-10 sm:size-16 dunno-low:dunno-wide:size-12";
+
 function Bars() {
   return (
-    <span aria-hidden="true" className="flex h-12 items-center gap-1.5">
+    <span aria-hidden="true" className="flex h-10 items-center gap-1.5 sm:h-14">
       {[
         "",
         "[animation-delay:.18s]",
@@ -76,12 +91,22 @@ function Bars() {
       ].map((delay, i) => (
         <span
           key={i}
-          className={`dunno-hear h-full w-2 rounded-full bg-dunno-ink ${delay}`}
+          className={`dunno-hear h-full w-2 rounded-full bg-dunno-ink sm:w-2.5 ${delay}`}
         />
       ))}
     </span>
   );
 }
+
+/** Theirs points at them, down in front of the iPad. */
+const TAIL: Tail = {
+  side: "bottom",
+  at: 0.78,
+  width: 46,
+  reach: 26,
+  lean: 26,
+  bend: -1,
+};
 
 /**
  * Hold it and talk, or tap to start and tap to stop. It only passes on what
@@ -91,7 +116,9 @@ export default function TalkButton({
   mic,
   isReading,
   isReadAloud,
+  isTeaching = false,
   level,
+  isLow = false,
   onPress,
   onLift,
 }: TalkButtonProps) {
@@ -99,12 +126,20 @@ export default function TalkButton({
   const finger = useRef<number | null>(null);
   const isListening = mic.at === "listening";
   const heard = useHeard(level, isListening);
-  const { title, detail } = wordsFor(mic, heard, isReading, isReadAloud);
+  const { title, detail } = wordsFor(
+    mic,
+    heard,
+    isReading,
+    isReadAloud,
+    isTeaching
+  );
   const hasWave = isListening && heard !== "unknown";
   /** The last go came to nothing: it looks like another go, not like new. */
   const isAgain = mic.at === "closed" && mic.note !== null;
   const isWaitingForMic = mic.at === "opening" || mic.at === "finishing";
-  const isWaiting = isWaitingForMic || (isReading && !isAgain && !isListening);
+  /** Pink is their voice: not while it is still his turn. */
+  const isOpen = isListening || isWaitingForMic || (!isReading && !isAgain);
+  const isReady = isOpen && !isListening && !isWaitingForMic;
 
   useEffect(() => {
     // Stops iOS selecting text, showing its menu or scrolling. React listens
@@ -126,14 +161,10 @@ export default function TalkButton({
       ref={button}
       type="button"
       data-mic={mic.at}
-      className={`${SLAB} flex min-h-28 w-full touch-none items-center gap-4 rounded-[2rem] px-5 py-3 sm:min-h-36 sm:gap-5 sm:px-7 sm:py-5 text-left ${
-        isListening
-          ? "bg-dunno-ear text-dunno-ink"
-          : isWaiting
-            ? "bg-dunno-soft text-white"
-            : isAgain
-              ? "border-[5px] border-dunno-ink bg-dunno-page text-dunno-ink"
-              : "bg-dunno-ink text-white"
+      className={`group relative isolate flex size-full touch-none items-center gap-4 px-5 text-left text-dunno-ink outline-none sm:gap-7 sm:px-9 dunno-wide:mt-auto ${
+        isLow
+          ? "dunno-wide:max-h-52 dunno-wide:gap-5 dunno-wide:px-6"
+          : "dunno-wide:max-h-[25rem] dunno-wide:flex-col dunno-wide:justify-center dunno-wide:gap-5 dunno-wide:text-center dunno-low:dunno-wide:gap-3"
       }`}
       onPointerDown={(event) => {
         if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -167,31 +198,57 @@ export default function TalkButton({
         onLift(true);
       }}
     >
+      <Drawn
+        fill={isOpen ? "fill-dunno-ear" : "fill-dunno-paper"}
+        line={isOpen || isAgain ? "whole" : "dotted"}
+        pen={5}
+        corner={34}
+        tail={TAIL}
+      />
       {!hasWave && (
-        <span className="flex w-14 shrink-0 justify-center">
+        <span className="relative isolate flex size-20 shrink-0 items-center justify-center sm:size-28 dunno-low:dunno-wide:size-24 dunno-short:size-20!">
+          {isReady && (
+            <span className="dunno-ring absolute inset-0 rounded-full border-4 border-dunno-ink" />
+          )}
+          <Drawn
+            fill="fill-dunno-page"
+            line={isOpen || isAgain ? "whole" : "dotted"}
+            corner={99}
+          />
           {isListening ? (
             <Bars />
           ) : isAgain ? (
-            <AgainIcon className="size-14" />
+            <AgainIcon className={ICON} />
           ) : isReading && !isWaitingForMic ? (
-            <EarIcon className="size-14" />
+            <EarIcon className={ICON} />
           ) : (
-            <MicIcon className="size-14" />
+            <MicIcon className={ICON} />
           )}
         </span>
       )}
+      {hasWave && (
+        <Wave
+          level={level}
+          className={`h-14 w-[30%] shrink-0 sm:h-28 ${isLow ? "" : "dunno-wide:h-32 dunno-wide:w-[82%] dunno-low:dunno-wide:h-24"}`}
+        />
+      )}
       <span
         aria-live="polite"
-        className={hasWave ? "w-[57%] shrink-0" : "min-w-0"}
+        className={`min-w-0 ${isOpen || isAgain ? "" : "text-dunno-line"}`}
       >
-        <span className="block text-2xl leading-tight font-bold sm:text-3xl">
+        <span
+          className={`${DISPLAY} block leading-tight font-extrabold sm:text-[2.6rem] ${isLow ? "dunno-wide:text-[1.8rem]" : ""} ${
+            hasWave ? "text-[1.45rem]" : "text-[1.65rem]"
+          }`}
+        >
           {title}
         </span>
-        <span className="mt-1 block text-base leading-snug sm:text-xl font-semibold opacity-85">
+        <span
+          className={`${READING} mt-1 block text-base leading-snug sm:text-[1.4rem] ${isLow ? "dunno-wide:text-[1.15rem]" : ""}`}
+        >
           {detail}
         </span>
       </span>
-      {hasWave && <Wave level={level} />}
     </button>
   );
 }

@@ -66,6 +66,14 @@ function tookMs({ firstAt, lastAt }: RoundDoc): number | null {
   return ms > 0 ? ms : null;
 }
 
+function checkOf({ finale }: RoundDoc): Pick<RoundSummary, "check"> {
+  if (!finale?.result) return {};
+  const { questionId, result } = finale;
+  const page = pageOf(questionId);
+  if (!page) return {};
+  return { check: { questionId, about: page.about, result } };
+}
+
 function summary(id: string, round: RoundDoc, now: number): RoundSummary {
   const { kidId, status, createdAt, sentAt, approvedAt, changed } = round;
   return {
@@ -84,6 +92,7 @@ function summary(id: string, round: RoundDoc, now: number): RoundSummary {
     best: bestAnswer(round, now),
     tookMs: tookMs(round),
     cheer: round.cheer ?? null,
+    ...checkOf(round),
     items: round.items.map((item) => ({
       questionId: item.questionId,
       skill: item.skill,

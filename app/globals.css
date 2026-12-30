@@ -4126,16 +4126,235 @@ button:focus-visible {
   }
 }
 
-/* Dunno (components/quiz): mint paper, one dark ink, marigold for "I don't
-   know", pink while it listens. Being wrong has no colour. */
+/* Dunno (components/quiz): paper and one ink, his. Each child has one, their colour, and
+   data-ink on whatever is theirs changes all of it. Three things never change
+   with it: pink is the child's own voice, marigold is now (and "I don't know"),
+   and the felt pens are for what he has learned. Being wrong has no colour. */
 @theme {
+  --color-dunno-paper: #d5ebe3;
+  --color-dunno-shade: #b9d9ce;
+  /* Words and lines on a sheet of paper or on any bright colour. */
+  --color-dunno-ink: #14303a;
+  --color-dunno-soft: #42606a;
+  /* Words and lines on the open air. */
+  --color-dunno-line: #14303a;
+  /* Dunno, what he says and the way on, with the words that go on it. */
+  --color-dunno-body: #14303a;
+  --color-dunno-on: #ffffff;
+  /* The word being read. */
+  --color-dunno-lit: #ffc93c;
+  --color-dunno-page: #fdfefb;
+  /* Inside a drawing that stands in the air. */
+  --color-dunno-blank: #fdfefb;
+  --color-dunno-sun: #ffc93c;
+  --color-dunno-ear: #ff9dc0;
+  --color-dunno-story: #ffa983;
+  --color-dunno-number: #8fc4f2;
+  --color-dunno-world: #93cf74;
+}
+/* components/quiz/__tests__/inks.test.ts reads these, and works out whether
+   every one of them can be read. */
+[data-ink] {
+  --color-dunno-line: var(--color-dunno-ink);
+}
+[data-ink="midnight"] {
   --color-dunno-paper: #d5ebe3;
   --color-dunno-shade: #b9d9ce;
   --color-dunno-ink: #14303a;
   --color-dunno-soft: #42606a;
-  --color-dunno-page: #fdfefb;
+  --color-dunno-body: #14303a;
+  --color-dunno-on: #ffffff;
+  --color-dunno-lit: #ffc93c;
   --color-dunno-sun: #ffc93c;
-  --color-dunno-ear: #ff9dc0;
+}
+[data-ink="blue"] {
+  --color-dunno-paper: #d3e8f4;
+  --color-dunno-shade: #aed0e4;
+  --color-dunno-ink: #0b2f4a;
+  --color-dunno-soft: #3c5c74;
+  --color-dunno-body: #0f6ea3;
+  --color-dunno-on: #ffffff;
+  --color-dunno-lit: #7fd0ff;
+  --color-dunno-sun: #ffc93c;
+}
+[data-ink="teal"] {
+  --color-dunno-paper: #d3f0ea;
+  --color-dunno-shade: #a5dbd0;
+  --color-dunno-ink: #0b3a37;
+  --color-dunno-soft: #3a605c;
+  --color-dunno-body: #0b7a71;
+  --color-dunno-on: #ffffff;
+  --color-dunno-lit: #7fe3d2;
+  --color-dunno-sun: #ffc93c;
+}
+[data-ink="green"] {
+  --color-dunno-paper: #e2eecb;
+  --color-dunno-shade: #c2dba0;
+  --color-dunno-ink: #1c3a17;
+  --color-dunno-soft: #47603f;
+  --color-dunno-body: #2e7d32;
+  --color-dunno-on: #ffffff;
+  --color-dunno-lit: #b4e86a;
+  --color-dunno-sun: #ffc93c;
+}
+[data-ink="yellow"] {
+  --color-dunno-paper: #fbf2cc;
+  --color-dunno-shade: #ecdb90;
+  --color-dunno-ink: #40300a;
+  --color-dunno-soft: #6a5620;
+  --color-dunno-body: #f3b90c;
+  --color-dunno-on: #40300a;
+  --color-dunno-lit: #ffe066;
+  --color-dunno-sun: #ffab5c;
+}
+[data-ink="orange"] {
+  --color-dunno-paper: #fdeccf;
+  --color-dunno-shade: #f3cf9c;
+  --color-dunno-ink: #4a2506;
+  --color-dunno-soft: #74512f;
+  --color-dunno-body: #ff8b2c;
+  --color-dunno-on: #4a2506;
+  --color-dunno-lit: #ffd37d;
+  --color-dunno-sun: #ffc93c;
+}
+[data-ink="red"] {
+  --color-dunno-paper: #fae3d7;
+  --color-dunno-shade: #efc4b0;
+  --color-dunno-ink: #4a180f;
+  --color-dunno-soft: #75483d;
+  --color-dunno-body: #c93422;
+  --color-dunno-on: #ffffff;
+  --color-dunno-lit: #ffb199;
+  --color-dunno-sun: #ffc93c;
+}
+[data-ink="pink"] {
+  --color-dunno-paper: #fbe0ec;
+  --color-dunno-shade: #efbdd5;
+  --color-dunno-ink: #511036;
+  --color-dunno-soft: #7a4363;
+  --color-dunno-body: #c72c80;
+  --color-dunno-on: #ffffff;
+  --color-dunno-lit: #ffb5dc;
+  --color-dunno-sun: #ffc93c;
+}
+[data-ink="purple"] {
+  --color-dunno-paper: #e9e1f5;
+  --color-dunno-shade: #cebfe6;
+  --color-dunno-ink: #2f1a52;
+  --color-dunno-soft: #5c4a7c;
+  --color-dunno-body: #7340b5;
+  --color-dunno-on: #ffffff;
+  --color-dunno-lit: #d2b3ff;
+  --color-dunno-sun: #ffc93c;
+}
+/* At night only the air goes dark: the paper stays paper, by lamplight. It goes
+   by the iPad and not by .dark, which a pinned page would keep for good as it
+   was on the evening it was pinned. */
+@media (prefers-color-scheme: dark) {
+  [data-ink] {
+    --color-dunno-page: #e7e5da;
+    /* The shade is the ground, and gone dark: too heavy on the page. */
+    --dunno-rule: rgb(0 0 0 / 0.16);
+  }
+  [data-ink="midnight"] {
+    --color-dunno-paper: #12262d;
+    --color-dunno-shade: #1d3a43;
+    --color-dunno-line: #d9ebe5;
+    --color-dunno-body: #2a6478;
+    --color-dunno-blank: #1d3a43;
+  }
+  [data-ink="blue"] {
+    --color-dunno-paper: #0e2433;
+    --color-dunno-shade: #173a50;
+    --color-dunno-line: #d3e8f5;
+    --color-dunno-blank: #173a50;
+  }
+  [data-ink="teal"] {
+    --color-dunno-paper: #0c2826;
+    --color-dunno-shade: #16413c;
+    --color-dunno-line: #d3f0ea;
+    --color-dunno-blank: #16413c;
+  }
+  [data-ink="green"] {
+    --color-dunno-paper: #16261a;
+    --color-dunno-shade: #23402a;
+    --color-dunno-line: #deedd5;
+    --color-dunno-blank: #23402a;
+  }
+  [data-ink="yellow"] {
+    --color-dunno-paper: #28200b;
+    --color-dunno-shade: #433613;
+    --color-dunno-line: #faf0cf;
+    --color-dunno-blank: #433613;
+  }
+  [data-ink="orange"] {
+    --color-dunno-paper: #2b1c0e;
+    --color-dunno-shade: #463018;
+    --color-dunno-line: #fae6cc;
+    --color-dunno-blank: #463018;
+  }
+  [data-ink="red"] {
+    --color-dunno-paper: #2c1714;
+    --color-dunno-shade: #46241e;
+    --color-dunno-line: #f8e0d7;
+    --color-dunno-blank: #46241e;
+  }
+  [data-ink="pink"] {
+    --color-dunno-paper: #2c1424;
+    --color-dunno-shade: #48223b;
+    --color-dunno-line: #fadeeb;
+    --color-dunno-blank: #48223b;
+  }
+  [data-ink="purple"] {
+    --color-dunno-paper: #1e1730;
+    --color-dunno-shade: #32264e;
+    --color-dunno-line: #e8dff8;
+    --color-dunno-blank: #32264e;
+  }
+}
+/* His own work at the end of a round: his place, not theirs, and only by day.
+   At night there is no big bright thing. */
+@media (prefers-color-scheme: light) {
+  .dunno-his {
+    --color-dunno-paper: #ffc93c;
+    --color-dunno-shade: #f2b51f;
+  }
+  /* He is that yellow himself. */
+  [data-ink="yellow"] .dunno-his {
+    --color-dunno-paper: #ffc48c;
+    --color-dunno-shade: #f3ad6b;
+  }
+}
+/* Two sides beside each other: an iPad on its side, or a phone on its side. */
+@custom-variant dunno-wide {
+  @media (min-width: 64rem) and (orientation: landscape),
+    (min-width: 40rem) and (max-height: 31rem) {
+    @slot;
+  }
+}
+/* Not much height, as with Safari's bars on an iPad on its side. */
+@custom-variant dunno-low (@media (max-height: 42rem));
+/* Hardly any: a phone on its side. */
+@custom-variant dunno-short (@media (min-width: 40rem) and (max-height: 31rem));
+/* Not every change slides, as it does on the rest of the site: a button that is
+   gone is gone at once. */
+.dunno button {
+  transition: transform 0.1s;
+}
+.dunno button:focus-visible {
+  outline: 4px solid var(--color-dunno-line);
+  outline-offset: 4px;
+}
+/* Lines to read on. The words over them take their leading from --lead. */
+.dunno-ruled {
+  line-height: var(--lead);
+  background-image: linear-gradient(
+    to top,
+    var(--dunno-rule, var(--color-dunno-shade)) 2px,
+    transparent 2px
+  );
+  background-size: 100% var(--lead);
+  background-position: 0 calc(var(--lead) * -0.14);
 }
 /* The curl on its head sways while it thinks. */
 @keyframes dunno-sway {
@@ -4145,6 +4364,38 @@ button:focus-visible {
   }
   50% {
     transform: rotate(11deg);
+  }
+}
+/* He breathes: ink settling, and pulling itself together again. */
+@keyframes dunno-breathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.018, 0.972);
+  }
+}
+@keyframes dunno-snooze {
+  0%,
+  100% {
+    transform: scale(1.03, 0.94);
+  }
+  50% {
+    transform: scale(0.99, 1);
+  }
+}
+/* The curl is springy, and a little late for everything he does. */
+@keyframes dunno-bob {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  30% {
+    transform: rotate(4deg) scaleY(1.04);
+  }
+  55% {
+    transform: rotate(-2deg) scaleY(0.97);
   }
 }
 @keyframes dunno-chat {
@@ -4191,9 +4442,206 @@ button:focus-visible {
     transform: translateY(14px);
   }
 }
+/* He reads along: two lines, and back. */
+@keyframes dunno-eyes {
+  0%,
+  8%,
+  46%,
+  92%,
+  100% {
+    transform: translateX(-9px);
+  }
+  40%,
+  86% {
+    transform: translateX(3px);
+  }
+}
+@keyframes dunno-lean {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes dunno-hang {
+  0%,
+  100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+@keyframes dunno-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  15% {
+    opacity: 0.75;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+/* What he says grows out of him. */
+@keyframes dunno-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+@keyframes dunno-next {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+/* He gets it: down goes the question, he jumps, and out pops the answer. */
+@keyframes dunno-gulp {
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(8px) scale(1.06, 0.9);
+  }
+  95% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(46px) scale(0.5, 0.05);
+  }
+}
+@keyframes dunno-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  5% {
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.22) rotate(-7deg);
+  }
+  70% {
+    transform: scale(0.93) rotate(4deg);
+  }
+}
+@keyframes dunno-jump {
+  0%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: scale(1.08, 0.9);
+  }
+  45% {
+    transform: translateY(-17%) scale(0.97, 1.04);
+  }
+  78% {
+    transform: scale(1.06, 0.94);
+  }
+}
+@keyframes dunno-note {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.8);
+  }
+}
+/* A new ink climbs up in him. */
+@keyframes dunno-fill {
+  from {
+    clip-path: inset(100% -40% 0% -40%);
+  }
+  to {
+    clip-path: inset(-10% -40% -10% -40%);
+  }
+}
+/* While he works on an answer: their voice runs into him, */
+@keyframes dunno-soak {
+  from {
+    transform: translateX(6%);
+  }
+  to {
+    transform: translateX(-102%);
+  }
+}
+@keyframes dunno-sip {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.035, 0.975);
+  }
+}
+/* he draws or writes something, */
+@keyframes dunno-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+/* a drop falls off his curl, */
+@keyframes dunno-drip {
+  0% {
+    opacity: 1;
+    transform: scale(0.1);
+  }
+  30% {
+    transform: none;
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(150px);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: translateY(150px) scale(1.8, 0.2);
+  }
+}
+/* or a thought comes up. */
+@keyframes dunno-thought {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Up to its place on the line: components/quiz/round/GotIt.tsx says where that is. */
+@keyframes dunno-pin {
+  to {
+    transform: translate(var(--pin-x), var(--pin-y)) scale(var(--pin-size));
+  }
+}
 .dunno-sway {
   animation: dunno-sway 2.4s ease-in-out infinite;
   transform-origin: 100px 104px;
+}
+.dunno-breathe {
+  animation: dunno-breathe 3.8s ease-in-out infinite;
+  transform-origin: 100px 216px;
+}
+.dunno-snooze {
+  animation: dunno-snooze 4.6s ease-in-out infinite;
+  transform-origin: 100px 216px;
+}
+.dunno-bob {
+  animation: dunno-bob 2.2s ease-in-out infinite;
+  transform-origin: 100px 98px;
 }
 .dunno-chat {
   animation: dunno-chat 0.34s ease-in-out infinite;
@@ -4214,13 +4662,101 @@ button:focus-visible {
 .dunno-rise {
   animation: dunno-rise 0.32s ease-out;
 }
+.dunno-eyes {
+  animation: dunno-eyes 4s ease-in-out infinite;
+}
+.dunno-lean {
+  animation: dunno-lean 2.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.dunno-hang {
+  animation: dunno-hang 5s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+.dunno-ring {
+  opacity: 0;
+  animation: dunno-ring 2.4s ease-out 3;
+}
+.dunno-grow {
+  animation: dunno-grow 0.28s ease-out;
+}
+.dunno-next {
+  animation: dunno-next 0.35s ease-out;
+}
+.dunno-gulp {
+  animation: dunno-gulp 0.35s ease-in both;
+  transform-origin: 100px 108px;
+}
+.dunno-pop {
+  animation: dunno-pop 0.45s 0.35s ease-out backwards;
+  transform-origin: 100px 100px;
+}
+.dunno-jump {
+  animation: dunno-jump 0.6s 0.35s ease-out;
+  transform-origin: 50% 100%;
+}
+.dunno-note {
+  animation: dunno-note 0.25s 0.5s ease-out backwards;
+}
+.dunno-pin {
+  animation: dunno-pin 0.4s ease-in forwards;
+  transform-origin: 0 0;
+}
+.dunno-fill {
+  animation: dunno-fill 0.7s ease-in-out;
+}
+.dunno-soak {
+  animation: dunno-soak 3s linear infinite;
+}
+.dunno-sip {
+  animation: dunno-sip 0.9s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.dunno-draw {
+  stroke-dasharray: 1;
+  animation: dunno-draw 4.4s ease-in-out infinite;
+}
+.dunno-drip {
+  animation: dunno-drip 2.6s ease-in infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.dunno-thought {
+  animation: dunno-thought 1.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
 @media (prefers-reduced-motion: reduce) {
+  .dunno-fill,
+  .dunno-soak,
+  .dunno-sip,
+  .dunno-draw,
+  .dunno-drip,
+  .dunno-thought,
   .dunno-sway,
+  .dunno-breathe,
+  .dunno-snooze,
+  .dunno-bob,
   .dunno-chat,
   .dunno-blink,
   .dunno-shrug,
   .dunno-hear,
-  .dunno-rise {
+  .dunno-rise,
+  .dunno-eyes,
+  .dunno-lean,
+  .dunno-hang,
+  .dunno-ring,
+  .dunno-grow,
+  .dunno-next,
+  .dunno-gulp,
+  .dunno-pop,
+  .dunno-jump,
+  .dunno-note,
+  .dunno-pin {
     animation: none;
+  }
+  /* It is swallowed already. */
+  .dunno-gulp {
+    opacity: 0;
   }
 }

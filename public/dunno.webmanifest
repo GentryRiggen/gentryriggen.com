@@ -10,19 +10,19 @@
   "background_color": "#d5ebe3",
   "icons": [
     {
-      "src": "/dunno-icons/icon-192-v1.png",
+      "src": "/dunno-icons/icon-192-v2.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/dunno-icons/icon-512-v1.png",
+      "src": "/dunno-icons/icon-512-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/dunno-icons/icon-512-maskable-v1.png",
+      "src": "/dunno-icons/icon-512-maskable-v2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

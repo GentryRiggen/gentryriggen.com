@@ -1,4 +1,4 @@
-import { shown } from "./look";
+import { FOLLOWED, shown } from "./look";
 
 interface ReadWordsProps {
   text: string;
@@ -17,7 +17,7 @@ export default function ReadWords({ text, word }: ReadWordsProps) {
       {before && `${before} `}
       <span
         data-lit
-        className="rounded-lg bg-dunno-sun shadow-[0_0_0_0.08em_var(--color-dunno-sun)]"
+        className={`rounded-md bg-dunno-lit text-dunno-ink underline decoration-dunno-ink decoration-[0.09em] underline-offset-[0.16em] shadow-[0_0_0_0.08em_var(--color-dunno-lit)] ${FOLLOWED}`}
       >
         {words[word]}
       </span>

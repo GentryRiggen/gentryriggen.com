@@ -1,6 +1,6 @@
 import { NOBODY } from "./decide";
 import type { AnswerDoc, Put, RoundDoc } from "./db";
-import { heardSay, stageName, type Current } from "./play";
+import { heardSay, stageOf, type Current } from "./play";
 import type { Sent } from "./reserve";
 
 /** What is known about an answer before anybody has heard it. */
@@ -10,14 +10,14 @@ export function putTo(
   { given, thinkMs, turn, wording }: Sent,
   at: number
 ): Put {
-  const { ask, item, question } = was;
+  const { ask, question } = was;
   return {
     questionId: question.id,
     skill: question.skill,
     turn,
     go: round.go,
     at,
-    stage: stageName(item),
+    stage: stageOf(was),
     shown: {
       say: heardSay(was, wording),
       ...(ask.passage !== undefined && { passage: ask.passage }),

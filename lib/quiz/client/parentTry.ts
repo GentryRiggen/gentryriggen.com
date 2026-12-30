@@ -57,6 +57,7 @@ export function jumpTo(
     turn: state.turn + 1,
     // So that a miss always leads to the lesson.
     lessons: 0,
+    finale: undefined,
     items: state.items.map((item, i) => {
       if (i < place) return isOver(item) ? item : { ...item, isSkipped: true };
       return i > place
@@ -69,9 +70,11 @@ export function jumpTo(
 /** Past the question being asked. */
 export function skipNow(state: TryState): TryState {
   const now = placeOfNow(state);
+  const { finale } = state;
   return {
     ...state,
     turn: state.turn + 1,
+    ...(now === -1 && finale && { finale: { ...finale, at: "done" } }),
     items: state.items.map((item, i) =>
       i === now ? { ...item, isSkipped: true } : item
     ),
@@ -167,6 +170,7 @@ export function sentBack(state: TryState): TryState {
     ...state,
     turn: state.turn + 1,
     lessons: 0,
+    finale: undefined,
     items: again.map(({ questionId }) => ({
       ...fresh(questionId),
       isRedo: true,
@@ -260,6 +264,8 @@ export function createPractice(
       ok: true,
       value: { kids: kids.map(({ id, name, color }) => ({ id, name, color })) },
     }),
+    // Not theirs to change for the child: it stays on this screen.
+    color: async () => ({ ok: false, why: "not_allowed" }),
     async round(kidId) {
       const played = byKid[kidId];
       return { ok: true, value: { round: played ? roundOf(played) : null } };

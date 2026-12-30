@@ -21,6 +21,13 @@ async function pickRobin(page: Page) {
   await look(page);
   await robin(page).click();
 }
+/** The first step of a question about something to read. */
+async function haveRead(page: Page, words = ASKS.dog.passage!) {
+  await expect(page.getByTestId("passage")).toContainText(words.slice(0, 12));
+  await expect(talk(page)).toHaveCount(0);
+  await look(page);
+  await page.getByRole("button", { name: /I.ve read it/ }).click();
+}
 const dontKnow = (page: Page) =>
   page.getByRole("button", { name: /I don.t know/ });
 const talk = (page: Page) => page.locator("button[data-mic]");
@@ -44,17 +51,31 @@ test("pairs, plays a round, learns something, and carries on after a reload", as
   page,
 }) => {
   const errors = watch(page);
-  const stub = await stubDunno(page, { isPaired: false });
+  const stub = await stubDunno(page, {
+    isPaired: false,
+    hasInk: false,
+  });
   await page.goto("/dunno");
   for (const digit of CODE) {
     await page.getByRole("button", { name: digit, exact: true }).click();
   }
   await pickRobin(page);
+  // The first time, he is theirs to dress. One tap would do.
+  await expect(question(page, "Pick my ink")).toBeVisible();
+  await look(page);
+  await page.getByRole("button", { name: "Grape" }).click();
+  await expect(page.locator("[data-testid=dunno] > div")).toHaveAttribute(
+    "data-ink",
+    "purple"
+  );
+  await page.getByRole("button", { name: /the one/ }).click();
   await expect(page.getByText(/A computer checks your answers/)).toBeVisible();
+  expect(stub.inks).toEqual(["robin purple"]);
 
   stub.next = [view()];
   await look(page);
   await page.getByRole("button", { name: "Let’s go" }).click();
+  await haveRead(page);
   await expect(question(page, ASKS.dog.say)).toBeVisible();
   // Ready before anybody presses, and only once the question has been read.
   await expect(talk(page)).toHaveAttribute("data-mic", "ready");
@@ -80,6 +101,8 @@ test("pairs, plays a round, learns something, and carries on after a reload", as
     .toBeGreaterThan(20);
   await page.waitForTimeout(600);
   await page.mouse.up();
+  // Said, hung up, and on by itself.
+  await haveRead(page, ASKS.knight.passage);
   await expect(question(page, ASKS.knight.say)).toBeVisible();
   const [clip] = stub.sent;
   expect(clip.type).toBe("audio/wav");
@@ -139,8 +162,11 @@ test("pairs, plays a round, learns something, and carries on after a reload", as
   expect(errors).toEqual([]);
   expect(stub.others).toEqual([]);
   // "theme" is the site's own light or dark, written on every page.
-  const kept = await page.evaluate(() => Object.keys(localStorage));
-  expect(kept.filter((key) => key !== "theme")).toEqual(["quiz:device:v1"]);
+  const kept = await page.evaluate(() => Object.keys(localStorage).sort());
+  expect(kept.filter((key) => key !== "theme")).toEqual([
+    "quiz:device:v1",
+    "quiz:inks:v1",
+  ]);
 });
 
 test("a tap starts and a tap stops, and the microphone is let go", async ({
@@ -149,13 +175,26 @@ test("a tap starts and a tap stops, and the microphone is let go", async ({
   const stub = await stubDunno(page, { round: view() });
   await page.goto("/dunno");
   await pickRobin(page);
+  await haveRead(page);
   await expect(talk(page)).toHaveAttribute("data-mic", "ready");
   await talk(page).click();
   await expect(page.getByText("Tap here when you’re done.")).toBeVisible();
   await page.waitForTimeout(800);
   stub.isSlow = true;
   await talk(page).click();
-  await expect(page.getByText("Let me think about that.")).toBeVisible();
+  // The question stays while he works on it, and nothing else can be sent.
+  const wait = page.getByTestId("wait");
+  await expect(wait).toContainText("Sending your words…");
+  await expect(question(page, ASKS.dog.say)).toBeInViewport();
+  await expect(dontKnow(page)).toHaveCount(0);
+  await expect(wait).toContainText("Dunno is listening…");
+  await expect(wait).toContainText(/thinking it over|writing it down/, {
+    timeout: 9_000,
+  });
+  await expect(wait).toContainText("I’ve still got your words.", {
+    timeout: 12_000,
+  });
+  await expect(question(page, ASKS.dog.say)).toBeInViewport();
   expect(await micsOpen(page)).toBe(0);
   stub.isSlow = false;
 });
@@ -166,6 +205,7 @@ test("typing is always there, and stays from question to question", async ({
   const stub = await stubDunno(page, { round: view() });
   await page.goto("/dunno");
   await pickRobin(page);
+  await haveRead(page);
   await look(page);
   await page.getByRole("button", { name: "Type it" }).click();
   const box = page.getByRole("textbox", { name: "Type your answer" });
@@ -173,6 +213,7 @@ test("typing is always there, and stays from question to question", async ({
   await box.fill("he hid the bone");
   stub.next = [view({ index: 1, turn: 1, ask: ASKS.knight })];
   await page.getByRole("button", { name: "Send" }).click();
+  await haveRead(page, ASKS.knight.passage);
   await expect(question(page, ASKS.knight.say)).toBeVisible();
   expect(stub.sent[0].body?.toString()).toBe('{"typed":"he hid the bone"}');
   await expect(box).toBeVisible();
@@ -220,8 +261,10 @@ test("a press stops the voice and answers at once", async ({ page }) => {
   await stubDunno(page, { round: view(), micOpensIn: 2_500 });
   await page.goto("/dunno");
   await pickRobin(page);
+  await haveRead(page);
   await expect(question(page, ASKS.dog.say)).toBeVisible();
   await speakFor(page, 60_000);
+  await look(page);
   await page.getByRole("button", { name: "Hear it again" }).click();
   await talk(page).click();
   await expect(page.getByText("Getting ready…")).toBeVisible();
@@ -235,7 +278,9 @@ test("a microphone that never opens gives the button back", async ({
   const stub = await stubDunno(page, { round: view(), micOpensIn: 1e9 });
   await page.goto("/dunno");
   await pickRobin(page);
+  await haveRead(page);
   await expect(talk(page)).toHaveAttribute("data-mic", "warming");
+  await look(page);
   for (let go = 0; go < 2; go += 1) {
     await talk(page).click();
     await expect(talk(page)).toContainText("Try again", { timeout: 7_000 });
@@ -253,9 +298,11 @@ test("recordings that are always turned down don't go round for ever", async ({
   stub.refusesClips = "bad_audio";
   await page.goto("/dunno");
   await pickRobin(page);
+  await haveRead(page);
   for (let go = 1; go <= 2; go += 1) {
     await expect(talk(page)).toHaveAttribute("data-mic", "ready");
     await expect(page.getByRole("textbox")).toHaveCount(0);
+    await look(page);
     await talk(page).click();
     await expect(talk(page)).toHaveAttribute("data-mic", "listening");
     await page.waitForTimeout(800);
@@ -266,6 +313,7 @@ test("recordings that are always turned down don't go round for ever", async ({
   await page.getByRole("textbox").fill("the bone");
   stub.next = [view({ turn: 1, index: 1, ask: ASKS.knight })];
   await page.getByRole("button", { name: "Send" }).click();
+  await haveRead(page, ASKS.knight.passage);
   await expect(question(page, ASKS.knight.say)).toBeVisible();
 });
 
@@ -275,6 +323,7 @@ test("an answer survives the Wi-Fi going, and is sent once", async ({
   const stub = await stubDunno(page, { round: view() });
   await page.goto("/dunno");
   await pickRobin(page);
+  await haveRead(page);
   await expect(question(page, ASKS.dog.say)).toBeVisible();
   stub.isOffline = true;
   await look(page);
@@ -283,8 +332,116 @@ test("an answer survives the Wi-Fi going, and is sent once", async ({
   stub.next = [view({ turn: 1, index: 1, ask: ASKS.knight })];
   stub.isOffline = false;
   await page.getByRole("button", { name: "Try now" }).click();
+  await haveRead(page, ASKS.knight.passage);
   await expect(question(page, ASKS.knight.say)).toBeVisible();
   expect(new Set(stub.sent.map(({ clientId }) => clientId)).size).toBe(1);
+});
+
+test("a round ends with what they taught him, and a note waits for them", async ({
+  page,
+}) => {
+  const stub = await stubDunno(page, { round: view({ ask: ASKS.ship }) });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(page.getByRole("button", { name: "shop" })).toBeVisible();
+  const over = view({
+    status: "waiting",
+    ask: null,
+    index: 8,
+    turn: 1,
+    recap: {
+      known: [{ page: "7 and 3 more make 10.", doodle: "frame" }],
+      later: [{ about: "why seeds need water", doodle: "drop" }],
+    },
+  });
+  stub.next = [over];
+  await look(page);
+  await dontKnow(page).click();
+  await expect(question(page, "Today you taught me")).toBeVisible();
+  await expect(page.getByText("7 and 3 more make 10.")).toBeVisible();
+  await expect(page.getByText("Why seeds need water")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Another round" })
+  ).toBeInViewport({ ratio: 1 });
+  stub.round = view({ ...over, status: "approved" });
+  stub.cheer = "I loved your ten.";
+  await look(page);
+  await page.getByRole("button", { name: /s enough/ }).click();
+  await pickRobin(page);
+  await expect(question(page, "A note for you")).toBeVisible();
+  await expect
+    .poll(async () => (await said(page)).join(" "))
+    .toContain("Your grown-up says: I loved your ten. Approved!");
+});
+
+test("Dunno's own work comes last, and they put him right", async ({
+  page,
+}) => {
+  const claim = "A robot has 5 rows of 3 buttons. I got 8.";
+  const stub = await stubDunno(page, {
+    round: view({ total: 1, ask: ASKS.ship }),
+  });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(page.getByRole("button", { name: "shop" })).toBeVisible();
+  const check = view({
+    total: 2,
+    index: 1,
+    turn: 1,
+    ask: {
+      say: `${claim} Am I right?`,
+      isReadAloud: false,
+      isTap: true,
+      choices: [
+        { id: "0", label: "Yes" },
+        { id: "1", label: "No" },
+      ],
+    },
+    feedback: "yes",
+    lead: "Yes! It says ship.",
+    check: { claim, says: "Now you check me." },
+  });
+  const then = view({
+    ...check,
+    turn: 2,
+    canType: true,
+    ask: { say: "Where did I go wrong?", isReadAloud: false, isTap: false },
+    lead: "Oh no. Show me.",
+    check: { claim, says: "Oh no. Show me." },
+  });
+  stub.next = [
+    check,
+    then,
+    view({
+      ...then,
+      status: "waiting",
+      total: 1,
+      turn: 3,
+      ask: null,
+      lead: "Oh! 15. 5 rows of 3 is 15.",
+      recap: { known: [{ page: "It says ship.", doodle: "boat" }], later: [] },
+      check: {
+        claim,
+        says: "Oh! 15.",
+        end: { look: "5 rows of 3 is 15.", wasRight: false },
+      },
+    }),
+  ];
+  await look(page);
+  await dontKnow(page).click();
+  await expect(question(page, `${claim} Am I right?`)).toBeVisible();
+  await look(page);
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await page.getByRole("button", { name: "That’s my answer" }).click();
+  await expect(question(page, "Where did I go wrong?")).toBeVisible();
+  await expect(page.getByTestId("working")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Teach me!")).toBeInViewport({ ratio: 1 });
+  await look(page);
+  await dontKnow(page).click();
+  await expect(page.getByText("5 rows of 3 is 15.")).toBeVisible();
+  // The last thing said, and then on to the end by itself.
+  await expect(question(page, "Today you taught me")).toBeVisible();
+  expect((await said(page)).join(" ")).toContain("Oh! 15. 5 rows of 3 is 15.");
 });
 
 test("tapping picks, then sends, and never opens the microphone", async ({
@@ -319,6 +476,7 @@ test(
     await stubDunno(page, { round: view({ ask: ASKS.robot }) });
     await page.goto("/dunno");
     await pickRobin(page);
+    await haveRead(page, ASKS.robot.passage);
     await expect(question(page, ASKS.robot.say)).toBeVisible();
     for (const [width, height] of [
       [744, 1133],

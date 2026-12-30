@@ -8,6 +8,7 @@ import type {
 import type {
   AnswerRecord,
   EarlierGo,
+  Finale,
   KidColor,
   Note,
   RoundStatus,
@@ -85,6 +86,8 @@ export interface StoredItem extends Item {
   earlier?: EarlierGo[];
 }
 
+export type { Finale };
+
 export type ShownChoice = Choice & { id: string };
 
 /** What a turn puts to the child. Kept, so a deploy can't change it halfway. */
@@ -119,6 +122,8 @@ export interface RoundDoc {
   feedback: Feedback | null;
   lead: string | null;
   asked: Asked | null;
+  /** Dunno's own work, for the child to check when the questions are over. */
+  finale?: Finale;
   /** Who has this turn, until it is judged or the time is up. */
   pending: Hold | null;
   /** What the parent decided, by question id. */

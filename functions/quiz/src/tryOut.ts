@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   MAX_TRY_ITEMS,
+  type Finale,
   type Pretended,
   type TryAnswer,
   type TryState,
@@ -50,12 +51,19 @@ const stage: z.ZodType<Stage> = z.discriminatedUnion("at", [
   }),
 ]);
 
+const finale: z.ZodType<Finale> = z.strictObject({
+  questionId: z.string().max(60),
+  at: z.enum(["claim", "then", "done"]),
+  result: z.enum(["explained", "spotted", "missed"]).optional(),
+});
+
 const count = z.number().int().min(0).max(10_000);
 
 export const tryStateSchema: z.ZodType<TryState> = z.strictObject({
   id: z.string().max(64).regex(PLAIN_ID),
   turn: count,
   lessons: count,
+  finale: finale.optional(),
   items: z
     .array(
       z.strictObject({
@@ -74,7 +82,7 @@ export const tryStateSchema: z.ZodType<TryState> = z.strictObject({
 });
 
 /** The round it would be, if it were one. */
-function roundOf({ id, turn, lessons, items }: TryState, now: number) {
+function roundOf({ id, turn, lessons, items, finale }: TryState, now: number) {
   const round: RoundDoc = {
     kidId: "",
     status: "open",
@@ -89,6 +97,7 @@ function roundOf({ id, turn, lessons, items }: TryState, now: number) {
     go: 0,
     turn,
     lessons,
+    ...(finale && { finale }),
     feedback: null,
     lead: null,
     asked: null,
@@ -112,6 +121,7 @@ function shown(id: string, round: RoundDoc): TryView {
       id,
       turn,
       lessons,
+      ...(round.finale && { finale: round.finale }),
       items: items.map((item) => ({
         questionId: item.questionId,
         wording: item.wording,
