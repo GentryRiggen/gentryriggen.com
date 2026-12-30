@@ -12,7 +12,6 @@ import Asking from "./round/Asking";
 import GotIt from "./round/GotIt";
 import Lead from "./round/Lead";
 import ReadFirst from "./round/ReadFirst";
-import { wordOf } from "./round/wordOf";
 
 interface RoundScreenProps {
   round: RoundStore;
@@ -68,8 +67,7 @@ export default function RoundScreen({ round, onLeave }: RoundScreenProps) {
           <ReadFirst
             key={view.turn}
             passage={ask.passage}
-            word={wordOf(reading, "passage")}
-            isTalking={reading !== null}
+            reading={reading}
             round={round}
           />
         )}

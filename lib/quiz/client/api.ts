@@ -2,6 +2,7 @@ import type {
   AnswerBody,
   ApiError,
   ApiErrorCode,
+  CurrentRound,
   Kid,
   KidColor,
   RoundView,
@@ -48,7 +49,7 @@ export interface Answer {
 export interface QuizApi {
   pair(code: string): Promise<Reply<{ deviceKey: string }>>;
   kids(): Promise<Reply<{ kids: Kid[] }>>;
-  round(kidId: string): Promise<Reply<{ round: RoundView | null }>>;
+  round(kidId: string): Promise<Reply<CurrentRound>>;
   start(kidId: string): Promise<Reply<{ round: RoundView }>>;
   /**
    * `onSent`: how much of a recording has gone, 0 to 1, for as long as it is on

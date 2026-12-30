@@ -21,6 +21,8 @@ interface HomeSceneProps {
   children: ReactNode;
   /** What hangs on his line. */
   drawings: Doodle[];
+  /** From their grown-up: it hangs there instead. */
+  note?: string;
   action?: { words: string; isBusy: boolean; onPress: () => void };
   /** Reads it all out again. */
   onHear: () => void;
@@ -55,6 +57,7 @@ export default function HomeScene({
   title,
   children,
   drawings,
+  note,
   action,
   onHear,
   onLeave,
@@ -89,27 +92,33 @@ export default function HomeScene({
             {children}
           </div>
         </Says>
-        <HungLine
-          drawings={drawings}
-          className="order-3 mt-3 min-h-44 flex-1 sm:min-h-72 dunno-wide:col-start-2 dunno-wide:row-start-2 dunno-wide:mt-2 dunno-wide:min-h-52"
-        />
-        <div className="order-3 mt-auto flex items-end justify-start gap-3 sm:justify-center sm:gap-6 dunno-wide:col-start-1 dunno-wide:row-start-2 dunno-wide:justify-start dunno-wide:self-end">
-          <button
-            type="button"
-            onClick={unlessStray(onInk)}
-            aria-label="Change my ink"
-            className={`${SLAB} relative -mb-1 w-28 shrink-0 sm:w-52 dunno-low:sm:w-40`}
-          >
-            <Bottle className="w-full" />
-            <span
-              aria-hidden="true"
-              className={`${HAND} absolute top-[36%] left-1/2 isolate w-max -translate-x-1/2 -rotate-3 px-2.5 text-base leading-snug text-dunno-ink sm:px-4 sm:py-1 sm:text-2xl`}
+        {/* On an iPad held up he stands under the line, between its posts. */}
+        <div className="grid flex-1 grid-cols-[minmax(0,1fr)] dunno-wide:contents">
+          <HungLine
+            drawings={drawings}
+            note={note}
+            className={`col-start-1 row-start-1 mt-3 dunno-wide:col-start-2 dunno-wide:row-start-2 dunno-wide:mt-2 dunno-wide:min-h-52 dunno-wide:pb-0 ${
+              note ? "pb-36 sm:pb-64" : "min-h-72 sm:min-h-[30rem]"
+            }`}
+          />
+          <div className="col-start-1 row-start-1 flex items-end justify-center gap-3 self-end sm:gap-6 dunno-wide:col-start-1 dunno-wide:row-start-2 dunno-wide:justify-start">
+            <button
+              type="button"
+              onClick={unlessStray(onInk)}
+              aria-label="Change my ink"
+              className={`${SLAB} relative -mb-1 w-28 shrink-0 sm:w-52 dunno-low:sm:w-40`}
             >
-              <Drawn fill="fill-dunno-page" pen={2.5} corner={7} wobble={1} />
-              my ink
-            </span>
-          </button>
-          <Dunno pose={pose} className="w-28 sm:w-48 dunno-low:sm:w-40" />
+              <Bottle className="w-full" />
+              <span
+                aria-hidden="true"
+                className={`${HAND} absolute top-[36%] left-1/2 isolate w-max -translate-x-1/2 -rotate-3 px-2.5 text-base leading-snug text-dunno-ink sm:px-4 sm:py-1 sm:text-2xl`}
+              >
+                <Drawn fill="fill-dunno-page" pen={2.5} corner={7} wobble={1} />
+                my ink
+              </span>
+            </button>
+            <Dunno pose={pose} className="w-28 sm:w-48 dunno-low:sm:w-40" />
+          </div>
         </div>
       </div>
       <Floor className={`pt-4 ${EDGES}`}>
@@ -125,7 +134,7 @@ export default function HomeScene({
           <GoButton
             disabled={action?.isBusy}
             onClick={unlessStray(action ? action.onPress : onLeave)}
-            className="flex-1 sm:max-w-md"
+            className="flex-1 px-4! text-2xl! sm:max-w-md sm:text-4xl!"
           >
             {!action ? "Okay" : action.isBusy ? "One moment…" : action.words}
             {action && !action.isBusy && (

@@ -12,6 +12,26 @@ import {
 } from "../notes";
 import { createRound } from "../roundStore";
 import type { Said } from "../speech";
+import { BARS } from "../wait";
+
+// Each stage of a wait stays a moment. Only its own tests wait for that.
+let staysAMoment = false;
+jest.mock("../wait", () => {
+  const real = jest.requireActual<typeof import("../wait")>("../wait");
+  return {
+    ...real,
+    startWait: (options: Parameters<typeof real.startWait>[0]) => {
+      const waiting = real.startWait(options);
+      return {
+        ...waiting,
+        stop: () => {
+          const left = waiting.stop();
+          return staysAMoment ? left : 0;
+        },
+      };
+    },
+  };
+});
 
 const ASK: AskView = {
   say: "Why did the dog bark?",
@@ -48,7 +68,14 @@ type Answered = Reply<{ round: RoundView }>;
 /** A round with everything outside it faked, and a clock moved by hand. */
 function setUp(
   start: RoundView,
-  { voiceWorks = true, isNew = true, explains = false, introduces = false } = {}
+  {
+    voiceWorks = true,
+    isNew = true,
+    explains = false,
+    introduces = false,
+    /** They read a passage at once, unless it is what a test is about. */
+    readsAtOnce = true,
+  } = {}
 ) {
   const log: string[] = [];
   let line: ((how: Said) => void) | null = null;
@@ -90,8 +117,11 @@ function setUp(
   } satisfies Recorder;
   const sent: Answer[] = [];
   const replies: Answered[] = [];
-  const answer = jest.fn(async (_id: string, given: Answer) => {
+  /** How much of the last one has gone, told by hand. */
+  let onSent: ((part: number) => void) | undefined;
+  const answer = jest.fn(async (_id: string, given: Answer, tell) => {
     sent.push(given);
+    onSent = tell;
     return replies.shift() ?? ({ ok: false, why: "offline" } as const);
   });
   const roundReplies: Reply<{ round: RoundView | null }>[] = [];
@@ -116,8 +146,15 @@ function setUp(
     isNew,
     ...ended,
   });
+  if (readsAtOnce) {
+    round.subscribe(() => {
+      if (round.get().phase === "passage") queueMicrotask(round.haveRead);
+    });
+  }
   const settle = () => jest.advanceTimersByTimeAsync(0);
   return {
+    answer,
+    gone: (part: number) => onSent?.(part),
     round,
     log,
     recorder,
@@ -144,7 +181,10 @@ const next = (change: Partial<RoundView>): Answered => ({
   value: { round: view({ turn: 1, ...change }) },
 });
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  staysAMoment = false;
+});
 afterEach(() => jest.useRealTimers());
 
 describe("reading out", () => {
@@ -181,9 +221,11 @@ describe("reading out", () => {
   });
 
   it("tells them to read it themselves, and only once", async () => {
-    const t = setUp(view(), { introduces: true });
+    const t = setUp(view(), { introduces: true, readsAtOnce: false });
     await t.settle();
     await t.spoken();
+    t.round.haveRead();
+    await t.settle();
     await t.spoken();
     t.round.listen();
     await t.settle();
@@ -288,7 +330,7 @@ describe("answering", () => {
     expect("wav" in t.sent[0].given).toBe(true);
     expect(t.log[t.log.length - 1]).toBe("say: Yes!");
     await t.spoken();
-    await t.wait(400);
+    await t.wait(2_000);
     expect(t.at()).toMatchObject({ phase: "asking", view: { index: 1 } });
   });
 
@@ -704,5 +746,192 @@ describe("leaving the app", () => {
     const { length } = t.log;
     await t.wait(10_000);
     expect(t.log).toHaveLength(length);
+  });
+});
+
+describe("something to read first", () => {
+  const said = (t: ReturnType<typeof setUp>) =>
+    t.log.filter((l) => l.startsWith("say"));
+
+  it("is all there is, with no microphone, until they say they have", async () => {
+    const t = setUp(view(), { readsAtOnce: false });
+    await t.settle();
+    expect(t.at().phase).toBe("passage");
+    t.round.press();
+    t.round.dontKnow();
+    await t.wait(5_000);
+    expect(t.recorder.open).not.toHaveBeenCalled();
+    expect(t.sent).toHaveLength(0);
+    expect(said(t)).toEqual([]);
+    t.round.haveRead();
+    await t.settle();
+    expect(t.at().phase).toBe("asking");
+    expect(said(t)).toEqual([`say: ${ASK.say}`]);
+    // Reading isn't thinking: that is from the end of the question.
+    await t.spoken();
+    await t.wait(800);
+    t.round.dontKnow();
+    await t.settle();
+    expect(t.sent[0].thinkMs).toBe(800);
+  });
+
+  it("is read to them if they would rather, and nothing is made of it", async () => {
+    const t = setUp(view(), { readsAtOnce: false });
+    await t.settle();
+    t.round.readToMe();
+    t.word(2);
+    expect(t.at()).toMatchObject({
+      phase: "passage",
+      reading: { what: "passage", word: 2 },
+    });
+    await t.spoken();
+    expect(t.at().phase).toBe("passage");
+    t.round.haveRead();
+    await t.settle();
+    expect(t.log.slice(-1)).toEqual([`say: ${ASK.say}`]);
+  });
+
+  it("isn't there again for a hint, and is for the next one", async () => {
+    const t = setUp(view(), { readsAtOnce: false });
+    await t.settle();
+    t.round.haveRead();
+    t.replies.push(
+      next({ lead: "Dig.", feedback: "hint" }),
+      next({ turn: 2, ask: { ...ASK, passage: "The cat sat." } })
+    );
+    t.round.dontKnow();
+    await t.settle();
+    t.round.goOn();
+    expect(t.at().phase).toBe("asking");
+    t.round.dontKnow();
+    await t.settle();
+    expect(t.at().phase).toBe("passage");
+  });
+
+  it.each([
+    [{ readPassageToThem: true }],
+    [{ ask: { ...ASK, isReadAloud: true } }],
+    [{ ask: TAP }],
+    [{ feedback: "hint", lead: "Dig." }],
+  ] as [Partial<RoundView>][])("isn't a step by itself: %j", async (change) => {
+    const t = setUp(view(change), { readsAtOnce: false });
+    await t.settle();
+    expect(t.at().phase).toBe("asking");
+  });
+});
+
+describe("a right answer", () => {
+  const right = next({ index: 1, lead: "Yes! Ten.", feedback: "yes" });
+
+  it("goes up on the line, and then on by itself", async () => {
+    const t = setUp(view({ ask: TAP }));
+    await t.settle();
+    t.replies.push(right);
+    t.round.dontKnow();
+    await t.settle();
+    expect(t.at()).toMatchObject({ phase: "lead", finished: 0 });
+    await t.spoken();
+    // Never before he has jumped for it, however fast the voice is.
+    await t.wait(1_300);
+    expect(t.at().isHangingUp).toBe(false);
+    await t.wait(150);
+    expect(t.at()).toMatchObject({ phase: "lead", isHangingUp: true });
+    await t.wait(400);
+    expect(t.at()).toMatchObject({
+      phase: "asking",
+      finished: null,
+      isHangingUp: false,
+    });
+  });
+
+  it("goes on sooner with a tap", async () => {
+    const t = setUp(view({ ask: TAP }));
+    await t.settle();
+    t.replies.push(right);
+    t.round.dontKnow();
+    await t.settle();
+    t.round.goOn();
+    await t.settle();
+    expect(t.at()).toMatchObject({ phase: "asking", finished: null });
+  });
+
+  it("stays long enough to be read when there is no voice", async () => {
+    const t = setUp(view({ ask: TAP }), { voiceWorks: false });
+    await t.settle();
+    t.replies.push(right);
+    t.round.dontKnow();
+    await t.wait(2_500);
+    expect(t.at().phase).toBe("lead");
+    await t.wait(1_500);
+    expect(t.at().phase).toBe("asking");
+  });
+});
+
+describe("the wait for what came of it", () => {
+  async function told() {
+    const t = setUp(view());
+    await t.settle();
+    await t.spoken();
+    t.round.press();
+    await t.settle();
+    await t.wait(1_000);
+    let answerIt: (reply: Answered) => void = () => {};
+    t.answer.mockImplementationOnce(async (_id, given, tell) => {
+      t.sent.push(given);
+      tell?.(0.4);
+      setTimeout(() => tell?.(1), 900);
+      return new Promise<Answered>((done) => {
+        answerIt = done;
+      });
+    });
+    t.round.lift();
+    await t.settle();
+    return { t, reply: (what: Answered) => answerIt(what) };
+  }
+
+  it("goes from sending to listening to thinking, and says when it is long", async () => {
+    const { t, reply } = await told();
+    expect(t.at()).toMatchObject({
+      phase: "checking",
+      view: { turn: 0 },
+      wait: { at: "sending", isLong: false },
+    });
+    // Their own voice, in the shape it had.
+    expect(t.at().wait?.voice).toHaveLength(BARS);
+    await t.wait(800);
+    expect(t.at().wait?.at).toBe("sending");
+    await t.wait(150);
+    expect(t.at().wait?.at).toBe("listening");
+    // Nothing else can be sent meanwhile.
+    t.round.press();
+    t.round.dontKnow();
+    t.round.type("a bone");
+    await t.wait(4_000);
+    expect(t.at().wait).toMatchObject({ at: "thinking", isLong: false });
+    await t.wait(7_100);
+    expect(t.at().wait).toMatchObject({ at: "thinking", isLong: true });
+    expect(t.sent).toHaveLength(1);
+    reply(next({ ask: TAP }));
+    await t.settle();
+    expect(t.at()).toMatchObject({ phase: "asking", wait: null });
+  });
+
+  it("lets a stage be seen, and no longer, when the answer is quick", async () => {
+    staysAMoment = true;
+    const { t, reply } = await told();
+    reply(next({ ask: TAP }));
+    await t.wait(350);
+    expect(t.at().phase).toBe("checking");
+    await t.wait(100);
+    expect(t.at().phase).toBe("asking");
+  });
+
+  it("only thinks about what was tapped or typed", async () => {
+    const t = setUp(view({ ask: TAP }));
+    await t.settle();
+    t.answer.mockReturnValueOnce(new Promise(() => {}));
+    t.round.dontKnow();
+    await t.settle();
+    expect(t.at().wait).toMatchObject({ stages: ["thinking"], voice: null });
   });
 });

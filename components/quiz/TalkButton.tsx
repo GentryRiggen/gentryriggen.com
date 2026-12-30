@@ -16,6 +16,8 @@ interface TalkButtonProps {
   /** They are to read something out, not to answer. */
   isReadAloud: boolean;
   level: () => number | null;
+  /** There is little room for it, even where there are two sides. */
+  isLow?: boolean;
   onPress: () => void;
   onLift: (isCancel?: boolean) => void;
 }
@@ -108,6 +110,7 @@ export default function TalkButton({
   isReading,
   isReadAloud,
   level,
+  isLow = false,
   onPress,
   onLift,
 }: TalkButtonProps) {
@@ -144,7 +147,11 @@ export default function TalkButton({
       ref={button}
       type="button"
       data-mic={mic.at}
-      className="group relative isolate flex size-full touch-none items-center gap-4 px-5 text-left text-dunno-ink outline-none sm:gap-7 sm:px-9 dunno-wide:mt-auto dunno-wide:max-h-[25rem] dunno-wide:flex-col dunno-wide:justify-center dunno-wide:gap-5 dunno-wide:text-center dunno-low:dunno-wide:gap-3"
+      className={`group relative isolate flex size-full touch-none items-center gap-4 px-5 text-left text-dunno-ink outline-none sm:gap-7 sm:px-9 dunno-wide:mt-auto ${
+        isLow
+          ? "dunno-wide:max-h-52 dunno-wide:gap-5 dunno-wide:px-6"
+          : "dunno-wide:max-h-[25rem] dunno-wide:flex-col dunno-wide:justify-center dunno-wide:gap-5 dunno-wide:text-center dunno-low:dunno-wide:gap-3"
+      }`}
       onPointerDown={(event) => {
         if (event.pointerType === "mouse" && event.button !== 0) return;
         // A second finger is ignored. A new first one isn't: iOS never told
@@ -185,7 +192,7 @@ export default function TalkButton({
         tail={TAIL}
       />
       {!hasWave && (
-        <span className="relative isolate flex size-20 shrink-0 items-center justify-center sm:size-28 dunno-wide:size-32 dunno-low:dunno-wide:size-24">
+        <span className="relative isolate flex size-20 shrink-0 items-center justify-center sm:size-28 dunno-low:dunno-wide:size-24">
           {isReady && (
             <span className="dunno-ring absolute inset-0 rounded-full border-4 border-dunno-ink" />
           )}
@@ -208,7 +215,7 @@ export default function TalkButton({
       {hasWave && (
         <Wave
           level={level}
-          className="h-16 w-[38%] shrink-0 sm:h-28 dunno-wide:h-32 dunno-wide:w-[82%] dunno-low:dunno-wide:h-24"
+          className={`h-14 w-[30%] shrink-0 sm:h-28 ${isLow ? "" : "dunno-wide:h-32 dunno-wide:w-[82%] dunno-low:dunno-wide:h-24"}`}
         />
       )}
       <span
@@ -216,12 +223,14 @@ export default function TalkButton({
         className={`min-w-0 ${isOpen || isAgain ? "" : "text-dunno-line"}`}
       >
         <span
-          className={`${DISPLAY} block text-[1.65rem] leading-tight font-extrabold sm:text-[2.6rem]`}
+          className={`${DISPLAY} block leading-tight font-extrabold sm:text-[2.6rem] ${isLow ? "dunno-wide:text-[1.8rem]" : ""} ${
+            hasWave ? "text-[1.45rem]" : "text-[1.65rem]"
+          }`}
         >
           {title}
         </span>
         <span
-          className={`${READING} mt-1 block text-base leading-snug sm:text-[1.4rem]`}
+          className={`${READING} mt-1 block text-base leading-snug sm:text-[1.4rem] ${isLow ? "dunno-wide:text-[1.15rem]" : ""}`}
         >
           {detail}
         </span>

@@ -145,10 +145,15 @@ export default function KidHome({
 
   const { pose, title, words, go } = SCREENS[kind];
   // Not there from an older function: then only that it was a round.
-  const recap = kind === "sent" ? view?.recap : undefined;
+  const note = value?.cheer?.text;
+  const recap = kind === "sent" && !note ? view?.recap : undefined;
   const aloud = recap
     ? recapAloud(recap)
-    : [title(kid.name), ...words].join(" ");
+    : [
+        ...(note ? [`Your grown-up says: ${note}`] : []),
+        title(kid.name),
+        ...words,
+      ].join(" ");
   useEffect(() => {
     if (!isShown) return;
     void voice.say(aloud);
@@ -226,6 +231,7 @@ export default function KidHome({
       pose={pose}
       title={title(shown(kid.name))}
       drawings={drawingsOf(view)}
+      note={note}
       onLeave={onLeave}
       onInk={onInk}
       onHear={hear}

@@ -187,7 +187,7 @@ export default function WaitArea({
         }`}
       >
         <div
-          className={`relative w-24 shrink-0 sm:w-36 dunno-wide:w-48 dunno-low:dunno-wide:w-36 ${
+          className={`relative w-32 shrink-0 sm:w-44 dunno-wide:w-60 dunno-low:dunno-wide:w-44 ${
             isHearing && !waitingFor ? "dunno-sip" : ""
           }`}
         >
@@ -221,7 +221,7 @@ export default function WaitArea({
             </p>
           </Says>
         ) : (
-          <div className="flex h-full min-w-0 flex-1 items-center">
+          <div className="flex h-full min-w-0 flex-1 items-center dunno-wide:h-auto dunno-wide:items-end dunno-wide:pb-16">
             {isHearing ? (
               <StillWave voice={wait?.voice ?? null} />
             ) : (
@@ -246,7 +246,7 @@ export default function WaitArea({
           <>
             <Heading
               as="h2"
-              className={`${DISPLAY} text-center text-2xl leading-tight font-extrabold text-dunno-line sm:text-[2rem]`}
+              className={`${DISPLAY} text-center text-2xl leading-tight font-extrabold text-dunno-line sm:text-[2rem] dunno-wide:text-[1.65rem]`}
             >
               {!isHearing && act.pose === "write" ? WRITING : TITLES[at]}
             </Heading>

@@ -8,7 +8,7 @@ import Drawn from "../ink/Drawn";
 import Says from "../ink/Says";
 import { Stairs } from "../ink/Scenery";
 import StepTag from "../ink/StepTag";
-import { DISPLAY, READING, resting } from "../look";
+import { DISPLAY, FOLLOWED, READING, resting } from "../look";
 import Passage from "../Passage";
 import QuizPicture from "../pictures/QuizPicture";
 import ReadWords from "../ReadWords";
@@ -61,7 +61,7 @@ export function ToRead({ ask, state }: AskedProps) {
   );
 }
 
-function poseFor({ reading, mic }: RoundState): Pose {
+export function poseFor({ reading, mic }: RoundState): Pose {
   if (mic.at === "listening") return "listen";
   return reading ? "talk" : "idle";
 }
@@ -70,8 +70,10 @@ function poseFor({ reading, mic }: RoundState): Pose {
 function sizeOf(say: string, isAlone: boolean): string {
   if (isAlone) {
     return say.length > 110
-      ? "text-[1.4rem] sm:text-[2rem] dunno-low:dunno-wide:text-[1.5rem]"
-      : "text-[1.6rem] sm:text-[2.4rem] dunno-low:dunno-wide:text-[1.8rem]";
+      ? "text-[1.4rem] sm:text-[1.85rem] dunno-low:dunno-wide:text-[1.5rem]"
+      : say.length > 60
+        ? "text-[1.5rem] sm:text-[2rem] dunno-low:dunno-wide:text-[1.6rem]"
+        : "text-[1.6rem] sm:text-[2.4rem] dunno-low:dunno-wide:text-[1.8rem]";
   }
   if (say.length > 110) {
     return "text-[1.2rem] sm:text-[1.6rem] dunno-wide:text-[1.4rem]";
@@ -82,7 +84,15 @@ function sizeOf(say: string, isAlone: boolean): string {
 }
 
 /** The question itself. He says it, and in a lesson he writes it down. */
-export function Question({ ask, state, round }: AskedProps) {
+export function Question({
+  ask,
+  state,
+  round,
+  isNarrow = false,
+}: AskedProps & {
+  /** Beside a long passage: then he stands by himself, under that. */
+  isNarrow?: boolean;
+}) {
   const { view, reading, wording, phase, isNewAsk } = state;
   const say = wording === 1 ? (ask.otherWay ?? ask.say) : ask.say;
   const isLesson = view.step !== undefined && !ask.passage;
@@ -135,13 +145,19 @@ export function Question({ ask, state, round }: AskedProps) {
       </StepTag>
     ) : null;
   const dunno = (pose: Pose, size: string) => (
-    <Dunno pose={pose} className={`${size} ${isAway ? "invisible" : ""}`} />
+    <Dunno
+      pose={pose}
+      className={`${size} ${isAway ? "invisible" : ""} ${
+        isNarrow ? "dunno-wide:hidden" : ""
+      }`}
+    />
   );
 
   if (isLesson) {
     return (
       <div
-        className={`flex items-end gap-4 sm:gap-6 dunno-wide:mt-auto ${resting(reading?.what === "passage")}`}
+        data-question
+        className={`flex items-end gap-4 sm:gap-6 dunno-wide:mt-auto ${FOLLOWED} ${resting(reading?.what === "passage")}`}
       >
         {dunno("write", "hidden w-28 sm:block dunno-wide:w-32")}
         <div className="relative isolate mb-1 min-w-0 flex-1 px-5 py-5 text-dunno-ink sm:px-8 sm:py-6">
@@ -169,7 +185,8 @@ export function Question({ ask, state, round }: AskedProps) {
         </div>
       )}
       <div
-        className={`flex items-end gap-5 sm:gap-8 dunno-wide:mt-auto ${resting(reading?.what === "passage")}`}
+        data-question
+        className={`flex items-end gap-5 sm:gap-8 dunno-wide:mt-auto ${FOLLOWED} ${resting(reading?.what === "passage")}`}
       >
         {dunno(
           poseFor(state),

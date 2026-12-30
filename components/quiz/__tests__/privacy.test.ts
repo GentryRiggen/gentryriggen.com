@@ -89,7 +89,7 @@ it("counts nothing and loads no Firebase", () => {
   }
 });
 
-it("keeps only the iPad's key", () => {
+it("keeps only the iPad's key, and which ink each of them picked", () => {
   const writers = files.filter(
     (file) =>
       /^(components\/quiz|lib\/quiz)/.test(file) &&
@@ -97,7 +97,10 @@ it("keeps only the iPad's key", () => {
         fs.readFileSync(path.join(ROOT, file), "utf8")
       )
   );
-  expect(writers).toEqual(["lib/quiz/client/deviceKey.ts"]);
+  expect(writers).toEqual([
+    "lib/quiz/client/deviceKey.ts",
+    "lib/quiz/client/kidInks.ts",
+  ]);
 });
 
 it("is found only by being told the address", () => {

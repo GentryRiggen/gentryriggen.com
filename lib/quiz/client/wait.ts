@@ -102,7 +102,8 @@ export function startWait({
   };
 }
 
-const BARS = 16;
+/** How many pieces a voice is drawn in: few enough to see each. */
+export const BARS = 11;
 
 /** The shape of what was said, however quietly, in as many bars as there are. */
 export function shapeOf(levels: readonly number[]): number[] | null {

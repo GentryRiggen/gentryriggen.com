@@ -72,11 +72,20 @@ export default function EndScreen({
         <section className="dunno-rise relative isolate shrink-0 py-6 pr-5 pl-12 text-dunno-ink sm:py-8 sm:pr-9 sm:pl-20 dunno-wide:mb-5 dunno-wide:flex-[1.25] dunno-wide:shrink dunno-wide:py-6 dunno-low:dunno-wide:py-4">
           <Drawn fill="fill-dunno-page" corner={18} />
           <Rings />
-          <Heading
-            className={`${DISPLAY} text-3xl leading-tight font-extrabold sm:text-[2.8rem]`}
-          >
-            {known.length > 0 ? "Today you taught me" : NONE_YET.title}
-          </Heading>
+          <div className="flex items-center justify-between gap-3">
+            <Heading
+              className={`${DISPLAY} text-3xl leading-tight font-extrabold sm:text-[2.8rem] dunno-wide:text-[2.3rem]`}
+            >
+              {known.length > 0 ? "Today you taught me" : NONE_YET.title}
+            </Heading>
+            <QuietButton
+              onClick={onHear}
+              aria-label="Hear it again"
+              className="size-16 shrink-0 px-0!"
+            >
+              <SpeakerIcon className="size-8" />
+            </QuietButton>
+          </div>
           {known.length === 0 && (
             <p className={`${HAND} mt-4 text-2xl leading-snug sm:text-4xl`}>
               {NONE_YET.detail}
@@ -133,27 +142,20 @@ export default function EndScreen({
         </section>
       </div>
       <Floor className={`pt-4 ${EDGES}`}>
-        <div className="mx-auto flex max-w-4xl flex-wrap items-stretch justify-center gap-3 pb-1 sm:flex-nowrap sm:gap-5">
+        <div className="mx-auto flex max-w-4xl items-stretch justify-center gap-3 pb-1 sm:gap-5">
           <GoButton
             disabled={isBusy}
             onClick={unlessStray(onAnother)}
-            className="w-full sm:w-auto sm:min-w-96"
+            className="order-last flex-[1.5] px-3! text-[1.4rem]! sm:order-none sm:min-w-96 sm:flex-initial sm:text-4xl!"
           >
             {isBusy ? "One moment…" : "Another round"}
-            {!isBusy && <GoIcon className="size-9 shrink-0 sm:size-12" />}
+            {!isBusy && <GoIcon className="hidden size-12 shrink-0 sm:block" />}
           </GoButton>
           <QuietButton
             onClick={unlessStray(onLeave)}
-            className="min-h-16 flex-1 sm:flex-initial sm:px-8"
+            className="flex-1 px-3! text-base! sm:flex-initial sm:px-8! sm:text-[1.35rem]!"
           >
             That&rsquo;s enough
-          </QuietButton>
-          <QuietButton
-            onClick={onHear}
-            aria-label="Hear it again"
-            className="min-h-16 w-18 shrink-0 sm:order-first sm:w-22"
-          >
-            <SpeakerIcon className="size-9" />
           </QuietButton>
         </div>
       </Floor>

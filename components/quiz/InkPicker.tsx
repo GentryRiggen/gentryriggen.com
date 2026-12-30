@@ -56,7 +56,7 @@ export default function InkPicker({
             </span>
           </span>
           <Heading
-            className={`${DISPLAY} mb-4 text-4xl leading-none font-extrabold text-dunno-line sm:mb-10 sm:text-6xl dunno-wide:hidden`}
+            className={`${DISPLAY} mb-4 text-4xl leading-none font-extrabold text-dunno-line sm:mb-10 sm:text-6xl dunno-wide:sr-only`}
           >
             Pick my ink
           </Heading>

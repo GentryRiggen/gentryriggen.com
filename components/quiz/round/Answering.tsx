@@ -11,6 +11,7 @@ import { Ground } from "../ink/Scenery";
 import StepTag from "../ink/StepTag";
 import { EDGES, READING } from "../look";
 import MicHelp from "../MicHelp";
+import { LONG_PASSAGE } from "../Passage";
 import TalkButton from "../TalkButton";
 import TypeBox from "../TypeBox";
 import { DOUBLE_TAP_MS, useStray } from "../useStray";
@@ -169,6 +170,7 @@ export default function Answering({
                   isReading={reading !== null}
                   isReadAloud={ask.isReadAloud}
                   level={round.level}
+                  isLow={(ask.passage?.length ?? 0) > LONG_PASSAGE}
                   onPress={() => {
                     // Shorter: a real press must never seem to do nothing.
                     if (!isStrayPress(DOUBLE_TAP_MS)) round.press();

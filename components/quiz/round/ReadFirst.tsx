@@ -1,4 +1,5 @@
-import type { RoundStore } from "@/lib/quiz/client/roundStore";
+import { useRef } from "react";
+import type { RoundStore, Reading } from "@/lib/quiz/client/roundStore";
 import Dunno from "../Dunno";
 import Heading from "../Heading";
 import { EyeIcon, GoIcon, SpeakerIcon } from "../icons";
@@ -9,30 +10,27 @@ import { DISPLAY } from "../look";
 import Passage from "../Passage";
 import { useStray } from "../useStray";
 import Page from "./Page";
+import { useFollow } from "./useFollow";
+import { wordOf } from "./wordOf";
 
 interface ReadFirstProps {
   passage: string;
-  /** The word being read to them, or -1. */
-  word: number;
-  isTalking: boolean;
+  reading: Reading | null;
   round: RoundStore;
 }
 
 /** The first step: only something to read. The question comes after it. */
-export default function ReadFirst({
-  passage,
-  word,
-  isTalking,
-  round,
-}: ReadFirstProps) {
+export default function ReadFirst({ passage, reading, round }: ReadFirstProps) {
   const isStray = useStray();
+  const box = useRef<HTMLDivElement>(null);
+  useFollow(box, reading);
   return (
     <Page
       buttons={
         <>
           <QuietButton
             onClick={round.readToMe}
-            className="min-w-0 flex-1 sm:flex-initial"
+            className="min-w-0 flex-1 flex-col gap-0.5! px-3! sm:flex-initial sm:flex-row sm:gap-2.5! sm:px-6!"
           >
             <SpeakerIcon className="size-7 shrink-0" />
             Read it to me
@@ -41,18 +39,21 @@ export default function ReadFirst({
             onClick={() => {
               if (!isStray()) round.haveRead();
             }}
-            className="flex-[1.6] sm:flex-initial"
+            className="flex-1 px-4! text-2xl! sm:flex-initial sm:px-9! sm:text-4xl!"
           >
             <span className="whitespace-nowrap">I&rsquo;ve read it</span>
-            <GoIcon className="size-8 shrink-0 sm:size-10" />
+            <GoIcon className="hidden size-10 shrink-0 sm:block" />
           </GoButton>
         </>
       }
     >
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col dunno-wide:max-w-6xl dunno-wide:flex-row-reverse dunno-wide:gap-8">
+      <div
+        ref={box}
+        className="mx-auto flex w-full max-w-4xl flex-1 flex-col dunno-wide:max-w-6xl dunno-wide:flex-row-reverse dunno-wide:gap-8"
+      >
         <Passage
           text={passage}
-          word={word}
+          word={wordOf(reading, "passage")}
           isAlone
           tag={
             <StepTag
@@ -67,7 +68,7 @@ export default function ReadFirst({
         />
         <div className="mt-auto flex items-end gap-5 pt-8 sm:gap-8 dunno-wide:w-44 dunno-wide:shrink-0 dunno-wide:flex-col-reverse dunno-wide:items-center dunno-wide:gap-9 dunno-wide:pt-0">
           <Dunno
-            pose={isTalking ? "talk" : "read"}
+            pose={reading ? "talk" : "read"}
             className="w-24 sm:w-40 dunno-wide:w-40 dunno-low:dunno-wide:w-28"
           />
           <Says

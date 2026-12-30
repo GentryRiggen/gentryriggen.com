@@ -92,6 +92,16 @@ export interface RoundView {
   recap?: Recap;
 }
 
+/** What GET /kids/:id/round answers. */
+export interface CurrentRound {
+  round: RoundView | null;
+  /**
+   * What the grown-up wrote last, to be read out. It is there until a new round
+   * is started. Not there from an older function.
+   */
+  cheer?: { text: string } | null;
+}
+
 /** One of these, or a WAV, is the body of an answer. */
 export type AnswerBody =
   { typed: string } | { tapped: string } | { dontKnow: true } | { noMic: true };

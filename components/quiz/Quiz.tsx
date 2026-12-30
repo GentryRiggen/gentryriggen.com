@@ -64,9 +64,14 @@ function firstPlace(as: Masquerade | undefined, inks: KidInks): Place {
     return readDeviceKey() ? { at: "kids" } : { at: "pair", wasPaired: false };
   }
   const kid = inks.dress(as.start.kid);
-  return "view" in as.start
-    ? { at: "round", ...as.start, kid, isNew: true }
-    : homeOrInk({ at: "home", ...as.start, kid, finished: null }, inks);
+  if (!("view" in as.start)) {
+    return homeOrInk({ at: "home", ...as.start, kid, finished: null }, inks);
+  }
+  const { view } = as.start;
+  // One that is over is where a round's end brings them.
+  return view.ask
+    ? { at: "round", kid, view, isNew: true }
+    : { at: "home", kid, named: Promise.resolve(), finished: view };
 }
 
 /** Theirs to pick the first time they are here, and never asked again. */

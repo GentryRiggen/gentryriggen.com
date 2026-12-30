@@ -1,8 +1,11 @@
+import { useRef } from "react";
+import Dunno from "../Dunno";
 import { Ground } from "../ink/Scenery";
 import { EDGES } from "../look";
 import { LONG_PASSAGE } from "../Passage";
 import Answering from "./Answering";
-import { HearIt, Question, ToRead, type AskedProps } from "./Asked";
+import { HearIt, poseFor, Question, ToRead, type AskedProps } from "./Asked";
+import { useFollow } from "./useFollow";
 
 interface AskingProps extends AskedProps {
   prefersTyping: boolean;
@@ -25,10 +28,14 @@ export default function Asking({
 }: AskingProps) {
   // A long one has a side to itself, with the question by the answer.
   const isLong = (asked.ask.passage?.length ?? 0) > LONG_PASSAGE;
-  const question = <Question {...asked} />;
-  const hear = <HearIt {...asked} />;
+  const question = <Question {...asked} isNarrow={isLong} />;
+  const box = useRef<HTMLDivElement>(null);
+  useFollow(box, asked.state.reading);
   return (
-    <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain dunno-wide:grid dunno-wide:grid-cols-[1.42fr_1fr] dunno-wide:grid-rows-[minmax(0,1fr)] dunno-wide:overflow-hidden">
+    <div
+      ref={box}
+      className="relative isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain motion-safe:scroll-smooth dunno-wide:grid dunno-wide:grid-cols-[1.42fr_1fr] dunno-wide:grid-rows-[minmax(0,1fr)] dunno-wide:overflow-hidden"
+    >
       <span
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 -z-10 hidden h-(--band) dunno-wide:block"
@@ -38,24 +45,30 @@ export default function Asking({
         </span>
       </span>
       <div className={SIDE}>
-        <div className={`${PART} ${PUSHED_UP} dunno-wide:flex-1`}>
+        <div className={`${PART} ${PUSHED_UP} -order-2 dunno-wide:flex-1`}>
           <ToRead {...asked} />
           {!isLong && question}
         </div>
-        {!isLong && (
-          <div
-            className={`flex shrink-0 items-center py-3 dunno-wide:h-(--band) dunno-wide:pt-3 dunno-wide:pb-(--floor) ${EDGES}`}
-          >
-            {hear}
-          </div>
-        )}
-        {isLong && <span className="hidden h-(--band) dunno-wide:block" />}
+        <div
+          className={`flex shrink-0 items-center py-3 dunno-wide:h-(--band) dunno-wide:pt-3 dunno-wide:pb-(--floor) ${EDGES}`}
+        >
+          <HearIt {...asked} />
+          {isLong && (
+            <Dunno
+              pose={poseFor(asked.state)}
+              className={`-my-6 ml-auto hidden w-24 dunno-wide:block ${
+                asked.state.phase === "checking" ? "invisible" : ""
+              }`}
+            />
+          )}
+        </div>
       </div>
       <div className={SIDE}>
         {isLong && (
-          <div className={`${PART} ${PUSHED_UP} pb-3 dunno-wide:gap-3!`}>
+          <div
+            className={`${PART} ${PUSHED_UP} -order-1 pb-3 dunno-wide:max-h-[55%] dunno-wide:gap-3!`}
+          >
             {question}
-            {hear}
           </div>
         )}
         <Answering
