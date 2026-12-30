@@ -57,8 +57,10 @@ const THAT_ONE =
  * what the questions really say: `unsure` lists the rest.
  */
 const WAYS: Record<string, (before: string, after: string) => string> = {
-  read: (before) =>
-    /^(just|have|has|had|was|were|been|he|she|already)$/.test(before)
+  read: (before, after) =>
+    /^(just|have|has|had|was|were|been|he|she|already)$/.test(before) ||
+    // "I read for 35 minutes": that was yesterday.
+    (before === "i" && /^(for|from)$/.test(after))
       ? "VBD"
       : "DEFAULT",
   live: () => "VERB",
@@ -105,6 +107,7 @@ const OWN: Record<string, [american: string, british: string]> = {
   sh: ["ʃʃʃ", "ʃʃʃ"],
   vis: ["vˈɪz", "vˈɪz"],
   priya: ["pɹˈijə", "pɹˈiːjə"],
+  ines: ["inˈɛz", "ɪnˈɛz"],
   idris: ["ˈɪdɹɪs", "ˈɪdɹɪs"],
   // The robot's bow, not a ribbon.
   bowed: ["bˈWd", "bˈWd"],
