@@ -18,13 +18,21 @@ const PAUSE = new Float32Array(RATE * 0.7);
 /** Further off than this and one is louder than the next. */
 const UNEVEN_DB = 1.5;
 
+/** It writes down money and times its own way: "$3.25" and "8.05". */
 const wordsIn = (text: string): string[] =>
   text
     .toLowerCase()
     .replace(/[‘’]/g, "'")
+    .replace(/\$([\d,]+)\.(\d\d)/g, "$1 dollars and $2 cents")
+    .replace(/\$([\d,]+)/g, "$1 dollars")
+    .replace(/\b(1 dollar|01 cent)s/g, "$1")
+    .replace(/\b(\d\d?)[.:]0(\d)\b/g, "$1 oh $2")
+    .replace(/\b(\d\d?)[.:](\d\d)\b/g, "$1 $2")
     .replace(/(\d),(\d{3})/g, "$1$2")
     .replace(/\d+/g, (digits) => ` ${numberWords(Number(digits))} `)
     .replace(/[^a-z']+/g, " ")
+    .replace(/\ba (hundred|thousand)\b/g, "one $1")
+    .replace(/\b(hundred|thousand) and\b/g, "$1")
     .split(" ")
     .filter(Boolean);
 

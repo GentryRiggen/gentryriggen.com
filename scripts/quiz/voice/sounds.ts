@@ -104,6 +104,8 @@ const OWN: Record<string, [american: string, british: string]> = {
   // are in "visit".
   sh: ["ʃʃʃ", "ʃʃʃ"],
   vis: ["vˈɪz", "vˈɪz"],
+  priya: ["pɹˈijə", "pɹˈiːjə"],
+  idris: ["ˈɪdɹɪs", "ˈɪdɹɪs"],
   // The robot's bow, not a ribbon.
   bowed: ["bˈWd", "bˈWd"],
   // She left out its middle.
@@ -184,11 +186,12 @@ export async function readingOf(
     const endings: [RegExp, string[], (stem: string) => string][] = [
       [/'s$/, [""], plural],
       [/s'$/, [""], plural],
-      [/ies$/, ["y"], plural],
-      [/es$/, ["", "e"], plural],
+      // The longest that is a word: oranges have nothing to do with an orang.
       [/s$/, [""], plural],
+      [/ies$/, ["y"], plural],
+      [/es$/, [""], plural],
       [/ied$/, ["y"], past],
-      [/ed$/, ["", "e"], past],
+      [/ed$/, ["e", ""], past],
       [/ing$/, ["", "e"], going],
     ];
     for (const [ending, leaves, sound] of endings) {

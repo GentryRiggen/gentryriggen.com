@@ -31,6 +31,7 @@ describe("what is written, said", () => {
     ["3.05", "three point zero five"],
     ["The cat ___ home.", "The cat blank home"],
     ["Is 5 < 8?", "Is five is less than eight"],
+    ["Is it 8 a.m., or 8 p.m.?", "Is it eight A M or eight P M"],
     ["two 9s, 6s and 20s", "two nines sixes and twenties"],
     ["a well-known dog", "a well-known dog"],
   ])("reads %s as %s", (text, words) => {
@@ -50,6 +51,21 @@ describe("what is written, said", () => {
       { words: ["a"], before: "“", after: "" },
       { words: ["lot"], before: "", after: "”!" },
     ]);
+  });
+
+  it("doesn't stop for good after a.m.", () => {
+    const marks = (text: string) => aloud(text).map(({ after }) => after);
+    expect(marks("8 a.m. is early.")).toEqual(["", "", "", "."]);
+    expect(marks("It is 8 a.m., or 8 p.m.")).toEqual([
+      "",
+      "",
+      "",
+      ",",
+      "",
+      "",
+      ".",
+    ]);
+    expect(marks("Is it 8 p.m.?")).toEqual(["", "", "", "?"]);
   });
 
   it("stops at a number nobody taught it", () => {
