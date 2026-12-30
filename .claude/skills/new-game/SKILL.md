@@ -11,6 +11,10 @@ first: it is the checklist (with the why) this skill scaffolds. Use
 
 Work in a worktree off `origin/main`, one conventional commit per step.
 
+Before building, write one line for each of the foundation's "Play rules": how
+this game meets it, or why it doesn't fit. Add the game to
+`docs/games/play-scorecard.md` when it ships.
+
 ## Scaffold, in this order
 
 1. **Route** `app/<slug>/page.tsx`: `export const { metadata, viewport } =

@@ -89,6 +89,10 @@ Prettier: double quotes, semicolons, trailing commas (es5), 80 char width, 2-spa
 
 Every game is built on the game kit: `lib/game-kit/` (`gameMetadata`, `SAFE_INSETS`, `hasOwn`/`at` compat helpers, `createTestHooks`, `versionRoute`), `components/game-kit/` (`GameShell`, `useGameUpdate`, `useVisibilityPause`, `usePrefersReducedMotion`) and `components/game-audio/` (`useResilientAudio`). **New games must use the game kit**; start with the `new-game` skill (`.claude/skills/new-game`). `docs/games/foundation.md` is the checklist of iOS home-screen, safe-area, touch, audio, update, compat, save and multi-tab rules, with the reasons; run the `game-release-review` skill (`.claude/skills/game-release-review`) before shipping any game change. ESLint bans APIs newer than Safari 15.0 (older iPads) in shipped code: use `lib/game-kit/compat.ts`. `lib/game-kit/__tests__/safeAreaGuard.test.ts` checks pinned overlays and bars pad by the safe area for every game listed in `GAME_DIRS`.
 
+### Play rules
+
+Eight rules for how every game should play (clear goal, danger shown first, instant retry, real progress after a miss, safe and brave ways, quiet after loud, things that combine, secrets with clues), and what the children's games never do (losing everything, gambling-style prizes, come-back streaks and countdowns, building parts locked behind earning), are in `docs/games/foundation.md` ("Play rules"). `docs/games/play-scorecard.md` scores each game and names its next change.
+
 ### Design language
 
 Every game shares one menu (`components/game-kit/menu/`: `GameMenu`, `GameMenuPanel`, `GameVersions`) and wears it its own way (`components/<slug>/menuLook.ts`, a `GameMenuLook`). The order, words, icons and behaviour are the site's; the ground, letters, shapes and one ornament are the game's. A new setting goes in the menu, never as another button on the title screen. Rules in `docs/games/foundation.md` ("Design language"). The pictures are `public/game-covers/v1/` (`scripts/game-covers.mjs`).
