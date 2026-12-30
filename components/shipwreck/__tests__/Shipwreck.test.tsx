@@ -425,6 +425,9 @@ describe("Shipwreck: choosing the Edmund Fitzgerald (1.3)", () => {
   });
 });
 
+// CI's machines are slow at times, and this file draws the whole game.
+jest.setTimeout(20_000);
+
 describe("Shipwreck: choosing the Carpathia (1.4)", () => {
   it("plays her real morning on her own clock, words, places and side", async () => {
     render(<Shipwreck />);

@@ -1,15 +1,21 @@
 import type { AskView, Pinned, Recap, RoundView } from "@/lib/quiz/api";
 import type { Muddle } from "@/lib/quiz/curriculum/muddles";
-import { pageOf, questionById } from "@/lib/quiz/curriculum";
+import { questionById } from "@/lib/quiz/curriculum";
 import {
   advance,
+  advancePlain,
   currentAsk,
   type Answered,
   type Feedback,
   type Item,
   type Result,
 } from "@/lib/quiz/round/machine";
-import type { Ask, Choice, Question } from "@/lib/quiz/types";
+import {
+  hasLesson,
+  type Ask,
+  type Choice,
+  type PlainQuestion,
+} from "@/lib/quiz/types";
 import {
   sha256,
   type Asked,
@@ -24,7 +30,8 @@ import {
   openMuddle,
   pickFinale,
 } from "./checkDunno";
-import { leadFor } from "./leads";
+import { leadFor, thenAskedAgain } from "./leads";
+import { leftBehind, questionOf } from "./questions";
 
 // What happens to a round, with no database: the rules in lib/quiz decide each
 // question, and this keeps them together.
@@ -36,21 +43,21 @@ const isUntouched = ({ stage, unclear, failures }: Item) =>
   stage.at === "ask" && stage.tries === 0 && unclear === 0 && failures === 0;
 
 /** The place in `items` of the question being asked, or undefined at the end. */
-const currentPlace = (round: RoundDoc) =>
+export const currentPlace = (round: RoundDoc) =>
   round.playing.find((place) => !isOver(round.items[place]));
 
 export interface Current extends Asked {
   item: StoredItem;
-  question: Question;
+  question: PlainQuestion;
   /** Dunno's own work is what is asked about, and not the question. */
   muddle?: Muddle;
 }
 
-/** ask, prove, lesson-1, check-0. teach-0 and teach-1 are Dunno's own work. */
+/** ask, prove, lesson-1, check-0, recall. teach-0 and teach-1 are Dunno's own work. */
 export const stageOf = ({ item, muddle, ask }: Current): string =>
   muddle ? (ask.choices ? "teach-0" : "teach-1") : stageName(item);
 
-/** ask, prove, lesson-1, check-0 */
+/** ask, prove, lesson-1, check-0, recall */
 export function stageName({ stage }: Item): string {
   if (stage.at === "lesson") return `lesson-${stage.step}`;
   return stage.at === "check" ? `check-${stage.pass}` : stage.at;
@@ -73,11 +80,15 @@ function shownChoices(
     .map(({ choice }, place) => ({ ...choice, id: String(place) }));
 }
 
-/** What the curriculum has to ask now. */
-function asked(id: string, turn: number, q: Question, item: Item): Asked {
+/** The step of its lesson it is at. null: at none. */
+const stepOf = (q: PlainQuestion, { stage }: Item) =>
+  stage.at === "lesson" && hasLesson(q) ? q.lesson.steps[stage.step] : null;
+
+/** What there is to ask now. */
+function asked(id: string, turn: number, q: PlainQuestion, item: Item): Asked {
   const { choices, ...rest } = currentAsk(q, item);
   const { stage } = item;
-  const step = stage.at === "lesson" ? q.lesson.steps[stage.step] : null;
+  const step = stepOf(q, item);
   return {
     turn,
     ask: {
@@ -87,7 +98,11 @@ function asked(id: string, turn: number, q: Question, item: Item): Asked {
     // "Another way" is only offered on the question itself.
     otherWay:
       stage.at === "ask" ? (item.wording === 1 ? q.say : q.otherWay) : null,
-    answer: step ? step.answer : stage.at === "ask" ? q.answer : null,
+    answer: step
+      ? step.answer
+      : stage.at === "ask" || stage.at === "recall"
+        ? q.answer
+        : null,
   };
 }
 
@@ -121,7 +136,7 @@ export function current(id: string, round: RoundDoc): Current | null {
   const place = currentPlace(round);
   if (place === undefined) return currentMuddle(round);
   const item = round.items[place];
-  const question = questionById(item.questionId);
+  const question = questionOf(item);
   if (!question) return null;
   try {
     const fresh = asked(id, round.turn, question, item);
@@ -167,20 +182,21 @@ export const canType = ({ expected }: Ask) =>
   expected.kind !== "tap" && expected.kind !== "readAloud";
 
 /** What became of a question, as the child sees it. */
-function pinned(round: RoundDoc, { questionId, stage }: StoredItem): Pinned {
+function pinned(round: RoundDoc, item: StoredItem): Pinned {
+  const { questionId, stage } = item;
   if (stage.at !== "done") return null;
   const decided: Result | undefined = round.changed[questionId];
   const result = (decided as Result | undefined) ?? stage.result;
   if (result === "needs_parent") return { is: "sent" };
   if (result === "not_yet") return { is: "later" };
-  return { is: "known", doodle: pageOf(questionId)?.doodle ?? "bang" };
+  return { is: "known", doodle: leftBehind(item)?.doodle ?? "bang" };
 }
 
 function recapOf(round: RoundDoc): Recap {
   const recap: Recap = { known: [], later: [] };
   for (const place of round.playing) {
     const item = round.items[place];
-    const page = pageOf(item.questionId);
+    const page = leftBehind(item);
     const pin = pinned(round, item);
     if (!page || !pin) continue;
     const { doodle } = page;
@@ -189,6 +205,10 @@ function recapOf(round: RoundDoc): Recap {
   }
   return recap;
 }
+
+/** The grown-up's set it is of, if any. */
+export const setOf = ({ items }: RoundDoc): string | undefined =>
+  items.find(({ own }) => own)?.own?.set.id;
 
 export function viewOf(id: string, round: RoundDoc): RoundView {
   const isPlaying = round.status === "open" || round.status === "redo";
@@ -211,6 +231,7 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
       step: (now.item.stage.step + 1) as 1 | 2 | 3,
     }),
     ...(!isPlaying && { recap: recapOf(round) }),
+    ...(setOf(round) && { setId: setOf(round) }),
     ...((now?.muddle || !isPlaying) && checkView(round)),
   };
 }
@@ -301,27 +322,27 @@ export function endedEarly(round: RoundDoc, now: number): RoundDoc {
  * Not after a check or a proof, whose answer is another one, and not after
  * reading aloud, where nobody asked anything.
  */
-function reasonFor({ question, item, ask }: Current): string {
+function reasonFor({ item, ask }: Current): string {
   if (item.stage.at !== "ask" || ask.expected.kind === "readAloud") return "";
-  return pageOf(question.id)?.page ?? "";
+  return leftBehind(item)?.page ?? "";
 }
 
 /** What the question itself says after this feedback. */
 function textFor(feedback: Feedback, was: Current): string {
   const { question, item } = was;
-  const { stage } = item;
-  const step = stage.at === "lesson" ? question.lesson.steps[stage.step] : null;
+  const step = stepOf(question, item);
+  const lesson = hasLesson(question) ? question.lesson : null;
   switch (feedback) {
     case "yes":
       return reasonFor(was);
     case "hint":
       return step ? step.hint : question.hint;
     case "lesson":
-      return question.lesson.open;
+      return lesson?.open ?? "";
     case "step_answer":
       return step ? step.answer : question.answer;
     case "explain_again":
-      return question.lesson.openAgain;
+      return lesson?.openAgain ?? "";
     case "answer":
       return question.answer;
     default:
@@ -365,7 +386,10 @@ export function played(
   if (answer.wording === 1 && start.stage.at === "ask") {
     start.wording = start.wording === 1 ? 0 : 1;
   }
-  const { item, feedback } = advance(start, ask, verdict, round.lessons);
+  const { item, feedback } = hasLesson(question)
+    ? advance(start, ask, verdict, round.lessons)
+    : advancePlain(start, ask, verdict);
+  const text = textFor(feedback, was);
   const isReading = ask.expected.kind === "readAloud";
   const next: RoundDoc = {
     ...withItem(round, place, { ...start, ...item, answer: question.answer }),
@@ -373,10 +397,15 @@ export function played(
     lessons: round.lessons + (feedback === "lesson" ? 1 : 0),
     pending: null,
     feedback,
-    lead: leadFor(feedback, verdict, round.turn, textFor(feedback, was), {
-      isTyped,
-      isReading,
-    }),
+    lead: leadFor(
+      feedback,
+      verdict,
+      round.turn,
+      item.stage.at === "recall" && feedback === "answer"
+        ? thenAskedAgain(text, round.turn)
+        : text,
+      { isTyped, isReading }
+    ),
   };
   const sent = served(id, sendIfOver(withFinale(id, next), now));
   return { round: repaired(id, sent, now), item: next.items[place] };

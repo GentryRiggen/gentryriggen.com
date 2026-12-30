@@ -1,10 +1,10 @@
 import type { Review } from "@/lib/quiz/api";
-import { questionById } from "@/lib/quiz/curriculum";
 import type { Result } from "@/lib/quiz/round/machine";
 import { nextSeen } from "@/lib/quiz/round/plan";
 import type { App, Family, RoundDoc, StoredItem } from "./db";
 import { Refusal } from "./http";
 import { served } from "./play";
+import { questionOf } from "./questions";
 
 /** What the rules made of it. null: they never got to it. */
 export const resultOf = ({ stage, isUnasked }: StoredItem): Result | null =>
@@ -85,12 +85,23 @@ export async function review(
     }
     // Rounds may be gone through in any order: the newest result is the one kept.
     const { docs: old } = await tx.get(home.seen(round.kidId));
+    // A set or a question of it may have gone since, or asks something else
+    // now, and what was known of it went with it.
+    const setIds = new Set(
+      looked.items.flatMap(({ own }) => (own ? [own.set.id] : []))
+    );
+    const there = new Set<string>();
+    for (const id of Array.from(setIds)) {
+      const set = (await tx.get(home.sets.doc(id))).data();
+      if (!set || set.isDeleting) continue;
+      for (const question of set.questions) there.add(question.id);
+    }
     const lastSeen = new Map(old.map((doc) => [doc.id, doc.data().at]));
     tx.set(ref, { ...looked, status: "approved", approvedAt: now });
     cheerThem();
     for (const item of looked.items) {
       const result = changed[item.questionId] ?? resultOf(item);
-      if (!result) continue;
+      if (!result || (item.own && !there.has(item.questionId))) continue;
       // Counted from the day they did it, however late it is approved.
       const at = round.sentAt ?? now;
       if ((lastSeen.get(item.questionId) ?? 0) > at) continue;
@@ -124,9 +135,9 @@ function haveAnotherGo(round: RoundDoc, picked: string[]): RoundDoc {
   const playing: number[] = [];
   const changed = { ...round.changed };
   const items = round.items.map((item, place): StoredItem => {
-    const { questionId, wording, isUnasked, skill, answer } = item;
+    const { questionId, wording, isUnasked, skill, answer, own } = item;
     if (!picked.includes(questionId)) return item;
-    if (!questionById(questionId)) throw new Refusal(409, "gone");
+    if (!questionOf(item)) throw new Refusal(409, "gone");
     playing.push(place);
     const changedTo = changed[questionId] ?? null;
     delete changed[questionId];
@@ -144,6 +155,7 @@ function haveAnotherGo(round: RoundDoc, picked: string[]): RoundDoc {
       isRedo: false,
       skill,
       answer,
+      ...(own && { own }),
       before: { item: old, changedTo },
       earlier:
         result || changedTo

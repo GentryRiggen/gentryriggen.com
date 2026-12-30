@@ -6,6 +6,7 @@ import type {
   Kid,
   KidColor,
   RoundView,
+  StartBody,
 } from "../api";
 import { PATIENCE_MS } from "../api";
 import { LOCAL_PORT } from "../localPort";
@@ -50,7 +51,8 @@ export interface QuizApi {
   pair(code: string): Promise<Reply<{ deviceKey: string }>>;
   kids(): Promise<Reply<{ kids: Kid[] }>>;
   round(kidId: string): Promise<Reply<CurrentRound>>;
-  start(kidId: string): Promise<Reply<{ round: RoundView }>>;
+  /** `set`: a round of one of `sets`, and not an ordinary one. */
+  start(kidId: string, set?: string): Promise<Reply<{ round: RoundView }>>;
   /**
    * `onSent`: how much of a recording has gone, 0 to 1, for as long as it is on
    * its way. Not everything that stands in for the function can tell.
@@ -161,7 +163,10 @@ export function createQuizApi(
     pair: (code) => call("POST", "/pair", { code }),
     kids: () => call("GET", "/kids"),
     round: (kidId) => call("GET", `/kids/${id(kidId)}/round`),
-    start: (kidId) => call("POST", `/kids/${id(kidId)}/round`),
+    start: (kidId, set) => {
+      const body: StartBody | undefined = set === undefined ? set : { set };
+      return call("POST", `/kids/${id(kidId)}/round`, body);
+    },
     answer: (roundId, { clientId, turn, wording, thinkMs, given }, onSent) => {
       const params = query({ turn, clientId, wording, thinkMs });
       return call(

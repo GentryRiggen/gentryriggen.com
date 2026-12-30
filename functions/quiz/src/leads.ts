@@ -78,6 +78,13 @@ const CHECKING: Record<"agreed" | "missed" | "really" | "looked", Phrases> = {
   ],
 };
 
+/** After an answer, when the same thing is asked once more. */
+const NOW_YOU: Phrases = [
+  "Now you tell me.",
+  "Your turn to tell me.",
+  "Let's hear you say it.",
+];
+
 /** The same turn always gets the same words, so a reload doesn't change them. */
 const pick = (phrases: Phrases, turn: number) => phrases[turn % phrases.length];
 
@@ -85,6 +92,9 @@ export const checkLead = (
   said: keyof typeof CHECKING | "check_me",
   turn: number
 ): string => pick(said === "check_me" ? CHECK_ME : CHECKING[said], turn);
+
+export const thenAskedAgain = (answer: string, turn: number) =>
+  `${answer} ${pick(NOW_YOU, turn)}`;
 
 /** `text` is the question's own: a hint, an answer or an explanation. */
 export function leadFor(
@@ -134,6 +144,7 @@ export const ALL_PHRASES: readonly string[] = [
   ...MOVE_ON,
   ...MISREAD,
   ...UNCLEAR_TYPED,
+  ...NOW_YOU,
   ...Object.values(OPENERS).flat(),
   ...CHECK_ME,
   ...Object.values(CHECKING).flat(),

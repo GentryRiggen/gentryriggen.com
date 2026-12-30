@@ -94,18 +94,25 @@ export interface LessonStep {
 }
 
 /**
- * A tapped question has `prove`, three checks and no samples, and all of its
- * asks are tapped. A spoken one has two checks, spoken too, and samples.
+ * A question with a hint and an answer, and no lesson, proof or checks. All
+ * there is to a grown-up's own (lib/quiz/sets.ts).
  */
-export interface Question extends Ask {
-  /** "add-subtract-1-003", never reused. */
+export interface PlainQuestion extends Ask {
+  /** Never reused: what a child knows is remembered by it. */
   id: string;
-  skill: SkillId;
-  level: Level;
   otherWay: string;
   hint: string;
   /** The answer explained in a sentence. */
   answer: string;
+}
+
+/**
+ * A tapped question has `prove`, three checks and no samples, and all of its
+ * asks are tapped. A spoken one has two checks, spoken too, and samples.
+ */
+export interface Question extends PlainQuestion {
+  skill: SkillId;
+  level: Level;
   lesson: {
     open: string;
     /** A different explanation, heard after missing the first check. */
@@ -120,6 +127,8 @@ export interface Question extends Ask {
   /** The arithmetic behind a number answer: "7*6". */
   sum?: string;
 }
+
+export const hasLesson = (q: PlainQuestion): q is Question => "lesson" in q;
 
 const text = z.string().trim().min(1);
 const count = z.number().int().nonnegative();

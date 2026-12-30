@@ -12,6 +12,12 @@ export interface LogLine {
   answerId?: string;
   /** How loud a recording was, in dB. */
   level?: number;
+  /** How many questions Claude was asked for, wrote, and wrote well enough. */
+  asked?: number;
+  wrote?: number;
+  kept?: number;
+  /** What was wrong with the others: names of fields, never what is in them. */
+  dropped?: string;
 }
 
 export type Log = (level: "INFO" | "ERROR", line: LogLine) => void;

@@ -9,14 +9,18 @@ import type {
   AnswerRecord,
   EarlierGo,
   Finale,
+  FromSet,
   KidColor,
+  NoDraft,
   Note,
   RoundStatus,
   Services,
 } from "@/lib/quiz/api";
+import type { SetCard, SetQuestion } from "@/lib/quiz/sets";
 import type { Feedback, Item, Result } from "@/lib/quiz/round/machine";
 import type { Seen } from "@/lib/quiz/round/plan";
 import type { Ask, Choice, Levels, SkillId } from "@/lib/quiz/types";
+import type { AskIt } from "./claude";
 import type { Clips } from "./clips";
 import type { Log } from "./log";
 
@@ -25,6 +29,8 @@ export interface App {
   db: Firestore;
   clips: Clips;
   services: Services;
+  /** Claude, for writing and checking a grown-up's sets. */
+  claude: AskIt;
   /** The claims of an ID token Google signed for this project. Else throws. */
   verifyToken: (token: string) => Promise<Claims>;
   /** SHA-256 of the key that may read what the parent may. */
@@ -50,12 +56,22 @@ export interface FamilyDoc {
   /** The UTC day `answers` counts. */
   day?: string;
   answers?: number;
+  /** The UTC day `drafts` and `checks` count. */
+  claudeDay?: string;
+  /** Times Claude was asked to write for a set, and to look one over. */
+  drafts?: number;
+  checks?: number;
   /** The one pairing code that works. */
   pairCode?: string | null;
 }
 
 export interface KidDoc {
   name: string;
+  /**
+   * What they were called before. Never shown: a grown-up's sets may still say
+   * it, and it is taken out of what goes to Claude like the name they have.
+   */
+  formerNames?: string[];
   color: KidColor;
   levels: Levels;
   createdAt: number;
@@ -68,12 +84,49 @@ export interface KidDoc {
   isDeleting?: boolean;
 }
 
+/**
+ * A grown-up's set. "drafting": Claude is at it, and it holds the place. Only
+ * "given" is ever for a child, and of that only what has no `doubt`: that is
+ * put on one that was changed by code, until a grown-up has looked at it.
+ */
+export interface SetDoc {
+  title: string;
+  topic: string;
+  kidIds: string[];
+  status: "drafting" | "draft" | "given";
+  version: number;
+  createdAt: number;
+  /** Each with its id. */
+  questions: (SetCard & { id: string })[];
+  /** The number of the next new question: none is used twice. */
+  next: number;
+  isChecked: boolean;
+  /** By child: given again then, so what they did before doesn't count. */
+  again?: Record<string, number>;
+  /** With "drafting": it never will be there, for a page that lost the reply. */
+  failed?: NoDraft | "broken";
+  /** Claude is looking it over until then, so nobody else has to ask. */
+  checkingUntil?: number;
+  isDeleting?: boolean;
+}
+
+/** A set's question as it was when the round was made. */
+export interface OwnQuestion {
+  set: FromSet;
+  question: SetQuestion;
+}
+
 export type Decided = Exclude<Result, "needs_parent">;
 
 export interface StoredItem extends Item {
   /** Copied from the question, as history must not change with it. */
-  skill: SkillId;
+  skill: SkillId | null;
   answer: string;
+  /**
+   * All of a set's question, as sets change and the curriculum doesn't. For
+   * questions.ts to look in, and never for an iPad.
+   */
+  own?: OwnQuestion;
   /** Never put to the child, so there is nothing to say about it. */
   isUnasked?: boolean;
   /** Its question left the curriculum while the round was open. */
@@ -214,6 +267,7 @@ export function family(db: Firestore, familyId: string) {
     answers: typed<AnswerDoc>(doc.collection("answers")),
     devices: typed<DeviceDoc>(doc.collection("devices")),
     notes: typed<Omit<Note, "id">>(doc.collection("notes")),
+    sets: typed<SetDoc>(doc.collection("sets")),
     seen: (kidId: string) => typed<Seen>(kids.doc(kidId).collection("seen")),
   };
 }

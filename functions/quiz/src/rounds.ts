@@ -1,11 +1,14 @@
 import type { CurrentRound, RoundView } from "@/lib/quiz/api";
+import type { ParentSet } from "@/lib/quiz/sets";
 import type { Result } from "@/lib/quiz/round/machine";
 import { nextSeen, planRound, type Seen } from "@/lib/quiz/round/plan";
-import { questionById } from "@/lib/quiz/curriculum";
+import { planSet } from "@/lib/quiz/round/planSet";
 import { forget } from "./clips";
 import type { App, Family, FamilyDoc, Hold, RoundDoc } from "./db";
 import { Refusal } from "./http";
-import { repaired, served, viewOf } from "./play";
+import { ownQuestions, readSet, setFor, setsFor } from "./sets";
+import { repaired, served, setOf, viewOf } from "./play";
+import { storedItem } from "./questions";
 import { resultOf } from "./review";
 
 /** For the whole family, so a stuck iPad can't run up a bill. */
@@ -17,7 +20,7 @@ export const ANSWERS_A_DAY = 300;
  */
 export const MOST_WAITING = 3;
 
-const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
+export const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
 
 export function answersToday(home: FamilyDoc | undefined, now: number) {
   const day = dayOf(now);
@@ -73,15 +76,62 @@ export async function currentRound(
   home: Family,
   kidId: string
 ): Promise<CurrentRound> {
-  const { view, cheer, orphan } = await app.db.runTransaction(async (tx) => {
-    const newest = await newestRound(app, home, tx, kidId);
-    const { cheer } = newest.kid;
-    if (!newest.round) return { view: null, cheer, orphan: null };
-    return { view: newest.view, cheer, orphan: newest.save() };
-  });
+  const { view, cheer, orphan, playing } = await app.db.runTransaction(
+    async (tx) => {
+      const newest = await newestRound(app, home, tx, kidId);
+      const { cheer } = newest.kid;
+      // Not one to begin while they are in the middle of it.
+      const playing = isPlaying(newest.round) && setOf(newest.round!);
+      if (!newest.round) return { view: null, cheer, orphan: null, playing };
+      return { view: newest.view, cheer, orphan: newest.save(), playing };
+    }
+  );
   forget(app, orphan);
-  return { round: view, ...(cheer && { cheer: { text: cheer.text } }) };
+  const sets = await setsFor(app, home, kidId, () =>
+    seenWaiting(app, home, kidId)
+  );
+  return {
+    round: view,
+    ...(cheer && { cheer: { text: cheer.text } }),
+    sets: sets.filter(({ id }) => id !== playing),
+  };
 }
+
+/** A set as a grown-up sees it, with how much each child still has to do. */
+export async function readSetWithLeft(
+  app: App,
+  home: Family,
+  id: string
+): Promise<ParentSet> {
+  const set = await readSet(app, home, id);
+  if (set.status !== "given") return set;
+  const left = await Promise.all(
+    set.kidIds.map(async (kidId) => {
+      const theirs = await setsFor(app, home, kidId, () =>
+        seenWaiting(app, home, kidId)
+      );
+      return theirs
+        .filter((one) => one.id === id)
+        .map((one): [string, number] => [kidId, one.left]);
+    })
+  );
+  return { ...set, left: Object.fromEntries(left.flat()) };
+}
+
+const seenWaiting = async (app: App, home: Family, kidId: string) =>
+  seenInAll((await waitingRounds(home, kidId).get()).docs, app.now());
+
+const waitingRounds = (home: Family, kidId: string) =>
+  home.rounds.where("kidId", "==", kidId).where("status", "==", "waiting");
+
+const seenInAll = (
+  docs: readonly { data: () => RoundDoc }[],
+  now: number
+): Seen[] =>
+  docs
+    .map((doc) => doc.data())
+    .filter((round) => !round.isDeleting)
+    .flatMap((round) => seenIn(round, now));
 
 /** What rounds nobody has gone through yet say about their questions. */
 function seenIn(round: RoundDoc, now: number): Seen[] {
@@ -99,11 +149,15 @@ function seenIn(round: RoundDoc, now: number): Seen[] {
   });
 }
 
-/** The round being played, or a new one, unless too many are waiting. */
+/**
+ * The round being played, or a new one, unless too many are waiting. `setId`:
+ * of that set's questions, as they are now, and no others.
+ */
 export async function startRound(
   app: App,
   home: Family,
-  kidId: string
+  kidId: string,
+  setId?: string
 ): Promise<RoundView> {
   const { outcome, orphan } = await app.db.runTransaction(async (tx) => {
     const only = (outcome: RoundView | Refusal) => ({ outcome, orphan: null });
@@ -112,9 +166,7 @@ export async function startRound(
       return { outcome: newest.view, orphan: newest.save() };
     }
     const now = app.now();
-    const { docs: sent } = await tx.get(
-      home.rounds.where("kidId", "==", kidId).where("status", "==", "waiting")
-    );
+    const { docs: sent } = await tx.get(waitingRounds(home, kidId));
     const waiting = sent
       .map((doc) => doc.data())
       .filter((round) => !round.isDeleting);
@@ -130,26 +182,28 @@ export async function startRound(
     if (today.answers >= ANSWERS_A_DAY) {
       return only(new Refusal(409, "enough_for_today"));
     }
+    const set = setId
+      ? setFor((await tx.get(home.sets.doc(setId))).data(), kidId)
+      : null;
+    if (setId && !set) {
+      return only(new Refusal(409, "no_questions"));
+    }
+    const own = set ? ownQuestions(setId!, set) : null;
     const { docs } = await tx.get(home.seen(kidId));
-    const items = planRound({
-      levels: newest.kid.levels,
-      focus: newest.kid.focus,
-      seen: [
-        ...docs.map((doc) => doc.data()),
-        ...waiting.flatMap((round) => seenIn(round, now)),
-      ],
-      now,
-      random: app.random,
-    });
+    const seen = [
+      ...docs.map((doc) => doc.data()),
+      ...waiting.flatMap((round) => seenIn(round, now)),
+    ];
+    const { levels, focus } = newest.kid;
+    const items = own
+      ? planSet(Array.from(own.keys()), seen, now)
+      : planRound({ levels, focus, seen, now, random: app.random });
     if (items.length === 0) return only(new Refusal(409, "no_questions"));
     const ref = home.rounds.doc();
     const round = served(ref.id, {
       kidId,
       status: "open",
-      items: items.map((item) => {
-        const { skill, answer } = questionById(item.questionId)!;
-        return { ...item, skill, answer };
-      }),
+      items: items.map((item) => storedItem(item, own?.get(item.questionId))),
       playing: items.map((_, place) => place),
       go: 0,
       turn: 0,

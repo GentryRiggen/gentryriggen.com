@@ -10,10 +10,10 @@ export function putTo(
   { given, thinkMs, turn, wording }: Sent,
   at: number
 ): Put {
-  const { ask, question } = was;
+  const { ask, item, question } = was;
   return {
     questionId: question.id,
-    skill: question.skill,
+    ...(item.skill && { skill: item.skill }),
     turn,
     go: round.go,
     at,

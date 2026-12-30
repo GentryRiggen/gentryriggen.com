@@ -26,7 +26,7 @@ import {
   saidWords,
 } from "@/lib/quiz/client/parentWords";
 import type { RoundStore } from "@/lib/quiz/client/roundStore";
-import type { Question } from "@/lib/quiz/types";
+import type { TryQuestion } from "@/lib/quiz/client/parentSets";
 import { CloseIcon } from "../icons";
 import type { Shown } from "../Quiz";
 import {
@@ -63,7 +63,7 @@ interface PracticeToolsProps {
   /** The round on the screen, if there is one. */
   round: RoundStore | null;
   kids: ParentKid[];
-  questions: Question[];
+  questions: TryQuestion[];
   onRoll: (old: string, all: readonly string[]) => string | null;
   /** The app from there. null: that child's first screen. */
   onBegin: (kid: Kid, view: RoundView | null) => void;
@@ -244,7 +244,7 @@ export default function PracticeTools({
 
 interface RoundToolsProps {
   played: Played;
-  questions: Question[];
+  questions: TryQuestion[];
   isBusy: boolean;
   /** It is waiting for an answer right now. */
   canAnswer: boolean;

@@ -62,19 +62,19 @@ describe("children and iPads", () => {
     expect(card).toHaveTextContent(/Not asked yet: Word reading/);
   });
 
-  it("opens every question from Set up, and goes back there", async () => {
+  it("opens every question from More, and goes back there", async () => {
     await open();
-    await press("Set up");
+    await press("More");
     await press("See all questions");
     expect(await screen.findByText("0 questions")).toBeVisible();
-    await press("Back to Set up");
+    await press("Back to More");
     expect(button("See all questions")).toBeVisible();
   });
 
   it("lists each question with its right answer, and the rest inside", async () => {
     world.questions = [HENS];
     await open();
-    await press("Set up");
+    await press("More");
     await press("See all questions");
     const row = await screen.findByRole("button", { name: /How many hens/ });
     expect(row).toHaveTextContent("Right answer: 7");
@@ -129,12 +129,22 @@ describe("children and iPads", () => {
   });
 
   it("deletes a child only when their name is typed", async () => {
+    const theirs = { id: "a", title: "Lighthouses", kidIds: ["robin"] };
+    const both = { id: "b", title: "Sharks", kidIds: ["robin", "sky"] };
+    world.more = (call) =>
+      call === "GET /parent/sets" ? { sets: [theirs, both] } : undefined;
     await open();
     await press("Children");
     await press("Change Robin");
     await press("Delete Robin");
     expect(screen.getByText(/every recording/)).toBeVisible();
     expect(button("Delete everything")).toBeDisabled();
+    // What goes with them, by name, and what doesn't.
+    expect(
+      await screen.findByText("the set only they have: “Lighthouses”")
+    ).toBeVisible();
+    expect(screen.getByText(/Your other sets stay/)).toBeVisible();
+    expect(screen.queryByText(/“Sharks”/)).toBeNull();
     await userEvent.type(screen.getByLabelText(/To be sure/), "robin");
     await press("Delete everything");
     expect(await screen.findByText("Deleted.")).toBeVisible();
@@ -143,7 +153,7 @@ describe("children and iPads", () => {
 
   it("shows the six digits and how long they last, and unpairs", async () => {
     await open();
-    await press("Set up");
+    await press("More");
     await userEvent.click(
       await screen.findByRole("button", { name: "Pair an iPad" })
     );
