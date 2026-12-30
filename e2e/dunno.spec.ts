@@ -176,6 +176,8 @@ test("a tap starts and a tap stops, and the microphone is let go", async ({
   await pickRobin(page);
   await haveRead(page);
   await expect(talk(page)).toHaveAttribute("data-mic", "ready");
+  // A press as quick as a double tap isn't taken.
+  await look(page);
   await talk(page).click();
   await expect(page.getByText("Tap here when you’re done.")).toBeVisible();
   await page.waitForTimeout(800);
