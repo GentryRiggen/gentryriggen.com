@@ -9,6 +9,7 @@ import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import { PLANET_SMASHER_VERSION } from "@/lib/planet-smasher/version";
 import { SHIP_BUILDER_VERSION } from "@/lib/ship-builder/version";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
+import { TIDES_OUT_VERSION } from "@/lib/tides-out/version";
 import { WINGWORKS_VERSION } from "@/lib/wingworks/version";
 
 export interface Game {
@@ -33,6 +34,20 @@ export interface Game {
 }
 
 export const GAMES: readonly Game[] = [
+  {
+    id: "tides-out",
+    name: "Tide's Out",
+    emoji: "🏁",
+    tagline: "drain the sea, drive a buggy on it",
+    href: "/tides-out",
+    version: TIDES_OUT_VERSION,
+    command: "tides-out",
+    aliases: ["buggy", "tide", "plug"],
+    blurb:
+      "Tide's Out: pull the ocean's plug, then race a beach buggy across the bottom of the sea 🏁",
+    launch: "Pulling the plug...",
+    help: "Drain the sea and drive on the bottom",
+  },
   {
     id: "bug-safari",
     name: "Bug Safari",
