@@ -50,6 +50,8 @@ export interface Past {
 export interface BoatInput extends Past {
   levels: Levels;
   focus: readonly SkillId[];
+  /** Whether there is anything to ask about it, at that level. */
+  hasAny: (skill: SkillId, level: Level) => boolean;
   /** Which day that was where they are. */
   dayOf: (at: number) => Day;
   pageOf: (questionId: string) => Page | undefined;
@@ -213,16 +215,18 @@ function roomOf(
 /** What they work on first, then what needs one more day, then what is begun. */
 function nextOf(
   rooms: Record<SkillId, KidRoom>,
-  { levels, focus }: BoatInput
+  { levels, focus, hasAny }: BoatInput
 ): SkillId | null {
   const rank = (id: SkillId) => {
     const { ink, rightOn } = rooms[id];
     if (focus.includes(id)) return 0;
     return ink === "none" ? 3 : rightOn ? 1 : 2;
   };
-  const open = SKILL_IDS.filter(
-    (id) => levels[id] !== null && rooms[id].ink !== "full"
-  );
+  // Never one that wouldn't come: he says that it is next.
+  const open = SKILL_IDS.filter((id) => {
+    const level = levels[id];
+    return level !== null && rooms[id].ink !== "full" && hasAny(id, level);
+  });
   // The sort keeps the order of the rooms, and a day longer ago goes first.
   const [next] = open.sort(
     (a, b) =>

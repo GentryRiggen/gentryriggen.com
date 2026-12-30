@@ -7,14 +7,22 @@ import {
   type Went,
 } from "@/lib/quiz/boat/rooms";
 import type { Day, GrownBoat, KidBoat } from "@/lib/quiz/boat/view";
-import { pageOf } from "@/lib/quiz/curriculum";
+import { pageOf, QUESTIONS } from "@/lib/quiz/curriculum";
 import type { Result } from "@/lib/quiz/round/machine";
+import type { Level, SkillId } from "@/lib/quiz/types";
 import type { App, Family, PastDoc, RoundDoc } from "./db";
 import { Refusal } from "./http";
 import { resultOf } from "./review";
 
 // What is known of a child's past, for the boat. All of it is read from the
 // rounds there are, so older ones count as well. Nothing here changes a round.
+
+/** As a round picks them: any of the skill's grade. */
+const gradeOf = (level: Level) => Math.ceil(level / 2);
+const hasAny = (skill: SkillId, level: Level) =>
+  QUESTIONS.some(
+    (one) => one.skill === skill && gradeOf(one.level) === gradeOf(level)
+  );
 
 /** What is read of a round: not its questions, which are most of it. */
 const OF_ROUND = [
@@ -238,6 +246,7 @@ async function readPast(
       ),
       levels: kid.levels,
       focus: kid.focus ?? [],
+      hasAny,
       dayOf,
       pageOf,
     },

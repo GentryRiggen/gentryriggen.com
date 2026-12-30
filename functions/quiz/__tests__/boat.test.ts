@@ -1,8 +1,9 @@
 import type { GrownBoat, KidBoat } from "@/lib/quiz/boat/view";
-import { pageOf, questionById } from "@/lib/quiz/curriculum";
+import { pageOf, questionById, QUESTIONS, SKILLS } from "@/lib/quiz/curriculum";
+import type { SkillId } from "@/lib/quiz/types";
 import type { AnswerDoc, RoundDoc, StoredItem } from "../src/db";
 import { dbCounts } from "./counts";
-import { home, KID, newBench, newItem } from "./support";
+import { home, KID, levelsAt, newBench, newItem } from "./support";
 
 const t = newBench();
 
@@ -90,6 +91,18 @@ it("shows a child who has just come an empty boat", async () => {
   expect(Object.values(rooms)).toHaveLength(14);
   expect(Object.values(rooms).every(({ ink }) => ink === "none")).toBe(true);
   expect(next).toBe("word-reading");
+});
+
+it("never says that a room is next when nothing about it can be asked", async () => {
+  const has = new Set(
+    QUESTIONS.filter(({ level }) => level <= 2).map(({ skill }) => skill)
+  );
+  const all = Object.keys(SKILLS) as SkillId[];
+  for (const focus of all) {
+    await home.kids.doc(KID).update({ levels: levelsAt(1), focus: [focus] });
+    const { next } = await theirs();
+    expect(next === focus).toBe(has.has(focus));
+  }
 });
 
 it("knows nobody who isn't there", async () => {

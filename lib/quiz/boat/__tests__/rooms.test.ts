@@ -41,6 +41,7 @@ const input = (change: Partial<BoatInput> = {}): BoatInput => ({
   mayShow: new Set(),
   levels: levels(),
   focus: [],
+  hasAny: () => true,
   dayOf: (at) => new Date(at).toISOString().slice(0, 10),
   pageOf,
   ...change,
@@ -213,6 +214,10 @@ describe("which room is next", () => {
     expect(next({ levels: levels(null) })).toBeNull();
     const full = [went(A, "knew", 1), went(A, "knew", 2)];
     expect(next({ went: full, focus: ["main-idea"] })).not.toBe("main-idea");
+    // Grade 1 has no question about it, so it would never come.
+    const hasAny = (id: SkillId) => id !== "fractions";
+    expect(next({ focus: ["fractions"], hasAny })).toBe("word-reading");
+    expect(next({ hasAny: () => false })).toBeNull();
   });
 });
 

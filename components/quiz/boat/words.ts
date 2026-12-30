@@ -81,7 +81,14 @@ export function boatSays(boat: KidBoat, today: Day): Line {
     return { words: "This is our boat! Teach me, and we ink it in." };
   }
   const { next } = boat;
-  if (!next) return { words: "All of it is inked in. What a boat!" };
+  if (!next) {
+    const isAll = Object.values(boat.rooms).every(({ ink }) => ink === "full");
+    return {
+      words: isAll
+        ? "All of it is inked in. What a boat!"
+        : "I’ve run out of rooms to ink in. What a boat!",
+    };
+  }
   const { rightOn } = boat.rooms[next];
   return {
     ...(rightOn && { first: `You got one ${dayWords(rightOn, today).in}.` }),

@@ -1,3 +1,4 @@
+import type { KidBoat } from "@/lib/quiz/boat/view";
 import { monthBoat, newBoat } from "@/e2e/support/boats";
 import type { KidRoom } from "@/lib/quiz/boat/view";
 import { SKILL_NAMES } from "@/lib/quiz/client/parentWords";
@@ -61,7 +62,17 @@ describe("the boat", () => {
     expect(aloud(boatSays({ ...boat, next: "inference" }, TODAY))).toBe(
       "Next up: Working it out."
     );
-    expect(aloud(boatSays({ ...boat, next: null }, TODAY))).toBe(
+    // The rest has no questions at their level, so it isn't all of it.
+    expect(aloud(boatSays({ ...boat, next: null }, TODAY))).toMatch(
+      /run out of rooms/
+    );
+    const rooms = Object.fromEntries(
+      Object.entries(boat.rooms).map(([id, room]) => [
+        id,
+        { ...room, ink: "full" },
+      ])
+    ) as KidBoat["rooms"];
+    expect(aloud(boatSays({ rooms, next: null }, TODAY))).toBe(
       "All of it is inked in. What a boat!"
     );
   });
