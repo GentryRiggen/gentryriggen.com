@@ -346,7 +346,7 @@ describe("working on", () => {
   const keeps = () => {
     world.more = (call, body) => {
       if (call === PATCH) kid(body as object);
-      return {};
+      return undefined;
     };
   };
   const openKid = async () => {

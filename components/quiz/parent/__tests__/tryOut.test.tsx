@@ -1,8 +1,9 @@
+import { monthGrown } from "@/e2e/support/boats";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Note, TryState, TryView } from "@/lib/quiz/api";
 import type { LessonStep, Question } from "@/lib/quiz/types";
-import { button, calls, open, press, setUp, world } from "./parentHarness";
+import { button, calls, open, press, setUp, tap, world } from "./parentHarness";
 
 jest.mock("@/lib/firebase/client");
 jest.mock("@/lib/firebase/config", () => ({
@@ -123,6 +124,28 @@ describe("practice", () => {
     expect(await screen.findByText("Hi, Robin!")).toBeVisible();
     expect(JSON.stringify(localStorage)).toBe(kept);
     expect(localStorage.getItem("quiz:ledges:v1")).toBeNull();
+  });
+
+  it("has their boat, just as they see it, and leaves nothing behind", async () => {
+    const more = world.more;
+    world.more = (call, body) =>
+      call.startsWith("GET /parent/kids/robin/boat?")
+        ? monthGrown()
+        : more(call, body);
+    await openTry();
+    await playAsRobin();
+    const kept = JSON.stringify(localStorage);
+    await tap(await screen.findByRole("button", { name: "My boat" }));
+    const app = within(screen.getByTestId("dunno-practice"));
+    expect(app.getByRole("heading", { name: "My boat" })).toBeVisible();
+    const room = app.getByRole("button", { name: /^Adding/ });
+    expect(room).not.toHaveAccessibleName(/level/);
+    await tap(room);
+    expect(app.getByRole("dialog")).toHaveTextContent("7 and 3 more make 10.");
+    await press("Back to my boat");
+    await press("Let’s go");
+    expect(await app.findByText("What is 1 and 1?")).toBeVisible();
+    expect(JSON.stringify(localStorage)).toBe(kept);
   });
 
   it("deals a round, rolls one, takes one out, and adds another", async () => {

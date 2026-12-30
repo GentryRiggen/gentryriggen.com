@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { monthGrown } from "./support/boats";
 import {
   DEVICE_KEY,
   goodRound,
@@ -276,7 +277,7 @@ test("the longest name with no space in it never scrolls the page sideways", asy
   page,
 }) => {
   const kids = [{ ...KIDS[0], name: "W".repeat(30) }];
-  await stubParent(page, { kids });
+  await stubParent(page, { kids, boat: monthGrown() });
   await page.setViewportSize({ width: 320, height: 568 });
   const fits = async () =>
     expect(
@@ -309,6 +310,8 @@ test("the longest name with no space in it never scrolls the page sideways", asy
   await button(page, "Cancel").click();
   await button(page, "Back to Today").click();
   await button(page, "Children").click();
+  await expect(page.getByText("Where help is needed")).toBeVisible();
+  await fits();
   await button(page, /^Change/).click();
   await fits();
   await button(page, /^Delete W/).click();
@@ -394,5 +397,34 @@ test("fits a phone and an iPad", { tag: "@smoke" }, async ({ page }) => {
     );
     expect(sideways).toBeLessThanOrEqual(0);
     await expect(button(page, "Send some back")).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("a child's boat says where help is needed, and fits every width", async ({
+  page,
+}) => {
+  const stub = await stubParent(page, { boat: monthGrown() });
+  await page.goto("/dunno/parent");
+  await typePassword(page);
+  await button(page, "Children").click();
+  const card = page.getByRole("article").filter({ hasText: "Robin" });
+  await expect(
+    card.getByRole("group", { name: "The boat of Robin" })
+  ).toBeVisible();
+  await expect(card).toContainText("Stumped by: how many apples were left");
+  await expect(card).toContainText("At home: Tell a tiny story");
+  await card.getByRole("button", { name: "Work on this: Main idea" }).click();
+  await expect
+    .poll(() => stub.changes[stub.changes.length - 1])
+    .toEqual({ focus: ["main-idea"] });
+  await card.getByRole("button", { name: "Every skill" }).click();
+  await expect(card.getByRole("listitem")).toHaveCount(14);
+  for (const width of [320, 390, 744, 1133]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth
+      )
+    ).toBeLessThanOrEqual(0);
   }
 });

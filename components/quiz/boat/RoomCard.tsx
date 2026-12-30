@@ -120,7 +120,10 @@ export default function RoomCard({
       <div className="mt-6 flex flex-col-reverse items-center gap-5 sm:flex-row sm:items-end sm:justify-center sm:gap-6 dunno-low:sm:mt-4">
         <div className="flex items-end gap-7 sm:gap-10">
           <Dunno pose={poseOf(room)} className="w-18 shrink-0 sm:w-28" />
-          <Says dunnoIs="left" className="max-w-md px-5 py-3.5 sm:px-7 sm:py-5">
+          <Says
+            dunnoIs="left"
+            className={`max-w-md px-5 py-3.5 sm:px-7 sm:py-5 ${news ? "" : "dunno-wide:max-w-xl"}`}
+          >
             <p
               className={`${DISPLAY} text-lg leading-snug font-bold sm:text-[1.45rem]`}
             >

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { monthBoat } from "./support/boats";
 import {
   ASKS,
   CODE,
@@ -494,4 +495,73 @@ test("with no microphone, typing is there without looking for it", async ({
   await box.fill("he smelled the bone");
   await page.getByRole("button", { name: "Send" }).click();
   await expect.poll(() => stub.sent.length).toBe(1);
+});
+
+test("their boat has a room for everything, and starts a round", async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const stub = await stubDunno(page, { boat: monthBoat() });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  const way = page.getByRole("button", { name: "My boat" });
+  const go = page.getByRole("button", { name: "Let’s go" });
+  const next = page.getByRole("button", { name: /^Main idea/ });
+  await expect(way).toBeVisible();
+  await look(page);
+  await way.click();
+  await expect(question(page, "My boat")).toBeVisible();
+  await expect
+    .poll(async () => (await said(page)).join(" "))
+    .toContain("Next up: Main idea.");
+  for (const [width, height] of [
+    [1133, 744],
+    [1133, 640],
+    [744, 1133],
+    [390, 844],
+    [844, 390],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(go).toBeInViewport({ ratio: 1 });
+    await next.scrollIntoViewIfNeeded();
+    const room = await next.boundingBox();
+    expect(Math.min(room!.width, room!.height)).toBeGreaterThanOrEqual(64);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth
+      )
+    ).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await look(page);
+  await page.getByRole("button", { name: /^Multiplying/ }).click();
+  const card = page.getByRole("dialog");
+  await expect(card).toContainText("3 rows of 4 is 12. Count every row!");
+  await look(page);
+  await card.getByRole("button", { name: "Back to my boat" }).click();
+  await expect(card).toHaveCount(0);
+  await look(page);
+  await page.getByRole("button", { name: /rooms mean/ }).click();
+  await expect(card).toContainText("You were right on two different days.");
+  await look(page);
+  await page.keyboard.press("Escape");
+  stub.next = [view()];
+  await look(page);
+  await go.click();
+  await expect(page.getByTestId("passage")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("an older function has no boat, and the home is as it was", async ({
+  page,
+}) => {
+  const errors = watch(page);
+  await stubDunno(page);
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(page.getByRole("button", { name: "Let’s go" })).toBeVisible();
+  await look(page);
+  await expect(page.getByRole("button", { name: "My boat" })).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

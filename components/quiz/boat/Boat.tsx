@@ -70,6 +70,7 @@ interface BoatProps {
   onMast?: () => void;
   /** For the grown-up: the level of each room. */
   chips?: Partial<Record<SkillId, string>>;
+  label?: string;
   className?: string;
 }
 
@@ -82,6 +83,7 @@ export default function Boat({
   onRoom,
   onMast,
   chips,
+  label = "My boat",
   className = "",
 }: BoatProps) {
   const isNew = isNewBoat(boat);
@@ -93,7 +95,9 @@ export default function Boat({
     return (
       <Press
         key={info.id}
-        label={`${info.name}. ${lookOf(room, isNext)}`}
+        label={`${info.name}. ${lookOf(room, isNext)}${
+          chips?.[info.id] ? `, level ${chips[info.id]}` : ""
+        }`}
         ring={{ x: at.x - 6, y: at.y - 6, w: at.w + 12, h: at.h + 12 }}
         onPress={onRoom && (() => onRoom(info.id))}
       >
@@ -134,7 +138,7 @@ export default function Boat({
       viewBox={isWide ? "0 44 1133 636" : "0 20 390 658"}
       // A group of things to press, and not one picture.
       role="group"
-      aria-label="My boat"
+      aria-label={label}
       className={`block overflow-visible ${className}`}
     >
       {isWide ? <WideHull {...shared} /> : <TallHull {...shared} />}

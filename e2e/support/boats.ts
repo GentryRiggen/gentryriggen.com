@@ -124,6 +124,14 @@ export const monthGrown = (now = new Date()): GrownBoat => {
     flying: ["add-subtract"],
     skills: {
       ...each(() => skill({ got: yes(20), still: yes(12), level: 2 })),
+      "key-details": skill({ got: yes(20), still: yes(12), told: yes(8) }),
+      vocabulary: skill({
+        level: 3,
+        got: yes(22),
+        still: yes(15),
+        told: yes(6),
+      }),
+      science: skill({ got: yes(19), still: yes(11), told: yes(11) }),
       "main-idea": skill({
         got: yes(3),
         lately: ["not_yet", "learned", "not_yet", "not_yet"],
