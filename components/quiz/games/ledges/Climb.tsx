@@ -142,9 +142,9 @@ export default function Climb({
       >
         <div
           ref={world}
-          className="absolute inset-x-0 top-0 h-0 will-change-transform"
+          className="pointer-events-none absolute inset-x-0 top-0 h-0 will-change-transform"
         >
-          <div className="absolute inset-x-0 top-0 h-screen">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-screen">
             <Ground />
             <Grass className="absolute -top-5 left-[9%]" />
             <Grass className="absolute -top-5 right-[12%] -scale-x-75" />
@@ -247,7 +247,7 @@ export default function Climb({
 
         {tip && run.height === 0 && is === "asking" && (
           <p
-            className={`${DISPLAY} pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 text-center text-2xl font-extrabold text-dunno-line sm:text-4xl ${EDGES}`}
+            className={`${DISPLAY} pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 text-center text-2xl text-balance font-extrabold text-dunno-line sm:text-4xl ${EDGES}`}
           >
             {tip}
           </p>

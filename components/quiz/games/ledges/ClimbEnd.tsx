@@ -61,7 +61,7 @@ export default function ClimbEnd({ run, onAgain, onLeave }: ClimbEndProps) {
           </Says>
           <Dunno
             pose={isBest ? "cheer" : "up"}
-            className="mb-1 w-28 sm:ml-6 sm:w-52 dunno-low:sm:w-20"
+            className="mb-1 w-28 sm:ml-6 sm:w-52 dunno-low:sm:ml-20 dunno-low:sm:w-24"
           />
         </div>
       </div>
