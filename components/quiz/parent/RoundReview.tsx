@@ -51,7 +51,8 @@ export interface Draft {
 export const NO_DRAFT: Draft = { choices: {}, picked: null };
 
 /** A round that came back from another go is reviewed afresh. */
-export const draftKey = ({ id, sentAt }: ParentRound) => `${id}-${sentAt}`;
+export const draftKey = ({ id, sentAt }: Pick<ParentRound, "id" | "sentAt">) =>
+  `${id}-${sentAt}`;
 
 interface RoundReviewProps {
   api: ParentApi;
@@ -116,7 +117,7 @@ export default function RoundReview(props: RoundReviewProps) {
     />
   ) : (
     <>
-      <BackTo onClick={onBack}>All rounds</BackTo>
+      <BackTo onClick={onBack}>Back to Today</BackTo>
       <Pending failure={failure} onAgain={again} />
     </>
   );
@@ -307,6 +308,12 @@ function Review({
           </p>
         </div>
       </header>
+      {round.cheer && (
+        <p className={NAME}>
+          <span className="font-semibold">Your note: </span>
+          {round.cheer}
+        </p>
+      )}
       {isPlaying && (
         <p className={NAME}>
           {name} is still playing this round. You can look at what has come in,
@@ -351,7 +358,7 @@ function Review({
 
   return (
     <div className="space-y-4">
-      {!isAlone && !picked && <BackTo onClick={onBack}>All rounds</BackTo>}
+      {!isAlone && !picked && <BackTo onClick={onBack}>Back to Today</BackTo>}
       {!isWaiting && trouble && (
         // With no bar at the bottom to say it in. Always in sight.
         <div className="sticky top-[max(0.5rem,env(safe-area-inset-top))] z-10">

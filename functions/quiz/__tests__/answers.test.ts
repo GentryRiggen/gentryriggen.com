@@ -1,5 +1,5 @@
 import type { AnswerRecord, RoundView } from "@/lib/quiz/api";
-import { questionById } from "@/lib/quiz/curriculum";
+import { pageOf, questionById } from "@/lib/quiz/curriculum";
 import { dbCounts } from "./counts";
 import { home, KID, levelsAt, NAME, newBench, newItem, wav } from "./support";
 
@@ -71,7 +71,7 @@ describe("a round", () => {
   it("never shows an iPad what it mustn't have", async () => {
     // Everything a view may hold. Anything new has to be thought about here.
     const VIEW =
-      "id status total index turn ask feedback lead readPassageToThem canType offerTyping";
+      "id status total index turn ask feedback lead readPassageToThem canType offerTyping line step recap";
     const ASK =
       "say otherWay passage picture choices quietChoices isReadAloud isTap";
     for (const id of [NUMBER, OPEN, READ, TAP, CLOCKS]) {
@@ -280,26 +280,17 @@ describe("spoken questions", () => {
 });
 
 describe("a right answer", () => {
-  const LONG = "places-people-6-001";
-  const first = (id: string) =>
-    questionById(id)!.answer.match(/^.*?\.(?= |$)/)![0];
+  const why = (id: string) => pageOf(id)!.page;
 
   it("hears why, in a sentence, on the question itself", async () => {
     const round = await t.bench.openRound([NUMBER, OPEN]);
     const next = await t.bench.ok(t.bench.answer(round, "3"));
     expect(next.lead).toMatch(/^(Yes|That's right|You got it)/);
-    expect(next.lead).toContain(` ${first(NUMBER)}`);
+    expect(next.lead).toContain(` ${why(NUMBER)}`);
     // After its hint too.
     const hint = await t.bench.play(next, "wrong");
     const last = await t.bench.play(hint, "right");
-    expect(last.lead).toContain(` ${first(OPEN)}`);
-  });
-
-  it("hears only a short one", async () => {
-    expect(first(LONG).split(" ").length).toBeGreaterThan(16);
-    const next = await t.bench.play(await t.bench.openRound([LONG]), "right");
-    expect(next).toMatchObject({ feedback: "yes" });
-    expect(next.lead).toMatch(/^[^.]{1,20}$/);
+    expect(last.lead).toContain(` ${why(OPEN)}`);
   });
 
   it.each([

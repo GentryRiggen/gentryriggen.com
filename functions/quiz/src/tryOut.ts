@@ -150,6 +150,7 @@ export async function dealTry(
   const { docs } = await home.seen(kidId).get();
   const input = {
     levels: kid.levels,
+    focus: kid.focus,
     seen: docs.map((doc) => doc.data()),
     now: app.now(),
     random: app.random,

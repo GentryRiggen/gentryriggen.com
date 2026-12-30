@@ -1,4 +1,5 @@
 import type { Kid, ParentKid } from "@/lib/quiz/api";
+import type { SkillId } from "@/lib/quiz/types";
 import { removeAll } from "./clips";
 import type { App, Family, KidDoc } from "./db";
 import { deleteAll } from "./db";
@@ -18,12 +19,13 @@ export async function listForParent(home: Family): Promise<ParentKid[]> {
   const { docs } = await home.kids.get();
   return docs
     .map((doc) => {
-      const { name, color, levels, createdAt, isDeleting } = doc.data();
+      const { name, color, levels, focus, createdAt, isDeleting } = doc.data();
       return {
         id: doc.id,
         name,
         color,
         levels,
+        focus: focus ?? [],
         createdAt,
         isDeleting: isDeleting === true,
       };
@@ -43,6 +45,7 @@ export async function changeKid(
   kidId: string,
   fields: Partial<Omit<KidFields, "levels">> & {
     levels?: Partial<KidDoc["levels"]>;
+    focus?: SkillId[];
   }
 ) {
   const ref = home.kids.doc(kidId);
@@ -50,7 +53,13 @@ export async function changeKid(
     const kid = (await tx.get(ref)).data();
     if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
     const levels = { ...kid.levels, ...fields.levels };
-    tx.set(ref, { ...kid, ...fields, levels });
+    const isAsked = (skill: SkillId) => levels[skill] !== null;
+    if (fields.focus && !fields.focus.every(isAsked)) {
+      throw new Refusal(400, "bad_request");
+    }
+    // One that is left out from now on is no longer worked on either.
+    const focus = (fields.focus ?? kid.focus ?? []).filter(isAsked);
+    tx.set(ref, { ...kid, ...fields, levels, focus });
   });
 }
 

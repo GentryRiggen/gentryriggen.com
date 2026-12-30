@@ -206,7 +206,7 @@ describe("deciding", () => {
     await openQuestion();
     await press(/^Learned it/);
     await press("Robin’s round");
-    await press("All rounds");
+    await press("Back to Today");
     await userEvent.click(await screen.findByRole("button", { name: ROW }));
     expect(
       await screen.findByRole("button", { name: "Approve" })

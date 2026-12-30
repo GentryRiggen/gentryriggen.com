@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   KID_COLORS,
+  MAX_CHEER,
+  MAX_FOCUS,
   MAX_TYPED,
   type AnswerBody,
   type LookedAt,
@@ -106,6 +108,11 @@ const kidChange = z.strictObject({
   name: name.optional(),
   color: color.optional(),
   levels: (someLevels as z.ZodType<Partial<Levels>>).optional(),
+  focus: z
+    .array(skillIdSchema)
+    .max(MAX_FOCUS)
+    .refine((ids) => new Set(ids).size === ids.length)
+    .optional(),
 });
 
 const dealBody = z.strictObject({
@@ -131,6 +138,14 @@ const tryState = z
   })
   .pipe(tryStateSchema);
 
+/** One line, as it is read out in one go. */
+const cheer = z
+  .string()
+  .max(1_000)
+  .transform((text) => text.toWellFormed().replace(/\s+/g, " ").trim())
+  .pipe(z.string().min(1).max(MAX_CHEER))
+  .optional();
+
 const seenFlags = z.array(z.string().max(64).regex(PLAIN_ID)).max(200);
 const seenBody: z.ZodType<LookedAt> = z.strictObject({ seenFlags });
 const reviewBody: z.ZodType<Review> = z.strictObject({
@@ -138,13 +153,14 @@ const reviewBody: z.ZodType<Review> = z.strictObject({
   results: z.record(z.string().max(60), z.enum(["knew", "learned", "not_yet"])),
   seenFlags,
   then: z.union([
-    z.strictObject({ approve: z.literal(true) }),
+    z.strictObject({ approve: z.literal(true), cheer }),
     z.strictObject({
       redo: z
         .array(z.string())
         .min(1)
         .max(8)
         .refine((ids) => new Set(ids).size === ids.length),
+      cheer,
     }),
   ]),
 });
@@ -190,9 +206,7 @@ export const ROUTES: Route[] = [
     method: "GET",
     path: "/kids/:id/round",
     who: "ipad",
-    run: async ({ app, home, ids }) => ({
-      round: await currentRound(app, home, ids[0]),
-    }),
+    run: ({ app, home, ids }) => currentRound(app, home, ids[0]),
   },
   {
     method: "POST",
@@ -225,12 +239,16 @@ export const ROUTES: Route[] = [
     method: "GET",
     path: "/parent/rounds",
     who: "parent",
-    run: async ({ home, request }) => {
+    run: async ({ app, home, request }) => {
       const status = z
         .enum(["open", "waiting", "redo", "approved", "needs_look"])
         .default("waiting");
       return {
-        rounds: await listRounds(home, parse(status, request.query.status)),
+        rounds: await listRounds(
+          app,
+          home,
+          parse(status, request.query.status)
+        ),
       };
     },
   },

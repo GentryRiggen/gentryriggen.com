@@ -176,6 +176,23 @@ describe("getting in", () => {
     expect(screen.getByText(ASK.say)).toBeInTheDocument();
   });
 
+  it("shows the grown-up's note, and reads it out", async () => {
+    const { api, say } = await open(null);
+    const text = "I heard you. Great explaining!";
+    api.round.mockResolvedValue({
+      ok: true,
+      value: {
+        round: view({ status: "approved", ask: null }),
+        cheer: { text },
+      },
+    });
+    tap(button("Robin"));
+    await settle();
+    expect(screen.getByText("A note from your grown-up")).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(lastOf(say)).toMatch(/^Approved! Your grown-up says: I heard you/);
+  });
+
   it("never puts the next child in the last one's round", async () => {
     const { api, say } = await open(null);
     for (const reply of [

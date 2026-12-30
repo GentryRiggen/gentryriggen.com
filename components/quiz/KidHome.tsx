@@ -134,7 +134,12 @@ export default function KidHome({
   }, [isResumed, view, onRound]);
 
   const { pose, title, words, go } = SCREENS[kind];
-  const aloud = [title(kid.name), ...words].join(" ");
+  const cheer = value?.cheer?.text;
+  const aloud = [
+    title(kid.name),
+    ...(cheer ? [`Your grown-up says: ${cheer}`] : []),
+    ...words,
+  ].join(" ");
   useEffect(() => {
     if (!isShown) return;
     void voice.say(aloud);
@@ -198,6 +203,14 @@ export default function KidHome({
         go ? { words: go, isBusy: isStarting, onPress: start } : undefined
       }
     >
+      {cheer && (
+        <figure className="w-full rounded-3xl bg-white px-6 py-4">
+          <figcaption className="text-lg font-bold">
+            A note from your grown-up
+          </figcaption>
+          <blockquote className="mt-1 break-words">{shown(cheer)}</blockquote>
+        </figure>
+      )}
       {words.map((line) => (
         <p key={line} className={line === HONEST ? "text-xl opacity-80" : ""}>
           {line}

@@ -60,6 +60,10 @@ export interface KidDoc {
   createdAt: number;
   /** The newest round, whatever became of it. */
   roundId: string | null;
+  /** At most MAX_FOCUS, each of them with a level. */
+  focus?: SkillId[];
+  /** The newest note from the grown-up, until a new round is started. */
+  cheer?: { text: string; at: number } | null;
   isDeleting?: boolean;
 }
 
@@ -94,6 +98,14 @@ export interface Asked {
   answer: string | null;
 }
 
+/** Their best explaining so far, by its number of words. */
+export interface Best {
+  answerId: string;
+  questionId: string;
+  words: number;
+  at: number;
+}
+
 export interface RoundDoc {
   kidId: string;
   status: RoundStatus;
@@ -117,6 +129,14 @@ export interface RoundDoc {
   listens: { answerId: string; questionId: string }[];
   /** Answers the parent has looked at. */
   seenFlags: string[];
+  /** The question of each of `concerns`. */
+  concernsAt?: Record<string, string>;
+  best?: Best | null;
+  /** When the first and the last answer came. Unknown after another go. */
+  firstAt?: number | null;
+  lastAt?: number;
+  /** The note that went with what the grown-up decided last. */
+  cheer?: string | null;
   createdAt: number;
   sentAt: number | null;
   approvedAt: number | null;
