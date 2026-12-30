@@ -104,6 +104,10 @@ const OWN: Record<string, [american: string, british: string]> = {
   // are in "visit".
   sh: ["ʃʃʃ", "ʃʃʃ"],
   vis: ["vˈɪz", "vˈɪz"],
+  // The robot's bow, not a ribbon.
+  bowed: ["bˈWd", "bˈWd"],
+  // She left out its middle.
+  dandelion: ["dˈændəlˌIən", "dˈandɪlˌIən"],
   fragile: ["fɹˈæʤᵊl", "fɹˈaʤᵊl"],
 };
 

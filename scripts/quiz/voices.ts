@@ -20,7 +20,7 @@ import { fileName, pack, unpack, type ClipList } from "@/lib/quiz/voice/clips";
 import { finished, writeM4a } from "./voice/audio";
 import { check } from "./voice/check";
 import { fetchModel } from "./voice/fetch";
-import { kokoro, RATE } from "./voice/kokoro";
+import { kokoro, RATE, type Spoken } from "./voice/kokoro";
 import { spokenLines, type Line } from "./voice/lines";
 import { readingOf, type Reading } from "./voice/sounds";
 
@@ -55,13 +55,29 @@ const RETAKES: Record<VoiceId, Record<string, number>> = {
     "Clocks are odd.": 0.7,
     "Act it out.": 0.9,
     "sing to its pups": 0.9,
+    "In the key.": 0.9,
   },
   man: {
     "The fork.": 0.7,
     "a truck": 0.8,
+    "It is O and A.": 0.93,
     "sing to its pups": 0.8,
     "Plip goes a little stone.": 0.93,
     "He sees a tin can on the sand.": 0.93,
+  },
+};
+/**
+ * A word or two that no pace puts right: "Plop!" was "glob". So he says this
+ * first, in one breath, and it is cut off again. It ends in a comma, as the cut
+ * is made in the quiet there.
+ */
+const SAID_AFTER: Record<VoiceId, Record<string, string>> = {
+  woman: { "Soap does.": "Look," },
+  man: {
+    "Plop!": "It goes,",
+    "and a cape.": "He has a mask,",
+    "a fish": "It is,",
+    chat: "You can,",
   },
 };
 const BITS_A_SECOND = 20_000;
@@ -86,6 +102,20 @@ function writeList(id: VoiceId, clips: Record<string, string>, lines: Line[]) {
   writeFileSync(listOf(id), `${JSON.stringify(list, null, 2)}\n`);
 }
 
+/** Where there is the least to hear between two sounds, in samples. */
+function quietest({ samples, starts }: Spoken, from: number, to: number) {
+  const step = RATE / 100;
+  const end = starts[to] * RATE;
+  let best = { at: Math.round(end), sum: Infinity };
+  for (let at = Math.round(starts[from] * RATE); at + step <= end; at += step) {
+    const sum = samples
+      .subarray(at, at + step)
+      .reduce((total, each) => total + each * each, 0);
+    if (sum <= best.sum) best = { at, sum };
+  }
+  return best.at;
+}
+
 async function record(id: VoiceId, lines: Line[]) {
   const voice = CAST[id].kokoro;
   const folder = join(root, "public", folderOf(id));
@@ -96,9 +126,15 @@ async function record(id: VoiceId, lines: Line[]) {
   const unsure = new Map<string, string>();
   let made = 0;
   for (const line of lines) {
+    const first = SAID_AFTER[id][line.text];
     let reading: Reading;
     try {
       reading = await readingOf(line.text, reader);
+      if (first) {
+        const whole = await readingOf(`${first} ${line.text}`, reader);
+        const own = whole.starts.slice(-reading.starts.length);
+        reading = { ...whole, starts: own };
+      }
     } catch (error) {
       throw new Error(`"${line.text}" (${line.from})`, { cause: error });
     }
@@ -119,12 +155,16 @@ async function record(id: VoiceId, lines: Line[]) {
     const spoken = await say(sounds, pace);
     // A sound is one letter here, but some are two to a computer.
     const at = starts.map((start) => Array.from(sounds.slice(0, start)).length);
-    const clip = finished(spoken.samples, RATE);
+    // From the comma before it, or from the beginning.
+    const cut = first ? quietest(spoken, at[0] - 2, at[0]) : 0;
+    const clip = finished(spoken.samples.slice(cut), RATE);
     writeM4a(clip.samples, RATE, file, BITS_A_SECOND);
     clips[line.key] = pack(
       take,
       clip.samples.length / RATE,
-      at.map((sound) => Math.max(0, spoken.starts[sound] - clip.from))
+      at.map((sound) =>
+        Math.max(0, spoken.starts[sound] - cut / RATE - clip.from)
+      )
     );
     made += 1;
     if (made % 100 === 0) {

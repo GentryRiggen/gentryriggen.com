@@ -96,8 +96,8 @@ where help is needed and where the child is flying.
 different days, down quietly. A skill two levels ahead of the child's lowest in that
 subject rests: it isn't dealt until the lowest has moved up. The child sees "Resting.
 Main idea is next", never a lock or a scolding. Rounds always open and close on
-something they do well. The grown-up can wake a resting skill. This needs the grade 2
-questions first: only levels 1, 2, 5 and 6 have any, so nobody can move honestly yet.
+something they do well. The grown-up can wake a resting skill. The grade 2 questions it
+needed are written: every level from 1 to 6 has some now.
 
 **9. More games**, one at a time, each for a skill the map shows needs it.
 

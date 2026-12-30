@@ -212,9 +212,10 @@ opened before the round was played again can't approve it: it is shown the new o
 
 Skills carry a level from 1 to 6, about two per grade for grades 1 to 3, and a child
 has a level **per skill**, not a grade, so they can be ahead in one and behind in
-another. In this release the parent sets those levels and they stay put: levels 1 and
-2 (grade 1) and 5 and 6 (grade 3) are the only ones with questions, too few to move
-children up and down honestly. Everything needed to do that later is recorded.
+another. For now the parent sets those levels and they stay put. The first questions
+were for levels 1 and 2 (grade 1) and 5 and 6 (grade 3) only; since levels 3 and 4
+(grade 2) have some too, a child has somewhere to go from every level. Everything
+needed to move them up and down later is recorded.
 
 "Knew it" comes back after 21 days, "learned it" after 2, "not yet" the next day, in
 its other wording.
@@ -225,7 +226,8 @@ its other wording.
 | Math    | adding and subtracting, place value, multiplying and dividing, story problems, time and money, fractions |
 | World   | science, places and people                                                                               |
 
-Not every skill exists at every level: multiplying starts in grade 3.
+Not every skill exists at every level: multiplying and fractions start in grade 2
+(level 3), as equal groups added up and as halves, thirds and fourths of a shape.
 
 ## The curriculum
 
