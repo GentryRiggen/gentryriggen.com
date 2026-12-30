@@ -672,7 +672,7 @@ export default function TidesOut() {
               ref={mirror}
               data-testid="mirror"
               aria-hidden="true"
-              className="aspect-[2.6] w-[min(46vw,17rem)] rounded-2xl shadow-[0_0_0_5px_#12343b,0_0_0_9px_#fff3dc,0_0_0_13px_#12343b]"
+              className="aspect-[2.6] w-[min(46vw,17rem)] rounded-2xl short:w-36 shadow-[0_0_0_5px_#12343b,0_0_0_9px_#fff3dc,0_0_0_13px_#12343b]"
             />
           )}
           <p
@@ -731,7 +731,19 @@ export default function TidesOut() {
             onOn={free}
             onGarage={() => garage(true)}
             onSea={goSea}
-          />
+          >
+            {/* Never over the driving, nor where it can't fit. */}
+            <CloudInvite
+              game="tides-out"
+              isInline
+              isDue={
+                progress !== null &&
+                starsOf(progress) >= INVITE_AT &&
+                window.innerHeight >= 740
+              }
+              message="Sign in to keep your stars and pearls on any device."
+            />
+          </EndCard>
         )}
         {stage === "garage" && progress && (
           <Garage
@@ -807,13 +819,6 @@ export default function TidesOut() {
           </span>
         </div>
       </main>
-      {isDriving && !run && progress && (
-        <CloudInvite
-          game="tides-out"
-          isDue={starsOf(progress) >= INVITE_AT}
-          message="Sign in to keep your stars and pearls on any device."
-        />
-      )}
       {isUpdateReady && !isRunning && (
         <UpdatePill
           onUpdate={update}

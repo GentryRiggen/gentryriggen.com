@@ -21,6 +21,8 @@ export interface Ended {
 }
 
 interface EndCardProps {
+  /** Something quiet under the card. */
+  children?: React.ReactNode;
   ended: Ended;
   onAgain: () => void;
   onOn: () => void;
@@ -35,6 +37,7 @@ export default function EndCard({
   onOn,
   onGarage,
   onSea,
+  children,
 }: EndCardProps) {
   const { id, end, best, isBest, bonus, opened, held, canBuy, newStars } =
     ended;
@@ -51,14 +54,14 @@ export default function EndCard({
             : "So close!";
   return (
     <div
-      className={`pointer-events-none absolute inset-0 z-20 flex items-end justify-center sm:items-center sm:justify-end sm:pr-[max(1.5rem,env(safe-area-inset-right))] ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-end gap-4 sm:items-end sm:justify-center sm:pr-[max(1.5rem,env(safe-area-inset-right))] ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <section
         role="dialog"
         aria-label={head}
         data-testid="end-card"
         data-stars={end.stars}
-        className={`to-rise pointer-events-auto w-full max-w-md rounded-3xl border-[5px] border-[#12343b] p-4 text-center shadow-[0_9px_0_#12343b] sm:p-6 short:max-w-lg short:p-3 ${PAPER}`}
+        className={`to-rise pointer-events-auto w-full max-w-md rounded-3xl border-[5px] border-[#12343b] p-4 text-center shadow-[0_9px_0_#12343b] sm:p-6 ${opened ? "short:max-w-2xl" : "short:max-w-lg"} short:p-3 ${PAPER}`}
       >
         <h2
           className={`${DISPLAY} text-4xl leading-none text-[#d8430c] sm:text-5xl short:text-3xl`}
@@ -109,44 +112,50 @@ export default function EndCard({
             </span>
           )}
         </p>
-        {opened && (
-          <Push
-            tone="sea"
-            className="mb-4 w-full"
-            testId="end-sea"
-            onClick={() => onSea(opened)}
-          >
-            New sea: {SEAS[opened].name}!
-          </Push>
-        )}
-        <Push
-          tone="sun"
-          size="lg"
-          onClick={onAgain}
-          testId="again"
-          className="w-full"
-          label={`Again: ${jobOf(id).name}`}
-          isFirst
-        >
-          Again!
-        </Push>
-        <div className="mt-4 flex gap-3 short:mt-3">
-          <Push onClick={onOn} testId="drive-on" className="flex-1">
-            Drive on
-          </Push>
-          {canBuy && (
+        {/* A new sea makes one button more: one row, on a phone on its side. */}
+        <div className={opened ? "short:flex short:gap-2" : ""}>
+          {opened && (
             <Push
-              tone="gold"
-              onClick={onGarage}
-              testId="end-garage"
-              className="flex-1"
+              tone="sea"
+              className="mb-4 w-full short:mb-0 short:!px-2 short:!text-base"
+              testId="end-sea"
+              onClick={() => onSea(opened)}
             >
-              <Wrench className="size-6" strokeWidth={3} aria-hidden="true" />
-              New part
+              New sea: {SEAS[opened].name}!
             </Push>
           )}
+          <Push
+            tone="sun"
+            size="lg"
+            onClick={onAgain}
+            testId="again"
+            className={`w-full ${opened ? "short:!px-2 short:!text-2xl" : ""}`}
+            label={`Again: ${jobOf(id).name}`}
+            isFirst
+          >
+            Again!
+          </Push>
+          <div
+            className={`mt-4 flex gap-3 ${opened ? "short:mt-0 short:w-full short:shrink-0 short:basis-[48%] short:gap-2" : "short:mt-3"}`}
+          >
+            <Push onClick={onOn} testId="drive-on" className="flex-1">
+              Drive on
+            </Push>
+            {canBuy && (
+              <Push
+                tone="gold"
+                onClick={onGarage}
+                testId="end-garage"
+                className="flex-1"
+              >
+                <Wrench className="size-6" strokeWidth={3} aria-hidden="true" />
+                New part
+              </Push>
+            )}
+          </div>
         </div>
       </section>
+      {children}
     </div>
   );
 }

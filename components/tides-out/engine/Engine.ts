@@ -385,7 +385,7 @@ export class Engine {
   /** Fewer dots when the device can't keep up. */
   private watch(dt: number): void {
     this.quick = this.quick * 0.95 + dt * 0.05;
-    this.slow = this.quick > 0.023 && dt < 0.09 ? this.slow + dt : 0;
+    this.slow = this.quick > 0.023 ? this.slow + dt : 0;
     if (this.slow < 1.6 || this.ratio <= 0.8) return;
     this.slow = 0;
     this.ratio = Math.max(0.8, this.ratio * 0.82);

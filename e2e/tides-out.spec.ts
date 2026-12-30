@@ -33,16 +33,18 @@ async function open(page: Page) {
   });
 }
 
-/** Pulls the plug and goes straight to the bottom. */
+/** Three heaves on the chain the first time, then straight to the bottom. */
 async function pull(page: Page) {
-  await page.getByTestId("pull").click();
-  await page.waitForFunction(() => {
-    window.__tidesOut!.skip();
-    return (
-      document.querySelector<HTMLElement>("[data-stage]")?.dataset.stage ===
-      "drive"
-    );
-  });
+  await expect(async () => {
+    const name = await main(page).getAttribute("data-stage");
+    if (name === "title")
+      await page.getByTestId("pull").click({ timeout: 2_000 });
+    expect(name).not.toBe("title");
+  }).toPass({ timeout: 60_000 });
+  await expect(async () => {
+    await page.evaluate(() => window.__tidesOut!.skip());
+    expect(await main(page).getAttribute("data-stage")).toBe("drive");
+  }).toPass({ timeout: 60_000 });
 }
 
 test("pull the plug, do a job, keep the stars", async ({ page }) => {
@@ -74,14 +76,16 @@ test("pull the plug, do a job, keep the stars", async ({ page }) => {
   await expect(page.getByTestId("quit")).toBeVisible();
   // Home with plenty, as the sea comes back.
   await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const s = window.__tidesOut!.engine()!.session;
-        if (s.run?.phase !== "go") return false;
-        s.run.banked = 999;
-        s.run.t = s.run.limit - 0.1;
-        return true;
-      })
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const s = window.__tidesOut!.engine()!.session;
+          if (s.run?.phase !== "go") return false;
+          s.run.banked = 999;
+          s.run.t = s.run.limit - 0.1;
+          return true;
+        }),
+      { timeout: 60_000 }
     )
     .toBe(true);
   await expect(page.getByTestId("end-card")).toBeVisible({ timeout: 60_000 });
