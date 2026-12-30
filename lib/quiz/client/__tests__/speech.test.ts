@@ -1,4 +1,4 @@
-import { createVoice, guessedWord, wordAt } from "../speech";
+import { createDeviceVoice, guessedWord, wordAt } from "../speech";
 
 class Line {
   onstart: (() => void) | null = null;
@@ -45,14 +45,14 @@ function begin(line: Line) {
 }
 
 it("finishes when the voice says so", async () => {
-  const said = createVoice().say("Hello there");
+  const said = createDeviceVoice().say("Hello there");
   begin(spoken[0]);
   spoken[0].onend?.();
   await expect(said).resolves.toBe("finished");
 });
 
 it("finishes when iOS forgets to say so", async () => {
-  const said = createVoice().say("Hello there");
+  const said = createDeviceVoice().say("Hello there");
   begin(spoken[0]);
   synth.speaking = false;
   jest.advanceTimersByTime(1_200);
@@ -62,7 +62,7 @@ it("finishes when iOS forgets to say so", async () => {
 });
 
 it("gives up on a voice that never starts, and on one that never stops", async () => {
-  const voice = createVoice();
+  const voice = createDeviceVoice();
   const mute = voice.say("Hello");
   jest.advanceTimersByTime(4_200);
   await expect(mute).resolves.toBe("silent");
@@ -73,7 +73,7 @@ it("gives up on a voice that never starts, and on one that never stops", async (
 });
 
 it("settles the old line when it is hushed or talked over", async () => {
-  const voice = createVoice();
+  const voice = createDeviceVoice();
   const first = voice.say("One");
   const second = voice.say("Two");
   await expect(first).resolves.toBe("stopped");
@@ -82,7 +82,7 @@ it("settles the old line when it is hushed or talked over", async () => {
 });
 
 it("follows the words by the voice's own marks, or by the clock", () => {
-  const voice = createVoice();
+  const voice = createDeviceVoice();
   const marked = jest.fn();
   void voice.say("My pet bug", marked);
   begin(spoken[0]);
@@ -99,7 +99,7 @@ it("follows the words by the voice's own marks, or by the clock", () => {
 });
 
 it("is slowest where they follow the words, and never hurries", () => {
-  const voice = createVoice();
+  const voice = createDeviceVoice();
   void voice.say("My pet bug", jest.fn());
   begin(spoken[0]);
   void voice.say("Hi, Robin!");
@@ -117,16 +117,16 @@ it("counts words by the letter they are at", () => {
 
 it("only ever speaks with a voice that is on the device", async () => {
   voices = [online, samantha];
-  void createVoice().say("Robin");
+  void createDeviceVoice().say("Robin");
   expect(spoken[0].voice).toBe(samantha);
   voices = [online];
-  await expect(createVoice().say("Robin")).resolves.toBe("silent");
+  await expect(createDeviceVoice().say("Robin")).resolves.toBe("silent");
   expect(spoken).toHaveLength(1);
 });
 
 it("waits a little for a list that comes late, and not for ever", async () => {
   voices = [];
-  const said = createVoice().say("Hello");
+  const said = createDeviceVoice().say("Hello");
   jest.advanceTimersByTime(500);
   expect(spoken).toHaveLength(0);
   voices = [samantha];
@@ -135,10 +135,10 @@ it("waits a little for a list that comes late, and not for ever", async () => {
   spoken[0].onend?.();
   await expect(said).resolves.toBe("finished");
   voices = [];
-  const never = createVoice().say("Hello");
+  const never = createDeviceVoice().say("Hello");
   jest.advanceTimersByTime(1_700);
   await expect(never).resolves.toBe("silent");
-  const hushed = createVoice();
+  const hushed = createDeviceVoice();
   const cut = hushed.say("Hello");
   hushed.hush();
   voices = [samantha];
@@ -149,5 +149,5 @@ it("waits a little for a list that comes late, and not for ever", async () => {
 
 it("has nothing to say without a voice", async () => {
   Reflect.deleteProperty(window, "speechSynthesis");
-  await expect(createVoice().say("Hello")).resolves.toBe("silent");
+  await expect(createDeviceVoice().say("Hello")).resolves.toBe("silent");
 });

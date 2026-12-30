@@ -87,6 +87,7 @@ async function open(round: RoundView | null, isPaired = true) {
     warm: jest.fn(),
   } satisfies QuizApi;
   const say = jest.fn(async () => "finished" as const);
+  const forKid = jest.fn();
   const recorder = {
     onLost: null,
     open: jest.fn(async () => {}),
@@ -99,13 +100,13 @@ async function open(round: RoundView | null, isPaired = true) {
     <Quiz
       services={{
         api,
-        voice: { say, hush: jest.fn() },
+        voice: { say, hush: jest.fn(), forKid },
         createRecorder: () => recorder,
       }}
     />
   );
   await settle();
-  return { api, say, recorder, ...drawn };
+  return { api, say, forKid, recorder, ...drawn };
 }
 
 async function play(round: RoundView) {
@@ -162,10 +163,12 @@ describe("getting in", () => {
     expect(localStorage.getItem(DEVICE_KEY)).toBeNull();
   });
 
-  it("says the name, and is honest about the computer before a round", async () => {
-    const { api, say } = await open(null);
+  it("says hello, and is honest about the computer before a round", async () => {
+    const { api, say, forKid } = await open(null);
     tap(button("Robin"));
-    expect(say).toHaveBeenCalledWith("Robin");
+    // In the voice this child picked, and from the tap itself.
+    expect(forKid).toHaveBeenLastCalledWith("robin");
+    expect(say).toHaveBeenCalledWith("Hi there!");
     await settle();
     expect(
       screen.getByText(/A computer checks your answers. Sometimes/)
@@ -200,7 +203,7 @@ describe("getting in", () => {
       await settle();
       expect(screen.getByText("Hi, Sky!")).toBeInTheDocument();
       expect(screen.queryByText(ASK.say)).toBeNull();
-      expect(lastOf(say)).toMatch(/^Hi, Sky/);
+      expect(lastOf(say)).toMatch(/^I ask, you tell me/);
       tap(button("Not Sky?"));
       await settle();
     }
@@ -230,11 +233,21 @@ describe("getting in", () => {
     await settle();
     say.mockClear();
     tap(button("Hear it again"));
-    expect(lastOf(say)).toMatch(/^Hi, Robin!.*that’s okay\.$/);
+    // All but the name: it has no clip, and never gets one.
+    expect(lastOf(say)).toMatch(/^I ask, you tell me.*that’s okay\.$/);
     api.start.mockResolvedValueOnce({ ok: false, why: "offline" });
     tap(button("Let’s go"));
     await settle();
     expect(lastOf(say)).toMatch(/can’t find the internet/);
+  });
+
+  it("never says a child's name aloud", async () => {
+    const { say } = await play(view());
+    tap(button("Hear it again"));
+    await settle();
+    const calls = say.mock.calls as unknown as [string][];
+    expect(calls.length).toBeGreaterThan(1);
+    for (const [text] of calls) expect(text).not.toMatch(/Robin|Sky/);
   });
 
   it("moves the focus to each new heading", async () => {

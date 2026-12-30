@@ -16,12 +16,7 @@ import {
   VOICE_IDS,
   type VoiceId,
 } from "@/lib/quiz/voice/cast";
-import {
-  fileName,
-  pack,
-  unpack,
-  type ClipList,
-} from "@/lib/quiz/voice/clips";
+import { fileName, pack, unpack, type ClipList } from "@/lib/quiz/voice/clips";
 import { finished, writeM4a } from "./voice/audio";
 import { check } from "./voice/check";
 import { fetchModel } from "./voice/fetch";
@@ -46,10 +41,10 @@ import { readingOf, type Reading } from "./voice/sounds";
  * takes his time by himself, so these come to the same.
  */
 const PACE: Record<VoiceId, { said: number; passage: number }> = {
-  woman: { said: 0.97, passage: 0.85 },
-  man: { said: 0.97, passage: 0.85 },
+  woman: { said: 0.8, passage: 0.7 },
+  man: { said: 1.03, passage: 0.9 },
 };
-const BITS_A_SECOND = 32_000;
+const BITS_A_SECOND = 20_000;
 /** Raise it when audio.ts makes something else of the same voice. */
 const MIX = 1;
 
@@ -69,12 +64,6 @@ function writeList(id: VoiceId, clips: Record<string, string>, lines: Line[]) {
   const sorted = Object.entries(clips).sort(([a], [b]) => (a < b ? -1 : 1));
   const list: ClipList = { often, clips: Object.fromEntries(sorted) };
   writeFileSync(listOf(id), `${JSON.stringify(list, null, 2)}\n`);
-}
-
-/** The first and the last sound that is really a sound, in seconds. */
-function saidWhen(sounds: string, starts: number[]): [number, number] {
-  const end = sounds.search(/[^\p{L}ˈˌː]*$/u);
-  return [starts[0], starts[end]];
 }
 
 async function record(id: VoiceId, lines: Line[]) {
@@ -109,11 +98,7 @@ async function record(id: VoiceId, lines: Line[]) {
     const spoken = await say(sounds, pace);
     // A sound is one letter here, but some are two to a computer.
     const at = starts.map((start) => Array.from(sounds.slice(0, start)).length);
-    const clip = finished(
-      spoken.samples,
-      RATE,
-      saidWhen(sounds, spoken.starts)
-    );
+    const clip = finished(spoken.samples, RATE);
     writeM4a(clip.samples, RATE, file, BITS_A_SECOND);
     clips[line.key] = pack(
       take,
@@ -129,9 +114,7 @@ async function record(id: VoiceId, lines: Line[]) {
   }
   writeList(id, clips, lines);
   const wanted = new Set(
-    Object.entries(clips).map(([key, clip]) =>
-      fileName(key, unpack(clip).take)
-    )
+    Object.entries(clips).map(([key, clip]) => fileName(key, unpack(clip).take))
   );
   const all = readdirSync(folder);
   const extra = all.filter((name) => !wanted.has(name));

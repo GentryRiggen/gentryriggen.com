@@ -87,7 +87,9 @@ Dunno section of `CLAUDE.md` first: what is typed, heard and shown has rules the
 The page and the function deploy separately, so each must work with the other one
 version old. Never make the game easier to pass, so that it only looks better.
 
-Raise `QUIZ_VERSION` whenever the children's page changes.
+Raise `QUIZ_VERSION` whenever the children's page changes. If anything Dunno says
+changed, `node scripts/quiz/run.mjs voices --check` records it in both voices on this
+Mac (only what is new) and has it listened to; commit what it makes.
 
 ## 5. Check and ship
 

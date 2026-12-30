@@ -1,5 +1,6 @@
 import { runMic } from "../micRunner";
 import { MicError, createRecorder, type Recorder } from "../recorder";
+import { sessionNow } from "../session";
 import { toWav } from "../wav";
 
 jest.mock("../wav", () => ({ toWav: jest.fn() }));
@@ -134,6 +135,22 @@ describe("the real microphone", () => {
   it("knows it is running even when the recorder never says so", async () => {
     FakeMediaRecorder.saysStart = false;
     await expect(started()).resolves.toBeDefined();
+  });
+
+  it("has the iPad's sound to itself, and gives it back to the voice", async () => {
+    // Safari opens no microphone in "playback", which the voice needs.
+    const { recorder } = await started();
+    expect(sessionNow()).toBe("auto");
+    await jest.advanceTimersByTimeAsync(1_000);
+    const clip = recorder.stop();
+    await jest.advanceTimersByTimeAsync(500);
+    await clip;
+    expect(sessionNow()).toBe("playback");
+    const refused = createRecorder().open();
+    expect(sessionNow()).toBe("auto");
+    opening[1].reject(named("NotAllowedError"));
+    await expect(refused).rejects.toMatchObject({ why: "denied" });
+    expect(sessionNow()).toBe("playback");
   });
 
   it("lets go of the microphone before the file is made", async () => {

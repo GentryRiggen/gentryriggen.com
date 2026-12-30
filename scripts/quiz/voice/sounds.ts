@@ -92,13 +92,18 @@ const WAYS: Record<string, (before: string, after: string) => string> = {
  * he says it as their teacher does.
  */
 const OWN: Record<string, [american: string, british: string]> = {
-  // His name, so the first half is said as well.
-  dunno: ["dˈʌnO", "dˈʌnQ"],
-  hmm: ["hˈʌm", "hˈʌm"],
+  // His name: neither "dun" nor "Dano".
+  dunno: ["dˌʌnˈO", "dˈʌnˌQ"],
+  hmm: ["hˌʌmm", "hˈmm"],
+  hm: ["hˌʌmm", "hˈmm"],
   oops: ["ˈups", "ˈuːps"],
   ipad: ["ˈIpˌæd", "ˈIpˌad"],
   tv: ["tˌivˈi", "tˌiːvˈiː"],
   ones: ["wˈʌnz", "wˈʌnz"],
+  // The sound alone, with no "uh" after it, and three letters said as they
+  // are in "visit".
+  sh: ["ʃʃʃ", "ʃʃʃ"],
+  vis: ["vˈɪz", "vˈɪz"],
   fragile: ["fɹˈæʤᵊl", "fɹˈaʤᵊl"],
 };
 
@@ -309,13 +314,25 @@ export async function readingOf(
       flat[i]?.at !== undefined &&
       (/[.?,!]/.test(after) || flat[i + 1]?.word === "slowly") &&
       !/^(it|so|me|you|them|this|that|again)$/i.test(words[0]);
-    if ((isLetters || isNamed) && !has(MARKS, sounds.trim().slice(-1))) {
+    // S, and H. Care, and, less put together. Or they are "as" and "unless".
+    const isJoin = flat[i]?.word === "and";
+    const isPutTogether = (at: number) =>
+      flat[at]?.word === "put" && flat[at + 1]?.word === "together";
+    const isParts = isJoin && isPutTogether(i + 2);
+    const isAfterParts = flat[i - 1]?.word === "and" && isPutTogether(i + 1);
+    const isPair =
+      isJoin &&
+      [i - 1, i + 1].every((near) => LETTER.test(flat[near]?.word ?? ""));
+    if (
+      (isLetters || isNamed || isPair || isParts || isAfterParts) &&
+      !has(MARKS, sounds.trim().slice(-1))
+    ) {
       sounds = `${sounds.trim()}, `;
     }
     sounds += before;
     starts.push(sounds.length);
     for (let left = words.length; left > 0; left -= 1) {
-      sounds += `${isNamed ? stressedWell(heard[i]) : heard[i]} `;
+      sounds += `${isNamed || isParts ? stressedWell(heard[i]) : heard[i]} `;
       i += 1;
     }
     sounds = sounds.trimEnd() + after;

@@ -141,6 +141,8 @@ interface Outside {
   /** Milliseconds, or null: refused. Infinity: never opens. */
   micOpensIn?: number | null;
   speechMs?: number;
+  /** Dunno's own voice, which takes as long as it takes to speak. */
+  hasClips?: boolean;
 }
 
 const CORS = {
@@ -246,6 +248,11 @@ export async function stubDunno(
       speechMs: outside.speechMs ?? 60,
     }
   );
+
+  // Without them every line goes to the stand-in, which is quick.
+  if (!outside.hasClips) {
+    await page.route("**/dunno-voice/**", (route) => route.abort());
+  }
 
   // Nothing but the site itself may be asked for anything.
   await page.route(

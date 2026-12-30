@@ -14,6 +14,7 @@ export interface ClipList {
 
 export interface Clip {
   file: string;
+  seconds: number;
   /** When each word starts, in seconds. */
   starts: readonly number[];
   /** Which word of the whole text it begins with. */
@@ -21,6 +22,9 @@ export interface Clip {
 }
 
 const STEP = 0.02;
+
+/** The quiet that is left before the first word of a clip, in seconds. */
+export const LEAD_S = 0.03;
 
 /** The times are in steps of 0.02 s, each word's from the one before it. */
 export function pack(
@@ -80,7 +84,8 @@ export function clipsFor(
     const key = clipKey(sentence);
     const file = fileFor(voice, key, clips);
     if (!file) return null;
-    found.push({ file, at, starts: unpack(clips[key]).starts });
+    const { seconds, starts } = unpack(clips[key]);
+    found.push({ file, at, seconds, starts });
   }
   return found.length > 0 ? found : null;
 }

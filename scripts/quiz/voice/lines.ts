@@ -4,6 +4,8 @@ import { homeLines } from "@/components/quiz/KidHome";
 import { ALL_PHRASES } from "@/functions/quiz/src/leads";
 import * as notes from "@/lib/quiz/client/notes";
 import * as curriculum from "@/lib/quiz/curriculum";
+import { GRADE_1_MUDDLES } from "@/lib/quiz/curriculum/more/grade-1";
+import { GRADE_3_MUDDLES } from "@/lib/quiz/curriculum/more/grade-3";
 import type { Ask, Question } from "@/lib/quiz/types";
 import { clipKey, sentencesOf } from "@/lib/quiz/voice/sentences";
 
@@ -36,9 +38,9 @@ function ofQuestion(q: Question): Found[] {
   const { open, openAgain, steps } = q.lesson;
   return [
     ...[q, ...(q.prove ? [q.prove] : []), ...q.checks].flatMap(ofAsk),
-    ...[q.otherWay, q.hint, q.answer, open, openAgain].map(
-      (text): Found => [text]
-    ),
+    ...[q.otherWay, q.hint, q.answer, open, openAgain].map((text): Found => [
+      text,
+    ]),
     ...steps.flatMap(({ ask, hint, answer }): Found[] => [
       ...ofAsk(ask),
       [hint],
@@ -68,16 +70,18 @@ function inPassing(): string[] {
     });
 }
 
-/** The pages of what a child has found out: ALL_PAGES in the curriculum. */
-function ofPages(): Found[] {
-  // Not there yet on main: the next lines work with it and without.
-  const { ALL_PAGES: pages = {} } = curriculum as {
-    ALL_PAGES?: Record<string, { page: unknown; about: unknown }>;
-  };
-  return Object.values(pages).flatMap(({ page, about }) =>
-    said(textsIn([page, about]))
+/**
+ * Every page of what a child has found out. Not `about`, which is only half a
+ * sentence: whatever it is put into has to come from here, whole.
+ */
+const ofPages = () =>
+  said(Object.values(curriculum.ALL_PAGES).map(({ page }) => page));
+
+/** What Dunno got wrong himself, for a child to put right. */
+const ofMuddles = () =>
+  [...GRADE_1_MUDDLES, ...GRADE_3_MUDDLES].flatMap(
+    ({ claim, then, oh, look }) => [...ofAsk(then), ...said([claim, oh, look])]
   );
-}
 
 /** What a grown-up may send with a tap. */
 const FROM_THE_GROWN_UP = [
@@ -111,6 +115,7 @@ const SOURCES: Source[] = [
   { from: "components/quiz", found: () => said(inPassing()) },
   { from: "the grown-up", found: () => said(FROM_THE_GROWN_UP) },
   { from: "ALL_PAGES", found: ofPages },
+  { from: "the muddles", found: ofMuddles },
   ...curriculum.QUESTIONS.map((q) => ({
     from: q.id,
     found: () => ofQuestion(q),

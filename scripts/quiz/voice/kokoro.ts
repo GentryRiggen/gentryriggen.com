@@ -123,18 +123,19 @@ export async function kokoro(voice: string): Promise<Kokoro> {
     const ids = [0, ...known.map((sound) => model.vocab[sound]), 0];
     const at = Math.min(known.length, styles.length / STYLE - 1) * STYLE;
     const out = await session.run({
-      input_ids: new ort.Tensor(
-        "int64",
-        BigInt64Array.from(ids, BigInt),
-        [1, ids.length]
-      ),
-      style: new ort.Tensor("float32", styles.slice(at, at + STYLE), [1, STYLE]),
+      input_ids: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [
+        1,
+        ids.length,
+      ]),
+      style: new ort.Tensor("float32", styles.slice(at, at + STYLE), [
+        1,
+        STYLE,
+      ]),
       speed: new ort.Tensor("float32", Float32Array.of(speed), [1]),
     });
     const samples = out[session.outputNames[0]].data;
-    const steps = Array.from(
-      out[session.outputNames[1]].data,
-      (step) => Math.max(1, Math.round(step))
+    const steps = Array.from(out[session.outputNames[1]].data, (step) =>
+      Math.max(1, Math.round(step))
     );
     if (steps.reduce((a, b) => a + b, 0) * FRAME !== samples.length) {
       throw new Error("The voice's times don't add up to what it said");

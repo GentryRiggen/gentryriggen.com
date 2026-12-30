@@ -238,6 +238,7 @@ export function createRecorder(): Recorder {
       try {
         opened = await openBest(() => mine === turn);
       } catch (error) {
+        if (mine === turn) micGives();
         const name = (error as { name?: string } | null)?.name ?? "";
         throw new MicError(refusals[name] ?? "broken");
       }

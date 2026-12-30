@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { LEAD_S } from "@/lib/quiz/voice/clips";
 
 // Plain sums on sound: quiet ends cut off, every clip as loud as the next.
 
@@ -79,8 +80,8 @@ export const peak = (samples: Float32Array) =>
 /** Where the voice starts and stops, in samples. */
 export function voiced(samples: Float32Array, rate: number): [number, number] {
   const step = Math.round(rate * 0.005);
-  // As good as silence, next to the loudest it gets.
-  const quiet = peak(samples) * 0.012;
+  // Kokoro's silence is no sound at all, so even the end of an F is louder.
+  const quiet = peak(samples) * 0.002;
   const isLoud = (at: number) => {
     let sum = 0;
     const part = samples.subarray(at, at + step);
@@ -119,23 +120,16 @@ function limited(samples: Float32Array, rate: number) {
   });
 }
 
-/** How much quiet is left before and after the voice, in seconds. */
-const LEAD = 0.03;
+/** How much quiet is left after the voice, in seconds. LEAD_S before it. */
 const TAIL = 0.06;
 
-/**
- * The quiet ends cut off, faded, and made level. `said`: when the voice model
- * begins and ends its words, so that a soft F or S is never cut away.
- */
+/** The quiet ends cut off, faded, and made level. */
 export function finished(
   samples: Float32Array,
-  rate: number,
-  said: [from: number, to: number]
+  rate: number
 ): { samples: Float32Array; from: number } {
-  const [loudFrom, loudTo] = voiced(samples, rate);
-  const start = Math.min(loudFrom, Math.round(said[0] * rate));
-  const stop = Math.max(loudTo, Math.round(said[1] * rate));
-  const from = Math.max(0, start - Math.round(LEAD * rate));
+  const [start, stop] = voiced(samples, rate);
+  const from = Math.max(0, start - Math.round(LEAD_S * rate));
   let cut = samples.slice(
     from,
     Math.min(samples.length, stop + Math.round(TAIL * rate))
@@ -183,7 +177,7 @@ export function wavOf(samples: Float32Array, rate: number): Buffer {
  */
 export function packed(file: Buffer): Buffer {
   const boxes: { type: string; bytes: Buffer }[] = [];
-  for (let at = 0; at < file.length; ) {
+  for (let at = 0; at < file.length;) {
     const size = file.readUInt32BE(at);
     if (size < 8) throw new Error("Not an .m4a this knows how to pack");
     const type = file.toString("latin1", at + 4, at + 8);
@@ -209,7 +203,10 @@ export function packed(file: Buffer): Buffer {
   );
 }
 
-/** As AAC in an .m4a, with the converter every Mac has. */
+/**
+ * As HE-AAC in an .m4a, with the converter every Mac has. At this rate plain
+ * AAC loses everything over 6 kHz, and an S with it.
+ */
 export function writeM4a(
   samples: Float32Array,
   rate: number,
@@ -221,7 +218,7 @@ export function writeM4a(
     const [wav, m4a] = [join(folder, "clip.wav"), join(folder, "clip.m4a")];
     writeFileSync(wav, wavOf(samples, rate));
     execFileSync("/usr/bin/afconvert", [
-      ...["-f", "m4af", "-d", "aac", "-b", String(bitsPerSecond)],
+      ...["-f", "m4af", "-d", "aach", "-b", String(bitsPerSecond)],
       ...["-q", "127", "-s", "0", wav, m4a],
     ]);
     writeFileSync(to, packed(readFileSync(m4a)));

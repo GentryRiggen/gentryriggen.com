@@ -5,7 +5,13 @@ import {
 } from "@/components/game-audio/resilientAudio";
 import { applyAudioSession } from "@/components/game-audio/audioSession";
 import { DEFAULT_VOICE, type VoiceId } from "../voice/cast";
-import { clipsFor, fileFor, type Clip, type ClipList } from "../voice/clips";
+import {
+  clipsFor,
+  fileFor,
+  LEAD_S,
+  type Clip,
+  type ClipList,
+} from "../voice/clips";
 import { sessionNow } from "./session";
 import {
   createDeviceVoice,
@@ -23,7 +29,7 @@ import { voiceFor } from "./voiceChoice";
 /** By then all of a text is ready to play, or the iPad's voice reads it. */
 export const LATE_MS = 1_500;
 /** A breath between two sentences. */
-export const GAP_S = 0.35;
+export const GAP_S = 0.42;
 /** What is over here may still be on its way to a loudspeaker. */
 const AFTER_S = 0.12;
 const LOOK_MS = 40;
@@ -103,6 +109,17 @@ const decoded = (ctx: AudioContext, bytes: ArrayBuffer) =>
       ?.catch(() => undefined);
   });
 
+/**
+ * How much of a clip's start to skip, in seconds. Some browsers play the
+ * little silence that AAC puts before a sound, and Safari doesn't.
+ */
+function silence(buffer: AudioBuffer): number {
+  const samples = buffer.getChannelData(0);
+  let at = 0;
+  while (at < samples.length && Math.abs(samples[at]) < 0.003) at += 1;
+  return Math.max(0, at / buffer.sampleRate - LEAD_S);
+}
+
 interface Talk {
   end: (how: Said) => void;
   /** Ends the sound itself, if it had begun. */
@@ -116,8 +133,10 @@ export function createVoice(device: Voice = createDeviceVoice()): Voice {
   let isPrimed = false;
 
   /** The context, once its clock really moves. null if it doesn't in time. */
-  async function running(isWanted: () => boolean): Promise<AudioContext | null> {
-    let seen: { ctx: AudioContext; time: number } | null = null;
+  async function running(
+    isWanted: () => boolean
+  ): Promise<AudioContext | null> {
+    let seen = null as { ctx: AudioContext; time: number } | null;
     for (let looks = 0; isWanted(); looks += 1) {
       const ctx = audio.engine()?.ctx;
       if (ctx?.state === "running") {
@@ -164,11 +183,11 @@ export function createVoice(device: Voice = createDeviceVoice()): Voice {
       const source = ctx.createBufferSource();
       source.buffer = buffers[i];
       source.connect(level);
-      source.start(time);
+      source.start(time, silence(buffers[i]));
       clip.starts.forEach((start, word) =>
         marks.push({ word: clip.at + word, at: time + start })
       );
-      time += buffers[i].duration + GAP_S;
+      time += clip.seconds + GAP_S;
       return source;
     });
     const until = time - GAP_S;
@@ -258,6 +277,7 @@ export function createVoice(device: Voice = createDeviceVoice()): Voice {
   }
 
   function ready(texts: readonly string[]) {
+    if (!audio.isSupported()) return;
     void listOf(id)
       .then((list) => {
         for (const text of texts) {
@@ -271,6 +291,7 @@ export function createVoice(device: Voice = createDeviceVoice()): Voice {
 
   function meet(wanted: VoiceId) {
     id = wanted;
+    if (!audio.isSupported()) return;
     void listOf(id)
       .then(async ({ often, clips }) => {
         // One by one: whatever is wanted now goes first.
