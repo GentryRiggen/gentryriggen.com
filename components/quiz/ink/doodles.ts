@@ -246,6 +246,44 @@ export const STROKES: Record<Doodle, Strokes> = {
 };
 
 /** Not something he knows: what stands in for a drawing until there is one. */
+/** What stands for a room of the boat, where none of the others will do. */
+export type RoomDrawing =
+  "letters" | "horn" | "glass" | "target" | "sprout" | "globe";
+
+export const ROOM_STROKES: Record<RoomDrawing, Strokes> = {
+  letters: both(
+    "story",
+    "M6 14 L94 12 L93 88 L7 89 Z",
+    "M20 74 L36 28 L52 74 M26 58 L46 58 M80 48 C72 38 58 48 60 62 C62 78 78 76 80 64 M80 46 L81 75"
+  ),
+  horn: both(
+    "story",
+    "M10 40 L38 38 L76 14 L76 82 L38 60 L10 58 Z",
+    "M22 60 L28 86 L42 84 L37 61 M86 34 C93 42 93 55 86 63"
+  ),
+  glass: both(
+    "story",
+    ring(42, 40, 28),
+    "M63 61 L89 89 M67 58 L92 83 M30 34 C33 28 38 26 43 26"
+  ),
+  target: both(
+    "story",
+    ring(46, 54, 38),
+    `${ring(46, 54, 20)} M46 54 L82 18 M82 18 L80 6 M82 18 L94 20`,
+    [[46, 54, 5]]
+  ),
+  sprout: {
+    felt: "world",
+    fill: "M50 46 C30 48 16 36 14 16 C36 14 50 26 50 46 Z M50 54 C52 36 66 24 88 26 C86 46 70 56 50 54 Z",
+    line: "M50 68 C51 60 49 54 50 46 C30 48 16 36 14 16 C36 14 50 26 50 46 M50 54 C52 36 66 24 88 26 C86 46 70 56 50 54 M28 68 L72 68 L67 93 L33 93 Z",
+  },
+  globe: both(
+    "world",
+    ring(46, 42, 31),
+    "M72 12 C98 34 88 72 52 80 M52 80 L51 91 M32 92 C44 89 58 89 72 92 M24 34 C32 28 36 40 44 36 C52 32 44 24 50 13 M30 68 C32 56 44 60 50 52 C58 48 64 54 76 48"
+  ),
+};
+
 export const ASK: Strokes = {
   felt: "story",
   line: "M34 34 C34 8 70 8 70 34 C70 52 51 50 51 68",

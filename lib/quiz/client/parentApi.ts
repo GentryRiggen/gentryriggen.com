@@ -18,6 +18,7 @@ import type {
   TryView,
 } from "../api";
 import { PATIENCE_MS as JUDGING_MS } from "../api";
+import type { GrownBoat } from "../boat/view";
 import {
   SET_PATIENCE_MS,
   type Declined,
@@ -28,7 +29,7 @@ import {
   type SetChange,
 } from "../sets";
 import type { Levels, Question, SkillId } from "../types";
-import type { Answer } from "./api";
+import { zoneHere, type Answer } from "./api";
 import type { ParentSession } from "./parentSession";
 
 /** offline: no answer came. Otherwise it is the function's own word for it. */
@@ -75,6 +76,8 @@ export interface ParentApi {
   addKid(fields: KidFields): Promise<ParentReply<{ id: string }>>;
   changeKid(id: string, change: KidChange): Promise<ParentReply<object>>;
   deleteKid(id: string): Promise<ParentReply<object>>;
+  /** Their boat, and what it says to a grown-up. */
+  boat(kidId: string): Promise<ParentReply<GrownBoat>>;
   pairCode(): Promise<ParentReply<{ code: string; expiresAt: number }>>;
   devices(): Promise<ParentReply<{ devices: Device[] }>>;
   unpair(id: string): Promise<ParentReply<object>>;
@@ -226,6 +229,10 @@ export function createParentApi(base: string, session: Session): ParentApi {
     changeKid: (kidId, change) =>
       call("PATCH", `/parent/kids/${id(kidId)}`, change),
     deleteKid: (kidId) => call("DELETE", `/parent/kids/${id(kidId)}`),
+    boat: (kidId) => {
+      const zone = encodeURIComponent(zoneHere());
+      return call("GET", `/parent/kids/${id(kidId)}/boat?zone=${zone}`);
+    },
     pairCode: () => call("POST", "/parent/pair-code"),
     devices: () => call("GET", "/parent/devices"),
     unpair: (deviceId) => call("DELETE", `/parent/devices/${id(deviceId)}`),

@@ -1,5 +1,6 @@
 import type { Kid, ParentKid } from "@/lib/quiz/api";
 import type { SkillId } from "@/lib/quiz/types";
+import { keepPast } from "./boat";
 import { removeAll } from "./clips";
 import type { App, Family, KidDoc } from "./db";
 import { deleteAll } from "./db";
@@ -95,6 +96,7 @@ export async function deleteKid(app: App, home: Family, kidId: string) {
   await deleteAll(app.db, home.answers.where("kidId", "==", kidId));
   await leaveSets(app, home, kidId, await namesToTakeOut(home, kidId, kid));
   await deleteAll(app.db, home.seen(kidId));
+  await deleteAll(app.db, home.past(kidId));
   await removeAll(app.clips, `${home.id}/${kidId}/`);
   await ref.delete();
 }
@@ -102,12 +104,14 @@ export async function deleteKid(app: App, home: Family, kidId: string) {
 /** The same for one round. What it taught us about the child's level stays. */
 export async function deleteRound(app: App, home: Family, roundId: string) {
   const ref = home.rounds.doc(roundId);
-  const kidId = await app.db.runTransaction(async (tx) => {
+  const round = await app.db.runTransaction(async (tx) => {
     const round = (await tx.get(ref)).data();
     if (round) tx.update(ref, { isDeleting: true });
-    return round?.kidId;
+    return round;
   });
-  if (!kidId) return;
+  if (!round) return;
+  const { kidId } = round;
+  await keepPast(home, roundId, round);
   await deleteAll(app.db, home.answers.where("roundId", "==", roundId));
   await removeAll(app.clips, `${home.id}/${kidId}/${roundId}/`);
   await ref.delete();

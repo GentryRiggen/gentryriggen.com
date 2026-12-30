@@ -1,11 +1,14 @@
 import fs from "fs";
 import path from "path";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { AskView, CurrentRound, RoundView } from "@/lib/quiz/api";
 import type { QuizApi } from "@/lib/quiz/client/api";
 import { DEVICE_KEY, saveDeviceKey } from "@/lib/quiz/client/deviceKey";
 import { createKidInks, onThisIPad } from "@/lib/quiz/client/kidInks";
 import { MicError } from "@/lib/quiz/client/recorder";
+import { monthBoat, newBoat } from "@/e2e/support/boats";
+import type { KidBoat } from "@/lib/quiz/boat/view";
+import { climbsOnThisIPad } from "@/lib/quiz/games/ledges/saved";
 import Quiz from "../Quiz";
 
 jest.mock("next/font/local", () => ({
@@ -65,12 +68,14 @@ interface Before {
   /** They have picked an ink on this iPad. */
   hasInk?: boolean;
   cheer?: CurrentRound["cheer"];
+  /** Left out, the function is an older one. */
+  boat?: KidBoat;
   sets?: CurrentRound["sets"];
 }
 
 async function open(
   round: RoundView | null,
-  { isPaired = true, hasInk = isPaired, cheer, sets }: Before = {}
+  { isPaired = true, hasInk = isPaired, cheer, boat, sets }: Before = {}
 ) {
   if (isPaired) saveDeviceKey("key");
   if (hasInk) {
@@ -102,6 +107,9 @@ async function open(
       ok: true,
       value: { round, cheer, sets },
     })),
+    boat: jest.fn<ReturnType<QuizApi["boat"]>, [string]>(async () =>
+      boat ? { ok: true, value: boat } : { ok: false, why: "not_found" }
+    ),
     color: jest.fn<ReturnType<QuizApi["color"]>, Parameters<QuizApi["color"]>>(
       async () => ({ ok: true, value: {} })
     ),
@@ -134,6 +142,7 @@ async function open(
         inks: createKidInks(api, onThisIPad()),
         voice: { say, hush: jest.fn(), forKid },
         createRecorder: () => recorder,
+        climbs: climbsOnThisIPad(),
       }}
     />
   );
@@ -150,7 +159,7 @@ async function haveRead() {
   await settle();
 }
 
-async function play(round: RoundView, before: Before = {}) {
+async function play(round: RoundView | null, before: Before = {}) {
   const opened = await open(round, before);
   tap(screen.getByRole("button", { name: "Robin" }));
   await settle();
@@ -1214,4 +1223,133 @@ it("never draws a time, a speed or a score", async () => {
   expect(container).not.toHaveTextContent(
     /second|minute|score|faster|\d+\s*\/\s*\d+/i
   );
+});
+
+describe("my boat", () => {
+  const over = view({ status: "waiting", ask: null, line: [] });
+  const board = async (boat = monthBoat(), round: RoundView | null = over) => {
+    const opened = await play(round, { boat });
+    tap(button("My boat"));
+    await settle();
+    look();
+    return opened;
+  };
+
+  it("isn't there when the function has never heard of it", async () => {
+    await play(over);
+    expect(screen.queryByRole("button", { name: "My boat" })).toBeNull();
+    expect(button("Let’s go")).toBeInTheDocument();
+  });
+
+  it("is theirs, with what is next said aloud and shown", async () => {
+    const { api, say } = await board();
+    expect(api.boat).toHaveBeenCalledWith("robin");
+    expect(screen.getByRole("heading", { name: "My boat" })).toHaveFocus();
+    expect(screen.getByText(/Next up: Main idea\./)).toBeInTheDocument();
+    expect(lastOf(say)).toMatch(/^You got one .+\. Next up: Main idea\.$/);
+    expect(button(/^Main idea\. Still drying, Next$/)).toBeInTheDocument();
+    expect(button(/^Fractions\. Not yet$/)).toBeInTheDocument();
+    // No climbs on this iPad, so nothing about them.
+    expect(screen.queryByRole("button", { name: /climb/ })).toBeNull();
+  });
+
+  it("opens a room: what stumped them, and the same one now", async () => {
+    const { say } = await board();
+    tap(button(/^Multiplying and dividing/));
+    const card = within(screen.getByRole("dialog"));
+    expect(card.getByText("How many seeds in 3 rows of 4.")).toBeVisible();
+    expect(card.getByText("3 rows of 4 is 12. Count every row!")).toBeVisible();
+    expect(lastOf(say)).toMatch(
+      /^Multiplying and dividing\. How many seeds .* Now you’ve got it! .* Count every row!$/
+    );
+    tap(card.getByRole("button", { name: "Hear it again" }));
+    expect(say.mock.calls.slice(-2)[0]).toEqual(say.mock.lastCall);
+    tap(card.getByRole("button", { name: "Back to my boat" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(lastOf(say)).toMatch(/Next up/);
+  });
+
+  it("opens with a keyboard too, and shuts with Escape", async () => {
+    await board();
+    fireEvent.keyDown(button(/^Fractions/), { key: "Enter" });
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "I haven’t asked you about this yet."
+    );
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("tells what the looks mean", async () => {
+    const { say } = await board(newBoat());
+    expect(lastOf(say)).toMatch(/^This is our boat!/);
+    tap(button("What do the rooms mean?"));
+    const card = screen.getByRole("dialog");
+    for (const look of ["Not yet", "Still drying", "You got it"]) {
+      expect(card).toHaveTextContent(look);
+      expect(lastOf(say)).toContain(`${look}.`);
+    }
+    // Nobody has any harder ones yet.
+    expect(card).not.toHaveTextContent("Harder");
+  });
+
+  it("knows of the ledges what this iPad knows", async () => {
+    localStorage.setItem(
+      "quiz:ledges:v1",
+      JSON.stringify({
+        robin: {
+          best: 24,
+          rung: 9,
+          facts: { "×6,7": { right: 3, ms: 2000, firstMs: 9000, at: 5 } },
+        },
+        sky: { best: 99 },
+      })
+    );
+    const { say } = await board();
+    tap(button("Your highest climb: 24"));
+    expect(lastOf(say)).toMatch(/24\sledges/);
+    expect(screen.getByText(/24\sledges/)).toBeInTheDocument();
+    tap(button(/^Multiplying/));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "6 × 7 isn’t slow any more."
+    );
+  });
+
+  it("starts an ordinary round", async () => {
+    const { api } = await board();
+    tap(button("Let’s go"));
+    await settle();
+    expect(api.start).toHaveBeenCalledWith("robin");
+    expect(screen.queryByRole("heading", { name: "My boat" })).toBeNull();
+  });
+
+  it("says why there is none, and is still a boat", async () => {
+    const { api, say } = await board();
+    api.start.mockResolvedValueOnce({ ok: false, why: "offline" });
+    tap(button("Let’s go"));
+    await settle();
+    expect(screen.getByRole("alert")).toHaveTextContent("internet");
+    expect(lastOf(say)).toContain("internet");
+    // Home has the words for this one.
+    api.start.mockResolvedValueOnce({ ok: false, why: "waiting" });
+    tap(button("Let’s go"));
+    await settle();
+    expect(
+      screen.getByRole("heading", { name: "That’s plenty for now" })
+    ).toBeInTheDocument();
+    expect(button("My boat")).toBeInTheDocument();
+  });
+
+  it("goes back home, and is fetched again after a round", async () => {
+    const { api } = await board();
+    tap(button("Back"));
+    await settle();
+    expect(screen.getByRole("heading", { name: "Hi, Robin!" })).toBeVisible();
+    const before = api.boat.mock.calls.length;
+    api.round.mockResolvedValue({
+      ok: true,
+      value: { round: { ...over, status: "approved" } },
+    });
+    await wait(20_000);
+    expect(api.boat).toHaveBeenCalledTimes(before + 1);
+  });
 });

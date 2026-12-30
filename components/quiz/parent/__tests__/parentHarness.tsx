@@ -116,6 +116,11 @@ export function setUp() {
     const body = init.body ? JSON.parse(init.body as string) : undefined;
     world.sent.push({ call, body });
     const no = world.refuse[call];
+    // As a function too old to know the boat.
+    if (!no && call.includes("/boat?") && !world.more(call, body)) {
+      const error = { error: "not_found" };
+      return { ok: false, status: 404, json: async () => error };
+    }
     if (no) return { ok: false, status: no.status, json: async () => no.body };
     const yes = reply(call, body);
     return { ok: true, status: 200, json: async () => yes };

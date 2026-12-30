@@ -1,15 +1,23 @@
 import type { Doodle } from "@/lib/quiz/doodles";
-import { ASK, STROKES, type Felt } from "./doodles";
+import {
+  ASK,
+  ROOM_STROKES,
+  STROKES,
+  type Felt,
+  type RoomDrawing,
+} from "./doodles";
 
-const FELT: Record<Felt, string> = {
+export const FELT: Record<Felt, string> = {
   story: "fill-dunno-story",
   number: "fill-dunno-number",
   world: "fill-dunno-world",
 };
 
+const ALL = { ...STROKES, ...ROOM_STROKES, ask: ASK };
+
 export interface DrawingProps {
   /** "ask" is his question mark: he doesn't know it yet. */
-  of: Doodle | "ask";
+  of: Doodle | RoomDrawing | "ask";
   /** Known is coloured in. Still drying is only dots. */
   as?: "known" | "plain" | "drying";
   /** How thick his pen is, for how small it is drawn. */
@@ -61,14 +69,7 @@ export function Strokes({
   isInAir = as === "drying",
   isBeingDrawn,
 }: Omit<DrawingProps, "className">) {
-  const {
-    line,
-    thin,
-    dots,
-    felt,
-    slip = 4,
-    ...rest
-  } = of === "ask" ? ASK : STROKES[of];
+  const { line, thin, dots, felt, slip = 4, ...rest } = ALL[of];
   const stroke = {
     className: `fill-none ${isInAir ? "stroke-dunno-line" : "stroke-dunno-ink"}`,
     strokeLinecap: "round",

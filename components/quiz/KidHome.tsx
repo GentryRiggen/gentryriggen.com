@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
+import type { KidBoat } from "@/lib/quiz/boat/view";
 import type { Voice } from "@/lib/quiz/client/speech";
+import type { Climber } from "@/lib/quiz/games/ledges/climber";
+import BoatButton from "./boat/BoatButton";
+import BoatScreen from "./boat/BoatScreen";
 import type { SetInvite } from "@/lib/quiz/sets";
 import { shown } from "./look";
 import type { Pose } from "./Dunno";
@@ -39,6 +43,8 @@ interface KidHomeProps {
   /** To the games. */
   onPlay: () => void;
   onRefused: (failure: Failure) => void;
+  /** How they do on the ledges, as this iPad has it. */
+  climber: () => Climber;
 }
 
 const CHECK_AGAIN_MS = 20_000;
@@ -171,6 +177,25 @@ function kindOf(view: RoundView | null, isJustDone: boolean): Kind {
   return isJustDone ? "sent" : "back";
 }
 
+/**
+ * Their boat, fetched again whenever a round has come further. null: not yet,
+ * or not at all, and then there is no way on board.
+ */
+function useBoat(api: QuizApi, kidId: string, since: string | null) {
+  const [boat, setBoat] = useState<KidBoat | null>(null);
+  useEffect(() => {
+    if (since === null) return;
+    let isGone = false;
+    void api.boat(kidId).then((reply) => {
+      if (!isGone && reply.ok) setBoat(reply.value);
+    });
+    return () => {
+      isGone = true;
+    };
+  }, [api, kidId, since]);
+  return boat;
+}
+
 /** Where a child lands: the next round, or what became of the last one. */
 export default function KidHome({
   kid,
@@ -184,10 +209,12 @@ export default function KidHome({
   onInk,
   onPlay,
   onRefused,
+  climber,
 }: KidHomeProps) {
   const [isStarting, setIsStarting] = useState(false);
   const [instead, setInstead] = useState<Kind | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [aboard, setAboard] = useState<Climber | null>(null);
 
   // A reply may come once somebody else is playing: it isn't theirs.
   const isHere = useRef(false);
@@ -240,6 +267,13 @@ export default function KidHome({
   // Said by itself, as only a title is in the iPad's voice. The rest of a set
   // is known a little later than what they did of it, so that is last too.
   const last = recap ? (restAloud ?? "") : titlesAloud(sets);
+  const boat = useBoat(
+    api,
+    kid.id,
+    isShown ? `${view?.id} ${view?.status}` : null
+  );
+  const isAboard = aboard !== null && boat !== null;
+  const isHome = isShown && !isAboard;
   const [wasRead, setWasRead] = useState<string | null>(null);
   const readOut = useCallback(
     () =>
@@ -249,14 +283,14 @@ export default function KidHome({
     [voice, aloud]
   );
   useEffect(() => {
-    if (!isShown) return;
+    if (!isHome) return;
     void readOut();
     return () => {
       setWasRead(null);
       voice.hush();
     };
-  }, [isShown, readOut, voice]);
-  const lastNow = isShown && wasRead === aloud && last;
+  }, [isHome, readOut, voice]);
+  const lastNow = isHome && wasRead === aloud && last;
   useEffect(() => {
     if (lastNow) void voice.say(lastNow);
   }, [lastNow, voice]);
@@ -277,6 +311,12 @@ export default function KidHome({
   function tell(aloud: string, words = aloud) {
     setProblem({ aloud, words });
     return voice.say(aloud);
+  }
+
+  /** Home says why, so that is where they are. */
+  function nothingMore(why: Kind) {
+    setAboard(null);
+    setInstead(why);
   }
 
   async function start(set?: SetInvite) {
@@ -307,19 +347,43 @@ export default function KidHome({
       case "not_allowed":
         return void tell("I tripped over something. Try me again.");
       case "enough_for_today":
-        return setInstead("rest");
+        return nothingMore("rest");
       case "no_questions":
-        if (!set) return setInstead("nothing");
+        if (!set) return nothingMore("nothing");
         // Taken back since. What there is now is read out after that.
         await tell("That one isn’t here any more.");
         return isHere.current ? again() : undefined;
       case "waiting":
-        return setInstead("full");
+        return nothingMore("full");
       default:
         return onRefused(reply);
     }
   }
 
+  const action = go
+    ? { words: go, isBusy: isStarting, onPress: () => void start() }
+    : undefined;
+  if (isAboard) {
+    return (
+      <BoatScreen
+        boat={boat}
+        climber={aboard}
+        voice={voice}
+        action={action}
+        problem={problem && problem.words}
+        onBack={() => setAboard(null)}
+      />
+    );
+  }
+  const toBoat = boat && (
+    <BoatButton
+      className={recap ? "mb-3 self-start" : ""}
+      onOpen={() => {
+        setProblem(null);
+        setAboard(climber());
+      }}
+    />
+  );
   const wrong = problem && (
     <p role="alert" className="font-bold">
       {shown(problem.words)}
@@ -340,6 +404,8 @@ export default function KidHome({
         onHear={hear}
         onLeave={onLeave}
       >
+        {/* A set inks nothing in, so there is nothing new to see there. */}
+        {!view?.setId && toBoat}
         {wrong}
       </EndScreen>
     );
@@ -373,11 +439,8 @@ export default function KidHome({
       onInk={onInk}
       onHear={hear}
       play={<PlayButton onPlay={onPlay} />}
-      action={
-        go
-          ? { words: go, isBusy: isStarting, onPress: () => void start() }
-          : undefined
-      }
+      boat={toBoat}
+      action={action}
     >
       {words.map((line) => (
         <p key={line} className={line === HONEST ? "text-[0.8em]" : ""}>

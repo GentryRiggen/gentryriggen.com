@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ADMIN_UID } from "../../lib/analytics/admin";
 import type { ParentRound, Review, RoundItem } from "../../lib/quiz/api";
+import type { GrownBoat } from "../../lib/quiz/boat/view";
 import {
   answer,
   item,
@@ -236,12 +237,15 @@ export async function stubParent(
     round: start = madeUpRound(),
     kids: startKids = KIDS,
     past = [],
+    boat = null,
     sets = [],
   }: {
     round?: ParentRound;
     kids?: { id: string }[];
     /** Rounds approved before. */
     past?: ParentRound[];
+    /** null: the function is an older one, and knows of no boat. */
+    boat?: GrownBoat | null;
     sets?: ParentSet[];
   } = {}
 ): Promise<ParentStub> {
@@ -292,6 +296,7 @@ export async function stubParent(
     if (!authorization) return reply({ error: "sign_in" }, 401);
     if (stub.isTooOld) return reply({ error: "sign_in_again" }, 401);
     const { round: now } = stub;
+    if (pathname === "/parent/kids/robin/boat" && boat) return reply(boat);
     const isJson = request.headers()["content-type"] === "application/json";
     const ofSets = await answerSets(
       stub,
