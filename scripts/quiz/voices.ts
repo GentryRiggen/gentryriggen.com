@@ -54,7 +54,7 @@ const RETAKES: Record<VoiceId, Record<string, number>> = {
     "Wood is good at floating.": 0.74,
     "Clocks are odd.": 0.7,
     "Act it out.": 0.9,
-    "sing to its pups": 0.7,
+    "sing to its pups": 0.9,
   },
   man: {
     "The fork.": 0.7,
