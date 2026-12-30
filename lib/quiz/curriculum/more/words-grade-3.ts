@@ -780,17 +780,17 @@ export const WORDS_GRADE_3: Question[] = [
 
 export const WORDS_GRADE_3_PAGES: Record<string, Page> = {
   "word-reading-5-003": {
-    about: "words that end in tion and sion",
+    about: "words like action and vision",
     page: "T, I, O and N at the end sound like shun.",
     doodle: "bang",
   },
   "word-reading-5-004": {
-    about: "words that end in ture and ous",
+    about: "words like picture and nervous",
     page: "The end of famous sounds just like the word us.",
     doodle: "book",
   },
   "word-reading-5-005": {
-    about: "words that end in able and ible",
+    about: "words like possible and washable",
     page: "Something washable is able to be washed.",
     doodle: "drop",
   },
@@ -810,7 +810,7 @@ export const WORDS_GRADE_3_PAGES: Record<string, Page> = {
     doodle: "house",
   },
   "word-reading-6-002": {
-    about: "what ness, ment, ful and less do",
+    about: "words like kindness and careless",
     page: "Fearless means without fear, and fearful means full of it.",
     doodle: "star",
   },
