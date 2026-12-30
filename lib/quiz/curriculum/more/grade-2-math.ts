@@ -225,7 +225,7 @@ const NUMBERS: Question[] = [
             "6 and 8 is 14",
             "6 plus 8 is 14",
             "6 and 8 is more than 4",
-            "30 and 20 is already 50",
+            "30 and 20 is 50 and 6 and 8 is 14",
             "50 and 14 is 64",
             "it forgot the ten",
             "it forgot a ten",
@@ -661,7 +661,7 @@ const GROUPS: Question[] = [
     say: "Some birds were on a ship. 9 of them flew off, and now 6 are left. How many birds were there at the start?",
     otherWay:
       "9 birds left the ship, and 6 birds stayed. How many birds were on it before anybody left?",
-    picture: { kind: "numberLine", from: 0, to: 20, marks: [6, 9] },
+    picture: { kind: "numberLine", from: 0, to: 20, marks: [6] },
     expected: { kind: "number", value: 15 },
     sum: "9+6",
     hint: "Bring them all back in your head. Put the ones that flew off next to the ones that stayed.",
@@ -701,12 +701,12 @@ const GROUPS: Question[] = [
     checks: [
       {
         say: "Some cookies were in a jar. A robot ate 8 of them, and now there are 5. How many cookies were there at the start?",
-        picture: { kind: "numberLine", from: 0, to: 20, marks: [5, 8] },
+        picture: { kind: "numberLine", from: 0, to: 20, marks: [5] },
         expected: { kind: "number", value: 13 },
       },
       {
         say: "A pilot had some stickers. She gave 10 of them away, and she has 14 left. How many did she have before that?",
-        picture: { kind: "numberLine", from: 0, to: 30, marks: [10, 14] },
+        picture: { kind: "numberLine", from: 0, to: 30, marks: [14] },
         expected: { kind: "number", value: 24 },
       },
     ],
@@ -964,7 +964,7 @@ const MEASURES: Question[] = [
     lesson: {
       open: "The hands of a clock each tell you something different. So let's ask them one at a time.",
       openAgain:
-        "Here is another way. Find the short hand, and ask which number it just left. That is your hour, even if the next number is very close. Then start at the top and go around by fives, until you meet the long hand.",
+        "Here is another way. Find the short hand, and ask which number it just left. That is your hour, even if the next number is very close. Then start at the 1 and go around by fives, until you meet the long hand.",
       steps: [
         {
           ask: {
@@ -1125,7 +1125,7 @@ const MEASURES: Question[] = [
         "when they are round",
         "when there are 4 of them",
         "when they are tiny",
-        "*when they are the same",
+        "*when they are equal",
       ]
     ),
     checks: [

@@ -1237,7 +1237,7 @@ const PLACES: Question[] = [
     id: "places-people-4-001",
     skill: "places-people",
     level: 4,
-    say: "Long ago, some towns had no money, so people swapped. A man has eggs and wants shoes, but the shoemaker doesn't like eggs. How would money fix that?",
+    say: "Think of a town with no money, where people have to swap. A man has eggs and wants shoes, but the shoemaker doesn't like eggs. How would money fix that?",
     otherWay:
       "You have only eggs, you want shoes, and the shoemaker says no to eggs. What is different if people in the town use money?",
     expected: {
@@ -1289,7 +1289,7 @@ const PLACES: Question[] = [
     answer:
       "He can sell the eggs to somebody who likes eggs. Then he pays the shoemaker with money, because everybody takes money.",
     lesson: {
-      open: "People had this problem for a very long time. Let's try it out with some toys first.",
+      open: "Swapping has a snag. Let's try it out with some toys first.",
       openAgain:
         "Here is another way. Go for a walk in that town. The baker wants a chair. The chair maker wants a hat. The hat maker wants bread. That's a lot of walking around! Is there one thing that all three of them would say yes to?",
       steps: [

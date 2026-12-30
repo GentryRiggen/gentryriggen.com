@@ -10,7 +10,7 @@ const WORDS: Question[] = [
     level: 3,
     ...tapAsk(
       "These words start and end the same way. Which one says float?",
-      ["flat", "flute", "*float", "fleet"],
+      ["flat", "flight", "*float", "fleet"],
       { quiet: true }
     ),
     otherWay: "A boat does this on the water. Can you find the word float?",
@@ -38,7 +38,7 @@ const WORDS: Question[] = [
             { quiet: true }
           ),
           hint: "You hear the name of the very first letter of the alphabet.",
-          answer: "It is A and I. Side by side, they say A.",
+          answer: "It is A and I. Side by side, they say the name of A.",
         },
         {
           ask: tapAsk(
@@ -191,7 +191,7 @@ const WORDS: Question[] = [
           },
           hint: "Look for lock in the first word. The two letters in front of it turn it around.",
           answer:
-            "It says, unlocked the door. The U N at the front means it isn't locked any more.",
+            "It says, unlocked the door. The U and the N at the front mean it isn't locked any more.",
         },
         {
           ask: {
@@ -202,7 +202,7 @@ const WORDS: Question[] = [
           },
           hint: "Look for fill in the first word. The last word is two short words stuck together.",
           answer:
-            "It says, refilled the teapot. The R E at the front means the robot filled it again.",
+            "It says, refilled the teapot. The R and the E at the front mean the robot filled it again.",
         },
       ],
     },
@@ -249,7 +249,7 @@ const WORDS: Question[] = [
     ),
     otherWay:
       "My shoelace keeps coming loose. Can you find the word untied for me?",
-    hint: "Say untied slowly. After the U N, you hear the word tie. Which word has T, I, E in that order?",
+    hint: "Say untied slowly. After the U and the N, you hear the word tie. Which word has T, I, E in that order?",
     answer:
       "Untied has T, I, E in the middle, just like the word tie. United has the same letters in another order.",
     lesson: {
@@ -265,7 +265,7 @@ const WORDS: Question[] = [
           ),
           hint: "It's what you do with a shoelace.",
           answer:
-            "It is tie. The U N in front turns it around, so untied means not tied.",
+            "It is tie. The U and the N in front turn it around, so untied means not tied.",
         },
         {
           ask: tapAsk(
@@ -453,7 +453,7 @@ const ALOUD: Question[] = [
       {
         say: "Try this new page about a bird. Read it out loud.",
         passage:
-          "A woodpecker taps on a tree to find bugs. It has a very long tongue. When the tongue is not in use, it wraps around inside the bird's head!",
+          "A woodpecker taps on a tree to find bugs. It has a very long tongue. When the tongue is not in use, it curls back around the bird's skull!",
         expected: { kind: "readAloud" },
       },
     ],
@@ -1338,7 +1338,7 @@ const DETAILS: Question[] = [
         ["when they fly", "how they rest", "*where they eat", "how they sleep"],
         {
           passage:
-            "Butterflies and moths both get food from flowers. Most butterflies fly in the day, and most moths fly at night. A butterfly often rests with its wings up. A moth often rests with its wings flat.",
+            "Many butterflies and moths get food from flowers. Most butterflies fly in the day, and most moths fly at night. A butterfly often rests with its wings up. A moth often rests with its wings flat.",
         }
       ),
       tapAsk(
@@ -1868,11 +1868,11 @@ const IDEAS: Question[] = [
             "inventions come from nature",
           ],
           mustInclude:
-            "Says people copy, or get ideas from, nature, animals or plants.",
+            "Says people copy, or get ideas from, nature, animals or plants. Saying people look outside, or at nature, when they are stuck is right, too.",
           commonMistakes: [
             "ducks have good feet",
             "a fast train",
-            "people go outside",
+            "people get stuck",
             "animals",
           ],
         },
@@ -2304,7 +2304,7 @@ const MEANINGS: Question[] = [
     },
     hint: "You know the word build. Now look at the two letters in front. They are in replay and refill, too.",
     answer:
-      "Rebuild means to build it again. The R E at the front often means again.",
+      "Rebuild means to build it again. The R and the E at the front often mean again.",
     lesson: {
       open: "Some words have a little part stuck on the front, and that part is a clue. Let's find out what it says.",
       openAgain:
@@ -3610,7 +3610,7 @@ export const GRADE_2_READING_PAGES: Record<string, Page> = {
   },
   "word-reading-4-001": {
     about: "words with an extra part at the front",
-    page: "The R E at the front of refilled means again.",
+    page: "The R and the E at the front of refilled mean again.",
     doodle: "robot",
   },
   "word-reading-4-002": {
@@ -3719,7 +3719,7 @@ export const GRADE_2_READING_MUDDLES: Muddle[] = [
   {
     questionId: "key-details-3-002",
     claim:
-      "I read that a snake has no ears you can see. So if I walk up behind it, it can't know that I'm there.",
+      "A book told me that a snake has no ears you can see. So if I walk up behind it, it can't know that I'm there.",
     isRight: false,
     then: {
       say: "How could the snake know?",
@@ -3798,7 +3798,7 @@ export const GRADE_2_READING_MUDDLES: Muddle[] = [
   {
     questionId: "main-idea-3-001",
     claim:
-      "I read a page about trains. There were fast trains, old trains, and trains that carry cars. So the whole page is about cars.",
+      "I was reading a page about trains. There were fast trains, old trains, and trains that carry cars. So the whole page is about cars.",
     isRight: false,
     then: {
       say: "What is the whole page about?",
@@ -3825,7 +3825,7 @@ export const GRADE_2_READING_MUDDLES: Muddle[] = [
   {
     questionId: "main-idea-4-001",
     claim:
-      "I read a page about how to wash an elephant. One line said her name was Rosie. So the main idea is that she is called Rosie.",
+      "I was reading a page about how to wash an elephant. One line said her name was Rosie. So the main idea is that she is called Rosie.",
     isRight: false,
     then: {
       say: "Where did I go wrong?",
