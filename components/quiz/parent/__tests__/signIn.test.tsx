@@ -9,9 +9,11 @@ import ParentApp from "../ParentApp";
 import {
   HOUR,
   REVIEW,
+  ROW,
   calls,
   firebase,
   later,
+  openQuestion,
   openRound,
   press,
   setUp,
@@ -100,20 +102,21 @@ describe("who may open it", () => {
     expect(world.sent).toEqual([]);
     await userEvent.type(screen.getByLabelText("Password"), "made-up");
     await press("Sign in");
-    expect(await screen.findByRole("button", { name: /Open$/ })).toBeVisible();
+    expect(await screen.findByRole("button", { name: ROW })).toBeVisible();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
   });
 
   it("hides what is open when the function wants it, and loses nothing", async () => {
     world.stored = round({ items: [item({ result: "needs_parent" })] });
     await openRound();
+    await openQuestion();
     await press(/^Learned it/);
     world.refuse[REVIEW] = { status: 401, body: { error: "sign_in_again" } };
     await press("Approve");
     later();
     await press("Yes, approve");
     await screen.findByLabelText("Password");
-    expect(screen.getByText("Robin’s round")).not.toBeVisible();
+    expect(screen.getByRole("article", { hidden: true })).not.toBeVisible();
     world.refuse = {};
     await userEvent.type(screen.getByLabelText("Email"), "a@b.test");
     await userEvent.type(screen.getByLabelText("Password"), "made-up");

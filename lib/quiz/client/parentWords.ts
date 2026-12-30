@@ -94,25 +94,25 @@ export const RESULT_MEANS: Record<Decided, string> = {
   not_yet: "Not there yet. It comes back the next day.",
 };
 
+/** The short of a try, for a list: what they said, typed or tapped. */
+export function saidWords(answer: AnswerRecord): string {
+  const { answeredBy, words, tapped, verdict } = answer;
+  if (answeredBy === "dont_know") return "Pressed “I don’t know”";
+  if (answeredBy === "no_mic") return "Skipped: it couldn’t hear them";
+  if (answeredBy === "tapped" && tapped !== null) return `Tapped ${tapped}`;
+  if (words !== null && words.trim() !== "") return `“${words.trim()}”`;
+  return verdict === "failed" ? "Not checked yet" : "Nothing was heard";
+}
+
 export const HEARD_WORDS: Record<AnswerRecord["verdict"], string> = {
   right: "Right",
   close: "Nearly",
   wrong: "Not right",
-  unclear: "Couldn't be made out",
-  dont_know: "Didn't know",
+  unclear: "Couldn’t be made out",
+  dont_know: "Didn’t know",
   failed: "Not checked",
   no_mic: "Skipped",
 };
-
-const DECIDED_BY: Record<AnswerRecord["decidedBy"], string | null> = {
-  code: "checked by the app",
-  claude: "checked by Claude",
-  nobody: null,
-};
-
-/** Who said so. Nothing to say when nobody did, or nothing was judged. */
-export const decidedByWords = (answer: AnswerRecord): string | null =>
-  answer.answeredBy === "dont_know" ? null : DECIDED_BY[answer.decidedBy];
 
 export const CONCERN_WORDS: Record<Concern, { title: string; text: string }> = {
   grown_up: {
@@ -121,10 +121,10 @@ export const CONCERN_WORDS: Record<Concern, { title: string; text: string }> = {
   },
   not_judged: {
     title: "Nobody has checked this one",
-    text: "The checking wasn't working when it came in, so you're the first to see it.",
+    text: "The checking wasn’t working when it came in, so you’re the first to see it.",
   },
   not_the_passage: {
-    title: "This isn't what they were reading",
+    title: "This isn’t what they were reading",
     text: "It may be a misreading, or they may have been telling you something.",
   },
   sounds_upset: {
@@ -136,7 +136,7 @@ export const CONCERN_WORDS: Record<Concern, { title: string; text: string }> = {
 /** For an answer that is only hard to hear. */
 export const LISTEN_WORDS = {
   title: "Please listen to this one",
-  text: "The app couldn't be sure what was said.",
+  text: "The app couldn’t be sure what was said.",
 };
 
 export const plural = (n: number, one: string, many = `${one}s`) =>
@@ -153,7 +153,7 @@ export function thinkingWords(answer: AnswerRecord): string | null {
         ? `${seconds}\u00a0s`
         : `${Math.floor(seconds / 60)}\u00a0min ${seconds % 60}\u00a0s`;
   const isReading = shown.passage !== undefined && !shown.wasPassageRead;
-  return `thinking\u00a0${time}${isReading ? ", reading included" : ""}`;
+  return `${time}${isReading ? " to read and think" : " to think"}`;
 }
 
 export function clipWords(ms: number): string {

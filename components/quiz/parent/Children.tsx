@@ -24,8 +24,9 @@ import {
   SOFT,
   TEXT_BUTTON,
 } from "./look";
+import SkillProgress from "./SkillProgress";
 import SureToDelete from "./SureToDelete";
-import { ErrorLine, Heading, KidDot, Told } from "./ui";
+import { ErrorLine, Heading, KidDot, Pending, Told } from "./ui";
 import { useAct } from "./useAct";
 import { useLoad } from "./useLoad";
 
@@ -60,6 +61,7 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
   const { act, isBusy } = useAct();
   const all = useLoad(useCallback(() => api.questions(), [api]));
   const questions: Question[] | null = all.value?.questions ?? null;
+  const past = useLoad(useCallback(() => api.rounds("approved"), [api]));
 
   const show = (next: Open) => {
     setTrouble(null);
@@ -116,77 +118,90 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
     <section className="space-y-3">
       <Heading>Children</Heading>
       {told && <Told>{told}</Told>}
-      {kids.map((kid) => {
-        const to = open !== "new" && open?.id === kid.id ? open.to : null;
-        return (
-          <article key={kid.id} className={`${CARD} px-4 py-3.5`}>
-            <div className="flex items-center gap-3.5">
-              <KidDot name={kid.name} color={kid.color} />
-              <div className="min-w-0 flex-1">
-                <h3 className={`${NAME} text-lg leading-tight font-bold`}>
-                  {kid.name}
-                </h3>
-                <p className={`text-sm ${SOFT}`}>
-                  {kid.isDeleting ? "Only half deleted" : levelLine(kid.levels)}
-                </p>
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+        {kids.map((kid) => {
+          const to = open !== "new" && open?.id === kid.id ? open.to : null;
+          return (
+            <article key={kid.id} className={`${CARD} p-4 sm:p-5`}>
+              <div className="flex items-center gap-3.5">
+                <KidDot name={kid.name} color={kid.color} />
+                <div className="min-w-0 flex-1">
+                  <h3 className={`${NAME} text-lg leading-tight font-bold`}>
+                    {kid.name}
+                  </h3>
+                  <p className={`text-sm ${SOFT}`}>
+                    {kid.isDeleting
+                      ? "Only half deleted"
+                      : levelLine(kid.levels)}
+                  </p>
+                </div>
+                {!to && !kid.isDeleting && (
+                  <button
+                    type="button"
+                    aria-label={`Change ${kid.name}`}
+                    onClick={() => show({ id: kid.id, to: "change" })}
+                    className={TEXT_BUTTON}
+                  >
+                    Change
+                  </button>
+                )}
               </div>
               {!to && !kid.isDeleting && (
-                <button
-                  type="button"
-                  aria-label={`Change ${kid.name}`}
-                  onClick={() => show({ id: kid.id, to: "change" })}
-                  className={TEXT_BUTTON}
-                >
-                  Change
-                </button>
+                <div className={`mt-4 border-t pt-4 ${LINE}`}>
+                  {past.value ? (
+                    <SkillProgress rounds={past.value.rounds} kidId={kid.id} />
+                  ) : (
+                    <Pending failure={past.failure} onAgain={past.again} />
+                  )}
+                </div>
               )}
-            </div>
-            {kid.isDeleting && (
-              <div className="mt-3 space-y-2">
-                {trouble && <ErrorLine>{trouble}</ErrorLine>}
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void remove(kid)}
-                  className={SIDE_BUTTON}
-                >
-                  {isBusy ? "Deleting…" : "Delete the rest"}
-                </button>
-              </div>
-            )}
-            {to === "change" && (
-              <div className={`mt-4 border-t pt-4 ${LINE}`}>
-                <KidForm
-                  start={kid}
-                  isNew={false}
-                  questions={questions}
+              {kid.isDeleting && (
+                <div className="mt-3 space-y-2">
+                  {trouble && <ErrorLine>{trouble}</ErrorLine>}
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void remove(kid)}
+                    className={SIDE_BUTTON}
+                  >
+                    {isBusy ? "Deleting…" : "Delete the rest"}
+                  </button>
+                </div>
+              )}
+              {to === "change" && (
+                <div className={`mt-4 border-t pt-4 ${LINE}`}>
+                  <KidForm
+                    start={kid}
+                    isNew={false}
+                    questions={questions}
+                    isBusy={isBusy}
+                    trouble={trouble}
+                    onSave={(fields) => void save(kid, fields)}
+                    onCancel={() => show(null)}
+                  />
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => show({ id: kid.id, to: "delete" })}
+                    className={`${TEXT_BUTTON} ${DANGER} ${NAME} mt-3 text-left`}
+                  >
+                    Delete {kid.name}
+                  </button>
+                </div>
+              )}
+              {to === "delete" && !kid.isDeleting && (
+                <SureToDelete
+                  kid={kid}
                   isBusy={isBusy}
                   trouble={trouble}
-                  onSave={(fields) => void save(kid, fields)}
-                  onCancel={() => show(null)}
+                  onDelete={() => void remove(kid)}
+                  onKeep={() => show(null)}
                 />
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => show({ id: kid.id, to: "delete" })}
-                  className={`${TEXT_BUTTON} ${DANGER} ${NAME} mt-3 text-left`}
-                >
-                  Delete {kid.name}
-                </button>
-              </div>
-            )}
-            {to === "delete" && !kid.isDeleting && (
-              <SureToDelete
-                kid={kid}
-                isBusy={isBusy}
-                trouble={trouble}
-                onDelete={() => void remove(kid)}
-                onKeep={() => show(null)}
-              />
-            )}
-          </article>
-        );
-      })}
+              )}
+            </article>
+          );
+        })}
+      </div>
       {open === "new" ? (
         <article className={`${CARD} p-4`}>
           <h3 className="mb-3 text-lg font-bold">A new child</h3>

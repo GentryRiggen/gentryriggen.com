@@ -1,4 +1,4 @@
-import { act, screen, within, waitFor } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   answer,
@@ -9,7 +9,9 @@ import {
   button,
   calls,
   open,
+  openQuestion,
   openRound,
+  ROW,
   press,
   setUp,
   tap,
@@ -35,12 +37,15 @@ describe("one round", () => {
       answers: [answer({ verdict: "close" })],
     });
     await openRound();
-    const card = screen.getByRole("article");
+    const card = await openQuestion();
     expect(card).toHaveTextContent("“he smelled it”");
-    expect(card).toHaveTextContent("Nearly, checked by Claude");
-    expect(card).toHaveTextContent("thinking 6 s");
-    expect(card).toHaveTextContent("Why: Names the bone.");
-    expect(card).toHaveTextContent("Right answer: he smelled the bone");
+    expect(card).toHaveTextContent("Nearly, 6 s to think");
+    expect(card).toHaveTextContent("Claude: Names the bone.");
+    expect(card).toHaveTextContent(/Right answer\s*he smelled the bone/);
+    expect(card).toHaveTextContent("Question 1 of 1");
+    expect(
+      within(card).getByRole("heading", { name: "Why did the dog bark?" })
+    ).toBeVisible();
     expect(within(card).getByRole("button", { name: /^Play/ })).toBeVisible();
   });
 
@@ -51,7 +56,7 @@ describe("one round", () => {
       answers: [answer({ words, reason: words })],
     });
     await openRound();
-    const card = screen.getByRole("article");
+    const card = await openQuestion();
     expect(card).toHaveTextContent(`“${words}”`);
     expect(card.querySelector("img, b")).toBeNull();
   });
@@ -78,6 +83,7 @@ describe("one round", () => {
       ],
     });
     await openRound();
+    await openQuestion();
     const list = screen.getByRole("list", { name: "The choices" });
     expect(
       within(list)
@@ -105,9 +111,8 @@ describe("one round", () => {
       ],
     });
     await openRound();
-    expect(
-      screen.getByText(/5 of 8 words matched \(an estimate\)/)
-    ).toBeVisible();
+    await openQuestion(/Read it back/);
+    expect(screen.getByText(/about 5 of 8 words matched/)).toBeVisible();
     expect(screen.getByText("Passage read to them")).toBeVisible();
     expect(screen.getByText(/recording is gone.*30 days/)).toBeVisible();
   });
@@ -129,6 +134,7 @@ describe("one round", () => {
         ],
       });
       await openRound();
+      await openQuestion();
       expect(screen.getByText(/the answer is lost/)).toBeVisible();
       expect(screen.getByText("Not checked")).toBeVisible();
     }
@@ -150,13 +156,14 @@ describe("one round", () => {
       ],
     });
     await openRound();
+    await openQuestion();
     expect(
       screen.getByText(/skipped.*microphone wasn’t working or.*understand/)
     ).toBeVisible();
-    expect(screen.queryByText(/thinking/)).toBeNull();
+    expect(screen.queryByText(/to think/)).toBeNull();
   });
 
-  it("folds what went well and opens what needs a look, worries first", async () => {
+  it("lists what needs them first, worries before anything, and why", async () => {
     world.stored = round({
       concerns: 1,
       items: [
@@ -177,28 +184,96 @@ describe("one round", () => {
       ],
     });
     await openRound();
-    expect(
-      screen
-        .getAllByRole("article")
-        .map((card) => [
-          card.id,
-          card.querySelector("button")?.getAttribute("aria-expanded"),
-        ])
-    ).toEqual([
-      ["question-q3", "true"],
-      ["question-q2", "true"],
-      ["question-q1", "false"],
-    ]);
+    const list = screen
+      .getAllByRole("listitem")
+      .map(({ textContent }) => textContent);
+    expect(list).toHaveLength(3);
+    expect(list[0]).toMatch(/^3\. .*Learned it.*Please look at this first$/);
+    expect(list[1]).toMatch(/^2\. .*You decide$/);
+    expect(list[2]).toMatch(/^1\. .*Knew it.*dog bark\?“he smelled it”$/);
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(button("2 still need you")).toBeVisible();
-    await press(/^Knew it/);
+    await press("Review 2 questions");
+    expect(document.querySelector("#question-q3")).toBeInTheDocument();
     await press("I’ve looked at this");
     expect(
-      await screen.findByRole("button", { name: "Approve" })
+      await screen.findByRole("button", { name: "Looked at" })
     ).toBeVisible();
     expect(calls("POST /parent/rounds/r1/seen")[0].body).toEqual({
       seenFlags: ["a3"],
     });
+    await press("Next one that needs you");
+    expect(document.querySelector("#question-q2")).toBeInTheDocument();
+    await press(/^Knew it/);
+    expect(button("Approve")).toBeVisible();
+    // Seen to, they stay where they were in the list, and say so.
+    await press("Robin’s round");
+    expect(
+      screen.getAllByRole("listitem").map(({ textContent }) => textContent)
+    ).toEqual([
+      expect.stringMatching(/^3\. .*Done$/),
+      expect.stringMatching(/^2\. .*Done$/),
+      expect.stringMatching(/^1\. /),
+    ]);
+  });
+
+  it("puts the steps in a line each, and what was said inside", async () => {
+    world.stored = round({
+      items: [item({ result: "learned" })],
+      answers: [
+        answer({ verdict: "unclear", words: "bow" }),
+        answer({ id: "a2", verdict: "wrong", words: "he was sad" }),
+        answer({
+          id: "a3",
+          stage: "lesson-0",
+          words: "a bone",
+          shown: { ...answer().shown, say: "What did he smell?" },
+        }),
+        answer({
+          id: "a4",
+          stage: "check-0",
+          shown: { ...answer().shown, say: "Why did the cat hide?" },
+        }),
+      ],
+    });
+    await openRound();
+    const card = await openQuestion();
+    // The answer to the question, not the last thing said.
+    expect(card).toHaveTextContent(/Robin’s answer\s*“he was sad”/);
+    expect(card).toHaveTextContent(/got a new question right after it/);
+    expect(card).toHaveTextContent("How it went (4 answers)");
+    expect(card).toHaveTextContent("The question, 2 tries");
+    expect(card).not.toHaveTextContent("What did he smell?");
+    await press(/^The lesson, part 1 of 3/);
+    expect(card).toHaveTextContent("What did he smell?");
+    expect(card).not.toHaveTextContent("Why did the cat hide?");
+  });
+
+  it("brings what must be listened to out of the lesson it was in", async () => {
+    world.stored = round({
+      toListen: 1,
+      items: [item({ result: "learned", listen: true })],
+      answers: [
+        answer({ verdict: "wrong" }),
+        answer({
+          id: "a2",
+          stage: "lesson-0",
+          words: "a mud",
+          verdict: "unclear",
+          isFlagged: true,
+          shown: { ...answer().shown, say: "What did he roll in?" },
+        }),
+      ],
+    });
+    await openRound();
+    const card = await openQuestion();
+    expect(card).toHaveTextContent("Please listen to this one");
+    expect(card).toHaveTextContent(
+      /The lesson, part 1 of 3: What did he roll in\?“a mud”/
+    );
+    await press("I’ve looked at this");
+    expect(
+      await screen.findByRole("button", { name: "Approve" })
+    ).toBeVisible();
   });
 });
 
@@ -219,28 +294,26 @@ it("shows a worry from a round that isn't finished, and lets it be marked", asyn
     ],
   });
   await open();
-  expect(await screen.findByText("Nobody has checked this one")).toBeVisible();
-  expect(screen.getByText(/isn't finished/)).toBeVisible();
-  expect(await screen.findByText("1 to look at first")).toBeVisible();
+  const worry = await screen.findByRole("button", {
+    name: /Nobody has checked this one/,
+  });
+  expect(worry).toHaveTextContent(/isn’t finished/);
+  await tap(worry);
+  expect(await screen.findByRole("article")).toHaveTextContent(
+    "Nobody has checked this one"
+  );
   await press("I’ve looked at this");
   // It stays where it is, with nothing left to press.
-  expect(
-    await screen.findByRole("button", { name: "Looked at" })
-  ).toBeVisible();
+  await press(/^Looked at$/);
   expect(screen.getByText("Nobody has checked this one")).toBeVisible();
-  // Its row below says so too.
-  await waitFor(() =>
-    expect(screen.queryByText("1 to look at first")).toBeNull()
-  );
-  await press("Looked at");
   expect(calls("POST /parent/rounds/r1/seen")).toHaveLength(1);
-  await press("Past");
-  await press("Waiting");
-  expect(await screen.findByText("Playing now")).toBeVisible();
+  await press("Robin’s round");
+  await press("All rounds");
+  expect(await screen.findByText("Still playing")).toBeVisible();
   expect(screen.queryByText("Nobody has checked this one")).toBeNull();
 });
 
-it("still shows a second worry after the first, and when they come back", async () => {
+it("shows every worry in a round, and another when they come back", async () => {
   const worry = (id: string, words: string) =>
     answer({ id, words, isFlagged: true, concern: "grown_up" });
   world.stored = round({
@@ -249,41 +322,31 @@ it("still shows a second worry after the first, and when they come back", async 
   });
   await open();
   await screen.findByText(/my tummy hurts/);
+  expect(screen.getByText(/I fell over/)).toBeVisible();
+  // Something else was opened on the phone meanwhile, and one more came in.
+  world.stored = {
+    ...world.stored,
+    concerns: 3,
+    answers: [...world.stored.answers, worry("a3", "are you there")],
+  };
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  await tap(await screen.findByText(/are you there/));
+  // All three are in the one question, and each is marked by itself.
+  await screen.findByRole("article");
   const [first, second] = screen.getAllByRole("button", { name: /looked at/ });
   await tap(first);
   await screen.findByRole("button", { name: "Looked at" });
   // The second tap of a double one, wherever it lands.
   await userEvent.click(second);
-  expect(calls("POST /parent/rounds/r1/seen").map(({ body }) => body)).toEqual([
-    { seenFlags: ["a1"] },
-  ]);
-  expect(screen.getByText(/my tummy/)).toBeVisible();
-  // Something else was opened on the phone meanwhile, and one more came in.
-  world.stored = {
-    ...world.stored,
-    concerns: 2,
-    answers: [...world.stored.answers, worry("a3", "are you there")],
-  };
-  act(() => void document.dispatchEvent(new Event("visibilitychange")));
-  expect(await screen.findByText(/are you there/)).toBeVisible();
-  expect(screen.getByText(/I fell over/)).toBeVisible();
-  // New ones come last, so nothing that was there has moved.
-  expect(
-    screen
-      .getAllByRole("article")
-      .map(({ textContent }) =>
-        ["tummy", "fell", "there"].find((word) => textContent!.includes(word))
-      )
-  ).toEqual(["tummy", "fell", "there"]);
-  expect(screen.getByText("Please look at this first")).toBeVisible();
+  expect(calls("POST /parent/rounds/r1/seen")).toHaveLength(1);
+  expect(screen.getByText("Only this one still needs you")).toBeVisible();
 });
 
 it("lists what is being played or was sent back last, to open and delete", async () => {
   world.stored = round({ status: "redo", sentAt: null });
   await open();
-  expect(await screen.findByText("Sent back")).toBeVisible();
-  expect(screen.queryByText("Playing now")).toBeNull();
-  await press(/Robin.*Open$/);
+  expect(await screen.findByText(/^Sent back/)).toBeVisible();
+  await press(ROW);
   expect(await screen.findByText(/is still playing this round/)).toBeVisible();
   await press("Delete this round");
   await press("Delete it");
@@ -293,10 +356,9 @@ it("lists what is being played or was sent back last, to open and delete", async
 it("says on its card what a round holds", async () => {
   world.stored = round({ concerns: 1, toListen: 2 });
   await open();
-  const card = await screen.findByRole("button", { name: /Open$/ });
-  expect(card).toHaveTextContent("1 to look at first");
-  expect(card).toHaveTextContent("2 to listen to");
-  expect(card).not.toHaveTextContent("decide");
+  const card = await screen.findByRole("button", { name: ROW });
+  expect(card).toHaveTextContent("1 knew it");
+  expect(card).toHaveTextContent("Needs you");
 });
 
 it("says when the day's limit cut a question off, and when an answer was lost", async () => {
@@ -317,11 +379,14 @@ it("says when the day's limit cut a question off, and when an answer was lost", 
     answers: [answer({ verdict: "wrong" }), lost],
   });
   await openRound();
-  const [cut, gone] = screen.getAllByRole("article");
-  expect(cut).toHaveTextContent(/day’s answers ran out/);
+  await press("Review 1 question");
+  expect(screen.getByRole("article")).toHaveTextContent(
+    /day’s answers ran out/
+  );
+  await press("The next question");
+  const gone = screen.getByRole("article");
   expect(gone).toHaveTextContent(/the answer is lost/);
   expect(gone).toHaveTextContent(/nothing to decide/);
-  expect(button("1 still needs you")).toBeVisible();
 });
 
 it("says what each go came to, for a question that sat one go out", async () => {
@@ -343,6 +408,7 @@ it("says what each go came to, for a question that sat one go out", async () => 
     ],
   });
   await openRound();
+  await openQuestion();
   expect(screen.getByText(/^First go/)).toHaveTextContent("First go: not yet");
   expect(screen.getByText(/^Second go/)).toHaveTextContent(
     "Second go: learned"

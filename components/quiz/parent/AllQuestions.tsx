@@ -13,14 +13,20 @@ import {
 } from "@/lib/quiz/client/parentWords";
 import type { Ask, Question, SkillId, Subject } from "@/lib/quiz/types";
 import { READING } from "../look";
-import { CARD, FIELD, LINE, SOFT } from "./look";
+import { CARD, FIELD, LINE, SOFT, TEXT_BUTTON } from "./look";
 import RightAnswer from "./RightAnswer";
 import { ChoiceList, PassageText, PictureTile } from "./ShownAsk";
 import { Fold, Heading, Pending } from "./ui";
 import { useLoad } from "./useLoad";
 
 /** Everything there is to ask, to skim before the children meet it. */
-export default function AllQuestions({ api }: { api: ParentApi }) {
+export default function AllQuestions({
+  api,
+  onBack,
+}: {
+  api: ParentApi;
+  onBack: () => void;
+}) {
   const { value, failure, again } = useLoad(
     useCallback(() => api.questions(), [api])
   );
@@ -38,7 +44,10 @@ export default function AllQuestions({ api }: { api: ParentApi }) {
     shown.some((one) => one.skill === id)
   );
   return (
-    <section className="space-y-5">
+    <section className="mx-auto max-w-2xl space-y-5">
+      <button type="button" onClick={onBack} className={TEXT_BUTTON}>
+        Back to Set up
+      </button>
       <div className="space-y-2.5">
         <Heading>All questions</Heading>
         <div className="flex gap-3">

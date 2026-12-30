@@ -139,8 +139,15 @@ export async function open() {
   act(() => world.emit({ uid: ADMIN_UID, email: "grown.up@example.test" }));
   await screen.findByRole("navigation", { name: "Pages" });
 }
+/** Robin's round in a list. A worry begins with "Robin," instead. */
+export const ROW = /^Robin(?!,)/;
 export async function openRound() {
   await open();
-  await userEvent.click(await screen.findByRole("button", { name: /Open$/ }));
+  await userEvent.click(await screen.findByRole("button", { name: ROW }));
   await screen.findByRole("heading", { name: "Robin’s round" });
+}
+/** From the round to one of its questions, by the words it was asked in. */
+export async function openQuestion(name: RegExp = /Why did the dog bark/) {
+  await press(name);
+  return screen.findByRole("article");
 }

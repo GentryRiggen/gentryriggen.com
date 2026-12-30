@@ -6,40 +6,45 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import type { ParentKid, ParentRound, RoundItem } from "@/lib/quiz/api";
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
 import {
   choose,
+  needOf,
   notYet,
-  pileOf,
   stillChosen,
   unsettled,
-  wentWords,
   type Choices,
-  type Pile,
+  type Need,
 } from "@/lib/quiz/client/parentReview";
 import {
   failureWords,
+  plural,
   whenWords,
   type Decided,
 } from "@/lib/quiz/client/parentWords";
+import { NextIcon } from "../icons";
 import { DISPLAY } from "../look";
 import DeleteRound from "./DeleteRound";
 import { NAME, SOFT, TEXT_BUTTON } from "./look";
+import { MarkRow, MarkWords } from "./Mark";
 import PickAgain from "./PickAgain";
-import QuestionCard, { cardId } from "./QuestionCard";
+import QuestionDetail from "./QuestionDetail";
+import QuestionList, { type Asked } from "./QuestionList";
 import ReviewBar from "./ReviewBar";
 import { isStray, LOOK_MS, moved } from "./stray";
-import { Heading, KidDot, Pending, Trouble } from "./ui";
+import { KidDot, Pending, Trouble } from "./ui";
 import { useAct } from "./useAct";
 import { useLoad } from "./useLoad";
 import { useSend } from "./useSend";
+import { useWide } from "./useWide";
 
 /** What has been chosen and not sent. It outlives this screen. */
 export interface Draft {
   choices: Choices;
-  /** For "Have another go". null: not picking. */
+  /** For "Send some back". null: not picking. */
   picked: string[] | null;
 }
 
@@ -51,9 +56,13 @@ export const draftKey = ({ id, sentAt }: ParentRound) => `${id}-${sentAt}`;
 interface RoundReviewProps {
   api: ParentApi;
   roundId: string;
+  /** The question that is open. null: the round itself. */
+  questionId: string | null;
   kids: ParentKid[];
   drafts: Readonly<Record<string, Draft>>;
   onDraft: (key: string, draft: Draft) => void;
+  /** From the round to a question, or with `isNext` from one to another. */
+  onQuestion: (questionId: string | null, isNext?: boolean) => void;
   /** Done with it, and what to say about that. */
   onDone: (said: string) => void;
   onBack: () => void;
@@ -96,48 +105,62 @@ export default function RoundReview(props: RoundReviewProps) {
     document.addEventListener("visibilitychange", back);
     return () => document.removeEventListener("visibilitychange", back);
   }, [again]);
-  return (
+  return value ? (
+    <Review
+      // Sent again since: other questions need looking at now.
+      key={`${draftKey(value.round)}-${value.round.status}-${value.round.turn}`}
+      {...props}
+      round={value.round}
+      trouble={trouble}
+      onTrouble={setTrouble}
+      onNewer={(round) => {
+        compare(round, true);
+        set({ round });
+      }}
+    />
+  ) : (
     <>
-      <button type="button" onClick={onBack} className={TEXT_BUTTON}>
-        Back
-      </button>
-      {value ? (
-        <Review
-          // Sent again since: other questions need looking at now.
-          key={`${draftKey(value.round)}-${value.round.status}-${value.round.turn}`}
-          {...props}
-          round={value.round}
-          trouble={trouble}
-          onTrouble={setTrouble}
-          onNewer={(round) => {
-            compare(round, true);
-            set({ round });
-          }}
-        />
-      ) : (
-        <Pending failure={failure} onAgain={again} />
-      )}
+      <BackTo onClick={onBack}>All rounds</BackTo>
+      <Pending failure={failure} onAgain={again} />
     </>
   );
 }
 
-const PILES: { pile: Pile; title: string; isOpen: boolean }[] = [
-  { pile: "worry", title: "Please look at this first", isOpen: true },
-  { pile: "decide", title: "You decide", isOpen: true },
-  { pile: "again", title: "Had another go", isOpen: true },
-  { pile: "not_yet", title: "Not yet", isOpen: true },
-  { pile: "unfinished", title: "Not finished", isOpen: true },
-  { pile: "well", title: "Went well", isOpen: false },
-  { pile: "unasked", title: "Not asked", isOpen: false },
-];
+function BackTo({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${TEXT_BUTTON} ${NAME} text-left no-underline!`}
+    >
+      <NextIcon className="-ml-1.5 size-5 rotate-180" />
+      {children}
+    </button>
+  );
+}
+
+const URGENCY: Record<Need, number> = { worry: 0, decide: 1, listen: 2 };
+/** Worries, then what to decide, then the rest as it was asked. */
+const inOrder = (a: Asked, b: Asked) =>
+  (a.need ? URGENCY[a.need] : 3) - (b.need ? URGENCY[b.need] : 3) ||
+  a.nth - b.nth;
 
 function Review({
   api,
   round,
+  questionId,
   kids,
   drafts,
   onDraft,
+  onQuestion,
   onDone,
+  onBack,
   trouble,
   onTrouble,
   onNewer,
@@ -153,45 +176,57 @@ function Review({
   const kid = kids.find(({ id }) => id === round.kidId);
   const name = kid?.name ?? "This child";
   const isWaiting = round.status === "waiting";
+  const isPlaying = round.status === "open" || round.status === "redo";
+  const isWide = useWide();
+  const seeing = useAct();
 
-  // Decided once, so nothing jumps away from under a finger.
-  const [piles] = useState(
+  // Settled once, so nothing jumps away from under a finger.
+  const [needs] = useState(
     () =>
       new Map(
         round.items.map((item) => [
           item.questionId,
-          pileOf(round, item, choices),
+          needOf(round, item, choices),
         ])
       )
   );
-  const seeing = useAct();
+  const asked: Asked[] = round.items
+    .filter((item) =>
+      round.answers.some((answer) => answer.questionId === item.questionId)
+    )
+    .map((item, i) => ({
+      item,
+      nth: i + 1,
+      need: needs.get(item.questionId) ?? null,
+    }));
+  const listed = [...asked].sort(inOrder);
+  const [first] = useState(listed[0]?.item.questionId ?? null);
+  // Side by side there is always one open; on a phone it is one or the other.
+  const wanted = questionId ?? (isWide ? first : null);
+  const open = asked.find(({ item }) => item.questionId === wanted) ?? null;
+  const openId = open?.item.questionId ?? null;
 
   const left = unsettled(round, choices);
-  const places = Array.from(
-    new Set([
-      ...left.answers.map(
-        (id) => round.answers.find((answer) => answer.id === id)!.questionId
-      ),
-      ...left.questions,
-    ])
-  );
-  // In the order they are on the page.
-  const nextPlace = PILES.flatMap(({ pile }) =>
-    round.items.filter(({ questionId }) => piles.get(questionId) === pile)
-  ).find(({ questionId }) => places.includes(questionId))?.questionId;
+  const places = listed
+    .map(({ item }) => item.questionId)
+    .filter(
+      (id) =>
+        left.questions.includes(id) ||
+        round.answers.some(
+          (answer) =>
+            answer.questionId === id && left.answers.includes(answer.id)
+        )
+    );
+  // After the one that is open, and from the top again after the last.
+  const at = listed.findIndex(({ item }) => item.questionId === openId);
+  const elsewhere = [...listed.slice(at + 1), ...listed.slice(0, at + 1)]
+    .map(({ item }) => item.questionId)
+    .filter((id) => id !== openId && places.includes(id));
 
-  const goTo = (questionId: string) => {
-    const card = document.getElementById(cardId(questionId));
-    if (!card) return;
-    const open = () =>
-      card
-        .querySelectorAll<HTMLElement>('button[aria-expanded="false"]')
-        .forEach((button) => button.click());
-    open();
-    // An answer to look at may be a fold further in.
-    requestAnimationFrame(open);
-    card.scrollIntoView?.({ block: "start" });
-    card.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+  const goTo = (id: string) => {
+    // A second tap meant for the list mustn't decide anything.
+    moved();
+    onQuestion(id, questionId !== null || isWide);
   };
 
   const change = (next: Partial<Draft>) => {
@@ -200,7 +235,7 @@ function Review({
   };
 
   // It has only just come under the finger, or an error has pushed it down.
-  useLayoutEffect(moved, [trouble]);
+  useLayoutEffect(moved, [trouble, openId]);
 
   const pick = (item: RoundItem, result: Decided) =>
     change({ choices: choose(round, choices, item, result) });
@@ -227,37 +262,74 @@ function Review({
     onTrouble,
     onNewer,
     onPicked: (next) => onDraft(key, { ...draft, picked: next }),
-    onLookAt: (questionId) => requestAnimationFrame(() => goTo(questionId)),
+    onLookAt: goTo,
     onDone,
   });
 
-  return (
+  const detail = open && (
+    <QuestionDetail
+      key={open.item.questionId}
+      round={round}
+      item={open.item}
+      name={name}
+      nth={open.nth}
+      total={asked.length}
+      need={open.need}
+      choices={choices}
+      canDecide={isWaiting}
+      isBusy={seeing.isBusy}
+      back={
+        !isWide && (
+          <BackTo onClick={() => onQuestion(null)}>{name}&rsquo;s round</BackTo>
+        )
+      }
+      onChoose={pick}
+      onSeen={markSeen}
+      onStep={(by) => goTo(asked[open.nth - 1 + by].item.questionId)}
+    />
+  );
+  const isAlone = open !== null && !isWide && !picked;
+
+  const list = (
     <div className="space-y-6">
-      {!isWaiting && trouble && (
-        // With no bar at the bottom to say it in. Always in sight.
-        <div className="sticky top-2 z-10">
-          <Trouble>{trouble}</Trouble>
-        </div>
-      )}
-      <header className="flex items-start gap-3">
+      <header className="flex items-start gap-3.5">
         {kid && <KidDot name={kid.name} color={kid.color} />}
-        <div>
-          <h2 className={`${DISPLAY} ${NAME} text-2xl leading-tight font-bold`}>
-            {name}&rsquo;s round
-          </h2>
-          <When round={round} />
-          <p>{wentWords(round, choices)}</p>
+        <div className="min-w-0 space-y-2">
+          <div>
+            <h2
+              className={`${DISPLAY} ${NAME} text-2xl leading-tight font-bold`}
+            >
+              {name}&rsquo;s round
+            </h2>
+            <When round={round} />
+          </div>
+          <MarkRow round={round} choices={choices} />
+          <p className="text-[0.95rem]">
+            <MarkWords round={round} choices={choices} />
+          </p>
         </div>
       </header>
-
-      {round.status === "open" || round.status === "redo" ? (
+      {isPlaying && (
         <p className={NAME}>
           {name} is still playing this round. You can look at what has come in,
           and decide the rest when it&rsquo;s finished.
         </p>
-      ) : null}
+      )}
+      <QuestionList
+        round={round}
+        asked={listed}
+        choices={choices}
+        openId={isWide ? openId : null}
+        onOpen={goTo}
+      />
+      <DeleteRound api={api} round={round} name={name} onDone={onDone} />
+    </div>
+  );
 
-      {picked ? (
+  let page;
+  if (picked) {
+    page = (
+      <div className="mx-auto max-w-2xl">
         <PickAgain
           round={round}
           name={name}
@@ -266,44 +338,47 @@ function Review({
           gone={gone}
           onPick={(next) => change({ picked: next })}
         />
-      ) : (
-        PILES.map(({ pile, title, isOpen }) => {
-          const items = round.items.filter(
-            ({ questionId }) => piles.get(questionId) === pile
-          );
-          return items.length === 0 ? null : (
-            <section key={pile} className="space-y-2.5">
-              <Heading>{title}</Heading>
-              {items.map((item) => (
-                <QuestionCard
-                  key={item.questionId}
-                  round={round}
-                  item={item}
-                  choices={choices}
-                  isOpenAtFirst={isOpen}
-                  canDecide={isWaiting}
-                  isBusy={seeing.isBusy}
-                  onChoose={pick}
-                  onSeen={markSeen}
-                />
-              ))}
-            </section>
-          );
-        })
-      )}
+      </div>
+    );
+  } else if (isWide) {
+    page = (
+      <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-8">
+        {list}
+        {detail}
+      </div>
+    );
+  } else {
+    page = detail ?? list;
+  }
 
-      {!picked && (
-        <DeleteRound api={api} round={round} name={name} onDone={onDone} />
+  return (
+    <div className="space-y-4">
+      {!isAlone && !picked && <BackTo onClick={onBack}>All rounds</BackTo>}
+      {!isWaiting && trouble && (
+        // With no bar at the bottom to say it in. Always in sight.
+        <div className="sticky top-2 z-10">
+          <Trouble>{trouble}</Trouble>
+        </div>
       )}
-
+      {page}
       {isWaiting && (
         <ReviewBar
+          round={round}
+          choices={choices}
           name={name}
           picked={picked}
           left={places.length}
+          next={
+            elsewhere.length === 0
+              ? null
+              : isAlone || (isWide && places.includes(openId ?? ""))
+                ? "Next one that needs you"
+                : `Review ${plural(elsewhere.length, "question")}`
+          }
+          isAlone={isAlone}
           trouble={trouble}
           isBusy={isBusy}
-          onNext={() => nextPlace && goTo(nextPlace)}
+          onNext={() => goTo(elsewhere[0])}
           onPicking={(isPicking) => {
             change({ picked: isPicking ? notYet(round, choices) : null });
             if (isPicking) window.scrollTo?.({ top: 0 });

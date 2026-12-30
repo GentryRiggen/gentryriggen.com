@@ -6,6 +6,7 @@ import type {
   RoundSummary,
 } from "../api";
 import type { Result } from "../round/machine";
+import type { SkillId } from "../types";
 import { RESULT_WORDS, type Decided } from "./parentWords";
 
 // What the review screen works out from a round, with nothing drawn.
@@ -77,35 +78,54 @@ export function unsettled(round: ParentRound, choices: Choices): Unsettled {
   };
 }
 
-export type Pile =
-  "worry" | "decide" | "again" | "not_yet" | "unfinished" | "well" | "unasked";
+/** Why a question is waiting for them: a worry always comes first. */
+export type Need = "worry" | "decide" | "listen";
 
-/** Where a question goes on the page: what needs the grown-up comes first. */
-export function pileOf(
+/** What this question still wants from the grown-up. null: nothing. */
+export function needOf(
   round: ParentRound,
   item: RoundItem,
   choices: Choices = {}
-): Pile {
+): Need | null {
   const flagged = round.answers.filter(
     (answer) =>
       answer.questionId === item.questionId && isUnseen(round, answer, choices)
   );
   if (flagged.some((answer) => answer.concern)) return "worry";
-  const result = finalResult(item, choices);
-  if (flagged.length > 0 || result === "needs_parent") return "decide";
-  if (result === null) {
-    const wasAnswered = round.answers.some(
-      ({ questionId }) => questionId === item.questionId
-    );
-    return wasAnswered ? "unfinished" : "unasked";
-  }
-  // What they were just asked again is why the round is back.
+  if (finalResult(item, choices) === "needs_parent") return "decide";
+  return flagged.length > 0 ? "listen" : null;
+}
+
+/** What they were just asked again is why a round is back. */
+export function wasAskedAgain(round: ParentRound, item: RoundItem): boolean {
   const latest = Math.max(0, ...round.answers.map(({ go }) => go));
-  const isBack = round.answers.some(
-    ({ questionId, go }) => questionId === item.questionId && go === latest
+  return (
+    latest > 0 &&
+    round.answers.some(
+      ({ questionId, go }) => questionId === item.questionId && go === latest
+    )
   );
-  if (latest > 0 && isBack) return "again";
-  return result === "not_yet" ? "not_yet" : "well";
+}
+
+const isMuddle = ({ verdict }: AnswerRecord) =>
+  verdict === "unclear" || verdict === "failed";
+
+/**
+ * The one try that says best how a question went: their last answer to the
+ * question itself, in the latest go. One that nobody could make out only
+ * stands for it when there is no other.
+ */
+export function mainAnswer(
+  answers: readonly AnswerRecord[]
+): AnswerRecord | null {
+  const last = answers[answers.length - 1];
+  if (!last) return null;
+  const go = answers.filter((answer) => answer.go === last.go);
+  const asked = go.filter(({ stage }) => stage === "ask");
+  const from = asked.length > 0 ? asked : go;
+  const clear = from.filter((answer) => !isMuddle(answer));
+  const pool = clear.length > 0 ? clear : from;
+  return pool[pool.length - 1];
 }
 
 export interface Step {
@@ -130,7 +150,7 @@ export function stepsOf(answers: readonly AnswerRecord[]): Step[] {
   return steps;
 }
 
-export function stepTitle(stage: string): string | null {
+export function stepTitle(stage: string): string {
   const [kind, n] = stage.split("-");
   if (kind === "prove") return "A second question, in case it was a guess";
   if (kind === "lesson") return `The lesson, part ${Number(n) + 1} of 3`;
@@ -139,7 +159,42 @@ export function stepTitle(stage: string): string | null {
       ? "A new question, after the lesson"
       : "Another new question";
   }
-  return null;
+  return "The question";
+}
+
+/**
+ * How the latest go went, in a sentence or two, so a result needs no working
+ * out. null: one try, which says it itself, or one that isn't over.
+ */
+export function storyOf(answers: readonly AnswerRecord[]): string | null {
+  const last = answers[answers.length - 1];
+  if (!last) return null;
+  const go = answers.filter((answer) => answer.go === last.go);
+  if (go.length < 2) return null;
+  const at = (stage: string) =>
+    go.filter((answer) => answer.stage.split("-")[0] === stage);
+  const isRight = (tries: AnswerRecord[]) =>
+    tries[tries.length - 1]?.verdict === "right";
+  const [asks, proofs, checks] = [at("ask"), at("prove"), at("check")];
+  const start = !isRight(asks)
+    ? "Didn’t get the question at first."
+    : proofs.length === 0
+      ? `Got it on try ${asks.length}.`
+      : isRight(proofs)
+        ? "Right, and right again on a second question, so it wasn’t a guess."
+        : "Right, but missed a second question, so it may have been a guess.";
+  if (at("lesson").length === 0) {
+    if (isRight(asks)) return start;
+    const isOver = last.verdict === "wrong" || last.verdict === "dont_know";
+    return isOver ? `Didn’t get it in ${asks.length} tries.` : null;
+  }
+  const end =
+    checks.length === 0
+      ? "Then had a lesson."
+      : isRight(checks)
+        ? "Then had a lesson, and got a new question right after it."
+        : "Then had a lesson, and still missed the new question after it.";
+  return `${start} ${end}`;
 }
 
 /** Answers nobody could make out are asked again this often. Then it's a miss. */
@@ -242,3 +297,25 @@ export const reviewOf = (
   seenFlags: round.seenFlags,
   then,
 });
+
+/** How often a skill was asked and what it came to, oldest first. */
+export type SkillHistory = Partial<Record<SkillId, Decided[]>>;
+
+/** One child's skills over their rounds, from what was settled in each. */
+export function skillHistory(
+  rounds: readonly RoundSummary[],
+  kidId: string
+): SkillHistory {
+  const history: SkillHistory = {};
+  const theirs = rounds
+    .filter((round) => round.kidId === kidId && !round.isDeleting)
+    .sort((a, b) => a.createdAt - b.createdAt);
+  for (const { items } of theirs) {
+    for (const item of items) {
+      const result = finalResult(item);
+      if (!item.skill || !result || result === "needs_parent") continue;
+      (history[item.skill] ??= []).push(result);
+    }
+  }
+  return history;
+}
