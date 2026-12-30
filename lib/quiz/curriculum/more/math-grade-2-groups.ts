@@ -1005,7 +1005,7 @@ export const GRADE_2_GROUPS: Question[] = [
             say: "Jonas has 28 cards, and his sister has 15 fewer. How many cards does she have?",
             expected: { kind: "number", value: 13 },
           },
-          hint: "Take away the ten first, and then the 5.",
+          hint: "First take away the ten, and then the 5.",
           answer: "13 cards. That's the hidden number.",
         },
         {
@@ -1013,7 +1013,7 @@ export const GRADE_2_GROUPS: Question[] = [
             say: "Jonas has 28 cards, and his sister has 13. How many cards is that together?",
             expected: { kind: "number", value: 41 },
           },
-          hint: "Go from 28 to 30 first. Then add what is left of the 13.",
+          hint: "First, go from 28 to 30. Then add what is left of the 13.",
           answer: "41 cards. It takes two steps, and he skipped the first one.",
         },
       ],
@@ -1127,7 +1127,7 @@ export const GRADE_2_GROUPS: Question[] = [
         },
         {
           ask: {
-            say: "It's 9 inches shorter, but let's take away 10 first. What is 48 take away 10?",
+            say: "It's 9 inches shorter, but first let's take away 10. What is 48 take away 10?",
             expected: { kind: "number", value: 38 },
           },
           hint: "One of the tens goes away, and the ones stay.",

@@ -322,7 +322,7 @@ export const GRADE_3_NUMBERS: Question[] = [
             say: "A tiny seesaw has 7 and 5 on one end, and 10 on the other end. How much more does the 10 need?",
             expected: { kind: "number", value: 2 },
           },
-          hint: "Work out 7 and 5 first.",
+          hint: "First, work out 7 and 5.",
           answer: "2. 7 and 5 make 12, and so do 10 and 2.",
         },
         {
@@ -338,7 +338,7 @@ export const GRADE_3_NUMBERS: Question[] = [
             say: "150 and 150 is on one end, and 280 is on the other end. How much more does the 280 need?",
             expected: { kind: "number", value: 20 },
           },
-          hint: "Work out 150 and 150 first.",
+          hint: "First, work out 150 and 150.",
           answer: "20. 150 and 150 make 300, and so do 280 and 20.",
         },
       ],

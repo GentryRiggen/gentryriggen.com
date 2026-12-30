@@ -1648,7 +1648,7 @@ export const GRADE_3_MEASURES_MUDDLES: Muddle[] = [
   {
     questionId: "word-problems-5-004",
     claim:
-      "I have 2 boxes of 9 shells, and 5 more shells in my hand. I want to know how many that is. I work out 2 times 9 first, and then I add 5.",
+      "I have 2 boxes of 9 shells, and 5 more shells in my hand. I want to know how many that is. First I work out 2 times 9, and then I add 5.",
     isRight: true,
     then: {
       say: "How many shells do I have?",

@@ -16,7 +16,7 @@ export const GRADE_1_NUMBERS: Question[] = [
     ]),
     otherWay:
       "Nell has 3 red beads and 3 blue beads. Which of these is the same number of beads?",
-    hint: "Work out 3 and 3 first. Then try the others, one at a time.",
+    hint: "First, work out 3 and 3. Then try the others, one at a time.",
     answer: "4 and 2. 3 and 3 make 6, and 4 and 2 make 6, too.",
     lesson: {
       open: "Different numbers can make the same amount. Let's find some of them.",
@@ -365,7 +365,7 @@ export const GRADE_1_NUMBERS: Question[] = [
     otherWay: "What is 14 take away 6?",
     expected: { kind: "number", value: 8 },
     sum: "14-6",
-    hint: "Take away 4 first, and stop for a rest. Then take away the others.",
+    hint: "First take away 4, and stop for a rest. Then take away the others.",
     answer:
       "8 grapes. Take away 4, and you are at 10. Take away 2 more, and you are at 8.",
     lesson: {
@@ -480,7 +480,7 @@ export const GRADE_1_NUMBERS: Question[] = [
             say: "4 and 3 is the same as 6 and how many more?",
             expected: { kind: "number", value: 1 },
           },
-          hint: "Work out 4 and 3 first. Then make the other side just as much.",
+          hint: "First, work out 4 and 3. Then make the other side just as much.",
           answer: "1. Now both sides are 7.",
         },
       ],

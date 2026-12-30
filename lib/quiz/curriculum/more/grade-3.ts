@@ -2212,7 +2212,7 @@ export const GRADE_3_QUESTIONS: Question[] = [
             say: "Another snail is on step 296, and it wants to get to step 304. How many steps is that?",
             expected: { kind: "number", value: 8 },
           },
-          hint: "Go up to 300 first, and then go on to 304. Put the two jumps together.",
+          hint: "First go up to 300, and then go on to 304. Put the two jumps together.",
           answer:
             "It is 8 steps. It takes 4 to get to 300, and 4 more to get to 304. When two numbers are close, counting up is the easy way.",
         },

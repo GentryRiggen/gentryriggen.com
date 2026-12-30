@@ -42,7 +42,7 @@ export const MULTIPLY_DIVIDE: Question[] = [
             picture: { kind: "array", rows: 4, columns: 6 },
             expected: { kind: "number", value: 24 },
           },
-          hint: "Go from 18 up to 20 first. Then add what is left of the 6.",
+          hint: "First, go from 18 up to 20. Then add what is left of the 6.",
           answer:
             "It is 24. Each row added the same amount, and that is what multiplying does.",
         },

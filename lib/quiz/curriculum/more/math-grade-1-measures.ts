@@ -151,7 +151,7 @@ export const GRADE_1_MEASURES: Question[] = [
             say: "Now what is 2 and 2 and 1?",
             expected: { kind: "number", value: 5 },
           },
-          hint: "Do 2 and 2 first.",
+          hint: "First, do 2 and 2.",
           answer: "5. 2 and 2 is 4, and 1 more is 5.",
         },
         {
@@ -159,7 +159,7 @@ export const GRADE_1_MEASURES: Question[] = [
             say: "What is 5 and 2 and 5?",
             expected: { kind: "number", value: 12 },
           },
-          hint: "Do 5 and 5 first.",
+          hint: "First, do 5 and 5.",
           answer:
             "12. 5 and 5 is 10, and 2 more is 12. You can start with any two of them.",
         },

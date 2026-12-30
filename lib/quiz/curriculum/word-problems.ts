@@ -98,7 +98,7 @@ export const WORD_PROBLEMS: Question[] = [
             picture: { kind: "array", rows: 3, columns: 8 },
             expected: { kind: "number", value: 24 },
           },
-          hint: "Go from 16 up to 20 first. Then add what is left of the 8.",
+          hint: "First, go from 16 up to 20. Then add what is left of the 8.",
           answer: "Now there are 24 rocks. 3 boxes of 8 is 24.",
         },
         {
