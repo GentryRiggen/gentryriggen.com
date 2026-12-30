@@ -102,7 +102,7 @@ export default function InkPicker({
               </button>
             ))}
           </div>
-          {children && <div className="mt-6">{children}</div>}
+          {children && <div className="mt-6 dunno-wide:mt-1">{children}</div>}
         </div>
       </div>
       <Floor className={`pt-4 ${EDGES}`}>

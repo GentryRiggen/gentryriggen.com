@@ -225,10 +225,10 @@ test("typing is always there, and stays from question to question", async ({
 test("speaks with its own voice, word by word, and leaves the iPad's alone", async ({
   page,
 }) => {
-  const { say, passage } = QUESTIONS.find((q) => q.passage && !q.hearFirst)!;
+  const { say } = QUESTIONS.find((q) => !q.passage && !q.choices)!;
   await stubDunno(page, {
     hasClips: true,
-    round: view({ ask: { ...ASKS.dog, say, passage } }),
+    round: view({ ask: { ...ASKS.dog, say, passage: undefined } }),
   });
   await page.goto("/dunno");
   // The browser that comes with Playwright may have no AAC at all.

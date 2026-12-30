@@ -42,14 +42,14 @@ export default function VoicePick({ kidId, voice }: VoicePickProps) {
           onClick={() => {
             if (!isStray()) pick(id);
           }}
-          className={`${SLAB} relative isolate flex min-h-15 items-center gap-2.5 px-4 text-lg font-bold sm:px-6 sm:text-2xl dunno-low:sm:text-lg ${
+          className={`${SLAB} relative isolate flex min-h-15 items-center gap-1.5 px-3 text-base font-bold whitespace-nowrap sm:gap-2.5 sm:px-6 sm:text-2xl dunno-low:sm:text-lg ${
             id === picked ? "text-dunno-ink" : "text-dunno-line"
           }`}
         >
           {id === picked && (
             <Drawn fill="fill-dunno-page" pen={5} corner={20} />
           )}
-          <SpeakerIcon className="size-7 shrink-0" />
+          <SpeakerIcon className="size-6 shrink-0 sm:size-7" />
           {CAST[id].label}
           {id === picked && <TickIcon className="size-5 shrink-0" />}
         </button>
