@@ -8,6 +8,7 @@ import type {
   ParentApi,
 } from "@/lib/quiz/client/parentApi";
 import { skillHistory } from "@/lib/quiz/client/parentReview";
+import { setHistory } from "@/lib/quiz/client/parentSets";
 import {
   failureWords,
   levelLine,
@@ -26,6 +27,7 @@ import {
   TEXT_BUTTON,
 } from "./look";
 import KidSkills from "./KidSkills";
+import SetProgress from "./SetProgress";
 import SureToDelete from "./SureToDelete";
 import { ErrorLine, Heading, KidDot, Pending, Told } from "./ui";
 import { useAct } from "./useAct";
@@ -161,12 +163,17 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
               {!to && !kid.isDeleting && (
                 <div className={`mt-4 border-t pt-4 ${LINE}`}>
                   {past.value ? (
-                    <KidSkills
-                      api={api}
-                      kid={kid}
-                      history={historyOf(kid.id)}
-                      onChanged={onChanged}
-                    />
+                    <>
+                      <KidSkills
+                        api={api}
+                        kid={kid}
+                        history={historyOf(kid.id)}
+                        onChanged={onChanged}
+                      />
+                      <SetProgress
+                        sets={setHistory(past.value.rounds, kid.id)}
+                      />
+                    </>
                   ) : (
                     <Pending failure={past.failure} onAgain={past.again} />
                   )}

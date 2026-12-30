@@ -8,6 +8,8 @@ import {
 } from "../../lib/quiz/client/__tests__/parentFixtures";
 import { SKILL_IDS } from "../../lib/quiz/client/parentWords";
 import { LOCAL_PORT } from "../../lib/quiz/localPort";
+import type { ParentSet } from "../../lib/quiz/sets";
+import { answerSets, type SetsStub } from "./dunnoSetsStub";
 
 /**
  * Stand-ins for the quiz's function and for Google's sign-in, so /dunno/parent
@@ -188,7 +190,7 @@ export const goodRound = (change: Partial<ParentRound> = {}): ParentRound => {
   });
 };
 
-export interface ParentStub {
+export interface ParentStub extends SetsStub {
   round: ParentRound;
   reviews: Review[];
   /** What was changed about a child, one call at a time. */
@@ -234,11 +236,13 @@ export async function stubParent(
     round: start = madeUpRound(),
     kids: startKids = KIDS,
     past = [],
+    sets = [],
   }: {
     round?: ParentRound;
     kids?: { id: string }[];
     /** Rounds approved before. */
     past?: ParentRound[];
+    sets?: ParentSet[];
   } = {}
 ): Promise<ParentStub> {
   let kids = startKids;
@@ -250,6 +254,9 @@ export async function stubParent(
     clips: [],
     isTooOld: false,
     others: [],
+    sets,
+    saved: [],
+    draftMs: 0,
   };
 
   await page.route(
@@ -272,7 +279,7 @@ export async function stubParent(
     }
   );
 
-  await page.route(`http://127.0.0.1:${LOCAL_PORT}/**`, (route) => {
+  await page.route(`http://127.0.0.1:${LOCAL_PORT}/**`, async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") {
       return route.fulfill({ status: 204, headers: CORS });
@@ -285,6 +292,14 @@ export async function stubParent(
     if (!authorization) return reply({ error: "sign_in" }, 401);
     if (stub.isTooOld) return reply({ error: "sign_in_again" }, 401);
     const { round: now } = stub;
+    const isJson = request.headers()["content-type"] === "application/json";
+    const ofSets = await answerSets(
+      stub,
+      request.method(),
+      pathname,
+      isJson ? request.postDataJSON() : null
+    );
+    if (ofSets) return reply(ofSets);
     switch (call) {
       case "GET /parent/kids":
         return reply({ kids });
@@ -299,6 +314,17 @@ export async function stubParent(
         return reply({
           rounds: [...(now.status === "approved" ? [now] : []), ...past],
         });
+      case "GET /parent/questions":
+        return reply({ questions: [] });
+      case "GET /parent/notes":
+        return reply({ notes: [] });
+      case "GET /parent/try/warm":
+        return reply({});
+      case "POST /parent/try/deal": {
+        const { set } = request.postDataJSON() as { set?: string };
+        const from = stub.sets.find(({ id }) => id === set)?.questions ?? [];
+        return reply({ questionIds: from.map(({ id }) => id) });
+      }
       case "GET /parent/rounds/r1":
         return reply({ round: now });
       case "PATCH /parent/kids/robin": {

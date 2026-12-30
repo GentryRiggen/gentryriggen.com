@@ -6,8 +6,9 @@ export const TABS = [
   // Links to it are older than its name.
   ["rounds", "Today"],
   ["children", "Children"],
+  ["sets", "Sets"],
   ["try", "Practice"],
-  ["setup", "Set up"],
+  ["setup", "More"],
 ] as const;
 
 export type Tab = (typeof TABS)[number][0];
@@ -15,6 +16,8 @@ export type Tab = (typeof TABS)[number][0];
 export type Place =
   | { at: Exclude<Tab, "try"> | "questions" }
   /** null: a round as it would be dealt, or the first child. */
+  | { at: "set"; id: string }
+  /** `question`: or a whole set, as parentSets.ts has it. */
   | { at: "try"; question: string | null; kid: string | null }
   | { at: "round"; id: string; question: string | null };
 
@@ -25,6 +28,7 @@ export function placeOf(hash: string): Place {
   if (at === "round" && isId(id)) {
     return { at, id, question: isId(question) ? question : null };
   }
+  if (at === "set" && isId(id)) return { at, id };
   if (at === "try") {
     return {
       at,
@@ -44,6 +48,8 @@ function hashOf(place: Place): string {
   switch (place.at) {
     case "round":
       return [place.at, place.id, place.question].filter(Boolean).join("/");
+    case "set":
+      return `${place.at}/${place.id}`;
     case "try":
       return [place.at, place.question, place.question && place.kid]
         .filter(Boolean)

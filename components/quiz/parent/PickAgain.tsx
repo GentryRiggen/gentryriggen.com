@@ -2,7 +2,8 @@
 
 import type { ParentRound } from "@/lib/quiz/api";
 import { finalResult, type Choices } from "@/lib/quiz/client/parentReview";
-import { RESULT_WORDS, SKILL_NAMES } from "@/lib/quiz/client/parentWords";
+import { titleOf } from "@/lib/quiz/client/parentSets";
+import { RESULT_WORDS } from "@/lib/quiz/client/parentWords";
 import { TickIcon } from "../icons";
 import { READING } from "../look";
 import { CARD, NAME, SOFT } from "./look";
@@ -72,9 +73,7 @@ export default function PickAgain({
                 </span>
                 <span className="min-w-0">
                   <span className={`${READING} block leading-snug font-bold`}>
-                    {asked ??
-                      (item.skill && SKILL_NAMES[item.skill]?.name) ??
-                      "A question"}
+                    {asked ?? titleOf(item) ?? "A question"}
                   </span>
                   <span
                     className={`mt-0.5 flex items-center gap-1.5 text-sm ${SOFT}`}

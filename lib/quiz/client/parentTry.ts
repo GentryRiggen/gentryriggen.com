@@ -8,9 +8,11 @@ import type {
   TryView,
 } from "../api";
 import type { Stage } from "../round/machine";
-import type { Ask, Levels, Question } from "../types";
+import type { SetInvite } from "../sets";
+import type { Ask, Levels, PlainQuestion, Question } from "../types";
 import { newClientId, type Failure, type QuizApi } from "./api";
 import type { ParentApi, ParentFailure, ParentReply } from "./parentApi";
+import { isOurs, type TryQuestion } from "./parentSets";
 import { gradeOf, SKILL_NAMES } from "./parentWords";
 
 // A round the grown-up plays to try things. Where it has got to is only ever
@@ -90,7 +92,15 @@ export interface Part {
 }
 
 /** Every part of a question that a child may get to. */
-export function partsOf(question: Question): Part[] {
+export function partsOf(question: Question | PlainQuestion): Part[] {
+  if (!isOurs(question)) {
+    const { answer, otherWay } = question;
+    const again = { ...question, say: otherWay };
+    return [
+      { title: "The question", stage: START, ask: question, answer },
+      { title: "Once more", stage: { at: "recall" }, ask: again, answer },
+    ];
+  }
   const { prove, lesson, checks, answer } = question;
   const isTapped = question.expected.kind === "tap";
   return [
@@ -136,18 +146,27 @@ export function isAtPart(stage: Stage, part: Part): boolean {
   return other.at === stage.at;
 }
 
+const isFrom = (question: TryQuestion, setId: string) =>
+  !isOurs(question) && question.setId === setId;
+
 /**
- * Another question in place of `old`: of its subject and of this child's
- * grades, as far as there are any left that aren't in `not`.
+ * Another question in place of `old`: of its set, or of its subject and of this
+ * child's grades, as far as there are any left that aren't in `not`.
  */
 export function rollOne(
-  questions: readonly Question[],
+  questions: readonly TryQuestion[],
   levels: Levels,
-  old: Question | undefined,
+  old: TryQuestion | undefined,
   not: readonly string[],
   random: () => number = Math.random
-): Question | null {
-  const left = questions.filter(({ id }) => !not.includes(id));
+): TryQuestion | null {
+  const pick = <T>(from: readonly T[]) =>
+    from.length > 0 ? from[Math.floor(random() * from.length)] : null;
+  const unseen = questions.filter(({ id }) => !not.includes(id));
+  if (old && !isOurs(old)) {
+    return pick(unseen.filter((one) => isFrom(one, old.setId)));
+  }
+  const left = unseen.filter(isOurs);
   const subject = old && SKILL_NAMES[old.skill].subject;
   const theirs = left.filter(({ skill, level }) => {
     const at = levels[skill];
@@ -157,7 +176,7 @@ export function rollOne(
     ({ skill }) => SKILL_NAMES[skill].subject === subject
   );
   const from = [alike, theirs, left].find((list) => list.length > 0);
-  return from ? from[Math.floor(random() * from.length)] : null;
+  return pick(from ?? []);
 }
 
 /** The ones that weren't known outright, to have again. All, if there are none. */
@@ -221,12 +240,17 @@ function roundOf({ view, isApproved }: Played): RoundView {
 
 /**
  * Stands in for the function, so that the children's app runs just as it is
- * with nothing of it kept. `idsFor`: the questions of a new round.
+ * with nothing of it kept. `idsFor`: the questions of a new round, or of one of
+ * a set. `setsFor`: what a grown-up has made for them.
  */
 export function createPractice(
   api: TryCalls,
   kids: readonly Kid[],
-  idsFor: (kidId: string) => Promise<ParentReply<{ questionIds: string[] }>>
+  idsFor: (
+    kidId: string,
+    set?: string
+  ) => Promise<ParentReply<{ questionIds: string[] }>>,
+  setsFor: (kidId: string) => SetInvite[] = () => []
 ): Practice {
   let byKid: ByKid = {};
   const listeners = new Set<() => void>();
@@ -268,14 +292,15 @@ export function createPractice(
     color: async () => ({ ok: false, why: "not_allowed" }),
     async round(kidId) {
       const played = byKid[kidId];
-      return { ok: true, value: { round: played ? roundOf(played) : null } };
+      const round = played ? roundOf(played) : null;
+      return { ok: true, value: { round, sets: setsFor(kidId) } };
     },
-    async start(kidId) {
+    async start(kidId, set) {
       const now = byKid[kidId];
       const open = now && !now.isApproved ? roundOf(now) : null;
       // One that is over never stops them playing another.
       if (open?.ask) return { ok: true, value: { round: open } };
-      const ids = await idsFor(kidId);
+      const ids = await idsFor(kidId, set);
       if (!ids.ok) return fail(ids);
       const made = await go(
         kidId,

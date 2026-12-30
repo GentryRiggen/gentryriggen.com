@@ -17,6 +17,24 @@ nothing about any child goes in it.
 - **Speed and memory at Google**: the first answer after a quiet spell, and staying under 8 GB (`functions/quiz/src/budget.ts`). Each spoken answer keeps how long it took (`hearMs`).
 - **A second look at the answer keys** by another model: `node scripts/quiz/run.mjs blind-check` (about $2.60, never more than $27.96).
 
+## Sets a grown-up makes (release 5)
+
+Not tried yet, as there is no key where it was built:
+
+- **Claude has never drafted a set for real.** Look at how good the questions are, whether most of them ask for understanding, and whether 10 are written within the 95 seconds there are (`DRAFT_MS`, `functions/quiz/src/budget.ts`). Try a topic it should turn down, too.
+- **The second look** (`draftSet.ts`): whether it marks what is wrong, and not half of what is right.
+- **A long wait on a real iPhone.** Safari may cut a request off after a minute, and a locked phone does. The page then looks for the draft instead (`useSetWork.ts`). That is only tested with a made-up function.
+
+Known limits:
+
+- The children's first screen has to offer them: it gets `sets`, and `start(kidId, set)` plays one.
+- A set is one round at a time, five questions of it. A set of ten takes two.
+- A day has 20 drafts, and "Another one instead" is one of them.
+- What Claude refuses is up to Claude. By code only a phone number or an email address is stopped.
+- A set in a child's round stays as it was until the round is over, also when it is deleted.
+- Changes that aren't saved are lost when the page is closed. A draft from Claude isn't: it waits under Sets.
+- Families can't share sets yet.
+
 ## Later features
 
 - More on progress. Children shows each skill's last five results; it doesn't show levels over time, or which questions were missed.

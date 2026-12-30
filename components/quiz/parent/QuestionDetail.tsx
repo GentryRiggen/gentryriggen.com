@@ -11,11 +11,8 @@ import {
   type Choices,
   type Need,
 } from "@/lib/quiz/client/parentReview";
-import {
-  RESULT_WORDS,
-  SKILL_NAMES,
-  type Decided,
-} from "@/lib/quiz/client/parentWords";
+import { titleOf } from "@/lib/quiz/client/parentSets";
+import { RESULT_WORDS, type Decided } from "@/lib/quiz/client/parentWords";
 import { NextIcon } from "../icons";
 import { READING } from "../look";
 import Decide from "./Decide";
@@ -142,9 +139,7 @@ export default function QuestionDetail({
       <div className={CARD}>
         <div className="space-y-3 p-4 sm:p-5">
           <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.95rem]">
-            <span className={SOFT}>
-              {(item.skill && SKILL_NAMES[item.skill]?.name) ?? "A question"}
-            </span>
+            <span className={SOFT}>{titleOf(item) ?? "A question"}</span>
             {result && (
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Mark result={result} />

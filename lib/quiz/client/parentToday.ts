@@ -2,6 +2,7 @@ import type { CheckResult, RoundItem, RoundSummary } from "../api";
 import type { Result } from "../round/machine";
 import type { SkillId } from "../types";
 import { finalResult } from "./parentReview";
+import { titleOf } from "./parentSets";
 import { plural, SKILL_NAMES } from "./parentWords";
 
 // What the front page makes of a round, with nothing drawn.
@@ -23,14 +24,16 @@ const TO_TALK_ABOUT: Partial<Record<Result, number>> = {
 const NEVER: readonly SkillId[] = ["read-aloud", "word-reading"];
 
 /** Whether it makes sense to somebody who hasn't read the story. */
-const standsAlone = (skill: SkillId) =>
-  skill === "vocabulary" || SKILL_NAMES[skill]?.subject !== "reading";
+const standsAlone = ({ skill }: RoundItem) =>
+  skill === null ||
+  skill === "vocabulary" ||
+  SKILL_NAMES[skill]?.subject !== "reading";
 
 /** The one thing to ask about at dinner. null: nothing in it is any good. */
 export function askTonight({ items, best }: RoundSummary): AskTonight | null {
   const ranks = (item: RoundItem) => [
     TO_TALK_ABOUT[finalResult(item)!]!,
-    standsAlone(item.skill!) ? 0 : 1,
+    standsAlone(item) ? 0 : 1,
     // They can hear that one already.
     item.about === best?.about ? 1 : 0,
   ];
@@ -40,8 +43,7 @@ export function askTonight({ items, best }: RoundSummary): AskTonight | null {
       return (
         item.about &&
         item.page &&
-        item.skill &&
-        !NEVER.includes(item.skill) &&
+        (item.set || (item.skill && !NEVER.includes(item.skill))) &&
         result !== null &&
         result in TO_TALK_ABOUT
       );
@@ -56,11 +58,13 @@ export function askTonight({ items, best }: RoundSummary): AskTonight | null {
 /** Longer than this, and the iPad was put down in the middle. */
 const LONGEST_MIN = 60;
 
-/** "5 questions · 9 min", as far as it is known. */
+/** "5 questions · 9 min", as far as it is known, after the set they are from. */
 export function lengthWords({ items, tookMs }: RoundSummary): string {
+  const set = items[0]?.set && titleOf(items[0]);
   const asked = items.filter((item) => item.result !== null).length;
   const minutes = tookMs ? Math.max(1, Math.round(tookMs / 60_000)) : null;
   return [
+    ...(set ? [set] : []),
     plural(asked, "question"),
     ...(minutes !== null && minutes <= LONGEST_MIN ? [`${minutes} min`] : []),
   ].join(" · ");

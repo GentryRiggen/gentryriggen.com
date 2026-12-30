@@ -62,19 +62,19 @@ describe("children and iPads", () => {
     expect(card).toHaveTextContent(/Not asked yet: Word reading/);
   });
 
-  it("opens every question from Set up, and goes back there", async () => {
+  it("opens every question from More, and goes back there", async () => {
     await open();
-    await press("Set up");
+    await press("More");
     await press("See all questions");
     expect(await screen.findByText("0 questions")).toBeVisible();
-    await press("Back to Set up");
+    await press("Back to More");
     expect(button("See all questions")).toBeVisible();
   });
 
   it("lists each question with its right answer, and the rest inside", async () => {
     world.questions = [HENS];
     await open();
-    await press("Set up");
+    await press("More");
     await press("See all questions");
     const row = await screen.findByRole("button", { name: /How many hens/ });
     expect(row).toHaveTextContent("Right answer: 7");
@@ -143,7 +143,7 @@ describe("children and iPads", () => {
 
   it("shows the six digits and how long they last, and unpairs", async () => {
     await open();
-    await press("Set up");
+    await press("More");
     await userEvent.click(
       await screen.findByRole("button", { name: "Pair an iPad" })
     );

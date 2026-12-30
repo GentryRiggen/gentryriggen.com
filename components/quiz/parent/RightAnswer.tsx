@@ -43,8 +43,10 @@ export default function RightAnswer({
       : null;
   const targets =
     expected?.kind === "readAloud" ? (expected.targets ?? []) : undefined;
-  // What is said about a reading only says the passage over again.
-  const more = targets ? null : answer;
+  // What is said about a reading only says the passage over again, and a
+  // grown-up's own answer may be all there is.
+  const isOver = targets || answer?.replace(/[.!]$/, "") === words;
+  const more = isOver ? null : answer;
   if (!words && !more && !targets?.length) return null;
   return (
     <div className={`text-[0.95rem] leading-snug ${isBig ? "space-y-2" : ""}`}>

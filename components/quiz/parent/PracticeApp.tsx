@@ -8,8 +8,8 @@ import type { Practice } from "@/lib/quiz/client/parentTry";
 import { createRecorder } from "@/lib/quiz/client/recorder";
 import type { RoundStore } from "@/lib/quiz/client/roundStore";
 import type { Voice } from "@/lib/quiz/client/speech";
+import type { TryQuestion } from "@/lib/quiz/client/parentSets";
 import { climbsInMemory } from "@/lib/quiz/games/ledges/saved";
-import type { Question } from "@/lib/quiz/types";
 import Quiz, { type Masquerade, type Shown } from "../Quiz";
 import PracticeTools from "./PracticeTools";
 
@@ -25,7 +25,7 @@ interface PracticeAppProps {
   api: ParentApi;
   voice: Voice;
   kids: ParentKid[];
-  questions: Question[];
+  questions: TryQuestion[];
   masked: Masked;
   /** Another question in place of that one. null: there is none. */
   onRoll: (old: string, all: readonly string[]) => string | null;

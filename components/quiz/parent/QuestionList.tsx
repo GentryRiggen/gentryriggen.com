@@ -9,11 +9,8 @@ import {
   type Choices,
   type Need,
 } from "@/lib/quiz/client/parentReview";
-import {
-  RESULT_WORDS,
-  saidWords,
-  SKILL_NAMES,
-} from "@/lib/quiz/client/parentWords";
+import { titleOf } from "@/lib/quiz/client/parentSets";
+import { RESULT_WORDS, saidWords } from "@/lib/quiz/client/parentWords";
 import { READING } from "../look";
 import { CARD, LINE, NEEDS, PILL, SETTLED, SOFT, WORRY } from "./look";
 import Mark from "./Mark";
@@ -139,7 +136,7 @@ function Row({
           className={`flex flex-wrap items-baseline justify-between gap-x-3 text-sm ${SOFT}`}
         >
           <span>
-            {nth}. {(item.skill && SKILL_NAMES[item.skill]?.name) ?? "Question"}
+            {nth}. {titleOf(item) ?? "Question"}
           </span>
           {result && result !== "needs_parent" && (
             <span className="font-semibold">{RESULT_WORDS[result]}</span>
@@ -164,9 +161,7 @@ function Row({
 /** Nothing to open, so they take no more room than a line. */
 function Unasked({ round, items }: { round: ParentRound; items: RoundItem[] }) {
   const isPlaying = round.status === "open" || round.status === "redo";
-  const names = items.map(
-    ({ skill }) => (skill && SKILL_NAMES[skill]?.name) ?? "A question"
-  );
+  const names = items.map((item) => titleOf(item) ?? "A question");
   const isAllGone = items.every(({ isGone }) => isGone);
   return (
     <section className={`text-[0.95rem] ${SOFT}`}>

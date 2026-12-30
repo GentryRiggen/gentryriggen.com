@@ -396,3 +396,65 @@ test("fits a phone and an iPad", { tag: "@smoke" }, async ({ page }) => {
     await expect(button(page, "Send some back")).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("a set is asked for, checked, changed and given, and only then", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const stub = await stubParent(page, { round: goodRound() });
+  stub.draftMs = 1_500;
+  await page.goto("/dunno/parent");
+  await typePassword(page);
+  await button(page, "Sets").click();
+  await button(page, "Our trip to the lighthouse museum").click();
+  await button(page, "Write 5 questions").click();
+  await expect(page.getByLabel("Writing your set")).toBeVisible();
+  await expect(page.getByText("Check this one")).toHaveCount(1);
+  const isTooWide = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth
+  );
+  expect(isTooWide).toBe(false);
+  await look(page);
+
+  // The marked one comes into sight, and nothing is given.
+  await button(page, "Give it to Robin").click();
+  await expect(page.getByText("Check this one")).toBeInViewport();
+  expect(stub.saved).toHaveLength(0);
+  await look(page);
+  await page
+    .getByRole("article", { name: "Question 3" })
+    .getByRole("button", { name: "Another one instead" })
+    .click();
+  await expect(page.getByText(/painted in stripes/)).toBeVisible();
+  await look(page);
+  await button(page, "Leave out question 5").click();
+  await look(page);
+  await button(page, "Change question 1").click();
+  await page.getByLabel("Question", { exact: true }).fill("Why is it so tall?");
+  await button(page, "Done").click();
+  await look(page);
+  await button(page, "Give it to Robin").dblclick();
+  await expect(page.getByText(/Robin has “Lighthouses” now/)).toBeVisible();
+  expect(stub.saved).toHaveLength(1);
+  expect(stub.saved[0].questions.map(({ say }) => say)).toEqual([
+    "Why is it so tall?",
+    expect.stringMatching(/^How does a sailor/),
+    expect.stringMatching(/painted in stripes/),
+    expect.stringMatching(/^What did a lighthouse keeper/),
+  ]);
+
+  // What they typed is on their phone only while the page is open.
+  const kept = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(kept).not.toMatch(/lighthouse|robin/i);
+
+  await look(page);
+  await button(page, /^Lighthouses/).click();
+  await button(page, "Try it yourself").click();
+  await expect(
+    page.getByRole("heading", { name: "From your set" })
+  ).toBeVisible();
+  await expect(page.getByText("Why is it so tall?")).toBeVisible();
+  expect(errors).toEqual([]);
+  expect(stub.others).toEqual([]);
+});

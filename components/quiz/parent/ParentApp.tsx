@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import AdminGate from "@/components/admin/AdminGate";
 import SignInForm from "@/components/admin/SignInForm";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
@@ -16,8 +22,11 @@ import {
   createParentSession,
   type ParentSession,
 } from "@/lib/quiz/client/parentSession";
+import { newClientId } from "@/lib/quiz/client/api";
+import { tryingAll } from "@/lib/quiz/client/parentSets";
 import { PARENT_VERSION } from "@/lib/quiz/client/parentVersion";
 import { QUIZ_NAME } from "@/lib/quiz/name";
+import type { ParentSet } from "@/lib/quiz/sets";
 import { dunnoDisplay, dunnoReading } from "../fonts";
 import { DISPLAY } from "../look";
 import AllQuestions from "./AllQuestions";
@@ -27,11 +36,14 @@ import OpenOnPhone from "./OpenOnPhone";
 import { ClipsContext } from "./PlayButton";
 import RoundReview, { draftKey, type Draft } from "./RoundReview";
 import Rounds from "./Rounds";
+import SetPage from "./SetPage";
+import Sets from "./Sets";
 import SetUp from "./SetUp";
 import TryOut from "./TryOut";
 import { Heading, Pending, Told } from "./ui";
 import { useLoad } from "./useLoad";
 import { useBack } from "./useBack";
+import { useSetWork } from "./useSetWork";
 import { TABS, tabPlace, usePlace, type Place } from "./usePlace";
 
 const SIGN_IN_LOOK = {
@@ -167,11 +179,30 @@ function SignedIn() {
   );
 }
 
+/** Before the first question of their own. The function hears of it on saving. */
+const emptySet = (id: string, kidId: string): ParentSet => ({
+  id,
+  title: "",
+  topic: "",
+  kidIds: [kidId],
+  status: "draft",
+  version: 0,
+  createdAt: Date.now(),
+  questions: [],
+  isChecked: false,
+  isDeleting: false,
+});
+
 function Pages({ api }: { api: ParentApi }) {
   const [place, go] = usePlace();
   const [told, setTold] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const kids = useLoad(useCallback(() => api.kids(), [api]));
+  const work = useSetWork(api);
+  const placeNow = useRef(place);
+  useEffect(() => {
+    placeNow.current = place;
+  });
   const { isUpdateReady, update } = useGameUpdate("dunno/parent", {
     saveNow: saveNothing,
     version: PARENT_VERSION,
@@ -184,9 +215,10 @@ function Pages({ api }: { api: ParentApi }) {
     setTold(null);
     go(next, isInstead);
   };
-  // One round at a time, with nothing else to press.
-  const isInRound = place.at === "round";
-  const tab = place.at === "questions" ? "setup" : place.at;
+  // One round or set at a time, with nothing else to press.
+  const isAlone = place.at === "round" || place.at === "set";
+  const tab =
+    place.at === "questions" ? "setup" : place.at === "set" ? "sets" : place.at;
 
   let page;
   if (!kids.value) {
@@ -218,6 +250,49 @@ function Pages({ api }: { api: ParentApi }) {
         break;
       case "setup":
         page = <SetUp api={api} onQuestions={() => to({ at: "questions" })} />;
+        break;
+      case "sets":
+        page = (
+          <Sets
+            api={api}
+            kids={list}
+            work={work}
+            onMake={(wish) =>
+              work.make(wish, (id) => {
+                // Only from there: they may be in the middle of something.
+                if (placeNow.current.at === "sets")
+                  return to({ at: "set", id });
+                setTold("Your new set is written. Find it under Sets.");
+              })
+            }
+            onOwn={(kidId) => {
+              const id = newClientId();
+              work.begin(emptySet(id, kidId));
+              to({ at: "set", id });
+            }}
+            onOpen={(id) => to({ at: "set", id })}
+            onChildren={() => to({ at: "children" })}
+          />
+        );
+        break;
+      case "set":
+        page = (
+          <SetPage
+            key={place.id}
+            api={api}
+            setId={place.id}
+            kids={list}
+            work={work}
+            onDone={(said) => {
+              setTold(said);
+              go({ at: "sets" });
+            }}
+            onTry={(kid) =>
+              to({ at: "try", question: tryingAll(place.id), kid })
+            }
+            onBack={() => to({ at: "sets" })}
+          />
+        );
         break;
       case "questions":
         page = (
@@ -276,7 +351,7 @@ function Pages({ api }: { api: ParentApi }) {
 
   return (
     <div
-      className={`mx-auto max-w-6xl ${SAFE_SIDES} ${isInRound ? "" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"}`}
+      className={`mx-auto max-w-6xl ${SAFE_SIDES} ${isAlone ? "" : "pb-[calc(2.5rem+env(safe-area-inset-bottom))]"}`}
     >
       {isUpdateReady && (
         // At the top, where it is over no button that saves or approves, and
@@ -284,7 +359,7 @@ function Pages({ api }: { api: ParentApi }) {
         <UpdatePill
           onUpdate={update}
           className={
-            isInRound
+            isAlone
               ? "hidden"
               : "sticky top-[max(0.5rem,env(safe-area-inset-top))] z-20 mb-5 flex"
           }
@@ -292,14 +367,19 @@ function Pages({ api }: { api: ParentApi }) {
           detail={
             hasChosen
               ? "You have choices in a round you haven't approved yet. Updating clears them."
-              : "It only takes a moment."
+              : work.hasUnsaved
+                ? "You have changes in a set you haven't saved yet. Updating clears them."
+                : work.making && !work.making.said
+                  ? "A set is being written. Wait for it before you update."
+                  : "It only takes a moment."
           }
         />
       )}
-      {!isInRound && (
+      {!isAlone && (
         <nav
           aria-label="Pages"
-          className={`mb-6 flex gap-5 border-b sm:gap-7 ${LINE}`}
+          // Five of them, and all in sight on the smallest phone.
+          className={`mb-6 flex justify-between border-b sm:justify-start sm:gap-7 ${LINE}`}
         >
           {TABS.map(([id, label]) => (
             <button
@@ -307,7 +387,7 @@ function Pages({ api }: { api: ParentApi }) {
               type="button"
               aria-current={tab === id ? "page" : undefined}
               onClick={() => to(tabPlace(id))}
-              className={`-mb-px min-h-11 touch-manipulation border-b-3 text-lg focus-visible:outline-3 ${
+              className={`-mb-px min-h-11 touch-manipulation border-b-3 text-[1.0625rem] sm:text-lg focus-visible:outline-3 ${
                 tab === id
                   ? "border-current font-bold"
                   : `border-transparent font-medium ${SOFT}`
@@ -319,7 +399,7 @@ function Pages({ api }: { api: ParentApi }) {
         </nav>
       )}
       <main className="space-y-4">
-        {told && !isInRound && <Told>{told}</Told>}
+        {told && !isAlone && <Told>{told}</Told>}
         {page}
       </main>
     </div>

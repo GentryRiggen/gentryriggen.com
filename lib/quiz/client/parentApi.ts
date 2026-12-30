@@ -17,6 +17,14 @@ import type {
   TryView,
 } from "../api";
 import { PATIENCE_MS as JUDGING_MS } from "../api";
+import {
+  SET_PATIENCE_MS,
+  type Declined,
+  type DraftRequest,
+  type ParentSet,
+  type SetCard,
+  type SetChange,
+} from "../sets";
 import type { Levels, Question, SkillId } from "../types";
 import type { Answer } from "./api";
 import type { ParentSession } from "./parentSession";
@@ -71,13 +79,36 @@ export interface ParentApi {
   addNote(note: NewNote): Promise<ParentReply<{ id: string }>>;
   addNoteClip(id: string, wav: Blob): Promise<ParentReply<object>>;
   deleteNote(id: string): Promise<ParentReply<object>>;
+  // Sets of their own. An older function knows none of these: "not_found".
+  sets(): Promise<ParentReply<{ sets: ParentSet[] }>>;
+  set(id: string): Promise<ParentReply<{ set: ParentSet }>>;
+  /** Claude writes it, which may take over a minute. */
+  draftSet(
+    draft: DraftRequest
+  ): Promise<ParentReply<{ set: ParentSet } | Declined>>;
+  /** A second look at a draft, by Claude without the answers. */
+  checkSet(id: string): Promise<ParentReply<{ set: ParentSet }>>;
+  /** One more, unlike the ones in `asked`. */
+  anotherQuestion(like: {
+    topic: string;
+    kidId: string;
+    asked: string[];
+  }): Promise<ParentReply<{ question: SetCard } | Declined>>;
+  /** From then on the children it is for get it. */
+  saveSet(
+    id: string,
+    change: SetChange
+  ): Promise<ParentReply<{ set: ParentSet }>>;
+  deleteSet(id: string): Promise<ParentReply<object>>;
   // Trying it out. Nothing of it is kept, here or there.
   /** Wakes the function's ears. Nobody waits for it. */
   tryWarm(): void;
   /** What this child would be asked now, without the ones in `not`. */
   tryDeal(
     kidId: string,
-    not: string[]
+    not: string[],
+    /** From this set, given to them or not. */
+    set?: string
   ): Promise<ParentReply<{ questionIds: string[] }>>;
   tryShow(state: TryState): Promise<ParentReply<TryView>>;
   tryPretend(state: TryState, as: Pretended): Promise<ParentReply<TryAnswer>>;
@@ -199,7 +230,25 @@ export function createParentApi(base: string, session: Session): ParentApi {
     tryWarm: () => {
       void call("GET", "/parent/try/warm");
     },
-    tryDeal: (kidId, not) => call("POST", "/parent/try/deal", { kidId, not }),
+    sets: () => call("GET", "/parent/sets"),
+    set: (setId) => call("GET", `/parent/sets/${id(setId)}`),
+    draftSet: (draft) =>
+      call("POST", "/parent/sets/draft", draft, {
+        patienceMs: SET_PATIENCE_MS,
+      }),
+    checkSet: (setId) =>
+      call("POST", `/parent/sets/${id(setId)}/check`, undefined, {
+        patienceMs: SET_PATIENCE_MS,
+      }),
+    anotherQuestion: (like) =>
+      call("POST", "/parent/sets/another", like, {
+        patienceMs: SET_PATIENCE_MS,
+      }),
+    saveSet: (setId, change) =>
+      call("POST", `/parent/sets/${id(setId)}`, change),
+    deleteSet: (setId) => call("DELETE", `/parent/sets/${id(setId)}`),
+    tryDeal: (kidId, not, set) =>
+      call("POST", "/parent/try/deal", { kidId, not, ...(set && { set }) }),
     tryShow: (state) => call("POST", "/parent/try/show", state),
     tryPretend: (state, as) =>
       call("POST", "/parent/try/pretend", { state, as }),
