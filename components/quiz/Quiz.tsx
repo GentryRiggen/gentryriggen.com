@@ -28,6 +28,7 @@ import InkPicker from "./InkPicker";
 import KidHome from "./KidHome";
 import KidPicker from "./KidPicker";
 import PairScreen from "./PairScreen";
+import RootSize from "./RootSize";
 import RoundScreen from "./RoundScreen";
 import { usePatient } from "./usePatient";
 import { useRound } from "./useRound";
@@ -296,6 +297,7 @@ function Screens({
       data-ink={inkOf(shownKid?.color)}
       className="h-full bg-dunno-paper text-dunno-line"
     >
+      <RootSize />
       {screen}
       {isUpdateReady && !as && place.at !== "round" && (
         <UpdatePill

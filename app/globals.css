@@ -4253,6 +4253,8 @@ button:focus-visible {
 @media (prefers-color-scheme: dark) {
   [data-ink] {
     --color-dunno-page: #e7e5da;
+    /* The shade is the ground, and gone dark: too heavy on the page. */
+    --dunno-rule: rgb(0 0 0 / 0.16);
   }
   [data-ink="midnight"] {
     --color-dunno-paper: #12262d;
@@ -4312,12 +4314,15 @@ button:focus-visible {
 }
 /* Two sides beside each other: an iPad on its side, or a phone on its side. */
 @custom-variant dunno-wide {
-  @media (min-width: 64rem), (min-width: 40rem) and (max-height: 31rem) {
+  @media (min-width: 64rem) and (orientation: landscape),
+    (min-width: 40rem) and (max-height: 31rem) {
     @slot;
   }
 }
 /* Not much height, as with Safari's bars on an iPad on its side. */
 @custom-variant dunno-low (@media (max-height: 42rem));
+/* Hardly any: a phone on its side. */
+@custom-variant dunno-short (@media (min-width: 40rem) and (max-height: 31rem));
 /* Not every change slides, as it does on the rest of the site: a button that is
    gone is gone at once. */
 .dunno button {
@@ -4332,7 +4337,7 @@ button:focus-visible {
   line-height: var(--lead);
   background-image: linear-gradient(
     to top,
-    var(--color-dunno-shade) 2px,
+    var(--dunno-rule, var(--color-dunno-shade)) 2px,
     transparent 2px
   );
   background-size: 100% var(--lead);

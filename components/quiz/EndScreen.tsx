@@ -125,11 +125,17 @@ export default function EndScreen({
               </ul>
             </>
           )}
-          <div className="mt-auto flex items-end gap-5 pt-12 sm:gap-7">
+          <div
+            className={`mt-auto flex items-end gap-5 sm:gap-7 dunno-wide:pt-12 dunno-low:dunno-wide:pt-3 ${
+              later.length > 3 ? "pt-3" : "pt-12"
+            }`}
+          >
             <Dunno
               pose="up"
               className={`w-24 sm:w-40 dunno-low:sm:w-24 ${
-                later.length > 3 ? "dunno-wide:w-24" : "dunno-wide:w-36"
+                later.length > 3
+                  ? "hidden dunno-wide:block dunno-wide:w-24 dunno-low:hidden!"
+                  : "dunno-wide:w-36 dunno-short:w-24!"
               }`}
             />
             <p

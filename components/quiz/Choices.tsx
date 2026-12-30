@@ -30,8 +30,15 @@ export default function Choices({ choices, picked, onPick }: ChoicesProps) {
   return (
     <div
       role="group"
+      data-choices
       aria-label="Answers to choose from"
-      className={`grid ${isList ? "grid-cols-1 gap-2.5 sm:gap-3.5" : "grid-cols-2 gap-3 sm:gap-4"}`}
+      className={`grid scroll-mb-[calc(var(--band)+0.75rem)] dunno-wide:scroll-mb-2 ${
+        !isList
+          ? "grid-cols-2 gap-3 sm:gap-4"
+          : `grid-cols-1 gap-2.5 sm:gap-3.5 ${
+              longest > 36 ? "" : "sm:grid-cols-2 dunno-wide:grid-cols-1"
+            }`
+      }`}
     >
       {choices.map((choice, place) => {
         const isPicked = choice.id === picked;
