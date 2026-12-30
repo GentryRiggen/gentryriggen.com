@@ -2,7 +2,7 @@ import { QUESTIONS } from "../../curriculum";
 import { SKILLS } from "../../curriculum/skills";
 import type { Level, Levels, Question, SkillId, Subject } from "../../types";
 import type { Item } from "../machine";
-import { nextSeen, planRound } from "../plan";
+import { hasFresh, nextSeen, planRound } from "../plan";
 import type { Seen } from "../plan";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -524,6 +524,179 @@ describe("planRound", () => {
       });
     }
     expect(plan({}, many(["science"], 1, 8))).toHaveLength(5);
+  });
+
+  describe("with one that rests", () => {
+    const skillsOf = (items: Item[]) =>
+      items.map(
+        ({ questionId }) => BANK.find((q) => q.id === questionId)!.skill
+      );
+    const levels = levelsAt(1);
+    // Everything was asked lately, so nothing has waited too long.
+    const lately = SKILL_IDS.map((id) => seen(`${id}-1-0`));
+
+    it("asks nothing new about it", () => {
+      for (let seed = 1; seed < 20; seed += 1) {
+        const items = planRound(
+          {
+            levels,
+            seen: lately,
+            resting: ["main-idea", "science"],
+            now: NOW,
+            random: seeded(seed),
+          },
+          BANK
+        );
+        expect(items).toHaveLength(5);
+        expect(skillsOf(items)).not.toContain("main-idea");
+        expect(skillsOf(items)).not.toContain("science");
+      }
+    });
+
+    it("asks nothing new about it either when it was quiet for weeks", () => {
+      const rested = lately.map((one) =>
+        one.questionId.startsWith("main-idea")
+          ? { ...one, at: NOW - 60 * DAY, dueAt: NOW + DAY }
+          : one
+      );
+      for (let seed = 1; seed < 20; seed += 1) {
+        const input = { levels, seen: rested, now: NOW, random: seeded(seed) };
+        const with_ = (resting: SkillId[]) =>
+          skillsOf(planRound({ ...input, resting }, BANK));
+        expect(with_(["main-idea"])).not.toContain("main-idea");
+        expect(with_([])).toContain("main-idea");
+      }
+    });
+
+    it("still brings what is due", () => {
+      const due = seen("main-idea-1-1", { dueAt: NOW - DAY });
+      const items = planRound(
+        {
+          levels,
+          seen: [...lately, due],
+          resting: ["main-idea"],
+          now: NOW,
+          random: seeded(1),
+        },
+        BANK
+      );
+      expect(items.map((item) => item.questionId)).toContain("main-idea-1-1");
+    });
+
+    it("asks about it sooner than leave a round short", () => {
+      const few = many(["main-idea", "vocabulary"], 1, 3);
+      const items = planRound(
+        {
+          levels,
+          seen: [],
+          resting: ["main-idea"],
+          now: NOW,
+          random: seeded(1),
+        },
+        few
+      );
+      expect(items).toHaveLength(5);
+    });
+  });
+
+  describe("with one they asked for", () => {
+    const round = (own: Partial<Parameters<typeof planRound>[0]>) =>
+      planRound(
+        { levels: levelsAt(1), seen: [], now: NOW, random: seeded(3), ...own },
+        BANK
+      ).map(({ questionId }) => BANK.find((q) => q.id === questionId)!.skill);
+
+    it("has one about it, with the subjects' shares as they are", () => {
+      SKILL_IDS.forEach((ask) => {
+        const skills = round({ ask });
+        expect(skills).toHaveLength(5);
+        expect(skills).toContain(ask);
+        const subjects = skills.map((id) => SKILLS[id].subject);
+        expect(subjects.filter((one) => one === "math")).toHaveLength(1);
+        expect(subjects.filter((one) => one === "world")).toHaveLength(1);
+      });
+    });
+
+    it("takes it from the two places of what they work on", () => {
+      const focus: SkillId[] = ["vocabulary", "inference"];
+      const skills = round({ ask: "main-idea", focus });
+      expect(skills).toContain("main-idea");
+      expect(skills.some((id) => focus.includes(id))).toBe(true);
+    });
+
+    it("never brings one again that isn't due, but one that is", () => {
+      const only = many(["science"], 1, 1).concat(
+        many(["vocabulary", "inference", "places-people"], 1, 4)
+      );
+      const ids = (science: Partial<Seen>) =>
+        planRound(
+          {
+            levels: levelsAt(1),
+            seen: [seen("science-1-0", science)],
+            ask: "science",
+            now: NOW,
+            random: seeded(1),
+          },
+          only
+        ).map(({ questionId }) => questionId);
+      expect(ids({})).not.toContain("science-1-0");
+      expect(ids({ dueAt: NOW - DAY })).toContain("science-1-0");
+    });
+
+    it("knows beforehand whether there is one", () => {
+      const only = many(["science"], 1, 2);
+      const has = (level: Level, ...past: Seen[]) =>
+        hasFresh("science", level, past, NOW, only);
+      expect(has(1)).toBe(true);
+      expect(has(2, seen("science-1-0"))).toBe(true);
+      expect(has(1, seen("science-1-0"), seen("science-1-1"))).toBe(false);
+      // The last time counts, and that one isn't due.
+      const old = { at: NOW - 9 * DAY, dueAt: NOW - DAY };
+      expect(has(1, seen("science-1-0", old), seen("science-1-1"))).toBe(true);
+      expect(
+        has(
+          1,
+          seen("science-1-1"),
+          seen("science-1-0"),
+          seen("science-1-0", old)
+        )
+      ).toBe(false);
+      expect(has(3)).toBe(false);
+    });
+
+    it("does without when it is left out, or has no questions", () => {
+      const skills = round({
+        ask: "science",
+        levels: levelsAt(1, { science: null }),
+      });
+      expect(skills).toHaveLength(5);
+      expect(skills).not.toContain("science");
+    });
+  });
+
+  it("asks about a skill nobody asked about for three weeks before a review", () => {
+    const math = SKILL_IDS.filter((id) => SKILLS[id].subject === "math");
+    const [left, ...others] = math;
+    const history = others.map((id) =>
+      seen(`${id}-1-0`, { at: NOW - 2 * DAY, dueAt: NOW - DAY })
+    );
+    const first = seen("vocabulary-1-0", { at: NOW - 40 * DAY });
+    const ask = (more: Seen[]) =>
+      planRound(
+        {
+          levels: levelsAt(1),
+          seen: [...history, ...more],
+          now: NOW,
+          random: seeded(1),
+        },
+        BANK
+      ).map(({ questionId }) => questionId.split("-1-")[0]);
+    expect(ask([first])).toContain(left);
+    // Not in their first weeks: then that would be every skill.
+    expect(ask([])).not.toContain(left);
+    expect(
+      ask([first, seen(`${left}-1-0`, { at: NOW - 20 * DAY })])
+    ).not.toContain(left);
   });
 
   it("shuffles with the random it is given", () => {

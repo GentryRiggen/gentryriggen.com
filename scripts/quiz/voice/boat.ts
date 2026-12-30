@@ -2,7 +2,13 @@ import { keyAloud } from "@/components/quiz/boat/BoatKey";
 import { ledgeNews } from "@/components/quiz/boat/ledges";
 import { roomAloud } from "@/components/quiz/boat/RoomCard";
 import { ALL_ROOMS, roomInfo } from "@/components/quiz/boat/rooms";
-import { aloud, boatSays, mastSays } from "@/components/quiz/boat/words";
+import {
+  aloud,
+  boatSays,
+  mastSays,
+  NONE_NEW,
+  WISHES,
+} from "@/components/quiz/boat/words";
 import type { Day, KidBoat, KidRoom, Sheet } from "@/lib/quiz/boat/view";
 import { ALL_PAGES } from "@/lib/quiz/curriculum";
 import { newClimber } from "@/lib/quiz/games/ledges/climber";
@@ -49,11 +55,15 @@ function boats(): string[] {
     says(boatOf(started, null)),
     says(boatOf(done, null)),
     ...ALL_ROOMS.map(({ id }) => says(boatOf(started, id))),
+    ...ALL_ROOMS.flatMap(({ id }) => [
+      says({ ...boatOf(started, null), up: id }),
+      says({ ...boatOf(started, ALL_ROOMS[0].id), up: id }),
+    ]),
     ...DAYS.map(({ today, rightOn }) =>
       says(boatOf({ ...started, rightOn }, ALL_ROOMS[0].id), today)
     ),
     keyAloud(boatOf(done, null)),
-    keyAloud(boatOf({ ...done, more: 1 }, null)),
+    keyAloud(boatOf({ ...done, more: 1, isResting: true }, null)),
   ];
 }
 
@@ -63,14 +73,19 @@ function rooms(): string[] {
       ([0, 1, 2] as const).flatMap((more) =>
         [undefined, SHEET].flatMap((then) =>
           [undefined, SHEET].flatMap((now) =>
-            [undefined, TODAY].map((rightOn): KidRoom => ({
-              ink,
-              isTold,
-              more,
-              then,
-              now,
-              rightOn,
-            }))
+            [undefined, TODAY].flatMap((rightOn) =>
+              [{}, { isResting: true }, { isAsked: true }].map(
+                (asked): KidRoom => ({
+                  ink,
+                  isTold,
+                  more,
+                  then,
+                  now,
+                  rightOn,
+                  ...asked,
+                })
+              )
+            )
           )
         )
       )
@@ -122,5 +137,7 @@ export const boatTexts = (highest: number): string[] => [
   ...boats(),
   ...rooms(),
   ...news(),
+  ...Object.values(WISHES).map(({ done }) => done),
+  NONE_NEW,
   ...Array.from({ length: highest }, (_, i) => aloud(mastSays(i + 1))),
 ];

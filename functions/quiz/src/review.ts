@@ -3,6 +3,7 @@ import type { Result } from "@/lib/quiz/round/machine";
 import { nextSeen } from "@/lib/quiz/round/plan";
 import type { App, Family, RoundDoc, StoredItem } from "./db";
 import { Refusal } from "./http";
+import { levelsAfter, zoneOf } from "./levels";
 import { served } from "./play";
 import { questionOf } from "./questions";
 
@@ -21,9 +22,14 @@ export async function review(
   app: App,
   home: Family,
   roundId: string,
-  sent: Review
+  sent: Review,
+  /** Where the grown-up is, for as long as no iPad has said where home is. */
+  zoneThere: string | null = null
 ): Promise<void> {
   const ref = home.rounds.doc(roundId);
+  // Outside, as every answer writes to where it is kept. It never changes.
+  const zone =
+    "approve" in sent.then ? ((await zoneOf(home)) ?? zoneThere) : null;
   await app.db.runTransaction(async (tx) => {
     const round = (await tx.get(ref)).data();
     if (!round || round.isDeleting) throw new Refusal(404, "no_round");
@@ -99,8 +105,13 @@ export async function review(
     const lastSeen = new Map(old.map((doc) => [doc.id, doc.data().at]));
     tx.set(ref, { ...looked, status: "approved", approvedAt: now });
     cheerThem();
+    const final = (item: StoredItem) =>
+      changed[item.questionId] ?? resultOf(item);
+    // Only here, where a round can come but once, do levels move.
+    const next = levelsAfter(kid, roundId, looked, final, zone, now);
+    if (next) tx.update(kidRef, next);
     for (const item of looked.items) {
-      const result = changed[item.questionId] ?? resultOf(item);
+      const result = final(item);
       if (!result || (item.own && !there.has(item.questionId))) continue;
       // Counted from the day they did it, however late it is approved.
       const at = round.sentAt ?? now;

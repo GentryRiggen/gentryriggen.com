@@ -26,6 +26,7 @@ import { DISPLAY } from "../look";
 import { toggled, WorkingOn, WorkOn } from "./KidSkills";
 import { LINE, NAME, NEEDS, SETTLED, SOFT } from "./look";
 import { ErrorLine, Fold } from "./ui";
+import Naps, { nappingIn } from "./Naps";
 import { useFocus } from "./useFocus";
 
 interface KidBoatProps {
@@ -39,6 +40,7 @@ interface KidBoatProps {
 export default function KidBoat({ api, kid, boat, onChanged }: KidBoatProps) {
   const { focus, trouble, save } = useFocus(api, kid, onChanged);
   const { sees, skills, help, flying } = boat;
+  const naps = nappingIn(boat);
   const work = (skill: SkillId) => {
     if (kid.levels[skill] === null) return null;
     const isOn = focus.includes(skill);
@@ -122,6 +124,16 @@ export default function KidBoat({ api, kid, boat, onChanged }: KidBoatProps) {
                   </p>
                 </Skill>
               ))}
+            </Named>
+          )}
+          {naps.length > 0 && (
+            <Named title="Resting" look={SETTLED}>
+              <Naps
+                api={api}
+                kidId={kid.id}
+                naps={naps}
+                onChanged={onChanged}
+              />
             </Named>
           )}
         </div>

@@ -10,7 +10,7 @@ import {
   boatSays,
   todayHere,
 } from "@/components/quiz/boat/words";
-import { monthBoat, newBoat } from "@/e2e/support/boats";
+import { levelsBoat, monthBoat, newBoat } from "@/e2e/support/boats";
 import { askAbout, checked } from "@/functions/quiz/src/checkDunno";
 import { leadFor } from "@/functions/quiz/src/leads";
 import { CHEERS } from "@/lib/quiz/client/parentToday";
@@ -95,7 +95,7 @@ function putTogether(): string[] {
   return [...texts, ...boatTexts(HIGHEST), ...onBoard()];
 }
 
-/** Two boats as the page really gets them, today and in every month. */
+/** Some boats as the page really gets them, today and in every month. */
 function onBoard(): string[] {
   // Theirs is made up. What is on a sheet comes from a real question.
   const [{ page, about }] = Object.values(ALL_PAGES);
@@ -103,7 +103,7 @@ function onBoard(): string[] {
     sheet && { ...sheet, about, ...(sheet.page && { page }) };
   const days = Array.from({ length: 12 }, (_, i) => new Date(2026, i, 25, 12));
   return [new Date(), ...days].flatMap((now) =>
-    [newBoat(), monthBoat(now)].flatMap((boat) => {
+    [newBoat(), monthBoat(now), levelsBoat(now)].flatMap((boat) => {
       const today = todayHere(now);
       return [
         lineAloud(boatSays(boat, today)),

@@ -90,6 +90,22 @@ export function ToldBubble({
   );
 }
 
+/** It is asleep: a tag on its door frame, and its ink as it was. */
+function NapTag({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <Box w={36} h={27} corner={11} pen={3} wobble={0.8} />
+      <path
+        d="M8 12 H16 L8 21 H16 M20 6 H29 L20 15 H29"
+        className="fill-none stroke-dunno-ink"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
 /** Up on the roof of a room, for every harder grade. */
 function Flags({ count }: { count: number }) {
   return (
@@ -203,6 +219,7 @@ export function Room({
         </text>
       )}
       {!chip && <Flags count={room.more} />}
+      {room.isResting && <NapTag x={-10} y={chip ? 24 : 10} />}
       {room.isTold && (
         <ToldBubble x={w - told * 0.92} y={-told * 0.36} size={told} />
       )}

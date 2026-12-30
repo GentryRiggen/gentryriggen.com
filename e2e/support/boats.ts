@@ -163,3 +163,35 @@ export const monthGrown = (now = new Date()): GrownBoat => {
     },
   };
 };
+
+/** With a room that naps, one to ask for, and one that got harder. */
+export const levelsBoat = (now = new Date()): KidBoat => {
+  const boat = monthBoat(now);
+  return {
+    ...boat,
+    up: "vocabulary",
+    rooms: {
+      ...boat.rooms,
+      "place-value": { ...FULL, isResting: true },
+      inference: { ...NONE, mayAsk: true },
+    },
+  };
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Two that are ahead: one naps, and one was woken. */
+export const levelsGrown = (now = new Date()): GrownBoat => {
+  const boat = monthGrown(now);
+  const awake = { is: "awake", until: now.getTime() + 9 * DAY_MS } as const;
+  return {
+    ...boat,
+    sees: levelsBoat(now),
+    skills: {
+      ...boat.skills,
+      inference: skill(),
+      "place-value": { ...boat.skills["place-value"], nap: { is: "resting" } },
+      vocabulary: { ...boat.skills.vocabulary, nap: awake },
+    },
+  };
+};

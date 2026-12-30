@@ -1,5 +1,5 @@
 import type { KidBoat } from "@/lib/quiz/boat/view";
-import { monthBoat, newBoat } from "@/e2e/support/boats";
+import { levelsBoat, monthBoat, newBoat } from "@/e2e/support/boats";
 import type { KidRoom } from "@/lib/quiz/boat/view";
 import { SKILL_NAMES } from "@/lib/quiz/client/parentWords";
 import { mend } from "@/lib/quiz/games/ledges/climber";
@@ -13,7 +13,11 @@ import {
   mastSays,
   roomSays,
   todayHere,
+  wishFor,
+  WISHES,
 } from "../words";
+import { keyAloud } from "../BoatKey";
+import { changed } from "@/lib/quiz/boat/changed";
 
 const TODAY = "2026-12-30"; // A Wednesday.
 const EMPTY: KidRoom = { ink: "none", isTold: false, more: 0 };
@@ -64,7 +68,7 @@ describe("the boat", () => {
     );
     // The rest has no questions at their level, so it isn't all of it.
     expect(aloud(boatSays({ ...boat, next: null }, TODAY))).toMatch(
-      /run out of rooms/
+      /^Nothing new to ink in right now\./
     );
     const rooms = Object.fromEntries(
       Object.entries(boat.rooms).map(([id, room]) => [
@@ -164,5 +168,65 @@ describe("from the ledges", () => {
         "multiply-divide"
       )
     ).toBeNull();
+  });
+});
+
+describe("naps, and what may be asked for", () => {
+  it("doesn't tell them to get more of one that naps", () => {
+    const nap = "This room is having a nap while the others catch up.";
+    for (const room of [
+      { ink: "line" },
+      { ink: "line", rightOn: "2026-12-28" },
+      { ink: "line", now: about },
+    ] as const) {
+      expect(says(room)).toMatch(/Get /);
+      expect(says({ ...room, isResting: true })).not.toMatch(/Get /);
+      expect(says({ ...room, isResting: true })).toContain(nap);
+    }
+    expect(says({ ink: "full", isResting: true })).toBe(
+      `You got these on two different days. It’s inked in! ${nap}`
+    );
+  });
+
+  it("has a line for one that got harder, with nothing next as well", () => {
+    const boat = levelsBoat(new Date(2026, 11, 30));
+    expect(aloud(boatSays(boat, TODAY))).toBe(
+      "You’re ready for harder ones: Word meaning! Next up: Main idea."
+    );
+    expect(aloud(boatSays({ ...boat, next: null }, TODAY))).toBe(
+      "You’re ready for harder ones: Word meaning!"
+    );
+  });
+
+  it("may wake or ask, and never both", () => {
+    expect(wishFor(EMPTY)).toBeNull();
+    expect(wishFor({ ...EMPTY, mayAsk: true })).toBe("ask");
+    expect(wishFor({ ...EMPTY, isResting: true, mayAsk: true })).toBe("wake");
+  });
+
+  it("changes the boat at once, one asked for at a time", () => {
+    const boat = levelsBoat();
+    const awake = changed(boat, "wake", "place-value");
+    expect(wishFor(awake.rooms["place-value"])).toBeNull();
+    const first = changed(boat, "ask", "inference");
+    expect(first.next).toBe("inference");
+    expect(first.rooms.inference).toMatchObject({ isAsked: true });
+    const second = changed(first, "ask", "fractions");
+    expect(second.next).toBe("fractions");
+    expect(wishFor(second.rooms.inference)).toBe("ask");
+    expect(second.rooms.inference.isAsked).toBe(false);
+  });
+
+  it("never sounds like a punishment, a lock or a step back", () => {
+    const boat = levelsBoat();
+    const all = [
+      ...Object.values(WISHES).flatMap(({ button, done }) => [button, done]),
+      ...Object.values(boat.rooms).flatMap((room) => roomSays(room, TODAY)),
+      aloud(boatSays(boat, TODAY)),
+      keyAloud(boat),
+    ].join(" ");
+    expect(all).not.toMatch(
+      /wrong|lock|closed|stop|level|grade|down|easier|behind|can’t|not allowed/i
+    );
   });
 });

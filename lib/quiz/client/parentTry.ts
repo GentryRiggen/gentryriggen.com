@@ -295,6 +295,9 @@ export function createPractice(
       const reply = await api.boat(kidId);
       return reply.ok ? { ok: true, value: reply.value.sees } : fail(reply);
     },
+    // As it would look, and nothing comes of it: the child's own is as it was.
+    wake: async () => ({ ok: true, value: {} }),
+    ask: async () => ({ ok: true, value: {} }),
     async round(kidId) {
       const played = byKid[kidId];
       const round = played ? roundOf(played) : null;

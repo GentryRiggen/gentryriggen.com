@@ -4,10 +4,12 @@ import { useCallback, useState, type ReactNode } from "react";
 import type { ParentKid, RoundSummary } from "@/lib/quiz/api";
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
 import { finalResult, wentWords } from "@/lib/quiz/client/parentReview";
+import { movedLately } from "@/lib/quiz/client/parentLevels";
 import { lengthWords } from "@/lib/quiz/client/parentToday";
 import { failureWords, plural, whenWords } from "@/lib/quiz/client/parentWords";
 import Dunno from "../Dunno";
 import { NextIcon } from "../icons";
+import LevelNews from "./LevelNews";
 import {
   CARD,
   LINE,
@@ -35,6 +37,8 @@ interface RoundsProps {
   onChildren: () => void;
   /** Whether something was chosen in it that isn't sent. */
   isBegun: (round: RoundSummary) => boolean;
+  /** The children afresh: approving a round may have moved their levels. */
+  onKids: () => Promise<void>;
   /** Something is done, and what to say about it. */
   onTold: (said: string) => void;
 }
@@ -49,8 +53,10 @@ export default function Rounds({
   onOpen,
   onChildren,
   isBegun,
+  onKids,
   onTold,
 }: RoundsProps) {
+  const [now] = useState(Date.now);
   const waiting = useLoad(useCallback(() => api.rounds("waiting"), [api]));
   const worries = useLoad(useCallback(() => api.rounds("needs_look"), [api]));
   const playing = useLoad(useCallback(() => api.rounds("open"), [api]));
@@ -67,7 +73,15 @@ export default function Rounds({
     void playingAgain();
     void sentBackAgain();
     void pastAgain();
-  }, [waitingAgain, worriesAgain, playingAgain, sentBackAgain, pastAgain]);
+    void onKids();
+  }, [
+    waitingAgain,
+    worriesAgain,
+    playingAgain,
+    sentBackAgain,
+    pastAgain,
+    onKids,
+  ]);
 
   // Opened again later in the evening: there may be another.
   useBack(again);
@@ -83,6 +97,7 @@ export default function Rounds({
     ...(playing.value?.rounds ?? []),
     ...(sentBack.value?.rounds ?? []),
   ];
+  const moved = movedLately(kids, now);
   const shared = { api, kids, onOpen, onChanged: again };
 
   return (
@@ -141,6 +156,18 @@ export default function Rounds({
             onAgain={again}
             onChildren={onChildren}
           />
+        )}
+        {moved.length > 0 && (
+          <Section title="Levels that moved">
+            <LevelNews
+              api={api}
+              moved={moved}
+              onDone={async (said) => {
+                await onKids();
+                onTold(said);
+              }}
+            />
+          </Section>
         )}
         {unfinished.length > 0 && (
           <Section title="Still playing">

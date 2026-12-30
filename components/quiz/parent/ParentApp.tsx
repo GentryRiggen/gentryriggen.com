@@ -234,6 +234,7 @@ function Pages({ api }: { api: ParentApi }) {
             isBegun={(round) =>
               Object.keys(drafts[draftKey(round)]?.choices ?? {}).length > 0
             }
+            onKids={kids.again}
             onTold={(said) => {
               setTold(said);
               window.scrollTo?.({ top: 0 });
@@ -332,6 +333,7 @@ function Pages({ api }: { api: ParentApi }) {
             }
             onDone={(said) => {
               setTold(said);
+              void kids.again();
               // Sent, so there is nothing of it left to lose.
               setDrafts((all) =>
                 Object.fromEntries(

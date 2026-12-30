@@ -41,7 +41,11 @@ const input = (change: Partial<BoatInput> = {}): BoatInput => ({
   mayShow: new Set(),
   levels: levels(),
   focus: [],
+  naps: {},
+  wanted: null,
+  up: null,
   hasAny: () => true,
+  hasFresh: () => true,
   dayOf: (at) => new Date(at).toISOString().slice(0, 10),
   pageOf,
   ...change,
@@ -63,7 +67,12 @@ it("finds the skill and level in every question's id, and in no other", () => {
 
 describe("the ink in a room", () => {
   it("is none before it is asked, and a line from then on", () => {
-    expect(room({})).toEqual({ ink: "none", isTold: false, more: 0 });
+    expect(room({})).toEqual({
+      ink: "none",
+      isTold: false,
+      more: 0,
+      mayAsk: true,
+    });
     expect(room({ asked: [A] })).toEqual({
       ink: "line",
       isTold: false,
@@ -219,6 +228,15 @@ describe("which room is next", () => {
     expect(next({ focus: ["fractions"], hasAny })).toBe("word-reading");
     expect(next({ hasAny: () => false })).toBeNull();
   });
+
+  it("is never one with nothing new or due today, whatever they work on", () => {
+    const past = [went("science-1-001", "knew", 1)];
+    const hasFresh = (id: SkillId) => id !== "science" && id !== "fractions";
+    const now = { went: past, focus: ["fractions" as const] };
+    expect(next(now)).toBe("fractions");
+    expect(next({ ...now, hasFresh })).toBe("word-reading");
+    expect(next({ ...now, hasFresh: () => false })).toBeNull();
+  });
 });
 
 describe("what a grown-up sees", () => {
@@ -299,5 +317,62 @@ describe("what a grown-up sees", () => {
       went(HARD, "knew", 3),
     ];
     expect(skill({ went: past }).stumps).toEqual([`about ${B}`, `about ${A}`]);
+  });
+});
+
+describe("naps, and what they ask for", () => {
+  const resting = { "main-idea": { is: "resting" } } as const;
+  const awake = { "main-idea": { is: "awake", until: on(9) } } as const;
+
+  const nap = (change: Partial<BoatInput>) =>
+    grownBoat(input(change)).skills["main-idea"].nap;
+
+  it("says that a room rests, with its ink as it was", () => {
+    const both = [went(A, "knew", 1), went(B, "knew", 2)];
+    expect(room({ went: both, naps: resting })).toMatchObject({
+      ink: "full",
+      isResting: true,
+    });
+    // Woken up is just as before. That it ends one day is for the grown-up.
+    expect(room({ naps: awake })).toEqual(room({}));
+    expect(nap({ naps: awake })).toEqual(awake["main-idea"]);
+    expect(nap({})).toBeUndefined();
+  });
+
+  it("never says that one that rests is next", () => {
+    const one = { focus: ["main-idea" as const] };
+    expect(kidBoat(input(one)).next).toBe("main-idea");
+    expect(kidBoat(input({ ...one, naps: resting })).next).not.toBe(
+      "main-idea"
+    );
+  });
+
+  it("may be asked for only when it is pale and there is something to ask", () => {
+    expect(room({ asked: [A] }).mayAsk).toBeUndefined();
+    expect(room({ naps: resting }).mayAsk).toBeUndefined();
+    expect(room({ hasAny: () => false }).mayAsk).toBeUndefined();
+    expect(room({ hasFresh: () => false }).mayAsk).toBeUndefined();
+    const out = { ...levels(), "main-idea": null } as Levels;
+    expect(room({ levels: out }).mayAsk).toBeUndefined();
+  });
+
+  it("puts the one they asked for first, whatever they work on", () => {
+    const boat = kidBoat(input({ wanted: "main-idea", focus: ["science"] }));
+    expect(boat.next).toBe("main-idea");
+    expect(boat.rooms["main-idea"]).toMatchObject({ isAsked: true });
+    expect(boat.rooms["main-idea"].mayAsk).toBeUndefined();
+  });
+
+  it("promises nothing once they have had all there is for now", () => {
+    const one = { wanted: "main-idea", hasFresh: () => false } as const;
+    expect(room(one).isAsked).toBeUndefined();
+    expect(kidBoat(input({ ...one, naps: resting })).next).not.toBe(
+      "main-idea"
+    );
+  });
+
+  it("tells of one that went up, and has no word for one that went down", () => {
+    expect(kidBoat(input({ up: "science" })).up).toBe("science");
+    expect("up" in kidBoat(input())).toBe(false);
   });
 });

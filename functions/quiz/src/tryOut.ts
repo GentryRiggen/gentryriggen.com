@@ -14,6 +14,7 @@ import { planSet } from "@/lib/quiz/round/planSet";
 import type { App, Family, OwnQuestion, RoundDoc } from "./db";
 import { decide } from "./decide";
 import { PLAIN_ID, Refusal } from "./http";
+import { planFor } from "./levels";
 import {
   current,
   played,
@@ -191,11 +192,11 @@ export async function dealTry(
     if (items.length === 0) throw new Refusal(409, "no_questions");
     return { questionIds: items.map(({ questionId }) => questionId) };
   }
+  const now = app.now();
   const input = {
-    levels: kid.levels,
-    focus: kid.focus,
+    ...planFor(kid, now),
     seen: docs.map((doc) => doc.data()),
-    now: app.now(),
+    now,
     random: app.random,
   };
   const all = planRound(input);

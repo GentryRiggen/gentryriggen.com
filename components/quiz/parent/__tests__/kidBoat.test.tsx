@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import { monthGrown } from "@/e2e/support/boats";
+import { levelsGrown, monthGrown } from "@/e2e/support/boats";
 import { zoneHere } from "@/lib/quiz/client/api";
 import { inkOf } from "@/lib/quiz/inks";
 import { button, calls, open, press, setUp, world } from "./parentHarness";
@@ -130,6 +130,45 @@ describe("a child's boat, for their grown-up", () => {
     expect(row("Multiplying")).toHaveTextContent(/Right once: Yes/);
     expect(row("Working it out")).toHaveTextContent(/Right once: Not yet/);
     expect(row("Fractions")).toHaveTextContent(/Left out/);
+  });
+
+  it("says which rooms are resting, and wakes one or lets it rest", async () => {
+    world.more = (call) => (call === BOAT ? levelsGrown() : undefined);
+    await children();
+    const box = () =>
+      screen.getByRole("heading", { name: "Resting" }).parentElement!;
+    const rows = () =>
+      within(box())
+        .getAllByRole("listitem")
+        .map(({ textContent }) => textContent);
+    expect(rows()).toEqual([
+      expect.stringMatching(/^Word meaningAwake until \w{3} \d+.*Let it rest$/),
+      "Place valueWake it",
+    ]);
+    await press("Wake: Place value");
+    await press("Let rest: Word meaning");
+    expect(calls("POST /parent/kids/robin/wake").map((c) => c.body)).toEqual([
+      { skill: "place-value", isAwake: true },
+      { skill: "vocabulary", isAwake: false },
+    ]);
+    expect(calls(BOAT)).toHaveLength(3);
+  });
+
+  it("says so when waking one failed, and nothing where none rests", async () => {
+    world.more = (call) => (call === BOAT ? levelsGrown() : undefined);
+    world.refuse["POST /parent/kids/robin/wake"] = {
+      status: 404,
+      body: { error: "not_found" },
+    };
+    await children();
+    await press("Wake: Place value");
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(button("Wake: Place value")).toBeEnabled();
+  });
+
+  it("says nothing of resting where nothing rests", async () => {
+    await children();
+    expect(screen.queryByRole("heading", { name: "Resting" })).toBeNull();
   });
 
   it("says it didn't come, and lets them try again", async () => {

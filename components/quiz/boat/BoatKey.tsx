@@ -12,6 +12,7 @@ const SHOWN: Record<Look, KidRoom> = {
   full: { ...EMPTY, ink: "full" },
   told: { ...EMPTY, ink: "full", isTold: true },
   more: { ...EMPTY, ink: "full", more: 1 },
+  nap: { ...EMPTY, ink: "full", isResting: true },
 };
 const MEANING: Record<Look, string> = {
   none: "I haven’t asked you about it.",
@@ -19,17 +20,19 @@ const MEANING: Record<Look, string> = {
   full: "You were right on two different days.",
   told: "I got in a muddle, and you put me right.",
   more: "You got some that are for bigger kids.",
+  nap: "It sleeps while the others catch up. You can wake it up.",
 };
 
-/** What there is to explain. Harder ones only once there are some. */
+/** What there is to explain. Harder ones and naps only once there are some. */
 export function looksOf({ rooms }: KidBoat): Look[] {
-  const hasMore = Object.values(rooms).some(({ more }) => more > 0);
+  const all = Object.values(rooms);
   return [
     "none",
     "line",
     "full",
     "told",
-    ...(hasMore ? ["more" as const] : []),
+    ...(all.some(({ more }) => more > 0) ? ["more" as const] : []),
+    ...(all.some(({ isResting }) => isResting) ? ["nap" as const] : []),
   ];
 }
 

@@ -1,3 +1,4 @@
+import { zoneHere } from "../api";
 import { createParentApi } from "../parentApi";
 
 const fetched = jest.fn();
@@ -79,6 +80,23 @@ it("says what is unsettled", async () => {
     questions: ["q"],
     answers: ["a"],
   });
+});
+
+it("says where the grown-up is beside what they approve, not in it", async () => {
+  answers(200, { round: { id: "r" } });
+  const review = {
+    turn: 1,
+    results: {},
+    seenFlags: [],
+    then: { approve: true as const },
+  };
+  await api.review("r", review);
+  const [url, { body }] = fetched.mock.calls[0];
+  // An older function takes no word it doesn't know in the body.
+  expect(body).toBe(JSON.stringify(review));
+  expect(url).toBe(
+    `http://quiz/parent/rounds/r/review?zone=${encodeURIComponent(zoneHere())}`
+  );
 });
 
 it("knows no answer from a broken one", async () => {

@@ -17,6 +17,7 @@ import {
   LONGEST,
   type DraftCount,
 } from "@/lib/quiz/sets";
+import type { UndoMove } from "@/lib/quiz/levels/view";
 import { levelSchema, skillIdSchema, type Levels } from "@/lib/quiz/types";
 import { answer } from "./answers";
 import { boatQuery, readBoat, readGrownBoat } from "./boat";
@@ -37,6 +38,7 @@ import {
   listForParent,
   listKids,
 } from "./kids";
+import { undoMove, wakeSkill } from "./levels";
 import {
   addNote,
   addNoteClip,
@@ -49,7 +51,7 @@ import { createPairCode, listDevices, pair } from "./pairing";
 import { listRounds, readClip, readRound } from "./parentRounds";
 import { type Given } from "./reserve";
 import { markSeen, review } from "./review";
-import { currentRound, readSetWithLeft, startRound } from "./rounds";
+import { askNext, currentRound, readSetWithLeft, startRound } from "./rounds";
 import { line, setQuestionSchema } from "./setRules";
 import { deleteSet, giveAgain, listSets, saveSet } from "./sets";
 import {
@@ -115,6 +117,15 @@ const color = z.enum(KID_COLORS);
 const level = levelSchema.nullable();
 const levels: z.ZodType<Levels> = z.record(skillIdSchema, level) as never;
 const someLevels = z.partialRecord(skillIdSchema as never, level);
+const wakeBody = z.strictObject({ skill: skillIdSchema });
+const napBody = z.strictObject({ skill: skillIdSchema, isAwake: z.boolean() });
+const undoBody: z.ZodType<UndoMove> = z.strictObject({
+  skill: skillIdSchema,
+  at: z.number().int().min(0),
+  from: levelSchema,
+  to: levelSchema,
+});
+const askBody = z.strictObject({ skill: skillIdSchema });
 const colorBody = z.strictObject({ color });
 const newKid = z.strictObject({ name, color, levels });
 const kidChange = z.strictObject({
@@ -252,8 +263,8 @@ export const ROUTES: Route[] = [
     run: async ({ home }) => ({ kids: await listKids(home) }),
   },
   {
-    // The ink they picked for Dunno. The only thing about a child that an iPad
-    // may change.
+    // The ink they picked for Dunno. This, waking a skill that rests and asking
+    // for one about a skill are all an iPad may change about a child.
     method: "POST",
     path: "/kids/:id/color",
     who: "ipad",
@@ -309,6 +320,22 @@ export const ROUTES: Route[] = [
       readBoat(app, home, ids[0], parse(boatQuery, request.query).zone),
   },
 
+  {
+    // Wakes one that rests. Only a grown-up lets one rest again.
+    method: "POST",
+    path: "/kids/:id/wake",
+    who: "ipad",
+    run: ({ app, home, ids, request }) =>
+      wakeSkill(app, home, ids[0], jsonBody(request, wakeBody).skill, true),
+  },
+  {
+    method: "POST",
+    path: "/kids/:id/ask",
+    who: "ipad",
+    run: ({ app, home, ids, request }) =>
+      askNext(app, home, ids[0], jsonBody(request, askBody).skill),
+  },
+
   // ---- The parent ----
   {
     method: "GET",
@@ -346,7 +373,9 @@ export const ROUTES: Route[] = [
     path: "/parent/rounds/:id/review",
     who: "parent",
     run: async ({ app, home, ids, request }) => {
-      await review(app, home, ids[0], jsonBody(request, reviewBody));
+      // Beside what they decided, which an older function reads to the letter.
+      const { zone } = parse(boatQuery, request.query);
+      await review(app, home, ids[0], jsonBody(request, reviewBody), zone);
       return { round: await readRound(app, home, ids[0]) };
     },
   },
@@ -404,6 +433,22 @@ export const ROUTES: Route[] = [
     who: "parent",
     run: ({ app, home, ids, request }) =>
       readGrownBoat(app, home, ids[0], parse(boatQuery, request.query).zone),
+  },
+  {
+    method: "POST",
+    path: "/parent/kids/:id/wake",
+    who: "parent",
+    run: ({ app, home, ids, request }) => {
+      const { skill, isAwake } = jsonBody(request, napBody);
+      return wakeSkill(app, home, ids[0], skill, isAwake);
+    },
+  },
+  {
+    method: "POST",
+    path: "/parent/kids/:id/undo",
+    who: "parent",
+    run: ({ app, home, ids, request }) =>
+      undoMove(app, home, ids[0], jsonBody(request, undoBody)),
   },
   // Sets. Drafting and looking over take most of a minute each.
   {
