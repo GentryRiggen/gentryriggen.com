@@ -505,6 +505,7 @@ describe("reading and deleting", () => {
       name: "Marigold",
       color: "blue",
       levels: { ...levelsAt(5), fractions: null },
+      focus: [],
       createdAt: t.bench.time,
       isDeleting: false,
     });

@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { homeLines } from "@/components/quiz/KidHome";
+import { cheered, homeLines } from "@/components/quiz/KidHome";
 import { ALL_PHRASES } from "@/functions/quiz/src/leads";
 import * as notes from "@/lib/quiz/client/notes";
+import { CHEERS } from "@/lib/quiz/client/parentToday";
 import * as curriculum from "@/lib/quiz/curriculum";
 import { GRADE_1_MUDDLES } from "@/lib/quiz/curriculum/more/grade-1";
 import { GRADE_3_MUDDLES } from "@/lib/quiz/curriculum/more/grade-3";
@@ -83,13 +84,6 @@ const ofMuddles = () =>
     ({ claim, then, oh, look }) => [...ofAsk(then), ...said([claim, oh, look])]
   );
 
-/** What a grown-up may send with a tap. */
-const FROM_THE_GROWN_UP = [
-  "I heard you. Great explaining!",
-  "I loved your thinking today.",
-  "Let's do one together tomorrow.",
-];
-
 const said = (texts: readonly string[]) => texts.map((text): Found => [text]);
 
 interface Source {
@@ -113,7 +107,7 @@ const SOURCES: Source[] = [
   { from: "leads.ts", found: () => said(ALL_PHRASES), isOften: true },
   { from: "KidHome.tsx", found: () => said(homeLines()) },
   { from: "components/quiz", found: () => said(inPassing()) },
-  { from: "the grown-up", found: () => said(FROM_THE_GROWN_UP) },
+  { from: "the grown-up", found: () => said(CHEERS.map(cheered)) },
   { from: "ALL_PAGES", found: ofPages },
   { from: "the muddles", found: ofMuddles },
   ...curriculum.QUESTIONS.map((q) => ({

@@ -27,12 +27,14 @@ export async function review(
   await app.db.runTransaction(async (tx) => {
     const round = (await tx.get(ref)).data();
     if (!round || round.isDeleting) throw new Refusal(404, "no_round");
-    const kid = (await tx.get(home.kids.doc(round.kidId))).data();
+    const kidRef = home.kids.doc(round.kidId);
+    const kid = (await tx.get(kidRef)).data();
     if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
     if (round.status === "approved" && "approve" in sent.then) {
       // Sent twice, the first one did it all. But not if it says other things.
       const isSame =
         round.turn === sent.turn &&
+        (sent.then.cheer ?? null) === (round.cheer ?? null) &&
         Object.entries(sent.results).every(
           ([id, result]) => finalOf(round, id) === result
         );
@@ -49,14 +51,21 @@ export async function review(
       ...round,
       changed: { ...round.changed, ...sent.results },
       seenFlags: Array.from(new Set([...round.seenFlags, ...sent.seenFlags])),
+      cheer: sent.then.cheer ?? null,
+    };
+    const now = app.now();
+    /** Without one, an older one they haven't heard yet stays theirs. */
+    const cheerThem = () => {
+      const { cheer: text } = looked;
+      if (text) tx.update(kidRef, { cheer: { text, at: now } });
     };
     if ("redo" in sent.then) {
+      cheerThem();
       tx.set(ref, served(roundId, haveAnotherGo(looked, sent.then.redo)));
       return;
     }
 
     const { docs } = await tx.get(home.answers.where("roundId", "==", roundId));
-    const now = app.now();
     const { changed, seenFlags } = looked;
     const questions = looked.items
       .filter((item) => resultOf(item) === "needs_parent")
@@ -78,6 +87,7 @@ export async function review(
     const { docs: old } = await tx.get(home.seen(round.kidId));
     const lastSeen = new Map(old.map((doc) => [doc.id, doc.data().at]));
     tx.set(ref, { ...looked, status: "approved", approvedAt: now });
+    cheerThem();
     for (const item of looked.items) {
       const result = changed[item.questionId] ?? resultOf(item);
       if (!result) continue;
@@ -145,8 +155,14 @@ function haveAnotherGo(round: RoundDoc, picked: string[]): RoundDoc {
     return { ...fresh, wording: wording === 0 ? 1 : 0, isRedo: true };
   });
   if (playing.length !== picked.length) throw new Refusal(400, "bad_request");
+  const rest = { ...round };
+  // From one go to the next may be days, so that is no time to tell of.
+  delete rest.firstAt;
+  delete rest.lastAt;
+  const isBestAgain = round.best && picked.includes(round.best.questionId);
   return {
-    ...round,
+    ...rest,
+    best: isBestAgain ? null : (round.best ?? null),
     status: "redo",
     items,
     playing,

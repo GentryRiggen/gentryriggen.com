@@ -86,14 +86,25 @@ const SCREENS: Record<
  * What is said of a screen: all of it but a title with their name in it. A
  * name has no clip, and never gets one. They were greeted as they tapped it.
  */
-function spoken({ title, words }: (typeof SCREENS)[Kind]): string {
+function spoken(
+  { title, words }: (typeof SCREENS)[Kind],
+  cheer?: string
+): string {
   const hasName = title("a") !== title("b");
   const first = title("").replace(/\w$/, "$&.");
-  return [...(hasName ? [] : [first]), ...words].join(" ");
+  return [
+    ...(hasName ? [] : [first]),
+    ...(cheer ? [cheered(cheer)] : []),
+    ...words,
+  ].join(" ");
 }
 
+/** Their grown-up's note. Typed by themselves, it is read by the iPad's voice. */
+export const cheered = (cheer: string) => `Your grown-up says: ${cheer}`;
+
 /** Everything said here that is known ahead, for scripts/quiz/voices.ts. */
-export const homeLines = () => Object.values(SCREENS).map(spoken);
+export const homeLines = () =>
+  Object.values(SCREENS).map((screen) => spoken(screen));
 
 const isPlaying = (view: RoundView) => view.ask !== null;
 
@@ -147,7 +158,8 @@ export default function KidHome({
   }, [isResumed, view, onRound]);
 
   const { pose, title, words, go } = SCREENS[kind];
-  const aloud = spoken(SCREENS[kind]);
+  const cheer = value?.cheer?.text;
+  const aloud = spoken(SCREENS[kind], cheer);
   useEffect(() => {
     if (!isShown) return;
     void voice.say(aloud);
@@ -211,6 +223,14 @@ export default function KidHome({
         go ? { words: go, isBusy: isStarting, onPress: start } : undefined
       }
     >
+      {cheer && (
+        <figure className="w-full rounded-3xl bg-white px-6 py-4">
+          <figcaption className="text-lg font-bold">
+            A note from your grown-up
+          </figcaption>
+          <blockquote className="mt-1 break-words">{shown(cheer)}</blockquote>
+        </figure>
+      )}
       {words.map((line) => (
         <p key={line} className={line === HONEST ? "text-xl opacity-80" : ""}>
           {line}

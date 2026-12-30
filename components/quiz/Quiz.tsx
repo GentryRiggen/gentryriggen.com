@@ -44,6 +44,8 @@ export interface Masquerade {
   onShown: (shown: Shown) => void;
   onRound: (round: RoundStore | null) => void;
   onSignedOut: () => void;
+  /** In place of the children's own "who is playing?". */
+  onLeave: () => void;
 }
 
 export interface Shown {
@@ -154,8 +156,10 @@ function Screens({
   }, [as]);
   const toKids = useCallback(() => {
     voice.hush();
+    // The grown-up came from their own page, so closing goes back there.
+    if (as) return as.onLeave();
     setPlace({ at: "kids" });
-  }, [voice]);
+  }, [as, voice]);
   const refused = useCallback(
     ({ why }: Failure) => (why === "sign_in" ? signedOut() : toKids()),
     [signedOut, toKids]

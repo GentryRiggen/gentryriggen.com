@@ -25,7 +25,7 @@ import {
   SOFT,
   TEXT_BUTTON,
 } from "./look";
-import SkillProgress from "./SkillProgress";
+import KidSkills from "./KidSkills";
 import SureToDelete from "./SureToDelete";
 import { ErrorLine, Heading, KidDot, Pending, Told } from "./ui";
 import { useAct } from "./useAct";
@@ -161,7 +161,12 @@ export default function Children({ api, kids, onChanged }: ChildrenProps) {
               {!to && !kid.isDeleting && (
                 <div className={`mt-4 border-t pt-4 ${LINE}`}>
                   {past.value ? (
-                    <SkillProgress history={historyOf(kid.id)} />
+                    <KidSkills
+                      api={api}
+                      kid={kid}
+                      history={historyOf(kid.id)}
+                      onChanged={onChanged}
+                    />
                   ) : (
                     <Pending failure={past.failure} onAgain={past.again} />
                   )}

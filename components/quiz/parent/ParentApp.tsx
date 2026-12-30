@@ -25,7 +25,7 @@ import Children from "./Children";
 import { BEHIND, DANGER, FIELD, LINE, MAIN_BUTTON, PAGE, SOFT } from "./look";
 import OpenOnPhone from "./OpenOnPhone";
 import { ClipsContext } from "./PlayButton";
-import RoundReview, { type Draft } from "./RoundReview";
+import RoundReview, { draftKey, type Draft } from "./RoundReview";
 import Rounds from "./Rounds";
 import SetUp from "./SetUp";
 import TryOut from "./TryOut";
@@ -199,6 +199,13 @@ function Pages({ api }: { api: ParentApi }) {
           <Rounds
             api={api}
             kids={list}
+            isBegun={(round) =>
+              Object.keys(drafts[draftKey(round)]?.choices ?? {}).length > 0
+            }
+            onTold={(said) => {
+              setTold(said);
+              window.scrollTo?.({ top: 0 });
+            }}
             onOpen={(id, question) =>
               to({ at: "round", id, question: question ?? null })
             }

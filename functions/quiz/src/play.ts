@@ -1,11 +1,12 @@
-import type { AskView, RoundView } from "@/lib/quiz/api";
-import { questionById } from "@/lib/quiz/curriculum";
+import type { AskView, Pinned, Recap, RoundView } from "@/lib/quiz/api";
+import { pageOf, questionById } from "@/lib/quiz/curriculum";
 import {
   advance,
   currentAsk,
   type Answered,
   type Feedback,
   type Item,
+  type Result,
 } from "@/lib/quiz/round/machine";
 import type { Ask, Choice, Question } from "@/lib/quiz/types";
 import {
@@ -126,6 +127,30 @@ export const heardSay = ({ ask, otherWay }: Asked, wording: 0 | 1) =>
 export const canType = ({ expected }: Ask) =>
   expected.kind !== "tap" && expected.kind !== "readAloud";
 
+/** What became of a question, as the child sees it. */
+function pinned(round: RoundDoc, { questionId, stage }: StoredItem): Pinned {
+  if (stage.at !== "done") return null;
+  const decided: Result | undefined = round.changed[questionId];
+  const result = (decided as Result | undefined) ?? stage.result;
+  if (result === "needs_parent") return { is: "sent" };
+  if (result === "not_yet") return { is: "later" };
+  return { is: "known", doodle: pageOf(questionId)?.doodle ?? "bang" };
+}
+
+function recapOf(round: RoundDoc): Recap {
+  const recap: Recap = { known: [], later: [] };
+  for (const place of round.playing) {
+    const item = round.items[place];
+    const page = pageOf(item.questionId);
+    const pin = pinned(round, item);
+    if (!page || !pin) continue;
+    const { doodle } = page;
+    if (pin.is === "known") recap.known.push({ page: page.page, doodle });
+    if (pin.is === "later") recap.later.push({ about: page.about, doodle });
+  }
+  return recap;
+}
+
 export function viewOf(id: string, round: RoundDoc): RoundView {
   const isPlaying = round.status === "open" || round.status === "redo";
   const now = isPlaying ? current(id, round) : null;
@@ -142,6 +167,11 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
     readPassageToThem: now?.ask.hearFirst === true,
     canType: mayType,
     offerTyping: mayType && (now.item.unclear >= 1 || now.item.failures >= 1),
+    line: round.playing.map((place) => pinned(round, round.items[place])),
+    ...(now?.item.stage.at === "lesson" && {
+      step: (now.item.stage.step + 1) as 1 | 2 | 3,
+    }),
+    ...(!isPlaying && { recap: recapOf(round) }),
   };
 }
 
@@ -226,18 +256,14 @@ export function endedEarly(round: RoundDoc, now: number): RoundDoc {
   };
 }
 
-/** As much as is said on the way to the next question. */
-const SHORT_REASON = 16;
-
 /**
  * Why it is right, in a sentence, when the question itself was just answered.
  * Not after a check or a proof, whose answer is another one, and not after
- * reading aloud, whose answer is what they have just read.
+ * reading aloud, where nobody asked anything.
  */
 function reasonFor({ question, item, ask }: Current): string {
   if (item.stage.at !== "ask" || ask.expected.kind === "readAloud") return "";
-  const [first] = question.answer.match(/^.+?[.!?](?=\s|$)/) ?? [""];
-  return first.split(/\s+/).length <= SHORT_REASON ? first : "";
+  return pageOf(question.id)?.page ?? "";
 }
 
 /** What the question itself says after this feedback. */

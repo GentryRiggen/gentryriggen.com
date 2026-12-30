@@ -6,6 +6,7 @@ import type { ParentRound } from "@/lib/quiz/api";
 import { round } from "@/lib/quiz/client/__tests__/parentFixtures";
 import { allAt } from "../KidForm";
 import ParentApp from "../ParentApp";
+import { moved } from "../stray";
 
 // The whole page with a made-up function and sign-in behind it. A test file
 // using it mocks lib/firebase/client, lib/firebase/config and next/font/local.
@@ -86,6 +87,8 @@ export function setUp() {
   jest.clearAllMocks();
   window.localStorage.clear();
   window.location.hash = "";
+  // The test before may have left it far ahead, by its own clock.
+  moved();
   world.signedInAt = Date.now() - HOUR;
   world.stored = round();
   world.kids = [robin];
