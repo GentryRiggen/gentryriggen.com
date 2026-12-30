@@ -7,20 +7,14 @@ export interface GameServiceWorkerConfig {
   slug: string;
   /** Display name for the file's header comment. */
   title: string;
-  /** Folders of non-content-hashed assets, e.g. "/flamelings-icons/". */
+  /** Folders of non-content-hashed assets, e.g. "/shipwreck-icons/". */
   assetPrefixes: readonly string[];
-  /** Single non-content-hashed files, e.g. "/flamelings.webmanifest". */
+  /** Single non-content-hashed files, e.g. "/shipwreck.webmanifest". */
   assetPaths: readonly string[];
 }
 
 /** Every game whose `public/<slug>-sw.js` comes from the shared template. */
 export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
-  {
-    slug: "flamelings",
-    title: "Flamelings",
-    assetPrefixes: ["/flamelings-icons/"],
-    assetPaths: ["/flamelings.webmanifest"],
-  },
   {
     slug: "shipwreck",
     title: "Shipwreck",

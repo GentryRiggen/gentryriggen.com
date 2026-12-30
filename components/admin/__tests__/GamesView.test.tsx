@@ -77,44 +77,6 @@ it("shows a star distribution for each challenge", () => {
   ).toBeInTheDocument();
 });
 
-it("shows the Flamelings section, with no pet names to show", () => {
-  const fl = (
-    name: GameEvent["name"],
-    props: GameEvent["props"]
-  ): GameEvent => ({
-    site: "flamelings",
-    name,
-    props,
-    day: "2026-11-16",
-  });
-  render(
-    <GamesView
-      events={[
-        fl("fl_visit", { window: "morning", pets: 3 }),
-        fl("fl_hatch", {}),
-        fl("fl_play_end", { game: "logs", score: 12 }),
-        fl("fl_form", { form: "sparkly" }),
-        fl("fl_level", { level: 4, stage: "flicker" }),
-        fl("fl_unlock", { kind: "hat", via: "gift" }),
-        fl("fl_buy", { kind: "decor", price: 120 }),
-        fl("fl_happening", { kind: "treasure", done: 1 }),
-        fl("fl_friend", { action: "visited" }),
-      ]}
-    />
-  );
-  expect(screen.getByTestId("flamelings-visits")).toHaveTextContent("1");
-  expect(screen.getByTestId("flamelings-hatches")).toHaveTextContent("1");
-  expect(screen.getByTestId("flamelings-purchases")).toHaveTextContent("1");
-  expect(screen.getByTestId("flamelings-spent")).toHaveTextContent("120");
-  expect(screen.getByTestId("flamelings-happenings")).toHaveTextContent("1");
-  expect(screen.getByText("treasure · done")).toBeInTheDocument();
-  expect(screen.getByText("visited")).toBeInTheDocument();
-  expect(screen.getByTestId("flamelings-averages")).toHaveTextContent(
-    "3.0 pets per visit · 12.0 points per round · highest level 4"
-  );
-  expect(screen.getByText("hat · gift")).toBeInTheDocument();
-});
-
 it("shows the Shipwreck section", () => {
   const sw = (
     name: GameEvent["name"],

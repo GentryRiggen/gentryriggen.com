@@ -3,7 +3,7 @@ import { buildNoise, type VoiceEngine } from "./primitives";
 import { softnessGain } from "./channels";
 
 /**
- * A Web Audio context that survives iOS. Extracted from Ever Onward's synth
+ * A Web Audio context that survives iOS. Extracted from an early game's synth
  * (15d23605, d7542e7e), which learned each of these the hard way:
  *
  * - A context may only start (or resume) inside a user gesture, and iOS only

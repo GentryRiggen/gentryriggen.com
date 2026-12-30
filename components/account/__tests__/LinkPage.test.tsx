@@ -182,15 +182,20 @@ it("says so when the address has no link in it", async () => {
 it("names the game the link was asked for in, and goes back to it", async () => {
   window.localStorage.setItem(
     REQUEST_KEY,
-    JSON.stringify({ id: ID, email: EMAIL, at: Date.now(), from: "flamelings" })
+    JSON.stringify({
+      id: ID,
+      email: EMAIL,
+      at: Date.now(),
+      from: "planet-smasher",
+    })
   );
-  await open(`?r=${ID}&oobCode=code-0-abcdef&from=flamelings`);
+  await open(`?r=${ID}&oobCode=code-0-abcdef&from=planet-smasher`);
   expect(
-    await screen.findByText("Taking you back to Flamelings…")
+    await screen.findByText("Taking you back to Planet Smasher…")
   ).toBeInTheDocument();
   expect(screen.getByTestId("link-open")).toHaveAttribute(
     "href",
-    "/flamelings"
+    "/planet-smasher"
   );
 });
 
