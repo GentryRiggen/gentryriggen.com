@@ -17,8 +17,14 @@ import {
   type ShownChoice,
   type StoredItem,
 } from "./db";
-import { askAbout, checked, openMuddle, pickFinale } from "./checkDunno";
-import { checkLead, leadFor } from "./leads";
+import {
+  askAbout,
+  checked,
+  checkView,
+  openMuddle,
+  pickFinale,
+} from "./checkDunno";
+import { leadFor } from "./leads";
 
 // What happens to a round, with no database: the rules in lib/quiz decide each
 // question, and this keeps them together.
@@ -205,7 +211,7 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
       step: (now.item.stage.step + 1) as 1 | 2 | 3,
     }),
     ...(!isPlaying && { recap: recapOf(round) }),
-    ...(now?.muddle && { check: { claim: now.muddle.claim } }),
+    ...((now?.muddle || !isPlaying) && checkView(round)),
   };
 }
 
@@ -327,9 +333,7 @@ function textFor(feedback: Feedback, was: Current): string {
 function withFinale(id: string, round: RoundDoc): RoundDoc {
   if (currentPlace(round) !== undefined) return round;
   const finale = pickFinale(id, round);
-  if (!finale || round.finale) return round;
-  const lead = [round.lead, checkLead("check_me", round.turn)];
-  return { ...round, finale, lead: lead.filter(Boolean).join(" ") };
+  return finale ? { ...round, finale } : round;
 }
 
 /** The round after an answer to `was`, which is what it was asking. */

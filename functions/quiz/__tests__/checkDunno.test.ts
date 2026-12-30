@@ -48,7 +48,9 @@ describe("Dunno's own work", () => {
         ],
       },
     });
-    expect(round.lead).toContain(pageOf(WRONG.questionId)!.page);
+    expect(round.lead!.endsWith(pageOf(WRONG.questionId)!.page)).toBe(true);
+    expect(round.check!.says).toMatch(/check|teacher/);
+    expect(round.check!.end).toBeUndefined();
     expect(JSON.stringify(round)).not.toContain(WRONG.look);
     // Opened again, it is still there.
     expect(await t.bench.view()).toEqual(round);
@@ -60,12 +62,18 @@ describe("Dunno's own work", () => {
     expect(then).toMatchObject({
       status: "open",
       feedback: "yes",
-      check: { claim: WRONG.claim },
+      check: { claim: WRONG.claim, says: then.lead },
       ask: { say: WRONG.then.say, isTap: false },
     });
+    expect(JSON.stringify(then)).not.toContain(WRONG.look);
     const over = await t.bench.play(then, "right");
     expect(over).toMatchObject({ status: "waiting", ask: null });
     expect(over.lead).toBe(`${WRONG.oh} ${WRONG.look}`);
+    expect(over.check).toEqual({
+      claim: WRONG.claim,
+      says: WRONG.oh,
+      end: { look: WRONG.look, wasRight: false },
+    });
     expect(await summary(over.id)).toMatchObject({
       check: {
         questionId: WRONG.questionId,
@@ -108,6 +116,7 @@ describe("Dunno's own work", () => {
     const yes = await tap(await toClaim(RIGHT.questionId), "Yes");
     expect(yes).toMatchObject({ status: "waiting", feedback: "yes" });
     expect(yes.lead!.endsWith(RIGHT.look)).toBe(true);
+    expect(yes.check!.end).toEqual({ look: RIGHT.look, wasRight: true });
     expect((await stored(yes.id)).finale!.result).toBe("spotted");
 
     const no = await tap(await toClaim(RIGHT.questionId), "No");

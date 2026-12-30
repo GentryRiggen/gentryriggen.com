@@ -4312,6 +4312,19 @@ button:focus-visible {
     --color-dunno-blank: #32264e;
   }
 }
+/* His own work at the end of a round: his place, not theirs, and only by day.
+   At night there is no big bright thing. */
+@media (prefers-color-scheme: light) {
+  .dunno-his {
+    --color-dunno-paper: #ffc93c;
+    --color-dunno-shade: #f2b51f;
+  }
+  /* He is that yellow himself. */
+  [data-ink="yellow"] .dunno-his {
+    --color-dunno-paper: #ffc48c;
+    --color-dunno-shade: #f3ad6b;
+  }
+}
 /* Two sides beside each other: an iPad on its side, or a phone on its side. */
 @custom-variant dunno-wide {
   @media (min-width: 64rem) and (orientation: landscape),

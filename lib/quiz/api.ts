@@ -94,8 +94,20 @@ export interface RoundView {
   step?: 1 | 2 | 3;
   /** Once the round is sent. Not there from an older function. */
   recap?: Recap;
-  /** Dunno's own working is what is asked about: "Am I right?" and after. */
-  check?: { claim: string };
+  /**
+   * Dunno's own work is what is asked about: "Am I right?" and after. Still
+   * there when they have just been through it, with the end of the story.
+   */
+  check?: Check;
+}
+
+export interface Check {
+  /** What he thinks and how he got there. */
+  claim: string;
+  /** What he says first: that it is his turn, or about their last answer. */
+  says?: string;
+  /** Once it is over: the right sentence, and whether his was right too. */
+  end?: { look: string; wasRight: boolean };
 }
 
 /** What GET /kids/:id/round answers. */

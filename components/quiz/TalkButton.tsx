@@ -15,6 +15,8 @@ interface TalkButtonProps {
   isReading: boolean;
   /** They are to read something out, not to answer. */
   isReadAloud: boolean;
+  /** They are to put him right. */
+  isTeaching?: boolean;
   level: () => number | null;
   /** There is little room for it, even where there are two sides. */
   isLow?: boolean;
@@ -26,7 +28,8 @@ function wordsFor(
   mic: Mic,
   heard: Heard,
   isReading: boolean,
-  isReadAloud: boolean
+  isReadAloud: boolean,
+  isTeaching: boolean
 ): { title: string; detail: string } {
   switch (mic.at) {
     case "warming":
@@ -64,7 +67,11 @@ function wordsFor(
     };
   }
   return {
-    title: isReadAloud ? "Read it to me!" : "Your turn!",
+    title: isTeaching
+      ? "Teach me!"
+      : isReadAloud
+        ? "Read it to me!"
+        : "Your turn!",
     detail: isReadAloud
       ? "Hold this down while you read."
       : "Hold this down and tell me.",
@@ -109,6 +116,7 @@ export default function TalkButton({
   mic,
   isReading,
   isReadAloud,
+  isTeaching = false,
   level,
   isLow = false,
   onPress,
@@ -118,7 +126,13 @@ export default function TalkButton({
   const finger = useRef<number | null>(null);
   const isListening = mic.at === "listening";
   const heard = useHeard(level, isListening);
-  const { title, detail } = wordsFor(mic, heard, isReading, isReadAloud);
+  const { title, detail } = wordsFor(
+    mic,
+    heard,
+    isReading,
+    isReadAloud,
+    isTeaching
+  );
   const hasWave = isListening && heard !== "unknown";
   /** The last go came to nothing: it looks like another go, not like new. */
   const isAgain = mic.at === "closed" && mic.note !== null;

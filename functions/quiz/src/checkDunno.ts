@@ -1,4 +1,4 @@
-import type { CheckResult } from "@/lib/quiz/api";
+import type { Check, CheckResult } from "@/lib/quiz/api";
 import { muddleOf } from "@/lib/quiz/curriculum";
 import type { Muddle } from "@/lib/quiz/curriculum/muddles";
 import type { Answered, Feedback } from "@/lib/quiz/round/machine";
@@ -39,6 +39,24 @@ export function askAbout(muddle: Muddle, at: Finale["at"]): Ask {
     choices: [{ label: "Yes" }, { label: "No" }],
     expected: { kind: "tap", answer: muddle.isRight ? "Yes" : "No" },
   };
+}
+
+/** What the child sees of it. The right sentence is only there once it is over. */
+export function checkView(round: RoundDoc): { check?: Check } {
+  const { finale, status, lead, turn } = round;
+  const muddle = finale && muddleOf(finale.questionId);
+  if (!muddle) return {};
+  const { claim, look, isRight } = muddle;
+  if (finale.at === "claim") {
+    return { check: { claim, says: checkLead("check_me", turn) } };
+  }
+  if (finale.at === "then")
+    return { check: { claim, says: lead ?? undefined } };
+  // Not when it was passed over, nor once the round has moved on.
+  if (status !== "waiting" || !finale.result || !lead?.endsWith(look))
+    return {};
+  const says = lead.slice(0, -look.length).trim();
+  return { check: { claim, says, end: { look, wasRight: isRight } } };
 }
 
 /** What their answer does. One go at each, whatever became of it. */

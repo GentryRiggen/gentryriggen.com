@@ -338,6 +338,76 @@ test("a round ends with what they taught him, and a note waits for them", async 
     .toContain("Your grown-up says: I loved your ten. Approved!");
 });
 
+test("Dunno's own work comes last, and they put him right", async ({
+  page,
+}) => {
+  const claim = "A robot has 5 rows of 3 buttons. I got 8.";
+  const stub = await stubDunno(page, {
+    round: view({ total: 1, ask: ASKS.ship }),
+  });
+  await page.goto("/dunno");
+  await pickRobin(page);
+  await expect(page.getByRole("button", { name: "shop" })).toBeVisible();
+  const check = view({
+    total: 2,
+    index: 1,
+    turn: 1,
+    ask: {
+      say: `${claim} Am I right?`,
+      isReadAloud: false,
+      isTap: true,
+      choices: [
+        { id: "0", label: "Yes" },
+        { id: "1", label: "No" },
+      ],
+    },
+    feedback: "yes",
+    lead: "Yes! It says ship.",
+    check: { claim, says: "Now you check me." },
+  });
+  const then = view({
+    ...check,
+    turn: 2,
+    canType: true,
+    ask: { say: "Where did I go wrong?", isReadAloud: false, isTap: false },
+    lead: "Oh no. Show me.",
+    check: { claim, says: "Oh no. Show me." },
+  });
+  stub.next = [
+    check,
+    then,
+    view({
+      ...then,
+      status: "waiting",
+      total: 1,
+      turn: 3,
+      ask: null,
+      lead: "Oh! 15. 5 rows of 3 is 15.",
+      recap: { known: [{ page: "It says ship.", doodle: "boat" }], later: [] },
+      check: {
+        claim,
+        says: "Oh! 15.",
+        end: { look: "5 rows of 3 is 15.", wasRight: false },
+      },
+    }),
+  ];
+  await look(page);
+  await dontKnow(page).click();
+  await expect(question(page, `${claim} Am I right?`)).toBeVisible();
+  await look(page);
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await page.getByRole("button", { name: "That’s my answer" }).click();
+  await expect(question(page, "Where did I go wrong?")).toBeVisible();
+  await expect(page.getByTestId("working")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Teach me!")).toBeInViewport({ ratio: 1 });
+  await look(page);
+  await dontKnow(page).click();
+  await expect(page.getByText("5 rows of 3 is 15.")).toBeVisible();
+  // The last thing said, and then on to the end by itself.
+  await expect(question(page, "Today you taught me")).toBeVisible();
+  expect((await said(page)).join(" ")).toContain("Oh! 15. 5 rows of 3 is 15.");
+});
+
 test("tapping picks, then sends, and never opens the microphone", async ({
   page,
 }) => {

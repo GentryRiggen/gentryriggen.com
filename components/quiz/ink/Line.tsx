@@ -11,6 +11,8 @@ interface LineProps {
   index: number;
   /** What became of each. Not there from an older function. */
   line?: Pinned[];
+  /** The place of what he worked out himself. */
+  hisOwn?: number;
 }
 
 /** Until it is measured: about an iPad. */
@@ -24,7 +26,7 @@ const TILTS = [-3, 2, -2, 3, -2, 2, -3, 3];
  * one being asked has his question mark on it. After that it has what he drew;
  * or it is dotted, as it comes back another day; or it is kept for the grown-up.
  */
-export default function Line({ total, index, line }: LineProps) {
+export default function Line({ total, index, line, hisOwn }: LineProps) {
   const [watch, box] = useSize();
   const width = box?.width ?? USUAL_WIDTH;
   const gap = Math.min(88, (width - ROOM) / Math.max(1, total));
@@ -56,7 +58,15 @@ export default function Line({ total, index, line }: LineProps) {
             >
               <Sheet
                 size={isNow ? big : small}
-                is={isNow ? "now" : i < index ? (line?.[i] ?? "gone") : "blank"}
+                is={
+                  isNow
+                    ? i === hisOwn
+                      ? "his"
+                      : "now"
+                    : i < index
+                      ? (line?.[i] ?? "gone")
+                      : "blank"
+                }
               />
               <Peg fill="fill-dunno-body" />
             </g>
@@ -72,8 +82,8 @@ function Sheet({
   is,
 }: {
   size: number;
-  /** "gone": it was asked, and nobody said how it went. */
-  is: "now" | "blank" | "gone" | NonNullable<Pinned>;
+  /** "his": now too, but it is his own. "gone": it was asked, and nobody said how it went. */
+  is: "now" | "his" | "blank" | "gone" | NonNullable<Pinned>;
 }) {
   const [what, doodle] =
     typeof is === "string"
@@ -97,6 +107,16 @@ function Sheet({
         strokeDasharray={isDrying ? "7 8" : undefined}
       />
       <g transform={`translate(${-s * 0.34} ${s * 0.27}) scale(${s * 0.0068})`}>
+        {what === "his" && (
+          <>
+            <g transform="translate(18 -10) scale(0.64)">
+              <Strokes of="ask" pen={15} />
+            </g>
+            <circle cx="50" cy="78" r="27" className="fill-dunno-ink" />
+            <circle cx="40" cy="73" r="8.5" className="fill-white" />
+            <circle cx="60" cy="73" r="8.5" className="fill-white" />
+          </>
+        )}
         {what === "now" && <Strokes of="ask" pen={9} />}
         {doodle && <Strokes of={doodle} pen={7} />}
         {isDrying && <Strokes of="ask" as="drying" pen={9} />}

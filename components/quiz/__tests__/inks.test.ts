@@ -35,6 +35,13 @@ function colorsOf(ink: string, mode: "day" | "night"): Colors {
   };
 }
 
+/** Where he has his own work: components/quiz/round/HisWork.tsx. */
+function hisGround(ink: string): Colors {
+  const [, his] = block.split("@media (prefers-color-scheme: light) {");
+  const own = under(his, `[data-ink="${ink}"] .dunno-his`);
+  return { ...under(his, "  .dunno-his"), ...own };
+}
+
 function lightness(color: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
     const part = parseInt(color.slice(at, at + 2), 16) / 255;
@@ -66,6 +73,14 @@ describe.each(KID_COLORS)("%s", (ink) => {
         expect([words, ground, ratio >= 4.5]).toEqual([words, ground, true]);
       }
     }
+  });
+
+  it("can be read where he has his own work, and he can be seen there", () => {
+    const { ink: words, body } = colorsOf(ink, "day");
+    const { paper, shade } = hisGround(ink);
+    expect(contrast(words, paper)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(words, shade)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(body, paper)).toBeGreaterThan(1.1);
   });
 
   it("is never the yellow of now, nor the pink of their own voice", () => {

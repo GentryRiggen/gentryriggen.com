@@ -5,6 +5,7 @@ import { EDGES } from "../look";
 import { LONG_PASSAGE } from "../Passage";
 import Answering from "./Answering";
 import { HearIt, poseFor, Question, ToRead, type AskedProps } from "./Asked";
+import HisWork from "./HisWork";
 import { useFollow } from "./useFollow";
 
 interface AskingProps extends AskedProps {
@@ -28,6 +29,7 @@ export default function Asking({
 }: AskingProps) {
   // A long one has a side to itself, with the question by the answer.
   const isLong = (asked.ask.passage?.length ?? 0) > LONG_PASSAGE;
+  const { check } = asked.state.view;
   const question = <Question {...asked} isNarrow={isLong} />;
   const box = useRef<HTMLDivElement>(null);
   useFollow(box, asked.state.reading);
@@ -46,8 +48,14 @@ export default function Asking({
       </span>
       <div className={SIDE}>
         <div className={`${PART} ${PUSHED_UP} -order-2 dunno-wide:flex-1`}>
-          <ToRead {...asked} />
-          {!isLong && question}
+          {check ? (
+            <HisWork {...asked} check={check} />
+          ) : (
+            <>
+              <ToRead {...asked} />
+              {!isLong && question}
+            </>
+          )}
         </div>
         <div
           className={`flex shrink-0 items-center py-3 dunno-wide:h-(--band) dunno-wide:pt-3 dunno-wide:pb-(--floor) ${EDGES}`}

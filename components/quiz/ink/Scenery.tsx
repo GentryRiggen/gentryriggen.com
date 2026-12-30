@@ -70,6 +70,31 @@ export function Grass({ className = "" }: { className?: string }) {
   );
 }
 
+/** Where he does his own work. */
+export function Desk({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 260 104"
+      aria-hidden="true"
+      className={`overflow-visible ${className}`}
+    >
+      <path {...PEN} strokeWidth="9" d="M34 30 L44 102 M226 30 L216 102" />
+      <g
+        className="stroke-dunno-ink"
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M42 34 L218 34 L215 58 L45 58 Z" className="fill-dunno-page" />
+        <path
+          d="M10 8 C86 4 176 10 250 7 L252 30 C176 34 84 28 8 31 Z"
+          className="fill-dunno-story"
+        />
+      </g>
+    </svg>
+  );
+}
+
 /** Where he lives: an ink bottle. */
 export function Bottle({ className = "" }: { className?: string }) {
   return (
