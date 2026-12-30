@@ -156,7 +156,7 @@ const NUMBERS: Question[] = [
             picture: { kind: "numberLine", from: 30, to: 60, marks: [42] },
             expected: { kind: "number", value: 34 },
           },
-          hint: "Take away 2 first, to get to 40. Then take away the 6 that are left.",
+          hint: "First take away 2, to get to 40. Then take away the 6 that are left.",
           answer: "It is 34. So that's the answer to 52 take away 18.",
         },
       ],
@@ -546,7 +546,7 @@ const GROUPS: Question[] = [
             picture: { kind: "array", rows: 4, columns: 3 },
             expected: { kind: "number", value: 12 },
           },
-          hint: "Go from 9 to 10 first. Then add what is left of the 3.",
+          hint: "First, go from 9 to 10. Then add what is left of the 3.",
           answer:
             "12 eyes. Every robot brought the same number, so you added 3 again and again.",
         },

@@ -104,6 +104,9 @@ describe("the sounds", () => {
       "ɹˈɛd"
     );
     expect((await readingOf("Read it.", reader())).sounds).toContain("ɹˈid");
+    expect(
+      (await readingOf("I read for 35 minutes.", reader())).sounds
+    ).toContain("ɹˈɛd");
   });
 
   it("knows where each written word begins, and which it guessed", async () => {

@@ -39,7 +39,7 @@ export const GRADE_2_NUMBERS: Question[] = [
         },
         {
           ask: {
-            say: "Now you have only 20. 20 and how many more make 100?",
+            say: "Now you have only 20. How many more do you need to make 100?",
             picture: { kind: "numberLine", from: 0, to: 100, marks: [20, 100] },
             expected: { kind: "number", value: 80 },
           },
@@ -314,7 +314,7 @@ export const GRADE_2_NUMBERS: Question[] = [
     id: "add-subtract-4-002",
     skill: "add-subtract",
     level: 4,
-    say: "Tess wants to add 99 and 47. She does 100 plus 47 first, because that's easier. What does she still have to do at the end, and why?",
+    say: "Tess wants to add 99 and 47. First she does 100 plus 47, because that's easier. What does she still have to do at the end, and why?",
     otherWay:
       "100 plus 47 is 147. How can you use that to find 99 plus 47? And why does it work?",
     expected: {
@@ -389,7 +389,7 @@ export const GRADE_2_NUMBERS: Question[] = [
     },
     checks: [
       {
-        say: "Omar wants to add 52 and 29. He does 52 and 30 first. What does he still have to do at the end, and why?",
+        say: "Omar wants to add 52 and 29. First he does 52 and 30. What does he still have to do at the end, and why?",
         expected: {
           kind: "open",
           accept: [
@@ -421,7 +421,7 @@ export const GRADE_2_NUMBERS: Question[] = [
         },
       },
       {
-        say: "Lena wants to do 80 take away 19. She does 80 take away 20 first. What does she still have to do at the end, and why?",
+        say: "Lena wants to do 80 take away 19. First she does 80 take away 20. What does she still have to do at the end, and why?",
         expected: {
           kind: "open",
           accept: [

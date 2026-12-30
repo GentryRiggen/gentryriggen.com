@@ -68,6 +68,7 @@ const RETAKES: Record<VoiceId, Record<string, number>> = {
     "sing to its pups": 0.8,
     "Plip goes a little stone.": 0.93,
     "He sees a tin can on the sand.": 0.93,
+    "10 bags have 2 pens in each.": 0.93,
   },
 };
 /**
@@ -79,6 +80,12 @@ const SAID_AFTER: Record<VoiceId, Record<string, string>> = {
   woman: {
     "Soap does.": "Look,",
     "Can a fourth of one cake be more than a half of another cake?": "It is,",
+    "2 and 2.": "It is,",
+    "8 take away 4": "It was,",
+    "8 take away 4.": "It was,",
+    "6 apples.": "It is,",
+    "six sixths": "That is,",
+    "seven sixths": "That is,",
   },
   man: {
     "Plop!": "It goes,",
@@ -93,6 +100,7 @@ const SAID_AFTER: Record<VoiceId, Record<string, string>> = {
     "2 each.": "That is,",
     "3 each.": "That is,",
     "60 cents.": "That is,",
+    "Omar.": "Then,",
   },
 };
 const BITS_A_SECOND = 20_000;

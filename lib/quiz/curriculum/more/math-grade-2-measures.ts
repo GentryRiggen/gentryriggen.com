@@ -301,7 +301,7 @@ export const GRADE_2_MEASURES: Question[] = [
       "You have a dollar, and you spend 65 cents. How many cents do you have left?",
     expected: { kind: "number", value: 35 },
     sum: "100-65",
-    hint: "A dollar is 100 cents. Count up from 65 to 70 first, and then go on to 100.",
+    hint: "A dollar is 100 cents. First count up from 65 to 70, and then go on to 100.",
     answer: "35 cents. It's 5 from 65 to 70, and then 30 more to 100.",
     lesson: {
       open: "First we need to know how many cents are in a dollar. After that, we can count up.",

@@ -64,7 +64,7 @@ export const MORE_GRADE_3_MATH: Question[] = [
             say: "Let's find an easy number that is close to 398. Count on 2 more from 398. Where are you?",
             expected: { kind: "number", value: 400 },
           },
-          hint: "Say 399 first. What comes after that?",
+          hint: "First, say 399. What comes after that?",
           answer: "400. That's much easier to add than 398.",
         },
         {
@@ -72,7 +72,7 @@ export const MORE_GRADE_3_MATH: Question[] = [
             say: "Now find an easy number that is close to 204. Count back 4 from 204. Where are you?",
             expected: { kind: "number", value: 200 },
           },
-          hint: "Say 203 first, and keep going back.",
+          hint: "First say 203, and keep going back.",
           answer: "200. That's an easy number, too.",
         },
         {
@@ -203,7 +203,7 @@ export const MORE_GRADE_3_MATH: Question[] = [
         },
         {
           ask: {
-            say: "Now the big one. Start at 400. Take away 100 first, and then take away 50. Where are you?",
+            say: "Now the big one. Start at 400. First take away 100, and then take away 50. Where are you?",
             expected: { kind: "number", value: 250 },
           },
           hint: "After the first part, you are at 300.",
