@@ -10,6 +10,8 @@ import { READING, SLAB } from "./look";
 interface TypeBoxProps {
   /** They asked for it just now: straight to the keyboard. */
   isFocused?: boolean;
+  /** One line high, with something else under it. */
+  isLow?: boolean;
   onStart: () => void;
   onSend: (words: string) => void;
 }
@@ -27,7 +29,12 @@ const TAIL: Tail = {
  * For anybody who would sooner type, or can't be heard. It is their words, so it
  * is the same pink bubble as their voice.
  */
-export default function TypeBox({ isFocused, onStart, onSend }: TypeBoxProps) {
+export default function TypeBox({
+  isFocused,
+  isLow,
+  onStart,
+  onSend,
+}: TypeBoxProps) {
   const box = useRef<HTMLInputElement>(null);
   // In the same breath as the tap, or iOS opens no keyboard.
   useLayoutEffect(() => {
@@ -37,14 +44,20 @@ export default function TypeBox({ isFocused, onStart, onSend }: TypeBoxProps) {
   const isEmpty = words.trim() === "";
   return (
     <form
-      className="relative isolate flex size-full items-center gap-3 px-5 sm:gap-4 sm:px-8 dunno-wide:mt-auto dunno-wide:max-h-[25rem] dunno-wide:flex-col dunno-wide:items-stretch dunno-wide:justify-center dunno-wide:gap-5"
+      className={`relative isolate flex size-full items-center gap-3 px-5 sm:gap-4 ${
+        isLow
+          ? ""
+          : "sm:px-8 dunno-wide:mt-auto dunno-wide:max-h-[25rem] dunno-wide:flex-col dunno-wide:items-stretch dunno-wide:justify-center dunno-wide:gap-5"
+      }`}
       onSubmit={(event) => {
         event.preventDefault();
         if (!isEmpty) onSend(words);
       }}
     >
       <Drawn fill="fill-dunno-ear" pen={5} corner={34} tail={TAIL} />
-      <span className="relative isolate min-w-0 flex-1 dunno-wide:flex-none">
+      <span
+        className={`relative isolate min-w-0 flex-1 ${isLow ? "" : "dunno-wide:flex-none"}`}
+      >
         <Drawn fill="fill-dunno-page" corner={16} wobble={1.5} />
         <input
           ref={box}
@@ -75,7 +88,7 @@ export default function TypeBox({ isFocused, onStart, onSend }: TypeBoxProps) {
           corner={22}
         />
         Send
-        <GoIcon className="hidden size-8 sm:block" />
+        {!isLow && <GoIcon className="hidden size-8 sm:block" />}
       </button>
     </form>
   );

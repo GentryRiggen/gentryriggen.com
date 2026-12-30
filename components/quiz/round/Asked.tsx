@@ -123,7 +123,7 @@ export function Question({
     <QuizPicture
       picture={ask.picture}
       label="A picture that goes with the question"
-      className={`mx-auto block max-h-[24vh] w-full dunno-low:max-h-[19vh] dunno-short:max-h-[26vh] ${
+      className={`mx-auto block max-h-[24vh] w-full dunno-low:max-h-[19vh] dunno-short:max-h-[17vh] ${
         ask.picture.kind === "clock" ? "max-w-64" : "max-w-xl"
       }`}
     />

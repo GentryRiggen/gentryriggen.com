@@ -1,4 +1,4 @@
-import type { RoundItem, RoundSummary } from "../api";
+import type { CheckResult, RoundItem, RoundSummary } from "../api";
 import type { Result } from "../round/machine";
 import type { SkillId } from "../types";
 import { finalResult } from "./parentReview";
@@ -76,6 +76,30 @@ export function checkWords(round: RoundSummary): string | null {
   // A worry may be at a question that is counted already.
   const count = round.toCheck ?? (concerns === 0 ? toListen + undecided : null);
   return count ? `${count} for you to check` : "Some for you to check";
+}
+
+/**
+ * For the front page, when they told Dunno where he went wrong: that is
+ * explaining, and worth hearing about. null: they didn't, which isn't news.
+ */
+export function putRightWords({ check, best }: RoundSummary): string | null {
+  if (check?.result !== "explained") return null;
+  // What they explained best is named in the line above already.
+  return check.about === best?.about
+    ? "Put Dunno right about it, too"
+    : `Put Dunno right about ${check.about}`;
+}
+
+/** How checking Dunno's own work went, for the round's page. */
+export function checkedWords(name: string, result: CheckResult): string {
+  switch (result) {
+    case "explained":
+      return `${name} saw that he was wrong, and told him why.`;
+    case "spotted":
+      return `${name} could tell whether he was right.`;
+    case "missed":
+      return `${name} couldn’t tell this time. That’s nothing to worry about: his work is meant to be tricky, and he showed what was right at the end.`;
+  }
 }
 
 /** Whether the function there is knows about notes: an older one refuses. */

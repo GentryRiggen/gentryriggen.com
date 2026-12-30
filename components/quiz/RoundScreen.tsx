@@ -48,7 +48,7 @@ export default function RoundScreen({ round, onLeave }: RoundScreenProps) {
         isHisTurn ? "dunno-his bg-dunno-paper" : ""
       }`}
     >
-      <header className="relative h-20 shrink-0 sm:h-26 dunno-low:sm:h-22">
+      <header className="relative h-20 shrink-0 sm:h-26 dunno-low:sm:h-22 dunno-short:h-26!">
         {/* Until its sheet is up there, it is still the one before. */}
         <Line
           total={total}

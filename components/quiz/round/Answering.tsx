@@ -99,10 +99,10 @@ export default function Answering({
   const unseen = isWaiting
     ? { className: "invisible", "aria-hidden": true, inert: true }
     : { className: "" };
-  const type = (isFocused: boolean) => (
+  const type = (how: { isFocused?: boolean; isLow?: boolean }) => (
     <TypeBox
       key={view.turn}
-      isFocused={isFocused}
+      {...how}
       onStart={round.startTyping}
       onSend={round.type}
     />
@@ -130,12 +130,11 @@ export default function Answering({
               />
             </div>
           )}
-          {isRefused && <MicHelp why={mic.why} onTryAgain={round.retryMic} />}
+          {/* What a child can do now, and under it what a grown-up can. */}
           {needsAnotherWay && view.canType && (
-            <div className="h-40 shrink-0 sm:h-44 dunno-wide:h-56">
-              {type(false)}
-            </div>
+            <div className="h-32 shrink-0 pb-3">{type({ isLow: true })}</div>
           )}
+          {isRefused && <MicHelp why={mic.why} onTryAgain={round.retryMic} />}
           {needsAnotherWay && (
             <QuietButton
               onClick={unlessStray(round.noMic)}
@@ -163,7 +162,7 @@ export default function Answering({
               className={`relative h-40 pt-5 pb-7 sm:h-52 sm:pt-7 sm:pb-9 dunno-wide:h-auto dunno-wide:min-h-0 dunno-wide:flex-1 dunno-wide:pb-10 dunno-short:pt-4 dunno-short:pb-8 ${EDGES}`}
             >
               {isTyping ? (
-                type(hasJustAsked)
+                type({ isFocused: hasJustAsked })
               ) : (
                 <TalkButton
                   mic={mic}

@@ -17,7 +17,7 @@ const page = gameMetadata({
   // Not the games' "black": that is a black band over a pale page. This one
   // takes the page's own colour, light or dark, with letters that show on it.
   statusBar: "default",
-  iconVersion: 1,
+  iconVersion: 2,
   // For reading, so it may be made bigger.
   allowZoom: true,
 });
@@ -39,12 +39,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   icons: {
     icon: [
-      { url: `${ICONS}/favicon-32-v1.png`, sizes: "32x32", type: "image/png" },
-      { url: `${ICONS}/favicon-48-v1.png`, sizes: "48x48", type: "image/png" },
-      { url: `${ICONS}/favicon-v1.svg`, sizes: "any", type: "image/svg+xml" },
+      { url: `${ICONS}/favicon-32-v2.png`, sizes: "32x32", type: "image/png" },
+      { url: `${ICONS}/favicon-48-v2.png`, sizes: "48x48", type: "image/png" },
+      { url: `${ICONS}/favicon-v2.svg`, sizes: "any", type: "image/svg+xml" },
     ],
     apple: {
-      url: `${ICONS}/apple-touch-icon-v1.png`,
+      url: `${ICONS}/apple-touch-icon-v2.png`,
       sizes: "180x180",
       type: "image/png",
     },
