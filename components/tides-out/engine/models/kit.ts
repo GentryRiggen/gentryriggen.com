@@ -31,8 +31,8 @@ export interface Model {
 }
 
 export type At = [x: number, y: number, z: number];
-/** Sets `c` for a place on the part (before it is moved) and its normal
- *  (after). */
+/** Sets `c` for a place on the part (scaled, but not yet turned or moved) and
+ *  its normal (after). */
 export type Tint = (
   c: Color,
   x: number,
@@ -133,9 +133,18 @@ export const metal = (hex: number, dull = 0): Tint => {
     c.lerp(hi, smooth(0.25, 0.55, band) * (1 - 0.7 * smooth(0.75, 0.98, band)));
   };
 };
+/** `base` with something growing on what faces up, and in patches. */
+export const mossy = (base: Tint, moss: number, much = 0.5, size = 3): Tint => {
+  const m = color(moss);
+  return (c, x, y, z, nx, ny, nz) => {
+    base(c, x, y, z, nx, ny, nz);
+    const k = fbm(x / size + 7, y / size, z / size) + 0.22 * ny;
+    c.lerp(m, 0.85 * smooth(0.78 - much * 0.4, 0.95 - much * 0.4, k));
+  };
+};
 export const GOLD = metal(0xeb9a0c);
 export const BRASS = metal(0xb0761c, 0.25);
-export const CHROME = metal(0xaab6bd);
+export const CHROME = metal(0x8b9aa5);
 export const IRON = patchy(0x3a3c3e, 0x6b3a20, 1.4);
 export const ROPE = 0xb0946a;
 
@@ -276,8 +285,14 @@ export function bend(
 }
 
 export const ball = (w = 14, h = 10) => new SphereGeometry(1, w, h);
-export const drum = (r0: number, r1: number, h: number, n = 12, rows = 1) =>
-  crease(new CylinderGeometry(r1, r0, h, n, rows), 0.7);
+export const drum = (
+  r0: number,
+  r1: number,
+  h: number,
+  n = 12,
+  rows = 1,
+  isOpen = false
+) => crease(new CylinderGeometry(r1, r0, h, n, rows, isOpen), 0.7);
 export const hoop = (r: number, thick: number, n = 18, sides = 6, arc = 7) =>
   new TorusGeometry(r, thick, sides, n, Math.min(arc, Math.PI * 2));
 
@@ -414,6 +429,12 @@ export function lathe(
   );
 }
 
+/** `n` places evenly along a curve through `points`. */
+export const along = (points: readonly At[], n: number): At[] =>
+  new CatmullRomCurve3(points.map(vec))
+    .getSpacedPoints(n - 1)
+    .map((p): At => [p.x, p.y, p.z]);
+
 const vec = (p: At) => new Vector3(p[0], p[1], p[2]);
 /** A round limb along `points`: `r` is its radius at u, or from and to. */
 export function limb(
@@ -421,7 +442,8 @@ export function limb(
   r: number | [number, number] | ((u: number) => number),
   seg = 12,
   sides = 7,
-  isClosed = false
+  isClosed = false,
+  angle = 1.1
 ): BufferGeometry {
   const curve = new CatmullRomCurve3(points.map(vec), isClosed);
   const g = new TubeGeometry(curve, seg, 1, sides, isClosed);
@@ -462,7 +484,7 @@ export function limb(
       }
     }
   }
-  return crease(make({ p, ix }), 1.1);
+  return crease(make({ p, ix }), angle);
 }
 
 /** Laid rope along `points`: the strands wind round it. */
@@ -549,6 +571,7 @@ export function crisp(g: BufferGeometry): BufferGeometry {
 }
 
 export interface SheetLook {
+  /** 0: a skin with no back, for what is closed. */
   thick?: number;
   /** Which squares are there: the middle of one, 0 to 1 both ways. */
   keep?: (u: number, v: number) => boolean;
@@ -588,6 +611,7 @@ export function sheet(
     if (c < 0 || c >= nu || j < 0 || j >= nv) return false;
     return keep ? keep((c + 0.5) / nu, (j + 0.5) / nv) : true;
   };
+  const isSkin = thick === 0;
   const quad = (a: number, b: number, c: number, d: number) =>
     ix.push(a, b, c, a, c, d);
   for (let j = 0; j < nv; j += 1)
@@ -596,6 +620,7 @@ export function sheet(
       const a = j * row + i;
       const [b, c, d] = [a + 1, a + row + 1, a + row];
       quad(a, b, c, d);
+      if (isSkin) continue;
       quad(a + half, d + half, c + half, b + half);
       if (!has(i, j - 1)) quad(a, a + half, b + half, b);
       if (!has(i, j + 1)) quad(d, c, c + half, d + half);
@@ -696,6 +721,9 @@ export class Sculpt {
   private readonly n: number[] = [];
   private readonly c: number[] = [];
   private readonly ix: number[] = [];
+  /** The least light each corner gets, however crowded it is. */
+  private readonly lit: number[] = [];
+  private least = 0;
   private frame = new Matrix4();
 
   /** Everything `build` adds is moved, turned and scaled together. */
@@ -768,18 +796,22 @@ export class Sculpt {
     const tone = g.getAttribute("tone");
     const mid = g.getAttribute("mid");
     const tint = typeof paint === "number" ? plain(paint) : paint;
+    const [sx, sy, sz] = [0, 1, 2].map((k) =>
+      new Vector3().setFromMatrixColumn(own, k).length()
+    );
     const base = this.p.length / 3;
     const [v, w, c] = [new Vector3(), new Vector3(), new Color()];
     for (let i = 0; i < at.count; i += 1) {
       v.fromBufferAttribute(at, i);
       w.fromBufferAttribute(no, i).applyMatrix3(nm).normalize();
-      if (mid) tint(c, mid.getX(i), mid.getY(i), mid.getZ(i), w.x, w.y, w.z);
-      else tint(c, v.x, v.y, v.z, w.x, w.y, w.z);
+      const o = mid ?? at;
+      tint(c, o.getX(i) * sx, o.getY(i) * sy, o.getZ(i) * sz, w.x, w.y, w.z);
       if (tone) c.multiplyScalar(tone.getX(i));
       v.applyMatrix4(m);
       this.p.push(v.x, v.y, v.z);
       this.n.push(w.x, w.y, w.z);
       this.c.push(c.r, c.g, c.b);
+      this.lit.push(this.least);
     }
     const flip = m.determinant() < 0;
     const count = g.index ? g.index.count : at.count;
@@ -842,7 +874,8 @@ export class Sculpt {
   /** Barnacles in crowds, low down and on the sides. */
   barnacles(n: number, seed: number, top: number, size = 0.5, from = 0): this {
     const paint = [0xd8d0bb, 0xb9ad94, 0xcfc4a8, 0x9c927c];
-    return this.scatter(
+    this.least = 0.5;
+    this.scatter(
       n,
       seed,
       (p, up) =>
@@ -861,6 +894,8 @@ export class Sculpt {
         ),
       from
     );
+    this.least = 0;
+    return this;
   }
 
   /** Weed hanging off the upper edges. */
@@ -870,12 +905,13 @@ export class Sculpt {
     low: number,
     long = 3,
     from = 0,
-    paints: readonly number[] = [0x4e5a1f, 0x6a6a26, 0x3a4a1e, 0x5e4a1e]
+    paints: readonly number[] = [0x7a8a2c, 0x94882e, 0x5c7428, 0x8a6a2a],
+    isOff: (p: Vector3) => boolean = () => false
   ): this {
     return this.scatter(
       n,
       seed,
-      (p, up) => p.y > low && up.y > 0.35,
+      (p, up) => p.y > low && up.y > 0.35 && !isOff(p),
       (p, up, roll) => {
         const a = Math.atan2(up.z, up.x) + (up.y > 0.95 ? roll() * 6 : 0);
         this.hang(
@@ -919,13 +955,16 @@ export class Sculpt {
       Y,
       new Vector3(-s, 0, c)
     );
-    q.setPosition(...at);
-    return this.put(
+    q.setPosition(at[0] + c * 0.05 * long, at[1], at[2] + s * 0.05 * long);
+    this.least = 0.6;
+    this.put(
       g,
       (k, _x, y) =>
         k.set(paint).multiplyScalar(0.75 + 0.8 * smooth(0, -long, y)),
       q
     );
+    this.least = 0;
+    return this;
   }
 
   /** Sand blown up against it. */
@@ -1048,7 +1087,7 @@ export class Sculpt {
             0.75 * (noise(x * 2.7, y * 2.7, z * 2.7) - 0.5));
       const up = 0.86 + 0.2 * smooth(-0.2, 0.9, ny);
       const wet = damp ? 0.55 + 0.45 * smooth(damp * 0.35, damp, y) : 1;
-      const k = smooth(0.05, 0.92, light);
+      const k = Math.max(this.lit[i / 3], smooth(0.05, 0.92, light));
       for (let a = 0; a < 3; a += 1)
         colors[i + a] *= (shade[a] + (1 - shade[a]) * k) * g * up * wet;
     }
@@ -1114,4 +1153,185 @@ export function eye(
     );
     s.add(ball(4, 3), 0xffffff, [r * 0.98, r * 0.26, r * 0.2], r * 0.17);
   });
+}
+
+// -------------------------------------------------------- ramps and arches
+
+/** How high a ramp is, `k` of the way up it: every ramp in the game. */
+export const rise = (k: number) => 0.55 * k * k + 0.45 * k;
+
+export interface Slope {
+  x: number;
+  z: number;
+  yaw: number;
+  long: number;
+  wide: number;
+  high: number;
+  base?: number;
+}
+
+/** Lays `n` pieces up a ramp: `each` builds one about 0, 0, 0 on its top,
+ *  `long` of the ramp along x. */
+export function pave(
+  s: Sculpt,
+  r: Slope,
+  n: number,
+  each: (i: number, k: number, long: number, top: number) => void
+): void {
+  s.within([r.x, r.base ?? 0, r.z], [0, -r.yaw, 0], () => {
+    for (let i = 0; i < n; i += 1) {
+      const [y0, y1] = [r.high * rise(i / n), r.high * rise((i + 1) / n)];
+      const run = r.long / n;
+      const top = (y0 + y1) / 2;
+      s.within(
+        [((i + 0.5) / n - 0.5) * r.long, top, 0],
+        [0, 0, Math.atan2(y1 - y0, run)],
+        () => each(i, (i + 0.5) / n, Math.hypot(run, y1 - y0), top)
+      );
+    }
+  });
+}
+
+export interface RidgeLook {
+  seed?: number;
+  /** How far the sides run out at the foot, for each unit of height. */
+  flare?: number;
+  /** How lumpy the sides are. */
+  rough?: number;
+  nu?: number;
+  nv?: number;
+  /** How far over its high end the top leans out. */
+  lip?: number;
+  angle?: number;
+}
+/** A solid slope of rock, ice or sand up a ramp, along x about its middle. */
+export function ridge(
+  {
+    long,
+    wide,
+    high,
+    base = 0,
+  }: Pick<Slope, "long" | "wide" | "high" | "base">,
+  {
+    seed = 1,
+    flare = 0.35,
+    rough = 1.2,
+    nu = 20,
+    nv = 14,
+    lip = 0,
+    angle = 0.5,
+  }: RidgeLook = {}
+): BufferGeometry {
+  const brow = Math.round(nu * 0.82) / nu;
+  return sheet(
+    (u, v) => {
+      // The last bit of u goes down the end of it.
+      const down = Math.max(0, (u - brow) / (1 - brow));
+      const k = Math.min(1, u / brow);
+      const top = base + high * rise(k);
+      const across = 2 * v - 1;
+      const side = Math.max(0, (Math.abs(across) - 0.56) / 0.44);
+      const drop = Math.max(side, down);
+      const y = top - (top + 1.2) * drop ** 0.9;
+      let x =
+        (k - 0.5) * long - lip * down * (1 - down) * 4 * -1 - lip * 0.6 * down;
+      let z =
+        Math.sign(across) *
+        ((wide / 2) * Math.min(1, Math.abs(across) / 0.56) +
+          flare * (top - y) * side);
+      const n = rough * Math.min(1, drop * 5);
+      x += n * down * (fbm(z * 0.3 + seed, y * 0.35, seed) - 0.5) * 2;
+      z +=
+        n *
+        side *
+        Math.sign(across) *
+        2.4 *
+        (fbm(x * 0.25 + seed, y * 0.35, seed * 3) - 0.35);
+      return [x, y - 0.06 * drop, -z];
+    },
+    nu,
+    nv,
+    { thick: 0, angle }
+  );
+}
+
+export interface ArchLook {
+  /** The way through: half its width, and its height. */
+  half: number;
+  high: number;
+  /** The outside: half its width, and its height. */
+  outHalf: number;
+  outHigh: number;
+  /** Half its length, the way you drive. */
+  deep: number;
+  /** 0.5 a box, 1 round. */
+  round?: number;
+  outRound?: number;
+  /** Lumps: how far out the rock comes at a place. Never into the way. */
+  lump?: (x: number, y: number, z: number) => number;
+  /** Lumps on top of it as well. */
+  isRoughOnTop?: boolean;
+  nu?: number;
+  nv?: number;
+  angle?: number;
+}
+/** A solid arch to drive through along x, its feet under the ground. */
+export function arch({
+  half,
+  high,
+  outHalf,
+  outHigh,
+  deep,
+  round = 0.7,
+  outRound = 0.6,
+  lump = () => 0,
+  isRoughOnTop = false,
+  nu = 20,
+  nv = 22,
+  angle = 0.5,
+}: ArchLook): BufferGeometry {
+  const oval = (t: number, a: number, b: number, p: number) => {
+    const [c, s] = [Math.cos(t), Math.sin(t)];
+    return [
+      Math.sign(c) * Math.abs(c) ** p * a,
+      Math.max(0, s) ** p * b - (t < 0.02 || t > Math.PI - 0.02 ? 1.2 : 0),
+    ];
+  };
+  return sheet(
+    (u, v) => {
+      const t = Math.max(0, Math.min(1, v)) * Math.PI;
+      const [iz, iy] = oval(t, half, high, round);
+      const [oz, oy] = oval(t, outHalf, outHigh, outRound);
+      // Round the ring: inside, one face, outside, the other face.
+      const w = (1 - (((u % 1) + 1) % 1)) * 4;
+      let x = deep;
+      let out = 0;
+      if (w < 1) x = deep * (2 * w - 1);
+      else if (w < 2) out = w - 1;
+      else if (w < 3) [x, out] = [deep * (5 - 2 * w), 1];
+      else [x, out] = [-deep, 4 - w];
+      const y = iy + (oy - iy) * out;
+      const z = iz + (oz - iz) * out;
+      const l = Math.max(0, lump(x, y, z));
+      const isTop = !isRoughOnTop && y > outHigh - 1.2;
+      if (out === 0) {
+        const far = Math.hypot(z, y) || 1;
+        return [
+          x,
+          y + (l * 0.5 * Math.max(0, y)) / far,
+          z + (l * 0.5 * z) / far,
+        ];
+      }
+      if (out === 1 && isTop) return [x, y, z];
+      const face = Math.sin(Math.PI * Math.min(1, out));
+      return [
+        x + Math.sign(x) * l * (0.35 + 0.65 * face) * (isTop ? 0.4 : 1),
+        y + (out === 1 && isRoughOnTop ? l : 0),
+        z + Math.sign(z) * l * (out === 1 ? 1 : 0),
+      ];
+    },
+    nu,
+    nv,
+    { thick: 0, isLoop: true, angle }
+  );
 }

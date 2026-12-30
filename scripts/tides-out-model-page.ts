@@ -35,7 +35,10 @@ interface Order {
   cols: number;
   size: number;
   solids: boolean;
+  eye: At | "";
+  look: At;
 }
+type At = [number, number, number];
 
 const KINDS: Record<string, Record<string, () => Model>> = {
   landmark: models.buildLandmark,
@@ -53,7 +56,7 @@ const SKY: Record<string, [sky: number, sun: number, floor: number]> = {
   trench: [0x4a5c86, 0xc4d2ff, 0x343e50],
 };
 
-function shoot({ wanted, views, cols, size, solids }: Order) {
+function shoot({ wanted, views, cols, size, solids, eye: from, look }: Order) {
   const jobs = wanted.flatMap((w) => {
     const [kind, id] = w.split(":");
     return id ? [[kind, id]] : Object.keys(KINDS[kind]).map((i) => [kind, i]);
@@ -65,7 +68,7 @@ function shoot({ wanted, views, cols, size, solids }: Order) {
   renderer.shadowMap.type = PCFShadowMap;
   renderer.setScissorTest(true);
   const each = (kind: string) =>
-    views || (kind === "landmark" ? 4 : kind === "prop" ? 2 : 3);
+    from ? 1 : views || (kind === "landmark" ? 4 : kind === "prop" ? 2 : 3);
   const shots = jobs.flatMap(([kind, id]) =>
     Array.from({ length: each(kind) }, (_, view) => ({ kind, id, view }))
   );
@@ -220,6 +223,10 @@ function shoot({ wanted, views, cols, size, solids }: Order) {
         .add(c);
       eye.position.y = Math.max(eye.position.y, 0.4 * R * 0.3);
       eye.lookAt(c);
+    }
+    if (from) {
+      eye.position.set(...from);
+      eye.lookAt(...look);
     }
     eye.updateProjectionMatrix();
     const x = (i % wide) * size;

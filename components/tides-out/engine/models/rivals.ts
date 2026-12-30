@@ -443,8 +443,12 @@ export function rivalcart2(): Model {
     ),
     (c, x, y, z) => {
       // Plates in rows, each row's seams between the last one's.
-      const row = Math.floor((Math.acos(Math.min(1, y)) / Math.PI) * 22);
-      const col = Math.floor((Math.atan2(z, x) / Math.PI + 1) * 18);
+      const row = Math.floor(
+        (Math.acos(Math.max(-1, Math.min(1, y / 1.75))) / Math.PI) * 22
+      );
+      const col = Math.floor(
+        (Math.atan2(z / 1.95, x / 2.35) / Math.PI + 1) * 18
+      );
       const isSeam = row % 4 === 3 || (col + (row % 8 < 4 ? 0 : 3)) % 6 === 0;
       c.set(
         y < 0.02
