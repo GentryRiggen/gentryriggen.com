@@ -55,10 +55,12 @@ const RETAKES: Record<VoiceId, Record<string, number>> = {
     "Clocks are odd.": 0.7,
     "Act it out.": 0.9,
     "sing to its pups": 0.9,
+    "In the key.": 0.9,
   },
   man: {
     "The fork.": 0.7,
     "a truck": 0.8,
+    "It is O and A.": 0.93,
     "sing to its pups": 0.8,
     "Plip goes a little stone.": 0.93,
     "He sees a tin can on the sand.": 0.93,
@@ -70,10 +72,12 @@ const RETAKES: Record<VoiceId, Record<string, number>> = {
  * is made in the quiet there.
  */
 const SAID_AFTER: Record<VoiceId, Record<string, string>> = {
-  woman: {},
+  woman: { "Soap does.": "Look," },
   man: {
     "Plop!": "It goes,",
     "and a cape.": "He has a mask,",
+    "a fish": "It is,",
+    chat: "You can,",
   },
 };
 const BITS_A_SECOND = 20_000;
