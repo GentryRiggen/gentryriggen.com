@@ -105,7 +105,13 @@ function spoken(word: string, before: string, after: string): string {
       .map((part) => SIGNS[part] ?? numberWords(number(part)))
       .join(" ");
   }
-  // 10s and 5th would be read wrong, so nobody gets to hear them.
+  // "It has two 9s."
+  if ((found = /^(\d+)s$/.exec(word))) {
+    const words = numberWords(Number(found[1]));
+    if (words.endsWith("y")) return `${words.slice(0, -1)}ies`;
+    return words + (words.endsWith("x") ? "es" : "s");
+  }
+  // 5th would be read wrong, so nobody gets to hear it.
   if (/\d/.test(word)) throw new Error(`How is "${word}" said?`);
   return word;
 }

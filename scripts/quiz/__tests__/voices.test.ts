@@ -31,6 +31,7 @@ describe("what is written, said", () => {
     ["3.05", "three point zero five"],
     ["The cat ___ home.", "The cat blank home"],
     ["Is 5 < 8?", "Is five is less than eight"],
+    ["two 9s, 6s and 20s", "two nines sixes and twenties"],
     ["a well-known dog", "a well-known dog"],
   ])("reads %s as %s", (text, words) => {
     expect(said(text)).toBe(words);
