@@ -21,6 +21,8 @@
     "test:everything": "jest",
     "test:watch": "jest --watch",
     "test:rules": "firebase emulators:exec --only firestore --project demo-gentryriggen \"jest --config jest.rules.config.js\"",
+    "test:quiz": "firebase emulators:exec --config firebase.quiz.json --only firestore --project demo-quiz \"jest --config jest.quiz.config.js\"",
+    "quiz:dev": "firebase emulators:exec --config firebase.quiz-dev.json --only firestore --project demo-quiz \"node scripts/quiz/run.mjs dev\"",
     "test:coverage": "jest --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",

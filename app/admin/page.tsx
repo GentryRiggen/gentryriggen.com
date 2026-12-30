@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AdminGate from "@/components/admin/AdminGate";
+import Dashboard from "@/components/admin/Dashboard";
 
 export const metadata: Metadata = {
   title: "Admin | Gentry Riggen",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminGate />;
+  return (
+    <AdminGate title="Admin">
+      <Dashboard />
+    </AdminGate>
+  );
 }

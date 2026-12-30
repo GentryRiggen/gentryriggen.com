@@ -1,0 +1,31 @@
+{
+  "name": "Dunno",
+  "short_name": "Dunno",
+  "id": "/dunno",
+  "start_url": "/dunno",
+  "scope": "/dunno",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#d5ebe3",
+  "background_color": "#d5ebe3",
+  "icons": [
+    {
+      "src": "/dunno-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/dunno-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/dunno-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

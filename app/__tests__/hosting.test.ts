@@ -207,3 +207,37 @@ describe("Planet Smasher caching", () => {
     );
   });
 });
+
+describe("Dunno", () => {
+  it.each([
+    "/dunno",
+    "/dunno.html",
+    "/dunno.webmanifest",
+    "/dunno/version.json",
+    "/dunno-icons/**",
+  ])("%s is revalidated, so deploys land", (source) => {
+    expect(headersFor(target("main"), source)).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache",
+    });
+  });
+
+  it.each(["/dunno", "/dunno.html"])(
+    "%s can't be framed and isn't indexed",
+    (source) => {
+      expect(headersFor(target("main"), source)).toEqual(
+        expect.arrayContaining([
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ])
+      );
+    }
+  );
+
+  it("lists the icons rule after the year-long image rule so it wins", () => {
+    const sources = target("main").headers.map((h) => h.source);
+    expect(sources.indexOf("/dunno-icons/**")).toBeGreaterThan(
+      sources.findIndex((s) => s.startsWith("**/*.@("))
+    );
+  });
+});

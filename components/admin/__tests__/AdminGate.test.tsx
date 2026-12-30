@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ADMIN_UID } from "@/lib/analytics/admin";
-import AdminGate from "../AdminGate";
+import AdminPage from "@/app/admin/page";
 import * as client from "@/lib/firebase/client";
 import * as config from "@/lib/firebase/config";
 
@@ -30,13 +30,13 @@ beforeEach(() => {
 });
 
 async function renderGate() {
-  render(<AdminGate />);
+  render(<AdminPage />);
   await waitFor(() => expect(mockClient.watchAuth).toHaveBeenCalled());
 }
 
 it("explains when Firebase is not configured and never loads the SDK", () => {
   mockConfig.isFirebaseConfigured.mockReturnValue(false);
-  render(<AdminGate />);
+  render(<AdminPage />);
   expect(screen.getByText(/not configured/i)).toBeInTheDocument();
   expect(mockClient.watchAuth).not.toHaveBeenCalled();
 });
@@ -89,9 +89,10 @@ it("shows a generic error and no dashboard when sign-in fails", async () => {
   await userEvent.type(await screen.findByLabelText("Email"), "a@b.com");
   await userEvent.type(screen.getByLabelText("Password"), "wrong");
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-  expect(
-    await screen.findByText("Incorrect email or password.")
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Incorrect email or password.")).toHaveClass(
+    "text-red-600",
+    "dark:text-red-400"
+  );
   expect(screen.queryByText(/wrong-password|boom/)).not.toBeInTheDocument();
   expect(screen.queryByTestId("dashboard")).not.toBeInTheDocument();
   expect(screen.getByLabelText("Password")).toHaveValue("");

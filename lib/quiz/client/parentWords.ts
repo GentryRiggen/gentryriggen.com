@@ -1,0 +1,208 @@
+import type { AnswerRecord, Concern, KidColor } from "../api";
+import type { Result } from "../round/machine";
+import type { Level, Levels, SkillId, Subject } from "../types";
+import type { ParentFailure } from "./parentApi";
+
+// Everything the grown-up's pages call things, in plain words.
+
+/** The same as the curriculum's, which no page may load. A test compares. */
+export const SKILL_NAMES: Record<SkillId, { subject: Subject; name: string }> =
+  {
+    "word-reading": { subject: "reading", name: "Word reading" },
+    "read-aloud": { subject: "reading", name: "Reading aloud" },
+    "key-details": { subject: "reading", name: "Finding details" },
+    "main-idea": { subject: "reading", name: "Main idea" },
+    vocabulary: { subject: "reading", name: "Word meaning" },
+    inference: { subject: "reading", name: "Working it out" },
+    "add-subtract": { subject: "math", name: "Adding and subtracting" },
+    "place-value": { subject: "math", name: "Place value" },
+    "multiply-divide": { subject: "math", name: "Multiplying and dividing" },
+    "word-problems": { subject: "math", name: "Story problems" },
+    "time-money": { subject: "math", name: "Time and money" },
+    fractions: { subject: "math", name: "Fractions" },
+    science: { subject: "world", name: "Science" },
+    "places-people": { subject: "world", name: "Places and people" },
+  };
+
+export const SKILL_IDS = Object.keys(SKILL_NAMES) as SkillId[];
+
+export const SUBJECTS: Record<Subject, string> = {
+  reading: "Reading",
+  math: "Math",
+  world: "The world",
+};
+
+export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6];
+
+/** Two levels are a grade. */
+export const gradeOf = (level: Level): number => Math.ceil(level / 2);
+
+export const levelWords = (level: Level): string =>
+  `Grade ${gradeOf(level)}${level % 2 === 0 ? ", harder" : ""}`;
+
+/** "Reading: grades 1 to 2 · Math: grade 3", or "Grade 1 in everything" */
+export function levelLine(levels: Levels): string {
+  const asked = (Object.keys(SUBJECTS) as Subject[]).flatMap((subject) => {
+    const grades = SKILL_IDS.filter(
+      (skill) => SKILL_NAMES[skill].subject === subject
+    ).flatMap((skill) => {
+      const level = levels[skill];
+      return level === null ? [] : [gradeOf(level)];
+    });
+    if (grades.length === 0) return [];
+    const [low, high] = [Math.min(...grades), Math.max(...grades)];
+    const grade = low === high ? `grade ${low}` : `grades ${low} to ${high}`;
+    return [{ subject, grade, isOne: low === high }];
+  });
+  if (asked.length === 0) return "Nothing to ask yet";
+  const isSame = asked.every(
+    ({ grade, isOne }) => isOne && grade === asked[0].grade
+  );
+  if (isSame && !Object.values(levels).includes(null)) {
+    return `G${asked[0].grade.slice(1)} in everything`;
+  }
+  return asked
+    .map(({ subject, grade }) => `${SUBJECTS[subject]}: ${grade}`)
+    .join(" · ");
+}
+
+export const COLOR_NAMES: Record<KidColor, string> = {
+  red: "Red",
+  orange: "Orange",
+  yellow: "Yellow",
+  green: "Green",
+  teal: "Teal",
+  blue: "Blue",
+  purple: "Purple",
+  pink: "Pink",
+};
+
+export type Decided = Exclude<Result, "needs_parent">;
+
+export const DECIDED: readonly Decided[] = ["knew", "learned", "not_yet"];
+
+export const RESULT_WORDS: Record<Result, string> = {
+  knew: "Knew it",
+  learned: "Learned it",
+  not_yet: "Not yet",
+  needs_parent: "For you to decide",
+};
+
+export const RESULT_MEANS: Record<Decided, string> = {
+  knew: "Right by themselves. It comes back in three weeks.",
+  learned: "Right after some help. It comes back in two days.",
+  not_yet: "Not there yet. It comes back the next day.",
+};
+
+export const HEARD_WORDS: Record<AnswerRecord["verdict"], string> = {
+  right: "Right",
+  close: "Nearly",
+  wrong: "Not right",
+  unclear: "Couldn't be made out",
+  dont_know: "Didn't know",
+  failed: "Not checked",
+  no_mic: "Skipped",
+};
+
+const DECIDED_BY: Record<AnswerRecord["decidedBy"], string | null> = {
+  code: "checked by the app",
+  claude: "checked by Claude",
+  nobody: null,
+};
+
+/** Who said so. Nothing to say when nobody did, or nothing was judged. */
+export const decidedByWords = (answer: AnswerRecord): string | null =>
+  answer.answeredBy === "dont_know" ? null : DECIDED_BY[answer.decidedBy];
+
+export const CONCERN_WORDS: Record<Concern, { title: string; text: string }> = {
+  grown_up: {
+    title: "You may want to talk about this",
+    text: "Claude thought a grown-up should see what was said here.",
+  },
+  not_judged: {
+    title: "Nobody has checked this one",
+    text: "The checking wasn't working when it came in, so you're the first to see it.",
+  },
+  not_the_passage: {
+    title: "This isn't what they were reading",
+    text: "It may be a misreading, or they may have been telling you something.",
+  },
+  sounds_upset: {
+    title: "Somebody may have been upset",
+    text: "It sounded like crying or shouting. Please listen to it, if you can.",
+  },
+};
+
+/** For an answer that is only hard to hear. */
+export const LISTEN_WORDS = {
+  title: "Please listen to this one",
+  text: "The app couldn't be sure what was said.",
+};
+
+export const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n === 1 ? one : many}`;
+
+export function thinkingWords(answer: AnswerRecord): string | null {
+  const { thinkMs, shown } = answer;
+  if (thinkMs === null) return null;
+  const seconds = Math.round(thinkMs / 1000);
+  const time =
+    seconds < 1
+      ? "under 1\u00a0s"
+      : seconds < 60
+        ? `${seconds}\u00a0s`
+        : `${Math.floor(seconds / 60)}\u00a0min ${seconds % 60}\u00a0s`;
+  const isReading = shown.passage !== undefined && !shown.wasPassageRead;
+  return `thinking\u00a0${time}${isReading ? ", reading included" : ""}`;
+}
+
+export function clipWords(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+export const clockWords = (at: number) =>
+  new Date(at).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+/** "today at 5:40 PM", "yesterday at …", "Dec 3 at …" */
+export function whenWords(at: number, now: number): string {
+  const day = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+  const days = Math.round((day(now) - day(at)) / 86_400_000);
+  const date =
+    days === 0
+      ? "today"
+      : days === 1
+        ? "yesterday"
+        : new Date(at).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            ...(new Date(at).getFullYear() !== new Date(now).getFullYear() && {
+              year: "numeric",
+            }),
+          });
+  return `${date} at ${clockWords(at)}`;
+}
+
+/** What to say when something didn't work. */
+export function failureWords({ why }: ParentFailure): string {
+  switch (why) {
+    case "offline":
+      return "No answer. Check your internet, then try again.";
+    case "busy":
+      return "Dunno is busy. Try again in a moment.";
+    case "no_round":
+      return "That round isn't there any more.";
+    case "no_kid":
+      return "That child isn't there any more.";
+    case "sign_in":
+    case "sign_in_again":
+      return "Please sign in again.";
+    case "not_allowed":
+      return "Dunno won't open here.";
+    default:
+      return "Something went wrong on Dunno's side. Try again.";
+  }
+}

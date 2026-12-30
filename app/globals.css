@@ -15659,3 +15659,102 @@ button:focus-visible {
     animation: gm-fade 0.15s ease-out;
   }
 }
+
+/* Dunno (components/quiz): mint paper, one dark ink, marigold for "I don't
+   know", pink while it listens. Being wrong has no colour. */
+@theme {
+  --color-dunno-paper: #d5ebe3;
+  --color-dunno-shade: #b9d9ce;
+  --color-dunno-ink: #14303a;
+  --color-dunno-soft: #42606a;
+  --color-dunno-page: #fdfefb;
+  --color-dunno-sun: #ffc93c;
+  --color-dunno-ear: #ff9dc0;
+}
+/* The curl on its head sways while it thinks. */
+@keyframes dunno-sway {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(11deg);
+  }
+}
+@keyframes dunno-chat {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes dunno-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes dunno-shrug {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40%,
+  60% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes dunno-hear {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes dunno-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.dunno-sway {
+  animation: dunno-sway 2.4s ease-in-out infinite;
+  transform-origin: 100px 104px;
+}
+.dunno-chat {
+  animation: dunno-chat 0.34s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dunno-blink {
+  animation: dunno-blink 5.2s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.dunno-shrug {
+  animation: dunno-shrug 3.6s ease-in-out infinite;
+}
+.dunno-hear {
+  animation: dunno-hear 0.9s ease-in-out infinite;
+}
+.dunno-rise {
+  animation: dunno-rise 0.32s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dunno-sway,
+  .dunno-chat,
+  .dunno-blink,
+  .dunno-shrug,
+  .dunno-hear,
+  .dunno-rise {
+    animation: none;
+  }
+}

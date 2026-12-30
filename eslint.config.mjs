@@ -77,6 +77,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The quiz's function, bundled
+    "functions/quiz/dist/**",
     // Agent worktrees
     ".claude/worktrees/**",
   ]),

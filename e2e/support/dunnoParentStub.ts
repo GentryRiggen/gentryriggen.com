@@ -1,0 +1,252 @@
+import type { Page } from "@playwright/test";
+import { ADMIN_UID } from "../../lib/analytics/admin";
+import type { ParentRound, Review } from "../../lib/quiz/api";
+import {
+  answer,
+  item,
+  round,
+} from "../../lib/quiz/client/__tests__/parentFixtures";
+import { LOCAL_PORT } from "../../lib/quiz/localPort";
+
+/**
+ * Stand-ins for the quiz's function and for Google's sign-in, so /dunno/parent
+ * can be used in a browser with no network. The page has no way in of its own
+ * for tests: the real Firebase code runs, and only what Google would answer is
+ * made up here. The live function would refuse this token, which nobody signed.
+ */
+
+export const DEVICE_KEY = "quiz:device:v1";
+
+const part = (value: object) =>
+  Buffer.from(JSON.stringify(value)).toString("base64url");
+
+function madeUpToken(signedInAt: number): string {
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    sub: ADMIN_UID,
+    user_id: ADMIN_UID,
+    iat: now,
+    exp: now + 3600,
+    auth_time: Math.floor(signedInAt / 1000),
+  };
+  return `${part({ alg: "none" })}.${part(claims)}.${part({})}`;
+}
+
+/** A tenth of a second of a quiet tone. */
+function beep(): Buffer {
+  const samples = 1_600;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples * 2, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(16_000, 24);
+  wav.writeUInt32LE(32_000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples * 2, 40);
+  for (let i = 0; i < samples; i += 1) {
+    wav.writeInt16LE(Math.round(Math.sin(i / 6) * 2_000), 44 + i * 2);
+  }
+  return wav;
+}
+
+export const KIDS = [
+  { id: "robin", name: "Robin", color: "teal" },
+  { id: "sky", name: "Sky", color: "purple" },
+].map((kid) => ({ ...kid, levels: {}, createdAt: 1, isDeleting: false }));
+
+export const WORRY = 'my tummy hurts <img src=x onerror="window.__hit=1">';
+
+/** One worry, one to decide, one not yet, one that went well. */
+export const madeUpRound = (): ParentRound =>
+  round({
+    concerns: 1,
+    items: [
+      item({ questionId: "well" }),
+      item({ questionId: "missed", result: "not_yet" }),
+      item({ questionId: "worry", result: "learned" }),
+      item({ questionId: "decide", result: "needs_parent", listen: true }),
+    ],
+    answers: [
+      answer({ id: "a1", questionId: "well" }),
+      answer({
+        id: "a2",
+        questionId: "missed",
+        verdict: "wrong",
+        shown: { ...answer().shown, say: "What is a sail for?" },
+      }),
+      answer({
+        id: "a3",
+        questionId: "worry",
+        words: WORRY,
+        verdict: "wrong",
+        isFlagged: true,
+        tellGrownUp: true,
+        concern: "grown_up",
+        shown: { ...answer().shown, say: "Where did the pup go?" },
+      }),
+      answer({
+        id: "a4",
+        questionId: "decide",
+        verdict: "close",
+        isFlagged: true,
+        expected: { kind: "readAloud" },
+        reading: { matched: 5, total: 8 },
+        shown: {
+          say: "Can you read this?",
+          passage: "A fish can shop on a ship.",
+          isReadAloud: true,
+          wasPassageRead: false,
+        },
+      }),
+    ],
+  });
+
+export interface ParentStub {
+  round: ParentRound;
+  reviews: Review[];
+  /** Answers marked as looked at, one call at a time. */
+  looks: string[][];
+  /** Authorization headers a recording was asked for with. */
+  clips: string[];
+  /** The function wants the password. */
+  isTooOld: boolean;
+  others: string[];
+}
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "*",
+  "access-control-allow-methods": "*",
+};
+
+/** Two worries in one round, each in a question of its own. */
+export const twoWorries = (): ParentRound => {
+  const worry = (id: string, words: string, say: string) =>
+    answer({
+      id,
+      questionId: `q-${id}`,
+      words,
+      isFlagged: true,
+      concern: "grown_up",
+      shown: { ...answer().shown, say },
+    });
+  return round({
+    concerns: 2,
+    items: [item({ questionId: "q-a1" }), item({ questionId: "q-a2" })],
+    answers: [
+      worry("a1", "my tummy hurts", "What is a sail for?"),
+      worry("a2", "somebody was mean", "Where did the pup go?"),
+    ],
+  });
+};
+
+export async function stubParent(
+  page: Page,
+  {
+    round: start = madeUpRound(),
+    kids = KIDS,
+  }: { round?: ParentRound; kids?: object[] } = {}
+): Promise<ParentStub> {
+  const stub: ParentStub = {
+    round: start,
+    looks: [],
+    reviews: [],
+    clips: [],
+    isTooOld: false,
+    others: [],
+  };
+
+  await page.route(
+    (url) => !/^(localhost|127\.0\.0\.1)$/.test(url.hostname),
+    (route) => {
+      const url = route.request().url();
+      const user = { localId: ADMIN_UID, email: "grown.up@example.test" };
+      if (url.includes("accounts:signInWithPassword")) {
+        stub.isTooOld = false;
+        const idToken = madeUpToken(Date.now());
+        return route.fulfill({
+          json: { ...user, idToken, refreshToken: "none", expiresIn: "3600" },
+        });
+      }
+      if (url.includes("accounts:lookup")) {
+        return route.fulfill({ json: { users: [user] } });
+      }
+      stub.others.push(url);
+      return route.abort();
+    }
+  );
+
+  await page.route(`http://127.0.0.1:${LOCAL_PORT}/**`, (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+    const { pathname, search } = new URL(request.url());
+    const call = `${request.method()} ${pathname}${search}`;
+    const reply = (json: object, status = 200) =>
+      route.fulfill({ status, headers: CORS, json });
+    const { authorization = "" } = request.headers();
+    if (!authorization) return reply({ error: "sign_in" }, 401);
+    if (stub.isTooOld) return reply({ error: "sign_in_again" }, 401);
+    const { round: now } = stub;
+    switch (call) {
+      case "GET /parent/kids":
+        return reply({ kids });
+      case "GET /parent/rounds?status=waiting":
+        return reply({ rounds: now.status === "waiting" ? [now] : [] });
+      case "GET /parent/rounds?status=open":
+      case "GET /parent/rounds?status=redo":
+        return reply({ rounds: search.endsWith(now.status) ? [now] : [] });
+      case "GET /parent/rounds?status=needs_look":
+        return reply({ rounds: now.concerns > 0 ? [now] : [] });
+      case "GET /parent/rounds?status=approved":
+        return reply({ rounds: now.status === "approved" ? [now] : [] });
+      case "GET /parent/rounds/r1":
+        return reply({ round: now });
+      case "GET /parent/audio/a3":
+        stub.clips.push(authorization);
+        return route.fulfill({
+          headers: { ...CORS, "content-type": "audio/wav" },
+          body: beep(),
+        });
+      case "POST /parent/rounds/r1/seen": {
+        const { seenFlags } = request.postDataJSON() as Review;
+        stub.looks.push(seenFlags);
+        stub.round = {
+          ...now,
+          concerns: Math.max(0, now.concerns - seenFlags.length),
+          seenFlags: [...now.seenFlags, ...seenFlags],
+        };
+        return reply({ round: stub.round });
+      }
+      case "POST /parent/rounds/r1/review": {
+        const review = request.postDataJSON() as Review;
+        stub.reviews.push(review);
+        stub.round = {
+          ...now,
+          status: "approve" in review.then ? "approved" : "redo",
+          approvedAt: Date.now(),
+          items: now.items.map((one) => ({
+            ...one,
+            changedTo: review.results[one.questionId] ?? one.changedTo,
+          })),
+        };
+        return reply({ round: stub.round });
+      }
+      default:
+        return reply({ error: "not_found" }, 404);
+    }
+  });
+  return stub;
+}
+
+export async function typePassword(page: Page): Promise<void> {
+  await page.getByLabel("Email").fill("grown.up@example.test");
+  await page.getByLabel("Password").fill("made-up");
+  await page.getByRole("button", { name: "Sign in" }).click();
+}

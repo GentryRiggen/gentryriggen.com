@@ -5,6 +5,7 @@ import {
   SHIPWRECK_THEME_COLOR,
   BUG_SAFARI_THEME_COLOR,
   WINGWORKS_THEME_COLOR,
+  DUNNO_THEME_COLOR,
   TERM_THEME_KEY,
   THEME_SCRIPT,
   fixedThemeColor,
@@ -196,4 +197,13 @@ it("keeps Bug Safari its own leaf green, light or dark", () => {
   }
   expect(run("/bug-safarix", "light").themeColor).toBe("#ffffff");
   expect(fixedThemeColor("/bug-safari/versions")).toBe(BUG_SAFARI_THEME_COLOR);
+});
+
+it("keeps the children's Dunno page its own mint, and not the parent's", () => {
+  for (const path of ["/dunno", "/dunno.html"]) {
+    expect(run(path).themeColor).toBe(DUNNO_THEME_COLOR);
+    expect(run(path, "light").themeColor).toBe(DUNNO_THEME_COLOR);
+  }
+  expect(run("/dunno/parent", "light").themeColor).toBe("#ffffff");
+  expect(fixedThemeColor("/dunno/parent")).toBeNull();
 });
