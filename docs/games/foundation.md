@@ -155,6 +155,47 @@ Commit references are `git show <sha>`.
       (`useVisibilityPause({ onPersist })`): iOS may not run a later handler.
 - [ ] Simple settings: `createStoredSetting` (cross-tab, throws-safe).
 
+## Play rules
+
+What makes these games good to play, for every game where it fits. A rule that
+does not fit a game (danger in a quiz) is skipped, not forced. How each game does
+today: `play-scorecard.md`. They are design judgement, drawn from our own
+playtests and [20 mechanic cards by @gognaa](https://x.com/gognaa/status/2137959034422776174),
+not proven numbers: tune by watching somebody play.
+
+- [ ] **1. The goal is clear.** At any moment a new player can tell what they are
+      trying to do and what it leads to, without reading a paragraph.
+- [ ] **2. Danger shows before it hits**, by sight or sound, with time to react.
+      Each danger has its own sign.
+- [ ] **3. Trying again is almost instant.** One tap from the end of a try to the
+      next one, and no wait that can't be skipped.
+- [ ] **4. After a miss, show real progress**: how far, the best so far, the goal.
+      Never fake a near miss.
+- [ ] **5. There is always a safe way, and the brave way pays more.** Both are
+      visible before choosing, and the safe way still finishes.
+- [ ] **6. Big moments are followed by quiet ones**, in pace, music and camera.
+- [ ] **7. New things touch at least two things already there.** Rules that
+      combine, not one-off scripts.
+- [ ] **8. There are secrets, each with a fair clue.** Finding one takes looking,
+      not luck.
+
+**Never, in the children's games:**
+
+- Losing everything on a miss.
+- Chests or prizes that work like gambling. A surprise is fine when nothing is
+  staked and it can be tracked down.
+- Streaks, countdowns or rewards that are gone if you don't come back.
+- Building parts locked behind earning. Rewards add extras. (Plane Builder is an
+  upgrade game: buying upgrades is its loop.)
+
+**Hardpoint** is for an adult and may be harsher. Rule 1 there means a clear
+objective, never hints or nudges.
+
+Other mechanics worth reaching for when they suit a game, never as rules:
+combos, a bonus for perfect timing (a generous window for children), pick one of
+three, pairs that multiply, counters, one resource with two uses, a short burst
+of power, help for whoever is behind, racing your own ghost.
+
 ## Design language: one menu, every game its own
 
 Every game keeps its world; what is around the game is the same everywhere,

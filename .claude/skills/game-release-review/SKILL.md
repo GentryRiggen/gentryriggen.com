@@ -61,7 +61,15 @@ Versions page lists it.
   behaves.
 - **Offline / slow network** if the game claims offline play.
 
-## 6. Report
+## 6. Does it play well?
+
+Walk "Play rules" in the foundation for what the diff changes: play it (or drive
+it through e2e), count the taps from the end of a try to the next one, and check
+the "Never" list. Gaps in rules 1-8 are findings, not blockers; a broken "Never"
+in a children's game blocks the release unless Gentry has accepted it. If a row
+of `docs/games/play-scorecard.md` changed, update it.
+
+## 7. Report
 
 Findings first, grouped by area, each with file and line, severity and the fix.
 State what you could not check (a real old iPad, real iOS audio) so a human can.
