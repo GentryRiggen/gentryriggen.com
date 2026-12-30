@@ -63,7 +63,7 @@ const JOBS: Readonly<Partial<Record<JobId, Job>>> = {
     limit: 240,
     tops: [46, 41, 36],
   },
-  "coral-air": { name: "First Flips", goals: [150, 700, 1600], limit: 60 },
+  "coral-air": { name: "First Flips", goals: [100, 600, 1500], limit: 60 },
   "coral-rescue": { name: "Puddle Patrol", goals: [4, 8, 12], limit: 110 },
   "coral-hunt": { name: "Ping!", goals: [170, 80, 45], limit: 180 },
   "coral-wave": { name: "Run for Home", goals: [100, 125, 150], limit: 120 },

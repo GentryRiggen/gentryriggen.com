@@ -125,7 +125,7 @@ function think(s: Session, skill: number): SessionInput {
         z: k.z - Math.sin(k.yaw) * 48,
       });
       let p = plans.get(s);
-      if (!p || run.t - p.since > 7) {
+      if (!p || run.t - p.since > 11) {
         const k = nearest(
           s,
           w.kickers
@@ -136,7 +136,7 @@ function think(s: Session, skill: number): SessionInput {
         plans.set(s, p);
       }
       const from = back(p.k);
-      if (!p.isLined && Math.hypot(from.x - d.x, from.z - d.z) < 14) {
+      if (!p.isLined && Math.hypot(from.x - d.x, from.z - d.z) < 18) {
         p.isLined = true;
         p.since = run.t - 2;
       }

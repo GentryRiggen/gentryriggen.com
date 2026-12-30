@@ -190,11 +190,11 @@ function bodyGeometry(
       pipe(
         [
           [1.4, 2.4, s * 1.5],
-          [0.75, 3.7, s * 1.42],
-          [0.1, 4.75, s * 1.2],
-          [-0.9, 4.95, s * 1.18],
-          [-1.9, 4.8, s * 1.18],
-          [-2.9, 3.6, s * 1.22],
+          [0.75, 4.05, s * 1.42],
+          [0.1, 5.6, s * 1.2],
+          [-0.9, 5.8, s * 1.18],
+          [-1.9, 5.65, s * 1.18],
+          [-2.9, 4, s * 1.22],
           [-4, 2.3, s * 1.2],
         ],
         0.14,
@@ -206,8 +206,8 @@ function bodyGeometry(
       pipe(
         [
           [-2.1, 2.3, s * 1.5],
-          [-1.95, 3.6, s * 1.3],
-          [-1.85, 4.8, s * 1.16],
+          [-1.95, 4, s * 1.3],
+          [-1.85, 5.65, s * 1.16],
         ],
         0.13,
         8
@@ -223,9 +223,9 @@ function bodyGeometry(
       [1, 1, 1],
       [Math.PI / 2, 0, 0]
     );
-  bar(0.1, 4.75, 1.2, 0.14, DARK);
-  bar(-1.9, 4.8, 1.18, 0.14, DARK);
-  bar(0.75, 3.7, 1.42, 0.09, DARK);
+  bar(0.1, 5.6, 1.2, 0.14, DARK);
+  bar(-1.9, 5.65, 1.18, 0.14, DARK);
+  bar(0.75, 4.05, 1.42, 0.09, DARK);
   bar(5.2, 1.35, 1.7, 0.17, STEEL);
   bar(5.3, 1.95, 1, 0.13, STEEL);
   // A wheel to hold.
@@ -630,7 +630,7 @@ export class Buggy {
     shell.add(this.driver);
     if (look.topper !== "none") {
       const top = new Group();
-      top.position.set(-0.9, 5.05, 0);
+      top.position.set(-0.9, 5.9, 0);
       put(
         look.topper === "surfboard" ? surfboard() : buildTopper[look.topper](),
         top

@@ -1,4 +1,4 @@
-import { clamp, ease, turnTo, TURN } from "./math";
+import { clamp, ease, smooth, turnTo, TURN } from "./math";
 import type { Ramp, Solid } from "./shapes";
 
 /**
@@ -285,8 +285,27 @@ export function stepDrive(
     let cz = speed > 0.5 ? d.vz / speed : sin;
     // Thrown back off a rock, the wheels first have to stop her.
     const isBack = cx * cos + cz * sin < -0.1;
-    const want = isBack ? 0 : isPushed ? top : top * gas;
-    const quick = isBack ? 6 : want > speed ? (isPushed ? 2.6 : 1.9) : 1.5;
+    // A sharp turn takes the speed off by itself: flat out, she would go
+    // round and round what she is pointed at.
+    const off =
+      gas > 0.05
+        ? Math.max(
+            Math.abs(turnTo(d.yaw, input.yaw)),
+            // Sliding past it counts as well.
+            0.8 * Math.abs(turnTo(Math.atan2(cz, cx), input.yaw))
+          )
+        : 0;
+    const tight = 1 - 0.75 * smooth(0.7, 1.5, off);
+    const want = isBack ? 0 : (isPushed ? top : top * gas) * tight;
+    const quick = isBack
+      ? 6
+      : want > speed
+        ? isPushed
+          ? 2.6
+          : 1.9
+        : tight < 0.9
+          ? 3.4
+          : 1.5;
     let v = speed + (want - speed) * ease(quick * (1 - 0.55 * ice), dt);
     if (isBack && v < 8 && gas > 0.05) {
       cx = cos;
@@ -365,8 +384,26 @@ export function stepDrive(
     d.x = x0;
     d.z = z0;
     speed = Math.max(0.01, paceOf(d));
-    bump(-d.vx / speed, -d.vz / speed, d.x, d.z);
     road = roadAt(track, x0, z0, d.y);
+    if (speed > 26 && d.sinceBump > 0.5)
+      bump(-d.vx / speed, -d.vz / speed, d.x, d.z);
+    else {
+      // Nose to it, she slides along until she is round it.
+      const way = Math.atan2(d.vz, d.vx);
+      for (const by of [0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
+        const go = Math.max(9, speed * Math.cos(by));
+        const c = Math.cos(way + by) * go;
+        const s = Math.sin(way + by) * go;
+        const next = roadAt(track, x0 + c * dt, z0 + s * dt, d.y);
+        if (next.wall) continue;
+        d.x = x0 + c * dt;
+        d.z = z0 + s * dt;
+        road = next;
+        break;
+      }
+      d.vx *= 0.9;
+      d.vz *= 0.9;
+    }
   }
 
   if (!d.isAir) {

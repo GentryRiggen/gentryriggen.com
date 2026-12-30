@@ -31,6 +31,8 @@ import {
 
 interface Order {
   wanted: string[];
+  /** No names on it. */
+  isPlain: boolean;
   views: number;
   cols: number;
   size: number;
@@ -56,7 +58,16 @@ const SKY: Record<string, [sky: number, sun: number, floor: number]> = {
   trench: [0x4a5c86, 0xc4d2ff, 0x343e50],
 };
 
-function shoot({ wanted, views, cols, size, solids, eye: from, look }: Order) {
+function shoot({
+  wanted,
+  views,
+  cols,
+  size,
+  solids,
+  isPlain,
+  eye: from,
+  look,
+}: Order) {
   const jobs = wanted.flatMap((w) => {
     const [kind, id] = w.split(":");
     return id ? [[kind, id]] : Object.keys(KINDS[kind]).map((i) => [kind, i]);
@@ -243,6 +254,7 @@ function shoot({ wanted, views, cols, size, solids, eye: from, look }: Order) {
   flat.height = canvas.height;
   const p = flat.getContext("2d")!;
   p.drawImage(canvas, 0, 0);
+  if (isPlain) shots.length = 0;
   p.font = "600 15px system-ui";
   shots.forEach(({ id, view }, i) => {
     if (view) return;

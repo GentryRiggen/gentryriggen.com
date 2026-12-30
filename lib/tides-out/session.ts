@@ -805,7 +805,7 @@ const STEPS: Readonly<Record<JobKind, StepJob>> = {
     hurry(run, events, 15);
     if (!d.isAir)
       for (const b of run.buried) {
-        if (b.isDug || Math.hypot(b.x - d.x, b.z - d.z) > 7) continue;
+        if (b.isDug || Math.hypot(b.x - d.x, b.z - d.z) > 9) continue;
         b.isDug = true;
         run.pearls += 5;
         const left = run.buried.filter((x) => !x.isDug).length;

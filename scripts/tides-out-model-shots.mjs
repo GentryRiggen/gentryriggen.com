@@ -6,7 +6,7 @@
  *
  * --solids draws the footprint over a landmark, --views 1 only the first view
  * of each, --cols 6 how many pictures wide, --size 420 how many pixels wide
- * each, --eye x,y,z --look x,y,z one view from there. Prints each model's triangles.
+ * each, --plain leaves the names off, --eye x,y,z --look x,y,z one view from there. Prints each model's triangles.
  */
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -27,6 +27,7 @@ const size = Number(flag("size", 420));
 const eye = flag("eye", "");
 const look = flag("look", "0,6,0");
 const solids = rest.includes("--solids");
+const isPlain = rest.includes("--plain");
 const wanted = rest.filter((x) => !x.startsWith("--"));
 
 const PAGE = `<!doctype html><style>body{margin:0;background:#222}</style>
@@ -74,6 +75,7 @@ try {
     cols,
     size,
     solids,
+    isPlain,
     eye: eye && eye.split(",").map(Number),
     look: look.split(",").map(Number),
   });
