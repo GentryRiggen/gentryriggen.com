@@ -1,4 +1,4 @@
-import type { RoundView } from "@/lib/quiz/api";
+import type { CurrentRound, RoundView } from "@/lib/quiz/api";
 import { nextSeen, planRound, type Seen } from "@/lib/quiz/round/plan";
 import { questionById } from "@/lib/quiz/curriculum";
 import { forget } from "./clips";
@@ -71,14 +71,15 @@ export async function currentRound(
   app: App,
   home: Family,
   kidId: string
-): Promise<RoundView | null> {
-  const { view, orphan } = await app.db.runTransaction(async (tx) => {
+): Promise<CurrentRound> {
+  const { view, cheer, orphan } = await app.db.runTransaction(async (tx) => {
     const newest = await newestRound(app, home, tx, kidId);
-    if (!newest.round) return { view: null, orphan: null };
-    return { view: newest.view, orphan: newest.save() };
+    const { cheer } = newest.kid;
+    if (!newest.round) return { view: null, cheer, orphan: null };
+    return { view: newest.view, cheer, orphan: newest.save() };
   });
   forget(app, orphan);
-  return view;
+  return { round: view, ...(cheer && { cheer: { text: cheer.text } }) };
 }
 
 /** What rounds nobody has gone through yet say about their questions. */
@@ -127,6 +128,7 @@ export async function startRound(
     const { docs } = await tx.get(home.seen(kidId));
     const items = planRound({
       levels: newest.kid.levels,
+      focus: newest.kid.focus,
       seen: [
         ...docs.map((doc) => doc.data()),
         ...waiting.flatMap((round) => seenIn(round, now)),
@@ -155,12 +157,13 @@ export async function startRound(
       concerns: [],
       listens: [],
       seenFlags: [],
+      firstAt: null,
       createdAt: now,
       sentAt: null,
       approvedAt: null,
     });
     tx.set(ref, round);
-    tx.update(newest.kidRef, { roundId: ref.id });
+    tx.update(newest.kidRef, { roundId: ref.id, cheer: null });
     return only(viewOf(ref.id, round));
   });
   forget(app, orphan);

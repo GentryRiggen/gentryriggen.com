@@ -2,6 +2,7 @@ import type {
   AnswerBody,
   ApiError,
   ApiErrorCode,
+  CurrentRound,
   Kid,
   RoundView,
 } from "../api";
@@ -47,7 +48,7 @@ export interface Answer {
 export interface QuizApi {
   pair(code: string): Promise<Reply<{ deviceKey: string }>>;
   kids(): Promise<Reply<{ kids: Kid[] }>>;
-  round(kidId: string): Promise<Reply<{ round: RoundView | null }>>;
+  round(kidId: string): Promise<Reply<CurrentRound>>;
   start(kidId: string): Promise<Reply<{ round: RoundView }>>;
   answer(roundId: string, answer: Answer): Promise<Reply<{ round: RoundView }>>;
   /** Wakes the function's ears. Nobody waits for it. */

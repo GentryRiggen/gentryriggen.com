@@ -15,7 +15,7 @@ import type {
   TryView,
 } from "../api";
 import { PATIENCE_MS as JUDGING_MS } from "../api";
-import type { Levels, Question } from "../types";
+import type { Levels, Question, SkillId } from "../types";
 import type { Answer } from "./api";
 import type { ParentSession } from "./parentSession";
 
@@ -38,6 +38,7 @@ export interface KidFields {
 
 export interface KidChange extends Partial<Omit<KidFields, "levels">> {
   levels?: Partial<Levels>;
+  focus?: SkillId[];
 }
 
 export interface ParentApi {
