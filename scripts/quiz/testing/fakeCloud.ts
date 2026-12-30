@@ -27,6 +27,8 @@ export interface Provider {
   state: string;
   attributeCondition: string;
   attributeMapping: Record<string, string>;
+  disabled?: boolean;
+  oidc?: { issuerUri: string; [more: string]: unknown };
 }
 export interface Cloud {
   /** Commands holding one of these are refused, this many times. */
@@ -47,7 +49,10 @@ export interface Cloud {
     string,
     { policy: Policy; keys?: unknown[]; disabled?: boolean }
   >;
-  roles: Record<string, { deleted?: boolean }>;
+  roles: Record<
+    string,
+    { permissions?: string[]; stage?: string; deleted?: boolean }
+  >;
   pools: Record<string, Provider[]>;
   /** Cloud Build triggers, by region. */
   triggers?: Record<string, object[]>;
@@ -56,6 +61,12 @@ export interface Cloud {
   /** What `gcloud config` says. */
   config?: { project?: string };
   functions?: LiveFunction[];
+  /** Signed in as quiz-deployer: all it may do. Left out: the owner. */
+  may?: string[];
+  /** What a stranger asking the function is told, in turn; the last one stays. */
+  kids?: number[];
+  /** The upload fails, and gcloud says where it was sending to. */
+  uploadFails?: boolean;
   /** The files of each deploy, by path, as they were when it was asked for. */
   uploads?: Record<string, string>[];
 }
@@ -64,7 +75,10 @@ export interface LiveFunction {
   updateTime: string;
   state?: string;
   labels?: Record<string, string>;
-  serviceConfig: { serviceAccountEmail: string };
+  serviceConfig: {
+    serviceAccountEmail: string;
+    allTrafficOnLatestRevision?: boolean;
+  };
   buildConfig: { serviceAccount?: string };
 }
 interface BucketMeta {
@@ -91,6 +105,9 @@ const refuse = (message: string): never => {
 const PROJECT = "gentryriggen";
 const DOMAIN = `${PROJECT}.iam.gserviceaccount.com`;
 const POOLS = "projects/123/locations/global/workloadIdentityPools";
+const FUNCTION_URL = `https://us-central1-${PROJECT}.cloudfunctions.net/quiz/kids`;
+const SIGNED =
+  "https://storage.googleapis.com/gcf-v2-uploads-123.us-central1/a.zip?GoogleAccessId=x&Expires=1&Signature=sEcReT%2B";
 const DONE = Symbol("changed");
 
 /** What one command prints; it may change `cloud`. */
@@ -121,6 +138,11 @@ function curl(
   if (args.includes("-X") || args.some((a) => a.startsWith("--data")))
     refuse("the script should never send anything by curl");
   if (args.some((a) => a.includes("fake-token"))) refuse("token in the open");
+  if (url === FUNCTION_URL) {
+    if (stdin) refuse("a stranger has no token");
+    const codes = (cloud.kids ??= [401]);
+    return reply(codes.length > 1 ? codes.shift()! : codes[0], "");
+  }
   const docs = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases`;
   const asked = {
     [`${docs}/quiz/documents/closed-check/none`]: cloud.stranger,
@@ -162,6 +184,56 @@ function gcloud(cloud: Cloud, args: string[], needs: (api: string) => unknown) {
   if (flag("project") !== PROJECT) refuse("no --project");
   if (is("auth print-access-token")) return "fake-token";
 
+  // What each command asks Google for, read from gcloud's own source.
+  const may = (...needed: string[]) => {
+    const missing = needed.filter((p) => cloud.may && !cloud.may.includes(p));
+    if (missing.length > 0)
+      refuse(`ResponseError: status=[403], message=[needs ${missing}]`);
+  };
+  const live = () =>
+    (cloud.functions ??= []).find(({ name }) =>
+      name.endsWith(`/functions/${words[2]}`)
+    );
+  if (is("functions describe") && flag("region")) {
+    needs("cloudfunctions");
+    may("cloudfunctions.functions.get");
+    return live() ?? refuse("ResponseError: status=[404], code=[Not Found]");
+  }
+  if (is("functions deploy")) {
+    const accounts = [
+      flag("run-service-account") ?? "",
+      flag("build-service-account")?.split("/").pop() ?? "",
+    ];
+    may(
+      "cloudfunctions.functions.get",
+      "cloudfunctions.functions.sourceCodeSet",
+      `cloudfunctions.functions.${live() ? "update" : "create"}`,
+      "cloudfunctions.operations.get",
+      "resourcemanager.projects.get",
+      "serviceusage.services.get",
+      ...accounts.map((email) => `actAs ${email}`)
+    );
+    if (cloud.uploadFails)
+      refuse(`Failed to upload to signed url: ${SIGNED}. Status: [500]`);
+    (cloud.uploads ??= []).push(filesIn(flag("source") ?? ""));
+    const [key, value] = (flag("update-labels") ?? "").split("=");
+    const made = {
+      name: `projects/${PROJECT}/locations/${flag("region")}/functions/${words[2]}`,
+      updateTime: "2027-02-03T04:05:06Z",
+      state: "ACTIVE",
+      labels: { ...live()?.labels, [key]: value },
+      serviceConfig: {
+        serviceAccountEmail: accounts[0],
+        allTrafficOnLatestRevision: true,
+      },
+      buildConfig: { serviceAccount: flag("build-service-account") },
+    };
+    cloud.functions = cloud.functions!.filter((f) => f !== live());
+    cloud.functions.push(made);
+    return DONE;
+  }
+  if (cloud.may) refuse(`quiz-deployer may not: ${args.join(" ")}`);
+
   const verb = words.find((w) => /iam-policy/.test(w));
   if (verb) return policyCommand(cloud, verb, words, flag, needs);
 
@@ -181,10 +253,6 @@ function gcloud(cloud: Cloud, args: string[], needs: (api: string) => unknown) {
   // The harmless reads tried after an API is switched on.
   if (is("functions list") && flag("regions"))
     return needs("cloudfunctions") && (cloud.functions ?? []);
-  if (is("functions deploy")) {
-    (cloud.uploads ??= []).push(filesIn(flag("source") ?? ""));
-    return DONE;
-  }
   if (is("run services list") && flag("region")) return needs("run") && [];
   if (is("builds triggers list"))
     return (
@@ -242,6 +310,18 @@ function gcloud(cloud: Cloud, args: string[], needs: (api: string) => unknown) {
     return DONE;
   }
 
+  const role = `projects/${PROJECT}/roles/${words[3]}`;
+  if (is("iam roles describe") && cloud.roles[role]) {
+    const { permissions, ...rest } = cloud.roles[role];
+    return { name: role, includedPermissions: permissions, ...rest };
+  }
+  if (is("iam roles create")) {
+    if (cloud.roles[role]) refuse("ALREADY_EXISTS");
+    // Google hands them back in an order of its own.
+    const permissions = (flag("permissions") ?? "").split(",").reverse();
+    cloud.roles[role] = { permissions, stage: flag("stage") };
+    return DONE;
+  }
   if (is("iam roles list"))
     return Object.entries(cloud.roles)
       .filter(([, { deleted }]) => !deleted || flag("show-deleted"))
@@ -251,6 +331,21 @@ function gcloud(cloud: Cloud, args: string[], needs: (api: string) => unknown) {
       name: `${POOLS}/${id}`,
       state: "ACTIVE",
     }));
+  if (is("iam workload-identity-pools providers create-oidc")) {
+    const pool = flag("workload-identity-pool") ?? "";
+    cloud.pools[pool].push({
+      name: `${POOLS}/${pool}/providers/${words[4]}`,
+      state: "ACTIVE",
+      oidc: { issuerUri: flag("issuer-uri") ?? "" },
+      attributeCondition: flag("attribute-condition") ?? "",
+      attributeMapping: Object.fromEntries(
+        (flag("attribute-mapping") ?? "")
+          .split(",")
+          .map((pair) => pair.split(/=(.*)/).slice(0, 2))
+      ),
+    });
+    return DONE;
+  }
   if (is("iam workload-identity-pools providers list")) {
     const pool = flag("workload-identity-pool") ?? "";
     if (pool.endsWith(".system.id.goog"))
@@ -305,6 +400,7 @@ function policyCommand(
   if (verb === "add-iam-policy-binding") {
     const email = member.replace(/^serviceAccount:/, "");
     if (email !== member && !cloud.accounts[email]) refuse("no such member");
+    if (role.startsWith("projects/") && !cloud.roles[role]) refuse("no role");
     if (found) found.members.push(member);
     else policy.bindings.push({ role, members: [member], condition });
     return DONE;

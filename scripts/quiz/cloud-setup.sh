@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # The quiz's corner of the live Google Cloud project: its own database, bucket,
-# secret and two service accounts, and a fence around the Hardpoint roll-up.
+# secret and three service accounts, and a fence around the Hardpoint roll-up.
 # Run it in Cloud Shell, signed in as the project owner. Start with --check.
 #
 #   cloud-setup.sh --check         only reads; says OK, MISSING or WRONG for each item
@@ -13,10 +13,28 @@
 # and --lock-rollup. It never reads, prints or asks for the OpenRouter key.
 # Google's speech service is left out: nothing here turns it on.
 #
-# The function goes live by hand, with deploy.sh beside this file. GitHub gets no
-# way to do it: nothing here makes one, and --check calls the usual ones WRONG.
-# If something GitHub already uses may be able to do it anyway, --check says so and
-# never ends with "All OK". --apply doesn't look at that.
+# A change to the function on main goes live by itself, once its tests pass:
+# .github/workflows/quiz-deploy.yml signs in to Google as quiz-deployer and runs
+# deploy.sh beside this file. Nothing else on GitHub can sign in as quiz-deployer,
+# and it holds no key that could be copied.
+#
+# WHAT quiz-deployer CAN REACH. The owner has accepted this: whoever can change main
+# can, through that workflow,
+#   * run any code as quiz-api, and so read the recordings, the quiz database and the
+#     OpenRouter key;
+#   * replace ANY function already in this project with code that runs as quiz-api,
+#     and read the settings of every function (IAM can't narrow this to one);
+#   * perhaps have such a function woken by changes in the site's own database, or by
+#     new sign-ins, and so be handed what was written: players' saves, emails. Google
+#     documents no permission that rules this out;
+#   * run any code as quiz-build, and so read every function's source and write to
+#     every container image store in the project.
+# It can't make or delete a function, change who may do what or call what, touch
+# security rules, or act as any account but those two. The first deploy, and letting
+# the game call the function, are the owner's, by hand.
+#
+# If anything else GitHub uses may be able to replace the function, --check says so
+# and never ends with "All OK". --apply doesn't look at that.
 
 set -euo pipefail
 export CLOUDSDK_CORE_DISABLE_PROMPTS=1 CLOUDSDK_CORE_SHOULD_PROMPT_TO_ENABLE_API=false
@@ -33,7 +51,24 @@ readonly SECRET=QUIZ_OPENROUTER_KEY
 readonly SA_DOMAIN="$PROJECT.iam.gserviceaccount.com"
 readonly API_SA="quiz-api@$SA_DOMAIN"
 readonly BUILD_SA="quiz-build@$SA_DOMAIN"
+readonly DEPLOYER_SA="quiz-deployer@$SA_DOMAIN"
 readonly ROLLUP="serviceAccount:analytics-rollup@$SA_DOMAIN"
+
+# The one GitHub login. REPO_ID is what GitHub calls the repository whatever its name.
+readonly REPO=GentryRiggen/gentryriggen.com
+readonly REPO_ID=27284395
+readonly WORKFLOW=.github/workflows/quiz-deploy.yml
+readonly ISSUER=https://token.actions.githubusercontent.com
+readonly ROLLUP_PROVIDER=gentryriggen-com-rollup
+readonly PROVIDER=gentryriggen-com-quiz
+
+# What `gcloud functions deploy` (591.0.0) calls for deploy.sh's command on a function
+# that exists, read from gcloud's own source, and nothing else: get it, make an upload
+# address (sourceCodeSet), update it, follow the operation, look up the project's
+# number, and see that three APIs are on. No create, so GitHub can't make a function;
+# no delete, no list, no sourceCodeGet, and no setIamPolicy of any kind.
+readonly DEPLOY_ROLE=quizFunctionDeployer
+readonly DEPLOY_PERMISSIONS=cloudfunctions.functions.get,cloudfunctions.functions.sourceCodeSet,cloudfunctions.functions.update,cloudfunctions.operations.get,resourcemanager.projects.get,serviceusage.services.get
 
 # The expression Google documents for limiting a role to one Firestore database.
 readonly QUIZ_ONLY="expression=resource.name==\"projects/$PROJECT/databases/$DATABASE\",title=quiz-database-only"
@@ -45,7 +80,8 @@ readonly SOURCE_ONLY='expression=resource.type == "storage.googleapis.com/Object
 
 # Each API, and a harmless read to try until a newly switched-on one answers. The
 # first six are what a 2nd gen web function is built from and runs on;
-# iamcredentials is what lends you an account for the proofs at the end.
+# sts and iamcredentials are what lend an account to GitHub, and to you for the
+# proofs at the end.
 readonly APIS="cloudfunctions functions list --regions=$REGION
 run run services list --region=$REGION
 cloudbuild builds list --region=$REGION --limit=1
@@ -57,6 +93,7 @@ firebaserules
 secretmanager secrets list
 iam iam service-accounts list
 iamcredentials
+sts
 serviceusage
 cloudresourcemanager"
 
@@ -70,7 +107,7 @@ readonly CAN_BECOME='^roles/(owner|admin|editor|writer|iam\.(admin|editor|securi
 PHASE=look # "write" only between a typed yes and the last change
 TRIES=1    # once changes begin, how often to try what Google may not know about yet
 PLAN="" TODO=0 BY_HAND=0 STUCK=0 UNDO="" GITHUB_IN=no
-POLICY="" ENABLED="" ACCOUNTS="[]"
+POLICY="" ENABLED="" ACCOUNTS="[]" NUMBER="" POOL="" TRUST=""
 DATABASE_MADE=no BUCKET_POLICY="{}" SECRET_POLICY="{}"
 TMP=$(mktemp -d)
 readonly WAIT=${QUIZ_SETUP_WAIT:-15} # seconds; the tests set 0
@@ -196,6 +233,7 @@ check_project() {
   found=$(look projects describe "$PROJECT") || exit 1
   [ "$(pick "$found" -r '"\(.projectId) \(.lifecycleState)"')" = "$PROJECT ACTIVE" ] ||
     die "that isn't the live project $PROJECT"
+  NUMBER=$(pick "$found" -er '.projectNumber | tostring | select(test("^[0-9]+$"))') || die "couldn't read the project's number"
 }
 
 read_project() {
@@ -338,40 +376,148 @@ project_access() {
     projects add-iam-policy-binding "$PROJECT"
 }
 
-# Nobody needs to use the quiz's two accounts: the owner already can. And they
-# need no other account. Keeps every grant on an account in $TMP/grants.
+# account_access EMAIL LABEL ROLE MEMBER: exactly this one may use the account.
+account_access() {
+  local policy='{}' # until it exists
+  if has_account "$1" || [ "$PHASE" = write ]; then policy=$(look iam service-accounts get-iam-policy "$1") || exit 1; fi
+  access "account $1: $2" "$policy" "$(want "$3" "$4" None)" iam service-accounts add-iam-policy-binding "$1"
+}
+
+# "Every service account of the project" can be given a role in one line, and ours are
+# among them, though none of them is named.
+readonly ALL_ACCOUNTS=cloudresourcemanager.googleapis.com/
+
+# Only quiz-deployer may run code as the function's two accounts (the owner already
+# can), and none of the three needs any other account. Keeps every grant on an
+# account in $TMP/grants, for the GitHub login below.
 check_accounts() {
   local email policy
+  for email in "$API_SA" "$BUILD_SA"; do
+    account_access "$email" "only quiz-deployer may run code as it" roles/iam.serviceAccountUser "serviceAccount:$DEPLOYER_SA"
+  done
   : >"$TMP/grants"
   for email in $(pick "$ACCOUNTS" -r '.[].email'); do
     policy=$(look iam service-accounts get-iam-policy "$email") || exit 1
     pick "$policy" -c --arg e "$email" '.bindings[]? | {on: $e, role, member: .members[]}' >>"$TMP/grants"
   done
-  for email in "$API_SA" "$BUILD_SA"; do
-    none "account $email: nobody else may use it" \
-      "$(jq -r --arg e "$email" 'select(.on == $e) | "\(.member) has \(.role)"' "$TMP/grants")"
-  done
-  none "quiz accounts: no use of any other account" "$(jq -r --arg a "$API_SA" --arg b "$BUILD_SA" 'select(.on != $a and .on != $b
-    and (.member | . == "serviceAccount:\($a)" or . == "serviceAccount:\($b)")) | "\(.member) has \(.role) on \(.on)"' "$TMP/grants")"
+  none "quiz accounts: no use of any other account" "$(jq -r --arg ours "$API_SA $BUILD_SA $DEPLOYER_SA" '($ours | split(" ")) as $ours
+    | select((.on as $on | $ours | index([$on]) | not) and (.member | ltrimstr("serviceAccount:") as $m | $ours | index([$m])))
+    | "\(.member) has \(.role) on \(.on)"' "$TMP/grants")"
+  none "quiz accounts: nothing given to every account at once" "$({ pick "$POLICY" -c '.bindings[]? | {on: "the project", role, member: .members[]}'; cat "$TMP/grants"; } |
+    jq -r --arg all "$ALL_ACCOUNTS" 'select(.member | contains($all)) | "\(.member) has \(.role) on \(.on). "')"
 }
 
-# What a GitHub deploy would need: an account, a role, a login that knows the quiz.
-# Switched off counts, as it can be switched on again. Deleted doesn't.
-check_no_github() {
-  local all id found="" label="GitHub: no quiz-deployer, no role for it, no login naming the quiz"
-  api_on iam || return 0 # no list to read yet; the API itself is MISSING above
-  ! has_account "quiz-deployer@$SA_DOMAIN" || found="account quiz-deployer@$SA_DOMAIN. "
-  all=$(look iam roles list) || exit 1
-  found+=$(pick "$all" -r '.[] | select((.name | endswith("/roles/quizFunctionDeployer")) and .deleted != true) | "\(.name). "')
+ensure_role() {
+  local all='[]' found label="role $DEPLOY_ROLE"
+  if api_on iam; then all=$(look iam roles list --show-deleted) || exit 1; fi
+  if ! pick "$all" -e --arg n "projects/$PROJECT/roles/$DEPLOY_ROLE" 'any(.[]; .name == $n)' >/dev/null; then
+    lacks "$label" "$DEPLOY_PERMISSIONS" "create $label" iam roles create "$DEPLOY_ROLE" \
+      --title="Quiz: deploy its function" --stage=GA --permissions="$DEPLOY_PERMISSIONS"
+    return 0
+  fi
+  found=$(look iam roles describe "$DEPLOY_ROLE") || exit 1
+  found=$(pick "$found" -r '(if .deleted then "deleted, " else "" end) + "\(.stage // "no stage"): " + ([.includedPermissions[]?] | sort | join(","))')
+  judge "$label" "GA: $DEPLOY_PERMISSIONS" "$found"
+}
+
+# ---- The GitHub login ----
+#
+# Google knows a GitHub job only by what a provider's mapping says about it, and
+# those names are shared by the whole pool, not kept per provider. So:
+#   * our provider maps one attribute no other provider has, quiz_workflow, to a
+#     fixed word, after its condition has checked repository, branch, file, event and
+#     that the machine is GitHub's own. quiz-deployer trusts that word alone: the
+#     roll-up's and the site's logins can't say it, so neither can become it.
+#   * our provider maps nothing else but the subject every login must have. That
+#     is unique per run, so the audit log says which run did what. NOTHING may
+#     trust it. It isn't GitHub's "repo:...", so a quiz job can't match what the
+#     roll-up's or the site's account trusts.
+#   * that breaks only if an account trusts the whole pool, or another provider
+#     maps quiz_workflow. Both are looked for first, and stop the login.
+readonly TRUST_WORD=quiz-deploy
+readonly SUBJECT="'quiz-deploy-run:' + assertion.run_id"
+
+# Every login of every pool into $TMP/logins, deleted ones too: they can be undeleted.
+# (gcloud doesn't list deleted pools. Undeleting one takes an owner.)
+read_logins() {
+  local all id
+  : >"$TMP/logins"
   all=$(look iam workload-identity-pools list --location=global) || exit 1
   # Google puts pools of its own in a project, named <...>.system.id.goog. They
   # have no logins, and asking for them is an error. Nobody can make a pool with
   # a dot in its name, so this can't pass over a real one.
   for id in $(pick "$all" -r '.[].name | split("/") | last | select(endswith(".system.id.goog") | not)'); do
-    all=$(look iam workload-identity-pools providers list --workload-identity-pool="$id" --location=global) || exit 1
-    found+=$(pick "$all" -r '.[] | select([.name, .attributeCondition, .attributeMapping] | tojson | test("quiz"; "i")) | "login \(.name). "')
+    look iam workload-identity-pools providers list --workload-identity-pool="$id" --location=global --show-deleted >"$TMP/some" || exit 1
+    jq -c --argjson on "$(pick "$all" --arg id "/$id" 'any(.[]; (.name | endswith($id)) and .state == "ACTIVE" and .disabled != true)')" \
+      --arg id "$id" '.[] | . + {pool: $id, isPoolOn: $on}' "$TMP/some" >>"$TMP/logins"
   done
-  none "$label" "$found"
+}
+
+# Ours goes in the pool that holds the roll-up's login, and only if that login is for
+# this same repository: a number typed wrong here would let a stranger's in.
+find_pool() { # POOL stays empty unless the pool is certain
+  local held label="GitHub login: pool" good="one pool that is on, holding $ROLLUP_PROVIDER for repository $REPO_ID, $REPO"
+  POOL=""
+  held=$(jq -sc --arg n "/providers/$ROLLUP_PROVIDER" \
+    '[.[] | select((.name | endswith($n)) and .state == "ACTIVE" and .isPoolOn) | {pool, condition: (.attributeCondition // "none")}]' "$TMP/logins")
+  if pick "$held" -e --arg id "$REPO_ID" --arg repo "$REPO" 'length == 1 and (.[0].condition as $c
+      | ([$c | scan("[\"\u0027]([0-9]+)[\"\u0027]")[]] | unique) == [$id]
+      and ([$c | scan("[\"\u0027]([^\"\u0027/\\s]+/[^\"\u0027/\\s]+)(?:/\\.github/[^\"\u0027]*)?[\"\u0027]")[]] | unique | . - [$repo]) == [])' >/dev/null; then
+    POOL=$(pick "$held" -r '.[0].pool')
+  else
+    stuck "$label" "$good" "$held"
+  fi
+}
+
+ensure_login() {
+  local label="GitHub login $PROVIDER" path mine found condition wanted trust
+  TRUST=""
+  if ! api_on iam || { [ "$PHASE" = write ] && [ ! -e "$TMP/logins" ]; }; then
+    missing "$label" "a login for $WORKFLOW alone"
+    by_hand "--apply once more: the IAM API has to be on before this can be planned."
+    return 0
+  fi
+  read_logins
+  find_pool
+  path="projects/$NUMBER/locations/global/workloadIdentityPools/${POOL:-?}"
+  none "GitHub: no other login naming the quiz" "$(jq -r --arg n "$path/providers/$PROVIDER" 'select(.name != $n and .state != "DELETED")
+    | select([.name, .attributeCondition, .attributeMapping] | tojson | test("quiz"; "i")) | "login \(.name). "' "$TMP/logins")"
+  [ -n "$POOL" ] || return 0
+  trust="principalSet://iam.googleapis.com/$path/attribute.quiz_workflow/$TRUST_WORD"
+
+  # Other logins in this pool that could say the word, and members a quiz job would
+  # match on any account or the project.
+  found=$(jq -r --arg p "$POOL" --arg n "$path/providers/$PROVIDER" 'select(.pool == $p and .name != $n
+    and (.attributeMapping // {} | has("attribute.quiz_workflow"))) | "\(.name) claims quiz_workflow. "' "$TMP/logins")
+  found+=$({ pick "$POLICY" -c '.bindings[]? | {on: "the project", member: .members[]}'; cat "$TMP/grants"; } |
+    jq -r --arg p "/workloadIdentityPools/$POOL/" --arg d "$DEPLOYER_SA" --arg t "$trust" '
+      select(.member | contains($p) and (endswith("/*") or contains("/attribute.quiz_workflow/") or contains("/subject/quiz-deploy-run:")))
+      | select(.on != $d or .member != $t) | "\(.member) on \(.on). "')
+  if [ -n "$found" ]; then
+    stuck "$label" "nothing else in the pool trusts or claims a quiz job" "$found"
+    return 0
+  fi
+
+  condition="assertion.repository_id == '$REPO_ID' && assertion.repository == '$REPO' && assertion.ref == 'refs/heads/main'"
+  condition="$condition && assertion.workflow_ref == '$REPO/$WORKFLOW@refs/heads/main' && assertion.job_workflow_ref == '$REPO/$WORKFLOW@refs/heads/main'"
+  condition="$condition && assertion.event_name in ['push', 'workflow_dispatch'] && assertion.runner_environment == 'github-hosted'"
+  mine=$(jq -c --arg n "$path/providers/$PROVIDER" 'select(.name == $n)' "$TMP/logins")
+  if [ -n "$mine" ]; then
+    # Keys of its own (jwksJson) would let their holder sign in as any GitHub job.
+    wanted=$(jq -cnS --arg c "$condition" --arg i "$ISSUER" --arg w "'$TRUST_WORD'" --arg s "$SUBJECT" \
+      '{state: "ACTIVE", disabled: false, oidc: {issuerUri: $i}, condition: $c, mapping: {"attribute.quiz_workflow": $w, "google.subject": $s}}')
+    found=$(pick "$mine" -cS '{state, disabled: (.disabled // false),
+      oidc: (.oidc // {} | with_entries(select(.value != null and .value != "" and .value != []))), condition: .attributeCondition, mapping: .attributeMapping}')
+    judge "$label" "$wanted" "$found"
+  else
+    lacks "$label" "$condition" "GitHub login: accept only $WORKFLOW on main of $REPO, as $PROVIDER" \
+      iam workload-identity-pools providers create-oidc "$PROVIDER" --workload-identity-pool="$POOL" \
+      --location=global --issuer-uri="$ISSUER" --attribute-condition="$condition" \
+      --attribute-mapping="google.subject=$SUBJECT,attribute.quiz_workflow='$TRUST_WORD'"
+  fi
+  account_access "$DEPLOYER_SA" "only that login may become it" roles/iam.workloadIdentityUser "$trust"
+  # Only a login that is right in every way is left out of the warnings below.
+  if [ -n "$mine" ] && [ "$found" = "$wanted" ]; then TRUST=$trust; fi
 }
 
 ensure_secret() {
@@ -480,15 +626,18 @@ survey() {
   check_closed
   ensure_account "$API_SA" "Quiz function"
   ensure_account "$BUILD_SA" "Quiz function builds"
+  ensure_account "$DEPLOYER_SA" "Quiz deploys from GitHub"
   if [ "$PHASE" = write ]; then read_project; fi
   # Its logs need no role: Cloud Run collects what a container prints.
   project_access "$API_SA" roles/datastore.user "$QUIZ_ONLY"
   project_access "$BUILD_SA" roles/logging.logWriter None roles/artifactregistry.writer None \
     roles/storage.objectViewer "$SOURCE_ONLY"
+  ensure_role
+  project_access "$DEPLOYER_SA" "projects/$PROJECT/roles/$DEPLOY_ROLE" None
   ensure_bucket
   ensure_secret
   check_accounts
-  check_no_github
+  ensure_login
   ensure_rollup
 }
 
@@ -503,7 +652,7 @@ Google's own agents, and roles held on a folder or organisation above it, on one
 function, or through a group.)
 TEXT
   printf '%s\n' "$POLICY" "$BUCKET_POLICY" "$SECRET_POLICY" | jq -r \
-    --arg ours "$API_SA $BUILD_SA" --arg limited "${DEFAULT_ONLY%,title=*}" '.bindings[]? | . as $b
+    --arg ours "$API_SA $BUILD_SA $DEPLOYER_SA" --arg limited "${DEFAULT_ONLY%,title=*}" '.bindings[]? | . as $b
     | select(.role | test("^roles/(owner|admin|editor|writer|viewer|reader|(datastore|firebase|firebaserules|storage|secretmanager|resourcemanager|cloudfunctions|run|cloudbuild)\\..*|iam\\.(serviceAccount.*|securityAdmin|workloadIdentity.*))$|^(projects|organizations)/"))
     | select("expression=\(.condition.expression?)" != $limited) | .members[]
     | select(test("^deleted:|@gcp-sa-|:service-[0-9]+@") | not)
@@ -515,12 +664,15 @@ TEXT
 # become, in one step or several, and could any of them (or the login itself) put
 # its own code in the quiz's place? And which build triggers run code when somebody
 # pushes? Not WRONG: the site's own deploys may need these, and this script can't
-# judge that. But the function mustn't go live while there is one.
+# judge that. But the function mustn't go live while there is one. The quiz's own login
+# is left out of this, once ensure_login has found it exactly right (TRUST).
 warn_github() {
   local found all where triggers=""
   if ! api_on iam; then printf '\nWhat GitHub can already do is not known until the IAM API is on.\n'; return 0; fi
-  found=$(printf '%s' "$POLICY" | jq -r --slurpfile grants "$TMP/grants" --arg deploy "$CAN_DEPLOY" --arg become "$CAN_BECOME" '
-    def grow: . as $in
+  found=$(printf '%s' "$POLICY" | jq -r --slurpfile all "$TMP/grants" --arg deploy "$CAN_DEPLOY" --arg become "$CAN_BECOME" \
+    --arg deployer "$DEPLOYER_SA" --arg trust "$TRUST" '
+    [$all[] | select([.on, .role, .member] != [$deployer, "roles/iam.workloadIdentityUser", $trust])] as $grants
+    | def grow: . as $in
       | (. + [$grants[] | select((.role | test($become)) and (.member as $m | $in | index([$m]))) | "serviceAccount:\(.on)"] | unique)
       | if . == $in then . else grow end;
     [.bindings[]?] as $project
@@ -548,6 +700,7 @@ warn_github() {
     *) printf '\nGitHub can sign in as these. None holds, on the whole project, one of the usual\nroles that can deploy a function or act as quiz-api:\n' ;;
   esac
   printf '%s\n' "${found:-  nobody}"
+  [ -z "$TRUST" ] || printf 'Left out: %s on main, which becomes quiz-deployer. That one is meant to.\n' "$WORKFLOW"
   if [ -n "$triggers" ]; then
     GITHUB_IN=yes
     printf '\n!!! BUILD TRIGGERS. A push may start these, and they may be able to replace the quiz:\n%s\n' "$triggers"
@@ -560,6 +713,16 @@ warn_github() {
 Not seen: a key downloaded from an account and given to GitHub, build triggers in
 regions other than global and $REGION, and roles held through a group, on a folder
 or organisation, or on one function or service.
+TEXT
+}
+
+variables() {
+  [ -n "$TRUST" ] || return 0
+  cat <<TEXT
+
+What $WORKFLOW needs to know (neither is a secret):
+  gh variable set GCP_QUIZ_PROVIDER --body projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/providers/$PROVIDER --repo $REPO
+  gh variable set GCP_QUIZ_SA --body $DEPLOYER_SA --repo $REPO
 TEXT
 }
 
@@ -591,9 +754,9 @@ BY HAND, IN THIS ORDER
      prove analytics-rollup    # (default): 404, $DATABASE: 403
 4. This script with --check: "All OK." If it says NOT SAFE TO PUT THE FUNCTION LIVE,
    the setup is done, but what is marked !! has to be sorted out before LATER.
-LATER, when the function is on main and --check says "All OK.": put it live with scripts/quiz/deploy.sh, by hand.
-Then, after its first deploy only, let the game call it:
-     gcloud functions add-invoker-policy-binding $FUNCTION --region=$REGION --member=allUsers --project=$PROJECT
+LATER, once --check says "All OK.": the first deploy, by hand, with scripts/quiz/deploy.sh.
+It prints the one command that lets the game call the function. After that, set the two
+variables on GitHub, and every change on main goes live by itself.
 TEXT
 }
 
@@ -606,6 +769,7 @@ case $1 in
     survey
     warn_who_else
     warn_github
+    variables
     state="Set up, but"
     if [ $((TODO + BY_HAND + STUCK)) != 0 ]; then
       printf '\nNot finished: %s to apply, %s for you, %s to look into.\n' "$TODO" "$BY_HAND" "$STUCK"
@@ -630,14 +794,23 @@ Type "yes" to make them: ' "$PROJECT" "$PLAN"
       read -r answer || answer=""
       [ "$answer" = yes ] || { echo "Nothing was changed."; exit 1; }
       PHASE=write TRIES=12
+      before=$STUCK
       survey "$PLAN"
       PHASE=look
       printf '\nCHECKING\n'
-      survey
+      # What was just made can be missing from a list for a while: look again, twice.
+      for n in 1 2 3; do
+        survey >"$TMP/said"
+        [ $((TODO + STUCK)) != 0 ] && [ "$before" = 0 ] && [ "$n" != 3 ] || break
+        [ "$WAIT" = 0 ] || sleep "$WAIT"
+      done
+      cat "$TMP/said"
     fi
-    next_steps
+    variables
+    [ "$BY_HAND" = 0 ] || next_steps
     if [ $((TODO + STUCK)) != 0 ]; then
       printf '\nNOT AS EXPECTED: %s still to apply, %s to look into (see WRONG above).\n' "$TODO" "$STUCK"
       exit 1
-    fi ;;
+    fi
+    [ "$BY_HAND" != 0 ] || printf '\nNothing left to do here but this script with --check: "All OK."\n' ;;
 esac

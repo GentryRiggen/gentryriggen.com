@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -22,6 +23,7 @@ import {
 // Runs the real script in a throwaway git repository, against a pretend gcloud
 // (scripts/quiz/testing/fakeCloud.ts). Nothing here reaches Google or GitHub.
 
+const REPO = "GentryRiggen/gentryriggen.com";
 const ORIGIN = "https://github.com/GentryRiggen/gentryriggen.com.git";
 const SA = "gentryriggen.iam.gserviceaccount.com";
 const FILES = {
@@ -41,8 +43,19 @@ const ran = join(dir, "forbidden");
 let fake: Awaited<ReturnType<typeof startFakeCloud>>;
 let count = 0;
 
-const env = (id = "", main = "") => ({
-  ...process.env,
+/** What cloud-setup.sh gives quiz-deployer, and the two accounts it may use. */
+const MAY = /^readonly DEPLOY_PERMISSIONS=(.*)$/m
+  .exec(readFileSync(resolve("scripts/quiz/cloud-setup.sh"), "utf8"))![1]
+  .split(",")
+  .concat(`actAs quiz-api@${SA}`, `actAs quiz-build@${SA}`);
+
+// These tests may themselves run on GitHub.
+const ownEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith("GITHUB_"))
+);
+const env = (id = "", main = ""): NodeJS.ProcessEnv => ({
+  ...(ownEnv as NodeJS.ProcessEnv),
+  QUIZ_DEPLOY_WAIT: "0",
   PATH: `${bin}:${process.env.PATH}`,
   TMPDIR: temp,
   GIT_CONFIG_GLOBAL: "/dev/null",
@@ -99,6 +112,8 @@ interface Options {
   main?: string;
   cloud?: Partial<Cloud>;
   noTerminal?: boolean;
+  /** Run by quiz-deploy.yml, as quiz-deployer; changes what GitHub says. */
+  github?: Record<string, string | undefined>;
 }
 /** One at a time in a clone: two fetches at once trip over git's lock. */
 const running = new Map<string, Promise<unknown>>();
@@ -119,26 +134,45 @@ async function runNow(repo: string, options: Options) {
     apis: ["cloudfunctions.googleapis.com"],
     policy: { bindings: [] },
     config: { project: "gentryriggen" },
+    ...(options.github && { may: MAY }),
     ...options.cloud,
   } as Cloud;
   const { id, calls } = fake.add(cloud);
   const script = [join(repo, "scripts/quiz/deploy.sh")];
-  const args = script.concat(options.args ?? [head]);
+  const args = script.concat(
+    options.args ?? (options.github ? ["--from-github", head] : [head])
+  );
   const answer = options.answer ?? "deploy\n";
+  const noTerminal = options.noTerminal ?? Boolean(options.github);
   const child = spawn(
-    options.noTerminal ? "/bin/bash" : "/usr/bin/python3",
-    options.noTerminal ? args : ["-c", TERMINAL, answer, ...args],
-    { env: env(id, options.main ?? head), cwd: dir }
+    noTerminal ? "/bin/bash" : "/usr/bin/python3",
+    noTerminal ? args : ["-c", TERMINAL, answer, ...args],
+    {
+      env: {
+        ...env(id, options.main ?? head),
+        ...(options.github && {
+          GITHUB_ACTIONS: "true",
+          GITHUB_REPOSITORY: REPO,
+          GITHUB_REF: "refs/heads/main",
+          GITHUB_SHA: head,
+          GITHUB_EVENT_NAME: "push",
+          GITHUB_WORKFLOW_REF: `${REPO}/.github/workflows/quiz-deploy.yml@refs/heads/main`,
+          ...options.github,
+        }),
+      },
+      cwd: dir,
+    }
   );
   let out = "";
   child.stdout.on("data", (chunk) => (out += chunk));
   child.stderr.on("data", (chunk) => (out += chunk));
   child.stdin.on("error", () => {});
-  child.stdin.end(options.noTerminal ? answer : "");
+  child.stdin.end(noTerminal ? answer : "");
   const code = await new Promise((done) => child.on("close", done));
   return {
     code,
     out: out.replaceAll("\r\n", "\n"),
+    asked: calls.map((c) => c.line),
     writes: calls.filter((c) => c.mutates).map((c) => c.line),
     uploads: cloud.uploads ?? [],
   };
@@ -203,6 +237,7 @@ exec /usr/bin/git update-ref refs/remotes/origin/main "$QUIZ_FAKE_MAIN"
       write(r, "lib/quiz/types.ts", "dirty");
     });
     const { code, out, writes, uploads } = await run(repo);
+    expect(out).toContain("answers, and turns strangers away (401)");
     expect(code).toBe(0);
     expect(uploads).toEqual([
       {
@@ -225,11 +260,11 @@ exec /usr/bin/git update-ref refs/remotes/origin/main "$QUIZ_FAKE_MAIN"
       `--build-service-account=projects/gentryriggen/serviceAccounts/quiz-build@${SA}`,
       "--cpu=4 --memory=4Gi --concurrency=8 --timeout=120s",
       "--set-secrets=QUIZ_OPENROUTER_KEY=QUIZ_OPENROUTER_KEY:latest",
-      `--update-labels=commit=${git(repo, "rev-parse", "HEAD")}`,
+      `--update-labels=commit=${git(repo, "rev-parse", "HEAD")} --format=none`,
     ].join(" ");
     expect(writes[0]).toBe(command);
 
-    const [asked, after] = out.split("Deployed.");
+    const [asked] = out.split("Deployed.");
     expect(asked).toContain(git(repo, "rev-parse", "HEAD"));
     expect(asked).toMatch(/\d{4}-\d\d-\d\d {2}feat\(quiz\): the \[31mfirst\n/);
     expect(asked).toContain("the newest on main");
@@ -237,13 +272,6 @@ exec /usr/bin/git update-ref refs/remotes/origin/main "$QUIZ_FAKE_MAIN"
     expect(asked).toContain(`Command   ${command}\n`);
     expect(asked).not.toContain("t@example.com");
     expect(asked).toContain("nothing to compare with");
-    expect(after).toContain("Only if it says 403 (always so the first time)");
-    expect(after).toContain(
-      "gcloud functions add-invoker-policy-binding quiz --region=us-central1 --member=allUsers --project=gentryriggen"
-    );
-    expect(after).toContain(
-      "https://us-central1-gentryriggen.cloudfunctions.net/quiz/kids"
-    );
   });
 
   it("says what is live, and when the commit isn't the newest", async () => {
@@ -262,8 +290,6 @@ exec /usr/bin/git update-ref refs/remotes/origin/main "$QUIZ_FAKE_MAIN"
     expect(out).toContain(
       `last changed 2027-01-02T03:04:05Z, runs as quiz-api@${SA}, built as quiz-build@${SA}\n`
     );
-    // An earlier first deploy may have failed half way: this is never lost.
-    expect(out).toContain("add-invoker-policy-binding");
     expect(out).toContain("doesn't say which commit it came from");
     expect(out).not.toContain("git diff");
     expect(writes.join()).not.toContain("unauthenticated");
@@ -369,6 +395,166 @@ exec /usr/bin/git update-ref refs/remotes/origin/main "$QUIZ_FAKE_MAIN"
     expect(out).not.toContain("Deployed.");
   });
 
+  it("isn't happy until this commit is live and strangers are refused", async () => {
+    const repo = clone();
+    const odd = (change: (live: LiveFunction) => void) =>
+      run(repo, {
+        cloud: {
+          meanwhile: ["functions deploy", (c) => change(c.functions![0])],
+        },
+      });
+    const kids = (...codes: number[]) => ({ kids: codes });
+    const live = { functions: [LIVE] };
+    const [slow, first, later, github, open, broken, ...wrong] =
+      await Promise.all([
+        run(repo, { cloud: { ...live, ...kids(500, 403, 404, 401) } }),
+        run(repo, { cloud: kids(403) }),
+        run(repo, { cloud: { ...live, ...kids(403) } }),
+        run(repo, { github: {}, cloud: { ...live, ...kids(403) } }),
+        run(repo, { cloud: kids(200) }),
+        run(repo, { cloud: kids(500) }),
+        odd((f) => (f.state = "FAILED")),
+        odd((f) => (f.labels = { commit: "0".repeat(40) })),
+        odd((f) => (f.serviceConfig.serviceAccountEmail = `other@${SA}`)),
+        odd((f) => delete f.buildConfig.serviceAccount),
+        odd((f) => (f.serviceConfig.allTrafficOnLatestRevision = false)),
+        odd((f) => delete f.serviceConfig.allTrafficOnLatestRevision),
+      ]);
+    const asks = ({ asked }: { asked: string[] }) =>
+      asked.filter((line) => line.startsWith("curl")).length;
+    expect(slow.code).toBe(0);
+    expect([slow, first, later, github, open].map(asks)).toEqual([
+      4, 1, 12, 12, 12,
+    ]);
+    const invite =
+      "gcloud functions add-invoker-policy-binding quiz --region=us-central1 --member=allUsers --project=gentryriggen";
+    for (const { out } of [first, later]) expect(out).toContain(invite);
+    expect(github.out).toContain("should be told 401, and got: 403");
+    expect(github.out).not.toContain("add-invoker");
+    expect(open.out).toContain("got: 200");
+    expect(broken.out).toContain("got: 500");
+    for (const { out } of wrong)
+      expect(out).toContain("the function isn't as this script leaves it");
+    for (const { code, out } of [
+      first,
+      later,
+      github,
+      open,
+      broken,
+      ...wrong,
+    ]) {
+      expect(code).toBe(1);
+      expect(out).toContain("DEPLOYED, BUT NOT RIGHT");
+      expect(out).not.toContain("Deployed. ");
+    }
+  });
+
+  it("never prints the address an upload is sent to", async () => {
+    const [hand, github] = await Promise.all([
+      run(clone(), { cloud: { uploadFails: true } }),
+      run(clone(), {
+        github: {},
+        cloud: { uploadFails: true, functions: [LIVE] },
+      }),
+    ]);
+    for (const { code, out } of [hand, github]) {
+      expect(code).toBe(1);
+      expect(out).toContain("a.zip?(hidden) Status: [500]");
+      expect(out).toContain("THE DEPLOY FAILED");
+      expect(out).not.toMatch(/sEcReT|GoogleAccessId/);
+    }
+  });
+
+  describe("from GitHub", () => {
+    const live = { functions: [LIVE] };
+
+    it("deploys the same way, unasked, with only what quiz-deployer may do", async () => {
+      const repo = clone();
+      const [hand, push, pressed] = await Promise.all([
+        run(repo, { cloud: live }),
+        run(repo, { github: {}, cloud: live }),
+        run(repo, {
+          github: { GITHUB_EVENT_NAME: "workflow_dispatch" },
+          cloud: live,
+        }),
+      ]);
+      const same = (line: string) => line.replace(/--source=\S+/, "");
+      for (const { code, out, writes, uploads } of [push, pressed]) {
+        expect(out).toContain("Deployed. ");
+        expect(code).toBe(0);
+        expect(writes.map(same)).toEqual(hand.writes.map(same));
+        expect(uploads).toEqual(hand.uploads);
+        expect(out).not.toContain('Type "deploy"');
+      }
+      // Every permission it holds is needed: without any one, it fails.
+      const without = await Promise.all(
+        MAY.map((one) =>
+          run(repo, {
+            github: {},
+            cloud: { ...live, may: MAY.filter((p) => p !== one) },
+          })
+        )
+      );
+      expect(MAY).toHaveLength(8);
+      expect(without.map(({ code }) => code)).toEqual(MAY.map(() => 1));
+    });
+
+    it("leaves it to the newer push when main's function has moved on", async () => {
+      const go = (change: (repo: string) => void) => {
+        const repo = clone((r) => {
+          change(r);
+          commit(r);
+        });
+        const main = git(repo, "rev-parse", "HEAD");
+        git(repo, "checkout", "-q", "HEAD~1");
+        return run(repo, { main, github: {}, cloud: live });
+      };
+      const [judge, api, flags, other] = await Promise.all([
+        go((r) => write(r, "lib/quiz/types.ts", "newer")),
+        go((r) => write(r, "functions/quiz/src/new.ts", "newer")),
+        go((r) => write(r, "scripts/quiz/deploy.sh", "# newer")),
+        go((r) => write(r, "lib/other/secret.ts", "newer")),
+      ]);
+      for (const { code, out, asked } of [judge, api, flags]) {
+        expect(out).toContain("::notice title=Nothing deployed::");
+        expect({ code, asked }).toEqual({ code: 0, asked: [] });
+      }
+      expect(other.out).toContain("Deployed. ");
+      expect(other.code).toBe(0);
+    });
+
+    it("is only for that workflow, on main, at the pushed commit", async () => {
+      const repo = clone();
+      const head = git(repo, "rev-parse", "HEAD");
+      const path = `${REPO}/.github/workflows`;
+      const cases: [string, Options][] = [
+        ...[
+          { GITHUB_ACTIONS: "" },
+          { GITHUB_REPOSITORY: "Other/gentryriggen.com" },
+          { GITHUB_REF: "refs/heads/dev" },
+          { GITHUB_SHA: "0".repeat(40) },
+          { GITHUB_WORKFLOW_REF: `${path}/ci.yml@refs/heads/main` },
+          { GITHUB_WORKFLOW_REF: `${path}/quiz-deploy.yml@refs/heads/dev` },
+        ].map((github): [string, Options] => ["is only for", { github }]),
+        ["is only for", { args: ["--from-github", head] }],
+        ["event doesn't", { github: { GITHUB_EVENT_NAME: "pull_request" } }],
+        ["give it one commit", { github: {}, args: ["--from-github"] }],
+        ["give it one commit", { args: [head, "--from-github"] }],
+        ["The first deploy is by hand", { github: {}, cloud: {} }],
+      ];
+      const found = await Promise.all(
+        cases.map(async ([why, options]) => {
+          const { code, out, writes } = await run(repo, {
+            cloud: live,
+            ...options,
+          });
+          return [out.includes(why) ? why : out, code, writes];
+        })
+      );
+      expect(found).toEqual(cases.map(([why]) => [why, 1, []]));
+    });
+  });
+
   it("refuses everything that isn't a commit on the public main", async () => {
     const good = git(base, "rev-parse", "HEAD");
     const cloned = (change: (repo: string) => void, options: Options = {}) =>
@@ -463,7 +649,7 @@ exec /usr/bin/git update-ref refs/remotes/origin/main "$QUIZ_FAKE_MAIN"
       ["gcloud is set to ''", run(base, { cloud: { config: {} } })],
       [
         "couldn't read what is live",
-        run(base, { cloud: { fail: { "functions list": 9 } } }),
+        run(base, { cloud: { fail: { "functions describe": 9 } } }),
       ],
     ];
     const found = await Promise.all(

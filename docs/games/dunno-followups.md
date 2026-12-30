@@ -57,6 +57,7 @@ The parent's side
 
 Privacy and safety
 
+- **Accepted: whoever can change main can reach everything here.** A change to main goes live by itself after its tests, and those tests are in the same change. So someone with the owner's GitHub account, or a bad change merged, could read the recordings and the quiz's database and take the OpenRouter key. Google can't narrow the deploy account to one function, so they could also replace any function in the project with code that runs as the quiz's, read every function's source, and perhaps be handed what players save or a new sign-in's email. What holds is who can change main: keep two-step sign-in on, and read what is merged. Package updates for the function wait two weeks and for a person (`renovate.json`): read those too. Nothing else on GitHub, no other branch and no pull request can do it (`scripts/quiz/cloud-setup.sh` lists all that the account can reach).
 - Deleting a round or child here can't reach what Anthropic may keep, up to 30 days (spec, "Safeguards"). The parent's page doesn't say so.
 - Deleting a round keeps each question's result.
 - Google's request logs hold random ids and timing, never words.
@@ -69,7 +70,11 @@ Papers
 
 ## Running it
 
-- **It goes live by hand**, from Cloud Shell: `scripts/quiz/cloud-setup.sh --check`, then `scripts/quiz/deploy.sh <commit>`. Again after every change to `functions/quiz` or `lib/quiz`, and before pages that need it. GitHub only tests it.
+- **A change goes live by itself.** A push to main that touches `functions/quiz` or `lib/quiz` runs Actions > Dunno goes live: the tests, then the deploy, then a check that the new version answers and turns strangers away. Red means look: if the tests failed, the old version is still live; if the deploy or its check did, read the log to see what is. "Nothing deployed" in a green run means a newer push has its own run. The log is public.
+- **The page and the function start from the same push**, and either can be live a few minutes before the other. An open page is older still. So the function must keep working with the page one version old, and the page with the function one version old: add first, take away a release later.
+- **Strangers' pull requests** can't sign in, but one could perhaps cancel a running deploy (run it again). Settings > Actions > General > "Require approval for all external contributors" stops that.
+- **To go back** to an older version, deploy it by hand from Cloud Shell: `scripts/quiz/deploy.sh <commit>`. The next change on main puts main live again, so undo the change there too.
+- **Is GitHub's way in still exactly right?** `scripts/quiz/cloud-setup.sh --check`, from Cloud Shell, ends with "All OK.".
 - **The OpenRouter key** is its own, with a monthly limit. At the limit, answers are kept and wait for the parent to judge. Prompt logging and every plugin stay off there.
 - **Recordings** go after 30 days, by Google's rule on the bucket. The words stay until the round or the child is deleted.
 - **What it costs**: about a cent an answer that Claude judges, and nothing for a voice. No machine is kept waiting, so the first answer is slow. Keeping one ready is about $50 a month.
