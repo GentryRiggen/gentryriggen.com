@@ -148,7 +148,7 @@ describe("from the ledges", () => {
     });
     expect(ledgeNews(one, "multiply-divide")).toEqual({
       words: "6 × 7 isn’t slow any more.",
-      aloud: "6 times 7 isn’t slow any more.",
+      aloud: "This one isn’t slow any more: 6 times 7 is 42.",
     });
     expect(ledgeNews(one, "add-subtract")?.words).toMatch(
       /^You’ve got this one: (3 \+ 4|4 \+ 3) = 7\.$/

@@ -36,12 +36,13 @@ export function ledgeNews(climber: Climber, skill: SkillId): LedgeNews | null {
   const isQuick = best.quicker >= MUCH_QUICKER;
   const [newest] = known.slice().sort((a, b) => b.at - a.at);
   const { sum } = isQuick ? best : newest;
-  const say = (all: string, end: RegExp) =>
-    isQuick
-      ? `${all.replace(end, "")} isn’t slow any more.`
-      : `You’ve got this one: ${all}.`;
+  if (!isQuick) {
+    const say = (all: string) => `You’ve got this one: ${all}.`;
+    return { words: say(written(sum)), aloud: say(spoken(sum)) };
+  }
   return {
-    words: say(written(sum), / = .*$/),
-    aloud: say(spoken(sum), / is .*$/),
+    words: `${written(sum).replace(/ = .*$/, "")} isn’t slow any more.`,
+    // The sum by itself, as he has that recorded for the end of a climb.
+    aloud: `This one isn’t slow any more: ${spoken(sum)}.`,
   };
 }

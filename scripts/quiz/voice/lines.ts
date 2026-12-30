@@ -14,6 +14,7 @@ import type { Story } from "@/lib/quiz/games/ledges/run";
 import { INK_NAMES } from "@/lib/quiz/inks";
 import type { Ask, Question } from "@/lib/quiz/types";
 import { clipKey, sentencesOf } from "@/lib/quiz/voice/sentences";
+import { boatTexts } from "./boat";
 
 // Every fixed thing Dunno may say. A child's name is never among them.
 
@@ -104,7 +105,7 @@ const ofMuddles = () =>
 const said = (texts: readonly string[]) => texts.map((text): Found => [text]);
 
 /** Climbs that end higher than this are told by the iPad's voice. */
-const HIGHEST = 60;
+export const HIGHEST = 60;
 
 /** The ledge game: what to do, and every way that a climb may end. */
 function ofLedges(): Found[] {
@@ -169,6 +170,7 @@ const SOURCES: Source[] = [
   { from: "the grown-up", found: () => said(CHEERS.map(noteAloud)) },
   { from: "ALL_PAGES", found: ofPages },
   { from: "the muddles", found: ofMuddles },
+  { from: "My boat", found: () => said(boatTexts(HIGHEST)) },
   ...curriculum.QUESTIONS.map((q) => ({
     from: q.id,
     found: () => ofQuestion(q),
