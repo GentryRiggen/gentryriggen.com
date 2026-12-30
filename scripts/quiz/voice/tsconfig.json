@@ -1,0 +1,7 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": { "incremental": false, "types": ["node", "jest"] },
+  "files": ["../voices.ts", "../../../lib/quiz/voice/__tests__/clips.test.ts"],
+  "include": [],
+  "exclude": []
+}
