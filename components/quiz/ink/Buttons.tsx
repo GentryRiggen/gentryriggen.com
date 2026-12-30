@@ -13,13 +13,13 @@ export function GoButton({ children, className = "", ...rest }: ButtonProps) {
       {...rest}
       type="button"
       className={`${SLAB} ${ROW} min-h-18 gap-4 px-7 py-3 text-[1.7rem] font-extrabold sm:min-h-22 sm:px-9 sm:text-4xl ${
-        rest.disabled ? "text-dunno-ink" : "text-white"
+        rest.disabled ? "text-dunno-line" : "text-dunno-on"
       } ${className}`}
     >
       {rest.disabled ? (
         <Drawn line="dotted" corner={30} />
       ) : (
-        <Drawn fill="fill-dunno-ink" pen={0} corner={30} />
+        <Drawn fill="fill-dunno-body" corner={30} />
       )}
       {children}
     </button>

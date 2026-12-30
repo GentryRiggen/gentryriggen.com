@@ -17,6 +17,7 @@ export const MAX_TYPED = 500;
  */
 export const PATIENCE_MS = 90_000;
 
+/** Each is an ink that Dunno can live in: lib/quiz/inks.ts. */
 export const KID_COLORS = [
   "red",
   "orange",
@@ -24,6 +25,7 @@ export const KID_COLORS = [
   "green",
   "teal",
   "blue",
+  "midnight",
   "purple",
   "pink",
 ] as const;

@@ -16,6 +16,8 @@ export interface DrawingProps {
   pen?: number;
   /** A `fill-…` class, in place of the felt pen's own colour. */
   fill?: string;
+  /** Not on paper, so its lines go pale at night. */
+  isInAir?: boolean;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export default function Drawing({
   as = "known",
   pen = 5,
   fill,
+  isInAir,
   className = "",
 }: DrawingProps) {
   return (
@@ -34,7 +37,7 @@ export default function Drawing({
       data-drawing={of}
       className={`overflow-visible ${className}`}
     >
-      <Strokes of={of} as={as} pen={pen} fill={fill} />
+      <Strokes of={of} as={as} pen={pen} fill={fill} isInAir={isInAir} />
     </svg>
   );
 }
@@ -45,6 +48,7 @@ export function Strokes({
   as = "known",
   pen = 5,
   fill,
+  isInAir = as === "drying",
 }: Omit<DrawingProps, "className">) {
   const {
     line,
@@ -55,7 +59,7 @@ export function Strokes({
     ...rest
   } = of === "ask" ? ASK : STROKES[of];
   const stroke = {
-    className: "fill-none stroke-dunno-ink",
+    className: `fill-none ${isInAir ? "stroke-dunno-line" : "stroke-dunno-ink"}`,
     strokeLinecap: "round",
     strokeLinejoin: "round",
   } as const;
@@ -83,7 +87,7 @@ export function Strokes({
           cx={x}
           cy={y}
           r={r}
-          className="fill-dunno-ink stroke-none"
+          className={`stroke-none ${isInAir ? "fill-dunno-line" : "fill-dunno-ink"}`}
         />
       ))}
     </>

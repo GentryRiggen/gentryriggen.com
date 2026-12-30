@@ -6,7 +6,6 @@ import { SAFE_BOTTOM } from "@/lib/game-kit/safeArea";
 import type { KidFields } from "@/lib/quiz/client/parentApi";
 import type { SkillHistory } from "@/lib/quiz/client/parentReview";
 import {
-  COLOR_NAMES,
   gradeOf,
   LEVELS,
   levelWords,
@@ -15,6 +14,7 @@ import {
   SUBJECTS,
   subjectWords,
 } from "@/lib/quiz/client/parentWords";
+import { INK_NAMES } from "@/lib/quiz/inks";
 import type {
   Level,
   Levels,
@@ -23,7 +23,6 @@ import type {
   Subject,
 } from "@/lib/quiz/types";
 import { TickIcon } from "../icons";
-import { KID_FILL } from "../look";
 import {
   FIELD,
   LINE,
@@ -123,16 +122,20 @@ export default function KidForm({
                 className="peer sr-only"
                 checked={color === one}
                 onChange={() => setColor(one)}
-                aria-label={COLOR_NAMES[one]}
+                aria-label={INK_NAMES[one]}
               />
               <span
-                className={`${KID_FILL[one]} flex size-11 items-center justify-center rounded-full text-transparent peer-checked:text-dunno-ink`}
+                data-ink={one}
+                className="flex size-11 items-center justify-center rounded-full bg-dunno-body text-transparent peer-checked:text-dunno-on"
               >
                 <TickIcon className="size-6" />
               </span>
             </label>
           ))}
         </div>
+        <span className={`mt-2 block text-sm ${SOFT}`}>
+          The ink Dunno lives in for them. They can pick another themselves.
+        </span>
       </fieldset>
 
       <fieldset className="space-y-3">

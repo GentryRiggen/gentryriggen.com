@@ -19,11 +19,11 @@ interface SaysProps {
 export default function Says({ dunnoIs, className = "", children }: SaysProps) {
   return (
     <div
-      className={`dunno-grow relative isolate text-white ${
+      className={`dunno-grow relative isolate text-dunno-on ${
         dunnoIs === "below" ? "origin-bottom-left" : "origin-left"
       } ${className}`}
     >
-      <Drawn fill="fill-dunno-ink" pen={0} corner={30} tail={TAILS[dunnoIs]} />
+      <Drawn fill="fill-dunno-body" corner={30} tail={TAILS[dunnoIs]} />
       {children}
     </div>
   );

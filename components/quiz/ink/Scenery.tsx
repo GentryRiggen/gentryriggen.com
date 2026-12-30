@@ -3,7 +3,7 @@ import Dunno from "../Dunno";
 import Peg from "./Peg";
 
 const PEN = {
-  className: "fill-none stroke-dunno-ink",
+  className: "fill-none stroke-dunno-line",
   strokeLinecap: "round",
   strokeLinejoin: "round",
 } as const;
@@ -23,7 +23,7 @@ export function Ground() {
       >
         <path
           d="M-10 8 C60 12 120 12 190 8 C260 4 320 4 390 8 C460 12 520 12 590 8 C660 4 720 4 790 8 C860 12 940 12 1010 8 L1010 20 L-10 20 Z"
-          className="fill-dunno-shade stroke-dunno-ink"
+          className="fill-dunno-shade stroke-dunno-line"
           strokeWidth="5"
           vectorEffect="non-scaling-stroke"
         />
@@ -90,7 +90,7 @@ export function Bottle({ className = "" }: { className?: string }) {
         />
         <path
           d="M31 158 C62 148 92 166 126 157 C160 148 196 166 229 155 L229 248 C229 254 226 256 220 256 L40 256 C34 256 31 254 31 248 Z"
-          className="fill-dunno-number stroke-none"
+          className="fill-dunno-body stroke-none"
         />
         <path
           d="M31 158 C62 148 92 166 126 157 C160 148 196 166 229 155"

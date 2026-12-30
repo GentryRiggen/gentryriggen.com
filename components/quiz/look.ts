@@ -1,5 +1,3 @@
-import type { KidColor } from "@/lib/quiz/api";
-
 export const DISPLAY = "font-[family-name:var(--font-dunno-display)]";
 export const READING = "font-[family-name:var(--font-dunno-reading)]";
 
@@ -25,27 +23,3 @@ export const SLAB = `${DISPLAY} ${PRESS}`;
 /** From the edges of the screen, and out of the way of a notch. */
 export const EDGES =
   "px-[max(1.25rem,env(safe-area-inset-left))] sm:px-[max(2.25rem,env(safe-area-inset-left))]";
-
-/** Dark ink is easy to read on every one of them. */
-export const KID_FILL: Record<KidColor, string> = {
-  red: "bg-[#f58a7c]",
-  orange: "bg-[#f9ab66]",
-  yellow: "bg-[#ffd75e]",
-  green: "bg-[#93cf74]",
-  teal: "bg-[#5fc9be]",
-  blue: "bg-[#8abdf3]",
-  purple: "bg-[#bfa5f3]",
-  pink: "bg-[#f7a6cb]",
-};
-
-/** The same colours for something drawn. */
-export const KID_PEN: Record<KidColor, string> = {
-  red: "fill-[#f58a7c]",
-  orange: "fill-[#f9ab66]",
-  yellow: "fill-[#ffd75e]",
-  green: "fill-[#93cf74]",
-  teal: "fill-[#5fc9be]",
-  blue: "fill-[#8abdf3]",
-  purple: "fill-[#bfa5f3]",
-  pink: "fill-[#f7a6cb]",
-};

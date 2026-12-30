@@ -55,6 +55,36 @@ describe("who may call what", () => {
     expect(body).toEqual({ kids: [{ id: KID, name: NAME, color: "teal" }] });
   });
 
+  it("lets an iPad change a child's colour, and nothing else about them", async () => {
+    const path = `/kids/${KID}/color`;
+    const before = (await home.kids.doc(KID).get()).data();
+    const { status } = await t.bench.ipad("POST", path, { color: "midnight" });
+    expect(status).toBeLessThan(300);
+    expect((await home.kids.doc(KID).get()).data()).toEqual({
+      ...before,
+      color: "midnight",
+    });
+    const { body } = await t.bench.parent("GET", "/parent/kids");
+    expect(body.kids[0].color).toBe("midnight");
+    for (const wrong of [
+      {},
+      { color: "beige" },
+      { color: "red", name: "Wren" },
+      { color: "red", levels: {} },
+    ]) {
+      const reply = await t.bench.ipad("POST", path, wrong);
+      expect([reply.status, reply.body]).toEqual([
+        400,
+        { error: "bad_request" },
+      ]);
+    }
+    const nobody = await t.bench.ipad("POST", "/kids/nobody-0001/color", {
+      color: "red",
+    });
+    expect([nobody.status, nobody.body]).toEqual([404, { error: "no_kid" }]);
+    expect((await home.kids.doc(KID).get()).data()?.color).toBe("midnight");
+  });
+
   it("keeps one family's iPad out of another's", async () => {
     const round = await t.bench.openRound(["add-subtract-1-001"]);
     const key = `other.${"k".repeat(43)}`;

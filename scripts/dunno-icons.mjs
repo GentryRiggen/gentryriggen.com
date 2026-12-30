@@ -1,5 +1,5 @@
 /**
- * Renders Dunno's home-screen icons: the question mark with a face on its dot
+ * Renders Dunno's home-screen icons: the blot of ink with a question mark for hair
  * (components/quiz/Dunno.tsx), rasterised with sharp into public/dunno-icons/.
  *
  * File names carry a version (gameIconPaths in lib/game-kit/metadata.ts): iOS
@@ -21,13 +21,19 @@ const OUT_DIR = path.resolve(
 const INK = "#14303a";
 const SUN = "#ffc93c";
 
-/** In a 200x222 box, like the one on the page. */
+/** The same two shapes as in components/quiz/Dunno.tsx and ink/Hair.tsx. */
+const CURL =
+  "M66 58 C52 55 49 34 61 17 C76 -5 110 -13 133 3 C155 19 154 50 135 66 C123 76 114 80 110 93 C107 100 98 100 95 92 C91 76 103 63 113 53 C122 43 121 29 110 24 C99 19 87 25 84 37 C81 49 77 60 66 58 Z";
+const BLOT =
+  "M98 108 C119 106 137 114 147 129 C152 126 160 125 162 130 C164 135 158 140 155 144 C160 155 160 168 156 179 C153 188 148 194 142 199 C148 202 152 207 148 212 C144 217 131 217 124 213 C109 218 92 218 77 213 C70 217 56 217 52 211 C49 206 53 201 58 198 C50 191 45 182 43 171 C40 138 64 111 98 108 Z";
+
+/** Curious, in a 200x222 box, with thicker lines than on the page. */
 const DUNNO = `
-  <path d="M66 43C66 6 136 4 136 44C136 68 101 66 100 90" fill="none" stroke="${INK}" stroke-width="23" stroke-linecap="round"/>
-  <circle cx="100" cy="164" r="54" fill="${INK}"/>
-  <g fill="#fff"><ellipse cx="80" cy="154" rx="16" ry="19"/><ellipse cx="120" cy="154" rx="16" ry="19"/></g>
-  <g fill="${INK}"><circle cx="80" cy="150" r="7.5"/><circle cx="120" cy="150" r="7.5"/></g>
-  <path d="M88 191q12 7 24 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`;
+  <g fill="${INK}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"><path d="${CURL}"/><path d="${BLOT}"/></g>
+  <g fill="none" stroke="#fff" stroke-linecap="round"><path d="M69 28C74 14 88 5 104 5" stroke-width="7"/><path d="M89 191C98 198 111 197 119 186" stroke-width="6.5"/><path d="M111 130C118 124 128 125 134 131" stroke-width="6" stroke-opacity=".72"/></g>
+  <g fill="#fff"><ellipse cx="80" cy="159" rx="20" ry="23"/><ellipse cx="121" cy="157" rx="17.5" ry="20"/></g>
+  <g fill="${INK}"><ellipse cx="86" cy="156" rx="10" ry="11"/><ellipse cx="126" cy="154" rx="9" ry="10"/></g>
+  <g fill="#fff"><circle cx="89.5" cy="151" r="3.3"/><circle cx="129" cy="149.5" r="3"/></g>`;
 
 /** `scale` is how much of the tile's height Dunno fills. */
 function tile(size, scale) {
@@ -36,15 +42,15 @@ function tile(size, scale) {
   return Buffer.from(`
     <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
       <rect width="${size}" height="${size}" fill="${SUN}"/>
-      <svg x="${at}" y="${at}" width="${inner}" height="${inner}" viewBox="-10 5 220 220">${DUNNO}</svg>
+      <svg x="${at}" y="${at}" width="${inner}" height="${inner}" viewBox="-18 -18 238 238">${DUNNO}</svg>
     </svg>`);
 }
 
 const ICONS = [
-  { file: "apple-touch-icon-v1.png", size: 180, scale: 0.82 },
-  { file: "icon-192-v1.png", size: 192, scale: 0.82 },
-  { file: "icon-512-v1.png", size: 512, scale: 0.82 },
-  { file: "icon-512-maskable-v1.png", size: 512, scale: 0.6 },
+  { file: "apple-touch-icon-v2.png", size: 180, scale: 0.86 },
+  { file: "icon-192-v2.png", size: 192, scale: 0.86 },
+  { file: "icon-512-v2.png", size: 512, scale: 0.86 },
+  { file: "icon-512-maskable-v2.png", size: 512, scale: 0.6 },
 ];
 
 await mkdir(OUT_DIR, { recursive: true });

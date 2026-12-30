@@ -3,6 +3,7 @@ import type {
   ApiError,
   ApiErrorCode,
   Kid,
+  KidColor,
   RoundView,
 } from "../api";
 import { PATIENCE_MS } from "../api";
@@ -49,7 +50,17 @@ export interface QuizApi {
   kids(): Promise<Reply<{ kids: Kid[] }>>;
   round(kidId: string): Promise<Reply<{ round: RoundView | null }>>;
   start(kidId: string): Promise<Reply<{ round: RoundView }>>;
-  answer(roundId: string, answer: Answer): Promise<Reply<{ round: RoundView }>>;
+  /**
+   * `onSent`: how much of a recording has gone, 0 to 1, for as long as it is on
+   * its way. Not everything that stands in for the function can tell.
+   */
+  answer(
+    roundId: string,
+    answer: Answer,
+    onSent?: (part: number) => void
+  ): Promise<Reply<{ round: RoundView }>>;
+  /** The ink they picked. An older function has never heard of it. */
+  color(kidId: string, color: KidColor): Promise<Reply<unknown>>;
   /** Wakes the function's ears. Nobody waits for it. */
   warm(): void;
 }
@@ -61,6 +72,42 @@ function query(params: Record<string, string | number | null>): string {
     .join("&");
 }
 
+/** What `fetch` gives back, as far as it is used here. */
+interface Answered {
+  ok: boolean;
+  json(): Promise<unknown>;
+}
+
+/** Sends a body and says how far it has got, which `fetch` can't. */
+function upload(
+  url: string,
+  headers: Record<string, string>,
+  body: Blob,
+  signal: AbortSignal,
+  onSent: (part: number) => void
+): Promise<Answered> {
+  return new Promise((done, fail) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", url);
+    for (const [name, value] of Object.entries(headers)) {
+      request.setRequestHeader(name, value);
+    }
+    request.upload.onprogress = ({ loaded, total }) => {
+      if (total > 0) onSent(Math.min(1, loaded / total));
+    };
+    request.upload.onload = () => onSent(1);
+    request.onload = () =>
+      done({
+        ok: request.status >= 200 && request.status < 300,
+        json: async () => JSON.parse(request.responseText) as unknown,
+      });
+    request.onerror = () => fail(new Error("not sent"));
+    request.onabort = () => fail(new Error("given up on"));
+    signal.addEventListener("abort", () => request.abort());
+    request.send(body);
+  });
+}
+
 export function createQuizApi(
   base: string,
   deviceKey: () => string | null
@@ -68,7 +115,8 @@ export function createQuizApi(
   async function call<T>(
     method: "GET" | "POST",
     path: string,
-    body?: object | Blob
+    body?: object | Blob,
+    onSent?: (part: number) => void
   ): Promise<Reply<T>> {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), PATIENCE_MS);
@@ -78,19 +126,23 @@ export function createQuizApi(
     try {
       const key = deviceKey();
       const isSound = body instanceof Blob;
-      const response = await fetch(base + path, {
-        method,
-        headers: {
-          ...(key && { Authorization: `Bearer ${key}` }),
-          ...(body && {
-            "Content-Type": isSound ? "audio/wav" : "application/json",
-          }),
-        },
-        body: body && (isSound ? body : JSON.stringify(body)),
-        cache: "no-store",
-        credentials: "omit",
-        signal: stop.signal,
-      });
+      const headers = {
+        ...(key && { Authorization: `Bearer ${key}` }),
+        ...(body && {
+          "Content-Type": isSound ? "audio/wav" : "application/json",
+        }),
+      };
+      const response: Answered =
+        isSound && onSent
+          ? await upload(base + path, headers, body, stop.signal, onSent)
+          : await fetch(base + path, {
+              method,
+              headers,
+              body: body && (isSound ? body : JSON.stringify(body)),
+              cache: "no-store",
+              credentials: "omit",
+              signal: stop.signal,
+            });
       const answered: unknown = await response.json().catch(() => null);
       if (response.ok) return { ok: true, value: answered as T };
       const { error = "broken", round } = (answered ?? {}) as Partial<ApiError>;
@@ -109,14 +161,17 @@ export function createQuizApi(
     kids: () => call("GET", "/kids"),
     round: (kidId) => call("GET", `/kids/${id(kidId)}/round`),
     start: (kidId) => call("POST", `/kids/${id(kidId)}/round`),
-    answer: (roundId, { clientId, turn, wording, thinkMs, given }) => {
+    answer: (roundId, { clientId, turn, wording, thinkMs, given }, onSent) => {
       const params = query({ turn, clientId, wording, thinkMs });
       return call(
         "POST",
         `/rounds/${id(roundId)}/answers?${params}`,
-        "wav" in given ? given.wav : given
+        "wav" in given ? given.wav : given,
+        onSent
       );
     },
+    color: (kidId, color) =>
+      call("POST", `/kids/${id(kidId)}/color`, { color }),
     warm: () => {
       void call("GET", "/warm");
     },

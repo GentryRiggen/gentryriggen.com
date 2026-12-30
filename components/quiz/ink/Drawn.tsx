@@ -6,7 +6,7 @@ import { useSize, type Size } from "./useSize";
 interface DrawnProps {
   /** A `fill-…` class. Left out, it is only an outline. */
   fill?: string;
-  /** How thick the outline is. 0 is none. */
+  /** How thick the outline is. */
   pen?: number;
   corner?: number;
   wobble?: number;
@@ -15,6 +15,8 @@ interface DrawnProps {
   line?: "whole" | "dotted" | "dashed";
 }
 
+/** What shows the air, or is as dark as it at night, needs the pale line. */
+const IN_AIR = ["fill-none", "fill-dunno-paper", "fill-dunno-body"];
 const DASHES = { whole: undefined, dotted: "2 13", dashed: "14 11" };
 
 /**
@@ -31,7 +33,7 @@ export default function Drawn({
 }: DrawnProps) {
   const [watch, box] = useSize();
   const look = {
-    className: `${fill} ${pen ? "stroke-dunno-ink" : "stroke-none"}`,
+    className: `${fill} ${IN_AIR.includes(fill) ? "stroke-dunno-line" : "stroke-dunno-ink"}`,
     strokeWidth: pen,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,

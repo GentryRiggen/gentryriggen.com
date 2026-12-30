@@ -4,7 +4,8 @@ import { useId, useState, type ReactNode } from "react";
 import type { KidColor } from "@/lib/quiz/api";
 import type { ParentFailure } from "@/lib/quiz/client/parentApi";
 import { failureWords } from "@/lib/quiz/client/parentWords";
-import { DISPLAY, KID_FILL } from "../look";
+import { inkOf } from "@/lib/quiz/inks";
+import { DISPLAY } from "../look";
 import { CARD, DANGER, NAME, NEEDS, SIDE_BUTTON, SOFT } from "./look";
 
 export function Heading({ children }: { children: ReactNode }) {
@@ -72,7 +73,8 @@ export function KidDot({
   return (
     <span
       aria-hidden="true"
-      className={`${DISPLAY} ${KID_FILL[color]} flex shrink-0 items-center justify-center rounded-full font-bold text-dunno-ink ${className}`}
+      data-ink={inkOf(color)}
+      className={`${DISPLAY} flex shrink-0 items-center justify-center rounded-full bg-dunno-body font-bold text-dunno-on ${className}`}
     >
       {Array.from(name)[0]?.toUpperCase()}
     </span>
