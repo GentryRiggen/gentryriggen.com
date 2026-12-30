@@ -134,7 +134,7 @@ export function roomSays(room: KidRoom, today: Day): string[] {
   }
   if (ink === "full") {
     if (!then) says.push("You got these on two different days. It’s inked in!");
-    if (more > 0) says.push("You got harder ones too.");
+    if (more > 0 && !isResting) says.push("You got harder ones too.");
   } else if (rightOn) {
     // Said already, when it is the very one they are looking at.
     if (!(then && now))
@@ -151,7 +151,9 @@ export function roomSays(room: KidRoom, today: Day): string[] {
   } else {
     says.push("I haven’t asked you about this yet.");
   }
-  if (isTold) says.push("I got in a muddle, and you told me why!");
+  if (isTold && !isResting) {
+    says.push("I got in a muddle, and you told me why!");
+  }
   if (isResting) says.push(NAPPING);
   if (room.isAsked) says.push(WISHES.ask.done);
   return says;

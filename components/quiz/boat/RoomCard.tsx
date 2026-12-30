@@ -21,13 +21,12 @@ interface RoomCardProps {
   info: RoomInfo;
   room: KidRoom;
   today: Day;
-  /** From the ledges, where there is something to say. */
+  /** From the ledges. It makes room for something to press. */
   news: LedgeNews | null;
   /** What he said to what they asked of it, in place of the rest. */
   reply: string | null;
   isBusy: boolean;
-  /** Left out where there is nobody to ask. */
-  onWish?: (wish: Wish) => void;
+  onWish: (wish: Wish) => void;
   onHear: () => void;
   onClose: () => void;
 }
@@ -49,11 +48,12 @@ export function roomAloud(
     ...(only ? [textOf(only)] : []),
     ...roomSays(room, today),
     ...(then && now?.page ? [sentence(now.page)] : []),
-    ...(news ? [news.aloud] : []),
+    ...(news && !wishFor(room) ? [news.aloud] : []),
   ].join(" ");
 }
 
-function poseOf({ ink, then, now }: KidRoom): Pose {
+function poseOf({ ink, then, now, isResting }: KidRoom): Pose {
+  if (isResting) return "doze";
   if (then && !now) return "think";
   return ink === "full" || now ? "cheer" : "idle";
 }
@@ -128,12 +128,18 @@ export default function RoomCard({
           </Pinned>
         )}
       </div>
-      <div className="mt-6 flex flex-col-reverse items-center gap-5 sm:flex-row sm:items-end sm:justify-center sm:gap-6 dunno-low:sm:mt-4">
+      <div
+        className={`mt-6 flex items-center gap-5 sm:gap-6 dunno-low:sm:mt-4 ${
+          wish
+            ? "flex-col dunno-low:sm:flex-row dunno-low:sm:items-end"
+            : "flex-col-reverse sm:flex-row sm:items-end sm:justify-center"
+        }`}
+      >
         <div className="flex items-end gap-7 sm:gap-10">
           <Dunno pose={poseOf(room)} className="w-18 shrink-0 sm:w-28" />
           <Says
             dunnoIs="left"
-            className={`max-w-md px-5 py-3.5 sm:px-7 sm:py-5 ${news ? "" : "dunno-wide:max-w-xl"}`}
+            className={`max-w-md px-5 py-3.5 sm:px-7 sm:py-5 ${news || wish ? "" : "dunno-wide:max-w-xl"}`}
           >
             <p
               className={`${DISPLAY} text-lg leading-snug font-bold sm:text-[1.45rem]`}
@@ -142,19 +148,18 @@ export default function RoomCard({
             </p>
           </Says>
         </div>
-        {news && <LedgeNote>{news.words}</LedgeNote>}
-      </div>
-      {wish && onWish && (
-        <div className="mt-6 flex justify-center dunno-low:sm:mt-4">
+        {wish ? (
           <GoButton
             disabled={isBusy}
             onClick={() => onWish(wish)}
-            className="w-full sm:w-auto sm:min-h-18! sm:text-3xl!"
+            className="w-full sm:w-auto sm:min-h-18! sm:text-3xl! dunno-low:sm:max-w-64 dunno-low:sm:shrink-0"
           >
             {isBusy ? "One moment…" : WISHES[wish].button}
           </GoButton>
-        </div>
-      )}
+        ) : (
+          news && <LedgeNote>{news.words}</LedgeNote>
+        )}
+      </div>
     </BoatCard>
   );
 }
