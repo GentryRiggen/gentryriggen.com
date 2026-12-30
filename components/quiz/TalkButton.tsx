@@ -192,7 +192,7 @@ export default function TalkButton({
         tail={TAIL}
       />
       {!hasWave && (
-        <span className="relative isolate flex size-20 shrink-0 items-center justify-center sm:size-28 dunno-low:dunno-wide:size-24">
+        <span className="relative isolate flex size-20 shrink-0 items-center justify-center sm:size-28 dunno-low:dunno-wide:size-24 dunno-short:size-20!">
           {isReady && (
             <span className="dunno-ring absolute inset-0 rounded-full border-4 border-dunno-ink" />
           )}

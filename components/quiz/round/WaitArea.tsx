@@ -183,14 +183,14 @@ export default function WaitArea({
       <div
         className={`relative flex min-h-0 flex-1 items-end gap-3 sm:gap-6 ${EDGES} ${
           says
-            ? "dunno-wide:flex-col-reverse dunno-wide:items-center dunno-wide:justify-start dunno-wide:gap-12 dunno-low:dunno-wide:gap-8"
+            ? "dunno-wide:flex-col-reverse dunno-wide:items-center dunno-wide:justify-start dunno-wide:gap-12 dunno-low:dunno-wide:gap-8 dunno-short:gap-7!"
             : ""
         }`}
       >
         <div
           className={`relative w-32 shrink-0 sm:w-44 dunno-wide:w-60 dunno-low:dunno-wide:w-44 ${
-            isHearing && !waitingFor ? "dunno-sip" : ""
-          }`}
+            says ? "dunno-short:w-28!" : ""
+          } ${isHearing && !waitingFor ? "dunno-sip" : ""}`}
         >
           <Dunno
             pose={

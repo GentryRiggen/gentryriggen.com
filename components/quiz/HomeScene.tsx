@@ -24,6 +24,8 @@ interface HomeSceneProps {
   /** From their grown-up: it hangs there instead. */
   note?: string;
   action?: { words: string; isBusy: boolean; onPress: () => void };
+  /** Something else to do here, beside the round: a game, always open. */
+  play?: ReactNode;
   /** Reads it all out again. */
   onHear: () => void;
   onLeave: () => void;
@@ -59,6 +61,7 @@ export default function HomeScene({
   drawings,
   note,
   action,
+  play,
   onHear,
   onLeave,
   onInk,
@@ -134,13 +137,20 @@ export default function HomeScene({
           <GoButton
             disabled={action?.isBusy}
             onClick={unlessStray(action ? action.onPress : onLeave)}
-            className="flex-1 px-4! text-2xl! sm:max-w-md sm:text-4xl!"
+            className={`flex-1 px-4! sm:max-w-md sm:text-4xl! ${
+              play ? "text-xl!" : "text-2xl!"
+            }`}
           >
             {!action ? "Okay" : action.isBusy ? "One moment…" : action.words}
             {action && !action.isBusy && (
-              <GoIcon className="size-9 shrink-0 sm:size-12" />
+              <GoIcon
+                className={`size-9 shrink-0 sm:size-12 ${
+                  play ? "hidden sm:block" : ""
+                }`}
+              />
             )}
           </GoButton>
+          {play}
         </div>
       </Floor>
     </div>

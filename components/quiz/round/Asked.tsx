@@ -112,7 +112,9 @@ export function Question({
     </span>
   ) : (
     <Heading
-      className={`${READING} leading-snug font-bold ${sizeOf(say, isAlone)}`}
+      className={`${READING} leading-snug font-bold ${sizeOf(say, isAlone)} ${
+        isNarrow || isLesson ? "dunno-short:text-[1.35rem]!" : ""
+      }`}
     >
       <ReadWords text={say} word={wordOf(reading, "say")} />
     </Heading>
@@ -121,7 +123,7 @@ export function Question({
     <QuizPicture
       picture={ask.picture}
       label="A picture that goes with the question"
-      className={`mx-auto block max-h-[24vh] w-full ${
+      className={`mx-auto block max-h-[24vh] w-full dunno-low:max-h-[19vh] dunno-short:max-h-[26vh] ${
         ask.picture.kind === "clock" ? "max-w-64" : "max-w-xl"
       }`}
     />
@@ -168,10 +170,16 @@ export function Question({
             >
               Let&rsquo;s work it out
             </p>
-            <Stairs step={view.step!} className="w-24 shrink-0 sm:w-36" />
+            <Stairs
+              isOnPage
+              step={view.step!}
+              className="w-24 shrink-0 sm:w-36"
+            />
           </div>
-          {words}
-          {picture && <div className="mt-4 sm:mt-5">{picture}</div>}
+          <div className="flex flex-col gap-4 sm:gap-5 dunno-short:flex-row dunno-short:items-center">
+            <div className="flex-1">{words}</div>
+            {picture && <div className="flex-1">{picture}</div>}
+          </div>
         </div>
       </div>
     );
@@ -225,8 +233,9 @@ function Hint({ ask, state, round }: AskedProps) {
   return (
     <button
       type="button"
+      data-hint
       onClick={round.hearLead}
-      className={`${READING} relative isolate flex min-h-16 w-full shrink-0 touch-manipulation items-center gap-4 px-5 py-3 text-left text-lg leading-snug text-dunno-ink sm:text-[1.35rem]`}
+      className={`${FOLLOWED} ${READING} relative isolate flex min-h-16 w-full shrink-0 touch-manipulation items-center gap-4 px-5 py-3 text-left text-lg leading-snug text-dunno-ink sm:text-[1.35rem]`}
     >
       <Drawn fill="fill-dunno-page" line="dashed" pen={3} corner={18} />
       <SpeakerIcon className="size-8 shrink-0" />

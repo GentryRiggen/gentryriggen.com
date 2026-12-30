@@ -160,7 +160,7 @@ export default function Answering({
         >
           {(hasTalk || isTyping) && (
             <div
-              className={`relative h-40 pt-5 pb-7 sm:h-52 sm:pt-7 sm:pb-9 dunno-wide:h-auto dunno-wide:min-h-0 dunno-wide:flex-1 dunno-wide:pb-10 ${EDGES}`}
+              className={`relative h-40 pt-5 pb-7 sm:h-52 sm:pt-7 sm:pb-9 dunno-wide:h-auto dunno-wide:min-h-0 dunno-wide:flex-1 dunno-wide:pb-10 dunno-short:pt-4 dunno-short:pb-8 ${EDGES}`}
             >
               {isTyping ? (
                 type(hasJustAsked)
