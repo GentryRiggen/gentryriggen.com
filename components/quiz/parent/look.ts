@@ -30,5 +30,11 @@ export const DANGER_BUTTON = `${BUTTON} bg-[#a02a2e] text-white dark:bg-[#ffaea8
 /** Words to press, still as tall as a finger. */
 export const TEXT_BUTTON = `inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-lg font-semibold underline decoration-1 underline-offset-4 disabled:opacity-50 ${FOCUS}`;
 
+/** Only an icon in it, so it needs a label. */
+export const ROUND_BUTTON = `inline-flex size-11 touch-manipulation items-center justify-center rounded-full bg-dunno-ink/8 disabled:opacity-35 dark:bg-white/12 ${FOCUS}`;
+/** A few words on a colour: NEEDS, WORRY or SETTLED. */
+export const PILL =
+  "inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold";
+
 /** 16px or more, or iOS zooms in on it. */
 export const FIELD = `min-h-11 w-full rounded-xl border bg-white px-3 text-base text-dunno-ink dark:bg-[#0d1b21] dark:text-[#e3eeea] ${LINE} ${FOCUS}`;

@@ -6,6 +6,7 @@ import {
   item,
   round,
 } from "../../lib/quiz/client/__tests__/parentFixtures";
+import { SKILL_IDS } from "../../lib/quiz/client/parentWords";
 import { LOCAL_PORT } from "../../lib/quiz/localPort";
 
 /**
@@ -54,10 +55,12 @@ function beep(): Buffer {
   return wav;
 }
 
+const allAt = Object.fromEntries(SKILL_IDS.map((skill) => [skill, 1]));
+
 export const KIDS = [
   { id: "robin", name: "Robin", color: "teal" },
   { id: "sky", name: "Sky", color: "purple" },
-].map((kid) => ({ ...kid, levels: {}, createdAt: 1, isDeleting: false }));
+].map((kid) => ({ ...kid, levels: allAt, createdAt: 1, isDeleting: false }));
 
 export const WORRY = 'my tummy hurts <img src=x onerror="window.__hit=1">';
 
@@ -124,12 +127,12 @@ const CORS = {
   "access-control-allow-methods": "*",
 };
 
-/** Two worries in one round, each in a question of its own. */
+/** Two worries at one question: the question itself, and its lesson. */
 export const twoWorries = (): ParentRound => {
-  const worry = (id: string, words: string, say: string) =>
+  const worry = (id: string, stage: string, words: string, say: string) =>
     answer({
       id,
-      questionId: `q-${id}`,
+      stage,
       words,
       isFlagged: true,
       concern: "grown_up",
@@ -137,10 +140,9 @@ export const twoWorries = (): ParentRound => {
     });
   return round({
     concerns: 2,
-    items: [item({ questionId: "q-a1" }), item({ questionId: "q-a2" })],
     answers: [
-      worry("a1", "my tummy hurts", "What is a sail for?"),
-      worry("a2", "somebody was mean", "Where did the pup go?"),
+      worry("a1", "ask", "my tummy hurts", "What is a sail for?"),
+      worry("a2", "lesson-0", "somebody was mean", "Where did the pup go?"),
     ],
   });
 };

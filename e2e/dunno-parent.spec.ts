@@ -18,10 +18,13 @@ const look = (page: Page) => page.waitForTimeout(750);
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name });
 
+/** Robin's round in a list. A worry begins with "Robin," instead. */
+const ROW = /^Robin(?!,)/;
+
 async function openRound(page: Page) {
   await page.goto("/dunno/parent");
   await typePassword(page);
-  await button(page, /Robin.*Open$/).click();
+  await button(page, ROW).click();
   await expect(page.getByRole("heading", { name: /s round$/ })).toBeVisible();
   await look(page);
 }
@@ -39,10 +42,11 @@ test("looks, listens, decides and approves, and nothing is left behind", async (
   await expect(page.getByText(WORRY)).toBeVisible();
   expect(await page.evaluate(() => "__hit" in window)).toBe(false);
 
-  await button(page, /Robin.*Open$/).click();
-  await expect(button(page, "2 still need you")).toBeVisible();
-  await look(page);
+  await button(page, ROW).click();
+  await expect(button(page, "Review 2 questions")).toBeVisible();
   await expect(button(page, "Approve")).toHaveCount(0);
+  await button(page, "Review 2 questions").click();
+  await look(page);
 
   const worry = page.locator("#question-worry");
   await worry.getByRole("button", { name: /^Play/ }).click();
@@ -53,8 +57,9 @@ test("looks, listens, decides and approves, and nothing is left behind", async (
   await expect(worry.getByRole("alert")).toHaveCount(0);
   await worry.getByRole("button", { name: /looked at this/ }).click();
 
-  await button(page, "1 still needs you").click();
+  await button(page, "Next one that needs you").click();
   await expect(page.locator("#question-decide")).toBeInViewport();
+  await expect(worry).toHaveCount(0);
   await look(page);
   await button(page, /^Learned it/).click();
   await look(page);
@@ -74,8 +79,11 @@ test("looks, listens, decides and approves, and nothing is left behind", async (
     },
   ]);
 
-  await button(page, "Past").click();
-  await expect(button(page, /Robin.*Open$/)).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Earlier rounds" }).getByRole("button", {
+      name: /^Robin.*knew it/,
+    })
+  ).toBeVisible();
 
   const kept = await page.evaluate(() => JSON.stringify(localStorage));
   expect(kept).not.toMatch(/robin|tummy/i);
@@ -92,7 +100,7 @@ test("the password again, in the middle of it, loses nothing", async ({
   const stub = await stubParent(page);
   await openRound(page);
   // The second half of a double tap lands on the button that came there.
-  await button(page, "Have another go").dblclick();
+  await button(page, "Send some back").dblclick();
   await expect(page.getByRole("checkbox", { name: /sail/ })).toBeChecked();
   await page.getByText("Where did the pup go?").click();
   await page.waitForTimeout(600);
@@ -124,70 +132,62 @@ test.describe("a double tap", () => {
     return { x: box!.x + 20, y: box!.y + box!.height / 2 };
   };
 
-  for (const at of ["the front page", "the round"]) {
-    for (const apart of [250, 400]) {
-      test(`on a worry marks one, ${apart} ms apart, on ${at}`, async ({
-        page,
-      }) => {
-        const stub = await stubParent(page, { round: twoWorries() });
-        // Tall enough for both, so that nothing has to scroll.
-        await page.setViewportSize({ width: 390, height: 1_800 });
-        if (at === "the round") await openRound(page);
-        else {
-          await page.goto("/dunno/parent");
-          await typePassword(page);
-        }
-        await expect(button(page, looked)).toHaveCount(2);
-        await look(page);
-        const first = await placeOf(page, 0);
-        const second = await placeOf(page, 1);
+  for (const apart of [250, 400]) {
+    test(`on a worry marks one, ${apart} ms apart`, async ({ page }) => {
+      const stub = await stubParent(page, { round: twoWorries() });
+      // Tall enough for both, so that nothing has to scroll.
+      await page.setViewportSize({ width: 390, height: 1_800 });
+      await openRound(page);
+      await button(page, "Review 1 question").click();
+      await expect(button(page, looked)).toHaveCount(2);
+      await look(page);
+      const first = await placeOf(page, 0);
+      const second = await placeOf(page, 1);
 
-        // In the same place, where the next one used to come up.
-        await page.touchscreen.tap(first.x, first.y);
-        await page.waitForTimeout(apart);
-        await page.touchscreen.tap(first.x, first.y);
-        await expect(marked(page)).toHaveCount(1);
-        expect(stub.looks).toEqual([["a1"]]);
-        expect(await placeOf(page, 0)).toEqual(first);
-        expect(await placeOf(page, 1)).toEqual(second);
-        await expect(page.getByText("somebody was mean")).toBeVisible();
+      // In the same place, where the next one used to come up.
+      await page.touchscreen.tap(first.x, first.y);
+      await page.waitForTimeout(apart);
+      await page.touchscreen.tap(first.x, first.y);
+      await expect(marked(page)).toHaveCount(1);
+      expect(stub.looks).toEqual([["a1"]]);
+      expect(await placeOf(page, 0)).toEqual(first);
+      expect(await placeOf(page, 1)).toEqual(second);
+      await expect(
+        page.getByText("somebody was mean", { exact: true })
+      ).toBeVisible();
 
-        // And on the next one itself.
-        await look(page);
-        stub.round = twoWorries();
-        await page.reload();
-        await expect(button(page, looked)).toHaveCount(2);
-        await look(page);
-        await page.touchscreen.tap(first.x, first.y);
-        await page.waitForTimeout(apart);
-        await page.touchscreen.tap(second.x, second.y);
-        await look(page);
-        expect(stub.looks).toEqual([["a1"], ["a1"]]);
+      // And on the next one itself.
+      await look(page);
+      stub.round = twoWorries();
+      await page.reload();
+      await expect(button(page, looked)).toHaveCount(2);
+      await look(page);
+      await page.touchscreen.tap(first.x, first.y);
+      await page.waitForTimeout(apart);
+      await page.touchscreen.tap(second.x, second.y);
+      await look(page);
+      expect(stub.looks).toEqual([["a1"], ["a1"]]);
 
-        // Meant, it works.
-        await page.touchscreen.tap(second.x, second.y);
-        await expect(marked(page)).toHaveCount(2);
-        expect(stub.looks[2]).toEqual(["a2"]);
-      });
-    }
+      // Meant, it works.
+      await page.touchscreen.tap(second.x, second.y);
+      await expect(marked(page)).toHaveCount(2);
+      expect(stub.looks[2]).toEqual(["a2"]);
+    });
   }
 
-  test("on Change picks nothing", async ({ page }) => {
+  test("that opens a question decides nothing in it", async ({ page }) => {
     await stubParent(page);
     await openRound(page);
-    const change = page.locator("#question-worry").getByText("Change");
-    await change.scrollIntoViewIfNeeded();
-    const box = (await change.boundingBox())!;
-    await page.touchscreen.tap(box.x + 9, box.y + 9);
-    await page.waitForTimeout(250);
-    // Wherever the choices have come up.
-    const knew = page
-      .locator("#question-worry")
-      .getByRole("button", { name: /^Not yet/ });
-    const choice = (await knew.boundingBox())!;
-    await page.touchscreen.tap(choice.x + 9, choice.y + 9);
-    await expect(knew).toBeVisible();
-    await expect(page.getByText("Your choice.")).toHaveCount(0);
+    await page.goto("/dunno/parent#round/r1/decide");
+    const choice = button(page, /^Not yet/);
+    await choice.scrollIntoViewIfNeeded();
+    const { x, y } = (await choice.boundingBox())!;
+    await look(page);
+    await page.goto("/dunno/parent#round/r1/missed");
+    await page.goto("/dunno/parent#round/r1/decide");
+    await expect(choice).toBeVisible();
+    await page.touchscreen.tap(x + 9, y + 9);
+    await expect(choice).toHaveAttribute("aria-pressed", "false");
   });
 });
 
@@ -207,17 +207,26 @@ test("the longest name with no space in it never scrolls the page sideways", asy
   await typePassword(page);
   await expect(page.getByText(WORRY)).toBeVisible();
   await fits();
-  await button(page, /Open$/).click();
+  await button(page, /^W+(?!,)/)
+    .last()
+    .click();
   await expect(page.getByRole("heading", { name: /s round$/ })).toBeVisible();
   await fits();
+  await button(page, "Review 2 questions").click();
+  await expect(page.locator("#question-worry")).toBeVisible();
+  await fits();
+  await button(page, /s round$/).click();
   await look(page);
   await button(page, "Delete this round").click();
   await fits();
   await look(page);
   await button(page, "Keep it").click();
   await look(page);
-  await button(page, "Have another go").click();
+  await button(page, "Send some back").click();
   await fits();
+  await look(page);
+  await button(page, "Cancel").click();
+  await button(page, "All rounds").click();
   await button(page, "Children").click();
   await button(page, /^Change/).click();
   await fits();
@@ -226,16 +235,39 @@ test("the longest name with no space in it never scrolls the page sideways", asy
   await fits();
 });
 
-test("the phone's Back goes to the list, and choices are still there", async ({
+test("the phone's Back goes to the round, then the list, and choices are still there", async ({
   page,
 }) => {
   await stubParent(page);
   await openRound(page);
+  await button(page, "Review 2 questions").click();
+  await look(page);
+  await button(page, "Next one that needs you").click();
+  await look(page);
   await button(page, /^Knew it/).click();
+  // Once, however many questions were gone through.
   await page.goBack();
-  await expect(page.getByText("Waiting for you")).toBeVisible();
-  await button(page, /Robin.*Open$/).click();
-  await expect(button(page, "1 still needs you")).toBeVisible();
+  await expect(button(page, "Review 1 question")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("Ready to review")).toBeVisible();
+  await button(page, ROW).click();
+  await expect(button(page, "Review 1 question")).toBeVisible();
+});
+
+test("a wide screen has the round and a question side by side", async ({
+  page,
+}) => {
+  await stubParent(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openRound(page);
+  await expect(page.locator("#question-worry")).toBeVisible();
+  await button(page, /What is a sail for/).click();
+  await expect(page.locator("#question-missed")).toBeVisible();
+  await expect(page.locator("#question-worry")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /s round$/ })).toBeVisible();
+  // Back leaves the round, not each question that was open.
+  await page.goBack();
+  await expect(page.getByText("Ready to review")).toBeVisible();
 });
 
 test("a device the children play on has no way in", async ({ page }) => {
@@ -280,6 +312,6 @@ test("fits a phone and an iPad", { tag: "@smoke" }, async ({ page }) => {
       () => document.documentElement.scrollWidth - window.innerWidth
     );
     expect(sideways).toBeLessThanOrEqual(0);
-    await expect(button(page, "Have another go")).toBeInViewport({ ratio: 1 });
+    await expect(button(page, "Send some back")).toBeInViewport({ ratio: 1 });
   }
 });

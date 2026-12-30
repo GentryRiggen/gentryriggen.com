@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import AdminGate from "@/components/admin/AdminGate";
 import SignInForm from "@/components/admin/SignInForm";
 import { getSignedIn } from "@/lib/firebase/client";
@@ -24,20 +18,19 @@ import { dunnoDisplay, dunnoReading } from "../fonts";
 import { DISPLAY } from "../look";
 import AllQuestions from "./AllQuestions";
 import Children from "./Children";
-import Devices from "./Devices";
 import { DANGER, FIELD, LINE, MAIN_BUTTON, PAGE, SOFT } from "./look";
 import OpenOnPhone from "./OpenOnPhone";
-import PastRounds from "./PastRounds";
 import { ClipsContext } from "./PlayButton";
 import RoundReview, { type Draft } from "./RoundReview";
+import Rounds from "./Rounds";
+import SetUp from "./SetUp";
 import { Heading, Pending, Told } from "./ui";
 import { useLoad } from "./useLoad";
-import { TABS, usePlace, type Tab } from "./usePlace";
-import WaitingRounds from "./WaitingRounds";
+import { TABS, usePlace, type Place } from "./usePlace";
 
 const SIGN_IN_LOOK = {
   page: PAGE,
-  width: "max-w-2xl",
+  width: "max-w-6xl",
   title: `${DISPLAY} font-bold`,
   form: { field: FIELD, button: `${MAIN_BUTTON} w-full`, error: DANGER },
 };
@@ -161,19 +154,14 @@ function Pages({ api }: { api: ParentApi }) {
   const [told, setTold] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const kids = useLoad(useCallback(() => api.kids(), [api]));
-  // The tab a round was opened from, to go back to.
-  const from = useRef<Tab>("waiting");
 
-  const toTab = (tab: Tab) => {
+  const to = (next: Place, isInstead?: boolean) => {
     setTold(null);
-    from.current = tab;
-    go({ at: tab });
+    go(next, isInstead);
   };
-  const open = (id: string) => {
-    setTold(null);
-    go({ at: "round", id });
-  };
-  const tab = place.at === "round" ? null : place.at;
+  // One round at a time, with nothing else to press.
+  const isInRound = place.at === "round";
+  const tab = place.at === "questions" ? "setup" : place.at;
 
   let page;
   if (!kids.value) {
@@ -181,22 +169,26 @@ function Pages({ api }: { api: ParentApi }) {
   } else {
     const list = kids.value.kids;
     switch (place.at) {
-      case "waiting":
+      case "rounds":
         page = (
-          <WaitingRounds api={api} kids={list} onOpen={open} onTab={toTab} />
+          <Rounds
+            api={api}
+            kids={list}
+            onOpen={(id, question) =>
+              to({ at: "round", id, question: question ?? null })
+            }
+            onChildren={() => to({ at: "children" })}
+          />
         );
-        break;
-      case "past":
-        page = <PastRounds api={api} kids={list} onOpen={open} />;
         break;
       case "children":
         page = <Children api={api} kids={list} onChanged={kids.again} />;
         break;
-      case "ipads":
-        page = <Devices api={api} />;
+      case "setup":
+        page = <SetUp api={api} onQuestions={() => to({ at: "questions" })} />;
         break;
       case "questions":
-        page = <AllQuestions api={api} />;
+        page = <AllQuestions api={api} onBack={() => to({ at: "setup" })} />;
         break;
       case "round":
         page = (
@@ -204,45 +196,48 @@ function Pages({ api }: { api: ParentApi }) {
             key={place.id}
             api={api}
             roundId={place.id}
+            questionId={place.question}
             kids={list}
             drafts={drafts}
             onDraft={(key, draft) =>
               setDrafts((all) => ({ ...all, [key]: draft }))
             }
+            onQuestion={(question, isNext) =>
+              go({ at: "round", id: place.id, question }, isNext)
+            }
             onDone={(said) => {
               setTold(said);
-              go({ at: from.current });
+              go({ at: "rounds" });
             }}
-            onBack={() => toTab(from.current)}
+            onBack={() => to({ at: "rounds" })}
           />
         );
     }
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-6">
-      <nav
-        aria-label="Pages"
-        className={`mb-5 flex justify-between gap-1 border-b sm:justify-start sm:gap-6 ${LINE}`}
-      >
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            aria-current={tab === id ? "page" : undefined}
-            onClick={() => toTab(id)}
-            className={`-mb-px min-h-11 touch-manipulation border-b-3 text-[0.95rem] focus-visible:outline-3 ${
-              tab === id
-                ? "border-current font-bold"
-                : `border-transparent font-medium ${SOFT}`
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+    <div className={`mx-auto max-w-6xl px-4 ${isInRound ? "" : "pb-10"}`}>
+      {!isInRound && (
+        <nav aria-label="Pages" className={`mb-6 flex gap-7 border-b ${LINE}`}>
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={tab === id ? "page" : undefined}
+              onClick={() => to({ at: id })}
+              className={`-mb-px min-h-11 touch-manipulation border-b-3 text-lg focus-visible:outline-3 ${
+                tab === id
+                  ? "border-current font-bold"
+                  : `border-transparent font-medium ${SOFT}`
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       <main className="space-y-4">
-        {told && tab && <Told>{told}</Told>}
+        {told && !isInRound && <Told>{told}</Told>}
         {page}
       </main>
     </div>

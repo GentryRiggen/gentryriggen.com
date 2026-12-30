@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { allAt } from "../KidForm";
-import { button, calls, open, press, setUp } from "./parentHarness";
+import { item, round } from "@/lib/quiz/client/__tests__/parentFixtures";
+import { button, calls, open, press, setUp, world } from "./parentHarness";
 
 jest.mock("@/lib/firebase/client");
 jest.mock("@/lib/firebase/config", () => ({
@@ -16,6 +17,37 @@ beforeEach(setUp);
 afterEach(() => jest.restoreAllMocks());
 
 describe("children and iPads", () => {
+  it("shows how each skill has gone, and what needs practice", async () => {
+    world.stored = round({
+      status: "approved",
+      items: [
+        item({ skill: "science", result: "knew" }),
+        item({ questionId: "q2", skill: "science", result: "learned" }),
+        item({ questionId: "q3", skill: "fractions", result: "not_yet" }),
+      ],
+    });
+    await open();
+    await press("Children");
+    const card = await screen.findByRole("article");
+    expect(await within(card).findByText(/Needs practice/)).toBeVisible();
+    expect(card).toHaveTextContent("Needs practice: Fractions");
+    const rows = within(card).getAllByRole("listitem");
+    expect(rows.map(({ textContent }) => textContent)).toEqual([
+      "FractionsNot yet",
+      "ScienceKnew it, then Learned it",
+    ]);
+    expect(card).toHaveTextContent(/Not asked yet: Word reading/);
+  });
+
+  it("opens every question from Set up, and goes back there", async () => {
+    await open();
+    await press("Set up");
+    await press("See all questions");
+    expect(await screen.findByText("0 questions")).toBeVisible();
+    await press("Back to Set up");
+    expect(button("See all questions")).toBeVisible();
+  });
+
   it("adds one child however often it is tapped", async () => {
     await open();
     await press("Children");
@@ -60,7 +92,7 @@ describe("children and iPads", () => {
 
   it("shows the six digits and how long they last, and unpairs", async () => {
     await open();
-    await press("iPads");
+    await press("Set up");
     await userEvent.click(
       await screen.findByRole("button", { name: "Pair an iPad" })
     );

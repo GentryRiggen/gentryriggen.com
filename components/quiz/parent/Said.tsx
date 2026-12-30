@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import type { AnswerRecord } from "@/lib/quiz/api";
 import {
   CONCERN_WORDS,
-  decidedByWords,
   HEARD_WORDS,
   LISTEN_WORDS,
   thinkingWords,
@@ -16,7 +15,7 @@ import PlayButton from "./PlayButton";
 function Words({ children }: { children: string }) {
   return (
     <blockquote
-      className={`${READING} text-lg leading-snug break-words whitespace-pre-wrap`}
+      className={`${READING} text-xl leading-snug break-words whitespace-pre-wrap`}
     >
       &ldquo;<bdi>{children}</bdi>&rdquo;
     </blockquote>
@@ -24,7 +23,7 @@ function Words({ children }: { children: string }) {
 }
 
 /** What was said, typed or tapped, word for word. */
-export function WhatTheySaid({ answer }: { answer: AnswerRecord }) {
+function WhatTheySaid({ answer }: { answer: AnswerRecord }) {
   const { answeredBy, words, tapped, verdict, clip } = answer;
   const isLost =
     answeredBy !== "dont_know" &&
@@ -34,7 +33,7 @@ export function WhatTheySaid({ answer }: { answer: AnswerRecord }) {
     clip === "none";
   if (isLost) {
     return (
-      <p className="text-lg">
+      <p>
         They answered here, but Dunno couldn&rsquo;t save it, so the answer is
         lost
       </p>
@@ -43,17 +42,19 @@ export function WhatTheySaid({ answer }: { answer: AnswerRecord }) {
   switch (answeredBy) {
     case "tapped":
       return (
-        <p className="text-lg">
+        <p className="text-xl leading-snug">
           Tapped <span className={`${READING} font-bold`}>{tapped}</span>
         </p>
       );
     case "dont_know":
       return (
-        <p className="text-lg">Pressed &ldquo;I don&rsquo;t know&rdquo;</p>
+        <p className="text-xl leading-snug">
+          Pressed &ldquo;I don&rsquo;t know&rdquo;
+        </p>
       );
     case "no_mic":
       return (
-        <p className="text-lg">
+        <p>
           They skipped this one, because the microphone wasn&rsquo;t working or
           Dunno couldn&rsquo;t understand them
         </p>
@@ -61,55 +62,62 @@ export function WhatTheySaid({ answer }: { answer: AnswerRecord }) {
     case "typed":
       return (
         <>
-          <p className={`text-sm ${SOFT}`}>Typed</p>
           <Words>{words ?? ""}</Words>
+          <p className={`text-sm ${SOFT}`}>Typed</p>
         </>
       );
     case "said":
       if (words === null) {
         return (
-          <p className="text-lg">
-            They said something, but it couldn&rsquo;t be turned into words
-          </p>
+          <p>They said something, but it couldn&rsquo;t be turned into words</p>
         );
       }
       return words.trim() === "" ? (
-        <p className="text-lg">Nothing was heard</p>
+        <p>Nothing was heard</p>
       ) : (
         <Words>{words}</Words>
       );
   }
 }
 
-function Facts({ answer }: { answer: AnswerRecord }) {
-  const facts = [decidedByWords(answer), thinkingWords(answer)].filter(Boolean);
-  const { reading } = answer;
+/** One try: their words, the recording, and what was made of it. */
+export default function Said({ answer }: { answer: AnswerRecord }) {
+  const { answeredBy, verdict, reading, reason, decidedBy } = answer;
+  const facts = [
+    // Pressing the button says it already.
+    answeredBy !== "dont_know" && answeredBy !== "no_mic" && (
+      <span key="heard" className="font-semibold">
+        {HEARD_WORDS[verdict]}
+      </span>
+    ),
+    reading && (
+      <span key="reading">
+        about {reading.matched} of {reading.total} words matched
+      </span>
+    ),
+    thinkingWords(answer),
+  ].filter(Boolean);
   return (
-    <>
-      <p className="text-[0.95rem]">
-        {answer.answeredBy !== "dont_know" &&
-          answer.answeredBy !== "no_mic" && (
-            <span className="font-semibold">{HEARD_WORDS[answer.verdict]}</span>
-          )}
-        <span className={SOFT}>
-          {answer.answeredBy !== "dont_know" &&
-            answer.answeredBy !== "no_mic" &&
-            facts.length > 0 &&
-            ", "}
-          {facts.join(", ")}
-        </span>
-      </p>
-      {reading && (
-        <p className={`text-[0.95rem] ${SOFT}`}>
-          About {reading.matched} of {reading.total} words matched (an estimate)
+    <div className="space-y-2">
+      <WhatTheySaid answer={answer} />
+      <PlayButton answer={answer} />
+      {facts.length > 0 && (
+        <p className="text-[0.95rem]">
+          {facts.map((fact, i) => (
+            <span key={i} className={i > 0 ? SOFT : ""}>
+              {i > 0 && ", "}
+              {fact}
+            </span>
+          ))}
         </p>
       )}
-      {answer.reason && (
+      {reason && (
         <p className={`text-[0.95rem] break-words ${SOFT}`}>
-          Why: <bdi>{answer.reason}</bdi>
+          {decidedBy === "claude" ? "Claude: " : "Why: "}
+          <bdi>{reason}</bdi>
         </p>
       )}
-    </>
+    </div>
   );
 }
 
@@ -177,17 +185,6 @@ export function LookAtThis({
           )}
         </button>
       )}
-    </div>
-  );
-}
-
-/** One try, whole. */
-export function TryBody({ answer }: { answer: AnswerRecord }) {
-  return (
-    <div className="space-y-1.5">
-      <WhatTheySaid answer={answer} />
-      <Facts answer={answer} />
-      <PlayButton answer={answer} />
     </div>
   );
 }

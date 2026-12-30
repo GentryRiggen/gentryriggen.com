@@ -79,6 +79,14 @@ export function CloseIcon({ className }: IconProps) {
   );
 }
 
+export function NextIcon({ className }: IconProps) {
+  return (
+    <svg {...line} className={className}>
+      <path d="M9.5 5.5L16 12l-6.5 6.5" />
+    </svg>
+  );
+}
+
 export function TickIcon({ className }: IconProps) {
   return (
     <svg {...line} strokeWidth={3.4} className={className}>
