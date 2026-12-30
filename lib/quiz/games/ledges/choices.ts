@@ -26,7 +26,14 @@ function mistakes({ a, op, b, answer, isGap, total }: Sum): number[] {
       return [flipped, answer + 10, answer - 10, ...near];
     }
     case "×":
-      return [a * (b - 1), a * (b + 1), (a - 1) * b, (a + 1) * b, a + b];
+      return [
+        a * (b - 1),
+        a * (b + 1),
+        (a - 1) * b,
+        (a + 1) * b,
+        a + b,
+        a * (b + 2),
+      ];
     case "÷":
       return [answer - 1, answer + 1, answer + 2, answer - 2, b, total + b];
   }
@@ -42,9 +49,9 @@ export function choicesFor(
   random: Random
 ): [number, number, number] {
   const { answer } = sum;
-  const likely = [
-    ...new Set([...mistakes(sum), answer + 1, answer + 2, answer + 3]),
-  ].filter((n) => n > 0 && n !== answer);
+  const likely = [...new Set(mistakes(sum))].filter(
+    (n) => n > 0 && n !== answer
+  );
   const below = likely.filter((n) => n < answer);
   const above = likely.filter((n) => n > answer);
   const wanted = Math.floor(random() * 3);

@@ -28,6 +28,8 @@ export interface Asked {
   slot: Slot;
   /** How long his ledge lasts. null: it stays, they are still learning this. */
   inkMs: number | null;
+  /** They don't know it yet, as far as we know. */
+  isNew: boolean;
   /** They have missed it, and here it is again. */
   isBack: boolean;
 }
@@ -40,6 +42,8 @@ export interface Run {
   top: number;
   /** Where he stood at each height, from the ground up. */
   path: Slot[];
+  /** The same, when he was at his highest. */
+  been: Slot[];
   /** Their line when it began. 0: there was none. */
   line: number;
   usual: number;
@@ -82,6 +86,7 @@ export function startRun(climber: Climber, random: Random): Run {
     height: 0,
     top: 0,
     path: [1],
+    been: [1],
     line: climber.best,
     usual: usualClimb(climber),
     playedMs: 0,
@@ -123,6 +128,7 @@ function ask(run: Omit<Run, "asked">, random: Random): Run {
       slot,
       choices: choicesFor(sum, slot, random),
       inkMs: inkFor(climber, id, run),
+      isNew: !finding && !isKnown(climber, id),
       isBack: run.story.everMissed.includes(id),
     },
   };
@@ -164,14 +170,17 @@ export function hop(run: Run, to: Slot, ms: number, random: Random): Run {
   const top = Math.max(run.top, height);
   climber = { ...climber, best: Math.max(climber.best, top) };
 
+  const path = isRight
+    ? [...run.path.slice(0, run.height + 1), to]
+    : run.path.slice(0, height + 1);
+
   const next: Omit<Run, "asked"> = {
     ...run,
     climber,
     height,
     top,
-    path: isRight
-      ? [...run.path.slice(0, run.height + 1), to]
-      : run.path.slice(0, height + 1),
+    path,
+    been: height > run.top ? path : run.been,
     playedMs: run.playedMs + ms + (isRight ? HOP_MS : MISS_MS),
     finding: wasOver && !wasOver.isOver ? wasOver : null,
     // Their own pace is known by now.
