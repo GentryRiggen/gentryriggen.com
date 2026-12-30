@@ -1329,6 +1329,22 @@ describe("my boat", () => {
       expect(text()).toContain("It’s awake!");
     });
 
+    it("says so when there is no new one to ask, and promises nothing", async () => {
+      const { api, say } = await board(levelsBoat());
+      api.ask.mockResolvedValueOnce({ ok: false, why: "no_questions" });
+      tap(button(/^Working it out/));
+      tap(button("Ask me one next time"));
+      await settle();
+      const line = "I don’t have a new one about this right now.";
+      expect(text()).toContain(line);
+      expect(lastOf(say)).toBe(line);
+      expect(
+        screen.queryByRole("button", { name: "Ask me one next time" })
+      ).toBeNull();
+      tap(button("Back to my boat"));
+      expect(screen.queryByText(/Next up: Working it out/)).toBeNull();
+    });
+
     it("offers nothing on a boat from an older function", async () => {
       await board(monthBoat());
       tap(button(/^Fractions/));

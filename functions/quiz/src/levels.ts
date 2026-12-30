@@ -4,9 +4,11 @@ import {
   afterRound,
   gradeOf,
   restingOf,
+  undo,
   wake,
   type LevelState,
 } from "@/lib/quiz/levels/rules";
+import type { UndoMove } from "@/lib/quiz/levels/view";
 import type { Level, SkillId } from "@/lib/quiz/types";
 import { dayIn } from "./days";
 import type { App, Family, KidDoc, RoundDoc, StoredItem } from "./db";
@@ -71,12 +73,38 @@ export function levelsAfter(
   return { levels, paces, moves };
 }
 
-async function changeSkill(
+/**
+ * Takes back one move, if it is still how things are. From a page that was
+ * opened before something else changed the level, it changes nothing.
+ */
+export async function undoMove(
+  app: App,
+  home: Family,
+  kidId: string,
+  move: UndoMove
+) {
+  const ref = home.kids.doc(kidId);
+  await app.db.runTransaction(async (tx) => {
+    const kid = (await tx.get(ref)).data();
+    if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
+    const before = stateOf(kid);
+    const after = undo(before, move, app.now());
+    if (!after) throw new Refusal(409, "level_changed");
+    if (after === before) return;
+    const { levels, paces, moves } = after;
+    tx.update(ref, { levels, paces, moves });
+  });
+}
+
+export async function changeSkill(
   app: App,
   home: Family,
   kidId: string,
   skill: SkillId,
-  change: (kid: KidDoc) => Partial<KidDoc> | null
+  change: (
+    kid: KidDoc,
+    tx: FirebaseFirestore.Transaction
+  ) => Partial<KidDoc> | null | Promise<Partial<KidDoc> | null>
 ) {
   const ref = home.kids.doc(kidId);
   await app.db.runTransaction(async (tx) => {
@@ -84,7 +112,7 @@ async function changeSkill(
     if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
     // Left out by the grown-up, and then nobody asks for it or wakes it.
     if (kid.levels[skill] === null) throw new Refusal(400, "bad_request");
-    const changed = change(kid);
+    const changed = await change(kid, tx);
     if (changed) tx.update(ref, changed);
   });
 }
@@ -100,18 +128,4 @@ export const wakeSkill = (
   changeSkill(app, home, kidId, skill, (kid) => {
     const paces = wake(stateOf(kid), skill, isAwake, app.now(), countIn);
     return paces && { paces };
-  });
-
-/** One about this in the next round. Another one takes its place. */
-export const askNext = (
-  app: App,
-  home: Family,
-  kidId: string,
-  skill: SkillId
-) =>
-  changeSkill(app, home, kidId, skill, (kid) => {
-    if (!hasAny(skill, kid.levels[skill]!)) {
-      throw new Refusal(409, "no_questions");
-    }
-    return { askNext: skill };
   });

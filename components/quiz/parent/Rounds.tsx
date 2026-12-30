@@ -162,7 +162,7 @@ export default function Rounds({
             <LevelNews
               api={api}
               moved={moved}
-              onUndone={async (said) => {
+              onDone={async (said) => {
                 await onKids();
                 onTold(said);
               }}

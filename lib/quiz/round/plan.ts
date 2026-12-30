@@ -33,7 +33,7 @@ const TAPPED_MOST = 2;
 /** A tapped question finished this lately isn't brought in to reach the least. */
 const TAPPED_REST = 7 * DAY;
 
-/** Nothing about a skill for so long, and it comes before the reviews. */
+/** Nothing about a skill for so long, and one comes before the reviews. */
 const NEGLECTED_AFTER = 21 * DAY;
 
 /** Due for review, new at the skill's level, new in its grade, then the rest. */
@@ -218,8 +218,10 @@ function sharesLeft(picked: readonly Candidate[]): [Subject, number][] {
 }
 
 /**
- * Skills that nothing was asked about for a while, or never. Reviews that fall
- * due could fill a subject's one place for months, and leave them out.
+ * Skills that nothing was asked about for three weeks. Reviews that fall due
+ * could fill a subject's one place for months, and leave them out. In a child's
+ * first three weeks there are none: until then they have never been asked about
+ * most skills, and the reviews matter more.
  */
 function neglected(
   questions: readonly Question[],
@@ -232,7 +234,6 @@ function neglected(
       .filter(({ at }) => now - at < NEGLECTED_AFTER)
       .map(({ questionId }) => skills.get(questionId))
   );
-  // Before their first rounds are behind them, that is every skill.
   const isNew = seen.every(({ at }) => now - at < NEGLECTED_AFTER);
   return (c) => !isNew && !lately.has(c.question.skill);
 }
@@ -322,9 +323,9 @@ export function planRound(
     seen: Seen[];
     /** The skills they are working on. */
     focus?: readonly SkillId[];
-    /** The ones that rest: only what is due, or one after three quiet weeks. */
+    /** The ones that rest: only what is due to come back is asked. */
     resting?: readonly SkillId[];
-    /** They asked for one about this. */
+    /** They asked for one about this: one that is new, or due. */
     ask?: SkillId | null;
     now: number;
     random: () => number;
@@ -343,9 +344,9 @@ export function planRound(
     c.tier !== DUE && resting.includes(c.question.skill);
   const pool = all.filter((c) => !isAsleep(c));
   const picked: Candidate[] = [];
-  // Whatever there is about it, as they are waiting for it.
+  // Ahead of the reviews, as they are waiting for it, and whether it rests or not.
   const asked = all.filter((c) => c.question.skill === ask);
-  take(asked, picked, 1, () => true);
+  take(asked, picked, 1, (c) => c.tier !== AGAIN);
   remove(pool, picked);
   // Not one they had lately: that would only be the same again.
   take(
@@ -359,8 +360,9 @@ export function planRound(
   for (const [subject, count] of sharesLeft(picked)) {
     const before = picked.length;
     const isOwn = (c: Candidate) => subjectOf(c) === subject;
-    // One that rests as well: it isn't asked often then, but it is asked.
-    const waiting = all.filter((c) => !picked.includes(c) && isNeglected(c));
+    const waiting = pool.filter(
+      (c) => isNeglected(c) && !resting.includes(c.question.skill)
+    );
     take(waiting, picked, Math.min(1, count), isOwn);
     remove(pool, picked);
     kept.push(...picked.slice(before));
@@ -382,6 +384,30 @@ export function planRound(
     listen: false,
     isRedo: false,
   }));
+}
+
+/**
+ * Whether there is a question about a skill that they haven't had, or that is
+ * due to come back. Without one, asking for it would only bring the same again.
+ */
+export function hasFresh(
+  skill: SkillId,
+  level: Level,
+  seen: readonly Seen[],
+  now: number,
+  questions: readonly Question[] = QUESTIONS
+): boolean {
+  const latest = new Map<string, Seen>();
+  for (const one of seen) {
+    const last = latest.get(one.questionId);
+    if (!last || last.at <= one.at) latest.set(one.questionId, one);
+  }
+  return questions.some(
+    (q) =>
+      q.skill === skill &&
+      band(q.level) === band(level) &&
+      (latest.get(q.id)?.dueAt ?? 0) <= now
+  );
 }
 
 /** When a finished question comes back. */

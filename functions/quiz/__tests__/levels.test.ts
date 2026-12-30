@@ -1,6 +1,7 @@
 import type { ParentKid } from "@/lib/quiz/api";
 import type { GrownBoat, KidBoat } from "@/lib/quiz/boat/view";
 import { QUESTIONS } from "@/lib/quiz/curriculum";
+import type { LevelMove } from "@/lib/quiz/levels/view";
 import type { Level, SkillId } from "@/lib/quiz/types";
 import type { KidDoc, RoundDoc, StoredItem } from "../src/db";
 import { home, KID, levelsAt, newBench, newItem } from "./support";
@@ -56,8 +57,13 @@ async function waiting(
   return ref.id;
 }
 
-const send = async (id: string, then: object, results: object = {}) =>
-  t.bench.parent("POST", `/parent/rounds/${id}/review`, {
+const send = async (
+  id: string,
+  then: object,
+  results: object = {},
+  query = ""
+) =>
+  t.bench.parent("POST", `/parent/rounds/${id}/review${query}`, {
     turn: (await home.rounds.doc(id).get()).data()!.turn,
     results,
     seenFlags: [],
@@ -80,6 +86,9 @@ async function evening(...results: [string, Done][]) {
 const [A, B] = idsOf("main-idea");
 const patch = (levels: Partial<Record<SkillId, Level | null>>) =>
   t.bench.parent("PATCH", `/parent/kids/${KID}`, { levels });
+
+const undo = ({ skill, at, from, to }: Partial<LevelMove>) =>
+  t.bench.parent("POST", `/parent/kids/${KID}/undo`, { skill, at, from, to });
 
 /** Home is known, and the first approval with these rules is behind them. */
 async function begin(at: Level = 1) {
@@ -232,6 +241,37 @@ describe("a level that moves by itself", () => {
     expect((await kid()).paces).toBeDefined();
   });
 
+  it("goes by the grown-up's own days until then", async () => {
+    const zoned = async (id: string, zone: string) => {
+      const query = `?zone=${encodeURIComponent(zone)}`;
+      const { status } = await send(id, { approve: true }, {}, query);
+      expect(status).toBeLessThan(300);
+    };
+    await zoned(await waiting([[A, "learned"]]), ZONE);
+    t.bench.pass(DAY + 13 * HOUR);
+    // One evening there, and two days in Greenwich.
+    const early = await waiting([[A, "knew"]]);
+    t.bench.pass(2.5 * HOUR);
+    const late = await waiting([[B, "knew"]]);
+    await zoned(early, ZONE);
+    await zoned(late, ZONE);
+    expect(await level()).toBe(1);
+    t.bench.pass(DAY);
+    await zoned(await waiting([[A, "knew"]]), ZONE);
+    expect(await level()).toBe(2);
+    // Where home is, only an iPad says, and then that is what counts.
+    expect((await home.doc.get()).data()?.zone).toBeUndefined();
+    await home.doc.set({ zone: ZONE }, { merge: true });
+    t.bench.pass(DAY);
+    const id = await waiting([[B, "knew"]]);
+    await zoned(id, "Pacific/Kiritimati");
+    const { went } = (await kid()).paces!["main-idea"]!;
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE });
+    expect(went.map((one) => one.day)).toEqual([day.format(t.bench.time)]);
+    // One that is no place at all is as good as none.
+    await zoned(await waiting([[A, "learned"]]), "Nowhere/Atall");
+  });
+
   it("goes by the day at home, and not in Greenwich", async () => {
     await begin();
     // Six in the evening there, and then half past eight: two days here.
@@ -288,6 +328,84 @@ describe("a level a grown-up sets", () => {
       [1, 2, "rule"],
       [2, 1, "grown_up"],
     ]);
+  });
+
+  it("is undone with one press, and twice is once", async () => {
+    await begin();
+    await evening([A, "knew"]);
+    await evening([B, "knew"]);
+    const [move] = (await kid()).moves!;
+    t.bench.pass(HOUR);
+    expect((await undo(move)).status).toBeLessThan(300);
+    const after = await kid();
+    expect(after.levels["main-idea"]).toBe(1);
+    expect(after.moves!.map(({ from, to, by }) => [from, to, by])).toEqual([
+      [1, 2, "rule"],
+      [2, 1, "grown_up"],
+    ]);
+    // As good as set by hand.
+    expect(after.paces!["main-idea"]).toMatchObject({
+      went: [],
+      setAt: t.bench.time,
+    });
+    t.bench.pass(HOUR);
+    expect((await undo(move)).status).toBeLessThan(300);
+    expect(await kid()).toEqual(after);
+  });
+
+  it("isn't undone from an old page, over what came after it", async () => {
+    await begin();
+    await evening([A, "knew"]);
+    await evening([B, "knew"]);
+    const [first] = (await kid()).moves!;
+    const no = async (move: object) => {
+      const before = await kid();
+      const { status, body } = await undo(move);
+      expect([status, body]).toEqual([409, { error: "level_changed" }]);
+      expect(await kid()).toEqual(before);
+    };
+    // It never was: another day, or other levels.
+    await no({ ...first, at: first.at - 1 });
+    await no({ ...first, from: 3 });
+    // By hand, to another one, and to the very same one by way of it.
+    await patch({ "main-idea": 4 });
+    await no(first);
+    await patch({ "main-idea": 2 });
+    await no(first);
+    // By the rule once more.
+    await patch({ "main-idea": 1 });
+    await evening([A, "knew"]);
+    await evening([B, "knew"]);
+    expect(await level()).toBe(2);
+    await no(first);
+    // Undone, and then set to something else since.
+    const second = (await kid()).moves!.slice(-1)[0];
+    await undo(second);
+    await patch({ "main-idea": 5 });
+    await no(second);
+  });
+
+  it("is undone by a grown-up only, for a child who is there", async () => {
+    await begin();
+    await evening([A, "knew"]);
+    await evening([B, "knew"]);
+    const [move] = (await kid()).moves!;
+    const { skill, at, from, to } = move;
+    const path = `/parent/kids/${KID}/undo`;
+    const ipad = await t.bench.ipad("POST", path, { skill, at, from, to });
+    expect(ipad.status).toBeGreaterThanOrEqual(400);
+    expect((await t.bench.parent("POST", path, { skill })).status).toBe(400);
+    expect(
+      (
+        await t.bench.parent("POST", "/parent/kids/nobody-0001/undo", {
+          skill,
+          at,
+          from,
+          to,
+        })
+      ).status
+    ).toBe(404);
+    expect(await level()).toBe(2);
   });
 
   it("never moves one that is left out", async () => {
@@ -419,6 +537,36 @@ describe("asking for one", () => {
     expect(skills).toHaveLength(5);
     expect(skills.filter((one) => one === "time-money")).toHaveLength(1);
     expect((await kid()).askNext).toBeNull();
+  });
+
+  it("doesn't ask again what they had today, and doesn't say it will", async () => {
+    const all = idsOf("science");
+    await ask("science");
+    // Then they had them all, in a round that waits.
+    const id = await waiting(all.map((one) => [one, "learned"]));
+    const boat = async () =>
+      (await t.bench.ipad("GET", `/kids/${KID}/boat`)).body as KidBoat;
+    expect((await boat()).rooms.science.isAsked).toBeUndefined();
+    const no = await ask("science");
+    expect([no.status, no.body]).toEqual([409, { error: "no_questions" }]);
+    // The same once it is approved.
+    await approve(id);
+    expect((await ask("science")).status).toBe(409);
+    expect((await start()).some(({ skill }) => skill === "science")).toBe(
+      false
+    );
+    // And in two days they are due.
+    t.bench.pass(3 * DAY);
+    expect((await ask("science")).status).toBeLessThan(300);
+  });
+
+  it("doesn't promise what is in the round they are playing", async () => {
+    const all = idsOf("science");
+    await waiting(
+      all.map((one) => [one, "learned"]),
+      { status: "open" }
+    );
+    expect((await ask("science")).status).toBe(409);
   });
 
   it("says no to what can't come", async () => {

@@ -458,7 +458,7 @@ describe("levels that moved", () => {
     ...change,
   });
   const down = move({ skill: "science", from: 2, to: 1, at: 0 });
-  const PATCH = "PATCH /parent/kids/robin";
+  const UNDO = "POST /parent/kids/robin/undo";
   const heading = () =>
     screen.queryByRole("heading", { name: "Levels that moved" });
   const lines = () =>
@@ -490,16 +490,17 @@ describe("levels that moved", () => {
     ]);
   });
 
-  it("go back with one press, set by hand", async () => {
-    give(move({}));
+  it("go back with one press, naming the very move", async () => {
+    const at = Date.now() - HOUR;
+    give(move({ at }));
     await open();
     await screen.findByRole("heading", { name: "Levels that moved" });
     give({
       ...move({ from: 3, to: 2, at: Date.now(), by: "grown_up" }),
     });
     await press("Undo Main idea for Robin");
-    expect(calls(PATCH).map(({ body }) => body)).toEqual([
-      { levels: { "main-idea": 2 } },
+    expect(calls(UNDO).map(({ body }) => body)).toEqual([
+      { skill: "main-idea", at, from: 2, to: 3 },
     ]);
     await waitFor(() => expect(heading()).toBeNull());
     expect(
@@ -509,12 +510,27 @@ describe("levels that moved", () => {
 
   it("stay, and say so, when going back failed", async () => {
     give(move({}));
-    world.refuse[PATCH] = { status: 500, body: { error: "broken" } };
+    world.refuse[UNDO] = { status: 500, body: { error: "broken" } };
     await open();
     await screen.findByRole("heading", { name: "Levels that moved" });
     await press("Undo Main idea for Robin");
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(lines()).toHaveLength(1);
+  });
+
+  it("say what happened when it was changed since, and look again", async () => {
+    give(move({}));
+    world.refuse[UNDO] = { status: 409, body: { error: "level_changed" } };
+    await open();
+    await screen.findByRole("heading", { name: "Levels that moved" });
+    give(move({ from: 3, to: 5, by: "grown_up", at: Date.now() }));
+    await press("Undo Main idea for Robin");
+    expect(
+      await screen.findByText(
+        "Main idea was changed again for Robin since you opened this, so nothing was undone. It’s at grade 3 now."
+      )
+    ).toBeVisible();
+    expect(heading()).toBeNull();
   });
 
   it("are asked for again once a round is approved", async () => {

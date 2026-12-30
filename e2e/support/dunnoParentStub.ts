@@ -14,7 +14,11 @@ import {
 } from "../../lib/quiz/client/__tests__/parentFixtures";
 import type { KidChange } from "../../lib/quiz/client/parentApi";
 import { SKILL_IDS } from "../../lib/quiz/client/parentWords";
-import { AWAKE_DAYS, type Nap } from "../../lib/quiz/levels/view";
+import {
+  AWAKE_DAYS,
+  type Nap,
+  type UndoMove,
+} from "../../lib/quiz/levels/view";
 import { LOCAL_PORT } from "../../lib/quiz/localPort";
 import type { ParentSet } from "../../lib/quiz/sets";
 import type { SkillId } from "../../lib/quiz/types";
@@ -345,7 +349,7 @@ export async function stubParent(
       isJson ? request.postDataJSON() : null
     );
     if (ofSets) return reply(ofSets, "error" in ofSets ? 503 : 200);
-    switch (call) {
+    switch (call.replace(/(\/review)\?zone=.*$/, "$1")) {
       case "GET /parent/kids":
         return reply({ kids });
       case "GET /parent/rounds?status=waiting":
@@ -377,6 +381,16 @@ export async function stubParent(
         stub.changes.push(change);
         kids = kids.map((kid) =>
           kid.id === "robin" ? changedKid(kid as ParentKid, change) : kid
+        );
+        return reply({});
+      }
+      case "POST /parent/kids/robin/undo": {
+        const { skill, from } = request.postDataJSON() as UndoMove;
+        stub.changes.push({ undo: skill, to: from });
+        kids = kids.map((kid) =>
+          kid.id === "robin"
+            ? changedKid(kid as ParentKid, { levels: { [skill]: from } })
+            : kid
         );
         return reply({});
       }

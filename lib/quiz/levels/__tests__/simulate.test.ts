@@ -28,7 +28,7 @@ describe.each(Object.keys(CHILDREN))("a %s child", (name) => {
     );
   });
 
-  it("never waits more than seven weeks for a skill, resting or not", () => {
+  it("never waits more than seven weeks for a skill that is awake", () => {
     expect(most(lives, ({ skillSilence }) => skillSilence)).toBeLessThan(35);
   });
 

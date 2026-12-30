@@ -51,3 +51,7 @@ A level moves when a grown-up approves a round, and only then: the rules are pur
   `components/quiz/boat/words.ts`). A grown-up wakes one on Children.
 - To the grown-up, Today says up and down in the same words, with the days it was counted
   on and an Undo. What a grown-up set always wins, and starts the counting again.
+  An Undo names its move: if the level changed since, nothing is undone, and Today says so.
+- A room that naps is only asked what is due to come back. "Ask me one next time" is only
+  promised when there is one that is new to them or due (`hasFresh` in
+  `lib/quiz/round/plan.ts`).

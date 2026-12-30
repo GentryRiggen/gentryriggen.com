@@ -453,7 +453,7 @@ test("levels that moved are said, and go back; a resting skill wakes", async ({
   await look(page);
   await button(page, "Undo Science for Robin").click();
   await expect(news.getByRole("listitem")).toHaveCount(3);
-  expect(stub.changes).toEqual([{ levels: { science: 3 } }]);
+  expect(stub.changes).toEqual([{ undo: "science", to: 3 }]);
   await expect(page.getByText("Science is back at grade 2")).toBeVisible();
 
   await button(page, "Children").click();

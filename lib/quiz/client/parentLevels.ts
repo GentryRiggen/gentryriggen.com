@@ -63,6 +63,21 @@ export function whyWords(
 export const undoneWords = ({ kid, move }: Moved): string =>
   `${SKILL_NAMES[move.skill].name} is back at ${small(move.from)} for ${kid.name}.`;
 
+/** It was changed again before they pressed Undo. undefined: nobody knows to what. */
+export function changedSinceWords(
+  { kid, move }: Moved,
+  level: Level | null | undefined
+): string {
+  const { name } = SKILL_NAMES[move.skill];
+  const now =
+    level === undefined
+      ? ""
+      : level === null
+        ? " It’s left out of their rounds now."
+        : ` It’s at ${small(level)} now.`;
+  return `${name} was changed again for ${kid.name} since you opened this, so nothing was undone.${now}`;
+}
+
 /** "Jan 12": the day a skill that was woken rests again. */
 export function untilWords(until: number): string {
   const at = new Date(until);

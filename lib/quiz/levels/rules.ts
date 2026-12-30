@@ -1,7 +1,7 @@
 import type { Day } from "../boat/view";
 import { SKILLS } from "../curriculum/skills";
 import type { Level, Levels, SkillId } from "../types";
-import { AWAKE_DAYS, type LevelMove, type Nap } from "./view";
+import { AWAKE_DAYS, type LevelMove, type Nap, type UndoMove } from "./view";
 
 // When a level moves by itself, and which skills rest while others catch up.
 // Nothing here reads or writes anything: what is known comes in, and what is
@@ -168,9 +168,8 @@ function downDays(
 }
 
 /**
- * The skills that rest: what is due from before is asked about them, or one
- * after three weeks without any, and nothing new, so that the lowest in the
- * subject can catch up.
+ * The skills that rest: what is due from before is asked about them, and nothing
+ * new, so that the lowest in the subject can catch up.
  */
 export function restingOf(
   { levels, paces, focus }: Omit<LevelState, "moves">,
@@ -305,6 +304,36 @@ export function afterRound(
     .slice(0, UPS_A_ROUND)
     .forEach(({ skill, days }) => move(skill, 1, days));
   return { ...state, levels, paces, moves: withMoves(state, moves) };
+}
+
+/**
+ * Takes back one move, as a grown-up's choice. null: it was changed again since,
+ * and what they saw is not how it is. Taken back already, it stays as it is.
+ */
+export function undo(
+  state: LevelState,
+  move: UndoMove,
+  now: number
+): LevelState | null {
+  const { skill, at, from, to } = move;
+  const own = state.moves.filter((one) => one.skill === skill);
+  const place = own.findIndex(
+    (one) =>
+      one.by === "rule" && one.at === at && one.from === from && one.to === to
+  );
+  if (place === -1) return null;
+  const since = own.slice(place + 1);
+  const level = state.levels[skill];
+  if (since.length === 0 && level === to) {
+    return setByHand(state, { [skill]: from }, now);
+  }
+  const [back] = since;
+  const isUndone =
+    since.length === 1 &&
+    back.by === "grown_up" &&
+    back.to === from &&
+    level === from;
+  return isUndone ? state : null;
 }
 
 /** A grown-up's choice always counts, and the counting begins again. */

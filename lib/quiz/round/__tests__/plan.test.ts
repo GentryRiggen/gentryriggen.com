@@ -2,7 +2,7 @@ import { QUESTIONS } from "../../curriculum";
 import { SKILLS } from "../../curriculum/skills";
 import type { Level, Levels, Question, SkillId, Subject } from "../../types";
 import type { Item } from "../machine";
-import { nextSeen, planRound } from "../plan";
+import { hasFresh, nextSeen, planRound } from "../plan";
 import type { Seen } from "../plan";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -553,6 +553,21 @@ describe("planRound", () => {
       }
     });
 
+    it("asks nothing new about it either when it was quiet for weeks", () => {
+      const rested = lately.map((one) =>
+        one.questionId.startsWith("main-idea")
+          ? { ...one, at: NOW - 60 * DAY, dueAt: NOW + DAY }
+          : one
+      );
+      for (let seed = 1; seed < 20; seed += 1) {
+        const input = { levels, seen: rested, now: NOW, random: seeded(seed) };
+        const with_ = (resting: SkillId[]) =>
+          skillsOf(planRound({ ...input, resting }, BANK));
+        expect(with_(["main-idea"])).not.toContain("main-idea");
+        expect(with_([])).toContain("main-idea");
+      }
+    });
+
     it("still brings what is due", () => {
       const due = seen("main-idea-1-1", { dueAt: NOW - DAY });
       const items = planRound(
@@ -609,21 +624,44 @@ describe("planRound", () => {
       expect(skills.some((id) => focus.includes(id))).toBe(true);
     });
 
-    it("brings one they had yesterday, when there is nothing else", () => {
+    it("never brings one again that isn't due, but one that is", () => {
       const only = many(["science"], 1, 1).concat(
-        many(["vocabulary", "inference"], 1, 4)
+        many(["vocabulary", "inference", "places-people"], 1, 4)
       );
-      const items = planRound(
-        {
-          levels: levelsAt(1),
-          seen: [seen("science-1-0")],
-          ask: "science",
-          now: NOW,
-          random: seeded(1),
-        },
-        only
-      );
-      expect(items.map((item) => item.questionId)).toContain("science-1-0");
+      const ids = (science: Partial<Seen>) =>
+        planRound(
+          {
+            levels: levelsAt(1),
+            seen: [seen("science-1-0", science)],
+            ask: "science",
+            now: NOW,
+            random: seeded(1),
+          },
+          only
+        ).map(({ questionId }) => questionId);
+      expect(ids({})).not.toContain("science-1-0");
+      expect(ids({ dueAt: NOW - DAY })).toContain("science-1-0");
+    });
+
+    it("knows beforehand whether there is one", () => {
+      const only = many(["science"], 1, 2);
+      const has = (level: Level, ...past: Seen[]) =>
+        hasFresh("science", level, past, NOW, only);
+      expect(has(1)).toBe(true);
+      expect(has(2, seen("science-1-0"))).toBe(true);
+      expect(has(1, seen("science-1-0"), seen("science-1-1"))).toBe(false);
+      // The last time counts, and that one isn't due.
+      const old = { at: NOW - 9 * DAY, dueAt: NOW - DAY };
+      expect(has(1, seen("science-1-0", old), seen("science-1-1"))).toBe(true);
+      expect(
+        has(
+          1,
+          seen("science-1-1"),
+          seen("science-1-0"),
+          seen("science-1-0", old)
+        )
+      ).toBe(false);
+      expect(has(3)).toBe(false);
     });
 
     it("does without when it is left out, or has no questions", () => {

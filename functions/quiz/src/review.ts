@@ -22,11 +22,14 @@ export async function review(
   app: App,
   home: Family,
   roundId: string,
-  sent: Review
+  sent: Review,
+  /** Where the grown-up is, for as long as no iPad has said where home is. */
+  zoneThere: string | null = null
 ): Promise<void> {
   const ref = home.rounds.doc(roundId);
   // Outside, as every answer writes to where it is kept. It never changes.
-  const zone = "approve" in sent.then ? await zoneOf(home) : null;
+  const zone =
+    "approve" in sent.then ? ((await zoneOf(home)) ?? zoneThere) : null;
   await app.db.runTransaction(async (tx) => {
     const round = (await tx.get(ref)).data();
     if (!round || round.isDeleting) throw new Refusal(404, "no_round");

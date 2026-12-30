@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import type { Kid, RoundView } from "@/lib/quiz/api";
 import type { Failure, QuizApi } from "@/lib/quiz/client/api";
-import { changed, type Wish } from "@/lib/quiz/boat/changed";
+import { changed, withoutAsking, type Wish } from "@/lib/quiz/boat/changed";
 import type { KidBoat } from "@/lib/quiz/boat/view";
 import type { Voice } from "@/lib/quiz/client/speech";
 import type { Climber } from "@/lib/quiz/games/ledges/climber";
 import BoatButton from "./boat/BoatButton";
 import BoatScreen from "./boat/BoatScreen";
-import { WISHES } from "./boat/words";
+import { NONE_NEW, WISHES } from "./boat/words";
 import type { SetInvite } from "@/lib/quiz/sets";
 import type { SkillId } from "@/lib/quiz/types";
 import { shown } from "./look";
@@ -332,6 +332,10 @@ export default function KidHome({
     if (reply.ok) {
       setBoat((now) => now && changed(now, wish, skill));
       return WISHES[wish].done;
+    }
+    if (reply.why === "no_questions") {
+      setBoat((now) => now && withoutAsking(now, skill));
+      return NONE_NEW;
     }
     return reply.why === "offline" ? OFFLINE : TRIPPED;
   }

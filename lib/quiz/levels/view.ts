@@ -22,6 +22,14 @@ export interface LevelMove {
   days?: Day[];
 }
 
+/** One of those by the rule, for a grown-up to take back. */
+export interface UndoMove {
+  skill: SkillId;
+  at: number;
+  from: Level;
+  to: Level;
+}
+
 /** One that is ahead of the others in its subject. */
 export type Nap =
   | { is: "resting" }

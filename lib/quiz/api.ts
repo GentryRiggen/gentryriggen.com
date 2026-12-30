@@ -174,6 +174,7 @@ export type ApiErrorCode =
   | "gone"
   | "too_many_sets"
   | "set_changed"
+  | "level_changed"
   | "no_draft"
   | "busy"
   | "broken";

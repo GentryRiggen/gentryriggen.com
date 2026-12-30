@@ -118,6 +118,9 @@ export const WISHES: Record<Wish, { button: string; done: string }> = {
   ask: { button: "Ask me one next time", done: "I’ll ask you one next time." },
 };
 
+/** They have had all there is for now, so nothing is promised. */
+export const NONE_NEW = "I don’t have a new one about this right now.";
+
 /** null: there is nothing to ask of it. */
 export const wishFor = ({ isResting, mayAsk }: KidRoom): Wish | null =>
   isResting ? "wake" : mayAsk ? "ask" : null;

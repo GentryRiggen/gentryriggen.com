@@ -28,6 +28,7 @@ import {
   type SetCard,
   type SetChange,
 } from "../sets";
+import type { UndoMove } from "../levels/view";
 import type { Levels, Question, SkillId } from "../types";
 import { zoneHere, type Answer } from "./api";
 import type { ParentSession } from "./parentSession";
@@ -84,6 +85,8 @@ export interface ParentApi {
     skill: SkillId,
     isAwake: boolean
   ): Promise<ParentReply<object>>;
+  /** Takes back one move. "level_changed": it was changed again since. */
+  undo(kidId: string, move: UndoMove): Promise<ParentReply<object>>;
   pairCode(): Promise<ParentReply<{ code: string; expiresAt: number }>>;
   devices(): Promise<ParentReply<{ devices: Device[] }>>;
   unpair(id: string): Promise<ParentReply<object>>;
@@ -216,8 +219,14 @@ export function createParentApi(base: string, session: Session): ParentApi {
     rounds: (status) => call("GET", `/parent/rounds?status=${status}`),
     round: (roundId) => call("GET", `/parent/rounds/${id(roundId)}`),
     deleteRound: (roundId) => call("DELETE", `/parent/rounds/${id(roundId)}`),
-    review: (roundId, review) =>
-      call("POST", `/parent/rounds/${id(roundId)}/review`, review),
+    review: (roundId, review) => {
+      const zone = id(zoneHere());
+      return call(
+        "POST",
+        `/parent/rounds/${id(roundId)}/review?zone=${zone}`,
+        review
+      );
+    },
     seen: (roundId, seenFlags) => {
       const body: LookedAt = { seenFlags };
       return call("POST", `/parent/rounds/${id(roundId)}/seen`, body);
@@ -236,11 +245,13 @@ export function createParentApi(base: string, session: Session): ParentApi {
       call("PATCH", `/parent/kids/${id(kidId)}`, change),
     deleteKid: (kidId) => call("DELETE", `/parent/kids/${id(kidId)}`),
     boat: (kidId) => {
-      const zone = encodeURIComponent(zoneHere());
+      const zone = id(zoneHere());
       return call("GET", `/parent/kids/${id(kidId)}/boat?zone=${zone}`);
     },
     wake: (kidId, skill, isAwake) =>
       call("POST", `/parent/kids/${id(kidId)}/wake`, { skill, isAwake }),
+    undo: (kidId, { skill, at, from, to }) =>
+      call("POST", `/parent/kids/${id(kidId)}/undo`, { skill, at, from, to }),
     pairCode: () => call("POST", "/parent/pair-code"),
     devices: () => call("GET", "/parent/devices"),
     unpair: (deviceId) => call("DELETE", `/parent/devices/${id(deviceId)}`),

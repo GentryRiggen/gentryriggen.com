@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
 import {
+  changedSinceWords,
   moveWords,
   undoneWords,
   whyWords,
@@ -17,13 +18,13 @@ interface LevelNewsProps {
   api: ParentApi;
   moved: Moved[];
   /** The children, afresh, and what to say about it. */
-  onUndone: (said: string) => Promise<void>;
+  onDone: (said: string) => Promise<void>;
 }
 
 const FIRST_FEW = 4;
 
 /** What moved by itself, up and down alike, each with a way back. */
-export default function LevelNews({ api, moved, onUndone }: LevelNewsProps) {
+export default function LevelNews({ api, moved, onDone }: LevelNewsProps) {
   const [isAll, setIsAll] = useState(false);
   const shown = isAll ? moved : moved.slice(0, FIRST_FEW);
   return (
@@ -34,7 +35,7 @@ export default function LevelNews({ api, moved, onUndone }: LevelNewsProps) {
             key={`${one.kid.id} ${one.move.skill}`}
             api={api}
             one={one}
-            onUndone={onUndone}
+            onDone={onDone}
           />
         ))}
       </ul>
@@ -58,21 +59,27 @@ export default function LevelNews({ api, moved, onUndone }: LevelNewsProps) {
 function Line({
   api,
   one,
-  onUndone,
+  onDone,
 }: {
   api: ParentApi;
   one: Moved;
-  onUndone: LevelNewsProps["onUndone"];
+  onDone: LevelNewsProps["onDone"];
 }) {
   const { act, isBusy } = useAct();
   const [trouble, setTrouble] = useState<string | null>(null);
   const { kid, move } = one;
-  const { skill, from } = move;
+  const { skill } = move;
   const undo = () =>
     act(async () => {
-      const reply = await api.changeKid(kid.id, { levels: { [skill]: from } });
-      if (reply.ok) await onUndone(undoneWords(one));
-      else setTrouble(failureWords(reply));
+      const reply = await api.undo(kid.id, move);
+      if (reply.ok) await onDone(undoneWords(one));
+      else if (reply.why === "level_changed") {
+        const now = await api.kids();
+        const theirs = now.ok && now.value.kids.find(({ id }) => id === kid.id);
+        await onDone(
+          changedSinceWords(one, theirs ? theirs.levels[skill] : undefined)
+        );
+      } else setTrouble(failureWords(reply));
       return reply;
     });
   return (

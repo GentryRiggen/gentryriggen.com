@@ -112,7 +112,11 @@ export function setUp() {
     signedInAt: world.signedInAt,
   }));
   globalThis.fetch = jest.fn(async (url: string, init: RequestInit) => {
-    const call = `${init.method} ${url.replace(/^.*?:\d+/, "")}`;
+    // Where the test runs is no part of what was approved.
+    const path = url
+      .replace(/^.*?:\d+/, "")
+      .replace(/(\/review)\?zone=.*$/, "$1");
+    const call = `${init.method} ${path}`;
     const body = init.body ? JSON.parse(init.body as string) : undefined;
     world.sent.push({ call, body });
     const no = world.refuse[call];

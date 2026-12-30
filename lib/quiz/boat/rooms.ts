@@ -59,6 +59,8 @@ export interface BoatInput extends Past {
   up: SkillId | null;
   /** Whether there is anything to ask about it, at that level. */
   hasAny: (skill: SkillId, level: Level) => boolean;
+  /** Whether one of those is new to them, or due to come back. */
+  hasFresh: (skill: SkillId, level: Level) => boolean;
   /** Which day that was where they are. */
   dayOf: (at: number) => Day;
   pageOf: (questionId: string) => Page | undefined;
@@ -222,7 +224,9 @@ function roomOf(
 /** What they asked for first, then what they work on, then what needs one more day, then what is begun. */
 function nextOf(
   rooms: Record<SkillId, KidRoom>,
-  { levels, focus, hasAny, naps, wanted }: BoatInput
+  { levels, focus, hasAny, naps }: BoatInput,
+  /** What they asked for, when there is one. */
+  wanted: SkillId | null
 ): SkillId | null {
   const rank = (id: SkillId) => {
     const { ink, rightOn } = rooms[id];
@@ -248,15 +252,20 @@ function nextOf(
 
 export function kidBoat(input: BoatInput): KidBoat {
   const past = bySkill(input);
-  const { levels, naps, wanted, up, hasAny } = input;
+  const { levels, naps, up, hasAny, hasFresh } = input;
+  // Only what will come, or he would promise the same one again.
+  const mayCome = (id: SkillId) => {
+    const level = levels[id];
+    return level !== null && hasAny(id, level) && hasFresh(id, level);
+  };
+  const wanted = input.wanted && mayCome(input.wanted) ? input.wanted : null;
   const rooms = Object.fromEntries(
     SKILL_IDS.map((id): [SkillId, KidRoom] => {
       const room = roomOf(past[id], input);
-      const level = levels[id];
-      const isOpen = level !== null && hasAny(id, level);
       const isResting = naps[id]?.is === "resting";
-      const isAsked = isOpen && id === wanted;
-      const mayAsk = isOpen && !isResting && !isAsked && room.ink === "none";
+      const isAsked = id === wanted;
+      const mayAsk =
+        room.ink === "none" && !isResting && !isAsked && mayCome(id);
       return [
         id,
         {
@@ -268,7 +277,7 @@ export function kidBoat(input: BoatInput): KidBoat {
       ];
     })
   ) as Record<SkillId, KidRoom>;
-  return { rooms, next: nextOf(rooms, input), ...(up && { up }) };
+  return { rooms, next: nextOf(rooms, input, wanted), ...(up && { up }) };
 }
 
 const yes = (day: Day | null | undefined): Mark =>

@@ -11,11 +11,13 @@ import { pageOf } from "@/lib/quiz/curriculum";
 import { countIn } from "@/lib/quiz/levels/questions";
 import { napOf, newsOf, SKILL_IDS } from "@/lib/quiz/levels/rules";
 import type { Result } from "@/lib/quiz/round/machine";
+import { hasFresh } from "@/lib/quiz/round/plan";
 import { dayIn } from "./days";
 import type { App, Family, PastDoc, RoundDoc } from "./db";
 import { Refusal } from "./http";
 import { hasAny, stateOf } from "./levels";
 import { resultOf } from "./review";
+import { seenBefore } from "./rounds";
 
 // What is known of a child's past, for the boat. All of it is read from the
 // rounds there are, so older ones count as well. Nothing here changes a round.
@@ -204,12 +206,15 @@ async function readPast(
     }
   }
 
-  const waiting = rounds
-    .filter(({ round }) => round.status !== "approved")
-    .flatMap(({ round }) => round.items);
+  const unapproved = rounds.filter(({ round }) => round.status !== "approved");
+  const waiting = unapproved.flatMap(({ round }) => round.items);
   const isWaiting = new Set(waiting.map(({ questionId }) => questionId));
   const now = app.now();
   const state = stateOf(kid);
+  const before = [
+    ...seen,
+    ...unapproved.flatMap(({ round }) => seenBefore(round, now)),
+  ];
   const lastBegun = Math.max(0, ...rounds.map(({ round }) => round.createdAt));
   return {
     hasZone: kept !== undefined,
@@ -238,6 +243,7 @@ async function readPast(
       wanted: kid.askNext ?? null,
       up: newsOf(state, lastBegun),
       hasAny,
+      hasFresh: (skill, level) => hasFresh(skill, level, before, now),
       dayOf,
       pageOf,
     },

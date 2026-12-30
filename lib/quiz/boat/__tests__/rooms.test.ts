@@ -45,6 +45,7 @@ const input = (change: Partial<BoatInput> = {}): BoatInput => ({
   wanted: null,
   up: null,
   hasAny: () => true,
+  hasFresh: () => true,
   dayOf: (at) => new Date(at).toISOString().slice(0, 10),
   pageOf,
   ...change,
@@ -341,6 +342,7 @@ describe("naps, and what they ask for", () => {
     expect(room({ asked: [A] }).mayAsk).toBeUndefined();
     expect(room({ naps: resting }).mayAsk).toBeUndefined();
     expect(room({ hasAny: () => false }).mayAsk).toBeUndefined();
+    expect(room({ hasFresh: () => false }).mayAsk).toBeUndefined();
     const out = { ...levels(), "main-idea": null } as Levels;
     expect(room({ levels: out }).mayAsk).toBeUndefined();
   });
@@ -350,6 +352,14 @@ describe("naps, and what they ask for", () => {
     expect(boat.next).toBe("main-idea");
     expect(boat.rooms["main-idea"]).toMatchObject({ isAsked: true });
     expect(boat.rooms["main-idea"].mayAsk).toBeUndefined();
+  });
+
+  it("promises nothing once they have had all there is for now", () => {
+    const one = { wanted: "main-idea", hasFresh: () => false } as const;
+    expect(room(one).isAsked).toBeUndefined();
+    expect(kidBoat(input({ ...one, naps: resting })).next).not.toBe(
+      "main-idea"
+    );
   });
 
   it("tells of one that went up, and has no word for one that went down", () => {
