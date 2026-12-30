@@ -48,6 +48,12 @@ export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
     assetPrefixes: [`/bug-safari/v${ART_VERSION}/`, "/bug-safari-icons/"],
     assetPaths: ["/bug-safari.webmanifest"],
   },
+  {
+    slug: "tides-out",
+    title: "Tide's Out",
+    assetPrefixes: ["/tides-out-icons/"],
+    assetPaths: ["/tides-out.webmanifest"],
+  },
 ];
 
 /** The file's path inside `public/`, which is also its URL. */

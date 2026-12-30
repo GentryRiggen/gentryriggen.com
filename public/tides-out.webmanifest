@@ -1,0 +1,33 @@
+{
+  "name": "Tide's Out",
+  "short_name": "Tide's Out",
+  "description": "Pull the plug, drain the sea and drive a beach buggy across the bottom of it.",
+  "id": "/tides-out",
+  "start_url": "/tides-out",
+  "scope": "/tides-out",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": ["games", "kids"],
+  "theme_color": "#0b5f6b",
+  "background_color": "#0b5f6b",
+  "icons": [
+    {
+      "src": "/tides-out-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/tides-out-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/tides-out-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
