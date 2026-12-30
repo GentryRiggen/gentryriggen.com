@@ -95,6 +95,127 @@ const LESSON_SUMS: Record<
   // The hour the short hand has passed; then counting by fives to the 8.
   "time-money-4-001": { steps: ["9", "8*5", null], checks: [null, null] },
   "fractions-4-001": { steps: [null, "4", null], checks: [null, null] },
+  "multiply-divide-1-001": {
+    steps: ["2+2", "4+2", "6+2"],
+    checks: ["2*5", "4*3"],
+  },
+  "multiply-divide-2-001": {
+    steps: ["4/2", "6/2", "3+1"],
+    checks: ["10/2", "6/3"],
+  },
+  "multiply-divide-2-002": { steps: [null, "5-2", null], checks: [null, null] },
+  "fractions-2-001": { steps: ["2", "4", null], checks: [null, null] },
+  "fractions-2-002": { steps: ["4", "4-2", "2-1"], checks: ["4-3", "3-1"] },
+  "word-problems-2-002": { steps: ["3+2", null, null], checks: [null, null] },
+  "add-subtract-3-002": {
+    steps: ["10-6", "100-60", "100-20"],
+    checks: ["100-40", "100-85"],
+  },
+  "add-subtract-3-003": {
+    steps: ["20/10", "3+2", "5*10+6"],
+    checks: [null, null],
+  },
+  "add-subtract-4-002": {
+    steps: ["100-99", "100+47", "99+47"],
+    checks: [null, null],
+  },
+  "add-subtract-4-003": {
+    steps: ["25+25", "50+38", "17+40+3"],
+    checks: ["30+14+70", "16+29+4"],
+  },
+  "place-value-3-002": {
+    steps: ["5*10", "9*10", "90+10"],
+    checks: ["7*10", "20*10"],
+  },
+  "place-value-3-004": {
+    steps: ["14-10", "2+1", "3*10+4"],
+    checks: [null, null],
+  },
+  "place-value-4-002": {
+    steps: ["350-10", "300-10", "290+4"],
+    checks: ["497+10", "605-10"],
+  },
+  "place-value-4-003": {
+    steps: ["8*10+3", null, "6*100+5*10+1"],
+    checks: ["9*100+5*10+3", "2*100+4*10+8"],
+  },
+  "place-value-4-004": {
+    steps: ["10*10", "12-10", "100+2*10"],
+    checks: [null, null],
+  },
+  // How many are left over in pairs is what 3 pairs don't take.
+  "multiply-divide-3-002": {
+    steps: ["6/2", "7-3*2", "10/2"],
+    checks: [null, null],
+  },
+  "multiply-divide-3-003": {
+    steps: ["15-5", "10-5", "15/5"],
+    checks: ["12/2", "30/10"],
+  },
+  "multiply-divide-4-002": { steps: ["2*5", null, null], checks: [null, null] },
+  "multiply-divide-4-003": {
+    steps: ["4*2", "4*4", "20-16"],
+    checks: ["18/2", "30/3"],
+  },
+  "multiply-divide-4-004": {
+    steps: ["3+3", "5+5", null],
+    checks: [null, null],
+  },
+  "word-problems-3-003": {
+    steps: [null, "12+8", "12+9"],
+    checks: ["14-3", "13+6"],
+  },
+  "word-problems-3-004": { steps: [null, null, "6+4"], checks: [null, null] },
+  "word-problems-4-002": {
+    steps: ["10-3", "60-20", "40+15"],
+    checks: ["30-5+10", "20+4-8"],
+  },
+  "word-problems-4-003": {
+    steps: [null, "28-15", "28+(28-15)"],
+    checks: [null, null],
+  },
+  "word-problems-4-004": {
+    steps: [null, "48-10", "38+1"],
+    checks: ["25-5", "60-15"],
+  },
+  // The hour the short hand has passed; then counting by fives to the 3.
+  "time-money-3-003": { steps: ["4", "3*5", null], checks: [null, null] },
+  "time-money-3-004": { steps: ["24/12", null, null], checks: [null, null] },
+  "time-money-4-002": {
+    steps: ["10*10", "70-65", "100-70"],
+    checks: ["100-80", "100-45"],
+  },
+  "time-money-4-003": { steps: ["6*1", "2*25", null], checks: [null, null] },
+  "time-money-4-004": {
+    steps: ["60/12", "6*5", "6-2"],
+    checks: ["20-5", "45-20"],
+  },
+  "fractions-3-002": { steps: ["2", "3", "4+4"], checks: ["3*2", "3*3"] },
+  "fractions-4-002": { steps: ["4/2", "10/2", null], checks: [null, null] },
+  "fractions-4-003": { steps: ["4", "3", null], checks: [null, null] },
+  "fractions-4-004": { steps: ["2", "2*2", null], checks: [null, null] },
+  "add-subtract-5-002": {
+    steps: ["398+2", "204-4", "400+200"],
+    checks: [null, null],
+  },
+  "add-subtract-6-001": {
+    steps: ["12-5", "100+30", "400-100-50"],
+    checks: ["675-200", "300+125"],
+  },
+  "place-value-6-002": {
+    steps: ["40/10", "200/10", "300/10"],
+    checks: ["260/10", "500/10"],
+  },
+  "multiply-divide-6-001": {
+    steps: ["3*5", "15/3", "42/6"],
+    checks: [null, null],
+  },
+  // To the next dollar, in cents; then the dollars after it.
+  "time-money-5-001": {
+    steps: ["400-325", "5-4", "200-140"],
+    checks: [null, null],
+  },
+  "time-money-5-002": { steps: [null, "5-0", null], checks: [null, null] },
 };
 
 const fraction = (top: number, bottom: number): SpokenValue => ({
@@ -107,6 +228,8 @@ const time = (hour: number, minute: number): SpokenValue => ({
   hour,
   minute,
 });
+
+const money = (cents: number): SpokenValue => ({ kind: "money", cents });
 
 /** What every math answer that isn't a plain number is worth. */
 const VALUES: Record<string, SpokenValue> = {
@@ -127,11 +250,27 @@ const VALUES: Record<string, SpokenValue> = {
   "time-money-4-001 check 1": time(3, 20),
   "time-money-4-001 check 2": time(7, 55),
   "fractions-4-001 step 1": fraction(1, 2),
+  "time-money-3-003": time(4, 15),
+  "time-money-3-003 step 3": time(8, 15),
+  "time-money-3-003 check 1": time(1, 15),
+  "time-money-3-003 check 2": time(6, 45),
+  "fractions-4-003": fraction(3, 4),
+  "fractions-4-003 step 3": fraction(1, 3),
+  "fractions-4-003 check 1": fraction(2, 3),
+  "fractions-4-003 check 2": fraction(1, 4),
+  "time-money-5-001": money(500 - 325),
+  "time-money-5-001 check 1": money(1000 - 250),
+  "time-money-5-001 check 2": money(500 - 475),
+  "time-money-5-002": time(7, 55),
+  "time-money-5-002 step 1": time(3, 20),
+  "time-money-5-002 step 3": time(7, 55),
+  "time-money-5-002 check 1": time(5, 40),
+  "time-money-5-002 check 2": time(8, 35),
 };
 
 /**
- * Spoken math that asks why, or what went wrong. Its answer is a reason, not
- * an amount, so there is nothing to work out.
+ * Spoken math that asks why, what went wrong, or for a story or an example. Its
+ * answer isn't an amount, so there is nothing to work out.
  */
 const REASONS = [
   "add-subtract-4-001",
@@ -143,6 +282,27 @@ const REASONS = [
   "fractions-4-001",
   "fractions-4-001 check 1",
   "fractions-4-001 check 2",
+  ...[
+    "multiply-divide-2-002",
+    "fractions-2-001",
+    "word-problems-2-002",
+    "add-subtract-3-003",
+    "add-subtract-4-002",
+    "place-value-3-004",
+    "place-value-4-004",
+    "multiply-divide-3-002",
+    "multiply-divide-4-002",
+    "multiply-divide-4-004",
+    "word-problems-3-004",
+    "word-problems-4-003",
+    "time-money-3-004",
+    "time-money-4-003",
+    "fractions-3-003",
+    "fractions-4-002",
+    "fractions-4-004",
+    "add-subtract-5-002",
+    "multiply-divide-6-001",
+  ].flatMap((id) => [id, `${id} check 1`, `${id} check 2`]),
 ];
 
 /** Whether a choice is the right one, worked out from what it says. */
@@ -235,6 +395,39 @@ const repeats =
   ({ label }) => {
     const added = label.split(" and ").map(Number);
     return added.length === count && added.every((n) => n === size);
+  };
+
+/** What a choice such as "10 and 5" or "24 divided by 6" comes to, or null. */
+function workedOut(label: string): number | null {
+  const said = /^(\d+) (and|take away|times|divided by) (\d+)(?: more)?$/.exec(
+    label
+  );
+  if (!said) return null;
+  const signs = { and: "+", "take away": "-", times: "*", "divided by": "/" };
+  const sign = signs[said[2] as keyof typeof signs];
+  return evaluateSum(`${said[1]}${sign}${said[3]}`);
+}
+const comesTo =
+  (sum: string): Proof =>
+  ({ label }) =>
+    workedOut(label) === evaluateSum(sum);
+const between =
+  (low: number, high: number): Proof =>
+  (choice) =>
+    worth(choice) > low && worth(choice) < high;
+/** "5 rows of 2" is that many in all. */
+const rowsMake =
+  (total: number): Proof =>
+  ({ label }) => {
+    const said = /^(\d+) rows of (\d+)$/.exec(label);
+    return Number(said?.[1]) * Number(said?.[2]) === total;
+  };
+/** How much of a thing that is, with words for all of it and nothing. */
+const share =
+  (sum: string): Proof =>
+  (choice) => {
+    const all = { "all of it": 1, "none of it": 0 }[choice.label];
+    return (all ?? worth(choice)) === evaluateSum(sum);
   };
 
 /** The arithmetic behind every tapped math answer. */
@@ -355,6 +548,76 @@ const TAPPED_MATH: Record<string, Proof> = {
   "fractions-3-001 step 3": equals("1/3"),
   "fractions-3-001 check 2": equals("1/4"),
   "fractions-3-001 check 3": equals("1/2"),
+  // Every group has the same number in it.
+  "multiply-divide-2-002 step 1": ({ label }) =>
+    new Set(label.split(" and ")).size === 1,
+  "fractions-1-001": share("1/2"),
+  "fractions-1-001 prove": share("1/2"),
+  "fractions-1-001 step 1": equals("2/1"),
+  "fractions-1-001 step 2": barShows(1, 2),
+  "fractions-1-001 step 3": equals("1/4"),
+  "fractions-1-001 check 1": share("1-1/2"),
+  "fractions-1-001 check 2": share("1/4"),
+  "fractions-1-001 check 3": share("1/2+1/2"),
+  "fractions-2-001 step 3": barShows(1, 2),
+  "add-subtract-3-004": comesTo("9+6"),
+  "add-subtract-3-004 prove": comesTo("8+7"),
+  "add-subtract-3-004 step 2": equals("10-8"),
+  "add-subtract-3-004 step 3": comesTo("8+5"),
+  "add-subtract-3-004 check 1": comesTo("7+6"),
+  "add-subtract-3-004 check 2": comesTo("9+8"),
+  "add-subtract-3-004 check 3": comesTo("6+5"),
+  // What is left and what was taken make what there was.
+  "add-subtract-4-004": comesTo("64"),
+  "add-subtract-4-004 prove": comesTo("83"),
+  "add-subtract-4-004 step 2": comesTo("30"),
+  "add-subtract-4-004 check 1": comesTo("72"),
+  "add-subtract-4-004 check 2": comesTo("91"),
+  "add-subtract-4-004 check 3": comesTo("40"),
+  "place-value-3-003": between(290, 310),
+  "place-value-3-003 prove": between(480, 500),
+  "place-value-3-003 step 1": equals("299+1"),
+  "place-value-3-003 step 2": equals("300+1"),
+  "place-value-3-003 step 3": between(0, 290),
+  "place-value-3-003 check 1": between(190, 210),
+  "place-value-3-003 check 2": between(795, 805),
+  "place-value-3-003 check 3": between(630, 650),
+  "place-value-4-003 step 2": most,
+  "multiply-divide-3-004": rowsMake(2 * 5),
+  "multiply-divide-3-004 prove": rowsMake(3 * 4),
+  "multiply-divide-3-004 step 1": equals("2*3"),
+  "multiply-divide-3-004 step 2": equals("3*2"),
+  "multiply-divide-3-004 step 3": rowsMake(4 * 6),
+  "multiply-divide-3-004 check 1": rowsMake(6 * 2),
+  "multiply-divide-3-004 check 2": rowsMake(5 * 3),
+  "multiply-divide-3-004 check 3": rowsMake(4 * 2),
+  "multiply-divide-4-002 step 2": groups(3, 2),
+  "word-problems-3-002": comesTo("15-9"),
+  "word-problems-3-002 prove": comesTo("16+7"),
+  "word-problems-3-002 step 1": comesTo("5+3"),
+  "word-problems-3-002 step 2": comesTo("5-3"),
+  "word-problems-3-002 step 3": comesTo("12-8"),
+  "word-problems-3-002 check 1": comesTo("13-5"),
+  "word-problems-3-002 check 2": comesTo("14+6"),
+  "word-problems-3-002 check 3": comesTo("11-8"),
+  "fractions-3-003 step 1": equals("1/2"),
+  "fractions-3-003 step 2": equals("1/2"),
+  "fractions-3-004": equals("3/3"),
+  "fractions-3-004 prove": equals("4/4"),
+  "fractions-3-004 step 1": barShows(2, 2),
+  "fractions-3-004 step 2": equals("4/1"),
+  "fractions-3-004 step 3": equals("1/3"),
+  "fractions-3-004 check 1": equals("2/2"),
+  "fractions-3-004 check 2": equals("4/4"),
+  "fractions-3-004 check 3": equals("3/3"),
+  "word-problems-5-002": comesTo("24/6"),
+  "word-problems-5-002 prove": comesTo("7*9"),
+  "word-problems-5-002 step 1": comesTo("5*8"),
+  "word-problems-5-002 step 2": comesTo("20-14"),
+  "word-problems-5-002 step 3": comesTo("18/3"),
+  "word-problems-5-002 check 1": comesTo("30-5"),
+  "word-problems-5-002 check 2": comesTo("30/5"),
+  "word-problems-5-002 check 3": comesTo("30*5"),
 };
 
 /** Tapped math asks about an idea, with no number to work out. */
@@ -369,6 +632,28 @@ const NOT_SUMS = [
   "fractions-3-001 step 2",
   "fractions-3-001 check 1",
   "fractions-4-001 step 3",
+  // How to make cups equal, and what could happen in a story.
+  "multiply-divide-2-002 step 3",
+  "word-problems-2-002 step 2",
+  "word-problems-2-002 step 3",
+  // Moving things over adds none, and what a check tells you.
+  "add-subtract-3-004 step 1",
+  "add-subtract-4-004 step 1",
+  "add-subtract-4-004 step 3",
+  "multiply-divide-4-002 step 3",
+  "multiply-divide-4-004 step 3",
+  // The number that isn't about toys, and questions a story can answer.
+  "word-problems-3-003 step 1",
+  "word-problems-3-004 step 1",
+  "word-problems-3-004 step 2",
+  "word-problems-4-003 step 1",
+  "word-problems-4-004 step 1",
+  "time-money-3-004 step 2",
+  "time-money-3-004 step 3",
+  "time-money-4-003 step 3",
+  "fractions-3-003 step 3",
+  "fractions-4-002 step 3",
+  "fractions-4-004 step 3",
 ];
 
 type Side = "shaded" | "unshaded" | "all";
@@ -383,20 +668,22 @@ const BAR_SIDES: Record<string, Side> = {
   "fractions-6-001 check 2": "unshaded",
   "fractions-4-001 step 1": "shaded",
   "fractions-4-001 step 2": "all",
+  "fractions-2-002": "unshaded",
+  "fractions-2-002 step 1": "all",
+  "fractions-2-002 step 2": "unshaded",
+  "fractions-2-002 step 3": "unshaded",
+  "fractions-2-002 check 1": "unshaded",
+  "fractions-2-002 check 2": "unshaded",
+  "fractions-4-003": "shaded",
+  "fractions-4-003 step 1": "all",
+  "fractions-4-003 step 2": "shaded",
+  "fractions-4-003 step 3": "shaded",
+  "fractions-4-003 check 1": "shaded",
+  "fractions-4-003 check 2": "shaded",
 };
 
-/**
- * The levels each skill has questions at: grades 1 to 3, and multiplying and
- * fractions start in grade 2, as equal groups and as parts of a shape.
- */
+/** Two for each grade, 1 to 3. */
 const EVERY_LEVEL: Level[] = [1, 2, 3, 4, 5, 6];
-const SKILL_LEVELS: Partial<Record<SkillId, Level[]>> = {
-  "multiply-divide": [3, 4, 5, 6],
-  fractions: [3, 4, 5, 6],
-};
-
-const isPlanned = (skill: SkillId, level: Level) =>
-  (SKILL_LEVELS[skill] ?? EVERY_LEVEL).includes(level);
 
 const CENTS = { penny: 1, nickel: 5, dime: 10, quarter: 25 };
 
@@ -636,14 +923,19 @@ describe("the curriculum's shape", () => {
     expect(questionById("nothing-1-001")).toBeUndefined();
   });
 
-  it("keeps each skill to the levels it is planned for", () => {
-    for (const q of QUESTIONS) {
-      expect([q.id, isPlanned(q.skill, q.level)]).toEqual([q.id, true]);
+  it("has math at every level, and enough to move up into any grade", () => {
+    const math = QUESTIONS.filter((q) => SKILLS[q.skill].subject === "math");
+    for (const skill of new Set(math.map((q) => q.skill))) {
+      const levels = math.filter((q) => q.skill === skill).map((q) => q.level);
+      for (const grade of [1, 2, 3]) {
+        const count = levels.filter((n) => Math.ceil(n / 2) === grade).length;
+        expect([skill, grade, count >= 3]).toEqual([skill, grade, true]);
+      }
+      expect([skill, new Set(levels).size]).toEqual([
+        skill,
+        EVERY_LEVEL.length,
+      ]);
     }
-    expect(isPlanned("multiply-divide", 2)).toBe(false);
-    expect(isPlanned("fractions", 1)).toBe(false);
-    expect(isPlanned("science", 3)).toBe(true);
-    expect(isPlanned("science", 1)).toBe(true);
   });
 
   it("wants an operator in a sum", () => {
@@ -1193,13 +1485,13 @@ describe("the math", () => {
     ],
     [
       { kind: "money", cents: 35 },
-      ["35 cents", "thirty five cents", "35"],
+      ["35 cents", "thirty five cents", "35", "$0.35"],
       ["25 cents", "thirty cents", "35 dollars", "three coins"],
     ],
     [
       { kind: "money", cents: 125 },
-      ["a dollar twenty five", "one dollar and 25 cents", "125 cents"],
-      ["a dollar", "25 cents"],
+      ["a dollar twenty five", "one dollar and 25 cents", "125 cents", "$1.25"],
+      ["a dollar", "25 cents", "$12.50"],
     ],
   ])("tells apart what is worth %j", (value, good, bad) => {
     expect(acceptsNotWorth(value, [...good, ...bad])).toEqual(bad);

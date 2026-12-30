@@ -75,6 +75,12 @@ function turn(said: string): SpokenValue | null {
 function money(said: string): SpokenValue | null {
   const cents = /^(\d+)(?: cents?)?$/.exec(said);
   if (cents) return { kind: "money", cents: Number(cents[1]) };
+  // "$1.75", as a transcriber writes it.
+  const written = /^(\d+)\.(\d\d)$/.exec(said);
+  if (written) {
+    const [whole, rest] = [Number(written[1]), Number(written[2])];
+    return { kind: "money", cents: whole * 100 + rest };
+  }
   const dollars = /^(\d+|a) dollars?(?: (?:and )?(\d+)(?: cents?)?)?$/.exec(
     said
   );
