@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { Kid, ParentKid, RoundView } from "@/lib/quiz/api";
+import { createKidInks, inMemory } from "@/lib/quiz/client/kidInks";
 import type { ParentApi } from "@/lib/quiz/client/parentApi";
 import type { Practice } from "@/lib/quiz/client/parentTry";
 import { createRecorder } from "@/lib/quiz/client/recorder";
@@ -31,6 +32,9 @@ interface PracticeAppProps {
   onLeave: (kidId: string | null) => void;
 }
 
+/** What was picked while practising: never the child's own, and soon forgotten. */
+const INKS = inMemory();
+
 /**
  * The children's app itself, on the whole screen, with the function behind it
  * swapped for one that keeps nothing. Whatever changes for them changes here,
@@ -55,6 +59,7 @@ export default function PracticeApp({
   });
   const [services] = useState(() => ({
     api: practice.quiz,
+    inks: createKidInks(practice.quiz, INKS),
     voice,
     createRecorder,
   }));

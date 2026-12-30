@@ -23,15 +23,15 @@ export const LONG_PASSAGE = 200;
 function sizeFor(length: number, isAlone: boolean): string {
   if (isAlone) {
     if (length <= 110)
-      return "text-[1.9rem] [--lead:1.6em] sm:text-[2.9rem] lg:text-[3.2rem]";
+      return "text-[1.9rem] [--lead:1.6em] sm:text-[2.9rem] dunno-low:dunno-wide:text-[2.4rem]";
     if (length <= LONG_PASSAGE)
-      return "text-[1.6rem] [--lead:1.6em] sm:text-[2.4rem] lg:text-[2.6rem]";
-    return "text-[1.4rem] [--lead:1.55em] sm:text-[2.15rem]";
+      return "text-[1.6rem] [--lead:1.6em] sm:text-[2.4rem] dunno-low:dunno-wide:text-[1.9rem]";
+    return "text-[1.35rem] [--lead:1.55em] sm:text-[2.15rem] dunno-wide:text-[2rem] dunno-low:dunno-wide:text-[1.6rem]";
   }
   if (length <= 70) return "text-[2rem] [--lead:1.55em] sm:text-[2.7rem]";
   if (length <= LONG_PASSAGE)
-    return "text-[1.45rem] [--lead:1.55em] sm:text-[2.2rem]";
-  return "text-[1.3rem] [--lead:1.5em] sm:text-[1.95rem]";
+    return "text-[1.45rem] [--lead:1.55em] sm:text-[2.2rem] dunno-wide:text-[1.95rem] dunno-low:dunno-wide:text-[1.6rem]";
+  return "text-[1.3rem] [--lead:1.5em] sm:text-[1.95rem] dunno-wide:text-[1.75rem] dunno-low:dunno-wide:text-[1.5rem]";
 }
 
 /** A page of lined paper. Reading it is the practice. */
@@ -45,7 +45,7 @@ export default function Passage({
 }: PassageProps) {
   return (
     <figure
-      className={`relative isolate px-5 pt-8 pb-4 sm:px-8 sm:pt-10 sm:pb-6 ${resting(isResting)} ${className}`}
+      className={`relative isolate px-5 pt-8 pb-4 sm:px-8 sm:pt-10 sm:pb-6 dunno-wide:pt-8 dunno-wide:pb-5 ${resting(isResting)} ${className}`}
     >
       <Drawn fill="fill-dunno-page" corner={14} wobble={3} />
       <figcaption className="absolute -top-4 left-4 sm:-top-5 sm:left-7">

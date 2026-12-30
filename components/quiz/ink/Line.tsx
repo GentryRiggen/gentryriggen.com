@@ -11,8 +11,6 @@ interface LineProps {
   index: number;
   /** What became of each. Not there from an older function. */
   line?: Pinned[];
-  /** A `fill-…` class: the pegs are the child's colour. */
-  peg: string;
 }
 
 /** Until it is measured: about an iPad. */
@@ -26,12 +24,12 @@ const TILTS = [-3, 2, -2, 3, -2, 2, -3, 3];
  * one being asked has his question mark on it. After that it has what he drew;
  * or it is dotted, as it comes back another day; or it is kept for the grown-up.
  */
-export default function Line({ total, index, line, peg }: LineProps) {
+export default function Line({ total, index, line }: LineProps) {
   const [watch, box] = useSize();
   const width = box?.width ?? USUAL_WIDTH;
   const gap = Math.min(88, (width - ROOM) / Math.max(1, total));
-  const small = Math.min(58, gap * 0.76);
-  const big = Math.min(78, gap * 1.02);
+  const small = Math.min(54, gap * 0.76);
+  const big = Math.min(70, gap * 1);
   const sag = Math.min(26, width / 40);
   const hangsAt = (x: number) => 20 + sag * (1 - (x / (width / 2) - 1) ** 2);
   return (
@@ -44,7 +42,7 @@ export default function Line({ total, index, line, peg }: LineProps) {
       <svg className="absolute size-full overflow-visible" aria-hidden="true">
         <path
           d={`M-6 20 Q${width / 2} ${20 + sag * 2} ${width + 6} 20`}
-          className="fill-none stroke-dunno-ink"
+          className="fill-none stroke-dunno-line"
           strokeWidth="4"
         />
         {Array.from({ length: total }, (_, i) => {
@@ -60,7 +58,7 @@ export default function Line({ total, index, line, peg }: LineProps) {
                 size={isNow ? big : small}
                 is={isNow ? "now" : i < index ? (line?.[i] ?? "gone") : "blank"}
               />
-              <Peg fill={peg} />
+              <Peg fill="fill-dunno-body" />
             </g>
           );
         })}
@@ -86,13 +84,13 @@ function Sheet({
     <>
       <path
         d={`M${-s / 2} 0 L${s / 2} 1 L${s / 2 - 1} ${s} L${1 - s / 2} ${s - 1} Z`}
-        className={`stroke-dunno-ink ${
+        className={
           what === "now"
-            ? "fill-dunno-sun"
+            ? "fill-dunno-sun stroke-dunno-ink"
             : what === "blank" || isDrying
-              ? "fill-dunno-paper"
-              : "fill-dunno-page"
-        }`}
+              ? "fill-dunno-paper stroke-dunno-line"
+              : "fill-dunno-page stroke-dunno-ink"
+        }
         strokeWidth="4"
         strokeLinejoin="round"
         strokeLinecap="round"

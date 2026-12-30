@@ -7,6 +7,7 @@ import { QUIZ_NAME } from "@/lib/quiz/name";
 import Dunno from "./Dunno";
 import Heading from "./Heading";
 import { BackIcon } from "./icons";
+import Drawn from "./ink/Drawn";
 import { DISPLAY, READING, SLAB } from "./look";
 
 interface PairScreenProps {
@@ -86,13 +87,13 @@ export default function PairScreen({
           className="w-24 sm:w-44"
         />
         <Heading
-          className={`${DISPLAY} mt-4 text-4xl sm:text-5xl font-extrabold text-dunno-ink`}
+          className={`${DISPLAY} mt-4 text-4xl font-extrabold text-dunno-line sm:text-5xl`}
         >
           Hi. I&rsquo;m {QUIZ_NAME}.
         </Heading>
         <p
           role="status"
-          className={`${READING} mt-3 min-h-[4.5rem] text-xl sm:text-2xl text-dunno-ink`}
+          className={`${READING} mt-3 min-h-[4.5rem] text-xl text-dunno-line sm:text-2xl`}
         >
           {isTrying
             ? "Checking…"
@@ -112,10 +113,22 @@ export default function PairScreen({
           {Array.from({ length: LENGTH }, (_, i) => (
             <span
               key={i}
-              className={`${DISPLAY} flex h-16 w-12 items-center justify-center border-b-[5px] text-5xl font-bold text-dunno-ink ${
-                i <= code.length ? "border-dunno-ink" : "border-dunno-ink/30"
+              className={`${DISPLAY} relative isolate flex h-16 w-12 items-center justify-center text-4xl font-extrabold ${
+                i < code.length ? "text-dunno-ink" : "text-dunno-line"
               }`}
             >
+              <Drawn
+                fill={
+                  i < code.length
+                    ? "fill-dunno-page"
+                    : i === code.length
+                      ? "fill-dunno-sun"
+                      : "fill-none"
+                }
+                line={i <= code.length ? "whole" : "dotted"}
+                corner={10}
+                wobble={1.5}
+              />
               {code[i] ?? ""}
             </span>
           ))}
@@ -131,10 +144,13 @@ export default function PairScreen({
                 disabled={isTrying}
                 onClick={() => press(key)}
                 aria-label={key === "back" ? "Rub out" : key}
-                className={`${SLAB} flex h-16 items-center justify-center rounded-3xl sm:h-20 text-4xl font-bold text-dunno-ink ${
-                  key === "back" ? "" : "bg-dunno-page"
+                className={`${SLAB} relative isolate flex h-16 items-center justify-center text-4xl font-extrabold sm:h-20 ${
+                  key === "back" ? "text-dunno-line" : "text-dunno-ink"
                 }`}
               >
+                {key !== "back" && (
+                  <Drawn fill="fill-dunno-page" pen={3.5} corner={20} />
+                )}
                 {key === "back" ? <BackIcon className="size-10" /> : key}
               </button>
             )

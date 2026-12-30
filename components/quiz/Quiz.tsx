@@ -12,11 +12,19 @@ import {
   type QuizApi,
 } from "@/lib/quiz/client/api";
 import { readDeviceKey, saveDeviceKey } from "@/lib/quiz/client/deviceKey";
+import {
+  createKidInks,
+  inMemory,
+  onThisIPad,
+  type KidInks,
+} from "@/lib/quiz/client/kidInks";
 import { createRecorder, type Recorder } from "@/lib/quiz/client/recorder";
 import type { RoundStore } from "@/lib/quiz/client/roundStore";
 import { createVoice, type Voice } from "@/lib/quiz/client/speech";
+import { INK_NAMES, inkOf } from "@/lib/quiz/inks";
 import { QUIZ_VERSION } from "@/lib/quiz/version";
-import { dunnoDisplay, dunnoReading } from "./fonts";
+import { dunnoDisplay, dunnoHand, dunnoReading } from "./fonts";
+import InkPicker from "./InkPicker";
 import KidHome from "./KidHome";
 import KidPicker from "./KidPicker";
 import PairScreen from "./PairScreen";
@@ -30,6 +38,8 @@ export interface QuizServices {
   api: QuizApi;
   voice: Voice;
   createRecorder: () => Recorder;
+  /** Which ink each child is in. Left out, it is forgotten with the page. */
+  inks?: KidInks;
 }
 
 /**
@@ -49,14 +59,19 @@ export interface Shown {
   kid: Kid | null;
 }
 
-function firstPlace(as: Masquerade | undefined): Place {
+function firstPlace(as: Masquerade | undefined, inks: KidInks): Place {
   if (!as) {
     return readDeviceKey() ? { at: "kids" } : { at: "pair", wasPaired: false };
   }
+  const kid = inks.dress(as.start.kid);
   return "view" in as.start
-    ? { at: "round", ...as.start, isNew: true }
-    : { at: "home", ...as.start, finished: null };
+    ? { at: "round", ...as.start, kid, isNew: true }
+    : homeOrInk({ at: "home", ...as.start, kid, finished: null }, inks);
 }
+
+/** Theirs to pick the first time they are here, and never asked again. */
+const homeOrInk = (home: Home, inks: KidInks): Place =>
+  inks.isNew(home.kid.id) ? { at: "ink", kid: home.kid, home } : home;
 
 function liveServices(): QuizServices {
   const base = apiBase(window.location.hostname, {
@@ -64,8 +79,10 @@ function liveServices(): QuizServices {
     isE2e: process.env.NEXT_PUBLIC_E2E === "1",
     override: process.env.NEXT_PUBLIC_QUIZ_API,
   });
+  const api = createQuizApi(base, readDeviceKey);
   return {
-    api: createQuizApi(base, readDeviceKey),
+    api,
+    inks: createKidInks(api, onThisIPad()),
     voice: createVoice(),
     createRecorder,
   };
@@ -96,7 +113,7 @@ export default function Quiz({
   return (
     <GameShell
       testId="dunno"
-      className={`${dunnoDisplay.variable} ${dunnoReading.variable} bg-dunno-paper text-dunno-ink`}
+      className={`dunno ${dunnoDisplay.variable} ${dunnoReading.variable} ${dunnoHand.variable} bg-dunno-paper text-dunno-line`}
     >
       {isHere ? (
         <Screens given={services} masquerade={masquerade} />
@@ -107,15 +124,18 @@ export default function Quiz({
   );
 }
 
+interface Home {
+  at: "home";
+  kid: Kid;
+  named: Promise<unknown>;
+  finished: RoundView | null;
+}
 type Place =
   | { at: "pair"; wasPaired: boolean }
   | { at: "kids" }
-  | {
-      at: "home";
-      kid: Kid;
-      named: Promise<unknown>;
-      finished: RoundView | null;
-    }
+  | Home
+  /** In front of the bottles, on the way home or from there. */
+  | { at: "ink"; kid: Kid; home: Home }
   | { at: "round"; kid: Kid; view: RoundView; isNew: boolean };
 
 function Screens({
@@ -127,11 +147,14 @@ function Screens({
 }) {
   const [services] = useState(() => given ?? liveServices());
   const { api, voice } = services;
-  const [place, setPlace] = useState<Place>(() => firstPlace(masquerade));
+  const [inks] = useState(
+    () => services.inks ?? createKidInks(api, inMemory())
+  );
+  const [place, setPlace] = useState<Place>(() => firstPlace(masquerade, inks));
   const [as] = useState(masquerade);
   const shownKid = "kid" in place ? place.kid : null;
   useEffect(() => {
-    as?.onShown({ at: place.at, kid: shownKid });
+    as?.onShown({ at: place.at === "ink" ? "home" : place.at, kid: shownKid });
   }, [as, place.at, shownKid]);
   const { isUpdateReady, update } = useGameUpdate("dunno", {
     saveNow: saveNothing,
@@ -147,8 +170,9 @@ function Screens({
   const signedOut = useCallback(() => {
     if (as) return as.onSignedOut();
     saveDeviceKey(null);
+    inks.forget();
     setPlace({ at: "pair", wasPaired: true });
-  }, [as]);
+  }, [as, inks]);
   const toKids = useCallback(() => {
     voice.hush();
     setPlace({ at: "kids" });
@@ -176,19 +200,43 @@ function Screens({
       screen = (
         <Kids
           api={api}
+          inks={inks}
           onRefused={signedOut}
           onPick={(kid) =>
             // Said inside the tap: iOS only lets a voice start from one.
-            setPlace({
-              at: "home",
-              kid,
-              named: Promise.race([voice.say(kid.name), wait(NAME_MS)]),
-              finished: null,
-            })
+            setPlace(
+              homeOrInk(
+                {
+                  at: "home",
+                  kid,
+                  named: Promise.race([voice.say(kid.name), wait(NAME_MS)]),
+                  finished: null,
+                },
+                inks
+              )
+            )
           }
         />
       );
       break;
+    case "ink": {
+      const { kid, home } = place;
+      screen = (
+        <InkPicker
+          color={kid.color}
+          onTry={(color) => {
+            void voice.say(INK_NAMES[color]);
+            setPlace({ ...place, kid: { ...kid, color } });
+          }}
+          onDone={() => {
+            voice.hush();
+            inks.pick(kid.id, kid.color);
+            setPlace({ ...home, kid });
+          }}
+        />
+      );
+      break;
+    }
     case "home":
       screen = (
         <KidHome
@@ -202,6 +250,10 @@ function Screens({
             setPlace({ at: "round", kid: place.kid, view, isNew })
           }
           onLeave={toKids}
+          onInk={() => {
+            void voice.say("Pick my ink.");
+            setPlace({ at: "ink", kid: place.kid, home: place });
+          }}
           onRefused={refused}
         />
       );
@@ -230,7 +282,11 @@ function Screens({
   }
 
   return (
-    <>
+    // All of it is in the child's ink: app/globals.css has what each one is.
+    <div
+      data-ink={inkOf(shownKid?.color)}
+      className="h-full bg-dunno-paper text-dunno-line"
+    >
       {screen}
       {isUpdateReady && !as && place.at !== "round" && (
         <UpdatePill
@@ -239,22 +295,24 @@ function Screens({
           accentClassName="bg-dunno-sun text-dunno-ink"
         />
       )}
-    </>
+    </div>
   );
 }
 
 function Kids({
   api,
+  inks,
   onPick,
   onRefused,
 }: {
   api: QuizApi;
+  inks: KidInks;
   onPick: (kid: Kid) => void;
   onRefused: () => void;
 }) {
   const { value, trouble, again } = usePatient(api.kids, onRefused);
   return value ? (
-    <KidPicker kids={value.kids} onPick={onPick} />
+    <KidPicker kids={value.kids.map(inks.dress)} onPick={onPick} />
   ) : (
     <Waiting trouble={trouble} onTryNow={again} />
   );
@@ -297,5 +355,5 @@ function Round({
     return () => onRound?.(null);
   }, [onRound, round]);
   if (!round) return null;
-  return <RoundScreen round={round} color={kid.color} onLeave={onLeave} />;
+  return <RoundScreen round={round} onLeave={onLeave} />;
 }

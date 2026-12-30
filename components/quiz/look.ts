@@ -23,3 +23,13 @@ export const SLAB = `${DISPLAY} ${PRESS}`;
 /** From the edges of the screen, and out of the way of a notch. */
 export const EDGES =
   "px-[max(1.25rem,env(safe-area-inset-left))] sm:px-[max(2.25rem,env(safe-area-inset-left))]";
+
+/**
+ * The bottom of a screen: `--floor` keeps clear of the home bar, and `--band` is
+ * the ground, as tall as one row of buttons.
+ */
+export const FLOOR =
+  "[--floor:max(0.9rem,env(safe-area-inset-bottom))] [--band:calc(5.9rem+var(--floor))] sm:[--band:calc(6.75rem+var(--floor))] dunno-wide:[--band:calc(6.5rem+var(--floor))]";
+
+/** What is longer than the screen can be pushed up, and nothing else moves. */
+export const SCROLLS = "min-h-0 overflow-y-auto overscroll-contain";

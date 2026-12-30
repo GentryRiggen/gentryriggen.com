@@ -9,21 +9,43 @@ const TAILS: Record<"left" | "below" | "right", Tail> = {
   below: { side: "bottom", at: 0.3, width: 38, reach: 34, lean: 18, bend: 1 },
 };
 
+const INK = { fill: "fill-dunno-body", corner: 30 };
+
+type Side = keyof typeof TAILS;
+
 interface SaysProps {
-  dunnoIs: keyof typeof TAILS;
+  dunnoIs: Side;
+  /** Where he is when there are two sides beside each other, if not there. */
+  wide?: Side;
   className?: string;
   children: ReactNode;
 }
 
 /** What Dunno says is made of ink too, as he is. */
-export default function Says({ dunnoIs, className = "", children }: SaysProps) {
+export default function Says({
+  dunnoIs,
+  wide = dunnoIs,
+  className = "",
+  children,
+}: SaysProps) {
   return (
     <div
       className={`dunno-grow relative isolate text-dunno-on ${
         dunnoIs === "below" ? "origin-bottom-left" : "origin-left"
       } ${className}`}
     >
-      <Drawn fill="fill-dunno-body" corner={30} tail={TAILS[dunnoIs]} />
+      {wide === dunnoIs ? (
+        <Drawn {...INK} tail={TAILS[dunnoIs]} />
+      ) : (
+        <>
+          <Drawn {...INK} tail={TAILS[dunnoIs]} className="dunno-wide:hidden" />
+          <Drawn
+            {...INK}
+            tail={TAILS[wide]}
+            className="hidden dunno-wide:block"
+          />
+        </>
+      )}
       {children}
     </div>
   );

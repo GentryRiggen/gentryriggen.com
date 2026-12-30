@@ -4310,6 +4310,23 @@ button:focus-visible {
     --color-dunno-blank: #32264e;
   }
 }
+/* Two sides beside each other: an iPad on its side, or a phone on its side. */
+@custom-variant dunno-wide {
+  @media (min-width: 64rem), (min-width: 40rem) and (max-height: 31rem) {
+    @slot;
+  }
+}
+/* Not much height, as with Safari's bars on an iPad on its side. */
+@custom-variant dunno-low (@media (max-height: 42rem));
+/* Not every change slides, as it does on the rest of the site: a button that is
+   gone is gone at once. */
+.dunno button {
+  transition: transform 0.1s;
+}
+.dunno button:focus-visible {
+  outline: 4px solid var(--color-dunno-line);
+  outline-offset: 4px;
+}
 /* Lines to read on. The words over them take their leading from --lead. */
 .dunno-ruled {
   line-height: var(--lead);
@@ -4518,7 +4535,75 @@ button:focus-visible {
     transform: translateY(40px) scale(0.8);
   }
 }
-/* Up to its place on the line: components/quiz/GotIt.tsx says where that is. */
+/* A new ink climbs up in him. */
+@keyframes dunno-fill {
+  from {
+    clip-path: inset(100% -40% 0% -40%);
+  }
+  to {
+    clip-path: inset(-10% -40% -10% -40%);
+  }
+}
+/* While he works on an answer: their voice runs into him, */
+@keyframes dunno-soak {
+  from {
+    transform: translateX(6%);
+  }
+  to {
+    transform: translateX(-102%);
+  }
+}
+@keyframes dunno-sip {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.035, 0.975);
+  }
+}
+/* he draws or writes something, */
+@keyframes dunno-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+/* a drop falls off his curl, */
+@keyframes dunno-drip {
+  0% {
+    opacity: 1;
+    transform: scale(0.1);
+  }
+  30% {
+    transform: none;
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(150px);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: translateY(150px) scale(1.8, 0.2);
+  }
+}
+/* or a thought comes up. */
+@keyframes dunno-thought {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Up to its place on the line: components/quiz/round/GotIt.tsx says where that is. */
 @keyframes dunno-pin {
   to {
     transform: translate(var(--pin-x), var(--pin-y)) scale(var(--pin-size));
@@ -4599,7 +4684,37 @@ button:focus-visible {
   animation: dunno-pin 0.4s ease-in forwards;
   transform-origin: 0 0;
 }
+.dunno-fill {
+  animation: dunno-fill 0.7s ease-in-out;
+}
+.dunno-soak {
+  animation: dunno-soak 3s linear infinite;
+}
+.dunno-sip {
+  animation: dunno-sip 0.9s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.dunno-draw {
+  stroke-dasharray: 1;
+  animation: dunno-draw 4.4s ease-in-out infinite;
+}
+.dunno-drip {
+  animation: dunno-drip 2.6s ease-in infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.dunno-thought {
+  animation: dunno-thought 1.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
 @media (prefers-reduced-motion: reduce) {
+  .dunno-fill,
+  .dunno-soak,
+  .dunno-sip,
+  .dunno-draw,
+  .dunno-drip,
+  .dunno-thought,
   .dunno-sway,
   .dunno-breathe,
   .dunno-snooze,

@@ -135,12 +135,16 @@ export interface Stub {
   /** Every recording is turned down, with this. */
   refusesClips: string | null;
   others: string[];
+  /** Which ink each child has picked, as "robin purple". */
+  inks: string[];
 }
 
 interface Outside {
   /** Milliseconds, or null: refused. Infinity: never opens. */
   micOpensIn?: number | null;
   speechMs?: number;
+  /** They have picked their ink before. */
+  hasInk?: boolean;
 }
 
 const CORS = {
@@ -167,11 +171,15 @@ export async function stubDunno(
     isSlow: false,
     refusesClips: null,
     others: [],
+    inks: [],
   };
 
   await page.addInitScript(
-    ({ key, micOpensIn, speechMs }) => {
+    ({ key, inks, micOpensIn, speechMs }) => {
       if (key) localStorage.setItem("quiz:device:v1", key);
+      if (inks && !localStorage.getItem("quiz:inks:v1")) {
+        localStorage.setItem("quiz:inks:v1", inks);
+      }
 
       // The microphone: beeps over a hiss. Everything after it is real.
       // (Chrome's own pretend microphone hangs on some Macs.)
@@ -242,6 +250,14 @@ export async function stubDunno(
     },
     {
       key: isPaired ? "family.device-key" : null,
+      inks:
+        (outside.hasInk ?? true)
+          ? JSON.stringify(
+              Object.fromEntries(
+                KIDS.map(({ id, color }) => [id, { color, isSent: true }])
+              )
+            )
+          : null,
       micOpensIn: outside.micOpensIn === undefined ? 40 : outside.micOpensIn,
       speechMs: outside.speechMs ?? 60,
     }
@@ -281,6 +297,12 @@ export async function stubDunno(
       if (call === "GET /kids") return reply({ kids: KIDS });
       if (/^GET \/kids\/\w+\/round$/.test(call)) {
         return reply({ round: stub.round });
+      }
+      const [, inked] = /^POST \/kids\/(\w+)\/color$/.exec(call) ?? [];
+      if (inked) {
+        const { color } = request.postDataJSON() as { color: string };
+        stub.inks.push(`${inked} ${color}`);
+        return reply({});
       }
       if (/^POST \/kids\/\w+\/round$/.test(call)) {
         stub.round = stub.next.shift() ?? view();

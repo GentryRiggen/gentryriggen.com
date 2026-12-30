@@ -13,6 +13,7 @@ interface DrawnProps {
   tail?: Tail | ((box: Size) => Tail);
   /** "dotted" isn't anybody's yet, "dashed" is still drying. */
   line?: "whole" | "dotted" | "dashed";
+  className?: string;
 }
 
 /** What shows the air, or is as dark as it at night, needs the pale line. */
@@ -30,6 +31,7 @@ export default function Drawn({
   wobble,
   tail,
   line = "whole",
+  className = "",
 }: DrawnProps) {
   const [watch, box] = useSize();
   const look = {
@@ -43,7 +45,7 @@ export default function Drawn({
     <span
       ref={watch}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10"
+      className={`pointer-events-none absolute inset-0 -z-10 ${className}`}
     >
       <svg className="absolute size-full overflow-visible">
         {box ? (

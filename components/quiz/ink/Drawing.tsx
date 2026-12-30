@@ -18,6 +18,8 @@ export interface DrawingProps {
   fill?: string;
   /** Not on paper, so its lines go pale at night. */
   isInAir?: boolean;
+  /** He is drawing it now. */
+  isBeingDrawn?: boolean;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export default function Drawing({
   pen = 5,
   fill,
   isInAir,
+  isBeingDrawn,
   className = "",
 }: DrawingProps) {
   return (
@@ -37,7 +40,14 @@ export default function Drawing({
       data-drawing={of}
       className={`overflow-visible ${className}`}
     >
-      <Strokes of={of} as={as} pen={pen} fill={fill} isInAir={isInAir} />
+      <Strokes
+        of={of}
+        as={as}
+        pen={pen}
+        fill={fill}
+        isInAir={isInAir}
+        isBeingDrawn={isBeingDrawn}
+      />
     </svg>
   );
 }
@@ -49,6 +59,7 @@ export function Strokes({
   pen = 5,
   fill,
   isInAir = as === "drying",
+  isBeingDrawn,
 }: Omit<DrawingProps, "className">) {
   const {
     line,
@@ -77,6 +88,10 @@ export function Strokes({
         d={line}
         strokeWidth={pen}
         strokeDasharray={as === "drying" ? `1 ${pen * 1.7}` : undefined}
+        {...(isBeingDrawn && {
+          pathLength: 1,
+          className: `${stroke.className} dunno-draw`,
+        })}
       />
       {thin && as !== "drying" && (
         <path {...stroke} d={thin} strokeWidth={pen * 0.55} />

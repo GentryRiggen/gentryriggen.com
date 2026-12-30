@@ -9,11 +9,11 @@ const PEN = {
 } as const;
 
 /** The ink line everything stands on. It fills what it is put in. */
-export function Ground() {
+export function Ground({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10"
+      className={`pointer-events-none absolute inset-0 -z-10 ${className}`}
     >
       <span className="absolute inset-x-0 top-1 bottom-0 bg-dunno-shade" />
       <svg

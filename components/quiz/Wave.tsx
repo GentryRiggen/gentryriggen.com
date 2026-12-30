@@ -56,6 +56,36 @@ const pieceAt = (i: number) => {
   return `M${x} ${HALF} C${x + 2} ${HALF - 46} ${x + 6} ${HALF - 46} ${x + 8} ${HALF} C${x + 10} ${HALF + 46} ${x + 14} ${HALF + 46} ${x + PIECE} ${HALF}`;
 };
 
+const VIEW = `0 0 ${BARS * PIECE + 12} ${HALF * 2}`;
+const PEN = {
+  vectorEffect: "non-scaling-stroke",
+  strokeWidth: 7,
+  strokeLinecap: "round",
+} as const;
+
+/** What they said, as it went up and down, running into him on its left. */
+export function StillWave({ voice }: { voice: readonly number[] | null }) {
+  return (
+    <span aria-hidden="true" className="block w-full overflow-hidden py-2">
+      <svg
+        data-voice
+        viewBox={VIEW}
+        className="dunno-soak block max-h-40 w-full overflow-visible"
+      >
+        {Array.from({ length: BARS }, (_, i) => (
+          <path
+            key={i}
+            {...PEN}
+            d={pieceAt(i)}
+            transform={`translate(0 ${HALF}) scale(1 ${voice?.[i] ?? 0.4}) translate(0 ${-HALF})`}
+            className="fill-none stroke-dunno-line"
+          />
+        ))}
+      </svg>
+    </span>
+  );
+}
+
 /**
  * Their own voice, scribbled by his pen. It is the real microphone: talking
  * moves it and nothing else does. It moves even with less motion asked for, as
@@ -88,18 +118,16 @@ export default function Wave({
     <svg
       ref={box}
       data-wave
-      viewBox={`0 0 ${BARS * PIECE + 12} ${HALF * 2}`}
+      viewBox={VIEW}
       aria-hidden="true"
       className={`overflow-visible ${className}`}
     >
       {Array.from({ length: BARS }, (_, i) => (
         <path
           key={i}
+          {...PEN}
           d={pieceAt(i)}
-          vectorEffect="non-scaling-stroke"
           className="origin-[0_40px] fill-none stroke-dunno-ink transition-transform duration-75"
-          strokeWidth="7"
-          strokeLinecap="round"
         />
       ))}
     </svg>

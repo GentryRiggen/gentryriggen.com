@@ -10,6 +10,8 @@ interface StepTagProps {
   children: ReactNode;
   /** It is what to do now, or it has been done. */
   is: "now" | "done";
+  /** Left out when it isn't one of the steps. */
+  hasTick?: boolean;
   className?: string;
 }
 
@@ -22,6 +24,7 @@ export default function StepTag({
   icon,
   children,
   is,
+  hasTick = true,
   className = "",
 }: StepTagProps) {
   return (
@@ -36,7 +39,7 @@ export default function StepTag({
       {step && <span>{step}</span>}
       {icon}
       {children}
-      {is === "done" && <TickIcon className="size-5 sm:size-6" />}
+      {is === "done" && hasTick && <TickIcon className="size-5 sm:size-6" />}
     </span>
   );
 }
