@@ -12,6 +12,11 @@ The look is ink that dries. The why is in
 - Three never change with the ink: `ear` (pink) is the child's own words, `sun` (yellow)
   is now or "I don't know", and Dunno's own work is on yellow paper (`dunno-his`).
 - Right, not yet and listening must read without color: whole line, dotted line, shape.
+- A question that takes a few steps has a row of drops (`ink/Drops.tsx`): filled for each
+  one done, yellow now, dotted to come. Filled never empties. The end says "Nearly there",
+  never "Last": a miss brings another. The steps are counted in `lib/quiz/round/machine.ts`.
+- A word to pick is never cut or broken in two: `Choices.tsx` sizes the cards by how wide
+  the widest word is, down to a 320 px phone.
 - A new ink goes in all of the day and night rules and in `lib/quiz/inks.ts`.
   `components/quiz/__tests__/inks.test.ts` holds its words at 4.5:1.
 - `components/quiz/RootSize.tsx` scales the rem to the screen, so sizes are in rem. Look at

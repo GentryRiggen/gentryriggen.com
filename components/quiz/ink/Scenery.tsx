@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Dunno from "../Dunno";
 import Peg from "./Peg";
 
 const PEN = {
@@ -166,52 +165,6 @@ export function Post({
       >
         <span className="w-1 rounded-full bg-dunno-ink" />
       </span>
-    </span>
-  );
-}
-
-/** Three small steps, drawn as three small steps, with him on this one. */
-const STANDS = {
-  1: "bottom-[33%] left-[7%]",
-  2: "bottom-[52%] left-[38%]",
-  3: "bottom-[71%] left-[69%]",
-};
-export function Stairs({
-  step,
-  isOnPage = false,
-  className = "",
-}: {
-  step: 1 | 2 | 3;
-  /** Drawn on the page, which stays light at night. */
-  isOnPage?: boolean;
-  className?: string;
-}) {
-  const paint = (n: number) =>
-    n < step
-      ? "fill-dunno-number"
-      : n === step
-        ? "fill-dunno-sun"
-        : "fill-dunno-page";
-  return (
-    <span
-      role="img"
-      aria-label={`Small step ${step} of 3`}
-      className={`relative block ${className}`}
-    >
-      <svg viewBox="0 0 320 172" className="block w-full overflow-visible">
-        <g className="stroke-none" transform="translate(4 4)">
-          <path d="M10 114 L110 114 L110 164 L10 164 Z" className={paint(1)} />
-          <path d="M110 82 L210 82 L210 164 L110 164 Z" className={paint(2)} />
-          <path d="M210 50 L310 50 L310 164 L210 164 Z" className={paint(3)} />
-        </g>
-        <path
-          {...PEN}
-          className={isOnPage ? "fill-none stroke-dunno-ink" : PEN.className}
-          strokeWidth="6"
-          d="M8 164 C10 150 9 130 10 114 C40 116 80 112 110 114 C112 102 109 94 110 82 C140 84 180 80 210 82 C212 70 209 62 210 50 C240 52 280 48 310 50 C312 84 309 130 311 164 C200 167 100 162 8 164 M110 114 L110 163 M210 82 L210 163"
-        />
-      </svg>
-      <Dunno pose="idle" className={`absolute w-[24%] ${STANDS[step]}`} />
     </span>
   );
 }

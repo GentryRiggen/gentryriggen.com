@@ -5,6 +5,8 @@ import {
   advance,
   advancePlain,
   currentAsk,
+  stepsLeft,
+  withStep,
   type Answered,
   type Feedback,
   type Item,
@@ -230,6 +232,13 @@ export function viewOf(id: string, round: RoundDoc): RoundView {
     ...(now?.item.stage.at === "lesson" && {
       step: (now.item.stage.step + 1) as 1 | 2 | 3,
     }),
+    ...(now &&
+      !now.muddle && {
+        part: {
+          done: now.item.steps ?? 0,
+          left: stepsLeft(now.item.stage),
+        },
+      }),
     ...(!isPlaying && { recap: recapOf(round) }),
     ...(setOf(round) && { setId: setOf(round) }),
     ...((now?.muddle || !isPlaying) && checkView(round)),
@@ -386,9 +395,10 @@ export function played(
   if (answer.wording === 1 && start.stage.at === "ask") {
     start.wording = start.wording === 1 ? 0 : 1;
   }
-  const { item, feedback } = hasLesson(question)
+  const { item: after, feedback } = hasLesson(question)
     ? advance(start, ask, verdict, round.lessons)
     : advancePlain(start, ask, verdict);
+  const item = withStep(start.stage, after);
   const text = textFor(feedback, was);
   const isReading = ask.expected.kind === "readAloud";
   const next: RoundDoc = {

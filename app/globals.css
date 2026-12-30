@@ -4495,6 +4495,12 @@ button:focus-visible {
     transform: scale(0.86);
   }
 }
+@keyframes dunno-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.6);
+  }
+}
 @keyframes dunno-next {
   from {
     opacity: 0;
@@ -4677,6 +4683,9 @@ button:focus-visible {
   opacity: 0;
   animation: dunno-ring 2.4s ease-out 3;
 }
+.dunno-drop {
+  animation: dunno-drop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s backwards;
+}
 .dunno-grow {
   animation: dunno-grow 0.28s ease-out;
 }
@@ -4770,6 +4779,7 @@ button:focus-visible {
   .dunno-fleck,
   .dunno-crumb,
   .dunno-letgo,
+  .dunno-drop,
   .dunno-fill,
   .dunno-soak,
   .dunno-sip,

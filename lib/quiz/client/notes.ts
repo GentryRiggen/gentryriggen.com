@@ -29,6 +29,10 @@ export const QUESTION_NEXT = "Here’s the question.";
 /** Said when it asks something else now, or they go on answering the last one. */
 export const NEW_ONE = "Here’s a new one.";
 
+/** The same, when it is about the question they are on: they are getting there. */
+export const NEXT_STEP = "Next step.";
+export const NEARLY_THERE = "Nearly there!";
+
 /** Said when there is only something to read on the screen, and shown there. */
 export const READ_FIRST =
   "Read this one in your head. Tell me when you’ve read it.";

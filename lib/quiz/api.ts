@@ -72,6 +72,13 @@ export interface Recap {
 }
 
 /** All an iPad ever gets about a round. */
+export interface Part {
+  /** Steps of it behind them. It never goes down. */
+  done: number;
+  /** Steps still to come, with this one, if nothing more goes wrong. */
+  left: number;
+}
+
 export interface RoundView {
   id: string;
   status: RoundStatus;
@@ -94,6 +101,11 @@ export interface RoundView {
   line?: Pinned[];
   /** The step of a lesson being asked, of three. */
   step?: 1 | 2 | 3;
+  /**
+   * How far through this question they are. Not there from an older function,
+   * nor for Dunno's own work.
+   */
+  part?: Part;
   /** Once the round is sent. Not there from an older function. */
   recap?: Recap;
   /** The grown-up's set it is of. Not there for one of ours. */

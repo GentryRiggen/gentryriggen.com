@@ -5,7 +5,9 @@ import { runMic } from "./micRunner";
 import {
   HOW_TO_TALK,
   MIC_NOTES,
+  NEARLY_THERE,
   NEW_ONE,
+  NEXT_STEP,
   NO_MIC,
   NOTICES,
   QUESTION_NEXT,
@@ -128,6 +130,9 @@ const LEVEL_MS = 80;
 const HANDOVER_MS = 700;
 const RETRY_MS = [1_500, 3_000, 6_000, 10_000];
 /** All that this turn may have read out, the likeliest first. */
+const introTo = (part: RoundView["part"]) =>
+  !part?.done ? NEW_ONE : part.left > 1 ? NEXT_STEP : NEARLY_THERE;
+
 function saidIn({ ask, lead, readPassageToThem }: RoundView): string[] {
   const { say, otherWay, passage, choices = [], quietChoices } = ask ?? {};
   const labels = choices.map((one) =>
@@ -317,7 +322,7 @@ export function createRound(options: Options): RoundStore {
       // They were told so, or have just come from reading for it.
       state.view.feedback !== "prove" &&
       !isTheirsToRead()
-        ? NEW_ONE
+        ? introTo(state.view.part)
         : null;
     if (intro) parts.unshift(["note", intro]);
     if (mustExplain) parts.unshift(["note", HOW_TO_TALK]);

@@ -10,6 +10,15 @@ interface ChoicesProps {
   onPick: (id: string) => void;
 }
 
+/** How wide a word is, in letters: an m or a w takes the room of more. */
+const widthOf = (word: string) =>
+  word.length + 0.65 * (word.match(/[mw]/gi)?.length ?? 0);
+
+/** Wider than this, a word doesn't fit beside another, on a small phone. */
+const WIDE = 7.2;
+/** Up to this, it fits there in the biggest letters. */
+const NARROW = 4.7;
+
 const LETTERS = ["A", "B", "C", "D"];
 
 /**
@@ -22,11 +31,20 @@ export default function Choices({ choices, picked, onPick }: ChoicesProps) {
     ...choices.map((choice) => ("label" in choice ? choice.label.length : 0))
   );
   const isList = longest > 14;
+  // A word is never cut, and never broken in two: they have to read it.
+  const widest = Math.max(
+    ...choices.flatMap((choice) =>
+      "label" in choice ? choice.label.split(" ").map(widthOf) : [0]
+    )
+  );
+  const isWide = widest > WIDE;
   const text = isList
     ? "text-xl leading-snug text-left sm:text-[1.6rem]"
-    : longest > 6
+    : longest > 6 || isWide
       ? "text-[1.7rem] leading-tight text-center sm:text-3xl"
-      : "text-5xl text-center";
+      : widest > NARROW
+        ? "text-[1.7rem] text-center min-[360px]:text-[2.1rem] sm:text-[2.4rem]"
+        : "text-[2.6rem] text-center sm:text-5xl";
   return (
     <div
       role="group"
@@ -34,8 +52,12 @@ export default function Choices({ choices, picked, onPick }: ChoicesProps) {
       aria-label="Answers to choose from"
       className={`grid scroll-mb-[calc(var(--band)+0.75rem)] dunno-wide:scroll-mb-2 ${
         !isList
-          ? "grid-cols-2 gap-3 sm:gap-4"
-          : `grid-cols-1 gap-2.5 sm:gap-3.5 ${
+          ? `gap-3 sm:gap-4 dunno-short:gap-2 ${
+              isWide
+                ? "grid-cols-1 sm:grid-cols-2 dunno-wide:grid-cols-1"
+                : "grid-cols-2"
+            }`
+          : `grid-cols-1 gap-2.5 sm:gap-3.5 dunno-short:gap-2 ${
               longest > 36 ? "" : "sm:grid-cols-2 dunno-wide:grid-cols-1"
             }`
       }`}
@@ -51,7 +73,11 @@ export default function Choices({ choices, picked, onPick }: ChoicesProps) {
             className={`${SLAB} relative isolate flex items-center ${
               isList
                 ? "min-h-16 py-2.5 pr-14 pl-5 sm:min-h-[4.6rem] sm:pl-7"
-                : "min-h-24 justify-center p-3 sm:min-h-32 sm:p-4"
+                : `justify-center p-3 sm:p-4 ${
+                    isWide
+                      ? "min-h-18 sm:min-h-32 dunno-wide:min-h-18"
+                      : "min-h-24 sm:min-h-32"
+                  }`
             }`}
           >
             <Drawn

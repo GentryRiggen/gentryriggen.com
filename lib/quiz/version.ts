@@ -1,2 +1,2 @@
 /** Raise it with every change to the children's page, so iPads offer it. */
-export const QUIZ_VERSION = "2.9.1";
+export const QUIZ_VERSION = "2.10.0";
