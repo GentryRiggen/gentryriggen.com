@@ -315,6 +315,8 @@ function Screens({
             })
           }
           onStop={() => {
+            // The grown-up, practising, goes straight back to their own page.
+            if (as) return toKids();
             voice.hush();
             setPlace({
               at: "home",

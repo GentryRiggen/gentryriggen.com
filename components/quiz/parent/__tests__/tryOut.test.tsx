@@ -188,20 +188,18 @@ describe("practice", () => {
     expect(changed).toEqual([]);
   });
 
-  it.each([true, false])(
-    "goes back to the grown-up's page as a child would go (in a round: %s)",
-    async (isInRound) => {
+  it.each(["Stop for now", "Not Robin?"])(
+    "goes back to the grown-up's page from the app's own %s",
+    async (name) => {
       await openTry();
       await press("Play as Robin");
       const app = within(screen.getByTestId("dunno-practice"));
       await app.findByText("Hi, Robin!");
-      if (isInRound) {
+      if (name === "Stop for now") {
         await press("Let’s go");
         await app.findByText("What is 1 and 1?");
-        await press("Stop for now");
-        await app.findByText("Your questions are right where you left them.");
       }
-      await press("Not Robin?");
+      await press(name);
       expect(screen.queryByTestId("dunno-practice")).toBeNull();
       expect(button("Play as Robin")).toBeVisible();
       expect(screen.queryByText("Who’s this?")).toBeNull();
