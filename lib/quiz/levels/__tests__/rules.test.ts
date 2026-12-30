@@ -3,6 +3,7 @@ import {
   afterRound,
   firstPaces,
   napOf,
+  newsOf,
   restingOf,
   setByHand,
   SKILL_IDS,
@@ -385,5 +386,25 @@ describe("resting", () => {
     const state = stateOf(ahead);
     expect(wake(state, "vocabulary", true, START, plenty)).toBeNull();
     expect(wake(state, "main-idea", false, START, plenty)).toBeNull();
+  });
+});
+
+describe("what is news to the child", () => {
+  const up = play(stateOf(levelsOf(1)), days(K, K));
+
+  it("is the newest one up, until their next round is begun", () => {
+    expect(newsOf(up, START + DAY)).toBe("main-idea");
+    expect(newsOf(up, START + 2 * DAY)).toBeNull();
+  });
+
+  it("is never one down, or one that was put back", () => {
+    const down = play(stateOf(levelsOf(3)), days(N, N));
+    expect(down.moves).toHaveLength(1);
+    expect(newsOf(down, 0)).toBeNull();
+    const back = setByHand(up, { "main-idea": 1 }, START + 2 * DAY);
+    expect(newsOf(back, 0)).toBeNull();
+    // Nor a grown-up's choice, that they know of themselves.
+    const set = setByHand(stateOf(levelsOf(1)), { "main-idea": 3 }, START);
+    expect(newsOf(set, 0)).toBeNull();
   });
 });

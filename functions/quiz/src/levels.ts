@@ -1,0 +1,117 @@
+import type { Result } from "@/lib/quiz/round/machine";
+import { countIn } from "@/lib/quiz/levels/questions";
+import {
+  afterRound,
+  gradeOf,
+  restingOf,
+  wake,
+  type LevelState,
+} from "@/lib/quiz/levels/rules";
+import type { Level, SkillId } from "@/lib/quiz/types";
+import { dayIn } from "./days";
+import type { App, Family, KidDoc, RoundDoc, StoredItem } from "./db";
+import { Refusal } from "./http";
+
+// Levels that move by themselves, and skills that rest. What the rules are is
+// in lib/quiz/levels: this is where they are read and written.
+
+export const stateOf = ({
+  levels,
+  paces = {},
+  moves = [],
+  focus = [],
+}: KidDoc): LevelState => ({ levels, paces, moves, focus });
+
+/** As a round picks them: any of the skill's grade. */
+export const hasAny = (skill: SkillId, level: Level): boolean =>
+  countIn(skill, gradeOf(level)) > 0;
+
+/** What a new round goes by, besides what they have seen. */
+export const planFor = (kid: KidDoc, now: number) => ({
+  levels: kid.levels,
+  focus: kid.focus,
+  resting: restingOf(stateOf(kid), now, countIn),
+  ask: kid.askNext ?? null,
+});
+
+/** Where home is, for days to be days there. null: no iPad has said it yet. */
+export const zoneOf = async (home: Family): Promise<string | null> =>
+  (await home.doc.get()).data()?.zone ?? null;
+
+/**
+ * What approving a round makes of the levels. Nothing at all before anybody
+ * knows where home is, as two days could be one there.
+ */
+export function levelsAfter(
+  kid: KidDoc,
+  roundId: string,
+  round: RoundDoc,
+  resultOf: (item: StoredItem) => Result | null,
+  zone: string | null,
+  now: number
+): Pick<KidDoc, "levels" | "paces" | "moves"> | null {
+  if (!zone) return null;
+  const results = round.items.flatMap((item) => {
+    const { skill } = item;
+    const result = resultOf(item);
+    // A grown-up's own question is no skill's.
+    if (item.own || !skill) return [];
+    if (!result || result === "needs_parent") return [];
+    return [{ skill, result }];
+  });
+  const { createdAt, sentAt } = round;
+  const day = dayIn(zone)(sentAt ?? now);
+  const played = { id: roundId, createdAt, day, results };
+  const { levels, paces, moves } = afterRound(
+    stateOf(kid),
+    played,
+    now,
+    countIn
+  );
+  return { levels, paces, moves };
+}
+
+async function changeSkill(
+  app: App,
+  home: Family,
+  kidId: string,
+  skill: SkillId,
+  change: (kid: KidDoc) => Partial<KidDoc> | null
+) {
+  const ref = home.kids.doc(kidId);
+  await app.db.runTransaction(async (tx) => {
+    const kid = (await tx.get(ref)).data();
+    if (!kid || kid.isDeleting) throw new Refusal(404, "no_kid");
+    // Left out by the grown-up, and then nobody asks for it or wakes it.
+    if (kid.levels[skill] === null) throw new Refusal(400, "bad_request");
+    const changed = change(kid);
+    if (changed) tx.update(ref, changed);
+  });
+}
+
+/** Wakes one that rests, or lets it rest again. If it is so already, fine. */
+export const wakeSkill = (
+  app: App,
+  home: Family,
+  kidId: string,
+  skill: SkillId,
+  isAwake: boolean
+) =>
+  changeSkill(app, home, kidId, skill, (kid) => {
+    const paces = wake(stateOf(kid), skill, isAwake, app.now(), countIn);
+    return paces && { paces };
+  });
+
+/** One about this in the next round. Another one takes its place. */
+export const askNext = (
+  app: App,
+  home: Family,
+  kidId: string,
+  skill: SkillId
+) =>
+  changeSkill(app, home, kidId, skill, (kid) => {
+    if (!hasAny(skill, kid.levels[skill]!)) {
+      throw new Refusal(409, "no_questions");
+    }
+    return { askNext: skill };
+  });

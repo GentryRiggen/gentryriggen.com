@@ -368,7 +368,9 @@ describe("what an iPad is told", () => {
     const boat = await theirs();
     expect(boat.rooms["add-subtract"].ink).toBe("none");
     expect(Object.keys(boat).sort()).toEqual(["next", "rooms"]);
-    const known = ["ink", "isTold", "more", "rightOn", "then", "now", "told"];
+    const sheets = ["then", "now", "told"];
+    const may = ["mayAsk", "isAsked", "isResting"];
+    const known = ["ink", "isTold", "more", "rightOn", ...sheets, ...may];
     const inSheet = ["about", "doodle", "day", "page"];
     for (const room of Object.values(boat.rooms)) {
       expect(known).toEqual(expect.arrayContaining(Object.keys(room)));

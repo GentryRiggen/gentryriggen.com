@@ -17,6 +17,8 @@ import type {
   Services,
 } from "@/lib/quiz/api";
 import type { Past } from "@/lib/quiz/boat/rooms";
+import type { LevelState } from "@/lib/quiz/levels/rules";
+import type { LevelMove } from "@/lib/quiz/levels/view";
 import type { SetCard, SetQuestion } from "@/lib/quiz/sets";
 import type { Feedback, Item, Result } from "@/lib/quiz/round/machine";
 import type { Seen } from "@/lib/quiz/round/plan";
@@ -87,6 +89,15 @@ export interface KidDoc {
   focus?: SkillId[];
   /** The newest note from the grown-up, until a new round is started. */
   cheer?: { text: string; at: number } | null;
+  /**
+   * What is counted for each skill since its level last changed. Not there:
+   * no round was approved yet since levels move by themselves.
+   */
+  paces?: LevelState["paces"];
+  /** How the levels changed, the newest last. */
+  moves?: LevelMove[];
+  /** They asked for one about this in their next round. */
+  askNext?: SkillId | null;
   isDeleting?: boolean;
 }
 

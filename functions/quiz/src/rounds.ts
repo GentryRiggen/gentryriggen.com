@@ -6,6 +6,7 @@ import { planSet } from "@/lib/quiz/round/planSet";
 import { forget } from "./clips";
 import type { App, Family, FamilyDoc, Hold, RoundDoc } from "./db";
 import { Refusal } from "./http";
+import { planFor } from "./levels";
 import { ownQuestions, readSet, setFor, setsFor } from "./sets";
 import { repaired, served, setOf, viewOf } from "./play";
 import { storedItem } from "./questions";
@@ -194,10 +195,14 @@ export async function startRound(
       ...docs.map((doc) => doc.data()),
       ...waiting.flatMap((round) => seenIn(round, now)),
     ];
-    const { levels, focus } = newest.kid;
     const items = own
       ? planSet(Array.from(own.keys()), seen, now)
-      : planRound({ levels, focus, seen, now, random: app.random });
+      : planRound({
+          ...planFor(newest.kid, now),
+          seen,
+          now,
+          random: app.random,
+        });
     if (items.length === 0) return only(new Refusal(409, "no_questions"));
     const ref = home.rounds.doc();
     const round = served(ref.id, {
@@ -222,7 +227,12 @@ export async function startRound(
       approvedAt: null,
     });
     tx.set(ref, round);
-    tx.update(newest.kidRef, { roundId: ref.id, cheer: null });
+    tx.update(newest.kidRef, {
+      roundId: ref.id,
+      cheer: null,
+      // Asked for, and there it is. In a set there was no place for it.
+      ...(!own && { askNext: null }),
+    });
     return only(viewOf(ref.id, round));
   });
   forget(app, orphan);

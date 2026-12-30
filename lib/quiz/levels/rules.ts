@@ -218,6 +218,27 @@ export function napOf(
   return { is: "awake", until };
 }
 
+/**
+ * The newest move up that still stands, from after the last round was begun.
+ * null: there is none. For the child, so never one down.
+ */
+export function newsOf(
+  { levels, moves }: Pick<LevelState, "levels" | "moves">,
+  lastBegun: number
+): SkillId | null {
+  const newest = moves
+    .slice()
+    .reverse()
+    .find(
+      ({ skill, from, to, at, by }) =>
+        by === "rule" &&
+        at > lastBegun &&
+        to === levels[skill] &&
+        (to ?? 0) > (from ?? 0)
+    );
+  return newest?.skill ?? null;
+}
+
 const withMoves = (state: LevelState, moves: LevelMove[]): LevelMove[] =>
   [...state.moves, ...moves].slice(-MOVES_KEPT);
 
@@ -237,7 +258,7 @@ export function afterRound(
     if (levels[skill] === null) continue;
     const pace = paces[skill] ?? newPace(now, null);
     const isCounted =
-      round.createdAt < pace.since ||
+      round.createdAt <= pace.since ||
       pace.went.some(({ roundId }) => roundId === round.id);
     const went = isCounted
       ? []

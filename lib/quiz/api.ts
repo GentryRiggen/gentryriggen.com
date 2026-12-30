@@ -1,5 +1,6 @@
 import type { Doodle } from "./doodles";
 import type { Verdict } from "./judge/codeJudge";
+import type { LevelMove } from "./levels/view";
 import type { Feedback, Item, Result } from "./round/machine";
 import type { SetInvite } from "./sets";
 import type { Ask, Choice, Expected, Levels, Picture, SkillId } from "./types";
@@ -203,6 +204,8 @@ export interface ParentKid extends Kid {
   levels: Levels;
   /** The skills rounds lean towards. Not there from an older function. */
   focus?: SkillId[];
+  /** How the levels changed, the newest last. Nor is this. */
+  moves?: LevelMove[];
   createdAt: number;
   /** Deleting it was cut short: ask again. */
   isDeleting: boolean;

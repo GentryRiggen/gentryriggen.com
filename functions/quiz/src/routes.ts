@@ -37,6 +37,7 @@ import {
   listForParent,
   listKids,
 } from "./kids";
+import { askNext, wakeSkill } from "./levels";
 import {
   addNote,
   addNoteClip,
@@ -115,6 +116,9 @@ const color = z.enum(KID_COLORS);
 const level = levelSchema.nullable();
 const levels: z.ZodType<Levels> = z.record(skillIdSchema, level) as never;
 const someLevels = z.partialRecord(skillIdSchema as never, level);
+const wakeBody = z.strictObject({ skill: skillIdSchema });
+const napBody = z.strictObject({ skill: skillIdSchema, isAwake: z.boolean() });
+const askBody = z.strictObject({ skill: skillIdSchema });
 const colorBody = z.strictObject({ color });
 const newKid = z.strictObject({ name, color, levels });
 const kidChange = z.strictObject({
@@ -252,8 +256,8 @@ export const ROUTES: Route[] = [
     run: async ({ home }) => ({ kids: await listKids(home) }),
   },
   {
-    // The ink they picked for Dunno. The only thing about a child that an iPad
-    // may change.
+    // The ink they picked for Dunno. This, waking a skill that rests and asking
+    // for one about a skill are all an iPad may change about a child.
     method: "POST",
     path: "/kids/:id/color",
     who: "ipad",
@@ -307,6 +311,22 @@ export const ROUTES: Route[] = [
     who: "ipad",
     run: ({ app, home, ids, request }) =>
       readBoat(app, home, ids[0], parse(boatQuery, request.query).zone),
+  },
+
+  {
+    // Wakes one that rests. Only a grown-up lets one rest again.
+    method: "POST",
+    path: "/kids/:id/wake",
+    who: "ipad",
+    run: ({ app, home, ids, request }) =>
+      wakeSkill(app, home, ids[0], jsonBody(request, wakeBody).skill, true),
+  },
+  {
+    method: "POST",
+    path: "/kids/:id/ask",
+    who: "ipad",
+    run: ({ app, home, ids, request }) =>
+      askNext(app, home, ids[0], jsonBody(request, askBody).skill),
   },
 
   // ---- The parent ----
@@ -404,6 +424,15 @@ export const ROUTES: Route[] = [
     who: "parent",
     run: ({ app, home, ids, request }) =>
       readGrownBoat(app, home, ids[0], parse(boatQuery, request.query).zone),
+  },
+  {
+    method: "POST",
+    path: "/parent/kids/:id/wake",
+    who: "parent",
+    run: ({ app, home, ids, request }) => {
+      const { skill, isAwake } = jsonBody(request, napBody);
+      return wakeSkill(app, home, ids[0], skill, isAwake);
+    },
   },
   // Sets. Drafting and looking over take most of a minute each.
   {
