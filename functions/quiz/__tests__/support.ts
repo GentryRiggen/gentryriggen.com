@@ -8,6 +8,7 @@ import { ADMIN_UID, HOME } from "../src/auth";
 import { inTime, type Clips } from "../src/clips";
 import {
   family,
+  sha256,
   type App,
   type Claims,
   type RoundDoc,
@@ -74,6 +75,7 @@ export function newItem(
 export const BUCKET_MS = 200;
 
 export const ADMIN_TOKEN = "header.admin.signature";
+export const READER = `reader.${"r".repeat(43)}`;
 export const KID = "kid-one-00000001";
 export const NAME = "Zebulon";
 
@@ -116,6 +118,7 @@ export class Bench {
       if (token !== ADMIN_TOKEN) throw new Error("no");
       return this.claims;
     },
+    readerKeySha: sha256(READER),
     now: () => this.time,
     random: Math.random,
     log: consoleLog,

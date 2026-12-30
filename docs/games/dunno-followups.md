@@ -75,6 +75,7 @@ Papers
 - **Strangers' pull requests** can't sign in, but one could perhaps cancel a running deploy (run it again). Settings > Actions > General > "Require approval for all external contributors" stops that.
 - **To go back** to an older version, deploy it by hand from Cloud Shell: `scripts/quiz/deploy.sh <commit>`. The next change on main puts main live again, so undo the change there too.
 - **Is GitHub's way in still exactly right?** `scripts/quiz/cloud-setup.sh --check`, from Cloud Shell, ends with "All OK.".
+- **Reading the results from a script**: `node scripts/quiz/read.mjs` saves every round and answer to `~/.config/dunno/results.json`, never in the repository. `--clip <answerId>` saves one recording there. Its key is `~/.config/dunno/reader-key` and can only read (`READER_KEY_SHA`, `functions/quiz/src/auth.ts`).
 - **The OpenRouter key** is its own, with a monthly limit. At the limit, answers are kept and wait for the parent to judge. Prompt logging and every plugin stay off there.
 - **Recordings** go after 30 days, by Google's rule on the bucket. The words stay until the round or the child is deleted.
 - **What it costs**: about a cent an answer that Claude judges, and nothing for a voice. No machine is kept waiting, so the first answer is slow. Keeping one ready is about $50 a month.
