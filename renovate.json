@@ -25,6 +25,12 @@
       "matchPackageNames": ["firebase-tools"],
       "automerge": false,
       "minimumReleaseAge": "14 days"
+    },
+    {
+      "description": "Keep last. Dunno's function goes live from main by itself, beside children's recordings: a person merges its updates",
+      "matchFileNames": ["functions/quiz/**"],
+      "automerge": false,
+      "minimumReleaseAge": "14 days"
     }
   ],
   "prCreation": "not-pending",

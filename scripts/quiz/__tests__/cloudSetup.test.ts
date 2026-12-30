@@ -17,6 +17,7 @@ const SCRIPT = resolve("scripts/quiz/cloud-setup.sh");
 const DOMAIN = "gentryriggen.iam.gserviceaccount.com";
 const API = `quiz-api@${DOMAIN}`;
 const BUILD = `quiz-build@${DOMAIN}`;
+const DEPLOYER = `quiz-deployer@${DOMAIN}`;
 const SITE = `site-deployer@${DOMAIN}`;
 const ROLLUP = `serviceAccount:analytics-rollup@${DOMAIN}`;
 const COMPUTE = "123-compute@developer.gserviceaccount.com";
@@ -24,6 +25,24 @@ const POOL =
   "principalSet://iam.googleapis.com/projects/123/locations/global/workloadIdentityPools/github";
 const PROVIDERS =
   "projects/123/locations/global/workloadIdentityPools/github/providers";
+const ROLE = "projects/gentryriggen/roles/quizFunctionDeployer";
+const MAY = [
+  "cloudfunctions.functions.get",
+  "cloudfunctions.functions.sourceCodeSet",
+  "cloudfunctions.functions.update",
+  "cloudfunctions.operations.get",
+  "resourcemanager.projects.get",
+  "serviceusage.services.get",
+];
+/** The only thing that may become quiz-deployer. */
+const TRUST = `${POOL}/attribute.quiz_workflow/quiz-deploy`;
+const LOGIN = `${PROVIDERS}/gentryriggen-com-quiz`;
+const WIF = "roles/iam.workloadIdentityUser";
+const USER = "roles/iam.serviceAccountUser";
+const VARIABLES = `
+  gh variable set GCP_QUIZ_PROVIDER --body ${LOGIN} --repo GentryRiggen/gentryriggen.com
+  gh variable set GCP_QUIZ_SA --body ${DEPLOYER} --repo GentryRiggen/gentryriggen.com
+`;
 const UNSAFE =
   "NOT SAFE TO PUT THE FUNCTION LIVE: GitHub may already be able to replace it. See !!! above.";
 const LIMIT = 'resource.name=="projects/gentryriggen/databases/(default)"';
@@ -76,7 +95,7 @@ const before = (): Cloud => ({
         name: `${PROVIDERS}/gentryriggen-com-rollup`,
         state: "ACTIVE",
         attributeCondition:
-          "assertion.repository_id == '42' && assertion.ref == 'refs/heads/main' && assertion.job_workflow_ref == 'Someone/some.site/.github/workflows/hardpoint-rollup.yml@refs/heads/main'",
+          "assertion.repository_id == '27284395' && assertion.ref == 'refs/heads/main' && assertion.event_name in ['schedule', 'workflow_dispatch'] && assertion.job_workflow_ref == 'GentryRiggen/gentryriggen.com/.github/workflows/hardpoint-rollup.yml@refs/heads/main'",
         attributeMapping: {
           "google.subject": "assertion.sub",
           "attribute.workflow": "'hardpoint-rollup'",
@@ -85,7 +104,7 @@ const before = (): Cloud => ({
       {
         name: `${PROVIDERS}/site`,
         state: "ACTIVE",
-        attributeCondition: "assertion.repository_id == '42'",
+        attributeCondition: "assertion.repository_id == '27284395'",
         attributeMapping: { "google.subject": "assertion.sub" },
       },
     ],
@@ -132,6 +151,20 @@ const finished = (change: (cloud: Cloud) => void = () => {}) =>
     cloud.secret!.versions.push({ state: "ENABLED" });
     cloud.policy.bindings = cloud.policy.bindings.filter(
       (b) => b.condition || !b.members.includes(ROLLUP)
+    );
+    change(cloud);
+  });
+
+/** ... and as it was before GitHub could deploy: all of it but that. */
+const byHandOnly = (change: (cloud: Cloud) => void = () => {}) =>
+  finished((cloud) => {
+    delete cloud.accounts[DEPLOYER];
+    for (const email of [API, BUILD])
+      cloud.accounts[email].policy.bindings = [];
+    cloud.roles = {};
+    cloud.pools = before().pools;
+    cloud.policy.bindings = cloud.policy.bindings.filter(
+      (b) => b.role !== ROLE
     );
     change(cloud);
   });
@@ -268,19 +301,60 @@ describe("cloud-setup.sh", () => {
       `serviceAccount:${API}`,
     ]);
     expect(members(applied.secret!.policy)).toEqual([`serviceAccount:${API}`]);
-    // Not even to the accounts themselves, and nothing was made for GitHub.
-    for (const { policy } of Object.values(applied.accounts))
-      expect(policy.bindings).toEqual([]);
+    // GitHub's account: its role, and running code as the other two.
+    expect(grantsOf(applied, DEPLOYER)).toEqual([
+      `project: ${ROLE}`,
+      `${API}: ${USER}`,
+      `${BUILD}: ${USER}`,
+    ]);
+    expect([...applied.roles[ROLE].permissions!].sort()).toEqual(MAY);
+    expect(MAY.join()).not.toMatch(
+      /create|delete|IamPolicy|sourceCodeGet|secret|storage|datastore|list/
+    );
+    expect(applied.accounts[DEPLOYER].policy.bindings).toEqual([
+      { role: WIF, members: [TRUST] },
+    ]);
+    for (const email of [API, BUILD])
+      expect(members(applied.accounts[email].policy)).toEqual([
+        `serviceAccount:${DEPLOYER}`,
+      ]);
     expect(Object.keys(applied.accounts)).toEqual([
       ...Object.keys(before().accounts),
       API,
       BUILD,
+      DEPLOYER,
     ]);
-    expect(applied.roles).toEqual({});
-    expect(applied.pools).toEqual(before().pools);
-    expect(first.writes.join("\n")).not.toMatch(
-      /workload|roles create|deployer|serviceAccountUser/i
+  });
+
+  it("makes a login for one workflow on main, and touches no other", () => {
+    const [login, ...rest] = applied.pools.github.filter(
+      ({ name }) => !before().pools.github.some((p) => p.name === name)
     );
+    expect(rest).toEqual([]);
+    expect({
+      ...applied.pools,
+      github: applied.pools.github.slice(0, 2),
+    }).toEqual(before().pools);
+    const file =
+      "GentryRiggen/gentryriggen.com/.github/workflows/quiz-deploy.yml@refs/heads/main";
+    expect(login).toEqual({
+      name: LOGIN,
+      state: "ACTIVE",
+      oidc: { issuerUri: "https://token.actions.githubusercontent.com" },
+      attributeCondition: [
+        "assertion.repository_id == '27284395'",
+        "assertion.repository == 'GentryRiggen/gentryriggen.com'",
+        "assertion.ref == 'refs/heads/main'",
+        `assertion.workflow_ref == '${file}'`,
+        `assertion.job_workflow_ref == '${file}'`,
+        "assertion.event_name in ['push', 'workflow_dispatch']",
+        "assertion.runner_environment == 'github-hosted'",
+      ].join(" && "),
+      attributeMapping: {
+        "google.subject": "'quiz-deploy-run:' + assertion.run_id",
+        "attribute.quiz_workflow": "'quiz-deploy'",
+      },
+    });
   });
 
   it("makes exactly these changes to an empty project, and no other", () => {
@@ -302,14 +376,17 @@ describe("cloud-setup.sh", () => {
         .replace(/(--lifecycle-file=)\S+/, "$1FILE")
     );
     expect(said).toEqual([
-      "services enable cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com logging.googleapis.com secretmanager.googleapis.com iamcredentials.googleapis.com",
+      "services enable cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com logging.googleapis.com secretmanager.googleapis.com iamcredentials.googleapis.com sts.googleapis.com",
       "firestore databases create --database=quiz --location=nam5 --type=firestore-native --edition=standard --delete-protection",
       "iam service-accounts create quiz-api --display-name=Quiz function",
       "iam service-accounts create quiz-build --display-name=Quiz function builds",
+      "iam service-accounts create quiz-deployer --display-name=Quiz deploys from GitHub",
       give(project, API, "datastore.user", quizOnly),
       give(project, BUILD, "logging.logWriter"),
       give(project, BUILD, "artifactregistry.writer"),
       give(project, BUILD, "storage.objectViewer", sourceOnly),
+      `iam roles create quizFunctionDeployer --title=Quiz: deploy its function --stage=GA --permissions=${MAY.join()}`,
+      `${project} --member=serviceAccount:${DEPLOYER} --role=${ROLE} --condition=None`,
       "storage buckets create gs://gentryriggen-quiz-audio --location=US --uniform-bucket-level-access --public-access-prevention --soft-delete-duration=0 --lifecycle-file=FILE",
       takeOff("projectEditor", "legacyBucketOwner"),
       takeOff("projectViewer", "legacyBucketReader"),
@@ -321,6 +398,12 @@ describe("cloud-setup.sh", () => {
         API,
         "secretmanager.secretAccessor"
       ),
+      ...[API, BUILD].map(
+        (email) =>
+          `iam service-accounts add-iam-policy-binding ${email} --member=serviceAccount:${DEPLOYER} --role=${USER} --condition=None`
+      ),
+      `iam workload-identity-pools providers create-oidc gentryriggen-com-quiz --workload-identity-pool=github --location=global --issuer-uri=https://token.actions.githubusercontent.com --attribute-condition=${applied.pools.github[2].attributeCondition} --attribute-mapping=google.subject='quiz-deploy-run:' + assertion.run_id,attribute.quiz_workflow='quiz-deploy'`,
+      `iam service-accounts add-iam-policy-binding ${DEPLOYER} --member=${TRUST} --role=${WIF} --condition=None`,
       `${project} --member=${ROLLUP} --role=roles/datastore.user --condition=expression=${LIMIT},title=default-database-only`,
     ]);
   });
@@ -350,6 +433,67 @@ describe("cloud-setup.sh", () => {
     expect(done.out).toContain("All OK.");
     expect(done.out).not.toMatch(/^(MISSING|WRONG)/m);
     expect(done.code).toBe(0);
+    for (const { out } of [first, again, check, done])
+      expect(out).toContain(VARIABLES);
+  });
+
+  it("adds only GitHub's part to a project that was set up by hand", async () => {
+    const cloud = byHandOnly((c) => {
+      c.functions = [
+        {
+          name: "projects/gentryriggen/locations/us-central1/functions/quiz",
+          updateTime: "2027-01-02T03:04:05Z",
+          state: "ACTIVE",
+          serviceConfig: { serviceAccountEmail: API },
+          buildConfig: {},
+        },
+      ];
+      // A new account isn't known everywhere at once.
+      const late = (on: string) =>
+        `add-iam-policy-binding ${on} --member=serviceAccount:${DEPLOYER}`;
+      c.fail = { [late("gentryriggen")]: 3, [late(API)]: 2, [late(BUILD)]: 1 };
+      c.fail[`service-accounts describe ${DEPLOYER}`] = 2;
+    });
+    const was = await run(copyOf(cloud), "--check");
+    expect(was.out).toContain("7 to apply, 0 for you, 0 to look into");
+    expect(was.out).not.toMatch(/gh variable|^WRONG/m);
+    expect(was.code).toBe(1);
+
+    const { code, out, writes } = await apply(cloud);
+    expect(code).toBe(0);
+    expect(out).toContain(VARIABLES);
+    expect(out).toContain("Nothing left to do here");
+    expect(out).not.toMatch(/BY HAND|Your step|lock-rollup/);
+    expect(writes).toHaveLength(7);
+    expect(writes.join("\n")).not.toMatch(/remove|datastore|secret|storage/);
+    const plain = (c: Cloud) => {
+      const all = copyOf({ ...c, fail: {}, functions: [] });
+      all.policy.bindings.sort((a, b) =>
+        JSON.stringify(a) < JSON.stringify(b) ? -1 : 1
+      );
+      return all;
+    };
+    expect(plain(cloud)).toEqual(plain(finished()));
+    const check = await run(cloud, "--check");
+    expect(check.out).toContain("\nAll OK.\n");
+    expect(check.code).toBe(0);
+  });
+
+  it("looks again when what it just made isn't listed yet", async () => {
+    const cloud = byHandOnly();
+    // The last change is made, and the next look at the role says it isn't there.
+    cloud.meanwhile = [
+      `add-iam-policy-binding ${DEPLOYER}`,
+      (c) => {
+        const role = c.roles[ROLE];
+        delete c.roles[ROLE];
+        c.meanwhile = ["iam roles list", (d) => (d.roles[ROLE] = role)];
+      },
+    ];
+    const { code, out } = await apply(cloud);
+    expect(out.split("CHECKING")[1]).not.toMatch(/^(MISSING|WRONG)/m);
+    expect(cloud.meanwhile).toBeUndefined();
+    expect(code).toBe(0);
   });
 
   it("changes nothing without a typed yes", async () => {
@@ -383,7 +527,7 @@ describe("cloud-setup.sh", () => {
       check(before()),
     ]);
     expect(mended.code).toBe(0);
-    for (const email of [API, BUILD])
+    for (const email of [API, BUILD, DEPLOYER])
       expect(grantsOf(half, email)).toEqual(grantsOf(applied, email));
   });
 
@@ -453,7 +597,6 @@ describe("cloud-setup.sh", () => {
   it("says WRONG for each thing that isn't as it should be, and leaves it", async () => {
     const give = (policy: Policy, role: string, email: string) =>
       policy.bindings.push({ role, members: [`serviceAccount:${email}`] });
-    const user = "roles/iam.serviceAccountUser";
     // All at once: none hides another.
     const messy = finished((c) => {
       c.databases[0].deleteProtectionState = "DELETE_PROTECTION_DISABLED";
@@ -464,9 +607,9 @@ describe("cloud-setup.sh", () => {
       c.bucket!.meta.softDeletePolicy.retentionDurationSeconds = "604800";
       give(c.bucket!.policy, "roles/storage.objectViewer", BUILD);
       give(c.secret!.policy, "roles/secretmanager.secretAccessor", SITE);
-      give(c.accounts[API].policy, user, SITE);
-      give(c.accounts[BUILD].policy, user, COMPUTE);
-      give(c.accounts[COMPUTE].policy, user, BUILD);
+      give(c.accounts[API].policy, USER, SITE);
+      give(c.accounts[BUILD].policy, USER, COMPUTE);
+      give(c.accounts[COMPUTE].policy, USER, BUILD);
     });
     const all = await apply(messy);
     expect(wrong(all.out)).toEqual([
@@ -478,76 +621,263 @@ describe("cloud-setup.sh", () => {
       "bucket gentryriggen-quiz-audio",
       "bucket gentryriggen-quiz-audio: who gets in: more access than expected",
       "secret QUIZ_OPENROUTER_KEY: who gets in: more access than expected",
-      "account quiz-api: nobody else may use it",
-      "account quiz-build: nobody else may use it",
+      "account quiz-api: only quiz-deployer may run code as it: more access than expected",
+      "account quiz-build: only quiz-deployer may run code as it: more access than expected",
       "quiz accounts: no use of any other account",
     ]);
     expect(all.code).toBe(1);
     expect(all.writes).toEqual([]);
   });
 
-  it("calls anything made for GitHub WRONG, and never touches it", async () => {
-    const login = (change: object) => ({
-      ...before().pools.github[1],
-      name: `${PROVIDERS}/x`,
-      ...change,
-    });
-    const role = "projects/gentryriggen/roles/quizFunctionDeployer";
-    const account = { policy: { bindings: [] } };
-    const cases: Case[] = [
-      ["account", (c) => (c.accounts[`quiz-deployer@${DOMAIN}`] = account)],
+  it("says WRONG for anything of GitHub's way in that differs, and leaves it", async () => {
+    const mine = (c: Cloud) => c.pools.github[2];
+    const site = (c: Cloud) => c.pools.github[1];
+    const deployer = (c: Cloud) => c.accounts[DEPLOYER];
+    const oidc = (more: object) => (c: Cloud) =>
+      Object.assign(mine(c).oidc!, more);
+    const condition = (from: string, to: string) => (c: Cloud) => {
+      const now = mine(c).attributeCondition;
+      expect(now).toContain(from);
+      mine(c).attributeCondition = now.replace(from, to);
+    };
+    const give =
+      (policy: (c: Cloud) => Policy, role: string, member: string) =>
+      (c: Cloud) =>
+        policy(c).bindings.push({ role, members: [member] });
+    const project = (c: Cloud) => c.policy;
+    const its = (c: Cloud) => deployer(c).policy;
+    const member = `serviceAccount:${DEPLOYER}`;
+    const EVERY_ACCOUNT =
+      "principalSet://cloudresourcemanager.googleapis.com/projects/123/type/ServiceAccount";
+    const extra = "more access than expected";
+    const account = "account quiz-deployer";
+    const role = "role quizFunctionDeployer";
+    const login = "GitHub login gentryriggen-com-quiz";
+    const trust = `${account}: only that login may become it: ${extra}`;
+    const other = "GitHub: no other login naming the quiz";
+    const pool = "GitHub login: pool";
+    const cases: [string, string[], (c: Cloud) => void][] = [
+      ["a key", [account], (c) => (deployer(c).keys = [{}])],
+      ["switched off", [account], (c) => (deployer(c).disabled = true)],
       [
-        "account, switched off",
+        "a permission too many",
+        [role],
         (c) =>
-          (c.accounts[`quiz-deployer@${DOMAIN}`] = {
-            ...account,
-            disabled: true,
+          c.roles[ROLE].permissions!.push("cloudfunctions.functions.delete"),
+      ],
+      ["a permission too few", [role], (c) => c.roles[ROLE].permissions!.pop()],
+      ["role deleted", [role], (c) => (c.roles[ROLE].deleted = true)],
+      ["role disabled", [role], (c) => (c.roles[ROLE].stage = "DISABLED")],
+      [
+        "another role on the project",
+        [`${account}: project roles: ${extra}`],
+        give(project, "roles/browser", member),
+      ],
+      [
+        "its role under a condition",
+        [`${account}: project roles: ${extra}`],
+        (c) =>
+          (c.policy.bindings.find((b) => b.role === ROLE)!.condition = {
+            expression: "request.time < x",
+            title: "t",
           }),
       ],
-      ["role", (c) => (c.roles[role] = {})],
       [
-        "login by name",
-        (c) =>
-          c.pools.github.push(
-            login({ name: `${PROVIDERS}/gentryriggen-com-quiz` })
-          ),
+        "a way into the bucket",
+        [`bucket gentryriggen-quiz-audio: who gets in: ${extra}`],
+        give((c) => c.bucket!.policy, "roles/storage.objectViewer", member),
       ],
       [
-        "login by condition, in another pool",
+        "a way to the key",
+        [`secret QUIZ_OPENROUTER_KEY: who gets in: ${extra}`],
+        give((c) => c.secret!.policy, "roles/secretmanager.viewer", member),
+      ],
+      [
+        "more than running code as quiz-api",
+        [`account quiz-api: only quiz-deployer may run code as it: ${extra}`],
+        give(
+          (c) => c.accounts[API].policy,
+          "roles/iam.serviceAccountTokenCreator",
+          member
+        ),
+      ],
+      [
+        "a role for every account at once",
+        ["quiz accounts: nothing given to every account at once"],
+        give(project, "roles/browser", EVERY_ACCOUNT),
+      ],
+      [
+        "an account for every account at once",
+        ["quiz accounts: nothing given to every account at once"],
+        give((c) => c.accounts[SITE].policy, USER, EVERY_ACCOUNT),
+      ],
+      [
+        "another account",
+        ["quiz accounts: no use of any other account"],
+        give((c) => c.accounts[SITE].policy, USER, member),
+      ],
+      [
+        "the site's login",
+        [trust],
+        give(its, WIF, `${POOL}/attribute.repository/x`),
+      ],
+      [
+        "the roll-up's login",
+        [trust],
+        give(its, WIF, `${POOL}/attribute.workflow/hardpoint-rollup`),
+      ],
+      [
+        "the site's account",
+        [trust],
+        give(its, USER, `serviceAccount:${SITE}`),
+      ],
+      ["another role for the login", [trust], give(its, USER, TRUST)],
+      [
+        "the trust, under a condition",
+        [trust],
+        (c) => (its(c).bindings[0].condition = { expression: "x", title: "t" }),
+      ],
+      [
+        "another pool",
+        [trust],
+        give(its, WIF, TRUST.replace("github", "other")),
+      ],
+      ["the whole pool", [login], give(its, WIF, `${POOL}/*`)],
+      [
+        "a run's subject",
+        [login],
+        give(its, WIF, `${POOL}/subject/quiz-deploy-run:1`),
+      ],
+      [
+        "the word trusted elsewhere",
+        [login],
+        give((c) => c.accounts[SITE].policy, WIF, TRUST),
+      ],
+      [
+        "the word on the project",
+        [login],
+        give(project, "roles/browser", TRUST),
+      ],
+      [
+        "another login with the word",
+        [login],
+        (c) => {
+          // Not "quiz" anywhere else, but the attribute alone names it.
+          site(c).attributeMapping["attribute.quiz_workflow"] =
+            "assertion.actor";
+        },
+      ],
+      ["login off", [login], (c) => (mine(c).disabled = true)],
+      ["login deleted", [login], (c) => (mine(c).state = "DELETED")],
+      ["issuer", [login], oidc({ issuerUri: "https://example.com" })],
+      ["audience", [login], oidc({ allowedAudiences: ["x"] })],
+      ["keys of its own", [login], oidc({ jwksJson: "{}" })],
+      ["other branch", [login], condition("heads/main'", "heads/dev'")],
+      ["other file", [login], condition("quiz-deploy.yml", "ci.yml")],
+      ["other event", [login], condition("'push'", "'pull_request'")],
+      [
+        "other machines",
+        [login],
+        condition(" && assertion.runner_environment == 'github-hosted'", ""),
+      ],
+      [
+        "mapping",
+        [login],
+        (c) => (mine(c).attributeMapping["google.subject"] = "assertion.sub"),
+      ],
+      [
+        "mapping more",
+        [login],
+        (c) => (mine(c).attributeMapping["attribute.workflow"] = "'x'"),
+      ],
+      [
+        "another login, by name",
+        [other],
+        (c) => c.pools.github.push({ ...site(c), name: `${PROVIDERS}/quiz2` }),
+      ],
+      [
+        "ours, in another pool",
+        [other],
         (c) =>
           (c.pools.other = [
-            login({ attributeCondition: "a == 'x/Quiz-api.yml'" }),
+            { ...mine(c), name: LOGIN.replace("github", "other") },
           ]),
       ],
       [
-        "login by mapping",
-        (c) =>
-          c.pools.github.push(
-            login({ attributeMapping: { "attribute.quiz_workflow": "'x'" } })
-          ),
+        "another login, by condition",
+        [other],
+        (c) => (site(c).attributeCondition += " || 'x/Quiz-api.yml' == 'y'"),
+      ],
+      [
+        "the roll-up's login is for another repository",
+        [pool, other],
+        (c) => {
+          const rollup = c.pools.github[0];
+          rollup.attributeCondition = rollup.attributeCondition.replace(
+            "272",
+            "273"
+          );
+        },
+      ],
+      [
+        "... or by another name",
+        [pool, other],
+        (c) => {
+          const rollup = c.pools.github[0];
+          rollup.attributeCondition = rollup.attributeCondition.replace(
+            "Gentry",
+            "Sentry"
+          );
+        },
+      ],
+      [
+        "the roll-up's login is off",
+        [pool, other],
+        (c) => (c.pools.github[0].state = "DELETED"),
       ],
     ];
-    await expectAll(
-      cases,
-      async (change) => {
-        const { code, out, writes } = await apply(finished(change));
-        return { code, writes, wrong: wrong(out) };
-      },
-      {
-        code: 1,
-        writes: [],
-        wrong: [
-          "GitHub: no quiz-deployer, no role for it, no login naming the quiz",
-        ],
-      }
+    const found = await Promise.all(
+      cases.map(async ([name, , change]) => {
+        const { out, code, writes } = await run(finished(change), "--check");
+        // Attributes called quiz_workflow name the quiz as well.
+        const said = wrong(out).filter(
+          (s) => s !== other || !name.endsWith("with the word")
+        );
+        return [name, said, code, writes, out.includes("All OK")];
+      })
     );
-    const gone = finished((c) => {
-      c.roles[role] = { deleted: true };
-      c.pools.github.push(login({ name: "x/quiz", state: "DELETED" }));
+    expect(found).toEqual(
+      cases.map(([name, said]) => [name, said, 1, [], false])
+    );
+    // --apply leaves them all as they are. (A grant that only holds under a
+    // condition is missing without it, so that one it would add.)
+    const messy = finished((c) => {
+      for (const [name, , change] of cases)
+        if (!/condition|other|another/.test(name)) change(c);
     });
-    const none = finished((c) => (c.pools = {}));
-    const fine = [gone, none].map((cloud) => run(cloud, "--check"));
-    for (const { code } of await Promise.all(fine)) expect(code).toBe(0);
+    const was = copyOf(messy);
+    const { code, writes } = await apply(messy);
+    expect({ code, writes }).toEqual({ code: 1, writes: [] });
+    expect(copyOf(messy)).toEqual(was);
+  });
+
+  it("isn't troubled by what was deleted, but never makes a login without a pool", async () => {
+    const gone = finished((c) => {
+      c.roles["projects/gentryriggen/roles/quizOld"] = { deleted: true };
+      c.pools.github.push({
+        ...before().pools.github[1],
+        name: "x/quiz",
+        state: "DELETED",
+      });
+    });
+    const none = byHandOnly((c) => (c.pools = {}));
+    const [fine, lost] = await Promise.all([run(gone, "--check"), apply(none)]);
+    expect(fine.code).toBe(0);
+    expect(wrong(lost.out)).toContain("GitHub login: pool");
+    expect(lost.code).toBe(1);
+    expect(none.pools).toEqual({});
+    expect(none.accounts[DEPLOYER].policy.bindings).toEqual([]);
+    expect(lost.out).not.toContain("gh variable");
   });
 
   it("copes with the IAM API being off", async () => {
@@ -559,18 +889,22 @@ describe("cloud-setup.sh", () => {
     ]);
     expect(check.out).not.toContain("STOPPED");
     expect(check.out).toContain("not known until the IAM API is on");
-    expect(made.code).toBe(0);
+    // The login can't be planned blind, so that takes a second go.
+    expect(made.out).toContain("--apply once more");
+    expect(made.out).toContain("still to apply");
+    expect(made.code).toBe(1);
     expect(grantsOf(off, API)).toEqual(grantsOf(applied, API));
+    expect((await apply(off)).code).toBe(0);
+    expect(off.pools).toEqual(applied.pools);
   });
 
   it("warns when a GitHub login could already deploy or act as quiz-api", async () => {
     const trust = (c: Cloud, on: string, member: string, role: string) =>
       c.accounts[on].policy.bindings.push({ role, members: [member] });
-    const wif = "roles/iam.workloadIdentityUser";
     const known = (change: (c: Cloud) => void) =>
       finished((c) => {
-        trust(c, SITE, `${POOL}/attribute.repository/x`, wif);
-        trust(c, ROLLUP.split(":")[1], `${POOL}/attribute.workflow/y`, wif);
+        trust(c, SITE, `${POOL}/attribute.repository/x`, WIF);
+        trust(c, ROLLUP.split(":")[1], `${POOL}/attribute.workflow/y`, WIF);
         change(c);
       });
     const hold = (c: Cloud, role: string, member = `serviceAccount:${SITE}`) =>
@@ -637,11 +971,11 @@ describe("cloud-setup.sh", () => {
           "roles/iam.serviceAccountTokenCreator"
         )
       ),
-      ask((c) => hold(c, "roles/run.admin", `${POOL}/*`)),
+      ask((c) => hold(c, "roles/run.admin", `${POOL}/attribute.a/b`)),
       ask((c) =>
         [...becoming, ...notBecoming].forEach((role, i) => {
           c.accounts[`n${i}.`] = { policy: { bindings: [] } };
-          trust(c, `n${i}.`, `${POOL}/*`, role);
+          trust(c, `n${i}.`, `${POOL}/attribute.a/b`, role);
           hold(c, "roles/run.admin", `serviceAccount:n${i}.`);
         })
       ),
@@ -665,9 +999,29 @@ describe("cloud-setup.sh", () => {
       expect(become).not.toContain(`  n${becoming.length + i}.:`)
     );
 
+    // The quiz's own is left out only by being itself: whatever else gets to
+    // quiz-deployer is loud.
+    expect(calm).toContain(
+      "Left out: .github/workflows/quiz-deploy.yml on main"
+    );
+    expect(calm).not.toContain("quiz_workflow");
+    const { out } = await run(
+      known((c) =>
+        trust(
+          c,
+          DEPLOYER,
+          `serviceAccount:${SITE}`,
+          "roles/iam.serviceAccountTokenCreator"
+        )
+      ),
+      "--check"
+    );
+    expect(out).toContain(`  ${DEPLOYER}: !! ${ROLE} (custom: look inside)`);
+    expect(out).toContain(`And ${UNSAFE}`);
+
     // Through another account, and with no account at all.
     expect(hop).toContain(`${COMPUTE}: !! roles/editor`);
-    expect(direct).toContain(`${POOL}/*: !! roles/run.admin`);
+    expect(direct).toContain(`${POOL}/attribute.a/b: !! roles/run.admin`);
   });
 
   it("isn't All OK while a build trigger could replace the quiz", async () => {

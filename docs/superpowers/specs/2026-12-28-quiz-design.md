@@ -291,9 +291,15 @@ Phone /dunno/parent ─┘  admin token   │
   `lib/quiz/`, tested without a network. The server decides everything;
   the iPad only shows what it is sent, and is never sent an answer in advance.
 - All data sits under a family id. There is one family now.
-- The function runs and is built as its own two service accounts. **The parent deploys
-  it by hand** from Cloud Shell, from a named commit on `main`. GitHub gets no access
-  to deploy it, so a change to a workflow can't reach the recordings or the key.
+- The function runs and is built as its own two service accounts. **A change on
+  `main` goes live by itself** once its tests pass: one workflow
+  (`.github/workflows/quiz-deploy.yml`) signs in as a third account. The parent
+  accepts that whoever can change `main` could, through it, reach the recordings, the
+  quiz's database and the key, and replace any function in the project with code that runs as the quiz's, read every function's source, and perhaps be handed what players save or a new sign-in's email.
+  Google can't narrow it to one function. The first deploy, and going back to an older version,
+  are the parent's, by hand.
+- The pages go live from the same push, a few minutes before or after. So the function
+  and the page each work with the other one version old.
 - Limits: 300 answers a day per family (reaching it ends the round as sent), 45 seconds and 3 MB a recording, 2 server instances, and a spending cap on the OpenRouter key.
 
 ## Safeguards
@@ -302,6 +308,9 @@ Phone /dunno/parent ─┘  admin token   │
 - Claude gets no name, age, voice or id from us: only the question and the words, with the children's names taken out. Something else personal said out loud would still be in those words. Anthropic keeps API data for up to 30 days for this model, and OpenRouter's prompt logging stays off. If Google's speech model is used, it does not log audio unless asked to; we don't ask.
 - No analytics on these pages, no child's words in logs, and no open chat. Google's own
   request logs hold random ids and timing, and no words.
+- **An accepted risk**: whoever can change `main` can, by that workflow, reach the
+  recordings, the quiz's database and the OpenRouter key. No other branch, pull request
+  or workflow can, and GitHub holds no Google key that could be copied.
 - Dunno speaks only with a voice that is on the device, as an online one would be sent
   what it reads, names included. With no such voice it is silent, and the words are on
   the screen.

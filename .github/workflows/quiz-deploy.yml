@@ -1,0 +1,97 @@
+name: Dunno goes live
+
+# A change on main to Dunno's function goes live by itself, once its tests pass.
+#
+# THE OWNER HAS ACCEPTED THIS RISK: whoever can change main can, through this file,
+# reach the children's recordings, the quiz database and the OpenRouter key.
+# scripts/quiz/cloud-setup.sh says all that its account can do.
+#
+# Its Google login (Workload Identity provider gentryriggen-com-quiz, service account
+# quiz-deployer) accepts only this file, on main, started by a push or by hand, on
+# GitHub's own machines: renaming the file breaks it. This log is PUBLIC.
+#
+# The same push may also put new pages live (ci.yml), and nothing puts the two in
+# order: either can be a few minutes ahead. So the function must always work with the
+# page one version old, and the page with the function one version old.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "functions/quiz/**"
+      - "lib/quiz/**"
+      - "scripts/quiz/deploy.sh"
+      - ".github/workflows/quiz-deploy.yml"
+      - ".github/workflows/quiz-tests.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time, tests included, and never stopped half way: two at once could finish
+# in the wrong order and leave the older code live. Without queue: max, a run started
+# again by hand would throw out a newer one that was waiting.
+concurrency:
+  group: quiz-deploy
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  tests:
+    name: 🎙️ Tests
+    permissions:
+      contents: read
+    uses: ./.github/workflows/quiz-tests.yml
+
+  deploy:
+    name: 🚀 Put it live
+    needs: tests
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Usually under ten. gcloud gives up waiting for Google by itself after 30.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    # No npm, node, cache or artifact here, and nothing from the repository but
+    # deploy.sh: this job can sign in to Google. Google builds the function.
+    steps:
+      # All of main's history: deploy.sh compares with what is live, and with main now.
+      - name: 📥 Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 🔑 The Google login is set
+        env:
+          GCP_QUIZ_PROVIDER: ${{ vars.GCP_QUIZ_PROVIDER }}
+          GCP_QUIZ_SA: ${{ vars.GCP_QUIZ_SA }}
+        run: |
+          missing=0
+          if ! [[ $GCP_QUIZ_PROVIDER =~ ^projects/[0-9]+/locations/global/workloadIdentityPools/[a-z0-9-]+/providers/gentryriggen-com-quiz$ ]]; then
+            echo "::error::The GCP_QUIZ_PROVIDER repository variable is missing or malformed. scripts/quiz/cloud-setup.sh --check prints it."
+            missing=1
+          fi
+          if ! [[ $GCP_QUIZ_SA =~ ^quiz-deployer@[a-z0-9-]+\.iam\.gserviceaccount\.com$ ]]; then
+            echo "::error::The GCP_QUIZ_SA repository variable is missing or malformed. scripts/quiz/cloud-setup.sh --check prints it."
+            missing=1
+          fi
+          exit $missing
+
+      # The version whose source quiz-deployer's permissions were read from. Before
+      # raising it, read it again (cloud-setup.sh, DEPLOY_PERMISSIONS).
+      - name: ☁️ Setup gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          version: "591.0.0"
+
+      - name: 🔐 Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_QUIZ_PROVIDER }}
+          service_account: ${{ vars.GCP_QUIZ_SA }}
+
+      - name: 🚀 Deploy, and check that it is live and closed to strangers
+        env:
+          COMMIT: ${{ github.sha }}
+        run: bash scripts/quiz/deploy.sh --from-github "$COMMIT"

@@ -1,10 +1,10 @@
 name: Dunno's function
 
-# Tests only. The function holds children's recordings, so GitHub never deploys
-# it and has no way to: no id-token, no secrets, no Google login here, ever. The
-# owner puts it live by hand (scripts/quiz/deploy.sh).
+# Tests only: no id-token, no secrets, no Google login here, ever. A pull request runs
+# this. So does quiz-deploy.yml, on main, before it puts the function live.
 
 on:
+  workflow_call:
   pull_request:
     paths:
       - "functions/quiz/**"
@@ -17,8 +17,10 @@ on:
 permissions:
   contents: read
 
+# A name of its own: called from quiz-deploy.yml, github.workflow is the CALLER's name,
+# and sharing the caller's group would have the two wait for, or stop, each other.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: quiz-tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -36,6 +38,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      # Caches stop here: the job that deploys restores none. A pull request can't
+      # write one that main reads (GitHub keeps them apart by branch).
       - name: 💾 Cache the emulator and the speech model
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
