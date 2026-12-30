@@ -227,7 +227,7 @@ export default function Controls({
             className="absolute inset-0 origin-bottom bg-[#f2571a] transition-transform duration-100 ease-linear"
           />
           <span
-            className={`${DISPLAY} relative text-2xl text-white [-webkit-text-stroke:5px_#12343b] [paint-order:stroke_fill] sm:text-3xl`}
+            className={`${DISPLAY} relative text-2xl text-white [-webkit-text-stroke:5px_#12343b] [paint-order:stroke_fill] sm:text-3xl short:text-xl`}
           >
             TURBO
           </span>

@@ -40,7 +40,7 @@ import {
   type Session,
 } from "@/lib/tides-out/session";
 import type { World } from "@/lib/tides-out/world";
-import { canyonMid } from "@/lib/tides-out/world";
+import { canyonFloor, canyonMid } from "@/lib/tides-out/world";
 import { Pose } from "./buggy";
 import { Crowd, Shoal } from "./crowd";
 import type { Specks } from "./fx";
@@ -471,22 +471,30 @@ export class SeaScene {
     if (this.wave && run) {
       const x = run.waveX - 7;
       const mid = canyonMid(world.sea, x);
-      this.wave.set(t, x, mid, (canyonMid(world.sea, x + 20) - mid) / 20);
+      this.wave.set(
+        t,
+        x,
+        mid,
+        (canyonMid(world.sea, x + 20) - mid) / 20,
+        canyonFloor(x)
+      );
       if (Math.abs(x - d.x) < 260)
-        for (let i = 0; i < 2; i += 1)
+        for (let i = 0; i < 4; i += 1) {
+          const isMist = i > 1;
           this.specks.add({
-            kind: Math.random() < 0.5 ? "dust" : "drop",
+            kind: isMist ? "dust" : "drop",
             x: x + 13 + 4 * Math.random(),
             y: world.ground(x + 13, mid) + WAVE_H * (0.2 + 0.8 * Math.random()),
             z: mid + (Math.random() - 0.5) * 78,
             vx: 38 + 20 * Math.random(),
             vy: 8 * Math.random(),
-            size: Math.random() < 0.5 ? 6 : 1.4,
+            size: isMist ? 7 + 5 * Math.random() : 0.6 + 0.7 * Math.random(),
             life: 0.9,
             fall: 24,
             grow: 1,
             color: this.spray,
           });
+        }
     }
     const p = s.ping;
     u.uPing.value.set(p.x, p.z, p.r, p.r < 0 ? 0 : Math.max(0, 1 - p.r / 240));
@@ -628,7 +636,8 @@ export class SeaScene {
       const left = run.limit - run.t;
       if (run.carried > 0 || left < 30) {
         this.light(0, TEAL, world.home.x, world.home.z, t);
-        point(world.home.x, world.home.z);
+        if (Math.hypot(d.x - world.home.x, d.z - world.home.z) > world.home.r)
+          point(world.home.x, world.home.z);
       }
     }
     if (isOn && run.kind === "race") {
@@ -694,7 +703,17 @@ export class SeaScene {
       });
       if (world.pool && run.tank.length > 0) {
         this.light(0, TEAL, world.pool.x, world.pool.z, t);
-        if (run.tank.length >= 4) point(world.pool.x, world.pool.z);
+        if (run.tank.length >= 4 || run.puddles.every((p) => p.fish < 0))
+          point(world.pool.x, world.pool.z);
+      }
+      if (isOn && !this.goal) {
+        let near = Infinity;
+        for (const p of run.puddles) {
+          const far = Math.hypot(p.x - d.x, p.z - d.z);
+          if (p.fish < 0 || far > near) continue;
+          near = far;
+          point(p.x, p.z);
+        }
       }
     }
     if (isOn && run.kind === "hunt") {
@@ -826,11 +845,14 @@ function beamMaterial(color: Color): ShaderMaterial {
     vertexShader: `varying vec2 vU;
 varying vec3 vN2;
 varying vec3 vE;
+varying float vFade;
 void main() {
   vU = uv;
   vec4 e = modelViewMatrix * vec4(position, 1.0);
   vN2 = normalMatrix * normal;
   vE = -e.xyz;
+  // Standing in it, the whole screen would be its colour.
+  vFade = smoothstep(16.0, 60.0, distance(cameraPosition.xz, modelMatrix[3].xz));
   gl_Position = projectionMatrix * e;
 }`,
     fragmentShader: `uniform vec3 uColor;
@@ -838,11 +860,12 @@ uniform float uTime;
 varying vec2 vU;
 varying vec3 vN2;
 varying vec3 vE;
+varying float vFade;
 void main() {
   float soft = pow(abs(dot(normalize(vN2), normalize(vE))), 1.6);
   float up = pow(1.0 - vU.y, 1.7);
   float run = 0.8 + 0.2 * sin(vU.y * 26.0 - uTime * 3.0);
-  gl_FragColor = vec4(uColor * soft * up * run * 0.2, 1.0);
+  gl_FragColor = vec4(uColor * soft * up * run * 0.2 * vFade, 1.0);
   #include <colorspace_fragment>
 }`,
   });

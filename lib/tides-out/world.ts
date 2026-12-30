@@ -295,6 +295,9 @@ export const canyonMid = (sea: SeaSpec, x: number) => {
   );
 };
 
+/** How high the canyon's floor has climbed, bumps aside. */
+export const canyonFloor = (x: number) => 14 * smooth(0, CANYON_L, x);
+
 export function makeCanyon(id: SeaId, seed: number): World {
   const sea = SEAS[id];
   const c = sea.canyon;
@@ -321,7 +324,7 @@ export function makeCanyon(id: SeaId, seed: number): World {
     const off = z - mid(x);
     const wide = CANYON_HALF + 7 * (noise(x / 60, 3) - 0.5);
     let y =
-      14 * smooth(0, CANYON_L, x) +
+      canyonFloor(x) +
       c.bumps * 5 * (fbm(x / 34, z / 34) - 0.45) * smooth(40, 120, x) +
       // The floor curls up at the sides.
       7 * smooth(wide * 0.45, wide, Math.abs(off));

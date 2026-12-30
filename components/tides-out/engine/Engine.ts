@@ -5,6 +5,7 @@ import {
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
+  Quaternion,
   Vector3,
   WebGLRenderer,
   type Texture,
@@ -39,7 +40,12 @@ import {
   type Session,
   type SessionEvent,
 } from "@/lib/tides-out/session";
-import { canyonMid, makeCanyon, makeSea } from "@/lib/tides-out/world";
+import {
+  canyonFloor,
+  canyonMid,
+  makeCanyon,
+  makeSea,
+} from "@/lib/tides-out/world";
 import { Buggy } from "./buggy";
 import { Shoal } from "./crowd";
 import { Specks, Tracks } from "./fx";
@@ -47,7 +53,7 @@ import { noiseTexture } from "./noise";
 import { arrowGeometry, SeaScene } from "./SeaScene";
 import { Stock } from "./stock";
 import { chainLink } from "./chain";
-import { WAVE_H } from "./water";
+import { waveTop } from "./water";
 
 export type Stage = "title" | "drain" | "drive" | "garage";
 
@@ -72,6 +78,9 @@ const PARK = { x: 306, z: 0 };
 const EYE = new Vector3();
 const AT = new Vector3();
 const WAY = new Vector3();
+const LEAN = new Vector3();
+const UP = new Vector3(0, 1, 0);
+const SPIN = new Quaternion();
 const DUSTY = new Color();
 const GOLD = new Color(0xffd05a);
 const PEARL = new Color(0xfff6ec);
@@ -87,6 +96,9 @@ export class Engine {
   /** Set for one step by the horn. */
   private isPing = false;
   isCalm = false;
+  /** A result is up, at the side of a wide screen. */
+  hasCard = false;
+  private aside = 0;
   /** For the numbers on the posts. */
   font = "sans-serif";
   isPaused = false;
@@ -104,6 +116,7 @@ export class Engine {
   private readonly noise: Texture;
   private readonly tracks = new Tracks(0x2a1c10);
   private readonly arrow: Mesh;
+  private arrowYaw = 0;
   private readonly chain: Shoal;
   private progress: Progress = newProgress();
   private camYaw = Math.PI;
@@ -476,11 +489,12 @@ export class Engine {
       // Up on top of it, all the way home.
       const { sea } = view.world;
       run.waveX = Math.min(run.waveX + 34 * STEP, 2440);
-      const x = run.waveX + 3;
-      const y = view.world.ground(x, canyonMid(sea, x)) + WAVE_H * 0.93;
+      const x = run.waveX - 4;
+      const y =
+        canyonFloor(x) + waveTop(t, d.z - canyonMid(sea, run.waveX - 7)) + 0.6;
       d.x += (x - d.x) * k;
       d.z += (canyonMid(sea, x) + 10 * Math.sin(t * 0.7) - d.z) * k;
-      d.y += (y + 1.5 * Math.sin(t * 2.1) - d.y) * k;
+      d.y += (y - d.y) * ease(9, STEP);
       d.yaw += 0.5 * Math.sin(t * 0.6) * STEP;
       d.vx = 34;
       d.vz = 0;
@@ -616,18 +630,20 @@ export class Engine {
     const ice = this.view.world.ice(d.x, d.z);
     const many = isWet ? 60 : d.slide > 9 ? 70 : pace > 30 ? 26 : 9;
     if (Math.random() > many * dt) return;
+    // Chips of ice.
+    const isChip = ice > 0.5 && Math.random() < 0.6;
     const c = Math.cos(d.yaw);
     const s = Math.sin(d.yaw);
     const side = Math.random() < 0.5 ? -2.4 : 2.4;
     this.specks.add({
-      kind: isWet || (ice > 0.5 && Math.random() < 0.6) ? "drop" : "dust",
+      kind: isWet || isChip ? "drop" : "dust",
       x: d.x - c * 3.2 - s * side,
       y: d.y + 0.6 + (isWet ? d.depth : 0),
       z: d.z - s * 3.2 + c * side,
       vx: -d.vx * 0.12 + (Math.random() - 0.5) * 8,
       vy: isWet ? 14 + 8 * Math.random() : 3 + 3 * Math.random(),
       vz: -d.vz * 0.12 + (Math.random() - 0.5) * 8,
-      size: isWet ? 1.3 : 2.4 + 1.6 * Math.random(),
+      size: isWet ? 1.3 : isChip ? 0.7 : 2.4 + 1.6 * Math.random(),
       life: isWet ? 0.7 : 0.8,
       fall: isWet ? 40 : 2,
       grow: isWet ? 0 : 1.3,
@@ -813,8 +829,17 @@ export class Engine {
     this.arrow.visible = isOn;
     if (!isOn || !goal) return;
     const yaw = Math.atan2(goal.z - d.z, goal.x - d.x);
-    const was = -this.arrow.rotation.y;
-    this.arrow.rotation.y = -(was + turnTo(was, yaw) * ease(12, dt));
+    this.arrowYaw += turnTo(this.arrowYaw, yaw) * ease(12, dt);
+    // Leaning back to face whoever is driving: flat, it is only a line.
+    this.arrow.quaternion
+      .setFromAxisAngle(
+        LEAN.set(1, 0, 0)
+          .applyQuaternion(this.camera.quaternion)
+          .setY(0)
+          .normalize(),
+        0.75
+      )
+      .multiply(SPIN.setFromAxisAngle(UP, -this.arrowYaw));
     this.arrow.position.set(d.x, d.y + 10.5 + 0.4 * Math.sin(this.t * 5), d.z);
   }
 
@@ -872,7 +897,7 @@ export class Engine {
       const far = 30 + tall * 14;
       EYE.set(d.x + Math.cos(a) * far, d.y + 13, d.z + Math.sin(a) * far);
       AT.set(d.x, d.y + 1 - 5 * tall, d.z);
-      quick = 2.2;
+      quick = view.isAfloat && run.kind === "wave" ? 7 : 2.2;
     } else {
       this.camYaw +=
         turnTo(this.camYaw, d.yaw) *
@@ -911,6 +936,15 @@ export class Engine {
 
   render(): void {
     const { renderer: r, view, mirror } = this;
+    const { w: wide, h: high } = this.size;
+    // A card at the side: she stands in what is left.
+    const aside = this.hasCard && wide > high && wide >= 640 ? 0.18 : 0;
+    if (aside !== this.aside) {
+      this.aside = aside;
+      if (aside)
+        this.camera.setViewOffset(wide, high, wide * aside, 0, wide, high);
+      else this.camera.clearViewOffset();
+    }
     r.info.reset();
     r.render(view.scene, this.camera);
     if (!mirror || !view.world.isCanyon || this.stage !== "drive") return;

@@ -184,7 +184,8 @@ export default function TidesOut() {
           tell("Here comes the sea! Low ground floods first.");
           break;
         case "hurry":
-          if (kindOf(s.run!.id) === "treasure") tell("Get home!");
+          if (kindOf(s.run!.id) === "treasure" && s.run!.homeFor === 0)
+            tell("Get home!");
           break;
         case "bank":
           yell(`+${e.worth}`, "Safe at home!");
@@ -381,6 +382,11 @@ export default function TidesOut() {
     onHidden: () => engine.current?.stop(),
     onVisible: () => engine.current?.start(),
   });
+
+  const hasCard = ended !== null && stage === "drive";
+  useEffect(() => {
+    if (engine.current) engine.current.hasCard = hasCard;
+  }, [hasCard]);
 
   const hasMirror = run?.kind === "wave" && !ended;
   useEffect(() => {

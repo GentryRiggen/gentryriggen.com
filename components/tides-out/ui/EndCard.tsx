@@ -1,6 +1,6 @@
 import { Wrench } from "lucide-react";
 import type { JobId, SeaId } from "@/lib/tides-out/ids";
-import { jobOf } from "@/lib/tides-out/jobs";
+import { jobOf, kindOf } from "@/lib/tides-out/jobs";
 import type { RunEnd } from "@/lib/tides-out/session";
 import { SEAS } from "@/lib/tides-out/seas";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
@@ -46,7 +46,9 @@ export default function EndCard({
         ? "Nice driving!"
         : end.isWin
           ? "You did it!"
-          : "So close!";
+          : kindOf(id) === "wave"
+            ? "Splash!"
+            : "So close!";
   return (
     <div
       className={`pointer-events-none absolute inset-0 z-20 flex items-end justify-center sm:items-center sm:justify-end sm:pr-[max(1.5rem,env(safe-area-inset-right))] ${SAFE_BOTTOM} ${SAFE_SIDES}`}

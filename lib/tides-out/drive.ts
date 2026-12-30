@@ -281,11 +281,17 @@ export function stepDrive(
     const wet = clamp(d.depth, 0, 4);
     const isPushed = d.isTurbo || d.push > 0;
     const top = stats.top * (isPushed ? stats.turbo : 1) * (1 - 0.16 * wet);
-    const want = isPushed ? top : top * gas;
-    const quick = want > speed ? (isPushed ? 2.6 : 1.9) : 1.5;
+    let cx = speed > 0.5 ? d.vx / speed : cos;
+    let cz = speed > 0.5 ? d.vz / speed : sin;
+    // Thrown back off a rock, the wheels first have to stop her.
+    const isBack = cx * cos + cz * sin < -0.1;
+    const want = isBack ? 0 : isPushed ? top : top * gas;
+    const quick = isBack ? 6 : want > speed ? (isPushed ? 2.6 : 1.9) : 1.5;
     let v = speed + (want - speed) * ease(quick * (1 - 0.55 * ice), dt);
-    const cx = speed > 0.5 ? d.vx / speed : cos;
-    const cz = speed > 0.5 ? d.vz / speed : sin;
+    if (isBack && v < 8 && gas > 0.05) {
+      cx = cos;
+      cz = sin;
+    }
     v -= track.slope(d.x, d.z, cx, cz) * G * 0.42 * stats.drag * dt;
     v = Math.max(0, v);
     // The wheels slide: she goes where she was going, for a bit.

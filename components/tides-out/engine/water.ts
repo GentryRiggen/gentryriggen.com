@@ -199,10 +199,20 @@ export function makeSeaWater(look: SeaLook, shared: WaterShared): Sea {
 
 /** How tall the wave stands. */
 export const WAVE_H = 34;
+/** How high its back is behind the lip, over the ground: as WAVE_VERT has it. */
+export function waveTop(t: number, aside: number): number {
+  const w = (aside / 105) * 9;
+  return (
+    WAVE_H *
+    1.03 *
+    (1 + 0.1 * Math.sin(w * 1.6 + t * 1.7) + 0.05 * Math.sin(w * 3.7 + t * 3))
+  );
+}
 
 const WAVE_VERT = /* glsl */ `
 uniform float uFront;
 uniform vec2 uMid;
+uniform float uFloor;
 uniform float uTime;
 attribute vec2 way;
 varying vec3 vP;
@@ -212,9 +222,9 @@ void main() {
   vec3 p = position;
   float w = way.x * 9.0;
   // No two bits of it break together.
-  float lag = 5.0 * sin(w * 1.7 + uTime * 1.3) + 3.0 * sin(w * 3.9 - uTime * 2.1);
-  float tall = 1.0 + 0.1 * sin(w * 2.3 + uTime * 1.7) + 0.05 * sin(w * 7.0 + uTime * 3.0);
-  p.y *= tall;
+  float lag = 5.0 * sin(w * 1.3 + uTime * 1.3) + 2.5 * sin(w * 2.9 - uTime * 2.1);
+  float tall = 1.0 + 0.1 * sin(w * 1.6 + uTime * 1.7) + 0.05 * sin(w * 3.7 + uTime * 3.0);
+  p.y = p.y * tall + uFloor;
   p.x += uFront + lag * smoothstep(0.0, 0.4, way.y) - 7.0 * way.x * way.x * way.y;
   p.z += uMid.x + p.x * 0.0 + (p.x - uFront) * uMid.y;
   vP = p;
@@ -229,6 +239,8 @@ varying vec3 vN;
 void main() {
   float far = distance(cameraPosition, vP);
   float v = vUv2.y;
+  // Its foot runs out in tongues.
+  if (v < 0.17 * texture2D(uNoise, vec2(vP.z * 0.03, uTime * 0.12)).r * 1.7) discard;
   // Up the face it goes, and over.
   vec2 q = vec2(vP.z * 0.02, v * 0.9 - uTime * 0.55);
   vec4 a = texture2D(uNoise, q);
@@ -250,7 +262,7 @@ void main() {
 
 export interface Wave {
   mesh: Mesh;
-  set(t: number, x: number, mid: number, lean: number): void;
+  set(t: number, x: number, mid: number, lean: number, floor: number): void;
   dispose(): void;
 }
 
@@ -276,7 +288,7 @@ export function makeWave(look: SeaLook, shared: WaterShared): Wave {
     [-900, 0.84],
   ];
   const LIP = 9;
-  const WIDE = 44;
+  const WIDE = 90;
   const HALF = 105;
   const n = side.length;
   const p = new Float32Array((WIDE + 1) * n * 3);
@@ -302,6 +314,7 @@ export function makeWave(look: SeaLook, shared: WaterShared): Wave {
       ...uniformsOf(look, shared),
       uFront: { value: 0 },
       uMid: { value: [0, 0] },
+      uFloor: { value: 0 },
     },
     vertexShader: WAVE_VERT,
     fragmentShader: WAVE_FRAG,
@@ -311,7 +324,8 @@ export function makeWave(look: SeaLook, shared: WaterShared): Wave {
   mesh.frustumCulled = false;
   return {
     mesh,
-    set(t, x, mid, lean) {
+    set(t, x, mid, lean, floor) {
+      m.uniforms.uFloor.value = floor;
       m.uniforms.uTime.value = t;
       m.uniforms.uFront.value = x;
       m.uniforms.uMid.value = [mid, lean];

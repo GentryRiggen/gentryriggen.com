@@ -23,7 +23,12 @@ import { canyonMid, makeCanyon, makeSea } from "../world";
  */
 export function play(
   id: JobId,
-  { seed = 0.4, skill = 1, level = 0 } = {}
+  {
+    seed = 0.4,
+    skill = 1,
+    level = 0,
+    watch = (() => {}) as (s: Session, i: SessionInput) => void,
+  } = {}
 ): { end: RunEnd; seconds: number; s: Session } {
   const sea = seaOf(id);
   const world =
@@ -36,7 +41,9 @@ export function play(
   const most = (jobOf(id).limit + 10) / STEP;
   let i = 0;
   while (!s.run!.end && i < most) {
-    stepSession(s, think(s, skill));
+    const input = think(s, skill);
+    stepSession(s, input);
+    watch(s, input);
     i += 1;
   }
   if (!s.run!.end) throw new Error(`${id} never ended`);
@@ -44,6 +51,11 @@ export function play(
 }
 
 type Spot = { x: number; z: number };
+/** The ramp the flying bot has in mind. */
+const plans = new WeakMap<
+  Session,
+  { k: Spot & { yaw: number }; isLined: boolean; since: number }
+>();
 const nearest = <T extends Spot>(s: Session, list: readonly T[]): T | null => {
   let best: T | null = null;
   let least = 1e9;
@@ -107,41 +119,37 @@ function think(s: Session, skill: number): SessionInput {
       break;
     }
     case "air": {
-      // Back and forth over the nearest ramp or spout ahead.
-      const lips = [
-        ...w.kickers.map((k) => ({
-          x: k.x,
-          z: k.z,
-          yaw: k.yaw,
-        })),
-      ];
-      const ahead = lips.filter((k) => {
-        const back = {
-          x: k.x - Math.cos(k.yaw) * 30,
-          z: k.z - Math.sin(k.yaw) * 30,
-        };
-        return Math.hypot(back.x - d.x, back.z - d.z) > 6;
+      // Lines up a run at a ramp, hits it, and looks for the next.
+      const back = (k: { x: number; z: number; yaw: number }) => ({
+        x: k.x - Math.cos(k.yaw) * 48,
+        z: k.z - Math.sin(k.yaw) * 48,
       });
-      const k = nearest(
-        s,
-        ahead.map((r) => ({
-          ...r,
-          x: r.x - Math.cos(r.yaw) * 30,
-          z: r.z - Math.sin(r.yaw) * 30,
-        }))
-      )!;
-      const on = nearest(s, lips)!;
-      const isLined =
-        Math.hypot(on.x - d.x, on.z - d.z) < 42 &&
-        Math.abs(turnTo(d.yaw, on.yaw)) < 0.6;
-      const spout = nearest(s, w.spouts);
-      to = isLined
-        ? { x: on.x + Math.cos(on.yaw) * 20, z: on.z + Math.sin(on.yaw) * 20 }
-        : spout &&
-            Math.hypot(spout.x - d.x, spout.z - d.z) <
-              Math.hypot(k.x - d.x, k.z - d.z)
-          ? spout
-          : k;
+      let p = plans.get(s);
+      if (!p || run.t - p.since > 7) {
+        const k = nearest(
+          s,
+          w.kickers
+            .filter((o) => !p || o.x !== p.k.x || o.z !== p.k.z)
+            .map((o) => ({ ...back(o), k: o }))
+        )!.k;
+        p = { k, isLined: false, since: run.t };
+        plans.set(s, p);
+      }
+      const from = back(p.k);
+      if (!p.isLined && Math.hypot(from.x - d.x, from.z - d.z) < 14) {
+        p.isLined = true;
+        p.since = run.t - 2;
+      }
+      if (p.isLined && d.isAir && d.air > 0.3) {
+        plans.delete(s);
+        plans.set(s, { ...p, since: -99 });
+      }
+      to = p.isLined
+        ? {
+            x: p.k.x + Math.cos(p.k.yaw) * 25,
+            z: p.k.z + Math.sin(p.k.yaw) * 25,
+          }
+        : from;
       break;
     }
     case "chase":

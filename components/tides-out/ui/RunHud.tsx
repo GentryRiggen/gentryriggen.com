@@ -112,7 +112,7 @@ export default function RunHud({ view }: { view: RunView }) {
         {view.kind !== "wave" && (
           <span
             data-testid="clock"
-            className={`${CHIP} ${view.isHurry ? "bg-[#d8430c] text-white" : ""}`}
+            className={`${CHIP} ${view.isHurry ? "!bg-[#d8430c] !text-white" : ""}`}
           >
             {clock}
           </span>

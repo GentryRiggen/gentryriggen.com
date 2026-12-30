@@ -28,7 +28,7 @@ export default function Title({ sea, heaves, isReady, onPull }: TitleProps) {
         <Stripes className="mt-3 ml-2 w-48 -rotate-3 sm:w-80" />
       </div>
       {!isPulled && (
-        <div className="flex flex-col items-center gap-3 pb-3 sm:pb-8">
+        <div className="flex flex-col items-center gap-3 pb-3 sm:pb-8 short:items-end short:gap-2 short:pb-2">
           <p
             className={`${DISPLAY} rounded-full bg-[#12343b] px-5 py-1 text-xl text-[#fff3dc] sm:text-2xl`}
           >
@@ -40,7 +40,7 @@ export default function Title({ sea, heaves, isReady, onPull }: TitleProps) {
             testId="pull"
             onClick={onPull}
             isOff={!isReady}
-            className="min-w-[17rem] !text-4xl sm:!min-h-24 sm:min-w-[24rem] sm:!text-5xl"
+            className="min-w-[17rem] !text-4xl sm:!min-h-24 sm:min-w-[24rem] sm:!text-5xl short:!min-h-16 short:min-w-0 short:!text-3xl"
           >
             {SHOUTS[Math.min(2, heaves)]}
           </Push>

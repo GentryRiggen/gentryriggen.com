@@ -184,7 +184,7 @@ export function newSession(
   return s;
 }
 
-const driveAt = (w: World, p: { x: number; z: number; yaw: number }) =>
+export const driveAt = (w: World, p: { x: number; z: number; yaw: number }) =>
   newDrive(p.x, w.ground(p.x, p.z), p.z, p.yaw);
 
 const itemAt = (
@@ -510,7 +510,7 @@ export const tideAt = (t: number, limit: number) =>
 
 /** How quick the wave is, `t` seconds in. */
 export const waveV = (sea: number, t: number) =>
-  38 + sea * 2.6 + (9 + sea * 1.2) * smooth(0, 40, t);
+  37 + sea * 2 + (8 + sea * 1.1) * smooth(0, 45, t);
 
 export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
   const events: SessionEvent[] = [];
@@ -877,6 +877,8 @@ const STEPS: Readonly<Record<JobKind, StepJob>> = {
       }
     }
     t.push = Math.max(0, t.push);
+    // He gets out of puff, so anybody catches him in the end.
+    o.top = jobOf(run.id).tops![0] * (1.06 - 0.36 * smooth(10, 85, run.t));
     stepOther(s, o);
     if (o.stuck > 2.2) {
       const [x, z] =
@@ -918,9 +920,10 @@ const STEPS: Readonly<Record<JobKind, StepJob>> = {
   wave(s, run, driven, events) {
     const { drive: d, world: w } = s;
     const gap = d.x - run.waveX;
-    // It never drops far behind: you can always hear it.
-    run.waveX +=
-      waveV(w.sea.canyon.wave, run.t) * (gap > 150 ? 1.35 : 1) * STEP;
+    // It never drops far behind: you can always hear it. And on her very
+    // bumper it holds off a little: close is the fun of it.
+    const pull = gap > 150 ? 1.35 : 1 - 0.2 * smooth(48, 12, gap);
+    run.waveX += waveV(w.sea.canyon.wave, run.t) * pull * STEP;
     const done = clamp(d.x / (CANYON_L - 24), 0, 1);
     if (d.x > CANYON_L - 24 && Math.abs(d.z) < 60) {
       const score = 100 + run.pearls;
@@ -940,7 +943,10 @@ const STEPS: Readonly<Record<JobKind, StepJob>> = {
       stars: 0,
       score: Math.min(99, pct),
       isWin: false,
-      how: `Splash! You got ${pct}% of the way home.`,
+      how:
+        pct > 0
+          ? `Splash! You got ${pct}% of the way home.`
+          : "Splash! Go, go, go as soon as it says so.",
     });
   },
 };

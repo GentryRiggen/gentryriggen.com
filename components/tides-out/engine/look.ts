@@ -143,7 +143,7 @@ export const LOOKS: Readonly<Record<SeaId, SeaLook>> = {
     sunPower: 1.25,
     sky: 0x4b7fb0,
     floor: 0x123244,
-    skyPower: 0.85,
+    skyPower: 1.5,
     haze: 0.0026,
     clouds: 0.1,
     night: 1,
@@ -158,6 +158,6 @@ export const LOOKS: Readonly<Record<SeaId, SeaLook>> = {
     embers: 0,
     shallow: 0x1f7f92,
     deep: 0x04182c,
-    exposure: 1.25,
+    exposure: 1.42,
   },
 };
