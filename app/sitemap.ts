@@ -29,12 +29,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
-      url: "https://gentryriggen.com/flamelings",
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
       url: "https://gentryriggen.com/shipwreck",
       lastModified: new Date(),
       changeFrequency: "monthly",
@@ -54,12 +48,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "https://gentryriggen.com/bug-safari",
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: "https://gentryriggen.com/ever-onward",
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.8,

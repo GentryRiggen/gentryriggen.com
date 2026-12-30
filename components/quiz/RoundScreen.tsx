@@ -43,8 +43,6 @@ interface RoundScreenProps {
   round: RoundStore;
   color: KidColor;
   onLeave: () => void;
-  /** Something of the grown-up's is under it, at the bottom of the screen. */
-  hasBarBelow?: boolean;
 }
 
 const EDGES =
@@ -492,7 +490,6 @@ export default function RoundScreen({
   round,
   color,
   onLeave,
-  hasBarBelow = false,
 }: RoundScreenProps) {
   const state = useSyncExternalStore(round.subscribe, round.get, round.get);
   const { view, phase } = state;
@@ -510,9 +507,7 @@ export default function RoundScreen({
   }, [round]);
 
   return (
-    <div
-      className={`flex h-full flex-col ${hasBarBelow ? "pb-3" : SAFE_BOTTOM} ${SAFE_TOP}`}
-    >
+    <div className={`flex h-full flex-col ${SAFE_BOTTOM} ${SAFE_TOP}`}>
       <header className={`flex shrink-0 items-center justify-between ${EDGES}`}>
         <Dots total={view.total} index={view.index} color={color} />
         <button

@@ -10,7 +10,7 @@ const IS_ENABLED_BY_DEFAULT =
   process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_E2E !== "1";
 
 interface UpdateCheckOptions {
-  /** The deployed `{ version, build }` file, e.g. "/ever-onward/version.json". */
+  /** The deployed `{ version, build }` file, e.g. "/shipwreck/version.json". */
   versionUrl: string;
   /**
    * The game's release version this page is running (its `<GAME>_VERSION`).

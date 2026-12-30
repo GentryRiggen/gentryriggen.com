@@ -16,7 +16,7 @@ import {
   documentsUrl,
   int,
 } from "../leaderboard/client";
-import { type CloudSlug, isCloudSlug } from "./games";
+import { type CloudSlug, type SavedSlug, isCloudSlug } from "./games";
 import { patiently } from "./link";
 
 export interface CloudSave {
@@ -76,7 +76,7 @@ const bearer = (session: AuthSession) => ({
 const fetchOf = (deps: ClientDeps) =>
   patiently(deps.fetchImpl ?? ((...args) => fetch(...args)));
 
-const docPath = (session: AuthSession, slug: CloudSlug) =>
+const docPath = (session: AuthSession, slug: SavedSlug) =>
   `players/${session.uid}/saves/${slug}`;
 
 type Fields = Record<
@@ -184,7 +184,7 @@ export async function writeCloudSave(
 /** Deletes every game's save (a missing one is no failure). */
 export async function deleteCloudSaves(
   session: AuthSession,
-  slugs: readonly CloudSlug[],
+  slugs: readonly SavedSlug[],
   deps: ClientDeps = {}
 ): Promise<boolean> {
   try {

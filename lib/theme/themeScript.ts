@@ -7,12 +7,6 @@ const TERM_THEME_TABLE = JSON.stringify(
   Object.fromEntries(TERMINAL_THEMES.map((t) => [t.id, [t.mode, t.page]]))
 );
 
-/** Ever Onward's status bar: the top bar's slate, in light and dark alike. */
-export const EVER_ONWARD_THEME_COLOR = "#020617";
-
-/** Flamelings' status bar: the night-purple of its home-screen icon. */
-export const FLAMELINGS_THEME_COLOR = "#2a1a4a";
-
 /** Wingworks' status bar: the sky blue of its home-screen icon. */
 export const WINGWORKS_THEME_COLOR = "#9fd6f2";
 
@@ -32,29 +26,10 @@ export const HARDPOINT_THEME_COLOR = "#000000";
 export const SHIPWRECK_THEME_COLOR = "#05080f";
 
 /**
- * True on /ever-onward and its pages, which are always dark, so the site's
- * light/dark theme-color must not apply there. Plain string checks (no
- * regex): the same test is inlined in THEME_SCRIPT, where escapes are easy
- * to lose.
+ * True on /wingworks and its pages (always its own sky blue). Plain string
+ * checks (no regex): the same test is inlined in THEME_SCRIPT, where escapes
+ * are easy to lose.
  */
-export function isEverOnwardPath(p: string): boolean {
-  return (
-    p === "/ever-onward" ||
-    p === "/ever-onward.html" ||
-    p.indexOf("/ever-onward/") === 0
-  );
-}
-
-/** True on /flamelings and its pages (always its own purple). */
-export function isFlamelingsPath(p: string): boolean {
-  return (
-    p === "/flamelings" ||
-    p === "/flamelings.html" ||
-    p.indexOf("/flamelings/") === 0
-  );
-}
-
-/** True on /wingworks and its pages (always its own sky blue). */
 export function isWingworksPath(p: string): boolean {
   return (
     p === "/wingworks" ||
@@ -113,8 +88,6 @@ export function isHardpointPath(p: string): boolean {
  * as a haze over a dark game.
  */
 export function fixedThemeColor(p: string): string | null {
-  if (isEverOnwardPath(p)) return EVER_ONWARD_THEME_COLOR;
-  if (isFlamelingsPath(p)) return FLAMELINGS_THEME_COLOR;
   if (isShipwreckPath(p)) return SHIPWRECK_THEME_COLOR;
   if (isHardpointPath(p)) return HARDPOINT_THEME_COLOR;
   if (isWingworksPath(p)) return WINGWORKS_THEME_COLOR;
@@ -153,8 +126,6 @@ export const THEME_SCRIPT = `
     termTheme = null;
   }
   var home = p === '/' || p === '/index.html';
-  var eo = p === '/ever-onward' || p === '/ever-onward.html' || p.indexOf('/ever-onward/') === 0;
-  var fl = p === '/flamelings' || p === '/flamelings.html' || p.indexOf('/flamelings/') === 0;
   var sw = p === '/shipwreck' || p === '/shipwreck.html' || p.indexOf('/shipwreck/') === 0;
   var hp = p === '/hardpoint' || p === '/hardpoint.html' || p.indexOf('/hardpoint/') === 0;
   var ww = p === '/wingworks' || p === '/wingworks.html' || p.indexOf('/wingworks/') === 0;
@@ -164,7 +135,7 @@ export const THEME_SCRIPT = `
   // The root layout's theme-color can come before a page's own (the order is
   // up to the build), and Safari uses the first one, so set it either way.
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', eo ? '${EVER_ONWARD_THEME_COLOR}' : fl ? '${FLAMELINGS_THEME_COLOR}' : sw ? '${SHIPWRECK_THEME_COLOR}' : hp ? '${HARDPOINT_THEME_COLOR}' : ww ? '${WINGWORKS_THEME_COLOR}' : bs ? '${BUG_SAFARI_THEME_COLOR}' : du ? '${DUNNO_THEME_COLOR}' : dp ? (theme === 'dark' ? '${DUNNO_PARENT_THEME_COLORS.dark}' : '${DUNNO_PARENT_THEME_COLORS.light}') : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
+    themeColorMeta.setAttribute('content', sw ? '${SHIPWRECK_THEME_COLOR}' : hp ? '${HARDPOINT_THEME_COLOR}' : ww ? '${WINGWORKS_THEME_COLOR}' : bs ? '${BUG_SAFARI_THEME_COLOR}' : du ? '${DUNNO_THEME_COLOR}' : dp ? (theme === 'dark' ? '${DUNNO_PARENT_THEME_COLORS.dark}' : '${DUNNO_PARENT_THEME_COLORS.light}') : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
   }
 })();
 `;

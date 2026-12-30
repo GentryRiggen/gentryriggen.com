@@ -596,8 +596,8 @@ describe("one sign-in for every game", () => {
   it("takes up a sign-in made in another game, and its game goes up", async () => {
     const computer = await new Device().use();
     await computer.play(3);
-    // Signed in from Flamelings, say: the site's sign-in, not Hardpoint's.
-    expect(await site.askForLink(EMAIL, "flamelings")).toBe("ok");
+    // Signed in from Planet Smasher, say: the site's sign-in, not Hardpoint's.
+    expect(await site.askForLink(EMAIL, "planet-smasher")).toBe("ok");
     const { code } = server.mail[server.mail.length - 1];
     expect(await site.signInHere(EMAIL, code)).toBe("ok");
     await accountSettled();
@@ -621,7 +621,7 @@ describe("one sign-in for every game", () => {
     await computer.play(3);
     await computer.signIn();
     computer.putDown();
-    // Signed out in Flamelings: the site's keys go, Hardpoint's record stays
+    // Signed out in Planet Smasher: the site's keys go, Hardpoint's record stays
     // with no email, and a deck the account shared is still marked up here.
     const uid = server.uidOf(EMAIL);
     delete computer.stored[PLAYER_AUTH_KEY];
@@ -644,7 +644,7 @@ describe("one sign-in for every game", () => {
     const computer = await new Device().use();
     await computer.play(3);
     await computer.signIn();
-    server.playerSaves.set(`${server.uidOf(EMAIL)}/flamelings`, {
+    server.playerSaves.set(`${server.uidOf(EMAIL)}/planet-smasher`, {
       data: "{}",
       rev: 1,
       build: 1,

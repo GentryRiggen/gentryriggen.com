@@ -1,6 +1,6 @@
 ---
 name: game-release-review
-description: Use before shipping any change to a game (Ship Builder, Plane Builder, Planet Smasher, Ever Onward, Flamelings or a new one): walks docs/games/foundation.md against the diff and checks it on iPad, pinned-app insets, audio, multi-tab, compat and updates.
+description: Use before shipping any change to a game (Ship Builder, Plane Builder, Planet Smasher, Shipwreck, Hardpoint, Wingworks, Bug Safari, Dunno or a new one): walks docs/games/foundation.md against the diff and checks it on iPad, pinned-app insets, audio, multi-tab, compat and updates.
 ---
 
 # Game release review
@@ -63,7 +63,7 @@ Versions page lists it.
 
 ## 6. Does it play well?
 
-Walk "Play rules" in the foundation for what the diff changes: play it (or drive
+Walk "Play rules" (and "Feel rules", if things hit each other) in the foundation for what the diff changes: play it (or drive
 it through e2e), count the taps from the end of a try to the next one, and check
 the "Never" list. Gaps in rules 1-8 are findings, not blockers; a broken "Never"
 in a children's game blocks the release unless Gentry has accepted it. If a row

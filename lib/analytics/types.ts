@@ -3,8 +3,6 @@ export type Site =
   | "ship-builder"
   | "plane-builder"
   | "planet-smasher"
-  | "ever-onward"
-  | "flamelings"
   | "shipwreck"
   | "bug-safari";
 export const SITES: readonly Site[] = [
@@ -12,8 +10,6 @@ export const SITES: readonly Site[] = [
   "ship-builder",
   "plane-builder",
   "planet-smasher",
-  "ever-onward",
-  "flamelings",
   "shipwreck",
   "bug-safari",
 ];

@@ -9,11 +9,9 @@
 export const ACCOUNT_GAMES = [
   "hardpoint",
   "shipwreck",
-  "flamelings",
   "ship-builder",
   "plane-builder",
   "planet-smasher",
-  "ever-onward",
   "bug-safari",
 ] as const;
 
@@ -35,13 +33,17 @@ export const isCloudSlug = (v: unknown): v is CloudSlug =>
 export const GAME_NAMES: Record<AccountGame, string> = {
   hardpoint: "Hardpoint",
   shipwreck: "Shipwreck",
-  flamelings: "Flamelings",
   "ship-builder": "Ship Builder",
   "plane-builder": "Plane Builder",
   "planet-smasher": "Planet Smasher",
-  "ever-onward": "Ever Onward",
   "bug-safari": "Bug Safari",
 };
+
+/** Games that are gone. Nothing syncs, but deleting an account erases them. */
+export const RETIRED_SLUGS = ["flamelings", "ever-onward"] as const;
+
+/** Any slug a save may still sit under in the cloud. */
+export type SavedSlug = CloudSlug | (typeof RETIRED_SLUGS)[number];
 
 /** Where a game lives: the only places a sign-in ever returns to. */
 export const gamePath = (game: AccountGame): string => `/${game}`;

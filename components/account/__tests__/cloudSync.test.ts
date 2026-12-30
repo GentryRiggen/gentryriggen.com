@@ -342,9 +342,9 @@ describe("one game on two devices", () => {
     await tablet.signIn();
     const uid = server.uidOf(EMAIL)!;
     window.localStorage.setItem(`gr:backup:${uid}:planet-smasher`, "[]");
-    window.localStorage.setItem(`gr:backup:${uid}:flamelings`, "[]");
-    window.localStorage.setItem("gr:backup:someone:planet-smasher", "[]");
-    window.localStorage.setItem(ownerKey("flamelings"), "someone");
+    window.localStorage.setItem(`gr:backup:${uid}:bug-safari`, "[]");
+    window.localStorage.setItem("gr:backup:someone:bug-safari", "[]");
+    window.localStorage.setItem(ownerKey("bug-safari"), "someone");
     window.localStorage.setItem(ownerKey("hardpoint"), uid);
     expect(window.localStorage.getItem(ownerKey(game.slug))).toBe(uid);
     expect(await deleteAccount()).toBe("ok");
@@ -352,8 +352,8 @@ describe("one game on two devices", () => {
     expect(left.filter((k) => k.includes(uid))).toEqual([]);
     expect(window.localStorage.getItem(ownerKey(game.slug))).toBeNull();
     expect(window.localStorage.getItem(ownerKey("hardpoint"))).toBeNull();
-    expect(window.localStorage.getItem(ownerKey("flamelings"))).toBe("someone");
-    expect(left).toContain("gr:backup:someone:planet-smasher");
+    expect(window.localStorage.getItem(ownerKey("bug-safari"))).toBe("someone");
+    expect(left).toContain("gr:backup:someone:bug-safari");
   });
 
   it("signs the other device out once the account is deleted", async () => {

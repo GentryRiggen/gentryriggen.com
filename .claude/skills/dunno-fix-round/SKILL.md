@@ -33,6 +33,9 @@ node scripts/quiz/report.mjs --hear    # only what is new since the last pass
 `--all` goes back over everything. "0 answers" means nothing new: say so, and
 offer `--all`. If the key is refused, say that; don't look for another way in.
 
+Notes the grown-up left while practising are separate: `dunno-feedback` pulls and
+fixes those. If `node scripts/quiz/read.mjs --notes` shows open ones, say so.
+
 ## 2. Read every answer
 
 Read `~/.config/dunno/report.txt` from start to end, not a sample. For each miss,

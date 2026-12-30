@@ -1,14 +1,15 @@
-import type { TryState } from "../../api";
+import type { AnswerRecord, Pretended, TryState, TryView } from "../../api";
 import type { Ask, Levels, Question } from "../../types";
 import type { Answer } from "../api";
 import {
-  createTryApi,
+  createPractice,
   isAtPart,
   jumpTo,
   newTry,
   partsOf,
   placeOfNow,
   rollOne,
+  sentBack,
   skipNow,
 } from "../parentTry";
 import { SKILL_IDS } from "../parentWords";
@@ -126,78 +127,155 @@ it("rolls one of the same subject and their grade, while there are any", () => {
   expect(roll(["old", "same", "math", "hard"])).toBeUndefined();
 });
 
-describe("what the children's screen talks to", () => {
-  const view = (turn: number) =>
-    ({ state: { ...newTry("t", ["a"]), turn }, round: { turn } }) as never;
-  const answer: Answer = {
-    clientId: "one",
+describe("what the children's app talks to", () => {
+  const over = (state: TryState): TryView => {
+    const at = placeOfNow(state);
+    return {
+      state,
+      round: {
+        id: state.id,
+        status: at < 0 ? "waiting" : "open",
+        total: state.items.length,
+        index: Math.max(0, at),
+        turn: state.turn,
+        ask: at < 0 ? null : { say: "q", isReadAloud: false, isTap: false },
+        readPassageToThem: false,
+        canType: true,
+        offerTyping: false,
+      },
+    };
+  };
+  const answer = (clientId: string): Answer => ({
+    clientId,
     turn: 0,
     wording: 0,
     thinkMs: null,
     given: { dontKnow: true },
-  };
-  const made = () => {
+  });
+  const yes = <T>(value: T) => ({ ok: true as const, value });
+  const setUp = () => {
     const api = {
-      tryShow: jest.fn(async () => ({ ok: true, value: view(5) }) as never),
-      tryAnswer: jest.fn(
-        async () =>
-          ({ ok: true, value: { ...(view(1) as object), heard: {} } }) as never
+      tryWarm: jest.fn(),
+      tryShow: jest.fn(async (state: TryState) => yes(over(state))),
+      tryAnswer: jest.fn(async (state: TryState, ..._sent: [Answer]) =>
+        yes({ ...over(skipNow(state)), heard: { id: "h" } as AnswerRecord })
       ),
-      tryPretend: jest.fn(
-        async () =>
-          ({
-            ok: true,
-            value: { ...(view(2) as object), heard: null },
-          }) as never
+      tryPretend: jest.fn(async (state: TryState, ..._sent: [Pretended]) =>
+        yes({ ...over(skipNow(state)), heard: null })
       ),
     };
-    const onMoved = jest.fn();
-    return { api, onMoved, mine: createTryApi(api, view(0), onMoved) };
+    const idsFor = jest.fn(async () => yes({ questionIds: ["a", "b"] }));
+    const kids = [
+      { id: "robin", name: "Robin", color: "teal" as const },
+      { id: "wren", name: "Wren", color: "red" as const },
+    ];
+    const practice = createPractice(api, kids, idsFor);
+    const begin = async () => {
+      const reply = await practice.quiz.start("robin");
+      if (!reply.ok) throw new Error(reply.why);
+      return reply.value.round.id;
+    };
+    const round = async (kidId = "robin") => {
+      const reply = await practice.quiz.round(kidId);
+      return reply.ok ? reply.value.round : undefined;
+    };
+    return { api, idsFor, practice, begin, round };
   };
 
-  it("sends each answer with where it has got to", async () => {
-    const { api, mine, onMoved } = made();
-    await mine.answer("t", answer);
-    expect(api.tryAnswer).toHaveBeenCalledWith(
-      expect.objectContaining({ turn: 0 }),
-      answer
-    );
-    expect(mine.state().turn).toBe(1);
-    expect(onMoved).toHaveBeenCalledTimes(1);
-    await mine.answer("t", { ...answer, clientId: "two" });
-    expect(api.tryAnswer).toHaveBeenLastCalledWith(
-      expect.objectContaining({ turn: 1 }),
-      expect.anything()
-    );
+  it("begins a round, comes back to it, and keeps the children apart", async () => {
+    const { practice, idsFor, begin, round } = setUp();
+    expect(await round()).toBeNull();
+    const id = await begin();
+    await practice.quiz.answer(id, answer("one"));
+    expect(await round()).toMatchObject({ id, index: 1 });
+    expect(await round("wren")).toBeNull();
+    await practice.quiz.start("robin");
+    expect(idsFor).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes to the grown-up, who sends some back or approves it", async () => {
+    const { practice, begin, round } = setUp();
+    const id = await begin();
+    await practice.quiz.answer(id, answer("one"));
+    await practice.quiz.answer(id, answer("two"));
+    expect(await round()).toMatchObject({ status: "waiting", ask: null });
+    expect(await practice.quiz.start("robin")).toMatchObject({
+      ok: false,
+      why: "waiting",
+    });
+    await practice.sendBack("robin");
+    expect(await round()).toMatchObject({ status: "redo", index: 0 });
+    practice.approve("robin");
+    expect(await round()).toMatchObject({ status: "approved" });
+    expect(await practice.quiz.start("robin")).toMatchObject({ ok: true });
+    expect(await round()).toMatchObject({ status: "open" });
   });
 
   it("pretends once, and again only if that very answer is sent again", async () => {
-    const { api, mine } = made();
-    mine.pretend("wrong");
+    const { api, practice, begin } = setUp();
+    const id = await begin();
+    practice.pretend("wrong");
     api.tryPretend.mockResolvedValueOnce({
       ok: false,
       why: "offline",
     } as never);
-    await expect(mine.answer("t", answer)).resolves.toEqual({
+    await expect(practice.quiz.answer(id, answer("one"))).resolves.toEqual({
       ok: false,
       why: "offline",
     });
-    await mine.answer("t", answer);
+    await practice.quiz.answer(id, answer("one"));
     expect(api.tryPretend).toHaveBeenCalledTimes(2);
-    await mine.answer("t", { ...answer, clientId: "two" });
+    expect(practice.get().robin?.last).toEqual({
+      heard: null,
+      pretended: "wrong",
+    });
+    await practice.quiz.answer(id, answer("two"));
     expect(api.tryPretend).toHaveBeenCalledTimes(2);
     expect(api.tryAnswer).toHaveBeenCalledTimes(1);
   });
 
-  it("gives up when the questions aren't there any more", async () => {
-    const { api, mine } = made();
-    api.tryShow.mockResolvedValueOnce({
+  it("keeps the last sound for a note, and only the last", async () => {
+    const { practice, begin } = setUp();
+    const id = await begin();
+    const wav = new Blob(["x"]);
+    await practice.quiz.answer(id, { ...answer("one"), given: { wav } });
+    expect(practice.get().robin?.clip).toBe(wav);
+    await practice.quiz.answer(id, answer("two"));
+    expect(practice.get().robin?.clip).toBeNull();
+    expect(practice.get().robin?.heard).toHaveLength(2);
+  });
+
+  it("begins again when the questions aren't there any more", async () => {
+    const { api, practice, begin, round } = setUp();
+    const id = await begin();
+    api.tryAnswer.mockResolvedValueOnce({
       ok: false,
       why: "no_questions",
     } as never);
-    await expect(mine.round("robin")).resolves.toEqual({
+    await expect(practice.quiz.answer(id, answer("one"))).resolves.toEqual({
       ok: false,
       why: "no_round",
     });
+    expect(await round()).toBeNull();
   });
+});
+
+it("sends back what wasn't known, or all of it", () => {
+  const start = newTry("t", ["a", "b"]);
+  const state: TryState = {
+    ...start,
+    items: [
+      { ...start.items[0], stage: { at: "done", result: "knew" } },
+      { ...start.items[1], stage: { at: "done", result: "learned" } },
+    ],
+  };
+  expect(sentBack(state).items).toEqual([
+    expect.objectContaining({
+      questionId: "b",
+      isRedo: true,
+      stage: { at: "ask", tries: 0 },
+    }),
+  ]);
+  const all = { ...state, items: [state.items[0]] };
+  expect(sentBack(all).items).toHaveLength(1);
 });

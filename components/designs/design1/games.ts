@@ -4,8 +4,6 @@
  */
 
 import { BUG_SAFARI_VERSION } from "@/lib/bug-safari/version";
-import { EVER_ONWARD_VERSION } from "@/lib/ever-onward/version";
-import { FLAMELINGS_VERSION } from "@/lib/flamelings/version";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import { PLANET_SMASHER_VERSION } from "@/lib/planet-smasher/version";
@@ -92,19 +90,6 @@ export const GAMES: readonly Game[] = [
     help: "Watch famous ships go down",
   },
   {
-    id: "flamelings",
-    name: "Flamelings",
-    emoji: "🔥",
-    tagline: "hatch, feed and dress a flame pet",
-    href: "/flamelings",
-    version: FLAMELINGS_VERSION,
-    command: "flamelings",
-    aliases: ["pets", "pet"],
-    blurb: "A little flame pet I made for my boys 🔥",
-    launch: "Lighting the egg...",
-    help: "Hatch a little flame pet",
-  },
-  {
     id: "planet-smasher",
     name: "Planet Smasher",
     emoji: "🌍",
@@ -116,21 +101,6 @@ export const GAMES: readonly Game[] = [
     blurb: "A planet-smashing game I made for my boys 🌍☄️",
     launch: "Launching the asteroids...",
     help: "Play my planet-smashing game",
-  },
-  {
-    id: "ever-onward",
-    name: "Ever Onward",
-    emoji: "💡",
-    tagline: "robots who take one job too far",
-    href: "/ever-onward",
-    version: EVER_ONWARD_VERSION,
-    command: "onward",
-    // machines and little-machines are the series' old names.
-    aliases: ["ever onward", "machines", "little-machines", "little machines"],
-    blurb:
-      "Ever Onward. A little series of incremental games about robots who take one job too far. 💡",
-    launch: "Lighting the lamp...",
-    help: "Play Ever Onward, my incremental games",
   },
   {
     id: "plane-builder",

@@ -19,12 +19,6 @@ describe("planes command", () => {
     }
   );
 
-  it("describes the series, not only the lighthouse", () => {
-    const result = getCommandResponse("onward", []);
-    render(<>{result.output}</>);
-    expect(screen.getByText(/series of incremental games/)).toBeInTheDocument();
-  });
-
   it("is listed in help", () => {
     const result = getCommandResponse("help", []);
     expect(result.output).toEqual(expect.stringMatching(/^\s+planes\s/m));
@@ -52,29 +46,6 @@ describe("planets command", () => {
   it("is listed in help", () => {
     const result = getCommandResponse("help", []);
     expect(result.output).toEqual(expect.stringMatching(/^\s+planets\s/m));
-  });
-});
-
-describe("flamelings command", () => {
-  it.each(["flamelings", "pets", "FLAMELINGS"])(
-    "responds to %s with a blurb, a link, and a navigation target",
-    (input) => {
-      const result = getCommandResponse(input, []);
-      render(<>{result.output}</>);
-
-      expect(
-        screen.getByText(/A little flame pet I made for my boys/)
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("link", { name: /\/flamelings/ })
-      ).toHaveAttribute("href", "/flamelings");
-      expect(result.navigateTo).toBe("/flamelings");
-    }
-  );
-
-  it("is listed in help", () => {
-    const result = getCommandResponse("help", []);
-    expect(result.output).toEqual(expect.stringMatching(/^\s+flamelings\s/m));
   });
 });
 
@@ -121,36 +92,6 @@ describe("hardpoint command", () => {
   it("is listed in help", () => {
     const result = getCommandResponse("help", []);
     expect(result.output).toEqual(expect.stringMatching(/^\s+hardpoint\s/m));
-  });
-});
-
-describe("ever onward command", () => {
-  it.each([
-    "onward",
-    "ever-onward",
-    "ever onward",
-    "ONWARD",
-    "machines",
-    "little-machines",
-    "little machines",
-  ])(
-    "responds to %s with a blurb, a link, and a navigation target",
-    (input) => {
-      const result = getCommandResponse(input, []);
-      render(<>{result.output}</>);
-
-      expect(screen.getByText(/Ever Onward/)).toBeInTheDocument();
-      expect(
-        screen.getByRole("link", { name: /\/ever-onward/ })
-      ).toHaveAttribute("href", "/ever-onward");
-      expect(result.navigateTo).toBe("/ever-onward");
-      expect(result.shouldClear).toBe(false);
-    }
-  );
-
-  it("is listed in help", () => {
-    const result = getCommandResponse("help", []);
-    expect(result.output).toEqual(expect.stringMatching(/^\s+onward\s/m));
   });
 });
 

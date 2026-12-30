@@ -46,10 +46,13 @@ describe("getIdToken with its own storage key", () => {
     const base = { config, fetchImpl, storage, now: () => 1000 };
 
     const plane = await getIdToken(base);
-    const flame = await getIdToken({ ...base, storageKey: "flamelings:auth" });
+    const flame = await getIdToken({
+      ...base,
+      storageKey: "planet-smasher:auth",
+    });
     expect(plane?.uid).toBe("uid-1");
     expect(flame?.uid).toBe("uid-2");
-    expect(JSON.parse(storage.data.get("flamelings:auth") ?? "").uid).toBe(
+    expect(JSON.parse(storage.data.get("planet-smasher:auth") ?? "").uid).toBe(
       "uid-2"
     );
     expect(JSON.parse(storage.data.get(AUTH_STORAGE_KEY) ?? "").uid).toBe(
@@ -58,7 +61,7 @@ describe("getIdToken with its own storage key", () => {
     // Each key's token is cached on its own.
     expect((await getIdToken(base))?.uid).toBe("uid-1");
     expect(
-      (await getIdToken({ ...base, storageKey: "flamelings:auth" }))?.uid
+      (await getIdToken({ ...base, storageKey: "planet-smasher:auth" }))?.uid
     ).toBe("uid-2");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });

@@ -1,7 +1,5 @@
 import {
-  EVER_ONWARD_THEME_COLOR,
   HARDPOINT_THEME_COLOR,
-  FLAMELINGS_THEME_COLOR,
   SHIPWRECK_THEME_COLOR,
   BUG_SAFARI_THEME_COLOR,
   WINGWORKS_THEME_COLOR,
@@ -10,7 +8,6 @@ import {
   TERM_THEME_KEY,
   THEME_SCRIPT,
   fixedThemeColor,
-  isEverOnwardPath,
 } from "../themeScript";
 import { TERMINAL_THEMES } from "../terminalThemes";
 
@@ -85,40 +82,10 @@ it("sets the theme color on site pages", () => {
   expect(run("/", "light")).toEqual({ themeColor: "#ffffff", dark: false });
 });
 
-it("gives Ever Onward its dark theme color in light and dark", () => {
-  for (const path of [
-    "/ever-onward",
-    "/ever-onward/",
-    "/ever-onward.html",
-    "/ever-onward/versions",
-  ]) {
-    expect(run(path).themeColor).toBe(EVER_ONWARD_THEME_COLOR);
-    expect(run(path, "light").themeColor).toBe(EVER_ONWARD_THEME_COLOR);
-  }
-  expect(run("/ever-onwardx", "light").themeColor).toBe("#ffffff");
-});
-
 it("knows the pages with a fixed theme color", () => {
-  expect(isEverOnwardPath("/ever-onward")).toBe(true);
-  expect(isEverOnwardPath("/ever-onwardx")).toBe(false);
-  expect(fixedThemeColor("/ever-onward/versions")).toBe(
-    EVER_ONWARD_THEME_COLOR
-  );
+  expect(fixedThemeColor("/shipwreck")).toBe(SHIPWRECK_THEME_COLOR);
+  expect(fixedThemeColor("/shipwreckx")).toBeNull();
   expect(fixedThemeColor("/")).toBeNull();
-});
-
-it("keeps Flamelings its own purple, light or dark", () => {
-  for (const path of [
-    "/flamelings",
-    "/flamelings/",
-    "/flamelings.html",
-    "/flamelings/versions",
-  ]) {
-    expect(run(path).themeColor).toBe(FLAMELINGS_THEME_COLOR);
-    expect(run(path, "light").themeColor).toBe(FLAMELINGS_THEME_COLOR);
-  }
-  expect(run("/flamelingsx", "light").themeColor).toBe("#ffffff");
-  expect(fixedThemeColor("/flamelings/versions")).toBe(FLAMELINGS_THEME_COLOR);
 });
 
 it("keeps Shipwreck its own night blue, light or dark", () => {

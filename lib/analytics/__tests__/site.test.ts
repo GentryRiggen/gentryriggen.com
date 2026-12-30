@@ -12,12 +12,6 @@ describe("siteForPath", () => {
     ["/planet-smasher", "planet-smasher"],
     ["/planet-smasher/", "planet-smasher"],
     ["/planet-smasher/versions", "planet-smasher"],
-    ["/ever-onward", "ever-onward"],
-    ["/ever-onward/", "ever-onward"],
-    ["/ever-onward/versions", "ever-onward"],
-    ["/flamelings", "flamelings"],
-    ["/flamelings/", "flamelings"],
-    ["/flamelings/versions", "flamelings"],
     ["/shipwreck", "shipwreck"],
     ["/shipwreck/", "shipwreck"],
     ["/shipwreck/versions", "shipwreck"],
@@ -30,10 +24,9 @@ describe("siteForPath", () => {
     ["/plane-builderx", null],
     ["/planet-smasherx", null],
     ["/planet-smashers", null],
-    ["/ever-onwards", null],
-    ["/flamelingsx", null],
+    ["/ever-onward", null],
+    ["/flamelings", null],
     ["/shipwreckx", null],
-    ["/ever-onward.html", null],
   ])("%s -> %s", (path, site) => {
     expect(siteForPath(path)).toBe(site);
   });
