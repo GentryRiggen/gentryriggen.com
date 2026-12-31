@@ -64,12 +64,16 @@ import { noiseTexture } from "./noise";
 import { Post } from "./post";
 import {
   landAt,
-  numberOf,
-  type LandId,
+  isLandOpen,
+  LANDS,
+  type LandWorld,
   type LevelId,
+  type PlaceId,
   type PuffKind,
+  type Way,
 } from "@/lib/tides-out/lands";
-import { enterLand, standBy } from "@/lib/tides-out/lands/enter";
+import { comeFrom, enterLand } from "@/lib/tides-out/lands/enter";
+import { awakeKey } from "@/lib/tides-out/lands/middle";
 import { LAND_LOOKS } from "./lands";
 import { DoorView } from "./lands/door";
 import { LandScene } from "./lands/LandScene";
@@ -387,6 +391,10 @@ export class Engine {
     if (home) this.layPieces(home, this.home!.view.world);
     this.view.setStars((k) => p.stars[`${this.view.world.sea.id}-${k}`] ?? 0);
     if (this.view instanceof LandScene) this.view.setLands(p.lands);
+    const { land } = this.session;
+    if (land?.id === "middle")
+      for (const { id } of LANDS)
+        land.n[awakeKey(id)] = isLandOpen(p, id) ? 1 : 0;
   }
   /** Of the cars to find, only what she hasn't got. */
   private layPieces(s: Session, w: World): void {
@@ -597,10 +605,14 @@ export class Engine {
 
   /** Through the door: a land, or one of its levels; `from`: the level she
    *  has just come out of. */
-  land(land: LandId, level: LevelId | null, from: LevelId | null = null): void {
+  land(
+    land: PlaceId,
+    level: LevelId | null,
+    from: LevelId | Way | null = null
+  ): void {
     const spec = landAt(land);
     const look = LAND_LOOKS[land];
-    if (!spec || !look) return;
+    if (!spec) return;
     this.leaveShip();
     this.endSwap();
     this.dropAway();
@@ -611,7 +623,7 @@ export class Engine {
       Math.random()
     );
     const { home } = this;
-    if (from && !level) standBy(session, numberOf(from));
+    if (!level) comeFrom(session, from);
     // Whatever she was told to stay, she stays.
     const wonk = home?.session.wonk;
     if (!level && wonk && wonk.lasts > 1e6) setWonk(session, wonk.id);
@@ -967,7 +979,11 @@ export class Engine {
       yaw:
         gas > 0.05
           ? // A little to the side turns her less than that little.
-            this.camYaw + way * (0.78 + 0.22 * Math.min(1, Math.abs(way) / 1.6))
+            this.camYaw +
+            way *
+              (s.land?.level?.cam
+                ? 1
+                : 0.78 + 0.22 * Math.min(1, Math.abs(way) / 1.6))
           : s.drive.yaw,
       gas: gas > 0.05 ? gas : 0,
       isTurbo: this.isTurbo,
@@ -1745,6 +1761,19 @@ export class Engine {
       this.titanic?.watch(s.hunt, d, EYE, AT, tall)
     ) {
       quick = 2.6;
+    } else if (s.land?.level?.cam && s.land.wonT <= 0.35) {
+      // The level looks at it its own way.
+      const c = s.land.level.cam({
+        q: s.land,
+        d,
+        world: world as LandWorld,
+        tall,
+      });
+      EYE.set(...c.eye);
+      AT.set(...c.at);
+      fov = c.fov ?? fov;
+      quick = c.quick ?? 9;
+      this.camYaw = Math.atan2(c.at[2] - c.eye[2], c.at[0] - c.eye[0]);
     } else if (run?.phase === "over" || (s.land && s.land.wonT > 0.35)) {
       const over = run ?? s.land!;
       const far = (30 + tall * 14) * Math.max(1, this.car.size);

@@ -33,9 +33,10 @@ export const DAMAGED_KEY = "tides-out:v1:damaged";
  * where 1 had one buggy with parts to buy. 3 (2.3): how much of the Titanic is
  * mended; without it, none of her is. 4 (2.4): what has been got in the lands;
  * left out, nothing yet. 5 (3.0): the pieces of the cars to find; left out,
- * none yet.
+ * none yet. 6 (4.0): the best time for each level in the lands, and four more
+ * lands; left out, no time yet.
  */
-export const SAVE_SCHEMA = 5;
+export const SAVE_SCHEMA = 6;
 
 export type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -111,8 +112,15 @@ function landsIn(raw: unknown): Progress["lands"] {
   if (!isObject(raw)) return out;
   for (const id of LEVEL_IDS) {
     const got = raw[id];
-    if (isObject(got))
-      out[id] = { quick: got.quick === true, gnome: got.gnome === true };
+    if (!isObject(got)) continue;
+    const { best } = got;
+    out[id] = {
+      quick: got.quick === true,
+      gnome: got.gnome === true,
+      ...(typeof best === "number" &&
+        best > 0 &&
+        best < 1e5 && { best: Math.round(best * 10) / 10 }),
+    };
   }
   return out;
 }

@@ -1,6 +1,12 @@
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import { landAt, landOf, levelAt, numberOf } from "@/lib/tides-out/lands";
-import type { LevelId } from "@/lib/tides-out/lands";
+import {
+  crownFor,
+  nextCrown,
+  type Crown,
+  type LandId,
+  type LevelId,
+} from "@/lib/tides-out/lands";
 import { DISPLAY, PAPER, Push, Roundel } from "./kit";
 
 /** A chequered flag on a pole. */
@@ -58,28 +64,30 @@ export function GoldGnome({
   );
 }
 
-export function Stopwatch({
-  isOn,
+const CROWN: Readonly<Record<Crown, readonly [string, string]>> = {
+  bronze: ["#d98a4e", "#f6c79d"],
+  silver: ["#c3d5e0", "#f5fbff"],
+  gold: ["#ffb52e", "#ffe7a3"],
+};
+/** For how fast it was; null: none yet. */
+export function CrownIcon({
+  of,
   className = "size-8",
 }: {
-  isOn: boolean;
+  of: Crown | null;
   className?: string;
 }) {
-  const line = isOn ? "#12343b" : "#cfc2a2";
+  const line = of ? "#12343b" : "#cfc2a2";
+  const [gold, gem] = of ? CROWN[of] : ["#efe4c8", "#f6eeda"];
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <g
-        stroke={line}
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      >
+      <g stroke={line} strokeWidth="1.8" strokeLinejoin="round">
         <path
-          d="M9.6 1.8h4.8v3H9.6zM18.6 5.6l1.6 1.6"
-          fill={isOn ? "#f2571a" : "#efe4c8"}
+          d="M3 18L1.8 7l5.6 4.2L12 3.4l4.6 7.8L22.2 7 21 18z"
+          fill={gold}
         />
-        <circle cx="12" cy="13.8" r="8.4" fill={isOn ? "#8fe3dc" : "#efe4c8"} />
-        <path d="M12 9v5l3.4 2" fill="none" />
+        <path d="M3 18h18v3.4H3z" fill={gem} />
+        <circle cx="12" cy="13.6" r="1.8" fill={gem} />
       </g>
     </svg>
   );
@@ -106,10 +114,14 @@ export function TitleCard({ id }: { id: LevelId }) {
 export interface LandWon {
   id: LevelId;
   line: string;
-  isQuick: boolean;
+  /** Seconds; and whether that beats an older time of her own. */
+  time: number;
+  isBest: boolean;
   hasGnome: boolean;
   /** What "Next!" goes to; null: that was the last one. */
   next: LevelId | null;
+  /** The land this very flag has woken up. */
+  woke: LandId | null;
 }
 
 /** The punchline, what she got, and one big way on. */
@@ -118,19 +130,33 @@ export function WinCard({
   onNext,
   onAgain,
   onLand,
+  onWoke,
   children,
 }: {
   won: LandWon;
   onNext: () => void;
   onAgain: () => void;
   onLand: () => void;
+  onWoke: () => void;
   children?: React.ReactNode;
 }) {
-  const { id, line, isQuick, hasGnome, next } = won;
+  const { id, line, time, isBest, hasGnome, next, woke } = won;
+  const { quick } = levelAt(id)!;
+  const crown = crownFor(quick, time);
+  const more = nextCrown(quick, crown);
+  const icon = "size-12 short:size-8";
   const stickers = [
-    { name: "Flag", is: true, Icon: Flag },
-    { name: "Quick!", is: isQuick, Icon: Stopwatch },
-    { name: "Gold gnome", is: hasGnome, Icon: GoldGnome },
+    { name: "Flag", is: true, art: <Flag isOn className={icon} /> },
+    {
+      name: `${crown[0].toUpperCase()}${crown.slice(1)}`,
+      is: true,
+      art: <CrownIcon of={crown} className={icon} />,
+    },
+    {
+      name: "Gold gnome",
+      is: hasGnome,
+      art: <GoldGnome isOn={hasGnome} className={icon} />,
+    },
   ];
   return (
     <div
@@ -148,19 +174,39 @@ export function WinCard({
           {line}
         </h2>
         <ul className="my-4 flex justify-center gap-3 short:my-2">
-          {stickers.map(({ name, is, Icon }, i) => (
+          {stickers.map(({ name, is, art }, i) => (
             <li
-              key={name}
+              key={i}
               data-testid={`sticker-${i}`}
               data-got={is}
               aria-label={is ? name : `${name}: not yet`}
               className={`flex w-28 flex-col items-center rounded-2xl border-[3px] border-[#12343b] py-2 text-base leading-tight font-bold short:w-24 short:py-1 ${is ? "bg-[#fffaf0]" : "border-dashed bg-transparent text-[#7c8a86]"} ${is ? ["to-star1", "to-star2", "to-star3"][i] : ""}`}
             >
-              <Icon isOn={is} className="size-12 short:size-8" />
+              {art}
               {name}
             </li>
           ))}
         </ul>
+        <p
+          data-testid="level-time"
+          className="-mt-1 mb-4 text-lg leading-tight font-bold short:mb-2 short:text-base"
+        >
+          {time.toFixed(1)} seconds{isBest ? ", your best yet!" : "."}
+          {more &&
+            ` ${more.crown === "gold" ? "Gold" : "Silver"} is ${more.time}.`}
+        </p>
+        {woke && (
+          <div className="mb-4 short:mb-3">
+            <Push
+              tone="gold"
+              onClick={onWoke}
+              testId="go-woke"
+              className="w-full"
+            >
+              New planet! {landAt(woke)?.name}
+            </Push>
+          </div>
+        )}
         <div className="flex flex-col gap-4 short:gap-3">
           <Push
             tone="sun"

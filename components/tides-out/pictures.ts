@@ -58,6 +58,10 @@ export const secretPicture = (id: SecretId) => `${DIR}/lost-${id}.webp`;
 export const LAND_PICTURES = [
   "moon",
   "kitchen",
+  "match",
+  "fair",
+  "goat",
+  "arcade",
 ] as const satisfies readonly LandId[];
 export const landPicture = (id: LandId) => `${DIR2}/land-${id}.webp`;
 /** The second one: with the far ring (3.0). */

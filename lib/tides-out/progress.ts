@@ -35,7 +35,8 @@ export interface Progress {
   /** How much of the Titanic is mended (titanic/). */
   titanic: Mending;
   /** Flags got in the lands behind the door: having one is having the flag;
-   *  and whether it was quick, and whether the golden gnome was found. */
+   *  whether it was quick (gold), whether the golden gnome was found, and the
+   *  best time (seconds; older saves have none). */
   lands: LandsGot;
   /** The pieces she has of the cars that have to be found (far/). */
   pieces: PiecesGot;
@@ -63,7 +64,7 @@ function joinBuilds(a: Progress, b: Progress): Builds | undefined {
   return out;
 }
 export type LandsGot = Partial<
-  Record<LevelId, { quick: boolean; gnome: boolean }>
+  Record<LevelId, { quick: boolean; gnome: boolean; best?: number }>
 >;
 
 /** How this car looks now: as it was left, or as it came. */
@@ -150,11 +151,14 @@ const joinMost = <K extends string>(
 /** Whatever either of them has. */
 export function joinLands(a: LandsGot, b: LandsGot): LandsGot {
   const out = { ...a };
-  for (const id of Object.keys(b) as LevelId[])
+  for (const id of Object.keys(b) as LevelId[]) {
+    const best = Math.min(a[id]?.best ?? Infinity, b[id]?.best ?? Infinity);
     out[id] = {
       quick: !!(a[id]?.quick || b[id]?.quick),
       gnome: !!(a[id]?.gnome || b[id]?.gnome),
+      ...(best < Infinity && { best }),
     };
+  }
   return out;
 }
 

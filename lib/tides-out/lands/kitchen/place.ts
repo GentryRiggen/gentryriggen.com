@@ -176,10 +176,7 @@ export function tableWorld(seed: number): KitchenWorld {
         arch(5, 22, -136),
         arch(6, 134, -126),
       ],
-      doors: [
-        { to: "home", x: -20, z: -84, yaw: -1.5708 },
-        { to: "next", x: 60, z: 134, yaw: 1.5708 },
-      ],
+      doors: [{ to: "middle", x: -20, z: -84, yaw: -1.5708 }],
       plinth: { x: 0, z: 22 },
       bits,
       live(s) {

@@ -4,7 +4,15 @@ import { newSession, setWonk, driveAt, strew, type Session } from "../session";
 import type { Play } from "../openplay";
 import { makeSet } from "../toybox";
 import { levelIn, newLandPlay } from "./play";
-import type { Land, LandWorld, LevelId } from "./types";
+import { planetAt, PLANETS } from "./middle";
+import {
+  LEVEL_IDS,
+  numberOf,
+  type Land,
+  type LandWorld,
+  type LevelId,
+  type Way,
+} from "./types";
 
 /** Toys to knock over, and nobody else about. */
 const quiet = (w: LandWorld, roll: Session["roll"]): Play => ({
@@ -65,3 +73,40 @@ export function standBy(s: Session, n: number): void {
   Object.assign(s.land.safe, { x, y: s.drive.y, z, yaw: s.drive.yaw });
   Object.assign(s.land.next, s.land.safe);
 }
+
+/** Seconds of falling in out of the sky. */
+const DROP = 34;
+
+/** Into a land: beside the arch she has just come out of, back from a planet
+ *  (in the Middle), or out of the sky. */
+export function comeFrom(s: Session, from: LevelId | Way | null): void {
+  const { land, drive: d } = s;
+  if (!land) return;
+  if (land.id === "middle") {
+    const i = from ? PLANETS.indexOf(from as Way) : -1;
+    // The very first time, and from the sea bed: right in the middle.
+    if (i > 0) {
+      const { a } = planetAt(i);
+      s.drive = driveAt(s.world, {
+        x: Math.cos(a) * 40,
+        z: Math.sin(a) * 40,
+        yaw: a + Math.PI,
+      });
+      Object.assign(land.safe, {
+        x: s.drive.x,
+        z: s.drive.z,
+        yaw: s.drive.yaw,
+      });
+      Object.assign(land.next, land.safe);
+    }
+    s.drive.y += DROP / 2;
+    s.drive.isAir = true;
+    return;
+  }
+  if (from && isLevel(from)) return standBy(s, numberOf(from));
+  if (from !== "middle") return;
+  d.y += DROP;
+  d.isAir = true;
+}
+const isLevel = (id: LevelId | Way): id is LevelId =>
+  (LEVEL_IDS as readonly string[]).includes(id);

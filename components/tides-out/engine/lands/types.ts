@@ -2,6 +2,7 @@ import type { Group, Material, Object3D, Texture, Vector3 } from "three";
 import type { BufferGeometry, WebGLRenderer } from "three";
 import type { Deck, LandWorld } from "@/lib/tides-out/lands";
 import type { ToyId } from "@/lib/tides-out/cars";
+import type { LandsGot } from "@/lib/tides-out/progress";
 import type { Session } from "@/lib/tides-out/session";
 import type { Specks } from "../fx";
 import type { SeaLook } from "../look";
@@ -64,5 +65,7 @@ export interface LandCar {
 }
 export interface LandExtra {
   update(dt: number, t: number, s: Session, car: LandCar | null): void;
+  /** What she has won so far: when it is first drawn, and when it changes. */
+  setLands?(lands: LandsGot): void;
   dispose(): void;
 }

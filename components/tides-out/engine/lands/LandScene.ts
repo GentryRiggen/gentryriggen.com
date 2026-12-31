@@ -2,11 +2,14 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
+  CylinderGeometry,
   DirectionalLight,
   Euler,
   FogExp2,
   Group,
   HemisphereLight,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -22,12 +25,11 @@ import { TOY_IDS, type ToyId } from "@/lib/tides-out/cars";
 import { roadAt } from "@/lib/tides-out/drive";
 import type { LandsGot } from "@/lib/tides-out/progress";
 import {
-  isLandOpen,
-  landAfter,
-  LEVEL_NUMBERS,
-  type LandId,
+  crownOf,
+  landAt,
+  type Crown,
   type LandWorld,
-  type LevelId,
+  type PlaceId,
   type Thing,
 } from "@/lib/tides-out/lands";
 import { smooth, TURN } from "@/lib/tides-out/math";
@@ -56,6 +58,14 @@ const PARTY = [0xf2571a, 0xffd23a, 0x2fd6c8, 0xef4c8b, 0x8a6bff].map(
   (c) => new Color(c)
 );
 const GOLD = new Color(0xffd23a);
+/** The path from level to level: what is still to do, and what is done. */
+const TO_DO = new Color(0xfff3dc);
+const DONE = new Color(0xffa51e);
+const CROWN: Readonly<Record<Crown, string>> = {
+  bronze: "#d08146",
+  silver: "#cfe0ea",
+  gold: "#ffc21e",
+};
 const Q = new Quaternion();
 const E = new Euler();
 const isToy = (id: string): id is ToyId =>
@@ -87,7 +97,8 @@ export class LandScene implements Scenery {
   private readonly flag: FlagView | null = null;
   private readonly gold: Group;
   private readonly cheer: Shoal[];
-  private readonly doors: { view: DoorView; to: string }[] = [];
+  private readonly doors: DoorView[] = [];
+  private path: { mesh: InstancedMesh; of: number[] } | null = null;
   private readonly extra: LandExtra | null;
   private readonly signs: { draw(got: LandsGot): void } | null = null;
   private readonly giant: Mesh;
@@ -98,7 +109,7 @@ export class LandScene implements Scenery {
 
   constructor(
     readonly world: LandWorld,
-    private readonly id: LandId,
+    private readonly id: PlaceId,
     private readonly look: LandLook,
     private readonly stock: Stock,
     private readonly specks: Specks,
@@ -275,6 +286,7 @@ export class LandScene implements Scenery {
         stock.satin
       );
       this.signs = this.numbers(font);
+      this.path = this.lights();
     }
     for (const a of world.doors) {
       const view = this.keep(
@@ -282,11 +294,11 @@ export class LandScene implements Scenery {
           stock,
           specks,
           { x: a.x, y: world.ground(a.x, a.z), z: a.z, yaw: a.yaw },
-          a.to === "home" ? 0x2fd6c8 : 0xffb52e
+          0x8a6bff
         )
       );
       scene.add(view.root);
-      this.doors.push({ view, to: a.to });
+      this.doors.push(view);
     }
     const more = new Group();
     scene.add(more);
@@ -365,11 +377,15 @@ export class LandScene implements Scenery {
   /** A number over each arch, green with a flag on once it is won. */
   private numbers(font: string) {
     const cell = 192;
-    const map = this.keep(painted(cell * 6, cell, () => {}));
+    const { levels } = landAt(this.id)!;
+    const many = levels.length;
+    const map = this.keep(painted(cell * many, cell, () => {}));
     const c = (map.image as HTMLCanvasElement).getContext("2d")!;
     const draw = (got: LandsGot) => {
-      LEVEL_NUMBERS.forEach((n, i) => {
-        const own = got[`${this.id}-${n}` as LevelId];
+      levels.forEach((level, i) => {
+        const n = i + 1;
+        const own = got[level.id];
+        const crown = crownOf(level.quick, own);
         const x = cell * (i + 0.5);
         const y = cell / 2;
         const disc = (r: number, hue: string) => {
@@ -387,19 +403,18 @@ export class LandScene implements Scenery {
         c.font = `${own ? 84 : 112}px ${font}`;
         c.fillText(String(n), x - 3, y - (own ? 18 : 2));
         if (!own) return;
-        // Got: the flag, the stopwatch, the gnome.
+        // Got: the crown, and the gnome.
         const pip = (k: number, isOn: boolean, hue: string) => {
           c.fillStyle = isOn ? hue : "#d9ccb0";
           c.beginPath();
-          c.arc(x + (k - 1) * 27, y + 42, 11, 0, TURN);
+          c.arc(x + (k - 0.5) * 34, y + 42, 13, 0, TURN);
           c.fill();
           c.lineWidth = 3;
           c.strokeStyle = "#12343b";
           c.stroke();
         };
-        pip(0, true, "#f2571a");
-        pip(1, own.quick, "#2fd6c8");
-        pip(2, own.gnome, "#ffc21e");
+        pip(0, true, CROWN[crown!]);
+        pip(1, own.gnome, "#ffc21e");
       });
       map.needsUpdate = true;
     };
@@ -411,7 +426,7 @@ export class LandScene implements Scenery {
         const g = new PlaneGeometry(9, 9);
         const uv = g.getAttribute("uv");
         for (let i = 0; i < uv.count; i += 1)
-          uv.setX(i, (uv.getX(i) + a.n - 1) / 6);
+          uv.setX(i, (uv.getX(i) + a.n - 1) / many);
         return g
           .rotateY(-Math.PI / 2)
           .translate(-0.2, 21.2 * ARCH + 4.6, 0)
@@ -439,18 +454,66 @@ export class LandScene implements Scenery {
     return { draw };
   }
 
-  /** What has been got: on the arches, the next door, and the giant. */
+  /** Lights in the ground from each arch to the next: lit once it is won. */
+  private lights() {
+    const { world } = this;
+    const door = world.doors[0];
+    const stops = [...world.arches].sort((a, b) => a.n - b.n);
+    const spots: { x: number; z: number; of: number }[] = [];
+    [door, ...stops.slice(0, -1)].forEach((a, i) => {
+      const b = stops[i];
+      if (!a || !b) return;
+      const far = Math.hypot(b.x - a.x, b.z - a.z);
+      const n = Math.floor((far - 20) / 7);
+      for (let k = 0; k <= n; k += 1) {
+        const u = (10 + ((far - 20) * k) / Math.max(1, n)) / far;
+        const x = a.x + (b.x - a.x) * u;
+        const z = a.z + (b.z - a.z) * u;
+        const isBlocked = world
+          .solidsNear(x, z)
+          .some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 1.5);
+        if (!isBlocked && world.ground(x, z) > world.floor)
+          spots.push({ x, z, of: i });
+      }
+    });
+    if (spots.length === 0) return null;
+    const mesh = new InstancedMesh(
+      this.keep(new CylinderGeometry(1.15, 1.35, 0.5, 18)),
+      this.keep(new MeshBasicMaterial()),
+      spots.length
+    );
+    const m = new Matrix4();
+    spots.forEach((p, i) =>
+      mesh.setMatrixAt(
+        i,
+        m.makeTranslation(p.x, world.ground(p.x, p.z) + 0.15, p.z)
+      )
+    );
+    mesh.frustumCulled = false;
+    this.scene.add(this.keep(mesh));
+    return { mesh, of: spots.map((p) => p.of) };
+  }
+  private lightUp(got: LandsGot): void {
+    if (!this.path) return;
+    const { levels } = landAt(this.id)!;
+    const { mesh, of } = this.path;
+    // The first stretch is always lit: it is the way in.
+    of.forEach((k, i) =>
+      mesh.setColorAt(i, k === 0 || got[levels[k - 1].id] ? DONE : TO_DO)
+    );
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+
+  /** What has been got: on the arches, the path, and the giant. */
   setLands(lands: LandsGot): void {
     const all = (got: LandsGot) =>
-      LEVEL_NUMBERS.every((n) => got[`${this.id}-${n}` as LevelId]);
+      landAt(this.id)!.levels.every((l) => got[l.id]);
     const isAll = all(lands) && this.isLand && !!this.world.plinth;
     if (isAll && this.giantT < 0) this.giantT = 0;
     this.got = lands;
     this.signs?.draw(lands);
-    const next = landAfter(this.id);
-    for (const o of this.doors)
-      if (o.to === "next")
-        o.view.isShut = !next || !isLandOpen({ lands }, next.id);
+    this.lightUp(lands);
+    this.extra?.setLands?.(lands);
   }
   setStars(): void {}
   cut(): void {}
@@ -583,7 +646,7 @@ export class LandScene implements Scenery {
       }
     }
 
-    for (const o of this.doors) o.view.update(dt, t, d.x, d.z);
+    for (const o of this.doors) o.update(dt, t, d.x, d.z);
     this.drawGiant(dt, t);
     this.extra?.update(dt, t, s, this.car);
     this.scene.updateMatrixWorld();
@@ -637,7 +700,7 @@ export class LandScene implements Scenery {
     for (const m of this.cheer) m.done();
   }
 
-  /** Six flags: up he comes. */
+  /** Every flag: up he comes. */
   private drawGiant(dt: number, t: number): void {
     const { plinth } = this.world;
     this.giant.visible = this.giantT >= 0 && !!plinth;

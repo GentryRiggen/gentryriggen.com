@@ -926,7 +926,7 @@ function byDoor(
   if (Math.abs(dx * c + dz * k) > 3.2 || Math.abs(-dx * k + dz * c) > 7) return;
   if (s.drive.y > s.world.ground(door.x, door.z) + 14) return;
   s.atDoor = true;
-  events.push({ kind: "door", to: "next" });
+  events.push({ kind: "door", to: "middle" });
 }
 
 /** The last ten seconds. */

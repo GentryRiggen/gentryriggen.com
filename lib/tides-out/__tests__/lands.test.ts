@@ -1,8 +1,8 @@
 import { STEP, type Stats } from "../drive";
 import {
   flagsIn,
+  flagsToGo,
   isLandOpen,
-  LAND_IDS,
   LAND_LINES,
   LANDS,
   LEVEL_IDS,
@@ -10,8 +10,10 @@ import {
   type Land,
   type LandWorld,
   type Level,
+  type Way,
 } from "../lands";
 import { enterLand, standBy } from "../lands/enter";
+import { awakeKey, middle, planetAt, PLANETS } from "../lands/middle";
 import { newProgress, statsOf } from "../progress";
 import { stepSession, type Session, type SessionEvent } from "../session";
 
@@ -59,7 +61,7 @@ const run = (s: Session, seconds: number, gas = 0, yaw = 0) => {
 };
 
 describe.each(LANDS)("$name", (land) => {
-  it("has six levels, each with a joke at both ends", () => {
+  it("has its levels, each with a joke at both ends", () => {
     expect(land.levels.map((l) => l.id)).toEqual(
       LEVEL_IDS.filter((id) => id.startsWith(land.id))
     );
@@ -122,8 +124,8 @@ describe.each(LANDS)("$name", (land) => {
   it("is somewhere to drive about, with ways in and out", () => {
     const { world, session: s } = enterLand(land, null, STATS, 0.3);
     const w = world as LandWorld;
-    expect(w.arches).toHaveLength(6);
-    expect(w.doors.map((d) => d.to).sort()).toEqual(["home", "next"]);
+    expect(w.arches).toHaveLength(land.levels.length);
+    expect(w.doors.map((d) => d.to)).toEqual(["middle"]);
     for (const a of w.arches) {
       standBy(s, a.n);
       const events: SessionEvent[] = [];
@@ -142,10 +144,15 @@ describe.each(LANDS)("$name", (land) => {
   });
 });
 
-it("opens the next land at three flags, and never shuts it", () => {
+it("opens lands with flags from anywhere, and never shuts one", () => {
   const got = { quick: false, gnome: false };
   const p = { lands: { "moon-1": got, "moon-3": got } };
-  expect(isLandOpen({ lands: {} }, LAND_IDS[0])).toBe(true);
+  expect(isLandOpen({ lands: {} }, "moon")).toBe(true);
+  expect(isLandOpen({ lands: {} }, "match")).toBe(true);
+  expect(flagsToGo(p, "kitchen")).toBe(1);
+  const three = { lands: { ...p.lands, "match-2": got } };
+  expect(isLandOpen(three, "kitchen")).toBe(true);
+  expect(isLandOpen({ lands: { "goat-1": got } }, "goat")).toBe(true);
   expect(flagsIn(p, "moon")).toBe(2);
   expect(nextLevel(p, "moon-1")).toBe("moon-2");
   expect(nextLevel(p, "moon-6")).toBe("moon-2");
@@ -159,4 +166,33 @@ it("says plain sentences: no numbers, nothing typed in", () => {
     expect(line).not.toMatch(/\d|\$\{|undefined/);
     expect(line.length).toBeLessThan(110);
   }
+});
+
+describe("the Middle of Everywhere", () => {
+  /** Straight at a planet, till she is through or back on her wheels. */
+  const jump = (i: number, awake: readonly string[]) => {
+    const { session: s } = enterLand(middle, null, STATS, 0.4);
+    for (const id of awake) s.land!.n[awakeKey(id as Way)] = 1;
+    const { a } = planetAt(i);
+    Object.assign(s.drive, { x: 0, z: 0, yaw: a });
+    s.drive.x = Math.cos(a) * 20;
+    s.drive.z = Math.sin(a) * 20;
+    return { s, events: run(s, 7, 1, a) };
+  };
+  it.each(PLANETS.map((to, i) => [to, i] as const))(
+    "a jump at %s goes there",
+    (to, i) => {
+      const { events } = jump(i, PLANETS);
+      expect(events.filter((e) => e.kind === "door")).toEqual([
+        { kind: "door", to },
+      ]);
+    }
+  );
+  it("bounces off one that is asleep, and home needs no flags", () => {
+    const { s, events } = jump(3, []);
+    expect(events.some((e) => e.kind === "door")).toBe(false);
+    expect(events.some((e) => e.kind === "tell")).toBe(true);
+    expect(Number.isFinite(s.drive.x)).toBe(true);
+    expect(jump(0, []).events.some((e) => e.kind === "door")).toBe(true);
+  });
 });

@@ -8,7 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { JobId } from "@/lib/tides-out/ids";
-import type { LandId, LevelId } from "@/lib/tides-out/lands";
+import type { LevelId, PlaceId } from "@/lib/tides-out/lands";
 import { starsOf, type Progress } from "@/lib/tides-out/progress";
 import { PIECES, piecesOf, type PiecesGot } from "@/lib/tides-out/far/pieces";
 import { FAR, type FarId } from "@/lib/tides-out/far/places";
@@ -32,7 +32,7 @@ import Sheet from "./Sheet";
 
 export type AtlasPage = "lands" | "map" | "jobs" | "lost";
 const TABS: readonly { id: AtlasPage; name: string; Icon: LucideIcon }[] = [
-  { id: "lands", name: "Lands", Icon: Rocket },
+  { id: "lands", name: "Worlds", Icon: Rocket },
   { id: "map", name: "Map", Icon: MapIcon },
   { id: "jobs", name: "Jobs", Icon: List },
   { id: "lost", name: "Lost things", Icon: HelpCircle },
@@ -68,14 +68,14 @@ interface AtlasProps {
   progress: Progress;
   /** Where she is now; null: in a land, off this map. */
   at: { x: number; z: number; yaw: number } | null;
-  land: LandId | null;
+  land: PlaceId | null;
   region: RegionId;
   titanic: MapMark | null;
   onPage: (page: AtlasPage) => void;
   onTravel: (region: RegionId) => void;
   onJob: (id: JobId) => void;
   onHome: () => void;
-  onLand: (id: LandId) => void;
+  onLand: (id: PlaceId) => void;
   onLevel: (id: LevelId) => void;
   onSay: (text: string) => void;
   onClose: () => void;

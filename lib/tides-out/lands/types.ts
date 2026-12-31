@@ -16,29 +16,56 @@ import type { World } from "../world";
 import type { WonkId } from "../wonk";
 
 /**
- * Lands beyond the sea bed: through a door that stands in the sand. Each has
- * a small place of its own to drive about in, and six joke levels of about
- * twenty seconds with a flag at the end. Three flags and the next land opens;
- * every one can be gone back to for ever. Append only: a save holds these ids.
+ * Lands beyond the sea bed. The door in the sand leads to the Middle of
+ * Everywhere (middle.ts), and every land hangs in its sky as a planet to jump
+ * to. Each has a small place of its own to drive about in, and joke levels of
+ * about twenty seconds along a path, with a flag at the end. Flags from
+ * anywhere open the next planets; every one can be gone back to for ever.
+ * Append only: a save holds these ids.
  *
  * To make one: a file here with its `Land` (places laid out by `makePlace` in
  * place.ts, levels that move their things in `step`), and one in
  * components/tides-out/engine/lands with its `LandLook` (sky, ground, and a
  * model for every id its things have). Then a line in each index.
  */
-export const LAND_IDS = ["moon", "kitchen"] as const;
+export const LAND_IDS = [
+  "moon",
+  "kitchen",
+  "match",
+  "fair",
+  "goat",
+  "arcade",
+] as const;
 export type LandId = (typeof LAND_IDS)[number];
-export const LEVEL_NUMBERS = [1, 2, 3, 4, 5, 6] as const;
+/** Anywhere the door leads: a land, or the place they all hang round. */
+export type PlaceId = LandId | "middle";
+export const LEVEL_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+/** How many levels each has. It may grow, up to nine. */
+export const LEVELS_IN: Readonly<Record<LandId, number>> = {
+  moon: 6,
+  kitchen: 6,
+  match: 6,
+  fair: 6,
+  goat: 6,
+  arcade: 6,
+};
 export type LevelNumber = (typeof LEVEL_NUMBERS)[number];
 export type LevelId = `${LandId}-${LevelNumber}`;
 export const LEVEL_IDS: readonly LevelId[] = LAND_IDS.flatMap((land) =>
-  LEVEL_NUMBERS.map((n) => `${land}-${n}` as LevelId)
+  LEVEL_NUMBERS.slice(0, LEVELS_IN[land]).map((n) => `${land}-${n}` as LevelId)
 );
 export const landOf = (id: LevelId) => id.slice(0, -2) as LandId;
 export const numberOf = (id: LevelId) => Number(id.slice(-1)) as LevelNumber;
 
-/** Flags in a land before the next one opens. */
-export const FLAGS_TO_OPEN = 3;
+/** Flags, from anywhere at all, before a land opens. */
+export const FLAGS_TO_OPEN: Readonly<Record<LandId, number>> = {
+  moon: 0,
+  match: 0,
+  kitchen: 3,
+  fair: 5,
+  goat: 9,
+  arcade: 15,
+};
 
 /** Something with a picture: `id` is a model in the land's look, a toy
  *  ("gnome", "cow", any `ToyId`), or one everybody has ("ufo"). */
@@ -95,9 +122,10 @@ export interface Flag {
   ): { x: number; y?: number; z: number };
 }
 
+/** Where a way out goes: "sea" is the sea bed. */
+export type Way = PlaceId | "sea";
 export interface LandDoor {
-  /** null: home, to the sea bed. */
-  to: "home" | "next";
+  to: Way;
   x: number;
   z: number;
   /** The way she drives in at it. */
@@ -126,7 +154,7 @@ export interface LandWorld extends World {
   sets: readonly ToySet[];
   arches: readonly LevelArch[];
   doors: readonly LandDoor[];
-  /** Where the giant golden gnome goes, once all six are won. */
+  /** Where the giant golden gnome goes, once every level is won. */
   plinth: { x: number; z: number } | null;
 }
 
@@ -183,6 +211,8 @@ export interface LandRun {
   puff(kind: PuffKind, x: number, y: number, z: number, n?: number): void;
   /** She has it. */
   win(): void;
+  /** Off to somewhere else, as through a door. */
+  go(to: Way): void;
   /** Put down somewhere else, on her wheels. */
   put(x: number, y: number, z: number, yaw: number): void;
 }
@@ -197,10 +227,14 @@ export interface Level {
   won: readonly string[];
   /** What she is, all the way through; null: her own car. */
   wonk: WonkId | null;
-  /** Seconds for the golden gnome's respect: "Quick!" */
+  /** Seconds for the gold crown; half as long again is silver. */
   quick: number;
   /** If not the land's own. */
   weight?: number;
+  /** Looked at another way: from the side, from straight above, from a seat
+   *  in the stand. Asked every frame; pure. The stick always goes the way it
+   *  is pushed on the screen. Left out: from behind her, as ever. */
+  cam?(r: { q: LandPlay; d: Drive; world: LandWorld; tall: number }): Cam;
   /** Laid out from a seed. Falling off it puts her back where she was last
    *  on her feet, at once. */
   world(seed: number): LandWorld;
@@ -223,8 +257,18 @@ export interface Level {
   };
 }
 
+/** Where the picture is taken from. `tall` (0 to 1) is how upright the screen
+ *  is: a phone held up (1) needs to stand further off to see as much. */
+export interface Cam {
+  eye: readonly [number, number, number];
+  at: readonly [number, number, number];
+  fov?: number;
+  /** How fast it gets there: 9 if left out, 99 for a cut. */
+  quick?: number;
+}
+
 export interface Land {
-  id: LandId;
+  id: PlaceId;
   name: string;
   /** Said the first time she drives in. */
   line: string;
@@ -239,7 +283,7 @@ export interface Land {
 
 /** All that goes on in a land, or in one of its levels. */
 export interface LandPlay {
-  id: LandId;
+  id: PlaceId;
   land: Land;
   level: Level | null;
   weight: number;
@@ -276,7 +320,7 @@ export interface LandPlay {
 
 export type LandEvent =
   | { kind: "level"; id: LevelId }
-  | { kind: "door"; to: LandDoor["to"] }
+  | { kind: "door"; to: Way }
   | { kind: "won"; id: LevelId; time: number; isQuick: boolean; line: string }
   | { kind: "goldgnome"; id: LevelId; x: number; y: number; z: number }
   | { kind: "fell"; n: number; line: string }

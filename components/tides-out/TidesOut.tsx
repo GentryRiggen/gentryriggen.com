@@ -1,6 +1,13 @@
 "use client";
 
-import { CarFront, List, Map as MapIcon, Shuffle, X } from "lucide-react";
+import {
+  CarFront,
+  List,
+  Map as MapIcon,
+  RotateCcw,
+  Shuffle,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import CloudInvite from "@/components/account/CloudInvite";
 import { useCloudSave } from "@/components/account/useAccount";
@@ -46,21 +53,24 @@ import {
 } from "@/lib/tides-out/progress";
 import { isFar, REGION_NAMES, type RegionId } from "@/lib/tides-out/regions";
 import {
-  ALL_SIX,
+  ALL_FLAGS,
+  crownFor,
+  CROWNS,
   DOOR_IN_SAND,
+  flagsEver,
   flagsIn,
   gnomesIn,
   isLandOpen,
-  landAfter,
   landAt,
   landOf,
   LANDS,
   levelAt,
-  NEXT_DOOR_SHUT,
-  NEXT_DOOR_SOON,
+  PLANET_OPEN,
+  PLANET_SHUT,
   nextLevel,
-  type LandId,
   type LevelId,
+  type PlaceId,
+  type Way,
 } from "@/lib/tides-out/lands";
 import { SEAS } from "@/lib/tides-out/seas";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
@@ -143,7 +153,7 @@ declare global {
       /** The first `n` of the Titanic's parts are on. */
       titanic: (n: number) => void;
       /** Through the door, or straight into a level. */
-      land: (id: LandId, level?: LevelId) => void;
+      land: (id: PlaceId, level?: LevelId) => void;
       /** For the picture script. */
       looks: (car: CarId) => CarLook;
     };
@@ -206,7 +216,7 @@ export default function TidesOut() {
   );
   /** The land she is in, and the level; null: the sea bed. */
   const [place, setPlace] = useState<{
-    id: LandId;
+    id: PlaceId;
     level: LevelId | null;
   } | null>(null);
   /** A car she has just found the last piece of: a button to get in. */
@@ -234,10 +244,13 @@ export default function TidesOut() {
   const shouts = useRef(0);
   const [director] = useState(() => new Director(Math.random));
   const wasThere = useRef(new Set<RegionId>());
+  const hasBeen = useRef(new Set<PlaceId>());
   const titleTimer = useRef(0);
-  /** Told once a visit; and that the sixth flag has only just been got. */
+  /** Told once a visit; that the last flag has only just been got; and that
+   *  a planet has only just woken. */
   const hasSeenDoor = useRef(false);
-  const isAllSix = useRef(false);
+  const isAllDone = useRef(false);
+  const hasWoken = useRef(false);
 
   /** Says it and shows it, for a while. */
   const tell = useCallback(
@@ -495,24 +508,32 @@ export default function TidesOut() {
         [e.id]: {
           quick: e.isQuick || !!old?.quick,
           gnome: hasGnome || !!old?.gnome,
+          best: Math.min(e.time, old?.best ?? Infinity),
         },
       },
     };
     writeProgress(now);
     if (!old && flagsIn(now, land) === landAt(land)!.levels.length)
-      isAllSix.current = true;
+      isAllDone.current = true;
+    const woke = LANDS.find(
+      (l) => !isLandOpen(p, l.id) && isLandOpen(now, l.id)
+    );
+    if (woke) hasWoken.current = true;
     setWords("");
     window.clearTimeout(endTimer.current);
     endTimer.current = window.setTimeout(() => {
       setWon({
         id: e.id,
         line: e.line,
-        isQuick: e.isQuick,
+        time: e.time,
+        isBest: !!old?.best && e.time < old.best,
         hasGnome,
         next: nextLevel(now, e.id),
+        woke: woke?.id ?? null,
       });
       a.say(e.line);
-      const n = 1 + Number(e.isQuick) + Number(hasGnome);
+      const crown = crownFor(levelAt(e.id)!.quick, e.time);
+      const n = 1 + CROWNS.indexOf(crown) + Number(hasGnome);
       for (let i = 1; i <= n; i += 1)
         window.setTimeout(() => a.play("star", i), 180 + i * 260);
     }, 1500);
@@ -794,9 +815,9 @@ export default function TidesOut() {
   };
   /** Into a land or one of its levels; `from`: the level just left. */
   const enter = (
-    to: LandId,
+    to: PlaceId,
     level: LevelId | null,
-    from: LevelId | null = null
+    from: LevelId | Way | null = null
   ) => {
     const land = landAt(to);
     if (!land) return;
@@ -818,19 +839,22 @@ export default function TidesOut() {
       engine.current?.land(to, level, from);
       setStage("drive");
       if (level) tell(levelAt(level)!.line);
-      else if (isAllSix.current) tell(ALL_SIX);
-      else if (!from) tell(land.line);
-      if (!level) isAllSix.current = false;
+      else if (isAllDone.current) tell(ALL_FLAGS);
+      else if (to === "middle" && hasWoken.current) tell(PLANET_OPEN);
+      else if (!hasBeen.current.has(to)) tell(land.line);
+      if (level) return;
+      hasBeen.current.add(to);
+      isAllDone.current = false;
+      if (to === "middle") hasWoken.current = false;
     });
   };
-  /** The door in the sand, or one of the two a land has. */
-  const throughDoor = (to: "home" | "next") => {
-    if (to === "home") return free();
-    const next = place ? landAfter(place.id) : LANDS[0];
-    if (!next) return tell(NEXT_DOOR_SOON);
-    if (!isLandOpen(readProgress(), next.id)) return tell(NEXT_DOOR_SHUT);
+  /** Through a door, or off a jump: the sea bed, the Middle, or a land. */
+  const throughDoor = (to: Way) => {
+    if (to === "sea") return free();
+    if (to !== "middle" && !isLandOpen(readProgress(), to))
+      return tell(PLANET_SHUT);
     a.play("whoosh");
-    enter(next.id, null);
+    enter(to, null, place?.id ?? "sea");
   };
   const garage = (isOn: boolean) => {
     a.play(isOn ? "open" : "tap");
@@ -931,7 +955,7 @@ export default function TidesOut() {
             titanic: { ...p.titanic, parts: PART_IDS.slice(0, n) },
           });
         },
-        land: (id: LandId, level?: LevelId) => enter(id, level ?? null),
+        land: (id: PlaceId, level?: LevelId) => enter(id, level ?? null),
         looks: lookOf,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1003,7 +1027,7 @@ export default function TidesOut() {
                 {place ? (
                   <button
                     type="button"
-                    aria-label="Map of the lands"
+                    aria-label="All the worlds"
                     data-testid="open-map"
                     onClick={() => show("lands")}
                     className={`${TOP} ${FOCUS}`}
@@ -1072,6 +1096,24 @@ export default function TidesOut() {
                 <X className="size-8" strokeWidth={3.5} aria-hidden="true" />
               </button>
             )}
+            {isDriving && inLevel && (
+              <button
+                type="button"
+                aria-label="Start this level again"
+                data-testid="restart-level"
+                onClick={() => {
+                  a.play("tap");
+                  enter(landOf(inLevel), inLevel);
+                }}
+                className={`${TOP} ${FOCUS}`}
+              >
+                <RotateCcw
+                  className="size-7"
+                  strokeWidth={3}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
           </div>
           {stage !== "garage" && !page && (
             <GameMenuButton look={TIDES_OUT_MENU} onOpen={() => show("menu")} />
@@ -1083,16 +1125,27 @@ export default function TidesOut() {
         >
           {isDriving && !run && !inLevel && (
             <div className="mt-28 flex flex-col items-center gap-2 sm:mt-1.5 short:mt-1.5">
-              {place && progress && (
+              {place && place.id !== "middle" && progress && (
                 <p
                   className={`flex items-center gap-2 rounded-full px-4 py-1 text-xl font-extrabold tabular-nums ${GLASS}`}
                   aria-label={`${flagsIn(progress, place.id)} flags, ${gnomesIn(progress, place.id)} golden gnomes`}
                   data-testid="land-score"
                 >
                   <Flag isOn className="size-7" />
-                  {flagsIn(progress, place.id)}
+                  {flagsIn(progress, place.id)}/
+                  {landAt(place.id)!.levels.length}
                   <GoldGnome isOn className="ml-2 size-7" />
                   {gnomesIn(progress, place.id)}
+                </p>
+              )}
+              {place?.id === "middle" && progress && (
+                <p
+                  className={`flex items-center gap-2 rounded-full px-4 py-1 text-xl font-extrabold tabular-nums ${GLASS}`}
+                  aria-label={`${flagsEver(progress)} flags altogether`}
+                  data-testid="flags-ever"
+                >
+                  <Flag isOn className="size-7" />
+                  {flagsEver(progress)}
                 </p>
               )}
               {!place && progress && hasAny && (
@@ -1258,6 +1311,10 @@ export default function TidesOut() {
               a.play("tap");
               enter(landOf(won.id), null, won.id);
             }}
+            onWoke={() => {
+              a.play("whoosh");
+              if (won.woke) enter(won.woke, null, "middle");
+            }}
           />
         )}
         {ended && stage === "drive" && (
@@ -1338,7 +1395,7 @@ export default function TidesOut() {
             at={place ? null : spot}
             land={place?.id ?? null}
             onHome={place ? free : () => show(null)}
-            onLand={(id) => enter(id, null)}
+            onLand={(id) => enter(id, null, id === "middle" ? "sea" : "middle")}
             onLevel={(id) => enter(landOf(id), id)}
             region={region}
             titanic={mark}
