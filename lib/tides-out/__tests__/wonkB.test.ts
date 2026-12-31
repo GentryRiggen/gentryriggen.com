@@ -2,6 +2,7 @@ import { paceOf, STEP } from "../drive";
 import { dice, TURN } from "../math";
 import { makeOpen } from "../open";
 import { OPEN_EDGE } from "../regions";
+import { frameAt } from "../rides";
 import {
   newSession,
   setWonk,
@@ -10,7 +11,7 @@ import {
   type SessionEvent,
 } from "../session";
 import type { WonkId } from "../wonk";
-import { bitAt, FIRST, LONGEST, PIECE, type Bit } from "../wonk/long";
+import { bitAt, FIRST, HITCH, LONGEST, PIECE, type Bit } from "../wonk/long";
 import { STUCK } from "../wonk/magnet";
 import { isClear } from "../wonk/place";
 import { WONKS } from "../wonk";
@@ -217,7 +218,7 @@ test("the long car grows by what she eats, and follows her own way", () => {
   const s = begin(0.4, "long");
   run(s, 1, straight(2));
   expect(s.wonk!.n.segs).toBe(FIRST);
-  const a: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  const a: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   const b = { ...a };
   run(
     s,
@@ -238,6 +239,36 @@ test("the long car grows by what she eats, and follows her own way", () => {
   const events = run(s, 1.2, straight(1, true));
   expect(what(events, "whip")).toBe(1);
   expect(what(events, "crack")).toBe(1);
+});
+
+test("on a loop every piece keeps its wheels on the road", () => {
+  const s = begin(0.6, "long");
+  const i = s.world.open!.rides.findIndex((r) => r.kind === "loop");
+  expect(i).toBeGreaterThanOrEqual(0);
+  const { path } = s.world.open!.rides[i];
+  run(s, 0.5, straight(1));
+  Object.assign(s.drive, { isAir: false, ride: { i, s: 0, v: 70 } });
+  const b: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
+  let isOver = false;
+  run(s, 4, straight(1), ({ drive: d, wonk }) => {
+    if (!d.ride) return;
+    for (let k = 0; k < wonk!.n.segs; k += 1) {
+      const back = HITCH + k * PIECE;
+      if (d.ride.s - back - PIECE < 0) continue;
+      bitAt(d, wonk!, k, b);
+      const at = frameAt(path, d.ride.s - back);
+      const [c, z] = [Math.cos(b.yaw), Math.sin(b.yaw)];
+      const [cp, sp] = [Math.cos(b.pitch), Math.sin(b.pitch)];
+      const [cr, sr] = [Math.cos(b.roll), Math.sin(b.roll)];
+      const same =
+        at.ux * (-sp * c * cr - z * sr) +
+        at.uy * cp * cr +
+        at.uz * (-sp * z * cr + c * sr);
+      expect(same).toBeGreaterThan(0.85);
+      if (at.uy < -0.9) isOver = true;
+    }
+  });
+  expect(isOver).toBe(true);
 });
 
 test("every one of them has something to say", () => {

@@ -1,4 +1,4 @@
-import { CAR_R, G, roadAt, type Drive, type Track } from "../drive";
+import { CAR_R, roadAt, type Drive, type Track } from "../drive";
 import { ease, TURN } from "../math";
 import { frameAt } from "../rides";
 import type { Toy } from "../toybox";
@@ -82,16 +82,17 @@ export function frameOf(track: Track, d: Drive, dt: number, out: Frame): void {
     f[1] = at.wy;
     f[2] = at.wz;
   } else {
-    let [nx, ny, nz] = [0, 1, 0];
+    let nx = 0;
+    let nz = 0;
     if (!d.isAir) {
       const s = 3;
       nx = (track.ground(d.x - s, d.z) - track.ground(d.x + s, d.z)) / (2 * s);
       nz = (track.ground(d.x, d.z - s) - track.ground(d.x, d.z + s)) / (2 * s);
     }
-    const l = Math.hypot(nx, ny, nz);
+    const l = Math.hypot(nx, 1, nz);
     const k = ease(d.isAir ? 2.5 : 14, dt);
     u[0] += (nx / l - u[0]) * k;
-    u[1] += (ny / l - u[1]) * k;
+    u[1] += (1 / l - u[1]) * k;
     u[2] += (nz / l - u[2]) * k;
     f[0] = Math.cos(d.yaw);
     f[1] = 0;
@@ -162,6 +163,3 @@ export function times(a: Toy["q"], b: readonly number[], out: Toy["q"]): void {
   out[2] = aw * bz + ax * by - ay * bx + az * bw;
   out[3] = aw * bw - ax * bx - ay * by - az * bz;
 }
-
-/** Fast enough up to get `high`. */
-export const leap = (high: number) => Math.sqrt(2 * G * high);

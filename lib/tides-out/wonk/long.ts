@@ -1,9 +1,10 @@
 import { paceOf, STEP, type Drive } from "../drive";
 import { smooth, TURN } from "../math";
 import type { Play } from "../openplay";
+import { frameAt } from "../rides";
 import { swat } from "../toybox";
 import { event, launch } from "./toss";
-import type { WonkEvent, WonkRule, WonkState } from "./types";
+import type { WonkEvent, WonkRule, WonkScene, WonkState } from "./types";
 
 /** Pieces she starts with, and as many as she ever has. */
 export const FIRST = 4;
@@ -11,7 +12,10 @@ export const LONGEST = 24;
 /** From her middle to the first piece's, and from one to the next. */
 export const HITCH = 7.6;
 export const PIECE = 5.3;
-/** The way she came: a place every `EACH`, the newest at `n.head`. */
+/**
+ * The way she came: a place every `EACH`, the newest at `n.head`. Each is
+ * where, and which way was up there (loops!).
+ */
 const EACH = 1.2;
 /** A giant is longer still, but only so much. */
 const STRETCH = 1.6;
@@ -22,16 +26,32 @@ export const WHIP_S = 0.95;
 const GULP = 15;
 export const GULPS = 3;
 
+const EACH_HAS = 6;
+/** Up, where she is: only the big rides turn it over. */
+const UP = [0, 1, 0];
+function findUp(w: WonkScene): void {
+  const { ride } = w.d;
+  const path = ride ? w.track.rides?.[ride.i].path : undefined;
+  UP[0] = UP[2] = 0;
+  UP[1] = 1;
+  if (!path || !ride) return;
+  const at = frameAt(path, ride.s);
+  UP[0] = at.ux;
+  UP[1] = at.uy;
+  UP[2] = at.uz;
+}
+
 /** As if she had always been going this way. */
 function layOut(d: Drive, state: WonkState): void {
   const { list, n } = state;
-  list.length = PLACES * 4;
+  list.length = PLACES * EACH_HAS;
   for (let i = 0; i < PLACES; i += 1) {
     const back = ((PLACES - 1 - i) % PLACES) * EACH;
-    list[i * 4] = d.x - Math.cos(d.yaw) * back;
-    list[i * 4 + 1] = d.y;
-    list[i * 4 + 2] = d.z - Math.sin(d.yaw) * back;
-    list[i * 4 + 3] = d.yaw;
+    const q = i * EACH_HAS;
+    list[q] = d.x - Math.cos(d.yaw) * back;
+    list[q + 1] = d.y;
+    list[q + 2] = d.z - Math.sin(d.yaw) * back;
+    for (let j = 0; j < 3; j += 1) list[q + 3 + j] = UP[j];
   }
   n.head = PLACES - 1;
 }
@@ -43,6 +63,8 @@ export interface Bit {
   /** Which way it points, and how steeply up. */
   yaw: number;
   pitch: number;
+  /** And how far over: half a turn at the top of a loop. */
+  roll: number;
 }
 /** A wave runs down her, one and a bit of it at a time. */
 const waveAt = (u: number, far: number) => TURN * (u * 2.3 - far * 1.35);
@@ -61,18 +83,20 @@ export function whipAt(state: WonkState, i: number): number {
 }
 
 /** Where the way she came is, `back` behind her. */
+const THEN = [0, 1, 0];
 function pathAt(d: Drive, state: WonkState, back: number, out: Bit): void {
   const { list, n } = state;
-  const h = n.head * 4;
+  const h = n.head * EACH_HAS;
   const gap = Math.hypot(d.x - list[h], d.y - list[h + 1], d.z - list[h + 2]);
   let [ax, ay, az] = [d.x, d.y, d.z];
   let [bx, by, bz] = [list[h], list[h + 1], list[h + 2]];
   let u = gap > 0.01 ? back / gap : 1;
+  let over = h;
   if (back > gap) {
     const at = Math.min(PLACES - 2.01, (back - gap) / EACH);
     const i = Math.floor(at);
-    const p = ((n.head - i + PLACES) % PLACES) * 4;
-    const q = ((n.head - i - 1 + PLACES) % PLACES) * 4;
+    const p = ((n.head - i + PLACES) % PLACES) * EACH_HAS;
+    const q = ((n.head - i - 1 + PLACES) % PLACES) * EACH_HAS;
     ax = list[p];
     ay = list[p + 1];
     az = list[p + 2];
@@ -80,12 +104,14 @@ function pathAt(d: Drive, state: WonkState, back: number, out: Bit): void {
     by = list[q + 1];
     bz = list[q + 2];
     u = at - i;
+    over = q;
   }
+  for (let j = 0; j < 3; j += 1) THEN[j] = list[over + 3 + j];
   out.x = ax + (bx - ax) * u;
   out.y = ay + (by - ay) * u;
   out.z = az + (bz - az) * u;
 }
-const NOSE: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+const NOSE: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
 /** Where the `i`th piece is, whip and all: its middle, on the ground. */
 export function bitAt(d: Drive, state: WonkState, i: number, out: Bit): void {
   const { size = 1 } = state.n;
@@ -98,6 +124,12 @@ export function bitAt(d: Drive, state: WonkState, i: number, out: Bit): void {
   const dz = NOSE.z - out.z;
   const flat = Math.hypot(dx, dz);
   let yaw = flat > 0.05 ? Math.atan2(dz, dx) : d.yaw;
+  const pitch = Math.atan2(dy, flat);
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  out.roll = Math.atan2(
+    THEN[2] * c - THEN[0] * s,
+    THEN[1] * Math.cos(pitch) - (THEN[0] * c + THEN[2] * s) * Math.sin(pitch)
+  );
   out.x += dx / 2;
   out.y += dy / 2;
   out.z += dz / 2;
@@ -109,10 +141,10 @@ export function bitAt(d: Drive, state: WonkState, i: number, out: Bit): void {
     yaw += Math.atan2(side - by, piece);
   }
   out.yaw = yaw;
-  out.pitch = Math.atan2(dy, flat);
+  out.pitch = pitch;
 }
 
-const AT: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+const AT: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
 function sweep(p: Play, d: Drive, state: WonkState, isWhip: boolean): number {
   const { segs, whip } = state.n;
   let hits = 0;
@@ -163,12 +195,14 @@ export const long: WonkRule = {
     n.segs ??= FIRST;
     n.size = Math.max(0.5, Math.min(STRETCH, w.stats.size ?? 1));
     n.whip = (n.whip ?? 9) + STEP;
+    findUp(w);
     if (list.length === 0) layOut(d, state);
     const isPressed = input.isTurbo && !n.was;
     n.was = input.isTurbo ? 1 : 0;
     const driven = drive();
 
-    const h = n.head * 4;
+    findUp(w);
+    const h = n.head * EACH_HAS;
     const gone = Math.hypot(
       d.x - list[h],
       d.y - list[h + 1],
@@ -182,11 +216,11 @@ export const long: WonkRule = {
       for (let i = 1; i <= more; i += 1) {
         const u = (i * EACH) / gone;
         n.head = (n.head + 1) % PLACES;
-        const q = n.head * 4;
+        const q = n.head * EACH_HAS;
         list[q] = x + (d.x - x) * u;
         list[q + 1] = y + (d.y - y) * u;
         list[q + 2] = z + (d.z - z) * u;
-        list[q + 3] = d.yaw;
+        for (let j = 0; j < 3; j += 1) list[q + 3 + j] = UP[j];
       }
     }
 

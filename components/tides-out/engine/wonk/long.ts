@@ -108,7 +108,7 @@ export const long: MakeWonk = (stock) => {
   const end = new Group();
   end.add(solid(e.body, stock.track), solid(e.glow!, stock.glow, false));
   root.add(end, body.mesh, lamps.mesh, ...riders.map((r) => r.mesh));
-  const at: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  const at: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   return {
     root,
     hides: [],
@@ -138,9 +138,9 @@ export const long: MakeWonk = (stock) => {
         const wide = k * (1 + 0.42 * fat);
         const ride = 0.16 * Math.abs(Math.sin(t * 11 + i * 1.3));
         const y = at.y + ride;
-        const { yaw, pitch } = at;
-        body.put(at.x, y, at.z, yaw, pitch, 0, k, wide, wide);
-        lamps.put(at.x, y, at.z, yaw, pitch, 0, k, wide, wide);
+        const { yaw, pitch, roll } = at;
+        body.put(at.x, y, at.z, yaw, pitch, roll, k, wide, wide);
+        lamps.put(at.x, y, at.z, yaw, pitch, roll, k, wide, wide);
         const who = WHO[i % WHO.length];
         const big = AS_BIG[who] * k;
         const high = TOYS[RIDERS[who]].high;
@@ -157,14 +157,20 @@ export const long: MakeWonk = (stock) => {
           big,
           big,
           0.2 * k,
-          (4.9 + 0.8 * wave + 1.2 * fat) * k + high * big * 0.36
+          (4.9 + 0.8 * wave + 1.2 * fat) * k + high * big * 0.36,
+          roll
         );
       }
       body.done();
       lamps.done();
       for (const r of riders) r.done();
       const wag = clamp((n.whip ?? 9) < 1 ? 0.3 : 0.06, 0, 1);
-      end.rotation.set(wag * Math.sin(t * 9), -at.yaw, at.pitch, "YZX");
+      end.rotation.set(
+        at.roll + wag * Math.sin(t * 9),
+        -at.yaw,
+        at.pitch,
+        "YZX"
+      );
       end.scale.setScalar(size);
       end.position.set(
         at.x - Math.cos(at.yaw) * 2.6 * size,
