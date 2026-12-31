@@ -16,6 +16,11 @@ export interface ClumsyGo {
   stuck: number;
   /** How fast she goes, on average. */
   pace: number;
+  /** Bumps that took more than a third of her speed, a minute. */
+  stops: number;
+  /** Loose things smashed, and pushes out of a slide, a minute. */
+  smashes: number;
+  zooms: number;
   /** What was run into, a minute. */
   into: Record<string, number>;
 }
@@ -33,6 +38,9 @@ export function clumsy(
   const into: Record<string, number> = {};
   let bumps = 0;
   let still = 0;
+  let stops = 0;
+  let smashes = 0;
+  let zooms = 0;
   let sum = 0;
   let want = d.yaw;
   let yaw = d.yaw;
@@ -72,6 +80,7 @@ export function clumsy(
       }
     }
     yaw += turnTo(yaw, want) * Math.min(1, STEP * 7);
+    const was = paceOf(s.drive);
     const events = stepSession(s, {
       yaw: ((yaw % TURN) + TURN) % TURN,
       gas: 1,
@@ -81,8 +90,11 @@ export function clumsy(
     if (paceOf(s.drive) < 8 && !s.drive.ride && s.drive.downT < 0)
       still += STEP;
     for (const e of events as DriveEvent[]) {
+      if (e.kind === "crash") smashes += 1;
+      if (e.kind === "zoom") zooms += 1;
       if (e.kind !== "bump") continue;
       bumps += 1;
+      if (paceOf(s.drive) < 0.65 * was) stops += 1;
       const b = w
         .solidsNear(e.x, e.z)
         .find((o) => Math.abs(Math.hypot(o.x - e.x, o.z - e.z) - o.r) < 0.3);
@@ -95,6 +107,9 @@ export function clumsy(
   return {
     minutes,
     bumps: bumps / minutes,
+    stops: stops / minutes,
+    smashes: smashes / minutes,
+    zooms: zooms / minutes,
     stuck: still / minutes,
     pace: sum / steps,
     into,

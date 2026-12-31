@@ -1,3 +1,4 @@
+import { CRASH, CRASH_GAP, CRASH_LEVEL, type CrashSoundId } from "./crash";
 import {
   about,
   along,
@@ -12,6 +13,7 @@ import {
 
 /** What there is to hear out on the open sea bed. */
 export type WorldSoundId =
+  | CrashSoundId
   | "boing"
   | "cannon"
   | "whoosh"
@@ -74,6 +76,7 @@ const clonk = (k: Kit, at: number, freq: number, gain: number) =>
   k.bend(at, 0.13, (x) => freq * (1 - 0.32 * x), gain, "triangle", fall);
 
 export const WORLD: Record<WorldSoundId, Effect> = {
+  ...CRASH,
   // Canvas, then springs; higher with every bounce, and giddy at the top.
   boing: (k, n) => {
     const up = Math.min(6, Math.max(0, n));
@@ -423,6 +426,7 @@ function parpLet(k: Kit, at: number, f: number) {
 
 /** At least this long between two of the same, s. */
 export const WORLD_GAP: Partial<Record<WorldSoundId, number>> = {
+  ...CRASH_GAP,
   boing: 0.12,
   cannon: 0.3,
   whoosh: 0.8,
@@ -441,6 +445,7 @@ export const WORLD_GAP: Partial<Record<WorldSoundId, number>> = {
 
 /** Set by measuring them, as in effects.ts. */
 export const WORLD_LEVEL: Partial<Record<WorldSoundId, number>> = {
+  ...CRASH_LEVEL,
   cannon: 1.5,
   smash: 1.4,
   topple: 2.4,

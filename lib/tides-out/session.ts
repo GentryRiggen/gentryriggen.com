@@ -1,4 +1,5 @@
 import {
+  G,
   newDrive,
   paceOf,
   STEP,
@@ -47,6 +48,7 @@ import {
   type WonkStart,
   type WonkState,
 } from "./wonk";
+import { helm, wayOut } from "./helm";
 import { CANYON_HALF, CANYON_L, canyonMid, DRIFT, type World } from "./world";
 
 /**
@@ -193,6 +195,10 @@ export interface Session {
   land: LandPlay | null;
   /** She is by the door in the sand: not again until she has left it. */
   atDoor: boolean;
+  /** She is helped round things (helm.ts). */
+  isHelped: boolean;
+  /** Seconds of pushing and getting nowhere. */
+  stuckT: number;
   t: number;
   roll: Dice;
 }
@@ -216,6 +222,7 @@ export function newSession(
   found: readonly SecretId[]
 ): Session {
   const roll = dice(seed);
+  for (const { solid } of [...world.broken]) world.restore(solid);
   const s: Session = {
     world,
     stats,
@@ -234,6 +241,8 @@ export function newSession(
     hunt: null,
     land: null,
     atDoor: false,
+    isHelped: true,
+    stuckT: 0,
     t: 0,
     roll,
   };
@@ -517,7 +526,15 @@ function stepOther(s: Session, o: Other): void {
   stepDrive(
     d,
     { yaw, gas, isTurbo: false },
-    { ...s.stats, top: o.top, turbo: 1.25, grip: 5, slip: 0.6, spring: 1 },
+    {
+      ...s.stats,
+      top: o.top,
+      turbo: 1.25,
+      grip: 5,
+      slip: 0.6,
+      spring: 1,
+      isSmasher: false,
+    },
     w,
     s.level
   );
@@ -643,16 +660,24 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
     : statsNow(s.play, isShip ? shipStats(s.stats) : pullStats(hunt, s.stats));
   if (isShip && s.wonk) setWonk(s, null);
   // Nobody drives off in the middle of her big moment.
-  const asked =
+  let asked: SessionInput =
     isWaiting || (hunt?.finaleT ?? -1) >= 0
       ? { yaw: s.drive.yaw, gas: 0, isTurbo: false }
       : input;
+  const isCar = !isShip && !s.wonk;
+  if (isCar && asked.gas > 0)
+    asked = {
+      ...asked,
+      yaw: s.isHelped ? helm(s.drive, w, asked, stats) : asked.yaw,
+    };
   const moved = isShip
     ? stepShip(shipTrack(w, hunt.dock), s.drive, asked, stats)
     : s.wonk
       ? stepWonk(sceneOf(s, asked, stats), s.wonk)
       : stepDrive(s.drive, asked, stats, w, s.level);
   events.push(...moved);
+  if (isCar) unstick(s, asked, stats.size ?? 1, events);
+  tidy(s, moved);
   if (moved.some((e) => e.kind === "wonkoff")) s.wonk = null;
   const driven = moved.filter(
     (e): e is DriveEvent =>
@@ -723,6 +748,58 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
   }
   if (run.phase === "go") STEPS[run.kind](s, run, driven, events);
   return events;
+}
+
+/** Pushing and going nowhere: hop, and out she is. */
+function unstick(
+  s: Session,
+  input: DriveInput,
+  size: number,
+  events: SessionEvent[]
+): void {
+  const { drive: d, world: w } = s;
+  const isStill =
+    input.gas > 0.3 && !d.isAir && !d.ride && d.downT < 0 && d.dizzy <= 0;
+  s.stuckT = isStill && paceOf(d) < 5 ? s.stuckT + STEP : 0;
+  if (s.stuckT < 0.9) return;
+  s.stuckT = 0;
+  const to = wayOut(d, w, input.yaw, size);
+  if (!to) return;
+  d.vy = 30;
+  d.isAir = true;
+  d.air = 0;
+  d.sinceSpout = 0;
+  const seconds = (2 * d.vy) / G;
+  d.vx = (to.x - d.x) / seconds;
+  d.vz = (to.z - d.z) / seconds;
+  d.yaw = Math.atan2(d.vz, d.vx);
+  events.push({ kind: "jump" });
+}
+
+/** Gone to bits: a coin or two out of a box, and whole again by and by. */
+const WHOLE_S = 24;
+function tidy(s: Session, moved: readonly { kind: string }[]): void {
+  const { world: w, drive: d } = s;
+  for (const e of moved as readonly DriveEvent[]) {
+    if (e.kind !== "crash" || s.run || !s.play) continue;
+    if (e.what !== "crate" && e.what !== "barrel") continue;
+    const pace = Math.max(1, Math.hypot(e.vx, e.vz));
+    for (const k of e.what === "crate" ? [-1, 0, 1] : [-0.5, 0.5]) {
+      // Just ahead of her, so she has them.
+      const far = 15 + 3 * Math.abs(k);
+      const x = e.x + (e.vx / pace) * far - (e.vz / pace) * 3.4 * k;
+      const z = e.z + (e.vz / pace) * far + (e.vx / pace) * 3.4 * k;
+      s.items.push(itemAt(w, "coin", x, z));
+    }
+    s.items = s.items.filter((it) => !it.isGot || it.home);
+  }
+  if (w.broken.length === 0) return;
+  for (const b of w.broken) b.t += STEP;
+  const [b] = w.broken;
+  // Never while she looks on.
+  if (b.t < WHOLE_S) return;
+  if (Math.hypot(b.solid.x - d.x, b.solid.z - d.z) > 230) w.restore(b.solid);
+  else w.broken.push(...w.broken.splice(0, 1));
 }
 
 function collect(s: Session, stats: Stats, events: SessionEvent[]): void {

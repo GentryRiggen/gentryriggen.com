@@ -24,6 +24,7 @@ import { dockSolids, layDock, ringOf, YARD, type Dock } from "./titanic/dock";
 import type { ToySet } from "./toybox";
 import { PINS, SET_IDS, SETS } from "./toysets";
 import {
+  breakable,
   DRIFT,
   KICKER,
   reachOf,
@@ -827,9 +828,17 @@ export function makeOpen(seed: number): World {
           const x = m.x + Math.cos(a) * r;
           const z = m.z + Math.sin(a) * r;
           if (regionAt(x, z) !== id || !taken.isFree(x, z, wide + 2)) continue;
-          props.push({ id: lot.id, x, z, yaw: roll() * TURN, size });
+          const prop: PlacedProp = {
+            id: lot.id,
+            x,
+            z,
+            yaw: roll() * TURN,
+            size,
+          };
+          props.push(prop);
           if (lot.solid) {
             solids.push({
+              loose: prop,
               x,
               z,
               r: wide,
@@ -875,7 +884,7 @@ export function makeOpen(seed: number): World {
     },
     ramps,
     rampsNear,
-    solidsNear: near,
+    ...breakable(near),
     pads,
     spouts,
     rides,

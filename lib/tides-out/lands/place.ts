@@ -2,7 +2,7 @@ import { makeGround } from "../ground";
 import { clamp } from "../math";
 import { SEAS } from "../seas";
 import type { ToySet } from "../toybox";
-import { squares } from "../world";
+import { breakable, squares } from "../world";
 import type { Deck, LandWorld, Plan, Put, Thing } from "./types";
 
 /** Nothing there at all. */
@@ -130,7 +130,7 @@ export function makePlace(p: Plan): LandWorld {
     },
     ice: p.ice ?? (() => 0),
     ramps,
-    solidsNear,
+    ...breakable(solidsNear),
     pads: p.pads ?? [],
     spouts: p.spouts ?? [],
     tramps: p.tramps ?? [],

@@ -71,6 +71,7 @@ import { makeSeaWater, makeWave, WAVE_H, type Sea, type Wave } from "./water";
 /** Weeds bend; the rest stand still. */
 const WEEDS: readonly PropId[] = ["kelp", "glowkelp", "tubeworm", "fancoral"];
 
+const NOTHING = new Matrix4().makeScale(0, 0, 0);
 const ORANGE = new Color(0xff7a2a);
 const TEAL = new Color(0x2fe0d0);
 const YELLOW = new Color(0xffc642);
@@ -251,7 +252,11 @@ export class SeaScene {
       const isWeed = WEEDS.includes(id);
       this.crowd(
         stock.get(id, buildProp[id]),
-        list.map((p) => ({ ...p, y: world.ground(p.x, p.z) - 0.15 * p.size })),
+        list.map((p) => ({
+          ...p,
+          y: world.ground(p.x, p.z) - 0.15 * p.size,
+          of: p,
+        })),
         isWeed ? stock.weed : stock.dull,
         isWeed ? stock.weedGlow : stock.glow
       );
@@ -268,8 +273,7 @@ export class SeaScene {
       const wide = Math.min(max.x - min.x, max.z - min.z) * 0.5 * p.size;
       const g = (x: number, z: number) => world.ground(p.x + x, p.z + z);
       const up = new Vector3(g(-1, 0) - g(1, 0), 2, g(0, -1) - g(0, 1));
-      shade.setMatrixAt(
-        i,
+      this.shades.push(
         new Matrix4().compose(
           new Vector3(p.x, g(0, 0) + 0.06, p.z),
           new Quaternion().setFromUnitVectors(
@@ -279,7 +283,9 @@ export class SeaScene {
           new Vector3().setScalar(Math.min(9, 0.7 + wide * 1.25))
         )
       );
+      shade.setMatrixAt(i, this.shades[i]);
     });
+    this.shade = shade;
     shade.frustumCulled = false;
     shade.renderOrder = 1;
     scene.add(this.keep(shade));
@@ -534,6 +540,22 @@ export class SeaScene {
     this.patches.done();
   }
 
+  /** What was smashed is gone at once, its dark round with it. */
+  tidy(): void {
+    this.seen = 0;
+    this.world.props.forEach((p, i) => {
+      if (!!p.isGone === this.bare.has(i)) return;
+      if (p.isGone) this.bare.add(i);
+      else this.bare.delete(i);
+      this.shade.setMatrixAt(i, p.isGone ? NOTHING : this.shades[i]);
+      this.shade.instanceMatrix.needsUpdate = true;
+    });
+  }
+  private readonly shade: InstancedMesh;
+  private readonly shades: Matrix4[] = [];
+  private readonly bare = new Set<number>();
+  private smashed = 0;
+
   /** Something very big goes through the small things on the ground. */
   plough(x: number, z: number, r: number, gone: (at: Vector3) => void): void {
     for (const c of this.crowds) c.flatten(x, z, r, SHIP.over, gone);
@@ -599,6 +621,9 @@ export class SeaScene {
     u.uPing.value.set(p.x, p.z, p.r, p.r < 0 ? 0 : Math.max(0, 1 - p.r / 240));
 
     this.seen -= dt;
+    const { length } = world.broken;
+    if (length !== this.smashed) this.tidy();
+    this.smashed = length;
     if (this.seen <= 0) {
       this.seen = 0.12;
       for (const c of this.crowds) c.look(eye, way);

@@ -14,6 +14,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.8.0",
+    date: "2026-12-30",
+    title: "Smash!",
+    highlights: [
+      "Drive straight through things! Rocks, crates, barrels, coral and ice all burst into bits now, and you keep going. Smash lots in a row",
+      "Crates and barrels have coins in them",
+      "Things too big to smash don't stop you dead any more. You slide along them, and little ramps you hit from behind you hop right over",
+      "Your car helps with the steering: round what's in the way, and onto the ramp you were nearly lined up with. There's a switch for it in the menu",
+      "Slide round a bend and sparks fly off your tyres. Blue, then gold, then pink. Straighten up and off you shoot",
+      "Stuck? Hold on a second and your car jumps out by itself",
+      "No more hiding behind signposts. Whatever gets between you and your car goes see-through",
+    ],
+  },
+  {
     version: "2.7.1",
     date: "2026-12-30",
     title: "Screwed on properly",

@@ -3,6 +3,7 @@ import {
   MeshStandardMaterial,
   ShaderMaterial,
   Vector3,
+  Vector4,
   type IUniform,
   type Texture,
   type WebGLProgramParametersWithUniforms,
@@ -22,7 +23,40 @@ export const AIR = {
   /** noise.ts's picture. */
   uGrain: { value: null } as IUniform<Texture | null>,
   uGrainOn: { value: 0 } as IUniform<number>,
+  /** Where her car is, and how wide the hole to see her through is there. */
+  uSee: { value: new Vector4(0, 0, 0, 0) } as IUniform<Vector4>,
+  /** How much of the way to her it goes. */
+  uSeeTo: { value: 0 } as IUniform<number>,
 };
+
+/**
+ * Whatever comes between the eye and her car goes thin, so that she is never
+ * lost behind a signpost. For any lit material (it needs vViewPosition).
+ */
+export function seeThrough(s: WebGLProgramParametersWithUniforms): void {
+  s.uniforms.uSee = AIR.uSee;
+  s.uniforms.uSeeTo = AIR.uSeeTo;
+  s.fragmentShader = s.fragmentShader
+    .replace(
+      "#include <fog_pars_fragment>",
+      `#include <fog_pars_fragment>
+uniform vec4 uSee;
+uniform float uSeeTo;`
+    )
+    .replace(
+      "#include <clipping_planes_fragment>",
+      /* glsl */ `#include <clipping_planes_fragment>
+if (uSee.w > 0.0) {
+  vec3 her = (viewMatrix * vec4(uSee.xyz, 1.0)).xyz;
+  vec3 here = -vViewPosition;
+  float along = dot(here, her) / dot(her, her);
+  float wide = length(here - her * along) / (uSee.w * (0.35 + 0.65 * along));
+  float thin = (1.0 - smoothstep(0.62, 1.0, wide)) * (1.0 - smoothstep(uSeeTo - 0.09, uSeeTo, along)) * step(0.0, along);
+  float dots = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (thin * 0.84 > dots) discard;
+}`
+    );
+}
 
 /** The sky's own glow at the horizon (sky.ts has the same), so that hills far
  *  off melt into it. */
