@@ -9,6 +9,13 @@ import {
   WHO_IDS,
 } from "@/lib/tides-out/cars";
 import {
+  EXHAUST_IDS,
+  KIT_IDS,
+  RIM_IDS,
+  STRIPE_IDS,
+  TYRE_IDS,
+} from "@/lib/tides-out/custom";
+import {
   SEA_IDS,
   SECRET_IDS,
   type SeaId,
@@ -21,6 +28,14 @@ const DIR = "/tides-out-art/v1";
 /** What the garage has, and the map: another folder, so that the pictures
  *  that haven't changed since 1.0 stay where they are. */
 const DIR2 = "/tides-out-art/v2";
+/** The custom shop's. */
+const DIR5 = "/tides-out-art/v5";
+const SHOP_BITS: ReadonlySet<string> = new Set([
+  ...["metallic", "pearl", "candy", "satin", "carbon", "gold"].map(
+    (id) => `finish-${id}`
+  ),
+  ...["ducktail", "gtwing", "dragwing"].map((id) => `back-${id}`),
+]);
 export const seaPicture = (id: SeaId) => `${DIR}/sea-${id}.webp`;
 export const secretPicture = (id: SecretId) => `${DIR}/lost-${id}.webp`;
 export const MAP_PICTURE = `${DIR2}/map.webp`;
@@ -36,12 +51,24 @@ const BITS = {
   nose: NOSE_IDS,
   trail: TRAIL_IDS,
   roof: ["surfboard"],
+  rim: RIM_IDS,
+  tyre: TYRE_IDS,
+  kit: KIT_IDS,
+  exhaust: EXHAUST_IDS,
+  stripe: STRIPE_IDS,
 } as const;
+const IN_SHOP: ReadonlySet<string> = new Set([
+  "rim",
+  "tyre",
+  "kit",
+  "exhaust",
+  "stripe",
+]);
 export type BitKind = keyof typeof BITS;
 export const bitPicture = (kind: BitKind, id: string): string =>
   kind === "roof" && id !== "surfboard"
     ? secretPicture(id as SecretId)
-    : `${DIR2}/${kind}-${id}.webp`;
+    : `${IN_SHOP.has(kind) || SHOP_BITS.has(`${kind}-${id}`) ? DIR5 : DIR2}/${kind}-${id}.webp`;
 
 export const ALL_PICTURES: readonly string[] = [
   ...SEA_IDS.map(seaPicture),

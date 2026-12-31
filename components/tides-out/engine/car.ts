@@ -8,11 +8,13 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  PlaneGeometry,
   Quaternion,
   SphereGeometry,
   Vector3,
   type BufferGeometry,
   type Material,
+  type Texture,
 } from "three";
 import { paceOf, type Drive } from "@/lib/tides-out/drive";
 import type { CarId } from "@/lib/tides-out/cars";
@@ -22,6 +24,15 @@ import {
   WHEEL_SIZES,
   type CarLook,
 } from "@/lib/tides-out/looks";
+import {
+  hasKit,
+  LIGHTS,
+  RIDES,
+  shopOf,
+  STRIPE_IDS,
+  TINTS,
+  WIDTHS,
+} from "@/lib/tides-out/custom";
 import { clamp, ease } from "@/lib/tides-out/math";
 import type { Path } from "@/lib/tides-out/rides";
 import { BUGGY, surfboard } from "./cars/buggy";
@@ -30,6 +41,17 @@ import { buildDriver, buildTopper, type Model } from "./models";
 import { join, Paint, type Piece } from "./paint";
 import { buildBack, buildNose, buildWheel, buildWho } from "./parts";
 import { Pose } from "./pose";
+import { numberPicture, platePicture } from "./shop/decals";
+import { Fit } from "./shop/fit";
+import { BEAM, beams, cycled, poolTexture, tubes } from "./shop/glow";
+import {
+  buildExhaust,
+  buildKit,
+  buildLift,
+  RACK_TALL,
+  type Outlet,
+} from "./shop/kits";
+import { buildRim } from "./shop/rims";
 import type { Stock } from "./stock";
 
 export const specOf = (car: CarId): CarSpec => CAR_SPECS[car] ?? BUGGY;
@@ -45,7 +67,10 @@ const place = (at: readonly number[], size = 1) =>
     new Quaternion(),
     new Vector3(size, size, size)
   );
-const LAMP = new Color(0xfff2c2);
+/** Each car is felt all over once. */
+const FITS = new WeakMap<BufferGeometry, Fit>();
+/** How long the hydraulics go on for. */
+const HOP_S = 2;
 
 /** Any car, painted, with everything the garage can put on it. */
 export class CarView {
@@ -73,6 +98,28 @@ export class CarView {
   private fires: Mesh[] = [];
   private spins: Mesh[] = [];
   private key = "";
+  /** The shop's: neon, lamps, and what they are doing. */
+  private readonly neonM = new MeshBasicMaterial({ color: 0xffffff });
+  private readonly poolM = new MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  });
+  private readonly beamM = new MeshBasicMaterial(BEAM);
+  private pool: Mesh | null = null;
+  private glowing = { neon: false, lamps: false };
+  private outlets: readonly Outlet[] = [];
+  private wide = 1;
+  private camber = 0;
+  private hopT = HOP_S;
+  private isHopper = false;
+  private popT = 0;
+  private wasOn = false;
+  private numbered = -1;
   /** Tyres: times as big as they were drawn, and how far that lifts her. */
   private big = 1;
   private lift = 0;
@@ -104,9 +151,51 @@ export class CarView {
     const { a, b, finish, pattern, wheels, wheelSize, who, roof, back, nose } =
       look;
     this.goal = CAR_SIZES[look.size];
-    this.paint.set({ a: COLORS[a].hex, b: COLORS[b].hex, finish, pattern });
-    const key = [car, wheels, wheelSize, who, roof, back, nose].join();
-    if (key === this.key) return;
+    const shop = shopOf(look);
+    const tint = TINTS[shop.tint];
+    this.paint.set({
+      a: COLORS[a].hex,
+      b: COLORS[b].hex,
+      c: COLORS[shop.c].hex,
+      rim: COLORS[shop.rimColor].hex,
+      stripe: STRIPE_IDS.indexOf(shop.stripe),
+      glass: tint.hex,
+      glassMetal: tint.metal,
+      finish,
+      pattern,
+    });
+    this.glowing = {
+      neon: shop.neon === "rainbow",
+      lamps: shop.lamps === "rainbow",
+    };
+    this.neonM.color.set(LIGHTS[shop.neon].hex);
+    this.poolM.color.set(LIGHTS[shop.neon].hex);
+    this.beamM.color.set(LIGHTS[shop.lamps].hex);
+    this.lampColor.set(LIGHTS[shop.lamps].hex);
+    this.isHopper = hasKit(look, "hydraulics");
+    const key = [
+      car,
+      wheels,
+      wheelSize,
+      who,
+      roof,
+      back,
+      nose,
+      shop.rim,
+      shop.tyre,
+      shop.ride,
+      shop.width,
+      shop.kit.join("+"),
+      shop.exhaust,
+      shop.number,
+      shop.plate,
+      shop.neon !== "none",
+      shop.lamps !== "none",
+    ].join();
+    if (key === this.key) {
+      this.light();
+      return;
+    }
     this.key = key;
     this.clear();
     const { stock, shell } = this;
@@ -139,13 +228,38 @@ export class CarView {
       shell.add(mesh);
       this.spins.push(mesh);
     };
+    this.big = WHEEL_SIZES[wheelSize];
+    this.wide = WIDTHS[shop.width];
+    let fit = FITS.get(own.body);
+    if (!fit) FITS.set(own.body, (fit = new Fit(spec, own.body)));
+    this.fit = fit;
+    this.paint.fit(fit.sill, fit.waist, fit.door, fit.bonnet.x);
+    // Down on her belly at the most, and up on her springs.
+    const ride = Math.max(RIDES[shop.ride], 0.5 - fit.sill);
+    this.camber = spec.wheels.length ? Math.max(0, -ride) * 0.16 : 0;
+    for (const id of shop.kit)
+      if (id !== "hydraulics" && (id !== "arches" || spec.wheels.length)) {
+        const m = buildKit(id, fit, this.big, this.wide);
+        put(m, IDENTITY);
+        this.keep(m.body);
+        if (m.glow) this.keep(m.glow);
+      }
+    if (ride > 0.5 && spec.wheels.length)
+      put({ body: this.keep(buildLift(fit, ride).body) }, IDENTITY);
+    this.outlets = spec.pipes.map((at) => ({ at: [...at] }));
+    if (shop.exhaust !== "none") {
+      const m = buildExhaust(shop.exhaust, fit);
+      put({ body: this.keep(m.body) }, IDENTITY);
+      this.outlets = m.outlets;
+    }
+    const rackUp = hasKit(look, "rack") ? RACK_TALL : 0;
     if (roof !== "none")
       put(
         stock.get(
           `top-${roof}`,
           roof === "surfboard" ? surfboard : buildTopper[roof]
         ),
-        place(spec.roof)
+        place([spec.roof[0], spec.roof[1] + rackUp, spec.roof[2]])
       );
     if (back !== "none") extra(`back-${back}`, buildBack[back], spec.back);
     if (nose !== "none") extra(`nose-${nose}`, buildNose[nose], spec.nose);
@@ -171,13 +285,16 @@ export class CarView {
       this.driver.add(new Mesh(this.keep(join([{ g: w.glow }])), this.lit));
     shell.add(this.driver);
 
-    this.big = WHEEL_SIZES[wheelSize];
     const n = spec.wheels.length;
     if (n > 0) {
-      const tyre = stock.get(
-        `wheel-${wheels}`,
-        buildWheel[wheels] ?? (() => ({ body: plainWheel() }))
-      );
+      const { rim, tyre: rubber } = shop;
+      const tyre =
+        rim === "none"
+          ? stock.get(
+              `wheel-${wheels}`,
+              buildWheel[wheels] ?? (() => ({ body: plainWheel() }))
+            )
+          : stock.get(`rim-${rim}-${rubber}`, () => buildRim(rim, rubber));
       const mesh = new InstancedMesh(
         this.keep(join([{ g: tyre.body }])),
         this.paint.material,
@@ -188,18 +305,65 @@ export class CarView {
       this.wheels = this.keep(mesh);
       this.root.add(mesh);
       const mean = spec.wheels.reduce((k, o) => k + o.r, 0) / n;
-      this.lift = mean * (this.big - 1);
-    } else this.lift = 0;
+      this.lift = mean * (this.big - 1) + ride;
+    } else this.lift = Math.max(-0.4, ride);
 
     if (spec.lamps.length > 0) {
       const mesh = new InstancedMesh(this.ballG, this.bulbs, spec.lamps.length);
       spec.lamps.forEach((l, i) => {
         mesh.setMatrixAt(i, place(l.at, l.r));
-        mesh.setColorAt(i, LAMP);
+        mesh.setColorAt(i, this.lampColor);
       });
       this.lights = this.keep(mesh);
       shell.add(mesh);
+      if (shop.lamps !== "none")
+        shell.add(new Mesh(this.keep(beams(spec)), this.beamM));
     }
+    this.light();
+    if (shop.neon !== "none") {
+      shell.add(new Mesh(this.keep(tubes(fit)), this.neonM));
+      this.poolM.map ??= poolTexture();
+      const [x0, x1] = fit.long;
+      const pool = new Mesh(
+        this.keep(
+          new PlaneGeometry(x1 - x0 + 8, fit.half * 2 + 9).rotateX(-Math.PI / 2)
+        ),
+        this.poolM
+      );
+      pool.position.set((x0 + x1) / 2, 0.16, 0);
+      pool.renderOrder = 1;
+      this.pool = pool;
+      this.root.add(pool);
+    }
+    if (shop.plate !== "none") {
+      const m = this.keep(new MeshBasicMaterial({ color: 0xe8e8e8 }));
+      m.map = this.keep(platePicture(shop.plate));
+      const y = Math.max(1.5, (fit.sill * 2 + fit.waist) / 3);
+      for (const way of [-1, 1] as const) {
+        // Proud of whatever is there, in front and behind.
+        let x = -99;
+        for (const z of [-0.9, 0, 0.9])
+          x = Math.max(x, fit.end(way, z, y - 0.35, y + 0.35) * way);
+        if (nose !== "none" && way > 0) continue;
+        const g = this.keep(new PlaneGeometry(2.1, 0.7));
+        const mesh = new Mesh(g, m);
+        mesh.position.set(way * (x + 0.07), y, 0);
+        mesh.rotation.y = (way * Math.PI) / 2;
+        shell.add(mesh);
+      }
+    }
+    if (shop.number !== this.numbered) {
+      this.numbered = shop.number;
+      this.numberT?.dispose();
+      this.numberT = shop.number < 0 ? null : numberPicture(shop.number);
+    }
+    const isCrowded = hasKit(look, "scoop") || hasKit(look, "blower");
+    this.paint.number(
+      this.numberT,
+      clamp((fit.waist - fit.sill) * 0.43, 0.7, 1.25),
+      isCrowded ? 0 : 0.95,
+      fit.sill + Math.min(1.75, (fit.waist - fit.sill) * 0.53)
+    );
     const { beacons } = spec;
     if (beacons) {
       const mesh = new InstancedMesh(this.ballG, this.bulbs, beacons.length);
@@ -211,9 +375,10 @@ export class CarView {
       this.beacons = { mesh: this.keep(mesh), colors };
       shell.add(mesh);
     }
-    for (const at of spec.pipes) {
+    for (const { at, isUp } of this.outlets) {
       const fire = new Mesh(this.fireG, this.fireM);
       fire.position.set(...at);
+      if (isUp) fire.rotation.z = -Math.PI / 2;
       fire.visible = false;
       shell.add(fire);
       this.fires.push(fire);
@@ -221,8 +386,19 @@ export class CarView {
     this.isShaded = true;
     own.body.computeBoundingBox();
     const { min, max } = own.body.boundingBox!;
-    this.tall = max.y;
+    this.tall = max.y + Math.max(0, this.lift);
     this.reach = Math.hypot(max.x - min.x, max.y - min.y) / 2;
+  }
+
+  private fit: Fit | null = null;
+  private numberT: Texture | null = null;
+  private readonly lampColor = new Color();
+  /** The headlamps' own colour. */
+  private light(): void {
+    if (!this.lights) return;
+    for (let i = 0; i < this.lights.count; i += 1)
+      this.lights.setColorAt(i, this.lampColor);
+    this.lights.instanceColor!.needsUpdate = true;
   }
 
   private keep<T extends { dispose(): void }>(x: T): T {
@@ -238,6 +414,8 @@ export class CarView {
   private clear(): void {
     this.shell.clear();
     if (this.wheels) this.root.remove(this.wheels);
+    if (this.pool) this.root.remove(this.pool);
+    this.pool = null;
     for (const g of this.bin) g.dispose();
     this.bin = [];
     this.fires = [];
@@ -266,14 +444,35 @@ export class CarView {
     this.steer +=
       (clamp(this.pose.rate * 0.3, -0.5, 0.5) - this.steer) * ease(10, dt);
     this.hang += ((d.isAir && !d.ride ? -0.35 : 0) - this.hang) * ease(18, dt);
+    // Hydraulics: nose, tail, nose, and all four off the ground.
+    let [up, back] = [0, 0];
+    if (this.hopT < HOP_S) {
+      this.hopT += dt;
+      const beat = (this.hopT / HOP_S) * 4;
+      const high = Math.sin((beat % 1) * Math.PI) ** 0.8 || 0;
+      const n = Math.floor(beat);
+      if (n !== 1) up = high * (n === 3 ? 2.4 : 2);
+      if (n === 1 || n === 3) back = high * (n === 3 ? 2.4 : 2);
+      if (this.hopT >= HOP_S) up = back = 0;
+    }
+    this.shell.rotation.z = Math.atan2(up - back, 6.4);
     if (this.wheels) {
       spec.wheels.forEach((w, i) => {
         const r = w.r * this.big;
-        const wide = w.w * (1 + (this.big - 1) * 0.6);
-        P.set(w.x, r + this.hang, w.z + (Math.sign(w.z) * (wide - w.w)) / 2);
+        const wide = w.w * this.wide * (1 + (this.big - 1) * 0.6);
+        const hop = (w.x > 0 ? up : back) * 0.45;
+        P.set(
+          w.x,
+          r + this.hang + hop,
+          w.z + (Math.sign(w.z) * (wide - w.w)) / 2
+        );
         // The far side's face is turned out too.
         E.set(0, (w.isFront ? -this.steer : 0) + (w.z < 0 ? Math.PI : 0), 0);
         Q.setFromEuler(E);
+        if (this.camber > 0) {
+          E.set(-Math.sign(w.z) * this.camber, 0, 0);
+          Q.premultiply(Q2.setFromEuler(E));
+        }
         E.set(0, 0, (this.rolled / r) * (w.z < 0 ? -1 : 1));
         Q.multiply(Q2.setFromEuler(E));
         this.wheels!.setMatrixAt(i, M.compose(P, Q, S.set(r, r, wide)));
@@ -286,6 +485,7 @@ export class CarView {
     this.shell.position.y =
       this.lift +
       this.bob +
+      (up + back) / 2 +
       // With no wheels, she hovers.
       (this.wheels ? 0 : 0.7 + 0.35 * Math.sin(this.t * 2.3));
     this.driver.rotation.set(this.pose.lean * 2.2, -this.steer * 0.8, 0);
@@ -295,9 +495,29 @@ export class CarView {
         ? 0.25
         : 0.1 * Math.abs(Math.sin(d.t * 14)) * Math.min(1, pace / 30));
     const isOn = d.isTurbo || d.push > 0 || (d.turnV !== 0 && d.isAir);
+    // Off the gas she bangs and pops.
+    if (this.wasOn && !isOn) this.popT = 0.55;
+    this.wasOn = isOn;
+    this.popT = Math.max(0, this.popT - dt);
+    const isPop = this.popT > 0 && Math.floor(this.popT * 16) % 2 === 0;
     for (const f of this.fires) {
-      f.visible = isOn;
-      f.scale.set(0.8 + 0.5 * Math.random(), 1, 1);
+      f.visible = isOn || isPop;
+      f.scale.set((isOn ? 0.8 : 0.35) + 0.5 * Math.random(), 1, 1);
+    }
+    if (this.glowing.neon) {
+      cycled(this.neonM.color, this.t);
+      this.poolM.color.copy(this.neonM.color);
+    }
+    if (this.glowing.lamps) {
+      cycled(this.lampColor, this.t + 2);
+      this.beamM.color.copy(this.lampColor);
+      this.light();
+    }
+    if (this.pool) {
+      const off = d.isAir ? d.y - ground(d.x, d.z, d.y) : 0;
+      this.poolM.opacity = clamp(1 - off / 7, 0, 1) * (d.ride ? 0.4 : 0.85);
+      this.pool.visible = this.poolM.opacity > 0.02;
+      this.pool.position.y = 0.16 - off / Math.max(0.3, this.size);
     }
     for (const s of this.spins) s.rotation.x += (5 + pace * 0.35) * dt;
     if (this.beacons) {
@@ -328,6 +548,33 @@ export class CarView {
   /** Blue lights going. */
   honk(): void {
     this.flash = 2.4;
+    this.hop();
+  }
+  /** A lowrider, bouncing on the spot. */
+  hop(): void {
+    if (this.isHopper && this.hopT >= HOP_S) this.hopT = 0;
+  }
+  /** A bang out of the pipes. */
+  pop(): void {
+    this.popT = 0.8;
+  }
+  /** Where to look at a part of her from, in her own measure. */
+  spot(part: "wheel" | "rear" | "front" | "low" | "side"): {
+    at: readonly [number, number, number];
+    far: number;
+    yaw: number;
+  } {
+    const f = this.fit!;
+    const w = this.spec.wheels.find((o) => o.isFront && o.z > 0);
+    if (part === "wheel" && w)
+      return { at: [w.x, w.r * this.big, w.z], far: 3.3 * w.r, yaw: 1.2 };
+    const mid = (f.sill + f.waist) / 2 + this.lift;
+    if (part === "rear")
+      return { at: [f.long[0] * 0.75, mid + 0.8, 0], far: 6, yaw: 2.55 };
+    if (part === "front")
+      return { at: [f.long[1] * 0.75, mid, 0], far: 5.4, yaw: 0.55 };
+    if (part === "low") return { at: [0, 1, 0], far: 8, yaw: 0.95 };
+    return { at: [f.door, mid, 0], far: 6.4, yaw: 1.35 };
   }
   /** Down she came. */
   thump(hard: number): void {
@@ -335,8 +582,10 @@ export class CarView {
   }
   /** Where the fire comes out, for the trail: behind her, in the world. */
   tail(out: Vector3): Vector3 {
-    const { pipes } = this.spec;
-    const at = pipes[Math.floor(Math.random() * pipes.length)] ?? [-5, 2, 0];
+    const { outlets } = this;
+    const at = outlets[Math.floor(Math.random() * outlets.length)]?.at ?? [
+      -5, 2, 0,
+    ];
     return this.root.localToWorld(
       out.set(at[0] - 0.6, at[1] + this.lift, at[2])
     );
@@ -351,11 +600,17 @@ export class CarView {
       this.fireM,
       this.fireG,
       this.ballG,
+      this.neonM,
+      this.poolM,
+      this.beamM,
     ])
       x.dispose();
+    this.poolM.map?.dispose();
+    this.numberT?.dispose();
   }
 }
 const Q2 = new Quaternion();
+const IDENTITY = new Matrix4();
 const SHADE = new Color();
 
 const plainWheel = () => {

@@ -18,6 +18,11 @@ export const PAINT = {
   trim: 0x00ffff,
   /** Glass: dark and shiny, whatever the paint. */
   glass: 0x0000ff,
+  /** The shop's (engine/shop): rims in their own colour, carbon fibre, and
+   *  polished metal that mirrors the sky. */
+  rim: 0x00ff00,
+  carbon: 0xff0000,
+  chrome: 0xffff00,
 } as const;
 
 export type At = [x: number, y: number, z: number];

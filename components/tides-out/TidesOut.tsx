@@ -19,9 +19,17 @@ import { SECRETS } from "@/lib/tides-out/garage";
 import { CAR_IDS, HORN_IDS, type CarId } from "@/lib/tides-out/cars";
 import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { JOB_WORDS, jobOf, kindOf, seaOf } from "@/lib/tides-out/jobs";
-import { anyLook, CARS, lookOf, type CarLook } from "@/lib/tides-out/looks";
+import {
+  CARS,
+  crazyLook,
+  lookOf,
+  mixLook,
+  type CarLook,
+} from "@/lib/tides-out/looks";
+import { hasKit, SHOP_LINES } from "@/lib/tides-out/custom";
 import {
   finishJob,
+  keepBuild,
   lookNow,
   starsOf,
   type Progress,
@@ -528,6 +536,7 @@ export default function TidesOut() {
   };
   const wear = (look: Partial<CarLook>) => {
     const p = readProgress();
+    const was = lookNow(p);
     writeProgress({
       ...p,
       looks: { ...p.looks, [p.car]: { ...lookNow(p), ...look } },
@@ -539,6 +548,25 @@ export default function TidesOut() {
       return;
     }
     if (look.trail) engine.current?.blow();
+    if (look.exhaust && look.exhaust !== "none") {
+      a.play("backfire");
+      engine.current?.pop();
+      return;
+    }
+    if (look.kit && hasKit(look, "hydraulics") && !hasKit(was, "hydraulics")) {
+      a.play("hydraulics");
+      a.say(SHOP_LINES.hydraulics);
+      engine.current?.hop();
+      return;
+    }
+    if (look.ride !== undefined || look.wheelSize !== undefined) {
+      a.play("hydraulics");
+      return;
+    }
+    if (look.rim || look.tyre) {
+      a.play("wrench");
+      return;
+    }
     a.play(
       look.size !== undefined && look.size !== lookNow(p).size
         ? look.size > lookNow(p).size
@@ -607,7 +635,12 @@ export default function TidesOut() {
             onTurbo={(isOn) => {
               if (engine.current) engine.current.isTurbo = isOn;
             }}
-            onHonk={() => engine.current?.honk()}
+            onHonk={() => {
+              const e = engine.current;
+              e?.honk();
+              if (e && hasKit(e.wearing.look, "hydraulics"))
+                a.play("hydraulics");
+            }}
           />
         )}
         {isDriving && board && !run && (
@@ -810,16 +843,32 @@ export default function TidesOut() {
               writeProgress({ ...p, tune: { ...p.tune, ...tune } });
               a.play("buy");
             }}
-            onDice={() => {
+            onDice={(isCrazy) => {
               const p = readProgress();
-              const look = anyLook(Math.random);
+              const look = isCrazy
+                ? crazyLook(Math.random)
+                : mixLook(Math.random, lookNow(p));
               writeProgress({ ...p, looks: { ...p.looks, [p.car]: look } });
+              engine.current?.lookAt(null);
               engine.current?.ta(true);
+              if (hasKit(look, "hydraulics")) engine.current?.hop();
               a.play("mystery");
             }}
-            onSpin={(by) => {
-              if (engine.current) engine.current.spin += by;
+            onSpin={(across, up) => engine.current?.turn(across, up)}
+            onZoom={(by) => engine.current?.zoom(by)}
+            onEye={(part) => engine.current?.lookAt(part)}
+            onKeep={(slot) => {
+              writeProgress(keepBuild(readProgress(), slot));
+              a.play("star");
+              a.say(SHOP_LINES.saved);
             }}
+            onWear={(look) => {
+              const p = readProgress();
+              writeProgress({ ...p, looks: { ...p.looks, [p.car]: look } });
+              engine.current?.ta(true);
+              a.play("swap");
+            }}
+            pictureOf={(look) => engine.current?.snap(look) ?? ""}
             onClose={() => garage(false)}
           />
         )}

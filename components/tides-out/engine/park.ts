@@ -15,7 +15,7 @@ import {
 } from "three";
 import { TOY_IDS, type FunId, type ToyId } from "@/lib/tides-out/cars";
 import type { Drive } from "@/lib/tides-out/drive";
-import { anyCar, anyLook } from "@/lib/tides-out/looks";
+import { anyCar, theirLook } from "@/lib/tides-out/looks";
 import { dice, TURN } from "@/lib/tides-out/math";
 import type { Play } from "@/lib/tides-out/openplay";
 import { REGION_NAMES, middleOf } from "@/lib/tides-out/regions";
@@ -276,7 +276,7 @@ export class Park {
         own.who = c.who;
         const roll = dice(((c.who * 0.618 + p.boxes[0].x * 0.013) % 1) + 0.01);
         const car = anyCar(roll);
-        own.view.dress(car, anyLook(roll, true));
+        own.view.dress(car, theirLook(roll, car));
         own.view.size = own.view.goal;
         own.view.root.visible = false;
       }

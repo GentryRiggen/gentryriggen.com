@@ -4,6 +4,9 @@ import {
   Color,
   Matrix4,
   MeshStandardMaterial,
+  Vector3,
+  Vector4,
+  type Texture,
 } from "three";
 import type { FinishId, PatternId } from "@/lib/tides-out/cars";
 import { FINISH_IDS, PATTERN_IDS } from "@/lib/tides-out/cars";
@@ -18,9 +21,17 @@ export interface Piece {
   g: BufferGeometry;
   at?: Matrix4;
 }
-const MARKS = [PAINT.main, PAINT.trim, PAINT.glass].map((c) => new Color(c));
+const MARKS = [
+  PAINT.main,
+  PAINT.trim,
+  PAINT.glass,
+  PAINT.rim,
+  PAINT.carbon,
+  PAINT.chrome,
+].map((c) => new Color(c));
 
-/** Many shapes as one, with `paint`: 0 its own colour, 1 body, 2 trim, 3 glass. */
+/** Many shapes as one, with `paint`: 0 its own colour, 1 body, 2 trim, 3 glass,
+ *  4 rims, 5 carbon fibre, 6 chrome. */
 export function join(pieces: readonly Piece[]): BufferGeometry {
   let n = 0;
   let m = 0;
@@ -66,7 +77,7 @@ export function join(pieces: readonly Piece[]): BufferGeometry {
       c[j] = r;
       c[j + 1] = gr;
       c[j + 2] = bl;
-      for (let s = 0; s < 3; s += 1) {
+      for (let s = 0; s < MARKS.length; s += 1) {
         const o = MARKS[s];
         if (
           Math.abs(r - o.r) + Math.abs(gr - o.g) + Math.abs(bl - o.b) <
@@ -105,6 +116,16 @@ uniform vec3 uB;
 uniform int uFinish;
 uniform int uPattern;
 uniform float uShineT;
+uniform vec3 uC;
+uniform vec3 uRim;
+uniform vec3 uGlass;
+uniform float uGlassMetal;
+uniform int uStripe;
+/** Sill, waist, where the door's middle is, and where the bonnet's is. */
+uniform vec4 uFit;
+/** How big the number is on a door (0: none) and the bonnet, and how high. */
+uniform vec3 uNum;
+uniform sampler2D uNumber;
 vec3 gLit;
 float gRough;
 float gMetal;
@@ -171,6 +192,42 @@ float markings(vec3 p, vec3 n) {
   }
   return 0.0;
 }
+/** Where the third colour goes; below 0, where it goes dark. */
+float striped(vec3 p, vec3 n) {
+  vec3 a = abs(n);
+  bool isSide = a.z > a.y && a.z > a.x;
+  float z = abs(p.z);
+  float up = (p.y - uFit.x) / max(0.5, uFit.y - uFit.x);
+  if (uStripe == 1) return isSide ? 0.0 : step(abs(z - 0.52), 0.36);
+  if (uStripe == 2) return isSide ? 0.0 : max(step(abs(p.z + 0.95), 0.42), step(abs(p.z + 0.3), 0.07));
+  if (uStripe == 3) return isSide ? max(step(abs(up - 0.42), 0.09), step(abs(up - 0.24), 0.035)) : 0.0;
+  if (uStripe == 4) {
+    float s = p.x + p.y * 0.7 - uFit.z - 2.2;
+    return isSide ? step(0.0, s) * step(s, 2.1) * step(fract(s / 0.7), 0.6) : 0.0;
+  }
+  if (uStripe == 5) return step(uFit.y, p.y);
+  if (uStripe == 6) return step(uFit.y, p.y) * (mod(floor(p.x / 0.62) + floor(p.z / 0.62) + (a.y > 0.6 ? 0.0 : floor(p.y / 0.62)), 2.0) > 0.5 ? 1.0 : -1.0);
+  if (uStripe == 7) return step(0.0, p.z);
+  return 0.0;
+}
+/** The number, on both doors and the bonnet, laid on from straight ahead. */
+vec4 numbered(vec3 p, vec3 n) {
+  vec2 q = vec2(9.0);
+  if (abs(n.z) > 0.45) q = vec2((p.x - uFit.z) * sign(n.z), p.y - uNum.z) / uNum.x;
+  else if (n.y > 0.72 && abs(p.x - uFit.w) < uNum.y) q = vec2(p.z, p.x - uFit.w) / uNum.y;
+  if (abs(q.x) > 1.0 || abs(q.y) > 1.0) return vec4(0.0);
+  return texture2D(uNumber, q * 0.5 + 0.5);
+}
+/** Threads over and under, each patch catching the light its own way. */
+float weave(vec3 p, vec3 n) {
+  vec3 a = abs(n);
+  vec2 q = (a.y > a.z && a.y > a.x ? p.xz : a.z > a.x ? p.xy : p.zy) * 5.0;
+  vec2 c = floor(q);
+  float over = step(1.0, mod(c.x + c.y, 2.0));
+  vec2 f = fract(q) - 0.5;
+  float r = over > 0.5 ? f.x : f.y;
+  return (0.35 + 0.65 * over) * (1.0 - 2.4 * r * r);
+}
 `;
 
 export interface Coat {
@@ -178,6 +235,11 @@ export interface Coat {
   b: number;
   finish: FinishId;
   pattern: PatternId;
+  c?: number;
+  rim?: number;
+  stripe?: number;
+  glass?: number;
+  glassMetal?: number;
 }
 
 export class Paint {
@@ -193,6 +255,14 @@ export class Paint {
     uFinish: { value: 0 },
     uPattern: { value: 0 },
     uShineT: { value: 0 },
+    uC: { value: new Color() },
+    uRim: { value: new Color() },
+    uGlass: { value: new Color() },
+    uGlassMetal: { value: 0.2 },
+    uStripe: { value: 0 },
+    uFit: { value: new Vector4(1, 3, 0, 3) },
+    uNum: { value: new Vector3() },
+    uNumber: { value: null as Texture | null },
   };
 
   constructor() {
@@ -215,13 +285,30 @@ export class Paint {
 gLit = vec3(0.0);
 gRough = roughness;
 gMetal = metalness;
-if (vPaint > 2.5) {
-  diffuseColor.rgb = vec3(0.012, 0.022, 0.03);
+vec3 way = normalize(vPartN);
+float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+if (vPaint > 5.5) {
+  diffuseColor.rgb = vec3(0.72, 0.75, 0.79);
+  gRough = 0.13;
+  gMetal = 1.0;
+} else if (vPaint > 4.5) {
+  diffuseColor.rgb = vec3(0.012 + 0.05 * weave(vPart, way));
+  gRough = 0.3;
+  gMetal = 0.35;
+} else if (vPaint > 3.5) {
+  diffuseColor.rgb = uRim;
+  gRough = 0.25;
+  gMetal = 0.55;
+} else if (vPaint > 2.5) {
+  diffuseColor.rgb = uGlass;
   gRough = 0.05;
-  gMetal = 0.2;
+  gMetal = uGlassMetal;
 } else if (vPaint > 0.5) {
   bool isBody = vPaint < 1.5;
-  vec3 c = isBody ? mix(uA, uB, clamp(markings(vPart, normalize(vPartN)), 0.0, 1.0)) : uB;
+  vec3 c = isBody ? mix(uA, uB, clamp(markings(vPart, way), 0.0, 1.0)) : uB;
+  float third = isBody && uStripe > 0 ? striped(vPart, way) : 0.0;
+  if (uStripe == 7 && !isBody) third = 0.0;
+  c = third < 0.0 ? vec3(0.012) : mix(c, uC, third);
   gRough = 0.24;
   if (uFinish == 1) gRough = 0.86;
   else if (uFinish == 2) {
@@ -243,8 +330,45 @@ if (vPaint > 2.5) {
     gRough = 0.5;
   } else if (uFinish == 5) {
     vec3 r = hue(fract(vPart.x * 0.07 + vPart.y * 0.06 - uShineT * 0.16));
-    c = isBody ? mix(r * r * 0.92 + 0.03, uB, clamp(markings(vPart, normalize(vPartN)), 0.0, 1.0)) : uB;
+    c = third != 0.0 ? c : isBody ? mix(r * r * 0.92 + 0.03, uB, clamp(markings(vPart, way), 0.0, 1.0)) : uB;
     gRough = 0.2;
+  } else if (uFinish == 6) {
+    // Metal flake: too fine to see one, enough to sparkle.
+    float f = cell(floor(vPart * 34.0));
+    c *= 0.82 + 0.5 * f;
+    gRough = 0.2 + 0.12 * f;
+    gMetal = 0.62;
+  } else if (uFinish == 7) {
+    // One colour face on, and the other round the edges.
+    vec3 other = isBody ? uB : uA;
+    float turn = smoothstep(0.86, 0.3, facing);
+    c = mix(c, mix(other, vec3(dot(other, vec3(0.33))) * 1.5 + 0.08, 0.15) * 1.25, turn * 0.92);
+    gRough = 0.16;
+    gMetal = 0.45;
+  } else if (uFinish == 8) {
+    // Sweets: deep, and brighter where the light goes straight in.
+    c = pow(c, vec3(1.35)) * (0.5 + 1.25 * pow(facing, 1.5));
+    gRough = 0.08;
+    gMetal = 0.55;
+  } else if (uFinish == 9) {
+    gRough = 0.5;
+    gMetal = 0.42;
+  } else if (uFinish == 10) {
+    // The weave, with a breath of the colour in it.
+    float w = weave(vPart, way);
+    if (isBody && third == 0.0) c = mix(vec3(0.02), c, 0.16) * (0.35 + 1.5 * w) + 0.012 * w;
+    gRough = 0.2;
+    gMetal = 0.3;
+  } else if (uFinish == 11) {
+    if (isBody && third == 0.0) c = mix(vec3(1.0, 0.56, 0.12), c, 0.1 + 0.55 * clamp(markings(vPart, way), 0.0, 1.0));
+    gRough = 0.14;
+    gMetal = isBody ? 1.0 : 0.6;
+  }
+  if (uNum.x > 0.0) {
+    vec4 num = numbered(vPart, way);
+    c = mix(c, num.rgb, num.a);
+    if (num.a > 0.5) gMetal *= 0.2;
+    gLit *= 1.0 - num.a;
   }
   diffuseColor.rgb = c;
 }`
@@ -269,6 +393,24 @@ if (vPaint > 2.5) {
     this.u.uB.value.set(c.b);
     this.u.uFinish.value = FINISH_IDS.indexOf(c.finish);
     this.u.uPattern.value = PATTERN_IDS.indexOf(c.pattern);
+    this.u.uC.value.set(c.c ?? 0xffffff);
+    this.u.uRim.value.set(c.rim ?? 0xaeb8c0);
+    this.u.uGlass.value.set(c.glass ?? 0x1c2830);
+    this.u.uGlassMetal.value = c.glassMetal ?? 0.2;
+    this.u.uStripe.value = c.stripe ?? 0;
+  }
+  /** Where on this car a stripe and a number go. */
+  fit(sill: number, waist: number, door: number, bonnet: number): void {
+    this.u.uFit.value.set(sill, waist, door, bonnet);
+  }
+  number(
+    picture: Texture | null,
+    side: number,
+    top: number,
+    high: number
+  ): void {
+    this.u.uNumber.value = picture;
+    this.u.uNum.value.set(picture ? side : 0, picture ? top : 0, high);
   }
   tick(t: number): void {
     this.u.uShineT.value = t;

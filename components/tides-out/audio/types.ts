@@ -71,7 +71,11 @@ export type SoundId =
   | "bonk"
   | "fireworks"
   /** A new car lands in the garage. */
-  | "swap";
+  | "swap"
+  /** The custom shop: bangs out of the pipes, springs, an air gun. */
+  | "backfire"
+  | "hydraulics"
+  | "wrench";
 
 export type Ground = "sand" | "ice" | "rock" | "wet";
 

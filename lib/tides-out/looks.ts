@@ -20,6 +20,14 @@ import {
   type WheelId,
   type WhoId,
 } from "./cars";
+import {
+  cleanShop,
+  shopCrazy,
+  shopMix,
+  shopStats,
+  type MixLook,
+  type Shop,
+} from "./custom";
 import type { Stats } from "./drive";
 import { SECRET_IDS, type TopperId } from "./ids";
 
@@ -27,7 +35,7 @@ import { SECRET_IDS, type TopperId } from "./ids";
  * How a car looks, and what each car is like to drive. Every car keeps its
  * own look, and all of it is free.
  */
-export interface CarLook {
+export interface CarLook extends Shop {
   /** The paint, and the second one. */
   a: ColorId;
   b: ColorId;
@@ -409,6 +417,7 @@ export function cleanLook(raw: unknown, car: CarId): CarLook {
     trail: pick(raw.trail, TRAIL_IDS, own.trail),
     horn: pick(raw.horn, HORN_IDS, own.horn),
     size: step(raw.size, 3, own.size),
+    ...cleanShop(raw, own),
   };
 }
 
@@ -435,6 +444,38 @@ export function anyLook(roll: () => number, isTame = false): CarLook {
     trail: one(TRAIL_IDS),
     horn: one(HORN_IDS),
     size: isTame ? 1 : one([0, 1, 1, 1, 1, 2, 2, 3]),
+  };
+}
+/** "Mix!": her own driver, horn and size, and a build that hangs together. */
+export function mixLook(roll: () => number, now: CarLook): CarLook {
+  const mix: MixLook = shopMix(roll);
+  return {
+    ...now,
+    ...mix,
+    // Most patterns fight with a stripe.
+    pattern:
+      mix.stripe === "none" && roll() < 0.3
+        ? (["flames", "camo", "bolts"] as const)[Math.floor(roll() * 3)]
+        : "plain",
+    roof: "none",
+  };
+}
+/** "Crazy!": anything at all. */
+export const crazyLook = (roll: () => number): CarLook => ({
+  ...anyLook(roll),
+  ...shopCrazy(roll),
+});
+/** Somebody else on the road: half of them know what they are doing. */
+export function theirLook(roll: () => number, car: CarId): CarLook {
+  const any = anyLook(roll, true);
+  if (roll() < 0.5) return any;
+  const { who, horn, trail } = any;
+  return {
+    ...mixLook(roll, { ...lookOf(car), who, horn, trail }),
+    // Seen from far off, and one more thing to draw.
+    neon: "none",
+    lamps: "none",
+    plate: "none",
   };
 }
 export const anyCar = (roll: () => number): CarId =>
@@ -486,12 +527,13 @@ export function statsFor(car: CarId, look: CarLook, tune: Tune): Stats {
   const size = CAR_SIZES[look.size];
   // Big wheels climb and hold a little better.
   const w = look.wheelSize - 1;
+  const shop = shopStats(look);
   return {
     ...s,
-    top: s.top * (k.top ?? 1),
-    grip: s.grip * (k.grip ?? 1) * (1 + 0.05 * w),
-    drag: s.drag * (1 - 0.1 * w),
-    spring: s.spring * (k.spring ?? 1),
+    top: s.top * (k.top ?? 1) * shop.top,
+    grip: s.grip * (k.grip ?? 1) * (1 + 0.05 * w) * shop.grip,
+    drag: s.drag * (1 - 0.1 * w) * shop.drag,
+    spring: s.spring * (k.spring ?? 1) * shop.spring,
     slip: s.slip * (k.slip ?? 1),
     size,
     weight: k.weight,
@@ -507,6 +549,12 @@ export const FINISHES: Readonly<Record<FinishId, string>> = {
   glitter: "Glitter",
   glow: "Glow",
   rainbow: "Rainbow",
+  metallic: "Metallic",
+  pearl: "Pearl flip",
+  candy: "Candy",
+  satin: "Satin",
+  carbon: "Carbon",
+  gold: "Gold",
 };
 export const PATTERNS: Readonly<Record<PatternId, string>> = {
   plain: "Plain",
@@ -552,6 +600,9 @@ export const BACKS: Readonly<Record<BackId, string>> = {
   propeller: "Propeller",
   balloons: "Balloons",
   tail: "Dino tail",
+  ducktail: "Ducktail",
+  gtwing: "GT wing",
+  dragwing: "Drag wing",
 };
 export const NOSES: Readonly<Record<NoseId, string>> = {
   none: "Nothing",

@@ -4,7 +4,14 @@ import { Sculpt, smooth, type At, type Finish } from "../models/kit";
 
 export { PAINT };
 
-const COATS = [PAINT.main, PAINT.trim, PAINT.glass].map((x) => new Color(x));
+const COATS = [
+  PAINT.main,
+  PAINT.trim,
+  PAINT.glass,
+  PAINT.rim,
+  PAINT.carbon,
+  PAINT.chrome,
+].map((x) => new Color(x));
 
 /** Which paint a colour is, however it was shaded: 0, 1, 2, or -1. Shading
  *  only multiplies, so what was none of a colour still is. */
@@ -17,6 +24,14 @@ function coatOf(r: number, g: number, b: number): number {
 export interface PartFinish extends Finish {
   /** It goes round, so it may not be lighter on top. */
   isTurning?: boolean;
+  /** Made for the shop: rim, carbon and chrome are paints here too. */
+  isShop?: boolean;
+}
+/** The same, for the shop's three: they have no blue in them. */
+function shopCoatOf(r: number, g: number, b: number): number {
+  if (b > 0 || r + g === 0) return -1;
+  if (r === 0) return 3;
+  return g === 0 ? 4 : 5;
 }
 
 /** High enough that nothing is darkened by the ground. */
@@ -26,7 +41,7 @@ const LIFT = 40;
  *  nothing else a colour with no red or no green in it.) */
 export function part(
   build: (s: Sculpt) => void,
-  { isTurning = false, ...finish }: PartFinish = {}
+  { isTurning = false, isShop = false, ...finish }: PartFinish = {}
 ): BufferGeometry {
   const s = new Sculpt();
   s.within([0, LIFT, 0], [0, 0, 0], () => build(s));
@@ -34,7 +49,9 @@ export function part(
   const c = g.getAttribute("color");
   const n = g.getAttribute("normal");
   for (let i = 0; i < c.count; i += 1) {
-    const coat = coatOf(c.getX(i), c.getY(i), c.getZ(i));
+    const [r, gr, b] = [c.getX(i), c.getY(i), c.getZ(i)];
+    const shop = isShop ? shopCoatOf(r, gr, b) : -1;
+    const coat = shop < 0 ? coatOf(r, gr, b) : shop;
     if (coat >= 0) c.setXYZ(i, COATS[coat].r, COATS[coat].g, COATS[coat].b);
     else if (isTurning) {
       // Takes the kit's light from above off again.

@@ -29,6 +29,28 @@ export interface Progress {
   car: CarId;
   looks: Partial<Record<CarId, CarLook>>;
   tune: Tune;
+  /** "My builds": looks set aside for a car, each in its place. */
+  builds?: Builds;
+}
+export const BUILD_SLOTS = 4;
+export type Builds = Partial<Record<CarId, readonly (CarLook | null)[]>>;
+/** A car's looks set aside, all its places, empty ones null. */
+export const buildsOf = (p: Progress, car: CarId): (CarLook | null)[] =>
+  Array.from({ length: BUILD_SLOTS }, (_, i) => p.builds?.[car]?.[i] ?? null);
+export function keepBuild(p: Progress, slot: number): Progress {
+  const list = buildsOf(p, p.car);
+  list[slot] = lookNow(p);
+  return { ...p, builds: { ...p.builds, [p.car]: list } };
+}
+/** `a`'s, with `b`'s wherever `a` has nothing. */
+function joinBuilds(a: Progress, b: Progress): Builds | undefined {
+  if (!b.builds) return a.builds;
+  const out: Builds = { ...a.builds };
+  for (const car of Object.keys(b.builds) as CarId[]) {
+    const theirs = buildsOf(b, car);
+    out[car] = buildsOf(a, car).map((x, i) => x ?? theirs[i]);
+  }
+  return out;
 }
 
 /** How this car looks now: as it was left, or as it came. */
@@ -117,8 +139,10 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     if (theirs !== undefined && isBetter(id, theirs, best[id]))
       best[id] = theirs;
   }
+  const builds = joinBuilds(a, b);
   return {
     ...a,
+    ...(builds && { builds }),
     earned: Math.max(a.earned, b.earned),
     stars: joinMost(a.stars, b.stars),
     best,
