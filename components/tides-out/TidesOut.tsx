@@ -1,6 +1,6 @@
 "use client";
 
-import { CarFront, Map as MapIcon, Shuffle, X } from "lucide-react";
+import { CarFront, List, Map as MapIcon, Shuffle, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import CloudInvite from "@/components/account/CloudInvite";
 import { useCloudSave } from "@/components/account/useAccount";
@@ -11,15 +11,15 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
-import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { trackJob, trackOpen, trackSecret } from "@/lib/tides-out/analytics";
 import { TIDES_OUT_CLOUD } from "@/lib/tides-out/cloudSave";
 import { SECRETS } from "@/lib/tides-out/garage";
 import { CAR_IDS, HORN_IDS, type CarId } from "@/lib/tides-out/cars";
-import { SEA_JOBS, type JobId } from "@/lib/tides-out/ids";
+import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { JOB_WORDS, jobOf, kindOf, seaOf } from "@/lib/tides-out/jobs";
-import { anyLook, CARS, type CarLook } from "@/lib/tides-out/looks";
+import { anyLook, CARS, lookOf, type CarLook } from "@/lib/tides-out/looks";
 import {
   finishJob,
   lookNow,
@@ -54,7 +54,7 @@ import Controls from "./ui/Controls";
 import EndCard, { type Ended } from "./ui/EndCard";
 import Garage from "./ui/Garage";
 import JobCard from "./ui/JobCard";
-import { DISPLAY, FOCUS, Pearl, Star } from "./ui/kit";
+import { DISPLAY, FOCUS, Pearl, Push, Star } from "./ui/kit";
 import RunHud, { viewOf, type RunView } from "./ui/RunHud";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
@@ -70,6 +70,8 @@ declare global {
       setProgress: (p: Partial<Progress>) => void;
       job: (id: JobId) => void;
       skip: () => void;
+      /** For the picture script. */
+      looks: (car: CarId) => CarLook;
     };
   }
 }
@@ -105,6 +107,8 @@ export default function TidesOut() {
   const [heaves, setHeaves] = useState(0);
   const [page, setPage] = useState<Page | null>(null);
   const [card, setCard] = useState<JobId | null>(null);
+  /** The job board she is by: a button, never a page in her way. */
+  const [board, setBoard] = useState<SeaId | null>(null);
   /** Where she was when the map was opened. */
   const [spot, setSpot] = useState({ x: 0, z: 0, yaw: 0 });
   const [run, setRun] = useState<RunView | null>(null);
@@ -281,9 +285,6 @@ export default function TidesOut() {
           else if (e.n >= e.of) yell("STRIKE!");
           else yell(`${e.n} down!`, `${e.of - e.n} still standing`);
           break;
-        case "board":
-          show("jobs");
-          break;
         case "post":
           openCard(e.id);
           break;
@@ -332,6 +333,7 @@ export default function TidesOut() {
       a.music(page || card ? "garage" : moodOf(now, s), seaNow(s));
     tank.current?.style.setProperty("transform", `scaleY(${s.drive.tank})`);
     if (now !== "drive") return;
+    setBoard(s.run ? null : (s.play?.atBoard ?? null));
     if (lesson === 0 && Math.hypot(s.drive.vx, s.drive.vz) > 24) teach(1);
     const view = viewOf(s);
     setRun((was) =>
@@ -568,6 +570,7 @@ export default function TidesOut() {
           writeProgress({ ...readProgress(), ...p }),
         job: (id: JobId) => go(id),
         skip: () => engine.current?.skipDrain(),
+        looks: lookOf,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -606,6 +609,21 @@ export default function TidesOut() {
             }}
             onHonk={() => engine.current?.honk()}
           />
+        )}
+        {isDriving && board && !run && (
+          <div
+            className={`to-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+          >
+            <Push
+              tone="gold"
+              testId="board-jobs"
+              onClick={() => show("jobs")}
+              className="mb-4"
+            >
+              <List className="size-7" strokeWidth={3} aria-hidden="true" />
+              Jobs here!
+            </Push>
+          </div>
         )}
         {stage === "drain" && (
           <button

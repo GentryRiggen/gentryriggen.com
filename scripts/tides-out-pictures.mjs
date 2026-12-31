@@ -4,7 +4,7 @@
  * cover and the home page's card.
  *
  *   npx next dev -p 3491        (in another terminal)
- *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards ...]
+ *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|map ...]
  *
  * They are cached for a year: a changed one that already shipped needs a new
  * name (iconVersion in app/tides-out/page.tsx, DIR in
@@ -19,10 +19,13 @@ import sharp from "sharp";
 
 const BASE = process.env.GAMES_URL ?? "http://localhost:3491";
 const ART = "public/tides-out-art/v1";
+/** The garage's tiles and the map (DIR2 in components/tides-out/pictures.ts). */
+const ART2 = "public/tides-out-art/v2";
 const ICONS = "public/tides-out-icons";
 const which = process.argv.slice(2);
 const isOn = (what) => which.length === 0 || which.includes(what);
 fs.mkdirSync(ART, { recursive: true });
+fs.mkdirSync(ART2, { recursive: true });
 
 const browser = await chromium.launch({
   channel: "chrome",
@@ -39,15 +42,14 @@ async function stage(width, height) {
     const e = window.__tidesOut.engine();
     e.stop();
     e.ratio = 1;
-    const plain = { engine: 0, tyres: 1, springs: 1, turbo: 0, magnet: 0 };
-    window.pose = (o, look = {}, parts = plain) => {
+    window.pose = (o, look = {}) => {
       const d = e.session.drive;
       Object.assign(d, { vy: 20, isAir: true, air: 0.6, turnV: 0 }, o);
       d.vx = Math.cos(d.yaw) * 40;
       d.vz = Math.sin(d.yaw) * 40;
-      e.buggy.dress({ ...e.progress.look, topper: "none", ...look }, parts);
+      e.car.dress("buggy", { ...e.worn, roof: "none", ...look });
       const road = o.isAir === false ? e.view.world.ground : () => 0;
-      for (let i = 0; i < 90; i += 1) e.buggy.update(d, road, 1 / 60);
+      for (let i = 0; i < 90; i += 1) e.car.update(d, road, 1 / 60);
       e.arrow.visible = false;
     };
     window.take = (eye, at, fov) => {
@@ -148,7 +150,7 @@ if (isOn("seas")) {
           yaw: a + 0.8 * Math.sign(out[2]) + 0.1,
           vy: 24,
         },
-        { topper: "surfboard" }
+        { roof: "surfboard" }
       );
       e.tracks.mesh.visible = false;
       return window.take(eye, [m.x, m.foot + 13, m.z], 52);
@@ -207,6 +209,192 @@ if (isOn("cards")) {
     .resize(960, 600)
     .webp({ quality: 82 })
     .toFile("public/game-covers/v1/tides-out.webp");
+  await page.close();
+}
+
+/** The words between the brackets of a list of ids in a file of ours. */
+const idsOf = (file, list) =>
+  fs
+    .readFileSync(`lib/tides-out/${file}.ts`, "utf8")
+    .match(new RegExp(`${list} = \\[([^\\]]*)\\]`))[1]
+    .match(/"(\w+)"/g)
+    .map((s) => s.slice(1, -1));
+
+if (isOn("garage")) {
+  const { page, shoot } = await stage(480, 480);
+  await page.evaluate(() => {
+    const e = window.__tidesOut.engine();
+    const p = e.progress;
+    e.garage(true);
+    const { scene } = e.view;
+    const alone = (hex) => {
+      for (const o of scene.children)
+        if (!o.isLight && o !== e.car.root && o !== e.specks.points)
+          o.visible = false;
+      scene.background = e.car.fireM.color.clone().set(hex);
+    };
+    const d = e.session.drive;
+    d.yaw = 0;
+    const own = {};
+    const boxOf = (root) => {
+      root.updateMatrixWorld(true);
+      let all = null;
+      root.traverse((o) => {
+        if (!o.geometry || !o.visible) return;
+        o.geometry.computeBoundingBox();
+        for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i += 1) {
+          const m = o.matrixWorld.clone();
+          if (o.isInstancedMesh) {
+            const k = m.clone();
+            o.getMatrixAt(i, k);
+            m.multiply(k);
+          }
+          const box = o.geometry.boundingBox.clone().applyMatrix4(m);
+          all = all ? all.union(box) : box;
+        }
+      });
+      return all;
+    };
+    /** She stands still; `at` and `eye` are in her own measure. */
+    window.tile = ({ car, look, eye, at, fit, fov = 30, blow = 0 }) => {
+      const looks = window.__tidesOut.looks;
+      own[car] = own[car] ?? looks(car);
+      e.setProgress({ ...p, car, looks: { [car]: { ...own[car], ...look } } });
+      e.specks.clear();
+      for (let i = 0; i < 40; i += 1) e.car.update(d, () => d.y, 1 / 60);
+      if (blow) {
+        e.blow();
+        for (let i = 0; i < blow; i += 1) e.tick(1 / 60);
+      }
+      alone(blow ? 0x1d5a68 : 0xf3dfb6);
+      let [ax, ay, az] = at ?? [0, 0, 0];
+      let far = 1;
+      const c = e.camera;
+      if (fit) {
+        // All of her, whatever her shape.
+        const box = boxOf(e.car.root);
+        ax = (box.min.x + box.max.x) / 2 - d.x;
+        ay = (box.min.y + box.max.y) / 2 - d.y;
+        az = 0;
+        const size = Math.hypot(
+          box.max.x - box.min.x,
+          box.max.y - box.min.y,
+          box.max.z - box.min.z
+        );
+        const long = Math.hypot(...eye);
+        far = ((size / 2) * fit) / Math.tan((fov * Math.PI) / 360) / long;
+      }
+      c.fov = fov;
+      c.updateProjectionMatrix();
+      c.position.set(
+        d.x + ax + eye[0] * far,
+        d.y + ay + eye[1] * far,
+        d.z + az + eye[2] * far
+      );
+      c.lookAt(d.x + ax, d.y + ay, d.z + az);
+      e.renderer.render(scene, c);
+      return document.querySelector("canvas").toDataURL("image/png");
+    };
+  });
+  const save = async (name, order) =>
+    sharp(await shoot((o) => window.tile(o), order))
+      .resize(208, 208)
+      .modulate({ saturation: 1.1, brightness: 1.05 })
+      .webp({ quality: 80 })
+      .toFile(`${ART2}/${name}.webp`);
+  const some = (list) => idsOf("cars", list).filter((id) => id !== "none");
+  const FRONT = [1, 0.42, 1.1];
+  for (const id of some("CAR_IDS"))
+    await save(`car-${id}`, { car: id, look: {}, eye: FRONT, fit: 0.74 });
+  const bare = { roof: "none", a: "ocean", b: "lemon" };
+  for (const id of some("PATTERN_IDS"))
+    await save(`pattern-${id}`, {
+      car: "icecream",
+      look: { pattern: id, a: "tomato", b: "lemon", who: "duck" },
+      eye: [6, 3, 17],
+      at: [0, 4.6, 0],
+    });
+  for (const id of some("FINISH_IDS"))
+    await save(`finish-${id}`, {
+      car: "quack",
+      look: { finish: id, a: "lagoon", b: "mango" },
+      eye: FRONT,
+      fit: 0.72,
+    });
+  for (const id of some("WHEEL_IDS"))
+    await save(`wheels-${id}`, {
+      car: "buggy",
+      look: { ...bare, wheels: id, wheelSize: 2 },
+      eye: [3, 2, 10],
+      at: [-3.9, 2.5, 3],
+    });
+  for (const id of some("WHO_IDS"))
+    await save(`who-${id}`, {
+      car: "bathtub",
+      look: { who: id },
+      eye: [9.5, 2.4, 6],
+      at: [-0.7, 5.9, 0],
+    });
+  for (const id of some("BACK_IDS"))
+    await save(`back-${id}`, {
+      car: "buggy",
+      look: { ...bare, back: id },
+      eye: [-17, 9, 14],
+      at: [-3, 5.6, 0],
+    });
+  for (const id of some("NOSE_IDS"))
+    await save(`nose-${id}`, {
+      car: "buggy",
+      look: { ...bare, nose: id },
+      eye: [15, 6, 9],
+      at: [5.4, 3, 0],
+    });
+  await save("roof-surfboard", {
+    car: "buggy",
+    look: { ...bare, roof: "surfboard" },
+    eye: [16, 12, 17],
+    at: [0, 6, 0],
+  });
+  for (const id of some("TRAIL_IDS"))
+    await save(`trail-${id}`, {
+      car: "buggy",
+      look: { ...bare, trail: id },
+      eye: [-10, 10, 30],
+      at: [-9, 5, 0],
+      blow: 45,
+    });
+  await page.close();
+}
+
+if (isOn("map")) {
+  const { page, shoot } = await stage(1400, 1400);
+  const png = await shoot(() => {
+    const e = window.__tidesOut.engine();
+    e.free();
+    e.session.level = -60;
+    e.tick(1 / 60);
+    // Seen from very high up, through no haze.
+    Object.defineProperty(e.view.scene.fog, "density", {
+      get: () => 0,
+      set: () => {},
+    });
+    e.camera.near = 3000;
+    // The grain of the sand would show as wallpaper from here.
+    const { data } = e.noise.image;
+    for (let k = 0; k < 4; k += 1) {
+      let sum = 0;
+      for (let i = k; i < data.length; i += 4) sum += data[i];
+      for (let i = k; i < data.length; i += 4)
+        data[i] = (4 * sum) / data.length;
+    }
+    e.noise.needsUpdate = true;
+    return window.take([0, 5200, 0.1], [0, 0, 0], 24.2);
+  });
+  await sharp(png)
+    .resize(1024, 1024)
+    .modulate({ saturation: 1.2, brightness: 1.08 })
+    .webp({ quality: 78 })
+    .toFile(`${ART2}/map.webp`);
   await page.close();
 }
 

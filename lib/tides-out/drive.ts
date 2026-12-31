@@ -543,7 +543,7 @@ function stepTrick(
 ): void {
   const high = Math.max(0, d.y - floor);
   const left = (d.vy + Math.sqrt(Math.max(0, d.vy * d.vy + 2 * g * high))) / g;
-  if (isHeld && d.air > 0.08 && left > 0.32) {
+  if (isHeld && d.air > 0.08 && left > 0.4) {
     if (d.turn === 0 && Math.abs(d.turnV) < 0.1) {
       // Which trick: the way the thumb points when it starts.
       const e = input.gas > 0.3 ? turnTo(d.yaw, input.yaw) : 0;
