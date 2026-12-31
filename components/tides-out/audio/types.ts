@@ -3,6 +3,7 @@ import type { CrashSoundId } from "./crash";
 import type { HappenSoundId } from "./happen";
 import type { WonkId } from "@/lib/tides-out/wonk";
 import type { YardSoundId } from "./yard";
+import type { GoatSoundId } from "./goat";
 import type { KitchenSoundId } from "./kitchen";
 
 export type Mood =
@@ -86,7 +87,8 @@ export type SoundId =
   | "backfire"
   | "hydraulics"
   | "wrench"
-  | KitchenSoundId;
+  | KitchenSoundId
+  | GoatSoundId;
 
 export type Ground = "sand" | "ice" | "rock" | "wet";
 

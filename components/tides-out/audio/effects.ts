@@ -12,6 +12,7 @@ import {
   rungOf,
   squeaks,
 } from "./kit";
+import { GOAT, GOAT_GAP } from "./goat";
 import { KITCHEN, KITCHEN_GAP, KITCHEN_LEVEL } from "./kitchen";
 import type { SoundId } from "./types";
 import { WORLD, WORLD_GAP, WORLD_LEVEL } from "./world";
@@ -33,6 +34,7 @@ const EFFECTS: Record<SoundId, Effect> = {
   ...HAPPEN,
   ...YARD_SOUNDS,
   ...KITCHEN,
+  ...GOAT,
   // The chain rattles tight, and something far below doesn't want to.
   heave: (k, n) => {
     for (let i = 0; i < 7; i += 1)
@@ -542,6 +544,7 @@ export const GAP: Partial<Record<SoundId, number>> = {
   ...HAPPEN_GAP,
   ...YARD_GAP,
   ...KITCHEN_GAP,
+  ...GOAT_GAP,
   land: 0.12,
   bump: 0.12,
   bigland: 0.5,
