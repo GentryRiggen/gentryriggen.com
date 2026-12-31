@@ -41,3 +41,24 @@ export interface Footprint {
   solids: readonly Solid[];
   ramps: readonly Ramp[];
 }
+
+export const solid = (x: number, z: number, r: number, h: number): Solid => ({
+  x,
+  z,
+  r,
+  h,
+});
+/** A wall from one place to another, as a row of posts. */
+export function wall(
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  r: number,
+  h: number
+): Solid[] {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / (r * 1.5)));
+  return Array.from({ length: n + 1 }, (_, i) =>
+    solid(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, r, h)
+  );
+}

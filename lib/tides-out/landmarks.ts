@@ -1,5 +1,15 @@
 import type { SeaId } from "./ids";
+import { BONES_FOOTPRINTS, BONES_MARKS, BONES_THROUGHS } from "./far/bones";
+import { CITY_FOOTPRINTS, CITY_MARKS, CITY_THROUGHS } from "./far/city";
+import {
+  AIRPORT_FOOTPRINTS,
+  AIRPORT_MARKS,
+  AIRPORT_THROUGHS,
+} from "./far/airport";
+import { CANYON_FOOTPRINTS, CANYON_MARKS, CANYON_THROUGHS } from "./far/canyon";
+import { CASTLE_FOOTPRINTS, CASTLE_MARKS, CASTLE_THROUGHS } from "./far/castle";
 import type { Footprint, Solid } from "./shapes";
+import { solid, wall } from "./shapes";
 
 /**
  * Where the landmarks are solid and where they can be driven up, matching
@@ -32,6 +42,11 @@ export const LANDMARK_IDS = [
   "divingbell",
   "jellygarden",
   "anchorstone",
+  ...BONES_MARKS,
+  ...CITY_MARKS,
+  ...AIRPORT_MARKS,
+  ...CANYON_MARKS,
+  ...CASTLE_MARKS,
 ] as const;
 export type LandmarkId = (typeof LANDMARK_IDS)[number];
 
@@ -44,6 +59,14 @@ export const SEA_LANDMARKS: Readonly<Record<SeaId, readonly LandmarkId[]>> = {
   ice: ["icearch", "frozenship", "icesteps", "snowman"],
   trench: ["whaleribs", "divingbell", "jellygarden", "anchorstone"],
 };
+/** What stands in the five places far out. */
+export const FAR_LANDMARKS = {
+  bones: BONES_MARKS,
+  city: CITY_MARKS,
+  airport: AIRPORT_MARKS,
+  canyon: CANYON_MARKS,
+  castle: CASTLE_MARKS,
+} as const;
 
 /** Small things, drawn by the dozen. */
 export const PROP_IDS = [
@@ -71,6 +94,16 @@ export const PROP_IDS = [
   "glowkelp",
   "bone",
   "tubeworm",
+  "fern",
+  "dinoegg",
+  "urn",
+  "columnbit",
+  "suitcase",
+  "runwaylight",
+  "redrock",
+  "cactus",
+  "sandpie",
+  "giantshell",
 ] as const;
 export type PropId = (typeof PROP_IDS)[number];
 
@@ -81,27 +114,6 @@ export interface Through {
   z: number;
   yaw: number;
   long: number;
-}
-
-const solid = (x: number, z: number, r: number, h: number): Solid => ({
-  x,
-  z,
-  r,
-  h,
-});
-/** A wall from one place to another, as a row of posts. */
-function wall(
-  x0: number,
-  z0: number,
-  x1: number,
-  z1: number,
-  r: number,
-  h: number
-): Solid[] {
-  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / (r * 1.5)));
-  return Array.from({ length: n + 1 }, (_, i) =>
-    solid(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, r, h)
-  );
 }
 
 /** Rocks round the deep pool, but for the way in on +x. */
@@ -324,6 +336,11 @@ export const FOOTPRINTS: Readonly<Record<LandmarkId, Footprint>> = {
     ],
     ramps: [{ x: 0, z: 0, yaw: 0, long: 48, wide: 12, high: 18 }],
   },
+  ...BONES_FOOTPRINTS,
+  ...CITY_FOOTPRINTS,
+  ...AIRPORT_FOOTPRINTS,
+  ...CANYON_FOOTPRINTS,
+  ...CASTLE_FOOTPRINTS,
 };
 
 export const THROUGHS: Readonly<
@@ -338,4 +355,9 @@ export const THROUGHS: Readonly<
   lavabridge: [{ x: 0, z: 0, yaw: Math.PI / 2, long: 50 }],
   icearch: [{ x: 0, z: 0, yaw: 0, long: 70 }],
   whaleribs: [{ x: 0, z: 0, yaw: 0, long: 88 }],
+  ...BONES_THROUGHS,
+  ...CITY_THROUGHS,
+  ...AIRPORT_THROUGHS,
+  ...CANYON_THROUGHS,
+  ...CASTLE_THROUGHS,
 };
