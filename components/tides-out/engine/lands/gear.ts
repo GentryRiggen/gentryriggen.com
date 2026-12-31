@@ -24,7 +24,6 @@ import type { LandModel } from "./types";
 
 /** What every land has: slabs, ramps, the chequered flag, the gnomes. */
 
-
 /** Points and triangles, each with a face of its own, or smooth. */
 export function solid(
   points: readonly (readonly [number, number, number])[],
