@@ -23,6 +23,8 @@ import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { kindOf, seaOf } from "@/lib/tides-out/jobs";
 import { clamp, ease, lerp, smooth, turnTo } from "@/lib/tides-out/math";
 import { anyCar, theirLook, type CarLook } from "@/lib/tides-out/looks";
+import { ALL_PIECES, hasPiece, withPiece } from "@/lib/tides-out/far/pieces";
+import type { World } from "@/lib/tides-out/world";
 import { happen, type HappeningId } from "@/lib/tides-out/happen";
 import { makeOpen } from "@/lib/tides-out/open";
 import {
@@ -382,8 +384,14 @@ export class Engine {
     this.session.stats = statsOf(p);
     const home = this.home?.session;
     if (home?.hunt) syncHunt(this.home!.view.world, home.hunt, p.titanic);
+    if (home) this.layPieces(home, this.home!.view.world);
     this.view.setStars((k) => p.stars[`${this.view.world.sea.id}-${k}`] ?? 0);
     if (this.view instanceof LandScene) this.view.setLands(p.lands);
+  }
+  /** Of the cars to find, only what she hasn't got. */
+  private layPieces(s: Session, w: World): void {
+    const got = this.progress.pieces;
+    s.pieces = (w.open?.pieces ?? []).filter((p) => !hasPiece(got, p.car, p.i));
   }
   private dress(): void {
     const { car, look } = this.swapped ?? {
@@ -489,6 +497,7 @@ export class Engine {
       Math.random(),
       this.progress.secrets
     );
+    this.layPieces(this.session, this.view.world);
     if (this.view.world.open)
       this.session.hunt = newHunt(
         this.view.world,
@@ -1396,6 +1405,17 @@ export class Engine {
         this.shake = 1;
         this.party(e.x, d.y + 3, e.z, 20);
         break;
+      case "piece": {
+        const y = this.view.world.ground(e.x, e.z);
+        this.hold = 0.08;
+        this.car.thump(1);
+        // Her own copy is a frame behind: this one was still to get.
+        const isLast =
+          withPiece(this.progress.pieces, e.car, e.i)[e.car] === ALL_PIECES;
+        this.party(e.x, y + 5, e.z, isLast ? 120 : 40);
+        if (isLast) this.shake = 0.6;
+        break;
+      }
       case "ride":
         this.party(d.x, d.y + 5, d.z, 16);
         break;

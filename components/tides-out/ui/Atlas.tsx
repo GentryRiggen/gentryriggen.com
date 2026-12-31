@@ -42,6 +42,11 @@ const PINS: Readonly<Record<RegionId, string>> = {
   smokers: "left-[21%] top-[73%]",
   ice: "left-[21%] top-[28%]",
   trench: "left-[62%] top-[17%]",
+  airport: "",
+  city: "",
+  bones: "",
+  castle: "",
+  canyon: "",
 };
 
 interface AtlasProps {

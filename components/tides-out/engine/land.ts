@@ -18,7 +18,7 @@ import {
   type Texture,
 } from "three";
 import { smooth } from "@/lib/tides-out/math";
-import { REGIONS, VOLCANO, zoneAt } from "@/lib/tides-out/regions";
+import { OPEN_EDGE, REGIONS, VOLCANO, zoneAt } from "@/lib/tides-out/regions";
 import { REACH, ROAD } from "@/lib/tides-out/road";
 import type { World } from "@/lib/tides-out/world";
 import { inAir } from "./air";
@@ -102,16 +102,41 @@ export function makeLand(
       ice[k] = world.ice(x0 + i * cell, z0 + j * cell);
     }
 
+  // Two triangles a square: the same list for every tile of one size.
+  const lists = new Map<number, BufferAttribute>();
+  const listOf = (w: number, l: number) => {
+    const old = lists.get(w * 1000 + l);
+    if (old) return old;
+    const index: number[] = [];
+    for (let j = 0; j < l - 1; j += 1)
+      for (let i = 0; i < w - 1; i += 1) {
+        const k = j * w + i;
+        index.push(k, k + w, k + 1, k + 1, k + w, k + w + 1);
+      }
+    const made = new BufferAttribute(new Uint16Array(index), 1);
+    lists.set(w * 1000 + l, made);
+    return made;
+  };
+  // Small numbers, a byte or two each: it is a very big sea bed.
+  const byte = (v: number) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  const short = (v: number) => Math.round(32767 * v);
+
   for (let b = 0; b < nz - 1; b += SIDE)
     for (let a = 0; a < nx - 1; a += SIDE) {
       const w = Math.min(SIDE, nx - 1 - a) + 1;
       const l = Math.min(SIDE, nz - 1 - b) + 1;
+      // The corners of the square, behind the hills that end the open sea.
+      if (isMixed) {
+        const off = (v0: number, at: number, n: number) =>
+          Math.max(0, v0 + at * cell, -(v0 + (at + n - 1) * cell));
+        if (Math.hypot(off(x0, a, w), off(z0, b, l)) > OPEN_EDGE + 70) continue;
+      }
       const p = new Float32Array(w * l * 3);
-      const q = new Float32Array(w * l * 3);
-      const s = new Float32Array(w * l * 3);
-      const zones = isMixed ? new Float32Array(w * l * REGIONS) : null;
+      const q = new Int16Array(w * l * 4);
+      const s = new Uint8Array(w * l * 4);
+      const zones = isMixed ? new Uint8Array(w * l * ZONES) : null;
       // The sand road: from its middle to here, and how far that is.
-      const road = laid ? new Float32Array(w * l * 3) : null;
+      const road = laid ? new Int16Array(w * l * 4) : null;
       let low = 1e9;
       let high = -1e9;
       for (let j = 0; j < l; j += 1)
@@ -121,50 +146,52 @@ export function makeLand(
           p[to * 3] = x0 + (a + i) * cell;
           p[to * 3 + 1] = h[from];
           p[to * 3 + 2] = z0 + (b + j) * cell;
-          q.set(normals.subarray(from * 3, from * 3 + 3), to * 3);
-          s[to * 3] = ice[from];
-          s[to * 3 + 2] = dark[from];
+          for (let c = 0; c < 3; c += 1)
+            q[to * 4 + c] = short(normals[from * 3 + c]);
+          s[to * 4] = byte(ice[from]);
+          s[to * 4 + 2] = byte(dark[from]);
           if (road && laid) {
             const far = laid.far[from];
             const isNear = far < REACH;
-            road[to * 3] = isNear ? laid.off[from * 2] : REACH;
-            road[to * 3 + 1] = isNear ? laid.off[from * 2 + 1] : 0;
-            road[to * 3 + 2] = far;
+            road[to * 4] = isNear ? short(laid.off[from * 2] / REACH) : 32767;
+            road[to * 4 + 1] = isNear
+              ? short(laid.off[from * 2 + 1] / REACH)
+              : 0;
+            road[to * 4 + 2] = short(far / REACH);
           }
           if (zones) {
             const x = p[to * 3];
             const z = p[to * 3 + 2];
             zoneAt(x, z, SHARE);
-            zones.set(SHARE, to * REGIONS);
+            for (let c = 0; c < REGIONS; c += 1)
+              zones[to * ZONES + c] = byte(SHARE[c]);
             // Red hot down inside the volcano.
-            s[to * 3 + 1] =
-              1.6 *
+            s[to * 4 + 1] = byte(
               smooth(
                 VOLCANO.rim - 2,
                 8,
                 Math.hypot(x - VOLCANO.x, z - VOLCANO.z)
-              );
+              )
+            );
           }
           low = Math.min(low, h[from]);
           high = Math.max(high, h[from]);
         }
-      const index: number[] = [];
-      for (let j = 0; j < l - 1; j += 1)
-        for (let i = 0; i < w - 1; i += 1) {
-          const k = j * w + i;
-          index.push(k, k + w, k + 1, k + 1, k + w, k + w + 1);
-        }
       const g = new BufferGeometry();
       g.setAttribute("position", new BufferAttribute(p, 3));
-      g.setAttribute("normal", new BufferAttribute(q, 3));
-      g.setAttribute("ice", new BufferAttribute(s, 3));
-      if (road) g.setAttribute("road", new BufferAttribute(road, 3));
+      g.setAttribute("normal", new BufferAttribute(q, 4, true));
+      g.setAttribute("ice", new BufferAttribute(s, 4, true));
+      if (road) g.setAttribute("road", new BufferAttribute(road, 4, true));
       if (zones) {
-        const all = new InterleavedBuffer(zones, REGIONS);
-        g.setAttribute("zoneA", new InterleavedBufferAttribute(all, 3, 0));
-        g.setAttribute("zoneB", new InterleavedBufferAttribute(all, 3, 3));
+        const all = new InterleavedBuffer(zones, ZONES);
+        ZONE_NAMES.forEach((name, i) =>
+          g.setAttribute(
+            name,
+            new InterleavedBufferAttribute(all, 4, i * 4, true)
+          )
+        );
       }
-      g.setIndex(index);
+      g.setIndex(listOf(w, l));
       const cx = x0 + (a + (w - 1) / 2) * cell;
       const cz = z0 + (b + (l - 1) / 2) * cell;
       g.boundingSphere = new Sphere(
@@ -197,6 +224,9 @@ export function makeLand(
 }
 
 const SHARE = new Float32Array(REGIONS);
+/** How much of each place a point is: four to an attribute. */
+const ZONE_NAMES = ["zoneA", "zoneB", "zoneC"] as const;
+const ZONES = ZONE_NAMES.length * 4;
 
 const VARYINGS = /* glsl */ `
 varying vec4 vLand;
@@ -257,10 +287,8 @@ function landMaterial(
     `uniform vec4 uRd${many};`,
   ].join("\n");
   const mixed = (name: string) =>
-    [0, 1, 2]
-      .map(
-        (i) => `${name}[${i}] * zoneA[${i}] + ${name}[${i + 3}] * zoneB[${i}]`
-      )
+    looks
+      .map((_, i) => `${name}[${i}] * ${ZONE_NAMES[i >> 2]}[${i % 4}]`)
       .join(" + ");
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms, own);
@@ -270,8 +298,7 @@ function landMaterial(
         `#include <common>
 attribute vec3 ice;${VARYINGS}
 #ifdef MIXED
-attribute vec3 zoneA;
-attribute vec3 zoneB;
+${ZONE_NAMES.map((n) => `attribute vec4 ${n};`).join("\n")}
 ${isMixed ? DECLARE : ""}
 #endif
 #ifdef ROAD
@@ -282,7 +309,8 @@ attribute vec3 road;
         "#include <begin_vertex>",
         `#include <begin_vertex>
 vLand = vec4(position, normal.y);
-vIce = ice;
+// Lava is a little more than all of it, so its edge is sharp.
+vIce = ice * vec3(1.0, 1.6, 1.0);
 #ifdef MIXED
 {
   vec3 k = ${isMixed ? mixed("uK") : "uK"};
@@ -294,9 +322,9 @@ vIce = ice;
   vC5 = vec4(${mixed("uC5")}, 0.0);
 #ifdef ROAD
   // Spare room in those: no more of them than there must be.
-  vC3.a = road.x;
-  vC4.a = road.y;
-  vC5.a = road.z;
+  vC3.a = road.x * ${REACH.toFixed(1)};
+  vC4.a = road.y * ${REACH.toFixed(1)};
+  vC5.a = road.z * ${REACH.toFixed(1)};
   vRoad = ${mixed("uRd")};
 #endif
 }

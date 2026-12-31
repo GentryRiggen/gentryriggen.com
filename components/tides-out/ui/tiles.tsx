@@ -9,9 +9,15 @@ export function Tile({
   children,
   onClick,
   testId,
+  label,
+  isDim = false,
 }: {
   isOn: boolean;
   name: string;
+  /** Read out instead of the name. */
+  label?: string;
+  /** Not hers yet: she can see what it will be. */
+  isDim?: boolean;
   src?: string;
   children?: ReactNode;
   onClick: () => void;
@@ -21,6 +27,7 @@ export function Tile({
     <button
       type="button"
       aria-pressed={isOn}
+      aria-label={label}
       data-testid={testId}
       onClick={onClick}
       className={`flex w-full touch-manipulation flex-col items-stretch overflow-hidden rounded-2xl border-4 text-center transition-transform duration-75 active:scale-95 ${isOn ? "border-[#f2571a] bg-[#f2571a] text-white" : "border-[#12343b] bg-[#fffaf0]"} ${FOCUS}`}
@@ -33,7 +40,7 @@ export function Tile({
           width={200}
           height={200}
           draggable={false}
-          className="aspect-square w-full bg-[#f3dfb6] object-cover"
+          className={`aspect-square w-full bg-[#f3dfb6] object-cover ${isDim ? "opacity-70 brightness-[0.35] saturate-50" : ""}`}
         />
       ) : (
         children && (

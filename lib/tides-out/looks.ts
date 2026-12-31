@@ -873,6 +873,11 @@ export const SILLY_CARS: readonly CarId[] = CAR_IDS.filter(
     !REAL_CARS.includes(id) && !(EARNED_CARS as readonly CarId[]).includes(id)
 );
 
+/** Anybody's from the start: what everybody else drives, too. */
+export const FREE_CARS: readonly CarId[] = CAR_IDS.filter(
+  (id) => !(EARNED_CARS as readonly CarId[]).includes(id)
+);
+
 const PLAIN: CarLook = {
   a: "sunset",
   b: "vanilla",
@@ -997,7 +1002,7 @@ export function theirLook(roll: () => number, car: CarId): CarLook {
   };
 }
 export const anyCar = (roll: () => number): CarId =>
-  CAR_IDS[Math.floor(roll() * CAR_IDS.length)];
+  FREE_CARS[Math.floor(roll() * FREE_CARS.length)];
 
 // ---- How it goes
 

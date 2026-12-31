@@ -150,6 +150,11 @@ const SIGN: Readonly<Record<RegionId, number>> = {
   ice: 0x56bfee,
   trench: 0x8a5cf0,
   stunt: 0xf5b82a,
+  airport: 0x3c7fd6,
+  city: 0x18a68a,
+  bones: 0xa87434,
+  castle: 0xef9a1c,
+  canyon: 0xc8452a,
 };
 
 /** A board with a point at one end, flat in x and y. */

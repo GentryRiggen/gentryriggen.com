@@ -156,8 +156,8 @@ export type PlayEvent =
   | { kind: "board"; sea: SeaId };
 
 // Few enough that one is something to drive over to.
-const BOXES = 7;
-const WONK_BOXES = 5;
+const BOXES = 15;
+const WONK_BOXES = 11;
 export const CRUISERS = 3;
 export const HOOP_R = 9;
 

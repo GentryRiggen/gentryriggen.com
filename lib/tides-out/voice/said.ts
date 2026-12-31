@@ -17,6 +17,7 @@ import {
   SURPRISE_WORDS,
   TREASURE_HOME,
 } from "../words";
+import { FAR_LINES } from "../far/words";
 import { LAND_LINES } from "../lands";
 import { TITANIC_LINES } from "../titanic/parts";
 import { WONK_IDS, WONKS } from "../wonk";
@@ -46,6 +47,7 @@ export function everyLine(): string[] {
     ...Object.values(SHOP_LINES),
     ...TITANIC_LINES,
     ...LAND_LINES,
+    ...FAR_LINES,
     ...WONK_IDS.flatMap((id) => [
       WONKS[id].name,
       ...WONKS[id].on,

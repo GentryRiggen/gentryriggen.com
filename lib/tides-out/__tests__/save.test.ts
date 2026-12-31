@@ -55,6 +55,7 @@ it("keeps all of a save from the first game", () => {
   const was = {
     schema: 1,
     earned: 340,
+    pieces: {},
     stars: { "coral-race": 2 },
     best: { "coral-race": 61.2 },
     parts: { engine: 4, tyres: 1 },
@@ -66,6 +67,7 @@ it("keeps all of a save from the first game", () => {
   };
   expect(parseSave(JSON.stringify(was))).toEqual({
     earned: 340,
+    pieces: {},
     stars: { "coral-race": 2 },
     best: { "coral-race": 61.2 },
     secrets: ["sock", "bell"],

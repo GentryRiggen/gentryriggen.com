@@ -4,6 +4,7 @@ import type { SeaId } from "@/lib/tides-out/ids";
 import type { PropId } from "@/lib/tides-out/landmarks";
 import { CARS, type CarLook, type Tune } from "@/lib/tides-out/looks";
 import type { SurpriseId } from "@/lib/tides-out/openplay";
+import type { RegionId } from "@/lib/tides-out/regions";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
 import { canyonMid } from "@/lib/tides-out/world";
 import type { Mood, SoundId, TideSound } from "./audio/types";
@@ -35,10 +36,18 @@ const BREAKS: Partial<Record<PropId, SoundId>> = {
   braincoral: "crumble",
 };
 
-/** Whose tune the band plays: the Stunt Park borrows Coral Bay's. */
+/** Whose tune the band plays where no sea is: they borrow one. */
+const BORROWED = {
+  stunt: "coral",
+  airport: "wrecks",
+  city: "trench",
+  bones: "smokers",
+  castle: "coral",
+  canyon: "wrecks",
+} as const satisfies Record<Exclude<RegionId, SeaId>, SeaId>;
 export const seaNow = (s: Session): SeaId => {
   const at = s.play?.region ?? s.world.sea.id;
-  return at === "stunt" ? "coral" : at;
+  return at in BORROWED ? BORROWED[at as keyof typeof BORROWED] : (at as SeaId);
 };
 
 /** What each thing that happens sounds like. */
@@ -87,6 +96,7 @@ export function sound(
       return a.play("ping");
     case "echo":
       return a.play("echo", e.near);
+    case "piece":
     case "secret":
       return a.play("found");
     case "count":

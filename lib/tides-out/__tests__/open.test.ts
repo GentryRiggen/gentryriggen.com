@@ -300,6 +300,13 @@ describe("the sand road", () => {
           const on = nearRoad(road, w.at[e * 2], w.at[e * 2 + 1], 3, k);
           if (on && reached.has(on.way)) reached.add(k);
         }
+        // The big loop has no ends: another way's end lies on it.
+        for (const j of reached) {
+          const o = road.ways[j];
+          for (const e of o.isLoop ? [] : [0, o.n - 1])
+            if (nearRoad(road, o.at[e * 2], o.at[e * 2 + 1], 3, j)?.way === k)
+              reached.add(k);
+        }
       });
     expect(reached.size).toBe(road.ways.length);
     // And from her own front door.
