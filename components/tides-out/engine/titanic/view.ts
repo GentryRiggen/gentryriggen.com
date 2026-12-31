@@ -952,13 +952,16 @@ float bubbles(vec2 p, float r) {
   return step(0.35, a) * max(ring, dot2);
 }
 void main() {
-  float up = 1.0 - vU.y;
+  // At its very edge these can be a hair under 0, and a root of that is
+  // no number at all.
+  float soft = max(0.0, vSoft);
+  float up = max(0.0, 1.0 - vU.y);
   vec2 p = vec2(vU.x * 12.0, vU.y * 24.0 - uTime * 1.5);
   float b = bubbles(p, 0.42) + 0.8 * bubbles(p * 1.9 + vec2(0.0, -uTime * 1.2), 0.4);
   // Far off single bubbles only flicker: a soft shimmer instead.
   float puffs = 0.5 + 0.5 * sin(vU.y * 34.0 - uTime * 2.2) * sin(vU.y * 13.0 - uTime * 1.3);
   b = mix(0.35 + 0.4 * puffs, min(1.0, b), vNear);
-  float a = pow(vSoft, mix(2.4, 1.2, vNear)) * (0.34 * up + b * 0.75 * sqrt(up)) * smoothstep(0.0, 0.1, vU.y);
+  float a = pow(soft, mix(2.4, 1.2, vNear)) * (0.34 * up + b * 0.75 * sqrt(up)) * smoothstep(0.0, 0.1, vU.y);
   gl_FragColor = vec4(mix(vec3(0.62, 0.93, 0.98), vec3(1.0), min(1.0, b)), a * vFade);
   #include <colorspace_fragment>
 }`,

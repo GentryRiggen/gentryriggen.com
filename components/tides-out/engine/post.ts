@@ -111,7 +111,7 @@ vec3 film(vec3 c) {
 void main() {
   vec2 q = vU - 0.5;
   float r = length(q * vec2(uAspect, 1.0) / max(1.0, uAspect * 0.72));
-  vec3 c = texture2D(tScene, vU).rgb;
+  vec3 c = clamp(texture2D(tScene, vU).rgb, 0.0, 64.0);
   if (uRush > 0.01) {
     // The edges rush by.
     float much = uRush * smoothstep(0.2, 0.75, r);
