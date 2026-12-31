@@ -24,7 +24,7 @@ export const kick: Level = {
   won: KICK.won,
   says: saidIn(KICK),
   wonk: "ball",
-  quick: 14,
+  quick: 15,
   world(seed) {
     const roll = dice(seed);
     const a = 1.9 + 2.5 * roll();

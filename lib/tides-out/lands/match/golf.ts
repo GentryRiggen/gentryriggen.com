@@ -56,7 +56,7 @@ export const golf: Level = {
   won: GOLF.won,
   says: saidIn(GOLF),
   wonk: null,
-  quick: 14,
+  quick: 13,
   world(seed) {
     const roll = dice(seed);
     const k = roll();

@@ -252,7 +252,7 @@ function race(r: LandRun, w: MatchWorld, p: Park): void {
   if (p.isHome) return;
   const x = RACE.x0 + (RACE.x1 - RACE.x0) * p.snail;
   const near = Math.hypot(d.x - x, d.z - RACE.z);
-  if (near < 26) {
+  if (near < 40) {
     r.say(PLACE.snail);
     if (r.isHonk) {
       p.snailPace = Math.min(0.16, p.snailPace + 0.07);

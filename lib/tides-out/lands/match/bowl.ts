@@ -43,7 +43,7 @@ export const bowl: Level = {
   won: BOWL.won,
   says: saidIn(BOWL),
   wonk: null,
-  quick: 16,
+  quick: 15.5,
   world(seed) {
     const roll = dice(seed);
     const side = roll() < 0.5 ? -1 : 1;

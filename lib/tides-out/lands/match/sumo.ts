@@ -24,7 +24,7 @@ export const sumo: Level = {
   won: SUMO.won,
   says: saidIn(SUMO),
   wonk: null,
-  quick: 14,
+  quick: 9.5,
   world(seed) {
     const roll = dice(seed);
     const a = roll() * TURN;
