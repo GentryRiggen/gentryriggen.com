@@ -7,7 +7,13 @@
 // node_modules/.cache/tides-sound) and prints loudness, peak, and how much of
 // it a phone's speaker can play.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,6 +48,11 @@ const WORLD =
   "boing cannon whoosh smash topple strike goal mystery quackrain grow shrink tractor bonk fireworks swap".split(
     " "
   );
+/** The Giant's Kitchen's. */
+const KITCHEN =
+  "rumble boop plug crack hatch click ding creak fall flop chop boing tada slurp gurgle splash mew purr eye sniff sneeze paw snore blow spoon squelch".split(
+    " "
+  );
 const five = (id, n) => ({
   seconds: 15,
   events: [0, 1, 2, 3, 4].map((i) => [0.1 + 3 * i, "play", id, n(i)]),
@@ -49,6 +60,8 @@ const five = (id, n) => ({
 
 /** Each event: when, which function, its arguments. */
 const SCENES = {};
+for (const id of KITCHEN)
+  SCENES[`k-${id}`] = { seconds: 5, events: [[0.1, "play", `k-${id}`, 1]] };
 for (const sea of SEAS) {
   SCENES[`theme-${sea}`] = {
     seconds: 44,
@@ -322,7 +335,13 @@ function build() {
         const target = spec.startsWith("@/")
           ? join(ROOT, spec.slice(2))
           : resolve(dirname(file), spec);
-        let rel = relative(dirname(name), visit(`${target}.ts`));
+        let rel = relative(
+          dirname(name),
+          visit(
+            // A folder stands for its index.
+            existsSync(`${target}.ts`) ? `${target}.ts` : `${target}/index.ts`
+          )
+        );
         if (!rel.startsWith(".")) rel = `./${rel}`;
         return `${lead}"${rel}"`;
       }

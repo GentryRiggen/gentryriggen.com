@@ -316,4 +316,27 @@ export const KITCHEN_GAP: Partial<Record<KitchenSoundId, number>> = {
   "k-mew": 0.2,
   "k-splash": 0.25,
 };
-export const KITCHEN_LEVEL: Partial<Record<KitchenSoundId, number>> = {};
+/** Set by measuring them, as in effects.ts. */
+export const KITCHEN_LEVEL: Partial<Record<KitchenSoundId, number>> = {
+  "k-rumble": 1.7,
+  "k-boop": 1.7,
+  "k-plug": 1.2,
+  "k-crack": 1.7,
+  "k-hatch": 1.6,
+  "k-click": 2.6,
+  "k-ding": 1.15,
+  "k-creak": 1.4,
+  "k-fall": 0.7,
+  "k-flop": 2.4,
+  "k-chop": 1.6,
+  "k-tada": 1.6,
+  "k-slurp": 2.3,
+  "k-gurgle": 1.5,
+  "k-splash": 1.7,
+  "k-mew": 0.65,
+  "k-sneeze": 0.85,
+  "k-paw": 1.4,
+  "k-snore": 0.8,
+  "k-blow": 1.2,
+  "k-squelch": 1.6,
+};
