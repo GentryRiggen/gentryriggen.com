@@ -234,7 +234,9 @@ export function lay(plan: Plan, seed: number): KitchenWorld {
     z0: Math.min(...boards.map((b) => b.z0)) - 45,
     z1: Math.max(...boards.map((b) => b.z1)) + 45,
   };
-  const [gx, gz] = plan.hides[Math.floor(roll() * plan.hides.length)];
+  // From the seed itself, so that near ones are far apart.
+  const [gx, gz] =
+    plan.hides[Math.floor(((seed * 337.1) % 1) * plan.hides.length)];
   const sets = (plan.sets ?? []).map((s): ToySet => {
     const { yaw = 0 } = s;
     const c = Math.cos(yaw);

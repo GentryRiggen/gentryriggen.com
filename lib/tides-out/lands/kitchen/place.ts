@@ -163,7 +163,7 @@ export function tableWorld(seed: number): KitchenWorld {
         { x: 62, z: 14, toys: ring("melon", 7, 8) },
         { x: -40, z: -130, toys: line("tyre", 7, 8) },
         { x: -58, z: 66, toys: ring("gnome", 6, 8) },
-        { x: 126, z: -112, toys: ring("gnome", 4, 6) },
+        { x: 74, z: -138, toys: ring("gnome", 4, 6) },
       ],
       start: { x: 0, z: 0, yaw: 0 },
       flag: null,
@@ -174,7 +174,7 @@ export function tableWorld(seed: number): KitchenWorld {
         arch(3, -128, -42),
         arch(4, -60, -118),
         arch(5, 22, -136),
-        arch(6, 100, -138),
+        arch(6, 134, -126),
       ],
       doors: [
         { to: "home", x: -20, z: -84, yaw: -1.5708 },
