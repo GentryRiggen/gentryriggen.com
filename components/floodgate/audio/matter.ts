@@ -7,7 +7,6 @@ import {
   hushing,
   line,
   type Luck,
-  RATE,
   type Slowly,
   struck,
   swept,

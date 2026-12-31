@@ -273,19 +273,43 @@ SCENES["voice-over"] = {
   events: [
     ...told(30, () => ({ valley: "creek", mood: "river", rush: 0.45 })),
     [14, "say", "hello-creek"],
-    [19, "say", "thirsty-wheel"],
+    [19, "say", "wants-creek-mill"],
     [24, "say", "find-mammoth"],
   ],
 };
-SCENES["voice-lines"] = {
-  seconds: 24,
+/** The worst place for her: right behind the front of a full tank. */
+SCENES["voice-in-a-flood"] = {
+  seconds: 22,
   events: [
-    [0.6, "say", "hello-volcano"],
-    [6, "say", "how-boom"],
-    [10, "say", "find-mammoth"],
-    [15, "say", "burst"],
-    [19.5, "say", "held"],
+    ...told(22, (t) => ({
+      valley: "creek",
+      mood: t < 5 ? "river" : "flood",
+      tank: t < 5 ? 1 : 0,
+      gate: t < 5 ? 0 : 1,
+      rush: t < 6 ? 0.1 : 1 - 0.4 * ramp(t, 9, 20),
+      surge: t < 6 ? 0 : 1 - ramp(t, 8, 16),
+    })),
+    [5, "play", "surge", 1],
+    [10, "say", "surge", true],
+    [15, "say", "woke-creek-sawmill"],
   ],
+};
+SCENES["voice-lines"] = {
+  seconds: 62,
+  events: [
+    "hello-volcano",
+    "how-boom",
+    "first-tank",
+    "wants-canyon-far",
+    "woke-creek-pumpkins",
+    "find-mammoth",
+    "peek",
+    "undo",
+    "burst",
+    "surge",
+    "edge-piano",
+    "over",
+  ].map((cue, i) => [0.6 + 5 * i, "say", cue]),
 };
 
 /** The sound's files as plain modules a page can import. */

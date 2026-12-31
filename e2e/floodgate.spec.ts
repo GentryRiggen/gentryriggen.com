@@ -57,13 +57,6 @@ async function pullDown(page: Page) {
 const skip = (page: Page, seconds: number) =>
   page.evaluate((s) => window.__floodgate!.engine()!.skip(s), seconds);
 
-/** Where a place in the valley is on the screen. */
-const placeOf = (page: Page, x: number, z: number) =>
-  page.evaluate(
-    ([px, pz]) => window.__floodgate!.engine()!.screenOf(px, pz),
-    [x, z]
-  );
-
 /** All the water there is, in cubic units or so. */
 const water = (page: Page) =>
   page.evaluate(() => {
@@ -135,10 +128,10 @@ test("a river, a ditch, undo, and the land as it was left", async ({
   await expect.poll(() => dug(page), SLOW).toBeGreaterThan(2);
   const one = await dug(page);
   await swipe(page, 0.62);
-  await expect.poll(() => dug(page), SLOW).toBeGreaterThan(one + 1);
+  await expect.poll(() => dug(page), SLOW).toBeGreaterThan(one * 1.2);
   await page.getByTestId("undo").click();
-  await expect.poll(() => dug(page), SLOW).toBeLessThan(one + 0.5);
-  expect(await dug(page)).toBeGreaterThan(one - 0.5);
+  await expect.poll(() => dug(page), SLOW).toBeLessThan(one * 1.05);
+  expect(await dug(page)).toBeGreaterThan(one * 0.95);
 
   // The gate goes down and there is a river.
   await pullDown(page);
@@ -178,23 +171,15 @@ test("a dare: won, once more, and on to the next", async ({ page }) => {
   await open(page);
   await page.getByTestId("dares").click();
   await expect(page.getByTestId("dares-page")).toBeVisible();
-  // The second of them: a duck on a lake behind a dam, and one bang.
-  await page.getByTestId("dare-creek-2").click();
+  // The third needs no finger on the land: let the tank fill, then pull.
+  await page.getByTestId("dare-creek-3").click();
   await isOn(page, "dare");
   await expect(page.getByTestId("dare-ask")).toBeVisible();
 
   const win = async () => {
-    // Close by, as soon as the view has settled there.
-    await expect
-      .poll(async () => {
-        const was = await placeOf(page, 4, -9);
-        await page.waitForTimeout(250);
-        const now = await placeOf(page, 4, -9);
-        return Math.hypot(now.x - was.x, now.y - was.y);
-      }, SLOW)
-      .toBeLessThan(1);
-    const dam = await placeOf(page, 4, -9);
-    await page.mouse.click(dam.x, dam.y);
+    await skip(page, 16);
+    await pullDown(page);
+    await expect(page.getByTestId("lever")).toHaveAttribute("data-gate", "2");
     await expect
       .poll(async () => {
         await skip(page, 5);
@@ -204,13 +189,13 @@ test("a dare: won, once more, and on to the next", async ({ page }) => {
   };
   await win();
   const best = () =>
-    page.evaluate(() => window.__floodgate!.progress().dares["creek-2"]);
-  expect(await best()).toBe(1);
+    page.evaluate(() => window.__floodgate!.progress().dares["creek-3"]);
+  expect(await best()).toBe(0);
 
   await page.getByTestId("dare-again").click();
   await expect(page.getByTestId("dare-won")).toBeHidden();
   await win();
-  expect(await best()).toBe(1);
+  expect(await best()).toBe(0);
 
   await page.getByTestId("dare-next").click();
   await expect
@@ -221,12 +206,12 @@ test("a dare: won, once more, and on to the next", async ({ page }) => {
         ),
       SLOW
     )
-    .toBe("creek-3");
+    .toBe("creek-4");
 
   // The drops are on the list, and still there after a reload.
   await open(page);
   await page.getByTestId("dares").click();
-  await expect(page.getByTestId("dare-creek-2")).toHaveAttribute(
+  await expect(page.getByTestId("dare-creek-3")).toHaveAttribute(
     "data-drops",
     "3"
   );

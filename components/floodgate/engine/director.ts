@@ -285,7 +285,7 @@ function whereToWork(s: Session, isUpright: boolean) {
   const { gate, hold } = s.valley;
   if (s.mode === "hold") {
     const { town } = hold;
-    return { x: town.x * 0.7, z: town.z * 0.7 + gate.z * 0.3, near: 0.8 };
+    return { x: town.x * 0.35, z: town.z * 0.6 + gate.z * 0.4, near: 0.8 };
   }
   const first = s.goals.find((g) => !g.isDone)?.goal ?? s.goals[0]?.goal;
   if (!first) return null;

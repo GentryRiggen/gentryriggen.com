@@ -139,6 +139,15 @@ const spill = path([
   [24, 30, 4.8, 5, 4],
 ]);
 
+/** And from the other side, when a great flood comes over the rim to the
+ * pumpkins: a low way behind the houses. */
+const behind = path([
+  [50, 6, 8.8, 2.6, 3],
+  [47, 14, 7.9, 3, 4],
+  [41, 23, 6.6, 3, 4],
+  [33, 29, 5, 4, 4],
+]);
+
 /** Layered rock: as `y`, but in ledges wherever it stands over `foot`. */
 function ledges(y: number, foot: number, high: number, wild: number): number {
   const over = y - foot;
@@ -200,6 +209,7 @@ function shape(x: number, z: number): Ground {
   y = carve(y, m);
   y = carve(y, d);
   y = carve(y, spill(x, z));
+  y = carve(y, behind(x, z));
   // The houses stand in a shallow dish: what gets there stays a while.
   y -= 0.35 * inside(x, z, 24.5, 31, 6, 6);
   // Pale sand shows the old ways, down to the places they lead to.
@@ -303,7 +313,7 @@ export const CREEK: Valley = {
       z: 1,
       r: 4,
       need: 0.2,
-      takes: 12,
+      takes: 16,
     },
     {
       id: "sawmill",
@@ -377,5 +387,5 @@ export const CREEK: Valley = {
   ],
   gate: { x: 9, z: -58, yaw: -0.2 },
   view: { yaw: 0.22, pitch: 0.8, far: 172, x: 0, z: 2 },
-  hold: { town: { x: 24.5, z: 31, r: 8 }, earth: 420, step: 1.05 },
+  hold: { town: { x: 24.5, z: 31, r: 8 }, earth: 480, step: 0.87 },
 };

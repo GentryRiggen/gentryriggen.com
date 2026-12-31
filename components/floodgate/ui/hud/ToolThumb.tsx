@@ -33,6 +33,38 @@ const CELL = "grid size-11 place-items-center rounded-full";
 const lit = (isOn: boolean) =>
   isOn ? "bg-[#f4eee0] text-[#15181a]" : "text-[#f4eee0]";
 
+/** A thumb is not exact: this far beside a thing is still on it. */
+const SLACK = 12;
+
+/**
+ * What lies there, by where things come to rest: a quick thumb is up again
+ * before the tools have finished growing out of the disc.
+ */
+function overAt(root: HTMLElement, x: number, y: number): Over | null {
+  const off = root.getBoundingClientRect();
+  let near = SLACK;
+  let hit: Over | null = null;
+  for (const node of root.querySelectorAll<HTMLElement>("[data-over]")) {
+    let left = off.left;
+    let top = off.top;
+    for (
+      let at: HTMLElement | null = node;
+      at && at !== root;
+      at = at.offsetParent as HTMLElement | null
+    ) {
+      left += at.offsetLeft;
+      top += at.offsetTop;
+    }
+    const dx = Math.max(left - x, 0, x - left - node.offsetWidth);
+    const dy = Math.max(top - y, 0, y - top - node.offsetHeight);
+    const far = Math.hypot(dx, dy);
+    if (far >= near) continue;
+    near = far;
+    hit = node.dataset.over as Over;
+  }
+  return hit;
+}
+
 /**
  * The tools on a phone: one disc under the left thumb, the tool in the hand.
  * A thumb on it opens the rest over it; slide to one and let go, or tap, and
@@ -54,6 +86,7 @@ export default function ToolThumb({
   /** The toys lie beside the toy tool while the thumb is about there. */
   const [hasToys, setHasToys] = useState(false);
   const thumb = useRef<{ id: number; wasOpen: boolean } | null>(null);
+  const liftedAt = useRef(-Infinity);
 
   const close = () => {
     setIsOpen(false);
@@ -81,14 +114,8 @@ export default function ToolThumb({
     close();
   };
 
-  const under = (e: PointerEvent): Over | null => {
-    const hit = document
-      .elementFromPoint(e.clientX, e.clientY)
-      ?.closest<HTMLElement>("[data-over]");
-    return hit && root.current?.contains(hit)
-      ? (hit.dataset.over as Over)
-      : null;
-  };
+  const under = (e: PointerEvent): Over | null =>
+    root.current && overAt(root.current, e.clientX, e.clientY);
   const slide = (what: Over | null) => {
     setOver(what);
     if (what === "tool:toy" || what?.startsWith("toy:")) setHasToys(true);
@@ -112,6 +139,7 @@ export default function ToolThumb({
     const was = thumb.current;
     if (was?.id !== e.pointerId) return;
     thumb.current = null;
+    liftedAt.current = e.timeStamp;
     const what = isDone ? under(e) : null;
     setOver(null);
     if (what === "disc") {
@@ -120,9 +148,9 @@ export default function ToolThumb({
     } else if (what) pick(what);
     else close();
   };
-  /** Enter, or a screen reader: a click with no finger in it. */
-  const click = (e: { detail: number }, work: () => void) => {
-    if (e.detail === 0) work();
+  /** Enter, or a screen reader: a click that no finger has just done. */
+  const click = (e: { timeStamp: number }, work: () => void) => {
+    if (e.timeStamp - liftedAt.current > 600) work();
   };
 
   return (
@@ -145,7 +173,8 @@ export default function ToolThumb({
           data-tool={tool}
           data-over="disc"
           onClick={(e) => click(e, () => (isOpen ? close() : setIsOpen(true)))}
-          className={`relative block size-11 rounded-full text-[#15181a] ${PRESS}`}
+          // On top: the tools grow out from behind it, and a quick tap is its own.
+          className={`relative z-10 block size-11 rounded-full text-[#15181a] ${PRESS}`}
         >
           <Disc earth={earth} />
           <ToolIcon

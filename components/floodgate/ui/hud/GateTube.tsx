@@ -90,7 +90,9 @@ export default function GateTube({
   useEffect(() => {
     const node = canvas.current!;
     const measure = () => {
-      const h = box.current!.clientHeight;
+      // Leaving, the size may still change once after the gate has gone.
+      if (!box.current) return;
+      const h = box.current.clientHeight;
       const ratio = Math.min(3, window.devicePixelRatio || 1);
       size.current = { h, ratio };
       node.width = Math.round(wide * ratio);

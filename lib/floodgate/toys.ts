@@ -21,6 +21,8 @@ import type {
 
 const DT = 1 / 60;
 const PULL = 20;
+/** Of the depth that floats a thing: this much already carries it along. */
+const DRAGS_AT = 0.5;
 export const MOST_TOYS = 40;
 /** Fixed things are looked at this often, in steps: they hardly ever change. */
 const LOOK_EVERY = 6;
@@ -348,7 +350,8 @@ export class Toys {
     }
 
     // The water takes it along: gently in the shallows, wholly once it floats.
-    const held = clamp(deep / draft, 0, 1);
+    // What floats bobs over the shallows, or it would strand at every riffle.
+    const held = clamp(deep / (isFloater ? draft * DRAGS_AT : draft), 0, 1);
     if (isIn) {
       const pull = clamp((isFloater ? 3.2 : 1.8) * held * DT, 0, 1);
       o.vx += (wx - o.vx) * pull;
