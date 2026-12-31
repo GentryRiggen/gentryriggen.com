@@ -4,13 +4,11 @@ import type { Kid } from "@/lib/quiz/api";
 import type { Doodle } from "@/lib/quiz/doodles";
 import Dunno, { type Pose } from "./Dunno";
 import Heading from "./Heading";
-import HungLine from "./HungLine";
 import { GoIcon, SpeakerIcon } from "./icons";
 import { GoButton, QuietButton } from "./ink/Buttons";
-import Drawn from "./ink/Drawn";
-import Says from "./ink/Says";
-import { Bottle, Floor, Grass } from "./ink/Scenery";
-import { DISPLAY, EDGES, FLOOR, HAND, READING, shown, SLAB } from "./look";
+import Floor from "./ink/Floor";
+import { DISPLAY, EDGES, FLOOR, READING, shown } from "./look";
+import Taught from "./Taught";
 import { useStray } from "./useStray";
 
 interface HomeSceneProps {
@@ -19,11 +17,11 @@ interface HomeSceneProps {
   title: string;
   /** Under it, in reading size. */
   children: ReactNode;
-  /** What hangs on his line. */
+  /** What they taught Dunno the last time. */
   drawings: Doodle[];
-  /** From their grown-up: it hangs there instead. */
+  /** From their grown-up: it is there instead. */
   note?: string;
-  /** Sets from their grown-up, on the line as well. */
+  /** Sets from their grown-up, there as well. */
   cards?: ReactNode;
   action?: { words: string; isBusy: boolean; onPress: () => void };
   /** Something else to do here, beside the round: a game, always open. */
@@ -33,7 +31,7 @@ interface HomeSceneProps {
   /** Reads it all out again. */
   onHear: () => void;
   onLeave: () => void;
-  /** Another ink for him. */
+  /** Another color. */
   onInk: () => void;
 }
 
@@ -42,21 +40,14 @@ export function NotMe({ kid, onLeave }: { kid: Kid; onLeave: () => void }) {
   return (
     <QuietButton
       onClick={onLeave}
-      className="max-w-[60vw] shrink-0 self-end sm:max-w-xs"
+      className="max-w-[46vw] shrink-0 self-end sm:max-w-xs"
     >
-      <span
-        aria-hidden="true"
-        className="size-5 shrink-0 rounded-full border-[3px] border-dunno-ink bg-dunno-body"
-      />
       <span className="truncate">Not {shown(kid.name)}?</span>
     </QuietButton>
   );
 }
 
-/**
- * Where he lives: his bottle, his line, and one thing to do. There is room by
- * the button, on an iPad, for a notebook and a note from a grown-up.
- */
+/** Home: who it is, one thing to do, and what there is from their grown-up. */
 export default function HomeScene({
   kid,
   pose,
@@ -81,59 +72,51 @@ export default function HomeScene({
       className={`relative isolate flex h-full flex-col overflow-y-auto ${FLOOR} ${SAFE_TOP}`}
     >
       <div
-        className={`flex flex-1 flex-col gap-4 sm:gap-8 dunno-wide:grid dunno-wide:grid-cols-[1fr_1.25fr] dunno-wide:grid-rows-[auto_1fr] dunno-wide:gap-x-14 dunno-wide:gap-y-4 ${EDGES}`}
+        className={`flex justify-end gap-2.5 pt-1 sm:gap-3 sm:pt-2 ${EDGES}`}
       >
-        <div className="flex justify-end gap-3 dunno-wide:col-start-2 dunno-wide:row-start-1">
-          {boat}
-          <NotMe kid={kid} onLeave={unlessStray(onLeave)} />
-        </div>
-        <Says
-          dunnoIs="below"
-          className="px-6 py-5 dunno-wide:z-10 sm:self-start sm:px-9 sm:py-7 dunno-wide:col-start-1 dunno-wide:row-start-1 dunno-wide:row-end-3 dunno-low:sm:py-5"
+        <QuietButton
+          onClick={unlessStray(onInk)}
+          aria-label="Change my color"
+          className="mr-auto shrink-0"
         >
-          <Heading
-            className={`${DISPLAY} text-[2.1rem] leading-[1.08] font-extrabold sm:text-5xl`}
-          >
-            {title}
-          </Heading>
-          <div
-            className={`${READING} mt-2 flex max-w-xl flex-col gap-2 text-lg leading-snug sm:mt-3 sm:text-[1.5rem]`}
-          >
-            {children}
-          </div>
-        </Says>
-        {/* On an iPad held up he stands under the line, between its posts. */}
-        <div className="grid flex-1 grid-cols-[minmax(0,1fr)] dunno-wide:contents">
-          <HungLine
-            drawings={drawings}
-            note={note}
-            cards={cards}
-            className={`col-start-1 row-start-1 mt-3 dunno-wide:col-start-2 dunno-wide:row-start-2 dunno-wide:mt-2 dunno-wide:min-h-52 dunno-wide:pb-0 ${
-              note || cards ? "pb-36 sm:pb-64" : "min-h-72 sm:min-h-[30rem]"
-            }`}
+          <span
+            aria-hidden="true"
+            className="size-7 rounded-full bg-dunno-body sm:size-8"
           />
-          <div className="col-start-1 row-start-1 flex items-end justify-center gap-3 self-end sm:gap-6 dunno-wide:col-start-1 dunno-wide:row-start-2 dunno-wide:justify-start">
-            <button
-              type="button"
-              onClick={unlessStray(onInk)}
-              aria-label="Change my ink"
-              className={`${SLAB} relative -mb-1 w-28 shrink-0 sm:w-52 dunno-low:sm:w-40`}
+          <span className="hidden sm:inline">My color</span>
+        </QuietButton>
+        {boat}
+        <NotMe kid={kid} onLeave={unlessStray(onLeave)} />
+      </div>
+      <div
+        className={`mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 py-6 sm:gap-12 dunno-wide:max-w-6xl dunno-wide:flex-row dunno-wide:items-center dunno-wide:gap-14 dunno-low:py-3 ${EDGES}`}
+      >
+        <div className="flex flex-col gap-5 sm:gap-7 dunno-wide:flex-[1.15] dunno-low:gap-4">
+          <Dunno
+            pose={pose}
+            className="w-20 sm:w-32 dunno-low:sm:w-20 dunno-short:hidden"
+          />
+          <div>
+            <Heading
+              className={`${DISPLAY} text-[2.4rem] leading-[1.1] font-semibold tracking-tight sm:text-6xl dunno-low:sm:text-5xl`}
             >
-              <Bottle className="w-full" />
-              <span
-                aria-hidden="true"
-                className={`${HAND} absolute top-[36%] left-1/2 isolate w-max -translate-x-1/2 -rotate-3 px-2.5 text-base leading-snug text-dunno-ink sm:px-4 sm:py-1 sm:text-2xl`}
-              >
-                <Drawn fill="fill-dunno-page" pen={2.5} corner={7} wobble={1} />
-                my ink
-              </span>
-            </button>
-            <Dunno pose={pose} className="w-28 sm:w-48 dunno-low:sm:w-40" />
+              {title}
+            </Heading>
+            <div
+              className={`${READING} mt-3 flex max-w-xl flex-col gap-2 text-xl leading-snug sm:mt-4 sm:text-[1.7rem] dunno-low:sm:text-2xl`}
+            >
+              {children}
+            </div>
           </div>
         </div>
+        <Taught
+          drawings={drawings}
+          note={note}
+          cards={cards}
+          className="w-full dunno-wide:flex-1"
+        />
       </div>
       <Floor className={`pt-4 ${EDGES}`}>
-        <Grass className="absolute -top-5 right-[7%]" />
         <div className="flex items-stretch justify-center gap-3 pb-1 sm:gap-5">
           <QuietButton
             onClick={onHear}
@@ -145,14 +128,14 @@ export default function HomeScene({
           <GoButton
             disabled={action?.isBusy}
             onClick={unlessStray(action ? action.onPress : onLeave)}
-            className={`flex-1 px-4! sm:max-w-md sm:text-4xl! ${
+            className={`flex-1 px-4! sm:max-w-md sm:text-[2rem]! ${
               play ? "text-xl!" : "text-2xl!"
             }`}
           >
             {!action ? "Okay" : action.isBusy ? "One moment…" : action.words}
             {action && !action.isBusy && (
               <GoIcon
-                className={`size-9 shrink-0 sm:size-12 ${
+                className={`size-9 shrink-0 sm:size-11 ${
                   play ? "hidden sm:block" : ""
                 }`}
               />

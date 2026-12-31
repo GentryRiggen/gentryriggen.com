@@ -1,29 +1,27 @@
 import type { Pose } from "../Dunno";
 import { DOODLES, type Doodle } from "@/lib/quiz/doodles";
 
-// What he does while an answer is worked on. There are several of each, and
+// What Dunno does while an answer is worked on. There are several of each, and
 // they are dealt like cards, so the same wait is never seen twice in a row.
 
-export type Prop = "scribble" | "doodle" | "drip" | "thoughts" | "none";
+/** Beside it. */
+export type Prop = "doodle" | "none";
 
 export interface Act {
   pose: Pose;
   prop: Prop;
 }
 
-/** With their words still on the way, or in his ear. */
+/** With their words still on the way, or being listened to. */
 const HEARING: readonly Act[] = [
   { pose: "listen", prop: "none" },
-  { pose: "listen", prop: "drip" },
-  { pose: "read", prop: "none" },
-  { pose: "listen", prop: "doodle" },
+  { pose: "idle", prop: "none" },
 ];
 const THINKING: readonly Act[] = [
-  { pose: "write", prop: "scribble" },
-  { pose: "think", prop: "thoughts" },
-  { pose: "think", prop: "drip" },
+  { pose: "write", prop: "none" },
+  { pose: "think", prop: "none" },
+  { pose: "think", prop: "doodle" },
   { pose: "write", prop: "doodle" },
-  { pose: "read", prop: "thoughts" },
 ];
 
 /** Deals all of them in some order before any comes again. */

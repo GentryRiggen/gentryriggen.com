@@ -23,8 +23,8 @@ function Clock({ hour, minute }: Of<"clock">) {
         cx="100"
         cy="100"
         r="94"
-        className="fill-white stroke-dunno-ink"
-        strokeWidth="6"
+        className="fill-dunno-page stroke-dunno-ink"
+        strokeWidth="4.5"
       />
       {Array.from({ length: 60 }, (_, i) => {
         const isHour = i % 5 === 0;
@@ -51,7 +51,7 @@ function Clock({ hour, minute }: Of<"clock">) {
             y={y}
             textAnchor="middle"
             dominantBaseline="central"
-            className={`fill-dunno-ink text-[19px] font-bold ${DISPLAY}`}
+            className={`fill-dunno-ink text-[19px] font-semibold ${DISPLAY}`}
           >
             {i + 1}
           </text>
@@ -90,13 +90,14 @@ function TenFrame({ filled }: Of<"tenFrame">) {
         y="3"
         width="300"
         height="120"
-        className="fill-white stroke-dunno-ink"
-        strokeWidth="5"
+        rx="14"
+        className="fill-dunno-page stroke-dunno-ink"
+        strokeWidth="4"
       />
       <path
         d="M63 3V123M123 3V123M183 3V123M243 3V123M3 63H303"
         className={INK}
-        strokeWidth="3.5"
+        strokeWidth="2.5"
       />
       {Array.from({ length: filled }, (_, i) => (
         <circle
@@ -105,7 +106,7 @@ function TenFrame({ filled }: Of<"tenFrame">) {
           cx={33 + (i % 5) * 60}
           cy={33 + Math.floor(i / 5) * 60}
           r="20"
-          className="fill-dunno-ink"
+          className="fill-dunno-body"
         />
       ))}
     </>
@@ -122,7 +123,7 @@ function ArrayDots({ rows, columns }: Of<"array">) {
       width="26"
       height="26"
       rx="8"
-      className="fill-dunno-ink"
+      className="fill-dunno-body"
     />
   ));
 }
@@ -139,8 +140,8 @@ function FractionBar({ parts, shaded }: Of<"fractionBar">) {
       y="3"
       width={width}
       height={BAR.height}
-      className={`stroke-dunno-ink ${i < shaded ? "fill-dunno-soft" : "fill-white"}`}
-      strokeWidth="5"
+      className={`stroke-dunno-ink ${i < shaded ? "fill-dunno-body" : "fill-dunno-page"}`}
+      strokeWidth="4"
     />
   ));
 }
@@ -193,7 +194,7 @@ function NumberLine({ from, to, marks }: Of<"numberLine">) {
           x={at(n)}
           y="84"
           textAnchor="middle"
-          className={`fill-dunno-ink text-[25px] font-bold ${DISPLAY}`}
+          className={`fill-dunno-ink text-[25px] font-semibold ${DISPLAY}`}
         >
           {n}
         </text>

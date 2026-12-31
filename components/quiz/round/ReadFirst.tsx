@@ -4,7 +4,6 @@ import Dunno from "../Dunno";
 import Heading from "../Heading";
 import { EyeIcon, GoIcon, SpeakerIcon } from "../icons";
 import { GoButton, QuietButton } from "../ink/Buttons";
-import Says from "../ink/Says";
 import StepTag from "../ink/StepTag";
 import { DISPLAY } from "../look";
 import Passage from "../Passage";
@@ -66,22 +65,16 @@ export default function ReadFirst({ passage, reading, round }: ReadFirstProps) {
           }
           className="w-full shrink-0 self-start dunno-wide:min-w-0 dunno-wide:flex-1 dunno-wide:shrink"
         />
-        <div className="mt-auto flex items-end gap-5 pt-8 sm:gap-8 dunno-wide:w-44 dunno-wide:shrink-0 dunno-wide:flex-col-reverse dunno-wide:items-center dunno-wide:gap-9 dunno-wide:pt-0">
+        <div className="mt-auto flex items-center gap-3.5 pt-6 pb-5 sm:gap-5 dunno-wide:my-auto dunno-wide:w-48 dunno-wide:shrink-0 dunno-wide:flex-col dunno-wide:items-start dunno-wide:p-0">
           <Dunno
             pose={reading ? "talk" : "read"}
-            className="w-24 sm:w-40 dunno-wide:w-40 dunno-low:dunno-wide:w-28"
+            className="w-12 sm:w-20 dunno-low:sm:w-16"
           />
-          <Says
-            dunnoIs="left"
-            wide="below"
-            className="mb-6 px-5 py-4 sm:px-7 sm:py-5 dunno-wide:mb-0 dunno-wide:px-5 dunno-wide:py-4"
+          <p
+            className={`${DISPLAY} text-xl leading-tight font-medium sm:text-3xl dunno-wide:text-2xl`}
           >
-            <p
-              className={`${DISPLAY} text-xl leading-tight font-bold sm:text-3xl dunno-wide:text-xl`}
-            >
-              Tell me when you&rsquo;ve read it.
-            </p>
-          </Says>
+            Tell me when you&rsquo;ve read it.
+          </p>
         </div>
       </div>
     </Page>

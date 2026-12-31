@@ -3,7 +3,6 @@ import Dunno from "../Dunno";
 import Heading from "../Heading";
 import { EarIcon, GoIcon } from "../icons";
 import { GoButton } from "../ink/Buttons";
-import Drawn from "../ink/Drawn";
 import Says from "../ink/Says";
 import { DISPLAY, READING } from "../look";
 import ReadWords from "../ReadWords";
@@ -20,7 +19,7 @@ const TITLES: Partial<Record<string, string>> = {
   answer: "Here’s the answer",
 };
 
-/** What he says about the last answer, when there is more to do about it. */
+/** What Dunno says about the last answer, when there is more to do about it. */
 export default function Lead({
   state,
   round,
@@ -34,7 +33,7 @@ export default function Lead({
   const title = TITLES[view.feedback ?? ""];
   // The words would show what the next question asks them to listen for.
   const isHeardOnly = title !== undefined && view.ask?.quietChoices === true;
-  // He says a hint, and writes out what he explains.
+  // A hint is said, and an explanation is written out.
   const isOnPaper = title !== undefined && view.feedback !== "hint";
   const lead = <ReadWords text={words} word={wordOf(reading, "lead")} />;
   const size =
@@ -46,7 +45,7 @@ export default function Lead({
       {title && (
         <Heading
           as="h2"
-          className={`${DISPLAY} mb-2 text-2xl font-extrabold sm:mb-3 sm:text-4xl ${
+          className={`${DISPLAY} mb-2 text-2xl font-semibold sm:mb-3 sm:text-4xl ${
             isOnPaper ? "text-dunno-soft" : ""
           }`}
         >
@@ -65,7 +64,7 @@ export default function Lead({
       ) : (
         <Heading
           as="h2"
-          className={`${DISPLAY} text-4xl leading-tight font-extrabold sm:text-5xl`}
+          className={`${DISPLAY} text-4xl leading-tight font-semibold sm:text-5xl`}
         >
           {lead}
         </Heading>
@@ -86,25 +85,12 @@ export default function Lead({
         </GoButton>
       }
     >
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col dunno-wide:flex-row dunno-wide:items-end dunno-wide:gap-10">
-        {isOnPaper ? (
-          <div className="dunno-grow relative isolate my-auto px-6 py-6 text-dunno-ink sm:px-10 sm:py-9 dunno-wide:order-2 dunno-wide:flex-1">
-            <Drawn fill="fill-dunno-page" corner={20} />
-            {inside}
-          </div>
-        ) : (
-          <Says
-            dunnoIs="below"
-            wide="left"
-            className="my-auto px-6 py-6 sm:px-10 sm:py-8 dunno-wide:order-2 dunno-wide:flex-1"
-          >
-            {inside}
-          </Says>
-        )}
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-5 pb-6 sm:gap-7">
         <Dunno
           pose={isOnPaper ? "write" : reading ? "talk" : "idle"}
-          className="mt-10 ml-4 w-28 sm:w-44 dunno-wide:m-0 dunno-wide:w-44"
+          className="w-16 sm:w-24 dunno-low:sm:w-16"
         />
+        <Says className="px-6 py-6 sm:px-10 sm:py-9">{inside}</Says>
       </div>
     </Page>
   );

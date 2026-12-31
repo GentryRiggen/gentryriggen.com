@@ -2,17 +2,9 @@ import { memo, type RefObject } from "react";
 import type { Doodle } from "@/lib/quiz/doodles";
 import type { Run, Slot } from "@/lib/quiz/games/ledges/run";
 import { Strokes } from "../../ink/Drawing";
-import { HAND } from "../../look";
+import { DISPLAY } from "../../look";
 import { slotX, LINE_OVER, type Geometry } from "./geometry";
-import {
-  Crumbs,
-  DottedSlab,
-  Marks,
-  Props,
-  Sheet,
-  Slab,
-  Splash,
-} from "./LedgeArt";
+import { Crumbs, DottedSlab, Props, Sheet, Slab, Splash } from "./LedgeArt";
 import type { StageState } from "./stage";
 
 const SLOTS: Slot[] = [0, 1, 2];
@@ -39,9 +31,8 @@ const SIGHT_EVERY = 3;
 interface WallProps {
   g: Geometry;
   state: StageState;
-  /** The ink under him, which is made shorter as it runs out. */
+  /** The ledge under it, which is made shorter as time runs out. */
   ink: RefObject<SVGGElement | null>;
-  drips: RefObject<SVGGElement | null>;
 }
 
 /**
@@ -49,7 +40,7 @@ interface WallProps {
  * is near him is there. It is drawn again when something happens, and not for
  * every frame.
  */
-function Wall({ g, state, ink, drips }: WallProps) {
+function Wall({ g, state, ink }: WallProps) {
   const { run, is, was, splash } = state;
   const { height } = run;
   const near = Array.from({ length: 8 }, (_, i) => height - 3 + i).filter(
@@ -71,11 +62,10 @@ function Wall({ g, state, ink, drips }: WallProps) {
       ))}
       <BestLine g={g} run={run} />
 
-      {/* Where he has been, and is. The ground is no ledge. */}
+      {/* Where they have been, and are. The ground is no ledge. */}
       {run.path.map((slot, row) =>
         row === 0 || row < height - 3 ? null : (
           <g key={`${row} ${slot}`} transform={at(row, slot)}>
-            <Marks g={g} height={row} />
             {row < height || is === "hopping" || is === "resting" ? (
               <Slab g={g} />
             ) : is === "falling" ? (
@@ -90,19 +80,6 @@ function Wall({ g, state, ink, drips }: WallProps) {
                 <DottedSlab g={g} />
                 <g ref={ink}>
                   <Slab g={g} />
-                </g>
-                <g ref={drips}>
-                  {[-1, 1].map((side) => (
-                    <g
-                      key={side}
-                      transform={`translate(${side} ${g.slab.height + 2})`}
-                    >
-                      <circle
-                        r={0.045 * g.unit}
-                        className="dunno-drip fill-dunno-body"
-                      />
-                    </g>
-                  ))}
                 </g>
               </>
             )}
@@ -214,8 +191,8 @@ function Ruler({ g, rows }: { g: Geometry; rows: number[] }) {
             key={row}
             x={0.08 * g.unit}
             y={-row * g.rise - 0.1 * g.unit}
-            fontSize={0.26 * g.unit}
-            className={`${HAND} fill-dunno-line stroke-none opacity-55`}
+            fontSize={0.19 * g.unit}
+            className={`${DISPLAY} fill-dunno-soft stroke-none font-medium`}
           >
             {row}
           </text>
@@ -225,7 +202,7 @@ function Ruler({ g, rows }: { g: Geometry; rows: number[] }) {
   );
 }
 
-/** Only dots until he is past it, and then in colour, like all he gets to know. */
+/** Only an outline until they are past it, and then in color. */
 function Sight({
   g,
   row,
@@ -246,8 +223,7 @@ function Sight({
       <Strokes
         of={SIGHTS[n % SIGHTS.length]}
         as={isPassed ? "known" : "drying"}
-        pen={6}
-        isInAir
+        pen={5}
       />
     </g>
   );
@@ -263,27 +239,25 @@ function BestLine({ g, run }: { g: Geometry; run: Run }) {
   return (
     <g transform={`translate(0 ${-line * g.rise - LINE_OVER * u})`}>
       <path
-        d={`M-6 2 C${w * 0.2} -5 ${w * 0.3} 6 ${w * 0.5} 1 C${w * 0.7} -5 ${w * 0.84} 5 ${w + 6} -1`}
-        strokeWidth="5"
-        strokeLinecap="round"
-        strokeDasharray={isPassed ? undefined : "16 12"}
-        className="fill-none stroke-dunno-line"
+        d={`M0 0 H${w}`}
+        strokeWidth="3"
+        strokeDasharray={isPassed ? undefined : "12 9"}
+        className="fill-none stroke-dunno-ink"
       />
-      <g transform={`translate(${w - wide - 0.1 * u} ${-0.2 * u}) rotate(-2)`}>
+      <g transform={`translate(${w - wide - 0.1 * u} ${-0.2 * u})`}>
         <rect
           width={wide}
           height={0.4 * u}
-          rx="7"
-          strokeWidth="3.5"
-          className="fill-dunno-sun stroke-dunno-ink"
+          rx={0.2 * u}
+          className="fill-dunno-sun"
         />
         <text
           x={wide / 2}
           y={0.21 * u}
-          fontSize={0.29 * u}
+          fontSize={0.21 * u}
           textAnchor="middle"
           dominantBaseline="central"
-          className={`${HAND} fill-dunno-ink`}
+          className={`${DISPLAY} fill-dunno-ink`}
         >
           {words}
         </text>

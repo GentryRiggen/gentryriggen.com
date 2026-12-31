@@ -57,7 +57,7 @@ it("goes by the day it is here", () => {
 describe("the boat", () => {
   it("is something to begin, then something next, then done", () => {
     expect(aloud(boatSays(newBoat(), TODAY))).toBe(
-      "This is our boat! Teach me, and we ink it in."
+      "This is our boat! Teach me, and we color it in."
     );
     const boat = monthBoat(new Date(2026, 11, 30));
     expect(aloud(boatSays(boat, TODAY))).toBe(
@@ -68,7 +68,7 @@ describe("the boat", () => {
     );
     // The rest has no questions at their level, so it isn't all of it.
     expect(aloud(boatSays({ ...boat, next: null }, TODAY))).toMatch(
-      /^Nothing new to ink in right now\./
+      /^Nothing new to color in right now\./
     );
     const rooms = Object.fromEntries(
       Object.entries(boat.rooms).map(([id, room]) => [
@@ -77,7 +77,7 @@ describe("the boat", () => {
       ])
     ) as KidBoat["rooms"];
     expect(aloud(boatSays({ rooms, next: null }, TODAY))).toBe(
-      "All of it is inked in. What a boat!"
+      "All of it is colored in. What a boat!"
     );
   });
 
@@ -91,28 +91,28 @@ describe("a room", () => {
   it("says where it is and what would ink it in", () => {
     expect(says({})).toBe("I haven’t asked you about this yet.");
     expect(says({ ink: "line" })).toBe(
-      "We’ve made a start, and the ink is still wet. Get one on two different days, and we ink it in."
+      "We’ve made a start. Get one on two different days, and we color it in."
     );
     expect(says({ ink: "line", rightOn: "2026-12-29" })).toBe(
-      "You got one yesterday. Get one on another day, and we ink it in."
+      "You got one yesterday. Get one on another day, and we color it in."
     );
     expect(says({ ink: "line", then: about })).toBe(
-      "This one stumped you. We’ll have another look at it. Get one on two different days, and we ink it in."
+      "This one stumped you. We’ll have another look at it. Get one on two different days, and we color it in."
     );
     // Right, and nobody knows when.
     expect(says({ ink: "line", now: about })).toBe(
-      "You got one! Get two more on different days to ink it in."
+      "You got one! Get two more on different days to color it in."
     );
     expect(
       says({ ink: "line", then: about, now: about, rightOn: "2026-12-29" })
     ).toBe(
-      "This one stumped you. Now you’ve got it! Get one on another day, and we ink it in."
+      "This one stumped you. Now you’ve got it! Get one on another day, and we color it in."
     );
   });
 
   it("is proud of one that is inked in", () => {
     expect(says({ ink: "full", now: about })).toBe(
-      "You got these on two different days. It’s inked in!"
+      "You got these on two different days. It’s colored in!"
     );
     expect(
       says({ ink: "full", then: about, now: about, isTold: true, more: 1 })
@@ -184,7 +184,7 @@ describe("naps, and what may be asked for", () => {
       expect(says({ ...room, isResting: true })).toContain(nap);
     }
     expect(says({ ink: "full", isResting: true })).toBe(
-      `You got these on two different days. It’s inked in! ${nap}`
+      `You got these on two different days. It’s colored in! ${nap}`
     );
   });
 

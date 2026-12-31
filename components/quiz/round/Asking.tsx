@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import Dunno from "../Dunno";
-import { Ground } from "../ink/Scenery";
+import { Ground } from "../ink/Floor";
 import { EDGES } from "../look";
 import { LONG_PASSAGE } from "../Passage";
 import Answering from "./Answering";
@@ -20,7 +20,7 @@ const PUSHED_UP =
 
 /**
  * A question and where it is answered: one under the other, or side by side on
- * an iPad on its side. There the ground is under both, with every button on it.
+ * an iPad on its side. There one bar is under both, with every button on it.
  */
 export default function Asking({
   prefersTyping,
@@ -64,7 +64,7 @@ export default function Asking({
           {isLong && (
             <Dunno
               pose={poseFor(asked.state)}
-              className={`-my-6 ml-auto hidden w-24 dunno-wide:block ${
+              className={`-my-2 ml-auto hidden w-15 dunno-wide:block ${
                 asked.state.phase === "checking" ? "invisible" : ""
               }`}
             />

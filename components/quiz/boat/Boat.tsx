@@ -2,16 +2,8 @@ import type { ReactNode } from "react";
 import type { KidBoat } from "@/lib/quiz/boat/view";
 import type { SkillId } from "@/lib/quiz/types";
 import Dunno, { type Pose } from "../Dunno";
-import {
-  DeckEdge,
-  DOTS,
-  Funnel,
-  LINE,
-  Mast,
-  NextTag,
-  Press,
-  Room,
-} from "./parts";
+import { Box, DASHES, Deck, Funnel, Mast, NextTag, Press, Room } from "./parts";
+import { FELT } from "../ink/Drawing";
 import {
   ALL_ROOMS,
   NUMBER_DECK,
@@ -74,7 +66,7 @@ interface BoatProps {
   className?: string;
 }
 
-/** Everything he has been taught, as the boat they built out of it. */
+/** Everything they have taught Dunno, as the boat they built out of it. */
 export default function Boat({
   boat,
   isWide,
@@ -161,27 +153,9 @@ interface HullProps {
   mast: (mast: ReactNode, ring: Place) => ReactNode;
 }
 
-const wall = (isNew: boolean, fill: string) =>
-  ({
-    className: `${isNew ? "fill-none" : fill} stroke-dunno-line`,
-    strokeWidth: 5,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    strokeDasharray: isNew ? DOTS : undefined,
-  }) as const;
-
 function WideHull({ isNew, best, mast }: HullProps) {
-  const deck = wall(isNew, "fill-dunno-page");
-  const hull = wall(isNew, "fill-dunno-body");
   return (
     <>
-      {!isNew && (
-        <path
-          {...LINE}
-          strokeWidth="2.6"
-          d="M905 78 C960 170 1010 270 1050 440 M900 78 C880 120 860 160 842 200"
-        />
-      )}
       {mast(
         <Mast
           x={905}
@@ -193,47 +167,21 @@ function WideHull({ isNew, best, mast }: HullProps) {
         />,
         { x: 872, y: 52, w: 106, h: 262 }
       )}
-      <Funnel x={592} y={208} w={64} h={110} isNew={isNew} />
-      <path
-        {...deck}
-        d="M196 318 L200 172 C300 166 420 168 524 172 L528 318 Z"
-      />
-      <DeckEdge
-        felt="world"
+      <Funnel x={592} y={208} w={64} h={104} isNew={isNew} />
+      <Deck x={198} y={166} w={328} h={150} felt="world" isNew={isNew} />
+      <Deck x={112} y={320} w={860} h={156} felt="story" isNew={isNew} />
+      <Hull
+        d="M44 478 H1092 C1080 546 1040 624 978 676 H142 C88 640 54 560 44 478 Z"
         isNew={isNew}
-        d="M182 178 C300 166 430 166 542 176 L542 160 C430 150 300 150 184 160 Z"
-      />
-      <path {...deck} d="M112 476 L116 322 L960 322 L972 476 Z" />
-      <DeckEdge
-        felt="story"
-        isNew={isNew}
-        d="M96 330 C400 320 700 322 984 330 L982 312 C700 304 400 304 98 312 Z"
-      />
-      <path
-        {...hull}
-        d="M44 478 C300 470 760 476 1092 464 C1078 530 1040 606 978 676 C700 684 400 684 142 676 C82 640 54 560 44 478 Z"
-      />
-      <DeckEdge
-        felt="number"
-        isNew={isNew}
-        d="M44 478 C300 470 760 476 1092 464 L1088 482 C760 494 300 488 47 496 Z"
       />
       {!isNew && (
-        <circle
-          cx="1032"
-          cy="528"
-          r="14"
-          className="fill-dunno-page stroke-dunno-line"
-          strokeWidth="4"
-        />
+        <Box x={36} y={472} w={1064} h={13} corner={7} fill={FELT.number} />
       )}
     </>
   );
 }
 
 function TallHull({ isNew, best, mast }: HullProps) {
-  const deck = wall(isNew, "fill-dunno-page");
-  const hull = wall(isNew, "fill-dunno-body");
   return (
     <>
       {mast(
@@ -247,27 +195,23 @@ function TallHull({ isNew, best, mast }: HullProps) {
         />,
         { x: 298, y: 20, w: 88, h: 196 }
       )}
-      <path {...deck} d="M17 218 L18 102 L260 102 L262 218 Z" />
-      <DeckEdge
-        felt="world"
+      <Deck x={18} y={102} w={243} h={116} felt="world" isNew={isNew} />
+      <Deck x={16} y={218} w={358} h={218} felt="story" isNew={isNew} />
+      <Hull
+        d="M3 436 H387 C388 516 378 602 350 674 H44 C16 616 3 530 3 436 Z"
         isNew={isNew}
-        d="M9 107 C90 100 190 100 270 107 L270 94 C190 88 90 88 9 94 Z"
       />
-      <path {...deck} d="M15 440 L16 218 L374 218 L375 440 Z" />
-      <DeckEdge
-        felt="story"
-        isNew={isNew}
-        d="M7 224 C120 217 270 217 383 224 L383 210 C270 204 120 204 7 210 Z"
-      />
-      <path
-        {...hull}
-        d="M3 434 C130 428 260 432 387 426 C388 510 378 600 350 672 C250 680 140 680 44 672 C16 616 3 530 3 434 Z"
-      />
-      <DeckEdge
-        felt="number"
-        isNew={isNew}
-        d="M3 434 C130 428 260 432 387 426 L387 440 C260 446 130 442 4 448 Z"
-      />
+      {!isNew && (
+        <Box x={0} y={430} w={390} h={13} corner={7} fill={FELT.number} />
+      )}
     </>
+  );
+}
+
+function Hull({ d, isNew }: { d: string; isNew: boolean }) {
+  return isNew ? (
+    <path {...DASHES} d={d} />
+  ) : (
+    <path d={d} className="fill-dunno-body" />
   );
 }

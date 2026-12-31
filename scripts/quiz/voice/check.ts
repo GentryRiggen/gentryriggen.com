@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { CAST, folderOf, type VoiceId } from "@/lib/quiz/voice/cast";
+import { castName, folderOf, type VoiceId } from "@/lib/quiz/voice/cast";
 import { fileFor, unpack } from "@/lib/quiz/voice/clips";
 import { aloud, numberWords } from "./aloud";
 import { loudness, LOUDNESS } from "./audio";
@@ -84,7 +84,7 @@ export async function check(
   lines: readonly Line[],
   clips: Readonly<Record<string, string>>
 ): Promise<void> {
-  const kept = join(HOME, "heard", `${CAST[id].kokoro}.json`);
+  const kept = join(HOME, "heard", `${castName(id)}.json`);
   const right = new Set<string>(
     existsSync(kept) ? (JSON.parse(readFileSync(kept, "utf8")) as string[]) : []
   );

@@ -8,15 +8,15 @@ import Heading from "./Heading";
 import { GoIcon, SpeakerIcon } from "./icons";
 import { GoButton, QuietButton } from "./ink/Buttons";
 import Drawing from "./ink/Drawing";
-import Drawn from "./ink/Drawn";
-import { Floor } from "./ink/Scenery";
-import { DISPLAY, EDGES, FLOOR, HAND, READING, shown, SLAB } from "./look";
+import Floor from "./ink/Floor";
+import Panel from "./ink/Panel";
+import { DISPLAY, EDGES, FLOOR, READING, shown, SLAB } from "./look";
 import { useStray } from "./useStray";
 
 const NONE_YET = {
   title: "You dug into some tricky ones",
   detail:
-    "That’s where the good stuff starts. Nothing is dry yet, so we’ll have another look.",
+    "That’s where the good stuff starts. We’ll have another look at them soon.",
 };
 const GROWN_UP = "Your grown-up can hear all of it.";
 
@@ -70,7 +70,7 @@ interface EndScreenProps {
   children?: ReactNode;
 }
 
-/** What a round comes to: a page of what they taught him, and what is drying. */
+/** What a round comes to: what they taught Dunno, and what comes back. */
 export default function EndScreen({
   recap: { known, later },
   isBusy,
@@ -92,12 +92,11 @@ export default function EndScreen({
       <div
         className={`mx-auto flex w-full max-w-6xl flex-1 flex-col gap-7 pt-3 sm:pt-6 dunno-wide:flex-row dunno-wide:gap-12 dunno-wide:pt-2 ${EDGES}`}
       >
-        <section className="dunno-rise relative isolate shrink-0 py-6 pr-5 pl-12 text-dunno-ink sm:py-8 sm:pr-9 sm:pl-20 dunno-wide:mb-5 dunno-wide:flex-[1.25] dunno-wide:shrink dunno-wide:py-6 dunno-low:dunno-wide:py-4">
-          <Drawn fill="fill-dunno-page" corner={18} />
-          <Rings />
+        <section className="dunno-rise relative isolate shrink-0 px-5 py-5 text-dunno-ink sm:px-9 sm:py-8 dunno-wide:mb-5 dunno-wide:flex-[1.25] dunno-wide:shrink dunno-wide:py-6 dunno-low:dunno-wide:py-4">
+          <Panel />
           <div className="flex items-center justify-between gap-3">
             <Heading
-              className={`${DISPLAY} text-3xl leading-tight font-extrabold sm:text-[2.8rem] dunno-wide:text-[2.3rem]`}
+              className={`${DISPLAY} text-3xl leading-tight font-semibold tracking-tight sm:text-[2.6rem] dunno-wide:text-[2.2rem]`}
             >
               {known.length > 0 ? "Today you taught me" : NONE_YET.title}
             </Heading>
@@ -110,7 +109,7 @@ export default function EndScreen({
             </QuietButton>
           </div>
           {known.length === 0 && (
-            <p className={`${HAND} mt-4 text-2xl leading-snug sm:text-4xl`}>
+            <p className={`${READING} mt-4 text-xl leading-snug sm:text-3xl`}>
               {NONE_YET.detail}
             </p>
           )}
@@ -122,19 +121,19 @@ export default function EndScreen({
                     <Drawing
                       of={doodle}
                       as="drying"
-                      pen={6.5}
-                      className="w-9 sm:w-11"
+                      pen={5.5}
+                      className="w-9 opacity-70 sm:w-11"
                     />
                     <GoIcon className="size-5 sm:size-6" />
                   </span>
                 )}
                 <Drawing
                   of={doodle}
-                  pen={5.5}
+                  pen={4.5}
                   className="w-12 shrink-0 sm:w-17 dunno-wide:w-15 dunno-low:dunno-wide:w-11"
                 />
                 <span
-                  className={`${HAND} text-[1.45rem] leading-tight sm:text-[2rem] dunno-wide:text-[1.75rem] dunno-low:dunno-wide:text-[1.5rem]`}
+                  className={`${READING} text-[1.25rem] leading-snug sm:text-[1.7rem] dunno-wide:text-[1.45rem] dunno-low:dunno-wide:text-[1.3rem]`}
                 >
                   {shown(page)}
                   {(back || isTricky) && (
@@ -149,39 +148,30 @@ export default function EndScreen({
             ))}
           </ul>
         </section>
-        <section className="flex flex-1 flex-col gap-4 text-dunno-line dunno-wide:gap-3 dunno-wide:pt-3">
+        <section className="flex flex-1 flex-col gap-4 text-dunno-ink dunno-wide:gap-3 dunno-wide:pt-3">
           {later.length > 0 && (
             <>
               <h2
-                className={`${DISPLAY} text-2xl font-extrabold sm:text-[2rem]`}
+                className={`${DISPLAY} text-2xl font-semibold sm:text-[2rem]`}
               >
                 We&rsquo;ll come back to
               </h2>
               <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 dunno-wide:grid-cols-1 dunno-wide:gap-2">
                 {later.map(({ about, doodle }, i) => (
-                  <Drying key={i} doodle={doodle}>
+                  <Back key={i} doodle={doodle}>
                     {capital(shown(about))}
-                  </Drying>
+                  </Back>
                 ))}
               </ul>
             </>
           )}
           <div
-            className={`mt-auto flex items-end gap-5 sm:gap-7 dunno-wide:pt-12 dunno-low:dunno-wide:pt-3 ${
+            className={`mt-auto flex items-center gap-4 pb-3 sm:gap-5 dunno-wide:pt-12 dunno-low:dunno-wide:pt-3 ${
               later.length > 3 ? "pt-3" : "pt-12"
             }`}
           >
-            <Dunno
-              pose="up"
-              className={`w-24 sm:w-40 dunno-low:sm:w-24 ${
-                later.length > 3
-                  ? "hidden dunno-wide:block dunno-wide:w-24 dunno-low:hidden!"
-                  : "dunno-wide:w-36 dunno-short:w-24!"
-              }`}
-            />
-            <p
-              className={`${READING} mb-3 text-lg leading-snug sm:mb-6 sm:text-xl`}
-            >
+            <Dunno pose="up" className="w-12 sm:w-16" />
+            <p className={`${READING} text-lg leading-snug sm:text-xl`}>
               {GROWN_UP}
             </p>
           </div>
@@ -196,7 +186,7 @@ export default function EndScreen({
             onClick={unlessStray(rest.onPick)}
             className={`${SLAB} relative isolate mx-auto mb-3 flex min-h-15 w-full max-w-4xl items-center justify-between gap-3 px-5 py-1.5 text-left text-xl leading-tight font-bold text-dunno-ink disabled:opacity-60 sm:mb-4 sm:min-h-18 sm:w-auto sm:min-w-96 sm:gap-6 sm:px-7 sm:text-[1.6rem] dunno-low:sm:mb-3 dunno-low:sm:min-h-15`}
           >
-            <Drawn fill="fill-dunno-sun" pen={3.5} corner={18} />
+            <Panel fill="bg-dunno-sun" line="none" />
             <span className="min-w-0 break-words">
               {restWords(shown(rest.title))}
             </span>
@@ -207,10 +197,10 @@ export default function EndScreen({
           <GoButton
             disabled={isBusy}
             onClick={unlessStray(onAnother)}
-            className="order-last flex-[1.5] px-3! text-[1.4rem]! sm:order-none sm:min-w-96 sm:flex-initial sm:text-4xl!"
+            className="order-last flex-[1.5] px-3! text-[1.4rem]! sm:order-none sm:min-w-96 sm:flex-initial sm:text-[2rem]!"
           >
             {isBusy ? "One moment…" : "Another round"}
-            {!isBusy && <GoIcon className="hidden size-12 shrink-0 sm:block" />}
+            {!isBusy && <GoIcon className="hidden size-11 shrink-0 sm:block" />}
           </GoButton>
           <QuietButton
             onClick={unlessStray(onLeave)}
@@ -224,37 +214,20 @@ export default function EndScreen({
   );
 }
 
-/** What isn't known yet is only dotted, like a sheet that is still wet. */
-function Drying({ doodle, children }: { doodle: Doodle; children: ReactNode }) {
+/** What isn't known yet is only an outline. */
+function Back({ doodle, children }: { doodle: Doodle; children: ReactNode }) {
   return (
-    <li className="relative isolate flex min-h-15 items-center gap-4 px-4 py-1.5">
-      <Drawn line="dashed" pen={3.5} corner={12} />
+    <li className="relative isolate flex min-h-15 items-center gap-4 px-5 py-2">
+      <Panel fill="bg-transparent" line="dashed" />
       <Drawing
         of={doodle}
         as="drying"
-        pen={6.5}
-        className="w-11 shrink-0 sm:w-12"
+        pen={5}
+        className="w-10 shrink-0 sm:w-11"
       />
-      <span className={`${HAND} text-xl leading-tight sm:text-2xl`}>
+      <span className={`${READING} text-lg leading-tight sm:text-xl`}>
         {children}
       </span>
     </li>
-  );
-}
-
-/** The wire down the side of a notebook. */
-function Rings() {
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute inset-y-7 -left-3 flex w-9 flex-col justify-between overflow-hidden sm:-left-4 sm:w-12"
-    >
-      {Array.from({ length: 7 }, (_, i) => (
-        <span
-          key={i}
-          className="block h-5 rounded-t-full border-4 border-b-0 border-dunno-line sm:h-6"
-        />
-      ))}
-    </span>
   );
 }

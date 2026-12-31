@@ -8,14 +8,12 @@ const line = {
   "aria-hidden": true,
 } as const;
 
-/** Up the wall: a blot on his way from one ledge to the next. */
+/** Up the wall: from one ledge to the next. */
 export function LedgeIcon({ className }: { className?: string }) {
   return (
     <svg {...line} className={className}>
-      <path d="M2 21.4h10.4M14.6 13.6h7.6" strokeWidth="3" />
-      <circle cx="7.2" cy="15.4" r="4.1" fill="currentColor" stroke="none" />
-      <path d="M7.4 9.4c-.1-1.7 1.9-1.9 1.9-3.8a2.1 2.1 0 0 0-4.1-.7" />
-      <path d="M14.4 8.4L18.4 4.4L22.2 8.4M18.4 4.8V9.6" strokeWidth="2.2" />
+      <path d="M2.5 20.5h7M8.500 14.5h7M14.500 8.5h7" strokeWidth="3" />
+      <circle cx="18" cy="3.5" r="2.2" fill="currentColor" stroke="none" />
     </svg>
   );
 }

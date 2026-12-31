@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import Drawn from "../ink/Drawn";
-import { FOLLOWED, HAND } from "../look";
+import Panel from "../ink/Panel";
+import { DISPLAY, FOLLOWED } from "../look";
 import ReadWords from "../ReadWords";
 
 /** "I counted back. So 6 are left." is two steps, and each has its own line. */
@@ -18,12 +18,12 @@ interface WorkingProps {
   claim: string;
   /** The word of it being read, or -1. */
   word: number;
-  /** He has put it right himself, underneath. */
+  /** It is put right, underneath. */
   isPutRight?: boolean;
   className?: string;
 }
 
-/** How he worked it out, in his own hand. */
+/** How Dunno worked it out, a step at a time. */
 export default function Working({
   claim,
   word,
@@ -33,10 +33,10 @@ export default function Working({
   return (
     <div
       data-testid="working"
-      className={`flex flex-col gap-2 sm:gap-2.5 ${HAND} text-dunno-ink ${
+      className={`flex flex-col gap-2 sm:gap-2.5 ${DISPLAY} font-medium text-dunno-ink ${
         isPutRight
-          ? "text-[1.25rem] leading-tight text-dunno-soft line-through decoration-2 sm:text-[1.6rem]"
-          : "text-[1.55rem] leading-[1.15] dunno-low:text-[1.3rem] sm:text-[2.7rem] dunno-wide:text-[2.05rem] dunno-low:dunno-wide:text-[1.75rem]"
+          ? "text-[1.1rem] leading-snug text-dunno-soft line-through decoration-2 sm:text-[1.4rem]"
+          : "text-[1.35rem] leading-snug sm:text-[2.1rem] dunno-wide:text-[1.8rem] dunno-low:dunno-wide:text-[1.5rem]"
       } ${className}`}
     >
       {stepsIn(claim).map(({ step, from }) => (
@@ -48,7 +48,7 @@ export default function Working({
   );
 }
 
-/** The sheet of paper he holds it up on. */
+/** What it is on. */
 export function Sheet({
   className = "",
   children,
@@ -58,9 +58,9 @@ export function Sheet({
 }) {
   return (
     <div
-      className={`relative isolate -rotate-1 px-6 py-5 dunno-low:py-4 sm:px-9 sm:py-7 dunno-low:sm:py-5 ${FOLLOWED} ${className}`}
+      className={`relative isolate px-6 py-5 dunno-low:py-4 sm:px-9 sm:py-7 dunno-low:sm:py-5 ${FOLLOWED} ${className}`}
     >
-      <Drawn fill="fill-dunno-page" pen={5} corner={12} wobble={4} />
+      <Panel />
       {children}
     </div>
   );

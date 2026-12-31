@@ -1,7 +1,6 @@
 import type { SetInvite } from "@/lib/quiz/sets";
 import { GoIcon } from "./icons";
-import Drawn from "./ink/Drawn";
-import { LoosePeg } from "./ink/Scenery";
+import Panel from "./ink/Panel";
 import { DISPLAY, shown, SLAB } from "./look";
 import { useStray } from "./useStray";
 
@@ -28,9 +27,8 @@ export const titlesAloud = (sets: readonly SetInvite[]): string =>
   sets.map(({ title }) => `${title}.`).join(" ");
 
 /**
- * What a grown-up has made for them, pinned to his line. They may, and need
- * not. It hangs still, as there are things on it to press. "next": there is a
- * round to finish first, so these are only dotted.
+ * What a grown-up has made for them. They may, and need not. "next": there is a
+ * round to finish first, so these are only outlined.
  */
 export default function SetCards({
   sets,
@@ -45,15 +43,9 @@ export default function SetCards({
 }) {
   const isStray = useStray();
   return (
-    <section
-      aria-label={FROM[when]}
-      className="relative isolate mx-auto w-[calc(100%-3.5rem)] max-w-xl px-3.5 pt-6 pb-4 text-dunno-ink sm:px-6 sm:pt-9 sm:pb-8 dunno-low:sm:pt-6 dunno-low:sm:pb-5"
-    >
-      <LoosePeg fill="fill-dunno-body" className="-top-4 left-[14%]!" />
-      <LoosePeg fill="fill-dunno-body" className="-top-4 left-[86%]!" />
-      <Drawn fill="fill-dunno-sun" corner={12} wobble={3} />
+    <section aria-label={FROM[when]} className="text-dunno-ink">
       <h2
-        className={`${DISPLAY} text-lg leading-tight font-extrabold sm:text-2xl`}
+        className={`${DISPLAY} text-lg leading-tight font-medium sm:text-2xl`}
       >
         {FROM[when]}
       </h2>
@@ -64,14 +56,9 @@ export default function SetCards({
               type="button"
               disabled={isOff}
               onClick={() => !isStray() && onPick(set)}
-              className={`${SLAB} relative isolate flex min-h-13 w-full items-center justify-between gap-2 px-3.5 py-1.5 text-left text-xl leading-tight font-bold disabled:opacity-60 sm:min-h-18 sm:gap-3 sm:px-5 sm:text-[1.6rem] dunno-low:sm:min-h-15`}
+              className={`${SLAB} relative isolate flex min-h-13 w-full items-center justify-between gap-2 px-5 py-2 text-left text-xl leading-tight font-semibold disabled:opacity-60 sm:min-h-20 sm:gap-3 sm:px-7 sm:text-[1.6rem] dunno-low:sm:min-h-15`}
             >
-              <Drawn
-                fill="fill-dunno-page"
-                line={when === "next" ? "dashed" : "whole"}
-                pen={3.5}
-                corner={18}
-              />
+              <Panel line={when === "next" ? "dashed" : "soft"} />
               <span className="min-w-0 break-words">{shown(set.title)}</span>
               {when === "now" && (
                 <GoIcon className="size-6 shrink-0 sm:size-9" />

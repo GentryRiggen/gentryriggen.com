@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { TickIcon } from "../icons";
 import { DISPLAY } from "../look";
-import Drawn from "./Drawn";
+import Panel from "./Panel";
 
 interface StepTagProps {
   /** Which of the steps of this question. Left out, there is only the one. */
@@ -29,14 +29,14 @@ export default function StepTag({
 }: StepTagProps) {
   return (
     <span
-      className={`${DISPLAY} relative isolate flex h-9 w-fit items-center gap-2 pr-4 pl-3 text-base font-extrabold whitespace-nowrap text-dunno-ink sm:h-11 sm:gap-2.5 sm:text-[1.35rem] ${className}`}
+      className={`${DISPLAY} relative isolate flex h-9 w-fit items-center gap-2 px-3.5 text-base font-medium whitespace-nowrap text-dunno-ink sm:h-11 sm:gap-2.5 sm:px-4.5 sm:text-xl ${className}`}
     >
-      <Drawn
-        fill={is === "now" ? "fill-dunno-sun" : "fill-dunno-page"}
-        corner={15}
-        wobble={1.4}
+      <Panel
+        fill={is === "now" ? "bg-dunno-sun" : "bg-dunno-page"}
+        line={is === "now" ? "none" : "soft"}
+        round="full"
       />
-      {step && <span>{step}</span>}
+      {step && <span className="font-semibold">{step}</span>}
       {icon}
       {children}
       {is === "done" && hasTick && <TickIcon className="size-5 sm:size-6" />}

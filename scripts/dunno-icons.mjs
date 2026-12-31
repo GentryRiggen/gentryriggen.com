@@ -1,63 +1,68 @@
 /**
- * Renders Dunno's home-screen icons: the blot of ink with a question mark for hair
- * (components/quiz/Dunno.tsx), rasterised with sharp into public/dunno-icons/.
+ * Renders the home-screen icons of Dunno and of its page for grown-ups: the
+ * question mark of components/quiz/Dunno.tsx. The children's is white on blue,
+ * and the grown-ups' blue on white, so the two are never mixed up.
  *
- * File names carry a version (gameIconPaths in lib/game-kit/metadata.ts): iOS
- * keeps an icon by URL, so a changed icon needs a new name AND the page's
- * `iconVersion` bumped.
+ * File names carry a version: iOS keeps an icon by URL, so a changed icon needs
+ * a new VERSION here, in both manifests (public/dunno*.webmanifest) and in both
+ * pages (`iconVersion` in app/dunno/page.tsx and app/dunno/parent/page.tsx).
  *
  * Usage: node scripts/dunno-icons.mjs
  */
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-const OUT_DIR = path.resolve(
+const PUBLIC = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../public/dunno-icons"
+  "../public"
 );
+const VERSION = 3;
 
-const INK = "#14303a";
-const SUN = "#ffc93c";
+const KIDS = { top: "#3f82f2", bottom: "#1655cc", mark: "#ffffff" };
+const GROWN_UPS = { top: "#ffffff", bottom: "#e9eff9", mark: "#1b63de" };
 
-/** The same two shapes as in components/quiz/Dunno.tsx and ink/Hair.tsx. */
-const CURL =
-  "M66 58 C52 55 49 34 61 17 C76 -5 110 -13 133 3 C155 19 154 50 135 66 C123 76 114 80 110 93 C107 100 98 100 95 92 C91 76 103 63 113 53 C122 43 121 29 110 24 C99 19 87 25 84 37 C81 49 77 60 66 58 Z";
-const BLOT =
-  "M98 108 C119 106 137 114 147 129 C152 126 160 125 162 130 C164 135 158 140 155 144 C160 155 160 168 156 179 C153 188 148 194 142 199 C148 202 152 207 148 212 C144 217 131 217 124 213 C109 218 92 218 77 213 C70 217 56 217 52 211 C49 206 53 201 58 198 C50 191 45 182 43 171 C40 138 64 111 98 108 Z";
+/** The mark's own box: 122 is its middle, as in Dunno.tsx. */
+const mark = (color, thick) =>
+  `<path d="M71 101 A29.5 29.5 0 1 1 113 127.5 C104 132 100 137 100 146" fill="none" stroke="${color}" stroke-width="${thick}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="100" cy="${151 + thick * 1.12}" r="${thick * 0.62}" fill="${color}"/>`;
 
-/** Curious, in a 200x222 box, with thicker lines than on the page. */
-const DUNNO = `
-  <g fill="${INK}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"><path d="${CURL}"/><path d="${BLOT}"/></g>
-  <g fill="none" stroke="#fff" stroke-linecap="round"><path d="M69 28C74 14 88 5 104 5" stroke-width="7"/><path d="M89 191C98 198 111 197 119 186" stroke-width="6.5"/><path d="M111 130C118 124 128 125 134 131" stroke-width="6" stroke-opacity=".72"/></g>
-  <g fill="#fff"><ellipse cx="80" cy="159" rx="20" ry="23"/><ellipse cx="121" cy="157" rx="17.5" ry="20"/></g>
-  <g fill="${INK}"><ellipse cx="86" cy="156" rx="10" ry="11"/><ellipse cx="126" cy="154" rx="9" ry="10"/></g>
-  <g fill="#fff"><circle cx="89.5" cy="151" r="3.3"/><circle cx="129" cy="149.5" r="3"/></g>`;
-
-/** `scale` is how much of the tile's height Dunno fills. */
-function tile(size, scale) {
-  const inner = size * scale;
-  const at = (size - inner) / 2;
-  return Buffer.from(`
-    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-      <rect width="${size}" height="${size}" fill="${SUN}"/>
-      <svg x="${at}" y="${at}" width="${inner}" height="${inner}" viewBox="-18 -18 238 238">${DUNNO}</svg>
-    </svg>`);
+/** `scale` is how much of the tile's height the mark fills. */
+function tile(look, { scale = 0.62, corner = 0, thick = 17 }) {
+  const box = 122 / scale;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${look.top}"/><stop offset="1" stop-color="${look.bottom}"/></linearGradient></defs><rect width="100" height="100" rx="${corner}" fill="url(#g)"/><svg width="100" height="100" viewBox="${100 - box / 2} ${123 - box / 2} ${box} ${box}">${mark(look.mark, thick)}</svg></svg>`;
 }
 
-const ICONS = [
-  { file: "apple-touch-icon-v2.png", size: 180, scale: 0.86 },
-  { file: "icon-192-v2.png", size: 192, scale: 0.86 },
-  { file: "icon-512-v2.png", size: 512, scale: 0.86 },
-  { file: "icon-512-maskable-v2.png", size: 512, scale: 0.6 },
+const HOME = [
+  { file: "apple-touch-icon", size: 180 },
+  { file: "icon-192", size: 192 },
+  { file: "icon-512", size: 512 },
+  { file: "icon-512-maskable", size: 512, scale: 0.5 },
+];
+/** For a browser's tab: bigger and thicker, or it is mud at 16 pixels. */
+const TAB = { scale: 0.8, corner: 22, thick: 22 };
+const TABS = [
+  { file: "favicon-32", size: 32, ...TAB },
+  { file: "favicon-48", size: 48, ...TAB },
 ];
 
-await mkdir(OUT_DIR, { recursive: true });
-for (const { file, size, scale } of ICONS) {
-  await sharp(tile(size, scale), { density: 144 })
-    .resize(size, size)
-    .png()
-    .toFile(path.join(OUT_DIR, file));
-  console.log(`wrote ${file}`);
+async function render(folder, look, icons) {
+  const out = path.join(PUBLIC, folder);
+  await mkdir(out, { recursive: true });
+  for (const { file, size, ...how } of icons) {
+    const name = `${file}-v${VERSION}.png`;
+    // Drawn big and brought down, so the small ones have clean edges.
+    await sharp(Buffer.from(tile(look, how)))
+      .resize(size, size)
+      .png()
+      .toFile(path.join(out, name));
+    console.log(`wrote ${folder}/${name}`);
+  }
 }
+
+await render("dunno-icons", KIDS, HOME);
+await render("dunno-parent-icons", GROWN_UPS, [...HOME, ...TABS]);
+await writeFile(
+  path.join(PUBLIC, "dunno-parent-icons", `favicon-v${VERSION}.svg`),
+  `${tile(GROWN_UPS, TAB)}\n`
+);

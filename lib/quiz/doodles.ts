@@ -1,6 +1,6 @@
 // No zod and no questions here, so a page may import it.
 
-/** What Dunno draws when he gets something: his hair turns into it. */
+/** What Dunno shows for something it has just learned, in its mark and beside it. */
 export const DOODLES = [
   "ant",
   "bang",

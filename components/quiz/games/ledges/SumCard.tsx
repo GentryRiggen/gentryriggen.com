@@ -1,5 +1,5 @@
 import type { Sum } from "@/lib/quiz/games/ledges/facts";
-import Drawn from "../../ink/Drawn";
+import Panel from "../../ink/Panel";
 import { DISPLAY } from "../../look";
 
 interface SumCardProps {
@@ -8,14 +8,14 @@ interface SumCardProps {
   isWhole: boolean;
 }
 
-/** What he asks: big, in his ink, and a gap for what the ledges say. */
+/** The sum: big, in their color, and a gap for what the ledges say. */
 export default function SumCard({ sum, isWhole }: SumCardProps) {
   const { a, op, b, total, isGap, answer } = sum;
   const gap = (
     <span
       className={`inline-flex min-w-[1.35em] items-center justify-center rounded-[0.22em] border-[0.055em] px-[0.12em] ${
         isWhole
-          ? "border-dunno-ink bg-dunno-sun text-dunno-ink"
+          ? "border-transparent bg-dunno-sun text-dunno-ink"
           : "border-dashed border-dunno-on"
       }`}
     >
@@ -31,9 +31,9 @@ export default function SumCard({ sum, isWhole }: SumCardProps) {
           : `${a} ${op} ${isGap ? "what" : b} = ${isGap ? total : "what"}?`
       }
       data-sum={`${a} ${op} ${isGap ? "?" : b} = ${isGap ? total : "?"}`}
-      className={`${DISPLAY} relative isolate flex origin-top items-center gap-[0.24em] px-[0.5em] py-[0.16em] text-[3.1rem] leading-[1.2] font-extrabold whitespace-nowrap text-dunno-on tabular-nums sm:text-[5.4rem] dunno-wide:text-[4.4rem] dunno-low:sm:text-[3rem] ${isWhole ? "scale-[1.06]" : ""} motion-safe:transition-transform`}
+      className={`${DISPLAY} relative isolate flex origin-top items-center gap-[0.24em] px-[0.5em] py-[0.16em] text-[3.1rem] leading-[1.2] font-semibold whitespace-nowrap text-dunno-on tabular-nums sm:text-[5.4rem] dunno-wide:text-[4.4rem] dunno-low:sm:text-[3rem] ${isWhole ? "scale-[1.06]" : ""} motion-safe:transition-transform`}
     >
-      <Drawn fill="fill-dunno-body" corner={24} />
+      <Panel fill="bg-dunno-body" line="none" />
       <span>{a}</span>
       <span>{op}</span>
       {isGap ? gap : <span>{b}</span>}

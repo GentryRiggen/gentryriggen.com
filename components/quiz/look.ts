@@ -1,9 +1,6 @@
 export const DISPLAY = "font-[family-name:var(--font-dunno-display)]";
 export const READING = "font-[family-name:var(--font-dunno-reading)]";
 
-/** What Dunno wrote himself. Never anything to be read alone. */
-export const HAND = "font-[family-name:var(--font-dunno-hand)]";
-
 /**
  * Words from the function, with the one kind of apostrophe there is on the
  * screen. Only for showing: what is sent, said and compared stays as it came.

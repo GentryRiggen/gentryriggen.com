@@ -2,7 +2,7 @@ import type { MicRefusal } from "@/lib/quiz/client/mic";
 import { NO_MIC } from "@/lib/quiz/client/notes";
 import Heading from "./Heading";
 import { QuietButton } from "./ink/Buttons";
-import Drawn from "./ink/Drawn";
+import Panel from "./ink/Panel";
 import { DISPLAY, READING } from "./look";
 
 interface MicHelpProps {
@@ -14,10 +14,10 @@ interface MicHelpProps {
 export default function MicHelp({ why, onTryAgain }: MicHelpProps) {
   return (
     <div className="relative isolate px-5 py-5 text-dunno-ink sm:px-8 sm:py-6">
-      <Drawn fill="fill-dunno-page" corner={18} />
+      <Panel />
       <Heading
         as="h2"
-        className={`${DISPLAY} text-2xl font-extrabold sm:text-3xl`}
+        className={`${DISPLAY} text-2xl font-semibold sm:text-3xl`}
       >
         {NO_MIC.title}
       </Heading>

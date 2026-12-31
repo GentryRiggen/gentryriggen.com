@@ -307,7 +307,7 @@ function Earlier({
                   onClick={() => setKidId(id)}
                   className={`${NAME} min-h-11 touch-manipulation rounded-full px-4 font-semibold focus-visible:outline-3 ${
                     kidId === id
-                      ? "bg-dunno-ink text-white dark:bg-[#e3eeea] dark:text-dunno-ink"
+                      ? "bg-dunno-ink text-white dark:bg-[#e9eef6] dark:text-dunno-ink"
                       : "bg-dunno-ink/8 dark:bg-white/12"
                   }`}
                 >

@@ -683,7 +683,7 @@ describe("their ink", () => {
 
   it("is theirs to pick the first time, and one tap keeps the one he is in", async () => {
     const { api } = await play(null as never, { hasInk: false });
-    expect(screen.getByRole("heading", { name: "Pick my ink" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Pick a color" })).toHaveFocus();
     expect(button("Tangerine")).toHaveAttribute("aria-pressed", "true");
     tap(button("That’s the one"));
     await settle();
@@ -699,7 +699,7 @@ describe("their ink", () => {
   it("changes at once, all over the page, and is kept for that child", async () => {
     const { api, say } = await play(null as never);
     expect(ink()).toBe("orange");
-    tap(button("Change my ink"));
+    tap(button("Change my color"));
     tap(button("Grape"));
     expect(ink()).toBe("purple");
     expect(lastOf(say)).toBe("Grape");
@@ -1210,11 +1210,11 @@ describe("on the screen", () => {
     tap(button("He won’t."));
     expect(lastOf(say)).toBe("He won't.");
     // Picked is one colour, and "I don't know" another.
-    const has = (name: RegExp | string, fill: string) =>
-      button(name).querySelector(`.${fill}`) !== null;
-    expect(has("He won’t.", "fill-dunno-ear")).toBe(true);
-    expect(has("He won’t.", "fill-dunno-sun")).toBe(false);
-    expect(has(/I don.t know/, "fill-dunno-sun")).toBe(true);
+    const has = (name: RegExp | string, ground: string) =>
+      button(name).querySelector(`.${ground}`) !== null;
+    expect(has("He won’t.", "bg-dunno-ear")).toBe(true);
+    expect(has("He won’t.", "bg-dunno-sun")).toBe(false);
+    expect(has(/I don.t know/, "bg-dunno-sun")).toBe(true);
     tap(button("That’s my answer"));
     await settle();
     expect(api.answer.mock.calls[0][1].given).toEqual({ tapped: "1" });
@@ -1268,7 +1268,7 @@ describe("my boat", () => {
     expect(screen.getByRole("heading", { name: "My boat" })).toHaveFocus();
     expect(screen.getByText(/Next up: Main idea\./)).toBeInTheDocument();
     expect(lastOf(say)).toMatch(/^You got one .+\. Next up: Main idea\.$/);
-    expect(button(/^Main idea\. Still drying, Next$/)).toBeInTheDocument();
+    expect(button(/^Main idea\. Getting there, Next$/)).toBeInTheDocument();
     expect(button(/^Fractions\. Not yet$/)).toBeInTheDocument();
     // No climbs on this iPad, so nothing about them.
     expect(screen.queryByRole("button", { name: /climb/ })).toBeNull();
@@ -1305,7 +1305,7 @@ describe("my boat", () => {
     expect(lastOf(say)).toMatch(/^This is our boat!/);
     tap(button("What do the rooms mean?"));
     const card = screen.getByRole("dialog");
-    for (const look of ["Not yet", "Still drying", "You got it"]) {
+    for (const look of ["Not yet", "Getting there", "You got it"]) {
       expect(card).toHaveTextContent(look);
       expect(lastOf(say)).toContain(`${look}.`);
     }

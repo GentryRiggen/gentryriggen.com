@@ -69,7 +69,7 @@ export function KeyStrip({ onOpen }: { onOpen: () => void }) {
       type="button"
       onClick={onOpen}
       aria-label="What do the rooms mean?"
-      className={`${SLAB} mr-auto flex min-h-18 items-center gap-4 text-left text-dunno-line`}
+      className={`${SLAB} mr-auto flex min-h-18 items-center gap-4 text-left text-dunno-ink`}
     >
       {STRIP.map((look) => (
         <span key={look} className="flex items-center gap-2">
@@ -102,7 +102,7 @@ export default function BoatKey({
             <Sample look={look} className="w-15 sm:w-20" />
             <span>
               <span
-                className={`${DISPLAY} block text-xl leading-tight font-extrabold sm:text-2xl`}
+                className={`${DISPLAY} block text-xl leading-tight font-semibold sm:text-2xl`}
               >
                 {LOOKS[look]}
               </span>

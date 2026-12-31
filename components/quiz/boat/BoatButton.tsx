@@ -18,7 +18,7 @@ export default function BoatButton({
       }}
       className={`shrink-0 ${className}`}
     >
-      <Drawing of="boat" pen={7} className="w-8 shrink-0 sm:w-9" />
+      <Drawing of="boat" pen={5} className="w-8 shrink-0 sm:w-9" />
       My boat
     </QuietButton>
   );

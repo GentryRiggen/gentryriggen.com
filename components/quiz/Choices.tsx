@@ -1,6 +1,6 @@
 import type { ChoiceView } from "@/lib/quiz/api";
 import { TickIcon } from "./icons";
-import Drawn from "./ink/Drawn";
+import Panel from "./ink/Panel";
 import { READING, shown, SLAB } from "./look";
 import QuizPicture from "./pictures/QuizPicture";
 
@@ -24,7 +24,7 @@ const LETTERS = ["A", "B", "C", "D"];
 /**
  * Three or four big things to tap. Tapping only picks: nothing is sent yet. The
  * picked one is pink, as all that is theirs, and never the yellow of "I don't
- * know". It has a thicker line and a tick too.
+ * know". It has a line round it and a tick too.
  */
 export default function Choices({ choices, picked, onPick }: ChoicesProps) {
   const longest = Math.max(
@@ -80,10 +80,9 @@ export default function Choices({ choices, picked, onPick }: ChoicesProps) {
                   }`
             }`}
           >
-            <Drawn
-              fill={isPicked ? "fill-dunno-ear" : "fill-dunno-page"}
-              pen={isPicked ? 6.5 : 3.5}
-              corner={20}
+            <Panel
+              fill={isPicked ? "bg-dunno-ear" : "bg-dunno-page"}
+              line={isPicked ? "strong" : "soft"}
             />
             {"picture" in choice ? (
               <QuizPicture
@@ -99,7 +98,7 @@ export default function Choices({ choices, picked, onPick }: ChoicesProps) {
               </span>
             )}
             {isPicked && (
-              <span className="absolute -top-2 -right-1 flex size-11 items-center justify-center rounded-full bg-dunno-ink text-dunno-page">
+              <span className="absolute -top-2 -right-2 flex size-10 items-center justify-center rounded-full bg-dunno-ink text-dunno-page">
                 <TickIcon className="size-6" />
               </span>
             )}

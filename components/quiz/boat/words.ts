@@ -79,7 +79,7 @@ export const aloud = ({ first, words }: Line) =>
 
 export function boatSays(boat: KidBoat, today: Day): Line {
   if (isNewBoat(boat)) {
-    return { words: "This is our boat! Teach me, and we ink it in." };
+    return { words: "This is our boat! Teach me, and we color it in." };
   }
   const { next, up } = boat;
   const news = up && `You’re ready for harder ones: ${roomInfo(up).name}!`;
@@ -88,8 +88,8 @@ export function boatSays(boat: KidBoat, today: Day): Line {
     const isAll = Object.values(boat.rooms).every(({ ink }) => ink === "full");
     return {
       words: isAll
-        ? "All of it is inked in. What a boat!"
-        : "Nothing new to ink in right now. What a boat!",
+        ? "All of it is colored in. What a boat!"
+        : "Nothing new to color in right now. What a boat!",
     };
   }
   const { rightOn } = boat.rooms[next];
@@ -136,20 +136,21 @@ export function roomSays(room: KidRoom, today: Day): string[] {
     );
   }
   if (ink === "full") {
-    if (!then) says.push("You got these on two different days. It’s inked in!");
+    if (!then)
+      says.push("You got these on two different days. It’s colored in!");
     if (more > 0 && !isResting) says.push("You got harder ones too.");
   } else if (rightOn) {
     // Said already, when it is the very one they are looking at.
     if (!(then && now))
       says.push(`You got one ${dayWords(rightOn, today).in}.`);
-    if (!isResting) says.push("Get one on another day, and we ink it in.");
+    if (!isResting) says.push("Get one on another day, and we color it in.");
   } else if (now) {
     says.push("You got one!");
-    if (!isResting) says.push("Get two more on different days to ink it in.");
+    if (!isResting) says.push("Get two more on different days to color it in.");
   } else if (ink === "line") {
-    if (!then) says.push("We’ve made a start, and the ink is still wet.");
+    if (!then) says.push("We’ve made a start.");
     if (!isResting) {
-      says.push("Get one on two different days, and we ink it in.");
+      says.push("Get one on two different days, and we color it in.");
     }
   } else {
     says.push("I haven’t asked you about this yet.");
@@ -167,7 +168,7 @@ export type Look = "none" | "line" | "full" | "told" | "more" | "nap";
 /** What each look of a room means. */
 export const LOOKS: Record<Look, string> = {
   none: "Not yet",
-  line: "Still drying",
+  line: "Getting there",
   full: "You got it",
   told: "You told me why",
   more: "Harder ones too",

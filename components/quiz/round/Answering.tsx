@@ -7,7 +7,7 @@ import Choices from "../Choices";
 import Dunno from "../Dunno";
 import { KeyboardIcon, MicIcon, MouthIcon, TapIcon } from "../icons";
 import { GoButton, QuietButton } from "../ink/Buttons";
-import { Ground } from "../ink/Scenery";
+import { Ground } from "../ink/Floor";
 import StepTag from "../ink/StepTag";
 import { EDGES, READING } from "../look";
 import MicHelp from "../MicHelp";
@@ -37,7 +37,7 @@ function Notice({ children }: { children: string }) {
       ref={line}
       tabIndex={-1}
       role="status"
-      className={`${READING} text-center text-xl font-bold text-dunno-line outline-none`}
+      className={`${READING} text-center text-xl font-bold text-dunno-ink outline-none`}
     >
       {children}
     </p>
@@ -45,7 +45,7 @@ function Notice({ children }: { children: string }) {
 }
 
 /**
- * Where they answer: tell him, tap one or type it, and always "I don't know".
+ * Where they answer: say it, tap one or type it, and always "I don't know".
  * It stays where it is while the answer is worked on, unseen, under the wait:
  * so nothing on the screen moves, and nothing else can be sent.
  */
@@ -193,7 +193,7 @@ export default function Answering({
               <GoButton
                 disabled={picked === null}
                 onClick={unlessStray(round.confirm)}
-                className="min-h-0! flex-[1.3] px-3! text-xl! sm:text-[1.7rem]!"
+                className="min-h-0! flex-[1.3] px-3! text-xl! sm:text-[1.6rem]!"
               >
                 {picked !== null
                   ? "That’s my answer"
@@ -221,7 +221,7 @@ export default function Answering({
               </QuietButton>
             )}
             <QuietButton
-              fill="fill-dunno-sun"
+              fill="bg-dunno-sun"
               onPointerDown={() => {
                 touchedAt.current = Date.now();
               }}
@@ -230,9 +230,9 @@ export default function Answering({
                 // VoiceOver and keyboards click with no finger: detail is 0.
                 round.dontKnow(detail === 0 ? undefined : touchedAt.current);
               }}
-              className="flex-[1.3] sm:text-[1.6rem]!"
+              className="flex-[1.3] sm:text-[1.5rem]!"
             >
-              <Dunno pose="shrug" className="w-9 sm:w-12" />
+              <Dunno pose="shrug" className="w-9 sm:w-11" />
               <span>I don&rsquo;t know</span>
             </QuietButton>
           </div>

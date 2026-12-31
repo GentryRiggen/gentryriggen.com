@@ -142,7 +142,7 @@ export default function KidForm({
           ))}
         </div>
         <span className={`mt-2 block text-sm ${SOFT}`}>
-          The ink Dunno lives in for them. They can pick another themselves.
+          Dunno is this color for them. They can pick another themselves.
         </span>
       </fieldset>
 
@@ -247,7 +247,7 @@ export default function KidForm({
 
       {/* Always in reach, however many skills are open above it. */}
       <div
-        className={`sticky bottom-0 -mx-4 space-y-2 border-t bg-dunno-page px-4 pt-3 sm:-mx-5 sm:px-5 dark:bg-[#162a32] ${LINE} ${SAFE_BOTTOM}`}
+        className={`sticky bottom-0 -mx-4 space-y-2 border-t bg-dunno-page px-4 pt-3 sm:-mx-5 sm:px-5 dark:bg-[#1a222e] ${LINE} ${SAFE_BOTTOM}`}
       >
         {trouble && <ErrorLine>{trouble}</ErrorLine>}
         <div className="flex flex-wrap gap-3">

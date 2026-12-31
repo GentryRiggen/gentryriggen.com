@@ -75,8 +75,13 @@ interface Session {
  * `voice` is Kokoro's name for it, or two of them with a + between. More than
  * 1 `lively` and it is more itself in how it speaks: up and down further. The
  * second half of a style is the manner of speaking, the first the sound of it.
+ * `like` is somebody whose manner is mixed into it.
  */
-export async function kokoro(voice: string, lively = 1): Promise<Kokoro> {
+export async function kokoro(
+  voice: string,
+  lively = 1,
+  like?: { kokoro: string; much: number }
+): Promise<Kokoro> {
   const ort = ownRequire("onnxruntime-node") as Runtime;
   const { phonemize } = (await import(
     pathToFileURL(join(HOME, "packages/phonemizer/dist/phonemizer.js")).href
@@ -101,6 +106,14 @@ export async function kokoro(voice: string, lively = 1): Promise<Kokoro> {
       if (i % STYLE < STYLE / 2) continue;
       const usual = plain.reduce((sum, one) => sum + one[i], 0) / plain.length;
       styles[i] = usual + (styles[i] - usual) * lively;
+    }
+  }
+  if (like) {
+    const file = readFileSync(join(HOME, `model/voices/${like.kokoro}.bin`));
+    const theirs = new Float32Array(new Uint8Array(file).buffer);
+    for (let i = 0; i < styles.length; i += 1) {
+      if (i % STYLE < STYLE / 2) continue;
+      styles[i] += (theirs[i] - styles[i]) * like.much;
     }
   }
   const session = await ort.InferenceSession.create(
@@ -149,11 +162,19 @@ export async function kokoro(voice: string, lively = 1): Promise<Kokoro> {
       speed: new ort.Tensor("float32", Float32Array.of(speed), [1]),
     });
     const samples = out[session.outputNames[0]].data;
-    const steps = Array.from(out[session.outputNames[1]].data, (step) =>
-      Math.max(1, Math.round(step))
-    );
+    const long = Array.from(out[session.outputNames[1]].data);
+    const steps = long.map((step) => Math.max(1, Math.round(step)));
+    const off = samples.length / FRAME - steps.reduce((a, b) => a + b, 0);
+    if (Math.abs(off) === 1) {
+      // One was a half, near enough, and the model rounded it the other way.
+      const [half] = long
+        .map((step, i) => ({ i, far: Math.abs((step % 1) - 0.5) }))
+        .filter(({ i, far }) => far < 0.01 && steps[i] + off >= 1)
+        .sort((a, b) => a.far - b.far);
+      if (half) steps[half.i] += off;
+    }
     if (steps.reduce((a, b) => a + b, 0) * FRAME !== samples.length) {
-      throw new Error("The voice's times don't add up to what it said");
+      throw new Error(`The times don't add up, by ${off}: ${sounds}`);
     }
     let time = 0;
     // The first is the quiet before it begins.

@@ -19,7 +19,7 @@ import type { Pose } from "./Dunno";
 import EndScreen, { recapAloud, restWords } from "./EndScreen";
 import PlayButton from "./games/PlayButton";
 import HomeScene from "./HomeScene";
-import { drawingsOf } from "./HungLine";
+import { drawingsOf } from "./Taught";
 import SetCards, {
   setsAloud,
   setsToShow,
@@ -42,7 +42,7 @@ interface KidHomeProps {
   /** `isNew`: started just now, not come back to. */
   onRound: (view: RoundView, isNew: boolean) => void;
   onLeave: () => void;
-  /** To the bottles, for another ink. */
+  /** To pick another color. */
   onInk: () => void;
   /** To the games. */
   onPlay: () => void;
@@ -444,7 +444,7 @@ export default function KidHome({
         onHear={hear}
         onLeave={onLeave}
       >
-        {/* A set inks nothing in, so there is nothing new to see there. */}
+        {/* A set colors nothing in, so there is nothing new to see there. */}
         {!view?.setId && toBoat}
         {wrong}
       </EndScreen>

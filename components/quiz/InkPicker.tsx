@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { KID_COLORS, type KidColor } from "@/lib/quiz/api";
 import { INK_NAMES } from "@/lib/quiz/inks";
@@ -8,23 +8,23 @@ import Dunno from "./Dunno";
 import Heading from "./Heading";
 import { GoIcon, TickIcon } from "./icons";
 import { GoButton } from "./ink/Buttons";
-import Drawn from "./ink/Drawn";
-import { Bottle, Floor } from "./ink/Scenery";
+import Floor from "./ink/Floor";
+import Panel from "./ink/Panel";
 import { DISPLAY, EDGES, FLOOR, SLAB } from "./look";
 import { useStray } from "./useStray";
 
 interface InkPickerProps {
-  /** The one he is in, here and all over the page. */
+  /** The one it is in now, here and all over the page. */
   color: KidColor;
   onTry: (color: KidColor) => void;
   onDone: () => void;
-  /** Anything else of theirs there is to pick, under the inks: his voice. */
+  /** Anything else of theirs there is to pick, under the colors: the voice. */
   children?: ReactNode;
 }
 
 /**
- * Which ink Dunno lives in. It is all one tap: he changes at once, and the way
- * on keeps whichever he is in, so nobody has to pick anything.
+ * Their own color. It is all one tap: everything changes at once, and the way
+ * on keeps whichever it is in, so nobody has to pick anything.
  */
 export default function InkPicker({
   color,
@@ -33,45 +33,26 @@ export default function InkPicker({
   children,
 }: InkPickerProps) {
   const isStray = useStray();
-  // The one it climbs over.
-  const [before, setBefore] = useState(color);
   return (
     <div
       className={`relative isolate flex h-full flex-col overflow-y-auto ${FLOOR} ${SAFE_TOP}`}
     >
       <div
-        className={`mx-auto flex w-full max-w-6xl flex-1 flex-col dunno-wide:flex-row dunno-wide:gap-12 ${EDGES}`}
+        className={`mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 py-5 sm:gap-10 dunno-wide:max-w-6xl dunno-wide:flex-row dunno-wide:items-center dunno-wide:gap-14 dunno-low:py-2 ${EDGES}`}
       >
-        <div className="flex shrink-0 items-end gap-5 pt-4 sm:justify-center sm:gap-10 dunno-wide:w-[34%] dunno-wide:justify-center dunno-wide:pt-0">
-          <span className="relative mt-8 block w-28 sm:mt-14 sm:w-48 dunno-wide:w-60 dunno-low:dunno-wide:w-48">
-            <span data-ink={before} className="block">
-              <Dunno pose="cheer" className="w-full" />
-            </span>
-            <span
-              key={color}
-              className="dunno-fill absolute inset-0 block"
-              onAnimationEnd={() => setBefore(color)}
-            >
-              <Dunno pose="cheer" className="w-full" />
-            </span>
-          </span>
+        <div className="flex shrink-0 items-center gap-5 sm:gap-8 dunno-wide:w-[34%] dunno-wide:flex-col dunno-wide:items-start">
+          <Dunno pose="idle" className="w-20 sm:w-36 dunno-low:sm:w-28" />
           <Heading
-            className={`${DISPLAY} mb-4 text-4xl leading-none font-extrabold text-dunno-line sm:mb-10 sm:text-6xl dunno-wide:sr-only`}
+            className={`${DISPLAY} text-4xl leading-[1.1] font-semibold tracking-tight sm:text-6xl dunno-low:sm:text-5xl`}
           >
-            Pick my ink
+            Pick a color
           </Heading>
         </div>
-        <div className="flex flex-1 flex-col justify-center pt-5 pb-5 sm:pt-8 dunno-wide:pt-2">
-          <p
-            aria-hidden="true"
-            className={`${DISPLAY} mb-4 hidden text-center text-5xl font-extrabold text-dunno-line dunno-wide:block`}
-          >
-            Pick my ink
-          </p>
+        <div className="flex flex-col gap-6 sm:gap-8 dunno-wide:flex-1 dunno-low:gap-4">
           <div
             role="group"
-            aria-label="Inks"
-            className="grid grid-cols-3 gap-2 sm:gap-4 dunno-wide:gap-2"
+            aria-label="Colors"
+            className="grid grid-cols-3 gap-2.5 sm:gap-4 dunno-low:sm:gap-3"
           >
             {KID_COLORS.map((one) => (
               <button
@@ -79,30 +60,22 @@ export default function InkPicker({
                 type="button"
                 aria-pressed={one === color}
                 onClick={() => {
-                  if (isStray() || one === color) return;
-                  setBefore(color);
-                  onTry(one);
+                  if (!isStray() && one !== color) onTry(one);
                 }}
-                className={`${SLAB} relative isolate flex flex-col items-center gap-1 px-1 pt-3 pb-2 text-base font-bold sm:text-2xl dunno-low:sm:text-lg ${
-                  one === color ? "text-dunno-ink" : "text-dunno-line"
-                }`}
+                className={`${SLAB} relative isolate flex flex-col items-center justify-center gap-2 px-1 py-3 text-base font-medium text-dunno-ink sm:gap-3 sm:py-5 sm:text-xl dunno-low:sm:py-2.5 dunno-low:sm:text-lg`}
               >
-                {one === color && (
-                  <Drawn fill="fill-dunno-page" pen={5} corner={20} />
-                )}
-                <span data-ink={one} className="block">
-                  <Bottle className="w-15 sm:w-26 dunno-wide:w-22 dunno-low:dunno-wide:w-18" />
+                <Panel line={one === color ? "strong" : "soft"} />
+                <span
+                  data-ink={one}
+                  className="flex size-12 items-center justify-center rounded-full bg-dunno-body text-dunno-on sm:size-18 dunno-low:sm:size-12"
+                >
+                  {one === color && <TickIcon className="size-7 sm:size-10" />}
                 </span>
                 {INK_NAMES[one]}
-                {one === color && (
-                  <span className="absolute -top-1 -right-1 flex size-9 items-center justify-center rounded-full bg-dunno-ink text-dunno-page">
-                    <TickIcon className="size-5" />
-                  </span>
-                )}
               </button>
             ))}
           </div>
-          {children && <div className="mt-6 dunno-wide:mt-1">{children}</div>}
+          {children}
         </div>
       </div>
       <Floor className={`pt-4 ${EDGES}`}>
@@ -113,7 +86,7 @@ export default function InkPicker({
           className="mx-auto mb-1 w-full max-w-md"
         >
           That&rsquo;s the one
-          <GoIcon className="size-9 shrink-0 sm:size-12" />
+          <GoIcon className="size-9 shrink-0 sm:size-11" />
         </GoButton>
       </Floor>
     </div>

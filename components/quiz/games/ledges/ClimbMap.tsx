@@ -1,12 +1,12 @@
 "use client";
 
 import type { Run } from "@/lib/quiz/games/ledges/run";
-import Drawn from "../../ink/Drawn";
+import Panel from "../../ink/Panel";
 import { useSize } from "../../ink/useSize";
-import { HAND } from "../../look";
+import { DISPLAY } from "../../look";
 
 /**
- * The whole wall, small: where he went this time, and the line. It is exactly
+ * The whole wall, small: where they went this time, and the line. It is exactly
  * what happened, so whatever is near really was.
  */
 export default function ClimbMap({
@@ -42,7 +42,7 @@ export default function ClimbMap({
       }
       className={`relative isolate mt-1 mb-5 ${className}`}
     >
-      <Drawn fill="fill-dunno-page" corner={12} />
+      <Panel />
       <svg className="absolute inset-0 size-full overflow-hidden rounded-xl">
         <g className="stroke-dunno-soft" strokeWidth="3" strokeLinecap="round">
           {Array.from({ length: rows }, (_, row) => (
@@ -62,7 +62,7 @@ export default function ClimbMap({
               y={y(row)}
               dominantBaseline="central"
               fontSize={label * 0.8}
-              className={`${HAND} fill-dunno-soft`}
+              className={`${DISPLAY} fill-dunno-soft`}
             >
               {row}
             </text>
@@ -80,29 +80,12 @@ export default function ClimbMap({
         )}
         <g
           transform={`translate(${x(been[top] ?? 1)} ${y(top)}) scale(${Math.min(1, rise / 22)})`}
-          className="fill-dunno-body stroke-dunno-ink"
-          strokeWidth="2.5"
         >
-          <path d="M-15 -4 C-17 -22 -8 -30 1 -30 C12 -30 17 -20 15 -4 C8 -1 -8 -1 -15 -4 Z" />
-          <path
-            d="M1 -34 C1 -41 9 -41 8 -48 C6 -55 -5 -53 -5 -46"
-            strokeWidth="5.5"
-            strokeLinecap="round"
-            className="fill-none stroke-dunno-body"
-          />
-          <circle cx="-5" cy="-17" r="4.4" className="fill-white stroke-none" />
-          <circle cx="6" cy="-17" r="4" className="fill-white stroke-none" />
           <circle
-            cx="-4.4"
             cy="-18"
-            r="2"
-            className="fill-dunno-ink stroke-none"
-          />
-          <circle
-            cx="6.4"
-            cy="-18"
-            r="2"
-            className="fill-dunno-ink stroke-none"
+            r="14"
+            className="fill-dunno-body stroke-dunno-page"
+            strokeWidth="3"
           />
         </g>
         {line > 0 && (
@@ -128,31 +111,30 @@ function Mark({
   isOld: boolean;
   children: string;
 }) {
-  const wide = children.length * label * 0.43 + 14;
+  const wide = children.length * label * 0.47 + 18;
   const above = at > label * 1.8 ? -label * 1.25 : 5;
   return (
     <g>
       <path
-        d={`M0 ${at} C${width * 0.3} ${at - 4} ${width * 0.6} ${at + 4} ${width} ${at - 1}`}
-        strokeWidth="3.5"
-        strokeDasharray="10 8"
+        d={`M0 ${at} H${width}`}
+        strokeWidth="2.5"
+        strokeDasharray="7 6"
         className="fill-none stroke-dunno-ink"
       />
       <g transform={`translate(${width - wide - 5} ${at + above})`}>
         <rect
           width={wide}
           height={label * 1.15}
-          rx="5"
-          strokeWidth="2.5"
-          className={`stroke-dunno-ink ${isOld ? "fill-dunno-page" : "fill-dunno-sun"}`}
+          rx={label * 0.575}
+          className={isOld ? "fill-dunno-shade" : "fill-dunno-sun"}
         />
         <text
           x={wide / 2}
           y={label * 0.6}
-          fontSize={label}
+          fontSize={label * 0.78}
           textAnchor="middle"
           dominantBaseline="central"
-          className={`${HAND} fill-dunno-ink`}
+          className={`${DISPLAY} fill-dunno-ink`}
         >
           {children}
         </text>

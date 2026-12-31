@@ -442,7 +442,7 @@ function Editor({
       {/* The question being changed has buttons of its own. */}
       {!isEditing && (
         <div
-          className={`sticky bottom-0 ${BLEED} border-t bg-[#eef6f2] pt-3 dark:bg-[#0d1b21] ${LINE} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+          className={`sticky bottom-0 ${BLEED} border-t bg-[#f2f5f9] pt-3 dark:bg-[#0d131c] ${LINE} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
         >
           <div className="space-y-2.5">
             {trouble && <ErrorLine>{trouble}</ErrorLine>}

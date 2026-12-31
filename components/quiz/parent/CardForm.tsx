@@ -142,7 +142,7 @@ export default function CardForm({
                 onChange={() =>
                   setOwn({ ...own, expected: { kind: "tap", answer: label } })
                 }
-                className="m-3 size-5 shrink-0 accent-dunno-ink dark:accent-[#e3eeea]"
+                className="m-3 size-5 shrink-0 accent-dunno-ink dark:accent-[#e9eef6]"
               />
               <input
                 value={label}

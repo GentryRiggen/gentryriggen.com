@@ -12,10 +12,10 @@ Chrome:
 | ------------------------------------------------- | ----------------------------------------- | ------------------ | ------------------ |
 | `inter-latin.woff2`                               | Inter                                     | 100–900 (variable) | `app/layout.tsx`   |
 | `londrina-solid-900-latin.woff2`                  | Londrina Solid                            | 900                | Bug Safari         |
-| `patrick-hand-latin.woff2`                        | Patrick Hand                              | 400                | Bug Safari, Dunno  |
+| `patrick-hand-latin.woff2`                        | Patrick Hand                              | 400                | Bug Safari         |
 | `saira-latin.woff2`                               | Saira                                     | 300–600 (variable) | Hardpoint body     |
 | `saira-extra-condensed-{600,700,800}-latin.woff2` | Saira Extra Condensed                     | 600, 700, 800      | Hardpoint display  |
-| `bricolage-grotesque-latin.woff2`                 | Bricolage Grotesque                       | 600–800 (variable) | Dunno display      |
+| `lexend-latin.woff2`                              | Lexend (made to be easy to read)          | 400–800 (variable) | Dunno display      |
 | `andika-{400,700}-latin.woff2`                    | Andika (made for people learning to read) | 400, 700           | Dunno reading      |
 | `shrikhand-latin.woff2`                           | Shrikhand                                 | 400                | Tide's Out display |
 | `rubik-latin.woff2`                               | Rubik                                     | 400–900 (variable) | Tide's Out text    |

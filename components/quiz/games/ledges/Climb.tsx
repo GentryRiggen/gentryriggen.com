@@ -15,8 +15,8 @@ import type { Slot } from "@/lib/quiz/games/ledges/run";
 import Dunno, { type Pose } from "../../Dunno";
 import { CloseIcon, GoIcon } from "../../icons";
 import { GoButton, QuietButton } from "../../ink/Buttons";
-import Drawn from "../../ink/Drawn";
-import { Grass, Ground } from "../../ink/Scenery";
+import Panel from "../../ink/Panel";
+import { Ground } from "../../ink/Floor";
 import StepTag from "../../ink/StepTag";
 import { useSize } from "../../ink/useSize";
 import { DISPLAY, EDGES } from "../../look";
@@ -52,7 +52,7 @@ function poseOf({ is, run }: StageState, isLow: boolean): Pose {
   }
 }
 
-/** One climb, for as long as there is ink. */
+/** One climb, for as long as the ledges hold. */
 export default function Climb({
   stage,
   isQuiet,
@@ -72,10 +72,9 @@ export default function Climb({
   const body = useRef<HTMLDivElement>(null);
   const taps = useRef<HTMLDivElement>(null);
   const ink = useRef<SVGGElement>(null);
-  const drips = useRef<SVGGElement>(null);
   const geometry = useRef<Geometry>(g);
 
-  /** Hardly any ink left, and he has seen it. */
+  /** Hardly any of the ledge left. */
   const [isLow, setIsLow] = useState(false);
   const draw = useCallback((frame: Frame) => {
     const { current: now } = geometry;
@@ -93,13 +92,6 @@ export default function Climb({
       body.current.style.transform = `scale(${wide}, ${tall})`;
     }
     ink.current?.setAttribute("transform", `scale(${left.toFixed(4)} 1)`);
-    const end = (now.slab.width / 2 - 5) * left;
-    drips.current?.childNodes.forEach((drip, i) =>
-      (drip as SVGGElement).setAttribute(
-        "transform",
-        `translate(${i ? end : -end} ${now.slab.height + 2})`
-      )
-    );
     setIsLow(left > 0 && left < LOW);
   }, []);
 
@@ -138,10 +130,10 @@ export default function Climb({
 
   return (
     <div className="relative h-full overflow-hidden bg-dunno-shade">
-      {/* A tall sheet of paper, with some of the room beside it on a wide screen. */}
+      {/* The wall, with some room beside it on a wide screen. */}
       <main
         ref={watchWall}
-        className="relative isolate mx-auto h-full max-w-4xl overflow-hidden border-dunno-line bg-dunno-paper min-[56.5rem]:border-x-4"
+        className="relative isolate mx-auto h-full max-w-4xl overflow-hidden border-dunno-shade bg-dunno-paper min-[56.5rem]:border-x"
       >
         <div
           ref={world}
@@ -149,10 +141,8 @@ export default function Climb({
         >
           <div className="pointer-events-none absolute inset-x-0 top-0 h-screen">
             <Ground />
-            <Grass className="absolute -top-5 left-[9%]" />
-            <Grass className="absolute -top-5 right-[12%] -scale-x-75" />
           </div>
-          <Wall g={g} state={state} ink={ink} drips={drips} />
+          <Wall g={g} state={state} ink={ink} />
         </div>
         <div
           ref={him}
@@ -206,9 +196,9 @@ export default function Climb({
         >
           <p
             aria-label={`${run.height} ledges up`}
-            className={`${DISPLAY} relative isolate flex h-16 w-fit items-center gap-2 pr-4 pl-2.5 text-[2.1rem] font-extrabold text-dunno-ink tabular-nums`}
+            className={`${DISPLAY} relative isolate flex h-16 w-fit items-center gap-2 pr-4 pl-2.5 text-[2.1rem] font-semibold text-dunno-ink tabular-nums`}
           >
-            <Drawn fill="fill-dunno-page" pen={3.5} corner={22} />
+            <Panel round="full" />
             <LedgeIcon className="size-9" />
             {run.height}
           </p>
@@ -250,7 +240,7 @@ export default function Climb({
 
         {tip && run.height === 0 && is === "asking" && (
           <p
-            className={`${DISPLAY} pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 text-center text-2xl text-balance font-extrabold text-dunno-line sm:text-4xl ${EDGES}`}
+            className={`${DISPLAY} pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-10 text-center text-2xl text-balance font-semibold text-dunno-ink sm:text-4xl ${EDGES}`}
           >
             {tip}
           </p>

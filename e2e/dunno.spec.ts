@@ -62,7 +62,7 @@ test("pairs, plays a round, learns something, and carries on after a reload", as
   }
   await pickRobin(page);
   // The first time, he is theirs to dress. One tap would do.
-  await expect(question(page, "Pick my ink")).toBeVisible();
+  await expect(question(page, "Pick a color")).toBeVisible();
   await look(page);
   await page.getByRole("button", { name: "Grape" }).click();
   await expect(page.locator("[data-testid=dunno] > div")).toHaveAttribute(
@@ -102,7 +102,7 @@ test("pairs, plays a round, learns something, and carries on after a reload", as
     .toBeGreaterThan(20);
   await page.waitForTimeout(600);
   await page.mouse.up();
-  // Said, hung up, and on by itself.
+  // Said, kept, and on by itself.
   await haveRead(page, ASKS.knight.passage);
   await expect(question(page, ASKS.knight.say)).toBeVisible();
   const [clip] = stub.sent;
@@ -576,7 +576,7 @@ test("a grown-up's set hangs on the line, and is played from there", async ({
   await page.getByRole("button", { name: "Send" }).click();
   await expect(question(page, ASKS.keeper.say)).toBeVisible();
   expect(await said(page)).toContain(`Yes! ${reason}`);
-  const drawn = page.locator('[data-sheet="0"] > g').first().locator("path");
+  const drawn = page.locator('[data-sheet="0"] svg').first().locator("path");
   await expect(drawn.first()).toBeAttached();
 
   const recap = {
@@ -807,12 +807,12 @@ test("with no microphone, typing is there without looking for it", async ({
     await expect(page.getByRole("button", { name: "Send" })).toBeInViewport({
       ratio: 1,
     });
-    // Nothing is over the sheets on the line.
-    const [hung, below] = await Promise.all([
+    // Nothing is over the places on the line.
+    const [place, below] = await Promise.all([
       sheet.boundingBox(),
       page.locator("main").boundingBox(),
     ]);
-    expect(hung!.y + hung!.height).toBeLessThan(below!.y + 14);
+    expect(place!.y + place!.height).toBeLessThan(below!.y + 14);
   }
   await box.fill("he smelled the bone");
   await page.getByRole("button", { name: "Send" }).click();
