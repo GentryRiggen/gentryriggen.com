@@ -90,7 +90,12 @@ export function stepLand(
   const { level } = q;
   if (input.gas > 0.05 || isHonk) q.hasMoved = true;
   if (q.hasMoved || !level) q.t += STEP;
-  if (q.wonT >= 0) q.wonT += STEP;
+  if (q.wonT >= 0) {
+    q.wonT += STEP;
+    // Hers: she stops for the party, and not over the edge.
+    d.vx *= 0.95;
+    d.vz *= 0.95;
+  }
 
   const r: LandRun = {
     q,

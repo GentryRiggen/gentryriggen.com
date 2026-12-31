@@ -543,7 +543,7 @@ export class LandScene implements Scenery {
           color: GOLD,
         });
     }
-    this.drawCheer(q.wonT, t, d);
+    this.drawCheer(q.wonT, t, d, eye);
     if (q.wonT >= 0 && q.wonT < 4) {
       this.spark -= dt;
       if (this.spark <= 0) {
@@ -574,7 +574,12 @@ export class LandScene implements Scenery {
   }
 
   /** All round her they pop up out of the ground, and go wild. */
-  private drawCheer(wonT: number, t: number, d: Session["drive"]): void {
+  private drawCheer(
+    wonT: number,
+    t: number,
+    d: Session["drive"],
+    eye: Vector3
+  ): void {
     for (const m of this.cheer) m.start();
     if (wonT >= 0)
       for (let i = 0; i < CHEER; i += 1) {
@@ -583,6 +588,8 @@ export class LandScene implements Scenery {
         const r = (15 + row * 7) * Math.max(1, this.size);
         const x = d.x + Math.cos(a) * r;
         const z = d.z + Math.sin(a) * r;
+        // Not with his hat in the picture.
+        if (Math.hypot(x - eye.x, z - eye.z) < 13) continue;
         const y = this.world.ground(x, z);
         const isStood = y > this.world.floor && Math.abs(y - d.y) < 14;
         const out = smooth(0, 0.3, wonT - 0.05 - (i % 7) * 0.06);

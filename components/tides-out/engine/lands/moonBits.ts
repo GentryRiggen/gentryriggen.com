@@ -22,18 +22,18 @@ import type { LandModel } from "./types";
  *  asleep, and a till. */
 
 /** Craters on the little moon: a way, how wide (radians), how deep. */
-const PITS = Array.from({ length: 46 }, (_, i) => {
-  const y = 1 - (2 * (i + 0.5)) / 46;
+const PITS = Array.from({ length: 120 }, (_, i) => {
+  const y = 1 - (2 * (i + 0.5)) / 120;
   const a = i * 2.39996 + Math.sin(i * 7.7) * 0.5;
   const r = Math.sqrt(1 - y * y);
   return {
     way: new Vector3(Math.cos(a) * r, y, Math.sin(a) * r),
-    wide: 0.07 + 0.13 * Math.abs(Math.sin(i * 3.1)) ** 2,
+    wide: 0.05 + 0.13 * Math.abs(Math.sin(i * 3.1)) ** 4,
   };
 });
 /** One across: made as big as it is wanted. */
 export const planet = (): LandModel => {
-  const g = new SphereGeometry(1, 96, 64);
+  const g = new SphereGeometry(1, 128, 88);
   const v = new Vector3();
   const pit = (x: number, y: number, z: number) => {
     v.set(x, y, z).normalize();
@@ -47,10 +47,10 @@ export const planet = (): LandModel => {
   };
   const dusty: Tint = (c, x, y, z) => {
     const k = 0.5 + 0.5 * fbm(x * 4 + 9, y * 4, z * 4);
-    c.set(0x9a9aa0).lerp(HIGH.set(0xdedcd4), k);
+    c.set(0x6d6e78).lerp(HIGH.set(0xb4b2ab), k);
     const deep = pit(x, y, z);
-    if (deep < 0) c.multiplyScalar(0.72);
-    else if (deep > 0) c.lerp(HIGH.set(0xf6f3ea), deep * 0.7);
+    if (deep < 0) c.multiplyScalar(0.45);
+    else if (deep > 0) c.lerp(HIGH.set(0xd8d5cc), deep * 0.7);
   };
   bend(g, (p) => {
     // Shallow: she drives as if it were smooth.

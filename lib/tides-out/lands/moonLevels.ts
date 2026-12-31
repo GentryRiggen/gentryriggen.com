@@ -90,7 +90,7 @@ function flying(r: LandRun): boolean {
   flag.x = n.fx + (n.tx - n.fx) * u;
   flag.z = n.fz + (n.tz - n.fz) * u;
   flag.y = n.fy + (to - n.fy) * u + n.high * 4 * u * (1 - u);
-  flag.yaw = 0;
+  flag.yaw = 0.9;
   flag.q = u < 1 ? about(0, 0, 1, -TURN * 2 * u) : undefined;
   if (u < 1) return false;
   flag.isOn = true;
@@ -259,6 +259,8 @@ const bend: Level = {
       // Away from her, whatever side she comes from.
       h = { x: f.x, y: f.y - 1, z: f.z };
     }
+    const one = Math.hypot(f.x, f.y, f.z) || 1;
+    f = { x: f.x / one, y: f.y / one, z: f.z / one };
     const k = h.x * f.x + h.y * f.y + h.z * f.z;
     h = { x: h.x - f.x * k, y: h.y - f.y * k, z: h.z - f.z * k };
     const long = Math.hypot(h.x, h.y, h.z);
@@ -281,7 +283,12 @@ const bend: Level = {
     const isUp = n.tired <= 26 || n.back === 1;
     Object.assign(flag, at(f, isUp && run > 1 ? hop(q.t * 1.6, 1) : 0));
     // Its cloth streams out behind it as it runs.
-    const lean = standing(f, { x: -h.x, y: -h.y, z: -h.z });
+    // Behind it, and across, or it would be seen edge on.
+    const lean = standing(f, {
+      x: -0.5 * h.x + h.y * f.z - h.z * f.y,
+      y: -0.5 * h.y + h.z * f.x - h.x * f.z,
+      z: -0.5 * h.z + h.x * f.y - h.y * f.x,
+    });
     flag.q = times(
       lean,
       about(0, 0, 1, isUp ? 0.16 * Math.sin(q.t * 13) + 0.12 : 1.1)
@@ -311,11 +318,11 @@ const cheesy: Level = {
   ],
   says: [FAT],
   wonk: null,
-  quick: 13,
+  quick: 15,
   world(seed) {
     const roll = dice(seed);
     const movers: Put[] = [];
-    const rows = [34, 58, 80, 100, 118, 134];
+    const rows = [34, 60, 84, 106, 127, 147, 166, 184, 201, 217, 232];
     rows.forEach((x, i) => {
       const n = i % 2 ? 4 : 3;
       for (let k = 0; k < n; k += 1)
@@ -328,24 +335,34 @@ const cheesy: Level = {
             yaw: (roll() - 0.5) * 0.7 + (roll() < 0.5 ? 0 : Math.PI),
           });
     });
+    // And a whole one, on its edge, across the lot.
+    movers.push({
+      id: "cheeseround",
+      x: 262,
+      z: 0,
+      y: 13,
+      pitch: Math.PI / 2,
+      size: 1.4,
+      n: 1,
+    });
     const side = roll() < 0.5 ? -1 : 1;
-    const at = 40 + 80 * roll();
+    const at = 40 + 170 * roll();
     return makePlace({
       start: { x: 0, z: 0, yaw: 0 },
       floor: -26,
       decks: [
-        { x: 74, z: 0, long: 176, wide: 32, y: 0 },
-        { x: 178, z: 0, long: 44, wide: 44, y: 0, isRound: true },
+        { x: 130, z: 0, long: 288, wide: 32, y: 0 },
+        { x: 290, z: 0, long: 60, wide: 60, y: 0, isRound: true },
         { x: at, z: side * 22, long: 16, wide: 18, y: 0 },
       ],
       movers,
       things: [
         { id: "mooner", x: 20, z: -13, yaw: 0.4, size: 1.2 },
-        { id: "mooner", x: 92, z: 13, yaw: -2.2, size: 1.2 },
-        { id: "mooner", x: 168, z: -15, yaw: 2.2, size: 1.4 },
-        { id: "mooner", x: 172, z: 15, yaw: -2.2, size: 1.2 },
+        { id: "mooner", x: 116, z: 14, yaw: -2.2, size: 1.2 },
+        { id: "mooner", x: 276, z: -17, yaw: 2.2, size: 1.4 },
+        { id: "mooner", x: 280, z: 17, yaw: -2.2, size: 1.2 },
       ],
-      flag: { x: 182, z: 0 },
+      flag: { x: 294, z: 0 },
       gnome: { x: at, z: side * 25 },
     });
   },
@@ -354,12 +371,14 @@ const cheesy: Level = {
     const { n, flag } = q;
     const size = q.stats.size ?? 1;
     for (const o of world.movers) {
-      if (o.isHidden || Math.abs(o.y - d.y) > 8 + 5 * size) continue;
+      const isWhole = o.n === 1;
+      if (o.isHidden) continue;
+      if (!isWhole && Math.abs(o.y - d.y) > 8 + 5 * size) continue;
       const far = Math.hypot(o.x - d.x, o.z - d.z);
       if (far > 4.6 + 4 * size) continue;
       o.isHidden = true;
       n.eaten = (n.eaten ?? 0) + 1;
-      n.fat = Math.min(1.5, (n.fat ?? 0) + 0.13);
+      n.fat = Math.min(1.5, (n.fat ?? 0) + 0.06);
       r.noise("pop");
       r.noise("pearl", Math.min(12, n.eaten));
       r.puff("crumb", o.x, o.y + 3, o.z, 14);
@@ -370,7 +389,12 @@ const cheesy: Level = {
         d.vz *= 0.86;
       }
       if (n.eaten === 7) r.say(FAT);
-      if (n.eaten % 5 === 0)
+      if (isWhole) {
+        r.yell("The lot!");
+        r.noise("strike");
+        r.puff("crumb", o.x, o.y, o.z, 60);
+        n.fat = 1.9;
+      } else if (n.eaten % 5 === 0)
         r.yell(["Yum!", "Nom!", "Gulp!"][(n.eaten / 5) % 3]);
     }
     // She swells, with a wobble.
@@ -444,7 +468,8 @@ const asleep: Level = {
     if (!n.isOn) {
       n.isOn = 1;
       flag.isOn = false;
-      flag.yaw = Math.PI;
+      flag.yaw = -0.9;
+      flag.size = 0.55;
     }
     const foot = world.ground(him.x, him.z);
     const isAwake = (n.wake ?? 0) > 0;
@@ -490,6 +515,7 @@ const asleep: Level = {
       if (was < 0.15 && n.wake >= 0.15) r.yell("Aaah...", "Aaaaah...");
       return;
     }
+    flag.size = Math.min(1, flag.size + STEP * 0.5);
     if (was < 1.1) {
       // Everything in front of him goes that way.
       r.yell("CHOOOO!");
@@ -755,7 +781,8 @@ const hat: Level = {
     flag.x = d.x - Math.cos(d.yaw) * 1.2;
     flag.z = d.z - Math.sin(d.yaw) * 1.2;
     flag.y = d.y + 4.6 * (d.turn ? Math.cos(d.turn) : 1);
-    flag.yaw = d.yaw + Math.PI;
+    // Across, so that whoever is behind her sees it.
+    flag.yaw = d.yaw + 2;
     const tip = about(-Math.sin(d.yaw), 0, Math.cos(d.yaw), w + (d.turn ?? 0));
     flag.q = times(tip, about(0, 1, 0, -flag.yaw));
     if ((n.loose ?? 0) < 3) return;

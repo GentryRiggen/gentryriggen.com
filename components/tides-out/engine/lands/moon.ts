@@ -543,6 +543,7 @@ export const moonLook: LandLook = {
   deck: (k) => slab(k, Math.min(16, 5 + k.long * 0.14), 3.4),
   ramps: [0xf2571a, 0xfff3dc],
   gnome: mooner,
+  stuff: { planet: "dull", sleeper: "dull" },
   pearl: nibble,
   models: {
     mooner,
