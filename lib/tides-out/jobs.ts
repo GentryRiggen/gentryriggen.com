@@ -118,7 +118,7 @@ const JOBS: Readonly<Partial<Record<JobId, Job>>> = {
   },
   "ice-treasure": { name: "Cold Hard Cash", goals: [15, 55, 90], limit: 85 },
   "ice-hunt": { name: "Under the Snow", goals: [155, 75, 42], limit: 160 },
-  "ice-rescue": { name: "Fish Fingers? Never!", goals: [4, 8, 12], limit: 100 },
+  "ice-rescue": { name: "Fish Fingers? Never!", goals: [4, 7, 11], limit: 115 },
   "ice-chase": {
     name: "Cool Customer",
     goals: [115, 40, 20],
