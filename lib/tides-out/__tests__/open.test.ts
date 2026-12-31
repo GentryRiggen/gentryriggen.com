@@ -3,6 +3,7 @@ import { SECRET_IDS } from "../ids";
 import { makeOpen } from "../open";
 import { SURPRISES, surprise, type PlayEvent } from "../openplay";
 import { middleOf, OPEN_EDGE, regionAt, REGION_IDS } from "../regions";
+import { bendAt, nearRoad, ROAD, theRoad, wayAt } from "../road";
 import {
   newSession,
   steerTo,
@@ -223,5 +224,154 @@ describe("toys", () => {
   test("nothing moves until something touches it", () => {
     const { events } = run("crates", 60);
     expect(events).toEqual([]);
+  });
+});
+
+describe("the sand road", () => {
+  const road = theRoad();
+  const HALF = ROAD.wide / 2;
+  const SEEDS = [0.31, 0.07, 0.5, 0.77, 0.93];
+  const far = (x: number, z: number) => nearRoad(road, x, z, 90)?.far ?? 90;
+
+  test("goes round the bay and into every other place, all in one piece", () => {
+    const [loop, ...rest] = road.ways;
+    expect(loop.isLoop).toBe(true);
+    for (let i = 0; i < loop.n; i += 1)
+      expect(regionAt(loop.at[i * 2], loop.at[i * 2 + 1])).toBe("coral");
+    for (const id of REGION_IDS) {
+      if (id === "coral") continue;
+      const ends = rest
+        .filter((w) => w.to === id)
+        .map((w) => regionAt(w.at[w.n * 2 - 2], w.at[w.n * 2 - 1]));
+      expect(ends).toContain(id);
+    }
+    // Every way can be reached from the loop.
+    const reached = new Set([0]);
+    for (let turn = 0; turn < rest.length; turn += 1)
+      road.ways.forEach((w, k) => {
+        if (reached.has(k)) return;
+        for (const e of [0, w.n - 1]) {
+          const on = nearRoad(road, w.at[e * 2], w.at[e * 2 + 1], 3, k);
+          if (on && reached.has(on.way)) reached.add(k);
+        }
+      });
+    expect(reached.size).toBe(road.ways.length);
+    // And from her own front door.
+    expect(far(world.start.x, world.start.z)).toBeLessThan(HALF);
+  });
+
+  test("no bend is too tight to hold flat out", () => {
+    for (const w of road.ways)
+      for (let i = 0; i < w.n; i += 1) {
+        if (!w.isLoop && (i < 3 || i > w.n - 4)) continue;
+        expect(bendAt(w, i)).toBeGreaterThan(65);
+      }
+  });
+
+  test("no hill on it is steep, and none has a sharp top", () => {
+    for (const w of road.ways) {
+      const y: number[] = [];
+      for (let i = 0; i < w.n; i += 1)
+        y.push(world.ground(w.at[i * 2], w.at[i * 2 + 1]));
+      for (let i = 2; i < w.n; i += 1) {
+        expect(Math.abs(y[i] - y[i - 1]) / ROAD.gap).toBeLessThan(0.32);
+        // The slope, from one point of it to the next, hardly changes.
+        expect(
+          Math.abs(y[i] - 2 * y[i - 1] + y[i - 2]) / ROAD.gap
+        ).toBeLessThan(0.13);
+      }
+      // And it is level from side to side.
+      for (let i = 4; i < w.n - 4; i += 5) {
+        const p = wayAt(w, i);
+        for (const side of [-9, 9])
+          expect(
+            Math.abs(
+              world.ground(
+                p.x - Math.sin(p.yaw) * side,
+                p.z + Math.cos(p.yaw) * side
+              ) - y[i]
+            )
+          ).toBeLessThan(3.2);
+      }
+    }
+  });
+
+  test.each(SEEDS)("nothing stands in it (seed %s)", (seed) => {
+    const w = makeOpen(seed);
+    const o = w.open!;
+    // Nothing that stops her.
+    const seen = new Set<unknown>();
+    for (const way of road.ways)
+      for (let i = 0; i < way.n; i += 2)
+        for (const s of w.solidsNear(way.at[i * 2], way.at[i * 2 + 1])) {
+          if (seen.has(s)) continue;
+          seen.add(s);
+          expect(far(s.x, s.z) - s.r).toBeGreaterThan(HALF);
+        }
+    // No ramp but those that stand on it, in line with it; and each of
+    // those has another back to back with it, so neither end is a wall.
+    let onIt = 0;
+    for (const k of w.ramps) {
+      const on = nearRoad(road, k.x, k.z, 120);
+      if (!on) continue;
+      const p = wayAt(road.ways[on.way], on.i);
+      const across = Math.abs(
+        (k.z - p.z) * Math.cos(p.yaw) - (k.x - p.x) * Math.sin(p.yaw)
+      );
+      const isInLine =
+        across < HALF && Math.abs(Math.sin(k.yaw - p.yaw)) < 0.25;
+      if (!isInLine) {
+        expect(on.far - Math.hypot(k.long, k.wide) / 2).toBeGreaterThan(HALF);
+        continue;
+      }
+      // The very big one stands at the road's end.
+      if (on.far > HALF) continue;
+      onIt += 1;
+      const twin = w.ramps.find(
+        (t) =>
+          Math.hypot(
+            t.x - k.x - Math.cos(k.yaw) * k.long,
+            t.z - k.z - Math.sin(k.yaw) * k.long
+          ) < 0.5 && Math.abs(Math.cos(t.yaw - k.yaw) + 1) < 0.01
+      );
+      expect(twin).toBeDefined();
+      // Room to go round it.
+      expect(across - k.wide / 2 + HALF).toBeGreaterThan(12);
+    }
+    expect(onIt).toBeGreaterThanOrEqual(6);
+    // Nothing to knock over or bounce on, and nothing to stop for.
+    for (const t of o.sets.flatMap((set) => set.toys))
+      expect(far(t.x, t.z)).toBeGreaterThan(HALF + 2);
+    for (const t of o.tramps) expect(far(t.x, t.z) - t.r).toBeGreaterThan(HALF);
+    for (const p of [...o.spots, ...o.boards, ...w.props])
+      expect(far(p.x, p.z)).toBeGreaterThan(HALF);
+    for (const p of o.pools) expect(far(p.x, p.z) - p.r).toBeGreaterThan(HALF);
+    // Pads lie on it, pointing along it.
+    const pads = w.pads.filter((p) => far(p.x, p.z) < HALF);
+    expect(pads.length).toBeGreaterThanOrEqual(6);
+    for (const p of pads) {
+      const on = nearRoad(road, p.x, p.z, HALF)!;
+      const along = wayAt(road.ways[on.way], on.i).yaw;
+      expect(Math.abs(Math.sin(p.yaw - along))).toBeLessThan(0.2);
+    }
+    expect(o.roadPearls.length).toBeGreaterThan(60);
+    for (const p of o.roadPearls) expect(far(p.x, p.z)).toBeLessThan(HALF);
+  });
+
+  test("the other drivers mostly keep to it", () => {
+    const s = newSession(world, STATS, 0.31, []);
+    let on = 0;
+    let all = 0;
+    for (let i = 0; i < 240 / STEP; i += 1) {
+      stepSession(s, { yaw: 0, gas: 0, isTurbo: false });
+      // Once they have found it.
+      if (i % 30 !== 0 || i < 60 / STEP) continue;
+      for (const c of s.play?.cruisers ?? []) {
+        all += 1;
+        if (far(c.drive.x, c.drive.z) < HALF + 6) on += 1;
+      }
+    }
+    expect(all).toBeGreaterThan(0);
+    expect(on / all).toBeGreaterThan(0.5);
   });
 });

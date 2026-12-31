@@ -20,6 +20,7 @@ import { clamp, shuffled, TURN, turnTo, type Dice } from "./math";
 import type { OpenBits } from "./open";
 import { regionAt, type RegionId } from "./regions";
 import { frameAt } from "./rides";
+import { alongRoad, nearRoad, ROAD } from "./road";
 import type { Item } from "./session";
 import {
   isTired,
@@ -576,12 +577,22 @@ function stepCruiser(
   const { roll } = p;
   const { drive: q } = c;
   const away = Math.hypot(q.x - d.x, q.z - d.z);
-  if (away > 420) {
-    // Out of sight: somebody new comes along, ahead of her.
-    const at = nearby(w, d.x, d.z, roll, 210, 330, (x, z) => {
+  if (away > 420 || (c.stuck > 6 && away > 130)) {
+    // Out of sight, or fast in somewhere a good way off: somebody new comes
+    // along, ahead of her.
+    const isHidden = (x: number, z: number) => {
       const off = Math.abs(turnTo(d.yaw, Math.atan2(z - d.z, x - d.x)));
       return off > 0.9 || Math.hypot(x - d.x, z - d.z) > 290;
-    });
+    };
+    // On the road ahead of her, more often than not, if she is by it.
+    const ahead =
+      roll() < 0.7
+        ? alongRoad(o.road, d.x, d.z, d.yaw, 300 + 80 * roll(), 120)
+        : null;
+    const at =
+      ahead && isHidden(ahead.x, ahead.z) && w.isFree(ahead.x, ahead.z, 5)
+        ? ahead
+        : nearby(w, d.x, d.z, roll, 210, 330, isHidden);
     Object.assign(c, cruiser(w, at.x, at.z, c.who + CRUISERS, roll));
     return;
   }
@@ -625,9 +636,27 @@ function stepCruiser(
     paceOf(q) < 6 && !q.ride && q.downT < 0 && !isParade ? c.stuck + STEP : 0;
 }
 
-/** Where to now? Over a jump, more often than not. */
+/** Where to now? On along the road if they are on it, and to it if it is
+ *  near; else over a jump, more often than not. */
 function next(w: World, o: OpenBits, c: Cruiser, d: Drive, roll: Dice): void {
   const { drive: q } = c;
+  const isOn = nearRoad(o.road, q.x, q.z, ROAD.wide / 2 + 4) !== null;
+  // A little way at a time, or they would cut its corners.
+  if (roll() < (isOn ? 0.975 : 0.7)) {
+    // And back the way they came from where it stops.
+    const on =
+      alongRoad(o.road, q.x, q.z, q.yaw, isOn ? 60 : 90, 170) ??
+      alongRoad(o.road, q.x, q.z, q.yaw + Math.PI, 60, 170);
+    if (on) {
+      // On the right, so whoever comes the other way gets by.
+      c.aim = {
+        x: on.x - Math.sin(on.yaw) * 5,
+        z: on.z + Math.cos(on.yaw) * 5,
+      };
+      c.then = null;
+      return;
+    }
+  }
   if (roll() < 0.65) {
     const near = w.kickers.filter((k) => {
       const far = Math.hypot(k.x - q.x, k.z - q.z);

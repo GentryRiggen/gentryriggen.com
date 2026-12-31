@@ -49,6 +49,7 @@ import { AIR, shadeMaterial } from "./air";
 import { SHIP } from "@/lib/tides-out/titanic/ship";
 import { Pose } from "./pose";
 import { Park } from "./park";
+import { roadPost, roadPosts, roadSigns } from "./roadside";
 import { Crowd, Shoal } from "./crowd";
 import type { Specks } from "./fx";
 import { makeLand, type Land } from "./land";
@@ -247,6 +248,15 @@ export class SeaScene {
     if (open) {
       this.park = this.keep(new Park(world, stock, specks, font));
       scene.add(this.park.group);
+      // Beside the sand road: markers, and an arrow at each fork.
+      this.crowd(stock.get("roadpost", roadPost), roadPosts(world, open.road));
+      this.stand(
+        stock.get("roadsigns", () => roadSigns(world, open.road)),
+        0,
+        0,
+        0,
+        0
+      );
     }
     for (const [id, list] of lots) {
       const isWeed = WEEDS.includes(id);

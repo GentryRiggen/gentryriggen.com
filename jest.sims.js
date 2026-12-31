@@ -21,6 +21,7 @@ module.exports = [
   "lib/plane-builder/balance/__tests__/balance.test.ts",
   "lib/tides-out/__tests__/bots.sim.test.ts",
   "lib/tides-out/__tests__/clumsy.sim.test.ts",
+  "lib/tides-out/__tests__/road.sim.test.ts",
   "lib/shipwreck/__tests__/movieNights.test.ts",
   "lib/shipwreck/__tests__/normandieEnds.test.ts",
   "lib/shipwreck/stickers/__tests__/saveHer.test.ts",

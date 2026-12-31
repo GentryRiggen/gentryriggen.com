@@ -3,7 +3,16 @@ import type { Pad, Spout, Tramp } from "./drive";
 import { makeGround } from "./ground";
 import { SEA_IDS, type SeaId, type SecretId } from "./ids";
 import { FOOTPRINTS } from "./landmarks";
-import { dice, lerp, noise, shuffled, smooth, TURN, type Dice } from "./math";
+import {
+  clamp,
+  dice,
+  lerp,
+  noise,
+  shuffled,
+  smooth,
+  TURN,
+  type Dice,
+} from "./math";
 import {
   BOWL,
   middleOf,
@@ -18,6 +27,17 @@ import {
   type RegionId,
 } from "./regions";
 import { makeRide, type Ride } from "./rides";
+import {
+  bakeRoad,
+  nearRoad,
+  curveAt,
+  evened,
+  ROAD,
+  theRoad,
+  wayAt,
+  type Road,
+  type RoadMap,
+} from "./road";
 import { HOLE_R, HOME, SEAS, type Mark, type PropLot } from "./seas";
 import type { Ramp, Solid } from "./shapes";
 import { dockSolids, layDock, ringOf, YARD, type Dock } from "./titanic/dock";
@@ -80,6 +100,11 @@ export interface OpenBits {
   dock: Dock;
   /** Up here is where the map puts her down. */
   doors: Readonly<Record<RegionId, { x: number; z: number; yaw: number }>>;
+  /** The sand road (road.ts), how it lies on the ground's own grid, and
+   *  the pearls along it. */
+  road: Road;
+  roadMap: RoadMap;
+  roadPearls: readonly { x: number; z: number }[];
 }
 
 /** Near the start, off to the side: a door and nothing else. */
@@ -87,6 +112,19 @@ const LAND_DOOR = { x: 238, z: 46, yaw: 2.5 } as const;
 
 const CELL = 5;
 const HALF = 1100;
+const GRID = {
+  nx: (HALF * 2) / CELL + 1,
+  nz: (HALF * 2) / CELL + 1,
+  cell: CELL,
+  x0: -HALF,
+  z0: -HALF,
+} as const;
+
+/** The road never moves: laid on the ground's grid once. */
+let laid: RoadMap | null = null;
+/** How far to the side of the road's middle a ramp or a pad lies: each in
+ *  the right-hand lane of whoever it is for, and room to pass on the left. */
+const LANE = 8.5;
 
 /** `far` out from the middle of the ring's place, `side` along the ring. */
 const place = (id: RegionId, far: number, side: number) => {
@@ -403,7 +441,12 @@ export function makeOpen(seed: number): World {
   const roll = dice(seed);
   const taken = claims();
   const { rides, flats } = layRides();
-  const levels: (Claim & { y?: number })[] = [...flats];
+  // The rides' own ground stays as high as their tracks were laid for,
+  // however near the sand road comes.
+  const levels: (Claim & { y?: number })[] = flats.map((f) => ({
+    ...f,
+    y: f.y ?? openShape(f.x, f.z),
+  }));
   taken.add(0, 0, HOLE_R + 26);
   taken.add(HOME.x, HOME.z, FOOTPRINTS.lighthouse.r + 4);
   taken.line(HOME.x, HOME.z, Math.PI, 40, 150, 16);
@@ -461,7 +504,9 @@ export function makeOpen(seed: number): World {
     }
     const gate = place(id, id === "stunt" ? -205 : -246, 0);
     arches.push({ region: id, ...gate, yaw: a });
-    levels.push({ ...gate, r: 24 });
+    // The sand road goes through most of them, and is level enough across.
+    if (!nearRoad(theRoad(), gate.x, gate.z, 30))
+      levels.push({ ...gate, r: 24 });
   }
   marks.push({ id: "lighthouse", x: HOME.x, z: HOME.z, yaw: Math.PI });
   for (const id of SEA_IDS) {
@@ -581,19 +626,16 @@ export function makeOpen(seed: number): World {
     const p = SETS[name](roll);
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
-    sets.push({
-      kind: p.kind,
-      x,
-      z,
-      r: p.r,
-      yaw,
-      toys: p.toys.map((t) => ({
-        ...t,
-        x: x + t.x * c - t.z * s,
-        z: z + t.x * s + t.z * c,
-        yaw: t.yaw + yaw,
-      })),
-    });
+    const toys = p.toys.map((t) => ({
+      ...t,
+      x: x + t.x * c - t.z * s,
+      z: z + t.x * s + t.z * c,
+      yaw: t.yaw + yaw,
+    }));
+    // A big set reaches further than the room it asked for: never out onto
+    // the sand road.
+    if (toys.some((t) => roadFar(t.x, t.z) < ROAD.wide / 2 + 5)) return;
+    sets.push({ kind: p.kind, x, z, r: p.r, yaw, toys });
     taken.add(x, z, p.r + 4);
     levels.push({ x, z, r: p.r + 2 });
   };
@@ -635,6 +677,52 @@ export function makeOpen(seed: number): World {
   };
   addLane(st.x + 60, -160, 0.15);
   addGoal(st.x + 215, 100, Math.PI);
+
+  // ---- The sand road: its ramps and pads are chosen while only what never
+  // moves is there, then all of it is taken, so nothing else lands on it.
+  const road = theRoad();
+  /** Every flat patch so far is in a fixed place; the ones after are dealt. */
+  const fixed = levels.length;
+  // It runs level through whatever is flat already: the arches, mostly.
+  const flat = levels.map((l) => ({ ...l, y: l.y ?? openShape(l.x, l.z) }));
+  laid ??= bakeRoad(road, GRID, (x, z) => {
+    let y = openShape(x, z);
+    for (const p of flat) {
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < p.r * 1.6 + 10)
+        y = lerp(p.y, y, smooth(p.r * 1.02, p.r * 1.6 + 10, d));
+    }
+    return y;
+  });
+  const roadMap = laid;
+  const cellAt = (x: number, z: number) =>
+    clamp(Math.round((z + HALF) / CELL), 0, GRID.nz - 1) * GRID.nx +
+    clamp(Math.round((x + HALF) / CELL), 0, GRID.nx - 1);
+  /** The ground with the road evened along it, at the grid's nearest point. */
+  const bare = (x: number, z: number) =>
+    evened(roadMap, cellAt(x, z), openShape(x, z));
+  /** How far the middle of the road is, to within a grid square. */
+  const roadFar = (x: number, z: number) => roadMap.far[cellAt(x, z)];
+  const onRoad = roadThings(road, roll, taken.isFree, kickers, bare);
+  for (const w of road.ways)
+    for (let i = 0; i < w.n; i += 3)
+      taken.add(w.at[i * 2], w.at[i * 2 + 1], ROAD.clear);
+  for (const k of onRoad.ramps) addKicker(k.x, k.z, k.yaw, false);
+  // The tall end of a ramp is a wall to whoever comes the other way: each
+  // one on the road has another back to back with it, a jump from both sides.
+  for (const k of [...kickers]) {
+    const on = nearRoad(road, k.x, k.z, LANE + 2);
+    if (!on) continue;
+    const along = wayAt(road.ways[on.way], on.i).yaw;
+    if (Math.abs(Math.sin(k.yaw - along)) > 0.25) continue;
+    const { long } = k.isSteep ? KICKER : DRIFT;
+    addKicker(
+      k.x + Math.cos(k.yaw) * long,
+      k.z + Math.sin(k.yaw) * long,
+      k.yaw + Math.PI,
+      k.isSteep
+    );
+  }
   for (let i = 0; i < 4; i += 1) {
     const p = find(46, 120);
     if (p && isLevel(p.x, p.z, 40, 7)) addLane(p.x, p.z, roll() * TURN);
@@ -682,6 +770,7 @@ export function makeOpen(seed: number): World {
   const pads: Pad[] = [
     { x: st.x - 168, z: -4, yaw: 0 },
     { x: st.x - 168, z: WHOOPS.z, yaw: 0 },
+    ...onRoad.pads,
   ];
   for (let i = 0; i < 26; i += 1) {
     const p = find(16);
@@ -747,8 +836,10 @@ export function makeOpen(seed: number): World {
   const buckets = new Map<number, (Claim & { y: number })[]>();
   const B = 50;
   const key = (i: number, j: number) => (i + 500) * 1000 + j + 500;
-  for (const l of levels) {
-    const p = { ...l, y: l.y ?? openShape(l.x, l.z) };
+  // What is dealt goes down first, so the ground a ride's track was laid
+  // for is never buried by a toy set that happened to land beside it.
+  for (const l of [...levels.slice(fixed), ...levels.slice(0, fixed)]) {
+    const p = { ...l, y: l.y ?? bare(l.x, l.z) };
     const d = l.r * 1.6 + 10;
     for (let i = Math.floor((l.x - d) / B); i <= (l.x + d) / B; i += 1)
       for (let j = Math.floor((l.z - d) / B); j <= (l.z + d) / B; j += 1) {
@@ -757,23 +848,21 @@ export function makeOpen(seed: number): World {
         else buckets.set(key(i, j), [p]);
       }
   }
-  const n = (HALF * 2) / CELL + 1;
-  const land = makeGround(
-    { nx: n, nz: n, cell: CELL, x0: -HALF, z0: -HALF },
-    (x, z) => {
-      const r = Math.hypot(x, z);
-      if (r > OPEN_EDGE + 40) return 75 + 45 * noise(x / 50, z / 50);
-      let y = openShape(x, z);
-      for (const p of buckets.get(key(Math.floor(x / B), Math.floor(z / B))) ??
-        []) {
-        const d = Math.hypot(x - p.x, z - p.z);
-        if (d < p.r * 1.6 + 10)
-          y = lerp(p.y, y, smooth(p.r * 1.02, p.r * 1.6 + 10, d));
-      }
-      if (r < HOLE_R + 3) return Math.min(y, 0) - 70 * smooth(17.5, 12.5, r);
-      return y;
+  let at = -1;
+  const land = makeGround(GRID, (x, z) => {
+    at += 1;
+    const r = Math.hypot(x, z);
+    if (r > OPEN_EDGE + 40) return 75 + 45 * noise(x / 50, z / 50);
+    let y = evened(roadMap, at, openShape(x, z));
+    for (const p of buckets.get(key(Math.floor(x / B), Math.floor(z / B))) ??
+      []) {
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < p.r * 1.6 + 10)
+        y = lerp(p.y, y, smooth(p.r * 1.02, p.r * 1.6 + 10, d));
     }
-  );
+    if (r < HOLE_R + 3) return Math.min(y, 0) - 70 * smooth(17.5, 12.5, r);
+    return y;
+  });
 
   const ramps: Based<Ramp>[] = [];
   const solids: Based<Solid>[] = [];
@@ -922,8 +1011,160 @@ export function makeOpen(seed: number): World {
       doors,
       megas: mega,
       dock,
+      road,
+      roadMap,
+      roadPearls: onRoad.pearls,
     },
   };
+}
+
+/**
+ * What lies on the road, somewhere else every time: loose ramps in line with
+ * it, pads that push the way it goes, rows of pearls. A ramp or a pad is for
+ * whoever drives the way it points, and lies in their right-hand lane.
+ */
+function roadThings(
+  road: Road,
+  roll: Dice,
+  isFree: (x: number, z: number, d: number) => boolean,
+  /** The ramps that were there already: some stand in the road's lanes. */
+  kickers: readonly { x: number; z: number }[],
+  /** How high the road is. */
+  high: (x: number, z: number) => number
+) {
+  const ramps: { x: number; z: number; yaw: number }[] = [];
+  const pads: Pad[] = [];
+  const pearls: { x: number; z: number }[] = [];
+  const lane = (w: (typeof road.ways)[number], i: number, dir: number) => {
+    const p = wayAt(w, i);
+    const yaw = dir > 0 ? p.yaw : p.yaw + Math.PI;
+    return {
+      x: p.x - Math.sin(yaw) * LANE,
+      z: p.z + Math.cos(yaw) * LANE,
+      yaw,
+    };
+  };
+  /**
+   * Room for something in the lane of whoever drives `dir` along way `k` at
+   * its point `i`: from `back` behind it to `on` ahead no bend tighter than
+   * `least`, no hill (what lies on it lies flat) and no fork. A ramp wants
+   * more: hardly a bend away from its side (she flies straight on, and comes
+   * down on the road), and no other way parting on its side.
+   */
+  const fits = (
+    k: number,
+    i: number,
+    dir: number,
+    back: number,
+    on: number,
+    least: number,
+    isRamp: boolean
+  ) => {
+    const w = road.ways[k];
+    const a = i - Math.round((dir > 0 ? back : on) / ROAD.gap);
+    const b = i + Math.round((dir > 0 ? on : back) / ROAD.gap);
+    if (!w.isLoop && (a < 0 || b >= w.n)) return false;
+    for (const far of isRamp ? [-6, -3, 3, 6] : [-3, 3]) {
+      const here = wayAt(w, i);
+      const there = wayAt(w, i + far);
+      const run = Math.abs(far) * ROAD.gap;
+      if (Math.abs(high(there.x, there.z) - high(here.x, here.z)) > 0.07 * run)
+        return false;
+    }
+    for (let q = a; q <= b; q += 3) {
+      const curve = curveAt(w, q) * dir;
+      if (Math.abs(curve) > 1 / least) return false;
+      if (isRamp && curve < -1 / 280) return false;
+    }
+    const p = lane(w, i, dir);
+    const c = Math.cos(p.yaw);
+    const s = Math.sin(p.yaw);
+    return road.ways.every((o, j) => {
+      if (j === k) return true;
+      for (let q = 0; q < o.n; q += 2) {
+        const dx = o.at[q * 2] - p.x;
+        const dz = o.at[q * 2 + 1] - p.z;
+        const along = dx * c + dz * s;
+        const side = dz * c - dx * s;
+        // A pad only keeps out of the forks, where it would push her down
+        // the way she didn't choose.
+        if (!isRamp && Math.abs(side) < 18 && along > -18 && along < 26)
+          return false;
+        if (
+          isRamp &&
+          along > -back &&
+          along < on &&
+          side > -LANE - 2 &&
+          side < 26
+        )
+          return false;
+      }
+      return true;
+    });
+  };
+  const spots = shuffled(
+    road.ways.flatMap((w, k) =>
+      Array.from({ length: Math.floor(w.n / 3) }, (_, q) => [k, q * 3] as const)
+    ),
+    roll
+  );
+  const apart =
+    (list: readonly { x: number; z: number }[], d: number) =>
+    (p: { x: number; z: number }) =>
+      list.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > d);
+  for (const [k, i] of spots) {
+    if (ramps.length >= 8) break;
+    const dir = roll() < 0.5 ? 1 : -1;
+    // Room for the one that will stand back to back with it, too.
+    if (!fits(k, i, dir, 70, 92, 160, true)) continue;
+    const at = lane(road.ways[k], i, dir);
+    if (!apart(ramps, 200)(at) || !apart(kickers, 150)(at)) continue;
+    // Its run-up and where she comes down: clear of what never moves.
+    let isClear = true;
+    for (let u = -86; u <= 110; u += 14)
+      isClear &&= isFree(
+        at.x + Math.cos(at.yaw) * u,
+        at.z + Math.sin(at.yaw) * u,
+        9
+      );
+    if (!isClear) continue;
+    ramps.push(at);
+    // More often than not a pad on the way up to it.
+    if (roll() < 0.6)
+      pads.push({
+        x: at.x - Math.cos(at.yaw) * 44,
+        z: at.z - Math.sin(at.yaw) * 44,
+        yaw: at.yaw,
+      });
+  }
+  const jumps = [...ramps, ...kickers];
+  for (const [k, i] of spots) {
+    if (pads.length >= 14) break;
+    const dir = roll() < 0.5 ? 1 : -1;
+    if (!fits(k, i, dir, 16, 50, 100, false)) continue;
+    const at = lane(road.ways[k], i, dir);
+    if (!apart(pads, 140)(at) || !apart(jumps, 90)(at)) continue;
+    if (isFree(at.x, at.z, 8)) pads.push(at);
+  }
+  // Pearls in a row down the middle of a lane, round the bends too.
+  const rows: { x: number; z: number }[] = [];
+  for (const [k, i] of spots) {
+    if (rows.length >= 26) break;
+    const w = road.ways[k];
+    if (!w.isLoop && i + 14 >= w.n) continue;
+    const first = wayAt(w, i);
+    if (!apart(rows, 120)(first) || !apart(jumps, 40)(first)) continue;
+    rows.push(first);
+    const side = roll() < 0.5 ? 1 : -1;
+    for (let q = 0; q < 6; q += 1) {
+      const p = lane(w, i + q * 2, side);
+      pearls.push({
+        x: p.x + Math.sin(p.yaw) * (LANE - 4.5),
+        z: p.z - Math.cos(p.yaw) * (LANE - 4.5),
+      });
+    }
+  }
+  return { ramps, pads, pearls };
 }
 
 /** Never in the same place twice, but always by what the clue says. */

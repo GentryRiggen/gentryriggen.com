@@ -299,6 +299,9 @@ export function strew(w: World, roll: Dice, rows: number, to = 400): Item[] {
       );
     }
   for (const p of w.spouts) items.push(itemAt(w, "coin", p.x, p.z, 21));
+  // And in rows along the sand road.
+  for (const p of w.open?.roadPearls ?? [])
+    items.push(itemAt(w, "pearl", p.x, p.z));
   for (let i = 0; i < rows; i += 1) {
     const at = spot(w, roll, 40, to, 8);
     const a = roll() * TURN;

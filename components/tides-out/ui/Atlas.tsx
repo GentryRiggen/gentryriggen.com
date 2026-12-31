@@ -18,6 +18,7 @@ import {
 } from "@/lib/tides-out/regions";
 import { SECRET_IDS } from "@/lib/tides-out/ids";
 import { MAP_PICTURE } from "../pictures";
+import RoadLines from "./RoadLines";
 import MapMarks, { type MapMark } from "../titanic/MapMarks";
 import JobList from "./JobList";
 import { DISPLAY, FOCUS, Star } from "./kit";
@@ -143,6 +144,8 @@ export default function Atlas({
               draggable={false}
               className="absolute inset-0 size-full rounded-full border-[6px] border-[#12343b] object-fill"
             />
+            {/* Inside the picture's border. */}
+            <RoadLines className="absolute top-1.5 left-1.5 size-[calc(100%-12px)]" />
             {at && (
               <span
                 data-testid="you"
