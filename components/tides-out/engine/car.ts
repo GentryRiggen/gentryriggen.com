@@ -40,6 +40,7 @@ import type { Path } from "@/lib/tides-out/rides";
 import { lampMaterial } from "./air";
 import { BUGGY, surfboard } from "./cars/buggy";
 import { CAR_SPECS, type CarModel, type CarSpec } from "./cars";
+import type { Motion, Mover } from "./cars/kinds";
 import { buildDriver, buildTopper, type Model } from "./models";
 import { join, Paint, type Piece } from "./paint";
 import { buildBack, buildNose, buildWheel, buildWho } from "./parts";
@@ -121,6 +122,14 @@ export class CarView {
   private beacons: { mesh: InstancedMesh; colors: Color[] } | null = null;
   private fires: Mesh[] = [];
   private spins: Mesh[] = [];
+  private movers: { o: Group; move: Mover["move"] }[] = [];
+  private readonly motion: Motion = {
+    t: 0,
+    beat: 0,
+    going: 0,
+    isAir: false,
+    isOn: false,
+  };
   private key = "";
   /** The shop's: neon, lamps, and what they are doing. */
   private readonly neonM = new MeshBasicMaterial({ color: 0xffffff });
@@ -311,6 +320,19 @@ export class CarView {
       shell.add(mesh);
     }
 
+    for (const { name, at, build, move } of spec.movers ?? []) {
+      const m = stock.get(`car-${spec.id}-${name}`, build);
+      const hinge = new Group();
+      hinge.position.set(...at);
+      const o = new Group();
+      if (m.body)
+        o.add(this.solid(join([{ g: m.body }]), this.paint.material));
+      if (m.glow)
+        o.add(new Mesh(this.keep(join([{ g: m.glow }])), this.lit));
+      shell.add(hinge.add(o));
+      this.movers.push({ o, move });
+    }
+
     this.paint.isDeep = !!spec.isReal;
     if (own.lamps) {
       shell.add(new Mesh(own.lamps, this.headM));
@@ -490,6 +512,7 @@ export class CarView {
     this.bin = [];
     this.fires = [];
     this.spins = [];
+    this.movers = [];
     this.wheels = this.lights = this.beacons = this.brakes = null;
   }
 
@@ -525,7 +548,17 @@ export class CarView {
       if (n === 1 || n === 3) back = high * (n === 3 ? 2.4 : 2);
       if (this.hopT >= HOP_S) up = back = 0;
     }
-    this.shell.rotation.z = Math.atan2(up - back, 6.4);
+    const { motion } = this;
+    motion.t = this.t;
+    motion.isAir = d.isAir;
+    motion.isOn = d.isTurbo;
+    motion.going += (Math.min(1, pace / 14) - motion.going) * ease(10, dt);
+    // Longer strides as well as quicker ones, or her legs are a blur.
+    motion.beat += Math.sqrt(pace / 50) * 2.1 * dt;
+    const gait = spec.gait?.(motion);
+    this.shell.rotation.z = Math.atan2(up - back, 6.4) + (gait?.pitch ?? 0);
+    this.shell.rotation.x = gait?.roll ?? 0;
+    for (const { o, move } of this.movers) move(o, motion);
     if (this.wheels) {
       spec.wheels.forEach((w, i) => {
         const r = w.r * this.big;
@@ -559,7 +592,7 @@ export class CarView {
       this.bob +
       (up + back) / 2 +
       // With no wheels, she hovers.
-      (this.wheels ? 0 : 0.7 + 0.35 * Math.sin(this.t * 2.3));
+      (gait?.up ?? (this.wheels ? 0 : 0.7 + 0.35 * Math.sin(this.t * 2.3)));
     this.driver.rotation.set(this.pose.lean * 2.2, -this.steer * 0.8, 0);
     this.driver.position.y =
       spec.seat.at[1] +
