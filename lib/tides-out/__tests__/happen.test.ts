@@ -41,7 +41,10 @@ test.each(HAPPENINGS)("%s happens, and is over in a while", (id) => {
   let yaw = s.drive.yaw;
   let told = 0;
   while (p.happen && t < 60) {
-    if (Math.round(t / STEP) % 70 === 0) yaw = roll() * TURN;
+    const [first] = p.happen.cast;
+    // Straight at it to begin with, then any way at all.
+    if (t < 4) yaw = Math.atan2(first.z - s.drive.z, first.x - s.drive.x);
+    else if (Math.round(t / STEP) % 70 === 0) yaw = roll() * TURN;
     told += go(yaw).filter((e) => e.kind === "happen").length;
     t += STEP;
     for (const a of p.happen?.cast ?? [])

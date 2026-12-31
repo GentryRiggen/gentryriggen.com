@@ -22,6 +22,7 @@ import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { kindOf, seaOf } from "@/lib/tides-out/jobs";
 import { clamp, ease, lerp, smooth, turnTo } from "@/lib/tides-out/math";
 import { anyCar, anyLook, type CarLook } from "@/lib/tides-out/looks";
+import { happen, type HappeningId } from "@/lib/tides-out/happen";
 import { makeOpen } from "@/lib/tides-out/open";
 import { statsNow } from "@/lib/tides-out/openplay";
 import {
@@ -35,7 +36,10 @@ import { FULL } from "@/lib/tides-out/seas";
 import {
   driveAt,
   newSession,
+  renewWonk,
+  setWonk,
   startRun,
+  steerTo,
   stepSession,
   type Session,
   type SessionEvent,
@@ -55,6 +59,9 @@ import { Stock } from "./stock";
 import { chainLink } from "./chain";
 import { puff } from "./trail";
 import { waveTop } from "./water";
+import type { WonkId } from "@/lib/tides-out/wonk";
+import { Wonky } from "./wonk/Wonky";
+import { Happenings } from "./happenings";
 
 export type Stage = "title" | "drain" | "drive" | "garage";
 
@@ -86,6 +93,8 @@ const DUSTY = new Color();
 const GOLD = new Color(0xffd05a);
 const PEARL = new Color(0xfff6ec);
 const WHITE = new Color(0xf7fbfa);
+const LEVEL = { yaw: 0, sx: 1, sy: 1, sz: 1 } as const;
+const POOF = new Color(0xc79bff);
 const PARTY = [0xf2571a, 0xffb52e, 0x12a5a0, 0xfff3dc, 0xef4c8b].map(
   (c) => new Color(c)
 );
@@ -119,6 +128,14 @@ export class Engine {
   private readonly stock = new Stock();
   private readonly specks = new Specks();
   private readonly car = new CarView(this.stock);
+  /** What she is when she isn't a car. */
+  private readonly wonky = new Wonky(this.stock, this.specks, this.car);
+  /** Whatever is happening by itself. */
+  private readonly happenings = new Happenings(
+    this.stock,
+    this.specks,
+    this.car
+  );
   /** The open sea bed stays as it was left while she is off on a job. */
   private home: { view: SeaScene; session: Session } | null = null;
   /** Somebody else's car, for a bit. */
@@ -264,6 +281,8 @@ export class Engine {
   private show3d(view: SeaScene): void {
     const mine = [
       this.car.root,
+      this.wonky.group,
+      this.happenings.group,
       this.specks.points,
       this.tracks.mesh,
       this.arrow,
@@ -371,6 +390,7 @@ export class Engine {
     this.toOpen();
     const w = this.view.world;
     this.session.drive = driveAt(w, w.open!.doors[to]);
+    renewWonk(this.session);
     this.tracks.clear();
     this.specks.clear();
     this.go("drive");
@@ -381,6 +401,8 @@ export class Engine {
     const sea = seaOf(id);
     const { world } = this.view;
     this.endSwap();
+    // A job is for a car.
+    if (this.home) setWonk(this.home.session, null);
     if (world.open || world.isCanyon !== isWave || world.sea.id !== sea)
       this.load(sea, isWave);
     else this.fresh();
@@ -398,12 +420,14 @@ export class Engine {
       const { x, z, yaw } = this.session.drive;
       this.leftAt = { x, z, yaw };
       this.session.drive = driveAt(this.view.world, this.view.world.start);
+      renewWonk(this.session);
       this.go("garage");
       this.spin = 0.7;
     } else if (!isOn && this.stage === "garage") {
       if (this.leftAt)
         this.session.drive = driveAt(this.view.world, this.leftAt);
       this.leftAt = null;
+      renewWonk(this.session);
       this.go("drive");
     }
   }
@@ -413,6 +437,40 @@ export class Engine {
     if (!this.swapped) return;
     this.swapped = null;
     this.dress();
+  }
+
+  /**
+   * Makes her one of the wonky things, for so many seconds or until told;
+   * null: a car again. Out of a job only. What starts is told by the
+   * session ("wonkon") on its next step; what is stopped here, here.
+   */
+  wonk(id: WonkId | null, lasts?: number): void {
+    const { session: s } = this;
+    if (s.run) return;
+    const was = s.wonk;
+    setWonk(s, id, lasts);
+    if (!was || id) return;
+    this.show({ kind: "wonkoff", id: was.id });
+    this.host.onEvents([{ kind: "wonkoff", id: was.id }], s);
+  }
+
+  /** Makes one of them happen, if there is room for it: tests, pictures. */
+  happenNow(id: HappeningId): boolean {
+    const { session: s } = this;
+    if (!s.play || s.run) return false;
+    return happen(
+      {
+        w: s.world,
+        p: s.play,
+        d: s.drive,
+        size: this.car.size,
+        isHonk: false,
+        driven: [],
+        steer: steerTo,
+      },
+      id,
+      []
+    );
   }
 
   honk(): void {
@@ -517,8 +575,11 @@ export class Engine {
     view.size = this.car.size;
     const path = d.ride ? (world.rides?.[d.ride.i].path ?? null) : null;
     this.car.update(d, road, dt, path);
+    this.wonky.update(d, s.wonk, dt, this.t, (x, z) => road(x, z, d.y + 2));
+    this.happen(d, dt);
     if (this.stage === "drive" && !view.isAfloat) {
-      this.tracks.update(d, paceOf(d), world.ground, dt);
+      if (this.wonky.hasWheels)
+        this.tracks.update(d, paceOf(d), world.ground, dt);
       this.kick(d, dt);
       if (d.downT < 0 && (paceOf(d) > 12 || d.ride))
         puff(
@@ -986,6 +1047,13 @@ export class Engine {
           this.dress();
         }
         break;
+      case "happen":
+        this.shake = Math.max(this.shake, this.happenings.show(e));
+        break;
+      case "wonkon":
+      case "wonkoff":
+        this.poof(d.x, d.y + 3, d.z);
+        break;
       case "surpriseover":
         if (e.id !== "swap") break;
         this.party(d.x, d.y + 3, d.z, 30);
@@ -1013,6 +1081,34 @@ export class Engine {
         break;
       default:
     }
+  }
+  /** Whoever is about, and one corner down without its wheel. */
+  private happen(d: Drive, dt: number): void {
+    const { happenings, car, stage, session: s } = this;
+    happenings.update(dt, stage === "drive" ? s.play : null, d);
+    if (car.lost !== happenings.lost) car.thump(0.8);
+    car.lost = happenings.lost;
+    if (car.lost < 0) return;
+    const w = car.wheelsAt[0];
+    if (!w || s.wonk) return;
+    car.place({
+      ...LEVEL,
+      up: -0.3,
+      pitch: -0.09 * Math.sign(w.x),
+      roll: 0.13 * Math.sign(w.z) + 0.03 * Math.sin(this.t * 23),
+    });
+  }
+  /** A big soft cloud: something went in, and something else comes out. */
+  private poof(x: number, y: number, z: number): void {
+    const size = 5 + 2 * this.car.size;
+    for (const color of [WHITE, POOF])
+      this.specks.burst(
+        color === WHITE ? 16 : 9,
+        { kind: "blob", x, y, z, size, life: 0.55, grow: 0.8, color },
+        20,
+        9
+      );
+    this.party(x, y, z, 25);
   }
   private party(x: number, y: number, z: number, n: number): void {
     for (const color of PARTY)
@@ -1047,6 +1143,7 @@ export class Engine {
       d.y +
         4 +
         (this.car.tall + 0.5) * this.car.size +
+        this.wonky.up +
         0.4 * Math.sin(this.t * 5),
       d.z
     );
@@ -1152,6 +1249,9 @@ export class Engine {
         (1 + Math.max(0, this.car.tall - 6) * 0.035);
       let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55)) * big;
       let up = (11.5 + tall * 5) * big;
+      const held = this.wonky.up;
+      far += held * 0.75;
+      up += held * 0.45;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);
@@ -1164,7 +1264,7 @@ export class Engine {
       const y = down ? world.ground(22, 0) : d.y;
       EYE.set(d.x - c * far, y + up, d.z - si * far);
       EYE.y = Math.max(EYE.y, world.ground(EYE.x, EYE.z) + 4.5, s.level + 4);
-      AT.set(d.x + c * 12, y + 3.4, d.z + si * 12);
+      AT.set(d.x + c * 12, y + 3.4 + held * 0.6, d.z + si * 12);
       if (!this.isCalm) fov += 11 * Math.min(1.6, pace / 60) ** 2;
       quick = d.isAir ? 6 : 10;
     }
@@ -1257,6 +1357,8 @@ export class Engine {
     this.stop();
     if (this.view !== this.home?.view) this.view?.dispose();
     this.home?.view.dispose();
+    this.wonky.dispose();
+    this.happenings.dispose();
     this.car.dispose();
     this.stock.dispose();
     this.specks.dispose();
