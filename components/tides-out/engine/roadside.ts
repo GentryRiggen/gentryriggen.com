@@ -124,8 +124,8 @@ export function roadPosts(world: World, road: Road): Place[] {
         if (i % EVERY !== 0 && !(isBend && side * turn < 0)) continue;
         const x = p.x - Math.sin(p.yaw) * OUT * side;
         const z = p.z + Math.cos(p.yaw) * OUT * side;
-        // Not in the middle of another way.
-        if (nearRoad(road, x, z, OUT - 1.5, k)) continue;
+        // Not in the middle of another way, nor where two part.
+        if (nearRoad(road, x, z, OUT + 7, k)) continue;
         if (isTaken(world, x, z, 1)) continue;
         const roll = hash(x, z);
         out.push({

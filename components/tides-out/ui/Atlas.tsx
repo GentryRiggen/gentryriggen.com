@@ -10,7 +10,10 @@ import {
 import type { JobId } from "@/lib/tides-out/ids";
 import type { LandId, LevelId } from "@/lib/tides-out/lands";
 import { starsOf, type Progress } from "@/lib/tides-out/progress";
+import { PIECES, piecesOf, type PiecesGot } from "@/lib/tides-out/far/pieces";
+import { FAR, type FarId } from "@/lib/tides-out/far/places";
 import {
+  isFar,
   OPEN_EDGE,
   REGION_IDS,
   REGION_NAMES,
@@ -24,6 +27,7 @@ import JobList from "./JobList";
 import { DISPLAY, FOCUS, Star } from "./kit";
 import LandRoad from "./LandRoad";
 import LostThings from "./LostThings";
+import { PieceDots } from "./PieceChip";
 import Sheet from "./Sheet";
 
 export type AtlasPage = "lands" | "map" | "jobs" | "lost";
@@ -36,18 +40,28 @@ const TABS: readonly { id: AtlasPage; name: string; Icon: LucideIcon }[] = [
 
 /** Where each name sits on the picture; north is up, home is on the right. */
 const PINS: Readonly<Record<RegionId, string>> = {
-  coral: "left-1/2 top-[47%]",
-  stunt: "left-[83%] top-1/2",
-  wrecks: "left-[62%] top-[83%]",
-  smokers: "left-[21%] top-[73%]",
-  ice: "left-[21%] top-[28%]",
-  trench: "left-[62%] top-[17%]",
-  airport: "",
-  city: "",
-  bones: "",
-  castle: "",
-  canyon: "",
+  coral: "left-1/2 top-[48%] short:left-[43%] short:top-1/2",
+  stunt: "left-[75%] top-[51%] short:left-[67%] short:top-1/2",
+  wrecks: "left-[56%] top-[72%] short:top-[71%]",
+  smokers: "left-[31%] top-[62%] short:top-[70%]",
+  ice: "left-[31%] top-[35%] short:top-[30%]",
+  trench: "left-[56%] top-[29%] short:top-[29%]",
+  airport: "left-[87%] top-[78%] short:top-[71%]",
+  city: "left-[38%] top-[88%] short:top-[90%]",
+  bones: "left-[13%] top-[49%] short:top-1/2",
+  castle: "left-[38%] top-[12%] short:top-[10%]",
+  canyon: "left-[86%] top-[23%] short:top-[29%]",
 };
+
+/** A far place's own car: how many of its pieces she has, or that it's hers. */
+function Pieces({ of, got }: { of: FarId; got: PiecesGot }) {
+  const n = piecesOf(got, FAR[of].car);
+  return n === PIECES ? (
+    <Star isOn className="mx-auto size-5" />
+  ) : (
+    <PieceDots n={n} className="size-2.5 sm:size-3" />
+  );
+}
 
 interface AtlasProps {
   page: AtlasPage;
@@ -184,11 +198,12 @@ export default function Atlas({
                 key={id}
                 type="button"
                 data-testid={`go-${id}`}
-                aria-label={`Go to ${REGION_NAMES[id]}`}
+                aria-label={`Go to ${REGION_NAMES[id]}${isFar(id) ? `, ${piecesOf(progress.pieces, FAR[id].car)} of ${PIECES} pieces` : ""}`}
                 onClick={() => onTravel(id)}
-                className={`absolute flex min-h-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center rounded-2xl border-4 border-[#12343b] px-2.5 text-center text-lg leading-none text-balance shadow-[0_4px_0_#12343b] active:mt-1 active:shadow-none sm:px-3 sm:text-xl short:min-h-11 short:text-base short:whitespace-nowrap ${DISPLAY} ${PINS[id]} ${at && id === region ? "bg-[#ffb52e]" : "bg-[#fff3dc]"} ${FOCUS}`}
+                className={`absolute flex min-h-11 flex-col justify-center gap-1 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center rounded-2xl w-max max-w-24 border-[3px] border-[#12343b] px-1.5 py-1 text-center text-[13px] leading-none text-balance shadow-[0_3px_0_#12343b] active:mt-1 active:shadow-none sm:max-w-none sm:border-4 sm:px-3 sm:text-lg short:min-h-10 short:flex-row short:items-center short:gap-2 short:text-sm short:whitespace-nowrap ${DISPLAY} ${PINS[id]} ${at && id === region ? "bg-[#ffb52e]" : "bg-[#fff3dc]"} ${FOCUS}`}
               >
                 {REGION_NAMES[id]}
+                {isFar(id) && <Pieces of={id} got={progress.pieces} />}
               </button>
             ))}
           </div>

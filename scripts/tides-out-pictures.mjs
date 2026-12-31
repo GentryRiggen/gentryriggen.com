@@ -618,13 +618,34 @@ if (isOn("map")) {
         data[i] = (4 * sum) / data.length;
     }
     e.noise.needsUpdate = true;
-    return window.take([0, 5200, 0.1], [0, 0, 0], 24.2);
+    return window.take([0, 5200, 0.1], [0, 0, 0], 36.02);
   });
-  await sharp(png)
-    .resize(1024, 1024)
+  // Off the edge of the world the sand goes on, as in a mirror: a phone held
+  // sideways shows the corners.
+  const size = 1024;
+  const flat = await sharp(png)
+    .resize(size, size)
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  const out = Buffer.from(flat);
+  const mid = size / 2;
+  const edge = mid * 0.95;
+  for (let y = 0; y < size; y += 1)
+    for (let x = 0; x < size; x += 1) {
+      const r = Math.hypot(x - mid, y - mid);
+      if (r <= edge) continue;
+      const k = (2 * edge - r) / r;
+      const from =
+        (Math.round(mid + (y - mid) * k) * size +
+          Math.round(mid + (x - mid) * k)) *
+        3;
+      flat.copy(out, (y * size + x) * 3, from, from + 3);
+    }
+  await sharp(out, { raw: { width: size, height: size, channels: 3 } })
     .modulate({ saturation: 1.2, brightness: 1.08 })
     .webp({ quality: 78 })
-    .toFile(`${ART2}/map.webp`);
+    .toFile(`${ART2}/map-2.webp`);
   await page.close();
 }
 
