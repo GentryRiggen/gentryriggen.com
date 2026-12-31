@@ -8,6 +8,13 @@ import {
   type DriveEvent,
   type Stats,
 } from "./drive";
+import {
+  newHappen,
+  stepHappen,
+  type HappenEvent,
+  type Happening,
+  type HappeningId,
+} from "./happen";
 import type { SeaId } from "./ids";
 import { clamp, shuffled, TURN, turnTo, type Dice } from "./math";
 import type { OpenBits } from "./open";
@@ -22,9 +29,11 @@ import {
   stood,
   type LiveSet,
   type Pusher,
+  type Toy,
   type ToyEvent,
 } from "./toybox";
 import { TOYS } from "./toys";
+import { WONK_IDS, type WonkId } from "./wonk/types";
 import type { World } from "./world";
 
 /**
@@ -91,10 +100,23 @@ export interface Box {
   /** Seconds till it is there; 0 it is. */
   wait: number;
 }
+/** A toy stuck to a magnet: on its way there, or there. */
+export interface Held {
+  toy: Toy;
+  /** Where it came from, 0, to where it sticks, 1. */
+  k: number;
+  from: { x: number; y: number; z: number };
+  /** Its place in the lump, and how it is turned there. */
+  slot: number;
+  q: Toy["q"];
+}
 export interface Play {
   sets: LiveSet[];
   cruisers: Cruiser[];
   boxes: Box[];
+  /** The other kind: she comes out of one as something else. */
+  wonks: Box[];
+  wonkBag: WonkId[];
   /** When each hoop was last flown through. */
   hoopT: number[];
   hoopRow: number;
@@ -107,12 +129,23 @@ export interface Play {
   regionT: number;
   atBoard: SeaId | null;
   gotT: number;
+  /** What is happening by itself just now, seconds to the next, and which. */
+  happen: Happening | null;
+  happenT: number;
+  happenBag: HappeningId[];
+  /** She is no ordinary car at the moment. */
+  wonky: boolean;
+  /** Her car has a wheel to steal: the picture says. */
+  isWheeled: boolean;
   roll: Dice;
+  held: Held[];
 }
 
 export type PlayEvent =
   | ToyEvent
+  | HappenEvent
   | { kind: "surprise"; id: SurpriseId; x: number; y: number; z: number }
+  | { kind: "wonkbox"; id: WonkId; x: number; y: number; z: number }
   | { kind: "surpriseover"; id: SurpriseId }
   | { kind: "present"; x: number; z: number }
   | { kind: "hoop"; n: number; x: number; y: number; z: number }
@@ -122,11 +155,17 @@ export type PlayEvent =
   | { kind: "board"; sea: SeaId };
 
 const BOXES = 16;
+const WONK_BOXES = 9;
 export const CRUISERS = 6;
 export const HOOP_R = 9;
 
 export function newPlay(w: World, o: OpenBits, roll: Dice): Play {
   const spots = shuffled(o.spots, roll);
+  // One of the wonky ones is always near where she starts.
+  const rest = spots.slice(BOXES);
+  const far = (s: { x: number; z: number }) =>
+    Math.hypot(s.x - w.start.x, s.z - w.start.z);
+  const first = rest.reduce((a, s) => (far(s) < far(a) ? s : a), rest[0]);
   return {
     sets: o.sets.map((s) => makeSet(s, w.ground)),
     cruisers: Array.from({ length: CRUISERS }, (_, i) => {
@@ -134,6 +173,10 @@ export function newPlay(w: World, o: OpenBits, roll: Dice): Play {
       return cruiser(w, at.x, at.z, i, roll);
     }),
     boxes: spots.slice(0, BOXES).map((s) => ({ ...s, wait: 0 })),
+    wonks: (first ? [first, ...rest.filter((s) => s !== first)] : [])
+      .slice(0, WONK_BOXES)
+      .map((s) => ({ ...s, wait: 0 })),
+    wonkBag: [],
     hoopT: o.hoops.map(() => -99),
     hoopRow: 0,
     hoopRowT: 0,
@@ -144,7 +187,9 @@ export function newPlay(w: World, o: OpenBits, roll: Dice): Play {
     regionT: 0,
     atBoard: null,
     gotT: 0,
+    ...newHappen(),
     roll,
+    held: [],
   };
 }
 
@@ -338,24 +383,34 @@ export function stepPlay(
     });
 
   // ---- Mystery boxes
-  for (const b of p.boxes) {
+  const isAt = (b: Box) => {
     if (b.wait > 0) {
       b.wait -= STEP;
-      if (b.wait > 0) continue;
+      if (b.wait > 0) return false;
+      const isFree = (q: Box, s: { x: number; z: number }) =>
+        q.x !== s.x || q.z !== s.z;
       const free = o.spots.filter(
         (s) =>
           Math.hypot(s.x - d.x, s.z - d.z) > 120 &&
-          p.boxes.every((q) => q.x !== s.x || q.z !== s.z)
+          p.boxes.every((q) => isFree(q, s)) &&
+          p.wonks.every((q) => isFree(q, s))
       );
       const at = free[Math.floor(p.roll() * free.length)];
       if (at) Object.assign(b, { x: at.x, z: at.z, wait: 0 });
       else b.wait = 5;
-      continue;
+      return false;
     }
-    if (Math.hypot(b.x - d.x, b.z - d.z) > 7.5 + 2 * size) continue;
-    if (d.y > w.ground(b.x, b.z) + 11) continue;
+    if (Math.hypot(b.x - d.x, b.z - d.z) > 7.5 + 2 * size) return false;
+    if (d.y > w.ground(b.x, b.z) + 11) return false;
     b.wait = 14 + 14 * p.roll();
-    open(w, p, d, items, events);
+    return true;
+  };
+  for (const b of p.boxes) if (isAt(b)) open(w, p, d, items, events);
+  for (const b of p.wonks) {
+    if (!isAt(b)) continue;
+    if (p.wonkBag.length === 0) p.wonkBag = shuffled(WONK_IDS, p.roll);
+    const id = p.wonkBag.pop()!;
+    events.push({ kind: "wonkbox", id, x: b.x, y: d.y + 4, z: b.z });
   }
   if (p.pearls >= 50) {
     p.pearls -= 50;
@@ -402,6 +457,8 @@ export function stepPlay(
       events.push({ kind: "surpriseover", id: now.id });
     }
   }
+
+  stepHappen({ w, p, d, size, isHonk, driven, steer }, events as HappenEvent[]);
 
   // ---- Everybody else
   const heavy = size > 1.5 ? 3 : size < 0.7 ? 0.55 : 1;

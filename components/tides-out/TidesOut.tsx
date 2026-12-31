@@ -29,6 +29,7 @@ import {
 import { REGION_NAMES, type RegionId } from "@/lib/tides-out/regions";
 import { SEAS } from "@/lib/tides-out/seas";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
+import { WONKS, type WonkId } from "@/lib/tides-out/wonk";
 import { TIDES_OUT_VERSION } from "@/lib/tides-out/version";
 import { Director } from "@/lib/tides-out/voice/director";
 import { JOB_END } from "@/lib/tides-out/voice/remarks";
@@ -67,6 +68,7 @@ import { DISPLAY, FOCUS, Pearl, Push, Star } from "./ui/kit";
 import RunHud, { viewOf, type RunView } from "./ui/RunHud";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
+import WonkPill from "./ui/WonkPill";
 
 type Page = AtlasPage | "menu";
 
@@ -79,6 +81,8 @@ declare global {
       setProgress: (p: Partial<Progress>) => void;
       job: (id: JobId) => void;
       skip: () => void;
+      /** Makes her a wonky car, for `lasts` seconds or until null. */
+      wonk: (id: WonkId | null, lasts?: number) => void;
       /** For the picture script. */
       looks: (car: CarId) => CarLook;
     };
@@ -128,6 +132,9 @@ export default function TidesOut() {
     text: string;
     more: string;
   } | null>(null);
+  const [wonk, setWonk] = useState<{ id: WonkId; hasEnd: boolean } | null>(
+    null
+  );
   const [lesson, setLesson] = useState(-1);
   const isRunning = run !== null && ended === null;
   useCloudSave(TIDES_OUT_CLOUD, {
@@ -139,6 +146,9 @@ export default function TidesOut() {
   const engine = useRef<Engine | null>(null);
   const tank = useRef<HTMLSpanElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
+  const wonkLeft = useRef<HTMLSpanElement>(null);
+  /** Which of a wonky car's lines comes next. */
+  const wonkLines = useRef<Record<string, number>>({});
   const wordsTimer = useRef(0);
   const shoutTimer = useRef(0);
   const endTimer = useRef(0);
@@ -160,6 +170,13 @@ export default function TidesOut() {
     },
     [a]
   );
+  /** One of a few, in turn, so none is heard twice running. */
+  const tellNext = (key: string, lines: readonly string[]) => {
+    if (lines.length === 0) return;
+    const seen = wonkLines.current;
+    seen[key] = (seen[key] ?? Math.floor(Math.random() * lines.length)) + 1;
+    tell(lines[seen[key] % lines.length]);
+  };
   const yell = (text: string, more = "") => {
     shouts.current += 1;
     setShout({ n: shouts.current, text, more });
@@ -292,6 +309,13 @@ export default function TidesOut() {
           a.say(`${what} ${more}`);
           break;
         }
+        case "wonkon":
+          yell(WONKS[e.id].name);
+          tellNext(`on-${e.id}`, WONKS[e.id].on);
+          break;
+        case "wonkoff":
+          tellNext(`off-${e.id}`, WONKS[e.id].off);
+          break;
         case "present":
           yell("A present!", "50 pearls!");
           break;
@@ -362,6 +386,19 @@ export default function TidesOut() {
     if (s.run?.phase !== "over")
       a.music(page || card ? "garage" : moodOf(now, s), seaNow(s));
     tank.current?.style.setProperty("transform", `scaleY(${s.drive.tank})`);
+    const w = s.wonk;
+    setWonk((was) =>
+      was?.id === w?.id && was?.hasEnd === (w ? w.lasts < 1e6 : undefined)
+        ? was
+        : w
+          ? { id: w.id, hasEnd: w.lasts < 1e6 }
+          : null
+    );
+    if (w)
+      wonkLeft.current?.style.setProperty(
+        "transform",
+        `scaleX(${w.lasts < 1e6 ? Math.max(0, 1 - w.t / w.lasts) : 1})`
+      );
     if (now !== "drive") return;
     setBoard(s.run ? null : (s.play?.atBoard ?? null));
     if (lesson === 0 && Math.hypot(s.drive.vx, s.drive.vz) > 24) teach(1);
@@ -602,6 +639,8 @@ export default function TidesOut() {
           writeProgress({ ...readProgress(), ...p }),
         job: (id: JobId) => go(id),
         skip: () => engine.current?.skipDrain(),
+        wonk: (id: WonkId | null, lasts?: number) =>
+          engine.current?.wonk(id, lasts),
         looks: lookOf,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -768,6 +807,14 @@ export default function TidesOut() {
               className="aspect-[2.6] w-[min(46vw,17rem)] rounded-2xl short:w-36 shadow-[0_0_0_5px_#12343b,0_0_0_9px_#fff3dc,0_0_0_13px_#12343b]"
             />
           )}
+          {isDriving && !run && wonk && (
+            <WonkPill
+              name={WONKS[wonk.id].name}
+              hasEnd={wonk.hasEnd}
+              left={wonkLeft}
+              onOff={() => engine.current?.wonk(null)}
+            />
+          )}
           <p
             aria-live="polite"
             data-testid="words"
@@ -848,6 +895,15 @@ export default function TidesOut() {
               writeProgress({ ...p, looks: { ...p.looks, [p.car]: look } });
               engine.current?.ta(true);
               a.play("mystery");
+            }}
+            wonk={wonk?.id ?? null}
+            onWonk={(id) => {
+              // Said now, not again when she drives out.
+              engine.current?.wonk(id);
+              engine.current?.ta(id !== null);
+              if (!id) return;
+              a.play("mystery");
+              a.say(WONKS[id].name);
             }}
             onSpin={(by) => {
               if (engine.current) engine.current.spin += by;

@@ -1,9 +1,12 @@
 import type { SeaId } from "@/lib/tides-out/ids";
+import type { HappenSoundId } from "./happen";
+import type { WonkId } from "@/lib/tides-out/wonk";
 
 export type Mood =
   "off" | "title" | "drain" | "free" | "job" | "hurry" | "garage";
 
 export type SoundId =
+  | HappenSoundId
   | "heave"
   | "pop"
   | "gulp"
@@ -110,6 +113,9 @@ export interface TideSound {
    * it is and for a smash how hard, 0 to 1.
    */
   play: (id: SoundId, n?: number) => void;
+  /** What a wonky car does (audio/wonk): `what` in its rule's own words, or
+   *  "on" and "off"; `hard` 0 to 1. */
+  wonk: (id: WonkId, what: string, hard?: number) => void;
   /** Call about ten times a second while driving; null: the engine is off. */
   motor: (state: MotorState | null) => void;
   /** The sea's roar, 0 to 1: the drain, the tide, the wave behind you. */

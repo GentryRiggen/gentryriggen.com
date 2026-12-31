@@ -26,6 +26,7 @@ import type { Specks } from "./fx";
 import { megaModel, rideModel } from "./road";
 import type { Stock } from "./stock";
 import { buildFun, buildToy } from "./toys";
+import { wonkBox } from "./wonk/box";
 
 /** What is only in the open sea bed: tracks, toys, trampolines, the others. */
 
@@ -34,6 +35,7 @@ const PARTY = [0xf2571a, 0xffd23a, 0x2fd6c8, 0xef4c8b, 0x8a6bff].map(
   (c) => new Color(c)
 );
 const HUE = new Color();
+const PLUM = new Color(0xc48bff);
 
 export class Park {
   readonly group = new Group();
@@ -41,6 +43,7 @@ export class Park {
   private readonly crowds: Crowd[] = [];
   private readonly toys = {} as Record<ToyId, Shoal[]>;
   private readonly boxes: Shoal[];
+  private readonly wonks: Shoal[];
   private readonly cars: { view: CarView; who: number }[] = [];
   private readonly ufo: { root: Group; beam: Mesh };
   private readonly ball: Mesh;
@@ -147,6 +150,7 @@ export class Park {
         (most.get(id) ?? 0) + 14
       );
     this.boxes = shoal(stock.get("fun-box", buildFun.box), 17);
+    this.wonks = shoal(stock.get("fun-wonkbox", wonkBox), 10);
 
     const root = new Group();
     const m = stock.get("fun-ufo", buildFun.ufo);
@@ -212,16 +216,24 @@ export class Park {
           for (const s of this.toys[id]) s.farFromHere();
       for (const s of p.sets) {
         const far = Math.hypot(s.plan.x - eye.x, s.plan.z - eye.z);
-        if (far > FAR_TOY + s.plan.r && s.plan.kind !== "rain") continue;
+        if (
+          far > FAR_TOY + s.plan.r &&
+          s.plan.kind !== "rain" &&
+          s.plan.kind !== "flung"
+        )
+          continue;
         for (const o of s.toys) {
           const ax = o.x - eye.x;
           const az = o.z - eye.z;
           const off = Math.hypot(ax, az);
           if (off < 140 !== isNear || off > FAR_TOY) continue;
           if (off > 40 && ax * way.x + az * way.z < 0.3 * off) continue;
-          for (const m of this.toys[o.id]) m.putQ(o.x, o.y, o.z, o.q);
+          for (const m of this.toys[o.id]) m.putQ(o.x, o.y, o.z, o.q, o.size);
         }
       }
+      if (isNear)
+        for (const { toy: o } of p.held)
+          for (const m of this.toys[o.id]) m.putQ(o.x, o.y, o.z, o.q, o.size);
     }
     for (const id of TOY_IDS) for (const s of this.toys[id]) s.done();
 
@@ -248,9 +260,57 @@ export class Park {
         });
     });
     for (const m of this.boxes) m.done();
+    this.drawWonks(dt, t, p, d, eye, way);
 
     this.drawCars(dt, p, d, eye, road);
     this.drawSurprise(dt, t, p, d);
+  }
+
+  /** They hop about on the spot, and look at her. */
+  private drawWonks(
+    dt: number,
+    t: number,
+    p: Play,
+    d: Drive,
+    eye: Vector3,
+    way: Vector3
+  ): void {
+    for (const m of this.wonks) m.start();
+    p.wonks.forEach((b, i) => {
+      if (b.wait > 0) return;
+      const ax = b.x - eye.x;
+      const az = b.z - eye.z;
+      const off = Math.hypot(ax, az);
+      if (off > 380 || (off > 40 && ax * way.x + az * way.z < 0.3 * off))
+        return;
+      const beat = t * 1.7 + i * 0.37;
+      const hop = Math.abs(Math.sin(beat * Math.PI));
+      const side = Math.floor(beat) % 2 ? 1 : -1;
+      const y = this.world.ground(b.x, b.z) + 2.9 + 3.6 * hop;
+      const yaw = Math.atan2(d.z - b.z, d.x - b.x);
+      for (const m of this.wonks)
+        m.put(
+          b.x,
+          y,
+          b.z,
+          yaw + 0.25 * side * hop,
+          1.12,
+          0.1 * Math.sin(t * 9 + i),
+          side * 0.28 * hop
+        );
+      if (Math.random() < dt * 2.5 && Math.hypot(b.x - d.x, b.z - d.z) < 200)
+        this.specks.add({
+          kind: "bubble",
+          x: b.x + (Math.random() - 0.5) * 8,
+          y: y + 3 + 5 * Math.random(),
+          z: b.z + (Math.random() - 0.5) * 8,
+          vy: 5,
+          size: 2.2,
+          life: 1.1,
+          color: PLUM,
+        });
+    });
+    for (const m of this.wonks) m.done();
   }
 
   private drawCars(
