@@ -2,7 +2,7 @@
 
 Picked on 2026-12-31, to be built in this order. Mark one off when it ships.
 
-1. **Floodgate** (building). Dig a valley with a finger and a real river goes
+1. ~~**Floodgate**~~ (1.0.0, 2026-12-31, `/floodgate`). Dig a valley with a finger and a real river goes
    where you let it. `docs/superpowers/specs/2026-12-31-floodgate-design.md`.
 2. **Gulp.** Start smaller than an ant and swallow things to grow: bugs, then
    buggies, then the Titanic, then planets, in one unbroken zoom. The things come

@@ -7,7 +7,7 @@ import {
   UnsignedByteType,
 } from "three";
 
-/** The two small pictures every shader reads its detail from. */
+/** The three small pictures every shader reads its detail from. */
 
 const N = 256;
 
@@ -140,5 +140,46 @@ export function rippleTexture(): DataTexture {
       data[i + 2] = byte(127.5 + at(x, y) * 127);
       data[i + 3] = byte((lace(x, y) * 0.62 + froth(x, y) * 0.38) * 255);
     }
+  return textureOf(data);
+}
+
+/**
+ * River stones of every size, none touching in rows. Red: how high the dome
+ * is. Green: its shade. Blue: its hue. Alpha: whether there is one.
+ */
+export function pebbleTexture(): DataTexture {
+  const roll = dice(0.433);
+  const data = new Uint8Array(N * N * 4);
+  for (let n = 0; n < 1500; n += 1) {
+    // Big ones first; the small ones fill the gaps.
+    const r = 2.2 + 9 * (1 - n / 1500) ** 3 * (0.6 + 0.4 * roll());
+    const [cx, cy, turn] = [roll() * N, roll() * N, roll() * Math.PI];
+    const flat = 0.62 + 0.3 * roll();
+    const [shade, hue] = [roll() * 255, roll() * 255];
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const at = (x: number, y: number) =>
+      (((Math.floor(cy) + y + N) % N) * N + ((Math.floor(cx) + x + N) % N)) * 4;
+    const R = Math.ceil(r);
+    const inIt = (x: number, y: number) =>
+      Math.hypot(x * c + y * s, (y * c - x * s) / flat) / r;
+    let isFree = true;
+    for (let y = -R; y <= R && isFree; y += 1)
+      for (let x = -R; x <= R; x += 1)
+        if (inIt(x, y) < 0.92 && data[at(x, y) + 3] > 60) {
+          isFree = false;
+          break;
+        }
+    if (!isFree) continue;
+    for (let y = -R; y <= R; y += 1)
+      for (let x = -R; x <= R; x += 1) {
+        const d = inIt(x, y);
+        if (d >= 1.05) continue;
+        const i = at(x, y);
+        data[i] = Math.sqrt(Math.max(0, 1 - d * d)) * 255;
+        data[i + 1] = shade;
+        data[i + 2] = hue;
+        data[i + 3] = Math.max(data[i + 3], Math.min(1, (1.05 - d) * 5) * 255);
+      }
+  }
   return textureOf(data);
 }

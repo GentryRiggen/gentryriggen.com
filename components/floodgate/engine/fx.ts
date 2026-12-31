@@ -13,11 +13,13 @@ import { FLOOR, HALF, N, worldOf } from "@/lib/floodgate/grid";
 import { heightAt, levelAt, waterAt } from "@/lib/floodgate/sim";
 import type { Field, Sea } from "@/lib/floodgate/types";
 import type { Shared } from "./glsl";
+import type { Land } from "./land";
 
 /** Spray, mist, dust, clods, steam, sparks: one draw for all of them. */
 
 const MOST = 1800;
-export type Speck = "mist" | "drop" | "clod" | "dust" | "spark" | "petal" | "steam";
+export type Speck =
+  "mist" | "drop" | "clod" | "dust" | "spark" | "petal" | "steam";
 const SHAPE: Readonly<Record<Speck, number>> = {
   mist: 0,
   drop: 1,
@@ -60,6 +62,12 @@ void main() {
   vC = tint;
   vec4 e = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * e;
+  // Mist is as deep as it is wide: a bank just before its middle mustn't
+  // slice it.
+  if (a.z < 0.5 || a.z > 5.5 || (a.z > 2.5 && a.z < 3.5)) {
+    vec4 q = projectionMatrix * vec4(e.xy, e.z + a.x * 0.9, 1.0);
+    gl_Position.z = q.z / q.w * gl_Position.w;
+  }
   // Which way it flies on the screen, and how long a streak that makes.
   vec3 run = mat3(modelViewMatrix) * vel;
   float fast = length(run.xy);
@@ -94,8 +102,8 @@ void main() {
     // Billows, worn thin as they go, lit from above.
     float puff = texture2D(tNoise, w * 0.1 + fract(vA.w * 0.11)).r;
     float thin = 1.0 - vA.y;
-    float body = 1.0 - smoothstep(0.1, 0.95, r + (puff - 0.45) * (1.0 + thin));
-    float much = vA.z < 0.5 ? 0.15 : vA.z > 5.5 ? 0.085 : 0.32;
+    float body = 1.0 - smoothstep(0.0, 0.95, r + (puff - 0.42) * (1.7 + thin));
+    float much = vA.z < 0.5 ? 0.15 : vA.z > 5.5 ? 0.05 : 0.32;
     alpha = body * much * smoothstep(0.0, 0.75, vA.y) * smoothstep(1.0, 0.88, vA.y) * vNear;
     c *= 0.95 - 0.28 * q.y + 0.6 * (puff - 0.5);
   } else if (vA.z < 1.5) {
@@ -447,13 +455,13 @@ export class Fx {
   /** Something good: gold for a find, blue for water that has come. */
   cheer(x: number, y: number, z: number, isFind: boolean): void {
     this.burst(
-      isFind ? 26 : 34,
+      isFind ? 18 : 14,
       {
         kind: "spark",
         x,
         y: y + 0.6,
         z,
-        size: 0.85,
+        size: 0.7,
         life: 1.5,
         color: isFind ? this.gold : this.blue,
         fall: 3,
@@ -467,7 +475,8 @@ export class Fx {
 
   /** The valley wakes: petals go up along the edge of the wave. */
   wake(f: Field, x: number, z: number, r: number): void {
-    const n = this.isCalm ? 2 : 7;
+    // A few, not a snowstorm.
+    const n = Math.random() < (this.isCalm ? 0.1 : 0.4) ? 1 : 0;
     for (let i = 0; i < n; i += 1) {
       const a = Math.random() * Math.PI * 2;
       const px = x + Math.cos(a) * r;
@@ -482,10 +491,10 @@ export class Fx {
         vy: rnd(4, 9),
         vz: rnd(-2, 2) + Math.sin(a) * 2,
         size: rnd(0.18, 0.34),
-        life: rnd(2, 3.6),
+        life: rnd(1.4, 2.2),
         color: this.leaf[Math.floor(Math.random() * 3)],
-        fall: 2.6,
-        drag: 1.1,
+        fall: 6,
+        drag: 0.9,
       });
     }
   }
@@ -512,9 +521,10 @@ export class Fx {
   }
 
   /** What the water and the lava do by themselves: a few places a frame. */
-  private wild(f: Field, sea: Sea | null): void {
+  private wild(f: Field, sea: Sea | null, land: Land): void {
     const { water, vx, vz, ground, lava, silt } = f;
-    const tries = this.isCalm ? 30 : 110;
+    // A flood throws it about.
+    const tries = (land.isFlood ? 420 : 160) * (this.isCalm ? 0.3 : 1);
     for (let n = 0; n < tries; n += 1) {
       const i = Math.floor(Math.random() * N * N);
       const cx = i % N;
@@ -523,10 +533,14 @@ export class Fx {
       const z = worldOf(cz);
       const w = water[i];
       if (w > 0.12) {
+        // Only where it breaks: a river that runs smooth throws no spray.
         const s = Math.hypot(vx[i], vz[i]);
-        if (s < 6 || Math.random() > (s - 5) / 11) continue;
+        const rough = land.isFlood
+          ? Math.max(land.rough(i), (s - 6) / 14)
+          : land.rough(i) * 0.5;
+        if (rough < 0.15 || Math.random() > rough) continue;
         const y = ground[i] + w;
-        const isMud = silt[i] / w > 0.05;
+        const isMud = silt[i] / w > 0.03 || land.isFlood;
         const color = isMud ? this.muddy : this.white;
         this.add({
           kind: "drop",
@@ -559,7 +573,7 @@ export class Fx {
       }
     }
     // Where it goes over the edge, mist comes up from below.
-    const edges = this.isCalm ? 5 : 16;
+    const edges = this.isCalm ? 3 : 8;
     for (let n = 0; n < edges; n += 1) {
       const side = Math.floor(Math.random() * 4);
       const name = (["north", "south", "west", "east"] as const)[side];
@@ -577,16 +591,17 @@ export class Fx {
       ];
       const speed = Math.max(0, vx[i] * wx + vz[i] * wz);
       const push = 1.2 + speed * 0.8;
+      // Thin and wide, and it drifts off along the foot of the block.
       this.add({
-        kind: "mist",
-        x: worldOf(cx) + wx * push + rnd(-1, 1),
-        y: FLOOR + rnd(-1, 2.5),
-        z: worldOf(cz) + wz * push + rnd(-1, 1),
-        vx: wx * rnd(0.4, 2.6),
-        vy: rnd(0.4, 2.2),
-        vz: wz * rnd(0.4, 2.6),
-        size: rnd(3, 7),
-        life: rnd(1.4, 2.6),
+        kind: "steam",
+        x: worldOf(cx) + wx * push + rnd(-3, 3),
+        y: FLOOR + rnd(-0.5, 3),
+        z: worldOf(cz) + wz * push + rnd(-3, 3),
+        vx: wx * rnd(0.5, 2.4) + wz * rnd(-2.6, 2.6),
+        vy: rnd(0.2, 1.2),
+        vz: wz * rnd(0.5, 2.4) + wx * rnd(-2.6, 2.6),
+        size: rnd(6, 12),
+        life: rnd(2, 3.6),
         color: this.white,
         grow: 1,
         drag: 0.6,
@@ -594,9 +609,9 @@ export class Fx {
     }
   }
 
-  update(dt: number, f: Field, sea: Sea | null): void {
+  update(dt: number, f: Field, sea: Sea | null, land: Land): void {
     if (dt <= 0) return;
-    this.wild(f, sea);
+    this.wild(f, sea, land);
     const { p, v, a, more } = this;
     for (let i = 0; i < MOST; i += 1) {
       const j = i * 3;

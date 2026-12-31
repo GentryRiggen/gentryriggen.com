@@ -133,7 +133,9 @@ vec3 stuffColor(int s, vec2 p2, vec4 big, vec4 mid, vec4 small) {
     c *= (0.75 + 0.7 * mid.r) * (0.75 + 0.5 * small.g) * mix(1.0, 0.36, joint);
   } else if (s == 4) {
     c *= 0.62 + 0.8 * small.g;
-    c = mix(c, uSand * 0.6, smoothstep(0.36, 0.12, small.a) * 0.35);
+    // Loose, with a stone here and there.
+    vec4 peb = texture2D(tPebble, p2 * 0.09);
+    c = mix(c, mix(uRock, uSand, peb.b) * (0.4 + 0.4 * peb.r), peb.a * step(0.72, peb.g) * 0.8);
   } else if (s == 1) {
     // Blown into long ripples, darker in the troughs.
     float blown = sin((p2.x * 0.35 + p2.y) * 3.1 + mid.r * 9.0 + big.g * 14.0);
@@ -167,9 +169,9 @@ void main() {
   vec4 tiny = near > 0.0 ? noiseOn(at, n0, 1.13) : vec4(0.5);
 
   // The sorts of ground meet in ragged edges, not along the cells.
-  vec2 g = onMap(at.xz) * float(CELLS) - 0.5 + (mid.rg - 0.5) * 2.4 + (small.gr - 0.5) * 1.3;
+  vec2 g = onMap(at.xz) * float(CELLS) - 0.5 + (mid.rg - 0.5) * 4.5 + (small.gr - 0.5) * 2.0;
   ivec2 i = ivec2(floor(g));
-  vec2 k = smoothstep(0.2, 0.8, g - vec2(i));
+  vec2 k = smoothstep(0.0, 1.0, g - vec2(i));
   vec3 c = vec3(0.0);
   float hill = 0.0;
   float sandy = 0.0;
@@ -197,22 +199,37 @@ void main() {
   if (bare > 0.004)
     c = mix(c, strata(at, n0, max(under, steep * 1.7), big, small), bare);
 
+  // A river's bed is stones, washed clean.
+  vec4 shore = texture2D(tFoam, onMap(p));
+  float bed = smoothstep(0.35, 0.8, shore.a) * smoothstep(0.02, 0.16, depth) * (1.0 - laid) * smoothstep(0.35, 0.6, n0.y);
+  float dome = 0.5;
+  if (bed > 0.0) {
+    vec4 peb = texture2D(tPebble, at.xz * 0.13);
+    vec4 far1 = texture2D(tPebble, at.zx * 0.047 + 0.3);
+    vec3 stone = mix(mix(uRock, vec3(0.42, 0.4, 0.36), 0.5), mix(uSand, uEarth, 0.3), peb.b) * (0.5 + 0.85 * peb.g);
+    stone = mix(mix(uSand, uEarth, 0.35) * 0.62, stone * (0.6 + 0.5 * peb.r), peb.a);
+    stone = mix(stone, mix(uRock, uSand, far1.b * 0.6) * (0.5 + 0.7 * far1.g) * (0.6 + 0.5 * far1.r), far1.a * smoothstep(0.55, 0.75, mid.r));
+    c = mix(c, stone, bed * mix(0.85, 0.5, smoothstep(0.5, 0.7, big.g)));
+    dome = mix(0.5, peb.r * peb.a, bed);
+  }
+
   // Grass, where the water has woken it.
   float green = m.b * (1.0 - isDug * 0.85) * (1.0 - steep * 0.75) * (1.0 - laid);
   green = smoothstep(0.08, 0.62, green + (mid.g - 0.5) * 0.45 * (1.0 - green));
   // On sand it comes up in patches, as on a dune.
   green *= mix(1.0, smoothstep(0.44, 0.6, mid.r * 0.6 + big.g * 0.4) * 0.75, sandy);
   vec3 grass = uGrass * mix(vec3(0.5, 0.62, 0.55), vec3(1.05, 1.0, 0.8), mid.r) * (0.66 + 0.5 * small.g);
-  grass = mix(grass, uGrass * vec3(1.35, 1.05, 0.6), smoothstep(0.55, 0.75, big.r) * 0.35);
+  grass = mix(grass, uGrass * vec3(1.3, 1.0, 0.7), smoothstep(0.55, 0.75, big.r) * 0.35);
   c = mix(c, grass, green);
   c *= 0.78 + 0.44 * tiny.b;
 
   // Wet earth is dark and shines a little.
-  float damp = max(m.g, wet);
+  // The bank drinks: a dark band just above the water.
+  float damp = max(max(m.g, wet), smoothstep(0.0, 0.3, shore.a));
   float dark = smoothstep(0.05, 0.75, damp + (small.r - 0.5) * 0.3);
-  c *= mix(1.0, mix(0.47, 0.72, green), dark);
+  c *= mix(1.0, mix(mix(0.47, 0.72, green), 0.92, bed), dark);
 
-  float bump = small.b * 0.028 + small.r * 0.05 + mid.r * 0.2 + tiny.g * 0.018 * near + laid * (1.0 - smoothstep(0.4, 0.9, small.a)) * 0.12;
+  float bump = small.b * 0.028 + small.r * 0.05 + mid.r * 0.2 + tiny.g * 0.018 * near + laid * (1.0 - smoothstep(0.4, 0.9, small.a)) * 0.12 + dome * 0.045;
   vec3 n = bumped(n0, vP, bump, 1.15 - 0.5 * green);
 
   vec4 relief = texture2D(tRelief, onMap(p));
@@ -239,7 +256,7 @@ void main() {
   c = mix(c, rings(c, p), smoothstep(0.55, 0.85, n0.y));
 
   // What the water over it takes away.
-  c *= through(depth * 1.9, m.a * wet);
+  c *= through(depth * 1.9, murkAt(p, m.a) * wet);
 
   // Lava: a skin of crust, torn where it moves.
   float over = smoothstep(0.02, 0.16, lava + (small.r - 0.5) * 0.1);
@@ -253,7 +270,8 @@ void main() {
     vec4 b = texture2D(tNoise, p * 0.075 - s * t2 * 0.55 + 0.43);
     vec4 q = mix(a, b, abs(t1 * 2.0 - 1.0));
     vec4 fine = texture2D(tNoise, p * 0.24 - s * t1 * 0.9);
-    float vein = max(smoothstep(0.62, 1.0, q.a), smoothstep(0.75, 1.0, fine.a) * 0.55);
+    // Some cracks have gone cold.
+    float vein = max(smoothstep(0.62, 1.0, q.a) * smoothstep(0.34, 0.6, q.r * 0.6 + fine.g * 0.4), smoothstep(0.8, 1.0, fine.a) * 0.24 * smoothstep(0.5, 0.7, q.g));
     float heat = clamp(vein * (0.75 + fast) + fast * smoothstep(0.35, 0.65, q.r) * 0.85 + smoothstep(0.62, 0.8, q.g) * 0.35, 0.0, 1.3);
     // The rim cools first.
     heat *= smoothstep(0.02, 0.35, lava);
@@ -317,7 +335,8 @@ void main() {
   // Only the band of stones is lumpy; earth crumbles and rock has edges.
   float lumps = smoothstep(3.4, 3.8, under) * (1.0 - smoothstep(4.8, 5.4, under));
   float rough = small.b * 0.05 + big.r * 0.2 + tiny.g * 0.03 + small.r * 0.06;
-  rough += lumps * (1.0 - smoothstep(0.35, 0.95, small.a)) * 0.13;
+  vec4 peb = pebbles(vP, n0);
+  rough += lumps * peb.r * peb.a * 0.05;
   vec3 n = bumped(n0, vP, rough, 1.1);
   // A cut face is lit by the studio: the sun from its side, a lamp from yours.
   vec3 eye = normalize(cameraPosition - vP);

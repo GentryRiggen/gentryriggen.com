@@ -212,7 +212,7 @@ export const VOLCANO: Valley = {
     // go. Clue: stones in a ring, all looking in.
     { id: "stonehead", x: 28, z: 14, y: 5.8, r: 2.2, yaw: 0.6 },
     // On the beach on the left. Clue: four palms in an X with bare sand between.
-    { id: "treasure", x: -41, z: 18, y: -0.6, r: 1.5, yaw: 0.2 },
+    { id: "treasure", x: -40, z: 15, y: 1, r: 1.5, yaw: 0.2 },
   ],
   things: [
     { kind: "lighthouse", x: 49, z: 44 },
@@ -228,10 +228,10 @@ export const VOLCANO: Valley = {
     { kind: "boulder", x: 30.2, z: 12, size: 0.6 },
     { kind: "boulder", x: 30.4, z: 15.4, size: 0.6 },
     { kind: "boulder", x: 27.4, z: 16.8, size: 0.6 },
-    { kind: "palm", x: -43, z: 15.6 },
-    { kind: "palm", x: -38.6, z: 16 },
-    { kind: "palm", x: -43, z: 20.6 },
-    { kind: "palm", x: -38.8, z: 20.4 },
+    { kind: "palm", x: -42, z: 12.6 },
+    { kind: "palm", x: -37.6, z: 13 },
+    { kind: "palm", x: -42, z: 17.6 },
+    { kind: "palm", x: -37.8, z: 17.4 },
     { kind: "rowboat", x: -14, z: 34, yaw: 0.5 },
     ...grove(["palm", "bush"], 14, 24, 5, 4, 3),
     ...grove(["palm"], -14, 8, 6, 5, 4),

@@ -193,9 +193,6 @@ export class Hands {
     this.stop();
     this.down.clear();
   }
-  get isBusy(): boolean {
-    return this.down.size > 0;
-  }
 
   dispose(): void {
     this.drop();

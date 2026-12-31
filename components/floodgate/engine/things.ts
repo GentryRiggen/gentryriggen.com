@@ -20,7 +20,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { HALF, FLOOR } from "@/lib/floodgate/grid";
-import { heightAt } from "@/lib/floodgate/sim";
+import { heightAt, levelAt, waterAt } from "@/lib/floodgate/sim";
 import { pivotOf } from "@/lib/floodgate/things";
 import type { Gate, Session, Thing, ThingId } from "@/lib/floodgate/types";
 import { FIELD, LIGHT, MOST_GOALS, TAIL, type Shared } from "./glsl";
@@ -117,6 +117,9 @@ interface GoalView {
   drawn: string;
 }
 
+/** How far its middle rides over the water, in its own half length. */
+const SUB_RIDES = 0.12;
+
 export class Things {
   readonly group = new Group();
   /** What throws a shadow is drawn once more from the sun. */
@@ -134,6 +137,7 @@ export class Things {
   private lift = 0;
   private lifted = 0;
   private isShaded = true;
+  private time = 0;
 
   constructor(private readonly u: Shared) {
     const depth = new DepthTexture(SHADE, SHADE, UnsignedIntType);
@@ -175,7 +179,7 @@ export class Things {
     this.clear();
     const { valley, field } = s;
     for (const g of s.goals) {
-      const { drawn, x, z } = g.goal;
+      const { drawn, x, z, r } = g.goal;
       const m = models.goal(drawn);
       const y = heightAt(field, x, z);
       const isLamp = drawn === "lamp";
@@ -195,6 +199,8 @@ export class Things {
         drawn,
       });
       still.position.set(x, y, z);
+      // Built to one size; each valley says how wide its own is.
+      still.scale.setScalar(r / m.r);
     }
     for (const f of s.finds) {
       const { id, x, y, z, r, yaw } = f.find;
@@ -202,6 +208,7 @@ export class Things {
       mesh.position.set(x, y, z);
       mesh.rotation.y = yaw;
       mesh.scale.setScalar(r);
+      mesh.geometry.computeBoundingBox();
       this.finds.push(mesh);
     }
     const g = models.gate();
@@ -303,10 +310,34 @@ export class Things {
     for (let i = s.goals.length; i < MOST_GOALS; i += 1)
       this.u.uGoals.value[i].w = 0;
 
+    this.settle(s, dt, isCalm);
+
     if (this.door) {
       this.lifted += (LIFTS[s.gate] - this.lifted) * (1 - Math.exp(-dt * 4));
       this.door.position.y = this.doorAt + this.lifted * this.lift;
     }
+  }
+
+  /** Dug right under, a find comes down with the ground. A found submarine
+   * comes up, or nobody would see it under the sea. */
+  private settle(s: Session, dt: number, isCalm: boolean): void {
+    this.time += dt;
+    s.finds.forEach(({ find, isFound }, i) => {
+      const { x, z, r } = find;
+      const mesh = this.finds[i];
+      const isAfloat =
+        find.id === "submarine" && isFound && waterAt(s.field, x, z) > 1;
+      const foot = (mesh.geometry.boundingBox?.min.y ?? 0) * r;
+      const y = isAfloat
+        ? levelAt(s.field, x, z) + SUB_RIDES * r
+        : Math.min(find.y, heightAt(s.field, x, z) - foot);
+      const k = 1 - Math.exp(-dt * (isAfloat ? 1.3 : 7));
+      mesh.position.y += (y - mesh.position.y) * k;
+      if (find.id !== "submarine") return;
+      const rock = isAfloat && !isCalm ? 0.05 : 0;
+      mesh.rotation.x = Math.sin(this.time * 1.1) * rock;
+      mesh.rotation.z = Math.sin(this.time * 0.8 + 1) * rock;
+    });
   }
 
   drawShade(r: WebGLRenderer): void {
@@ -324,9 +355,10 @@ export class Things {
     this.isShaded = is;
   }
 
-  /** Where a find lies, a goal stands: for the sparkles. */
-  goalY(i: number): number {
-    return this.goals[i]?.y ?? FLOOR;
+  /** So far up a goal, whatever size it is drawn: where a fountain springs. */
+  goalY(i: number, up: number): number {
+    const g = this.goals[i];
+    return g ? g.y + up * g.still.scale.y : FLOOR;
   }
 
   private clear(): void {

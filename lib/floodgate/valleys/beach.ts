@@ -169,8 +169,9 @@ export const BEACH: Valley = {
     },
   ],
   finds: [
-    // Off the beach. Clue: a post stands in the shallows with nothing on it.
-    { id: "anchor", x: -6, z: 34, y: -4.4, r: 2, yaw: 0.4 },
+    // Low on the beach, still above the sea, or its hole would fill and hide
+    // it. Clue: a post stands on the bare sand with nothing tied to it.
+    { id: "anchor", x: -6, z: 16, y: 0.4, r: 1.8, yaw: 0.4 },
     // In the beach at the right. Clue: stones in two rows, like ribs.
     { id: "whale", x: 30, z: 11, y: -0.2, r: 3.4, yaw: 0.3 },
     // In the dune by the gap. Clue: a rowboat lies up there, far from any water.
@@ -185,7 +186,7 @@ export const BEACH: Valley = {
     { kind: "beachhut", x: -8.4, z: 6.6, yaw: 0.05 },
     { kind: "beachhut", x: -4.8, z: 7, yaw: 0 },
     { kind: "jetty", x: -12, z: 24, yaw: 0 },
-    { kind: "signpost", x: -6, z: 33 },
+    { kind: "signpost", x: -6, z: 18.6 },
     { kind: "rowboat", x: 7.5, z: -27, yaw: 0.8 },
     { kind: "rowboat", x: -18, z: 14, yaw: 0.3 },
     { kind: "boulder", x: 27, z: 8.6, size: 0.45 },

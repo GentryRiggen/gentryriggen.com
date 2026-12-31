@@ -74,7 +74,7 @@ if (isOn("valleys")) {
   const page = await stage(1200, 750);
   for (const id of ["creek", "canyon", "volcano", "beach"]) {
     await open(page, id);
-    await run(page, 45, 6);
+    await run(page, 45);
     await page.evaluate(() => window.__floodgate.engine().lookAt(0, 2, 0.74));
     await shoot(page, `${ART}/${id}.webp`, 960, 600);
   }
@@ -88,6 +88,8 @@ if (isOn("finds")) {
     const finds = await page.evaluate(() =>
       window.__floodgate.engine().session.valley.finds.map((f) => f.id)
     );
+    // The submarine comes last: the water has to run on for it.
+    finds.sort((a, b) => (a === "submarine") - (b === "submarine"));
     for (const find of finds) {
       await page.evaluate((id) => {
         const e = window.__floodgate.engine();
@@ -102,6 +104,15 @@ if (isOn("finds")) {
           ground[i] = Math.min(first[i], pit);
           if (off < find.r * 2) water[i] = 0;
         }
+        // Nothing fallen in over it.
+        for (const t of e.session.things)
+          if (
+            ["palm", "pine", "signpost"].includes(t.kind) &&
+            Math.hypot(t.x - find.x, t.z - find.z) < find.r * 4
+          )
+            t.state = "gone";
+        // The submarine shows itself on the sea.
+        if (id === "submarine") e.skip(9);
         e.lookAt(find.x, find.z, (find.r * 6.4) / 172);
       }, find);
       await shoot(page, `${ART}/find-${find}.webp`, 480, 360);
@@ -113,7 +124,7 @@ if (isOn("finds")) {
 if (isOn("cards")) {
   const page = await stage(1600, 1000);
   await open(page, "creek");
-  await run(page, 50, 5);
+  await run(page, 50);
   await page.evaluate(() => window.__floodgate.engine().lookAt(3, 16, 0.5));
   await shoot(page, "public/game-covers/v1/floodgate.webp", 960, 600);
   await shoot(page, "public/home/games/floodgate.jpg", 1228, 768, 82);

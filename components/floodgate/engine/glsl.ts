@@ -29,6 +29,7 @@ export function makeShared() {
     tFoam: v<unknown>(null),
     tNoise: v<unknown>(null),
     tRip: v<unknown>(null),
+    tPebble: v<unknown>(null),
     tShade: v<unknown>(null),
     uShadeM: v(new Matrix4()),
     uSun: v(new Vector3(0.5, 0.6, 0.4)),
@@ -91,7 +92,7 @@ export function dress(u: Shared, look: Look): void {
     const grey = c.r * 0.25 + c.g * 0.65 + c.b * 0.1;
     c.lerp(new Color(grey * 1.08, grey, grey * 0.82), much);
   };
-  calm(u.uGrass.value, 0.2);
+  calm(u.uGrass.value, 0.34);
   calm(u.uDry.value, 0.24);
   u.uDry.value.multiply(new Color(1.07, 0.96, 0.86));
   calm(u.uRock.value, 0.3);
@@ -171,6 +172,7 @@ vec2 cornerOf(ivec2 c) {
 export const LIGHT = /* glsl */ `
 uniform float uLively;
 uniform sampler2D tRelief;
+uniform sampler2D tFoam;
 uniform sampler2D tNoise;
 uniform sampler2D tRip;
 uniform highp sampler2DShadow tShade;
@@ -210,17 +212,21 @@ vec3 skyLight(vec3 n) { return mix(uBounce, uSkyA, n.y * 0.5 + 0.5); }
 vec3 skySeen(vec3 r) {
   float up = max(r.y, 0.0);
   vec3 c = mix(uSkyLow, uSkyTop, smoothstep(0.0, 0.75, up)) * (0.55 + 0.5 * up);
-  vec2 s = r.xz / max(0.15, r.y);
+  // A long soft lamp overhead: no edge to it, or it would lie on the sea
+  // like a plate.
+  vec2 s = r.xz / max(0.2, r.y);
   vec2 a = vec2(dot(s, vec2(0.8, 0.6)), dot(s, vec2(-0.6, 0.8)));
-  float lamp = smoothstep(0.42, 0.3, abs(a.x + 0.9)) * smoothstep(2.4, 1.6, abs(a.y));
-  return c + uSkyLow * lamp * 0.55;
+  return c + uSkyLow * 0.2 * hump((a.x + 0.9) * 0.8) * hump(a.y * 0.35);
 }
+
+/** How brown the water is: its own silt, and what a flood brings. */
+float murkAt(vec2 p, float silt) { return clamp(max(silt, smoothstep(0.02, 0.5, texture2D(tFoam, onMap(p)).g)), 0.0, 1.0); }
 
 /** What is lost of each colour going down through the water. */
 vec3 through(float depth, float murk) {
-  vec3 clear = (vec3(1.0) - uShallow * 0.92) * vec3(0.62, 0.3, 0.26) + 0.02;
+  vec3 clear = (vec3(1.0) - uShallow * 0.92) * vec3(1.15, 0.22, 0.2) + vec3(0.12, 0.01, 0.015);
   vec3 mud = vec3(0.9, 1.5, 2.4);
-  return exp(-depth * mix(clear, mud, murk));
+  return exp(-depth * mix(clear, mud, murk) - depth * depth * 0.1);
 }
 vec3 murkColor() { return mix(uEarth, uSand, 0.42) * 0.62; }
 
@@ -231,7 +237,7 @@ float caustic(vec2 p, float depth) {
   float b = texture2D(tNoise, q * 1.27 - vec2(uTime * 0.017, uTime * -0.02) + 0.37).a;
   float net = min(a, b);
   float patch1 = texture2D(tNoise, p * 0.021 + uTime * 0.003).r;
-  return net * net * 1.5 * smoothstep(0.3, 0.65, patch1) * smoothstep(0.05, 0.6, depth) * exp(-depth * 0.4);
+  return net * net * 2.3 * smoothstep(0.3, 0.65, patch1) * smoothstep(0.03, 0.3, depth) * exp(-depth * 0.4);
 }
 
 /** The ring under the finger and round the thirsty places. */
@@ -274,6 +280,13 @@ export const TAIL = /* glsl */ `
  * ones: `under` is how far below the first ground a place is.
  */
 export const STRATA = /* glsl */ `
+uniform sampler2D tPebble;
+/** Round stones on whichever way a place faces: dome, shade, hue, is there. */
+vec4 pebbles(vec3 p, vec3 n) {
+  vec3 w = abs(n);
+  vec2 q = w.y > 0.7 ? p.xz : w.x > w.z ? p.zy : p.xy;
+  return texture2D(tPebble, q * 0.105);
+}
 vec3 strata(vec3 p, vec3 n, float under, vec4 big, vec4 small) {
   // Seen from the side: along, and up.
   float lie = p.y + 1.1 * sin(p.x * 0.045 + 0.6) + 0.9 * sin(p.z * 0.052 + p.x * 0.02) + (big.r - 0.5) * 1.6;
@@ -282,12 +295,13 @@ vec3 strata(vec3 p, vec3 n, float under, vec4 big, vec4 small) {
   vec3 clay = mix(uEarth, uSand, 0.55) * vec3(1.02, 0.9, 0.8);
   vec3 c = mix(humus, earth, smoothstep(0.12, 0.55, under + (small.r - 0.5) * 0.4));
   // Roots and pebbles in the earth.
-  float pebble = smoothstep(0.32, 0.1, small.a) * smoothstep(0.52, 0.66, big.r);
-  c = mix(c, mix(uRock, uSand, 0.4) * (0.7 + 0.6 * small.g), pebble * 0.75 * smoothstep(0.3, 0.8, under));
+  vec4 peb = pebbles(p, n);
+  float few = smoothstep(0.5, 0.62, big.r) * step(0.45, peb.g);
+  c = mix(c, mix(uRock, uSand, peb.b) * (0.5 + 0.45 * peb.r), peb.a * few * 0.7 * smoothstep(0.3, 0.8, under));
   float u = under + (big.g - 0.5) * 1.3;
   c = mix(c, clay * (0.85 + 0.3 * small.r), smoothstep(2.2, 2.45, u));
-  // A band of round stones, packed.
-  vec3 stone = mix(uRock, uSand, small.g * 0.5) * (0.55 + 0.9 * smoothstep(0.75, 0.15, small.a));
+  // A band of small round stones, loose in the clay.
+  vec3 stone = mix(clay * 0.8, mix(uRock, uSand, peb.g) * (0.62 + 0.5 * peb.r), peb.a * 0.7);
   float gravel = smoothstep(3.5, 3.7, u) * (1.0 - smoothstep(4.9, 5.1, u));
   c = mix(c, stone, gravel);
   // Then rock, in beds: some hard and pale, some thin and dark.

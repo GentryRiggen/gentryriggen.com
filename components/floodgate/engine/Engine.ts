@@ -37,7 +37,7 @@ import { Grass } from "./grass";
 import { gridGeometry, Ground } from "./ground";
 import { Hands } from "./hands";
 import { Land } from "./land";
-import { noiseTexture, rippleTexture } from "./noise";
+import { noiseTexture, pebbleTexture, rippleTexture } from "./noise";
 import { Post } from "./post";
 import { Studio } from "./studio";
 import { Things } from "./things";
@@ -59,6 +59,8 @@ export interface Had {
 const STEP = 1 / 60;
 /** Slower than this and time itself slows, so nothing is ever skipped. */
 const MOST_STEPS = 2;
+/** How many steps back the water still shows what it did. */
+const SKIP_SEEN = 900;
 const TOOL_COLORS: Readonly<Record<Tool, number>> = {
   dig: 0xffe2a8,
   pile: 0xffc27a,
@@ -123,8 +125,10 @@ export class Engine {
     const rip = rippleTexture();
     this.u.tNoise.value = noise;
     this.u.tRip.value = rip;
+    const pebble = pebbleTexture();
+    this.u.tPebble.value = pebble;
     const grid = gridGeometry();
-    this.gone.push(noise, rip, grid.fine, grid.coarse);
+    this.gone.push(noise, rip, pebble, grid.fine, grid.coarse);
     this.land = new Land(this.u);
     this.ground = new Ground(this.u, grid);
     this.water = new WaterView(this.u, grid);
@@ -208,6 +212,11 @@ export class Engine {
         if (i % 8 === 0 && j % 8 === 0)
           skyline.push(new Vector3(x, FLOOR - 1, z));
       }
+    // The gate stands on the far edge, taller than any tree.
+    const { gate } = s.valley;
+    skyline.push(
+      new Vector3(gate.x, levelAt(s.field, gate.x, gate.z) + 8, gate.z)
+    );
     this.eye.open(s.valley, skyline);
     this.u.uWave.value.w = 0;
     this.u.uRing.value.w = 0;
@@ -456,7 +465,15 @@ export class Engine {
   /** Runs the rules on without drawing, for tests. */
   skip(seconds: number): void {
     const n = Math.round(seconds / STEP);
-    for (let i = 0; i < n; i += 1) this.step();
+    for (let i = 0; i < n; i += 1) {
+      this.step();
+      // The foam and the mud of the last while go on too.
+      if (n - i > SKIP_SEEN || i % 3) continue;
+      const { session: s } = this;
+      this.land.watch(s);
+      this.land.take(s.field);
+      this.land.draw(this.renderer, STEP * 3);
+    }
   }
 
   private quick = STEP;
@@ -521,7 +538,7 @@ export class Engine {
     }
     s.goals.forEach((g, i) => {
       if (g.isDone && g.goal.drawn === "fountain")
-        this.fx.fountain(g.goal.x, this.things.goalY(i) + 2.6, g.goal.z);
+        this.fx.fountain(g.goal.x, this.things.goalY(i, 2.6), g.goal.z);
     });
 
     eye.update(dt, this.show, this.isHeld, (x, z) =>
@@ -531,7 +548,8 @@ export class Engine {
     this.ground.setCoarse(isFar);
     this.water.setCoarse(isFar);
     this.things.update(s, dt, this.calm);
-    this.fx.update(ran, f, s.valley.sea);
+    this.fx.update(ran, f, s.valley.sea, this.land);
+    this.land.watch(s);
     this.land.take(f);
 
     r.info.reset();

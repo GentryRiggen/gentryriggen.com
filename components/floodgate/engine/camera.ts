@@ -14,6 +14,8 @@ const HIGH = 1.36;
 const NEAREST = 20;
 /** Room for the title above and the tools below, in CSS pixels. */
 const ABOVE = 58;
+/** On a phone on its side the buttons above are as tall as ever. */
+const LEAST_ABOVE = 50;
 const BELOW = 98;
 
 const V = new Vector3();
@@ -74,8 +76,7 @@ export class Eye {
   /** The whole block, between the bars, whatever the shape of the screen. */
   private fit(): void {
     const { h, home, camera: c } = this;
-
-    const above = Math.min(ABOVE, h * 0.12);
+    const above = Math.min(ABOVE, Math.max(LEAST_ABOVE, h * 0.12));
     const below = Math.min(BELOW, h * 0.18);
     const tall = (h - above - below) / h;
     const see = (far: number) => {
@@ -129,10 +130,6 @@ export class Eye {
     want.pitch = MathUtils.clamp(want.pitch + pitch, LOW, HIGH);
     this.spin = this.isCalm ? 0 : yaw;
   }
-  /** Held still, or let go: `isHeld` stops what was left of a flick. */
-  still(): void {
-    this.spin = 0;
-  }
 
   /** `by` under 1 comes nearer, towards `x`, `z`. */
   zoom(by: number, x?: number, z?: number): void {
@@ -146,11 +143,7 @@ export class Eye {
     }
     this.keepIn();
   }
-  slideBy(x: number, z: number): void {
-    this.want.x += x;
-    this.want.z += z;
-    this.keepIn();
-  }
+
   /** The further off, the nearer the middle it looks. */
   private keepIn(): void {
     const { want, home } = this;
