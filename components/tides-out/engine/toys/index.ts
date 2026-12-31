@@ -23,6 +23,8 @@ import {
   sofa,
   toilet,
 } from "./oddments";
+import { arch, cannon, goal, hoop, lanes, trampoline } from "./stunts";
+import { box, jobboard, sign, ufo } from "./wonders";
 
 export type { ToyModel } from "./spec";
 
@@ -47,4 +49,15 @@ export const buildToy: BuildToys = {
   sofa,
   ball: beachball,
 };
-export const buildFun: Partial<BuildFun> = {};
+export const buildFun: BuildFun = {
+  trampoline,
+  hoop,
+  cannon,
+  lanes,
+  goal,
+  arch,
+  box,
+  sign,
+  jobboard,
+  ufo,
+};

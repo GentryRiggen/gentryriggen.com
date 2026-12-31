@@ -1,5 +1,11 @@
-import { BufferAttribute, BufferGeometry, ExtrudeGeometry, Shape } from "three";
-import type { Vector3 } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CylinderGeometry,
+  ExtrudeGeometry,
+  Shape,
+  Vector3,
+} from "three";
 import { TOYS } from "@/lib/tides-out/toys";
 import type { ToyId } from "@/lib/tides-out/cars";
 import { bend, crease, Sculpt, type At, type Finish } from "../models/kit";
@@ -237,3 +243,61 @@ export function patch(
   }
   return g;
 }
+
+/** A stunt thing: what is lit by the sun, and what glows by itself. */
+export function fun(
+  build: (s: Sculpt, glow: Sculpt) => void,
+  look: Finish = {},
+  /** It hangs in the air: no ground to darken what is under y = 0. */
+  isHung = false
+): () => ToyModel {
+  return () => {
+    const s = new Sculpt();
+    const glow = new Sculpt();
+    const up = isHung ? LIFT : 0;
+    s.within([0, up, 0], [0, 0, 0], () => build(s, glow));
+    const body = s.done({
+      cell: 0.6,
+      grain: 0.08,
+      shade: [0.4, 0.34, 0.38],
+      ...look,
+    });
+    body.translate(0, -up, 0);
+    body.computeBoundingSphere();
+    return glow.triangles ? { body, glow: glow.bare() } : { body };
+  };
+}
+
+/** A thin cord from one place to another, three-sided: nets and strings. */
+export function cord(
+  s: Sculpt,
+  from: At,
+  to: At,
+  r: number,
+  paint: number
+): void {
+  const d = to.map((x, i) => x - from[i]);
+  const long = Math.hypot(...d);
+  const up = new Vector3(d[0], d[1], d[2]).divideScalar(long);
+  s.stand(
+    new CylinderGeometry(r, r, long, 3, 1, true),
+    paint,
+    [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2],
+    up
+  );
+}
+
+/** `outline` seen from +z, `wide` across z. */
+export const wedge = (
+  outline: Shape | readonly Spot[],
+  wide: number,
+  bevel = 0.1
+) => slab(outline, wide, bevel).rotateY(-Math.PI / 2);
+
+/** A star wrapped round a drum of radius `r` standing along y, at angle 0. */
+export const starOn = (r: number, size: number, thick = 0.3) =>
+  mould(slab(starShape(size), thick, 0), (v) => {
+    const a = -v.z / r;
+    const out = r + v.x + thick * 0.3;
+    v.set(Math.cos(a) * out, v.y, -Math.sin(a) * out);
+  });
