@@ -21,6 +21,15 @@ import {
 } from "./openplay";
 import { OPEN_EDGE } from "./regions";
 import { FULL, HOLE_R } from "./seas";
+import {
+  newWonk,
+  stepWonk,
+  WONKS,
+  type WonkEvent,
+  type WonkId,
+  type WonkStart,
+  type WonkState,
+} from "./wonk";
 import { CANYON_HALF, CANYON_L, canyonMid, DRIFT, type World } from "./world";
 
 /**
@@ -107,6 +116,8 @@ export interface Run {
 
 export type SessionEvent =
   | DriveEvent
+  | WonkEvent
+  | WonkStart
   | {
       kind: "pearl";
       worth: number;
@@ -155,6 +166,8 @@ export interface Session {
   atPost: JobKind | null;
   /** All that goes on in the open sea bed. */
   play: Play | null;
+  /** What the car is instead of a car, for now. */
+  wonk: WonkState | null;
   t: number;
   roll: Dice;
 }
@@ -192,6 +205,7 @@ export function newSession(
     ping: { x: 0, z: 0, r: -1 },
     atPost: null,
     play: null,
+    wonk: null,
     t: 0,
     roll,
   };
@@ -534,6 +548,25 @@ export const tideAt = (t: number, limit: number) =>
 export const waveV = (sea: number, t: number) =>
   37 + sea * 2 + (8 + sea * 1.1) * smooth(0, 45, t);
 
+const sceneOf = (s: Session, input: DriveInput, stats: Stats) => ({
+  d: s.drive,
+  input,
+  stats,
+  track: s.world,
+  play: s.play,
+  level: s.level,
+  roll: s.roll,
+});
+/** Makes her something else, for a while or till told; null, a car again. */
+export function setWonk(s: Session, id: WonkId | null, lasts?: number): void {
+  if (s.wonk)
+    WONKS[s.wonk.id].end?.(
+      sceneOf(s, { yaw: s.drive.yaw, gas: 0, isTurbo: false }, s.stats),
+      s.wonk
+    );
+  s.wonk = id ? newWonk(id, lasts) : null;
+}
+
 export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
   const events: SessionEvent[] = [];
   const { world: w, run } = s;
@@ -556,14 +589,18 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
   } else if (run) run.t += STEP;
 
   const stats = statsNow(s.play, s.stats);
-  const driven = stepDrive(
-    s.drive,
-    isWaiting ? { yaw: s.drive.yaw, gas: 0, isTurbo: false } : input,
-    stats,
-    w,
-    s.level
+  const asked = isWaiting
+    ? { yaw: s.drive.yaw, gas: 0, isTurbo: false }
+    : input;
+  const moved = s.wonk
+    ? stepWonk(sceneOf(s, asked, stats), s.wonk)
+    : stepDrive(s.drive, asked, stats, w, s.level);
+  events.push(...moved);
+  if (moved.some((e) => e.kind === "wonkoff")) s.wonk = null;
+  const driven = moved.filter(
+    (e): e is DriveEvent =>
+      e.kind !== "wonk" && e.kind !== "wonkon" && e.kind !== "wonkoff"
   );
-  events.push(...driven);
   if (run?.phase === "over") return events;
   collect(s, stats, events);
   if (!isWaiting) ping(s, input.isPing === true, events);
