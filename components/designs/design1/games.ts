@@ -44,7 +44,7 @@ export const GAMES: readonly Game[] = [
     command: "tides-out",
     aliases: ["buggy", "tide", "plug"],
     blurb:
-      "Tide's Out: pull the ocean's plug, then race a beach buggy across the bottom of the sea 🏁",
+      "Tide's Out: pull the ocean's plug, then drive anything from a beach buggy to a toilet across the bottom of the sea 🏁",
     launch: "Pulling the plug...",
     help: "Drain the sea and drive on the bottom",
   },
