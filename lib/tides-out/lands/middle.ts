@@ -5,8 +5,8 @@ import { makePlace } from "./place";
 import type { Land, LandRun, Put, Way } from "./types";
 
 /**
- * The Middle of Everywhere: a round island in the middle of space, with every
- * world hanging about it. Take a jump off the edge and she flies to the one
+ * The Middle of Everywhere: the plug she pulled out of the sea, afloat in space
+ * on the end of its chain, with every world hanging about it. Take a jump off the edge and she flies to the one
  * it points at. One that is still asleep is as bouncy as a balloon.
  */
 export const ISLAND_R = 104;
@@ -43,7 +43,8 @@ const JUMP = { long: 26, wide: 17, high: 9 };
 export const awakeKey = (to: Way): string => `awake-${to}`;
 
 const ASLEEP = "Boing! That one is fast asleep. Win a few more flags first.";
-const LINE = "The Middle of Everywhere! Pick a planet, and jump.";
+const LINE = "The Middle of Everywhere! Look, it is the plug you pulled out.";
+const HOW = "Pick a planet, and jump at it!";
 const DUCK = "Yes, that is a rubber duck. No, nobody knows why.";
 
 export const middle: Land = {
@@ -51,11 +52,11 @@ export const middle: Land = {
   name: "The Middle of Everywhere",
   line: LINE,
   weight: 0.7,
-  says: [ASLEEP, DUCK],
+  says: [ASLEEP, DUCK, HOW],
   levels: [],
   world(seed) {
     const roll = dice(seed);
-    const things: Put[] = [{ id: "post", x: 0, z: 0, r: 5, h: 40 }];
+    const things: Put[] = [{ id: "ring", x: 0, z: 0, r: 7, h: 40 }];
     PLANETS.forEach((_, i) => {
       const { a } = planetAt(i);
       for (const side of [-1, 1])
@@ -119,6 +120,7 @@ function float({ q, d, world, say }: LandRun): void {
   duck.yaw = a + TURN / 4;
   duck.roll = 0.18 * Math.sin(q.t * 1.1);
   if (Math.hypot(d.x - duck.x, d.z - duck.z) < 40) say(DUCK);
+  if (q.t > 5 && q.hasMoved) say(HOW);
 }
 
 /** Off a jump: along to the planet, or to it and back. */
