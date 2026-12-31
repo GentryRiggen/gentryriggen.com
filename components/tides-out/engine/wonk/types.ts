@@ -36,7 +36,8 @@ export interface WonkView {
 }
 /** Set afresh to nothing before each update. */
 export interface WonkPose {
-  /** World lengths over where she would be drawn. */
+  /** World lengths over where she would be drawn (on a loop: away from the
+   *  track). */
   up: number;
   pitch: number;
   roll: number;
@@ -47,6 +48,9 @@ export interface WonkPose {
   sz: number;
   /** The camera this much further off and up, for something big. */
   back: number;
+  /** Keep this much under her in the picture too: whoever is running about
+   *  down there, waiting to catch her. */
+  below: number;
   /** To read, not to set: how many times the buggy she is just now (0.45
    *  to 3.4: boxes make her giant or tiny). Scale what you draw by it. */
   readonly size: number;

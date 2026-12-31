@@ -10,7 +10,7 @@ import { GAP, GAP_S, playEffect } from "./effects";
 import { type Key, kitOf } from "./kit";
 import { createMotor, type Motor } from "./motor";
 import { THEMES } from "./tunes";
-import type { Mood, SoundId, TideSound } from "./types";
+import type { Mood, TideSound } from "./types";
 import { wonkEffect, wonkGap } from "./wonk";
 
 /** How loud the effects are, beside the band. */

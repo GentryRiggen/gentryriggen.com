@@ -1051,13 +1051,13 @@ export class Engine {
   }
   /** A big soft cloud: something went in, and something else comes out. */
   private poof(x: number, y: number, z: number): void {
-    const size = 5 + 2 * this.car.size;
+    const size = 2.6 + 1.6 * this.car.size;
     for (const color of [WHITE, POOF])
       this.specks.burst(
-        color === WHITE ? 16 : 9,
-        { kind: "blob", x, y, z, size, life: 0.55, grow: 0.8, color },
-        20,
-        9
+        color === WHITE ? 22 : 14,
+        { kind: "blob", x, y, z, size, life: 0.6, grow: 0.9, color },
+        27,
+        15
       );
     this.party(x, y, z, 25);
   }
@@ -1166,10 +1166,15 @@ export class Engine {
       const room = Math.min((w - panel.w) * 0.94, (h - panel.h) * 1.15) / h;
       fov = 40;
       const far =
-        (this.car.reach * this.car.size ** 0.8 + 0.8) /
+        (this.car.reach *
+          this.car.size ** 0.8 *
+          (this.session.wonk ? 1.42 : 1) +
+          this.wonky.up * 0.3 +
+          0.8) /
         (Math.tan((fov * Math.PI) / 360) * room);
       const a = this.spin + (this.isCalm ? 0 : 0.25 * Math.sin(this.t * 0.22));
-      const mid = d.y + this.car.tall * this.car.size * 0.48;
+      const mid =
+        d.y + this.car.tall * this.car.size * 0.48 + this.wonky.up * 0.5;
       EYE.set(
         d.x + Math.cos(d.yaw + a) * far * 0.97,
         mid + far * 0.2,
@@ -1201,8 +1206,9 @@ export class Engine {
       let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55)) * big;
       let up = (11.5 + tall * 5) * big;
       const held = this.wonky.up;
-      far += held * 0.75 + this.wonky.back;
-      up += held * 0.45 + this.wonky.back * 0.62;
+      const { back, below } = this.wonky;
+      far += held * 0.75 + back + below * 0.7;
+      up += held * 0.45 + back * 0.62 + below * 0.1;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);
@@ -1215,7 +1221,7 @@ export class Engine {
       const y = down ? world.ground(22, 0) : d.y;
       EYE.set(d.x - c * far, y + up, d.z - si * far);
       EYE.y = Math.max(EYE.y, world.ground(EYE.x, EYE.z) + 4.5, s.level + 4);
-      AT.set(d.x + c * 12, y + 3.4 + held * 0.6, d.z + si * 12);
+      AT.set(d.x + c * 12, y + 3.4 + held * 0.6 - below * 0.55, d.z + si * 12);
       if (!this.isCalm) fov += 11 * Math.min(1.6, pace / 60) ** 2;
       quick = d.isAir ? 6 : 10;
     }
