@@ -14,8 +14,8 @@ endless new ideas. Panned: levels that are only a little different from another.
 
 ## What we do
 
-- **The Middle of Everywhere** (`lands/middle.ts`): an island in space behind the
-  door in the sand. Every world hangs round it as a planet, the sea bed too. Take
+- **The Middle of Everywhere** (`lands/middle.ts`): an island in space at the
+  other end of the plug hole, with every planet floating over it on the sea bed. Every world hangs round it as a planet, the sea bed too. Take
   the jump that points at one and she flies there. A sleeping one bounces her
   back.
 - **Six worlds**: the Moon, the Giant's Kitchen, and four new ones, six levels
