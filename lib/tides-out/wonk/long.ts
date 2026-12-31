@@ -13,7 +13,10 @@ export const HITCH = 7.6;
 export const PIECE = 5.3;
 /** The way she came: a place every `EACH`, the newest at `n.head`. */
 const EACH = 1.2;
-const PLACES = Math.ceil((HITCH + PIECE * (LONGEST + 1)) / EACH) + 4;
+/** A giant is longer still, but only so much. */
+const STRETCH = 1.6;
+const PLACES =
+  Math.ceil((STRETCH * (HITCH + PIECE * (LONGEST + 1))) / EACH) + 4;
 export const WHIP_S = 0.95;
 /** A swallowed pearl goes down her this many pieces a second. */
 const GULP = 15;
@@ -83,9 +86,11 @@ function pathAt(d: Drive, state: WonkState, back: number, out: Bit): void {
 const NOSE: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
 /** Where the `i`th piece is, whip and all: its middle, on the ground. */
 export function bitAt(d: Drive, state: WonkState, i: number, out: Bit): void {
-  const back = HITCH + i * PIECE;
-  pathAt(d, state, back - PIECE / 2, NOSE);
-  pathAt(d, state, back + PIECE / 2, out);
+  const { size = 1 } = state.n;
+  const piece = PIECE * size;
+  const back = HITCH * size + i * piece;
+  pathAt(d, state, back - piece / 2, NOSE);
+  pathAt(d, state, back + piece / 2, out);
   const dx = NOSE.x - out.x;
   const dy = NOSE.y - out.y;
   const dz = NOSE.z - out.z;
@@ -99,7 +104,7 @@ export function bitAt(d: Drive, state: WonkState, i: number, out: Bit): void {
     const by = whipAt(state, i + 1);
     out.x -= Math.sin(yaw) * side;
     out.z += Math.cos(yaw) * side;
-    yaw += Math.atan2(side - by, PIECE);
+    yaw += Math.atan2(side - by, piece);
   }
   out.yaw = yaw;
   out.pitch = Math.atan2(dy, flat);
@@ -156,6 +161,7 @@ export const long: WonkRule = {
     const { n, list } = state;
     const mine: WonkEvent[] = [];
     n.segs ??= FIRST;
+    n.size = Math.max(0.5, Math.min(STRETCH, w.stats.size ?? 1));
     n.whip = (n.whip ?? 9) + STEP;
     if (list.length === 0) layOut(d, state);
     const isPressed = input.isTurbo && !n.was;

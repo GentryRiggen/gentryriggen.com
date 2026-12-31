@@ -500,6 +500,7 @@ export class Engine {
     this.camera.getWorldDirection(WAY);
     this.stock.car.value.set(d.x, d.z, Math.min(1.4, paceOf(d) / 40 + 0.3));
     this.stock.time.value = this.t;
+    this.stock.sand.copy(view.mood.sandHigh);
     if (this.awake >= 0) this.awake += dt;
     view.update(
       dt,
