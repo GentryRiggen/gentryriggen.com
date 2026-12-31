@@ -18,8 +18,17 @@ function progressIn(bundle: Bundle): Progress | null {
 /** Stars, pearls, secrets and somersaults: it only grows. */
 function progressOf(bundle: Bundle): number {
   const p = progressIn(bundle);
-  return p ? starsOf(p) + p.earned + p.secrets.length + p.flips : 0;
+  return p
+    ? starsOf(p) + p.earned + p.secrets.length + p.flips + landsOf(p.lands)
+    : 0;
 }
+
+/** Flags, stopwatches and golden gnomes. */
+const landsOf = (lands: Progress["lands"]) =>
+  Object.values(lands).reduce(
+    (n, g) => n + 1 + Number(g.quick) + Number(g.gnome),
+    0
+  );
 
 const isNewer = (bundle: Bundle): boolean =>
   isNewerSave(bundle[SAVE_KEY] ?? "");

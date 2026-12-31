@@ -7,6 +7,7 @@ import {
   type SecretId,
 } from "./ids";
 import type { CarId } from "./cars";
+import type { LevelId } from "./lands/types";
 import { lookOf, statsFor, TUNE_START, type CarLook, type Tune } from "./looks";
 import type { Stats } from "./drive";
 
@@ -29,7 +30,11 @@ export interface Progress {
   car: CarId;
   looks: Partial<Record<CarId, CarLook>>;
   tune: Tune;
+  /** Flags got in the lands behind the door: having one is having the flag;
+   *  and whether it was quick, and whether the golden gnome was found. */
+  lands: LandsGot;
 }
+export type LandsGot = Partial<Record<LevelId, { quick: boolean; gnome: boolean }>>;
 
 /** How this car looks now: as it was left, or as it came. */
 export const lookNow = (p: Progress, car: CarId = p.car): CarLook =>
@@ -47,6 +52,7 @@ export const newProgress = (): Progress => ({
   car: "buggy",
   looks: {},
   tune: TUNE_START,
+  lands: {},
 });
 
 export const starsOf = (p: Progress): number =>
@@ -109,6 +115,17 @@ const joinMost = <K extends string>(
   return out;
 };
 
+/** Whatever either of them has. */
+export function joinLands(a: LandsGot, b: LandsGot): LandsGot {
+  const out = { ...a };
+  for (const id of Object.keys(b) as LevelId[])
+    out[id] = {
+      quick: !!(a[id]?.quick || b[id]?.quick),
+      gnome: !!(a[id]?.gnome || b[id]?.gnome),
+    };
+  return out;
+}
+
 /** `a` with whatever `b` has more of; `a`'s car and looks are kept. */
 export function joinProgress(a: Progress, b: Progress): Progress {
   const best = { ...a.best };
@@ -127,5 +144,6 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     secrets: [...a.secrets, ...b.secrets.filter((x) => !a.secrets.includes(x))],
     seen: [...a.seen, ...b.seen.filter((x) => !a.seen.includes(x))],
     flips: Math.max(a.flips, b.flips),
+    lands: joinLands(a.lands, b.lands),
   };
 }
