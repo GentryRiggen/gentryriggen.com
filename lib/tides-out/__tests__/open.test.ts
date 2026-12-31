@@ -141,7 +141,7 @@ function driveAbout(s: Session, seconds: number, seed: number) {
 test("five minutes of driving about: something keeps happening", () => {
   const s = newSession(world, STATS, 0.7, []);
   const t0 = performance.now();
-  const { got, worst } = driveAbout(s, 300, 0.4);
+  const { got, worst } = driveAbout(s, 300, 0.45);
   const ms = (performance.now() - t0) / (300 / STEP);
   if (process.env.SHOW) console.log(got, { worst, ms });
   expect(worst).toBeLessThan(2.1);

@@ -18,6 +18,7 @@ const played: Progress = {
   car: "bathtub",
   looks: { bathtub: { ...lookOf("bathtub"), a: "grape", size: 3 } },
   tune: { speed: 4, grip: 0, bounce: 3 },
+  titanic: { round: 1, parts: ["wheel", "bell"] },
 };
 
 beforeEach(() => localStorage.clear());
@@ -78,6 +79,7 @@ it("keeps all of a save from the first game", () => {
       },
     },
     tune: { speed: 4, grip: 2, bounce: 2 },
+    titanic: { round: 0, parts: [] },
   });
 });
 

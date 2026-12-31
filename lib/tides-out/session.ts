@@ -22,6 +22,20 @@ import {
 import { OPEN_EDGE } from "./regions";
 import { FULL, HOLE_R } from "./seas";
 import {
+  pullStats,
+  stepHunt,
+  towPushers,
+  type Hunt,
+  type HuntEvent,
+} from "./titanic/hunt";
+import {
+  shipPushers,
+  shipStats,
+  shipTrack,
+  stepShip,
+  tossCruisers,
+} from "./titanic/ship";
+import {
   newWonk,
   stepWonk,
   WONKS,
@@ -117,6 +131,7 @@ export interface Run {
 export type SessionEvent =
   | DriveEvent
   | WonkEvent
+  | HuntEvent
   | WonkStart
   | {
       kind: "pearl";
@@ -168,6 +183,8 @@ export interface Session {
   play: Play | null;
   /** What the car is instead of a car, for now. */
   wonk: WonkState | null;
+  /** The Titanic's lost parts, and she herself (titanic/). */
+  hunt: Hunt | null;
   t: number;
   roll: Dice;
 }
@@ -206,6 +223,7 @@ export function newSession(
     atPost: null,
     play: null,
     wonk: null,
+    hunt: null,
     t: 0,
     roll,
   };
@@ -588,13 +606,23 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
       events.push({ kind: "count", n: Math.ceil(run.t) });
   } else if (run) run.t += STEP;
 
-  const stats = statsNow(s.play, s.stats);
-  const asked = isWaiting
-    ? { yaw: s.drive.yaw, gas: 0, isTurbo: false }
-    : input;
-  const moved = s.wonk
-    ? stepWonk(sceneOf(s, asked, stats), s.wonk)
-    : stepDrive(s.drive, asked, stats, w, s.level);
+  const { hunt } = s;
+  const isShip = hunt !== null && hunt.isAboard;
+  const stats = statsNow(
+    s.play,
+    isShip ? shipStats(s.stats) : pullStats(hunt, s.stats)
+  );
+  if (isShip && s.wonk) setWonk(s, null);
+  // Nobody drives off in the middle of her big moment.
+  const asked =
+    isWaiting || (hunt?.finaleT ?? -1) >= 0
+      ? { yaw: s.drive.yaw, gas: 0, isTurbo: false }
+      : input;
+  const moved = isShip
+    ? stepShip(shipTrack(w, hunt.dock), s.drive, asked, stats)
+    : s.wonk
+      ? stepWonk(sceneOf(s, asked, stats), s.wonk)
+      : stepDrive(s.drive, asked, stats, w, s.level);
   events.push(...moved);
   if (moved.some((e) => e.kind === "wonkoff")) s.wonk = null;
   const driven = moved.filter(
@@ -617,8 +645,22 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
           s.t,
           input.isPing === true,
           driven,
-          steerTo
+          steerTo,
+          isShip ? shipPushers(s.drive, stats) : towPushers(hunt)
         )
+      );
+    if (isShip && s.play)
+      tossCruisers(s.drive, stats, s.play.cruisers, (x, z) =>
+        events.push({ kind: "bonk", hard: 0.8, x, z })
+      );
+    if (hunt)
+      stepHunt(
+        w,
+        hunt,
+        s.drive,
+        stats.size ?? 1,
+        input.isPing === true,
+        events as HuntEvent[]
       );
     return events;
   }
