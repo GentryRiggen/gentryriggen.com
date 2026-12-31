@@ -103,24 +103,22 @@ export default function EndCard({
             </span>
           )}
         </p>
-        <Push
-          tone="sun"
-          size="lg"
-          onClick={onAgain}
-          testId="again"
-          className="w-full"
-          label={`Again: ${jobOf(id).name}`}
-          isFirst
-        >
-          Again!
-        </Push>
-        <Push
-          onClick={onOn}
-          testId="drive-on"
-          className="mt-4 w-full short:mt-3"
-        >
-          Drive on
-        </Push>
+        <div className="flex flex-col gap-4 short:flex-row-reverse short:gap-3">
+          <Push
+            tone="sun"
+            size="lg"
+            onClick={onAgain}
+            testId="again"
+            className="w-full"
+            label={`Again: ${jobOf(id).name}`}
+            isFirst
+          >
+            Again!
+          </Push>
+          <Push onClick={onOn} testId="drive-on" className="w-full">
+            Drive on
+          </Push>
+        </div>
       </section>
       {children}
     </div>
