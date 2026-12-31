@@ -844,7 +844,8 @@ export class Engine {
     this.car.update(d, road, dt, path);
     this.wonky.update(d, s.wonk, dt, this.t, (x, z) => road(x, z, d.y + 2));
     this.happen(d, dt);
-    this.car.root.visible = !isShip;
+    // A level can have her be something else (the middle of a snowball).
+    this.car.root.visible = !isShip && !s.land?.n.hidden;
     if (isShip && this.stage === "drive") this.plough(d, shipScale(s.stats));
     if (view === this.home?.view)
       this.titanic?.update(dt, this.t, s, this.camera.position, WAY);
