@@ -35,6 +35,10 @@ export const GIANT = { x: 178, z: 0, r: 44 } as const;
 export const SPOON: Omit<Spoon, "t"> = { x: -8, z: -112, yaw: 2.6 };
 export const MUG = { x: -122, z: 116, r: 17, high: 34 } as const;
 
+export const BOX = { x: -130, z: -130 } as const;
+export const SHAKER = { x: 104, z: 130 } as const;
+export const JAR = { x: 36, z: 104 } as const;
+
 const PLATES = { x: -20, z: 40 } as const;
 const toast: Deck = { ...TOASTER, x: -92, z: -84, yaw: -2.2 };
 /** Up to the rim of the bowl: a wooden spoon leaning on it. */
@@ -58,10 +62,12 @@ export function muesliY(r: number): number {
   return 1 + (high - 1) * (r / (rim - 1)) ** 3;
 }
 
-const bumps = (x: number, z: number) => {
+const raised = (x: number, z: number) => {
   const deep = Math.hypot(x - MUESLI.x, z - MUESLI.z);
   if (deep < MUESLI.r + 3) return Math.max(muesliY(deep), MUESLI.milk);
-  if (isOnDeck(toast, x, z)) return toast.high;
+  return isOnDeck(toast, x, z) ? toast.high : null;
+};
+const bumps = (x: number, z: number) => {
   // The cloth is rucked up over here: hills.
   const ruck =
     smooth(-140, -110, x) * smooth(48, 20, x) * smooth(34, 14, Math.abs(z - 2));
@@ -125,6 +131,7 @@ export function tableWorld(seed: number): KitchenWorld {
     {
       boards: [{ x0: -T, x1: T, z0: -T, z1: T, look: "cloth" }],
       bumps,
+      raised,
       ice(x, z) {
         const butter = Math.hypot((x - BUTTER.x) * 0.9, z - BUTTER.z);
         if (butter < BUTTER.r) return 0.95;
@@ -139,8 +146,15 @@ export function tableWorld(seed: number): KitchenWorld {
         { x: 142, z: 52, r: 13, h: 16 },
         { x: 142, z: -44, r: 13, h: 16 },
         { x: MUG.x, z: MUG.z, r: MUG.r, h: MUG.high },
-        { x: 104, z: 130, r: 9, h: 30 },
-        { x: 36, z: 104, r: 9, h: 22 },
+        { ...SHAKER, r: 9, h: 30 },
+        { ...JAR, r: 9, h: 22 },
+        // The cereal box, across its corner.
+        ...[-12, 0, 12].map((k) => ({
+          x: BOX.x + k * 0.7,
+          z: BOX.z - k * 0.7,
+          r: 7,
+          h: 52,
+        })),
       ],
       sets: [
         { x: PLATES.x, z: PLATES.z, toys: stack("pizza", 13, 1.4) },

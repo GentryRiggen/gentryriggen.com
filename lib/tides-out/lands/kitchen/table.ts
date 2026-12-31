@@ -122,6 +122,8 @@ type Spot = { x: number; y?: number; z: number };
 /** A place in the kitchen: a land's world, and what moves in it. */
 export interface KitchenWorld extends LandWorld {
   boards: readonly Board[];
+  /** The table itself, without what stands on it. */
+  cloth(x: number, z: number): number;
   /** Everything that moves: the picture reads it. */
   bits: Bits;
   /** The last few things that happened, for the picture to take away. */
@@ -154,6 +156,8 @@ export interface Plan {
   boards: readonly Board[];
   /** Bumps on top of the table, where there is any. */
   bumps?(x: number, z: number): number;
+  /** The top of whatever stands on it with a picture of its own. */
+  raised?(x: number, z: number): number | null;
   /** Ground that is there whatever the table does: a pea in a gap. */
   extra?(x: number, z: number): number | null;
   ice?(x: number, z: number): number;
@@ -195,7 +199,8 @@ export function lay(plan: Plan, seed: number): KitchenWorld {
   const ground = (x: number, z: number) => {
     const more = plan.extra?.(x, z);
     if (more !== null && more !== undefined) return more;
-    return isOn(x, z) ? (plan.bumps?.(x, z) ?? 0) : DROP;
+    if (!isOn(x, z)) return DROP;
+    return plan.raised?.(x, z) ?? plan.bumps?.(x, z) ?? 0;
   };
   const solids = (plan.solids ?? []).map((s) => ({
     ...s,
@@ -304,6 +309,7 @@ export function lay(plan: Plan, seed: number): KitchenWorld {
     doors: plan.doors ?? [],
     plinth: plan.plinth ?? null,
     boards,
+    cloth: plan.bumps ?? (() => 0),
     bits: plan.bits ?? {},
     told: [],
     sets,

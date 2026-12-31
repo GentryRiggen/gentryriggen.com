@@ -122,7 +122,13 @@ export function stepSlice(
   s.tell("flop", b, 0.5);
 }
 
-const PLATE = { x: 660, z: 0, r: 56 } as const;
+export const BUTTERY = { x: 300, z: 4, r: 26 } as const;
+export const PLATE = { x: 660, z: 0, r: 56 } as const;
+
+/** Up over its rim, and flat inside. */
+export const plateY = (r: number) =>
+  3.4 * smooth(PLATE.r + 6, PLATE.r, r) * smooth(38, PLATE.r, r) +
+  0.8 * smooth(PLATE.r + 2, PLATE.r, r);
 
 export function toastWorld(seed: number): KitchenWorld {
   const toasters = [newToaster(112, 0, 0), newToaster(402, 0, 0)];
@@ -140,18 +146,15 @@ export function toastWorld(seed: number): KitchenWorld {
         { x0: 222, x1: 440, z0: -44, z1: 44, look: "cloth" },
         { x0: 580, x1: 750, z0: -76, z1: 76, look: "cloth" },
       ],
-      bumps(x, z) {
+      bumps: (x, z) => heap(x, z, { x: 45, z: 26 }, 20, 4),
+      raised(x, z) {
         for (const b of decks) if (isOnDeck(b, x, z)) return b.high;
-        if (x < 580) return heap(x, z, { x: 45, z: 26 }, 20, 4);
-        // The plate: up over its rim, and flat inside.
-        const r = Math.hypot(x - PLATE.x, z - PLATE.z);
-        return (
-          3.4 * smooth(PLATE.r + 6, PLATE.r, r) * smooth(38, PLATE.r, r) +
-          0.8 * smooth(PLATE.r + 2, PLATE.r, r)
-        );
+        if (x < 580) return null;
+        return plateY(Math.hypot(x - PLATE.x, z - PLATE.z));
       },
       // Butter.
-      ice: (x, z) => 0.95 * smooth(26, 20, Math.hypot(x - 300, (z - 4) * 0.8)),
+      ice: (x, z) =>
+        0.95 * smooth(BUTTERY.r, 20, Math.hypot(x - BUTTERY.x, z - BUTTERY.z)),
       ramps: parts.map((p) => p.ramp),
       solids: parts.flatMap((p) => p.solids),
       sets: [
@@ -295,14 +298,14 @@ export function chopWorld(seed: number): KitchenWorld {
         { x0: -60, x1: 500, z0: -34, z1: 34, look: "board" },
         { x0: 500, x1: 750, z0: -88, z1: 88, look: "cloth" },
       ],
-      bumps(x, z) {
-        if (!isShown) return 0;
+      raised(x, z) {
+        if (!isShown) return null;
         // The slice that fell out: a way up.
         if (Math.abs(z) < CAKE.wide / 2 + 1.5) {
           const u = (x - (CAKE.x - CAKE.r - CAKE.ramp)) / CAKE.ramp;
           if (u > 0 && u < 1) return CAKE.high * u;
         }
-        return Math.hypot(x - CAKE.x, z) < CAKE.r + 2 ? CAKE.high : 0;
+        return Math.hypot(x - CAKE.x, z) < CAKE.r + 2 ? CAKE.high : null;
       },
       loose,
       sets: [

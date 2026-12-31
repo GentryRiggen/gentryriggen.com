@@ -171,12 +171,13 @@ export function catWorld(seed: number): KitchenWorld {
   return lay(
     {
       boards: [{ x0: -60, x1: 670, z0: -72, z1: 72, look: "cloth" }],
-      bumps(x, z) {
-        let y = 0;
-        for (const k of kittens) y = Math.max(y, heap(x, z, k, k.r, k.high));
-        y = Math.max(y, heap(x, z, head, head.r, head.high));
-        return Math.max(y, heap(x, z, back, back.r, back.high));
-      },
+      raised: (x, z) =>
+        Math.max(
+          0,
+          heap(x, z, head, head.r, head.high),
+          heap(x, z, back, back.r, back.high),
+          ...kittens.map((k) => heap(x, z, k, k.r, k.high))
+        ),
       loose: face,
       sets: [
         { x: 25, z: -34, toys: ring("gnome", 5, 7) },
