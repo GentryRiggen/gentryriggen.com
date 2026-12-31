@@ -34,6 +34,19 @@ const BITS = 24_000;
 /** Lines that came out as other words, and at another pace did not. */
 const RETAKES: Record<string, number> = {};
 
+/** Names written one way and said another. */
+const AS_SAID: readonly (readonly [RegExp, string])[] = [
+  [/\bV12\b/g, "V twelve"],
+  [/\b4x4\b/g, "four by four"],
+  [/\bRS\b/g, "R S"],
+  [/\b440\b/g, "four forty"],
+  [/\bZaffiro\b/g, "Zafeero"],
+  [/\bKaminari\b/g, "Kaminahree"],
+  [/\bKivi\b/g, "Keevee"],
+];
+const asSaid = (text: string) =>
+  AS_SAID.reduce((t, [from, to]) => t.replace(from, to), text);
+
 const folder = join(process.cwd(), "public", VOICE_FOLDER);
 const listFile = join(process.cwd(), "lib/tides-out/voice/clips.json");
 
@@ -91,7 +104,7 @@ async function main() {
     );
   const fresh: { text: string; file: string }[] = [];
   for (const text of everyLine()) {
-    const { sounds } = await readingOf(text, reader);
+    const { sounds } = await readingOf(asSaid(text), reader);
     const pace = RETAKES[text] ?? PACE;
     const take = createHash("sha256")
       .update([VOICE, LIVELY, sounds, pace, LIFT, BITS].join("|"))

@@ -14,6 +14,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.5.0",
+    date: "2026-12-30",
+    title: "The Custom Shop",
+    highlights: [
+      "Twelve new cars that look like the real thing: supercars, a muscle car, a rally car, a drift car, a lowrider, a police car, two off-roaders, a roadster, a quad and a great big truck",
+      "Proper engine sounds to go with them, and brake lights",
+      "The garage is a custom shop now. Twelve rims, six kinds of tyre, slammed to the floor or up on stilts",
+      "Body kits, big wings, blowers and pipes that spit flames. Let go of TURBO and hear it pop",
+      "Lights underneath in any colour, tinted windows, racing stripes, your own number and a number plate",
+      "Hydraulics! Fit them, then honk",
+      "Save up to four looks for every car in My builds",
+      "Mix! makes something you might really see on the road. Crazy! doesn't",
+    ],
+  },
+  {
     version: "2.4.0",
     date: "2026-12-30",
     title: "A Door in the Sand",
