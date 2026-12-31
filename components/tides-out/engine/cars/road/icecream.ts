@@ -190,7 +190,7 @@ function van(s: CarSculpt): void {
     // Cab door and its window.
     s.add(plate(1.35, 1.45, 0.3, 0.14), CHROME, [2.85, 4.75, z * W]);
     s.add(plate(1.14, 1.24, 0.22, 0.1), GLASS, [2.85, 4.75, z * (W + 0.03)]);
-    s.add(chip(0.05, 3.9, 0.05), DARK, [1.95, 4.1, z * (W + 0.01)]);
+    s.add(chip(0.05, 3.3, 0.05), DARK, [1.95, 3.8, z * (W + 0.01)]);
     s.add(rbox(0.45, 0.13, 0.12, 0.05), CHROME, [2.25, 3.75, z * (W + 0.1)]);
     s.bar([4.1, 4.2, z * 2.8], [4.35, 4.7, z * 3.3], 0.06, CHROME, 6);
     s.add(drum(0.34, 0.34, 0.1, 14), CHROME, [4.35, 4.85, z * 3.4], 1, [
@@ -202,7 +202,7 @@ function van(s: CarSculpt): void {
     s.add(
       cut(drips(-4.35, 3.55, [0.5, 0.95, 0.4, 0.7, 1, 0.45]), 0.16, 0, [], 2),
       TRIM,
-      [0, ROOF - 0.55, z * (W + 0.02)]
+      [0, ROOF - 0.75, z * (W + 0.02)]
     );
     tailLamp(s, [-4.7, 2.2, z * 2.25], 0.26);
     // Back doors.
@@ -222,7 +222,7 @@ function van(s: CarSculpt): void {
   s.add(
     cut(drips(-2.35, 2.35, [0.6, 0.95, 0.35, 0.7]), 0.16, 0, [], 2),
     TRIM,
-    [-4.72, ROOF - 0.6, 0],
+    [-4.72, ROOF - 0.78, 0],
     1,
     [0, Math.PI / 2, 0]
   );
@@ -231,6 +231,7 @@ function van(s: CarSculpt): void {
     Math.PI / 2,
     0,
   ]);
+  s.bar([-3.5, 0.95, 1.4], [-5.1, 0.95, 1.4], 0.18, CHROME, 9);
   // On the roof: a rail, a cushion, and a wheel that goes down to the cab.
   s.add(
     limb(
@@ -245,7 +246,7 @@ function van(s: CarSculpt): void {
         [-4.3, ROOF + 0.5, -1.8],
       ],
       0.08,
-      28,
+      22,
       4,
       true
     ),
@@ -367,10 +368,10 @@ function cone(s: CarSculpt): void {
     );
     // Waffle, winding both ways.
     for (const way of [1, -1])
-      for (let i = 0; i < 7; i += 1) {
+      for (let i = 0; i < 6; i += 1) {
         const pts = Array.from({ length: 5 }, (_, k): At => {
           const t = k / 4;
-          const a = (i / 7) * Math.PI * 2 + way * t * 1.7;
+          const a = (i / 6) * Math.PI * 2 + way * t * 1.7;
           const r = at(t) * 0.995 + 0.01;
           return [Math.cos(a) * r, 0.1 + 2.95 * t, Math.sin(a) * r];
         });
@@ -397,13 +398,12 @@ function cone(s: CarSculpt): void {
     s.add(ball(10, 6), VANILLA, [0, 3.9, 0], [1.1, 0.8, 1.1]);
     // Sauce running down.
     const runs: [a: number, long: number][] = [
-      [0.3, 1.5],
-      [1.2, 0.9],
-      [2.2, 1.9],
-      [3.1, 1.1],
-      [3.9, 2.3],
-      [4.9, 1],
-      [5.6, 1.6],
+      [0.2, 1.3],
+      [1, 0.8],
+      [2.5, 1.9],
+      [3.5, 1],
+      [4.1, 2.3],
+      [5.2, 1.2],
     ];
     for (const [a, long] of runs) {
       const p = (r: number, y: number): At => [
@@ -416,15 +416,15 @@ function cone(s: CarSculpt): void {
       s.add(
         limb(
           [
-            p(0.7, 4.75),
-            p(1.2, 4.3),
-            p(1.47, 3.9),
-            p(1.6, 3.4),
+            p(0.7, 4.2),
+            p(1.35, 4.02),
+            p(1.68, 3.62),
+            p(1.67, 3.2),
             p(1.5, 2.95),
             p(skin((low + 2.9) / 2), (low + 2.9) / 2),
             p(skin(low), low),
           ],
-          (u) => 0.2 + 0.05 * u,
+          (u) => 0.24 + 0.05 * Math.sin(u * 9),
           7,
           5
         ),
@@ -495,5 +495,5 @@ export const ICECREAM: CarSpec = {
     { at: [5.32, 2.45, 1.95], r: 0.4 },
     { at: [5.32, 2.45, -1.95], r: 0.4 },
   ],
-  pipes: [[-5, 0.95, 1.4]],
+  pipes: [[-5.15, 0.95, 1.4]],
 };

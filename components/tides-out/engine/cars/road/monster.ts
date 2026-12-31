@@ -30,7 +30,7 @@ const AXLE = 3.35;
 const R = 3.1;
 /** How far the body is jacked up over all that. */
 const LIFT = 0.45;
-const SEAT: At = [-0.55, 6.75, 0];
+const SEAT: At = [-0.75, 6.85, 0];
 const YELLOW = 0xf4b81e;
 
 function build(): CarModel {
@@ -165,7 +165,7 @@ function shell(s: CarSculpt): void {
       1,
       [0, 0, 0.12]
     );
-  helm(s, SEAT, 1);
+  helm(s, SEAT, 1, DARK, 0.4);
   // Windscreen.
   s.within([1.45, 8.55, 0], [0, 0, 0.35], () => {
     s.add(plate(4.3, 1.15, 0.25, 0.1), GLASS, [0, 0.55, 0], 1, [

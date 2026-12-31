@@ -28,6 +28,7 @@ export const DARK = 0x2a3036;
 export const RUBBER = 0x24282c;
 /** Brighter than the kit's: there is a lot of it on a car. */
 export const CHROME = metal(0xb9c6ce, 0.12);
+export const GOLD = metal(0xf0b32a, 0.2);
 export const STEEL = 0x6d777e;
 export const CREAM = 0xf3e8cf;
 export const { main: MAIN, trim: TRIM, glass: GLASS } = PAINT;
@@ -424,7 +425,14 @@ export function bezel(s: CarSculpt, at: At, r: number, deep = r * 1.1): void {
 }
 
 /** A steering wheel for a driver whose foot is at `seat`. */
-export function helm(s: CarSculpt, seat: At, size: number, paint = DARK): void {
+export function helm(
+  s: CarSculpt,
+  seat: At,
+  size: number,
+  paint = DARK,
+  /** How much of the column shows. */
+  long = 1.1
+): void {
   s.within(
     [seat[0] + 1.62 * size, seat[1] + 1.35 * size, seat[2]],
     [0, 0, 0.5],
@@ -442,7 +450,7 @@ export function helm(s: CarSculpt, seat: At, size: number, paint = DARK): void {
           0.05 * size,
           5
         );
-      s.bar([0, 0, 0], [1.1 * size, 0, 0], 0.08 * size, STEEL, 6);
+      s.bar([0, 0, 0], [long * size, 0, 0], 0.08 * size, STEEL, 6);
     }
   );
 }

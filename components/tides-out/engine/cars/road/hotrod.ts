@@ -24,7 +24,7 @@ import {
 
 const REAR = -2.9;
 const FRONT = 3.95;
-const SEAT: At = [-1.2, 2.5, 0];
+const SEAT: At = [-1.15, 2.7, 0];
 const LEAD = 0xc7271c;
 
 function build(): CarModel {
@@ -112,7 +112,7 @@ function body(s: CarSculpt): void {
     MAIN
   );
   s.add(rbox(0.5, 0.36, 3, 0.15), MAIN, [0.02, 4.72, 0]);
-  s.add(plate(2.9, 0.95, 0.12, 0.08), GLASS, [0.42, 4.1, 0], 1, [
+  s.add(plate(2.9, 0.62, 0.12, 0.08), GLASS, [0.52, 3.86, 0], 1, [
     0,
     Math.PI / 2,
     0.5,
@@ -167,7 +167,7 @@ function body(s: CarSculpt): void {
   s.add(rbox(0.5, 1.9, 2.7, 0.22), CREAM, [-2.25, 3.3, 0], 1, [0, 0, 0.12]);
   for (const z of [-0.8, 0, 0.8])
     s.add(chip(0.08, 1.5, 0.06), 0xc2a97c, [-1.98, 3.35, z], 1, [0, 0, 0.12]);
-  helm(s, SEAT, 0.88);
+  helm(s, SEAT, 0.84, DARK, 0.3);
   // A hoop behind the driver's head.
   s.add(
     limb(
@@ -370,7 +370,7 @@ export const HOTROD: CarSpec = {
     { x: REAR, z: 3, r: 2.1, w: 2, isFront: false },
     { x: REAR, z: -3, r: 2.1, w: 2, isFront: false },
   ],
-  seat: { at: SEAT, size: 0.88 },
+  seat: { at: SEAT, size: 0.84 },
   roof: [-2.4, 6.31, 0],
   back: [-3.9, 3.25, 0],
   nose: [4.55, 1.5, 0],
