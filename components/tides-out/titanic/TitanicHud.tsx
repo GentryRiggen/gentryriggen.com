@@ -18,7 +18,7 @@ export interface TitanicNow {
 /** What the screen has to know of her, ten times a second. */
 export function titanicNow(s: Session): TitanicNow | null {
   const { hunt: h, drive: d } = s;
-  if (!h || s.run) return null;
+  if (!h) return null;
   const ring = ringOf(h.dock);
   return {
     tow: h.tow?.id ?? null,

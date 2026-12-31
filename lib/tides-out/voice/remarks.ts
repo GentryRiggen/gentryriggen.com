@@ -232,22 +232,3 @@ export const BACK_AGAIN: Readonly<Record<string, readonly string[]>> = {
     "Stunt Park! What could go wrong? Everything! Yay!",
   ],
 };
-
-/** The end of a job, by how it went. The numbers are on the card. */
-export const JOB_END = {
-  perfect: [
-    "Three stars! You're amazing!",
-    "Perfect! I'm telling everybody!",
-    "Three stars! Even the gnomes are clapping!",
-  ],
-  good: [
-    "Nice driving!",
-    "You did it! I only closed my eyes twice!",
-    "Yes! That was so good!",
-  ],
-  lost: [
-    "So close! One more go?",
-    "Oops! That was fun anyway!",
-    "Almost! The sea says, ha ha!",
-  ],
-} as const;

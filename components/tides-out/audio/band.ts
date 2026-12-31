@@ -24,7 +24,6 @@ import {
   type Part,
   type Song,
   songBars,
-  type Tag,
   tagBars,
 } from "./score";
 
@@ -437,14 +436,12 @@ export function soundsOf(sea: SeaId) {
       ["title", 12],
       ["drain", 8],
       ["free", 32],
-      ["job", songBars(sea)],
-      ["hurry", songBars(sea)],
+      ["level", songBars(sea)],
       ["garage", 20],
     ];
     for (const [song, bars] of songs)
       for (let bar = 0; bar < bars; bar += 1) look(barNotes(sea, song, bar));
-    for (const kind of ["win", "nearly"] as Tag[])
-      for (const bar of tagBars(sea, kind)) look(bar);
+    for (const bar of tagBars(sea)) look(bar);
     list = [...seen.values()];
     wanted.set(sea, list);
   }

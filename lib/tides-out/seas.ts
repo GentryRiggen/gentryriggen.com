@@ -1,4 +1,4 @@
-import type { JobKind, SeaId, SecretId } from "./ids";
+import type { SeaId, SecretId } from "./ids";
 import type { LandmarkId, PropId } from "./landmarks";
 import { fbm, noise, ridge, smooth } from "./math";
 
@@ -51,20 +51,14 @@ export interface SeaSpec {
   /** Ramps [x, z, yaw, is it the steep little one]. */
   ramps: readonly (readonly [number, number, number, boolean?])[];
   spouts: readonly (readonly [number, number])[];
-  pads: readonly (readonly [number, number, number])[];
-  race: { laps: number; gates: readonly (readonly [number, number])[] };
-  posts: Readonly<Partial<Record<JobKind, readonly [number, number]>>>;
   lots: readonly PropLot[];
   secrets: readonly Hidden[];
-  /** The canyon the sea chases you up. */
-  canyon: { wind: number; bumps: number; rocks: number; wave: number };
 }
 
 export const HOLE_R = 15;
 export const HOME = { x: 345, z: 0, high: 42, flat: 40 } as const;
 /** The sea's top when it is all the way back: home stays dry. */
 export const FULL = 36;
-export const EDGE_R = 455;
 
 const flat = () => 0;
 const step = (v: number, tall: number, steep: number) => {
@@ -107,36 +101,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
       [20, 225],
       [110, -245],
     ],
-    pads: [
-      [265, -95, 3.9],
-      [-250, -140, 1.0],
-    ],
-    race: {
-      laps: 2,
-      gates: [
-        [265, 60],
-        [185, 95],
-        [85, 105],
-        [5, 160],
-        [-105, 175],
-        [-222, 110],
-        [-245, 10],
-        [-205, -110],
-        [-110, -195],
-        [25, -205],
-        [135, -190],
-        [215, -95],
-        [272, -20],
-      ],
-    },
-    posts: {
-      treasure: [262, -38],
-      race: [270, 42],
-      air: [190, -45],
-      rescue: [190, 125],
-      hunt: [55, -75],
-      wave: [300, -115],
-    },
     lots: [
       { id: "rock", n: 60, size: [2, 7], solid: 0.85 },
       { id: "braincoral", n: 34, size: [0.7, 2], solid: 1.6 },
@@ -169,7 +133,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
         clue: "Quack! Worth more than all the others. Look where people prayed long ago.",
       },
     ],
-    canyon: { wind: 1, bumps: 0.7, rocks: 26, wave: 0 },
   },
   wrecks: {
     id: "wrecks",
@@ -207,36 +170,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
       [225, -235],
       [-10, 310],
     ],
-    pads: [
-      [270, 90, 1.9],
-      [-20, -165, 3.4],
-      [-200, 185, -1.7],
-    ],
-    race: {
-      laps: 2,
-      gates: [
-        [262, 70],
-        [215, 170],
-        [115, 185],
-        [25, 184],
-        [-165, 117],
-        [-250, 40],
-        [-165, -40],
-        [-150, -170],
-        [-30, -175],
-        [80, -100],
-        [205, -75],
-        [270, -15],
-      ],
-    },
-    posts: {
-      race: [268, 40],
-      treasure: [262, -38],
-      chase: [175, 10],
-      air: [140, 60],
-      hunt: [215, -110],
-      wave: [300, -115],
-    },
     lots: [
       { id: "rock", n: 44, size: [2, 6], solid: 0.85 },
       { id: "crate", n: 50, size: [0.8, 1.6], solid: 1.3 },
@@ -269,7 +202,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
         clue: "A lucky cat fell off a ship that was being loaded. Follow the long arm that did it.",
       },
     ],
-    canyon: { wind: 1.25, bumps: 0.6, rocks: 34, wave: 1 },
   },
   smokers: {
     id: "smokers",
@@ -311,36 +243,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
       [-60, 215],
       [185, -190],
     ],
-    pads: [
-      [265, 85, 2.1],
-      [-275, 90, -1.5],
-      [-30, -215, 0.2],
-    ],
-    race: {
-      laps: 2,
-      gates: [
-        [255, 85],
-        [170, 175],
-        [60, 195],
-        [-60, 160],
-        [-150, 120],
-        [-140, 10],
-        [-215, -90],
-        [-150, -185],
-        [-20, -200],
-        [100, -150],
-        [195, -105],
-        [270, -30],
-      ],
-    },
-    posts: {
-      air: [185, 40],
-      treasure: [262, -38],
-      race: [270, 42],
-      rescue: [195, 90],
-      chase: [130, -40],
-      wave: [300, -115],
-    },
     lots: [
       { id: "basalt", n: 80, size: [1.2, 3.6], solid: 1.5 },
       { id: "slabrock", n: 44, size: [1.2, 3], solid: 1.7 },
@@ -370,7 +272,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
         clue: "A tiny stone beast sleeps by the gate that nobody built.",
       },
     ],
-    canyon: { wind: 1.1, bumps: 1.1, rocks: 38, wave: 2 },
   },
   ice: {
     id: "ice",
@@ -411,37 +312,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
       [150, 120],
       [-20, -300],
     ],
-    pads: [
-      [262, -90, 4.0],
-      [-160, 120, 1.9],
-      [90, 40, 3.3],
-    ],
-    race: {
-      laps: 2,
-      gates: [
-        [265, 65],
-        [190, 85],
-        [95, 120],
-        [-10, 180],
-        [-120, 170],
-        [-190, 80],
-        [-175, -25],
-        [-235, -120],
-        [-150, -195],
-        [-20, -200],
-        [95, -150],
-        [190, -120],
-        [270, -30],
-      ],
-    },
-    posts: {
-      race: [270, 42],
-      treasure: [262, -38],
-      hunt: [165, -40],
-      rescue: [195, 120],
-      chase: [120, 15],
-      wave: [300, -115],
-    },
     lots: [
       { id: "iceblock", n: 60, size: [1, 3.2], solid: 1.5 },
       { id: "icespike", n: 70, size: [0.9, 2.6], solid: 0.9 },
@@ -472,7 +342,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
         clue: "The Snow Queen drove through the blue tunnel with the windows down.",
       },
     ],
-    canyon: { wind: 0.95, bumps: 0.5, rocks: 30, wave: 3 },
   },
   trench: {
     id: "trench",
@@ -511,36 +380,6 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
       [-190, 190],
       [190, 60],
     ],
-    pads: [
-      [270, -85, 3.8],
-      [-195, -120, 2.4],
-      [-20, 190, 2.9],
-    ],
-    race: {
-      laps: 2,
-      gates: [
-        [268, 65],
-        [195, 140],
-        [90, 190],
-        [-35, 195],
-        [-150, 140],
-        [-195, 20],
-        [-160, -85],
-        [-65, -33],
-        [35, -100],
-        [60, -195],
-        [175, -165],
-        [262, -60],
-      ],
-    },
-    posts: {
-      hunt: [262, 38],
-      treasure: [262, -38],
-      race: [300, 78],
-      chase: [150, -30],
-      air: [150, 40],
-      wave: [300, -115],
-    },
     lots: [
       { id: "slabrock", n: 60, size: [1.2, 3.2], solid: 1.7 },
       { id: "glowshroom", n: 90, size: [0.8, 2.4] },
@@ -571,6 +410,5 @@ export const SEAS: Readonly<Record<SeaId, SeaSpec>> = {
         clue: "Every pirate captain had a cat. This one liked very big bones.",
       },
     ],
-    canyon: { wind: 1.3, bumps: 0.9, rocks: 40, wave: 4 },
   },
 };

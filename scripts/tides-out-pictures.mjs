@@ -1,10 +1,10 @@
 /**
  * Every picture of Tide's Out, taken in the game itself: the home-screen
- * icons, the seas and the lost things on its own screens, the shared menu's
+ * icons and the lost things on its own screens, the shared menu's
  * cover and the home page's card.
  *
  *   npx next dev -p 3491        (in another terminal)
- *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|real|shop|wonks|map ...]
+ *   node scripts/tides-out-pictures.mjs [icon|lost|cards|garage|real|shop|wonks|map ...]
  *
  * They are cached for a year: a changed one that already shipped needs a new
  * name (iconVersion in app/tides-out/page.tsx, DIR in
@@ -113,63 +113,6 @@ if (isOn("icon")) {
   await file(near, 192, "icon-192");
   await file(near, 512, "icon-512");
   await file(back, 512, "icon-512-maskable");
-  await page.close();
-}
-
-if (isOn("seas")) {
-  const { page, shoot } = await stage(960, 600);
-  for (const sea of ["coral", "wrecks", "smokers", "ice", "trench"]) {
-    const png = await shoot((sea) => {
-      const e = window.__tidesOut.engine();
-      e.open(sea, "drive");
-      for (let i = 0; i < 30; i += 1) e.tick(1 / 60);
-      for (const p of e.view.posts.values()) {
-        p.beam.mesh.visible = false;
-        p.sign.visible = false;
-      }
-      const w = e.session.world;
-      const star = {
-        coral: "galleonribs",
-        wrecks: "linerbow",
-        smokers: "squid",
-        ice: "frozenship",
-        trench: "jellygarden",
-      }[sea];
-      const m = w.marks.find((o) => o.id === star);
-      const out = {
-        coral: [62, 0.6, 0.3],
-        wrecks: [96, 0.9, 0.16],
-        smokers: [62, 0.4, 0.3],
-        ice: [80, 0.6, -0.2],
-        trench: [66, 0.5, 0.3],
-      }[sea];
-      const a = Math.atan2(-m.z, -m.x) + out[1];
-      const x = m.x + Math.cos(a) * out[0];
-      const z = m.z + Math.sin(a) * out[0];
-      const y = w.ground(x, z);
-      const eye = [x, y + 11, z];
-      // Between us and it, up in the air, on the way there.
-      const b = a + out[2];
-      const cx = m.x + Math.cos(b) * (out[0] - 26);
-      const cz = m.z + Math.sin(b) * (out[0] - 26);
-      window.pose(
-        {
-          x: cx,
-          y: w.ground(cx, cz) + 7,
-          z: cz,
-          yaw: a + 0.8 * Math.sign(out[2]) + 0.1,
-          vy: 24,
-        },
-        { roof: "surfboard" }
-      );
-      e.tracks.mesh.visible = false;
-      return window.take(eye, [m.x, m.foot + 13, m.z], 52);
-    }, sea);
-    await sharp(png)
-      .resize(720, 450)
-      .webp({ quality: 80 })
-      .toFile(`${ART}/sea-${sea}.webp`);
-  }
   await page.close();
 }
 

@@ -1,6 +1,6 @@
 import { newHappen } from "../happen";
 import { STEP, type Stats } from "../drive";
-import { newSession, setWonk, driveAt, strew, type Session } from "../session";
+import { newSession, setWonk, driveAt, type Session } from "../session";
 import type { Play } from "../openplay";
 import { makeSet } from "../toybox";
 import { levelIn, newLandPlay } from "./play";
@@ -26,11 +26,8 @@ const quiet = (w: LandWorld, roll: Session["roll"]): Play => ({
   wonks: [],
   wonkBag: [],
   bag: [],
-  pearls: 0,
   region: "trench",
   regionT: 0,
-  atBoard: null,
-  gotT: 0,
   held: [],
   ...newHappen(),
   roll,
@@ -48,7 +45,6 @@ export function enterLand(
   const s = newSession(world, stats, seed, []);
   s.play = quiet(world, s.roll);
   s.play.region = world.sea.id;
-  s.items = level ? [] : strew(world, s.roll, 16, 135);
   s.land = newLandPlay(land, level, world, s.drive);
   if (level?.wonk) {
     setWonk(s, level.wonk);

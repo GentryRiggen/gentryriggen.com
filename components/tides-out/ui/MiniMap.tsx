@@ -41,7 +41,7 @@ export default function MiniMap({ where, onOpen }: MiniMapProps) {
   return (
     <button
       type="button"
-      aria-label="Map, jobs and lost things"
+      aria-label="Worlds, map and lost things"
       data-testid="open-map"
       onClick={onOpen}
       className={`pointer-events-auto relative size-24 shrink-0 touch-manipulation overflow-hidden rounded-full short:size-16 ${GLASS} !border-[3px] !border-[#fff3dc] active:scale-95 ${FOCUS}`}

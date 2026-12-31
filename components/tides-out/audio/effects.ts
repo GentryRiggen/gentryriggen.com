@@ -5,7 +5,6 @@ import { HORNS } from "./horns";
 import {
   type Effect,
   fall,
-  hold,
   type Key,
   type Kit,
   kitOf,
@@ -136,14 +135,6 @@ const EFFECTS: Record<SoundId, Effect> = {
     [10, 12, 13].forEach((step, i) =>
       k.note(0.16 + i * 0.06, 0.3, rungOf(key, step), rungOf(key, step), 0.05)
     );
-  },
-  // Rusty hinges, a clunk, and it glitters.
-  chest: (k, _n, key) => {
-    k.mouth(0, 0.5, [70, 110, 95, 160, 210], [[700, 1700]], 0.5, 0.14);
-    k.low(0.48, 0.3, 420, 0.5);
-    k.note(0.48, 0.12, 240, 120, 0.2, "triangle");
-    for (let i = 0; i < 9; i += 1)
-      k.ring(0.6 + i * 0.065, 0.4, rungOf(key, 3 + i), 0.09);
   },
   // Boi-oi-oing.
   jump: (k) => {
@@ -285,80 +276,6 @@ const EFFECTS: Record<SoundId, Effect> = {
     for (let i = 0; i < 6; i += 1)
       k.ring(0.42 + i * 0.06, 0.35, rungOf(key, 5 + i), 0.07);
   },
-  // Flap, flap, and in.
-  fish: (k) => {
-    [0, 0.09, 0.17, 0.24].forEach((at, i) => {
-      k.wet(at, 0.06, 1300 - 150 * i, 700, 0.26);
-      k.note(at, 0.05, 300 + 40 * i, 190, 0.1, "triangle");
-    });
-    k.bend(0.33, 0.16, (x) => 280 + 620 * x * x, 0.2, "sine", fall);
-  },
-  // A tankful, one after another.
-  tip: (k) => {
-    k.wet(0, 1.1, 700, 1900, 0.2, 0.05);
-    for (let i = 0; i < 7; i += 1)
-      k.bend(
-        0.08 + i * 0.13,
-        0.14,
-        (x) => (230 + 36 * i) * (1 + 1.3 * x * x),
-        0.17,
-        "sine",
-        fall
-      );
-    k.low(0.1, 0.9, 420, 0.25);
-  },
-  gate: (k, n, key) => {
-    k.ring(0, 0.16, rungOf(key, n, 64), 0.15);
-    k.ring(0.08, 0.42, rungOf(key, n + 3, 64), 0.17);
-    k.wet(0, 0.25, 900, 2600, 0.09);
-  },
-  wronggate: (k) =>
-    [0, 0.19].forEach((at) =>
-      k.mouth(at, 0.15, [196 - at * 200, 170 - at * 200], [[420, 900]], 0.75)
-    ),
-  count: (k) => {
-    k.bend(0, 0.2, () => 523, 0.15, "square", hold);
-    k.note(0, 0.05, 1700, 1500, 0.12, "triangle");
-  },
-  go: (k) => {
-    for (const f of [784, 988, 1175])
-      k.bend(0, 0.55, () => f, 0.085, "square", hold);
-    k.wet(0, 0.7, 500, 3200, 0.2);
-    k.bend(0, 0.6, (x) => 90 + 170 * x, 0.13, "sawtooth");
-  },
-  // Heh heh heh heh.
-  thief: (k) =>
-    [0, 0.13, 0.26, 0.39, 0.56].forEach((at, i) =>
-      k.mouth(
-        at,
-        i === 4 ? 0.26 : 0.1,
-        [330 - 14 * i, 270 - 14 * i],
-        [
-          [520, 1800],
-          [700, 1500],
-        ],
-        0.85,
-        0.04
-      )
-    ),
-  // Bonk, and a yelp.
-  caught: (k) => {
-    k.bend(0, 0.15, (x) => 420 - 230 * x, 0.32, "triangle", fall);
-    k.low(0, 0.2, 520, 0.4);
-    k.mouth(
-      0.1,
-      0.36,
-      [420, 820, 640, 380],
-      [
-        [700, 1700],
-        [950, 2300],
-        [600, 1500],
-      ],
-      0.75,
-      0.03
-    );
-    [0.5, 0.58, 0.66].forEach((at, i) => k.ring(at, 0.2, 1200 + 260 * i, 0.07));
-  },
   // From the shore: the tide is on its way.
   horn: (k) => {
     [0, 0.95].forEach((at, i) => {
@@ -377,40 +294,6 @@ const EFFECTS: Record<SoundId, Effect> = {
         );
     });
     k.low(0, 2, 300, 0.12);
-  },
-  wave: (k) => {
-    k.crowd(0, 3.2, 260, 1100, 0.75);
-    k.bend(
-      0,
-      3,
-      (x) => 62 + 60 * x,
-      0.14,
-      "triangle",
-      (x) => x * (1 - x ** 8)
-    );
-    k.wet(1.9, 1.5, 900, 3200, 0.3, 0.06);
-  },
-  // Pfffff-weep: a rubber ring, just in time.
-  float: (k) => {
-    k.crowd(0, 0.62, 1500, 3600, 0.3);
-    k.bend(
-      0.1,
-      0.62,
-      (x) => 320 + 620 * x + 50 * Math.sin(x * 60),
-      0.11,
-      "triangle"
-    );
-    [0.8, 1.02, 1.3].forEach((at, i) =>
-      k.bend(
-        at,
-        0.16,
-        (x) => (330 - 40 * i) * (1 + 0.8 * x * x),
-        0.18 - 0.04 * i,
-        "sine",
-        fall
-      )
-    );
-    squeaks(k, 1.45, 2, 0.06);
   },
   geyser: (k) => {
     k.low(0, 1.7, 460, 0.55);
@@ -452,24 +335,6 @@ const EFFECTS: Record<SoundId, Effect> = {
         1100,
         0.2 * (1 - i / 26)
       );
-  },
-  // Awww. (Kindly.)
-  nearly: (k) => {
-    [0, 1, 2].forEach((i) =>
-      k.mouth(
-        0.04 * i,
-        0.95,
-        [225 + 38 * i, 262 + 44 * i, 236 + 40 * i, 186 + 32 * i],
-        [
-          [520, 900],
-          [760, 1150],
-          [600, 950],
-        ],
-        0.4,
-        0.02
-      )
-    );
-    k.crowd(0, 0.9, 900, 620, 0.16);
   },
   star: (k, n, key) => {
     const step = 2 * Math.max(0, n - 1);
@@ -546,9 +411,7 @@ export const GAP: Partial<Record<SoundId, number>> = {
   bump: 0.12,
   bigland: 0.5,
   splash: 0.09,
-  fish: 0.08,
   honk: 0.25,
-  wave: 2,
   horn: 1.5,
 };
 export const GAP_S = 0.04;
@@ -569,7 +432,6 @@ const LEVEL: Partial<Record<SoundId, number>> = {
   bigsplash: 2.1,
   pearl: 2.8,
   gold: 2,
-  chest: 2,
   jump: 1.2,
   land: 2.2,
   bigland: 1.9,
@@ -584,19 +446,11 @@ const LEVEL: Partial<Record<SoundId, number>> = {
   echo: 0.85,
   dig: 3,
   found: 2.9,
-  fish: 2.2,
-  tip: 1.7,
-  gate: 2.8,
-  wronggate: 0.9,
-  caught: 0.85,
   horn: 1.7,
-  wave: 1.4,
-  float: 1.2,
   geyser: 2.2,
   ice: 1.3,
   tick: 3,
   win: 1.5,
-  nearly: 0.88,
   star: 1.9,
   buy: 1.8,
   tap: 3,

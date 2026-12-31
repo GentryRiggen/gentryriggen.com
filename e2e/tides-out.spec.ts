@@ -47,7 +47,7 @@ async function pull(page: Page) {
   }).toPass({ timeout: 60_000 });
 }
 
-test("pull the plug, do a job, keep the stars", async ({ page }) => {
+test("pull the plug, win a level, keep the flag", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await open(page);
@@ -72,38 +72,31 @@ test("pull the plug, do a job, keep the stars", async ({ page }) => {
     .toBeGreaterThan(8);
   await page.keyboard.up("ArrowUp");
 
-  // A job from the list: its card, the count-in, and a clock.
-  await page.getByTestId("open-map").click();
-  await page.getByTestId("atlas-jobs").click();
-  await page.getByTestId("pick-coral-treasure").click();
-  await page.getByTestId("job-go").click();
-  await expect(page.getByTestId("quit")).toBeVisible();
-  // Home with plenty, as the sea comes back.
+  // Up on the Moon, onto the flag.
+  await page.evaluate(() => window.__tidesOut!.land("moon", "moon-3"));
   await expect
     .poll(
       () =>
         page.evaluate(() => {
-          const s = window.__tidesOut!.engine()!.session;
-          if (s.run?.phase !== "go") return false;
-          s.run.banked = 999;
-          s.run.t = s.run.limit - 0.1;
-          return true;
+          const { session: s } = window.__tidesOut!.engine()!;
+          const flag = s.land?.level?.id === "moon-3" && s.land.flag;
+          if (!flag) return false;
+          Object.assign(s.drive, { x: flag.x, y: flag.y + 1, z: flag.z });
+          return s.land!.wonT >= 0;
         }),
       { timeout: 60_000 }
     )
     .toBe(true);
-  await expect(page.getByTestId("end-card")).toBeVisible({ timeout: 60_000 });
-  const stars = () =>
-    page.evaluate(
-      () => window.__tidesOut!.progress().stars["coral-treasure"] ?? 0
-    );
-  expect(await stars()).toBeGreaterThan(0);
+  await expect(page.getByTestId("win-card")).toBeVisible({ timeout: 60_000 });
+  const flag = () =>
+    page.evaluate(() => window.__tidesOut!.progress().lands["moon-3"]);
+  expect(await flag()).toBeDefined();
 
   await page.reload();
   await expect(main(page)).toHaveAttribute("data-ready", "true", {
     timeout: 60_000,
   });
-  expect(await stars()).toBeGreaterThan(0);
+  expect(await flag()).toBeDefined();
   expect(errors).toEqual([]);
 });
 
