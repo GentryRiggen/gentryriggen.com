@@ -1,4 +1,5 @@
 import { CAR_IDS } from "../cars";
+import { SHOP_LINES } from "../custom";
 import { SECRETS } from "../garage";
 import { JOB_IDS, SEA_IDS, SECRET_IDS } from "../ids";
 import { JOB_WORDS, jobOf, kindOf } from "../jobs";
@@ -16,6 +17,8 @@ import {
   SURPRISE_WORDS,
   TREASURE_HOME,
 } from "../words";
+import { LAND_LINES } from "../lands";
+import { TITANIC_LINES } from "../titanic/parts";
 import { WONK_IDS, WONKS } from "../wonk";
 import { BACK_AGAIN, JOB_END, REMARKS } from "./remarks";
 
@@ -40,6 +43,9 @@ export function everyLine(): string[] {
       `${SECRETS[id].name}. ${SECRETS[id].fact}`,
     ]),
     ...SURPRISES.map((id) => SURPRISE_WORDS[id].join(" ")),
+    ...Object.values(SHOP_LINES),
+    ...TITANIC_LINES,
+    ...LAND_LINES,
     ...WONK_IDS.flatMap((id) => [
       WONKS[id].name,
       ...WONKS[id].on,

@@ -20,6 +20,7 @@ import {
 import { makeRide, type Ride } from "./rides";
 import { HOLE_R, HOME, SEAS, type Mark, type PropLot } from "./seas";
 import type { Ramp, Solid } from "./shapes";
+import { dockSolids, layDock, ringOf, YARD, type Dock } from "./titanic/dock";
 import type { ToySet } from "./toybox";
 import { PINS, SET_IDS, SETS } from "./toysets";
 import {
@@ -67,14 +68,21 @@ export interface OpenBits {
   /** Mystery boxes turn up at some of these. */
   spots: readonly { x: number; z: number }[];
   boards: readonly Board[];
+  /** A door, on its own: the way to the lands. */
+  door: { x: number; z: number; yaw: number };
   /** Over the ways in, with a name on. */
   arches: readonly { region: RegionId; x: number; z: number; yaw: number }[];
   pools: readonly { x: number; z: number; r: number }[];
   /** The very big ramps. */
   megas: readonly Ramp[];
+  /** Where the Titanic is mended (titanic/). */
+  dock: Dock;
   /** Up here is where the map puts her down. */
   doors: Readonly<Record<RegionId, { x: number; z: number; yaw: number }>>;
 }
+
+/** Near the start, off to the side: a door and nothing else. */
+const LAND_DOOR = { x: 238, z: 46, yaw: 2.5 } as const;
 
 const CELL = 5;
 const HALF = 1100;
@@ -436,6 +444,8 @@ export function makeOpen(seed: number): World {
       doors.coral = { x: HOME.x - 34, z: 0, yaw: Math.PI };
       boards.push({ sea: "coral", x: 262, z: -48, yaw: 2.6 });
       taken.add(262, -48, 16);
+      taken.add(LAND_DOOR.x, LAND_DOOR.z, 24);
+      levels.push({ x: LAND_DOOR.x, z: LAND_DOOR.z, r: 18 });
       continue;
     }
     const a = roundOf(id);
@@ -475,6 +485,19 @@ export function makeOpen(seed: number): World {
     }
   }
   levels.push({ x: HOME.x, z: HOME.z, r: FOOTPRINTS.lighthouse.r });
+  // The shipyard, between the liner's two old halves.
+  const dock = layDock(
+    marks.find((m) => m.id === "linerstern")!,
+    marks.find((m) => m.id === "linerbow")!,
+    taken.isFree
+  );
+  {
+    const ring = ringOf(dock);
+    const y = openShape(dock.x, dock.z);
+    taken.add(dock.x, dock.z, YARD.r);
+    taken.add(ring.x, ring.z, YARD.clear);
+    levels.push({ ...dock, r: YARD.r, y }, { ...ring, r: YARD.clear, y });
+  }
 
   // ---- Jumps
 
@@ -778,8 +801,18 @@ export function makeOpen(seed: number): World {
         h: 14,
         foot: land.height(a.x, a.z),
       });
+  for (const side of [-8.4, 8.4])
+    solids.push({
+      x: LAND_DOOR.x - Math.sin(LAND_DOOR.yaw) * side,
+      z: LAND_DOOR.z + Math.cos(LAND_DOOR.yaw) * side,
+      r: 1.3,
+      h: 18,
+      foot: land.height(LAND_DOOR.x, LAND_DOOR.z),
+    });
   for (const b of boards)
     solids.push({ x: b.x, z: b.z, r: 3, h: 9, foot: land.height(b.x, b.z) });
+
+  solids.push(...dockSolids(dock, land.height(dock.x, dock.z)));
 
   const props: PlacedProp[] = [];
   const sprinkle = (id: RegionId, lots: readonly PropLot[], times: number) => {
@@ -872,12 +905,14 @@ export function makeOpen(seed: number): World {
       hoops: hang(ramps.slice(-(kickers.length + mega.length)), roll),
       spots,
       boards,
+      door: LAND_DOOR,
       arches,
       pools: placed
         .filter((m) => m.id === "deeppool")
         .map((m) => ({ x: m.x, z: m.z, r: 15 })),
       doors,
       megas: mega,
+      dock,
     },
   };
 }

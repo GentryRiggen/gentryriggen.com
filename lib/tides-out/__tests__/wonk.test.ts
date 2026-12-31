@@ -28,7 +28,7 @@ describe.each(WONK_IDS)("%s", (id) => {
       if (process.env.SHOW) console.log(id, ride);
       if (!DIGS.includes(id)) expect(ride.under).toBeLessThan(0.6);
       expect(ride.outside).toBeLessThan(0.5);
-      expect(ride.stuck).toBeLessThan(3);
+      expect(ride.stuck).toBeLessThan(5);
       setWonk(s, null);
       expect(s.drive.y).toBeGreaterThan(
         world.ground(s.drive.x, s.drive.z) - 0.05

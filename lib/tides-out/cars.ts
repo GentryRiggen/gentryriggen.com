@@ -24,6 +24,19 @@ export const CAR_IDS = [
   "saucer",
   "sub",
   "toilet",
+  "titanic",
+  "supercar",
+  "muscle",
+  "rally",
+  "pickup",
+  "offroad",
+  "roadster",
+  "hypercar",
+  "drift",
+  "interceptor",
+  "lowrider",
+  "bigrig",
+  "quad",
 ] as const;
 export type CarId = (typeof CAR_IDS)[number];
 
@@ -34,6 +47,12 @@ export const FINISH_IDS = [
   "glitter",
   "glow",
   "rainbow",
+  "metallic",
+  "pearl",
+  "candy",
+  "satin",
+  "carbon",
+  "gold",
 ] as const;
 export type FinishId = (typeof FINISH_IDS)[number];
 
@@ -62,6 +81,11 @@ export const WHEEL_IDS = [
   "moon",
   "flower",
   "square",
+  "alloy",
+  "mesh",
+  "dish",
+  "trail",
+  "wire",
 ] as const;
 export type WheelId = (typeof WHEEL_IDS)[number];
 
@@ -87,6 +111,9 @@ export const BACK_IDS = [
   "propeller",
   "balloons",
   "tail",
+  "ducktail",
+  "gtwing",
+  "dragwing",
 ] as const;
 export type BackId = (typeof BACK_IDS)[number];
 

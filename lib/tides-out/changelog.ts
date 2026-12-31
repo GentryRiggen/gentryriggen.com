@@ -14,6 +14,47 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.5.0",
+    date: "2026-12-30",
+    title: "The Custom Shop",
+    highlights: [
+      "Twelve new cars that look like the real thing: supercars, a muscle car, a rally car, a drift car, a lowrider, a police car, two off-roaders, a roadster, a quad and a great big truck",
+      "Proper engine sounds to go with them, and brake lights",
+      "The garage is a custom shop now. Twelve rims, six kinds of tyre, slammed to the floor or up on stilts",
+      "Body kits, big wings, blowers and pipes that spit flames. Let go of TURBO and hear it pop",
+      "Lights underneath in any colour, tinted windows, racing stripes, your own number and a number plate",
+      "Hydraulics! Fit them, then honk",
+      "Save up to four looks for every car in My builds",
+      "Mix! makes something you might really see on the road. Crazy! doesn't",
+    ],
+  },
+  {
+    version: "2.4.0",
+    date: "2026-12-30",
+    title: "A Door in the Sand",
+    highlights: [
+      "There's a door standing in the sand near the start, with a gnome beside it. Drive through",
+      "It goes to the Moon! Everything weighs next to nothing there, and there's a museum. Please don't touch the museum",
+      "Six flags to get on the Moon, and not one of them is where a flag should be",
+      "Every flag has a golden gnome hiding nearby, somewhere new each time",
+      "The map has a Lands page, so you can go back to any of it whenever you like",
+      "There's another door on the Moon. Three flags open it, and somebody is still hammering behind it",
+    ],
+  },
+  {
+    version: "2.3.0",
+    date: "2026-12-30",
+    title: "Mend the Titanic",
+    highlights: [
+      "There's a shipyard on the sea bed now, with a crane, a lot of gnomes in hard hats, and half a ship",
+      "Twelve big parts of the Titanic are lost out there: funnels, the anchor, the grand staircase. Honk, and if one is near it answers! Hook it up, tow it home and watch the crane put it on",
+      "The map shows about where to look, and Lost things shows what you still need",
+      "Find all twelve and see what the gnomes have done to her. Then drive her",
+      "A new car in the garage: Little Titanic",
+      "When she's finished you can start again: the parts hide somewhere new every time",
+    ],
+  },
+  {
     version: "2.2.0",
     date: "2026-12-30",
     title: "What Is Your Car?",

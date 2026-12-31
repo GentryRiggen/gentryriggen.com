@@ -7,6 +7,7 @@ import type { Bundle, CloudGame } from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
 import { joinProgress, newProgress, starsOf, type Progress } from "./progress";
 import { isNewerSave, parseSave, SAVE_KEY, saveText } from "./save";
+import { doneOf } from "./titanic/mending";
 import { TIDES_OUT_VERSION } from "./version";
 
 /** The save as the game would load it; null when unreadable. */
@@ -15,11 +16,25 @@ function progressIn(bundle: Bundle): Progress | null {
   return text === undefined ? newProgress() : parseSave(text);
 }
 
-/** Stars, pearls, secrets and somersaults: it only grows. */
+/** Stars, pearls, secrets, somersaults and rivets: it only grows. */
 function progressOf(bundle: Bundle): number {
   const p = progressIn(bundle);
-  return p ? starsOf(p) + p.earned + p.secrets.length + p.flips : 0;
+  return p
+    ? starsOf(p) +
+        p.earned +
+        p.secrets.length +
+        p.flips +
+        doneOf(p.titanic) +
+        landsOf(p.lands)
+    : 0;
 }
+
+/** Flags, stopwatches and golden gnomes. */
+const landsOf = (lands: Progress["lands"]) =>
+  Object.values(lands).reduce(
+    (n, g) => n + 1 + Number(g.quick) + Number(g.gnome),
+    0
+  );
 
 const isNewer = (bundle: Bundle): boolean =>
   isNewerSave(bundle[SAVE_KEY] ?? "");

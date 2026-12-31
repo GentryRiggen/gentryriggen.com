@@ -108,6 +108,75 @@ const PUTTER: Pipes = {
   ],
 };
 
+/** Two banks of four that fire out of step: the burble. */
+const EIGHT: Pipes = {
+  loops: [21, 40, 74],
+  strength: [1, 0.5, 0.92, 0.95, 0.46, 0.88, 0.56, 0.8],
+  early: [0, 0.2, -0.14, 0.1, 0.18, -0.12, 0.06, -0.08],
+  turns: 7,
+  pushS: 0.0046,
+  gas: [0.36, 0.009],
+  notes: [
+    [96, 1.3, 0.9],
+    [182, 2, 1.9],
+    [300, 2.4, 2.1],
+    [480, 2, 1.5],
+    [860, 1.5, 0.7],
+  ],
+};
+
+/** Twelve small even bangs through long thin pipes: nearly a note. */
+const TWELVE: Pipes = {
+  loops: [84, 160, 290],
+  strength: [1, 0.9, 0.96, 0.88, 0.98, 0.91],
+  early: [0, 0.02, -0.02, 0.015, -0.01, 0.02],
+  turns: 26,
+  pushS: 0.0015,
+  gas: [0.18, 0.002],
+  notes: [
+    [250, 1.4, 1],
+    [500, 2.2, 1.9],
+    [980, 2.4, 1.7],
+    [1700, 1.8, 0.8],
+    [2700, 1.5, 0.35],
+  ],
+};
+
+/** Five uneven bangs a turn, sharp and raspy. */
+const FIVE: Pipes = {
+  loops: [38, 72, 130],
+  strength: [1, 0.72, 0.9, 0.6, 0.82],
+  early: [0, 0.09, -0.06, 0.08, -0.04],
+  turns: 14,
+  pushS: 0.0026,
+  gas: [0.4, 0.0045],
+  notes: [
+    [150, 1.3, 0.8],
+    [330, 2.2, 1.8],
+    [640, 2.2, 1.9],
+    [1180, 1.8, 1],
+    [1900, 1.4, 0.4],
+  ],
+};
+
+/** Six big slow pots with a knock in each. */
+const OIL: Pipes = {
+  loops: [14, 24, 40],
+  strength: [1, 0.86, 0.94, 0.8, 0.97, 0.88],
+  early: [0, 0.04, -0.03, 0.05, -0.02, 0.03],
+  turns: 5,
+  pushS: 0.0064,
+  gas: [0.3, 0.012],
+  notes: [
+    [104, 1.3, 0.9],
+    [190, 2, 1.8],
+    [330, 2.2, 1.9],
+    [620, 1.8, 1.5],
+    [1200, 1.4, 0.8],
+  ],
+  knock: { freq: 1750, level: 0.34 },
+};
+
 /** A loop of exhaust, seamless: it is run round twice and the second kept. */
 export function renderExhaust(
   perSecond: number,
@@ -329,6 +398,26 @@ const blower: Build = (b) => {
   };
 };
 
+/** It whistles up as she pulls, and chatters when the foot comes off. */
+const flutter: Build = (b) => {
+  const level = b.gain(0, b.out);
+  const osc = b.hum("sine", 1200, level);
+  const depth = b.gain(0, level.gain);
+  const beat = b.hum("triangle", 24, depth);
+  let was = 0;
+  let chatter = 0;
+  return ({ load, part }, to) => {
+    if (was - load > 0.06) chatter = 1;
+    was = load;
+    chatter *= 0.72;
+    if (chatter < 0.05) chatter = 0;
+    to(osc.frequency, 1150 + 1500 * load + 300 * chatter, 0.18);
+    to(level.gain, (0.012 + 0.016 * part) * load + 0.03 * chatter, 0.05);
+    to(depth.gain, 0.03 * chatter, 0.03);
+    to(beat.frequency, 17 + 9 * chatter, 0.1);
+  };
+};
+
 const whirring: Build = (b) => {
   const mouth = b.filter("lowpass", 1400, 0.5, b.out);
   const one = b.gain(1, mouth);
@@ -451,6 +540,62 @@ export const ENGINES: Record<MotorKind, Engine> = {
     build: burning("putter", PUTTER, { from: 900, pace: 500, load: 700 }),
   },
   space: { box: SMOOTH, level: 0.85, rest: 0.9, build: humming },
+  v8: {
+    box: {
+      gears: [0.24, 0.5, 0.82, 1.6],
+      idle: 15,
+      low: 26,
+      rise: 44,
+      redline: 92,
+      air: 14,
+      changeS: 0.16,
+    },
+    level: 1.08,
+    rest: 1.05,
+    build: burning("eight", EIGHT, { from: 640, pace: 520, load: 1150 }),
+  },
+  v12: {
+    box: {
+      gears: [0.18, 0.36, 0.56, 0.78, 1.02, 1.6],
+      idle: 64,
+      low: 128,
+      rise: 175,
+      redline: 380,
+      air: 40,
+      changeS: 0.06,
+    },
+    level: 0.72,
+    rest: 0.8,
+    build: burning("twelve", TWELVE, { from: 950, pace: 900, load: 1700 }),
+  },
+  turbo: {
+    box: {
+      gears: [0.17, 0.35, 0.56, 0.8, 1.6],
+      idle: 30,
+      low: 58,
+      rise: 78,
+      redline: 168,
+      air: 24,
+      changeS: 0.1,
+    },
+    level: 0.92,
+    rest: 0.9,
+    build: burning("five", FIVE, { from: 750, pace: 600, load: 1300 }, flutter),
+  },
+  diesel: {
+    box: {
+      gears: [0.14, 0.3, 0.48, 0.7, 0.96, 1.6],
+      idle: 11.5,
+      low: 17,
+      rise: 21,
+      redline: 46,
+      air: 6,
+      changeS: 0.28,
+    },
+    level: 1.1,
+    rest: 1,
+    build: burning("oil", OIL, { from: 900, pace: 420, load: 850 }, blower),
+  },
 };
 
 /** Starts one, silent. */

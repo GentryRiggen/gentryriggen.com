@@ -86,7 +86,7 @@ export function Steps({
           aria-pressed={i === at}
           data-testid={`${testId}-${i}`}
           onClick={() => onPick(i)}
-          className={`min-h-14 min-w-0 flex-1 touch-manipulation rounded-2xl border-4 px-0.5 text-base font-bold active:scale-95 sm:text-lg ${i === at ? "border-[#f2571a] bg-[#f2571a] text-white" : "border-[#12343b] bg-[#fffaf0]"} ${FOCUS}`}
+          className={`min-h-14 min-w-0 flex-1 touch-manipulation rounded-2xl border-4 px-0.5 font-bold active:scale-95 sm:text-lg ${names.length > 4 || names.some((o) => o.length > 7) ? "text-[0.8rem]" : "text-[0.95rem]"} ${i === at ? "border-[#f2571a] bg-[#f2571a] text-white" : "border-[#12343b] bg-[#fffaf0]"} ${FOCUS}`}
         >
           {n}
         </button>

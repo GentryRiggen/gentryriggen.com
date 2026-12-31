@@ -21,10 +21,9 @@ import { type CarId } from "@/lib/tides-out/cars";
 import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { kindOf, seaOf } from "@/lib/tides-out/jobs";
 import { clamp, ease, lerp, smooth, turnTo } from "@/lib/tides-out/math";
-import { anyCar, anyLook, type CarLook } from "@/lib/tides-out/looks";
+import { anyCar, theirLook, type CarLook } from "@/lib/tides-out/looks";
 import { happen, type HappeningId } from "@/lib/tides-out/happen";
 import { makeOpen } from "@/lib/tides-out/open";
-import { statsNow } from "@/lib/tides-out/openplay";
 import {
   lookNow,
   newProgress,
@@ -40,6 +39,7 @@ import {
   setWonk,
   startRun,
   steerTo,
+  statsHere,
   stepSession,
   type Session,
   type SessionEvent,
@@ -52,8 +52,21 @@ import {
 } from "@/lib/tides-out/world";
 import { CarView } from "./car";
 import { Shoal } from "./crowd";
-import { Specks, Tracks } from "./fx";
+import { Specks, Tracks, type Speck } from "./fx";
+import { HOME_LAMPS } from "./models/home";
 import { noiseTexture } from "./noise";
+import {
+  landAt,
+  numberOf,
+  type LandId,
+  type LevelId,
+  type PuffKind,
+} from "@/lib/tides-out/lands";
+import { enterLand, standBy } from "@/lib/tides-out/lands/enter";
+import { LAND_LOOKS } from "./lands";
+import { DoorView } from "./lands/door";
+import { LandScene } from "./lands/LandScene";
+import type { Scenery } from "./scenery";
 import { arrowGeometry, SeaScene } from "./SeaScene";
 import { Stock } from "./stock";
 import { chainLink } from "./chain";
@@ -62,6 +75,15 @@ import { waveTop } from "./water";
 import { WONKS, type WonkId } from "@/lib/tides-out/wonk";
 import { Wonky } from "./wonk/Wonky";
 import { Happenings } from "./happenings";
+import {
+  ashore,
+  board,
+  newHunt,
+  syncHunt,
+  type HuntEvent,
+} from "@/lib/tides-out/titanic/hunt";
+import { SHIP, shipScale } from "@/lib/tides-out/titanic/ship";
+import { TitanicView } from "./titanic/view";
 
 export type Stage = "title" | "drain" | "drive" | "garage";
 
@@ -94,6 +116,17 @@ const GOLD = new Color(0xffd05a);
 const PEARL = new Color(0xfff6ec);
 const WHITE = new Color(0xf7fbfa);
 const LEVEL = { yaw: 0, sx: 1, sy: 1, sz: 1 } as const;
+const CRUMB = new Color(0xffc52e);
+const ZED = new Color(0xbfd6ff);
+type PuffLook = [Speck, Color, number, number, number, number, number];
+/** Shape, colour, size, seconds, pull down, and how hard: out and up. */
+const PUFFS: Readonly<Record<Exclude<PuffKind, "party">, PuffLook>> = {
+  dust: ["dust", WHITE, 4, 0.9, 2, 14, 8],
+  star: ["star", GOLD, 3.4, 0.7, 14, 18, 14],
+  crumb: ["blob", CRUMB, 1.7, 0.8, 40, 20, 20],
+  splash: ["drop", WHITE, 1.8, 0.8, 40, 18, 24],
+  zed: ["bubble", ZED, 3, 1.6, -4, 3, 8],
+};
 const POOF = new Color(0xc79bff);
 const PARTY = [0xf2571a, 0xffb52e, 0x12a5a0, 0xfff3dc, 0xef4c8b].map(
   (c) => new Color(c)
@@ -121,7 +154,7 @@ export class Engine {
   mirror: { x: number; y: number; w: number; h: number } | null = null;
   stage: Stage = "title";
   session!: Session;
-  private view!: SeaScene;
+  private view!: Scenery;
   private readonly renderer: WebGLRenderer;
   private readonly camera = new PerspectiveCamera(52, 1, 0.5, 6000);
   private readonly rear = new PerspectiveCamera(62, 2.6, 0.5, 6000);
@@ -137,9 +170,15 @@ export class Engine {
     this.car
   );
   /** The open sea bed stays as it was left while she is off on a job. */
-  private home: { view: SeaScene; session: Session } | null = null;
+  private home: { view: Scenery; session: Session } | null = null;
+  /** The door in its sand. */
+  private door: DoorView | null = null;
+  /** The land she stepped out of to the garage. */
+  private away: { view: Scenery; session: Session } | null = null;
   /** Somebody else's car, for a bit. */
   private swapped: { car: CarId; look: CarLook } | null = null;
+  /** The Titanic, her yard and her lost parts: only in the open. */
+  private titanic: TitanicView | null = null;
   private readonly noise: Texture;
   private readonly tracks = new Tracks(0x2a1c10);
   private readonly arrow: Mesh;
@@ -171,6 +210,109 @@ export class Engine {
   private size = { w: 1, h: 1 };
   /** What the garage is showing off. */
   spin = 0;
+  /** Up over her or down by the ground, how near, and the part looked at. */
+  private rise = 0.2;
+  private near = 1;
+  private spotOn: Parameters<CarView["spot"]>[0] | null = null;
+  /** The garage looks at what is being changed; null, all of her. */
+  lookAt(part: Parameters<CarView["spot"]>[0] | null): void {
+    if (part === this.spotOn) return;
+    this.spotOn = part;
+    this.near = 1;
+    this.rise = part === "wheel" ? 0.12 : part === "low" ? 0.1 : 0.2;
+    // Round the short way to where it is seen best.
+    const yaw = part ? this.car.spot(part).yaw : 0.7;
+    this.spin += turnTo(this.spin, this.openYaw(yaw));
+  }
+  /** As near to `want` as she can be seen from with no lamp post in front. */
+  private openYaw(want: number): number {
+    const { world } = this.view;
+    const { drive: d } = this.session;
+    const home = world.marks.find((m) => m.id === "lighthouse");
+    const lamps = home
+      ? HOME_LAMPS.map(([x, z]) => ({ x: home.x - x, z: home.z - z, r: 1.9 }))
+      : [];
+    const isShut = (off: number) => {
+      const a = d.yaw + want + off;
+      for (let far = 8 * this.car.size; far <= 34; far += 2) {
+        const x = d.x + Math.cos(a) * far;
+        const z = d.z + Math.sin(a) * far;
+        for (const one of [...lamps, ...world.solidsNear(x, z)])
+          if (Math.hypot(one.x - x, one.z - z) < one.r + 1.8 + far * 0.12)
+            return true;
+      }
+      return false;
+    };
+    const tries = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1];
+    return want + (tries.find((off) => !isShut(off)) ?? 0);
+  }
+  /** A finger on the floor: round her, and up and down. */
+  turn(across: number, up: number): void {
+    this.spin += across;
+    this.rise = clamp(this.rise + up, 0.02, 1.1);
+  }
+  zoom(by: number): void {
+    this.near = clamp(this.near * by, 0.45, 1.6);
+  }
+  /** A small picture of her in `look`, for "My builds". */
+  snap(look: CarLook): string {
+    const { car, camera: cam, renderer: r } = this;
+    const { drive: d } = this.session;
+    const was = this.worn;
+    const [fov, size] = [cam.fov, car.size];
+    const at = cam.position.clone();
+    const turned = cam.quaternion.clone();
+    car.dress(this.progress.car, look);
+    car.size = car.goal;
+    car.update(d, () => d.y, 1 / 60);
+    const far = (car.reach * car.size + 1) / Math.tan(0.24);
+    cam.fov = 30;
+    cam.clearViewOffset();
+    this.aside = -1;
+    const mid = d.y + car.tall * car.size * 0.42;
+    const a = d.yaw + 0.8;
+    cam.position.set(
+      d.x + Math.cos(a) * far * 0.95,
+      mid + far * 0.28,
+      d.z + Math.sin(a) * far * 0.95
+    );
+    cam.lookAt(d.x, mid, d.z);
+    cam.updateProjectionMatrix();
+    r.render(this.view.scene, cam);
+    const small = document.createElement("canvas");
+    small.width = 280;
+    small.height = 210;
+    const { width: w, height: h } = r.domElement;
+    // The middle of it, 4 to 3.
+    const high = Math.min(h, (w * 3) / 4);
+    small
+      .getContext("2d")
+      ?.drawImage(
+        r.domElement,
+        (w - (high * 4) / 3) / 2,
+        (h - high) / 2,
+        (high * 4) / 3,
+        high,
+        0,
+        0,
+        280,
+        210
+      );
+    car.dress(this.progress.car, was);
+    car.size = size;
+    cam.fov = fov;
+    cam.position.copy(at);
+    cam.quaternion.copy(turned);
+    cam.updateProjectionMatrix();
+    return small.toDataURL("image/jpeg", 0.82);
+  }
+  /** The hydraulics, or a bang from the pipes, to show what was put on. */
+  hop(): void {
+    this.car.hop();
+  }
+  pop(): void {
+    this.car.pop();
+  }
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -217,7 +359,10 @@ export class Engine {
     this.dress();
     if (!this.view) return;
     this.session.stats = statsOf(p);
+    const home = this.home?.session;
+    if (home?.hunt) syncHunt(this.home!.view.world, home.hunt, p.titanic);
     this.view.setStars((k) => p.stars[`${this.view.world.sea.id}-${k}`] ?? 0);
+    if (this.view instanceof LandScene) this.view.setLands(p.lands);
   }
   private dress(): void {
     const { car, look } = this.swapped ?? {
@@ -227,6 +372,7 @@ export class Engine {
     this.car.dress(car, look);
     this.worn = look;
   }
+  private towing = 0;
   private worn: CarLook = lookNow(newProgress());
 
   /** "title": the sea is full to the brim, and she waits on the chain. */
@@ -249,8 +395,20 @@ export class Engine {
           this.font
         )
       );
+      const w = this.view.world;
+      this.titanic = new TitanicView(w, this.stock, this.specks, w.open!.dock);
+      this.view.scene.add(this.titanic.group);
       this.fresh();
       this.home = { view: this.view, session: this.session };
+      const { world, scene } = this.view;
+      const at = world.open!.door;
+      this.door = new DoorView(
+        this.stock,
+        this.specks,
+        { ...at, y: world.ground(at.x, at.z) },
+        0xb9a7ff
+      );
+      scene.add(this.door.root);
     } else if (this.view !== this.home.view) {
       this.show3d(this.home.view);
       this.session = this.home.session;
@@ -279,7 +437,8 @@ export class Engine {
   }
 
   /** Puts another world up. */
-  private show3d(view: SeaScene): void {
+  private show3d(view: Scenery): void {
+    this.chain.mesh.visible = !(view instanceof LandScene);
     const mine = [
       this.car.root,
       this.wonky.group,
@@ -291,7 +450,8 @@ export class Engine {
     ];
     const old = this.view;
     old?.scene.remove(...mine);
-    if (old && old !== this.home?.view) old.dispose();
+    if (old && old !== this.home?.view && old !== this.away?.view)
+      old.dispose();
     this.view = view;
     view.scene.add(...mine);
     this.specks.clear();
@@ -306,6 +466,42 @@ export class Engine {
       Math.random(),
       this.progress.secrets
     );
+    if (this.view.world.open)
+      this.session.hunt = newHunt(
+        this.view.world,
+        this.progress.titanic,
+        Math.random
+      );
+    // What a job comes back to.
+    if (this.home?.view === this.view) this.home.session = this.session;
+  }
+
+  /** The player is the Titanic just now. */
+  get isShip(): boolean {
+    return !!this.session.hunt?.isAboard && !this.session.run;
+  }
+  /** Up onto the bridge. */
+  boardShip(): void {
+    const { session: s, view } = this;
+    if (!s.hunt || s.run) return;
+    this.endSwap();
+    const events: HuntEvent[] = [];
+    board(view.world, s.hunt, s.drive, events);
+    if (events.length === 0) return;
+    this.camYaw = s.drive.yaw;
+    for (const e of events) this.show(e);
+    this.host.onEvents(events, s);
+  }
+  /** Back in her own car. */
+  leaveShip(): void {
+    const { hunt, drive: d } = this.home?.session ?? this.session;
+    if (!hunt?.isAboard) return;
+    const events: HuntEvent[] = [];
+    ashore(this.home!.view.world, hunt, d, events);
+    (this.home!.view as SeaScene).mend();
+    for (const e of events) this.show(e);
+    this.host.onEvents(events, this.session);
+    this.isCut = true;
   }
 
   private go(stage: Stage): void {
@@ -367,10 +563,64 @@ export class Engine {
       this.stageT = Math.max(this.stageT, this.drainS);
   }
 
+  /** Through the door: a land, or one of its levels; `from`: the level she
+   *  has just come out of. */
+  land(land: LandId, level: LevelId | null, from: LevelId | null = null): void {
+    const spec = landAt(land);
+    const look = LAND_LOOKS[land];
+    if (!spec || !look) return;
+    this.leaveShip();
+    this.endSwap();
+    this.dropAway();
+    const { world, session } = enterLand(
+      spec,
+      level,
+      statsOf(this.progress),
+      Math.random()
+    );
+    const { home } = this;
+    if (from && !level) standBy(session, numberOf(from));
+    // Whatever she was told to stay, she stays.
+    const wonk = home?.session.wonk;
+    if (!level && wonk && wonk.lasts > 1e6) setWonk(session, wonk.id);
+    this.show3d(
+      new LandScene(
+        world,
+        land,
+        look,
+        this.stock,
+        this.specks,
+        this.noise,
+        this.renderer,
+        this.font,
+        !level
+      )
+    );
+    this.session = session;
+    this.setProgress(this.progress);
+    this.go("drive");
+  }
+  private dropAway(): void {
+    const { away } = this;
+    this.away = null;
+    if (away && away.view !== this.view) away.view.dispose();
+  }
+
   /** Out in the open; after a job, by the board it was taken from. */
   free(): void {
     const { world } = this.view;
-    if (!world.open) {
+    if (this.session.land) {
+      // Out of the door in the sand, the way she went in.
+      this.toOpen();
+      const w = this.view.world;
+      const at = w.open!.door;
+      this.session.drive = driveAt(w, {
+        x: at.x - 40 * Math.cos(at.yaw),
+        z: at.z - 40 * Math.sin(at.yaw),
+        yaw: at.yaw + Math.PI,
+      });
+      this.session.atDoor = true;
+    } else if (!world.open) {
       this.toOpen();
       const w = this.view.world;
       const b = w.open!.boards.find((q) => q.sea === world.sea.id);
@@ -388,6 +638,7 @@ export class Engine {
   /** Off the map: straight there. */
   travel(to: RegionId): void {
     this.endSwap();
+    this.dropAway();
     this.toOpen();
     const w = this.view.world;
     this.session.drive = driveAt(w, w.open!.doors[to]);
@@ -398,13 +649,20 @@ export class Engine {
   }
 
   job(id: JobId): void {
+    this.leaveShip();
     const isWave = kindOf(id) === "wave";
     const sea = seaOf(id);
     const { world } = this.view;
     this.endSwap();
     // A job is for a car.
     if (this.home) setWonk(this.home.session, null);
-    if (world.open || world.isCanyon !== isWave || world.sea.id !== sea)
+    this.dropAway();
+    if (
+      world.open ||
+      this.session.land ||
+      world.isCanyon !== isWave ||
+      world.sea.id !== sea
+    )
       this.load(sea, isWave);
     else this.fresh();
     startRun(this.session, id);
@@ -415,7 +673,10 @@ export class Engine {
 
   garage(isOn: boolean): void {
     if (isOn && this.stage !== "garage") {
+      this.leaveShip();
       this.endSwap();
+      if (this.session.land)
+        this.away = { view: this.view, session: this.session };
       this.toOpen();
       // The garage is at home, clear of rocks; she is put back afterwards.
       const { x, z, yaw } = this.session.drive;
@@ -425,10 +686,22 @@ export class Engine {
       this.poseWonk();
       this.go("garage");
       this.spin = 0.7;
+      this.spotOn = "side";
+      this.lookAt(null);
+      this.near = 1;
+      this.rise = 0.2;
     } else if (!isOn && this.stage === "garage") {
       if (this.leftAt)
         this.session.drive = driveAt(this.view.world, this.leftAt);
       this.leftAt = null;
+      const { away } = this;
+      if (away) {
+        this.show3d(away.view);
+        setWonk(away.session, this.session.wonk?.id ?? null);
+        this.session = away.session;
+        this.away = null;
+        this.setProgress(this.progress);
+      }
       renewWonk(this.session);
       this.go("drive");
     }
@@ -452,6 +725,7 @@ export class Engine {
     const was = s.wonk;
     setWonk(s, id, lasts);
     if (this.stage === "garage") this.poseWonk();
+    if (s.land && this.home) setWonk(this.home.session, id, lasts);
     if (!was || id) return;
     this.show({ kind: "wonkoff", id: was.id });
     this.host.onEvents([{ kind: "wonkoff", id: was.id }], s);
@@ -484,6 +758,7 @@ export class Engine {
   honk(): void {
     this.isPing = this.stage === "drive";
     this.car.honk();
+    if (this.isShip) this.titanic?.toot();
   }
 
   /** What she is in just now: a mystery box may have swapped it. */
@@ -494,7 +769,10 @@ export class Engine {
   /** Something new about her: down she comes, in a cloud of paper. */
   ta(isNewCar: boolean): void {
     const { drive: d } = this.session;
-    if (isNewCar) this.endSwap();
+    if (isNewCar) {
+      this.leaveShip();
+      this.endSwap();
+    }
     this.car.thump(isNewCar ? 1 : 0.45);
     if (isNewCar) this.party(d.x, d.y + 5, d.z, 40);
   }
@@ -580,14 +858,20 @@ export class Engine {
     const road = (x: number, z: number, y: number) =>
       view.isAfloat ? d.y : roadAt(world, x, z, y).y;
     this.renderer.toneMappingExposure = view.mood.exposure;
-    this.car.goal = statsNow(s.play, s.stats).size ?? 1;
-    view.size = this.car.size;
+    this.car.goal = statsHere(s).size ?? 1;
+    if (view === this.home?.view) this.door?.update(dt, this.t, d.x, d.z);
+    const { isShip } = this;
+    view.size = isShip ? 4.4 * shipScale(s.stats) : this.car.size;
     const path = d.ride ? (world.rides?.[d.ride.i].path ?? null) : null;
     this.car.update(d, road, dt, path);
     this.wonky.update(d, s.wonk, dt, this.t, (x, z) => road(x, z, d.y + 2));
     this.happen(d, dt);
-    if (this.stage === "drive" && !view.isAfloat) {
-      if (this.wonky.hasWheels)
+    this.car.root.visible = !isShip;
+    if (isShip && this.stage === "drive") this.plough(d, shipScale(s.stats));
+    if (view === this.home?.view)
+      this.titanic?.update(dt, this.t, s, this.camera.position, WAY);
+    if (this.stage === "drive" && !view.isAfloat && !isShip) {
+      if (this.wonky.hasWheels && !s.land?.n.bare)
         this.tracks.update(d, paceOf(d), world.ground, dt);
       this.kick(d, dt);
       if (this.wonky.hasBody && d.downT < 0 && (paceOf(d) > 12 || d.ride))
@@ -698,6 +982,29 @@ export class Engine {
     d.y += (s.level - 1.5 + 0.5 * Math.sin(t * 1.9) - d.y) * k;
     d.yaw += 0.22 * STEP;
   }
+
+  /** Weeds, crates and barrels: straight through them, in a cloud. */
+  private plough(d: Drive, k: number): void {
+    this.sincePlough += 1;
+    if (this.sincePlough < 5 || d.isAir) return;
+    this.sincePlough = 0;
+    let n = 0;
+    const gone = (at: Vector3) => {
+      n += 1;
+      if (n > 3) return;
+      this.dust(at.x, at.z, 4, 14);
+    };
+    const sea = this.view as SeaScene;
+    for (const u of [-24, -8, 8, 24, 34])
+      sea.plough(
+        d.x + Math.cos(d.yaw) * u * k,
+        d.z + Math.sin(d.yaw) * u * k,
+        SHIP.beam * k,
+        gone
+      );
+    if (n > 0 && paceOf(d) > 20) this.shake = Math.max(this.shake, 0.25);
+  }
+  private sincePlough = 0;
 
   /** The chain, the heaves, and the sea going down the hole. */
   private haul(dt: number): void {
@@ -844,6 +1151,7 @@ export class Engine {
   private show(e: SessionEvent): void {
     const { specks, session: s } = this;
     const { drive: d } = s;
+    this.titanic?.show(e, d);
     const at = { x: d.x, y: d.y + 2.5, z: d.z };
     switch (e.kind) {
       case "land":
@@ -1060,7 +1368,7 @@ export class Engine {
         if (e.id === "swap") {
           let car = anyCar(Math.random);
           while (car === this.progress.car) car = anyCar(Math.random);
-          this.swapped = { car, look: anyLook(Math.random, true) };
+          this.swapped = { car, look: theirLook(Math.random, car) };
           this.dress();
         }
         break;
@@ -1075,6 +1383,12 @@ export class Engine {
         if (e.id !== "swap") break;
         this.party(d.x, d.y + 3, d.z, 30);
         this.endSwap();
+        break;
+      case "parton":
+        this.shake = Math.max(this.shake, 0.7);
+        break;
+      case "aboard":
+        this.camYaw = d.yaw;
         break;
       case "present":
         this.party(e.x, this.view.world.ground(e.x, e.z) + 6, e.z, 40);
@@ -1096,6 +1410,23 @@ export class Engine {
             34
           );
         break;
+      case "goldgnome":
+        this.hold = 0.05;
+        this.party(e.x, e.y + 4, e.z, 50);
+        break;
+      case "won":
+        this.hold = 0.08;
+        this.shake = 0.6;
+        this.party(d.x, d.y + 6, d.z, 80);
+        break;
+      case "fell":
+        // Straight there: no long swoop back up.
+        this.isCut = true;
+        this.puffs("dust", d.x, d.y - 3, d.z, 16);
+        break;
+      case "puff":
+        this.puffs(e.what, e.x, e.y, e.z, e.n);
+        break;
       default:
     }
   }
@@ -1115,6 +1446,24 @@ export class Engine {
       pitch: -0.09 * Math.sign(w.x),
       roll: 0.13 * Math.sign(w.z) + 0.03 * Math.sin(this.t * 23),
     });
+  }
+
+  /** What a land asks for, by name. */
+  private puffs(
+    what: PuffKind,
+    x: number,
+    y: number,
+    z: number,
+    n: number
+  ): void {
+    if (what === "party") return this.party(x, y, z, n);
+    const [kind, color, size, life, fall, out, up] = PUFFS[what];
+    this.specks.burst(
+      n,
+      { kind, x, y, z, size, life, fall, color, grow: kind === "dust" ? 1 : 0 },
+      out,
+      up
+    );
   }
   /** A big soft cloud: something went in, and something else comes out. */
   private poof(x: number, y: number, z: number): void {
@@ -1139,7 +1488,7 @@ export class Engine {
   }
 
   private point(d: Drive, dt: number): void {
-    const { goal } = this.view;
+    const goal = this.view.goal ?? this.titanic?.goal ?? null;
     const far = goal ? Math.hypot(goal.x - d.x, goal.z - d.z) : 0;
     const isOn = this.stage === "drive" && goal !== null && far > 16;
     this.arrow.visible = isOn;
@@ -1232,33 +1581,53 @@ export class Engine {
       const { panel } = this;
       const room = Math.min((w - panel.w) * 0.94, (h - panel.h) * 1.15) / h;
       fov = 40;
+      const spot = this.spotOn && this.car.spot(this.spotOn);
+      const reach = spot ? Math.min(spot.far, this.car.reach) : this.car.reach;
       const far =
-        (this.car.reach *
-          this.car.size ** 0.8 *
+        ((reach *
+          this.car.size ** (spot ? 1 : 0.8) *
           (this.session.wonk ? 1.42 : 1) +
-          this.wonky.up * 0.3 +
-          0.8) /
-        (Math.tan((fov * Math.PI) / 360) * room);
-      const a = this.spin + (this.isCalm ? 0 : 0.25 * Math.sin(this.t * 0.22));
-      const mid =
-        d.y + this.car.tall * this.car.size * 0.48 + this.wonky.up * 0.5;
-      EYE.set(
-        d.x + Math.cos(d.yaw + a) * far * 0.97,
-        mid + far * 0.2,
-        d.z + Math.sin(d.yaw + a) * far * 0.97
-      );
-      AT.set(d.x, mid, d.z);
-      quick = 6;
-    } else if (run?.phase === "over") {
-      const far = 30 + tall * 14;
-      if (this.overAt?.run !== run)
-        this.overAt = { run, yaw: this.clearYaw(d, far) };
+          (spot ? 0 : this.wonky.up * 0.3 + 0.8)) /
+          (Math.tan((fov * Math.PI) / 360) * room)) *
+        this.near;
       const a =
-        (view.isAfloat && run.kind === "wave" ? 0.5 : this.overAt.yaw) +
+        this.spin +
+        (this.isCalm ? 0 : (spot ? 0.1 : 0.25) * Math.sin(this.t * 0.22));
+      const size = this.car.size;
+      const mid =
+        d.y +
+        (spot ? spot.at[1] : this.car.tall * 0.48) * size +
+        this.wonky.up * 0.5;
+      const c = Math.cos(d.yaw);
+      const si = Math.sin(d.yaw);
+      const ox = spot ? spot.at[0] * size : 0;
+      const oz = spot ? spot.at[2] * size : 0;
+      AT.set(d.x + ox * c - oz * si, mid, d.z + ox * si + oz * c);
+      const flat = Math.cos(this.rise) * far;
+      EYE.set(
+        AT.x + Math.cos(d.yaw + a) * flat,
+        mid + Math.sin(this.rise) * far,
+        AT.z + Math.sin(d.yaw + a) * flat
+      );
+      EYE.y = Math.max(EYE.y, world.ground(EYE.x, EYE.z) + 0.7);
+      quick = 5;
+    } else if (
+      s.hunt &&
+      !run &&
+      this.titanic?.watch(s.hunt, d, EYE, AT, tall)
+    ) {
+      quick = 2.6;
+    } else if (run?.phase === "over" || (s.land && s.land.wonT > 0.35)) {
+      const over = run ?? s.land!;
+      const far = (30 + tall * 14) * Math.max(1, this.car.size);
+      if (this.overAt?.run !== over)
+        this.overAt = { run: over, yaw: this.clearYaw(d, far) };
+      const a =
+        (view.isAfloat && run?.kind === "wave" ? 0.5 : this.overAt.yaw) +
         (this.isCalm ? 0 : 0.12 * this.stageT);
       EYE.set(d.x + Math.cos(a) * far, d.y + 13, d.z + Math.sin(a) * far);
       AT.set(d.x, d.y + 1 - 5 * tall, d.z);
-      quick = view.isAfloat && run.kind === "wave" ? 7 : 2.2;
+      quick = view.isAfloat && run?.kind === "wave" ? 7 : 2.2;
     } else {
       this.camYaw +=
         turnTo(this.camYaw, d.yaw) *
@@ -1267,15 +1636,22 @@ export class Engine {
           dt
         );
       // A tall car, or a giant one, is looked at from further off.
-      const big =
-        (0.5 + 0.5 * this.car.size) *
-        (1 + Math.max(0, this.car.tall - 6) * 0.035);
+      const big = this.isShip
+        ? 3.1 * shipScale(s.stats)
+        : (0.5 + 0.5 * this.car.size) *
+          (1 + Math.max(0, this.car.tall - 6) * 0.035);
       let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55)) * big;
       let up = (11.5 + tall * 5) * big;
       const held = this.wonky.up;
       const { back, below } = this.wonky;
       far += held * 0.75 + back + below * 0.7;
       up += held * 0.45 + back * 0.62 + below * 0.1;
+      // Over the top of whatever is on the chain.
+      this.towing +=
+        ((s.hunt?.tow && !run ? 1 : 0) - this.towing) * ease(2, dt);
+      far *= 1 + 0.75 * this.towing;
+      up *= 1 + 1.05 * this.towing;
+      if (this.isShip) up *= 0.86;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);
@@ -1383,8 +1759,11 @@ export class Engine {
     this.stop();
     if (this.view !== this.home?.view) this.view?.dispose();
     this.home?.view.dispose();
+    this.dropAway();
+    this.door?.dispose();
     this.wonky.dispose();
     this.happenings.dispose();
+    this.titanic?.dispose();
     this.car.dispose();
     this.stock.dispose();
     this.specks.dispose();

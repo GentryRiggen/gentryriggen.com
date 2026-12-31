@@ -26,7 +26,7 @@ it("has every part the garage offers", () => {
 });
 
 it.each([
-  ...rows("wheel", buildWheel, 1600),
+  ...rows("wheel", buildWheel, 2150),
   ...rows("back", buildBack, 5200),
   ...rows("nose", buildNose, 5200),
   ...rows("who", { shark, robot, spaceman, dino }, 4000),

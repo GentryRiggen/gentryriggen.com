@@ -150,7 +150,9 @@ const drive = (engine, car) => {
 };
 SCENES["motor-0"] = { seconds: 19, events: drive(0) };
 SCENES["motor-4"] = { seconds: 19, events: drive(4) };
-const CARS = "petrol big race electric putter space".split(" ");
+const CARS = "petrol big race electric putter space v8 v12 turbo diesel".split(
+  " "
+);
 const steady = (car, pace = 0.8) => ({
   pace,
   slide: 0,
