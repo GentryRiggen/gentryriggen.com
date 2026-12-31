@@ -47,6 +47,9 @@ import {
   trickWord,
 } from "@/lib/tides-out/words";
 import { tideChannels, useTideSound } from "./audio/useTideSound";
+import { hintFor } from "@/lib/tides-out/titanic/hunt";
+import { bolted, takenApart } from "@/lib/tides-out/titanic/mending";
+import { PART_IDS, TITANIC_WORDS } from "@/lib/tides-out/titanic/parts";
 import type { Engine, Stage } from "./engine/Engine";
 import { tideDisplay, tideText } from "./fonts";
 import { TIDES_OUT_MENU } from "./menuLook";
@@ -59,6 +62,14 @@ import {
   writeProgress,
 } from "./progressStore";
 import { hum, moodOf, seaNow, sound } from "./sounds";
+import type { MapMark } from "./titanic/MapMarks";
+import {
+  TitanicButtons,
+  TitanicChip,
+  titanicNow,
+  type TitanicNow,
+} from "./titanic/TitanicHud";
+import { tellTitanic } from "./titanic/telling";
 import Atlas, { type AtlasPage } from "./ui/Atlas";
 import Controls from "./ui/Controls";
 import EndCard, { type Ended } from "./ui/EndCard";
@@ -83,6 +94,8 @@ declare global {
       skip: () => void;
       /** Makes her a wonky car, for `lasts` seconds or until null. */
       wonk: (id: WonkId | null, lasts?: number) => void;
+      /** The first `n` of the Titanic's parts are on. */
+      titanic: (n: number) => void;
       /** For the picture script. */
       looks: (car: CarId) => CarLook;
     };
@@ -124,6 +137,9 @@ export default function TidesOut() {
   const [board, setBoard] = useState<SeaId | null>(null);
   /** Where she was when the map was opened. */
   const [spot, setSpot] = useState({ x: 0, z: 0, yaw: 0 });
+  /** The Titanic: what is on the chain, how far along she is. */
+  const [ship, setShip] = useState<TitanicNow | null>(null);
+  const [mark, setMark] = useState<MapMark | null>(null);
   const [run, setRun] = useState<RunView | null>(null);
   const [ended, setEnded] = useState<Ended | null>(null);
   const [words, setWords] = useState("");
@@ -210,6 +226,7 @@ export default function TidesOut() {
   const onEvents = (events: readonly SessionEvent[], s: Session) => {
     for (const e of events) {
       sound(a, e, s, engine.current!.wearing);
+      tellTitanic(e, s, { tell, yell, wordsMs });
       switch (e.kind) {
         case "trick": {
           yell(
@@ -335,6 +352,11 @@ export default function TidesOut() {
         case "post":
           openCard(e.id);
           break;
+        case "parton": {
+          const p = readProgress();
+          writeProgress({ ...p, titanic: bolted(p.titanic, e.id) });
+          break;
+        }
         case "over":
           finish(s);
           break;
@@ -404,6 +426,8 @@ export default function TidesOut() {
     if (lesson === 0 && Math.hypot(s.drive.vx, s.drive.vz) > 24) teach(1);
     a.loadVoice();
     remark(director.tick(0.1, s, a.isTalking() || lesson >= 0 || isStill));
+    const her = titanicNow(s);
+    setShip((was) => (JSON.stringify(was) === JSON.stringify(her) ? was : her));
     const view = viewOf(s);
     setRun((was) =>
       JSON.stringify(was) === JSON.stringify(view) ? was : view
@@ -621,6 +645,16 @@ export default function TidesOut() {
     if (!next) a.hush();
     const d = engine.current?.session.drive;
     if (next && d) setSpot({ x: d.x, z: d.z, yaw: d.yaw });
+    const h = engine.current?.session.hunt;
+    setMark(
+      h && d
+        ? {
+            dock: h.dock,
+            n: h.on.length,
+            hint: h.tow ? null : hintFor(h, d.x, d.z),
+          }
+        : null
+    );
     setPage(next);
   };
   const pull = () => {
@@ -641,6 +675,13 @@ export default function TidesOut() {
         skip: () => engine.current?.skipDrain(),
         wonk: (id: WonkId | null, lasts?: number) =>
           engine.current?.wonk(id, lasts),
+        titanic: (n: number) => {
+          const p = readProgress();
+          writeProgress({
+            ...p,
+            titanic: { ...p.titanic, parts: PART_IDS.slice(0, n) },
+          });
+        },
         looks: lookOf,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -695,6 +736,19 @@ export default function TidesOut() {
               Jobs here!
             </Push>
           </div>
+        )}
+        {isDriving && ship && !run && !board && (
+          <TitanicButtons
+            now={ship}
+            onBoard={() => engine.current?.boardShip()}
+            onLeave={() => engine.current?.leaveShip()}
+            onAgain={() => {
+              const p = readProgress();
+              writeProgress({ ...p, titanic: takenApart(p.titanic) });
+              a.play("smash", 1);
+              tell(TITANIC_WORDS.again);
+            }}
+          />
         )}
         {stage === "drain" && (
           <button
@@ -794,6 +848,7 @@ export default function TidesOut() {
               {progress.earned}
             </p>
           )}
+          {isDriving && !run && ship && <TitanicChip now={ship} />}
           {run && !ended && stage === "drive" && (
             <div className="mt-16 sm:mx-20 sm:mt-0">
               <RunHud view={run} />
@@ -917,6 +972,7 @@ export default function TidesOut() {
             progress={progress}
             at={spot}
             region={region}
+            titanic={mark}
             onPage={(next) => {
               a.play("tap");
               a.hush();

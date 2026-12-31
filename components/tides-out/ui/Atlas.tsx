@@ -16,6 +16,7 @@ import {
 } from "@/lib/tides-out/regions";
 import { SECRET_IDS } from "@/lib/tides-out/ids";
 import { MAP_PICTURE } from "../pictures";
+import MapMarks, { type MapMark } from "../titanic/MapMarks";
 import JobList from "./JobList";
 import { DISPLAY, FOCUS, Star } from "./kit";
 import LostThings from "./LostThings";
@@ -44,6 +45,7 @@ interface AtlasProps {
   /** Where she is now. */
   at: { x: number; z: number; yaw: number };
   region: RegionId;
+  titanic: MapMark | null;
   onPage: (page: AtlasPage) => void;
   onTravel: (region: RegionId) => void;
   onJob: (id: JobId) => void;
@@ -57,6 +59,7 @@ export default function Atlas({
   progress,
   at,
   region,
+  titanic,
   onPage,
   onTravel,
   onJob,
@@ -144,6 +147,7 @@ export default function Atlas({
                 />
               </svg>
             </span>
+            {titanic && <MapMarks mark={titanic} share={share} />}
             {REGION_IDS.map((id) => (
               <button
                 key={id}

@@ -14,6 +14,7 @@ import {
 } from "./kit";
 import type { SoundId } from "./types";
 import { WORLD, WORLD_GAP, WORLD_LEVEL } from "./world";
+import { YARD_GAP, YARD_LEVEL, YARD_SOUNDS } from "./yard";
 
 /** A hubcap spinning flat: faster and faster, then nothing. */
 function hubcap(k: Kit, at: number, gain: number) {
@@ -29,6 +30,7 @@ function hubcap(k: Kit, at: number, gain: number) {
 const EFFECTS: Record<SoundId, Effect> = {
   ...WORLD,
   ...HAPPEN,
+  ...YARD_SOUNDS,
   // The chain rattles tight, and something far below doesn't want to.
   heave: (k, n) => {
     for (let i = 0; i < 7; i += 1)
@@ -513,6 +515,7 @@ export const SOUND_IDS = Object.keys(EFFECTS) as SoundId[];
 export const GAP: Partial<Record<SoundId, number>> = {
   ...WORLD_GAP,
   ...HAPPEN_GAP,
+  ...YARD_GAP,
   land: 0.12,
   bump: 0.12,
   bigland: 0.5,
@@ -530,6 +533,7 @@ export const GAP_S = 0.04;
  */
 const LEVEL: Partial<Record<SoundId, number>> = {
   ...WORLD_LEVEL,
+  ...YARD_LEVEL,
   heave: 1.45,
   pop: 1.8,
   gulp: 2.2,

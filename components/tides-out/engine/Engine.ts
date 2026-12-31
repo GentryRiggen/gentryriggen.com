@@ -62,6 +62,15 @@ import { waveTop } from "./water";
 import { WONKS, type WonkId } from "@/lib/tides-out/wonk";
 import { Wonky } from "./wonk/Wonky";
 import { Happenings } from "./happenings";
+import {
+  ashore,
+  board,
+  newHunt,
+  syncHunt,
+  type HuntEvent,
+} from "@/lib/tides-out/titanic/hunt";
+import { SHIP, shipScale } from "@/lib/tides-out/titanic/ship";
+import { TitanicView } from "./titanic/view";
 
 export type Stage = "title" | "drain" | "drive" | "garage";
 
@@ -140,6 +149,8 @@ export class Engine {
   private home: { view: SeaScene; session: Session } | null = null;
   /** Somebody else's car, for a bit. */
   private swapped: { car: CarId; look: CarLook } | null = null;
+  /** The Titanic, her yard and her lost parts: only in the open. */
+  private titanic: TitanicView | null = null;
   private readonly noise: Texture;
   private readonly tracks = new Tracks(0x2a1c10);
   private readonly arrow: Mesh;
@@ -217,6 +228,8 @@ export class Engine {
     this.dress();
     if (!this.view) return;
     this.session.stats = statsOf(p);
+    const home = this.home?.session;
+    if (home?.hunt) syncHunt(this.home!.view.world, home.hunt, p.titanic);
     this.view.setStars((k) => p.stars[`${this.view.world.sea.id}-${k}`] ?? 0);
   }
   private dress(): void {
@@ -227,6 +240,7 @@ export class Engine {
     this.car.dress(car, look);
     this.worn = look;
   }
+  private towing = 0;
   private worn: CarLook = lookNow(newProgress());
 
   /** "title": the sea is full to the brim, and she waits on the chain. */
@@ -249,6 +263,9 @@ export class Engine {
           this.font
         )
       );
+      const w = this.view.world;
+      this.titanic = new TitanicView(w, this.stock, this.specks, w.open!.dock);
+      this.view.scene.add(this.titanic.group);
       this.fresh();
       this.home = { view: this.view, session: this.session };
     } else if (this.view !== this.home.view) {
@@ -306,6 +323,42 @@ export class Engine {
       Math.random(),
       this.progress.secrets
     );
+    if (this.view.world.open)
+      this.session.hunt = newHunt(
+        this.view.world,
+        this.progress.titanic,
+        Math.random
+      );
+    // What a job comes back to.
+    if (this.home?.view === this.view) this.home.session = this.session;
+  }
+
+  /** The player is the Titanic just now. */
+  get isShip(): boolean {
+    return !!this.session.hunt?.isAboard && !this.session.run;
+  }
+  /** Up onto the bridge. */
+  boardShip(): void {
+    const { session: s, view } = this;
+    if (!s.hunt || s.run) return;
+    this.endSwap();
+    const events: HuntEvent[] = [];
+    board(view.world, s.hunt, s.drive, events);
+    if (events.length === 0) return;
+    this.camYaw = s.drive.yaw;
+    for (const e of events) this.show(e);
+    this.host.onEvents(events, s);
+  }
+  /** Back in her own car. */
+  leaveShip(): void {
+    const { hunt, drive: d } = this.home?.session ?? this.session;
+    if (!hunt?.isAboard) return;
+    const events: HuntEvent[] = [];
+    ashore(this.home!.view.world, hunt, d, events);
+    this.home!.view.mend();
+    for (const e of events) this.show(e);
+    this.host.onEvents(events, this.session);
+    this.isCut = true;
   }
 
   private go(stage: Stage): void {
@@ -398,6 +451,7 @@ export class Engine {
   }
 
   job(id: JobId): void {
+    this.leaveShip();
     const isWave = kindOf(id) === "wave";
     const sea = seaOf(id);
     const { world } = this.view;
@@ -415,6 +469,7 @@ export class Engine {
 
   garage(isOn: boolean): void {
     if (isOn && this.stage !== "garage") {
+      this.leaveShip();
       this.endSwap();
       this.toOpen();
       // The garage is at home, clear of rocks; she is put back afterwards.
@@ -484,6 +539,7 @@ export class Engine {
   honk(): void {
     this.isPing = this.stage === "drive";
     this.car.honk();
+    if (this.isShip) this.titanic?.toot();
   }
 
   /** What she is in just now: a mystery box may have swapped it. */
@@ -494,7 +550,10 @@ export class Engine {
   /** Something new about her: down she comes, in a cloud of paper. */
   ta(isNewCar: boolean): void {
     const { drive: d } = this.session;
-    if (isNewCar) this.endSwap();
+    if (isNewCar) {
+      this.leaveShip();
+      this.endSwap();
+    }
     this.car.thump(isNewCar ? 1 : 0.45);
     if (isNewCar) this.party(d.x, d.y + 5, d.z, 40);
   }
@@ -581,12 +640,17 @@ export class Engine {
       view.isAfloat ? d.y : roadAt(world, x, z, y).y;
     this.renderer.toneMappingExposure = view.mood.exposure;
     this.car.goal = statsNow(s.play, s.stats).size ?? 1;
-    view.size = this.car.size;
+    const { isShip } = this;
+    view.size = isShip ? 4.4 * shipScale(s.stats) : this.car.size;
     const path = d.ride ? (world.rides?.[d.ride.i].path ?? null) : null;
     this.car.update(d, road, dt, path);
     this.wonky.update(d, s.wonk, dt, this.t, (x, z) => road(x, z, d.y + 2));
     this.happen(d, dt);
-    if (this.stage === "drive" && !view.isAfloat) {
+    this.car.root.visible = !isShip;
+    if (isShip && this.stage === "drive") this.plough(d, shipScale(s.stats));
+    if (view === this.home?.view)
+      this.titanic?.update(dt, this.t, s, this.camera.position, WAY);
+    if (this.stage === "drive" && !view.isAfloat && !isShip) {
       if (this.wonky.hasWheels)
         this.tracks.update(d, paceOf(d), world.ground, dt);
       this.kick(d, dt);
@@ -698,6 +762,28 @@ export class Engine {
     d.y += (s.level - 1.5 + 0.5 * Math.sin(t * 1.9) - d.y) * k;
     d.yaw += 0.22 * STEP;
   }
+
+  /** Weeds, crates and barrels: straight through them, in a cloud. */
+  private plough(d: Drive, k: number): void {
+    this.sincePlough += 1;
+    if (this.sincePlough < 5 || d.isAir) return;
+    this.sincePlough = 0;
+    let n = 0;
+    const gone = (at: Vector3) => {
+      n += 1;
+      if (n > 3) return;
+      this.dust(at.x, at.z, 4, 14);
+    };
+    for (const u of [-24, -8, 8, 24, 34])
+      this.view.plough(
+        d.x + Math.cos(d.yaw) * u * k,
+        d.z + Math.sin(d.yaw) * u * k,
+        SHIP.beam * k,
+        gone
+      );
+    if (n > 0 && paceOf(d) > 20) this.shake = Math.max(this.shake, 0.25);
+  }
+  private sincePlough = 0;
 
   /** The chain, the heaves, and the sea going down the hole. */
   private haul(dt: number): void {
@@ -844,6 +930,7 @@ export class Engine {
   private show(e: SessionEvent): void {
     const { specks, session: s } = this;
     const { drive: d } = s;
+    this.titanic?.show(e, d);
     const at = { x: d.x, y: d.y + 2.5, z: d.z };
     switch (e.kind) {
       case "land":
@@ -1076,6 +1163,12 @@ export class Engine {
         this.party(d.x, d.y + 3, d.z, 30);
         this.endSwap();
         break;
+      case "parton":
+        this.shake = Math.max(this.shake, 0.7);
+        break;
+      case "aboard":
+        this.camYaw = d.yaw;
+        break;
       case "present":
         this.party(e.x, this.view.world.ground(e.x, e.z) + 6, e.z, 40);
         break;
@@ -1139,7 +1232,7 @@ export class Engine {
   }
 
   private point(d: Drive, dt: number): void {
-    const { goal } = this.view;
+    const goal = this.view.goal ?? this.titanic?.goal ?? null;
     const far = goal ? Math.hypot(goal.x - d.x, goal.z - d.z) : 0;
     const isOn = this.stage === "drive" && goal !== null && far > 16;
     this.arrow.visible = isOn;
@@ -1249,6 +1342,12 @@ export class Engine {
       );
       AT.set(d.x, mid, d.z);
       quick = 6;
+    } else if (
+      s.hunt &&
+      !run &&
+      this.titanic?.watch(s.hunt, d, EYE, AT, tall)
+    ) {
+      quick = 2.6;
     } else if (run?.phase === "over") {
       const far = 30 + tall * 14;
       if (this.overAt?.run !== run)
@@ -1267,15 +1366,22 @@ export class Engine {
           dt
         );
       // A tall car, or a giant one, is looked at from further off.
-      const big =
-        (0.5 + 0.5 * this.car.size) *
-        (1 + Math.max(0, this.car.tall - 6) * 0.035);
+      const big = this.isShip
+        ? 3.1 * shipScale(s.stats)
+        : (0.5 + 0.5 * this.car.size) *
+          (1 + Math.max(0, this.car.tall - 6) * 0.035);
       let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55)) * big;
       let up = (11.5 + tall * 5) * big;
       const held = this.wonky.up;
       const { back, below } = this.wonky;
       far += held * 0.75 + back + below * 0.7;
       up += held * 0.45 + back * 0.62 + below * 0.1;
+      // Over the top of whatever is on the chain.
+      this.towing +=
+        ((s.hunt?.tow && !run ? 1 : 0) - this.towing) * ease(2, dt);
+      far *= 1 + 0.75 * this.towing;
+      up *= 1 + 1.05 * this.towing;
+      if (this.isShip) up *= 0.86;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);
@@ -1385,6 +1491,7 @@ export class Engine {
     this.home?.view.dispose();
     this.wonky.dispose();
     this.happenings.dispose();
+    this.titanic?.dispose();
     this.car.dispose();
     this.stock.dispose();
     this.specks.dispose();

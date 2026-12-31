@@ -9,6 +9,7 @@ import {
 import type { CarId } from "./cars";
 import { lookOf, statsFor, TUNE_START, type CarLook, type Tune } from "./looks";
 import type { Stats } from "./drive";
+import { joinMending, NEW_MENDING, type Mending } from "./titanic/mending";
 
 /**
  * What the player has done. Everything that counts only ever grows, so two
@@ -29,6 +30,8 @@ export interface Progress {
   car: CarId;
   looks: Partial<Record<CarId, CarLook>>;
   tune: Tune;
+  /** How much of the Titanic is mended (titanic/). */
+  titanic: Mending;
 }
 
 /** How this car looks now: as it was left, or as it came. */
@@ -47,6 +50,7 @@ export const newProgress = (): Progress => ({
   car: "buggy",
   looks: {},
   tune: TUNE_START,
+  titanic: NEW_MENDING,
 });
 
 export const starsOf = (p: Progress): number =>
@@ -127,5 +131,6 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     secrets: [...a.secrets, ...b.secrets.filter((x) => !a.secrets.includes(x))],
     seen: [...a.seen, ...b.seen.filter((x) => !a.seen.includes(x))],
     flips: Math.max(a.flips, b.flips),
+    titanic: joinMending(a.titanic, b.titanic),
   };
 }

@@ -14,6 +14,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.3.0",
+    date: "2026-12-30",
+    title: "Mend the Titanic",
+    highlights: [
+      "There's a shipyard on the sea bed now, with a crane, a lot of gnomes in hard hats, and half a ship",
+      "Twelve big parts of the Titanic are lost out there: funnels, the anchor, the grand staircase. Honk, and if one is near it answers! Hook it up, tow it home and watch the crane put it on",
+      "The map shows about where to look, and Lost things shows what you still need",
+      "Find all twelve and see what the gnomes have done to her. Then drive her",
+      "A new car in the garage: Little Titanic",
+      "When she's finished you can start again: the parts hide somewhere new every time",
+    ],
+  },
+  {
     version: "2.2.0",
     date: "2026-12-30",
     title: "What Is Your Car?",

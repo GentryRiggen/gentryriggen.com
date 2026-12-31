@@ -46,7 +46,14 @@ function shadeNear(mesh: InstancedMesh, near: () => number): void {
 export class Crowd {
   readonly group = new Group();
   private readonly meshes: InstancedMesh[] = [];
-  private readonly all: { m: Matrix4; at: Vector3; r: number; far: number }[];
+  private readonly all: {
+    m: Matrix4;
+    at: Vector3;
+    r: number;
+    far: number;
+    tall: number;
+    isFlat?: boolean;
+  }[];
   private near = 0;
 
   constructor(
@@ -58,6 +65,8 @@ export class Crowd {
   ) {
     if (!model.body.boundingSphere) model.body.computeBoundingSphere();
     const { radius } = model.body.boundingSphere!;
+    if (!model.body.boundingBox) model.body.computeBoundingBox();
+    const top = model.body.boundingBox!.max.y;
     this.all = places.map((p) => ({
       m: new Matrix4().compose(
         new Vector3(p.x, p.y, p.z),
@@ -66,6 +75,7 @@ export class Crowd {
       ),
       at: new Vector3(p.x, p.y, p.z),
       r: p.size * 8,
+      tall: p.size * top,
       // Small things are left out sooner.
       far: Math.min(FAR, 130 + radius * p.size * 42) + p.size * 8,
     }));
@@ -91,6 +101,7 @@ export class Crowd {
     };
     const rest: typeof this.all = [];
     for (const o of this.all) {
+      if (o.isFlat) continue;
       V.subVectors(o.at, eye);
       const far = V.length();
       if (!isAll) {
@@ -107,6 +118,26 @@ export class Crowd {
       mesh.visible = n > 0;
       mesh.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  /** Whatever is lower than `tall` within `r` of there is gone for now. */
+  flatten(
+    x: number,
+    z: number,
+    r: number,
+    tall: number,
+    gone: (at: Vector3) => void
+  ): void {
+    for (const o of this.all) {
+      if (o.isFlat || o.tall > tall) continue;
+      if (Math.abs(o.at.x - x) > r || Math.abs(o.at.z - z) > r) continue;
+      o.isFlat = true;
+      gone(o.at);
+    }
+  }
+  /** All back where it was. */
+  mend(): void {
+    for (const o of this.all) o.isFlat = false;
   }
 
   dispose(): void {

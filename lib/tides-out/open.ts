@@ -20,6 +20,7 @@ import {
 import { makeRide, type Ride } from "./rides";
 import { HOLE_R, HOME, SEAS, type Mark, type PropLot } from "./seas";
 import type { Ramp, Solid } from "./shapes";
+import { dockSolids, layDock, ringOf, YARD, type Dock } from "./titanic/dock";
 import type { ToySet } from "./toybox";
 import { PINS, SET_IDS, SETS } from "./toysets";
 import {
@@ -72,6 +73,8 @@ export interface OpenBits {
   pools: readonly { x: number; z: number; r: number }[];
   /** The very big ramps. */
   megas: readonly Ramp[];
+  /** Where the Titanic is mended (titanic/). */
+  dock: Dock;
   /** Up here is where the map puts her down. */
   doors: Readonly<Record<RegionId, { x: number; z: number; yaw: number }>>;
 }
@@ -475,6 +478,19 @@ export function makeOpen(seed: number): World {
     }
   }
   levels.push({ x: HOME.x, z: HOME.z, r: FOOTPRINTS.lighthouse.r });
+  // The shipyard, between the liner's two old halves.
+  const dock = layDock(
+    marks.find((m) => m.id === "linerstern")!,
+    marks.find((m) => m.id === "linerbow")!,
+    taken.isFree
+  );
+  {
+    const ring = ringOf(dock);
+    const y = openShape(dock.x, dock.z);
+    taken.add(dock.x, dock.z, YARD.r);
+    taken.add(ring.x, ring.z, YARD.clear);
+    levels.push({ ...dock, r: YARD.r, y }, { ...ring, r: YARD.clear, y });
+  }
 
   // ---- Jumps
 
@@ -781,6 +797,8 @@ export function makeOpen(seed: number): World {
   for (const b of boards)
     solids.push({ x: b.x, z: b.z, r: 3, h: 9, foot: land.height(b.x, b.z) });
 
+  solids.push(...dockSolids(dock, land.height(dock.x, dock.z)));
+
   const props: PlacedProp[] = [];
   const sprinkle = (id: RegionId, lots: readonly PropLot[], times: number) => {
     const m = middleOf(id);
@@ -878,6 +896,7 @@ export function makeOpen(seed: number): World {
         .map((m) => ({ x: m.x, z: m.z, r: 15 })),
       doors,
       megas: mega,
+      dock,
     },
   };
 }

@@ -21,6 +21,7 @@ const here = bundle({
   looks: { bus: { ...lookOf("bus"), a: "mint" } },
   secrets: ["tooth"],
   seen: ["wrecks"],
+  titanic: { round: 0, parts: ["bell"] },
 });
 const there = bundle({
   earned: 90,
@@ -29,6 +30,7 @@ const there = bundle({
   secrets: ["sock"],
   seen: ["coral"],
   flips: 3,
+  titanic: { round: 0, parts: ["wheel"] },
 });
 
 it("joins two devices, whichever way round", () => {
@@ -40,6 +42,7 @@ it("joins two devices, whichever way round", () => {
     secrets: ["sock", "tooth"],
     seen: ["coral", "wrecks"],
     flips: 3,
+    titanic: { round: 0, parts: ["wheel", "bell"] },
   };
   for (const [a, b] of [
     [here, there],

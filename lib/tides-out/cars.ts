@@ -24,6 +24,7 @@ export const CAR_IDS = [
   "saucer",
   "sub",
   "toilet",
+  "titanic",
 ] as const;
 export type CarId = (typeof CAR_IDS)[number];
 

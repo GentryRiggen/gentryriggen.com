@@ -345,6 +345,19 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
     top: 1.06,
     look: { a: "snow", b: "sky", horn: "fart", roof: "none", trail: "paper" },
   },
+  titanic: {
+    name: "Little Titanic",
+    line: "The whole ship, small enough to park.",
+    motor: "big",
+    grip: 0.94,
+    look: {
+      a: "ink",
+      b: "mango",
+      horn: "train",
+      roof: "none",
+      trail: "bubbles",
+    },
+  },
 };
 
 const PLAIN: CarLook = {
