@@ -74,27 +74,26 @@ export function standBy(s: Session, n: number): void {
 const DROP = 34;
 
 /** Into a land: beside the arch she has just come out of, back from a planet
- *  (in the Middle), or out of the sky. */
-export function comeFrom(s: Session, from: LevelId | Way | null): void {
+ *  (in the Middle), or out of the sky. `next`: the world still to do. */
+export function comeFrom(
+  s: Session,
+  from: LevelId | Way | null,
+  next: Way = "moon"
+): void {
   const { land, drive: d } = s;
   if (!land) return;
   if (land.id === "middle") {
     const i = from ? PLANETS.indexOf(from as Way) : -1;
-    // The very first time, and from the sea bed: right in the middle.
-    if (i > 0) {
-      const { a } = planetAt(i);
-      s.drive = driveAt(s.world, {
-        x: Math.cos(a) * 40,
-        z: Math.sin(a) * 40,
-        yaw: a + Math.PI,
-      });
-      Object.assign(land.safe, {
-        x: s.drive.x,
-        z: s.drive.z,
-        yaw: s.drive.yaw,
-      });
-      Object.assign(land.next, land.safe);
-    }
+    // The very first time, and up from the sea bed: facing where to go next.
+    const { a } = planetAt(i > 0 ? i : Math.max(0, PLANETS.indexOf(next)));
+    s.drive = driveAt(s.world, {
+      x: Math.cos(a) * 50,
+      z: Math.sin(a) * 50,
+      yaw: i > 0 ? a + Math.PI : a,
+    });
+    const { x, z, yaw } = s.drive;
+    Object.assign(land.safe, { x, z, yaw });
+    Object.assign(land.next, land.safe);
     s.drive.y += DROP / 2;
     s.drive.isAir = true;
     return;

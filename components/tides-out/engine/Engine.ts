@@ -56,6 +56,7 @@ import { noiseTexture } from "./noise";
 import { Post } from "./post";
 import {
   landAt,
+  flagsIn,
   isLandOpen,
   LANDS,
   type LandWorld,
@@ -583,7 +584,11 @@ export class Engine {
       Math.random()
     );
     const { home } = this;
-    if (!level) comeFrom(session, from);
+    const p = this.progress;
+    const next = LANDS.find(
+      ({ id, levels }) => isLandOpen(p, id) && flagsIn(p, id) < levels.length
+    );
+    if (!level) comeFrom(session, from, next?.id);
     // Whatever she was told to stay, she stays.
     const wonk = home?.session.wonk;
     if (!level && wonk && wonk.lasts > 1e6) setWonk(session, wonk.id);

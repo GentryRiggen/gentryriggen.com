@@ -72,7 +72,7 @@ export default function LandRoad({
           </button>
         ))}
       </div>
-      <ul className="grid gap-5 sm:grid-cols-2">
+      <ul className="grid grid-flow-dense gap-5 sm:grid-cols-2">
         {LANDS.map((land) => {
           const more = flagsToGo(progress, land.id);
           const isOpen = open === land.id && more === 0;
@@ -137,7 +137,7 @@ export default function LandRoad({
                   </button>
                 )}
                 {isOpen && (
-                  <ul className="grid grid-cols-2 gap-2 px-3 pb-4 sm:grid-cols-4">
+                  <ul className="grid grid-cols-2 gap-2 px-3 pb-4 sm:grid-cols-3">
                     {land.levels.map((l) => {
                       const got = progress.lands[l.id];
                       const crown = crownOf(l.quick, got);
