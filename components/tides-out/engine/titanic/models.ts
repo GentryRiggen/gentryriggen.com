@@ -790,6 +790,21 @@ export function plating(): { body: BufferGeometry; steps: number[] } {
       BUFF
     );
   });
+  // Her flat back.
+  piece(2, (s) =>
+    s.add(
+      sheet(
+        (u, v) => {
+          const [x, y, z] = hullAt(-35.9, v, 1);
+          return [x, y, z * (2 * u - 1)];
+        },
+        4,
+        10,
+        { thick: 0.35, angle: 0.9 }
+      ),
+      SIDES
+    )
+  );
   piece(3, (s) => {
     s.add(block(1, 7.4, 0.7), BLACK, [-35.2, 8, 0]);
     s.add(block(2.6, 6.4, 0.6), RED, [-38.6, 8.4, 0]);

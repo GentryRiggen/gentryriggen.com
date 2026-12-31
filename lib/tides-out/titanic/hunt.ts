@@ -129,7 +129,8 @@ export function newHunt(w: World, m: Mending, roll: Dice): Hunt {
 /** The save knows better: another tab, another device, or another go. */
 export function syncHunt(w: World, h: Hunt, m: Mending): void {
   if (h.round !== m.round) {
-    Object.assign(h, newHunt(w, m, h.roll), { isAboard: false });
+    // Nobody is welcomed twice.
+    Object.assign(h, newHunt(w, m, h.roll), { visits: 1, sinceTold: 0 });
     return;
   }
   if (m.parts.every((id) => h.on.includes(id))) return;

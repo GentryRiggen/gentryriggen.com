@@ -232,6 +232,9 @@ export class TitanicView {
     this.columns.renderOrder = 6;
     this.group.add(this.columns);
     this.bin.push(this.fizz, tube, this.columns);
+    // Too thin or too small for a shadow anybody would miss.
+    for (const o of [this.hats.mesh, this.chain.mesh, this.hook])
+      o.castShadow = false;
     for (const s of [this.wheels, this.gnomes, this.hats, this.chain])
       this.bin.push(s.mesh);
   }
@@ -922,7 +925,7 @@ void main() {
   float far = distance(cameraPosition.xz, foot.xz);
   // From afar it is as wide on the screen as it can still be seen.
   vec2 off = w.xz - foot.xz;
-  w.xz = foot.xz + off * (1.0 + far * 0.0035);
+  w.xz = foot.xz + off * (1.0 + far * 0.0024);
   w.x += 2.0 * uv.y * sin(uTime * 0.9 + uv.y * 5.0 + foot.x);
   w.z += 2.0 * uv.y * cos(uTime * 0.7 + uv.y * 4.0 + foot.z);
   vec3 n = normalize(vec3(off.x, 0.0, off.y));
@@ -955,7 +958,7 @@ void main() {
   // Far off single bubbles only flicker: a soft shimmer instead.
   float puffs = 0.5 + 0.5 * sin(vU.y * 34.0 - uTime * 2.2) * sin(vU.y * 13.0 - uTime * 1.3);
   b = mix(0.35 + 0.4 * puffs, min(1.0, b), vNear);
-  float a = pow(vSoft, 1.2) * (0.34 * up + b * 0.75 * sqrt(up)) * smoothstep(0.0, 0.04, vU.y);
+  float a = pow(vSoft, mix(2.4, 1.2, vNear)) * (0.34 * up + b * 0.75 * sqrt(up)) * smoothstep(0.0, 0.1, vU.y);
   gl_FragColor = vec4(mix(vec3(0.62, 0.93, 0.98), vec3(1.0), min(1.0, b)), a * vFade);
   #include <colorspace_fragment>
 }`,

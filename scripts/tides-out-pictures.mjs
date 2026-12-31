@@ -296,7 +296,9 @@ if (isOn("garage")) {
       return document.querySelector("canvas").toDataURL("image/png");
     };
   });
+  // ONLY=car-bus takes that one again and leaves the rest.
   const save = async (name, order) =>
+    (!process.env.ONLY || process.env.ONLY === name) &&
     sharp(await shoot((o) => window.tile(o), order))
       .resize(208, 208)
       .modulate({ saturation: 1.1, brightness: 1.05 })

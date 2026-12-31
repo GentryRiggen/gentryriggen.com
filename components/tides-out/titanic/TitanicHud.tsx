@@ -87,7 +87,12 @@ export function TitanicButtons({
               />
               I&apos;d like another go
             </Push>
-            <Push tone="gold" testId="titanic-board" onClick={onBoard}>
+            <Push
+              tone="gold"
+              testId="titanic-board"
+              onClick={onBoard}
+              className="max-sm:!px-3 max-sm:!text-lg"
+            >
               <Ship className="size-7" strokeWidth={2.75} aria-hidden="true" />
               Drive the Titanic!
             </Push>

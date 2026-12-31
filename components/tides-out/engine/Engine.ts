@@ -62,7 +62,7 @@ import {
   syncHunt,
   type HuntEvent,
 } from "@/lib/tides-out/titanic/hunt";
-import { shipScale } from "@/lib/tides-out/titanic/ship";
+import { SHIP, shipScale } from "@/lib/tides-out/titanic/ship";
 import { TitanicView } from "./titanic/view";
 
 export type Stage = "title" | "drain" | "drive" | "garage";
@@ -335,6 +335,7 @@ export class Engine {
     if (!hunt?.isAboard) return;
     const events: HuntEvent[] = [];
     ashore(this.home!.view.world, hunt, d, events);
+    this.home!.view.mend();
     for (const e of events) this.show(e);
     this.host.onEvents(events, this.session);
     this.isCut = true;
@@ -577,6 +578,7 @@ export class Engine {
     const path = d.ride ? (world.rides?.[d.ride.i].path ?? null) : null;
     this.car.update(d, road, dt, path);
     this.car.root.visible = !isShip;
+    if (isShip && this.stage === "drive") this.plough(d, shipScale(s.stats));
     if (view === this.home?.view)
       this.titanic?.update(dt, this.t, s, this.camera.position, WAY);
     if (this.stage === "drive" && !view.isAfloat && !isShip) {
@@ -682,6 +684,28 @@ export class Engine {
     d.y += (s.level - 1.5 + 0.5 * Math.sin(t * 1.9) - d.y) * k;
     d.yaw += 0.22 * STEP;
   }
+
+  /** Weeds, crates and barrels: straight through them, in a cloud. */
+  private plough(d: Drive, k: number): void {
+    this.sincePlough += 1;
+    if (this.sincePlough < 5 || d.isAir) return;
+    this.sincePlough = 0;
+    let n = 0;
+    const gone = (at: Vector3) => {
+      n += 1;
+      if (n > 3) return;
+      this.dust(at.x, at.z, 4, 14);
+    };
+    for (const u of [-24, -8, 8, 24, 34])
+      this.view.plough(
+        d.x + Math.cos(d.yaw) * u * k,
+        d.z + Math.sin(d.yaw) * u * k,
+        SHIP.beam * k,
+        gone
+      );
+    if (n > 0 && paceOf(d) > 20) this.shake = Math.max(this.shake, 0.25);
+  }
+  private sincePlough = 0;
 
   /** The chain, the heaves, and the sea going down the hole. */
   private haul(dt: number): void {
@@ -1233,6 +1257,7 @@ export class Engine {
         ((s.hunt?.tow && !run ? 1 : 0) - this.towing) * ease(2, dt);
       far *= 1 + 0.75 * this.towing;
       up *= 1 + 1.05 * this.towing;
+      if (this.isShip) up *= 0.86;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);

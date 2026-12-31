@@ -35,7 +35,7 @@ export default function MapMarks({ mark, share }: MapMarksProps) {
         data-testid="shipyard"
         role="img"
         aria-label={`The shipyard, ${mark.n} of ${PARTS} parts`}
-        className="absolute z-[5] flex -translate-x-full -translate-y-1/2 items-center gap-1 rounded-full border-4 border-[#12343b] bg-[#0b8f8a] px-2 py-0.5 text-base font-extrabold text-white tabular-nums"
+        className="absolute z-[5] flex -mt-3 -translate-x-1/4 -translate-y-full items-center gap-1 rounded-full border-4 border-[#12343b] bg-[#0b8f8a] px-2 py-0.5 text-base font-extrabold text-white tabular-nums"
       >
         <Ship className="size-5" strokeWidth={2.75} aria-hidden="true" />
         {mark.n}/{PARTS}
