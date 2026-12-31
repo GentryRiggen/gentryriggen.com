@@ -6,7 +6,8 @@ import {
 } from "@/components/game-audio/primitives";
 import type { SeaId } from "@/lib/tides-out/ids";
 import { type Band, createBand } from "./band";
-import { GAP, GAP_S, type Key, playEffect } from "./effects";
+import { GAP, GAP_S, playEffect } from "./effects";
+import type { Key } from "./kit";
 import { createMotor, type Motor } from "./motor";
 import { THEMES } from "./tunes";
 import type { Mood, SoundId, TideSound } from "./types";

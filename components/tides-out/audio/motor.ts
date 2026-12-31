@@ -1,29 +1,21 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
-import { bufferOf } from "./band";
-import { biquad, keep, noiseFrom, TONE_RATE } from "./samples";
-import type { MotorState } from "./types";
+import { ENGINES, type Gearbox, type Running, start } from "./engines";
+import type { MotorKind, MotorState } from "./types";
 
 /**
- * The buggy's motor: an air-cooled flat four, heard more than anything else
- * in the game. Each bang down the pipe is worked out as a sample, four
- * uneven ones to a turn, at three speeds that fade into each other, so it
- * burbles like an engine and never buzzes like an oscillator.
+ * The motor, heard more than anything else in the game: the driver's foot,
+ * the gears and the tyres. What turns over is in `engines.ts`.
  */
 
-/** Bangs a second in the three loops, and the ends of the range. */
-const LOOPS = [27, 52, 92] as const;
-export const IDLE = 26;
-export const REDLINE = 118;
-const TURNS = 14;
-
-/** Where each gear runs out of breath, in pace. */
-const GEARS = [0.27, 0.55, 0.88, 1.6] as const;
-
 /** The gear for a pace: up at the top of one, down well below it. */
-export function gearFor(pace: number, gear: number): number {
-  let next = gear;
-  while (next < GEARS.length - 1 && pace > GEARS[next]) next += 1;
-  while (next > 0 && pace < GEARS[next - 1] * 0.82) next -= 1;
+export function gearFor(
+  pace: number,
+  gear: number,
+  { gears }: Gearbox = ENGINES.petrol.box
+): number {
+  let next = Math.min(gear, gears.length - 1);
+  while (next < gears.length - 1 && pace > gears[next]) next += 1;
+  while (next > 0 && pace < gears[next - 1] * 0.82) next -= 1;
   return next;
 }
 
@@ -32,78 +24,16 @@ export function bangsFor(
   pace: number,
   gear: number,
   isAir: boolean,
-  isTurbo: boolean
+  isTurbo: boolean,
+  box: Gearbox = ENGINES.petrol.box
 ): number {
-  if (pace < 0.03 && !isAir) return IDLE;
-  const top = gear === GEARS.length - 1 ? 1.25 : GEARS[gear];
-  let bangs = 33 + 50 * Math.min(1.12, pace / top);
+  if (pace < 0.03 && !isAir) return box.idle;
+  const top = gear === box.gears.length - 1 ? 1.25 : box.gears[gear];
+  let bangs = box.low + box.rise * Math.min(1.12, pace / top);
   if (isTurbo) bangs *= 1.09;
   // Nothing to push against: up she goes.
-  if (isAir) bangs = bangs * 1.25 + 14;
-  return Math.min(REDLINE, bangs);
-}
-
-/** A loop of exhaust, seamless: it is run round twice and the second kept. */
-export function renderExhaust(perSecond: number): Float32Array {
-  const rate = TONE_RATE;
-  const gap = Math.round(rate / perSecond);
-  const length = gap * 4 * TURNS;
-  const random = noiseFrom(perSecond * 101);
-  const hits = new Float32Array(length);
-  const strength = [1, 0.52, 0.84, 0.42];
-  const early = [0, 0.1, -0.05, 0.12];
-  for (let bang = 0; bang < 4 * TURNS; bang += 1) {
-    const size = strength[bang % 4] * (1 + 0.2 * random());
-    const at = Math.round(
-      gap * (bang + early[bang % 4] + 0.025 * random()) + length
-    );
-    // The bang, then gas tumbling after it.
-    const push = Math.floor(rate * 0.0034);
-    for (let n = 0; n < push; n += 1)
-      hits[(at + n) % length] += size * Math.sin((Math.PI * n) / push) * 1.5;
-    for (let n = 0; n < rate * 0.02; n += 1)
-      hits[(at + push + n) % length] +=
-        size * 0.34 * random() * Math.exp(-n / (rate * 0.006));
-  }
-  // A short, fat pipe with a tin can on the end.
-  const pipes = [
-    [biquad("band", 88, 1.2, rate), 0.7],
-    [biquad("band", 176, 1.8, rate), 1.3],
-    [biquad("band", 318, 2.4, rate), 2],
-    [biquad("band", 560, 2, rate), 1.7],
-    [biquad("band", 1050, 1.6, rate), 0.6],
-  ] as const;
-  const out = new Float32Array(length);
-  for (let n = 0; n < length * 2; n += 1) {
-    let v = 0;
-    for (const [pipe, level] of pipes) v += level * pipe(hits[n % length]);
-    out[n % length] = Math.tanh(v * 1.7);
-  }
-  let energy = 0;
-  for (const v of out) energy += v * v;
-  const scale = 0.2 / Math.sqrt(energy / length);
-  for (let n = 0; n < length; n += 1) out[n] *= scale;
-  return out;
-}
-
-/** Loose tappets: what a cheap engine has instead of power. */
-export function renderTappets(): Float32Array {
-  const rate = TONE_RATE;
-  const gap = Math.round(rate / LOOPS[1]);
-  const length = gap * 4 * TURNS;
-  const random = noiseFrom(77);
-  const out = new Float32Array(length);
-  for (let hit = 0; hit < 4 * TURNS; hit += 1) {
-    if (hit % 4 === 2) continue;
-    const at = Math.round(gap * (hit + 0.4 + 0.04 * random()));
-    const f = 1900 + 500 * (hit % 3);
-    for (let n = 0; n < rate * 0.012; n += 1)
-      out[(at + n) % length] +=
-        (0.4 + 0.2 * random()) *
-        Math.sin((2 * Math.PI * f * n) / rate) *
-        Math.exp(-n / (rate * 0.0022));
-  }
-  return out;
+  if (isAir) bangs = bangs * 1.25 + box.air;
+  return Math.min(box.redline, bangs);
 }
 
 /** What each ground sounds like under four fat tyres. */
@@ -118,73 +48,28 @@ const GROUND: Record<
 };
 
 export interface Motor {
-  set: (state: MotorState | null, now: number) => void;
+  set: (state: MotorState, now: number) => void;
   stop: (now: number) => void;
 }
 
 export function createMotor(engine: VoiceEngine, out: AudioNode): Motor {
   const { ctx } = engine;
-  const made: AudioNode[] = [];
-  const sources: AudioBufferSourceNode[] = [];
-  const gain = (value: number, to: AudioNode) => {
-    const node = ctx.createGain();
-    node.gain.value = value;
-    node.connect(to);
-    made.push(node);
-    return node;
-  };
-  const loop = (buffer: AudioBuffer, to: AudioNode) => {
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    source.connect(to);
-    source.start(0, buffer.duration * 0.3);
-    sources.push(source);
-    return source;
-  };
-  const filter = (type: BiquadFilterType, freq: number, q: number) => {
-    const node = ctx.createBiquadFilter();
-    node.type = type;
-    node.frequency.value = freq;
-    node.Q.value = q;
-    made.push(node);
-    return node;
-  };
-
-  const all = gain(0, out);
-  const throat = filter("lowpass", 700, 0.6);
-  throat.connect(all);
-  const thin = filter("highpass", 90, 0.6);
-  thin.connect(throat);
-  const exhaust = LOOPS.map((perSecond) => {
-    const level = gain(0, thin);
-    const data = keep(`exhaust${perSecond}`, () => renderExhaust(perSecond));
-    return {
-      perSecond,
-      level,
-      source: loop(bufferOf(ctx, data, TONE_RATE), level),
-    };
-  });
-  // Half speed under it all: the deep lope of an engine worth having.
-  const deepLevel = gain(0, thin);
-  const deep = loop(
-    bufferOf(
-      ctx,
-      keep(`exhaust${LOOPS[1]}`, () => renderExhaust(LOOPS[1])),
-      TONE_RATE
-    ),
-    deepLevel
-  );
-  const tinLevel = gain(0, all);
-  const tin = loop(
-    bufferOf(ctx, keep("tappets", renderTappets), TONE_RATE),
-    tinLevel
-  );
-  const tyreLevel = gain(0, out);
-  const tyre = filter("bandpass", 900, 0.6);
+  const tyreLevel = ctx.createGain();
+  tyreLevel.gain.value = 0;
+  tyreLevel.connect(out);
+  const tyre = ctx.createBiquadFilter();
+  tyre.type = "bandpass";
+  tyre.frequency.value = 900;
+  tyre.Q.value = 0.6;
   tyre.connect(tyreLevel);
-  loop(engine.white, tyre);
+  const rubber = ctx.createBufferSource();
+  rubber.buffer = engine.white;
+  rubber.loop = true;
+  rubber.connect(tyre);
+  rubber.start(0, 1);
 
+  let kind: MotorKind | null = null;
+  let running: Running | null = null;
   let gear = 0;
   let lastPace = 0;
   let load = 0;
@@ -195,18 +80,22 @@ export function createMotor(engine: VoiceEngine, out: AudioNode): Motor {
     set(state, now) {
       const to = (param: AudioParam, value: number, tau: number) =>
         param.setTargetAtTime(value, now, tau);
-      if (!state) {
-        to(all.gain, 0, 0.15);
-        to(tyreLevel.gain, 0, 0.1);
-        idleSince = -1;
-        return;
-      }
       const pace = Math.min(1.5, Math.max(0, state.pace));
       const part = Math.min(4, Math.max(0, state.engine)) / 4;
+      const wanted = state.car ?? "petrol";
+      if (!running || kind !== wanted) {
+        // The old one fades out under the new one coming in.
+        running?.leave(now);
+        running = start(engine, wanted, out);
+        kind = wanted;
+        gear = gearFor(pace, 0, ENGINES[wanted].box);
+        changedAt = -1;
+      }
+      const { box, level, rest } = ENGINES[wanted];
       const was = gear;
-      gear = gearFor(pace, gear);
+      gear = gearFor(pace, gear, box);
       if (gear > was) changedAt = now;
-      const isChanging = changedAt >= 0 && now - changedAt < 0.13;
+      const isChanging = changedAt >= 0 && now - changedAt < box.changeS;
       const gained = pace - lastPace;
       lastPace = pace;
       const push = state.isTurbo ? 1 : gained > 0.004 ? 0.85 : pace * 0.42;
@@ -217,37 +106,31 @@ export function createMotor(engine: VoiceEngine, out: AudioNode): Motor {
         0.022 * Math.sin(now * 1.7) +
         0.016 * Math.sin(now * 4.3 + 1) +
         0.012 * Math.sin(now * 0.61);
-      const bangs = bangsFor(pace, gear, state.isAir, state.isTurbo) * wander;
-      const tau = state.isAir ? 0.11 : 0.075;
-      const x = Math.log(bangs);
-      exhaust.forEach(({ perSecond, level, source }, i) => {
-        to(source.playbackRate, bangs / perSecond, tau);
-        // Each fades out as its neighbour comes in.
-        const here = Math.log(perSecond);
-        const side = x < here ? LOOPS[i - 1] : LOOPS[i + 1];
-        const away = side ? (x - here) / (Math.log(side) - here) : 0;
-        to(level.gain, Math.cos(Math.min(1, away) * (Math.PI / 2)), tau);
-      });
-      to(deep.playbackRate, bangs / 2 / LOOPS[1], tau);
-      to(deepLevel.gain, 0.2 + 0.75 * part, 0.2);
-      to(tin.playbackRate, bangs / LOOPS[1], tau);
-      to(tinLevel.gain, 0.09 * (1 - part), 0.2);
-      to(
-        throat.frequency,
-        520 + 480 * pace + 950 * load + (state.isAir ? 500 : 0),
-        0.09
+      running.set(
+        {
+          now,
+          pace,
+          load,
+          part,
+          bangs: bangsFor(pace, gear, state.isAir, state.isTurbo, box) * wander,
+          isAir: state.isAir,
+          isTurbo: state.isTurbo,
+        },
+        to
       );
       // Ticking over for a while, she settles down and lets you listen.
       const isIdle = pace < 0.03 && !state.isAir;
       if (!isIdle) idleSince = -1;
       else if (idleSince < 0) idleSince = now;
-      const rest = isIdle && now - idleSince > 4 ? 0.5 : 1;
-      const level =
-        (0.34 + 0.16 * Math.min(1, pace) + 0.24 * load) *
-        (isChanging ? 0.5 : 1) *
-        (state.isAir ? 0.85 : 1) *
-        rest;
-      to(all.gain, level, isChanging ? 0.03 : 0.09);
+      to(
+        running.out.gain,
+        level *
+          (0.34 + 0.16 * Math.min(1, pace) + 0.24 * load) *
+          (isChanging ? 0.5 : 1) *
+          (state.isAir ? 0.85 : 1) *
+          (isIdle ? rest * (now - idleSince > 4 ? 0.5 : 1) : 1),
+        isChanging ? 0.03 : 0.09
+      );
 
       const ground = GROUND[state.ground] ?? GROUND.sand;
       to(tyre.frequency, ground.freq * (0.8 + 0.35 * pace), 0.12);
@@ -260,11 +143,11 @@ export function createMotor(engine: VoiceEngine, out: AudioNode): Motor {
       to(tyreLevel.gain, state.isAir ? 0 : rolling, state.isAir ? 0.04 : 0.08);
     },
     stop(now) {
-      all.gain.setTargetAtTime(0, now, 0.05);
+      running?.leave(now);
       tyreLevel.gain.setTargetAtTime(0, now, 0.05);
-      for (const source of sources) source.stop(now + 0.4);
-      sources[0].onended = () => {
-        for (const node of [...sources, ...made]) node.disconnect();
+      rubber.stop(now + 0.4);
+      rubber.onended = () => {
+        for (const node of [rubber, tyre, tyreLevel]) node.disconnect();
       };
     },
   };

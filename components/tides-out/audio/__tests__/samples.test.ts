@@ -1,4 +1,5 @@
-import { bangsFor, gearFor, IDLE, REDLINE, renderExhaust } from "../motor";
+import { ENGINES, renderExhaust, renderWhirr } from "../engines";
+import { bangsFor, gearFor } from "../motor";
 import {
   DRUMS,
   hz,
@@ -77,22 +78,29 @@ describe("the instruments", () => {
 
 describe("the motor", () => {
   it("goes up through four gears and doesn't hunt between two", () => {
-    let gear = 0;
-    let last = 0;
-    let changes = 0;
-    for (let pace = 0; pace <= 1.4; pace += 0.01) {
-      gear = gearFor(pace, gear);
-      const bangs = bangsFor(pace, gear, false, false);
-      if (bangs < last) changes += 1;
-      last = bangs;
-      expect(bangs).toBeGreaterThanOrEqual(IDLE);
-      expect(bangs).toBeLessThanOrEqual(REDLINE);
-    }
-    expect(gear).toBe(3);
-    expect(changes).toBe(3);
+    expect(gearFor(1.4, 0)).toBe(3);
     expect(gearFor(0.53, gearFor(0.56, 1))).toBe(2);
     expect(gearFor(0, 3)).toBe(0);
   });
+
+  it.each(Object.entries(ENGINES))(
+    "%s changes up once a gear and stays in its range",
+    (_, { box }) => {
+      let gear = 0;
+      let last = 0;
+      let changes = 0;
+      for (let pace = 0; pace <= 1.4; pace += 0.01) {
+        gear = gearFor(pace, gear, box);
+        const bangs = bangsFor(pace, gear, false, false, box);
+        if (bangs < last) changes += 1;
+        last = bangs;
+        expect(bangs).toBeGreaterThanOrEqual(box.idle);
+        expect(bangs).toBeLessThanOrEqual(box.redline);
+      }
+      expect(gear).toBe(box.gears.length - 1);
+      expect(changes).toBe(box.gears.length - 1);
+    }
+  );
 
   it("revs in the air", () => {
     expect(bangsFor(0.5, 1, true, false)).toBeGreaterThan(
@@ -100,8 +108,11 @@ describe("the motor", () => {
     );
   });
 
-  it("loops without a seam", () => {
-    const data = renderExhaust(52);
+  it.each([
+    ["exhaust", () => renderExhaust(52)],
+    ["whirr", renderWhirr],
+  ])("the %s loops without a seam", (_, make) => {
+    const data = make();
     let step = 0;
     for (let n = 1; n < data.length; n += 1)
       step = Math.max(step, Math.abs(data[n] - data[n - 1]));

@@ -1,6 +1,7 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import { hush, speak } from "@/components/bug-safari/audio/speech";
-import { HONKS, SOUND_IDS } from "../effects";
+import { HORN_IDS } from "@/lib/tides-out/cars";
+import { SOUND_IDS } from "../effects";
 import { createTideSound } from "../tideSound";
 import type { MotorState } from "../types";
 
@@ -107,7 +108,7 @@ describe("the game's sound", () => {
 
   it("plays every sound and honk, and each clears up after itself", () => {
     for (const id of SOUND_IDS)
-      for (let n = 0; n < (id === "honk" ? HONKS : 3); n += 1) {
+      for (let n = 0; n < (id === "honk" ? HORN_IDS.length : 3); n += 1) {
         const { engine, sources, nodes } = fakeEngine();
         const sound = createTideSound(() => engine);
         sound.play(id, n);
@@ -175,6 +176,28 @@ describe("the game's sound", () => {
     expect(sources.every((s) => s.stop.mock.calls.length === 0)).toBe(true);
     ctx.currentTime += 1;
     sound.tick();
+    expect(sources.every((s) => s.stop.mock.calls.length === 1)).toBe(true);
+  });
+
+  it("changes motor under way: the old one stops, the new one runs", () => {
+    const { ctx, engine, sources } = fakeEngine();
+    const sound = createTideSound(() => engine);
+    sound.motor(driving);
+    const petrol = [...sources];
+    for (const car of ["big", "race", "electric", "putter", "space"] as const) {
+      const before = sources.length;
+      ctx.currentTime += 0.1;
+      sound.motor({ ...driving, car });
+      const running = sources.length;
+      expect(running).toBeGreaterThan(before);
+      ctx.currentTime += 0.1;
+      sound.motor({ ...driving, car });
+      expect(sources).toHaveLength(running);
+    }
+    // All but the tyres, which roll on whatever is on top of them.
+    const stopped = petrol.filter((s) => s.stop.mock.calls.length > 0);
+    expect(stopped).toHaveLength(petrol.length - 1);
+    sound.motor(null);
     expect(sources.every((s) => s.stop.mock.calls.length === 1)).toBe(true);
   });
 
