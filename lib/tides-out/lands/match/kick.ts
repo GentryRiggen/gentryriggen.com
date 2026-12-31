@@ -43,6 +43,18 @@ export const kick: Level = {
       { kick: bits }
     );
   },
+  cam({ q, d, tall }) {
+    // Over the top of her, and always towards the goal: forwards is that way.
+    const a = q.n.look ?? 0;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const far = 40 + 14 * tall;
+    return {
+      eye: [d.x - c * far, d.y + 25 + 8 * tall, d.z - s * far],
+      at: [d.x + c * 26, d.y * 0.6 + 5, d.z + s * 26],
+      fov: 50 + 10 * tall,
+      quick: 7,
+    };
+  },
   step(r) {
     const { q, d } = r;
     const { n, flag } = q;
@@ -51,6 +63,12 @@ export const kick: Level = {
     if (!flag) return;
     const far = Math.hypot(d.x - keeper.x, d.z - keeper.z);
     keeper.t += STEP;
+    n.look ??= 0;
+    const gap = Math.hypot(goal.x - d.x, goal.z - d.z);
+    if (gap > 22) {
+      const to = turnTo(n.look, Math.atan2(goal.z - d.z, goal.x - d.x));
+      n.look += clamp(to * 2.4, -1.9, 1.9) * STEP;
+    }
     if (!n.upT) {
       flag.isOn = false;
       keeper.yaw += turnTo(keeper.yaw, Math.atan2(d.z, d.x - keeper.x)) * 0.12;
@@ -59,7 +77,9 @@ export const kick: Level = {
         keeper.z += (Math.sin(keeper.t * 5) * 17 - keeper.z) * 0.05;
         if (keeper.t > DANCE_S + (n.saves - 1) * 1.5) keeper.mood = 0;
       } else {
-        const to = clamp(d.z * 0.85 + d.vz * 0.12, -17, 17);
+        // Side to side while he waits, so that she can see who it is.
+        const idle = 13 * Math.sin(q.t * 2.1) * smooth(44, 70, far);
+        const to = clamp(d.z * 0.85 + d.vz * 0.12 + idle, -17, 17);
         keeper.z += clamp(to - keeper.z, -34 * STEP, 34 * STEP);
       }
       if (keeper.mood === 0 && far < 15.5 && d.y < 26 && d.x < KEEP_X + 6) {

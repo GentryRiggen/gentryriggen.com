@@ -2,7 +2,14 @@ import { STEP } from "../../drive";
 import { clamp, dice, smooth, TURN, type Dice } from "../../math";
 import type { Level } from "../types";
 import { BOWL, saidIn } from "./words";
-import { fling, here, place, type Bowl, type Pin } from "./world";
+import {
+  fling,
+  here,
+  place,
+  type Bowl,
+  type MatchWorld,
+  type Pin,
+} from "./world";
 
 /**
  * She is the bowling ball. The pins can see her coming: they step aside, they
@@ -60,6 +67,18 @@ export const bowl: Level = {
       }
     );
   },
+  cam({ d, world, tall }) {
+    // Behind her, down the lane; and it stays to watch her go in.
+    const { backT } = (world as MatchWorld).bowl!;
+    const isDown = backT >= 0 && backT < BACK_S * 0.55;
+    const x = isDown ? LANE.pit - 34 : d.x - 27 - 12 * tall;
+    return {
+      eye: [x, 13 + 5 * tall, d.z * 0.5],
+      at: [x + 44, 5.5, d.z * 0.4],
+      fov: 50 + 8 * tall,
+      quick: 9,
+    };
+  },
   step(r) {
     const { q, d } = r;
     const { flag } = q;
@@ -96,6 +115,12 @@ export const bowl: Level = {
     if (isHere && q.wonT < 0 && d.x > LANE.pins - 50 && !d.isAir) {
       d.vx = Math.max(d.vx, 44);
       if (Math.cos(d.yaw) < 0.5) d.yaw *= 0.8;
+    }
+    if (isHere && q.wonT < 0 && d.x > LANE.pins + 8) {
+      // He breathes in.
+      d.yaw *= 0.7;
+      d.vx = Math.max(d.vx, 66);
+      d.vz *= 0.9;
     }
     b.giggle += ((b.go === 3 ? 1 : 0) - b.giggle) * 0.03;
     if (b.go === 3 && isHere && d.x > 20) r.say(BOWL.giggle);

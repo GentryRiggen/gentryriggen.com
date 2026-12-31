@@ -2,7 +2,7 @@ import { STEP } from "../../drive";
 import { clamp, dice, turnTo, TURN } from "../../math";
 import type { Level } from "../types";
 import { saidIn, SUMO } from "./words";
-import { fling, here, place, type Sumo } from "./world";
+import { fling, here, place, type MatchWorld, type Sumo } from "./world";
 
 /**
  * A very large duck, sulking, on a round mat. He gets bigger when he quacks.
@@ -50,10 +50,12 @@ export const sumo: Level = {
       { sumo: bits }
     );
   },
-  cam({ d, tall }) {
-    // From a good seat, up on the side.
+  cam({ d, world, tall }) {
+    // From a good seat, up on the side: a cheaper one as they grow.
+    const { duck } = (world as MatchWorld).sumo!;
+    const big = duck.off < 0 ? Math.max(0, duck.size - 1.25) : 0;
     return {
-      eye: [d.x * 0.3, 46 + 16 * tall, 80 + 46 * tall],
+      eye: [d.x * 0.3, 46 + 16 * tall + 14 * big, 80 + 46 * tall + 40 * big],
       at: [d.x * 0.3 + 2, 7, d.z * 0.3 - 2],
       fov: 46 + 4 * tall,
       quick: 5,

@@ -128,8 +128,12 @@ export const dive: Level = {
     // Over her shoulder, and all the way down.
     const near = smooth(8, 60, d.y);
     return {
-      eye: [d.x - 9 - 15 * (1 - near), d.y + 30, d.z + 0.01],
-      at: [d.x + 5 * near, Math.min(d.y - 20, 0), d.z],
+      eye: [
+        Math.max(d.x - 8, 83) - 15 * (1 - near),
+        d.y + 30 + 14 * tall,
+        d.z + 0.01,
+      ],
+      at: [Math.max(d.x - 8, 83) + 12, Math.min(d.y - 20, 0), d.z],
       fov: 58 + 8 * tall,
       quick: 7,
     };
@@ -205,7 +209,7 @@ function along(r: LandRun, v: Dive): void {
   v.mode = 2;
   v.t = 0;
   Object.assign(r.q.n, { from: d.y });
-  fling(d, 24, 0, 44);
+  fling(d, 40, 0, 44);
   // As light as a feather: it is a long way, and she should enjoy it.
   r.q.stats.weight = 0.5;
   r.noise("boing", 6);
@@ -227,7 +231,7 @@ function fall(r: LandRun, v: Dive): void {
   const go = input.gas > 0.05 ? 34 * input.gas : 0;
   d.vx += (Math.cos(input.yaw) * go - d.vx) * 0.035;
   d.vz += (Math.sin(input.yaw) * go - d.vz) * 0.035;
-  d.x = clamp(d.x, 60, 146);
+  if (d.y < TOWER.high - 4) d.x = clamp(d.x, 88, 146);
   d.z = clamp(d.z, -56, 56);
   const isOff = d.vy < -8 && d.y > 34;
   if (isOff) {

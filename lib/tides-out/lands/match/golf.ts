@@ -1,5 +1,5 @@
 import { STEP } from "../../drive";
-import { clamp, dice, turnTo, TURN } from "../../math";
+import { clamp, dice, smooth, turnTo, TURN } from "../../math";
 import type { Level } from "../types";
 import { GOLF, saidIn } from "./words";
 import { fling, here, place, type Golf } from "./world";
@@ -86,9 +86,11 @@ export const golf: Level = {
   },
   cam({ d, tall }) {
     const x = d.x * (0.55 + 0.4 * tall);
+    // Farther off to begin with: there is a windmill to see.
+    const far = smooth(44, 82, d.z);
     return {
-      eye: [x, 92 + 34 * tall, d.z + 36 + 6 * tall],
-      at: [x, 0, d.z - 14],
+      eye: [x, 92 + 34 * tall + 26 * far, d.z + 36 + 6 * tall],
+      at: [x, 0, d.z - 14 - 22 * far],
       fov: 46 + 6 * tall,
       quick: 7,
     };
@@ -129,6 +131,8 @@ export const golf: Level = {
       r.noise("k-plug");
       r.say(GOLF.move);
     }
+    // Near enough: nobody should have to go round and round it.
+    if (n.runT && far < (n.runT > PUFFED_S ? 10.5 : 6.5)) r.win();
     if (n.runT) {
       n.runT += STEP;
       const t = n.runT;
