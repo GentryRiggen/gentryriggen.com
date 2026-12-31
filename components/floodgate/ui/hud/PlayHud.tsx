@@ -144,7 +144,7 @@ export default function PlayHud({
 
       {!isBusy && (
         <div
-          className={`absolute left-0 flex ${isPhone ? "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]" : "inset-y-0 items-center pl-[max(0.875rem,env(safe-area-inset-left))]"}`}
+          className={`absolute left-0 flex ${isPhone ? "bottom-0 z-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]" : "inset-y-0 items-center pl-[max(0.875rem,env(safe-area-inset-left))]"}`}
         >
           {isPhone ? (
             <ToolThumb
