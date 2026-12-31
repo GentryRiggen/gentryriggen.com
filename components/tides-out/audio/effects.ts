@@ -14,6 +14,7 @@ import {
 } from "./kit";
 import type { SoundId } from "./types";
 import { WORLD, WORLD_GAP, WORLD_LEVEL } from "./world";
+import { YARD_GAP, YARD_LEVEL, YARD_SOUNDS } from "./yard";
 
 /** A hubcap spinning flat: faster and faster, then nothing. */
 function hubcap(k: Kit, at: number, gain: number) {
@@ -29,6 +30,7 @@ function hubcap(k: Kit, at: number, gain: number) {
 const EFFECTS: Record<SoundId, Effect> = {
   ...WORLD,
   ...HAPPEN,
+  ...YARD_SOUNDS,
   // The chain rattles tight, and something far below doesn't want to.
   heave: (k, n) => {
     for (let i = 0; i < 7; i += 1)
@@ -501,6 +503,29 @@ const EFFECTS: Record<SoundId, Effect> = {
     k.note(0, 0.05, 620, 430, 0.17, "triangle");
     k.wet(0, 0.015, 2600, 1800, 0.1);
   },
+  // Off the gas: bang, bang-bang, pop.
+  backfire: (k) =>
+    [0, 0.13, 0.2, 0.36, 0.41].forEach((at, i) => {
+      const loud = [0.55, 0.4, 0.5, 0.28, 0.2][i];
+      k.wet(at, 0.07, 1700 - 160 * i, 420, loud);
+      k.low(at, 0.1, 520, loud);
+      k.note(at, 0.06, 260, 120, loud * 0.4, "triangle");
+    }),
+  // Up on the rams, a creak, and pssh.
+  hydraulics: (k) => {
+    k.bend(0, 0.28, (x) => 170 + 330 * x, 0.12, "sawtooth");
+    k.wet(0, 0.28, 900, 2600, 0.12);
+    k.wet(0.3, 0.4, 5200, 2200, 0.26);
+    k.bend(0.32, 0.2, (x) => 420 - 210 * x, 0.12, "triangle", fall);
+  },
+  // Brrrap, brrrap: wheel nuts.
+  wrench: (k) =>
+    [0, 0.2].forEach((from) => {
+      for (let i = 0; i < 7; i += 1) {
+        k.wet(from + i * 0.021, 0.014, 3400, 2100, 0.3);
+        k.note(from + i * 0.021, 0.014, 410, 330, 0.12, "square");
+      }
+    }),
   open: (k) => {
     k.wet(0, 0.16, 700, 2600, 0.11);
     k.bend(0.03, 0.14, (x) => 330 + 400 * x, 0.15, "triangle", fall);
@@ -513,6 +538,7 @@ export const SOUND_IDS = Object.keys(EFFECTS) as SoundId[];
 export const GAP: Partial<Record<SoundId, number>> = {
   ...WORLD_GAP,
   ...HAPPEN_GAP,
+  ...YARD_GAP,
   land: 0.12,
   bump: 0.12,
   bigland: 0.5,
@@ -530,6 +556,7 @@ export const GAP_S = 0.04;
  */
 const LEVEL: Partial<Record<SoundId, number>> = {
   ...WORLD_LEVEL,
+  ...YARD_LEVEL,
   heave: 1.45,
   pop: 1.8,
   gulp: 2.2,
@@ -570,6 +597,9 @@ const LEVEL: Partial<Record<SoundId, number>> = {
   buy: 1.8,
   tap: 3,
   open: 2.4,
+  backfire: 1.8,
+  hydraulics: 2.2,
+  wrench: 2.2,
 };
 
 export function playEffect(e: VoiceEngine, id: SoundId, n: number, key: Key) {

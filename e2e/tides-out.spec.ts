@@ -118,6 +118,7 @@ test("another car, painted, is still hers tomorrow; the map goes anywhere", asyn
   await page.getByTestId("car-rex").click();
   await page.getByTestId("tab-paint").click();
   await page.getByTestId("a-grape").click();
+  await page.getByTestId("sub-pattern").click();
   await page.getByTestId("pattern-stars").click();
   await page.getByTestId("garage-close").click();
   await stage(page, "drive");

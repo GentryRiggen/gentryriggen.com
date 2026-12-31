@@ -333,7 +333,9 @@ export function stepPlay(
   t: number,
   isHonk: boolean,
   driven: readonly DriveEvent[],
-  steer: (d: Drive, w: World, x: number, z: number) => number
+  steer: (d: Drive, w: World, x: number, z: number) => number,
+  /** What else sweeps the toys along: a thing in tow, a whole ship. */
+  more: readonly Pusher[] = []
 ): PlayEvent[] {
   const o = w.open!;
   const events: PlayEvent[] = [];
@@ -528,6 +530,7 @@ export function stepPlay(
       r: 3.9,
       heavy: 1,
     })),
+    ...more,
   ];
   for (const s of p.sets) {
     if (s.t < 0 && Math.hypot(s.plan.x - d.x, s.plan.z - d.z) > s.plan.r + 330)

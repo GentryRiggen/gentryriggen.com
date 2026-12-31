@@ -7,8 +7,10 @@ import {
   type SecretId,
 } from "./ids";
 import type { CarId } from "./cars";
+import type { LevelId } from "./lands/types";
 import { lookOf, statsFor, TUNE_START, type CarLook, type Tune } from "./looks";
 import type { Stats } from "./drive";
+import { joinMending, NEW_MENDING, type Mending } from "./titanic/mending";
 
 /**
  * What the player has done. Everything that counts only ever grows, so two
@@ -29,7 +31,37 @@ export interface Progress {
   car: CarId;
   looks: Partial<Record<CarId, CarLook>>;
   tune: Tune;
+  /** How much of the Titanic is mended (titanic/). */
+  titanic: Mending;
+  /** Flags got in the lands behind the door: having one is having the flag;
+   *  and whether it was quick, and whether the golden gnome was found. */
+  lands: LandsGot;
+  /** "My builds": looks set aside for a car, each in its place. */
+  builds?: Builds;
 }
+export const BUILD_SLOTS = 4;
+export type Builds = Partial<Record<CarId, readonly (CarLook | null)[]>>;
+/** A car's looks set aside, all its places, empty ones null. */
+export const buildsOf = (p: Progress, car: CarId): (CarLook | null)[] =>
+  Array.from({ length: BUILD_SLOTS }, (_, i) => p.builds?.[car]?.[i] ?? null);
+export function keepBuild(p: Progress, slot: number): Progress {
+  const list = buildsOf(p, p.car);
+  list[slot] = lookNow(p);
+  return { ...p, builds: { ...p.builds, [p.car]: list } };
+}
+/** `a`'s, with `b`'s wherever `a` has nothing. */
+function joinBuilds(a: Progress, b: Progress): Builds | undefined {
+  if (!b.builds) return a.builds;
+  const out: Builds = { ...a.builds };
+  for (const car of Object.keys(b.builds) as CarId[]) {
+    const theirs = buildsOf(b, car);
+    out[car] = buildsOf(a, car).map((x, i) => x ?? theirs[i]);
+  }
+  return out;
+}
+export type LandsGot = Partial<
+  Record<LevelId, { quick: boolean; gnome: boolean }>
+>;
 
 /** How this car looks now: as it was left, or as it came. */
 export const lookNow = (p: Progress, car: CarId = p.car): CarLook =>
@@ -47,6 +79,8 @@ export const newProgress = (): Progress => ({
   car: "buggy",
   looks: {},
   tune: TUNE_START,
+  titanic: NEW_MENDING,
+  lands: {},
 });
 
 export const starsOf = (p: Progress): number =>
@@ -109,6 +143,17 @@ const joinMost = <K extends string>(
   return out;
 };
 
+/** Whatever either of them has. */
+export function joinLands(a: LandsGot, b: LandsGot): LandsGot {
+  const out = { ...a };
+  for (const id of Object.keys(b) as LevelId[])
+    out[id] = {
+      quick: !!(a[id]?.quick || b[id]?.quick),
+      gnome: !!(a[id]?.gnome || b[id]?.gnome),
+    };
+  return out;
+}
+
 /** `a` with whatever `b` has more of; `a`'s car and looks are kept. */
 export function joinProgress(a: Progress, b: Progress): Progress {
   const best = { ...a.best };
@@ -117,8 +162,10 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     if (theirs !== undefined && isBetter(id, theirs, best[id]))
       best[id] = theirs;
   }
+  const builds = joinBuilds(a, b);
   return {
     ...a,
+    ...(builds && { builds }),
     earned: Math.max(a.earned, b.earned),
     stars: joinMost(a.stars, b.stars),
     best,
@@ -127,5 +174,7 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     secrets: [...a.secrets, ...b.secrets.filter((x) => !a.secrets.includes(x))],
     seen: [...a.seen, ...b.seen.filter((x) => !a.seen.includes(x))],
     flips: Math.max(a.flips, b.flips),
+    titanic: joinMending(a.titanic, b.titanic),
+    lands: joinLands(a.lands, b.lands),
   };
 }

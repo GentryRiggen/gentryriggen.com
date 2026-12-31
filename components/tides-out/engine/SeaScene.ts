@@ -46,6 +46,7 @@ import {
 import type { World } from "@/lib/tides-out/world";
 import { canyonFloor, canyonMid } from "@/lib/tides-out/world";
 import { AIR, shadeMaterial } from "./air";
+import { SHIP } from "@/lib/tides-out/titanic/ship";
 import { Pose } from "./pose";
 import { Park } from "./park";
 import { Crowd, Shoal } from "./crowd";
@@ -531,6 +532,16 @@ export class SeaScene {
     for (const o of s.run?.rivals ?? []) put(o.drive);
     if (s.run?.thief && s.run.hits < HITS) put(s.run.thief.drive);
     this.patches.done();
+  }
+
+  /** Something very big goes through the small things on the ground. */
+  plough(x: number, z: number, r: number, gone: (at: Vector3) => void): void {
+    for (const c of this.crowds) c.flatten(x, z, r, SHIP.over, gone);
+    this.seen = 0;
+  }
+  /** It has gone home, and somebody has tidied up. */
+  mend(): void {
+    for (const c of this.crowds) c.mend();
   }
 
   /** Where the arrow over the buggy points, or null. */
@@ -1033,7 +1044,7 @@ void main() {
   });
 }
 
-function patchMaterial(): ShaderMaterial {
+export function patchMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,

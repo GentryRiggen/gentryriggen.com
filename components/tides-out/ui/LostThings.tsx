@@ -5,6 +5,7 @@ import type { Progress } from "@/lib/tides-out/progress";
 import type { RegionId } from "@/lib/tides-out/regions";
 import { SEAS } from "@/lib/tides-out/seas";
 import { secretPicture } from "../pictures";
+import TitanicRow from "../titanic/TitanicRow";
 import { DISPLAY, FOCUS } from "./kit";
 
 interface LostThingsProps {
@@ -25,6 +26,7 @@ export default function LostThings({
   );
   return (
     <>
+      <TitanicRow mending={progress.titanic} onSay={onSay} />
       <p className="mb-4 text-lg leading-snug font-medium sm:text-xl">
         Four things are lost in every sea. They&apos;re never in the same place
         twice. Honk when you think you&apos;re close!

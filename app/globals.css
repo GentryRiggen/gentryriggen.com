@@ -4850,6 +4850,28 @@ button:focus-visible {
 .to-shout {
   animation: to-shout 1.3s ease-out both;
 }
+@keyframes to-card {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(5deg);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-3deg);
+  }
+  20%,
+  86% {
+    opacity: 1;
+    transform: scale(1) rotate(-2deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8) translateY(-30vh) rotate(-2deg);
+  }
+}
+.to-card {
+  animation: to-card 1.9s ease-out both;
+}
 @keyframes to-away {
   to {
     opacity: 0;
@@ -4881,6 +4903,9 @@ button:focus-visible {
   .to-star1,
   .to-star2,
   .to-star3 {
+    animation: none;
+  }
+  .to-card {
     animation: none;
   }
   .to-shout {

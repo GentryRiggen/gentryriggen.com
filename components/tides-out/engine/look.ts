@@ -232,12 +232,16 @@ export class Mood implements Record<Hue, Color>, Record<Size, number> {
     way: Vector3;
   }[];
 
-  constructor(ids: readonly RegionId[] = REGION_IDS) {
-    this.parts = ids.map((id) => ({
-      look: LOOKS[id],
-      way: sunDirection(LOOKS[id]),
+  constructor(
+    ids: readonly RegionId[] = REGION_IDS,
+    /** Or a look of its own: a land's. */
+    looks: readonly SeaLook[] = ids.map((id) => LOOKS[id])
+  ) {
+    this.parts = looks.map((look) => ({
+      look,
+      way: sunDirection(look),
       hues: Object.fromEntries(
-        HUES.map((h) => [h, new Color(LOOKS[id][h])])
+        HUES.map((h) => [h, new Color(look[h])])
       ) as Record<Hue, Color>,
     }));
   }

@@ -9,24 +9,17 @@ interface WonkPillProps {
   /** Drained from outside, ten times a second. */
   left: RefObject<HTMLSpanElement | null>;
   onOff: () => void;
-  className?: string;
 }
 
 /** What she is just now, and for how long: a tap, and she is a car again. */
-export default function WonkPill({
-  name,
-  hasEnd,
-  left,
-  onOff,
-  className = "",
-}: WonkPillProps) {
+export default function WonkPill({ name, hasEnd, left, onOff }: WonkPillProps) {
   return (
     <button
       type="button"
       aria-label={`${name} Tap to be a car again`}
       data-testid="wonk-off"
       onClick={onOff}
-      className={`to-rise pointer-events-auto relative flex min-h-12 touch-manipulation items-center gap-2 overflow-hidden rounded-full pr-3 pl-5 text-xl font-extrabold active:scale-95 ${GLASS} ${FOCUS} ${className}`}
+      className={`to-rise pointer-events-auto relative flex min-h-12 touch-manipulation items-center gap-2 overflow-hidden rounded-full pr-3 pl-5 text-xl font-extrabold active:scale-95 ${GLASS} ${FOCUS}`}
     >
       <span
         ref={left}

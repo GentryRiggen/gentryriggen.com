@@ -1,4 +1,5 @@
 import {
+  BufferGeometry,
   Color,
   DoubleSide,
   MeshBasicMaterial,
@@ -130,10 +131,9 @@ export class Stock {
   }
 
   dispose(): void {
-    for (const m of this.models.values()) {
-      m.body.dispose();
-      m.glow?.dispose();
-    }
+    for (const m of this.models.values())
+      for (const g of Object.values(m))
+        if (g instanceof BufferGeometry) g.dispose();
     for (const m of [
       this.dull,
       this.satin,

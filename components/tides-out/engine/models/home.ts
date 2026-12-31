@@ -33,6 +33,15 @@ import {
 } from "./kit";
 import { star } from "./props";
 
+/** Where the lamps stand round the drive, from the lighthouse (which is turned
+ *  half way round). The garage's camera keeps out from behind them. */
+export const HOME_LAMPS = [
+  [14, 17],
+  [14, -17],
+  [38, 19],
+  [38, -19],
+] as const;
+
 /** What every sea has: home, the plug hole's rim, and the deep pool. */
 
 export const STONE = patchy(0x8a7c69, 0xa8977d, 4, 0.35);
@@ -486,12 +495,7 @@ export function lighthouse(): Model {
     [27, 0, 0]
   );
   // Lamps round it, and what fishermen leave.
-  for (const [x, z] of [
-    [14, 17],
-    [14, -17],
-    [38, 19],
-    [38, -19],
-  ]) {
+  for (const [x, z] of HOME_LAMPS) {
     s.add(
       limb(
         [

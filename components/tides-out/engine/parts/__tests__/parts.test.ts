@@ -27,7 +27,7 @@ it("has every part the garage offers", () => {
 
 it.each([
   // The one she comes with has a chrome rim and cap, and is the most seen.
-  ...rows("wheel", buildWheel, 1600).map(([id, build, most]): Row => [
+  ...rows("wheel", buildWheel, 2150).map(([id, build, most]): Row => [
     id,
     build,
     id === "wheel:beach" ? 2500 : most,

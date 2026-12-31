@@ -18,6 +18,11 @@ export const PAINT = {
   trim: 0x00ffff,
   /** Glass: dark and shiny, whatever the paint. */
   glass: 0x0000ff,
+  /** The shop's (engine/shop): rims in their own colour, carbon fibre, and
+   *  polished metal that mirrors the sky. */
+  rim: 0x00ff00,
+  carbon: 0xff0000,
+  chrome: 0xffff00,
 } as const;
 
 export type At = [x: number, y: number, z: number];
@@ -37,6 +42,12 @@ export interface CarModel {
   body: BufferGeometry;
   /** Unlit: neon, screens, lava. Its own colours. */
   glow?: BufferGeometry;
+  /** Headlamps in their own shape, unlit, instead of `lamps` balls. */
+  lamps?: BufferGeometry;
+  /** Tail lamps lit up: only there while she slows down. */
+  brakes?: BufferGeometry;
+  /** Windows you can see in through: position and normal only. */
+  glass?: BufferGeometry;
 }
 
 export interface CarSpec {
@@ -57,5 +68,7 @@ export interface CarSpec {
   /** Flames come out here, backwards. */
   pipes: readonly At[];
   /** Blue and red lights on the roof that flash when it honks. */
-  beacons?: readonly { at: At; color: number }[];
+  beacons?: readonly { at: At; color: number; r?: number }[];
+  /** A real car: its shiny paint is as deep as a showroom's. */
+  isReal?: boolean;
 }

@@ -260,10 +260,14 @@ function hit(t: Toy, p: Pusher, nx: number, ny: number, nz: number): number {
   return clamp(into / 70, 0.05, 1);
 }
 
-function move(t: Toy, ground: (x: number, z: number) => number): void {
+function move(
+  t: Toy,
+  ground: (x: number, z: number) => number,
+  weight: number
+): void {
   const dt = STEP;
   const kind = TOYS[t.id];
-  t.vy -= G * dt;
+  t.vy -= G * weight * dt;
   t.x += t.vx * dt;
   t.y += t.vy * dt;
   t.z += t.vz * dt;
@@ -426,7 +430,9 @@ export function stepSet(
   s: LiveSet,
   pushers: readonly Pusher[],
   ground: (x: number, z: number) => number,
-  events: ToyEvent[]
+  events: ToyEvent[],
+  /** Times as heavy: less on the Moon. */
+  weight = 1
 ): void {
   const { plan, toys } = s;
   let isBusy = false;
@@ -484,7 +490,7 @@ export function stepSet(
   for (const t of toys) {
     if (!t.isAwake) continue;
     isBusy = true;
-    move(t, ground);
+    move(t, ground, weight);
     for (const o of toys) {
       if (o === t || (o.isAwake && o.home.x < t.home.x)) continue;
       const wasAsleep = !o.isAwake;

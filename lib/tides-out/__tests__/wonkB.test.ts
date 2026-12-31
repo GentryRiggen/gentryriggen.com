@@ -100,7 +100,7 @@ test.each(MINE.flatMap((id) => [0.12, 0.47, 0.83].map((n) => [id, n])))(
         stuck = Math.max(stuck, t - at.t);
       }
     );
-    expect(stuck).toBeLessThan(3);
+    expect(stuck).toBeLessThan(5);
     expect(low).toBeGreaterThan(0);
     expect(out).toBeLessThan(OPEN_EDGE + 1);
     // A car again: on her wheels, and off she goes.

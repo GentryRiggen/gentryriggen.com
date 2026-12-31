@@ -20,6 +20,14 @@ import {
   type WheelId,
   type WhoId,
 } from "./cars";
+import {
+  cleanShop,
+  shopCrazy,
+  shopMix,
+  shopStats,
+  type MixLook,
+  type Shop,
+} from "./custom";
 import type { Stats } from "./drive";
 import { SECRET_IDS, type TopperId } from "./ids";
 
@@ -27,7 +35,7 @@ import { SECRET_IDS, type TopperId } from "./ids";
  * How a car looks, and what each car is like to drive. Every car keeps its
  * own look, and all of it is free.
  */
-export interface CarLook {
+export interface CarLook extends Shop {
   /** The paint, and the second one. */
   a: ColorId;
   b: ColorId;
@@ -78,7 +86,17 @@ export const COLORS: Readonly<Record<ColorId, { name: string; hex: number }>> =
     ink: { name: "Ink", hex: 0x14171c },
   };
 
-type Motor = "petrol" | "big" | "race" | "electric" | "putter" | "space";
+type Motor =
+  | "petrol"
+  | "big"
+  | "race"
+  | "electric"
+  | "putter"
+  | "space"
+  | "v8"
+  | "v12"
+  | "turbo"
+  | "diesel";
 export interface CarKind {
   name: string;
   /** Said when it is picked. */
@@ -345,7 +363,194 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
     top: 1.06,
     look: { a: "snow", b: "sky", horn: "fart", roof: "none", trail: "paper" },
   },
+  titanic: {
+    name: "Little Titanic",
+    line: "The whole ship, small enough to park.",
+    motor: "big",
+    grip: 0.94,
+    look: {
+      a: "ink",
+      b: "mango",
+      horn: "train",
+      roof: "none",
+      trail: "bubbles",
+    },
+  },
+  supercar: {
+    name: "Zaffiro V12",
+    line: "Low, loud and very, very fast. Don't scratch it!",
+    motor: "v12",
+    top: 1.16,
+    grip: 1.18,
+    spring: 0.94,
+    look: { a: "lemon", b: "ink", wheels: "alloy", roof: "none" },
+  },
+  muscle: {
+    name: "Brawler 440",
+    line: "A great big engine with a car wrapped round it.",
+    motor: "v8",
+    top: 1.12,
+    grip: 0.9,
+    weight: 1.08,
+    slip: 1.25,
+    look: {
+      a: "tomato",
+      b: "ink",
+      pattern: "stripes",
+      wheels: "dish",
+      roof: "none",
+      horn: "ahooga",
+    },
+  },
+  rally: {
+    name: "Kivi Rally",
+    line: "Mud, snow, gravel, jumps. It likes all of them.",
+    motor: "turbo",
+    top: 1.07,
+    grip: 1.28,
+    spring: 1.1,
+    look: {
+      a: "snow",
+      b: "tomato",
+      wheels: "mesh",
+      roof: "none",
+      who: "dino",
+    },
+  },
+  pickup: {
+    name: "Ridgeback",
+    line: "Throw it all in the back. There's room.",
+    motor: "diesel",
+    top: 1.02,
+    grip: 1.1,
+    spring: 1.08,
+    weight: 1.1,
+    look: { a: "ocean", b: "silver", wheels: "trail", roof: "none" },
+  },
+  offroad: {
+    name: "Basecamp 4x4",
+    line: "Up the hill, through the mud, and home for tea.",
+    motor: "diesel",
+    top: 0.99,
+    grip: 1.32,
+    spring: 1.12,
+    look: {
+      a: "sand",
+      b: "snow",
+      wheels: "trail",
+      roof: "none",
+      who: "diver",
+    },
+  },
+  roadster: {
+    name: "Larkspur Roadster",
+    line: "No roof, no rush. Well, a bit of a rush.",
+    motor: "petrol",
+    top: 1.06,
+    grip: 1.08,
+    weight: 0.92,
+    look: { a: "forest", b: "vanilla", wheels: "wire", roof: "none" },
+  },
+  hypercar: {
+    name: "Quasar X",
+    line: "Is it a car, or a very low spaceship?",
+    motor: "v12",
+    top: 1.18,
+    grip: 1.22,
+    spring: 0.92,
+    look: {
+      a: "lagoon",
+      b: "ink",
+      wheels: "alloy",
+      roof: "none",
+      who: "spaceman",
+    },
+  },
+  drift: {
+    name: "Kaminari RS",
+    line: "It goes round corners sideways. On purpose!",
+    motor: "turbo",
+    top: 1.09,
+    grip: 0.86,
+    slip: 1.5,
+    look: { a: "mango", b: "ink", wheels: "dish", roof: "none", trail: "snow" },
+  },
+  interceptor: {
+    name: "Interceptor",
+    line: "Lights on, siren on. Nobody gets away!",
+    motor: "v8",
+    top: 1.12,
+    grip: 1.12,
+    look: {
+      a: "ink",
+      b: "snow",
+      wheels: "alloy",
+      roof: "none",
+      horn: "siren",
+    },
+  },
+  lowrider: {
+    name: "Velvet Lowrider",
+    line: "Long, low and in no hurry at all.",
+    motor: "v8",
+    top: 1.0,
+    grip: 0.96,
+    look: {
+      a: "grape",
+      b: "vanilla",
+      finish: "glitter",
+      wheels: "wire",
+      roof: "none",
+      horn: "tune",
+      trail: "stars",
+    },
+  },
+  bigrig: {
+    name: "Highway King",
+    line: "Honk honk! The king of the road is coming through.",
+    motor: "diesel",
+    top: 1.0,
+    grip: 1.05,
+    spring: 0.96,
+    weight: 1.15,
+    look: {
+      a: "cherry",
+      b: "silver",
+      wheels: "dish",
+      roof: "none",
+      horn: "train",
+    },
+  },
+  quad: {
+    name: "Dune Hopper",
+    line: "Hold on tight. It hops!",
+    motor: "petrol",
+    top: 1.03,
+    grip: 1.12,
+    spring: 1.25,
+    weight: 0.82,
+    look: { a: "lime", b: "ink", wheels: "trail", roof: "none" },
+  },
 };
+
+/** The garage's two shelves. */
+export const REAL_CARS: readonly CarId[] = [
+  "supercar",
+  "muscle",
+  "rally",
+  "pickup",
+  "offroad",
+  "roadster",
+  "hypercar",
+  "drift",
+  "interceptor",
+  "lowrider",
+  "bigrig",
+  "quad",
+];
+export const SILLY_CARS: readonly CarId[] = CAR_IDS.filter(
+  (id) => !REAL_CARS.includes(id)
+);
 
 const PLAIN: CarLook = {
   a: "sunset",
@@ -409,6 +614,7 @@ export function cleanLook(raw: unknown, car: CarId): CarLook {
     trail: pick(raw.trail, TRAIL_IDS, own.trail),
     horn: pick(raw.horn, HORN_IDS, own.horn),
     size: step(raw.size, 3, own.size),
+    ...cleanShop(raw, own),
   };
 }
 
@@ -435,6 +641,38 @@ export function anyLook(roll: () => number, isTame = false): CarLook {
     trail: one(TRAIL_IDS),
     horn: one(HORN_IDS),
     size: isTame ? 1 : one([0, 1, 1, 1, 1, 2, 2, 3]),
+  };
+}
+/** "Mix!": her own driver, horn and size, and a build that hangs together. */
+export function mixLook(roll: () => number, now: CarLook): CarLook {
+  const mix: MixLook = shopMix(roll);
+  return {
+    ...now,
+    ...mix,
+    // Most patterns fight with a stripe.
+    pattern:
+      mix.stripe === "none" && roll() < 0.3
+        ? (["flames", "camo", "bolts"] as const)[Math.floor(roll() * 3)]
+        : "plain",
+    roof: "none",
+  };
+}
+/** "Crazy!": anything at all. */
+export const crazyLook = (roll: () => number): CarLook => ({
+  ...anyLook(roll),
+  ...shopCrazy(roll),
+});
+/** Somebody else on the road: half of them know what they are doing. */
+export function theirLook(roll: () => number, car: CarId): CarLook {
+  const any = anyLook(roll, true);
+  if (roll() < 0.5) return any;
+  const { who, horn, trail } = any;
+  return {
+    ...mixLook(roll, { ...lookOf(car), who, horn, trail }),
+    // Seen from far off, and one more thing to draw.
+    neon: "none",
+    lamps: "none",
+    plate: "none",
   };
 }
 export const anyCar = (roll: () => number): CarId =>
@@ -488,12 +726,13 @@ export function statsFor(car: CarId, look: CarLook, tune: Tune): Stats {
   const size = CAR_SIZES[look.size];
   // Big wheels climb and hold a little better.
   const w = look.wheelSize - 1;
+  const shop = shopStats(look);
   return {
     ...s,
-    top: s.top * (k.top ?? 1),
-    grip: s.grip * (k.grip ?? 1) * (1 + 0.05 * w),
-    drag: s.drag * (1 - 0.1 * w),
-    spring: s.spring * (k.spring ?? 1),
+    top: s.top * (k.top ?? 1) * shop.top,
+    grip: s.grip * (k.grip ?? 1) * (1 + 0.05 * w) * shop.grip,
+    drag: s.drag * (1 - 0.1 * w) * shop.drag,
+    spring: s.spring * (k.spring ?? 1) * shop.spring,
     slip: s.slip * (k.slip ?? 1),
     size,
     weight: k.weight,
@@ -509,6 +748,12 @@ export const FINISHES: Readonly<Record<FinishId, string>> = {
   glitter: "Glitter",
   glow: "Glow",
   rainbow: "Rainbow",
+  metallic: "Metallic",
+  pearl: "Pearl flip",
+  candy: "Candy",
+  satin: "Satin",
+  carbon: "Carbon",
+  gold: "Gold",
 };
 export const PATTERNS: Readonly<Record<PatternId, string>> = {
   plain: "Plain",
@@ -533,6 +778,11 @@ export const WHEELS: Readonly<Record<WheelId, string>> = {
   moon: "Moons",
   flower: "Flowers",
   square: "Square?!",
+  alloy: "Five spoke",
+  mesh: "Mesh",
+  dish: "Deep dish",
+  trail: "Off-road",
+  wire: "Wire",
 };
 export const WHOS: Readonly<Record<WhoId, string>> = {
   duck: "Captain Duck",
@@ -554,6 +804,9 @@ export const BACKS: Readonly<Record<BackId, string>> = {
   propeller: "Propeller",
   balloons: "Balloons",
   tail: "Dino tail",
+  ducktail: "Ducktail",
+  gtwing: "GT wing",
+  dragwing: "Drag wing",
 };
 export const NOSES: Readonly<Record<NoseId, string>> = {
   none: "Nothing",

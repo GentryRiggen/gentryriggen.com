@@ -27,6 +27,8 @@ import type { Model } from "@/components/tides-out/engine/models/kit";
 import { CAR_SPECS, PAINT } from "@/components/tides-out/engine/cars/index";
 import type { CarSpec } from "@/components/tides-out/engine/cars/index";
 import * as parts from "@/components/tides-out/engine/parts/index";
+import * as ship from "@/components/tides-out/engine/titanic/models";
+import { PART_IDS } from "@/lib/tides-out/titanic/parts";
 import * as toys from "@/components/tides-out/engine/toys/index";
 import { BuggyView } from "@/components/shipwreck/unplug/BuggyView";
 import { Painter } from "@/components/shipwreck/bath/paint";
@@ -139,6 +141,30 @@ const all = (
     ])
   );
 
+/** The Titanic in the yard with `n` parts on. */
+function halfBuilt(n: number, isLit = false): Model {
+  const { body, steps } = ship.plating();
+  const ids = Array.from(body.index!.array).slice(0, steps[n]);
+  body.setIndex(ids);
+  const on = ship.mounted(PART_IDS.slice(0, n), (id) =>
+    ship.PART_LOOKS[id].build()
+  );
+  const under = isLit
+    ? ship.WHEELS_AT.map(([x, , z]) =>
+        ship
+          .shipWheel()
+          .body.scale(ship.WHEEL_R, ship.WHEEL_R, 3.4)
+          .translate(x, ship.WHEEL_R - 1.4, z)
+      )
+    : [ship.trestles().body];
+  return {
+    body: mergeGeometries(
+      [ship.skeleton().body, body, ...under, ...(on ? [on] : [])].map(plain)
+    ),
+    glow: isLit ? ship.lights() : undefined,
+  };
+}
+
 const KINDS: Record<string, Record<string, () => Model>> = {
   car: Object.fromEntries(
     Object.entries(CAR_SPECS).map(([id, spec]) => [id, () => wholeCar(spec!)])
@@ -154,6 +180,23 @@ const KINDS: Record<string, Record<string, () => Model>> = {
   topper: models.buildTopper,
   driver: models.buildDriver,
   item: models.buildItem,
+  part: Object.fromEntries(
+    PART_IDS.map((id) => [id, () => ({ body: ship.PART_LOOKS[id].build() })])
+  ),
+  ship: {
+    n0: () => halfBuilt(0),
+    n4: () => halfBuilt(4),
+    n8: () => halfBuilt(8),
+    n12: () => halfBuilt(12),
+    lit: () => halfBuilt(12, true),
+  },
+  yard: {
+    tower: () => ship.craneTower({ x: 0, z: 25, r: 13 }),
+    jib: ship.jib,
+    hook: ship.hook,
+    hat: ship.hardHat,
+    wheel: ship.shipWheel,
+  },
 };
 
 const SKY: Record<string, [sky: number, sun: number, floor: number]> = {
