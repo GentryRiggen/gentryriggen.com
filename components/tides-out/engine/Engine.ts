@@ -1200,8 +1200,9 @@ export class Engine {
       let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55)) * big;
       let up = (11.5 + tall * 5) * big;
       const held = this.wonky.up;
-      far += held * 0.75;
-      up += held * 0.45;
+      const { below } = this.wonky;
+      far += held * 0.75 + below * 0.7;
+      up += held * 0.45 + below * 0.1;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);
@@ -1214,7 +1215,7 @@ export class Engine {
       const y = down ? world.ground(22, 0) : d.y;
       EYE.set(d.x - c * far, y + up, d.z - si * far);
       EYE.y = Math.max(EYE.y, world.ground(EYE.x, EYE.z) + 4.5, s.level + 4);
-      AT.set(d.x + c * 12, y + 3.4 + held * 0.6, d.z + si * 12);
+      AT.set(d.x + c * 12, y + 3.4 + held * 0.6 - below * 0.55, d.z + si * 12);
       if (!this.isCalm) fov += 11 * Math.min(1.6, pace / 60) ** 2;
       quick = d.isAir ? 6 : 10;
     }

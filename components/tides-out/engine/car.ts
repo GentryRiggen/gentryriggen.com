@@ -94,6 +94,11 @@ export class CarView {
   /** Her underside, and half her width. */
   low = 1;
   wide = 3.5;
+  /** Her nose, and (less than 0) her tail. */
+  front = 5;
+  back = -5;
+  /** How high the driver sits. */
+  seat = 2;
   /** What is not seen while she is something else (engine/wonk). */
   hides: readonly ("wheels" | "body" | "driver")[] = [];
 
@@ -228,6 +233,9 @@ export class CarView {
     const { min, max } = own.body.boundingBox!;
     this.tall = max.y;
     this.low = min.y;
+    this.front = max.x;
+    this.back = min.x;
+    this.seat = seat.at[1];
     this.wide = Math.max(max.z, -min.z);
     this.reach = Math.hypot(max.x - min.x, max.y - min.y) / 2;
   }

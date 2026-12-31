@@ -23,10 +23,13 @@ export class Wonky {
     sx: 1,
     sy: 1,
     sz: 1,
+    below: 0,
     size: 1,
   };
   /** How far over the ground she is held, eased: the camera looks up too. */
   up = 0;
+  /** How far down it has to look as well. */
+  below = 0;
 
   constructor(
     private readonly stock: Stock,
@@ -60,6 +63,7 @@ export class Wonky {
       view.hold?.(car.root, d, state, dt, t, ground);
     }
     this.up += ((view ? put.up : 0) - this.up) * ease(5, dt);
+    this.below += ((view ? put.below : 0) - this.below) * ease(4, dt);
     this.wheels.update(dt, ground);
   }
 
@@ -92,4 +96,13 @@ export class Wonky {
     this.wheels.clear();
   }
 }
-const NOTHING = { up: 0, pitch: 0, roll: 0, yaw: 0, sx: 1, sy: 1, sz: 1 };
+const NOTHING = {
+  up: 0,
+  pitch: 0,
+  roll: 0,
+  yaw: 0,
+  sx: 1,
+  sy: 1,
+  sz: 1,
+  below: 0,
+};
