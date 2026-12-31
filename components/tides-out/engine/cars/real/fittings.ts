@@ -125,7 +125,7 @@ export function seat(
     [x, y, z],
     [0, 0, 0],
     () => {
-      s.add(rbox(1.35, 0.4, 1.35, 0.14), paint, [0.1, -0.2, 0], 1, [0, 0, 0.1]);
+      s.add(chip(1.35, 0.4, 1.35), paint, [0.1, -0.2, 0], 1, [0, 0, 0.1]);
       s.within([-0.62, -0.1, 0], [0, 0, 0.24], () => {
         s.add(rbox(0.36, 1.7, 1.2, 0.16), paint, [0, 0.8, 0]);
         s.add(chip(0.06, 1.3, 0.5), piping, [0.18, 0.82, 0]);
@@ -312,17 +312,17 @@ export function blade(
 
 /** A round lamp's glass and its ring, both looking along +x (the ring once
  *  it has been turned: it is made round y). */
-export const lens = (r: number, deep = 0.12) =>
+export const lens = (r: number, deep = 0.12, n = 14) =>
   lathe(
     [
       [r, 0],
       [r * 0.72, deep * 0.7],
       [0, deep],
     ],
-    14,
+    n,
     1
   ).rotateZ(-Math.PI / 2);
-export const ring = (r: number, deep = 0.14) =>
+export const ring = (r: number, deep = 0.14, n = 16) =>
   lathe(
     [
       [r * 1.06, -deep],
@@ -331,6 +331,6 @@ export const ring = (r: number, deep = 0.14) =>
       [r * 0.8, deep * 0.2],
       [0, -deep * 0.4],
     ],
-    16,
+    n,
     0.6
   );

@@ -104,8 +104,13 @@ export interface Fill {
   isBack?: boolean;
 }
 
+/** Corners too small to see round are left sharp. */
 export const rounded = (corners: readonly Corner[], steps = 2): Vector2[] =>
-  outline(corners, false, steps).getPoints(1);
+  outline(
+    corners.map(([a, b, r = 0]): Corner => [a, b, r > 0.065 ? r : 0]),
+    false,
+    steps
+  ).getPoints(1);
 
 /** A panel cut to `corners`, laid on `face`. */
 export function fill(
@@ -114,7 +119,8 @@ export function fill(
   { holes = [], lift = 0, deep = 0, da = 0.6, db = 0.6, isBack }: Fill = {}
 ): BufferGeometry {
   const g = new Grid();
-  const loops = [rounded(corners), ...holes.map((h) => rounded(h))];
+  const steps = isBack ? 1 : 2;
+  const loops = [corners, ...holes].map((h) => rounded(h, steps));
   const side = isBack ? -1 : 1;
   const place = (a: number, b: number): number => {
     const n = normalAt(face, a, b);
@@ -132,6 +138,21 @@ export function fill(
     const k = Math.ceil((next - a) / da);
     for (let j = 1; j < k; j += 1) stops.push(a + ((next - a) * j) / k);
   });
+  /** Where to bend it on the way up at `a`: the same whoever asks. */
+  const levels = (a: number, lo: number, hi: number): number[] => {
+    if (hi - lo < 1e-4) return [lo];
+    const kept = [lo, hi];
+    for (const b of face.ridges?.(a) ?? [])
+      if (b > lo && b < hi && kept.every((o) => Math.abs(o - b) > 0.03))
+        kept.push(b);
+    kept.sort((x, y) => x - y);
+    return kept.flatMap((b, i) => {
+      const next = kept[i + 1];
+      if (next === undefined) return [b];
+      const n = Math.max(1, Math.ceil((next - b) / db - 1e-6));
+      return Array.from({ length: n }, (_, k) => b + ((next - b) * k) / n);
+    });
+  };
   for (let i = 0; i < stops.length - 1; i += 1) {
     const [a0, a1] = [stops[i], stops[i + 1]];
     if (a1 - a0 < 1e-3) continue;
@@ -147,30 +168,25 @@ export function fill(
     rows.sort((x, y) => x.m - y.m);
     for (let k = 0; k + 1 < rows.length; k += 2) {
       const [lo, hi] = [rows[k], rows[k + 1]];
-      const tall = hi.m - lo.m;
-      const levels = [0, 1];
-      for (const b of face.ridges?.(mid) ?? []) {
-        const u = (b - lo.m) / tall;
-        if (levels.every((o) => Math.abs(o - u) * tall > 0.03)) levels.push(u);
-      }
-      const us = levels.filter((u) => u >= 0 && u <= 1).sort((x, y) => x - y);
-      const rungs = us.flatMap((u, j) => {
-        const gap = (us[j + 1] ?? u) - u;
-        const n = Math.max(1, Math.ceil((gap * tall) / db));
-        return Array.from({ length: n }, (_, i) => u + (gap * i) / n);
-      });
-      let was: [number, number] | null = null;
-      for (const u of rungs) {
-        const now: [number, number] = [
-          place(a0, lo.b0 + (hi.b0 - lo.b0) * u),
-          place(a1, lo.b1 + (hi.b1 - lo.b1) * u),
-        ];
-        if (was) {
-          g.tri(was[0], was[1], now[1]);
-          g.tri(was[0], now[1], now[0]);
+      // Each side has the rungs its neighbour has there: no cracks.
+      const [L, R] = [
+        levels(a0, lo.b0, hi.b0).map((b) => [b, place(a0, b)]),
+        levels(a1, lo.b1, hi.b1).map((b) => [b, place(a1, b)]),
+      ];
+      const part = (side: number[][], n: number) =>
+        n < side.length
+          ? (side[n][0] - side[0][0]) /
+            (side[side.length - 1][0] - side[0][0] || 1)
+          : Infinity;
+      let [l, r] = [0, 0];
+      while (l + 1 < L.length || r + 1 < R.length)
+        if (part(L, l + 1) < part(R, r + 1)) {
+          g.tri(L[l][1], R[r][1], L[l + 1][1]);
+          l += 1;
+        } else {
+          g.tri(L[l][1], R[r][1], R[r + 1][1]);
+          r += 1;
         }
-        was = now;
-      }
     }
   }
   if (deep > 0)
@@ -185,9 +201,19 @@ export function fill(
       loop.forEach((p, k) => {
         const q = loop[(k + 1) % loop.length];
         const long = p.distanceTo(q);
-        const steps = Math.max(1, Math.ceil(long / Math.max(da, db)));
-        for (let j = 0; j < steps; j += 1) {
-          const ends = [j / steps, (j + 1) / steps].map((u) => {
+        // Bent where the panel is.
+        const cutAt =
+          Math.abs(q.x - p.x) < 1e-3
+            ? levels(p.x, Math.min(p.y, q.y), Math.max(p.y, q.y)).map(
+                (b) => (b - p.y) / (q.y - p.y || 1)
+              )
+            : [0, 1, ...stops.map((a) => (a - p.x) / (q.x - p.x))];
+        const us = cutAt
+          .filter((u) => u > -1e-6 && u < 1 + 1e-6)
+          .sort((x, y) => x - y)
+          .filter((u, i, all) => i === 0 || u - all[i - 1] > 1e-4);
+        for (let j = 0; j + 1 < us.length; j += 1) {
+          const ends = [us[j], us[j + 1]].map((u) => {
             const [a, b] = [p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u];
             const n = normalAt(face, a, b).clone();
             return { at: new Vector3(...face.on(a, b)), n, a, b };

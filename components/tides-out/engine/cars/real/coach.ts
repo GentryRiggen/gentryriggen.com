@@ -46,6 +46,8 @@ export interface Plan {
   hump?: (x: number, t: number) => number;
   /** More places to bend it at, along x and across. */
   ribs?: readonly number[];
+  /** No arches: its wheels stand outside it. */
+  isBare?: boolean;
   across?: readonly number[];
 }
 
@@ -127,8 +129,9 @@ export class Coach {
   }
 
   private archAt(x: number): number {
-    const { axles, arch, rearArch = arch } = this.plan;
+    const { axles, arch, rearArch = arch, isBare } = this.plan;
     let y = 0;
+    if (isBare) return y;
     axles.forEach((cx, i) => {
       const [r, cy] = i ? rearArch : arch;
       const d = Math.abs(x - cx);
@@ -225,6 +228,7 @@ export class Coach {
     fixed.push(tail, tail + 0.1, tail + 0.3, tail + 0.65, tail + 1.1);
     axles.forEach((cx, i) => {
       const [r] = i ? rearArch : arch;
+      if (plan.isBare) return;
       for (let k = 0; k <= 14; k += 1)
         fixed.push(cx + r * Math.cos((k / 14) * Math.PI));
       fixed.push(cx + r + 0.004, cx - r - 0.004);
@@ -320,7 +324,7 @@ export class Coach {
     g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3));
     g.setIndex(ix);
     this.s.add(crease(g, 0.5), paint);
-    this.wells();
+    if (!plan.isBare) this.wells();
     return this;
   }
 
@@ -485,7 +489,7 @@ export class Coach {
       const face = this.cabSide(z);
       s.add(fill(face, wall, { holes: windows, deep: 0.1 }), pillars);
       s.add(
-        fill(face, shrunk(wall, 0.05), {
+        fill(face, shrunk(wall, 0.12), {
           holes: windows,
           lift: -0.1,
           da: 1.4,
@@ -618,6 +622,86 @@ export class Coach {
       { wide, isLoop: true }
     );
   }
+  /** A band round every wheel arch. */
+  lips(
+    paint: number | Tint,
+    wide = 0.24,
+    look: Fill = { lift: 0.07, deep: 0.16, da: 0.5 }
+  ): this {
+    const { axles, arch, rearArch = arch } = this.plan;
+    axles.forEach((cx, i) => {
+      const [r, cy] = i ? rearArch : arch;
+      const N = 9;
+      const at = (k: number, q: number): Corner => {
+        const a = (k / N) * Math.PI;
+        return [cx + Math.cos(a) * q, cy + Math.sin(a) * q];
+      };
+      const ks = Array.from({ length: N + 1 }, (_, k) => k);
+      this.panel(
+        "side",
+        [
+          ...ks.map((k) => at(k, r + wide)),
+          ...ks.reverse().map((k) => at(k, r)),
+        ],
+        paint,
+        look
+      );
+    });
+    return this;
+  }
+  /** Wide arches bolted on over the wheels, standing `out` from the metal. */
+  arches(paint: number | Tint, wide: number, out: number): this {
+    const { axles, arch, rearArch = arch } = this.plan;
+    const N = 12;
+    axles.forEach((cx, i) => {
+      const [r, cy] = i ? rearArch : arch;
+      const ks = Array.from({ length: N + 1 }, (_, k) => (k / N) * Math.PI);
+      const at = (a: number, q: number) =>
+        [cx + Math.cos(a) * q, cy + Math.sin(a) * q] as const;
+      const far = Math.max(...ks.map((a) => this.wide(...at(a, r)))) + out;
+      this.both((z) => {
+        const p: number[] = [];
+        const ix: number[] = [];
+        ks.forEach((a, k) => {
+          for (const [q, w] of [
+            [r, far - out - 0.25],
+            [r - 0.02, far],
+            [r + wide * 0.45, far],
+            [r + wide * 0.62, far - 0.06],
+            [r + wide, this.wide(...at(a, r + wide)) - 0.06],
+          ])
+            p.push(...at(a, q), z * w);
+          if (k)
+            for (let j = 0; j < 4; j += 1) {
+              const [b, c] = [(k - 1) * 5 + j, k * 5 + j];
+              if (z > 0) ix.push(b, b + 1, c + 1, b, c + 1, c);
+              else ix.push(b, c + 1, b + 1, b, c, c + 1);
+            }
+        });
+        // Their two feet.
+        for (const [from, way] of [
+          [0, 1],
+          [N * 5, -1],
+        ])
+          for (let j = 1; j < 4; j += 1)
+            if (way * z > 0) ix.push(from, from + j + 1, from + j);
+            else ix.push(from, from + j, from + j + 1);
+        const g = new BufferGeometry();
+        g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3));
+        g.setIndex(ix);
+        this.s.add(crease(g, 0.5), paint);
+        for (const a of [0.5, 1.21, 1.93, 2.64]) {
+          const [x, y] = at(a, r + wide * 0.24);
+          this.s.add(chip(0.09, 0.09, 0.06), 0xaab4ba, [
+            x,
+            y,
+            z * (far + 0.02),
+          ]);
+        }
+      });
+    });
+    return this;
+  }
   /** Both sides at once, for anything that is not flat. */
   both(build: (z: 1 | -1) => void): this {
     build(1);
@@ -636,6 +720,20 @@ export class Coach {
     };
   }
 }
+
+/** A rectangle round a middle, `w` along and `h` up, its corners rounded. */
+export const oblong = (
+  a: number,
+  b: number,
+  w: number,
+  h: number,
+  r = 0.06
+): Corner[] => [
+  [a - w / 2, b - h / 2, r],
+  [a + w / 2, b - h / 2, r],
+  [a + w / 2, b + h / 2, r],
+  [a - w / 2, b + h / 2, r],
+];
 
 /** A drawing a bit smaller all round: `a` along, `b` up. */
 export function shrunk(corners: readonly Corner[], a: number, b = a): Corner[] {

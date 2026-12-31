@@ -28,6 +28,14 @@ export const CAR_IDS = [
   "muscle",
   "rally",
   "pickup",
+  "offroad",
+  "roadster",
+  "hypercar",
+  "drift",
+  "interceptor",
+  "lowrider",
+  "bigrig",
+  "quad",
 ] as const;
 export type CarId = (typeof CAR_IDS)[number];
 
