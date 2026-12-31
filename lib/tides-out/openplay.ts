@@ -22,6 +22,7 @@ import {
   stood,
   type LiveSet,
   type Pusher,
+  type Toy,
   type ToyEvent,
 } from "./toybox";
 import { TOYS } from "./toys";
@@ -91,6 +92,16 @@ export interface Box {
   /** Seconds till it is there; 0 it is. */
   wait: number;
 }
+/** A toy stuck to a magnet: on its way there, or there. */
+export interface Held {
+  toy: Toy;
+  /** Where it came from, 0, to where it sticks, 1. */
+  k: number;
+  from: { x: number; y: number; z: number };
+  /** Its place in the lump, and how it is turned there. */
+  slot: number;
+  q: Toy["q"];
+}
 export interface Play {
   sets: LiveSet[];
   cruisers: Cruiser[];
@@ -108,6 +119,7 @@ export interface Play {
   atBoard: SeaId | null;
   gotT: number;
   roll: Dice;
+  held: Held[];
 }
 
 export type PlayEvent =
@@ -145,6 +157,7 @@ export function newPlay(w: World, o: OpenBits, roll: Dice): Play {
     atBoard: null,
     gotT: 0,
     roll,
+    held: [],
   };
 }
 
