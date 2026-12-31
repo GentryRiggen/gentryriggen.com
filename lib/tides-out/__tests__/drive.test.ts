@@ -1,8 +1,8 @@
 import { paceOf, STEP, type DriveInput } from "../drive";
-import { statsOf } from "../garage";
+
 import { JOB_IDS, SEA_IDS } from "../ids";
 import { jobOf, kindOf, seaOf } from "../jobs";
-import { newProgress } from "../progress";
+import { newProgress, statsOf } from "../progress";
 import {
   driveAt,
   newSession,

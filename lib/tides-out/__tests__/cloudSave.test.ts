@@ -5,6 +5,7 @@ import {
 } from "@/lib/account/cloudGame";
 import { decide } from "@/lib/account/decide";
 import { TIDES_OUT_CLOUD as game } from "../cloudSave";
+import { lookOf } from "../looks";
 import { newProgress, type Progress } from "../progress";
 import { parseSave, SAVE_KEY, saveText } from "../save";
 
@@ -16,7 +17,8 @@ const here = bundle({
   earned: 50,
   stars: { "coral-race": 3 },
   best: { "coral-race": 50 },
-  parts: { engine: 1 },
+  car: "bus",
+  looks: { bus: { ...lookOf("bus"), a: "mint" } },
   secrets: ["tooth"],
   seen: ["wrecks"],
 });
@@ -29,27 +31,31 @@ const there = bundle({
   flips: 3,
 });
 
-it("joins two devices the same way round or the other", () => {
-  const one = game.merge!(here, there)!;
-  const two = game.merge!(there, here)!;
-  expect(one).toEqual(two);
-  expect(parseSave(one[SAVE_KEY])).toMatchObject({
+it("joins two devices, whichever way round", () => {
+  const all = {
     earned: 90,
     stars: { "coral-race": 3, "coral-air": 2 },
     best: { "coral-race": 45 },
-    parts: { engine: 1 },
+    looks: { bus: { a: "mint" } },
     secrets: ["sock", "tooth"],
     seen: ["coral", "wrecks"],
     flips: 3,
-  });
+  };
+  for (const [a, b] of [
+    [here, there],
+    [there, here],
+  ])
+    expect(parseSave(game.merge!(a, b)![SAVE_KEY])).toMatchObject(all);
 });
 
-it("keeps this device's look", () => {
-  const mine = bundle({
-    look: { paint: "teal", driver: "crab", topper: "none" },
-  });
-  const joined = game.merge!(mine, there)!;
-  expect(parseSave(joined[SAVE_KEY])!.look.paint).toBe("teal");
+it("keeps this device's car and how it looks", () => {
+  const joined = game.merge!(
+    here,
+    bundle({ car: "toilet", looks: { bus: lookOf("bus") } })
+  )!;
+  const p = parseSave(joined[SAVE_KEY])!;
+  expect(p.car).toBe("bus");
+  expect(p.looks.bus!.a).toBe("mint");
 });
 
 it("knows an untouched game, an unreadable one and a newer one", () => {

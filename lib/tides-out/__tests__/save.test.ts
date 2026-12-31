@@ -1,3 +1,4 @@
+import { lookOf } from "../looks";
 import { newProgress, type Progress } from "../progress";
 import {
   clearProgress,
@@ -14,7 +15,9 @@ const played: Progress = {
   earned: 100,
   stars: { "coral-race": 3 },
   secrets: ["sock"],
-  look: { paint: "teal", driver: "crab", topper: "sock" },
+  car: "bathtub",
+  looks: { bathtub: { ...lookOf("bathtub"), a: "grape", size: 3 } },
+  tune: { speed: 4, grip: 0, bounce: 3 },
 };
 
 beforeEach(() => localStorage.clear());
@@ -30,14 +33,51 @@ it("drops what it doesn't know", () => {
       earned: -5,
       stars: { "coral-race": 9, nope: 3 },
       secrets: ["sock", "gold"],
-      look: { paint: "mud", topper: "crown" },
-      sea: "trench",
+      car: "hovercraft",
+      looks: { hovercraft: {}, bus: { a: "mud", size: 7, horn: "moo" } },
+      tune: { speed: 9, grip: 1 },
     })
   )!;
   expect(parsed).toEqual({
     ...newProgress(),
     stars: { "coral-race": 3 },
     secrets: ["sock"],
+    looks: { bus: { ...lookOf("bus"), horn: "moo" } },
+    tune: { speed: 2, grip: 1, bounce: 2 },
+  });
+});
+
+it("keeps all of a save from the first game", () => {
+  const was = {
+    schema: 1,
+    earned: 340,
+    stars: { "coral-race": 2 },
+    best: { "coral-race": 61.2 },
+    parts: { engine: 4, tyres: 1 },
+    secrets: ["sock", "bell"],
+    seen: ["coral"],
+    flips: 12,
+    look: { paint: "teal", driver: "crab", topper: "bell" },
+    sea: "wrecks",
+  };
+  expect(parseSave(JSON.stringify(was))).toEqual({
+    earned: 340,
+    stars: { "coral-race": 2 },
+    best: { "coral-race": 61.2 },
+    secrets: ["sock", "bell"],
+    seen: ["coral"],
+    flips: 12,
+    car: "buggy",
+    looks: {
+      buggy: {
+        ...lookOf("buggy"),
+        a: "lagoon",
+        b: "mango",
+        who: "crab",
+        roof: "bell",
+      },
+    },
+    tune: { speed: 4, grip: 2, bounce: 2 },
   });
 });
 

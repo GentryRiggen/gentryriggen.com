@@ -166,3 +166,32 @@ export const FUN_IDS = [
   "arch",
 ] as const;
 export type FunId = (typeof FUN_IDS)[number];
+
+/** Paints. Any two on any car. */
+export const COLOR_IDS = [
+  "cherry",
+  "tomato",
+  "sunset",
+  "mango",
+  "lemon",
+  "lime",
+  "leaf",
+  "forest",
+  "mint",
+  "lagoon",
+  "sky",
+  "ocean",
+  "midnight",
+  "grape",
+  "lilac",
+  "flamingo",
+  "bubblegum",
+  "chocolate",
+  "sand",
+  "vanilla",
+  "snow",
+  "silver",
+  "gravel",
+  "ink",
+] as const;
+export type ColorId = (typeof COLOR_IDS)[number];
