@@ -161,7 +161,7 @@ export function newPlay(w: World, o: OpenBits, roll: Dice): Play {
       return cruiser(w, at.x, at.z, i, roll);
     }),
     boxes: spots.slice(0, BOXES).map((s) => ({ ...s, wait: 0 })),
-    wonks: [first, ...rest.filter((s) => s !== first)]
+    wonks: (first ? [first, ...rest.filter((s) => s !== first)] : [])
       .slice(0, WONK_BOXES)
       .map((s) => ({ ...s, wait: 0 })),
     wonkBag: [],

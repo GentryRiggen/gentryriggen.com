@@ -29,7 +29,7 @@ export const MAP_PICTURE = `${DIR2}/map.webp`;
 /** The wonky cars: a folder of their own again, as the others are kept. */
 const DIR3 = "/tides-out-art/v3";
 /** Those that have had theirs taken; the rest are shown by name. */
-export const WONKS_TAKEN: readonly WonkId[] = [];
+export const WONKS_TAKEN: readonly WonkId[] = ["legs", "snail", "gnomes"];
 export const wonkPicture = (id: WonkId): string | undefined =>
   WONKS_TAKEN.includes(id) ? `${DIR3}/wonk-${id}.webp` : undefined;
 
