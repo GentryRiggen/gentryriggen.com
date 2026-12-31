@@ -224,7 +224,7 @@ const idsOf = (file, list) =>
     .map((s) => s.slice(1, -1));
 
 /** The custom shop's tiles: each part on a car it suits, seen from near. */
-async function shop(save, some) {
+async function shop(save) {
   const parts = (list) => idsOf("custom", list).filter((id) => id !== "none");
   const put = (name, order) => save(name, order, ART5);
   const plain = { roof: "none", a: "tomato", b: "ink", pattern: "plain" };
@@ -422,7 +422,7 @@ if (isOn("garage") || isOn("shop")) {
       .toFile(`${dir}/${name}.webp`);
   const some = (list) => idsOf("cars", list).filter((id) => id !== "none");
   const FRONT = [1, 0.42, 1.1];
-  if (isOn("shop")) await shop(save, some);
+  if (isOn("shop")) await shop(save);
   const isOld = (kind, id) => !fs.existsSync(`${ART5}/${kind}-${id}.webp`);
   if (isOn("garage")) {
     for (const id of some("CAR_IDS"))

@@ -16,7 +16,7 @@ const isSound = (g: BufferGeometry) =>
 
 it("builds every rim in every tyre, inside its own wheel", () => {
   for (const rim of RIM_IDS)
-    for (const tyre of rim === "five" ? TYRE_IDS : TYRE_IDS.slice(0, 1)) {
+    for (const tyre of TYRE_IDS) {
       if (rim === "none") continue;
       const { body } = buildRim(rim, tyre);
       expect(isSound(body)).toBe(true);
@@ -24,11 +24,14 @@ it("builds every rim in every tyre, inside its own wheel", () => {
       const { min, max } = body.boundingBox!;
       expect(Math.max(max.x, -min.x, max.y, -min.y)).toBeLessThan(1.02);
       expect(max.z).toBeLessThan(0.62);
-      expect(body.index!.count / 3).toBeLessThan(2400);
+      const name = `${rim} ${tyre}`;
+      const heavy = body.index!.count / 3 >= 2400;
+      expect([name, heavy]).toEqual([name, false]);
     }
 });
 
 it("fits every part to every car, near enough to be bolted on", () => {
+  const loose: string[] = [];
   for (const spec of Object.values(CAR_SPECS)) {
     const g = spec.build().body;
     g.computeBoundingBox();
@@ -36,7 +39,9 @@ it("fits every part to every car, near enough to be bolted on", () => {
     const f = new Fit(spec, g);
     const parts: [string, BufferGeometry][] = [];
     for (const id of KIT_IDS)
-      if (id !== "hydraulics") parts.push([id, buildKit(id, f, 1, 1).body]);
+      // (The saucer has no wheels to put arches over: `CarView` leaves them.)
+      if (id !== "hydraulics" && (id !== "arches" || spec.wheels.length))
+        parts.push([id, buildKit(id, f, 1, 1).body]);
     for (const id of EXHAUST_IDS)
       if (id !== "none") {
         const { body, outlets } = buildExhaust(id, f);
@@ -54,7 +59,8 @@ it("fits every part to every car, near enough to be bolted on", () => {
         min.x > box.min.x - 2 &&
         max.z < box.max.z + 3 &&
         min.y > 0;
-      expect([name, near]).toEqual([name, true]);
+      if (!near) loose.push(name);
     }
   }
+  expect(loose).toEqual([]);
 });

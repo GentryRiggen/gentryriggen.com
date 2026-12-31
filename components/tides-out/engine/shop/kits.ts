@@ -126,6 +126,22 @@ function ending(f: Fit, way: 1 | -1) {
   };
 }
 
+/** Holds up what would hang in the air (saucers and rockets taper away
+ *  underneath): a bracket from `at` to the nearest of her above it. */
+function hang(s: Sculpt, f: Fit, [x, y, z]: At, thick = 0.14): void {
+  let best: At | null = null;
+  let least = Infinity;
+  for (let dx = 0; dx <= 3.4; dx += 0.25)
+    for (const k of [1, 0.75, 0.5, 0.25]) {
+      const under = f.under(x + dx, z * k);
+      if (under > 12) continue;
+      const far = Math.hypot(dx, under - y, z * (1 - k));
+      if (far < least) [least, best] = [far, [x + dx, under + 0.2, z * k]];
+    }
+  if (best && least > 0.3 && best[1] > y)
+    s.strut([x, y, z], best, thick, thick, DARK);
+}
+
 function splitter(f: Fit): Fitted {
   const { zs, xs, half, far, y } = ending(f, 1);
   return {
@@ -234,48 +250,49 @@ function skirts(f: Fit): Fitted {
 function diffuser(f: Fit): Fitted {
   const { half, far, y } = ending(f, -1);
   const w = Math.min(half, 2.4);
+  const x = -far;
+  const low = Math.max(0.32, y - 0.6);
   return {
     body: made((s) => {
-      const x = -far;
-      // It climbs out from under her, and the fins stand in the wind.
+      // A ramp up from under her, so that from behind you look into it.
       s.add(
         sheet(
           (u, v) => [
-            x + 1.3 - 1.95 * v,
-            y - 0.22 + 0.5 * v * v,
-            (u - 0.5) * 2 * w * (1 + 0.05 * v),
+            x + 0.75 - 0.95 * v,
+            low + (y + 0.16 - low) * v,
+            (u - 0.5) * 2 * w,
           ],
-          4,
-          6,
-          { thick: 0.1, angle: 0.5 }
+          2,
+          2,
+          { thick: -0.1, angle: 0.4 }
         ),
         CARBON
       );
-      for (let i = 0; i < 7; i += 1) {
-        const z = (i / 6 - 0.5) * 2 * w;
+      s.add(beam(0.2, 0.1, w * 2 + 0.1), TRIM, [x - 0.24, y + 0.14, 0]);
+      for (let i = 0; i < 6; i += 1)
         s.add(
           crease(
             slab(
               [
-                [1, 0.1],
-                [-0.35, 0],
-                [-0.62, 0.2],
-                [-0.56, 0.62],
-                [1, 0.26],
+                [0.85, low - 0.06],
+                [0.1, low - 0.1],
+                [-0.42, low + 0.06],
+                [-0.46, y - 0.02],
+                [-0.2, y + 0.1],
               ],
-              0.09,
+              i === 0 || i === 5 ? 0.13 : 0.07,
               0.02
             ),
             0.5
           ),
-          i === 3 ? TRIM : CARBON,
-          [x, y - 0.4, z]
+          i === 0 || i === 5 ? TRIM : CARBON,
+          [x, 0, (i / 5 - 0.5) * 2 * w]
         );
-      }
+      both((side) => hang(s, f, [x + 0.1, y + 0.1, side * w * 0.55]));
     }),
     // The rain light, in the middle of it.
     glow: glowing((s) =>
-      s.add(beam(0.1, 0.24, 0.5), 0xff2a1c, [-far - 0.42, y + 0.32, 0.36])
+      s.add(beam(0.08, 0.2, 0.46), 0xff2a1c, [x - 0.3, y - 0.18, 0])
     ),
   };
 }
@@ -469,7 +486,8 @@ function rack(f: Fit): Fitted {
         const leg = (px: number, side: number) => {
           for (let k = 1; k > 0; k -= 0.2) {
             const h = f.over(x + px, z + side * half * k) - y;
-            if (h < -4.5 || h > 0.3) continue;
+            // Never on a fin or a wheel down by the ground.
+            if (h < -4.5 || h > 0.3 || y + h < 1.4) continue;
             s.strut(
               [px, h - 0.15, side * half * k],
               [px, top, side * half],
@@ -724,6 +742,7 @@ export function buildExhaust(
       const x = Math.min(f.end(-1, z, y, y + 1), -far + 0.5) - 0.3;
       const h = y + 0.12 + r;
       tip(s, [x, h, z], r, 1.5);
+      hang(s, f, [x + 1.35, h, z], r * 0.8);
       outlets.push({ at: [x, h, z] });
     }
   });

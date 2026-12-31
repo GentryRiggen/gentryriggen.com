@@ -86,7 +86,7 @@ function barrel(s: Sculpt, lip: number, dish = 0.2, paint: number = RIM): void {
       ],
       24
     ),
-    CHROME
+    0x3b4046
   );
 }
 const hub = (
@@ -297,11 +297,11 @@ const RIMS: Record<Exclude<RimId, "none">, (s: Sculpt) => void> = {
           [0.8, 0.5],
           [0.8, 0.36],
         ],
-        30
+        24
       ),
       RIM
     );
-    round(s, 14, () => s.add(bolt(0.036, 0.05), CHROME, [0.91, 0, 0.51]));
+    round(s, 10, () => s.add(bolt(0.036, 0.05), CHROME, [0.91, 0, 0.51]));
     round(s, 8, () =>
       s.add(
         spoke({
@@ -313,7 +313,7 @@ const RIMS: Record<Exclude<RimId, "none">, (s: Sculpt) => void> = {
         0x24272a
       )
     );
-    hub(s, 0.3, 0.26, 6, 0x24272a);
+    hub(s, 0.3, 0.26, 4, 0x24272a);
   },
   wire(s) {
     // Knock-offs: thin wires laced across, one spinner in the middle.

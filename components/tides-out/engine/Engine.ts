@@ -49,6 +49,7 @@ import {
 import { CarView } from "./car";
 import { Shoal } from "./crowd";
 import { Specks, Tracks } from "./fx";
+import { HOME_LAMPS } from "./models/home";
 import { noiseTexture } from "./noise";
 import { arrowGeometry, SeaScene } from "./SeaScene";
 import { Stock } from "./stock";
@@ -171,12 +172,16 @@ export class Engine {
   private openYaw(want: number): number {
     const { world } = this.view;
     const { drive: d } = this.session;
+    const home = world.marks.find((m) => m.id === "lighthouse");
+    const lamps = home
+      ? HOME_LAMPS.map(([x, z]) => ({ x: home.x - x, z: home.z - z, r: 1.9 }))
+      : [];
     const isShut = (off: number) => {
       const a = d.yaw + want + off;
       for (let far = 8 * this.car.size; far <= 34; far += 2) {
         const x = d.x + Math.cos(a) * far;
         const z = d.z + Math.sin(a) * far;
-        for (const one of world.solidsNear(x, z))
+        for (const one of [...lamps, ...world.solidsNear(x, z)])
           if (Math.hypot(one.x - x, one.z - z) < one.r + 1.8 + far * 0.12)
             return true;
       }
