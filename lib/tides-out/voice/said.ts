@@ -16,6 +16,7 @@ import {
   SURPRISE_WORDS,
   TREASURE_HOME,
 } from "../words";
+import { WONK_IDS, WONKS } from "../wonk";
 import { BACK_AGAIN, JOB_END, REMARKS } from "./remarks";
 
 /**
@@ -39,6 +40,11 @@ export function everyLine(): string[] {
       `${SECRETS[id].name}. ${SECRETS[id].fact}`,
     ]),
     ...SURPRISES.map((id) => SURPRISE_WORDS[id].join(" ")),
+    ...WONK_IDS.flatMap((id) => [
+      WONKS[id].name,
+      ...WONKS[id].on,
+      ...WONKS[id].off,
+    ]),
     ...Object.values(REMARKS).flat(),
     ...Object.values(BACK_AGAIN).flat(),
     ...Object.values(JOB_END).flat(),

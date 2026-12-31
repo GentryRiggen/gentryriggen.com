@@ -1,5 +1,6 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
 import { HORN_IDS } from "@/lib/tides-out/cars";
+import { HAPPEN, HAPPEN_GAP } from "./happen";
 import { HORNS } from "./horns";
 import {
   type Effect,
@@ -27,6 +28,7 @@ function hubcap(k: Kit, at: number, gain: number) {
 
 const EFFECTS: Record<SoundId, Effect> = {
   ...WORLD,
+  ...HAPPEN,
   // The chain rattles tight, and something far below doesn't want to.
   heave: (k, n) => {
     for (let i = 0; i < 7; i += 1)
@@ -510,6 +512,7 @@ export const SOUND_IDS = Object.keys(EFFECTS) as SoundId[];
 /** A sound never piles up on itself: at least this long between two, s. */
 export const GAP: Partial<Record<SoundId, number>> = {
   ...WORLD_GAP,
+  ...HAPPEN_GAP,
   land: 0.12,
   bump: 0.12,
   bigland: 0.5,
@@ -570,5 +573,5 @@ const LEVEL: Partial<Record<SoundId, number>> = {
 };
 
 export function playEffect(e: VoiceEngine, id: SoundId, n: number, key: Key) {
-  EFFECTS[id](kitOf(e, LEVEL[id] ?? 1), n, key);
+  EFFECTS[id](kitOf(e, LEVEL[id] ?? (id in HAPPEN ? 1.4 : 1)), n, key);
 }
