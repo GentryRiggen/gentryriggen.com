@@ -30,6 +30,9 @@ export interface SeaLook {
   wet: number;
   /** Glowing cracks in the ground. */
   embers: number;
+  /** The sand road here: its packed sand, and how much its edges glow. */
+  road?: number;
+  roadGlow?: number;
   shallow: number;
   deep: number;
   exposure: number;
@@ -57,6 +60,7 @@ export const LOOKS: Readonly<Record<RegionId, SeaLook>> = {
     growth: 0.5,
     wet: 0.55,
     embers: 0,
+    road: 0xb08458,
     shallow: 0x3fd8c8,
     deep: 0x06506e,
     exposure: 0.98,
@@ -82,6 +86,7 @@ export const LOOKS: Readonly<Record<RegionId, SeaLook>> = {
     growth: 0.42,
     wet: 0.85,
     embers: 0,
+    road: 0xcdb892,
     shallow: 0x5fae98,
     deep: 0x0c3b42,
     exposure: 1,
@@ -107,6 +112,7 @@ export const LOOKS: Readonly<Record<RegionId, SeaLook>> = {
     growth: 0.42,
     wet: 0.3,
     embers: 1,
+    road: 0xa39c98,
     shallow: 0x46b6b0,
     deep: 0x1a2c4e,
     exposure: 1.18,
@@ -132,6 +138,7 @@ export const LOOKS: Readonly<Record<RegionId, SeaLook>> = {
     growth: 0.3,
     wet: 0.25,
     embers: 0,
+    road: 0x8fb9d2,
     shallow: 0x7fe0ea,
     deep: 0x0d5a8a,
     exposure: 0.86,
@@ -157,6 +164,8 @@ export const LOOKS: Readonly<Record<RegionId, SeaLook>> = {
     growth: 0.5,
     wet: 0.7,
     embers: 0,
+    road: 0x5d7890,
+    roadGlow: 1,
     shallow: 0x1f7f92,
     deep: 0x04182c,
     exposure: 1.42,
@@ -183,6 +192,7 @@ export const LOOKS: Readonly<Record<RegionId, SeaLook>> = {
     growth: 0.34,
     wet: 0.3,
     embers: 0,
+    road: 0xc27c4a,
     shallow: 0x3fd8d0,
     deep: 0x0a4f8e,
     exposure: 0.95,

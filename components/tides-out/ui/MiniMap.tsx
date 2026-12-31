@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { OPEN_EDGE } from "@/lib/tides-out/regions";
 import { MAP_PICTURE } from "../pictures";
 import { FOCUS, GLASS } from "./kit";
+import RoadLines from "./RoadLines";
 
 interface MiniMapProps {
   /** Where she is, asked for every frame. */
@@ -16,7 +17,7 @@ const across = (v: number) => 50 + (v / (OPEN_EDGE + 70)) * 50;
 
 /** The sea bed round her, north up; the whole map is behind it. */
 export default function MiniMap({ where, onOpen }: MiniMapProps) {
-  const map = useRef<HTMLImageElement>(null);
+  const map = useRef<HTMLSpanElement>(null);
   const you = useRef<SVGSVGElement>(null);
   const ask = useRef(where);
   useEffect(() => {
@@ -47,14 +48,19 @@ export default function MiniMap({ where, onOpen }: MiniMapProps) {
     >
       {/* safe-area-ok: inside the button. */}
       <span aria-hidden="true" className="absolute top-1/2 left-1/2 size-full">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <span
           ref={map}
-          src={MAP_PICTURE}
-          alt=""
-          draggable={false}
-          className="absolute top-0 left-0 size-[380%] max-w-none origin-top-left will-change-transform"
-        />
+          className="absolute top-0 left-0 block size-[380%] origin-top-left will-change-transform"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MAP_PICTURE}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 size-full max-w-none"
+          />
+          <RoadLines className="absolute top-0 left-0 size-full" />
+        </span>
       </span>
       <svg
         ref={you}

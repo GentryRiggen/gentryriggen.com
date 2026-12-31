@@ -14,6 +14,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.9.0",
+    date: "2026-12-31",
+    title: "The open road",
+    highlights: [
+      "There's a road! It goes all the way round the bay and off to all six places, with nothing in the way",
+      "Follow the pearls. There are ramps and boost pads along it, and arrows where it splits",
+      "It changes as you go: swept snow in the Frozen Sea, ash at Smoker Ridge, glowing pebbles in Midnight Trench",
+      "The other drivers use it too, mostly",
+      "It's on the map, so you can always find your way somewhere",
+    ],
+  },
+  {
     version: "2.8.1",
     date: "2026-12-30",
     title: "Out of the way!",

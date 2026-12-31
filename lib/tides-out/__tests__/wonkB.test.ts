@@ -216,8 +216,10 @@ test("the ball bounces, and rolls down hills by itself", () => {
 
 test("the long car grows by what she eats, and follows her own way", () => {
   const s = begin(0.4, "long");
-  run(s, 1, straight(2));
+  // Before she has eaten anything: there are pearls right outside her door.
+  run(s, STEP, straight(2));
   expect(s.wonk!.n.segs).toBe(FIRST);
+  run(s, 1, straight(2));
   const a: Bit = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
   const b = { ...a };
   run(

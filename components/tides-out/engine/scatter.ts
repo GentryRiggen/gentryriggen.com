@@ -14,6 +14,7 @@ import {
 import { roadAt } from "@/lib/tides-out/drive";
 import { smooth, TURN } from "@/lib/tides-out/math";
 import { REGIONS, zoneAt } from "@/lib/tides-out/regions";
+import { ROAD } from "@/lib/tides-out/road";
 import type { World } from "@/lib/tides-out/world";
 import type { SeaLook } from "./look";
 
@@ -197,6 +198,7 @@ export class Scatter {
     const sx = world.ground(x + 1, z) - world.ground(x - 1, z);
     const sz = world.ground(x, z + 1) - world.ground(x, z - 1);
     if (Math.hypot(sx, sz) > 0.9 || world.ice(x, z) > 0.3) return;
+    if (this.onRoad(x, z)) return;
     zoneAt(x, z, SHARE);
     const of = (get: (l: SeaLook) => number) =>
       looks.length === 1
@@ -231,6 +233,16 @@ export class Scatter {
     } else if (hash(gx, gz, 6) < 0.16) HUE.setRGB(0.92, 0.72, 0.62);
     else this.mix("stone", HUE).lerp(this.mix("pale", HUE2), hash(gx, gz, 7));
     HUE.toArray(k.hue, slot * 3);
+  }
+
+  /** The sand road is swept clean. */
+  private onRoad(x: number, z: number): boolean {
+    const { open, land } = this.world;
+    if (!open) return false;
+    const i = Math.round((x - land.x0) / land.cell);
+    const j = Math.round((z - land.z0) / land.cell);
+    if (i < 0 || j < 0 || i >= land.nx || j >= land.nz) return false;
+    return open.roadMap.far[j * land.nx + i] < ROAD.wide / 2 + 3;
   }
 
   /** Something stands or lies here already. */

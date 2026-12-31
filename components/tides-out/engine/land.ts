@@ -14,11 +14,12 @@ import {
   RedFormat,
   Sphere,
   Vector3,
+  Vector4,
   type Texture,
-  type Vector4,
 } from "three";
 import { smooth } from "@/lib/tides-out/math";
 import { REGIONS, VOLCANO, zoneAt } from "@/lib/tides-out/regions";
+import { REACH, ROAD } from "@/lib/tides-out/road";
 import type { World } from "@/lib/tides-out/world";
 import { inAir } from "./air";
 import type { SeaLook } from "./look";
@@ -53,7 +54,8 @@ export function makeLand(
   const { nx, nz, cell, x0, z0, h } = world.land;
   const group = new Group();
   const bin: { dispose(): void }[] = [];
-  const material = landMaterial(looks, uniforms);
+  const laid = world.open?.roadMap ?? null;
+  const material = landMaterial(looks, uniforms, laid !== null);
   bin.push(material);
 
   // The dark at the foot of what stands on it.
@@ -108,6 +110,8 @@ export function makeLand(
       const q = new Float32Array(w * l * 3);
       const s = new Float32Array(w * l * 3);
       const zones = isMixed ? new Float32Array(w * l * REGIONS) : null;
+      // The sand road: from its middle to here, and how far that is.
+      const road = laid ? new Float32Array(w * l * 3) : null;
       let low = 1e9;
       let high = -1e9;
       for (let j = 0; j < l; j += 1)
@@ -120,6 +124,13 @@ export function makeLand(
           q.set(normals.subarray(from * 3, from * 3 + 3), to * 3);
           s[to * 3] = ice[from];
           s[to * 3 + 2] = dark[from];
+          if (road && laid) {
+            const far = laid.far[from];
+            const isNear = far < REACH;
+            road[to * 3] = isNear ? laid.off[from * 2] : REACH;
+            road[to * 3 + 1] = isNear ? laid.off[from * 2 + 1] : 0;
+            road[to * 3 + 2] = far;
+          }
           if (zones) {
             const x = p[to * 3];
             const z = p[to * 3 + 2];
@@ -147,6 +158,7 @@ export function makeLand(
       g.setAttribute("position", new BufferAttribute(p, 3));
       g.setAttribute("normal", new BufferAttribute(q, 3));
       g.setAttribute("ice", new BufferAttribute(s, 3));
+      if (road) g.setAttribute("road", new BufferAttribute(road, 3));
       if (zones) {
         const all = new InterleavedBuffer(zones, REGIONS);
         g.setAttribute("zoneA", new InterleavedBufferAttribute(all, 3, 0));
@@ -193,9 +205,12 @@ varying vec3 vIce;
 varying vec4 vC0;
 varying vec4 vC1;
 varying vec4 vC2;
-varying vec3 vC3;
-varying vec3 vC4;
-varying vec3 vC5;
+varying vec4 vC3;
+varying vec4 vC4;
+varying vec4 vC5;
+#endif
+#ifdef ROAD
+varying vec4 vRoad;
 #endif`;
 const HUES = [
   "sandLow",
@@ -206,13 +221,19 @@ const HUES = [
   "lifeTop",
 ] as const;
 
+/** Half the road's width, as glsl. */
+const HALF = (ROAD.wide / 2).toFixed(1);
+
 function landMaterial(
   looks: readonly SeaLook[],
-  uniforms: LandUniforms
+  uniforms: LandUniforms,
+  hasRoad: boolean
 ): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
   const isMixed = looks.length > 1;
   if (isMixed) m.defines = { ...m.defines, MIXED: "" };
+  // The road is only ever in the open, where the looks are mixed.
+  if (isMixed && hasRoad) m.defines = { ...m.defines, ROAD: "" };
   const list = <T>(of: (l: SeaLook) => T) => ({
     value: isMixed ? looks.map(of) : of(looks[0]),
   });
@@ -220,11 +241,20 @@ function landMaterial(
     ...HUES.map((h, i) => [`uC${i}`, list((l) => new Color(l[h]))]),
     // How much grows, how wet it is, how hot.
     ["uK", list((l) => new Vector3(l.growth, l.wet, l.embers))],
+    // The road's packed sand, and how its edges glow.
+    [
+      "uRd",
+      list((l) => {
+        const c = new Color(l.road ?? l.sandLow);
+        return new Vector4(c.r, c.g, c.b, l.roadGlow ?? 0);
+      }),
+    ],
   ]);
   const many = isMixed ? `[${looks.length}]` : "";
   const DECLARE = [
     ...HUES.map((_, i) => `uniform vec3 uC${i}${many};`),
     `uniform vec3 uK${many};`,
+    `uniform vec4 uRd${many};`,
   ].join("\n");
   const mixed = (name: string) =>
     [0, 1, 2]
@@ -243,6 +273,9 @@ attribute vec3 ice;${VARYINGS}
 attribute vec3 zoneA;
 attribute vec3 zoneB;
 ${isMixed ? DECLARE : ""}
+#endif
+#ifdef ROAD
+attribute vec3 road;
 #endif`
       )
       .replace(
@@ -256,9 +289,16 @@ vIce = ice;
   vC0 = vec4(${mixed("uC0")}, k.x);
   vC1 = vec4(${mixed("uC1")}, k.y);
   vC2 = vec4(${mixed("uC2")}, k.z);
-  vC3 = ${mixed("uC3")};
-  vC4 = ${mixed("uC4")};
-  vC5 = ${mixed("uC5")};
+  vC3 = vec4(${mixed("uC3")}, 0.0);
+  vC4 = vec4(${mixed("uC4")}, 0.0);
+  vC5 = vec4(${mixed("uC5")}, 0.0);
+#ifdef ROAD
+  // Spare room in those: no more of them than there must be.
+  vC3.a = road.x;
+  vC4.a = road.y;
+  vC5.a = road.z;
+  vRoad = ${mixed("uRd")};
+#endif
 }
 #endif`
       );
@@ -281,7 +321,7 @@ float gGlint = 0.0;`
         /* glsl */ `
 {
 #ifdef MIXED
-  vec3 uSandLow = vC0.rgb, uSandHigh = vC1.rgb, uStone = vC2.rgb, uStoneTop = vC3, uLife = vC4, uLifeTop = vC5;
+  vec3 uSandLow = vC0.rgb, uSandHigh = vC1.rgb, uStone = vC2.rgb, uStoneTop = vC3.rgb, uLife = vC4.rgb, uLifeTop = vC5.rgb;
   float uGrowth = vC0.a, uWetness = vC1.a, uEmbers = vC2.a;
 #else
   vec3 uSandLow = uC0, uSandHigh = uC1, uStone = uC2, uStoneTop = uC3, uLife = uC4, uLifeTop = uC5;
@@ -303,19 +343,64 @@ float gGlint = 0.0;`
   float w1 = dot(p, vec2(0.92, 0.39)) * 2.5 + bend * 2.2;
   float w2 = dot(p, vec2(0.80, 0.60)) * 0.42 + bend;
   float flat01 = 1.0 - smoothstep(0.03, 0.12, steep);
+
+  // The sand road: packed flat between two crumbly edges, two ruts worn
+  // down the middle of it. lane: on it; verge: on it or its edges.
+  float lane = 0.0, verge = 0.0, kerb = 0.0, rd = 99.0, pebble = 0.0, chance = 0.0;
+  vec3 laneBump = vec3(0.0);
+#ifdef ROAD
+  if (vC5.a < 24.0) {
+    vec2 from = vec2(vC3.a, vC4.a);
+    // Near its middle the arrow is exact; between two ways only the
+    // distance is.
+    rd = mix(length(from), vC5.a, smoothstep(5.0, 9.0, vC5.a));
+    vec2 out2 = from / max(0.001, length(from));
+    float ragged = rd + (mid.b - 0.5) * 2.6 + (fine.r - 0.5) * 1.5 * near;
+    lane = 1.0 - smoothstep(${HALF} - 1.6, ${HALF} - 0.2, ragged);
+    verge = 1.0 - smoothstep(${HALF} + 2.0, ${HALF} + 6.0, ragged);
+    float u = (ragged - ${HALF} - 0.3) / 1.1;
+    kerb = exp(-u * u);
+    // Shells and stones lie along it.
+    vec2 q = p * 0.6;
+    chance = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453);
+    float size = 0.07 + 0.11 * fract(chance * 7.0);
+    pebble = step(0.5, chance)
+      * (1.0 - smoothstep(size, size + 0.05, length(fract(q) - 0.5 - (vec2(chance, fract(chance * 57.0)) - 0.5) * 0.45)))
+      * smoothstep(${HALF} - 0.9, ${HALF} + 0.2, rd) * (1.0 - smoothstep(${HALF} + 2.8, ${HALF} + 4.6, rd));
+    float v1 = (rd - 3.3) / 1.15;
+    float rut = exp(-v1 * v1) * (0.75 + 0.5 * mid.g);
+    laneBump = vec3(out2.x, 0.0, out2.y) * (u * kerb * 0.75 - v1 * rut * 0.4 * near);
+    flat01 *= 1.0 - verge;
+  }
+#endif
   // Finer than a dot, they are gone (or they would crawl).
   float r1 = flat01 * (1.0 - smoothstep(0.35, 1.3, fwidth(w1))) * smoothstep(0.3, 0.62, mid.r + 0.2 * big.g);
   float r2 = flat01 * (1.0 - smoothstep(0.3, 1.2, fwidth(w2)));
   float crest = sin(w1 + 0.7 * sin(w1)) * 0.5 + 0.5;
   vec3 col = mix(uSandLow, uSandHigh, smoothstep(0.28, 0.66, big.r * 0.7 + mid.r * 0.3));
-  col *= 1.0 + 0.16 * (fine.b - 0.5) * near + 0.09 * (crest - 0.5) * r1 + 0.05 * sin(w2) * r2;
+#ifdef ROAD
+  if (verge > 0.0) {
+    float v1 = (rd - 3.3) / 1.15;
+    float rut = exp(-v1 * v1) * (0.75 + 0.5 * mid.g);
+    float crown = exp(-rd * rd / 3.0);
+    vec3 firm = vRoad.rgb * (0.94 + 0.12 * big.g) * (1.0 - 0.2 * rut + 0.07 * crown);
+    col = mix(col, firm, lane);
+    // The edge: loose pale crumbs, thrown up and left there.
+    vec3 crumb = mix(uSandHigh * 1.1, vec3(1.0), 0.14) * (0.8 + 0.4 * fine.g);
+    col = mix(col, crumb, kerb * mix(0.55, smoothstep(0.34, 0.6, fine.g * 0.6 + mid.r * 0.4), near));
+    vec3 shell = chance > 0.82 ? vec3(0.96, 0.94, 0.9) : mix(uStone, uStoneTop, fract(chance * 31.0)) * 0.9;
+    col = mix(col, shell, pebble * (1.0 - smoothstep(40.0, 110.0, away)));
+  }
+#endif
+  col *= 1.0 + 0.16 * (fine.b - 0.5) * near * (1.0 - 0.5 * lane) + 0.09 * (crest - 0.5) * r1 + 0.05 * sin(w2) * r2;
   gBump = vec3(0.92, 0.0, 0.39) * cos(w1 + 0.7 * sin(w1)) * 0.2 * r1
     + vec3(0.80, 0.0, 0.60) * cos(w2) * 0.07 * r2
-    + vec3(fine.r - 0.5, 0.0, fine.g - 0.5) * 0.42 * near;
+    + vec3(fine.r - 0.5, 0.0, fine.g - 0.5) * 0.42 * near * (1.0 - 0.6 * lane)
+    + laneBump;
 
   // Stone where it is steep: beds of it, one upon another, worn into
   // gullies. Drawn on the wall, not from above, so nothing is smeared.
-  float rock = smoothstep(0.1, 0.22, steep + (mid.r - 0.5) * 0.14);
+  float rock = smoothstep(0.1, 0.22, steep + (mid.r - 0.5) * 0.14) * (1.0 - 0.9 * lane);
   if (rock > 0.01) {
     float wx = N.x * N.x / max(1e-4, N.x * N.x + N.z * N.z);
     float along = mix(p.x, p.y, wx);
@@ -336,7 +421,7 @@ float gGlint = 0.0;`
 
   // What grows on it: mats, thick in the middle and gone to dots at the edge.
   float field = texture2D(uNoise, p * 0.0052 + 0.6).r * 0.62 + big.g * 0.25 + mid.g * 0.13;
-  float thick = smoothstep(0.545, 0.68, field) * uGrowth * (1.0 - 0.75 * rock);
+  float thick = smoothstep(0.545, 0.68, field) * uGrowth * (1.0 - 0.75 * rock) * (1.0 - verge);
   float dotty = texture2D(uNoise, p * 0.19 + 0.3).r * 0.6 + fine.g * 0.4;
   float grow = thick * mix(0.62, smoothstep(0.62 - 0.4 * thick, 0.7 - 0.3 * thick, dotty), near);
   vec3 life = mix(uLife, uLifeTop, smoothstep(0.5, 0.62, texture2D(uNoise, p * 0.0063 + 0.17).g + (fine.g - 0.5) * 0.12) * 0.85);
@@ -348,7 +433,7 @@ float gGlint = 0.0;`
   float lie = big.g * 0.6 + mid.r * 0.4 + 0.006 * (crest - 0.5) * r1 + 0.007 * (fine.r - 0.5);
   float crisp = max(0.0012, fwidth(lie) * 1.2);
   float at = 0.625 - 0.1 * uWetness - 0.04 * low;
-  float level = (1.0 - smoothstep(0.004, 0.03, steep)) * step(0.01, uWetness);
+  float level = (1.0 - smoothstep(0.004, 0.03, steep)) * step(0.01, uWetness) * (1.0 - verge);
   float damp = smoothstep(at - 0.05, at + 0.01, lie) * level * uWetness;
   float pool = smoothstep(at + 0.008, at + 0.008 + crisp, lie) * level;
   col *= 1.0 - 0.5 * damp;
@@ -363,6 +448,9 @@ float gGlint = 0.0;`
     float crack = smoothstep(0.86, 0.97, texture2D(uNoise, p * 0.0085).a) + 0.5 * smoothstep(0.9, 0.98, texture2D(uNoise, p * 0.021 + 0.2).a);
     vec3 sheet = mix(vec3(0.03, 0.2, 0.36), vec3(0.2, 0.56, 0.72), smoothstep(0.3, 0.7, mid.g));
     sheet = mix(sheet, vec3(0.82, 0.93, 0.97), clamp(crack, 0.0, 1.0) * 0.8 + 0.2 * smoothstep(0.55, 0.75, fine.r));
+    // Swept and scuffed where the road goes over it.
+    sheet = mix(sheet, vec3(0.74, 0.88, 0.94), 0.4 * lane);
+    sheet = mix(sheet, vec3(0.95, 0.98, 1.0), kerb * 0.85);
     col = mix(col, sheet, ice);
     gBump *= 1.0 - 0.9 * ice;
     gWet = max(gWet, ice * 0.95);
@@ -379,9 +467,17 @@ float gGlint = 0.0;`
   }
 
   // Fire down in the cracks.
-  float seam = smoothstep(0.8, 0.97, texture2D(uNoise, p * 0.0067 + 0.11).a + 0.1 * (fine.r - 0.5)) * smoothstep(0.5, 0.62, big.r);
+  float seam = smoothstep(0.8, 0.97, texture2D(uNoise, p * 0.0067 + 0.11).a + 0.1 * (fine.r - 0.5)) * smoothstep(0.5, 0.62, big.r) * (1.0 - verge);
   gGlow = uEmbers * seam * mix(vec3(1.0, 0.12, 0.01), vec3(1.0, 0.62, 0.12), smoothstep(0.9, 1.0, seam)) * (1.5 + 0.5 * sin(uTime * 1.4 + mid.r * 20.0));
   col *= 1.0 - 0.6 * uEmbers * seam;
+#ifdef ROAD
+  // Pebbles that glow, along both edges: far off, two soft lines.
+  if (vRoad.a > 0.01 && verge > 0.0) {
+    float band = smoothstep(${HALF} - 0.9, ${HALF} + 0.2, rd) * (1.0 - smoothstep(${HALF} + 2.8, ${HALF} + 4.6, rd));
+    vec3 hue = mix(vec3(0.1, 1.0, 0.75), vec3(0.45, 0.6, 1.0), fract(chance * 13.0));
+    gGlow += vRoad.a * mix(pebble * 1.9, band * 0.22, smoothstep(50.0, 190.0, away)) * hue;
+  }
+#endif
   // Lava: a bright crust, moving.
   if (vIce.y > 0.01) {
     float hot = texture2D(uNoise, p * 0.02 + vec2(uTime * 0.012, uTime * 0.007)).a * 0.6 + texture2D(uNoise, p * 0.05 - uTime * 0.01).r * 0.6;

@@ -22,8 +22,10 @@ const STATS = {
   reach: 13,
 };
 const world = makeOpen(0.31);
+/** With no boxes to make her something else half way. */
 const start = (id: WonkId, seed = 0.4): Session => {
   const s = newSession(world, STATS, seed, []);
+  for (const b of [...s.play!.boxes, ...s.play!.wonks]) b.wait = 1e9;
   setWonk(s, id);
   return s;
 };

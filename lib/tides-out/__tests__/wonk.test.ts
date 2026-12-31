@@ -116,6 +116,8 @@ function run(
 
 test("legs: she runs, she leaps, and she does her squats", () => {
   const s = fresh();
+  // No box on her way to make her something else.
+  for (const b of s.play!.wonks) b.wait = 1e9;
   setWonk(s, "legs");
   const leap = run(s, 6, (t) => ({ isTurbo: t > 3 && t < 3.2 }));
   expect(leap.told.filter((x) => x === "step").length).toBeGreaterThan(6);
