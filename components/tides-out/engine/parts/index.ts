@@ -1,9 +1,5 @@
-import type { BuildBack, BuildNose, BuildWheel, BuildWho } from "./spec";
-import { buildWheel } from "./wheels";
-
+export { buildBack } from "./backs";
+export { buildNose } from "./noses";
 export type { PartModel } from "./spec";
-
-export { buildWheel };
-export const buildBack: Partial<BuildBack> = {};
-export const buildNose: Partial<BuildNose> = {};
-export const buildWho: Partial<BuildWho> = {};
+export { buildWheel } from "./wheels";
+export { buildWho } from "./who";

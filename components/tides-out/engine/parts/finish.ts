@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color } from "three";
 import { PAINT } from "../cars/spec";
-import { Sculpt, smooth, type At, type Finish, type Tint } from "../models/kit";
+import { Sculpt, smooth, type At, type Finish } from "../models/kit";
 
 export { PAINT };
 
@@ -113,9 +113,3 @@ export function slab(
   }
   return solid(at, faces);
 }
-
-/** Two colours, `n` bands round the axis x (for a tail, a drill, a stripe). */
-export const bands =
-  (a: number, b: number, every: number, from = 0): Tint =>
-  (c, x) =>
-    c.set(Math.floor((x - from) / every) % 2 ? a : b);

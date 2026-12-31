@@ -35,6 +35,16 @@ const finish = {
   shade: [0.4, 0.36, 0.38] as At,
 };
 
+/** Shaded, and turned true: nothing sticks out past the tyre. */
+function trued(build: (s: Sculpt) => void): BufferGeometry {
+  const g = part(build, finish);
+  return bend(g, (v) => {
+    const far = Math.hypot(v.x, v.y);
+    if (far > 1) v.set(v.x / far, v.y / far, v.z);
+    v.z = Math.max(-0.515, Math.min(0.515, v.z));
+  });
+}
+
 type Line = readonly (readonly [r: number, z: number])[];
 /** Turned round the axle: [radius, z], the left side first. */
 const turned = (line: Line, n: number, angle = 0.55) =>
@@ -90,7 +100,7 @@ const TYRE: Line = [
 /** The first buggy's own: fat, smooth, a cream hub and five nuts. */
 function beach(): PartModel {
   return {
-    body: part((s) => {
+    body: trued((s) => {
       s.add(turned(TYRE, 26, 0.9), RUBBER);
       faces(s, () => {
         s.add(
@@ -113,7 +123,7 @@ function beach(): PartModel {
         );
         round(s, 5, () => s.add(nut(0.085, 0.13), PAINT.trim, [0.4, 0, 0.42]));
       });
-    }, finish),
+    }),
   };
 }
 
@@ -147,7 +157,7 @@ function monster(): PartModel {
     [r, z],
   ];
   return {
-    body: part((s) => {
+    body: trued((s) => {
       s.add(turned(wall(0.52, 0.34), 22, 0.8), 0x17191b);
       const lugs = 11;
       faces(s, () =>
@@ -197,14 +207,14 @@ function monster(): PartModel {
           )
         );
       });
-    }, finish),
+    }),
   };
 }
 
 /** For sand: nothing but scoops. */
 function paddle(): PartModel {
   return {
-    body: part((s) => {
+    body: trued((s) => {
       s.add(
         turned(
           [
@@ -276,7 +286,7 @@ function paddle(): PartModel {
           )
         );
       });
-    }, finish),
+    }),
   };
 }
 
@@ -311,7 +321,7 @@ function star(
 /** Show wheels: a chrome star, and hardly any tyre. */
 function spinner(): PartModel {
   return {
-    body: part((s) => {
+    body: trued((s) => {
       s.add(
         turned(
           [
@@ -353,7 +363,7 @@ function spinner(): PartModel {
             ],
             20
           ),
-          (c, x, y, z) =>
+          (c, x, y) =>
             c
               .set(0x59636b)
               .multiplyScalar(
@@ -381,7 +391,7 @@ function spinner(): PartModel {
           PAINT.trim
         );
       });
-    }, finish),
+    }),
   };
 }
 
@@ -401,7 +411,7 @@ function donut(): PartModel {
     ];
   };
   return {
-    body: part((s) => {
+    body: trued((s) => {
       s.add(
         sheet((u, v) => ring(u, -v * TAU), 24, 10, {
           thick: 0,
@@ -457,7 +467,7 @@ function donut(): PartModel {
           0x5a3018
         );
       });
-    }, finish),
+    }),
   };
 }
 const DOUGH = new Color(0xf0c47c);
@@ -465,7 +475,7 @@ const DOUGH = new Color(0xf0c47c);
 /** A slice of watermelon. */
 function melon(): PartModel {
   return {
-    body: part((s) => {
+    body: trued((s) => {
       // Every other ring is turned a little, so its stripes zigzag.
       s.add(
         crisp(
@@ -530,7 +540,7 @@ function melon(): PartModel {
           )
         );
       });
-    }, finish),
+    }),
   };
 }
 const PALE = new Color(0xff9a8c);
@@ -539,7 +549,7 @@ const PALE = new Color(0xff9a8c);
 function cookie(): PartModel {
   const DARK = new Color(0xa8662c);
   return {
-    body: part((s) => {
+    body: trued((s) => {
       s.add(
         turned(
           [
@@ -620,7 +630,7 @@ function cookie(): PartModel {
           );
         }
       });
-    }, finish),
+    }),
   };
 }
 const CHIP = [
@@ -668,11 +678,11 @@ function moon(): PartModel {
       crater(q * side, a * side, size);
   return {
     // The rims of the craters are what it rolls on.
-    body: part((s) => {
+    body: trued((s) => {
       s.add(
         turned(
           [-1, -0.8, -0.6, -0.35, 0, 0.35, 0.6, 0.8, 1].map((q) => skin(q)),
-          20,
+          19,
           1.4
         ),
         (c, x, y, z) =>
@@ -698,7 +708,7 @@ function moon(): PartModel {
           at,
           up
         );
-    }, finish),
+    }),
     glow: glowing((s) => {
       for (const { at, up, r } of craters)
         s.stand(
@@ -722,7 +732,7 @@ const CHEESE = new Color(0xd9a63a);
 function flower(): PartModel {
   const N = 10;
   return {
-    body: part((s) => {
+    body: trued((s) => {
       round(s, N, () => {
         const petal: [number, number][] = [
           [0.24, -0.06],
@@ -772,7 +782,7 @@ function flower(): PartModel {
             c.set(0xf08c10).lerp(YOLK, smooth(0.34, 0.12, Math.hypot(x, y)))
         );
       });
-    }, finish),
+    }),
   };
 }
 const PETAL = new Color(0xe8b8a0);
