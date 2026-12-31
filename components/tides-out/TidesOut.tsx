@@ -1087,7 +1087,7 @@ export default function TidesOut() {
             aria-live="polite"
             data-testid="words"
             className={
-              words && !card && !ended && !won && !page
+              words && !card && !ended && !won && !page && stage !== "garage"
                 ? `max-w-xl rounded-2xl border-4 border-[#12343b] bg-[#fff3dc] px-4 py-2 text-center text-xl leading-snug font-bold text-balance sm:text-2xl short:text-lg ${inLevel ? "mt-16 sm:mt-0" : ""}`
                 : "sr-only"
             }
