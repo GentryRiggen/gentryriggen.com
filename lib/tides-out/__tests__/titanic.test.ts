@@ -35,7 +35,7 @@ function start(parts = NEW_MENDING): Session {
   s.hunt = newHunt(world, parts, dice(0.21));
   // The others keep out of it.
   s.play!.cruisers = [];
-  for (const b of s.play!.boxes) b.wait = 1e6;
+  for (const b of [...s.play!.boxes, ...s.play!.wonks]) b.wait = 1e6;
   return s;
 }
 function driveTo(
@@ -98,7 +98,9 @@ describe("where the parts go", () => {
 it("is found, towed home and bolted on by just driving", () => {
   const s = start();
   const h = s.hunt!;
-  for (const p of h.lost.slice(0, 3)) {
+  // The bowl has nowhere level round it to start from.
+  const three = h.lost.filter((p) => p.perch !== "bowl").slice(0, 3);
+  for (const p of three) {
     // From some side with room to start from.
     const a = [...Array(24).keys()]
       .map((i) => (i / 24) * TURN)
@@ -155,6 +157,8 @@ it("tows anything anywhere: never NaN, never through the floor, never lost", () 
   h.lost = h.lost.slice(0, 1);
   s.drive = newDrive(h.lost[0].x, h.lost[0].y, h.lost[0].z, 0);
   let yaw = 0;
+  let towed = 0;
+  let last = h.tow;
   for (let i = 0; i < 60 * 150; i += 1) {
     if (i % 50 === 0) yaw += (roll() - 0.5) * 3;
     if (i % 1500 === 700)
@@ -163,6 +167,8 @@ it("tows anything anywhere: never NaN, never through the floor, never lost", () 
     stepSession(s, { yaw, gas: 1, isTurbo: roll() < 0.6 });
     const p = s.hunt!.tow;
     if (!p) continue;
+    towed += STEP;
+    last = p;
     expect(Number.isFinite(p.x + p.y + p.z + p.vx + p.vy + p.vz + p.yaw)).toBe(
       true
     );
@@ -171,9 +177,11 @@ it("tows anything anywhere: never NaN, never through the floor, never lost", () 
       Math.hypot(p.x - s.drive.x, p.y - s.drive.y, p.z - s.drive.z)
     ).toBeLessThan(92);
   }
-  expect(h.tow).not.toBeNull();
+  expect(towed).toBeGreaterThan(40);
+  // Still on the chain, unless she happened to bring it home.
+  if (h.on.length === 0) expect(h.tow).not.toBeNull();
   // Even with nonsense to begin with.
-  const bad = { ...h.tow!, x: NaN };
+  const bad = { ...last!, x: NaN };
   stepTow(world, s.drive, bad, 1, []);
   expect(Number.isFinite(bad.x)).toBe(true);
 });

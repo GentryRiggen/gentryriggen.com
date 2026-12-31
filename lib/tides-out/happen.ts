@@ -7,7 +7,7 @@ import { TOYS } from "./toys";
 import type { World } from "./world";
 
 /**
- * Things that just happen, near her, every minute or so: over in seconds,
+ * Things that just happen, near her, every couple of minutes: over in seconds,
  * nothing to do about most of them, and nobody explains. Append only.
  */
 export const HAPPENINGS = [
@@ -86,8 +86,8 @@ export interface HappenScene {
 }
 
 /** Seconds between them, from and to; and before the first. */
-export const GAP = [32, 60] as const;
-export const FIRST = 20;
+export const GAP = [80, 140] as const;
+export const FIRST = 50;
 
 type Tell = (what: string, at: { x: number; y: number; z: number }) => void;
 interface Rule {

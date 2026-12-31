@@ -5,9 +5,9 @@ import { shuffled, turnTo, type Dice } from "../math";
 import { BACK_AGAIN, REMARKS, type Topic } from "./remarks";
 
 /** Quiet between two remarks, at the least, in seconds. */
-export const GAP_S = 9;
+export const GAP_S = 15;
 /** Out of nowhere, after this long with nothing to say. */
-const RANDOM_S = [55, 95] as const;
+const RANDOM_S = [100, 160] as const;
 const IDLE_S = 16;
 
 const TOYS: Partial<Record<ToyId, Topic>> = {

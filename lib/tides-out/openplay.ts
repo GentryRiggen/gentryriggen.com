@@ -155,9 +155,10 @@ export type PlayEvent =
   | { kind: "region"; id: RegionId }
   | { kind: "board"; sea: SeaId };
 
-const BOXES = 16;
-const WONK_BOXES = 9;
-export const CRUISERS = 6;
+// Few enough that one is something to drive over to.
+const BOXES = 7;
+const WONK_BOXES = 5;
+export const CRUISERS = 3;
 export const HOOP_R = 9;
 
 export function newPlay(w: World, o: OpenBits, roll: Dice): Play {

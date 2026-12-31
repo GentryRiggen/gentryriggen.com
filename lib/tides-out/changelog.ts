@@ -14,6 +14,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.10.0",
+    date: "2026-12-31",
+    title: "Room to drive",
+    highlights: [
+      "The sea bed was too full! Now there's lots of open sand, so you can spot something far away, point your car at it and go",
+      "There's just one of each silly pile to knock over: one stack of melons, one row of toilets, one gang of gnomes. Can you find them all?",
+      "Rocks, coral and crates grow in patches now. Drive round them, or straight through the middle",
+      "Fewer ramps, hoops and mystery boxes, so each one is worth the trip",
+      "Things happen by surprise less often, there's less traffic, and the storyteller lets you drive in peace a bit longer",
+    ],
+  },
+  {
     version: "2.9.0",
     date: "2026-12-31",
     title: "The open road",

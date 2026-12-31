@@ -62,7 +62,7 @@ test.each(HAPPENINGS)("%s happens, and is over in a while", (id) => {
 test("left alone, one thing after another happens", () => {
   const s = newSession(world, STATS, 0.7, []);
   const seen = new Set<string>();
-  for (let i = 0; i < 300 / STEP; i += 1) {
+  for (let i = 0; i < 600 / STEP; i += 1) {
     stepSession(s, {
       yaw: Math.atan2(-s.drive.z, -s.drive.x) + 1.3,
       gas: 1,
