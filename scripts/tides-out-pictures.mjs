@@ -465,6 +465,14 @@ const LANDS = {
     y: 17,
     z: 13,
   },
+  kitchen: {
+    eye: [30, 15, 34],
+    at: [150, 27, -10],
+    fov: 40,
+    x: 62,
+    y: 13,
+    z: 9,
+  },
 };
 if (isOn("lands")) {
   const { page, shoot } = await stage(1200, 500);

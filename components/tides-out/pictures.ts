@@ -26,7 +26,10 @@ const DIR2 = "/tides-out-art/v2";
 export const seaPicture = (id: SeaId) => `${DIR}/sea-${id}.webp`;
 export const secretPicture = (id: SecretId) => `${DIR}/lost-${id}.webp`;
 /** The lands that are open: each has its picture. */
-export const LAND_PICTURES = ["moon"] as const satisfies readonly LandId[];
+export const LAND_PICTURES = [
+  "moon",
+  "kitchen",
+] as const satisfies readonly LandId[];
 export const landPicture = (id: LandId) => `${DIR2}/land-${id}.webp`;
 export const MAP_PICTURE = `${DIR2}/map.webp`;
 

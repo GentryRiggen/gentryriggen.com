@@ -11,7 +11,6 @@ import {
 import { letGo, newToaster, stepToaster, throwSlice, TOASTER } from "./cook";
 import {
   deckParts,
-  heap,
   isOnDeck,
   lay,
   line,
