@@ -78,7 +78,17 @@ export const COLORS: Readonly<Record<ColorId, { name: string; hex: number }>> =
     ink: { name: "Ink", hex: 0x14171c },
   };
 
-type Motor = "petrol" | "big" | "race" | "electric" | "putter" | "space";
+type Motor =
+  | "petrol"
+  | "big"
+  | "race"
+  | "electric"
+  | "putter"
+  | "space"
+  | "v8"
+  | "v12"
+  | "turbo"
+  | "diesel";
 export interface CarKind {
   name: string;
   /** Said when it is picked. */
@@ -345,7 +355,69 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
     top: 1.06,
     look: { a: "snow", b: "sky", horn: "fart", roof: "none", trail: "paper" },
   },
+  supercar: {
+    name: "Zaffiro V12",
+    line: "Low, loud and very, very fast. Don't scratch it!",
+    motor: "v12",
+    top: 1.16,
+    grip: 1.18,
+    spring: 0.94,
+    look: { a: "lemon", b: "ink", wheels: "alloy", roof: "none" },
+  },
+  muscle: {
+    name: "Brawler 440",
+    line: "A great big engine with a car wrapped round it.",
+    motor: "v8",
+    top: 1.12,
+    grip: 0.9,
+    weight: 1.08,
+    slip: 1.25,
+    look: {
+      a: "tomato",
+      b: "ink",
+      pattern: "stripes",
+      wheels: "dish",
+      roof: "none",
+      horn: "ahooga",
+    },
+  },
+  rally: {
+    name: "Kivi Rally",
+    line: "Mud, snow, gravel, jumps. It likes all of them.",
+    motor: "turbo",
+    top: 1.07,
+    grip: 1.28,
+    spring: 1.1,
+    look: {
+      a: "snow",
+      b: "tomato",
+      wheels: "mesh",
+      roof: "none",
+      who: "dino",
+    },
+  },
+  pickup: {
+    name: "Ridgeback",
+    line: "Throw it all in the back. There's room.",
+    motor: "diesel",
+    top: 1.02,
+    grip: 1.1,
+    spring: 1.08,
+    weight: 1.1,
+    look: { a: "ocean", b: "silver", wheels: "trail", roof: "none" },
+  },
 };
+
+/** The garage's two shelves. */
+export const REAL_CARS: readonly CarId[] = [
+  "supercar",
+  "muscle",
+  "rally",
+  "pickup",
+];
+export const SILLY_CARS: readonly CarId[] = CAR_IDS.filter(
+  (id) => !REAL_CARS.includes(id)
+);
 
 const PLAIN: CarLook = {
   a: "sunset",
@@ -531,6 +603,11 @@ export const WHEELS: Readonly<Record<WheelId, string>> = {
   moon: "Moons",
   flower: "Flowers",
   square: "Square?!",
+  alloy: "Five spoke",
+  mesh: "Mesh",
+  dish: "Deep dish",
+  trail: "Off-road",
+  wire: "Wire",
 };
 export const WHOS: Readonly<Record<WhoId, string>> = {
   duck: "Captain Duck",

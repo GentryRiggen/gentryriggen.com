@@ -16,7 +16,6 @@ import { useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import {
   BACK_IDS,
-  CAR_IDS,
   COLOR_IDS,
   FINISH_IDS,
   HORN_IDS,
@@ -37,7 +36,9 @@ import {
   HORNS,
   NOSES,
   PATTERNS,
+  REAL_CARS,
   ROOFS,
+  SILLY_CARS,
   SIZE_NAMES,
   TRAILS,
   TUNE_IDS,
@@ -238,21 +239,29 @@ export default function Garage({
                 onPick={(i) => pick("size", i)}
                 testId="size"
               />
-              <div className="mt-3">
-                <Tiles>
-                  {CAR_IDS.map((id) => (
-                    <li key={id}>
-                      <Tile
-                        isOn={progress.car === id}
-                        name={CARS[id].name}
-                        src={bitPicture("car", id)}
-                        onClick={() => onCar(id)}
-                        testId={`car-${id}`}
-                      />
-                    </li>
-                  ))}
-                </Tiles>
-              </div>
+              {(
+                [
+                  ["Real", REAL_CARS],
+                  ["Silly", SILLY_CARS],
+                ] as const
+              ).map(([shelf, ids]) => (
+                <div key={shelf} className="mt-4">
+                  <Head>{shelf}</Head>
+                  <Tiles>
+                    {ids.map((id) => (
+                      <li key={id}>
+                        <Tile
+                          isOn={progress.car === id}
+                          name={CARS[id].name}
+                          src={bitPicture("car", id)}
+                          onClick={() => onCar(id)}
+                          testId={`car-${id}`}
+                        />
+                      </li>
+                    ))}
+                  </Tiles>
+                </div>
+              ))}
             </>
           )}
           {tab === "paint" && (

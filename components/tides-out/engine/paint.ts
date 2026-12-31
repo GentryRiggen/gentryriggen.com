@@ -105,6 +105,7 @@ uniform vec3 uB;
 uniform int uFinish;
 uniform int uPattern;
 uniform float uShineT;
+uniform float uDeep;
 vec3 gLit;
 float gRough;
 float gMetal;
@@ -193,6 +194,7 @@ export class Paint {
     uFinish: { value: 0 },
     uPattern: { value: 0 },
     uShineT: { value: 0 },
+    uDeep: { value: 0 },
   };
 
   constructor() {
@@ -222,7 +224,7 @@ if (vPaint > 2.5) {
 } else if (vPaint > 0.5) {
   bool isBody = vPaint < 1.5;
   vec3 c = isBody ? mix(uA, uB, clamp(markings(vPart, normalize(vPartN)), 0.0, 1.0)) : uB;
-  gRough = 0.24;
+  gRough = mix(0.24, 0.13, uDeep);
   if (uFinish == 1) gRough = 0.86;
   else if (uFinish == 2) {
     // Tinted mirror.
@@ -259,7 +261,18 @@ if (vPaint > 2.5) {
         )
         .replace(
           "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\ntotalEmissiveRadiance += gLit;"
+          /* glsl */ `#include <emissivemap_fragment>
+#ifdef USE_ENVMAP
+if (uDeep > 0.5 && vPaint > 0.5 && vPaint < 2.5 && uFinish != 1 && uFinish != 2) {
+  // Lacquer over the paint: the sky in it, and the dark ground below that.
+  vec3 toEye = normalize(vViewPosition);
+  vec3 back = inverseTransformDirection(reflect(-toEye, normal), viewMatrix);
+  float edge = pow(1.0 - clamp(dot(toEye, normal), 0.0, 1.0), 4.0);
+  float sky = smoothstep(-0.1, 0.12, back.y);
+  gLit += getIBLRadiance(toEye, normal, 0.06) * (0.045 + 0.6 * edge) * mix(0.05, 1.0, sky);
+}
+#endif
+totalEmissiveRadiance += gLit;`
         );
     };
   }
@@ -269,6 +282,10 @@ if (vPaint > 2.5) {
     this.u.uB.value.set(c.b);
     this.u.uFinish.value = FINISH_IDS.indexOf(c.finish);
     this.u.uPattern.value = PATTERN_IDS.indexOf(c.pattern);
+  }
+  /** Showroom paint: a deeper shine with the sky in it. */
+  set isDeep(is: boolean) {
+    this.u.uDeep.value = is ? 1 : 0;
   }
   tick(t: number): void {
     this.u.uShineT.value = t;

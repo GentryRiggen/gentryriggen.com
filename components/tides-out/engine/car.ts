@@ -8,6 +8,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   Quaternion,
   SphereGeometry,
   Vector3,
@@ -25,7 +26,7 @@ import {
 import { clamp, ease } from "@/lib/tides-out/math";
 import type { Path } from "@/lib/tides-out/rides";
 import { BUGGY, surfboard } from "./cars/buggy";
-import { CAR_SPECS, type CarSpec } from "./cars";
+import { CAR_SPECS, type CarModel, type CarSpec } from "./cars";
 import { buildDriver, buildTopper, type Model } from "./models";
 import { join, Paint, type Piece } from "./paint";
 import { buildBack, buildNose, buildWheel, buildWho } from "./parts";
@@ -55,6 +56,16 @@ export class CarView {
   private readonly paint = new Paint();
   private readonly lit = new MeshBasicMaterial({ vertexColors: true });
   private readonly bulbs = new MeshBasicMaterial({ color: 0xffffff });
+  /** Tinted, so the driver can still be seen. */
+  private readonly glassM = new MeshStandardMaterial({
+    color: 0x0a1216,
+    roughness: 0.04,
+    metalness: 0,
+    envMapIntensity: 2.6,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+  });
   private readonly fireM = new MeshBasicMaterial({
     color: 0x86e4ff,
     transparent: true,
@@ -69,6 +80,9 @@ export class CarView {
   private wheels: InstancedMesh | null = null;
   private driver = new Group();
   private lights: InstancedMesh | null = null;
+  private brakes: Mesh | null = null;
+  private brakeT = 0;
+  private lastAhead = 0;
   private beacons: { mesh: InstancedMesh; colors: Color[] } | null = null;
   private fires: Mesh[] = [];
   private spins: Mesh[] = [];
@@ -112,7 +126,7 @@ export class CarView {
     const { stock, shell } = this;
     const spec = specOf(car);
     this.spec = spec;
-    const own = stock.get(`car-${spec.id}`, spec.build);
+    const own: CarModel = stock.get(`car-${spec.id}`, spec.build);
     const body: Piece[] = [{ g: own.body }];
     const glow: Piece[] = own.glow ? [{ g: own.glow }] : [];
     const put = (m: Model, at: Matrix4) => {
@@ -152,6 +166,19 @@ export class CarView {
     shell.add(this.solid(join(body), this.paint.material));
     if (glow.length > 0) {
       const mesh = new Mesh(this.keep(join(glow)), this.lit);
+      shell.add(mesh);
+    }
+
+    this.paint.isDeep = !!spec.isReal;
+    if (own.lamps) shell.add(new Mesh(own.lamps, this.lit));
+    if (own.brakes) {
+      this.brakes = new Mesh(own.brakes, this.lit);
+      this.brakes.visible = false;
+      shell.add(this.brakes);
+    }
+    if (own.glass) {
+      const mesh = new Mesh(own.glass, this.glassM);
+      mesh.renderOrder = 2;
       shell.add(mesh);
     }
 
@@ -205,7 +232,7 @@ export class CarView {
       const mesh = new InstancedMesh(this.ballG, this.bulbs, beacons.length);
       const colors = beacons.map((q) => new Color(q.color));
       beacons.forEach((q, i) => {
-        mesh.setMatrixAt(i, place(q.at, 0.44));
+        mesh.setMatrixAt(i, place(q.at, q.r ?? 0.44));
         mesh.setColorAt(i, colors[i]);
       });
       this.beacons = { mesh: this.keep(mesh), colors };
@@ -242,7 +269,7 @@ export class CarView {
     this.bin = [];
     this.fires = [];
     this.spins = [];
-    this.wheels = this.lights = this.beacons = null;
+    this.wheels = this.lights = this.beacons = this.brakes = null;
   }
 
   update(
@@ -299,6 +326,16 @@ export class CarView {
       f.visible = isOn;
       f.scale.set(0.8 + 0.5 * Math.random(), 1, 1);
     }
+    if (this.brakes) {
+      // On while she slows, and while she stands.
+      const slowing = (this.lastAhead - ahead) / Math.max(dt, 0.008);
+      this.brakeT =
+        (slowing > 9 && !d.isAir) || Math.abs(ahead) < 1.5
+          ? 0.22
+          : this.brakeT - dt;
+      this.brakes.visible = this.brakeT > 0;
+    }
+    this.lastAhead = ahead;
     for (const s of this.spins) s.rotation.x += (5 + pace * 0.35) * dt;
     if (this.beacons) {
       this.flash = Math.max(0, this.flash - dt);
@@ -348,6 +385,7 @@ export class CarView {
       this.paint,
       this.lit,
       this.bulbs,
+      this.glassM,
       this.fireM,
       this.fireG,
       this.ballG,

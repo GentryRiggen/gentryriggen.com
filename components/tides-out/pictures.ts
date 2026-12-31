@@ -14,6 +14,7 @@ import {
   type SeaId,
   type SecretId,
 } from "@/lib/tides-out/ids";
+import { REAL_CARS } from "@/lib/tides-out/looks";
 
 /** Pictures taken in the game itself (scripts/tides-out-pictures.mjs); a new
  *  look needs a new folder, as they are kept for a year. */
@@ -21,6 +22,19 @@ const DIR = "/tides-out-art/v1";
 /** What the garage has, and the map: another folder, so that the pictures
  *  that haven't changed since 1.0 stay where they are. */
 const DIR2 = "/tides-out-art/v2";
+/** The real cars and their wheels. */
+const DIR4 = "/tides-out-art/v4";
+const REAL_WHEELS: readonly string[] = [
+  "alloy",
+  "mesh",
+  "dish",
+  "trail",
+  "wire",
+];
+const isReal = (kind: string, id: string) =>
+  kind === "car"
+    ? (REAL_CARS as readonly string[]).includes(id)
+    : kind === "wheels" && REAL_WHEELS.includes(id);
 export const seaPicture = (id: SeaId) => `${DIR}/sea-${id}.webp`;
 export const secretPicture = (id: SecretId) => `${DIR}/lost-${id}.webp`;
 export const MAP_PICTURE = `${DIR2}/map.webp`;
@@ -41,7 +55,7 @@ export type BitKind = keyof typeof BITS;
 export const bitPicture = (kind: BitKind, id: string): string =>
   kind === "roof" && id !== "surfboard"
     ? secretPicture(id as SecretId)
-    : `${DIR2}/${kind}-${id}.webp`;
+    : `${isReal(kind, id) ? DIR4 : DIR2}/${kind}-${id}.webp`;
 
 export const ALL_PICTURES: readonly string[] = [
   ...SEA_IDS.map(seaPicture),

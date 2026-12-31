@@ -4,7 +4,7 @@
  * cover and the home page's card.
  *
  *   npx next dev -p 3491        (in another terminal)
- *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|map ...]
+ *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|real|map ...]
  *
  * They are cached for a year: a changed one that already shipped needs a new
  * name (iconVersion in app/tides-out/page.tsx, DIR in
@@ -21,11 +21,15 @@ const BASE = process.env.GAMES_URL ?? "http://localhost:3491";
 const ART = "public/tides-out-art/v1";
 /** The garage's tiles and the map (DIR2 in components/tides-out/pictures.ts). */
 const ART2 = "public/tides-out-art/v2";
+/** The real cars and their wheels (DIR4 there); names after `real` pick a
+ *  few: real supercar alloy. */
+const ART4 = "public/tides-out-art/v4";
 const ICONS = "public/tides-out-icons";
 const which = process.argv.slice(2);
 const isOn = (what) => which.length === 0 || which.includes(what);
 fs.mkdirSync(ART, { recursive: true });
 fs.mkdirSync(ART2, { recursive: true });
+fs.mkdirSync(ART4, { recursive: true });
 
 const browser = await chromium.launch({
   channel: "chrome",
@@ -220,7 +224,15 @@ const idsOf = (file, list) =>
     .match(/"(\w+)"/g)
     .map((s) => s.slice(1, -1));
 
-if (isOn("garage")) {
+/** The garage's shelf of real cars, from lib/tides-out/looks.ts. */
+const REAL = fs
+  .readFileSync("lib/tides-out/looks.ts", "utf8")
+  .match(/REAL_CARS[^=]*= \[([^\]]*)\]/)[1]
+  .match(/"(\w+)"/g)
+  .map((s) => s.slice(1, -1));
+const REAL_WHEELS = ["alloy", "mesh", "dish", "trail", "wire"];
+
+if (isOn("garage") || isOn("real")) {
   const { page, shoot } = await stage(480, 480);
   await page.evaluate(() => {
     const e = window.__tidesOut.engine();
@@ -296,14 +308,45 @@ if (isOn("garage")) {
       return document.querySelector("canvas").toDataURL("image/png");
     };
   });
-  const save = async (name, order) =>
+  const save = async (name, order, to = ART2) =>
     sharp(await shoot((o) => window.tile(o), order))
       .resize(208, 208)
       .modulate({ saturation: 1.1, brightness: 1.05 })
       .webp({ quality: 80 })
-      .toFile(`${ART2}/${name}.webp`);
-  const some = (list) => idsOf("cars", list).filter((id) => id !== "none");
+      .toFile(`${to}/${name}.webp`);
+  const isNew = (id) => REAL.includes(id) || REAL_WHEELS.includes(id);
+  const some = (list) =>
+    isOn("garage")
+      ? idsOf("cars", list).filter((id) => id !== "none" && !isNew(id))
+      : [];
   const FRONT = [1, 0.42, 1.1];
+  if (isOn("real")) {
+    const few = which.filter(isNew);
+    const has = (id) => few.length === 0 || few.includes(id);
+    for (const id of REAL.filter(has))
+      await save(
+        `car-${id}`,
+        { car: id, look: {}, eye: [1, 0.4, 1.15], fit: 0.92 },
+        ART4
+      );
+    for (const id of REAL_WHEELS.filter(has))
+      await save(
+        `wheels-${id}`,
+        {
+          car: "buggy",
+          look: {
+            roof: "none",
+            a: "ocean",
+            b: "lemon",
+            wheels: id,
+            wheelSize: 2,
+          },
+          eye: [3, 2, 10],
+          at: [-3.9, 2.5, 3],
+        },
+        ART4
+      );
+  }
   for (const id of some("CAR_IDS"))
     await save(`car-${id}`, { car: id, look: {}, eye: FRONT, fit: 0.74 });
   const bare = { roof: "none", a: "ocean", b: "lemon" };
@@ -349,12 +392,13 @@ if (isOn("garage")) {
       eye: [15, 6, 9],
       at: [5.4, 3, 0],
     });
-  await save("roof-surfboard", {
-    car: "buggy",
-    look: { ...bare, roof: "surfboard" },
-    eye: [16, 12, 17],
-    at: [0, 6, 0],
-  });
+  if (isOn("garage"))
+    await save("roof-surfboard", {
+      car: "buggy",
+      look: { ...bare, roof: "surfboard" },
+      eye: [16, 12, 17],
+      at: [0, 6, 0],
+    });
   for (const id of some("TRAIL_IDS"))
     await save(`trail-${id}`, {
       car: "buggy",
