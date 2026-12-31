@@ -140,11 +140,14 @@ function step(r: LandRun): void {
     if (q.wonT >= 0 || n.hitT > 0) continue;
     if (Math.abs(o.x - d.x) > 6.6 || Math.abs(o.z - d.z) > 8) continue;
     if (Math.abs(o.y - d.y) > 5) continue;
-    // Bonk: back to the last lawn, more or less.
+    // Bonk: back to the last lawn, more or less; from the fourth, on to the
+    // next one.
     n.hitT = 0.9;
     n.hits = (n.hits ?? 0) + 1;
-    const back = d.x > 108 ? 114 : d.x > 54 ? 60 : 2;
-    fling(d, (back - d.x) / 0.98, 25, lane.way * 8);
+    const lawns = [2, 60, 114, 166];
+    const lawn = d.x > 108 ? 2 : d.x > 54 ? 1 : 0;
+    const to = lawns[lawn + (n.hits > 3 ? 1 : 0)];
+    fling(d, (to - d.x) / 0.98, 25, lane.way * 8);
     r.noise("bonk");
     r.noise(n.hits % 2 ? "k-boop" : "hey");
     r.puff("star", d.x, d.y + 5, d.z, 14);
@@ -194,7 +197,7 @@ export const frogs: Level = {
   won: FROGS.won,
   oops: undefined,
   wonk: null,
-  quick: 14,
+  quick: 11,
   world,
   step,
   cam,
