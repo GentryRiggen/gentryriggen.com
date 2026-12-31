@@ -11,6 +11,15 @@ import {
 import type { JobId, JobKind, SecretId } from "./ids";
 import { jobOf, kindOf } from "./jobs";
 import { clamp, dice, smooth, turnTo, TURN, type Dice } from "./math";
+import {
+  newPlay,
+  onRides,
+  statsNow,
+  stepPlay,
+  type Play,
+  type PlayEvent,
+} from "./openplay";
+import { OPEN_EDGE } from "./regions";
 import { FULL, HOLE_R } from "./seas";
 import { CANYON_HALF, CANYON_L, canyonMid, DRIFT, type World } from "./world";
 
@@ -31,6 +40,8 @@ export interface Item {
   y: number;
   z: number;
   isGot: boolean;
+  /** Where it lay first: in the open sea it comes back. */
+  home?: { x: number; y: number; z: number };
 }
 export interface Puddle {
   x: number;
@@ -123,7 +134,8 @@ export type SessionEvent =
   | { kind: "points"; n: number }
   | { kind: "hit"; left: number; x: number; z: number }
   | { kind: "hurry" }
-  | { kind: "over"; end: RunEnd };
+  | { kind: "over"; end: RunEnd }
+  | PlayEvent;
 
 export interface Session {
   world: World;
@@ -141,6 +153,8 @@ export interface Session {
   ping: { x: number; z: number; r: number };
   /** The post last driven up to: not again until she has left it. */
   atPost: JobKind | null;
+  /** All that goes on in the open sea bed. */
+  play: Play | null;
   t: number;
   roll: Dice;
 }
@@ -177,10 +191,18 @@ export function newSession(
     pingT: 9,
     ping: { x: 0, z: 0, r: -1 },
     atPost: null,
+    play: null,
     t: 0,
     roll,
   };
-  if (!world.isCanyon) s.items = strew(world, roll, 30);
+  if (world.open) {
+    s.play = newPlay(world, world.open, roll);
+    s.items = [
+      ...strew(world, roll, 90, OPEN_EDGE - 110),
+      ...onRides(world.open),
+    ];
+    for (const it of s.items) it.home = { x: it.x, y: it.y, z: it.z };
+  } else if (!world.isCanyon) s.items = strew(world, roll, 30);
   return s;
 }
 
@@ -210,7 +232,7 @@ function spot(w: World, roll: Dice, from: number, to: number, d = 5) {
 }
 
 /** Pearls to find: over every ramp, and in short rows. */
-function strew(w: World, roll: Dice, rows: number): Item[] {
+function strew(w: World, roll: Dice, rows: number, to = 400): Item[] {
   const items: Item[] = [];
   for (const k of w.kickers)
     for (let i = 0; i < 3; i += 1) {
@@ -227,7 +249,7 @@ function strew(w: World, roll: Dice, rows: number): Item[] {
     }
   for (const p of w.spouts) items.push(itemAt(w, "coin", p.x, p.z, 21));
   for (let i = 0; i < rows; i += 1) {
-    const at = spot(w, roll, 40, 400, 8);
+    const at = spot(w, roll, 40, to, 8);
     const a = roll() * TURN;
     for (let k = 0; k < 3; k += 1)
       items.push(
@@ -424,7 +446,7 @@ export function steerTo(
       for (const b of w.solidsNear(px, pz))
         if (Math.hypot(px - b.x, pz - b.z) < b.r + clear && b.foot + b.h > d.y)
           return false;
-      for (const r of w.ramps) {
+      for (const r of w.rampsNear?.(px, pz) ?? w.ramps) {
         // Its tall end is a wall.
         const cr = Math.cos(r.yaw);
         const sr = Math.sin(r.yaw);
@@ -533,36 +555,53 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
       events.push({ kind: "count", n: Math.ceil(run.t) });
   } else if (run) run.t += STEP;
 
+  const stats = statsNow(s.play, s.stats);
   const driven = stepDrive(
     s.drive,
     isWaiting ? { yaw: s.drive.yaw, gas: 0, isTurbo: false } : input,
-    s.stats,
+    stats,
     w,
     s.level
   );
   events.push(...driven);
   if (run?.phase === "over") return events;
-  collect(s, events);
+  collect(s, stats, events);
   if (!isWaiting) ping(s, input.isPing === true, events);
   if (!run) {
     if (!w.isCanyon) roam(s, events);
+    if (s.play)
+      events.push(
+        ...stepPlay(
+          w,
+          s.play,
+          s.drive,
+          stats,
+          s.items,
+          s.t,
+          input.isPing === true,
+          driven,
+          steerTo
+        )
+      );
     return events;
   }
   if (run.phase === "go") STEPS[run.kind](s, run, driven, events);
   return events;
 }
 
-function collect(s: Session, events: SessionEvent[]): void {
+function collect(s: Session, stats: Stats, events: SessionEvent[]): void {
   const { drive: d, run } = s;
+  const near = 6.5 * Math.max(1, stats.size ?? 1);
+  const reach = Math.max(near, stats.reach);
   for (const it of s.items) {
     if (it.isGot) continue;
     const dx = it.x - d.x;
     const dz = it.z - d.z;
     const far = Math.hypot(dx, dz);
-    if (far > s.stats.reach) continue;
+    if (far > reach) continue;
     const dy = d.y + 2 - it.y;
-    if (Math.abs(dy) > 8.5 + (s.stats.reach - 6.5) * 0.5) continue;
-    if (far > 6.5) {
+    if (Math.abs(dy) > 8.5 + (reach - 6.5) * 0.5) continue;
+    if (far > near) {
       // The magnet: they come to her.
       const k = Math.min(1, STEP * 7);
       it.x -= dx * k;
@@ -577,6 +616,7 @@ function collect(s: Session, events: SessionEvent[]): void {
     const worth = WORTH[it.kind];
     if (run?.kind === "treasure") run.carried += worth;
     else if (run) run.pearls += worth;
+    if (s.play) s.play.pearls += worth;
     events.push({
       kind: "pearl",
       worth,
