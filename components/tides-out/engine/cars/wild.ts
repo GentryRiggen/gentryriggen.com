@@ -1,4 +1,4 @@
-import type { CarSpec } from "./spec";
+import type { CarSpec } from "./kinds";
 import { pirate } from "./wild/pirate";
 import { rex } from "./wild/rex";
 import { rocket } from "./wild/rocket";

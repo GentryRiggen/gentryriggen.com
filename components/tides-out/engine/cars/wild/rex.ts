@@ -13,7 +13,7 @@ import {
   strap,
   type At,
 } from "../../models/kit";
-import { PAINT, type CarModel, type CarSpec } from "../spec";
+import { PAINT, type CarModel, type CarSpec } from "../kinds";
 import { BACKWARDS, both, bowl, CarSculpt, Form, plate, steer } from "./shape";
 
 /** The king of the lizards, on wheels, because running was not fast enough. */

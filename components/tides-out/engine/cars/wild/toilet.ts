@@ -16,7 +16,7 @@ import {
   strap,
   type At,
 } from "../../models/kit";
-import type { CarModel, CarSpec } from "../spec";
+import type { CarModel, CarSpec } from "../kinds";
 import {
   both,
   bowl,

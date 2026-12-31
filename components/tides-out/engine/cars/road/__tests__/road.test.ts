@@ -1,6 +1,6 @@
 import { Color } from "three";
 import { ROAD_CARS } from "../../road";
-import { PAINT } from "../../spec";
+import { PAINT } from "../../kinds";
 
 describe.each(Object.entries(ROAD_CARS))("%s", (id, spec) => {
   const { body, glow } = spec.build();

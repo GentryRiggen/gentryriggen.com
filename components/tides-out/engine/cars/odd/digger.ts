@@ -10,7 +10,7 @@ import {
   type At,
   type Tint,
 } from "../../models/kit";
-import type { CarSpec } from "../spec";
+import type { CarSpec } from "../kinds";
 import {
   arch,
   axles,

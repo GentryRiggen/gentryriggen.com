@@ -1,6 +1,6 @@
 import { Color, type BufferGeometry } from "three";
 import { BACK_IDS, NOSE_IDS, WHEEL_IDS, WHO_IDS } from "@/lib/tides-out/cars";
-import { PAINT } from "../../cars/spec";
+import { PAINT } from "../../cars/kinds";
 import { buildBack, buildNose, buildWheel, buildWho, type PartModel } from "..";
 
 const triangles = (g?: BufferGeometry) => (g ? g.index!.count / 3 : 0);

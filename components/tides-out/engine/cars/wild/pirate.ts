@@ -20,7 +20,7 @@ import {
   type At,
   type Tint,
 } from "../../models/kit";
-import type { CarModel, CarSpec } from "../spec";
+import type { CarModel, CarSpec } from "../kinds";
 import { BACKWARDS, both, CarSculpt, FORWARDS, plate } from "./shape";
 
 /** A galleon off a very small ocean, on the wheels of a very big cart. */

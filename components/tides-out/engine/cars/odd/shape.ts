@@ -20,7 +20,7 @@ import {
   type Finish,
   type Tint,
 } from "../../models/kit";
-import { PAINT, type CarModel } from "../spec";
+import { PAINT, type CarModel } from "../kinds";
 
 /** What the odd cars are made with, on top of the kit: smooth bodies, wheel
  *  arches, cockpits, and a finish that leaves the player's paint alone. */

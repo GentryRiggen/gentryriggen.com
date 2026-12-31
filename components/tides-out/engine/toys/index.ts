@@ -1,4 +1,4 @@
-import type { BuildFun, BuildToys } from "./spec";
+import type { BuildFun, BuildToys } from "./kinds";
 import {
   barrel,
   cone,
@@ -26,7 +26,7 @@ import {
 import { arch, cannon, goal, hoop, lanes, trampoline } from "./stunts";
 import { box, jobboard, sign, ufo } from "./wonders";
 
-export type { ToyModel } from "./spec";
+export type { ToyModel } from "./kinds";
 
 export const buildToy: BuildToys = {
   pin,

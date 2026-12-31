@@ -20,7 +20,7 @@ import {
   type Tint,
 } from "../models/kit";
 import { glowing, PAINT, part, slab, solid } from "./finish";
-import type { BuildBack, PartModel } from "./spec";
+import type { BuildBack, PartModel } from "./kinds";
 
 /** What goes on the back of a car: it stands at 0, 0, 0 and the car's nose is
  *  along +x. The player sees all of them from behind and above. */

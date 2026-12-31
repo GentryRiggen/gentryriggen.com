@@ -17,7 +17,7 @@ import {
   type At,
   type Tint,
 } from "../../models/kit";
-import { PAINT } from "../spec";
+import { PAINT } from "../kinds";
 
 /** What the wild cars are put together from, on top of the models' kit. */
 

@@ -11,7 +11,7 @@ import {
   metal,
   type At,
 } from "../../models/kit";
-import { PAINT, type CarModel, type CarSpec } from "../spec";
+import { PAINT, type CarModel, type CarSpec } from "../kinds";
 import {
   BACKWARDS,
   both,

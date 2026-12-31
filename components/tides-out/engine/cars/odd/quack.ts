@@ -11,7 +11,7 @@ import {
   smooth,
   type At,
 } from "../../models/kit";
-import type { CarSpec } from "../spec";
+import type { CarSpec } from "../kinds";
 import {
   arch,
   axles,

@@ -15,7 +15,7 @@ import {
   type Tint,
 } from "../../models/kit";
 import { Color } from "three";
-import type { CarSpec } from "../spec";
+import type { CarSpec } from "../kinds";
 import {
   arch,
   axles,

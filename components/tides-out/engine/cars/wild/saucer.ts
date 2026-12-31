@@ -11,7 +11,7 @@ import {
   sheet,
   type At,
 } from "../../models/kit";
-import type { CarModel, CarSpec } from "../spec";
+import type { CarModel, CarSpec } from "../kinds";
 import { BACKWARDS, both, bowl, CarSculpt, steer } from "./shape";
 
 /** A flying saucer, flown at last by somebody sensible. */

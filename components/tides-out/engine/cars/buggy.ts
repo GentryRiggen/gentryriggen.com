@@ -11,7 +11,7 @@ import {
 } from "three";
 import { Painter } from "@/components/shipwreck/bath/paint";
 import type { Model } from "../models";
-import { PAINT, type At, type CarModel, type CarSpec } from "./spec";
+import { PAINT, type At, type CarModel, type CarSpec } from "./kinds";
 
 /** The beach buggy: the one that has been here from the start. */
 

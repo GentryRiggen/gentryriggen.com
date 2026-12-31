@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color } from "three";
-import { PAINT } from "../cars/spec";
+import { PAINT } from "../cars/kinds";
 import { Sculpt, smooth, type At, type Finish } from "../models/kit";
 
 export { PAINT };

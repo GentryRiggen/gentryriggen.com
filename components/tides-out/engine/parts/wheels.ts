@@ -17,7 +17,7 @@ import {
   type Tint,
 } from "../models/kit";
 import { glowing, PAINT, part, slab, solid } from "./finish";
-import type { BuildWheel, PartModel } from "./spec";
+import type { BuildWheel, PartModel } from "./kinds";
 
 /**
  * Wheels: the axle along z, radius 1, z from -0.5 to 0.5, the same from both

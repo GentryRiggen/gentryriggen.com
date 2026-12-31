@@ -24,7 +24,7 @@ import {
   type Tint,
 } from "../models/kit";
 import { glowing, PAINT, part, slab } from "./finish";
-import type { BuildNose, PartModel } from "./spec";
+import type { BuildNose, PartModel } from "./kinds";
 
 /** What bolts on the front of a car: its mount is at 0, 0, 0 and it sticks
  *  out along +x, about 6 wide. */

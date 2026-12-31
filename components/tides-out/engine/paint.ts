@@ -7,7 +7,7 @@ import {
 } from "three";
 import type { FinishId, PatternId } from "@/lib/tides-out/cars";
 import { FINISH_IDS, PATTERN_IDS } from "@/lib/tides-out/cars";
-import { PAINT } from "./cars/spec";
+import { PAINT } from "./cars/kinds";
 
 /**
  * Paint: a car is one shape, and which bits of it are bodywork, trim and

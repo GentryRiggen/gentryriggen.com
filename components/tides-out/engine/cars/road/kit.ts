@@ -20,7 +20,7 @@ import {
   type At,
   type Tint,
 } from "../../models/kit";
-import { PAINT } from "../spec";
+import { PAINT } from "../kinds";
 
 /** What the road cars are pressed, welded and bolted together from. */
 

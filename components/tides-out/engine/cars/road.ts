@@ -5,7 +5,7 @@ import { ICECREAM } from "./road/icecream";
 import { MONSTER } from "./road/monster";
 import { POLICE } from "./road/police";
 import { RACER } from "./road/racer";
-import type { CarSpec } from "./spec";
+import type { CarSpec } from "./kinds";
 
 /** Cars you might meet on a road. */
 export const ROAD_CARS: Readonly<Record<string, CarSpec>> = {

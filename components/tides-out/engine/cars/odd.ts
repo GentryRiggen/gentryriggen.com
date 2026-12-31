@@ -4,7 +4,7 @@ import { hotdog } from "./odd/hotdog";
 import { quack } from "./odd/quack";
 import { rover } from "./odd/rover";
 import { shark } from "./odd/shark";
-import type { CarSpec } from "./spec";
+import type { CarSpec } from "./kinds";
 
 /** Diggers, beasts, bathtubs. */
 export const ODD_CARS: Readonly<Record<string, CarSpec>> = {

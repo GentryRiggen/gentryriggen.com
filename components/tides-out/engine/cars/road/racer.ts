@@ -1,5 +1,5 @@
 import { crease, drum, hoop, lathe, limb, type At } from "../../models/kit";
-import type { CarModel, CarSpec } from "../spec";
+import type { CarModel, CarSpec } from "../kinds";
 import {
   CarSculpt,
   chip,

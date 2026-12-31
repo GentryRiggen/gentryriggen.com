@@ -9,7 +9,7 @@ import {
 import { TOYS } from "@/lib/tides-out/toys";
 import type { ToyId } from "@/lib/tides-out/cars";
 import { bend, crease, Sculpt, type At, type Finish } from "../models/kit";
-import type { ToyModel } from "./spec";
+import type { ToyModel } from "./kinds";
 
 /** Shapes the toys and the stunt things share: cheap, thick and round-edged. */
 

@@ -23,7 +23,7 @@ import {
   type Tint,
 } from "../models/kit";
 import { glowing, slab, solid } from "./finish";
-import type { BuildWho, PartModel } from "./spec";
+import type { BuildWho, PartModel } from "./kinds";
 
 /** Who drives: the first four, and four more the same size in the same seat.
  *  The seat is at 0, the steering wheel about 1.6 ahead of it and 1.5 up;

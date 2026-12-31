@@ -1,5 +1,5 @@
 import { Color } from "three";
-import { PAINT } from "../spec";
+import { PAINT } from "../kinds";
 import { WILD_CARS } from "../wild";
 
 const paints = Object.values(PAINT).map((x) => new Color(x));

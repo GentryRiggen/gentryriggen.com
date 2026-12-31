@@ -9,7 +9,7 @@ import {
   patchy,
   type At,
 } from "../../models/kit";
-import type { CarModel, CarSpec } from "../spec";
+import type { CarModel, CarSpec } from "../kinds";
 import {
   BACKWARDS,
   both,
