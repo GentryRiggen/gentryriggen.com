@@ -124,6 +124,8 @@ export interface Play {
   happenBag: HappeningId[];
   /** She is no ordinary car at the moment. */
   wonky: boolean;
+  /** Her car has a wheel to steal: the picture says. */
+  isWheeled: boolean;
   roll: Dice;
 }
 

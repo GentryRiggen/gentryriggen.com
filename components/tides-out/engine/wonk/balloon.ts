@@ -58,7 +58,7 @@ export const balloon: MakeWonk = (_stock, { specks, car }) => {
         // Bobbing about on a string that isn't there.
         put.roll = 0.13 * Math.sin(t * 1.3) * fill;
         put.pitch = 0.1 * Math.sin(t * 1.7 + 1) * fill + 0.25 * pulse;
-        put.up = 1.6 * fill;
+        put.up = 2 * fill;
       } else if (mode === WHIZZ) {
         put.roll = spin * 1.15;
         put.pitch = 0.5 * Math.sin(spin * 0.8);
@@ -96,17 +96,21 @@ export const balloon: MakeWonk = (_stock, { specks, car }) => {
       root.scale.copy(body.scale);
       belly.visible = fat > 0.03;
       const long = car.reach;
-      belly.position.set(0, 2.1 + 0.55 * fat, 0);
+      // All belly: it hangs low, and whoever drives looks out over the top.
+      const high = car.tall * (0.14 + 0.44 * fat);
+      belly.position.set(0, car.tall * 0.56 - high * 0.94, 0);
       belly.scale.set(
-        long * (0.42 + 0.24 * fat),
-        car.tall * (0.2 + 0.52 * fat),
-        long * (0.3 + 0.52 * fat)
+        (long * (0.4 + 0.3 * fat)) / R,
+        high / R,
+        (long * (0.3 + 0.5 * fat)) / R
       );
     },
     dispose: () => g.dispose(),
   };
 };
 const AT = new Vector3();
+/** Drawn about as big as it will be, so that patterns fit it as they do her. */
+const R = 4.4;
 
 /** A round belly with a seam of the trim's colour, and the end you tie. */
 function skin(): BufferGeometry {
@@ -120,7 +124,11 @@ function skin(): BufferGeometry {
   };
   const parts = [
     { g: new SphereGeometry(1, 36, 24), paint: () => 1 },
-    { g: new TorusGeometry(1.002, 0.035, 8, 40), paint: () => 2 },
+    { g: new TorusGeometry(1.002, 0.03, 8, 40), paint: () => 2 },
+    {
+      g: new TorusGeometry(1.002, 0.03, 8, 40).rotateX(Math.PI / 2),
+      paint: () => 2,
+    },
     {
       g: new CylinderGeometry(0.05, 0.14, 0.2, 10)
         .rotateZ(Math.PI / 2)
@@ -136,6 +144,7 @@ function skin(): BufferGeometry {
   ];
   const paints = parts.map((q) => mark(q.g, q.paint));
   const g = join(parts.map((q) => ({ g: q.g })));
+  g.scale(R, R, R);
   const all = new Float32Array(g.getAttribute("position").count);
   let k = 0;
   for (const p of paints) {

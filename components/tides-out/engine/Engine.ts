@@ -1085,6 +1085,7 @@ export class Engine {
   /** Whoever is about, and one corner down without its wheel. */
   private happen(d: Drive, dt: number): void {
     const { happenings, car, stage, session: s } = this;
+    if (s.play) s.play.isWheeled = car.tyres !== null;
     happenings.update(dt, stage === "drive" ? s.play : null, d);
     if (car.lost !== happenings.lost) car.thump(0.8);
     car.lost = happenings.lost;
@@ -1267,6 +1268,8 @@ export class Engine {
       AT.set(d.x + c * 12, y + 3.4 + held * 0.6, d.z + si * 12);
       if (!this.isCalm) fov += 11 * Math.min(1.6, pace / 60) ** 2;
       quick = d.isAir ? 6 : 10;
+      // A spring throws her up faster than that.
+      if (s.wonk) quick += Math.min(9, Math.abs(d.vy) / 9);
     }
     const k = this.isCut ? 1 : ease(quick, dt);
     this.isCut = false;

@@ -220,8 +220,8 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
   thief: {
     start(h, s, tell) {
       const { d, w } = s;
-      if (s.p.wonky || d.isAir) return false;
-      const at = from(d, 3, 7 * s.size);
+      if (s.p.wonky || !s.p.isWheeled || d.isAir) return false;
+      const at = from(d, 14, 6 * s.size);
       if (!w.isFree(at.x, at.z, 3)) return false;
       const y = w.ground(at.x, at.z);
       const g = { yaw: d.yaw, vx: d.vx, vz: d.vz, y, legs: 1 };
@@ -235,7 +235,7 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
     },
     step(h, s, tell) {
       const [g, wheel] = h.cast;
-      const { d, w, p } = s;
+      const { d, w } = s;
       if (h.n.back) {
         // Home it bowls by itself, and on it goes.
         h.n.back += STEP;
@@ -254,29 +254,31 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
         else g.pitch += 9 * STEP;
         return h.n.back > 3;
       }
-      const isNew = h.n.aimT === undefined || h.t > h.n.aimT;
-      if (isNew) {
-        // Just out of reach, zigzagging.
-        const a =
-          Math.atan2(g.z - d.z, g.x - d.x) * (h.t > 1 ? 1 : 0) +
-          (h.t > 1 ? 0 : d.yaw) +
-          (p.roll() - 0.5) * 1.7;
-        h.n.ax = g.x + Math.cos(a) * 60;
-        h.n.az = g.z + Math.sin(a) * 60;
-        h.n.aimT = h.t + 0.9 + p.roll();
-        if (h.t > 1.5) tell("giggle", g);
-      }
-      const near = smooth(70, 14, far(g, d));
-      // Quick, but he has a wheel to carry.
-      const pace = (26 + 24 * near) * (1 - 0.45 * smooth(9, 20, h.t));
-      trot(g, s, { x: h.n.ax, z: h.n.az }, pace, h.t, 17);
+      // In front of her, zigzagging, just out of reach.
+      const l = far(g, d);
+      const fast = paceOf(d) > 8;
+      const ahead = fast
+        ? Math.atan2(d.vz, d.vx)
+        : Math.atan2(g.z - d.z, g.x - d.x);
+      const a = ahead + 0.75 * Math.sin(h.t * 1.9);
+      const to = {
+        x: (fast ? d.x : g.x) + Math.cos(a) * 58,
+        z: (fast ? d.z : g.z) + Math.sin(a) * 58,
+      };
+      if (Math.floor(h.t / 1.7) !== Math.floor((h.t - STEP) / 1.7))
+        tell("giggle", g);
+      // He has a wheel to carry, though, and gets out of puff.
+      const puffed = smooth(7, 17, h.t);
+      const pace =
+        clamp(paceOf(d) + (34 - l) * 1.6, 24, 92) * (1 - 0.5 * puffed);
+      trot(g, s, to, pace, h.t, 17);
       wheel.x = g.x;
       wheel.z = g.z;
       wheel.y = g.y + 5.6 * g.size + 0.4 * Math.sin(h.t * 22);
       wheel.yaw = g.yaw;
       wheel.roll = Math.PI / 2 + 0.2 * Math.sin(h.t * 11);
-      const isGone = far(g, d) > 170;
-      if ((h.t > 1.2 && isHit(g, s, 1.5)) || h.t > 24 || isGone) {
+      const isGone = l > 170;
+      if ((h.t > 2.5 && isHit(g, s, 1.5)) || h.t > 24 || isGone) {
         boot(g, d, 34);
         h.n.back = STEP;
         if (isGone) {
@@ -429,9 +431,9 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
     start(h, s, tell) {
       const { d, w, p } = s;
       const side = p.roll() < 0.5 ? -1 : 1;
-      const at = from(d, 115, side * 45);
+      const at = from(d, 125, side * 78);
       if (Math.hypot(at.x, at.z) > 930) return false;
-      const to = from(d, 45, side * -10);
+      const to = from(d, 95, side * -10);
       const yaw = Math.atan2(to.z - at.z, to.x - at.x);
       h.cast = [
         actor("duck", at.x, at.z, {
@@ -527,10 +529,14 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
         return h.t > 20;
       }
       const t = h.t - n.on;
-      // The parachute comes down over there, on its own.
-      chute.y += (w.ground(chute.x, chute.z) - 5 - chute.y) * ease(1.6, STEP);
-      chute.roll = Math.min(1.2, t);
-      chute.size = smooth(1.6, 0.9, t);
+      // Off blows the parachute, on its own.
+      if (t < 1) {
+        chute.x += (d.vx * 0.8 - Math.sin(d.yaw) * 44) * STEP;
+        chute.z += (d.vz * 0.8 + Math.cos(d.yaw) * 44) * STEP;
+        chute.y += 22 * STEP;
+      }
+      chute.roll = -Math.min(1.2, t * 1.6);
+      chute.size = smooth(1, 0.5, t);
       c.roll = 0.05 * Math.sin(h.t * 6);
       if (Math.floor(t / 4.5) !== Math.floor((t - STEP) / 4.5)) tell("moo", d);
       const isShaken = driven.some(
@@ -743,10 +749,18 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
       if (t < 13) {
         q.legs = 1;
         n.rest = Math.max(0, (n.rest ?? 0) - STEP);
-        const l = far(q, d);
+        // Alongside, where she can see it; and every so often, a lunge.
+        n.side ??=
+          -Math.sin(d.yaw) * (q.x - d.x) + Math.cos(d.yaw) * (q.z - d.z) < 0
+            ? -1
+            : 1;
+        const isLunge = n.rest <= 0 && t % 3.6 > 2.2;
+        const to = from(d, isLunge ? 9 : 5, isLunge ? 0 : n.side * 17);
         const pace =
-          n.rest > 0 ? 8 : clamp(paceOf(d) * 0.9 + (l - 22) * 0.9, 26, 105);
-        trot(q, s, { x: d.x - d.vx * 0.1, z: d.z - d.vz * 0.1 }, pace, t, 11);
+          n.rest > 0
+            ? paceOf(d) * 0.7
+            : clamp(paceOf(d) + (far(q, to) - 4) * 1.4, 14, 110);
+        trot(q, s, to, pace, t, 11);
         q.pitch = 0.16 * Math.sin(t * 11);
         if (Math.floor(t / 0.57) !== Math.floor((t - STEP) / 0.57))
           tell("gallop", q);
@@ -861,7 +875,7 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
     start(h, s, tell) {
       const { d, w } = s;
       if (paceOf(d) < 20 || d.isAir) return false;
-      const at = from(d, -40, 0);
+      const at = from(d, -20, 10);
       const y = w.ground(at.x, at.z);
       h.cast = [
         actor("board", at.x, at.z, { y, yaw: d.yaw }),
@@ -875,7 +889,7 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
       const [board, g] = h.cast;
       const { d, w, size } = s;
       const { n, t } = h;
-      const long = 24 + 8 * size;
+      const long = 8 + 6 * size;
       if (
         n.rope &&
         (t > 19 || (t > 3 && paceOf(d) < 4) || far(board, d) > 90)
@@ -886,7 +900,7 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
       }
       if (n.rope) {
         // Swinging from side to side, wide on the corners.
-        const back = from(d, -long, 11 * Math.sin(t * 1.5));
+        const back = from(d, -long, 11 * Math.sin(t * 1.3));
         const k = ease(5, STEP);
         const [x, z] = [board.x, board.z];
         board.x += (back.x - board.x) * k + d.vx * STEP * 0.6;
@@ -919,7 +933,7 @@ const RULES: Readonly<Record<HappeningId, Rule>> = {
       const high = board.y - floor;
       if (high > 6 && !n.high) tell("yahoo", g);
       n.high = high > 6 ? 1 : high < 1 ? 0 : (n.high ?? 0);
-      board.roll = n.rope ? 0.35 * Math.cos(t * 1.5) : board.roll * 0.96;
+      board.roll = n.rope ? 0.35 * Math.cos(t * 1.3) : board.roll * 0.96;
       board.pitch = clamp(board.vy * 0.015, -0.4, 0.5);
       g.x = board.x;
       g.z = board.z;
@@ -1075,5 +1089,11 @@ const teller =
 /** What `play` starts with. */
 export const newHappen = (): Pick<
   Play,
-  "happen" | "happenT" | "happenBag" | "wonky"
-> => ({ happen: null, happenT: FIRST, happenBag: [], wonky: false });
+  "happen" | "happenT" | "happenBag" | "wonky" | "isWheeled"
+> => ({
+  happen: null,
+  happenT: FIRST,
+  happenBag: [],
+  wonky: false,
+  isWheeled: true,
+});
