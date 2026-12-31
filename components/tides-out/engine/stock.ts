@@ -13,6 +13,8 @@ export class Stock {
   /** x, z of the buggy and how fast: weed leans away from her. */
   readonly car = { value: new Vector3() };
   readonly time = { value: 0 };
+  /** The sand where she is, for whatever is made of it. */
+  readonly sand = new Color(0xe0bf8c);
   readonly dull = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.82,

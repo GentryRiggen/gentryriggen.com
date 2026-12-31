@@ -46,6 +46,8 @@ export interface WonkPose {
   sx: number;
   sy: number;
   sz: number;
+  /** The camera this much further off and up, for something big. */
+  back: number;
   /** Keep this much under her in the picture too: whoever is running about
    *  down there, waiting to catch her. */
   below: number;

@@ -559,6 +559,7 @@ export class Engine {
     this.camera.getWorldDirection(WAY);
     this.stock.car.value.set(d.x, d.z, Math.min(1.4, paceOf(d) / 40 + 0.3));
     this.stock.time.value = this.t;
+    this.stock.sand.copy(view.mood.sandHigh);
     if (this.awake >= 0) this.awake += dt;
     view.update(
       dt,
@@ -582,7 +583,7 @@ export class Engine {
       if (this.wonky.hasWheels)
         this.tracks.update(d, paceOf(d), world.ground, dt);
       this.kick(d, dt);
-      if (d.downT < 0 && (paceOf(d) > 12 || d.ride))
+      if (this.wonky.hasBody && d.downT < 0 && (paceOf(d) > 12 || d.ride))
         puff(
           this.specks,
           this.worn.trail,
@@ -1265,9 +1266,9 @@ export class Engine {
       let far = (26 + tall * 12) * (1 + 0.14 * Math.min(1.5, pace / 55)) * big;
       let up = (11.5 + tall * 5) * big;
       const held = this.wonky.up;
-      const { below } = this.wonky;
-      far += held * 0.75 + below * 0.7;
-      up += held * 0.45 + below * 0.1;
+      const { back, below } = this.wonky;
+      far += held * 0.75 + back + below * 0.7;
+      up += held * 0.45 + back * 0.62 + below * 0.1;
       if (run?.kind === "wave") {
         // Not inside the wave: nearer and higher as it comes.
         const room = clamp(d.x - run.waveX - 12, 6, far);

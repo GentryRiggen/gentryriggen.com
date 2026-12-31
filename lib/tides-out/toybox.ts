@@ -9,7 +9,14 @@ import { TOYS } from "./toys";
  * them costs nothing. Dominoes fall by the clock, one into the next.
  */
 export type SetKind =
-  "pile" | "lanes" | "dominoes" | "goal" | "scatter" | "rain";
+  | "pile"
+  | "lanes"
+  | "dominoes"
+  | "goal"
+  | "scatter"
+  | "rain"
+  /** Whatever a wonky car threw away: left where it falls. */
+  | "flung";
 
 export interface ToyPut {
   toy: ToyId;
@@ -48,6 +55,8 @@ export interface Toy {
   still: number;
   /** A domino: how far over it is (radians), or -1 while it stands. */
   fall: number;
+  /** Drawn this many times its size: smaller while it is stuck to a car. */
+  size?: number;
   home: { x: number; y: number; z: number; yaw: number };
 }
 export interface LiveSet {
@@ -58,6 +67,8 @@ export interface LiveSet {
   isTold: boolean;
   /** How many dominoes have gone. */
   down: number;
+  /** All of them, while a magnet has some. */
+  all?: readonly Toy[];
 }
 
 export type ToyEvent =
@@ -141,7 +152,8 @@ export function stood(id: ToyId, home: Toy["home"]): Toy {
 
 /** Everything back where it was. */
 export function restore(s: LiveSet): void {
-  s.toys = s.toys.map((t) => stood(t.id, t.home));
+  s.toys = (s.all ?? s.toys).map((t) => stood(t.id, t.home));
+  s.all = undefined;
   s.t = -1;
   s.isTold = false;
   s.down = 0;
@@ -184,6 +196,51 @@ function wakeAbove(list: readonly Toy[], under: Toy): void {
     wake(t);
     wakeAbove(list, t);
   }
+}
+
+/** Out of its set and into somebody else's hands, till all is stood up again:
+ *  what stood on it falls, and nobody is counting any more. */
+export function take(s: LiveSet, t: Toy): void {
+  s.all ??= [...s.toys];
+  s.toys = s.toys.filter((o) => o !== t);
+  s.isTold = true;
+  if (s.t < 0) s.t = 0;
+  wakeAbove(s.toys, t);
+}
+
+/** Everything within `r` is thrown: `way` says how, or null, not that one. */
+export function swat(
+  sets: readonly LiveSet[],
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  way: (t: Toy, far: number) => readonly [number, number, number] | null
+): number {
+  let n = 0;
+  for (const s of sets) {
+    const { plan } = s;
+    const isLoose = plan.kind === "rain" || plan.kind === "flung" || s.t >= 0;
+    if (!isLoose && Math.hypot(plan.x - x, plan.z - z) > plan.r + r) continue;
+    for (const t of s.toys) {
+      const dx = t.x - x;
+      const dz = t.z - z;
+      if (Math.abs(dx) > r || Math.abs(dz) > r) continue;
+      if (Math.abs(t.y - y) > r + 4) continue;
+      const far = Math.hypot(dx, dz);
+      const v = far > r ? null : way(t, far);
+      if (!v) continue;
+      const wasAsleep = !t.isAwake;
+      wake(t);
+      if (wasAsleep) wakeAbove(s.toys, t);
+      if (s.t < 0) s.t = 0;
+      [t.vx, t.vy, t.vz] = v;
+      t.wx += v[2] * 0.12;
+      t.wz -= v[0] * 0.12;
+      n += 1;
+    }
+  }
+  return n;
 }
 
 function hit(t: Toy, p: Pusher, nx: number, ny: number, nz: number): number {
@@ -486,7 +543,7 @@ function tellScore(s: LiveSet, isBusy: boolean, events: ToyEvent[]): void {
 
 /** Time to stand it all up again: nobody near, and it has been a while. */
 export function isTired(s: LiveSet, x: number, z: number): boolean {
-  if (s.t < 0) return false;
+  if (s.t < 0 || s.plan.kind === "flung") return false;
   const far = Math.hypot(x - s.plan.x, z - s.plan.z);
   const isGame = s.plan.kind === "lanes" || s.plan.kind === "goal";
   if (isGame) return s.isTold && s.t > 4 && far > 48;

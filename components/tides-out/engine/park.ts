@@ -216,16 +216,24 @@ export class Park {
           for (const s of this.toys[id]) s.farFromHere();
       for (const s of p.sets) {
         const far = Math.hypot(s.plan.x - eye.x, s.plan.z - eye.z);
-        if (far > FAR_TOY + s.plan.r && s.plan.kind !== "rain") continue;
+        if (
+          far > FAR_TOY + s.plan.r &&
+          s.plan.kind !== "rain" &&
+          s.plan.kind !== "flung"
+        )
+          continue;
         for (const o of s.toys) {
           const ax = o.x - eye.x;
           const az = o.z - eye.z;
           const off = Math.hypot(ax, az);
           if (off < 140 !== isNear || off > FAR_TOY) continue;
           if (off > 40 && ax * way.x + az * way.z < 0.3 * off) continue;
-          for (const m of this.toys[o.id]) m.putQ(o.x, o.y, o.z, o.q);
+          for (const m of this.toys[o.id]) m.putQ(o.x, o.y, o.z, o.q, o.size);
         }
       }
+      if (isNear)
+        for (const { toy: o } of p.held)
+          for (const m of this.toys[o.id]) m.putQ(o.x, o.y, o.z, o.q, o.size);
     }
     for (const id of TOY_IDS) for (const s of this.toys[id]) s.done();
 

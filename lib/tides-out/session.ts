@@ -615,7 +615,13 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
       e.kind !== "wonk" && e.kind !== "wonkon" && e.kind !== "wonkoff"
   );
   if (run?.phase === "over") return events;
-  collect(s, stats, events);
+  collect(
+    s,
+    s.wonk?.id === "magnet"
+      ? { ...stats, reach: Math.max(34, stats.reach) }
+      : stats,
+    events
+  );
   if (!isWaiting) ping(s, input.isPing === true, events);
   if (!run) {
     if (!w.isCanyon) roam(s, events);
