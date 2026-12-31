@@ -95,7 +95,8 @@ describe.each(VALLEY_IDS)("%s", (id) => {
       expect([find.id, shownOf(field, find)]).toEqual([find.id, 0]);
       const over = heightAt(field, find.x, find.z) - (find.y + find.r * 0.7);
       expect(over).toBeGreaterThan(0.4);
-      expect(over).toBeLessThan(4);
+      // Three swipes of the spade, no more.
+      expect(over).toBeLessThan(5.1);
       expect(valley.shape(find.x, find.z).bed).toBeLessThan(find.y);
     }
   });

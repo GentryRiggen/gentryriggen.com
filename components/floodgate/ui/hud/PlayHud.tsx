@@ -119,7 +119,7 @@ export default function PlayHud({
             type="button"
             data-testid="valley-sheet-open"
             onClick={onSheet}
-            className="pointer-events-auto flex max-w-[min(34rem,70vw)] cursor-pointer flex-col items-center gap-2 pt-2 fg-phone:min-h-11 fg-phone:gap-1 fg-phone:pt-0 text-center text-balance"
+            className="pointer-events-auto flex max-w-[min(34rem,70vw)] fg-phone:max-w-[calc(100vw-8.5rem)] cursor-pointer flex-col items-center gap-2 pt-2 fg-phone:min-h-11 fg-phone:gap-1 fg-phone:pt-0 text-center text-balance"
           >
             <span className={`${TYPE.line} ${LEGIBLE}`} data-testid="dare-ask">
               {dare.ask}
@@ -207,6 +207,8 @@ export default function PlayHud({
         className={`absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 fg-phone:gap-2 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
         {words}
+        {/* A tall phone is too narrow for words between the two thumbs. */}
+        {isPhone && !isBusy && <div className="hidden h-13 portrait:block" />}
         {(!isPhone || isOver) && bar}
       </div>
     </div>

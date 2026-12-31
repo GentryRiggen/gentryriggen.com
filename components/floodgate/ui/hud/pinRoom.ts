@@ -4,7 +4,7 @@ export interface Room {
   right: number;
   top: number;
   bottom: number;
-  /** Controls in the corners of a phone, with room for half a pin round them. */
+  /** Words, and the corners of a phone: with room for half a pin round them. */
   boxes: { left: number; right: number; top: number; bottom: number }[];
 }
 
@@ -16,6 +16,13 @@ export const NO_ROOM: Room = {
   boxes: [],
 };
 
+const grown = (b: DOMRect, by: number) => ({
+  left: b.left - by,
+  right: b.right + by,
+  top: b.top - by,
+  bottom: b.bottom + by,
+});
+
 /**
  * Read from the page. On an iPad the strips are walls: pins wait beside them.
  * On a phone the controls sit in corners, and only the corners are taken.
@@ -25,6 +32,14 @@ export function measureRoom(root: HTMLElement, isPhone: boolean): Room {
   const parts = Array.from(
     root.parentElement?.querySelectorAll<HTMLElement>("[data-fades]") ?? []
   ).map((part) => part.getBoundingClientRect());
+  // Only for screen readers it is a dot, and in nobody's way.
+  const said = Array.from(
+    root.parentElement?.querySelectorAll<HTMLElement>(
+      '[data-testid="words"]'
+    ) ?? []
+  )
+    .map((node) => node.getBoundingClientRect())
+    .filter((b) => b.width > 20);
   if (isPhone) {
     const safe = getComputedStyle(root);
     const half = 16;
@@ -39,13 +54,9 @@ export function measureRoom(root: HTMLElement, isPhone: boolean): Room {
       bottom: all.height - Math.max(side, parseFloat(safe.paddingBottom)),
       boxes: [
         ...parts,
+        ...said,
         ...Array.from(tops).map((node) => node.getBoundingClientRect()),
-      ].map((b) => ({
-        left: b.left - half,
-        right: b.right + half,
-        top: b.top - half,
-        bottom: b.bottom + half,
-      })),
+      ].map((b) => grown(b, half)),
     };
   }
   const room: Room = {
@@ -53,7 +64,7 @@ export function measureRoom(root: HTMLElement, isPhone: boolean): Room {
     right: all.width - 30,
     top: 74,
     bottom: all.height - 34,
-    boxes: [],
+    boxes: said.map((b) => grown(b, 22)),
   };
   for (const b of parts) {
     if (b.left < all.width / 2) room.left = Math.max(room.left, b.right + 32);
