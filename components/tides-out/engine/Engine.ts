@@ -544,8 +544,8 @@ export class Engine {
     this.slow = this.quick > 0.023 ? this.slow + dt : 0;
     if (this.slow < 1.6 || this.ratio <= 0.8) return;
     this.slow = 0;
-    if (this.post && this.ratio < 1.35) {
-      // Sharp comes before shiny.
+    if (this.post && (this.ratio < 1.35 || this.quick > 0.04)) {
+      // Sharp comes before shiny; far too slow, and it goes at once.
       this.post.dispose();
       this.post = null;
     } else this.ratio = Math.max(0.8, this.ratio * 0.85);

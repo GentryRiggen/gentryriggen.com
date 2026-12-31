@@ -809,7 +809,7 @@ export default function TidesOut() {
         </div>
 
         {/* What is said, along the bottom, where only sand is. On a tall
-            phone the thumbs are there, so it goes over them. */}
+            screen the thumbs are there, so it goes over them. */}
         <div
           className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
         >
@@ -830,7 +830,7 @@ export default function TidesOut() {
             data-testid="words"
             className={
               words && !card && !ended && !page
-                ? "mb-64 max-w-[26rem] rounded-2xl bg-[#0c2b34]/85 px-5 py-2.5 text-center text-xl leading-snug font-bold text-balance text-[#fff3dc] shadow-[0_3px_14px_rgba(6,20,26,.35)] sm:mb-5 sm:max-w-[34rem] sm:text-2xl short:mb-1 short:max-w-[24rem] short:text-lg"
+                ? "mb-64 max-w-[26rem] rounded-2xl bg-[#0c2b34]/85 px-5 py-2.5 text-center text-xl leading-snug font-bold text-balance text-[#fff3dc] shadow-[0_3px_14px_rgba(6,20,26,.35)] sm:max-w-[34rem] landscape:mb-5 sm:text-2xl short:mb-1 short:max-w-[24rem] short:text-lg"
                 : "sr-only"
             }
           >
@@ -843,7 +843,7 @@ export default function TidesOut() {
             key={shout.n}
             aria-hidden="true"
             data-testid="shout"
-            className="to-shout pointer-events-none absolute inset-x-0 top-[17%] flex flex-col items-center text-center"
+            className="to-shout pointer-events-none absolute inset-x-0 top-[31%] sm:top-[17%] short:top-[24%] flex flex-col items-center text-center"
           >
             <span
               className={`${DISPLAY} px-6 text-5xl leading-none text-[#fff3dc] drop-shadow-[0_4px_10px_rgba(6,20,26,.4)] [-webkit-text-stroke:7px_#12343b] [paint-order:stroke_fill] sm:text-6xl short:text-4xl`}

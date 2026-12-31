@@ -60,11 +60,14 @@ test("pull the plug, do a job, keep the stars", async ({ page }) => {
   );
   await page.keyboard.down("ArrowUp");
   await expect
-    .poll(() =>
-      page.evaluate(
-        (x) => Math.abs(window.__tidesOut!.engine()!.session.drive.x - x),
-        from
-      )
+    .poll(
+      () =>
+        page.evaluate(
+          (x) => Math.abs(window.__tidesOut!.engine()!.session.drive.x - x),
+          from
+        ),
+      // A frame or two a second, drawn in software.
+      { timeout: 30_000 }
     )
     .toBeGreaterThan(8);
   await page.keyboard.up("ArrowUp");

@@ -3,14 +3,15 @@ import { FUN_IDS, TOY_IDS } from "@/lib/tides-out/cars";
 import type { BufferGeometry } from "three";
 import { buildFun, buildToy, type ToyModel } from "..";
 
-/** Only what the game draws, all of it a number. */
+/** Only what the game draws (`shine` where there is bare metal), all of it a
+ *  number. */
 function check(g: BufferGeometry): number {
-  expect(Object.keys(g.attributes).sort()).toEqual([
-    "color",
-    "normal",
-    "position",
-  ]);
-  for (const name of ["position", "normal", "color"])
+  expect(
+    Object.keys(g.attributes)
+      .filter((n) => n !== "shine")
+      .sort()
+  ).toEqual(["color", "normal", "position"]);
+  for (const name of Object.keys(g.attributes))
     expect(g.getAttribute(name).array.every(Number.isFinite)).toBe(true);
   g.computeBoundingBox();
   return g.index!.count / 3;
