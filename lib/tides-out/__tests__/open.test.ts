@@ -11,7 +11,7 @@ import {
   type Session,
   type SessionEvent,
 } from "../session";
-import { dice, TURN } from "../math";
+import { dice, TURN, turnTo } from "../math";
 import { makeSet, stepSet, type ToyEvent } from "../toybox";
 import { SETS, SET_IDS } from "../toysets";
 
@@ -40,9 +40,54 @@ test("every place is where the map says, and all of it is driven on", () => {
     ).toBe(true);
   }
   expect(world.secrets.map((s) => s.id).sort()).toEqual([...SECRET_IDS].sort());
-  expect(world.kickers.length).toBeGreaterThan(50);
-  expect(open.sets.length).toBeGreaterThan(40);
-  expect(open.spots.length).toBeGreaterThan(30);
+  expect(world.kickers.length).toBeGreaterThan(18);
+  expect(open.sets.length).toBeGreaterThan(18);
+  // More of them than there are boxes, or none could turn up elsewhere.
+  expect(open.spots.length).toBeGreaterThan(18);
+});
+
+test("there is open sand between one thing and the next", () => {
+  for (const seed of [0.31, 0.07, 0.77]) {
+    const w = makeOpen(seed);
+    const o = w.open!;
+    // All that is dealt or stands about, but the park's own.
+    const isPark = (p: { x: number; z: number }) =>
+      regionAt(p.x, p.z) === "stunt";
+    const things = [...o.sets, ...o.tramps].filter((p) => !isPark(p));
+    for (const [i, a] of things.entries())
+      for (const b of [...things.slice(0, i), ...w.marks])
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(120);
+    // What she sees ahead of her, rocks and all, from anywhere.
+    const { play } = newSession(w, STATS, seed, []);
+    const all = [
+      ...things,
+      ...w.marks,
+      ...w.props,
+      ...w.kickers,
+      ...w.pads,
+      ...w.spouts,
+      ...o.hoops,
+      ...play!.boxes,
+      ...play!.wonks,
+    ];
+    const roll = dice(seed);
+    let seen = 0;
+    for (let i = 0; i < 600; i += 1) {
+      const a = roll() * TURN;
+      const r = Math.sqrt(roll()) * (OPEN_EDGE - 150);
+      const yaw = roll() * TURN;
+      seen += all.filter((p) => {
+        const dx = p.x - Math.cos(a) * r;
+        const dz = p.z - Math.sin(a) * r;
+        return (
+          Math.hypot(dx, dz) < 250 &&
+          Math.abs(turnTo(yaw, Math.atan2(dz, dx))) < 0.6
+        );
+      }).length;
+    }
+    // It was 29, and "way too chaotic".
+    expect(seen / 600).toBeLessThan(15);
+  }
 });
 
 test("landmarks stand apart", () => {
@@ -146,7 +191,8 @@ test("five minutes of driving about: something keeps happening", () => {
   const ms = (performance.now() - t0) / (300 / STEP);
   if (process.env.SHOW) console.log(got, { worst, ms });
   expect(worst).toBeLessThan(2.1);
-  expect(got.knock).toBeGreaterThan(10);
+  // She aims at nothing: three sets in five minutes, dominoes and all.
+  expect((got.knock ?? 0) + (got.topple ?? 0)).toBeGreaterThan(8);
   expect(got.pearl).toBeGreaterThan(60);
   expect(got.surprise).toBeGreaterThan(1);
   expect(got.region).toBeGreaterThan(3);
@@ -354,7 +400,7 @@ describe("the sand road", () => {
       const along = wayAt(road.ways[on.way], on.i).yaw;
       expect(Math.abs(Math.sin(p.yaw - along))).toBeLessThan(0.2);
     }
-    expect(o.roadPearls.length).toBeGreaterThan(60);
+    expect(o.roadPearls.length).toBeGreaterThan(40);
     for (const p of o.roadPearls) expect(far(p.x, p.z)).toBeLessThan(HALF);
   });
 

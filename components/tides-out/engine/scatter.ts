@@ -215,8 +215,8 @@ export class Scatter {
       this.read(x, z, 0.0052, 0.6, 0) * 0.62 + bigG * 0.25 + midG * 0.13;
     const thick = smooth(0.545, 0.66, field) * of((l) => l.growth);
     const roll = hash(gx, gz, 3);
-    const isTuft = roll < 0.03 + thick * 2.4;
-    if (!isTuft && roll < 1 - 0.1 - 0.35 * smooth(0.5, 0.62, bigR)) return;
+    const isTuft = roll < 0.008 + thick * 2;
+    if (!isTuft && roll < 1 - 0.03 - 0.2 * smooth(0.5, 0.62, bigR)) return;
     if (this.isTaken(x, y, z)) return;
     const k = isTuft ? tufts : rocks;
     k.isOn[slot] = 1;

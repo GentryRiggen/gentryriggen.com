@@ -119,7 +119,11 @@ test("legs: she runs, she leaps, and she does her squats", () => {
   // No box on her way to make her something else.
   for (const b of s.play!.wonks) b.wait = 1e9;
   setWonk(s, "legs");
-  const leap = run(s, 6, (t) => ({ isTurbo: t > 3 && t < 3.2 }));
+  const leap = run(s, 6, (t) => ({
+    // Out over the open sand, not into the loop.
+    yaw: 2.5,
+    isTurbo: t > 3 && t < 3.2,
+  }));
   expect(leap.told.filter((x) => x === "step").length).toBeGreaterThan(6);
   expect(leap.told).toEqual(expect.arrayContaining(["leap", "tada"]));
   expect(leap.top).toBeGreaterThan(20);
