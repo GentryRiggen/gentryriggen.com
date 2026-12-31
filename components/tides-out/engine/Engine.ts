@@ -1050,13 +1050,13 @@ export class Engine {
   }
   /** A big soft cloud: something went in, and something else comes out. */
   private poof(x: number, y: number, z: number): void {
-    const size = 5 + 2 * this.car.size;
+    const size = 2.6 + 1.6 * this.car.size;
     for (const color of [WHITE, POOF])
       this.specks.burst(
-        color === WHITE ? 16 : 9,
-        { kind: "blob", x, y, z, size, life: 0.55, grow: 0.8, color },
-        20,
-        9
+        color === WHITE ? 22 : 14,
+        { kind: "blob", x, y, z, size, life: 0.6, grow: 0.9, color },
+        27,
+        15
       );
     this.party(x, y, z, 25);
   }

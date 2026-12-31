@@ -36,7 +36,8 @@ export interface WonkView {
 }
 /** Set afresh to nothing before each update. */
 export interface WonkPose {
-  /** World lengths over where she would be drawn. */
+  /** World lengths over where she would be drawn (on a loop: away from the
+   *  track). */
   up: number;
   pitch: number;
   roll: number;

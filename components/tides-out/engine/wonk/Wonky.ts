@@ -56,7 +56,7 @@ export class Wonky {
       put.size = car.size;
       view.update(d, state, dt, t, ground, put as WonkPose);
       car.hides = view.hides;
-      car.place(put);
+      car.place(put, d.ride !== null);
       view.hold?.(car.root, d, state, dt, t, ground);
     }
     this.up += ((view ? put.up : 0) - this.up) * ease(5, dt);

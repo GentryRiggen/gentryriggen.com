@@ -91,6 +91,9 @@ export class CarView {
   tall = 6;
   /** Half of her, corner to corner, as drawn. */
   reach = 7;
+  /** Her underside, and half her width. */
+  low = 1;
+  wide = 3.5;
   /** What is not seen while she is something else (engine/wonk). */
   hides: readonly ("wheels" | "body" | "driver")[] = [];
 
@@ -224,6 +227,8 @@ export class CarView {
     own.body.computeBoundingBox();
     const { min, max } = own.body.boundingBox!;
     this.tall = max.y;
+    this.low = min.y;
+    this.wide = Math.max(max.z, -min.z);
     this.reach = Math.hypot(max.x - min.x, max.y - min.y) / 2;
   }
 
@@ -322,15 +327,18 @@ export class CarView {
   }
 
   /** Moved, turned and squashed from where `update` drew her. */
-  place(p: {
-    up: number;
-    pitch: number;
-    roll: number;
-    yaw: number;
-    sx: number;
-    sy: number;
-    sz: number;
-  }): void {
+  place(
+    p: {
+      up: number;
+      pitch: number;
+      roll: number;
+      yaw: number;
+      sx: number;
+      sy: number;
+      sz: number;
+    },
+    isRiding = false
+  ): void {
     const { root } = this;
     if (p.pitch || p.roll || p.yaw) {
       // Round her own middle.
@@ -341,7 +349,10 @@ export class CarView {
       root.position.sub(P.set(0, mid, 0).applyQuaternion(root.quaternion));
       E.set(0, 0, 0, "XYZ");
     }
-    root.position.y += p.up;
+    // On a loop, up is away from the track.
+    if (isRiding)
+      root.position.add(P.set(0, p.up, 0).applyQuaternion(root.quaternion));
+    else root.position.y += p.up;
     root.scale.multiply(S.set(p.sx, p.sy, p.sz));
     root.updateMatrixWorld(true);
   }
