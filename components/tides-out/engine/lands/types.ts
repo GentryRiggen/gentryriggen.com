@@ -35,6 +35,8 @@ export interface LandLook {
   stuff?: Readonly<Record<string, Stuff>>;
   /** The gnomes who cheer, wearing whatever they wear here. */
   gnome?: () => LandModel;
+  /** What its pearls look like: about its middle. */
+  pearl?: () => LandModel;
   /** Anything else to draw: called once for each scene. */
   extra?(o: Extra): LandExtra;
 }

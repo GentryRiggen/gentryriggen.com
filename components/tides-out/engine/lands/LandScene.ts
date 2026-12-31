@@ -20,9 +20,7 @@ import {
 } from "three";
 import { TOY_IDS, type ToyId } from "@/lib/tides-out/cars";
 import { roadAt } from "@/lib/tides-out/drive";
-import type {
-  LandsGot,
-} from "@/lib/tides-out/progress";
+import type { LandsGot } from "@/lib/tides-out/progress";
 import {
   isLandOpen,
   landAfter,
@@ -44,14 +42,7 @@ import { makeSky, type Sky } from "../sky";
 import type { Stock } from "../stock";
 import { buildFun, buildToy } from "../toys";
 import { DoorView } from "./door";
-import {
-  FlagView,
-  painted,
-  plainGnome,
-  ramp,
-  tinted,
-  weld,
-} from "./gear";
+import { FlagView, painted, plainGnome, ramp, tinted, weld } from "./gear";
 import type { Backdrop, LandExtra, LandLook, LandModel } from "./types";
 
 const PARTY = [0xf2571a, 0xffd23a, 0x2fd6c8, 0xef4c8b, 0x8a6bff].map(
@@ -213,9 +204,17 @@ export class LandScene implements Scenery {
           this.toys.set(toy, shoal);
           this.keep(shoal.mesh);
         }
-    const pearl = stock.get("pearl", buildItem.pearl);
+    const pearl = look.pearl
+      ? (stock.get(`${id}-pearl`, look.pearl) as LandModel)
+      : stock.get("pearl", buildItem.pearl);
     this.pearls = isLand
-      ? [new Shoal(pearl.body, stock.shiny, 80).into(scene)]
+      ? [
+          new Shoal(
+            pearl.body,
+            look.pearl ? stock.satin : stock.shiny,
+            80
+          ).into(scene),
+        ]
       : [];
     for (const p of this.pearls) this.keep(p.mesh);
 
@@ -443,13 +442,7 @@ export class LandScene implements Scenery {
   setStars(): void {}
   cut(): void {}
 
-  update(
-    dt: number,
-    t: number,
-    s: Session,
-    eye: Vector3,
-    way: Vector3
-  ): void {
+  update(dt: number, t: number, s: Session, eye: Vector3, way: Vector3): void {
     const { world } = this;
     const { drive: d } = s;
     const q = s.land!;
@@ -513,7 +506,7 @@ export class LandScene implements Scenery {
       m.start();
       s.items.forEach((it, i) => {
         if (!it.isGot)
-          m.put(it.x, it.y + 0.45 * Math.sin(t * 2.4 + i), it.z, 0);
+          m.put(it.x, it.y + 0.45 * Math.sin(t * 2.4 + i), it.z, t + i);
       });
       m.done();
     }
@@ -663,9 +656,7 @@ function grid(world: LandWorld): BufferGeometry {
   const q = new Float32Array(nx * nz * 3);
   const n = new Vector3();
   const at = (i: number, j: number) =>
-    h[
-      Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))
-    ];
+    h[Math.max(0, Math.min(nz - 1, j)) * nx + Math.max(0, Math.min(nx - 1, i))];
   for (let j = 0; j < nz; j += 1)
     for (let i = 0; i < nx; i += 1) {
       const k = (j * nx + i) * 3;

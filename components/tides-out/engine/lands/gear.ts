@@ -131,10 +131,7 @@ export function ramp(r: Ramp, [a, b]: readonly [number, number]) {
       c.push(hue.r, hue.g, hue.b);
     }
   };
-  const at = (u: number) => [
-    (u - 0.5) * r.long,
-    rampRise(r.high, u) + 0.04,
-  ];
+  const at = (u: number) => [(u - 0.5) * r.long, rampRise(r.high, u) + 0.04];
   const w = r.wide / 2;
   const K = 6;
   for (let i = 0; i < N; i += 1) {
@@ -215,12 +212,7 @@ export function tinted(g: BufferGeometry, hex: number): BufferGeometry {
     // Its folds and corners stay dark.
     const l = own
       ? 0.55 +
-        0.45 *
-          smooth(
-            0,
-            0.5,
-            Math.max(own.getX(i), own.getY(i), own.getZ(i))
-          )
+        0.45 * smooth(0, 0.5, Math.max(own.getX(i), own.getY(i), own.getZ(i)))
       : 1;
     data.set([c.r * l, c.g * l, c.b * l], i * 3);
   }

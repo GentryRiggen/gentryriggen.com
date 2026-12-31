@@ -34,7 +34,9 @@ export interface Progress {
    *  and whether it was quick, and whether the golden gnome was found. */
   lands: LandsGot;
 }
-export type LandsGot = Partial<Record<LevelId, { quick: boolean; gnome: boolean }>>;
+export type LandsGot = Partial<
+  Record<LevelId, { quick: boolean; gnome: boolean }>
+>;
 
 /** How this car looks now: as it was left, or as it came. */
 export const lookNow = (p: Progress, car: CarId = p.car): CarLook =>

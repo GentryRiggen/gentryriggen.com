@@ -1,4 +1,4 @@
-import type { Stats } from "../drive";
+import { STEP, type Stats } from "../drive";
 import { newSession, setWonk, driveAt, strew, type Session } from "../session";
 import type { Play } from "../openplay";
 import { makeSet } from "../toybox";
@@ -14,6 +14,8 @@ const quiet = (w: LandWorld, roll: Session["roll"]): Play => ({
   hoopRow: 0,
   hoopRowT: 0,
   surprise: null,
+  wonks: [],
+  wonkBag: [],
   bag: [],
   pearls: 0,
   region: "trench",
@@ -37,7 +39,11 @@ export function enterLand(
   s.play.region = world.sea.id;
   s.items = level ? [] : strew(world, s.roll, 16, 135);
   s.land = newLandPlay(land, level, world, s.drive);
-  if (level?.wonk) setWonk(s, level.wonk);
+  if (level?.wonk) {
+    setWonk(s, level.wonk);
+    // The level has its own words for it.
+    s.wonk!.t = STEP;
+  }
   return { world, session: s };
 }
 
@@ -47,8 +53,8 @@ export function standBy(s: Session, n: number): void {
   const a = w.arches.find((q) => q.n === n);
   if (!a || !s.land) return;
   // The side nearer the middle, looking at the middle.
-  const c = Math.cos(a.yaw) * 17;
-  const k = Math.sin(a.yaw) * 17;
+  const c = Math.cos(a.yaw) * 33;
+  const k = Math.sin(a.yaw) * 33;
   const way = Math.hypot(a.x + c, a.z + k) < Math.hypot(a.x - c, a.z - k);
   const x = a.x + (way ? c : -c);
   const z = a.z + (way ? k : -k);

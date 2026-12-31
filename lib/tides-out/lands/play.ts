@@ -1,6 +1,12 @@
 import { STEP, type Drive, type DriveEvent, type DriveInput } from "../drive";
 import { TURN, type Dice } from "../math";
-import { stepSet, isTired, restore, type LiveSet, type ToyEvent } from "../toybox";
+import {
+  stepSet,
+  isTired,
+  restore,
+  type LiveSet,
+  type ToyEvent,
+} from "../toybox";
 import {
   landOf,
   type Land,
@@ -221,9 +227,7 @@ function ways(
     const dz = d.z - a.z;
     const c = Math.cos(a.yaw);
     const s = Math.sin(a.yaw);
-    return (
-      Math.abs(dx * c + dz * s) < 3.2 && Math.abs(-dx * s + dz * c) < half
-    );
+    return Math.abs(dx * c + dz * s) < 3.2 && Math.abs(-dx * s + dz * c) < half;
   };
   let near = false;
   for (const a of w.arches) {

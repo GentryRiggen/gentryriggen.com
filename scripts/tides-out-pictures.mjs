@@ -4,7 +4,7 @@
  * cover and the home page's card.
  *
  *   npx next dev -p 3491        (in another terminal)
- *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|map ...]
+ *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|map|lands ...]
  *
  * They are cached for a year: a changed one that already shipped needs a new
  * name (iconVersion in app/tides-out/page.tsx, DIR in
@@ -395,6 +395,47 @@ if (isOn("map")) {
     .modulate({ saturation: 1.2, brightness: 1.08 })
     .webp({ quality: 78 })
     .toFile(`${ART2}/map.webp`);
+  await page.close();
+}
+
+// The lands' tab: each from where it looks best, with her in the air.
+const LANDS = {
+  moon: {
+    eye: [-92, 17, 26],
+    at: [30, 26, -14],
+    fov: 46,
+    x: -64,
+    y: 17,
+    z: 13,
+  },
+};
+if (isOn("lands")) {
+  const { page, shoot } = await stage(1200, 500);
+  for (const [id, o] of Object.entries(LANDS)) {
+    const png = await shoot(
+      ({ id, eye, at, fov, x, y, z }) => {
+        const e = window.__tidesOut.engine();
+        e.land(id, null);
+        window.pose({ x, y, z, yaw: 0.25, turn: 0.35 });
+        for (let i = 0; i < 3; i += 1)
+          e.view.update(
+            1 / 60,
+            3,
+            e.session,
+            e.camera.position,
+            e.camera.position
+          );
+        e.tracks.mesh.visible = false;
+        return window.take(eye, at, fov);
+      },
+      { id, ...o }
+    );
+    await sharp(png)
+      .resize(960, 400)
+      .modulate({ saturation: 1.12 })
+      .webp({ quality: 80 })
+      .toFile(`${ART2}/land-${id}.webp`);
+  }
   await page.close();
 }
 

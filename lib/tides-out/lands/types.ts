@@ -1,4 +1,11 @@
-import type { Drive, DriveEvent, DriveInput, Pad, Spout, Stats } from "../drive";
+import type {
+  Drive,
+  DriveEvent,
+  DriveInput,
+  Pad,
+  Spout,
+  Stats,
+} from "../drive";
 import type { Tramp } from "../drive";
 import type { SeaId } from "../ids";
 import type { Dice } from "../math";
@@ -276,4 +283,11 @@ export type LandEvent =
   | { kind: "tell"; text: string }
   | { kind: "yell"; text: string; more: string }
   | { kind: "noise"; what: string; n?: number }
-  | { kind: "puff"; what: PuffKind; x: number; y: number; z: number; n: number };
+  | {
+      kind: "puff";
+      what: PuffKind;
+      x: number;
+      y: number;
+      z: number;
+      n: number;
+    };
