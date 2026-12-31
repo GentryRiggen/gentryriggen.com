@@ -935,6 +935,8 @@ export const pawArm = fun(
       F
     );
     s.add(ball(20, 14), 0xfff3e2, [0, 7.4, 0], [15, 7.4, 13]);
+    // A white cuff, over where the arm ends.
+    s.add(ball(18, 12), 0xfff3e2, [4, 10, 0], [13, 12.6, 12.6]);
     for (const z of [-8.4, -2.9, 2.9, 8.4]) {
       const out = Math.abs(z) > 5 ? -11 : -14;
       s.add(ball(12, 9), 0xfff3e2, [out, 5, z], [5.4, 5, 3.6]);
