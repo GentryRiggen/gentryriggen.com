@@ -6,6 +6,7 @@ import type { SurpriseId } from "@/lib/tides-out/openplay";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
 import { canyonMid } from "@/lib/tides-out/world";
 import type { Mood, SoundId, TideSound } from "./audio/types";
+import { soundTitanic } from "./titanic/telling";
 
 /** The car she is in just now, which a mystery box may have swapped. */
 export interface Wearing {
@@ -65,6 +66,7 @@ export function sound(
         e.row
       );
     case "ping":
+      if (s.hunt?.isAboard && !s.run) return a.play("shipwhistle");
       a.play("honk", HORN_IDS.indexOf(on.look.horn));
       return a.play("ping");
     case "echo":
@@ -125,6 +127,7 @@ export function sound(
       else a.tag("nearly");
       return;
     default:
+      soundTitanic(a, e);
   }
 }
 
@@ -156,7 +159,7 @@ export function hum(
   }
   const steep = Math.abs(w.isCanyon ? d.z - canyonMid(w.sea, d.x) : 0);
   a.motor({
-    car: CARS[car].motor,
+    car: s.hunt?.isAboard && !run ? "big" : CARS[car].motor,
     pace: Math.min(1.4, paceOf(d) / 60),
     slide: Math.min(1, d.slide / 26),
     isAir: d.isAir,

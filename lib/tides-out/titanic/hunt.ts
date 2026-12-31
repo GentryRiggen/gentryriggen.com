@@ -423,6 +423,8 @@ export function stepHunt(
       const { id } = h.lift;
       h.lift = null;
       h.on = inOrder((q) => q === id || h.on.includes(q));
+      // Its fact first; the foreman can wait.
+      h.sinceTold = 0;
       events.push({ kind: "parton", id, n: h.on.length });
       if (h.on.length >= PARTS) h.finaleT = 0;
     }

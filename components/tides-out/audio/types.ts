@@ -1,9 +1,12 @@
 import type { SeaId } from "@/lib/tides-out/ids";
+import type { YardSoundId } from "./yard";
 
 export type Mood =
   "off" | "title" | "drain" | "free" | "job" | "hurry" | "garage";
 
 export type SoundId =
+  /** The shipyard's; for a part's answer `n` is how near, 0 to 1. */
+  | YardSoundId
   | "heave"
   | "pop"
   | "gulp"
