@@ -23,9 +23,10 @@ const fold = (x: number, at: number, wide: number, high: number) =>
 
 export function peaWorld(seed: number): KitchenWorld {
   const pea: Pea = {
-    x: -40,
+    // Just ahead of her and to one side, where it can be seen.
+    x: 46,
     y: 17,
-    z: 0,
+    z: -22,
     vy: 0,
     r: 17,
     roll: 0,
@@ -80,8 +81,16 @@ export function peaWorld(seed: number): KitchenWorld {
         pea.t += STEP;
         const gap = d.x - pea.x;
         if (pea.mode === "wait") {
-          if (pea.t > 1.1) {
+          // Off it goes as she drives by, or when it has had enough of waiting.
+          const isNear = Math.hypot(gap, d.z - pea.z) < pea.r + 5;
+          if (pea.t > 1.1 && (gap > 14 || isNear || pea.t > 5)) {
             pea.mode = "chase";
+            if (gap < 14 && isNear) {
+              // Right into it? It gives her a start.
+              slow = 1.2;
+              toss(d, { x: pea.x + pea.r + 12, y: 0, z: 14 }, 26);
+              s.tell("boop", d, 0.8);
+            }
             s.tell("rumble", pea, 1);
           }
           return;

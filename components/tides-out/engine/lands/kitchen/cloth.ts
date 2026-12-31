@@ -81,7 +81,7 @@ export function tableTop(w: KitchenWorld, look: Board["look"][]) {
   return g;
 }
 
-export const clothMaterial = (a = 0xd6262b, b = 0xfff6e6) =>
+export const clothMaterial = (a = 0xc3121a, b = 0xfff6e6) =>
   withPlace(
     new MeshStandardMaterial({ roughness: 0.92 }),
     { uA: { value: new Color(a) }, uB: { value: new Color(b) } },

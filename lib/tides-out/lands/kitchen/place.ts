@@ -159,7 +159,7 @@ export function tableWorld(seed: number): KitchenWorld {
       sets: [
         { x: PLATES.x, z: PLATES.z, toys: stack("pizza", 13, 1.4) },
         { x: -52, z: 112, toys: pyramid("crate", 4, 5) },
-        { x: 8, z: -58, toys: line("domino", 14, 7.2, 0.5) },
+        { x: -14, z: -56, toys: line("domino", 9, 7.2, 0.5) },
         { x: -128, z: 10, toys: pyramid("barrel", 4, 5.6) },
         { x: 62, z: 14, toys: ring("melon", 7, 8) },
         { x: -40, z: -130, toys: line("tyre", 7, 8) },

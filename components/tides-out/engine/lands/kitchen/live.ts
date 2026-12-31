@@ -413,13 +413,13 @@ export class KitchenView implements LandExtra {
     const { w } = this;
     const p = w.bits.pea!;
     const mesh = this.thing("pea", T.bigPea);
-    this.moves.push((_dt, t) => {
+    this.moves.push((_dt, t, s) => {
       let [sx, sy] = [1, 1];
       let y = p.r + w.cloth(p.x, p.z);
       let turn = -p.roll;
       if (p.mode === "wait") {
         // Getting ready: down, and shaking.
-        y += 0.5 * Math.abs(Math.sin(t * 22)) * smooth(0.3, 1, p.t);
+        y += 0.7 * Math.abs(Math.sin(t * 22)) * smooth(0.3, 1, p.t);
       } else if (p.mode === "over") y = p.y;
       else if (p.mode === "plug") {
         const in_ = smooth(0, 0.12, p.t);
@@ -428,11 +428,20 @@ export class KitchenView implements LandExtra {
         sx = 1 + 0.09 * in_ * (1 + 1.4 * wob);
         y = p.r * (1 - in_) + in_ * (2.4 - p.r * sy);
         // Stuck, and looking at you.
-        turn = 2.25 + 0.05 * Math.sin(t * 2);
+        turn = 1.8 + 0.05 * Math.sin(t * 2);
       }
       // A little over to the side, so it is rolling and not sliding.
       mesh.position.set(p.x, y, p.z);
-      mesh.rotation.set(0, 0, turn);
+      E.set(0, 0, turn);
+      mesh.quaternion.setFromEuler(E);
+      // While it waits it looks at her; it straightens up as it sets off.
+      const side = p.mode === "wait" ? 1 : 1 - smooth(0, 6, p.roll);
+      if (side > 0)
+        mesh.quaternion.multiply(
+          Q.setFromEuler(
+            E.set(0, side * (Math.PI - Math.atan2(p.z - s.drive.z, 40)), 0)
+          )
+        );
       if (p.mode === "plug") mesh.scale.set(sy, sx, sx);
       else mesh.scale.setScalar(1);
     });
@@ -584,6 +593,7 @@ export class KitchenView implements LandExtra {
       this.keep(new MeshBasicMaterial({ color: 0x5f3514 }))
     ).castShadow = false;
     const blades = this.shoal("knife", T.knife, list.length);
+    blades.mesh.material = o.stock.shiny;
     const big = this.thing("knife", T.knife);
     const cakeMesh = this.thing("cake", T.carrotCake);
     const flames = this.model("cake", T.carrotCake).glow;

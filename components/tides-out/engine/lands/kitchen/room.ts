@@ -20,7 +20,7 @@ export function room(): Backdrop {
         (i + j) % 2 ? 0x9db7a8 : 0xe9dcc0
       );
   box([midX, LOW - 5, 0], [long, 6, Z * 2], 0x8a7a66);
-  const wall = 0xf4cf8c;
+  const wall = 0xffdc94;
   const lower = 0x7fb3a6;
   for (const z of [-Z, Z]) {
     box([midX, 200, z], [long, 720, 8], wall);
@@ -28,7 +28,7 @@ export function room(): Backdrop {
     box([midX, LOW + 306, z * 0.975], [long, 16, 16], 0xfff1d6);
   }
   for (const x of [X0, X1]) {
-    box([x, 200, 0], [8, 720, Z * 2], x > 0 ? 0xf7d79b : 0xe9bf7c);
+    box([x, 200, 0], [8, 720, Z * 2], x > 0 ? 0xffe0a0 : 0xfbd38a);
     box([x > 0 ? x - 8 : x + 8, LOW + 150, 0], [8, 300, Z * 2], lower);
   }
   box([midX, TOP, 0], [long, 8, Z * 2], 0xfff3dc);
@@ -36,23 +36,23 @@ export function room(): Backdrop {
   // Windows full of morning, with curtains.
   const windowAt = (x: number, z: number, isEnd: boolean) =>
     s.within([x, 210, z], [0, isEnd ? Math.PI / 2 : 0, 0], () => {
-      const deep = isEnd ? 0 : z > 0 ? -10 : 10;
+      const deep = z > 0 ? -10 : 10;
       box([0, 0, deep], [330, 270, 6], 0xfffbe6);
-      box([0, -70, deep * 1.3], [330, 130, 6], 0xa8dcf0);
-      box([-90, -118, deep * 1.5], [150, 60, 6], 0x86c46a);
-      box([70, -126, deep * 1.6], [190, 46, 6], 0x6fb35c);
+      box([0, -70, deep * 2.2], [330, 130, 6], 0xa8dcf0);
+      box([-90, -118, deep * 3.4], [150, 60, 6], 0x86c46a);
+      box([70, -126, deep * 4.6], [190, 46, 6], 0x6fb35c);
       for (const y of [-140, 0, 140])
-        box([0, y, deep * 2], [350, 14, 10], 0xffffff);
+        box([0, y, deep * 6], [350, 14, 10], 0xffffff);
       for (const u of [-172, 0, 172])
-        box([u, 0, deep * 2], [14, 290, 10], 0xffffff);
+        box([u, 0, deep * 6], [14, 290, 10], 0xffffff);
       for (const u of [-1, 1])
         for (let k = 0; k < 4; k += 1)
           box(
-            [u * (205 - k * 22), 0, deep * 2.6 + (k % 2) * 6],
+            [u * (205 - k * 22), 0, deep * 8 + (k % 2) * 6],
             [22, 330, 14],
             k % 2 ? 0xd2453f : 0xe9685c
           );
-      box([0, 172, deep * 3], [500, 26, 22], 0xb8332f);
+      box([0, 172, deep * 9], [500, 26, 22], 0xb8332f);
     });
   windowAt(420, -Z, false);
   windowAt(-260, -Z, false);
@@ -134,7 +134,7 @@ export function room(): Backdrop {
   for (let i = 0; i < at.count; i += 1) {
     const y = (at.getY(i) - LOW) / (TOP - LOW);
     const k =
-      0.62 + 0.24 * y + 0.12 * no.getY(i) - 0.1 * Math.abs(no.getX(i)) * 0.5;
+      0.84 + 0.2 * y + 0.12 * no.getY(i) - 0.1 * Math.abs(no.getX(i)) * 0.5;
     c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * 0.985, c.getZ(i) * k * 0.95);
   }
   const m = new MeshBasicMaterial({ vertexColors: true, fog: false });

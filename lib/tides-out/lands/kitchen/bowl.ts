@@ -45,7 +45,7 @@ export function cerealWorld(seed: number): KitchenWorld {
       boards: [{ x0: -118, x1: 118, z0: -118, z1: 118, look: "wood" }],
       extra: (x, z) => at(x, z) ?? -120,
       ice: (x, z) => (bowlY(Math.hypot(x, z)) < milk.y ? 0.4 : 0.15),
-      start: { x: -104, z: 0, yaw: 0 },
+      start: { x: -66, z: 0, yaw: 0 },
       flag: {
         x: boat.x,
         z: boat.z,

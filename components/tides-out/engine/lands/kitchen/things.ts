@@ -4,7 +4,6 @@ import { BOWL, bowlY, CAT_AT } from "@/lib/tides-out/lands/kitchen/bowl";
 import { MUESLI, MUG, muesliY } from "@/lib/tides-out/lands/kitchen/place";
 import { PLATE, plateY, CAKE } from "@/lib/tides-out/lands/kitchen/cook";
 import { smooth } from "@/lib/tides-out/math";
-import { buildToy } from "../../toys";
 import {
   fun,
   mould,
@@ -27,7 +26,6 @@ import {
   lathe,
   limb,
   patchy,
-  plain,
   type At,
   type Tint,
 } from "../../models/kit";
@@ -233,11 +231,28 @@ export const muesliBowl = fun(
   },
   { cell: 5, grain: 0.02 }
 );
+/** Only its inside: from outside, where the camera sometimes is, it is not
+ *  in the way. */
 export const bigBowl = fun(
   (s) => {
     s.add(
-      crisp(china(bowlY, BOWL.rim - 1, 48, BOWL.deep - 12)),
-      banded(BOWL.rim - 2, -6, 4)
+      crisp(
+        lathe(
+          [
+            ...Array.from({ length: 22 }, (_, i): [number, number] => {
+              const r = Math.max(0.001, (i / 21) * BOWL.rim);
+              return [r, bowlY(r)];
+            }),
+            [BOWL.rim + 1.6, BOWL.high - 0.8],
+          ],
+          64,
+          0.7
+        )
+      ),
+      (c, x, _y, z) => {
+        const r = Math.hypot(x, z);
+        c.set(r > BOWL.rim - 7 || (r > 99 && r < 102) ? BLUE : CHINA);
+      }
     );
   },
   { cell: 9, grain: 0.02 },
@@ -251,7 +266,7 @@ export const bigPlate = fun(
           [
             ...Array.from({ length: 21 }, (_, i): [number, number] => {
               const r = Math.max(0.001, (i / 20) * PLATE.r);
-              return [r, plateY(r) + 0.1];
+              return [r, plateY(r) + 0.5];
             }),
             [PLATE.r + 3, 3.2],
             [PLATE.r + 2, 1.6],
@@ -330,17 +345,6 @@ export const toastSlice = fun(
   { cell: 0.9, grain: 0.1 },
   true
 );
-export const butterDish = fun(
-  (s) => {
-    s.add(
-      soft(24, 7.5, 16, 1.5),
-      patchy(0xffdf6b, 0xffeea0, 4, 0.4),
-      [0, 1.6, 0]
-    );
-  },
-  { cell: 2, grain: 0.04 }
-);
-
 // ---- Knives and cake
 
 /** Edge down, its foot at y = 0; the blade runs across, handle at one end. */
@@ -360,7 +364,7 @@ export const knife = fun(
         1.3,
         0.45
       ),
-      (c, _x, y) => c.set(y < 2.2 ? 0xffffff : 0xb4c3cd)
+      (c, _x, y) => c.set(y < 2.2 ? 0xf4fbff : 0x9db4c6)
     );
     s.add(soft(3.2, 7, 26, 1.3), 0xef4c8b, [0, 11, 49]);
     for (const z of [42, 49, 56])
@@ -384,7 +388,7 @@ export const coverHalf = fun(
       bend(g, (v) => {
         if (v.z < 0) v.z *= 0.004;
       }),
-      CHROME
+      0xb9c8d4
     );
     s.add(ball(12, 8), 0xf2c14e, [0, 40, 1.4], [3, 3, 2.4]);
   },
@@ -419,7 +423,7 @@ export const carrotCake = fun(
       const a = (i / 18) * Math.PI * 2;
       s.add(
         ball(6, 5),
-        0xfff6e4,
+        0xff8fb0,
         [
           Math.cos(a) * (r + 0.5),
           high - 4.4 - (i % 3),
@@ -461,15 +465,23 @@ export const carrotCake = fun(
     const N = CAKE.ramp;
     const w = CAKE.wide / 2 + 1;
     s.add(
-      bend(new BoxGeometry(N, 2, w * 2, 12, 1, 6), (v) => {
+      bend(new BoxGeometry(N, 2, w * 2, 12, 6, 12), (v) => {
         const u = v.x / N + 0.5;
-        v.y = v.y > 0 ? high * u + 0.12 : -1;
+        v.y = -0.4 + (high * u + 0.52) * ((v.y + 1) / 2);
         v.x -= r + N / 2 - 2;
       }).toNonIndexed(),
       (c, x, y, z, _nx, ny) => {
         const layer = Math.abs(y - high * 0.5 * smooth(-N, 0, x + r)) < 0.8;
         const crumb = fbm(x * 0.4, y * 0.6, z * 0.4) > 0.6;
-        c.set(ny > 0.5 || layer ? 0xfff6e4 : crumb ? 0xe8842c : 0xb86f35);
+        c.set(
+          ny > 0.5 && Math.abs(z) > w - 2.6
+            ? 0xff8fb0
+            : ny > 0.5 || layer
+              ? 0xfff6e4
+              : crumb
+                ? 0xe8842c
+                : 0xb86f35
+        );
       }
     );
   },
@@ -546,9 +558,17 @@ const eggWith = (cracks: number) =>
         }
       // Somebody in there is looking out.
       if (cracks > 1) {
-        s.add(ball(8, 6), 0x1a120c, [-2.75, 4, 0], [0.35, 0.95, 1.3]);
-        for (const z of [-0.5, 0.5])
-          s.add(ball(6, 5), 0xffffff, [-3.05, 4.1, z], [0.16, 0.34, 0.3]);
+        s.add(ball(12, 8), 0x3a2412, [-2.62, 4, 0], [0.42, 1.15, 1.5]);
+        s.add(ball(12, 8), 0xffd83c, [-2.72, 3.9, 0], [0.5, 1, 1.32]);
+        for (const z of [-0.55, 0.55]) {
+          s.add(ball(8, 6), 0x14100e, [-3.14, 4.15, z], [0.14, 0.3, 0.26]);
+          s.add(ball(5, 4), 0xffffff, [-3.25, 4.28, z], [0.06, 0.1, 0.1]);
+        }
+        s.add(new ConeGeometry(0.26, 0.6, 6), 0xf28a1a, [-3.4, 3.7, 0], 1, [
+          0,
+          0,
+          Math.PI / 2,
+        ]);
       }
     },
     { cell: 0.5, grain: 0.05 }
@@ -840,10 +860,13 @@ export const bigCat = fun(
 );
 export const catEye = fun(
   (s) => {
-    s.add(ball(18, 14), 0xf4f8d8, [0, 0, 0], 1);
-    s.add(ball(16, 12), 0x9fd83a, [-0.24, 0, 0], [0.84, 0.84, 0.84]);
-    s.add(ball(12, 10), 0x0c0f0a, [-0.52, 0, 0], [0.6, 0.66, 0.4]);
-    s.add(ball(8, 6), 0xffffff, [-1.02, 0.34, 0.26], [0.12, 0.18, 0.16]);
+    s.add(ball(48, 36).toNonIndexed(), (c, x, y, z) => {
+      const out = Math.hypot(y, z);
+      if (x < 0 && Math.hypot(y - 0.34, z - 0.3) < 0.15) c.set(0xffffff);
+      else if (x < 0 && (y / 0.66) ** 2 + (z / 0.27) ** 2 < 1) c.set(0x0c0f0a);
+      else if (x < 0 && out < 0.8) c.set(out > 0.72 ? 0x4f8a1e : 0xa6e03c);
+      else c.set(0xf6f8e4);
+    });
   },
   { cell: 0.3, grain: 0 },
   true
@@ -938,9 +961,9 @@ export const giantHead = fun(
       s.add(
         limb(
           [
-            [-41, 51, k * 6],
-            [-41.5, 55, k * 16],
-            [-33, 52, k * 28],
+            [-47, 47.5, k * 7],
+            [-49, 51.5, k * 17],
+            [-41, 48.5, k * 28],
           ],
           (u) => 4 - 2 * u,
           10,
@@ -1195,10 +1218,3 @@ export const cerealBox = fun(
   },
   { cell: 5, grain: 0.02 }
 );
-/** The gnome on the front of it. */
-export const boxGnome = () => {
-  const { body } = buildToy.gnome();
-  return { body };
-};
-
-export const NAP_LINES = plain(0xffffff);

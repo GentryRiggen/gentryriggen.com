@@ -7,13 +7,13 @@ import * as T from "./things";
 
 /** Morning in the giant's kitchen: sun in at the window, a checked cloth. */
 const SKY: SeaLook = {
-  zenith: 0xffe6b8,
-  horizon: 0xffe2b0,
-  sun: 0xffe3b4,
+  zenith: 0xdcecff,
+  horizon: 0xf4ecdf,
+  sun: 0xffefd6,
   sunAt: [4.1, 0.52],
-  sunPower: 3.5,
-  sky: 0xfff0d8,
-  floor: 0xc98a5a,
+  sunPower: 3.7,
+  sky: 0xe6f1ff,
+  floor: 0xd9a98a,
   skyPower: 1.05,
   haze: 0,
   clouds: 0,
@@ -29,7 +29,7 @@ const SKY: SeaLook = {
   embers: 0,
   shallow: 0x3fd8c8,
   deep: 0x06506e,
-  exposure: 0.96,
+  exposure: 1.12,
 };
 
 export const kitchenLook: LandLook = {
