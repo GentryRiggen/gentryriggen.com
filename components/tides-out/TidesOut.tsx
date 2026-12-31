@@ -612,7 +612,7 @@ export default function TidesOut() {
         )}
         {isDriving && board && !run && (
           <div
-            className={`to-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+            className={`to-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start sm:justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
           >
             <Push
               tone="gold"

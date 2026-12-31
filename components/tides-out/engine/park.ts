@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   CanvasTexture,
   Color,
   CylinderGeometry,
@@ -207,18 +206,21 @@ export class Park {
     road: (x: number, z: number, y: number) => number
   ): void {
     for (const id of TOY_IDS) for (const s of this.toys[id]) s.start();
-    for (const s of p.sets) {
-      const dx = s.plan.x - eye.x;
-      const dz = s.plan.z - eye.z;
-      const far = Math.hypot(dx, dz);
-      if (far > FAR_TOY + s.plan.r && s.plan.kind !== "rain") continue;
-      for (const o of s.toys) {
-        const ax = o.x - eye.x;
-        const az = o.z - eye.z;
-        const off = Math.hypot(ax, az);
-        if (off > FAR_TOY || (off > 40 && ax * way.x + az * way.z < 0))
-          continue;
-        for (const m of this.toys[o.id]) m.putQ(o.x, o.y, o.z, o.q);
+    for (const isNear of [true, false]) {
+      if (!isNear)
+        for (const id of TOY_IDS)
+          for (const s of this.toys[id]) s.farFromHere();
+      for (const s of p.sets) {
+        const far = Math.hypot(s.plan.x - eye.x, s.plan.z - eye.z);
+        if (far > FAR_TOY + s.plan.r && s.plan.kind !== "rain") continue;
+        for (const o of s.toys) {
+          const ax = o.x - eye.x;
+          const az = o.z - eye.z;
+          const off = Math.hypot(ax, az);
+          if (off < 140 !== isNear || off > FAR_TOY) continue;
+          if (off > 40 && ax * way.x + az * way.z < 0.3 * off) continue;
+          for (const m of this.toys[o.id]) m.putQ(o.x, o.y, o.z, o.q);
+        }
       }
     }
     for (const id of TOY_IDS) for (const s of this.toys[id]) s.done();
@@ -226,6 +228,11 @@ export class Park {
     for (const m of this.boxes) m.start();
     p.boxes.forEach((b, i) => {
       if (b.wait > 0) return;
+      const ax = b.x - eye.x;
+      const az = b.z - eye.z;
+      const off = Math.hypot(ax, az);
+      if (off > 380 || (off > 40 && ax * way.x + az * way.z < 0.3 * off))
+        return;
       const y = this.world.ground(b.x, b.z) + 6 + 0.8 * Math.sin(t * 2.2 + i);
       for (const m of this.boxes) m.put(b.x, y, b.z, t * 1.1 + i, 1);
       if (Math.random() < dt * 3 && Math.hypot(b.x - d.x, b.z - d.z) < 200)
@@ -278,6 +285,7 @@ export class Park {
       const far = Math.hypot(q.x - eye.x, q.z - eye.z);
       view.root.visible = far < 420;
       if (!view.root.visible) return;
+      view.shade(far < 130);
       if (c.sinceHonk < 0.05) view.honk();
       view.update(
         q,
@@ -422,7 +430,6 @@ function lightBeam(): ShaderMaterial {
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
-    blending: AdditiveBlending,
     uniforms: { uTime: { value: 0 } },
     vertexShader: `varying float vY;
 void main() { vY = -position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -430,7 +437,7 @@ void main() { vY = -position.y; gl_Position = projectionMatrix * modelViewMatrix
 varying float vY;
 void main() {
   float ring = 0.6 + 0.4 * sin(vY * 40.0 + uTime * 9.0);
-  gl_FragColor = vec4(vec3(0.35, 1.0, 0.6) * 0.3 * ring, 1.0);
+  gl_FragColor = vec4(0.5, 1.0, 0.65, 0.2 + 0.16 * ring);
   #include <colorspace_fragment>
 }`,
   });

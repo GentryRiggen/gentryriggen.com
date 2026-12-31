@@ -214,7 +214,7 @@ export default function Garage({
                 setTab(id);
                 list.current?.scrollTo({ top: 0 });
               }}
-              className={`flex min-h-14 min-w-0 touch-manipulation flex-col items-center justify-center rounded-t-xl border-[3px] border-b-0 border-[#12343b] text-xs leading-none font-bold sm:text-sm ${id === tab ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
+              className={`flex min-h-14 min-w-0 touch-manipulation flex-col items-center justify-center rounded-t-xl border-[3px] border-b-0 border-[#12343b] text-[0.62rem] leading-none font-bold sm:text-sm short:text-[0.62rem] ${id === tab ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
             >
               <Icon
                 className="mb-0.5 size-6 sm:size-7"

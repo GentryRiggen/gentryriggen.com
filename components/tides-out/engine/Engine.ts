@@ -99,7 +99,12 @@ export class Engine {
   isCalm = false;
   /** A result is up, at the side of a wide screen. */
   hasCard = false;
-  private aside = 0;
+  private aside = -1;
+  /** What the garage covers (px): from the right, or from the bottom. */
+  private get panel(): { w: number; h: number } {
+    const { w, h } = this.size;
+    return w > h ? { w: Math.min(w * 0.54, 528), h: 0 } : { w: 0, h: h * 0.6 };
+  }
   /** For the numbers on the posts. */
   font = "sans-serif";
   isPaused = false;
@@ -351,9 +356,10 @@ export class Engine {
       const b = w.open!.boards.find((q) => q.sea === world.sea.id);
       if (b)
         this.session.drive = driveAt(w, {
-          x: b.x + 26 * Math.cos(b.yaw),
-          z: b.z + 26 * Math.sin(b.yaw),
-          yaw: b.yaw,
+          x: b.x + 24 * Math.cos(b.yaw),
+          z: b.z + 24 * Math.sin(b.yaw),
+          // Along it: straight ahead, it would be in front of the camera.
+          yaw: b.yaw + Math.PI / 2,
         });
     }
     this.go("drive");
@@ -1106,22 +1112,22 @@ export class Engine {
       AT.set(lerp(d.x - 14, 10, over), lerp(d.y + 3, 4, over), 0);
       quick = this.isCalm ? 6 : 3.2;
     } else if (this.stage === "garage") {
-      const wide = 0.55 + 0.45 * this.car.size;
-      const far = (15 + this.car.tall * 0.75) * wide + tall * 8;
+      // All of her, in what the panel leaves (`render` moves her over there).
+      const { w, h } = this.size;
+      const { panel } = this;
+      const room = Math.min((w - panel.w) * 0.94, (h - panel.h) * 1.15) / h;
+      fov = 40;
+      const far =
+        (this.car.reach * this.car.size ** 0.8 + 0.8) /
+        (Math.tan((fov * Math.PI) / 360) * room);
       const a = this.spin + (this.isCalm ? 0 : 0.25 * Math.sin(this.t * 0.22));
+      const mid = d.y + this.car.tall * this.car.size * 0.48;
       EYE.set(
-        d.x + Math.cos(d.yaw + a) * far,
-        d.y + 7.5,
-        d.z + Math.sin(d.yaw + a) * far
+        d.x + Math.cos(d.yaw + a) * far * 0.97,
+        mid + far * 0.2,
+        d.z + Math.sin(d.yaw + a) * far * 0.97
       );
-      // She stands clear of the panel: beside it, or over it.
-      const side = 6 * (1 - tall);
-      AT.set(
-        d.x + Math.sin(d.yaw + a) * side,
-        d.y + 2.8 - tall * 5.5,
-        d.z - Math.cos(d.yaw + a) * side
-      );
-      fov = 42 + tall * 10;
+      AT.set(d.x, mid, d.z);
       quick = 6;
     } else if (run?.phase === "over") {
       const far = 30 + tall * 14;
@@ -1179,12 +1185,19 @@ export class Engine {
   render(): void {
     const { renderer: r, view, mirror } = this;
     const { w: wide, h: high } = this.size;
-    // A card at the side: she stands in what is left.
-    const aside = this.hasCard && wide > high && wide >= 640 ? 0.18 : 0;
-    if (aside !== this.aside) {
-      this.aside = aside;
-      if (aside)
-        this.camera.setViewOffset(wide, high, wide * aside, 0, wide, high);
+    // A card at the side, or the garage: she stands in what is left.
+    const isGarage = this.stage === "garage";
+    const { panel } = this;
+    const x0 = isGarage
+      ? panel.w / 2
+      : this.hasCard && wide > high && wide >= 640
+        ? wide * 0.18
+        : 0;
+    const y0 = isGarage ? panel.h / 2 : 0;
+    const key = x0 * 1e4 + y0 + wide / 1e4;
+    if (key !== this.aside) {
+      this.aside = key;
+      if (x0 || y0) this.camera.setViewOffset(wide, high, x0, y0, wide, high);
       else this.camera.clearViewOffset();
     }
     r.info.reset();

@@ -89,6 +89,8 @@ export class CarView {
   goal = 1;
   /** A higher car wants the camera further off. */
   tall = 6;
+  /** Half of her, corner to corner, as drawn. */
+  reach = 7;
 
   constructor(
     private readonly stock: Stock,
@@ -216,8 +218,11 @@ export class CarView {
       shell.add(fire);
       this.fires.push(fire);
     }
+    this.isShaded = true;
     own.body.computeBoundingBox();
-    this.tall = own.body.boundingBox!.max.y;
+    const { min, max } = own.body.boundingBox!;
+    this.tall = max.y;
+    this.reach = Math.hypot(max.x - min.x, max.y - min.y) / 2;
   }
 
   private keep<T extends { dispose(): void }>(x: T): T {
@@ -308,6 +313,17 @@ export class CarView {
       mesh.instanceColor!.needsUpdate = true;
     }
   }
+
+  /** Whether she has a shadow: far off nobody can tell. */
+  shade(isOn: boolean): void {
+    if (this.isShaded === isOn) return;
+    this.isShaded = isOn;
+    this.root.traverse((o) => {
+      if (o instanceof Mesh && o.material === this.paint.material)
+        o.castShadow = isOn;
+    });
+  }
+  private isShaded = true;
 
   /** Blue lights going. */
   honk(): void {

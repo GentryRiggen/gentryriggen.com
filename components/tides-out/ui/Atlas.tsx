@@ -107,8 +107,9 @@ export default function Atlas({
       }
     >
       {page === "map" && (
-        <div className="grid h-full place-items-center">
-          <div className="relative aspect-square max-h-full w-full max-w-[min(100%,46rem)] landscape:h-full landscape:w-auto">
+        // safe-area-ok: inside the sheet, which pads for it.
+        <div className="absolute inset-x-4 inset-y-3 short:inset-y-2">
+          <div className="absolute inset-0 m-auto aspect-square max-h-full max-w-full portrait:w-full landscape:h-full short:aspect-auto short:w-[86%]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={MAP_PICTURE}
@@ -116,7 +117,7 @@ export default function Atlas({
               width={1024}
               height={1024}
               draggable={false}
-              className="size-full rounded-full border-[6px] border-[#12343b] object-cover"
+              className="absolute inset-0 size-full rounded-full border-[6px] border-[#12343b] object-fill"
             />
             <span
               data-testid="you"
@@ -150,7 +151,7 @@ export default function Atlas({
                 data-testid={`go-${id}`}
                 aria-label={`Go to ${REGION_NAMES[id]}`}
                 onClick={() => onTravel(id)}
-                className={`absolute flex min-h-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center rounded-2xl border-4 border-[#12343b] px-2.5 text-center text-lg leading-none text-balance shadow-[0_4px_0_#12343b] active:mt-1 active:shadow-none sm:min-h-16 sm:px-4 sm:text-2xl ${DISPLAY} ${PINS[id]} ${id === region ? "bg-[#ffb52e]" : "bg-[#fff3dc]"} ${FOCUS}`}
+                className={`absolute flex min-h-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center rounded-2xl border-4 border-[#12343b] px-2.5 text-center text-lg leading-none text-balance shadow-[0_4px_0_#12343b] active:mt-1 active:shadow-none sm:px-3 sm:text-xl short:min-h-11 short:text-base short:whitespace-nowrap ${DISPLAY} ${PINS[id]} ${id === region ? "bg-[#ffb52e]" : "bg-[#fff3dc]"} ${FOCUS}`}
               >
                 {REGION_NAMES[id]}
               </button>

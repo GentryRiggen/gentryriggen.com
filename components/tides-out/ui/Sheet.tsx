@@ -56,7 +56,7 @@ export default function Sheet({
       {tabs && <div className="px-4 sm:px-6">{tabs}</div>}
       <Stripes className="shrink-0" />
       <div
-        className={`min-h-0 flex-1 px-4 py-4 sm:px-6 ${isStill ? "short:py-2" : "touch-pan-y overflow-y-auto overscroll-contain"}`}
+        className={`relative min-h-0 flex-1 px-4 py-4 sm:px-6 ${isStill ? "short:py-2" : "touch-pan-y overflow-y-auto overscroll-contain"}`}
       >
         {children}
       </div>

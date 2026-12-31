@@ -189,9 +189,17 @@ export function statsNow(p: Play | null, stats: Stats): Stats {
     case "moon":
       return { ...stats, weight: 0.36 };
     case "giant":
-      return { ...stats, size: 2.3, top: stats.top * 1.12 };
+      return {
+        ...stats,
+        size: Math.min(3.4, Math.max(1, stats.size ?? 1) * 2.3),
+        top: stats.top * 1.12,
+      };
     case "tiny":
-      return { ...stats, size: 0.45, top: stats.top * 1.1 };
+      return {
+        ...stats,
+        size: Math.max(0.3, Math.min(1, stats.size ?? 1) * 0.45),
+        top: stats.top * 1.1,
+      };
     case "turbo":
       return { ...stats, tank: 1e9, turbo: stats.turbo * 1.15 };
     default:

@@ -1,6 +1,5 @@
 import {
   JOB_IDS,
-  SEA_IDS,
   SEA_JOBS,
   SEA_SECRETS,
   type JobId,
