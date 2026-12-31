@@ -751,7 +751,96 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
       trail: "stars",
     },
   },
+  boneshaker: {
+    name: "Bonecrusher",
+    line: "He's been asleep for sixty-six million years, and he woke up hungry!",
+    motor: "big",
+    top: 1.14,
+    grip: 1.24,
+    spring: 1.2,
+    look: {
+      a: "vanilla",
+      b: "ink",
+      who: "dino",
+      roof: "none",
+      horn: "roar",
+      trail: "fire",
+    },
+  },
+  chariot: {
+    name: "The Sea King's Chariot",
+    line: "Two seahorses, one driver, and no reverse gear at all.",
+    motor: "electric",
+    top: 1.2,
+    grip: 1.2,
+    look: {
+      a: "lagoon",
+      b: "lemon",
+      finish: "pearl",
+      roof: "none",
+      horn: "tune",
+      trail: "bubbles",
+    },
+  },
+  jumpjet: {
+    name: "Jump Jet",
+    line: "This is your captain speaking. I have no idea how to land!",
+    motor: "space",
+    top: 1.26,
+    spring: 1.24,
+    weight: 0.55,
+    look: {
+      a: "gravel",
+      b: "mango",
+      who: "spaceman",
+      roof: "none",
+      horn: "laser",
+      trail: "fire",
+    },
+  },
+  nugget: {
+    name: "The Golden Nugget",
+    line: "Solid gold! Well, mostly gold. Some of it's cheese.",
+    motor: "v8",
+    top: 1.12,
+    grip: 1.34,
+    spring: 1.3,
+    look: {
+      a: "mango",
+      b: "ink",
+      finish: "gold",
+      wheels: "monster",
+      roof: "none",
+      horn: "train",
+      trail: "stars",
+    },
+  },
+  kingcrab: {
+    name: "King Crab",
+    line: "Eight legs, two claws, one crown. Snip snip, coming through!",
+    motor: "putter",
+    top: 1.14,
+    grip: 1.42,
+    spring: 1.28,
+    look: {
+      a: "tomato",
+      b: "lemon",
+      who: "crab",
+      roof: "none",
+      horn: "beep",
+      trail: "bubbles",
+    },
+  },
 };
+
+/** Never free: each is found in five pieces, out in its own far place. */
+export const EARNED_CARS = [
+  "boneshaker",
+  "chariot",
+  "jumpjet",
+  "nugget",
+  "kingcrab",
+] as const satisfies readonly CarId[];
 
 /** The garage's two shelves. */
 export const REAL_CARS: readonly CarId[] = [
@@ -777,7 +866,13 @@ export const REAL_CARS: readonly CarId[] = [
   "mixer",
 ];
 export const SILLY_CARS: readonly CarId[] = CAR_IDS.filter(
-  (id) => !REAL_CARS.includes(id)
+  (id) =>
+    !REAL_CARS.includes(id) && !(EARNED_CARS as readonly CarId[]).includes(id)
+);
+
+/** Anybody's from the start: what everybody else drives, too. */
+export const FREE_CARS: readonly CarId[] = CAR_IDS.filter(
+  (id) => !(EARNED_CARS as readonly CarId[]).includes(id)
 );
 
 /** The last lot to arrive: they get a shelf to themselves, at the top. */
@@ -910,7 +1005,7 @@ export function theirLook(roll: () => number, car: CarId): CarLook {
   };
 }
 export const anyCar = (roll: () => number): CarId =>
-  CAR_IDS[Math.floor(roll() * CAR_IDS.length)];
+  FREE_CARS[Math.floor(roll() * FREE_CARS.length)];
 
 // ---- How it goes
 

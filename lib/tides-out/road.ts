@@ -1,9 +1,11 @@
 import { lerp, smooth, turnTo } from "./math";
+import { FAR_IDS, type FarId } from "./far/places";
 import { middleOf, roundOf, VOLCANO, type RegionId } from "./regions";
 
 /**
  * The sand road: somewhere clear to drive flat out. A loop round Coral Bay,
- * a way out of it into each of the five places, and round home both ways.
+ * a way out of it into each of the five places, and round home both ways;
+ * and far out a second one, with five ways between the two.
  * Always in the same place: open.ts keeps everything hard off it, evens the
  * ground along it and puts pads, ramps and pearls on it; the ground's shader
  * draws it from `bakeRoad`, and the maps from `ways`.
@@ -216,6 +218,30 @@ const DOORS: readonly (readonly [RegionId, number, number, number])[] = [
   ["trench", 19, 19, 92],
 ];
 
+/** The big loop, far out: it only leans away from the snowy hill. */
+const FAR_LOOP: readonly P[] = Array.from({ length: 30 }, (_, i): P => {
+  const deg = i * 12;
+  return [deg, 1112 + 12 * Math.cos(rad(deg - 216)) ** 9];
+});
+/** From the bay to the big loop: how far round it goes out (degrees), how
+ *  far round before that it leaves the bay's loop (less than 0: she goes
+ *  round the other way), and the bends on its way. */
+const SPURS: Readonly<Record<FarId, readonly [number, number, ...P[]]>> = {
+  airport: [47, 20, [47, 470], [47, 570], [42, 730], [36, 900]],
+  city: [
+    96.5,
+    -20,
+    [96.5, 420],
+    [97, 560],
+    [97.6, 650],
+    [103, 800],
+    [108, 920],
+  ],
+  bones: [181, 19, [181, 390], [181, 560], [180, 740], [180, 900]],
+  castle: [260, 20, [260, 390], [259, 560], [255, 740], [252, 900]],
+  canyon: [312, -20, [312, 460], [312, 560], [318, 730], [324, 900]],
+};
+
 /** Round a middle: knots from `from` degrees to `to`, a step apart. */
 const arc = (m: P, r: number, from: number, to: number, step: number): P[] => {
   const knots: P[] = [];
@@ -292,20 +318,22 @@ function build(): Road {
   const ways: Way[] = [loop];
   const forks: Road["forks"][number][] = [];
 
-  /** Off the loop from both sides, and together on the way out. */
+  /** Off a loop from both sides, and together on the way out. */
   const fork = (
     id: RegionId,
     deg: number,
     off: readonly [number, number],
     side: (side: number) => P[],
     at: P,
-    yaw: number
+    yaw: number,
+    ring = loop,
+    sign = id
   ) => {
     for (const s of [-1, 1]) {
-      const p = onLoop(loop, deg + s * off[s < 0 ? 0 : 1]);
+      const p = onLoop(ring, deg + s * off[s < 0 ? 0 : 1]);
       const from = s < 0 ? p.yaw : p.yaw + Math.PI;
       const between = side(s);
-      forks.push({ x: p.x, z: p.z, yaw: from, way: ways.length, to: id });
+      forks.push({ x: p.x, z: p.z, yaw: from, way: ways.length, to: sign });
       ways.push(
         line(
           [
@@ -392,6 +420,44 @@ function build(): Road {
         { from: p.yaw, to: rad(78 + 93) }
       )
     );
+  }
+
+  // The big loop, and the ways out to it and on into the far places.
+  const big = line(
+    FAR_LOOP.map(([deg, r]) => polar(deg, r)),
+    true,
+    null
+  );
+  ways.push(big);
+  for (const id of FAR_IDS) {
+    const a = roundOf(id);
+    const deg = (a * 180) / Math.PI;
+    const on = onLoop(big, deg);
+    const r = Math.hypot(on.x, on.z);
+    const back = polar(deg, r - 104);
+    const [round, before, first, ...bends] = SPURS[id];
+    const p = onLoop(loop, round - before);
+    const from = before > 0 ? p.yaw : p.yaw + Math.PI;
+    const off = polar(...first);
+    forks.push({ x: p.x, z: p.z, yaw: from, way: ways.length, to: id });
+    ways.push(
+      line(
+        [
+          [p.x, p.z],
+          ...bend([p.x, p.z], from, off, rad(round)),
+          off,
+          ...bends.map(([d, far]) => polar(d, far)),
+          back,
+        ],
+        false,
+        id,
+        { from, to: a }
+      )
+    );
+    fork(id, deg, [5.4, 5.4], () => [], back, a + Math.PI, big, "coral");
+    const at = polar(deg, r + 92);
+    fork(id, deg, [4.8, 4.8], () => [], at, a, big);
+    ways.push(line([at, out(id, -100)], false, id, { from: a, to: a }));
   }
   return { ways, forks };
 }

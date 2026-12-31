@@ -53,6 +53,11 @@ export const CAR_IDS = [
   "dragon",
   "croc",
   "guitar",
+  "boneshaker",
+  "chariot",
+  "jumpjet",
+  "nugget",
+  "kingcrab",
 ] as const;
 export type CarId = (typeof CAR_IDS)[number];
 

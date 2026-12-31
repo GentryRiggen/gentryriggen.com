@@ -1,4 +1,6 @@
 import {
+  AdditiveBlending,
+  DoubleSide,
   Color,
   MeshStandardMaterial,
   ShaderMaterial,
@@ -230,6 +232,43 @@ void main() {
   float a = 0.62 * pow(1.0 - smoothstep(0.1, 1.0, r), 1.4) * (1.0 - smoothstep(160.0, 420.0, vFar));
   if (a < 0.004) discard;
   gl_FragColor = vec4(0.03, 0.022, 0.03, a);
+}`,
+  });
+}
+
+/** A tall soft column of light over something worth driving to. */
+export function beamMaterial(color: Color): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    blending: AdditiveBlending,
+    uniforms: { uColor: { value: color }, uTime: { value: 0 } },
+    vertexShader: `varying vec2 vU;
+varying vec3 vN2;
+varying vec3 vE;
+varying float vFade;
+void main() {
+  vU = uv;
+  vec4 e = modelViewMatrix * vec4(position, 1.0);
+  vN2 = normalMatrix * normal;
+  vE = -e.xyz;
+  // Standing in it, the whole screen would be its colour.
+  vFade = smoothstep(16.0, 60.0, distance(cameraPosition.xz, modelMatrix[3].xz));
+  gl_Position = projectionMatrix * e;
+}`,
+    fragmentShader: `uniform vec3 uColor;
+uniform float uTime;
+varying vec2 vU;
+varying vec3 vN2;
+varying vec3 vE;
+varying float vFade;
+void main() {
+  float soft = pow(abs(dot(normalize(vN2), normalize(vE))), 1.6);
+  float up = pow(1.0 - vU.y, 1.7);
+  float run = 0.8 + 0.2 * sin(vU.y * 26.0 - uTime * 3.0);
+  gl_FragColor = vec4(uColor * soft * up * run * 0.2 * vFade, 1.0);
+  #include <colorspace_fragment>
 }`,
   });
 }

@@ -2,6 +2,8 @@ import { paceOf } from "../drive";
 import type { Session, SessionEvent } from "../session";
 import type { ToyId } from "../cars";
 import { shuffled, turnTo, type Dice } from "../math";
+import { FAR_IDS } from "../far/places";
+import { farWords } from "../far/words";
 import { BACK_AGAIN, REMARKS, type Topic } from "./remarks";
 
 /** Quiet between two remarks, at the least, in seconds. */
@@ -22,6 +24,10 @@ const TOYS: Partial<Record<ToyId, Topic>> = {
   fridge: "fridge",
   flamingo: "flamingo",
   dino: "dino",
+};
+const farAgain = (id: string) => {
+  const far = FAR_IDS.find((x) => x === id);
+  return far && farWords(far).again;
 };
 /** How often a thing is worth a word: 1 is every time (the gap allowing). */
 const CHANCE: Partial<Record<Topic, number>> = {
@@ -66,7 +72,7 @@ export class Director {
     return bag.pop()!;
   }
   region(id: string): string | null {
-    const lines = BACK_AGAIN[id];
+    const lines = BACK_AGAIN[id] ?? farAgain(id);
     return lines ? this.pick(`region:${id}`, lines) : null;
   }
 

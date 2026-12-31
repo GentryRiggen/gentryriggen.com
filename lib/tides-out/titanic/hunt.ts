@@ -1,12 +1,6 @@
 import { G, newDrive, roadAt, STEP, type Drive, type Stats } from "../drive";
 import { clamp, ease, shuffled, turnTo, TURN, type Dice } from "../math";
-import {
-  BOWL,
-  middleOf,
-  REGION_IDS,
-  regionAt,
-  type RegionId,
-} from "../regions";
+import { BOWL, middleOf, NEAR_IDS, regionAt, type RegionId } from "../regions";
 import type { Pusher } from "../toybox";
 import type { World } from "../world";
 import { ringOf, YARD, type Dock } from "./dock";
@@ -195,8 +189,8 @@ export function hideParts(w: World, roll: Dice): Lost[] {
   };
   const ids = shuffled(PART_IDS, roll);
   let hats = 0;
-  for (const region of shuffled(REGION_IDS, roll))
-    for (let k = 0; k < PARTS / REGION_IDS.length; k += 1) {
+  for (const region of shuffled(NEAR_IDS, roll))
+    for (let k = 0; k < PARTS / NEAR_IDS.length; k += 1) {
       const id = ids.pop()!;
       const odd = k === 0 ? silly(region) : null;
       if (odd) {

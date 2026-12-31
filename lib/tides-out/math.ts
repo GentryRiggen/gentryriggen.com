@@ -2,7 +2,7 @@ export const TURN = Math.PI * 2;
 
 export const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 export const clamp = (x: number, a: number, b: number) =>
-  Math.max(a, Math.min(b, x));
+  x < a ? a : x > b ? b : x;
 export const smooth = (a: number, b: number, x: number) => {
   const u = clamp((x - a) / (b - a), 0, 1);
   return u * u * (3 - 2 * u);
@@ -35,9 +35,19 @@ export function shuffled<T>(list: readonly T[], roll: Dice): T[] {
   return a;
 }
 
+// A map is laid point by point, so the same few corners are asked for again
+// and again: the last ones worked out are kept (a sine is slow).
+const KEPT = 1 << 14;
+const keptKey = new Float64Array(KEPT).fill(NaN);
+const kept = new Float64Array(KEPT);
+/** A number from 0 to 1 for each pair of whole numbers. */
 const hash = (x: number, z: number) => {
+  const key = x * 1048576 + z;
+  const at = (x * 181 + z * 7919) & (KEPT - 1);
+  if (keptKey[at] === key) return kept[at];
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
-  return s - Math.floor(s);
+  keptKey[at] = key;
+  return (kept[at] = s - Math.floor(s));
 };
 export function noise(x: number, z: number): number {
   const i = Math.floor(x);

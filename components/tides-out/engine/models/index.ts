@@ -10,6 +10,11 @@ import { buildTopper } from "./toppers";
 import { containers, crane, linerbow, linerstern } from "./wrecks";
 import { basaltgate, geyser, lavabridge, smokerstack } from "./smokers";
 import { frozenship, icearch, icesteps, snowman } from "./ice";
+import { BONES_MODELS } from "./far/bones";
+import { CITY_MODELS } from "./far/city";
+import { AIRPORT_MODELS } from "./far/airport";
+import { CANYON_MODELS } from "./far/canyon";
+import { CASTLE_MODELS } from "./far/castle";
 import { anchorstone, divingbell, jellygarden, whaleribs } from "./trench";
 
 /** Everything that stands, lies or rides on the sea bed. */
@@ -40,4 +45,9 @@ export const buildLandmark: Record<LandmarkId, () => Model> = {
   divingbell,
   jellygarden,
   anchorstone,
+  ...BONES_MODELS,
+  ...CITY_MODELS,
+  ...AIRPORT_MODELS,
+  ...CANYON_MODELS,
+  ...CASTLE_MODELS,
 };

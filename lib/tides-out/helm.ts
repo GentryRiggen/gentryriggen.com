@@ -8,6 +8,7 @@ import {
   type Track,
 } from "./drive";
 import { clamp, turnTo } from "./math";
+import type { Ramp } from "./shapes";
 
 /**
  * A light hand on the wheel for whoever is driving: round what she would run
@@ -81,6 +82,35 @@ function onto(
   return yaw + clamp(turnTo(yaw, way), -ONTO, ONTO);
 }
 
+/** On the way up something, or along the top of it: what stands under it is
+ *  not in the way, and she stays on. Null: she isn't, or she means to leave. */
+function upOn(
+  d: Drive,
+  yaw: number,
+  r: Ramp & { foot: number }
+): number | null {
+  const c = Math.cos(r.yaw);
+  const s = Math.sin(r.yaw);
+  const u = (d.x - r.x) * c + (d.z - r.z) * s;
+  const v = -(d.x - r.x) * s + (d.z - r.z) * c;
+  if (Math.abs(u) > r.long / 2 || Math.abs(v) > r.wide / 2) return null;
+  const off = turnTo(yaw, r.yaw);
+  // A flat deck is driven both ways.
+  if (Math.abs(off) > 0.5 && (r.high > 0 || Math.abs(off) < Math.PI - 0.5))
+    return null;
+  // Alongside, down on the sand, it is a wall like any other.
+  const top = r.foot + (r.base ?? 0) + r.high * (u / r.long + 0.5);
+  if (d.y < top - 3) return null;
+  if (Math.abs(off) > 0.5) return yaw;
+  const far = r.long / 2 - u;
+  if (far < 4) return yaw;
+  const at = v - Math.tan(off) * far;
+  const good = clamp(at, 3 - r.wide / 2, r.wide / 2 - 3);
+  if (good === at) return yaw;
+  const way = r.yaw + Math.atan2(good - v, far);
+  return yaw + clamp(turnTo(yaw, way), -ONTO, ONTO);
+}
+
 export function helm(
   d: Drive,
   track: Track,
@@ -95,6 +125,10 @@ export function helm(
   if (Math.abs(turnTo(d.yaw, yaw)) > 1.2) return yaw;
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
+  for (const r of track.rampsNear?.(d.x, d.z) ?? track.ramps) {
+    const way = upOn(d, yaw, r);
+    if (way !== null) return way;
+  }
   for (const far of [16, 46])
     for (const r of track.rampsNear?.(d.x + c * far, d.z + s * far) ??
       track.ramps) {

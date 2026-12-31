@@ -845,22 +845,28 @@ function largestShip() {
 
 describe("performance on the largest ship", () => {
   // Generous bounds so a loaded CI box doesn't flake; locally these run in
-  // about 5 ms and 10 ms.
+  // about 5 ms and 10 ms. The quickest of three: one run can be held up by
+  // whatever else the box is doing.
+  const quickest = (work: () => void) =>
+    Math.min(
+      ...[0, 1, 2].map(() => {
+        const start = performance.now();
+        work();
+        return performance.now() - start;
+      })
+    );
+
   it("validates in well under 100 ms", () => {
     const ship = largestShip();
     expect(ship.parts).toHaveLength(866);
     expect(validateShip(ship)).toEqual(OK);
-    const start = performance.now();
-    validateShip(ship);
-    expect(performance.now() - start).toBeLessThan(100);
+    expect(quickest(() => validateShip(ship))).toBeLessThan(100);
   });
 
   it("cascades a bottom-corner removal in well under 100 ms", () => {
     const ship = largestShip();
-    const start = performance.now();
-    const ids = cascadeIds(ship, ["d0:0:0"]);
-    expect(performance.now() - start).toBeLessThan(100);
-    expect(ids).toEqual(["d0:0:0"]);
+    expect(cascadeIds(ship, ["d0:0:0"])).toEqual(["d0:0:0"]);
+    expect(quickest(() => cascadeIds(ship, ["d0:0:0"]))).toBeLessThan(100);
   });
 });
 

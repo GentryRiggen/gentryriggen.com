@@ -50,6 +50,7 @@ import {
   WIDTH_NAMES,
   type KitId,
 } from "@/lib/tides-out/custom";
+import type { EarnedId, FarId } from "@/lib/tides-out/far/places";
 import { SECRETS } from "@/lib/tides-out/garage";
 import {
   BACKS,
@@ -76,6 +77,7 @@ import {
 import { buildsOf, lookNow, type Progress } from "@/lib/tides-out/progress";
 import { WONK_IDS, WONKS, type WonkId } from "@/lib/tides-out/wonk";
 import { bitPicture, wonkPicture } from "../pictures";
+import EarnedShelf from "./EarnedShelf";
 import { Close, DISPLAY, FOCUS, PAPER } from "./kit";
 import { Builds, Lights, NumberPad, Plates, shopAt, Subs } from "./Shop";
 import { Head, Steps, Tile, Tiles } from "./tiles";
@@ -187,6 +189,9 @@ const roofName = (id: (typeof ROOFS)[number]) =>
 interface GarageProps {
   progress: Progress;
   onCar: (car: CarId) => void;
+  /** One of the cars to find: asked for, and off to where it lies. */
+  onLocked: (car: EarnedId) => void;
+  onGo: (place: FarId) => void;
   onLook: (look: Partial<CarLook>) => void;
   onTune: (tune: Partial<Tune>) => void;
   /** What the car is instead of a car, if anything. */
@@ -209,6 +214,8 @@ interface GarageProps {
 export default function Garage({
   progress,
   onCar,
+  onLocked,
+  onGo,
   onLook,
   onTune,
   onDice,
@@ -357,7 +364,7 @@ export default function Garage({
         >
           <h2
             data-testid="car-name"
-            className={`${DISPLAY} min-w-0 flex-1 text-3xl leading-[0.95] text-[#d8430c] sm:text-4xl short:text-2xl`}
+            className={`${DISPLAY} min-w-0 flex-1 leading-[0.95] text-[#d8430c] ${CARS[progress.car].name.split(" ").some((w) => w.length > 8) ? "text-[1.15rem]" : "text-3xl"} sm:text-4xl short:text-2xl`}
           >
             {CARS[progress.car].name}
           </h2>
@@ -424,6 +431,12 @@ export default function Garage({
                 at={look.size}
                 onPick={(i) => pick("size", i)}
                 testId="size"
+              />
+              <EarnedShelf
+                progress={progress}
+                onCar={onCar}
+                onLocked={onLocked}
+                onGo={onGo}
               />
               {(
                 [

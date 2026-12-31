@@ -43,7 +43,7 @@ test("every place is where the map says, and all of it is driven on", () => {
   expect(world.kickers.length).toBeGreaterThan(18);
   expect(open.sets.length).toBeGreaterThan(18);
   // More of them than there are boxes, or none could turn up elsewhere.
-  expect(open.spots.length).toBeGreaterThan(18);
+  expect(open.spots.length).toBeGreaterThan(40);
 });
 
 test("there is open sand between one thing and the next", () => {
@@ -189,12 +189,14 @@ test("five minutes of driving about: something keeps happening", () => {
   const t0 = performance.now();
   const { got, worst } = driveAbout(s, 300, 0.45);
   const ms = (performance.now() - t0) / (300 / STEP);
-  if (process.env.SHOW) console.log(got, { worst, ms });
+  if (process.env.SHOW) {
+    console.log(got, { worst, ms });
+  }
   expect(worst).toBeLessThan(2.1);
   // She aims at nothing: three sets in five minutes, dominoes and all.
   expect((got.knock ?? 0) + (got.topple ?? 0)).toBeGreaterThan(8);
-  expect(got.pearl).toBeGreaterThan(60);
-  expect(got.surprise).toBeGreaterThan(1);
+  expect(got.pearl).toBeGreaterThan(40);
+  expect((got.surprise ?? 0) + (got.wonkbox ?? 0)).toBeGreaterThan(1);
   expect(got.region).toBeGreaterThan(3);
   expect(Math.hypot(s.drive.x, s.drive.z)).toBeLessThan(OPEN_EDGE + 1);
   for (const c of s.play!.cruisers)
@@ -299,6 +301,13 @@ describe("the sand road", () => {
         for (const e of [0, w.n - 1]) {
           const on = nearRoad(road, w.at[e * 2], w.at[e * 2 + 1], 3, k);
           if (on && reached.has(on.way)) reached.add(k);
+        }
+        // The big loop has no ends: another way's end lies on it.
+        for (const j of reached) {
+          const o = road.ways[j];
+          for (const e of o.isLoop ? [] : [0, o.n - 1])
+            if (nearRoad(road, o.at[e * 2], o.at[e * 2 + 1], 3, j)?.way === k)
+              reached.add(k);
         }
       });
     expect(reached.size).toBe(road.ways.length);

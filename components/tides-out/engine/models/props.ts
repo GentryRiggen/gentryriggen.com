@@ -1,5 +1,10 @@
 import { Color, Vector3, type BufferGeometry } from "three";
 import type { PropId } from "@/lib/tides-out/landmarks";
+import { BONES_PROPS } from "./far/bones";
+import { CITY_PROPS } from "./far/city";
+import { AIRPORT_PROPS } from "./far/airport";
+import { CANYON_PROPS } from "./far/canyon";
+import { CASTLE_PROPS } from "./far/castle";
 import {
   ball,
   beam,
@@ -932,4 +937,9 @@ export const buildProp: Record<PropId, () => Model> = {
   glowkelp,
   bone,
   tubeworm,
+  ...BONES_PROPS,
+  ...CITY_PROPS,
+  ...AIRPORT_PROPS,
+  ...CANYON_PROPS,
+  ...CASTLE_PROPS,
 };

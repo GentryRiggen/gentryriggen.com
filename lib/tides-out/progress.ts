@@ -10,6 +10,7 @@ import type { CarId } from "./cars";
 import type { LevelId } from "./lands/types";
 import { lookOf, statsFor, TUNE_START, type CarLook, type Tune } from "./looks";
 import type { Stats } from "./drive";
+import { joinPieces, type PiecesGot } from "./far/pieces";
 import { joinMending, NEW_MENDING, type Mending } from "./titanic/mending";
 
 /**
@@ -36,6 +37,8 @@ export interface Progress {
   /** Flags got in the lands behind the door: having one is having the flag;
    *  and whether it was quick, and whether the golden gnome was found. */
   lands: LandsGot;
+  /** The pieces she has of the cars that have to be found (far/). */
+  pieces: PiecesGot;
   /** "My builds": looks set aside for a car, each in its place. */
   builds?: Builds;
 }
@@ -81,6 +84,7 @@ export const newProgress = (): Progress => ({
   tune: TUNE_START,
   titanic: NEW_MENDING,
   lands: {},
+  pieces: {},
 });
 
 export const starsOf = (p: Progress): number =>
@@ -176,5 +180,6 @@ export function joinProgress(a: Progress, b: Progress): Progress {
     flips: Math.max(a.flips, b.flips),
     titanic: joinMending(a.titanic, b.titanic),
     lands: joinLands(a.lands, b.lands),
+    pieces: joinPieces(a.pieces, b.pieces),
   };
 }

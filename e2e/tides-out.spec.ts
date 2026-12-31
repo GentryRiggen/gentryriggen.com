@@ -137,6 +137,35 @@ test("another car, painted, is still hers tomorrow; the map goes anywhere", asyn
   expect(p.looks.rex).toMatchObject({ a: "grape", pattern: "stars" });
 });
 
+test("a car in five pieces: found, whole, driven, and still hers tomorrow", async ({
+  page,
+}) => {
+  await open(page);
+  // All but one of Bonecrusher's.
+  await page.evaluate(() =>
+    window.__tidesOut!.setProgress({ flips: 3, pieces: { boneshaker: 15 } })
+  );
+  await pull(page);
+  await page.getByTestId("open-garage").click();
+  await stage(page, "garage");
+  await page.getByTestId("car-boneshaker").click();
+  await page.getByTestId("go-pieces").click();
+  await stage(page, "drive");
+  await expect(page.getByTestId("piece-chip")).toContainText("4/5");
+  await page.evaluate(() => {
+    const { session: s } = window.__tidesOut!.engine()!;
+    const p = s.pieces.find((o) => o.car === "boneshaker" && o.i === 4)!;
+    Object.assign(s.drive, { x: p.x - 3, z: p.z, y: s.world.ground(p.x, p.z) });
+  });
+  await page.getByTestId("drive-prize").click();
+  await expect(page.getByTestId("piece-chip")).toHaveCount(0);
+
+  await open(page);
+  const p = await page.evaluate(() => window.__tidesOut!.progress());
+  expect(p.car).toBe("boneshaker");
+  expect(p.pieces.boneshaker).toBe(31);
+});
+
 test(
   "everything to press is on the screen and big enough",
   { tag: "@smoke" },

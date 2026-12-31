@@ -16,6 +16,16 @@ import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { trackJob, trackOpen, trackSecret } from "@/lib/tides-out/analytics";
 import { TIDES_OUT_CLOUD } from "@/lib/tides-out/cloudSave";
 import { SECRETS } from "@/lib/tides-out/garage";
+import {
+  ALL_PIECES,
+  isEarned,
+  PIECES,
+  piecesOf,
+  placeOf,
+  withPiece,
+} from "@/lib/tides-out/far/pieces";
+import { FAR, type EarnedId } from "@/lib/tides-out/far/places";
+import { farWords, lockedWords, pieceWords } from "@/lib/tides-out/far/words";
 import { CAR_IDS, HORN_IDS, type CarId } from "@/lib/tides-out/cars";
 import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { JOB_WORDS, jobOf, kindOf, seaOf } from "@/lib/tides-out/jobs";
@@ -34,7 +44,7 @@ import {
   starsOf,
   type Progress,
 } from "@/lib/tides-out/progress";
-import { REGION_NAMES, type RegionId } from "@/lib/tides-out/regions";
+import { isFar, REGION_NAMES, type RegionId } from "@/lib/tides-out/regions";
 import {
   ALL_SIX,
   DOOR_IN_SAND,
@@ -101,6 +111,7 @@ import EndCard, { type Ended } from "./ui/EndCard";
 import Garage from "./ui/Garage";
 import JobCard from "./ui/JobCard";
 import MiniMap from "./ui/MiniMap";
+import PieceChip from "./ui/PieceChip";
 import { DISPLAY, FOCUS, GLASS, Pearl, Push, Star } from "./ui/kit";
 import {
   Flag,
@@ -198,6 +209,8 @@ export default function TidesOut() {
     id: LandId;
     level: LevelId | null;
   } | null>(null);
+  /** A car she has just found the last piece of: a button to get in. */
+  const [prize, setPrize] = useState<EarnedId | null>(null);
   const [titled, setTitled] = useState<LevelId | null>(null);
   const [won, setWon] = useState<LandWon | null>(null);
   const [lesson, setLesson] = useState(-1);
@@ -354,6 +367,19 @@ export default function TidesOut() {
           tell(foundWords(SECRETS[e.id].fact));
           break;
         }
+        case "piece": {
+          const was = readProgress();
+          const p = { ...was, pieces: withPiece(was.pieces, e.car, e.i) };
+          const n = piecesOf(p.pieces, e.car);
+          const isWhole = p.pieces[e.car] === ALL_PIECES;
+          writeProgress(p);
+          if (isWhole) {
+            yell(`${CARS[e.car].name}!`, "It's all yours!");
+            setPrize(e.car);
+          } else yell(`${n} of ${PIECES}!`, "You found a piece!");
+          tell(pieceWords(placeOf(e.car), n, e.i));
+          break;
+        }
         case "pearl":
           // In a job they count at the end of it.
           if (!s.run) {
@@ -368,6 +394,15 @@ export default function TidesOut() {
             const isNew = !wasThere.current.has("stunt");
             wasThere.current.add("stunt");
             remark(isNew ? STUNT_WORDS : director.region("stunt"));
+            break;
+          }
+          if (isFar(e.id)) {
+            const isNew = !wasThere.current.has(e.id);
+            wasThere.current.add(e.id);
+            const { pieces } = readProgress();
+            const isWhole = isEarned(pieces, FAR[e.id].car);
+            if (isNew && !isWhole) tell(farWords(e.id).first);
+            else remark(director.region(e.id));
             break;
           }
           trackOpen(e.id);
@@ -1003,10 +1038,14 @@ export default function TidesOut() {
                   aria-label="Another car"
                   data-testid="next-car"
                   onClick={() => {
-                    const now = CAR_IDS.indexOf(readProgress().car);
-                    const by =
-                      1 + Math.floor(Math.random() * (CAR_IDS.length - 1));
-                    takeCar(CAR_IDS[(now + by) % CAR_IDS.length], false);
+                    const { car, pieces } = readProgress();
+                    const mine = CAR_IDS.filter(
+                      (id) => id !== car && isEarned(pieces, id)
+                    );
+                    takeCar(
+                      mine[Math.floor(Math.random() * mine.length)],
+                      false
+                    );
                   }}
                   className={`${TOP} ${FOCUS}`}
                 >
@@ -1069,6 +1108,9 @@ export default function TidesOut() {
                 </p>
               )}
               {ship && <TitanicChip now={ship} />}
+              {!place && progress && isFar(region) && (
+                <PieceChip place={region} got={progress.pieces} />
+              )}
               {wonk && (
                 <WonkPill
                   name={WONKS[wonk.id].name}
@@ -1130,7 +1172,26 @@ export default function TidesOut() {
                 }}
               />
             )}
-            {isDriving && board && !run && (
+            {isDriving && prize && !run && (
+              <div className="to-rise">
+                <Push
+                  tone="gold"
+                  testId="drive-prize"
+                  onClick={() => {
+                    setPrize(null);
+                    takeCar(prize, true);
+                  }}
+                >
+                  <CarFront
+                    className="size-7"
+                    strokeWidth={2.75}
+                    aria-hidden="true"
+                  />
+                  Drive it now!
+                </Push>
+              </div>
+            )}
+            {isDriving && board && !run && !prize && (
               <div className="to-rise">
                 <Push
                   tone="gold"
@@ -1150,7 +1211,7 @@ export default function TidesOut() {
             key={shout.n}
             aria-hidden="true"
             data-testid="shout"
-            className="to-shout pointer-events-none absolute inset-x-0 top-[31%] sm:top-[17%] short:top-[24%] flex flex-col items-center text-center"
+            className="to-shout pointer-events-none absolute inset-x-0 top-[38%] sm:top-[17%] short:top-[30%] flex flex-col items-center text-center"
           >
             <span
               className={`${DISPLAY} px-6 text-5xl leading-none text-[#fff3dc] drop-shadow-[0_4px_10px_rgba(6,20,26,.4)] [-webkit-text-stroke:7px_#12343b] [paint-order:stroke_fill] sm:text-6xl short:text-4xl`}
@@ -1218,6 +1279,14 @@ export default function TidesOut() {
           <Garage
             progress={progress}
             onCar={(car) => takeCar(car, true)}
+            onLocked={(car) => {
+              a.play("tap");
+              a.say(lockedWords(placeOf(car)));
+            }}
+            onGo={(to) => {
+              garage(false);
+              travel(to);
+            }}
             onLook={wear}
             onTune={(tune) => {
               const p = readProgress();

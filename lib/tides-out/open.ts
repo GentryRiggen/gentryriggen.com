@@ -1,5 +1,7 @@
 import type { FunId } from "./cars";
 import type { Pad, Spout, Tramp } from "./drive";
+import { FAR, FAR_IDS, type FarId } from "./far/places";
+import { hidePieces, type PiecePut } from "./far/pieces";
 import { makeGround } from "./ground";
 import { SEA_IDS, type SeaId, type SecretId } from "./ids";
 import { FOOTPRINTS } from "./landmarks";
@@ -21,6 +23,7 @@ import {
   PEAK,
   REGION_IDS,
   regionAt,
+  isFar,
   roundOf,
   VOLCANO,
   WHOOPS,
@@ -107,6 +110,8 @@ export interface OpenBits {
   road: Road;
   roadMap: RoadMap;
   roadPearls: readonly { x: number; z: number }[];
+  /** The cars that are earned, in pieces (far/pieces.ts). */
+  pieces: readonly PiecePut[];
 }
 
 /** Near the start, off to the side: a door and nothing else. */
@@ -114,16 +119,21 @@ const LAND_DOOR = { x: 238, z: 46, yaw: 2.5 } as const;
 
 /** From one thing worth driving to, to the next that is dealt. */
 const ROOM = 125;
-/** How many of each are dealt, over the whole sea bed. */
+/** How many of each are dealt, in the first ring and then in the far one. */
 const DEALT = {
   /** Ramps, with the ones that never move and the road's. */
-  ramps: 34,
-  lanes: 1,
-  goals: 1,
-  tramps: 5,
-  pads: 6,
-  spots: 24,
+  ramps: [34, 34],
+  lanes: [1, 1],
+  goals: [1, 1],
+  tramps: [5, 7],
+  pads: [6, 6],
+  spots: [24, 30],
 } as const;
+/** The first ring, and all that is further out: from where to where. */
+const BANDS = [
+  [60, 935],
+  [1010, OPEN_EDGE - 95],
+] as const;
 /** Rocks and plants grow in gardens: how many a place has, and how wide. */
 const GARDENS = 6;
 const GARDEN_R = 62;
@@ -132,7 +142,7 @@ const GARDEN_R = 62;
 const GROWN = { smash: 0.75, soft: 0.25 } as const;
 
 const CELL = 5;
-const HALF = 1100;
+const HALF = 1690;
 const GRID = {
   nx: (HALF * 2) / CELL + 1,
   nz: (HALF * 2) / CELL + 1,
@@ -401,6 +411,18 @@ function layRides(): { rides: Ride[]; flats: Flat[] } {
     const p = place(id, far, side);
     cannon(p.x, p.z, roundOf(id) + turn, shot);
   }
+  for (const id of FAR_IDS) {
+    const { loops: row, cannon: gun } = FAR[id];
+    const a = roundOf(id);
+    if (row) {
+      const p = place(id, row.at[0], row.at[1]);
+      loops(p.x, p.z, a + row.at[2], row.sizes, 13);
+    }
+    if (gun) {
+      const p = place(id, gun[0], gun[1]);
+      cannon(p.x, p.z, a + gun[2], 116);
+    }
+  }
   return { rides, flats };
 }
 
@@ -512,26 +534,37 @@ export function makeOpen(seed: number): World {
       continue;
     }
     const a = roundOf(id);
-    const door = place(id, -262, 0);
+    const door = place(id, isFar(id) ? -200 : -262, 0);
     doors[id] = { ...door, yaw: a };
     // The way in stays open.
     taken.line(door.x, door.z, a, -60, 60, 24);
-    if (id !== "stunt") {
+    if (id !== "stunt" && !isFar(id)) {
       const b = place(id, -238, 40);
       boards.push({ sea: id, ...b, yaw: a + Math.PI });
       taken.add(b.x, b.z, 16);
     }
-    const gate = place(id, id === "stunt" ? -205 : -246, 0);
+    const gate = place(id, isFar(id) ? -125 : id === "stunt" ? -205 : -246, 0);
     arches.push({ region: id, ...gate, yaw: a });
     // The sand road goes through most of them, and is level enough across.
     if (!nearRoad(theRoad(), gate.x, gate.z, 30))
       levels.push({ ...gate, r: 24 });
   }
   marks.push({ id: "lighthouse", x: HOME.x, z: HOME.z, yaw: Math.PI });
-  for (const id of SEA_IDS) {
-    firstOf[id] = marks.length;
+  const stands = (id: FarId): Mark[] =>
+    FAR[id].marks.map(([mark, far, side, yaw]) => {
+      const p = place(id, far, side);
+      const m = middleOf(id);
+      return {
+        id: mark,
+        x: p.x - m.x,
+        z: p.z - m.z,
+        yaw: roundOf(id) + yaw,
+      };
+    });
+  for (const id of [...SEA_IDS, ...FAR_IDS]) {
+    if (!isFar(id)) firstOf[id] = marks.length;
     const m = middleOf(id);
-    for (const k of SEAS[id].marks) {
+    for (const k of isFar(id) ? stands(id) : SEAS[id].marks) {
       const r = reachOf(k);
       let best = { x: m.x + k.x, z: m.z + k.z };
       // As near its own place as there is room.
@@ -562,6 +595,22 @@ export function makeOpen(seed: number): World {
     taken.add(dock.x, dock.z, YARD.r);
     taken.add(ring.x, ring.z, YARD.clear);
     levels.push({ ...dock, r: YARD.r, y }, { ...ring, r: YARD.clear, y });
+  }
+
+  for (const id of FAR_IDS) {
+    for (const [far, side, yaw] of FAR[id].pads) {
+      const p = place(id, far, side);
+      taken.line(p.x, p.z, roundOf(id) + yaw, -40, 60, 18);
+    }
+    for (const w of FAR[id].rows ?? [])
+      for (let u = 0; u <= 1; u += 0.05) {
+        const p = place(
+          id,
+          lerp(w.from[0], w.to[0], u),
+          lerp(w.from[1], w.to[1], u)
+        );
+        taken.add(p.x, p.z, 8);
+      }
   }
 
   /** Everything worth driving to, so far. */
@@ -629,12 +678,19 @@ export function makeOpen(seed: number): World {
     addMega(q.x, q.z, roundOf("trench") - 0.15, 50, 20, 22);
     const w = place("wrecks", 40, -190);
     addMega(w.x, w.z, roundOf("wrecks") + 0.4, 50, 20, 22);
-    addMega(-150, -270, 0.55, 50, 20, 22);
+    addMega(-238, -381, 0.9, 50, 20, 22);
+    for (const id of FAR_IDS)
+      for (const [far, side, yaw, long, wide, high] of FAR[id].megas) {
+        const m = place(id, far, side);
+        addMega(m.x, m.z, roundOf(id) + yaw, long, wide, high);
+      }
   }
 
   /** Somewhere free, and well away from everything else, or null. */
-  const find = (d: number, room: number = ROOM, from = 60) => {
-    const to = OPEN_EDGE - 95;
+  let band: readonly [from: number, to: number] = BANDS[0];
+  const find = (d: number, room: number = ROOM, least = 0) => {
+    const [first, to] = band;
+    const from = Math.max(first, least);
     for (let k = 0; k < 260; k += 1) {
       const a = roll() * TURN;
       const r = Math.sqrt(lerp(from * from, to * to, roll()));
@@ -645,9 +701,15 @@ export function makeOpen(seed: number): World {
     return null;
   };
   /** The same, where it is level enough too. */
-  const findLevel = (d: number, r: number, most: number, from?: number) => {
+  const findLevel = (
+    d: number,
+    r: number,
+    most: number,
+    from?: number,
+    room: number = ROOM
+  ) => {
     for (let k = 0; k < 8; k += 1) {
-      const p = find(d, ROOM, from);
+      const p = find(d, room, from);
       if (p && isLevel(p.x, p.z, r, most)) return p;
     }
     return null;
@@ -684,9 +746,9 @@ export function makeOpen(seed: number): World {
   };
   const addLane = (x: number, z: number, yaw: number) => {
     funs.push({ id: "lanes", x, z, up: 0, yaw });
-    standing.push({ x, z });
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
+    standing.push({ x, z }, { x: x + 22 * c, z: z + 22 * s });
     sets.push({
       kind: "lanes",
       x: x + 22 * c,
@@ -768,14 +830,23 @@ export function makeOpen(seed: number): World {
       k.isSteep
     );
   }
-  for (let i = 0; i < DEALT.lanes; i += 1) {
-    const p = findLevel(46, 40, 7, 120);
+  /** So many in the first ring, then so many in the far one. */
+  const deal = (many: readonly [number, number], put: () => boolean) =>
+    BANDS.forEach((b, k) => {
+      band = b;
+      for (let i = 0; i < many[k]; i += 1) if (!put()) break;
+    });
+  deal(DEALT.lanes, () => {
+    // The pins stand a little way down it.
+    const p = findLevel(46, 40, 7, 120, ROOM + 22);
     if (p) addLane(p.x, p.z, roll() * TURN);
-  }
-  for (let i = 0; i < DEALT.goals; i += 1) {
+    return true;
+  });
+  deal(DEALT.goals, () => {
     const p = findLevel(50, 45, 7, 120);
     if (p) addGoal(p.x, p.z, roll() * TURN);
-  }
+    return true;
+  });
   // A lorry-load to fly over from the biggest ramp.
   addSet("cows", st.x + 26, -4, Math.PI / 2);
 
@@ -795,34 +866,57 @@ export function makeOpen(seed: number): World {
   ])
     addTramp(st.x + dx, dz);
 
-  // One of everything to knock over, and nothing twice.
-  for (const name of shuffled(SET_IDS, roll)) {
-    const p = findLevel(name === "dominoes" ? 60 : 28, 20, 8);
-    if (p) addSet(name, p.x, p.z, roll() * TURN);
+  // In each ring one of everything to knock over, and nothing twice.
+  for (const b of BANDS) {
+    band = b;
+    for (const name of shuffled(SET_IDS, roll)) {
+      const p = findLevel(name === "dominoes" ? 60 : 28, 20, 8);
+      if (p) addSet(name, p.x, p.z, roll() * TURN);
+    }
   }
-  for (let i = 0; i < DEALT.tramps; i += 1) {
+  deal(DEALT.tramps, () => {
     const p = find(24);
     if (p) addTramp(p.x, p.z);
-  }
-  for (let i = 0; i < 120 && kickers.length < DEALT.ramps; i += 1) {
-    const p = find(14);
-    if (!p) break;
-    const yaw = roll() * TURN;
-    if (isLineFree(p.x, p.z, yaw)) addKicker(p.x, p.z, yaw, roll() < 0.45);
+    return true;
+  });
+  const inFirst = kickers.filter(
+    (k) => Math.hypot(k.x, k.z) < BANDS[1][0]
+  ).length;
+  for (const [k, most] of [
+    DEALT.ramps[0] - inFirst,
+    DEALT.ramps[1] - (kickers.length - inFirst),
+  ].entries()) {
+    band = BANDS[k];
+    let left = most;
+    for (let i = 0; i < 120 && left > 0; i += 1) {
+      const p = find(14);
+      if (!p) break;
+      const yaw = roll() * TURN;
+      if (!isLineFree(p.x, p.z, yaw)) continue;
+      addKicker(p.x, p.z, yaw, roll() < 0.45);
+      left -= 1;
+    }
   }
   const pads: Pad[] = [
     { x: st.x - 168, z: -4, yaw: 0 },
     { x: st.x - 168, z: WHOOPS.z, yaw: 0 },
     ...onRoad.pads,
+    ...FAR_IDS.flatMap((id) =>
+      FAR[id].pads.map(([far, side, yaw]) => ({
+        ...place(id, far, side),
+        yaw: roundOf(id) + yaw,
+      }))
+    ),
   ];
-  for (let i = 0; i < DEALT.pads; i += 1) {
+  deal(DEALT.pads, () => {
     const p = find(16, 90);
-    if (!p) break;
+    if (!p) return false;
     const yaw = roll() * TURN;
     pads.push({ ...p, yaw });
     standing.push(p);
     taken.line(p.x, p.z, yaw, -10, 40, 11);
-  }
+    return true;
+  });
   for (const p of pads) levels.push({ x: p.x, z: p.z, r: 8 });
   const spouts: Spout[] = [
     { x: VOLCANO.x, z: VOLCANO.z, r: 10, up: 92 },
@@ -840,13 +934,14 @@ export function makeOpen(seed: number): World {
     if (m.id === "geyser") spouts.push({ x: m.x, z: m.z, r: 8, up: 62 });
   for (const s of spouts) taken.add(s.x, s.z, 12);
   const spots: { x: number; z: number }[] = [];
-  for (let i = 0; i < DEALT.spots; i += 1) {
+  deal(DEALT.spots, () => {
     const p = find(12, 80);
-    if (!p) break;
+    if (!p) return false;
     spots.push(p);
     standing.push(p);
     taken.add(p.x, p.z, 9);
-  }
+    return true;
+  });
   for (const b of boards)
     funs.push({ id: "jobboard", x: b.x, z: b.z, up: 0, yaw: b.yaw });
   for (const b of boards) levels.push({ x: b.x, z: b.z, r: 10 });
@@ -952,7 +1047,7 @@ export function makeOpen(seed: number): World {
   const props: PlacedProp[] = [];
   const sprinkle = (id: RegionId, lots: readonly PropLot[]) => {
     const m = middleOf(id);
-    const reach = id === "coral" ? 430 : 400;
+    const reach = isFar(id) ? 520 : id === "coral" ? 430 : 400;
     const gardens: { x: number; z: number }[] = [];
     for (let i = 0; i < 90 && gardens.length < GARDENS; i += 1) {
       const a = roll() * TURN;
@@ -1004,6 +1099,19 @@ export function makeOpen(seed: number): World {
   };
   for (const id of SEA_IDS) sprinkle(id, SEAS[id].lots);
   sprinkle("stunt", PARK_LOTS);
+  for (const id of FAR_IDS) {
+    sprinkle(id, FAR[id].lots);
+    for (const w of FAR[id].rows ?? [])
+      for (let i = 0; i < w.n; i += 1) {
+        const u = i / (w.n - 1);
+        const p = place(
+          id,
+          lerp(w.from[0], w.to[0], u),
+          lerp(w.from[1], w.to[1], u)
+        );
+        props.push({ id: w.id, ...p, yaw: roundOf(id), size: 1.3 });
+      }
+  }
 
   const near = squares(solids);
   const rampsNear = squares(ramps.map((r) => ({ ...r, r: r.long * 0.75 })));
@@ -1075,6 +1183,7 @@ export function makeOpen(seed: number): World {
       road,
       roadMap,
       roadPearls: onRoad.pearls,
+      pieces: hidePieces(placed, roll, isFree),
     },
   };
 }
@@ -1174,7 +1283,7 @@ function roadThings(
     (p: { x: number; z: number }) =>
       list.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > d);
   for (const [k, i] of spots) {
-    if (ramps.length >= 5) break;
+    if (ramps.length >= 9) break;
     const dir = roll() < 0.5 ? 1 : -1;
     // Room for the one that will stand back to back with it, too.
     if (!fits(k, i, dir, 70, 92, 160, true)) continue;
@@ -1200,7 +1309,7 @@ function roadThings(
   }
   const jumps = [...ramps, ...kickers];
   for (const [k, i] of spots) {
-    if (pads.length >= 8) break;
+    if (pads.length >= 16) break;
     const dir = roll() < 0.5 ? 1 : -1;
     if (!fits(k, i, dir, 16, 50, 100, false)) continue;
     const at = lane(road.ways[k], i, dir);
@@ -1210,7 +1319,7 @@ function roadThings(
   // Pearls in a row down the middle of a lane, round the bends too.
   const rows: { x: number; z: number }[] = [];
   for (const [k, i] of spots) {
-    if (rows.length >= 14) break;
+    if (rows.length >= 28) break;
     const w = road.ways[k];
     if (!w.isLoop && i + 14 >= w.n) continue;
     const first = wayAt(w, i);

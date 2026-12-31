@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BufferGeometry,
   CanvasTexture,
   CircleGeometry,
@@ -45,7 +44,8 @@ import {
 } from "@/lib/tides-out/session";
 import type { World } from "@/lib/tides-out/world";
 import { canyonFloor, canyonMid } from "@/lib/tides-out/world";
-import { AIR, shadeMaterial } from "./air";
+import { AIR, beamMaterial, shadeMaterial } from "./air";
+import { PiecesView } from "./pieces";
 import { SHIP } from "@/lib/tides-out/titanic/ship";
 import { Pose } from "./pose";
 import { Park } from "./park";
@@ -122,6 +122,7 @@ export class SeaScene {
   >();
   private readonly secrets = new Map<SecretId, Object3D>();
   private readonly beams: Beam[] = [];
+  private readonly pieces: PiecesView | null = null;
   private readonly gate: Mesh;
   private readonly gateM: ShaderMaterial;
   private readonly rivals: { root: Group; pose: Pose }[] = [];
@@ -417,6 +418,10 @@ export class SeaScene {
       this.secrets.set(s.id, g);
     }
     for (let i = 0; i < 3; i += 1) this.beams.push(this.beam(TEAL, 6, 95));
+    if (open) {
+      this.pieces = this.keep(new PiecesView(world, stock, specks));
+      scene.add(this.pieces.group);
+    }
 
     this.gateM = this.keep(gateMaterial());
     this.gate = new Mesh(
@@ -692,6 +697,7 @@ export class SeaScene {
           color: PALE,
         });
     }
+    this.pieces?.update(dt, t, s.pieces, eye, !run && isShown);
     this.steam(dt, d.x, d.z);
     if (this.park && s.play)
       this.park.update(
@@ -1041,42 +1047,6 @@ function roundel(n: number, font: string) {
     map.needsUpdate = true;
   };
   return { map, draw };
-}
-
-function beamMaterial(color: Color): ShaderMaterial {
-  return new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: DoubleSide,
-    blending: AdditiveBlending,
-    uniforms: { uColor: { value: color }, uTime: { value: 0 } },
-    vertexShader: `varying vec2 vU;
-varying vec3 vN2;
-varying vec3 vE;
-varying float vFade;
-void main() {
-  vU = uv;
-  vec4 e = modelViewMatrix * vec4(position, 1.0);
-  vN2 = normalMatrix * normal;
-  vE = -e.xyz;
-  // Standing in it, the whole screen would be its colour.
-  vFade = smoothstep(16.0, 60.0, distance(cameraPosition.xz, modelMatrix[3].xz));
-  gl_Position = projectionMatrix * e;
-}`,
-    fragmentShader: `uniform vec3 uColor;
-uniform float uTime;
-varying vec2 vU;
-varying vec3 vN2;
-varying vec3 vE;
-varying float vFade;
-void main() {
-  float soft = pow(abs(dot(normalize(vN2), normalize(vE))), 1.6);
-  float up = pow(1.0 - vU.y, 1.7);
-  float run = 0.8 + 0.2 * sin(vU.y * 26.0 - uTime * 3.0);
-  gl_FragColor = vec4(uColor * soft * up * run * 0.2 * vFade, 1.0);
-  #include <colorspace_fragment>
-}`,
-  });
 }
 
 export function patchMaterial(): ShaderMaterial {

@@ -1,4 +1,5 @@
 import {
+  FAR_LANDMARKS,
   FOOTPRINTS,
   HOME_LANDMARKS,
   LANDMARK_IDS,
@@ -15,7 +16,11 @@ const rise = (r: Ramp, k: number) =>
 
 describe("the landmarks' footprints", () => {
   it("has every landmark in a sea, once", () => {
-    const all = [...HOME_LANDMARKS, ...Object.values(SEA_LANDMARKS).flat()];
+    const all = [
+      ...HOME_LANDMARKS,
+      ...Object.values(SEA_LANDMARKS).flat(),
+      ...Object.values(FAR_LANDMARKS).flat(),
+    ];
     expect([...all].sort()).toEqual([...LANDMARK_IDS].sort());
   });
 

@@ -5,6 +5,7 @@
  */
 import type { Bundle, CloudGame } from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
+import { countPieces } from "./far/pieces";
 import { joinProgress, newProgress, starsOf, type Progress } from "./progress";
 import { isNewerSave, parseSave, SAVE_KEY, saveText } from "./save";
 import { doneOf } from "./titanic/mending";
@@ -16,7 +17,7 @@ function progressIn(bundle: Bundle): Progress | null {
   return text === undefined ? newProgress() : parseSave(text);
 }
 
-/** Stars, pearls, secrets, somersaults and rivets: it only grows. */
+/** Stars, pearls, secrets, somersaults, rivets and pieces: it only grows. */
 function progressOf(bundle: Bundle): number {
   const p = progressIn(bundle);
   return p
@@ -25,7 +26,8 @@ function progressOf(bundle: Bundle): number {
         p.secrets.length +
         p.flips +
         doneOf(p.titanic) +
-        landsOf(p.lands)
+        landsOf(p.lands) +
+        countPieces(p.pieces)
     : 0;
 }
 

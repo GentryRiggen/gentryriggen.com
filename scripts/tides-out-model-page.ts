@@ -26,6 +26,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Model } from "@/components/tides-out/engine/models/kit";
 import { CAR_SPECS, PAINT } from "@/components/tides-out/engine/cars/index";
 import type { CarSpec } from "@/components/tides-out/engine/cars/index";
+import { CAR_PIECES } from "@/components/tides-out/engine/cars/earned/pieces";
 import * as parts from "@/components/tides-out/engine/parts/index";
 import * as ship from "@/components/tides-out/engine/titanic/models";
 import { PART_IDS } from "@/lib/tides-out/titanic/parts";
@@ -92,13 +93,13 @@ const plain = (g: BufferGeometry) => {
 };
 /** A car with wheels on, a duck in it, its lamps lit. */
 function wholeCar(spec: CarSpec): Model {
-  const { body, glow } = spec.build();
+  const { body, glow, lamps } = spec.build();
   if (!coat)
     console.log(
       `${spec.id} alone: ${body.index!.count / 3} + ${glow ? glow.index!.count / 3 : 0}`
     );
   const solid = [body];
-  const lit = glow ? [glow] : [];
+  const lit = [glow, lamps].filter((g) => g !== undefined);
   for (const w of spec.wheels) {
     const tyre =
       parts.buildWheel.beach?.().body ??
@@ -168,6 +169,12 @@ function halfBuilt(n: number, isLit = false): Model {
 const KINDS: Record<string, Record<string, () => Model>> = {
   car: Object.fromEntries(
     Object.entries(CAR_SPECS).map(([id, spec]) => [id, () => wholeCar(spec!)])
+  ),
+  /** The cars to find, in bits: `piece:chariot3`. */
+  piece: Object.fromEntries(
+    Object.entries(CAR_PIECES).flatMap(([id, five]) =>
+      five.map((build, i) => [`${id}${i}`, build])
+    )
   ),
   wheel: all(parts.buildWheel),
   back: all(parts.buildBack),

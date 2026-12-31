@@ -50,7 +50,7 @@ export default function MiniMap({ where, onOpen }: MiniMapProps) {
       <span aria-hidden="true" className="absolute top-1/2 left-1/2 size-full">
         <span
           ref={map}
-          className="absolute top-0 left-0 block size-[380%] origin-top-left will-change-transform"
+          className="absolute top-0 left-0 block size-[560%] origin-top-left will-change-transform"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

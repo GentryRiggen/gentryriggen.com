@@ -9,6 +9,8 @@ import {
   type DriveInput,
   type Stats,
 } from "./drive";
+import type { PiecePut } from "./far/pieces";
+import type { EarnedId } from "./far/places";
 import type { JobId, JobKind, SecretId } from "./ids";
 import { jobOf, kindOf } from "./jobs";
 import { clamp, dice, smooth, turnTo, TURN, type Dice } from "./math";
@@ -150,6 +152,7 @@ export type SessionEvent =
   | { kind: "ping" }
   | { kind: "echo"; x: number; z: number; near: number }
   | { kind: "secret"; id: SecretId; x: number; z: number }
+  | { kind: "piece"; car: EarnedId; i: number; x: number; z: number }
   | { kind: "post"; id: JobId }
   | { kind: "count"; n: number }
   | { kind: "go" }
@@ -176,6 +179,8 @@ export interface Session {
   items: Item[];
   level: number;
   secrets: readonly { id: SecretId; x: number; z: number }[];
+  /** Of the cars to find, what still lies about (far/pieces.ts). */
+  pieces: readonly PiecePut[];
   run: Run | null;
   /** Pearls in a row, and when the last was. */
   row: number;
@@ -214,6 +219,8 @@ export const PING_S = 1.8;
 const PING_V = 190;
 export const GATE_R = 13;
 const DRY = -40;
+/** A piece is hers from this near. */
+const PIECE_R = 9;
 
 export function newSession(
   world: World,
@@ -230,6 +237,7 @@ export function newSession(
     items: [],
     level: DRY,
     secrets: world.secrets.filter((x) => !found.includes(x.id)),
+    pieces: world.open?.pieces ?? [],
     run: null,
     row: 0,
     rowT: 0,
@@ -249,7 +257,7 @@ export function newSession(
   if (world.open) {
     s.play = newPlay(world, world.open, roll);
     s.items = [
-      ...strew(world, roll, 26, OPEN_EDGE - 110),
+      ...strew(world, roll, 150, OPEN_EDGE - 110),
       ...onRides(world.open),
     ];
     for (const it of s.items) it.home = { x: it.x, y: it.y, z: it.z };
@@ -867,12 +875,22 @@ function ping(s: Session, isPing: boolean, events: SessionEvent[]): void {
     if (!b.isDug && hear(b, reach)) b.shownTo = s.t + 2.6;
   // A secret answers only when you are already warm.
   if (!run) for (const x of s.secrets) hear(x, 60);
+  if (!run) for (const x of s.pieces) hear(x, 200);
   if (p.r > reach) p.r = -1;
 }
 
 /** Driving about: secrets to run over, and posts to drive up to. */
 function roam(s: Session, events: SessionEvent[]): void {
   const { drive: d, world: w } = s;
+  const piece = s.pieces.find(
+    (x) =>
+      Math.hypot(x.x - d.x, x.z - d.z) < PIECE_R && d.y < w.ground(x.x, x.z) + 9
+  );
+  if (piece) {
+    s.pieces = s.pieces.filter((x) => x !== piece);
+    const { car, i, x, z } = piece;
+    events.push({ kind: "piece", car, i, x, z });
+  }
   if (d.isAir) return;
   const hit = s.secrets.find((x) => Math.hypot(x.x - d.x, x.z - d.z) < 6.5);
   if (hit) {
