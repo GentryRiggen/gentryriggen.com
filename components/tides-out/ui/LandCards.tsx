@@ -7,6 +7,9 @@ import {
   type LandId,
   type LevelId,
 } from "@/lib/tides-out/lands";
+import type { PrizeId } from "@/lib/tides-out/lands/prizes";
+import { CARS } from "@/lib/tides-out/looks";
+import { bitPicture } from "../pictures";
 import { DISPLAY, PAPER, Push, Roundel } from "./kit";
 
 /** A chequered flag on a pole. */
@@ -122,6 +125,8 @@ export interface LandWon {
   next: LevelId | null;
   /** The land this very flag has woken up. */
   woke: LandId | null;
+  /** The car this very flag has won her: it was the land's last. */
+  prize: PrizeId | null;
 }
 
 /** The punchline, what she got, and one big way on. */
@@ -131,6 +136,7 @@ export function WinCard({
   onAgain,
   onLand,
   onWoke,
+  onDrive,
   children,
 }: {
   won: LandWon;
@@ -138,9 +144,11 @@ export function WinCard({
   onAgain: () => void;
   onLand: () => void;
   onWoke: () => void;
+  /** Into the prize, and out into its land. */
+  onDrive: () => void;
   children?: React.ReactNode;
 }) {
-  const { id, line, time, isBest, hasGnome, next, woke } = won;
+  const { id, line, time, isBest, hasGnome, next, woke, prize } = won;
   const { quick } = levelAt(id)!;
   const crown = crownFor(quick, time);
   const more = nextCrown(quick, crown);
@@ -208,16 +216,38 @@ export function WinCard({
           </div>
         )}
         <div className="flex flex-col gap-4 short:gap-3">
-          <Push
-            tone="sun"
-            size="lg"
-            isFirst
-            testId="next-level"
-            onClick={next ? onNext : onLand}
-            className="w-full"
-          >
-            {next ? "Next!" : `See ${landAt(landOf(id))?.name}`}
-          </Push>
+          {prize ? (
+            <Push
+              tone="sun"
+              size="lg"
+              isFirst
+              testId="drive-won"
+              onClick={onDrive}
+              className="w-full py-2 leading-[1.05] max-sm:px-2 max-sm:text-2xl"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={bitPicture("car", prize)}
+                alt=""
+                width={200}
+                height={200}
+                draggable={false}
+                className="size-24 shrink-0 max-sm:size-20 rounded-xl border-4 border-[#12343b] bg-[#f3dfb6] object-cover short:size-14"
+              />
+              Drive {CARS[prize].name.replace(/^The /, "the ")}!
+            </Push>
+          ) : (
+            <Push
+              tone="sun"
+              size="lg"
+              isFirst
+              testId="next-level"
+              onClick={next ? onNext : onLand}
+              className="w-full"
+            >
+              {next ? "Next!" : `See ${landAt(landOf(id))?.name}`}
+            </Push>
+          )}
           <div className="flex gap-3">
             <Push onClick={onAgain} testId="level-again" className="flex-1">
               Again

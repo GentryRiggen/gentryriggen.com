@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import type { CarId } from "@/lib/tides-out/cars";
-import {
-  isEarned,
-  piecesOf,
-  placeOf,
-  PIECES,
-} from "@/lib/tides-out/far/pieces";
+import { piecesOf, placeOf, PIECES } from "@/lib/tides-out/far/pieces";
 import type { EarnedId, FarId } from "@/lib/tides-out/far/places";
 import { lockedWords } from "@/lib/tides-out/far/words";
+import { hasCar } from "@/lib/tides-out/lands/prizes";
 import { CARS, EARNED_CARS } from "@/lib/tides-out/looks";
 import type { Progress } from "@/lib/tides-out/progress";
 import { bitPicture } from "../pictures";
@@ -19,8 +15,8 @@ import { Head, Tile, Tiles } from "./tiles";
 interface EarnedShelfProps {
   progress: Progress;
   onCar: (car: CarId) => void;
-  /** She wants one she hasn't got: said out loud. */
-  onLocked: (car: EarnedId) => void;
+  /** She wants one she hasn't got: what to say about it. */
+  onLocked: (words: string) => void;
   onGo: (place: FarId) => void;
 }
 
@@ -42,7 +38,7 @@ export default function EarnedShelf({
       <Head>Find all five pieces</Head>
       <Tiles>
         {EARNED_CARS.map((id) => {
-          const isMine = isEarned(progress.pieces, id);
+          const isMine = hasCar(progress, id);
           const n = piecesOf(progress.pieces, id);
           return (
             <li key={id} className="relative">
@@ -59,7 +55,7 @@ export default function EarnedShelf({
                 onClick={() => {
                   setAsked(isMine ? null : id);
                   if (isMine) onCar(id);
-                  else onLocked(id);
+                  else onLocked(lockedWords(placeOf(id)));
                 }}
                 testId={`car-${id}`}
               />

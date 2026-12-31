@@ -50,8 +50,9 @@ import {
   WIDTH_NAMES,
   type KitId,
 } from "@/lib/tides-out/custom";
-import type { EarnedId, FarId } from "@/lib/tides-out/far/places";
+import type { FarId } from "@/lib/tides-out/far/places";
 import { SECRETS } from "@/lib/tides-out/garage";
+import type { PlaceId } from "@/lib/tides-out/lands";
 import {
   BACKS,
   CARS,
@@ -78,6 +79,7 @@ import { buildsOf, lookNow, type Progress } from "@/lib/tides-out/progress";
 import { WONK_IDS, WONKS, type WonkId } from "@/lib/tides-out/wonk";
 import { bitPicture, wonkPicture } from "../pictures";
 import EarnedShelf from "./EarnedShelf";
+import PrizeShelf from "./PrizeShelf";
 import { Close, DISPLAY, FOCUS, PAPER } from "./kit";
 import { Builds, Lights, NumberPad, Plates, shopAt, Subs } from "./Shop";
 import { Head, Steps, Tile, Tiles } from "./tiles";
@@ -189,9 +191,10 @@ const roofName = (id: (typeof ROOFS)[number]) =>
 interface GarageProps {
   progress: Progress;
   onCar: (car: CarId) => void;
-  /** One of the cars to find: asked for, and off to where it lies. */
-  onLocked: (car: EarnedId) => void;
+  /** One she hasn't got: what to say about it, and off to where it is. */
+  onLocked: (words: string) => void;
   onGo: (place: FarId) => void;
+  onLand: (to: PlaceId) => void;
   onLook: (look: Partial<CarLook>) => void;
   onTune: (tune: Partial<Tune>) => void;
   /** What the car is instead of a car, if anything. */
@@ -216,6 +219,7 @@ export default function Garage({
   onCar,
   onLocked,
   onGo,
+  onLand,
   onLook,
   onTune,
   onDice,
@@ -437,6 +441,12 @@ export default function Garage({
                 onCar={onCar}
                 onLocked={onLocked}
                 onGo={onGo}
+              />
+              <PrizeShelf
+                progress={progress}
+                onCar={onCar}
+                onLocked={onLocked}
+                onLand={onLand}
               />
               {(
                 [

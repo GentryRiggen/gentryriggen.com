@@ -5,6 +5,7 @@ import { ROAD_CARS } from "./road";
 import type { CarSpec } from "./kinds";
 import { REAL_SPECS } from "./real";
 import { WILD_CARS } from "./wild";
+import { PRIZE_SPECS } from "./won";
 
 export type { CarModel, CarSpec, WheelAt } from "./kinds";
 export { PAINT } from "./kinds";
@@ -16,4 +17,5 @@ export const CAR_SPECS: Partial<Record<CarId, CarSpec>> = {
   ...WILD_CARS,
   ...REAL_SPECS,
   ...EARNED_SPECS,
+  ...PRIZE_SPECS,
 };

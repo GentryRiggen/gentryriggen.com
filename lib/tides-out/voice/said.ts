@@ -18,7 +18,8 @@ import {
   TREASURE_HOME,
 } from "../words";
 import { FAR_LINES } from "../far/words";
-import { LAND_LINES } from "../lands";
+import { FLAGS_TO_OPEN, LAND_LINES, LANDS } from "../lands";
+import { prizeWords } from "../lands/prizes";
 import { TITANIC_LINES } from "../titanic/parts";
 import { WONK_IDS, WONKS } from "../wonk";
 import { BACK_AGAIN, JOB_END, REMARKS } from "./remarks";
@@ -47,6 +48,11 @@ export function everyLine(): string[] {
     ...Object.values(SHOP_LINES),
     ...TITANIC_LINES,
     ...LAND_LINES,
+    ...LANDS.map((l) => prizeWords(l.name, true)),
+    // Two of them are awake from the start.
+    ...LANDS.filter((l) => FLAGS_TO_OPEN[l.id] > 0).map((l) =>
+      prizeWords(l.name, false)
+    ),
     ...FAR_LINES,
     ...WONK_IDS.flatMap((id) => [
       WONKS[id].name,
