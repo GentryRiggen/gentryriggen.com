@@ -1,7 +1,7 @@
 import { lathe, type At } from "../../models/kit";
 import type { CarModel, CarSpec } from "../kinds";
-import { CHROME, chip, rbox, STEEL, TRIM, type Corner } from "../road/kit";
-import { BLACK, Coach, COAL, LIGHT } from "./coach";
+import { CHROME, chip, rbox, STEEL, TRIM } from "../road/kit";
+import { BLACK, Coach, COAL, LIGHT, oblong } from "./coach";
 import { dash, mirror, numberPlate, seat, tip, tub } from "./fittings";
 
 /** A full-size pickup, four doors, lifted, with an honest metal bed. */
@@ -123,40 +123,27 @@ function build(): CarModel {
   return c.done();
 }
 
-const box = (
-  z: number,
-  y: number,
-  w: number,
-  h: number,
-  r = 0.06
-): Corner[] => [
-  [z - w / 2, y - h / 2, r],
-  [z + w / 2, y - h / 2, r],
-  [z + w / 2, y + h / 2, r],
-  [z - w / 2, y + h / 2, r],
-];
-
 function nose(c: Coach): void {
   const { s } = c;
   // A grille you could post a dog through, framed in the second paint.
-  c.panel("front", box(0, 3.0, 5.4, 1.1, 0.16), TRIM, { lift: 0.05 });
-  c.panel("front", box(0, 3.0, 3.35, 0.86, 0.14), BLACK, { lift: 0.09 });
+  c.panel("front", oblong(0, 3.0, 5.4, 1.1, 0.16), TRIM, { lift: 0.05 });
+  c.panel("front", oblong(0, 3.0, 3.35, 0.86, 0.14), BLACK, { lift: 0.09 });
   for (let i = 0; i < 3; i += 1)
-    c.panel("front", box(0, 2.74 + i * 0.26, 3.2, 0.1, 0.03), CHROME, {
+    c.panel("front", oblong(0, 2.74 + i * 0.26, 3.2, 0.1, 0.03), CHROME, {
       lift: 0.15,
       da: 0.8,
     });
-  c.panel("front", box(2.2, 3.02, 0.92, 0.86, 0.12), BLACK, {
+  c.panel("front", oblong(2.2, 3.02, 0.92, 0.86, 0.12), BLACK, {
     isBoth: true,
     lift: 0.08,
   });
   for (const y of [2.82, 3.2])
-    c.panel("front", box(2.2, y, 0.74, 0.28, 0.05), 0xfff8e6, {
+    c.panel("front", oblong(2.2, y, 0.74, 0.28, 0.05), 0xfff8e6, {
       isBoth: true,
       lift: 0.13,
       to: c.head,
     });
-  c.panel("side", box(6.02, 3.02, 0.34, 0.7, 0.05), LIGHT.amber, {
+  c.panel("side", oblong(6.02, 3.02, 0.34, 0.7, 0.05), LIGHT.amber, {
     lift: 0.05,
     to: c.tail,
   });
@@ -202,23 +189,9 @@ function flanks(c: Coach): void {
     { wide: 0.1 }
   );
   for (const x of [0.4, -1.5])
-    c.panel("side", box(x, 3.52, 0.52, 0.14, 0.05), CHROME, { lift: 0.1 });
+    c.panel("side", oblong(x, 3.52, 0.52, 0.14, 0.05), CHROME, { lift: 0.1 });
   // Black arches, and a step to climb in by.
-  for (const [cx, z] of [
-    [F, 0],
-    [R, 0],
-  ]) {
-    const corners: Corner[] = [];
-    for (let i = 0; i <= 9; i += 1) {
-      const a = (i / 9) * Math.PI;
-      corners.push([cx + Math.cos(a) * 1.74, 1.5 + Math.sin(a) * 1.74 + z]);
-    }
-    for (let i = 9; i >= 0; i -= 1) {
-      const a = (i / 9) * Math.PI;
-      corners.push([cx + Math.cos(a) * 1.5, 1.5 + Math.sin(a) * 1.5]);
-    }
-    c.panel("side", corners, BLACK, { lift: 0.07, deep: 0.16, da: 0.5 });
-  }
+  c.lips(BLACK);
   c.both((z) => {
     s.bar([2.2, 1.18, z * 3.1], [-1.9, 1.18, z * 3.1], 0.15, STEEL, 8);
     for (const x of [1.7, 0.1, -1.5])
@@ -257,13 +230,13 @@ function bed(c: Coach): void {
   s.add(chip(0.9, 0.75, 1.5), 0xb5281e, [-5.35, 2.88, -1.3]);
   s.add(chip(0.94, 0.1, 1.54), 0x8d1d15, [-5.35, 3.16, -1.3]);
   // The tailgate.
-  c.shut("rear", box(0, 3.05, 4.6, 1.72, 0.1));
+  c.shut("rear", oblong(0, 3.05, 4.6, 1.72, 0.1));
   s.add(chip(0.4, 0.12, 5.5), BLACK, [-6.2, 4.03, 0]);
   s.add(chip(0.12, 0.16, 0.8), BLACK, [-6.5, 3.55, 0]);
-  const lamp = box(2.62, 3.1, 0.42, 1.3, 0.08);
+  const lamp = oblong(2.62, 3.1, 0.42, 1.3, 0.08);
   c.panel("rear", lamp, LIGHT.tail, { isBoth: true, lift: 0.06, to: c.tail });
   c.panel("rear", lamp, LIGHT.brake, { isBoth: true, lift: 0.09, to: c.brake });
-  c.panel("rear", box(2.62, 2.85, 0.42, 0.3, 0.02), 0xfff2dc, {
+  c.panel("rear", oblong(2.62, 2.85, 0.42, 0.3, 0.02), 0xfff2dc, {
     isBoth: true,
     lift: 0.1,
     to: c.tail,

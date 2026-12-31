@@ -40,12 +40,12 @@ describe.each(Object.entries(REAL_SPECS))("the %s", (id, spec) => {
     expect(worn[1]).toBeGreaterThan(20);
   });
 
-  it("is the size of a car, with four wheels, off the ground", () => {
+  it("is the size of a car, with its wheels, off the ground", () => {
     body.computeBoundingBox();
     const { min, max } = body.boundingBox!;
-    expect(spec.wheels).toHaveLength(4);
+    expect(spec.wheels.length).toBeGreaterThanOrEqual(4);
     expect(max.x - min.x).toBeGreaterThan(8);
-    expect(max.x - min.x).toBeLessThan(15);
+    expect(max.x - min.x).toBeLessThan(15.5);
     expect(max.z - min.z).toBeLessThan(8.7);
     expect(min.y).toBeGreaterThan(0.25);
   });

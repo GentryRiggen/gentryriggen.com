@@ -1,7 +1,7 @@
 import type { At } from "../../models/kit";
 import type { CarModel, CarSpec } from "../kinds";
 import { CHROME, chip, MAIN, rbox, TRIM, type Corner } from "../road/kit";
-import { BLACK, Coach, COAL, LIGHT } from "./coach";
+import { BLACK, Coach, COAL, LIGHT, oblong } from "./coach";
 import {
   blade,
   dash,
@@ -127,37 +127,24 @@ function build(): CarModel {
   return c.done();
 }
 
-const square = (
-  z: number,
-  y: number,
-  w: number,
-  h: number,
-  r = 0.05
-): Corner[] => [
-  [z - w / 2, y - h / 2, r],
-  [z + w / 2, y - h / 2, r],
-  [z + w / 2, y + h / 2, r],
-  [z - w / 2, y + h / 2, r],
-];
-
 function nose(c: Coach): void {
   const { s } = c;
-  c.panel("front", square(0, 2.3, 4.9, 0.66, 0.08), BLACK, { lift: 0.03 });
+  c.panel("front", oblong(0, 2.3, 4.9, 0.66, 0.08), BLACK, { lift: 0.03 });
   for (let i = 0; i < 4; i += 1)
-    c.panel("front", square(0, 2.08 + i * 0.15, 2.7, 0.05, 0), COAL, {
+    c.panel("front", oblong(0, 2.08 + i * 0.15, 2.7, 0.05, 0), COAL, {
       lift: 0.08,
       da: 1,
     });
-  c.panel("front", square(1.93, 2.3, 0.94, 0.5), 0xfff6dc, {
+  c.panel("front", oblong(1.93, 2.3, 0.94, 0.5), 0xfff6dc, {
     isBoth: true,
     lift: 0.09,
     to: c.head,
   });
-  c.panel("front", square(0, 1.42, 5.1, 0.5, 0.1), BLACK, {
+  c.panel("front", oblong(0, 1.42, 5.1, 0.5, 0.1), BLACK, {
     lift: 0.09,
     deep: 0.2,
   });
-  c.panel("front", square(2.0, 1.42, 0.6, 0.24), LIGHT.amber, {
+  c.panel("front", oblong(2.0, 1.42, 0.6, 0.24), LIGHT.amber, {
     isBoth: true,
     lift: 0.14,
     to: c.tail,
@@ -210,7 +197,7 @@ function flanks(c: Coach): void {
     TRIM,
     { lift: 0.03, da: 1.2 }
   );
-  c.panel("side", square(0, 2.2, 1.3, 1.1, 0.12), 0xf6f4ea, { lift: 0.035 });
+  c.panel("side", oblong(0, 2.2, 1.3, 1.1, 0.12), 0xf6f4ea, { lift: 0.035 });
   // A seven, the right way round on both sides.
   for (const [where, k] of [
     ["right", 1],
@@ -236,7 +223,7 @@ function flanks(c: Coach): void {
         BLACK,
         { lift: 0.09, deep: 0 }
       );
-  c.panel("side", square(-1.15, 2.72, 0.46, 0.12, 0.03), BLACK, { lift: 0.07 });
+  c.panel("side", oblong(-1.15, 2.72, 0.46, 0.12, 0.03), BLACK, { lift: 0.07 });
   c.both((z) => {
     for (const x of [F - 1.42, R - 1.42])
       c.s.add(
@@ -252,17 +239,17 @@ function flanks(c: Coach): void {
 
 function tail(c: Coach): void {
   const { s } = c;
-  c.panel("rear", square(0, 2.45, 5.0, 0.72, 0.08), BLACK, { lift: 0.03 });
-  const lamp = square(1.92, 2.45, 0.98, 0.56);
+  c.panel("rear", oblong(0, 2.45, 5.0, 0.72, 0.08), BLACK, { lift: 0.03 });
+  const lamp = oblong(1.92, 2.45, 0.98, 0.56);
   c.panel("rear", lamp, LIGHT.tail, { isBoth: true, lift: 0.09, to: c.tail });
   c.panel("rear", lamp, LIGHT.brake, { isBoth: true, lift: 0.12, to: c.brake });
-  c.panel("rear", square(1.92, 2.62, 0.98, 0.14, 0), LIGHT.amber, {
+  c.panel("rear", oblong(1.92, 2.62, 0.98, 0.14, 0), LIGHT.amber, {
     isBoth: true,
     lift: 0.13,
     to: c.tail,
   });
   numberPlate(s, [-5.46, 2.45, 0], -1);
-  c.panel("rear", square(0, 1.5, 5.1, 0.55, 0.1), BLACK, {
+  c.panel("rear", oblong(0, 1.5, 5.1, 0.55, 0.1), BLACK, {
     lift: 0.09,
     deep: 0.2,
   });
