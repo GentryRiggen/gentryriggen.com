@@ -16,6 +16,7 @@ import {
   SURPRISE_WORDS,
   TREASURE_HOME,
 } from "../words";
+import { LAND_LINES } from "../lands";
 import { TITANIC_LINES } from "../titanic/parts";
 import { WONK_IDS, WONKS } from "../wonk";
 import { BACK_AGAIN, JOB_END, REMARKS } from "./remarks";
@@ -42,6 +43,7 @@ export function everyLine(): string[] {
     ]),
     ...SURPRISES.map((id) => SURPRISE_WORDS[id].join(" ")),
     ...TITANIC_LINES,
+    ...LAND_LINES,
     ...WONK_IDS.flatMap((id) => [
       WONKS[id].name,
       ...WONKS[id].on,

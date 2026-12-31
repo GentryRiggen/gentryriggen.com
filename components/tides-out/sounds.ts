@@ -121,6 +121,17 @@ export function sound(
       return a.wonk(e.id, e.what, e.hard);
     case "wonkbox":
       return a.play("mystery");
+    case "won":
+      a.play("fireworks");
+      return a.tag("win");
+    case "goldgnome":
+      return a.play("found");
+    case "fell":
+      return a.play("boing", 2);
+    case "level":
+      return a.play("mystery");
+    case "noise":
+      return a.play(e.what as SoundId, e.n);
     case "surprise": {
       a.play("mystery");
       const own = SURPRISE[e.id];
@@ -197,6 +208,7 @@ export function moodOf(
 ): Mood {
   if (stage !== "drive") return stage;
   const { run } = s ?? { run: null };
+  if (s?.land?.level) return "job";
   if (!run) return "free";
   if (run.phase === "count") return "job";
   const left = run.limit - run.t;

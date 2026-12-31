@@ -192,6 +192,21 @@ export class Shoal {
     this.mesh.setMatrixAt(this.n, M);
     this.n += 1;
   }
+  /** And squashed: along, up and across. */
+  putAs(
+    x: number,
+    y: number,
+    z: number,
+    q: Quaternion,
+    sx: number,
+    sy: number,
+    sz: number
+  ): void {
+    if (this.n >= this.mesh.instanceMatrix.count) return;
+    M.compose(P.set(x, y, z), q, S.set(sx, sy, sz));
+    this.mesh.setMatrixAt(this.n, M);
+    this.n += 1;
+  }
   done(): void {
     this.mesh.count = this.n;
     this.mesh.visible = this.n > 0;

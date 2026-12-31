@@ -995,7 +995,7 @@ void main() {
   });
 }
 
-function patchMaterial(): ShaderMaterial {
+export function patchMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,

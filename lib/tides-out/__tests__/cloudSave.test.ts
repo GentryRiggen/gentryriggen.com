@@ -22,6 +22,10 @@ const here = bundle({
   secrets: ["tooth"],
   seen: ["wrecks"],
   titanic: { round: 0, parts: ["bell"] },
+  lands: {
+    "moon-1": { quick: true, gnome: false },
+    "moon-3": { quick: false, gnome: false },
+  },
 });
 const there = bundle({
   earned: 90,
@@ -31,6 +35,7 @@ const there = bundle({
   seen: ["coral"],
   flips: 3,
   titanic: { round: 0, parts: ["wheel"] },
+  lands: { "moon-1": { quick: false, gnome: true } },
 });
 
 it("joins two devices, whichever way round", () => {
@@ -43,6 +48,11 @@ it("joins two devices, whichever way round", () => {
     seen: ["coral", "wrecks"],
     flips: 3,
     titanic: { round: 0, parts: ["wheel", "bell"] },
+    // A flag, a stopwatch and a gnome each stay, wherever they were got.
+    lands: {
+      "moon-1": { quick: true, gnome: true },
+      "moon-3": { quick: false, gnome: false },
+    },
   };
   for (const [a, b] of [
     [here, there],

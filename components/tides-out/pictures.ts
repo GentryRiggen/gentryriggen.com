@@ -8,6 +8,7 @@ import {
   WHEEL_IDS,
   WHO_IDS,
 } from "@/lib/tides-out/cars";
+import type { LandId } from "@/lib/tides-out/lands";
 import {
   SEA_IDS,
   SECRET_IDS,
@@ -24,6 +25,9 @@ const DIR = "/tides-out-art/v1";
 const DIR2 = "/tides-out-art/v2";
 export const seaPicture = (id: SeaId) => `${DIR}/sea-${id}.webp`;
 export const secretPicture = (id: SecretId) => `${DIR}/lost-${id}.webp`;
+/** The lands that are open: each has its picture. */
+export const LAND_PICTURES = ["moon"] as const satisfies readonly LandId[];
+export const landPicture = (id: LandId) => `${DIR2}/land-${id}.webp`;
 export const MAP_PICTURE = `${DIR2}/map.webp`;
 
 /** The wonky cars: a folder of their own again, as the others are kept. */
@@ -55,6 +59,7 @@ export const ALL_PICTURES: readonly string[] = [
   ...SEA_IDS.map(seaPicture),
   ...SECRET_IDS.map(secretPicture),
   MAP_PICTURE,
+  ...LAND_PICTURES.map(landPicture),
   ...WONKS_TAKEN.map((id) => wonkPicture(id)!),
   ...(Object.keys(BITS) as BitKind[]).flatMap((kind) =>
     BITS[kind].filter((id) => id !== "none").map((id) => bitPicture(kind, id))

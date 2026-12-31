@@ -14,6 +14,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.4.0",
+    date: "2026-12-30",
+    title: "A Door in the Sand",
+    highlights: [
+      "There's a door standing in the sand near the start, with a gnome beside it. Drive through",
+      "It goes to the Moon! Everything weighs next to nothing there, and there's a museum. Please don't touch the museum",
+      "Six flags to get on the Moon, and not one of them is where a flag should be",
+      "Every flag has a golden gnome hiding nearby, somewhere new each time",
+      "The map has a Lands page, so you can go back to any of it whenever you like",
+      "There's another door on the Moon. Three flags open it, and somebody is still hammering behind it",
+    ],
+  },
+  {
     version: "2.3.0",
     date: "2026-12-30",
     title: "Mend the Titanic",

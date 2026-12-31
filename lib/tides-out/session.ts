@@ -19,6 +19,8 @@ import {
   type Play,
   type PlayEvent,
 } from "./openplay";
+import { stepLand } from "./lands/play";
+import type { LandEvent, LandPlay, LandWorld } from "./lands/types";
 import { OPEN_EDGE } from "./regions";
 import { FULL, HOLE_R } from "./seas";
 import {
@@ -162,7 +164,8 @@ export type SessionEvent =
   | { kind: "hit"; left: number; x: number; z: number }
   | { kind: "hurry" }
   | { kind: "over"; end: RunEnd }
-  | PlayEvent;
+  | PlayEvent
+  | LandEvent;
 
 export interface Session {
   world: World;
@@ -186,6 +189,10 @@ export interface Session {
   wonk: WonkState | null;
   /** The Titanic's lost parts, and she herself (titanic/). */
   hunt: Hunt | null;
+  /** Through the door: the land she is in, and its level (`lands/`). */
+  land: LandPlay | null;
+  /** She is by the door in the sand: not again until she has left it. */
+  atDoor: boolean;
   t: number;
   roll: Dice;
 }
@@ -225,6 +232,8 @@ export function newSession(
     play: null,
     wonk: null,
     hunt: null,
+    land: null,
+    atDoor: false,
     t: 0,
     roll,
   };
@@ -265,7 +274,7 @@ function spot(w: World, roll: Dice, from: number, to: number, d = 5) {
 }
 
 /** Pearls to find: over every ramp, and in short rows. */
-function strew(w: World, roll: Dice, rows: number, to = 400): Item[] {
+export function strew(w: World, roll: Dice, rows: number, to = 400): Item[] {
   const items: Item[] = [];
   for (const k of w.kickers)
     for (let i = 0; i < 3; i += 1) {
@@ -598,6 +607,12 @@ export function renewWonk(s: Session): void {
   if (t > 0) s.wonk.t = STEP;
 }
 
+/** What she drives with, this very moment: a surprise, or a land's own. */
+export const statsHere = (s: Session): Stats =>
+  s.land
+    ? { ...s.stats, weight: s.land.weight, ...s.land.stats }
+    : statsNow(s.play, s.stats);
+
 export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
   const events: SessionEvent[] = [];
   const { world: w, run } = s;
@@ -607,7 +622,9 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
     s.rowT -= STEP;
     if (s.rowT <= 0) s.row = 0;
   }
-  const isWaiting = run !== null && run.phase !== "go";
+  const { land } = s;
+  const isWaiting =
+    (run !== null && run.phase !== "go") || (land !== null && land.wonT >= 0);
   if (run?.phase === "count") {
     const was = Math.ceil(run.t);
     run.t -= STEP;
@@ -621,10 +638,9 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
 
   const { hunt } = s;
   const isShip = hunt !== null && hunt.isAboard;
-  const stats = statsNow(
-    s.play,
-    isShip ? shipStats(s.stats) : pullStats(hunt, s.stats)
-  );
+  const stats = land
+    ? statsHere(s)
+    : statsNow(s.play, isShip ? shipStats(s.stats) : pullStats(hunt, s.stats));
   if (isShip && s.wonk) setWonk(s, null);
   // Nobody drives off in the middle of her big moment.
   const asked =
@@ -651,8 +667,26 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
     events
   );
   if (!isWaiting) ping(s, input.isPing === true, events);
+  if (land) {
+    events.push(
+      ...stepLand(
+        land,
+        w as LandWorld,
+        s.drive,
+        asked,
+        !isWaiting && input.isPing === true,
+        driven,
+        s.play?.sets ?? [],
+        stats.size ?? 1,
+        s.roll
+      )
+    );
+    return events;
+  }
   if (!run) {
     if (!w.isCanyon) roam(s, events);
+    // A ship doesn't fit through a door.
+    if (w.open && !isShip) byDoor(s, w.open.door, events);
     if (s.play) {
       // As the ship nothing else makes her into anything else.
       s.play.wonky = s.wonk !== null || isShip;
@@ -777,6 +811,24 @@ function roam(s: Session, events: SessionEvent[]): void {
     )
   )
     s.atPost = null;
+}
+
+/** The door in the sand, and whatever is behind it. */
+function byDoor(
+  s: Session,
+  door: { x: number; z: number; yaw: number },
+  events: SessionEvent[]
+): void {
+  const dx = s.drive.x - door.x;
+  const dz = s.drive.z - door.z;
+  if (Math.hypot(dx, dz) > 20) s.atDoor = false;
+  if (s.atDoor || s.drive.ride) return;
+  const c = Math.cos(door.yaw);
+  const k = Math.sin(door.yaw);
+  if (Math.abs(dx * c + dz * k) > 3.2 || Math.abs(-dx * k + dz * c) > 7) return;
+  if (s.drive.y > s.world.ground(door.x, door.z) + 14) return;
+  s.atDoor = true;
+  events.push({ kind: "door", to: "next" });
 }
 
 /** The last ten seconds. */
