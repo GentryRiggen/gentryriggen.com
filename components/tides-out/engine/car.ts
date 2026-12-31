@@ -360,7 +360,10 @@ export class CarView {
     const isCrowded = hasKit(look, "scoop") || hasKit(look, "blower");
     this.paint.number(
       this.numberT,
-      clamp((fit.waist - fit.sill) * 0.43, 0.7, 1.25),
+      // The police car wears its star there.
+      car === "police"
+        ? 0.001
+        : clamp((fit.waist - fit.sill) * 0.43, 0.7, 1.25),
       isCrowded ? 0 : 0.95,
       fit.sill + Math.min(1.75, (fit.waist - fit.sill) * 0.53)
     );
@@ -567,7 +570,11 @@ export class CarView {
     const f = this.fit!;
     const w = this.spec.wheels.find((o) => o.isFront && o.z > 0);
     if (part === "wheel" && w)
-      return { at: [w.x, w.r * this.big, w.z], far: 3.3 * w.r, yaw: 1.2 };
+      return {
+        at: [w.x, w.r * this.big, w.z],
+        far: 2.15 * w.r * this.big,
+        yaw: 1.2,
+      };
     const mid = (f.sill + f.waist) / 2 + this.lift;
     if (part === "rear")
       return { at: [f.long[0] * 0.75, mid + 0.8, 0], far: 6, yaw: 2.55 };

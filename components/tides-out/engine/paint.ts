@@ -306,8 +306,9 @@ if (vPaint > 5.5) {
 } else if (vPaint > 0.5) {
   bool isBody = vPaint < 1.5;
   vec3 c = isBody ? mix(uA, uB, clamp(markings(vPart, way), 0.0, 1.0)) : uB;
-  float third = isBody && uStripe > 0 ? striped(vPart, way) : 0.0;
-  if (uStripe == 7 && !isBody) third = 0.0;
+  // A roof or a door in the second paint takes these too.
+  bool isAll = uStripe > 2 && uStripe < 7;
+  float third = uStripe > 0 && (isBody || isAll) ? striped(vPart, way) : 0.0;
   c = third < 0.0 ? vec3(0.012) : mix(c, uC, third);
   gRough = 0.24;
   if (uFinish == 1) gRough = 0.86;

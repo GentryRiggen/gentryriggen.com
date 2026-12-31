@@ -43,7 +43,7 @@ export function Subs<T extends string>({
           aria-pressed={id === at}
           data-testid={`sub-${id}`}
           onClick={() => onPick(id)}
-          className={`min-h-12 min-w-0 flex-1 touch-manipulation rounded-full border-4 px-0.5 text-[0.95rem] leading-none font-extrabold active:scale-95 sm:text-lg short:min-h-11 ${id === at ? "border-[#12343b] bg-[#ffb52e]" : "border-[#12343b]/35 bg-[#fffaf0]"} ${FOCUS}`}
+          className={`min-h-12 min-w-0 flex-1 touch-manipulation rounded-full border-4 px-0.5 leading-none font-extrabold active:scale-95 sm:text-lg short:min-h-11 ${names.length > 4 ? "text-[0.82rem]" : "text-base"} ${id === at ? "border-[#12343b] bg-[#ffb52e]" : "border-[#12343b]/35 bg-[#fffaf0]"} ${FOCUS}`}
         >
           {name}
         </button>
@@ -254,7 +254,7 @@ export function Builds({
             className={`flex min-h-12 w-full touch-manipulation items-center justify-center gap-1.5 border-t-4 border-[#12343b] text-lg leading-none font-extrabold active:bg-[#ffb52e] ${look ? "" : "bg-[#0b8f8a] text-white"} ${FOCUS}`}
           >
             <Save className="size-5" strokeWidth={2.75} aria-hidden="true" />
-            {look ? "Swap" : "Save"}
+            Save
           </button>
         </li>
       ))}

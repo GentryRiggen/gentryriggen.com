@@ -168,7 +168,7 @@ const RIMS: Record<Exclude<RimId, "none">, (s: Sculpt) => void> = {
           RIM
         );
     });
-    round(s, 20, () => s.add(bolt(0.02, 0.03), CHROME, [0.83, 0, 0.37]));
+    round(s, 10, () => s.add(bolt(0.024, 0.03), CHROME, [0.83, 0, 0.37]));
     hub(s, 0.24, 0.38, 4);
   },
   dish(s) {
@@ -301,7 +301,7 @@ const RIMS: Record<Exclude<RimId, "none">, (s: Sculpt) => void> = {
       ),
       RIM
     );
-    round(s, 18, () => s.add(bolt(0.036, 0.05), CHROME, [0.91, 0, 0.51]));
+    round(s, 14, () => s.add(bolt(0.036, 0.05), CHROME, [0.91, 0, 0.51]));
     round(s, 8, () =>
       s.add(
         spoke({
@@ -420,7 +420,14 @@ function rubber(s: Sculpt, id: TyreId): void {
           [1, z + 0.045],
         ]);
   s.add(
-    turned([...side(-1), ...tread, ...side(1).slice().reverse()], 32),
+    turned(
+      [
+        ...side(-1).filter((_, i) => i % 2 === 0),
+        ...tread,
+        ...side(1).slice().reverse(),
+      ],
+      28
+    ),
     RUBBER
   );
   const band = (from: number, to: number, paint: number) =>

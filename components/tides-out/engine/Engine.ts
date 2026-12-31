@@ -165,7 +165,25 @@ export class Engine {
     this.rise = part === "wheel" ? 0.12 : part === "low" ? 0.1 : 0.2;
     // Round the short way to where it is seen best.
     const yaw = part ? this.car.spot(part).yaw : 0.7;
-    this.spin += turnTo(this.spin, yaw);
+    this.spin += turnTo(this.spin, this.openYaw(yaw));
+  }
+  /** As near to `want` as she can be seen from with no lamp post in front. */
+  private openYaw(want: number): number {
+    const { world } = this.view;
+    const { drive: d } = this.session;
+    const isShut = (off: number) => {
+      const a = d.yaw + want + off;
+      for (let far = 8 * this.car.size; far <= 34; far += 2) {
+        const x = d.x + Math.cos(a) * far;
+        const z = d.z + Math.sin(a) * far;
+        for (const one of world.solidsNear(x, z))
+          if (Math.hypot(one.x - x, one.z - z) < one.r + 1.8 + far * 0.12)
+            return true;
+      }
+      return false;
+    };
+    const tries = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1];
+    return want + (tries.find((off) => !isShut(off)) ?? 0);
   }
   /** A finger on the floor: round her, and up and down. */
   turn(across: number, up: number): void {
@@ -481,6 +499,7 @@ export class Engine {
       this.session.drive = driveAt(this.view.world, this.view.world.start);
       this.go("garage");
       this.spin = 0.7;
+      this.spotOn = "side";
       this.lookAt(null);
       this.near = 1;
       this.rise = 0.2;

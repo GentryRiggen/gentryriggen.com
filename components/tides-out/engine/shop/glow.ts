@@ -76,7 +76,7 @@ export function beams(spec: CarSpec): BufferGeometry {
       const c = new Float32Array(p.count * 3);
       for (let i = 0; i < p.count; i += 1) {
         const u = 0.5 - p.getY(i) / long;
-        c.fill(0.34 * (1 - u) ** 2, i * 3, i * 3 + 3);
+        c.fill(0.13 * (1 - u) ** 1.6, i * 3, i * 3 + 3);
       }
       g.setAttribute("color", new BufferAttribute(c, 3));
       return g

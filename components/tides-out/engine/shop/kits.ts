@@ -455,7 +455,9 @@ function blower(f: Fit): Fitted {
 export const RACK_TALL = 0.62;
 /** A flat rack, with four big lamps along the front of it. */
 function rack(f: Fit): Fitted {
-  const [x, y, z] = f.spec.roof;
+  const [rx, y, z] = f.spec.roof;
+  // Not out past her nose.
+  const x = Math.min(rx, f.long[1] - 1.9);
   const long = 1.5;
   const half = Math.min(1.7, Math.max(1.2, f.half - 0.7));
   const lamps = [-0.75, -0.25, 0.25, 0.75].map((k) => k * half * 1.12);

@@ -527,9 +527,9 @@ export default function Garage({
           )}
           {sub === "height" && (
             <>
-              <Head>How high she sits</Head>
+              <Head>How high it sits</Head>
               <Steps
-                name="How high she sits"
+                name="How high it sits"
                 names={RIDE_NAMES}
                 at={shopAt(look, "ride")}
                 onPick={(i) => pick("ride", i)}
