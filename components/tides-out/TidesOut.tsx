@@ -25,14 +25,13 @@ import { TIDES_OUT_CLOUD } from "@/lib/tides-out/cloudSave";
 import { SECRETS } from "@/lib/tides-out/garage";
 import {
   ALL_PIECES,
-  isEarned,
   PIECES,
   piecesOf,
   placeOf,
   withPiece,
 } from "@/lib/tides-out/far/pieces";
 import { FAR, type EarnedId } from "@/lib/tides-out/far/places";
-import { farWords, lockedWords, pieceWords } from "@/lib/tides-out/far/words";
+import { farWords, pieceWords } from "@/lib/tides-out/far/words";
 import { CAR_IDS, HORN_IDS, type CarId } from "@/lib/tides-out/cars";
 import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { JOB_WORDS, jobOf, kindOf, seaOf } from "@/lib/tides-out/jobs";
@@ -72,6 +71,7 @@ import {
   type PlaceId,
   type Way,
 } from "@/lib/tides-out/lands";
+import { hasCar, PRIZES } from "@/lib/tides-out/lands/prizes";
 import { SEAS } from "@/lib/tides-out/seas";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
 import { WONKS, type WonkId } from "@/lib/tides-out/wonk";
@@ -412,8 +412,7 @@ export default function TidesOut() {
           if (isFar(e.id)) {
             const isNew = !wasThere.current.has(e.id);
             wasThere.current.add(e.id);
-            const { pieces } = readProgress();
-            const isWhole = isEarned(pieces, FAR[e.id].car);
+            const isWhole = hasCar(readProgress(), FAR[e.id].car);
             if (isNew && !isWhole) tell(farWords(e.id).first);
             else remark(director.region(e.id));
             break;
@@ -519,6 +518,7 @@ export default function TidesOut() {
       (l) => !isLandOpen(p, l.id) && isLandOpen(now, l.id)
     );
     if (woke) hasWoken.current = true;
+    const prize = PRIZES[land];
     setWords("");
     window.clearTimeout(endTimer.current);
     endTimer.current = window.setTimeout(() => {
@@ -530,6 +530,7 @@ export default function TidesOut() {
         hasGnome,
         next: nextLevel(now, e.id),
         woke: woke?.id ?? null,
+        prize: hasCar(now, prize) && !hasCar(p, prize) ? prize : null,
       });
       a.say(e.line);
       const crown = crownFor(levelAt(e.id)!.quick, e.time);
@@ -1062,9 +1063,9 @@ export default function TidesOut() {
                   aria-label="Another car"
                   data-testid="next-car"
                   onClick={() => {
-                    const { car, pieces } = readProgress();
+                    const p = readProgress();
                     const mine = CAR_IDS.filter(
-                      (id) => id !== car && isEarned(pieces, id)
+                      (id) => id !== p.car && hasCar(p, id)
                     );
                     takeCar(
                       mine[Math.floor(Math.random() * mine.length)],
@@ -1315,6 +1316,14 @@ export default function TidesOut() {
               a.play("whoosh");
               if (won.woke) enter(won.woke, null, "middle");
             }}
+            onDrive={() => {
+              const land = landOf(won.id);
+              // The car's own line is the one to hear on the way out.
+              isAllDone.current = false;
+              hasBeen.current.add(land);
+              enter(land, null, won.id);
+              if (won.prize) takeCar(won.prize, true);
+            }}
           />
         )}
         {ended && stage === "drive" && (
@@ -1336,13 +1345,17 @@ export default function TidesOut() {
           <Garage
             progress={progress}
             onCar={(car) => takeCar(car, true)}
-            onLocked={(car) => {
+            onLocked={(text) => {
               a.play("tap");
-              a.say(lockedWords(placeOf(car)));
+              a.say(text);
             }}
             onGo={(to) => {
               garage(false);
               travel(to);
+            }}
+            onLand={(to) => {
+              garage(false);
+              enter(to, null, to === "middle" ? "sea" : "middle");
             }}
             onLook={wear}
             onTune={(tune) => {

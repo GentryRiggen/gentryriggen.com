@@ -18,7 +18,8 @@ import {
   TREASURE_HOME,
 } from "../words";
 import { FAR_LINES } from "../far/words";
-import { LAND_LINES } from "../lands";
+import { LAND_LINES, LANDS } from "../lands";
+import { prizeWords } from "../lands/prizes";
 import { TITANIC_LINES } from "../titanic/parts";
 import { WONK_IDS, WONKS } from "../wonk";
 import { BACK_AGAIN, JOB_END, REMARKS } from "./remarks";
@@ -47,6 +48,7 @@ export function everyLine(): string[] {
     ...Object.values(SHOP_LINES),
     ...TITANIC_LINES,
     ...LAND_LINES,
+    ...LANDS.flatMap((l) => [true, false].map((is) => prizeWords(l.name, is))),
     ...FAR_LINES,
     ...WONK_IDS.flatMap((id) => [
       WONKS[id].name,

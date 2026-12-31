@@ -831,6 +831,107 @@ export const CARS: Readonly<Record<CarId, CarKind>> = {
       trail: "bubbles",
     },
   },
+  stomper: {
+    name: "The Moonstomper",
+    line: "One small step for a duck. Four enormous steps for everybody else.",
+    motor: "space",
+    top: 1.1,
+    grip: 1.5,
+    spring: 1.42,
+    weight: 0.5,
+    look: {
+      a: "snow",
+      b: "mango",
+      who: "spaceman",
+      roof: "none",
+      horn: "laser",
+      trail: "stars",
+    },
+  },
+  bigcup: {
+    name: "The Winner's Cup",
+    line: "And the winner is... whoever is holding on to the handles!",
+    motor: "v12",
+    top: 1.28,
+    grip: 1.2,
+    spring: 1.04,
+    look: {
+      a: "mango",
+      b: "ink",
+      finish: "gold",
+      wheels: "spinner",
+      roof: "none",
+      horn: "ahooga",
+      trail: "fire",
+    },
+  },
+  toastbird: {
+    name: "The Toastbird",
+    line: "Golden brown at the speed of sound. Mind the crumbs!",
+    motor: "race",
+    top: 1.18,
+    grip: 1.05,
+    spring: 1.38,
+    weight: 0.48,
+    look: {
+      a: "silver",
+      b: "tomato",
+      finish: "chrome",
+      roof: "none",
+      horn: "beep",
+      trail: "fire",
+    },
+  },
+  dodgem: {
+    name: "Thunderbump",
+    line: "Ten thousand volts and no brakes. Bump first, say sorry later!",
+    motor: "electric",
+    top: 1.24,
+    grip: 0.92,
+    slip: 1.45,
+    weight: 1.12,
+    look: {
+      a: "grape",
+      b: "lemon",
+      finish: "glitter",
+      who: "robot",
+      roof: "none",
+      horn: "ahooga",
+      trail: "stars",
+    },
+  },
+  billy: {
+    name: "Billy GT",
+    line: "He can climb anything, and he has eaten the map.",
+    motor: "turbo",
+    top: 1.12,
+    grip: 1.6,
+    spring: 1.36,
+    look: {
+      a: "snow",
+      b: "tomato",
+      roof: "none",
+      horn: "moo",
+      trail: "snow",
+    },
+  },
+  glitch: {
+    name: "The Glitch",
+    line: "It's the fastest car in the ga- in the ga- in the game!",
+    motor: "electric",
+    top: 1.32,
+    grip: 1.3,
+    spring: 0.96,
+    look: {
+      a: "flamingo",
+      b: "ink",
+      who: "robot",
+      wheels: "square",
+      roof: "none",
+      horn: "laser",
+      trail: "rainbow",
+    },
+  },
 };
 
 /** Never free: each is found in five pieces, out in its own far place. */
@@ -841,6 +942,17 @@ export const EARNED_CARS = [
   "nugget",
   "kingcrab",
 ] as const satisfies readonly CarId[];
+
+/** Never free either: one for every flag in a land (lands/prizes.ts). */
+export const PRIZE_CARS = [
+  "stomper",
+  "bigcup",
+  "toastbird",
+  "dodgem",
+  "billy",
+  "glitch",
+] as const satisfies readonly CarId[];
+const NOT_FREE: readonly CarId[] = [...EARNED_CARS, ...PRIZE_CARS];
 
 /** The garage's two shelves. */
 export const REAL_CARS: readonly CarId[] = [
@@ -866,13 +978,12 @@ export const REAL_CARS: readonly CarId[] = [
   "mixer",
 ];
 export const SILLY_CARS: readonly CarId[] = CAR_IDS.filter(
-  (id) =>
-    !REAL_CARS.includes(id) && !(EARNED_CARS as readonly CarId[]).includes(id)
+  (id) => !REAL_CARS.includes(id) && !NOT_FREE.includes(id)
 );
 
 /** Anybody's from the start: what everybody else drives, too. */
 export const FREE_CARS: readonly CarId[] = CAR_IDS.filter(
-  (id) => !(EARNED_CARS as readonly CarId[]).includes(id)
+  (id) => !NOT_FREE.includes(id)
 );
 
 /** The last lot to arrive: they get a shelf to themselves, at the top. */

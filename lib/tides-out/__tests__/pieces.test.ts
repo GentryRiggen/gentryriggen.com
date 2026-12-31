@@ -1,6 +1,7 @@
 import {
   EARNED_CARS,
   FREE_CARS,
+  PRIZE_CARS,
   REAL_CARS,
   SILLY_CARS,
   anyCar,
@@ -27,10 +28,10 @@ import { driveAt } from "../session";
 const world = makeOpen(0.31);
 const { pieces } = world.open!;
 
-test("every car is on one shelf, and only the five have to be found", () => {
-  expect([...REAL_CARS, ...SILLY_CARS, ...EARNED_CARS].sort()).toEqual(
-    [...CAR_IDS].sort()
-  );
+test("every car is on one shelf, and only the ones to find or win are kept back", () => {
+  expect(
+    [...REAL_CARS, ...SILLY_CARS, ...EARNED_CARS, ...PRIZE_CARS].sort()
+  ).toEqual([...CAR_IDS].sort());
   expect(FAR_IDS.map((id) => FAR[id].car).sort()).toEqual(
     [...EARNED_CARS].sort()
   );

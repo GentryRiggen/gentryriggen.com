@@ -5,7 +5,8 @@
  * change to its shape needs a migration here.
  */
 import { CAR_IDS, type CarId, type ColorId, type WhoId } from "./cars";
-import { cleanPieces, isEarned } from "./far/pieces";
+import { cleanPieces } from "./far/pieces";
+import { hasCar } from "./lands/prizes";
 import { LEVEL_IDS } from "./lands/types";
 import { JOB_IDS, SEA_IDS, SECRET_IDS } from "./ids";
 import {
@@ -89,6 +90,7 @@ export function parseSave(text: string): Progress | null {
   const secrets = some(raw.secrets, SECRET_IDS);
   const builds = buildsIn(raw.builds);
   const pieces = cleanPieces(raw.pieces);
+  const lands = landsIn(raw.lands);
   return {
     earned: whole(raw.earned, 1e7),
     stars: counts(raw.stars, JOB_IDS, 3),
@@ -97,11 +99,12 @@ export function parseSave(text: string): Progress | null {
     seen: some(raw.seen, SEA_IDS),
     flips: whole(raw.flips, 1e7),
     car:
-      CAR_IDS.find((id) => id === raw.car && isEarned(pieces, id)) ?? fresh.car,
+      CAR_IDS.find((id) => id === raw.car && hasCar({ pieces, lands }, id)) ??
+      fresh.car,
     looks: looksIn(raw),
     tune: tuneIn(raw),
     titanic: cleanMending(raw.titanic),
-    lands: landsIn(raw.lands),
+    lands,
     pieces,
     ...(builds && { builds }),
   };

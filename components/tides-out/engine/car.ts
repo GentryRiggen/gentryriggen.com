@@ -321,14 +321,15 @@ export class CarView {
     }
 
     for (const { name, at, build, move } of spec.movers ?? []) {
-      const m = stock.get(`car-${spec.id}-${name}`, build);
+      const m: Partial<Model> = stock.get(
+        `car-${spec.id}-${name}`,
+        build as () => Model
+      );
       const hinge = new Group();
       hinge.position.set(...at);
       const o = new Group();
-      if (m.body)
-        o.add(this.solid(join([{ g: m.body }]), this.paint.material));
-      if (m.glow)
-        o.add(new Mesh(this.keep(join([{ g: m.glow }])), this.lit));
+      if (m.body) o.add(this.solid(join([{ g: m.body }]), this.paint.material));
+      if (m.glow) o.add(new Mesh(this.keep(join([{ g: m.glow }])), this.lit));
       shell.add(hinge.add(o));
       this.movers.push({ o, move });
     }
