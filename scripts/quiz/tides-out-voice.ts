@@ -15,14 +15,23 @@ import { finished, writeM4a } from "./voice/audio";
 import { fetchModel } from "./voice/fetch";
 import { kokoro, RATE } from "./voice/kokoro";
 import { listener, samplesOf } from "./voice/listen";
+import { held, joined } from "./voice/held";
 import { readingOf } from "./voice/sounds";
+import {
+  isKnown,
+  isNoise,
+  NOISES,
+  piecesOf,
+  wordsIn,
+} from "./tides-out-sounds";
 
 // Records Tide's Out's narrator, on this computer and for nothing:
 //   npm run voices:tides-out               what is new or changed
 //   npm run voices:tides-out -- --check    and listens to the new ones
 // Then commit public/tides-out-voice and lib/tides-out/voice/clips.json. She
 // is Kokoro's Heart, the voice in Dunno, livelier and a touch higher. It needs
-// `npm ci` in functions/quiz. Nothing is ever played out loud.
+// `npm ci` in functions/quiz. Noises (Shh, Brrr) are in tides-out-sounds.ts.
+// Nothing is ever played out loud.
 
 const VOICE = "af_heart";
 /** More up and down than she is by herself (voice/kokoro.ts). */
@@ -31,8 +40,11 @@ const PACE = 1;
 /** Played a little faster than it was said: higher, and quicker with it. */
 const LIFT = 1.05;
 const BITS = 24_000;
-/** Lines that came out as other words, and at another pace did not. */
-const RETAKES: Record<string, number> = {};
+/** Lines that came out as other words, or want drawing out. */
+const RETAKES: Record<string, number> = {
+  "Looooong!": 0.8,
+  "Whoooa!": 0.8,
+};
 
 /** Names written one way and said another. */
 const AS_SAID: readonly (readonly [RegExp, string])[] = [
@@ -91,7 +103,8 @@ function alike(a: string, b: string): number {
 async function main() {
   await fetchModel([VOICE, "af_bella", "bf_emma"]);
   mkdirSync(folder, { recursive: true });
-  const { reader, say } = await kokoro(VOICE, LIVELY);
+  const { reader: plain, say } = await kokoro(VOICE, LIVELY);
+  const reader = { ...plain, dictionaries: [NOISES, ...plain.dictionaries] };
   const old = JSON.parse(readFileSync(listFile, "utf8")) as Record<
     string,
     string
@@ -104,7 +117,18 @@ async function main() {
     );
   const fresh: { text: string; file: string }[] = [];
   for (const text of everyLine()) {
-    const { sounds } = await readingOf(asSaid(text), reader);
+    const odd = wordsIn(text).find((w) => isNoise(w) && !isKnown(w));
+    if (odd) throw new Error(`How is "${odd}" said? tides-out-sounds.ts`);
+    const pieces = await Promise.all(
+      piecesOf(asSaid(text)).map(async (piece) =>
+        typeof piece === "string"
+          ? (await readingOf(piece, reader)).sounds
+          : piece
+      )
+    );
+    const sounds = pieces
+      .map((piece) => (typeof piece === "string" ? piece : `[${piece}]`))
+      .join(" ");
     const pace = RETAKES[text] ?? PACE;
     const take = createHash("sha256")
       .update([VOICE, LIVELY, sounds, pace, LIFT, BITS].join("|"))
@@ -114,8 +138,14 @@ async function main() {
     const file = join(folder, `${key}-${take}.m4a`);
     clips[key] = take;
     if (existsSync(file)) continue;
-    const spoken = await say(sounds, pace);
-    const clip = finished(lifted(spoken.samples, LIFT), RATE);
+    const parts: Float32Array[] = [];
+    for (const piece of pieces)
+      parts.push(
+        typeof piece === "string"
+          ? (await say(piece, pace)).samples
+          : await held(piece, say)
+      );
+    const clip = finished(lifted(joined(parts), LIFT), RATE);
     writeM4a(clip.samples, RATE, file, BITS);
     fresh.push({ text, file });
     if (fresh.length % 50 === 0) {
