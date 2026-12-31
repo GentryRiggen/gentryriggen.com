@@ -34,6 +34,8 @@ import {
 
 const CHINA = 0xfbf7ee;
 const BLUE = 0x2f6fc4;
+/** Inside a bowl: not as white as the milk. */
+const PALE = 0xb9d6f0;
 const by =
   (...rows: [top: number, color: number][]): Tint =>
   (c, _x, y) =>
@@ -221,6 +223,7 @@ const banded =
   (c, x, y, z, _nx, ny) => {
     const r = Math.hypot(x, z);
     c.set(CHINA);
+    if (ny > 0.2) c.set(PALE);
     if (r > rim - 1.5 || (ny < 0.2 && y > a && y < b)) c.set(BLUE);
   };
 export const muesliBowl = fun(
@@ -252,7 +255,8 @@ export const bigBowl = fun(
       ),
       (c, x, _y, z) => {
         const r = Math.hypot(x, z);
-        c.set(r > BOWL.rim - 7 || (r > 99 && r < 102) ? BLUE : CHINA);
+        // Rings, to see how far down it goes.
+        c.set(r > BOWL.rim - 6 || Math.floor(r / 5.62) % 5 === 3 ? BLUE : PALE);
       }
     );
   },
@@ -279,7 +283,11 @@ export const bigPlate = fun(
       ),
       (c, x, _y, z) => {
         const r = Math.hypot(x, z);
-        c.set((r > 45 && r < 50) || r > PLATE.r - 1 ? BLUE : CHINA);
+        c.set(
+          r > PLATE.r - 1 || (r > 42 && r < 47) || (r > 14 && r < 17)
+            ? BLUE
+            : CHINA
+        );
       }
     );
   },

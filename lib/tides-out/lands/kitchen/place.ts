@@ -280,8 +280,8 @@ export function tableWorld(seed: number): KitchenWorld {
           if (paw.wait > 0 || pace < 12 || d.isAir || far < 90) return;
           paw.t = 0;
           // Just ahead of her: it never lands on anybody.
-          paw.x = clamp(d.x + d.vx * 1.05, -T + 8, T - 8);
-          paw.z = clamp(d.z + d.vz * 1.05, -T + 8, T - 8);
+          paw.x = clamp(d.x + d.vx * 1.6, -T + 8, T - 8);
+          paw.z = clamp(d.z + d.vz * 1.6, -T + 8, T - 8);
           const isX = Math.abs(paw.x) > Math.abs(paw.z);
           paw.yaw = isX
             ? paw.x > 0

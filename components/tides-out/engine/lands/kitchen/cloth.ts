@@ -81,7 +81,7 @@ export function tableTop(w: KitchenWorld, look: Board["look"][]) {
   return g;
 }
 
-export const clothMaterial = (a = 0xc3121a, b = 0xfff6e6) =>
+export const clothMaterial = (a = 0xb1060e, b = 0xfff6e6) =>
   withPlace(
     new MeshStandardMaterial({ roughness: 0.92 }),
     { uA: { value: new Color(a) }, uB: { value: new Color(b) } },
@@ -96,7 +96,7 @@ export const clothMaterial = (a = 0xc3121a, b = 0xfff6e6) =>
   vec2 th = 0.5 + 0.5 * sin(w * 14.0 * 6.2832 * 1.4);
   float near = clamp(1.0 - max(f.x, f.y) * 22.0, 0.0, 1.0);
   float k = (on.x + on.y) * 0.5;
-  diffuseColor.rgb = mix(uB, uA, k * 0.92) * (1.0 - 0.1 * near * th.x * th.y);`
+  diffuseColor.rgb = mix(uB, uA, k) * (1.0 - 0.1 * near * th.x * th.y);`
   );
 
 /** Planks, with a grain and a gap between them. */
