@@ -1,13 +1,40 @@
-import type { Session, SessionEvent } from "@/lib/tides-out/session";
-import { partLevel, type Progress } from "@/lib/tides-out/progress";
+import { HORN_IDS, type CarId } from "@/lib/tides-out/cars";
 import { paceOf } from "@/lib/tides-out/drive";
+import type { SeaId } from "@/lib/tides-out/ids";
+import { CARS, type CarLook, type Tune } from "@/lib/tides-out/looks";
+import type { SurpriseId } from "@/lib/tides-out/openplay";
+import type { Session, SessionEvent } from "@/lib/tides-out/session";
 import { canyonMid } from "@/lib/tides-out/world";
-import type { Mood, TideSound } from "./audio/types";
+import type { Mood, SoundId, TideSound } from "./audio/types";
 
-let honks = 0;
+/** The car she is in just now, which a mystery box may have swapped. */
+export interface Wearing {
+  car: CarId;
+  look: CarLook;
+}
+
+const SURPRISE: Partial<Record<SurpriseId, SoundId>> = {
+  rain: "quackrain",
+  giant: "grow",
+  tiny: "shrink",
+  ufo: "tractor",
+  fireworks: "fireworks",
+  swap: "swap",
+};
+
+/** Whose tune the band plays: the Stunt Park borrows Coral Bay's. */
+export const seaNow = (s: Session): SeaId => {
+  const at = s.play?.region ?? s.world.sea.id;
+  return at === "stunt" ? "coral" : at;
+};
 
 /** What each thing that happens sounds like. */
-export function sound(a: TideSound, e: SessionEvent): void {
+export function sound(
+  a: TideSound,
+  e: SessionEvent,
+  s: Session,
+  on: Wearing
+): void {
   switch (e.kind) {
     case "jump":
       return a.play("jump");
@@ -38,7 +65,7 @@ export function sound(a: TideSound, e: SessionEvent): void {
         e.row
       );
     case "ping":
-      a.play("honk", (honks += 1));
+      a.play("honk", HORN_IDS.indexOf(on.look.horn));
       return a.play("ping");
     case "echo":
       return a.play("echo", e.near);
@@ -64,6 +91,35 @@ export function sound(a: TideSound, e: SessionEvent): void {
       return a.play("dig");
     case "hit":
       return a.play(e.left > 0 ? "thief" : "caught");
+    case "boing":
+      return a.play("boing", Math.min(6, e.n));
+    case "ride":
+      return a.play(
+        s.world.open?.rides[e.i]?.kind === "cannon" ? "cannon" : "whoosh"
+      );
+    case "knock":
+      return a.play("smash", e.hard);
+    case "topple":
+      return a.play("topple", e.n);
+    case "score":
+      return a.play(e.what === "goal" ? "goal" : "strike");
+    case "hoop":
+      return a.play("trick", e.n);
+    case "surprise": {
+      a.play("mystery");
+      const own = SURPRISE[e.id];
+      if (own) a.play(own);
+      return;
+    }
+    case "surpriseover":
+      if (e.id === "giant") a.play("shrink");
+      else if (e.id === "tiny") a.play("grow");
+      else if (e.id === "swap") a.play("swap");
+      return;
+    case "present":
+      return a.play("chest");
+    case "bonk":
+      return a.play("bonk", e.hard);
     case "over":
       if (e.end.isWin || e.end.stars > 0) a.tag("win");
       else a.tag("nearly");
@@ -76,7 +132,8 @@ export function sound(a: TideSound, e: SessionEvent): void {
 export function hum(
   a: TideSound,
   s: Session,
-  p: Progress,
+  car: CarId,
+  tune: Tune,
   stage: "title" | "drain" | "drive" | "garage",
   isStill: boolean
 ): void {
@@ -99,17 +156,18 @@ export function hum(
   }
   const steep = Math.abs(w.isCanyon ? d.z - canyonMid(w.sea, d.x) : 0);
   a.motor({
+    car: CARS[car].motor,
     pace: Math.min(1.4, paceOf(d) / 60),
     slide: Math.min(1, d.slide / 26),
     isAir: d.isAir,
     isTurbo: d.isTurbo || d.push > 0,
-    engine: partLevel(p, "engine"),
+    engine: tune.speed,
     ground:
       d.depth > 0.1
         ? "wet"
         : w.ice(d.x, d.z) > 0.5
           ? "ice"
-          : w.sea.id === "smokers" || steep > 34
+          : seaNow(s) === "smokers" || steep > 34
             ? "rock"
             : "sand",
   });

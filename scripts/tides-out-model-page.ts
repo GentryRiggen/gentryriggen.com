@@ -2,6 +2,7 @@
 import {
   ACESFilmicToneMapping,
   BoxGeometry,
+  type BufferGeometry,
   Color,
   CylinderGeometry,
   DirectionalLight,
@@ -16,12 +17,19 @@ import {
   PlaneGeometry,
   Scene,
   Sphere,
+  SphereGeometry,
   Vector3,
   WebGLRenderer,
 } from "three";
 import * as models from "@/components/tides-out/engine/models/index";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Model } from "@/components/tides-out/engine/models/kit";
+import { CAR_SPECS, PAINT } from "@/components/tides-out/engine/cars/index";
+import type { CarSpec } from "@/components/tides-out/engine/cars/index";
+import * as parts from "@/components/tides-out/engine/parts/index";
+import * as toys from "@/components/tides-out/engine/toys/index";
 import { BuggyView } from "@/components/shipwreck/unplug/BuggyView";
+import { Painter } from "@/components/shipwreck/bath/paint";
 import { duckGeometry } from "@/components/shipwreck/scene/toys/toyGeometry";
 import {
   FOOTPRINTS,
@@ -42,7 +50,105 @@ interface Order {
 }
 type At = [number, number, number];
 
+/** What the garage would do to the three paint colours, more or less. */
+let coat = 0;
+const COATS = [
+  [0xd8262c, 0xfff2d6],
+  [0x1583c9, 0xffc72e],
+  [0x2f9e5b, 0xf6ecd4],
+];
+function painted<T extends { body: BufferGeometry }>(m: T): T {
+  const c = m.body.getAttribute("color");
+  const swap = [
+    [PAINT.main, COATS[coat % COATS.length][0]],
+    [PAINT.trim, COATS[coat % COATS.length][1]],
+    [PAINT.glass, 0x18242e],
+  ].map(([a, b]) => [new Color(a), new Color(b)]);
+  for (let i = 0; i < c.count; i += 1)
+    for (const [a, b] of swap)
+      if (
+        Math.abs(c.getX(i) - a.r) +
+          Math.abs(c.getY(i) - a.g) +
+          Math.abs(c.getZ(i) - a.b) <
+        0.02
+      )
+        c.setXYZ(i, b.r, b.g, b.b);
+  return m;
+}
+const wear = (color: number, g: BufferGeometry) => {
+  const p = new Painter();
+  p.add(g, color);
+  const out = p.geometry();
+  const n = out.getAttribute("position").count;
+  return out.setIndex(Array.from({ length: n }, (_, i) => i));
+};
+const plain = (g: BufferGeometry) => {
+  for (const name of Object.keys(g.attributes))
+    if (!["position", "normal", "color"].includes(name))
+      g.deleteAttribute(name);
+  return g;
+};
+/** A car with wheels on, a duck in it, its lamps lit. */
+function wholeCar(spec: CarSpec): Model {
+  const { body, glow } = spec.build();
+  if (!coat)
+    console.log(
+      `${spec.id} alone: ${body.index!.count / 3} + ${glow ? glow.index!.count / 3 : 0}`
+    );
+  const solid = [body];
+  const lit = glow ? [glow] : [];
+  for (const w of spec.wheels) {
+    const tyre =
+      parts.buildWheel.beach?.().body ??
+      wear(0x222528, new CylinderGeometry(1, 1, 1, 24).rotateX(Math.PI / 2));
+    solid.push(tyre.scale(w.r, w.r, w.w).translate(w.x, w.r, w.z));
+  }
+  const duck = models.buildDriver.duck();
+  const place = (g: BufferGeometry) =>
+    g
+      .scale(spec.seat.size, spec.seat.size, spec.seat.size)
+      .translate(...spec.seat.at);
+  solid.push(place(duck.body));
+  if (duck.glow) lit.push(place(duck.glow));
+  for (const l of spec.lamps)
+    lit.push(
+      wear(0xfff2c2, new SphereGeometry(l.r, 14, 10)).translate(...l.at)
+    );
+  for (const b of spec.beacons ?? [])
+    lit.push(wear(b.color, new SphereGeometry(0.4, 12, 8)).translate(...b.at));
+  return {
+    body: painted({ body: mergeGeometries(solid.map(plain)) }).body,
+    glow: lit.length ? mergeGeometries(lit.map(plain)) : undefined,
+  };
+}
+const all = (
+  from: Record<string, (() => parts.PartModel) | undefined>
+): Record<string, () => Model> =>
+  Object.fromEntries(
+    Object.entries(from).map(([id, make]) => [
+      id,
+      () => {
+        const m = painted(make!());
+        if (!m.spin) return m;
+        const spin = painted({ body: m.spin.body.translate(...m.spin.at) });
+        return {
+          body: mergeGeometries([plain(m.body), plain(spin.body)]),
+          glow: m.glow,
+        };
+      },
+    ])
+  );
+
 const KINDS: Record<string, Record<string, () => Model>> = {
+  car: Object.fromEntries(
+    Object.entries(CAR_SPECS).map(([id, spec]) => [id, () => wholeCar(spec!)])
+  ),
+  wheel: all(parts.buildWheel),
+  back: all(parts.buildBack),
+  nose: all(parts.buildNose),
+  who: all(parts.buildWho),
+  toy: all(toys.buildToy),
+  fun: all(toys.buildFun),
   landmark: models.buildLandmark,
   prop: models.buildProp,
   topper: models.buildTopper,
@@ -79,7 +185,10 @@ function shoot({
   renderer.shadowMap.type = PCFShadowMap;
   renderer.setScissorTest(true);
   const each = (kind: string) =>
-    from ? 1 : views || (kind === "landmark" ? 4 : kind === "prop" ? 2 : 3);
+    from
+      ? 1
+      : views ||
+        (kind === "landmark" ? 4 : kind === "prop" || kind === "toy" ? 2 : 3);
   const shots = jobs.flatMap(([kind, id]) =>
     Array.from({ length: each(kind) }, (_, view) => ({ kind, id, view }))
   );
@@ -103,14 +212,23 @@ function shoot({
 
   let made: { key: string; model: Model } | null = null;
   shots.forEach(({ kind, id, view }, i) => {
-    const key = `${kind}:${id}`;
+    const key = `${kind}:${id}${kind === "car" ? view : ""}`;
+    coat = view;
     if (made?.key !== key) {
       const t0 = performance.now();
       const model = KINDS[kind][id]();
+      // A toy's middle is at 0, 0, 0, and so is a wheel's: stand it up.
+      if (kind === "toy" || kind === "wheel") {
+        model.body.computeBoundingBox();
+        const up = -model.body.boundingBox!.min.y;
+        model.body.translate(0, up, 0);
+        model.glow?.translate(0, up, 0);
+      }
       const ms = performance.now() - t0;
       made = { key, model };
       const count = (g?: Model["glow"]) => (g ? g.index!.count / 3 : 0);
       model.body.computeBoundingBox();
+      model.body.computeBoundingSphere();
       const b = model.body.boundingBox!;
       const f = (v: Vector3) =>
         v

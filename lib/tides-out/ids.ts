@@ -30,31 +30,6 @@ export const JOB_IDS: readonly JobId[] = SEA_IDS.flatMap((sea) =>
 export const isJobId = (id: string): id is JobId =>
   (JOB_IDS as readonly string[]).includes(id);
 
-export const PART_IDS = [
-  "engine",
-  "tyres",
-  "springs",
-  "turbo",
-  "magnet",
-] as const;
-export type PartId = (typeof PART_IDS)[number];
-export const PART_TOP = 4;
-
-export const PAINT_IDS = [
-  "sunset",
-  "teal",
-  "cream",
-  "cherry",
-  "lime",
-  "midnight",
-  "violet",
-  "hotpink",
-] as const;
-export type PaintId = (typeof PAINT_IDS)[number];
-
-export const DRIVER_IDS = ["duck", "octopus", "crab", "diver"] as const;
-export type DriverId = (typeof DRIVER_IDS)[number];
-
 /**
  * The secrets, four a sea. Each one found is also a topper for the roof.
  */

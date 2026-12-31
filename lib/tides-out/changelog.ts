@@ -14,6 +14,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.0.0",
+    date: "2026-12-30",
+    title: "The Whole Sea Bed",
+    highlights: [
+      "Pull the plug and drive anywhere! All the seas are one giant world now, with no gates and nothing locked",
+      "New place: the Stunt Park, with loops, corkscrews, cannons that shoot you across the map, and the biggest ramps on the sea bed",
+      "Twenty cars, from a monster truck to a T. rex, a hot dog, a flying saucer and a toilet. All of them are yours from the start",
+      "A new garage: 24 paints, flames and zebra stripes, chrome and rainbow, donut wheels, drills, jets, eight drivers, and any size from tiny to giant. Tap Mix! for a surprise",
+      "Things to smash: bowling, dominoes, football, towers of crates, and a lot of gnomes",
+      "Mystery boxes. Drive into one and see. It might rain cows",
+      "Trampolines, hoops in the sky, a slide down a volcano, and other drivers out for a spin. Honk at them!",
+      "A map: tap a place and you're there",
+      "The thirty jobs are all still here, on the boards and in the map. Your stars, pearls and lost things are safe",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-12-30",
     title: "Pull the Plug",

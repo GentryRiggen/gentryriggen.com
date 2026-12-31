@@ -1,6 +1,7 @@
 import type { TrickKind } from "./drive";
 import type { JobId } from "./ids";
 import { jobOf, kindOf } from "./jobs";
+import type { SurpriseId } from "./openplay";
 
 const PLACES = ["1st", "2nd", "3rd", "4th"] as const;
 export const placeWord = (n: number) => PLACES[Math.max(0, Math.min(3, n - 1))];
@@ -55,5 +56,23 @@ export const trickWord = (kind: TrickKind, turns: number): string => {
 export const LESSONS = [
   "Slide your thumb to drive.",
   "Drive up a ramp. In the air, hold TURBO to flip!",
-  "Now drive up to a number to do a job.",
+  "Go anywhere you like! The garage has twenty cars, and they're all yours.",
 ] as const;
+
+/** What a mystery box did. */
+export const SURPRISE_WORDS: Readonly<
+  Record<SurpriseId, readonly [shout: string, more: string]>
+> = {
+  rain: ["What?!", "It's raining!"],
+  moon: ["Moon jumps!", "So floaty!"],
+  giant: ["GIANT!", "Look at you!"],
+  tiny: ["Tiny!", "Squeak!"],
+  gold: ["Treasure!", "Grab it all!"],
+  turbo: ["Mega turbo!", "It never runs out!"],
+  disco: ["Disco!", "Everybody dance!"],
+  ufo: ["Uh oh!", "Up you go!"],
+  swap: ["Swap!", "Whose car is this?"],
+  bouncy: ["Boing!", "Everything bounces!"],
+  fireworks: ["Fireworks!", "Ooooh!"],
+  parade: ["Parade!", "They're all following you!"],
+};

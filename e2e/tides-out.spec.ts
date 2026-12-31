@@ -70,8 +70,9 @@ test("pull the plug, do a job, keep the stars", async ({ page }) => {
   await page.keyboard.up("ArrowUp");
 
   // A job from the list: its card, the count-in, and a clock.
-  await page.getByTestId("open-jobs").click();
-  await page.getByTestId("pick-treasure").click();
+  await page.getByTestId("open-map").click();
+  await page.getByTestId("atlas-jobs").click();
+  await page.getByTestId("pick-coral-treasure").click();
   await page.getByTestId("job-go").click();
   await expect(page.getByTestId("quit")).toBeVisible();
   // Home with plenty, as the sea comes back.
@@ -103,23 +104,33 @@ test("pull the plug, do a job, keep the stars", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("a part bought in the garage is on her for good", async ({ page }) => {
+test("another car, painted, is still hers tomorrow; the map goes anywhere", async ({
+  page,
+}) => {
   await open(page);
-  await page.evaluate(() => window.__tidesOut!.setProgress({ earned: 500 }));
+  await page.evaluate(() => window.__tidesOut!.setProgress({ flips: 3 }));
   await pull(page);
   await page.getByTestId("open-garage").click();
   await stage(page, "garage");
-  await page.getByTestId("buy-engine").click();
-  expect(
-    await page.evaluate(() => window.__tidesOut!.progress().parts.engine)
-  ).toBe(1);
+  await page.getByTestId("car-rex").click();
+  await page.getByTestId("tab-paint").click();
+  await page.getByTestId("a-grape").click();
+  await page.getByTestId("pattern-stars").click();
   await page.getByTestId("garage-close").click();
   await stage(page, "drive");
-  await page.reload();
+
+  await page.getByTestId("open-map").click();
+  await page.getByTestId("go-stunt").click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__tidesOut!.engine()!.session.drive.x)
+    )
+    .toBeGreaterThan(400);
+
   await open(page);
-  expect(
-    await page.evaluate(() => window.__tidesOut!.progress().parts.engine)
-  ).toBe(1);
+  const p = await page.evaluate(() => window.__tidesOut!.progress());
+  expect(p.car).toBe("rex");
+  expect(p.looks.rex).toMatchObject({ a: "grape", pattern: "stars" });
 });
 
 test(
@@ -139,14 +150,7 @@ test(
     };
     await fits("pull");
     await pull(page);
-    for (const id of [
-      "open-seas",
-      "open-jobs",
-      "open-garage",
-      "open-lost",
-      "turbo",
-      "honk",
-    ])
+    for (const id of ["open-map", "open-garage", "next-car", "turbo", "honk"])
       await fits(id);
   }
 );

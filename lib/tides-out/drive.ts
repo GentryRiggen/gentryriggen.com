@@ -1,4 +1,5 @@
 import { clamp, ease, smooth, turnTo, TURN } from "./math";
+import { frameAt, isEntering, type Ride } from "./rides";
 import type { Ramp, Solid } from "./shapes";
 
 /**
@@ -29,6 +30,10 @@ export interface Stats {
   spring: number;
   /** How far pearls come to her from. */
   reach: number;
+  /** Times as big as the buggy. */
+  size?: number;
+  /** Times as heavy as she should be: 0.4 is the Moon. */
+  weight?: number;
 }
 
 export interface Pad {
@@ -45,6 +50,15 @@ export interface Spout {
   up: number;
 }
 
+/** Something round that throws whatever lands on it back up. */
+export interface Tramp {
+  x: number;
+  z: number;
+  /** Its bed, over the ground. */
+  high: number;
+  r: number;
+}
+
 /** What she drives on. */
 export interface Track {
   /** The sand, and no ramps. */
@@ -53,9 +67,16 @@ export interface Track {
   /** 0 good ground, 1 ice. */
   ice(x: number, z: number): number;
   ramps: readonly (Ramp & { foot: number })[];
+  /** The ramps about there, where there are too many to ask each. */
+  rampsNear?(x: number, z: number): readonly (Ramp & { foot: number })[];
   solidsNear(x: number, z: number): readonly (Solid & { foot: number })[];
   pads: readonly Pad[];
   spouts: readonly Spout[];
+  /** Only in the open sea. */
+  rides?: readonly Ride[];
+  tramps?: readonly Tramp[];
+  /** How fast up the end of a ramp can throw her. */
+  maxUp?: number;
   /** The plug hole, in the seas that have one. */
   hole: { x: number; z: number; r: number } | null;
   /** Keeps her in: pushes a place back inside, or returns null. */
@@ -98,6 +119,11 @@ export interface Drive {
   slide: number;
   /** Water over the ground here. */
   depth: number;
+  /** On a loop, a slide or in a cannon: which, how far along, how fast. */
+  ride: { i: number; s: number; v: number } | null;
+  sinceRide: number;
+  /** Bounces in a row on a trampoline. */
+  bounces: number;
   t: number;
 }
 
@@ -118,7 +144,10 @@ export type DriveEvent =
   | { kind: "spout"; x: number; z: number }
   | { kind: "hole" }
   | { kind: "spat" }
-  | { kind: "float" };
+  | { kind: "float" }
+  | { kind: "ride"; i: number }
+  | { kind: "off"; i: number }
+  | { kind: "boing"; n: number };
 
 export interface DriveInput {
   /** The way to go (radians), and how much gas: 0 to 1. */
@@ -152,6 +181,9 @@ export function newDrive(x: number, y: number, z: number, yaw: number): Drive {
     dizzy: 0,
     slide: 0,
     depth: 0,
+    ride: null,
+    sinceRide: 9,
+    bounces: 0,
     t: 0,
   };
 }
@@ -190,7 +222,7 @@ export function roadAt(
   let top = floor;
   let wall = false;
   let isRamp = false;
-  for (const r of track.ramps) {
+  for (const r of track.rampsNear?.(x, z) ?? track.ramps) {
     if (Math.abs(x - r.x) > r.long || Math.abs(z - r.z) > r.long) continue;
     const at = rampTop(r, x, z);
     if (at === null || at <= top) continue;
@@ -261,6 +293,13 @@ export function stepDrive(
     return events;
   }
 
+  if (d.ride && track.rides) {
+    stepRide(d, input, track.rides, events);
+    return events;
+  }
+  d.sinceRide += dt;
+  const g = G * (stats.weight ?? 1);
+  const carR = CAR_R * (stats.size ?? 1);
   let speed = paceOf(d);
   const gas = d.dizzy > 0 ? Math.min(0.3, input.gas) : input.gas;
   const wantsTurbo = input.isTurbo && d.dizzy <= 0;
@@ -346,11 +385,11 @@ export function stepDrive(
     const dx = d.x - s.x;
     const dz = d.z - s.z;
     const far = Math.max(0.01, Math.hypot(dx, dz));
-    if (far > s.r + CAR_R || d.y > s.foot + s.h) continue;
+    if (far > s.r + carR || d.y > s.foot + s.h) continue;
     const nx = dx / far;
     const nz = dz / far;
-    d.x = s.x + nx * (s.r + CAR_R);
-    d.z = s.z + nz * (s.r + CAR_R);
+    d.x = s.x + nx * (s.r + carR);
+    d.z = s.z + nz * (s.r + carR);
     bump(nx, nz, s.x + nx * s.r, s.z + nz * s.r);
   }
   const inside = track.edge(d.x, d.z);
@@ -422,6 +461,31 @@ export function stepDrive(
       d.yaw += turnTo(d.yaw, p.yaw) * 0.5;
     }
   }
+  if (track.rides && d.sinceRide > 0.8)
+    for (let i = 0; i < track.rides.length; i += 1) {
+      const r = track.rides[i];
+      if (!isEntering(r, d)) continue;
+      d.ride = { i, s: 0, v: Math.max(r.pace * 0.7, paceOf(d)) };
+      d.isAir = false;
+      d.turn = d.turnV = 0;
+      d.isTurbo = false;
+      events.push({ kind: "ride", i });
+      return events;
+    }
+  for (const p of track.tramps ?? []) {
+    if (Math.hypot(d.x - p.x, d.z - p.z) > p.r || d.vy > 4) continue;
+    if (d.y > track.ground(p.x, p.z) + p.high + 0.6) continue;
+    // Higher every time, and in a little to the middle.
+    d.bounces = Math.min(7, d.bounces + 1);
+    d.y = track.ground(p.x, p.z) + p.high;
+    d.vy = 42 + 6.5 * d.bounces;
+    d.vx = d.vx * 0.45 + (p.x - d.x) * 0.5;
+    d.vz = d.vz * 0.45 + (p.z - d.z) * 0.5;
+    settleTrick(d, events);
+    d.isAir = true;
+    d.air = 0;
+    events.push({ kind: "boing", n: d.bounces });
+  }
   if (d.sinceSpout > 1.4)
     for (const s of track.spouts) {
       if (Math.hypot(d.x - s.x, d.z - s.z) > s.r) continue;
@@ -438,12 +502,12 @@ export function stepDrive(
 
   if (d.isAir) {
     d.air += dt;
-    d.vy -= G * dt;
+    d.vy -= g * dt;
     d.y += d.vy * dt;
-    stepTrick(d, input, wantsTurbo, road.y, dt);
+    stepTrick(d, input, wantsTurbo, road.y, dt, g);
     if (d.y <= road.y) land(d, road.y, events);
   } else {
-    const next = d.y + (d.vy - G * dt) * dt;
+    const next = d.y + (d.vy - g * dt) * dt;
     if (d.vy <= 5 && road.y < d.y - 1.6) {
       // Over an edge.
       d.isAir = true;
@@ -458,7 +522,7 @@ export function stepDrive(
       }
       d.y = Math.max(road.y, d.y + d.vy * dt);
     } else {
-      d.vy = clamp((road.y - d.y) / dt, -40, 33);
+      d.vy = clamp((road.y - d.y) / dt, -40, track.maxUp ?? 33);
       d.y = road.y;
     }
   }
@@ -474,11 +538,12 @@ function stepTrick(
   input: DriveInput,
   isHeld: boolean,
   floor: number,
-  dt: number
+  dt: number,
+  g: number
 ): void {
   const high = Math.max(0, d.y - floor);
-  const left = (d.vy + Math.sqrt(Math.max(0, d.vy * d.vy + 2 * G * high))) / G;
-  if (isHeld && d.air > 0.08 && left > 0.32) {
+  const left = (d.vy + Math.sqrt(Math.max(0, d.vy * d.vy + 2 * g * high))) / g;
+  if (isHeld && d.air > 0.08 && left > 0.4) {
     if (d.turn === 0 && Math.abs(d.turnV) < 0.1) {
       // Which trick: the way the thumb points when it starts.
       const e = input.gas > 0.3 ? turnTo(d.yaw, input.yaw) : 0;
@@ -497,8 +562,67 @@ function stepTrick(
   d.turn += d.turnV * dt;
 }
 
+/** Along a ride she goes, faster downhill, and is let go at the end of it. */
+function stepRide(
+  d: Drive,
+  input: DriveInput,
+  rides: readonly Ride[],
+  events: DriveEvent[]
+): void {
+  const at = d.ride!;
+  const r = rides[at.i];
+  const dt = STEP;
+  let f = frameAt(r.path, at.s);
+  const want = Math.max(r.pace, at.v) + (input.isTurbo ? 14 : 0);
+  at.v += (Math.min(want, 105) - at.v) * ease(input.isTurbo ? 1.4 : 0.8, dt);
+  at.v = clamp(at.v - f.wy * G * 0.4 * dt, r.pace * 0.62, 118);
+  if (r.shot && at.s > r.path.long * 0.4) at.v = r.shot;
+  // She sits in a cannon for a moment: that is half the fun.
+  else if (r.shot) at.v = 12;
+  at.s += at.v * dt;
+  f = frameAt(r.path, at.s);
+  d.x = f.x;
+  d.y = f.y;
+  d.z = f.z;
+  d.yaw = f.yaw;
+  d.vx = f.wx * at.v;
+  d.vy = f.wy * at.v;
+  d.vz = f.wz * at.v;
+  d.slide = 0;
+  d.air = 0;
+  d.tank = Math.min(1, d.tank + dt / 3);
+  if (at.s < r.path.long) return;
+  d.ride = null;
+  d.sinceRide = 0;
+  d.isAir = true;
+  d.sinceSpout = 0;
+  events.push({ kind: "off", i: at.i });
+}
+
 /** Near enough upright counts as upright. */
 const UPRIGHT = 1.25;
+
+/** Turns made between two bounces count, however she comes down. */
+function settleTrick(d: Drive, events: DriveEvent[]): void {
+  const turns = Math.round(Math.abs(d.turn) / TURN);
+  d.turn = 0;
+  d.turnV = 0;
+  if (turns > 0) countTrick(d, turns, events);
+}
+function countTrick(d: Drive, turns: number, events: DriveEvent[]): void {
+  d.chain = Math.min(CHAIN_TOP, d.chain + 1);
+  d.chainT = CHAIN_S;
+  d.tank = Math.min(1, d.tank + 0.35 * turns);
+  // A clean landing drives off quicker than it came.
+  d.push = Math.max(d.push, 0.45);
+  events.push({
+    kind: "trick",
+    trick: d.trick,
+    turns,
+    points: trickPoints(d.trick, turns, d.air) * d.chain,
+    chain: d.chain,
+  });
+}
 
 function land(d: Drive, floor: number, events: DriveEvent[]): void {
   d.y = floor;
@@ -523,20 +647,8 @@ function land(d: Drive, floor: number, events: DriveEvent[]): void {
     events.push({ kind: "botch" });
     return;
   }
-  if (turns > 0) {
-    d.chain = Math.min(CHAIN_TOP, d.chain + 1);
-    d.chainT = CHAIN_S;
-    d.tank = Math.min(1, d.tank + 0.35 * turns);
-    // A clean landing drives off quicker than it came.
-    d.push = Math.max(d.push, 0.45);
-    events.push({
-      kind: "trick",
-      trick: d.trick,
-      turns,
-      points: trickPoints(d.trick, turns, air) * d.chain,
-      chain: d.chain,
-    });
-  }
+  d.bounces = 0;
+  if (turns > 0) countTrick(d, turns, events);
   // A bounce, if it was a long way down.
   if (fell > 36) {
     d.vy = 0.2 * fell;

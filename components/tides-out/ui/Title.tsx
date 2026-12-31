@@ -2,7 +2,6 @@ import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { DISPLAY, Push, Stripes } from "./kit";
 
 interface TitleProps {
-  sea: string;
   heaves: number;
   isReady: boolean;
   onPull: () => void;
@@ -11,7 +10,7 @@ interface TitleProps {
 const SHOUTS = ["Pull the plug!", "Heave!", "HEAVE!"] as const;
 
 /** The full sea, the buggy on its chain, and one thing to do. */
-export default function Title({ sea, heaves, isReady, onPull }: TitleProps) {
+export default function Title({ heaves, isReady, onPull }: TitleProps) {
   const isPulled = heaves >= 3;
   return (
     <div
@@ -29,11 +28,6 @@ export default function Title({ sea, heaves, isReady, onPull }: TitleProps) {
       </div>
       {!isPulled && (
         <div className="flex flex-col items-center gap-3 pb-3 sm:pb-8 short:items-end short:gap-2 short:pb-2">
-          <p
-            className={`${DISPLAY} rounded-full bg-[#12343b] px-5 py-1 text-xl text-[#fff3dc] sm:text-2xl`}
-          >
-            {sea}
-          </p>
           <Push
             tone="sun"
             size="lg"

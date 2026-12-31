@@ -1,0 +1,925 @@
+import type { FunId } from "./cars";
+import type { Pad, Spout, Tramp } from "./drive";
+import { makeGround } from "./ground";
+import { SEA_IDS, type SeaId, type SecretId } from "./ids";
+import { FOOTPRINTS } from "./landmarks";
+import { dice, lerp, noise, shuffled, smooth, TURN, type Dice } from "./math";
+import {
+  BOWL,
+  middleOf,
+  OPEN_EDGE,
+  openShape,
+  PEAK,
+  REGION_IDS,
+  regionAt,
+  roundOf,
+  VOLCANO,
+  WHOOPS,
+  type RegionId,
+} from "./regions";
+import { makeRide, type Ride } from "./rides";
+import { HOLE_R, HOME, SEAS, type Mark, type PropLot } from "./seas";
+import type { Ramp, Solid } from "./shapes";
+import type { ToySet } from "./toybox";
+import { PINS, SET_IDS, SETS } from "./toysets";
+import {
+  DRIFT,
+  KICKER,
+  reachOf,
+  squares,
+  stand,
+  type PlacedMark,
+  type PlacedProp,
+  type World,
+} from "./world";
+
+/**
+ * The open sea bed: six places joined up, and something to jump off, drive
+ * into or shoot out of wherever she points. The big things are always where
+ * they were; the small ones are somewhere else every time.
+ */
+export interface FunPut {
+  id: FunId;
+  x: number;
+  /** Over the ground there. */
+  up: number;
+  z: number;
+  yaw: number;
+}
+export interface Hoop {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}
+export interface Board {
+  sea: SeaId;
+  x: number;
+  z: number;
+  yaw: number;
+}
+export interface OpenBits {
+  rides: readonly Ride[];
+  tramps: readonly Tramp[];
+  funs: readonly FunPut[];
+  sets: readonly ToySet[];
+  hoops: readonly Hoop[];
+  /** Mystery boxes turn up at some of these. */
+  spots: readonly { x: number; z: number }[];
+  boards: readonly Board[];
+  /** Over the ways in, with a name on. */
+  arches: readonly { region: RegionId; x: number; z: number; yaw: number }[];
+  pools: readonly { x: number; z: number; r: number }[];
+  /** The very big ramps. */
+  megas: readonly Ramp[];
+  /** Up here is where the map puts her down. */
+  doors: Readonly<Record<RegionId, { x: number; z: number; yaw: number }>>;
+}
+
+const CELL = 5;
+const HALF = 1100;
+
+/** `far` out from the middle of the ring's place, `side` along the ring. */
+const place = (id: RegionId, far: number, side: number) => {
+  const m = middleOf(id);
+  const a = roundOf(id);
+  return {
+    x: m.x + far * Math.cos(a) - side * Math.sin(a),
+    z: m.z + far * Math.sin(a) + side * Math.cos(a),
+  };
+};
+type P3 = [x: number, y: number, z: number];
+
+interface Flat extends Claim {
+  y?: number;
+}
+/** The tracks: where they start, and the shape of them. */
+function layRides(): { rides: Ride[]; flats: Flat[] } {
+  const flats: Flat[] = [];
+  const at = (x: number, z: number, up = 0): P3 => [x, openShape(x, z) + up, z];
+  const rides: Ride[] = [];
+
+  /** Loops in a row, on a floor made flat for them. */
+  const loops = (
+    x: number,
+    z: number,
+    yaw: number,
+    sizes: readonly number[],
+    side: number,
+    isNight = false
+  ) => {
+    const y = openShape(x, z);
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const p = (u: number, w: number): P3 => [
+      x + c * u - s * w,
+      y,
+      z + s * u + c * w,
+    ];
+    let u = 0;
+    let w = 0;
+    const pieces: Parameters<typeof makeRide>[3][number][] = [];
+    for (const r of sizes) {
+      u += r + 5;
+      pieces.push({ to: [p(u, w)] }, { loop: r, side });
+      w += side;
+    }
+    u += 26;
+    pieces.push({ to: [p(u, w)] });
+    rides.push(
+      makeRide("loop", [x, y, z], yaw, pieces, { pace: 66, wide: 12, isNight })
+    );
+    for (let k = -10; k < u + 20; k += 22) {
+      const [fx, , fz] = p(k, w / 2);
+      flats.push({ x: fx, z: fz, r: 24 + Math.abs(w) / 2, y });
+    }
+  };
+  loops(178, 8, Math.PI, [20], 13);
+  const st = middleOf("stunt");
+  loops(st.x - 190, -96, 0, [20, 27, 20], 13);
+  const lake = place("ice", -70, -60);
+  loops(lake.x, lake.z, roundOf("ice") + 1.2, [24], 14);
+  const deep = place("trench", -60, 20);
+  loops(deep.x, deep.z, roundOf("trench") + 0.5, [18, 24], 13, true);
+
+  const slide = (
+    x: number,
+    z: number,
+    yaw: number,
+    pieces: Parameters<typeof makeRide>[3],
+    more: Parameters<typeof makeRide>[4] = {},
+    flat = 26
+  ) => {
+    rides.push(makeRide("slide", at(x, z), yaw, pieces, more));
+    flats.push({ x, z, r: flat });
+  };
+  // Round the stunt park the long way, over on its back once.
+  {
+    const o = (dx: number, dz: number, up: number) =>
+      at(st.x + dx, st.z + dz, up);
+    slide(st.x - 200, 92, 0, [
+      { to: [o(-150, 92, 10), o(-95, 92, 26)] },
+      { screw: 120, r: 13 },
+      { to: [o(80, 92, 34), o(150, 80, 30), o(196, 20, 26), o(170, -40, 14)] },
+      { screw: 90, r: 10 },
+      { to: [o(20, -44, 8), o(-20, -44, 2.5)] },
+    ]);
+  }
+  // From the lip of the volcano down to Coral Bay.
+  {
+    const a = roundOf("smokers") + Math.PI;
+    const v = (far: number, side: number): [number, number] => [
+      VOLCANO.x + Math.cos(a) * far - Math.sin(a) * side,
+      VOLCANO.z + Math.sin(a) * far + Math.cos(a) * side,
+    ];
+    const drop = (far: number, side: number, y: number): P3 => {
+      const [x, z] = v(far, side);
+      return [x, Math.max(y, openShape(x, z) + 7), z];
+    };
+    // Where the road comes out on top; once round the lip, and away.
+    const rim = (deg: number, r: number, y: number): P3 => {
+      const t = (deg * Math.PI) / 180;
+      return [VOLCANO.x + Math.cos(t) * r, y, VOLCANO.z + Math.sin(t) * r];
+    };
+    const [x0, , z0] = rim(98, VOLCANO.rim + 5, 0);
+    const y0 = openShape(x0, z0);
+    slide(
+      x0,
+      z0,
+      (188 * Math.PI) / 180,
+      [
+        {
+          to: [
+            rim(135, 40, y0 + 3),
+            rim(172, 44, y0 + 7),
+            rim(212, 46, y0 + 8),
+            rim(252, 48, y0 + 5),
+            rim(290, 56, y0 - 1),
+            drop(92, 12, y0 - 11),
+            drop(140, 30, 70),
+            drop(190, 8, 60),
+            drop(240, -34, 50),
+            drop(290, -16, 41),
+            drop(335, 24, 35),
+            drop(375, 20, 30),
+          ],
+        },
+      ],
+      {},
+      9
+    );
+  }
+  // Down the snowy hill in a bobsleigh run.
+  {
+    const a = roundOf("ice") + Math.PI;
+    const v = (far: number, side: number): [number, number] => [
+      PEAK.x + Math.cos(a) * far - Math.sin(a) * side,
+      PEAK.z + Math.sin(a) * far + Math.cos(a) * side,
+    ];
+    const y0 = openShape(...v(6, -8));
+    const drop = (far: number, side: number, y: number): P3 => {
+      const [x, z] = v(far, side);
+      return [x, Math.max(y, openShape(x, z) + 6), z];
+    };
+    slide(
+      ...v(6, -8),
+      a - 1.1,
+      [
+        {
+          to: [
+            drop(26, -50, y0 - 7),
+            drop(70, -78, 66),
+            drop(112, -52, 54),
+            drop(138, -92, 44),
+            drop(180, -104, 34),
+            drop(215, -66, 24),
+            drop(250, -78, 17),
+          ],
+        },
+      ],
+      { pace: 70 },
+      12
+    );
+  }
+  // Over the ship graveyard, up where the gulls would be.
+  {
+    const w = (far: number, side: number, up: number): P3 => {
+      const p = place("wrecks", far, side);
+      return at(p.x, p.z, up);
+    };
+    const m = place("wrecks", -215, -70);
+    slide(m.x, m.z, roundOf("wrecks"), [
+      {
+        to: [
+          w(-170, -70, 9),
+          w(-110, -62, 26),
+          w(-50, -30, 40),
+          w(10, -14, 32),
+        ],
+      },
+      { screw: 120, r: 12 },
+      {
+        to: [
+          w(180, 0, 36),
+          w(222, 50, 30),
+          w(200, 120, 20),
+          w(130, 150, 8),
+          w(80, 152, 2.5),
+        ],
+      },
+    ]);
+  }
+  // A shining road through the dark, down into the trench and out of it.
+  {
+    const w = (far: number, side: number, up: number): P3 => {
+      const p = place("trench", far, side);
+      return at(p.x, p.z, up);
+    };
+    const m = place("trench", -285, 84);
+    slide(
+      m.x,
+      m.z,
+      roundOf("trench"),
+      [
+        {
+          to: [
+            w(-245, 86, 7),
+            w(-190, 92, 14),
+            w(-110, 110, 22),
+            w(-50, 150, 26),
+            w(20, 175, 34),
+            w(90, 150, 40),
+          ],
+        },
+        { loop: 17, side: -13 },
+        {
+          to: [
+            w(150, 100, 30),
+            w(180, 40, 22),
+            w(170, -30, 14),
+            w(140, -80, 2.5),
+          ],
+        },
+      ],
+      { isNight: true }
+    );
+  }
+
+  const cannon = (x: number, z: number, yaw: number, shot = 96) => {
+    const y = openShape(x, z);
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const p = (u: number, h: number): P3 => [x + c * u, y + h, z + s * u];
+    rides.push(
+      makeRide(
+        "cannon",
+        p(-16, 0),
+        yaw,
+        [{ to: [p(-6, 1.6), p(0, 5.6), p(6, 11.6), p(14, 19.6)] }],
+        { shot, wide: 10 }
+      )
+    );
+    flats.push({ x, z, r: 30 });
+  };
+  cannon(st.x - 215, 190, -0.5, 100);
+  cannon(st.x + 215, -160, 2.65, 100);
+  // Off the hill and right across the bay.
+  cannon(215, -120, 2.75, 124);
+  cannon(-60, 330, -1.2, 118);
+  for (const [id, far, side, turn, shot] of [
+    ["wrecks", 250, -120, 2.7, 118],
+    ["smokers", -235, 130, 0.35, 108],
+    ["ice", -240, 120, -0.2, 112],
+    ["trench", 235, 110, 3.6, 118],
+  ] as const) {
+    const p = place(id, far, side);
+    cannon(p.x, p.z, roundOf(id) + turn, shot);
+  }
+  return { rides, flats };
+}
+
+type Based<T> = T & { foot: number };
+interface Claim {
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** What is taken already, in squares so that asking is quick. */
+function claims() {
+  const S = 80;
+  const map = new Map<string, Claim[]>();
+  const add = (x: number, z: number, r: number) => {
+    const c = { x, z, r };
+    const d = r + 60;
+    for (let i = Math.floor((x - d) / S); i <= (x + d) / S; i += 1)
+      for (let j = Math.floor((z - d) / S); j <= (z + d) / S; j += 1) {
+        const key = `${i},${j}`;
+        const list = map.get(key);
+        if (list) list.push(c);
+        else map.set(key, [c]);
+      }
+  };
+  /** Nothing within `d` (60 at most) of there. */
+  const isFree = (x: number, z: number, d: number) =>
+    Math.hypot(x, z) < OPEN_EDGE - 75 - Math.min(50, d) &&
+    (map.get(`${Math.floor(x / S)},${Math.floor(z / S)}`) ?? []).every(
+      (c) => Math.hypot(x - c.x, z - c.z) > c.r + d
+    );
+  /** A run up to a ramp, or where it lets go of her. */
+  const line = (
+    x: number,
+    z: number,
+    yaw: number,
+    a: number,
+    b: number,
+    r: number
+  ) => {
+    for (let u = a; u <= b; u += r)
+      add(x + Math.cos(yaw) * u, z + Math.sin(yaw) * u, r);
+  };
+  return { add, isFree, line };
+}
+
+/** Which props grow where: each place has its own, the park a few of each. */
+const PARK_LOTS: readonly PropLot[] = [
+  { id: "crate", n: 26, size: [0.8, 1.4], solid: 1.3 },
+  { id: "barrel", n: 26, size: [0.8, 1.2], solid: 1.1 },
+  { id: "tubesponge", n: 40, size: [0.8, 1.6] },
+  { id: "starfish", n: 50, size: [0.8, 1.6] },
+  { id: "shells", n: 40, size: [0.8, 1.6] },
+];
+
+export function makeOpen(seed: number): World {
+  const roll = dice(seed);
+  const taken = claims();
+  const { rides, flats } = layRides();
+  const levels: (Claim & { y?: number })[] = [...flats];
+  taken.add(0, 0, HOLE_R + 26);
+  taken.add(HOME.x, HOME.z, FOOTPRINTS.lighthouse.r + 4);
+  taken.line(HOME.x, HOME.z, Math.PI, 40, 150, 16);
+  taken.add(VOLCANO.x, VOLCANO.z, VOLCANO.r - 6);
+  taken.add(PEAK.x, PEAK.z, 66);
+  taken.add(BOWL.x, BOWL.z, BOWL.r + 4);
+  for (let u = -WHOOPS.long / 2 - 30; u <= WHOOPS.long / 2 + 40; u += 24)
+    taken.add(WHOOPS.x + u, WHOOPS.z, WHOOPS.wide / 2 + 4);
+  for (const f of flats) taken.add(f.x, f.z, f.r * 0.8);
+  for (const r of rides) {
+    taken.line(r.mouth.x, r.mouth.z, r.mouth.yaw, -48, 0, 11);
+    const { path: p } = r;
+    for (let i = 0; i < p.n; i += 7) {
+      const x = p.at[i * 3];
+      const z = p.at[i * 3 + 2];
+      if (p.at[i * 3 + 1] - openShape(x, z) < 34) taken.add(x, z, 11);
+    }
+    if (r.shot) continue;
+    const e = (p.n - 1) * 3;
+    taken.line(
+      p.at[e],
+      p.at[e + 2],
+      Math.atan2(p.way[e + 2], p.way[e]),
+      0,
+      70,
+      13
+    );
+  }
+
+  // ---- The big things
+
+  const marks: Mark[] = [];
+  const firstOf: Partial<Record<SeaId, number>> = {};
+  const doors = {} as Record<RegionId, { x: number; z: number; yaw: number }>;
+  const arches: OpenBits["arches"][number][] = [];
+  const boards: Board[] = [];
+  for (const id of REGION_IDS) {
+    if (id === "coral") {
+      doors.coral = { x: HOME.x - 34, z: 0, yaw: Math.PI };
+      boards.push({ sea: "coral", x: 262, z: -48, yaw: 2.6 });
+      taken.add(262, -48, 16);
+      continue;
+    }
+    const a = roundOf(id);
+    const door = place(id, -262, 0);
+    doors[id] = { ...door, yaw: a };
+    // The way in stays open.
+    taken.line(door.x, door.z, a, -60, 60, 24);
+    if (id !== "stunt") {
+      const b = place(id, -238, 40);
+      boards.push({ sea: id, ...b, yaw: a + Math.PI });
+      taken.add(b.x, b.z, 16);
+    }
+    const gate = place(id, id === "stunt" ? -205 : -246, 0);
+    arches.push({ region: id, ...gate, yaw: a });
+    levels.push({ ...gate, r: 24 });
+  }
+  marks.push({ id: "lighthouse", x: HOME.x, z: HOME.z, yaw: Math.PI });
+  for (const id of SEA_IDS) {
+    firstOf[id] = marks.length;
+    const m = middleOf(id);
+    for (const k of SEAS[id].marks) {
+      const r = reachOf(k);
+      let best = { x: m.x + k.x, z: m.z + k.z };
+      // As near its own place as there is room.
+      search: for (let far = 0; far < 260; far += 14)
+        for (let i = 0; i < (far ? 14 : 1); i += 1) {
+          const t = (i / 14) * TURN + far;
+          const x = m.x + k.x + Math.cos(t) * far;
+          const z = m.z + k.z + Math.sin(t) * far;
+          if (regionAt(x, z) !== id || !taken.isFree(x, z, r + 4)) continue;
+          best = { x, z };
+          break search;
+        }
+      marks.push({ ...k, ...best });
+      taken.add(best.x, best.z, r + 3);
+      levels.push({ ...best, r });
+    }
+  }
+  levels.push({ x: HOME.x, z: HOME.z, r: FOOTPRINTS.lighthouse.r });
+
+  // ---- Jumps
+
+  const kickers: World["kickers"][number][] = [];
+  const addKicker = (x: number, z: number, yaw: number, isSteep: boolean) => {
+    kickers.push({ x, z, yaw, isSteep });
+    levels.push({ x, z, r: 13 });
+    taken.line(x, z, yaw, -40, 72, 10);
+  };
+  const isLineFree = (x: number, z: number, yaw: number) => {
+    for (let u = -40; u <= 72; u += 14)
+      if (!taken.isFree(x + Math.cos(yaw) * u, z + Math.sin(yaw) * u, 9))
+        return false;
+    return true;
+  };
+  for (const id of SEA_IDS) {
+    const m = middleOf(id);
+    for (const [x, z, yaw, isSteep] of SEAS[id].ramps)
+      if (isLineFree(m.x + x, m.z + z, yaw))
+        addKicker(m.x + x, m.z + z, yaw, !!isSteep);
+  }
+  /** The very big ones: [x, z, yaw, long, wide, high]. */
+  const mega: Ramp[] = [];
+  const addMega = (
+    x: number,
+    z: number,
+    yaw: number,
+    long: number,
+    wide: number,
+    high: number
+  ) => {
+    mega.push({ x, z, yaw, long, wide, high });
+    for (let u = -long / 2 - 10; u <= long / 2 + 10; u += 16)
+      levels.push({
+        x: x + Math.cos(yaw) * u,
+        z: z + Math.sin(yaw) * u,
+        r: wide / 2 + 7,
+        y: openShape(x, z),
+      });
+    taken.line(x, z, yaw, -90, 210, wide / 2 + 6);
+  };
+  const st = middleOf("stunt");
+  addMega(st.x - 96, -4, 0, 62, 24, 30);
+  {
+    // Off the snowy hill, out over the lake.
+    const a = roundOf("ice") + Math.PI;
+    const p = { x: PEAK.x + Math.cos(a) * 150, z: PEAK.z + Math.sin(a) * 150 };
+    addMega(p.x, p.z, a, 40, 22, 17);
+    const q = place("trench", -120, -70);
+    addMega(q.x, q.z, roundOf("trench") - 0.15, 50, 20, 22);
+    const w = place("wrecks", 40, -190);
+    addMega(w.x, w.z, roundOf("wrecks") + 0.4, 50, 20, 22);
+    addMega(-150, -270, 0.55, 50, 20, 22);
+  }
+
+  /** Somewhere with room, in the ring of `from` to `to`, or null. */
+  const find = (d: number, from = 60, to = OPEN_EDGE - 95) => {
+    for (let k = 0; k < 160; k += 1) {
+      const a = roll() * TURN;
+      const r = Math.sqrt(lerp(from * from, to * to, roll()));
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      if (taken.isFree(x, z, d)) return { x, z };
+    }
+    return null;
+  };
+  const isLevel = (x: number, z: number, r: number, most: number) => {
+    const y = openShape(x, z);
+    return [0, 1, 2, 3, 4, 5].every((i) => {
+      const a = (i / 6) * TURN;
+      return (
+        Math.abs(openShape(x + Math.cos(a) * r, z + Math.sin(a) * r) - y) < most
+      );
+    });
+  };
+
+  const funs: FunPut[] = [];
+  const sets: ToySet[] = [];
+  const addSet = (name: string, x: number, z: number, yaw: number) => {
+    const p = SETS[name](roll);
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    sets.push({
+      kind: p.kind,
+      x,
+      z,
+      r: p.r,
+      yaw,
+      toys: p.toys.map((t) => ({
+        ...t,
+        x: x + t.x * c - t.z * s,
+        z: z + t.x * s + t.z * c,
+        yaw: t.yaw + yaw,
+      })),
+    });
+    taken.add(x, z, p.r + 4);
+    levels.push({ x, z, r: p.r + 2 });
+  };
+  const addLane = (x: number, z: number, yaw: number) => {
+    funs.push({ id: "lanes", x, z, up: 0, yaw });
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    sets.push({
+      kind: "lanes",
+      x: x + 22 * c,
+      z: z + 22 * s,
+      r: 12,
+      yaw,
+      toys: PINS.map((t) => ({
+        ...t,
+        x: x + t.x * c - t.z * s,
+        z: z + t.x * s + t.z * c,
+        yaw: t.yaw + yaw,
+      })),
+    });
+    taken.line(x, z, yaw, -70, 60, 13);
+    levels.push({ x, z, r: 38 });
+  };
+  const addGoal = (x: number, z: number, yaw: number) => {
+    funs.push({ id: "goal", x, z, up: 0, yaw });
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    sets.push({
+      kind: "goal",
+      x,
+      z,
+      r: 60,
+      yaw,
+      toys: [{ toy: "ball", x: x + 46 * c, z: z + 46 * s, up: 0, yaw }],
+    });
+    taken.line(x, z, yaw, -14, 100, 22);
+    for (const u of [0, 30, 60])
+      levels.push({ x: x + u * c, z: z + u * s, r: 28 });
+  };
+  addLane(st.x + 60, -160, 0.15);
+  addGoal(st.x + 215, 100, Math.PI);
+  for (let i = 0; i < 4; i += 1) {
+    const p = find(46, 120);
+    if (p && isLevel(p.x, p.z, 40, 7)) addLane(p.x, p.z, roll() * TURN);
+  }
+  for (let i = 0; i < 4; i += 1) {
+    const p = find(50, 120);
+    if (p && isLevel(p.x, p.z, 45, 7)) addGoal(p.x, p.z, roll() * TURN);
+  }
+  // A lorry-load to fly over from the biggest ramp.
+  addSet("cows", st.x + 26, -4, Math.PI / 2);
+
+  const tramps: Tramp[] = [];
+  const addTramp = (x: number, z: number) => {
+    tramps.push({ x, z, high: 4, r: 9 });
+    funs.push({ id: "trampoline", x, z, up: 0, yaw: roll() * TURN });
+    taken.add(x, z, 20);
+    levels.push({ x, z, r: 12 });
+  };
+  for (const [dx, dz] of [
+    [-120, 210],
+    [-90, 232],
+    [-92, 192],
+    [-62, 214],
+  ])
+    addTramp(st.x + dx, dz);
+
+  for (let i = 0; i < 260 && kickers.length < 70; i += 1) {
+    const p = find(14);
+    if (!p) break;
+    const yaw = roll() * TURN;
+    if (isLineFree(p.x, p.z, yaw)) addKicker(p.x, p.z, yaw, roll() < 0.45);
+  }
+  // One of everything, before anything comes twice.
+  let bag: string[] = [];
+  for (let i = 0; i < 52; i += 1) {
+    if (bag.length === 0) bag = shuffled(SET_IDS, roll);
+    const name = bag.pop()!;
+    const p = find(name === "dominoes" ? 60 : 28);
+    if (p && isLevel(p.x, p.z, 20, 8)) addSet(name, p.x, p.z, roll() * TURN);
+  }
+  for (let i = 0; i < 16; i += 1) {
+    const p = find(24);
+    if (p) addTramp(p.x, p.z);
+  }
+  const pads: Pad[] = [
+    { x: st.x - 168, z: -4, yaw: 0 },
+    { x: st.x - 168, z: WHOOPS.z, yaw: 0 },
+  ];
+  for (let i = 0; i < 26; i += 1) {
+    const p = find(16);
+    if (!p) break;
+    const yaw = roll() * TURN;
+    pads.push({ ...p, yaw });
+    taken.line(p.x, p.z, yaw, -10, 40, 11);
+  }
+  for (const p of pads) levels.push({ x: p.x, z: p.z, r: 8 });
+  const spouts: Spout[] = [
+    { x: VOLCANO.x, z: VOLCANO.z, r: 10, up: 92 },
+    ...SEA_IDS.flatMap((id, k) =>
+      SEAS[id].spouts.map(([x, z]) => ({
+        x: middleOf(id).x + x,
+        z: middleOf(id).z + z,
+        r: 8,
+        up: k === 2 ? 60 : 50,
+      }))
+    ).filter((s) => taken.isFree(s.x, s.z, 10)),
+  ];
+  // The hot ones stand on their landmark.
+  for (const m of marks)
+    if (m.id === "geyser") spouts.push({ x: m.x, z: m.z, r: 8, up: 62 });
+  for (const s of spouts) taken.add(s.x, s.z, 12);
+  const spots: { x: number; z: number }[] = [];
+  for (let i = 0; i < 44; i += 1) {
+    const p = find(12);
+    if (!p) break;
+    spots.push(p);
+    taken.add(p.x, p.z, 9);
+  }
+  for (const b of boards)
+    funs.push({ id: "jobboard", x: b.x, z: b.z, up: 0, yaw: b.yaw });
+  for (const b of boards) levels.push({ x: b.x, z: b.z, r: 10 });
+  for (const r of rides) {
+    const { mouth: m } = r;
+    if (r.shot) {
+      const c = Math.cos(m.yaw);
+      const s = Math.sin(m.yaw);
+      funs.push({
+        id: "cannon",
+        x: m.x + 16 * c,
+        z: m.z + 16 * s,
+        up: 0,
+        yaw: m.yaw,
+      });
+    } else {
+      const c = Math.cos(m.yaw);
+      const s = Math.sin(m.yaw);
+      // By the way in, to the side of it.
+      funs.push({
+        id: "sign",
+        x: m.x - 18 * c - 11 * s,
+        z: m.z - 18 * s + 11 * c,
+        up: 0,
+        yaw: m.yaw,
+      });
+    }
+  }
+
+  // ---- The ground
+
+  const buckets = new Map<number, (Claim & { y: number })[]>();
+  const B = 50;
+  const key = (i: number, j: number) => (i + 500) * 1000 + j + 500;
+  for (const l of levels) {
+    const p = { ...l, y: l.y ?? openShape(l.x, l.z) };
+    const d = l.r * 1.6 + 10;
+    for (let i = Math.floor((l.x - d) / B); i <= (l.x + d) / B; i += 1)
+      for (let j = Math.floor((l.z - d) / B); j <= (l.z + d) / B; j += 1) {
+        const list = buckets.get(key(i, j));
+        if (list) list.push(p);
+        else buckets.set(key(i, j), [p]);
+      }
+  }
+  const n = (HALF * 2) / CELL + 1;
+  const land = makeGround(
+    { nx: n, nz: n, cell: CELL, x0: -HALF, z0: -HALF },
+    (x, z) => {
+      const r = Math.hypot(x, z);
+      if (r > OPEN_EDGE + 40) return 75 + 45 * noise(x / 50, z / 50);
+      let y = openShape(x, z);
+      for (const p of buckets.get(key(Math.floor(x / B), Math.floor(z / B))) ??
+        []) {
+        const d = Math.hypot(x - p.x, z - p.z);
+        if (d < p.r * 1.6 + 10)
+          y = lerp(p.y, y, smooth(p.r * 1.02, p.r * 1.6 + 10, d));
+      }
+      if (r < HOLE_R + 3) return Math.min(y, 0) - 70 * smooth(17.5, 12.5, r);
+      return y;
+    }
+  );
+
+  const ramps: Based<Ramp>[] = [];
+  const solids: Based<Solid>[] = [];
+  const placed: PlacedMark[] = marks.map((m) => {
+    const foot = land.height(m.x, m.z);
+    const f = stand(m, foot);
+    ramps.push(...f.ramps);
+    solids.push(...f.solids);
+    return { ...m, foot, r: reachOf(m) };
+  });
+  for (const k of kickers)
+    ramps.push({
+      x: k.x,
+      z: k.z,
+      yaw: k.yaw,
+      ...(k.isSteep ? KICKER : DRIFT),
+      foot: land.height(k.x, k.z),
+    });
+  for (const m of mega) ramps.push({ ...m, foot: land.height(m.x, m.z) });
+  for (const a of arches)
+    for (const side of [-19, 19])
+      solids.push({
+        x: a.x - Math.sin(a.yaw) * side,
+        z: a.z + Math.cos(a.yaw) * side,
+        r: 2.6,
+        h: 14,
+        foot: land.height(a.x, a.z),
+      });
+  for (const b of boards)
+    solids.push({ x: b.x, z: b.z, r: 3, h: 9, foot: land.height(b.x, b.z) });
+
+  const props: PlacedProp[] = [];
+  const sprinkle = (id: RegionId, lots: readonly PropLot[], times: number) => {
+    const m = middleOf(id);
+    for (const lot of lots)
+      for (let i = 0; i < lot.n * times; i += 1) {
+        const size = lerp(lot.size[0], lot.size[1], roll() ** 2);
+        const wide = lot.solid ? lot.solid * size : 1;
+        for (let k = 0; k < 14; k += 1) {
+          const a = roll() * TURN;
+          const r = (id === "coral" ? 430 : 400) * Math.sqrt(roll());
+          const x = m.x + Math.cos(a) * r;
+          const z = m.z + Math.sin(a) * r;
+          if (regionAt(x, z) !== id || !taken.isFree(x, z, wide + 2)) continue;
+          props.push({ id: lot.id, x, z, yaw: roll() * TURN, size });
+          if (lot.solid) {
+            solids.push({
+              x,
+              z,
+              r: wide,
+              h: wide * 1.3,
+              foot: land.height(x, z),
+            });
+            // Room to get through between any two.
+            taken.add(x, z, wide + 8);
+          }
+          break;
+        }
+      }
+  };
+  for (const id of SEA_IDS) sprinkle(id, SEAS[id].lots, 1.15);
+  sprinkle("stunt", PARK_LOTS, 1);
+
+  const near = squares(solids);
+  const rampsNear = squares(ramps.map((r) => ({ ...r, r: r.long * 0.75 })));
+  const isFree = (x: number, z: number, d: number) =>
+    taken.isFree(x, z, d) &&
+    near(x, z).every((s) => Math.hypot(x - s.x, z - s.z) > s.r + d);
+
+  const secrets = SEA_IDS.flatMap((id) =>
+    SEAS[id].secrets.map((h) =>
+      hide(h.id, placed[firstOf[id]! + h.by], roll, near)
+    )
+  );
+
+  return {
+    sea: SEAS.coral,
+    isCanyon: false,
+    land,
+    ground: land.height,
+    slope: land.slope,
+    ice(x, z) {
+      const m = middleOf("ice");
+      const r = Math.hypot(x - m.x, z - m.z);
+      if (r > 330) return 0;
+      return (
+        SEAS.ice.ice(x - m.x, z - m.z) *
+        smooth(PEAK.r - 60, PEAK.r - 20, Math.hypot(x - PEAK.x, z - PEAK.z))
+      );
+    },
+    ramps,
+    rampsNear,
+    solidsNear: near,
+    pads,
+    spouts,
+    rides,
+    tramps,
+    maxUp: 58,
+    hole: { x: 0, z: 0, r: HOLE_R },
+    edge(x, z) {
+      const r = Math.hypot(x, z);
+      return r > OPEN_EDGE
+        ? { x: (x * OPEN_EDGE) / r, z: (z * OPEN_EDGE) / r }
+        : null;
+    },
+    marks: placed,
+    props,
+    kickers,
+    posts: [],
+    secrets,
+    home: { x: HOME.x - 14, z: HOME.z, r: 34 },
+    pool: null,
+    start: { x: HOME.x - 34, z: HOME.z, yaw: Math.PI },
+    isFree,
+    open: {
+      rides,
+      tramps,
+      funs,
+      sets,
+      hoops: hang(ramps.slice(-(kickers.length + mega.length)), roll),
+      spots,
+      boards,
+      arches,
+      pools: placed
+        .filter((m) => m.id === "deeppool")
+        .map((m) => ({ x: m.x, z: m.z, r: 15 })),
+      doors,
+      megas: mega,
+    },
+  };
+}
+
+/** Never in the same place twice, but always by what the clue says. */
+function hide(
+  id: SecretId,
+  m: PlacedMark,
+  roll: Dice,
+  near: World["solidsNear"]
+) {
+  for (let k = 0; k < 60; k += 1) {
+    const a = roll() * TURN;
+    const r = m.r + 7 + 14 * roll();
+    const x = m.x + Math.cos(a) * r;
+    const z = m.z + Math.sin(a) * r;
+    if (near(x, z).every((s) => Math.hypot(x - s.x, z - s.z) > s.r + 5))
+      return { id, x, z };
+  }
+  return { id, x: m.x + m.r + 12, z: m.z };
+}
+
+/** Rings in the air, where the jumps go. */
+function hang(ramps: readonly Based<Ramp>[], roll: Dice): Hoop[] {
+  const hoops: Hoop[] = [];
+  for (const r of ramps) {
+    const isMega = r.high > 10;
+    if (!isMega && roll() < 0.35) continue;
+    const c = Math.cos(r.yaw);
+    const s = Math.sin(r.yaw);
+    const v = isMega ? 74 : 62;
+    const up = Math.min(58, ((1.55 * r.high) / r.long) * v);
+    for (const share of isMega ? [0.55, 1, 1.45] : [0.95]) {
+      const t = (share * up) / 52;
+      const far = r.long / 2 + v * t;
+      hoops.push({
+        x: r.x + c * far,
+        y: r.foot + r.high + up * t - 26 * t * t + 2,
+        z: r.z + s * far,
+        yaw: r.yaw,
+      });
+    }
+  }
+  return hoops;
+}

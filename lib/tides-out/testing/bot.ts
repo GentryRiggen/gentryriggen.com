@@ -1,9 +1,8 @@
 import { paceOf, STEP } from "../drive";
-import { statsOf } from "../garage";
-import type { JobId, PartId } from "../ids";
+import type { JobId } from "../ids";
 import { jobOf, kindOf, seaOf } from "../jobs";
 import { turnTo } from "../math";
-import { newProgress } from "../progress";
+import { statsAt } from "../looks";
 import {
   gateAt,
   newSession,
@@ -33,10 +32,14 @@ export function play(
   const sea = seaOf(id);
   const world =
     kindOf(id) === "wave" ? makeCanyon(sea, seed) : makeSea(sea, seed);
-  const p = newProgress();
-  for (const part of ["engine", "tyres", "springs", "turbo", "magnet"])
-    p.parts[part as PartId] = level;
-  const s = newSession(world, statsOf(p), seed, []);
+  const stats = statsAt({
+    engine: level,
+    tyres: level,
+    springs: level,
+    turbo: level,
+    magnet: level,
+  });
+  const s = newSession(world, stats, seed, []);
   startRun(s, id);
   const most = (jobOf(id).limit + 10) / STEP;
   let i = 0;

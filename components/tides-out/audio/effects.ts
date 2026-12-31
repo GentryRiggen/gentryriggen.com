@@ -1,240 +1,18 @@
+import type { VoiceEngine } from "@/components/game-audio/primitives";
+import { HORN_IDS } from "@/lib/tides-out/cars";
+import { HORNS } from "./horns";
 import {
-  disconnectOnEnd,
-  noise,
-  tone,
-  type VoiceEngine,
-} from "@/components/game-audio/primitives";
+  type Effect,
+  fall,
+  hold,
+  type Key,
+  type Kit,
+  kitOf,
+  rungOf,
+  squeaks,
+} from "./kit";
 import type { SoundId } from "./types";
-
-/** The key the band is in, so pearls and stars are in tune with it. */
-export interface Key {
-  tonic: number;
-  isMinor: boolean;
-}
-
-export const HONKS = 8;
-
-/** Straight lines through evenly spaced values, `x` 0 to 1. */
-function along(values: readonly number[], x: number): number {
-  const at = Math.min(0.9999, Math.max(0, x)) * (values.length - 1);
-  const i = Math.floor(at);
-  if (i + 1 >= values.length) return values[i];
-  return values[i] + (values[i + 1] - values[i]) * (at - i);
-}
-
-function curve(seconds: number, f: (x: number) => number): Float32Array {
-  const points = Math.max(8, Math.round(seconds * 90));
-  return Float32Array.from({ length: points }, (_, n) => f(n / (points - 1)));
-}
-
-/** In quickly, out softly, level between. */
-const hold = (x: number) => Math.min(1, x * 16, (1 - x) * 7);
-const fall = (x: number) => Math.min(1, x * 40) * (1 - x) ** 1.8;
-
-interface Kit {
-  /** A tone whose pitch (Hz) and loudness follow curves over 0 to 1. */
-  bend: (
-    at: number,
-    seconds: number,
-    pitch: (x: number) => number,
-    gain: number,
-    type?: OscillatorType,
-    env?: (x: number) => number
-  ) => void;
-  note: (
-    at: number,
-    seconds: number,
-    from: number,
-    to: number,
-    gain: number,
-    type?: OscillatorType
-  ) => void;
-  /** Bright, wet noise sweeping from one pitch to another. */
-  wet: (
-    at: number,
-    seconds: number,
-    from: number,
-    to: number,
-    gain: number,
-    chop?: number,
-    q?: number
-  ) => void;
-  /** A thud, a rumble. */
-  low: (at: number, seconds: number, freq: number, gain: number) => void;
-  /** A throat: a buzz at a pitch, through a mouth that opens and shuts. */
-  mouth: (
-    at: number,
-    seconds: number,
-    pitch: readonly number[],
-    shape: readonly (readonly [number, number])[],
-    gain: number,
-    rough?: number
-  ) => void;
-  /** Something struck: a bell, a hubcap. */
-  ring: (at: number, seconds: number, freq: number, gain: number) => void;
-  /** A crowd, or water: held noise with a mouth's shape. */
-  crowd: (
-    at: number,
-    seconds: number,
-    from: number,
-    to: number,
-    gain: number
-  ) => void;
-}
-
-function kitOf(e: VoiceEngine, size: number): Kit {
-  const { ctx, bus } = e;
-  const t = ctx.currentTime + 0.01;
-  const kit: Kit = {
-    bend(at, seconds, pitch, gain, type = "sine", env = hold) {
-      const osc = ctx.createOscillator();
-      osc.type = type;
-      const level = ctx.createGain();
-      level.gain.value = 0;
-      osc.frequency.setValueCurveAtTime(curve(seconds, pitch), t + at, seconds);
-      level.gain.setValueCurveAtTime(
-        curve(seconds, (x) => size * gain * env(x)),
-        t + at,
-        seconds
-      );
-      osc.connect(level).connect(bus);
-      osc.start(t + at);
-      osc.stop(t + at + seconds);
-      disconnectOnEnd(osc, [osc, level]);
-    },
-    note: (at, duration, freq, freqEnd, gain, type = "sine") =>
-      tone(e, {
-        type,
-        start: t + at,
-        duration,
-        freq,
-        freqEnd,
-        gain: size * gain,
-        attack: 0.006,
-      }),
-    wet: (at, duration, freq, freqEnd, gain, chop, q = 0.9) =>
-      void noise(e, {
-        buffer: e.white,
-        start: t + at,
-        duration,
-        filter: "bandpass",
-        freq,
-        freqEnd,
-        q,
-        gain: size * gain,
-        attack: 0.01,
-        ...(chop ? { chop } : {}),
-      }),
-    low: (at, duration, freq, gain) =>
-      void noise(e, {
-        buffer: e.brown,
-        start: t + at,
-        duration,
-        filter: "lowpass",
-        freq,
-        gain: size * gain,
-        attack: 0.006,
-      }),
-    mouth(at, seconds, pitch, shape, gain, rough = 0.03) {
-      const osc = ctx.createOscillator();
-      osc.type = "sawtooth";
-      osc.frequency.setValueCurveAtTime(
-        curve(
-          seconds,
-          (x) => along(pitch, x) * (1 + rough * (Math.random() * 2 - 1))
-        ),
-        t + at,
-        seconds
-      );
-      const level = ctx.createGain();
-      level.gain.value = 0;
-      level.gain.setValueCurveAtTime(
-        curve(
-          seconds,
-          (x) => size * gain * hold(x) * (1 - 2 * rough * Math.random())
-        ),
-        t + at,
-        seconds
-      );
-      const nodes: AudioNode[] = [osc, level];
-      [0, 1].forEach((i) => {
-        const f = ctx.createBiquadFilter();
-        f.type = "bandpass";
-        f.Q.value = i ? 5 : 3.2;
-        f.frequency.setValueCurveAtTime(
-          curve(seconds, (x) =>
-            along(
-              shape.map((s) => s[i]),
-              x
-            )
-          ),
-          t + at,
-          seconds
-        );
-        osc.connect(f).connect(level);
-        nodes.push(f);
-      });
-      level.connect(bus);
-      osc.start(t + at);
-      osc.stop(t + at + seconds);
-      disconnectOnEnd(osc, nodes);
-    },
-    ring(at, seconds, freq, gain) {
-      kit.note(at, seconds, freq, freq, gain, "triangle");
-      kit.note(at, seconds * 0.6, freq * 2.76, freq * 2.76, gain * 0.35);
-    },
-    crowd(at, seconds, from, to, gain) {
-      const source = ctx.createBufferSource();
-      source.buffer = e.white;
-      source.loop = true;
-      const f = ctx.createBiquadFilter();
-      f.type = "bandpass";
-      f.Q.value = 1.6;
-      f.frequency.setValueCurveAtTime(
-        curve(seconds, (x) => along([from, to, to * 0.92], x)),
-        t + at,
-        seconds
-      );
-      const level = ctx.createGain();
-      level.gain.value = 0;
-      level.gain.setValueCurveAtTime(
-        curve(seconds, (x) => size * gain * Math.min(1, x * 7, (1 - x) * 1.6)),
-        t + at,
-        seconds
-      );
-      source.connect(f).connect(level).connect(bus);
-      source.start(t + at, Math.random() * 2);
-      source.stop(t + at + seconds);
-      disconnectOnEnd(source, [source, f, level]);
-    },
-  };
-  return kit;
-}
-
-const PENTA = { major: [0, 2, 4, 7, 9], minor: [0, 3, 5, 7, 10] };
-
-/** The nth step of a five-note ladder above E5 or so, Hz; it tops out. */
-function rungOf(key: Key, n: number, from = 76): number {
-  const scale = key.isMinor ? PENTA.minor : PENTA.major;
-  const step = Math.min(Math.max(0, Math.floor(n)), 14);
-  const base = from + ((((key.tonic - from) % 12) + 12) % 12);
-  const midi = base - 12 + scale[step % 5] + 12 * Math.floor(step / 5);
-  return 440 * 2 ** ((midi - 69) / 12);
-}
-
-/** Springs under the seat: eek-a-eek. */
-function squeaks(k: Kit, at: number, times: number, gain: number) {
-  for (let i = 0; i < times; i += 1) {
-    const high = 900 + 260 * Math.random();
-    k.bend(
-      at + i * 0.15,
-      0.11,
-      (x) => high * (1 + 0.45 * Math.sin(Math.PI * x) * (i % 2 ? -0.6 : 1)),
-      gain * 0.75 ** i,
-      "triangle"
-    );
-  }
-}
+import { WORLD, WORLD_GAP, WORLD_LEVEL } from "./world";
 
 /** A hubcap spinning flat: faster and faster, then nothing. */
 function hubcap(k: Kit, at: number, gain: number) {
@@ -247,115 +25,8 @@ function hubcap(k: Kit, at: number, gain: number) {
   }
 }
 
-const HONK: readonly ((k: Kit) => void)[] = [
-  // Ah-OO-gah, as on a very old car.
-  (k) => {
-    const pitch = (x: number) =>
-      along([190, 210, 455, 470, 440, 230, 180], x) *
-      (1 + 0.025 * Math.sin(x * 170));
-    k.bend(0, 0.95, pitch, 0.2, "sawtooth");
-    k.bend(0, 0.95, (x) => pitch(x) * 1.5, 0.08, "square");
-  },
-  // A rubber bulb: honk, honk, and the wheeze as it fills up again.
-  (k) => {
-    for (const at of [0, 0.34]) {
-      k.mouth(at, 0.24, [345, 330, 300], [[620, 1500]], 0.75, 0.05);
-      k.wet(at + 0.24, 0.12, 2200, 3400, 0.05, undefined, 5);
-    }
-  },
-  // A duck who has right of way.
-  (k) => {
-    [0, 0.19, 0.36, 0.56].forEach((at, i) =>
-      k.mouth(
-        at,
-        i === 3 ? 0.3 : 0.15,
-        [250, 285, 205],
-        [
-          [700, 1700],
-          [950, 2100],
-          [600, 1500],
-        ],
-        0.85,
-        0.07
-      )
-    );
-  },
-  // A cow.
-  (k) =>
-    k.mouth(
-      0,
-      1.25,
-      [128, 170, 196, 190, 176, 130],
-      [
-        [280, 700],
-        [420, 850],
-        [640, 1100],
-        [520, 950],
-        [300, 720],
-      ],
-      1,
-      0.02
-    ),
-  // An ocean liner, and then its true size.
-  (k) => {
-    for (const f of [98, 147, 196, 294])
-      k.bend(0, 1.15, (x) => f * (1 - 0.03 * x), 0.11, "sawtooth");
-    k.low(0, 1.1, 300, 0.16);
-    k.bend(1.35, 0.13, () => 1320, 0.14, "square");
-  },
-  // Shave and a haircut... two bits.
-  (k) =>
-    [
-      [0, 523],
-      [0.22, 392],
-      [0.33, 392],
-      [0.44, 440],
-      [0.66, 392],
-      [1.1, 494],
-      [1.32, 523],
-    ].forEach(([at, f]) => {
-      k.bend(at, 0.15, (x) => f * (0.97 + 0.03 * x), 0.12, "square");
-      k.bend(at, 0.15, (x) => f * 1.26 * (0.97 + 0.03 * x), 0.08, "square");
-    }),
-  // Somebody had beans.
-  (k) => {
-    k.mouth(
-      0,
-      0.85,
-      [120, 96, 132, 88, 104, 74, 150],
-      [
-        [240, 640],
-        [330, 900],
-        [220, 560],
-        [420, 1200],
-      ],
-      1.1,
-      0.2
-    );
-    k.bend(0.86, 0.12, (x) => 420 + 700 * x, 0.06, "triangle");
-  },
-  // Hee-haw.
-  (k) => {
-    for (const at of [0, 0.62]) {
-      k.mouth(at, 0.26, [520, 640, 600], [[900, 2500]], 0.6, 0.08);
-      k.mouth(
-        at + 0.28,
-        0.32,
-        [235, 215, 175],
-        [
-          [760, 1250],
-          [560, 1000],
-        ],
-        0.95,
-        0.09
-      );
-    }
-  },
-];
-
-type Effect = (k: Kit, n: number, key: Key) => void;
-
 const EFFECTS: Record<SoundId, Effect> = {
+  ...WORLD,
   // The chain rattles tight, and something far below doesn't want to.
   heave: (k, n) => {
     for (let i = 0; i < 7; i += 1)
@@ -566,7 +237,8 @@ const EFFECTS: Record<SoundId, Effect> = {
     k.wet(0.4, 0.55, 2400, 500, 0.16);
     k.bend(0.42, 0.4, (x) => 520 - 330 * x, 0.05, "triangle");
   },
-  honk: (k, n) => HONK[Math.abs(Math.floor(n)) % HONKS](k),
+  honk: (k, n, key) =>
+    HORNS[HORN_IDS[Math.abs(Math.floor(n)) % HORN_IDS.length]](k, n, key),
   ping: (k) =>
     [0.2, 0.05, 0.02].forEach((gain, i) =>
       k.bend(i * 0.34, 0.9, () => 1180, gain, "sine", fall)
@@ -837,6 +509,7 @@ export const SOUND_IDS = Object.keys(EFFECTS) as SoundId[];
 
 /** A sound never piles up on itself: at least this long between two, s. */
 export const GAP: Partial<Record<SoundId, number>> = {
+  ...WORLD_GAP,
   land: 0.12,
   bump: 0.12,
   bigland: 0.5,
@@ -853,6 +526,7 @@ export const GAP_S = 0.04;
  * plays them: big moments over the band, small ones among it.
  */
 const LEVEL: Partial<Record<SoundId, number>> = {
+  ...WORLD_LEVEL,
   heave: 1.45,
   pop: 1.8,
   gulp: 2.2,

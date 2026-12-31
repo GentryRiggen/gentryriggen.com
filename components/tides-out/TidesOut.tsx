@@ -1,6 +1,6 @@
 "use client";
 
-import { List, Map as MapIcon, Wrench, X } from "lucide-react";
+import { CarFront, List, Map as MapIcon, Shuffle, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import CloudInvite from "@/components/account/CloudInvite";
 import { useCloudSave } from "@/components/account/useAccount";
@@ -11,27 +11,31 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
-import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { trackJob, trackOpen, trackSecret } from "@/lib/tides-out/analytics";
 import { TIDES_OUT_CLOUD } from "@/lib/tides-out/cloudSave";
 import { SECRETS } from "@/lib/tides-out/garage";
+import { CAR_IDS, HORN_IDS, type CarId } from "@/lib/tides-out/cars";
 import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { JOB_WORDS, jobOf, kindOf, seaOf } from "@/lib/tides-out/jobs";
+import { anyLook, CARS, lookOf, type CarLook } from "@/lib/tides-out/looks";
 import {
-  buy,
-  costOf,
   finishJob,
-  purse,
-  SEA_STARS,
+  lookNow,
   starsOf,
   type Progress,
 } from "@/lib/tides-out/progress";
-import { PART_IDS } from "@/lib/tides-out/ids";
+import { REGION_NAMES, type RegionId } from "@/lib/tides-out/regions";
 import { SEAS } from "@/lib/tides-out/seas";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
 import { TIDES_OUT_VERSION } from "@/lib/tides-out/version";
-import { LESSONS, placeWord, trickWord } from "@/lib/tides-out/words";
+import {
+  LESSONS,
+  placeWord,
+  SURPRISE_WORDS,
+  trickWord,
+} from "@/lib/tides-out/words";
 import { useTideSound } from "./audio/useTideSound";
 import type { Engine, Stage } from "./engine/Engine";
 import { tideDisplay, tideText } from "./fonts";
@@ -44,20 +48,18 @@ import {
   useProgress,
   writeProgress,
 } from "./progressStore";
-import { hum, moodOf, sound } from "./sounds";
+import { hum, moodOf, seaNow, sound } from "./sounds";
+import Atlas, { type AtlasPage } from "./ui/Atlas";
 import Controls from "./ui/Controls";
 import EndCard, { type Ended } from "./ui/EndCard";
 import Garage from "./ui/Garage";
 import JobCard from "./ui/JobCard";
-import JobList from "./ui/JobList";
-import { DISPLAY, FOCUS, Pearl, Star } from "./ui/kit";
-import LostThings from "./ui/LostThings";
+import { DISPLAY, FOCUS, Pearl, Push, Star } from "./ui/kit";
 import RunHud, { viewOf, type RunView } from "./ui/RunHud";
-import SeaMap from "./ui/SeaMap";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
 
-type Page = "jobs" | "seas" | "lost" | "menu";
+type Page = AtlasPage | "menu";
 
 declare global {
   interface Window {
@@ -68,15 +70,11 @@ declare global {
       setProgress: (p: Partial<Progress>) => void;
       job: (id: JobId) => void;
       skip: () => void;
+      /** For the picture script. */
+      looks: (car: CarId) => CarLook;
     };
   }
 }
-
-const canBuyAny = (p: Progress) =>
-  PART_IDS.some((id) => {
-    const cost = costOf(p, id);
-    return cost !== null && purse(p) >= cost;
-  });
 
 /** Stars before a grown-up is asked, once, about signing in. */
 const INVITE_AT = 3;
@@ -100,13 +98,19 @@ export default function TidesOut() {
   const a = useTideSound();
 
   const [stage, setStage] = useState<Stage>("title");
-  const [sea, setSea] = useState<SeaId>("coral");
   const [isReady, setIsReady] = useState(false);
   const [hasNo3d, setHasNo3d] = useState(false);
   const [isCurtain, setIsCurtain] = useState(true);
+  /** What the curtain says: where we are off to. */
+  const [ahead, setAhead] = useState("Tide's Out");
+  const [region, setRegion] = useState<RegionId>("coral");
   const [heaves, setHeaves] = useState(0);
   const [page, setPage] = useState<Page | null>(null);
   const [card, setCard] = useState<JobId | null>(null);
+  /** The job board she is by: a button, never a page in her way. */
+  const [board, setBoard] = useState<SeaId | null>(null);
+  /** Where she was when the map was opened. */
+  const [spot, setSpot] = useState({ x: 0, z: 0, yaw: 0 });
   const [run, setRun] = useState<RunView | null>(null);
   const [ended, setEnded] = useState<Ended | null>(null);
   const [words, setWords] = useState("");
@@ -153,7 +157,8 @@ export default function TidesOut() {
   };
 
   /** Hides the swap: laying out a sea takes a moment on an old iPad. */
-  const behindCurtain = (work: () => void) => {
+  const behindCurtain = (name: string, work: () => void) => {
+    setAhead(name);
     setIsCurtain(true);
     window.setTimeout(() => {
       work();
@@ -162,17 +167,14 @@ export default function TidesOut() {
   };
 
   const teach = (n: number) => {
-    if (starsOf(readProgress()) > 0 || n >= LESSONS.length) {
-      setLesson(-1);
-      return;
-    }
-    setLesson(n);
-    tell(LESSONS[n], true);
+    const isLast = n >= LESSONS.length - 1;
+    setLesson(isLast ? -1 : n);
+    tell(LESSONS[n], !isLast);
   };
 
   const onEvents = (events: readonly SessionEvent[], s: Session) => {
     for (const e of events) {
-      sound(a, e);
+      sound(a, e, s, engine.current!.wearing);
       switch (e.kind) {
         case "trick": {
           yell(
@@ -232,7 +234,7 @@ export default function TidesOut() {
               ...p,
               secrets: [...p.secrets, e.id],
               earned: p.earned + 25,
-              look: { ...p.look, topper: e.id },
+              looks: { ...p.looks, [p.car]: { ...lookNow(p), roof: e.id } },
             });
             trackSecret(e.id);
           }
@@ -246,6 +248,42 @@ export default function TidesOut() {
             const p = readProgress();
             writeProgress({ ...p, earned: p.earned + e.worth });
           }
+          break;
+        case "region": {
+          setRegion(e.id);
+          yell(REGION_NAMES[e.id]);
+          if (e.id === "stunt") {
+            tell("The Stunt Park! Loops, cannons and the biggest ramps.");
+            break;
+          }
+          trackOpen(e.id);
+          const p = readProgress();
+          if (p.seen.includes(e.id)) break;
+          writeProgress({ ...p, seen: [...p.seen, e.id] });
+          tell(`${SEAS[e.id].name}! ${SEAS[e.id].line}`);
+          break;
+        }
+        case "surprise": {
+          const [what, more] = SURPRISE_WORDS[e.id];
+          yell(what, more);
+          a.say(`${what} ${more}`);
+          break;
+        }
+        case "present":
+          yell("A present!", "50 pearls!");
+          break;
+        case "hoop":
+          yell(e.n > 1 ? `${e.n} hoops!` : "Hoop!");
+          break;
+        case "boing":
+          if (e.n > 1) yell(`Boing ×${e.n}!`);
+          break;
+        case "score":
+          if (e.what === "goal") yell("GOAL!");
+          else if (e.what === "dominoes") yell("Dominoes!", "Every last one!");
+          else if (e.what === "pile") yell("Crash!", "What a mess!");
+          else if (e.n >= e.of) yell("STRIKE!");
+          else yell(`${e.n} down!`, `${e.of - e.n} still standing`);
           break;
         case "post":
           openCard(e.id);
@@ -276,15 +314,9 @@ export default function TidesOut() {
           isBest: done.isBest,
           newStars: done.newStars,
           bonus: done.bonus,
-          opened: done.opened,
           held: p.stars[id] ?? 0,
-          canBuy: canBuyAny(p),
         });
-        a.say(
-          done.opened
-            ? `${end.how} You opened a new sea! ${SEAS[done.opened].name}!`
-            : end.how
-        );
+        a.say(end.how);
         for (let i = 1; i <= end.stars; i += 1)
           window.setTimeout(() => a.play("star", i), 180 + i * 260);
       },
@@ -295,11 +327,13 @@ export default function TidesOut() {
   const onBeat = (s: Session, now: Stage) => {
     const isStill =
       page !== null || card !== null || (s.run?.phase === "over" && !!ended);
-    hum(a, s, readProgress(), now, isStill);
+    const { tune } = readProgress();
+    hum(a, s, engine.current!.wearing.car, tune, now, isStill);
     if (s.run?.phase !== "over")
-      a.music(page || card ? "garage" : moodOf(now, s), s.world.sea.id);
+      a.music(page || card ? "garage" : moodOf(now, s), seaNow(s));
     tank.current?.style.setProperty("transform", `scaleY(${s.drive.tank})`);
     if (now !== "drive") return;
+    setBoard(s.run ? null : (s.play?.atBoard ?? null));
     if (lesson === 0 && Math.hypot(s.drive.vx, s.drive.vz) > 24) teach(1);
     const view = viewOf(s);
     setRun((was) =>
@@ -320,11 +354,9 @@ export default function TidesOut() {
     window.setTimeout(() => a.play("burp"), 900);
     setStage("drive");
     const p = readProgress();
-    const id = engine.current!.session.world.sea.id;
-    const isFirst = !p.seen.includes(id);
-    if (isFirst) writeProgress({ ...p, seen: [...p.seen, id] });
-    if (starsOf(p) === 0) teach(0);
-    else if (isFirst) tell(`${SEAS[id].name}! ${SEAS[id].line}`);
+    if (p.flips === 0) teach(0);
+    if (!p.seen.includes("coral"))
+      writeProgress({ ...p, seen: [...p.seen, "coral"] });
   };
 
   const latest = useRef({ onEvents, onBeat, onPulled, onDrained });
@@ -354,9 +386,8 @@ export default function TidesOut() {
       made.font = tideDisplay.style.fontFamily;
       const p = readProgress();
       made.setProgress(p);
-      made.open(p.sea, "title");
       engine.current = made;
-      setSea(p.sea);
+      made.open("title");
       setIsReady(true);
       setIsCurtain(false);
       made.start();
@@ -443,9 +474,16 @@ export default function TidesOut() {
       setStage("drive");
     };
     const e = engine.current;
+    const w = e?.session.world;
     // Again is at once; another sea bed is laid out behind the curtain.
-    if (e && (kindOf(id) === "wave") === e.session.world.isCanyon) start();
-    else behindCurtain(start);
+    if (
+      w &&
+      !w.open &&
+      w.sea.id === seaOf(id) &&
+      (kindOf(id) === "wave") === w.isCanyon
+    )
+      start();
+    else behindCurtain(jobOf(id).name, start);
   };
   const free = () => {
     window.clearTimeout(endTimer.current);
@@ -457,54 +495,70 @@ export default function TidesOut() {
       engine.current?.free();
       setStage("drive");
     };
-    if (engine.current?.session.world.isCanyon) behindCurtain(back);
-    else back();
+    if (engine.current?.session.world.open) back();
+    else behindCurtain("Back to the sea bed", back);
   };
-  const goSea = (id: SeaId) => {
+  const travel = (to: RegionId) => {
     a.play("open");
     a.hush();
     setPage(null);
-    trackOpen(id);
-    window.clearTimeout(endTimer.current);
-    if (!ended && id === sea && !run) return;
-    behindCurtain(() => {
-      writeProgress({ ...readProgress(), sea: id });
-      setSea(id);
+    behindCurtain(REGION_NAMES[to], () => {
       setEnded(null);
       setRun(null);
-      setHeaves(0);
-      setStage("title");
-      engine.current?.open(id, "title");
+      setRegion(to);
+      engine.current?.travel(to);
+      setStage("drive");
     });
   };
   const garage = (isOn: boolean) => {
-    window.clearTimeout(endTimer.current);
     a.play(isOn ? "open" : "tap");
-    const swap = () => {
-      if (isOn && run) {
-        setEnded(null);
-        setRun(null);
-        engine.current?.free();
-      }
-      engine.current?.garage(isOn);
-      setStage(isOn ? "garage" : "drive");
-    };
+    engine.current?.garage(isOn);
+    setStage(isOn ? "garage" : "drive");
     setWords("");
+    setShout(null);
     if (isOn) trackOpen("garage");
-    if (engine.current?.session.world.isCanyon) behindCurtain(swap);
-    else swap();
+  };
+  /** In it goes, and she says what it is. */
+  const takeCar = (car: CarId, isTold: boolean) => {
+    writeProgress({ ...readProgress(), car });
+    engine.current?.ta(true);
+    a.play("swap");
+    if (isTold) a.say(`${CARS[car].name}! ${CARS[car].line}`);
+    else yell(`${CARS[car].name}!`);
+  };
+  const wear = (look: Partial<CarLook>) => {
+    const p = readProgress();
+    writeProgress({
+      ...p,
+      looks: { ...p.looks, [p.car]: { ...lookNow(p), ...look } },
+    });
+    engine.current?.ta(false);
+    if (look.horn) {
+      a.play("honk", HORN_IDS.indexOf(look.horn));
+      engine.current?.honk();
+      return;
+    }
+    if (look.trail) engine.current?.blow();
+    a.play(
+      look.size !== undefined && look.size !== lookNow(p).size
+        ? look.size > lookNow(p).size
+          ? "grow"
+          : "shrink"
+        : "buy"
+    );
   };
   const show = (next: Page | null) => {
     a.play(next ? "open" : "tap");
     if (!next) a.hush();
-    if (next === "lost") trackOpen("secrets");
+    const d = engine.current?.session.drive;
+    if (next && d) setSpot({ x: d.x, z: d.z, yaw: d.yaw });
     setPage(next);
   };
   const pull = () => {
     const e = engine.current;
     if (!e) return;
     // The first time takes three; after that, one good heave.
-    e.pull(readProgress().seen.includes(sea) && starsOf(readProgress()) > 0);
+    e.pull(readProgress().flips > 0);
   };
 
   useEffect(
@@ -516,6 +570,7 @@ export default function TidesOut() {
           writeProgress({ ...readProgress(), ...p }),
         job: (id: JobId) => go(id),
         skip: () => engine.current?.skipDrain(),
+        looks: lookOf,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -555,6 +610,21 @@ export default function TidesOut() {
             onHonk={() => engine.current?.honk()}
           />
         )}
+        {isDriving && board && !run && (
+          <div
+            className={`to-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-start sm:justify-center ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+          >
+            <Push
+              tone="gold"
+              testId="board-jobs"
+              onClick={() => show("jobs")}
+              className="mb-4"
+            >
+              <List className="size-7" strokeWidth={3} aria-hidden="true" />
+              Jobs here!
+            </Push>
+          </div>
+        )}
         {stage === "drain" && (
           <button
             type="button"
@@ -565,12 +635,7 @@ export default function TidesOut() {
           />
         )}
         {stage === "title" && (
-          <Title
-            sea={SEAS[sea].name}
-            heaves={heaves}
-            isReady={isReady}
-            onPull={pull}
-          />
+          <Title heaves={heaves} isReady={isReady} onPull={pull} />
         )}
 
         {/* The top: ways out on the left, the menu on the right. */}
@@ -578,13 +643,13 @@ export default function TidesOut() {
           className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 ${SAFE_TOP} ${SAFE_SIDES}`}
         >
           <div className="flex min-w-14 gap-2">
-            {isDriving && !run && progress && (
+            {isDriving && !run && (
               <>
                 <button
                   type="button"
-                  aria-label="Seas"
-                  data-testid="open-seas"
-                  onClick={() => show("seas")}
+                  aria-label="Map, jobs and lost things"
+                  data-testid="open-map"
+                  onClick={() => show("map")}
                   className={`${TOP} ${FOCUS}`}
                 >
                   <MapIcon
@@ -595,38 +660,34 @@ export default function TidesOut() {
                 </button>
                 <button
                   type="button"
-                  aria-label="Jobs"
-                  data-testid="open-jobs"
-                  onClick={() => show("jobs")}
-                  className={`${TOP} ${FOCUS}`}
-                >
-                  <List className="size-7" strokeWidth={3} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={
-                    canBuyAny(progress)
-                      ? "Garage: you can buy a part"
-                      : "Garage"
-                  }
+                  aria-label="Garage"
                   data-testid="open-garage"
                   onClick={() => garage(true)}
-                  className={`${TOP} ${FOCUS} ${canBuyAny(progress) ? "!bg-[#ffb52e]" : ""}`}
+                  className={`${TOP} ${FOCUS} !bg-[#ffb52e]`}
                 >
-                  <Wrench
-                    className="size-7"
-                    strokeWidth={2.75}
+                  <CarFront
+                    className="size-8"
+                    strokeWidth={2.5}
                     aria-hidden="true"
                   />
                 </button>
                 <button
                   type="button"
-                  aria-label="Lost things"
-                  data-testid="open-lost"
-                  onClick={() => show("lost")}
+                  aria-label="Another car"
+                  data-testid="next-car"
+                  onClick={() => {
+                    const now = CAR_IDS.indexOf(readProgress().car);
+                    const by =
+                      1 + Math.floor(Math.random() * (CAR_IDS.length - 1));
+                    takeCar(CAR_IDS[(now + by) % CAR_IDS.length], false);
+                  }}
                   className={`${TOP} ${FOCUS}`}
                 >
-                  <span className={`${DISPLAY} text-3xl leading-none`}>?</span>
+                  <Shuffle
+                    className="size-7"
+                    strokeWidth={2.75}
+                    aria-hidden="true"
+                  />
                 </button>
               </>
             )}
@@ -653,13 +714,13 @@ export default function TidesOut() {
           {isDriving && !run && progress && (
             <p
               className="mt-16 flex items-center gap-3 rounded-full border-4 border-[#12343b] bg-[#fff3dc] px-4 py-0.5 text-xl font-extrabold tabular-nums sm:mt-1.5"
-              aria-label={`${starsOf(progress)} stars, ${purse(progress)} pearls`}
+              aria-label={`${starsOf(progress)} stars, ${progress.earned} pearls`}
               data-testid="score"
             >
               <Star isOn className="size-7" />
               {starsOf(progress)}
               <Pearl className="size-6" />
-              {purse(progress)}
+              {progress.earned}
             </p>
           )}
           {run && !ended && stage === "drive" && (
@@ -725,13 +786,7 @@ export default function TidesOut() {
           />
         )}
         {ended && stage === "drive" && (
-          <EndCard
-            ended={ended}
-            onAgain={() => go(ended.id)}
-            onOn={free}
-            onGarage={() => garage(true)}
-            onSea={goSea}
-          >
+          <EndCard ended={ended} onAgain={() => go(ended.id)} onOn={free}>
             {/* Never over the driving, nor where it can't fit. */}
             <CloudInvite
               game="tides-out"
@@ -748,45 +803,40 @@ export default function TidesOut() {
         {stage === "garage" && progress && (
           <Garage
             progress={progress}
-            onBuy={(part) => {
-              const next = buy(readProgress(), part);
-              a.play(next ? "buy" : "nope");
-              if (next) writeProgress(next);
-            }}
-            onLook={(look) => {
-              a.play("tap");
+            onCar={(car) => takeCar(car, true)}
+            onLook={wear}
+            onTune={(tune) => {
               const p = readProgress();
-              writeProgress({ ...p, look: { ...p.look, ...look } });
+              writeProgress({ ...p, tune: { ...p.tune, ...tune } });
+              a.play("buy");
+            }}
+            onDice={() => {
+              const p = readProgress();
+              const look = anyLook(Math.random);
+              writeProgress({ ...p, looks: { ...p.looks, [p.car]: look } });
+              engine.current?.ta(true);
+              a.play("mystery");
+            }}
+            onSpin={(by) => {
+              if (engine.current) engine.current.spin += by;
             }}
             onClose={() => garage(false)}
           />
         )}
-        {page === "jobs" && progress && (
-          <JobList
-            sea={sea}
+        {page && page !== "menu" && progress && (
+          <Atlas
+            page={page}
             progress={progress}
-            onPick={openCard}
-            onClose={() => show(null)}
-          />
-        )}
-        {page === "seas" && progress && (
-          <SeaMap
-            progress={progress}
-            onPick={goSea}
-            onLocked={(id) => {
-              a.play("nope");
-              const n = SEA_STARS[id] - starsOf(readProgress());
-              a.say(
-                `${SEAS[id].name}. ${n} more ${n === 1 ? "star" : "stars"} to pull this plug.`
-              );
+            at={spot}
+            region={region}
+            onPage={(next) => {
+              a.play("tap");
+              a.hush();
+              if (next === "lost") trackOpen("secrets");
+              setPage(next);
             }}
-            onClose={() => show(null)}
-          />
-        )}
-        {page === "lost" && progress && (
-          <LostThings
-            progress={progress}
-            sea={sea}
+            onTravel={travel}
+            onJob={openCard}
             onSay={(text) => a.say(text)}
             onClose={() => show(null)}
           />
@@ -814,9 +864,7 @@ export default function TidesOut() {
           data-testid="curtain"
           className={`pointer-events-none absolute inset-0 z-40 grid place-items-center bg-[#0b8f8a] transition-opacity duration-200 ${isCurtain ? "opacity-100" : "opacity-0"}`}
         >
-          <span className={`${DISPLAY} text-5xl text-[#fff3dc]`}>
-            {isReady ? SEAS[sea].name : "Tide's Out"}
-          </span>
+          <span className={`${DISPLAY} text-5xl text-[#fff3dc]`}>{ahead}</span>
         </div>
       </main>
       {isUpdateReady && !isRunning && (

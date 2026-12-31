@@ -4,27 +4,26 @@
  * its own key, and two tabs' saves are joined, so a star had stays had. A
  * change to its shape needs a migration here.
  */
+import { CAR_IDS, type CarId, type ColorId, type WhoId } from "./cars";
+import { JOB_IDS, SEA_IDS, SECRET_IDS } from "./ids";
 import {
-  DRIVER_IDS,
-  JOB_IDS,
-  PAINT_IDS,
-  PART_IDS,
-  PART_TOP,
-  SEA_IDS,
-  SECRET_IDS,
-  type TopperId,
-} from "./ids";
-import {
-  isOpen,
-  joinProgress,
-  newProgress,
-  type Look,
-  type Progress,
-} from "./progress";
+  cleanLook,
+  lookOf,
+  TUNE_IDS,
+  TUNE_START,
+  TUNE_TOP,
+  type CarLook,
+  type Tune,
+} from "./looks";
+import { joinProgress, newProgress, type Progress } from "./progress";
 
 export const SAVE_KEY = "tides-out:v1";
 export const DAMAGED_KEY = "tides-out:v1:damaged";
-export const SAVE_SCHEMA = 1;
+/**
+ * 2 (game 2.0): any car, each with its own look, and three dials for free,
+ * where 1 had one buggy with parts to buy.
+ */
+export const SAVE_SCHEMA = 2;
 
 export type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -75,28 +74,69 @@ export function parseSave(text: string): Progress | null {
   if (!isObject(raw)) return null;
   const fresh = newProgress();
   const secrets = some(raw.secrets, SECRET_IDS);
-  const look = isObject(raw.look) ? raw.look : {};
-  const pick = <T extends string>(x: unknown, ids: readonly T[], or: T): T =>
-    ids.find((id) => id === x) ?? or;
-  const toppers: readonly TopperId[] = ["surfboard", "none", ...secrets];
-  const cleanLook: Look = {
-    paint: pick(look.paint, PAINT_IDS, fresh.look.paint),
-    driver: pick(look.driver, DRIVER_IDS, fresh.look.driver),
-    topper: pick(look.topper, toppers, fresh.look.topper),
-  };
-  const progress: Progress = {
+  return {
     earned: whole(raw.earned, 1e7),
     stars: counts(raw.stars, JOB_IDS, 3),
     best: bests(raw.best),
-    parts: counts(raw.parts, PART_IDS, PART_TOP),
     secrets,
     seen: some(raw.seen, SEA_IDS),
     flips: whole(raw.flips, 1e7),
-    look: cleanLook,
-    sea: pick(raw.sea, SEA_IDS, fresh.sea),
+    car: CAR_IDS.find((id) => id === raw.car) ?? fresh.car,
+    looks: looksIn(raw),
+    tune: tuneIn(raw),
   };
-  if (!isOpen(progress, progress.sea)) progress.sea = "coral";
-  return progress;
+}
+
+/** The first game's paints, as two of today's. */
+const OLD_PAINTS: Readonly<Record<string, readonly [ColorId, ColorId]>> = {
+  sunset: ["sunset", "vanilla"],
+  teal: ["lagoon", "mango"],
+  cream: ["vanilla", "sunset"],
+  cherry: ["cherry", "snow"],
+  lime: ["lime", "midnight"],
+  midnight: ["midnight", "mango"],
+  violet: ["grape", "bubblegum"],
+  hotpink: ["flamingo", "midnight"],
+};
+
+function looksIn(raw: Record<string, unknown>): Progress["looks"] {
+  const out: Partial<Record<CarId, CarLook>> = {};
+  if (isObject(raw.looks))
+    for (const id of CAR_IDS)
+      if (isObject(raw.looks[id])) out[id] = cleanLook(raw.looks[id], id);
+  // The buggy of a save from before there were any others.
+  const { look } = raw;
+  if (!isObject(look) || out.buggy) return out;
+  const own = lookOf("buggy");
+  const [a, b] = OLD_PAINTS[String(look.paint)] ?? [own.a, own.b];
+  const clean = cleanLook(
+    { ...own, a, b, who: look.driver as WhoId, roof: look.topper },
+    "buggy"
+  );
+  if (JSON.stringify(clean) !== JSON.stringify(own)) out.buggy = clean;
+  return out;
+}
+
+function tuneIn(raw: Record<string, unknown>): Tune {
+  const dial = (x: unknown, or: number) =>
+    typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= TUNE_TOP
+      ? x
+      : or;
+  if (isObject(raw.tune)) {
+    const t = raw.tune;
+    return Object.fromEntries(
+      TUNE_IDS.map((id) => [id, dial(t[id], TUNE_START[id])])
+    ) as Tune;
+  }
+  if (!isObject(raw.parts)) return TUNE_START;
+  // Parts paid for stay as good as they were.
+  const { engine, tyres, springs } = raw.parts;
+  const had = (x: unknown, or: number) => Math.max(or, dial(x, 0));
+  return {
+    speed: had(engine, TUNE_START.speed),
+    grip: had(tyres, TUNE_START.grip),
+    bounce: had(springs, TUNE_START.bounce),
+  };
 }
 
 /** Written by a newer game than this one can keep whole. */

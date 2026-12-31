@@ -13,6 +13,7 @@ import {
   type SeaSpec,
   type ZooId,
 } from "./seas";
+import type { OpenBits } from "./open";
 import type { Ramp, Solid } from "./shapes";
 
 /** A sea bed laid out to drive on: the open sea, or the long canyon. */
@@ -31,6 +32,8 @@ export interface World extends Track {
   start: { x: number; z: number; yaw: number };
   /** Room for something `d` wide, clear of everything. */
   isFree(x: number, z: number, d: number): boolean;
+  /** Only the open sea bed has these: open.ts. */
+  open?: OpenBits;
 }
 export interface PlacedMark extends Mark {
   foot: number;
@@ -51,15 +54,17 @@ const CELL = 4;
 const HALF = 500;
 
 const isZoo = (id: Mark["id"]): id is ZooId => id in ZOO_R;
-const reachOf = (m: Mark) =>
+export const reachOf = (m: Mark) =>
   isZoo(m.id) ? ZOO_R[m.id] : FOOTPRINTS[m.id as LandmarkId].r;
 
 type Based<T> = T & { foot: number };
 
 /** Solids by square, so a step looks at a handful. */
-function squares(solids: readonly Based<Solid>[]) {
+export function squares<T extends { x: number; z: number; r: number }>(
+  solids: readonly T[]
+) {
   const S = 48;
-  const map = new Map<string, Based<Solid>[]>();
+  const map = new Map<string, T[]>();
   for (const s of solids) {
     const d = s.r + 8;
     for (let i = Math.floor((s.x - d) / S); i <= (s.x + d) / S; i += 1)
@@ -70,12 +75,12 @@ function squares(solids: readonly Based<Solid>[]) {
         else map.set(key, [s]);
       }
   }
-  const none: Based<Solid>[] = [];
+  const none: T[] = [];
   return (x: number, z: number) =>
     map.get(`${Math.floor(x / S)},${Math.floor(z / S)}`) ?? none;
 }
 
-function stand(m: Mark, foot: number) {
+export function stand(m: Mark, foot: number) {
   const c = Math.cos(m.yaw);
   const s = Math.sin(m.yaw);
   const put = <T extends { x: number; z: number }>(o: T): Based<T> => ({

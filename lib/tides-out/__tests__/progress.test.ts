@@ -1,31 +1,12 @@
-import { JOB_IDS } from "../ids";
 import {
-  buy,
   finishJob,
   isBetter,
-  isOpen,
   joinProgress,
   newProgress,
-  nextSea,
-  PART_COST,
-  purse,
-  SEA_STARS,
   STAR_PEARLS,
   starsOf,
   type Progress,
 } from "../progress";
-
-const withStars = (n: number): Progress => ({
-  ...newProgress(),
-  stars: Object.fromEntries(JOB_IDS.slice(0, n).map((id) => [id, 1])),
-});
-
-it("opens seas as stars add up", () => {
-  expect(isOpen(newProgress(), "coral")).toBe(true);
-  expect(nextSea(newProgress())).toBe("wrecks");
-  expect(isOpen(withStars(SEA_STARS.wrecks - 1), "wrecks")).toBe(false);
-  expect(isOpen(withStars(SEA_STARS.wrecks), "wrecks")).toBe(true);
-});
 
 it("pays for a go, and for each star only once", () => {
   const first = finishJob(newProgress(), {
@@ -49,26 +30,9 @@ it("pays for a go, and for each star only once", () => {
   expect(worse.progress.best["coral-race"]).toBe(60);
 });
 
-it("says which sea a go opened", () => {
-  const end = finishJob(withStars(SEA_STARS.wrecks - 1), {
-    id: "coral-wave",
-    stars: 3,
-    score: 1,
-    pearls: 0,
-  });
-  expect(end.opened).toBe("wrecks");
-});
-
 it("knows that for a time, less is better", () => {
   expect(isBetter("coral-race", 50, 60)).toBe(true);
   expect(isBetter("coral-treasure", 50, 60)).toBe(false);
-});
-
-it("sells a part only to a full enough purse", () => {
-  expect(buy(newProgress(), "engine")).toBeNull();
-  const bought = buy({ ...newProgress(), earned: PART_COST[0] }, "engine")!;
-  expect(bought.parts.engine).toBe(1);
-  expect(purse(bought)).toBe(0);
 });
 
 it("joins two goes without losing anything", () => {

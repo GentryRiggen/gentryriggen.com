@@ -1,22 +1,15 @@
 import {
   BackSide,
-  Color,
   Mesh,
   PMREMGenerator,
   Scene,
   ShaderMaterial,
   SphereGeometry,
-  Vector3,
   type Texture,
+  type Vector3,
   type WebGLRenderer,
 } from "three";
-import type { SeaLook } from "./look";
-
-export const sunDirection = (look: SeaLook): Vector3 => {
-  const [a, up] = look.sunAt;
-  const flat = Math.sqrt(1 - up * up);
-  return new Vector3(Math.cos(a) * flat, up, Math.sin(a) * flat);
-};
+import type { Mood } from "./look";
 
 const FRAG = /* glsl */ `
 uniform sampler2D uNoise;
@@ -65,59 +58,80 @@ export interface Sky {
   mesh: Mesh;
   /** The sky as light and shine on everything. */
   env: Texture;
-  haze: Color;
+  /** Takes the mood's colours. */
+  set(): void;
+  /** Takes its light again, once it has changed. */
+  bake(): void;
   update(t: number, eye: Vector3): void;
   dispose(): void;
 }
 
 export function makeSky(
-  look: SeaLook,
+  mood: Mood,
   noise: Texture,
   renderer: WebGLRenderer
 ): Sky {
-  const haze = new Color(look.horizon);
   const material = new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
     uniforms: {
       uNoise: { value: noise },
-      uZenith: { value: new Color(look.zenith) },
-      uHaze: { value: haze },
-      uSunC: { value: new Color(look.sun) },
-      uSun: { value: sunDirection(look) },
+      uZenith: { value: mood.zenith },
+      uHaze: { value: mood.horizon },
+      uSunC: { value: mood.sun },
+      uSun: { value: mood.sunWay },
       uTime: { value: 0 },
-      uClouds: { value: look.clouds },
-      uNight: { value: look.night },
+      uClouds: { value: 0 },
+      uNight: { value: 0 },
       uDisc: { value: 0 },
     },
     vertexShader: `varying vec3 vP;
 void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: FRAG,
   });
+  const u = material.uniforms;
   const geometry = new SphereGeometry(2400, 32, 24);
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -5;
-  // Its light is taken once, without the sun's own disc (that is the sun).
-  const pmrem = new PMREMGenerator(renderer);
+  // The same sky again, in a room of its own, to take the light from.
+  const twin = new Mesh(geometry, material);
   const room = new Scene();
-  room.add(mesh);
-  const target = pmrem.fromScene(room, 0, 1, 5000);
-  room.remove(mesh);
-  pmrem.dispose();
-  material.uniforms.uDisc.value = 1;
+  room.add(twin);
+  const pmrem = new PMREMGenerator(renderer);
+  const take = () => {
+    // Without the sun's own disc: that is the sun.
+    u.uDisc.value = 0;
+    const target = pmrem.fromScene(room, 0, 1, 5000, { size: 128 });
+    u.uDisc.value = 1;
+    return target;
+  };
+  const set = () => {
+    u.uClouds.value = mood.clouds;
+    u.uNight.value = mood.night;
+  };
+  set();
+  let target = take();
   return {
     mesh,
-    env: target.texture,
-    haze,
+    get env() {
+      return target.texture;
+    },
+    set,
+    bake() {
+      const old = target;
+      target = take();
+      old.dispose();
+    },
     update(t, eye) {
-      material.uniforms.uTime.value = t;
+      u.uTime.value = t;
       mesh.position.set(eye.x, 0, eye.z);
     },
     dispose() {
       geometry.dispose();
       material.dispose();
       target.dispose();
+      pmrem.dispose();
     },
   };
 }

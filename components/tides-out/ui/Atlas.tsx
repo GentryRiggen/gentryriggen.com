@@ -1,0 +1,170 @@
+"use client";
+
+import {
+  HelpCircle,
+  List,
+  Map as MapIcon,
+  type LucideIcon,
+} from "lucide-react";
+import type { JobId } from "@/lib/tides-out/ids";
+import { starsOf, type Progress } from "@/lib/tides-out/progress";
+import {
+  OPEN_EDGE,
+  REGION_IDS,
+  REGION_NAMES,
+  type RegionId,
+} from "@/lib/tides-out/regions";
+import { SECRET_IDS } from "@/lib/tides-out/ids";
+import { MAP_PICTURE } from "../pictures";
+import JobList from "./JobList";
+import { DISPLAY, FOCUS, Star } from "./kit";
+import LostThings from "./LostThings";
+import Sheet from "./Sheet";
+
+export type AtlasPage = "map" | "jobs" | "lost";
+const TABS: readonly { id: AtlasPage; name: string; Icon: LucideIcon }[] = [
+  { id: "map", name: "Map", Icon: MapIcon },
+  { id: "jobs", name: "Jobs", Icon: List },
+  { id: "lost", name: "Lost things", Icon: HelpCircle },
+];
+
+/** Where each name sits on the picture; north is up, home is on the right. */
+const PINS: Readonly<Record<RegionId, string>> = {
+  coral: "left-1/2 top-[47%]",
+  stunt: "left-[83%] top-1/2",
+  wrecks: "left-[62%] top-[83%]",
+  smokers: "left-[21%] top-[73%]",
+  ice: "left-[21%] top-[28%]",
+  trench: "left-[62%] top-[17%]",
+};
+
+interface AtlasProps {
+  page: AtlasPage;
+  progress: Progress;
+  /** Where she is now. */
+  at: { x: number; z: number; yaw: number };
+  region: RegionId;
+  onPage: (page: AtlasPage) => void;
+  onTravel: (region: RegionId) => void;
+  onJob: (id: JobId) => void;
+  onSay: (text: string) => void;
+  onClose: () => void;
+}
+
+/** The whole sea bed: go anywhere, take a job, or look what's lost. */
+export default function Atlas({
+  page,
+  progress,
+  at,
+  region,
+  onPage,
+  onTravel,
+  onJob,
+  onSay,
+  onClose,
+}: AtlasProps) {
+  const share = (v: number) =>
+    `${(50 + (v / (OPEN_EDGE + 70)) * 50).toFixed(1)}%`;
+  return (
+    <Sheet
+      title={TABS.find((t) => t.id === page)!.name}
+      testId="atlas"
+      onClose={onClose}
+      isStill={page === "map"}
+      aside={
+        page === "jobs" ? (
+          <span className="flex items-center gap-1 text-2xl font-extrabold tabular-nums">
+            <Star isOn className="size-8" />
+            {starsOf(progress)}
+          </span>
+        ) : page === "lost" ? (
+          <span className="text-2xl font-extrabold tabular-nums">
+            {progress.secrets.length}/{SECRET_IDS.length}
+          </span>
+        ) : undefined
+      }
+      tabs={
+        <div role="tablist" aria-label="Pages" className="flex gap-2">
+          {TABS.map(({ id, name, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={id === page}
+              data-testid={`atlas-${id}`}
+              onClick={() => onPage(id)}
+              className={`flex min-h-12 flex-1 touch-manipulation items-center justify-center gap-2 rounded-t-xl border-4 border-b-0 border-[#12343b] px-1 text-base leading-none font-bold sm:text-xl ${id === page ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
+            >
+              <Icon
+                className="size-6 shrink-0"
+                strokeWidth={2.75}
+                aria-hidden="true"
+              />
+              {name}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {page === "map" && (
+        // safe-area-ok: inside the sheet, which pads for it.
+        <div className="absolute inset-x-4 inset-y-3 short:inset-y-2">
+          <div className="absolute inset-0 m-auto aspect-square max-h-full max-w-full portrait:w-full landscape:h-full short:aspect-auto short:w-[86%]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={MAP_PICTURE}
+              alt=""
+              width={1024}
+              height={1024}
+              draggable={false}
+              className="absolute inset-0 size-full rounded-full border-[6px] border-[#12343b] object-fill"
+            />
+            <span
+              data-testid="you"
+              aria-hidden="true"
+              className="absolute z-10 -mt-5 -ml-5 block size-10"
+              ref={(el) => {
+                el?.style.setProperty("left", share(at.x));
+                el?.style.setProperty("top", share(at.z));
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-full drop-shadow"
+                ref={(el) =>
+                  el?.style.setProperty("transform", `rotate(${at.yaw}rad)`)
+                }
+              >
+                <path
+                  d="M22 12L4 4l4 8-4 8z"
+                  fill="#f2571a"
+                  stroke="#fff3dc"
+                  strokeWidth="2.6"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            {REGION_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                data-testid={`go-${id}`}
+                aria-label={`Go to ${REGION_NAMES[id]}`}
+                onClick={() => onTravel(id)}
+                className={`absolute flex min-h-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center rounded-2xl border-4 border-[#12343b] px-2.5 text-center text-lg leading-none text-balance shadow-[0_4px_0_#12343b] active:mt-1 active:shadow-none sm:px-3 sm:text-xl short:min-h-11 short:text-base short:whitespace-nowrap ${DISPLAY} ${PINS[id]} ${id === region ? "bg-[#ffb52e]" : "bg-[#fff3dc]"} ${FOCUS}`}
+              >
+                {REGION_NAMES[id]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {page === "jobs" && (
+        <JobList region={region} progress={progress} onPick={onJob} />
+      )}
+      {page === "lost" && (
+        <LostThings region={region} progress={progress} onSay={onSay} />
+      )}
+    </Sheet>
+  );
+}

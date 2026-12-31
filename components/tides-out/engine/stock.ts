@@ -17,6 +17,18 @@ export class Stock {
     vertexColors: true,
     roughness: 0.82,
   });
+  /** Toys and the fair: clean, with a bit of a shine. */
+  readonly satin = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.5,
+    metalness: 0.02,
+    envMapIntensity: 1.1,
+  });
+  readonly track = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.42,
+    envMapIntensity: 1.15,
+  });
   readonly shiny = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.3,
@@ -86,6 +98,8 @@ export class Stock {
     }
     for (const m of [
       this.dull,
+      this.satin,
+      this.track,
       this.shiny,
       this.gold,
       this.glow,

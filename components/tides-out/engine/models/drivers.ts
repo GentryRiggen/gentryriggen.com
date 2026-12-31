@@ -1,5 +1,6 @@
 import { Color } from "three";
-import type { DriverId } from "@/lib/tides-out/ids";
+/** The four who were here first; the rest are in parts/. */
+type DriverId = "duck" | "octopus" | "crab" | "diver";
 import {
   ball,
   beam,
