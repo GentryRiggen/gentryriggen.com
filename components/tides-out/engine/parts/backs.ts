@@ -1031,6 +1031,175 @@ function tail(): PartModel {
   };
 }
 
+/** A lip across the boot, flicked up. */
+function ducktail(): PartModel {
+  return {
+    body: part((s) => {
+      s.add(
+        sheet(
+          (u, v) => {
+            const z = (u - 0.5) * 2;
+            const k = 1 - 0.32 * z * z;
+            return [
+              0.5 - 1.75 * v + 0.5 * z * z * v,
+              -0.12 + (0.12 + 0.95 * Math.max(0, v) ** 1.8) * k,
+              z * (2.25 + 0.12 * v),
+            ];
+          },
+          14,
+          6,
+          { thick: 0.15, angle: 0.7 }
+        ),
+        PAINT.main
+      );
+      // What it stands on.
+      s.add(
+        crease(
+          slab(
+            [
+              [0.3, -0.35],
+              [0.2, 0],
+              [-1.05, 0.6],
+              [-1.15, 0.5],
+              [-0.8, -0.35],
+            ],
+            3.9,
+            0.1
+          ),
+          0.5
+        ),
+        PAINT.trim
+      );
+    }, finish),
+    glow: glowing((s) =>
+      s.add(beam(0.05, 0.14, 1.5), 0xff2a1c, [-1.28, 0.72, 0])
+    ),
+  };
+}
+
+/** One long carbon blade on swan necks, as they have at Le Mans. */
+function gtwing(): PartModel {
+  return {
+    body: part(
+      (s) => {
+        sides((side) => {
+          s.add(
+            crease(
+              slab(
+                [
+                  [0.75, -0.3],
+                  [0.62, 1.1],
+                  [0.15, 2.35],
+                  [-0.35, 2.5],
+                  [-0.72, 2.32],
+                  [-0.4, 2.16],
+                  [-0.05, 1.95],
+                  [0.2, 1.1],
+                  [0.1, -0.3],
+                ],
+                0.13,
+                0.03
+              ),
+              0.5
+            ),
+            PAINT.carbon,
+            [0, 0, side * 1.15]
+          );
+          s.add(beam(1.1, 0.12, 0.42), PAINT.chrome, [0.42, 0.02, side * 1.15]);
+          s.add(
+            crease(
+              slab(
+                [
+                  [0.55, 1.5],
+                  [0.62, 2.05],
+                  [0.3, 2.42],
+                  [-1.35, 2.62],
+                  [-1.5, 2.45],
+                  [-1.4, 1.5],
+                ],
+                0.1,
+                0.03
+              ),
+              0.5
+            ),
+            PAINT.trim,
+            [0, 0, side * 3.25]
+          );
+        });
+        s.add(
+          aerofoil(1.55, 6.4),
+          PAINT.carbon,
+          [-0.4, 2.05, 0],
+          1,
+          [0, 0, -0.16]
+        );
+      },
+      { ...finish, isShop: true, grain: 0 }
+    ),
+  };
+}
+
+/** A dragster's: way up, way back, and as wide as it is tall. */
+function dragwing(): PartModel {
+  return {
+    body: part(
+      (s) => {
+        sides((side) => {
+          s.strut(
+            [0.4, -0.3, side * 1],
+            [-1.3, 4, side * 1.25],
+            0.2,
+            0.2,
+            PAINT.chrome
+          );
+          s.strut(
+            [-0.9, -0.3, side * 1],
+            [-2.3, 3.9, side * 1.25],
+            0.16,
+            0.16,
+            PAINT.chrome
+          );
+          s.strut(
+            [-0.75, 0.6, side * 1.02],
+            [-1.15, 3.4, side * 1.2],
+            0.09,
+            0.09,
+            PAINT.chrome
+          );
+          s.add(
+            crease(
+              slab(
+                [
+                  [-0.4, 3.45],
+                  [-0.5, 4.5],
+                  [-2.9, 5.15],
+                  [-3.15, 4.95],
+                  [-2.9, 3.45],
+                ],
+                0.14,
+                0.04
+              ),
+              0.5
+            ),
+            PAINT.trim,
+            [0, 0, side * 2.75]
+          );
+        });
+        s.strut([-0.45, 1.8, -1.1], [-0.45, 1.8, 1.1], 0.1, 0.1, PAINT.chrome);
+        s.add(aerofoil(1.9, 5.4), PAINT.main, [-1.5, 4.05, 0], 1, [0, 0, -0.2]);
+        s.add(
+          aerofoil(0.8, 5.4),
+          PAINT.main,
+          [-2.55, 4.72, 0],
+          1,
+          [0, 0, -0.6]
+        );
+      },
+      { ...finish, isShop: true, grain: 0 }
+    ),
+  };
+}
+
 export const buildBack: BuildBack = {
   wing,
   bigwing,
@@ -1040,4 +1209,7 @@ export const buildBack: BuildBack = {
   propeller,
   balloons,
   tail,
+  ducktail,
+  gtwing,
+  dragwing,
 };

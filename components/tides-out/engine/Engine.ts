@@ -21,7 +21,7 @@ import { type CarId } from "@/lib/tides-out/cars";
 import { SEA_JOBS, type JobId, type SeaId } from "@/lib/tides-out/ids";
 import { kindOf, seaOf } from "@/lib/tides-out/jobs";
 import { clamp, ease, lerp, smooth, turnTo } from "@/lib/tides-out/math";
-import { anyCar, anyLook, type CarLook } from "@/lib/tides-out/looks";
+import { anyCar, theirLook, type CarLook } from "@/lib/tides-out/looks";
 import { happen, type HappeningId } from "@/lib/tides-out/happen";
 import { makeOpen } from "@/lib/tides-out/open";
 import {
@@ -53,6 +53,7 @@ import {
 import { CarView } from "./car";
 import { Shoal } from "./crowd";
 import { Specks, Tracks, type Speck } from "./fx";
+import { HOME_LAMPS } from "./models/home";
 import { noiseTexture } from "./noise";
 import {
   landAt,
@@ -209,6 +210,109 @@ export class Engine {
   private size = { w: 1, h: 1 };
   /** What the garage is showing off. */
   spin = 0;
+  /** Up over her or down by the ground, how near, and the part looked at. */
+  private rise = 0.2;
+  private near = 1;
+  private spotOn: Parameters<CarView["spot"]>[0] | null = null;
+  /** The garage looks at what is being changed; null, all of her. */
+  lookAt(part: Parameters<CarView["spot"]>[0] | null): void {
+    if (part === this.spotOn) return;
+    this.spotOn = part;
+    this.near = 1;
+    this.rise = part === "wheel" ? 0.12 : part === "low" ? 0.1 : 0.2;
+    // Round the short way to where it is seen best.
+    const yaw = part ? this.car.spot(part).yaw : 0.7;
+    this.spin += turnTo(this.spin, this.openYaw(yaw));
+  }
+  /** As near to `want` as she can be seen from with no lamp post in front. */
+  private openYaw(want: number): number {
+    const { world } = this.view;
+    const { drive: d } = this.session;
+    const home = world.marks.find((m) => m.id === "lighthouse");
+    const lamps = home
+      ? HOME_LAMPS.map(([x, z]) => ({ x: home.x - x, z: home.z - z, r: 1.9 }))
+      : [];
+    const isShut = (off: number) => {
+      const a = d.yaw + want + off;
+      for (let far = 8 * this.car.size; far <= 34; far += 2) {
+        const x = d.x + Math.cos(a) * far;
+        const z = d.z + Math.sin(a) * far;
+        for (const one of [...lamps, ...world.solidsNear(x, z)])
+          if (Math.hypot(one.x - x, one.z - z) < one.r + 1.8 + far * 0.12)
+            return true;
+      }
+      return false;
+    };
+    const tries = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1];
+    return want + (tries.find((off) => !isShut(off)) ?? 0);
+  }
+  /** A finger on the floor: round her, and up and down. */
+  turn(across: number, up: number): void {
+    this.spin += across;
+    this.rise = clamp(this.rise + up, 0.02, 1.1);
+  }
+  zoom(by: number): void {
+    this.near = clamp(this.near * by, 0.45, 1.6);
+  }
+  /** A small picture of her in `look`, for "My builds". */
+  snap(look: CarLook): string {
+    const { car, camera: cam, renderer: r } = this;
+    const { drive: d } = this.session;
+    const was = this.worn;
+    const [fov, size] = [cam.fov, car.size];
+    const at = cam.position.clone();
+    const turned = cam.quaternion.clone();
+    car.dress(this.progress.car, look);
+    car.size = car.goal;
+    car.update(d, () => d.y, 1 / 60);
+    const far = (car.reach * car.size + 1) / Math.tan(0.24);
+    cam.fov = 30;
+    cam.clearViewOffset();
+    this.aside = -1;
+    const mid = d.y + car.tall * car.size * 0.42;
+    const a = d.yaw + 0.8;
+    cam.position.set(
+      d.x + Math.cos(a) * far * 0.95,
+      mid + far * 0.28,
+      d.z + Math.sin(a) * far * 0.95
+    );
+    cam.lookAt(d.x, mid, d.z);
+    cam.updateProjectionMatrix();
+    r.render(this.view.scene, cam);
+    const small = document.createElement("canvas");
+    small.width = 280;
+    small.height = 210;
+    const { width: w, height: h } = r.domElement;
+    // The middle of it, 4 to 3.
+    const high = Math.min(h, (w * 3) / 4);
+    small
+      .getContext("2d")
+      ?.drawImage(
+        r.domElement,
+        (w - (high * 4) / 3) / 2,
+        (h - high) / 2,
+        (high * 4) / 3,
+        high,
+        0,
+        0,
+        280,
+        210
+      );
+    car.dress(this.progress.car, was);
+    car.size = size;
+    cam.fov = fov;
+    cam.position.copy(at);
+    cam.quaternion.copy(turned);
+    cam.updateProjectionMatrix();
+    return small.toDataURL("image/jpeg", 0.82);
+  }
+  /** The hydraulics, or a bang from the pipes, to show what was put on. */
+  hop(): void {
+    this.car.hop();
+  }
+  pop(): void {
+    this.car.pop();
+  }
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -582,6 +686,10 @@ export class Engine {
       this.poseWonk();
       this.go("garage");
       this.spin = 0.7;
+      this.spotOn = "side";
+      this.lookAt(null);
+      this.near = 1;
+      this.rise = 0.2;
     } else if (!isOn && this.stage === "garage") {
       if (this.leftAt)
         this.session.drive = driveAt(this.view.world, this.leftAt);
@@ -1260,7 +1368,7 @@ export class Engine {
         if (e.id === "swap") {
           let car = anyCar(Math.random);
           while (car === this.progress.car) car = anyCar(Math.random);
-          this.swapped = { car, look: anyLook(Math.random, true) };
+          this.swapped = { car, look: theirLook(Math.random, car) };
           this.dress();
         }
         break;
@@ -1473,23 +1581,36 @@ export class Engine {
       const { panel } = this;
       const room = Math.min((w - panel.w) * 0.94, (h - panel.h) * 1.15) / h;
       fov = 40;
+      const spot = this.spotOn && this.car.spot(this.spotOn);
+      const reach = spot ? Math.min(spot.far, this.car.reach) : this.car.reach;
       const far =
-        (this.car.reach *
-          this.car.size ** 0.8 *
+        ((reach *
+          this.car.size ** (spot ? 1 : 0.8) *
           (this.session.wonk ? 1.42 : 1) +
-          this.wonky.up * 0.3 +
-          0.8) /
-        (Math.tan((fov * Math.PI) / 360) * room);
-      const a = this.spin + (this.isCalm ? 0 : 0.25 * Math.sin(this.t * 0.22));
+          (spot ? 0 : this.wonky.up * 0.3 + 0.8)) /
+          (Math.tan((fov * Math.PI) / 360) * room)) *
+        this.near;
+      const a =
+        this.spin +
+        (this.isCalm ? 0 : (spot ? 0.1 : 0.25) * Math.sin(this.t * 0.22));
+      const size = this.car.size;
       const mid =
-        d.y + this.car.tall * this.car.size * 0.48 + this.wonky.up * 0.5;
+        d.y +
+        (spot ? spot.at[1] : this.car.tall * 0.48) * size +
+        this.wonky.up * 0.5;
+      const c = Math.cos(d.yaw);
+      const si = Math.sin(d.yaw);
+      const ox = spot ? spot.at[0] * size : 0;
+      const oz = spot ? spot.at[2] * size : 0;
+      AT.set(d.x + ox * c - oz * si, mid, d.z + ox * si + oz * c);
+      const flat = Math.cos(this.rise) * far;
       EYE.set(
-        d.x + Math.cos(d.yaw + a) * far * 0.97,
-        mid + far * 0.2,
-        d.z + Math.sin(d.yaw + a) * far * 0.97
+        AT.x + Math.cos(d.yaw + a) * flat,
+        mid + Math.sin(this.rise) * far,
+        AT.z + Math.sin(d.yaw + a) * flat
       );
-      AT.set(d.x, mid, d.z);
-      quick = 6;
+      EYE.y = Math.max(EYE.y, world.ground(EYE.x, EYE.z) + 0.7);
+      quick = 5;
     } else if (
       s.hunt &&
       !run &&

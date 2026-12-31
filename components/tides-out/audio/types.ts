@@ -77,7 +77,11 @@ export type SoundId =
   | "bonk"
   | "fireworks"
   /** A new car lands in the garage. */
-  | "swap";
+  | "swap"
+  /** The custom shop: bangs out of the pipes, springs, an air gun. */
+  | "backfire"
+  | "hydraulics"
+  | "wrench";
 
 export type Ground = "sand" | "ice" | "rock" | "wet";
 
@@ -93,7 +97,15 @@ export type MotorKind =
   /** A small outboard: pop, pop, pop. */
   | "putter"
   /** A theremin's hum. */
-  | "space";
+  | "space"
+  /** Real cars' own: a petrol V8's burble, */
+  | "v8"
+  /** a V12 that sings, */
+  | "v12"
+  /** a rally car's four with a big turbo that chatters off the throttle, */
+  | "turbo"
+  /** and a truck's diesel, knocking. */
+  | "diesel";
 
 export interface MotorState {
   /** Petrol if left out. It may change while running. */

@@ -4,7 +4,7 @@
  * cover and the home page's card.
  *
  *   npx next dev -p 3491        (in another terminal)
- *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|wonks|map ...]
+ *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|real|shop|wonks|map ...]
  *
  * They are cached for a year: a changed one that already shipped needs a new
  * name (iconVersion in app/tides-out/page.tsx, DIR in
@@ -23,12 +23,19 @@ const ART = "public/tides-out-art/v1";
 const ART2 = "public/tides-out-art/v2";
 /** The wonky cars (DIR3 there). */
 const ART3 = "public/tides-out-art/v3";
+/** The real cars and their wheels (DIR4 there); names after `real` pick a
+ *  few: real supercar alloy. */
+const ART4 = "public/tides-out-art/v4";
+/** The custom shop's (DIR5). */
+const ART5 = "public/tides-out-art/v5";
 const ICONS = "public/tides-out-icons";
 const which = process.argv.slice(2);
 const isOn = (what) => which.length === 0 || which.includes(what);
 fs.mkdirSync(ART, { recursive: true });
 fs.mkdirSync(ART2, { recursive: true });
 fs.mkdirSync(ART3, { recursive: true });
+fs.mkdirSync(ART4, { recursive: true });
+fs.mkdirSync(ART5, { recursive: true });
 
 const browser = await chromium.launch({
   channel: "chrome",
@@ -223,7 +230,119 @@ const idsOf = (file, list) =>
     .match(/"(\w+)"/g)
     .map((s) => s.slice(1, -1));
 
-if (isOn("garage")) {
+/** The custom shop's tiles: each part on a car it suits, seen from near. */
+async function shop(save) {
+  const parts = (list) => idsOf("custom", list).filter((id) => id !== "none");
+  const put = (name, order) => save(name, order, ART5);
+  const plain = { roof: "none", a: "tomato", b: "ink", pattern: "plain" };
+  const WHEEL = { eye: [1.6, 0.8, 6.6], at: [3.35, 1.45, 3], fov: 27 };
+  for (const id of parts("RIM_IDS"))
+    await put(`rim-${id}`, {
+      car: "police",
+      look: { ...plain, rim: id, tyre: "low", rimColor: "silver" },
+      ...WHEEL,
+    });
+  for (const id of parts("TYRE_IDS"))
+    await put(`tyre-${id}`, {
+      car: "police",
+      look: { ...plain, rim: "five", tyre: id, rimColor: "gravel" },
+      ...WHEEL,
+      eye: [3.6, 0.8, 5.6],
+    });
+  const KIT = {
+    splitter: { eye: [9, 4, 8], at: [5, 1.2, 0] },
+    skirts: { eye: [4, 2.5, 11], at: [0.2, 1.5, 2.4], look: { ride: 1 } },
+    diffuser: { eye: [-9, 2, 6], at: [-5, 1.2, 0] },
+    arches: { eye: [4, 2.5, 10], at: [3, 2, 2.4], look: { width: 2 } },
+    scoop: { eye: [8, 5, 7], at: [2.8, 4.2, 0] },
+    blower: { eye: [8, 5, 7], at: [2.8, 4.6, 0] },
+    rack: {
+      car: "buggy",
+      eye: [9, 4, 10],
+      at: [-0.8, 5.8, 0],
+      look: { a: "forest" },
+    },
+    hydraulics: {
+      eye: [6, 3, 17],
+      at: [0, 3.6, 0],
+      hop: 1,
+      look: { rim: "wire", tyre: "whitewall", a: "grape", b: "vanilla" },
+    },
+  };
+  for (const id of parts("KIT_IDS")) {
+    const { look, ...how } = KIT[id];
+    await put(`kit-${id}`, {
+      car: "police",
+      look: { ...plain, kit: [id], rim: "five", tyre: "low", ...look },
+      ...how,
+    });
+  }
+  for (const id of parts("EXHAUST_IDS"))
+    await put(`exhaust-${id}`, {
+      car: "police",
+      look: { ...plain, exhaust: id, rim: "five", tyre: "low" },
+      flame: 1,
+      ...(id === "side"
+        ? { eye: [-7, 3, 11], at: [-0.6, 1.8, 2] }
+        : id === "stacks"
+          ? { eye: [-9, 5, 13], at: [-1.5, 4.6, 0] }
+          : { eye: [-10, 3.4, 6], at: [-5.4, 1.9, 0] }),
+    });
+  for (const id of parts("STRIPE_IDS"))
+    await put(`stripe-${id}`, {
+      car: "police",
+      look: {
+        ...plain,
+        a: "ocean",
+        b: "ocean",
+        stripe: id,
+        c: "snow",
+        rim: "five",
+        tyre: "low",
+      },
+      eye: ["side", "slash"].includes(id) ? [3, 3, 17] : [12, 10, 9],
+      at: [0, 3, 0],
+    });
+  const own = ["metallic", "pearl", "candy", "satin", "carbon", "gold"];
+  for (const id of own)
+    await put(`finish-${id}`, {
+      car: "police",
+      look: {
+        ...plain,
+        finish: id,
+        a: {
+          metallic: "ocean",
+          pearl: "grape",
+          candy: "cherry",
+          satin: "gravel",
+          carbon: "ink",
+          gold: "mango",
+        }[id],
+        b: { pearl: "lagoon" }[id] ?? "ink",
+        rim: "split",
+        tyre: "low",
+      },
+      eye: [9, 5, 9],
+      at: [1.6, 3, 0.6],
+    });
+  for (const id of ["ducktail", "gtwing", "dragwing"])
+    await put(`back-${id}`, {
+      car: "police",
+      look: { ...plain, back: id, a: "lemon", rim: "five", tyre: "low" },
+      eye: id === "dragwing" ? [-16, 5, 13] : [-12, 6, 10],
+      at: id === "dragwing" ? [-4.6, 6, 0] : [-3.8, 4.8, 0],
+    });
+}
+
+/** The garage's shelf of real cars, from lib/tides-out/looks.ts. */
+const REAL = fs
+  .readFileSync("lib/tides-out/looks.ts", "utf8")
+  .match(/REAL_CARS[^=]*= \[([^\]]*)\]/)[1]
+  .match(/"(\w+)"/g)
+  .map((s) => s.slice(1, -1));
+const REAL_WHEELS = ["alloy", "mesh", "dish", "trail", "wire"];
+
+if (["garage", "real", "shop"].some(isOn)) {
   const { page, shoot } = await stage(480, 480);
   await page.evaluate(() => {
     const e = window.__tidesOut.engine();
@@ -259,12 +378,23 @@ if (isOn("garage")) {
       return all;
     };
     /** She stands still; `at` and `eye` are in her own measure. */
-    window.tile = ({ car, look, eye, at, fit, fov = 30, blow = 0 }) => {
+    window.tile = (order) => {
+      const { car, look, eye, at, fit, fov = 30, blow = 0 } = order;
       const looks = window.__tidesOut.looks;
       own[car] = own[car] ?? looks(car);
       e.setProgress({ ...p, car, looks: { [car]: { ...own[car], ...look } } });
       e.specks.clear();
       for (let i = 0; i < 40; i += 1) e.car.update(d, () => d.y, 1 / 60);
+      if (order.hop) {
+        // Nose up, as high as it goes.
+        e.car.hop();
+        for (let i = 0; i < 15; i += 1) e.car.update(d, () => d.y, 1 / 60);
+      }
+      if (order.flame) {
+        d.isTurbo = true;
+        e.car.update(d, () => d.y, 1 / 60);
+        d.isTurbo = false;
+      }
       if (blow) {
         e.blow();
         for (let i = 0; i < blow; i += 1) e.tick(1 / 60);
@@ -300,74 +430,107 @@ if (isOn("garage")) {
     };
   });
   // ONLY=car-bus takes that one again and leaves the rest.
-  const save = async (name, order) =>
+  const save = async (name, order, to = ART2) =>
     (!process.env.ONLY || process.env.ONLY === name) &&
     sharp(await shoot((o) => window.tile(o), order))
       .resize(208, 208)
       .modulate({ saturation: 1.1, brightness: 1.05 })
       .webp({ quality: 80 })
-      .toFile(`${ART2}/${name}.webp`);
-  const some = (list) => idsOf("cars", list).filter((id) => id !== "none");
+      .toFile(`${to}/${name}.webp`);
+  const isNew = (id) => REAL.includes(id) || REAL_WHEELS.includes(id);
+  const some = (list) =>
+    idsOf("cars", list).filter((id) => id !== "none" && !isNew(id));
   const FRONT = [1, 0.42, 1.1];
-  for (const id of some("CAR_IDS"))
-    await save(`car-${id}`, { car: id, look: {}, eye: FRONT, fit: 0.74 });
-  const bare = { roof: "none", a: "ocean", b: "lemon" };
-  for (const id of some("PATTERN_IDS"))
-    await save(`pattern-${id}`, {
-      car: "icecream",
-      look: { pattern: id, a: "tomato", b: "lemon", who: "duck" },
-      eye: [6, 3, 17],
-      at: [0, 4.6, 0],
-    });
-  for (const id of some("FINISH_IDS"))
-    await save(`finish-${id}`, {
-      car: "quack",
-      look: { finish: id, a: "lagoon", b: "mango" },
-      eye: FRONT,
-      fit: 0.72,
-    });
-  for (const id of some("WHEEL_IDS"))
-    await save(`wheels-${id}`, {
+  if (isOn("shop")) await shop(save);
+  if (isOn("real")) {
+    const few = which.filter(isNew);
+    const has = (id) => few.length === 0 || few.includes(id);
+    for (const id of REAL.filter(has))
+      await save(
+        `car-${id}`,
+        { car: id, look: {}, eye: [1, 0.4, 1.15], fit: 0.92 },
+        ART4
+      );
+    for (const id of REAL_WHEELS.filter(has))
+      await save(
+        `wheels-${id}`,
+        {
+          car: "buggy",
+          look: {
+            roof: "none",
+            a: "ocean",
+            b: "lemon",
+            wheels: id,
+            wheelSize: 2,
+          },
+          eye: [3, 2, 10],
+          at: [-3.9, 2.5, 3],
+        },
+        ART4
+      );
+  }
+  const isOld = (kind, id) => !fs.existsSync(`${ART5}/${kind}-${id}.webp`);
+  if (isOn("garage")) {
+    for (const id of some("CAR_IDS"))
+      await save(`car-${id}`, { car: id, look: {}, eye: FRONT, fit: 0.74 });
+    const bare = { roof: "none", a: "ocean", b: "lemon" };
+    for (const id of some("PATTERN_IDS"))
+      await save(`pattern-${id}`, {
+        car: "icecream",
+        look: { pattern: id, a: "tomato", b: "lemon", who: "duck" },
+        eye: [6, 3, 17],
+        at: [0, 4.6, 0],
+      });
+    for (const id of some("FINISH_IDS").filter((x) => isOld("finish", x)))
+      await save(`finish-${id}`, {
+        car: "quack",
+        look: { finish: id, a: "lagoon", b: "mango" },
+        eye: FRONT,
+        fit: 0.72,
+      });
+    for (const id of some("WHEEL_IDS"))
+      await save(`wheels-${id}`, {
+        car: "buggy",
+        look: { ...bare, wheels: id, wheelSize: 2 },
+        eye: [3, 2, 10],
+        at: [-3.9, 2.5, 3],
+      });
+    for (const id of some("WHO_IDS"))
+      await save(`who-${id}`, {
+        car: "bathtub",
+        look: { who: id },
+        eye: [9.5, 2.4, 6],
+        at: [-0.7, 5.9, 0],
+      });
+    for (const id of some("BACK_IDS").filter((x) => isOld("back", x)))
+      await save(`back-${id}`, {
+        car: "buggy",
+        look: { ...bare, back: id },
+        eye: [-17, 9, 14],
+        at: [-3, 5.6, 0],
+      });
+    for (const id of some("NOSE_IDS"))
+      await save(`nose-${id}`, {
+        car: "buggy",
+        look: { ...bare, nose: id },
+        eye: [15, 6, 9],
+        at: [5.4, 3, 0],
+      });
+    await save("roof-surfboard", {
       car: "buggy",
-      look: { ...bare, wheels: id, wheelSize: 2 },
-      eye: [3, 2, 10],
-      at: [-3.9, 2.5, 3],
+      look: { ...bare, roof: "surfboard" },
+      eye: [16, 12, 17],
+      at: [0, 6, 0],
     });
-  for (const id of some("WHO_IDS"))
-    await save(`who-${id}`, {
-      car: "bathtub",
-      look: { who: id },
-      eye: [9.5, 2.4, 6],
-      at: [-0.7, 5.9, 0],
-    });
-  for (const id of some("BACK_IDS"))
-    await save(`back-${id}`, {
-      car: "buggy",
-      look: { ...bare, back: id },
-      eye: [-17, 9, 14],
-      at: [-3, 5.6, 0],
-    });
-  for (const id of some("NOSE_IDS"))
-    await save(`nose-${id}`, {
-      car: "buggy",
-      look: { ...bare, nose: id },
-      eye: [15, 6, 9],
-      at: [5.4, 3, 0],
-    });
-  await save("roof-surfboard", {
-    car: "buggy",
-    look: { ...bare, roof: "surfboard" },
-    eye: [16, 12, 17],
-    at: [0, 6, 0],
-  });
-  for (const id of some("TRAIL_IDS"))
-    await save(`trail-${id}`, {
-      car: "buggy",
-      look: { ...bare, trail: id },
-      eye: [-10, 10, 30],
-      at: [-9, 5, 0],
-      blow: 45,
-    });
+    for (const id of some("TRAIL_IDS"))
+      await save(`trail-${id}`, {
+        car: "buggy",
+        look: { ...bare, trail: id },
+        eye: [-10, 10, 30],
+        at: [-9, 5, 0],
+        blow: 45,
+      });
+  }
   await page.close();
 }
 

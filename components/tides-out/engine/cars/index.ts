@@ -2,6 +2,7 @@ import type { CarId } from "@/lib/tides-out/cars";
 import { ODD_CARS } from "./odd";
 import { ROAD_CARS } from "./road";
 import type { CarSpec } from "./kinds";
+import { REAL_SPECS } from "./real";
 import { WILD_CARS } from "./wild";
 
 export type { CarModel, CarSpec, WheelAt } from "./kinds";
@@ -12,4 +13,5 @@ export const CAR_SPECS: Partial<Record<CarId, CarSpec>> = {
   ...ROAD_CARS,
   ...ODD_CARS,
   ...WILD_CARS,
+  ...REAL_SPECS,
 };

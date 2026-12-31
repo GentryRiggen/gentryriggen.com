@@ -16,7 +16,13 @@ import {
   type CarLook,
   type Tune,
 } from "./looks";
-import { joinProgress, newProgress, type Progress } from "./progress";
+import {
+  BUILD_SLOTS,
+  joinProgress,
+  newProgress,
+  type Builds,
+  type Progress,
+} from "./progress";
 import { cleanMending } from "./titanic/mending";
 
 export const SAVE_KEY = "tides-out:v1";
@@ -78,6 +84,7 @@ export function parseSave(text: string): Progress | null {
   if (!isObject(raw)) return null;
   const fresh = newProgress();
   const secrets = some(raw.secrets, SECRET_IDS);
+  const builds = buildsIn(raw.builds);
   return {
     earned: whole(raw.earned, 1e7),
     stars: counts(raw.stars, JOB_IDS, 3),
@@ -90,6 +97,7 @@ export function parseSave(text: string): Progress | null {
     tune: tuneIn(raw),
     titanic: cleanMending(raw.titanic),
     lands: landsIn(raw.lands),
+    ...(builds && { builds }),
   };
 }
 
@@ -102,6 +110,20 @@ function landsIn(raw: unknown): Progress["lands"] {
       out[id] = { quick: got.quick === true, gnome: got.gnome === true };
   }
   return out;
+}
+
+function buildsIn(raw: unknown): Builds | undefined {
+  if (!isObject(raw)) return undefined;
+  const out: Builds = {};
+  for (const id of CAR_IDS) {
+    const list = raw[id];
+    if (!Array.isArray(list)) continue;
+    const clean = Array.from({ length: BUILD_SLOTS }, (_, i) =>
+      isObject(list[i]) ? cleanLook(list[i], id) : null
+    );
+    if (clean.some(Boolean)) out[id] = clean;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** The first game's paints, as two of today's. */

@@ -4,20 +4,20 @@ import {
   Car,
   Dices,
   Disc3,
-  Flame,
   Gauge,
+  Lightbulb,
   PaintBucket,
   PartyPopper,
   Smile,
   Sparkles,
   Volume2,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES } from "@/lib/game-kit/safeArea";
 import {
   BACK_IDS,
-  CAR_IDS,
   COLOR_IDS,
   FINISH_IDS,
   HORN_IDS,
@@ -29,6 +29,27 @@ import {
   type CarId,
   type ColorId,
 } from "@/lib/tides-out/cars";
+import {
+  EXHAUST_IDS,
+  EXHAUSTS,
+  flipKit,
+  hasKit,
+  KIT_IDS,
+  KITS,
+  LIGHT_IDS,
+  LIGHTS,
+  RIDE_NAMES,
+  RIM_IDS,
+  RIMS,
+  STRIPE_IDS,
+  STRIPES,
+  TINT_IDS,
+  TINTS,
+  TYRE_IDS,
+  TYRES,
+  WIDTH_NAMES,
+  type KitId,
+} from "@/lib/tides-out/custom";
 import { SECRETS } from "@/lib/tides-out/garage";
 import {
   BACKS,
@@ -38,7 +59,9 @@ import {
   HORNS,
   NOSES,
   PATTERNS,
+  REAL_CARS,
   ROOFS,
+  SILLY_CARS,
   SIZE_NAMES,
   TRAILS,
   TUNE_IDS,
@@ -49,10 +72,11 @@ import {
   type CarLook,
   type Tune,
 } from "@/lib/tides-out/looks";
-import { lookNow, type Progress } from "@/lib/tides-out/progress";
+import { buildsOf, lookNow, type Progress } from "@/lib/tides-out/progress";
 import { WONK_IDS, WONKS, type WonkId } from "@/lib/tides-out/wonk";
 import { bitPicture, wonkPicture } from "../pictures";
 import { Close, DISPLAY, FOCUS, PAPER } from "./kit";
+import { Builds, Lights, NumberPad, Plates, shopAt, Subs } from "./Shop";
 import { Head, Steps, Tile, Tiles } from "./tiles";
 
 const TABS: readonly { id: string; name: string; Icon: LucideIcon }[] = [
@@ -60,12 +84,90 @@ const TABS: readonly { id: string; name: string; Icon: LucideIcon }[] = [
   { id: "silly", name: "Silly", Icon: PartyPopper },
   { id: "paint", name: "Paint", Icon: PaintBucket },
   { id: "wheels", name: "Wheels", Icon: Disc3 },
+  { id: "bits", name: "Parts", Icon: Wrench },
+  { id: "lights", name: "Lights", Icon: Lightbulb },
   { id: "driver", name: "Driver", Icon: Smile },
-  { id: "bits", name: "Bits", Icon: Sparkles },
-  { id: "trail", name: "Trail", Icon: Flame },
-  { id: "horn", name: "Horn", Icon: Volume2 },
+  { id: "fun", name: "Fun", Icon: Sparkles },
   { id: "speed", name: "Speed", Icon: Gauge },
 ];
+/** Pages within a tab; the first is where it opens. */
+const SUBS: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
+  car: [
+    ["cars", "Cars"],
+    ["builds", "My builds"],
+  ],
+  paint: [
+    ["color", "Colour"],
+    ["shine", "Shine"],
+    ["stripe", "Stripes"],
+    ["pattern", "Pattern"],
+    ["number", "Number"],
+  ],
+  wheels: [
+    ["rims", "Rims"],
+    ["tyres", "Tyres"],
+    ["height", "Height"],
+    ["wacky", "Silly"],
+  ],
+  bits: [
+    ["body", "Body"],
+    ["back", "Back"],
+    ["pipes", "Pipes"],
+    ["nose", "Nose"],
+    ["roof", "Roof"],
+  ],
+  lights: [
+    ["neon", "Under"],
+    ["lamps", "Lamps"],
+    ["glass", "Windows"],
+  ],
+  fun: [
+    ["trail", "Trail"],
+    ["horn", "Horn"],
+  ],
+};
+/** Wheels the real cars came with, that the rims page has by the same name. */
+const SAME_AS_RIMS: ReadonlySet<string> = new Set([
+  "alloy",
+  "mesh",
+  "dish",
+  "wire",
+]);
+export type LookedAt = "wheel" | "rear" | "front" | "low" | "side" | null;
+/** What the camera goes to see. */
+const EYE_ON: Readonly<Record<string, LookedAt>> = {
+  rims: "wheel",
+  tyres: "wheel",
+  wacky: "wheel",
+  height: "side",
+  back: "rear",
+  pipes: "rear",
+  nose: "front",
+  neon: "low",
+  lamps: "front",
+  number: "side",
+};
+const KIT_EYE: Readonly<Record<KitId, LookedAt>> = {
+  splitter: "front",
+  skirts: "side",
+  diffuser: "rear",
+  arches: "side",
+  scoop: "front",
+  blower: "front",
+  rack: null,
+  hydraulics: "side",
+};
+
+/** The ones a real car would have come first. */
+const SHINES = [
+  ...FINISH_IDS.filter((id) => FINISH_IDS.indexOf(id) >= 6),
+  ...FINISH_IDS.slice(0, 6),
+];
+const SPOILERS = [
+  "none",
+  ...BACK_IDS.filter((id) => BACK_IDS.indexOf(id) > BACK_IDS.indexOf("tail")),
+  ...BACK_IDS.slice(1, BACK_IDS.indexOf("tail") + 1),
+] as typeof BACK_IDS extends readonly (infer T)[] ? T[] : never;
 
 /** Tailwind has to see each one written out, so they are painted on here. */
 const swatch = (id: ColorId) => (el: HTMLElement | null) =>
@@ -86,12 +188,19 @@ interface GarageProps {
   onCar: (car: CarId) => void;
   onLook: (look: Partial<CarLook>) => void;
   onTune: (tune: Partial<Tune>) => void;
-  onDice: () => void;
   /** What the car is instead of a car, if anything. */
   wonk: WonkId | null;
   onWonk: (id: WonkId | null) => void;
-  /** A finger on the floor turns her round. */
-  onSpin: (by: number) => void;
+  /** Something somebody would really build; or anything at all. */
+  onDice: (isCrazy: boolean) => void;
+  /** A finger on the floor turns her round, two bring her nearer. */
+  onSpin: (across: number, up: number) => void;
+  onZoom: (by: number) => void;
+  /** The part being changed. */
+  onEye: (part: LookedAt) => void;
+  onKeep: (slot: number) => void;
+  onWear: (look: CarLook) => void;
+  pictureOf: (look: CarLook) => string;
   onClose: () => void;
 }
 
@@ -105,16 +214,34 @@ export default function Garage({
   wonk,
   onWonk,
   onSpin,
+  onZoom,
+  onEye,
+  onKeep,
+  onWear,
+  pictureOf,
   onClose,
 }: GarageProps) {
   const [tab, setTab] = useState("car");
+  /** The page each tab was left on. */
+  const [subs, setSubs] = useState<Readonly<Record<string, string>>>({});
+  const sub = subs[tab] ?? SUBS[tab]?.[0][0] ?? "";
   const list = useRef<HTMLDivElement>(null);
-  const finger = useRef<{ id: number; x: number } | null>(null);
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const eye = useRef(onEye);
+  useEffect(() => {
+    eye.current = onEye;
+  });
+  useEffect(() => {
+    eye.current(EYE_ON[sub] ?? null);
+    list.current?.scrollTo({ top: 0 });
+  }, [sub]);
   const look = lookNow(progress);
   const pick = <K extends keyof CarLook>(key: K, value: CarLook[K]) =>
     onLook({ [key]: value } as Partial<CarLook>);
 
-  const paints = (key: "a" | "b", name: string) => (
+  const colorAt = (key: "a" | "b" | "c" | "rimColor") =>
+    key === "a" || key === "b" ? look[key] : shopAt(look, key);
+  const paints = (key: "a" | "b" | "c" | "rimColor", name: string) => (
     <>
       <Head>{name}</Head>
       <ul className="grid grid-cols-6 gap-2 min-[420px]:grid-cols-8 sm:grid-cols-12 landscape:grid-cols-6 lg:landscape:grid-cols-8">
@@ -123,11 +250,11 @@ export default function Garage({
             <button
               type="button"
               aria-label={COLORS[id].name}
-              aria-pressed={look[key] === id}
+              aria-pressed={colorAt(key) === id}
               data-testid={`${key}-${id}`}
               onClick={() => pick(key, id)}
               ref={swatch(id)}
-              className={`aspect-square w-full touch-manipulation rounded-full border-4 border-[#12343b] active:scale-90 ${look[key] === id ? "outline outline-[5px] outline-[#f2571a]" : ""} ${FOCUS}`}
+              className={`aspect-square w-full touch-manipulation rounded-full border-4 border-[#12343b] active:scale-90 ${colorAt(key) === id ? "outline outline-[5px] outline-[#f2571a]" : ""} ${FOCUS}`}
             />
           </li>
         ))}
@@ -135,19 +262,32 @@ export default function Garage({
     </>
   );
   /** A page of pictures for one part of the look. */
-  const bits = <K extends "nose" | "roof" | "back" | "who" | "wheels">(
+  const bits = <
+    K extends
+      | "nose"
+      | "roof"
+      | "back"
+      | "who"
+      | "wheels"
+      | "rim"
+      | "tyre"
+      | "exhaust"
+      | "stripe",
+  >(
     key: K,
-    ids: readonly CarLook[K][],
-    nameOf: (id: CarLook[K]) => string
+    ids: readonly Required<CarLook>[K][],
+    nameOf: (id: Required<CarLook>[K]) => string,
+    at = look[key],
+    more: Partial<CarLook> = {}
   ) => (
     <Tiles>
       {ids.map((id) => (
         <li key={id}>
           <Tile
-            isOn={look[key] === id}
+            isOn={at === id}
             name={nameOf(id)}
             src={id === "none" ? undefined : bitPicture(key, id)}
-            onClick={() => pick(key, id)}
+            onClick={() => onLook({ ...more, [key]: id })}
             testId={`${key}-${id}`}
           >
             <span className={`${DISPLAY} text-4xl`}>×</span>
@@ -155,6 +295,23 @@ export default function Garage({
         </li>
       ))}
     </Tiles>
+  );
+
+  const isRimmed = shopAt(look, "rim") !== "none";
+  /** On with a tap, and off with another: as many as you like. */
+  const kit = (id: KitId) => (
+    <li key={id}>
+      <Tile
+        isOn={hasKit(look, id)}
+        name={KITS[id]}
+        src={bitPicture("kit", id)}
+        onClick={() => {
+          onEye(KIT_EYE[id]);
+          pick("kit", flipKit(look, id));
+        }}
+        testId={`kit-${id}`}
+      />
+    </li>
   );
 
   return (
@@ -165,16 +322,25 @@ export default function Garage({
         className="absolute inset-0 z-10 touch-none"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
-          finger.current = { id: e.pointerId, x: e.clientX };
+          fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
         }}
         onPointerMove={(e) => {
-          const f = finger.current;
-          if (f?.id !== e.pointerId) return;
-          onSpin((e.clientX - f.x) * 0.012);
-          f.x = e.clientX;
+          const all = fingers.current;
+          const f = all.get(e.pointerId);
+          if (!f) return;
+          const now = { x: e.clientX, y: e.clientY };
+          const other = Array.from(all).find(([id]) => id !== e.pointerId)?.[1];
+          if (other) {
+            // Two of them: nearer, or further off.
+            const was = Math.hypot(f.x - other.x, f.y - other.y);
+            const is = Math.hypot(now.x - other.x, now.y - other.y);
+            onZoom(was / Math.max(1, is));
+          } else onSpin((now.x - f.x) * 0.012, (now.y - f.y) * 0.006);
+          all.set(e.pointerId, now);
         }}
-        onPointerUp={() => (finger.current = null)}
-        onPointerCancel={() => (finger.current = null)}
+        onPointerUp={(e) => fingers.current.delete(e.pointerId)}
+        onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
+        onWheel={(e) => onZoom(Math.exp(e.deltaY * 0.0015))}
       />
       <section
         role="dialog"
@@ -194,16 +360,24 @@ export default function Garage({
           >
             {CARS[progress.car].name}
           </h2>
-          <button
-            type="button"
-            data-testid="dice"
-            aria-label="Surprise me: any paint, any bits"
-            onClick={onDice}
-            className={`flex min-h-14 shrink-0 touch-manipulation items-center gap-2 rounded-2xl border-4 border-[#12343b] bg-[#ffb52e] px-3 text-xl font-extrabold shadow-[0_4px_0_#12343b] active:translate-y-1 active:shadow-none ${FOCUS}`}
-          >
-            <Dices className="size-8" strokeWidth={2.5} aria-hidden="true" />
-            Mix!
-          </button>
+          {(
+            [
+              ["dice", "Mix!", "Mix: a build that goes together", Dices, false],
+              ["crazy", "Crazy!", "Crazy: anything at all", Sparkles, true],
+            ] as const
+          ).map(([id, name, label, Icon, isCrazy]) => (
+            <button
+              key={id}
+              type="button"
+              data-testid={id}
+              aria-label={label}
+              onClick={() => onDice(isCrazy)}
+              className={`flex min-h-14 min-w-16 shrink-0 touch-manipulation flex-col items-center justify-center rounded-2xl border-4 border-[#12343b] px-1.5 text-[0.95rem] leading-none font-extrabold shadow-[0_4px_0_#12343b] active:translate-y-1 active:shadow-none sm:flex-row sm:gap-1.5 sm:px-3 sm:text-xl landscape:flex-col landscape:px-1.5 landscape:text-[0.95rem] ${isCrazy ? "bg-[#ef4c8b] text-white" : "bg-[#ffb52e]"} ${FOCUS}`}
+            >
+              <Icon className="size-6" strokeWidth={2.5} aria-hidden="true" />
+              {name}
+            </button>
+          ))}
           <Close onClick={onClose} testId="garage-close" />
         </header>
         <div
@@ -218,10 +392,7 @@ export default function Garage({
               role="tab"
               aria-selected={id === tab}
               data-testid={`tab-${id}`}
-              onClick={() => {
-                setTab(id);
-                list.current?.scrollTo({ top: 0 });
-              }}
+              onClick={() => setTab(id)}
               className={`flex min-h-14 min-w-0 flex-auto touch-manipulation flex-col items-center justify-center rounded-t-xl border-[3px] border-b-0 border-[#12343b] text-[0.62rem] leading-none font-bold sm:text-sm short:text-[0.62rem] ${id === tab ? "bg-[#12343b] text-[#fff3dc]" : "bg-[#fffaf0]"} ${FOCUS}`}
             >
               <Icon
@@ -237,7 +408,14 @@ export default function Garage({
           ref={list}
           className={`min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain border-t-4 border-[#12343b] py-3 landscape:pl-3 ${SAFE_SIDES}`}
         >
-          {tab === "car" && (
+          {SUBS[tab] && (
+            <Subs
+              names={SUBS[tab]}
+              at={sub}
+              onPick={(id) => setSubs({ ...subs, [tab]: id })}
+            />
+          )}
+          {sub === "cars" && (
             <>
               <Steps
                 name="How big"
@@ -246,21 +424,29 @@ export default function Garage({
                 onPick={(i) => pick("size", i)}
                 testId="size"
               />
-              <div className="mt-3">
-                <Tiles>
-                  {CAR_IDS.map((id) => (
-                    <li key={id}>
-                      <Tile
-                        isOn={progress.car === id}
-                        name={CARS[id].name}
-                        src={bitPicture("car", id)}
-                        onClick={() => onCar(id)}
-                        testId={`car-${id}`}
-                      />
-                    </li>
-                  ))}
-                </Tiles>
-              </div>
+              {(
+                [
+                  ["Real", REAL_CARS],
+                  ["Silly", SILLY_CARS],
+                ] as const
+              ).map(([shelf, ids]) => (
+                <div key={shelf} className="mt-4">
+                  <Head>{shelf}</Head>
+                  <Tiles>
+                    {ids.map((id) => (
+                      <li key={id}>
+                        <Tile
+                          isOn={progress.car === id}
+                          name={CARS[id].name}
+                          src={bitPicture("car", id)}
+                          onClick={() => onCar(id)}
+                          testId={`car-${id}`}
+                        />
+                      </li>
+                    ))}
+                  </Tiles>
+                </div>
+              ))}
             </>
           )}
           {tab === "silly" && (
@@ -293,42 +479,117 @@ export default function Garage({
               ))}
             </Tiles>
           )}
-          {tab === "paint" && (
+          {sub === "builds" && (
+            <Builds
+              builds={buildsOf(progress, progress.car)}
+              pictureOf={pictureOf}
+              onKeep={onKeep}
+              onWear={onWear}
+            />
+          )}
+          {sub === "color" && (
             <>
               {paints("a", "Paint")}
               {paints("b", "And the other bits")}
-              <Head>Pattern</Head>
-              <Tiles>
-                {PATTERN_IDS.map((id) => (
-                  <li key={id}>
-                    <Tile
-                      isOn={look.pattern === id}
-                      name={PATTERNS[id]}
-                      src={bitPicture("pattern", id)}
-                      onClick={() => pick("pattern", id)}
-                      testId={`pattern-${id}`}
-                    />
-                  </li>
-                ))}
-              </Tiles>
-              <Head>Shine</Head>
-              <Tiles>
-                {FINISH_IDS.map((id) => (
-                  <li key={id}>
-                    <Tile
-                      isOn={look.finish === id}
-                      name={FINISHES[id]}
-                      src={bitPicture("finish", id)}
-                      onClick={() => pick("finish", id)}
-                      testId={`finish-${id}`}
-                    />
-                  </li>
-                ))}
-              </Tiles>
             </>
           )}
-          {tab === "wheels" && (
+          {sub === "shine" && (
+            <Tiles>
+              {SHINES.map((id) => (
+                <li key={id}>
+                  <Tile
+                    isOn={look.finish === id}
+                    name={FINISHES[id]}
+                    src={bitPicture("finish", id)}
+                    onClick={() => pick("finish", id)}
+                    testId={`finish-${id}`}
+                  />
+                </li>
+              ))}
+            </Tiles>
+          )}
+          {sub === "stripe" && (
             <>
+              {bits(
+                "stripe",
+                STRIPE_IDS,
+                (id) => STRIPES[id],
+                shopAt(look, "stripe")
+              )}
+              <div className="mt-4">{paints("c", "Stripe colour")}</div>
+            </>
+          )}
+          {sub === "pattern" && (
+            <Tiles>
+              {PATTERN_IDS.map((id) => (
+                <li key={id}>
+                  <Tile
+                    isOn={look.pattern === id}
+                    name={PATTERNS[id]}
+                    src={bitPicture("pattern", id)}
+                    onClick={() => pick("pattern", id)}
+                    testId={`pattern-${id}`}
+                  />
+                </li>
+              ))}
+            </Tiles>
+          )}
+          {sub === "number" && (
+            <>
+              <NumberPad
+                n={shopAt(look, "number")}
+                onPick={(n) => pick("number", n)}
+              />
+              <Head>Number plate</Head>
+              <Plates
+                at={shopAt(look, "plate")}
+                onPick={(id) => pick("plate", id)}
+              />
+            </>
+          )}
+          {sub === "rims" && (
+            <>
+              {bits(
+                "rim",
+                RIM_IDS.slice(1),
+                (id) => RIMS[id],
+                shopAt(look, "rim")
+              )}
+              <div className="mt-4">{paints("rimColor", "Rim colour")}</div>
+            </>
+          )}
+          {sub === "tyres" && (
+            <>
+              <Steps
+                name="How wide"
+                names={WIDTH_NAMES}
+                at={shopAt(look, "width")}
+                onPick={(i) => pick("width", i)}
+                testId="width"
+              />
+              <div className="mt-3">
+                {bits(
+                  "tyre",
+                  TYRE_IDS,
+                  (id) => TYRES[id],
+                  isRimmed ? shopAt(look, "tyre") : undefined,
+                  // A tyre has to go on something.
+                  isRimmed ? {} : { rim: "five" }
+                )}
+              </div>
+            </>
+          )}
+          {sub === "height" && (
+            <>
+              <Head>How high it sits</Head>
+              <Steps
+                name="How high it sits"
+                names={RIDE_NAMES}
+                at={shopAt(look, "ride")}
+                onPick={(i) => pick("ride", i)}
+                testId="ride"
+              />
+              <Head>How big the wheels are</Head>
               <Steps
                 name="How big are the wheels"
                 names={WHEEL_SIZE_NAMES}
@@ -336,23 +597,62 @@ export default function Garage({
                 onPick={(i) => pick("wheelSize", i)}
                 testId="wheel-size"
               />
-              <div className="mt-3">
-                {bits("wheels", WHEEL_IDS, (id) => WHEELS[id])}
+              <div className="mt-4">
+                <Tiles>{kit("hydraulics")}</Tiles>
               </div>
             </>
           )}
-          {tab === "driver" && bits("who", WHO_IDS, (id) => WHOS[id])}
-          {tab === "bits" && (
-            <>
-              <Head>On the roof</Head>
-              {bits("roof", ROOFS, roofName)}
-              <Head>On the back</Head>
-              {bits("back", BACK_IDS, (id) => BACKS[id])}
-              <Head>On the nose</Head>
-              {bits("nose", NOSE_IDS, (id) => NOSES[id])}
-            </>
+          {sub === "wacky" &&
+            bits(
+              "wheels",
+              WHEEL_IDS.filter((id) => !SAME_AS_RIMS.has(id)),
+              (id) => WHEELS[id],
+              isRimmed ? undefined : look.wheels,
+              { rim: "none" }
+            )}
+          {sub === "body" && <Tiles>{KIT_IDS.map(kit)}</Tiles>}
+          {sub === "back" && bits("back", SPOILERS, (id) => BACKS[id])}
+          {sub === "pipes" &&
+            bits(
+              "exhaust",
+              EXHAUST_IDS,
+              (id) => EXHAUSTS[id],
+              shopAt(look, "exhaust")
+            )}
+          {sub === "nose" && bits("nose", NOSE_IDS, (id) => NOSES[id])}
+          {sub === "roof" && bits("roof", ROOFS, roofName)}
+          {sub === "neon" && (
+            <Lights
+              ids={LIGHT_IDS}
+              of={(id) => LIGHTS[id]}
+              at={shopAt(look, "neon")}
+              none="Off"
+              testId="neon"
+              onPick={(id) => pick("neon", id)}
+            />
           )}
-          {tab === "trail" && (
+          {sub === "lamps" && (
+            <Lights
+              ids={LIGHT_IDS}
+              of={(id) => LIGHTS[id]}
+              at={shopAt(look, "lamps")}
+              none="Its own"
+              testId="lamps"
+              onPick={(id) => pick("lamps", id)}
+            />
+          )}
+          {sub === "glass" && (
+            <Lights
+              ids={TINT_IDS}
+              of={(id) => TINTS[id]}
+              at={shopAt(look, "tint")}
+              none="Its own"
+              testId="tint"
+              onPick={(id) => pick("tint", id)}
+            />
+          )}
+          {tab === "driver" && bits("who", WHO_IDS, (id) => WHOS[id])}
+          {sub === "trail" && (
             <Tiles>
               {TRAIL_IDS.map((id) => (
                 <li key={id}>
@@ -367,7 +667,7 @@ export default function Garage({
               ))}
             </Tiles>
           )}
-          {tab === "horn" && (
+          {sub === "horn" && (
             <ul className="grid grid-cols-2 gap-2.5">
               {HORN_IDS.map((id) => (
                 <li key={id}>
