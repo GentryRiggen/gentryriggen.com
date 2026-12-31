@@ -525,29 +525,6 @@ const endsign = fun((s) => {
   s.add(arrow.clone(), 0x12343b, [-0.45, 8.6, 0]);
 });
 
-/** What lies about to be picked up, up here. */
-const nibble = fun((s) => {
-  s.add(
-    flat(
-      [
-        [-1.3, -0.9],
-        [1.3, -0.9],
-        [1.3, 0.9],
-        [-1.3, -0.3],
-      ],
-      1.7,
-      0.12
-    ).rotateY(-Math.PI / 2),
-    CHEESE
-  );
-  for (const z of [-0.9, 0.9])
-    s.add(crisp(drum(0.32, 0.32, 0.08, 9)), PIT, [0.5, -0.1, z], 1, [
-      Math.PI / 2,
-      0,
-      0,
-    ]);
-});
-
 function littleMoon(into: Extra["into"], ball: Thing): LandExtra {
   const map = moonSkin();
   const m = new MeshStandardMaterial({
@@ -582,7 +559,6 @@ export const moonLook: LandLook = {
   ramps: [0xf2571a, 0xfff3dc],
   gnome: mooner,
   stuff: { sleeper: "dull" },
-  pearl: nibble,
   models: {
     mooner,
     rock: boulder(3),

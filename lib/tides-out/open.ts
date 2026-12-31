@@ -79,12 +79,6 @@ export interface Hoop {
   z: number;
   yaw: number;
 }
-export interface Board {
-  sea: SeaId;
-  x: number;
-  z: number;
-  yaw: number;
-}
 export interface OpenBits {
   rides: readonly Ride[];
   tramps: readonly Tramp[];
@@ -93,7 +87,6 @@ export interface OpenBits {
   hoops: readonly Hoop[];
   /** Mystery boxes turn up at some of these. */
   spots: readonly { x: number; z: number }[];
-  boards: readonly Board[];
   /** A door, on its own: the way to the lands. */
   door: { x: number; z: number; yaw: number };
   /** Over the ways in, with a name on. */
@@ -105,11 +98,9 @@ export interface OpenBits {
   dock: Dock;
   /** Up here is where the map puts her down. */
   doors: Readonly<Record<RegionId, { x: number; z: number; yaw: number }>>;
-  /** The sand road (road.ts), how it lies on the ground's own grid, and
-   *  the pearls along it. */
+  /** The sand road (road.ts), and how it lies on the ground's own grid. */
   road: Road;
   roadMap: RoadMap;
-  roadPearls: readonly { x: number; z: number }[];
   /** The cars that are earned, in pieces (far/pieces.ts). */
   pieces: readonly PiecePut[];
 }
@@ -523,12 +514,9 @@ export function makeOpen(seed: number): World {
   const firstOf: Partial<Record<SeaId, number>> = {};
   const doors = {} as Record<RegionId, { x: number; z: number; yaw: number }>;
   const arches: OpenBits["arches"][number][] = [];
-  const boards: Board[] = [];
   for (const id of REGION_IDS) {
     if (id === "coral") {
       doors.coral = { x: HOME.x - 34, z: 0, yaw: Math.PI };
-      boards.push({ sea: "coral", x: 262, z: -48, yaw: 2.6 });
-      taken.add(262, -48, 16);
       taken.add(LAND_DOOR.x, LAND_DOOR.z, 24);
       levels.push({ x: LAND_DOOR.x, z: LAND_DOOR.z, r: 18 });
       continue;
@@ -538,11 +526,6 @@ export function makeOpen(seed: number): World {
     doors[id] = { ...door, yaw: a };
     // The way in stays open.
     taken.line(door.x, door.z, a, -60, 60, 24);
-    if (id !== "stunt" && !isFar(id)) {
-      const b = place(id, -238, 40);
-      boards.push({ sea: id, ...b, yaw: a + Math.PI });
-      taken.add(b.x, b.z, 16);
-    }
     const gate = place(id, isFar(id) ? -125 : id === "stunt" ? -205 : -246, 0);
     arches.push({ region: id, ...gate, yaw: a });
     // The sand road goes through most of them, and is level enough across.
@@ -616,7 +599,6 @@ export function makeOpen(seed: number): World {
   /** Everything worth driving to, so far. */
   const standing: { x: number; z: number }[] = [
     ...marks,
-    ...boards,
     ...rides.map((r) => r.mouth),
     LAND_DOOR,
     BOWL,
@@ -942,9 +924,6 @@ export function makeOpen(seed: number): World {
     taken.add(p.x, p.z, 9);
     return true;
   });
-  for (const b of boards)
-    funs.push({ id: "jobboard", x: b.x, z: b.z, up: 0, yaw: b.yaw });
-  for (const b of boards) levels.push({ x: b.x, z: b.z, r: 10 });
   for (const r of rides) {
     const { mouth: m } = r;
     if (r.shot) {
@@ -1039,9 +1018,6 @@ export function makeOpen(seed: number): World {
       h: 18,
       foot: land.height(LAND_DOOR.x, LAND_DOOR.z),
     });
-  for (const b of boards)
-    solids.push({ x: b.x, z: b.z, r: 3, h: 9, foot: land.height(b.x, b.z) });
-
   solids.push(...dockSolids(dock, land.height(dock.x, dock.z)));
 
   const props: PlacedProp[] = [];
@@ -1127,7 +1103,6 @@ export function makeOpen(seed: number): World {
 
   return {
     sea: SEAS.coral,
-    isCanyon: false,
     land,
     ground: land.height,
     slope: land.slope,
@@ -1158,10 +1133,8 @@ export function makeOpen(seed: number): World {
     marks: placed,
     props,
     kickers,
-    posts: [],
     secrets,
     home: { x: HOME.x - 14, z: HOME.z, r: 34 },
-    pool: null,
     start: { x: HOME.x - 34, z: HOME.z, yaw: Math.PI },
     isFree,
     open: {
@@ -1171,7 +1144,6 @@ export function makeOpen(seed: number): World {
       sets,
       hoops: hang(ramps.slice(-(kickers.length + mega.length)), roll),
       spots,
-      boards,
       door: LAND_DOOR,
       arches,
       pools: placed
@@ -1182,7 +1154,6 @@ export function makeOpen(seed: number): World {
       dock,
       road,
       roadMap,
-      roadPearls: onRoad.pearls,
       pieces: hidePieces(placed, roll, isFree),
     },
   };
@@ -1190,7 +1161,7 @@ export function makeOpen(seed: number): World {
 
 /**
  * What lies on the road, somewhere else every time: loose ramps in line with
- * it, pads that push the way it goes, rows of pearls. A ramp or a pad is for
+ * it, and pads that push the way it goes. A ramp or a pad is for
  * whoever drives the way it points, and lies in their right-hand lane.
  */
 function roadThings(
@@ -1204,7 +1175,6 @@ function roadThings(
 ) {
   const ramps: { x: number; z: number; yaw: number }[] = [];
   const pads: Pad[] = [];
-  const pearls: { x: number; z: number }[] = [];
   const lane = (w: (typeof road.ways)[number], i: number, dir: number) => {
     const p = wayAt(w, i);
     const yaw = dir > 0 ? p.yaw : p.yaw + Math.PI;
@@ -1316,25 +1286,7 @@ function roadThings(
     if (!apart(pads, 140)(at) || !apart(jumps, 90)(at)) continue;
     if (isFree(at.x, at.z, 8)) pads.push(at);
   }
-  // Pearls in a row down the middle of a lane, round the bends too.
-  const rows: { x: number; z: number }[] = [];
-  for (const [k, i] of spots) {
-    if (rows.length >= 28) break;
-    const w = road.ways[k];
-    if (!w.isLoop && i + 14 >= w.n) continue;
-    const first = wayAt(w, i);
-    if (!apart(rows, 200)(first) || !apart(jumps, 40)(first)) continue;
-    rows.push(first);
-    const side = roll() < 0.5 ? 1 : -1;
-    for (let q = 0; q < 6; q += 1) {
-      const p = lane(w, i + q * 2, side);
-      pearls.push({
-        x: p.x + Math.sin(p.yaw) * (LANE - 4.5),
-        z: p.z - Math.cos(p.yaw) * (LANE - 4.5),
-      });
-    }
-  }
-  return { ramps, pads, pearls };
+  return { ramps, pads };
 }
 
 /** Never in the same place twice, but always by what the clue says. */

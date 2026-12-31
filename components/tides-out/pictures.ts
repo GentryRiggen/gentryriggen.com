@@ -16,12 +16,7 @@ import {
   STRIPE_IDS,
   TYRE_IDS,
 } from "@/lib/tides-out/custom";
-import {
-  SEA_IDS,
-  SECRET_IDS,
-  type SeaId,
-  type SecretId,
-} from "@/lib/tides-out/ids";
+import { SECRET_IDS, type SecretId } from "@/lib/tides-out/ids";
 import { WONK_IDS, type WonkId } from "@/lib/tides-out/wonk";
 import { REAL_CARS } from "@/lib/tides-out/looks";
 
@@ -52,7 +47,6 @@ const SHOP_BITS: ReadonlySet<string> = new Set([
   ),
   ...["ducktail", "gtwing", "dragwing"].map((id) => `back-${id}`),
 ]);
-export const seaPicture = (id: SeaId) => `${DIR}/sea-${id}.webp`;
 export const secretPicture = (id: SecretId) => `${DIR}/lost-${id}.webp`;
 /** The lands that are open: each has its picture. */
 export const LAND_PICTURES = [
@@ -105,7 +99,6 @@ export const bitPicture = (kind: BitKind, id: string): string =>
     : `${isReal(kind, id) ? DIR4 : IN_SHOP.has(kind) || SHOP_BITS.has(`${kind}-${id}`) ? DIR5 : DIR2}/${kind}-${id}.webp`;
 
 export const ALL_PICTURES: readonly string[] = [
-  ...SEA_IDS.map(seaPicture),
   ...SECRET_IDS.map(secretPicture),
   MAP_PICTURE,
   ...LAND_PICTURES.map(landPicture),

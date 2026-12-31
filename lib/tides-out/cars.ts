@@ -215,7 +215,6 @@ export const FUN_IDS = [
   "lanes",
   "goal",
   "sign",
-  "jobboard",
   "ufo",
   "arch",
 ] as const;

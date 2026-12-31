@@ -1,7 +1,7 @@
 /**
  * Contact sheets of Tide's Out's models, in low sun on wet sand:
  *
- *   node scripts/tides-out-model-shots.mjs out.png landmark:temple item:pearl
+ *   node scripts/tides-out-model-shots.mjs out.png landmark:temple item:coin
  *   node scripts/tides-out-model-shots.mjs out.png prop            (all of them)
  *
  * --solids draws the footprint over a landmark, --views 1 only the first view

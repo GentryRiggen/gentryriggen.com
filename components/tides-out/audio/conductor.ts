@@ -6,7 +6,6 @@ import {
   pickup,
   type Song,
   swingOf,
-  type Tag,
   tagBars,
   tagTempo,
   tempoOf,
@@ -31,7 +30,7 @@ export const LAND_S = 0.03;
 const barSeconds = (bpm: number) => 240 / bpm;
 
 /** Moods the drummer rolls into. */
-const BIG: readonly Mood[] = ["job", "hurry", "drain"];
+const BIG: readonly Mood[] = ["level", "drain"];
 
 interface Playing {
   sea: SeaId;
@@ -40,11 +39,11 @@ interface Playing {
 
 export interface Conductor {
   music: (mood: Mood, sea: SeaId, now: number) => void;
-  tag: (kind: Tag, sea: SeaId, now: number) => void;
+  tag: (sea: SeaId, now: number) => void;
   /** Everything due before `until`, in order. */
   take: (now: number, until: number) => Cue[];
   /** What is playing: null at rest. */
-  state: () => { sea: SeaId; song: Song | Tag; bar: number } | null;
+  state: () => { sea: SeaId; song: Song | "win"; bar: number } | null;
 }
 
 export function createConductor(): Conductor {
@@ -58,7 +57,7 @@ export function createConductor(): Conductor {
   let barAt = 0;
   let barLength = 1;
   /** Bars of a tag still to come. */
-  let tag: { kind: Tag; sea: SeaId; bars: Note[][]; at: number } | null = null;
+  let tag: { sea: SeaId; bars: Note[][]; at: number } | null = null;
   let isLanding = false;
   let queue: Cue[] = [];
 
@@ -90,7 +89,7 @@ export function createConductor(): Conductor {
         tag = null;
         return;
       }
-      const bpm = tagTempo(tag.sea, tag.kind);
+      const bpm = tagTempo(tag.sea);
       lay(notes, barAt, bpm, 0);
       tag.at += 1;
       barLength = barSeconds(bpm);
@@ -103,10 +102,7 @@ export function createConductor(): Conductor {
       return;
     }
     if (next) {
-      const isSameSong =
-        now_?.sea === next.sea &&
-        [now_.song, next.song].every((s) => s === "job" || s === "hurry");
-      if (!isSameSong) bar = 0;
+      bar = 0;
       now_ = next;
       next = null;
     }
@@ -154,13 +150,13 @@ export function createConductor(): Conductor {
         lay(pickup(), barAt - barLength, 240 / barLength, 0);
       }
     },
-    tag(kind, sea, now) {
+    tag(sea, now) {
       wish = null;
       now_ = null;
       next = null;
       isStopping = false;
       isLanding = false;
-      tag = { kind, sea, bars: tagBars(sea, kind), at: 0 };
+      tag = { sea, bars: tagBars(sea), at: 0 };
       land(now + LAND_S, 0.06);
     },
     take(now, until) {
@@ -175,7 +171,7 @@ export function createConductor(): Conductor {
         .filter((cue) => cue.type === "cut" || cue.time >= now - 0.12);
     },
     state() {
-      if (tag) return { sea: tag.sea, song: tag.kind, bar: tag.at };
+      if (tag) return { sea: tag.sea, song: "win", bar: tag.at };
       return now_ && { ...now_, bar };
     },
   };

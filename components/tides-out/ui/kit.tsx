@@ -62,29 +62,6 @@ export function Push({
   );
 }
 
-export function Pearl({ className = "size-6" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <circle
-        cx="12"
-        cy="12"
-        r="10"
-        fill="#fdf4ea"
-        stroke="#12343b"
-        strokeWidth="2.4"
-      />
-      <path
-        d="M5.5 14a7 7 0 0 0 12 2.5"
-        fill="none"
-        stroke="#e9b9b0"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <circle cx="9" cy="8.6" r="2.3" fill="#fff" />
-    </svg>
-  );
-}
-
 const STAR =
   "M12 1.6l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.7l-6.4 3.5L7 14.1l-5.3-5 7.2-.9z";
 export function Star({
@@ -106,30 +83,18 @@ export function Star({
     </svg>
   );
 }
-export function Stars({ n, className }: { n: number; className?: string }) {
-  return (
-    <span className="inline-flex" role="img" aria-label={`${n} of 3 stars`}>
-      {[1, 2, 3].map((i) => (
-        <Star key={i} isOn={i <= n} className={className} />
-      ))}
-    </span>
-  );
-}
-
-/** A race number. */
+/** A number, as on a racing car. */
 export function Roundel({
   n,
-  isDone = false,
   className = "size-14 text-3xl",
 }: {
   n: number;
-  isDone?: boolean;
   className?: string;
 }) {
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full border-[5px] ${isDone ? "border-[#0b8f8a]" : "border-[#f2571a]"} bg-[#fffaf0] text-[#12343b] outline outline-[3px] outline-[#12343b] ${DISPLAY} ${className}`}
+      className={`grid shrink-0 place-items-center rounded-full border-[5px] border-[#f2571a] bg-[#fffaf0] text-[#12343b] outline outline-[3px] outline-[#12343b] ${DISPLAY} ${className}`}
     >
       {n}
     </span>

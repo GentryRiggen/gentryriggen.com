@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { HORN_IDS } from "@/lib/tides-out/cars";
 import { SOUND_IDS } from "../effects";
 import { another } from "../kit";
@@ -26,6 +28,19 @@ function loudest(id: SoundId, n: number): number {
     top = Math.max(top, hearing(id, n).loud);
   return top;
 }
+
+/** A world names its noises as plain words: one nobody made would throw. */
+it("has every noise the worlds ask for", () => {
+  const dir = join(process.cwd(), "lib/tides-out/lands");
+  const asked = readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".ts") && !file.includes("__tests__"))
+    .flatMap((file) => [
+      ...readFileSync(join(dir, file), "utf8").matchAll(/noise\(\s*"([^"]+)"/g),
+    ])
+    .map((found) => found[1]);
+  expect(asked.length).toBeGreaterThan(10);
+  expect(asked.filter((id) => !SOUND_IDS.includes(id as SoundId))).toEqual([]);
+});
 
 describe("the open world's sounds", () => {
   beforeEach(() => void sameLuck(7));

@@ -29,7 +29,7 @@ export interface Stats {
   drag: number;
   /** Off a ramp, times as high. */
   spring: number;
-  /** How far pearls come to her from. */
+  /** How far gold comes to her from. */
   reach: number;
   /** How quick she answers the wheel: 1 is darting about. */
   steer?: number;

@@ -2,14 +2,12 @@
 
 import {
   HelpCircle,
-  List,
   Map as MapIcon,
   Rocket,
   type LucideIcon,
 } from "lucide-react";
-import type { JobId } from "@/lib/tides-out/ids";
 import type { LevelId, PlaceId } from "@/lib/tides-out/lands";
-import { starsOf, type Progress } from "@/lib/tides-out/progress";
+import type { Progress } from "@/lib/tides-out/progress";
 import { PIECES, piecesOf, type PiecesGot } from "@/lib/tides-out/far/pieces";
 import { FAR, type FarId } from "@/lib/tides-out/far/places";
 import {
@@ -23,18 +21,16 @@ import { SECRET_IDS } from "@/lib/tides-out/ids";
 import { MAP_PICTURE } from "../pictures";
 import RoadLines from "./RoadLines";
 import MapMarks, { type MapMark } from "../titanic/MapMarks";
-import JobList from "./JobList";
 import { DISPLAY, FOCUS, Star } from "./kit";
 import LandRoad from "./LandRoad";
 import LostThings from "./LostThings";
 import { PieceDots } from "./PieceChip";
 import Sheet from "./Sheet";
 
-export type AtlasPage = "lands" | "map" | "jobs" | "lost";
+export type AtlasPage = "lands" | "map" | "lost";
 const TABS: readonly { id: AtlasPage; name: string; Icon: LucideIcon }[] = [
   { id: "lands", name: "Worlds", Icon: Rocket },
   { id: "map", name: "Map", Icon: MapIcon },
-  { id: "jobs", name: "Jobs", Icon: List },
   { id: "lost", name: "Lost things", Icon: HelpCircle },
 ];
 
@@ -73,7 +69,6 @@ interface AtlasProps {
   titanic: MapMark | null;
   onPage: (page: AtlasPage) => void;
   onTravel: (region: RegionId) => void;
-  onJob: (id: JobId) => void;
   onHome: () => void;
   onLand: (id: PlaceId) => void;
   onLevel: (id: LevelId) => void;
@@ -81,7 +76,7 @@ interface AtlasProps {
   onClose: () => void;
 }
 
-/** The whole sea bed: go anywhere, take a job, or look what's lost. */
+/** The whole sea bed: go anywhere, or look what's lost. */
 export default function Atlas({
   page,
   progress,
@@ -91,7 +86,6 @@ export default function Atlas({
   titanic,
   onPage,
   onTravel,
-  onJob,
   onHome,
   onLand,
   onLevel,
@@ -107,12 +101,7 @@ export default function Atlas({
       onClose={onClose}
       isStill={page === "map"}
       aside={
-        page === "jobs" ? (
-          <span className="flex items-center gap-1 text-2xl font-extrabold tabular-nums">
-            <Star isOn className="size-8" />
-            {starsOf(progress)}
-          </span>
-        ) : page === "lost" ? (
+        page === "lost" ? (
           <span className="text-2xl font-extrabold tabular-nums">
             {progress.secrets.length}/{SECRET_IDS.length}
           </span>
@@ -208,9 +197,6 @@ export default function Atlas({
             ))}
           </div>
         </div>
-      )}
-      {page === "jobs" && (
-        <JobList region={region} progress={progress} onPick={onJob} />
       )}
       {page === "lost" && (
         <LostThings region={region} progress={progress} onSay={onSay} />

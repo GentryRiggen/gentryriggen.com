@@ -1,11 +1,4 @@
-import {
-  JOB_IDS,
-  SEA_JOBS,
-  SEA_SECRETS,
-  type JobId,
-  type SeaId,
-  type SecretId,
-} from "./ids";
+import { JOB_IDS, type JobId, type SeaId, type SecretId } from "./ids";
 import type { CarId } from "./cars";
 import type { LevelId } from "./lands/types";
 import { lookOf, statsFor, TUNE_START, type CarLook, type Tune } from "./looks";
@@ -18,10 +11,15 @@ import { joinMending, NEW_MENDING, type Mending } from "./titanic/mending";
  * tabs or two devices join without losing anything (`joinProgress`).
  */
 export interface Progress {
-  /** Pearls ever picked up. */
+  /**
+   * From before 4.0, when there were pearls to pick up and thirty jobs with
+   * stars: how many ever, the stars, and the best goes (`isBetter`). Nothing
+   * shows them or adds to them any more, but they are kept and joined as they
+   * always were: a child who has them loses nothing, and an older build on
+   * another device still finds them.
+   */
   earned: number;
   stars: Partial<Record<JobId, number>>;
-  /** The best go at a job, in its own measure (`isBetter`). */
   best: Partial<Record<JobId, number>>;
   secrets: readonly SecretId[];
   /** Seas whose plug has been pulled. */
@@ -90,53 +88,11 @@ export const newProgress = (): Progress => ({
 
 export const starsOf = (p: Progress): number =>
   JOB_IDS.reduce((n, id) => n + (p.stars[id] ?? 0), 0);
-export const starsIn = (p: Progress, sea: SeaId): number =>
-  SEA_JOBS[sea].reduce(
-    (n, kind) => n + (p.stars[`${sea}-${kind}` as JobId] ?? 0),
-    0
-  );
-export const secretsIn = (p: Progress, sea: SeaId): number =>
-  SEA_SECRETS[sea].filter((id) => p.secrets.includes(id)).length;
-
 /** Races, hunts and chases are times: less is better. */
 export const isLessBetter = (id: JobId): boolean =>
   id.endsWith("-race") || id.endsWith("-hunt") || id.endsWith("-chase");
 export const isBetter = (id: JobId, a: number, b: number | undefined) =>
   b === undefined || (isLessBetter(id) ? a < b : a > b);
-
-export interface JobEnd {
-  id: JobId;
-  stars: number;
-  /** In the job's own measure; null when a time was never set. */
-  score: number | null;
-  pearls: number;
-}
-
-/** Pearls for stars never had before. */
-export const STAR_PEARLS = 15;
-
-export function finishJob(
-  p: Progress,
-  end: JobEnd
-): {
-  progress: Progress;
-  newStars: number;
-  isBest: boolean;
-  bonus: number;
-} {
-  const had = p.stars[end.id] ?? 0;
-  const newStars = Math.max(0, end.stars - had);
-  const isBest =
-    end.score !== null && isBetter(end.id, end.score, p.best[end.id]);
-  const bonus = newStars * STAR_PEARLS;
-  const progress: Progress = {
-    ...p,
-    earned: p.earned + Math.max(0, end.pearls) + bonus,
-    stars: newStars ? { ...p.stars, [end.id]: end.stars } : p.stars,
-    best: isBest ? { ...p.best, [end.id]: end.score! } : p.best,
-  };
-  return { progress, newStars, isBest, bonus };
-}
 
 const joinMost = <K extends string>(
   a: Partial<Record<K, number>>,

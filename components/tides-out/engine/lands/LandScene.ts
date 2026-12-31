@@ -78,10 +78,8 @@ const CHEER = 26;
 export class LandScene implements Scenery {
   readonly scene = new Scene();
   readonly mood: Mood;
-  isAfloat = false;
   size = 1;
   whirl = 0;
-  goal: Vector3 | null = null;
   /** Her, once the engine has said. */
   car: LandCar | null = null;
   private readonly at = new Vector3();
@@ -92,7 +90,6 @@ export class LandScene implements Scenery {
   private readonly crowds: Crowd[] = [];
   private readonly movers = new Map<string, Shoal[]>();
   private readonly toys = new Map<ToyId, Shoal>();
-  private readonly pearls: Shoal[];
   private readonly patch: Shoal;
   private readonly flag: FlagView | null = null;
   private readonly gold: Group;
@@ -228,20 +225,6 @@ export class LandScene implements Scenery {
           this.toys.set(toy, shoal);
           this.keep(shoal.mesh);
         }
-    const pearl = look.pearl
-      ? (stock.get(`${id}-pearl`, look.pearl) as LandModel)
-      : stock.get("pearl", buildItem.pearl);
-    this.pearls = isLand
-      ? [
-          new Shoal(
-            pearl.body,
-            look.pearl ? stock.satin : stock.shiny,
-            80
-          ).into(scene),
-        ]
-      : [];
-    for (const p of this.pearls) this.keep(p.mesh);
-
     this.patch = new Shoal(
       this.keep(new PlaneGeometry(13.5, 10).rotateX(-Math.PI / 2)),
       this.keep(patchMaterial()),
@@ -515,7 +498,6 @@ export class LandScene implements Scenery {
     this.lightUp(lands);
     this.extra?.setLands?.(lands);
   }
-  setStars(): void {}
   cut(): void {}
 
   update(dt: number, t: number, s: Session, eye: Vector3, way: Vector3): void {
@@ -581,15 +563,6 @@ export class LandScene implements Scenery {
     for (const set of s.play?.sets ?? [])
       for (const o of set.toys) this.toys.get(o.id)?.putQ(o.x, o.y, o.z, o.q);
     for (const m of this.toys.values()) m.done();
-    for (const m of this.pearls) {
-      m.start();
-      s.items.forEach((it, i) => {
-        if (!it.isGot)
-          m.put(it.x, it.y + 0.45 * Math.sin(t * 2.4 + i), it.z, t + i);
-      });
-      m.done();
-    }
-
     const { flag, gnome } = q;
     if (this.flag) {
       this.flag.root.visible = !!flag?.isShown;

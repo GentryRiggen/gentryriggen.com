@@ -2,8 +2,6 @@ import {
   ball,
   beam,
   blob,
-  block,
-  CHROME,
   crisp,
   drum,
   GOLD,
@@ -21,7 +19,7 @@ import {
 } from "../models/kit";
 import { button, fun, mould, slab, soft, starShape, wedge } from "./bits";
 
-/** What the car stops for: boxes, boards, signs and visitors. */
+/** What the car stops for: boxes, signs and visitors. */
 
 const [CORAL, TEAL, CREAM, INK] = [0xf0573f, 0x149aa4, 0xfff4e0, 0x23262e];
 const WOOD = patchy(0x7d5230, 0xa3713f, 1.6, 0.35);
@@ -170,180 +168,6 @@ export const sign = fun(
     );
   },
   { cell: 0.4, grain: 0.16 }
-);
-
-export const jobboard = fun(
-  (s, glow) => {
-    const Z = 4.35;
-    for (const z of [-1, 1]) {
-      s.add(soft(0.9, 9.4, 0.9, 0.18), DARK, [0, 4.7, z * Z]);
-      s.add(soft(1.5, 0.9, 1.5, 0.25), 0x8d8577, [0, 0.4, z * Z]);
-      s.strut([0, 7.6, z * (Z - 0.3)], [0, 9.2, z * (Z - 1.8)], 0.4, 0.4, WOOD);
-    }
-    s.add(heap(1.9, 4.4, 0.4, 5, 14), 0xc9a06a);
-    // The cork, in a wide wooden frame.
-    s.add(
-      block(0.4, 5.9, 8, 0.1),
-      patchy(0xb98046, 0xcf9a5e, 0.7, 0.4),
-      [0, 5.2, 0]
-    );
-    for (const y of [2.1, 8.2])
-      s.add(soft(0.95, 0.62, 8.5, 0.16), WOOD, [0, y, 0]);
-    // Its roof, two rows of shingles a side.
-    for (const x of [-1, 1])
-      for (let k = 0; k < 2; k += 1)
-        for (let i = 0; i < 7; i += 1)
-          s.add(
-            block(1.5, 0.26, 1.37, 0.24),
-            [0xd9482f, 0xc23d28, 0xe5563b][(i * 2 + k + (x > 0 ? 1 : 0)) % 3],
-            [
-              x * (1.62 - k * 1.08),
-              9.32 + k * 0.72 + (i % 2) * 0.03,
-              (i - 3) * 1.42,
-            ],
-            1,
-            [0, 0, x * -0.6]
-          );
-    s.add(beam(0.5, 0.42, 10, { worn: 0.3 }), WOOD, [0, 10.5, 0]);
-    // What wants doing: a paper each, pinned a bit crooked.
-    const paper = (
-      z: number,
-      y: number,
-      w: number,
-      h: number,
-      turn: number,
-      hex: number,
-      draw: () => void
-    ) =>
-      s.within([0.24, y, z], [turn, 0, 0], () => {
-        s.add(
-          slab(
-            [
-              [-w / 2, -h / 2],
-              [w / 2, -h / 2],
-              [w / 2, h / 2],
-              [-w / 2, h / 2],
-            ],
-            0.09,
-            0
-          ),
-          hex
-        );
-        s.add(ball(7, 5), 0xe02f2a, [0.14, h / 2 - 0.24, 0], 0.18);
-        s.within([0.08, -0.12, 0], [0, 0, 0], draw);
-      });
-    const flat = (
-      shape: Parameters<typeof slab>[0],
-      hex: number,
-      y = 0,
-      z = 0
-    ) => s.add(slab(shape, 0.09, 0), hex, [0, y, z]);
-    paper(-2.5, 6.6, 2.1, 2.3, 0.07, CREAM, () =>
-      flat(starShape(0.78), 0xf2a913)
-    );
-    paper(0.1, 6.5, 2.2, 2.5, -0.04, 0xfde9b0, () => {
-      // A fish.
-      flat(
-        [
-          [-0.75, 0],
-          [-0.2, 0.48],
-          [0.4, 0.12],
-          [0.8, 0.46],
-          [0.8, -0.46],
-          [0.4, -0.12],
-          [-0.2, -0.48],
-        ],
-        0x1f7fc4
-      );
-      s.add(button(0.09, 0.07, 6), INK, [0.03, 0.12, 0.36], 1, [
-        0,
-        0,
-        -Math.PI / 2,
-      ]);
-    });
-    paper(2.6, 6.7, 1.9, 2.1, -0.1, 0xcdeee9, () => {
-      // Treasure is here.
-      for (const t of [-1, 1])
-        s.add(beam(0.09, 0.28, 1.5), 0xd4231f, [0, 0, 0], 1, [
-          (t * Math.PI) / 4,
-          0,
-          0,
-        ]);
-    });
-    paper(-2.6, 3.9, 1.9, 2.1, -0.08, 0xffd9cf, () => {
-      // A car, going fast.
-      flat(
-        [
-          [-0.8, -0.3],
-          [0.8, -0.3],
-          [0.8, 0.05],
-          [0.45, 0.1],
-          [0.2, 0.45],
-          [-0.35, 0.45],
-          [-0.55, 0.08],
-          [-0.8, 0.02],
-        ],
-        0x2c9a57
-      );
-      for (const z of [-0.42, 0.42])
-        s.add(button(0.23, 0.1, 9), INK, [0.02, -0.34, z], 1, [
-          0,
-          0,
-          -Math.PI / 2,
-        ]);
-    });
-    paper(-0.2, 3.7, 1.8, 1.9, 0.09, CREAM, () => {
-      for (const z of [-0.5, 0, 0.5]) flat(starShape(0.27), 0xf2a913, 0.1, z);
-      s.add(beam(0.08, 0.1, 1.2), 0xa7a08f, [0, -0.4, 0]);
-    });
-    paper(2.3, 3.9, 2.2, 2.3, 0.03, 0xfde9b0, () => {
-      // A crown.
-      flat(
-        [
-          [-0.75, -0.45],
-          [0.75, -0.45],
-          [0.85, 0.5],
-          [0.4, 0.05],
-          [0, 0.65],
-          [-0.4, 0.05],
-          [-0.85, 0.5],
-        ],
-        0xe39a12
-      );
-    });
-    // A lantern to read by.
-    s.strut([0, 8.5, Z], [0, 8.5, Z + 1.3], 0.2, 0.2, INK);
-    s.add(drum(0.42, 0.2, 0.3, 8), INK, [0, 8.1, Z + 1.1]);
-    s.add(drum(0.4, 0.4, 0.16, 8), INK, [0, 7.1, Z + 1.1]);
-    glow.add(drum(0.3, 0.36, 0.8, 8), 0xffd98a, [0, 7.56, Z + 1.1]);
-    // The back of it: braced, and starred.
-    for (const a of [-1, 1])
-      s.strut(
-        [-0.36, 2.6, a * 3.8],
-        [-0.36, 7.8, a * -3.8],
-        0.6,
-        0.24,
-        a > 0 ? WOOD : DARK
-      );
-    s.add(slab(starShape(1.7), 0.34, 0.1), 0xf2a913, [-0.55, 5.2, 0]);
-    // The flag on top.
-    s.add(drum(0.13, 0.11, 2.2, 6), CHROME, [0, 11.3, -Z]);
-    s.add(ball(7, 5), GOLD, [0, 12.45, -Z], 0.24);
-    s.add(
-      sheet(
-        (u, v) => [
-          0.24 * Math.sin(u * 6),
-          11 + v * 1.25 + 0.12 * Math.sin(u * 5),
-          -Z + 0.1 + u * 2.4,
-        ],
-        8,
-        2,
-        { thick: 0.09, angle: 1.2 }
-      ),
-      TEAL
-    );
-  },
-  { cell: 0.4, grain: 0.12 }
 );
 
 export const ufo = fun(

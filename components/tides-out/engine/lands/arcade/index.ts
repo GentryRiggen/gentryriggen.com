@@ -319,13 +319,6 @@ function extra(o: Extra): LandExtra {
   };
 }
 
-/** What is dropped on the floor in here: loose change. */
-const change = blocks((b) => {
-  for (let y = 0; y <= 4; y += 1)
-    for (let z = -2; z <= 2; z += 1)
-      if (Math.hypot(y - 2, z) < 2.4)
-        b.box([0, y, z], [0, y, z], y === 2 && z === 0 ? 0xfff0b0 : 0xffd030);
-}, 0.62);
 /** A crate: a block that has not been bumped yet. */
 const crate = blocks((b) => {
   b.box([-2, 0, -2], [2, 4, 2], 0xff8a3a);
@@ -346,10 +339,6 @@ export const arcadeLook: LandLook = {
   ramps: [0xff3d9a, 0x2a1f6a],
   gnome: smallgnome,
   stuff: { bouncer0: "shiny", bouncer1: "shiny" },
-  pearl: () => {
-    const q = change();
-    return { body: q.body.translate(0, -1.5, 0) };
-  },
   toys: {
     crate: () => {
       const q = crate();

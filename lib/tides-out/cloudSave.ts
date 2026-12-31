@@ -1,7 +1,7 @@
 /**
  * Tide's Out in the site's account (lib/account): the one save key, read
  * through the game's own load. Two devices that both played are joined the
- * way two tabs are (`joinProgress`), so a star had on either stays had. Pure.
+ * way two tabs are (`joinProgress`), so a flag won on either stays won. Pure.
  */
 import type { Bundle, CloudGame } from "@/lib/account/cloudGame";
 import { buildOf } from "@/lib/account/cloudSave";
@@ -17,7 +17,8 @@ function progressIn(bundle: Bundle): Progress | null {
   return text === undefined ? newProgress() : parseSave(text);
 }
 
-/** Stars, pearls, secrets, somersaults, rivets and pieces: it only grows. */
+/** Secrets, flags, somersaults, rivets and pieces, and the stars and pearls
+ *  from before 4.0: it only grows. */
 function progressOf(bundle: Bundle): number {
   const p = progressIn(bundle);
   return p

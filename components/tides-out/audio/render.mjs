@@ -36,7 +36,7 @@ const outDir = resolve(
 
 const SEAS = ["coral", "wrecks", "smokers", "ice", "trench"];
 const SOUNDS =
-  "heave pop gulp burp splash bigsplash pearl gold chest jump land bigland bump flip trick combo botch turbo empty honk ping echo dig found fish tip gate wronggate count go thief caught horn wave float geyser ice tick win nearly star buy nope tap open".split(
+  "heave pop gulp burp splash bigsplash pearl gold jump land bigland bump flip trick combo botch turbo empty honk ping echo dig found horn geyser ice tick win star buy nope tap open".split(
     " "
   );
 /** In the order of HORN_IDS (lib/tides-out/cars.ts). */
@@ -65,9 +65,9 @@ for (const id of KITCHEN)
 for (const sea of SEAS) {
   SCENES[`theme-${sea}`] = {
     seconds: 44,
-    events: [[0.05, "music", "job", sea]],
+    events: [[0.05, "music", "level", sea]],
   };
-  for (const mood of ["title", "free", "hurry", "garage"])
+  for (const mood of ["title", "free", "garage"])
     SCENES[`${mood}-${sea}`] = {
       seconds: 30,
       events: [[0.05, "music", mood, sea]],
@@ -78,22 +78,14 @@ for (const sea of SEAS) {
       [0.05, "music", "title", sea],
       [6, "music", "drain", sea],
       [17, "music", "free", sea],
-      [24, "music", "job", sea],
-      [34, "music", "hurry", sea],
-      [41, "tag", "win"],
+      [24, "music", "level", sea],
+      [41, "tag"],
     ],
   };
   // Once through the whole song.
   SCENES[`full-${sea}`] = {
     seconds: 130,
-    events: [[0.05, "music", "job", sea]],
-  };
-  SCENES[`nearly-${sea}`] = {
-    seconds: 12,
-    events: [
-      [0.05, "music", "job", sea],
-      [5, "tag", "nearly"],
-    ],
+    events: [[0.05, "music", "level", sea]],
   };
 }
 for (const id of SOUNDS)
@@ -207,11 +199,11 @@ SCENES["sea"] = {
     [7, "sea", 0],
   ],
 };
-// What a job really sounds like: band, motor, sea and all the noises at once.
+// What a level really sounds like: band, motor, sea and all the noises at once.
 SCENES["play-coral"] = {
   seconds: 30,
   events: [
-    [0.05, "music", "job", "coral"],
+    [0.05, "music", "level", "coral"],
     ...drive(1),
     ...drive(2).map(([t, ...rest]) => [t + 18.2, ...rest]),
     ...[2.4, 2.7, 3, 3.3, 3.6].map((t, i) => [t, "play", "pearl", i]),
@@ -258,7 +250,6 @@ const reel = [];
     ["splash", 0.8],
     ["bigsplash", 2],
     ["gold", 1],
-    ["chest", 1.7],
     ["bump", 0.6],
     ["combo", 1.5],
     ["botch", 1.6],
@@ -268,25 +259,12 @@ const reel = [];
     ["echo", 1.2],
     ["dig", 0.9],
     ["found", 1.5],
-    ["fish", 0.9],
-    ["tip", 1.5],
-    ["gate", 0.8],
-    ["wronggate", 0.8],
-    ["count", 0.7],
-    ["count", 0.7],
-    ["count", 0.7],
-    ["go", 1.1],
-    ["thief", 1.2],
-    ["caught", 1.2],
     ["horn", 2.6],
-    ["wave", 3.4],
-    ["float", 2.1],
     ["geyser", 1.9],
     ["ice", 1],
     ["tick", 0.5],
     ["tick", 0.5],
     ["win", 2.3],
-    ["nearly", 1.4],
     ["star", 0.8],
     ["star", 0.8],
     ["star", 1.2],

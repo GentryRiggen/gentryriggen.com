@@ -7,7 +7,7 @@ import { middleOf, roundOf, VOLCANO, type RegionId } from "./regions";
  * a way out of it into each of the five places, and round home both ways;
  * and far out a second one, with five ways between the two.
  * Always in the same place: open.ts keeps everything hard off it, evens the
- * ground along it and puts pads, ramps and pearls on it; the ground's shader
+ * ground along it and puts pads and ramps on it; the ground's shader
  * draws it from `bakeRoad`, and the maps from `ways`.
  */
 export const ROAD = {

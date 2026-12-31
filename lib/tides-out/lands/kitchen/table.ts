@@ -1,6 +1,6 @@
 import type { Drive, Pad, Spout } from "../../drive";
 import { makeGround } from "../../ground";
-import { clamp, dice, smooth, TURN, type Dice } from "../../math";
+import { clamp, smooth, TURN, type Dice } from "../../math";
 import { SEAS } from "../../seas";
 import type { Ramp, Solid } from "../../shapes";
 import type { ToyPut, ToySet } from "../../toybox";
@@ -191,7 +191,6 @@ const NO_GRID = makeGround(
 );
 
 export function lay(plan: Plan, seed: number): KitchenWorld {
-  const roll = dice(seed);
   const { boards } = plan;
   const floor = plan.floor ?? FLOOR;
   const isOn = (x: number, z: number, by = 0) =>
@@ -257,7 +256,6 @@ export function lay(plan: Plan, seed: number): KitchenWorld {
   });
   const w: KitchenWorld = {
     sea: SEAS.coral,
-    isCanyon: false,
     land: NO_GRID,
     ground,
     slope(x, z, cx, cz) {
@@ -291,10 +289,8 @@ export function lay(plan: Plan, seed: number): KitchenWorld {
     marks: [],
     props: [],
     kickers: [],
-    posts: [],
     secrets: [],
     home: { x: plan.start.x, z: plan.start.z, r: 20 },
-    pool: null,
     start: plan.start,
     isFree: (x, z, d) =>
       isOn(x, z, d + 6) &&

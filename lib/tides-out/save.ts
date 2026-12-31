@@ -1,7 +1,7 @@
 /**
  * The save, `localStorage["tides-out:v1"]`. Read with care and never thrown
  * away: anything unknown is dropped, an unreadable save is set aside under
- * its own key, and two tabs' saves are joined, so a star had stays had. A
+ * its own key, and two tabs' saves are joined, so a flag won stays won. A
  * change to its shape needs a migration here.
  */
 import { CAR_IDS, type CarId, type ColorId, type WhoId } from "./cars";

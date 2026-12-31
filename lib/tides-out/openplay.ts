@@ -15,11 +15,9 @@ import {
   type Happening,
   type HappeningId,
 } from "./happen";
-import type { SeaId } from "./ids";
 import { clamp, shuffled, TURN, turnTo, type Dice } from "./math";
 import type { OpenBits } from "./open";
 import { regionAt, type RegionId } from "./regions";
-import { frameAt } from "./rides";
 import { alongRoad, nearRoad, ROAD } from "./road";
 import type { Item } from "./session";
 import {
@@ -124,12 +122,8 @@ export interface Play {
   hoopRowT: number;
   surprise: { id: SurpriseId; t: number } | null;
   bag: SurpriseId[];
-  /** Pearls since the last present. */
-  pearls: number;
   region: RegionId;
   regionT: number;
-  atBoard: SeaId | null;
-  gotT: number;
   /** What is happening by itself just now, seconds to the next, and which. */
   happen: Happening | null;
   happenT: number;
@@ -148,12 +142,10 @@ export type PlayEvent =
   | { kind: "surprise"; id: SurpriseId; x: number; y: number; z: number }
   | { kind: "wonkbox"; id: WonkId; x: number; y: number; z: number }
   | { kind: "surpriseover"; id: SurpriseId }
-  | { kind: "present"; x: number; z: number }
   | { kind: "hoop"; n: number; x: number; y: number; z: number }
   | { kind: "bonk"; hard: number; x: number; z: number }
   | { kind: "answer"; i: number }
-  | { kind: "region"; id: RegionId }
-  | { kind: "board"; sea: SeaId };
+  | { kind: "region"; id: RegionId };
 
 // Few enough that one is something to drive over to.
 const BOXES = 20;
@@ -184,11 +176,8 @@ export function newPlay(w: World, o: OpenBits, roll: Dice): Play {
     hoopRowT: 0,
     surprise: null,
     bag: [],
-    pearls: 0,
     region: "coral",
     regionT: 0,
-    atBoard: null,
-    gotT: 0,
     ...newHappen(),
     roll,
     held: [],
@@ -307,7 +296,9 @@ export function surprise(
       down: 0,
     });
   }
-  if (id === "gold")
+  if (id === "gold") {
+    // Whatever was left of the last lot goes.
+    items.length = 0;
     for (let i = 0; i < 44; i += 1) {
       const far = 22 + 5 * i;
       const side = 11 * Math.sin(i * 0.42);
@@ -324,6 +315,7 @@ export function surprise(
         });
       }
     }
+  }
 }
 
 export function stepPlay(
@@ -353,17 +345,6 @@ export function stepPlay(
       events.push({ kind: "region", id: now });
     }
   }
-  const board = o.boards.find((b) => Math.hypot(b.x - d.x, b.z - d.z) < 9.5);
-  if (board && !d.isAir && p.atBoard !== board.sea) {
-    p.atBoard = board.sea;
-    events.push({ kind: "board", sea: board.sea });
-  } else if (
-    p.atBoard &&
-    o.boards.every(
-      (b) => b.sea !== p.atBoard || Math.hypot(b.x - d.x, b.z - d.z) > 22
-    )
-  )
-    p.atBoard = null;
 
   // ---- Hoops
   p.hoopRowT -= STEP;
@@ -418,23 +399,6 @@ export function stepPlay(
     if (p.wonkBag.length === 0) p.wonkBag = shuffled(WONK_IDS, p.roll);
     const id = p.wonkBag.pop()!;
     events.push({ kind: "wonkbox", id, x: b.x, y: d.y + 4, z: b.z });
-  }
-  if (p.pearls >= 50) {
-    p.pearls -= 50;
-    // A present, right in front of her.
-    let far = 60;
-    for (; far < 130; far += 8)
-      if (w.isFree(d.x + Math.cos(d.yaw) * far, d.z + Math.sin(d.yaw) * far, 6))
-        break;
-    const x = d.x + Math.cos(d.yaw) * far;
-    const z = d.z + Math.sin(d.yaw) * far;
-    const b = p.boxes.reduce((a, q) =>
-      Math.hypot(q.x - d.x, q.z - d.z) > Math.hypot(a.x - d.x, a.z - d.z)
-        ? q
-        : a
-    );
-    Object.assign(b, { x, z, wait: 0 });
-    events.push({ kind: "present", x, z });
   }
 
   // ---- The surprise that is on
@@ -542,19 +506,6 @@ export function stepPlay(
       continue;
     stepSet(s, pushers, w.ground, events as ToyEvent[]);
     if (s.plan.kind !== "rain" && isTired(s, d.x, d.z)) restore(s);
-  }
-
-  // ---- What was picked up lies there again, once she is well away
-  p.gotT += STEP;
-  if (p.gotT > 40) {
-    p.gotT = 0;
-    for (const it of items)
-      if (
-        it.isGot &&
-        it.home &&
-        Math.hypot(it.home.x - d.x, it.home.z - d.z) > 260
-      )
-        Object.assign(it, it.home, { isGot: false });
   }
   return events;
 }
@@ -677,23 +628,4 @@ function next(w: World, o: OpenBits, c: Cruiser, d: Drive, roll: Dice): void {
   }
   c.aim = nearby(w, d.x, d.z, roll, 40, 240);
   c.then = null;
-}
-
-/** Coins to pick up on the tracks themselves. */
-export function onRides(o: OpenBits): Item[] {
-  const items: Item[] = [];
-  for (const r of o.rides) {
-    if (r.shot) continue;
-    for (let s = 24; s < r.path.long - 10; s += 15) {
-      const f = frameAt(r.path, s);
-      items.push({
-        kind: "coin",
-        x: f.x + f.ux * 2.4,
-        y: f.y + f.uy * 2.4,
-        z: f.z + f.uz * 2.4,
-        isGot: false,
-      });
-    }
-  }
-  return items;
 }

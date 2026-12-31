@@ -134,7 +134,7 @@ describe("the game's sound", () => {
     sound.play("pop");
     sound.motor(driving);
     sound.sea(1);
-    sound.music("job", "coral");
+    sound.music("level", "coral");
     sound.tick();
     isLocked = false;
     sound.setMusicOn(false);
@@ -149,7 +149,7 @@ describe("the game's sound", () => {
     const { engine, sources } = fakeEngine();
     let isLocked = true;
     const sound = createTideSound(() => (isLocked ? null : engine));
-    sound.music("job", "coral");
+    sound.music("level", "coral");
     isLocked = false;
     sound.tick();
     expect(sources.length).toBeGreaterThan(5);
