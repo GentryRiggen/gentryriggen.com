@@ -11,6 +11,7 @@ import {
   type DataTexture,
 } from "three";
 import {
+  driftOf,
   newDrive,
   paceOf,
   roadAt,
@@ -51,6 +52,7 @@ import {
   makeSea,
 } from "@/lib/tides-out/world";
 import { AIR } from "./air";
+import { Bits, stuffOf } from "./bits";
 import { CarView } from "./car";
 import { Shoal } from "./crowd";
 import { Specks, Tracks, type Speck } from "./fx";
@@ -110,6 +112,7 @@ const PARK = { x: 306, z: 0 };
 const EYE = new Vector3();
 const AT = new Vector3();
 const WAY = new Vector3();
+const HER = new Vector3();
 const LEAN = new Vector3();
 const UP = new Vector3(0, 1, 0);
 const SPIN = new Quaternion();
@@ -117,6 +120,7 @@ const DUSTY = new Color();
 const GOLD = new Color(0xffd05a);
 const PEARL = new Color(0xfff6ec);
 const WHITE = new Color(0xf7fbfa);
+const SPARKS = [0x58c8ff, 0xffb030, 0xff5ab8].map((c) => new Color(c));
 const LEVEL = { yaw: 0, sx: 1, sy: 1, sz: 1 } as const;
 const CRUMB = new Color(0xffc52e);
 const ZED = new Color(0xbfd6ff);
@@ -162,6 +166,9 @@ export class Engine {
   private readonly rear = new PerspectiveCamera(62, 2.6, 0.5, 6000);
   private readonly stock = new Stock();
   private readonly specks = new Specks();
+  /** Steers a little by herself, round what is in the way. */
+  isHelped = true;
+  private readonly bits = new Bits();
   private readonly car = new CarView(this.stock);
   /** What she is when she isn't a car. */
   private readonly wonky = new Wonky(this.stock, this.specks, this.car);
@@ -457,6 +464,7 @@ export class Engine {
       this.wonky.group,
       this.happenings.group,
       this.specks.points,
+      this.bits.group,
       this.tracks.mesh,
       this.arrow,
       this.chain.mesh,
@@ -468,6 +476,7 @@ export class Engine {
     this.view = view;
     view.scene.add(...mine);
     this.specks.clear();
+    this.bits.clear();
     this.tracks.clear();
     this.renderer.compile(view.scene, this.camera);
   }
@@ -925,6 +934,7 @@ export class Engine {
       );
     }
     this.point(d, dt);
+    this.bits.update(dt, world.ground);
     this.specks.update(dt, (this.size.h * this.renderer.getPixelRatio()) / 2);
   }
 
@@ -959,6 +969,7 @@ export class Engine {
       this.left -= STEP;
       input.isPing = this.isPing;
       this.isPing = false;
+      s.isHelped = this.isHelped;
       if (this.isAdrift()) this.adrift();
       else events.push(...stepSession(s, input));
     }
@@ -1149,6 +1160,7 @@ export class Engine {
   private kick(d: Drive, dt: number): void {
     const pace = paceOf(d);
     if (d.isAir || d.ride || pace < 9) return;
+    this.sparks(d, dt);
     const isWet = d.depth > 0.1;
     const ice = this.view.world.ice(d.x, d.z);
     const many = isWet ? 60 : d.slide > 9 ? 70 : pace > 30 ? 26 : 9;
@@ -1172,6 +1184,54 @@ export class Engine {
       grow: isWet ? 0 : 1.3,
       color: isWet || ice > 0.5 ? WHITE : DUSTY.copy(this.view.mood.sandHigh),
     });
+  }
+
+  /** A long slide throws sparks: blue, then gold, then pink. */
+  private sparks(d: Drive, dt: number): void {
+    const n = driftOf(d);
+    if (n === 0) return;
+    const c = Math.cos(d.yaw);
+    const s = Math.sin(d.yaw);
+    for (const side of [-2.4, 2.4]) {
+      if (Math.random() > (34 + 14 * n) * dt) continue;
+      this.specks.add({
+        kind: "star",
+        x: d.x - c * 3 - s * side,
+        y: d.y + 0.7,
+        z: d.z - s * 3 + c * side,
+        vx: d.vx * 0.45 + (Math.random() - 0.5) * 16,
+        vy: 7 + 9 * Math.random(),
+        vz: d.vz * 0.45 + (Math.random() - 0.5) * 16,
+        size: 1.5 + 0.35 * n,
+        life: 0.34,
+        fall: 40,
+        color: SPARKS[n - 1],
+      });
+    }
+  }
+
+  /** To bits, and she goes on through them. */
+  private crash(e: Extract<SessionEvent, { kind: "crash" }>): void {
+    this.bits.smash(e.what, e, e.vx, e.vz);
+    const { dust } = stuffOf(e.what);
+    this.specks.burst(
+      Math.round(5 + 2 * Math.min(5, e.r)),
+      {
+        kind: "dust",
+        x: e.x,
+        y: e.y + e.r * 0.6,
+        z: e.z,
+        size: 2 + 0.9 * Math.min(4, e.r),
+        life: 0.75,
+        grow: 1,
+        color: DUSTY.set(dust),
+      },
+      9 + 2 * e.r,
+      9
+    );
+    // The big ones are felt.
+    this.shake = Math.max(this.shake, Math.min(0.6, 0.1 + 0.09 * e.r));
+    if (e.r > 3 && !this.isCalm) this.hold = 0.035;
   }
 
   private show(e: SessionEvent): void {
@@ -1227,6 +1287,24 @@ export class Engine {
           },
           14,
           8
+        );
+        break;
+      case "crash":
+        this.crash(e);
+        break;
+      case "zoom":
+        specks.burst(
+          8 + 7 * e.n,
+          {
+            kind: "star",
+            ...at,
+            size: 2 + 0.5 * e.n,
+            life: 0.5,
+            fall: 24,
+            color: SPARKS[e.n - 1],
+          },
+          20,
+          12
         );
         break;
       case "pad":
@@ -1583,6 +1661,7 @@ export class Engine {
     let fov = 50 + tall * 16;
     let quick = 9;
     let roll = 0;
+    AIR.uSee.value.w = 0;
     if (
       this.stage === "title" ||
       (this.stage === "drain" && this.stageT < 0.9)
@@ -1710,6 +1789,17 @@ export class Engine {
         fov += 11 * Math.min(1.6, pace / 60) ** 2;
         roll = -0.016 * aside;
       }
+      // On a loop the track is what she drives on: it stays whole.
+      if (!d.ride && !this.isShip && this.towing < 0.2) {
+        const { size } = this.car;
+        const mid = d.y + 2.6 * size + held;
+        AIR.uSee.value.set(d.x, mid, d.z, 3.4 + 3.2 * size);
+        const away = Math.max(
+          1,
+          cam.position.distanceTo(HER.set(d.x, d.y, d.z))
+        );
+        AIR.uSeeTo.value = clamp(1 - (7.5 * size) / away, 0, 0.8);
+      }
       quick = d.isAir ? 6 : 10;
       // A spring throws her up faster than that.
       if (s.wonk) quick += Math.min(9, Math.abs(d.vy) / 9);
@@ -1799,6 +1889,7 @@ export class Engine {
   };
   /** Puts the camera anywhere, for a picture. */
   shot(eye: readonly number[], at: readonly number[], fov = 50): void {
+    AIR.uSee.value.w = 0;
     this.camera.position.set(eye[0], eye[1], eye[2]);
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
@@ -1829,6 +1920,7 @@ export class Engine {
     this.car.dispose();
     this.stock.dispose();
     this.specks.dispose();
+    this.bits.dispose();
     this.tracks.dispose();
     this.noise.dispose();
     this.arrow.geometry.dispose();

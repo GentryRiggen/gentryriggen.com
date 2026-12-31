@@ -110,6 +110,7 @@ import {
   type LandWon,
 } from "./ui/LandCards";
 import RunHud, { viewOf, type RunView } from "./ui/RunHud";
+import { steeringHelp } from "./steeringHelp";
 import Settings from "./ui/Settings";
 import Title from "./ui/Title";
 import WonkPill from "./ui/WonkPill";
@@ -153,6 +154,7 @@ const wordsMs = (text: string) => 2600 + text.length * 60;
 export default function TidesOut() {
   const progress = useProgress();
   const isCalm = usePrefersReducedMotion();
+  const isHelped = steeringHelp.useValue();
   const { isUpdateReady, update } = useGameUpdate("tides-out", {
     saveNow: () => writeProgress(readProgress()),
     version: TIDES_OUT_VERSION,
@@ -290,6 +292,12 @@ export default function TidesOut() {
         }
         case "botch":
           yell("Oof!");
+          break;
+        case "crash":
+          if (e.n % 5 === 0) yell(`Smash ×${e.n}!`);
+          break;
+        case "zoom":
+          if (e.n === 3) yell("What a slide!");
           break;
         case "count":
           yell(String(e.n));
@@ -634,8 +642,10 @@ export default function TidesOut() {
   }, []);
 
   useEffect(() => {
-    if (engine.current) engine.current.isCalm = isCalm;
-  }, [isCalm, isReady]);
+    if (!engine.current) return;
+    engine.current.isCalm = isCalm;
+    engine.current.isHelped = isHelped;
+  }, [isCalm, isHelped, isReady]);
   useEffect(() => {
     if (progress) engine.current?.setProgress(progress);
   }, [progress, isReady]);

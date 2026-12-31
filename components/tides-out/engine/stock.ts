@@ -7,7 +7,7 @@ import {
   Vector3,
   type Material,
 } from "three";
-import { inAir, worn } from "./air";
+import { inAir, seeThrough, worn } from "./air";
 import type { Model } from "./models";
 import { SCATTER_R } from "./scatter";
 
@@ -87,6 +87,7 @@ export class Stock {
     m.onBeforeCompile = (s) => {
       worn(s, { grain, foot });
       inAir(s);
+      seeThrough(s);
     };
     m.customProgramCacheKey = () => `real-${grain}-${foot}`;
     return m;
@@ -97,7 +98,10 @@ export class Stock {
     m.onBeforeCompile = (s) => {
       s.uniforms.uCar = this.car;
       s.uniforms.uTime = this.time;
-      if (m instanceof MeshStandardMaterial) inAir(s);
+      if (m instanceof MeshStandardMaterial) {
+        inAir(s);
+        seeThrough(s);
+      }
       s.vertexShader = s.vertexShader
         .replace(
           "#include <common>",

@@ -1,6 +1,7 @@
 import { HORN_IDS, type CarId } from "@/lib/tides-out/cars";
 import { paceOf } from "@/lib/tides-out/drive";
 import type { SeaId } from "@/lib/tides-out/ids";
+import type { PropId } from "@/lib/tides-out/landmarks";
 import { CARS, type CarLook, type Tune } from "@/lib/tides-out/looks";
 import type { SurpriseId } from "@/lib/tides-out/openplay";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
@@ -23,6 +24,15 @@ const SURPRISE: Partial<Record<SurpriseId, SoundId>> = {
   ufo: "tractor",
   fireworks: "fireworks",
   swap: "swap",
+};
+
+/** What each loose thing is made of; the rest is stone. */
+const BREAKS: Partial<Record<PropId, SoundId>> = {
+  crate: "splinter",
+  barrel: "splinter",
+  iceblock: "shatter",
+  icespike: "shatter",
+  braincoral: "crumble",
 };
 
 /** Whose tune the band plays: the Stunt Park borrows Coral Bay's. */
@@ -52,6 +62,10 @@ export function sound(
       return a.play("botch");
     case "bump":
       return a.play("bump");
+    case "crash":
+      return a.play(BREAKS[e.what] ?? "crunch", e.n);
+    case "zoom":
+      return a.play("zoom", e.n);
     case "pad":
       return a.play("turbo");
     case "spout":

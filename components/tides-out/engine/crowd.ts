@@ -9,6 +9,7 @@ import {
   type Material,
   type Object3D,
 } from "three";
+import type { Loose } from "@/lib/tides-out/shapes";
 import type { Model } from "./models";
 
 export interface Place {
@@ -18,6 +19,8 @@ export interface Place {
   yaw: number;
   size: number;
   lean?: number;
+  /** What it is a picture of, if that can be smashed. */
+  of?: Loose;
 }
 
 const FAR = 430;
@@ -53,6 +56,7 @@ export class Crowd {
     far: number;
     tall: number;
     isFlat?: boolean;
+    of?: Loose;
   }[];
   private near = 0;
 
@@ -76,6 +80,7 @@ export class Crowd {
       at: new Vector3(p.x, p.y, p.z),
       r: p.size * 8,
       tall: p.size * top,
+      of: p.of,
       // Small things are left out sooner.
       far: Math.min(FAR, 130 + radius * p.size * 42) + p.size * 8,
     }));
@@ -101,7 +106,7 @@ export class Crowd {
     };
     const rest: typeof this.all = [];
     for (const o of this.all) {
-      if (o.isFlat) continue;
+      if (o.isFlat || o.of?.isGone) continue;
       V.subVectors(o.at, eye);
       const far = V.length();
       if (!isAll) {
@@ -129,7 +134,7 @@ export class Crowd {
     gone: (at: Vector3) => void
   ): void {
     for (const o of this.all) {
-      if (o.isFlat || o.tall > tall) continue;
+      if (o.isFlat || o.of?.isGone || o.tall > tall) continue;
       if (Math.abs(o.at.x - x) > r || Math.abs(o.at.z - z) > r) continue;
       o.isFlat = true;
       gone(o.at);

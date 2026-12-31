@@ -1,4 +1,5 @@
 import type { SeaId } from "@/lib/tides-out/ids";
+import type { CrashSoundId } from "./crash";
 import type { HappenSoundId } from "./happen";
 import type { WonkId } from "@/lib/tides-out/wonk";
 import type { YardSoundId } from "./yard";
@@ -9,6 +10,8 @@ export type Mood =
 
 export type SoundId =
   | HappenSoundId
+  /** Driven straight through; `n` in a row. */
+  | CrashSoundId
   /** The shipyard's; for a part's answer `n` is how near, 0 to 1. */
   | YardSoundId
   | "heave"

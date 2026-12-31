@@ -1,4 +1,5 @@
-import { clamp, ease, smooth, turnTo, TURN } from "./math";
+import { clamp, ease, lerp, smooth, turnTo, TURN } from "./math";
+import type { PropId } from "./landmarks";
 import { frameAt, isEntering, type Ride } from "./rides";
 import type { Ramp, Solid } from "./shapes";
 
@@ -36,6 +37,8 @@ export interface Stats {
   size?: number;
   /** Times as heavy as she should be: 0.4 is the Moon. */
   weight?: number;
+  /** Goes straight through whatever is loose, instead of into it. */
+  isSmasher?: boolean;
 }
 
 export interface Pad {
@@ -72,6 +75,8 @@ export interface Track {
   /** The ramps about there, where there are too many to ask each. */
   rampsNear?(x: number, z: number): readonly (Ramp & { foot: number })[];
   solidsNear(x: number, z: number): readonly (Solid & { foot: number })[];
+  /** Something loose goes to bits, and is gone for a while. */
+  smash?(s: Solid & { foot: number }): void;
   pads: readonly Pad[];
   spouts: readonly Spout[];
   /** Only in the open sea. */
@@ -119,6 +124,11 @@ export interface Drive {
   dizzy: number;
   /** Sideways, how fast: the tyres sing. */
   slide: number;
+  /** Seconds of good sliding saved up for the way out of the bend. */
+  drift: number;
+  /** Things smashed in a row, and the time left for the next. */
+  smashed: number;
+  smashT: number;
   /** Water over the ground here. */
   depth: number;
   /** On a loop, a slide or in a cannon: which, how far along, how fast. */
@@ -142,6 +152,20 @@ export type DriveEvent =
     }
   | { kind: "botch" }
   | { kind: "bump"; x: number; z: number; hard: number }
+  /** Through something loose; `n` in a row. `vx`, `vz`: how she went. */
+  | {
+      kind: "crash";
+      what: PropId;
+      n: number;
+      x: number;
+      y: number;
+      z: number;
+      r: number;
+      vx: number;
+      vz: number;
+    }
+  /** Out of a slide with a push: 1 to 3, how long it was. */
+  | { kind: "zoom"; n: number }
   | { kind: "pad" }
   | { kind: "spout"; x: number; z: number }
   | { kind: "hole" }
@@ -182,6 +206,9 @@ export function newDrive(x: number, y: number, z: number, yaw: number): Drive {
     sinceSpout: 9,
     dizzy: 0,
     slide: 0,
+    drift: 0,
+    smashed: 0,
+    smashT: 0,
     depth: 0,
     ride: null,
     sinceRide: 9,
@@ -212,6 +239,8 @@ function rampTop(
 
 /** Room to drive under something. */
 const HEADROOM = 9;
+/** A step no higher than this she hops up. */
+const LEAP = 9;
 
 /** The ground, or a ramp on it, for wheels at `y`; `wall`: too tall a step. */
 export function roadAt(
@@ -219,8 +248,15 @@ export function roadAt(
   x: number,
   z: number,
   y: number
-): { y: number; wall: boolean; isRamp: boolean } {
+): {
+  y: number;
+  wall: boolean;
+  isRamp: boolean;
+  /** How far up the top of that wall is. */
+  over: number;
+} {
   const floor = track.ground(x, z);
+  let over = 0;
   let top = floor;
   let wall = false;
   let isRamp = false;
@@ -229,14 +265,24 @@ export function roadAt(
     const at = rampTop(r, x, z);
     if (at === null || at <= top) continue;
     if (at - y > 3.2) {
-      if (at - floor < HEADROOM) wall = true;
+      if (at - floor < HEADROOM) {
+        wall = true;
+        over = Math.max(over, at - y);
+      }
       continue;
     }
     top = at;
     isRamp = true;
   }
-  return { y: top, wall, isRamp };
+  return { y: top, wall, isRamp, over };
 }
+
+/** Slid this long (s), the push out of the bend is worth 1, 2 or 3. */
+export const DRIFTS = [0.4, 0.9, 1.6] as const;
+export const driftOf = (d: Drive) => DRIFTS.filter((s) => d.drift >= s).length;
+/** Sliding, as opposed to only turning. */
+const SLIDING = 9;
+const SMASH_S = 3;
 
 export const CHAIN_S = 4.5;
 export const CHAIN_TOP = 5;
@@ -266,6 +312,8 @@ export function stepDrive(
   d.sinceSpout += dt;
   d.dizzy = Math.max(0, d.dizzy - dt);
   d.push = Math.max(0, d.push - dt);
+  d.smashT = Math.max(0, d.smashT - dt);
+  if (d.smashT <= 0) d.smashed = 0;
   if (d.chainT > 0 && !d.isAir) {
     d.chainT -= dt;
     if (d.chainT <= 0) d.chain = 0;
@@ -367,7 +415,8 @@ export function stepDrive(
     d.slide = Math.abs(-d.vx * sin + d.vz * cos);
     // A good long slide fills the tank.
     if (d.slide > 13) d.tank = Math.min(1, d.tank + dt * 0.22);
-  } else d.slide = 0;
+    drift(d, v, stats, events);
+  } else d.slide = 0; // What she has saved up waits for the landing.
 
   const x0 = d.x;
   const z0 = d.z;
@@ -375,12 +424,30 @@ export function stepDrive(
   d.z += d.vz * dt;
 
   const bump = (nx: number, nz: number, x: number, z: number) => {
-    // Off she bounces, no harm done.
     const into = d.vx * nx + d.vz * nz;
     if (into >= 0) return;
-    d.vx -= 1.45 * into * nx;
-    d.vz -= 1.45 * into * nz;
-    if (d.sinceBump > 0.5 && into < -11)
+    const pace = paceOf(d);
+    // Along it, or into it: only what she drove straight at throws her back.
+    const square = smooth(0.55, 0.95, -into / Math.max(1, pace));
+    d.vx -= (1 + 0.35 * square) * into * nx;
+    d.vz -= (1 + 0.35 * square) * into * nz;
+    const left = paceOf(d);
+    if (left > 1 && pace > 8) {
+      // Round it she slides, and hardly slower for it.
+      const keep = lerp(0.94 * pace, left, square) / left;
+      d.vx *= keep;
+      d.vz *= keep;
+    }
+    if (!d.isAir && gas > 0.05) {
+      // The nose comes round, on the side the thumb would rather have.
+      const side = Math.cos(input.yaw) * -nz + Math.sin(input.yaw) * nx;
+      const along = Math.sign(
+        Math.abs(side) > 0.08 ? side : -d.vx * nz + d.vz * nx || 1
+      );
+      const way = Math.atan2(nx * along, -nz * along);
+      d.yaw += clamp(turnTo(d.yaw, way), -1, 1) * 0.3;
+    }
+    if (d.sinceBump > 0.5 && into < -16)
       events.push({ kind: "bump", x, z, hard: Math.min(1, -into / 70) });
     d.sinceBump = 0;
   };
@@ -391,6 +458,28 @@ export function stepDrive(
     if (far > s.r + carR || d.y > s.foot + s.h) continue;
     const nx = dx / far;
     const nz = dz / far;
+    if (s.loose && stats.isSmasher && track.smash) {
+      track.smash(s);
+      // The big ones are felt; on turbo, nothing is.
+      const keep = d.isTurbo || d.push > 0 ? 1 : 1 - 0.028 * Math.min(6, s.r);
+      d.smashed = d.smashT > 0 ? d.smashed + 1 : 1;
+      d.smashT = SMASH_S;
+      d.tank = Math.min(1, d.tank + 0.05);
+      events.push({
+        kind: "crash",
+        what: s.loose.id,
+        n: d.smashed,
+        x: s.x,
+        y: s.foot,
+        z: s.z,
+        r: s.r,
+        vx: d.vx,
+        vz: d.vz,
+      });
+      d.vx *= keep;
+      d.vz *= keep;
+      continue;
+    }
     d.x = s.x + nx * (s.r + carR);
     d.z = s.z + nz * (s.r + carR);
     bump(nx, nz, s.x + nx * s.r, s.z + nz * s.r);
@@ -419,8 +508,20 @@ export function stepDrive(
   }
 
   let road = isOverHole
-    ? { y: -1e3, wall: false, isRamp: false }
+    ? { y: -1e3, wall: false, isRamp: false, over: 0 }
     : roadAt(track, d.x, d.z, d.y);
+  if (road.wall && stats.isSmasher && paceOf(d) > 14 && road.over < LEAP) {
+    // The back of a little ramp: up and over it, and on she goes.
+    d.x = x0;
+    d.z = z0;
+    if (!d.isAir || d.vy < 0) {
+      d.vy = Math.sqrt(2 * g * (road.over + 1.5));
+      d.air = d.isAir ? d.air : 0;
+      d.isAir = true;
+      events.push({ kind: "jump" });
+    }
+    road = { ...roadAt(track, x0, z0, d.y), wall: false };
+  }
   if (road.wall) {
     // The tall end of a ramp is a wall.
     d.x = x0;
@@ -533,6 +634,26 @@ export function stepDrive(
   d.depth = Math.max(0, level - d.y);
   if (d.depth > FLOAT_DEPTH && !d.isAir) events.push({ kind: "float" });
   return events;
+}
+
+/** A good slide is saved up, and let go as a push when she straightens out. */
+function drift(
+  d: Drive,
+  pace: number,
+  stats: Stats,
+  events: DriveEvent[]
+): void {
+  if (d.slide > SLIDING && pace > 20) {
+    d.drift += STEP;
+    return;
+  }
+  // Not straight still? It keeps, for a moment.
+  if (d.drift === 0 || (d.slide > 5 && pace > 16)) return;
+  const n = driftOf(d);
+  d.drift = 0;
+  if (n === 0 || !stats.isSmasher) return;
+  d.push = Math.max(d.push, 0.35 + 0.35 * n);
+  events.push({ kind: "zoom", n });
 }
 
 /** Turbo held in the air turns her over; let go, and she comes upright. */

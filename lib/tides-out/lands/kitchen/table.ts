@@ -4,7 +4,7 @@ import { clamp, dice, smooth, TURN, type Dice } from "../../math";
 import { SEAS } from "../../seas";
 import type { Ramp, Solid } from "../../shapes";
 import type { ToyPut, ToySet } from "../../toybox";
-import { squares } from "../../world";
+import { breakable, squares } from "../../world";
 import { ARCH_HALF, DOOR_HALF } from "../place";
 import type {
   Flag,
@@ -269,14 +269,16 @@ export function lay(plan: Plan, seed: number): KitchenWorld {
     },
     ice: plan.ice ?? (() => 0),
     ramps,
-    solidsNear: loose
-      ? (x, z) => {
-          const far = loose.filter(
-            (s) => Math.hypot(s.x - x, s.z - z) < s.r + 40
-          );
-          return far.length > 0 ? [...near(x, z), ...far] : near(x, z);
-        }
-      : near,
+    ...breakable(
+      loose
+        ? (x, z) => {
+            const far = loose.filter(
+              (s) => Math.hypot(s.x - x, s.z - z) < s.r + 40
+            );
+            return far.length > 0 ? [...near(x, z), ...far] : near(x, z);
+          }
+        : near
+    ),
     pads: plan.pads ?? [],
     spouts: plan.spouts ?? [],
     maxUp: plan.maxUp ?? 26,

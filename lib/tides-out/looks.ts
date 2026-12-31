@@ -710,6 +710,7 @@ export function statsAt(l: {
     drag: 1 - 0.16 * l.tyres,
     spring: 1 + 0.075 * l.springs,
     reach: 6.5 + 3.4 * l.magnet,
+    isSmasher: true,
   };
 }
 

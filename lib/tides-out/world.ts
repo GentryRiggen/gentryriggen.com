@@ -1,7 +1,7 @@
 import type { Pad, Spout, Track } from "./drive";
 import { makeGround, type Ground } from "./ground";
 import type { JobKind, SeaId, SecretId } from "./ids";
-import { FOOTPRINTS, type LandmarkId, type PropId } from "./landmarks";
+import { FOOTPRINTS, type LandmarkId } from "./landmarks";
 import { clamp, dice, fbm, lerp, noise, smooth, TURN, type Dice } from "./math";
 import {
   EDGE_R,
@@ -14,7 +14,7 @@ import {
   type ZooId,
 } from "./seas";
 import type { OpenBits } from "./open";
-import type { Ramp, Solid } from "./shapes";
+import type { Loose, Ramp, Solid } from "./shapes";
 
 /** A sea bed laid out to drive on: the open sea, or the long canyon. */
 export interface World extends Track {
@@ -32,6 +32,10 @@ export interface World extends Track {
   start: { x: number; z: number; yaw: number };
   /** Room for something `d` wide, clear of everything. */
   isFree(x: number, z: number, d: number): boolean;
+  /** What has been smashed, and how long ago (s). */
+  broken: { solid: Solid & { foot: number }; t: number }[];
+  /** It lies there again, whole. */
+  restore(solid: Solid & { foot: number }): void;
   /** Only the open sea bed has these: open.ts. */
   open?: OpenBits;
 }
@@ -39,8 +43,7 @@ export interface PlacedMark extends Mark {
   foot: number;
   r: number;
 }
-export interface PlacedProp {
-  id: PropId;
+export interface PlacedProp extends Loose {
   x: number;
   z: number;
   yaw: number;
@@ -78,6 +81,32 @@ export function squares<T extends { x: number; z: number; r: number }>(
   const none: T[] = [];
   return (x: number, z: number) =>
     map.get(`${Math.floor(x / S)},${Math.floor(z / S)}`) ?? none;
+}
+
+/** What is solid, what of it can be smashed, and mending it. */
+export function breakable(
+  near: World["solidsNear"]
+): Pick<World, "solidsNear" | "broken" | "smash" | "restore"> {
+  const broken: World["broken"] = [];
+  return {
+    solidsNear(x, z) {
+      const all = near(x, z);
+      return broken.length > 0 && all.some((s) => s.loose?.isGone)
+        ? all.filter((s) => !s.loose?.isGone)
+        : all;
+    },
+    broken,
+    smash(solid) {
+      if (!solid.loose || solid.loose.isGone) return;
+      solid.loose.isGone = true;
+      broken.push({ solid, t: 0 });
+    },
+    restore(solid) {
+      if (solid.loose) solid.loose.isGone = false;
+      const i = broken.findIndex((b) => b.solid === solid);
+      if (i >= 0) broken.splice(i, 1);
+    },
+  };
 }
 
 export function stand(m: Mark, foot: number) {
@@ -221,9 +250,17 @@ export function makeSea(id: SeaId, seed: number): World {
         const z = Math.sin(a) * r;
         if (!isFree(x, z, wide + 2)) continue;
         if (lot.solid && offLine(gates, x, z, true) < wide + 13) continue;
-        props.push({ id: lot.id, x, z, yaw: roll() * TURN, size });
+        const prop: PlacedProp = {
+          id: lot.id,
+          x,
+          z,
+          yaw: roll() * TURN,
+          size,
+        };
+        props.push(prop);
         if (lot.solid)
           solids.push({
+            loose: prop,
             x,
             z,
             r: wide,
@@ -266,7 +303,7 @@ export function makeSea(id: SeaId, seed: number): World {
     slope: land.slope,
     ice: sea.ice,
     ramps,
-    solidsNear: near,
+    ...breakable(near),
     pads: sea.pads.map(([x, z, yaw]): Pad => ({ x, z, yaw })),
     spouts: sea.spouts.map(([x, z]): Spout => ({ x, z, r: 8, up: 50 })),
     hole: { x: 0, z: 0, r: HOLE_R },
@@ -408,8 +445,22 @@ export function makeCanyon(id: SeaId, seed: number): World {
       if (!isFree(x, z, wide + 1)) continue;
       if (solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + wide + 13))
         continue;
-      props.push({ id: lot.id, x, z, yaw: roll() * TURN, size });
-      solids.push({ x, z, r: wide, h: wide * 1.3, foot: land.height(x, z) });
+      const prop: PlacedProp = {
+        id: lot.id,
+        x,
+        z,
+        yaw: roll() * TURN,
+        size,
+      };
+      props.push(prop);
+      solids.push({
+        loose: prop,
+        x,
+        z,
+        r: wide,
+        h: wide * 1.3,
+        foot: land.height(x, z),
+      });
       break;
     }
   }
@@ -423,7 +474,7 @@ export function makeCanyon(id: SeaId, seed: number): World {
     slope: land.slope,
     ice: id === "ice" ? (x, z) => sea.ice(x % 160, z + 60) * 0.8 : sea.ice,
     ramps,
-    solidsNear: near,
+    ...breakable(near),
     pads,
     spouts,
     hole: null,

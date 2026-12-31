@@ -186,7 +186,7 @@ test("the carrot goes under every rock, and comes up in the open", () => {
 test("the ball bounces, and rolls down hills by itself", () => {
   const s = begin(0.4, "ball");
   const events = run(s, 6, (t) => ({ yaw: 2, gas: 1, isTurbo: t % 3 < 0.2 }));
-  expect(what(events, "boing")).toBeGreaterThan(3);
+  expect(what(events, "boing")).toBeGreaterThan(2);
   // On the peak in the Frozen Sea, or anywhere steep: let go, and off it goes.
   let at = { x: 0, z: 0, steep: 0 };
   const roll = dice(0.7);
