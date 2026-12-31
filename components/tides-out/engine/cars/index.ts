@@ -1,8 +1,15 @@
 import type { CarId } from "@/lib/tides-out/cars";
+import { ODD_CARS } from "./odd";
+import { ROAD_CARS } from "./road";
 import type { CarSpec } from "./spec";
+import { WILD_CARS } from "./wild";
 
 export type { CarModel, CarSpec, WheelAt } from "./spec";
 export { PAINT } from "./spec";
 
 /** Filled as the cars are built; the rest drive as the buggy meanwhile. */
-export const CAR_SPECS: Partial<Record<CarId, CarSpec>> = {};
+export const CAR_SPECS: Partial<Record<CarId, CarSpec>> = {
+  ...ROAD_CARS,
+  ...ODD_CARS,
+  ...WILD_CARS,
+};
