@@ -33,6 +33,19 @@ const SOUNDS =
   "heave pop gulp burp splash bigsplash pearl gold chest jump land bigland bump flip trick combo botch turbo empty honk ping echo dig found fish tip gate wronggate count go thief caught horn wave float geyser ice tick win nearly star buy nope tap open".split(
     " "
   );
+/** In the order of HORN_IDS (lib/tides-out/cars.ts). */
+const HORNS = "beep ahooga quack moo train tune siren laser roar fart".split(
+  " "
+);
+/** The open world's; each is heard five times, as no two are the same. */
+const WORLD =
+  "boing cannon whoosh smash topple strike goal mystery quackrain grow shrink tractor bonk fireworks swap".split(
+    " "
+  );
+const five = (id, n) => ({
+  seconds: 15,
+  events: [0, 1, 2, 3, 4].map((i) => [0.1 + 3 * i, "play", id, n(i)]),
+});
 
 /** Each event: when, which function, its arguments. */
 const SCENES = {};
@@ -75,13 +88,37 @@ for (const id of SOUNDS)
     seconds: 4,
     events: [[0.1, "play", id, id === "echo" ? 1 : 0]],
   };
-for (let n = 1; n < 8; n += 1)
-  SCENES[`fx-honk${n}`] = { seconds: 3, events: [[0.1, "play", "honk", n]] };
+HORNS.forEach((name, n) => {
+  SCENES[`horn-${name}`] = five("honk", () => n);
+});
+for (const id of WORLD)
+  SCENES[`world-${id}`] = five(id, (i) =>
+    id === "smash" ? i / 4 : id === "boing" || id === "topple" ? i * 1.5 : 0
+  );
+// A whole toy box at once, and a long row of dominoes into a strike.
+SCENES["world-crash"] = {
+  seconds: 6,
+  events: [
+    ...Array.from({ length: 40 }, (_, i) => [
+      0.1 + i * 0.05,
+      "play",
+      "smash",
+      ((i * 7) % 10) / 9,
+    ]),
+    ...Array.from({ length: 24 }, (_, i) => [
+      2.4 + i * 0.07,
+      "play",
+      "topple",
+      i,
+    ]),
+    [4.1, "play", "strike"],
+  ].sort((a, b) => a[0] - b[0]),
+};
 for (const x of [0, 0.5])
   SCENES[`fx-echo${x}`] = { seconds: 3, events: [[0.1, "play", "echo", x]] };
 
 /** A drive: off, through the gears, a jump, a slide, turbo, and home. */
-const drive = (engine) => {
+const drive = (engine, car) => {
   const events = [];
   for (let i = 0; i < 180; i += 1) {
     const t = i / 10;
@@ -103,6 +140,7 @@ const drive = (engine) => {
         isAir: t > 8.2 && t < 9.2,
         isTurbo,
         engine,
+        car,
         ground: t < 9.6 ? "sand" : "wet",
       },
     ]);
@@ -112,19 +150,38 @@ const drive = (engine) => {
 };
 SCENES["motor-0"] = { seconds: 19, events: drive(0) };
 SCENES["motor-4"] = { seconds: 19, events: drive(4) };
-SCENES["motor-steady"] = {
-  seconds: 10,
-  events: Array.from({ length: 98 }, (_, i) => [
+const CARS = "petrol big race electric putter space".split(" ");
+const steady = (car, pace = 0.8) => ({
+  pace,
+  slide: 0,
+  isAir: false,
+  isTurbo: false,
+  engine: 2,
+  car,
+  ground: "sand",
+});
+for (const car of CARS) {
+  SCENES[`motor-${car}`] = { seconds: 19, events: drive(1, car) };
+  for (const [name, pace] of [
+    ["steady", 0.8],
+    ["idle", 0],
+  ])
+    SCENES[`motor-${name}-${car}`] = {
+      seconds: 6,
+      events: Array.from({ length: 58 }, (_, i) => [
+        0.02 + i / 10,
+        "motor",
+        steady(car, pace),
+      ]),
+    };
+}
+/** Through every car and back while driving: no clicks. */
+SCENES["motor-swap"] = {
+  seconds: 12,
+  events: Array.from({ length: 118 }, (_, i) => [
     0.02 + i / 10,
     "motor",
-    {
-      pace: 0.8,
-      slide: 0,
-      isAir: false,
-      isTurbo: false,
-      engine: 2,
-      ground: "sand",
-    },
+    steady(CARS[Math.floor(i / 10) % CARS.length]),
   ]),
 };
 SCENES["sea"] = {
@@ -176,7 +233,12 @@ const reel = [];
     add(n === 2 ? "bigland" : "land", 0, 0.35);
     add("trick", n, n === 2 ? 2.4 : 0.9);
   }
-  for (let n = 0; n < 8; n += 1) add("honk", n, n === 4 || n === 5 ? 1.9 : 1.6);
+  for (let n = 0; n < HORNS.length; n += 1) add("honk", n, 1.9);
+  for (let n = 0; n < 7; n += 1) add("boing", n, 0.95);
+  for (const n of [0, 0.3, 0.6, 1, 0.8]) add("smash", n, 0.3);
+  for (let n = 0; n < 20; n += 1) add("topple", n, 0.08);
+  for (const id of WORLD)
+    if (!["boing", "smash", "topple"].includes(id)) add(id, 0, 2.5);
   for (const [id, wait] of [
     ["splash", 0.8],
     ["bigsplash", 2],

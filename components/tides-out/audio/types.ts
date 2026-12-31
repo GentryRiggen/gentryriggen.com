@@ -48,11 +48,50 @@ export type SoundId =
   | "buy"
   | "nope"
   | "tap"
-  | "open";
+  | "open"
+  /** A trampoline; `n` 0 to 6, bounces in a row. */
+  | "boing"
+  | "cannon"
+  /** A loop or a slide, ridden. */
+  | "whoosh"
+  /** A toy knocked; `n` 0 to 1, how hard. */
+  | "smash"
+  /** One domino; `n` climbs along the row. */
+  | "topple"
+  | "strike"
+  | "goal"
+  /** A mystery box opens. */
+  | "mystery"
+  | "quackrain"
+  | "grow"
+  | "shrink"
+  /** The flying saucer's beam. */
+  | "tractor"
+  /** Two cars bump. */
+  | "bonk"
+  | "fireworks"
+  /** A new car lands in the garage. */
+  | "swap";
 
 export type Ground = "sand" | "ice" | "rock" | "wet";
 
+/** What is under the bonnet, if there is a bonnet. */
+export type MotorKind =
+  | "petrol"
+  /** A slow, lumpy V8 diesel. */
+  | "big"
+  /** High and revvy. */
+  | "race"
+  /** A whirr. */
+  | "electric"
+  /** A small outboard: pop, pop, pop. */
+  | "putter"
+  /** A theremin's hum. */
+  | "space";
+
 export interface MotorState {
+  /** Petrol if left out. It may change while running. */
+  car?: MotorKind;
   /** 0 to 1.4: how fast she goes. */
   pace: number;
   /** 0 to 1: the tyres letting go. */
@@ -66,8 +105,9 @@ export interface MotorState {
 
 export interface TideSound {
   /**
-   * `n`: how many in a row (pearls and tricks climb a scale), or which honk;
-   * for an echo how near it is, 0 to 1.
+   * `n`: how many in a row (pearls, tricks, bounces and dominoes climb a
+   * scale); for a honk the horn's place in `HORN_IDS`; for an echo how near
+   * it is and for a smash how hard, 0 to 1.
    */
   play: (id: SoundId, n?: number) => void;
   /** Call about ten times a second while driving; null: the engine is off. */
