@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.10.1",
+    date: "2026-12-31",
+    title: "Shhh and Brrr",
+    highlights: [
+      "The storyteller was spelling her noises! Now she really says Shhh at the sleeping giant, and Brrr in the Frozen Sea",
+      "She says Arrr, Sluuuurp, Whoooa and Looooong better too, and the fish with no eyes gets its joke back",
+    ],
+  },
+  {
     version: "2.10.0",
     date: "2026-12-31",
     title: "Room to drive",
