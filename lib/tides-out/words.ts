@@ -76,3 +76,20 @@ export const SURPRISE_WORDS: Readonly<
   fireworks: ["Fireworks!", "Ooooh!"],
   parade: ["Parade!", "They're all following you!"],
 };
+
+// ---- Said as well as shown. Each is recorded whole (voice/said.ts): change
+// one and record it again, `npm run voices:tides-out`.
+export const HORN_WORDS = "Here comes the sea! Low ground floods first.";
+export const TREASURE_HOME = "Get home!";
+export const STUNT_WORDS =
+  "The Stunt Park! Loops, cannons and the biggest ramps.";
+export const carWords = (car: { name: string; line: string }) =>
+  `${car.name}! ${car.line}`;
+export const seaWords = (sea: { name: string; line: string }) =>
+  `${sea.name}! ${sea.line}`;
+export const foundWords = (fact: string) => `You found it! ${fact}`;
+/** Its name, then what to do: two recordings. */
+export const jobWords = (name: string, what: string): [string, string] => [
+  /[.!?]$/.test(name) ? name : `${name}.`,
+  what,
+];

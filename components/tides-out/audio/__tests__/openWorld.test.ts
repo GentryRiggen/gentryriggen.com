@@ -6,11 +6,6 @@ import type { MotorKind, MotorState, SoundId } from "../types";
 import { WORLD } from "../world";
 import { listeningEngine, loudestOf, sameLuck } from "../testing/fixtures";
 
-jest.mock("@/components/bug-safari/audio/speech", () => ({
-  speak: jest.fn(),
-  hush: jest.fn(),
-}));
-
 const NEW = Object.keys(WORLD) as SoundId[];
 const TIMES = 3;
 

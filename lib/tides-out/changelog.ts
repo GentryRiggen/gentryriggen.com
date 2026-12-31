@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.1.0",
+    date: "2026-12-30",
+    title: "Who Said That?",
+    highlights: [
+      "Somebody is riding along with you! She has a real voice now, and something to say about everything. Try hitting a cow. Or a toilet. Or nothing at all for a while",
+      "She worries about the gnomes. You'll see",
+      "Steering is calmer: the car darts about less and holds on better",
+    ],
+  },
+  {
     version: "2.0.0",
     date: "2026-12-30",
     title: "The Whole Sea Bed",

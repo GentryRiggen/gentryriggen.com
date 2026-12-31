@@ -30,13 +30,22 @@ import { REGION_NAMES, type RegionId } from "@/lib/tides-out/regions";
 import { SEAS } from "@/lib/tides-out/seas";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
 import { TIDES_OUT_VERSION } from "@/lib/tides-out/version";
+import { Director } from "@/lib/tides-out/voice/director";
+import { JOB_END } from "@/lib/tides-out/voice/remarks";
 import {
+  carWords,
+  foundWords,
+  HORN_WORDS,
+  jobWords,
   LESSONS,
   placeWord,
+  seaWords,
+  STUNT_WORDS,
   SURPRISE_WORDS,
+  TREASURE_HOME,
   trickWord,
 } from "@/lib/tides-out/words";
-import { useTideSound } from "./audio/useTideSound";
+import { tideChannels, useTideSound } from "./audio/useTideSound";
 import type { Engine, Stage } from "./engine/Engine";
 import { tideDisplay, tideText } from "./fonts";
 import { TIDES_OUT_MENU } from "./menuLook";
@@ -134,6 +143,8 @@ export default function TidesOut() {
   const shoutTimer = useRef(0);
   const endTimer = useRef(0);
   const shouts = useRef(0);
+  const [director] = useState(() => new Director(Math.random));
+  const wasThere = useRef(new Set<RegionId>());
 
   /** Says it and shows it, for a while. */
   const tell = useCallback(
@@ -172,6 +183,13 @@ export default function TidesOut() {
     tell(LESSONS[n], !isLast);
   };
 
+  /** Something to say about it, if anybody would hear it. */
+  const remark = (text: string | null) => {
+    if (!text || a.isTalking() || !tideChannels.voice.get()) return;
+    tell(text);
+    director.told();
+  };
+
   const onEvents = (events: readonly SessionEvent[], s: Session) => {
     for (const e of events) {
       sound(a, e, s, engine.current!.wearing);
@@ -196,11 +214,11 @@ export default function TidesOut() {
           yell("Go!");
           break;
         case "horn":
-          tell("Here comes the sea! Low ground floods first.");
+          tell(HORN_WORDS);
           break;
         case "hurry":
           if (kindOf(s.run!.id) === "treasure" && s.run!.homeFor === 0)
-            tell("Get home!");
+            tell(TREASURE_HOME);
           break;
         case "bank":
           yell(`+${e.worth}`, "Safe at home!");
@@ -239,7 +257,7 @@ export default function TidesOut() {
             trackSecret(e.id);
           }
           yell(SECRETS[e.id].name, "+25");
-          tell(`You found it! ${SECRETS[e.id].fact}`);
+          tell(foundWords(SECRETS[e.id].fact));
           break;
         }
         case "pearl":
@@ -253,14 +271,19 @@ export default function TidesOut() {
           setRegion(e.id);
           yell(REGION_NAMES[e.id]);
           if (e.id === "stunt") {
-            tell("The Stunt Park! Loops, cannons and the biggest ramps.");
+            const isNew = !wasThere.current.has("stunt");
+            wasThere.current.add("stunt");
+            remark(isNew ? STUNT_WORDS : director.region("stunt"));
             break;
           }
           trackOpen(e.id);
           const p = readProgress();
-          if (p.seen.includes(e.id)) break;
+          if (p.seen.includes(e.id)) {
+            remark(director.region(e.id));
+            break;
+          }
           writeProgress({ ...p, seen: [...p.seen, e.id] });
-          tell(`${SEAS[e.id].name}! ${SEAS[e.id].line}`);
+          tell(seaWords(SEAS[e.id]));
           break;
         }
         case "surprise": {
@@ -294,6 +317,7 @@ export default function TidesOut() {
         default:
       }
     }
+    remark(director.hear(events, s, a.isTalking() || lesson >= 0));
   };
 
   const finish = (s: Session) => {
@@ -316,7 +340,13 @@ export default function TidesOut() {
           bonus: done.bonus,
           held: p.stars[id] ?? 0,
         });
-        a.say(end.how);
+        const how =
+          end.stars === 3
+            ? "perfect"
+            : end.stars > 0 || end.isWin
+              ? "good"
+              : "lost";
+        a.say(director.pick(how, JOB_END[how]));
         for (let i = 1; i <= end.stars; i += 1)
           window.setTimeout(() => a.play("star", i), 180 + i * 260);
       },
@@ -335,6 +365,8 @@ export default function TidesOut() {
     if (now !== "drive") return;
     setBoard(s.run ? null : (s.play?.atBoard ?? null));
     if (lesson === 0 && Math.hypot(s.drive.vx, s.drive.vz) > 24) teach(1);
+    a.loadVoice();
+    remark(director.tick(0.1, s, a.isTalking() || lesson >= 0 || isStill));
     const view = viewOf(s);
     setRun((was) =>
       JSON.stringify(was) === JSON.stringify(view) ? was : view
@@ -459,7 +491,7 @@ export default function TidesOut() {
     setLesson(-1);
     setWords("");
     a.play("open");
-    a.say(`${jobOf(id).name}. ${JOB_WORDS[kindOf(id)].what}`);
+    a.say(jobWords(jobOf(id).name, JOB_WORDS[kindOf(id)].what).join(" "));
   };
   const go = (id: JobId) => {
     window.clearTimeout(endTimer.current);
@@ -523,7 +555,7 @@ export default function TidesOut() {
     writeProgress({ ...readProgress(), car });
     engine.current?.ta(true);
     a.play("swap");
-    if (isTold) a.say(`${CARS[car].name}! ${CARS[car].line}`);
+    if (isTold) a.say(carWords(CARS[car]));
     else yell(`${CARS[car].name}!`);
   };
   const wear = (look: Partial<CarLook>) => {

@@ -51,7 +51,11 @@ export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
   {
     slug: "tides-out",
     title: "Tide's Out",
-    assetPrefixes: ["/tides-out-icons/", "/tides-out-art/"],
+    assetPrefixes: [
+      "/tides-out-icons/",
+      "/tides-out-art/",
+      "/tides-out-voice/",
+    ],
     assetPaths: ["/tides-out.webmanifest"],
   },
 ];

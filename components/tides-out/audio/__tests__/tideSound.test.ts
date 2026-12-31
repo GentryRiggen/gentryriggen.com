@@ -1,13 +1,17 @@
 import type { VoiceEngine } from "@/components/game-audio/primitives";
-import { hush, speak } from "@/components/bug-safari/audio/speech";
 import { HORN_IDS } from "@/lib/tides-out/cars";
 import { SOUND_IDS } from "../effects";
 import { createTideSound } from "../tideSound";
 import type { MotorState } from "../types";
 
-jest.mock("@/components/bug-safari/audio/speech", () => ({
-  speak: jest.fn(),
-  hush: jest.fn(),
+const mockSay = jest.fn(() => true);
+const mockHush = jest.fn();
+jest.mock("../narrator", () => ({
+  createNarrator: () => ({
+    say: (...asked: unknown[]) => mockSay(...(asked as [])),
+    hush: () => mockHush(),
+    loadAll: jest.fn(),
+  }),
 }));
 
 interface FakeNode {
@@ -216,10 +220,10 @@ describe("the game's sound", () => {
   it("speaks only with the voices on, and hushes when they go off", () => {
     const sound = createTideSound(() => null);
     sound.say("Pull!");
-    expect(speak).toHaveBeenCalledWith("Pull!", expect.any(Function));
+    expect(mockSay).toHaveBeenCalledWith("Pull!", expect.any(Function));
     sound.setVoiceOn(false);
-    expect(hush).toHaveBeenCalled();
+    expect(mockHush).toHaveBeenCalled();
     sound.say("Again");
-    expect(speak).toHaveBeenCalledTimes(1);
+    expect(mockSay).toHaveBeenCalledTimes(1);
   });
 });

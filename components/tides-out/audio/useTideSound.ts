@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { hush, warmVoices } from "@/components/bug-safari/audio/speech";
 import { createChannelSettings } from "@/components/game-audio/channels";
 import { useResilientAudio } from "@/components/game-audio/useResilientAudio";
 import { createTideSound } from "./tideSound";
@@ -38,14 +37,13 @@ export function useTideSound(): TideSound {
   }, [audio, sound]);
 
   useEffect(() => {
-    warmVoices();
     const quiet = () => {
       if (document.visibilityState === "hidden") sound.hush();
     };
     document.addEventListener("visibilitychange", quiet);
     return () => {
       document.removeEventListener("visibilitychange", quiet);
-      hush();
+      sound.hush();
     };
   }, [sound]);
 

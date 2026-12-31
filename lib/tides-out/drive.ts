@@ -30,6 +30,8 @@ export interface Stats {
   spring: number;
   /** How far pearls come to her from. */
   reach: number;
+  /** How quick she answers the wheel: 1 is darting about. */
+  steer?: number;
   /** Times as big as the buggy. */
   size?: number;
   /** Times as heavy as she should be: 0.4 is the Moon. */
@@ -309,8 +311,9 @@ export function stepDrive(
 
   // Steering: quicker with some speed on, slow in the air.
   if (input.gas > 0.05) {
-    const most = d.isAir ? 1.3 : 1.5 + 1.8 * Math.min(1, speed / 24);
-    d.yaw += clamp(turnTo(d.yaw, input.yaw) * 5, -most, most) * dt;
+    const quick = stats.steer ?? 1;
+    const most = (d.isAir ? 1.3 : 1.5 + 1.8 * Math.min(1, speed / 24)) * quick;
+    d.yaw += clamp(turnTo(d.yaw, input.yaw) * 5 * quick, -most, most) * dt;
   }
   const cos = Math.cos(d.yaw);
   const sin = Math.sin(d.yaw);

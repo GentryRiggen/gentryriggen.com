@@ -1,4 +1,3 @@
-import { hush, speak } from "@/components/bug-safari/audio/speech";
 import {
   disconnectOnEnd,
   loopingNoise,
@@ -9,6 +8,7 @@ import { type Band, createBand } from "./band";
 import { GAP, GAP_S, playEffect } from "./effects";
 import type { Key } from "./kit";
 import { createMotor, type Motor } from "./motor";
+import { createNarrator } from "./narrator";
 import { THEMES } from "./tunes";
 import type { Mood, SoundId, TideSound } from "./types";
 
@@ -58,6 +58,7 @@ export function createTideSound(
   let isTalking = false;
   let lineTimer: ReturnType<typeof setTimeout> | undefined;
   const playedAt = new Map<SoundId, number>();
+  const narrator = createNarrator(engineNow);
 
   function own(): Rig | null {
     const engine = engineNow();
@@ -113,7 +114,7 @@ export function createTideSound(
   }
 
   function silence() {
-    hush();
+    narrator.hush();
     if (isTalking) talking(false);
   }
 
@@ -185,9 +186,13 @@ export function createTideSound(
     },
     say(text) {
       if (!isVoiceOn || !text) return;
+      if (!narrator.say(text, () => talking(false))) return talking(false);
       talking(true);
       lineTimer = setTimeout(() => talking(false), lineMs(text));
-      speak(text, () => talking(false));
+    },
+    isTalking: () => isTalking,
+    loadVoice() {
+      if (isVoiceOn) narrator.loadAll();
     },
     hush: silence,
     setMusicOn(isOn) {

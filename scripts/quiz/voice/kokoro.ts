@@ -71,8 +71,12 @@ interface Session {
   run(input: object): Promise<Record<string, { data: Float32Array }>>;
 }
 
-/** `voice` is Kokoro's name for it, or two of them with a + between. */
-export async function kokoro(voice: string): Promise<Kokoro> {
+/**
+ * `voice` is Kokoro's name for it, or two of them with a + between. More than
+ * 1 `lively` and it is more itself in how it speaks: up and down further. The
+ * second half of a style is the manner of speaking, the first the sound of it.
+ */
+export async function kokoro(voice: string, lively = 1): Promise<Kokoro> {
   const ort = ownRequire("onnxruntime-node") as Runtime;
   const { phonemize } = (await import(
     pathToFileURL(join(HOME, "packages/phonemizer/dist/phonemizer.js")).href
@@ -88,6 +92,17 @@ export async function kokoro(voice: string): Promise<Kokoro> {
   const styles = mixed[0].map(
     (_, i) => mixed.reduce((sum, one) => sum + one[i], 0) / mixed.length
   );
+  if (lively !== 1) {
+    const plain = ["af_bella", "bf_emma"].map((name) => {
+      const file = readFileSync(join(HOME, `model/voices/${name}.bin`));
+      return new Float32Array(new Uint8Array(file).buffer);
+    });
+    for (let i = 0; i < styles.length; i += 1) {
+      if (i % STYLE < STYLE / 2) continue;
+      const usual = plain.reduce((sum, one) => sum + one[i], 0) / plain.length;
+      styles[i] = usual + (styles[i] - usual) * lively;
+    }
+  }
   const session = await ort.InferenceSession.create(
     join(HOME, "model/onnx/model.onnx")
   );
