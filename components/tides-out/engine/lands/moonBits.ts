@@ -1,12 +1,11 @@
-import { Color, SphereGeometry, Vector3 } from "three";
+import { RepeatWrapping, type CanvasTexture } from "three";
 import { TURN } from "@/lib/tides-out/math";
 import {
   ball,
-  bend,
   crisp,
+  dice,
   drum,
   eye,
-  fbm,
   hoop,
   lathe,
   limb,
@@ -16,49 +15,68 @@ import {
   type Tint,
 } from "../models/kit";
 import { fun, slab as flat, soft } from "../toys/bits";
-import type { LandModel } from "./types";
+import { painted } from "./gear";
 
 /** What only the Moon's levels have: a whole little moon, cheese, somebody
  *  asleep, and a till. */
 
-/** Craters on the little moon: a way, how wide (radians), how deep. */
-const PITS = Array.from({ length: 46 }, (_, i) => {
-  const y = 1 - (2 * (i + 0.5)) / 46;
-  const a = i * 2.39996 + Math.sin(i * 7.7) * 0.5;
-  const r = Math.sqrt(1 - y * y);
-  return {
-    way: new Vector3(Math.cos(a) * r, y, Math.sin(a) * r),
-    wide: 0.07 + 0.13 * Math.abs(Math.sin(i * 3.1)) ** 2,
-  };
-});
-/** One across: made as big as it is wanted. */
-export const planet = (): LandModel => {
-  const g = new SphereGeometry(1, 96, 64);
-  const v = new Vector3();
-  const pit = (x: number, y: number, z: number) => {
-    v.set(x, y, z).normalize();
-    let deep = 0;
-    for (const p of PITS) {
-      const d = v.angleTo(p.way) / p.wide;
-      if (d > 1.35) continue;
-      deep += d < 0.86 ? -1 : d < 1.12 ? 0.8 : 0.25 * (1.35 - d);
+/** The little moon's skin, all the way round: painted once, a crater at a
+ *  time, each stretched as the map stretches it. */
+export function moonSkin(): CanvasTexture {
+  const [W, H] = [1536, 768];
+  const map = painted(W, H, (c) => {
+    c.fillStyle = "#a9a9a8";
+    c.fillRect(0, 0, W, H);
+    const roll = dice(77);
+    const spot = (
+      lon: number,
+      y: number,
+      r: number,
+      fill: string | ((at: CanvasRenderingContext2D) => CanvasGradient)
+    ) => {
+      const wide = 1 / Math.max(0.12, Math.sin((y / H) * Math.PI));
+      for (const x of [lon, lon - W, lon + W]) {
+        if (x + r * wide < 0 || x - r * wide > W) continue;
+        c.save();
+        c.translate(x, y);
+        c.scale(wide, 1);
+        c.fillStyle = typeof fill === "string" ? fill : fill(c);
+        c.beginPath();
+        c.arc(0, 0, r, 0, TURN);
+        c.fill();
+        c.restore();
+      }
+    };
+    // As many near the top as its size deserves, and no more.
+    const lat = () => (Math.acos(1 - 2 * roll()) / Math.PI) * H;
+    for (let i = 0; i < 260; i += 1) {
+      const isDark = roll() < 0.55;
+      const r = 20 + 70 * roll();
+      spot(roll() * W, lat(), r, (at) => {
+        const g = at.createRadialGradient(0, 0, 0, 0, 0, r);
+        const hue = isDark ? "88,90,102" : "226,223,212";
+        g.addColorStop(0, `rgba(${hue},0.34)`);
+        g.addColorStop(1, `rgba(${hue},0)`);
+        return g;
+      });
     }
-    return Math.max(-1, Math.min(1, deep));
-  };
-  const dusty: Tint = (c, x, y, z) => {
-    const k = 0.5 + 0.5 * fbm(x * 4 + 9, y * 4, z * 4);
-    c.set(0x9a9aa0).lerp(HIGH.set(0xdedcd4), k);
-    const deep = pit(x, y, z);
-    if (deep < 0) c.multiplyScalar(0.72);
-    else if (deep > 0) c.lerp(HIGH.set(0xf6f3ea), deep * 0.7);
-  };
-  bend(g, (p) => {
-    // Shallow: she drives as if it were smooth.
-    p.multiplyScalar(1 + 0.006 * pit(p.x, p.y, p.z));
+    for (let i = 0; i < 420; i += 1) {
+      const r = i < 26 ? 22 + 20 * roll() : 4 + 12 * roll() ** 2;
+      spot(roll() * W, lat(), r * 1.25, (at) => {
+        const g = at.createRadialGradient(0, 0, 0, 0, 0, r * 1.25);
+        g.addColorStop(0, "rgba(96,97,106,0.95)");
+        g.addColorStop(0.55, "rgba(112,113,120,0.95)");
+        g.addColorStop(0.72, "rgba(74,75,86,0.95)");
+        g.addColorStop(0.8, "rgba(232,229,220,0.95)");
+        g.addColorStop(1, "rgba(200,198,190,0)");
+        return g;
+      });
+    }
   });
-  return fun((s) => s.add(g, dusty), { cell: 0.02, grain: 0.05 }, true)();
-};
-const HIGH = new Color();
+  map.wrapS = RepeatWrapping;
+  map.anisotropy = 4;
+  return map;
+}
 
 const CHEESE = 0xffc52e;
 const PIT = 0xe09a14;

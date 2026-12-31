@@ -479,6 +479,7 @@ export default function TidesOut() {
       Math.hypot(s.drive.x - door.x, s.drive.z - door.z) < 42
     ) {
       hasSeenDoor.current = true;
+      a.play("open");
       if (flagsIn(readProgress(), LANDS[0].id) === 0) tell(DOOR_IN_SAND);
     }
     setBoard(s.run ? null : (s.play?.atBoard ?? null));

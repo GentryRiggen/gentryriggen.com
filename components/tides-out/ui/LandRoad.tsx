@@ -65,7 +65,7 @@ export default function LandRoad({
                   width={960}
                   height={400}
                   draggable={false}
-                  className="aspect-[2.4] w-full bg-[#1b2333] object-cover short:aspect-[4]"
+                  className="aspect-[3.1] w-full bg-[#1b2333] object-cover short:aspect-[4]"
                 />
                 <span
                   className={`${DISPLAY} absolute bottom-2 left-4 text-4xl leading-none text-[#fff3dc] [-webkit-text-stroke:9px_#12343b] [paint-order:stroke_fill] sm:text-6xl`}

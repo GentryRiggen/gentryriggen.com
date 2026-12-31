@@ -306,6 +306,7 @@ export class Engine {
 
   /** Puts another world up. */
   private show3d(view: Scenery): void {
+    this.chain.mesh.visible = !(view instanceof LandScene);
     const mine = [
       this.car.root,
       this.wonky.group,

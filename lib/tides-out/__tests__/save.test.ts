@@ -18,6 +18,7 @@ const played: Progress = {
   car: "bathtub",
   looks: { bathtub: { ...lookOf("bathtub"), a: "grape", size: 3 } },
   tune: { speed: 4, grip: 0, bounce: 3 },
+  lands: { "moon-2": { quick: true, gnome: false } },
 };
 
 beforeEach(() => localStorage.clear());
@@ -36,6 +37,7 @@ it("drops what it doesn't know", () => {
       car: "hovercraft",
       looks: { hovercraft: {}, bus: { a: "mud", size: 7, horn: "moo" } },
       tune: { speed: 9, grip: 1 },
+      lands: { "moon-1": { quick: 1 }, "moon-9": {}, "mars-1": {} },
     })
   )!;
   expect(parsed).toEqual({
@@ -44,6 +46,7 @@ it("drops what it doesn't know", () => {
     secrets: ["sock"],
     looks: { bus: { ...lookOf("bus"), horn: "moo" } },
     tune: { speed: 2, grip: 1, bounce: 2 },
+    lands: { "moon-1": { quick: false, gnome: false } },
   });
 });
 
@@ -78,6 +81,7 @@ it("keeps all of a save from the first game", () => {
       },
     },
     tune: { speed: 4, grip: 2, bounce: 2 },
+    lands: {},
   });
 });
 

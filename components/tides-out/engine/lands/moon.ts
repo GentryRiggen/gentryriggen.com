@@ -10,6 +10,8 @@ import {
   type Texture,
 } from "three";
 import { bayAt, FREE_BAY, PARKING } from "@/lib/tides-out/lands/moon";
+import type { Thing } from "@/lib/tides-out/lands";
+import { PLANET_R } from "@/lib/tides-out/lands/moonLevels";
 import { TURN } from "@/lib/tides-out/math";
 import {
   ball,
@@ -30,8 +32,18 @@ import {
 import type { SeaLook } from "../look";
 import { fun, slab as flat, soft } from "../toys/bits";
 import { painted, plainGnome, slab, weld, withPlace } from "./gear";
-import * as bits from "./moonBits";
-import type { Backdrop, LandLook, LandModel } from "./types";
+import {
+  cheeseblock,
+  cheesewedge,
+  eyes,
+  lids,
+  moonSkin,
+  queuesign,
+  rail,
+  sleeper,
+  till,
+} from "./moonBits";
+import type { Backdrop, Extra, LandExtra, LandLook, LandModel } from "./types";
 
 /** The Moon: grey dust, a black sky full of stars, and home hanging in it. */
 const SKY: SeaLook = {
@@ -84,8 +96,9 @@ void main() {
   vec3 d = normalize(vP);
   // The Milky Way, faintly, on a slant.
   float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.8, 0.5))) * 3.4, 2.0));
-  vec2 q = vec2(atan(d.z, d.x) * 0.6, d.y * 1.2);
-  float cl = texture2D(uNoise, q).r * texture2D(uNoise, q * 2.3 + 0.4).g;
+  // Whole turns of it, or there would be a seam.
+  vec2 q = vec2(atan(d.z, d.x) * 0.63662, d.y * 1.2);
+  float cl = textureLod(uNoise, q, 0.0).r * textureLod(uNoise, q * 2.0 + 0.4, 0.0).g;
   vec3 c = vec3(0.004, 0.006, 0.014) + vec3(0.16, 0.14, 0.26) * band * cl * 0.9;
   c += vec3(0.9, 0.95, 1.0) * dots(d, 150.0, 0.993);
   c += vec3(1.0, 0.86, 0.66) * dots(d, 84.0, 0.996) * 1.2;
@@ -130,7 +143,7 @@ void main() {
   vec3 grass = mix(vec3(0.16, 0.42, 0.13), vec3(0.6, 0.52, 0.24), smoothstep(0.4, 0.7, texture2D(uNoise, q * 3.4).r));
   vec3 c = mix(sea, grass, smoothstep(0.5, 0.53, land));
   // The dry bay, its wet edge going round and round, and the hole.
-  float bay = 0.62 + 0.09 * (texture2D(uNoise, vec2(a * 0.32, 0.3)).r - 0.5);
+  float bay = 0.62 + 0.09 * (textureLod(uNoise, vec2(a * 0.31831, 0.3), 0.0).r - 0.5);
   float dry = 1.0 - smoothstep(bay - 0.02, bay + 0.01, r);
   float swirl = sin(a * 3.0 + r * 26.0 - uTime * 0.7) * 0.5 + 0.5;
   vec3 sand = mix(vec3(0.75, 0.5, 0.26), vec3(0.98, 0.8, 0.5), swirl * 0.5 + 0.5 * texture2D(uNoise, q * 5.0).r);
@@ -535,6 +548,31 @@ const nibble = fun((s) => {
     ]);
 });
 
+function littleMoon(into: Extra["into"], ball: Thing): LandExtra {
+  const map = moonSkin();
+  const m = new MeshStandardMaterial({
+    map,
+    bumpMap: map,
+    bumpScale: 5,
+    roughness: 1,
+  });
+  const g = new SphereGeometry(PLANET_R, 96, 64);
+  const mesh = new Mesh(g, m);
+  mesh.receiveShadow = true;
+  into.add(mesh);
+  return {
+    update() {
+      mesh.position.set(ball.x, ball.y, ball.z);
+      if (ball.q) mesh.quaternion.fromArray(ball.q as unknown as number[]);
+    },
+    dispose() {
+      map.dispose();
+      m.dispose();
+      g.dispose();
+    },
+  };
+}
+
 export const moonLook: LandLook = {
   sky: SKY,
   haze: 0,
@@ -543,6 +581,7 @@ export const moonLook: LandLook = {
   deck: (k) => slab(k, Math.min(16, 5 + k.long * 0.14), 3.4),
   ramps: [0xf2571a, 0xfff3dc],
   gnome: mooner,
+  stuff: { sleeper: "dull" },
   pearl: nibble,
   models: {
     mooner,
@@ -555,9 +594,19 @@ export const moonLook: LandLook = {
     museum,
     lonelyflag,
     endsign,
-    ...bits,
+    cheeseblock,
+    cheesewedge,
+    sleeper,
+    lids,
+    eyes,
+    till,
+    rail,
+    queuesign,
   },
   extra({ into, world, font }) {
+    // The little moon is a level's own: under her, whatever way she goes.
+    const ball = world.movers.find((o) => o.size === PLANET_R);
+    if (ball) return littleMoon(into, ball);
     if (world.arches.length === 0) return { update() {}, dispose() {} };
     // P, on the ground, in the one empty space.
     const at = bayAt(FREE_BAY);
