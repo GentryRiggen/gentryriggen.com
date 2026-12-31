@@ -13,7 +13,12 @@ import { hasOwn } from "@/lib/game-kit/compat";
 import { CAMERA_IDS } from "@/lib/shipwreck/types";
 
 export type GameSite =
-  "plane-builder" | "ship-builder" | "shipwreck" | "bug-safari" | "tides-out";
+  | "plane-builder"
+  | "ship-builder"
+  | "shipwreck"
+  | "bug-safari"
+  | "tides-out"
+  | "floodgate";
 
 export type PropSpec =
   /**
@@ -316,6 +321,27 @@ const TIDES_OUT_SECRETS = [
   "skull",
 ] as const;
 
+/**
+ * Floodgate's valleys, modes and buried things: literal again, and kept equal
+ * to the game's by lib/floodgate/__tests__/analytics.test.ts.
+ */
+const FLOODGATE_VALLEYS = ["creek", "canyon", "volcano", "beach"] as const;
+const FLOODGATE_FINDS = [
+  "trex",
+  "minecart",
+  "mammoth",
+  "pot",
+  "submarine",
+  "pharaoh",
+  "rocket",
+  "stonehead",
+  "treasure",
+  "anchor",
+  "whale",
+  "bottle",
+] as const;
+const VALLEY = { kind: "enum", values: FLOODGATE_VALLEYS } as const;
+
 /** The longest course is under 10 km; crash positions are 50 m buckets. */
 export const CRASH_BUCKET_METERS = 50;
 const MAX_CRASH_X = 12_000;
@@ -527,6 +553,39 @@ export const GAME_EVENTS = {
     site: "tides-out",
     sample: 1,
     props: { secret: { kind: "enum", values: TIDES_OUT_SECRETS } },
+  },
+  // ---- Floodgate (children again: what is played, never who) ------------
+  /** A valley was opened, once per page load for each way to play it. */
+  fg_open: {
+    site: "floodgate",
+    sample: 1,
+    props: {
+      valley: VALLEY,
+      mode: { kind: "enum", values: ["play", "hold"] },
+    },
+  },
+  /** The water got to a goal; `n` is how many are awake there now. */
+  fg_goal: {
+    site: "floodgate",
+    sample: 1,
+    props: { valley: VALLEY, n: { kind: "int", min: 1, max: 5 } },
+  },
+  /** Every goal of a valley is awake. */
+  fg_awake: {
+    site: "floodgate",
+    sample: 1,
+    props: { valley: VALLEY },
+  },
+  fg_find: {
+    site: "floodgate",
+    sample: 1,
+    props: { find: { kind: "enum", values: FLOODGATE_FINDS } },
+  },
+  /** Hold it! ended: the floods held, 30 for any more. */
+  fg_hold: {
+    site: "floodgate",
+    sample: 1,
+    props: { valley: VALLEY, held: { kind: "int", min: 0, max: 30 } },
   },
 } as const satisfies Record<
   string,

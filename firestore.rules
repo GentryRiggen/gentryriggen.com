@@ -20,7 +20,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['ts', 'site', 'path', 'ref', 'device', 'browser', 'os', 'screen', 'tz', 'vid'])
         && d.keys().hasAll(['ts', 'site', 'path', 'ref', 'device', 'browser', 'os', 'screen', 'tz', 'vid'])
         && d.ts == request.time
-        && d.site in ['home', 'ship-builder', 'plane-builder', 'planet-smasher', 'shipwreck', 'bug-safari', 'tides-out']
+        && d.site in ['home', 'ship-builder', 'plane-builder', 'planet-smasher', 'shipwreck', 'bug-safari', 'tides-out', 'floodgate']
         && d.path is string
         && ((d.site == 'home' && d.path == '/')
           || (d.site == 'ship-builder' && d.path.matches('^/ship-builder(/.*)?$'))
@@ -28,7 +28,8 @@ service cloud.firestore {
           || (d.site == 'planet-smasher' && d.path.matches('^/planet-smasher(/.*)?$'))
           || (d.site == 'shipwreck' && d.path.matches('^/shipwreck(/.*)?$'))
           || (d.site == 'bug-safari' && d.path.matches('^/bug-safari(/.*)?$'))
-          || (d.site == 'tides-out' && d.path.matches('^/tides-out(/.*)?$')))
+          || (d.site == 'tides-out' && d.path.matches('^/tides-out(/.*)?$'))
+          || (d.site == 'floodgate' && d.path.matches('^/floodgate(/.*)?$')))
         && d.path is string && d.path.size() > 0 && d.path.size() <= 200
         && d.ref is string && d.ref.size() <= 100
         && d.device in ['mobile', 'tablet', 'desktop']
@@ -583,6 +584,27 @@ service cloud.firestore {
           && p.secret in ['bottle', 'sock', 'tooth', 'goldduck', 'bell', 'wheel', 'cannon', 'cat', 'obsidian', 'trident', 'boot', 'dragon', 'mammoth', 'snowglobe', 'penguin', 'crown', 'lamp', 'telephone', 'ufo', 'skull']);
     }
 
+    function validFloodgateEvent(name, p) {
+      return (name == 'fg_open'
+          && p.keys().hasOnly(['valley', 'mode']) && p.keys().hasAll(['valley', 'mode'])
+          && p.valley in ['creek', 'canyon', 'volcano', 'beach']
+          && p.mode in ['play', 'hold'])
+        || (name == 'fg_goal'
+          && p.keys().hasOnly(['valley', 'n']) && p.keys().hasAll(['valley', 'n'])
+          && p.valley in ['creek', 'canyon', 'volcano', 'beach']
+          && p.n is int && p.n >= 1 && p.n <= 5)
+        || (name == 'fg_awake'
+          && p.keys().hasOnly(['valley']) && p.keys().hasAll(['valley'])
+          && p.valley in ['creek', 'canyon', 'volcano', 'beach'])
+        || (name == 'fg_find'
+          && p.keys().hasOnly(['find']) && p.keys().hasAll(['find'])
+          && p.find in ['trex', 'minecart', 'mammoth', 'pot', 'submarine', 'pharaoh', 'rocket', 'stonehead', 'treasure', 'anchor', 'whale', 'bottle'])
+        || (name == 'fg_hold'
+          && p.keys().hasOnly(['valley', 'held']) && p.keys().hasAll(['valley', 'held'])
+          && p.valley in ['creek', 'canyon', 'volcano', 'beach']
+          && p.held is int && p.held >= 0 && p.held <= 30);
+    }
+
     // The client sends its UTC day, which must be the server's UTC day.
     function validGameDay(day) {
       return day is string && day == dayString(request.time);
@@ -606,7 +628,8 @@ service cloud.firestore {
           || (d.site == 'ship-builder' && validShipEvent(d.name, d.props))
           || (d.site == 'shipwreck' && validShipwreckEvent(d.name, d.props))
           || (d.site == 'bug-safari' && validBugSafariEvent(d.name, d.props))
-          || (d.site == 'tides-out' && validTidesOutEvent(d.name, d.props)));
+          || (d.site == 'tides-out' && validTidesOutEvent(d.name, d.props))
+          || (d.site == 'floodgate' && validFloodgateEvent(d.name, d.props)));
     }
 
     match /gameEvents/{id} {
@@ -839,7 +862,7 @@ service cloud.firestore {
     // (lib/account/__tests__/rulesSync.test.ts checks).
 
     function cloudSlug(slug) {
-      return slug in ['shipwreck', 'ship-builder', 'plane-builder', 'planet-smasher', 'bug-safari', 'tides-out'];
+      return slug in ['shipwreck', 'ship-builder', 'plane-builder', 'planet-smasher', 'bug-safari', 'tides-out', 'floodgate'];
     }
 
     function isOwnPlayer(uid) {

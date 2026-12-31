@@ -1,0 +1,348 @@
+import {
+  DepthTexture,
+  DoubleSide,
+  DynamicDrawUsage,
+  Euler,
+  Group,
+  InstancedMesh,
+  LessEqualCompare,
+  LinearFilter,
+  Matrix4,
+  Mesh,
+  OrthographicCamera,
+  Quaternion,
+  Scene,
+  ShaderMaterial,
+  UnsignedIntType,
+  Vector3,
+  WebGLRenderTarget,
+  type BufferGeometry,
+  type WebGLRenderer,
+} from "three";
+import { HALF, FLOOR } from "@/lib/floodgate/grid";
+import { heightAt } from "@/lib/floodgate/sim";
+import { pivotOf } from "@/lib/floodgate/things";
+import type { Gate, Session, Thing, ThingId } from "@/lib/floodgate/types";
+import { FIELD, LIGHT, MOST_GOALS, TAIL, type Shared } from "./glsl";
+import * as models from "./models";
+
+/** All that stands on the ground, floats on the water or lies buried. */
+
+const VERT = /* glsl */ `
+attribute vec3 color;
+uniform float uGlowing;
+varying vec3 vP;
+varying vec3 vN;
+varying vec3 vC;
+varying float vFoot;
+void main() {
+  mat4 m = modelMatrix;
+  #ifdef USE_INSTANCING
+    m = m * instanceMatrix;
+  #endif
+  vec4 w = m * vec4(position, 1.0);
+  vP = w.xyz;
+  vN = normalize(mat3(m) * normal);
+  vC = color;
+  vFoot = w.y;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const FRAG = /* glsl */ `${FIELD}${LIGHT}
+uniform float uGlowing;
+varying vec3 vP;
+varying vec3 vN;
+varying vec3 vC;
+void main() {
+  vec3 n = normalize(vN);
+  vec3 eye = normalize(cameraPosition - vP);
+  // Thin leaves are seen from both sides.
+  if (dot(n, eye) < -0.25) n = -n;
+  vec4 h = groundAt(vP.xz);
+  vec4 relief = texture2D(tRelief, onMap(vP.xz));
+  float over = vP.y - h.x - h.z;
+  // A hill's shadow lies on its foot, not on its top.
+  float sun = mix(relief.r, 1.0, smoothstep(1.0, 9.0, over)) * shade(vP + n * 0.14);
+  float ao = mix(0.55, 1.0, smoothstep(-0.2, 1.6, over)) * mix(relief.g, 1.0, smoothstep(0.0, 4.0, over));
+  vec3 c = vC;
+  // Wet as high as the water stands about it.
+  float level = h.x + h.y + h.z;
+  float wet = h.y > 0.03 ? smoothstep(level + 0.25, level - 0.05, vP.y) : 0.0;
+  c *= 1.0 - 0.35 * wet;
+  float wrap = max(0.0, (dot(n, uSun) + 0.12) / 1.12);
+  vec3 light = uSunC * wrap * sun + skyLight(n) * ao;
+  light += vec3(1.9, 0.42, 0.06) * relief.b * relief.b * 1.6 * smoothstep(4.0, 0.0, over);
+  c *= light;
+  float gloss = pow(max(0.0, dot(n, normalize(eye + uSun))), 40.0);
+  c += uSunC * gloss * 0.09 * (1.0 + 2.0 * wet) * sun;
+  // A little of the sky round its rim, so it stands off the ground.
+  c += uSkyA * pow(1.0 - max(0.0, dot(n, eye)), 3.0) * 0.16 * ao * (0.3 + vC);
+  c += vC * uGlowing;
+  if (h.y > 0.03 && vP.y < level) {
+    float murk = texture2D(tM, onMap(vP.xz)).a;
+    c *= through((level - vP.y) * 1.9, murk);
+  }
+  gl_FragColor = vec4(c, 1.0);
+  ${TAIL}
+}`;
+
+const M = new Matrix4();
+const A = new Matrix4();
+const Q = new Quaternion();
+const E = new Euler();
+const P = new Vector3();
+const S = new Vector3();
+const UP = new Vector3(0, 1, 0);
+const SHADE = 2048;
+
+/** How a thing lies: it leans about its middle, not its foot. */
+export function lay(t: Thing, m: Matrix4): Matrix4 {
+  const pivot = pivotOf(t.kind) * t.size;
+  E.set(t.pitch, t.yaw, t.roll, "YXZ");
+  Q.setFromEuler(E);
+  P.set(t.x, t.y + pivot, t.z);
+  S.setScalar(t.size);
+  m.compose(P, Q, S);
+  return m.multiply(A.makeTranslation(0, -pivot / t.size, 0));
+}
+
+interface GoalView {
+  still: Mesh;
+  moving: Mesh | null;
+  axis: "x" | "y" | "z";
+  turn: number;
+  /** How awake it is, eased. */
+  on: number;
+  y: number;
+  drawn: string;
+}
+
+export class Things {
+  readonly group = new Group();
+  /** What throws a shadow is drawn once more from the sun. */
+  private readonly shade: WebGLRenderTarget;
+  private readonly sunEye = new OrthographicCamera(-1, 1, 1, -1, 1, 400);
+  private readonly dark: ShaderMaterial;
+  private readonly paint: ShaderMaterial;
+  private readonly lamp: ShaderMaterial;
+  private readonly room = new Scene();
+  private kinds = new Map<ThingId, InstancedMesh>();
+  private goals: GoalView[] = [];
+  private finds: Mesh[] = [];
+  private door: Mesh | null = null;
+  private doorAt = 0;
+  private lift = 0;
+  private lifted = 0;
+  private isShaded = true;
+
+  constructor(private readonly u: Shared) {
+    const depth = new DepthTexture(SHADE, SHADE, UnsignedIntType);
+    depth.compareFunction = LessEqualCompare;
+    depth.minFilter = LinearFilter;
+    depth.magFilter = LinearFilter;
+    this.shade = new WebGLRenderTarget(SHADE, SHADE, { depthTexture: depth });
+    u.tShade.value = depth;
+    const own = (glow: number) => ({ ...u, uGlowing: { value: glow } });
+    this.paint = new ShaderMaterial({
+      uniforms: own(0),
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      side: DoubleSide,
+    });
+    this.lamp = new ShaderMaterial({
+      uniforms: own(0),
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      side: DoubleSide,
+    });
+    this.dark = new ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: "void main() { gl_FragColor = vec4(1.0); }",
+      uniforms: { uGlowing: { value: 0 } },
+      side: DoubleSide,
+      colorWrite: false,
+    });
+  }
+
+  private add(g: BufferGeometry, m: ShaderMaterial = this.paint): Mesh {
+    const mesh = new Mesh(g, m);
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  open(s: Session): void {
+    this.clear();
+    const { valley, field } = s;
+    for (const g of s.goals) {
+      const { drawn, x, z } = g.goal;
+      const m = models.goal(drawn);
+      const y = heightAt(field, x, z);
+      const isLamp = drawn === "lamp";
+      const still = this.add(m.still);
+      const moving = m.moving
+        ? this.add(m.moving, isLamp ? this.lamp : this.paint)
+        : null;
+      if (moving) moving.position.set(...m.at);
+      if (moving) still.add(moving);
+      this.goals.push({
+        still,
+        moving,
+        axis: m.axis,
+        turn: 0,
+        on: g.isDone ? 1 : 0,
+        y,
+        drawn,
+      });
+      still.position.set(x, y, z);
+    }
+    for (const f of s.finds) {
+      const { id, x, y, z, r, yaw } = f.find;
+      const mesh = this.add(models.find(id));
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = yaw;
+      mesh.scale.setScalar(r);
+      this.finds.push(mesh);
+    }
+    const g = models.gate();
+    const y = heightAt(field, valley.gate.x, valley.gate.z);
+    const still = this.add(g.still);
+    const door = this.add(g.door);
+    still.position.set(valley.gate.x, y, valley.gate.z);
+    still.rotation.y = valley.gate.yaw;
+    door.position.copy(still.position);
+    door.rotation.copy(still.rotation);
+    this.door = door;
+    this.doorAt = y;
+    this.lift = g.lift;
+    this.lifted = 0;
+    this.aim();
+  }
+
+  /** The sun's own view of the block, for the shadows. */
+  private aim(): void {
+    const { sunEye: c } = this;
+    const { uSun, uShadeM } = this.u;
+    c.position.copy(uSun.value).multiplyScalar(200);
+    c.up.copy(Math.abs(uSun.value.y) > 0.98 ? P.set(0, 0, 1) : UP);
+    c.lookAt(0, 0, 0);
+    c.updateMatrixWorld();
+    // As close round the ground as it goes.
+    let [l, r, b, t, n, f] = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+    for (let i = 0; i < 8; i += 1) {
+      P.set(i & 1 ? HALF : -HALF, i & 2 ? 36 : -4, i & 4 ? HALF : -HALF);
+      P.applyMatrix4(c.matrixWorldInverse);
+      l = Math.min(l, P.x);
+      r = Math.max(r, P.x);
+      b = Math.min(b, P.y);
+      t = Math.max(t, P.y);
+      n = Math.min(n, -P.z);
+      f = Math.max(f, -P.z);
+    }
+    Object.assign(c, { left: l, right: r, bottom: b, top: t, near: n, far: f });
+    c.updateProjectionMatrix();
+    uShadeM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+  }
+
+  private room4(kind: ThingId, n: number): InstancedMesh {
+    const had = this.kinds.get(kind);
+    if (had && had.instanceMatrix.count >= n) return had;
+    if (had) {
+      this.group.remove(had);
+      had.dispose();
+    }
+    const m = new InstancedMesh(models.thing(kind), this.paint, n + 4);
+    m.instanceMatrix.setUsage(DynamicDrawUsage);
+    m.frustumCulled = false;
+    this.kinds.set(kind, m);
+    this.group.add(m);
+    return m;
+  }
+
+  private readonly counts = new Map<ThingId, number>();
+
+  update(s: Session, dt: number, isCalm: boolean): void {
+    const { counts } = this;
+    counts.clear();
+    for (const t of s.things)
+      if (t.state !== "gone") counts.set(t.kind, (counts.get(t.kind) ?? 0) + 1);
+    for (const [kind, n] of Array.from(counts)) this.room4(kind, n);
+    this.kinds.forEach((m) => (m.count = 0));
+    for (const t of s.things) {
+      if (t.state === "gone") continue;
+      const m = this.kinds.get(t.kind)!;
+      m.setMatrixAt(m.count, lay(t, M));
+      m.count += 1;
+    }
+    this.kinds.forEach((m) => {
+      m.visible = m.count > 0;
+      m.instanceMatrix.needsUpdate = true;
+    });
+
+    const k = 1 - Math.exp(-dt * 2.2);
+    s.goals.forEach((g, i) => {
+      const v = this.goals[i];
+      const { x, z, r } = g.goal;
+      const want = g.isDone ? 1 : 0;
+      v.on += (want - v.on) * k;
+      const y = heightAt(s.field, x, z);
+      // It stands on its ground: dig that away and down it comes.
+      v.y += (Math.min(y, v.y + 9) - v.y) * (1 - Math.exp(-dt * 6));
+      v.still.position.y = v.y;
+      if (v.moving && v.drawn !== "lamp") {
+        v.turn += dt * v.on * (isCalm ? 0.6 : 1.7);
+        v.moving.rotation[v.axis] = v.turn;
+      } else if (v.moving) {
+        v.turn += dt * v.on * 0.7;
+        v.moving.rotation[v.axis] = v.turn;
+        this.lamp.uniforms.uGlowing.value = v.on * 3.2;
+      }
+      const thirst = s.mode === "play" ? (1 - v.on) * (1 - g.part * 0.6) : 0;
+      if (i < MOST_GOALS) this.u.uGoals.value[i].set(x, z, r + 0.8, thirst);
+    });
+    for (let i = s.goals.length; i < MOST_GOALS; i += 1)
+      this.u.uGoals.value[i].w = 0;
+
+    if (this.door) {
+      this.lifted += (LIFTS[s.gate] - this.lifted) * (1 - Math.exp(-dt * 4));
+      this.door.position.y = this.doorAt + this.lifted * this.lift;
+    }
+  }
+
+  drawShade(r: WebGLRenderer): void {
+    const { group } = this;
+    const from = group.parent;
+    this.room.add(group);
+    this.room.overrideMaterial = this.dark;
+    r.setRenderTarget(this.shade);
+    r.clear();
+    if (this.isShaded) r.render(this.room, this.sunEye);
+    r.setRenderTarget(null);
+    from?.add(group);
+  }
+  setShaded(is: boolean): void {
+    this.isShaded = is;
+  }
+
+  /** Where a find lies, a goal stands: for the sparkles. */
+  goalY(i: number): number {
+    return this.goals[i]?.y ?? FLOOR;
+  }
+
+  private clear(): void {
+    this.kinds.forEach((m) => m.dispose());
+    this.kinds.clear();
+    this.goals = [];
+    this.finds = [];
+    this.group.clear();
+  }
+
+  dispose(): void {
+    this.clear();
+    this.shade.dispose();
+    for (const m of [this.dark, this.paint, this.lamp]) m.dispose();
+  }
+}
+
+/** How far up the door goes at each notch of the lever. */
+const LIFTS: Record<Gate, number> = { 0: 0, 1: 0.45, 2: 1 };

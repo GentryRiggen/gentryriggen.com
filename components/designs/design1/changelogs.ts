@@ -5,6 +5,7 @@
  */
 
 import { CHANGELOG as BUG_SAFARI } from "@/lib/bug-safari/changelog";
+import { CHANGELOG as FLOODGATE } from "@/lib/floodgate/changelog";
 import { CHANGELOG as HARDPOINT } from "@/lib/hardpoint/changelog";
 import { CHANGELOG as PLANE_BUILDER } from "@/lib/plane-builder/changelog";
 import { CHANGELOG as PLANET_SMASHER } from "@/lib/planet-smasher/changelog";
@@ -16,6 +17,7 @@ import type { ChangelogEntry } from "./releases";
 
 export const CHANGELOGS: Readonly<Record<string, readonly ChangelogEntry[]>> = {
   "bug-safari": BUG_SAFARI,
+  floodgate: FLOODGATE,
   "tides-out": TIDES_OUT,
   hardpoint: HARDPOINT,
   "plane-builder": PLANE_BUILDER,

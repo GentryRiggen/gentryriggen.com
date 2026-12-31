@@ -1,0 +1,144 @@
+import {
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
+  RGBAFormat,
+  UnsignedByteType,
+} from "three";
+
+/** The two small pictures every shader reads its detail from. */
+
+const N = 256;
+
+/** The same numbers every time, so a picture can be compared with the last. */
+function dice(seed: number): () => number {
+  let s = Math.floor(seed * 2 ** 31) >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function textureOf(data: Uint8Array<ArrayBuffer>): DataTexture {
+  const t = new DataTexture(data, N, N, RGBAFormat, UnsignedByteType);
+  t.wrapS = RepeatWrapping;
+  t.wrapT = RepeatWrapping;
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** How near a place is to the line between two cells: 1 on it. */
+function cellsOf(roll: () => number, cells: number, wide: number) {
+  const pts = Array.from({ length: cells * cells }, () => [roll(), roll()]);
+  return (x: number, y: number) => {
+    const u = (x / N) * cells;
+    const v = (y / N) * cells;
+    let d1 = 9;
+    let d2 = 9;
+    for (let q = -1; q <= 1; q += 1)
+      for (let p = -1; p <= 1; p += 1) {
+        const i = Math.floor(u) + p;
+        const j = Math.floor(v) + q;
+        const [px, py] =
+          pts[((j + cells) % cells) * cells + ((i + cells) % cells)];
+        const d = Math.hypot(i + px - u, j + py - v);
+        if (d < d1) {
+          d2 = d1;
+          d1 = d;
+        } else if (d < d2) d2 = d;
+      }
+    return Math.max(0, 1 - (d2 - d1) * wide);
+  };
+}
+
+/** Red and green: clouds. Blue: grain. Alpha: cracks between stones. */
+export function noiseTexture(): DataTexture {
+  const roll = dice(0.618);
+  const layer = (cells: number) => {
+    const g = Float32Array.from({ length: cells * cells }, () => roll());
+    return (x: number, y: number) => {
+      const u = (x / N) * cells;
+      const v = (y / N) * cells;
+      const i = Math.floor(u);
+      const j = Math.floor(v);
+      const fu = u - i;
+      const fv = v - j;
+      const a = fu * fu * (3 - 2 * fu);
+      const b = fv * fv * (3 - 2 * fv);
+      const at = (p: number, q: number) => g[(q % cells) * cells + (p % cells)];
+      const top = at(i, j) + (at(i + 1, j) - at(i, j)) * a;
+      const low = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * a;
+      return top + (low - top) * b;
+    };
+  };
+  const clouds = () => {
+    const l = [4, 8, 16, 32, 64].map(layer);
+    return (x: number, y: number) =>
+      l.reduce((sum, f, i) => sum + f(x, y) * 0.5 ** (i + 1), 0) / 0.96875;
+  };
+  const a = clouds();
+  const b = clouds();
+  const g1 = layer(128);
+  const g2 = layer(64);
+  const crack = cellsOf(roll, 9, 3.2);
+  const data = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y += 1)
+    for (let x = 0; x < N; x += 1) {
+      const i = (y * N + x) * 4;
+      data[i] = a(x, y) * 255;
+      data[i + 1] = b(x, y) * 255;
+      data[i + 2] = (g1(x, y) * 0.6 + g2(x, y) * 0.4) * 255;
+      data[i + 3] = crack(x, y) * 255;
+    }
+  return textureOf(data);
+}
+
+/**
+ * Ripples that fit edge to edge. Red and green: which way they lean. Blue:
+ * how high. Alpha: the lace of foam.
+ */
+export function rippleTexture(): DataTexture {
+  const roll = dice(0.271);
+  const waves = Array.from({ length: 46 }, (_, i) => {
+    const k = 3 + 21 * (i / 45) ** 1.5;
+    const way = roll() * Math.PI * 2;
+    return {
+      kx: Math.round(Math.cos(way) * k),
+      kz: Math.round(Math.sin(way) * k),
+      at: roll() * Math.PI * 2,
+      big: 1 / (2 + k ** 1.15),
+    };
+  });
+  const high = new Float32Array(N * N);
+  let most = 0;
+  for (const w of waves)
+    for (let y = 0; y < N; y += 1)
+      for (let x = 0; x < N; x += 1) {
+        const s = Math.sin(((x * w.kx + y * w.kz) / N) * Math.PI * 2 + w.at);
+        // Sharp on top, round below, as water is.
+        high[y * N + x] += w.big * (1 - 2 * Math.abs(s) ** 0.8);
+      }
+  for (const h of high) most = Math.max(most, Math.abs(h));
+  const lace = cellsOf(roll, 13, 2.4);
+  const froth = cellsOf(roll, 34, 1.9);
+  const data = new Uint8Array(N * N * 4);
+  const at = (x: number, y: number) =>
+    high[((y + N) % N) * N + ((x + N) % N)] / most;
+  const byte = (v: number) => Math.max(0, Math.min(255, v));
+  for (let y = 0; y < N; y += 1)
+    for (let x = 0; x < N; x += 1) {
+      const i = (y * N + x) * 4;
+      data[i] = byte(127.5 + (at(x - 1, y) - at(x + 1, y)) * 700);
+      data[i + 1] = byte(127.5 + (at(x, y - 1) - at(x, y + 1)) * 700);
+      data[i + 2] = byte(127.5 + at(x, y) * 127);
+      data[i + 3] = byte((lace(x, y) * 0.62 + froth(x, y) * 0.38) * 255);
+    }
+  return textureOf(data);
+}

@@ -1,0 +1,17 @@
+import {
+  FIND_IDS,
+  VALLEY_IDS,
+  type FindId,
+  type ValleyId,
+} from "@/lib/floodgate/types";
+
+/** Taken in the game itself. */
+const DIR = "/floodgate-art";
+export const valleyPicture = (id: ValleyId) => `${DIR}/${id}.webp`;
+export const findPicture = (id: FindId) => `${DIR}/find-${id}.webp`;
+
+/** For the offline worker. */
+export const ALL_PICTURES: readonly string[] = [
+  ...VALLEY_IDS.map(valleyPicture),
+  ...FIND_IDS.map(findPicture),
+];

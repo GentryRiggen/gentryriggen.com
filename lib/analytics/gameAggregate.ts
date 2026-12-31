@@ -300,6 +300,37 @@ export function summarizeTidesOut(events: GameEvent[]): TidesOutSummary {
   };
 }
 
+export interface FloodgateSummary {
+  /** Valleys opened, by the way they were played, once a visit each. */
+  opens: Count[];
+  /** Goals the water got to, by valley. */
+  goals: Count[];
+  /** Valleys with every goal awake. */
+  awake: Count[];
+  finds: Count[];
+  /** Games of Hold it!, and the floods held in one on average. */
+  holds: number;
+  averageHeld: number | null;
+}
+
+export function summarizeFloodgate(events: GameEvent[]): FloodgateSummary {
+  const valleys = (name: GameEventName) =>
+    tally(ofName(events, name).map((e) => str(e, "valley")));
+  const holds = ofName(events, "fg_hold");
+  return {
+    opens: tally(
+      ofName(events, "fg_open").map(
+        (e) => `${str(e, "valley")} · ${str(e, "mode")}`
+      )
+    ),
+    goals: valleys("fg_goal"),
+    awake: valleys("fg_awake"),
+    finds: tally(ofName(events, "fg_find").map((e) => str(e, "find"))),
+    holds: holds.length,
+    averageHeld: average(holds.map((e) => num(e, "held"))),
+  };
+}
+
 export interface BugSafariSummary {
   /** What was opened from the map. */
   opens: Count[];

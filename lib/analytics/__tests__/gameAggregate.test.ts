@@ -4,6 +4,7 @@ import {
   summarizePlane,
   summarizeShip,
   summarizeShipwreck,
+  summarizeFloodgate,
   summarizeTidesOut,
 } from "../gameAggregate";
 
@@ -314,4 +315,26 @@ it("sums up Tide's Out", () => {
   expect(summary.jobsEnded).toBe(2);
   expect(summary.threeStars).toBe(1);
   expect(summary.secrets).toEqual([{ key: "sock", views: 1 }]);
+});
+
+it("sums up Floodgate", () => {
+  const ev = (
+    name: GameEvent["name"],
+    props: GameEvent["props"]
+  ): GameEvent => ({ site: "floodgate", name, props, day: "2026-12-31" });
+  const summary = summarizeFloodgate([
+    ev("fg_open", { valley: "creek", mode: "hold" }),
+    ev("fg_goal", { valley: "creek", n: 1 }),
+    ev("fg_goal", { valley: "creek", n: 2 }),
+    ev("fg_awake", { valley: "creek" }),
+    ev("fg_find", { find: "trex" }),
+    ev("fg_hold", { valley: "beach", held: 3 }),
+    ev("fg_hold", { valley: "creek", held: 6 }),
+  ]);
+  expect(summary.opens).toEqual([{ key: "creek · hold", views: 1 }]);
+  expect(summary.goals).toEqual([{ key: "creek", views: 2 }]);
+  expect(summary.awake).toEqual([{ key: "creek", views: 1 }]);
+  expect(summary.finds).toEqual([{ key: "trex", views: 1 }]);
+  expect(summary.holds).toBe(2);
+  expect(summary.averageHeld).toBe(4.5);
 });

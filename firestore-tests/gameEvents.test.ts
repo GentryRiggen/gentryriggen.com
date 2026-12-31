@@ -252,6 +252,7 @@ describe("every event in the schema", () => {
       "shipwreck",
       "bug-safari",
       "tides-out",
+      "floodgate",
     ];
     for (const name of GAME_EVENT_NAMES) {
       for (const other of sites.filter((s) => s !== GAME_EVENTS[name].site)) {

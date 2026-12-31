@@ -58,6 +58,16 @@ export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
     ],
     assetPaths: ["/tides-out.webmanifest"],
   },
+  {
+    slug: "floodgate",
+    title: "Floodgate",
+    assetPrefixes: [
+      "/floodgate-icons/",
+      "/floodgate-art/",
+      "/floodgate-voice/",
+    ],
+    assetPaths: ["/floodgate.webmanifest"],
+  },
 ];
 
 /** The file's path inside `public/`, which is also its URL. */

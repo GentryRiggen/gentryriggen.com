@@ -72,7 +72,7 @@ export default defineConfig({
       name: "ipad",
       use: { ...devices["iPad Pro 11 landscape"] },
       testMatch:
-        /(ship-builder|plane-builder|planet-smasher|shipwreck|wingworks|bug-safari|tides-out|dunno)/,
+        /(ship-builder|plane-builder|planet-smasher|shipwreck|wingworks|bug-safari|tides-out|floodgate|dunno)/,
       grep: smokeOnly,
     },
 

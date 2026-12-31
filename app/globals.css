@@ -4713,3 +4713,48 @@ button:focus-visible {
     animation-duration: 0.01s;
   }
 }
+
+/* Floodgate */
+@keyframes fg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+.fg-rise {
+  animation: fg-rise 0.22s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
+}
+@keyframes fg-fade {
+  from {
+    opacity: 0;
+  }
+}
+.fg-fade {
+  animation: fg-fade 0.18s ease-out backwards;
+}
+/* A plate let down on its chain, left a while, and drawn up again. */
+@keyframes fg-news {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-2.5rem);
+  }
+  7% {
+    opacity: 1;
+    transform: translateY(0.4rem) rotate(-0.8deg);
+  }
+  12%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fg-news {
+  animation: fg-news 3.6s ease-in-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-rise,
+  .fg-news {
+    animation-name: fg-fade;
+  }
+}

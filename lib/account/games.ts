@@ -14,6 +14,7 @@ export const ACCOUNT_GAMES = [
   "planet-smasher",
   "bug-safari",
   "tides-out",
+  "floodgate",
 ] as const;
 
 export type AccountGame = (typeof ACCOUNT_GAMES)[number];
@@ -39,6 +40,7 @@ export const GAME_NAMES: Record<AccountGame, string> = {
   "planet-smasher": "Planet Smasher",
   "bug-safari": "Bug Safari",
   "tides-out": "Tide's Out",
+  floodgate: "Floodgate",
 };
 
 /** Games that are gone. Nothing syncs, but deleting an account erases them. */
