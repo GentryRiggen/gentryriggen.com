@@ -617,15 +617,37 @@ const LANDS = {
     y: 13,
     z: 9,
   },
+  match: { from: [22, 15, 13], up: 9, fov: 46 },
+  fair: { from: [24, 13, 14], up: 8, fov: 48 },
+  goat: { from: [24, 13, 14], up: 8, fov: 48 },
+  arcade: { from: [24, 13, 14], up: 8, fov: 48 },
 };
 if (isOn("lands")) {
   const { page, shoot } = await stage(1200, 500);
   for (const [id, o] of Object.entries(LANDS)) {
+    if (which.length > 1 && !which.includes(id)) continue;
     const png = await shoot(
-      ({ id, eye, at, fov, x, y, z }) => {
+      ({ id, eye, at, fov, x, y, z, from, up, on = 20 }) => {
         const e = window.__tidesOut.engine();
         e.land(id, null);
-        window.pose({ x, y, z, yaw: 0.25, turn: 0.35 });
+        let yaw = 0.25;
+        if (from) {
+          // From behind where she comes in, and to one side.
+          const d = e.session.drive;
+          yaw = d.yaw + 0.25;
+          const [c, k] = [Math.cos(d.yaw), Math.sin(d.yaw)];
+          const to = (far, side) => [
+            d.x + c * far - k * side,
+            d.z + k * far + c * side,
+          ];
+          const [ex, ez] = to(on - from[0], from[2]);
+          const [ax, az] = to(on + 90, -14);
+          [x, z] = to(on, 0);
+          y = d.y + up;
+          eye = [ex, d.y + from[1], ez];
+          at = [ax, d.y + 20, az];
+        }
+        window.pose({ x, y, z, yaw, turn: 0.35 });
         for (let i = 0; i < 3; i += 1)
           e.view.update(
             1 / 60,
