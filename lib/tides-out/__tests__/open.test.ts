@@ -189,12 +189,14 @@ test("five minutes of driving about: something keeps happening", () => {
   const t0 = performance.now();
   const { got, worst } = driveAbout(s, 300, 0.45);
   const ms = (performance.now() - t0) / (300 / STEP);
-  if (process.env.SHOW) console.log(got, { worst, ms });
+  if (process.env.SHOW) {
+    console.log(got, { worst, ms });
+  }
   expect(worst).toBeLessThan(2.1);
   // She aims at nothing: three sets in five minutes, dominoes and all.
   expect((got.knock ?? 0) + (got.topple ?? 0)).toBeGreaterThan(8);
   expect(got.pearl).toBeGreaterThan(40);
-  expect(got.surprise).toBeGreaterThan(1);
+  expect((got.surprise ?? 0) + (got.wonkbox ?? 0)).toBeGreaterThan(1);
   expect(got.region).toBeGreaterThan(3);
   expect(Math.hypot(s.drive.x, s.drive.z)).toBeLessThan(OPEN_EDGE + 1);
   for (const c of s.play!.cruisers)

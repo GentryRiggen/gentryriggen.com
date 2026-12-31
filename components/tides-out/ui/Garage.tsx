@@ -364,7 +364,7 @@ export default function Garage({
         >
           <h2
             data-testid="car-name"
-            className={`${DISPLAY} min-w-0 flex-1 text-3xl leading-[0.95] text-[#d8430c] sm:text-4xl short:text-2xl`}
+            className={`${DISPLAY} min-w-0 flex-1 leading-[0.95] text-[#d8430c] ${CARS[progress.car].name.split(" ").some((w) => w.length > 8) ? "text-[1.15rem]" : "text-3xl"} sm:text-4xl short:text-2xl`}
           >
             {CARS[progress.car].name}
           </h2>

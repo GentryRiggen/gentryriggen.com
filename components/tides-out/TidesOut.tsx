@@ -1211,7 +1211,7 @@ export default function TidesOut() {
             key={shout.n}
             aria-hidden="true"
             data-testid="shout"
-            className="to-shout pointer-events-none absolute inset-x-0 top-[31%] sm:top-[17%] short:top-[24%] flex flex-col items-center text-center"
+            className="to-shout pointer-events-none absolute inset-x-0 top-[38%] sm:top-[17%] short:top-[30%] flex flex-col items-center text-center"
           >
             <span
               className={`${DISPLAY} px-6 text-5xl leading-none text-[#fff3dc] drop-shadow-[0_4px_10px_rgba(6,20,26,.4)] [-webkit-text-stroke:7px_#12343b] [paint-order:stroke_fill] sm:text-6xl short:text-4xl`}

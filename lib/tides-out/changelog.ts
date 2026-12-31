@@ -14,6 +14,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "3.0.0",
+    date: "2026-12-31",
+    title: "A much, much bigger sea bed",
+    highlights: [
+      "Drive out past the old edge! The sea bed is more than twice as big, with five new places all the way round it",
+      "Drive through a jumbo jet at the Lost Airfield, under a giant sea king in the Sunken City, and through a T. rex's legs in Dinosaur Valley",
+      "Go in at the gate of the biggest sandcastle ever at Sandcastle Shore, and right through a gold mine in Red Canyon",
+      "Five really cool cars to earn, one in each new place. They're in five pieces! Look for the coloured lights, find all five and the car is yours for good",
+      "They are Bonecrusher, the Sea King's Chariot, the Jump Jet, the Golden Nugget and King Crab. All the other cars are still free",
+      "The road goes all the way out there, and the map shows how many pieces you've found",
+      "Going up a big ramp, the car stays on it now instead of wandering off the side",
+    ],
+  },
+  {
     version: "2.11.0",
     date: "2026-12-31",
     title: "Sixteen new cars",

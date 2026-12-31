@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import type { CarId } from "@/lib/tides-out/cars";
 import {
@@ -7,7 +7,7 @@ import {
   placeOf,
   PIECES,
 } from "@/lib/tides-out/far/pieces";
-import { FAR, type EarnedId, type FarId } from "@/lib/tides-out/far/places";
+import type { EarnedId, FarId } from "@/lib/tides-out/far/places";
 import { lockedWords } from "@/lib/tides-out/far/words";
 import { CARS, EARNED_CARS } from "@/lib/tides-out/looks";
 import type { Progress } from "@/lib/tides-out/progress";
@@ -33,6 +33,10 @@ export default function EarnedShelf({
 }: EarnedShelfProps) {
   const [asked, setAsked] = useState<EarnedId | null>(null);
   const place = asked && placeOf(asked);
+  const where = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asked) where.current?.scrollIntoView({ block: "nearest" });
+  }, [asked]);
   return (
     <div className="mt-4">
       <Head>Find all five pieces</Head>
@@ -71,10 +75,11 @@ export default function EarnedShelf({
       </Tiles>
       {asked && place && (
         <div
+          ref={where}
           data-testid="where-pieces"
           className="to-rise mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-4 border-[#12343b] bg-[#fffaf0] p-3"
         >
-          <p className="min-w-0 flex-1 text-lg leading-tight font-bold">
+          <p className="min-w-44 flex-1 text-lg leading-tight font-bold">
             {lockedWords(place)}
           </p>
           <Push
@@ -84,7 +89,7 @@ export default function EarnedShelf({
             onClick={() => onGo(place)}
           >
             <MapPin className="size-6" strokeWidth={2.75} aria-hidden="true" />
-            Take me to {FAR[place].name.replace(/^The /, "the ")}
+            Take me there!
           </Push>
         </div>
       )}

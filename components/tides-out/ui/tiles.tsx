@@ -49,7 +49,9 @@ export function Tile({
           </span>
         )
       )}
-      <span className="grid min-h-9 place-items-center px-1 py-1 text-base leading-[1.05] font-bold">
+      <span
+        className={`grid min-h-9 place-items-center px-1 py-1 leading-[1.05] font-bold ${name.split(" ").some((w) => w.length > 10) ? "text-[0.85rem]" : "text-base"}`}
+      >
         {name}
       </span>
     </button>

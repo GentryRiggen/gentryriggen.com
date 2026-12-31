@@ -399,7 +399,10 @@ export function stepPlay(
           p.boxes.every((q) => isFree(q, s)) &&
           p.wonks.every((q) => isFree(q, s))
       );
-      const at = free[Math.floor(p.roll() * free.length)];
+      // About where she is, or the far places would swallow them all.
+      const near = free.filter((s) => Math.hypot(s.x - d.x, s.z - d.z) < 650);
+      const some = near.length > 0 ? near : free;
+      const at = some[Math.floor(p.roll() * some.length)];
       if (at) Object.assign(b, { x: at.x, z: at.z, wait: 0 });
       else b.wait = 5;
       return false;

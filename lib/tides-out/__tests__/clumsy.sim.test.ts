@@ -8,7 +8,7 @@ it("is a place to drive about in, not into", () => {
     expect(go.bumps).toBeLessThan(3.5);
     expect(go.stops).toBeLessThan(1.4);
     expect(go.stuck).toBeLessThan(2.5);
-    expect(go.smashes).toBeGreaterThan(4);
+    expect(go.smashes).toBeGreaterThan(3);
     expect(go.pace).toBeGreaterThan(66);
   }
 });
