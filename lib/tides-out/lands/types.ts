@@ -16,7 +16,7 @@ import type { World } from "../world";
 import type { WonkId } from "../wonk";
 
 /**
- * Lands beyond the sea bed. The door in the sand leads to the Middle of
+ * Lands beyond the sea bed. The plug hole leads to the Middle of
  * Everywhere (middle.ts), and every land hangs in its sky as a planet to jump
  * to. Each has a small place of its own to drive about in, and joke levels of
  * about twenty seconds along a path, with a flag at the end. Flags from

@@ -238,6 +238,8 @@ export const avalanche: Level = {
     // Set down gently, right by the flag.
     n.lift *= 1 - 0.09 * smooth(END - 60, END - 10, d.x);
     if (d.x > END - 34) d.z += (0 - d.z) * ease(7, STEP);
+    // However hard she steers for the trees, there is no missing it.
+    if (d.x > END && q.wonT < 0) r.win();
     hold(r);
     passengers(r, [house, a, b, tub, sledge], cap, surfer);
   },

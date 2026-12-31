@@ -254,8 +254,13 @@ export default function TidesOut() {
     setAhead(name);
     setIsCurtain(true);
     window.setTimeout(() => {
-      work();
-      window.setTimeout(() => setIsCurtain(false), 60);
+      // Won just as she was leaving: too late for the card.
+      window.clearTimeout(endTimer.current);
+      try {
+        work();
+      } finally {
+        window.setTimeout(() => setIsCurtain(false), 60);
+      }
     }, 260);
   };
 
@@ -597,10 +602,14 @@ export default function TidesOut() {
 
   // ---- What the buttons do
 
+  /** The flag is hers, and the card with the news is on its way. */
+  const isWinning = () => (engine.current?.session.land?.wonT ?? -1) >= 0;
+
   const free = () => {
     window.clearTimeout(endTimer.current);
     a.hush();
     a.play("tap");
+    setPage(null);
     setWords("");
     const back = () => {
       setPlace(null);
@@ -891,6 +900,7 @@ export default function TidesOut() {
                 aria-label="Back to the land"
                 data-testid="quit"
                 onClick={() => {
+                  if (isWinning()) return;
                   a.play("tap");
                   enter(landOf(inLevel), null, inLevel);
                 }}
@@ -905,6 +915,7 @@ export default function TidesOut() {
                 aria-label="Start this level again"
                 data-testid="restart-level"
                 onClick={() => {
+                  if (isWinning()) return;
                   a.play("tap");
                   enter(landOf(inLevel), inLevel);
                 }}

@@ -15,7 +15,9 @@ const MOST = 3.5;
 /** Big enough to be taken seriously; and once he has lost his temper. */
 const ENOUGH = 2;
 const PLENTY = 2.9;
-const needOf = (n: Record<string, number>) => (n.isWild ? PLENTY : ENOUGH);
+/** He minds a little more each time he is bumped, horn or no horn. */
+const needOf = (n: Record<string, number>) =>
+  (n.isWild ? PLENTY : ENOUGH) - Math.min(1.7, (n.sore ?? 0) * 0.22);
 
 export const sumo: Level = {
   id: "match-6",
@@ -72,6 +74,9 @@ export const sumo: Level = {
     n.waitT = Math.max(0, (n.waitT ?? 0) - STEP);
     duck.quack = Math.max(0, duck.quack - STEP);
     duck.wobble *= 0.95;
+    // After a while of this he is rather tired, too.
+    const late = Math.max(0, q.t - 20);
+    if (late) n.sore = (n.sore ?? 0) + STEP * 0.3;
 
     if (duck.off >= 0) {
       gone(r, w.sumo!);
@@ -119,7 +124,7 @@ export const sumo: Level = {
       const into = -(d.vx * cx + d.vz * cz);
       if (n.big >= need - 0.25) {
         // Now he knows about it.
-        const go = Math.max(9, into * 0.62);
+        const go = Math.max(9 + Math.min(16, late * 0.7), into * 0.62);
         duck.x -= cx * go * STEP;
         duck.z -= cz * go * STEP;
         duck.wobble = Math.max(duck.wobble, 0.7);
@@ -142,6 +147,9 @@ export const sumo: Level = {
         r.noise("boing", 0);
         r.noise("k-flop");
         n.bumps = (n.bumps ?? 0) + 1;
+        // The indignity of it: she swells up a bit, too.
+        n.sore = (n.sore ?? 0) + (n.bumps > 2 ? 1 : 0);
+        n.big = Math.min(MOST, n.big + 0.16);
         if (!n.honks) r.say(SUMO.bump);
       }
     } else if (n.big < need - 0.25) {

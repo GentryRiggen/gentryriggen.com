@@ -138,6 +138,11 @@ export const snowball: Level = {
     n.bare = 1;
     if (q.wonT >= 0) return burst(r, world);
     d.z = clamp(d.z, -HALF - 8, HALF + 8);
+    // Downhill only.
+    if (d.x < FROM + 4) {
+      d.x = FROM + 4;
+      d.vx = Math.max(0, d.vx);
+    }
     const [dx, dz] = [d.x - n.x, d.z - n.z];
     n.x = d.x;
     n.z = d.z;

@@ -92,7 +92,7 @@ export class Stage extends Pair {
     );
     self.s = this;
     this.glass = new Glass();
-    this.bright = this.stock.glow.color.clone();
+    this.bright = this.stock.glowHue;
     this.keep(this.glass);
     // The land's own ground, and the wet beneath it, in the right order.
     if (LAID.ground) LAID.ground.needsUpdate = true;

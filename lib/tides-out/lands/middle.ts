@@ -130,7 +130,9 @@ function fly(r: LandRun): void {
   if (!n.fly) {
     const far = Math.hypot(d.x, d.z);
     if (!d.isAir || far < ISLAND_R - 1 || d.y < -3) return;
-    const i = headedFor(d.x, d.z);
+    // Where she is going, more than where she is.
+    const on = 110 / Math.max(1, Math.hypot(d.vx, d.vz));
+    const i = headedFor(d.x + d.vx * on, d.z + d.vz * on);
     Object.assign(n, { fly: i + 1, u: 0, fx: d.x, fy: d.y, fz: d.z });
     n.isBack = 0;
     r.noise("whoosh");
@@ -182,7 +184,7 @@ function fly(r: LandRun): void {
   r.say(ASLEEP, true);
 }
 
-/** The planet nearest to where she went over: there is no missing. */
+/** The planet nearest to that way out: there is no missing. */
 export function headedFor(x: number, z: number): number {
   const each = TURN / PLANETS.length;
   const i = Math.round((Math.atan2(z, x) - Math.PI) / each);

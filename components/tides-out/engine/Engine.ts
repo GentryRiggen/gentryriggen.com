@@ -669,7 +669,8 @@ export class Engine {
       const { away } = this;
       if (away) {
         this.show3d(away.view);
-        setWonk(away.session, this.session.wonk?.id ?? null);
+        const w = this.session.wonk;
+        setWonk(away.session, w?.id ?? null, w ? w.lasts - w.t : undefined);
         this.session = away.session;
         this.away = null;
         this.setProgress(this.progress);

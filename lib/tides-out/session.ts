@@ -471,7 +471,9 @@ function downHole(
   const far = Math.hypot(d.x - hole.x, d.z - hole.z);
   if (far > hole.r + 4) s.atDoor = false;
   if (s.atDoor || d.ride || far > hole.r) return;
-  if (d.y > w.ground(hole.x + hole.r + 6, hole.z) - 24) return;
+  const isDown = d.y < w.ground(hole.x + hole.r + 6, hole.z) - 24;
+  // A flying carpet never drops: it has only to be over it.
+  if (!isDown && !(s.wonk?.id === "carpet" && far < hole.r - 4)) return;
   s.atDoor = true;
   events.push({ kind: "door", to: "middle" });
 }

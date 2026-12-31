@@ -58,7 +58,7 @@ export const DIVE = {
 } as const;
 export const SUMO = {
   line: "Push the duck off the mat. Politely, if you can.",
-  bump: "He didn't even notice.",
+  bump: "He didn't even notice. He might notice a horn.",
   quack: "He quacked at you! And now he's bigger! How rude!",
   grow: "Oh! You got bigger! Say that again!",
   huge: "Now that's what I call a horn.",
