@@ -6,6 +6,7 @@ import type { SurpriseId } from "@/lib/tides-out/openplay";
 import type { Session, SessionEvent } from "@/lib/tides-out/session";
 import { canyonMid } from "@/lib/tides-out/world";
 import type { Mood, SoundId, TideSound } from "./audio/types";
+import { WONK_VOICES } from "./audio/wonk";
 
 /** The car she is in just now, which a mystery box may have swapped. */
 export interface Wearing {
@@ -105,6 +106,24 @@ export function sound(
       return a.play(e.what === "goal" ? "goal" : "strike");
     case "hoop":
       return a.play("trick", e.n);
+    case "wonkon":
+    case "wonkoff":
+      return a.wonk(e.id, e.kind === "wonkon" ? "on" : "off");
+    case "wonk":
+      return a.wonk(e.id, e.what, e.hard);
+    case "wonkbox":
+      return a.play("mystery");
+    case "won":
+      a.play("fireworks");
+      return a.tag("win");
+    case "goldgnome":
+      return a.play("found");
+    case "fell":
+      return a.play("boing", 2);
+    case "level":
+      return a.play("mystery");
+    case "noise":
+      return a.play(e.what as SoundId, e.n);
     case "surprise": {
       a.play("mystery");
       const own = SURPRISE[e.id];
@@ -150,7 +169,8 @@ export function hum(
     a.sea(Math.max(0.12, 0.8 - Math.max(0, d.y - s.level) / 45));
   else a.sea(0);
   const isAfloat = run?.phase === "over" && !run.end?.isWin;
-  if (isStill || stage === "garage" || d.downT >= 0 || isAfloat) {
+  const isQuiet = s.wonk !== null && !WONK_VOICES[s.wonk.id].hasMotor;
+  if (isStill || stage === "garage" || d.downT >= 0 || isAfloat || isQuiet) {
     a.motor(null);
     return;
   }
@@ -179,6 +199,7 @@ export function moodOf(
 ): Mood {
   if (stage !== "drive") return stage;
   const { run } = s ?? { run: null };
+  if (s?.land?.level) return "job";
   if (!run) return "free";
   if (run.phase === "count") return "job";
   const left = run.limit - run.t;

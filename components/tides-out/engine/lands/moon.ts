@@ -30,6 +30,7 @@ import {
 import type { SeaLook } from "../look";
 import { fun, slab as flat, soft } from "../toys/bits";
 import { painted, plainGnome, slab, weld, withPlace } from "./gear";
+import * as bits from "./moonBits";
 import type { Backdrop, LandLook, LandModel } from "./types";
 
 /** The Moon: grey dust, a black sky full of stars, and home hanging in it. */
@@ -58,7 +59,7 @@ const SKY: SeaLook = {
   deep: 0x06506e,
   exposure: 1.02,
 };
-const EARTH_AT = new Vector3(0.86, 0.34, -0.3).normalize();
+const EARTH_AT = new Vector3(0.86, 0.27, -0.42).normalize();
 
 /** Black, with a great many stars, and the Earth: blue, and sandy where the
  *  sea has gone down the plug hole. */
@@ -87,7 +88,7 @@ void main() {
   float cl = texture2D(uNoise, q).r * texture2D(uNoise, q * 2.3 + 0.4).g;
   vec3 c = vec3(0.004, 0.006, 0.014) + vec3(0.16, 0.14, 0.26) * band * cl * 0.9;
   c += vec3(0.9, 0.95, 1.0) * dots(d, 150.0, 0.993);
-  c += vec3(1.0, 0.86, 0.66) * dots(d, 58.0, 0.9955) * 1.5;
+  c += vec3(1.0, 0.86, 0.66) * dots(d, 84.0, 0.996) * 1.2;
   c += vec3(0.6, 0.75, 1.0) * dots(d, 260.0, 0.99) * (0.25 + band);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
@@ -155,7 +156,10 @@ void main() {
   // Its plug hole looks at whoever is here.
   earth.quaternion.setFromUnitVectors(
     new Vector3(1, 0, 0),
-    EARTH_AT.clone().add(new Vector3(0.12, -0.34, 0.3)).normalize().negate()
+    EARTH_AT.clone()
+      .add(new Vector3(0.12, -0.34, 0.3))
+      .normalize()
+      .negate()
   );
   earth.renderOrder = -4;
   root.add(dome, earth);
@@ -324,17 +328,28 @@ const saucer = fun((s, glow) => {
   }
   for (let i = 0; i < 10; i += 1) {
     const a = (i / 10) * TURN;
-    glow.add(ball(6, 4), i % 2 ? 0xffd23a : 0x6dffb0, [
-      Math.cos(a) * 5.6,
-      5.55,
-      Math.sin(a) * 5.6,
-    ], [0.55, 0.4, 0.55]);
+    glow.add(
+      ball(6, 4),
+      i % 2 ? 0xffd23a : 0x6dffb0,
+      [Math.cos(a) * 5.6, 5.55, Math.sin(a) * 5.6],
+      [0.55, 0.4, 0.55]
+    );
   }
   // The ticket, under the wiper.
-  s.add(soft(2.2, 0.14, 1.5, 0.04), 0xffe14a, [4.5, 6, 0.4], 1, [0, 0.4, -0.35]);
-  s.add(soft(1.5, 0.16, 0.2, 0.04), 0xd8430c, [4.5, 6.08, 0.4], 1, [
-    0, 0.4, -0.35,
-  ]);
+  s.add(
+    soft(2.2, 0.14, 1.5, 0.04),
+    0xffe14a,
+    [4.5, 6, 0.4],
+    1,
+    [0, 0.4, -0.35]
+  );
+  s.add(
+    soft(1.5, 0.16, 0.2, 0.04),
+    0xd8430c,
+    [4.5, 6.08, 0.4],
+    1,
+    [0, 0.4, -0.35]
+  );
 });
 
 /** Four white lines and a letter's worth of nothing. */
@@ -352,13 +367,21 @@ const warden = (): LandModel => {
     (s) => {
       s.add(crisp(drum(1.15, 1.25, 0.7, 16)), 0x1d2f6a, [-0.1, 4, 0]);
       s.add(crisp(drum(1.5, 1.45, 0.36, 16)), 0x1d2f6a, [-0.1, 4.5, 0]);
-      s.add(soft(1.3, 0.14, 1.7, 0.06), 0x111722, [1.05, 3.74, 0], 1, [
-        0, 0, -0.18,
-      ]);
+      s.add(
+        soft(1.3, 0.14, 1.7, 0.06),
+        0x111722,
+        [1.05, 3.74, 0],
+        1,
+        [0, 0, -0.18]
+      );
       s.add(ball(8, 6), GOLD, [1.05, 4.15, 0], [0.2, 0.3, 0.3]);
-      s.add(soft(0.3, 1.1, 0.9, 0.05), 0xffe14a, [1.65, 2.05, 0.75], 1, [
-        0, 0, -0.3,
-      ]);
+      s.add(
+        soft(0.3, 1.1, 0.9, 0.05),
+        0xffe14a,
+        [1.65, 2.05, 0.75],
+        1,
+        [0, 0, -0.3]
+      );
     },
     { grain: 0.04 },
     true
@@ -439,7 +462,12 @@ const museum = fun((s, glow) => {
   });
   for (let i = 0; i < 12; i += 1) {
     const a = (i / 12) * TURN + 0.1;
-    glow.add(ball(6, 4), 0xffe9a8, [Math.cos(a) * 8.9, 1.5, Math.sin(a) * 8.9], 0.24);
+    glow.add(
+      ball(6, 4),
+      0xffe9a8,
+      [Math.cos(a) * 8.9, 1.5, Math.sin(a) * 8.9],
+      0.24
+    );
   }
 });
 
@@ -484,6 +512,29 @@ const endsign = fun((s) => {
   s.add(arrow.clone(), 0x12343b, [-0.45, 8.6, 0]);
 });
 
+/** What lies about to be picked up, up here. */
+const nibble = fun((s) => {
+  s.add(
+    flat(
+      [
+        [-1.3, -0.9],
+        [1.3, -0.9],
+        [1.3, 0.9],
+        [-1.3, -0.3],
+      ],
+      1.7,
+      0.12
+    ).rotateY(-Math.PI / 2),
+    CHEESE
+  );
+  for (const z of [-0.9, 0.9])
+    s.add(crisp(drum(0.32, 0.32, 0.08, 9)), PIT, [0.5, -0.1, z], 1, [
+      Math.PI / 2,
+      0,
+      0,
+    ]);
+});
+
 export const moonLook: LandLook = {
   sky: SKY,
   haze: 0,
@@ -492,6 +543,7 @@ export const moonLook: LandLook = {
   deck: (k) => slab(k, Math.min(16, 5 + k.long * 0.14), 3.4),
   ramps: [0xf2571a, 0xfff3dc],
   gnome: mooner,
+  pearl: nibble,
   models: {
     mooner,
     rock: boulder(3),
@@ -503,6 +555,7 @@ export const moonLook: LandLook = {
     museum,
     lonelyflag,
     endsign,
+    ...bits,
   },
   extra({ into, world, font }) {
     if (world.arches.length === 0) return { update() {}, dispose() {} };

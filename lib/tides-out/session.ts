@@ -24,9 +24,10 @@ import type { LandEvent, LandPlay, LandWorld } from "./lands/types";
 import { OPEN_EDGE } from "./regions";
 import { FULL, HOLE_R } from "./seas";
 import {
+  endWonk,
   newWonk,
   stepWonk,
-  WONKS,
+  WONK_S,
   type WonkEvent,
   type WonkId,
   type WonkStart,
@@ -569,11 +570,23 @@ const sceneOf = (s: Session, input: DriveInput, stats: Stats) => ({
 /** Makes her something else, for a while or till told; null, a car again. */
 export function setWonk(s: Session, id: WonkId | null, lasts?: number): void {
   if (s.wonk)
-    WONKS[s.wonk.id].end?.(
-      sceneOf(s, { yaw: s.drive.yaw, gas: 0, isTurbo: false }, s.stats),
+    endWonk(
+      sceneOf(
+        s,
+        { yaw: s.drive.yaw, gas: 0, isTurbo: false },
+        statsNow(s.play, s.stats)
+      ),
       s.wonk
     );
   s.wonk = id ? newWonk(id, lasts) : null;
+}
+/** She has been put somewhere else: what it remembers of the way is wrong. */
+export function renewWonk(s: Session): void {
+  if (!s.wonk) return;
+  const { id, t, lasts } = s.wonk;
+  s.wonk = newWonk(id, lasts - t);
+  // Under way already: nothing to announce.
+  if (t > 0) s.wonk.t = STEP;
 }
 
 /** What she drives with, this very moment: a surprise, or a land's own. */
@@ -640,20 +653,21 @@ export function stepSession(s: Session, input: SessionInput): SessionEvent[] {
   if (!run) {
     if (!w.isCanyon) roam(s, events);
     if (w.open) byDoor(s, w.open.door, events);
-    if (s.play)
-      events.push(
-        ...stepPlay(
-          w,
-          s.play,
-          s.drive,
-          stats,
-          s.items,
-          s.t,
-          input.isPing === true,
-          driven,
-          steerTo
-        )
+    if (s.play) {
+      const now = stepPlay(
+        w,
+        s.play,
+        s.drive,
+        stats,
+        s.items,
+        s.t,
+        input.isPing === true,
+        driven,
+        steerTo
       );
+      events.push(...now);
+      for (const e of now) if (e.kind === "wonkbox") setWonk(s, e.id, WONK_S);
+    }
     return events;
   }
   if (run.phase === "go") STEPS[run.kind](s, run, driven, events);

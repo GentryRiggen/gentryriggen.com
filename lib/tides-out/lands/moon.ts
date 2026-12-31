@@ -27,7 +27,7 @@ export const CHEESES: readonly (readonly [number, number])[] = [
   [-34, 88],
 ];
 /** Where flying saucers are left, and the one space nobody is in. */
-export const PARKING = { x: 62, z: -112, yaw: 0.35, gap: 21 } as const;
+export const PARKING = { x: 42, z: -102, yaw: 0.35, gap: 20 } as const;
 export const FREE_BAY = 2;
 export const bayAt = (i: number) => {
   const off = (i - 2) * PARKING.gap;
@@ -48,7 +48,8 @@ export function moonShape(x: number, z: number): number {
     const d = Math.hypot(x - cx, z - cz) / wide;
     if (d > 1.7) continue;
     // A bowl, with a lip that throws her up.
-    y += -deep * smooth(1, 0.35, d) + 2.6 * smooth(0.62, 1, d) * smooth(1.6, 1, d);
+    y +=
+      -deep * smooth(1, 0.35, d) + 2.6 * smooth(0.62, 1, d) * smooth(1.6, 1, d);
   }
   const wall = smooth(MOON_EDGE - 14, MOON_EDGE + 26, r);
   y += wall * (24 + 26 * fbm(x / 24, z / 24));
@@ -108,7 +109,7 @@ export const moon: Land = {
     }
     const out = bayAt(4);
     things.push(
-      { id: "warden", x: out.x + 17, z: out.z + 4, yaw: 2.6, size: 1.5, r: 2 },
+      { id: "warden", x: out.x + 14, z: out.z + 2, yaw: 2.6, size: 1.5, r: 2 },
       { id: "museum", x: MUSEUM.x, z: MUSEUM.z, yaw: MUSEUM.yaw, r: 9, h: 9 },
       { id: "lonelyflag", ...LONELY_FLAG, yaw: 2, r: 1.2, h: 14 },
       { id: "mooner", x: 30, z: 98, yaw: 2.2, size: 1.3 },
@@ -131,7 +132,7 @@ export const moon: Land = {
       const size = i < 30 ? 1 + 2.2 * roll() : 0.5 + 0.7 * roll();
       if (flats.some((f) => Math.hypot(f.x - x, f.z - z) < f.r + 10 + size * 3))
         continue;
-      if (Math.hypot(x + 104, z) < 24) continue;
+      if (Math.hypot(x + 84, z) < 24) continue;
       things.push({
         id: roll() < 0.5 ? "rock" : "rock2",
         x,
@@ -144,7 +145,7 @@ export const moon: Land = {
     }
     const set = (name: string) => SETS[name](roll);
     return makePlace({
-      start: { x: -104, z: 0, yaw: 0 },
+      start: { x: -84, z: 0, yaw: 0 },
       shape: flatten(flats),
       edge: MOON_EDGE,
       tune: "trench",
@@ -153,10 +154,10 @@ export const moon: Land = {
       doors: [HOME_DOOR, NEXT_DOOR],
       plinth: { x: 4, z: 0 },
       ramps: [
-        { x: -60, z: 6, yaw: 0, long: 20, wide: 13, high: 6.5 },
+        { x: -50, z: 16, yaw: 0, long: 20, wide: 13, high: 6.5 },
         { x: 58, z: 22, yaw: 2.9, long: 20, wide: 13, high: 6.5 },
         { x: -88, z: -44, yaw: -1.1, long: 20, wide: 13, high: 6.5 },
-        { x: 100, z: 104, yaw: 3.7, long: 20, wide: 13, high: 6.5 },
+        { x: 62, z: 98, yaw: 3.7, long: 20, wide: 13, high: 6.5 },
       ],
       tramps: CHEESES.map(([x, z]) => ({ x, z, high: 4, r: 9 })),
       sets: [

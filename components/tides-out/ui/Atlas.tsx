@@ -4,9 +4,11 @@ import {
   HelpCircle,
   List,
   Map as MapIcon,
+  Rocket,
   type LucideIcon,
 } from "lucide-react";
 import type { JobId } from "@/lib/tides-out/ids";
+import type { LandId, LevelId } from "@/lib/tides-out/lands";
 import { starsOf, type Progress } from "@/lib/tides-out/progress";
 import {
   OPEN_EDGE,
@@ -18,11 +20,13 @@ import { SECRET_IDS } from "@/lib/tides-out/ids";
 import { MAP_PICTURE } from "../pictures";
 import JobList from "./JobList";
 import { DISPLAY, FOCUS, Star } from "./kit";
+import LandRoad from "./LandRoad";
 import LostThings from "./LostThings";
 import Sheet from "./Sheet";
 
-export type AtlasPage = "map" | "jobs" | "lost";
+export type AtlasPage = "lands" | "map" | "jobs" | "lost";
 const TABS: readonly { id: AtlasPage; name: string; Icon: LucideIcon }[] = [
+  { id: "lands", name: "Lands", Icon: Rocket },
   { id: "map", name: "Map", Icon: MapIcon },
   { id: "jobs", name: "Jobs", Icon: List },
   { id: "lost", name: "Lost things", Icon: HelpCircle },
@@ -41,12 +45,16 @@ const PINS: Readonly<Record<RegionId, string>> = {
 interface AtlasProps {
   page: AtlasPage;
   progress: Progress;
-  /** Where she is now. */
-  at: { x: number; z: number; yaw: number };
+  /** Where she is now; null: in a land, off this map. */
+  at: { x: number; z: number; yaw: number } | null;
+  land: LandId | null;
   region: RegionId;
   onPage: (page: AtlasPage) => void;
   onTravel: (region: RegionId) => void;
   onJob: (id: JobId) => void;
+  onHome: () => void;
+  onLand: (id: LandId) => void;
+  onLevel: (id: LevelId) => void;
   onSay: (text: string) => void;
   onClose: () => void;
 }
@@ -56,10 +64,14 @@ export default function Atlas({
   page,
   progress,
   at,
+  land,
   region,
   onPage,
   onTravel,
   onJob,
+  onHome,
+  onLand,
+  onLevel,
   onSay,
   onClose,
 }: AtlasProps) {
@@ -106,6 +118,15 @@ export default function Atlas({
         </div>
       }
     >
+      {page === "lands" && (
+        <LandRoad
+          progress={progress}
+          here={land}
+          onHome={onHome}
+          onLand={onLand}
+          onLevel={onLevel}
+        />
+      )}
       {page === "map" && (
         // safe-area-ok: inside the sheet, which pads for it.
         <div className="absolute inset-x-4 inset-y-3 short:inset-y-2">
@@ -119,31 +140,33 @@ export default function Atlas({
               draggable={false}
               className="absolute inset-0 size-full rounded-full border-[6px] border-[#12343b] object-fill"
             />
-            <span
-              data-testid="you"
-              aria-hidden="true"
-              className="absolute z-10 -mt-5 -ml-5 block size-10"
-              ref={(el) => {
-                el?.style.setProperty("left", share(at.x));
-                el?.style.setProperty("top", share(at.z));
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-full drop-shadow"
-                ref={(el) =>
-                  el?.style.setProperty("transform", `rotate(${at.yaw}rad)`)
-                }
+            {at && (
+              <span
+                data-testid="you"
+                aria-hidden="true"
+                className="absolute z-10 -mt-5 -ml-5 block size-10"
+                ref={(el) => {
+                  el?.style.setProperty("left", share(at.x));
+                  el?.style.setProperty("top", share(at.z));
+                }}
               >
-                <path
-                  d="M22 12L4 4l4 8-4 8z"
-                  fill="#f2571a"
-                  stroke="#fff3dc"
-                  strokeWidth="2.6"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-full drop-shadow"
+                  ref={(el) =>
+                    el?.style.setProperty("transform", `rotate(${at.yaw}rad)`)
+                  }
+                >
+                  <path
+                    d="M22 12L4 4l4 8-4 8z"
+                    fill="#f2571a"
+                    stroke="#fff3dc"
+                    strokeWidth="2.6"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            )}
             {REGION_IDS.map((id) => (
               <button
                 key={id}
@@ -151,7 +174,7 @@ export default function Atlas({
                 data-testid={`go-${id}`}
                 aria-label={`Go to ${REGION_NAMES[id]}`}
                 onClick={() => onTravel(id)}
-                className={`absolute flex min-h-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center rounded-2xl border-4 border-[#12343b] px-2.5 text-center text-lg leading-none text-balance shadow-[0_4px_0_#12343b] active:mt-1 active:shadow-none sm:px-3 sm:text-xl short:min-h-11 short:text-base short:whitespace-nowrap ${DISPLAY} ${PINS[id]} ${id === region ? "bg-[#ffb52e]" : "bg-[#fff3dc]"} ${FOCUS}`}
+                className={`absolute flex min-h-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center rounded-2xl border-4 border-[#12343b] px-2.5 text-center text-lg leading-none text-balance shadow-[0_4px_0_#12343b] active:mt-1 active:shadow-none sm:px-3 sm:text-xl short:min-h-11 short:text-base short:whitespace-nowrap ${DISPLAY} ${PINS[id]} ${at && id === region ? "bg-[#ffb52e]" : "bg-[#fff3dc]"} ${FOCUS}`}
               >
                 {REGION_NAMES[id]}
               </button>

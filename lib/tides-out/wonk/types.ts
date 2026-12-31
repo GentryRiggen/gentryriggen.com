@@ -64,13 +64,14 @@ export interface WonkRule {
    *  each recorded: no numbers or names put in. */
   on: readonly string[];
   off: readonly string[];
-  /** One step. `drive` is the car's own (`stepDrive`), with other input or
-   *  stats if wanted; or move `d` by yourself. */
+  /** One step. `drive` is the car's own (`stepDrive`), with other input,
+   *  stats or track if wanted; or move `d` by yourself. */
   step(
     w: WonkScene,
     state: WonkState,
-    drive: (input?: DriveInput, stats?: Stats) => DriveEvent[]
+    drive: (input?: DriveInput, stats?: Stats, track?: Track) => DriveEvent[]
   ): (DriveEvent | WonkEvent)[];
-  /** Leaves her somewhere a car can drive on from. */
+  /** Puts right what only this rule has upset. Being on the ground, inside
+   *  the edge and out of the rocks is seen to for all of them (`putDown`). */
   end?(w: WonkScene, state: WonkState): void;
 }

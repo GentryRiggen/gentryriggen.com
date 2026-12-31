@@ -4,7 +4,7 @@
  * cover and the home page's card.
  *
  *   npx next dev -p 3491        (in another terminal)
- *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|map ...]
+ *   node scripts/tides-out-pictures.mjs [icon|seas|lost|cards|garage|wonks|map ...]
  *
  * They are cached for a year: a changed one that already shipped needs a new
  * name (iconVersion in app/tides-out/page.tsx, DIR in
@@ -21,11 +21,14 @@ const BASE = process.env.GAMES_URL ?? "http://localhost:3491";
 const ART = "public/tides-out-art/v1";
 /** The garage's tiles and the map (DIR2 in components/tides-out/pictures.ts). */
 const ART2 = "public/tides-out-art/v2";
+/** The wonky cars (DIR3 there). */
+const ART3 = "public/tides-out-art/v3";
 const ICONS = "public/tides-out-icons";
 const which = process.argv.slice(2);
 const isOn = (what) => which.length === 0 || which.includes(what);
 fs.mkdirSync(ART, { recursive: true });
 fs.mkdirSync(ART2, { recursive: true });
+fs.mkdirSync(ART3, { recursive: true });
 
 const browser = await chromium.launch({
   channel: "chrome",
@@ -366,6 +369,60 @@ if (isOn("garage")) {
   await page.close();
 }
 
+if (isOn("wonks")) {
+  // All of them, or only some: WONKS=legs,snail.
+  const only = process.env.WONKS?.split(",");
+  const { page, shoot } = await stage(480, 480);
+  for (const id of idsOf("wonk/types", "WONK_IDS")) {
+    if (only && !only.includes(id)) continue;
+    const png = await shoot((id) => {
+      const e = window.__tidesOut.engine();
+      const looks = window.__tidesOut.looks;
+      e.setProgress({
+        ...e.progress,
+        car: "buggy",
+        looks: { buggy: looks("buggy") },
+      });
+      e.garage(true);
+      const d = e.session.drive;
+      d.yaw = 0;
+      e.wonk(id);
+      for (let i = 0; i < 100; i += 1) e.tick(1 / 60);
+      e.wonky.wheels.clear();
+      const { scene } = e.view;
+      const was = scene.children.map((o) => [o, o.visible]);
+      for (const o of scene.children)
+        if (!o.isLight && o !== e.car.root && o !== e.wonky.group)
+          o.visible = false;
+      const sky = scene.background;
+      scene.background = e.car.fireM.color.clone().set(0xd9bcff);
+      const c = e.camera;
+      const { up } = e.wonky;
+      // The snail is long, and its eyes are up high.
+      const [more, on] = id === "snail" ? [1.42, 3.4] : [1, 0.4];
+      const mid = d.y + up * 0.55 + 3 * more;
+      const far = (21 + up * 1.15) * more;
+      c.fov = 34;
+      c.updateProjectionMatrix();
+      c.position.set(d.x + on + far * 0.66, mid + far * 0.2, d.z + far * 0.75);
+      c.lookAt(d.x + on, mid, d.z);
+      e.renderer.render(scene, c);
+      const out = document.querySelector("canvas").toDataURL("image/png");
+      for (const [o, isSeen] of was) o.visible = isSeen;
+      scene.background = sky;
+      e.wonk(null);
+      e.garage(false);
+      return out;
+    }, id);
+    await sharp(png)
+      .resize(208, 208)
+      .modulate({ saturation: 1.1, brightness: 1.05 })
+      .webp({ quality: 80 })
+      .toFile(`${ART3}/wonk-${id}.webp`);
+  }
+  await page.close();
+}
+
 if (isOn("map")) {
   const { page, shoot } = await stage(1400, 1400);
   const png = await shoot(() => {
@@ -395,6 +452,47 @@ if (isOn("map")) {
     .modulate({ saturation: 1.2, brightness: 1.08 })
     .webp({ quality: 78 })
     .toFile(`${ART2}/map.webp`);
+  await page.close();
+}
+
+// The lands' tab: each from where it looks best, with her in the air.
+const LANDS = {
+  moon: {
+    eye: [-92, 17, 26],
+    at: [30, 26, -14],
+    fov: 46,
+    x: -64,
+    y: 17,
+    z: 13,
+  },
+};
+if (isOn("lands")) {
+  const { page, shoot } = await stage(1200, 500);
+  for (const [id, o] of Object.entries(LANDS)) {
+    const png = await shoot(
+      ({ id, eye, at, fov, x, y, z }) => {
+        const e = window.__tidesOut.engine();
+        e.land(id, null);
+        window.pose({ x, y, z, yaw: 0.25, turn: 0.35 });
+        for (let i = 0; i < 3; i += 1)
+          e.view.update(
+            1 / 60,
+            3,
+            e.session,
+            e.camera.position,
+            e.camera.position
+          );
+        e.tracks.mesh.visible = false;
+        return window.take(eye, at, fov);
+      },
+      { id, ...o }
+    );
+    await sharp(png)
+      .resize(960, 400)
+      .modulate({ saturation: 1.12 })
+      .webp({ quality: 80 })
+      .toFile(`${ART2}/land-${id}.webp`);
+  }
   await page.close();
 }
 

@@ -1,10 +1,4 @@
-import {
-  Color,
-  Group,
-  Mesh,
-  PlaneGeometry,
-  type ShaderMaterial,
-} from "three";
+import { Color, Group, Mesh, PlaneGeometry, type ShaderMaterial } from "three";
 import { ease, smooth } from "@/lib/tides-out/math";
 import { beam } from "../models/kit";
 import type { Specks } from "../fx";
