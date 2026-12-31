@@ -186,7 +186,6 @@ export const carrot: MakeWonk = (stock, { specks }) => {
   let hole = 0;
   let last = { x: 0, z: 0 };
   let wasUnder = false;
-  let phase = 0;
   let nose = 0;
   let spin = 0;
   let spinV = 0;
@@ -295,14 +294,14 @@ export const carrot: MakeWonk = (stock, { specks }) => {
       rims.done();
 
       // ---- The carrot itself: hopping along, as carrots do
+      const phase = state.n.hop ?? 0;
       const isOn = !d.isAir && !d.ride && !isUnder;
-      phase += dt * (isOn ? 5 + 0.19 * pace : 0);
       const go = isOn ? smooth(1, 14, pace) : 0;
       sway += (go - sway) * ease(12, dt);
       const hop = Math.abs(Math.sin(phase));
       put.up = 1.9 * hop * sway * size;
       nose += ((isUnder ? -1.35 : 0) - nose) * ease(isUnder ? 22 : 2.6, dt);
-      put.pitch = nose + 0.2 * Math.cos(phase * 2) * Math.sign(1) * sway;
+      put.pitch = nose + 0.2 * Math.cos(phase * 2) * sway;
       const thin = 1 + 0.16 * (hop - 0.45) * sway;
       put.sy = thin;
       put.sx = 2 - thin;

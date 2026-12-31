@@ -86,6 +86,14 @@ export const ball: WonkRule = {
       }
     }
     const pace = paceOf(d);
+    if (!d.isAir) {
+      // Rubber on sand, twice each time round.
+      n.roll = (n.roll ?? 0) + (pace * STEP) / (Math.PI * n.r);
+      if (n.roll > 1) {
+        n.roll -= 1;
+        mine.push(event("ball", "squeak", d, Math.min(1, pace / 90)));
+      }
+    }
     if (pace > MOST) {
       d.vx *= MOST / pace;
       d.vz *= MOST / pace;

@@ -60,6 +60,11 @@ function dig(w: WonkScene, state: WonkState): WonkEvent[] {
   const { n } = state;
   const events: WonkEvent[] = [];
   n.down += STEP;
+  n.rumble = (n.rumble ?? 0) - STEP;
+  if (n.rumble <= 0) {
+    n.rumble = 0.17;
+    events.push(event("carrot", "dig", d, Math.min(1, paceOf(d) / 90)));
+  }
   d.t += STEP;
   d.sinceBump += STEP;
   d.sinceSpout += STEP;
@@ -176,6 +181,14 @@ export const carrot: WonkRule = {
       ...stats,
       top: stats.top * 0.92,
     });
+    // It has no wheels. It hops: a hop is half a turn of this.
+    const pace = paceOf(d);
+    if (!d.isAir && !d.ride && pace > 3) {
+      const was = Math.floor((n.hop ?? 0) / Math.PI);
+      n.hop = (n.hop ?? 0) + (5 + 0.17 * pace) * STEP;
+      if (Math.floor(n.hop / Math.PI) > was)
+        events.push(event("carrot", "hop", d, Math.min(1, pace / 60)));
+    }
     return events;
   },
   end(w, state) {

@@ -250,6 +250,11 @@ export const magnet: WonkRule = {
       }
     }
     if (n.fling > REST && d.downT < 0) {
+      n.hum = (n.hum ?? 0) - STEP;
+      if (n.hum <= 0) {
+        n.hum = 0.6;
+        events.push(event("magnet", "hum", d, load));
+      }
       if (many < STUCK && n.next <= 0) {
         n.next = EVERY;
         if (pull(w, p)) n.stray = STRAY;
